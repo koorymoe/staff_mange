@@ -1582,6 +1582,7 @@ const SELF_SCOPED: Record<string, RouteRule> = {
   '/my-ranking': { roles: ['ADMIN'] },
   '/employee-stats': { roles: ['ADMIN'], anyPermission: ['employee_stats'] },
   '/staff-numbers': { roles: ['ADMIN'], anyPermission: ['employee_stats'] },
+  '/employee-revenue': { roles: ['ADMIN'], anyPermission: ['employee_stats'] },
   '/achievements': { roles: ['ADMIN', 'MONITOR'], anyPermission: ['monitoring', 'auditing', 'mon_attendance'] },
   '/kpi': { roles: ['ADMIN', 'MONITOR'], anyPermission: ['kpi_management'] },
   '/staff-requests': { roles: ['ADMIN', 'HR_COORDINATOR'], anyPermission: ['staff_requests'] },
