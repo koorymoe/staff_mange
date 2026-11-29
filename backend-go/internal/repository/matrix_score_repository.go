@@ -560,10 +560,10 @@ type LeaderJob struct {
 // LeaderJobs الحجوزات الي خلصت بالفترة ومدة شغلها، لكل ليدر.
 func (r *MatrixScoreRepository) LeaderJobs(from, to time.Time, employeeID string) ([]LeaderJob, error) {
 	out := []LeaderJob{}
-	// لموظف واحد: نصفّي حجوزاته أول (كادر أو مهمة) قبل booking_leader_id — حتى ما تنحسب لكل حجوزات الشهر
-	err := r.db.Select(&out, `SELECT * FROM (`+jobMinutesSQL+` AND b."completedAt" >= $1 AND b."completedAt" < $2
-		AND ($3 = '' OR EXISTS (SELECT 1 FROM "BookingAssignment" a WHERE a."bookingId" = b.id AND a."employeeId" = $3)
-		     OR EXISTS (SELECT 1 FROM "Mission" mm WHERE mm."bookingId" = b.id AND mm."leaderId" = $3))) j
+	// (دازاي 11-29) «الموظف يشوف روحه جيد ويطلع يمه سيء»: الفلتر المسبق (كادر/مهمة) چان يطيّح حجوزات
+	// الليدر الي انحسب ليدرها من طريق ثاني (مشرف المشروع، طلعة جديدة) — فبند «الوقت» يختفي من «تقييمي»
+	// ويطلع أعلى من لوحة الزملاء. هسه نفس تعريف الليدر الموحّد (booking_leader_id) للوحة وللموظف.
+	err := r.db.Select(&out, `SELECT * FROM (`+jobMinutesSQL+` AND b."completedAt" >= $1 AND b."completedAt" < $2) j
 		WHERE j."leaderId" IS NOT NULL AND j.minutes > 0 AND ($3 = '' OR j."leaderId" = $3)`, from, to, employeeID)
 	return out, err
 }

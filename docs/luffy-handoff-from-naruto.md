@@ -631,3 +631,5 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - 11-29 مفتاح المراجعة: middleware/agent_reader.go — ترويسة X-Agent-Reader-Token == AGENT_READER_TOKEN (≥32) ← context المالك ويا StealthBy=agent-reader (بلا مخالفات/بلا أثر). غير GET/HEAD = 403. الإعداد بـ.env السيرفر. اختبار agent_reader_test.go.
 
 - 11-29 سيرفر التجربة: docs/سيرفر-التجربة.md + scripts/test-server-sanitize.sql (PushSubscription/PushVapid/TelegramLinkToken). AGENT_KEY_WRITE=test-server-only = المفتاح يكتب ويشتغل مثل المالك (بلا stealth).
+
+- 11-29 تناقض التقييم: LeaderJobs لموظف واحد چان بيه فلتر مسبق (BookingAssignment/Mission) يطيّح حجوزات ليدرها من projectSupervisorId → TIME يختفي من /staff-score/me. شلت الفلتر (النطاق الزمني يكفي). لگيته بالفحص الشامل: 7 ليدرية (مثلاً 66 باللوحة و92 بتقييمه). اختبار leader_jobs_self_live_test.go.
