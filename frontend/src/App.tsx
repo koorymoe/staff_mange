@@ -186,6 +186,7 @@ const DecorRatesPage = lazyRetry(() => import('./pages/DecorRatesPage'))
 const VehicleDriversPage = lazyRetry(() => import('./pages/VehicleDriversPage'))
 const StatsManagementPage = lazyRetry(() => import('./pages/StatsManagementPage'))
 const ActionPlansPage = lazyRetry(() => import('./pages/ActionPlansPage'))
+const CompanyTimePage = lazyRetry(() => import('./pages/CompanyTimePage'))
 const CustomerAppAdminPage = lazyRetry(() => import('./pages/CustomerAppAdminPage'))
 const CreditsPage = lazyRetry(() => import('./pages/CreditsPage'))
 const BookingDeleteRequestsPage = lazyRetry(() => import('./pages/BookingDeleteRequestsPage'))
@@ -411,6 +412,7 @@ function App() {
           <Route path="fragility" element={<RequirePermission permission="employee_stats"><StaffScoreHub /></RequirePermission>} />
           <Route path="staff-numbers" element={<RequirePermission permission="employee_stats"><StaffScoreHub /></RequirePermission>} />
           <Route path="stats-management" element={<RequirePermission permission="employee_stats"><StatsManagementPage /></RequirePermission>} />
+          <Route path="company-time" element={<RequirePermission permission="mon_attendance" anyOf={['monitoring', 'staff_management']} roles={['MONITOR', 'HR_COORDINATOR']}><CompanyTimePage /></RequirePermission>} />
           <Route path="action-plans" element={<RequirePermission permission="action_plan"><ActionPlansPage /></RequirePermission>} />
           <Route path="performance-review" element={<PerformanceReviewPage />} />
           <Route path="missions" element={<MissionsPage />} />

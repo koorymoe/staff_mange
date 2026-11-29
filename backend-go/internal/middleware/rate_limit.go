@@ -16,6 +16,9 @@ import (
 // فيصير كل طلب "IP جديد" ويتجاوز حد المحاولات بالكامل — تخمين كلمات سر بلا
 // سقف. الحل: ما نثق بالترويسة إلا إذا الطلب جاي من بروكسي معروف (nginx على
 // نفس الجهاز)، وغيرها نعتمد عنوان الاتصال الحقيقي.
+// ClientIP (11-29) عنوان المتصل الحقيقي — نفس قاعدة حد المحاولات (ما نثق بالترويسة إلا من بروكسي معروف).
+func ClientIP(r *http.Request) string { return clientIPForRateLimit(r) }
+
 func clientIPForRateLimit(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {

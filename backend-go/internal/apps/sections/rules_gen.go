@@ -708,6 +708,14 @@ func rules() map[string]map[core.Action]core.Rule {
 			"maintenance_due.get_root":      func(l string) core.Rule { return any_(l) }("يقرا /api/maintenance-due (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
 		},
 		// (ك) 11-28 زينا: «معالجة الحالات الحرجة» — الإدارة (صلاحية action_plan) والمالك ومدير النظام بس
+		// (دازاي 11-29) شبكة الشركة ووقت الموظفين بالشركة
+		"company_network": {
+			"company_network.get_root": func(l string) core.Rule { return any_(l) }("يشوف عناوين شبكة الشركة وعنوانه هسه"),
+			"company_network.put_root": func(l string) core.Rule { return owner(l) }("يحدد عناوين شبكة الشركة (المالك)"),
+			"company_network.get_idle": func(l string) core.Rule {
+				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR", "HR_COORDINATOR"}, "monitoring", "mon_attendance", "staff_management")
+			}("يشوف وقت كل موظف بالشركة: وصل، أول شغل، والوقت الضايع"),
+		},
 		"action_plans": {
 			"action_plans.get_employees":     func(l string) core.Rule { return perm(l, "action_plan") }("يشوف أسماء الموظفين لخطة المعالجة"),
 			"action_plans.get_root":          func(l string) core.Rule { return perm(l, "action_plan") }("يشوف خطط معالجة الحالات الحرجة"),

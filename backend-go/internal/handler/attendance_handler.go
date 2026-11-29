@@ -22,6 +22,8 @@ type AttendanceHandler struct {
 	permissionRepo *repository.PermissionRepository
 	// (ع) 10-13: أيام الإجازة تنكتب بإكسل الشهر
 	Board *AttendanceBoardHandler
+	// Network (دازاي 11-29) الحضور من شبكة الشركة = من أول اتصال بيها اليوم
+	Network *service.CompanyNetwork
 }
 
 func NewAttendanceHandler(s *service.AttendanceService, permissionRepo *repository.PermissionRepository) *AttendanceHandler {
@@ -59,6 +61,13 @@ func (h *AttendanceHandler) CheckIn(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		WriteError(w, http.StatusBadRequest, err.Error())
 		return
+	}
+	if h.Network != nil && rec != nil {
+		if ok, _ := h.Network.AdjustCheckIn(rec.ID, employeeID, middleware.ClientIP(r)); ok {
+			if m, err := h.service.Mine(employeeID); err == nil && m != nil {
+				rec = m
+			}
+		}
 	}
 	WriteJSON(w, http.StatusOK, rec)
 }

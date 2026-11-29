@@ -284,6 +284,8 @@ export const navItems: NavItem[] = [
       // إدارة الإحصائيات — عنصر مستقل مباشر تحت "الإدارة"، مو داخل إدارة
       // الموظفين، حصراً لمدير النظام.
       { to: '/stats-management', label: '📊 الإحصائيات', icon: <></>, roles: ['ADMIN'], unlockPermission: 'employee_stats', hideForRoles: ['ADMIN', 'OWNER'] },
+      // (دازاي 11-29) شبكة الشركة: شوكت وصل كل موظف، وشكد قعد قبل أول شغل
+      { to: '/company-time', label: '⏳ وقت الموظفين بالشركة', icon: <></>, roles: ['ADMIN', 'MONITOR', 'HR_COORDINATOR'], anyPermission: ['monitoring', 'mon_attendance', 'staff_management'] },
       // (ك) 11-28: «معالجة الحالات الحرجة» لصاحب الصلاحية بلا وحدة الكوادر (مثل نائب الإدارة) — المدير والمالك يلگونها بوحدة الكوادر
       { to: '/action-plans', label: '🛡️ معالجة الحالات الحرجة', icon: <></>, roles: ['ADMIN'], unlockPermission: 'action_plan', hideForRoles: ['ADMIN', 'OWNER'] },
       // ═══ «إدارة العمل» انفكّت ═══
@@ -1605,6 +1607,7 @@ const ROUTE_RULES: Record<string, RouteRule> = {
   '/maintenance-contracts': { roles: ['ADMIN'], anyPermission: ['coordinator'] },
   '/org/assign': { roles: ['ADMIN'] },
   '/org/directors-ranking': { roles: ['ADMIN'], anyPermission: ['directors_ranking'] },
+  '/company-time': { roles: ['ADMIN', 'MONITOR', 'HR_COORDINATOR'], anyPermission: ['monitoring', 'mon_attendance', 'staff_management'] },
   '/staff-reports': { roles: ['ADMIN', 'MONITOR', 'HR_COORDINATOR'], anyPermission: ['monitoring', 'mon_staff', 'staff_management'] },
   '/employee-dossier': { roles: ['ADMIN', 'MONITOR', 'HR_COORDINATOR'], anyPermission: ['monitoring', 'mon_staff', 'staff_management'] },
   '/whatsapp-conversations': { anyPermission: ['whatsapp_chats'] },

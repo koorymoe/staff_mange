@@ -776,6 +776,27 @@ func autoMigrations() []Migration {
 			$$ SELECT to_char(d, 'YYYY-MM') $$;
 		`,
 		},
+		{
+			Version: "0550_company_network",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "CompanyNetwork" (
+	"id" integer DEFAULT 1 NOT NULL,
+	"ips" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"updatedById" text,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "NetworkPresence" (
+	"employeeId" text NOT NULL,
+	"day" date NOT NULL,
+	"firstSeen" timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	"lastSeen" timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+			ALTER TABLE "CompanyNetwork" ADD CONSTRAINT "CompanyNetwork_pkey" PRIMARY KEY (id);
+			ALTER TABLE "NetworkPresence" ADD CONSTRAINT "NetworkPresence_pkey" PRIMARY KEY ("employeeId", day);
+			ALTER TABLE "CompanyNetwork" ADD CONSTRAINT "company_network_single_row" CHECK ((id = 1));
+			ALTER TABLE "NetworkPresence" ADD CONSTRAINT "NetworkPresence_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

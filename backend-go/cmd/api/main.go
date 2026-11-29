@@ -322,6 +322,11 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	leaveHandler := handler.NewLeaveRequestHandler(repository.NewLeaveRequestRepository(db), permissionRepo, notificationRepo)
 	gpsInstallCostHandler := handler.NewGpsInstallCostHandler(repository.NewGpsInstallCostRepository(db))
 	attendanceHandler := handler.NewAttendanceHandler(attendanceService, permissionRepo)
+	// (دازاي 11-29) شبكة الشركة: الحضور من أول اتصال، ووقت القعدة بالشركة
+	companyNet := service.NewCompanyNetwork(db)
+	attendanceHandler.Network = companyNet
+	middleware.SetNetworkRecorder(companyNet.Record)
+	companyNetHandler := handler.NewCompanyNetworkHandler(companyNet)
 	kpiHandler := handler.NewKpiHandler(kpiService)
 	notificationHandler := handler.NewNotificationHandler(notificationService)
 	assistantService := service.NewAssistantService(cfg.GeminiAPIKey, cfg.GeminiDailyCap, employeeRepo, kpiRepo, performanceReviewRepo, bookingRepo, missionRepo, expenseRepo, gpsRepo, qualityFollowUpRepo, complaintRepo, assistantConversationRepo, assistantKnowledgeRepo, cfg.TutorialsDir)
@@ -1974,6 +1979,9 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 
 	// تقييم الأداء اليدوي (KPI)
 	meApp.Set("POST /api/attendance/checkin", "me.checkin", attendanceHandler.CheckIn)
+	secs["company_network"].Set("GET /api/company-network", "company_network.get_root", companyNetHandler.Get)
+	secs["company_network"].Set("PUT /api/company-network", "company_network.put_root", companyNetHandler.Put)
+	secs["company_network"].Set("GET /api/attendance/idle", "company_network.get_idle", companyNetHandler.Idle)
 	meApp.Set("POST /api/attendance/checkout", "me.checkout", attendanceHandler.CheckOut)
 	meApp.Set("POST /api/attendance/auto/{id}/answer", "me.attendance_answer", attendanceHandler.AnswerAuto)
 	secs["attendance"].Set("GET /api/attendance/claims", "attendance.get_claims", attendanceHandler.Claims)

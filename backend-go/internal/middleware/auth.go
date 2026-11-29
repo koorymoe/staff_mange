@@ -130,6 +130,10 @@ func RequireAuth(auth *service.AuthService, employees *repository.EmployeeReposi
 			if seenRecorder != nil && !stealth {
 				seenRecorder(claims.EmployeeID)
 			}
+			// (دازاي 11-29) موجود بشبكة الشركة؟ (المتخفي ما ينحسب)
+			if networkRecorder != nil && !stealth {
+				networkRecorder(claims.EmployeeID, ClientIP(r))
+			}
 			ctx := context.WithValue(r.Context(), ContextEmployeeID, claims.EmployeeID)
 			ctx = context.WithValue(ctx, ContextRole, role)
 			ctx = context.WithValue(ctx, ContextRealm, realm)
@@ -799,6 +803,11 @@ func IsStealth(r *http.Request) bool {
 
 // SetSeenRecorder يربط «آخر ظهور» — يُنادى بكل طلب مسجّل (المسجِّل نفسه يخفف الكتابة).
 func SetSeenRecorder(f func(employeeID string)) { seenRecorder = f }
+
+// networkRecorder (دازاي 11-29) يسجّل الموظف موجود بالشركة إذا طلبه جاي من شبكتها.
+var networkRecorder func(employeeID, ip string)
+
+func SetNetworkRecorder(f func(employeeID, ip string)) { networkRecorder = f }
 
 // SetActivityRecorder يربط مسجّل النشاط (يُنادى من main).
 func SetActivityRecorder(f func(employeeID, method, pattern, path string, status int)) {
