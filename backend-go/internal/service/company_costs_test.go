@@ -109,7 +109,8 @@ func TestCompanyCostsLive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rep.DowntimeDays != 1 || len(rep.Targets) != 1 || rep.Targets[0].Target != 1200000 || rep.TotalCost != 1200000 {
+	// (11-29) الشهر الميلادي: شباط 2031 = 1←28؛ التوقف 25←28 = 4 أيام (المتداخلة جوّاها)
+	if rep.DowntimeDays != 4 || len(rep.Targets) != 1 || rep.Targets[0].Target != 1200000 || rep.TotalCost != 1200000 {
 		t.Fatalf("التقرير غلط: توقف %d، أهداف %+v، تكلفة %v", rep.DowntimeDays, rep.Targets, rep.TotalCost)
 	}
 }

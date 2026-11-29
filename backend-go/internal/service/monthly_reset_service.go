@@ -17,10 +17,11 @@ import (
 //  • ساعات البيت: الفترة تنسكّر، والعدّادات تبدي من صفر، والسجلات تبقى بالإكسل.
 // مرة وحدة بالشهر (علامة بالقاعدة)، ولو السيرفر چان طافي وقتها يلحق أول ما يشتغل.
 
-// (دازاي 11-27) التصفير بآخر يوم بفترة الشركة (٢٥) الساعة ١١ بالليل — چان يوم ٢٧ والفترة ٢٦←٢٥.
+// (دازاي 11-29) الشهر الميلادي: التصفير أول ما يبدي الشهر الجديد (يوم ١ من الساعة ١٢ بالليل)،
+// ويصفّر كل الي قبل يوم ١. (چان يوم ٢٥ الساعة ١١ والفترة ٢٦←٢٥.)
 const (
-	ResetDayOfMonth = 25
-	resetHour       = 23
+	ResetDayOfMonth = 1
+	resetHour       = 0
 )
 
 type MonthlyResetService struct {
@@ -49,8 +50,8 @@ func (s *MonthlyResetService) RunIfDue() error {
 	if err != nil || !ok {
 		return err
 	}
-	// يصفّر بس الي قبل بداية الفترة الجديدة (٢٦) — خصم انسجّل يوم ٢٦ لو بعده يبقى للفترة الجديدة
-	_, cutoff, _ := timeutil.PeriodStart(now.Format("2006-01"))
+	// يصفّر بس الي قبل بداية الفترة الحالية — (11-29) الشهر الميلادي: التصفير أول يوم بالشهر
+	cutoff, _, _ := timeutil.PeriodStart(timeutil.PeriodOf(now))
 	evals, pts, kerr := s.kpi.ResetBefore(cutoff)
 	if kerr != nil {
 		log.Printf("monthly reset kpi: %v", kerr)

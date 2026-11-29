@@ -767,6 +767,15 @@ func autoMigrations() []Migration {
 			INSERT INTO "Permission" (id, name, label) VALUES (gen_random_uuid()::text, 'solar_prices', 'استفسارات الطاقة الشمسية: الأسعار واستهلاك الأجهزة') ON CONFLICT (name) DO NOTHING;
 		`,
 		},
+		{
+			// (دازاي 11-29) فترة الشركة رجعت الشهر الميلادي (١ ← آخر الشهر)
+			Version: "0549_company_period_calendar",
+			SQL: `
+			CREATE OR REPLACE FUNCTION company_period(d date)
+			RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS
+			$$ SELECT to_char(d, 'YYYY-MM') $$;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

@@ -38,8 +38,9 @@ func getMonthRange(month string) (start, end time.Time, year, mon int) {
 		p, _ := time.Parse("2006-01", timeutil.ThisPeriod())
 		year, mon = p.Year(), int(p.Month())
 	}
-	end = time.Date(year, time.Month(mon), timeutil.PeriodStartDay, 0, 0, 0, 0, time.UTC)
-	start = end.AddDate(0, -1, 0)
+	s0, e0, _ := timeutil.PeriodStart(fmt.Sprintf("%04d-%02d", year, mon))
+	start = time.Date(s0.Year(), s0.Month(), s0.Day(), 0, 0, 0, 0, time.UTC)
+	end = time.Date(e0.Year(), e0.Month(), e0.Day(), 0, 0, 0, 0, time.UTC)
 	return start, end, year, mon
 }
 

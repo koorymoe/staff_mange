@@ -112,6 +112,21 @@ type CostsReport struct {
 	// (دازاي 11-28) هدف كل شفت باليوم (يدوي) ووين وصل — فلوس الحجز تروح لشفت المنسّق الي ثبّته
 	ShiftTargets map[string]float64 `json:"shiftTargets"`
 	Shifts       []ShiftProgress    `json:"shifts"`
+	// Hours (دازاي 11-29) «احنه ننطي فلوس الساعات»: لكل موظف بالحساب ساعاته المطلوبة وسعر ساعته
+	// والساعات الإضافية (فوگ ساعات يومه) وفلوسها.
+	Hours []EmployeeHours `json:"hours"`
+}
+
+// EmployeeHours ساعات الموظف بالشهر.
+type EmployeeHours struct {
+	EmployeeID    string  `json:"employeeId"`
+	Name          string  `json:"name"`
+	Salary        float64 `json:"salary"`
+	RequiredHours float64 `json:"requiredHours"` // ساعات يومه × أيام دوامه
+	HourlyRate    float64 `json:"hourlyRate"`    // راتبه ÷ ساعاته المطلوبة
+	WorkedHours   float64 `json:"workedHours"`   // من الحضور والانصراف
+	OvertimeHours float64 `json:"overtimeHours"` // فوگ ساعات يومه، كل يوم لحاله
+	OvertimePay   float64 `json:"overtimePay"`   // الإضافي × سعر الساعة
 }
 
 // ShiftProgress الشفت: هدفه بالفترة، الي طلّعه، ونسبته من المفروض لحد هسه.
@@ -123,6 +138,9 @@ type ShiftProgress struct {
 	Brought  float64 `json:"brought"`
 	Bookings int     `json:"bookings"`
 	Pct      float64 `json:"pct"` // من المفروض لحد هسه
+	// Auto (دازاي 11-29) «النظام هو يگلي شكد المطلوب من كل شفت»: الهدف = مجموع أهداف فنيين وليدرية الشفت
+	// باليوم. إذا المالك كتب رقم بيده يغلب.
+	Auto bool `json:"auto"`
 }
 
 // ComputeTargets الحساب الصافي (بلا قاعدة بيانات) — للاختبار.
@@ -292,7 +310,26 @@ func (c *CompanyCosts) Report(month string, now time.Time) (*CostsReport, error)
 		}
 		t.Errors, t.Fixes = em[t.EmployeeID], fm[t.EmployeeID]
 	}
-	r.Shifts = c.shiftProgress(r.ShiftTargets, from, to, frac, daysInMonth-r.DowntimeDays)
+	eff := map[string]float64{}
+	auto := map[string]bool{}
+	for _, t := range r.Targets {
+		if t.Shift != nil {
+			eff[*t.Shift] += t.Daily
+		}
+	}
+	for sh := range eff {
+		auto[sh] = true
+	}
+	for sh, v := range r.ShiftTargets {
+		if v > 0 {
+			eff[sh], auto[sh] = v, false
+		}
+	}
+	r.Hours = c.employeeHours(r.Employees, from, to)
+	r.Shifts = c.shiftProgress(eff, from, to, frac, daysInMonth-r.DowntimeDays)
+	for i := range r.Shifts {
+		r.Shifts[i].Auto = auto[r.Shifts[i].Shift]
+	}
 	// الترتيب: الأعلى وصولاً لهدفه أول
 	order := make([]int, len(r.Targets))
 	for i := range order {
@@ -674,6 +711,43 @@ func (c *CompanyCosts) ShiftDetails(rep *CostsReport) []ShiftDetail {
 			}
 		}
 		out = append(out, d)
+	}
+	return out
+}
+
+// employeeHours الساعات من الحضور: كل يوم الي فوگ «ساعات اليوم» إضافي، وسعر الساعة = الراتب ÷ الساعات المطلوبة.
+func (c *CompanyCosts) employeeHours(emps []CostEmployee, from, to time.Time) []EmployeeHours {
+	type day struct {
+		ID      string  `db:"id"`
+		Minutes float64 `db:"minutes"`
+	}
+	rows := []day{}
+	_ = c.db.Select(&rows, `SELECT a."employeeId" AS id, SUM(EXTRACT(EPOCH FROM a."checkOut" - a."checkIn") / 60)::float8 AS minutes
+		FROM "Attendance" a WHERE a."checkOut" IS NOT NULL AND a."checkIn" >= $1 AND a."checkIn" < $2
+		GROUP BY a."employeeId", baghdad_date(a."checkIn")`, from.UTC(), to.UTC())
+	worked, over := map[string]float64{}, map[string]float64{}
+	perDay := map[string]float64{}
+	for _, e := range emps {
+		perDay[e.EmployeeID] = e.HoursPerDay * 60
+	}
+	for _, r := range rows {
+		m := math.Max(0, math.Min(r.Minutes, 24*60))
+		worked[r.ID] += m
+		if p := perDay[r.ID]; p > 0 && m > p {
+			over[r.ID] += m - p
+		}
+	}
+	out := make([]EmployeeHours, 0, len(emps))
+	for _, e := range emps {
+		h := EmployeeHours{EmployeeID: e.EmployeeID, Name: e.Name, Salary: e.Salary}
+		h.RequiredHours = math.Round(e.HoursPerDay * math.Max(0, e.DaysPerMonth-e.LeaveDays))
+		if h.RequiredHours > 0 {
+			h.HourlyRate = math.Round(e.Salary / h.RequiredHours)
+		}
+		h.WorkedHours = math.Round(worked[e.EmployeeID]/60*10) / 10
+		h.OvertimeHours = math.Round(over[e.EmployeeID]/60*10) / 10
+		h.OvertimePay = math.Round(h.OvertimeHours * h.HourlyRate)
+		out = append(out, h)
 	}
 	return out
 }

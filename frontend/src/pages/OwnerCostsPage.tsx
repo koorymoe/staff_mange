@@ -14,11 +14,12 @@ type CostEmp = { employeeId: string; name: string; kind: Kind; shift: Shift; sal
 type Expense = { id: string; kind: string; amount: number; note: string | null }
 type Down = { id: string; startDate: string; endDate: string; reason: string }
 type Target = { employeeId: string; name: string; shift: Shift; salary: number; workDays: number; overhead: number; shiftShare: number; target: number; daily: number; hourly: number; brought: number; remaining: number; forecast: number; pct: number; baseSalary: number; expectedNow: number; expectedSalary: number; dailyNeeded: number; errors: number; fixes: number; rank: number; manual?: boolean }
-type ShiftP = { shift: string; daily: number; target: number; dueNow: number; brought: number; bookings: number; pct: number }
+type Hrs = { employeeId: string; name: string; salary: number; requiredHours: number; hourlyRate: number; workedHours: number; overtimeHours: number; overtimePay: number }
+type ShiftP = { auto?: boolean; shift: string; daily: number; target: number; dueNow: number; brought: number; bookings: number; pct: number }
 type Rep = {
   month: string; marginPct: number; employees: CostEmp[]; expenses: Expense[]; downtime: Down[]; downtimeDays: number
   salariesEarn: number; salariesAdmin: number; salariesShift: Record<string, number>; expensesTotal: number; totalCost: number; totalTarget: number; targets: Target[]
-  shiftTargets: Record<string, number>; shifts: ShiftP[]
+  shiftTargets: Record<string, number>; shifts: ShiftP[]; hours?: Hrs[]
 }
 
 const iqd = (v: number) => Math.round(v).toLocaleString('en-US')
@@ -115,9 +116,10 @@ export default function OwnerCostsPage() {
       <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm" data-testid="shift-targets">
         <h2 className="text-lg font-bold">📞 هدف كل شفت باليوم</h2>
         <p className="text-xs text-slate-500">فلوس الحجز تنحسب لشفت المنسّق الي ثبّته — حتى لو الكادر طلع بعد الدوام. وإداري الحجوزات يتقيّم على وصول شفته لهدفه.</p>
+        <p className="text-xs font-bold text-emerald-700">✅ النظام يحسب هدف كل شفت لحاله = مجموع أهداف فنيين وليدرية الشفت باليوم. تكتب رقم بس إذا تريد تغيّره.</p>
         <div className="flex flex-wrap items-end gap-3">
           {(['MORNING', 'EVENING'] as const).map((sh) => (
-            <label key={sh} className="text-sm">{SHIFT[sh]}<input type="number" min={0} value={shiftT[sh] || ''} onChange={(e) => setShiftT({ ...shiftT, [sh]: Number(e.target.value) })} placeholder="باليوم" className={`${inp} mt-1 block w-36`} dir="ltr" /></label>
+            <label key={sh} className="text-sm">{SHIFT[sh]}<input type="number" min={0} value={shiftT[sh] || ''} onChange={(e) => setShiftT({ ...shiftT, [sh]: Number(e.target.value) })} placeholder="تلقائي" className={`${inp} mt-1 block w-36`} dir="ltr" /></label>
           ))}
           {JSON.stringify(shiftT) !== JSON.stringify(rep.shiftTargets ?? {}) && <button type="button" onClick={async () => { if (await call('/owner/costs/shift-targets', 'PUT', { shiftTargets: shiftT })) notify('انحفظ ✅', 'success') }} className="rounded-lg bg-[#0f2040] px-4 py-1.5 text-sm font-bold text-white">احفظ</button>}
         </div>
@@ -126,12 +128,28 @@ export default function OwnerCostsPage() {
             {rep.shifts.map((s) => (
               <div key={s.shift} className="rounded-xl bg-slate-50 p-3 text-sm">
                 <b>{SHIFT[s.shift]}</b> — طلّع <b dir="ltr" className={s.pct >= 100 ? 'text-emerald-700' : s.pct >= 80 ? 'text-amber-700' : 'text-rose-700'}>{iqd(s.brought)}</b> من <span dir="ltr">{iqd(s.dueNow)}</span> المفروضة لحد هسه ({s.pct}٪)
-                <small className="block text-xs text-slate-500">{s.bookings} حجز · هدف الفترة {iqd(s.target)}</small>
+                <small className="block text-xs text-slate-500">{s.bookings} حجز · هدف الشهر {iqd(s.target)} ({iqd(s.daily)} باليوم{s.auto ? ' — محسوب تلقائياً' : ' — مدخّل باليد'})</small>
               </div>
             ))}
           </div>
         )}
       </section>
+
+      {(rep.hours?.length ?? 0) > 0 && (
+        <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm" data-testid="cost-hours">
+          <h2 className="text-lg font-bold">⏱️ الساعات والإضافي</h2>
+          <p className="text-xs text-slate-500">سعر الساعة = الراتب ÷ الساعات المطلوبة بالشهر (ساعات اليوم × أيام الدوام). الإضافي = كل يوم الي اشتغله فوگ ساعات يومه (من الحضور والانصراف)، وفلوسه = الإضافي × سعر ساعته — تنحسبله.</p>
+          <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-sm">
+            <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['الموظف', 'الراتب', 'الساعات المطلوبة بالشهر', 'سعر الساعة', 'اشتغل', 'إضافي', 'فلوس الإضافي'].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
+            <tbody className="divide-y">{rep.hours!.map((h) => (
+              <tr key={h.employeeId} className="text-center">
+                <td className="p-2 text-start font-bold">{h.name}</td><td dir="ltr">{iqd(h.salary)}</td><td>{h.requiredHours} ساعة</td><td dir="ltr">{iqd(h.hourlyRate)}</td>
+                <td>{h.workedHours} ساعة</td><td className={h.overtimeHours > 0 ? 'font-bold text-emerald-700' : 'text-slate-400'}>{h.overtimeHours > 0 ? `${h.overtimeHours} ساعة` : '—'}</td>
+                <td dir="ltr" className={h.overtimePay > 0 ? 'font-bold text-emerald-700' : 'text-slate-400'}>{h.overtimePay > 0 ? iqd(h.overtimePay) : '—'}</td>
+              </tr>))}</tbody>
+          </table></div>
+        </section>
+      )}
 
       <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">

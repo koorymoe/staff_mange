@@ -27,6 +27,7 @@ func TestMoneyTargetsLive(t *testing.T) {
 	var oldShift string
 	_ = db.Get(&oldShift, `SELECT COALESCE("shiftTargets"::text, '{}') FROM "CostConfig" WHERE id = 1`)
 	clean := func() {
+		db.Exec(`DELETE FROM "Attendance" WHERE "employeeId" LIKE 'mt-%'`)
 		db.Exec(`DELETE FROM "LeaderInvoice" WHERE id LIKE 'mt-%'`)
 		db.Exec(`DELETE FROM "Booking" WHERE id LIKE 'mt-%'`)
 		db.Exec(`DELETE FROM "Customer" WHERE id LIKE 'mt-%'`)
@@ -64,6 +65,8 @@ func TestMoneyTargetsLive(t *testing.T) {
 	db.MustExec(`INSERT INTO "LeaderInvoice"(id, "bookingId", "employeeId", systems, items, "netTotal", "accountingCode", status, "createdAt")
 		VALUES ('mt-i', 'mt-b', 'mt-t', '[]', '[]', 250000, 'mt-c1', 'SUBMITTED', now())`)
 
+	// (11-29) ساعات إضافية: يوم ١٠ ساعات وساعات يومه ٨ ← ساعتين إضافي
+	db.MustExec(`INSERT INTO "Attendance"(id, "employeeId", "checkIn", "checkOut", date) VALUES ('mt-a', 'mt-t', now() - interval '11 hours', now() - interval '1 hour', baghdad_today())`)
 	now := time.Now()
 	rep, err := c.Report(timeutil.ThisPeriod(), now)
 	if err != nil {
@@ -72,6 +75,11 @@ func TestMoneyTargetsLive(t *testing.T) {
 	for _, x := range rep.Targets {
 		if x.EmployeeID == "mt-t" && (!x.Manual || x.Daily != 30000) {
 			t.Fatalf("الهدف اليدوي ما انحسب: %+v", x)
+		}
+	}
+	for _, h := range rep.Hours {
+		if h.EmployeeID == "mt-t" && (h.OvertimeHours != 2 || h.RequiredHours != 192 || h.HourlyRate != 3125 || h.OvertimePay != 6250) {
+			t.Fatalf("الساعات غلط: %+v", h)
 		}
 	}
 	got := map[string]ShiftProgress{}
