@@ -146,7 +146,8 @@ export const navItems: NavItem[] = [
   { to: '/service-invoice-options', label: '🧾 تفاصيل فاتورة الخدمات (تجريبي)', icon: <></>, roles: ['ADMIN'], unlockPermission: 'service_prices' },
   // (دازاي 11-28) صلاحية «الرواتب والتكاليف» — مفتاح المالك: يدخّل ساعات الموظف وراتبه وهدفه اليومي
   { to: '/owner-costs', label: '💼 الرواتب والتكاليف والأهداف', icon: <></>, permission: 'company_costs', hideForRoles: ['OWNER'] },
-  { to: '/org/directors-ranking', label: '🏆 تصنيف المدراء والموظفين', icon: <></>, roles: ['ADMIN'] },
+  // (دازاي 11-29) صلاحية «تصنيف القيادة» تفتحه لغير المدير — ومدير الإدارة ونائبه ياخذوه لحالهم
+  { to: '/org/directors-ranking', label: '🏛️ تصنيف القيادة (المدراء)', icon: <></>, roles: ['ADMIN'], unlockPermission: 'directors_ranking' },
   // (ل) 11-11 دازاي: مراقبة التقييم — نفس حارس تصنيف المدراء وأعذار التأخير (ADMIN/OWNER)
   { to: '/org/score-monitor', label: '🔍 مراقبة التقييم', icon: <></>, roles: ['ADMIN'] },
   // (دازاي 11-08) كل الخطط بمكان واحد — نفس حارس GET /api/org/plans/overview (ADMIN/OWNER)
@@ -1317,7 +1318,7 @@ export function isNavVisible(item: NavItem, ctx: NavContext, unitGranted = false
       || !!ctx.orgMemberships?.some((m) => m.divisionId === 'eng')
   }
   // These APIs are admin-only even when a whole unit is granted to staff.
-  if (['/voice-terms', '/ai-suggestions', '/org', '/org/assign', '/org/directors-ranking'].includes(item.to) && role !== 'ADMIN' && ctx.employee?.actualRole !== 'OWNER') return false
+  if (['/voice-terms', '/ai-suggestions', '/org', '/org/assign'].includes(item.to) && role !== 'ADMIN' && ctx.employee?.actualRole !== 'OWNER') return false
   const hasMonitor = role === 'MONITOR' || ctx.permissions.includes('monitoring')
   // قرار (ع) 10-08: مهندس الجودة يشوف شغله بس — صلاحية auditing ما تعامله كمراقب بالقائمة
   // (وشاشات المراقب نفسها عليها hideForRoles: QUALITY_ENGINEER).
@@ -1603,7 +1604,7 @@ const ROUTE_RULES: Record<string, RouteRule> = {
   // (11-28) عقود الصيانة انشالت من القائمة — نفس حارس /api/maintenance-contracts
   '/maintenance-contracts': { roles: ['ADMIN'], anyPermission: ['coordinator'] },
   '/org/assign': { roles: ['ADMIN'] },
-  '/org/directors-ranking': { roles: ['ADMIN'] },
+  '/org/directors-ranking': { roles: ['ADMIN'], anyPermission: ['directors_ranking'] },
   '/staff-reports': { roles: ['ADMIN', 'MONITOR', 'HR_COORDINATOR'], anyPermission: ['monitoring', 'mon_staff', 'staff_management'] },
   '/employee-dossier': { roles: ['ADMIN', 'MONITOR', 'HR_COORDINATOR'], anyPermission: ['monitoring', 'mon_staff', 'staff_management'] },
   '/whatsapp-conversations': { anyPermission: ['whatsapp_chats'] },

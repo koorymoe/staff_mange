@@ -263,7 +263,7 @@ function App() {
           <Route path="voice-terms" element={<RequireAdmin><VoiceTermsPage /></RequireAdmin>} />
           <Route path="org" element={<RequireAdmin><OrgPage /></RequireAdmin>} />
           <Route path="org/assign" element={<RequireAdmin><OrgPage view="assign" /></RequireAdmin>} />
-          <Route path="org/directors-ranking" element={<RequireAdmin><StaffScoreHub /></RequireAdmin>} />
+          <Route path="org/directors-ranking" element={<RequirePermission permission="directors_ranking"><StaffScoreHub /></RequirePermission>} />
           <Route path="org/score-monitor" element={<RequireAdmin><ScoreMonitorPage /></RequireAdmin>} />
           {/* (ع) 11-08: 🏗️ صيت التصاميم — الصلاحيات بالخادم (يشوف المصمم المكلّف صيته بس) */}
           <Route path="design-sets" element={<DesignSetsPage />} />

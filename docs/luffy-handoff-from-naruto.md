@@ -645,3 +645,5 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - 11-29 تبويب الإيراد: alignRevenue — المجموع = Revenue (WORK+GPS) بفترة الشركة، والأقسام بنسبها من التقسيم بالتساوي. الي ما إله فلوس رسمية ينشال. اختبار TestAlignRevenue.
 
 - 11-29 MoneyRankingPage: ملخص الشركة + عمود الفرق + thisPeriod (چانت شهر ميلادي). شرح «دخّل» = الحصة مو الفاتورة كاملة (الموظفين چانوا يحسبون الفاتورة كاملة ≈ ضعف).
+
+- 11-29 directors_ranking: org_x.get_directors_ranking = rolePerm ADMIN/OWNER + directors_ranking؛ بـOversightBundle (مدير/نائب admin + oversight_view)؛ الواجهة: route RequirePermission + nav unlockPermission + ROUTE_RULES. شلت /org/directors-ranking من قائمة الأدمن-بس بـisNavVisible.

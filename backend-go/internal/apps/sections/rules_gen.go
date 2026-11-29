@@ -858,7 +858,7 @@ func rules() map[string]map[core.Action]core.Rule {
 			"org_x.get_desk_by_division":          func(l string) core.Rule { return any_(l) }("يقرا /api/org/desk/{division} (الدخول — الفحص بالمعالج)"),
 			"org_x.get_directives":                func(l string) core.Rule { return any_(l) }("يقرا /api/org/directives (الدخول — الفحص بالمعالج)"),
 			"org_x.get_directives_mine":           func(l string) core.Rule { return any_(l) }("يقرا /api/org/directives/mine (الدخول — الفحص بالمعالج)"),
-			"org_x.get_directors_ranking":         func(l string) core.Rule { return admin(l) }("يقرا /api/org/directors-ranking (مدير النظام)"),
+			"org_x.get_directors_ranking":         func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "directors_ranking") }("يقرا تصنيف القيادة (المدير والمالك وصلاحية تصنيف القيادة)"),
 			"org_x.get_me":                        func(l string) core.Rule { return any_(l) }("يقرا /api/org/me (الدخول — الفحص بالمعالج)"),
 			"org_x.get_my_items":                  func(l string) core.Rule { return any_(l) }("يقرا /api/org/my-items (الدخول — الفحص بالمعالج)"),
 			"org_x.get_outputs":                   func(l string) core.Rule { return any_(l) }("يقرا /api/org/outputs (الدخول — الفحص بالمعالج)"),
