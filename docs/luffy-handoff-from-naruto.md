@@ -633,3 +633,5 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - 11-29 سيرفر التجربة: docs/سيرفر-التجربة.md + scripts/test-server-sanitize.sql (PushSubscription/PushVapid/TelegramLinkToken). AGENT_KEY_WRITE=test-server-only = المفتاح يكتب ويشتغل مثل المالك (بلا stealth).
 
 - 11-29 تناقض التقييم: LeaderJobs لموظف واحد چان بيه فلتر مسبق (BookingAssignment/Mission) يطيّح حجوزات ليدرها من projectSupervisorId → TIME يختفي من /staff-score/me. شلت الفلتر (النطاق الزمني يكفي). لگيته بالفحص الشامل: 7 ليدرية (مثلاً 66 باللوحة و92 بتقييمه). اختبار leader_jobs_self_live_test.go.
+
+- 11-29 التقييم (المرحلة ١): revenueAdjustsFinal=false (التغطية تنعرض بس، الفلوس ببند MONEY). ReliabilityPart.Base = النسبة قبل ضرب الحضور، والتقييم ياخذها (#63 خيار ب). رأي ماتركس × نسبة الحضور، وتحت ٨٠٪ حضور النهائي × (حضور÷0.8) — AbsenceAdj. MoneyFacts: مدير/نائب ops = مجموع الشفتين. اختبار TestAbsenceScoring.

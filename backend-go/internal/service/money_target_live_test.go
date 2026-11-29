@@ -104,3 +104,25 @@ func TestMoneyPartInScore(t *testing.T) {
 		t.Fatalf("بند الفلوس ما طلع: %+v", rows[0].TechParts)
 	}
 }
+
+// (دازاي 11-29) الغياب ينحسب مرة وحدة، والغايب ما ياخذ نقاط ببلاش، والغياب الطويل ينزّل النهائي.
+func TestAbsenceScoring(t *testing.T) {
+	mk := func(att float64) []StaffScore {
+		return []StaffScore{{ID: "x", Group: GroupTechs, RelParts: []ReliabilityPart{
+			{Key: "ATTENDANCE", Pct: att}, {Key: "PEERS", Pct: att, Base: 100}, {Key: "INVENTORY", Pct: 100},
+		}}}
+	}
+	full, half, none := mk(100), mk(50), mk(0)
+	for _, r := range [][]StaffScore{full, half, none} {
+		applyRoleScoresM(r, nil, nil, nil)
+	}
+	f, h, z := *full[0].Final, *half[0].Final, *none[0].Final
+	if !(f > h && h > z) || z > 10 {
+		t.Fatalf("الغياب لازم ينزّل والغايب كلياً قريب الصفر: كامل %.0f · نص %.0f · صفر %.0f", f, h, z)
+	}
+	for _, p := range half[0].TechParts {
+		if p.Key == "PEERS" && p.Pct != 100 {
+			t.Fatalf("بند الزملاء ما لازم ينضرب بالغياب مرة ثانية: %.0f", p.Pct)
+		}
+	}
+}

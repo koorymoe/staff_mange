@@ -610,5 +610,23 @@ func (c *CompanyCosts) MoneyFacts(from time.Time, now time.Time) map[string]Mone
 		out[e.EmployeeID] = MoneyFact{Pct: math.Min(100, s.Pct),
 			Detail: fmt.Sprintf("الشفت %s طلّع %s من %s المفروضة لحد هسه (%d حجز ثبّته منسّقيه)", label[s.Shift], k(s.Brought), k(s.DueNow), s.Bookings)}
 	}
+	// (دازاي 11-29) «المنسق الي هو مدير العمليات والنائب مالته يتأثرون»: مدير ونائب إدارة العمليات
+	// يتحاسبون على الشفتين سوة — إذا الكوادر ما دخّلوا الفلوس اللازمة، ينحسب عليهم.
+	var due, got float64
+	n := 0
+	for _, s := range rep.Shifts {
+		due += s.DueNow
+		got += s.Brought
+		n += s.Bookings
+	}
+	if due > 0 {
+		leads := []string{}
+		_ = c.db.Select(&leads, `SELECT DISTINCT "employeeId" FROM "OrgAssignment" WHERE "endedAt" IS NULL
+			AND "divisionId" = 'ops' AND "unitId" IS NULL AND position IN ('DIRECTOR', 'DEPUTY')`)
+		for _, id := range leads {
+			out[id] = MoneyFact{Pct: math.Min(100, got/due*100),
+				Detail: fmt.Sprintf("الشفتين طلّعوا %s من %s المفروضة لحد هسه (%d حجز) — كوادر العمليات كلها", k(got), k(due), n)}
+		}
+	}
 	return out
 }

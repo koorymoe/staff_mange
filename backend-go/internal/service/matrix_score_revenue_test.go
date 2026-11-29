@@ -10,6 +10,8 @@ import (
 // (دازاي 11-13) «ماكو حد — المهم كل موظف يدخّل فلوس أكثر من راتبه»: الي ما يشتغل
 // ما يطلع عالي، والي يغطي راتبه وأكثر ياخذ زيادة؛ وكل دور من مصدر شغله.
 func TestApplyRevenue(t *testing.T) {
+	revenueAdjustsFinal = true
+	t.Cleanup(func() { revenueAdjustsFinal = false })
 	f := func(v float64) *float64 { return &v }
 	from := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
 	to := from.AddDate(0, 1, 0)

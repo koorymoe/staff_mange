@@ -38,8 +38,9 @@ func TestTechScoreRedistributesMissing(t *testing.T) {
 	rows := []StaffScore{{ID: "t", Group: GroupTechs, RelParts: []ReliabilityPart{
 		{Key: "ATTENDANCE", Pct: 50}, {Key: "INVENTORY", Pct: 100}, {Key: "PEERS", Pct: 100}}}}
 	applyTechScores(rows, nil)
-	// حضور 50%×40 = 20 · عدّة 30 · زملاء 10 ⇒ 60 · ماتركس 100−30 (حضور) = 70 ⇒ 14 ⇒ 74
-	if f := rows[0].Final; f == nil || !near(*f, 74) {
+	// حضور 50%×40 = 20 · عدّة 30 · زملاء 10 ⇒ 60 · ماتركس (100−30)×نص الأيام = 35 ⇒ 7 ⇒ 67
+	// (11-29) داوم نص الأيام (تحت ٨٠٪) ⇒ ×(0.5÷0.8) = 41.875
+	if f := rows[0].Final; f == nil || !near(*f, 41.875) {
 		t.Fatalf("final = %v", f)
 	}
 	// غير الفنيين ما يتأثرون
@@ -51,6 +52,8 @@ func TestTechScoreRedistributesMissing(t *testing.T) {
 }
 
 func TestRevenueTargetTech130(t *testing.T) {
+	revenueAdjustsFinal = true
+	t.Cleanup(func() { revenueAdjustsFinal = false })
 	from := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	to := from.AddDate(0, 1, 0)
 	now := to.Add(-time.Hour)

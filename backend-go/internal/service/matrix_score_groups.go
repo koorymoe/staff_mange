@@ -135,6 +135,9 @@ type ReliabilityPart struct {
 	Label  string  `json:"label"`
 	Pct    float64 `json:"pct"`
 	Detail string  `json:"detail"`
+	// Base (دازاي 11-29، بلاغ #63) النسبة قبل ضربها بأيام الدوام — التقييم ياخذ هاي حتى الغياب
+	// ينحسب مرة وحدة (ببند الحضور)، والاعتمادية تبقى تعرض المضروبة.
+	Base float64 `json:"-"`
 }
 
 func ratioPart(key, label string, earned, max int, unit string) *ReliabilityPart {
@@ -234,6 +237,7 @@ func BuildReliability(rules map[string][2]int, f repository.ReliabilityFact, gro
 		for i := range parts {
 			switch parts[i].Key {
 			case "COMPLAINTS", "PEERS", "TOOLS", "KPI":
+				parts[i].Base = parts[i].Pct
 				parts[i].Pct *= presence
 				parts[i].Detail += fmt.Sprintf(" · بس داوم %d من %d يوم", a[0]/2, a[1]/2)
 			}

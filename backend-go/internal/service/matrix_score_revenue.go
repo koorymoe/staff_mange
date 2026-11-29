@@ -27,7 +27,7 @@ var revenueKindOf = map[string]string{
 }
 
 const (
-	// RevenueFloor: الي ما دخّل ولا دينار ينزل نهائيه للنص.
+	// RevenueFloor: الي ما دخّل ولا دينار ينزل نهائيه للنص (بس إذا revenueAdjustsFinal).
 	RevenueFloor = 0.5
 	// RevenueGraceDays (دازاي 11-17): بأول هالأيام من الفترة تغطية الراتب ما تنقّص.
 	RevenueGraceDays = 7
@@ -67,6 +67,12 @@ func salaryFor(salary float64, from, to, now time.Time) float64 {
 	return salary * math.Min(days/30, 1)
 }
 
+// revenueAdjustsFinal (دازاي 11-29) «التقييم ما يتكرر بمكانين»: الفلوس هسه تدخل التقييم ببند
+// «الفلوس مقابل الهدف» (MONEY) من أهداف التكاليف — للكل بنفس الطريقة. العامل القديم (تغطية الراتب)
+// چان ينطبق بس على الي راتبه مسجّل، ويعاقب مسؤول الخدمة والمصممة على فلوس ما يدخّلوها بإيدهم.
+// هسه الفلوس والتغطية تنعرض بس، وما تغيّر النهائي.
+var revenueAdjustsFinal = false
+
 // ApplyRevenue يضيف لكل صف الفلوس الي دخّلها وتغطية راتبه، ويعدّل النهائي.
 func ApplyRevenue(rows []StaffScore, rev []repository.RevenueRow, salaries map[string]float64, from, to, now time.Time) {
 	by := map[string]map[string]repository.RevenueRow{}
@@ -99,7 +105,7 @@ func ApplyRevenue(rows []StaffScore, rev []repository.RevenueRow, salaries map[s
 		}
 		c := got.Amount / expected * 100
 		s.SalaryCoverage = &c
-		if s.Final == nil {
+		if s.Final == nil || !revenueAdjustsFinal {
 			continue
 		}
 		// (دازاي 11-17) أول أسبوع من الفترة (أول الشهر، أو أول أيام دور جديد) بعده ما لحق يشتغل

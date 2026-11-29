@@ -83,6 +83,12 @@ func PostponePct(postpones, confirmed int) (float64, bool) {
 	return math.Max(0, 100-float64(postpones)*100/float64(confirmed)), true
 }
 
+// (دازاي 11-29) الغياب الطويل: تحت ٨٠٪ من أيام الدوام النهائي ينضرب بعامل (الي ما داوم أبد = صفر).
+const (
+	AbsenceThreshold = 0.8
+	AbsenceFloor     = 0.0
+)
+
 const (
 	techRulesShare  = 80.0
 	techMatrixShare = 20.0
@@ -272,7 +278,11 @@ func applyRoleScoresM(rows []StaffScore, hum []repository.HumanRow, times map[st
 		for _, p := range s.RelParts {
 			switch p.Key {
 			case "ATTENDANCE", "INVENTORY", "TASK_DUE", "PEERS":
-				set(p.Key, p.Pct, p.Detail)
+				v := p.Pct
+				if p.Base > 0 { // (#63) الغياب ينحسب ببند الحضور بس — مو مرتين
+					v = p.Base
+				}
+				set(p.Key, v, p.Detail)
 			}
 		}
 		switch rg {
@@ -372,10 +382,23 @@ func applyRoleScoresM(rows []StaffScore, hum []repository.HumanRow, times map[st
 		if defs, ok := genericParts[s.Group]; ok {
 			op, notes = genericOpinion(withWeights(defs, overrides[s.Group]), pct)
 		}
+		// (دازاي 11-29) «الغايب ياخذ نقاط ببلاش»: رأي ماتركس على قد أيام دوامه، والغياب الطويل
+		// (أقل من ٨٠٪ من الأيام) ينزّل النهائي كله — حتى الي ما يداوم ما يطلع تقييمه عالي.
+		presence := 1.0
+		if a, ok := pct["ATTENDANCE"]; ok {
+			presence = math.Max(0, math.Min(1, a/100))
+		}
+		op *= presence
 		s.TechParts = append(s.TechParts, TechPart{Key: "MATRIX", Label: "رأي ماتركس", Weight: techMatrixShare, Pct: op})
 		s.MatrixNotes = notes
 		sum += op * techMatrixShare / 100
 		f := sum
+		if presence < AbsenceThreshold {
+			factor := AbsenceFloor + (1-AbsenceFloor)*presence/AbsenceThreshold
+			s.AbsenceAdj = f*factor - f
+			f *= factor
+			s.MatrixNotes = append(s.MatrixNotes, fmt.Sprintf("داوم %.0f٪ من الأيام بس — التقييم نزل %.0f نقطة", presence*100, -s.AbsenceAdj))
+		}
 		if s.ExtraBonus > 0 {
 			f = math.Min(100, f+s.ExtraBonus)
 		}
