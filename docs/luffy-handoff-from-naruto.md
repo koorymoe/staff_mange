@@ -635,3 +635,5 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - 11-29 تناقض التقييم: LeaderJobs لموظف واحد چان بيه فلتر مسبق (BookingAssignment/Mission) يطيّح حجوزات ليدرها من projectSupervisorId → TIME يختفي من /staff-score/me. شلت الفلتر (النطاق الزمني يكفي). لگيته بالفحص الشامل: 7 ليدرية (مثلاً 66 باللوحة و92 بتقييمه). اختبار leader_jobs_self_live_test.go.
 
 - 11-29 التقييم (المرحلة ١): revenueAdjustsFinal=false (التغطية تنعرض بس، الفلوس ببند MONEY). ReliabilityPart.Base = النسبة قبل ضرب الحضور، والتقييم ياخذها (#63 خيار ب). رأي ماتركس × نسبة الحضور، وتحت ٨٠٪ حضور النهائي × (حضور÷0.8) — AbsenceAdj. MoneyFacts: مدير/نائب ops = مجموع الشفتين. اختبار TestAbsenceScoring.
+
+- 11-29 إصلاحات الفحص: docker-compose customer على 127.0.0.1:8082؛ customer-app/nginx X-Forwarded-For=$remote_addr؛ procurement_quotes.get_by_id = rolePerm (ADMIN/OWNER/PROCUREMENT_ADMIN/FINANCE/MONITOR + finance_audit/monitoring/inventory)؛ FinanceDeskPage تبويبات credits وvouchers؛ money_audit score_period محدّثة. ملاحظة: «حصة الليادر 40٪» بالتدقيق = RevenueLeaderPct (توزيع الإيراد) مو StatsLeaderPct — مو خطأ.

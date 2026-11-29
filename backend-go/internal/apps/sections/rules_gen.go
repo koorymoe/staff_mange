@@ -460,7 +460,7 @@ func rules() map[string]map[core.Action]core.Rule {
 		"employee_stats": {
 			"employee_stats.get_curve_by_employeeid": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/curve/{employeeId} (دور/صلاحية)"),
 			"employee_stats.get_fragility":           func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا مؤشر هشاشة النظام"),
-			"employee_stats.get_revenue": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا وارد كل موظف بالشهر (داخل الشركة وخارجها والصيانة)"),
+			"employee_stats.get_revenue":             func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا وارد كل موظف بالشهر (داخل الشركة وخارجها والصيانة)"),
 			"employee_stats.get_money_ranking":       func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا ترتيب الفلوس والأهداف (بلا رواتب)"),
 			"employee_stats.get_monthly":             func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/monthly (دور/صلاحية)"),
 			"employee_stats.get_monthly_export":      func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/monthly/export (دور/صلاحية)"),
@@ -965,7 +965,10 @@ func rules() map[string]map[core.Action]core.Rule {
 			"procurement_policy.put_root":    func(l string) core.Rule { return admin(l) }("يعدّل /api/procurement-policy (مدير النظام)"),
 		},
 		"procurement_quotes": {
-			"procurement_quotes.get_by_id": func(l string) core.Rule { return any_(l) }("يقرا /api/procurement-quotes/{id} (الدخول — الفحص بالمعالج)"),
+			"procurement_quotes.get_by_id": func(l string) core.Rule {
+				// (11-29، فحص الأمان) أسعار الموردين: المشتريات والحسابات والرقابة بس — قبل أي موظف
+				return rolePerm(l, []string{"ADMIN", "OWNER", "PROCUREMENT_ADMIN", "FINANCE", "MONITOR"}, "finance_audit", "monitoring", "inventory")
+			}("يقرا عروض أسعار الموردين لطلب شراء (المشتريات والحسابات والرقابة)"),
 		},
 		"procurement_standards": {
 			"procurement_standards.get_root": func(l string) core.Rule {
