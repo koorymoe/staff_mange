@@ -41,15 +41,17 @@ func (s *EmployeeMonthlyStatsService) revenueFor(e model.Employee, month string)
 	if s.revenue == nil {
 		return 0, "", false
 	}
-	from, err := time.ParseInLocation("2006-01", month, debriefLoc)
-	if err != nil {
+	// (دازاي 11-29، فحص الفلوس) فترة الشركة 26←25 — نفس التقييم والتكاليف. قبل چانت الشهر الميلادي
+	// فالإحصائيات تطلع رقم غير التقييم لنفس الموظف.
+	from, to, ok := timeutil.PeriodStart(month)
+	if !ok {
 		return 0, "", false
 	}
 	kind, ok := revenueKindOf[ScoreGroup(repository.Scorable{Role: string(e.Role), IsLeader: e.IsLeader, Division: e.Division})]
 	if !ok {
 		return 0, "", true
 	}
-	rows, err := s.revenue.Revenue(from.UTC(), from.AddDate(0, 1, 0).UTC(), e.ID)
+	rows, err := s.revenue.Revenue(from.UTC(), to.UTC(), e.ID)
 	if err != nil {
 		return 0, "", false
 	}

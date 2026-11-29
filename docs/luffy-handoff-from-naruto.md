@@ -639,3 +639,5 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - 11-29 إصلاحات الفحص: docker-compose customer على 127.0.0.1:8082؛ customer-app/nginx X-Forwarded-For=$remote_addr؛ procurement_quotes.get_by_id = rolePerm (ADMIN/OWNER/PROCUREMENT_ADMIN/FINANCE/MONITOR + finance_audit/monitoring/inventory)؛ FinanceDeskPage تبويبات credits وvouchers؛ money_audit score_period محدّثة. ملاحظة: «حصة الليادر 40٪» بالتدقيق = RevenueLeaderPct (توزيع الإيراد) مو StatsLeaderPct — مو خطأ.
 
 - 11-29 monitorMenuHide انلغى فعلياً (Layout monitorDeskOnly=false): علي اركان (نائب الإدارة) ما چان يشوف /staff-score لأن صلاحية monitoring من منصبه تخفيها. فحص «مسموح بس مخفي» بسكربت vitest على كل الموظفين.
+
+- 11-29 فحص الفلوس: 3 شاشات تطلع 3 أرقام لنفس الموظف (فترة 2026-11: التقييم 6.76م، الإحصائيات 6.13م، تبويب الإيراد 5.57م). سبب ١: employee_monthly_stats revenueFor چان شهر ميلادي ← صار PeriodStart. سبب ٢ (ينتظر قرار): تبويب إيراد الموظف (زينب) يقسم الحجز بالتساوي على الكادر وبتاريخ الإنجاز، والرسمي (Revenue) بنسب الليدر/الفنيين وبتاريخ الفاتورة.
