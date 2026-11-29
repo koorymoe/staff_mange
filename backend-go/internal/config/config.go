@@ -75,6 +75,8 @@ type Config struct {
 	TelegramAPIBase    string // للاختبار بس — الافتراضي api.telegram.org
 	// BotReaderToken رمز **قراءة بس** لبلاغات البوت (Claude يقرا البلاغات وصورها). فاضي = مطفي.
 	BotReaderToken string
+	// AgentReaderToken (دازاي 11-29) «مفتاح المراجعة»: Claude يشوف النظام مثل المالك، **قراءة بس**. فاضي = مطفي.
+	AgentReaderToken string
 	// RemoteHoursAgentToken/Employee (دازاي 11-06، قرار 0011): Claude يسجّل ساعات شغله بسجل
 	// دوام موظف واحد ثابت. فاضي = المسار مطفي (٤٠٤).
 	RemoteHoursAgentToken    string
@@ -193,6 +195,7 @@ func load() *Config {
 		TelegramWebhookURL:       getEnv("TELEGRAM_WEBHOOK_URL", ""),
 		TelegramAPIBase:          getEnv("TELEGRAM_API_BASE", ""),
 		BotReaderToken:           getEnv("BOT_READER_TOKEN", ""),
+		AgentReaderToken:         getEnv("AGENT_READER_TOKEN", ""),
 		RemoteHoursAgentToken:    getEnv("REMOTE_HOURS_AGENT_TOKEN", ""),
 		RemoteHoursAgentEmployee: getEnv("REMOTE_HOURS_AGENT_EMPLOYEE", ""),
 		SentryDSN:                getEnv("SENTRY_DSN_BACKEND", ""),

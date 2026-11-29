@@ -1105,6 +1105,12 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	tgBot.Start(cfg.TelegramWebhookURL)
 	// رمز القراءة بس (Claude يقرا البلاغات وصورها) — بلا كتابة أبداً. فاضي = ٤٠٤.
 	tgBot.SetReaderToken(cfg.BotReaderToken)
+	// (دازاي 11-29) مفتاح المراجعة: Claude يشوف النظام بعين المالك، قراءة بس
+	middleware.SetAgentReader(cfg.AgentReaderToken, func() string {
+		var id string
+		_ = db.Get(&id, `SELECT id FROM "Employee" WHERE role = 'OWNER' AND status = 'ACTIVE' ORDER BY "createdAt" LIMIT 1`)
+		return id
+	})
 	// صور البلاغات: كل يوم تنمسح الأقدم من أسبوع (قرار دازاي 11-05 — حتى ما يثگل السيرفر)
 	go func() {
 		for {

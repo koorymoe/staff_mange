@@ -65,6 +65,15 @@ func ClearSessionCookie(w http.ResponseWriter, r *http.Request) {
 func RequireAuth(auth *service.AuthService, employees *repository.EmployeeRepository) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// (دازاي 11-29) مفتاح المراجعة — قراءة بس بعين المالك
+			if ctx, ok, denied := agentReader(r); ok {
+				if denied {
+					writeError(w, http.StatusForbidden, "🔑 مفتاح المراجعة — قراءة بس")
+					return
+				}
+				next.ServeHTTP(w, r.WithContext(ctx))
+				return
+			}
 			header := r.Header.Get("Authorization")
 			var tokenString string
 			if strings.HasPrefix(header, "Bearer ") {
