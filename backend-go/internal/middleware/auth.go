@@ -66,7 +66,7 @@ func RequireAuth(auth *service.AuthService, employees *repository.EmployeeReposi
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// (دازاي 11-29) مفتاح المراجعة — قراءة بس بعين المالك
-			if ctx, ok, denied := agentReader(r); ok {
+			if ctx, ok, denied := agentReader(r); ok { // (بالتجربة: AGENT_KEY_WRITE يفتح الكتابة)
 				if denied {
 					writeError(w, http.StatusForbidden, "🔑 مفتاح المراجعة — قراءة بس")
 					return

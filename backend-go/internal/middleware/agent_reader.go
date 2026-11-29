@@ -20,7 +20,18 @@ const AgentReaderHeader = "X-Agent-Reader-Token"
 var (
 	agentReaderToken string
 	agentReaderOwner func() string
+	// agentWrite (دازاي 11-29) على سيرفر التجربة بس: «تريد تحذف تريد تحفظ كله ما يأثر ع نظامنا».
+	// ينفتح بـAGENT_KEY_WRITE=test-server-only — أي قيمة ثانية = قراءة بس.
+	agentWrite bool
 )
+
+// SetAgentWrite يفتح الكتابة بالمفتاح (سيرفر التجربة بس).
+func SetAgentWrite(v string) {
+	agentWrite = v == "test-server-only"
+	if agentWrite {
+		log.Printf("[agent-reader] ⚠️ الكتابة بالمفتاح مفتوحة — هذا لازم يكون سيرفر التجربة بس")
+	}
+}
 
 // SetAgentReader يفعّل المفتاح. owner يرجّع معرّف المالك الي ينشاف النظام بعينه.
 func SetAgentReader(token string, owner func() string) {
@@ -42,7 +53,7 @@ func agentReader(r *http.Request) (ctx context.Context, ok, denied bool) {
 	if subtle.ConstantTimeCompare([]byte(got), []byte(agentReaderToken)) != 1 {
 		return nil, false, false
 	}
-	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+	if !agentWrite && r.Method != http.MethodGet && r.Method != http.MethodHead {
 		log.Printf("[agent-reader] مرفوض (كتابة): %s %s", r.Method, r.URL.Path)
 		return nil, true, true
 	}
@@ -54,6 +65,8 @@ func agentReader(r *http.Request) (ctx context.Context, ok, denied bool) {
 	ctx = context.WithValue(r.Context(), ContextEmployeeID, id)
 	ctx = context.WithValue(ctx, ContextRole, "OWNER")
 	ctx = context.WithValue(ctx, ContextRealm, "staff")
-	ctx = context.WithValue(ctx, ContextStealthBy, "agent-reader")
+	if !agentWrite { // بالتجربة يشتغل مثل المالك تماماً (حتى الكتابات تنحفظ)
+		ctx = context.WithValue(ctx, ContextStealthBy, "agent-reader")
+	}
 	return ctx, true, false
 }

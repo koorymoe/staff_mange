@@ -629,3 +629,5 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - 11-28 الانصراف: components/AttendanceButton.tsx (gate.open ← checkOut وإلا checkIn) بتبويب time بالبروفايل. ShiftEndCard صار يطلع بالرئيسية للكل حتى MonitorDashboard.
 
 - 11-29 مفتاح المراجعة: middleware/agent_reader.go — ترويسة X-Agent-Reader-Token == AGENT_READER_TOKEN (≥32) ← context المالك ويا StealthBy=agent-reader (بلا مخالفات/بلا أثر). غير GET/HEAD = 403. الإعداد بـ.env السيرفر. اختبار agent_reader_test.go.
+
+- 11-29 سيرفر التجربة: docs/سيرفر-التجربة.md + scripts/test-server-sanitize.sql (PushSubscription/PushVapid/TelegramLinkToken). AGENT_KEY_WRITE=test-server-only = المفتاح يكتب ويشتغل مثل المالك (بلا stealth).

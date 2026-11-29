@@ -1106,6 +1106,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	// رمز القراءة بس (Claude يقرا البلاغات وصورها) — بلا كتابة أبداً. فاضي = ٤٠٤.
 	tgBot.SetReaderToken(cfg.BotReaderToken)
 	// (دازاي 11-29) مفتاح المراجعة: Claude يشوف النظام بعين المالك، قراءة بس
+	middleware.SetAgentWrite(cfg.AgentKeyWrite)
 	middleware.SetAgentReader(cfg.AgentReaderToken, func() string {
 		var id string
 		_ = db.Get(&id, `SELECT id FROM "Employee" WHERE role = 'OWNER' AND status = 'ACTIVE' ORDER BY "createdAt" LIMIT 1`)

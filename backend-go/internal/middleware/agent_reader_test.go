@@ -36,6 +36,16 @@ func TestAgentReader(t *testing.T) {
 	if c := do(http.MethodGet, strings.Repeat("x", 40)); c != http.StatusUnauthorized {
 		t.Fatalf("المفتاح الغلط لازم ينرفض: %d", c)
 	}
+	SetAgentWrite("yes")
+	if c := do(http.MethodPost, tok); c != http.StatusForbidden {
+		t.Fatalf("أي قيمة غير test-server-only ما تفتح الكتابة: %d", c)
+	}
+	SetAgentWrite("test-server-only")
+	t.Cleanup(func() { agentWrite = false })
+	if c := do(http.MethodPost, tok); c != 200 {
+		t.Fatalf("بسيرفر التجربة الكتابة لازم تنفتح: %d", c)
+	}
+	SetAgentWrite("")
 	SetAgentReader("short", func() string { return "owner-1" })
 	if agentReaderToken != tok {
 		t.Fatal("المفتاح القصير ما لازم يتفعّل")
