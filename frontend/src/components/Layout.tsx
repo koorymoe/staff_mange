@@ -446,7 +446,12 @@ export default function Layout() {
     )
   }
   // صاحب صلاحية monitoring يشوف قائمة المراقب نفسها — (ع) 10-16
-  const isMonRole = role === 'MONITOR' || (role !== 'ADMIN' && employeePermissions.includes('monitoring'))
+  // (دازاي 11-29) «علي اركان مدير الرقابة والتدقيق وما يطلعله تصنيف المدراء بالقائمة»: الشاشات الي صارت
+  // تبويبات بمكتب المراقب تنشال من القائمة **للمراقب الأصلي بس**. صاحب منصب (مدير/نائب) أخذ الرقابة
+  // من الهيكل تطلعله بالقائمة الجانبية مباشرة.
+  // (دازاي 11-29، بعدها) «المراقب صار مدير عمليات… كلشي لازم يطلع بالقائمة الجانبية»: ماكو إخفاء بعد —
+  // الشاشات تبقى تبويبات بمكتب المراقب هم، بس ما تنشال من القائمة لأحد.
+  const monitorDeskOnly = false
   // (دازاي 11-28) الأشياء الشخصية (دوامي، تقييمي) صارت بـ«ملفي الشخصي» — تنشال من القائمة للموظف.
   // الرابط يبقى شغّال (الحارس ما يتغيّر)، والمدير يبقى يشوفها لأنها عنده شاشات الكل.
   const personalOnly = !isAdminOrOwner(employee) && role !== 'MONITOR'
@@ -484,7 +489,7 @@ export default function Layout() {
   const collectUnit = (items: NavItem[], granted: boolean, inUnit: boolean) => {
     for (const it of items) {
       if (!isVisible(it, granted)) continue
-      if (it.monitorMenuHide && isMonRole) continue
+      if (it.monitorMenuHide && monitorDeskOnly) continue
       const g = granted || (!!it.unitPermission && (role === 'ADMIN' || employeePermissions.includes(it.unitPermission)))
       if (it.children) collectUnit(it.children, g, inUnit || !!it.unitPermission)
       else if (inUnit && it.to) unitPaths.add(it.to)
@@ -497,7 +502,7 @@ export default function Layout() {
     for (const item of items) {
       if (!isVisible(item, unitGranted)) continue
       // ترتيب (ع) لقائمة المراقب: البند صار تبويباً بشاشة ثانية — ينشال من القائمة بس.
-      if (item.monitorMenuHide && isMonRole) continue
+      if (item.monitorMenuHide && monitorDeskOnly) continue
       const granted =
         unitGranted ||
         (!!item.unitPermission && (role === 'ADMIN' || employeePermissions.includes(item.unitPermission)))

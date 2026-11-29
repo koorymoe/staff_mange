@@ -637,3 +637,5 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - 11-29 التقييم (المرحلة ١): revenueAdjustsFinal=false (التغطية تنعرض بس، الفلوس ببند MONEY). ReliabilityPart.Base = النسبة قبل ضرب الحضور، والتقييم ياخذها (#63 خيار ب). رأي ماتركس × نسبة الحضور، وتحت ٨٠٪ حضور النهائي × (حضور÷0.8) — AbsenceAdj. MoneyFacts: مدير/نائب ops = مجموع الشفتين. اختبار TestAbsenceScoring.
 
 - 11-29 إصلاحات الفحص: docker-compose customer على 127.0.0.1:8082؛ customer-app/nginx X-Forwarded-For=$remote_addr؛ procurement_quotes.get_by_id = rolePerm (ADMIN/OWNER/PROCUREMENT_ADMIN/FINANCE/MONITOR + finance_audit/monitoring/inventory)؛ FinanceDeskPage تبويبات credits وvouchers؛ money_audit score_period محدّثة. ملاحظة: «حصة الليادر 40٪» بالتدقيق = RevenueLeaderPct (توزيع الإيراد) مو StatsLeaderPct — مو خطأ.
+
+- 11-29 monitorMenuHide انلغى فعلياً (Layout monitorDeskOnly=false): علي اركان (نائب الإدارة) ما چان يشوف /staff-score لأن صلاحية monitoring من منصبه تخفيها. فحص «مسموح بس مخفي» بسكربت vitest على كل الموظفين.
