@@ -159,7 +159,7 @@ func (h *CompanyCostsHandler) Ranking(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, MoneyRankRow{Rank: t.Rank, Name: t.Name, Shift: t.Shift, Target: t.Target, Daily: t.Daily, Brought: t.Brought,
 			Remaining: t.Remaining, Forecast: t.Forecast, Pct: t.Pct, DailyNeeded: t.DailyNeeded, Errors: t.Errors, Fixes: t.Fixes})
 	}
-	WriteJSON(w, http.StatusOK, map[string]any{"month": month, "rows": rows, "downtimeDays": rep.DowntimeDays})
+	WriteJSON(w, http.StatusOK, map[string]any{"month": month, "rows": rows, "downtimeDays": rep.DowntimeDays, "shifts": h.svc.ShiftDetails(rep)})
 }
 
 // GET /api/employee-stats/fragility?days=90 — (ل) 11-25 دازاي: مؤشر هشاشة النظام

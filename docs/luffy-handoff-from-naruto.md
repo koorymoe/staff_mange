@@ -647,3 +647,5 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - 11-29 MoneyRankingPage: ملخص الشركة + عمود الفرق + thisPeriod (چانت شهر ميلادي). شرح «دخّل» = الحصة مو الفاتورة كاملة (الموظفين چانوا يحسبون الفاتورة كاملة ≈ ضعف).
 
 - 11-29 directors_ranking: org_x.get_directors_ranking = rolePerm ADMIN/OWNER + directors_ranking؛ بـOversightBundle (مدير/نائب admin + oversight_view)؛ الواجهة: route RequirePermission + nav unlockPermission + ROUTE_RULES. شلت /org/directors-ranking من قائمة الأدمن-بس بـisNavVisible.
+
+- 11-29 CompanyCosts.ShiftDetails: لكل شفت ShiftProgress + الإداريين (CostEmployee BOOKING_ADMIN بالشفت، حجوزات confirmedBy وفواتيرها بالفترة) + مجموع أهداف/دخل فنيين الشفت. /employee-stats/money-ranking يرجّع shifts. MoneyRankingPage قسم «الشفتات وإدارييها».

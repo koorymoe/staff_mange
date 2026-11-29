@@ -630,3 +630,50 @@ func (c *CompanyCosts) MoneyFacts(from time.Time, now time.Time) map[string]Mone
 	}
 	return out
 }
+
+// ─── (دازاي 11-29) «اريد اشوف شغل كل إداري ويا شفته… هل طلّعوا الفلوس المطلوبة» ───
+
+// ShiftAdmin إداري حجوزات بالشفت: الحجوزات الي ثبّتها وفلوس فواتيرها.
+type ShiftAdmin struct {
+	EmployeeID string  `db:"id" json:"employeeId"`
+	Name       string  `db:"name" json:"name"`
+	Bookings   int     `db:"bookings" json:"bookings"`
+	Brought    float64 `db:"brought" json:"brought"`
+}
+
+// ShiftDetail الشفت كامل: هدفه ووين وصل، إدارييه وشغلهم، وفنيينه شكد دخّلوا من أهدافهم.
+type ShiftDetail struct {
+	ShiftProgress
+	Admins      []ShiftAdmin `json:"admins"`
+	TechTarget  float64      `json:"techTarget"`  // مجموع أهداف فنيين/ليدرية الشفت
+	TechBrought float64      `json:"techBrought"` // مجموع الي دخّلوه
+	Techs       int          `json:"techs"`
+}
+
+// ShiftDetails تفاصيل الشفتين لشاشة «الفلوس والأهداف».
+func (c *CompanyCosts) ShiftDetails(rep *CostsReport) []ShiftDetail {
+	from, to, ok := timeutil.PeriodStart(rep.Month)
+	if !ok {
+		return nil
+	}
+	out := []ShiftDetail{}
+	for _, sp := range rep.Shifts {
+		d := ShiftDetail{ShiftProgress: sp, Admins: []ShiftAdmin{}}
+		_ = c.db.Select(&d.Admins, `SELECT e.id, e.name, count(DISTINCT li."bookingId")::int AS bookings, COALESCE(sum(li."netTotal"), 0)::float8 AS brought
+			FROM "CostEmployee" ce JOIN "Employee" e ON e.id = ce."employeeId"
+			LEFT JOIN "Booking" b ON b."confirmedByEmployeeId" = e.id
+			LEFT JOIN "LeaderInvoice" li ON li."bookingId" = b.id AND li."revokedAt" IS NULL AND li.status <> 'DRAFT'
+			     AND li."createdAt" >= $2 AND li."createdAt" < $3
+			WHERE ce.kind = 'BOOKING_ADMIN' AND ce.shift = $1
+			GROUP BY e.id, e.name ORDER BY brought DESC`, sp.Shift, from.UTC(), to.UTC())
+		for _, t := range rep.Targets {
+			if t.Shift != nil && *t.Shift == sp.Shift {
+				d.TechTarget += t.Target
+				d.TechBrought += t.Brought
+				d.Techs++
+			}
+		}
+		out = append(out, d)
+	}
+	return out
+}
