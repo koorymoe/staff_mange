@@ -1,7 +1,9 @@
 package handler
 
 import (
+	"math"
 	"net/http"
+	"sort"
 
 	"github.com/jmoiron/sqlx"
 
@@ -13,7 +15,7 @@ import (
 // طلب سيد عمار: «كل موظف أكتب قباله شقد جاب وارد… أعمال داخل الشركة وخارجها
 // والصيانة». فلوس الحجز = نفس «فلوس الحجوزات» (RevenueBookingSQL/RevenueAmountSQL)،
 // والحجز الي طلعوله أكثر من واحد **تنقسم فلوسه عليهم بالتساوي** (قرار زينة 11-28)،
-// فمجموع الموظفين = فلوس الحجوزات بالضبط. الشهر = شهر الشركة حسب تاريخ الإنجاز.
+// (11-29) هسه المجموع = الحسبة الرسمية (alignRevenue)، والتقسيم بالتساوي يستخدم بس لنسب الأقسام.
 type EmployeeRevenueHandler struct{ db *sqlx.DB }
 
 func NewEmployeeRevenueHandler(db *sqlx.DB) *EmployeeRevenueHandler {
@@ -67,5 +69,41 @@ func (h *EmployeeRevenueHandler) List(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusInternalServerError, "تعذر جلب الوارد")
 		return
 	}
+	// (دازاي 11-29 «الأفضل سوي») الرقم لازم يكون نفسه بكل مكان: المجموع = نفس «الفلوس الي دخّلها»
+	// بالتقييم والإحصائيات (حسبة الشركة الرسمية: نسب الليدر/الفنيين، بتاريخ الفاتورة). التقسيم
+	// (داخل الشركة / عند الزبون / صيانة) يبقى بنسبته من حجوزاته.
+	if from, to, ok := timeutil.PeriodStart(month); ok {
+		if rev, err := repository.NewMatrixScoreRepository(h.db).Revenue(from.UTC(), to.UTC(), ""); err == nil {
+			rows = alignRevenue(rows, rev)
+		}
+	}
 	WriteJSON(w, http.StatusOK, map[string]any{"month": month, "rows": rows})
+}
+
+// alignRevenue يخلي مجموع كل موظف = فلوسه الرسمية (WORK + GPS)، ويوزّعها على أقسامه بنفس نسبها.
+func alignRevenue(rows []EmployeeRevenueRow, rev []repository.RevenueRow) []EmployeeRevenueRow {
+	official := map[string]float64{}
+	for _, r := range rev {
+		if r.Kind == "WORK" || r.Kind == "GPS" {
+			official[r.EmployeeID] += r.Amount
+		}
+	}
+	out := make([]EmployeeRevenueRow, 0, len(rows))
+	for _, x := range rows {
+		o := math.Round(official[x.EmployeeID])
+		if o <= 0 {
+			continue
+		}
+		if x.Total > 0 {
+			f := o / x.Total
+			x.InHouse, x.OnSite, x.Maintenance = math.Round(x.InHouse*f), math.Round(x.OnSite*f), math.Round(x.Maintenance*f)
+			x.OnSite += o - (x.InHouse + x.OnSite + x.Maintenance) // فرق التقريب
+		} else {
+			x.InHouse, x.OnSite, x.Maintenance = 0, o, 0
+		}
+		x.Total = o
+		out = append(out, x)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Total > out[j].Total })
+	return out
 }
