@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api'
-import { thisPeriod } from '../utils/format'
+import { thisPeriod, periodRangeLabel } from '../utils/format'
 
 // ═══ 💰 الفلوس والأهداف — ترتيب الموظفين للمدراء (ل) 11-24 دازاي ═══
 // «الإحصائيات: كل موظف شكد دخّل وشكد باقيله وشكد طلع عنده أخطاء وغيره صحح، وترتيب منو الأفضل ومنو الأردأ».
@@ -23,7 +23,11 @@ export default function MoneyRankingPage() {
     <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm" data-testid="money-ranking">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-extrabold text-[#0f2040]">💰 الفلوس والأهداف{d.downtimeDays > 0 && <small className="ms-2 text-xs font-normal text-amber-700">({d.downtimeDays} يوم توقف محسوب)</small>}</h2>
-        <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="rounded-lg border border-slate-300 p-1.5 text-sm" dir="ltr" />
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          {/* (دازاي 11-29) «الأرقام قلّت» — كانت الفترة الجديدة توها بادية؛ هسه تواريخها مكتوبة */}
+          <span className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-bold text-amber-800">الفترة: {periodRangeLabel(month)}</span>
+          <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className="rounded-lg border border-slate-300 p-1.5 text-sm" dir="ltr" />
+        </label>
       </div>
       {d.rows.length > 0 && (() => {
         // (دازاي 11-29) «اريد اشوف شكد المفروض ندخل بالشهر وأعرف الفرق»
