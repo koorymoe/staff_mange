@@ -213,12 +213,15 @@ func (r *QuotationRepository) insertItems(tx *sqlx.Tx, quotationID string, items
 	return nil
 }
 
-func computeTotals(items []model.QuotationItemInput, discountPercent float64) (grandTotal, discountValue, netTotal float64) {
+// computeTotals — بلاغ #66 (11-30): الضريبة نسبة من المبلغ **بعد الخصم** وتنضاف عليه:
+// 10,000 بضريبة 3٪ = 10,300.
+func computeTotals(items []model.QuotationItemInput, discountPercent, taxPercent float64) (grandTotal, discountValue, taxValue, netTotal float64) {
 	for _, item := range items {
 		grandTotal += float64(item.Quantity) * item.UnitPrice
 	}
 	discountValue = grandTotal * (discountPercent / 100)
-	netTotal = grandTotal - discountValue
+	taxValue = (grandTotal - discountValue) * (taxPercent / 100)
+	netTotal = grandTotal - discountValue + taxValue
 	return
 }
 
@@ -242,7 +245,11 @@ func (r *QuotationRepository) Create(req model.CreateQuotationRequest) (*model.Q
 	if req.DiscountPercent != nil {
 		discountPercent = *req.DiscountPercent
 	}
-	grandTotal, discountValue, netTotal := computeTotals(req.Items, discountPercent)
+	taxPercent := 0.0
+	if req.TaxPercent != nil {
+		taxPercent = *req.TaxPercent
+	}
+	grandTotal, discountValue, taxValue, netTotal := computeTotals(req.Items, discountPercent, taxPercent)
 
 	tx, err := r.db.Beginx()
 	if err != nil {
@@ -257,12 +264,12 @@ func (r *QuotationRepository) Create(req model.CreateQuotationRequest) (*model.Q
 
 	var q model.Quotation
 	err = tx.Get(&q, `
-		INSERT INTO "Quotation" (id, "quotationNumber", "customerName", "customerPhone", "customerAddress", "projectName", "discountPercent", "discountValue", "grandTotal", "netTotal", notes, duration, "createdByEmployeeId", "projectId", terms, layout, cover, annex, "validUntil", "customerSignature")
+		INSERT INTO "Quotation" (id, "quotationNumber", "customerName", "customerPhone", "customerAddress", "projectName", "discountPercent", "discountValue", "grandTotal", "netTotal", notes, duration, "createdByEmployeeId", "projectId", terms, layout, cover, annex, "validUntil", "customerSignature", "taxPercent", "taxValue")
 		VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14::jsonb, $15, $16::jsonb, $17::jsonb,
-		        COALESCE(NULLIF($18, '')::date, baghdad_today() + `+QuotationDefaultValidityDays+`), $19)
+		        COALESCE(NULLIF($18, '')::date, baghdad_today() + `+QuotationDefaultValidityDays+`), $19, $20, $21)
 		RETURNING *
 	`, quotationNumber, req.CustomerName, req.CustomerPhone, req.CustomerAddress, req.ProjectName, discountPercent, discountValue, grandTotal, netTotal, req.Notes, req.Duration, req.CreatedByEmployeeID, req.ProjectID, termsJSON(req.Terms),
-		quotationLayout(req.Layout), rawJSON(req.Cover), rawJSON(req.Annex), derefStr(req.ValidUntil), req.CustomerSignature)
+		quotationLayout(req.Layout), rawJSON(req.Cover), rawJSON(req.Annex), derefStr(req.ValidUntil), req.CustomerSignature, taxPercent, taxValue)
 	if err != nil {
 		return nil, err
 	}
@@ -307,6 +314,10 @@ func (r *QuotationRepository) Update(id string, req model.UpdateQuotationRequest
 	if req.DiscountPercent != nil {
 		discountPercent = *req.DiscountPercent
 	}
+	taxPercent := existing.TaxPercent
+	if req.TaxPercent != nil {
+		taxPercent = *req.TaxPercent
+	}
 
 	tx, err := r.db.Beginx()
 	if err != nil {
@@ -339,7 +350,7 @@ func (r *QuotationRepository) Update(id string, req model.UpdateQuotationRequest
 		return nil, err
 	}
 
-	var grandTotal, discountValue, netTotal *float64
+	var grandTotal, discountValue, taxValue, netTotal *float64
 	if req.Items != nil {
 		if _, err := tx.Exec(`DELETE FROM "QuotationItem" WHERE "quotationId" = $1`, id); err != nil {
 			return nil, err
@@ -347,9 +358,10 @@ func (r *QuotationRepository) Update(id string, req model.UpdateQuotationRequest
 		if err := r.insertItems(tx, id, req.Items); err != nil {
 			return nil, err
 		}
-		gt, dv, nt := computeTotals(req.Items, discountPercent)
-		grandTotal, discountValue, netTotal = &gt, &dv, &nt
-	} else if req.DiscountPercent != nil && *req.DiscountPercent != existing.DiscountPercent {
+		gt, dv, tv, nt := computeTotals(req.Items, discountPercent, taxPercent)
+		grandTotal, discountValue, taxValue, netTotal = &gt, &dv, &tv, &nt
+	} else if (req.DiscountPercent != nil && *req.DiscountPercent != existing.DiscountPercent) ||
+		(req.TaxPercent != nil && *req.TaxPercent != existing.TaxPercent) {
 		// 🔴 تبديل الخصم وحده ماكان يعيد الحساب: الأعمدة تبقى
 		// COALESCE على القديم، فالعرض يطلع «خصم ١٠٪» والصافي هو
 		// **نفس** المجموع بلا نقص. مقيس: خصم ١٠٪ ومجموع ٨٨٠,٠٠٠
@@ -361,8 +373,8 @@ func (r *QuotationRepository) Update(id string, req model.UpdateQuotationRequest
 		for _, it := range existing.Items {
 			items = append(items, model.QuotationItemInput{Quantity: it.Quantity, UnitPrice: it.UnitPrice})
 		}
-		gt, dv, nt := computeTotals(items, discountPercent)
-		grandTotal, discountValue, netTotal = &gt, &dv, &nt
+		gt, dv, tv, nt := computeTotals(items, discountPercent, taxPercent)
+		grandTotal, discountValue, taxValue, netTotal = &gt, &dv, &tv, &nt
 	}
 
 	var q model.Quotation
@@ -385,12 +397,14 @@ func (r *QuotationRepository) Update(id string, req model.UpdateQuotationRequest
 			-- تمديد الصلاحية يرجّع التنبيه (حتى ينبّه مرة ثانية قبل الموعد الجديد)
 			"expiryRemindedAt" = CASE WHEN NULLIF($16, '')::date IS DISTINCT FROM "validUntil" AND NULLIF($16, '') IS NOT NULL THEN NULL ELSE "expiryRemindedAt" END,
 			"validUntil" = COALESCE(NULLIF($16, '')::date, "validUntil"),
-			"customerSignature" = COALESCE($17, "customerSignature")
+			"customerSignature" = COALESCE($17, "customerSignature"),
+			"taxPercent" = COALESCE($18, "taxPercent"),
+			"taxValue" = COALESCE($19, "taxValue")
 		WHERE id = $1
 		RETURNING *
 	`, id, req.CustomerName, req.CustomerPhone, req.CustomerAddress, req.ProjectName,
 		req.DiscountPercent, req.Notes, req.Duration, req.Status, grandTotal, discountValue, netTotal, termsJSON(req.Terms),
-		rawJSON(req.Cover), rawJSON(req.Annex), derefStr(req.ValidUntil), req.CustomerSignature)
+		rawJSON(req.Cover), rawJSON(req.Annex), derefStr(req.ValidUntil), req.CustomerSignature, req.TaxPercent, taxValue)
 	if err != nil {
 		return nil, err
 	}

@@ -658,3 +658,8 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - `frontend/src/utils/brochures.ts`: 10 خدمات (نصوص فصحى، ماركات، كلمات تعرّف البنود، صور public/brochures).
 - `frontend/src/pages/QuotationProfilePage.tsx` على `/quotations/:id/profile`: غلاف ← الخدمات ← ماذا ستقدم ← التجهيزات ← ملخص السعر ← الضمان ← المنهجية ← أعمال مماثلة ← تواصل. الخدمات تلقائية من البنود أو يختارها/يرتبها المستخدم؛ الضمان والعمل المماثل لكل خدمة.
 - الخادم: عمود `Quotation.profile` jsonb (0551) و`PUT /api/quotations/{id}/profile` بنفس حماية تعديل العرض.
+
+## 11-30 — بلاغ #66 (ضريبة) و#65 (توضيح التقييم)
+- `Quotation.taxPercent/taxValue` (0552). `computeTotals(items, discount, tax)`: الصافي = المجموع − الخصم + (المجموع − الخصم)×الضريبة. اختبار `TestComputeTotalsTax`.
+- `QuotationNew.tsx`: خانة الضريبة والمطبوع؛ `QuotationProfilePage` يكتب الضريبة بملخص السعر.
+- `StaffScorePage.ScoreBreakdown`: سطر حسبة النهائي للفني؛ `MyScoreCard`: عنوان الأوزان حسب نوع التقييم، والالتزام «منفصل».

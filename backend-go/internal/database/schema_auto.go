@@ -803,6 +803,13 @@ func autoMigrations() []Migration {
 			ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "profile" jsonb;
 		`,
 		},
+		{
+			Version: "0552_quotation_tax",
+			SQL: `
+			ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "taxPercent" double precision DEFAULT 0 NOT NULL;
+			ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "taxValue" double precision DEFAULT 0 NOT NULL;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

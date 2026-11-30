@@ -145,6 +145,8 @@ export default function QuotationNew() {
      
   }, [solarSystemId])
   const [discountPercent, setDiscountPercent] = useState(0)
+  // بلاغ #66 (11-30): ضريبة نسبة من المبلغ بعد الخصم وتنضاف عليه
+  const [taxPercent, setTaxPercent] = useState(0)
   // النص الي يكتبه الموظف بخانة مبلغ الخصم (null = اعرض المحسوب من النسبة)
   const [discountAmountText, setDiscountAmountText] = useState<string | null>(null)
   const [duration, setDuration] = useState('')
@@ -199,6 +201,7 @@ export default function QuotationNew() {
         setProjectName(q.projectName || '')
         setQuotationNumber(q.quotationNumber)
         setDiscountPercent(q.discountPercent)
+        setTaxPercent(q.taxPercent ?? 0)
         setDuration(q.duration || '')
         setValidUntil(q.validUntil ? q.validUntil.slice(0, 10) : '')
         setCustomerSignature(!!q.customerSignature)
@@ -262,7 +265,8 @@ export default function QuotationNew() {
   // ⚠️ بلا Math.round: الخادم يحسبها بلا تقريب، فالتقريب هنا يخلي
   // الي يشوفه الموظف بالشاشة غير الي ينحفظ ويطلع بالعرض المطبوع.
   const discountValue = grandTotal * (discountPercent / 100)
-  const netTotal = grandTotal - discountValue
+  const taxValue = (grandTotal - discountValue) * (taxPercent / 100)
+  const netTotal = grandTotal - discountValue + taxValue
 
   const updateItem = (index: number, changes: Partial<ItemRow>) => {
     setItems((prev) =>
@@ -319,6 +323,7 @@ export default function QuotationNew() {
           projectName: projectName || undefined,
           items: itemsPayload,
           discountPercent,
+          taxPercent,
           duration: duration || undefined,
           notes: notes || undefined,
           terms: terms.filter((t) => t.trim()),
@@ -338,6 +343,7 @@ export default function QuotationNew() {
           discountValue,
           netTotal,
           discountPercent,
+          taxPercent,
           duration: duration || undefined,
           notes: notes || undefined,
           terms: terms.filter((t) => t.trim()),
@@ -392,15 +398,15 @@ export default function QuotationNew() {
     const cur = snap
       ? {
           customerName: snap.customerName, customerPhone: snap.customerPhone || '', customerAddress: snap.customerAddress || '',
-          projectName: snap.projectName || '', quotationNumber: snap.quotationNumber, discountPercent: snap.discountPercent,
+          projectName: snap.projectName || '', quotationNumber: snap.quotationNumber, discountPercent: snap.discountPercent, taxPercent: snap.taxPercent ?? 0, taxValue: snap.taxValue ?? 0,
           notes: snap.notes || '', grandTotal: snap.grandTotal, discountValue: snap.discountValue,
           netTotal: snap.netTotal, today: (snap.createdAt || '').slice(0, 10) || today,
           items: (snap.items ?? []).map((it): ItemRow => ({ imageBase64: it.imageBase64 || '', productName: it.productName, unit: it.unit || '', quantity: it.quantity, unitPrice: it.unitPrice, totalPrice: it.totalPrice })),
         }
-      : { customerName, customerPhone, customerAddress, projectName, quotationNumber, discountPercent, notes, grandTotal, discountValue, netTotal, today, items }
+      : { customerName, customerPhone, customerAddress, projectName, quotationNumber, discountPercent, taxPercent, taxValue, notes, grandTotal, discountValue, netTotal, today, items }
     return buildPrintHtmlFrom(allowZero, withImages, cur.customerName, cur.customerPhone, cur.customerAddress, cur.projectName, cur.quotationNumber,
       cur.discountPercent, cur.notes, cur.grandTotal, cur.discountValue, cur.netTotal, cur.today, cur.items,
-      snap ? (snap.terms?.length ? snap.terms : defaultTerms) : terms, snap ? !!snap.customerSignature : customerSignature)
+      snap ? (snap.terms?.length ? snap.terms : defaultTerms) : terms, snap ? !!snap.customerSignature : customerSignature, cur.taxPercent, cur.taxValue)
   }
   const htmlOrAskZero = async (withImages: boolean, snap: Quotation | null): Promise<string | null> => {
     const html = buildPrintHtml(withImages, snap)
@@ -410,7 +416,7 @@ export default function QuotationNew() {
   }
   const buildPrintHtmlFrom = (allowZero: boolean, withImages: boolean, customerName: string, customerPhone: string, customerAddress: string,
     projectName: string, quotationNumber: string, discountPercent: number, notes: string,
-    grandTotal: number, discountValue: number, netTotal: number, today: string, items: ItemRow[], terms: string[], withSignature = false): string | null => {
+    grandTotal: number, discountValue: number, netTotal: number, today: string, items: ItemRow[], terms: string[], withSignature = false, taxPercent = 0, taxValue = 0): string | null => {
     if (!customerName.trim()) {
       showStatus('الرجاء إدخال اسم الزبون قبل الطباعة', 'err')
       return null
@@ -705,7 +711,8 @@ ${pageShell(`
       <div class="summary-item tt"><span class="sum-label">اجمالي قيمة العرض</span><span class="sum-value">د.ع ${fmt(grandTotal)}</span></div>
       <div class="summary-item tt"><span class="sum-label">نسبة الخصم</span><span class="sum-value">${Math.round(discountPercent * 100) / 100}%</span></div>
       <div class="summary-item tt"><span class="sum-label">قيمة الخصم</span><span class="sum-value">د.ع ${fmt(discountValue)}</span></div>
-      <div class="summary-item highlight"><span class="sum-label">الصافي بعد الخصم</span><span class="sum-value">د.ع ${fmt(netTotal)}</span></div>
+      ${taxPercent ? `<div class="summary-item tt"><span class="sum-label">الضريبة ${Math.round(taxPercent * 100) / 100}%</span><span class="sum-value">د.ع ${fmt(taxValue)}</span></div>` : ''}
+      <div class="summary-item highlight"><span class="sum-label">${taxPercent ? 'الصافي بعد الخصم والضريبة' : 'الصافي بعد الخصم'}</span><span class="sum-value">د.ع ${fmt(netTotal)}</span></div>
     </div>
     <hr class="hr-light">
     <div class="notes-title">ملاحظات خاصة بالعرض:</div>
@@ -1131,9 +1138,9 @@ ${pageShell(`
         border: '2px solid #ffa000', borderRadius: '12px', padding: '24px', marginBottom: '20px',
       }}>
         <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--t-warning)', marginBottom: '16px', paddingBottom: '10px', borderBottom: '2px solid #ffe082' }}>
-          الخصم والصافي
+          الخصم والضريبة والصافي
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px', maxWidth: '650px', margin: '0 auto' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '16px', maxWidth: '860px', margin: '0 auto' }}>
           <div>
             <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--t-body)', marginBottom: '6px' }}>نسبة الخصم (%)</label>
             {/* ⚠️ step="any" لازم: بلاه المتصفح يفرض خطوة ١ ويرفض الكسور
@@ -1160,7 +1167,17 @@ ${pageShell(`
               style={inputStyle({ bg: '#fff', fw: 700, color: 'var(--t-danger)', ta: 'center' })} />
           </div>
           <div>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--t-body)', marginBottom: '6px' }}>الصافي بعد الخصم (د.ع)</label>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--t-body)', marginBottom: '6px' }}>نسبة الضريبة (%) — تنضاف بعد الخصم</label>
+            <input type="number" min={0} max={100} step="any" value={Math.round(taxPercent * 100) / 100}
+              onChange={(e) => {
+                const n = Number(e.target.value)
+                setTaxPercent(Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0)
+              }}
+              style={inputStyle({})} />
+            {taxPercent > 0 && <div style={{ fontSize: '12px', marginTop: '4px', color: 'var(--t-body)' }}>قيمة الضريبة: {fmt(taxValue)} د.ع</div>}
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--t-body)', marginBottom: '6px' }}>{taxPercent ? 'الصافي بعد الخصم والضريبة (د.ع)' : 'الصافي بعد الخصم (د.ع)'}</label>
             <input readOnly value={fmt(netTotal) + ' د.ع'} style={inputStyle({ bg: '#fff', fw: 700, color: 'var(--t-success)', ta: 'center' })} />
           </div>
         </div>

@@ -115,7 +115,7 @@ func (s *QuotationService) Create(req model.CreateQuotationRequest, actorID, rol
 	if req.CustomerName == "" || req.CreatedByEmployeeID == "" {
 		return nil, errors.New("اكتب اسم الزبون")
 	}
-	if err := validateQuotationAmounts(req.Items, req.DiscountPercent); err != nil {
+	if err := validateQuotationAmounts(req.Items, req.DiscountPercent, req.TaxPercent); err != nil {
 		return nil, err
 	}
 	// عرض واحد لكل مشروع: إذا المشروع عنده عرض نرجّعه بدل ما نسوي ثاني.
@@ -161,7 +161,7 @@ func (s *QuotationService) Update(id, actorID, role string, req model.UpdateQuot
 			}
 		}
 	}
-	if err := validateQuotationAmounts(req.Items, req.DiscountPercent); err != nil {
+	if err := validateQuotationAmounts(req.Items, req.DiscountPercent, req.TaxPercent); err != nil {
 		return nil, err
 	}
 	// actorID ينمرّر حتى النسخة المؤرشفة تعرف منو عدّل — «منو بدّل
@@ -223,9 +223,14 @@ func (s *QuotationService) ListPage(actorID, role, search string, page, limit in
 
 // validateQuotationAmounts (11-07): الخصم بين ٠ و١٠٠، والكمية والسعر مو سالبين — بالإنشاء والتعديل.
 // چان التعديل بلا أي فحص، والخصم بلا حد: خصم ١٥٠٪ يطلّع صافي سالب يدخل بإحصائيات المشاريع.
-func validateQuotationAmounts(items []model.QuotationItemInput, discount *float64) error {
+func validateQuotationAmounts(items []model.QuotationItemInput, discount *float64, tax ...*float64) error {
 	if discount != nil && (*discount < 0 || *discount > 100) {
 		return errors.New("نسبة الخصم لازم بين ٠ و ١٠٠")
+	}
+	for _, t := range tax {
+		if t != nil && (*t < 0 || *t > 100) {
+			return errors.New("نسبة الضريبة لازم بين ٠ و ١٠٠")
+		}
 	}
 	for _, it := range items {
 		if it.UnitPrice < 0 {

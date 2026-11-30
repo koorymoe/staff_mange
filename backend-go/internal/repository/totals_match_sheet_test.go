@@ -29,13 +29,13 @@ func TestTotalsMatchSheet(t *testing.T) {
 		{Quantity: 3, UnitPrice: 250000},
 		{Quantity: 2, UnitPrice: 125000},
 	}
-	g, d, n := computeTotals(items, 0)
+	g, d, _, n := computeTotals(items, 0, 0)
 	eq("المجموع بلا خصم", g, 1000000)
 	eq("قيمة الخصم", d, 0)
 	eq("الصافي", n, 1000000)
 
 	// ② الخصم ينحسب من المجموع — ونفس المثال الي انكسر فعلاً.
-	g, d, n = computeTotals(items, 10)
+	g, d, _, n = computeTotals(items, 10, 0)
 	eq("المجموع مع خصم ١٠٪", g, 1000000)
 	eq("قيمة خصم ١٠٪", d, 100000)
 	eq("الصافي بعد ١٠٪", n, 900000)
@@ -44,19 +44,30 @@ func TestTotalsMatchSheet(t *testing.T) {
 	eq("الصافي = المجموع − الخصم", n, g-d)
 
 	// ③ قائمة فاضية: أصفار مو أخطاء — الشيت الفاضي مجموعه صفر.
-	g, d, n = computeTotals(nil, 15)
+	g, d, _, n = computeTotals(nil, 15, 0)
 	eq("مجموع الفاضي", g, 0)
 	eq("خصم الفاضي", d, 0)
 	eq("صافي الفاضي", n, 0)
 
 	// ④ سعر كسري: «١.٥» تعني ألف ونص بقرار (ع)، والتوسيع يصير
 	// بالواجهة — فالحساب هنا لازم يمرّر الكسر كما هو بلا تقريب.
-	g, _, n = computeTotals([]model.QuotationItemInput{{Quantity: 2, UnitPrice: 1500.5}}, 0)
+	g, _, _, n = computeTotals([]model.QuotationItemInput{{Quantity: 2, UnitPrice: 1500.5}}, 0, 0)
 	eq("سعر كسري × كمية", g, 3001)
 	eq("صافي السعر الكسري", n, 3001)
 
 	// ⑤ خصم ١٠٠٪: الصافي صفر مو سالب.
-	_, d, n = computeTotals(items, 100)
+	_, d, _, n = computeTotals(items, 100, 0)
 	eq("خصم كامل", d, 1000000)
 	eq("صافي الخصم الكامل", n, 0)
+}
+
+// بلاغ #66: الضريبة بعد الخصم وتنضاف — 10,000 بضريبة 3٪ = 10,300، وويّا خصم 10٪ = 9,270.
+func TestComputeTotalsTax(t *testing.T) {
+	items := []model.QuotationItemInput{{Quantity: 1, UnitPrice: 10000}}
+	if _, _, tv, n := computeTotals(items, 0, 3); tv != 300 || n != 10300 {
+		t.Fatalf("ضريبة 3٪: tax=%v net=%v", tv, n)
+	}
+	if _, d, tv, n := computeTotals(items, 10, 3); d != 1000 || tv != 270 || n != 9270 {
+		t.Fatalf("خصم 10٪ + ضريبة 3٪: d=%v tax=%v net=%v", d, tv, n)
+	}
 }

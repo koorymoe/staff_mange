@@ -17,8 +17,11 @@ type Quotation struct {
 	DiscountPercent float64 `db:"discountPercent" json:"discountPercent"`
 	DiscountValue   float64 `db:"discountValue" json:"discountValue"`
 	NetTotal        float64 `db:"netTotal" json:"netTotal"`
-	Notes           *string `db:"notes" json:"notes"`
-	Duration        *string `db:"duration" json:"duration"`
+	// بلاغ #66 (11-30): ضريبة نسبة من المبلغ بعد الخصم وتنضاف على الصافي
+	TaxPercent float64 `db:"taxPercent" json:"taxPercent"`
+	TaxValue   float64 `db:"taxValue" json:"taxValue"`
+	Notes      *string `db:"notes" json:"notes"`
+	Duration   *string `db:"duration" json:"duration"`
 	// (ع) 10-14: شروط هذا العرض (مصفوفة نصوص) — null = الشروط الافتراضية
 	Terms *json.RawMessage `db:"terms" json:"terms"`
 	// (دازاي 11-06) «عرض مشاريع»: الشكل (CLASSIC/PROJECT)، والغلاف، والملحق الفني
@@ -81,6 +84,7 @@ type CreateQuotationRequest struct {
 	ProjectID           *string              `json:"projectId"`
 	Items               []QuotationItemInput `json:"items"`
 	DiscountPercent     *float64             `json:"discountPercent"`
+	TaxPercent          *float64             `json:"taxPercent"`
 	Notes               *string              `json:"notes"`
 	Duration            *string              `json:"duration"`
 	Terms               []string             `json:"terms"`
@@ -99,6 +103,7 @@ type UpdateQuotationRequest struct {
 	CustomerAddress *string              `json:"customerAddress"`
 	ProjectName     *string              `json:"projectName"`
 	DiscountPercent *float64             `json:"discountPercent"`
+	TaxPercent      *float64             `json:"taxPercent"`
 	Notes           *string              `json:"notes"`
 	Duration        *string              `json:"duration"`
 	Status          *string              `json:"status"`

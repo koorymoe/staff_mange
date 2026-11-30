@@ -1951,6 +1951,7 @@ export const api = {
     items: Omit<QuotationItem, 'id'>[]
     grandTotal: number
     discountPercent: number
+    taxPercent?: number
     discountValue: number
     netTotal: number
     duration?: string
@@ -1967,6 +1968,7 @@ export const api = {
     projectName?: string
     items?: Omit<QuotationItem, 'id'>[]
     discountPercent?: number
+    taxPercent?: number
     duration?: string
     notes?: string
     terms?: string[]

@@ -2218,6 +2218,9 @@ export interface Quotation {
   discountPercent: number
   discountValue: number
   netTotal: number
+  /** بلاغ #66: الضريبة بعد الخصم (صفر بالعروض القديمة) */
+  taxPercent?: number
+  taxValue?: number
   duration: string | null
   notes: string | null
   terms?: string[] | null

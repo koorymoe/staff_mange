@@ -30,6 +30,8 @@ func init() {
 			{Name: "customerSignature", Type: "boolean", NotNull: true, Default: "false"},
 			{Name: "expiryRemindedAt", Type: "timestamp with time zone"},
 			{Name: "profile", Type: "jsonb"},
+			{Name: "taxPercent", Type: "double precision", NotNull: true, Default: "0"},
+			{Name: "taxValue", Type: "double precision", NotNull: true, Default: "0"},
 		},
 		Constraints: []Constraint{
 			{Name: "Quotation_createdByEmployeeId_fkey", Def: "FOREIGN KEY (\"createdByEmployeeId\") REFERENCES \"Employee\"(id)"},

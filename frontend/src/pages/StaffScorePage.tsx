@@ -116,10 +116,16 @@ export function ScoreBreakdown({ d, admin, mine, onChange }: { d: StaffScoreDeta
         <div className="rounded-xl bg-amber-50 p-2"><p className="text-[11px] text-slate-500">البشر (٤٠٪)</p><WhyBadge d={d} kind="human" /><p className="text-[11px] text-slate-500">{d.aiOnly ? 'ماتركس بس — ما ينحسب' : d.humanCount ? `${d.humanAvg?.toFixed(1)}★ من ${d.humanCount} تقييم` : 'محد قيّمه بعد'}</p></div>
         </>}
       </div>
+      {d.techParts && (() => {
+        // بلاغ #65 (11-30): الحسبة مكتوبة تحت الأرقام — الموظف چان يقارن النهائي بالاعتمادية
+        const items = Math.round(d.techParts.filter((p) => p.key !== 'MATRIX').reduce((s2, p) => s2 + p.pct * p.weight / 100, 0) * 100 / 80)
+        const mx = Math.round(d.techParts.find((p) => p.key === 'MATRIX')?.pct ?? 0)
+        return <p className="rounded-lg bg-slate-50 px-2 py-1 text-center text-[11px] text-slate-600">النهائي = البنود {items}% × ٨٠٪ + رأي ماتركس {mx}% × ٢٠٪ ≈ <b>{Math.round(items * 0.8 + mx * 0.2)}%</b>{d.final != null && Math.abs(Math.round(items * 0.8 + mx * 0.2) - Math.round(d.final)) > 1 ? ` (بعد تعديل الحضور: ${Math.round(d.final)}%)` : ''}</p>
+      })()}
       {d.discipline && <DisciplineBox d={d.discipline} />}
       {d.reliabilityParts.length > 0 && (
         <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-2">
-          <p className="mb-1 flex items-center justify-between text-xs font-extrabold text-sky-900"><span>🛡️ الاعتمادية (رقم منفصل، مو داخل التقييم)</span><WhyBadge d={d} kind="reliability" /></p>
+          <p className="mb-1 flex items-center justify-between text-xs font-extrabold text-sky-900"><span>🛡️ الاعتمادية — رقم منفصل، <u>ما يدخل</u> بالتقييم النهائي فوق</span><WhyBadge d={d} kind="reliability" /></p>
           <div className="grid gap-1 sm:grid-cols-2">
             {d.reliabilityParts.map((p) => (
               <p key={p.key} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2 py-1 text-xs">

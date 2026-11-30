@@ -261,7 +261,7 @@ export default function QuotationProfilePage() {
       </tr>)}</tbody>
     </table>}
     {pi === rowPages.length - 1 && <div className="tot">
-      <div className="l1">الإجمالي قبل الخصم: {fmt(q.grandTotal)} &nbsp; | &nbsp; الخصم: {fmt(q.discountValue)}{q.discountPercent ? ` (${q.discountPercent}%)` : ''}</div>
+      <div className="l1">الإجمالي قبل الخصم: {fmt(q.grandTotal)} &nbsp; | &nbsp; الخصم: {fmt(q.discountValue)}{q.discountPercent ? ` (${q.discountPercent}%)` : ''}{q.taxPercent ? <> &nbsp; | &nbsp; الضريبة ({q.taxPercent}%): {fmt(q.taxValue ?? 0)}</> : null}</div>
       <div className="l2"><span>الإجمالي النهائي</span><b>{fmt(q.netTotal)} د.ع</b></div>
     </div>}
   </>))
