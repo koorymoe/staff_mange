@@ -1932,6 +1932,9 @@ export const api = {
     }),
 
   getQuotation: (id: string) => request<Quotation>(`/quotations/${id}`),
+  /** (دازاي 11-30) بروشور عرض السعر الأولي — الخدمات وترتيبها والضمان والأعمال */
+  saveQuotationProfile: (id: string, profile: unknown) =>
+    request<{ success: boolean }>(`/quotations/${id}/profile`, { method: 'PUT', body: JSON.stringify(profile) }),
   // القائمة المقسّمة الخفيفة — بلا بنود ولا صور (تنزل بس من ينفتح العرض).
   getQuotationsPage: (page: number, search = '') =>
     request<{ items: Quotation[]; total: number; page: number; pages: number }>(`/quotations?page=${page}&limit=50${search ? `&search=${encodeURIComponent(search)}` : ''}`),

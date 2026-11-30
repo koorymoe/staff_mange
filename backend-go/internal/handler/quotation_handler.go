@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"staffmange-api/internal/authz"
@@ -107,6 +108,20 @@ func (h *QuotationHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	WriteJSON(w, http.StatusOK, quotation)
+}
+
+// PUT /api/quotations/{id}/profile — (دازاي 11-30) بروشور عرض السعر الأولي
+func (h *QuotationHandler) SaveProfile(w http.ResponseWriter, r *http.Request) {
+	var body json.RawMessage
+	if err := DecodeJSON(r, &body); err != nil {
+		WriteError(w, http.StatusBadRequest, "بيانات الطلب غير صحيحة")
+		return
+	}
+	if err := h.service.SaveProfile(r.PathValue("id"), middleware.EmployeeIDFromContext(r), middleware.RoleFromContext(r), body); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]bool{"success": true})
 }
 
 // DELETE /api/quotations/{id}

@@ -29,6 +29,7 @@ func init() {
 			{Name: "validUntil", Type: "date"},
 			{Name: "customerSignature", Type: "boolean", NotNull: true, Default: "false"},
 			{Name: "expiryRemindedAt", Type: "timestamp with time zone"},
+			{Name: "profile", Type: "jsonb"},
 		},
 		Constraints: []Constraint{
 			{Name: "Quotation_createdByEmployeeId_fkey", Def: "FOREIGN KEY (\"createdByEmployeeId\") REFERENCES \"Employee\"(id)"},

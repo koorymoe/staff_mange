@@ -1,6 +1,7 @@
 package service
 
 import (
+	"encoding/json"
 	"errors"
 	"strings"
 
@@ -166,6 +167,30 @@ func (s *QuotationService) Update(id, actorID, role string, req model.UpdateQuot
 	// actorID ينمرّر حتى النسخة المؤرشفة تعرف منو عدّل — «منو بدّل
 	// السعر» سؤال يجي متأخر ولازم إله جواب.
 	return s.repo.Update(id, req, actorID)
+}
+
+// SaveProfile (دازاي 11-30) يحفظ إعدادات «بروشور عرض السعر الأولي» — نفس حماية التعديل.
+func (s *QuotationService) SaveProfile(id, actorID, role string, profile json.RawMessage) error {
+	existing, err := s.repo.FindByID(id)
+	if err != nil {
+		return err
+	}
+	if existing == nil {
+		return errors.New("عرض السعر مو موجود")
+	}
+	if role != "ADMIN" && role != "OWNER" {
+		hasManageAll, hasEditOwn, err := s.actorPerms(actorID)
+		if err != nil {
+			return err
+		}
+		if !hasManageAll && (!hasEditOwn || existing.CreatedByEmployeeID != actorID) {
+			return errors.New("تقدر تعدّل بس عروض الأسعار الي سويتها إنت")
+		}
+	}
+	if len(profile) > 64<<10 || !json.Valid(profile) {
+		return errors.New("بيانات البروشور غير صحيحة")
+	}
+	return s.repo.SaveProfile(id, profile)
 }
 
 func (s *QuotationService) Delete(id string) error {

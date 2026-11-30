@@ -797,6 +797,12 @@ func autoMigrations() []Migration {
 			ALTER TABLE "NetworkPresence" ADD CONSTRAINT "NetworkPresence_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
 		`,
 		},
+		{
+			Version: "0551_quotation_profile",
+			SQL: `
+			ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "profile" jsonb;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

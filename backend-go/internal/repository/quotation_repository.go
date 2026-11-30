@@ -148,6 +148,12 @@ func (r *QuotationRepository) FindByID(id string) (*model.Quotation, error) {
 	return &q, nil
 }
 
+// SaveProfile يحفظ إعدادات بروشور العرض الأولي (عمود profile بس).
+func (r *QuotationRepository) SaveProfile(id string, profile []byte) error {
+	_, err := r.db.Exec(`UPDATE "Quotation" SET profile = $2::jsonb WHERE id = $1`, id, string(profile))
+	return err
+}
+
 // FindByProject يرجّع عرض المشروع (الأحدث إذا أكو مكررات قديمة) أو nil.
 func (r *QuotationRepository) FindByProject(projectID string) (*model.Quotation, error) {
 	var id string

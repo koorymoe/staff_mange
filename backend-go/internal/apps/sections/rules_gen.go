@@ -1119,6 +1119,7 @@ func rules() map[string]map[core.Action]core.Rule {
 			"quotations.get_by_id_versions":     func(l string) core.Rule { return any_(l) }("يقرا /api/quotations/{id}/versions (الدخول — الفحص بالمعالج)"),
 			"quotations.get_root":               func(l string) core.Rule { return any_(l) }("يقرا /api/quotations (الدخول — الفحص بالمعالج)"),
 			"quotations.post_root":              func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotations (الدخول — الفحص بالمعالج + طبقة: allowQuotationOrDelegate)"),
+			"quotations.put_by_id_profile":      func(l string) core.Rule { return any_(l) }("يحفظ بروشور العرض الأولي /api/quotations/{id}/profile (الدخول — الفحص بالمعالج + طبقة: allowQuotationOrDelegate)"),
 			"quotations.put_by_id":              func(l string) core.Rule { return any_(l) }("يعدّل /api/quotations/{id} (الدخول — الفحص بالمعالج + طبقة: allowQuotationOrDelegate)"),
 		},
 		"remote_hours": {

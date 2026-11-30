@@ -113,6 +113,7 @@ const DepartmentsPage = lazyRetry(() => import('./pages/DepartmentsPage'))
 const DesignGalleryPage = lazyRetry(() => import('./pages/DesignGalleryPage'))
 const QuotationsPage = lazyRetry(() => import('./pages/QuotationsPage'))
 const QuotationNew = lazyRetry(() => import('./pages/QuotationNew'))
+const QuotationProfilePage = lazyRetry(() => import('./pages/QuotationProfilePage'))
 const ProjectQuotationPage = lazyRetry(() => import('./pages/ProjectQuotationPage'))
 const LeaderInvoiceNew = lazyRetry(() => import('./pages/LeaderInvoiceNew'))
 const CameraCostPage = lazyRetry(() => import('./pages/CameraCostPage'))
@@ -359,6 +360,7 @@ function App() {
           <Route path="quotations" element={<QuotationsPage />} />
           <Route path="quotations/new" element={<QuotationNew />} />
           <Route path="quotations/:id/edit" element={<QuotationNew />} />
+          <Route path="quotations/:id/profile" element={<QuotationProfilePage />} />
           <Route path="quotations/project/new" element={<ProjectQuotationPage />} />
           <Route path="quotations/project/:id" element={<ProjectQuotationPage />} />
           <Route path="leader-invoices" element={<LeaderInvoicesListPage />} />

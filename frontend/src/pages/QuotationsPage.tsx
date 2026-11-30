@@ -188,6 +188,9 @@ export default function QuotationsPage() {
                         {/* 🔴 باب الأرشيف: التعديل چان يمحي النسخة
                             القديمة تماماً، وهسه تنحفظ — بس أرشيف بلا
                             باب ما إله قيمة. (ك 11-25: صار أيقونة حتى يبقى بالتصميم الجديد) */}
+                        <button type="button" title="بروشور عرض السعر الأولي" aria-label="بروشور عرض السعر الأولي"
+                          onClick={() => navigate(`/quotations/${q.id}/profile`)}
+                          className="qt-act qt-eye"><LineIcon n="layers" className="h-5 w-5" /></button>
                         <button type="button" title="النسخ القديمة" aria-label="النسخ القديمة"
                           onClick={() => setHistoryId(historyId === q.id ? null : q.id)}
                           className={`qt-act qt-hist ${historyId === q.id ? 'qt-act-on' : ''}`}><LineIcon n="copy" className="h-5 w-5" /></button>

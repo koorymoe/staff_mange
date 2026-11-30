@@ -2496,6 +2496,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	secs["quotation_annex_templates"].Set("PUT /api/quotation-annex-templates", "quotation_annex_templates.put_root", annexHandler.Save, requireQuotationAccess)
 	secs["quotations"].Set("POST /api/quotations", "quotations.post_root", quotationHandler.Create, allowQuotationOrDelegate)
 	secs["quotations"].Set("PUT /api/quotations/{id}", "quotations.put_by_id", quotationHandler.Update, allowQuotationOrDelegate)
+	secs["quotations"].Set("PUT /api/quotations/{id}/profile", "quotations.put_by_id_profile", quotationHandler.SaveProfile, allowQuotationOrDelegate)
 	secs["quotations"].Set("DELETE /api/quotations/{id}", "quotations.delete_by_id", quotationHandler.Delete, handler.DeleteLogged(db, "Quotation", "id"))
 	secs["projects"].Set("GET /api/projects/{projectId}/quotation-candidates", "projects.get_by_projectid_quotation_candidates", quotationHandler.LinkCandidates) // الصلاحية بالخدمة: الرفض 404
 	secs["projects"].Set("POST /api/projects/{projectId}/link-quotation", "projects.post_by_projectid_link_quotation", quotationHandler.LinkToProject)            // الصلاحية بالخدمة: الرفض 404

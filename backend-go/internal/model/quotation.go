@@ -27,12 +27,14 @@ type Quotation struct {
 	Annex  *json.RawMessage `db:"annex" json:"annex"`
 	Status string           `db:"status" json:"status"`
 	// (ع) 11-07: صلاحية العرض — بعدها السعر يحتاج تأكيد. وتنبيه للمنشئ قبل يومين.
-	ValidUntil          *time.Time `db:"validUntil" json:"validUntil"`
+	ValidUntil *time.Time `db:"validUntil" json:"validUntil"`
 	// بلاغ #61 (11-27): خانة توقيع الزبون بالمطبوع — للعروض الي تنضاف للعقود
-	CustomerSignature bool `db:"customerSignature" json:"customerSignature"`
-	ExpiryRemindedAt    *time.Time `db:"expiryRemindedAt" json:"-"`
-	CreatedByEmployeeID string     `db:"createdByEmployeeId" json:"-"`
-	CreatedAt           time.Time  `db:"createdAt" json:"createdAt"`
+	CustomerSignature bool       `db:"customerSignature" json:"customerSignature"`
+	ExpiryRemindedAt  *time.Time `db:"expiryRemindedAt" json:"-"`
+	// (دازاي 11-30) «بروشور عرض السعر الأولي»: الخدمات المختارة وترتيبها والضمان والأعمال المماثلة
+	Profile             *json.RawMessage `db:"profile" json:"profile"`
+	CreatedByEmployeeID string           `db:"createdByEmployeeId" json:"-"`
+	CreatedAt           time.Time        `db:"createdAt" json:"createdAt"`
 
 	Items             []QuotationItem `db:"-" json:"items"`
 	CreatedByEmployee *EmployeeBrief  `db:"-" json:"createdByEmployee"`

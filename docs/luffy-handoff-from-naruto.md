@@ -653,3 +653,8 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - 11-29 الشهر الميلادي: timeutil.PeriodStartDay=1 (PeriodStart/PeriodOf عامّين)، company_period SQL = to_char (ترحيل 0549 + t__objects)، التصفير يوم ١ الساعة ٠ (cutoff = بداية الفترة الحالية)، smart_kpi من PeriodStart، الواجهة thisPeriod/periodRangeLabel. ساعات البيت إلها إعداد فترة منفصل (RemoteHoursConfig، الافتراضي ٢٦) — يتغيّر من إعدادات ساعات البيت. هدف الشفت التلقائي = Σ Daily لفنيين الشفت (اليدوي يغلب) + ShiftProgress.Auto. EmployeeHours: RequiredHours=ساعات اليوم×(أيام−إجازات)، HourlyRate=راتب÷مطلوبة، Overtime = Σ (دقائق اليوم − ساعات يومه) من Attendance.
 
 - 11-29 شبكة الشركة: جداول CompanyNetwork (ips jsonb) وNetworkPresence (موظف/يوم firstSeen/lastSeen) — 0550. service/company_network.go (Record كل دقيقتين، AdjustCheckIn، IdleReport). middleware.ClientIP + SetNetworkRecorder بـRequireAuth (مو المتخفي). CheckIn يعدّل الوقت لأول اتصال إذا من شبكة الشركة. /api/company-network (GET للكل، PUT للمالك) و/api/attendance/idle. CompanyTimePage /company-time. اختبار TestCompanyNetworkLive. بعده: بند بالتقييم على الوقت الضايع (ينتظر قرار الوزن).
+
+## 11-30 — بروشور عرض السعر الأولي
+- `frontend/src/utils/brochures.ts`: 10 خدمات (نصوص فصحى، ماركات، كلمات تعرّف البنود، صور public/brochures).
+- `frontend/src/pages/QuotationProfilePage.tsx` على `/quotations/:id/profile`: غلاف ← الخدمات ← ماذا ستقدم ← التجهيزات ← ملخص السعر ← الضمان ← المنهجية ← أعمال مماثلة ← تواصل. الخدمات تلقائية من البنود أو يختارها/يرتبها المستخدم؛ الضمان والعمل المماثل لكل خدمة.
+- الخادم: عمود `Quotation.profile` jsonb (0551) و`PUT /api/quotations/{id}/profile` بنفس حماية تعديل العرض.

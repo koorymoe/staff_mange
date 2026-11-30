@@ -1,0 +1,188 @@
+// (دازاي 11-30) «بروشور عرض السعر الأولي» — مكتبة بروشورات الخدمات العشرة.
+// كل خدمة: نصوص البروشور المعتمد (بالفصحى) وصوره (public/brochures)، وكلمات
+// تتعرّف بيها بنود عرض السعر على خدمتها. البروشور الأولي ياخذ بس الخدمات
+// الموجودة بالعرض، بترتيبها بالعرض، ويدمج المشترك بلا تكرار.
+import type { QuotationItem } from '../apiTypes'
+
+export interface BrochureService {
+  key: string
+  title: string
+  tag: string
+  /** وصف قصير لبطاقة «الخدمات المختارة» */
+  short: string
+  /** «ماذا ستقدم لك» — فصحى */
+  value: string
+  /** عنوان بطاقة التجهيزات */
+  gear: string
+  /** فئات التجهيزات من البروشور */
+  products: string[]
+  brands: string[]
+  keywords: string[]
+  cover: string
+  work: string
+  gearImg: string
+  workCaption: string
+}
+
+/** صور البروشورات (public/brochures) — بمسار التطبيق الأساسي */
+export const brochureAsset = (name: string) => `${import.meta.env.BASE_URL}brochures/${name}`
+const img = (k: string, part: string) => brochureAsset(`${k}-${part}.jpg`)
+
+export const BROCHURES: BrochureService[] = [
+  {
+    key: 'network', title: 'الشبكات والاتصالات', tag: 'NETWORK',
+    short: 'بنية اتصال منظمة تربط الأجهزة وتدعم استقرار الاستخدام.',
+    value: 'ربط الأجهزة وتنظيم الاتصال وتوفير تغطية مناسبة لنطاق المشروع وفق التجهيزات المختارة.',
+    gear: 'أجهزة الشبكة',
+    products: ['أجهزة التوجيه والتحكم', 'نقاط الوصول اللاسلكية', 'مبدلات الشبكة والطاقة', 'الخزائن والكابلات والألياف'],
+    brands: ['Huawei', 'TP-Link', 'Omada', 'Ubiquiti', 'MikroTik', 'Cisco', 'Yeastar', 'Fanvil', 'Grandstream', 'Panasonic', 'BlueStorm', 'Morrell'],
+    keywords: ['شبك', 'سويج', 'سويتش', 'switch', 'راوتر', 'router', 'اكسس', 'access point', 'وايرلس', 'wifi', 'واي فاي', 'كيبل شبك', 'cat6', 'cat 6', 'كات', 'ريك', 'rack', 'باتش', 'patch', 'فايبر', 'fiber', 'الياف', 'بدالة', 'pbx', 'هاتف', 'تلفون', 'نانو', 'nano', 'omada', 'mikrotik', 'ubiquiti', 'unifi'],
+    cover: img('network', 'cover'), work: img('network', 'work'), gearImg: img('network', 'gear'),
+    workCaption: 'تمديد وتنظيم البنية الشبكية وتجهيز الخزائن ونقاط الوصول.',
+  },
+  {
+    key: 'cctv', title: 'كاميرات المراقبة', tag: 'CCTV',
+    short: 'حلول مراقبة وتسجيل مناسبة للموقع بحسب الأجهزة المختارة.',
+    value: 'إتاحة المراقبة والتسجيل والاسترجاع ضمن حدود التغطية والسعة والمواصفات المعتمدة.',
+    gear: 'كاميرات المراقبة',
+    products: ['كاميرات داخلية وخارجية', 'أجهزة تسجيل NVR / DVR', 'أقراص تخزين مخصصة', 'شاشات ومستلزمات العرض'],
+    brands: ['Hikvision', 'Dahua', 'Imou', 'EZVIZ', 'Anspo'],
+    keywords: ['كامير', 'camera', 'cctv', 'nvr', 'dvr', 'هارد', 'hdd', 'hikvision', 'dahua', 'imou', 'ezviz', 'مراقبة', 'شاشة عرض'],
+    cover: img('cctv', 'cover'), work: img('cctv', 'work'), gearImg: img('cctv', 'cover'),
+    workCaption: 'تركيب وتشغيل منظومات المراقبة وتسليم العرض للعميل.',
+  },
+  {
+    key: 'fire', title: 'إنذار الحريق', tag: 'FIRE ALARM',
+    short: 'كشف مبكر للدخان والحرارة وتنبيه فوري وفق طبيعة المبنى.',
+    value: 'كشف مبكر للحريق وتنبيه فوري عبر لوحة تحكم ونقاط إنذار موزعة وفق مساحة المبنى.',
+    gear: 'منظومة إنذار الحريق',
+    products: ['لوحات تحكم بالإنذار', 'كواشف الدخان والحرارة', 'نقاط إنذار يدوية', 'صافرات وإشارات ضوئية'],
+    brands: ['ASENWARE', 'Zeta'],
+    keywords: ['حريق', 'fire', 'دخان', 'smoke', 'كاشف', 'detector', 'حرار', 'asenware', 'zeta', 'انذار حريق', 'إنذار حريق'],
+    cover: img('fire', 'cover'), work: img('fire', 'work'), gearImg: img('fire', 'cover'),
+    workCaption: 'تجهيز لوحات الإنذار وتوزيع الكواشف ونقاط التنبيه.',
+  },
+  {
+    key: 'computers', title: 'الحواسيب والخوادم', tag: 'IT SYSTEMS',
+    short: 'تجهيزات حاسوبية وخوادم ملائمة لحجم العمل والتوسع.',
+    value: 'تشغيل مستقر لأعمال المؤسسة عبر حواسيب وخوادم ووحدات تخزين مهيأة وفق الاحتياج.',
+    gear: 'الحواسيب والخوادم',
+    products: ['حواسيب مكتبية ومحطات عمل', 'خوادم ووحدات تخزين', 'مبدلات وبطاقات شبكة', 'برمجيات وتراخيص'],
+    brands: ['Dell', 'HP', 'Lenovo', 'Synology'],
+    keywords: ['حاسب', 'حاسوب', 'كمبيوتر', 'computer', 'لابتوب', 'laptop', 'سيرفر', 'server', 'خادم', 'nas', 'synology', 'طابعة', 'printer', 'شاشة كمبيوتر'],
+    cover: img('computers', 'cover'), work: img('computers', 'work'), gearImg: img('computers', 'cover'),
+    workCaption: 'تجهيز وتشغيل الحواسيب والخوادم وربطها بالشبكة.',
+  },
+  {
+    key: 'access', title: 'البصمة وأنظمة الدخول', tag: 'ACCESS CONTROL',
+    short: 'تسجيل حضور وتحكم بالدخول بصلاحيات وتقارير واضحة.',
+    value: 'ضبط الحضور والانصراف والتحكم بالدخول بصلاحيات محددة وتقارير قابلة للمتابعة.',
+    gear: 'أجهزة الحضور والدخول',
+    products: ['أجهزة تسجيل الحضور', 'قارئات البطاقات والهوية', 'أقفال إلكترونية', 'بوابات دخول وخروج'],
+    brands: ['ZKTeco', 'Hikvision', 'EZVIZ'],
+    keywords: ['بصم', 'حضور', 'attendance', 'zkteco', 'zk', 'قفل', 'lock', 'بوابة', 'gate', 'access control', 'كارت', 'بطاقة دخول', 'keypad', 'انتركم', 'intercom'],
+    cover: img('access', 'cover'), work: img('access', 'work'), gearImg: img('access', 'cover'),
+    workCaption: 'تركيب أجهزة البصمة والتحكم بالدخول وربطها بالتقارير.',
+  },
+  {
+    key: 'backup', title: 'الطاقة الاحتياطية UPS', tag: 'BACKUP POWER',
+    short: 'استمرارية تشغيل الأجهزة الحساسة عند انقطاع التيار.',
+    value: 'حماية الأجهزة والخوادم من انقطاع التيار وتذبذبه، مع زمن تشغيل احتياطي وفق السعة المصممة.',
+    gear: 'وحدات الطاقة المستمرة',
+    products: ['وحدات UPS', 'بطاريات تخزين الطاقة', 'خزائن بطاريات', 'تجهيزات التوزيع والحماية'],
+    brands: ['Huawei', 'Farber', 'Falcon'],
+    keywords: ['ups', 'يو بي اس', 'farber', 'falcon', 'مثبت', 'stabilizer', 'بطارية ups'],
+    cover: img('backup', 'cover'), work: img('backup', 'work'), gearImg: img('backup', 'cover'),
+    workCaption: 'تجهيز وحدات الطاقة المستمرة وخزائن البطاريات.',
+  },
+  {
+    key: 'solar', title: 'الطاقة الشمسية', tag: 'SOLAR',
+    short: 'حلول طاقة ملائمة للأحمال واحتياجات التشغيل.',
+    value: 'إنتاج الطاقة من الشمس وفق السعة المصممة، مع خيارات التخزين عند تضمينها في العرض.',
+    gear: 'ألواح الطاقة الشمسية',
+    products: ['ألواح الطاقة الشمسية', 'محولات الطاقة Inverter', 'بطاريات التخزين', 'هياكل التثبيت والحماية'],
+    brands: ['LONGi', 'Jinko', 'Deye', 'Huawei', 'Growatt', 'SRNE'],
+    keywords: ['شمس', 'solar', 'لوح', 'panel', 'انفرتر', 'inverter', 'عاكس', 'longi', 'jinko', 'deye', 'growatt', 'srne', 'ليثيوم', 'lithium', 'بطارية', 'هيكل', 'منظومة'],
+    cover: img('solar', 'cover'), work: img('solar', 'work'), gearImg: img('solar', 'cover'),
+    workCaption: 'تنفيذ منظومات الطاقة الشمسية للمنازل والمنشآت.',
+  },
+  {
+    key: 'smarthome', title: 'المنزل الذكي', tag: 'SMART HOME',
+    short: 'تحكم مريح بالإضاءة والتكييف والأقفال من مكان واحد.',
+    value: 'تحكم مركزي بالإضاءة والتكييف والستائر والأقفال عبر الهاتف وفق سيناريوهات تلائم المستخدم.',
+    gear: 'تجهيزات المنزل الذكي',
+    products: ['مفاتيح ووحدات إضاءة ذكية', 'وحدات تحكم بالتكييف', 'أقفال ومقابض ذكية', 'محركات ستائر وحساسات'],
+    brands: ['Sonoff', 'Tuya', 'Aqara', 'Mi Home'],
+    keywords: ['ذكي', 'smart', 'sonoff', 'tuya', 'aqara', 'ستار', 'ستائر', 'curtain', 'سمارت', 'زيجبي', 'zigbee'],
+    cover: img('smarthome', 'cover'), work: img('smarthome', 'work'), gearImg: img('smarthome', 'cover'),
+    workCaption: 'تجهيز منازل ذكية بتحكم موحد وسيناريوهات تشغيل.',
+  },
+  {
+    key: 'intrusion', title: 'إنذار السرقة', tag: 'INTRUSION ALARM',
+    short: 'حماية المداخل والمساحات بتنبيه فوري على الهاتف.',
+    value: 'حماية المداخل والمساحات بحساسات حركة وفتح، وتنبيه فوري للمستخدم عند أي اختراق.',
+    gear: 'منظومة إنذار السرقة',
+    products: ['وحدات إنذار مركزية', 'حساسات الحركة', 'حساسات فتح الأبواب والنوافذ', 'صافرات تنبيه'],
+    brands: ['AJAX'],
+    keywords: ['سرق', 'ajax', 'intrusion', 'حساس حركة', 'motion', 'صافرة', 'siren', 'انذار سرقة', 'إنذار سرقة'],
+    cover: img('intrusion', 'cover'), work: img('intrusion', 'work'), gearImg: img('intrusion', 'work'),
+    workCaption: 'تركيب منظومات إنذار السرقة وربطها بتطبيق المستخدم.',
+  },
+  {
+    key: 'maintenance', title: 'الصيانة والدعم الفني', tag: 'SUPPORT',
+    short: 'فحص دوري وصيانة للأنظمة للحفاظ على كفاءتها.',
+    value: 'الحفاظ على كفاءة الأنظمة عبر فحوص دورية وصيانة وقائية ودعم فني ميداني أو عن بعد.',
+    gear: 'خدمات الصيانة',
+    products: ['فحص الأنظمة والشبكات', 'صيانة التجهيزات المشمولة', 'تنظيف وفحوص تخصصية', 'تقارير وتوصيات الصيانة'],
+    brands: [],
+    keywords: ['صيان', 'maintenance', 'دعم فني', 'اشتراك', 'زيارة', 'فحص دوري', 'تنظيف'],
+    cover: img('maintenance', 'cover'), work: img('maintenance', 'work'), gearImg: img('maintenance', 'cover'),
+    workCaption: 'زيارات فحص وصيانة دورية للأنظمة المنفذة.',
+  },
+]
+
+export const BROCHURE_BY_KEY: Record<string, BrochureService> = Object.fromEntries(BROCHURES.map((b) => [b.key, b]))
+
+const norm = (s: string) => s.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+
+/** خدمة البند — أول خدمة تطابق كلماتها (بالفئة أولاً، بعدين الاسم والموديل والمواصفات). */
+export function serviceOfItem(it: Pick<QuotationItem, 'productName' | 'modelName' | 'specs' | 'category'>): string | null {
+  const fields = [it.category ?? '', `${it.productName} ${it.modelName ?? ''} ${it.specs ?? ''}`].map(norm)
+  for (const f of fields) {
+    if (!f.trim()) continue
+    // الأطول أولاً حتى «كيبل شبك» تغلب «بطارية» وأمثالها
+    let best: { key: string; len: number } | null = null
+    for (const b of BROCHURES) {
+      for (const k of b.keywords) {
+        const kk = norm(k)
+        if (f.includes(kk) && (!best || kk.length > best.len)) best = { key: b.key, len: kk.length }
+      }
+    }
+    if (best) return best.key
+  }
+  return null
+}
+
+/** الماركة من نص البند — من ماركات كل البروشورات. */
+const ALL_BRANDS = Array.from(new Set(BROCHURES.flatMap((b) => b.brands)))
+export function brandOfItem(it: Pick<QuotationItem, 'productName' | 'modelName' | 'specs'>): string | null {
+  const t = `${it.productName} ${it.modelName ?? ''} ${it.specs ?? ''}`.toLowerCase()
+  return ALL_BRANDS.find((b) => t.includes(b.toLowerCase())) ?? null
+}
+
+export interface BrochureProfile {
+  /** الخدمات بترتيبها — فاضي = تلقائي من البنود */
+  services?: string[]
+  warranty?: Record<string, string>
+  works?: Record<string, string>
+  /** نص الخطوات المميزة أسفل منهجية التنفيذ */
+  highlight?: string
+}
+
+/** الخدمات حسب البنود: ترتيب ظهورها بالعرض، وكل بند بخدمته. */
+export function detectServices(items: QuotationItem[]): { order: string[]; byItem: (string | null)[] } {
+  const byItem = items.map(serviceOfItem)
+  const order: string[] = []
+  for (const k of byItem) if (k && !order.includes(k)) order.push(k)
+  return { order, byItem }
+}
