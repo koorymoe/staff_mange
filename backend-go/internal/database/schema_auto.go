@@ -810,6 +810,24 @@ func autoMigrations() []Migration {
 			ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "taxValue" double precision DEFAULT 0 NOT NULL;
 		`,
 		},
+		{
+			Version: "0553_rework_detector",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "ReworkScan" (
+	"fixBookingId" text NOT NULL,
+	"originalBookingId" text NOT NULL,
+	"verdict" text NOT NULL,
+	"reason" text,
+	"claimId" text,
+	"scannedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "ReworkScan" ADD CONSTRAINT "ReworkScan_pkey" PRIMARY KEY ("fixBookingId");
+			ALTER TABLE "ReworkScan" ADD CONSTRAINT "rework_scan_verdict_ok" CHECK ((verdict = ANY (ARRAY['PREV_CREW'::text, 'NOT_CREW'::text, 'UNKNOWN'::text, 'SAME_CREW'::text])));
+			ALTER TABLE "ReworkScan" ADD CONSTRAINT "ReworkScan_fixBookingId_fkey" FOREIGN KEY ("fixBookingId") REFERENCES "Booking"(id) ON DELETE CASCADE;
+			ALTER TABLE "ReworkScan" ADD CONSTRAINT "ReworkScan_originalBookingId_fkey" FOREIGN KEY ("originalBookingId") REFERENCES "Booking"(id) ON DELETE CASCADE;
+			ALTER TABLE "ReworkScan" ADD CONSTRAINT "ReworkScan_claimId_fkey" FOREIGN KEY ("claimId") REFERENCES "ReworkClaim"(id) ON DELETE SET NULL;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

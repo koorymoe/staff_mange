@@ -101,7 +101,7 @@ func TestMoneyTargetsLive(t *testing.T) {
 
 func TestMoneyPartInScore(t *testing.T) {
 	rows := []StaffScore{{ID: "x", Group: GroupTechs}}
-	applyRoleScoresM(rows, nil, nil, map[string]MoneyFact{"x": {Pct: 50, Detail: "دخّل نص"}})
+	applyRoleScoresM(rows, nil, nil, map[string]MoneyFact{"x": {Pct: 50, Detail: "دخّل نص"}}, nil)
 	found := false
 	for _, p := range rows[0].TechParts {
 		if p.Key == "MONEY" {
@@ -122,7 +122,7 @@ func TestAbsenceScoring(t *testing.T) {
 	}
 	full, half, none := mk(100), mk(50), mk(0)
 	for _, r := range [][]StaffScore{full, half, none} {
-		applyRoleScoresM(r, nil, nil, nil)
+		applyRoleScoresM(r, nil, nil, nil, nil)
 	}
 	f, h, z := *full[0].Final, *half[0].Final, *none[0].Final
 	if !(f > h && h > z) || z > 10 {

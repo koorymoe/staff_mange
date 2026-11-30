@@ -10,9 +10,33 @@ import (
 
 // ═══ 🔧 الخطأ الفني والتصحيح (ل) 11-24 ═══
 
-type ReworkHandler struct{ svc *service.Rework }
+type ReworkHandler struct {
+	svc *service.Rework
+	det *service.ReworkDetector
+}
 
 func NewReworkHandler(s *service.Rework) *ReworkHandler { return &ReworkHandler{svc: s} }
+
+// SetDetector (دازاي 11-30) كاشف ماتركس — ينربط بعد ما يتهيأ الوكيل.
+func (h *ReworkHandler) SetDetector(d *service.ReworkDetector) { h.det = d }
+
+// GET /api/rework/scans — أحكام ماتركس (للمراقب): ليش انفتح طلب أو ما انفتح.
+func (h *ReworkHandler) Scans(w http.ResponseWriter, r *http.Request) {
+	if !h.svc.CanDecide(middleware.EmployeeIDFromContext(r)) {
+		WriteError(w, http.StatusNotFound, "غير موجود")
+		return
+	}
+	if h.det == nil {
+		WriteJSON(w, http.StatusOK, map[string]any{"items": []any{}, "enabled": false})
+		return
+	}
+	rows, err := h.det.Recent()
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "تعذر")
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"items": rows, "enabled": true})
+}
 
 // GET /api/rework
 func (h *ReworkHandler) List(w http.ResponseWriter, r *http.Request) {

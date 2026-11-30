@@ -95,6 +95,7 @@ func NewMatrixScoreService(repo *repository.MatrixScoreRepository, chain *Matrix
 		scoreWeightsLoader = func() ScoreWeights { return LoadScoreWeights(db) }
 		cc := NewCompanyCosts(db)
 		moneyFactsLoader = func(from, _ time.Time) map[string]MoneyFact { return cc.MoneyFacts(from, time.Now()) }
+		timeUseLoader = func(from, to time.Time) map[string]MoneyFact { return cc.TimeUseFacts(from, to) }
 	}
 	return &MatrixScoreService{repo: repo, chain: chain, switches: switches, projects: projects}
 }
@@ -683,7 +684,11 @@ func (s *MatrixScoreService) compute(people []repository.Scorable, from, to time
 	if moneyFactsLoader != nil {
 		money = moneyFactsLoader(from, to)
 	}
-	applyRoleScoresM(rows, hum, LeaderTimes(jobs, expected), money, coord)
+	var timeUse map[string]MoneyFact
+	if timeUseLoader != nil {
+		timeUse = timeUseLoader(from, to)
+	}
+	applyRoleScoresM(rows, hum, LeaderTimes(jobs, expected), money, timeUse, coord)
 	if rev, err := s.repo.Revenue(from, to, emp); err == nil {
 		sal, _ := s.repo.Salaries(emp)
 		ApplyRevenue(rows, rev, sal, from, to, time.Now())

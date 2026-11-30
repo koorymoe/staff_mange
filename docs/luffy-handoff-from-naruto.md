@@ -663,3 +663,8 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - `Quotation.taxPercent/taxValue` (0552). `computeTotals(items, discount, tax)`: الصافي = المجموع − الخصم + (المجموع − الخصم)×الضريبة. اختبار `TestComputeTotalsTax`.
 - `QuotationNew.tsx`: خانة الضريبة والمطبوع؛ `QuotationProfilePage` يكتب الضريبة بملخص السعر.
 - `StaffScorePage.ScoreBreakdown`: سطر حسبة النهائي للفني؛ `MyScoreCard`: عنوان الأوزان حسب نوع التقييم، والالتزام «منفصل».
+
+## 11-30 — ماتركس يكشف الخطأ الفني + استغلال الوقت
+- `service/rework_detector.go` + جدول `ReworkScan` (0553): كل ٣٠ دقيقة، حجز COMPLETED خلال ٣٠ يوم بيه complaintId أو MAINTENANCE ← الأصلي (Complaint.bookingId، أو نفس الزبون والخدمة خلال ٣٠ يوم). نفس الكادر = SAME_CREW بلا سؤال. غيره: ماتركس (مفتاح EMPLOYEE_REPORT، نصوص مخفية) ← PREV_CREW يفتح ReworkClaim PENDING باسم ليدر الي صلّح وملاحظة «🤖 ماتركس». `GET /api/rework/scans` للمراقب. اختبار `TestReworkDetectorLive`.
+- `service/time_use.go`: `TimeUse`/`TimeUseFacts` ← بند `TIME_USE` (١٥) بـtechWeights/leaderWeights عبر `timeUseLoader`. اختبار `TestTimeUseLive`.
+- ملاحظة: `parentBookingId` بالحجز هو حجز الديكور الفرعي — مو شكوى، فما ينستعمل للربط.

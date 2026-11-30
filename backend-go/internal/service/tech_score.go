@@ -36,6 +36,10 @@ var techWeights = []roleWeight{
 	{"PEERS", "الزملاء (المشاكل الوظيفية)", 5},
 }
 
+// timeUsePart (دازاي 11-30) «الكوادر تتقيم على الوقت المهدور»: من تسجيل حضوره لنهاية دوامه، شكد منه
+// بحجوزات (طلع ← خلّص). ساعة باليوم مسموحة (أكل، طريق، انتظار)، والباقي ضايع بسعر ساعته من هدفه.
+var timeUsePart = roleWeight{"TIME_USE", "استغلال وقت الدوام", 15}
+
 // الليدر: الوقت 20 · مسؤوله 20 · الورق 15 · تقييم فنيينه 5 · حضور 10 · عدّة 5 · مهام 3 · زملاء 2
 var leaderWeights = []roleWeight{
 	{"TIME", "وقت الشغل (مقابل الوقت القياسي)", 20},
@@ -65,8 +69,8 @@ var coordWeights = []roleWeight{
 var moneyPart = roleWeight{"MONEY", "الفلوس مقابل الهدف", 25}
 
 var roleWeightsOf = map[string][]roleWeight{
-	GroupTechs:       append(techWeights, roleWeight{projectsPart.Key, projectsPart.Label, projectsPart.Weight}, moneyPart),
-	GroupLeaders:     append(leaderWeights, roleWeight{projectsPart.Key, projectsPart.Label, projectsPart.Weight}, moneyPart),
+	GroupTechs:       append(techWeights, roleWeight{projectsPart.Key, projectsPart.Label, projectsPart.Weight}, moneyPart, timeUsePart),
+	GroupLeaders:     append(leaderWeights, roleWeight{projectsPart.Key, projectsPart.Label, projectsPart.Weight}, moneyPart, timeUsePart),
 	GroupCoordinator: append(coordWeights, roleWeight{projectsPart.Key, projectsPart.Label, projectsPart.Weight}, moneyPart),
 }
 
@@ -217,11 +221,14 @@ var scoreWeightsLoader func() ScoreWeights
 // moneyFactsLoader (دازاي 11-28) بند الفلوس مقابل الهدف — ينضبط ويا الخدمة؛ بالاختبارات nil = ماكو بند.
 var moneyFactsLoader func(from, to time.Time) map[string]MoneyFact
 
+// timeUseLoader (دازاي 11-30) استغلال وقت الدوام — بالاختبارات nil.
+var timeUseLoader func(from, to time.Time) map[string]MoneyFact
+
 func applyRoleScores(rows []StaffScore, hum []repository.HumanRow, times map[string][3]int, coord ...map[string]repository.CoordFact) {
-	applyRoleScoresM(rows, hum, times, nil, coord...)
+	applyRoleScoresM(rows, hum, times, nil, nil, coord...)
 }
 
-func applyRoleScoresM(rows []StaffScore, hum []repository.HumanRow, times map[string][3]int, money map[string]MoneyFact, coord ...map[string]repository.CoordFact) {
+func applyRoleScoresM(rows []StaffScore, hum []repository.HumanRow, times map[string][3]int, money, timeUse map[string]MoneyFact, coord ...map[string]repository.CoordFact) {
 	overrides := ScoreWeights{}
 	if scoreWeightsLoader != nil {
 		overrides = scoreWeightsLoader()
@@ -332,6 +339,11 @@ func applyRoleScoresM(rows []StaffScore, hum []repository.HumanRow, times map[st
 		if rg == GroupTechs || rg == GroupLeaders || rg == GroupCoordinator {
 			if m, ok := money[s.ID]; ok {
 				set("MONEY", m.Pct, m.Detail)
+			}
+		}
+		if rg == GroupTechs || rg == GroupLeaders {
+			if m, ok := timeUse[s.ID]; ok {
+				set("TIME_USE", m.Pct, m.Detail)
 			}
 		}
 		// (دازاي 11-21) المشاريع للفني والليدر والمنسّق هم — بقية الأدوار من genericParts

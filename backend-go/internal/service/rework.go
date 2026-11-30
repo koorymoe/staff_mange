@@ -200,7 +200,7 @@ func (r *Rework) List(emp string) ([]ReworkClaim, error) {
 	all := r.CanDecide(emp)
 	rows := []ReworkClaim{}
 	err := r.db.Select(&rows, `SELECT c.id, fb.code AS "fixCode", ob.code AS "origCode", c.note, c.status, c.hours::float8 AS hours, c.amount::float8 AS amount,
-		e.name AS "by", c."createdAt", d.name AS "decidedBy", c."decisionNote", c."decidedAt",
+		CASE WHEN c.note LIKE '🤖 ماتركس%' THEN '🤖 ماتركس (' || e.name || ')' ELSE e.name END AS "by", c."createdAt", d.name AS "decidedBy", c."decisionNote", c."decidedAt",
 		COALESCE((SELECT string_agg(x.name, '، ') FROM "BookingAssignment" a JOIN "Employee" x ON x.id = a."employeeId" WHERE a."bookingId" = c."fixBookingId"), '') AS "fixCrew",
 		COALESCE((SELECT string_agg(x.name, '، ') FROM "BookingAssignment" a JOIN "Employee" x ON x.id = a."employeeId" WHERE a."bookingId" = c."originalBookingId"), '') AS "origCrew"
 		FROM "ReworkClaim" c LEFT JOIN "Booking" fb ON fb.id = c."fixBookingId" JOIN "Booking" ob ON ob.id = c."originalBookingId"

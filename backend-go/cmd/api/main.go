@@ -2744,6 +2744,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	secs["bookings"].Set("POST /api/rework/{id}/decide", "bookings.post_rework_decide", rework.Decide)
 	secs["bookings"].Set("GET /api/rework/bookings", "bookings.get_rework_bookings", rework.Search)
 	secs["bookings"].Set("POST /api/rework/{id}/fix", "bookings.post_rework_fix", rework.LinkFix)
+	secs["bookings"].Set("GET /api/rework/scans", "bookings.get_rework_scans", rework.Scans)
 	// (ل) 11-25 دازاي: عهدة الأدوات — الموظف ياخذ بنفسه ويسلّم بصورة، والمالك/المدير يدقق أو يختار عنه
 	custody := handler.NewToolCustodyHandler(service.NewToolCustody(db, inventoryService), db)
 	secs["inventory"].Set("GET /api/tool-custody", "inventory.get_tool_custody", custody.Get)
@@ -3391,6 +3392,16 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			_ = notificationRepo.CreateForRolesOrPermission([]string{"MONITOR"}, "monitoring", "daily_report_mismatch", msg)
 		}))
 		trainingCenter.Agent = agent
+		// 🤖 (دازاي 11-30) ماتركس يربط حجز الشكوى بالأصلي ويقترح «خطأ فني» — الخصم بموافقة المراقب بس
+		reworkDetector := service.NewReworkDetector(db, agent, func(msg string) {
+			_ = notificationRepo.CreateForRolesOrPermission([]string{"MONITOR"}, "monitoring", "rework_detected", msg)
+		})
+		rework.SetDetector(reworkDetector)
+		safeguard.Loop("كاشف الخطأ الفني", 7*time.Minute, 30*time.Minute, func() {
+			if n, err := reworkDetector.Scan(); err == nil && n > 0 {
+				log.Printf("rework detector: انفتح %d طلب خطأ فني", n)
+			}
+		})
 		// 🗂️ السكرتير (قرار (ع) 10-22): المالك والمدير بس، كل واحد بذاكرته — docs/secretary.md
 		secRepo := repository.NewSecretaryRepository(db)
 		secHandler := handler.NewSecretaryHandler(secRepo, employeeRepo, extraTaskRepo, notificationRepo, voiceAnalysisService)

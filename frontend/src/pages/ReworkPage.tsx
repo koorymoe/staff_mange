@@ -84,6 +84,13 @@ export default function ReworkPage() {
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState('')
   useEffect(() => { apiRequest<Resp>('/rework').then(setD).catch((e: Error) => setErr(e.message)) }, [])
+  // (دازاي 11-30) أحكام ماتركس: يربط حجز الشكوى بالأصلي ويحكم — المراقب يشوف ليش انفتح طلب أو ما انفتح
+  const [scans, setScans] = useState<{ fixCode: string; origCode: string; verdict: string; reason: string | null; scannedAt: string }[]>([])
+  const [showScans, setShowScans] = useState(false)
+  useEffect(() => {
+    if (!d?.canDecide) return
+    apiRequest<{ items: typeof scans }>('/rework/scans').then((r) => setScans(r.items)).catch(() => setScans([]))
+  }, [d?.canDecide])
   if (err) return <p role="alert" className="text-rose-700">{err}</p>
   if (!d) return <p className="py-10 text-center text-slate-400">جاري التحميل…</p>
   const reporter = !!d.canReport
@@ -122,6 +129,18 @@ export default function ReworkPage() {
       </section>
       <section className="space-y-2">
         {d.items.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-slate-500">ماكو أخطاء مسجّلة بعد.</p>}
+        {d.canDecide && scans.length > 0 && (
+          <div className="rounded-2xl border border-violet-200 bg-violet-50 p-3 text-sm">
+            <button type="button" className="w-full text-right font-bold text-violet-900" onClick={() => setShowScans(!showScans)}>
+              🤖 ماتركس فحص {scans.length} حجز شكوى/صيانة — {scans.filter((x) => x.verdict === 'PREV_CREW').length} خطأ كادر سابق {showScans ? '▲' : '▼'}
+            </button>
+            {showScans && <ul className="mt-2 space-y-1">{scans.map((x) => (
+              <li key={x.fixCode} className="rounded-lg bg-white px-2 py-1 text-xs">
+                <bdi dir="ltr">{x.fixCode}</bdi> ← <bdi dir="ltr">{x.origCode}</bdi>: <b>{({ PREV_CREW: '🔴 خطأ الكادر الأول', NOT_CREW: '🟢 مو خطأ الكادر', UNKNOWN: '⚪ ما يكفي للحكم', SAME_CREW: '⚪ نفس الكادر' } as Record<string, string>)[x.verdict] ?? x.verdict}</b>
+                {x.reason && <> — {x.reason}</>}
+              </li>))}</ul>}
+          </div>
+        )}
         {d.items.map((x) => (
           <div key={x.id} className="space-y-1 rounded-2xl bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
