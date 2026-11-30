@@ -104,6 +104,7 @@ export default function QuotationProfilePage() {
   const [q, setQ] = useState<Quotation | null>(null)
   const [profile, setProfile] = useState<BrochureProfile>({})
   const [saving, setSaving] = useState(false)
+  const [printing, setPrinting] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -143,7 +144,6 @@ export default function QuotationProfilePage() {
     g.items.push(it)
   })
   groups.sort((a, b) => (a.key === 'other' ? 1 : b.key === 'other' ? -1 : keys.indexOf(a.key) - keys.indexOf(b.key)))
-  const tableRows = groups.flatMap((g) => g.items.map((it, j) => ({ svc: j === 0 ? g.title : '', it })))
 
   const brandOf = (k: string) => {
     const its = q.items.filter((_, i) => detected.byItem[i] === k)
@@ -153,12 +153,6 @@ export default function QuotationProfilePage() {
     return { brands: top.length ? top : BROCHURE_BY_KEY[k].brands.slice(0, 2), items: its }
   }
 
-  // الماركة والموديل بلا تكرار: «TP-Link / TP-Link TL-SG1024» ← «TP-Link TL-SG1024»
-  const modelLabel = (it: Quotation['items'][number]) => {
-    const b = brandOfItem(it); const m = it.modelName ?? ''
-    if (!m) return b ?? '—'
-    return b && !m.toLowerCase().includes(b.toLowerCase()) ? `${b} / ${m}` : m
-  }
   const total = services.length
   const today = new Date().toISOString().slice(0, 10)
   const validity = q.validUntil ? q.validUntil.slice(0, 10).split('-').reverse().join('/') : '—'
@@ -244,25 +238,28 @@ export default function QuotationProfilePage() {
     </div>
   </>))
 
-  // ٥. ملخص السعر — 9 صفوف بالصفحة، والمجموع بآخر صفحة
-  // 10 صفوف بالصفحة؛ صفحة المجموع لازم بيها مكان للمجموع (7 صفوف أقصى)
-  const rowPages = chunk(tableRows, 10)
-  if (rowPages[rowPages.length - 1].length > 7) rowPages.push([])
-  rowPages.forEach((rows, pi) => push(false, <>
+  // ٥. ملخص السعر — (دازاي 11-30) بلا سعر لكل قطعة: كل خدمة بأجهزتها ومواصفاتها وماركاتها،
+  // والسعر الإجمالي بس (ينسحب تلقائياً من عرض السعر). 3 خدمات بالصفحة.
+  const svcGroups = groups.map((g) => {
+    const brands = Array.from(new Set(g.items.map((it) => brandOfItem(it)).filter(Boolean))) as string[]
+    return { ...g, brands: brands.length ? brands : (g.key !== 'other' ? BROCHURE_BY_KEY[g.key].brands.slice(0, 3) : []) }
+  })
+  const sumPages = chunk(svcGroups, 3)
+  sumPages.forEach((part, pi) => push(false, <>
     <div className="sec">04 / الاستثمار في المشروع</div>
     <h2>ملخص عرض السعر الأولي</h2>
-    <div className="sub">الأسعار والكميات والخصومات من عرض السعر المعتمد في النظام.</div>
-    {rows.length > 0 && <table>
-      <thead><tr><th>الخدمة / البند</th><th>العلامة والموديل</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th></tr></thead>
-      <tbody>{rows.map((r, i) => <tr key={i}>
-        <td className="s">{r.svc || <span style={{ fontWeight: 400, color: '#33445f' }}>{r.it.productName}</span>}{r.svc && <div style={{ fontWeight: 400, fontSize: '9pt', color: '#55657f' }}>{r.it.productName}</div>}</td>
-        <td>{modelLabel(r.it)}</td>
-        <td>{r.it.quantity}</td><td>{fmt(r.it.unitPrice)}</td><td>{fmt(r.it.totalPrice)}</td>
+    <div className="sub">الأجهزة والمواصفات والعلامات المعتمدة لكل خدمة، والسعر الإجمالي من عرض السعر.</div>
+    <table>
+      <thead><tr><th style={{ width: '22%' }}>الخدمة</th><th>الأجهزة والمواصفات</th><th style={{ width: '22%' }}>العلامات التجارية</th></tr></thead>
+      <tbody>{part.map((g) => <tr key={g.key}>
+        <td className="s">{g.title}</td>
+        <td>{g.items.slice(0, 5).map((it, i) => <div key={i}>• {it.productName}{it.modelName ? ` — ${it.modelName}` : ''}{it.quantity > 1 ? ` (×${it.quantity})` : ''}</div>)}
+          {g.items.length > 5 && <div className="muted">+ {g.items.length - 5} بنود أخرى</div>}</td>
+        <td style={{ fontFamily: "'Noto Sans','Noto Kufi Arabic',sans-serif", fontWeight: 700, color: '#2d6cdf' }}>{g.brands.join(' • ') || '—'}</td>
       </tr>)}</tbody>
-    </table>}
-    {pi === rowPages.length - 1 && <div className="tot">
-      <div className="l1">الإجمالي قبل الخصم: {fmt(q.grandTotal)} &nbsp; | &nbsp; الخصم: {fmt(q.discountValue)}{q.discountPercent ? ` (${q.discountPercent}%)` : ''}{q.taxPercent ? <> &nbsp; | &nbsp; الضريبة ({q.taxPercent}%): {fmt(q.taxValue ?? 0)}</> : null}</div>
-      <div className="l2"><span>الإجمالي النهائي</span><b>{fmt(q.netTotal)} د.ع</b></div>
+    </table>
+    {pi === sumPages.length - 1 && <div className="tot">
+      <div className="l2"><span>السعر الإجمالي{q.taxPercent ? ' (شامل الضريبة)' : ''}</span><b>{fmt(q.netTotal)} د.ع</b></div>
     </div>}
   </>))
 
@@ -328,15 +325,26 @@ export default function QuotationProfilePage() {
     catch (e) { notify((e as Error).message, 'error') }
     finally { setSaving(false) }
   }
+  // الطباعة بإطار مخفي — النافذة الجديدة چانت تعتمد على سكربت داخلي يمنعه أمان الموقع (CSP) فما تطبع
   const print = () => {
     const html = ref.current?.innerHTML ?? ''
-    const w = window.open('', '_blank')
-    if (!w) { notify('المتصفح منع فتح نافذة الطباعة', 'error'); return }
-    const base = window.location.origin
-    w.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>بروشور عرض السعر ${q.quotationNumber}</title><base href="${base}/">
+    document.getElementById('qb-print')?.remove()
+    const f = document.createElement('iframe')
+    f.id = 'qb-print'
+    f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'
+    document.body.appendChild(f)
+    const d = f.contentDocument!
+    d.open()
+    d.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>بروشور عرض السعر ${q.quotationNumber}</title><base href="${window.location.origin}/">
 <link href="${FONT_LINK}" rel="stylesheet"><style>@page{size:A4 landscape;margin:0}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}${CSS}</style></head>
-<body><div class="qb">${html}</div><script>document.fonts.ready.then(()=>Promise.all([...document.images].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})))).then(()=>setTimeout(()=>print(),300))</script></body></html>`)
-    w.document.close()
+<body><div class="qb">${html}</div></body></html>`)
+    d.close()
+    setPrinting(true)
+    const imgs = Array.from(d.images)
+    void Promise.race([
+      Promise.all([d.fonts?.ready, ...imgs.map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r }))]),
+      new Promise((r) => setTimeout(r, 6000)),
+    ]).then(() => { setPrinting(false); f.contentWindow?.focus(); f.contentWindow?.print() })
   }
 
   return (
@@ -345,11 +353,11 @@ export default function QuotationProfilePage() {
       <style>{CSS}</style>
       <div className="no-print" style={{ maxWidth: '297mm', margin: '0 auto 16px', background: 'var(--surface, #fff)', borderRadius: 12, padding: 16, border: '1px solid #d6dfec' }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-          <button type="button" className="btn" onClick={() => navigate('/quotations')}>→ رجوع</button>
+          <button type="button" onClick={() => navigate('/quotations')} style={{ padding: '8px 14px', borderRadius: 10, border: '1px solid #cfdcec', background: 'transparent', cursor: 'pointer' }}>→ رجوع</button>
           <b style={{ fontSize: 17 }}>بروشور عرض السعر الأولي — {q.quotationNumber}</b>
           <span style={{ flex: 1 }} />
-          <button type="button" className="btn" disabled={saving} onClick={save}>{saving ? 'جاري الحفظ…' : 'حفظ'}</button>
-          <button type="button" className="btn btn-primary" onClick={print}>طباعة / PDF</button>
+          <button type="button" disabled={saving} onClick={save} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: '#16a34a', color: '#fff', opacity: saving ? 0.6 : 1 }}>{saving ? 'جاري الحفظ…' : '💾 حفظ'}</button>
+          <button type="button" disabled={printing} onClick={print} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: 'linear-gradient(135deg,#1d4ed8,#3d8bfd)', color: '#fff', boxShadow: '0 4px 14px rgba(29,78,216,.35)', opacity: printing ? 0.7 : 1 }}>{printing ? 'جاري التجهيز…' : '🖨️ طباعة / حفظ PDF'}</button>
         </div>
         <div style={{ fontSize: 13, marginBottom: 6 }}>الخدمات (تلقائي من البنود — اضغط لإضافة أو شيل، والأسهم للترتيب):</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
