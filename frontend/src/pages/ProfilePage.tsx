@@ -13,6 +13,7 @@ import AttendanceButton from '../components/AttendanceButton'
 // «من يضغط الموظف على اسمه يدخل ع الملف الشخصي مالته ويكدر يشوف كلشي يخصه»:
 // معلوماتي · تقييمي ومقارنتي بزملائي · دوامي وحضوري · خصوماتي ومنو خصمها.
 const MyRanking = lazy(() => import('./MyRanking'))
+const LeavesPage = lazy(() => import('./LeavesPage'))
 
 type Info = {
   name: string; username: string; phone: string | null; email: string | null; role: string; jobTitle: string | null; certificate: string | null
@@ -174,6 +175,15 @@ export default function ProfilePage() {
               </table>
             </div>
           )}
+        </section>
+      )}
+
+      {tab === 'time' && (
+        // (دازاي 12-01) «اكو خيار طلب اجازة ويكدر يتابع حالتها منا» — نفس شاشة الإجازات بلا رأسها
+        <section className={card}>
+          <h2 className="mb-1 font-extrabold text-[#0f2040]">🏖️ إجازاتي</h2>
+          <p className="mb-3 text-sm text-slate-500">قدّم طلب إجازة قبل يومين على الأقل، وتابع حالته هنا — ويوصلك إشعار بالقرار.</p>
+          <Suspense fallback={<p className="py-6 text-center text-slate-400">جاري التحميل…</p>}><LeavesPage embedded /></Suspense>
         </section>
       )}
 

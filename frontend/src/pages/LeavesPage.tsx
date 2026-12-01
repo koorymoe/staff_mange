@@ -25,7 +25,8 @@ const STATUS_STYLE: Record<LeaveStatus, string> = {
 const fmt = (d: string) => fmtDate(d)
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 
-export default function LeavesPage() {
+// (دازاي 12-01) embedded: داخل «ملفي ← دوامي» — بلا رأس الصفحة، والطلب والمتابعة نفسهن
+export default function LeavesPage({ embedded = false }: { embedded?: boolean } = {}) {
   const [tab, setTab] = useState<'mine' | 'inbox'>('mine')
   const [mine, setMine] = useState<LeaveRequest[]>([])
   const [inbox, setInbox] = useState<LeaveRequest[]>([])
@@ -185,13 +186,13 @@ export default function LeavesPage() {
 
   return (
     <div dir="rtl" className="space-y-6">
-      <div className="flex items-center justify-between overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-l from-sky-50 to-white p-6 shadow-sm">
+      {!embedded && <div className="flex items-center justify-between overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-l from-sky-50 to-white p-6 shadow-sm">
         <div>
           <h1 className="text-2xl font-black text-[#0f2040]">🏖️ الإجازات</h1>
           <p className="mt-1 text-sm text-slate-500">طلب الإجازة يُقدَّم قبل يومين على الأقل، ويروح لإداري شفتك — ويوصلك إشعار بالقرار.</p>
         </div>
         <span className="hidden text-6xl sm:block">🌴</span>
-      </div>
+      </div>}
       {(() => {
         const all = canApprove ? [...new Map([...inbox, ...mine].map((l) => [l.id, l])).values()] : mine
         const c = (f: (l: LeaveRequest) => boolean) => all.filter(f).length
