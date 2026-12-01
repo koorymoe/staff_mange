@@ -163,13 +163,13 @@ func TestOrgLifecycle(t *testing.T) {
 	// ── التعيينات ──
 	e.must(201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": ali, "positionId": mgr, "startDate": day(0)})
 	bad := []map[string]any{
-		{"accountId": sara, "positionId": mgr, "startDate": day(5)},                       // المدير لشخص واحد
-		{"accountId": e.ownID, "positionId": tech, "startDate": day(0)},                   // يعيّن نفسه
-		{"accountId": sara, "positionId": tech, "startDate": day(-1)},                     // قبل تفعيل الهيكل
-		{"accountId": sara, "positionId": tech, "startDate": day(3), "endDate": day(1)},   // النهاية قبل البداية
-		{"accountId": sara, "positionId": mgr, "type": "acting", "startDate": day(0)},     // وكالة بلا نهاية
+		{"accountId": sara, "positionId": mgr, "startDate": day(5)},                                       // المدير لشخص واحد
+		{"accountId": e.ownID, "positionId": tech, "startDate": day(0)},                                   // يعيّن نفسه
+		{"accountId": sara, "positionId": tech, "startDate": day(-1)},                                     // قبل تفعيل الهيكل
+		{"accountId": sara, "positionId": tech, "startDate": day(3), "endDate": day(1)},                   // النهاية قبل البداية
+		{"accountId": sara, "positionId": mgr, "type": "acting", "startDate": day(0)},                     // وكالة بلا نهاية
 		{"accountId": sara, "positionId": tech, "type": "acting", "startDate": day(0), "endDate": day(3)}, // وكالة على منصب متعدد
-		{"accountId": sara, "positionId": tech, "startDate": "1/12/2026"},                 // صيغة تاريخ غلط
+		{"accountId": sara, "positionId": tech, "startDate": "1/12/2026"},                                 // صيغة تاريخ غلط
 	}
 	for _, b := range bad {
 		if code, out := e.do("POST", "/api/v1/org/assignments", e.owner, b); code != 400 {
