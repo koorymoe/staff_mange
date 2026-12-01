@@ -2,7 +2,6 @@ package accounts
 
 import (
 	"errors"
-	"log"
 	"net/http"
 	"time"
 
@@ -28,19 +27,7 @@ func Mount(rt *core.Router, svc *Service) {
 	rt.Handle("POST /api/v1/accounts/{id}/password", ActReset, h.resetPassword)
 }
 
-// fail يرد على الخطأ: رسالة المستخدم كما هي، والداخلي يتسجل وينرد بعبارة عامة.
-func fail(w http.ResponseWriter, err error) {
-	var ue UserError
-	switch {
-	case errors.Is(err, ErrNotFound):
-		httpx.Error(w, http.StatusNotFound, err.Error())
-	case errors.As(err, &ue):
-		httpx.Error(w, http.StatusBadRequest, ue.Msg)
-	default:
-		log.Printf("accounts: %v", err)
-		httpx.Error(w, http.StatusInternalServerError, "صار خطأ بالسيرفر")
-	}
-}
+func fail(w http.ResponseWriter, err error) { httpx.Fail(w, err) }
 
 func secure(r *http.Request) bool {
 	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"

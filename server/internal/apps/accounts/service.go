@@ -16,6 +16,7 @@ import (
 
 	"alamani/internal/apps/audit"
 	"alamani/internal/core"
+	"alamani/internal/platform/httpx"
 )
 
 // Service الطريق الوحيد للكتابة على الحسابات والجلسات.
@@ -35,14 +36,12 @@ const (
 )
 
 // أخطاء موجهة للمستخدم (عربي). أي خطأ ثاني = خطأ داخلي ما يطلع نصه.
-type UserError struct{ Msg string }
-
-func (e UserError) Error() string { return e.Msg }
+type UserError = httpx.UserError
 
 var (
-	ErrBadLogin  = UserError{"اسم المستخدم أو كلمة السر غلط"}
-	ErrLocked    = UserError{"الحساب مقفول مؤقتاً بسبب محاولات غلط — حاول بعد ربع ساعة"}
-	ErrNotFound  = UserError{"الحساب مو موجود"}
+	ErrBadLogin  = UserError{Msg: "اسم المستخدم أو كلمة السر غلط"}
+	ErrLocked    = UserError{Msg: "الحساب مقفول مؤقتاً بسبب محاولات غلط — حاول بعد ربع ساعة"}
+	ErrNotFound  = UserError{Msg: "الحساب مو موجود"}
 	usernameRe   = regexp.MustCompile(`^[a-z0-9_.]{3,40}$`)
 	phoneRe      = regexp.MustCompile(`^07[0-9]{9}$`)
 	dummyHash, _ = bcrypt.GenerateFromPassword([]byte("dummy-password-for-timing"), bcryptCost)
@@ -78,13 +77,13 @@ func NormPhone(p string) string {
 
 func checkPassword(pw, username string) error {
 	if utf8.RuneCountInString(pw) < 10 {
-		return UserError{"كلمة السر لازم 10 أحرف أو أكثر"}
+		return UserError{Msg: "كلمة السر لازم 10 أحرف أو أكثر"}
 	}
 	if len(pw) > 72 {
-		return UserError{"كلمة السر طويلة هواية (أقصى 72 حرف)"}
+		return UserError{Msg: "كلمة السر طويلة هواية (أقصى 72 حرف)"}
 	}
 	if strings.Contains(strings.ToLower(pw), username) {
-		return UserError{"كلمة السر ما لازم تحتوي اسم المستخدم"}
+		return UserError{Msg: "كلمة السر ما لازم تحتوي اسم المستخدم"}
 	}
 	return nil
 }
@@ -272,14 +271,14 @@ func (n *NewStaff) validate() error {
 	n.DisplayName = strings.Join(strings.Fields(n.DisplayName), " ")
 	n.Email = strings.ToLower(strings.TrimSpace(n.Email))
 	if !usernameRe.MatchString(n.Username) {
-		return UserError{"اسم المستخدم: 3–40 حرف إنكليزي صغير أو رقم أو _ أو ."}
+		return UserError{Msg: "اسم المستخدم: 3–40 حرف إنكليزي صغير أو رقم أو _ أو ."}
 	}
 	if l := utf8.RuneCountInString(n.DisplayName); l < 2 || l > 80 {
-		return UserError{"الاسم الظاهر: من 2 إلى 80 حرف"}
+		return UserError{Msg: "الاسم الظاهر: من 2 إلى 80 حرف"}
 	}
 	if n.Phone != "" {
 		if n.Phone = NormPhone(n.Phone); n.Phone == "" {
-			return UserError{"رقم الهاتف لازم عراقي 11 رقم يبدي بـ07"}
+			return UserError{Msg: "رقم الهاتف لازم عراقي 11 رقم يبدي بـ07"}
 		}
 	}
 	return checkPassword(n.Password, n.Username)
@@ -297,13 +296,13 @@ func translate(err error) error {
 	msg := err.Error()
 	switch {
 	case strings.Contains(msg, "accounts_username_key"):
-		return UserError{"اسم المستخدم مستعمل"}
+		return UserError{Msg: "اسم المستخدم مستعمل"}
 	case strings.Contains(msg, "accounts_phone_per_kind"):
-		return UserError{"رقم الهاتف مستعمل بحساب ثاني"}
+		return UserError{Msg: "رقم الهاتف مستعمل بحساب ثاني"}
 	case strings.Contains(msg, "accounts_email_per_kind"):
-		return UserError{"الإيميل مستعمل بحساب ثاني"}
+		return UserError{Msg: "الإيميل مستعمل بحساب ثاني"}
 	case strings.Contains(msg, "accounts_email_check"):
-		return UserError{"الإيميل مو صحيح"}
+		return UserError{Msg: "الإيميل مو صحيح"}
 	}
 	return err
 }
@@ -344,10 +343,10 @@ func lockTarget(ctx context.Context, tx *sql.Tx, by core.Actor, id string) (Acco
 		return acc, err
 	}
 	if acc.ID == by.ID {
-		return acc, UserError{"ما تگدر تغيّر حسابك من هنا"}
+		return acc, UserError{Msg: "ما تگدر تغيّر حسابك من هنا"}
 	}
 	if acc.IsOwner {
-		return acc, UserError{"حساب المالك ما يتغيّر من هنا"}
+		return acc, UserError{Msg: "حساب المالك ما يتغيّر من هنا"}
 	}
 	if acc.Kind != "staff" {
 		return acc, ErrNotFound
@@ -358,7 +357,7 @@ func lockTarget(ctx context.Context, tx *sql.Tx, by core.Actor, id string) (Acco
 func (s *Service) SetActive(ctx context.Context, by core.Actor, id string, active bool, reason, ip string) (Account, error) {
 	reason = strings.TrimSpace(reason)
 	if !active && utf8.RuneCountInString(reason) < 3 {
-		return Account{}, UserError{"اكتب سبب الإيقاف"}
+		return Account{}, UserError{Msg: "اكتب سبب الإيقاف"}
 	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -438,10 +437,10 @@ func (s *Service) ChangeOwnPassword(ctx context.Context, a core.Actor, sessionID
 		return err
 	}
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(oldPw)) != nil {
-		return UserError{"كلمة السر الحالية غلط"}
+		return UserError{Msg: "كلمة السر الحالية غلط"}
 	}
 	if oldPw == newPw {
-		return UserError{"كلمة السر الجديدة نفس القديمة"}
+		return UserError{Msg: "كلمة السر الجديدة نفس القديمة"}
 	}
 	if err := checkPassword(newPw, username); err != nil {
 		return err

@@ -4,6 +4,7 @@ package httpx
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 )
 
@@ -27,4 +28,28 @@ func Decode(r *http.Request, dst any) error {
 		return errors.New("البيانات مو صحيحة: " + err.Error())
 	}
 	return nil
+}
+
+// UserError خطأ موجّه للمستخدم (عربي) — ينرد 400 بنصه. NotFound ينرد 404.
+type UserError struct{ Msg string }
+
+func (e UserError) Error() string { return e.Msg }
+
+type NotFound struct{ Msg string }
+
+func (e NotFound) Error() string { return e.Msg }
+
+// Fail يرد على أي خطأ: المستخدم يشوف رسالته، والداخلي يتسجل وينرد بعبارة عامة.
+func Fail(w http.ResponseWriter, err error) {
+	var ue UserError
+	var nf NotFound
+	switch {
+	case errors.As(err, &nf):
+		Error(w, http.StatusNotFound, nf.Msg)
+	case errors.As(err, &ue):
+		Error(w, http.StatusBadRequest, ue.Msg)
+	default:
+		log.Printf("خطأ داخلي: %v", err)
+		Error(w, http.StatusInternalServerError, "صار خطأ بالسيرفر")
+	}
 }

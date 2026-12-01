@@ -13,6 +13,7 @@ import (
 
 	"alamani/internal/apps/accounts"
 	"alamani/internal/apps/audit"
+	"alamani/internal/apps/org"
 	"alamani/internal/apps/system"
 	"alamani/internal/core"
 	"alamani/internal/platform/config"
@@ -24,6 +25,7 @@ func mount(rt *core.Router, conn *sql.DB) *accounts.Service {
 	acc := accounts.New(conn)
 	system.Mount(rt)
 	accounts.Mount(rt, acc)
+	org.Mount(rt, org.New(conn))
 	return acc
 }
 
