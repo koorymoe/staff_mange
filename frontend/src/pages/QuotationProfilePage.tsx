@@ -8,7 +8,7 @@ import { api, type Quotation } from '../api'
 import { numIQ as fmt } from '../utils/format'
 import { notify } from '../ui/notify'
 import {
-  BROCHURES, BROCHURE_BY_KEY, BROCHURE_PAGES, COMPANY_PAGES, pageImg, brandOfItem, detectServices, type BrochureProfile, type BrochureService,
+  BROCHURES, BROCHURE_BY_KEY, BROCHURE_PAGES, pageImg, brochureAsset, brandOfItem, detectServices, type BrochureProfile, type BrochureService,
 } from '../utils/brochures'
 
 const CONTACT = [
@@ -79,14 +79,15 @@ const CSS = `
 .qb .step p{font-size:10pt;color:#c9d6ea;line-height:1.9}
 .qb .hl{background:#16376a;padding:6mm 7mm;font-size:12pt;font-weight:800;margin-top:4mm}
 .qb .cover{flex-direction:row;padding:0;background:#071630;color:#fff}
-.qb .cover .ph{width:50.5%;display:grid;gap:0;border-left:2mm solid #3d8bfd}
+.qb .cover .ph{width:42%;border-left:2mm solid #3d8bfd;overflow:hidden}
 .qb .cover .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.qb .cover .tx{flex:1;padding:10mm 13mm;display:flex;flex-direction:column}
+.qb .cover .tx{flex:1;padding:7mm 14mm;display:flex;flex-direction:column}
+.qb .cover .logo{height:16mm;width:auto;align-self:flex-start;object-fit:contain;margin-bottom:3mm}
 .qb .cover .en{font-family:'Noto Sans',sans-serif;font-size:9.5pt;color:#8db8ff;font-weight:700}
 .qb .cover .co{color:#8db8ff;font-size:15pt;font-weight:700;margin-top:14mm}
-.qb .cover h1{font-size:34pt;font-weight:800;line-height:1.45;margin:6mm 0}
-.qb .cover .tg{color:#8db8ff;font-size:15pt;font-weight:700;padding-bottom:7mm;border-bottom:1px solid #3a5a8a}
-.qb .cover dl{display:grid;grid-template-columns:auto 1fr;gap:5mm 10mm;margin-top:8mm;font-size:12pt}
+.qb .cover h1{font-size:28pt;font-weight:800;line-height:1.3;margin:3mm 0 2mm}
+.qb .cover .tg{color:#8db8ff;font-size:14pt;font-weight:700;padding-bottom:4mm;border-bottom:1px solid #3a5a8a}
+.qb .cover dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3mm 8mm;margin-top:5mm;font-size:11.5pt}
 .qb .cover dt{color:#8db8ff;font-weight:700}
 .qb .contact{display:flex;gap:6mm;flex:1;max-height:66mm}
 .qb .contact img{width:44%;object-fit:cover}
@@ -184,8 +185,30 @@ export default function QuotationProfilePage() {
 
   // (دازاي 12-01) الترتيب النهائي: غلاف الملف نفسه (ص١ بتصميمه) ← جزء بروشور الخدمة الي يشرح شغلها
   // (بلا تعريف الشركة ولا «قيمنا») ← البراندات ← السعر ← الضمان وما بعد الخدمة ← شنو تقدملك ← تواصل/احجز الآن.
-  // ١. الغلاف
-  pushImg(COMPANY_PAGES.slice(0, 1))
+  // ١. الغلاف (دازاي 12-01): لوحة كحلي بلوگو الأماني وبيانات العرض، وصورة الخدمة الي بيها فلوس أكثر —
+  // صورها من بروشورات الخدمات (public/brochures/<خدمة>-cover.jpg).
+  const amountBy = new Map<string, number>()
+  q.items.forEach((it, i) => { const k = detected.byItem[i]; if (k && keys.includes(k)) amountBy.set(k, (amountBy.get(k) ?? 0) + (it.totalPrice || 0)) })
+  const mainSvc = [...services].sort((a, b) => (amountBy.get(b.key) ?? 0) - (amountBy.get(a.key) ?? 0))[0]
+  pageNo += 1
+  pages.push(
+    <div key="cover" className="pg cover">
+      <div className="ph">{mainSvc && <img src={brochureAsset(`${mainSvc.key}-cover.jpg`)} alt="" />}</div>
+      <div className="tx">
+        <img className="logo" src={brochureAsset('logo-dark.png')} alt="شركة الأماني" />
+        <div className="en">AL AMANI / ENGINEERING SOLUTIONS</div>
+        <h1>بروشور عرض السعر الأولي</h1>
+        <div className="tg">{total === 1 ? `حلول ${services[0].title} لمشروعك` : `حلول ${services.map((x) => x.title).join(' و')} لمشروعك`}</div>
+        <dl>
+          <dt>العميل</dt><dd>{q.customerName}</dd>
+          <dt>المشروع</dt><dd>{q.projectName || '—'}</dd>
+          <dt>رقم العرض</dt><dd><bdi dir="ltr">{q.quotationNumber}</bdi></dd>
+          <dt>صلاحية العرض</dt><dd><bdi dir="ltr">{validity}</bdi></dd>
+        </dl>
+        <div className="en" style={{ marginTop: 'auto' }}>PRELIMINARY PROPOSAL / {new Date().toISOString().slice(0, 10)}</div>
+      </div>
+    </div>,
+  )
 
   // ٢. جزء البروشور الي يشرح شغل كل خدمة (التعريف بالخدمة والأنظمة والأعمال)
   withPages.forEach((sv) => {
