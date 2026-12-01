@@ -8,7 +8,7 @@ import { api, type Quotation } from '../api'
 import { numIQ as fmt } from '../utils/format'
 import { notify } from '../ui/notify'
 import {
-  BROCHURES, BROCHURE_BY_KEY, BROCHURE_PAGES, pageImg, brochureAsset, brandOfItem, detectServices, type BrochureProfile, type BrochureService,
+  BROCHURES, BROCHURE_BY_KEY, BROCHURE_PAGES, OPTIONAL_PAGES, pageImg, brochureAsset, brandOfItem, detectServices, type BrochureProfile, type BrochureService,
 } from '../utils/brochures'
 
 const CONTACT = [
@@ -100,7 +100,7 @@ const CSS = `
 /* (12-01) صفحات ملف البروشورات المعتمد — صورة كاملة بمقاسها العريض */
 .qb .pg.wide{width:297mm;height:105mm;padding:0;background:#071630}
 .qb .pg.pair img{width:100%;height:50%;object-fit:contain;display:block}
-.qb .pg.pair img + img{border-top:1.5mm solid #fff}
+.qb .pg.pair img + img{border-top:1.5mm solid #071630}
 
 /* ═══ (دازاي 12-01) نموذج «ألوان البروشور ونسقه»: رمادي فاتح، أزرق ملكي، عنوان بمربع أزرق، شريط جانبي باسم الخدمة ═══ */
 .qb .tab{display:none}
@@ -139,6 +139,23 @@ const CSS = `
 .qb .cover .logo.c{display:none}
 .qb.t-brochure .cover .logo.d{display:none}
 .qb.t-brochure .cover .logo.c{display:block}
+
+/* (دازاي 12-01) كل الصفحات المولّدة بألوان الغلاف الكحلي */
+.qb .dark .card{background:#0f2a52 !important}
+.qb .dark .card h3,.qb .dark .feat h3{color:#fff}
+.qb .dark .card .tag{color:#8db8ff}
+.qb .dark .spec{color:#c9d6ea}
+.qb .dark .feat{background:#0f2a52}
+.qb .dark .feat p{color:#c9d6ea}
+.qb .dark td{background:#0f2a52;color:#e3ebf7}
+.qb .dark tr:nth-child(even) td{background:#13325f}
+.qb .dark td.s{color:#fff}
+.qb .dark th{background:#3d8bfd}
+.qb .dark .info{background:#0f2a52;color:#e3ebf7}
+.qb .dark .info b{color:#8db8ff}
+.qb .dark .tot{background:#3d8bfd}
+.qb .dark .tot .l2 b{color:#fff}
+.qb .dark .muted{color:#8da2c4}
 @media print{.qb .pg{margin:0}}
 
 `
@@ -193,7 +210,7 @@ export default function QuotationProfilePage() {
   groups.sort((a, b) => (a.key === 'other' ? 1 : b.key === 'other' ? -1 : keys.indexOf(a.key) - keys.indexOf(b.key)))
 
   const total = services.length
-  const theme = profile.theme ?? 'brochure'
+  const theme = profile.theme ?? 'classic'
   const tabTitle = total === 1 ? services[0].title : 'عرض السعر'
   const validity = q.validUntil ? q.validUntil.slice(0, 10).split('-').reverse().join('/') : '—'
   let pageNo = 0
@@ -219,6 +236,11 @@ export default function QuotationProfilePage() {
   // (دازاي 12-01) «كل ثنين من هذن الزغار يصيرن سلايد واحد»: صفحات البروشور تنجمع ثنين ثنين بصفحة وحدة
   let pending: number[] = []
   const flushImgs = () => {
+    if (pending.length % 2 === 1) {
+      // «ميصير يضل فراغ»: العدد فردي ← تنشال أقل صفحة أهمية (أو الوحيدة إذا بس وحدة ما تنشال)
+      const drop = OPTIONAL_PAGES.find((n) => pending.includes(n))
+      if (drop !== undefined) pending = pending.filter((n) => n !== drop)
+    }
     for (let i = 0; i < pending.length; i += 2) {
       const pair = pending.slice(i, i + 2)
       pageNo += 1
@@ -267,9 +289,11 @@ export default function QuotationProfilePage() {
     pushImg(bp.intro)
     pushImg(bp.works)
   })
+  // ماركات البروشور ويا نفس الدفعة — حتى السلايدات تنجمع ثنين ثنين بلا فراغ
+  withPages.forEach((sv) => pushImg(BROCHURE_PAGES[sv.key].brands))
   // خدمة ماإلها صفحات بالملف (مثل الشبكات): بطاقة تعريف بشغلها بس
   const noPages = services.filter((sv) => !BROCHURE_PAGES[sv.key])
-  if (noPages.length) chunk(noPages, 3).forEach((part) => push(false, <>
+  if (noPages.length) chunk(noPages, 3).forEach((part) => push(true, <>
     <div className="sec">01 / الخدمة</div>
     <h2>{part.length === 1 ? part[0].title : 'الخدمات المشمولة بالعرض'}</h2>
     <div className="sub">تصميم وتجهيز وتنفيذ ودعم فني حسب نطاق المشروع.</div>
@@ -283,7 +307,6 @@ export default function QuotationProfilePage() {
   </>))
 
   // ٣. البراندات: صفحات ماركات البروشور + الأجهزة والماركات من بنود العرض
-  withPages.forEach((sv) => pushImg(BROCHURE_PAGES[sv.key].brands))
   const svcGroups = groups.map((g) => {
     const brands = Array.from(new Set(g.items.map((it) => brandOfItem(it)).filter(Boolean))) as string[]
     return { ...g, brands: brands.length ? brands : (g.key !== 'other' ? BROCHURE_BY_KEY[g.key].brands.slice(0, 3) : []) }
@@ -297,7 +320,7 @@ export default function QuotationProfilePage() {
 
   // ٤. السعر — الأجهزة والماركات لكل خدمة، والسعر الإجمالي بس من عرض السعر
   const sumPages = chunk(svcGroups, 3)
-  sumPages.forEach((part, pi) => push(false, <>
+  sumPages.forEach((part, pi) => push(true, <>
     <div className="sec">02 / البراندات والسعر</div>
     <h2>عرض السعر الأولي</h2>
     {info}
@@ -317,7 +340,7 @@ export default function QuotationProfilePage() {
 
   // ٥. الضمانات وشنو نقدم بعد الخدمة
   const wLines = services.filter((s) => warranty(s.key)).map((s) => `${s.title}: ${warranty(s.key)}`)
-  push(false, <>
+  push(true, <>
     <div className="sec">03 / الضمان وخدمات ما بعد البيع</div>
     <h2>التزام يستمر بعد التسليم</h2>
     <div className="sub">الضمان والدعم وفق شروط كل منتج وعقد الخدمة، ولا تُدرج خدمات غير مشمولة بالعرض.</div>
@@ -389,10 +412,6 @@ export default function QuotationProfilePage() {
           <span style={{ flex: 1 }} />
           <button type="button" disabled={saving} onClick={save} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: '#16a34a', color: '#fff', opacity: saving ? 0.6 : 1 }}>{saving ? 'جاري الحفظ…' : '💾 حفظ'}</button>
           <button type="button" disabled={printing} onClick={print} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: 'linear-gradient(135deg,#1d4ed8,#3d8bfd)', color: '#fff', boxShadow: '0 4px 14px rgba(29,78,216,.35)', opacity: printing ? 0.7 : 1 }}>{printing ? 'جاري التجهيز…' : '🖨️ طباعة / حفظ PDF'}</button>
-        </div>
-        <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 10, fontSize: 13 }}>الشكل:
-          {([['brochure', 'ألوان البروشور'], ['classic', 'الكحلي']] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setProfile({ ...profile, theme: k })}
-            style={{ padding: '4px 12px', borderRadius: 999, border: '1px solid #2433d1', background: theme === k ? '#2433d1' : 'transparent', color: theme === k ? '#fff' : 'inherit', cursor: 'pointer' }}>{l}</button>)}
         </div>
         <div style={{ fontSize: 13, marginBottom: 6 }}>الخدمات {profile.manual ? '(اخترتها بإيدك)' : '(تلقائي من مواد العرض)'} — اضغط لإضافة أو شيل، والأسهم للترتيب
           {profile.manual && <button type="button" onClick={() => setProfile({ ...profile, services: [], manual: false })} style={{ marginInlineStart: 8, padding: '2px 10px', borderRadius: 999, border: '1px solid #3d8bfd', background: 'transparent', cursor: 'pointer' }}>↺ رجّع تلقائي</button>}

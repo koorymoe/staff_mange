@@ -227,4 +227,7 @@ export const BROCHURE_PAGES: Record<string, BrochurePages> = {
   fire: { intro: [48, 49, 50], brands: [], works: [51] },
 }
 
+// (دازاي 12-01) صفحات تنشال إذا صار عدد السلايدات فردي — الأقل أهمية أول (صفحات «خدماتنا» الزخرفية، الأرقام)
+export const OPTIONAL_PAGES = [26, 7, 33, 43, 49, 21, 13, 29, 39, 46]
+
 export const pageImg = (n: number) => brochureAsset(`v2/p${String(n).padStart(2, '0')}.jpg`)
