@@ -1,15 +1,15 @@
-import { thisPeriod, periodRangeLabel } from '../utils/format'
+import { thisPeriod } from '../utils/format'
 import { useEffect, useState, type ReactNode } from 'react'
 import PctWhy from '../ui/PctWhy'
 import { type KpiLeaderboardEntry, type StaffScoreDetail } from '../api'
 import { api, type Stats, type RoleKpiLeaderboard } from '../api'
 import { useSession, isAdminOrOwner } from '../session'
-import { todayBaghdad } from '../utils/format'
 import { AdministrativeTab as KpiAdministrativeTab } from './KpiPage'
 import { roleLabel as arabicRole } from '../roleLabels'
 import { tracksFor } from '../rankingTracks'
 import PerformanceReviewPage from './PerformanceReviewPage'
 import { swallow } from '../utils/swallow'
+import ScoreLoadError from '../components/ScoreLoadError'
 import { LineIcon } from '../components/LineIcon'
 import './MyRanking.css'
 
@@ -61,8 +61,10 @@ const CUSTOM_BOARDS: Record<string, { cols: BoardCol[]; explain: [string, string
   },
 }
 
+type LoadState = 'loading' | 'ok' | 'error'
+
 /** تقييم ماتركس النهائي ويا «منين جا» — نفس FinalScore بالسيرفر (matrix_score_service.go). */
-function MatrixPct({ v, s, who, className }: { v: number | null | undefined; s?: StaffScoreDetail | null; who?: string; className?: string }) {
+function MatrixPct({ v, s, who, className, state = 'ok' }: { v: number | null | undefined; s?: StaffScoreDetail | null; who?: string; className?: string; state?: LoadState }) {
   const r = (n: number) => Math.round(n)
   let formula: ReactNode = <>ماكو نقاط ماتركس ولا تقييم مسؤولين بالشهر، فماكو نسبة.</>
   // (ك) 11-26: إذا السيرفر رجّع بنود الحسبة (الفني والأدوار الجديدة) نشرح منها هي — مو من حسبة ٦٠/٤٠ القديمة
@@ -83,7 +85,10 @@ function MatrixPct({ v, s, who, className }: { v: number | null | undefined; s?:
           ? <>بعدك ما جمعت نقاط شغل، فالرقم من تقييم مسؤولك بس: معدله {s.humanAvg?.toFixed(1)} من ٥ = {r(v)}%.</>
           : <>التقييم = {r(v)}% — محسوب من شغلك بالشهر.</>
   } else if (v != null) {
-    formula = <>{who ? `تقييم ${who}` : 'التقييم'} = نسبة نقاط ماتركس × ٦٠٪ + تقييم المسؤولين (المعدل من ٥ × ٢٠) × ٤٠٪ = {r(v)}%. إذا واحد منهن ماكو، تنحسب من الثاني وحده.</>
+    formula = <>{who ? `تقييم ${who}` : 'التقييم'} النهائي = {r(v)}%، محسوب حسب بنود دوره. التفاصيل تطلع لصاحب التقييم ولمن عنده صلاحية.</>
+  }
+  if (v == null) {
+    return <span className="text-sm font-bold">{state === 'loading' ? 'جاري التحميل…' : state === 'error' ? 'تعذّر التحميل' : s?.lowEvidence ? 'بعد ماكو بيانات كافية' : 'ماكو تقييم'}</span>
   }
   return (
     <PctWhy title={who ? `تقييم ${who}` : 'تقييمك'} value={v == null ? null : r(v)} className={className} formula={formula}
@@ -111,17 +116,35 @@ function HelpDot({ lines }: { lines: string[] }) {
 }
 
 /** تقييم ماتركس الي يخص الموظف نفسه: الرقم، وشنو خسّره نقاط ونصيحته. */
-function MatrixMine({ score }: { score: StaffScoreDetail | null }) {
-  if (!score) return null
+function MatrixMine({ score, state, month, onMonth, onRetry }: {
+  score: StaffScoreDetail | null; state: LoadState; month: string; onMonth: (m: string) => void; onRetry: () => void
+}) {
+  const picker = (
+      <label className="mr-sub mb-3 flex flex-wrap items-center gap-2 text-xs">
+        الشهر
+        <input type="month" value={month} max={thisPeriod()} onChange={(e) => e.target.value && onMonth(e.target.value)}
+          className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-700" />
+      </label>
+  )
+  // اختيار الشهر يبقى ظاهر بكل الحالات حتى ما يعلق على شهر فاضي
+  if (!score || state !== 'ok') {
+    return (
+      <div className="mr-card p-5">
+        {picker}
+        {state === 'error' ? <ScoreLoadError onRetry={onRetry} />
+          : <p className="mr-sub text-sm">{state === 'loading' ? 'جاري تحميل تقييمك…' : 'ماكو تقييم بهذا الشهر'}</p>}
+      </div>
+    )
+  }
   return (
     <div className="mr-card p-5">
+      {picker}
       <div className="flex items-center justify-between">
-        <h3 className="mr-h flex items-center gap-2 text-sm font-extrabold"><LineIcon n="cal" className="h-5 w-5" /> تقييمك هالشهر</h3>
+        <h3 className="mr-h flex items-center gap-2 text-sm font-extrabold"><LineIcon n="cal" className="h-5 w-5" /> تقييمك النهائي — شهر {score.month}</h3>
         <span className="mr-big mr-bigbox text-3xl font-black"><MatrixPct v={score.final} s={score} /></span>
       </div>
       <p className="mr-sub mt-1 text-[11px]">
-        {score.month !== thisPeriod() && <b className="text-amber-700">هذا تقييم الشهر الي فات ({periodRangeLabel(score.month)}) — هالشهر بعده بأوله · </b>}
-        {score.max > 0 ? `جمعت ${Math.round(score.earned / 2)} نقطة من أصل ${Math.round(score.max / 2)} بشغلك المسجّل` : 'بعدك ما جمعت نقاط هالشهر — تجيك من تقريرك اليومي وحجوزاتك ومهامك وتقييم مسؤولك'}
+        {score.max > 0 ? `جمعت ${Math.round(score.earned / 2)} نقطة من أصل ${Math.round(score.max / 2)} بشغلك المسجّل` : 'ماكو نقاط شغل بهذا الشهر — تجيك من تقريرك اليومي وحجوزاتك ومهامك وتقييم مسؤولك'}
         {score.humanCount > 0 && ` · مسؤولك قيّمك ${score.humanCount} مرة`}
       </p>
       {score.topLosses.length > 0 && (
@@ -165,20 +188,27 @@ export default function MyRanking() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [board, setBoard] = useState<RoleKpiLeaderboard | null>(null)
   const [peers, setPeers] = useState<Map<string, number | null>>(new Map())
-  const [myScore, setMyScore] = useState<StaffScoreDetail | null>(null)
+  const [peersState, setPeersState] = useState<LoadState>('loading')
+  const [peersReload, setPeersReload] = useState(0)
   useEffect(() => {
-    api.getStaffScorePeers().then((r) => setPeers(new Map(r.map((x) => [x.id, x.final])))).catch(swallow)
-    api.getMyScore().then(async (r) => {
-      const cur = r?.score ?? null
-      // (11-02) أول الشهر بعده ماكو شغل كافي — نعرض الشهر الماضي بداله، مو «ماكو شغل»
-      if (cur && cur.max === 0 && cur.humanCount === 0) {
-        const d = new Date(todayBaghdad() + 'T12:00:00'); d.setDate(1); d.setMonth(d.getMonth() - 1)
-        const prev = await api.getMyScore(d.toISOString().slice(0, 7)).catch(() => null)
-        if (prev?.score && (prev.score.max > 0 || prev.score.humanCount > 0)) { setMyScore(prev.score); return }
-      }
-      setMyScore(cur)
-    }).catch(swallow)
-  }, [])
+    let alive = true
+    api.getStaffScorePeers().then((r) => {
+      if (!alive) return
+      setPeers(new Map(r.map((x) => [x.id, x.final]))); setPeersState('ok')
+    }).catch((e) => { swallow(e); if (alive) setPeersState('error') })
+    return () => { alive = false }
+  }, [peersReload])
+  // نفس شهر الإدارة دايماً؛ الشهر القديم ينفتح بالاختيار بس (چان ينقلب لحاله أول الشهر)
+  const [scoreMonth, setScoreMonth] = useState(thisPeriod())
+  const [myScore, setMyScore] = useState<StaffScoreDetail | null>(null)
+  const [myState, setMyState] = useState<LoadState>('loading')
+  const [myReload, setMyReload] = useState(0)
+  useEffect(() => {
+    let alive = true
+    api.getMyScore(scoreMonth).then((r) => { if (alive) { setMyScore(r?.score ?? null); setMyState('ok') } })
+      .catch((e) => { swallow(e); if (alive) { setMyScore(null); setMyState('error') } })
+    return () => { alive = false }
+  }, [scoreMonth, myReload])
   const [evalBoard, setEvalBoard] = useState<RoleKpiLeaderboard | null>(null)
   const [evalPeriod, setEvalPeriod] = useState<'weekly' | 'monthly'>('weekly')
   const [period, setPeriod] = useState<'weekly' | 'monthly'>('weekly')
@@ -286,9 +316,19 @@ export default function MyRanking() {
     : [...rawList].sort((a, b) => (peers.get(b.employeeId) ?? -1) - (peers.get(a.employeeId) ?? -1) || b.points - a.points)
   const myIndex = list.findIndex((e) => e.employeeId === employee?.id)
   const myEntry = myIndex >= 0 ? list[myIndex] : null
+  // الترتيب على ماتركس ما ينعرض بلا أرقامه — چان يطلع ترتيب KPI كأنه ترتيب التقييم
+  const usesMatrix = !custom || custom === matrixBoard
+  const rankReady = !usesMatrix || (peersState === 'ok' && list.some((e) => peers.get(e.employeeId) != null))
+  const rankable = (e: KpiLeaderboardEntry) => !usesMatrix || peers.get(e.employeeId) != null
+  const colText = (c: BoardCol, e: KpiLeaderboardEntry) =>
+    custom === matrixBoard && c === matrixBoard.cols[0] && peers.get(e.employeeId) == null ? 'ماكو تقييم' : String(c.get(e))
+  // رقم هالشهر: من «تقييمي» إذا المختار هالشهر، وإلا من لوحة الزملاء
+  const current = myScore?.month === thisPeriod() ? myScore : null
+  const currentFinal = current ? current.final : employee ? peers.get(employee.id) : null
+  const currentState: LoadState = current ? 'ok' : scoreMonth === thisPeriod() && myState !== 'ok' && peersState !== 'ok' ? myState : peersState
 
   // ── أرقام الموظف بالفترة المختارة ──
-  const myRank = myIndex >= 0 ? myIndex + 1 : null
+  const myRank = rankReady && myEntry && rankable(myEntry) ? myIndex + 1 : null
   // اسم المجموعة = المسار (الشغل)، وإذا ماكو مسار نرجع لاسم الدور
   const roleLabel = activeTrack ? activeTrack.label : (employee ? arabicRole(employee.role) : '')
   // معدل الإنجاز: المنجز من الي انكلّف بيه. الي خلّص ٨ من ٨ مو مثل
@@ -303,7 +343,7 @@ export default function MyRanking() {
   ) : '—'
   const periodDays = period === 'weekly' ? 7 : 30
   const periodLabel = period === 'weekly' ? 'الأسبوع الماضي' : 'الشهر الماضي'
-  const top3 = list.slice(0, 3)
+  const top3 = rankReady ? list.filter(rankable).slice(0, 3) : []
 
   return (
     <div dir="rtl" className="mr-page space-y-5">
@@ -492,7 +532,9 @@ export default function MyRanking() {
         {activeTrack?.strictRoles?.length
           ? <>ⓘ الترتيب بين <b>{activeTrack.label}</b> فقط (عائلة أدوار محدَّدة) — بلا خلط مع أدوار ثانية عندها نفس الصلاحية.</>
           : <>ⓘ الترتيب بين الي يشتغلون <b>نفس الشغل</b> ({roleLabel}) — مو حسب مسمّى الدور.</>}
-        {' '}آخر {periodDays} يوم، والمقارنة مع {periodLabel}.
+        {' '}{usesMatrix
+          ? <><span>التقييم والترتيب لشهر</span> {thisPeriod()}، <span>والحجوزات والحضور لآخر</span> {periodDays} <span>يوم.</span></>
+          : <>آخر {periodDays} يوم، والمقارنة مع {periodLabel}.</>}
         {myTracks.length > 1 && ` وإنت تشتغل ${myTracks.length} شغلات، فعندك ${myTracks.length} تصنيفات.`}
       </span></p>
 
@@ -502,22 +544,22 @@ export default function MyRanking() {
           icon="trophy" label="ترتيبي الحالي"
           value={myRank ? `#${myRank}` : '—'}
           tone="emerald"
-          delta={myEntry?.rankDelta ?? 0}
+          delta={usesMatrix ? 0 : myEntry?.rankDelta ?? 0}
           deltaSuffix="مركز"
-          note={myRank === 1 ? '🎉 حافظ على مركزك!' : myRank ? `من ${list.length}` : undefined}
+          note={myRank === 1 ? '🎉 حافظ على مركزك!' : myRank ? `من ${list.filter(rankable).length}` : undefined}
         />
         {isSales ? (<>
         {custom!.cols.slice(0, 2).map((c, i) => (
-          <RankCard key={c.label} icon={i === 0 ? 'cal' : 'clip'} label={c.label} value={myEntry ? String(c.get(myEntry)) : '—'} tone={i === 0 ? 'sky' : 'amber'} />
+          <RankCard key={c.label} icon={i === 0 ? 'cal' : 'clip'} label={c.label} value={myEntry ? colText(c, myEntry) : '—'} tone={i === 0 ? 'sky' : 'amber'} />
         ))}
         <RankCard icon="clock" label="أيام الحضور" value={myEntry ? String(myEntry.attendedDays) : '—'} tone="violet" />
         </>) : (<>
         <RankCard
-          icon="briefcase" label="تقييم ماتركس"
-          note={period === 'weekly' ? 'للشهر كله' : undefined}
-          value={<MatrixPct v={myScore?.final ?? (employee ? peers.get(employee.id) : null)} s={myScore} />}
+          icon="briefcase" label="التقييم النهائي"
+          note={`شهر ${thisPeriod()}`}
+          value={<MatrixPct v={currentFinal} s={current} state={currentState} />}
           tone="amber"
-          bar={(myScore?.final ?? (employee ? peers.get(employee.id) : null)) ?? undefined}
+          bar={currentFinal ?? undefined}
         />
         <RankCard
           icon="cal" label="حجوزات منجزة"
@@ -536,7 +578,13 @@ export default function MyRanking() {
       </div>
 
       {/* ═══ أعلى ٣ ═══ */}
-      {top3.length === 0 && (
+      {!rankReady && peersState === 'error' && <ScoreLoadError onRetry={() => { setPeersState('loading'); setPeersReload((n) => n + 1) }} />}
+      {!rankReady && peersState !== 'error' && (
+        <p className="mr-card mr-sub px-4 py-6 text-center text-sm">
+          {peersState === 'loading' ? 'جاري تحميل الترتيب…' : 'الترتيب يطلع من تصير بيانات التقييم كافية.'}
+        </p>
+      )}
+      {rankReady && top3.length === 0 && (
         <p className="mr-card mr-sub px-4 py-6 text-center text-xs">
           ماكو تصنيف بهذي الفترة بعد — التصنيف يبني نفسه من الحجوزات المنجزة والتقييمات.
         </p>
@@ -574,13 +622,8 @@ export default function MyRanking() {
                   </p>
                   <div className="shrink-0 text-left sm:text-center">
                     <p className="mr-h text-2xl font-black leading-none sm:mt-1">
-                      {custom ? custom.cols[0].get(e) : <MatrixPct v={peers.get(e.employeeId)} who={e.employeeName} />}
+                      {custom ? colText(custom.cols[0], e) : <MatrixPct v={peers.get(e.employeeId)} who={e.employeeName} />}
                     </p>
-                    {!isSales && e.pointsDelta !== 0 && (
-                      <p className={`text-[10px] font-bold ${e.pointsDelta > 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                        {e.pointsDelta > 0 ? '▲' : '▼'} {Math.abs(e.pointsDelta)}
-                      </p>
-                    )}
                   </div>
                   <span className={`mr-place ${place === 1 ? 'first' : ''} shrink-0 sm:mt-2`}>
                     {placeLabel}
@@ -614,17 +657,16 @@ export default function MyRanking() {
                   <th className="px-4 py-2.5 font-bold">الموظف</th>
                   {isSales ? (<>
                     {custom!.cols.map((c) => <th key={c.label} className="px-4 py-2.5 font-bold">{c.label}</th>)}
-                    <th className="px-4 py-2.5 font-bold">الالتزام</th>
+                    <th className="px-4 py-2.5 font-bold">الالتزام بالدوام</th>
                   </>) : (<>
                     <th className="px-4 py-2.5 font-bold">تقييم ماتركس{period === 'weekly' && ' (للشهر)'}</th>
                     <th className="px-4 py-2.5 font-bold">الحجوزات المنجزة</th>
-                    <th className="px-4 py-2.5 font-bold">الالتزام</th>
-                    <th className="rounded-e-lg px-4 py-2.5 font-bold">مقارنة بالفترة الي فاتت</th>
+                    <th className="rounded-e-lg px-4 py-2.5 font-bold">الالتزام بالدوام</th>
                   </>)}
                 </tr>
               </thead>
               <tbody>
-                {list.map((e, i) => {
+                {(rankReady ? list : []).map((e, i) => {
                   const isMe = e.employeeId === employee?.id
                   // الالتزام = أيام الحضور من أيام الفترة (عدا الجمع)
                   const workDays = period === 'weekly' ? 7 : 30 // ماكو عطلة أسبوعية (قرار 10-08)
@@ -639,13 +681,13 @@ export default function MyRanking() {
                   return (
                     <tr key={e.employeeId} className={isMe ? 'me' : ''}>
                       <td className="px-4 py-3">
-                        <span className={`mr-rank ${isMe ? 'me' : i < 3 ? `r${i + 1}` : ''}`}>{i + 1}</span>
+                        <span className={`mr-rank ${isMe ? 'me' : i < 3 && rankable(e) ? `r${i + 1}` : ''}`}>{rankable(e) ? i + 1 : '—'}</span>
                       </td>
                       <td className="px-4 py-3 font-bold">
                         {e.employeeName}{isMe && <span className="mr-1 text-[10px] text-sky-600">(أنت)</span>}
                       </td>
                       {isSales ? (<>
-                        {custom!.cols.map((c, ci) => <td key={c.label} className={`px-4 py-3 ${ci === 0 ? 'font-black' : ''}`}>{e.limited ? '—' : c.get(e)}</td>)}
+                        {custom!.cols.map((c, ci) => <td key={c.label} className={`px-4 py-3 ${ci === 0 ? 'font-black' : ''}`}>{e.limited && !(custom === matrixBoard && ci === 0) ? '—' : colText(c, e)}</td>)}
                       </>) : (<>
                         <td className="px-4 py-3 font-black"><MatrixPct v={peers.get(e.employeeId)} who={e.employeeName} /></td>
                         <td className="px-4 py-3">{e.limited ? '—' : e.completedBookings}</td>
@@ -657,20 +699,11 @@ export default function MyRanking() {
                           </span>
                         )}
                       </td>
-                      {!isSales && <td className="px-4 py-3">
-                        {e.pointsDelta === 0 ? (
-                          <span className="text-slate-400">نفس الفترة الي فاتت</span>
-                        ) : (
-                          <span className={`font-bold ${e.pointsDelta > 0 ? 'text-emerald-600' : 'text-red-500'}`}>
-                            {e.pointsDelta > 0 ? '▲ أكثر' : '▼ أقل'} بـ{Math.abs(e.pointsDelta)}
-                          </span>
-                        )}
-                      </td>}
                     </tr>
                   )
                 })}
-                {list.length === 0 && (
-                  <tr><td colSpan={6} className="p-6 text-center text-slate-400">ماكو بيانات تقييم بعد</td></tr>
+                {(!rankReady || list.length === 0) && (
+                  <tr><td colSpan={6} className="p-6 text-center text-slate-400">{peersState === 'loading' && !rankReady ? 'جاري التحميل…' : peersState === 'error' && !rankReady ? 'تعذّر تحميل الترتيب' : 'ماكو بيانات تقييم بعد'}</td></tr>
                 )}
               </tbody>
             </table>
@@ -680,7 +713,9 @@ export default function MyRanking() {
         {/* ═══ كيف تنحسب النقاط — الحقيقة مو معادلة مزيّنة ═══ */}
         <div className="space-y-4">
           {/* قرار (ع) 10-08: ماتركس يقيّم كل موظف ويشوف شغله — شكد سوّى وشكد ترك وشنو الأخطاء. */}
-          <MatrixMine score={myScore} />
+          <MatrixMine score={myScore} state={myState} month={scoreMonth}
+            onMonth={(m) => { setMyState('loading'); setScoreMonth(m) }}
+            onRetry={() => { setMyState('loading'); setMyReload((n) => n + 1) }} />
 
           {/* إنجازاتك بالفترة */}
           {myEntry && (
@@ -696,7 +731,7 @@ export default function MyRanking() {
                 />
                 {isSales ? (<>
                 {custom!.cols.slice(0, 2).map((c) => (
-                  <Achievement key={c.label} icon="bars" label={c.label} value={`${c.get(myEntry)}`} ok={c.get(myEntry) > 0} />
+                  <Achievement key={c.label} icon="bars" label={c.label} value={colText(c, myEntry)} ok={c.get(myEntry) > 0} />
                 ))}
                 </>) : (<>
                 <Achievement

@@ -3913,6 +3913,10 @@ export interface StaffScore {
   revenueGrace?: boolean
   /** (دازاي 11-18) التقييم الجديد للفني: البنود بأوزانها ورأي ماتركس */
   techScore?: boolean
+  /** (12-01) البنود الموجودة ما تكفي لرقم نهائي */
+  lowEvidence?: boolean
+  /** (11-29) شكد نزل النهائي بسبب الغياب الطويل (سالب) */
+  absenceAdj?: number
   techParts?: { key: string; label: string; weight: number; pct: number; detail?: string }[]
   matrixNotes?: string[]
   revenueTarget?: number

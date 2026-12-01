@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { apiRequest } from '../api'
+import ScoreLoadError from '../components/ScoreLoadError'
+import { thisPeriod } from '../utils/format'
 
 // 🏆 تصنيف المدراء (دازاي 11-01): مدير إدارة مقابل مدير إدارة — على الهيكل الجديد
 // (دازاي 11-04): «ماريد بس ارقام، اريد اشوف على شنو اعتمد» + تصنيف النواب + تملي الشاشة.
@@ -34,7 +36,6 @@ type Row = {
 }
 type Ranking = { period: string; rows: Row[]; deputies: Row[]; units?: Row[]; staff?: Row[] }
 
-const thisMonth = () => new Date().toISOString().slice(0, 7)
 const tone = (v: number | null | undefined) =>
   v === null || v === undefined ? 'text-slate-400' : v >= 75 ? 'text-green-600' : v >= 50 ? 'text-amber-600' : 'text-red-600'
 const bar = (v: number | null | undefined) =>
@@ -162,10 +163,11 @@ function PersonCard({ r: cur, deputy, unit, staff }: { r: Row; deputy: boolean; 
 }
 
 export default function DirectorsRankingPage() {
-  const [period, setPeriod] = useState(thisMonth())
+  const [period, setPeriod] = useState(thisPeriod())
   const [tab, setTab] = useState<'directors' | 'deputies' | 'units' | 'staff'>('directors')
   const [data, setData] = useState<Ranking | null>(null)
   const [error, setError] = useState('')
+  const [reload, setReload] = useState(0)
   useEffect(() => {
     let alive = true
     apiRequest<Ranking>(`/org/directors-ranking?period=${period}`)
@@ -174,7 +176,7 @@ export default function DirectorsRankingPage() {
     return () => {
       alive = false
     }
-  }, [period])
+  }, [period, reload])
   // (دازاي 11-19) «كل فئة تنقسم وحدها»: الموظفين بمجاميعهم — المبيعات، الفنيين، الليدرية، الديكور…
   const [group, setGroup] = useState('')
   const staffGroups = (() => {
@@ -223,6 +225,7 @@ export default function DirectorsRankingPage() {
           ))}
         </div>
       </div>
+      <p className="mt-2 text-sm font-semibold text-slate-700">هذا رقم «تصنيف القيادة» لشهر {period}، وهو غير التقييم الشهري النهائي.</p>
       <p className="mt-2 text-sm text-slate-500">
         {tab === 'directors'
           ? 'مدير كل إدارة مقابل الباقين، حسب: المخرجات ٣٠٪ · إنجاز الخطة ٢٠٪ · السرعة ١٥٪ · شكد انحل منها ١٥٪ · المشاكل والشغل الفايت ١٠٪ · الشكاوي والتأخير ١٠٪.'
@@ -243,7 +246,7 @@ export default function DirectorsRankingPage() {
           ))}
         </div>
       )}
-      {error && <div className="error">{error}</div>}
+      {error && <div className="mt-4"><ScoreLoadError onRetry={() => { setError(''); setReload((n) => n + 1) }} /></div>}
       {!data && !error && <div className="mt-4 text-slate-400">جاري التحميل…</div>}
       {data && rows.length === 0 && (
         <div className="mt-4 text-slate-500">{tab === 'directors' ? 'ماكو مدراء إدارات معيّنين بالهيكل بعد.' : tab === 'deputies' ? 'ماكو نواب إدارات معيّنين بالهيكل بعد.' : tab === 'staff' ? 'ماكو موظفين.' : 'ماكو مدراء أو نواب وحدات معيّنين بالهيكل بعد.'}</div>

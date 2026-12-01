@@ -3491,7 +3491,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			if len(view) > 0 {
 				v = view[0]
 			}
-			d, err := matrixScoreService.DetailView(empID, period, v)
+			d, err := matrixScoreService.DetailNoTrend(empID, period, v)
 			if err != nil || d.Final == nil {
 				return nil, nil
 			}

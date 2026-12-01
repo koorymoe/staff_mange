@@ -28,16 +28,22 @@ func (h *StaffScoreHandler) Board(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !authz.SeeAll(r, nil, authz.StaffScores) { // (11-04) محرك الصلاحيات
-		me := middleware.EmployeeIDFromContext(r)
-		kept := b.Staff[:0]
-		for _, s := range b.Staff {
-			if s.ID != me {
-				kept = append(kept, s)
-			}
-		}
-		b.Staff = kept
+		b = boardWithout(b, middleware.EmployeeIDFromContext(r))
 	}
 	WriteJSON(w, http.StatusOK, b)
+}
+
+// boardWithout نسخة من اللوحة بلا صاحب الطلب. اللوحة الأصلية محفوظة ومشتركة،
+// فالتعديل عليها چان يمسحه من لوحة الباقين.
+func boardWithout(b *service.StaffScoreBoard, me string) *service.StaffScoreBoard {
+	own := *b
+	own.Staff = make([]service.StaffScore, 0, len(b.Staff))
+	for _, s := range b.Staff {
+		if s.ID != me {
+			own.Staff = append(own.Staff, s)
+		}
+	}
+	return &own
 }
 
 // GET /api/staff-score/{id}

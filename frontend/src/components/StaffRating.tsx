@@ -49,7 +49,7 @@ export function StaffRatingQueue({ kind }: { kind: Kind }) {
   return (
     <div dir="rtl" className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3">
       <p className="text-sm font-extrabold text-amber-900">⭐ {kind === 'coord' ? 'قيّم الليدرية الي رجعوا من حجوزاتك' : 'قيّم الليدر والإداري للحجوزات الي خلصت'}</p>
-      <p className="mb-2 text-[11px] text-amber-800">تقييمك يدخل بالتقييم النهائي للموظف (٤٠٪ من البشر و٦٠٪ من ماتركس).</p>
+      <p className="mb-2 text-[11px] text-amber-800">تقييمك يدخل بالتقييم النهائي للموظف (وزنه حسب بنود كل دور).</p>
       {err && <p className="text-xs text-red-600">{err}</p>}
       <div className="space-y-1.5">
         {left.slice(0, 12).map((r) => (

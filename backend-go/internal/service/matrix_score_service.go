@@ -9,7 +9,6 @@ import (
 	"staffmange-api/internal/errlog"
 	"staffmange-api/internal/timeutil"
 	"strings"
-	"sync"
 	"time"
 
 	"staffmange-api/internal/model"
@@ -86,6 +85,7 @@ type MatrixScoreService struct {
 	switches *repository.SystemSwitchRepository
 	projects func() (*ProjectsReport, error)
 	lastRun  time.Time
+	boards   scoreMemo[*StaffScoreBoard]
 }
 
 func NewMatrixScoreService(repo *repository.MatrixScoreRepository, chain *MatrixChainService,
@@ -94,8 +94,23 @@ func NewMatrixScoreService(repo *repository.MatrixScoreRepository, chain *Matrix
 		db := repo.DB()
 		scoreWeightsLoader = func() ScoreWeights { return LoadScoreWeights(db) }
 		cc := NewCompanyCosts(db)
-		moneyFactsLoader = func(from, _ time.Time) map[string]MoneyFact { return cc.MoneyFacts(from, time.Now()) }
-		timeUseLoader = func(from, to time.Time) map[string]MoneyFact { return cc.TimeUseFacts(from, to) }
+		moneyMemo, timeMemo := &scoreMemo[map[string]MoneyFact]{}, &scoreMemo[map[string]MoneyFact]{}
+		moneyFactsLoader = func(from, _ time.Time) map[string]MoneyFact {
+			// الفلوس تنحسب على فترة الشركة كلها، فالمفتاح الفترة
+			v, _ := moneyMemo.get(timeutil.PeriodOf(from), func() (map[string]MoneyFact, bool, error) {
+				f := cc.MoneyFacts(from, time.Now())
+				return f, len(f) > 0, nil
+			})
+			return v
+		}
+		timeUseLoader = func(from, to time.Time) map[string]MoneyFact {
+			key := from.UTC().Format(time.RFC3339Nano) + "|" + to.UTC().Format(time.RFC3339Nano)
+			v, _ := timeMemo.get(key, func() (map[string]MoneyFact, bool, error) {
+				f := cc.TimeUseFacts(from, to)
+				return f, len(f) > 0, nil
+			})
+			return v
+		}
 	}
 	return &MatrixScoreService{repo: repo, chain: chain, switches: switches, projects: projects}
 }
@@ -409,6 +424,8 @@ type StaffScore struct {
 	// (ل) 11-12 دازاي: «النظام يعرف شغل كل واحد، وماتركس ينبّهني إذا التقييم مو صحيح».
 	// false = كل نقاطه من الدوام والتقارير والمهام بس — ماكو ولا نقطة من شغل دوره نفسه.
 	RoleWork bool `json:"roleWork"`
+	// LowEvidence (12-01) البنود الموجودة ما تكفي لرقم نهائي (score_evidence.go)
+	LowEvidence bool `json:"lowEvidence,omitempty"`
 	// AbsenceAdj (11-29) شكد نزل النهائي بسبب الغياب الطويل (سالب).
 	AbsenceAdj float64 `json:"absenceAdj,omitempty"`
 	// (دازاي 11-13) شغل برّا دوره (آيتي طلع حجز، مصممة أشرفت على مشروع…): ما
@@ -505,38 +522,16 @@ func MonthRange(month string, now time.Time) (string, time.Time, time.Time) {
 // قبله) — هسه تنحفظ دقيقتين. تنمسح أول ما ينحسب شي جديد (Run/تقييم/إلغاء نقطة).
 const boardTTL = 2 * time.Minute
 
-type boardCacheEntry struct {
-	at    time.Time
-	board *StaffScoreBoard
-}
+// InvalidateBoard يمسح لوحات الترتيب والوقائع المحفوظة.
+func InvalidateBoard() { scoreGen.Add(1) }
 
-var (
-	boardMu    sync.Mutex
-	boardCache = map[string]boardCacheEntry{}
-)
-
-// InvalidateBoard يمسح لوحات الترتيب المحفوظة.
-func InvalidateBoard() {
-	boardMu.Lock()
-	boardCache = map[string]boardCacheEntry{}
-	boardMu.Unlock()
-}
-
+// Board لوحة الشهر. ⚠️ النتيجة محفوظة ومشتركة بين الطلبات — لا تغيّرها، انسخها أول.
 func (s *MatrixScoreService) Board(month string) (*StaffScoreBoard, error) {
 	key, _, _ := MonthRange(month, time.Now())
-	boardMu.Lock()
-	if e, ok := boardCache[key]; ok && time.Since(e.at) < boardTTL {
-		boardMu.Unlock()
-		return e.board, nil
-	}
-	boardMu.Unlock()
-	b, err := s.board(month)
-	if err == nil {
-		boardMu.Lock()
-		boardCache[key] = boardCacheEntry{at: time.Now(), board: b}
-		boardMu.Unlock()
-	}
-	return b, err
+	return s.boards.get(key, func() (*StaffScoreBoard, bool, error) {
+		b, err := s.board(month)
+		return b, err == nil, err
+	})
 }
 
 func (s *MatrixScoreService) board(month string) (*StaffScoreBoard, error) {
@@ -586,6 +581,15 @@ func (s *MatrixScoreService) Detail(employeeID, month string) (*StaffScoreDetail
 // DetailView (دازاي 11-16) تقييم موظف تغيّر دوره بالشهر: view «prev» = تقييمه بدوره القديم
 // (من أول الشهر لحد التغيير)، وغيره = بدوره الحالي (من التغيير). بلا تغيير = الشهر كله.
 func (s *MatrixScoreService) DetailView(employeeID, month, view string) (*StaffScoreDetail, error) {
+	return s.detail(employeeID, month, view, true)
+}
+
+// DetailNoTrend نفس DetailView بلا حساب آخر ٣ أشهر — لتصنيف المدراء الي يحتاج النهائي وبنوده بس.
+func (s *MatrixScoreService) DetailNoTrend(employeeID, month, view string) (*StaffScoreDetail, error) {
+	return s.detail(employeeID, month, view, false)
+}
+
+func (s *MatrixScoreService) detail(employeeID, month, view string, trend bool) (*StaffScoreDetail, error) {
 	key, from, to := MonthRange(month, time.Now())
 	people, err := s.repo.Scorables()
 	if err != nil {
@@ -625,7 +629,7 @@ func (s *MatrixScoreService) DetailView(employeeID, month, view string) (*StaffS
 	}
 	rows[0].RoleViews, rows[0].RoleView = views, chosen
 	// (دازاي 11-21 — المتنبي) التحسّن: لموظف واحد رخيص — آخر ٣ أشهر قبل الشهر
-	if _, mFrom, _ := MonthRange(month, time.Now()); chosen == "" || view != "prev" {
+	if _, mFrom, _ := MonthRange(month, time.Now()); trend && (chosen == "" || view != "prev") {
 		sum, n := 0.0, 0
 		for k := 1; k <= 3; k++ {
 			if prev, err := s.compute(one, mFrom.AddDate(0, -k, 0), mFrom.AddDate(0, -k+1, 0)); err == nil && len(prev) == 1 && prev[0].Final != nil {
@@ -688,7 +692,7 @@ func (s *MatrixScoreService) compute(people []repository.Scorable, from, to time
 	if timeUseLoader != nil {
 		timeUse = timeUseLoader(from, to)
 	}
-	applyRoleScoresM(rows, hum, LeaderTimes(jobs, expected), money, timeUse, coord)
+	applyRoleScoresR(rows, hum, LeaderTimes(jobs, expected), money, timeUse, scoreRulesFor(ScoreEvidenceStart, from, time.Now()), coord)
 	if rev, err := s.repo.Revenue(from, to, emp); err == nil {
 		sal, _ := s.repo.Salaries(emp)
 		ApplyRevenue(rows, rev, sal, from, to, time.Now())

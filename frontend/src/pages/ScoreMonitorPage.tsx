@@ -119,7 +119,7 @@ export default function ScoreMonitorPage() {
             ))}
           </tbody>
         </table>
-        <p className="mt-1 text-[11px] text-slate-500">النهائي = ماتركس ٦٠٪ + البشر ٤٠٪، ومن أول الشهر الجاي ٨٥٪ منها + الانضباط ١٥٪.</p>
+        <p className="mt-1 text-[11px] text-slate-500">النهائي = بنود الدور ٨٠٪ + رأي ماتركس ٢٠٪ (وشغل برّا النظام أو «ماتركس بس» على الحسبة القديمة). ومن شهر 12: ٨٥٪ منها + الانضباط ١٥٪.</p>
       </section>
 
       <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">

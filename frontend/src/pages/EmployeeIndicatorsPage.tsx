@@ -1,3 +1,4 @@
+import ScoreLoadError from '../components/ScoreLoadError'
 import { useEffect, useState } from 'react'
 import { api, type StaffScore } from '../api'
 import PctWhy from '../ui/PctWhy'
@@ -72,12 +73,16 @@ export default function EmployeeIndicatorsPage() {
   const [rows, setRows] = useState<StaffScore[] | null>(null)
   const [month, setMonth] = useState('')
   const [err, setErr] = useState('')
+  const [shownMonth, setShownMonth] = useState('')
+  const [reload, setReload] = useState(0)
   useEffect(() => {
+    let alive = true
     // (دازاي 11-19) الديكور معزولين بخيار وحدهم — مو ويا فنيين الشعبة الهندسية
-    api.getStaffScoreBoard(month).then((b) => setRows(b.staff.filter((s) => s.role !== 'ADMIN' && s.role !== 'OWNER')
-      .map((s) => (s.group === 'DECOR' ? { ...s, role: 'DECOR' } : s))))
-      .catch((e) => setErr(e instanceof Error ? e.message : 'تعذر'))
-  }, [month])
+    api.getStaffScoreBoard(month).then((b) => { if (!alive) return; setShownMonth(b.month); setRows(b.staff.filter((s) => s.role !== 'ADMIN' && s.role !== 'OWNER')
+      .map((s) => (s.group === 'DECOR' ? { ...s, role: 'DECOR' } : s))) })
+      .catch((e) => { if (alive) setErr(e instanceof Error ? e.message : 'تعذر') })
+    return () => { alive = false }
+  }, [month, reload])
   const rated = (rows ?? []).filter((s) => s.reliability != null)
   const avg = rated.length ? rated.reduce((a, s) => a + (s.reliability ?? 0), 0) / rated.length : null
 
@@ -85,11 +90,11 @@ export default function EmployeeIndicatorsPage() {
     <div dir="rtl" className="space-y-4">
       <div className="rounded-2xl bg-gradient-to-l from-[#0f2040] to-indigo-800 p-5 text-white shadow">
         <h2 className="text-2xl font-extrabold">📈 مؤشرات أداء الموظف</h2>
-        <p className="mt-1 text-sm text-indigo-100">ماتركس يحلل التزام كل موظف ويطلع نسبة اعتمادية. اضغط على البطاقة حتى تشوف كل مؤشر ومنين جاي.</p>
-        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="mt-3 rounded-lg px-2 py-1 text-sm text-slate-800" />
+        <p className="mt-1 text-sm text-indigo-100">ماتركس يحلل التزام كل موظف ويطلع نسبة اعتمادية. اضغط على البطاقة حتى تشوف كل مؤشر ومنين جاي. الاعتمادية رقم منفصل، مو التقييم النهائي.</p>
+        <input type="month" value={month || shownMonth} onChange={(e) => { setRows(null); setErr(''); setMonth(e.target.value) }} className="mt-3 rounded-lg px-2 py-1 text-sm text-slate-800" />
       </div>
-      {err && <p className="text-sm text-red-600">{err}</p>}
-      {rows === null && !err ? <p className="text-slate-400">جاري التحميل…</p> : (
+      {err && <ScoreLoadError onRetry={() => { setErr(''); setReload((n) => n + 1) }} />}
+      {err ? null : rows === null ? <p className="text-slate-400">جاري التحميل…</p> : (
         <>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <SummaryCard label="موظفين" value={rows?.length ?? 0} />

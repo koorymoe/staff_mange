@@ -229,6 +229,14 @@ func applyRoleScores(rows []StaffScore, hum []repository.HumanRow, times map[str
 }
 
 func applyRoleScoresM(rows []StaffScore, hum []repository.HumanRow, times map[string][3]int, money, timeUse map[string]MoneyFact, coord ...map[string]repository.CoordFact) {
+	applyRoleScoresR(rows, hum, times, money, timeUse, scoreRules{}, coord...)
+}
+
+// applyRoleScoresR نفسها ويا قواعد البيانات القليلة (score_evidence.go).
+func applyRoleScoresR(rows []StaffScore, hum []repository.HumanRow, times map[string][3]int, money, timeUse map[string]MoneyFact, rules scoreRules, coord ...map[string]repository.CoordFact) {
+	if rules.grace {
+		money, timeUse = nil, nil
+	}
 	overrides := ScoreWeights{}
 	if scoreWeightsLoader != nil {
 		overrides = scoreWeightsLoader()
@@ -375,6 +383,25 @@ func applyRoleScoresM(rows []StaffScore, hum []repository.HumanRow, times map[st
 			s.Final = nil
 			continue
 		}
+		// قواعد البيانات القليلة — الغايب طويلاً يبقى بالحسبة العادية
+		var capped map[string]float64
+		lowEvidence := false
+		if a, has := pct["ATTENDANCE"]; rules.on && !(has && a/100 < AbsenceThreshold) {
+			keys, ws := []string{}, []float64{}
+			for _, w := range weights {
+				if _, ok := pct[w.Key]; ok {
+					keys, ws = append(keys, w.Key), append(ws, w.Weight)
+				}
+			}
+			cw, ok := cappedWeights(ws, rulesShare, evidenceMaxWeight)
+			lowEvidence = !ok || workPartCount(pct) < evidenceMinParts
+			if ok {
+				capped = map[string]float64{}
+				for i, k := range keys {
+					capped[k] = cw[i]
+				}
+			}
+		}
 		s.TechParts = []TechPart{}
 		sum := 0.0
 		for _, w := range weights {
@@ -383,6 +410,9 @@ func applyRoleScoresM(rows []StaffScore, hum []repository.HumanRow, times map[st
 				continue
 			}
 			weight := w.Weight / total * rulesShare
+			if c, ok := capped[w.Key]; ok {
+				weight = c
+			}
 			sum += v * weight / 100
 			s.TechParts = append(s.TechParts, TechPart{Key: w.Key, Label: w.Label, Weight: weight, Pct: v, Detail: detail[w.Key]})
 		}
@@ -415,6 +445,9 @@ func applyRoleScoresM(rows []StaffScore, hum []repository.HumanRow, times map[st
 			f = math.Min(100, f+s.ExtraBonus)
 		}
 		s.Final = &f
+		if lowEvidence {
+			s.Final, s.LowEvidence = nil, true
+		}
 		s.TechScore = true
 	}
 }
