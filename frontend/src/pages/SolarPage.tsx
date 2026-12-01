@@ -13,6 +13,7 @@ import { askConfirm, askInput } from '../ui/dialogs'
 import { swallow } from '../utils/swallow'
 
 import { notify } from '../ui/notify'
+import { canUseQuotations } from '../utils/quotationAccess'
 import { fmtDate as fmtDay } from '../utils/date'
 import { BTN_GHOST, BTN_PRIMARY } from '../ui/classes'
 // ═══ نظام الطاقة الشمسية ═══
@@ -252,6 +253,7 @@ function Systems({
   onChanged: () => Promise<unknown>
 }) {
   const navigate = useNavigate()
+  const { employee, permissions } = useSession()
   const [brand, setBrand] = useState('الكل')
   const [search, setSearch] = useState('')
   const [editing, setEditing] = useState<SolarSystem | 'new' | null>(null)
@@ -365,14 +367,14 @@ function Systems({
                   <div className="text-xl font-black text-orange-700">{iqd(s.price.total)}</div>
                 </div>
 
-                <button
+                {canUseQuotations(employee, permissions) && <button
                   onClick={() =>
                     navigate(`/quotations/new?solarSystemId=${s.id}&projectName=${encodeURIComponent(`منظومة طاقة شمسية ${s.capacity} — ${s.brand} ${s.model}`)}`)
                   }
                   className="mt-3 w-full rounded-lg border-2 border-[#1a237e] bg-white px-3 py-2 text-xs font-bold text-[#1a237e]"
                 >
                   📄 اطلع عرض سعر رسمي للزبون
-                </button>
+                </button>}
 
                 {canEdit && (
                   <div className="mt-3 flex flex-wrap gap-2">

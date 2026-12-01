@@ -2472,45 +2472,33 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	// ⚠️ الاعتماد للمالك ومدير النظام وبس: سعر الخدمة قرار إدارة،
 	// ولو انفتح لغيرهم يصير المعدّل الآلي سعراً رسمياً بلا قرار.
 	secs["service_prices"].Set("PUT /api/service-prices/suggestions/{id}/decide", "service_prices.put_suggestions_by_id_decide", servicePriceHandler.Decide)
-	// الموظف الموجّه له مشروع لازم يقدر يسوي عرض سعر لمشروعه — التوجيه نفسه
-	// هو الصلاحية. غيره يضل محتاج صلاحية عروض الأسعار.
-	allowQuotationOrDelegate := func(next http.Handler) http.Handler {
-		guard := requireQuotationAccess(next)
-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if id := middleware.EmployeeIDFromContext(r); id != "" {
-				if ok, err := projectService.HasAnyDelegation(id); err == nil && ok {
-					next.ServeHTTP(w, r)
-					return
-				}
-			}
-			guard.ServeHTTP(w, r)
-		})
-	}
+	// توجيه المشروع وحده ما يفتح عروض الأسعار — لازم صلاحية عرض سعر
+	// (من المنصب أو يدوية)، حتى للموظف الموجّه له المشروع.
 	// شروط وأحكام عرض السعر: يقراها أي واحد يسوي عرض، ويعدّلها صاحب صلاحية عرض السعر بس.
 	quotationTermsHandler := handler.NewQuotationTermsHandler(db)
-	secs["quotation_terms"].Set("GET /api/quotation-terms", "quotation_terms.get_root", quotationTermsHandler.List, allowQuotationOrDelegate)
+	secs["quotation_terms"].Set("GET /api/quotation-terms", "quotation_terms.get_root", quotationTermsHandler.List, requireQuotationAccess)
 	secs["quotation_terms"].Set("PUT /api/quotation-terms", "quotation_terms.put_root", quotationTermsHandler.Save, requireQuotationAccess)
 	// (دازاي 11-06) قوالب الملحق الفني لعرض المشاريع
 	annexHandler := handler.NewQuotationAnnexHandler(db)
-	secs["quotation_annex_templates"].Set("GET /api/quotation-annex-templates", "quotation_annex_templates.get_root", annexHandler.List, allowQuotationOrDelegate)
+	secs["quotation_annex_templates"].Set("GET /api/quotation-annex-templates", "quotation_annex_templates.get_root", annexHandler.List, requireQuotationAccess)
 	secs["quotation_annex_templates"].Set("PUT /api/quotation-annex-templates", "quotation_annex_templates.put_root", annexHandler.Save, requireQuotationAccess)
-	secs["quotations"].Set("POST /api/quotations", "quotations.post_root", quotationHandler.Create, allowQuotationOrDelegate)
-	secs["quotations"].Set("PUT /api/quotations/{id}", "quotations.put_by_id", quotationHandler.Update, allowQuotationOrDelegate)
-	secs["quotations"].Set("PUT /api/quotations/{id}/profile", "quotations.put_by_id_profile", quotationHandler.SaveProfile, allowQuotationOrDelegate)
+	secs["quotations"].Set("POST /api/quotations", "quotations.post_root", quotationHandler.Create, requireQuotationAccess)
+	secs["quotations"].Set("PUT /api/quotations/{id}", "quotations.put_by_id", quotationHandler.Update, requireQuotationAccess)
+	secs["quotations"].Set("PUT /api/quotations/{id}/profile", "quotations.put_by_id_profile", quotationHandler.SaveProfile, requireQuotationAccess)
 	secs["quotations"].Set("DELETE /api/quotations/{id}", "quotations.delete_by_id", quotationHandler.Delete, handler.DeleteLogged(db, "Quotation", "id"))
 	secs["projects"].Set("GET /api/projects/{projectId}/quotation-candidates", "projects.get_by_projectid_quotation_candidates", quotationHandler.LinkCandidates) // الصلاحية بالخدمة: الرفض 404
 	secs["projects"].Set("POST /api/projects/{projectId}/link-quotation", "projects.post_by_projectid_link_quotation", quotationHandler.LinkToProject)            // الصلاحية بالخدمة: الرفض 404
 	// 🖼️ (ل) 11-10: مكتبة صور أنواع العمل — كل عرض ياخذ صورة غير حسب فصوله
 	wtImages := handler.NewWorkTypeImageHandler(service.NewWorkTypeImageService(db))
-	secs["work_type_images"].Set("GET /api/work-type-images", "work_type_images.get_root", wtImages.List, allowQuotationOrDelegate)
-	secs["work_type_images"].Set("POST /api/work-type-images", "work_type_images.post_root", wtImages.Add, allowQuotationOrDelegate)
-	secs["work_type_images"].Set("DELETE /api/work-type-images/{id}", "work_type_images.delete_by_id", wtImages.Remove, allowQuotationOrDelegate)
-	secs["quotations"].Set("POST /api/quotations/{id}/images/pick", "quotations.post_by_id_images_pick", wtImages.Pick, allowQuotationOrDelegate)
+	secs["work_type_images"].Set("GET /api/work-type-images", "work_type_images.get_root", wtImages.List, requireQuotationAccess)
+	secs["work_type_images"].Set("POST /api/work-type-images", "work_type_images.post_root", wtImages.Add, requireQuotationAccess)
+	secs["work_type_images"].Set("DELETE /api/work-type-images/{id}", "work_type_images.delete_by_id", wtImages.Remove, requireQuotationAccess)
+	secs["quotations"].Set("POST /api/quotations/{id}/images/pick", "quotations.post_by_id_images_pick", wtImages.Pick, requireQuotationAccess)
 	// 📋 (ل) 11-10: نماذج عروض الأسعار — يدوي (وماتركس عبر أدواته)
 	qTemplates := handler.NewQuotationTemplateHandler(service.NewQuotationTemplateService(db))
-	secs["quotation_templates"].Set("GET /api/quotation-templates", "quotation_templates.get_root", qTemplates.List, allowQuotationOrDelegate)
-	secs["quotation_templates"].Set("POST /api/quotation-templates", "quotation_templates.post_root", qTemplates.Save, allowQuotationOrDelegate)
-	secs["quotation_templates"].Set("POST /api/quotation-templates/{id}/use", "quotation_templates.post_by_id_use", qTemplates.Use, allowQuotationOrDelegate, idem)
+	secs["quotation_templates"].Set("GET /api/quotation-templates", "quotation_templates.get_root", qTemplates.List, requireQuotationAccess)
+	secs["quotation_templates"].Set("POST /api/quotation-templates", "quotation_templates.post_root", qTemplates.Save, requireQuotationAccess)
+	secs["quotation_templates"].Set("POST /api/quotation-templates/{id}/use", "quotation_templates.post_by_id_use", qTemplates.Use, requireQuotationAccess, idem)
 
 	// المنتجات (products) — التعديل/الحذف محصوران بصلاحية content_technician، والإنشاء
 	// يطابق نفس التعديل (نفس المورد) بدل ما يبقى مفتوح لأي موظف مسجل دخول.

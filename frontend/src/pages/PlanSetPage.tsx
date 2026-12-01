@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { canUseQuotations } from '../utils/quotationAccess'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api, apiRequest, ensureFileToken, fileUrl, thumbUrl } from '../api'
 import { useSession } from '../session'
@@ -150,7 +151,7 @@ export default function PlanSetPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy || d.items.length === 0} onClick={() => void download()} className="flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold text-white shadow-lg shadow-orange-900/40 disabled:opacity-50" style={{ background: ORANGE }}><IconPdf size={18} /> 📄 PDF التصاميم</button>
-            <button type="button" disabled={busy} onClick={() => void openQuote()} className="rounded-full bg-white px-5 py-2 text-sm font-bold text-[#15215a] shadow">💰 {d.quotationId ? 'PDF عرض السعر' : 'عرض السعر'}</button>
+            {canUseQuotations(employee, permissions) && <button type="button" disabled={busy} onClick={() => void openQuote()} className="rounded-full bg-white px-5 py-2 text-sm font-bold text-[#15215a] shadow">💰 {d.quotationId ? 'PDF عرض السعر' : 'عرض السعر'}</button>}
             {d.canManage && <button type="button" disabled={busy} onClick={() => void run(() => apiRequest(`/plan-sets/${id}`, { method: 'PUT', body: JSON.stringify({ isTemplate: !d.isTemplate }) }))} className="rounded-full border border-white/30 bg-white/10 px-4 py-2 text-sm font-bold">{d.isTemplate ? '⭐ نموذج جاهز — شيله' : '☆ خلّيه نموذج جاهز'}</button>}
             {d.canManage && <button type="button" disabled={busy} onClick={() => void run(() => apiRequest(`/plan-sets/${id}/archive`, { method: 'POST', body: JSON.stringify({ archived: !locked }) }))} className="rounded-full border border-white/30 bg-white/10 px-4 py-2 text-sm font-bold">{locked ? '↩️ رجّعه' : '🗄️ أرشفة'}</button>}
           </div>

@@ -10,6 +10,8 @@ import { Info } from './ui'
 import LinkQuotationModal from './LinkQuotationModal'
 
 import { notify } from '../../ui/notify'
+import { useSession } from '../../session'
+import { canLinkQuotations, canUseQuotations } from '../../utils/quotationAccess'
 import { BTN_DANGER_SOFT } from '../../ui/classes'
 import SurveyPhotos from '../../components/SurveyPhotos'
 export function MainView(props: {
@@ -137,6 +139,7 @@ export function ProjectCard({ p, canManage, onEdit, onMove, onReport, onDelete, 
   onDelegate?: (p: Project) => void
 }) {
   const navigate = useNavigate()
+  const { employee, permissions } = useSession()
   const isRejected = p.stage.includes('مرفوض')
   const canPurge = useCanPurge()
   // بلاغ #62 (11-27): صور متابعة الكادر بكل المراحل، بدقتها الأصلية
@@ -262,7 +265,7 @@ export function ProjectCard({ p, canManage, onEdit, onMove, onReport, onDelete, 
           )}
           {/* بين الكشف والسعر: يفتح نظام عرض السعر الموجود عدنا، مع تعبئة بيانات
               الزبون والمشروع تلقائياً — بلون مميّز عن باقي الأزرار. */}
-          {canManage && (p.stage.includes('كشف') || p.stage.includes('سعر')) && (
+          {canManage && canUseQuotations(employee, permissions) && (p.stage.includes('كشف') || p.stage.includes('سعر')) && (
             <button
               onClick={() => {
                 const q = new URLSearchParams({
@@ -282,7 +285,7 @@ export function ProjectCard({ p, canManage, onEdit, onMove, onReport, onDelete, 
             </button>
           )}
           {/* بلاغ #33: عرض انسوّى قبل ما الزبون يصير مشروع — يرتبط هنا */}
-          {canManage && (p.stage.includes('كشف') || p.stage.includes('سعر')) && (
+          {canManage && canLinkQuotations(employee, permissions) && (p.stage.includes('كشف') || p.stage.includes('سعر')) && (
             <button onClick={() => setShowLinkQ(true)}
               className="text-sm px-3 py-1.5 rounded-lg border border-cyan-600 text-cyan-700 font-medium hover:bg-cyan-50">
               🔗 ربط عرض موجود
