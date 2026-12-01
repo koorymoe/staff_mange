@@ -58,6 +58,7 @@ const SCORE_SRC = <>نقاط ماتركس للموظف بهذا الشهر (كل
 function WhyBadge({ d, kind, big }: { d: StaffScoreDetail; kind: 'final' | 'matrix' | 'human' | 'reliability'; big?: boolean }) {
   const v = kind === 'final' ? d.final : kind === 'matrix' ? d.matrixPct : kind === 'human' ? d.humanPct : d.reliability
   const cls = big ? 'text-3xl' : 'text-lg'
+  if (v == null && kind === 'final') return <b className="block text-sm text-slate-500">{d.lowEvidence ? 'بعد ماكو بيانات كافية' : 'ماكو تقييم'}</b>
   if (v == null) return <ScoreBadge v={null} big={big} />
   let formula: ReactNode
   let meaning: ReactNode
@@ -107,7 +108,7 @@ export function ScoreBreakdown({ d, admin, mine, onChange }: { d: StaffScoreDeta
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-xl bg-slate-50 p-2"><p className="text-[11px] text-slate-500">النهائي</p><WhyBadge d={d} kind="final" big />{d.lowEvidence && <p className="text-xs text-slate-500">بعد ماكو بيانات كافية</p>}</div>
+        <div className="rounded-xl bg-slate-50 p-2"><p className="text-[11px] text-slate-500">النهائي</p><WhyBadge d={d} kind="final" big /></div>
         {d.techParts ? <>
           {/* (دازاي 11-18) الفني: بنود بأوزان + رأي ماتركس ٢٠٪ */}
           <div className="rounded-xl bg-amber-50 p-2"><p className="text-[11px] text-slate-500">البنود (٨٠٪)</p><p className="text-lg font-black">{Math.round(d.techParts.filter((p) => p.key !== 'MATRIX').reduce((s, p) => s + p.pct * p.weight / 100, 0) * 100 / 80)}%</p><p className="text-[11px] text-slate-500">حسب دوره</p></div>
@@ -122,7 +123,7 @@ export function ScoreBreakdown({ d, admin, mine, onChange }: { d: StaffScoreDeta
         const items = Math.round(d.techParts.filter((p) => p.key !== 'MATRIX').reduce((s2, p) => s2 + p.pct * p.weight / 100, 0) * 100 / 80)
         const mx = Math.round(d.techParts.find((p) => p.key === 'MATRIX')?.pct ?? 0)
         if (d.final == null) return null
-        return <p className="rounded-lg bg-slate-50 px-2 py-1 text-center text-[11px] text-slate-600">النهائي = البنود {items}% × ٨٠٪ + رأي ماتركس {mx}% × ٢٠٪ ≈ <b>{Math.round(items * 0.8 + mx * 0.2)}%</b>{d.final != null && Math.abs(Math.round(items * 0.8 + mx * 0.2) - Math.round(d.final)) > 1 ? ` (بعد تعديل الحضور: ${Math.round(d.final)}%)` : ''}</p>
+        return <p className="rounded-lg bg-slate-50 px-2 py-1 text-center text-[11px] text-slate-600">النهائي = البنود {items}% × ٨٠٪ + رأي ماتركس {mx}% × ٢٠٪ ≈ <b>{Math.round(items * 0.8 + mx * 0.2)}%</b>{d.final != null && Math.abs(Math.round(items * 0.8 + mx * 0.2) - Math.round(d.final)) > 1 ? ` (بعد باقي التعديلات: ${Math.round(d.final)}%)` : ''}</p>
       })()}
       {d.discipline && <DisciplineBox d={d.discipline} />}
       {d.reliabilityParts.length > 0 && (
@@ -267,7 +268,7 @@ export default function StaffScorePage() {
           <p className="text-sm text-slate-500">النهائي = بنود كل دور ٨٠٪ + رأي ماتركس ٢٠٪. الي شغله برّا النظام أو «ماتركس بس» على الحسبة القديمة. «الاعتمادية» رقم منفصل، مو التقييم النهائي.</p>
         </div>
         <div className="flex items-center gap-2">
-          <input type="month" value={month || b.month} onChange={(e) => { setB(null); setD(null); setMonth(e.target.value) }} className="rounded-lg border border-slate-200 px-2 py-1 text-sm" />
+          <input type="month" value={month || b.month} onChange={(e) => { if (!e.target.value) return; setB(null); setD(null); setMonth(e.target.value) }} className="rounded-lg border border-slate-200 px-2 py-1 text-sm" />
           {b.from && <span className="text-xs text-slate-500" dir="ltr">{b.from.slice(5).replace('-', '/')} ← {b.to?.slice(5).replace('-', '/')}</span>}
           {admin && <button type="button" disabled={busy} onClick={() => void run()} className="rounded-lg bg-[#0f2040] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">🔄 احسب هسه</button>}
         </div>
@@ -309,7 +310,7 @@ export default function StaffScorePage() {
               <span className="flex items-center gap-3 text-xs">
                 <span className="hidden text-slate-500 sm:inline">ماتركس {pct(s.matrixPct)} · بشر {pct(s.humanPct)}</span>
                 <span title="الاعتمادية" className="rounded-full px-2 py-0.5 font-bold" style={{ color: tone(s.reliability), background: 'var(--sf-sunken, #f1f5f9)' }}>🛡️ {pct(s.reliability)}</span>
-                <span className="w-14 text-left"><ScoreBadge v={s.final} />{trend(s)}</span>
+                <span className="w-14 text-left">{s.final == null ? <span className="text-xs font-bold text-slate-500">{s.lowEvidence ? 'بعد ماكو بيانات كافية' : 'ماكو تقييم'}</span> : <ScoreBadge v={s.final} />}{trend(s)}</span>
               </span>
             </button>
             <button type="button" title="قارن بموظف آخر" onClick={() => { setSel(null); setCmpA(s.id); setCmpB(null) }}

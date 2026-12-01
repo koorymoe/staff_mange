@@ -106,8 +106,10 @@ func NewMatrixScoreService(repo *repository.MatrixScoreRepository, chain *Matrix
 		timeUseLoader = func(from, to time.Time) map[string]MoneyFact {
 			key := from.UTC().Format(time.RFC3339Nano) + "|" + to.UTC().Format(time.RFC3339Nano)
 			v, _ := timeMemo.get(key, func() (map[string]MoneyFact, bool, error) {
-				f := cc.TimeUseFacts(from, to)
-				return f, len(f) > 0, nil
+				// الفاضي ينحفظ (أول الشهر بعده محد خلّص دوام) والفشل لا
+				f, err := cc.timeUseFacts(from, to)
+				errlog.Err(err)
+				return f, err == nil, nil
 			})
 			return v
 		}
@@ -574,6 +576,9 @@ func (s *MatrixScoreService) board(month string) (*StaffScoreBoard, error) {
 		On: s.On(), Staff: cur, Insights: boardInsights(cur)}, nil
 }
 
+// ErrNotScorable الموظف مو من الي ينقيّمون — غير فشل الحساب.
+var ErrNotScorable = errors.New("هذا الموظف ما ينقيّم (المالك ومدير النظام مستثنين)")
+
 func (s *MatrixScoreService) Detail(employeeID, month string) (*StaffScoreDetail, error) {
 	return s.DetailView(employeeID, month, "")
 }
@@ -602,7 +607,7 @@ func (s *MatrixScoreService) detail(employeeID, month, view string, trend bool) 
 		}
 	}
 	if len(one) == 0 {
-		return nil, errors.New("هذا الموظف ما ينقيّم (المالك ومدير النظام مستثنين)")
+		return nil, ErrNotScorable
 	}
 	views := RoleViews(one[0], from, to)
 	chosen := ""

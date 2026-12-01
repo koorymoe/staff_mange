@@ -83,11 +83,16 @@ func (c *CompanyCosts) TimeUse(from, to time.Time) (map[string]*TimeUse, error) 
 
 // TimeUseFacts للتقييم: النسبة وجملة «ضاع منك…».
 func (c *CompanyCosts) TimeUseFacts(from, to time.Time) map[string]MoneyFact {
+	out, err := c.timeUseFacts(from, to)
+	errlog.Err(err)
+	return out
+}
+
+func (c *CompanyCosts) timeUseFacts(from, to time.Time) (map[string]MoneyFact, error) {
 	out := map[string]MoneyFact{}
 	tu, err := c.TimeUse(from, to)
 	if err != nil {
-		errlog.Err(err)
-		return out
+		return out, err
 	}
 	for id, r := range tu {
 		d := fmt.Sprintf("%d يوم دوام: اشتغل %s من %s", r.Days, fmtHM(r.ProductiveMin), fmtHM(r.WorkedMin))
@@ -99,7 +104,7 @@ func (c *CompanyCosts) TimeUseFacts(from, to time.Time) map[string]MoneyFact {
 		}
 		out[id] = MoneyFact{Pct: r.Pct, Detail: d}
 	}
-	return out
+	return out, nil
 }
 
 func fmtHM(min float64) string {

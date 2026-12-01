@@ -309,6 +309,8 @@ export default function MyRanking() {
   const rawList = board ? (period === 'weekly' ? board.weekly : board.monthly) : []
   const list = custom
     ? [...rawList].sort((a, b) => {
+      // الي ماكو إله تقييم آخر شي — ما ينخلط ويا الي تقييمه صفر
+      if (custom === matrixBoard) { const u = Number(peers.get(a.employeeId) == null) - Number(peers.get(b.employeeId) == null); if (u) return u }
       for (const c of custom.cols) { const d = c.get(b) - c.get(a); if (d) return d }
       return b.attendedDays - a.attendedDays
     })

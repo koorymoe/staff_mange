@@ -91,7 +91,7 @@ export default function EmployeeIndicatorsPage() {
       <div className="rounded-2xl bg-gradient-to-l from-[#0f2040] to-indigo-800 p-5 text-white shadow">
         <h2 className="text-2xl font-extrabold">📈 مؤشرات أداء الموظف</h2>
         <p className="mt-1 text-sm text-indigo-100">ماتركس يحلل التزام كل موظف ويطلع نسبة اعتمادية. اضغط على البطاقة حتى تشوف كل مؤشر ومنين جاي. الاعتمادية رقم منفصل، مو التقييم النهائي.</p>
-        <input type="month" value={month || shownMonth} onChange={(e) => { setRows(null); setErr(''); setMonth(e.target.value) }} className="mt-3 rounded-lg px-2 py-1 text-sm text-slate-800" />
+        <input type="month" value={month || shownMonth} onChange={(e) => { if (!e.target.value) return; setRows(null); setErr(''); setMonth(e.target.value) }} className="mt-3 rounded-lg px-2 py-1 text-sm text-slate-800" />
       </div>
       {err && <ScoreLoadError onRetry={() => { setErr(''); setReload((n) => n + 1) }} />}
       {err ? null : rows === null ? <p className="text-slate-400">جاري التحميل…</p> : (

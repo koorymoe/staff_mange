@@ -8,6 +8,7 @@ import (
 	"staffmange-api/internal/repository"
 	"time"
 
+	"staffmange-api/internal/errlog"
 	"staffmange-api/internal/middleware"
 	"staffmange-api/internal/service"
 )
@@ -84,8 +85,13 @@ func (h *StaffScoreHandler) Peers(w http.ResponseWriter, r *http.Request) {
 // GET /api/staff-score/me
 func (h *StaffScoreHandler) Mine(w http.ResponseWriter, r *http.Request) {
 	d, err := h.svc.Detail(middleware.EmployeeIDFromContext(r), r.URL.Query().Get("month"))
-	if err != nil {
+	if errors.Is(err, service.ErrNotScorable) {
 		WriteJSON(w, http.StatusOK, nil)
+		return
+	}
+	if err != nil { // چان يرجع فاضي، فالموظف يشوف «ماكو تقييم» وهو الحساب فشل
+		errlog.Err(err)
+		WriteError(w, http.StatusInternalServerError, "تعذر حساب التقييم")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"score": d, "on": h.svc.On()})
