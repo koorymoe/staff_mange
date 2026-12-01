@@ -10,9 +10,19 @@ export default function ScoreSteps({ d }: { d: StaffScore }) {
   // (دازاي 11-18) الفني: مجموع البنود بأوزانها (tech_score.go) بدل ٦٠/٤٠
   const techBase = d.techParts?.reduce((s, p) => s + p.pct * p.weight / 100, 0)
   const base = techBase ?? (m != null && h != null ? 0.6 * m + 0.4 * h : m ?? h ?? 0)
-  const afterExtra = Math.min(100, base + (d.extraBonus ?? 0))
+  const afterAbsence = base + (d.absenceAdj ?? 0)
+  const afterExtra = Math.min(100, afterAbsence + (d.extraBonus ?? 0))
   const afterRevenue = afterExtra + (d.revenueAdj ?? 0)
   const ds = d.discipline?.score ?? null
+  // بلا نهائي ما نعرض مجموع — چان يطلع كأنه التقييم
+  if (d.final == null) {
+    return (
+      <div className="space-y-1">
+        <p>{d.lowEvidence ? 'بعد ماكو بيانات كافية حتى يطلع التقييم النهائي.' : 'ماكو تقييم نهائي بهذا الشهر.'}</p>
+        {d.techParts?.map((p) => <p key={p.key}>{p.label}: {r(p.pct)}%{p.detail ? ` (${p.detail})` : ''}</p>)}
+      </div>
+    )
+  }
   return (
     <ol className="list-decimal space-y-1 pr-4">
       {d.techParts ? <li>
@@ -23,6 +33,7 @@ export default function ScoreSteps({ d }: { d: StaffScore }) {
         ? <>ماتركس {r(m)}% ({d.earned} من {d.max} نقطة) × ٦٠٪ + تقييم البشر {r(h)}% (معدّل {d.humanAvg?.toFixed(1)} من ٥ بـ{d.humanCount} تقييم) × ٤٠٪ = <b>{r(base)}%</b></>
         : m != null ? <>ماتركس بس: {r(m)}% ({d.earned} من {d.max} نقطة){d.aiOnly ? ' — تقييمه من ماتركس بس' : ' — ماكو تقييم بشر هالشهر'} = <b>{r(base)}%</b></>
         : <>تقييم البشر بس: {r(h ?? 0)}% = <b>{r(base)}%</b></>}</li>}
+      {!!d.absenceAdj && <li>− {r(Math.abs(d.absenceAdj))} بسبب الغياب الطويل = <b>{r(afterAbsence)}%</b></li>}
       {!!d.extraBonus && <li>+ {r(d.extraBonus)} نقطة شغل إضافي برّا دوره ({d.extraJobs} شغلة، نقطة لكل وحدة لحد ٥) = <b>{r(afterExtra)}%</b></li>}
       {!!d.revenueAdj && <li>{d.revenueAdj > 0
         ? <>+ {r(d.revenueAdj)} لأن دخّل للشركة أكثر من راتبه (تغطية {r(d.salaryCoverage ?? 0)}٪)</>

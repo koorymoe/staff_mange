@@ -36,9 +36,9 @@ export default function ScoreExplain({ group }: { group: string }) {
                 {prevRole && <span className="mr-1 rounded-full bg-sky-50 px-2 text-sky-700">🔁 چان {roleLabel(prevRole)} لحد {since}</span>}
               </p>
               <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-xs text-amber-900">💡 ليش: {r.why}</p>
-              <p className="mt-2 text-xs font-bold text-slate-700">🤖 ماتركس يقيّمه على (٦٠٪):</p>
+              <p className="mt-2 text-xs font-bold text-slate-700">🤖 على شنو ينقيّم:</p>
               <ul className="mr-4 list-disc text-xs text-slate-600">{r.rules.map((x) => <li key={x}>{x}</li>)}</ul>
-              <p className="mt-2 text-xs font-bold text-slate-700">👥 منو يقيّمه من البشر (٤٠٪):</p>
+              <p className="mt-2 text-xs font-bold text-slate-700">👥 منو يقيّمه من البشر:</p>
               <p className="text-xs text-slate-600">{r.raters.length ? r.raters.join(' · ') : 'ماكو — ينحسب ماتركس بس'}</p>
               <p className="mt-2 text-xs text-slate-600">💰 تغطية الراتب: {r.revenue ? `تنحسب من ${r.revenue}` : 'ما تنحسب عليه (شغله مو مصدر فلوس)'}</p>
             </div>

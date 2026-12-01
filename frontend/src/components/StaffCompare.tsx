@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react'
 import { type StaffScore } from '../api'
+import ScoreSteps from './ScoreSteps'
 import PctWhy from '../ui/PctWhy'
 
 // ═══ مقارنة الموظفين — قرار (ع) 10-10 ═══
@@ -22,7 +23,8 @@ const SCORE_SRC = <>نقاط ماتركس المسجلة للموظف بهذا �
 function staffWhy(s: StaffScore, kind: WhyKind, v: number | null): { title: string; formula: ReactNode; meaning: ReactNode; source: ReactNode } {
   if (kind === 'final') return {
     title: `التقييم النهائي — ${s.name}`,
-    formula: s.matrixPct != null && s.humanPct != null
+    formula: s.techParts || s.lowEvidence ? <ScoreSteps d={s} />
+      : s.matrixPct != null && s.humanPct != null
       ? <>٦٠٪ × ماتركس {r1(s.matrixPct)}٪ + ٤٠٪ × البشر {r1(s.humanPct)}٪ = <b>{v != null ? r1(v) : '—'}٪</b></>
       : s.matrixPct != null ? <>ماكو تقييم بشري بعد، فالنهائي = نسبة ماتركس لحالها ({r1(s.matrixPct)}٪).</>
       : s.humanPct != null ? <>ماكو نقاط ماتركس، فالنهائي = تقييم البشر لحاله ({r1(s.humanPct)}٪).</> : <>ماكو بيانات.</>,
@@ -32,13 +34,13 @@ function staffWhy(s: StaffScore, kind: WhyKind, v: number | null): { title: stri
   if (kind === 'matrix') return {
     title: `ماتركس — ${s.name}`,
     formula: s.max > 0 ? <>{s.earned} نقطة مكسوبة ÷ {s.max} نقطة أقصى × ١٠٠ = <b>{v != null ? r1(v) : '—'}٪</b></> : <>ماكو نقاط ماتركس بهذا الشهر.</>,
-    meaning: <>شكد التزم بالي مطلوب منه بوقته (حضور، مهام، حجوزات، مراحل…). كل بند يفوته أو يتأخر بيه ينقص من المكسوب. وزنه ٦٠٪ من النهائي.</>,
+    meaning: <>شكد التزم بالي مطلوب منه بوقته (حضور، مهام، حجوزات، مراحل…). كل بند يفوته أو يتأخر بيه ينقص من المكسوب.{s.techParts ? ' هذا رقم للعرض؛ النهائي ينحسب من بنود دوره.' : ' وزنه ٦٠٪ من النهائي إذا اكو تقييم بشري.'}</>,
     source: <>نقاط ماتركس المسجلة تلقائياً للموظف بهذا الشهر.</>,
   }
   if (kind === 'human') return {
     title: `تقييم البشر — ${s.name}`,
     formula: s.humanAvg != null ? <>معدل {s.humanCount} تقييم = {r1(s.humanAvg)} من ٥ × ٢٠ = <b>{v != null ? r1(v) : '—'}٪</b></> : <>ماكو تقييم بشري بعد.</>,
-    meaning: <>رأي المسؤولين والمقيّمين بيه (كل تقييم من ١ لـ٥ نجوم). وزنه ٤٠٪ من النهائي.</>,
+    meaning: <>رأي المسؤولين والمقيّمين بيه (كل تقييم من ١ لـ٥ نجوم).{s.techParts ? ' هذا معدل للعرض؛ وزنه حسب بنود دوره.' : ' وزنه ٤٠٪ من النهائي إذا اكو نقاط ماتركس.'}</>,
     source: <>تقييمات البشر للموظف بهذا الشهر — بس من المقيّمين المسموحين لمجموعته.</>,
   }
   if (kind === 'rel') return {
@@ -153,8 +155,8 @@ export function PairCompare({ a, b, peers, onPick, onClose }: {
   type Row = { label: string; kind: WhyKind; va: number | null; vb: number | null; text?: [string, string] }
   const rows: Row[] = b ? [
     { label: 'التقييم النهائي', kind: 'final', va: a.final, vb: b.final },
-    { label: 'ماتركس (٦٠٪)', kind: 'matrix', va: a.matrixPct, vb: b.matrixPct },
-    { label: 'تقييم البشر (٤٠٪)', kind: 'human', va: a.humanPct, vb: b.humanPct },
+    { label: 'ماتركس', kind: 'matrix', va: a.matrixPct, vb: b.matrixPct },
+    { label: 'تقييم البشر', kind: 'human', va: a.humanPct, vb: b.humanPct },
     { label: 'الاعتمادية', kind: 'rel', va: a.reliability, vb: b.reliability },
     ...Object.keys(SRC).filter((k) => a.bySource?.[k] || b.bySource?.[k])
       .map((k): Row => ({ label: `نقاط ${SRC[k]}`, kind: { src: k }, va: srcPct(a, k), vb: srcPct(b, k) })),

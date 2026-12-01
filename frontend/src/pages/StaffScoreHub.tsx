@@ -20,8 +20,8 @@ export default function StaffScoreHub() {
     <div className="space-y-3">
       <h1 className="text-2xl font-extrabold text-[#0f2040]">🏆 تصنيف المدراء والموظفين</h1>
       <TabbedHub tabs={[
-        { path: '/org/directors-ranking', label: '🏛️ المدراء', hint: 'مدراء الأقسام ونوابهم ورؤساء الوحدات', render: () => <DirectorsRankingPage /> },
-        { path: '/staff-score', label: '🏅 الموظفين — ماتركس', hint: 'كل دور حسب شغله: ماتركس ٦٠٪ + التقييم البشري ٤٠٪', render: () => <StaffScorePage /> },
+        { path: '/org/directors-ranking', label: '🏛️ تصنيف القيادة', hint: 'رقم منفصل عن التقييم الشهري: المدراء والنواب والوحدات والموظفين', render: () => <DirectorsRankingPage /> },
+        { path: '/staff-score', label: '🏅 الموظفين — ماتركس', hint: 'التقييم النهائي: بنود كل دور ٨٠٪ + رأي ماتركس ٢٠٪', render: () => <StaffScorePage /> },
         { path: '/employee-indicators', label: '📈 المؤشرات', hint: 'مؤشرات أداء كل موظف', render: () => <EmployeeIndicatorsPage /> },
         { path: '/money-ranking', label: '💰 الفلوس والأهداف', hint: 'كل موظف شكد دخّل من هدفه، وأخطاءه وتصحيحاته — (ل) 11-24', render: () => <MoneyRankingPage /> },
         { path: '/employee-revenue', label: '💵 وارد الموظفين', hint: 'كل موظف شكد جاب وارد بالشهر: داخل الشركة وخارجها والصيانة', render: () => <EmployeeRevenuePage /> },

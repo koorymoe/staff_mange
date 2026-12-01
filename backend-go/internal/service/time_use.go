@@ -40,7 +40,7 @@ func (c *CompanyCosts) TimeUse(from, to time.Time) (map[string]*TimeUse, error) 
 			WHERE a."checkIn" >= $1 AND a."checkIn" < $2
 			GROUP BY 1, 2
 			HAVING max(a."checkOut") IS NOT NULL AND max(a."checkOut") > min(a."checkIn")
-		), jobs AS (
+		), jobs AS MATERIALIZED ( -- مرة وحدة: بلاها booking_crew_ids تنعاد لكل موظف ويوم
 			SELECT ce.eid AS e, COALESCE(b."departedAt", b."arrivedAt", b."startedAt") AS s, b."completedAt" AS f
 			FROM "Booking" b CROSS JOIN LATERAL booking_crew_ids(b.id) ce(eid)
 			WHERE b."completedAt" >= $1 - interval '1 day' AND b."completedAt" < $2 + interval '1 day'
