@@ -149,5 +149,24 @@ func (s *ProcurementService) Fulfill(id string, req model.FulfillProcurementRequ
 			fmt.Sprintf("الكلفة: %s%s • %s", cost, supplier, strings.Join(names, "، ")),
 			"PROCUREMENT_ADMIN", saved.FulfilledByID)
 	}
+	// (ك) 12-01 زينا: «تم التوفير» توصل لصاحب الطلب — چان يوصله الرفض بس.
+	if saved != nil {
+		s.notifyRequester(saved.RequestedByID, "procurement_decision", fulfilledMessage(saved))
+	}
 	return saved, nil
+}
+
+// fulfilledMessage نص إشعار التوفير: إذا مو كل المواد توفّرت يگول شكد توفّر منها.
+// بلا أسماء المواد: موديل مثل B200 ينفهم بالإشعارات كود حجز.
+func fulfilledMessage(req *model.ProcurementRequest) string {
+	done := 0
+	for _, it := range req.Items {
+		if it.Fulfilled {
+			done++
+		}
+	}
+	if done < len(req.Items) {
+		return fmt.Sprintf("⚠️ طلب المواد مالتك (%s): توفّر %d من %d مواد — راجع إداري الكميات عن الباقي", req.Code, done, len(req.Items))
+	}
+	return "✅ تم توفير طلب المواد مالتك (" + req.Code + ")"
 }
