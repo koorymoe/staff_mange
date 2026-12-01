@@ -177,6 +177,7 @@ type Booking struct {
 	// (ع) 10-14: مصدر الحجز — null = موظف، matrix_app = ماتركس من تطبيق الزبائن
 	Source             *string `db:"source" json:"source,omitempty"`
 	CustomerAccountID  *string `db:"customerAccountId" json:"-"`
+	PartnerID          *string `db:"partnerId" json:"partnerId,omitempty"`
 	CrewNotesByName    *string `db:"-" json:"crewNotesByName,omitempty"`
 	ProjectNotesByName *string `db:"-" json:"projectNotesByName,omitempty"`
 	CancelledByName    *string `db:"-" json:"cancelledByName,omitempty"`

@@ -2287,6 +2287,13 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		secs["customer_app"].Set("POST /api/customer-app/promos/{id}/image", "customer_app.post_promos_by_id_image", cust.AdminPromoImage)
 		secs["customer_app"].Set("GET /api/customer-app/accounts", "customer_app.get_accounts", cust.AdminAccounts)
 		secs["customer_app"].Set("GET /api/customer-app/accounts/{id}/chat", "customer_app.get_accounts_by_id_chat", cust.AdminChat)
+		// (دازاي 12-01) بروشور الشريك: مفتاح X-Partner-Key يسجّل حجز PENDING بس
+		bp := handler.NewBookingPartnerHandler(db, bookingService, customerRepo, notificationRepo)
+		secs["customer_app"].Set("GET /api/customer-app/partners", "customer_app.get_partners", bp.List)
+		secs["customer_app"].Set("POST /api/customer-app/partners", "customer_app.post_partners", bp.Create)
+		secs["customer_app"].Set("PUT /api/customer-app/partners/{id}", "customer_app.put_partners_by_id", bp.SetActive)
+		secs["customer_app"].Set("GET /api/public/partner/services", "customer_app.public_partner_services", bp.Services, middleware.RateLimit(60, time.Minute))
+		secs["customer_app"].Set("POST /api/public/partner/bookings", "customer_app.public_partner_bookings", bp.CreateBooking, middleware.RateLimit(10, time.Minute))
 		// التصميم الجديد (10-14): الكتالوك، المفضلة، طلب بالنموذج، تفاصيل الحجز، التقييم، الفروع
 		rc := func(f http.HandlerFunc) http.Handler { return cust.RequireCustomer(f) }
 		mux.Handle("GET /api/c/services", rc(cust.Services))

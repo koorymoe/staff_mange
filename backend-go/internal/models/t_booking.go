@@ -122,6 +122,7 @@ func init() {
 			{Name: "techVisitMoves", Type: "integer", NotNull: true, Default: "0"},
 			{Name: "source", Type: "text"},
 			{Name: "customerAccountId", Type: "text"},
+			{Name: "partnerId", Type: "text"}, // (دازاي 12-01) حجز من بروشور شريك
 			{Name: "acceptedAt", Type: "timestamp without time zone"},
 			{Name: "departedAt", Type: "timestamp without time zone"},
 			{Name: "departOrigin", Type: "text"},
@@ -143,6 +144,7 @@ func init() {
 			{Name: "techContactKpiAt", Type: "timestamp with time zone"},
 		},
 		Constraints: []Constraint{
+			{Name: "Booking_partnerId_fkey", Def: "FOREIGN KEY (\"partnerId\") REFERENCES \"BookingPartner\"(id) ON DELETE SET NULL"},
 			{Name: "Booking_archivedById_fkey", Def: "FOREIGN KEY (\"archivedById\") REFERENCES \"Employee\"(id)"},
 			{Name: "Booking_cancelledById_fkey", Def: "FOREIGN KEY (\"cancelledById\") REFERENCES \"Employee\"(id) ON DELETE SET NULL"},
 			{Name: "Booking_code_key", Def: "UNIQUE (code)"},

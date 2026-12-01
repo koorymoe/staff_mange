@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"staffmange-api/internal/monitor"
+	"strings"
 	"time"
 )
 
@@ -18,6 +19,20 @@ func CORS(allowedOrigins []string) func(http.Handler) http.Handler {
 	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// (12-01) بروشور الشريك: صفحة على دومين ثاني، فنسمح بأي أصل — بس بلا
+			// كوكيز (Allow-Credentials ما ينرسل) فما يفتح أي جلسة من النظام.
+			// الحماية هي مفتاح X-Partner-Key، والمفتاح ما يسوي غير حجز PENDING.
+			if strings.HasPrefix(r.URL.Path, "/api/public/partner/") {
+				w.Header().Set("Access-Control-Allow-Origin", "*")
+				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+				w.Header().Set("Access-Control-Allow-Headers", "Content-Type, X-Partner-Key")
+				if r.Method == http.MethodOptions {
+					w.WriteHeader(http.StatusNoContent)
+					return
+				}
+				next.ServeHTTP(w, r)
+				return
+			}
 			origin := r.Header.Get("Origin")
 			if allowed[origin] {
 				w.Header().Set("Access-Control-Allow-Origin", origin)

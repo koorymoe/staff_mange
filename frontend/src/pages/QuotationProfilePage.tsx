@@ -216,9 +216,7 @@ export default function QuotationProfilePage() {
     </div>,
   )
 
-  // ١ب. تعريف الشركة (من ملف البروشورات)
-  pushImg(COMPANY_PAGES)
-
+  // (دازاي 12-01) صفحات تعريف الشركة (ص١–٤) ما تطلع بالبروفايل — بس جزء البروشور الي يخص الخدمة
   // ٢. الخدمات المختارة
   chunk(services, 3).forEach((part) => push(false, <>
     <div className="sec">01 / الخدمات المختارة</div>
