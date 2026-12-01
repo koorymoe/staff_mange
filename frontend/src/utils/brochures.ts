@@ -48,7 +48,7 @@ export const BROCHURES: BrochureService[] = [
     products: ['كاميرات داخلية وخارجية', 'أجهزة تسجيل NVR / DVR', 'أقراص تخزين مخصصة', 'شاشات ومستلزمات العرض'],
     brands: ['Hikvision', 'Dahua', 'Imou', 'EZVIZ', 'Anspo'],
     keywords: ['كامير', 'camera', 'cctv', 'nvr', 'dvr', 'هارد', 'hdd', 'hikvision', 'dahua', 'imou', 'ezviz', 'مراقبة', 'شاشة عرض'],
-    cover: img('cctv', 'cover'), work: img('cctv', 'work'), gearImg: img('cctv', 'cover'),
+    cover: brochureAsset('v2/p24.jpg'), work: brochureAsset('v2/p31.jpg'), gearImg: brochureAsset('v2/p30.jpg'),
     workCaption: 'تركيب وتشغيل منظومات المراقبة وتسليم العرض للعميل.',
   },
   {
@@ -59,7 +59,7 @@ export const BROCHURES: BrochureService[] = [
     products: ['لوحات تحكم بالإنذار', 'كواشف الدخان والحرارة', 'نقاط إنذار يدوية', 'صافرات وإشارات ضوئية'],
     brands: ['ASENWARE', 'Zeta'],
     keywords: ['حريق', 'fire', 'دخان', 'smoke', 'كاشف', 'detector', 'حرار', 'asenware', 'zeta', 'انذار حريق', 'إنذار حريق'],
-    cover: img('fire', 'cover'), work: img('fire', 'work'), gearImg: img('fire', 'cover'),
+    cover: brochureAsset('v2/p48.jpg'), work: brochureAsset('v2/p51.jpg'), gearImg: brochureAsset('v2/p51.jpg'),
     workCaption: 'تجهيز لوحات الإنذار وتوزيع الكواشف ونقاط التنبيه.',
   },
   {
@@ -103,7 +103,7 @@ export const BROCHURES: BrochureService[] = [
     products: ['ألواح الطاقة الشمسية', 'محولات الطاقة Inverter', 'بطاريات التخزين', 'هياكل التثبيت والحماية'],
     brands: ['LONGi', 'Jinko', 'Deye', 'Huawei', 'Growatt', 'SRNE'],
     keywords: ['شمس', 'solar', 'لوح', 'panel', 'انفرتر', 'inverter', 'عاكس', 'longi', 'jinko', 'deye', 'growatt', 'srne', 'ليثيوم', 'lithium', 'بطارية', 'هيكل', 'منظومة'],
-    cover: img('solar', 'cover'), work: img('solar', 'work'), gearImg: img('solar', 'cover'),
+    cover: brochureAsset('v2/p05.jpg'), work: brochureAsset('v2/p22.jpg'), gearImg: brochureAsset('v2/p17.jpg'),
     workCaption: 'تنفيذ منظومات الطاقة الشمسية للمنازل والمنشآت.',
   },
   {
@@ -114,7 +114,7 @@ export const BROCHURES: BrochureService[] = [
     products: ['مفاتيح ووحدات إضاءة ذكية', 'وحدات تحكم بالتكييف', 'أقفال ومقابض ذكية', 'محركات ستائر وحساسات'],
     brands: ['Sonoff', 'Tuya', 'Aqara', 'Mi Home'],
     keywords: ['ذكي', 'smart', 'sonoff', 'tuya', 'aqara', 'ستار', 'ستائر', 'curtain', 'سمارت', 'زيجبي', 'zigbee'],
-    cover: img('smarthome', 'cover'), work: img('smarthome', 'work'), gearImg: img('smarthome', 'cover'),
+    cover: brochureAsset('v2/p32.jpg'), work: brochureAsset('v2/p41.jpg'), gearImg: brochureAsset('v2/p40.jpg'),
     workCaption: 'تجهيز منازل ذكية بتحكم موحد وسيناريوهات تشغيل.',
   },
   {
@@ -125,7 +125,7 @@ export const BROCHURES: BrochureService[] = [
     products: ['وحدات إنذار مركزية', 'حساسات الحركة', 'حساسات فتح الأبواب والنوافذ', 'صافرات تنبيه'],
     brands: ['AJAX'],
     keywords: ['سرق', 'ajax', 'intrusion', 'حساس حركة', 'motion', 'صافرة', 'siren', 'انذار سرقة', 'إنذار سرقة'],
-    cover: img('intrusion', 'cover'), work: img('intrusion', 'work'), gearImg: img('intrusion', 'work'),
+    cover: brochureAsset('v2/p42.jpg'), work: brochureAsset('v2/p47.jpg'), gearImg: brochureAsset('v2/p47.jpg'),
     workCaption: 'تركيب منظومات إنذار السرقة وربطها بتطبيق المستخدم.',
   },
   {
@@ -186,3 +186,21 @@ export function detectServices(items: QuotationItem[]): { order: string[]; byIte
   for (const k of byItem) if (k && !order.includes(k)) order.push(k)
   return { order, byItem }
 }
+
+// ═══ (دازاي 12-01) ملف البروشورات المعتمد — صفحات كاملة (public/brochures/v2/pNN.jpg، 2000×707) ═══
+// «البروشورات اخذهن من هذا الملف وليس من غيره»: صفحات الخدمة تنضاف للبروفايل حسب خدمات العرض.
+// intro: التعريف والخدمات · values: «قيمنا» (تنحط مرة وحدة) · after: ما بعد البيع · brands: الماركات
+// والمنتجات · works: أعمالنا. الخدمة الي ماإلها صفحات بالملف تبقى بالأقسام المولّدة بس.
+export interface BrochurePages { intro: number[]; values?: number[]; after?: number[]; brands: number[]; works: number[] }
+
+export const COMPANY_PAGES = [1, 2, 3, 4]
+
+export const BROCHURE_PAGES: Record<string, BrochurePages> = {
+  solar: { intro: [5, 7, 8, 9, 10, 11, 12, 13], values: [6], after: [14, 15], brands: [16, 17, 18, 19], works: [20, 21, 22, 23] },
+  cctv: { intro: [24, 26, 27, 28, 29], values: [25], brands: [30], works: [31] },
+  smarthome: { intro: [32, 33, 34, 35, 36, 37, 38, 39], brands: [40], works: [41] },
+  intrusion: { intro: [42, 43, 44, 45, 46], brands: [], works: [47] },
+  fire: { intro: [48, 49, 50], brands: [], works: [51] },
+}
+
+export const pageImg = (n: number) => brochureAsset(`v2/p${String(n).padStart(2, '0')}.jpg`)

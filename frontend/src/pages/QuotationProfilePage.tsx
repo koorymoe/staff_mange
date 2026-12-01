@@ -8,7 +8,7 @@ import { api, fileUrl, type Quotation } from '../api'
 import { numIQ as fmt } from '../utils/format'
 import { notify } from '../ui/notify'
 import {
-  BROCHURES, BROCHURE_BY_KEY, brochureAsset, brandOfItem, detectServices, type BrochureProfile, type BrochureService,
+  BROCHURES, BROCHURE_BY_KEY, BROCHURE_PAGES, COMPANY_PAGES, pageImg, brochureAsset, brandOfItem, detectServices, type BrochureProfile, type BrochureService,
 } from '../utils/brochures'
 
 const CONTACT = [
@@ -93,7 +93,10 @@ const CSS = `
 .qb .contact .ln{display:flex;justify-content:space-between;border-top:1px solid #2c4c7c;padding:4.5mm 0;font-size:11pt}
 .qb .contact .ln b{font-family:'Noto Sans',sans-serif;font-size:13pt}
 .qb .muted{color:#9aa8bd}
-@media print{.qb .pg{margin:0}}
+/* (12-01) صفحات ملف البروشورات المعتمد — صورة كاملة بمقاسها العريض */
+.qb .pg.wide{width:297mm;height:105mm;padding:0;background:#071630}
+.qb .pg.wide img{width:100%;height:100%;object-fit:contain;display:block}
+@media print{.qb .pg{margin:0}.qb .pg.wide{width:500mm;height:176.8mm;page:wide}}
 `
 
 const FONT_LINK = 'https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;700;800&family=Noto+Sans:wght@400;700&display=swap'
@@ -165,6 +168,16 @@ export default function QuotationProfilePage() {
     const n = pageNo
     pages.push(<div key={n} className={`pg${dark ? ' dark' : ''}`}><div className="bar" /><Head />{body}<Foot n={n} /></div>)
   }
+  // صفحة من ملف البروشورات المعتمد كما هي
+  const shownPages = new Set<number>()
+  const pushImg = (nums: number[] | undefined) => (nums ?? []).forEach((num) => {
+    if (shownPages.has(num)) return
+    shownPages.add(num)
+    pageNo += 1
+    pages.push(<div key={`p${num}`} className="pg wide"><img src={pageImg(num)} alt="" /></div>)
+  })
+  const withPages = services.filter((s) => BROCHURE_PAGES[s.key])
+  let valuesDone = false
 
   // ١. الغلاف
   pageNo += 1
@@ -190,6 +203,9 @@ export default function QuotationProfilePage() {
     </div>,
   )
 
+  // ١ب. تعريف الشركة (من ملف البروشورات)
+  pushImg(COMPANY_PAGES)
+
   // ٢. الخدمات المختارة
   chunk(services, 3).forEach((part) => push(false, <>
     <div className="sec">01 / الخدمات المختارة</div>
@@ -203,6 +219,14 @@ export default function QuotationProfilePage() {
     </div>
   </>))
 
+  // ٢ب. صفحات كل خدمة من البروشور بترتيب العرض — «قيمنا» مرة وحدة
+  withPages.forEach((sv) => {
+    const bp = BROCHURE_PAGES[sv.key]
+    pushImg(bp.intro.slice(0, 1))
+    if (!valuesDone && bp.values?.length) { pushImg(bp.values); valuesDone = true }
+    pushImg(bp.intro.slice(1))
+  })
+
   // ٣. ماذا ستقدم لك
   chunk(services, 3).forEach((part) => push(true, <>
     <div className="sec">02 / القيمة المقدمة</div>
@@ -210,6 +234,9 @@ export default function QuotationProfilePage() {
     <div className="sub">تُشتق المخرجات من الأجهزة والبنود المدرجة فعلياً في العرض.</div>
     {part.map((s) => <div key={s.key} className="row"><div className="t"><h3>{s.title}</h3><p>{s.value}</p></div><img src={s.cover} alt="" /></div>)}
   </>))
+
+  // ٣ب. الماركات والمنتجات من البروشور
+  withPages.forEach((sv) => pushImg(BROCHURE_PAGES[sv.key].brands))
 
   // ٤. التجهيزات والماركات
   chunk(services, 3).forEach((part) => push(false, <>
@@ -280,6 +307,9 @@ export default function QuotationProfilePage() {
     </div>
   </>)
 
+  // ٦ب. ما بعد البيع من البروشور (إذا بالخدمة)
+  withPages.forEach((sv) => pushImg(BROCHURE_PAGES[sv.key].after))
+
   // ٧. منهجية التنفيذ
   push(true, <>
     <div className="sec">06 / منهجية التنفيذ</div>
@@ -294,7 +324,9 @@ export default function QuotationProfilePage() {
   </>)
 
   // ٨. أعمال مماثلة
-  chunk(services, 3).forEach((part) => push(false, <>
+  withPages.forEach((sv) => pushImg(BROCHURE_PAGES[sv.key].works))
+  const noPages = services.filter((sv) => !BROCHURE_PAGES[sv.key])
+  if (noPages.length) chunk(noPages, 3).forEach((part) => push(false, <>
     <div className="sec">07 / أعمال مماثلة</div>
     <h2>خبرات وتطبيقات ذات صلة</h2>
     <div className="sub">نماذج من أعمال الشركة في الخدمات المشمولة بهذا العرض.</div>
@@ -336,7 +368,7 @@ export default function QuotationProfilePage() {
     const d = f.contentDocument!
     d.open()
     d.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>بروشور عرض السعر ${q.quotationNumber}</title><base href="${window.location.origin}/">
-<link href="${FONT_LINK}" rel="stylesheet"><style>@page{size:A4 landscape;margin:0}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}${CSS}</style></head>
+<link href="${FONT_LINK}" rel="stylesheet"><style>@page{size:A4 landscape;margin:0}@page wide{size:500mm 176.8mm;margin:0}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}${CSS}</style></head>
 <body><div class="qb">${html}</div></body></html>`)
     d.close()
     setPrinting(true)
