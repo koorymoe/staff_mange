@@ -101,6 +101,44 @@ const CSS = `
 .qb .pg.wide{width:297mm;height:105mm;padding:0;background:#071630}
 .qb .pg.pair img{width:100%;height:50%;object-fit:contain;display:block}
 .qb .pg.pair img + img{border-top:1.5mm solid #fff}
+
+/* ═══ (دازاي 12-01) نموذج «ألوان البروشور ونسقه»: رمادي فاتح، أزرق ملكي، عنوان بمربع أزرق، شريط جانبي باسم الخدمة ═══ */
+.qb .tab{display:none}
+.qb.t-brochure .pg{background:#dedfe1;color:#1b1f5e;padding-right:24mm}
+.qb.t-brochure .pg.dark{background:#dedfe1;color:#1b1f5e}
+.qb.t-brochure .pg.pair{padding:0;background:#fff}
+.qb.t-brochure .bar{display:none}
+.qb.t-brochure .tab{display:flex;position:absolute;top:0;right:0;width:15mm;height:62mm;background:#f2f2f3;border-bottom-left-radius:9mm;flex-direction:column;align-items:center;justify-content:space-between;padding:5mm 0}
+.qb.t-brochure .tab span{writing-mode:vertical-rl;color:#2433d1;font-weight:800;font-size:11pt}
+.qb.t-brochure .tab i{width:8mm;height:8mm;border-radius:50%;background:#0a0183;display:block}
+.qb.t-brochure .hd,.qb.t-brochure .dark .hd{border-color:#c4c6cc;color:#1b1f5e}
+.qb.t-brochure .hd .en,.qb.t-brochure .dark .hd .en{color:#2433d1}
+.qb.t-brochure .sec,.qb.t-brochure .dark .sec{color:#2433d1}
+.qb.t-brochure h2{align-self:flex-start;background:#2433d1;color:#fff;padding:0 5mm;font-size:23pt}
+.qb.t-brochure .sub,.qb.t-brochure .dark .sub{color:#3d4470}
+.qb.t-brochure .ft,.qb.t-brochure .dark .ft{border-color:#c4c6cc;color:#2433d1}
+.qb.t-brochure .card,.qb.t-brochure .feat{background:#fff !important;border-right:1.4mm solid #2433d1}
+.qb.t-brochure .card .b{border-top-color:#2433d1}
+.qb.t-brochure .card h3,.qb.t-brochure .feat h3{color:#2433d1}
+.qb.t-brochure .row{background:#2433d1}
+.qb.t-brochure .row .t{border-right-color:#0a0183}
+.qb.t-brochure .row .t p{color:#e8eaff}
+.qb.t-brochure th{background:#2433d1}
+.qb.t-brochure tr:nth-child(even) td{background:#eef0ff}
+.qb.t-brochure .tot{background:#0a0183}
+.qb.t-brochure .tot .l2 b{color:#fff}
+.qb.t-brochure .info{background:#fff}
+.qb.t-brochure .info b{color:#2433d1}
+.qb.t-brochure .contact .box{background:#2433d1}
+.qb.t-brochure .contact .ln{border-color:#5a64e0}
+.qb.t-brochure .cover{background:#dedfe1;color:#1b1f5e}
+.qb.t-brochure .cover .ph{border-left-color:#2433d1}
+.qb.t-brochure .cover .en,.qb.t-brochure .cover .tg,.qb.t-brochure .cover dt{color:#2433d1}
+.qb.t-brochure .cover h1{background:#2433d1;color:#fff;padding:1mm 5mm;align-self:flex-start}
+.qb.t-brochure .cover .tg{border-color:#b9bcc6}
+.qb .cover .logo.c{display:none}
+.qb.t-brochure .cover .logo.d{display:none}
+.qb.t-brochure .cover .logo.c{display:block}
 @media print{.qb .pg{margin:0}}
 
 `
@@ -155,6 +193,8 @@ export default function QuotationProfilePage() {
   groups.sort((a, b) => (a.key === 'other' ? 1 : b.key === 'other' ? -1 : keys.indexOf(a.key) - keys.indexOf(b.key)))
 
   const total = services.length
+  const theme = profile.theme ?? 'brochure'
+  const tabTitle = total === 1 ? services[0].title : 'عرض السعر'
   const validity = q.validUntil ? q.validUntil.slice(0, 10).split('-').reverse().join('/') : '—'
   let pageNo = 0
   const pages: ReactNode[] = []
@@ -164,7 +204,7 @@ export default function QuotationProfilePage() {
     flushImgs()
     pageNo += 1
     const n = pageNo
-    pages.push(<div key={n} className={`pg${dark ? ' dark' : ''}`}><div className="bar" /><Head />{body}<Foot n={n} /></div>)
+    pages.push(<div key={n} className={`pg${dark ? ' dark' : ''}`}><div className="bar" /><div className="tab"><span>{tabTitle}</span><i /></div><Head />{body}<Foot n={n} /></div>)
   }
   // (دازاي 12-01) «الصور ماريدهن يتكررن ولا صور خدمة مو مشمولة»: كل صورة تطلع مرة وحدة بالبروفايل،
   // والثانية ترجع null فالبطاقة تطلع بلا صورة. وماكو صور عامة (الضمان والتواصل) من خدمة ثانية.
@@ -205,7 +245,8 @@ export default function QuotationProfilePage() {
     <div key="cover" className="pg cover">
       <div className="ph">{mainSvc && <img src={brochureAsset(`${mainSvc.key}-cover.jpg`)} alt="" />}</div>
       <div className="tx">
-        <img className="logo" src={brochureAsset('logo-dark.png')} alt="شركة الأماني" />
+        <img className="logo d" src={brochureAsset('logo-dark.png')} alt="شركة الأماني" />
+        <img className="logo c" src={brochureAsset('logo-color.svg')} alt="شركة الأماني" />
         <div className="en">AL AMANI / ENGINEERING SOLUTIONS</div>
         <h1>بروشور عرض السعر الأولي</h1>
         <div className="tg">{total === 1 ? `حلول ${services[0].title} لمشروعك` : `حلول ${services.map((x) => x.title).join(' و')} لمشروعك`}</div>
@@ -327,7 +368,7 @@ export default function QuotationProfilePage() {
     d.open()
     d.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>بروشور عرض السعر ${q.quotationNumber}</title><base href="${window.location.origin}/">
 <link href="${FONT_LINK}" rel="stylesheet"><style>@page{size:A4 landscape;margin:0}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}${CSS}</style></head>
-<body><div class="qb">${html}</div></body></html>`)
+<body><div class="qb${theme === 'brochure' ? ' t-brochure' : ''}">${html}</div></body></html>`)
     d.close()
     setPrinting(true)
     const imgs = Array.from(d.images)
@@ -349,6 +390,10 @@ export default function QuotationProfilePage() {
           <button type="button" disabled={saving} onClick={save} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: '#16a34a', color: '#fff', opacity: saving ? 0.6 : 1 }}>{saving ? 'جاري الحفظ…' : '💾 حفظ'}</button>
           <button type="button" disabled={printing} onClick={print} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: 'linear-gradient(135deg,#1d4ed8,#3d8bfd)', color: '#fff', boxShadow: '0 4px 14px rgba(29,78,216,.35)', opacity: printing ? 0.7 : 1 }}>{printing ? 'جاري التجهيز…' : '🖨️ طباعة / حفظ PDF'}</button>
         </div>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginBottom: 10, fontSize: 13 }}>الشكل:
+          {([['brochure', 'ألوان البروشور'], ['classic', 'الكحلي']] as const).map(([k, l]) => <button key={k} type="button" onClick={() => setProfile({ ...profile, theme: k })}
+            style={{ padding: '4px 12px', borderRadius: 999, border: '1px solid #2433d1', background: theme === k ? '#2433d1' : 'transparent', color: theme === k ? '#fff' : 'inherit', cursor: 'pointer' }}>{l}</button>)}
+        </div>
         <div style={{ fontSize: 13, marginBottom: 6 }}>الخدمات {profile.manual ? '(اخترتها بإيدك)' : '(تلقائي من مواد العرض)'} — اضغط لإضافة أو شيل، والأسهم للترتيب
           {profile.manual && <button type="button" onClick={() => setProfile({ ...profile, services: [], manual: false })} style={{ marginInlineStart: 8, padding: '2px 10px', borderRadius: 999, border: '1px solid #3d8bfd', background: 'transparent', cursor: 'pointer' }}>↺ رجّع تلقائي</button>}
         </div>
@@ -368,7 +413,7 @@ export default function QuotationProfilePage() {
         {!services.length && <div style={{ color: '#c0392b' }}>ما تعرّفت على خدمة من البنود — اختار الخدمات من فوق.</div>}
       </div>
       <div style={{ overflowX: 'auto' }}>
-        <div className="qb qb-screen" ref={ref}>{services.length ? pages : null}</div>
+        <div className={`qb${theme === 'brochure' ? ' t-brochure' : ''}`} ref={ref}>{services.length ? pages : null}</div>
       </div>
     </div>
   )
