@@ -23,8 +23,9 @@ func NewToolCustodyHandler(s *service.ToolCustody, db *sqlx.DB) *ToolCustodyHand
 	return &ToolCustodyHandler{svc: s, db: db}
 }
 
+// isManager يختار موظف ويدقق التسليم: المالك والمدير، وإداري الكميات (بدوره أو منصبه) — نفس شرط «أدوات المخزن».
 func (h *ToolCustodyHandler) isManager(r *http.Request) bool {
-	return model.IsAdminRole(middleware.RoleFromContext(r))
+	return model.IsAdminRole(middleware.RoleFromContext(r)) || middleware.HasRole(r, "PROCUREMENT_ADMIN")
 }
 
 func (h *ToolCustodyHandler) fail(w http.ResponseWriter, err error) {
@@ -35,7 +36,7 @@ func (h *ToolCustodyHandler) fail(w http.ResponseWriter, err error) {
 	WriteError(w, http.StatusBadRequest, err.Error())
 }
 
-// GET /api/tool-custody — عهدتي + الأدوات المتوفرة (+ كل العهد للمالك/المدير)
+// GET /api/tool-custody — عهدتي + الأدوات المتوفرة (+ كل العهد للمالك/المدير/إداري الكميات)
 func (h *ToolCustodyHandler) Get(w http.ResponseWriter, r *http.Request) {
 	me := middleware.EmployeeIDFromContext(r)
 	mine, err := h.svc.Mine(me)
@@ -52,7 +53,7 @@ func (h *ToolCustodyHandler) Get(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusOK, out)
 }
 
-// POST /api/tool-custody/take {toolId, takenAt, note, employeeId?} — employeeId للمدير بس
+// POST /api/tool-custody/take {toolId, takenAt, note, employeeId?} — employeeId للمالك/المدير/إداري الكميات بس
 func (h *ToolCustodyHandler) Take(w http.ResponseWriter, r *http.Request) {
 	var in struct{ ToolID, TakenAt, Note, EmployeeID string }
 	if err := DecodeJSON(r, &in); err != nil {
@@ -89,7 +90,7 @@ func (h *ToolCustodyHandler) Return(w http.ResponseWriter, r *http.Request) {
 	h.Get(w, r)
 }
 
-// POST /api/tool-custody/{id}/verify {ok, note} — المالك/المدير يدقق
+// POST /api/tool-custody/{id}/verify {ok, note} — المالك/المدير/إداري الكميات يدقق
 func (h *ToolCustodyHandler) Verify(w http.ResponseWriter, r *http.Request) {
 	if !h.isManager(r) {
 		WriteError(w, http.StatusNotFound, "مو موجود")

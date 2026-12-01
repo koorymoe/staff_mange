@@ -103,12 +103,12 @@ const icon = (d: string) => (
 const TECH_ROLES: EmployeeRole[] = ['TECHNICAL', 'SERVICE_MANAGER']
 
 // قرار (ع) 10-09: عامل الغسل قائمته مقفلة على غسل السيارات + دوامه وتقييمه.
-export const CAR_WASHER_NAV = ['/', '/car-wash', '/attendance', '/leaves', '/my-ranking', '/privacy-policy']
+export const CAR_WASHER_NAV = ['/', '/car-wash', '/attendance', '/leaves', '/my-ranking', '/tool-custody', '/privacy-policy']
 // قرار (ع) 10-10: مطوّر الخدمات — يكتشف خدمات جديدة ويطوّر الموجودة (دراسات الخدمات).
-export const SERVICE_DEVELOPER_NAV = ['/', '/service-studies', '/attendance', '/leaves', '/my-ranking', '/my-work', '/privacy-policy']
+export const SERVICE_DEVELOPER_NAV = ['/', '/service-studies', '/attendance', '/leaves', '/my-ranking', '/my-work', '/tool-custody', '/privacy-policy']
 
 const TECHNICIAN_NAV = [
-  '/', '/attendance', '/leaves', '/my-ranking', '/my-tasks', '/my-extra-tasks', '/my-inventory', '/my-achievements', '/my-work', '/privacy-policy',
+  '/', '/attendance', '/leaves', '/my-ranking', '/my-tasks', '/my-extra-tasks', '/my-inventory', '/my-achievements', '/my-work', '/tool-custody', '/privacy-policy',
   // (ك 11-23) الحجوزات المرحّلة للتقني — بندها مقيّد بدور TECHNICAL، بس القائمة المقفلة چانت تحجبها عنه
   '/my-handovers',
 ]
@@ -200,6 +200,10 @@ export const navItems: NavItem[] = [
   // فوگ بالواجهة — نفس نمط «مهامي» و«الجرد».
   { monitorMenuHide: true, hideForRoles: ['ADMIN', 'OWNER'], to: '/my-ranking', label: 'التقييم', icon: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>,
     roles: ['ADMIN', 'SALES', 'HR_COORDINATOR', 'TECHNICIAN', 'MONITOR', 'FINANCE', 'GPS_ADMIN', 'QUALITY_ENGINEER', 'PROCUREMENT_ADMIN', 'TECHNICAL'] },
+  // (ل) 11-25 دازاي: عهدة الأدوات — الموظف ياخذ ويسلّم بصورة، والمالك/المدير/إداري الكميات يدقق.
+  // (ك) 12-01: لكل الموظفين — بالمستوى الأول لأن «العمل» ما تطلع لكادر الميدان.
+  // (دازاي 11-28) «عهدة الأدوات تضهر وي شغلات العدد»: صاحب وحدة العدد يشوفها هناك
+  { to: '/tool-custody', label: '🧰 عهدة الأدوات', icon: <></>, hideIfAnyPermission: ['unit_fleet'] },
 
   // ── الإدارة ──
   {
@@ -317,9 +321,6 @@ export const navItems: NavItem[] = [
       // (ل) 11-24 دازاي: الخطأ الفني والتصحيح — الكادر يسجّل، المراقب يوافق
       // (دازاي 11-28) أبو الجودة يسجّل الخطأ من الاتصال أو الشكوى
       { to: '/rework', label: '🔧 الخطأ الفني والتصحيح', icon: <></>, roles: [...TECH_ROLES, 'TECHNICIAN', 'MONITOR', 'ADMIN', 'QUALITY_ENGINEER'], hideIfAnyPermission: ['unit_quality'] },
-      // (ل) 11-25 دازاي: عهدة الأدوات — الموظف ياخذ ويسلّم بصورة، المالك/المدير يدقق
-      // (دازاي 11-28) «عهدة الأدوات تضهر وي شغلات العدد»: صاحب وحدة العدد يشوفها هناك
-      { to: '/tool-custody', label: '🧰 عهدة الأدوات', icon: <></>, roles: [...TECH_ROLES, 'TECHNICIAN', 'MONITOR', 'ADMIN'], hideIfAnyPermission: ['unit_fleet'] },
       // (ع) 11-08: 🔄 عقود الصيانة الدورية — نفس حارس /api/maintenance-contracts (ADMIN أو coordinator)
       // (دازاي 11-28) انشالت من القائمة لحد ما تنحتاج — تنفتح من «⚙️ الإعدادات ← 🔄 عقود الصيانة»
       // ماتركس — فرص البيع: نفس حارس GET /api/ai/opportunities (ADMIN/OWNER أو sales_booking).
@@ -885,7 +886,7 @@ export const navItems: NavItem[] = [
       { to: '/inventory', label: 'جرد الأدوات', icon: <></>, roles: ['ADMIN', 'HR_COORDINATOR', 'MONITOR', 'PROCUREMENT_ADMIN'], permission: 'inventory', hideForRoles: ['MONITOR'] },
           // (ع) 10-16: أبو الكميات — يضيف الأدوات التخصصية وعددها وينطي منها (نفس حارس الخادم: ADMIN/PROCUREMENT_ADMIN)
           { to: '/store-tools', label: '🧰 أدوات المخزن', icon: <></>, roles: ['ADMIN', 'PROCUREMENT_ADMIN'], strict: true },
-      { to: '/tool-custody', label: '🧰 عهدة الأدوات', icon: <></>, roles: [...TECH_ROLES, 'TECHNICIAN', 'MONITOR', 'ADMIN', 'PROCUREMENT_ADMIN'] },
+      { to: '/tool-custody', label: '🧰 عهدة الأدوات', icon: <></> },
     ],
   },
   {
