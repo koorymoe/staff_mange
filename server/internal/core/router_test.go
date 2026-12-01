@@ -1,0 +1,101 @@
+package core
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+)
+
+var (
+	tPublic   = Define(ActionDef{Code: "t.public", LabelAr: "عام للاختبار", Public: true})
+	tStaff    = Define(ActionDef{Code: "t.staff", LabelAr: "موظفين للاختبار"})
+	tCustomer = Define(ActionDef{Code: "t.customer", LabelAr: "زبائن للاختبار", Kinds: []Kind{Customer}})
+)
+
+type allow struct{}
+
+func (allow) Authorize(context.Context, Actor, Action, *http.Request) Decision { return Permit("t") }
+
+type countRec struct{ n int }
+
+func (c *countRec) Denied(context.Context, Actor, Action, string, *http.Request) { c.n++ }
+
+func call(rt *Router, pattern, path string, a *Actor) int {
+	req := httptest.NewRequest(pattern, path, nil)
+	if a != nil {
+		req = req.WithContext(WithActor(req.Context(), *a))
+	}
+	w := httptest.NewRecorder()
+	rt.ServeHTTP(w, req)
+	return w.Code
+}
+
+func ok(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(200) }
+
+func TestRouterDecisions(t *testing.T) {
+	rec := &countRec{}
+	rt := NewRouter(nil, rec) // بلا محرك = DenyAll
+	rt.Handle("GET /api/v1/t/public", tPublic, ok)
+	rt.Handle("GET /api/v1/t/staff", tStaff, ok)
+	rt.Handle("GET /api/v1/t/customer", tCustomer, ok)
+
+	staff := &Actor{Kind: Staff, ID: "e1"}
+	owner := &Actor{Kind: Staff, ID: "o", IsOwner: true}
+	cust := &Actor{Kind: Customer, ID: "c1"}
+	cases := []struct {
+		name, path string
+		a          *Actor
+		want       int
+	}{
+		{"العام بلا دخول", "/api/v1/t/public", nil, 200},
+		{"بلا دخول على مسار موظفين", "/api/v1/t/staff", nil, 401},
+		{"موظف بلا محرك = مرفوض", "/api/v1/t/staff", staff, 404},
+		{"المالك يعبر", "/api/v1/t/staff", owner, 200},
+		{"زبون على مسار موظفين = 404", "/api/v1/t/staff", cust, 404},
+		{"المالك ما يعبر لمسار زبائن", "/api/v1/t/customer", owner, 404},
+		{"زبون بلا محرك = مرفوض", "/api/v1/t/customer", cust, 404},
+	}
+	for _, c := range cases {
+		if got := call(rt, "GET", c.path, c.a); got != c.want {
+			t.Errorf("%s: %d، المتوقع %d", c.name, got, c.want)
+		}
+	}
+	if rec.n != 4 {
+		t.Errorf("الرفض المسجل %d، المتوقع 4", rec.n)
+	}
+
+	rt2 := NewRouter(allow{}, nil)
+	rt2.Handle("GET /api/v1/t/staff", tStaff, ok)
+	if got := call(rt2, "GET", "/api/v1/t/staff", staff); got != 200 {
+		t.Errorf("المحرك يسمح: %d", got)
+	}
+}
+
+func TestRouterRefusesUnknownAction(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("مسار على فعل مو متعرّف لازم يطيّح التشغيل")
+		}
+	}()
+	NewRouter(nil, nil).Handle("GET /api/v1/x", "nope.nope", ok)
+}
+
+func TestRouterRefusesPathOutsideV1(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Fatal("مسار برّا /api/v1/ لازم يطيّح التشغيل")
+		}
+	}()
+	NewRouter(nil, nil).Handle("GET /api/x", tStaff, ok)
+}
+
+func TestDefineRules(t *testing.T) {
+	for _, d := range []ActionDef{{Code: "Bad", LabelAr: "x"}, {Code: "a.b"}} {
+		func() {
+			defer func() { recover() }()
+			Define(d)
+			t.Errorf("Define(%v) لازم يرفض", d)
+		}()
+	}
+}

@@ -1,0 +1,80 @@
+package core
+
+import (
+	"fmt"
+	"regexp"
+	"sort"
+	"sync"
+)
+
+// Action رمز ثابت بصيغة app.verb (مثل bookings.confirm). ما يتغير بعد ما ينكتب.
+type Action string
+
+var actionRe = regexp.MustCompile(`^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$`)
+
+// ActionDef تعريف الفعل: وصف عربي (يطلع بشاشة الصلاحيات)، ومنو يگدر يناديه.
+type ActionDef struct {
+	Code     Action
+	LabelAr  string
+	Kinds    []Kind // الأنواع المسموحة (موظف، زبون، وكيل، شريك). فاضي = موظف ووكيل
+	Public   bool   // بلا دخول أبداً — نادر ولازم يكون مقصود ومكتوب السبب بالوصف
+	SelfOnly bool   // الزبون أو الموظف على سجلاته هو بس (المعالج يفلتر بـActor.ID)
+}
+
+var (
+	catMu   sync.RWMutex
+	catalog = map[Action]ActionDef{}
+)
+
+// Define يسجل فعل بالكتالوج. ينادى من init() بكل تطبيق. أي غلط = panic وقت التشغيل،
+// حتى ما يطلع نظام بيه فعل بلا وصف أو بصيغة غلط.
+func Define(d ActionDef) Action {
+	if !actionRe.MatchString(string(d.Code)) {
+		panic(fmt.Sprintf("core: رمز فعل غلط %q — الصيغة app.verb", d.Code))
+	}
+	if d.LabelAr == "" {
+		panic(fmt.Sprintf("core: الفعل %q بلا وصف عربي", d.Code))
+	}
+	if len(d.Kinds) == 0 && !d.Public {
+		d.Kinds = []Kind{Staff, Agent}
+	}
+	catMu.Lock()
+	defer catMu.Unlock()
+	if _, dup := catalog[d.Code]; dup {
+		panic(fmt.Sprintf("core: الفعل %q متعرّف مرتين", d.Code))
+	}
+	catalog[d.Code] = d
+	return d.Code
+}
+
+// Lookup يرجع تعريف الفعل. ok=false = فعل مو معروف → المحرك يرفض.
+func Lookup(code Action) (ActionDef, bool) {
+	catMu.RLock()
+	defer catMu.RUnlock()
+	d, ok := catalog[code]
+	return d, ok
+}
+
+// Catalog كل الأفعال مرتبة — لشاشة الصلاحيات والاختبارات.
+func Catalog() []ActionDef {
+	catMu.RLock()
+	defer catMu.RUnlock()
+	out := make([]ActionDef, 0, len(catalog))
+	for _, d := range catalog {
+		out = append(out, d)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Code < out[j].Code })
+	return out
+}
+
+func (d ActionDef) allows(k Kind) bool {
+	if d.Public {
+		return true
+	}
+	for _, x := range d.Kinds {
+		if x == k {
+			return true
+		}
+	}
+	return false
+}
