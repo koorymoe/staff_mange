@@ -4,7 +4,7 @@
 // الخدمات تنأخذ من بنود العرض (أو يختارها المستخدم ويرتبها)، وكل قسم يجمع الخدمات بلا تكرار.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { api, fileUrl, type Quotation } from '../api'
+import { api, type Quotation } from '../api'
 import { numIQ as fmt } from '../utils/format'
 import { notify } from '../ui/notify'
 import {
@@ -93,6 +93,8 @@ const CSS = `
 .qb .contact .ln{display:flex;justify-content:space-between;border-top:1px solid #2c4c7c;padding:4.5mm 0;font-size:11pt}
 .qb .contact .ln b{font-family:'Noto Sans',sans-serif;font-size:13pt}
 .qb .muted{color:#9aa8bd}
+.qb .info{display:flex;flex-wrap:wrap;gap:3mm 8mm;background:#eaf2fd;padding:3mm 5mm;margin-bottom:4mm;font-size:10.5pt}
+.qb .info b{color:#2d6cdf}
 /* (12-01) صفحات ملف البروشورات المعتمد — صورة كاملة بمقاسها العريض */
 .qb .pg.wide{width:297mm;height:105mm;padding:0;background:#071630}
 .qb .pg.wide img{width:100%;height:100%;object-fit:contain;display:block}
@@ -148,16 +150,7 @@ export default function QuotationProfilePage() {
   })
   groups.sort((a, b) => (a.key === 'other' ? 1 : b.key === 'other' ? -1 : keys.indexOf(a.key) - keys.indexOf(b.key)))
 
-  const brandOf = (k: string) => {
-    const its = q.items.filter((_, i) => detected.byItem[i] === k)
-    const counts = new Map<string, number>()
-    for (const it of its) { const b = brandOfItem(it); if (b) counts.set(b, (counts.get(b) ?? 0) + 1) }
-    const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([b]) => b)
-    return { brands: top.length ? top : BROCHURE_BY_KEY[k].brands.slice(0, 2), items: its }
-  }
-
   const total = services.length
-  const today = new Date().toISOString().slice(0, 10)
   const validity = q.validUntil ? q.validUntil.slice(0, 10).split('-').reverse().join('/') : '—'
   let pageNo = 0
   const pages: ReactNode[] = []
@@ -185,108 +178,52 @@ export default function QuotationProfilePage() {
     pages.push(<div key={`p${num}`} className="pg wide"><img src={pageImg(num)} alt="" /></div>)
   })
   const withPages = services.filter((s) => BROCHURE_PAGES[s.key])
-  let valuesDone = false
 
+  // (دازاي 12-01) الترتيب النهائي: غلاف الملف نفسه (ص١ بتصميمه) ← جزء بروشور الخدمة الي يشرح شغلها
+  // (بلا تعريف الشركة ولا «قيمنا») ← البراندات ← السعر ← الضمان وما بعد الخدمة ← شنو تقدملك ← تواصل/احجز الآن.
   // ١. الغلاف
-  pageNo += 1
-  // صور الغلاف: من الخدمات الي ماإلها صفحات بالملف (صفحاتها ما تتكرر)، وإذا ماكو — غلاف الشركة (ص١) بداله
-  let coverImgs = services.filter((x) => !BROCHURE_PAGES[x.key]).slice(0, 3).map((x) => ({ key: x.key, cover: x.cover }))
-  if (!coverImgs.length) {
-    coverImgs = [{ key: 'company', cover: pageImg(COMPANY_PAGES[0]) }]
-    shownPages.add(COMPANY_PAGES[0])
-  }
-  pages.push(
-    <div key="cover" className="pg cover">
-      <div className="ph" style={{ gridTemplateColumns: coverImgs.length >= 3 ? '1fr 1fr' : '1fr', gridTemplateRows: coverImgs.length >= 2 ? '1.6fr 1fr' : '1fr' }}>
-        {coverImgs.map((s, i) => { const src = once(s.cover); return src ? <img key={s.key} src={src} alt="" style={i === 0 && coverImgs.length >= 3 ? { gridColumn: '1 / 3' } : undefined} /> : null })}
-      </div>
-      <div className="tx">
-        <div className="en">AL AMANI / ENGINEERING SOLUTIONS</div>
-        <div className="co">شركة الأماني</div>
-        <h1>بروشور عرض<br />السعر الأولي</h1>
-        <div className="tg">{total === 1 ? `حلول ${services[0].title} لمشروعك` : 'حلول هندسية متكاملة لمشروعك'}</div>
-        <dl>
-          <dt>العميل</dt><dd>{q.customerName}</dd>
-          <dt>المشروع</dt><dd>{q.projectName || '—'}</dd>
-          <dt>رقم العرض</dt><dd>{q.quotationNumber}</dd>
-          <dt>صلاحية العرض</dt><dd>{validity}</dd>
-        </dl>
-        <div className="en" style={{ marginTop: 'auto' }}>PRELIMINARY PROPOSAL / {today}</div>
-      </div>
-    </div>,
-  )
+  pushImg(COMPANY_PAGES.slice(0, 1))
 
-  // (دازاي 12-01) صفحات تعريف الشركة (ص١–٤) ما تطلع بالبروفايل — بس جزء البروشور الي يخص الخدمة
-  // ٢. الخدمات المختارة
-  chunk(services, 3).forEach((part) => push(false, <>
-    <div className="sec">01 / الخدمات المختارة</div>
-    <h2>حلول مصممة لاحتياجات مشروعك</h2>
-    <div className="sub">الخدمات المشمولة في هذا العرض، كما وردت في بروشورات الخدمات المعتمدة.</div>
+  // ٢. جزء البروشور الي يشرح شغل كل خدمة (التعريف بالخدمة والأنظمة والأعمال)
+  withPages.forEach((sv) => {
+    const bp = BROCHURE_PAGES[sv.key]
+    pushImg(bp.intro)
+    pushImg(bp.works)
+  })
+  // خدمة ماإلها صفحات بالملف (مثل الشبكات): بطاقة تعريف بشغلها بس
+  const noPages = services.filter((sv) => !BROCHURE_PAGES[sv.key])
+  if (noPages.length) chunk(noPages, 3).forEach((part) => push(false, <>
+    <div className="sec">01 / الخدمة</div>
+    <h2>{part.length === 1 ? part[0].title : 'الخدمات المشمولة بالعرض'}</h2>
+    <div className="sub">تصميم وتجهيز وتنفيذ ودعم فني حسب نطاق المشروع.</div>
     <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(part.length, 1)}, 1fr)` }}>
       {part.map((s) => <div key={s.key} className="card" style={{ background: '#eaf2fd' }}>
-        {(() => { const src = once(BROCHURE_PAGES[s.key] ? null : s.gearImg); return src ? <img src={src} alt="" style={{ height: '62mm' }} /> : null })()}
-        <div className="b"><div className="tag">{s.tag}</div><h3>{s.title}</h3><p>{s.short}</p></div>
+        {(() => { const src = once(s.work); return src ? <img src={src} alt="" style={{ height: '62mm' }} /> : null })()}
+        <div className="b"><div className="tag">{s.tag}</div><h3>{s.title}</h3><p>{s.short}</p>
+          <div className="spec" style={{ marginTop: '2mm' }}>{s.products.map((x) => <div key={x}>• {x}</div>)}</div></div>
       </div>)}
     </div>
   </>))
 
-  // ٢ب. صفحات كل خدمة من البروشور بترتيب العرض — «قيمنا» مرة وحدة
-  withPages.forEach((sv) => {
-    const bp = BROCHURE_PAGES[sv.key]
-    pushImg(bp.intro.slice(0, 1))
-    if (!valuesDone && bp.values?.length) { pushImg(bp.values); valuesDone = true }
-    pushImg(bp.intro.slice(1))
-  })
-
-  // ٣. ماذا ستقدم لك
-  chunk(services, 3).forEach((part) => push(true, <>
-    <div className="sec">02 / القيمة المقدمة</div>
-    <h2>{total === 1 ? 'ماذا ستقدم لك هذه المنظومة؟' : 'ماذا ستقدم لك هذه المنظومات؟'}</h2>
-    <div className="sub">تُشتق المخرجات من الأجهزة والبنود المدرجة فعلياً في العرض.</div>
-    {part.map((s) => <div key={s.key} className="row"><div className="t"><h3>{s.title}</h3><p>{s.value}</p></div></div>)}
-  </>))
-
-  // ٣ب. الماركات والمنتجات من البروشور
+  // ٣. البراندات: صفحات ماركات البروشور + الأجهزة والماركات من بنود العرض
   withPages.forEach((sv) => pushImg(BROCHURE_PAGES[sv.key].brands))
-
-  // ٤. التجهيزات والماركات
-  chunk(services, 3).forEach((part) => push(false, <>
-    <div className="sec">03 / المنتجات والعلامات التجارية</div>
-    <h2>تجهيزات مختارة بعناية</h2>
-    <div className="sub">العلامة والموديل والكمية والضمان كما وردت في بنود العرض.</div>
-    <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(part.length, 1)}, 1fr)` }}>
-      {part.map((s) => {
-        const { brands, items } = brandOf(s.key)
-        const shown = items.slice(0, 3)
-        const imgSrc = items.find((it) => it.imageBase64)?.imageBase64
-        return <div key={s.key} className="card" style={{ background: '#eaf2fd' }}>
-          {(() => { const src = imgSrc ? fileUrl(imgSrc, 480) : once(BROCHURE_PAGES[s.key] ? null : s.gearImg); return src ? <img src={src} alt="" style={{ height: '50mm', background: '#fff', objectFit: imgSrc ? 'contain' : 'cover' }} /> : null })()}
-          <div className="b">
-            <h3>{s.gear}</h3>
-            <div className="brand">{brands.join(' / ')}</div>
-            <div className="spec">
-              {shown.length ? shown.map((it, i) => <div key={i}>{it.modelName || it.productName} — الكمية: {it.quantity}</div>)
-                : s.products.slice(0, 3).map((p) => <div key={p}>{p}</div>)}
-              {items.length > 3 && <div className="muted">+ {items.length - 3} بنود أخرى في جدول العرض</div>}
-              <div>الضمان: {warranty(s.key) || 'حسب شروط كل منتج'}</div>
-            </div>
-          </div>
-        </div>
-      })}
-    </div>
-  </>))
-
-  // ٥. ملخص السعر — (دازاي 11-30) بلا سعر لكل قطعة: كل خدمة بأجهزتها ومواصفاتها وماركاتها،
-  // والسعر الإجمالي بس (ينسحب تلقائياً من عرض السعر). 3 خدمات بالصفحة.
   const svcGroups = groups.map((g) => {
     const brands = Array.from(new Set(g.items.map((it) => brandOfItem(it)).filter(Boolean))) as string[]
     return { ...g, brands: brands.length ? brands : (g.key !== 'other' ? BROCHURE_BY_KEY[g.key].brands.slice(0, 3) : []) }
   })
+  const info = <div className="info">
+    <span><b>العميل:</b> {q.customerName}</span>
+    {q.projectName && <span><b>المشروع:</b> {q.projectName}</span>}
+    <span><b>رقم العرض:</b> <bdi dir="ltr">{q.quotationNumber}</bdi></span>
+    <span><b>صالح لغاية:</b> <bdi dir="ltr">{validity}</bdi></span>
+  </div>
+
+  // ٤. السعر — الأجهزة والماركات لكل خدمة، والسعر الإجمالي بس من عرض السعر
   const sumPages = chunk(svcGroups, 3)
   sumPages.forEach((part, pi) => push(false, <>
-    <div className="sec">04 / الاستثمار في المشروع</div>
-    <h2>ملخص عرض السعر الأولي</h2>
-    <div className="sub">الأجهزة والمواصفات والعلامات المعتمدة لكل خدمة، والسعر الإجمالي من عرض السعر.</div>
+    <div className="sec">02 / البراندات والسعر</div>
+    <h2>عرض السعر الأولي</h2>
+    {info}
     <table>
       <thead><tr><th style={{ width: '22%' }}>الخدمة</th><th>الأجهزة والمواصفات</th><th style={{ width: '22%' }}>العلامات التجارية</th></tr></thead>
       <tbody>{part.map((g) => <tr key={g.key}>
@@ -297,64 +234,40 @@ export default function QuotationProfilePage() {
       </tr>)}</tbody>
     </table>
     {pi === sumPages.length - 1 && <div className="tot">
-      <div className="l2"><span>السعر الإجمالي{q.taxPercent ? ' (شامل الضريبة)' : ''}</span><b>{fmt(q.netTotal)} د.ع</b></div>
+      <div className="l2"><span>السعر الإجمالي{q.taxPercent ? ' (شامل الضريبة)' : ''}</span><b dir="ltr">{fmt(q.netTotal)} د.ع</b></div>
     </div>}
   </>))
 
-  // ٦. الضمان وما بعد البيع
+  // ٥. الضمانات وشنو نقدم بعد الخدمة
   const wLines = services.filter((s) => warranty(s.key)).map((s) => `${s.title}: ${warranty(s.key)}`)
   push(false, <>
-    <div className="sec">05 / الضمان وخدمات ما بعد البيع</div>
+    <div className="sec">03 / الضمان وخدمات ما بعد البيع</div>
     <h2>التزام يستمر بعد التسليم</h2>
     <div className="sub">الضمان والدعم وفق شروط كل منتج وعقد الخدمة، ولا تُدرج خدمات غير مشمولة بالعرض.</div>
-    <div style={{ display: 'flex', gap: '6mm', flex: 1, maxHeight: '118mm' }}>
-      <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3mm' }}>
-        <div className="feat"><h3>الضمان</h3><p>{wLines.length ? wLines.join(' • ') : 'مدة الضمان لكل جهاز حسب شروط الشركة المصنعة.'}</p></div>
-        <div className="feat"><h3>الدعم الفني</h3><p>استقبال طلبات الدعم عبر خدمة الزبائن 6007 وفق المدد المتفق عليها.</p></div>
-        <div className="feat"><h3>الصيانة الدورية</h3><p>زيارات وفحوص حسب الخطة أو الاشتراك المختار.</p></div>
-        <div className="feat"><h3>قطع الغيار والاستبدال</h3><p>حسب شروط الضمان وتوفر القطع ونطاق العقد.</p></div>
-      </div>
+    <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3mm', maxHeight: '118mm' }}>
+      <div className="feat"><h3>الضمان</h3><p>{wLines.length ? wLines.join(' • ') : 'مدة الضمان لكل جهاز حسب شروط الشركة المصنعة.'}</p></div>
+      <div className="feat"><h3>الدعم الفني</h3><p>استقبال طلبات الدعم عبر خدمة الزبائن 6007 وفق المدد المتفق عليها.</p></div>
+      <div className="feat"><h3>الصيانة الدورية</h3><p>زيارات وفحوص حسب الخطة أو الاشتراك المختار.</p></div>
+      <div className="feat"><h3>قطع الغيار والاستبدال</h3><p>حسب شروط الضمان وتوفر القطع ونطاق العقد.</p></div>
     </div>
   </>)
-
-  // ٦ب. ما بعد البيع من البروشور (إذا بالخدمة)
   withPages.forEach((sv) => pushImg(BROCHURE_PAGES[sv.key].after))
 
-  // ٧. منهجية التنفيذ
-  push(true, <>
-    <div className="sec">06 / منهجية التنفيذ</div>
-    <h2>من دراسة الاحتياج إلى التسليم</h2>
-    <div className="sub">خطوات واضحة، ومسؤوليات محددة، ومراجعة جودة حسب نطاق المشروع.</div>
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '3mm' }}>
-      {[['01', 'دراسة الموقع', 'تحديد احتياجات العميل والمتطلبات الفنية.'], ['02', 'التجهيز', 'اختيار الأجهزة والموديلات بعد اعتماد العرض.'],
-        ['03', 'التنفيذ', 'تركيب وتجهيز الخدمة ضمن النطاق المتفق عليه.'], ['04', 'الفحص والتسليم', 'مراجعة التشغيل والتسليم حسب بنود المشروع.']]
-        .map(([n, t, d]) => <div key={n} className="step"><div className="n">{n}</div><h3>{t}</h3><p>{d}</p></div>)}
-    </div>
-    <div className="hl">{profile.highlight || `ما يميز العرض: وضوح نطاق العمل • ملاءمة الحل للميزانية • قابلية التوسع حسب الاختيار • توثيق التسليم${q.duration ? ` • مدة التنفيذ: ${q.duration}` : ''}`}</div>
-  </>)
-
-  // ٨. أعمال مماثلة
-  withPages.forEach((sv) => pushImg(BROCHURE_PAGES[sv.key].works))
-  const noPages = services.filter((sv) => !BROCHURE_PAGES[sv.key])
-  if (noPages.length) chunk(noPages, 3).forEach((part) => push(false, <>
-    <div className="sec">07 / أعمال مماثلة</div>
-    <h2>خبرات وتطبيقات ذات صلة</h2>
-    <div className="sub">نماذج من أعمال الشركة في الخدمات المشمولة بهذا العرض.</div>
-    <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(part.length, 1)}, 1fr)` }}>
-      {part.map((s) => <div key={s.key} className="card" style={{ background: '#eaf2fd' }}>
-        {(() => { const src = once(s.work); return src ? <img src={src} alt="" style={{ height: '64mm' }} /> : null })()}
-        <div className="b"><h3>{s.title}</h3><p>{s.workCaption}</p>{work(s.key) && <p style={{ color: '#2d6cdf', fontWeight: 700, marginTop: '3mm' }}>{work(s.key)}</p>}</div>
-      </div>)}
-    </div>
+  // ٦. شنو راح تقدملك هاي الخدمة
+  chunk(services, 3).forEach((part) => push(true, <>
+    <div className="sec">04 / القيمة المقدمة</div>
+    <h2>{total === 1 ? 'ماذا ستقدم لك هذه المنظومة؟' : 'ماذا ستقدم لك هذه المنظومات؟'}</h2>
+    <div className="sub">تُشتق المخرجات من الأجهزة والبنود المدرجة فعلياً في العرض{q.duration ? ` — مدة التنفيذ: ${q.duration}` : ''}.</div>
+    {part.map((s) => <div key={s.key} className="row"><div className="t"><h3>{s.title}</h3><p>{s.value}</p></div></div>)}
   </>))
 
-  // ٩. تواصل معنا
+  // ٧. تواصل معنا / احجز الآن
   push(true, <>
-    <div className="sec">08 / تواصل معنا</div>
-    <h2>لنبدأ مشروعك معاً</h2>
-    <div className="sub">شركة الأماني للتجارة العامة | كربلاء المقدسة</div>
+    <div className="sec">05 / تواصل معنا</div>
+    <h2>احجز الآن — لنبدأ مشروعك معاً</h2>
+    <div className="sub">شركة الأماني للتجارة العامة | كربلاء المقدسة — هذا العرض صالح لغاية <bdi dir="ltr">{validity}</bdi></div>
     <div className="contact">
-      <div className="box"><h3>يسرنا الإجابة عن استفساراتكم</h3>
+      <div className="box"><h3>للحجز والاستفسار</h3>
         {CONTACT.map(([l, v]) => <div key={l} className="ln"><span>{l}</span><b dir="ltr">{v}</b></div>)}
       </div>
     </div>
