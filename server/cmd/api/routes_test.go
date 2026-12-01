@@ -9,7 +9,7 @@ import (
 // كل مسار بالنظام لازم إله فعل متعرّف بوصف عربي، والعام لازم يكون قليل ومقصود.
 func TestEveryRouteHasAnAction(t *testing.T) {
 	rt := core.NewRouter(nil, nil)
-	mount(rt, nil)
+	mount(rt, build(nil))
 	public := 0
 	for _, r := range rt.Routes() {
 		d, ok := core.Lookup(r.Action)

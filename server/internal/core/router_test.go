@@ -11,6 +11,7 @@ var (
 	tPublic   = Define(ActionDef{Code: "t.public", LabelAr: "عام للاختبار", Public: true})
 	tStaff    = Define(ActionDef{Code: "t.staff", LabelAr: "موظفين للاختبار"})
 	tSelf     = Define(ActionDef{Code: "t.self", LabelAr: "سجلاته هو للاختبار", Kinds: []Kind{Staff, Customer}, SelfOnly: true})
+	tOwner    = Define(ActionDef{Code: "t.owner", LabelAr: "للمالك بس للاختبار", OwnerOnly: true})
 	tCustomer = Define(ActionDef{Code: "t.customer", LabelAr: "زبائن للاختبار", Kinds: []Kind{Customer}})
 )
 
@@ -74,8 +75,16 @@ func TestRouterDecisions(t *testing.T) {
 
 	rt2 := NewRouter(allow{}, nil)
 	rt2.Handle("GET /api/v1/t/staff", tStaff, ok)
+	rt2.Handle("GET /api/v1/t/owner", tOwner, ok)
 	if got := call(rt2, "GET", "/api/v1/t/staff", staff); got != 200 {
 		t.Errorf("المحرك يسمح: %d", got)
+	}
+	// للمالك بس: حتى لو المحرك يسمح، غير المالك مرفوض
+	if got := call(rt2, "GET", "/api/v1/t/owner", staff); got != 404 {
+		t.Errorf("للمالك بس عبرها موظف: %d", got)
+	}
+	if got := call(rt2, "GET", "/api/v1/t/owner", owner); got != 200 {
+		t.Errorf("للمالك بس والمالك انرفض: %d", got)
 	}
 }
 

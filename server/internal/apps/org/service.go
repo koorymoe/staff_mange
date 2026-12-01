@@ -19,7 +19,23 @@ import (
 type Service struct {
 	DB  *sql.DB
 	Now func() time.Time
+	// Guard يقرر منو يگدر يعيّن بمنصب (المحرك: النطاق والرتبة). nil = المالك بس.
+	Guard AssignGuard
 }
+
+// AssignGuard ينكتب بتطبيق authz — هنا واجهة حتى ما يصير استيراد دائري.
+type AssignGuard interface {
+	CanAssign(ctx context.Context, by core.Actor, unitID string, rank int) (bool, error)
+}
+
+// Hooks تطبيقات ثانية تتعلق بالنسخ (authz ينقل أدوار المناصب والمنح بالوحدات).
+// تشتغل جوّا نفس المعاملة — فشلها يرجع كلشي.
+type VersionHook func(ctx context.Context, tx *sql.Tx, from, to string, today time.Time) error
+
+var (
+	CloneHooks    []VersionHook // بعد نسخ الوحدات والمناصب لمسودة
+	ActivateHooks []VersionHook // وقت التفعيل، قبل أرشفة القديمة
+)
 
 func New(db *sql.DB) *Service { return &Service{DB: db, Now: time.Now} }
 
@@ -157,8 +173,15 @@ func (s *Service) CreateVersion(ctx context.Context, by core.Actor, in NewVersio
 		if _, err := tx.ExecContext(ctx, `INSERT INTO org_units (version_id, type_code, code, name_ar) VALUES ($1, 'company', 'company', $2)`, id, root); err != nil {
 			return Version{}, translate(err)
 		}
-	} else if err := cloneInto(ctx, tx, in.CloneFrom, id); err != nil {
-		return Version{}, err
+	} else {
+		if err := cloneInto(ctx, tx, in.CloneFrom, id); err != nil {
+			return Version{}, err
+		}
+		for _, h := range CloneHooks {
+			if err := h(ctx, tx, in.CloneFrom, id, s.today()); err != nil {
+				return Version{}, err
+			}
+		}
 	}
 	if err := record(ctx, tx, by, ActManage, "org_version", id, map[string]any{"name": in.Name, "cloneFrom": in.CloneFrom}, ""); err != nil {
 		return Version{}, err
@@ -244,6 +267,11 @@ func (s *Service) Activate(ctx context.Context, by core.Actor, id string) (Activ
 		}
 		if res, err = transfer(ctx, tx, by, old.String, id, today, yesterday); err != nil {
 			return res, err
+		}
+		for _, h := range ActivateHooks {
+			if err := h(ctx, tx, old.String, id, today); err != nil {
+				return res, err
+			}
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE org_structure_versions SET status = 'archived', effective_to = $2 WHERE id = $1`, old.String, yesterday); err != nil {
 			return res, err
@@ -808,11 +836,12 @@ func (s *Service) Assign(ctx context.Context, by core.Actor, in NewAssignment) (
 		return "", uerr{Msg: "حساب الموظف موقوف"}
 	}
 	var posActive, unitActive, multi bool
-	var status string
+	var status, unitID string
+	var rank int
 	var from sql.NullTime
-	if err := tx.QueryRowContext(ctx, `SELECT p.active, u.active, p.allows_multiple, v.status, v.effective_from
+	if err := tx.QueryRowContext(ctx, `SELECT p.active, u.active, p.allows_multiple, v.status, v.effective_from, p.unit_id, p.authority_rank
 		FROM org_positions p JOIN org_units u ON u.id = p.unit_id JOIN org_structure_versions v ON v.id = p.version_id
-		WHERE p.id = $1 FOR SHARE OF p`, in.PositionID).Scan(&posActive, &unitActive, &multi, &status, &from); err != nil {
+		WHERE p.id = $1 FOR SHARE OF p`, in.PositionID).Scan(&posActive, &unitActive, &multi, &status, &from, &unitID, &rank); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return "", errNoPosition
 		}
@@ -828,6 +857,9 @@ func (s *Service) Assign(ctx context.Context, by core.Actor, in NewAssignment) (
 	case from.Valid && start.Before(from.Time):
 		return "", uerr{Msg: "البداية قبل تفعيل الهيكل الحالي (" + clock.Format(from.Time) + ")"}
 	}
+	if err := s.mayAssign(ctx, by, unitID, rank); err != nil {
+		return "", err
+	}
 	var id string
 	var note any
 	if in.Note != "" {
@@ -840,16 +872,43 @@ func (s *Service) Assign(ctx context.Context, by core.Actor, in NewAssignment) (
 	return id, s.finish(ctx, tx, by, ActAssign, "org_assignment", id, in)
 }
 
+// mayAssign المالك يعيّن بأي منصب. غيره: المحرك يقرر (نطاقه يغطي وحدة المنصب،
+// ورتبته ≥ رتبة المنصب). بلا محرك = المالك بس.
+func (s *Service) mayAssign(ctx context.Context, by core.Actor, unitID string, rank int) error {
+	if by.IsOwner {
+		return nil
+	}
+	if s.Guard == nil {
+		return httpx.NotFound{Msg: "الصفحة غير موجودة"}
+	}
+	ok, err := s.Guard.CanAssign(ctx, by, unitID, rank)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return uerr{Msg: "ما عندك صلاحية تعيين بهذا المنصب (خارج نطاقك أو أعلى من رتبتك)"}
+	}
+	return nil
+}
+
 func (s *Service) lockAssignment(ctx context.Context, tx *sql.Tx, by core.Actor, id string) (accountID string, start time.Time, end sql.NullTime, active bool, err error) {
-	err = tx.QueryRowContext(ctx, `SELECT account_id, start_date, end_date, active FROM org_position_assignments WHERE id = $1 FOR UPDATE`, id).
-		Scan(&accountID, &start, &end, &active)
+	var unitID string
+	var rank int
+	err = tx.QueryRowContext(ctx, `SELECT a.account_id, a.start_date, a.end_date, a.active, p.unit_id, p.authority_rank
+		FROM org_position_assignments a JOIN org_positions p ON p.id = a.position_id WHERE a.id = $1 FOR UPDATE OF a`, id).
+		Scan(&accountID, &start, &end, &active, &unitID, &rank)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = errNoAssign
 		return
 	}
-	if err == nil && accountID == by.ID {
-		err = uerr{Msg: "ماحد يغيّر تعيينه هو"}
+	if err != nil {
+		return
 	}
+	if accountID == by.ID {
+		err = uerr{Msg: "ماحد يغيّر تعيينه هو"}
+		return
+	}
+	err = s.mayAssign(ctx, by, unitID, rank)
 	return
 }
 

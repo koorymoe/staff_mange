@@ -68,6 +68,10 @@ func (rt *Router) guard(def ActionDef, h http.HandlerFunc) http.Handler {
 			h(w, r)
 			return
 		}
+		if def.OwnerOnly {
+			rt.deny(w, r, a, def.Code, "owner_only")
+			return
+		}
 		d := rt.authz.Authorize(r.Context(), a, def.Code, r)
 		if !d.Allow {
 			rt.deny(w, r, a, def.Code, d.Reason)

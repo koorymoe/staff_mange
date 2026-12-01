@@ -19,6 +19,10 @@ type ActionDef struct {
 	Kinds    []Kind // الأنواع المسموحة (موظف، زبون، وكيل، شريك). فاضي = موظف ووكيل
 	Public   bool   // بلا دخول أبداً — نادر ولازم يكون مقصود ومكتوب السبب بالوصف
 	SelfOnly bool   // على سجلاته هو بس: يعبر بلا محرك بعد فحص النوع، والمعالج لازم يفلتر بـActor.ID
+	// OwnerOnly للمالك بس — ماكو دور يفتحه (إدارة الصلاحيات نفسها، بناء الهيكل).
+	OwnerOnly bool
+	// GlobalOnly المحرك يقبل منحة «الشركة كلها» بس (أشياء ما إلها وحدة، مثل حسابات الموظفين).
+	GlobalOnly bool
 }
 
 var (
@@ -34,6 +38,15 @@ func Define(d ActionDef) Action {
 	}
 	if d.LabelAr == "" {
 		panic(fmt.Sprintf("core: الفعل %q بلا وصف عربي", d.Code))
+	}
+	if d.Public && (d.OwnerOnly || d.SelfOnly || d.GlobalOnly) {
+		panic(fmt.Sprintf("core: الفعل %q عام ومقيّد بنفس الوقت", d.Code))
+	}
+	if d.OwnerOnly && d.SelfOnly {
+		panic(fmt.Sprintf("core: الفعل %q للمالك ولسجلاته بنفس الوقت", d.Code))
+	}
+	if d.OwnerOnly {
+		d.Kinds = []Kind{Staff}
 	}
 	if len(d.Kinds) == 0 && !d.Public {
 		d.Kinds = []Kind{Staff, Agent}
