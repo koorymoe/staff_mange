@@ -27,25 +27,24 @@ const chunk = <T,>(xs: T[], n: number): T[][] => {
 const CSS = `
 .qb{direction:rtl;font-family:'Noto Kufi Arabic','Cairo',sans-serif;color:#0f1f3d}
 .qb *{box-sizing:border-box;margin:0;padding:0}
-/* (دازاي 12-01) كل الصفحات بنسبة غلاف الملف نفسه (2.83:1) — المولّدة والمأخوذة من البروشور.
-   333×118 مم حتى كتابة الصفحات المولّدة تطلع بحجم كتابة البروشور. */
-.qb .pg{width:333.3mm;height:117.9mm;position:relative;overflow:hidden;background:#f3f7fc;margin:0 auto 10mm;page-break-after:always;display:flex;flex-direction:column;padding:0 16mm}
+/* (دازاي 12-01) كل الصفحات A4 بالعرض — وسلايدات البروشور العريضة كل ثنين بصفحة وحدة */
+.qb .pg{width:297mm;height:210mm;position:relative;overflow:hidden;background:#f3f7fc;margin:0 auto 10mm;page-break-after:always;display:flex;flex-direction:column;padding:0 13mm}
 .qb .pg:last-child{page-break-after:auto}
 .qb .pg.dark{background:#071630;color:#fff}
 .qb .bar{position:absolute;top:0;left:0;right:0;height:2.6mm;background:#3d8bfd}
-.qb .hd{display:flex;justify-content:space-between;align-items:center;padding:4mm 0 2mm;border-bottom:1px solid #cfdcec;font-size:11pt;font-weight:700}
+.qb .hd{display:flex;justify-content:space-between;align-items:center;padding:7mm 0 3mm;border-bottom:1px solid #cfdcec;font-size:11pt;font-weight:700}
 .qb .dark .hd{border-color:#24406b}
 .qb .hd .en{font-family:'Noto Sans',sans-serif;font-size:9pt;color:#2d6cdf;letter-spacing:.3px}
 .qb .dark .hd .en{color:#8db8ff}
-.qb .sec{color:#2d6cdf;font-size:10pt;font-weight:700;margin-top:2.5mm}
+.qb .sec{color:#2d6cdf;font-size:10pt;font-weight:700;margin-top:6mm}
 .qb .dark .sec{color:#8db8ff}
-.qb h2{font-size:20pt;font-weight:800;margin:1mm 0 1mm;line-height:1.3}
-.qb .sub{font-size:10.5pt;color:#55657f;margin-bottom:3mm}
+.qb h2{font-size:25pt;font-weight:800;margin:2mm 0 2mm;line-height:1.35}
+.qb .sub{font-size:10.5pt;color:#55657f;margin-bottom:7mm}
 .qb .dark .sub{color:#b8c6dc}
-.qb .ft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #cfdcec;padding:2mm 0 3mm;font-size:9pt;color:#2d6cdf;font-weight:700;font-family:'Noto Sans','Noto Kufi Arabic',sans-serif}
+.qb .ft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #cfdcec;padding:3mm 0 5mm;font-size:9pt;color:#2d6cdf;font-weight:700;font-family:'Noto Sans','Noto Kufi Arabic',sans-serif}
 .qb .dark .ft{border-color:#24406b;color:#8db8ff}
 .qb .ft .mid{color:#6b7a92;font-weight:400;font-size:8pt}
-.qb .grid{display:grid;gap:4mm;flex:1;max-height:64mm}
+.qb .grid{display:grid;gap:3mm;flex:1;max-height:118mm}
 .qb .card{background:#fff;display:flex;flex-direction:column;overflow:hidden}
 .qb .dark .card{background:#0f2a52}
 .qb .card img{width:100%;object-fit:cover;display:block}
@@ -54,23 +53,23 @@ const CSS = `
 .qb .card h3{font-size:14pt;font-weight:800;margin-bottom:2.5mm}
 .qb .card p{font-size:10pt;color:#55657f;line-height:1.9}
 .qb .dark .card p{color:#c9d6ea}
-.qb .row{display:flex;gap:4mm;background:#0f2a52;margin-bottom:2.5mm;height:19mm}
-.qb .row .t{flex:1;padding:2.5mm 6mm;border-right:1.4mm solid #3d8bfd}
-.qb .row .t h3{font-size:13pt;margin-bottom:1mm}
-.qb .row .t p{font-size:10pt;color:#c9d6ea;line-height:1.6}
+.qb .row{display:flex;gap:4mm;background:#0f2a52;margin-bottom:3mm;height:36mm}
+.qb .row .t{flex:1;padding:5mm 6mm;border-right:1.4mm solid #3d8bfd}
+.qb .row .t h3{font-size:14pt;margin-bottom:3mm}
+.qb .row .t p{font-size:10.5pt;color:#c9d6ea;line-height:1.8}
 .qb .row img{width:62mm;height:100%;object-fit:cover}
 .qb .spec{font-size:9.5pt;color:#55657f;line-height:2}
 .qb .brand{font-family:'Noto Sans',sans-serif;color:#2d6cdf;font-weight:700;font-size:9.5pt;margin-bottom:2mm}
 .qb table{width:100%;border-collapse:separate;border-spacing:0 1.4mm;font-size:10pt}
-.qb th{background:#071630;color:#fff;padding:2mm 4mm;text-align:right;font-weight:700}
-.qb td{background:#fff;padding:1.2mm 4mm;color:#33445f;line-height:1.4;font-size:9pt}
+.qb th{background:#071630;color:#fff;padding:3.5mm 4mm;text-align:right;font-weight:700}
+.qb td{background:#fff;padding:1.6mm 4mm;color:#33445f;line-height:1.5}
 .qb tr:nth-child(even) td{background:#eaf2fd}
 .qb td.s{font-weight:800;color:#0f1f3d}
-.qb .tot{background:#071630;color:#fff;padding:3mm 6mm;margin-top:2mm}
+.qb .tot{background:#071630;color:#fff;padding:5mm 6mm;margin-top:3mm}
 .qb .tot .l1{font-size:10pt;color:#b8c6dc;border-bottom:1px solid #24406b;padding-bottom:3mm;margin-bottom:3mm}
 .qb .tot .l2{display:flex;justify-content:space-between;align-items:center;font-size:17pt;font-weight:800}
 .qb .tot .l2 b{color:#8db8ff;font-size:20pt}
-.qb .feat{background:#fff;padding:4mm 5mm;border-right:1.4mm solid #3d8bfd}
+.qb .feat{background:#fff;padding:5mm 6mm;border-right:1.4mm solid #3d8bfd}
 .qb .feat h3{font-size:14pt;margin-bottom:3mm}
 .qb .feat p{font-size:10pt;color:#55657f;line-height:1.9}
 .qb .step{background:#0f2a52;padding:6mm 5mm}
@@ -79,30 +78,31 @@ const CSS = `
 .qb .step p{font-size:10pt;color:#c9d6ea;line-height:1.9}
 .qb .hl{background:#16376a;padding:6mm 7mm;font-size:12pt;font-weight:800;margin-top:4mm}
 .qb .cover{flex-direction:row;padding:0;background:#071630;color:#fff}
-.qb .cover .ph{width:42%;border-left:2mm solid #3d8bfd;overflow:hidden}
+.qb .cover .ph{width:48%;border-left:2mm solid #3d8bfd;overflow:hidden}
 .qb .cover .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.qb .cover .tx{flex:1;padding:7mm 14mm;display:flex;flex-direction:column}
-.qb .cover .logo{height:16mm;width:auto;align-self:flex-start;object-fit:contain;margin-bottom:3mm}
+.qb .cover .tx{flex:1;padding:10mm 13mm;display:flex;flex-direction:column}
+.qb .cover .logo{height:20mm;width:auto;align-self:flex-start;object-fit:contain;margin-bottom:3mm}
 .qb .cover .en{font-family:'Noto Sans',sans-serif;font-size:9.5pt;color:#8db8ff;font-weight:700}
-.qb .cover .co{color:#8db8ff;font-size:15pt;font-weight:700;margin-top:14mm}
-.qb .cover h1{font-size:28pt;font-weight:800;line-height:1.3;margin:3mm 0 2mm}
-.qb .cover .tg{color:#8db8ff;font-size:14pt;font-weight:700;padding-bottom:4mm;border-bottom:1px solid #3a5a8a}
-.qb .cover dl{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3mm 8mm;margin-top:5mm;font-size:11.5pt}
+.qb .cover .co{color:#8db8ff;font-size:15pt;font-weight:700;margin-top:8mm}
+.qb .cover h1{font-size:34pt;font-weight:800;line-height:1.45;margin:6mm 0}
+.qb .cover .tg{color:#8db8ff;font-size:15pt;font-weight:700;padding-bottom:7mm;border-bottom:1px solid #3a5a8a}
+.qb .cover dl{display:grid;grid-template-columns:auto 1fr;gap:5mm 10mm;margin-top:8mm;font-size:12pt}
 .qb .cover dt{color:#8db8ff;font-weight:700}
-.qb .contact{display:flex;gap:6mm;flex:1;max-height:66mm}
+.qb .contact{display:flex;gap:6mm;flex:1;max-height:118mm}
 .qb .contact img{width:44%;object-fit:cover}
-.qb .contact .box{flex:1;background:#0f2a52;padding:4mm 8mm}
-.qb .contact h3{font-size:15pt;margin-bottom:2mm}
-.qb .contact .ln{display:flex;justify-content:space-between;border-top:1px solid #2c4c7c;padding:2.5mm 0;font-size:11pt}
+.qb .contact .box{flex:1;background:#0f2a52;padding:8mm}
+.qb .contact h3{font-size:18pt;margin-bottom:6mm}
+.qb .contact .ln{display:flex;justify-content:space-between;border-top:1px solid #2c4c7c;padding:4.5mm 0;font-size:11pt}
 .qb .contact .ln b{font-family:'Noto Sans',sans-serif;font-size:13pt}
 .qb .muted{color:#9aa8bd}
-.qb .info{display:flex;flex-wrap:wrap;gap:2mm 8mm;background:#eaf2fd;padding:2mm 5mm;margin-bottom:2.5mm;font-size:10pt}
+.qb .info{display:flex;flex-wrap:wrap;gap:3mm 8mm;background:#eaf2fd;padding:3mm 5mm;margin-bottom:4mm;font-size:10.5pt}
 .qb .info b{color:#2d6cdf}
 /* (12-01) صفحات ملف البروشورات المعتمد — صورة كاملة بمقاسها العريض */
-.qb .pg.wide{padding:0;background:#071630}
-.qb .pg.wide img{width:100%;height:100%;object-fit:contain;display:block}
+.qb .pg.wide{width:297mm;height:105mm;padding:0;background:#071630}
+.qb .pg.pair img{width:100%;height:50%;object-fit:contain;display:block}
+.qb .pg.pair img + img{border-top:1.5mm solid #fff}
 @media print{.qb .pg{margin:0}}
-.qb-screen{zoom:0.9}
+
 `
 
 const FONT_LINK = 'https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;700;800&family=Noto+Sans:wght@400;700&display=swap'
@@ -161,6 +161,7 @@ export default function QuotationProfilePage() {
   const Head = () => <div className="hd"><span>شركة الأماني &nbsp;|&nbsp; بروشور عرض السعر الأولي</span><span className="en">AL AMANI / PROJECT PROPOSAL</span></div>
   const Foot = ({ n }: { n: number }) => <div className="ft"><span>ALAMANI.IQ</span><span className="mid">عرض رقم {q.quotationNumber}</span><span style={{ direction: 'ltr' }}>{String(n).padStart(2, '0')} / {String(pageNo).padStart(2, '0')}</span></div>
   const push = (dark: boolean, body: ReactNode) => {
+    flushImgs()
     pageNo += 1
     const n = pageNo
     pages.push(<div key={n} className={`pg${dark ? ' dark' : ''}`}><div className="bar" /><Head />{body}<Foot n={n} /></div>)
@@ -175,11 +176,20 @@ export default function QuotationProfilePage() {
   }
   // صفحة من ملف البروشورات المعتمد كما هي
   const shownPages = new Set<number>()
+  // (دازاي 12-01) «كل ثنين من هذن الزغار يصيرن سلايد واحد»: صفحات البروشور تنجمع ثنين ثنين بصفحة وحدة
+  let pending: number[] = []
+  const flushImgs = () => {
+    for (let i = 0; i < pending.length; i += 2) {
+      const pair = pending.slice(i, i + 2)
+      pageNo += 1
+      pages.push(<div key={`p${pair.join('-')}`} className="pg pair">{pair.map((n) => <img key={n} src={pageImg(n)} alt="" />)}</div>)
+    }
+    pending = []
+  }
   const pushImg = (nums: number[] | undefined) => (nums ?? []).forEach((num) => {
     if (shownPages.has(num)) return
     shownPages.add(num)
-    pageNo += 1
-    pages.push(<div key={`p${num}`} className="pg wide"><img src={pageImg(num)} alt="" /></div>)
+    pending.push(num)
   })
   const withPages = services.filter((s) => BROCHURE_PAGES[s.key])
 
@@ -224,7 +234,7 @@ export default function QuotationProfilePage() {
     <div className="sub">تصميم وتجهيز وتنفيذ ودعم فني حسب نطاق المشروع.</div>
     <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(part.length, 1)}, 1fr)` }}>
       {part.map((s) => <div key={s.key} className="card" style={{ background: '#eaf2fd' }}>
-        {(() => { const src = once(s.work); return src ? <img src={src} alt="" style={{ height: '30mm' }} /> : null })()}
+        {(() => { const src = once(s.work); return src ? <img src={src} alt="" style={{ height: '62mm' }} /> : null })()}
         <div className="b"><div className="tag">{s.tag}</div><h3>{s.title}</h3><p>{s.short}</p>
           <div className="spec" style={{ marginTop: '1mm', columns: 2 }}>{s.products.map((x) => <div key={x}>• {x}</div>)}</div></div>
       </div>)}
@@ -245,7 +255,7 @@ export default function QuotationProfilePage() {
   </div>
 
   // ٤. السعر — الأجهزة والماركات لكل خدمة، والسعر الإجمالي بس من عرض السعر
-  const sumPages = chunk(svcGroups, 2)
+  const sumPages = chunk(svcGroups, 3)
   sumPages.forEach((part, pi) => push(false, <>
     <div className="sec">02 / البراندات والسعر</div>
     <h2>عرض السعر الأولي</h2>
@@ -270,7 +280,7 @@ export default function QuotationProfilePage() {
     <div className="sec">03 / الضمان وخدمات ما بعد البيع</div>
     <h2>التزام يستمر بعد التسليم</h2>
     <div className="sub">الضمان والدعم وفق شروط كل منتج وعقد الخدمة، ولا تُدرج خدمات غير مشمولة بالعرض.</div>
-    <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '3mm', maxHeight: '64mm' }}>
+    <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3mm', maxHeight: '118mm' }}>
       <div className="feat"><h3>الضمان</h3><p>{wLines.length ? wLines.join(' • ') : 'مدة الضمان لكل جهاز حسب شروط الشركة المصنعة.'}</p></div>
       <div className="feat"><h3>الدعم الفني</h3><p>استقبال طلبات الدعم عبر خدمة الزبائن 6007 وفق المدد المتفق عليها.</p></div>
       <div className="feat"><h3>الصيانة الدورية</h3><p>زيارات وفحوص حسب الخطة أو الاشتراك المختار.</p></div>
@@ -316,7 +326,7 @@ export default function QuotationProfilePage() {
     const d = f.contentDocument!
     d.open()
     d.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>بروشور عرض السعر ${q.quotationNumber}</title><base href="${window.location.origin}/">
-<link href="${FONT_LINK}" rel="stylesheet"><style>@page{size:333.3mm 117.9mm;margin:0}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}${CSS}</style></head>
+<link href="${FONT_LINK}" rel="stylesheet"><style>@page{size:A4 landscape;margin:0}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}${CSS}</style></head>
 <body><div class="qb">${html}</div></body></html>`)
     d.close()
     setPrinting(true)
