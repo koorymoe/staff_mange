@@ -3,6 +3,7 @@ import type { OrgPerson } from '../org'
 import { orgDeskAllowed } from '../orgDeskAccess'
 import type { Employee, EmployeeRole } from '../api'
 import { hasGpsSkill, isAdminOrOwner } from '../session'
+import { canUseQuotations } from '../utils/quotationAccess'
 
 // ═══ شجرة القائمة ومنو يشوف شنو ═══
 //
@@ -1525,6 +1526,8 @@ export function isPathAllowed(path: string, ctx: NavContext): boolean | null {
     return orgDeskAllowed(ctx.employee, ctx.orgMemberships, target.split('/')[3])
   }
   if (target === '/') return null
+  // صفحات عرض السعر الداخلية (جديد، تعديل، بروشور، مشاريع) — نفس حارس الخادم.
+  if (target.startsWith('/quotations/')) return canUseQuotations(ctx.employee, ctx.permissions)
   const role = ctx.employee?.role
   let found = false
   let allowed = false

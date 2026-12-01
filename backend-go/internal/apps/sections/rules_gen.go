@@ -1108,25 +1108,25 @@ func rules() map[string]map[core.Action]core.Rule {
 			}("يعدّل /api/quality-follow-ups/{id}/monitor-verdict (المراقب)"),
 		},
 		"quotation_annex_templates": {
-			"quotation_annex_templates.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/quotation-annex-templates (الدخول — الفحص بالمعالج + طبقة: allowQuotationOrDelegate)"),
+			"quotation_annex_templates.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/quotation-annex-templates (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
 			"quotation_annex_templates.put_root": func(l string) core.Rule { return any_(l) }("يعدّل /api/quotation-annex-templates (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
 		},
 		"quotation_by_project": {
 			"quotation_by_project.get_by_projectid": func(l string) core.Rule { return any_(l) }("يقرا /api/quotation-by-project/{projectId} (الدخول — الفحص بالمعالج)"),
 		},
 		"quotation_terms": {
-			"quotation_terms.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/quotation-terms (الدخول — الفحص بالمعالج + طبقة: allowQuotationOrDelegate)"),
+			"quotation_terms.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/quotation-terms (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
 			"quotation_terms.put_root": func(l string) core.Rule { return any_(l) }("يعدّل /api/quotation-terms (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
 		},
 		"quotations": {
-			"quotations.post_by_id_images_pick": func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotations/{id}/images/pick (الدخول — الفحص بالمعالج + طبقة: allowQuotationOrDelegate)"),
+			"quotations.post_by_id_images_pick": func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotations/{id}/images/pick (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
 			"quotations.delete_by_id":           func(l string) core.Rule { return admin(l) }("يشيل /api/quotations/{id} (مدير النظام)"),
 			"quotations.get_by_id":              func(l string) core.Rule { return any_(l) }("يقرا /api/quotations/{id} (الدخول — الفحص بالمعالج)"),
 			"quotations.get_by_id_versions":     func(l string) core.Rule { return any_(l) }("يقرا /api/quotations/{id}/versions (الدخول — الفحص بالمعالج)"),
 			"quotations.get_root":               func(l string) core.Rule { return any_(l) }("يقرا /api/quotations (الدخول — الفحص بالمعالج)"),
-			"quotations.post_root":              func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotations (الدخول — الفحص بالمعالج + طبقة: allowQuotationOrDelegate)"),
-			"quotations.put_by_id_profile":      func(l string) core.Rule { return any_(l) }("يحفظ بروشور العرض الأولي /api/quotations/{id}/profile (الدخول — الفحص بالمعالج + طبقة: allowQuotationOrDelegate)"),
-			"quotations.put_by_id":              func(l string) core.Rule { return any_(l) }("يعدّل /api/quotations/{id} (الدخول — الفحص بالمعالج + طبقة: allowQuotationOrDelegate)"),
+			"quotations.post_root":              func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotations (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
+			"quotations.put_by_id_profile":      func(l string) core.Rule { return any_(l) }("يحفظ بروشور العرض الأولي /api/quotations/{id}/profile (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
+			"quotations.put_by_id":              func(l string) core.Rule { return any_(l) }("يعدّل /api/quotations/{id} (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
 		},
 		"remote_hours": {
 			"remote_hours.delete_by_id": func(l string) core.Rule {
@@ -1530,14 +1530,14 @@ func rules() map[string]map[core.Action]core.Rule {
 			}("ينفّذ /api/workplace-issues (المراقب)"),
 		},
 		"work_type_images": {
-			"work_type_images.get_root":     func(l string) core.Rule { return any_(l) }("يقرا /api/work-type-images (الدخول + طبقة: allowQuotationOrDelegate)"),
-			"work_type_images.post_root":    func(l string) core.Rule { return any_(l) }("ينفّذ /api/work-type-images (الدخول + طبقة: allowQuotationOrDelegate)"),
-			"work_type_images.delete_by_id": func(l string) core.Rule { return any_(l) }("يشيل /api/work-type-images/{id} (الدخول + طبقة: allowQuotationOrDelegate)"),
+			"work_type_images.get_root":     func(l string) core.Rule { return any_(l) }("يقرا /api/work-type-images (الدخول + طبقة: requireQuotationAccess)"),
+			"work_type_images.post_root":    func(l string) core.Rule { return any_(l) }("ينفّذ /api/work-type-images (الدخول + طبقة: requireQuotationAccess)"),
+			"work_type_images.delete_by_id": func(l string) core.Rule { return any_(l) }("يشيل /api/work-type-images/{id} (الدخول + طبقة: requireQuotationAccess)"),
 		},
 		"quotation_templates": {
-			"quotation_templates.get_root":       func(l string) core.Rule { return any_(l) }("يقرا /api/quotation-templates (الدخول + طبقة: allowQuotationOrDelegate)"),
-			"quotation_templates.post_root":      func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotation-templates (الدخول + طبقة: allowQuotationOrDelegate)"),
-			"quotation_templates.post_by_id_use": func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotation-templates/{id}/use (الدخول + طبقة: allowQuotationOrDelegate)"),
+			"quotation_templates.get_root":       func(l string) core.Rule { return any_(l) }("يقرا /api/quotation-templates (الدخول + طبقة: requireQuotationAccess)"),
+			"quotation_templates.post_root":      func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotation-templates (الدخول + طبقة: requireQuotationAccess)"),
+			"quotation_templates.post_by_id_use": func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotation-templates/{id}/use (الدخول + طبقة: requireQuotationAccess)"),
 		},
 		"solar_inquiries": {
 			"solar_inquiries.get_root":                 func(l string) core.Rule { return any_(l) }("يقرا /api/solar-inquiries (الدخول — الفحص بالمعالج)"),

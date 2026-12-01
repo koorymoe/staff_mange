@@ -25,6 +25,10 @@ export default function StoreToolsPage() {
   const [giveFor, setGiveFor] = useState<OnDemandTool | null>(null)
   const [giveTo, setGiveTo] = useState('')
   const [giveNote, setGiveNote] = useState('')
+  // تعديل الاسم والأعداد
+  const [editFor, setEditFor] = useState<OnDemandTool | null>(null)
+  const [edit, setEdit] = useState({ name: '', total: '', available: '' })
+  const [editErr, setEditErr] = useState('')
 
   const load = () => {
     api.getOnDemandTools().then(setTools).catch((e) => setErr(e instanceof Error ? e.message : 'تعذر جلب الأدوات'))
@@ -38,6 +42,27 @@ export default function StoreToolsPage() {
   const run = async (fn: () => Promise<unknown>, ok?: string) => {
     setBusy(true); setErr('')
     try { await fn(); load(); if (ok) notify(ok) } catch (e) { setErr(e instanceof Error ? e.message : 'تعذر الحفظ') } finally { setBusy(false) }
+  }
+
+  const saveEdit = async () => {
+    if (!editFor) return
+    const name = edit.name.trim()
+    const total = Number(edit.total)
+    const available = Number(edit.available)
+    if (name.length < 2) return setEditErr('اكتب اسم الأداة')
+    if (!edit.total.trim() || !edit.available.trim() || ![total, available].every((n) => Number.isInteger(n) && n >= 0)) return setEditErr('الأعداد لازم تكون صحيحة ومو أقل من صفر')
+    if (available > total) return setEditErr('«بالمخزن هسه» ما يصير أكثر من «الكل»')
+    // نرسل الي تغيّر بس — حتى ما نطمس عدد تغيّر بتسليم أو ترجيع بهالأثناء
+    const data: Partial<OnDemandTool> = {}
+    if (name !== editFor.name) data.name = name
+    if (total !== editFor.totalQuantity) data.totalQuantity = total
+    if (available !== editFor.availableQuantity) data.availableQuantity = available
+    if (Object.keys(data).length === 0) return setEditFor(null)
+    setBusy(true); setEditErr('')
+    try {
+      await api.updateOnDemandTool(editFor.id, data)
+      setEditFor(null); load(); notify('انحفظ التعديل ✅', 'success')
+    } catch (e) { setEditErr(e instanceof Error ? e.message : 'تعذر الحفظ') } finally { setBusy(false) }
   }
 
   const shown = tools.filter((t) => !q.trim() || t.name.includes(q.trim()))
@@ -95,11 +120,15 @@ export default function StoreToolsPage() {
                       </span>
                     ))}
                   </td>
-                  <td className="p-3 whitespace-nowrap">
+                  <td className="p-3 sm:whitespace-nowrap">
+                    <div className="flex flex-col gap-1 sm:flex-row">
                     <button disabled={busy || t.availableQuantity <= 0} onClick={() => { setGiveFor(t); setGiveTo(''); setGiveNote('') }}
-                      className="ml-1 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40">🤝 انطي موظف</button>
+                      className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40">🤝 انطي موظف</button>
                     <button disabled={busy} onClick={() => { setAddFor(t); setAddQty('1') }}
                       className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">➕ زيد العدد</button>
+                    <button disabled={busy} onClick={() => { setEditFor(t); setEdit({ name: t.name, total: String(t.totalQuantity), available: String(t.availableQuantity) }); setEditErr('') }}
+                      className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">✏️ تعديل</button>
+                    </div>
                   </td>
                 </tr>
               )
@@ -132,6 +161,28 @@ export default function StoreToolsPage() {
               <button disabled={busy || !(Number(addQty) > 0)} onClick={() => run(() => api.addStockIntake({ toolId: addFor.id, quantity: Math.round(Number(addQty)) })).then(() => setAddFor(null))}
                 className="flex-1 rounded-xl bg-[#0f2040] py-2 text-sm font-bold text-white disabled:opacity-40">ضيف للمخزن</button>
               <button onClick={() => setAddFor(null)} className="rounded-xl border border-slate-300 px-4 text-sm">إلغاء</button>
+            </div>
+        </Modal>
+      )}
+
+      {editFor && (
+        <Modal title={<>✏️ تعديل «{editFor.name}»</>} onClose={() => setEditFor(null)} size="sm" busy={busy}>
+            <label className="mt-3 block text-xs font-bold text-slate-500">اسم الأداة
+              <input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </label>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <label className="block text-xs font-bold text-slate-500">الكل
+                <input type="number" min={0} value={edit.total} onChange={(e) => setEdit({ ...edit, total: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </label>
+              <label className="block text-xs font-bold text-slate-500">بالمخزن هسه
+                <input type="number" min={0} value={edit.available} onChange={(e) => setEdit({ ...edit, available: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </label>
+            </div>
+            {editErr && <p className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{editErr}</p>}
+            <div className="mt-4 flex gap-2">
+              <button disabled={busy} onClick={() => void saveEdit()}
+                className="flex-1 rounded-xl bg-[#0f2040] py-2 text-sm font-bold text-white disabled:opacity-40">حفظ</button>
+              <button disabled={busy} onClick={() => setEditFor(null)} className="rounded-xl border border-slate-300 px-4 text-sm">إلغاء</button>
             </div>
         </Modal>
       )}
