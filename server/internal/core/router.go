@@ -59,7 +59,7 @@ func (rt *Router) guard(def ActionDef, h http.HandlerFunc) http.Handler {
 			return
 		}
 		// «سجلاته هو بس»: أي داخل من النوع الصحيح يعبر، والمعالج يفلتر بـActor.ID.
-		if def.SelfOnly {
+		if def.SelfOnly || def.Authenticated {
 			h(w, r)
 			return
 		}

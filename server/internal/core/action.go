@@ -21,6 +21,9 @@ type ActionDef struct {
 	SelfOnly bool   // على سجلاته هو بس: يعبر بلا محرك بعد فحص النوع، والمعالج لازم يفلتر بـActor.ID
 	// OwnerOnly للمالك بس — ماكو دور يفتحه (إدارة الصلاحيات نفسها، بناء الهيكل).
 	OwnerOnly bool
+	// Authenticated أي داخل من الأنواع المسموحة يعبر بلا محرك — للبيانات المرجعية بس
+	// (المحافظات، أنواع الخدمات…). ممنوع على أي شي بيه بيانات ناس أو فلوس.
+	Authenticated bool
 	// GlobalOnly المحرك يقبل منحة «الشركة كلها» بس (أشياء ما إلها وحدة، مثل حسابات الموظفين).
 	GlobalOnly bool
 }
@@ -41,6 +44,9 @@ func Define(d ActionDef) Action {
 	}
 	if d.Public && (d.OwnerOnly || d.SelfOnly || d.GlobalOnly) {
 		panic(fmt.Sprintf("core: الفعل %q عام ومقيّد بنفس الوقت", d.Code))
+	}
+	if d.Authenticated && (d.Public || d.OwnerOnly || d.SelfOnly || d.GlobalOnly) {
+		panic(fmt.Sprintf("core: الفعل %q «أي داخل» ومقيّد بنفس الوقت", d.Code))
 	}
 	if d.OwnerOnly && d.SelfOnly {
 		panic(fmt.Sprintf("core: الفعل %q للمالك ولسجلاته بنفس الوقت", d.Code))
