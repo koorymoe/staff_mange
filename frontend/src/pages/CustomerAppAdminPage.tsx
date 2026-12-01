@@ -21,7 +21,7 @@ const KIND: Record<Promo['kind'], string> = { offer: '🎁 عرض', work: '🏗�
 const empty = { kind: 'offer' as Promo['kind'], title: '', body: '', serviceId: '', active: true, ord: 0, discountPercent: '' }
 
 export default function CustomerAppAdminPage() {
-  const [tab, setTab] = useState<'content' | 'services' | 'branches' | 'ratings' | 'accounts'>('content')
+  const [tab, setTab] = useState<'content' | 'services' | 'branches' | 'ratings' | 'accounts' | 'partners'>('content')
   const [promos, setPromos] = useState<Promo[] | null>(null)
   const [services, setServices] = useState<Service[]>([])
   const [edit, setEdit] = useState<(typeof empty & { id?: string }) | null>(null)
@@ -86,7 +86,7 @@ export default function CustomerAppAdminPage() {
       <MailStatus />
 
       <div className="inline-flex gap-1.5 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm">
-        {([['content', '🎁 العروض والأعمال'], ['services', '🛠️ الخدمات بالتطبيق'], ['branches', '🏢 الفروع'], ['ratings', '⭐ التقييمات'], ['accounts', '👥 الزبائن ومحادثاتهم']] as const).map(([k, l]) => (
+        {([['content', '🎁 العروض والأعمال'], ['services', '🛠️ الخدمات بالتطبيق'], ['branches', '🏢 الفروع'], ['ratings', '⭐ التقييمات'], ['accounts', '👥 الزبائن ومحادثاتهم'], ['partners', '📰 شركاء البروشور']] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`rounded-xl px-4 py-2 text-xs font-extrabold ${tab === k ? 'bg-[#0f2040] text-white' : 'text-slate-600'}`}>{l}</button>
         ))}
       </div>
@@ -128,6 +128,7 @@ export default function CustomerAppAdminPage() {
       {tab === 'services' && <ServicesTab />}
       {tab === 'branches' && <BranchesTab />}
       {tab === 'ratings' && <RatingsTab />}
+      {tab === 'partners' && <PartnersTab />}
 
       {tab === 'accounts' && (
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -362,6 +363,67 @@ function MailStatus() {
         <input dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} placeholder="email@example.com" className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm" />
         <button disabled={busy || !to.includes('@')} onClick={test} className="rounded-xl bg-[#0f2040] px-4 py-1.5 text-sm font-bold text-white disabled:opacity-50">{busy ? '…' : '✉️ إرسال إيميل تجربة'}</button>
         {res && <span className={`text-xs font-bold ${res.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{res.msg}</span>}
+      </div>
+    </div>
+  )
+}
+
+// ═══ (دازاي 12-01) شركاء البروشور: مفتاح لكل شريك يرسل حجوزات «بانتظار التثبيت» ═══
+interface Partner { id: string; name: string; keyHint: string; active: boolean; bookings: number; createdAt: string; lastUsedAt: string | null }
+function PartnersTab() {
+  const [rows, setRows] = useState<Partner[] | null>(null)
+  const [name, setName] = useState('')
+  const [newKey, setNewKey] = useState<string | null>(null)
+  const [msg, setMsg] = useState('')
+  const load = useCallback(() => { apiRequest<Partner[]>('/customer-app/partners').then(setRows).catch((e) => { setMsg(e.message); setRows([]) }) }, [])
+  useEffect(() => { load() }, [load])
+  const create = async () => {
+    if (!name.trim()) return
+    try {
+      const r = await apiRequest<{ key: string }>('/customer-app/partners', { method: 'POST', body: JSON.stringify({ name }) })
+      setNewKey(r.key); setName(''); load()
+    } catch (e) { setMsg(e instanceof Error ? e.message : 'خطأ') }
+  }
+  const toggle = async (p: Partner) => {
+    if (p.active && !(await askConfirm(`توقف مفتاح «${p.name}»؟ البروشور مالته يبطل يرسل حجوزات (تكدر ترجعه).`))) return
+    await apiRequest(`/customer-app/partners/${p.id}`, { method: 'PUT', body: JSON.stringify({ active: !p.active }) }).catch((e) => setMsg(e.message))
+    load()
+  }
+  return (
+    <div className="space-y-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <p className="text-sm text-slate-600">كل شريك ياخذ مفتاح. البروشور مالته يرسل الحجز وينزل عدنا بـ«بانتظار التثبيت» باسم المصدر «📰 بروشور». المفتاح ما يقرا أي بيانات من النظام — بس يسجّل حجز ويشوف أسماء الخدمات. الشرح الكامل للمبرمج بملف docs/partner-booking-api.md.</p>
+        <div className="mt-3 flex gap-2">
+          <input className={inp} placeholder="اسم الشريك (مثلاً: بروشور أحمد)" value={name} onChange={(e) => setName(e.target.value)} />
+          <button onClick={create} className="shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">+ مفتاح جديد</button>
+        </div>
+        {msg && <p className="mt-2 text-sm text-rose-600">{msg}</p>}
+        {newKey && (
+          <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">
+            <p className="font-bold text-amber-800">⚠️ انسخ المفتاح هسه — ما راح ينعرض مرة ثانية:</p>
+            <code dir="ltr" className="mt-2 block break-all rounded bg-white p-2 text-xs">{newKey}</code>
+            <button onClick={() => { navigator.clipboard.writeText(newKey).catch(swallow) }} className="mt-2 rounded-lg border border-amber-400 px-3 py-1 text-xs font-bold">📋 نسخ</button>
+          </div>
+        )}
+      </div>
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <table className="w-full min-w-[600px] text-sm">
+          <thead className="bg-slate-50 text-xs text-slate-500"><tr>{['الشريك', 'المفتاح', 'حجوزات', 'آخر استعمال', 'الحالة', ''].map((h, i) => <th key={i} className="p-3 text-right">{h}</th>)}</tr></thead>
+          <tbody>
+            {rows === null ? <tr><td colSpan={6} className="p-4 text-center text-slate-400">جاري التحميل…</td></tr>
+              : rows.length === 0 ? <tr><td colSpan={6} className="p-4 text-center text-slate-400">ماكو شركاء بعد</td></tr>
+              : rows.map((p) => (
+                <tr key={p.id} className="border-t border-slate-100">
+                  <td className="p-3 font-bold">{p.name}</td>
+                  <td className="p-3" dir="ltr"><code className="text-xs">bp_{p.keyHint}</code></td>
+                  <td className="p-3">{p.bookings}</td>
+                  <td className="p-3 text-slate-500">{p.lastUsedAt ? new Date(p.lastUsedAt).toLocaleString('ar-IQ') : '—'}</td>
+                  <td className="p-3">{p.active ? <span className="text-emerald-700">✅ شغّال</span> : <span className="text-slate-400">⏸️ موقوف</span>}</td>
+                  <td className="p-3"><button onClick={() => toggle(p)} className={p.active ? BTN_DANGER_SOFT : 'rounded-lg border px-3 py-1 text-xs'}>{p.active ? 'إيقاف' : 'تشغيل'}</button></td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
       </div>
     </div>
   )

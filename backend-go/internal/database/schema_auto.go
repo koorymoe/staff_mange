@@ -828,6 +828,26 @@ func autoMigrations() []Migration {
 			ALTER TABLE "ReworkScan" ADD CONSTRAINT "ReworkScan_claimId_fkey" FOREIGN KEY ("claimId") REFERENCES "ReworkClaim"(id) ON DELETE SET NULL;
 		`,
 		},
+		{
+			Version: "0554_booking_partner",
+			SQL: `
+			ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "partnerId" text;
+			CREATE TABLE IF NOT EXISTS "BookingPartner" (
+	"id" text NOT NULL,
+	"name" text NOT NULL,
+	"keyHash" text NOT NULL,
+	"keyHint" text NOT NULL,
+	"active" boolean DEFAULT true NOT NULL,
+	"createdById" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"lastUsedAt" timestamp with time zone,
+	"bookings" integer DEFAULT 0 NOT NULL
+);
+			ALTER TABLE "BookingPartner" ADD CONSTRAINT "BookingPartner_pkey" PRIMARY KEY (id);
+			ALTER TABLE "BookingPartner" ADD CONSTRAINT "BookingPartner_keyHash_key" UNIQUE ("keyHash");
+			ALTER TABLE "Booking" ADD CONSTRAINT "Booking_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "BookingPartner"(id) ON DELETE SET NULL;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }
