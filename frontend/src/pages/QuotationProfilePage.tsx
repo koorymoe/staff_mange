@@ -8,7 +8,7 @@ import { api, fileUrl, type Quotation } from '../api'
 import { numIQ as fmt } from '../utils/format'
 import { notify } from '../ui/notify'
 import {
-  BROCHURES, BROCHURE_BY_KEY, BROCHURE_PAGES, COMPANY_PAGES, pageImg, brochureAsset, brandOfItem, detectServices, type BrochureProfile, type BrochureService,
+  BROCHURES, BROCHURE_BY_KEY, BROCHURE_PAGES, COMPANY_PAGES, pageImg, brandOfItem, detectServices, type BrochureProfile, type BrochureService,
 } from '../utils/brochures'
 
 const CONTACT = [
@@ -168,6 +168,14 @@ export default function QuotationProfilePage() {
     const n = pageNo
     pages.push(<div key={n} className={`pg${dark ? ' dark' : ''}`}><div className="bar" /><Head />{body}<Foot n={n} /></div>)
   }
+  // (دازاي 12-01) «الصور ماريدهن يتكررن ولا صور خدمة مو مشمولة»: كل صورة تطلع مرة وحدة بالبروفايل،
+  // والثانية ترجع null فالبطاقة تطلع بلا صورة. وماكو صور عامة (الضمان والتواصل) من خدمة ثانية.
+  const usedImgs = new Set<string>()
+  const once = (src?: string | null) => {
+    if (!src || usedImgs.has(src)) return null
+    usedImgs.add(src)
+    return src
+  }
   // صفحة من ملف البروشورات المعتمد كما هي
   const shownPages = new Set<number>()
   const pushImg = (nums: number[] | undefined) => (nums ?? []).forEach((num) => {
@@ -181,11 +189,16 @@ export default function QuotationProfilePage() {
 
   // ١. الغلاف
   pageNo += 1
-  const coverImgs = services.slice(0, 3)
+  // صور الغلاف: من الخدمات الي ماإلها صفحات بالملف (صفحاتها ما تتكرر)، وإذا ماكو — غلاف الشركة (ص١) بداله
+  let coverImgs = services.filter((x) => !BROCHURE_PAGES[x.key]).slice(0, 3).map((x) => ({ key: x.key, cover: x.cover }))
+  if (!coverImgs.length) {
+    coverImgs = [{ key: 'company', cover: pageImg(COMPANY_PAGES[0]) }]
+    shownPages.add(COMPANY_PAGES[0])
+  }
   pages.push(
     <div key="cover" className="pg cover">
       <div className="ph" style={{ gridTemplateColumns: coverImgs.length >= 3 ? '1fr 1fr' : '1fr', gridTemplateRows: coverImgs.length >= 2 ? '1.6fr 1fr' : '1fr' }}>
-        {coverImgs.map((s, i) => <img key={s.key} src={s.cover} alt="" style={i === 0 && coverImgs.length >= 3 ? { gridColumn: '1 / 3' } : undefined} />)}
+        {coverImgs.map((s, i) => { const src = once(s.cover); return src ? <img key={s.key} src={src} alt="" style={i === 0 && coverImgs.length >= 3 ? { gridColumn: '1 / 3' } : undefined} /> : null })}
       </div>
       <div className="tx">
         <div className="en">AL AMANI / ENGINEERING SOLUTIONS</div>
@@ -213,7 +226,7 @@ export default function QuotationProfilePage() {
     <div className="sub">الخدمات المشمولة في هذا العرض، كما وردت في بروشورات الخدمات المعتمدة.</div>
     <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(part.length, 1)}, 1fr)` }}>
       {part.map((s) => <div key={s.key} className="card" style={{ background: '#eaf2fd' }}>
-        <img src={s.cover} alt="" style={{ height: '62mm' }} />
+        {(() => { const src = once(BROCHURE_PAGES[s.key] ? null : s.gearImg); return src ? <img src={src} alt="" style={{ height: '62mm' }} /> : null })()}
         <div className="b"><div className="tag">{s.tag}</div><h3>{s.title}</h3><p>{s.short}</p></div>
       </div>)}
     </div>
@@ -232,7 +245,7 @@ export default function QuotationProfilePage() {
     <div className="sec">02 / القيمة المقدمة</div>
     <h2>{total === 1 ? 'ماذا ستقدم لك هذه المنظومة؟' : 'ماذا ستقدم لك هذه المنظومات؟'}</h2>
     <div className="sub">تُشتق المخرجات من الأجهزة والبنود المدرجة فعلياً في العرض.</div>
-    {part.map((s) => <div key={s.key} className="row"><div className="t"><h3>{s.title}</h3><p>{s.value}</p></div><img src={s.cover} alt="" /></div>)}
+    {part.map((s) => <div key={s.key} className="row"><div className="t"><h3>{s.title}</h3><p>{s.value}</p></div></div>)}
   </>))
 
   // ٣ب. الماركات والمنتجات من البروشور
@@ -249,7 +262,7 @@ export default function QuotationProfilePage() {
         const shown = items.slice(0, 3)
         const imgSrc = items.find((it) => it.imageBase64)?.imageBase64
         return <div key={s.key} className="card" style={{ background: '#eaf2fd' }}>
-          <img src={imgSrc ? fileUrl(imgSrc, 480) : s.gearImg} alt="" style={{ height: '50mm', background: '#fff', objectFit: imgSrc ? 'contain' : 'cover' }} />
+          {(() => { const src = imgSrc ? fileUrl(imgSrc, 480) : once(BROCHURE_PAGES[s.key] ? null : s.gearImg); return src ? <img src={src} alt="" style={{ height: '50mm', background: '#fff', objectFit: imgSrc ? 'contain' : 'cover' }} /> : null })()}
           <div className="b">
             <h3>{s.gear}</h3>
             <div className="brand">{brands.join(' / ')}</div>
@@ -303,7 +316,6 @@ export default function QuotationProfilePage() {
         <div className="feat"><h3>الصيانة الدورية</h3><p>زيارات وفحوص حسب الخطة أو الاشتراك المختار.</p></div>
         <div className="feat"><h3>قطع الغيار والاستبدال</h3><p>حسب شروط الضمان وتوفر القطع ونطاق العقد.</p></div>
       </div>
-      <img src={brochureAsset('after-sales.jpg')} alt="" style={{ width: '34%', objectFit: 'cover' }} />
     </div>
   </>)
 
@@ -332,7 +344,7 @@ export default function QuotationProfilePage() {
     <div className="sub">نماذج من أعمال الشركة في الخدمات المشمولة بهذا العرض.</div>
     <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(part.length, 1)}, 1fr)` }}>
       {part.map((s) => <div key={s.key} className="card" style={{ background: '#eaf2fd' }}>
-        <img src={s.work} alt="" style={{ height: '64mm' }} />
+        {(() => { const src = once(s.work); return src ? <img src={src} alt="" style={{ height: '64mm' }} /> : null })()}
         <div className="b"><h3>{s.title}</h3><p>{s.workCaption}</p>{work(s.key) && <p style={{ color: '#2d6cdf', fontWeight: 700, marginTop: '3mm' }}>{work(s.key)}</p>}</div>
       </div>)}
     </div>
@@ -345,9 +357,8 @@ export default function QuotationProfilePage() {
     <div className="sub">شركة الأماني للتجارة العامة | كربلاء المقدسة</div>
     <div className="contact">
       <div className="box"><h3>يسرنا الإجابة عن استفساراتكم</h3>
-        {CONTACT.map(([l, v]) => <div key={l} className="ln"><span>{l}</span><b>{v}</b></div>)}
+        {CONTACT.map(([l, v]) => <div key={l} className="ln"><span>{l}</span><b dir="ltr">{v}</b></div>)}
       </div>
-      <img src={brochureAsset('contact.jpg')} alt="" />
     </div>
   </>)
 
