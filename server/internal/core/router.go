@@ -58,6 +58,11 @@ func (rt *Router) guard(def ActionDef, h http.HandlerFunc) http.Handler {
 			rt.deny(w, r, a, def.Code, "kind")
 			return
 		}
+		// «سجلاته هو بس»: أي داخل من النوع الصحيح يعبر، والمعالج يفلتر بـActor.ID.
+		if def.SelfOnly {
+			h(w, r)
+			return
+		}
 		// المالك يعبر — بس على موظف (مو زبون ولا وكيل)، والفعل موجود أصلاً
 		if a.Kind == Staff && a.IsOwner {
 			h(w, r)

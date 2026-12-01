@@ -44,7 +44,13 @@ internal/apps/<app>/
 ## ═══ الفحص قبل أي رفع على v2 ═══
 
 ```
-cd server && gofmt -l . && go vet ./... && go test -p 1 -count=1 ./...
+cd server && gofmt -l . && go vet ./...
+TEST_DATABASE_URL='postgres://…/v2test?sslmode=disable' go test -p 1 -count=1 ./...
+#   ⚠️ v2test قاعدة مخصصة للاختبار — تنمسح كلها بكل اختبار. بلا TEST_DATABASE_URL اختبارات القاعدة تتخطى.
+
+# التشغيل المحلي:
+DATABASE_URL='postgres://…/v2dev?sslmode=disable' JWT_SECRET=<32 حرف أو أكثر> \
+  OWNER_USERNAME=… OWNER_PASSWORD=… go run ./cmd/api        # المنفذ 4100
 cd web && npx tsc --noEmit && npx eslint . && npm run build      # من تنبني الواجهة
 ```
 
@@ -52,7 +58,7 @@ cd web && npx tsc --noEmit && npx eslint . && npm run build      # من تنبن
 
 | منو | المهمة الحالية | يسلّم |
 |---|---|---|
-| **ناروتو** | النواة (خلصت)، بعدها التطبيقات: `accounts` → `audit` → `org` → `authz` (المحرك الحقيقي) → `profile` → `geo` | كل تطبيق ويا اختباراته |
+| **ناروتو** | النواة ✅ و`accounts` ✅ و`audit` ✅، بعدها: `org` → `authz` (المحرك الحقيقي) → `profile` → `geo` | كل تطبيق ويا اختباراته |
 | **ناروتو** | جرد مخرجات النظام الحالي | `docs/OUTPUTS.md` |
 | **ساسكي** | نظام التصميم بـ`web/`: الألوان والوضع الليلي بالمتغيرات، والمكونات (جدول، فورم، بطاقة، نافذة، زر، قائمة)، وسجل الصفحات `pages.ts`، والقائمة الدائرية للبروفايل. **بلا بيانات حقيقية** لحد ما ينبني الـAPI | صفحة عرض للمكونات |
 | **لوفي** | تصميم فريق الوكلاء (PLAN §٩هـ): الأحداث اللي يحتاجها كل وكيل، والأفعال اللي يحتاجها، والتلقائي مقابل الاقتراح | `docs/AGENTS-AI.md` |

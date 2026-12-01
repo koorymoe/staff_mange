@@ -10,6 +10,7 @@ import (
 var (
 	tPublic   = Define(ActionDef{Code: "t.public", LabelAr: "عام للاختبار", Public: true})
 	tStaff    = Define(ActionDef{Code: "t.staff", LabelAr: "موظفين للاختبار"})
+	tSelf     = Define(ActionDef{Code: "t.self", LabelAr: "سجلاته هو للاختبار", Kinds: []Kind{Staff, Customer}, SelfOnly: true})
 	tCustomer = Define(ActionDef{Code: "t.customer", LabelAr: "زبائن للاختبار", Kinds: []Kind{Customer}})
 )
 
@@ -39,6 +40,8 @@ func TestRouterDecisions(t *testing.T) {
 	rt.Handle("GET /api/v1/t/public", tPublic, ok)
 	rt.Handle("GET /api/v1/t/staff", tStaff, ok)
 	rt.Handle("GET /api/v1/t/customer", tCustomer, ok)
+	rt.Handle("GET /api/v1/t/self", tSelf, ok)
+	agent := &Actor{Kind: Agent, ID: "a1"}
 
 	staff := &Actor{Kind: Staff, ID: "e1"}
 	owner := &Actor{Kind: Staff, ID: "o", IsOwner: true}
@@ -55,14 +58,18 @@ func TestRouterDecisions(t *testing.T) {
 		{"زبون على مسار موظفين = 404", "/api/v1/t/staff", cust, 404},
 		{"المالك ما يعبر لمسار زبائن", "/api/v1/t/customer", owner, 404},
 		{"زبون بلا محرك = مرفوض", "/api/v1/t/customer", cust, 404},
+		{"سجلاته هو: موظف يعبر بلا محرك", "/api/v1/t/self", staff, 200},
+		{"سجلاته هو: زبون يعبر", "/api/v1/t/self", cust, 200},
+		{"سجلاته هو: نوع مو مسموح = 404", "/api/v1/t/self", agent, 404},
+		{"سجلاته هو: بلا دخول = 401", "/api/v1/t/self", nil, 401},
 	}
 	for _, c := range cases {
 		if got := call(rt, "GET", c.path, c.a); got != c.want {
 			t.Errorf("%s: %d، المتوقع %d", c.name, got, c.want)
 		}
 	}
-	if rec.n != 4 {
-		t.Errorf("الرفض المسجل %d، المتوقع 4", rec.n)
+	if rec.n != 5 {
+		t.Errorf("الرفض المسجل %d، المتوقع 5", rec.n)
 	}
 
 	rt2 := NewRouter(allow{}, nil)
