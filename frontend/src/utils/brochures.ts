@@ -36,7 +36,7 @@ export const BROCHURES: BrochureService[] = [
     gear: 'أجهزة الشبكة',
     products: ['أجهزة التوجيه والتحكم', 'نقاط الوصول اللاسلكية', 'مبدلات الشبكة والطاقة', 'الخزائن والكابلات والألياف'],
     brands: ['Huawei', 'TP-Link', 'Omada', 'Ubiquiti', 'MikroTik', 'Cisco', 'Yeastar', 'Fanvil', 'Grandstream', 'Panasonic', 'BlueStorm', 'Morrell'],
-    keywords: ['شبك', 'سويج', 'سويتش', 'switch', 'راوتر', 'router', 'اكسس', 'access point', 'وايرلس', 'wifi', 'واي فاي', 'كيبل شبك', 'cat6', 'cat 6', 'كات', 'ريك', 'rack', 'باتش', 'patch', 'فايبر', 'fiber', 'الياف', 'بدالة', 'pbx', 'هاتف', 'تلفون', 'نانو', 'nano', 'omada', 'mikrotik', 'ubiquiti', 'unifi'],
+    keywords: ['راوتر', 'router', 'اكسس', 'access point', 'وايرلس', 'wifi', 'واي فاي', 'فايبر', 'fiber', 'الياف', 'بدالة', 'pbx', 'نانو', 'nano', 'omada', 'mikrotik', 'ubiquiti', 'unifi', 'شبكة انترنت', 'شبكات'],
     cover: img('network', 'cover'), work: img('network', 'work'), gearImg: img('network', 'gear'),
     workCaption: 'تمديد وتنظيم البنية الشبكية وتجهيز الخزائن ونقاط الوصول.',
   },
@@ -102,7 +102,7 @@ export const BROCHURES: BrochureService[] = [
     gear: 'ألواح الطاقة الشمسية',
     products: ['ألواح الطاقة الشمسية', 'محولات الطاقة Inverter', 'بطاريات التخزين', 'هياكل التثبيت والحماية'],
     brands: ['LONGi', 'Jinko', 'Deye', 'Huawei', 'Growatt', 'SRNE'],
-    keywords: ['شمس', 'solar', 'لوح', 'panel', 'انفرتر', 'inverter', 'عاكس', 'longi', 'jinko', 'deye', 'growatt', 'srne', 'ليثيوم', 'lithium', 'بطارية', 'هيكل', 'منظومة'],
+    keywords: ['شمسي', 'شمسية', 'solar', 'الواح شمسية', 'لوح شمسي', 'panel', 'انفرتر', 'inverter', 'عاكس', 'longi', 'jinko', 'deye', 'growatt', 'srne', 'ليثيوم', 'lithium'],
     cover: brochureAsset('v2/p05.jpg'), work: brochureAsset('v2/p22.jpg'), gearImg: brochureAsset('v2/p17.jpg'),
     workCaption: 'تنفيذ منظومات الطاقة الشمسية للمنازل والمنشآت.',
   },
@@ -113,7 +113,7 @@ export const BROCHURES: BrochureService[] = [
     gear: 'تجهيزات المنزل الذكي',
     products: ['مفاتيح ووحدات إضاءة ذكية', 'وحدات تحكم بالتكييف', 'أقفال ومقابض ذكية', 'محركات ستائر وحساسات'],
     brands: ['Sonoff', 'Tuya', 'Aqara', 'Mi Home'],
-    keywords: ['ذكي', 'smart', 'sonoff', 'tuya', 'aqara', 'ستار', 'ستائر', 'curtain', 'سمارت', 'زيجبي', 'zigbee'],
+    keywords: ['منزل ذكي', 'بيت ذكي', 'smart home', 'مفتاح ذكي', 'smart switch', 'sonoff', 'tuya', 'aqara', 'ستائر', 'curtain', 'زيجبي', 'zigbee', 'سمارت هوم'],
     cover: brochureAsset('v2/p32.jpg'), work: brochureAsset('v2/p41.jpg'), gearImg: brochureAsset('v2/p40.jpg'),
     workCaption: 'تجهيز منازل ذكية بتحكم موحد وسيناريوهات تشغيل.',
   },
@@ -173,6 +173,8 @@ export function brandOfItem(it: Pick<QuotationItem, 'productName' | 'modelName' 
 export interface BrochureProfile {
   /** الخدمات بترتيبها — فاضي = تلقائي من البنود */
   services?: string[]
+  /** (12-01) المستخدم غيّر الخدمات بإيده — بلاه الخدمات تلقائية من البنود (الحفظ القديم ما يغلب) */
+  manual?: boolean
   warranty?: Record<string, string>
   works?: Record<string, string>
   /** نص الخطوات المميزة أسفل منهجية التنفيذ */
@@ -180,8 +182,28 @@ export interface BrochureProfile {
 }
 
 /** الخدمات حسب البنود: ترتيب ظهورها بالعرض، وكل بند بخدمته. */
+// (دازاي 12-01) «عرض كاميرات يطلع بيه شبكات وطاقة»: ملحقات الشبكة (سويچ، كيبل، ريك، PoE) جزء من
+// المنظومة الي بالعرض — تنحسب «شبكات» بس إذا العرض كله شبكات أو بيه جهاز شبكة أساسي (راوتر، أكسس…).
+// والبند الي ما تعرّف على خدمة (تكاليف تسليك وتنصيب…) يروح للخدمة الرئيسية، ما يفتح خدمة.
+const NET_ACCESSORY = ['سويج', 'سويچ', 'سويتش', 'switch', 'poe', 'hub', 'كيبل', 'cable', 'cat6', 'cat 6', 'ريك', 'rack', 'باتش', 'patch', 'شبكة', 'شبك', 'hdmi', 'كونكتر', 'connector']
+function isNetAccessory(it: Pick<QuotationItem, 'productName' | 'modelName' | 'specs'>): boolean {
+  const t = norm(`${it.productName} ${it.modelName ?? ''} ${it.specs ?? ''}`)
+  return NET_ACCESSORY.some((k) => t.includes(norm(k)))
+}
+
 export function detectServices(items: QuotationItem[]): { order: string[]; byItem: (string | null)[] } {
-  const byItem = items.map(serviceOfItem)
+  const raw = items.map(serviceOfItem)
+  // الخدمة الرئيسية = الأكبر مبلغاً من الخدمات المعرّفة
+  const amount = new Map<string, number>()
+  raw.forEach((k, i) => { if (k) amount.set(k, (amount.get(k) ?? 0) + (items[i].totalPrice || 0)) })
+  const main = [...amount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+  const byItem = raw.map((k, i) => {
+    // UPS ويا منظومة ثانية = ملحق إلها (بطارية الكاميرات)، مو خدمة «طاقة احتياطية» لحالها
+    if (k === 'backup' && main && main !== 'backup') return main
+    if (k) return k
+    if (isNetAccessory(items[i])) return main ?? 'network'
+    return main
+  })
   const order: string[] = []
   for (const k of byItem) if (k && !order.includes(k)) order.push(k)
   return { order, byItem }

@@ -121,14 +121,14 @@ export default function QuotationProfilePage() {
 
   const detected = useMemo(() => detectServices(q?.items ?? []), [q])
   const services: BrochureService[] = useMemo(() => {
-    const keys = profile.services?.length ? profile.services : detected.order
+    const keys = profile.manual && profile.services?.length ? profile.services : detected.order
     return keys.map((k) => BROCHURE_BY_KEY[k]).filter(Boolean)
-  }, [profile.services, detected.order])
+  }, [profile.manual, profile.services, detected.order])
 
   if (!q) return <div style={{ padding: 24 }}>جاري التحميل…</div>
 
   const keys = services.map((s) => s.key)
-  const setKeys = (k: string[]) => setProfile({ ...profile, services: k })
+  const setKeys = (k: string[]) => setProfile({ ...profile, services: k, manual: true })
   const toggle = (k: string) => setKeys(keys.includes(k) ? keys.filter((x) => x !== k) : [...keys, k])
   const move = (i: number, d: number) => {
     const k = [...keys]; const j = i + d
@@ -402,7 +402,9 @@ export default function QuotationProfilePage() {
           <button type="button" disabled={saving} onClick={save} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: '#16a34a', color: '#fff', opacity: saving ? 0.6 : 1 }}>{saving ? 'جاري الحفظ…' : '💾 حفظ'}</button>
           <button type="button" disabled={printing} onClick={print} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: 'linear-gradient(135deg,#1d4ed8,#3d8bfd)', color: '#fff', boxShadow: '0 4px 14px rgba(29,78,216,.35)', opacity: printing ? 0.7 : 1 }}>{printing ? 'جاري التجهيز…' : '🖨️ طباعة / حفظ PDF'}</button>
         </div>
-        <div style={{ fontSize: 13, marginBottom: 6 }}>الخدمات (تلقائي من البنود — اضغط لإضافة أو شيل، والأسهم للترتيب):</div>
+        <div style={{ fontSize: 13, marginBottom: 6 }}>الخدمات {profile.manual ? '(اخترتها بإيدك)' : '(تلقائي من مواد العرض)'} — اضغط لإضافة أو شيل، والأسهم للترتيب
+          {profile.manual && <button type="button" onClick={() => setProfile({ ...profile, services: [], manual: false })} style={{ marginInlineStart: 8, padding: '2px 10px', borderRadius: 999, border: '1px solid #3d8bfd', background: 'transparent', cursor: 'pointer' }}>↺ رجّع تلقائي</button>}
+        </div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
           {BROCHURES.map((b) => <button key={b.key} type="button" onClick={() => toggle(b.key)}
             style={{ padding: '4px 10px', borderRadius: 999, border: '1px solid #3d8bfd', background: keys.includes(b.key) ? '#3d8bfd' : 'transparent', color: keys.includes(b.key) ? '#fff' : 'inherit', cursor: 'pointer' }}>{b.title}</button>)}
