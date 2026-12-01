@@ -1,0 +1,853 @@
+package database
+
+// ═══ تحديثات مولّدة من الموديلات (🏴‍☠️ ون بيس 11-10) ═══
+// لا تكتب هنا بإيدك: عدّل الموديل بـinternal/models، وشغّل
+//
+//	DATABASE_URL=… go run ./cmd/makemigration -name وصف_قصير
+//
+// والأداة تضيف التحديث هنا. الحذف أو تغيير شي موجود ما يتولّد — يطلع تنبيه وينتظر موافقة.
+func autoMigrations() []Migration {
+	return []Migration{
+		{
+			Version: "0471_admin_edit_log",
+			SQL: `
+			CREATE SEQUENCE IF NOT EXISTS "AdminEditLog_id_seq";
+			CREATE TABLE IF NOT EXISTS "AdminEditLog" (
+	"id" bigint DEFAULT nextval('"AdminEditLog_id_seq"'::regclass) NOT NULL,
+	"tableName" text NOT NULL,
+	"action" text NOT NULL,
+	"rowKey" jsonb NOT NULL,
+	"before" jsonb,
+	"after" jsonb,
+	"byId" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "AdminEditLog" ADD CONSTRAINT "AdminEditLog_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "AdminEditLog_table_idx" ON public."AdminEditLog" USING btree ("tableName", "createdAt" DESC);
+			ALTER SEQUENCE "AdminEditLog_id_seq" OWNED BY "AdminEditLog"."id";
+		`,
+		},
+		{
+			Version: "0487_permission_revoke",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PermissionRevoke" (
+	"employeeId" text NOT NULL,
+	"permission" text NOT NULL,
+	"revokedById" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "PermissionRevoke" ADD CONSTRAINT "PermissionRevoke_pkey" PRIMARY KEY ("employeeId", permission);
+			ALTER TABLE "PermissionRevoke" ADD CONSTRAINT "PermissionRevoke_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+		`,
+		},
+		{
+			Version: "0488_add_matrix_order",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "MatrixOrder" (
+	"id" text NOT NULL,
+	"actorId" text NOT NULL,
+	"text" text NOT NULL,
+	"status" text DEFAULT 'PROPOSED'::text NOT NULL,
+	"actions" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"reply" text,
+	"createdAt" timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	"doneAt" timestamp without time zone
+);
+			ALTER TABLE "MatrixOrder" ADD CONSTRAINT "MatrixOrder_pkey" PRIMARY KEY (id);
+			ALTER TABLE "MatrixOrder" ADD CONSTRAINT "MatrixOrder_actorId_fkey" FOREIGN KEY ("actorId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+		`,
+		},
+		{
+			Version: "0489_employee_off_system_work",
+			SQL: `
+			ALTER TABLE "Employee" ADD COLUMN IF NOT EXISTS "offSystemWork" boolean DEFAULT false NOT NULL;
+		`,
+		},
+		{
+			Version: "0491_project_waiting_customer",
+			SQL: `
+			ALTER TABLE "Project" ADD COLUMN IF NOT EXISTS "waitingCustomerSince" timestamp without time zone;
+			ALTER TABLE "Project" ADD COLUMN IF NOT EXISTS "waitingCustomerNote" text;
+			ALTER TABLE "Project" ADD COLUMN IF NOT EXISTS "waitingCustomerById" text;
+		`,
+		},
+		{
+			Version: "0492_seed_once",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "SeedOnce" (
+	"key" text NOT NULL,
+	"doneAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "SeedOnce" ADD CONSTRAINT "SeedOnce_pkey" PRIMARY KEY (key);
+		`,
+		},
+		{
+			Version: "0493_delete_log",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "DeleteLog" (
+	"id" text NOT NULL,
+	"tableName" text NOT NULL,
+	"rowId" text NOT NULL,
+	"actorId" text,
+	"route" text NOT NULL,
+	"data" jsonb NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "DeleteLog" ADD CONSTRAINT "DeleteLog_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "DeleteLog_table_row_idx" ON public."DeleteLog" USING btree ("tableName", "rowId");
+		`,
+		},
+		{
+			Version: "0494_booking_assignment_seen",
+			SQL: `
+			ALTER TABLE "BookingAssignment" ADD COLUMN IF NOT EXISTS "seenAt" timestamp with time zone;
+		`,
+		},
+		{
+			Version: "0495_training_curriculum_audiences",
+			SQL: `
+			ALTER TABLE "TrainingCurriculum" ADD COLUMN IF NOT EXISTS "audiences" text[];
+		`,
+		},
+		{
+			Version: "0496_training_curriculum_assignees",
+			SQL: `
+			ALTER TABLE "TrainingCurriculum" ADD COLUMN IF NOT EXISTS "assignees" text[];
+		`,
+		},
+		{
+			Version: "0500_wa_conversation_inbound",
+			SQL: `
+			ALTER TABLE "WaConversation" ADD COLUMN IF NOT EXISTS "inbound" boolean DEFAULT false NOT NULL;
+		`,
+		},
+		{
+			// (دازاي 11-16) «ما أتقيّم من قبل البشر — بس ماتركس يقرا تقاريري ويقيّمني»
+			Version: "0501_employee_ai_only_rating",
+			SQL: `
+			ALTER TABLE "Employee" ADD COLUMN IF NOT EXISTS "aiOnlyRating" boolean DEFAULT false NOT NULL;
+		`,
+		},
+		{
+			// (دازاي 11-16) «غيرنه دوره… الاشعارات القديمه بعدها ضاهره اله — لازم تضهرله بس
+			// الاشعارات الجديدة، وهاي طبقها ع كل واحد يتغير دوره». تريگر على Employee: أي تغيير
+			// بالدور أو علامة الليدر — من أي شاشة — يختم roleChangedAt، وقائمة الإشعارات
+			// وعدّادها يعرضن بس الي بعده. القديم ما ينحذف (يبقى بالقاعدة)، بس ما يطلع.
+			Version: "0502_employee_role_changed_at",
+			SQL: `
+			ALTER TABLE "Employee" ADD COLUMN IF NOT EXISTS "roleChangedAt" timestamp without time zone;
+			CREATE OR REPLACE FUNCTION employee_role_changed() RETURNS trigger AS $fn$
+			BEGIN
+				IF NEW.role IS DISTINCT FROM OLD.role OR NEW."isLeader" IS DISTINCT FROM OLD."isLeader" THEN
+					NEW."roleChangedAt" := CURRENT_TIMESTAMP;
+				END IF;
+				RETURN NEW;
+			END
+			$fn$ LANGUAGE plpgsql;
+			DROP TRIGGER IF EXISTS employee_role_changed_trg ON "Employee";
+			CREATE TRIGGER employee_role_changed_trg BEFORE UPDATE ON "Employee"
+				FOR EACH ROW EXECUTE FUNCTION employee_role_changed();
+		`,
+		},
+		{
+			// (دازاي 11-16) «التقييم حسب كل دور»: التريگر يحفظ الدور القبلي ويا تاريخ التغيير، حتى
+			// تقييم الشهر ينقسم: الدور القديم لحد roleChangedAt، والجديد من بعده.
+			Version: "0503_employee_prev_role",
+			SQL: `
+			ALTER TABLE "Employee" ADD COLUMN IF NOT EXISTS "prevRole" text;
+			ALTER TABLE "Employee" ADD COLUMN IF NOT EXISTS "prevIsLeader" boolean;
+			CREATE OR REPLACE FUNCTION employee_role_changed() RETURNS trigger AS $fn$
+			BEGIN
+				IF NEW.role IS DISTINCT FROM OLD.role OR NEW."isLeader" IS DISTINCT FROM OLD."isLeader" THEN
+					NEW."roleChangedAt" := CURRENT_TIMESTAMP;
+					NEW."prevRole" := OLD.role::text;
+					NEW."prevIsLeader" := OLD."isLeader";
+				END IF;
+				RETURN NEW;
+			END
+			$fn$ LANGUAGE plpgsql;
+		`,
+		},
+		{
+			// (دازاي 11-16) تقي تغيّر دوره (إداري الكوادر ← فني ليدر) قبل ما ينبني التريگر —
+			// دازاي: «اعتمد تاريخ اليوم». بداية ١٦ تشرين الثاني بتوقيت بغداد = 21:00 UTC من ١٥.
+			Version: "0504_data_role_change_taqi",
+			SQL: `
+			UPDATE "Employee" SET "roleChangedAt" = '2026-11-15 21:00:00', "prevRole" = 'HR_COORDINATOR', "prevIsLeader" = false
+			WHERE name = 'تقي يوسف عبيد' AND "roleChangedAt" IS NULL AND role::text = 'TECHNICIAN';
+		`,
+		},
+		{
+			// (11-17 — طلب ماتركس لإداري الكميات) «تذكير على طلبات المواد المعلّقة الي طال عمرها»
+			Version: "0505_procurement_reminded_at",
+			SQL: `
+			ALTER TABLE "ProcurementRequest" ADD COLUMN IF NOT EXISTS "remindedAt" timestamp without time zone;
+		`,
+		},
+		{
+			// (دازاي 11-17) «أسعار اشتراك GPS تدخل بالتجديد»: كل طلب تجديد ياخذ سعر نوعه وقت الطلب.
+			Version: "0506_gps_renewal_price",
+			SQL: `
+			ALTER TABLE "GpsRenewalRequest" ADD COLUMN IF NOT EXISTS price double precision;
+		`,
+		},
+		{
+			// (بلاغ #50 — دازاي 11-18، خيار B) الحجز ينفتح للمنسّق من «تجهيز المنتجات» —
+			// المشاريع الي هسه بالتجهيز ينفتح حجزها هم (الجديدة يفتحها الكود).
+			Version: "0507_data_project_prepare_unlock",
+			SQL: `
+			UPDATE "Booking" b SET "projectExecutionAt" = now(), "updatedAt" = now()
+			FROM "Project" p
+			WHERE p."bookingId" = b.id AND p.stage = '5. تجهيز المنتجات' AND b."projectExecutionAt" IS NULL;
+		`,
+		},
+		{
+			// (دازاي 11-18) التدريب ما يحبس الموظف عن شغله: المدير يجدول وقت يومي (بغداد HH:MM)
+			// يطلعله بيه تنبيه التدريب، وبقية الوقت يشتغل عادي.
+			Version: "0508_employee_training_window",
+			SQL: `
+			ALTER TABLE "Employee" ADD COLUMN IF NOT EXISTS "trainingFrom" text;
+			ALTER TABLE "Employee" ADD COLUMN IF NOT EXISTS "trainingTo" text;
+		`,
+		},
+		{
+			// (دازاي 11-18 — التقييم الجديد للفني) السلبي ما ينحسب إلا بعد تأكيد المسؤول:
+			// تقييم الليدر السيء ← مدير الإدارة/نائبه؛ المشكلة الوظيفية ← منو الغلطان؛
+			// نقص العدّة بعد الشغل ← إداري الكميات يگول «مبرَّر».
+			Version: "0509_score_review",
+			SQL: `
+			ALTER TABLE "CrewRating" ADD COLUMN IF NOT EXISTS "reviewStatus" text;
+			ALTER TABLE "CrewRating" ADD COLUMN IF NOT EXISTS "reviewedById" text;
+			ALTER TABLE "CrewRating" ADD COLUMN IF NOT EXISTS "reviewedAt" timestamp with time zone;
+			ALTER TABLE "WorkplaceIssue" ADD COLUMN IF NOT EXISTS "faultEmployeeId" text;
+			ALTER TABLE "WorkplaceIssue" ADD COLUMN IF NOT EXISTS "faultDecided" boolean NOT NULL DEFAULT false;
+			ALTER TABLE "WorkplaceIssue" ADD COLUMN IF NOT EXISTS "faultById" text;
+			ALTER TABLE "WorkplaceIssue" ADD COLUMN IF NOT EXISTS "faultAt" timestamp with time zone;
+			ALTER TABLE "BookingAfterInventory" ADD COLUMN IF NOT EXISTS "justifiedById" text;
+			ALTER TABLE "BookingAfterInventory" ADD COLUMN IF NOT EXISTS "justifiedAt" timestamp with time zone;
+		`,
+		},
+		{
+			// (دازاي 11-18 — تقييم الليدر) الوقت القياسي لكل خدمة: ماتركس يحسبه من الشغل الفعلي،
+			// والمالك/مدير النظام يگدر يعدّله. صف هنا = تعديل يدوي يغلب المحسوب.
+			Version: "0510_service_standard_time",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "ServiceStandardTime" (
+				"serviceId" text PRIMARY KEY REFERENCES "Service"(id) ON DELETE CASCADE,
+				minutes integer NOT NULL CHECK (minutes BETWEEN 5 AND 1440),
+				"setById" text,
+				"setAt" timestamp with time zone NOT NULL DEFAULT now()
+			);
+		`,
+		},
+		{
+			Version: "0511_training_match_items",
+			SQL: `
+			ALTER TABLE "TrainingMatch" ADD COLUMN IF NOT EXISTS "items" text[] DEFAULT '{}'::text[] NOT NULL;
+		`,
+		},
+		{
+			// (دازاي 11-19) «هوه يومية ينعاد الشغل مالته نفسه شلون تأخر يوم؟» — واجب يومي 🔁
+			// بالخطة ما إله موعد ولا «متأخر»: درجته من نقاط ماتركس لشغل صاحبه بالشهر.
+			Version: "0511_org_plan_item_recurring",
+			SQL: `
+			ALTER TABLE "OrgPlanItem" ADD COLUMN IF NOT EXISTS recurring boolean NOT NULL DEFAULT false;
+		`,
+		},
+		{
+			// البنود الحالية الي مكتوب بيها إنها كل يوم، وبنود مدير سلاسل التوريد لهالشهر (دازاي 11-19 «كلها يومية»)
+			Version: "0512_data_plan_items_recurring",
+			SQL: `
+			UPDATE "OrgPlanItem" SET recurring = true
+			WHERE NOT recurring AND (title ~ '(كل يوم|يومي|يومياً|يومية|اليوم واليوم التالي)'
+			   OR "ownerId" IN (SELECT id FROM "Employee" WHERE name = 'علي اركان حسين')
+			      AND "planId" IN (SELECT id FROM "OrgPlan" WHERE period = '2026-11'));
+		`,
+		},
+		{
+			// (دازاي 11-19) «البشر ميكدرون يقيموني لان شغلي برمجة… تأكد انت وأشّرهن»:
+			// 💻 شغله برّا النظام + 🤖 تقييم ماتركس بس.
+			Version: "0513_data_programmer_flags",
+			SQL: `
+			UPDATE "Employee" SET "offSystemWork" = true, "aiOnlyRating" = true
+			WHERE name = 'مصطفى محمد يونس' AND status = 'ACTIVE';
+		`,
+		},
+		{
+			// (دازاي 11-19) «ما اتحدد بجدول دوام، أداوم براحتي — المفروض ما أتحاسب ع دوام»
+			Version: "0514_data_programmer_flexible",
+			SQL: `
+			UPDATE "Employee" SET "flexibleHours" = true WHERE name = 'مصطفى محمد يونس' AND status = 'ACTIVE' AND NOT "flexibleHours";
+		`,
+		},
+		{
+			Version: "0515_station_excuse",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "StationExcuse" (
+	"id" text NOT NULL,
+	"bookingId" text NOT NULL,
+	"stationKey" text NOT NULL,
+	"employeeId" text NOT NULL,
+	"reason" text NOT NULL,
+	"status" text DEFAULT 'PENDING'::text NOT NULL,
+	"decidedById" text,
+	"decidedAt" timestamp with time zone,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "StationExcuse" ADD CONSTRAINT "StationExcuse_pkey" PRIMARY KEY (id);
+			ALTER TABLE "StationExcuse" ADD CONSTRAINT "StationExcuse_bookingId_stationKey_employeeId_key" UNIQUE ("bookingId", "stationKey", "employeeId");
+			ALTER TABLE "StationExcuse" ADD CONSTRAINT "StationExcuse_bookingId_fkey" FOREIGN KEY ("bookingId") REFERENCES "Booking"(id) ON DELETE CASCADE;
+			ALTER TABLE "StationExcuse" ADD CONSTRAINT "StationExcuse_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+		`,
+		},
+		{
+			Version: "0516_maintenance_decision",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "MaintenanceDecision" (
+	"id" text NOT NULL,
+	"customerId" text NOT NULL,
+	"decision" text NOT NULL,
+	"note" text,
+	"hiddenUntil" timestamp with time zone NOT NULL,
+	"byId" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "MaintenanceDecision" ADD CONSTRAINT "MaintenanceDecision_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "MaintenanceDecision_customer_idx" ON public."MaintenanceDecision" USING btree ("customerId", "hiddenUntil" DESC);
+			ALTER TABLE "MaintenanceDecision" ADD CONSTRAINT "MaintenanceDecision_customerId_fkey" FOREIGN KEY ("customerId") REFERENCES "Customer"(id) ON DELETE CASCADE;
+		`,
+		},
+		{
+			Version: "0517_employee_idea",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "EmployeeIdea" (
+	"id" text NOT NULL,
+	"employeeId" text NOT NULL,
+	"text" text NOT NULL,
+	"category" text DEFAULT 'OTHER'::text NOT NULL,
+	"status" text DEFAULT 'NEW'::text NOT NULL,
+	"reply" text,
+	"decidedById" text,
+	"decidedAt" timestamp with time zone,
+	"escalatedAt" timestamp with time zone,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "EmployeeIdea" ADD CONSTRAINT "EmployeeIdea_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "EmployeeIdea_status_idx" ON public."EmployeeIdea" USING btree (status, "createdAt" DESC);
+			ALTER TABLE "EmployeeIdea" ADD CONSTRAINT "EmployeeIdea_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+		`,
+		},
+		{
+			// (دازاي 11-21) «فواتير الجي بي اس… تترحل كبل لمسؤول الخدمة» — الخدمة الي اسمها
+			// GPS تتأشّر نوعها جي بي اس وورقها على مسؤولها (إذا ما متأشّرة قبل).
+			Version: "0518_data_gps_service_kind",
+			SQL: `
+			UPDATE "Service" SET "serviceKind" = 'GPS', "managerHandlesPaperwork" = true
+				WHERE upper(trim(name)) = 'GPS' AND "serviceKind" IS NULL;
+		`,
+		},
+		{
+			// (ل) 11-22 دازاي: حزمة العرض صارت نوع واحد (10.1) — ملفات 10.2/10.3/10.4 تنضم إله.
+			Version: "0519_data_plan_render_single_type",
+			SQL: `
+			UPDATE "PlanFile" SET
+				title = CASE WHEN title = "typeCode" THEN '10.1' ELSE title END,
+				"typeCode" = '10.1'
+			WHERE "typeCode" IN ('10.2', '10.3', '10.4');
+		`,
+		},
+		{
+			Version: "0520_plan_sheet_extra",
+			SQL: `
+			ALTER TABLE "PlanFile" ADD COLUMN IF NOT EXISTS "sheetExtra" jsonb DEFAULT '[]'::jsonb NOT NULL;
+		`,
+		},
+		{
+			Version: "0521_plan_set_sheet_project",
+			SQL: `
+			ALTER TABLE "PlanSet" ADD COLUMN IF NOT EXISTS "sheetProjectName" text;
+			ALTER TABLE "PlanSet" ADD COLUMN IF NOT EXISTS "sheetProjectAddress" text;
+		`,
+		},
+		{
+			Version: "0522_tech_contact_report",
+			SQL: `
+			ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "techContactNote" text;
+			ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "techContactKpiAt" timestamp with time zone;
+			ALTER TABLE "SolarInquiry" ADD COLUMN IF NOT EXISTS "techContactKpiAt" timestamp with time zone;
+		`,
+		},
+		{
+			Version: "0523_money_split_config",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "MoneySplitConfig" (
+	"id" integer DEFAULT 1 NOT NULL,
+	"statsLeaderPct" numeric DEFAULT 50 NOT NULL,
+	"statsTechPct" numeric DEFAULT 50 NOT NULL,
+	"statsNoLeaderTechPct" numeric DEFAULT 30 NOT NULL,
+	"revenueLeaderPct" numeric DEFAULT 40 NOT NULL,
+	"revenueTechPct" numeric DEFAULT 30 NOT NULL,
+	"revenueTechEach" boolean DEFAULT false NOT NULL,
+	"updatedById" text,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "MoneySplitConfig" ADD CONSTRAINT "MoneySplitConfig_pkey" PRIMARY KEY (id);
+			ALTER TABLE "MoneySplitConfig" ADD CONSTRAINT "money_split_single_row" CHECK ((id = 1));
+			ALTER TABLE "MoneySplitConfig" ADD CONSTRAINT "MoneySplitConfig_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
+			// (ل) 11-24 بلاغ #58: التقني الي حط الحجز «بالانتظار» أو أجّله بملاحظة قبل 11-23 فعلياً اتصل —
+			// من 11-23 هالشي ينحسب «تم الاتصال» بروحه، بس القديم ما انعلّم فيبقى رقم أحمر وهمي.
+			Version: "0524_data_tech_contact_backfill",
+			SQL: `
+			UPDATE "Booking" b SET
+				"techContactedAt" = CASE WHEN b."waitingNote" IS NOT NULL AND b."waitingSince" >= b."handoverAt" THEN b."waitingSince" ELSE b."lastPostponedAt" END,
+				"techContactNote" = COALESCE(b."techContactNote", CASE WHEN b."waitingNote" IS NOT NULL AND b."waitingSince" >= b."handoverAt" THEN b."waitingNote" ELSE b."postponeReason" END)
+			WHERE b."handoverToId" IS NOT NULL AND b."techContactedAt" IS NULL
+			  AND ((b."waitingNote" IS NOT NULL AND b."waitingSince" >= b."handoverAt")
+			    OR (b."postponeReason" IS NOT NULL AND b."lastPostponedAt" >= b."handoverAt"));
+		`,
+		},
+		{
+			Version: "0525_service_invoice_options",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "ServiceInvoiceOption" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"serviceId" text NOT NULL,
+	"label" text NOT NULL,
+	"unit" text DEFAULT 'قطعة'::text NOT NULL,
+	"unitPrice" numeric DEFAULT 0 NOT NULL,
+	"sortOrder" integer DEFAULT 0 NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "ServiceInvoiceRule" (
+	"serviceId" text NOT NULL,
+	"minWork" numeric DEFAULT 0 NOT NULL,
+	"updatedById" text,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "ServiceInvoiceOption" ADD CONSTRAINT "ServiceInvoiceOption_pkey" PRIMARY KEY (id);
+			ALTER TABLE "ServiceInvoiceRule" ADD CONSTRAINT "ServiceInvoiceRule_pkey" PRIMARY KEY ("serviceId");
+			CREATE INDEX IF NOT EXISTS "ServiceInvoiceOption_service_idx" ON public."ServiceInvoiceOption" USING btree ("serviceId", "sortOrder");
+			ALTER TABLE "ServiceInvoiceOption" ADD CONSTRAINT "service_invoice_option_price_ok" CHECK (("unitPrice" >= (0)::numeric));
+			ALTER TABLE "ServiceInvoiceRule" ADD CONSTRAINT "service_invoice_rule_min_ok" CHECK (("minWork" >= (0)::numeric));
+			ALTER TABLE "ServiceInvoiceOption" ADD CONSTRAINT "ServiceInvoiceOption_serviceId_fkey" FOREIGN KEY ("serviceId") REFERENCES "Service"(id) ON DELETE CASCADE;
+			ALTER TABLE "ServiceInvoiceRule" ADD CONSTRAINT "ServiceInvoiceRule_serviceId_fkey" FOREIGN KEY ("serviceId") REFERENCES "Service"(id) ON DELETE CASCADE;
+			ALTER TABLE "ServiceInvoiceRule" ADD CONSTRAINT "ServiceInvoiceRule_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
+			Version: "0526_company_costs",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "CostConfig" (
+	"id" integer DEFAULT 1 NOT NULL,
+	"marginPct" numeric DEFAULT 0 NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "CostEmployee" (
+	"employeeId" text NOT NULL,
+	"kind" text DEFAULT 'EARNER'::text NOT NULL,
+	"shift" text,
+	"salary" numeric DEFAULT 0 NOT NULL,
+	"hoursPerDay" numeric DEFAULT 8 NOT NULL,
+	"daysPerMonth" numeric DEFAULT 26 NOT NULL,
+	"leaveDays" numeric DEFAULT 0 NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "CostExpense" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"month" text NOT NULL,
+	"kind" text NOT NULL,
+	"amount" numeric NOT NULL,
+	"note" text,
+	"createdById" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "DowntimePeriod" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"startDate" date NOT NULL,
+	"endDate" date NOT NULL,
+	"reason" text NOT NULL,
+	"createdById" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "CostConfig" ADD CONSTRAINT "CostConfig_pkey" PRIMARY KEY (id);
+			ALTER TABLE "CostEmployee" ADD CONSTRAINT "CostEmployee_pkey" PRIMARY KEY ("employeeId");
+			ALTER TABLE "CostExpense" ADD CONSTRAINT "CostExpense_pkey" PRIMARY KEY (id);
+			ALTER TABLE "DowntimePeriod" ADD CONSTRAINT "DowntimePeriod_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "CostExpense_month_idx" ON public."CostExpense" USING btree (month);
+			ALTER TABLE "CostConfig" ADD CONSTRAINT "cost_config_single_row" CHECK ((id = 1));
+			ALTER TABLE "CostConfig" ADD CONSTRAINT "cost_config_margin_ok" CHECK ((("marginPct" >= (0)::numeric) AND ("marginPct" <= (500)::numeric)));
+			ALTER TABLE "CostEmployee" ADD CONSTRAINT "cost_employee_kind_ok" CHECK ((kind = ANY (ARRAY['EARNER'::text, 'ADMIN'::text, 'BOOKING_ADMIN'::text])));
+			ALTER TABLE "CostEmployee" ADD CONSTRAINT "cost_employee_shift_ok" CHECK (((shift IS NULL) OR (shift = ANY (ARRAY['MORNING'::text, 'EVENING'::text]))));
+			ALTER TABLE "CostEmployee" ADD CONSTRAINT "cost_employee_numbers_ok" CHECK (((salary >= (0)::numeric) AND ("hoursPerDay" > (0)::numeric) AND ("daysPerMonth" > (0)::numeric) AND ("leaveDays" >= (0)::numeric)));
+			ALTER TABLE "CostExpense" ADD CONSTRAINT "cost_expense_kind_ok" CHECK ((kind = ANY (ARRAY['FUEL'::text, 'VEHICLE'::text, 'TOOLS'::text, 'OTHER'::text])));
+			ALTER TABLE "CostExpense" ADD CONSTRAINT "cost_expense_amount_ok" CHECK ((amount >= (0)::numeric));
+			ALTER TABLE "CostExpense" ADD CONSTRAINT "cost_expense_month_ok" CHECK ((month ~ '^[0-9]{4}-[0-9]{2}$'::text));
+			ALTER TABLE "DowntimePeriod" ADD CONSTRAINT "downtime_period_range_ok" CHECK (("endDate" >= "startDate"));
+			ALTER TABLE "CostEmployee" ADD CONSTRAINT "CostEmployee_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+			ALTER TABLE "CostExpense" ADD CONSTRAINT "CostExpense_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "DowntimePeriod" ADD CONSTRAINT "DowntimePeriod_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
+			Version: "0527_rework_claims",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "ReworkAdjustment" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"claimId" text NOT NULL,
+	"employeeId" text NOT NULL,
+	"amount" numeric NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "ReworkClaim" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"fixBookingId" text NOT NULL,
+	"originalBookingId" text NOT NULL,
+	"note" text NOT NULL,
+	"status" text DEFAULT 'PENDING'::text NOT NULL,
+	"hours" numeric,
+	"amount" numeric,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"decidedById" text,
+	"decidedAt" timestamp with time zone,
+	"decisionNote" text
+);
+			ALTER TABLE "ReworkAdjustment" ADD CONSTRAINT "ReworkAdjustment_pkey" PRIMARY KEY (id);
+			ALTER TABLE "ReworkClaim" ADD CONSTRAINT "ReworkClaim_pkey" PRIMARY KEY (id);
+			ALTER TABLE "ReworkClaim" ADD CONSTRAINT "ReworkClaim_fixBookingId_key" UNIQUE ("fixBookingId");
+			CREATE INDEX IF NOT EXISTS "ReworkAdjustment_emp_idx" ON public."ReworkAdjustment" USING btree ("employeeId", "createdAt");
+			ALTER TABLE "ReworkClaim" ADD CONSTRAINT "rework_claim_status_ok" CHECK ((status = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'REJECTED'::text])));
+			ALTER TABLE "ReworkClaim" ADD CONSTRAINT "rework_claim_distinct" CHECK (("fixBookingId" <> "originalBookingId"));
+			ALTER TABLE "ReworkAdjustment" ADD CONSTRAINT "ReworkAdjustment_claimId_fkey" FOREIGN KEY ("claimId") REFERENCES "ReworkClaim"(id) ON DELETE CASCADE;
+			ALTER TABLE "ReworkAdjustment" ADD CONSTRAINT "ReworkAdjustment_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+			ALTER TABLE "ReworkClaim" ADD CONSTRAINT "ReworkClaim_fixBookingId_fkey" FOREIGN KEY ("fixBookingId") REFERENCES "Booking"(id) ON DELETE CASCADE;
+			ALTER TABLE "ReworkClaim" ADD CONSTRAINT "ReworkClaim_originalBookingId_fkey" FOREIGN KEY ("originalBookingId") REFERENCES "Booking"(id) ON DELETE CASCADE;
+			ALTER TABLE "ReworkClaim" ADD CONSTRAINT "ReworkClaim_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "ReworkClaim" ADD CONSTRAINT "ReworkClaim_decidedById_fkey" FOREIGN KEY ("decidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
+			Version: "0528_cost_employee_base_salary",
+			SQL: `
+			ALTER TABLE "CostEmployee" ADD COLUMN IF NOT EXISTS "baseSalary" numeric DEFAULT 350000 NOT NULL;
+		`,
+		},
+		{
+			Version: "0529_tool_custody",
+			SQL: `
+			ALTER TABLE "ToolRequest" ADD COLUMN IF NOT EXISTS "takenAt" timestamp with time zone;
+			ALTER TABLE "ToolRequest" ADD COLUMN IF NOT EXISTS "selfCheckout" boolean DEFAULT false NOT NULL;
+			ALTER TABLE "ToolRequest" ADD COLUMN IF NOT EXISTS "returnRequestedAt" timestamp with time zone;
+			ALTER TABLE "ToolRequest" ADD COLUMN IF NOT EXISTS "returnPhoto" text;
+			ALTER TABLE "ToolRequest" ADD COLUMN IF NOT EXISTS "returnNote" text;
+			ALTER TABLE "ToolRequest" ADD COLUMN IF NOT EXISTS "verifiedById" text;
+			ALTER TABLE "ToolRequest" ADD COLUMN IF NOT EXISTS "verifiedAt" timestamp with time zone;
+			ALTER TABLE "ToolRequest" ADD COLUMN IF NOT EXISTS "verifyNote" text;
+			ALTER TABLE "ToolRequest" ADD CONSTRAINT "ToolRequest_verifiedById_fkey" FOREIGN KEY ("verifiedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
+			Version: "0530_extra_task_estimates",
+			SQL: `
+			ALTER TABLE "ExtraTask" ADD COLUMN IF NOT EXISTS "estimatedMinutes" integer;
+			ALTER TABLE "ExtraTask" ADD COLUMN IF NOT EXISTS "estimatedCost" numeric;
+		`,
+		},
+		{
+			Version: "0531_payment_vouchers",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PaymentVoucher" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"number" bigint NOT NULL,
+	"targetKind" text NOT NULL,
+	"projectId" text,
+	"bookingId" text,
+	"externalName" text,
+	"purpose" text NOT NULL,
+	"amount" numeric NOT NULL,
+	"paidAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"recipientKind" text NOT NULL,
+	"recipientEmployeeId" text,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"cancelledAt" timestamp with time zone,
+	"cancelledById" text,
+	"cancelReason" text
+);
+			ALTER TABLE "PaymentVoucher" ADD CONSTRAINT "PaymentVoucher_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PaymentVoucher" ADD CONSTRAINT "PaymentVoucher_number_key" UNIQUE (number);
+			CREATE INDEX IF NOT EXISTS "PaymentVoucher_paidAt_idx" ON public."PaymentVoucher" USING btree ("paidAt" DESC);
+			ALTER TABLE "PaymentVoucher" ADD CONSTRAINT "payment_voucher_amount_ok" CHECK ((amount > (0)::numeric));
+			ALTER TABLE "PaymentVoucher" ADD CONSTRAINT "payment_voucher_target_ok" CHECK (((("targetKind" = 'PROJECT'::text) AND ("projectId" IS NOT NULL)) OR (("targetKind" = 'BOOKING'::text) AND ("bookingId" IS NOT NULL)) OR (("targetKind" = 'EXTERNAL'::text) AND ("externalName" IS NOT NULL))));
+			ALTER TABLE "PaymentVoucher" ADD CONSTRAINT "payment_voucher_recipient_ok" CHECK (((("recipientKind" = 'EMPLOYEE'::text) AND ("recipientEmployeeId" IS NOT NULL)) OR ("recipientKind" = 'CASHIER'::text)));
+			ALTER TABLE "PaymentVoucher" ADD CONSTRAINT "PaymentVoucher_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project"(id) ON DELETE SET NULL;
+			ALTER TABLE "PaymentVoucher" ADD CONSTRAINT "PaymentVoucher_bookingId_fkey" FOREIGN KEY ("bookingId") REFERENCES "Booking"(id) ON DELETE SET NULL;
+			ALTER TABLE "PaymentVoucher" ADD CONSTRAINT "PaymentVoucher_recipientEmployeeId_fkey" FOREIGN KEY ("recipientEmployeeId") REFERENCES "Employee"(id);
+			ALTER TABLE "PaymentVoucher" ADD CONSTRAINT "PaymentVoucher_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PaymentVoucher" ADD CONSTRAINT "PaymentVoucher_cancelledById_fkey" FOREIGN KEY ("cancelledById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
+			Version: "0532_solar_inquiry_intake",
+			SQL: `
+			ALTER TABLE "SolarInquiry" ADD COLUMN IF NOT EXISTS "intake" jsonb DEFAULT '{}'::jsonb NOT NULL;
+			ALTER TABLE "SolarInquiry" ADD COLUMN IF NOT EXISTS "siteVisitAt" timestamp with time zone;
+		`,
+		},
+		{
+			Version: "0533_solar_inquiry_answered",
+			SQL: `
+			ALTER TABLE "SolarInquiry" ADD COLUMN IF NOT EXISTS "answeredAt" timestamp with time zone;
+		`,
+		},
+		{
+			Version: "0534_remote_hours_config",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "RemoteHoursConfig" (
+	"id" integer DEFAULT 1 NOT NULL,
+	"periodStartDay" integer DEFAULT 26 NOT NULL,
+	"closeDay" integer DEFAULT 25 NOT NULL,
+	"closeHour" integer DEFAULT 23 NOT NULL,
+	"updatedById" text,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "RemoteHoursConfig" ADD CONSTRAINT "RemoteHoursConfig_pkey" PRIMARY KEY (id);
+			ALTER TABLE "RemoteHoursConfig" ADD CONSTRAINT "RemoteHoursConfig_one_row" CHECK ((id = 1));
+			ALTER TABLE "RemoteHoursConfig" ADD CONSTRAINT "RemoteHoursConfig_start_check" CHECK ((("periodStartDay" >= 1) AND ("periodStartDay" <= 28)));
+			ALTER TABLE "RemoteHoursConfig" ADD CONSTRAINT "RemoteHoursConfig_close_check" CHECK ((("closeDay" >= 1) AND ("closeDay" <= 28)));
+			ALTER TABLE "RemoteHoursConfig" ADD CONSTRAINT "RemoteHoursConfig_hour_check" CHECK ((("closeHour" >= 0) AND ("closeHour" <= 23)));
+			ALTER TABLE "RemoteHoursConfig" ADD CONSTRAINT "RemoteHoursConfig_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
+			Version: "0535_quotation_customer_signature",
+			SQL: `
+			ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "customerSignature" boolean DEFAULT false NOT NULL;
+		`,
+		},
+		{
+			Version: "0536_survey_photo_followup",
+			SQL: `
+			ALTER TABLE "SurveyPhoto" ADD COLUMN IF NOT EXISTS "kind" text DEFAULT 'SURVEY'::text NOT NULL;
+			ALTER TABLE "SurveyPhoto" ADD COLUMN IF NOT EXISTS "stage" text;
+		`,
+		},
+		{
+			Version: "0537_solar_intake_config",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "SolarIntakeConfig" (
+	"id" integer DEFAULT 1 NOT NULL,
+	"appliances" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"bands" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"updatedById" text,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "SolarIntakeConfig" ADD CONSTRAINT "SolarIntakeConfig_pkey" PRIMARY KEY (id);
+			ALTER TABLE "SolarIntakeConfig" ADD CONSTRAINT "SolarIntakeConfig_one_row" CHECK ((id = 1));
+			ALTER TABLE "SolarIntakeConfig" ADD CONSTRAINT "SolarIntakeConfig_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
+			// (دازاي 11-27) شهر الشركة ٢٦ ← ٢٥: الفترة تنسمّى بشهر نهايتها (يوم ٢٦ وبعده = الشهر الجاي)
+			Version: "0538_company_period_function",
+			SQL: `
+			CREATE OR REPLACE FUNCTION company_period(d date)
+			RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS
+			$$ SELECT CASE WHEN extract(day FROM d) >= 26 THEN to_char(d + interval '1 month', 'YYYY-MM') ELSE to_char(d, 'YYYY-MM') END $$;
+		`,
+		},
+		{
+			Version: "0539_score_weight_config",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "ScoreWeightConfig" (
+	"id" integer DEFAULT 1 NOT NULL,
+	"weights" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"updatedById" text,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "ScoreWeightConfig" ADD CONSTRAINT "ScoreWeightConfig_pkey" PRIMARY KEY (id);
+			ALTER TABLE "ScoreWeightConfig" ADD CONSTRAINT "ScoreWeightConfig_one_row" CHECK ((id = 1));
+			ALTER TABLE "ScoreWeightConfig" ADD CONSTRAINT "ScoreWeightConfig_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
+			// (دازاي 11-28) أبو الجودة يسجّل الخطأ من الاتصال/الشكوى قبل لا ينعرف حجز التصحيح — ينربط بعدين
+			Version: "0540_rework_fix_optional",
+			SQL: `
+			ALTER TABLE "ReworkClaim" ALTER COLUMN "fixBookingId" DROP NOT NULL;
+		`,
+		},
+		{
+			Version: "0541_employee_email",
+			SQL: `
+			ALTER TABLE "Employee" ADD COLUMN IF NOT EXISTS "email" text;
+		`,
+		},
+		{
+			Version: "0542_data_service_prices_permission",
+			SQL: `
+			INSERT INTO "Permission" (id, name, label) VALUES (gen_random_uuid()::text, 'service_prices', 'تفاصيل فاتورة الخدمات (البنود والأسعار)') ON CONFLICT (name) DO NOTHING;
+		`,
+		},
+		{
+			Version: "0543_service_invoice_min_tiers",
+			SQL: `
+			ALTER TABLE "ServiceInvoiceRule" ADD COLUMN IF NOT EXISTS "minTiers" jsonb DEFAULT '[]'::jsonb NOT NULL;
+		`,
+		},
+		{
+			Version: "0544_data_company_costs_permission",
+			SQL: `
+			INSERT INTO "Permission" (id, name, label) VALUES (gen_random_uuid()::text, 'company_costs', 'الرواتب والتكاليف والأهداف (ساعات الموظف وراتبه وهدفه اليومي)') ON CONFLICT (name) DO NOTHING;
+		`,
+		},
+		{
+			Version: "0545_money_targets_manual",
+			SQL: `
+			ALTER TABLE "CostConfig" ADD COLUMN IF NOT EXISTS "shiftTargets" jsonb DEFAULT '{}'::jsonb NOT NULL;
+			ALTER TABLE "CostEmployee" ADD COLUMN IF NOT EXISTS "dailyTarget" numeric DEFAULT 0 NOT NULL;
+		`,
+		},
+		{
+			Version: "0546_data_oversight_view_permission",
+			SQL: `
+			INSERT INTO "Permission" (id, name, label) VALUES (gen_random_uuid()::text, 'oversight_view', 'رقابة وتدقيق — مشاهدة وتقارير (كل شاشات الرقابة والتدقيق، بلا تعديل)') ON CONFLICT (name) DO NOTHING;
+		`,
+		},
+		{
+			Version: "0547_action_plans",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "ActionPlan" (
+	"id" text NOT NULL,
+	"employeeId" text NOT NULL,
+	"problem" text NOT NULL,
+	"details" text DEFAULT ''::text NOT NULL,
+	"source" text DEFAULT 'MANAGER'::text NOT NULL,
+	"target" text NOT NULL,
+	"steps" text DEFAULT ''::text NOT NULL,
+	"startDate" date DEFAULT CURRENT_DATE NOT NULL,
+	"dueDate" date NOT NULL,
+	"status" text DEFAULT 'OPEN'::text NOT NULL,
+	"outcome" text,
+	"nextAction" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"closedById" text,
+	"closedAt" timestamp with time zone
+);
+			CREATE TABLE IF NOT EXISTS "ActionPlanNote" (
+	"id" text NOT NULL,
+	"planId" text NOT NULL,
+	"note" text NOT NULL,
+	"byId" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "ActionPlan" ADD CONSTRAINT "ActionPlan_pkey" PRIMARY KEY (id);
+			ALTER TABLE "ActionPlanNote" ADD CONSTRAINT "ActionPlanNote_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "ActionPlan_employee_idx" ON public."ActionPlan" USING btree ("employeeId", "createdAt");
+			CREATE INDEX IF NOT EXISTS "ActionPlan_status_idx" ON public."ActionPlan" USING btree (status, "dueDate");
+			CREATE INDEX IF NOT EXISTS "ActionPlanNote_plan_idx" ON public."ActionPlanNote" USING btree ("planId", "createdAt");
+			ALTER TABLE "ActionPlan" ADD CONSTRAINT "ActionPlan_problem_check" CHECK ((problem = ANY (ARRAY['SLOW'::text, 'ACCURACY'::text, 'TIME_WASTE'::text, 'BEHAVIOR'::text, 'OTHER'::text])));
+			ALTER TABLE "ActionPlan" ADD CONSTRAINT "ActionPlan_source_check" CHECK ((source = ANY (ARRAY['MATRIX'::text, 'MANAGER'::text, 'OWNER'::text])));
+			ALTER TABLE "ActionPlan" ADD CONSTRAINT "ActionPlan_status_check" CHECK ((status = ANY (ARRAY['OPEN'::text, 'RESOLVED'::text, 'NOT_RESOLVED'::text])));
+			ALTER TABLE "ActionPlan" ADD CONSTRAINT "ActionPlan_closedById_fkey" FOREIGN KEY ("closedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "ActionPlan" ADD CONSTRAINT "ActionPlan_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id) ON DELETE RESTRICT;
+			ALTER TABLE "ActionPlan" ADD CONSTRAINT "ActionPlan_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+			ALTER TABLE "ActionPlanNote" ADD CONSTRAINT "ActionPlanNote_byId_fkey" FOREIGN KEY ("byId") REFERENCES "Employee"(id) ON DELETE RESTRICT;
+			ALTER TABLE "ActionPlanNote" ADD CONSTRAINT "ActionPlanNote_planId_fkey" FOREIGN KEY ("planId") REFERENCES "ActionPlan"(id) ON DELETE CASCADE;
+		`,
+		},
+		{
+			Version: "0548_data_solar_prices_permission",
+			SQL: `
+			INSERT INTO "Permission" (id, name, label) VALUES (gen_random_uuid()::text, 'solar_prices', 'استفسارات الطاقة الشمسية: الأسعار واستهلاك الأجهزة') ON CONFLICT (name) DO NOTHING;
+		`,
+		},
+		{
+			// (دازاي 11-29) فترة الشركة رجعت الشهر الميلادي (١ ← آخر الشهر)
+			Version: "0549_company_period_calendar",
+			SQL: `
+			CREATE OR REPLACE FUNCTION company_period(d date)
+			RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS
+			$$ SELECT to_char(d, 'YYYY-MM') $$;
+		`,
+		},
+		{
+			Version: "0550_company_network",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "CompanyNetwork" (
+	"id" integer DEFAULT 1 NOT NULL,
+	"ips" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"updatedById" text,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "NetworkPresence" (
+	"employeeId" text NOT NULL,
+	"day" date NOT NULL,
+	"firstSeen" timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	"lastSeen" timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+			ALTER TABLE "CompanyNetwork" ADD CONSTRAINT "CompanyNetwork_pkey" PRIMARY KEY (id);
+			ALTER TABLE "NetworkPresence" ADD CONSTRAINT "NetworkPresence_pkey" PRIMARY KEY ("employeeId", day);
+			ALTER TABLE "CompanyNetwork" ADD CONSTRAINT "company_network_single_row" CHECK ((id = 1));
+			ALTER TABLE "NetworkPresence" ADD CONSTRAINT "NetworkPresence_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+		`,
+		},
+		{
+			Version: "0551_quotation_profile",
+			SQL: `
+			ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "profile" jsonb;
+		`,
+		},
+		{
+			Version: "0552_quotation_tax",
+			SQL: `
+			ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "taxPercent" double precision DEFAULT 0 NOT NULL;
+			ALTER TABLE "Quotation" ADD COLUMN IF NOT EXISTS "taxValue" double precision DEFAULT 0 NOT NULL;
+		`,
+		},
+		{
+			Version: "0553_rework_detector",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "ReworkScan" (
+	"fixBookingId" text NOT NULL,
+	"originalBookingId" text NOT NULL,
+	"verdict" text NOT NULL,
+	"reason" text,
+	"claimId" text,
+	"scannedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "ReworkScan" ADD CONSTRAINT "ReworkScan_pkey" PRIMARY KEY ("fixBookingId");
+			ALTER TABLE "ReworkScan" ADD CONSTRAINT "rework_scan_verdict_ok" CHECK ((verdict = ANY (ARRAY['PREV_CREW'::text, 'NOT_CREW'::text, 'UNKNOWN'::text, 'SAME_CREW'::text])));
+			ALTER TABLE "ReworkScan" ADD CONSTRAINT "ReworkScan_fixBookingId_fkey" FOREIGN KEY ("fixBookingId") REFERENCES "Booking"(id) ON DELETE CASCADE;
+			ALTER TABLE "ReworkScan" ADD CONSTRAINT "ReworkScan_originalBookingId_fkey" FOREIGN KEY ("originalBookingId") REFERENCES "Booking"(id) ON DELETE CASCADE;
+			ALTER TABLE "ReworkScan" ADD CONSTRAINT "ReworkScan_claimId_fkey" FOREIGN KEY ("claimId") REFERENCES "ReworkClaim"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
+			Version: "0554_booking_partner",
+			SQL: `
+			ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "partnerId" text;
+			CREATE TABLE IF NOT EXISTS "BookingPartner" (
+	"id" text NOT NULL,
+	"name" text NOT NULL,
+	"keyHash" text NOT NULL,
+	"keyHint" text NOT NULL,
+	"active" boolean DEFAULT true NOT NULL,
+	"createdById" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"lastUsedAt" timestamp with time zone,
+	"bookings" integer DEFAULT 0 NOT NULL
+);
+			ALTER TABLE "BookingPartner" ADD CONSTRAINT "BookingPartner_pkey" PRIMARY KEY (id);
+			ALTER TABLE "BookingPartner" ADD CONSTRAINT "BookingPartner_keyHash_key" UNIQUE ("keyHash");
+			ALTER TABLE "Booking" ADD CONSTRAINT "Booking_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "BookingPartner"(id) ON DELETE SET NULL;
+		`,
+		},
+		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
+	}
+}

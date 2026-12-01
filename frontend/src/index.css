@@ -1,0 +1,2282 @@
+@import "tailwindcss";
+
+/* دخول ثابت — قرار دازاي: بلا نبض أو تكبير/تصغير. */
+.lx .lx-blob, .lx .lx-rings i, .lx .lx-spark,
+.lx .lx-logo-pulse, .lx .lx-logo-ring { animation: none !important; }
+.lx .lx-field input {
+  font-size: 16px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 0;
+  background-color: transparent;
+  color: #12244c;
+}
+
+@theme {
+  --font-sans: 'Tajawal', system-ui, sans-serif;
+
+  /* ٧ص (11-05): ألوان الثيم ككلاسات Tailwind (text-t-muted، bg-sf-card، border-bd-line…) — تنقلب بالليلي لأنها var() */
+  --color-t-title: var(--t-title);
+  --color-t-title-alt: var(--t-title-alt);
+  --color-t-body: var(--t-body);
+  --color-t-muted: var(--t-muted);
+  --color-t-faint: var(--t-faint);
+  --color-t-danger: var(--t-danger);
+  --color-t-success: var(--t-success);
+  --color-t-warning: var(--t-warning);
+  --color-t-info: var(--t-info);
+  --color-t-violet: var(--t-violet);
+  --color-t-cyan: var(--t-cyan);
+  --color-sf-card: var(--sf-card);
+  --color-sf-sunken: var(--sf-sunken);
+  --color-sf-danger: var(--sf-danger);
+  --color-sf-success: var(--sf-success);
+  --color-sf-info: var(--sf-info);
+  --color-sf-violet: var(--sf-violet);
+  --color-tint-warning: var(--tint-warning);
+  --color-bd-line: var(--bd-line);
+
+  --color-brand-50: #eef3fb;
+  --color-brand-100: #d6e2f5;
+  --color-brand-200: #adc5eb;
+  --color-brand-300: #7da3de;
+  --color-brand-400: #4a7bcb;
+  --color-brand-500: #2c5aad;
+  --color-brand-600: #1f4488;
+  --color-brand-700: #1a376e;
+  --color-brand-800: #152c58;
+  --color-brand-900: #0f2040;
+
+}
+
+html {
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  background: linear-gradient(180deg, #eef2fa 0%, #dde6f5 100%);
+  min-height: 100vh;
+  overflow-x: hidden;
+  width: 100%;
+}
+
+/* أي جدول بأي صفحة ينلف بحاوية قابلة للتمرير الأفقي بمكانها فقط،
+   بدل ما تتحرك الصفحة كلها يمين ويسار بالموبايل (خصوصاً لو الجدول عريض). */
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* الهيكل الرئيسي للنظام (القائمة الجانبية + المحتوى) ياخذ ارتفاع الشاشة الحقيقي
+   (100dvh) بدل 100vh العادي، ويمنع تمرير الصفحة كلها — التمرير يصير بس داخل
+   منطقة المحتوى (main). هذا يمنع مشكلة قفز/ارتفاع القائمة الجانبية مع المحتوى
+   بمتصفحات الموبايل (خصوصاً آيفون) لما يتحرك شريط العنوان أثناء التمرير. */
+.app-shell {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* القائمة الجانبية بالموبايل (position: fixed) لازم نفس الشي — ارتفاع حقيقي
+   ثابت بدل 100vh، حتى ما تتحرك مع تحرك شريط عنوان المتصفح أثناء التمرير. */
+.app-sidebar {
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* ═══ خلفية شاشة تسجيل الدخول — كرات زجاجية متحركة بألوان هوية الشركة ═══ */
+
+@layer components {
+  .inp {
+    width: 100%;
+    border: 1px solid #d1d5db;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    outline: none;
+    background: #fff;
+  }
+  .inp:focus {
+    border-color: var(--color-brand-500);
+    box-shadow: 0 0 0 2px rgba(44, 90, 173, 0.15);
+  }
+
+  /* ═══ لمسة "زيتية" لماعة — نفس ألوان الهوية، بس بإحساس أعمق واحترافي أكثر ═══
+     تضيف طبقة انعكاس ضوئي فوق أي خلفية ملونة موجودة أصلاً، بدون تغيير اللون نفسه. */
+  .glossy-btn {
+    background-image:
+      linear-gradient(160deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.06) 42%, rgba(255, 255, 255, 0) 58%),
+      radial-gradient(140% 100% at 20% 0%, rgba(255, 255, 255, 0.28), transparent 55%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 -10px 16px -12px rgba(0, 0, 0, 0.45);
+    transition: filter 0.15s ease, box-shadow 0.15s ease;
+  }
+  .glossy-btn:hover {
+    filter: brightness(1.06);
+  }
+  .glossy-btn:active {
+    filter: brightness(0.96);
+  }
+
+  .glossy-dark {
+    background-image:
+      radial-gradient(120% 55% at 18% -8%, rgba(255, 255, 255, 0.14), transparent 60%),
+      linear-gradient(160deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 30%, rgba(255, 255, 255, 0) 55%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* أي زر/عنصر بلون العلامة الأساسي (bg-brand-500/600/700) ياخذ اللمعة الزيتية تلقائياً
+   بكل الصفحات — بدون الحاجة نلمس كل ملف واحد واحد. بس تراكب فوق اللون (خلفية إضافية)
+   حتى ما تكسر أي shadow-* مضاف أصلاً على نفس العنصر. */
+.bg-brand-500,
+.bg-brand-600,
+.bg-brand-700 {
+  background-image:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.3) 0%, rgba(255, 255, 255, 0.05) 40%, rgba(255, 255, 255, 0) 58%),
+    radial-gradient(140% 100% at 20% 0%, rgba(255, 255, 255, 0.25), transparent 55%);
+}
+
+/* ═══ حركة تبديل التحية بالرئيسية ═══
+   التحية الزمنية تطلع أول، وبعد ثواني تستقر على «مرحباً».
+   الحركة ناعمة ومرة وحدة — التبديل الي ينط يلفت النظر بالطريقة الغلط.
+
+   ⚠️ prefers-reduced-motion محترم: أكو ناس الحركة تدوّخهم فعلاً،
+   وهاي شاشة يفتحونها كل يوم. */
+@keyframes greet-swap-in {
+  from { opacity: 0; transform: translateY(-0.4rem); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes greet-icon-wave {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(12deg); }
+  75%      { transform: rotate(-8deg); }
+}
+.greet-swap { animation: greet-swap-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.greet-icon { animation: greet-icon-wave 1.6s ease-in-out 2; transform-origin: 70% 70%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .greet-swap, .greet-icon { animation: none; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   الوضع الليلي
+   ═══════════════════════════════════════════════════════════════
+
+   «سوي الوضع الليلي».
+
+   الموظف الي يشتغل بالليل من تلفونه، الشاشة البيضاء تعمي عينه —
+   خصوصاً الفني بالميدان والليدر الي يكتب تقريره آخر الليل.
+
+   ⚠️ ليش هنا بملف واحد مو `dark:` بكل شاشة؟ لأن النظام فيه أكثر من
+   ١٥٠ شاشة ومكوّن. إضافة `dark:` لكل صنف تعني آلاف التعديلات، وأي
+   شاشة تنبني بكرة وتنسى `dark:` تطلع بيضاء ناصعة بنص الوضع الليلي —
+   يعني وضع ليلي «أغلبه» شغّال، وهذا أسوأ من ما اكو.
+
+   وTailwind v4 يخلّي كل لون **متغيّر CSS** (`bg-white` تساوي
+   `var(--color-white)`)، فقلب اللوحة بمكان واحد يقلب النظام كله —
+   والشاشة الجديدة تجي مظلمة لحالها بلا ما أحد ينتبهلها.
+
+   ⚠️ والقلب مو عشوائي: نعكس **سلّم الرمادي** (slate) ونثبّت الأبيض
+   على رمادي غامق، فالنص الغامق يصير فاتح والخلفية الفاتحة تصير
+   غامقة — وتبقى الفروق بين الدرجات محفوظة مثل ما هي بالنهار.
+
+   ⚠️ وألوان المعاني (أحمر/أخضر/أصفر) تنخفّف بس ما تنقلب: الأحمر لازم
+   يبقى أحمر — تحذير ينقلب لأخضر بالليل يعني قرار غلط بالفلوس. */
+
+html.dark {
+  color-scheme: dark;
+
+  /* ═══ سلّم الرمادي منعكس ═══
+     هذا الي يخدم آلاف الاستعمالات (`text-slate-500` لحالها ٦٢٣ مرة).
+     ⚠️ بس المتغيّر يخدم النص والخلفية سوا، فالمناطق الغامقة **بالوضعين**
+     (القائمة الجانبية) تنستثنى تحت — نفس درس `--color-white`. */
+  --color-slate-50:  #161d2e;
+  --color-slate-100: #1c2437;
+  --color-slate-200: #26304a;
+  --color-slate-300: #4a5670;
+  --color-slate-400: #8f9bb5;
+  --color-slate-500: #a8b3c9;
+  --color-slate-600: #c2cbdc;
+  --color-slate-700: #d5dce9;
+  --color-slate-800: #e6ecf5;
+  --color-slate-900: #f3f7fc;
+
+  /* ⚠️ و`gray` عائلة **ثانية** غير `slate` بـTailwind — و١٦٠ استعمال
+     بالنظام يستعملونها (خصوصاً `border-gray-300` ٥٧ مرة). نسيانها
+     يعني حدود بيضة تلمع على بطاقة غامقة، ونص رمادي غامق ما ينقرا.
+     نقلبها بنفس درجات `slate` حتى الشاشة الي تخلط بينهن تطلع
+     متناسقة مو مبقّعة. */
+  --color-gray-50:  #161d2e;
+  --color-gray-100: #1c2437;
+  --color-gray-200: #26304a;
+  --color-gray-300: #4a5670;
+  --color-gray-400: #8f9bb5;
+  --color-gray-500: #a8b3c9;
+  --color-gray-600: #c2cbdc;
+  --color-gray-700: #d5dce9;
+  --color-gray-800: #e6ecf5;
+  --color-gray-900: #f3f7fc;
+
+  /* ⚠️ المستوى `-50` يتقلب بالمتغيّر مو بالصنف — لأنه أكثر مستوى
+     ينستعمل بصيغة الشفافية (`bg-sky-50/70`, `bg-amber-50/50` …
+     ٢١٤ استعمال بالنظام). وصيغة الشفافية **صنف ثاني تماماً**
+     (`.bg-sky-50\/70`)، فقاعدة على `.bg-sky-50` ما تصيدها — وهذا
+     الي چان يخلّي بطاقات «شنو صاير اليوم» تطلع نص فاتح على خلفية
+     فاتحة. المتغيّر يغطّيهن كلهن بضربة وحدة.
+     ⚠️ التعارض الوحيد `text-amber-50` (مرّتين) — منرجّعه تحت. */
+  --color-red-50: #271212;
+  --color-rose-50: #271215;
+  --color-orange-50: #271b12;
+  --color-amber-50: #272112;
+  --color-yellow-50: #272412;
+  --color-green-50: #12271a;
+  --color-emerald-50: #122720;
+  --color-teal-50: #122725;
+  --color-sky-50: #122027;
+  --color-blue-50: #121a27;
+  --color-indigo-50: #121227;
+  --color-violet-50: #181227;
+  --color-purple-50: #1d1227;
+  --color-brand-50: #121a27;
+}
+
+html.dark body {
+  background: linear-gradient(180deg, #0b1020 0%, #10182b 100%);
+}
+
+/* ⚠️ خلفية البطاقات تنقلب بالصنف مو بالمتغيّر: `--color-white` يخدم
+   **الاثنين** — خلفية البطاقة (`bg-white`) ونص الأزرار والقائمة
+   الجانبية (`text-white`). قلبه بالمتغيّر يخلّي نص القائمة الجانبية
+   غامقاً على خلفية غامقة — يعني قائمة ما تنقرا.
+   فنقلب خلفيات الأبيض بس، والنص الأبيض يبقى أبيض. */
+html.dark .bg-white { background-color: #131a2a; }
+html.dark .bg-white\/95 { background-color: rgba(19, 26, 42, 0.95); }
+html.dark .bg-white\/90 { background-color: rgba(19, 26, 42, 0.9); }
+html.dark .bg-white\/80 { background-color: rgba(19, 26, 42, 0.8); }
+html.dark .bg-white\/60 { background-color: rgba(19, 26, 42, 0.6); }
+/* (ك) 11-21 زينا: /70 چانت ناقصة — كروت أيام الحجز («وين وصل الشغل») وغيرها طلعن رصاصيات بالليلي */
+html.dark .bg-white\/70 { background-color: rgba(19, 26, 42, 0.7); }
+
+/* ═══════════════════════════════════════════════════════════════
+   ألوان المعاني بالوضع الليلي
+   ═══════════════════════════════════════════════════════════════
+
+   «أغلب الكلام ماواضح».
+
+   ⚠️ ليش بالصنف مو بالمتغيّر؟ لأن `--color-red-600` يخدم **الاثنين**:
+   `text-red-600` (نص أحمر غامق على بطاقة بيضة) و`bg-red-600` (زر
+   أحمر صامت عليه نص أبيض). قلب المتغيّر يصلّح الأول ويكسر الثاني —
+   نفس فخّ `--color-white` بالضبط.
+
+   فنقلب **بس** الي لازم ينقلب:
+     • الخلفيات الخفيفة 50/100/200 (أسطح ملوّنة) → أسطح غامقة
+     • النصوص 500..900 (كلام ملوّن على تلك الأسطح) → نصوص فاتحة
+     • الحدود 50..300 → حدود غامقة
+   ونترك بحالها:
+     • الأزرار الصامتة bg-*-500/600/700 (نصها أبيض ويبقى مقروء)
+     • النصوص الفاتحة text-*-100..400 (أصلاً نص فاتح فوگ زر ملوّن)
+
+   ⚠️ والأرقام مو مذوّقة بالعين: كل تركيبة نص/خلفية هنا محسوبة، وأوطى
+   وحدة بيها ٤.٦٧ والمطلوب ٤.٥ (معيار WCAG AA). الفني يقرا هالشاشة
+   بالشمس وبالليل، والرقم الي ما ينقرا يعني قرار غلط بالفلوس.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* red */
+html.dark .border-red-50 { border-color: #4b2222; }
+html.dark .bg-red-100 { background-color: #341818; }
+html.dark .border-red-100 { border-color: #572929; }
+html.dark .bg-red-200 { background-color: #452424; }
+html.dark .border-red-200 { border-color: #673535; }
+html.dark .border-red-300 { border-color: #633636; }
+html.dark .text-red-500 { color: #df8686; }
+html.dark .text-red-600 { color: #e49595; }
+html.dark .text-red-700 { color: #eba8a8; }
+html.dark .text-red-800 { color: #f2bdbd; }
+html.dark .text-red-900 { color: #f8d1d1; }
+
+/* rose */
+html.dark .border-rose-50 { border-color: #4b2228; }
+html.dark .bg-rose-100 { background-color: #34181d; }
+html.dark .border-rose-100 { border-color: #572930; }
+html.dark .bg-rose-200 { background-color: #452429; }
+html.dark .border-rose-200 { border-color: #67353d; }
+html.dark .border-rose-300 { border-color: #63363d; }
+html.dark .text-rose-500 { color: #df8695; }
+html.dark .text-rose-600 { color: #e495a2; }
+html.dark .text-rose-700 { color: #eba8b3; }
+html.dark .text-rose-800 { color: #f2bdc6; }
+html.dark .text-rose-900 { color: #f8d1d7; }
+
+/* orange */
+html.dark .border-orange-50 { border-color: #4b3322; }
+html.dark .bg-orange-100 { background-color: #342418; }
+html.dark .border-orange-100 { border-color: #573c29; }
+html.dark .bg-orange-200 { background-color: #453124; }
+html.dark .border-orange-200 { border-color: #674a35; }
+html.dark .border-orange-300 { border-color: #634936; }
+html.dark .text-orange-500 { color: #dfab86; }
+html.dark .text-orange-600 { color: #e4b695; }
+html.dark .text-orange-700 { color: #ebc4a8; }
+html.dark .text-orange-800 { color: #f2d3bd; }
+html.dark .text-orange-900 { color: #f8e1d1; }
+
+/* amber */
+html.dark .border-amber-50 { border-color: #4b3f22; }
+html.dark .bg-amber-100 { background-color: #342c18; }
+html.dark .border-amber-100 { border-color: #574a29; }
+html.dark .bg-amber-200 { background-color: #453c24; }
+html.dark .border-amber-200 { border-color: #675935; }
+html.dark .border-amber-300 { border-color: #635636; }
+html.dark .text-amber-500 { color: #dfc686; }
+html.dark .text-amber-600 { color: #e4ce95; }
+html.dark .text-amber-700 { color: #ebd8a8; }
+html.dark .text-amber-800 { color: #f2e3bd; }
+html.dark .text-amber-900 { color: #f8edd1; }
+
+/* yellow */
+html.dark .border-yellow-50 { border-color: #4b4422; }
+html.dark .bg-yellow-100 { background-color: #342f18; }
+html.dark .border-yellow-100 { border-color: #574f29; }
+html.dark .bg-yellow-200 { background-color: #453f24; }
+html.dark .border-yellow-200 { border-color: #675e35; }
+html.dark .border-yellow-300 { border-color: #635c36; }
+html.dark .text-yellow-500 { color: #dfd086; }
+html.dark .text-yellow-600 { color: #e4d795; }
+html.dark .text-yellow-700 { color: #ebe0a8; }
+html.dark .text-yellow-800 { color: #f2e9bd; }
+html.dark .text-yellow-900 { color: #f8f1d1; }
+
+/* green */
+html.dark .border-green-50 { border-color: #224b31; }
+html.dark .bg-green-100 { background-color: #183423; }
+html.dark .border-green-100 { border-color: #29573a; }
+html.dark .bg-green-200 { background-color: #244530; }
+html.dark .border-green-200 { border-color: #356747; }
+html.dark .border-green-300 { border-color: #366346; }
+html.dark .text-green-500 { color: #86dfa7; }
+html.dark .text-green-600 { color: #95e4b2; }
+html.dark .text-green-700 { color: #a8ebc1; }
+html.dark .text-green-800 { color: #bdf2d1; }
+html.dark .text-green-900 { color: #d1f8df; }
+
+/* emerald */
+html.dark .border-emerald-50 { border-color: #224b3d; }
+html.dark .bg-emerald-100 { background-color: #18342b; }
+html.dark .border-emerald-100 { border-color: #295747; }
+html.dark .bg-emerald-200 { background-color: #24453a; }
+html.dark .border-emerald-200 { border-color: #356756; }
+html.dark .border-emerald-300 { border-color: #366354; }
+html.dark .text-emerald-500 { color: #86dfc1; }
+html.dark .text-emerald-600 { color: #95e4ca; }
+html.dark .text-emerald-700 { color: #a8ebd5; }
+html.dark .text-emerald-800 { color: #bdf2e0; }
+html.dark .text-emerald-900 { color: #d1f8eb; }
+
+/* teal */
+html.dark .border-teal-50 { border-color: #224b46; }
+html.dark .bg-teal-100 { background-color: #183431; }
+html.dark .border-teal-100 { border-color: #295752; }
+html.dark .bg-teal-200 { background-color: #244542; }
+html.dark .border-teal-200 { border-color: #356762; }
+html.dark .border-teal-300 { border-color: #36635f; }
+html.dark .text-teal-500 { color: #86dfd6; }
+html.dark .text-teal-600 { color: #95e4dd; }
+html.dark .text-teal-700 { color: #a8ebe4; }
+html.dark .text-teal-800 { color: #bdf2ec; }
+html.dark .text-teal-900 { color: #d1f8f4; }
+
+/* sky */
+html.dark .border-sky-50 { border-color: #223d4b; }
+html.dark .bg-sky-100 { background-color: #182b34; }
+html.dark .border-sky-100 { border-color: #294757; }
+html.dark .bg-sky-200 { background-color: #243a45; }
+html.dark .border-sky-200 { border-color: #355667; }
+html.dark .border-sky-300 { border-color: #365463; }
+html.dark .text-sky-500 { color: #86c1df; }
+html.dark .text-sky-600 { color: #95cae4; }
+html.dark .text-sky-700 { color: #a8d5eb; }
+html.dark .text-sky-800 { color: #bde0f2; }
+html.dark .text-sky-900 { color: #d1ebf8; }
+
+/* blue */
+html.dark .border-blue-50 { border-color: #22314b; }
+html.dark .bg-blue-100 { background-color: #182334; }
+html.dark .border-blue-100 { border-color: #293a57; }
+html.dark .bg-blue-200 { background-color: #243045; }
+html.dark .border-blue-200 { border-color: #354867; }
+html.dark .border-blue-300 { border-color: #364763; }
+html.dark .text-blue-500 { color: #86a8df; }
+html.dark .text-blue-600 { color: #95b3e4; }
+html.dark .text-blue-700 { color: #a8c2eb; }
+html.dark .text-blue-800 { color: #bdd1f2; }
+html.dark .text-blue-900 { color: #d1e0f8; }
+
+/* indigo */
+html.dark .border-indigo-50 { border-color: #22224b; }
+html.dark .bg-indigo-100 { background-color: #181934; }
+html.dark .border-indigo-100 { border-color: #292a57; }
+html.dark .bg-indigo-200 { background-color: #242445; }
+html.dark .border-indigo-200 { border-color: #353667; }
+html.dark .border-indigo-300 { border-color: #363663; }
+html.dark .text-indigo-500 { color: #8688df; }
+html.dark .text-indigo-600 { color: #9596e4; }
+html.dark .text-indigo-700 { color: #a8a9eb; }
+html.dark .text-indigo-800 { color: #bdbef2; }
+html.dark .text-indigo-900 { color: #d1d2f8; }
+
+/* violet */
+html.dark .border-violet-50 { border-color: #2e224b; }
+html.dark .bg-violet-100 { background-color: #211834; }
+html.dark .border-violet-100 { border-color: #372957; }
+html.dark .bg-violet-200 { background-color: #2e2445; }
+html.dark .border-violet-200 { border-color: #443567; }
+html.dark .border-violet-300 { border-color: #433663; }
+html.dark .text-violet-500 { color: #a186df; }
+html.dark .text-violet-600 { color: #ad95e4; }
+html.dark .text-violet-700 { color: #bca8eb; }
+html.dark .text-violet-800 { color: #cdbdf2; }
+html.dark .text-violet-900 { color: #ddd1f8; }
+
+/* purple */
+html.dark .border-purple-50 { border-color: #37224b; }
+html.dark .bg-purple-100 { background-color: #271834; }
+html.dark .border-purple-100 { border-color: #412957; }
+html.dark .bg-purple-200 { background-color: #352445; }
+html.dark .border-purple-200 { border-color: #4f3567; }
+html.dark .border-purple-300 { border-color: #4d3663; }
+html.dark .text-purple-500 { color: #b486df; }
+html.dark .text-purple-600 { color: #be95e4; }
+html.dark .text-purple-700 { color: #cba8eb; }
+html.dark .text-purple-800 { color: #d8bdf2; }
+html.dark .text-purple-900 { color: #e5d1f8; }
+
+/* brand */
+html.dark .border-brand-50 { border-color: #22314b; }
+html.dark .bg-brand-100 { background-color: #182334; }
+html.dark .border-brand-100 { border-color: #293a57; }
+html.dark .bg-brand-200 { background-color: #243045; }
+html.dark .border-brand-200 { border-color: #354867; }
+html.dark .border-brand-300 { border-color: #364763; }
+html.dark .text-brand-500 { color: #86a8df; }
+html.dark .text-brand-600 { color: #95b3e4; }
+html.dark .text-brand-700 { color: #a8c2eb; }
+html.dark .text-brand-800 { color: #bdd1f2; }
+html.dark .text-brand-900 { color: #d1e0f8; }
+
+
+/* ⚠️ الشفافيات الواطية (٥٪–٢٥٪) ما تنلمس: هي زينة **فوگ خلفيات
+   غامقة أصلاً** (القائمة الجانبية والرؤوس الملوّنة)، وقلبها يطفّي
+   التفاصيل الي تفصل عناصرها. */
+
+/* ⚠️ الألوان المكتوبة بالقيمة (`text-[#0f2040]`) ما تتبع المتغيّرات:
+   ١٢٧ عنوان بالنظام مكتوب بيها، وكلها تبقى كحلية غامقة على خلفية
+   غامقة — يعني عناوين ما تنقرا بنص الشاشات. نقلبها بالصنف نفسه بدل
+   ما ندور على ١٢٧ ملف ونبدّلهن (وننسى وحدة). */
+html.dark .text-\[\#0f2040\] { color: #dbe6f7; }
+html.dark .text-\[\#2c5aad\] { color: #9fc0ee; }
+html.dark .text-\[\#1a237e\] { color: #b9c6f2; }
+
+/* ⚠️ وصيغة `text-[var(--color-brand-900)]` بعد: تسع عناوين بالنظام
+   تقرا **المتغيّر** مباشرة بدل الصنف `text-brand-900`. بما إن قلب
+   لون العلامة صار بالصنف (حتى ما ينكسر `bg-brand-*`)، هاي الصيغة
+   چانت تفوت من الشبچة — والنتيجة عنوان بلون الخلفية بالضبط، يعني
+   مخفي تماماً. */
+html.dark .text-\[var\(--color-brand-900\)\] { color: #cadbf6; }
+html.dark .text-\[var\(--color-brand-500\)\] { color: #85a8e0; }
+html.dark .bg-\[\#f0f4f9\] { background-color: #182034; }
+
+/* الظلال ما تبين على الغامق — نبدّلها بحدود خفيفة تفصل البطاقات */
+html.dark [class*="shadow-"] {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+/* ⚠️ خانات الإدخال: المتصفح يرسم خلفيتها بنفسه بالكثير من الحالات
+   (خصوصاً الملء التلقائي)، فنفرضها صراحةً — وإلا تطلع خانة بيضا
+   بنص شاشة غامقة. */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #1a2236;
+  color: #e2e8f2;
+  border-color: #38445f;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder { color: #7d8aa5; }
+
+/* التقويم والساعة بخانات التاريخ تطلع سودة على غامق — نقلبها */
+html.dark input[type="date"]::-webkit-calendar-picker-indicator,
+html.dark input[type="time"]::-webkit-calendar-picker-indicator,
+html.dark input[type="month"]::-webkit-calendar-picker-indicator,
+html.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.8);
+}
+
+/* ⚠️ الصور والشعارات ما تنلمس: قلب ألوانها يشوّه صورة الموظف
+   وشعار الشركة. */
+/* ⚠️ التعارض الوحيد: `text-amber-50` نص فاتح فوگ خلفية عنبرية صامتة
+   — يرجع لأصله بعد ما انقلب المتغيّر. نفس درس `--color-white`. */
+html.dark .text-amber-50 { color: #fffbeb; }
+
+html.dark img { opacity: 0.94; }
+
+/* ═══ استثناء: المناطق الغامقة **بالوضعين** ═══
+   القائمة الجانبية خلفيتها `#0f2040` بالنهار والليل سوا، ونصّها
+   `text-slate-300/400` — يعني نص فاتح على غامق **أصلاً**.
+   قلب سلّم الرمادي يخلّيه غامقاً على غامق، فتنعمى القائمة كلها.
+   نفس القصة مع الأزرار الصامتة الملوّنة (نصها `text-*-100/200`)،
+   وهذنه متروكات أصلاً بجدول فوگ.
+   ⚠️ الاستثناء **بالمكان** مو بالصنف: أي شاشة جديدة تنبني جوّا
+   القائمة تاخذ نفس المعاملة بلا ما أحد ينتبهلها. */
+/* ⚠️ الدرجات الغامقة (700/800/900) ما تنقلب: هاي أزرار وأسطح
+   **غامقة أصلاً** بالنهار وعليها نص أبيض — قلبها يخلّيها فاتحة
+   فيختفي نصّها. (زر «الكل» بشاشة المشاريع چان يختفي تماماً:
+   تباين ١.١٩.) ثالث مرة ينضرب نفس الفخّ — المتغيّر يخدم النص
+   والخلفية سوا. */
+/* ⚠️ والدرجات الوسطى (400/500/600) نفس القصة: هاي **تعبئة صامتة**
+   لشارات وأزرار عليها نص أبيض (شارة «مرفوض» بالمشاريع مثلاً)، مو
+   أسطح فاتحة. الي ينقلب هو 50/100/200/300 — تلك أسطح فعلاً. */
+html.dark .bg-slate-400, html.dark .bg-gray-400 { background-color: #94a3b8; }
+html.dark .bg-slate-500, html.dark .bg-gray-500 { background-color: #64748b; }
+html.dark .bg-slate-600, html.dark .bg-gray-600 { background-color: #475569; }
+html.dark .bg-slate-700, html.dark .bg-gray-700 { background-color: #334155; }
+html.dark .bg-slate-800, html.dark .bg-gray-800 { background-color: #1e293b; }
+html.dark .bg-slate-900, html.dark .bg-gray-900 { background-color: #0f172a; }
+/* ⚠️ ونصوصها الفاتحة (100/200) ترجع لأصلها: هي نص فاتح فوگ تلك
+   الأسطح الغامقة، وقلبها يخلّيها غامقة على غامق — كتلة الأوامر
+   بشاشة النسخ الاحتياطية چانت تباينها ١.١٥، يعني مخفية. */
+html.dark .text-slate-100, html.dark .text-gray-100 { color: #f1f5f9; }
+html.dark .text-slate-200, html.dark .text-gray-200 { color: #e2e8f0; }
+html.dark .border-slate-700, html.dark .border-gray-700 { border-color: #334155; }
+html.dark .border-slate-800, html.dark .border-gray-800 { border-color: #1e293b; }
+
+html.dark .app-sidebar .text-slate-300 { color: #cbd5e1; }
+html.dark .app-sidebar .text-slate-400 { color: #94a3b8; }
+html.dark .app-sidebar .text-slate-500 { color: #64748b; }
+
+/* ═══ (دازاي 11-15) الزر الرئيسي الكحلي بالليل ═══
+   الزر الموحّد صار `bg-[#0f2040]` بكل النظام، وهذا الكحلي يذوب بخلفية
+   الليل (#131a2a) — فالزر يختفي حدّه. نفتّحه شوية (#1e3a6b) بس للأزرار
+   والروابط، مو للقائمة الجانبية والرؤوس الي هي أسطح غامقة بالوضعين. */
+html.dark button.bg-\[\#0f2040\],
+html.dark a.bg-\[\#0f2040\] { background-color: #1e3a6b; }
+html.dark button.hover\:bg-\[\#1a3a6c\]:hover:not(:disabled),
+html.dark a.hover\:bg-\[\#1a3a6c\]:hover { background-color: #2a4d86; }
+html.dark .app-sidebar button.bg-\[\#0f2040\],
+html.dark .app-sidebar a.bg-\[\#0f2040\] { background-color: #0f2040; }
+
+/* (دازاي 11-15) رؤوس الجداول والخطوط الفاصلة: المتغيّرات تقلبها، بس
+   `thead` بلا صنف چان يطلع بلون المتصفح — نثبّته على سطح أغمق شوية. */
+html.dark thead:not([class*="bg-"]) { background-color: #161d2e; }
+html.dark table { border-color: #26304a; }
+
+/* (دازاي 11-15) التدرّجات الي تنتهي بالأبيض (`to-white`/`via-white`) چانت
+   تطلع شريط أبيض ناصع بطرف رؤوس الصفحات بالليل — نفس فخّ `--color-white`. */
+html.dark .from-white { --tw-gradient-from: #131a2a; }
+html.dark .via-white { --tw-gradient-via: #131a2a; }
+html.dark .to-white { --tw-gradient-to: #131a2a; }
+
+/* الرأس الملوّن بأعلى الصفحة الرئيسية — نفس الحالة: غامق بالوضعين */
+html.dark .bg-\[\#0f2040\] .text-slate-300 { color: #cbd5e1; }
+
+
+.login-card::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  z-index: -1;
+  border: 1px solid rgba(98, 176, 255, .13);
+  border-radius: 1.9rem;
+  pointer-events: none;
+}
+
+@media (min-width: 1280px) and (max-height: 760px) {
+  .login-card { transform: none; }
+}
+
+@media (max-width: 520px) {
+  .login-card { margin-block: auto; border-radius: 1.7rem; }
+  .login-card::before { border-radius: 1.45rem; }
+}
+
+@keyframes login-stars-drift {
+  to { background-position: 67px 67px, 112px 120px; }
+}
+@keyframes login-card-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes login-card-glow {
+  50% { border-color: rgba(105, 191, 255, .96); box-shadow: inset 0 0 0 1px rgba(157,210,255,.16), inset 0 0 52px rgba(31,105,230,.16), 0 0 7px rgba(78,174,255,1), 0 0 46px rgba(32,105,255,.52), 0 0 125px rgba(12,73,196,.26), 0 34px 80px rgba(0,0,0,.66); }
+}
+@keyframes login-logo-breathe {
+  50% { transform: translateY(-3px); box-shadow: 0 0 0 7px rgba(38,112,255,.08), 0 0 45px rgba(67,162,255,.86), 0 14px 30px rgba(0,0,0,.55); }
+}
+@keyframes login-art-float {
+  50% { transform: translateY(-7px); }
+}
+@keyframes login-orbit-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes login-scan {
+  0%,100% { transform: translateX(-38px); opacity: .12; }
+  50% { transform: translateX(38px); opacity: .7; }
+}
+@keyframes login-node-travel {
+  0%,100% { left: 0; opacity: .25; }
+  50% { left: calc(100% - 7px); opacity: 1; }
+}
+
+/* Login V3: animated background layer + real responsive HTML form. */
+
+
+/* ═══════════════════════════════════════════════════════════════
+   نص الأزرار الفاتحة
+   ═══════════════════════════════════════════════════════════════
+
+   زر أصفر أو أخضر فاتح عليه نص أبيض ما ينقرا — `bg-amber-500` مع
+   `text-white` تباينها **٢.١٣** والمطلوب ٤.٥. وهاي مو مشكلة وضع
+   ليلي: نفس الرقم بالنهار والليل، وموجودة من زمان.
+
+   ⚠️ ما نغيّر لون الزر نفسه: اللون الأصفر **هو** التحذير، وتغميقه
+   يضيّع المعنى ويغيّر شكل النظام كله. نغيّر لون النص بس — «زر فاتح
+   = نص غامق» قاعدة متعارفة، والزر يبقى بلونه.
+
+   ⚠️ والمُحدِّد مركّب (`.bg-amber-500.text-white`) حتى يغلب
+   `.text-white` لحالها بلا `!important`. وما يكسر الـhover: هاي
+   الأزرار تبدّل **خلفيتها** بالمرور مو نصّها (متأكد — صفر منها
+   تستعمل `hover:text-`)، والنص الغامق يبقى مقروء على الدرجة الأغمق
+   بعد (حبر على `amber-600` = ٥.٥٤).
+
+   الأرقام بعد التبديل: ٥.٥٤ إلى ١٠.٣ — كلها فوگ الحد.
+   ═══════════════════════════════════════════════════════════════ */
+
+.bg-amber-400.text-white,
+.bg-amber-500.text-white { color: #422006; }
+.bg-yellow-600.text-white { color: #422006; }
+.bg-orange-500.text-white { color: #431407; }
+.bg-green-500.text-white  { color: #052e16; }
+.bg-teal-500.text-white   { color: #042f2e; }
+.bg-emerald-500.text-white { color: #022c22; }
+.bg-slate-400.text-white  { color: #0f172a; }
+
+/* ⚠️ وبالوضع الليلي نفس الشي بالضبط: خلفية الزر ما تنقلب (هي زر
+   صامت مو سطح)، فالنص الغامق يبقى هو الصح. ننصّ عليها حتى قلب
+   `--color-slate-900` ما يجرّ لون النص وياه. */
+html.dark .bg-slate-400.text-white { color: #0f172a; }
+
+/* ═══════════════════════════════════════════════════════════════
+   ألوان مكتوبة داخل style — ٢٦ ملف
+   ═══════════════════════════════════════════════════════════════
+
+   ٢٦ ملف (صفحات GPS وعروض الأسعار وإدارة الإحصائيات وغيرهن) چانن
+   يكتبن ألوانهن سطرياً: `style={{ color: '#1a3a5c' }}`.
+
+   ⚠️ والتنسيق السطري **يغلب أي قاعدة CSS** — يعني قلب الوضع الليلي
+   ما يوصلهن مهما كتبنا. النتيجة چانت عناوين وأزرار كحلية غامقة على
+   خلفية غامقة: «⚡ إجراءات سريعة» تباينها ١.٤٩ — شبه مخفية.
+
+   ⚠️ الحل مو حذف السطري (٢٥٩ موضع) بل تحويله لمتغيّرات. والمتغيّر
+   السطري (`var(--t-title)`) يقرا قيمته من اللوحة، فينقلب وياها.
+
+   ⚠️ وقيم **النهار هي الأصلية بالضبط** — الي يشتغل بالنهار ما يشوف
+   ولا فرق. الي انجمعن سوا كانن درجات رمادي متطابقة تقريباً
+   (`#666` و`#4b5563` مثلاً)، وتوحيدهن يخلّي الشاشات متناسقة بدل
+   ما كل صفحة تختار رماديها.
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --t-title:     #1a3a5c;
+  --t-title-alt: #1a237e;
+  --t-body:      #1f2937;
+  --t-muted:     #4b5563;
+  --t-faint:     #9ca3af;
+  --t-danger:    #dc2626;
+  --t-success:   #16a34a;
+  --t-warning:   #d97706;
+  --t-info:      #2563eb;
+  --t-violet:    #7c3aed;
+  --t-cyan:      #0891b2;
+
+  --sf-card:     #ffffff;
+  --sf-sunken:   #f8fafc;
+  --sf-danger:   #fef2f2;
+  --sf-success:  #f0fdf4;
+  --sf-info:     #eff6ff;
+  --sf-violet:   #f5f3ff;
+  --tint-warning: #fffbeb;
+  --bd-line:     #e5e7eb;
+
+  /* ثوابت ألوان معرّفة بأعلى الملفات (`const PRIMARY = '#1a237e'`).
+     ⚠️ نفس الثابت يخدم عنواناً غامقاً على أبيض **ورأس جدول كحلي**
+     عليه نص أبيض. فُصل لنسختين: هاي للنص وتنقلب، والأصل يبقى
+     للأسطح. نفس فخّ `--color-white`. */
+  --brand-ink:     #1a237e;
+  --design-ink:    #47528f;
+  --gold-ink:      #c8a45a;
+  --gold-warm-ink: #c97a3a;
+}
+
+html.dark {
+  /* نصوص: تنقلب لفاتح، والمعنى يبقى (الأحمر أحمر) */
+  --t-title:     #dbe6f7;
+  --t-title-alt: #c3ccf5;
+  --t-body:      #d5dce9;
+  --t-muted:     #b6c0d4;
+  --t-faint:     #8f9bb5;
+  --t-danger:    #eba8a8;
+  --t-success:   #9ce8ce;
+  --t-warning:   #e8d29c;
+  --t-info:      #9cb9e8;
+  --t-violet:    #b39ce8;
+  --t-cyan:      #9ce8e0;
+
+  /* أسطح: تنغمق بنفس درجات بطاقات النظام */
+  --sf-card:     #131a2a;
+  --sf-sunken:   #182034;
+  --sf-danger:   #271212;
+  --sf-success:  #122820;
+  --sf-info:     #121b28;
+  --sf-violet:   #191228;
+  --tint-warning: #272112;
+  --bd-line:     #26304a;
+
+  --brand-ink:     #c3ccf5;
+  --design-ink:    #b9c0e8;
+  --gold-ink:      #e2c98f;
+  --gold-warm-ink: #e6b183;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   عين الأماني — ثيم ثالث، طابع تقني/ذكاء اصطناعي
+   ═══════════════════════════════════════════════════════════════
+
+   خيار صريح إضافي بجنب الليلي والنهاري — كحلي أغمق وأزرق من
+   الليلي العادي، مع تمييز سماوي فسفوري للعناصر الحيّة (مراقبة،
+   تنبيهات، حالة «شغّال الآن»). غامق دايماً — ماكو نسخة نهارية له.
+
+   ⚠️ `applyTheme` بـ`utils/theme.ts` تحط صنف `dark` **مع**
+   `theme-amani-eye` سوا، فكل تجاوز `html.dark` فوق يشتغل أولاً
+   كأساس (سلّم الرمادي المعكوس، ألوان المعاني، خانات الإدخال...)،
+   وهذا البلوك يجي بعده بترتيب الكتابة فيبدّل بس الدرجة الأساسية
+   للبطاقات والحدود والتمييز — بلا إعادة كتابة كل شي من الصفر. */
+html.theme-amani-eye {
+  color-scheme: dark;
+
+  /* سلّم الرمادي الأساسي — أغمق وأزرق من الليلي العادي (كان
+     #161d2e/#1c2437/#26304a)، حتى أوسع سطح بالشاشة (خلفيات
+     البطاقات bg-slate-50/100/200) يطلع كحلي واضح مو رمادي مغمّق. */
+  --color-slate-50:  #0d1626;
+  --color-slate-100: #101c30;
+  --color-slate-200: #16233c;
+  --color-gray-50:   #0d1626;
+  --color-gray-100:  #101c30;
+  --color-gray-200:  #16233c;
+
+  --t-title:     #eaf3ff;
+  --t-title-alt: #bfe4f5;
+  --t-body:      #d7e6f7;
+  --t-muted:     #93a8c9;
+  --t-faint:     #6c81a3;
+  --t-info:      #22d3ee;
+  --t-cyan:      #22d3ee;
+
+  --sf-card:     #101c30;
+  --sf-sunken:   #0a1420;
+  --sf-info:     #0d2233;
+  --bd-line:     #1e3a5f;
+
+  --brand-ink:  #7dd8ee;
+}
+
+html.theme-amani-eye body {
+  background: linear-gradient(180deg, #060b16 0%, #0a1420 100%);
+}
+
+html.theme-amani-eye .bg-white { background-color: #101c30; }
+html.theme-amani-eye .bg-white\/95 { background-color: rgba(16, 28, 48, 0.95); }
+html.theme-amani-eye .bg-white\/90 { background-color: rgba(16, 28, 48, 0.9); }
+html.theme-amani-eye .bg-white\/80 { background-color: rgba(16, 28, 48, 0.8); }
+html.theme-amani-eye .bg-white\/60 { background-color: rgba(16, 28, 48, 0.6); }
+
+/* الحدود الرمادية العامة (border-slate و border-gray، الأكثر
+   استعمالاً بالبطاقات) بلون سماوي خافت — بلا لمس حدود المعاني
+   (border-red و border-green وأخواتهن) لأنها **بالصنف** لا
+   بالمتغيّر، ولمسها هنا يقلب تحذيراً أحمر لحدّ سماوي، وهذا قرار
+   غلط بالفلوس. */
+html.theme-amani-eye .border-slate-200,
+html.theme-amani-eye .border-gray-200 { border-color: #1e3a5f; }
+
+/* ⚠️ **أهم سطح بالشاشة كان ناقص**: هيكل الصفحة الرئيسي
+   (`Layout.tsx` app-shell + `ErrorBoundary.tsx`) مكتوب بقيمة حرفية
+   `bg-[#f0f4f9]` مو صنف Tailwind عادي — نفس فخّ العناوين تحت. هذا
+   بالضبط سبب «ماكو فرق عن الليلي»: أوسع خلفية بالشاشة كانت تاخذ
+   قيمة الليلي العادي حرفياً بدون ما تدخل تجاوزات عين الأماني فوق. */
+html.theme-amani-eye .bg-\[\#f0f4f9\] { background-color: #0a1420; }
+
+/* نفس تجاوزات العناوين المكتوبة بقيمة حرفية (index.css:445-456)
+   بس بدرجة سماوية بدل الأزرق العادي — تناسق مع باقي الثيم. */
+html.theme-amani-eye .text-\[\#0f2040\] { color: #eaf3ff; }
+html.theme-amani-eye .text-\[\#2c5aad\] { color: #67d8ee; }
+html.theme-amani-eye .text-\[\#1a237e\] { color: #7dd8ee; }
+html.theme-amani-eye .text-\[var\(--color-brand-900\)\] { color: #eaf3ff; }
+html.theme-amani-eye .text-\[var\(--color-brand-500\)\] { color: #22d3ee; }
+
+/* ═══════════════════════════════════════════════════════════════
+   شاشة الدخول — مضيئة، بالنص، وترد على المستخدم
+   ═══════════════════════════════════════════════════════════════
+
+   «واجهة مضيئة قويه… أشياء متحركة ورياكشن… بالنصف… والشعار
+   واضح وجميل».
+
+   ⚠️ «رياكشن» يعني الشاشة **ترد** مو بس تتحرك لحالها: البطاقة
+   تميل ورا الماوس، وضوء يتبع المؤشر عليها، والتسمية ترتفع لمن
+   تكتب، والزر ينضغط. الحركة الي ما ترد تصير خلفية متحركة —
+   والموظف يمل منها بأسبوع وهو يفتحها كل يوم.
+
+   ⚠️ وألوانها مكتوبة صراحةً مو من اللوحة: الشاشة مضيئة **بالوضعين**
+   (ماكو نهار وليل بشاشة الدخول)، فقلب الوضع الليلي ما يلمسها.
+
+   ⚠️ الحركة كلها `transform`/`opacity` — الوحيدتان الي المتصفح
+   يحرّكهن على كارت الشاشة بلا إعادة حساب التخطيط.
+   ═══════════════════════════════════════════════════════════════ */
+
+.lx {
+  width: 100%;
+  max-width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  touch-action: pan-y;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  position: relative;
+  z-index: 0;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 28px 20px;
+  overflow: hidden;
+  /* ⚠️ زركة صافية بلا بنفسجي: البنفسجي چان يسحبها للّيلكي.
+     التدرّج من فاتح جداً فوگ لأزرق أعمق تحت — يعطي عمقاً بلا ما
+     يطفّي الإضاءة. */
+  background: linear-gradient(168deg, #eaf3ff 0%, #d3e6ff 42%, #b3d4fb 78%, #9cc7f7 100%);
+  place-items: center;
+  perspective: 1400px;
+}
+
+/* ═══ الخلفية المضيئة ═══ */
+.lx-sky { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+
+/* كتل لون مشبعة تتموّج — «مضيئة» تجي من هنا */
+.lx-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(64px);
+  will-change: transform;
+}
+.lx-b1 {
+  top: -16%; right: -6%; width: 44vw; height: 44vw;
+  background: radial-gradient(circle, rgba(37, 99, 235, .62) 0%, transparent 68%);
+  animation: lx-f1 24s ease-in-out infinite alternate;
+}
+.lx-b2 {
+  bottom: -20%; left: -8%; width: 48vw; height: 48vw;
+  background: radial-gradient(circle, rgba(14, 165, 233, .55) 0%, transparent 68%);
+  animation: lx-f2 30s ease-in-out infinite alternate;
+}
+.lx-b3 {
+  top: 24%; left: 30%; width: 34vw; height: 34vw;
+  background: radial-gradient(circle, rgba(6, 182, 212, .48) 0%, transparent 70%);
+  animation: lx-f3 36s ease-in-out infinite alternate;
+}
+@keyframes lx-f1 { to { transform: translate3d(-7vw, 6vh, 0); } }
+@keyframes lx-f2 { to { transform: translate3d(8vw, -5vh, 0); } }
+@keyframes lx-f3 { to { transform: translate3d(-6vw, -5vh, 0); } }
+
+/* شبكة ناعمة تعطي بنية للضوء بدل ما يطلع ضبابياً */
+.lx-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(28, 68, 150, .08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(28, 68, 150, .08) 1px, transparent 1px);
+  background-size: 54px 54px;
+  mask-image: radial-gradient(130% 105% at 50% 45%, #000 30%, transparent 78%);
+}
+
+/* ومضات صغيرة تطلع وتنطفي */
+/* ═══ الترتيبات ═══
+   ⚠️ الخلفية بلا بنية تطلع «ضباب ملوّن». هاي العناصر تعطيها هيكلاً:
+   حلقات متراكزة ورا البطاقة، أرضية شبكية بمنظور، وشعاعان مائلان
+   يعبران. كلها هندسية ومنتظمة — القوة تجي من الترتيب مو من الزحمة. */
+
+/* حلقات متراكزة ورا البطاقة */
+.lx-rings {
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 760px; height: 760px;
+  transform: translate(-50%, -50%);
+}
+.lx-rings i {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid rgba(37, 99, 235, .13);
+  border-radius: 50%;
+  animation: lx-ring-breathe 7s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.lx-rings i:nth-child(2) { inset: 13%; border-color: rgba(37, 99, 235, .1);  animation-delay: -1.4s; }
+.lx-rings i:nth-child(3) { inset: 26%; border-color: rgba(6, 182, 212, .12); animation-delay: -2.8s; border-style: dashed; }
+.lx-rings i:nth-child(4) { inset: 39%; border-color: rgba(37, 99, 235, .08); animation-delay: -4.2s; }
+@keyframes lx-ring-breathe {
+  0%, 100% { opacity: .55; }
+  50%      { opacity: 1; }
+}
+
+/* أرضية شبكية بمنظور — تمشي باتجاه الناظر */
+.lx-floor {
+  position: absolute;
+  right: -50%; bottom: -6%;
+  width: 200%; height: 50%;
+  background-image:
+    linear-gradient(rgba(29, 78, 216, .16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(29, 78, 216, .16) 1px, transparent 1px);
+  background-size: 66px 66px;
+  transform: perspective(360px) rotateX(66deg);
+  transform-origin: 50% 100%;
+  mask-image: linear-gradient(to top, #000 2%, transparent 72%);
+  animation: lx-floor-run 5s linear infinite;
+  will-change: background-position;
+}
+@keyframes lx-floor-run { to { background-position: 0 66px, 0 0; } }
+
+/* شعاعان مائلان يعبران المشهد */
+.lx-beam {
+  position: absolute;
+  top: -50%;
+  width: 30%; height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .5), transparent);
+  transform: rotate(16deg);
+  animation: lx-beam-run 11s cubic-bezier(.45, 0, .55, 1) infinite;
+  will-change: transform, opacity;
+}
+.lx-beam-2 { animation-delay: -5.5s; opacity: .6; }
+@keyframes lx-beam-run {
+  0%       { transform: rotate(16deg) translateX(-120%); opacity: 0; }
+  15%      { opacity: 1; }
+  70%      { opacity: 1; }
+  85%, 100%{ transform: rotate(16deg) translateX(420%); opacity: 0; }
+}
+
+.lx-spark {
+  position: absolute;
+  top: calc(8% + (var(--n) * 6.3%));
+  right: calc(5% + (var(--n) * 6.6%));
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 12px 3px rgba(59, 130, 246, .9);
+  opacity: 0;
+  animation: lx-spark-go calc(7s + (var(--n) * .6s)) ease-in-out infinite;
+  animation-delay: calc(var(--n) * -.7s);
+  will-change: transform, opacity;
+}
+@keyframes lx-spark-go {
+  0%, 100% { opacity: 0; }
+  45%      { opacity: .95; }
+}
+
+/* ═══════════ البطاقة ═══════════ */
+.lx-card {
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 452px;
+  padding: 46px 40px 34px;
+  border: 1px solid rgba(255, 255, 255, .85);
+  border-radius: 30px;
+  background: rgba(255, 255, 255, .74);
+  backdrop-filter: blur(22px) saturate(1.5);
+  box-shadow:
+    0 34px 70px -22px rgba(38, 68, 140, .32),
+    0 4px 18px -6px rgba(38, 68, 140, .16),
+    0 1px 0 rgba(255, 255, 255, .9) inset;
+  /* البطاقة ثابتة حتى مع حركة الماوس. */
+  transform: none;
+  transition: box-shadow .2s ease;
+  animation: lx-card-in .8s cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes lx-card-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ضوء يتبع المؤشر فوگ البطاقة */
+.lx-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%),
+              rgba(90, 150, 255, .18), transparent 62%);
+  opacity: 0;
+  transition: opacity .3s;
+  pointer-events: none;
+}
+.lx-card:hover .lx-glow { opacity: 1; }
+
+/* ═══ الشعار ═══ واضح وكبير، بحلقة متدرّجة تدور وهالة تنبض */
+.lx-logo {
+  position: relative;
+  display: grid;
+  width: 116px; height: 116px;
+  margin: 0 auto;
+  place-items: center;
+}
+.lx-logo-ring {
+  position: absolute;
+  inset: 0;
+  padding: 2.5px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, #1d4ed8, #38bdf8, #06b6d4, #1d4ed8);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: lx-spin 7s linear infinite;
+  will-change: transform;
+}
+@keyframes lx-spin { to { transform: rotate(360deg); } }
+.lx-logo-pulse {
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgba(59, 130, 246, .5);
+  border-radius: 50%;
+  animation: lx-pulse 2.8s ease-out infinite;
+  will-change: transform, opacity;
+}
+@keyframes lx-pulse {
+  0%   { opacity: .7; }
+  100% { opacity: 0; }
+}
+.lx-logo-disc {
+  display: grid;
+  width: 92px; height: 92px;
+  border-radius: 50%;
+  background: #fff;
+  place-items: center;
+  box-shadow: 0 12px 30px -10px rgba(38, 68, 140, .45), 0 0 0 1px rgba(255, 255, 255, .9);
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1);
+}
+.lx-card:hover .lx-logo-disc { transform: none; }
+.lx-logo-disc img { width: 62px; height: 62px; object-fit: contain; }
+
+.lx-title {
+  margin: 20px 0 0;
+  color: #10224a;
+  font-size: 33px;
+  font-weight: 900;
+  letter-spacing: -.7px;
+  text-align: center;
+}
+.lx-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0 0;
+  color: #5b7ba6;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.lx-tag::before, .lx-tag::after {
+  content: '';
+  width: 26px; height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(59, 130, 246, .55));
+}
+.lx-tag::after { background: linear-gradient(90deg, rgba(59, 130, 246, .55), transparent); }
+
+/* ═══════════ الخانات ═══════════ */
+.lx-form { margin-top: 32px; }
+
+.lx-field {
+  position: relative;
+  display: flex;
+  height: 58px;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 0 46px 0 12px;
+  border: 1.5px solid rgba(150, 175, 215, .5);
+  border-radius: 15px;
+  background: rgba(255, 255, 255, .78);
+  transition: border-color .2s, box-shadow .25s, background-color .2s;
+}
+.lx-field:focus-within {
+  border-color: #3b82f6;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, .13);
+}
+.lx-field > svg {
+  position: absolute;
+  right: 15px;
+  width: 19px; height: 19px;
+  fill: none;
+  stroke: #8aa2c4;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke .2s, transform .25s;
+}
+.lx-field:focus-within > svg { stroke: #2f74e8; transform: none; }
+
+.lx-field input {
+  width: 100%;
+  padding-top: 12px;
+  border: 0;
+  background: transparent;
+  color: #12244c;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  outline: none;
+  text-align: right;
+}
+/* ⚠️ التعبئة التلقائية بكروم تفرض خلفية زركة — نطفّيها بظل داخلي. */
+.lx-field input:-webkit-autofill,
+.lx-field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #12244c;
+  box-shadow: 0 0 0 60px #fff inset;
+  transition: background-color 9999s;
+}
+
+/* التسمية ترتفع لمن تكتب أو تركّز — «رياكشن» */
+.lx-field label {
+  position: absolute;
+  right: 46px;
+  color: #7f97ba;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+  transform-origin: right center;
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1), color .2s;
+}
+.lx-field:focus-within label,
+.lx-field.has-val label,
+/* ⚠️ `:not(:placeholder-shown)` هي الي تضمن الصح فعلاً:
+   الخانة عندها `placeholder=" "` (فراغ)، فهاي القاعدة تنطبق لحظة ما
+   يصير بالخانة **أي نص** — سواء كتبه المستخدم، أو عبّاه المتصفح
+   تلقائياً، أو حطّه مدير كلمات السر.
+   الصنف `has-val` يعتمد على حالة React، وReact **ما يعرف** بالتعبئة
+   التلقائية (ما تشغّل حدث تغيير) — فالتسمية چانت تبقى مكانها **فوگ
+   النص المعبّى** والاثنان يتداخلان. وأي موظف بياناته محفوظة بالمتصفح
+   يشوف هالتداخل كل مرة يفتح النظام. */
+.lx-field input:not(:placeholder-shown) + label {
+  color: #2f74e8;
+  transform: translateY(-15px);
+}
+
+/* خط ينرسم تحت الخانة من النص للطرفين */
+.lx-underline {
+  position: absolute;
+  right: 50%; bottom: -1.5px; left: 50%;
+  height: 2.5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #06b6d4, #3b82f6, #1d4ed8);
+  transition: right .3s cubic-bezier(.22, 1, .36, 1), left .3s cubic-bezier(.22, 1, .36, 1);
+}
+.lx-field:focus-within .lx-underline { right: 14px; left: 14px; }
+
+.lx-eye {
+  position: absolute;
+  left: 10px;
+  display: grid;
+  width: 34px; height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #8aa2c4;
+  cursor: pointer;
+  place-items: center;
+  transition: color .18s, background-color .18s, transform .18s;
+}
+.lx-eye:hover { background: rgba(59, 130, 246, .1); color: #2f74e8; transform: none; }
+.lx-eye svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ═══════════ الزر ═══════════ */
+.lx-submit {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 56px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 15px;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 16.5px;
+  font-weight: 800;
+  box-shadow: 0 14px 30px -12px rgba(47, 116, 232, .95);
+  transition: transform .16s, box-shadow .22s;
+}
+.lx-submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 20px 40px -14px rgba(47, 116, 232, 1); }
+.lx-submit:active:not(:disabled) { transform: none; }
+.lx-submit:disabled { cursor: progress; filter: saturate(.7) brightness(.95); }
+/* التدرّج يتحرك جوّا الزر — يخلّيه حيّاً بلا وميض مزعج */
+.lx-submit-bg {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, #1d4ed8, #2f74e8, #06b6d4, #1d4ed8);
+  background-size: 300% 100%;
+  animation: lx-shift 7s linear infinite;
+  will-change: background-position;
+}
+@keyframes lx-shift { to { background-position: -300% 0; } }
+.lx-submit-txt {
+  position: relative;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.lx-arrow { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transition: transform .22s; }
+.lx-submit:hover:not(:disabled) .lx-arrow { transform: translateX(-5px); }
+.lx-spin {
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255, 255, 255, .35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: lx-spin .7s linear infinite;
+}
+
+.lx-msg {
+  margin: 18px 0 0;
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: #fff7e2;
+  color: #8a6100;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 0 0 1px rgba(217, 158, 0, .28) inset;
+  animation: lx-msg-in .3s cubic-bezier(.22, 1, .36, 1) both;
+}
+.lx-msg.is-error { background: #ffeef0; color: #b3231f; box-shadow: 0 0 0 1px rgba(220, 38, 38, .25) inset; }
+@keyframes lx-msg-in { from { opacity: 0; transform: translateY(-7px); } to { opacity: 1; transform: none; } }
+
+.lx-secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 26px 0 0;
+  color: #7c93b5;
+  font-size: 12px;
+  font-weight: 600;
+}
+.lx-secure svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ═══════════ الموبايل ═══════════
+   ⚠️ الميلان ينطفي (ماكو مؤشر باللمس)، والومضات تنقص، وكتلة لون
+   وحدة تنطفي — هاي أثقل الحركات والموبايل يدفعها بطارية. */
+@media (max-width: 640px) {
+  .lx { padding: 20px 16px max(24px, env(safe-area-inset-bottom)); }
+  .lx-card { padding: 34px 22px 26px; border-radius: 26px; }
+  .lx-b3, .lx-floor, .lx-beam { display: none; }
+  .lx-rings { width: 520px; height: 520px; }
+  .lx-spark:nth-child(n + 9) { display: none; }
+  .lx-logo { width: 96px; height: 96px; }
+  .lx-logo-disc { width: 78px; height: 78px; }
+  .lx-logo-disc img { width: 52px; height: 52px; }
+  .lx-title { font-size: 27px; }
+  .lx-form { margin-top: 26px; }
+}
+@media (hover: none) {
+  .lx-card { transform: none !important; }
+}
+
+/* ⚠️ أكو ناس الحركة تدوّخهم فعلاً، وهاي شاشة تنفتح كل يوم. */
+@media (prefers-reduced-motion: reduce) {
+  .lx *, .lx *::before, .lx *::after {
+    animation: none !important;
+    transition-duration: .01ms !important;
+  }
+  .lx-card { transform: none !important; }
+}
+
+/* ═══ الكيان — المراقب/المساعد الشخصي ═══
+   الطفو والاهتزاز هما الي يخلّونه يحسّ حي: كيان ثابت يصير أيقونة،
+   والحركة هي الي تعطي إحساس «أكو أحد يراقب». */
+@keyframes entity-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-7px); }
+}
+@keyframes entity-alert {
+  0%, 100%   { transform: translateY(0) rotate(0deg); }
+  20%        { transform: translateY(-3px) rotate(-4deg); }
+  40%        { transform: translateY(0) rotate(4deg); }
+  60%        { transform: translateY(-2px) rotate(-3deg); }
+  80%        { transform: translateY(0) rotate(3deg); }
+}
+/* ⚠️ الحركة على غلاف داخلي مو على العنصر نفسه: العنصر يحمل
+   `scaleX` للالتفات ناحية المؤشر، ولو حطينا الاثنين بنفس المكان
+   واحد يمحي الثاني. */
+.entity-float > * { animation: entity-float 3.6s ease-in-out infinite; }
+.entity-alert > * { animation: entity-alert 1.1s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .entity-float > *, .entity-alert > * { animation: none !important; }
+}
+
+/* ═══ عين ماتركس ═══ */
+.matrix-eye-slot{position:relative;display:flex;align-items:center;width:0;opacity:0;transform:scale(.6);
+  transition:width .35s ease,opacity .35s ease,transform .35s cubic-bezier(.2,1.6,.4,1);pointer-events:none}
+.matrix-eye-slot.is-shown{width:84px;opacity:1;transform:scale(1);pointer-events:auto}
+.matrix-eye{position:relative;display:grid;place-items:center;height:46px;width:84px;border-radius:14px;
+  background:radial-gradient(ellipse at center,color-mix(in srgb,var(--eye) 26%,transparent),transparent 72%);
+  filter:drop-shadow(0 0 6px color-mix(in srgb,var(--eye) 70%,transparent));transition:filter .3s}
+.matrix-eye.is-flash{filter:drop-shadow(0 0 16px var(--eye)) drop-shadow(0 0 3px #fff)}
+.matrix-eye.is-red{animation:mx-throb 1.4s ease-in-out infinite}
+.mx-eye-svg path{transition:d .13s ease}
+.mx-orbit{transform-origin:0 0;animation:mx-spin 14s linear infinite}
+.mx-eye-svg.is-angry .mx-orbit{animation-duration:4s}
+.mx-ring{transform-origin:0 0;animation:mx-spin 7s linear infinite}
+.mx-ring-rev{transform-origin:0 0;animation:mx-spin 5s linear infinite reverse}
+.mx-iris{transform-origin:0 0;animation:mx-pulse 3s ease-in-out infinite}
+.mx-scan{animation:mx-scan 2.8s ease-in-out infinite}
+.mx-eye-svg.is-angry .mx-scan{animation-duration:1.1s}
+.mx-veins{animation:mx-breathe 1.2s ease-in-out infinite}
+.matrix-eye-say{position:absolute;top:calc(100% + 8px);inset-inline-start:0;z-index:55;width:max-content;max-width:min(340px,80vw);
+  border-radius:14px;padding:8px 12px;font-size:14.5px;font-weight:500;line-height:1.75;color:#2e1065;background:#f5f3ff;
+  border:1px solid var(--eye);box-shadow:0 0 18px color-mix(in srgb,var(--eye) 45%,transparent);animation:mx-pop .25s ease-out}
+.matrix-eye-say b{color:#5b21b6}
+html.dark .matrix-eye-say{background:#1e1537;color:#ddd6fe}html.dark .matrix-eye-say b{color:#c4b5fd}
+.matrix-eye-frame{position:fixed;inset:0;z-index:60;pointer-events:none;border-radius:6px;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--eye) 40%,transparent),inset 0 0 22px color-mix(in srgb,var(--eye) 25%,transparent);
+  animation:mx-breathe 4s ease-in-out infinite}
+.matrix-eye-frame.is-flash{box-shadow:inset 0 0 0 2px var(--eye),inset 0 0 46px color-mix(in srgb,var(--eye) 60%,transparent);animation:none}
+.matrix-eye-frame.is-red{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--eye) 75%,transparent),inset 0 0 60px color-mix(in srgb,var(--eye) 40%,transparent);animation:mx-breathe 1.5s ease-in-out infinite}
+.matrix-group-eye{transition:transform .2s}.matrix-group-eye:hover{transform:translateY(-2px)}
+@keyframes mx-breathe{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes mx-throb{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes mx-spin{to{transform:rotate(360deg)}}
+@keyframes mx-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes mx-scan{0%{transform:translateY(-9px);opacity:0}20%{opacity:.4}80%{opacity:.4}100%{transform:translateY(9px);opacity:0}}
+@keyframes mx-pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.matrix-eye,.mx-orbit,.mx-ring,.mx-ring-rev,.mx-iris,.mx-scan,.mx-veins,.matrix-eye-frame,.matrix-eye-slot{animation:none!important;transition:none!important}}
+
+/* ═══ ماتركس — ألوان مركز القيادة حسب مظهر النظام ═══
+   نهاري: فاتح ونظيف. ليلي: رمادي غامق. عين الأماني: كحلي متوهج (تصميم (ع)).
+   ⚠️ عين الأماني تجي ويا `dark`، فبلوكها لازم يبقى بعد بلوك dark. */
+:root {
+  --mx-bg:      #eef3fa;
+  --mx-card:    #ffffff;
+  --mx-sunken:  #f5f8fc;
+  --mx-border:  rgba(37, 99, 235, 0.16);
+  --mx-glow:    0 1px 3px rgba(15, 32, 64, 0.08);
+  --mx-title:   #0f2040;
+  --mx-text:    #1f2937;
+  --mx-muted:   #64748b;
+  --mx-accent:  #1d4ed8;
+  --mx-tab-on:  rgba(245, 158, 11, 0.12);
+  --mx-tab-on-bd: #d97706;
+  --mx-tab-on-tx: #92400e;
+  --mx-ok:      #047857;
+  --mx-warn:    #b45309;
+  --mx-bad:     #b91c1c;
+  --mx-info:    #0369a1;
+  --mx-violet:  #6d28d9;
+  --mx-axis:    #94a3b8;
+}
+html.dark {
+  --mx-bg:      #10151f;
+  --mx-card:    #1a2130;
+  --mx-sunken:  #151b28;
+  --mx-border:  rgba(148, 163, 184, 0.18);
+  --mx-glow:    0 1px 4px rgba(0, 0, 0, 0.4);
+  --mx-title:   #f1f5f9;
+  --mx-text:    #d5dce9;
+  --mx-muted:   #94a3b8;
+  --mx-accent:  #7dd3fc;
+  --mx-tab-on:  rgba(245, 158, 11, 0.12);
+  --mx-tab-on-bd: #f59e0b;
+  --mx-tab-on-tx: #fcd34d;
+  --mx-ok:      #6ee7b7;
+  --mx-warn:    #fcd34d;
+  --mx-bad:     #fca5a5;
+  --mx-info:    #7dd3fc;
+  --mx-violet:  #c4b5fd;
+  --mx-axis:    #64748b;
+}
+html.theme-amani-eye {
+  --mx-bg:      #050d1f;
+  --mx-card:    rgba(11, 26, 51, 0.85);
+  --mx-sunken:  #0a1630;
+  --mx-border:  rgba(56, 189, 248, 0.22);
+  --mx-glow:    0 0 24px -8px rgba(56, 189, 248, 0.4);
+  --mx-title:   #ffffff;
+  --mx-text:    #dbe7f7;
+  --mx-muted:   #8fa3c4;
+  --mx-accent:  #bae6fd;
+  --mx-tab-on:  rgba(245, 158, 11, 0.1);
+  --mx-tab-on-bd: rgba(251, 191, 36, 0.7);
+  --mx-tab-on-tx: #fde68a;
+  --mx-ok:      #6ee7b7;
+  --mx-warn:    #fcd34d;
+  --mx-bad:     #fca5a5;
+  --mx-info:    #7dd3fc;
+  --mx-violet:  #c4b5fd;
+  --mx-axis:    #64748b;
+}
+
+/* ═══ تعليق ماتركس — لون واحد بكل النظام (طلب (ع) 10-04) ═══
+   بنفسجي فاتح ونص بنفسجي غامق، ويا «🤖 ماتركس:» بالأول. أي تعليق أو توجيه من
+   ماتركس يستخدم <MatrixNote> أو هذا الكلاس. */
+/* (دازاي 11-13) أكبر وأوضح: ١٥px، لون أغمق، خط جانبي، وملخّص + نقاط */
+.matrix-note{border-radius:12px;padding:10px 14px;font-size:15px !important;font-weight:500;line-height:1.8 !important;background:#f5f3ff;color:#2e1065;border:1px solid #ddd6fe;border-inline-start:4px solid #7c3aed}
+.matrix-note .mx-head{font-weight:700;margin:0}
+.matrix-note .mx-points{margin:6px 0 0;padding-inline-start:18px;list-style:disc;display:grid;gap:3px;font-size:14px}
+.matrix-note .mx-points li::marker{color:#7c3aed}
+.matrix-note .mx-more{margin-top:4px;font-size:12.5px;font-weight:700;color:#6d28d9}
+.matrix-note .mx-more:hover{text-decoration:underline}
+html.dark .matrix-note .mx-more{color:#c4b5fd}
+.matrix-note b.mx-tag{color:#5b21b6;font-weight:800}
+html.dark .matrix-note{background:rgba(124,58,237,.16);color:#ede9fe;border-color:rgba(167,139,250,.35);border-inline-start-color:#a78bfa}
+html.dark .matrix-note b.mx-tag{color:#c4b5fd}
+
+
+/* (ع) 10-13: شارنغان عين ماتركس — دوران الفواصل */
+.mx-sharingan-spin{transform-origin:0 0;animation:mx-spin 9s linear infinite}
+.mx-sharingan-fast{animation-duration:5s}
+@media (prefers-reduced-motion: reduce){.mx-sharingan-spin{animation:none}}
+
+/* ═══ رسول ماتركس (ع 10-13): عين المدير تطلع يم عين الموظف وتسلّمه الرسالة ═══ */
+.matrix-courier{position:relative;display:flex;align-items:center;animation:mx-courier-in .9s cubic-bezier(.2,.8,.2,1)}
+.matrix-courier-eye{display:block;filter:drop-shadow(0 0 10px rgba(185,28,28,.55))}
+.matrix-courier-say{position:absolute;top:calc(100% + 8px);inset-inline-start:0;z-index:60;width:max-content;max-width:min(360px,82vw);
+  border-radius:14px;background:#fff1f2;color:#7f1d1d;border:1px solid #fecaca;padding:8px 12px;font-size:13px;line-height:1.6;
+  box-shadow:0 10px 30px rgba(127,29,29,.18);animation:mx-courier-in .6s .5s both}
+.matrix-courier-say b{color:#b91c1c}
+html.dark .matrix-courier-say{background:#2a0b0e;color:#fecaca;border-color:#7f1d1d}
+@keyframes mx-courier-in{from{opacity:0;transform:translateX(-40px) scale(.6)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.matrix-courier,.matrix-courier-say{animation:none!important}}
+
+/* بلاغ #11: خط يدعم حروف الأوردو (ٹ ڈ ڑ ں ہ ے) */
+.lang-ur body { font-family: 'Noto Nastaliq Urdu', 'Noto Naskh Arabic', 'Jameel Noori Nastaleeq', Tahoma, sans-serif; line-height: 1.9; }
+
+/* (ك) 11-22 زينا: مربعات عناوين جدول «استمارات المعلومات» — كل عنوان بمربع أزرق لحاله.
+   بالـCSS مو بـdark: لأن dark: بتيلويند يتبع إعداد الجهاز، والوضع الليلي بالنظام يتبع html.dark */
+.th-box { border: 1px solid #bfdbfe; background-image: linear-gradient(to bottom, #eff6ff, #dbeafe); color: #0f2040; }
+.th-box-ic { color: #2563eb; }
+html.dark .th-box { border-color: rgba(96, 165, 250, 0.4); background-image: linear-gradient(to bottom, #1d3f86, #132b5e); color: #ffffff; }
+html.dark .th-box-ic { color: #bfdbfe; }
+/* (ك) 11-22 زينا: لمعة ضوء على إطار المربعات (توهّج أزرق برا + خط ضوء جوه فوك) — بلا ما يتغيّر الحجم */
+.th-box { box-shadow: 0 0 10px rgba(59, 130, 246, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
+html.dark .th-box { border-color: rgba(96, 165, 250, 0.7); box-shadow: 0 0 12px rgba(59, 130, 246, 0.45), 0 0 2px rgba(147, 197, 253, 0.6), inset 0 1px 0 rgba(191, 219, 254, 0.35); }
+html.dark .th-box-ic { filter: drop-shadow(0 0 4px rgba(147, 197, 253, 0.7)); }
+
+/* (ك) 11-22 زينا: بطاقات «الرجعات» — فاتحة بالنهاري، غامجة متوهّجة بالليلي (تتبع html.dark) */
+.rv-icon { background: #fef3c7; border: 1px solid #fcd34d; box-shadow: 0 0 10px rgba(251, 191, 36, .35); }
+.rv-card { border: 1px solid; }
+.rv-blue { background: linear-gradient(to left, #eff6ff, #dbeafe); border-color: #93c5fd; color: #1e3a8a; }
+.rv-amber { background: linear-gradient(to left, #fffbeb, #fde68a); border-color: #fcd34d; color: #78350f; }
+.rv-teal { background: linear-gradient(to left, #f0fdfa, #ccfbf1); border-color: #5eead4; color: #134e4a; }
+.rv-ic { background: rgba(255, 255, 255, .7); }
+.rv-ring-in { background: #ffffff; color: #134e4a; }
+html.dark .rv-icon { background: #3a2a07; border-color: #f59e0b; box-shadow: 0 0 14px rgba(245, 158, 11, .5); }
+html.dark .rv-blue { background: linear-gradient(to left, #0f2c5c, #133a78); border-color: rgba(96, 165, 250, .7); color: #e0ecff; box-shadow: 0 0 12px rgba(59, 130, 246, .35); }
+html.dark .rv-amber { background: linear-gradient(to left, #a16207, #ca8a04); border-color: #facc15; color: #fffbea; box-shadow: 0 0 14px rgba(250, 204, 21, .4); }
+html.dark .rv-teal { background: linear-gradient(to left, #0b3b3a, #0f4c4a); border-color: rgba(45, 212, 191, .7); color: #ccfbf1; box-shadow: 0 0 12px rgba(45, 212, 191, .3); }
+html.dark .rv-ic { background: rgba(255, 255, 255, .12); }
+html.dark .rv-ring-in { background: #0b2a2a; color: #ffffff; }
+/* (ك) 11-22 زينا: الرجعات بالليلي — نفس درجات التصميم (شريط عناوين كحلي، أرقام بدوائر، كبسولات غامجة) */
+html.dark .rv-panel { background: #081a33; border-color: rgba(56, 189, 248, .35); box-shadow: 0 0 18px rgba(56, 189, 248, .15); }
+html.dark .rv-th { background-image: linear-gradient(to bottom, #0e2a52, #0b2246); border-color: rgba(56, 189, 248, .25); box-shadow: none; color: #f1f5ff; }
+html.dark .rv-num { background: #10284d; color: #e2e8f0; --tw-ring-color: rgba(148, 163, 184, .45); }
+html.dark .rv-track { background: #23344f; }
+html.dark .rv-pill-bad { background: #3b0d14; color: #fca5a5; --tw-ring-color: #b91c1c; }
+html.dark .rv-pill-mid { background: #3a2c06; color: #fde68a; --tw-ring-color: #ca8a04; }
+html.dark .rv-pill-good { background: #062e22; color: #86efac; --tw-ring-color: #15803d; }
+html.dark .rv-pill-top { background: #3a2c06; color: #fde68a; --tw-ring-color: #ca8a04; }
+/* (ك) 11-22 زينا: بطاقات وأزرار «الرجعات» بالليلي مثل التصميم بالضبط — خلفيات غامجة شفافة وإطارات متوهّجة */
+html.dark .rv-blue { background: linear-gradient(135deg, #0c2a57, #0a1f42); border-color: #3b82f6; color: #ffffff; box-shadow: 0 0 16px rgba(59, 130, 246, .45), inset 0 0 18px rgba(59, 130, 246, .15); }
+html.dark .rv-blue .rv-ic { background: rgba(59, 130, 246, .2); color: #60a5fa; }
+html.dark .rv-blue > svg { color: #60a5fa; }
+html.dark .rv-amber { background: linear-gradient(135deg, #3d3208, #2a2205); border-color: #facc15; color: #ffffff; box-shadow: 0 0 16px rgba(250, 204, 21, .45), inset 0 0 18px rgba(250, 204, 21, .12); }
+html.dark .rv-amber .rv-ic { background: rgba(250, 204, 21, .2); color: #facc15; }
+html.dark .rv-amber > svg { color: #facc15; }
+html.dark .rv-teal { background: linear-gradient(135deg, #073a3a, #052a2c); border-color: #14b8a6; color: #ffffff; box-shadow: 0 0 16px rgba(20, 184, 166, .4), inset 0 0 18px rgba(20, 184, 166, .12); }
+html.dark .rv-teal .rv-ic { background: rgba(20, 184, 166, .2); color: #2dd4bf; }
+html.dark .rv-ring-in { background: #052a2c; color: #ffffff; }
+html.dark .rv-range { background: #0b1d38; border-color: rgba(148, 163, 184, .45); color: #e2e8f0; }
+html.dark .rv-range-on { background: linear-gradient(to bottom, #fcd34d, #eab308); border-color: #fde047; color: #1c1402; --tw-ring-color: rgba(250, 204, 21, .45); box-shadow: 0 0 14px rgba(250, 204, 21, .5); }
+html.dark .rv-cal { background: #0b1d38; border-color: rgba(148, 163, 184, .45); color: #cbd5e1; }
+html.dark button.rv-range:not(.rv-range-on) { color: #f1f5f9; }
+/* (ك) 11-22 زينا: أزرار المدة مثل التصميم — المختار غامج بإطار ذهبي متوهّج وكتابة بيضة، والباقي كحلي-تركوازي بإطار خفيف */
+html.dark .rv-range { background: linear-gradient(to bottom, #0f2a3d, #0b1f30); border-color: rgba(94, 160, 190, .45); color: #f1f5f9; }
+html.dark .rv-range-on { background: linear-gradient(to bottom, #3a3208, #241f05); border-color: #facc15; color: #ffffff; --tw-ring-color: rgba(250, 204, 21, .35); box-shadow: 0 0 14px rgba(250, 204, 21, .55), inset 0 0 10px rgba(250, 204, 21, .15); }
+html.dark .rv-cal { background: linear-gradient(to bottom, #0f2a3d, #0b1f30); border-color: rgba(94, 160, 190, .45); color: #e2e8f0; }
+
+/* (ك) 11-22 زينا: «تقارير الموظفين» — التبويبات والتقارير اليومية مثل التصميم.
+   نهاري: أبيض بإطار أزرق فاتح · ليلي: كحلي غامج بإطار أزرق متوهّج (يتبع html.dark) */
+.sr-logo { background: #eff6ff; border: 2px solid #60a5fa; color: #2563eb; box-shadow: 0 0 12px rgba(59, 130, 246, .35); }
+.sr-tab { background: #ffffff; border-color: #cbd5e1; color: #0f2040; }
+@media (min-width: 768px) { .sr-tab { min-width: 18rem; } }
+.sr-tab:hover { border-color: #93c5fd; }
+.sr-tab-on { border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59, 130, 246, .35), 0 0 16px rgba(59, 130, 246, .35); }
+.sr-panel { background: #ffffff; border-color: #bfdbfe; box-shadow: 0 0 18px rgba(59, 130, 246, .12); }
+.sr-box { background: #f8fbff; border-color: #bfdbfe; color: #0f2040; }
+.sr-chip { background: #ffffff; border-color: #bfdbfe; color: #1e3a8a; }
+.sr-alert { background: linear-gradient(to left, #fee2e2, #fff1f2); border-color: #fca5a5; color: #7f1d1d; }
+.sr-card { background: #ffffff; border-color: #bfdbfe; }
+.sr-ic { background: #eff6ff; border: 1px solid #93c5fd; color: #2563eb; }
+.sr-sep { background: #dbeafe; }
+.sr-del { border-radius: 0.75rem; padding: 0.4rem 1rem; font-size: 0.875rem; border-color: #ef4444; }
+html.dark .sr-logo { background: #0b1f42; border-color: #60a5fa; color: #93c5fd; box-shadow: 0 0 18px rgba(59, 130, 246, .6); }
+html.dark .sr-tab { background: linear-gradient(to bottom, #0d2346, #0a1a36); border-color: rgba(96, 165, 250, .45); color: #ffffff; }
+html.dark .sr-tab-on { border-color: #3b82f6; box-shadow: 0 0 0 1px #3b82f6, 0 0 20px rgba(59, 130, 246, .7), inset 0 0 14px rgba(59, 130, 246, .25); }
+html.dark .sr-panel { background: rgba(6, 20, 46, .85); border-color: rgba(59, 130, 246, .55); box-shadow: 0 0 22px rgba(59, 130, 246, .3); }
+html.dark .sr-box { background: #0a1c3a; border-color: rgba(96, 165, 250, .5); color: #ffffff; }
+html.dark .sr-chip { background: #0a1c3a; border-color: rgba(96, 165, 250, .5); color: #e2e8f0; }
+html.dark .sr-alert { background: linear-gradient(to left, #5b0f1c, #3a0a14); border-color: rgba(239, 68, 68, .6); color: #fecaca; box-shadow: 0 0 14px rgba(239, 68, 68, .3); }
+html.dark .sr-alert b { color: #fecaca; }
+html.dark .sr-card { background: rgba(10, 28, 58, .9); border-color: rgba(96, 165, 250, .4); box-shadow: 0 0 10px rgba(59, 130, 246, .15); }
+html.dark .sr-ic { background: #0d2a55; border-color: rgba(96, 165, 250, .6); color: #93c5fd; box-shadow: 0 0 10px rgba(59, 130, 246, .35); }
+html.dark .sr-sep { background: rgba(96, 165, 250, .3); }
+html.dark .sr-del { background: transparent; border-color: #ef4444; color: #fca5a5; }
+/* (ك) 11-22 زينا: زر «→ رجوع» ما چان ينشاف بالليلي (dark: يتبع الجهاز مو زر الوضع) — لونه هنا يتبع html.dark */
+html.dark .back-btn { background: #0b1d38; border-color: rgba(148, 163, 184, .5); color: #f1f5f9; }
+html.dark .back-btn:hover { background: #12294d; }
+
+/* (ك) 11-22 زينا: «طلبات المواد والمشتريات» مثل التصميم — نهاري أبيض بإطار أزرق فاتح، ليلي كحلي بإطار فاتح (يتبع html.dark) */
+.pc-logo { background: #2563eb; color: #ffffff; box-shadow: 0 0 12px rgba(37, 99, 235, .45); }
+.pc-card { background: #ffffff; border-color: #cbd5e1; color: #0f2040; }
+.pc-ic { background: #eff6ff; color: #2563eb; }
+.pc-v-blue { color: #2563eb; } .pc-v-amber { color: #d97706; } .pc-v-green { color: #059669; }
+.pc-panel { background: #ffffff; border-color: #cbd5e1; }
+.pc-shield { color: #2563eb; }
+.pc-tab { background: #f8fafc; border-color: #e2e8f0; color: #334155; }
+.pc-tab-on { background: #2563eb; border-color: #2563eb; color: #ffffff; }
+.pc-tab-red { background: #dc2626; border-color: #dc2626; color: #ffffff; }
+.pc-field { background: #ffffff; border-color: #cbd5e1; color: #0f2040; }
+.pc-th { background-image: linear-gradient(to bottom, #2563eb, #1d4ed8); border-color: #1d4ed8; color: #ffffff; box-shadow: none; }
+.pc-th .th-box-ic { color: #dbeafe; filter: none; }
+.pc-price { background: #eff6ff; border-color: #bfdbfe; color: #0f2040; }
+.pc-page { background: #2563eb; color: #ffffff; }
+.pc-total { background: #eff6ff; border-color: #93c5fd; color: #0f2040; }
+html.dark .pc-card { background: #0b1730; border-color: rgba(203, 213, 225, .55); color: #ffffff; }
+html.dark .pc-ic { background: #16284a; color: #60a5fa; }
+html.dark .pc-v-blue { color: #93c5fd; } html.dark .pc-v-amber { color: #fbbf24; } html.dark .pc-v-green { color: #4ade80; }
+html.dark .pc-panel { background: #0b1730; border-color: rgba(203, 213, 225, .45); }
+html.dark .pc-shield { color: #60a5fa; }
+html.dark .pc-tab { background: #12213f; border-color: #12213f; color: #ffffff; }
+html.dark .pc-tab-on { background: #2563eb; border-color: #3b82f6; color: #ffffff; }
+html.dark .pc-tab-red { background: #b91c1c; border-color: #ef4444; color: #ffffff; }
+html.dark .pc-field { background: #0b1730; border-color: rgba(203, 213, 225, .45); color: #ffffff; }
+html.dark .pc-th { background-image: linear-gradient(to bottom, #1e4fa8, #193f8a); border-color: #1e4fa8; color: #ffffff; box-shadow: none; }
+html.dark .pc-th .th-box-ic { color: #dbeafe; filter: none; }
+html.dark .pc-price { background: #12305e; border-color: rgba(96, 165, 250, .5); color: #ffffff; }
+html.dark .pc-page { background: #2563eb; color: #ffffff; }
+html.dark .pc-total { background: #10264d; border-color: rgba(96, 165, 250, .6); color: #ffffff; }
+/* (ك) 11-22 زينا: سجل الأسعار — خطوط بين عناوين الأعمدة وصفوف متناوبة (مثل التصميم) */
+.pc-th-cell + .pc-th-cell .pc-th { box-shadow: inset -1px 0 0 rgba(255, 255, 255, .25); }
+.pc-row:nth-child(even) { background: #f1f5fb; }
+.pc-row:hover { background: #e8f0fe; }
+html.dark .pc-row:nth-child(odd) { background: #0e1d3a; }
+html.dark .pc-row:nth-child(even) { background: #132648; }
+html.dark .pc-row:hover { background: #1a3160; }
+/* (ك) 11-22 زينا: درجات الليلي مقاسة من صورة التصميم نفسها (بالبكسل) — تغلب الي فوك */
+html.dark .pc-card, html.dark .pc-panel { background: #111d32; border-color: rgba(203, 213, 225, .45); }
+html.dark .pc-ic { background: #1e2c47; }
+html.dark .pc-tab { background: #1e2c47; border-color: #1e2c47; color: #ffffff; }
+html.dark .pc-tab-on { background: #2154ae; border-color: #2154ae; }
+html.dark .pc-field { background: #172137; border-color: rgba(148, 163, 184, .45); color: #ffffff; }
+html.dark .pc-th { background-image: linear-gradient(to bottom, #1d4383, #193567); border-color: #1d4383; }
+html.dark .pc-row:nth-child(odd) { background: #141e31; }
+html.dark .pc-row:nth-child(even) { background: #1b2942; }
+html.dark .pc-row:hover { background: #22345a; }
+html.dark .pc-price { background: #1e325b; border-color: #2c4a80; color: #ffffff; }
+html.dark .pc-page { background: #2d4bb3; }
+html.dark .pc-total { background: #162d55; border-color: #2c4a80; color: #ffffff; }
+html.dark [data-testid="prices-table"] { border-color: #1e2945; }
+
+/* (ك) 11-23 زينا: «خطط الإدارات والوحدات» — الليلي مقاس بالبكسل من صورة التصميم، والنهاري فاتح بنفس التوزيع */
+.op-card, .op-panel { background: #ffffff; border-color: #cbd5e1; color: #0f2040; }
+.op-field { background: #ffffff; border-color: #cbd5e1; color: #0f2040; }
+.op-ic { background: #eff6ff; }
+.op-c-blue { color: #2563eb; } .op-c-red { color: #dc2626; } .op-c-amber { color: #d97706; } .op-c-green { color: #059669; } .op-c-list { color: #2563eb; }
+.op-ic.op-c-red { background: #fef2f2; } .op-ic.op-c-amber { background: #fffbeb; } .op-ic.op-c-green { background: #ecfdf5; }
+.op-n.op-c-blue, .op-n.op-c-list { color: #0f2040; }
+.op-add { background: #2555b4; color: #ffffff; }
+.op-table { border-color: #cbd5e1; }
+.op-th { background: linear-gradient(to bottom, #2563eb, #1d4ed8); color: #ffffff; }
+.op-row { color: #0f2040; border-top: 1px solid #e2e8f0; }
+.op-row:nth-child(even) { background: #f1f5fb; }
+.op-pill-none { background: #f1f5f9; border-color: #cbd5e1; color: #475569; }
+.op-pill-draft { background: #ccfbf1; border-color: #5eead4; color: #115e59; } .op-pill-draft .op-dot { background: #14b8a6; }
+.op-pill-wait { background: #fef3c7; border-color: #fcd34d; color: #92400e; } .op-pill-wait .op-dot { background: #f59e0b; }
+.op-pill-ok { background: #d1fae5; border-color: #6ee7b7; color: #065f46; } .op-pill-ok .op-dot { background: #10b981; }
+.op-pill-ret { background: #fee2e2; border-color: #fca5a5; color: #991b1b; } .op-pill-ret .op-dot { background: #ef4444; }
+.op-open { background: #ffffff; border-color: #cbd5e1; color: #0f2040; }
+.op-foot { background: #f8fafc; border-color: #e2e8f0; color: #334155; }
+.op-pg { background: #ffffff; border-color: #cbd5e1; color: #0f2040; }
+.op-pg-on { background: #2355b6; border-color: #2355b6; color: #ffffff; }
+html.dark .op-card, html.dark .op-panel { background: #13213a; border-color: #31405f; color: #ffffff; }
+html.dark .op-field { background: #1c2c46; border-color: #4e5c75; color: #ffffff; }
+html.dark .op-ic.op-c-blue { background: #2e4272; color: #c7d7fb; }
+html.dark .op-ic.op-c-red { background: #4b2b3d; color: #f87171; }
+html.dark .op-ic.op-c-amber { background: #42402f; color: #facc15; }
+html.dark .op-ic.op-c-green { background: #224647; color: #4ade80; }
+html.dark .op-ic.op-c-list { background: #2a4071; color: #c7d7fb; }
+html.dark .op-n.op-c-blue, html.dark .op-n.op-c-list { color: #ffffff; }
+html.dark .op-n.op-c-red { color: #f87171; } html.dark .op-n.op-c-amber { color: #facc15; } html.dark .op-n.op-c-green { color: #4ade80; }
+html.dark .op-add { background: linear-gradient(to bottom, #2555b4, #214ea3); color: #ffffff; }
+html.dark .op-table { border-color: #17263c; }
+html.dark .op-th { background: linear-gradient(to bottom, #1f3866, #192f53); color: #ffffff; }
+html.dark .op-row { color: #ffffff; border-top-color: #1c2a45; }
+html.dark .op-row:nth-child(odd) { background: #121e33; }
+html.dark .op-row:nth-child(even) { background: #192a42; }
+html.dark .op-pill-none { background: #2b3a57; border-color: #3a4a69; color: #e2e8f0; }
+html.dark .op-pill-draft { background: #1f5661; border-color: #2a8a8f; color: #f2f2f2; } html.dark .op-pill-draft .op-dot { background: #3cf3ec; }
+html.dark .op-pill-wait { background: #4a3d12; border-color: #a16207; color: #fde68a; }
+html.dark .op-pill-ok { background: #14432f; border-color: #15803d; color: #bbf7d0; }
+html.dark .op-pill-ret { background: #4b1d27; border-color: #b91c1c; color: #fecaca; }
+html.dark .op-open { background: #182843; border-color: #3a4a69; color: #ffffff; }
+html.dark .op-foot { background: #13213a; border-color: #1c2a45; color: #ffffff; }
+html.dark .op-pg { background: #16243d; border-color: #31405f; color: #ffffff; }
+html.dark .op-pg-on { background: #2355b6; border-color: #2355b6; }
+
+/* ═══ (ك) 11-23 زينا: فحص المتأخرات — الجدول مثل الصورة (.la-*). الليلي مقاس بالبكسل من صورتها ═══ */
+.la-panel { background: #fefcfb; border-color: #e8e5e1; }
+.la-field { background: #fefcfb; border-color: #d9d6d2; color: #1c2b3a; }
+.la-adv { background: #173a55; border-color: #173a55; color: #fff; }
+.la-tog { color: #1a2d44; background: #fefcfb; }
+.la-tog-on { background: #214566 !important; color: #fff !important; }
+.la-table { border-color: #edebe9; }
+.la-th { background: linear-gradient(to left, #254e6b, #153752); color: #fff; }
+.la-row { background: #fff; color: #111827; }
+.la-table .la-row:nth-child(even) { background: #fcfbfc; }
+.la-table .la-row td { border-top: 1px solid #f1f0ec; }
+.la-row-warn, .la-table .la-row-warn:nth-child(even) { background: #fff4e4; }
+.la-table .la-row-warn td { border-top: 1px solid #f3e7cf; border-bottom: 1px solid #f3e7cf; }
+.la-table .la-row-warn td:first-child { border-right: 1px solid #f3e7cf; border-radius: 0 12px 12px 0; }
+.la-table .la-row-warn td:last-child { border-left: 1px solid #f3e7cf; border-radius: 12px 0 0 12px; }
+.la-card { border-color: #e8e5e1; }
+.la-sub { color: #4b5563; }
+.la-code { background: #e4efff; border-color: #b9d5f5; color: #1e5395; }
+.la-d30, .la-d14, .la-d7 { background: #fdd7d4; border-color: #f5b8b3; color: #b4232c; }
+.la-d0 { background: #fee8ab; border-color: #f3cf6a; color: #6b4a06; }
+.la-note { background: #fff5e1; border-color: #f0d9a4; color: #1f2937; }
+html.dark .la-panel { background: #041229; border-color: #0f2a52; }
+html.dark .la-field, html.dark .la-adv { background: #0b274b; border-color: #2a4a78; color: #e5edf8; }
+html.dark .la-adv { background: #18335c; border-color: #3b557c; }
+html.dark .la-tog { color: #c7d5ea; background: #0d2a4e; }
+html.dark .la-tog-on { background: #115bad !important; }
+html.dark .la-table { border-color: #0f2a52; }
+html.dark .la-th { background: #061f44; color: #fff; }
+html.dark .la-row { background: #03142c; color: #f1f5fb; }
+html.dark .la-table .la-row:nth-child(even) { background: #051831; }
+html.dark .la-table .la-row td { border-top-color: #0c2242; }
+html.dark .la-row-warn, html.dark .la-table .la-row-warn:nth-child(even) { background: #23221c; }
+html.dark .la-table .la-row-warn td { border-color: #4a4430 !important; }
+html.dark .la-card { border-color: #0f2a52; }
+html.dark .la-sub { color: #aeb9cb; }
+html.dark .la-code { background: #03307c; border-color: #1e56b8; color: #fff; }
+html.dark .la-d30 { background: #561118; border-color: #8e2a32; color: #ffede5; }
+html.dark .la-d14 { background: #a51d29; border-color: #d13a46; color: #fff; }
+html.dark .la-d7 { background: #7a1a1a; border-color: #a33232; color: #ffe8e8; }
+html.dark .la-d0 { background: #574308; border-color: #8a6d14; color: #ffe9a8; }
+html.dark .la-note { background: #302512; border-color: #5a4518; color: #f6ead0; }
+
+/* ═══ (ك) 11-23 زينا: تقارير الحجوزات والمشاريع — التبويبين وصفوف المشاريع (.rd-*). مقاسة من صورتيها ═══ */
+.rd-tab { background: #f2f6fc; border-color: #d5dbe6; color: #0f172a; }
+.rd-tab .rd-hint { color: #334155; }
+.rd-tab-on { background: #084987; border-color: #084987; color: #fff; box-shadow: 0 2px 6px rgb(8 73 135 / .25); }
+.rd-tab-on .rd-hint { color: #dbeafe; }
+.rd-row { background: #f8f9fd; border-color: #dde1ea; color: #0f172a; }
+.rd-open { border-color: #e5e8f0; }
+.rd-code { background: #084a88; color: #fff; }
+.rd-rep { color: #1e4f8a; }
+.rd-div { background: #c8cfdb; }
+.rd-pct { background: #fae9c6; color: #1f2937; }
+.rd-ok { background: #cdf4e5; color: #15803d; }
+.rd-wait { background: #fde68a; color: #92400e; }
+.rd-date { color: #1f2937; }
+.rd-tri { color: #305e91; }
+html.dark .rd-tab { background: transparent; border-color: #1f2a3d; color: #fff; }
+html.dark .rd-tab .rd-hint { color: #cbd5e1; }
+html.dark .rd-tab-on { background: #163a70; border-color: #163a70; box-shadow: none; }
+html.dark .rd-tab-on .rd-hint { color: #e2e8f0; }
+html.dark .rd-row { background: #0e1728; border-color: #2b354b; color: #f1f5f9; }
+html.dark .rd-open { border-color: #2b354b; }
+html.dark .rd-code { background: transparent; color: #fff; }
+html.dark .rd-rep { color: #a5d6ea; }
+html.dark .rd-div { background: #4d5c70; }
+html.dark .rd-pct { background: #332808; color: #f5d78e; }
+html.dark .rd-ok { background: #0a271d; color: #4ade80; }
+html.dark .rd-wait { background: #3b2a06; color: #fcd34d; }
+html.dark .rd-date { color: #e2e8f0; }
+html.dark .rd-tri { color: #7f91af; }
+
+/* ═══ (ك) 11-23 زينا: شريط التاريخ/الوقت/التفاصيل بالتقرير اليومي، وخطوط «تم…» (.sr-meta / .sr-done) ═══ */
+.sr-meta { border-color: #d5dbe6; background: #f8fafc; color: #1e293b; }
+.sr-meta-sep { border-color: #d5dbe6; }
+.sr-done-list .sr-done { border-bottom: 1px solid #e5e9f0; }
+.sr-done-list .sr-done:last-child { border-bottom: 0; }
+html.dark .sr-meta { border-color: #2f4568; background: #0b1a33; color: #e2e8f0; }
+html.dark .sr-meta-sep { border-color: #2f4568; }
+html.dark .sr-done-list .sr-done { border-bottom-color: #1d2f4d; }
+.sr-match-none { background: #f8fafc; color: #475569; --tw-ring-color: #cbd5e1; }
+html.dark .sr-match-none { background: #0b1a33; color: #cbd5e1; --tw-ring-color: #2f4568; }
+
+/* ═══ (ك) 11-23 زينا: الآجل مثل الصورة (.cr-*) — الليلي مقاس بالبكسل من صورتها ═══ */
+.cr-head { background: #fff; border-color: #e2e8f0; }
+.cr-sub { color: #64748b; }
+.cr-owed { background: #faf5ff; border-color: #c4b5fd; color: #4c1d95; }
+.cr-owed b { color: #6d28d9; }
+.cr-field { background: #fff; border-color: #cbd5e1; color: #0f2040; }
+.cr-excel { background: #00873c; }
+.cr-add { background: #083e8b; }
+.cr-tab { background: #fff; border-color: #cbd5e1; color: #334155; }
+.cr-tab-on { background: #016cdc; border-color: #016cdc; color: #fff; }
+.cr-table { background: #fff; border-color: #cfdbea; }
+.cr-th { background: #10315f; color: #fff; }
+.cr-row { border-top: 1px solid #edf1f6; }
+.cr-row:nth-child(even) { background: #f8fafc; }
+.cr-paid { color: #047857; }
+.cr-left { color: #6d28d9; }
+.cr-bar { background: #e2e8f0; }
+.cr-pay { background: #037140; }
+html.dark .cr-head { background: #061025; border-color: #1b2e50; }
+html.dark .cr-sub { color: #cbd5e1; }
+html.dark .cr-owed { background: #0c0e2b; border-color: #8a46a0; color: #f1f5f9; }
+html.dark .cr-owed b { color: #fff; }
+html.dark .cr-field { background: #0c1e3d; border-color: #354f76; color: #f1f5f9; }
+html.dark .cr-tab { background: #061025; border-color: #1b4065; color: #fff; }
+html.dark .cr-tab-on { background: #016cdc; border-color: #2b8cf0; }
+html.dark .cr-table { background: #051226; border-color: #305480; }
+html.dark .cr-th { background: #10315f; }
+html.dark .cr-row { border-top-color: #142740; color: #f1f5f9; }
+html.dark .cr-row:nth-child(even) { background: #061328; }
+html.dark .cr-paid { color: #7eeeb6; }
+html.dark .cr-left { color: #dab4f6; }
+html.dark .cr-bar { background: #1b2e53; }
+
+/* ═══ (ك) 11-23 زينا: جدول فواتير الليدر مثل الصورة (.li-*) — الليلي مقاس بالبكسل من صورتها ═══ */
+.li-table { background: #fff; border-color: #d9e2ee; box-shadow: 0 4px 20px rgb(15 32 64 / .06); }
+.li-th { background: linear-gradient(to left, #1c3f73, #163360); color: #fff; }
+.li-thc + .li-thc { border-right: 1px solid rgb(255 255 255 / .12); }
+.li-thi { opacity: .85; }
+.li-row { border-top: 1px solid #edf1f6; color: #0f172a; }
+.li-row:nth-child(even) { background: #f8fafc; }
+.li-code { color: #1d4f9c; }
+.li-name { color: #0f2040; }
+.li-sub { color: #64748b; }
+.li-net { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+.li-st-wait { background: #fff7e6; border-color: #f2c94c; color: #8a5a00; }
+.li-st-ok { background: #ecfdf5; border-color: #86efac; color: #047857; }
+.li-date { color: #334155; }
+.li-det { background: #f1f5f9; border-color: #cbd5e1; color: #1e293b; }
+.li-aud { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+.li-ret { background: #fff7e6; border-color: #e3b04b; color: #7c4a03; }
+.li-pay { background: #ecfeff; border-color: #67e8f9; color: #0e7490; }
+.li-mon { background: #eef2ff; border-color: #a5b4fc; color: #4338ca; }
+.li-ok { background: #0f2040; border-color: #0f2040; color: #fff; }
+.li-edit { background: #fff7ed; border-color: #fdba74; color: #c2410c; }
+.li-del { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+html.dark .li-table { background: #091934; border-color: #8d887c; box-shadow: 0 0 14px rgb(141 136 124 / .18); }
+html.dark .li-th { background: linear-gradient(to left, #182f53, #142c4d); }
+html.dark .li-thc + .li-thc { border-right-color: #1e3357; }
+html.dark .li-row { border-top-color: #112241; color: #f1f5f9; }
+html.dark .li-row:nth-child(even) { background: #081830; }
+html.dark .li-code { color: #c9d9f4; }
+html.dark .li-name { color: #fff; }
+html.dark .li-sub { color: #9baec5; }
+html.dark .li-net { background: #1c2952; border-color: #34467a; color: #dcd6f5; }
+html.dark .li-st-wait { background: #312713; border-color: #6b5222; color: #ffe2a3; }
+html.dark .li-st-ok { background: #0a2a1f; border-color: #1f6b4a; color: #86efac; }
+html.dark .li-date { color: #dbe4f0; }
+html.dark .li-det { background: #1a2e4b; border-color: #3b506d; color: #fff; }
+html.dark .li-aud { background: #0e2242; border-color: #2c4466; color: #fff; }
+html.dark .li-ret { background: #3d2e1a; border-color: #8a6a2a; color: #f5e6c2; }
+html.dark .li-pay { background: #062c40; border-color: #1aa6b8; color: #8fd7e8; }
+html.dark .li-mon { background: #1c2952; border-color: #4a5aa0; color: #c7d2fe; }
+html.dark .li-ok { background: #1f6fe0; border-color: #3b82f6; color: #fff; }
+html.dark .li-edit { background: #142239; border-color: #2c3a55; color: #fb923c; }
+html.dark .li-del { background: #1a1a2a; border-color: #7a3040; color: #f87171; }
+
+/* (ك) مركز التدريب — ملاحظات ماتركس */
+.tc-wrap { border-radius: 1rem; padding: 1rem; background: #fff; border: 1px solid #e2e8f0; }
+.tc-info { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; padding: .5rem .75rem; border-radius: .6rem; font-size: .75rem; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; }
+.tc-info-ico { display: grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 9999px; border: 1.5px solid currentColor; font-size: .65rem; font-weight: 800; color: #2563eb; }
+.tc-table { border-radius: .8rem; border: 1px solid #d6e2f0; }
+.tc-th { padding: .6rem .5rem; text-align: center; font-size: 12px; font-weight: 700; color: #334155; background: #eef3f9; border-inline-start: 1px solid #dbe4ef; }
+.tc-th:first-child { border-inline-start: 0; }
+.tc-tr:nth-child(odd) { background: #fff; } .tc-tr:nth-child(even) { background: #f6f9fc; }
+.tc-td { padding: .55rem .5rem; text-align: center; color: #1e293b; }
+.tc-td:first-child, .tc-td:last-child { text-align: right; }
+.tc-name { color: #0f2040; } .tc-orange { color: #f08a24; }
+.tc-role { display: inline-block; padding: .1rem .6rem; border-radius: 9999px; font-size: 11px; border: 1px solid #d4b86a; background: #fdf8ec; color: #7a5d16; }
+.tc-pill { display: inline-block; padding: .1rem .55rem; border-radius: 9999px; font-weight: 700; font-size: 12px; }
+.tc-good { background: #dcfce7; color: #15803d; } .tc-bad { background: #fee2e2; color: #b91c1c; } .tc-mid { background: #f1f5f9; color: #334155; }
+.tc-stop { background: #fef3c7; color: #92400e; border: 1px solid #f0c66b; }
+.tc-team { color: #64748b; } .tc-muted { color: #94a3b8; } .tc-ok { color: #15803d; font-weight: 700; }
+html.dark .tc-wrap { background: #00152e; border-color: #2a4361; }
+html.dark .tc-info { background: #021d3a; border-color: #2a4361; color: #bacae2; }
+html.dark .tc-info-ico { color: #60a5fa; }
+html.dark .tc-table { border-color: #0b3d6a; box-shadow: 0 0 0 1px rgba(112,104,81,.35), 0 0 14px rgba(11,61,106,.6); }
+html.dark .tc-th { background: #06294d; color: #dbe6f5; border-color: #254467; }
+html.dark .tc-tr:nth-child(odd) { background: #031831; } html.dark .tc-tr:nth-child(even) { background: #0e233e; }
+html.dark .tc-td { color: #e2e8f0; } html.dark .tc-name { color: #f1f5f9; }
+html.dark .tc-role { background: #16202c; border-color: #706851; color: #e7d6a2; }
+html.dark .tc-good { background: #165136; color: #7ff5a0; } html.dark .tc-bad { background: #773a35; color: #f77a5d; } html.dark .tc-mid { background: #16263d; color: #dbe6f5; }
+html.dark .tc-stop { background: #473819; border-color: #765f27; color: #f5c96a; }
+html.dark .tc-team { color: #bacae2; } html.dark .tc-muted { color: #6b7f99; } html.dark .tc-ok { color: #7ff5a0; }
+/* (ك) ملاحظات ماتركس — تقريب للصورة الثانية */
+.tc-table { border: 1.5px solid #d9b45a; border-radius: 1.1rem; }
+.tc-th-ico { color: #d99a2b; }
+.tc-orange { color: #f2a33a; }
+.tc-role { color: #8a6a12; font-weight: 700; }
+.tc-stop { background: #f5d27a; color: #3b2a05; border-color: #d9a93a; padding: .1rem .9rem; }
+.tc-exam { font-weight: 800; font-size: 15px; }
+.tc-note { text-align: right; }
+html.dark .tc-table { border-color: #b8923a; box-shadow: 0 0 16px rgba(217,169,58,.25); }
+html.dark .tc-th-ico { color: #f2b544; }
+html.dark .tc-role { color: #f5d27a; }
+html.dark .tc-stop { background: #6b5420; color: #fff; border-color: #c99a2e; }
+
+/* (ك 11-23) تنسيق الحجوزات — أعمال داخل الشركة (صورة زينا، الليلي مقاس منها) */
+.ip-wrap { border-radius: 1rem; padding: 1rem; background: #f4f7fb; border: 1px solid #dbe3ee; }
+.ip-title { font-weight: 800; color: #0f2040; }
+.ip-sub { font-size: .75rem; color: #475569; margin-bottom: .75rem; }
+.ip-gold { color: #b8892a; }
+.ip-search { display: flex; align-items: center; gap: .5rem; flex: 0 1 21rem; padding: .55rem 1rem; border-radius: 9999px; background: #fff; border: 1px solid #c9d5e3; }
+.ip-search input { flex: 1; min-width: 0; background: transparent; outline: none; font-size: .875rem; color: #0f2040; }
+.ip-filter { position: relative; display: inline-flex; align-items: center; gap: .5rem; padding: .55rem 1.4rem; border-radius: 9999px; font-weight: 800; font-size: .875rem; color: #3b2a05; background: #fdf3d8; border: 1.5px solid #d4a73c; }
+.ip-filter-dot { position: absolute; top: .3rem; left: .6rem; width: .45rem; height: .45rem; border-radius: 9999px; background: #e11d48; }
+.ip-menu { position: absolute; z-index: 20; top: calc(100% + .35rem); left: 0; min-width: 9rem; padding: .3rem; border-radius: .75rem; background: #fff; border: 1px solid #dbe3ee; box-shadow: 0 8px 24px rgba(15,32,64,.15); }
+.ip-menu button { display: block; width: 100%; text-align: right; padding: .4rem .7rem; border-radius: .5rem; font-size: .8rem; font-weight: 700; color: #334155; }
+.ip-menu button:hover, .ip-menu .ip-menu-on { background: #fdf3d8; color: #7a5a12; }
+.ip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; padding: .55rem 1rem; border-radius: .9rem; background: #fff; border: 1px solid #dbe3ee; border-inline-start: 4px solid #d9ab45; }
+.ip-code { min-width: 6.5rem; padding: .3rem 1rem; text-align: center; border-radius: 9999px; font-weight: 800; color: #0f2040; background: #fbf7ec; border: 1.5px solid #d4a73c; }
+.ip-dept { display: inline-flex; align-items: center; gap: .6rem; min-width: 14rem; font-weight: 700; font-size: 1rem; color: #0f2040; }
+.ip-when { display: inline-flex; align-items: center; gap: .5rem; font-size: .875rem; color: #475569; }
+.ip-when svg { color: #64748b; }
+.ip-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem 1.1rem; border-radius: 9999px; font-weight: 800; font-size: .875rem; }
+.ip-blue { color: #fff; background: #1d4f8f; border: 1px solid #2c62a8; }
+.ip-purple { color: #3b2f73; background: #ece9fb; border: 1px solid #b9b2e6; }
+.ip-done { color: #fff; background: #12804a; border: 1px solid #0b6a3b; }
+html.dark .ip-wrap { background: #021732; border-color: #12294a; }
+html.dark .ip-title { color: #f1f5f9; } html.dark .ip-sub { color: #9eaab6; }
+html.dark .ip-gold { color: #e0b44c; }
+html.dark .ip-search { background: #061b34; border-color: #334861; }
+html.dark .ip-search input { color: #e2e8f0; }
+html.dark .ip-filter { color: #f3f4ef; background: #2c2b22; border-color: #b8932f; }
+html.dark .ip-menu { background: #0b1e35; border-color: #334861; }
+html.dark .ip-menu button { color: #dbe6f5; }
+html.dark .ip-menu button:hover, html.dark .ip-menu .ip-menu-on { background: #2c2b22; color: #f5d27a; }
+html.dark .ip-row { background: #0b1e35; border-color: #1a2d47; border-inline-start-color: #e6bf5f; }
+html.dark .ip-code { color: #f3f3f5; background: #111315; border-color: #c9a24a; }
+html.dark .ip-dept { color: #edf5fd; }
+html.dark .ip-when { color: #9eaab6; } html.dark .ip-when svg { color: #647387; }
+html.dark .ip-blue { color: #fff; background: #113463; border-color: #224b81; }
+html.dark .ip-purple { color: #fff; background: #17203d; border-color: #3f4366; }
+html.dark .ip-done { color: #fff; background: #043d23; border-color: #0b5f2a; }
+/* (ك 11-23) مقاسات الصف من الصورة: الصف ~٦٠px، الكود ١١٠×٣٨ */
+.ip-row { min-height: 3.75rem; padding: .6rem 1.1rem; gap: 2rem; }
+.ip-code { min-width: 7rem; padding: .35rem 1.1rem; font-size: 1.1rem; }
+.ip-dept { min-width: 18rem; font-size: 1.15rem; }
+.ip-when { font-size: 1rem; }
+.ip-btn { padding: .45rem 1.3rem; font-size: 1rem; }
+.ip-search { padding: .65rem 1.1rem; }
+.ip-filter { padding: .6rem 1.5rem; font-size: .95rem; }
+/* (ك 11-23) مراجعة الصورة: أزرار بأعمدة متساوية، وألوان الليلي مقاسة ثاني مرة */
+.ip-slot { display: inline-flex; justify-content: center; width: 11rem; }
+html.dark .ip-row { background: #061b34; border-color: #0d2039; border-top-color: #31445d; border-inline-start-color: #e6bf5f; }
+html.dark .ip-code { background: #090d14; border-color: #c5b992; }
+
+/* (ك 11-23) علاقات الموردين — جدول حسب صورة زينا (الليلي مقاس منها) */
+.sp-wrap { border-radius: 1.1rem; padding: .75rem; background: #f3f5fb; border: 1px solid #d5dbec; }
+.sp-grid { display: grid; grid-template-columns: 2.2fr 1.1fr 1.2fr 1.2fr 1.2fr 1.1fr; align-items: center; gap: .75rem; }
+.sp-head { padding: .9rem 1.25rem; border-radius: 1rem; color: #fff; background: linear-gradient(90deg, #2c4281, #38509a 50%, #31488e); border: 1px solid #4f68bd; border-top-color: #8398de; }
+.sp-th { display: inline-flex; align-items: center; gap: .6rem; font-weight: 800; font-size: 1rem; }
+.sp-th svg { color: #dfe7fb; }
+.sp-row { cursor: pointer; padding: .7rem 1.25rem; border-radius: 1rem; background: #fff; border: 1px solid #d5dbec; transition: border-color .15s; }
+.sp-row:hover, .sp-row-on { border-color: #6b7fd0; }
+.sp-ibox { display: grid; place-items: center; width: 3.6rem; height: 3.2rem; border-radius: .8rem; color: #2c4281; background: #e4e9f8; border: 1px solid #b7c3e8; }
+.sp-name { font-size: 1.15rem; font-weight: 800; color: #111a39; }
+.sp-phone { font-size: 1rem; color: #4a5578; }
+.sp-type { display: inline-flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1rem; color: #111a39; }
+.sp-type-ico { color: #4f6fc0; }
+.sp-pill { white-space: nowrap; display: inline-flex; align-items: center; gap: .6rem; padding: .45rem 1.1rem; border-radius: .9rem; font-weight: 700; font-size: .95rem; line-height: 1.35; text-align: center; }
+.sp-pill-bad { color: #9f1d48; background: #fde7ee; border: 1px solid #f3b8ca; }
+.sp-pill-ok { color: #0f6b3d; background: #e1f6ea; border: 1px solid #a8e0c1; }
+.sp-cell { font-size: .9rem; color: #334155; }
+.sp-muted { color: #8a94ad; }
+.sp-90 { display: flex; flex-direction: column; gap: .3rem; padding-inline-start: 1rem; border-inline-start: 2px solid #b4aee6; font-size: .95rem; color: #334155; }
+html.dark .sp-wrap { background: #111a39; border-color: #383e60; }
+html.dark .sp-head { background: linear-gradient(90deg, #2c4281, #38509a 50%, #31488e); border-color: #4f68bd; border-top-color: #8398de; }
+html.dark .sp-th svg { color: #c9d5f5; }
+html.dark .sp-row { background: linear-gradient(90deg, #222a4b, #151e3b 35%, #151e3b); border-color: #2a3358; }
+html.dark .sp-row:hover, html.dark .sp-row-on { border-color: #5a6ab0; }
+html.dark .sp-ibox { color: #cdd9f5; background: linear-gradient(180deg, #30437a, #223162); border-color: #3e508c; }
+html.dark .sp-name { color: #f4f6fc; }
+html.dark .sp-phone { color: #cdd4f1; }
+html.dark .sp-type { color: #fcfeff; }
+html.dark .sp-type-ico { color: #7a9be0; }
+html.dark .sp-pill-bad { color: #fed1dc; background: #4e2439; border-color: #6a2f48; }
+html.dark .sp-pill-bad svg { color: #e0a4b6; }
+html.dark .sp-pill-ok { color: #b7f3cf; background: #173d33; border-color: #25604a; }
+html.dark .sp-cell { color: #abb1bf; }
+html.dark .sp-muted { color: #7480a0; }
+html.dark .sp-90 { color: #dfe4f3; border-inline-start-color: #464082; }
+
+/* (ك 11-23) طلب زينا: صغّر الجداول حتى كلشي يبين بصفحة وحدة */
+.sp-grid { grid-template-columns: 2fr 1fr 1.1fr 1.1fr 1.1fr 1fr; gap: .5rem; }
+.sp-head { padding: .55rem .9rem; border-radius: .8rem; }
+.sp-th { gap: .35rem; font-size: .8rem; }
+.sp-row { padding: .45rem .9rem; border-radius: .8rem; }
+.sp-ibox { width: 2.5rem; height: 2.3rem; border-radius: .6rem; flex-shrink: 0; }
+.sp-name { font-size: .9rem; }
+.sp-phone { font-size: .78rem; }
+.sp-type { gap: .35rem; font-size: .8rem; }
+.sp-pill { gap: .35rem; padding: .25rem .6rem; border-radius: .65rem; font-size: .75rem; line-height: 1.25; }
+.sp-cell { font-size: .75rem; }
+.sp-90 { gap: .15rem; padding-inline-start: .6rem; font-size: .75rem; }
+.tc-th { padding: .4rem .3rem; font-size: 11px; }
+.tc-td { padding: .35rem .3rem; }
+.tc-exam { font-size: 13px; }
+.tc-note { min-width: 14rem; line-height: 1.5; }
+.li-table table { font-size: 12px; min-width: 0; }
+.li-table th, .li-table td { padding: .4rem .3rem; }
+.li-table .li-thi { width: 1rem; height: 1rem; }
+.li-table .li-code { font-size: 11px; word-break: break-all; max-width: 7.5rem; }
+.li-table .li-net { padding: .15rem .45rem; }
+.li-table .li-btn { width: 3.5rem; padding: .25rem .2rem; font-size: 10px; border-radius: .6rem; }
+.li-table .li-edit { width: 2rem; font-size: .9rem; }
+
+/* (ك 11-23) طلب زينا: الخط بحجم خط باقي النظام (text-sm للأساسي، text-xs للثانوي) */
+.ip-title { font-size: .875rem; }
+.ip-row { min-height: 0; padding: .45rem .9rem; gap: 1.25rem; }
+.ip-code { min-width: 5.5rem; padding: .2rem .8rem; font-size: .8rem; }
+.ip-dept { min-width: 12rem; gap: .45rem; font-size: .875rem; }
+.ip-dept svg { width: 1.1rem; height: 1.1rem; }
+.ip-when { gap: .35rem; font-size: .75rem; }
+.ip-when svg { width: 1rem; height: 1rem; }
+.ip-btn { padding: .3rem .9rem; font-size: .75rem; }
+.ip-slot { width: 8.5rem; }
+.ip-search { padding: .4rem .9rem; }
+.ip-filter { padding: .4rem 1.1rem; font-size: .8rem; }
+.sp-th { font-size: .75rem; }
+.sp-name { font-size: .875rem; }
+.sp-phone, .sp-type, .sp-cell, .sp-90 { font-size: .75rem; }
+.sp-pill { font-size: .7rem; }
+
+/* (ك 11-24) الحسابات — جدول الحجوزات حسب صورتي زينا (الليلي والنهاري مقاسات منهن) */
+.fn-searchwrap { padding: .9rem 1rem; border-radius: 1rem; background: #ebf2fd; border: 1px solid #c9d6ee; }
+.fn-search { display: flex; align-items: center; gap: .6rem; padding: .55rem 1rem; border-radius: .6rem; background: #f7faff; border: 1px solid #aabcdb; color: #191d49; }
+.fn-search input { flex: 1; min-width: 0; background: transparent; outline: none; font-size: .875rem; color: #15184c; }
+.fn-search input::placeholder { color: #5f6788; }
+.fn-table { overflow-x: auto; border-radius: 1rem; background: #f6f8fc; border: 1px solid #aabcdb; }
+.fn-grid { display: grid; grid-template-columns: 7rem minmax(11rem, 1.6fr) minmax(8rem, 1fr) 9.5rem 9.5rem 10rem 15rem; align-items: center; gap: .75rem; min-width: 900px; }
+.fn-head { padding: .8rem 1rem; background: linear-gradient(180deg, #d6e6fd, #c4dafc); border-bottom: 1px solid #aabcdb; }
+.fn-th { display: inline-flex; align-items: center; gap: .45rem; font-size: .875rem; font-weight: 800; color: #15184c; }
+.fn-th svg { color: #3b4a82; }
+.fn-th-act { justify-content: center; }
+.fn-row { border-bottom: 1px solid #e1e8f3; }
+.fn-row:last-child { border-bottom: 0; }
+.fn-row:nth-child(odd) { background: #f1f7fe; } .fn-row:nth-child(even) { background: #f9fbff; }
+.fn-line { padding: .45rem 1rem; }
+.fn-code { display: inline-flex; justify-content: center; padding: .3rem .6rem; border-radius: .6rem; font-weight: 800; font-size: .875rem; color: #1d4fb8; background: #d2e5fc; border: 1px solid #c1d1eb; }
+.fn-name { display: flex; flex-direction: column; font-weight: 800; font-size: .875rem; color: #15184c; }
+.fn-extra { display: flex; flex-wrap: wrap; gap: .3rem .6rem; margin-top: .15rem; font-size: .7rem; font-weight: 600; color: #5b4bb0; }
+.fn-svc { display: inline-block; padding: .25rem .9rem; border-radius: .6rem; font-size: .75rem; color: #262a4d; background: #e5eaf6; border: 1px solid #bec5d7; }
+.fn-date { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .7rem; border-radius: .6rem; font-size: .75rem; font-weight: 600; color: #15184c; background: #e6ebf9; border: 1px solid #dde2ee; font-variant-numeric: tabular-nums; }
+.fn-date svg { color: #59659c; }
+.fn-end { background: #e2f4e9; border-color: #cdeedb; }
+.fn-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .8rem; border-radius: .7rem; font-size: .75rem; font-weight: 800; white-space: nowrap; }
+.fn-wait { color: #8a5a00; background: #fef0d5; border: 1px solid #f2dfbc; }
+.fn-ok { color: #157a44; background: #c8f0dc; border: 1px solid #a9e3c6; }
+.fn-survey { color: #0f766e; background: #ccfbf1; border: 1px solid #99e6d8; }
+.fn-partial { color: #6d28d9; background: #ede9fe; border: 1px solid #d4c8fb; }
+.fn-acts { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; }
+.fn-chev { display: grid; place-items: center; width: 2rem; height: 2rem; color: #191d49; }
+.fn-act { display: grid; place-items: center; width: 2.4rem; height: 2.2rem; border-radius: .6rem; border: 1px solid; }
+.fn-act:disabled { opacity: .5; }
+.fn-link { color: #7c3aed; background: #ede7fd; border-color: #ccc4e9; }
+.fn-srch { color: #1e63d6; background: #dcebff; border-color: #b9d3f5; }
+.fn-del { color: #dc2f45; background: #f7e2e7; border-color: #dac0c4; }
+.fn-empty { padding: 1.25rem; text-align: center; font-size: .875rem; color: #5f6788; }
+html.dark .fn-searchwrap { background: #0e1c35; border-color: #2a3c63; }
+html.dark .fn-search { background: #1a294b; border-color: #5b73a3; color: #e6f7ff; }
+html.dark .fn-search input { color: #f1f5f9; }
+html.dark .fn-search input::placeholder { color: #b9c6df; }
+html.dark .fn-table { background: #101c33; border-color: #5b73a3; }
+html.dark .fn-head { background: linear-gradient(180deg, #213a72, #1c3263); border-bottom-color: #3a5288; }
+html.dark .fn-th { color: #fff; } html.dark .fn-th svg { color: #cad5f1; }
+html.dark .fn-row { border-bottom-color: #253551; }
+html.dark .fn-row:nth-child(odd) { background: #101c33; } html.dark .fn-row:nth-child(even) { background: #111d34; }
+html.dark .fn-code { color: #8fc0ff; background: #1a2f5a; border-color: #203460; }
+html.dark .fn-name { color: #fff; }
+html.dark .fn-extra { color: #b8a9f5; }
+html.dark .fn-svc { color: #eef3ff; background: #202f51; border-color: #394a72; }
+html.dark .fn-date { color: #fff; background: #1c2b4c; border-color: #243354; }
+html.dark .fn-date svg { color: #e5e8ff; }
+html.dark .fn-end { background: #133034; border-color: #1a4044; }
+html.dark .fn-wait { color: #fbe3c0; background: #413327; border-color: #5b504b; }
+html.dark .fn-ok { color: #d9fbec; background: #133738; border-color: #1f5452; }
+html.dark .fn-survey { color: #99f6e4; background: #0f3536; border-color: #1f5452; }
+html.dark .fn-partial { color: #ddd6fe; background: #292249; border-color: #5f578c; }
+html.dark .fn-chev { color: #cad5f1; }
+html.dark .fn-link { color: #d6c4ff; background: #292249; border-color: #5f578c; }
+html.dark .fn-srch { color: #7dd6ff; background: #132b3f; border-color: #1f4a63; }
+html.dark .fn-del { color: #ffb3c0; background: #2f1e2f; border-color: #735e73; }
+html.dark .fn-empty { color: #b9c6df; }
+
+/* (ك 11-24) تقارير اتصال التقنيين — حسب صورتي زينا (الليلي والنهاري مقاسات منهن) */
+.tr-title { display: flex; align-items: center; gap: .6rem; font-size: 1.5rem; font-weight: 800; color: #0b1a4a; }
+.tr-title-ico { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border-radius: .6rem; color: #fff; background: linear-gradient(180deg, #f0679e, #c81e63); }
+.tr-sub { font-size: .875rem; color: #334155; }
+.tr-tab { display: inline-flex; align-items: center; gap: .5rem; padding: .5rem 1.4rem; border-radius: .8rem; font-size: .875rem; font-weight: 800; color: #0b1a4a; background: #f3f7fe; border: 1px solid #c9d6ee; }
+.tr-tab svg { color: #1f3b7a; }
+.tr-tab-on { color: #fff; background: #2a68d5; border-color: #2f6bc9; }
+.tr-tab-on svg { color: #fff; }
+.tr-wrap { border-radius: 1rem; background: #f1f7fe; border: 1px solid #97acd0; }
+.tr-head { background: #d5e5fd; }
+.tr-th { padding: .75rem .75rem; text-align: right; font-size: .875rem; font-weight: 800; color: #0b1a4a; white-space: nowrap; }
+.tr-th-ico { color: #1f3b7a; }
+.tr-row { border-top: 1px solid #e3ebf6; }
+.tr-row:nth-child(odd) { background: #f1f7fe; } .tr-row:nth-child(even) { background: #f8fbff; }
+.tr-td { padding: .55rem .75rem; color: #0b1a4a; vertical-align: middle; }
+.tr-muted { color: #334155; }
+.tr-note { max-width: 20rem; }
+.tr-sun { color: #f0b410; font-size: 1.1rem; }
+.tr-doc { color: #1f4988; }
+.tr-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .9rem; border-radius: 9999px; font-size: .75rem; font-weight: 800; white-space: nowrap; border: 1px solid; }
+.tr-ok { color: #0f5132; background: #d8eee5; border-color: #b4dcc9; }
+.tr-wait { color: #8a5a00; background: #fef0d5; border-color: #f2dfbc; }
+.tr-bad { color: #b4232f; background: #fde2e5; border-color: #f3c1c7; }
+.tr-off { color: #475569; background: #eef2f7; border-color: #d5dde8; }
+html.dark .tr-title { color: #fff; }
+html.dark .tr-sub { color: #cfe0f5; }
+html.dark .tr-tab { color: #fff; background: #0d2553; border-color: #4a6295; }
+html.dark .tr-tab svg { color: #dbe8ff; }
+html.dark .tr-tab-on { background: #1b50ad; border-color: #6ba4e0; }
+html.dark .tr-wrap { background: #0f2144; border-color: #315286; }
+html.dark .tr-head { background: #133265; }
+html.dark .tr-th { color: #fff; } html.dark .tr-th-ico { color: #dbe8ff; }
+html.dark .tr-row { border-top-color: #1c3158; }
+html.dark .tr-row:nth-child(odd) { background: #0f2144; } html.dark .tr-row:nth-child(even) { background: #122750; }
+html.dark .tr-td { color: #fff; } html.dark .tr-muted { color: #e1ecf8; }
+html.dark .tr-sun { color: #ffd54a; } html.dark .tr-doc { color: #dbe8ff; }
+html.dark .tr-ok { color: #d6fbe9; background: #09413c; border-color: #245358; }
+html.dark .tr-wait { color: #fbe3c0; background: #413327; border-color: #5b504b; }
+html.dark .tr-bad { color: #ffc2c8; background: #4a1d2a; border-color: #7a3445; }
+html.dark .tr-off { color: #cbd5e1; background: #1c2b45; border-color: #33466a; }
+
+/* (ك 11-24) محطات الحجوزات (ما رد / مؤجل / ملغى) — جدول حسب صورتي زينا، الألوان مقاسة منهن */
+.sb-wrap { border-radius: 1rem; border: 1px solid #c9d6ee; background: #fbfcff; }
+.sb-head { background: #e3eefc; }
+.sb-th { padding: .7rem .75rem; text-align: right; font-size: .875rem; font-weight: 800; color: #0b1a4a; white-space: nowrap; }
+.sb-thi { display: inline-flex; align-items: center; gap: .45rem; }
+.sb-thi svg { color: #1f3b7a; }
+.sb-row { border-top: 1px solid #e6edf7; }
+.sb-row:nth-child(odd) { background: #fdfcff; } .sb-row:nth-child(even) { background: #f4f8fe; }
+.sb-td { padding: .55rem .75rem; vertical-align: middle; }
+.sb-num { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; border-radius: .5rem; font-size: .875rem; font-weight: 800; color: #0b1a4a; background: #f4f5fe; border: 1px solid #d5dbec; }
+.sb-name { font-size: .875rem; font-weight: 800; color: #0b1a4a; }
+.sb-code { font-size: .75rem; font-weight: 600; color: #1e293b; }
+.sb-phone { font-size: .75rem; color: #1e293b; }
+.sb-box { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .8rem; border-radius: .7rem; font-size: .75rem; font-weight: 700; color: #0b1a4a; background: #f3f6fc; border: 1px solid #d5dce9; }
+.sb-svc { font-size: .8rem; font-weight: 800; }
+.sb-svc-ico { color: #d6336c; }
+.sb-stack { flex-direction: column; align-items: center; gap: .1rem; }
+.sb-stack small { display: inline-flex; font-size: .7rem; font-weight: 500; color: #475569; }
+.sb-stack svg { color: #1f3b7a; }
+.sb-nodate { color: #6b4507; background: #fdf1e5; border-color: #f4d8a8; }
+.sb-nodate svg { color: #8a5a00; }
+.sb-note { color: #0b1a4a; background: #f0f3fb; border-color: #dae4ee; }
+.sb-dash { color: #475569; }
+.sb-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; width: 100%; padding: .3rem .8rem; border-radius: .55rem; font-size: .75rem; font-weight: 800; border: 1px solid; }
+.sb-btn:disabled { opacity: .5; }
+.sb-ok { color: #fff; background: #1f8f66; border-color: #1d916a; }
+.sb-no { color: #4a2a05; background: #fbe9d6; border-color: #f2d3a8; }
+.sb-del { color: #b4161b; background: #f9d9dd; border-color: #e7a9b0; }
+.sb-tries { margin-top: .3rem; text-align: center; font-size: .7rem; font-weight: 700; color: #0b1a4a; }
+.sb-sticky { background: inherit; }
+.sb-head .sb-sticky { background: #e3eefc; }
+.sb-pa a, .sb-pa button { border: 1px solid #d5dce9; padding: .2rem .65rem !important; }
+html.dark .sb-wrap { background: #0a1a37; border-color: #345180; }
+html.dark .sb-head { background: linear-gradient(180deg, #0f3f8c, #0c357a); }
+html.dark .sb-th { color: #fff; } html.dark .sb-thi svg { color: #dbe8ff; }
+html.dark .sb-row { border-top-color: #1b3157; }
+html.dark .sb-row:nth-child(odd) { background: #0a1a37; } html.dark .sb-row:nth-child(even) { background: #091b37; }
+html.dark .sb-num { color: #fff; background: #12284c; border-color: #2c4370; }
+html.dark .sb-name { color: #fff; }
+html.dark .sb-code { color: #d0e2fe; } html.dark .sb-phone { color: #e2f1ff; }
+html.dark .sb-box { color: #fff; background: #142a4e; border-color: #43587f; }
+html.dark .sb-svc { background: #1d3258; border-color: #304368; }
+html.dark .sb-svc-ico { color: #ff7fb0; }
+html.dark .sb-stack small { color: #cbd8ee; } html.dark .sb-stack svg { color: #dbe8ff; }
+html.dark .sb-nodate { color: #fff3c4; background: #4b3f26; border-color: #a9956c; }
+html.dark .sb-nodate svg { color: #fff3c4; }
+html.dark .sb-note { background: #142a4e; border-color: #43587f; }
+html.dark .sb-dash { color: #cbd8ee; }
+html.dark .sb-ok { color: #fff; background: #00613e; border-color: #4d968b; }
+html.dark .sb-no { color: #fff; background: #442425; border-color: #896165; }
+html.dark .sb-del { color: #fff; background: #89141c; border-color: #bb4d54; }
+html.dark .sb-tries { color: #cbd8ee; }
+html.dark .sb-head .sb-sticky { background: #0c357a; }
+html.dark .sb-pa a, html.dark .sb-pa button { border-color: #45577f; }
+/* (ك 11-24) مراجعة صورتي زينا: أزرار الاتصال بالشكل والألوان المقاسة (بهالجدول بس — المكوّن المشترك ما ينلمس) */
+.sb-pa { gap: .4rem; }
+.sb-pa a { border-radius: .55rem !important; padding: .25rem .75rem !important; font-size: .75rem !important; border: 1px solid; }
+.sb-pa a:nth-child(1) { color: #0b1a4a !important; background: #f6f8fe !important; border-color: #d5dce9; }
+.sb-pa a:nth-child(2) { color: #0f6b3d !important; background: #e4fbec !important; border-color: #b9e8cb; }
+.sb-pa a:nth-child(3) { color: #13537d !important; background: #e8f7fd !important; border-color: #b7e0f2; }
+.sb-svc { background: #f8f9fd; }
+html.dark .sb-pa a:nth-child(1) { color: #fff !important; background: #172b4d !important; border-color: #45577f; }
+html.dark .sb-pa a:nth-child(2) { color: #ecfff5 !important; background: #074537 !important; border-color: #1f6b55; }
+html.dark .sb-pa a:nth-child(3) { color: #d6f3ff !important; background: #003751 !important; border-color: #1d5a78; }
+html.dark .sb-svc { background: #1d3258; }
+
+/* (ك 11-24) طلب زينا: جدول الحسابات يبين بلا تمرير يمين ويسار — أعمدة أضيق وأزرار أصغر */
+.fn-grid { grid-template-columns: 6.2rem minmax(8.5rem, 1.5fr) minmax(6.5rem, 1fr) 7.2rem 7.2rem 8.2rem 10.2rem; gap: .5rem; min-width: 720px; }
+.fn-head { padding: .65rem .75rem; }
+.fn-line { padding: .4rem .75rem; }
+.fn-th { gap: .35rem; font-size: .8rem; white-space: nowrap; }
+.fn-th svg { width: 1.05rem; height: 1.05rem; }
+.fn-code { padding: .25rem .45rem; font-size: .8rem; }
+.fn-svc, .fn-date, .fn-pill { white-space: nowrap; }
+.fn-svc { padding: .2rem .6rem; font-size: .72rem; }
+.fn-date { gap: .3rem; padding: .2rem .5rem; font-size: .72rem; }
+.fn-pill { gap: .3rem; padding: .25rem .6rem; font-size: .72rem; }
+.fn-acts { gap: .3rem; }
+.fn-chev { width: 1.6rem; }
+.fn-act { width: 2rem; height: 1.9rem; border-radius: .5rem; }
+
+/* (ك 11-24) طلب زينا: كتابة الكبسولات بمحطات الحجوزات سطر واحد — خط أصغر شوية وما تنزل لسطر ثاني */
+.sb-box, .sb-btn, .sb-pa a, .sb-th { white-space: nowrap; }
+.sb-box { padding: .3rem .6rem; font-size: .7rem; }
+.sb-svc { font-size: .72rem; }
+.sb-note { white-space: normal; max-width: 15rem; }
+.sb-btn { padding: .28rem .6rem; font-size: .7rem; }
+.sb-pa a { padding: .2rem .55rem !important; font-size: .7rem !important; }
+.sb-th { font-size: .8rem; }
+.sb-td { padding: .5rem .55rem; }
+.sb-table { min-width: 0 !important; }
+.sb-td { padding: .45rem .4rem; }
+.sb-th { padding: .6rem .4rem; }
+.sb-note { max-width: 11rem; }
+.sb-wrap td .h-10.w-10 { width: 2.25rem; height: 2.25rem; }
+.sb-svc { max-width: 10rem; }
+.sb-pa { gap: .25rem; }
+.sb-pa a { padding: .2rem .45rem !important; }
+.sb-note { max-width: 10rem; }
+.sb-num { min-width: 1.7rem; height: 1.7rem; font-size: .8rem; }
+.sb-btn { padding: .28rem .45rem; }
+.sb-name { white-space: normal; max-width: 12rem; }
+.sb-svc { max-width: 9.5rem; }
+/* (ك) تبويب المؤجّلة: زر «ثبّت» تحت خانة الموعد حتى الجدول يلحك بشاشة 1366 */
+.sb-wrap td .flex:has(> input[type="datetime-local"]) { flex-direction: column; align-items: stretch; gap: .3rem; }
+/* (ك 11-24) طلب زينا: كل شي بالوسط تحت عنوانه (من «النوع» لـ«٩٠ يوم»)، و«ماكو ولا حركة» سطر واحد */
+.sp-grid > :nth-child(n+2) { justify-self: center; text-align: center; }
+.sp-grid { grid-template-columns: minmax(0,2fr) repeat(4, minmax(0,1.1fr)) minmax(0,1fr); }
+.sp-grid { grid-template-columns: minmax(0,2.6fr) minmax(0,1fr) minmax(0,1.2fr) repeat(2, minmax(0,1fr)) minmax(0,1fr); }
+.sp-name { white-space: nowrap; }
+.sp-grid { grid-template-columns: minmax(0,2.2fr) minmax(0,1fr) minmax(0,1.2fr) repeat(3, minmax(0,1fr)); }
+.sp-th, .sp-90 > span { white-space: nowrap; }
+
+/* (ك 11-24) زر «قيّم المورد» — لون صورة زينا (مقاس منها) ثابت بالوضعين */
+.pc-rate, html.dark .pc-rate { background: #fe9a00; color: #422006; }
+.pc-rate:hover, html.dark .pc-rate:hover { background: #f08c00; }
+/* (ك 11-24) تصحيح: اللون المقصود ذهبي غامق وكتابة بيضة (مقاس من صورة زينا 151) */
+.pc-rate, html.dark .pc-rate { background: #5e4709; color: #fbfcfc; }
+.pc-rate:hover, html.dark .pc-rate:hover { background: #6e540b; }
+
+/* (ك 11-25) عروض الأسعار — جدول حسب صورة زينا (الليلي مقاس منها بالبكسل، والنهاري بنفس نظام باقي الجداول) */
+.qt-wrap { overflow-x: auto; border-radius: 1rem; background: #f6f8fc; border: 1px solid #aabcdb; }
+.qt-table { min-width: 980px; }
+.qt-head { background: linear-gradient(180deg, #d6e6fd, #c4dafc); }
+.qt-th { padding: .75rem .6rem; font-size: .875rem; font-weight: 800; color: #15184c; white-space: nowrap; border-bottom: 1px solid #aabcdb; }
+.qt-th-in { display: inline-flex; align-items: center; gap: .45rem; }
+.qt-th svg { color: #3b4a82; }
+.qt-row { border-bottom: 1px solid #e1e8f3; background: #fff; transition: background .15s; }
+.qt-row:nth-child(even) { background: #f9fbff; }
+.qt-row:hover { background: #eef4fd; }
+.qt-td { padding: .55rem .6rem; font-size: .875rem; vertical-align: middle; }
+.qt-code { display: inline-block; padding: .35rem .8rem; border-radius: .6rem; font-weight: 800; white-space: nowrap; color: #1d4fb8; background: #d2e5fc; border: 1px solid #a9c4ec; }
+.qt-name { font-weight: 800; color: #15184c; }
+.qt-proj { font-weight: 600; color: #262a4d; }
+.qt-money { display: inline-flex; flex-direction: column; align-items: center; min-width: 8.5rem; padding: .3rem .8rem; border-radius: .7rem; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; border: 1px solid; }
+.qt-money small { font-size: .75rem; font-weight: 600; }
+.qt-tot { color: #15184c; background: #eef2f9; border-color: #cfd8e8; }
+.qt-net { color: #0f6b3d; background: #e1f6ea; border-color: #a8e0c1; }
+.qt-disc { display: inline-block; padding: .25rem .7rem; border-radius: .7rem; font-size: .8rem; font-weight: 700; white-space: nowrap; color: #b4234f; background: #fde7ee; border: 1px solid #f3b8ca; }
+.qt-st { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem 1.1rem; border-radius: 999px; font-size: .8rem; font-weight: 800; white-space: nowrap; border: 1px solid; }
+.qt-st i { width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
+.qt-st-new { color: #2b2405; background: #fdf3bd; border-color: #f1df8a; } .qt-st-new i { background: #c9a422; }
+.qt-st-sent { color: #1e40af; background: #dbeafe; border-color: #b6cef5; }
+.qt-st-ok { color: #0f6b3d; background: #d1f4e0; border-color: #a8e0c1; }
+.qt-st-no { color: #b4234f; background: #fde7ee; border-color: #f3b8ca; }
+.qt-date { display: inline-flex; align-items: center; gap: .4rem; font-weight: 800; color: #15184c; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.qt-date svg { color: #59659c; }
+.qt-valid { display: block; margin-top: .15rem; font-size: .75rem; font-weight: 600; line-height: 1.35; color: #5f6788; font-variant-numeric: tabular-nums; }
+.qt-valid-bad { color: #b4234f; font-weight: 800; } .qt-valid-warn { color: #8a5a00; font-weight: 800; }
+.qt-acts { display: flex; align-items: center; justify-content: center; gap: .55rem; }
+.qt-act { display: grid; place-items: center; width: 2.6rem; height: 2.5rem; border-radius: .6rem; border: 1px solid; cursor: pointer; transition: filter .15s; }
+.qt-act:hover { filter: brightness(1.08); }
+.qt-eye { color: #6d28d9; background: #ede7fd; border-color: #ccc4e9; }
+.qt-hist { color: #475569; background: #eef2f7; border-color: #cbd5e1; }
+.qt-act-on { outline: 2px solid #6b7fd0; outline-offset: 1px; }
+.qt-pen { color: #1e63d6; background: #dcebff; border-color: #b9d3f5; }
+.qt-del { color: #dc2f45; background: #f7e2e7; border-color: #dac0c4; }
+html.dark .qt-wrap { background: #091f40; border-color: #264266; }
+html.dark .qt-head { background: linear-gradient(180deg, #133e76, #0f3a72 50%, #0c3368); }
+html.dark .qt-th { color: #fff; border-bottom-color: #264266; }
+html.dark .qt-th svg { color: #fff; }
+html.dark .qt-row, html.dark .qt-row:nth-child(even) { background: #061930; border-bottom-color: #1c3350; }
+html.dark .qt-row:hover { background: #0b2242; }
+html.dark .qt-code { color: #f7ffff; background: #183c69; border-color: #608db9; }
+html.dark .qt-name, html.dark .qt-proj { color: #fff; }
+html.dark .qt-tot { color: #fff; background: #193150; border-color: #37506e; }
+html.dark .qt-net { color: #fff; background: #0f3b35; border-color: #2d5956; }
+html.dark .qt-disc { color: #ffd1e0; background: #3f2335; border-color: #60354f; }
+html.dark .qt-st-sent { color: #dbeafe; background: #1a3560; border-color: #2f5590; }
+html.dark .qt-st-ok { color: #d9fbec; background: #133738; border-color: #1f5452; }
+html.dark .qt-st-no { color: #ffd1e0; background: #3f2335; border-color: #60354f; }
+html.dark .qt-date { color: #fff; } html.dark .qt-date svg { color: #dfe7f5; }
+html.dark .qt-valid { color: #c8d3e6; } html.dark .qt-valid-bad { color: #ffb3c0; } html.dark .qt-valid-warn { color: #fbe3c0; }
+html.dark .qt-eye { color: #ddd6ff; background: #24295e; border-color: #6c71b3; }
+html.dark .qt-hist { color: #dbe4f3; background: #1a2840; border-color: #44587a; }
+html.dark .qt-pen { color: #c7e6ff; background: #0d355c; border-color: #5896bd; }
+html.dark .qt-del { color: #ffd9db; background: #561919; border-color: #a35357; }
+/* (ك 11-25) يلحك بشاشة 1366 بلا تحريك يمين ويسار */
+.qt-table { min-width: 0; }
+.qt-th { padding: .65rem .4rem; font-size: .8rem; } .qt-th-in { gap: .3rem; } .qt-th svg { width: 1.05rem; height: 1.05rem; }
+.qt-td { padding: .5rem .4rem; }
+.qt-code { padding: .3rem .55rem; font-size: .8rem; }
+.qt-money { min-width: 6.6rem; padding: .25rem .5rem; font-size: .85rem; }
+.qt-disc { padding: .2rem .55rem; font-size: .75rem; }
+.qt-st { padding: .25rem .8rem; font-size: .75rem; }
+.qt-date { gap: .3rem; font-size: .85rem; } .qt-date svg { width: 1.05rem; height: 1.05rem; }
+.qt-acts { gap: .35rem; }
+.qt-act { width: 2.2rem; height: 2.15rem; } .qt-act svg { width: 1.1rem; height: 1.1rem; }
+.qt-name, .qt-proj { min-width: 6.5rem; }
+html.dark .qt-row, html.dark .qt-row:nth-child(even) { border-bottom-color: #2a3f58; }
+/* (ك 11-25) يلحك حتى بشاشة 1280 */
+.qt-money { min-width: 5.6rem; padding: .25rem .45rem; }
+.qt-name, .qt-proj { min-width: 5rem; }
+.qt-td { padding: .45rem .3rem; } .qt-th { padding: .6rem .3rem; }
+.qt-acts { gap: .3rem; } .qt-act { width: 2rem; height: 2rem; }
+.qt-code { padding: .28rem .45rem; }
+.qt-st { padding: .25rem .65rem; }
+
+/* (ك 11-25) طلب زينا: ملاحظات ماتركس بمركز التدريب — كلشي سطر واحد (الكبسولات، الأرقام، العناوين، الأسماء) */
+.tc-pill, .tc-team, .tc-role, .tc-th, .tc-name, .tc-exam { white-space: nowrap; }
