@@ -236,7 +236,8 @@ export const COMPANY_PAGES = [1, 2, 3, 4]
 
 export const BROCHURE_PAGES: Record<string, BrochurePages> = {
   solar: { intro: [5, 7, 8, 9, 10, 11, 12, 13], values: [6], after: [14, 15], brands: [16, 17, 18, 19], works: [20, 21, 22, 23] },
-  cctv: { designed: ['v3/cctv-1.jpg', 'v3/cctv-2.jpg', 'v3/cctv-3.jpg'], intro: [24, 26, 27, 28, 29], values: [25], brands: [30], works: [31] },
+  // (دازاي 12-02) ص٢٦ «خدماتنا» انشالت — العنوان نزل لراس ص٢٧ (الكشف والتصميم / التركيب)
+  cctv: { designed: ['v3/cctv-1.jpg', 'v3/cctv-2.jpg', 'v3/cctv-3.jpg'], intro: [24, 27, 28, 29], values: [25], brands: [30], works: [31] },
   smarthome: { intro: [32, 33, 34, 35, 36, 37, 38, 39], brands: [40], works: [41] },
   intrusion: { intro: [42, 43, 44, 45, 46], brands: [], works: [47] },
   fire: { intro: [48, 49, 50], brands: [], works: [51] },

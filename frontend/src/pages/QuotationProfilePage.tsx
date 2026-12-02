@@ -223,19 +223,16 @@ export default function QuotationProfilePage() {
     <div><small>صالح لغاية</small><b><bdi dir="ltr">{validity}</bdi></b></div>
   </div>
 
-  // ٤. السعر — الأجهزة والماركات لكل خدمة، والسعر الإجمالي بس من عرض السعر
-  const sumPages = chunk(svcGroups, 2)
-  const perRow = (n: number) => (n > 1 ? 3 : 4)
+  // ٤. السعر (دازاي 12-02): «المكونات كلها احذفها، خليلي فقط السعر الإجمالي» — الخدمة وماركاتها والإجمالي بس
+  const sumPages = chunk(svcGroups, 6)
   sumPages.forEach((part, pi) => push(true, <>
     <div className="sec">02 / العلامات التجارية والسعر</div>
     <h2>عرض السعر الأولي</h2>
     {info}
     <table>
-      <thead><tr><th style={{ width: '22%' }}>الخدمة</th><th>الأجهزة والمواصفات</th><th style={{ width: '22%' }}>العلامات التجارية</th></tr></thead>
+      <thead><tr><th style={{ width: '45%' }}>الخدمة</th><th>العلامات التجارية</th></tr></thead>
       <tbody>{part.map((g) => <tr key={g.key}>
         <td className="s">{g.title}</td>
-        <td>{g.items.slice(0, perRow(part.length)).map((it, i) => <div key={i} className="it">{it.productName}{it.modelName ? ` — ${it.modelName}` : ''}{it.quantity > 1 ? ` (×${it.quantity})` : ''}</div>)}
-          {g.items.length > perRow(part.length) && <div className="it muted">+ {g.items.length - perRow(part.length)} بند آخر</div>}</td>
         <td className="b">{g.brands.join(' • ') || '—'}</td>
       </tr>)}</tbody>
     </table>
