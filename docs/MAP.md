@@ -1,0 +1,169 @@
+# وين أروح — خريطة النظام (v2)
+
+> **تتولد من الكود** (`server/cmd/api/map_test.go`) — لا تعدلها باليد. أي تطبيق أو جدول أو فعل أو صفحة جديدة والخريطة ما تحدثت = الاختبارات تطيح.
+> التحديث: `cd server && go test ./cmd/api -run TestMapIsCurrent -update`
+
+## من تصير مشكلة
+1. **منو سوّى شنو ومتى:** جدول `audit_log` — كل كتابة وكل رفض (الفعل، السجل، القديم والجديد، السبب). مثال:
+   `SELECT at, actor_id, action, outcome, reason, changes FROM audit_log WHERE target_id = '<رقم السجل>' ORDER BY at DESC;`
+2. **واحد يگول «الصفحة مو موجودة»:** الرفض يرجع 404 وينسجل بـ`audit_log` بـ`outcome = 'denied'` ويا السبب (`no_grant`، `no_scope`، `needs_global`…). شاشة «صلاحياتي» تبين شنو يملك.
+3. **وين الكود:** دوّر الفعل أو المسار بالجدول تحت ← مجلد التطبيق ← `README.md` بيه القواعد، و`service.go` (أو اسم التطبيق) هو مكان الكتابة الوحيد.
+4. **التعديل اليدوي على القاعدة:** الحذف ممنوع بالـtriggers بكل التطبيقات، والسجل المسكّر ما يتعدل — التصحيح يصير بسجل جديد أو إيقاف بسبب، مو بتعديل القديم.
+
+## التطبيقات
+| التطبيق | شنو | المجلد | الجداول | الأفعال | الصفحات |
+|---|---|---|---|---|---|
+| [accounts](#accounts) | الحسابات والدخول | `server/internal/apps/accounts/` | 2 | 8 | 2 |
+| [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 0 | 0 |
+| [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 4 | 3 | 5 |
+| [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
+| [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
+| [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
+| [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
+| [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 1 | 5 | 1 |
+| [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
+| [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 2 | 0 |
+| [workflow](#workflow) | محرك الموافقات «يقرر / يرفع» | `server/internal/apps/workflow/` | 3 | 4 | 2 |
+
+## accounts
+- **المجلد:** `server/internal/apps/accounts/` — القواعد بـ`README.md`
+- **الجداول:** `accounts` · `sessions`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `accounts.change_own_password` | يغيّر كلمة سره هو (يحتاج القديمة) | سجلاته هو | `POST /api/v1/me/password` |
+| `accounts.create_staff` | يفتح حساب موظف جديد | منحة الشركة كلها | `POST /api/v1/accounts` |
+| `accounts.list` | يشوف قائمة حسابات الموظفين | منحة الشركة كلها | `GET /api/v1/accounts` |
+| `accounts.login` | تسجيل الدخول (عام: لازم قبل أي شي، ومحمي بحد محاولات وقفل) | عام (بلا دخول) | `POST /api/v1/auth/login` |
+| `accounts.logout` | تسجيل الخروج من جلسته | سجلاته هو | `POST /api/v1/auth/logout` |
+| `accounts.me` | يشوف حسابه هو | سجلاته هو | `GET /api/v1/me` |
+| `accounts.reset_password` | يعيّن كلمة سر جديدة لموظف (تنقطع كل جلساته) | منحة الشركة كلها | `POST /api/v1/accounts/{id}/password` |
+| `accounts.set_active` | يوقف حساب موظف أو يرجعه (بسبب، وما ينحذف) | منحة الشركة كلها | `POST /api/v1/accounts/{id}/active` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| كلمة السر | `/me/password` | `accounts.change_own_password` | `web/src/pages/Me.tsx` |
+| الموظفين والحسابات | `/admin/people` | `accounts.list` | `web/src/admin/People.tsx` |
+
+## audit
+- **المجلد:** `server/internal/apps/audit/` — القواعد بـ`README.md`
+- **الجداول:** `audit_log`
+
+## authz
+- **المجلد:** `server/internal/apps/authz/` — القواعد بـ`README.md`
+- **الجداول:** `authz_roles` · `authz_role_permissions` · `authz_position_roles` · `authz_role_grants`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `authz.inspect` | يشوف الأدوار والمنح، ومعاينة صلاحيات أي موظف | المالك بس | `GET /api/v1/authz/accounts/{id}/capabilities`<br>`GET /api/v1/authz/actions`<br>`GET /api/v1/authz/grants`<br>`GET /api/v1/authz/position-roles`<br>`GET /api/v1/authz/roles` |
+| `authz.manage` | يدير الأدوار وصلاحياتها، وأدوار المناصب، والمنح المباشرة | المالك بس | `POST /api/v1/authz/grants`<br>`POST /api/v1/authz/grants/{id}/revoke`<br>`POST /api/v1/authz/position-roles`<br>`POST /api/v1/authz/position-roles/{id}/withdraw`<br>`POST /api/v1/authz/roles`<br>`POST /api/v1/authz/roles/{id}/active`<br>`POST /api/v1/authz/roles/{id}/permissions` |
+| `authz.my_capabilities` | يشوف صلاحياته هو ونطاقها | سجلاته هو | `GET /api/v1/me/capabilities` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| صلاحياتي | `/me/capabilities` | `authz.my_capabilities` | `web/src/pages/Me.tsx` |
+| الأدوار | `/admin/roles` | `authz.inspect` | `web/src/admin/Roles.tsx` |
+| صلاحيات المناصب | `/admin/position-roles` | `authz.inspect` | `web/src/admin/PositionRoles.tsx` |
+| الاستثناءات | `/admin/grants` | `authz.inspect` | `web/src/admin/Grants.tsx` |
+| معاينة صلاحيات موظف | `/admin/preview` | `authz.inspect` | `web/src/admin/Preview.tsx` |
+
+## files
+- **المجلد:** `server/internal/apps/files/` — القواعد بـ`README.md`
+- **الجداول:** `files`
+
+## geo
+- **المجلد:** `server/internal/apps/geo/` — القواعد بـ`README.md`
+- **الجداول:** `geo_divisions` · `geo_localities`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `geo.manage_localities` | يضيف منطقة (حي) تحت قضاء أو ناحية، أو يوقفها | منحة الشركة كلها | `POST /api/v1/geo/localities`<br>`POST /api/v1/geo/localities/{id}/active` |
+| `geo.view` | يشوف المحافظات والأقضية والنواحي والمناطق (بيانات مرجعية) | أي داخل | `GET /api/v1/geo/divisions`<br>`GET /api/v1/geo/localities` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| المناطق | `/admin/localities` | `geo.manage_localities` | `web/src/admin/Localities.tsx` |
+
+## notifications
+- **المجلد:** `server/internal/apps/notifications/` — القواعد بـ`README.md`
+- **الجداول:** `notifications`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `notifications.my_inbox` | يشوف تبليغاته هو | سجلاته هو | `GET /api/v1/me/notifications` |
+| `notifications.read` | يأشّر تبليغاته كمقروءة | سجلاته هو | `POST /api/v1/me/notifications/read-all`<br>`POST /api/v1/me/notifications/{id}/read` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| إشعاراتي | `/me/notifications` | `notifications.my_inbox` | `web/src/pages/Notifications.tsx` |
+
+## org
+- **المجلد:** `server/internal/apps/org/` — القواعد بـ`README.md`
+- **الجداول:** `org_structure_versions` · `org_unit_types` · `org_units` · `org_position_kinds` · `org_positions` · `org_position_assignments`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `org.activate_version` | يفعّل نسخة هيكل جديدة (القديمة تتأرشف والتعيينات تنتقل) | المالك بس | `POST /api/v1/org/versions/{id}/activate` |
+| `org.assign_position` | يعيّن موظف بمنصب أو ينهي تعيينه أو يلغيه (بسبب) — بنطاقه وبرتبة ≤ رتبته | بالصلاحية، بنطاق الوحدة | `POST /api/v1/org/assignments`<br>`POST /api/v1/org/assignments/{id}/cancel`<br>`POST /api/v1/org/assignments/{id}/end` |
+| `org.manage_structure` | يبني الهيكل: نسخ، وحدات، مناصب، أنواع مناصب (ما ينحذف شي) | المالك بس | `POST /api/v1/org/position-kinds`<br>`POST /api/v1/org/positions`<br>`POST /api/v1/org/positions/{id}/active`<br>`POST /api/v1/org/units`<br>`POST /api/v1/org/units/{id}/active`<br>`POST /api/v1/org/versions`<br>`POST /api/v1/org/versions/blueprint`<br>`POST /api/v1/org/versions/{id}/discard`<br>`PUT /api/v1/org/positions/{id}`<br>`PUT /api/v1/org/units/{id}` |
+| `org.my_positions` | يشوف مناصبه هو | سجلاته هو | `GET /api/v1/me/positions` |
+| `org.view` | يشوف الهيكل والوحدات والمناصب ومنو ماسكها اليوم | بالصلاحية (بلا وحدة) | `GET /api/v1/org/position-kinds`<br>`GET /api/v1/org/tree`<br>`GET /api/v1/org/versions` |
+| `org.view_history` | يشوف تاريخ تعيينات منصب (بنطاقه: مناصب وحداته) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/org/positions/{id}/assignments` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| مناصبي | `/me/positions` | `org.my_positions` | `web/src/pages/Me.tsx` |
+| الهيكل والمناصب | `/admin/structure` | `org.view` | `web/src/admin/Structure.tsx` |
+
+## profile
+- **المجلد:** `server/internal/apps/profile/` — القواعد بـ`README.md`
+- **الجداول:** `profiles`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `profile.manage` | يعدّل ملفات الموظفين: الاسم الكامل، الجنس، الميلاد (بنطاقه، ومو ملفه هو) | بالصلاحية، بنطاق الوحدة | `PUT /api/v1/profiles/{id}` |
+| `profile.my_menu` | يشوف قائمته الدائرية | سجلاته هو | `GET /api/v1/me/menu` |
+| `profile.update_own` | يعدّل بملفه: الطوارئ، العنوان، النبذة، الوضع الليلي | سجلاته هو | `PUT /api/v1/me/profile` |
+| `profile.view` | يشوف ملفات الموظفين (بنطاقه: موظفين وحداته) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/profiles/{id}` |
+| `profile.view_own` | يشوف ملفه هو | سجلاته هو | `GET /api/v1/me/profile` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| ملفي | `/me` | `profile.view_own` | `web/src/pages/Me.tsx` |
+
+## settings
+- **المجلد:** `server/internal/apps/settings/` — القواعد بـ`README.md`
+- **الجداول:** `settings_items`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `settings.manage` | يدير القوائم المرجعية: يضيف، يعدّل الاسم والترتيب، يوقف (بسبب) | منحة الشركة كلها | `GET /api/v1/settings/manage/{kind}`<br>`POST /api/v1/settings/manage/{kind}`<br>`POST /api/v1/settings/manage/{kind}/{id}/active`<br>`PUT /api/v1/settings/manage/{kind}/{id}` |
+| `settings.view` | يشوف القوائم المرجعية (للاختيار بالفورمات) | أي داخل | `GET /api/v1/settings/lists`<br>`GET /api/v1/settings/lists/{kind}` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| القوائم المرجعية | `/admin/settings` | `settings.manage` | `web/src/admin/Settings.tsx` |
+
+## system
+- **المجلد:** `server/internal/apps/system/` — القواعد بـ`README.md`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `system.catalog` | يشوف كل أفعال النظام ووصفها (شاشة الصلاحيات) | بالصلاحية (بلا وحدة) | `GET /api/v1/system/catalog` |
+| `system.health` | فحص إن السيرفر شغال (عام: يحتاجه المراقب الخارجي) | عام (بلا دخول) | `GET /api/v1/system/health` |
+
+## workflow
+- **المجلد:** `server/internal/apps/workflow/` — القواعد بـ`README.md`
+- **الجداول:** `workflow_requests` · `workflow_steps` · `workflow_limits`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `workflow.decide` | يقرر على الطلبات اللي بانتظار كرسيه: يوافق، يرفض، أو يرفع للأعلى | سجلاته هو | `GET /api/v1/me/approvals/tasks`<br>`POST /api/v1/me/approvals/tasks/{id}/decide` |
+| `workflow.manage_limits` | يدير حدود القرار (DOA): منو يقرر لحد شكد بكل مسار | منحة الشركة كلها | `GET /api/v1/workflow/flows`<br>`GET /api/v1/workflow/limits`<br>`POST /api/v1/workflow/limits`<br>`POST /api/v1/workflow/limits/{id}/stop` |
+| `workflow.monitor` | يتابع طلبات الموافقة بوحداته (قراءة بس) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/workflow/requests` |
+| `workflow.my_requests` | يشوف طلبات الموافقة اللي فتحها هو ويسحبها | سجلاته هو | `GET /api/v1/me/approvals/requests`<br>`POST /api/v1/me/approvals/requests/{id}/withdraw` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| موافقاتي | `/me/approvals` | `workflow.my_requests` | `web/src/pages/Approvals.tsx` |
+| حدود القرار | `/admin/approvals` | `workflow.manage_limits` | `web/src/admin/Approvals.tsx` |
