@@ -286,11 +286,11 @@ const TAB_ICONS: Record<string, ReactNode> = {
 const TabIcon = ({ k }: { k: string }) => <svg viewBox="0 0 24 24" aria-hidden="true">{TAB_ICONS[k] ?? TAB_ICONS.value}</svg>
 
 // سلايد بقياس البروشور (النموذج الثالث): التاب الجانبي باسم القسم، والعنوان بالنجمة يمين، والمحتوى يسار
-const Slide = ({ tone, icon, tab, t1, t2, children }: { tone: string; icon: string; tab: string; t1: string; t2?: string; children: ReactNode }) => <div className="s" style={tone === 'gy' ? { backgroundImage: `url(${brochureAsset('v2/bg-grey.jpg')})` } : undefined}>
+const Slide = ({ tone, icon, tab, t1, t2, children }: { tone: string; icon: string; tab: string; t1: string; t2?: string; children: ReactNode }) => <div className={tone}><div className="s" style={tone.startsWith('gy') ? { backgroundImage: `url(${brochureAsset('v2/bg-grey.jpg')})` } : undefined}>
   <div className="tab"><span>{tab}</span><i><TabIcon k={icon} /></i></div>
   <div className="hd2"><Star /><div><b>{t1}</b>{t2 && <b>{t2}</b>}</div></div>
   <div className="bd">{children}</div>
-</div>
+</div></div>
 
 const FONT_LINK = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@400;500;600;700;800;900&family=Noto+Kufi+Arabic:wght@400;700;800&family=Noto+Sans:wght@400;700&display=swap'
 
@@ -422,12 +422,19 @@ export default function QuotationProfilePage() {
     q.items.forEach((it, i) => { const k = detected.byItem[i]; if (k && keys.includes(k)) amountBy.set(k, (amountBy.get(k) ?? 0) + (it.totalPrice || 0)) })
     const mainKey = [...services].sort((a, b) => (amountBy.get(b.key) ?? 0) - (amountBy.get(a.key) ?? 0))[0]?.key
     // لون البروشور حسب الخدمة الرئيسية: الكاميرات رمادي بنقشته، والطاقة/الذكي/الإنذار كحلي غامق
-    const tone = mainKey && ['solar', 'smarthome', 'intrusion', 'fire'].includes(mainKey) ? 'dk' : 'gy'
-    const accent = mainKey === 'solar' ? 'or' : 'bl'
+    // (دازاي 12-02) «كل التفاصيل تترتب حسب نوع الخدمة»: كل خدمة بلون بروشورها — الكاميرات رمادي بنقشته،
+    // الطاقة كحلي وبرتقالي، والذكي والسرقة والحريق كحلي وأزرق. السعر والضمان والحجز بلون الخدمة الرئيسية.
+    const toneOf = (k?: string) => `${k && ['solar', 'smarthome', 'intrusion', 'fire'].includes(k) ? 'dk' : 'gy'} ${k === 'solar' ? 'or' : 'bl'}`
+    const tone = toneOf(mainKey)
     const wLines = services.filter((s) => warranty(s.key)).map((s) => `${s.title}: ${warranty(s.key)}`)
     const list: ReactNode[] = []
     // خدمة ماإلها صفحات بالملف (مثل الشبكات): سلايد تعريف بشغلها
-    services.filter((sv) => !BROCHURE_PAGES[sv.key]).forEach((sv) => list.push(<Slide tone={tone} icon={sv.key} key={`i${sv.key}`} tab={sv.title} t1="خدماتنا" t2={sv.title}>
+    // «ميصير يضل فراغ»: إذا عدد السلايدات طلع فردي، أول شي تنشال سلايد تعريف وحدة من الخدمات الي ما إلها صفحات
+    // (ماذا ستقدم لك يغطيها)، وإذا ماكو، آخر خدمتين يندمجن بسلايد «ماذا ستقدم لك» وحدة
+    const noPageSv = services.filter((sv) => !BROCHURE_PAGES[sv.key])
+    const oddBase = (noPageSv.length + 3 + services.length) % 2 === 1
+    const intros = oddBase && noPageSv.length ? noPageSv.slice(0, -1) : noPageSv
+    intros.forEach((sv) => list.push(<Slide tone={toneOf(sv.key)} icon={sv.key} key={`i${sv.key}`} tab={sv.title} t1="خدماتنا" t2={sv.title}>
       <p className="lead">{sv.short}</p>
       <ul className="dots c2">{sv.products.map((x) => <li key={x}>{x}</li>)}</ul>
     </Slide>))
@@ -451,10 +458,9 @@ export default function QuotationProfilePage() {
     </Slide>)
     // «ماذا ستقدم لك»: سلايد لكل خدمة — وإذا المجموع فردي، آخر خدمتين يندمجن بسلايد حتى ما تبقى صفحة نص فاضية
     const vals = services.map((sv) => ({ sv, b: sv.benefits ?? [sv.value] }))
-    const fixed = list.length + 1
-    const merge = (fixed + vals.length) % 2 === 1 && vals.length >= 2
+    const merge = (list.length + 1 + vals.length) % 2 === 1 && vals.length >= 2
     const single = merge ? vals.slice(0, -2) : vals
-    single.forEach(({ sv, b }) => list.push(<Slide tone={tone} icon={sv.key} key={`v${sv.key}`} tab={sv.title} t1="ماذا ستقدم لك" t2={sv.title}>
+    single.forEach(({ sv, b }) => list.push(<Slide tone={toneOf(sv.key)} icon={sv.key} key={`v${sv.key}`} tab={sv.title} t1="ماذا ستقدم لك" t2={sv.title}>
       {sv.pitch && <div className="pt">{sv.pitch}</div>}
       <ul className="dots c2">{b.map((x) => { const [l, ...r] = x.split(' — '); return <li key={x}>{r.length ? <><strong>{l}</strong> — {r.join(' — ')}</> : x}</li> })}</ul>
     </Slide>))
@@ -480,7 +486,7 @@ export default function QuotationProfilePage() {
       </div>
       <p className="ftn">شركة الأماني للتجارة العامة | كربلاء المقدسة — هذا العرض صالح لغاية <bdi dir="ltr">{validity}</bdi></p>
     </Slide>)
-    chunk(list, 2).forEach((pair, i) => { pageNo += 1; pages.push(<div key={`s${i}`} className={`pg sl ${tone} ${accent}`}>{pair}</div>) })
+    chunk(list, 2).forEach((pair, i) => { pageNo += 1; pages.push(<div key={`s${i}`} className="pg sl">{pair}</div>) })
   } else {
   // خدمة ماإلها صفحات بالملف (مثل الشبكات): بطاقة تعريف بشغلها بس
   const noPages = services.filter((sv) => !BROCHURE_PAGES[sv.key])
