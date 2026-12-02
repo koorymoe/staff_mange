@@ -158,8 +158,8 @@ const CSS = `
 .qb.nv .card img{width:100%;height:70mm;object-fit:cover;display:block}
 .qb.nv .card .b{padding:6mm 7mm}
 .qb.nv .card h3{font-size:20.8pt;color:#f3fbf6;margin-bottom:2mm}
-.qb.nv .card p,.qb .card li{font-size:14.3pt;color:#c9e3d6;line-height:1.9}
-.qb.nv .pg.full,.qb .pg.pair{padding:0;background:#0b1730;justify-content:center}
+.qb.nv .card p,.qb.nv .card li{font-size:14.3pt;color:#c9e3d6;line-height:1.9}
+.qb.nv .pg.full,.qb.nv .pg.pair{padding:0;background:#0b1730;justify-content:center}
 .qb.nv .pg.full img{width:100%;height:100%;object-fit:cover;display:block}
 .qb.nv .pg.pair img{width:100%;height:50%;object-fit:contain;display:block}
 .qb.nv .wh{font-size:20pt;font-weight:800;color:#f3fbf6;margin:5mm 0 3mm}
@@ -188,6 +188,93 @@ const CSS = `
 .qb.nv .ft{border-top:1px solid #2a4a78}
 .qb.nv .contact .ln{border-top:1px solid #2a4a78}
 .qb.nv .pg.cv{background:radial-gradient(120% 95% at 22% 38%,#2f63f0 0%,#1238d8 38%,#0d22a0 70%,#0b1a4a 100%)}
+/* (دازاي 12-02) النموذج الثالث «مطابق للبروشور»: كل صفحة = سلايدين بقياس البروشور (2000×707) فوگ بعض،
+   الرمادي بنقشة الكاميرات وتابها، أو الكحلي الغامق بشريطه الأبيض — والنجمة والعناوين بلون الخدمة */
+.qb.sd .pg.pair,.qb.sd .pg.sl{padding:0;background:#fff;justify-content:center;align-items:center;gap:4mm}
+.qb.sd .pg.pair img{width:100%;height:auto}
+.qb.sd .s{position:relative;width:338.67mm;height:119.7mm;overflow:hidden;flex:none;background-size:100% 100%}
+.qb.sd .dk .s{background:#0b1124}
+.qb.sd .dk .s:before{content:'';position:absolute;left:0;top:0;bottom:0;width:11.2mm;background:#fff}
+.qb.sd .tab{position:absolute;left:0;top:0;width:11.2mm;height:44mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4mm 0 3mm;z-index:1}
+.qb.sd .dk .tab{background:#0b1124;border-radius:0 0 0 4mm;height:35mm}
+.qb.sd .tab span{writing-mode:vertical-rl;font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-weight:700;font-size:10pt;line-height:1.15;color:#142a8c;max-height:28mm;overflow:hidden;text-align:center}
+.qb.sd .dk .tab span{color:#fff}
+.qb.sd .tab i{width:7.5mm;height:7.5mm;border-radius:50%;background:#142a8c;display:flex;align-items:center;justify-content:center}
+.qb.sd .dk .tab i{background:#fff}
+.qb.sd .tab i svg{width:5mm;height:5mm}
+.qb.sd .tab i svg line:nth-child(-n+4){stroke:#fff}
+.qb.sd .tab i svg line:nth-child(n+5){stroke:#142a8c}
+.qb.sd .dk .tab i svg line:nth-child(-n+4){stroke:#0b1124}
+.qb.sd .dk .tab i svg line:nth-child(n+5){stroke:#fff}
+.qb.sd .hd2{position:absolute;right:10mm;top:10mm;width:88mm;display:flex;gap:3mm;align-items:flex-start}
+.qb.sd .hd2>svg{width:18mm;height:18mm;flex:none}
+.qb.sd .hd2 b{display:block;font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-weight:800;font-size:25pt;line-height:1.3;color:#1a44c9}
+.qb.sd .dk .hd2 b{color:#fff}
+.qb.sd .hd2>svg line:nth-child(-n+4){stroke:#1a44c9}
+.qb.sd .or .hd2>svg line:nth-child(-n+4){stroke:#f5a623}
+.qb.sd .dk.bl .hd2>svg line:nth-child(-n+4){stroke:#4c6bff}
+.qb.sd .gy .hd2>svg line:nth-child(n+5){stroke:#d0d0d2}
+.qb.sd .dk .hd2>svg line:nth-child(n+5){stroke:#0b1124}
+.qb.sd .bd{position:absolute;right:100mm;left:18mm;top:9mm;bottom:8mm;display:flex;flex-direction:column;justify-content:center;gap:4mm;color:#3d3d48}
+.qb.sd .dk .bd{color:#d5dbec}
+.qb.sd .inf{display:grid;grid-template-columns:repeat(4,1fr);gap:3mm}
+.qb.sd .inf div,.qb.sd .svs div,.qb.sd .lns div{background:#fff;border-radius:3.5mm;padding:3mm 4.5mm}
+.qb.sd .dk .inf div,.qb.sd .dk .svs div,.qb.sd .dk .lns div{background:#16204a}
+.qb.sd .inf small{display:block;font-size:11.2pt;font-weight:700;color:#1a44c9}
+.qb.sd .or .inf small{color:#f5a623}
+.qb.sd .inf b{display:block;font-size:13.9pt;color:#1b1f3b}
+.qb.sd .dk .inf b{color:#fff}
+.qb.sd .svs{display:flex;flex-wrap:wrap;gap:3mm}
+.qb.sd .svs b{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:14.5pt;color:#1b1f3b}
+.qb.sd .dk .svs b{color:#fff}
+.qb.sd .svs span{font-family:'Noto Sans',sans-serif;font-size:13.2pt;font-weight:700;color:#1a44c9;margin-right:3mm}
+.qb.sd .or .svs span{color:#f5a623}
+.qb.sd .tt{background:#1a44c9;border-radius:5mm;padding:5mm 9mm;display:flex;justify-content:space-between;align-items:center;color:#fff}
+.qb.sd .or .tt{background:#f5a623;color:#0b1124}
+.qb.sd .tt span{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:18.5pt;font-weight:800}
+.qb.sd .tt b{font-family:'Noto Sans','Noto Kufi Arabic',sans-serif;font-size:29pt;font-weight:800}
+.qb.sd .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}
+.qb.sd .bx{background:#1a44c9;border-radius:4mm;height:30mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5mm;color:#fff;text-align:center;padding:0 2mm}
+.qb.sd .dk.bl .bx{background:#2f4be0}
+.qb.sd .or .bx{background:#f5a623;color:#0b1124}
+.qb.sd .bx em{font-style:normal;width:8.5mm;height:8.5mm;border-radius:50%;background:#fff;color:#1a44c9;font-weight:800;font-size:13.2pt;display:flex;align-items:center;justify-content:center}
+.qb.sd .or .bx em{color:#0b1124}
+.qb.sd .bx b{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:14.5pt;line-height:1.3}
+.qb.sd .steps p{font-size:12.5pt;line-height:1.7;margin-top:2mm;text-align:center}
+.qb.sd .pt{align-self:flex-start;background:#1a44c9;color:#fff;border-radius:2.5mm;padding:1mm 4mm 1.5mm;font-size:14.5pt;font-weight:700}
+.qb.sd .or .pt{background:#f5a623;color:#0b1124}
+.qb.sd .lead{font-size:15.2pt;line-height:1.8}
+.qb.sd .dots{list-style:none}
+.qb.sd .dots.c2{columns:1}
+.qb.sd .dots li{padding-right:5.5mm;font-size:13.6pt;line-height:1.75;padding-right:4.5mm;position:relative;break-inside:avoid;margin-bottom:1.6mm}
+.qb.sd .dots li:before{content:'';position:absolute;right:0;top:3.4mm;width:2.4mm;height:2.4mm;background:#1a44c9;transform:rotate(45deg)}
+.qb.sd .or .dots li:before{background:#f5a623}
+.qb.sd .dk.bl .dots li:before{background:#4c6bff}
+.qb.sd .dots strong{color:#1a44c9}
+.qb.sd .or .dots strong{color:#f5a623}
+.qb.sd .dk.bl .dots strong{color:#8ea2ff}
+.qb.sd .two{display:grid;grid-template-columns:1fr 1fr;gap:8mm}
+.qb.sd .two h4{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:17.2pt;color:#1b1f3b;margin-bottom:1.5mm}
+.qb.sd .dk .two h4{color:#fff}
+.qb.sd .bk{display:grid;grid-template-columns:1fr auto;gap:6mm;align-items:center}
+.qb.sd .lns{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+.qb.sd .lns div{display:flex;justify-content:space-between;align-items:center;padding:4mm 5mm}
+.qb.sd .lns span{font-size:13.9pt;font-weight:700}
+.qb.sd .lns b{font-family:'Noto Sans',sans-serif;font-size:15.8pt;color:#1a44c9}
+.qb.sd .or .lns b{color:#f5a623}
+.qb.sd .side{display:flex;gap:3mm;align-items:stretch}
+.qb.sd .du{background:#1a44c9;color:#fff;border-radius:3mm;padding:3mm 5mm;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.qb.sd .or .du{background:#f5a623;color:#0b1124}
+.qb.sd .du span{font-size:13.2pt;font-weight:700}
+.qb.sd .du b{font-size:21.1pt}
+.qb.sd .qr{background:#fff;border-radius:3mm;padding:2mm;text-align:center}
+.qb.sd .qr img{width:30mm;height:30mm;display:block}
+.qb.sd .qr small{font-size:9.9pt;color:#0b1a4a;font-weight:700}
+.qb.sd .hd2 b{white-space:nowrap}
+.qb.sd .lns span,.qb.sd .lns b{white-space:nowrap}
+.qb.sd .lns span{font-size:11.5pt}
+.qb.sd .lns b{font-size:13.5pt;margin-right:3mm}
+.qb.sd .ftn{font-size:11.9pt;opacity:.85}
 @media print{.qb .pg{margin:0}}
 `
 
@@ -196,6 +283,13 @@ const Star = () => <svg viewBox="0 0 100 100" aria-hidden="true">
   {[0, 45, 90, 135].map((r) => <line key={r} x1="50" y1="8" x2="50" y2="92" transform={`rotate(${r} 50 50)`} stroke="#1238d8" strokeWidth="17" strokeLinecap="round" />)}
   {[0, 45, 90, 135].map((r) => <line key={`w${r}`} x1="50" y1="8" x2="50" y2="92" transform={`rotate(${r} 50 50)`} stroke="#f4f7fd" strokeWidth="7" strokeLinecap="round" />)}
 </svg>
+
+// سلايد بقياس البروشور (النموذج الثالث): التاب الجانبي باسم القسم، والعنوان بالنجمة يمين، والمحتوى يسار
+const Slide = ({ tone, tab, t1, t2, children }: { tone: string; tab: string; t1: string; t2?: string; children: ReactNode }) => <div className="s" style={tone === 'gy' ? { backgroundImage: `url(${brochureAsset('v2/bg-grey.jpg')})` } : undefined}>
+  <div className="tab"><span>{tab}</span><i><Star /></i></div>
+  <div className="hd2"><Star /><div><b>{t1}</b>{t2 && <b>{t2}</b>}</div></div>
+  <div className="bd">{children}</div>
+</div>
 
 const FONT_LINK = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800;900&family=Aref+Ruqaa:wght@700&family=Noto+Kufi+Arabic:wght@400;700;800&family=Noto+Sans:wght@400;700&display=swap'
 
@@ -247,6 +341,8 @@ export default function QuotationProfilePage() {
   groups.sort((a, b) => (a.key === 'other' ? 1 : b.key === 'other' ? -1 : keys.indexOf(a.key) - keys.indexOf(b.key)))
 
   const total = services.length
+  // (دازاي 12-02) «الدزاينات مال البروشورات نفسهن اعتمدهن»: نموذج ثالث — كلشي سلايدات بقياس البروشور ونفس خلفيته وألوانه
+  const slidesTheme = profile.theme === 'slides'
   const validity = q.validUntil ? q.validUntil.slice(0, 10).split('-').reverse().join('/') : '—'
   let pageNo = 0
   const pages: ReactNode[] = []
@@ -312,7 +408,7 @@ export default function QuotationProfilePage() {
   // الخدمة الي إلها سلايدات مصممة بقياس البروفايل تنعرض هي (كل وحدة صفحة)، وغيرها من الملف القديم ثنين ثنين
   withPages.forEach((sv) => {
     const bp = BROCHURE_PAGES[sv.key]
-    if (bp.designed?.length) {
+    if (bp.designed?.length && !slidesTheme) {
       flushImgs()
       bp.designed.forEach((src) => { pageNo += 1; pages.push(<div key={src} className="pg full"><img src={brochureAsset(src)} alt="" /></div>) })
       return
@@ -321,6 +417,77 @@ export default function QuotationProfilePage() {
     pushImg(bp.works)
     pushImg(bp.brands)
   })
+  // ٣. البراندات: صفحات ماركات البروشور + الأجهزة والماركات من بنود العرض
+  const svcGroups = groups.map((g) => {
+    const brands = Array.from(new Set(g.items.map((it) => brandOfItem(it)).filter(Boolean))) as string[]
+    return { ...g, brands: brands.length ? brands : (g.key !== 'other' ? BROCHURE_BY_KEY[g.key].brands.slice(0, 3) : []) }
+  })
+  if (slidesTheme) {
+    flushImgs()
+    const amountBy = new Map<string, number>()
+    q.items.forEach((it, i) => { const k = detected.byItem[i]; if (k && keys.includes(k)) amountBy.set(k, (amountBy.get(k) ?? 0) + (it.totalPrice || 0)) })
+    const mainKey = [...services].sort((a, b) => (amountBy.get(b.key) ?? 0) - (amountBy.get(a.key) ?? 0))[0]?.key
+    // لون البروشور حسب الخدمة الرئيسية: الكاميرات رمادي بنقشته، والطاقة/الذكي/الإنذار كحلي غامق
+    const tone = mainKey && ['solar', 'smarthome', 'intrusion', 'fire'].includes(mainKey) ? 'dk' : 'gy'
+    const accent = mainKey === 'solar' ? 'or' : 'bl'
+    const wLines = services.filter((s) => warranty(s.key)).map((s) => `${s.title}: ${warranty(s.key)}`)
+    const list: ReactNode[] = []
+    // خدمة ماإلها صفحات بالملف (مثل الشبكات): سلايد تعريف بشغلها
+    services.filter((sv) => !BROCHURE_PAGES[sv.key]).forEach((sv) => list.push(<Slide tone={tone} key={`i${sv.key}`} tab={sv.title} t1="خدماتنا" t2={sv.title}>
+      <p className="lead">{sv.short}</p>
+      <ul className="dots c2">{sv.products.map((x) => <li key={x}>{x}</li>)}</ul>
+    </Slide>))
+    list.push(<Slide tone={tone} key="price" tab="عرض السعر" t1="عرض السعر" t2="الأولي">
+      <div className="inf">
+        <div><small>العميل</small><b>{q.customerName}</b></div>
+        <div><small>المشروع</small><b>{q.projectName || '—'}</b></div>
+        <div><small>رقم العرض</small><b><bdi dir="ltr">{q.quotationNumber}</bdi></b></div>
+        <div><small>صالح لغاية</small><b><bdi dir="ltr">{validity}</bdi></b></div>
+      </div>
+      <div className="svs">{svcGroups.map((g) => <div key={g.key}><b>{g.title}</b><span dir="ltr">{g.brands.join(' • ') || '—'}</span></div>)}</div>
+      <div className="tt"><span>السعر الإجمالي{q.taxPercent ? ' (شامل الضريبة)' : ''}</span><b dir="ltr">{fmt(q.netTotal)} د.ع</b></div>
+    </Slide>)
+    list.push(<Slide tone={tone} key="war" tab="الضمان" t1="الضمان وخدمات" t2="ما بعد البيع">
+      <div className="steps">{[
+        ['الضمان', wLines.length ? wLines.join(' • ') : 'مدة الضمان لكل جهاز حسب شروط الشركة المصنعة.'],
+        ['الدعم الفني', 'استقبال طلبات الدعم عبر خدمة الزبائن 6007 وفق المدد المتفق عليها.'],
+        ['الصيانة الدورية', 'زيارات وفحوص حسب الخطة أو الاشتراك المختار.'],
+        ['قطع الغيار والاستبدال', 'حسب شروط الضمان وتوفر القطع ونطاق العقد.'],
+      ].map(([h, t], i) => <div key={h}><div className="bx"><em>{i + 1}</em><b>{h}</b></div><p>{t}</p></div>)}</div>
+    </Slide>)
+    // «ماذا ستقدم لك»: سلايد لكل خدمة — وإذا المجموع فردي، آخر خدمتين يندمجن بسلايد حتى ما تبقى صفحة نص فاضية
+    const vals = services.map((sv) => ({ sv, b: sv.benefits ?? [sv.value] }))
+    const fixed = list.length + 1
+    const merge = (fixed + vals.length) % 2 === 1 && vals.length >= 2
+    const single = merge ? vals.slice(0, -2) : vals
+    single.forEach(({ sv, b }) => list.push(<Slide tone={tone} key={`v${sv.key}`} tab={sv.title} t1="ماذا ستقدم لك" t2={sv.title}>
+      {sv.pitch && <div className="pt">{sv.pitch}</div>}
+      <ul className="dots c2">{b.map((x) => { const [l, ...r] = x.split(' — '); return <li key={x}>{r.length ? <><strong>{l}</strong> — {r.join(' — ')}</> : x}</li> })}</ul>
+    </Slide>))
+    if (merge) {
+      const two = vals.slice(-2)
+      list.push(<Slide tone={tone} key="v2" tab="القيمة المقدمة" t1="ماذا ستقدم لك" t2="هذه المنظومات">
+        <div className="two">{two.map(({ sv, b }) => <div key={sv.key}><h4>{sv.title}</h4>
+          <ul className="dots">{b.slice(0, 3).map((x) => { const [l, ...r] = x.split(' — '); return <li key={x}>{r.length ? <><strong>{l}</strong> — {r.join(' — ')}</> : x}</li> })}</ul></div>)}</div>
+      </Slide>)
+    }
+    list.push(<Slide tone={tone} key="book" tab="تواصل معنا" t1="احجز الآن" t2="لنبدأ مشروعك معاً">
+      <div className="bk">
+        <div className="lns">
+          <div><span>خدمة الزبائن</span><b>6007</b></div>
+          <div><span>القسم الهندسي</span><b dir="ltr">0782 666 9994</b></div>
+          <div><span>قسم المشاريع</span><b dir="ltr">0782 666 7773</b></div>
+          <div><span>الموقع الإلكتروني</span><b dir="ltr">ALAMANI.IQ</b></div>
+        </div>
+        <div className="side">
+          {q.duration && <div className="du"><span>مدة التنفيذ</span><b>{q.duration}</b></div>}
+          <div className="qr"><img src={brochureAsset('v3/qr-alamani.svg')} alt="" /><small>امسح وتصفّح متجرنا</small></div>
+        </div>
+      </div>
+      <p className="ftn">شركة الأماني للتجارة العامة | كربلاء المقدسة — هذا العرض صالح لغاية <bdi dir="ltr">{validity}</bdi></p>
+    </Slide>)
+    chunk(list, 2).forEach((pair, i) => { pageNo += 1; pages.push(<div key={`s${i}`} className={`pg sl ${tone} ${accent}`}>{pair}</div>) })
+  } else {
   // خدمة ماإلها صفحات بالملف (مثل الشبكات): بطاقة تعريف بشغلها بس
   const noPages = services.filter((sv) => !BROCHURE_PAGES[sv.key])
   if (noPages.length) chunk(noPages, 2).forEach((part) => push(true, <>
@@ -336,11 +503,6 @@ export default function QuotationProfilePage() {
     </div>
   </>))
 
-  // ٣. البراندات: صفحات ماركات البروشور + الأجهزة والماركات من بنود العرض
-  const svcGroups = groups.map((g) => {
-    const brands = Array.from(new Set(g.items.map((it) => brandOfItem(it)).filter(Boolean))) as string[]
-    return { ...g, brands: brands.length ? brands : (g.key !== 'other' ? BROCHURE_BY_KEY[g.key].brands.slice(0, 3) : []) }
-  })
   const info = <div className="info">
     <div><small>العميل</small><b>{q.customerName}</b></div>
     <div><small>المشروع</small><b>{q.projectName || '—'}</b></div>
@@ -401,6 +563,8 @@ export default function QuotationProfilePage() {
     </div>
   </>)
 
+  }
+
   const save = async () => {
     setSaving(true)
     try { await api.saveQuotationProfile(q.id, profile); notify('انحفظ البروشور ✅', 'success') }
@@ -409,7 +573,7 @@ export default function QuotationProfilePage() {
   }
   // (دازاي 12-02) تصميمين للمقارنة: البروشور (الافتراضي) والكحلي — ينحفظ ويا البروفايل
   const navyTheme = profile.theme === 'classic'
-  const qbClass = navyTheme ? 'qb nv' : 'qb'
+  const qbClass = navyTheme ? 'qb nv' : slidesTheme ? 'qb sd' : 'qb'
   // الطباعة بإطار مخفي — النافذة الجديدة چانت تعتمد على سكربت داخلي يمنعه أمان الموقع (CSP) فما تطبع
   const print = () => {
     const html = ref.current?.innerHTML ?? ''
@@ -442,7 +606,7 @@ export default function QuotationProfilePage() {
           <b style={{ fontSize: 17 }}>بروشور عرض السعر الأولي — {q.quotationNumber}</b>
           <span style={{ flex: 1 }} />
           <span style={{ display: 'inline-flex', border: '1px solid #cfdcec', borderRadius: 10, overflow: 'hidden' }}>
-            {([['brochure', 'تصميم البروشور'], ['classic', 'التصميم الكحلي']] as const).map(([k, t]) => <button key={k} type="button" onClick={() => setProfile({ ...profile, theme: k })}
+            {([['slides', 'مطابق للبروشور'], ['brochure', 'تصميم البروشور'], ['classic', 'التصميم الكحلي']] as const).map(([k, t]) => <button key={k} type="button" onClick={() => setProfile({ ...profile, theme: k })}
               style={{ padding: '8px 14px', border: 'none', cursor: 'pointer', fontWeight: 700, background: (profile.theme ?? 'brochure') === k ? '#1238d8' : 'transparent', color: (profile.theme ?? 'brochure') === k ? '#fff' : 'inherit' }}>{t}</button>)}
           </span>
           <button type="button" disabled={saving} onClick={save} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: '#16a34a', color: '#fff', opacity: saving ? 0.6 : 1 }}>{saving ? 'جاري الحفظ…' : '💾 حفظ'}</button>

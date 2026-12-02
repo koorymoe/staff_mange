@@ -200,7 +200,7 @@ export interface BrochureProfile {
   /** (12-01) المستخدم غيّر الخدمات بإيده — بلاه الخدمات تلقائية من البنود (الحفظ القديم ما يغلب) */
   manual?: boolean
   /** (12-01) شكل الصفحات المولّدة: brochure = ألوان البروشور ونسقه، classic = الكحلي */
-  theme?: 'brochure' | 'classic'
+  theme?: 'brochure' | 'classic' | 'slides'
   warranty?: Record<string, string>
   works?: Record<string, string>
   /** نص الخطوات المميزة أسفل منهجية التنفيذ */
