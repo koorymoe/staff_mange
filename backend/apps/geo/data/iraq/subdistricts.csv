@@ -1,0 +1,295 @@
+code,name_en,name_ar,parent_code
+IQG01Q01N01,Al-Amirya,العامرية,IQG01Q01
+IQG01Q01N02,Al-Garma,الكرمة,IQG01Q01
+IQG01Q01N03,Markaz Al-Falluja,مركز الفلوجة,IQG01Q01
+IQG01Q02N01,Al-Karabla,الكرابلة,IQG01Q02
+IQG01Q02N02,Al-Obiadi,العبيدي,IQG01Q02
+IQG01Q02N03,Al-Rummaneh,الرمانة,IQG01Q02
+IQG01Q03N01,Al-Habbaniya,الحبانية,IQG01Q03
+IQG01Q03N02,Al-Rahhaliya,الرحالية,IQG01Q03
+IQG01Q03N03,Markaz Al-Ramadi,مركز الرمادي,IQG01Q03
+IQG01Q04N01,Al-Nekhaeeb,النخيب,IQG01Q04
+IQG01Q04N02,Al-Walid,الوليد,IQG01Q04
+IQG01Q04N03,Markaz Al-Rutba,مركز الرطبة,IQG01Q04
+IQG01Q05N01,Markaz Ana,مركز عنه,IQG01Q05
+IQG01Q05N02,Rawa,راوه,IQG01Q05
+IQG01Q06N01,Al-Haqlaniya,الحقلانية,IQG01Q06
+IQG01Q06N02,Barwana,بروانه,IQG01Q06
+IQG01Q07N01,Al-Baghdady,البغدادي,IQG01Q07
+IQG01Q07N02,Al-Forat,الفرات,IQG01Q07
+IQG01Q07N03,Kubaisa,كبيسة,IQG01Q07
+IQG01Q07N04,Markaz Heet,مركز هيت,IQG01Q07
+IQG02Q01N01,Al-Siba,السيبة,IQG02Q01
+IQG02Q01N02,Markaz Abu Al-Khaseeb,مركز ابي الخصيب,IQG02Q01
+IQG02Q02N01,Al-Hartha,الهارثة,IQG02Q02
+IQG02Q02N02,Markaz Al-Basrah,مركز البصرة,IQG02Q02
+IQG02Q03N01,Al-Bahhar,البحار,IQG02Q03
+IQG02Q03N02,Markaz Al-Faw,مركز الفاو,IQG02Q03
+IQG02Q04N01,Al-Howweir,الهوير,IQG02Q04
+IQG02Q04N02,Markaz Al-Midaina,مركز المدينة,IQG02Q04
+IQG02Q04N03,Talha,طلحة,IQG02Q04
+IQG02Q05N01,Al-Dair,الدير,IQG02Q05
+IQG02Q05N02,Al-Thagar,الثغر,IQG02Q05
+IQG02Q05N03,Markaz Al-Qurna,مركز القرنة,IQG02Q05
+IQG02Q06N01,Markaz Al-Zubair,مركز الزبير,IQG02Q06
+IQG02Q06N02,Safwan,سفوان,IQG02Q06
+IQG02Q06N03,Um Qasr,ام قصر,IQG02Q06
+IQG02Q07N01,Al-Nashwa,النشوة,IQG02Q07
+IQG02Q07N02,Markaz Shat Al-Arab,مركز شط العرب,IQG02Q07
+IQG02Q07N03,Outba,عتبة,IQG02Q07
+IQG03Q01N01,Markaz Al-Khidhir,مركز الخضر,IQG03Q01
+IQG03Q02N01,Al-Hilal,الهلال,IQG03Q02
+IQG03Q02N02,Al-Majd,المجد,IQG03Q02
+IQG03Q02N03,Al-Najmi,النجمي,IQG03Q02
+IQG03Q02N04,Al-Warka,الوركاء,IQG03Q02
+IQG03Q02N05,Markaz Al-Rumaitha,مركز الرميثة,IQG03Q02
+IQG03Q03N01,Markaz Al-Salman,مركز السلمان,IQG03Q03
+IQG03Q04N01,Al-Sowair,السوير,IQG03Q04
+IQG04Q01N01,Al-Huriya,الحرية,IQG04Q01
+IQG04Q01N02,Markaz Al-Kufa,مركز الكوفة,IQG04Q01
+IQG04Q02N01,Al-Heera,الحيرة,IQG04Q02
+IQG04Q03N01,Al-Haydariya,الحيدرية,IQG04Q03
+IQG04Q03N02,Al-Shabaka,الشبكة,IQG04Q03
+IQG04Q03N03,Markaz Al-Najaf,مركز النجف,IQG04Q03
+IQG05Q01N01,Al-Bdair,البدير,IQG05Q01
+IQG05Q01N02,Al-Fawwar,الفوار,IQG05Q01
+IQG05Q01N03,Markaz Afaq,مركز عفك,IQG05Q01
+IQG05Q01N04,Sumer,سومر,IQG05Q01
+IQG05Q02N01,Al-Daghara,الدغارة,IQG05Q02
+IQG05Q02N02,Al-Saniya,السنية,IQG05Q02
+IQG05Q02N03,Al-Shafeia,الشافعية,IQG05Q02
+IQG05Q02N04,Markaz Al-Diwaniya,مركز الديوانية,IQG05Q02
+IQG05Q03N01,Al-Sadeer,السدير,IQG05Q03
+IQG05Q03N02,Al-Shinafiya,الشنافية,IQG05Q03
+IQG05Q03N03,Markaz Al-Hamza,مركز الحمزة,IQG05Q03
+IQG05Q04N01,Al-Mihanawiya,المهناوية,IQG05Q04
+IQG05Q04N02,Ghammas,غماس,IQG05Q04
+IQG06Q01N01,Bazian,بازيان,IQG06Q01
+IQG06Q01N02,Qaradagh,قره داغ,IQG06Q01
+IQG06Q01N03,Sarchnar,سرجنار,IQG06Q01
+IQG06Q02N01,Agjalare,ئاغجة لةر,IQG06Q02
+IQG06Q02N02,Markaz Chamchamal,مركز جمجمال,IQG06Q02
+IQG06Q02N03,Kadr Karam,قادر كرم,IQG06Q02
+IQG06Q02N04,Cenkaw,سنكاو,IQG06Q02
+IQG06Q03N01,Markaz Derbendikhan,مركز دربندخان,IQG06Q03
+IQG06Q04N01,Gnareen,جنارين,IQG06Q04
+IQG06Q04N02,Sourdash,سورداش,IQG06Q04
+IQG06Q05N01,Beyara,بيارة,IQG06Q05
+IQG06Q05N02,Khourmal,خورمال,IQG06Q05
+IQG06Q05N03,Markaz Halabja,مركز حلبجة,IQG06Q05
+IQG06Q05N04,Shahrazur,شهرزور,IQG06Q05
+IQG06Q06N01,Markaz Kalar,مركز كلار,IQG06Q06
+IQG06Q06N02,Bebaz,بيباز,IQG06Q06
+IQG06Q06N03,Tilako,تيلاكو,IQG06Q06
+IQG06Q07N01,Karmak,كرمك,IQG06Q07
+IQG06Q07N02,Markaz Panjwin,مركز بنجوين,IQG06Q07
+IQG06Q08N01,Hero,هيرو,IQG06Q08
+IQG06Q08N02,Nawdasht,ناودشت,IQG06Q08
+IQG06Q08N03,Markaz Pshdar,مركز بشدر,IQG06Q08
+IQG06Q09N01,Mirka,ميركه,IQG06Q09
+IQG06Q09N02,Markaz Rania,مركز رانية,IQG06Q09
+IQG06Q09N03,Bitwana,بتوانه,IQG06Q09
+IQG06Q10N01,Saruchik,سروجك,IQG06Q10
+IQG06Q10N02,Markaz Sharbazher,مركز شهربازار,IQG06Q10
+IQG06Q10N03,Siwail,سويل,IQG06Q10
+IQG06Q10N04,Mawat,ماوت,IQG06Q10
+IQG07Q01N01,Al-Qasim,القاسم,IQG07Q01
+IQG07Q01N02,Al-Shomaly,الشوملي,IQG07Q01
+IQG07Q01N03,Al-Madhatiya,المدحتية,IQG07Q01
+IQG07Q02N01,Al-Kifil,الكفل,IQG07Q02
+IQG07Q02N02,Abi Gharaq,ابي غرق,IQG07Q02
+IQG07Q02N03,Markaz Al-Hilla,مركز الحلة,IQG07Q02
+IQG07Q03N01,Markaz Al-Mahawil,مركز المحاويل,IQG07Q03
+IQG07Q03N02,Al-Emam,الامام,IQG07Q03
+IQG07Q03N03,Al-Mashroo,المشروع,IQG07Q03
+IQG07Q04N01,Jurf Al-Sakhar,جرف الصخر,IQG07Q04
+IQG07Q04N02,Al-Iskandaria,الاسكندرية,IQG07Q04
+IQG08Q01N01,Markaz Al-Adhamiya,مركز الاعظمية,IQG08Q01
+IQG08Q01N02,Al-Fahama,الفحامة,IQG08Q01
+IQG08Q01N03,Al-Rashdia,الراشدية,IQG08Q01
+IQG08Q02N01,Markaz Al-Kadhimiya,مركز الكاظمية,IQG08Q02
+IQG08Q02N02,Abu Ghraib,ابي غريب,IQG08Q02
+IQG08Q02N03,That al Salasil,ذات السلاسل,IQG08Q02
+IQG08Q02N04,Al-Tarmiya,الطارمية,IQG08Q02
+IQG08Q02N05,Al-Taji,التاجي,IQG08Q02
+IQG08Q03N01,Al-Mamoon,المأمون,IQG08Q03
+IQG08Q03N02,Markaz Al-Karkh,مركز الكرخ,IQG08Q03
+IQG08Q03N03,Al-Mansour,المنصور,IQG08Q03
+IQG08Q04N01,Markaz Al-Mada'in,مركز المدائن,IQG08Q04
+IQG08Q04N02,Al-Jisr,الجسر,IQG08Q04
+IQG08Q04N03,Al-Wihda,الوحدة,IQG08Q04
+IQG08Q05N01,Markaz Al-Mahmoudiya,مركز المحمودية,IQG08Q05
+IQG08Q05N02,Al-Rasheed,الرشيد,IQG08Q05
+IQG08Q05N03,Al-Latifya,اللطيفية,IQG08Q05
+IQG08Q05N04,Al-Yousifya,اليوسفية,IQG08Q05
+IQG08Q06N01,Al-Karrada Al-Sharqia,الكرادة الشرقية,IQG08Q06
+IQG08Q06N02,Baghdad Al-Jedeeda,بغداد الجديدة,IQG08Q06
+IQG08Q07N01,Markaz Al-Thawra,مركز الثورة,IQG08Q07
+IQG09Q01N01,Barwari Bala,برواري بالا,IQG09Q01
+IQG09Q01N02,Markaz Al-Amadiya,مركز العمادية,IQG09Q01
+IQG09Q01N03,Nerwa Rekan,نروة ريكان,IQG09Q01
+IQG09Q01N04,Sarsank,سرسنك,IQG09Q01
+IQG09Q02N01,Al-Duski,الدوسكي,IQG09Q02
+IQG09Q02N02,Markaz Duhok,مركز دهوك,IQG09Q02
+IQG09Q02N03,Zawita,زاويتة,IQG09Q02
+IQG09Q03N01,Bateel,باتيل,IQG09Q03
+IQG09Q03N02,Fayde,فايدة,IQG09Q03
+IQG09Q03N03,Markaz Sumail,مركز سميل,IQG09Q03
+IQG09Q03N04,Sindi,سندي,IQG09Q03
+IQG09Q04N01,Markaz Zakho,مركز زاخو,IQG09Q04
+IQG09Q04N02,Batifa,باتيفا,IQG09Q04
+IQG09Q04N03,Dercar,دركار,IQG09Q04
+IQG10Q01N01,Al-Atheem,العظيم,IQG10Q01
+IQG10Q01N02,Al-Mansouriyah,المنصورية,IQG10Q01
+IQG10Q01N03,Hibhib,هبهب,IQG10Q01
+IQG10Q01N04,Markaz Al-Khalis,مركز الخالص,IQG10Q01
+IQG10Q01N05,Qalaa't Ansab,قلعة انصاب,IQG10Q01
+IQG10Q02N01,Al-Wajihia,الوجيهية,IQG10Q02
+IQG10Q02N02,Markaz Al-Muqdadiya,مركز المقدادية,IQG10Q02
+IQG10Q03N01,Mandali,مندلي,IQG10Q03
+IQG10Q03N02,Markaz Baladruz,مركز بلدروز,IQG10Q03
+IQG10Q03N03,Qazanya,قزانية,IQG10Q03
+IQG10Q04N01,Buhriz,بهرز,IQG10Q04
+IQG10Q04N02,Beni Saad,بني سعد,IQG10Q04
+IQG10Q04N03,Kanan,كنعان,IQG10Q04
+IQG10Q05N01,Al-Saadiya,السعدية,IQG10Q05
+IQG10Q05N02,Markaz Khanaqin,مركز خانقين,IQG10Q05
+IQG10Q05N03,Midan,ميدان,IQG10Q05
+IQG10Q05N04,Jalawla,جلولاء,IQG10Q05
+IQG10Q05N05,Qaratu,قرة تو,IQG10Q05
+IQG10Q06N01,Jabarra,جبارة,IQG10Q06
+IQG10Q06N02,Markaz Kifri,مركز كفري,IQG10Q06
+IQG10Q06N03,Qara Tabe,قرة تبة,IQG10Q06
+IQG11Q01N01,Barzan,بارزان,IQG11Q01
+IQG11Q01N02,Mazouri Bala,مزوري بالا,IQG11Q01
+IQG11Q02N01,Qushtappa,قوش تبه,IQG11Q02
+IQG11Q02N02,Markaz Erbil,مركز اربيل,IQG11Q02
+IQG11Q03N01,Taq Taq,طق طق,IQG11Q03
+IQG11Q03N02,Shorsh,سورش,IQG11Q03
+IQG11Q03N03,Markaz Koysinjaq,مركز كويسنجق,IQG11Q03
+IQG11Q04N01,Qaraj,القرج,IQG11Q04
+IQG11Q04N02,Markaz Makhmour,مركز مخمور,IQG11Q04
+IQG11Q04N03,Dibaga,ديبكة,IQG11Q04
+IQG11Q04N04,Gwyer,الكوير,IQG11Q04
+IQG11Q05N01,Markaz Rawanduz,مركز راوندوز,IQG11Q05
+IQG11Q05N02,Diana,ديانا,IQG11Q05
+IQG11Q05N03,Balak,بالك,IQG11Q05
+IQG11Q05N04,Khailfan,خليفان,IQG11Q05
+IQG11Q05N05,Mergasur,ميركة سور,IQG11Q05
+IQG11Q05N06,Bradost,برادوست,IQG11Q05
+IQG11Q05N07,Haji Omaran,الحج عمران,IQG11Q05
+IQG11Q06N01,Khoshnaw,خوشناو,IQG11Q06
+IQG11Q06N02,Salah Al-Din,صلاح الدين,IQG11Q06
+IQG11Q06N03,Harir,ديرة حرير,IQG11Q06
+IQG12Q01N01,Markaz Ain Al-Tamur,مركز عين التمر,IQG12Q01
+IQG12Q02N01,Al-Jadwal Al-Ghrabi,الجدول الغربي,IQG12Q02
+IQG12Q02N02,Markaz Al-Hindiya,مركز الهندية,IQG12Q02
+IQG12Q03N01,Markaz Kerbela,مركز كربلاء,IQG12Q03
+IQG12Q03N02,Al-Hassainya,الحسينية,IQG12Q03
+IQG13Q01N01,Markaz Al-Hawiga,مركز الحويجة,IQG13Q01
+IQG13Q01N02,Al-Zab,الزاب,IQG13Q01
+IQG13Q01N03,Al-Riyadh,الرياض,IQG13Q01
+IQG13Q01N04,Al-Abbasi,العباسية,IQG13Q01
+IQG13Q02N01,Al-Rashad,الرشاد,IQG13Q02
+IQG13Q02N02,Markaz Daquq,مركز داقوق,IQG13Q02
+IQG13Q03N01,Sarkran,سركران,IQG13Q03
+IQG13Q03N02,Markaz Dibis,مركز الدبس,IQG13Q03
+IQG13Q03N03,Altun Qupri,التون كوبري,IQG13Q03
+IQG13Q04N01,Taza Khormato,تازة خورماتو,IQG13Q04
+IQG13Q04N02,Lilan,ليلان,IQG13Q04
+IQG13Q04N03,Al-Multaka,الملتقى,IQG13Q04
+IQG13Q04N04,Yaijy,يايجي,IQG13Q04
+IQG13Q04N05,Shwan,شوان,IQG13Q04
+IQG13Q04N06,Markaz Kirkuk,مركز كركوك,IQG13Q04
+IQG13Q04N07,Qura Hanjeer,قرة هنجير,IQG13Q04
+IQG14Q01N01,Kumait,كميت,IQG14Q01
+IQG14Q01N02,Al-Teeb,الطيب,IQG14Q01
+IQG14Q02N01,Markaz Ali Al-Gharbi,مركز علي الغربي,IQG14Q02
+IQG14Q02N02,Ali Al-Sharki,علي الشرقي,IQG14Q02
+IQG14Q03N01,Beni Hasheem,بني هاشم,IQG14Q03
+IQG14Q03N02,Al-Msharah,المشرح,IQG14Q03
+IQG14Q03N03,Markaz Al-Kahla,مركز الكحلاء,IQG14Q03
+IQG14Q04N01,Al-Salam,السلام,IQG14Q04
+IQG14Q04N02,Markaz Al-Maimouna,مركز الميمونة,IQG14Q04
+IQG14Q05N01,Al-Aziz,العزير,IQG14Q05
+IQG14Q05N02,Al-Adel,العدل,IQG14Q05
+IQG14Q06N01,Markaz Qalat Saleh,مركز قلعة صالح,IQG14Q06
+IQG15Q01N01,Bardarash,بردرش,IQG15Q01
+IQG15Q01N02,Begeel,بجيل,IQG15Q01
+IQG15Q01N03,Kurdsein,كردسين,IQG15Q01
+IQG15Q01N04,Dinarta,دينارتة,IQG15Q01
+IQG15Q01N05,Markaz Aqra,مركز عقرة,IQG15Q01
+IQG15Q02N01,Markaz Al-Baaj,مركز البعاج,IQG15Q02
+IQG15Q02N02,Al-Qahtanya,القحطانية,IQG15Q02
+IQG15Q03N01,Namroud,نمرود,IQG15Q03
+IQG15Q03N02,Bartilla,برطلة,IQG15Q03
+IQG15Q03N03,Markaz Al-Hamdaniya,مركز الحمدانية,IQG15Q03
+IQG15Q04N01,Markaz Hatra,مركز الحضر,IQG15Q04
+IQG15Q05N01,Al-Qayarra,القيارة,IQG15Q05
+IQG15Q05N02,Hammam Al-Alil,حمام العليل,IQG15Q05
+IQG15Q05N03,Bashiqa,بعشيقة,IQG15Q05
+IQG15Q05N04,Al-Muhamadath,المحمداث,IQG15Q05
+IQG15Q06N01,Markaz Al-Shikhan,مركز الشيخان,IQG15Q06
+IQG15Q06N02,Qasruk,قسروك,IQG15Q06
+IQG15Q06N03,Atreesh,ئةتريش,IQG15Q06
+IQG15Q07N01,Al-Qairawan,القيروان,IQG15Q07
+IQG15Q07N02,Al-Shamal,الشمال,IQG15Q07
+IQG15Q07N03,Markaz Sinjar,مركز سنجار,IQG15Q07
+IQG15Q08N01,Markaz Telafar,مركز تلعفر,IQG15Q08
+IQG15Q08N02,Al-Ayadiya,العياضية,IQG15Q08
+IQG15Q08N03,Zummar,زمار,IQG15Q08
+IQG15Q08N04,Rabia,ربيعة,IQG15Q08
+IQG15Q09N01,Markaz Tilkaef,مركز تلكيف,IQG15Q09
+IQG15Q09N02,Al-Qosh,القوش,IQG15Q09
+IQG15Q09N03,Wana,وانة,IQG15Q09
+IQG16Q01N01,Hamreen,حمرين,IQG16Q01
+IQG16Q01N02,Abu Dalf,ابو دلف,IQG16Q01
+IQG16Q02N01,Markaz Al-Shirqat,مركز الشرقاط,IQG16Q02
+IQG16Q03N01,Markaz Beygee,مركز بيجي,IQG16Q03
+IQG16Q03N02,Al-Synia,الصينية,IQG16Q03
+IQG16Q03N03,Makkhoul,مكحول,IQG16Q03
+IQG16Q04N01,Yathreb,يثرب,IQG16Q04
+IQG16Q04N02,Al-Esshaqi,الاسحاقي,IQG16Q04
+IQG16Q04N03,Al-Duloeyah,الضلوعية,IQG16Q04
+IQG16Q04N04,Al-Dujeel,الدجيل,IQG16Q04
+IQG16Q05N01,Al-Muotasim,المعتصم,IQG16Q05
+IQG16Q05N02,Al-Tharthar,الثرثار,IQG16Q05
+IQG16Q05N03,Markaz Samarra,مركز سامراء,IQG16Q05
+IQG16Q05N04,Dijla,دجلة,IQG16Q05
+IQG16Q06N01,Um Al-Qura,ام القرى,IQG16Q06
+IQG16Q06N02,Al-Alam,العلم,IQG16Q06
+IQG16Q07N01,Ameraly,آمرلي,IQG16Q07
+IQG16Q07N02,Markaz Tooz Khurmato,مركز طوز خورماتو,IQG16Q07
+IQG16Q07N03,Sulaiman Baig,سليمان بيك,IQG16Q07
+IQG17Q01N01,Al-Fuhood,الفهود,IQG17Q01
+IQG17Q01N02,Al-Hammar,الحمار,IQG17Q01
+IQG17Q01N03,Markaz Al-Chibayish,مركز الجبايش,IQG17Q01
+IQG17Q02N01,Al-Fajer,الفجر,IQG17Q02
+IQG17Q02N02,Al-Nasr,النصر,IQG17Q02
+IQG17Q02N03,Markaz Al-Rifai,مركز الرفاعي,IQG17Q02
+IQG17Q02N04,Qalat Siker,قلعة السكر,IQG17Q02
+IQG17Q03N01,Markaz Al-Shatra,مركز الشطرة,IQG17Q03
+IQG17Q03N02,Al-Gharraf,القراف,IQG17Q03
+IQG17Q03N03,Al-Dawaya,الدواية,IQG17Q03
+IQG17Q04N01,Al-Battha'a,البطحاء,IQG17Q04
+IQG17Q04N02,Markaz Al-Nasiriya,مركزالناصرية,IQG17Q04
+IQG17Q04N03,Said Dekhil,سيد خليل,IQG17Q04
+IQG17Q04N04,Al-Islah,الاصلاح,IQG17Q04
+IQG17Q05N01,Garmat Beni Said,كرمة بني سعد,IQG17Q05
+IQG17Q05N02,Al-Tar,الطار,IQG17Q05
+IQG17Q05N03,Al-Fadhliya,الفضلية,IQG17Q05
+IQG17Q05N04,Akaika,عكيكة,IQG17Q05
+IQG18Q01N01,Al-Bashaer,البشائر,IQG18Q01
+IQG18Q01N02,Al-Mowafaqiya,الموفقية,IQG18Q01
+IQG18Q02N01,Wasit,واسط,IQG18Q02
+IQG18Q02N02,Shaekh Saad,شيخ سعد,IQG18Q02
+IQG18Q02N03,Markaz Al-Kut,مركز الكوت,IQG18Q02
+IQG18Q03N01,Al-Ahrar,الاحرار,IQG18Q03
+IQG18Q03N02,Markaz Al-Noamaniya,مركز النعمانية,IQG18Q03
+IQG18Q04N01,Al-Zubaidiya,الزبيدية,IQG18Q04
+IQG18Q04N02,Al-Shehamiya,الشحيمية,IQG18Q04
+IQG18Q04N03,Markaz Al-Suwaira,مركز الصويرة,IQG18Q04
+IQG18Q04N04,Al-Hafriya,الحفرية,IQG18Q04
+IQG18Q04N05,Al-Aziziya,العزيزية,IQG18Q04
+IQG18Q05N01,Markaz Badra,مركز بدرة,IQG18Q05
+IQG18Q05N02,Jassan,جصان,IQG18Q05

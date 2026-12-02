@@ -1,0 +1,57 @@
+{
+  "country_code": "IQ",
+  "country_name_en": "Iraq",
+  "country_name_ar": "العراق",
+  "continent_code": "AS",
+  "continent_name_en": "Asia",
+  "continent_name_ar": "آسيا",
+  "levels": [
+    {
+      "depth": 0,
+      "type_code": "governorate",
+      "type_name_en": "Governorate",
+      "type_name_ar": "محافظة",
+      "file": "governorates.csv"
+    },
+    {
+      "depth": 1,
+      "type_code": "district",
+      "type_name_en": "District",
+      "type_name_ar": "قضاء",
+      "file": "districts.csv"
+    },
+    {
+      "depth": 2,
+      "type_code": "subdistrict",
+      "type_name_en": "Subdistrict",
+      "type_name_ar": "ناحية",
+      "file": "subdistricts.csv"
+    }
+  ],
+  "source": {
+    "name": "Iraq - Subnational Administrative Boundaries (COD-AB)",
+    "publisher": "OCHA Field Information Services Section (FISS) / OCHA Middle East and North Africa (ROMENA)",
+    "original_source": "Iraq Central Statistics Office (COSIT)",
+    "dataset_url": "https://data.humdata.org/dataset/cod-ab-irq",
+    "resource_url": "https://data.humdata.org/dataset/488bb3cd-3ce9-49d3-862a-3ce7975c63e1/resource/bde103b3-dc51-4e7b-9fd2-e38fa5600dc6/download/irq_admin_boundaries.xlsx",
+    "resource_format": "XLSX",
+    "license": "CC BY-IGO (Creative Commons Attribution for Intergovernmental Organisations)",
+    "license_url": "http://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "hdx_dataset_id": "488bb3cd-3ce9-49d3-862a-3ce7975c63e1",
+    "hdx_resource_id": "bde103b3-dc51-4e7b-9fd2-e38fa5600dc6",
+    "dataset_version": "v01",
+    "source_boundaries_created": "2019-06-05",
+    "source_valid_from": "2019-06-03",
+    "source_last_reviewed_for_accuracy": "2024-12-19",
+    "retrieved_at": "2026-09-10",
+    "sha256_of_source_xlsx": "3517183298204438fa61179b8b409bbc35ffced8162636502f1744784a18d783"
+  },
+  "counts": {
+    "governorates": 18,
+    "districts": 101,
+    "subdistricts": 294,
+    "localities": 0
+  },
+  "localities_imported": false,
+  "localities_note": "No reliable, comprehensive settlement-level (Locality) source was verified for Iraq in this pass. The source file's own point layer (irq_adminpoints) is a set of 415 administrative reference points, not an exhaustive settlement gazetteer. Left empty per explicit instruction until a reliable source is identified and approved separately."
+}

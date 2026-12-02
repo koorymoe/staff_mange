@@ -1,0 +1,101 @@
+from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, UserManager
+from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.db import models
+from django.db.models.functions import Lower
+from django.utils import timezone
+
+from core.models import TimeStampedModel
+
+
+DELETION_MESSAGE = "Accounts cannot be deleted; deactivate them instead."
+
+
+class AccountDeletionError(Exception):
+    pass
+
+
+class AccountQuerySet(models.QuerySet):
+    def delete(self):
+        raise AccountDeletionError(DELETION_MESSAGE)
+
+
+class AccountManager(UserManager.from_queryset(AccountQuerySet)):
+    pass
+
+
+class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
+    username = models.CharField(
+        "اسم المستخدم",
+        max_length=150,
+        unique=True,
+        validators=[UnicodeUsernameValidator()],
+        error_messages={"unique": "يوجد حساب بهذا الاسم."},
+    )
+    email = models.EmailField("البريد الإلكتروني", blank=True)
+    # Set only by a successful email sign-in code; cleared when the email changes
+    email_verified = models.BooleanField("البريد موثّق", default=False, editable=False)
+    user_types = models.ManyToManyField(
+        "accounts.UserType",
+        through="accounts.UserTypeAssignment",
+        blank=True,
+        related_name="users",
+        verbose_name="أنواع المستخدم",
+    )
+    student_number = models.CharField("الرقم الجامعي", max_length=32, blank=True)
+    employee_number = models.CharField("الرقم الوظيفي", max_length=32, blank=True)
+    is_active = models.BooleanField("نشط", default=True)
+    is_staff = models.BooleanField("صلاحية لوحة الإدارة", default=False)
+    date_joined = models.DateTimeField("تاريخ الانضمام", default=timezone.now)
+
+    objects = AccountManager()
+
+    USERNAME_FIELD = "username"
+    EMAIL_FIELD = "email"
+    REQUIRED_FIELDS = ["email"]
+
+    LOGIN_IDENTIFIER_FIELDS = {
+        "student": "student_number",
+        "employee": "employee_number",
+    }
+
+    class Meta:
+        db_table = "accounts_user"
+        verbose_name = "حساب"
+        verbose_name_plural = "الحسابات"
+        constraints = [
+            models.UniqueConstraint(Lower("username"), name="unique_username_ci"),
+            models.UniqueConstraint(Lower("email"), condition=~models.Q(email=""), name="unique_email_ci"),
+            models.UniqueConstraint(
+                Lower("student_number"), condition=~models.Q(student_number=""), name="unique_student_number_ci"
+            ),
+            models.UniqueConstraint(
+                Lower("employee_number"), condition=~models.Q(employee_number=""), name="unique_employee_number_ci"
+            ),
+        ]
+
+    def __str__(self):
+        return self.username
+
+    def clean(self):
+        super().clean()
+        self.email = self.__class__.objects.normalize_email(self.email)
+        for field in self.LOGIN_IDENTIFIER_FIELDS.values():
+            setattr(self, field, getattr(self, field).strip())
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        user = super().from_db(db, field_names, values)
+        user._saved_email = user.__dict__.get("email")
+        return user
+
+    def save(self, *args, **kwargs):
+        saved_email = getattr(self, "_saved_email", None)
+        if saved_email is not None and saved_email.lower() != self.email.lower():
+            self.email_verified = False
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = {*kwargs["update_fields"], "email_verified"}
+        super().save(*args, **kwargs)
+        self._saved_email = self.email
+
+    def delete(self, *args, **kwargs):
+        raise AccountDeletionError(DELETION_MESSAGE)
