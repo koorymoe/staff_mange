@@ -169,7 +169,41 @@ export class ApiError extends Error {
   status: number
   constructor(message: string, status: number) { super(message); this.name = 'ApiError'; this.status = status }
 }
+// (دازاي 12-02 «النظام بطيء كلش») فتحة الرئيسية چانت ترسل ٤٦ طلب — نفس المسار ٣ و٤ مرات (الحجوزات،
+// الجرد، الإجازات، الحضور…) لأن كل مكوّن يطلب لحاله. هسه: نفس طلب القراءة الي ينطلب سوه (أو خلال ٥ ثواني)
+// يمشي **مرة وحدة** بالشبكة وكل واحد ياخذ نسخته. أي حفظ/تعديل يمسح الذاكرة فوراً، فما تطلع بيانات قديمة.
+const GET_SHARE_MS = 5000
+const sharedGets = new Map<string, { at: number; p: Promise<unknown> }>()
+const copyOf = <T,>(v: T): T => (v === null || typeof v !== 'object' ? v : typeof structuredClone === 'function' ? structuredClone(v) : JSON.parse(JSON.stringify(v)))
+/** يمسح طلبات القراءة المشتركة (بعد أي حفظ، أو تبديل حساب). */
+export function clearSharedGets() { sharedGets.clear() }
+// الرفع والبث يستعملون fetch مباشرة — أي إرسال (مو قراءة) من أي مكان يمسح الذاكرة هم.
+if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
+  const nativeFetch = window.fetch.bind(window)
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const m = (init?.method || (input instanceof Request ? input.method : 'GET')).toUpperCase()
+    if (m !== 'GET' && m !== 'HEAD') sharedGets.clear()
+    return nativeFetch(input, init)
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const method = (options?.method || 'GET').toUpperCase()
+  if (method !== 'GET') {
+    sharedGets.clear()
+    try { return await sendRequest<T>(path, options) } finally { sharedGets.clear() }
+  }
+  if (options?.body || options?.signal) return sendRequest<T>(path, options)
+  const key = `${currentToken() ?? ''} ${path}`
+  const hit = sharedGets.get(key)
+  if (hit && Date.now() - hit.at < GET_SHARE_MS) return hit.p.then((v) => copyOf(v as T))
+  const p = sendRequest<T>(path, options)
+  sharedGets.set(key, { at: Date.now(), p })
+  p.catch(() => { if (sharedGets.get(key)?.p === p) sharedGets.delete(key) })
+  return p.then((v) => copyOf(v))
+}
+
+async function sendRequest<T>(path: string, options?: RequestInit): Promise<T> {
   // أي تعديل على الخدمات أو مهاراتها يمسح قائمة الخدمات المحفوظة (11-12)
   if (options?.method && options.method !== 'GET' && (path.startsWith('/services') || path.startsWith('/skills'))) servicesCache = null
   const token = currentToken()
