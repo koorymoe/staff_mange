@@ -674,3 +674,5 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - 12-02 (بطء): api.ts صار يشارك طلبات GET المتطابقة (نفس اللحظة أو خلال ٥ ثواني) بنسخ منفصلة؛ أي POST/PUT/DELETE (حتى fetch المباشر) يمسحها. اختبار: src/sharedGets.test.ts. الباقي الثگيل: Finance/WorkReport/LeaderInvoiceNew للمدراء تسحب كل الحجوزات المنجزة (١٦ م.ب)، وكل حجز يحمل كائنات موظف كاملة (~١ ك.ب للواحد)، وحساب تقييم ماتركس ٧–٩ ثواني على سيرفر بمعالج واحد.
 
 - 12-02 (بطء+خصوصية): model/booking_person.go — MarshalJSON للـBooking والتعيين وسجل الموعد يطلّع الموظف {id,name,role,isLeader,position,secondaryRoles,onDuty,phone} بس (چان ينرسل الراتب لكل من يشوف الحجز). الواجهة: BookingPerson بـapiTypes. WorkReportPage: assignedTo=me (منجز+جزئي) + الداخلي من /bookings/internal عند ?bookingId=. المالية باقية تسحب كل المنجز (تحتاجه للعد).
+
+- 12-02: غلاف البروفايل = public/brochures/v3/cover.jpg (صورة دازاي، انشال سطر «قسم الحلول الأمنية» والخط الأحمر، والشعار والبلوك انرتبوا، ٤:٣ 1600×1200). بيانات العرض بصفحة السعر. صفحة «احجز الآن» بعدها بيها سطر «قسم الحلول الأمنية» ورقمه — ما انلمس.

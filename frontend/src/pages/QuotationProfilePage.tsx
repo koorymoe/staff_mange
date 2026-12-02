@@ -65,19 +65,6 @@ const CSS = `
 .qb .dur{background:#10294f;padding:6mm 9mm;border-right:1.6mm solid #3d8bfd;display:flex;justify-content:space-between;align-items:center}
 .qb .dur span{font-size:19.5pt;color:#9fc3e8;font-weight:700}
 .qb .dur b{font-size:31.2pt;color:#f3fbf6}
-.qb .cover{flex-direction:row;padding:0}
-.qb .cover .ph{width:50%;border-left:2mm solid #3d8bfd;overflow:hidden}
-.qb .cover .ph img{width:100%;height:100%;object-fit:cover;display:block}
-.qb .cover .tx{flex:1;padding:22mm 17mm 14mm;display:flex;flex-direction:column}
-.qb .cover .co{font-size:34pt;font-weight:800;color:#f3fbf6;line-height:1.3}
-.qb .cover .tl{color:#f0a63a;font-size:14pt;font-weight:700}
-.qb .cover .en{font-family:'Noto Sans',sans-serif;font-size:10.5pt;color:#9fc3e8;font-weight:700;margin-top:1mm}
-.qb .cover h1{font-size:34pt;font-weight:800;line-height:1.6;margin:16mm 0 4mm;color:#f3fbf6}
-.qb .cover .tg{color:#9fc3e8;font-size:16pt;font-weight:700;padding-bottom:9mm;border-bottom:1px solid #2a4a78}
-.qb .cover dl{display:grid;grid-template-columns:auto 1fr;gap:6mm 14mm;margin-top:9mm;font-size:13pt}
-.qb .cover dt{color:#c9e3d6;font-weight:700}
-.qb .cover dd{color:#b9f0cf}
-.qb .cover .dt{font-family:'Noto Sans',sans-serif;font-size:10.5pt;color:#9fc3e8;font-weight:700;margin-top:auto}
 .qb .contact .box{background:#10294f;padding:8mm 9mm;border-right:1.6mm solid #3d8bfd}
 .qb .contact h3{font-size:26pt;margin-bottom:5mm;color:#f3fbf6}
 .qb .contact .ln{display:flex;justify-content:space-between;border-top:1px solid #2a4a78;padding:6mm 0;font-size:19.5pt;color:#e3f6ec}
@@ -190,31 +177,11 @@ export default function QuotationProfilePage() {
 
   // (دازاي 12-01) الترتيب النهائي: غلاف الملف نفسه (ص١ بتصميمه) ← جزء بروشور الخدمة الي يشرح شغلها
   // (بلا تعريف الشركة ولا «قيمنا») ← البراندات ← السعر ← الضمان وما بعد الخدمة ← شنو تقدملك ← تواصل/احجز الآن.
-  // ١. الغلاف (دازاي 12-01): لوحة كحلي بلوگو الأماني وبيانات العرض، وصورة الخدمة الي بيها فلوس أكثر —
-  // صورها من بروشورات الخدمات (public/brochures/<خدمة>-cover.jpg).
-  const amountBy = new Map<string, number>()
-  q.items.forEach((it, i) => { const k = detected.byItem[i]; if (k && keys.includes(k)) amountBy.set(k, (amountBy.get(k) ?? 0) + (it.totalPrice || 0)) })
-  const mainSvc = [...services].sort((a, b) => (amountBy.get(b.key) ?? 0) - (amountBy.get(a.key) ?? 0))[0]
+  // ١. الغلاف (دازاي 12-02): تصميم الشركة نفسه (الشعار، «قسم المشاريع الهندسية»، 6007 والـQR) — بلا
+  // «قسم الحلول الأمنية». الصورة مرتّبة بـ٤:٣ بقياس صفحات البروفايل: public/brochures/v3/cover.jpg.
+  // بيانات العرض (العميل، المشروع، الرقم، الصلاحية) بصفحة السعر.
   pageNo += 1
-  pages.push(
-    <div key="cover" className="pg cover">
-      <div className="ph">{mainSvc && <img src={brochureAsset(`${mainSvc.key}-cover.jpg`)} alt="" />}</div>
-      <div className="tx">
-        <div className="co">شركة الأماني</div>
-        <div className="tl">جودة · ضمان · سعر مميز</div>
-        <div className="en">AL AMANI / ENGINEERING SOLUTIONS</div>
-        <h1>بروشور عرض السعر الأولي</h1>
-        <div className="tg">{total === 1 ? `حلول ${services[0].title} لمشروعك` : `حلول ${services.map((x) => x.title).join(' و')} لمشروعك`}</div>
-        <dl>
-          <dt>العميل</dt><dd>{q.customerName}</dd>
-          <dt>المشروع</dt><dd>{q.projectName || '—'}</dd>
-          <dt>رقم العرض</dt><dd><bdi dir="ltr">{q.quotationNumber}</bdi></dd>
-          <dt>صلاحية العرض</dt><dd><bdi dir="ltr">{validity}</bdi></dd>
-        </dl>
-        <div className="dt">PRELIMINARY PROPOSAL / {new Date().toISOString().slice(0, 10)}</div>
-      </div>
-    </div>,
-  )
+  pages.push(<div key="cover" className="pg full"><img src={brochureAsset('v3/cover.jpg')} alt="شركة الأماني — قسم المشاريع الهندسية" /></div>)
 
   // ٢. جزء البروشور الي يشرح شغل كل خدمة (التعريف بالخدمة والأنظمة والأعمال)
   // الخدمة الي إلها سلايدات مصممة بقياس البروفايل تنعرض هي (كل وحدة صفحة)، وغيرها من الملف القديم ثنين ثنين
