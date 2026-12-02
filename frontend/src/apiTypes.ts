@@ -560,10 +560,13 @@ export interface TrainingMaterial {
   createdAt: string
 }
 
+// (12-02 — بطء + خصوصية) الموظف داخل الحجز: الحقول الي تستعملها الشاشات بس — قبل چان يوصل ملفه كامل (وبيه الراتب).
+export type BookingPerson = Pick<Employee, 'id' | 'name' | 'role' | 'isLeader' | 'position' | 'secondaryRoles' | 'onDuty' | 'phone'>
+
 export interface BookingAssignment {
   id: string
   role: 'TECH_1' | 'TECH_2' | 'TECH_3'
-  employee: Employee
+  employee: BookingPerson
 }
 
 // حالة اكتمال الحجز بعد الإنجاز — تنحسب بالسيرفر من وجود فاتورة
@@ -702,11 +705,11 @@ export interface Booking {
   service: Service | null
   // كل الخدمات المطلوبة بنفس الحجز (الزبون ممكن يطلب أكثر من منظومة)
   services?: Service[]
-  transferEmployee: Employee | null
-  projectSupervisor: Employee | null
-  expenseResponsible: Employee | null
+  transferEmployee: BookingPerson | null
+  projectSupervisor: BookingPerson | null
+  expenseResponsible: BookingPerson | null
   expenseResponsibleId: string | null
-  confirmedByEmployee: Employee | null
+  confirmedByEmployee: BookingPerson | null
   lastEditedBy: { id: string; name: string } | null
   lastEditedAt: string | null
   notes: string | null

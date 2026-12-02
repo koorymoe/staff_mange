@@ -47,7 +47,16 @@ export default function WorkReportPage() {
       api.getBookings({ status: 'IN_PROGRESS' }),
       // بدون قيد تاريخ اليوم — حتى الحجز المنجز من كم يوم ونسى الموظف يسوي
       // تقريره يضل يطلع هنا لين يسويه، مو يختفي بس لأن اليوم تغيّر.
-      api.getBookings({ status: 'COMPLETED' }),
+      // (12-02 «النظام بطيء») حجوزاته هو بس — قبل المدير چان يسحب كل منجز الشركة (٣٢٥٣ حجز، ١٧ م.ب)
+      // وبعدين يفلترها «isMine». والداخلي الجاي من الطابور (?bookingId=) ينجاب من قائمة الداخلي.
+      api.getBookings({ assignedTo: 'me' }).then(async (list) => {
+        const done = list.filter((b) => b.status === 'COMPLETED' || b.status === 'PARTIAL')
+        if (focusId && !done.some((b) => b.id === focusId)) {
+          const f = (await api.getInternalBookings('COMPLETED').catch(() => [] as Booking[])).find((b) => b.id === focusId)
+          if (f) done.push(f)
+        }
+        return done
+      }),
       api.getWorkReports(currentUser.id),
       Promise.all(serviceKinds.map((k) => api.getServicePaperwork(k).catch(() => [] as Booking[]))),
     ])
