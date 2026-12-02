@@ -22,6 +22,7 @@ export const PAGES: PageDef[] = [
   { path: '/me', label: 'ملفي', icon: '👤', section: 'me', order: 10, action: 'profile.view_own' },
   { path: '/me/positions', label: 'مناصبي', icon: '🪪', section: 'me', order: 20, action: 'org.my_positions' },
   { path: '/me/notifications', label: 'إشعاراتي', icon: '🔔', section: 'me', order: 25, action: 'notifications.my_inbox' },
+  { path: '/me/approvals', label: 'موافقاتي', icon: '✅', section: 'me', order: 26, action: 'workflow.my_requests' },
   { path: '/me/capabilities', label: 'صلاحياتي', icon: '🛡️', section: 'me', order: 30, action: 'authz.my_capabilities' },
   { path: '/me/password', label: 'كلمة السر', icon: '🔑', section: 'me', order: 40, action: 'accounts.change_own_password' },
 
@@ -33,6 +34,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/preview', label: 'معاينة صلاحيات موظف', icon: '🔍', section: 'admin', order: 60, action: 'authz.inspect' },
   { path: '/admin/localities', label: 'المناطق', icon: '🗺️', section: 'admin', order: 70, action: 'geo.manage_localities' },
   { path: '/admin/settings', label: 'القوائم المرجعية', icon: '⚙️', section: 'admin', order: 80, action: 'settings.manage' },
+  { path: '/admin/approvals', label: 'حدود القرار', icon: '⚖️', section: 'admin', order: 85, action: 'workflow.manage_limits' },
 ]
 
 export const pagesFor = (can: (a: string) => boolean) => PAGES.filter((p) => can(p.action))

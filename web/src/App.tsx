@@ -20,6 +20,8 @@ import Grants from './admin/Grants'
 import Preview from './admin/Preview'
 import Localities from './admin/Localities'
 import Settings from './admin/Settings'
+import LimitsAdmin from './admin/Approvals'
+import Approvals from './pages/Approvals'
 
 const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/me': MyProfile,
@@ -35,6 +37,8 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/preview': Preview,
   '/admin/localities': Localities,
   '/admin/settings': Settings,
+  '/admin/approvals': LimitsAdmin,
+  '/me/approvals': Approvals,
 }
 
 type Boot = { me: Account; caps: Capability[]; menu: MenuItem[]; theme: Profile['theme'] }
