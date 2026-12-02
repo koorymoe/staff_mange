@@ -15,6 +15,7 @@ import (
 	"alamani/internal/apps/audit"
 	"alamani/internal/apps/authz"
 	"alamani/internal/apps/geo"
+	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/org"
 	"alamani/internal/apps/profile"
 	"alamani/internal/apps/system"
@@ -31,13 +32,14 @@ type App struct {
 	Authz    *authz.Service
 	Geo      *geo.Service
 	Profile  *profile.Service
+	Notify   *notifications.Service
 }
 
 func build(conn *sql.DB) *App {
 	eng := authz.NewEngine(conn)
 	o := org.New(conn)
 	o.Guard = eng // التعيين بالمناصب: النطاق والرتبة من المحرك
-	return &App{Accounts: accounts.New(conn), Org: o, Engine: eng, Authz: authz.New(conn, eng), Geo: &geo.Service{DB: conn}, Profile: profile.New(conn, eng)}
+	return &App{Accounts: accounts.New(conn), Org: o, Engine: eng, Authz: authz.New(conn, eng), Geo: &geo.Service{DB: conn}, Profile: profile.New(conn, eng), Notify: notifications.NewService(conn)}
 }
 
 // mount كل التطبيقات بمكان واحد — التطبيق الجديد ينضاف هنا بسطر.
@@ -48,6 +50,7 @@ func mount(rt *core.Router, app *App) {
 	authz.Mount(rt, app.Authz)
 	geo.Mount(rt, app.Geo)
 	profile.Mount(rt, app.Profile)
+	notifications.Mount(rt, app.Notify)
 }
 
 func main() {

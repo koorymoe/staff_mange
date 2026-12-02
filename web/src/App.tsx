@@ -11,6 +11,7 @@ import Login from './pages/Login'
 import Home from './pages/Home'
 import NotFound from './pages/NotFound'
 import { MyProfile, MyPositions, MyCapabilities, ChangePassword } from './pages/Me'
+import Notifications from './pages/Notifications'
 import People from './admin/People'
 import Structure from './admin/Structure'
 import Roles from './admin/Roles'
@@ -22,6 +23,7 @@ import Localities from './admin/Localities'
 const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/me': MyProfile,
   '/me/positions': MyPositions,
+  '/me/notifications': Notifications,
   '/me/capabilities': MyCapabilities,
   '/me/password': ChangePassword,
   '/admin/people': People,
