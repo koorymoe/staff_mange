@@ -44,6 +44,20 @@ func Mount(rt *core.Router, s *Service) {
 		reply(w, err, 200, res)
 	})
 
+	rt.Handle("GET /api/v1/me/attendance/shift-changes", ActShiftChange, func(w http.ResponseWriter, r *http.Request) {
+		list, err := s.ShiftChanges(r.Context(), actor(r).ID)
+		reply(w, err, 200, list)
+	})
+	rt.Handle("POST /api/v1/me/attendance/shift-changes", ActShiftChange, func(w http.ResponseWriter, r *http.Request) {
+		var in ShiftChangeIn
+		if err := httpx.Decode(r, &in); err != nil {
+			httpx.Error(w, 400, err.Error())
+			return
+		}
+		id, err := s.RequestShiftChange(r.Context(), actor(r), in)
+		reply(w, err, 201, map[string]string{"id": id})
+	})
+
 	// ── المدير بنطاقه ──
 	rt.Handle("GET /api/v1/attendance/team", ActView, func(w http.ResponseWriter, r *http.Request) {
 		list, err := s.Team(r.Context(), core.ScopeOf(r), r.URL.Query().Get("month"))

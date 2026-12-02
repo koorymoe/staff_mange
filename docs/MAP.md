@@ -14,7 +14,7 @@
 | التطبيق | شنو | المجلد | الجداول | الأفعال | الصفحات |
 |---|---|---|---|---|---|
 | [accounts](#accounts) | الحسابات والدخول | `server/internal/apps/accounts/` | 2 | 8 | 2 |
-| [attendance](#attendance) | الدوام: الجداول، العطل الرسمية، الحضور، وحساب اليوم والشهر | `server/internal/apps/attendance/` | 4 | 5 | 3 |
+| [attendance](#attendance) | الدوام: الجداول، العطل الرسمية، الحضور، وحساب اليوم والشهر | `server/internal/apps/attendance/` | 5 | 6 | 3 |
 | [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 0 | 0 |
 | [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 4 | 3 | 5 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
@@ -49,7 +49,7 @@
 
 ## attendance
 - **المجلد:** `server/internal/apps/attendance/` — القواعد بـ`README.md`
-- **الجداول:** `attendance_schedules` · `attendance_holidays` · `attendance_networks` · `attendance_checkins`
+- **الجداول:** `attendance_schedules` · `attendance_holidays` · `attendance_networks` · `attendance_checkins` · `attendance_shift_changes`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
@@ -57,6 +57,7 @@
 | `attendance.manage_calendar` | يحدد العطل الرسمية وشبكة الشركة | منحة الشركة كلها | `GET /api/v1/attendance/holidays`<br>`GET /api/v1/attendance/networks`<br>`POST /api/v1/attendance/holidays`<br>`POST /api/v1/attendance/holidays/{id}/stop`<br>`POST /api/v1/attendance/networks`<br>`POST /api/v1/attendance/networks/{id}/stop` |
 | `attendance.manage_schedules` | يحط جداول دوام الموظفين بوحداته (شفت، ساعات، أيام، أو مرن) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/attendance/accounts/{id}/schedules`<br>`POST /api/v1/attendance/accounts/{id}/schedules` |
 | `attendance.my` | يشوف دوامه هو (يوم يوم، والشهر) | سجلاته هو | `GET /api/v1/me/attendance` |
+| `attendance.request_shift_change` | يطلب تغيير شفته ليوم معين (بموافقة) | سجلاته هو | `GET /api/v1/me/attendance/shift-changes`<br>`POST /api/v1/me/attendance/shift-changes` |
 | `attendance.view` | يشوف دوام الموظفين بوحداته (نفس أرقام الموظف) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/attendance/accounts/{id}`<br>`GET /api/v1/attendance/export`<br>`GET /api/v1/attendance/team` |
 
 | الصفحة | المسار | الفعل | الملف |

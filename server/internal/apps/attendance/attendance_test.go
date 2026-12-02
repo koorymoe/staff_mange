@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"alamani/internal/apps/attendance"
+	"alamani/internal/apps/workflow"
 	"alamani/internal/apptest"
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
@@ -18,7 +19,8 @@ func TestAttendanceApp(t *testing.T) {
 	tomorrow := clock.Format(clock.Day(now).AddDate(0, 0, 1))
 	var svc *attendance.Service
 	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) {
-		svc = attendance.New(e.DB)
+		svc = attendance.New(e.DB, workflow.New(e.DB))
+		workflow.Mount(rt, svc.WF)
 		svc.Now = func() time.Time { return now }
 		attendance.Mount(rt, svc)
 	})
@@ -124,6 +126,31 @@ func TestAttendanceApp(t *testing.T) {
 		t.Errorf("المالك يشوف كل الموظفين (بلا المالك): %d", len(all))
 	}
 
+	// ── ١.٤ تغيير الشفت ليوم بموافقة: حضوره بوقت الشفت الجديد مو تأخير ──
+	shift := func(tok string, want int, body map[string]any, why string) {
+		t.Helper()
+		e.Expect(tok, want, "POST", "/api/v1/me/attendance/shift-changes", body, why)
+	}
+	yesterday := clock.Format(clock.Day(now).AddDate(0, 0, -1))
+	shift(omarTok, 400, map[string]any{"day": yesterday, "shift": "morning", "start": "10:00", "end": "18:00", "reason": "موعد"}, "للماضي")
+	shift(zaidTok, 400, map[string]any{"day": today, "shift": "morning", "start": "10:00", "end": "18:00", "reason": "موعد"}, "بلا جدول ثابت")
+	shift(omarTok, 400, map[string]any{"day": today, "shift": "morning", "start": "10:00", "end": "18:00"}, "بلا سبب")
+	shift(omarTok, 201, map[string]any{"day": today, "shift": "morning", "start": "10:00", "end": "18:00", "reason": "موعد طبيب الصبح"}, "عمر يطلب")
+	shift(omarTok, 400, map[string]any{"day": today, "shift": "evening", "start": "14:00", "end": "22:00", "reason": "مرة ثانية"}, "طلبين لنفس اليوم")
+	tasks := e.Must(aliTok, 200, "GET", "/api/v1/me/approvals/tasks", nil)["list"].([]any)
+	if len(tasks) != 1 {
+		t.Fatalf("الطلب لازم يوصل لعلي (فوگ كرسي عمر): %v", tasks)
+	}
+	e.Must(aliTok, 200, "POST", "/api/v1/me/approvals/tasks/"+tasks[0].(map[string]any)["id"].(string)+"/decide", map[string]string{"decision": "approve"})
+	if sc := e.Must(omarTok, 200, "GET", "/api/v1/me/attendance/shift-changes", nil)["list"].([]any); len(sc) != 1 || sc[0].(map[string]any)["status"] != "approved" {
+		t.Errorf("طلبات تغيير الشفت: %v", sc)
+	}
+	for _, x := range e.Must(omarTok, 200, "GET", "/api/v1/me/attendance", nil)["days"].([]any) {
+		if d := x.(map[string]any); d["date"] == today && (d["status"] != "present" || d["lateMin"].(float64) != 0) {
+			t.Errorf("بعد تغيير الشفت لـ10:00 حضوره 10:00 بوقته: %v", d)
+		}
+	}
+
 	// ── الإكسل (٩.٢): بنطاقه بس، وبيه نفس الأرقام ──
 	code, _ := e.Call(aliTok, "GET", "/api/v1/attendance/export", nil)
 	if code != 200 {
@@ -132,7 +159,7 @@ func TestAttendanceApp(t *testing.T) {
 	e.Expect(aliTok, 404, "GET", "/api/v1/attendance/export?account="+zaid, nil, "إكسل موظف برّا وحدته")
 	e.Expect(zaidTok, 404, "GET", "/api/v1/attendance/export", nil, "زيد بلا صلاحية")
 	sheets, err := svc.Export(context.Background(), core.Actor{Kind: core.Staff, ID: ali}, core.Scope{Units: map[string]bool{u["cam"]: true}}, "", omar)
-	if err != nil || len(sheets) != 2 || len(sheets[0].Rows) != 1 || sheets[0].Rows[0][5] != 120 {
+	if err != nil || len(sheets) != 2 || len(sheets[0].Rows) != 1 || sheets[0].Rows[0][5] != 0 { // بعد تغيير الشفت
 		t.Errorf("ورقة الملخص لعمر: %v %v", sheets, err)
 	}
 
@@ -162,6 +189,8 @@ func TestAttendanceApp(t *testing.T) {
 	// ── القاعدة تحمي نفسها ──
 	for _, q := range []string{
 		`DELETE FROM attendance_checkins`,
+		`DELETE FROM attendance_shift_changes`,
+		`UPDATE attendance_shift_changes SET start_min = 0`,
 		`UPDATE attendance_checkins SET at = now()`,
 		`DELETE FROM attendance_schedules`,
 		`UPDATE attendance_schedules SET start_min = 0 WHERE kind = 'fixed'`,
@@ -176,7 +205,7 @@ func TestAttendanceApp(t *testing.T) {
 	}
 	var n int
 	e.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE action LIKE 'attendance.%' AND outcome = 'ok'`).Scan(&n)
-	if n != 6 { // جدولين، عطلة وإيقافها، شبكة وإيقافها
-		t.Errorf("سجل الدوام %d (المتوقع 6)", n)
+	if n != 7 { // جدولين، عطلة وإيقافها، شبكة وإيقافها، طلب تغيير شفت
+		t.Errorf("سجل الدوام %d (المتوقع 7)", n)
 	}
 }

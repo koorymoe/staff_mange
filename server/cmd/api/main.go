@@ -49,7 +49,8 @@ func build(conn *sql.DB, filesDir string) *App {
 	eng := authz.NewEngine(conn)
 	o := org.New(conn)
 	o.Guard = eng // التعيين بالمناصب: النطاق والرتبة من المحرك
-	app := &App{Accounts: accounts.New(conn), Org: o, Engine: eng, Authz: authz.New(conn, eng), Geo: &geo.Service{DB: conn}, Profile: profile.New(conn, eng), Notify: notifications.NewService(conn), Files: files.New(conn, filesDir), Settings: &settings.Service{DB: conn}, Workflow: workflow.New(conn), Attendance: attendance.New(conn)}
+	app := &App{Accounts: accounts.New(conn), Org: o, Engine: eng, Authz: authz.New(conn, eng), Geo: &geo.Service{DB: conn}, Profile: profile.New(conn, eng), Notify: notifications.NewService(conn), Files: files.New(conn, filesDir), Settings: &settings.Service{DB: conn}, Workflow: workflow.New(conn), Attendance: nil}
+	app.Attendance = attendance.New(conn, app.Workflow)
 	app.Leaves = leaves.New(conn, app.Workflow)
 	app.Attendance.Leaves = app.Leaves // الدوام ياخذ الإجازات المعتمدة من تطبيقها
 	return app

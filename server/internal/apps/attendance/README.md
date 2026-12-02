@@ -15,6 +15,7 @@
 | ٢.١ الحضور من شبكة الشركة | `attendance_networks` (CIDR)؛ الواجهة تنادي `POST /me/attendance/check-in` أول ما تفتح، والسيرفر يقرر من الـIP (خلف Caddy: `X-Real-IP`). أول تسجيل باليوم بس |
 | ٢.٥ الميدان = أول شغلة | `MarkField(ctx, tx, accountID, ref)` — يناديه تطبيق الشغل (الحجوزات) بمعاملته |
 | ٣.١ سماحية نص ساعة · ٣.٣ بعدها من وقت الدوام | 8:30 = بوقته، 8:40 = تأخير 40 دقيقة |
+| ١.٤ تغيير الشفت ليوم بموافقة | `attendance_shift_changes` + مسار `attendance.shift_change` (السلسلة: اللي فوگ كرسيه يقرر). المعتمد يبدّل جدول ذاك اليوم بالحساب — `POST /api/v1/me/attendance/shift-changes` |
 | ٣.٢ المرن بلا تأخير · ٤.٣ 8 ساعات من الحضور · ٥.٣ يوم ما داوم مو غياب | `KindFlexible` |
 | ٤.١ الانصراف تلقائي بنهاية الشفت (والشفت يعبر نص الليل) | محسوب، مو مسجل |
 | ٥.١ غياب = يوم دوام بلا حضور وبلا إجازة (بعد ما يخلص الشفت) | `absent`؛ قبل نهاية الشفت `pending` |
@@ -30,6 +31,7 @@
 | الفعل | منو | المسار |
 |---|---|---|
 | `attendance.my` | سجلاته | `GET /api/v1/me/attendance?month=` |
+| `attendance.request_shift_change` | سجلاته | `GET/POST /api/v1/me/attendance/shift-changes` |
 | `attendance.check_in` | سجلاته | `POST /api/v1/me/attendance/check-in` (برّا الشبكة يرجع `checkedIn:false` ويا السبب، مو خطأ) |
 | `attendance.view` | بنطاق وحداته | `GET /api/v1/attendance/team?month=` · `GET /api/v1/attendance/accounts/{id}?month=` |
 | `attendance.manage_schedules` | بنطاق وحداته | `GET/POST /api/v1/attendance/accounts/{id}/schedules` (من اليوم وطالع، بسبب) |
@@ -40,5 +42,5 @@
 
 ## الجاي
 - ✅ **المرحلة ب — الإجازات:** تطبيق `leaves` (شوف README مالته).
-- **المرحلة ج:** ✅ الإكسل (٩.٢). الباقي: تغيير الشفت ليوم (١.٤)، ساعات البيت (٧).
+- **المرحلة ج:** ✅ الإكسل (٩.٢)، ✅ تغيير الشفت (١.٤). الباقي: ساعات البيت (٧) — تطبيق مستقل.
 - **مؤجل:** الوقت المهدور (٨ — `docs/DEFERRED.md`).

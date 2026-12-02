@@ -18,7 +18,7 @@ func TestLeaves(t *testing.T) {
 		workflow.Mount(rt, wf)
 		lv = leaves.New(e.DB, wf)
 		leaves.Mount(rt, lv)
-		att := attendance.New(e.DB)
+		att := attendance.New(e.DB, wf)
 		att.Leaves = lv
 		attendance.Mount(rt, att)
 	})

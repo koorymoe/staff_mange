@@ -13,6 +13,7 @@ import (
 	"github.com/lib/pq"
 
 	"alamani/internal/apps/audit"
+	"alamani/internal/apps/workflow"
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"
@@ -22,6 +23,8 @@ import (
 type Service struct {
 	DB  *sql.DB
 	Now func() time.Time
+	// WF محرك الموافقات (لطلب تغيير الشفت — ١.٤).
+	WF *workflow.Service
 	// Leaves مصدر الإجازات المعتمدة (تطبيق leaves يربطه بـmain) — الدوام ما يعرف جداول الإجازات.
 	Leaves LeaveSource
 }
@@ -31,7 +34,7 @@ type LeaveSource interface {
 	LeaveDays(ctx context.Context, accountID string, from, to time.Time) (full map[string]string, hours map[string]LeaveHours, err error)
 }
 
-func New(db *sql.DB) *Service { return &Service{DB: db, Now: time.Now} }
+func New(db *sql.DB, wf *workflow.Service) *Service { return &Service{DB: db, Now: time.Now, WF: wf} }
 
 type uerr = httpx.UserError
 
@@ -154,11 +157,20 @@ func (s *Service) Month(ctx context.Context, accountID, month string) (MonthView
 			return MonthView{}, err
 		}
 	}
+	changed, err := s.approvedShifts(ctx, accountID, from, to)
+	if err != nil {
+		return MonthView{}, err
+	}
 	now := s.now()
 	v := MonthView{Month: from.Format("2006-01"), Days: []Day{}}
 	for d := from; !d.After(to); d = d.AddDate(0, 0, 1) {
 		key := clock.Format(d)
 		in := DayInput{Date: d, Schedule: scheduleOn(scs, d), Holiday: hol[key], Leave: full[key], Now: now}
+		// ١.٤ تغيير شفت معتمد لهاليوم: الحساب على الشفت الجديد (لو اليوم من أيام جدوله)
+		if c, ok := changed[key]; ok && in.Schedule != nil && in.Schedule.Kind == KindFixed {
+			c.Days = in.Schedule.Days
+			in.Schedule = &c
+		}
 		if h, ok := hours[key]; ok {
 			in.Hours = &h
 		}

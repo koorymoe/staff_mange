@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Loading, PageHead } from '../ui/kit'
+import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
 import { askConfirm } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { LEAVE_STATUS, LeaveForm, leaveAmount, leaveWhen, type Balance, type Leave, type LeaveType } from '../ui/leaves'
@@ -24,7 +24,10 @@ export default function MyAttendance() {
       <ErrorBox error={v.error} />
       {!v.data ? !v.error && <Loading /> : (
         <>
-          <div className="card hint" style={{ marginBottom: 12 }}>جدولك اليوم: <ScheduleText s={v.data.schedule} /></div>
+          <div className="card hint spread" style={{ marginBottom: 12 }}>
+            <span>جدولك اليوم: <ScheduleText s={v.data.schedule} /></span>
+            {v.data.schedule?.kind === 'fixed' && <ShiftChanges onChange={v.reload} />}
+          </div>
           <SummaryCards s={v.data.summary} />
           <MonthGrid days={v.data.days} />
         </>
@@ -74,5 +77,50 @@ function MyLeaves({ onChange }: { onChange: () => void }) {
       }))}
       {asking && m.data && <LeaveForm types={m.data.types} url="/me/leaves" title="طلب إجازة" onClose={() => setAsking(false)} onDone={() => { m.reload(); onChange() }} />}
     </div>
+  )
+}
+
+type ShiftChange = { id: string; day: string; shift: string; start: string; end: string; reason: string; status: string }
+const SC_STATUS: Record<string, string> = { pending: 'بانتظار الموافقة', approved: 'معتمد', rejected: 'مرفوض', withdrawn: 'مسحوب' }
+
+// ١.٤ تغيير الشفت ليوم معين بموافقة — حضورك ذاك اليوم ينحسب على الشفت الجديد.
+function ShiftChanges({ onChange }: { onChange: () => void }) {
+  const list = useLoad(() => api<ShiftChange[]>('/me/attendance/shift-changes'), [])
+  const [open, setOpen] = useState(false)
+  const [f, setF] = useState({ day: today(), shift: 'morning', start: '08:00', end: '16:00', reason: '' })
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await post('/me/attendance/shift-changes', f)
+      toast('انقدّم — راح يوصل للموافقة')
+      list.reload()
+      onChange()
+      setOpen(false)
+    } catch (e) {
+      setErr(errMsg(e))
+    }
+  }
+  const pending = (list.data ?? []).filter((c) => c.status === 'pending' || (c.status === 'approved' && c.day >= today()))
+  return (
+    <span className="row">
+      {pending.map((c) => <span key={c.id} className="badge">{c.day}: {c.start}–{c.end} ({SC_STATUS[c.status]})</span>)}
+      <button className="btn sm" onClick={() => setOpen(true)}>تغيير شفت ليوم</button>
+      {open && (
+        <Modal title="تغيير شفت ليوم معين" onClose={() => setOpen(false)}>
+          <form className="stack" onSubmit={save}>
+            <div className="grid2">
+              <Field label="اليوم"><input className="input" type="date" min={today()} value={f.day} onChange={(e) => setF({ ...f, day: e.target.value })} /></Field>
+              <Field label="الشفت"><select className="input" value={f.shift} onChange={(e) => setF({ ...f, shift: e.target.value })}><option value="morning">صباحي</option><option value="evening">مسائي</option></select></Field>
+              <Field label="من"><input className="input" type="time" dir="ltr" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></Field>
+              <Field label="لحد" hint="24:00 = نص الليل"><input className="input" dir="ltr" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></Field>
+            </div>
+            <Field label="السبب"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
+            <ErrorBox error={err} />
+            <div className="actions"><button className="btn primary">تقديم</button></div>
+          </form>
+        </Modal>
+      )}
+    </span>
   )
 }
