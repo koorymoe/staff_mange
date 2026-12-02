@@ -32,6 +32,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/grants', label: 'الاستثناءات', icon: '⚠️', section: 'admin', order: 50, action: 'authz.inspect' },
   { path: '/admin/preview', label: 'معاينة صلاحيات موظف', icon: '🔍', section: 'admin', order: 60, action: 'authz.inspect' },
   { path: '/admin/localities', label: 'المناطق', icon: '🗺️', section: 'admin', order: 70, action: 'geo.manage_localities' },
+  { path: '/admin/settings', label: 'القوائم المرجعية', icon: '⚙️', section: 'admin', order: 80, action: 'settings.manage' },
 ]
 
 export const pagesFor = (can: (a: string) => boolean) => PAGES.filter((p) => can(p.action))
