@@ -22,6 +22,7 @@ export const PAGES: PageDef[] = [
   { path: '/me', label: 'ملفي', icon: '👤', section: 'me', order: 10, action: 'profile.view_own' },
   { path: '/me/positions', label: 'مناصبي', icon: '🪪', section: 'me', order: 20, action: 'org.my_positions' },
   { path: '/me/attendance', label: 'دوامي', icon: '🕘', section: 'me', order: 15, action: 'attendance.my' },
+  { path: '/me/remote', label: 'ساعات البيت', icon: '🏠', section: 'me', order: 16, action: 'remotehours.track' },
   { path: '/me/notifications', label: 'إشعاراتي', icon: '🔔', section: 'me', order: 25, action: 'notifications.my_inbox' },
   { path: '/me/approvals', label: 'موافقاتي', icon: '✅', section: 'me', order: 26, action: 'workflow.my_requests' },
   { path: '/me/capabilities', label: 'صلاحياتي', icon: '🛡️', section: 'me', order: 30, action: 'authz.my_capabilities' },
@@ -41,6 +42,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/attendance-calendar', label: 'العطل وشبكة الشركة', icon: '📅', section: 'admin', order: 41, action: 'attendance.manage_calendar' },
   { path: '/admin/leaves', label: 'الإجازات', icon: '🏖️', section: 'admin', order: 42, action: 'leaves.view' },
   { path: '/admin/leave-settings', label: 'إعدادات الإجازات', icon: '🗂️', section: 'admin', order: 43, action: 'leaves.manage' },
+  { path: '/admin/remote', label: 'ساعات البيت', icon: '🏠', section: 'admin', order: 44, action: 'remotehours.manage' },
 ]
 
 export const pagesFor = (can: (a: string) => boolean) => PAGES.filter((p) => can(p.action))

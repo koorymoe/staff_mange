@@ -76,9 +76,15 @@ func (e *Engine) Grants(ctx context.Context, accountID string, code core.Action)
 			continue
 		}
 		// رمز ما موجود بالكتالوج (انشال من الكود) = ما يعطي شي
-		if _, ok := core.Lookup(core.Action(g.Action)); ok {
-			out = append(out, g)
+		d, ok := core.Lookup(core.Action(g.Action))
+		if !ok {
+			continue
 		}
+		// DirectOnly: دور المنصب ما يفتحه — منحة مباشرة بس
+		if d.DirectOnly != "" && g.Source == "position" {
+			continue
+		}
+		out = append(out, g)
 	}
 	return out, rows.Err()
 }

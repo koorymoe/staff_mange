@@ -23,6 +23,7 @@
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 1 | 5 | 1 |
+| [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
 | [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
 | [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 2 | 0 |
 | [workflow](#workflow) | محرك الموافقات «يقرر / يرفع» | `server/internal/apps/workflow/` | 4 | 5 | 3 |
@@ -167,6 +168,20 @@
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | ملفي | `/me` | `profile.view_own` | `web/src/pages/Me.tsx` |
+
+## remotehours
+- **المجلد:** `server/internal/apps/remotehours/` — القواعد بـ`README.md`
+- **الجداول:** `remote_config` · `remote_plans` · `remote_sessions`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `remotehours.manage` | يدير ساعات البيت: الخطة والسعر، الجلسات، موعد سكّة الفترة، والإكسل | المالك بس | `GET /api/v1/remote`<br>`GET /api/v1/remote/accounts/{id}`<br>`GET /api/v1/remote/config`<br>`GET /api/v1/remote/export`<br>`POST /api/v1/remote/accounts/{id}/plan`<br>`POST /api/v1/remote/sessions/{id}/void`<br>`PUT /api/v1/remote/config` |
+| `remotehours.track` | يحسب ساعات شغله من البيت (عدّاد)، ويشوف خطته وفلوسها | بالصلاحية (بلا وحدة) | `GET /api/v1/me/remote`<br>`POST /api/v1/me/remote/start`<br>`POST /api/v1/me/remote/stop` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| ساعات البيت | `/me/remote` | `remotehours.track` | `web/src/pages/MyRemote.tsx` |
+| ساعات البيت | `/admin/remote` | `remotehours.manage` | `web/src/admin/Remote.tsx` |
 
 ## settings
 - **المجلد:** `server/internal/apps/settings/` — القواعد بـ`README.md`

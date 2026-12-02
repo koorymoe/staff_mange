@@ -21,6 +21,7 @@ import (
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/org"
 	"alamani/internal/apps/profile"
+	"alamani/internal/apps/remotehours"
 	"alamani/internal/apps/settings"
 	"alamani/internal/apps/system"
 	"alamani/internal/apps/workflow"
@@ -43,6 +44,7 @@ type App struct {
 	Workflow   *workflow.Service
 	Attendance *attendance.Service
 	Leaves     *leaves.Service
+	Remote     *remotehours.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
@@ -52,6 +54,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app := &App{Accounts: accounts.New(conn), Org: o, Engine: eng, Authz: authz.New(conn, eng), Geo: &geo.Service{DB: conn}, Profile: profile.New(conn, eng), Notify: notifications.NewService(conn), Files: files.New(conn, filesDir), Settings: &settings.Service{DB: conn}, Workflow: workflow.New(conn), Attendance: nil}
 	app.Attendance = attendance.New(conn, app.Workflow)
 	app.Leaves = leaves.New(conn, app.Workflow)
+	app.Remote = remotehours.New(conn)
 	app.Attendance.Leaves = app.Leaves // الدوام ياخذ الإجازات المعتمدة من تطبيقها
 	return app
 }
@@ -69,6 +72,7 @@ func mount(rt *core.Router, app *App) {
 	workflow.Mount(rt, app.Workflow)
 	attendance.Mount(rt, app.Attendance)
 	leaves.Mount(rt, app.Leaves)
+	remotehours.Mount(rt, app.Remote)
 }
 
 func main() {

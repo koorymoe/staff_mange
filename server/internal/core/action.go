@@ -29,6 +29,9 @@ type ActionDef struct {
 	// Unscoped (لوفي 12-02) يحتاج الصلاحية، بس بياناته ما مربوطة بوحدة — **لازم سبب مكتوب**
 	// (مثل «شكل الهيكل»). بلاه، أي فعل عادي ينعتبر مربوط بوحدة والمعالج لازم يفلتر بـScopeOf.
 	Unscoped string
+	// DirectOnly (لوفي 12-02) الفعل ينعطى **بمنحة مباشرة لشخص بس** (بسبب وتاريخ) — دور المنصب ما يفتحه أبداً،
+	// حتى لو الفعل بالدور. لازم سبب مكتوب (مثل «ساعات البيت: قرار دازاي 11-01»).
+	DirectOnly string
 }
 
 // UnitBound الفعل مربوط بوحدة: الراوتر يحسب النطاق ويسلّمه، والمعالج لازم يفلتر بيه.
@@ -58,6 +61,9 @@ func Define(d ActionDef) Action {
 	}
 	if d.Unscoped != "" && (d.Public || d.SelfOnly || d.Authenticated || d.OwnerOnly || d.GlobalOnly) {
 		panic(fmt.Sprintf("core: الفعل %q «بلا وحدة» ومقيّد بشي ثاني بنفس الوقت", d.Code))
+	}
+	if d.DirectOnly != "" && (d.Public || d.SelfOnly || d.Authenticated || d.OwnerOnly) {
+		panic(fmt.Sprintf("core: الفعل %q «بمنحة مباشرة بس» وهو ما يمر بالمحرك أصلاً", d.Code))
 	}
 	if d.OwnerOnly && d.SelfOnly {
 		panic(fmt.Sprintf("core: الفعل %q للمالك ولسجلاته بنفس الوقت", d.Code))

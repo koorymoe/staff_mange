@@ -128,7 +128,9 @@ func TestRouterRefusesPathOutsideV1(t *testing.T) {
 }
 
 func TestDefineRules(t *testing.T) {
-	for _, d := range []ActionDef{{Code: "Bad", LabelAr: "x"}, {Code: "a.b"}} {
+	for _, d := range []ActionDef{{Code: "Bad", LabelAr: "x"}, {Code: "a.b"},
+		{Code: "t.direct_self", LabelAr: "x", SelfOnly: true, DirectOnly: "سبب"},
+		{Code: "t.direct_owner", LabelAr: "x", OwnerOnly: true, DirectOnly: "سبب"}} {
 		func() {
 			defer func() { recover() }()
 			Define(d)
