@@ -21,6 +21,7 @@ import Preview from './admin/Preview'
 import Localities from './admin/Localities'
 import Settings from './admin/Settings'
 import LimitsAdmin from './admin/Approvals'
+import Paths from './admin/Paths'
 import Approvals from './pages/Approvals'
 
 const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
@@ -38,6 +39,7 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/localities': Localities,
   '/admin/settings': Settings,
   '/admin/approvals': LimitsAdmin,
+  '/admin/paths': Paths,
   '/me/approvals': Approvals,
 }
 

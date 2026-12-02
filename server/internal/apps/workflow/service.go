@@ -207,11 +207,13 @@ type row struct {
 	Amount                                     sql.NullInt64
 	StepNo                                     int
 	StepPos                                    sql.NullString
+	Def                                        sql.NullString // تعريف المسار (NULL = السلسلة)
+	DefStep                                    int            // الخطوة بالمسار؛ أكبر من عدد الخطوات = صعود بالحد
 }
 
-// settle يوصّل الطلب لأول كرسي بيه أحد غير صاحب الطلب (وحده يقبل المبلغ إذا الحد إجباري)،
-// ويسجل كل كرسي انعبر وليش، ويبلّغ اللي صار عندهم.
-func (s *Service) settle(ctx context.Context, x q, r row, cand *pos, by string) error {
+// settle يوصّل الطلب لأول كرسي بيه أحد غير صاحب الطلب (وإذا byLimit: وحده يقبل المبلغ لو الحد إجباري)،
+// ويسجل كل كرسي انعبر وليش، ويبلّغ اللي صار عندهم. خطوات المسار المرسوم byLimit=false: كلها لازم توافق.
+func (s *Service) settle(ctx context.Context, x q, r row, cand *pos, by string, byLimit bool) error {
 	seen := map[string]bool{}
 	no := r.StepNo
 	for cand != nil {
@@ -230,6 +232,8 @@ func (s *Service) settle(ctx context.Context, x q, r row, cand *pos, by string) 
 			if len(hs) == 0 {
 				why = "الكرسي شاغر"
 			}
+		} else if !byLimit {
+			// خطوة مسار: الكرسي بيه أحد — يقرر هو
 		} else if lim, enf, has, err := limitFor(ctx, x, r.Flow, cand.Rank); err != nil {
 			return err
 		} else if enf && over(r.Amount, lim, has) {
@@ -294,6 +298,8 @@ type Start struct {
 	Title       string
 	Link        string
 	Amount      *int64
+	// Path رمز مسار مرسوم (مثلاً leave_default). فاضي = السلسلة التلقائية. رمز بلا نسخة منشورة = خطأ (ما نرجع للسلسلة بصمت).
+	Path string
 }
 
 // Open يفتح طلب **داخل معاملة اللي يناديه** ويوصله لأول كرسي يقرر. طلب المالك ينقبل فوراً
@@ -323,9 +329,20 @@ func (s *Service) Open(ctx context.Context, tx *sql.Tx, by core.Actor, in Start)
 	if !unitOK {
 		return "", "", uerr{Msg: "وحدة الطلب لازم تكون فعالة بالهيكل الفعال"}
 	}
-	err = tx.QueryRowContext(ctx, `INSERT INTO workflow_requests (flow, subject_type, subject_id, unit_id, title, link, amount, requested_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-		in.Flow, in.SubjectType, in.SubjectID, in.UnitID, in.Title, nz(in.Link), in.Amount, by.ID).Scan(&id)
+	var path *Path
+	var defID, defStep any
+	if in.Path != "" {
+		if path, err = activePath(ctx, tx, in.Flow, in.Path); err != nil {
+			return "", "", err
+		}
+		if path == nil {
+			return "", "", uerr{Msg: "مسار الموافقة «" + in.Path + "» ما منشور — الأدمن ينشره من «مسارات الموافقة»"}
+		}
+		defID, defStep = path.ID, 1
+	}
+	err = tx.QueryRowContext(ctx, `INSERT INTO workflow_requests (flow, subject_type, subject_id, unit_id, title, link, amount, requested_by, definition_id, def_step)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+		in.Flow, in.SubjectType, in.SubjectID, in.UnitID, in.Title, nz(in.Link), in.Amount, by.ID, defID, defStep).Scan(&id)
 	if err != nil {
 		if strings.Contains(err.Error(), "workflow_one_open") {
 			return "", "", uerr{Msg: "اكو طلب مفتوح على نفس الشي — انتظر قراره أو اسحبه"}
@@ -336,7 +353,7 @@ func (s *Service) Open(ctx context.Context, tx *sql.Tx, by core.Actor, in Start)
 		return "", "", err
 	}
 	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActMine, TargetType: "workflow_request", TargetID: id,
-		Changes: map[string]any{"opened": in.Flow, "subject": in.SubjectType + ":" + in.SubjectID, "unit": in.UnitID, "amount": in.Amount}})); err != nil {
+		Changes: map[string]any{"opened": in.Flow, "path": in.Path, "subject": in.SubjectType + ":" + in.SubjectID, "unit": in.UnitID, "amount": in.Amount}})); err != nil {
 		return "", "", err
 	}
 	r := row{ID: id, Flow: in.Flow, Unit: in.UnitID, Title: in.Title, RequestedBy: by.ID, Status: "pending", StepNo: 1}
@@ -346,11 +363,15 @@ func (s *Service) Open(ctx context.Context, tx *sql.Tx, by core.Actor, in Start)
 	if by.IsOwner {
 		return id, string(Approved), s.close(ctx, tx, by, r, f, Approved, "المالك ما يحتاج موافقة", false)
 	}
+	if path != nil {
+		r.Def, r.DefStep = sql.NullString{String: path.ID, Valid: true}, 1
+		return id, "pending", s.openStep(ctx, tx, r, path.Steps, 1, by.ID)
+	}
 	cand, err := s.first(ctx, tx, by.ID, in.UnitID)
 	if err != nil {
 		return "", "", err
 	}
-	return id, "pending", s.settle(ctx, tx, r, cand, by.ID)
+	return id, "pending", s.settle(ctx, tx, r, cand, by.ID, true)
 }
 
 // close يسكّر الطلب ويبلّغ التطبيق (بنفس المعاملة) وصاحب الطلب.
@@ -390,9 +411,11 @@ func publicOf(r row) Request {
 func lock(ctx context.Context, tx *sql.Tx, id string) (row, string, string, error) {
 	var r row
 	var st, sid string
-	err := tx.QueryRowContext(ctx, `SELECT id, flow, unit_id, title, link, amount, requested_by, status, step_no, step_position, subject_type, subject_id
+	var ds sql.NullInt64
+	err := tx.QueryRowContext(ctx, `SELECT id, flow, unit_id, title, link, amount, requested_by, status, step_no, step_position, subject_type, subject_id, definition_id, def_step
 		FROM workflow_requests WHERE id::text = $1 FOR UPDATE`, id).
-		Scan(&r.ID, &r.Flow, &r.Unit, &r.Title, &r.Link, &r.Amount, &r.RequestedBy, &r.Status, &r.StepNo, &r.StepPos, &st, &sid)
+		Scan(&r.ID, &r.Flow, &r.Unit, &r.Title, &r.Link, &r.Amount, &r.RequestedBy, &r.Status, &r.StepNo, &r.StepPos, &st, &sid, &r.Def, &ds)
+	r.DefStep = int(ds.Int64)
 	if errors.Is(err, sql.ErrNoRows) {
 		return r, "", "", errNotYours
 	}
@@ -407,6 +430,7 @@ const (
 	Approve Decision = "approve"
 	Reject  Decision = "reject"
 	Raise   Decision = "raise"
+	Return  Decision = "return" // بالمسار المرسوم: يرجّعه للخطوة اللي قبلها (بسبب)
 )
 
 // Decide اللي ماسك كرسي الخطوة اليوم (أو المالك) يوافق/يرفض/يرفع. صاحب الطلب ما يقرر على طلبه.
@@ -418,8 +442,11 @@ func (s *Service) Decide(ctx context.Context, by core.Actor, id string, d Decisi
 	if d == Reject && utf8.RuneCountInString(note) < 3 {
 		return "", uerr{Msg: "اكتب سبب الرفض"}
 	}
-	if d != Approve && d != Reject && d != Raise {
-		return "", uerr{Msg: "القرار: approve أو reject أو raise"}
+	if d == Return && utf8.RuneCountInString(note) < 3 {
+		return "", uerr{Msg: "اكتب سبب الإرجاع"}
+	}
+	if d != Approve && d != Reject && d != Raise && d != Return {
+		return "", uerr{Msg: "القرار: approve أو reject أو raise أو return"}
 	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -457,8 +484,61 @@ func (s *Service) Decide(ctx context.Context, by core.Actor, id string, d Decisi
 		return "", errors.New("workflow: مسار الطلب مو مسجل: " + r.Flow)
 	}
 	ch := map[string]any{"decision": d, "note": note, "subject": st + ":" + sid}
-	switch d {
-	case Raise:
+	var steps []PathStep
+	if r.Def.Valid {
+		if steps, err = pathSteps(ctx, tx, r.Def.String); err != nil {
+			return "", err
+		}
+	}
+	inSteps := r.Def.Valid && r.DefStep <= len(steps) // بخطوات المسار (مو بالصعود بعدها)
+	if inSteps {
+		ch["pathStep"] = r.DefStep
+	}
+	pending := false
+	switch {
+	case d == Return:
+		if !inSteps || r.DefStep < 2 {
+			return "", uerr{Msg: "الإرجاع بس بالمسار المرسوم ومن الخطوة الثانية وطالع"}
+		}
+		if err := step(ctx, tx, r.ID, r.StepNo, cur, "returned", by.ID, note, false); err != nil {
+			return "", err
+		}
+		r.DefStep--
+		if err := s.openStep(ctx, tx, r, steps, r.DefStep, by.ID); err != nil {
+			return "", err
+		}
+		pending = true
+	case d == Approve && inSteps && r.DefStep < len(steps):
+		// موافقة خطوة بالنص: الطلب يكمل للخطوة الجاية
+		if err := step(ctx, tx, r.ID, r.StepNo, cur, "approved", by.ID, note, false); err != nil {
+			return "", err
+		}
+		r.DefStep++
+		if err := s.openStep(ctx, tx, r, steps, r.DefStep, by.ID); err != nil {
+			return "", err
+		}
+		pending = true
+	case d == Approve && inSteps && cur != nil && !by.IsOwner && s.enforcedOver(ctx, tx, r, cur):
+		// آخر خطوة بالمسار والمبلغ فوگ حدها الإجباري: يصعد تلقائياً بالسلسلة
+		if err := step(ctx, tx, r.ID, r.StepNo, cur, "approved", by.ID, note, true); err != nil {
+			return "", err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE workflow_requests SET def_step = $2 WHERE id = $1`, r.ID, len(steps)+1); err != nil {
+			return "", err
+		}
+		up, err := next(ctx, tx, cur)
+		if err != nil {
+			return "", err
+		}
+		if err := s.settle(ctx, tx, r, up, by.ID, true); err != nil {
+			return "", err
+		}
+		ch["escalated"] = "فوگ حد آخر خطوة"
+		pending = true
+	}
+	switch {
+	case pending:
+	case d == Raise:
 		if cur == nil {
 			return "", uerr{Msg: "الطلب عند المالك — ماكو أعلى"}
 		}
@@ -469,9 +549,11 @@ func (s *Service) Decide(ctx context.Context, by core.Actor, id string, d Decisi
 		if err != nil {
 			return "", err
 		}
-		if err := s.settle(ctx, tx, r, up, by.ID); err != nil {
+		// بخطوة مسار: اللي فوگه ياخذ نفس الخطوة (والطلب يكمل بالمسار بعد موافقته)
+		if err := s.settle(ctx, tx, r, up, by.ID, !inSteps); err != nil {
 			return "", err
 		}
+		pending = true
 	default:
 		overLimit := false
 		// عند المالك ما اكو حد. والمالك إذا قرر بدل كرسي، ينسجل «فوگ الحد» بس ما ينمنع.
@@ -503,10 +585,16 @@ func (s *Service) Decide(ctx context.Context, by core.Actor, id string, d Decisi
 	if err := tx.Commit(); err != nil {
 		return "", err
 	}
-	if d == Raise {
+	if pending {
 		return "pending", nil
 	}
 	return r.Status, nil
+}
+
+// enforcedOver المبلغ فوگ الحد الإجباري لكرسي cur؟
+func (s *Service) enforcedOver(ctx context.Context, x q, r row, cur *pos) bool {
+	lim, enf, has, err := limitFor(ctx, x, r.Flow, cur.Rank)
+	return err == nil && enf && over(r.Amount, lim, has)
 }
 
 // onePosAny الكرسي حتى لو بنسخة قديمة (للحد والرتبة)، ويفضّل اللي ورثه بالنسخة الفعالة.
@@ -586,6 +674,9 @@ type Request struct {
 	Title       string     `json:"title"`
 	Link        *string    `json:"link"`
 	Amount      *int64     `json:"amount"`
+	PathName    *string    `json:"pathName,omitempty"`  // المسار المرسوم (null = السلسلة)
+	PathStep    *int       `json:"pathStep,omitempty"`  // الخطوة الحالية بالمسار
+	PathSteps   *int       `json:"pathSteps,omitempty"` // عدد خطوات المسار
 	RequestedBy string     `json:"requestedBy"`
 	Requester   string     `json:"requester"`
 	Status      string     `json:"status"`
@@ -599,9 +690,10 @@ type Request struct {
 }
 
 const listCols = `SELECT r.id, r.flow, r.subject_type, r.subject_id, r.unit_id, u.name_ar, r.title, r.link, r.amount,
-	r.requested_by, a.display_name, r.status, r.step_no, r.step_position, COALESCE(p.name_ar, 'المالك'), r.created_at, r.decided_at
+	r.requested_by, a.display_name, r.status, r.step_no, r.step_position, COALESCE(p.name_ar, 'المالك'), r.created_at, r.decided_at,
+	d.name_ar, r.def_step, jsonb_array_length(d.steps)
 	FROM workflow_requests r JOIN org_units u ON u.id = r.unit_id JOIN accounts a ON a.id = r.requested_by
-	LEFT JOIN org_positions p ON p.id = r.step_position`
+	LEFT JOIN org_positions p ON p.id = r.step_position LEFT JOIN workflow_definitions d ON d.id = r.definition_id`
 
 func (s *Service) list(ctx context.Context, where string, args ...any) ([]Request, map[string]*string, error) {
 	rows, err := s.DB.QueryContext(ctx, listCols+" WHERE "+where+" ORDER BY r.created_at DESC LIMIT 200", args...)
@@ -615,7 +707,8 @@ func (s *Service) list(ctx context.Context, where string, args ...any) ([]Reques
 		var x Request
 		var sp *string
 		if err := rows.Scan(&x.ID, &x.Flow, &x.SubjectType, &x.SubjectID, &x.UnitID, &x.UnitName, &x.Title, &x.Link, &x.Amount,
-			&x.RequestedBy, &x.Requester, &x.Status, &x.StepNo, &sp, &x.WaitingOn, &x.CreatedAt, &x.DecidedAt); err != nil {
+			&x.RequestedBy, &x.Requester, &x.Status, &x.StepNo, &sp, &x.WaitingOn, &x.CreatedAt, &x.DecidedAt,
+			&x.PathName, &x.PathStep, &x.PathSteps); err != nil {
 			return nil, nil, err
 		}
 		if x.Status != "pending" {

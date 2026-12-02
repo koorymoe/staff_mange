@@ -23,7 +23,7 @@
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 1 | 5 | 1 |
 | [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
 | [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 2 | 0 |
-| [workflow](#workflow) | محرك الموافقات «يقرر / يرفع» | `server/internal/apps/workflow/` | 3 | 4 | 2 |
+| [workflow](#workflow) | محرك الموافقات «يقرر / يرفع» | `server/internal/apps/workflow/` | 4 | 5 | 3 |
 
 ## accounts
 - **المجلد:** `server/internal/apps/accounts/` — القواعد بـ`README.md`
@@ -154,12 +154,13 @@
 
 ## workflow
 - **المجلد:** `server/internal/apps/workflow/` — القواعد بـ`README.md`
-- **الجداول:** `workflow_requests` · `workflow_steps` · `workflow_limits`
+- **الجداول:** `workflow_requests` · `workflow_steps` · `workflow_limits` · `workflow_definitions`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `workflow.decide` | يقرر على الطلبات اللي بانتظار كرسيه: يوافق، يرفض، أو يرفع للأعلى | سجلاته هو | `GET /api/v1/me/approvals/tasks`<br>`POST /api/v1/me/approvals/tasks/{id}/decide` |
 | `workflow.manage_limits` | يدير حدود القرار (DOA): منو يقرر لحد شكد بكل مسار | منحة الشركة كلها | `GET /api/v1/workflow/flows`<br>`GET /api/v1/workflow/limits`<br>`POST /api/v1/workflow/limits`<br>`POST /api/v1/workflow/limits/{id}/stop` |
+| `workflow.manage_paths` | يرسم مسارات الموافقة: خطوات بكراسي، مسودة ← منشور | منحة الشركة كلها | `GET /api/v1/workflow/paths`<br>`GET /api/v1/workflow/paths/options`<br>`POST /api/v1/workflow/paths`<br>`POST /api/v1/workflow/paths/{id}/discard`<br>`POST /api/v1/workflow/paths/{id}/publish`<br>`PUT /api/v1/workflow/paths/{id}` |
 | `workflow.monitor` | يتابع طلبات الموافقة بوحداته (قراءة بس) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/workflow/requests` |
 | `workflow.my_requests` | يشوف طلبات الموافقة اللي فتحها هو ويسحبها | سجلاته هو | `GET /api/v1/me/approvals/requests`<br>`POST /api/v1/me/approvals/requests/{id}/withdraw` |
 
@@ -167,3 +168,4 @@
 |---|---|---|---|
 | موافقاتي | `/me/approvals` | `workflow.my_requests` | `web/src/pages/Approvals.tsx` |
 | حدود القرار | `/admin/approvals` | `workflow.manage_limits` | `web/src/admin/Approvals.tsx` |
+| مسارات الموافقة | `/admin/paths` | `workflow.manage_paths` | `web/src/admin/Paths.tsx` |

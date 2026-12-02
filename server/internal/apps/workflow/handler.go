@@ -8,6 +8,7 @@ import (
 )
 
 func Mount(rt *core.Router, s *Service) {
+	mountPaths(rt, s)
 	actor := func(r *http.Request) core.Actor { return core.ActorFrom(r.Context()) }
 	reply := func(w http.ResponseWriter, err error, status int, v any) {
 		if err != nil {

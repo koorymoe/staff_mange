@@ -20,6 +20,9 @@ type Req = {
   createdAt: string
   limit?: number
   overLimit?: boolean
+  pathName?: string
+  pathStep?: number
+  pathSteps?: number
   steps: Step[]
 }
 
@@ -37,6 +40,7 @@ const EVENT: Record<string, string> = {
   approved: 'وافق',
   rejected: 'رفض',
   withdrawn: 'سحبه',
+  returned: 'رجّعه للخطوة اللي قبل',
 }
 const num = (n: number) => n.toLocaleString('en-US')
 
@@ -71,6 +75,7 @@ function Card({ r, children }: { r: Req; children?: React.ReactNode }) {
         {r.limit !== undefined && <span>حدك: {num(r.limit)}</span>}
         {r.overLimit && <span className="badge warn">فوگ حدك — المرجع يگول ترفعه</span>}
         {r.status === 'pending' && <span>بانتظار: {r.waitingOn}</span>}
+        {r.pathName && <span className="badge">{r.pathName}{r.status === 'pending' && r.pathStep && r.pathSteps && r.pathStep <= r.pathSteps ? ' · الخطوة ' + r.pathStep + ' من ' + r.pathSteps : ''}</span>}
       </div>
       <details>
         <summary className="hint">الخطوات ({r.steps.length})</summary>
@@ -96,17 +101,18 @@ export default function Approvals() {
       toast(errMsg(e), true)
     }
   }
-  const decide = async (r: Req, decision: 'approve' | 'reject' | 'raise') => {
+  const decide = async (r: Req, decision: 'approve' | 'reject' | 'raise' | 'return') => {
     let note = ''
     if (decision === 'approve') {
       const msg = r.overLimit ? 'المبلغ فوگ حدك — الموافقة تنسجل «فوگ الحد». توافق؟' : 'توافق على «' + r.title + '»؟'
       if (!(await askConfirm(msg, { ok: 'موافقة' }))) return
     } else {
-      const got = await askInput(decision === 'reject' ? 'رفض «' + r.title + '»' : 'رفع «' + r.title + '» للأعلى', decision === 'reject' ? 'سبب الرفض' : 'ليش ترفعه')
+      const title = { reject: 'رفض «', raise: 'رفع «', return: 'إرجاع «' }[decision] + r.title + '»'
+      const got = await askInput(title, { reject: 'سبب الرفض', raise: 'ليش ترفعه', return: 'ليش ترجعه للخطوة اللي قبل' }[decision])
       if (!got) return
       note = got
     }
-    act(post('/me/approvals/tasks/' + r.id + '/decide', { decision, note }), { approve: 'انقبل', reject: 'انرفض', raise: 'انرفع' }[decision])
+    act(post('/me/approvals/tasks/' + r.id + '/decide', { decision, note }), decision === 'approve' && r.pathStep && r.pathSteps && r.pathStep < r.pathSteps ? 'وافقت — الطلب كمل للخطوة الجاية' : { approve: 'انقبل', reject: 'انرفض', raise: 'انرفع', return: 'رجع للخطوة اللي قبل' }[decision])
   }
   const withdraw = async (r: Req) => {
     if (await askConfirm('تسحب طلب «' + r.title + '»؟', { danger: true, ok: 'سحب' })) act(post('/me/approvals/requests/' + r.id + '/withdraw', {}), 'انسحب')
@@ -134,6 +140,7 @@ export default function Approvals() {
                   <button className="btn sm primary" onClick={() => decide(r, 'approve')}>موافقة</button>
                   <button className="btn sm danger" onClick={() => decide(r, 'reject')}>رفض</button>
                   {r.waitingOn !== 'المالك' && <button className="btn sm" onClick={() => decide(r, 'raise')}>رفع للأعلى</button>}
+                  {r.pathStep !== undefined && r.pathStep > 1 && r.pathSteps !== undefined && r.pathStep <= r.pathSteps && <button className="btn sm" onClick={() => decide(r, 'return')}>إرجاع</button>}
                 </>
               ) : r.status === 'pending' ? (
                 <button className="btn sm" onClick={() => withdraw(r)}>سحب الطلب</button>
