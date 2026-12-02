@@ -88,10 +88,106 @@ const CSS = `
 .qb .card .b{padding:6mm 7mm}
 .qb .card h3{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:20pt;font-weight:900;color:#0b1a4a;margin-bottom:2mm}
 .qb .card p,.qb .card li{font-size:14pt;color:#1d2a4d;line-height:1.9}
+.qb .pg.cv{padding:0;align-items:center;justify-content:center;background:radial-gradient(120% 95% at 22% 38%,#2f63f0 0%,#1238d8 38%,#0d22a0 70%,#0b1a4a 100%);color:#fff}
+.qb .cv>svg{position:absolute;opacity:.16}
+.qb .cv>svg:nth-of-type(1){width:120mm;height:120mm;top:-34mm;left:-30mm}
+.qb .cv>svg:nth-of-type(2){width:78mm;height:78mm;bottom:-22mm;right:-18mm}
+.qb .cv>svg line:nth-child(n+5){stroke:#1238d8}
+.qb .cv .lg{display:flex;flex-direction:column;align-items:center;margin-top:-6mm}
+.qb .cv .mk{width:86mm;display:block}
+.qb .cv .nm{width:118mm;display:block;margin-top:3mm}
+.qb .cv .row{display:flex;align-items:center;gap:14mm;margin-top:22mm}
+.qb .cv .dp{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-weight:800;font-size:30pt;line-height:1.38;text-align:center;letter-spacing:.5mm}
+.qb .cv .cd{width:40mm;border:1mm solid #fff;border-radius:6mm;overflow:hidden;background:#fff;text-align:center}
+.qb .cv .cd .tp{background:#0b1a4a;padding:3.5mm 2mm 2.5mm;display:flex;flex-direction:column;align-items:center;gap:1mm}
+.qb .cv .cd .tp img{width:27mm;height:27mm;display:block;background:#fff;border-radius:2mm;padding:1.2mm}
+.qb .cv .cd .tp b{font-family:'Noto Sans',sans-serif;font-size:14pt;font-weight:700;color:#fff}
+.qb .cv .cd .tp small{font-size:14.5pt;font-weight:800;color:#f0a63a;line-height:1.35;padding:0 3mm;letter-spacing:.4mm}
+.qb .cv .cd .tp b.n{font-size:30pt;line-height:1.25;margin-top:1mm}
+.qb .cv .cd .bt{color:#0b1a4a;font-size:10pt;font-weight:700;line-height:1.5;padding:2mm 2.5mm}
+.qb .cv .cd .bt.rq{font-family:'Aref Ruqaa','Noto Kufi Arabic',serif;font-size:13pt;font-weight:700;line-height:1.35}
 /* سلايدات البروشور: المصممة بقياس الصفحة (full)، والقديمة العريضة ثنين ثنين (pair) */
 .qb .pg.full,.qb .pg.pair{padding:0;background:#eef3fb;justify-content:center}
 .qb .pg.full img{width:100%;height:100%;object-fit:cover;display:block}
 .qb .pg.pair img{width:100%;height:50%;object-fit:contain;display:block}
+/* (دازاي 12-02) «نتيجتين خل اقارن»: التصميم الكحلي (الأول) — نفس الصفحات، ألوانه بس */
+.qb.nv *{box-sizing:border-box;margin:0;padding:0}
+.qb.nv .pg{width:338.67mm;height:254mm;position:relative;overflow:hidden;background:#0b1730;margin:0 auto 10mm;page-break-after:always;display:flex;flex-direction:column;padding:0 17mm}
+.qb.nv .pg:last-child{page-break-after:auto}
+.qb.nv .bar{position:absolute;top:0;left:0;right:0;height:2.8mm;background:#3d8bfd}
+.qb.nv .hd{display:flex;justify-content:space-between;align-items:center;padding:9mm 0 4mm;border-bottom:1px solid #2a4a78;font-size:15pt;font-weight:700}
+.qb.nv .hd .en{font-family:'Noto Sans',sans-serif;font-size:13pt;color:#9fc3e8;letter-spacing:.3px}
+.qb.nv .sec{color:#9fc3e8;font-size:15pt;font-weight:700;margin-top:9mm}
+.qb.nv h2{font-size:39pt;font-weight:800;margin:4mm 0 2mm;line-height:1.35;color:#f3fbf6}
+.qb.nv .sub{font-size:15.6pt;color:#c9e3d6;margin-bottom:9mm}
+.qb.nv .ft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #2a4a78;padding:4mm 0 7mm;font-size:13pt;color:#9fc3e8;font-weight:700;font-family:'Noto Sans','Noto Kufi Arabic',sans-serif}
+.qb.nv .ft .mid{color:#9fc3e8;font-weight:400;font-size:12.3pt}
+.qb.nv .info{display:grid;grid-template-columns:repeat(4,1fr);background:#10294f;margin:2mm 0 8mm}
+.qb.nv .info div{padding:2.5mm 5mm;border-left:1px solid #2a4a78}
+.qb.nv .info div:last-child{border-left:none}
+.qb.nv .info small{display:block;color:#9fc3e8;font-size:11.7pt}
+.qb.nv .info b{display:block;font-size:14.3pt;color:#d6f3e3}
+.qb.nv table{width:100%;border-collapse:collapse;font-size:15pt}
+.qb.nv th{background:#3d8bfd;color:#f3fbf6;padding:5mm 4mm;font-weight:700;font-size:16.2pt;border:1px solid #2a4a78}
+.qb.nv td{background:#10294f;color:#c9f0da;padding:4mm 6mm;border:1px solid #2a4a78;vertical-align:middle}
+.qb.nv td.s{text-align:center;font-weight:800;color:#e3f6ec;font-size:18.2pt;line-height:1.9}
+.qb.nv td.b{text-align:center;font-family:'Noto Sans','Noto Kufi Arabic',sans-serif;font-weight:700;color:#9fc3e8;font-size:18.2pt}
+.qb.nv td .it{padding:3.4mm 0;border-bottom:1px solid #2a4a78}
+.qb.nv td .it:last-child{border-bottom:none}
+.qb.nv .tot{background:#3d8bfd;padding:7mm 9mm;margin-top:7mm;display:flex;justify-content:space-between;align-items:center}
+.qb.nv .tot span{font-size:22.1pt;font-weight:800;color:#f3fbf6}
+.qb.nv .tot b{font-size:32.5pt;font-weight:800;color:#f3fbf6;font-family:'Noto Sans','Noto Kufi Arabic',sans-serif}
+.qb.nv .feats{display:grid;grid-template-columns:1fr 1fr;gap:8mm 9mm}
+.qb.nv .feat{background:#10294f;padding:9mm 8mm;border-right:1.6mm solid #3d8bfd;min-height:58mm}
+.qb.nv .feat h3{font-size:20.8pt;margin-bottom:4mm;color:#f3fbf6}
+.qb.nv .feat p{font-size:15pt;color:#c9e3d6;line-height:2}
+.qb.nv .val{background:#10294f;padding:7mm 8mm;border-right:1.6mm solid #3d8bfd;margin-bottom:7mm}
+.qb.nv .val h3{font-size:20.8pt;margin-bottom:3mm;color:#f3fbf6}
+.qb.nv .val ul{list-style:none}
+.qb.nv .val li{font-size:14.3pt;color:#c9e3d6;line-height:1.9;padding-right:5mm;position:relative;break-inside:avoid;margin-bottom:1.5mm}
+.qb.nv .val li:before{content:'';position:absolute;right:0;top:4.4mm;width:2.4mm;height:2.4mm;background:#3d8bfd;border-radius:50%}
+.qb.nv .dur{background:#10294f;padding:6mm 9mm;border-right:1.6mm solid #3d8bfd;display:flex;justify-content:space-between;align-items:center}
+.qb.nv .dur span{font-size:19.5pt;color:#9fc3e8;font-weight:700}
+.qb.nv .dur b{font-size:31.2pt;color:#f3fbf6}
+.qb.nv .contact .box{background:#10294f;padding:8mm 9mm;border-right:1.6mm solid #3d8bfd}
+.qb.nv .contact h3{font-size:26pt;margin-bottom:5mm;color:#f3fbf6}
+.qb.nv .contact .ln{display:flex;justify-content:space-between;border-top:1px solid #2a4a78;padding:6mm 0;font-size:19.5pt;color:#e3f6ec}
+.qb.nv .contact .ln b{font-family:'Noto Sans',sans-serif;font-size:20.8pt;color:#9fc3e8}
+.qb.nv .muted{color:#9fc3e8}
+.qb.nv .card{background:#10294f;border-right:1.6mm solid #3d8bfd;display:flex;flex-direction:column;overflow:hidden}
+.qb.nv .card img{width:100%;height:70mm;object-fit:cover;display:block}
+.qb.nv .card .b{padding:6mm 7mm}
+.qb.nv .card h3{font-size:20.8pt;color:#f3fbf6;margin-bottom:2mm}
+.qb.nv .card p,.qb .card li{font-size:14.3pt;color:#c9e3d6;line-height:1.9}
+.qb.nv .pg.full,.qb .pg.pair{padding:0;background:#0b1730;justify-content:center}
+.qb.nv .pg.full img{width:100%;height:100%;object-fit:cover;display:block}
+.qb.nv .pg.pair img{width:100%;height:50%;object-fit:contain;display:block}
+.qb.nv .wh{font-size:20pt;font-weight:800;color:#f3fbf6;margin:5mm 0 3mm}
+.qb.nv .feats.row{grid-template-columns:repeat(4,1fr);gap:4mm}
+.qb.nv .feats.row .feat{padding:5mm 6mm;min-height:0}
+.qb.nv .feats.row .feat h3{font-size:16pt;margin-bottom:1.5mm}
+.qb.nv .feats.row .feat p{font-size:12.3pt;line-height:1.75}
+.qb.nv .val .pitch{display:inline-block;background:#3d8bfd;color:#fff;border-radius:2mm;font-size:14.5pt;font-weight:700;padding:1mm 4mm 1.6mm;margin:1mm 0 3mm}
+.qb.nv .val li b{color:#f3fbf6}
+.qb.nv h2 em{background:#3d8bfd}
+.qb.nv .sec svg line:nth-child(n+5),.qb.nv .wh svg line:nth-child(n+5){stroke:#0b1730}
+.qb.nv .sec svg line:nth-child(-n+4),.qb.nv .wh svg line:nth-child(-n+4){stroke:#3d8bfd}
+.qb.nv .sec{display:flex;align-items:center;gap:3mm;margin-top:6mm}
+.qb.nv .wh{display:flex;align-items:center;gap:3mm}
+.qb.nv h2{font-size:34pt;margin:2mm 0 2mm}
+.qb.nv .info{margin:1mm 0 5mm}
+.qb.nv th{padding:3.5mm 4mm}
+.qb.nv td{padding:3.5mm 6mm}
+.qb.nv .tot{padding:5mm 10mm;margin-top:2mm}
+.qb.nv .info{gap:0}
+.qb.nv .info div{background:transparent;border-radius:0}
+.qb.nv .feats.row .feat h3{color:#f3fbf6}
+.qb.nv .feat{border-radius:0}
+.qb.nv .tot:after{display:none}
+.qb.nv .hd{color:#f3fbf6;border-bottom:1px solid #2a4a78}
+.qb.nv .ft{border-top:1px solid #2a4a78}
+.qb.nv .contact .ln{border-top:1px solid #2a4a78}
+.qb.nv .pg.cv{background:radial-gradient(120% 95% at 22% 38%,#2f63f0 0%,#1238d8 38%,#0d22a0 70%,#0b1a4a 100%)}
 @media print{.qb .pg{margin:0}}
 `
 
@@ -101,7 +197,7 @@ const Star = () => <svg viewBox="0 0 100 100" aria-hidden="true">
   {[0, 45, 90, 135].map((r) => <line key={`w${r}`} x1="50" y1="8" x2="50" y2="92" transform={`rotate(${r} 50 50)`} stroke="#f4f7fd" strokeWidth="7" strokeLinecap="round" />)}
 </svg>
 
-const FONT_LINK = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800;900&family=Noto+Kufi+Arabic:wght@400;700;800&family=Noto+Sans:wght@400;700&display=swap'
+const FONT_LINK = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800;900&family=Aref+Ruqaa:wght@700&family=Noto+Kufi+Arabic:wght@400;700;800&family=Noto+Sans:wght@400;700&display=swap'
 
 export default function QuotationProfilePage() {
   const { id } = useParams()
@@ -200,7 +296,17 @@ export default function QuotationProfilePage() {
   // «قسم الحلول الأمنية». الصورة مرتّبة بـ٤:٣ بقياس صفحات البروفايل: public/brochures/v3/cover.jpg.
   // بيانات العرض (العميل، المشروع، الرقم، الصلاحية) بصفحة السعر.
   pageNo += 1
-  pages.push(<div key="cover" className="pg full"><img src={brochureAsset('v3/cover.jpg')} alt="شركة الأماني — قسم المشاريع الهندسية" /></div>)
+  // (دازاي 12-02) «زيد دقتها وخليها منسقة ويا بقية السلايدات»: نفس تصميمه، بس مرسوم بالصفحة نفسها (شعار
+  // متجهي، نص، QR متجهي) بدل صورة مكبّرة — حاد بأي طباعة، وبنفس كحلي/أزرق البروشور ونجمته.
+  pages.push(<div key="cover" className="pg cv">
+    <Star /><Star />
+    <div className="lg"><img className="mk" src={brochureAsset('v3/mark-white.svg')} alt="" /><img className="nm" src={brochureAsset('v3/name-white.svg')} alt="شركة الأماني — جودة . ضمان . سعر مميز" /></div>
+    <div className="row">
+      <div className="cd"><div className="tp"><img src={brochureAsset('v3/qr-alamani.svg')} alt="" /><b dir="ltr">alamani.iq</b></div><div className="bt">سوق شركة الأماني الإلكتروني</div></div>
+      <div className="dp">قسم<br />المشاريع<br />الهندسية</div>
+      <div className="cd"><div className="tp"><small>خدمة الزبائن</small><b className="n">6007</b></div><div className="bt rq">وعند الأماني تتحقق الأماني</div></div>
+    </div>
+  </div>)
 
   // ٢. جزء البروشور الي يشرح شغل كل خدمة (التعريف بالخدمة والأنظمة والأعمال)
   // الخدمة الي إلها سلايدات مصممة بقياس البروفايل تنعرض هي (كل وحدة صفحة)، وغيرها من الملف القديم ثنين ثنين
@@ -301,6 +407,9 @@ export default function QuotationProfilePage() {
     catch (e) { notify((e as Error).message, 'error') }
     finally { setSaving(false) }
   }
+  // (دازاي 12-02) تصميمين للمقارنة: البروشور (الافتراضي) والكحلي — ينحفظ ويا البروفايل
+  const navyTheme = profile.theme === 'classic'
+  const qbClass = navyTheme ? 'qb nv' : 'qb'
   // الطباعة بإطار مخفي — النافذة الجديدة چانت تعتمد على سكربت داخلي يمنعه أمان الموقع (CSP) فما تطبع
   const print = () => {
     const html = ref.current?.innerHTML ?? ''
@@ -313,7 +422,7 @@ export default function QuotationProfilePage() {
     d.open()
     d.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>بروشور عرض السعر ${q.quotationNumber}</title><base href="${window.location.origin}/">
 <link href="${FONT_LINK}" rel="stylesheet"><style>@page{size:338.67mm 254mm;margin:0}body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}${CSS}</style></head>
-<body><div class="qb">${html}</div></body></html>`)
+<body><div class="${qbClass}">${html}</div></body></html>`)
     d.close()
     setPrinting(true)
     const imgs = Array.from(d.images)
@@ -332,6 +441,10 @@ export default function QuotationProfilePage() {
           <button type="button" onClick={() => navigate('/quotations')} style={{ padding: '8px 14px', borderRadius: 10, border: '1px solid #cfdcec', background: 'transparent', cursor: 'pointer' }}>→ رجوع</button>
           <b style={{ fontSize: 17 }}>بروشور عرض السعر الأولي — {q.quotationNumber}</b>
           <span style={{ flex: 1 }} />
+          <span style={{ display: 'inline-flex', border: '1px solid #cfdcec', borderRadius: 10, overflow: 'hidden' }}>
+            {([['brochure', 'تصميم البروشور'], ['classic', 'التصميم الكحلي']] as const).map(([k, t]) => <button key={k} type="button" onClick={() => setProfile({ ...profile, theme: k })}
+              style={{ padding: '8px 14px', border: 'none', cursor: 'pointer', fontWeight: 700, background: (profile.theme ?? 'brochure') === k ? '#1238d8' : 'transparent', color: (profile.theme ?? 'brochure') === k ? '#fff' : 'inherit' }}>{t}</button>)}
+          </span>
           <button type="button" disabled={saving} onClick={save} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: '#16a34a', color: '#fff', opacity: saving ? 0.6 : 1 }}>{saving ? 'جاري الحفظ…' : '💾 حفظ'}</button>
           <button type="button" disabled={printing} onClick={print} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: 'linear-gradient(135deg,#1d4ed8,#3d8bfd)', color: '#fff', boxShadow: '0 4px 14px rgba(29,78,216,.35)', opacity: printing ? 0.7 : 1 }}>{printing ? 'جاري التجهيز…' : '🖨️ طباعة / حفظ PDF'}</button>
         </div>
@@ -354,7 +467,7 @@ export default function QuotationProfilePage() {
         {!services.length && <div style={{ color: '#c0392b' }}>ما تعرّفت على خدمة من البنود — اختار الخدمات من فوق.</div>}
       </div>
       <div style={{ overflowX: 'auto' }}>
-        <div className="qb" ref={ref}>{services.length ? pages : null}</div>
+        <div className={qbClass} ref={ref}>{services.length ? pages : null}</div>
       </div>
     </div>
   )
