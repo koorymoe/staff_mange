@@ -10,6 +10,7 @@ type Config struct {
 	Port        string
 	DatabaseURL string
 	JWTSecret   string
+	FilesDir    string // مجلد المرفقات — برّا الكود، وبالنسخ الاحتياطي
 }
 
 func Load() (Config, error) {
@@ -17,6 +18,7 @@ func Load() (Config, error) {
 		Port:        env("PORT", "4100"),
 		DatabaseURL: os.Getenv("DATABASE_URL"),
 		JWTSecret:   os.Getenv("JWT_SECRET"),
+		FilesDir:    env("FILES_DIR", "./data/files"),
 	}
 	if c.DatabaseURL == "" {
 		return c, errors.New("DATABASE_URL مو معرّف")

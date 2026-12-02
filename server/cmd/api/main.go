@@ -14,6 +14,7 @@ import (
 	"alamani/internal/apps/accounts"
 	"alamani/internal/apps/audit"
 	"alamani/internal/apps/authz"
+	"alamani/internal/apps/files"
 	"alamani/internal/apps/geo"
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/org"
@@ -33,13 +34,14 @@ type App struct {
 	Geo      *geo.Service
 	Profile  *profile.Service
 	Notify   *notifications.Service
+	Files    *files.Service // خدمة بس — كل تطبيق يقدّم ملفاته بمساره وصلاحيته
 }
 
-func build(conn *sql.DB) *App {
+func build(conn *sql.DB, filesDir string) *App {
 	eng := authz.NewEngine(conn)
 	o := org.New(conn)
 	o.Guard = eng // التعيين بالمناصب: النطاق والرتبة من المحرك
-	return &App{Accounts: accounts.New(conn), Org: o, Engine: eng, Authz: authz.New(conn, eng), Geo: &geo.Service{DB: conn}, Profile: profile.New(conn, eng), Notify: notifications.NewService(conn)}
+	return &App{Accounts: accounts.New(conn), Org: o, Engine: eng, Authz: authz.New(conn, eng), Geo: &geo.Service{DB: conn}, Profile: profile.New(conn, eng), Notify: notifications.NewService(conn), Files: files.New(conn, filesDir)}
 }
 
 // mount كل التطبيقات بمكان واحد — التطبيق الجديد ينضاف هنا بسطر.
@@ -66,7 +68,7 @@ func main() {
 	if err := db.Migrate(conn); err != nil {
 		log.Fatal("⛔ الترحيلات: ", err)
 	}
-	app := build(conn)
+	app := build(conn, cfg.FilesDir)
 	rt := core.NewRouter(app.Engine, audit.Recorder{DB: conn})
 	mount(rt, app)
 

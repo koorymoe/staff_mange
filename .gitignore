@@ -2,3 +2,7 @@
 *.env
 node_modules/
 dist/
+
+# المرفقات (FILES_DIR) — بيانات ناس، ما تنرفع أبداً
+server/data/
+data/
