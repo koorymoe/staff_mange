@@ -1,0 +1,26 @@
+/* سجل التدقيق: نمط النظام (زيتوني/كريمي/ذهبي) */
+.page { display: grid; gap: 14px; }
+.card { border: 1px solid var(--dk-line-ece3cd); border-radius: 18px; background: radial-gradient(circle at 90% 0%, var(--dk-paint-fffdf6), var(--dk-paint-fbf6ea) 75%); box-shadow: 0 4px 14px rgba(60,50,20,.05); }
+.heading { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 17px; font-weight: 800; color: var(--dk-ink-0e5033); }
+.heading svg { color: var(--dk-ink-0e5033); }
+.filters { padding: 14px; border: 1px solid var(--dk-line-ece3cd); border-radius: 16px; background: var(--dk-paint-fffdf8); align-items: end; }
+.filters select, .filters input { min-height: 40px; border-radius: 12px; border-color: var(--dk-line-e6dcc4); background: var(--dk-paint-ffffff); font-size: 13.5px; }
+.filters button { border-radius: 999px; }
+
+.resultsHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-block-end: 12px; }
+.resultsHead .heading { margin: 0; }
+.total { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1px solid var(--dk-line-ebe1c8); border-radius: 999px; background: var(--dk-paint-f6f0e1); color: var(--dk-ink-8a6418); font-size: 13px; font-weight: 700; }
+.total b { color: var(--dk-ink-3d3a2c); }
+
+.row { border: 1px solid var(--dk-line-ece3cd) !important; border-radius: 14px !important; background: var(--dk-paint-fffdf8) !important; box-shadow: 0 2px 8px rgba(60,50,20,.04); }
+.row:hover { border-color: #e3c27a !important; }
+.time { display: inline-flex; align-items: center; gap: 6px; color: var(--dk-ink-6f6c5c); font-size: 12.5px; }
+.time svg { color: var(--dk-ink-0e5033); }
+
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-block-start: 14px; }
+.pageInfo { font-size: 13px; color: var(--dk-ink-6f6c5c); }
+.pageButtons { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.pageButtons button { min-width: 34px; height: 34px; padding: 0 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--dk-ink-1f2a20); font-weight: 700; cursor: pointer; display: inline-grid; place-items: center; }
+.pageButtons button:hover:not(:disabled) { background: var(--dk-paint-f6f0e1); }
+.pageButtons button[aria-current="page"] { background: linear-gradient(110deg, #0e5033, #0a3625); color: #fff; }
+.pageButtons button:disabled { opacity: .4; cursor: default; }

@@ -1,0 +1,46 @@
+/* كارتات أقسام الموارد البشرية: صغيرة، تعريف فقط — أيقونة خضراء بذهبي، عنوان ووصف، و«فتح» */
+.grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.card {
+  position: relative; display: grid !important; grid-template-columns: 54px minmax(0, 1fr); grid-template-areas: "icon text" "foot foot";
+  align-items: center; gap: 10px 14px; padding: 14px 16px 10px; min-block-size: 0; border-radius: 18px; overflow: hidden;
+  background: radial-gradient(circle at 90% 0%, var(--dk-paint-fffdf6), var(--dk-paint-fbf6ea) 75%); border: 1px solid rgba(201, 164, 78, 0.18);
+  box-shadow: 0 12px 26px -22px rgba(6, 75, 56, 0.55); transition: transform 0.2s, box-shadow 0.2s, background 0.2s; color: var(--text);
+}
+.card::after, .card::before { display: none !important; }
+.card > :first-child { display: contents; }
+.card > :first-child > :first-child {
+  grid-area: icon; display: grid; place-items: center; inline-size: 54px; block-size: 54px; border-radius: 14px; margin: 0;
+  background: linear-gradient(150deg, var(--brand-to), var(--brand-from)); color: var(--gold-soft, #e2c47e); box-shadow: 0 8px 16px -10px rgba(6, 75, 56, 0.8);
+}
+.card > :first-child > :nth-child(2) { position: absolute; inset-block-start: 10px; inset-inline-end: 12px; font-size: 11.5px; padding: 2px 10px; border-radius: 999px; background: var(--dk-paint-e6f1e9); color: var(--primary-ink); }
+.card > :nth-child(2) { grid-area: text; display: grid; gap: 3px; min-inline-size: 0; padding-inline-end: 52px; }
+.card > :nth-child(2) > :first-child { font-size: 16px; font-weight: 800; color: var(--text); }
+.card > :nth-child(2) > :last-child { font-size: 12.5px; line-height: 1.6; color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card > :nth-child(3) {
+  grid-area: foot; display: flex; align-items: center; gap: 4px; padding: 8px 4px 0; margin: 0; border-block-start: 1px solid var(--dk-line-ece4d2);
+  font-size: 13px; font-weight: 800; color: var(--primary-ink);
+}
+.card:hover { transform: translateY(-3px); color: #fff; border-color: var(--gold-soft, #e2c47e);
+  background: radial-gradient(ellipse 50% 140% at 100% 0%, rgba(255, 255, 255, 0.08), transparent 70%), linear-gradient(110deg, var(--brand-to), var(--brand-from)); }
+.card:hover > :first-child > :first-child { background: linear-gradient(150deg, #f3d98f, #c9a44e); color: var(--primary-ink); }
+.card:hover > :nth-child(2) > :first-child { color: #fff; }
+.card:hover > :nth-child(2) > :last-child { color: rgba(255, 255, 255, 0.8); }
+.card:hover > :nth-child(3) { border: 0; margin-block-start: 2px; padding: 7px 14px; border-radius: 999px; background: linear-gradient(90deg, #f3d98f, #c9a44e); color: var(--primary-ink); }/* أصغر */
+
+
+.grid { grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }
+.card { grid-template-columns: 40px minmax(0, 1fr); gap: 6px 10px; padding: 10px 12px 8px; border-radius: 14px; }
+.card > :first-child > :first-child { inline-size: 40px; block-size: 40px; border-radius: 11px; }
+.card > :first-child > :first-child svg { inline-size: 18px; block-size: 18px; }
+.card > :first-child > :nth-child(2) { inset-block-start: 7px; inset-inline-end: 8px; font-size: 10.5px; padding: 1px 8px; }
+.card > :nth-child(2) { gap: 1px; padding-inline-end: 40px; }
+.card > :nth-child(2) > :first-child { font-size: 14px; }
+.card > :nth-child(2) > :last-child { font-size: 11.5px; line-height: 1.5; }
+.card > :nth-child(3) { padding-block-start: 6px; font-size: 12px; }
+.card:hover > :nth-child(3) { padding: 4px 12px; }
+.card[aria-disabled="true"] { opacity: 0.65; cursor: default; }
+.card[aria-disabled="true"]:hover { transform: none; color: var(--text); border-color: rgba(201, 164, 78, 0.18); background: radial-gradient(circle at 90% 0%, var(--dk-paint-fffdf6), var(--dk-paint-fbf6ea) 75%); }
+.card[aria-disabled="true"]:hover > :first-child > :first-child { background: linear-gradient(150deg, var(--brand-to), var(--brand-from)); color: var(--gold-soft, #e2c47e); }
+.card[aria-disabled="true"]:hover > :nth-child(2) > :first-child { color: var(--text); }
+.card[aria-disabled="true"]:hover > :nth-child(2) > :last-child { color: var(--text-muted); }
+.card[aria-disabled="true"]:hover > :nth-child(3) { padding: 6px 4px 0; border-radius: 0; background: none; border-block-start: 1px solid var(--dk-line-ece4d2); color: var(--text-muted); }

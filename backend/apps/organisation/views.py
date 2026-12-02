@@ -6,15 +6,17 @@ from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_sche
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 
 from apps.profile.models import Profile
 from apps.authorization import engine
-from apps.institution.views import query_bool, query_id
+from core.query_params import query_bool, query_id
 
-from . import services
+from . import memberships, services, visibility
 from .models import (
+    MembershipType,
+    UnitMembership,
     Organisation,
     OrganisationStructureVersion,
     OrganisationUnit,
@@ -24,6 +26,11 @@ from .models import (
     PositionKind,
 )
 from .serializers import (
+    CancelMembershipSerializer,
+    EndMembershipSerializer,
+    MembershipCreateSerializer,
+    MembershipSerializer,
+    MembershipTypeSerializer,
     ActivateVersionSerializer,
     AssignmentCreateSerializer,
     AssignmentSerializer,
@@ -35,6 +42,7 @@ from .serializers import (
     PositionKindSerializer,
     PositionSerializer,
     PositionUpdateSerializer,
+    ReorderUnitSerializer,
     StructureVersionCreateSerializer,
     StructureVersionSerializer,
     UnitCreateSerializer,
@@ -43,19 +51,13 @@ from .serializers import (
     UnitUpdateSerializer,
 )
 
-# The organisation API. Who decides what, unchanged from the services:
-# - building the structure (versions, units, positions, their names and activity): an active superuser — the services
-#   take no decision of their own here (the admin was their only door), so this API holds them to that account;
-# - activating a structure version: an active superuser (services.activate_structure_version);
-# - moving a unit: organisation.move_unit, the engine's (services.move_unit);
-# - giving a position: organisation.assign_position, the engine's, never to oneself (services.assign_position);
-# - ending or cancelling an assignment: an active superuser (services._locked_assignment).
-# Reading the structure is open to an active superuser and to anyone holding an organisation code (they act on it).
 UNAUTHENTICATED = OpenApiResponse(description="Missing or invalid token.")
 REFUSED = OpenApiResponse(description="Refused: not an active superuser, or by the authorization engine.")
 NOT_FOUND = OpenApiResponse(description="No such row.")
 INVALID = OpenApiResponse(description="The input does not satisfy the structure's rules.")
 SUPERUSER_MESSAGE = "بناء الهيكل التنظيمي مقصور على مدير نظام فعّال."
+CHANGE_UNIT_SETTINGS = "organisation.change_unit_settings"
+UNIT_SETTINGS = {"requires_head", "requires_official_email", "official_email"}
 
 
 def _is_active_superuser(user):
@@ -96,7 +98,8 @@ def _row(model, pk, field):
 
 
 class Reading:
-    permission_classes = [CanReadOrganisation]
+    # الشجرة للقراءة لكل مستخدم مسجَّل دخوله؛ بيانات الأشخاص فيها تُصفّى بالنطاق (visibility.py)، والكتابة لها فحوصها.
+    permission_classes = [IsAuthenticated]
     pagination_class = None
 
 
@@ -162,10 +165,11 @@ class StructureVersionViewSet(Reading, mixins.ListModelMixin, viewsets.GenericVi
 )
 class UnitViewSet(Reading, mixins.ListModelMixin, viewsets.GenericViewSet):
     serializer_class = UnitSerializer
-    http_method_names = ["get", "post", "patch", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
-        queryset = OrganisationUnit.objects.order_by("name_en", "pk")
+        # ترتيب العرض بين الإخوة، ثم ترتيب الإدخال.
+        queryset = OrganisationUnit.objects.order_by("sort_order", "pk")
         version = query_id(self.request, "structure_version")
         if version is not None:
             queryset = queryset.filter(structure_version_id=version)
@@ -196,10 +200,14 @@ class UnitViewSet(Reading, mixins.ListModelMixin, viewsets.GenericViewSet):
     @extend_schema(summary="Rename or retype a unit (an active superuser)", request=UnitUpdateSerializer,
                    responses={200: UnitSerializer, 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED, 404: NOT_FOUND})
     def partial_update(self, request, pk=None):
-        _require_superuser(request)
         unit = self.get_object()
         data = UnitUpdateSerializer(data=request.data, partial=True)
         data.is_valid(raise_exception=True)
+        # إعدادات الوحدة وحدها تُفوَّض برمزها؛ أي حقل آخر (الاسم، الرمز، النوع) للمدير العام فقط.
+        if data.validated_data and set(data.validated_data) <= UNIT_SETTINGS and not _is_active_superuser(request.user):
+            engine.require(request.user, CHANGE_UNIT_SETTINGS, unit, request=request._request)
+        else:
+            _require_superuser(request)
         for name, value in data.validated_data.items():
             if name == "unit_type":
                 value = _row(OrganisationUnitType, value, "unit_type")
@@ -240,12 +248,31 @@ class UnitViewSet(Reading, mixins.ListModelMixin, viewsets.GenericViewSet):
         _calling(services.move_unit, unit=unit, new_parent=parent, actor=request.user, request=request._request)
         return self._unit(unit)
 
+    @extend_schema(summary="Delete a unit permanently (an active superuser; refused while anything refers to it)", request=None,
+                   responses={204: None, 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED, 404: NOT_FOUND})
+    def destroy(self, request, pk=None):
+        _require_superuser(request)
+        _calling(services.delete_unit, unit=self.get_object(), actor=request.user, request=request._request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
-def _current_assignments():
+    @extend_schema(summary="Reorder a unit among its siblings (an active superuser)", request=ReorderUnitSerializer,
+                   responses={200: UnitSerializer, 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED, 404: NOT_FOUND})
+    @action(detail=True, methods=["post"])
+    def reorder(self, request, pk=None):
+        _require_superuser(request)
+        unit = self.get_object()
+        data = ReorderUnitSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        _calling(services.reorder_unit, unit=unit, index=data.validated_data["index"], actor=request.user, request=request._request)
+        return self._unit(unit)
+
+
+def _current_assignments(actor):
     today = timezone.localdate()
     return Prefetch(
         "assignments",
-        queryset=PositionAssignment.objects.filter(services._in_period(today)).select_related("profile"),
+        queryset=PositionAssignment.objects.filter(services.in_period(today)).filter(visibility.assignments_q(actor))
+        .select_related("profile"),
         to_attr="current_assignments",
     )
 
@@ -256,10 +283,10 @@ def _current_assignments():
 )
 class PositionViewSet(Reading, mixins.ListModelMixin, viewsets.GenericViewSet):
     serializer_class = PositionSerializer
-    http_method_names = ["get", "post", "patch", "head", "options"]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
-        queryset = Position.objects.order_by("sort_order", "name_en", "pk").prefetch_related(_current_assignments())
+        queryset = Position.objects.order_by("sort_order", "name_en", "pk").prefetch_related(_current_assignments(self.request.user))
         unit = query_id(self.request, "unit")
         if unit is not None:
             queryset = queryset.filter(unit_id=unit)
@@ -322,11 +349,18 @@ class PositionViewSet(Reading, mixins.ListModelMixin, viewsets.GenericViewSet):
     def reactivate(self, request, pk=None):
         return self._set_active(request, True)
 
+    @extend_schema(summary="Delete a position permanently (an active superuser; refused while anything refers to it)", request=None,
+                   responses={204: None, 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED, 404: NOT_FOUND})
+    def destroy(self, request, pk=None):
+        _require_superuser(request)
+        _calling(services.delete_position, position=self.get_object(), actor=request.user, request=request._request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 @extend_schema_view(
     list=extend_schema(
         summary="Position assignments",
-        parameters=[OpenApiParameter("position", int), OpenApiParameter("user", int), OpenApiParameter("is_active", bool)],
+        parameters=[OpenApiParameter("position", int), OpenApiParameter("unit", int), OpenApiParameter("user", int), OpenApiParameter("is_active", bool)],
         responses={200: AssignmentSerializer(many=True), 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED},
     ),
 )
@@ -334,12 +368,15 @@ class AssignmentViewSet(Reading, mixins.ListModelMixin, viewsets.GenericViewSet)
     serializer_class = AssignmentSerializer
 
     def get_queryset(self):
-        queryset = PositionAssignment.objects.select_related("profile__user", "position", "organisation_unit").order_by(
-            "-is_active", "-start_date", "-pk"
-        )
+        queryset = PositionAssignment.objects.select_related("profile__user", "position", "organisation_unit").filter(
+            visibility.assignments_q(self.request.user)
+        ).order_by("-is_active", "-start_date", "-pk")
         position = query_id(self.request, "position")
         if position is not None:
             queryset = queryset.filter(position_id=position)
+        unit = query_id(self.request, "unit")
+        if unit is not None:
+            queryset = queryset.filter(organisation_unit_id=unit)
         user = query_id(self.request, "user")
         if user is not None:
             queryset = queryset.filter(profile__user_id=user)
@@ -365,6 +402,7 @@ class AssignmentViewSet(Reading, mixins.ListModelMixin, viewsets.GenericViewSet)
             position=_row(Position, values["position"], "position"), start_date=values["start_date"],
             end_date=values["end_date"], assignment_type=values["assignment_type"],
             organisation_unit=_row(OrganisationUnit, values["organisation_unit"], "organisation_unit"),
+            waiver={"reason": values["waiver_reason"], "reference": values["waiver_reference"]},
         )
         return Response(AssignmentSerializer(self.get_queryset().get(pk=assignment.pk)).data, status=status.HTTP_201_CREATED)
 
@@ -389,3 +427,79 @@ class AssignmentViewSet(Reading, mixins.ListModelMixin, viewsets.GenericViewSet)
         _calling(services.cancel_assignment, actor=request.user, assignment=assignment, reason=data.validated_data["reason"],
                  request=request._request)
         return self._assignment(assignment)
+
+
+@extend_schema_view(list=extend_schema(summary="Membership types", responses={200: MembershipTypeSerializer(many=True), 401: UNAUTHENTICATED, 403: REFUSED}))
+class MembershipTypeViewSet(Reading, mixins.ListModelMixin, viewsets.GenericViewSet):
+    queryset = MembershipType.objects.order_by("name_en")
+    serializer_class = MembershipTypeSerializer
+
+
+@extend_schema_view(
+    list=extend_schema(
+        summary="Unit memberships (who belongs to which unit, over time)",
+        parameters=[OpenApiParameter("unit", int), OpenApiParameter("user", int), OpenApiParameter("is_active", bool)],
+        responses={200: MembershipSerializer(many=True), 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED},
+    ),
+)
+class MembershipViewSet(Reading, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """الانتماءات: قراءة لمن يقرأ الهيكل، وتعديل للمدير العام فقط. لا تمنح صلاحية."""
+
+    serializer_class = MembershipSerializer
+
+    def get_queryset(self):
+        queryset = UnitMembership.objects.select_related("profile__user", "organisation_unit", "membership_type").filter(
+            visibility.memberships_q(self.request.user)
+        ).order_by("-is_active", "-start_date", "-pk")
+        unit = query_id(self.request, "unit")
+        if unit is not None:
+            queryset = queryset.filter(organisation_unit_id=unit)
+        user = query_id(self.request, "user")
+        if user is not None:
+            queryset = queryset.filter(profile__user_id=user)
+        is_active = query_bool(self.request, "is_active")
+        if is_active is not None:
+            queryset = queryset.filter(is_active=is_active)
+        return queryset
+
+    def _membership(self, membership):
+        return Response(MembershipSerializer(self.get_queryset().get(pk=membership.pk)).data)
+
+    @extend_schema(summary="Add a membership (an active superuser)", request=MembershipCreateSerializer,
+                   responses={201: MembershipSerializer, 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED})
+    def create(self, request):
+        data = MembershipCreateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = data.validated_data
+        profile = Profile.objects.filter(user_id=values["user"]).first()
+        if profile is None:
+            raise ValidationError({"user": "لا يوجد ملف لهذا الحساب."})
+        membership = _calling(
+            memberships.add_membership, actor=request.user, request=request._request, profile=profile,
+            organisation_unit=_row(OrganisationUnit, values["organisation_unit"], "organisation_unit"),
+            membership_type=_row(MembershipType, values["membership_type"], "membership_type"),
+            start_date=values["start_date"], end_date=values["end_date"], note=values["note"],
+        )
+        return Response(MembershipSerializer(self.get_queryset().get(pk=membership.pk)).data, status=status.HTTP_201_CREATED)
+
+    @extend_schema(summary="End a membership on a date (an active superuser)", request=EndMembershipSerializer,
+                   responses={200: MembershipSerializer, 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED, 404: NOT_FOUND})
+    @action(detail=True, methods=["post"])
+    def end(self, request, pk=None):
+        membership = self.get_object()
+        data = EndMembershipSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        _calling(memberships.end_membership, actor=request.user, request=request._request, membership=membership,
+                 end_date=data.validated_data["end_date"])
+        return self._membership(membership)
+
+    @extend_schema(summary="Cancel a membership recorded in error (an active superuser)", request=CancelMembershipSerializer,
+                   responses={200: MembershipSerializer, 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED, 404: NOT_FOUND})
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        membership = self.get_object()
+        data = CancelMembershipSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        _calling(memberships.cancel_membership, actor=request.user, request=request._request, membership=membership,
+                 reason=data.validated_data["reason"])
+        return self._membership(membership)

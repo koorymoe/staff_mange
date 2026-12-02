@@ -1,0 +1,48 @@
+# تشغيل الإنتاج: يُضاف فوق docker-compose.yml
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# للرجوع لوضع التطوير:  docker compose up -d --build
+#
+# - backend: gunicorn بدل runserver (خادم التطوير غير آمن ولا يتحمل عدة مستخدمين)، وملفات الإدارة عبر whitenoise.
+# - backend وfrontend لا يُفتحان على الشبكة (127.0.0.1 فقط)؛ الموظفون يدخلون عبر caddy بـ HTTPS.
+# - .env للإنتاج: DJANGO_DEBUG=False، DJANGO_HTTPS=true، DJANGO_SECURE_PROXY_HEADER=true، SITE_ADDRESS،
+#   وعنوان السيرفر في DJANGO_ALLOWED_HOSTS وhttps://العنوان في DJANGO_CSRF_TRUSTED_ORIGINS.
+services:
+  backend:
+    command: ["sh", "-c", "python manage.py collectstatic --noinput && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --timeout 120 --access-logfile -"]
+    ports: !override
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/frontend.prod.Dockerfile
+      args:
+        BACKEND_URL: http://backend:8000
+    command: ["npx", "next", "start", "-p", "3000"]
+    environment:
+      NODE_ENV: production
+    volumes: !reset []
+    ports: !override
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.10-alpine
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

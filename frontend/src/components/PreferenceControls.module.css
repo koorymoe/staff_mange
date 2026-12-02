@@ -1,0 +1,53 @@
+.controls {
+  display: flex;
+  gap: 12px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 46px;
+  height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-control);
+  transition: transform 0.2s var(--ease), border-color 0.2s ease, background-color 0.35s ease;
+}
+
+.button:hover {
+  transform: translateY(-1px);
+  border-color: var(--gold-soft);
+}
+
+.code {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.moon {
+  display: none;
+}
+
+:global(:root[data-theme="dark"]) .sun {
+  display: none;
+}
+
+:global(:root[data-theme="dark"]) .moon {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :global(:root:not([data-theme="light"])) .sun {
+    display: none;
+  }
+
+  :global(:root:not([data-theme="light"])) .moon {
+    display: block;
+  }
+}

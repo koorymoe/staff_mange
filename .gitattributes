@@ -1,0 +1,26 @@
+# نهايات الأسطر: المستودع يخزّن LF دائماً، وكل جهاز يحوّل نسخته المحلية حسب إعداده.
+* text=auto
+
+# تُشغَّل داخل حاويات Linux: LF دائماً حتى على Windows (وإلا يفشل التشغيل).
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.Dockerfile text eol=lf
+docker-compose*.yml text eol=lf
+
+# سكربتات Windows: CRLF.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# ملفات ثنائية: لا تحويل ولا مقارنة نصية.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.zip binary

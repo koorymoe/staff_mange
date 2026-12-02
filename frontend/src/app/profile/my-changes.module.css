@@ -1,0 +1,22 @@
+/* --- طلبات تعديل ملفي --- */
+.card { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); padding: 14px 16px; margin-bottom: 16px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; cursor: pointer; background: none; border: 0; width: 100%; padding: 0; color: var(--text); font: inherit; text-align: start; }
+.head h3 { margin: 0; font-size: 16px; display: inline-flex; align-items: center; gap: 8px; }
+.counts { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; }
+.badge[data-state="PENDING"] { background: var(--gold-tint); color: var(--gold-text); }
+.badge[data-state="APPROVED"] { background: var(--success-soft); color: var(--success); }
+.badge[data-state="REJECTED"] { background: var(--danger-soft); color: var(--danger); }
+.list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.item { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+.item[data-state="PENDING"] { border-inline-start: 4px solid var(--gold-text); }
+.item[data-state="APPROVED"] { border-inline-start: 4px solid var(--success); }
+.item[data-state="REJECTED"] { border-inline-start: 4px solid var(--danger); }
+.meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-muted); }
+.fields { margin: 8px 0 0; display: grid; gap: 4px; font-size: 14px; }
+.fields div { display: flex; gap: 6px; flex-wrap: wrap; align-items: baseline; }
+.fields dt { font-weight: 700; }
+.fields dd { margin: 0; }
+.old { color: var(--text-muted); text-decoration: line-through; }
+.reason { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--danger-soft); color: var(--danger); font-size: 13.5px; }
+.empty, .hint { margin: 10px 0 0; color: var(--text-muted); font-size: 13.5px; }

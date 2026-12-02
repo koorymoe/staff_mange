@@ -11,6 +11,7 @@ from django.utils import timezone
 from apps.accounts.services.account import create_account
 from apps.audit.models import AuditLog
 from apps.organisation import services as organisation_services
+from apps.organisation.tests import member_of, seated  # بيانات تجهيز: انتماء قبل التكليف
 from apps.organisation.models import OrganisationUnit, Position, PositionAssignment, PositionKind
 from apps.organisation.tests import make_organisation, make_structure_version, unit
 
@@ -78,7 +79,7 @@ class EngineFixture(AuthorizationFixture):
         return position
 
     def hold(self, position, profile=None, **extra):
-        return organisation_services.assign_position(
+        return seated(
             actor=SETUP, profile=profile or self.ali, position=position, start_date=extra.pop("start_date", TODAY()),
             **extra,
         )
@@ -208,6 +209,7 @@ class GrantSourceTests(EngineFixture, TestCase):
     def test_an_assignment_grants_only_in_its_period(self):
         dean = self.seat()
         self.confer(dean, MOVE)
+        member_of(self.ali, dean.unit, TODAY() - datetime.timedelta(days=5))  # بيانات تجهيز: انتماء يغطي البداية المقدَّمة لاحقاً
         held = self.hold(dean, start_date=TODAY() + datetime.timedelta(days=2))
         self.assertFalse(self.allowed(MOVE, self.college))
         organisation_services.update_assignment(actor=SETUP, assignment=held, start_date=TODAY() - datetime.timedelta(days=5))

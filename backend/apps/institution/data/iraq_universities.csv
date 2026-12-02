@@ -1,0 +1,696 @@
+name_ar,name_en,kind,governorate,established_year,parent
+جامعة بغداد,University of Baghdad,government,IQG08,1957,
+الجامعة المستنصرية,Mustansiriyah University,government,IQG08,1963,
+الجامعة التكنولوجية,University of Technology,government,IQG08,1975,
+جامعة النهرين,Al-Nahrain University,government,IQG08,1987,
+الجامعة العراقية,Al-Iraqia University,government,IQG08,1989,
+جامعة تكنولوجيا المعلومات والاتصالات,University of Information Technology and Communications,government,IQG08,2013,
+الجامعة التقنية الوسطى,Middle Technical University,government,IQG08,2014,
+جامعة ابن سينا للعلوم الطبية والصيدلانية,Ibn Sina University of Medical and Pharmaceutical Sciences,government,IQG08,,
+جامعة البصرة,University of Basrah,government,IQG02,1964,
+الجامعة التقنية الجنوبية,Southern Technical University,government,IQG02,2014,
+جامعة البصرة للنفط والغاز,Basrah University for Oil and Gas,government,IQG02,2014,
+جامعة الموصل,University of Mosul,government,IQG15,1967,
+جامعة نينوى,Ninevah University,government,IQG15,2014,
+الجامعة التقنية الشمالية,Northern Technical University,government,IQG15,2014,
+جامعة تلعفر,University of Telafer,government,IQG15,2014,
+جامعة الحمدانية,University of Al-Hamdaniya,government,IQG15,2014,
+جامعة كركوك,University of Kirkuk,government,IQG13,2003,
+جامعة تكريت,Tikrit University,government,IQG16,1987,
+جامعة سامراء,University of Samarra,government,IQG16,2012,
+جامعة ديالى,University of Diyala,government,IQG10,1998,
+جامعة الأنبار,University of Anbar,government,IQG01,1987,
+جامعة الفلوجة,University of Fallujah,government,IQG01,2014,
+جامعة بابل,University of Babylon,government,IQG07,1991,
+جامعة القاسم الخضراء,Al-Qasim Green University,government,IQG07,2012,
+جامعة كربلاء,University of Kerbala,government,IQG12,2002,
+جامعة الكوفة,University of Kufa,government,IQG04,1987,
+جامعة الفرات الأوسط التقنية,Al-Furat Al-Awsat Technical University,government,IQG04,2014,
+جامعة جابر بن حيان الطبية,Jabir ibn Hayyan Medical University,government,IQG04,,
+جامعة القادسية,University of Al-Qadisiyah,government,IQG05,1988,
+جامعة واسط,University of Wasit,government,IQG18,2003,
+جامعة ميسان,University of Misan,government,IQG14,2007,
+جامعة ذي قار,University of Thi-Qar,government,IQG17,2002,
+جامعة سومر,University of Sumer,government,IQG17,2013,
+جامعة المثنى,Al-Muthanna University,government,IQG03,2007,
+جامعة صلاح الدين,Salahaddin University,government,IQG11,1968,
+جامعة هولير الطبية,Hawler Medical University,government,IQG11,2005,
+جامعة أربيل التقنية,Erbil Polytechnic University,government,IQG11,2012,
+جامعة كويه,Koya University,government,IQG11,2003,
+جامعة سوران,Soran University,government,IQG11,2009,
+جامعة السليمانية,University of Sulaimani,government,IQG06,1968,
+جامعة السليمانية التقنية,Sulaimani Polytechnic University,government,IQG06,2012,
+جامعة كرميان,University of Garmian,government,IQG06,2011,
+جامعة رابرين,University of Raparin,government,IQG06,2010,
+جامعة حلبجة,University of Halabja,government,IQG06,,
+جامعة دهوك,University of Duhok,government,IQG09,1992,
+جامعة زاخو,University of Zakho,government,IQG09,2010,
+جامعة دهوك التقنية,Duhok Polytechnic University,government,IQG09,2012,
+كلية المأمون الجامعة,Al-Mamoon University College,private,IQG08,1990,
+جامعة التراث,Al-Turath University,private,IQG08,1988,
+كلية المنصور الجامعة,Al-Mansour University College,private,IQG08,1988,
+كلية الرافدين الجامعة,Al-Rafidain University College,private,IQG08,1988,
+كلية بغداد للعلوم الاقتصادية الجامعة,Baghdad College of Economic Sciences University,private,IQG08,1996,
+جامعة دجلة,Dijlah University,private,IQG08,1993,
+جامعة الإسراء,Al-Esraa University,private,IQG08,,
+كلية النسور الجامعة,Al-Nisour University College,private,IQG08,,
+كلية الفارابي الجامعة,Al-Farabi University College,private,IQG08,,
+كلية مدينة العلم الجامعة,Madenat Alelem University College,private,IQG08,,
+كلية الرشيد الجامعة,Al-Rasheed University College,private,IQG08,,
+كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة,Imam Al-Kadhum College,private,IQG08,,
+كلية الحكمة الجامعة,Al-Hikma University College,private,IQG08,,
+جامعة البيان,Al-Bayan University,private,IQG08,,
+كلية اليرموك الجامعة,Al-Yarmouk University College,private,IQG10,,
+كلية بلاد الرافدين الجامعة,Bilad Alrafidain University College,private,IQG10,,
+كلية الحلة الجامعة,Hilla University College,private,IQG07,,
+جامعة الصفوة,Al-Safwa University,private,IQG12,,
+جامعة وارث الأنبياء,University of Warith Al-Anbiyaa,private,IQG12,,
+جامعة أهل البيت,Ahl Al-Bayt University,private,IQG12,,
+جامعة العميد,University of Alameed,private,IQG12,,
+جامعة الزهراء للبنات,Al-Zahraa University for Women,private,IQG12,,
+جامعة الكفيل,University of Alkafeel,private,IQG04,,
+كلية الشيخ الطوسي الجامعة,Al-Sheikh Al-Tusi University College,private,IQG04,,
+الجامعة الإسلامية,The Islamic University,private,IQG04,,
+كلية شط العرب الجامعة,Shatt Al-Arab University College,private,IQG02,,
+كلية الكوت الجامعة,Al-Kut University College,private,IQG18,,
+جامعة الكتاب,Alkitab University,private,IQG13,,
+جامعة جيهان - أربيل,Cihan University-Erbil,private,IQG11,,
+جامعة تيشك الدولية,Tishk International University,private,IQG11,,
+الجامعة اللبنانية الفرنسية,Lebanese French University,private,IQG11,,
+جامعة بيان,Bayan University,private,IQG11,,
+الجامعة الأمريكية في العراق - السليمانية,American University of Iraq - Sulaimani,private,IQG06,2007,
+جامعة كومار,Komar University of Science and Technology,private,IQG06,,
+جامعة جيهان - السليمانية,Cihan University-Sulaimaniya,private,IQG06,,
+جامعة نوروز,Nawroz University,private,IQG09,,
+الجامعة الأمريكية في كردستان,American University of Kurdistan,private,IQG09,2014,
+جامعة الإمام جعفر الصادق (ع),Imam Ja'afar Al-Sadiq University,government,IQG08,,
+جامعة الكرخ للعلوم,Al-Karkh University of Science,government,IQG08,,
+كلية الإمام الأعظم الجامعة,Al-Imam Al-Adham University College,government,IQG08,,
+جامعة كردستان - هولير,University of Kurdistan Hewler,government,IQG11,2006,
+جامعة الشطرة,University of Shatrah,government,IQG17,,
+جامعة الفراهيدي,Al-Farahidi University,private,IQG08,,
+جامعة أوروك,Uruk University,private,IQG08,,
+جامعة الشعب,Al-Shaab University,private,IQG08,,
+كلية المصطفى الجامعة,Al-Mustafa University College,private,IQG08,,
+كلية النخبة الجامعة,Al-Nukhba University College,private,IQG08,,
+كلية آشور الجامعة,Ashur University College,private,IQG08,,
+كلية الهادي الجامعة,Al-Hadi University College,private,IQG08,,
+جامعة المستقبل,Al-Mustaqbal University,private,IQG07,,
+كلية المعارف الجامعة,Al-Maarif University College,private,IQG01,,
+كلية القلم الجامعة,Al-Qalam University College,private,IQG13,,
+جامعة العين العراقية,Al-Ayen Iraqi University,private,IQG17,,
+كلية مزايا الجامعة,Mazaya University College,private,IQG17,,
+جامعة المعقل,Al-Maqal University,private,IQG02,,
+كلية الكنوز الجامعة,Al-Kunooze University College,private,IQG02,,
+كلية الطف الجامعة,Al-Taff University College,private,IQG12,,
+كلية الحسين الهندسية الجامعة,Al-Hussain University College,private,IQG12,,
+كلية المنارة الجامعة,Al-Manara College,private,IQG14,,
+كلية الحدباء الجامعة,Al-Hadbaa University College,private,IQG15,,
+كلية النور الجامعة,Al-Noor University College,private,IQG15,,
+جامعة جيهان - دهوك,Cihan University-Duhok,private,IQG09,,
+جامعة التنمية البشرية,University of Human Development,private,IQG06,,
+كلية الطب,College of Medicine,college,,,جامعة كربلاء
+كلية طب الأسنان,College of Dentistry,college,,,جامعة كربلاء
+كلية الصيدلة,College of Pharmacy,college,,,جامعة كربلاء
+كلية التمريض,College of Nursing,college,,,جامعة كربلاء
+كلية العلوم الطبية التطبيقية,College of Applied Medical Sciences,college,,,جامعة كربلاء
+كلية الهندسة,College of Engineering,college,,,جامعة كربلاء
+كلية العلوم,College of Science,college,,,جامعة كربلاء
+كلية علوم الحاسوب وتكنولوجيا المعلومات,College of Computer Science and IT,college,,,جامعة كربلاء
+كلية الزراعة,College of Agriculture,college,,,جامعة كربلاء
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة كربلاء
+كلية القانون,College of Law,college,,,جامعة كربلاء
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة كربلاء
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة كربلاء
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة كربلاء
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة كربلاء
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة كربلاء
+كلية العلوم السياحية,College of Tourism Sciences,college,,,جامعة كربلاء
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة كربلاء
+المعهد التقني - كربلاء,Technical Institute - Karbala,college,IQG12,,جامعة الفرات الأوسط التقنية
+كلية الطب,College of Medicine,college,,,جامعة العميد
+كلية طب الأسنان,College of Dentistry,college,,,جامعة العميد
+كلية الصيدلة,College of Pharmacy,college,,,جامعة العميد
+كلية التمريض,College of Nursing,college,,,جامعة العميد
+كلية التقنيات الصحية والطبية,College of Health and Medical Techniques,college,,,جامعة العميد
+كلية التربية الأساسية للبنات,College of Basic Education for Women,college,,,جامعة العميد
+كلية الطب,College of Medicine,college,,,جامعة وارث الأنبياء
+كلية طب الأسنان,College of Dentistry,college,,,جامعة وارث الأنبياء
+كلية الصيدلة,College of Pharmacy,college,,,جامعة وارث الأنبياء
+كلية التمريض,College of Nursing,college,,,جامعة وارث الأنبياء
+كلية الهندسة,College of Engineering,college,,,جامعة وارث الأنبياء
+كلية العلوم,College of Science,college,,,جامعة وارث الأنبياء
+كلية القانون,College of Law,college,,,جامعة وارث الأنبياء
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة وارث الأنبياء
+كلية الإعلام,College of Media,college,,,جامعة وارث الأنبياء
+كلية الصيدلة,College of Pharmacy,college,,,جامعة الزهراء للبنات
+كلية التقنيات الصحية والطبية,College of Health and Medical Techniques,college,,,جامعة الزهراء للبنات
+كلية التربية,College of Education,college,,,جامعة الزهراء للبنات
+كلية القانون,College of Law,college,,,جامعة الزهراء للبنات
+جامعة السبطين الدولية للعلوم الطبية,Al-Sibtayn International University of Medical Sciences,private,IQG12,,
+كلية الطب,College of Medicine,college,,,جامعة السبطين الدولية للعلوم الطبية
+كلية التمريض والقبالة,College of Nursing and Midwifery,college,,,جامعة السبطين الدولية للعلوم الطبية
+كلية التأهيل الطبي,College of Medical Rehabilitation,college,,,جامعة السبطين الدولية للعلوم الطبية
+كلية طب الأسنان,College of Dentistry,college,,,جامعة أهل البيت
+كلية الصيدلة,College of Pharmacy,college,,,جامعة أهل البيت
+كلية التقنيات الطبية والصحية,College of Medical and Health Techniques,college,,,جامعة أهل البيت
+كلية القانون,College of Law,college,,,جامعة أهل البيت
+كلية الآداب,College of Arts,college,,,جامعة أهل البيت
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة أهل البيت
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة أهل البيت
+كلية طب الأسنان,College of Dentistry,college,,,جامعة الصفوة
+كلية الصيدلة,College of Pharmacy,college,,,جامعة الصفوة
+كلية التمريض,College of Nursing,college,,,جامعة الصفوة
+كلية التقنيات الصحية والطبية,College of Health and Medical Techniques,college,,,جامعة الصفوة
+كلية الهندسة والتقنيات الهندسية,College of Engineering and Engineering Techniques,college,,,جامعة الصفوة
+كلية القانون,College of Law,college,,,جامعة الصفوة
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة الصفوة
+كلية العلوم,College of Science,college,,,جامعة الصفوة
+كلية الطب,College of Medicine,college,,,جامعة الكوفة
+كلية طب الأسنان,College of Dentistry,college,,,جامعة الكوفة
+كلية الصيدلة,College of Pharmacy,college,,,جامعة الكوفة
+كلية التمريض,College of Nursing,college,,,جامعة الكوفة
+كلية الهندسة,College of Engineering,college,,,جامعة الكوفة
+كلية العلوم,College of Science,college,,,جامعة الكوفة
+كلية علوم الحاسوب وتكنولوجيا المعلومات,College of Computer Science and IT,college,,,جامعة الكوفة
+كلية الزراعة,College of Agriculture,college,,,جامعة الكوفة
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة الكوفة
+كلية الفقه,College of Jurisprudence,college,,,جامعة الكوفة
+كلية القانون,College of Law,college,,,جامعة الكوفة
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة الكوفة
+كلية الآداب,College of Arts,college,,,جامعة الكوفة
+كلية التربية,College of Education,college,,,جامعة الكوفة
+كلية التربية للبنات,College of Education for Women,college,,,جامعة الكوفة
+كلية اللغات,College of Languages,college,,,جامعة الكوفة
+كلية التخطيط العمراني,College of Urban Planning,college,,,جامعة الكوفة
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة الكوفة
+كلية العلوم السياسية,College of Political Science,college,,,جامعة الكوفة
+كلية الطب,College of Medicine,college,,,جامعة جابر بن حيان الطبية
+كلية الصيدلة,College of Pharmacy,college,,,جامعة جابر بن حيان الطبية
+الكلية التقنية الهندسية - النجف,Engineering Technical College - Najaf,college,IQG04,,جامعة الفرات الأوسط التقنية
+الكلية التقنية الطبية - النجف,Medical Technical College - Najaf,college,IQG04,,جامعة الفرات الأوسط التقنية
+المعهد التقني - النجف,Technical Institute - Najaf,college,IQG04,,جامعة الفرات الأوسط التقنية
+كلية طب الأسنان,College of Dentistry,college,,,الجامعة الإسلامية
+كلية الصيدلة,College of Pharmacy,college,,,الجامعة الإسلامية
+كلية التقنيات الطبية والصحية,College of Medical and Health Techniques,college,,,الجامعة الإسلامية
+كلية القانون,College of Law,college,,,الجامعة الإسلامية
+كلية الإعلام,College of Media,college,,,الجامعة الإسلامية
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,الجامعة الإسلامية
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,الجامعة الإسلامية
+كلية طب الأسنان,College of Dentistry,college,,,جامعة الكفيل
+كلية الصيدلة,College of Pharmacy,college,,,جامعة الكفيل
+كلية التقنيات الطبية والصحية,College of Medical and Health Techniques,college,,,جامعة الكفيل
+كلية الهندسة التقنية,College of Technical Engineering,college,,,جامعة الكفيل
+كلية القانون,College of Law,college,,,جامعة الكفيل
+كلية الشريعة,College of Sharia,college,,,جامعة الكفيل
+كلية الإعلام,College of Media,college,,,جامعة الكفيل
+كلية الطب,College of Medicine,college,,,جامعة بابل
+كلية طب الأسنان,College of Dentistry,college,,,جامعة بابل
+كلية الصيدلة,College of Pharmacy,college,,,جامعة بابل
+كلية التمريض,College of Nursing,college,,,جامعة بابل
+كلية الهندسة,College of Engineering,college,,,جامعة بابل
+كلية هندسة المواد,College of Materials Engineering,college,,,جامعة بابل
+كلية تكنولوجيا المعلومات,College of Information Technology,college,,,جامعة بابل
+كلية العلوم,College of Science,college,,,جامعة بابل
+كلية العلوم للبنات,College of Science for Women,college,,,جامعة بابل
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة بابل
+كلية القانون,College of Law,college,,,جامعة بابل
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة بابل
+كلية الآداب,College of Arts,college,,,جامعة بابل
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة بابل
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة بابل
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة بابل
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة بابل
+كلية الفنون الجميلة,College of Fine Arts,college,,,جامعة بابل
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة بابل
+كلية الزراعة,College of Agriculture,college,,,جامعة القاسم الخضراء
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة القاسم الخضراء
+كلية علوم الأغذية,College of Food Sciences,college,,,جامعة القاسم الخضراء
+كلية البيئة,College of Environmental Sciences,college,,,جامعة القاسم الخضراء
+كلية التقانات الإحيائية,College of Biotechnology,college,,,جامعة القاسم الخضراء
+كلية الطب,College of Medicine,college,,,جامعة القاسم الخضراء
+كلية هندسة الموارد المائية,College of Water Resources Engineering,college,,,جامعة القاسم الخضراء
+الكلية التقنية - المسيب,Technical College - Al-Musayyib,college,IQG07,,جامعة الفرات الأوسط التقنية
+المعهد التقني - بابل,Technical Institute - Babil,college,IQG07,,جامعة الفرات الأوسط التقنية
+المعهد التقني - المسيب,Technical Institute - Al-Musayyib,college,IQG07,,جامعة الفرات الأوسط التقنية
+كلية طب الأسنان,College of Dentistry,college,,,جامعة المستقبل
+كلية الصيدلة,College of Pharmacy,college,,,جامعة المستقبل
+كلية التمريض,College of Nursing,college,,,جامعة المستقبل
+كلية التقنيات الصحية والطبية,College of Health and Medical Techniques,college,,,جامعة المستقبل
+كلية الهندسة والتقنيات الهندسية,College of Engineering and Engineering Techniques,college,,,جامعة المستقبل
+كلية القانون,College of Law,college,,,جامعة المستقبل
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة المستقبل
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة المستقبل
+كلية الآداب,College of Arts,college,,,جامعة المستقبل
+الجامعة الإسلامية - فرع بابل,The Islamic University - Babil Branch,private,IQG07,,الجامعة الإسلامية
+كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة - أقسام بابل,Imam Al-Kadhum College - Babil,private,IQG07,,كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة
+الكلية التقنية الهندسية - بغداد,Engineering Technical College - Baghdad,college,IQG08,,الجامعة التقنية الوسطى
+الكلية التقنية الطبية - بغداد,Medical Technical College - Baghdad,college,IQG08,,الجامعة التقنية الوسطى
+المعهد الطبي التقني - المنصور,Medical Technical Institute - Al-Mansour,college,IQG08,,الجامعة التقنية الوسطى
+معهد التكنولوجيا - بغداد,Institute of Technology - Baghdad,college,IQG08,,الجامعة التقنية الوسطى
+كلية الطب,College of Medicine,college,,,جامعة ابن سينا للعلوم الطبية والصيدلانية
+كلية طب الأسنان,College of Dentistry,college,,,جامعة ابن سينا للعلوم الطبية والصيدلانية
+كلية أصول الدين الجامعة,Usul Al-Din University College,private,IQG08,,
+جامعة الكفيل - فرع بغداد,University of Alkafeel - Baghdad Branch,private,IQG08,,جامعة الكفيل
+الجامعة الإسلامية - فرع بغداد,The Islamic University - Baghdad Branch,private,IQG08,,الجامعة الإسلامية
+جامعة المستقبل - فرع بغداد,Al-Mustaqbal University - Baghdad Branch,private,IQG08,,جامعة المستقبل
+كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة - أقسام الديوانية,Imam Al-Kadhum College - الديوانية,private,IQG05,,كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة
+كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة - أقسام المثنى,Imam Al-Kadhum College - المثنى,private,IQG03,,كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة
+كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة - أقسام ذي قار,Imam Al-Kadhum College - ذي قار,private,IQG17,,كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة
+كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة - أقسام واسط,Imam Al-Kadhum College - واسط,private,IQG18,,كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة
+كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة - أقسام ميسان,Imam Al-Kadhum College - ميسان,private,IQG14,,كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة
+كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة - أقسام ديالى,Imam Al-Kadhum College - ديالى,private,IQG10,,كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة
+كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة - أقسام كركوك,Imam Al-Kadhum College - كركوك,private,IQG13,,كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة
+كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة - أقسام نينوى,Imam Al-Kadhum College - نينوى,private,IQG15,,كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة
+كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة - أقسام صلاح الدين - بلد,Imam Al-Kadhum College - صلاح الدين - بلد,private,IQG16,,كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة
+كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة - أقسام الأنبار,Imam Al-Kadhum College - الأنبار,private,IQG01,,كلية الإمام الكاظم (ع) للعلوم الإسلامية الجامعة
+كلية الإمام الأعظم الجامعة - أقسام سامراء,Imam Al-Adham College - Samarra,government,IQG16,,كلية الإمام الأعظم الجامعة
+كلية الإمام الأعظم الجامعة - أقسام تكريت,Imam Al-Adham College - Tikrit,government,IQG16,,كلية الإمام الأعظم الجامعة
+كلية الإمام الأعظم الجامعة - أقسام الرمادي,Imam Al-Adham College - Ramadi,government,IQG01,,كلية الإمام الأعظم الجامعة
+كلية الإمام الأعظم الجامعة - أقسام الفلوجة,Imam Al-Adham College - Fallujah,government,IQG01,,كلية الإمام الأعظم الجامعة
+كلية الطب,College of Medicine,college,,,جامعة البصرة
+كلية طب الأسنان,College of Dentistry,college,,,جامعة البصرة
+كلية الصيدلة,College of Pharmacy,college,,,جامعة البصرة
+كلية التمريض,College of Nursing,college,,,جامعة البصرة
+كلية الهندسة,College of Engineering,college,,,جامعة البصرة
+كلية العلوم,College of Science,college,,,جامعة البصرة
+كلية علوم الحاسوب وتكنولوجيا المعلومات,College of Computer Science and IT,college,,,جامعة البصرة
+كلية الزراعة,College of Agriculture,college,,,جامعة البصرة
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة البصرة
+كلية القانون,College of Law,college,,,جامعة البصرة
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة البصرة
+كلية الآداب,College of Arts,college,,,جامعة البصرة
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة البصرة
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة البصرة
+كلية التربية للبنات,College of Education for Women,college,,,جامعة البصرة
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة البصرة
+كلية الفنون الجميلة,College of Fine Arts,college,,,جامعة البصرة
+كلية العلوم السياسية,College of Political Science,college,,,جامعة البصرة
+كلية الدراسات البحرية,College of Marine Studies,college,,,جامعة البصرة
+كلية علوم البحار,College of Marine Science,college,,,جامعة البصرة
+كلية هندسة النفط والغاز,College of Oil and Gas Engineering,college,,,جامعة البصرة للنفط والغاز
+كلية الإدارة الصناعية للنفط والغاز,College of Industrial Management of Oil and Gas,college,,,جامعة البصرة للنفط والغاز
+الكلية التقنية الهندسية - البصرة,Engineering Technical College - Basra,college,IQG02,,الجامعة التقنية الجنوبية
+الكلية التقنية الإدارية - البصرة,Administrative Technical College - Basra,college,IQG02,,الجامعة التقنية الجنوبية
+المعهد التقني - البصرة,Technical Institute - Basra,college,IQG02,,الجامعة التقنية الجنوبية
+المعهد التقني - القرنة,Technical Institute - Al-Qurna,college,IQG02,,الجامعة التقنية الجنوبية
+كلية طب الأسنان,College of Dentistry,college,,,جامعة المعقل
+كلية الصيدلة,College of Pharmacy,college,,,جامعة المعقل
+كلية التمريض,College of Nursing,college,,,جامعة المعقل
+كلية الهندسة,College of Engineering,college,,,جامعة المعقل
+كلية تكنولوجيا المعلومات,College of Information Technology,college,,,جامعة المعقل
+كلية القانون,College of Law,college,,,جامعة المعقل
+كلية الآداب,College of Arts,college,,,جامعة المعقل
+كلية العراق الجامعة,Iraq University College,private,IQG02,,
+كلية البصرة الجامعة للعلوم والتكنولوجيا,Basrah University College of Science and Technology,private,IQG02,,
+كلية الطب,College of Medicine,college,,,جامعة ميسان
+كلية الصيدلة,College of Pharmacy,college,,,جامعة ميسان
+كلية التمريض,College of Nursing,college,,,جامعة ميسان
+كلية الهندسة,College of Engineering,college,,,جامعة ميسان
+كلية العلوم,College of Science,college,,,جامعة ميسان
+كلية الزراعة,College of Agriculture,college,,,جامعة ميسان
+كلية القانون,College of Law,college,,,جامعة ميسان
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة ميسان
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة ميسان
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة ميسان
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة ميسان
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة ميسان
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة ميسان
+الكلية التقنية - العمارة,Technical College - Amarah,college,IQG14,,الجامعة التقنية الجنوبية
+المعهد التقني - العمارة,Technical Institute - Amarah,college,IQG14,,الجامعة التقنية الجنوبية
+كلية طب الأسنان,College of Dentistry,college,,,كلية المنارة الجامعة
+كلية الصيدلة,College of Pharmacy,college,,,كلية المنارة الجامعة
+كلية التمريض,College of Nursing,college,,,كلية المنارة الجامعة
+كلية التقنيات الصحية والطبية,College of Health and Medical Techniques,college,,,كلية المنارة الجامعة
+كلية القانون,College of Law,college,,,كلية المنارة الجامعة
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,كلية المنارة الجامعة
+كلية الطب,College of Medicine,college,,,جامعة المثنى
+كلية التمريض,College of Nursing,college,,,جامعة المثنى
+كلية العلوم الطبية التطبيقية,College of Applied Medical Sciences,college,,,جامعة المثنى
+كلية الهندسة,College of Engineering,college,,,جامعة المثنى
+كلية العلوم,College of Science,college,,,جامعة المثنى
+كلية الزراعة,College of Agriculture,college,,,جامعة المثنى
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة المثنى
+كلية القانون,College of Law,college,,,جامعة المثنى
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة المثنى
+كلية الآداب,College of Arts,college,,,جامعة المثنى
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة المثنى
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة المثنى
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة المثنى
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة المثنى
+المعهد التقني - السماوة,Technical Institute - Samawah,college,IQG03,,جامعة الفرات الأوسط التقنية
+المعهد التقني - الرميثة,Technical Institute - Rumaitha,college,IQG03,,جامعة الفرات الأوسط التقنية
+جامعة ساوه,Sawa University,private,IQG03,,
+كلية طب الأسنان,College of Dentistry,college,,,جامعة ساوه
+كلية الصيدلة,College of Pharmacy,college,,,جامعة ساوه
+كلية التمريض,College of Nursing,college,,,جامعة ساوه
+كلية التقنيات الصحية والطبية,College of Health and Medical Techniques,college,,,جامعة ساوه
+كلية الهندسة والتقنيات الهندسية,College of Engineering and Engineering Techniques,college,,,جامعة ساوه
+كلية القانون,College of Law,college,,,جامعة ساوه
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة ساوه
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة ساوه
+كلية التربية,College of Education,college,,,جامعة ساوه
+كلية الطب,College of Medicine,college,,,جامعة ذي قار
+كلية طب الأسنان,College of Dentistry,college,,,جامعة ذي قار
+كلية الصيدلة,College of Pharmacy,college,,,جامعة ذي قار
+كلية التمريض,College of Nursing,college,,,جامعة ذي قار
+كلية الهندسة,College of Engineering,college,,,جامعة ذي قار
+كلية العلوم,College of Science,college,,,جامعة ذي قار
+كلية تكنولوجيا المعلومات,College of Information Technology,college,,,جامعة ذي قار
+كلية الزراعة والأهوار,College of Agriculture and Marshes,college,,,جامعة ذي قار
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة ذي قار
+كلية القانون,College of Law,college,,,جامعة ذي قار
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة ذي قار
+كلية الآداب,College of Arts,college,,,جامعة ذي قار
+كلية الإعلام,College of Media,college,,,جامعة ذي قار
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة ذي قار
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة ذي قار
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة ذي قار
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة ذي قار
+كلية العلوم السياحية,College of Tourism Sciences,college,,,جامعة ذي قار
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة ذي قار
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة الشطرة
+كلية الهندسة,College of Engineering,college,,,جامعة الشطرة
+كلية التربية,College of Education,college,,,جامعة الشطرة
+كلية العلوم الحياتية,College of Biological Sciences,college,,,جامعة الشطرة
+الكلية التقنية - الناصرية,Technical College - Nasiriyah,college,IQG17,,الجامعة التقنية الجنوبية
+المعهد التقني - الناصرية,Technical Institute - Nasiriyah,college,IQG17,,الجامعة التقنية الجنوبية
+المعهد التقني - الشطرة,Technical Institute - Shatrah,college,IQG17,,الجامعة التقنية الجنوبية
+كلية الطب,College of Medicine,college,,,جامعة العين العراقية
+كلية طب الأسنان,College of Dentistry,college,,,جامعة العين العراقية
+كلية الصيدلة,College of Pharmacy,college,,,جامعة العين العراقية
+كلية التقنيات الصحية والطبية,College of Health and Medical Techniques,college,,,جامعة العين العراقية
+كلية هندسة النفط,College of Petroleum Engineering,college,,,جامعة العين العراقية
+كلية الهندسة التقنية,College of Technical Engineering,college,,,جامعة العين العراقية
+كلية القانون,College of Law,college,,,جامعة العين العراقية
+كلية الطب,College of Medicine,college,,,جامعة واسط
+كلية طب الأسنان,College of Dentistry,college,,,جامعة واسط
+كلية الصيدلة,College of Pharmacy,college,,,جامعة واسط
+كلية التمريض,College of Nursing,college,,,جامعة واسط
+كلية الهندسة,College of Engineering,college,,,جامعة واسط
+كلية العلوم,College of Science,college,,,جامعة واسط
+كلية علوم الحاسوب وتكنولوجيا المعلومات,College of Computer Science and IT,college,,,جامعة واسط
+كلية الزراعة,College of Agriculture,college,,,جامعة واسط
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة واسط
+كلية القانون,College of Law,college,,,جامعة واسط
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة واسط
+كلية الآداب,College of Arts,college,,,جامعة واسط
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة واسط
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة واسط
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة واسط
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة واسط
+كلية الفنون الجميلة,College of Fine Arts,college,,,جامعة واسط
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة واسط
+المعهد التقني - الكوت,Technical Institute - Kut,college,IQG18,,الجامعة التقنية الوسطى
+المعهد التقني - الصويرة,Technical Institute - Suwaira,college,IQG18,,الجامعة التقنية الوسطى
+كلية الكوت الجامعة - فرع العزيزية,Al-Kut University College - Aziziyah Branch,private,IQG18,,كلية الكوت الجامعة
+كلية الطب,College of Medicine,college,,,جامعة ديالى
+كلية طب الأسنان,College of Dentistry,college,,,جامعة ديالى
+كلية الصيدلة,College of Pharmacy,college,,,جامعة ديالى
+كلية التمريض,College of Nursing,college,,,جامعة ديالى
+كلية الهندسة,College of Engineering,college,,,جامعة ديالى
+كلية العلوم,College of Science,college,,,جامعة ديالى
+كلية علوم الحاسوب وتكنولوجيا المعلومات,College of Computer Science and IT,college,,,جامعة ديالى
+كلية الزراعة,College of Agriculture,college,,,جامعة ديالى
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة ديالى
+كلية القانون والعلوم السياسية,College of Law and Political Science,college,,,جامعة ديالى
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة ديالى
+كلية الآداب,College of Arts,college,,,جامعة ديالى
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة ديالى
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة ديالى
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة ديالى
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة ديالى
+كلية الفنون الجميلة,College of Fine Arts,college,,,جامعة ديالى
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة ديالى
+المعهد التقني - بعقوبة,Technical Institute - Baqubah,college,IQG10,,الجامعة التقنية الوسطى
+المعهد التقني - بلدروز,Technical Institute - Balad Ruz,college,IQG10,,الجامعة التقنية الوسطى
+جامعة دجلة - فرع ديالى,Dijlah University - Diyala Branch,private,IQG10,,جامعة دجلة
+كلية الفارابي الجامعة - فرع ديالى,Al-Farabi University College - Diyala Branch,private,IQG10,,كلية الفارابي الجامعة
+كلية الطب,College of Medicine,college,,,جامعة دهوك
+كلية طب الأسنان,College of Dentistry,college,,,جامعة دهوك
+كلية الصيدلة,College of Pharmacy,college,,,جامعة دهوك
+كلية التمريض,College of Nursing,college,,,جامعة دهوك
+كلية العلوم الصحية,College of Health Sciences,college,,,جامعة دهوك
+كلية الهندسة,College of Engineering,college,,,جامعة دهوك
+كلية العلوم,College of Science,college,,,جامعة دهوك
+كلية التخطيط المكاني,College of Spatial Planning,college,,,جامعة دهوك
+كلية العلوم الزراعية,College of Agricultural Sciences,college,,,جامعة دهوك
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة دهوك
+كلية القانون,College of Law,college,,,جامعة دهوك
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة دهوك
+كلية الآداب,College of Arts,college,,,جامعة دهوك
+كلية اللغات,College of Languages,college,,,جامعة دهوك
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة دهوك
+الكلية التقنية الهندسية - دهوك,Technical College of Engineering - Duhok,college,IQG09,,جامعة دهوك التقنية
+الكلية التقنية الإدارية - دهوك,Technical College of Administration - Duhok,college,IQG09,,جامعة دهوك التقنية
+الكلية التقنية الصحية - دهوك,Technical College of Health - Duhok,college,IQG09,,جامعة دهوك التقنية
+المعهد التقني - دهوك,Technical Institute - Duhok,college,IQG09,,جامعة دهوك التقنية
+المعهد التقني - زاخو,Technical Institute - Zakho,college,IQG09,,جامعة دهوك التقنية
+المعهد التقني - عقرة,Technical Institute - Akre,college,IQG09,,جامعة دهوك التقنية
+المعهد التقني - العمادية,Technical Institute - Amedi,college,IQG09,,جامعة دهوك التقنية
+المعهد التقني - بردرش,Technical Institute - Bardarash,college,IQG09,,جامعة دهوك التقنية
+كلية الطب,College of Medicine,college,,,جامعة زاخو
+كلية الهندسة,College of Engineering,college,,,جامعة زاخو
+كلية العلوم,College of Science,college,,,جامعة زاخو
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة زاخو
+كلية التربية,College of Education,college,,,جامعة زاخو
+كلية القانون والسياسة,College of Law and Politics,college,,,جامعة نوروز
+كلية الهندسة,College of Engineering,college,,,جامعة نوروز
+كلية العلوم,College of Science,college,,,جامعة نوروز
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة نوروز
+كلية اللغات,College of Languages,college,,,جامعة نوروز
+كلية الهندسة,College of Engineering,college,,,جامعة صلاح الدين
+كلية العلوم,College of Science,college,,,جامعة صلاح الدين
+كلية الزراعة,College of Agriculture,college,,,جامعة صلاح الدين
+كلية علوم الحاسوب وتكنولوجيا المعلومات,College of Computer Science and IT,college,,,جامعة صلاح الدين
+كلية القانون,College of Law,college,,,جامعة صلاح الدين
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة صلاح الدين
+كلية اللغات,College of Languages,college,,,جامعة صلاح الدين
+كلية الآداب,College of Arts,college,,,جامعة صلاح الدين
+كلية التربية,College of Education,college,,,جامعة صلاح الدين
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة صلاح الدين
+كلية الفنون الجميلة,College of Fine Arts,college,,,جامعة صلاح الدين
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة صلاح الدين
+كلية الطب,College of Medicine,college,,,جامعة هولير الطبية
+كلية طب الأسنان,College of Dentistry,college,,,جامعة هولير الطبية
+كلية الصيدلة,College of Pharmacy,college,,,جامعة هولير الطبية
+كلية التمريض,College of Nursing,college,,,جامعة هولير الطبية
+كلية العلوم الصحية,College of Health Sciences,college,,,جامعة هولير الطبية
+الكلية التقنية الهندسية - أربيل,Erbil Technical Engineering College,college,IQG11,,جامعة أربيل التقنية
+الكلية التقنية الإدارية - أربيل,Erbil Technical Administrative College,college,IQG11,,جامعة أربيل التقنية
+الكلية التقنية الطبية والصحية - أربيل,Erbil Technical Health and Medical College,college,IQG11,,جامعة أربيل التقنية
+المعهد التقني - أربيل,Erbil Technical Institute,college,IQG11,,جامعة أربيل التقنية
+المعهد التقني - شقلاوة,Shaqlawa Technical Institute,college,IQG11,,جامعة أربيل التقنية
+المعهد التقني - سوران,Soran Technical Institute,college,IQG11,,جامعة أربيل التقنية
+المعهد التقني - كويه,Koya Technical Institute,college,IQG11,,جامعة أربيل التقنية
+المعهد التقني الطبي - أربيل,Erbil Medical Technical Institute,college,IQG11,,جامعة أربيل التقنية
+كلية الهندسة,College of Engineering,college,,,جامعة كويه
+كلية الطب,College of Medicine,college,,,جامعة كويه
+كلية العلوم والصحة,College of Science and Health,college,,,جامعة كويه
+كلية التربية,College of Education,college,,,جامعة كويه
+كلية العلوم الإنسانية والاجتماعية,College of Humanities and Social Sciences,college,,,جامعة كويه
+كلية العلوم,College of Science,college,,,جامعة سوران
+كلية الهندسة,College of Engineering,college,,,جامعة سوران
+كلية القانون والعلوم السياسية,College of Law and Political Science,college,,,جامعة سوران
+كلية الآداب,College of Arts,college,,,جامعة سوران
+كلية التربية,College of Education,college,,,جامعة سوران
+كلية طب الأسنان,College of Dentistry,college,,,جامعة تيشك الدولية
+كلية الصيدلة,College of Pharmacy,college,,,جامعة تيشك الدولية
+كلية الهندسة,College of Engineering,college,,,جامعة تيشك الدولية
+كلية العلوم,College of Science,college,,,جامعة تيشك الدولية
+كلية القانون,College of Law,college,,,جامعة تيشك الدولية
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة تيشك الدولية
+كلية التربية,College of Education,college,,,جامعة تيشك الدولية
+جامعة نولج,Knowledge University,private,IQG11,,
+الجامعة الكاثوليكية في أربيل,Catholic University in Erbil,private,IQG11,,
+جامعة أربيل الدولية,Erbil International University,private,IQG11,,
+كلية القلعة الجامعة للدراسات الدينية,Qalaa University College,college,,,جامعة جيهان - أربيل
+كلية الطب,College of Medicine,college,,,جامعة السليمانية
+كلية طب الأسنان,College of Dentistry,college,,,جامعة السليمانية
+كلية الصيدلة,College of Pharmacy,college,,,جامعة السليمانية
+كلية التمريض,College of Nursing,college,,,جامعة السليمانية
+كلية العلوم الطبية التطبيقية,College of Applied Medical Sciences,college,,,جامعة السليمانية
+كلية الهندسة,College of Engineering,college,,,جامعة السليمانية
+كلية العلوم,College of Science,college,,,جامعة السليمانية
+كلية علوم الحاسوب وتكنولوجيا المعلومات,College of Computer Science and IT,college,,,جامعة السليمانية
+كلية العلوم الزراعية,College of Agricultural Sciences,college,,,جامعة السليمانية
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة السليمانية
+كلية القانون والسياسة,College of Law and Politics,college,,,جامعة السليمانية
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة السليمانية
+كلية اللغات,College of Languages,college,,,جامعة السليمانية
+كلية الآداب,College of Arts,college,,,جامعة السليمانية
+كلية التربية,College of Education,college,,,جامعة السليمانية
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة السليمانية
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة السليمانية
+كلية الفنون الجميلة,College of Fine Arts,college,,,جامعة السليمانية
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة السليمانية
+الكلية التقنية الهندسية - السليمانية,Sulaimani Technical Engineering College,college,IQG06,,جامعة السليمانية التقنية
+الكلية التقنية الإدارية - السليمانية,Sulaimani Technical Administrative College,college,IQG06,,جامعة السليمانية التقنية
+الكلية التقنية الصحية والطبية - السليمانية,Sulaimani Technical Health and Medical College,college,IQG06,,جامعة السليمانية التقنية
+الكلية التقنية - حلبجة,Halabja Technical College,college,IQG06,,جامعة السليمانية التقنية
+المعهد التقني - السليمانية,Technical Institute - Sulaimani,college,IQG06,,جامعة السليمانية التقنية
+المعهد التقني - دربندخان,Technical Institute - Darbandikhan,college,IQG06,,جامعة السليمانية التقنية
+المعهد التقني - دوكان,Technical Institute - Dukan,college,IQG06,,جامعة السليمانية التقنية
+المعهد التقني - كلار,Technical Institute - Kalar,college,IQG06,,جامعة السليمانية التقنية
+المعهد التقني - جمجمال,Technical Institute - Chamchamal,college,IQG06,,جامعة السليمانية التقنية
+المعهد التقني - بنجوين,Technical Institute - Penjwen,college,IQG06,,جامعة السليمانية التقنية
+كلية الطب,College of Medicine,college,,,جامعة كرميان
+كلية التربية,College of Education,college,,,جامعة كرميان
+كلية القانون والسياسة,College of Law and Politics,college,,,جامعة كرميان
+كلية العلوم الزراعية,College of Agricultural Sciences,college,,,جامعة كرميان
+كلية اللغات,College of Languages,college,,,جامعة كرميان
+كلية التمريض,College of Nursing,college,,,جامعة رابرين
+كلية العلوم,College of Science,college,,,جامعة رابرين
+كلية الهندسة,College of Engineering,college,,,جامعة رابرين
+كلية التربية,College of Education,college,,,جامعة رابرين
+كلية العلوم الإنسانية,College of Humanities,college,,,جامعة رابرين
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة رابرين
+كلية العلوم,College of Science,college,,,جامعة حلبجة
+كلية الهندسة,College of Engineering,college,,,جامعة حلبجة
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة حلبجة
+كلية العلوم الإنسانية,College of Humanities,college,,,جامعة حلبجة
+كلية طب الأسنان,College of Dentistry,college,,,جامعة كومار
+كلية الصيدلة,College of Pharmacy,college,,,جامعة كومار
+كلية التمريض,College of Nursing,college,,,جامعة كومار
+كلية الهندسة,College of Engineering,college,,,جامعة كومار
+كلية إدارة الأعمال,College of Business Administration,college,,,جامعة كومار
+جامعة قيوان الدولية,Qaiwan International University,private,IQG06,,
+كلية الطب,College of Medicine,college,,,جامعة كركوك
+كلية طب الأسنان,College of Dentistry,college,,,جامعة كركوك
+كلية الصيدلة,College of Pharmacy,college,,,جامعة كركوك
+كلية التمريض,College of Nursing,college,,,جامعة كركوك
+كلية الهندسة,College of Engineering,college,,,جامعة كركوك
+كلية العلوم,College of Science,college,,,جامعة كركوك
+كلية علوم الحاسوب وتكنولوجيا المعلومات,College of Computer Science and IT,college,,,جامعة كركوك
+كلية الزراعة,College of Agriculture,college,,,جامعة كركوك
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة كركوك
+كلية القانون والعلوم السياسية,College of Law and Political Science,college,,,جامعة كركوك
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة كركوك
+كلية الآداب,College of Arts,college,,,جامعة كركوك
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة كركوك
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة كركوك
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة كركوك
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة كركوك
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة كركوك
+كلية التربية - الحويجة,College of Education - Hawija,college,IQG13,,جامعة كركوك
+الكلية التقنية - كركوك,Technical College - Kirkuk,college,IQG13,,الجامعة التقنية الشمالية
+المعهد التقني - كركوك,Technical Institute - Kirkuk,college,IQG13,,الجامعة التقنية الشمالية
+المعهد التقني - الحويجة,Technical Institute - Hawija,college,IQG13,,الجامعة التقنية الشمالية
+كلية الطب,College of Medicine,college,,,جامعة الموصل
+كلية طب الأسنان,College of Dentistry,college,,,جامعة الموصل
+كلية الصيدلة,College of Pharmacy,college,,,جامعة الموصل
+كلية التمريض,College of Nursing,college,,,جامعة الموصل
+كلية العلوم الطبية التطبيقية,College of Applied Medical Sciences,college,,,جامعة الموصل
+كلية الهندسة,College of Engineering,college,,,جامعة الموصل
+كلية العلوم,College of Science,college,,,جامعة الموصل
+كلية علوم الحاسوب وتكنولوجيا المعلومات,College of Computer Science and IT,college,,,جامعة الموصل
+كلية علوم البيئة وتقاناتها,College of Environmental Sciences,college,,,جامعة الموصل
+كلية العلوم السياحية,College of Tourism Sciences,college,,,جامعة الموصل
+كلية الزراعة والغابات,College of Agriculture and Forestry,college,,,جامعة الموصل
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة الموصل
+كلية الحقوق,College of Law,college,,,جامعة الموصل
+كلية العلوم السياسية,College of Political Science,college,,,جامعة الموصل
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة الموصل
+كلية الآداب,College of Arts,college,,,جامعة الموصل
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة الموصل
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة الموصل
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة الموصل
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة الموصل
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة الموصل
+كلية الفنون الجميلة,College of Fine Arts,college,,,جامعة الموصل
+كلية الطب,College of Medicine,college,,,جامعة نينوى
+كلية هندسة الإلكترونيات,College of Electronics Engineering,college,,,جامعة نينوى
+كلية تكنولوجيا المعلومات,College of Information Technology,college,,,جامعة نينوى
+كلية الصيدلة,College of Pharmacy,college,,,جامعة نينوى
+كلية القانون,College of Law,college,,,جامعة نينوى
+كلية التمريض,College of Nursing,college,,,جامعة نينوى
+كلية التربية,College of Education,college,,,جامعة الحمدانية
+كلية العلوم,College of Science,college,,,جامعة الحمدانية
+كلية التمريض,College of Nursing,college,,,جامعة تلعفر
+كلية الزراعة,College of Agriculture,college,,,جامعة تلعفر
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة تلعفر
+الكلية التقنية الهندسية - الموصل,Engineering Technical College - Mosul,college,IQG15,,الجامعة التقنية الشمالية
+الكلية التقنية الإدارية - الموصل,Administrative Technical College - Mosul,college,IQG15,,الجامعة التقنية الشمالية
+المعهد التقني - الموصل,Technical Institute - Mosul,college,IQG15,,الجامعة التقنية الشمالية
+كلية الطب,College of Medicine,college,,,جامعة تكريت
+كلية طب الأسنان,College of Dentistry,college,,,جامعة تكريت
+كلية الصيدلة,College of Pharmacy,college,,,جامعة تكريت
+كلية التمريض,College of Nursing,college,,,جامعة تكريت
+كلية الهندسة,College of Engineering,college,,,جامعة تكريت
+كلية هندسة العمليات النفطية,College of Petroleum Processes Engineering,college,,,جامعة تكريت
+كلية العلوم,College of Science,college,,,جامعة تكريت
+كلية علوم الحاسوب وتكنولوجيا المعلومات,College of Computer Science and IT,college,,,جامعة تكريت
+كلية الزراعة,College of Agriculture,college,,,جامعة تكريت
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة تكريت
+كلية الحقوق,College of Law,college,,,جامعة تكريت
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة تكريت
+كلية الآداب,College of Arts,college,,,جامعة تكريت
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة تكريت
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة تكريت
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة تكريت
+كلية التربية للبنات,College of Education for Women,college,,,جامعة تكريت
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة تكريت
+كلية العلوم السياسية,College of Political Science,college,,,جامعة تكريت
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة تكريت
+كلية التربية - طوزخورماتو,College of Education - Tuz Khurmatu,college,IQG16,,جامعة تكريت
+كلية الآثار - الشرقاط,College of Archaeology - Shirqat,college,IQG16,,جامعة تكريت
+كلية الطب,College of Medicine,college,,,جامعة سامراء
+كلية الهندسة,College of Engineering,college,,,جامعة سامراء
+كلية العلوم,College of Science,college,,,جامعة سامراء
+كلية العلوم التطبيقية,College of Applied Sciences,college,,,جامعة سامراء
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة سامراء
+كلية التربية,College of Education,college,,,جامعة سامراء
+كلية الآثار,College of Archaeology,college,,,جامعة سامراء
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة سامراء
+المعهد التقني - الدور,Technical Institute - Al-Dour,college,IQG16,,الجامعة التقنية الشمالية
+المعهد التقني - الشرقاط,Technical Institute - Shirqat,college,IQG16,,الجامعة التقنية الشمالية
+كلية الطب,College of Medicine,college,,,جامعة الأنبار
+كلية طب الأسنان,College of Dentistry,college,,,جامعة الأنبار
+كلية الصيدلة,College of Pharmacy,college,,,جامعة الأنبار
+كلية التمريض,College of Nursing,college,,,جامعة الأنبار
+كلية الهندسة,College of Engineering,college,,,جامعة الأنبار
+كلية العلوم,College of Science,college,,,جامعة الأنبار
+كلية علوم الحاسوب وتكنولوجيا المعلومات,College of Computer Science and IT,college,,,جامعة الأنبار
+كلية الزراعة,College of Agriculture,college,,,جامعة الأنبار
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة الأنبار
+كلية القانون والعلوم السياسية,College of Law and Political Science,college,,,جامعة الأنبار
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة الأنبار
+كلية الآداب,College of Arts,college,,,جامعة الأنبار
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة الأنبار
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة الأنبار
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة الأنبار
+كلية التربية للبنات,College of Education for Women,college,,,جامعة الأنبار
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة الأنبار
+كلية التربية - القائم,College of Education - Al-Qaim,college,IQG01,,جامعة الأنبار
+كلية التربية البدنية وعلوم الرياضة - حديثة,College of Physical Education - Haditha,college,IQG01,,جامعة الأنبار
+كلية الطب,College of Medicine,college,,,جامعة الفلوجة
+كلية الصيدلة,College of Pharmacy,college,,,جامعة الفلوجة
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة الفلوجة
+كلية العلوم التطبيقية,College of Applied Sciences,college,,,جامعة الفلوجة
+كلية الهندسة,College of Engineering,college,,,جامعة الفلوجة
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة الفلوجة
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة الفلوجة
+كلية القانون,College of Law,college,,,جامعة الفلوجة
+المعهد التقني - الرمادي,Technical Institute - Ramadi,college,IQG01,,الجامعة التقنية الوسطى
+المعهد التقني - الفلوجة,Technical Institute - Fallujah,college,IQG01,,الجامعة التقنية الوسطى
+المعهد التقني - الصقلاوية,Technical Institute - Saqlawiyah,college,IQG01,,الجامعة التقنية الوسطى
+كلية الهدى الجامعة,Al-Huda University College,private,IQG01,,
+كلية الطب,College of Medicine,college,,,جامعة القادسية
+كلية طب الأسنان,College of Dentistry,college,,,جامعة القادسية
+كلية الصيدلة,College of Pharmacy,college,,,جامعة القادسية
+كلية التمريض,College of Nursing,college,,,جامعة القادسية
+كلية الهندسة,College of Engineering,college,,,جامعة القادسية
+كلية العلوم,College of Science,college,,,جامعة القادسية
+كلية علوم الحاسوب وتكنولوجيا المعلومات,College of Computer Science and IT,college,,,جامعة القادسية
+كلية الزراعة,College of Agriculture,college,,,جامعة القادسية
+كلية الطب البيطري,College of Veterinary Medicine,college,,,جامعة القادسية
+كلية القانون,College of Law,college,,,جامعة القادسية
+كلية الإدارة والاقتصاد,College of Administration and Economics,college,,,جامعة القادسية
+كلية الآداب,College of Arts,college,,,جامعة القادسية
+كلية التربية للعلوم الإنسانية,College of Education for Humanities,college,,,جامعة القادسية
+كلية التربية للعلوم الصرفة,College of Education for Pure Sciences,college,,,جامعة القادسية
+كلية التربية الأساسية,College of Basic Education,college,,,جامعة القادسية
+كلية العلوم الإسلامية,College of Islamic Sciences,college,,,جامعة القادسية
+كلية التربية البدنية وعلوم الرياضة,College of Physical Education and Sports Sciences,college,,,جامعة القادسية
+المعهد التقني - الديوانية,Technical Institute - Diwaniyah,college,IQG05,,جامعة الفرات الأوسط التقنية
+جامعة الإمام جعفر الصادق (ع) - فرع الديوانية,Imam Jaafar Al-Sadiq University - Diwaniyah Branch,government,IQG05,,جامعة الإمام جعفر الصادق (ع)

@@ -5,6 +5,7 @@ from django.test import TestCase
 from django.utils import timezone
 
 from apps.organisation import services as organisation_services
+from apps.organisation.tests import seated  # بيانات تجهيز: انتماء قبل التكليف
 from apps.organisation.models import OrganisationUnit, Position, PositionAssignment
 
 from .. import engine, services
@@ -85,7 +86,7 @@ class AssignmentConditionTests(EngineFixture, TestCase):
         self.dean = self.seat()
 
     def assign(self):
-        return organisation_services.assign_position(actor=self.user, profile=self.sara, position=self.dean,
+        return seated(actor=self.user, profile=self.sara, position=self.dean,
                                                      start_date=timezone.localdate(), assignment_type=PositionAssignment.Type.ACTING)
 
     def test_a_condition_on_the_assignment_type_cannot_pass_even_for_an_acting_request_a_default_would_hide(self):
@@ -134,7 +135,7 @@ class AssignmentInputTests(EngineFixture, TestCase):
         return engine.can_assign_position(self.user, self.sara, self.dean, **inputs)
 
     def assign(self, assignment_type, **dates):
-        return organisation_services.assign_position(
+        return seated(
             actor=self.user, profile=self.sara, position=self.dean, assignment_type=assignment_type,
             start_date=dates.pop("start_date", self.start), **dates,
         )
@@ -200,7 +201,7 @@ class AssignmentInputTests(EngineFixture, TestCase):
         condition = self.condition(STATE, field="assignment_type", allowed=["ACTING"])
         self.give([ASSIGN, CHANGE_ASSIGNMENT], conditions=[condition])
         acting = self.assign(PositionAssignment.Type.ACTING, end_date=self.start)
-        regular = organisation_services.assign_position(actor=SETUP, profile=self.ali, position=self.dean, start_date=self.start + datetime.timedelta(days=1))
+        regular = seated(actor=SETUP, profile=self.ali, position=self.dean, start_date=self.start + datetime.timedelta(days=1))
         listed = set(engine.scope_queryset(self.user, CHANGE_ASSIGNMENT, PositionAssignment.objects.all()))
         for row, requested in ((acting, "ACTING"), (regular, "REGULAR")):
             with self.subTest(row=requested):

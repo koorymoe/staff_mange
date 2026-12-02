@@ -1,0 +1,5 @@
+.panel { composes: panel from "../home.module.css"; }
+.sectionTitle { composes: sectionTitle from "../home.module.css"; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: var(--dk-ink-0a3625); }
+.secondaryButton { composes: secondaryButton from "../home.module.css"; border-radius: 999px; border: 1px solid var(--dk-line-e6dcc4); background: var(--dk-paint-fffdf8); color: var(--dk-ink-1f2a20); font-weight: 800;
+  padding: 7px 16px; box-shadow: 0 2px 8px rgba(60,50,20,.05); }
+.secondaryButton:hover { background: var(--dk-paint-f6f0e1); }

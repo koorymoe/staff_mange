@@ -514,7 +514,7 @@ that needs it.
 ## 8. Position assignments
 ## 8. التكليفات الوظيفية
 
-`PositionAssignment`: a person (`accounts.Profile`) holds a position at a **seat** — the position in a unit — for an
+`PositionAssignment`: a person (`profile.Profile`) holds a position at a **seat** — the position in a unit — for an
 inclusive period (an empty end is open-ended); a person may hold any number at once. The seat's unit is the position's
 own unit, or the unit given for a general position with none. Ending sets the end date and keeps the row; cancelling
 (`is_active=False`, with a reason) is for one recorded in error. All writes go through `assign_position()`,

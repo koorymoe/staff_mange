@@ -1,0 +1,43 @@
+from django.urls import path
+
+from .views import (
+    ActionView,
+    AssignmentsView,
+    AssignmentView,
+    AttachmentFileView,
+    AttachmentsView,
+    DashboardView,
+    LinkSearchView,
+    OptionsView,
+    ReportView,
+    RecurrencesView,
+    SettingsView,
+    SuggestView,
+    TemplatesView,
+    CategoriesView,
+    TypesView,
+    UnitHeadsView,
+)
+
+urlpatterns = [
+    path("", AssignmentsView.as_view(), name="assignments"),
+    path("dashboard/", DashboardView.as_view(), name="assignments-dashboard"),
+    path("options/", OptionsView.as_view(), name="assignments-options"),
+    path("reports/", ReportView.as_view(), name="assignments-reports"),
+    path("unit-heads/", UnitHeadsView.as_view(), name="assignments-unit-heads"),
+    path("settings/", SettingsView.as_view(), name="assignments-settings"),
+    path("link-search/", LinkSearchView.as_view(), name="assignments-link-search"),
+    path("suggest/", SuggestView.as_view(), name="assignments-suggest"),
+    path("templates/", TemplatesView.as_view(), name="assignments-templates"),
+    path("templates/<int:pk>/", TemplatesView.as_view(), name="assignments-template"),
+    path("recurrences/", RecurrencesView.as_view(), name="assignments-recurrences"),
+    path("recurrences/<int:pk>/", RecurrencesView.as_view(), name="assignments-recurrence"),
+    path("categories/", CategoriesView.as_view(), name="assignments-categories"),
+    path("categories/<int:pk>/", CategoriesView.as_view(), name="assignments-category"),
+    path("types/", TypesView.as_view(), name="assignments-types"),
+    path("types/<int:pk>/", TypesView.as_view(), name="assignments-type"),
+    path("<int:pk>/", AssignmentView.as_view(), name="assignment"),
+    path("<int:pk>/attachments/", AttachmentsView.as_view(), name="assignment-attachments"),
+    path("<int:pk>/attachments/<int:attachment_id>/file/", AttachmentFileView.as_view(), name="assignment-attachment-file"),
+    path("<int:pk>/<str:action>/", ActionView.as_view(), name="assignment-action"),
+]

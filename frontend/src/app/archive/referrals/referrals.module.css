@@ -1,0 +1,17 @@
+.panel { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-control); }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.tabs { display: inline-flex; gap: 3px; padding: 4px; border: 1px solid var(--border); border-radius: 13px; background: var(--bg); }
+.tabs button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 0; border-radius: 10px; background: none;
+  color: var(--text-muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--primary); color: #fff; box-shadow: inset 0 -2px 0 var(--gold); }
+.count { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: #fff; font-size: 11px; line-height: 20px; text-align: center; }
+.toggle { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--field);
+  color: var(--text); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.toggle svg { color: var(--danger); }
+.switch { position: relative; width: 30px; height: 18px; border-radius: 999px; background: var(--border-strong); transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--dk-paint-ffffff); transition: inset-inline-start .2s; }
+.toggle[aria-checked="true"] .switch { background: var(--danger); }
+.toggle[aria-checked="true"] .switch::after { inset-inline-start: 15px; }
+.list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.card { padding: 12px 14px !important; border-radius: 14px !important; border: 1px solid var(--border) !important; background: var(--field) !important; box-shadow: none !important; }
+.card[data-late] { border-inline-start: 4px solid var(--danger) !important; }

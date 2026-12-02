@@ -33,6 +33,10 @@ class Role(TimeStampedModel):
     name_ar = models.CharField(max_length=150, blank=True)
     description = models.TextField(blank=True)
     is_active = models.BooleanField(default=True, editable=False)
+    # نموذج جاهز: دور يُختار عند إضافة موظف (مثل «موظف مخزن»)، ويتعدل من الواجهة مثل أي دور
+    is_template = models.BooleanField(default=False)
+    # القسم الذي يخصه: أول جزء من رموز صلاحياته (inventory، archive، hr...)، فارغ = عام
+    section = models.CharField(max_length=50, blank=True)
 
     class Meta:
         ordering = ["code"]

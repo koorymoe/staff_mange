@@ -1,4 +1,73 @@
-venv/
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
 __pycache__/
-db.sqlite3
-reference/
+*.py[cod]
+*.sqlite3
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+/backend/staticfiles/
+
+# Compiled translations (built from .po when the container starts)
+*.mo
+
+# Node
+node_modules/
+.next/
+out/
+dist/
+next-env.d.ts
+*.tsbuildinfo
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Uploaded files when running outside Docker
+/backend/media/
+
+# Local backups and database dumps: never in the repository (they hold personal data)
+*.zip
+*.sql
+*.tar.gz
+
+# Automatic backups (docker compose service "backup")
+/backups/
+
+# Local scanner service virtualenv
+/scanner-service/.venv/
+
+# Database dumps and archives (personal data)
+*.dump
+*.backup
+*.bak
+
+# Keys, certificates and signing material
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Caches and coverage
+.ruff_cache/
+.mypy_cache/
+coverage/
+.nyc_output/
+*.lcov
+
+# Local scanner service data and caches (the service keeps its own data in %LOCALAPPDATA%)
+/scanner-service/**/__pycache__/

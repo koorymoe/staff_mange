@@ -5,7 +5,6 @@ from django.db import DatabaseError, transaction
 from django.test import TestCase, TransactionTestCase
 
 from apps.accounts.models import User
-from apps.accounts.services.account import create_account
 from apps.audit.models import SYSTEM_KEY, AuditLog
 from apps.authorization import services as authorization_services
 from apps.authorization.models import Permission, RoleAssignment
@@ -21,8 +20,6 @@ D = datetime.date
 
 
 class AssignAuthorizationFixture(AssignmentFixture):
-    """The assignment fixture (root → college; dean and a multi-holder lecturer at the college, a general secretary),
-    a faculty beside the college, and omar's account acting."""
 
     def make_world(self):
         self.make_structure()
@@ -49,7 +46,6 @@ class AssignAuthorizationFixture(AssignmentFixture):
         return AuditLog.objects.filter(action=AuditLog.Action.CREATE, target_content_type__model="positionassignment")
 
     def assert_refused(self, call=None):
-        # Nothing is added: no assignment, no CREATE event (whatever the test set up before)
         before = (PositionAssignment.objects.count(), self.created().count())
         with self.assertRaises(PermissionDenied):
             (call or self.give_dean)()
@@ -70,13 +66,13 @@ class AssignAuthorizationTests(AssignAuthorizationFixture, TestCase):
         self.assert_refused()
         self.grant("SUBTREE", organisation_unit=self.faculty)
         self.assert_refused()
-        self.grant("UNIT", organisation_unit=self.root)  # the root unit only, not the college under it
+        self.grant("UNIT", organisation_unit=self.root)
         self.assert_refused()
 
     def test_the_code_missing_or_inactive_refuses_even_a_superuser(self):
         authorization_services.set_permission_active(actor=SETUP, permission=self.assign_code, is_active=False)
         self.assert_refused(lambda: self.give_dean(actor=self.root_user))
-        Permission.objects.filter(pk=self.assign_code.pk).delete()  # test data only: no code at all
+        Permission.objects.filter(pk=self.assign_code.pk).delete()
         self.assert_refused(lambda: self.give_dean(actor=self.root_user))
 
     def test_nobody_assigns_themselves_a_superuser_or_a_granted_person_included(self):
@@ -100,7 +96,7 @@ class AssignAuthorizationTests(AssignAuthorizationFixture, TestCase):
         authorization_services.create_position_role(actor=SETUP, role=role, scope_type="SUBTREE", position=registrar)
         services.assign_position(actor=SETUP, profile=self.omar, position=registrar, start_date=D(2026, 1, 1))
         self.assert_refused()
-        registrar.authority_rank = 5  # an equal rank is enough
+        registrar.authority_rank = 5
         services.save_position(position=registrar)
         self.give_dean()
 
@@ -109,7 +105,7 @@ class AssignAuthorizationTests(AssignAuthorizationFixture, TestCase):
         User.objects.filter(pk=self.clerk.pk).update(is_active=False)
         self.assert_refused()
         User.objects.filter(pk=self.root_user.pk).update(is_superuser=False)
-        self.assert_refused(lambda: self.give_dean(actor=self.root_user))  # its copy still says superuser
+        self.assert_refused(lambda: self.give_dean(actor=self.root_user))
 
     def test_a_system_operation_needs_no_code_and_no_actor_is_a_programming_error(self):
         Permission.objects.filter(pk=self.assign_code.pk).delete()
@@ -120,8 +116,6 @@ class AssignAuthorizationTests(AssignAuthorizationFixture, TestCase):
         self.assertEqual(PositionAssignment.objects.count(), 1)
 
     def test_a_refusal_leaves_nothing_behind_not_even_its_record(self):
-        # The refusal is recorded in the service's own transaction, which its PermissionDenied rolls back (by design:
-        # no separate connection) — so neither the assignment, its CREATE event nor the AUTHZ_DECISION row remains
         with self.assertRaises(PermissionDenied):
             with transaction.atomic():
                 self.give_dean()
@@ -132,18 +126,19 @@ class AssignAuthorizationTests(AssignAuthorizationFixture, TestCase):
     def test_the_seats_own_rules_still_apply_to_a_granted_person(self):
         self.grant("ORGANISATION", organisation=self.org)
         self.give_dean()
-        with self.assertRaises(ValidationError):  # the single-holder seat is taken for that period
+        with self.assertRaises(ValidationError):
             services.assign_position(actor=self.clerk, profile=self.sara, position=self.dean, start_date=D(2026, 6, 1))
-        with self.assertRaises(ValidationError):  # no ACTING on a multi-holder seat
+        with self.assertRaises(ValidationError):
             services.assign_position(actor=self.clerk, profile=self.sara, position=self.lecturer, start_date=D(2026, 6, 1),
                                      end_date=D(2026, 6, 30), assignment_type=PositionAssignment.Type.ACTING)
-        with self.assertRaises(ValidationError):  # a placed position only at its own unit
+        with self.assertRaises(ValidationError):
             services.assign_position(actor=self.clerk, profile=self.sara, position=self.dean, start_date=D(2027, 1, 1),
                                      organisation_unit=self.faculty)
         self.assertEqual(PositionAssignment.objects.count(), 1)
 
     def test_a_general_position_is_assigned_where_the_grant_covers(self):
         self.grant("SUBTREE", organisation_unit=self.faculty)
+        self.seat_members(self.ali, units=(self.faculty,))  # بيانات تجهيز: انتماء إلى وحدة التكليف
         services.assign_position(actor=self.clerk, profile=self.ali, position=self.secretary, start_date=D(2026, 1, 1),
                                  organisation_unit=self.faculty)
         with self.assertRaises(PermissionDenied):
@@ -153,7 +148,6 @@ class AssignAuthorizationTests(AssignAuthorizationFixture, TestCase):
 
 
 class AssignAuthorizationLockTests(AssignAuthorizationFixture, TransactionTestCase):
-    """Two real connections: the first request is held inside its save, holding its locks; every wait has a timeout."""
 
     serialized_rollback = True
 
@@ -186,8 +180,6 @@ class AssignAuthorizationLockTests(AssignAuthorizationFixture, TransactionTestCa
         self.assertTrue(waited, "the assignment did not wait for the revocation's locks")
 
     def test_the_acting_account_is_locked_before_the_position(self):
-        # While another request holds the position's row, the assignment already holds the acting account's row: a
-        # demotion of that account waits for the assignment, never the other way round
         self.grant("SUBTREE", organisation_unit=self.college)
 
         def hold_position():
@@ -208,11 +200,9 @@ class AssignAuthorizationLockTests(AssignAuthorizationFixture, TransactionTestCa
             try:
                 self.assertTrue(wait_until(lambda: lock_waiters() > 0), "the assignment did not wait for the position")
                 with transaction.atomic():
-                    # The account's row is already the assignment's: taking it here must wait, so NOWAIT refuses
                     with self.assertRaises(DatabaseError):
                         list(User.objects.select_for_update(nowait=True).filter(pk=self.clerk.pk))
             finally:
-                # Released whatever the assertions above say, so no request is left holding its locks
                 release.set()
                 one.join(RACE_TIMEOUT)
                 two.join(RACE_TIMEOUT)
@@ -223,14 +213,12 @@ class AssignAuthorizationLockTests(AssignAuthorizationFixture, TransactionTestCa
 
 
 class AssignRefusalRevealsNothingTests(AssignAuthorizationFixture, TestCase):
-    """The decision comes before the seat's own checks: a person it refuses learns nothing of the seat."""
 
     def setUp(self):
         self.make_world()
-        self.ghost = OrganisationUnit(pk=987654)  # no such unit
+        self.ghost = OrganisationUnit(pk=987654)
 
     def attempts(self):
-        # (label, call) for each seat whose own checks would say something specific
         return (
             ("an inactive unit chain", lambda actor: services.assign_position(
                 actor=actor, profile=self.ali, position=self.lecturer, start_date=D(2026, 1, 1))),
@@ -249,7 +237,7 @@ class AssignRefusalRevealsNothingTests(AssignAuthorizationFixture, TestCase):
 
     def prepare_seats(self):
         self.inactive = services.create_position(code="inactive", name_en="Inactive", unit=self.faculty, is_active=False)
-        services.deactivate_unit(unit=self.college)  # the lecturer's unit
+        services.deactivate_unit(unit=self.college)
 
     def test_a_person_without_a_grant_gets_the_same_bare_refusal_every_time(self):
         self.prepare_seats()
@@ -287,7 +275,7 @@ class AssignRefusalRevealsNothingTests(AssignAuthorizationFixture, TestCase):
         self.grant("ORGANISATION", organisation=self.org)
         for label, call in self.attempts():
             if label in ("a unit that does not exist", "a general position with no unit"):
-                continue  # no unit an organisation grant covers: refused bare (only GLOBAL reaches no place)
+                continue
             with self.subTest(seat=label), self.assertRaises(ValidationError):
                 call(self.clerk)
         for label, call in self.attempts():

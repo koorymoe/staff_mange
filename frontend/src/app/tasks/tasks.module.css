@@ -1,0 +1,12 @@
+/* قائمة «مهامي» بنمط النظام */
+.list { gap: 8px; }
+.row { display: flex !important; align-items: center; gap: 12px; padding: 12px 14px !important; border: 1px solid var(--dk-line-ece3cd) !important; border-inline-end: 4px solid #c9a24a !important;
+  border-radius: 14px !important; background: var(--dk-paint-fffdf8) !important; box-shadow: 0 2px 8px rgba(60,50,20,.04); transition: border-color .15s ease; }
+.row:hover { border-color: #e3c27a !important; }
+.row[data-late] { border-inline-end-color: #b3392b !important; }
+.row > div { flex: 1; min-width: 0; }
+.row a { font-weight: 800; color: var(--dk-ink-1f2a20); }
+.icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--dk-paint-f6ecd3); color: var(--dk-ink-a7791b); flex: none; }
+.meta { display: inline-flex; align-items: center; gap: 5px; }
+.meta svg { color: var(--dk-ink-0e5033); }
+.badge { padding: 3px 12px; border-radius: 999px; background: var(--dk-paint-f8e3df); color: var(--dk-ink-b3392b); font-size: 12px; font-weight: 800; white-space: nowrap; }

@@ -35,9 +35,6 @@ User = get_user_model()
 
 def make_profile(username):
     user = User.objects.create_user(username=username, password="pass12345")
-    # apps.profile.signals.create_profile() already created this via
-    # post_save on the line above — a further Profile.objects.create()
-    # here would collide with it (duplicate PK/OneToOne).
     return user.profile
 
 
@@ -65,8 +62,6 @@ def make_position(code="head_of_department", is_leadership=True):
     )
 
 
-# Moves are authorized (services.move_unit()): tests of the tree's own rules move as an explicit system operation;
-# tests of a person's move create the code (in the test database only) and, for a non-superuser, a grant of it
 SYSTEM = system_actor("organisation tests")
 
 
@@ -389,7 +384,6 @@ class PositionKindTests(TestCase):
 
 
 class PositionTreeTests(TestCase):
-    """Position.unit ("where") and Position.parent ("reports to whom") — a tree independent of OrganisationUnit.parent."""
 
     def setUp(self):
         self.org = make_organisation()
@@ -436,7 +430,6 @@ class PositionTreeTests(TestCase):
         )
         self.assertEqual(head.parent, self.dean)
         self.assertIn(head, self.dean.children.all())
-        # The position tree is independent of the unit tree: the dean's unit is not head's unit.
         self.assertNotEqual(head.unit, self.dean.unit)
 
     def test_position_cannot_be_its_own_parent(self):
@@ -525,7 +518,7 @@ class PositionAdminTests(TestCase):
             "kind": str(self.kind.pk), "parent": str(position.pk),
             "authority_rank": "0", "sort_order": "0", "is_active": "on",
         })
-        self.assertEqual(response.status_code, 200)  # form re-rendered with an error, not a redirect
+        self.assertEqual(response.status_code, 200)
         position.refresh_from_db()
         self.assertIsNone(position.parent)
 
@@ -557,12 +550,6 @@ class ArchivedStructureVersionTests(TestCase):
 
 
 class ConcurrencySafetyTests(TestCase):
-    """
-    Full multi-threaded race testing isn't practical inside Django's
-    transaction-wrapped TestCase, but the DB constraints that make
-    concurrent writes safe (rather than the app-level clean() checks) are
-    exercised directly here, bypassing services/clean() entirely.
-    """
 
     def setUp(self):
         self.org = make_organisation()
@@ -585,18 +572,7 @@ class ConcurrencySafetyTests(TestCase):
                 )
 
 
-# ---------------------------------------------------------------------------
-# Security hardening tests (F1, F2, F3, F4, F5, F6, F8, F9)
-# ---------------------------------------------------------------------------
-
-
 class SelfParentDatabaseConstraintTests(TestCase):
-    """
-    Self-parenting is now rejected at the DATABASE level too, not just in
-    clean() — proven here by bypassing clean() entirely via QuerySet.update()
-    (see README §7 on why .update()/bulk/raw SQL must never be used for
-    these fields, and why this specific rule got a real CheckConstraint).
-    """
 
     def setUp(self):
         self.org = make_organisation()
@@ -619,8 +595,6 @@ class SelfParentDatabaseConstraintTests(TestCase):
 
 
 class ArchivedStructureVersionImmutabilityTests(TestCase):
-    """F1 — nothing may edit/move/deactivate a unit, or edit a structure
-    version, once that version has actually been archived."""
 
     def setUp(self):
         self.org = make_organisation()
@@ -681,9 +655,6 @@ class ArchivedStructureVersionImmutabilityTests(TestCase):
 
 
 class AncestorInactiveConsistencyTests(TestCase):
-    """F4 — an active unit/assignment can never be newly placed under an
-    inactive one (checked up the whole ancestor chain), but deactivating a
-    parent never auto-cascades to its existing children."""
 
     def setUp(self):
         self.org = make_organisation()
@@ -706,8 +677,6 @@ class AncestorInactiveConsistencyTests(TestCase):
         self.assertTrue(self.child_unit.is_active)
 
     def test_cannot_create_unit_under_active_child_of_inactive_grandparent(self):
-        # child_unit itself is active, but ITS parent is inactive — the
-        # whole ancestor chain is checked, not just the immediate parent.
         with self.assertRaises(ValidationError):
             services.create_unit(
                 structure_version=self.version, unit_type=self.unit_type,
@@ -716,9 +685,6 @@ class AncestorInactiveConsistencyTests(TestCase):
             )
 
     def test_cannot_move_unit_under_inactive_parent(self):
-        # bypass clean() only for test-fixture setup, mirroring how such a
-        # unit could already legitimately exist from before its ancestor
-        # was deactivated.
         grandchild = OrganisationUnit.objects.create(
             structure_version=self.version, unit_type=self.unit_type, parent=self.child_unit,
             name_en="Grandchild", name_ar="حفيد", code="grandchild",
@@ -728,11 +694,6 @@ class AncestorInactiveConsistencyTests(TestCase):
 
 
 class AdminSecurityHardeningTests(TestCase):
-    """
-    Real Django Admin requests via the test Client — not direct services
-    calls — proving Admin itself (not just the model layer) enforces F1, F3,
-    and F6.
-    """
 
     def setUp(self):
         self.superuser = User.objects.create_superuser(username="admin_su", password="pass12345")
@@ -766,7 +727,7 @@ class AdminSecurityHardeningTests(TestCase):
             "effective_from": self.old_version.effective_from.isoformat(),
             "effective_to": self.old_version.effective_to.isoformat(),
         })
-        self.assertEqual(response.status_code, 200)  # form re-rendered with an error, not a redirect
+        self.assertEqual(response.status_code, 200)
         self.old_version.refresh_from_db()
         self.assertEqual(self.old_version.name_en, original_name)
 
@@ -778,9 +739,7 @@ class AdminSecurityHardeningTests(TestCase):
             "name_ar": self.new_version.name_ar,
             "effective_from": self.new_version.effective_from.isoformat(),
             "effective_to": "",
-            # "is_active" omitted -> unchecked -> attempting an is_active True->False edit directly
         })
-        # is_active is not a form field at all, so the attempt is ignored rather than rejected
         self.assertEqual(response.status_code, 302)
         form = self.client.get(url).context["adminform"].form
         self.assertNotIn("is_active", form.fields)
@@ -788,14 +747,6 @@ class AdminSecurityHardeningTests(TestCase):
         self.assertTrue(self.new_version.is_active)
 
     def test_unit_admin_change_form_shows_only_per_language_name_fields(self):
-        """
-        Regression test for the redundant-fields gap: without
-        TabbedTranslationAdmin, the change form showed `name`, `name_en`,
-        and `name_ar` simultaneously — three fields for one value, with
-        whichever was processed last on save silently overwriting the
-        others. TabbedTranslationAdmin must hide the generic `name` and
-        expose only the two real per-language fields.
-        """
         url = reverse("admin:organisation_organisationunit_change", args=[self.new_unit.pk])
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
@@ -805,7 +756,6 @@ class AdminSecurityHardeningTests(TestCase):
 
 
 class AuditCoverageTests(TestCase):
-    """F1/F6 audit requirements — sensitive operations record AuditLog events."""
 
     def setUp(self):
         self.org = make_organisation()
@@ -828,7 +778,6 @@ class AuditCoverageTests(TestCase):
         new_version = make_structure_version(
             self.org, is_active=False, effective_from=datetime.date(2027, 1, 1), code_suffix="new"
         )
-        # Activating is an active superuser's: the audited actor is one
         activator = User.objects.create_superuser(username="audit_activator", password="pass12345")
         services.activate_structure_version(
             version=new_version, effective_from=datetime.date(2027, 1, 1), actor=activator
@@ -837,20 +786,6 @@ class AuditCoverageTests(TestCase):
 
 
 class I18nSmokeTests(TestCase):
-    """
-    Confirms the project is correctly wired for Arabic/English i18n
-    (settings.LANGUAGES) and that gettext_lazy-wrapped ValidationError
-    messages keep working correctly — still raising, still non-empty —
-    under a non-default active language.
-
-    This deliberately does NOT assert that the actual Arabic *text* comes
-    back: that requires compiled locale/*/LC_MESSAGES/django.mo files
-    (built from the .po sources via `django-admin compilemessages`), which
-    needs the GNU gettext system package — not installed in this
-    environment (see the final report). Once compiled, these same
-    ValidationErrors will surface the Arabic msgstr under "ar" without any
-    code change here.
-    """
 
     def setUp(self):
         self.org = make_organisation()
@@ -889,8 +824,6 @@ class I18nSmokeTests(TestCase):
 
 
 class AdminSaveFixesTests(TestCase):
-    """The three Admin save paths that used to drop the user's input: edits made alongside a move or a
-    deactivation, the new pk after adding a unit, and activating a version while another one is active."""
 
     def setUp(self):
         self.superuser = User.objects.create_superuser(username="admin_fix_su", password="pass12345")
@@ -940,7 +873,6 @@ class AdminSaveFixesTests(TestCase):
         data.update(changes)
         return data
 
-    # 1. Edits are kept when the save also moves or deactivates the unit
     def test_moving_and_renaming_together_keeps_both(self):
         response = self._change_unit(self.cs, parent=str(self.deputy.pk), name_en="Computing")
         self.assertEqual(response.status_code, 302)
@@ -967,8 +899,6 @@ class AdminSaveFixesTests(TestCase):
         self.cs.refresh_from_db()
         self.assertEqual((self.cs.parent, self.cs.is_active), (self.deputy, True))
 
-    # One audit event per service operation: a move (move_unit()), the other edits (update_unit()) — never a second
-    # event for a move alone. One admin log entry per save either way.
     def _unit_events(self, unit):
         updates = AuditLog.objects.filter(
             action=AuditLog.Action.UPDATE, target_content_type=ContentType.objects.get_for_model(OrganisationUnit),
@@ -992,7 +922,7 @@ class AdminSaveFixesTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.cs.refresh_from_db()
         self.assertEqual((self.cs.parent, self.cs.name_en), (self.deputy, "Computing"))
-        self.assertEqual(self._unit_events(self.cs), (2, 1))  # the move, then the rename
+        self.assertEqual(self._unit_events(self.cs), (2, 1))
 
     def test_a_rename_alone_is_audited_once(self):
         response = self._change_unit(self.cs, name_en="Computing")
@@ -1002,7 +932,6 @@ class AdminSaveFixesTests(TestCase):
         self.assertEqual(self._unit_events(self.cs), (1, 1))
 
     def _change_unit_tracking_services(self, unit, **changes):
-        """Posts the change form and returns the response with the services Admin called, in order."""
         calls = []
 
         def track(name):
@@ -1023,7 +952,7 @@ class AdminSaveFixesTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.cs.refresh_from_db()
         self.assertEqual((self.cs.parent, self.cs.is_active), (self.deputy, False))
-        self.assertEqual(calls, ["move_unit", "deactivate_unit"])  # no update_unit(): nothing else changed
+        self.assertEqual(calls, ["move_unit", "deactivate_unit"])
         self.assertEqual(self._unit_events(self.cs), (2, 1))
 
     def test_a_move_with_a_reactivation_audits_the_move_and_the_reactivation_once_each(self):
@@ -1034,11 +963,10 @@ class AdminSaveFixesTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.cs.refresh_from_db()
         self.assertEqual((self.cs.parent, self.cs.is_active), (self.deputy, True))
-        self.assertEqual(calls, ["move_unit", "update_unit"])  # update_unit() carries the re-activation
+        self.assertEqual(calls, ["move_unit", "update_unit"])
         after = self._unit_events(self.cs)
         self.assertEqual((after[0] - before[0], after[1] - before[1]), (2, 1))
 
-    # 2. Adding sets the form object's pk
     def test_adding_a_unit_points_the_admin_at_the_new_row(self):
         response = self.client.post(
             reverse("admin:organisation_organisationunit_add"),
@@ -1060,7 +988,6 @@ class AdminSaveFixesTests(TestCase):
         log = LogEntry.objects.get(content_type=ContentType.objects.get_for_model(Position), action_flag=ADDITION)
         self.assertEqual(log.object_id, str(created.pk))
 
-    # 3. Activation goes through activate_structure_version(), even with another version active
     def test_activating_a_draft_while_another_version_is_active(self):
         draft = make_structure_version(
             self.org, is_active=False, effective_from=datetime.date(2027, 1, 1), code_suffix="v2"
@@ -1074,7 +1001,6 @@ class AdminSaveFixesTests(TestCase):
         self.assertFalse(self.version.is_active)
         self.assertIsNotNone(self.version.effective_to)
         self.assertEqual(OrganisationStructureVersion.objects.filter(organisation=self.org, is_active=True).count(), 1)
-        # The draft's own edit (its name), then the archiving and the activation
         self.assertEqual(AuditLog.objects.filter(actor=self.superuser, action=AuditLog.Action.UPDATE).count(), 3)
 
     def test_a_version_added_with_activate_replaces_the_active_one(self):
@@ -1125,9 +1051,25 @@ class AdminSaveFixesTests(TestCase):
         self.assertEqual((self.version.is_active, draft.is_active), (False, True))
 
 
-# ---------------------------------------------------------------------------------------------------------------------
-# Parent–child structure: derived paths, the fixed integrity rules (D1–D3, G1–G3), the Admin tree views, and audited
-# superuser-only deletion (D4, D5).
+def member_of(profile, organisation_unit, since):
+    """بيانات تجهيز للاختبارات: انتماء مفتوح (نوع غير أساسي «seat») إلى الوحدة من تاريخ ما، إن لم يغطه انتماء قائم.
+    القاعدة: التكليف بالأصالة يتطلب انتماءً إلى وحدة المنصب يغطي فترته."""
+    from . import memberships
+    from .models import MembershipType
+
+    if memberships.covers(profile.pk, organisation_unit.pk, since, None):
+        return None
+    kind = MembershipType.objects.get_or_create(code="seat", defaults={"name_en": "Seat", "is_primary": False, "allows_multiple": True})[0]
+    return memberships.add_membership(actor=system_actor("test membership"), profile=profile, organisation_unit=organisation_unit,
+                                      membership_type=kind, start_date=since)
+
+
+def seated(**kwargs):
+    """بيانات تجهيز: يضيف الانتماء المطلوب أولاً ثم يكلّف عبر الخدمة نفسها بالمعاملات نفسها (لا يخفف أي شرط آخر)."""
+    place = kwargs.get("organisation_unit") or kwargs["position"].unit
+    if place is not None:
+        member_of(kwargs["profile"], place, kwargs["start_date"])
+    return services.assign_position(**kwargs)
 
 
 def unit(version, unit_type, code, name_en, name_ar, parent=None, **extra):
@@ -1213,7 +1155,6 @@ class UnitVersionAndActivityRuleTests(TestCase):
         self.college = unit(self.version, self.unit_type, "college", "College", "كلية", self.root)
         self.department = unit(self.version, self.unit_type, "cs", "CS", "حاسوب", self.college)
 
-    # D1
     def test_a_unit_cannot_move_to_another_version(self):
         self.department.structure_version = self.draft
         with self.assertRaises(ValidationError) as refused:
@@ -1222,13 +1163,11 @@ class UnitVersionAndActivityRuleTests(TestCase):
         self.assertEqual(OrganisationUnit.objects.get(pk=self.department.pk).structure_version, self.version)
 
     def test_a_root_cannot_move_to_another_version_either(self):
-        # No parent check gets in the way here: the version rule itself refuses it
         self.root.structure_version = self.draft
         with self.assertRaises(ValidationError) as refused:
             self.root.full_clean()
         self.assertIn("structure_version", refused.exception.message_dict)
 
-    # D2
     def test_an_archived_unit_cannot_be_lifted_out_of_its_version(self):
         services.activate_structure_version(actor=system_actor("test setup"), version=self.draft, effective_from=datetime.date(2027, 1, 1))
         later = make_structure_version(self.org, is_active=False, effective_from=datetime.date(2028, 1, 1), code_suffix="v3")
@@ -1240,7 +1179,6 @@ class UnitVersionAndActivityRuleTests(TestCase):
             self.assertIn("archived", " ".join(refused.exception.messages))
         self.assertEqual(OrganisationUnit.objects.get(pk=self.root.pk).structure_version_id, self.version.pk)
 
-    # D3
     def test_reactivating_under_an_inactive_parent_is_rejected(self):
         services.deactivate_unit(unit=self.department)
         services.deactivate_unit(unit=self.college)
@@ -1343,7 +1281,6 @@ class PositionTreeRuleTests(TestCase):
                     services.update_position(position=dean)
         self.assertIsNone(self.refreshed(self.dean).parent)
 
-    # G2
     def test_an_active_position_cannot_be_placed_under_an_inactive_one(self):
         head = self.refreshed(self.head)
         head.is_active = False
@@ -1353,7 +1290,7 @@ class PositionTreeRuleTests(TestCase):
         self.assertIn("parent", refused.exception.message_dict)
         clerk = self.refreshed(self.clerk)
         clerk.parent = self.refreshed(self.dean)
-        services.update_position(position=clerk)  # moving under an active position is fine
+        services.update_position(position=clerk)
         clerk.parent = head
         with self.assertRaises(ValidationError):
             services.update_position(position=clerk)
@@ -1378,14 +1315,12 @@ class PositionTreeRuleTests(TestCase):
         services.update_position(position=clerk)
         self.assertEqual(self.refreshed(self.clerk).name_en, "Senior clerk")
 
-    # G3
     def test_a_parent_in_another_version_is_rejected(self):
         with self.assertRaises(ValidationError):
             services.create_position(code="v2-head", name_en="V2", name_ar="٢", unit=self.draft_root, parent=self.dean)
 
     def test_a_position_without_a_unit_cannot_join_two_versions(self):
         general = services.create_position(code="general", name_en="General", name_ar="عام", parent=self.dean)
-        # Below a version-1 line, a version-2 position is refused even though the position between has no unit
         with self.assertRaises(ValidationError) as refused:
             services.create_position(code="v2-head", name_en="V2", name_ar="٢", unit=self.draft_root, parent=general)
         self.assertIn("parent", refused.exception.message_dict)
@@ -1470,12 +1405,10 @@ class DeletionTests(TestCase):
         self.assertEqual(delete_audits(Position, self.head.pk).get().changes["parent"], self.dean.pk)
 
     def test_a_unit_still_referenced_is_refused_and_nothing_is_recorded(self):
-        # The root has a child unit and a position in it — both PROTECT
         with self.assertRaises(ValidationError):
             services.delete_unit(unit=self.root, actor=self.superuser)
         self.assertTrue(OrganisationUnit.objects.filter(pk=self.root.pk).exists())
         self.assertFalse(delete_audits(OrganisationUnit, self.root.pk).exists())
-        # Admin's own confirmation page lists what protects it and deletes nothing
         response = self.client_for(self.superuser).post(self.delete_url(self.root), {"post": "yes"})
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["protected"])
@@ -1503,7 +1436,7 @@ class DeletionTests(TestCase):
         self.assertEqual(client.post(self.delete_url(lone), {"post": "yes"}).status_code, 403)
         with self.assertRaises(ValidationError):
             services.delete_position(position=lone, actor=self.superuser)
-        Position.objects.filter(pk=lone.pk).delete()  # test cleanup of the fixture only, to leave the unit free
+        Position.objects.filter(pk=lone.pk).delete()
         with self.assertRaises(ValidationError):
             services.delete_unit(unit=self.leaf, actor=self.superuser)
         self.assertTrue(OrganisationUnit.objects.filter(pk=self.leaf.pk).exists())
@@ -1590,7 +1523,6 @@ class StructureAdminViewTests(TestCase):
     def test_parent_labels_carry_version_and_path(self):
         response = self.client.get(reverse("admin:organisation_organisationunit_add"))
         field = response.context["adminform"].form.fields["parent"]
-        # The unit's path first (so the unit itself shows), then its version's name in brackets
         with translation.override("ar"):
             expected = f"الأسباط ← الحاسوب ← علوم الحاسوب ({self.version.name})"
         self.assertEqual(field.label_from_instance(self.department), expected)
@@ -1623,7 +1555,6 @@ class StructureAdminViewTests(TestCase):
         department_at = tree.index(f'<a href="{self.unit_url(self.department)}">علوم الحاسوب</a>')
         self.assertLess(root_at, college_at)
         self.assertLess(college_at, department_at)
-        # each level opens a nested list
         self.assertGreaterEqual(tree[root_at:department_at].count("<ul"), 2)
         self.assertContains(response, f"structure_version={self.version.pk}&amp;parent={self.college.pk}")
         self.assertNotContains(response, f'<a href="{self.unit_url(self.draft_root)}">')
@@ -1648,11 +1579,6 @@ class StructureAdminViewTests(TestCase):
         self.assertFalse({self.head, clerk, retired, other} & choices)
 
 
-# ---------------------------------------------------------------------------------------------------------------------
-# Review follow-up: a version's date can no longer reverse a predecessor link (G1), units cut off from the root are shown
-# apart, and the remaining deletion cases (D5) including a refusal that comes after the confirmation page.
-
-
 def admin_client(username):
     client = Client()
     client.force_login(User.objects.create_superuser(username=username, password="pass12345"))
@@ -1660,7 +1586,6 @@ def admin_client(username):
 
 
 class VersionDateChronologyTests(TestCase):
-    """Old version A (2027, active) and draft B (2028); B's root has A's root as its predecessor."""
 
     def setUp(self):
         self.org = make_organisation()
@@ -1684,30 +1609,26 @@ class VersionDateChronologyTests(TestCase):
         url = reverse("admin:organisation_organisationstructureversion_change", args=[version.pk])
         return self.client.post(url, data=self.version_form(version, effective_from))
 
-    # Report case 1: activation with an earlier date
     def test_activating_with_a_date_before_the_predecessors_version_is_refused(self):
         with self.assertRaises(ValidationError) as refused:
             services.activate_structure_version(actor=system_actor("test setup"), version=self.new, effective_from=datetime.date(2026, 1, 1))
         self.assertIn("effective_from", refused.exception.message_dict)
-        # Nothing of the activation is kept: the old version is still the active one, the draft untouched
         old, new = self.stored(self.old), self.stored(self.new)
         self.assertEqual((old.is_active, old.effective_to), (True, None))
         self.assertEqual((new.is_active, new.effective_from), (False, datetime.date(2028, 1, 1)))
         self.new_root.refresh_from_db()
         self.new_root.full_clean()
 
-    # Report case 2: the draft's own date moved before its predecessor's version
     def test_moving_a_draft_before_its_predecessors_version_is_refused(self):
-        for date in (datetime.date(2026, 6, 1), datetime.date(2027, 1, 1)):  # earlier, and the same day
+        for date in (datetime.date(2026, 6, 1), datetime.date(2027, 1, 1)):
             with self.subTest(date=date):
                 response = self.post_date(self.new, date)
                 self.assertEqual(response.status_code, 200)
                 self.assertIn("effective_from", response.context["adminform"].form.errors)
                 self.assertEqual(self.stored(self.new).effective_from, datetime.date(2028, 1, 1))
 
-    # Report case 3: the predecessor's version moved after the version that points to it
     def test_moving_a_predecessors_version_after_its_successors_is_refused(self):
-        for date in (datetime.date(2029, 1, 1), datetime.date(2028, 1, 1)):  # later, and the same day
+        for date in (datetime.date(2029, 1, 1), datetime.date(2028, 1, 1)):
             with self.subTest(date=date):
                 response = self.post_date(self.old, date)
                 self.assertEqual(response.status_code, 200)
@@ -1776,7 +1697,6 @@ class VersionTreeIntegrityTests(TestCase):
         self.assertGreater(html.index(self.link(self.x)), warning_at)
         self.assertGreater(html.index(self.link(self.y)), warning_at)
         self.assertNotIn("Add the root unit", html)
-        # Shown, never repaired
         self.assertEqual(
             dict(OrganisationUnit.objects.filter(pk__in=[self.x.pk, self.y.pk]).values_list("pk", "parent_id")),
             {self.x.pk: self.y.pk, self.y.pk: self.x.pk},
@@ -1866,15 +1786,12 @@ class DeletionCompletionTests(TestCase):
 
         from .admin import OrganisationUnitAdmin, PositionAdmin
 
-        # The version is archived after the admin's own checks passed: simulated by letting those checks through, so
-        # only the service's re-check (under its row locks) stands in the way
         lone = services.create_position(code="lone", name_en="Lone", name_ar="منفرد", unit=self.leaf)
-        free = unit(self.version, self.unit_type, "free", "Free", "حرة", self.root)  # nothing refers to it
+        free = unit(self.version, self.unit_type, "free", "Free", "حرة", self.root)
         draft = make_structure_version(self.org, is_active=False, effective_from=datetime.date(2027, 1, 1), code_suffix="v2")
         services.activate_structure_version(actor=system_actor("test setup"), version=draft, effective_from=datetime.date(2027, 1, 1))
         for admin_class, obj, model in ((PositionAdmin, lone, Position), (OrganisationUnitAdmin, free, OrganisationUnit)):
             with self.subTest(model=model.__name__), mock.patch.object(admin_class, "has_delete_permission", return_value=True):
-                # A fresh session each time, so only this request's messages are counted
                 response = self.client_for(self.superuser).post(self.delete_url(obj), {"post": "yes"})
                 self.assertRedirects(
                     response, reverse(f"admin:organisation_{model._meta.model_name}_change", args=[obj.pk]),
@@ -1887,14 +1804,8 @@ class DeletionCompletionTests(TestCase):
                 self.assertFalse(self.deletion_log_entries(obj).exists())
 
 
-# ---------------------------------------------------------------------------------------------------------------------
-# Position parent hardening: a subordinate posted as the parent through Admin, the top position whose only other
-# positions all report to it, and the path/tree helpers on a cycle written past clean().
-
-
 @contextmanager
 def finishes_within(seconds):
-    """Fails the test instead of hanging it if the block loops endlessly (the main thread only, which tests run in)."""
 
     def give_up(signum, frame):
         raise AssertionError(f"did not finish within {seconds}s — endless loop?")
@@ -1909,7 +1820,6 @@ def finishes_within(seconds):
 
 
 class PositionParentAdminTests(TestCase):
-    """Dean at the top; the vice-dean and the department head report to the dean, the clerk to the head."""
 
     def setUp(self):
         self.client = admin_client("position_parent_su")
@@ -1942,19 +1852,17 @@ class PositionParentAdminTests(TestCase):
             target_object_id=position.pk,
         ).count()
 
-    # 1. A subordinate posted as the parent
     def test_posting_a_subordinate_as_the_parent_is_refused_and_nothing_is_saved(self):
-        for subordinate in (self.head, self.clerk):  # a direct report, and one two levels down
+        for subordinate in (self.head, self.clerk):
             with self.subTest(parent=subordinate.code):
                 audits_before = self.updates_of(self.dean)
                 response = self.client.post(self.url(self.dean), self.form_data(self.dean, parent=str(subordinate.pk)))
-                self.assertEqual(response.status_code, 200)  # the form comes back with an error, no redirect
+                self.assertEqual(response.status_code, 200)
                 self.assertIn("parent", response.context["adminform"].form.errors)
                 self.assertIsNone(Position.objects.get(pk=self.dean.pk).parent_id)
                 self.assertEqual(self.updates_of(self.dean), audits_before)
 
     def test_the_model_refuses_the_cycle_even_when_the_list_would_offer_it(self):
-        # Second line of defence: with the parent list left unfiltered, Position.clean() still refuses the cycle
         from unittest import mock
 
         from .admin import PositionAdmin
@@ -1967,7 +1875,6 @@ class PositionParentAdminTests(TestCase):
             self.assertIn("This move would create a circular reference.", [str(error) for error in errors])
         self.assertIsNone(Position.objects.get(pk=self.dean.pk).parent_id)
 
-    # 2. The top position: every other position reports to it
     def test_the_top_position_is_offered_only_the_empty_choice(self):
         field = self.client.get(self.url(self.dean)).context["adminform"].form.fields["parent"]
         self.assertEqual([(str(value), str(label)) for value, label in field.choices], [("", "---------")])
@@ -1986,14 +1893,12 @@ class PositionParentAdminTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Position.objects.get(code="secretary").parent_id, self.dean.pk)
-        # The clerk moves from the head to the vice-dean: a valid parent change
         response = self.client.post(self.url(self.clerk), self.form_data(self.clerk, parent=str(self.vice.pk)))
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Position.objects.get(pk=self.clerk.pk).parent_id, self.vice.pk)
 
 
 class PositionCyclicDataTests(TestCase):
-    """A → B → C, then the bad write C ← A (A.parent = C) made with QuerySet.update(), which skips clean()."""
 
     def setUp(self):
         self.org = make_organisation()
@@ -2014,7 +1919,7 @@ class PositionCyclicDataTests(TestCase):
             self.assertEqual([p.code for p in c.path()], ["a", "b", "c"])
             with translation.override("en"):
                 self.assertEqual(c.path_label(), "… → A → B → C")
-            self.assertTrue(ancestor_chain(c)[1])  # reported as cut short
+            self.assertTrue(ancestor_chain(c)[1])
 
     def test_a_map_of_the_cyclic_rows_ends_too(self):
         positions_by_id = {p.pk: p for p in Position.objects.all()}
@@ -2027,16 +1932,14 @@ class PositionCyclicDataTests(TestCase):
             c = self.fresh(self.c)
             self.assertEqual(c._version_above(), self.version.pk)
             self.assertEqual(c._versions_below(), {self.version.pk})
-            # A new position under the cycle validates without looping: nothing in the cycle can include it
             newcomer = Position(code="d", name_en="D", name_ar="د", unit=self.college, parent=c)
             newcomer.full_clean()
-            # An existing member re-checked: clean() walks the cycle, stops at the repeat, and does not hang
             b = self.fresh(self.b)
             b.name_en = "B renamed"
             try:
                 b.full_clean()
             except ValidationError:
-                pass  # refusing is acceptable; only finishing matters here
+                pass
 
     def test_admin_pages_render_with_the_cycle(self):
         client = admin_client("cycle_su")
@@ -2049,8 +1952,6 @@ class PositionCyclicDataTests(TestCase):
 
 
 class PositionReportingTreeDisplayTests(TestCase):
-    """A → B → C → D (D reports to C). The bad write A.parent = C (QuerySet.update(), past clean()) closes the cycle
-    A → B → C → A, with D hanging off it."""
 
     WARNING = "cannot be reached from a top position"
 
@@ -2076,36 +1977,25 @@ class PositionReportingTreeDisplayTests(TestCase):
         html = self.page(self.c)
         positions = [self.link(p) for p in (self.a, self.b, self.c, self.d)]
         at = [html.index(link) for link in positions]
-        self.assertEqual(at, sorted(at))  # A, then B under it, C, D — nested in that order
+        self.assertEqual(at, sorted(at))
         self.assertIn(f"<strong>{self.link(self.c)}", html)
         self.assertNotIn(self.WARNING, html)
 
     def test_a_cycle_lists_its_positions_and_those_reporting_into_it_under_a_warning(self):
         Position.objects.filter(pk=self.a.pk).update(parent_id=self.c.pk)
-        for current in (self.a, self.c, self.d):  # on the cycle, and outside it but reporting into it
+        for current in (self.a, self.c, self.d):
             with self.subTest(page=current.code), finishes_within(10):
                 html = self.page(current)
-                # The separate list: from the warning to the end of its own <ul> (the same links also appear
-                # earlier on the page, in the reporting-chain field)
                 warning_at = html.index(self.WARNING)
                 stranded_list = html[warning_at:html.index("</ul>", warning_at)]
                 for position in (self.a, self.b, self.c, self.d):
                     self.assertIn(self.link(position), stranded_list, position.code)
-                # The page's own position is marked in the list: its whole path line is bold, ending with it
                 self.assertIn(f"{self.link(current)}</strong></li>", stranded_list)
                 self.assertEqual(stranded_list.count("<strong>"), 1)
-        # Shown, never repaired
         self.assertEqual(Position.objects.get(pk=self.a.pk).parent_id, self.c.pk)
 
 
-# ---------------------------------------------------------------------------------------------------------------------
-# Tree locks against concurrent parent changes. The races need real commits between two independent connections, so
-# these are TransactionTestCase (still the isolated test database; Django runs them after the TestCase classes).
-# Synchronisation is deterministic: the first request is held inside its save (holding the tree lock) until the
-# database itself shows the second one waiting for that lock — a condition polled against pg_locks with a deadline,
-# not a sleep — then released. Every wait has a timeout, and each connection a lock_timeout, so nothing can hang.
-
-RACE_TIMEOUT = 10  # seconds
+RACE_TIMEOUT = 10
 
 
 def tree_lock_waiters(tree):
@@ -2123,12 +2013,11 @@ def wait_until(condition, timeout=5.0):
     while time.monotonic() < deadline:
         if condition():
             return True
-        threading.Event().wait(0.02)  # the polling interval only; what is awaited is the condition
+        threading.Event().wait(0.02)
     return condition()
 
 
 class RaceWorker(threading.Thread):
-    """Runs `work` on this thread's own database connection and keeps its result or exception."""
 
     def __init__(self, name, work):
         super().__init__(name=name, daemon=True)
@@ -2137,9 +2026,9 @@ class RaceWorker(threading.Thread):
     def run(self):
         try:
             with connection.cursor() as cursor:
-                cursor.execute("SET lock_timeout = '10s'")  # backstop: a stuck lock wait errors instead of hanging
+                cursor.execute("SET lock_timeout = '10s'")
             self.result = self.work()
-        except BaseException as error:  # noqa: BLE001 — reported by the test, never swallowed
+        except BaseException as error:
             self.error = error
         finally:
             connections.close_all()
@@ -2147,7 +2036,6 @@ class RaceWorker(threading.Thread):
 
 @contextmanager
 def held_at_save(model, thread_name):
-    """Makes `model.save()` pause, in the named thread only and only once, until released — the tree lock is held."""
     holding, release = threading.Event(), threading.Event()
     original = model.save
 
@@ -2167,8 +2055,6 @@ def held_at_save(model, thread_name):
 
 class RaceMixin:
     def race(self, model, tree, first, second):
-        """`first` reaches its save holding the lock; `second` starts; the test waits until PostgreSQL shows `second`
-        waiting for the same tree lock; then `first` is released and commits, and `second` goes on."""
         with held_at_save(model, "first") as (holding, release):
             one = RaceWorker("first", first)
             one.start()
@@ -2196,8 +2082,6 @@ class RaceMixin:
 
 
 class ConcurrentServiceTreeTests(RaceMixin, TransactionTestCase):
-    # Restore the migrated rows (content types included) before each test: a serialized class that ran earlier
-    # (accounts.UserTypesMigrationTests) flushes without post_migrate, and the audit rows need those content types.
     serialized_rollback = True
 
     def setUp(self):
@@ -2222,15 +2106,13 @@ class ConcurrentServiceTreeTests(RaceMixin, TransactionTestCase):
 
         one, two = self.race(Position, services.POSITION_TREE, a_under_b, b_under_a)
         self.assertIsNone(one.error)
-        self.assert_refused_as_a_cycle(two.error)  # it saw the first request's committed change
+        self.assert_refused_as_a_cycle(two.error)
         self.assertEqual(
             dict(Position.objects.filter(pk__in=[a.pk, b.pk]).values_list("pk", "parent_id")), {a.pk: b.pk, b.pk: None}
         )
         self.assertEqual((self.audits(AuditLog.Action.UPDATE, a), self.audits(AuditLog.Action.UPDATE, b)), (1, 0))
 
     def test_move_unit_four_units_cannot_close_a_cycle(self):
-        # P → Q and S → T under the root; moving P under T and S under Q at once would close P → T → S → Q → P, and the
-        # two moves lock disjoint rows ({P, T} and {S, Q}) — only the tree lock serialises them
         p = unit(self.version, self.unit_type, "p", "P", "ب", self.root)
         q = unit(self.version, self.unit_type, "q", "Q", "ق", p)
         s = unit(self.version, self.unit_type, "s", "S", "س", self.root)
@@ -2245,14 +2127,11 @@ class ConcurrentServiceTreeTests(RaceMixin, TransactionTestCase):
         self.assert_refused_as_a_cycle(two.error)
         parents = dict(OrganisationUnit.objects.values_list("pk", "parent_id"))
         self.assertEqual((parents[p.pk], parents[s.pk]), (t.pk, self.root.pk))
-        for node in (p, q, s, t):  # every unit still reaches the root
+        for node in (p, q, s, t):
             self.assertEqual(OrganisationUnit.objects.get(pk=node.pk).path()[0], self.root)
         self.assertEqual(self.audits(AuditLog.Action.UPDATE, s), 0)
 
     def test_a_move_with_a_stale_parent_waits_for_the_tree_lock_and_sees_the_committed_move(self):
-        # Same four units; the second request moves S under a copy of Q whose ancestor chain (Q → P → Root) was cached
-        # before the first request's move of P under T committed. (update_unit() moves nothing any more: a parent
-        # change there is refused — test_update_unit_never_moves_a_unit)
         p = unit(self.version, self.unit_type, "p", "P", "ب", self.root)
         q = unit(self.version, self.unit_type, "q", "Q", "ق", p)
         s = unit(self.version, self.unit_type, "s", "S", "س", self.root)
@@ -2260,7 +2139,7 @@ class ConcurrentServiceTreeTests(RaceMixin, TransactionTestCase):
 
         def s_under_q():
             stale_q = OrganisationUnit.objects.get(pk=q.pk)
-            stale_q.path()  # caches Q → P → Root
+            stale_q.path()
             fresh_s = OrganisationUnit.objects.get(pk=s.pk)
             return services.move_unit(unit=fresh_s, new_parent=stale_q, actor=SYSTEM)
 
@@ -2275,10 +2154,10 @@ class ConcurrentServiceTreeTests(RaceMixin, TransactionTestCase):
 
 
 class ConcurrentAdminTreeTests(RaceMixin, TransactionTestCase):
-    serialized_rollback = True  # see ConcurrentServiceTreeTests
+    serialized_rollback = True
 
     def setUp(self):
-        self.superuser = User.objects.create_superuser(username="race_su", password=None)  # force_login() needs none
+        self.superuser = User.objects.create_superuser(username="race_su", password=None)
         make_move_unit_code()
         self.org = make_organisation()
         self.version = make_structure_version(self.org)
@@ -2306,15 +2185,14 @@ class ConcurrentAdminTreeTests(RaceMixin, TransactionTestCase):
             lambda: self.post_parent(self.clients[1], self.b, self.a),
         )
         self.assertIsNone(one.error)
-        self.assertIsNone(two.error)  # no server error
+        self.assertIsNone(two.error)
         self.assertEqual(one.result.status_code, 302)
-        self.assertEqual(two.result.status_code, 200)  # the change form again, with the error
+        self.assertEqual(two.result.status_code, 200)
         self.assertIn(b"This move would create a circular reference.", two.result.content)
         self.assertEqual(
             dict(Position.objects.filter(pk__in=[self.a.pk, self.b.pk]).values_list("pk", "parent_id")),
             {self.a.pk: self.b.pk, self.b.pk: None},
         )
-        # One audit event and one admin log entry, for the saved change only
         self.assertEqual(
             (self.audits(AuditLog.Action.UPDATE, self.a), self.audits(AuditLog.Action.UPDATE, self.b)), (1, 0)
         )
@@ -2328,7 +2206,6 @@ class ConcurrentAdminTreeTests(RaceMixin, TransactionTestCase):
         })
 
     def test_two_admin_unit_moves_one_succeeds_the_other_gets_a_form_error(self):
-        # P → Q and S → T under the root; the two moves (P under T, S under Q) would close P → T → S → Q → P
         p = unit(self.version, self.unit_type, "p", "P", "ب", self.root)
         q = unit(self.version, self.unit_type, "q", "Q", "ق", p)
         s = unit(self.version, self.unit_type, "s", "S", "س", self.root)
@@ -2340,19 +2217,17 @@ class ConcurrentAdminTreeTests(RaceMixin, TransactionTestCase):
             lambda: self.post_unit_parent(self.clients[1], s, q),
         )
         self.assertIsNone(one.error)
-        self.assertIsNone(two.error)  # no server error
+        self.assertIsNone(two.error)
         self.assertEqual(one.result.status_code, 302)
-        self.assertEqual(two.result.status_code, 200)  # the change form again, with the error
+        self.assertEqual(two.result.status_code, 200)
         self.assertIn(b"This move would create a circular reference.", two.result.content)
         parents = dict(OrganisationUnit.objects.values_list("pk", "parent_id"))
         self.assertEqual((parents[p.pk], parents[s.pk]), (t.pk, self.root.pk))
-        for node in (p, q, s, t):  # every unit still reaches the root
+        for node in (p, q, s, t):
             self.assertEqual(OrganisationUnit.objects.get(pk=node.pk).path()[0], self.root)
 
 
 class TreeLockGuardTests(TransactionTestCase):
-    # Like every TransactionTestCase here: a serialized class following one that is not would restore content
-    # types over the ones its flush re-created under new ids
     serialized_rollback = True
 
     def own_tree_locks(self):
@@ -2382,7 +2257,7 @@ class TreeLockGuardTests(TransactionTestCase):
     def test_the_lock_is_held_until_the_transaction_ends(self):
         with transaction.atomic():
             services.lock_tree(services.POSITION_TREE)
-            services.lock_tree(services.POSITION_TREE)  # re-entrant within the same transaction
+            services.lock_tree(services.POSITION_TREE)
             self.assertGreaterEqual(self.own_tree_locks(), 1)
         self.assertEqual(self.own_tree_locks(), 0)
 
@@ -2401,8 +2276,6 @@ class TreeLockGuardTests(TransactionTestCase):
 
 
 class PositionAdminSaveThroughServiceTests(TestCase):
-    """Admin saves go through services.save_position(): one audit event and one admin log entry each, other fields as
-    the form left them."""
 
     def setUp(self):
         self.client = admin_client("save_service_su")

@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from .models import (
+    MembershipType,
     Organisation,
     OrganisationStructureVersion,
     OrganisationUnit,
@@ -8,9 +9,8 @@ from .models import (
     Position,
     PositionAssignment,
     PositionKind,
+    UnitMembership,
 )
-
-# Shapes only: who may read or change the structure is views.py's permission classes and services.py's own rules.
 
 
 class OrganisationSerializer(serializers.ModelSerializer):
@@ -63,7 +63,10 @@ class PositionKindSerializer(serializers.ModelSerializer):
 class UnitSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrganisationUnit
-        fields = ["id", "structure_version", "parent", "unit_type", "code", "name_en", "name_ar", "is_active"]
+        fields = [
+            "id", "structure_version", "parent", "unit_type", "code", "name_en", "name_ar", "is_active", "sort_order",
+            "requires_head", "requires_official_email", "official_email",
+        ]
         read_only_fields = fields
 
 
@@ -81,6 +84,13 @@ class UnitUpdateSerializer(serializers.Serializer):
     code = serializers.SlugField(max_length=100, required=False)
     name_en = serializers.CharField(max_length=255, required=False)
     name_ar = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    requires_head = serializers.BooleanField(required=False)
+    requires_official_email = serializers.BooleanField(required=False)
+    official_email = serializers.EmailField(max_length=254, required=False, allow_blank=True)
+
+
+class ReorderUnitSerializer(serializers.Serializer):
+    index = serializers.IntegerField(min_value=0, help_text="The unit's new position among its siblings, from zero.")
 
 
 class MoveUnitSerializer(serializers.Serializer):
@@ -99,7 +109,6 @@ class PositionSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_holders(self, position) -> list[dict]:
-        # The current assignments the view prefetched (`current_assignments`); none when it did not
         rows = getattr(position, "current_assignments", [])
         return [{"assignment": row.pk, "user_id": row.profile.user_id, "name": row.profile.name, "type": row.assignment_type} for row in rows]
 
@@ -158,8 +167,10 @@ class AssignmentCreateSerializer(serializers.Serializer):
     end_date = serializers.DateField(required=False, allow_null=True, default=None)
     assignment_type = serializers.ChoiceField(choices=PositionAssignment.Type.choices, required=False,
                                               default=PositionAssignment.Type.REGULAR)
-    # A general position (with no unit of its own) is held at a seat named here
     organisation_unit = serializers.IntegerField(min_value=1, required=False, allow_null=True, default=None)
+    # للوكالة من خارج الوحدة فقط: سبب ورقم الأمر الإداري، يُحفظان في سجل التدقيق.
+    waiver_reason = serializers.CharField(required=False, allow_blank=True, default="", max_length=500)
+    waiver_reference = serializers.CharField(required=False, allow_blank=True, default="", max_length=100)
 
 
 class EndAssignmentSerializer(serializers.Serializer):
@@ -167,4 +178,54 @@ class EndAssignmentSerializer(serializers.Serializer):
 
 
 class CancelAssignmentSerializer(serializers.Serializer):
+    reason = serializers.CharField()
+
+
+class MembershipTypeSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MembershipType
+        fields = ["id", "code", "name_en", "name_ar", "is_primary", "allows_multiple", "is_active"]
+        read_only_fields = fields
+
+
+class MembershipSerializer(serializers.ModelSerializer):
+    person = serializers.SerializerMethodField()
+    organisation_unit = serializers.SerializerMethodField()
+    membership_type = serializers.SerializerMethodField()
+
+    class Meta:
+        model = UnitMembership
+        fields = [
+            "id", "person", "organisation_unit", "membership_type", "start_date", "end_date", "note", "is_active",
+            "cancelled_at", "cancellation_reason", "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_person(self, membership) -> dict:
+        profile = membership.profile
+        return {"user_id": profile.user_id, "username": profile.user.username, "name": profile.name}
+
+    def get_organisation_unit(self, membership) -> dict:
+        row = membership.organisation_unit
+        return {"id": row.pk, "code": row.code, "name_en": row.name_en, "name_ar": row.name_ar}
+
+    def get_membership_type(self, membership) -> dict:
+        row = membership.membership_type
+        return {"id": row.pk, "code": row.code, "name_en": row.name_en, "name_ar": row.name_ar, "is_primary": row.is_primary}
+
+
+class MembershipCreateSerializer(serializers.Serializer):
+    user = serializers.IntegerField(min_value=1)
+    organisation_unit = serializers.IntegerField(min_value=1)
+    membership_type = serializers.IntegerField(min_value=1)
+    start_date = serializers.DateField()
+    end_date = serializers.DateField(required=False, allow_null=True, default=None)
+    note = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class EndMembershipSerializer(serializers.Serializer):
+    end_date = serializers.DateField(required=False, allow_null=True, default=None)
+
+
+class CancelMembershipSerializer(serializers.Serializer):
     reason = serializers.CharField()

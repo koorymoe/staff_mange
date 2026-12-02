@@ -10,7 +10,6 @@ from .organisation import Organisation
 
 
 class OrganisationStructureVersion(TimeStampedModel):
-    """One self-contained edition of an org tree. Restructuring never edits an existing version's units — creates+activates a new one (services.activate_structure_version); the old version stays archived."""
 
     organisation = models.ForeignKey(
         Organisation, on_delete=models.PROTECT, related_name="structure_versions"
@@ -37,7 +36,6 @@ class OrganisationStructureVersion(TimeStampedModel):
 
     @property
     def name(self):
-        # Stands in for modeltranslation's `name`: the active language's value, falling back to English
         return (self.name_ar if get_language() == "ar" else "") or self.name_en
 
     def __str__(self):
@@ -50,23 +48,19 @@ class OrganisationStructureVersion(TimeStampedModel):
                 OrganisationStructureVersion.objects.filter(pk=self.pk)
                 .values("effective_from", "effective_to", "organisation_id").first()
             )
-            # Immutable once actually archived (effective_to set) — NOT simply is_active=False, since a not-yet-activated draft is also is_active=False and must stay editable. Checks the PERSISTED value so activate_structure_version()'s own archiving write still goes through.
             persisted_effective_to = stored["effective_to"] if stored else None
             if persisted_effective_to is not None:
                 raise ValidationError(
                     _("This structure version was archived on %(date)s and can no longer be modified.")
                     % {"date": persisted_effective_to}
                 )
-            # A version stays with its organisation: its units, positions and grants anchored in it belong there
             if stored and stored["organisation_id"] != self.organisation_id:
                 raise ValidationError({"organisation": _("A structure version stays with its organisation.")})
-            # A predecessor is always a unit of an older version (OrganisationUnit.clean()); moving this version's date
-            # — from its Admin form or through activate_structure_version(effective_from=...) — must not reverse that
             if stored and self.effective_from is not None and stored["effective_from"] != self.effective_from:
                 self._check_predecessor_chronology()
 
     def _check_predecessor_chronology(self):
-        from .unit import OrganisationUnit  # unit.py imports this module
+        from .unit import OrganisationUnit
 
         if self.units.filter(predecessor__structure_version__effective_from__gte=self.effective_from).exists():
             raise ValidationError({

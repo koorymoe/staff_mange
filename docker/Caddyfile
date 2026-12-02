@@ -1,0 +1,14 @@
+# الوكيل الأمامي للإنتاج: HTTPS للشبكة الداخلية، والمنفذ 80 يحوّل إلى 443 تلقائياً.
+# SITE_ADDRESS من .env: عنوان السيرفر كما يكتبه الموظفون (مثلاً 192.168.1.50 أو asbat.local).
+# tls internal: شهادة من سلطة Caddy المحلية؛ يُثبَّت جذرها مرة على أجهزة الموظفين حتى يختفي التحذير
+#   (docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./asbat-root.crt).
+{$SITE_ADDRESS} {
+	tls internal
+	encode zstd gzip
+
+	# لوحة الإدارة وملفاتها وتوثيق الـ API إلى Django مباشرة؛ الـ API نفسه يمر عبر الواجهة (إعادة توجيه /api)
+	@django path /admin /admin/* /static/* /api/docs* /api/schema*
+	reverse_proxy @django backend:8000
+
+	reverse_proxy frontend:3000
+}

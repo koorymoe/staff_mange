@@ -1,0 +1,193 @@
+/* الملف الشخصي — حسب التصميم المعتمد */
+.page.page > * { grid-area: auto; grid-column: 1 / -1; }
+
+.hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  min-height: 180px; display: flex; align-items: center; gap: 20px;
+  padding: 22px 21px; border-radius: 26px;
+  border: 1px solid var(--brand-line);
+  background: linear-gradient(to left, var(--brand-to), var(--brand-from) 55%);
+  color: #fff; box-shadow: var(--shadow-card);
+}
+.heroPhoto {
+  position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 58%; z-index: -1;
+  -webkit-mask-image: linear-gradient(to right, #000 50%, transparent);
+  mask-image: linear-gradient(to right, #000 50%, transparent);
+}
+[dir="ltr"] .heroPhoto {
+  -webkit-mask-image: linear-gradient(to left, #000 50%, transparent);
+  mask-image: linear-gradient(to left, #000 50%, transparent);
+}
+.heroImage { object-fit: cover; object-position: center 40%; }
+.heroSwoosh {
+  position: absolute; inset-block: 0; inset-inline-start: 34%; inline-size: 26%; block-size: 100%;
+  z-index: 0; pointer-events: none;
+}
+[dir="ltr"] .heroSwoosh { transform: scaleX(-1); }
+.avatar {
+  position: relative; z-index: 1; flex: none;
+  inline-size: 104px; block-size: 104px; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center; color: var(--gold-soft);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.12), rgba(6, 75, 56, 0.6));
+  border: 3px solid var(--gold);
+  box-shadow: 0 0 0 5px rgba(201, 164, 78, 0.25), 0 14px 30px -14px rgba(0, 0, 0, 0.6);
+}
+.avatar img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.heroText { position: relative; z-index: 1; display: grid; gap: 4px; max-inline-size: 42%; }
+.heroLead { margin: 0; color: var(--gold-soft); font-weight: 700; }
+.heroName { margin: 0; font-size: clamp(1.7rem, 3vw, 2.4rem); font-weight: 800; color: #fff; }
+.heroNote { margin: 0; color: var(--brand-muted); display: flex; flex-wrap: wrap; gap: 6px; }
+.heroActions { position: relative; z-index: 1; margin-inline-start: auto; display: flex; gap: 10px; }
+.pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 20px; border-radius: 999px; border: 0;
+  background: var(--dk-paint-ffffff); color: var(--primary-ink); font: inherit; font-weight: 800; cursor: pointer;
+  box-shadow: 0 10px 22px -12px rgba(0, 0, 0, 0.6);
+  transition: transform 0.2s;
+}
+.pill:hover { transform: translateY(-2px); }/* التبويبات: كبسولات بأيقونات */
+
+
+.tabs {
+  display: flex; flex-wrap: wrap; gap: 10px; padding: 0; border: 0; background: none; box-shadow: none;
+}
+.tabs button {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 20px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); font: inherit; font-weight: 700; cursor: pointer;
+  box-shadow: 0 8px 18px -14px rgba(6, 75, 56, 0.45);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.tabs button svg { color: var(--gold); }
+.tabs button:hover { transform: translateY(-2px); }
+.tabs button[aria-selected="true"] {
+  border-color: transparent; color: #fff;
+  background: linear-gradient(160deg, var(--brand-to), var(--brand-from));
+  box-shadow: 0 12px 24px -12px rgba(6, 75, 56, 0.7);
+}
+.tabs button[aria-selected="true"] svg { color: var(--gold-soft); }
+
+@media (max-width: 767px) {
+  .hero { flex-wrap: wrap; padding: 20px; }
+  .heroText { max-inline-size: none; }
+  .heroPhoto { inline-size: 100%; opacity: 0.35; }
+}
+
+.tabs {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px;
+  padding: 8px; border-radius: 18px; background: var(--surface);
+  box-shadow: 0 1px 2px rgba(6, 75, 56, 0.06), 0 12px 26px -20px rgba(6, 75, 56, 0.45);
+}
+.tabs button { justify-content: center; border-radius: 12px; box-shadow: none; }
+.tabs button svg { color: var(--primary-ink); }
+@media (max-width: 900px) { .tabs { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }/* البانر حسب النموذج الأخير: صورة الكلية بالوسط بإطارها الذهبي */
+
+
+.hero { min-height: 150px; padding-block: 16px; }
+.heroPhoto {
+  inset-inline-end: auto; inset-inline-start: 50%; translate: 50% 0; inline-size: 52%;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+[dir="ltr"] .heroPhoto {
+  translate: -50% 0;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+.heroImage { object-fit: cover; object-position: center; }
+.avatar { inline-size: 78px; block-size: 78px; border-width: 2px; box-shadow: none; background: transparent; }
+.heroText { max-inline-size: 24%; }
+.heroName { font-size: clamp(1.5rem, 2.4vw, 2rem); }
+.heroNote { font-size: 13px; }
+.pill:disabled { opacity: 0.6; cursor: default; transform: none; }
+@media (max-width: 900px) { .heroPhoto { display: none; } .heroText { max-inline-size: none; } }/* صورة الكلية الأصلية بين قوسين ذهبيين */
+
+
+.heroPhoto {
+  inset-inline-start: 50%; translate: 50% 0; inline-size: 62%;
+  -webkit-mask-image: none; mask-image: none;
+}
+[dir="ltr"] .heroPhoto { translate: -50% 0; -webkit-mask-image: none; mask-image: none; }
+.heroImage { object-position: center 45%; }
+.heroFrame {
+  position: absolute; inset-block: 0; inset-inline-start: 50%; translate: 50% 0; inline-size: 63%; block-size: 100%;
+  z-index: 0; pointer-events: none;
+}
+[dir="ltr"] .heroFrame { translate: -50% 0; }
+.avatar { border-color: var(--dk-line-ffffff-a0_85); background: rgba(255, 255, 255, 0.08); color: #fff; }
+.heroLead { color: var(--brand-muted); font-weight: 600; font-size: 14px; }
+@media (max-width: 900px) { .heroFrame { display: none; } }/* التبويبات بسطر واحد، والمفتوح بحافة ذهبية */
+
+
+.tabs button { white-space: nowrap; padding: 10px 12px; font-size: 14px; }
+.tabs button[aria-selected="true"] { box-shadow: 0 0 0 2px var(--gold-soft), 0 10px 22px -12px rgba(6, 75, 56, 0.7); }/* لون أخضر واحد بالبانر حتى يطابق الأقواس */
+
+
+.hero { background: #064b38; }/* شعار الكلية بالطرف مع فاصل */
+
+
+.brand {
+  position: relative; z-index: 1; flex: none; display: grid; justify-items: center; gap: 2px;
+  padding-inline-end: 20px; border-inline-end: 1px solid rgba(220, 191, 117, 0.5); color: #fff; text-align: center;
+}
+.brandMark { inline-size: 56px; block-size: auto; }
+.brand strong { font-size: 14px; }
+.brand small { font-size: 10.5px; color: var(--brand-muted); }
+.hero { min-height: 130px; padding-block: 12px; }
+.avatar { inline-size: 66px; block-size: 66px; }
+@media (max-width: 900px) { .brand { display: none; } }/* الصورة بالوسط بين الاسم والأزرار، ما تغطي الكتابة */
+
+
+.heroPhoto, [dir="ltr"] .heroPhoto { inset-inline-start: 46%; inline-size: 34%; translate: none; }
+.heroFrame, [dir="ltr"] .heroFrame { inset-inline-start: 45%; inline-size: 36%; translate: none; }
+.heroText { max-inline-size: 26%; }
+.heroName { font-size: clamp(1.4rem, 2vw, 1.8rem); }/* نفس أخضر الرئيسية، والصورة تنقص على شكل الأقواس بدل ما نغطيها بلون ثاني */
+
+
+.hero {
+  background:
+    radial-gradient(ellipse 50% 140% at 100% 0%, rgba(255, 255, 255, 0.08), transparent 70%),
+    linear-gradient(110deg, var(--brand-to), var(--brand-from));
+  border-color: rgba(220, 195, 150, 0.35);
+}
+.heroPhoto, [dir="ltr"] .heroPhoto {
+  inset-inline-start: 45%; inline-size: 36%;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 160' preserveAspectRatio='none'%3E%3Cpath d='M0 150C130 140 210 40 330 0H1000V10C860 20 790 120 640 160H0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 160' preserveAspectRatio='none'%3E%3Cpath d='M0 150C130 140 210 40 330 0H1000V10C860 20 790 120 640 160H0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.personal { display: grid; gap: 16px; }
+.personal { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.personal > :not(form):not(div) { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .personal { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .personal { grid-template-columns: 1fr; } }/* الجنس والحالة والجنسية: كل حقل بسطر، والخيارات تلتف بدل ما تتداخل */
+
+
+.personal form > div:has(> div > [role="radiogroup"]) { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.personal [role="radiogroup"] { flex-wrap: wrap; }/* مستوى واحد لكل بانرات الملف (نظرة عامة، الشخصية، الوثائق، الوظيفي، التعليم، ذمتي) */
+
+.hero { min-block-size: 160px; padding: 14px 21px; border-radius: 26px; }
+.hero { background: radial-gradient(ellipse 50% 140% at 100% 0%, rgba(255, 255, 255, 0.08), transparent 70%), linear-gradient(110deg, var(--brand-to), var(--brand-from)); border: 1px solid rgba(220, 195, 150, 0.35); }
+
+/* أدوات الملف تحت اللافتة الموحّدة */
+.bannerTools { display: flex; justify-content: flex-end; gap: 8px; margin-top: -4px; }
+.bannerTools button { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 0.85rem; }
+
+/* شريط واحد: التبويبات بالبداية، وحفظ PDF والطباعة بالنهاية */
+.tabBar {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  padding: 8px; border-radius: 18px; background: var(--surface);
+  box-shadow: 0 1px 2px rgba(6, 75, 56, 0.06), 0 12px 26px -20px rgba(6, 75, 56, 0.45);
+}
+.tabBar[hidden] { display: none; }
+.tabBar .tabs {
+  flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: 8px;
+  padding: 0; background: none; box-shadow: none; border-radius: 0;
+}
+.tabBar .tabs button { flex: 0 1 170px; }
+.barTools { display: flex; gap: 8px; margin-inline-start: auto; }
+@media (max-width: 767px) {
+  .tabBar .tabs button { flex: 1 1 calc(50% - 8px); }
+  .barTools { inline-size: 100%; }
+  .barTools > * { flex: 1; justify-content: center; }
+}

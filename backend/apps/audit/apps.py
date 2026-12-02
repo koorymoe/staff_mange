@@ -7,4 +7,4 @@ class AuditConfig(AppConfig):
     verbose_name = "التدقيق"
 
     def ready(self):
-        from . import signals
+        from . import signals  # noqa: F401 — يسجّل الإشارات

@@ -1,0 +1,175 @@
+/* الخريطة الإحصائية حسب التصميم المعتمد: بانر أخضر، بطاقات بنفس المستوى، الخريطة والترتيب في لوحين متساويين. */
+.wrap {
+  --step-0: #e6e1d3;
+  --step-1: #c9d6bf;
+  --step-2: #9db894;
+  --step-3: #5f9078;
+  --step-4: #2f6b52;
+  --step-5: #0b4a37;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}/* البانر */
+
+
+.banner {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; align-items: center; gap: 16px;
+  min-height: 112px; padding: 16px 26px; border-radius: 24px;
+  border: 1px solid var(--brand-line);
+  background: linear-gradient(to left, var(--brand-to), var(--brand-from) 55%);
+  color: var(--brand-text); box-shadow: var(--shadow-card);
+}
+.bannerPhoto {
+  position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 55%; z-index: -1;
+  -webkit-mask-image: linear-gradient(to right, #000 50%, transparent);
+  mask-image: linear-gradient(to right, #000 50%, transparent);
+}
+[dir="ltr"] .bannerPhoto {
+  -webkit-mask-image: linear-gradient(to left, #000 50%, transparent);
+  mask-image: linear-gradient(to left, #000 50%, transparent);
+}
+.bannerImage { object-fit: cover; object-position: center 40%; }
+.swoosh { position: absolute; inset-block: 0; inset-inline-start: 40%; inline-size: 22%; block-size: 100%; z-index: 0; pointer-events: none; }
+[dir="ltr"] .swoosh { transform: scaleX(-1); }
+.goldPin { position: relative; z-index: 1; flex: none; inline-size: 74px; block-size: 74px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35)); }
+.bannerText { position: relative; z-index: 1; display: grid; gap: 4px; max-inline-size: 42%; }
+.bannerText h2 { margin: 0; font-size: clamp(1.3rem, 2.2vw, 1.8rem); font-weight: 800; color: #fff; }
+.bannerText p { margin: 0; font-size: 0.86rem; color: var(--brand-muted); }/* البطاقات: كلها بنفس الارتفاع والمستوى */
+
+
+.cards {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); grid-auto-rows: 1fr;
+  gap: 14px; margin: 0; align-items: stretch;
+}
+.card {
+  position: relative; overflow: hidden; display: grid;
+  grid-template-columns: auto 1fr; grid-template-areas: "icon label" "icon value";
+  align-items: center; column-gap: 12px; padding: 14px 16px 18px; border-radius: 18px;
+  border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-control);
+}
+.card::before {
+  content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 50%;
+  background: url("/home/college.jpg") center / cover no-repeat; opacity: 0.14; filter: sepia(0.5);
+  -webkit-mask-image: linear-gradient(to right, #000, transparent); mask-image: linear-gradient(to right, #000, transparent);
+}
+[dir="ltr"] .card::before { -webkit-mask-image: linear-gradient(to left, #000, transparent); mask-image: linear-gradient(to left, #000, transparent); }
+.card::after {
+  content: ""; position: absolute; inset-block-end: -30px; inset-inline-end: -20px; inline-size: 55%; block-size: 50px;
+  border-radius: 50% 50% 0 0; border-block-start: 3px solid var(--gold); background: var(--primary);
+}
+.card > * { position: relative; z-index: 1; }
+.cardIcon {
+  grid-area: icon; inline-size: 50px; block-size: 50px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; background: var(--primary); box-shadow: 0 0 0 4px var(--gold-tint);
+}
+.card[data-tone="gold"] .cardIcon { background: linear-gradient(135deg, var(--gold-soft), var(--gold)); }
+.card dt { grid-area: label; font-size: 0.92rem; font-weight: 700; color: var(--text); }
+.card dd { grid-area: value; margin: 0; font-size: 1.6rem; font-weight: 800; color: var(--text); line-height: 1.1; }/* الخريطة يمين والترتيب يسار، بنفس الارتفاع */
+
+
+.body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); gap: 16px; align-items: stretch; }
+.mapPanel, .rankPanel {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 16px 18px 26px; border-radius: 22px;
+  border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-control);
+}
+.mapPanel { background: radial-gradient(ellipse at 20% 30%, rgba(201, 164, 78, 0.1), transparent 60%), var(--surface); }
+
+.metrics { display: flex; flex-wrap: wrap; gap: 8px; position: relative; z-index: 2; }
+.metrics button {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 16px; border-radius: 999px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer;
+}
+.metrics button svg { color: var(--gold); }
+.metrics button[aria-checked="true"] { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 3px 0 var(--gold); }
+.metrics button[aria-checked="true"] svg { color: var(--gold-soft); }
+
+.map { position: relative; z-index: 1; inline-size: 100%; max-block-size: 520px; flex: 1; }
+.region {
+  fill-rule: evenodd; stroke: #fffdf7; stroke-width: 1.2; fill: var(--step-0);
+  cursor: pointer; transition: fill 0.25s ease;
+}
+.region[data-step="1"] { fill: var(--step-1); }
+.region[data-step="2"] { fill: var(--step-2); }
+.region[data-step="3"] { fill: var(--step-3); }
+.region[data-step="4"] { fill: var(--step-4); }
+.region[data-step="5"] { fill: var(--step-5); }
+.region[data-step="none"] { cursor: default; fill: #ece8dc; }
+.region:hover, .region:focus-visible { outline: none; stroke: var(--gold); stroke-width: 2.5; }
+.region[data-picked] { stroke: var(--gold); stroke-width: 3; }
+
+.mapLabel line { stroke: var(--dk-ink-12231d); stroke-width: 1.5; }
+.mapLabel circle { fill: var(--dk-ink-0b4a37); stroke: #fff; stroke-width: 2; }
+.mapLabel rect { fill: #fffdf7; stroke: #e0d6bb; stroke-width: 1; filter: drop-shadow(0 6px 10px rgba(6, 75, 56, 0.2)); }
+.mapLabelTitle { text-anchor: middle; font-size: 19px; font-weight: 800; fill: var(--dk-ink-12231d); }
+.mapLabelValue { text-anchor: middle; font-size: 15px; font-weight: 700; fill: var(--dk-ink-12231d); }
+
+.mapFoot { position: relative; z-index: 2; display: grid; gap: 2px; font-size: 0.8rem; color: var(--text-muted); }
+.mapFoot small { font-size: 0.72rem; color: var(--text-soft); }/* زخارف: نخيل وأوراق وموجة خضراء بحافة ذهبية */
+
+
+.palmsMap { position: absolute; inset-block-end: 14px; inset-inline-start: 10px; inline-size: 110px; block-size: 110px; color: #b9c9a3; opacity: 0.55; z-index: 0; }
+.leaves { position: absolute; inset-block-end: 12px; inset-inline-end: 6px; inline-size: 96px; block-size: 96px; color: #a9c29a; opacity: 0.6; z-index: 0; }
+[dir="rtl"] .leaves { transform: scaleX(-1); }
+.wave {
+  position: absolute; inset-block-end: -38px; inset-inline-end: -30px; inline-size: 60%; block-size: 70px; z-index: 0;
+  border-radius: 50% 50% 0 0; border-block-start: 4px solid var(--gold);
+  background: linear-gradient(to left, var(--brand-to), var(--brand-from));
+}
+.mapPanel .wave { inset-inline-end: auto; inset-inline-start: -30px; }/* الترتيب */
+
+
+.rankHead { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.rankHead h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 1.05rem; font-weight: 800; color: var(--text); }
+.rankHead h3 svg { color: var(--gold); }
+.pills { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pill {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow-control); cursor: pointer;
+}
+.pill svg { flex: none; color: var(--primary-ink); pointer-events: none; }
+.pill select {
+  appearance: none; -webkit-appearance: none; border: 0; outline: 0; background: transparent;
+  color: var(--text); font: inherit; font-size: 0.86rem; font-weight: 700; cursor: pointer; padding: 0; max-inline-size: 150px;
+}
+.pillReset {
+  inline-size: 32px; block-size: 32px; display: grid; place-items: center; border-radius: 50%;
+  border: 0; background: linear-gradient(135deg, var(--gold-soft), var(--gold)); color: var(--primary-ink); cursor: pointer;
+}
+.placed { position: relative; z-index: 1; margin: -4px 0 0; font-size: 0.78rem; color: var(--text-muted); }
+
+.rankList {
+  position: relative; z-index: 1; flex: 1; display: grid; align-content: start; gap: 2px;
+  max-block-size: 420px; margin: 0; padding: 6px 4px 6px 10px; list-style: none; overflow-y: auto;
+  border-radius: 14px; background: color-mix(in srgb, var(--bg) 60%, transparent);
+  scrollbar-width: thin; scrollbar-color: #7b8a83 transparent;
+}
+.rankList button {
+  inline-size: 100%; display: grid; grid-template-columns: 96px minmax(0, 1fr) 32px; align-items: center; gap: 12px;
+  padding: 8px 6px; border: 0; border-radius: 10px; background: none; color: var(--text); font: inherit; cursor: pointer; text-align: start;
+}
+.rankList button:hover, .rankList button[data-picked] { background: var(--primary-soft); }
+.rankName { font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rankBar { display: block; block-size: 9px; border-radius: 99px; background: var(--dk-paint-ebe3cf); overflow: hidden; }
+.rankBar i { display: block; block-size: 100%; border-radius: inherit; background: linear-gradient(to left, var(--brand-from), var(--brand-to)); }
+.rankValue { font-weight: 800; text-align: center; }
+.rankList button[data-top] .rankName { font-weight: 800; }
+.rankList button[data-top] .rankValue { background: var(--gold-tint); border-radius: 8px; }
+.rankList button[data-zero] .rankValue { color: var(--text-muted); }
+.unplaced {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0;
+  padding: 8px 12px; border-radius: 12px; background: var(--bg); font-size: 0.82rem; font-weight: 700; color: var(--text);
+}
+.unplaced svg { color: var(--primary-ink); flex: none; }
+
+@media (max-width: 900px) {
+  .body { grid-template-columns: minmax(0, 1fr); }
+  .bannerText { max-inline-size: 100%; }
+  .bannerPhoto { inline-size: 100%; opacity: 0.3; }
+  .swoosh { display: none; }
+}
+.region[data-home] { stroke: var(--gold); stroke-width: 3; }

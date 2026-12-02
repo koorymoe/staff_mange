@@ -1,24 +1,63 @@
-"""
-URL configuration for config project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
 from django.contrib import admin
 from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from rest_framework_simplejwt.views import TokenRefreshView
+
+from apps.accounts.views import (
+    AcceptPoliciesView,
+    CurrentUserView,
+    ChangeOwnPasswordView,
+    EmailCodeRequestView,
+    EmailCodeVerifyView,
+    LogoutView,
+    PhoneCodeRequestView,
+    PhoneCodeVerifyView,
+    MyPoliciesView,
+    PendingPoliciesView,
+    TokenObtainView,
+)
+from core.views import health
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path("admin/", admin.site.urls),
+    path("api/health/", health, name="health"),
+    path("api/auth/token/", TokenObtainView.as_view(), name="token_obtain"),
+    path("api/auth/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    path("api/auth/logout/", LogoutView.as_view(), name="logout"),
+    path("api/auth/me/", CurrentUserView.as_view(), name="current_user"),
+    path("api/auth/password/", ChangeOwnPasswordView.as_view(), name="change_own_password"),
+    path("api/auth/email-code/", EmailCodeRequestView.as_view(), name="email_code_request"),
+    path("api/auth/email-code/verify/", EmailCodeVerifyView.as_view(), name="email_code_verify"),
+    path("api/auth/phone-code/", PhoneCodeRequestView.as_view(), name="phone_code_request"),
+    path("api/auth/phone-code/verify/", PhoneCodeVerifyView.as_view(), name="phone_code_verify"),
+    path("api/auth/policies/", PendingPoliciesView.as_view(), name="pending_policies"),
+    path("api/auth/policies/mine/", MyPoliciesView.as_view(), name="my_policies"),
+    path("api/auth/policies/accept/", AcceptPoliciesView.as_view(), name="accept_policies"),
+    path("api/accounts/", include("apps.accounts.urls")),
+    path("api/authorization/", include("apps.authorization.urls")),
     path("api/organisation/", include("apps.organisation.urls")),
+    path("api/audit/", include("apps.audit.urls")),
+    path("api/settings/", include("apps.system_settings.urls")),
     path("api/geo/", include("apps.geo.urls")),
+    path("api/institutions/", include("apps.institution.urls")),
+    path("api/documents/", include("apps.document.urls")),
+    path("api/contact-methods/", include("apps.contact_types.urls")),
+    path("api/workflow/", include("apps.workflow.urls")),
+    path("api/correspondence/", include("apps.correspondence.urls")),
+    path("api/notifications/", include("apps.notifications.urls")),
+    path("api/archive/", include("apps.archive.urls")),
+    path("api/hr/", include("apps.hr.urls")),
+    path("api/requests/", include("apps.requests.urls")),
+    path("api/halls/", include("apps.halls.urls")),
+    path("api/support/", include("apps.support.urls")),
+    path("api/commendations/", include("apps.commendations.urls")),
+    path("api/activities/", include("apps.activities.urls")),
+    path("api/assignments/", include("apps.assignments.urls")),
+    path("api/finder/", include("apps.finder.urls")),
+    path("api/leaves/", include("apps.leaves.urls")),
+    path("api/profile/", include("apps.profile.urls")),
+    path("api/inventory/", include("apps.inventory.urls")),
+    path("api/procurement/", include("apps.procurement.urls")),
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
 ]

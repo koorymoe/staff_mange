@@ -15,7 +15,7 @@ from core.system_actor import system_actor
 
 from .. import services
 from ..codes import BUSINESS_CODES
-from ..models import Condition, Permission, PositionRole, RoleAssignment, RolePermission, RolePermissionCondition, Scope
+from ..models import Condition, Permission, PositionRole, RoleAssignment, RolePermission, RolePermissionCondition
 from .fixtures import SETUP, AuthorizationFixture, administrator
 
 D = datetime.date

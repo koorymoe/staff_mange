@@ -1,0 +1,7 @@
+{{ notification.title }}
+
+{{ notification.body }}
+
+— {{ sender }}
+{% if notification.requires_acknowledgement %}هذا التبليغ يتطلب إقراراً بالاستلام من داخل المنصة.
+{% endif %}عرض التبليغ: {{ link }}

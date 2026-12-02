@@ -7,10 +7,11 @@ from .views import (
     PositionViewSet,
     StructureVersionViewSet,
     UnitTypeViewSet,
+    MembershipTypeViewSet,
+    MembershipViewSet,
     UnitViewSet,
 )
 
-# The organisation structure under /api/organisation/ (views.py says who decides each operation)
 router = DefaultRouter()
 router.register("organisations", OrganisationViewSet, basename="organisation")
 router.register("versions", StructureVersionViewSet, basename="organisation-version")
@@ -19,4 +20,6 @@ router.register("position-kinds", PositionKindViewSet, basename="organisation-po
 router.register("units", UnitViewSet, basename="organisation-unit")
 router.register("positions", PositionViewSet, basename="organisation-position")
 router.register("assignments", AssignmentViewSet, basename="organisation-assignment")
+router.register("membership-types", MembershipTypeViewSet, basename="organisation-membership-type")
+router.register("memberships", MembershipViewSet, basename="organisation-membership")
 urlpatterns = router.urls

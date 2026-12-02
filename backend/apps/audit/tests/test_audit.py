@@ -183,7 +183,7 @@ class SignalTests(TestCase):
         def count(signal, uid):
             return sum(1 for entry in signal.receivers if entry[0][0] == uid)
 
-        import apps.audit.signals
+        import apps.audit.signals  # noqa: F401 — يعيد الاستيراد ليتأكد أن الربط لا يتكرر
 
         self.assertEqual(count(user_logged_in, "audit.login"), 1)
         self.assertEqual(count(user_logged_out, "audit.logout"), 1)

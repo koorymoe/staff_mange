@@ -24,7 +24,6 @@ MOVE = services.MOVE_UNIT
 
 
 class MoveFixture:
-    """root → college → department, root → faculty; ali asks."""
 
     def make_tree(self):
         self.org = make_organisation()
@@ -125,7 +124,7 @@ class MoveUnitActorTests(MoveFixture, TestCase):
         self.make_code()
         User.objects.filter(pk=self.superuser.pk).update(is_superuser=False)
         with self.assertRaises(PermissionDenied):
-            self.move_department_to_faculty(actor=self.superuser)  # its copy still says superuser
+            self.move_department_to_faculty(actor=self.superuser)
         self.assertEqual(self.parent_of(self.department), self.college.pk)
 
 
@@ -164,7 +163,6 @@ class MoveUnitGrantTests(MoveFixture, TestCase):
         self.assert_refused()
 
     def test_a_grant_on_the_moved_unit_alone_does_not_move_it(self):
-        # The places are the old parent and the new one, not the unit: a grant on the department covers neither
         self.grant("UNIT", organisation_unit=self.department)
         self.grant("SUBTREE", organisation_unit=self.department)
         self.assert_refused()
@@ -182,7 +180,6 @@ class MoveUnitGrantTests(MoveFixture, TestCase):
         self.assertEqual(self.parent_of(lab), self.department.pk)
 
     def test_the_root_place_is_the_version_which_only_an_organisation_grant_covers(self):
-        # Moving the root under one of its own units is a cycle; the place check comes first and the tree rule refuses
         self.grant("SUBTREE", organisation_unit=self.root)
         with self.assertRaises(PermissionDenied):
             services.move_unit(unit=self.root, new_parent=self.faculty, actor=self.ali)
@@ -207,7 +204,6 @@ class MoveUnitGrantTests(MoveFixture, TestCase):
     def test_a_condition_failing_refuses(self):
         window = authorization_services.create_condition(actor=SETUP, condition_type="TIME_WINDOW",
                                                          params={"start_time": "08:00", "end_time": "09:00"})
-        # Started before the pinned moments below: the refusal at 10:00 is the window's, not a grant not yet started
         self.grant("ORGANISATION", conditions=[window], valid_from=datetime.date(2026, 1, 1), organisation=self.org)
         with mock.patch.object(engine, "_now", return_value=timezone.make_aware(datetime.datetime(2026, 10, 12, 10, 0))):
             self.assert_refused()
@@ -232,7 +228,6 @@ class MoveUnitGrantTests(MoveFixture, TestCase):
         self.assert_refused()
 
     def test_a_refusal_inside_the_callers_transaction_leaves_no_trace(self):
-        # The refusal's AUTHZ_DECISION record is written in the same transaction and goes with its rollback (by design)
         with self.assertRaises(PermissionDenied):
             with transaction.atomic():
                 self.move_department_to_faculty()
@@ -241,7 +236,6 @@ class MoveUnitGrantTests(MoveFixture, TestCase):
 
 
 class MoveUnitLockTests(MoveFixture, TransactionTestCase):
-    """Two real connections: the first request is held inside its save, holding its locks; every wait has a timeout."""
 
     serialized_rollback = True
 

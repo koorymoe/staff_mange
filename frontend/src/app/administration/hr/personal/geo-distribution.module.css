@@ -1,0 +1,59 @@
+/* إضافات خريطة الكادر فوق تصميم الخريطة العام */
+.basis { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 6px; }
+.basis button, .homeChip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px;
+  border: 1px solid rgba(220, 191, 117, 0.55); background: rgba(255, 255, 255, 0.08);
+  color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.basis button[aria-checked="true"] { background: linear-gradient(135deg, var(--gold-soft), var(--gold)); color: var(--primary-ink); border-color: transparent; }
+.homeChip { cursor: default; background: rgba(6, 75, 56, 0.6); color: var(--gold-soft); }
+.groups { display: grid; gap: 8px; position: relative; z-index: 1; }
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.group > span { font-size: 12.5px; font-weight: 800; color: var(--primary-ink); min-inline-size: 84px; }
+.homeMark { color: var(--gold); margin-inline-start: 6px; vertical-align: -2px; }/* ثلاث كبسولات، كل وحدة تفتح قائمة */
+
+
+.groups { display: flex; flex-wrap: wrap; gap: 10px; }
+.dropWrap { position: relative; }
+.dropPill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+  box-shadow: 0 8px 18px -14px rgba(6, 75, 56, 0.45);
+}
+.dropPill svg { color: var(--gold); }
+.dropPill em { font-style: normal; font-weight: 700; }
+.dropPill[data-active] { background: linear-gradient(160deg, var(--brand-to), var(--brand-from)); color: #fff; border-color: transparent; box-shadow: 0 0 0 2px var(--gold-soft); }
+.dropPill[data-active] svg { color: var(--gold-soft); }
+.menu {
+  position: absolute; z-index: 20; inset-block-start: calc(100% + 6px); inset-inline-start: 0; min-inline-size: 190px;
+  list-style: none; margin: 0; padding: 6px; border-radius: 16px; background: var(--surface);
+  border: 1px solid var(--border); box-shadow: 0 18px 36px -18px rgba(6, 75, 56, 0.5);
+}
+.menu button {
+  inline-size: 100%; text-align: start; padding: 9px 12px; border: 0; border-radius: 10px; background: none;
+  color: var(--text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.menu button:hover { background: var(--dk-paint-f6ecd2); }
+.menu button[aria-selected="true"] { background: var(--brand-from); color: #fff; }/* المؤشرات تحت الخريطة: نسبة + كبسولات */
+
+
+.insights { display: grid; gap: 12px; }
+.insightRow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.rate {
+  display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-radius: 999px;
+  background: var(--surface); box-shadow: 0 8px 18px -14px rgba(6, 75, 56, 0.45);
+}
+.rate svg { inline-size: 46px; block-size: 46px; transform: rotate(-90deg); }
+.rate div { display: grid; }
+.rate strong { font-size: 18px; color: var(--primary-ink); }
+.rate span { font-size: 13px; font-weight: 700; }
+.rate small { font-size: 11.5px; color: var(--text-muted); }
+.insightPanel { padding: 16px 20px; border-radius: 20px; background: var(--surface); box-shadow: 0 12px 26px -20px rgba(6, 75, 56, 0.45); }
+.insightPanel h4 { margin: 0 0 10px; display: flex; align-items: center; gap: 6px; color: var(--primary-ink); }
+.insightPanel h4 svg { color: var(--gold); }/* القائمة فوق الخريطة، والجملة فوق الموجة */
+
+
+.groups { position: relative; z-index: 30; }
+.menu { z-index: 40; }
+.clickHint { position: relative; z-index: 2; text-align: center; margin: 4px 0 42px; color: var(--text-muted); }

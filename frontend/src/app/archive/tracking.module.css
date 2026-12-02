@@ -1,0 +1,353 @@
+/* تتبّع المعاملة: شريط المراحل، وبطاقات الإحالات، وصندوق المحالة إليّ. */
+
+.track {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-block: 4px 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.stage::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  inset-inline: -50% 50%;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--border);
+}
+
+.stage:first-child::before {
+  display: none;
+}
+
+.dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--field);
+  border: 2px solid var(--border);
+  color: var(--text-soft);
+  font-size: 11px;
+  transition: background 0.25s var(--ease), border-color 0.25s var(--ease);
+}
+
+.stage[data-done] {
+  color: var(--text);
+}
+
+.stage[data-done]::before {
+  background: var(--primary);
+}
+
+.stage[data-done] .dot {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.stage[data-current] .dot {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  white-space: nowrap;
+}
+
+.state[data-state="NEW"] {
+  background: var(--field);
+  color: var(--text-muted);
+}
+
+.state[data-state="ANSWERED"],
+.state[data-state="CLOSED"] {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.state[data-state="late"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--primary);
+  border-radius: 14px;
+  background: var(--surface);
+  animation: rise 0.3s var(--ease) both;
+}
+
+.card[data-status="ANSWERED"] {
+  border-inline-start-color: var(--success);
+}
+
+.card[data-status="FORWARDED"],
+.card[data-status="WITHDRAWN"] {
+  border-inline-start-color: var(--border);
+  opacity: 0.85;
+}
+
+.card[data-late] {
+  border-inline-start-color: var(--danger);
+}
+
+.card[data-child] {
+  margin-inline-start: 22px;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.answer {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--success-soft);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.picker {
+  position: relative;
+}
+
+.options {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  z-index: 20;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 14px 30px rgb(0 0 0 / 0.12);
+}
+
+.option {
+  display: grid;
+  width: 100%;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.option:hover,
+.option:focus-visible {
+  background: var(--primary-soft);
+}
+
+.option small {
+  color: var(--text-muted);
+}
+
+.picked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.picked button {
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.boxes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 14px;
+}
+
+.box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.box[aria-pressed="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  text-align: center;
+}
+
+.letterLink {
+  color: var(--primary-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.letterLink:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .track {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    font-size: 11px;
+  }
+
+  .card[data-child] {
+    margin-inline-start: 10px;
+  }
+}/* --- تحديث البطاقات: ظل خفيف وحركة عند المرور، ولون الحالة على الحافة --- */
+
+
+.card {
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  border-inline-start-width: 4px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.03);
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+
+.card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px rgb(0 0 0 / 0.07);
+}
+
+.boxes {
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.box {
+  border-color: transparent;
+  background: none;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.box[aria-pressed="true"] {
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+.letterLink {
+  font-size: 15px;
+}

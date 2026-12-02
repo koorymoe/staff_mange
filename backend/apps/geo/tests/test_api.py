@@ -3,10 +3,10 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from drf_spectacular.generators import SchemaGenerator
 from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import User
 from apps.accounts.services.account import create_account
+from apps.accounts.tokens import refresh_token_for
 
 from .helpers import continent, country, division, locality
 
@@ -15,7 +15,7 @@ BASE = "/api/geo"
 
 def jwt_client(user):
     client = APIClient()
-    client.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(user).access_token}")
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {refresh_token_for(user).access_token}")
     return client
 
 

@@ -7,6 +7,7 @@ from django.test import TransactionTestCase
 
 from apps.accounts.models import User
 from apps.organisation import services as organisation_services
+from apps.organisation.tests import seated  # بيانات تجهيز: انتماء قبل التكليف
 from apps.organisation.models import OrganisationUnit, PositionAssignment
 from apps.organisation.tests import RACE_TIMEOUT, RaceWorker, held_at_save, wait_until
 from apps.organisation.tests_assign_authorization import AssignAuthorizationFixture
@@ -47,7 +48,7 @@ class GrantLockTests(AssignAuthorizationFixture, TransactionTestCase):
 
     def assign(self, actor=None):
         def act():
-            return organisation_services.assign_position(
+            return seated(
                 actor=User.objects.get(pk=(actor or self.clerk).pk), profile=self.ali, position=self.dean, start_date=D(2026, 1, 1),
             )
         return act
@@ -89,7 +90,7 @@ class GrantLockTests(AssignAuthorizationFixture, TransactionTestCase):
         role = services.create_role(actor=SETUP, code="registrar-role", name_en="Registrar")
         services.grant_role_permission(actor=SETUP, role=role, permission=self.assign_code)
         conferring = services.create_position_role(actor=SETUP, role=role, scope_type="SUBTREE", position=registrar)
-        organisation_services.assign_position(actor=SETUP, profile=self.omar, position=registrar, start_date=D(2026, 1, 1))
+        seated(actor=SETUP, profile=self.omar, position=registrar, start_date=D(2026, 1, 1))
         self.assert_refused_after_waiting(
             PositionRole, lambda: services.set_position_role_active(
                 actor=RACE, position_role=PositionRole.objects.get(pk=conferring.pk), is_active=False))

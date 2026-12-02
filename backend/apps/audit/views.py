@@ -7,7 +7,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.institution.views import query_id
+from core.query_params import query_id
 
 from .models import AuditLog
 
@@ -81,7 +81,7 @@ class AuditEntryViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     pagination_class = AuditPagination
 
     def get_queryset(self):
-        queryset = AuditLog.objects.select_related("actor", "target_content_type").order_by("-created_at", "-pk")
+        queryset = AuditLog.objects.select_related("actor__profile", "target_content_type").order_by("-created_at", "-pk")
         action = self.request.query_params.get("action")
         if action:
             if action not in AuditLog.Action.values:

@@ -1,0 +1,100 @@
+/* خمس كبسولات بصف واحد، لكل وحدة حافة ملونة بطرفها */
+.wrap {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.card {
+  --edge: var(--gold);
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: 14px;
+  padding: 18px 18px; border-radius: 22px;
+  background: radial-gradient(circle at 85% 20%, var(--dk-paint-fffdf6), var(--surface) 70%);
+  box-shadow: 0 1px 2px rgba(6, 75, 56, 0.06), 0 14px 30px -20px rgba(6, 75, 56, 0.45);
+  transition: transform 0.25s, box-shadow 0.25s;
+}
+.card[data-tone="blue"] { --edge: #4f7fc4; }
+.card[data-tone="green"] { --edge: var(--brand-to); }
+.card::after {
+  content: ""; position: absolute; inset-block: 14px; inset-inline-end: 0;
+  inline-size: 5px; border-start-start-radius: 6px; border-end-start-radius: 6px;
+  background: var(--edge);
+}
+[dir="ltr"] .card::after { border-radius: 6px 0 0 6px; }
+.card:hover { transform: translateY(-6px); box-shadow: 0 1px 2px rgba(6, 75, 56, 0.06), 0 22px 36px -20px rgba(6, 75, 56, 0.55); }
+.card:hover .icon { transform: scale(1.08) rotate(-6deg); }
+
+.icon { flex: none; color: var(--gold); transition: transform 0.25s; }
+.text { display: grid; gap: 2px; min-inline-size: 0; }
+.title { color: var(--text); font-weight: 800; font-size: 14px; }
+.number { color: var(--primary-ink); font-size: 28px; line-height: 1.1; }
+.text small { color: var(--text-muted); font-size: 12px; }
+
+.ring { flex: none; inline-size: 70px; block-size: 70px; }
+.track, .value { fill: none; stroke-width: 4.5; }
+.track { stroke: #efe6cf; }
+.value { stroke: var(--gold); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dasharray 0.6s var(--ease); }
+.ringText { fill: var(--primary-ink); font-size: 10px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+
+@media (max-width: 1100px) { .wrap { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .wrap { grid-template-columns: 1fr; } }/* مطابقة النموذج */
+
+
+.value { stroke: var(--primary-ink); }
+.card::after { display: none; }
+.card { border-inline-end: 3px solid var(--edge); flex-direction: row; align-items: flex-start; }
+.card:first-child { align-items: center; }
+.icon { order: 0; }/* الأيقونة بدائرة ملونة بالطرف، والعنوان والرقم بالجهة الثانية */
+
+
+.card { align-items: center; justify-content: space-between; border-inline-end-width: 4px; border-start-end-radius: 22px; border-end-end-radius: 22px; }
+.card:first-child { justify-content: flex-start; }
+.card .icon {
+  order: 2; display: grid; place-items: center; inline-size: 76px; block-size: 76px; border-radius: 50%;
+  background: var(--dk-paint-e8efe9); color: var(--primary-ink);
+}
+.card[data-tone="blue"] .icon { background: var(--dk-paint-e3ebf5); color: var(--dk-ink-2f5f9e); }
+.card[data-tone="gold"] .icon { background: var(--dk-paint-f6ead0); color: var(--dk-ink-b58a2e); }
+.title { font-size: 16px; }
+.ring { inline-size: 84px; block-size: 84px; }
+@media (max-width: 1300px) { .card .icon { inline-size: 56px; block-size: 56px; } }/* أصغر: مثل النموذج */
+
+
+.wrap { gap: 12px; }
+.card { padding: 12px 16px; gap: 10px; }
+.card .icon { inline-size: 52px; block-size: 52px; }
+.card .icon svg { inline-size: 24px; block-size: 24px; }
+.ring { inline-size: 64px; block-size: 64px; }
+.title { font-size: 14.5px; }
+.number { font-size: 22px; }
+.text small { font-size: 11.5px; line-height: 1.4; }
+@media (max-width: 1300px) { .card .icon { inline-size: 44px; block-size: 44px; } }
+
+/* مثل بطاقات الرئيسية: كريمية بصورة الكلية الباهتة وموجة خضراء بحافة ذهبية، وتتوزع على الصف حسب عددها */
+.wrap { grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px; }
+.card {
+  isolation: isolate; border: 1px solid var(--dk-line-ece3cc); border-radius: 26px;
+  padding: 22px 24px 40px; min-block-size: 140px;
+  background: linear-gradient(180deg, var(--dk-paint-fffdf6) 0%, var(--dk-paint-f8f2e2) 100%);
+}
+.card::before {
+  content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 60%; z-index: -1;
+  background: url("/home/college.jpg") center / cover no-repeat; opacity: 0.12; filter: sepia(0.6) saturate(0.6);
+  -webkit-mask-image: linear-gradient(to right, #000, transparent); mask-image: linear-gradient(to right, #000, transparent);
+}
+[dir="ltr"] .card::before { -webkit-mask-image: linear-gradient(to left, #000, transparent); mask-image: linear-gradient(to left, #000, transparent); }
+.card::after {
+  display: block; content: ""; position: absolute; inset-block: auto 0; inset-inline: auto 0; z-index: -1;
+  inline-size: 75%; block-size: 40px; border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 46' preserveAspectRatio='none'%3E%3Cpath d='M0 46V18C60 40 160 44 300 46Z' fill='%230b4a37'/%3E%3Cpath d='M0 14C70 36 170 42 300 44' fill='none' stroke='%23d9b866' stroke-width='3'/%3E%3Cpath d='M0 6C80 30 180 38 300 40' fill='none' stroke='%23e8cf8a' stroke-width='1.5' opacity='.8'/%3E%3C/svg%3E") left bottom / 100% 100% no-repeat;
+}
+[dir="ltr"] .card::after { transform: scaleX(-1); }
+.card, .card[data-tone] { border-inline-end-width: 1px; border-inline-end-color: var(--dk-line-ece3cc); }
+.card .icon, .card[data-tone] .icon {
+  inline-size: 62px; block-size: 62px; color: var(--gold-soft);
+  background: linear-gradient(160deg, var(--brand-to), var(--brand-from));
+  box-shadow: 0 0 0 3px var(--gold-soft);
+}
+.title { font-size: 17px; }
+.number { font-size: 24px; }

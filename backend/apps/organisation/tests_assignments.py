@@ -33,22 +33,35 @@ def administrator(username):
 
 
 class AssignmentFixture:
-    def make_structure(self):
+    def make_structure(self, members=True):
         self.org = make_organisation()
         self.version = make_structure_version(self.org)
         self.unit_type = make_unit_type()
         self.root = unit(self.version, self.unit_type, "root", "Root", "الجذر")
         self.college = unit(self.version, self.unit_type, "college", "College", "الكلية", self.root)
         self.dean = services.create_position(code="dean", name_en="Dean", unit=self.college)
-        self.secretary = services.create_position(code="secretary", name_en="Secretary")  # general: no unit
+        self.secretary = services.create_position(code="secretary", name_en="Secretary")
         self.lecturer = services.create_position(code="lecturer", name_en="Lecturer", unit=self.college)
         self.lecturer.allows_multiple_holders = True
         services.save_position(position=self.lecturer)
         self.root_user = administrator("root")
         self.ali, self.sara, self.omar = (create_account(username=name).profile for name in ("ali", "sara", "omar"))
-        # Assigning is authorized (services.assign_position()): a superuser needs the code to exist — test data in
-        # the test database only; tests_assign_authorization covers the code missing, inactive and granted
         self.assign_code = make_assign_position_code()
+        if members:
+            self.seat_members(self.ali, self.sara, self.omar, self.root_user.profile)
+
+    def seat_members(self, *profiles, units=None, since=None, until=None):
+        """بيانات تجهيز فقط: انتماء مفتوح (نوع غير أساسي) لكل شخص في وحدات التكليف، لأن التكليف بالأصالة يتطلب انتماءً
+        إلى وحدة المنصب يغطي فترته. يبدأ مع نسخة الهيكل فيغطي تواريخ الاختبارات."""
+        from . import memberships
+        from .models import MembershipType
+
+        kind = MembershipType.objects.get_or_create(code="seat", defaults={"name_en": "Seat", "is_primary": False,
+                                                                           "allows_multiple": True})[0]
+        for profile in profiles:
+            for place in units or (self.root, self.college):
+                memberships.add_membership(actor=SETUP, profile=profile, organisation_unit=place, membership_type=kind,
+                                           start_date=since or self.version.effective_from, end_date=until)
 
     def assign(self, profile, position, start, end=None, assignment_type=REGULAR, unit_=None, actor=None):
         return services.assign_position(
@@ -58,7 +71,6 @@ class AssignmentFixture:
 
 
 class AssignmentDatabaseConstraintTests(AssignmentFixture, TestCase):
-    """What the database itself refuses, written past the services on purpose."""
 
     def setUp(self):
         self.make_structure()
@@ -92,7 +104,6 @@ class AssignmentDatabaseConstraintTests(AssignmentFixture, TestCase):
         self.row(position=self.lecturer, single_holder=False, profile=self.sara).save()
 
     def test_bounded_overlaps_are_beyond_the_database(self):
-        # Only the services see these — the reason they decide under the position's row lock
         self.row(end_date=D(2026, 6, 30)).save()
         self.row(profile=self.sara, start_date=D(2026, 3, 1), end_date=D(2026, 9, 30)).save()
 
@@ -157,10 +168,10 @@ class AssignServiceTests(AssignmentFixture, TestCase):
     def test_a_single_holder_seats_regular_periods_do_not_overlap_but_may_follow_each_other(self):
         self.assign(self.ali, self.dean, D(2026, 1, 1), D(2026, 6, 30))
         with self.assertRaises(ValidationError):
-            self.assign(self.sara, self.dean, D(2026, 6, 30))  # the inclusive end day is shared
+            self.assign(self.sara, self.dean, D(2026, 6, 30))
         self.assign(self.sara, self.dean, D(2026, 7, 1))
         with self.assertRaises(ValidationError):
-            self.assign(self.omar, self.dean, D(2027, 1, 1))  # an open-ended holder covers every later day
+            self.assign(self.omar, self.dean, D(2027, 1, 1))
 
     def test_acting_beside_regular_and_never_two_acting_at_once(self):
         self.assign(self.ali, self.dean, D(2026, 1, 1))
@@ -281,7 +292,6 @@ class PositionHoldersPolicyTests(AssignmentFixture, TestCase):
         self.assertEqual(list(PositionAssignment.objects.filter(position=self.dean, is_active=True).values_list("single_holder", flat=True)), [False])
 
     def test_to_a_single_holder_is_refused_while_regular_holders_overlap(self):
-        # Future periods: only current and future assignments are held to the new rule
         first = self.assign(self.ali, self.lecturer, D(2030, 1, 1))
         self.assign(self.sara, self.lecturer, D(2030, 1, 1), D(2030, 6, 30))
         with self.assertRaises(ValidationError):
@@ -292,6 +302,7 @@ class PositionHoldersPolicyTests(AssignmentFixture, TestCase):
         self.assertEqual(log.changes, {"allows_multiple_holders": {"old": True, "new": False}})
 
     def test_ended_assignments_keep_the_rule_they_were_made_under(self):
+        self.seat_members(self.ali, units=(self.college,), since=D(2020, 1, 1), until=D(2020, 12, 31))  # انتماء يغطي الوكالة القديمة
         past = self.assign(self.ali, self.dean, D(2020, 1, 1), D(2020, 12, 31), assignment_type=ACTING)
         self.switch(self.dean, True)
         past.refresh_from_db()
@@ -331,7 +342,6 @@ class AssignmentAdminTests(AssignmentFixture, TestCase):
         self.assertEqual(PositionAssignment.objects.count(), 1)
 
     def test_a_refusal_decided_by_the_service_alone_is_reported_not_a_server_error(self):
-        # The form's own overlap check switched off: only the service, under its lock, catches the overlap
         self.add()
         with mock.patch.object(services, "check_assignment_conflicts", side_effect=[None, ValidationError("seat taken")]):
             response = self.add(profile=self.sara.pk, end_date="2026-12-31")
@@ -404,8 +414,6 @@ def lock_waiters():
 
 
 class AssignmentRaceTests(AssignmentFixture, TransactionTestCase):
-    """Two real connections: the first request is held inside its save, holding its locks, until PostgreSQL shows the
-    second one waiting; bounded periods, so the database's partial constraints cannot be what stops the second."""
 
     serialized_rollback = True
 

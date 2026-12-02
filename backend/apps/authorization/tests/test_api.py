@@ -71,6 +71,27 @@ class RoleTests(AuthorizationApiTestCase):
         self.assertEqual((deactivated.status_code, deactivated.data["is_active"]), (200, False))
         self.assertTrue(AuditLog.objects.filter(actor=self.root, target_object_id=str(role_id)).exists())
 
+    def test_permissions_come_grouped_by_section_with_arabic_labels(self):
+        services.create_permission(actor=SETUP, code="inventory.view_stock", name_en="View stock", name_ar="عرض المخزون")
+        response = self.client_for(self.root).get(f"{BASE}permissions/sections/")
+        self.assertEqual(response.status_code, 200)
+        by_section = {row["section"]: row for row in response.data}
+        self.assertEqual(list(by_section), ["accounts", "inventory"])
+        self.assertEqual((by_section["inventory"]["label"], by_section["inventory"]["count"]), ("المخزن", 1))
+        self.assertEqual([row["code"] for row in by_section["accounts"]["permissions"]], ["accounts.add_user", "accounts.view_user"])
+        self.assertEqual(self.client_for(self.clerk).get(f"{BASE}permissions/sections/").status_code, 403)
+
+    def test_a_role_becomes_a_template_with_a_section_audited(self):
+        client = self.client_for(self.root)
+        url = f"{BASE}roles/{self.role.pk}/template/"
+        marked = client.post(url, {"is_template": True, "section": "inventory"}, format="json")
+        self.assertEqual(marked.status_code, 200, marked.data)
+        self.assertEqual((marked.data["is_template"], marked.data["section"]), (True, "inventory"))
+        self.assertTrue(AuditLog.objects.filter(actor=self.root, target_object_id=str(self.role.pk),
+                                                changes__is_template__new=True).exists())
+        self.assertEqual(client.post(url, {"is_template": True, "section": "Not A Section"}, format="json").status_code, 400)
+        self.assertEqual(self.client_for(self.clerk).post(url, {"is_template": False}, format="json").status_code, 403)
+
     def test_invalid_inputs_are_400(self):
         client = self.client_for(self.root)
         self.assertEqual(client.post(f"{BASE}roles/", {"code": "registry", "name_en": "Again"}, format="json").status_code, 400)

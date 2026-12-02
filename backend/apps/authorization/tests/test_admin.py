@@ -6,7 +6,6 @@ from apps.accounts.services.account import create_account
 from apps.audit.models import AuditLog
 from apps.organisation import services as organisation_services
 
-from .. import services
 from ..models import Permission, PositionRole, RoleAssignment, RolePermission
 from .fixtures import SETUP, AuthorizationFixture
 

@@ -87,7 +87,9 @@ class AuditLog(TimeStampedModel):
 
     def actor_label(self):
         if self.actor_id is not None:
-            return str(self.actor)
+            # الاسم الكامل من ملف الشخص؛ وإن لم يوجد ملف أو اسم، نرجع لاسم المستخدم (رقم وظيفي غالباً)
+            profile = getattr(self.actor, "profile", None)
+            return (profile.name if profile is not None else "") or str(self.actor)
         operation = self.system_operation()
         return f"النظام: {operation}" if operation else "—"
 

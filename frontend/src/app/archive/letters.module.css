@@ -1,0 +1,48 @@
+.panel { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-control); }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.heading { flex: 1; font-size: 16px; font-weight: 800; color: var(--text); }
+.search { display: flex; align-items: center; gap: 8px; flex: 0 1 340px; height: 40px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--field); color: var(--text-muted); }
+.search:focus-within { border-color: var(--gold); }
+.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; font-size: 13.5px; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--bg); border: 1px solid var(--border); }
+.filterIcon { align-self: center; color: var(--gold); }
+.field { display: grid; gap: 3px; flex: 1 1 140px; max-width: 200px; }
+.field > span { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+.field > span svg { color: var(--gold); }
+.field input, .field select { height: 34px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--field); color: var(--text); font: inherit; font-size: 12.5px; outline: 0; }
+.field input:focus, .field select:focus { border-color: var(--gold); }
+.clear { justify-self: start; border: 0; background: none; color: var(--primary-ink); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 0; }
+
+.tableWrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+.table thead th { padding: 10px 12px; background: var(--primary-soft); color: var(--text); font-weight: 800; text-align: start; white-space: nowrap; }
+.table thead th svg { vertical-align: -3px; margin-inline-end: 3px; color: var(--primary-ink); }
+.table thead th:first-child { border-start-start-radius: 12px; border-end-start-radius: 12px; width: 44px; }
+.table thead th:last-child { border-start-end-radius: 12px; border-end-end-radius: 12px; }
+.table tbody td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.table tbody tr:hover td { background: color-mix(in srgb, var(--gold-tint) 50%, transparent); }
+.num { display: inline-grid; place-items: center; min-width: 28px; height: 26px; border-radius: 8px; background: var(--gold-tint); color: var(--gold-text); font-weight: 700; font-size: 12px; }
+.code { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--primary-soft); color: var(--text); font-size: 12px; font-weight: 700; direction: ltr; white-space: nowrap; }
+.subject { display: inline-flex; align-items: center; gap: 8px; }
+.subject i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--primary-soft); color: var(--primary-ink); flex: none; }
+.subject a { font-weight: 700; }
+.muted { color: var(--text-muted); white-space: nowrap; }
+.states { white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .search { flex-basis: 100%; }
+  .field { max-width: none; }
+}
+
+/* نتائج البحث الموحّد */
+.groups { display: grid; gap: 10px; }
+.group { padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--field); }
+.group h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; font-weight: 800; color: var(--text); }
+.group h2 i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--primary-soft); color: var(--primary-ink); }
+.hits { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.hits li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 8px; border-radius: 10px; }
+.hits li:hover { background: var(--gold-tint); }
+.hits a { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--text); text-decoration: none; font-size: 13px; }
+.hits a b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

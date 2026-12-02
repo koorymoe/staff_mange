@@ -10,20 +10,25 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.profile.models import Profile
-from apps.institution.views import query_bool, query_id
-from apps.organisation.models import Organisation, OrganisationUnit
+from core.query_params import query_bool, query_id
+from apps.organisation.models import Organisation, OrganisationUnit, Position, PositionKind
 
 from . import services
-from .models import Permission, Role, RoleAssignment, RolePermission, Scope
+from .sections import grouped
+from .models import Permission, PositionRole, Role, RoleAssignment, RolePermission
 from .serializers import (
     AnchorSerializer,
     PermissionRefSerializer,
+    PermissionSectionSerializer,
     PermissionSerializer,
+    PositionRoleCreateSerializer,
+    PositionRoleSerializer,
     RevokeSerializer,
     RoleAssignmentCreateSerializer,
     RoleAssignmentSerializer,
     RoleCreateSerializer,
     RoleSerializer,
+    RoleTemplateSerializer,
 )
 
 UNAUTHENTICATED = OpenApiResponse(description="Missing or invalid token.")
@@ -67,6 +72,16 @@ class PermissionViewSet(ManagerAPI, mixins.ListModelMixin, viewsets.GenericViewS
     queryset = Permission.objects.order_by("code")
     serializer_class = PermissionSerializer
     pagination_class = None
+
+    @extend_schema(summary="Active permissions grouped by section (the first part of the code)",
+                   responses={200: PermissionSectionSerializer(many=True), 401: UNAUTHENTICATED, 403: REFUSED})
+    @action(detail=False, methods=["get"])
+    def sections(self, request):
+        rows = grouped(Permission.objects.filter(is_active=True).order_by("code"))
+        return Response([
+            {"section": key, "label": label, "count": len(items), "permissions": PermissionSerializer(items, many=True).data}
+            for key, label, items in rows
+        ])
 
 
 @extend_schema_view(
@@ -119,6 +134,16 @@ class RoleViewSet(ManagerAPI, mixins.ListModelMixin, mixins.RetrieveModelMixin, 
         if link is None:
             raise ValidationError({"permission": "هذا الدور لا يمنح هذه الصلاحية."})
         _calling(services.withdraw_role_permission, actor=request.user, role_permission=link, request=request._request)
+        return self._role(role)
+
+    @extend_schema(summary="Mark the role as a ready-made template (or not) and set its section", request=RoleTemplateSerializer,
+                   responses={200: RoleSerializer, 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED})
+    @action(detail=True, methods=["post"])
+    def template(self, request, pk=None):
+        role = self.get_object()
+        data = RoleTemplateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        _calling(services.set_role_template, actor=request.user, role=role, request=request._request, **data.validated_data)
         return self._role(role)
 
     @extend_schema(summary="Activate a role", request=None, responses={200: RoleSerializer, 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED})
@@ -216,3 +241,54 @@ class ScopeAnchorsView(ManagerAPI, APIView):
             "organisations": AnchorSerializer(organisations.values("id", "code", "name_en", "name_ar"), many=True).data,
             "units": AnchorSerializer(units.values("id", "code", "name_en", "name_ar"), many=True).data,
         })
+
+
+@extend_schema_view(
+    list=extend_schema(
+        summary="Roles conferred on whoever holds a position, or any position of a kind",
+        responses={200: PositionRoleSerializer(many=True), 401: UNAUTHENTICATED, 403: REFUSED},
+    ),
+)
+class PositionRoleViewSet(ManagerAPI, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """ربط المناصب بالأدوار: من يُكلَّف بالمنصب يأخذ الدور بنطاق نسبي إلى وحدة المنصب، ولا يكون عاماً أبداً.
+    يُعطَّل ولا يُحذف، والتعطيل يُسقط ما يمنحه فوراً."""
+
+    serializer_class = PositionRoleSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        return PositionRole.objects.select_related("role", "position__unit", "position_kind").order_by("-is_active", "role__code", "pk")
+
+    def _link(self, link):
+        return Response(PositionRoleSerializer(self.get_queryset().get(pk=link.pk)).data)
+
+    @extend_schema(summary="Confer a role on a position or a position kind", request=PositionRoleCreateSerializer,
+                   responses={201: PositionRoleSerializer, 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED})
+    def create(self, request):
+        data = PositionRoleCreateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = data.validated_data
+        link = _calling(
+            services.create_position_role, actor=request.user, request=request._request,
+            role=_row(Role, values["role"], "role"), scope_type=values["scope_type"],
+            position=_row(Position, values["position"], "position"),
+            position_kind=_row(PositionKind, values["position_kind"], "position_kind"),
+        )
+        return Response(PositionRoleSerializer(self.get_queryset().get(pk=link.pk)).data, status=status.HTTP_201_CREATED)
+
+    def _set_active(self, request, is_active):
+        link = self.get_object()
+        _calling(services.set_position_role_active, actor=request.user, position_role=link, is_active=is_active, request=request._request)
+        return self._link(link)
+
+    @extend_schema(summary="Stop conferring (kept as history)", request=None,
+                   responses={200: PositionRoleSerializer, 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED, 404: NOT_FOUND})
+    @action(detail=True, methods=["post"])
+    def deactivate(self, request, pk=None):
+        return self._set_active(request, False)
+
+    @extend_schema(summary="Confer again", request=None,
+                   responses={200: PositionRoleSerializer, 400: INVALID, 401: UNAUTHENTICATED, 403: REFUSED, 404: NOT_FOUND})
+    @action(detail=True, methods=["post"])
+    def activate(self, request, pk=None):
+        return self._set_active(request, True)

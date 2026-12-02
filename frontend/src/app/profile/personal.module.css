@@ -1,0 +1,183 @@
+/* رأس المعلومات الشخصية: كريمي، صورة الكلية تتلاشى يسار، بنفس ألوان الرئيسية */
+.header {
+  min-block-size: 150px;
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; align-items: center; gap: 22px; padding: 22px 18px; border-radius: 24px;
+  background: radial-gradient(circle at 90% 10%, var(--dk-paint-fffdf6), var(--dk-paint-f8f0de) 80%);
+  box-shadow: 0 1px 2px rgba(6, 75, 56, 0.06), 0 16px 34px -22px rgba(6, 75, 56, 0.45);
+}
+.art {
+  position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 34%; z-index: -1; opacity: 0.55;
+  -webkit-mask-image: linear-gradient(to left, #000 40%, transparent); mask-image: linear-gradient(to left, #000 40%, transparent);
+}
+[dir="ltr"] .art { -webkit-mask-image: linear-gradient(to right, #000 40%, transparent); mask-image: linear-gradient(to right, #000 40%, transparent); }
+.artImage { object-fit: cover; filter: sepia(0.25) saturate(0.8); }
+.swoosh { position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 22%; block-size: 100%; z-index: -1; }
+[dir="rtl"] .swoosh { transform: scaleX(1); }
+[dir="ltr"] .swoosh { transform: scaleX(-1); }
+
+.avatar {
+  flex: none; inline-size: 116px; block-size: 116px; border-radius: 50%; overflow: hidden;
+  display: grid; place-items: center; background: var(--dk-paint-ffffff); color: var(--primary-ink);
+  border: 4px solid var(--dk-line-ffffff); box-shadow: 0 0 0 3px var(--gold-soft), 0 14px 26px -14px rgba(6, 75, 56, 0.6);
+}
+.avatar img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.who { display: grid; gap: 6px; min-inline-size: 0; }
+.who h2 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: clamp(1.4rem, 2.2vw, 1.9rem); font-weight: 800; color: var(--primary-ink); }
+.badge { color: var(--gold); }
+.who p { margin: 0; color: var(--text-muted); font-weight: 600; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 4px; }
+.pills span {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px;
+  font-size: 13px; font-weight: 800; background: var(--dk-paint-f6ecd2); color: var(--gold-text);
+}
+.pills span[data-tone="green"] { background: var(--dk-paint-e6efe9); color: var(--primary-ink); }
+
+.rate {
+  display: flex; align-items: center; gap: 14px; padding-inline-start: 26px; margin-inline-start: 10px;
+  border-inline-start: 1px solid rgba(201, 164, 78, 0.45);
+}
+.ring {
+  --p: 0%; display: grid; place-items: center; inline-size: 92px; block-size: 92px; border-radius: 50%;
+  background: conic-gradient(var(--brand-from) var(--p), var(--dk-paint-e9e0c9) 0);
+}
+.ring b { display: grid; place-items: center; inline-size: 74px; block-size: 74px; border-radius: 50%; background: var(--dk-paint-fffdf6); font-size: 20px; color: var(--primary-ink); }
+.rate div { display: grid; gap: 4px; }
+.rate strong { font-size: 16px; color: var(--text); }
+.rate small { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-weight: 600; }
+.rate small svg { color: var(--primary-ink); }
+
+.tiles {
+  margin-inline-start: auto; display: flex; gap: 2px; padding: 8px; border-radius: 18px;
+  background: var(--dk-paint-ffffff-a0_92); box-shadow: 0 12px 24px -16px rgba(6, 75, 56, 0.5);
+}
+.tiles button {
+  display: grid; justify-items: center; gap: 4px; padding: 8px 16px; border: 0; background: none;
+  color: var(--text); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; border-radius: 12px;
+}
+.tiles button + button { border-inline-start: 1px solid var(--border); border-radius: 0; }
+.tiles button svg { color: var(--primary-ink); }
+.tiles button:hover { background: var(--dk-paint-f6ecd2); }/* --- مطابقة النموذج: كريمي، صورة الكلية تتلاشى بالأوف وايت، والأدوات فوقها --- */
+
+
+
+.block { display: grid; gap: 10px; }
+.titleRow { display: flex; align-items: center; gap: 12px; }
+.titleIcon { display: grid; place-items: center; inline-size: 46px; block-size: 46px; border-radius: 50%; background: var(--dk-paint-f6ecd2); color: var(--primary-ink); }
+.titleRow h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--primary-ink); }
+.titleRow p { margin: 0; font-size: 13px; color: var(--text-muted); }
+.header { padding: 18px 24px; gap: 26px; }
+.art { inline-size: 42%; opacity: 0.6;
+  -webkit-mask-image: linear-gradient(to left, #000 25%, transparent 90%), linear-gradient(to top, transparent, #000 40%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to left, #000 25%, transparent 90%), linear-gradient(to top, transparent, #000 40%);
+  mask-composite: intersect; }
+[dir="ltr"] .art { -webkit-mask-image: linear-gradient(to right, #000 25%, transparent 90%); mask-image: linear-gradient(to right, #000 25%, transparent 90%); }
+.artImage { filter: sepia(0.35) saturate(0.6) brightness(1.08); }
+.swoosh { inline-size: 16%; }
+.avatarWrap { position: relative; flex: none; }
+.camera {
+  position: absolute; inset-inline-end: -2px; inset-block-end: 2px; inline-size: 40px; block-size: 40px; border-radius: 50%;
+  display: grid; place-items: center; border: 3px solid var(--dk-line-ffffff); background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: var(--primary-ink); cursor: pointer; box-shadow: 0 6px 14px -6px rgba(6, 75, 56, 0.6);
+}
+.photoMenu {
+  position: absolute; z-index: 20; inset-block-start: calc(100% + 6px); inset-inline-start: 0; display: grid; min-inline-size: 160px; padding: 6px;
+  border-radius: 14px; background: var(--dk-paint-ffffff); box-shadow: 0 16px 30px -14px rgba(6, 75, 56, 0.5);
+}
+.photoMenu button { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border: 0; border-radius: 10px; background: none; font: inherit; font-weight: 700; cursor: pointer; color: var(--text); }
+.photoMenu button:hover { background: var(--dk-paint-f6ecd2); }
+.photoMenu svg { color: var(--gold); }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.who h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: clamp(1.4rem, 2.2vw, 1.9rem); font-weight: 800; color: var(--primary-ink); }
+.error { color: var(--dk-ink-b42318); font-weight: 700; }
+.rate { flex-direction: row; }
+.tiles { position: relative; z-index: 1; }
+.tiles button:disabled { opacity: 0.55; cursor: not-allowed; }
+@media (max-width: 1100px) { .header { flex-wrap: wrap; } .rate { border: 0; padding: 0; margin: 0; } .tiles { margin-inline-start: 0; } }/* نفس تلاشي وموجة كارتات الرئيسية */
+
+
+.header { border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-control); }
+.art {
+  inline-size: 50%; opacity: 0.16;
+  -webkit-mask-image: linear-gradient(to right, #000, transparent); mask-image: linear-gradient(to right, #000, transparent);
+  -webkit-mask-composite: source-over; mask-composite: add;
+}
+[dir="ltr"] .art { -webkit-mask-image: linear-gradient(to left, #000, transparent); mask-image: linear-gradient(to left, #000, transparent); }
+.artImage { filter: sepia(0.5); }
+.header::after {
+  content: ""; position: absolute; z-index: -1;
+  inset-block-end: -34px; inset-inline-end: -24px; inline-size: 40%; block-size: 60px;
+  border-radius: 50% 50% 0 0; border-block-start: 4px solid var(--gold); background: var(--primary);
+}
+.tiles { margin-block-end: 10px; }/* أخضر الرئيسية لحد صورة الكلية، والصورة تذوب بيه */
+
+
+.header {
+  overflow: visible; color: #fff; border: 1px solid rgba(220, 195, 150, 0.35);
+  background:
+    radial-gradient(ellipse 50% 140% at 100% 0%, rgba(255, 255, 255, 0.08), transparent 70%),
+    linear-gradient(110deg, var(--brand-to), var(--brand-from));
+}
+.header::after { display: none; }
+.clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; z-index: -1; pointer-events: none; }
+.art { z-index: 0; inline-size: 45%; opacity: 1;
+  -webkit-mask-image: linear-gradient(to right, #000 35%, transparent); mask-image: linear-gradient(to right, #000 35%, transparent); }
+[dir="ltr"] .art { -webkit-mask-image: linear-gradient(to left, #000 35%, transparent); mask-image: linear-gradient(to left, #000 35%, transparent); }
+.artImage { filter: none; }
+.wave {
+  position: absolute; inset-block-end: -34px; inset-inline-end: -24px; inline-size: 40%; block-size: 60px;
+  border-radius: 50% 50% 0 0; border-block-start: 4px solid var(--gold); background: var(--brand-from);
+}
+.avatar { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.who h3 { color: #fff; }
+.badge { color: var(--gold-soft); }
+.who p { color: var(--brand-muted); }
+.pills span { background: rgba(255, 255, 255, 0.12); color: var(--gold-soft); }
+.pills span[data-tone="green"] { color: #fff; }
+.rate { border-inline-start-color: rgba(220, 191, 117, 0.5); }
+.rate strong { color: #fff; }
+.rate small { color: var(--brand-muted); }
+.rate small svg { color: var(--gold-soft); }
+.ring { background: conic-gradient(var(--gold-soft) var(--p), rgba(255, 255, 255, 0.18) 0); }
+.ring b { background: var(--brand-from); color: #fff; }
+.error { color: #ffd2cc; }/* قائمة الصورة: واضحة، تطلع جنب الصورة وما تنقص */
+
+
+.photoMenu {
+  inset-block-start: 50%; inset-inline-start: calc(100% + 10px); translate: 0 -50%;
+  min-inline-size: 170px; border: 1px solid var(--border); z-index: 50;
+}
+[dir="rtl"] .photoMenu { inset-inline-start: auto; inset-inline-end: auto; left: auto; right: calc(100% + 10px); }
+
+.cameraBox { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(4, 30, 22, 0.6); padding: 16px; }
+.cameraPanel { display: grid; gap: 12px; inline-size: min(520px, 100%); padding: 16px; border-radius: 22px; background: var(--surface); color: var(--text); box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6); }
+.cameraPanel video { inline-size: 100%; border-radius: 16px; background: #000; transform: scaleX(-1); }
+.cameraPanel p { margin: 0; padding: 20px; text-align: center; }
+.cameraActions { display: flex; gap: 10px; justify-content: center; }
+.cameraActions button { display: inline-flex; align-items: center; gap: 6px; padding: 10px 22px; border-radius: 999px; border: 1px solid var(--border); background: var(--dk-paint-ffffff); font: inherit; font-weight: 800; cursor: pointer; color: var(--text); }
+.cameraActions button[data-primary] { border: 0; background: linear-gradient(160deg, var(--brand-to), var(--brand-from)); color: #fff; }
+.header { min-block-size: 160px; padding: 14px 21px; border-radius: 26px; }
+
+/* ---- مثل باقي النظام: اللافتة الموحّدة، والصورة بمربع الأيقونة وتبقى قابلة للتغيير ---- */
+.bannerAvatar { position: absolute; inset: 6px; display: grid; place-items: center; border-radius: 20px; overflow: hidden; background: rgba(255, 255, 255, 0.1); color: var(--gold-soft); }
+.bannerAvatar img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.bannerAvatar .camera { inset-inline-end: 4px; inset-block-end: 4px; inline-size: 32px; block-size: 32px; border-width: 2px; }
+.photoChoices { display: flex; flex-wrap: wrap; gap: 6px; }
+.photoChoices button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
+.photoChoices svg { color: var(--gold); }
+.strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+.strip .pills span { font-size: 0.8rem; }
+.stripRate { display: flex; align-items: center; gap: 10px; }
+.stripRate div { display: grid; gap: 2px; }
+.stripRate strong { font-size: 0.88rem; color: var(--text); }
+.stripRate small { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--text-muted); }
+.stripRate small svg { color: var(--primary-ink); }
+.stripRate .ring { inline-size: 46px; block-size: 46px; font-size: 0.78rem; }
+.stripTools { display: inline-flex; gap: 6px; }
+.stripTools button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+.stripTools button svg { color: var(--primary-ink); }
+.stripTools button:disabled { opacity: 0.55; cursor: not-allowed; }
+.stripRate .ring { display: grid; place-items: center; flex: none; padding: 0; background: conic-gradient(var(--gold) var(--p), var(--border) 0); }
+.stripRate .ring b { inline-size: 36px; block-size: 36px; font-size: 0.72rem; background: var(--surface); color: var(--primary-ink); }

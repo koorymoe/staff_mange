@@ -1,0 +1,81 @@
+/* إعدادات الإجازات: نفس أصناف contact-methods مع لمسة النظام الجديد (زيتوني/كريمي/ذهبي، أحجام صغيرة) */
+.error { composes: error from "../contact-methods/contact-methods.module.css"; }
+.success { composes: success from "../contact-methods/contact-methods.module.css"; border-radius: 12px; }
+.hint { composes: hint from "../contact-methods/contact-methods.module.css"; font-size: 12px; color: var(--dk-ink-7b7a6c); }
+.empty { composes: empty from "../contact-methods/contact-methods.module.css"; border: 1px dashed var(--dk-line-e3d6b6); border-radius: 14px; background: var(--dk-paint-fffdf8); font-size: 13px; }
+
+.list { composes: list from "../contact-methods/contact-methods.module.css"; gap: 8px; }
+.row { composes: row from "../contact-methods/contact-methods.module.css"; padding: 10px 14px; border: 1px solid var(--dk-line-ece3cd); border-radius: 14px; background: var(--dk-paint-fffdf8);
+  box-shadow: 0 2px 8px rgba(60,50,20,.04); transition: border-color .15s ease, background .15s ease; }
+.row:hover { border-color: var(--dk-line-cfe3d6); background: var(--dk-paint-fbfdfb); }
+.rowText { composes: rowText from "../contact-methods/contact-methods.module.css"; gap: 2px; }
+.rowValue { composes: rowValue from "../contact-methods/contact-methods.module.css"; font-size: 14px; font-weight: 800; color: var(--dk-ink-1f2a20); }
+.rowValue small { padding: 1px 8px; border-radius: 999px; background: var(--dk-paint-f6f0e1); color: var(--dk-ink-8a6418); font-size: 11px; font-weight: 700; direction: ltr; }
+.rowMeta { composes: rowMeta from "../contact-methods/contact-methods.module.css"; font-size: 12px; color: var(--dk-ink-7b7a6c); }
+.rowActions { composes: rowActions from "../contact-methods/contact-methods.module.css"; gap: 6px; }
+.badgeActive { composes: badgeActive from "../contact-methods/contact-methods.module.css"; display: inline-flex; align-items: center; gap: 5px; padding: 3px 12px; border-radius: 999px;
+  background: var(--dk-paint-e3ece6); color: var(--dk-ink-0e5033); font-size: 12px; font-weight: 800; }
+.badgeActive::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #0e5033; }
+.badgeInactive { composes: badgeInactive from "../contact-methods/contact-methods.module.css"; padding: 3px 12px; border-radius: 999px; background: var(--dk-paint-f3efe3); color: var(--dk-ink-7b7a6c); font-size: 12px; font-weight: 700; }
+.linkButton { composes: linkButton from "../contact-methods/contact-methods.module.css"; padding: 5px 14px; border: 1px solid var(--dk-line-e6dcc4); border-radius: 999px; background: var(--dk-paint-ffffff);
+  color: var(--dk-ink-1f2a20); font-size: 12.5px; font-weight: 700; text-decoration: none; }
+.linkButton:hover { background: var(--dk-paint-f6f0e1); }
+.primaryButton { composes: primaryButton from "../contact-methods/contact-methods.module.css"; border-radius: 12px; background: linear-gradient(110deg, #0e5033, #0a3625);
+  font-weight: 800; box-shadow: 0 4px 10px rgba(10,54,37,.2), inset 0 -2px 0 #c9a24a; }/* النماذج: نفس قالب «إضافة شهادة» */
+
+
+.form { composes: form from "../contact-methods/contact-methods.module.css"; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 12px;
+  padding: 14px; border: 1px solid var(--dk-line-ece3cd); border-radius: 16px; background: var(--dk-paint-fffdf8); box-shadow: 0 4px 14px rgba(60,50,20,.05); }
+.form > h2, .form > p, .form > fieldset { grid-column: 1 / -1; }
+.field { composes: field from "../contact-methods/contact-methods.module.css"; gap: 6px; }
+.field > span:first-child, .field > legend { display: inline-flex; align-items: center; gap: 6px; width: fit-content; padding: 3px 12px; border: 1px solid var(--dk-line-ebe1c8); border-radius: 999px;
+  background: var(--dk-paint-f6f0e1); font-size: 12.5px; font-weight: 700; color: var(--dk-ink-3d3a2c); }
+.field > span:first-child::before, .field > legend::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #c9a24a; }
+.field input:not([type="checkbox"]):not([type="radio"]), .field select, .field textarea { min-height: 38px; border-radius: 12px; border: 1px solid var(--dk-line-e6dcc4); background: var(--dk-paint-ffffff); font-size: 13.5px; }
+.formActions { composes: formActions from "../contact-methods/contact-methods.module.css"; grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px;
+  padding-top: 10px; border-top: 1px dashed var(--dk-line-e6dcc4); }
+
+.form { align-items: start; }/* خيارات نعم/لا: كبسولات صغيرة بسطر واحد */
+
+.flags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--dk-line-ece3cd); border-radius: 14px; background: var(--dk-paint-fbf8ef); min-width: 0; }
+.flagsTitle { float: inline-start; width: 100%; margin-bottom: 4px; padding: 0; font-size: 12.5px; font-weight: 800; color: var(--dk-ink-3d3a2c); }
+.flag { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--dk-line-e6dcc4); border-radius: 999px; background: var(--dk-paint-ffffff);
+  font-size: 12.5px; font-weight: 700; color: var(--dk-ink-1f2a20); cursor: pointer; }
+.flag input { width: 15px; height: 15px; margin: 0; accent-color: var(--dk-ink-0e5033); }
+.flag:has(input:checked) { border-color: #0e5033; background: var(--dk-paint-e3ece6); color: var(--dk-ink-0a3625); }/* نموذج إضافة قاعدة: العنوان والقاعدة بعرض كامل حتى ما تطلع فراغات */
+
+
+.form > h3 { grid-column: 1 / -1; margin: 0; font-size: 15px; }
+.form > label:not([class]) { display: inline-flex; align-items: center; gap: 8px; align-self: center; font-size: 13px; }/* ===== الأدوار والصلاحيات: إكمال القالب ===== */
+
+
+.fieldError { composes: fieldError from "../contact-methods/contact-methods.module.css"; color: var(--dk-ink-b3392b); font-size: 12px; }
+.tabs { composes: tabs from "../contact-methods/contact-methods.module.css"; display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 14px; padding: 8px; border: 0 !important;
+  border-radius: 999px; background: var(--dk-paint-fbf8ef); box-shadow: inset 0 0 0 1px var(--dk-paint-ece3cd); }
+.tab { composes: tab from "../contact-methods/contact-methods.module.css"; display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border: 1px solid var(--dk-line-ece3cd) !important;
+  border-radius: 999px; background: var(--dk-paint-fffdf8); color: var(--dk-ink-1f2a20); font-size: 13.5px; font-weight: 800; box-shadow: 0 2px 6px rgba(60,50,20,.05); }
+.tab svg { color: var(--dk-ink-0e5033); }
+.tab::after { display: none !important; }
+.tab[aria-selected="true"] { background: linear-gradient(110deg, #0e5033, #0a3625); color: #fff; border-color: #c9a24a !important; }
+.tab[aria-selected="true"] svg { color: #e3c27a; }/* النماذج: رأس كقالب «إضافة شهادة» */
+
+
+.form { counter-reset: block; }
+.form > h2, .form > h3 { display: flex; align-items: center; gap: 10px; margin: -14px -14px 4px; padding: 12px 16px; border-bottom: 1px solid var(--dk-line-ece3cd);
+  border-radius: 16px 16px 0 0; background: linear-gradient(110deg, var(--dk-paint-fbf6ea), var(--dk-paint-f6efdc)); font-size: 15px; font-weight: 800; color: var(--dk-ink-0e5033); }
+.form > h2 svg, .form > h3 svg { color: #c9a24a; }
+.form > fieldset { border: 1px solid var(--dk-line-ece3cd); border-radius: 14px; padding: 12px 14px; background: var(--dk-paint-ffffff); }
+.form > fieldset > legend { counter-increment: block; padding: 3px 12px; border-radius: 999px; background: var(--dk-paint-f6f0e1); font-weight: 800; font-size: 13px; color: var(--dk-ink-3d3a2c); }
+.form > fieldset > legend::before { content: counter(block); display: inline-grid; place-items: center; width: 20px; height: 20px; margin-inline-end: 6px; border-radius: 50%;
+  background: linear-gradient(120deg, #0e5033, #0a3625); color: #fff; font-size: 11px; }
+.form textarea { min-height: 90px; }
+.rowType { composes: rowType from "../contact-methods/contact-methods.module.css"; padding: 1px 10px; border-radius: 999px; background: var(--dk-paint-f6f0e1); color: var(--dk-ink-8a6418); font-size: 11.5px; font-weight: 700; }/* رأس النموذج كقالب «إضافة شهادة» */
+
+
+.form > .head { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: -14px -14px 6px; padding: 10px 14px; border-bottom: 1px solid var(--dk-line-ece3cd);
+  border-radius: 16px 16px 0 0; background: linear-gradient(110deg, var(--dk-paint-fbf6ea), var(--dk-paint-f6efdc)); }
+.head strong { flex: 1; font-size: 14.5px; font-weight: 800; color: var(--dk-ink-0e5033); }
+.headIcon { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(120deg, #0e5033, #0a3625); color: #e3c27a; flex: none; }
+.close { display: inline-grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--dk-line-e6dcc4); border-radius: 50%; background: var(--dk-paint-ffffff); color: var(--dk-ink-1f2a20); cursor: pointer; }
+.form .formActions { margin: 6px -14px -14px; padding: 10px 14px; border-top: 1px dashed var(--dk-line-e6dcc4); background: var(--dk-paint-fbf8ef); border-radius: 0 0 16px 16px; }
+.form { overflow: hidden; }

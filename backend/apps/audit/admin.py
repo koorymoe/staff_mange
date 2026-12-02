@@ -17,7 +17,7 @@ class AuditLogAdmin(admin.ModelAdmin):
         "browser",
     )
     list_filter = ("action", "device_type", "browser", "target_content_type")
-    list_select_related = ("actor", "target_content_type")
+    list_select_related = ("actor__profile", "target_content_type")
     search_fields = ("actor__username", "ip_address")
     date_hierarchy = "created_at"
 

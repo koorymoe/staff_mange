@@ -1,0 +1,50 @@
+from django.urls import path
+
+from . import views
+
+from .views import (
+    DistributionView, DocumentFileView, DocumentReviewView, DocumentsView, RecordChangeReviewView, DocumentView, MyChangesView, MyRecordView, QualificationsView, QualificationView, StaffListView,
+    StaffRecordView, ChangeInboxView, PolicyView, DocumentHistoryView, DocumentVersionsView, SummaryView, DocumentSearchView,
+    AcademicItemsView, AcademicItemView, AcademicSummaryView, AcademicReportView,
+)
+
+urlpatterns = [
+    path("me/", MyRecordView.as_view(), name="hr-my-record"),
+    path("me/changes/", MyChangesView.as_view(), name="hr-my-changes"),
+    path("me/qualifications/", QualificationsView.as_view(), name="hr-my-qualifications"),
+    path("me/documents/", DocumentsView.as_view(), name="hr-my-documents"),
+    path("me/documents/<int:item_id>/file/", DocumentFileView.as_view(), name="hr-my-document-file"),
+    path("staff/", StaffListView.as_view(), name="hr-staff"),
+    path("changes/", ChangeInboxView.as_view(), name="hr-change-inbox"),
+    path("me/summary/", SummaryView.as_view(), name="hr-my-summary"),
+    path("staff/<int:user_id>/summary/", SummaryView.as_view(), name="hr-staff-summary"),
+    path("documents/search/", DocumentSearchView.as_view(), name="hr-document-search"),
+    path("academic/report/", AcademicReportView.as_view(), name="hr-academic-report"),
+    path("me/academic/summary/", AcademicSummaryView.as_view(), name="hr-my-academic-summary"),
+    path("me/academic/<str:section>/", AcademicItemsView.as_view(), name="hr-my-academic"),
+    path("me/academic/<str:section>/<int:item_id>/", AcademicItemView.as_view(), name="hr-my-academic-item"),
+    path("staff/<int:user_id>/academic/summary/", AcademicSummaryView.as_view(), name="hr-academic-summary"),
+    path("staff/<int:user_id>/academic/<str:section>/", AcademicItemsView.as_view(), name="hr-academic"),
+    path("staff/<int:user_id>/academic/<str:section>/<int:item_id>/", AcademicItemView.as_view(), name="hr-academic-item"),
+    path("me/documents/history/", DocumentHistoryView.as_view(), name="hr-my-document-history"),
+    path("me/documents/<int:item_id>/versions/", DocumentVersionsView.as_view(), name="hr-my-document-versions"),
+    path("staff/<int:user_id>/documents/history/", DocumentHistoryView.as_view(), name="hr-document-history"),
+    path("staff/<int:user_id>/documents/<int:item_id>/versions/", DocumentVersionsView.as_view(), name="hr-document-versions"),
+    path("policy/", PolicyView.as_view(), name="hr-profile-policy"),
+    path("me/qualifications/<int:item_id>/", QualificationView.as_view(), name="hr-my-qualification"),
+    path("me/documents/<int:item_id>/", DocumentView.as_view(), name="hr-my-document"),
+    path("distribution/", DistributionView.as_view(), name="hr-distribution"),
+    path("staff/<int:user_id>/record/", StaffRecordView.as_view(), name="hr-staff-record"),
+    path("staff/<int:user_id>/record/changes/<int:change_id>/<str:decision>/", RecordChangeReviewView.as_view(),
+         name="hr-record-change-review"),
+    path("staff/<int:user_id>/qualifications/", QualificationsView.as_view(), name="hr-qualifications"),
+    path("staff/<int:user_id>/qualifications/<int:item_id>/", QualificationView.as_view(), name="hr-qualification"),
+    path("staff/<int:user_id>/documents/", DocumentsView.as_view(), name="hr-documents"),
+    path("staff/<int:user_id>/documents/<int:item_id>/", DocumentView.as_view(), name="hr-document"),
+    path("staff/<int:user_id>/documents/<int:item_id>/review/", DocumentReviewView.as_view(), name="hr-document-review"),
+    path("me/documents/<int:item_id>/archive/", views.DocumentArchiveView.as_view(), name="hr-my-document-archive"),
+    path("staff/<int:user_id>/documents/<int:item_id>/archive/", views.DocumentArchiveView.as_view(), name="hr-document-archive"),
+    path("staff/<int:user_id>/documents/archived/", views.ArchivedDocumentsView.as_view(), name="hr-documents-archived"),
+    path("staff/<int:user_id>/documents/<int:item_id>/restore/", views.DocumentRestoreView.as_view(), name="hr-document-restore"),
+    path("staff/<int:user_id>/documents/<int:item_id>/file/", DocumentFileView.as_view(), name="hr-document-file"),
+]

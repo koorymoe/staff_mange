@@ -1,0 +1,654 @@
+/* ===== البطاقات العلوية ===== */
+.kpis {
+  display: grid;
+  grid-template-columns: 1.4fr repeat(4, 1fr);
+  gap: 12px;
+  margin-block-end: 18px;
+}
+
+@media (max-width: 1100px) {
+  .kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .hero {
+    grid-column: 1 / -1;
+  }
+}
+
+.kpi {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.kpi .icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.kpi b {
+  display: block;
+  font-size: 1.7rem;
+  line-height: 1.1;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.kpi span {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.kpi small {
+  display: block;
+  margin-block-start: 2px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.kpi[data-tone="gold"] .icon {
+  background: var(--gold-tint, var(--dk-paint-f4e7c5));
+  color: var(--gold-text, var(--dk-ink-8a6420));
+}
+
+.kpi[data-tone="danger"] .icon {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.kpi[data-tone="success"] .icon {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.hero {
+  border: 0;
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--gold, #c9a24a) 35%, transparent), transparent 55%),
+    linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--primary) 70%, #000));
+  color: #fff;
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+
+.hero .icon {
+  background: rgb(255 255 255 / 0.15);
+  color: #fff;
+}
+
+.hero b,
+.hero span,
+.hero small {
+  color: #fff;
+}
+
+.hero span,
+.hero small {
+  opacity: 0.85;
+}/* ===== شبكة البطاقات ===== */
+
+
+.charts {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 14px;
+}
+
+.card {
+  grid-column: span 4;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.wide {
+  grid-column: span 8;
+}
+
+.half {
+  grid-column: span 6;
+}
+
+@media (max-width: 1100px) {
+  .card,
+  .wide,
+  .half {
+    grid-column: span 12;
+  }
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardHead h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.cardHead small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}/* ===== الدونات ===== */
+
+
+.donutWrap {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.donut {
+  position: relative;
+  width: 140px;
+  height: 140px;
+}
+
+.donut svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.donutCenter {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.donutCenter b {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.donutCenter span {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.legend {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.legend li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.legend span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.legend b {
+  font-variant-numeric: tabular-nums;
+}
+
+.legend small {
+  color: var(--text-muted);
+  font-weight: 400;
+  margin-inline-start: 4px;
+}/* ===== الأعمدة ===== */
+
+
+.columns {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 170px;
+  padding-block-start: 18px;
+  border-block-end: 1px dashed var(--border);
+}
+
+.column {
+  flex: 1;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  justify-items: center;
+  gap: 4px;
+  height: 100%;
+  min-width: 18px;
+}
+
+.column b {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.column span {
+  align-self: end;
+  width: 100%;
+  max-width: 34px;
+  border-radius: 8px 8px 3px 3px;
+  background: linear-gradient(180deg, var(--gold, #c9a24a), var(--primary));
+  transition: height 0.4s var(--ease);
+  min-height: 4px;
+}
+
+.axis {
+  display: flex;
+  gap: 8px;
+}
+
+.axis span {
+  flex: 1;
+  min-width: 18px;
+  text-align: center;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}/* ===== الترتيب (أشرطة أفقية) ===== */
+
+
+.ranks {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranks li {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.ranks em {
+  font-style: normal;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.ranks .name {
+  font-size: 0.86rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ranks .value {
+  font-size: 0.86rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ranks .value small {
+  font-weight: 400;
+  color: var(--text-muted);
+  margin-inline-start: 4px;
+}
+
+.track {
+  grid-column: 2 / -1;
+  height: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--border) 70%, transparent);
+  overflow: hidden;
+}
+
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 55%, var(--gold, #c9a24a)));
+}/* ===== لوحة الأكثر مشاركة ===== */
+
+
+.people {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people li {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--field) 70%, transparent);
+}
+
+.medal {
+  width: 22px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.people li:nth-child(1) .medal {
+  color: var(--dk-ink-b8892c);
+}
+
+.people li:nth-child(2) .medal {
+  color: #8d949b;
+}
+
+.people li:nth-child(3) .medal {
+  color: var(--dk-ink-a3683a);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.person {
+  display: grid;
+  min-width: 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.person small {
+  font-weight: 400;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.count {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary, #fff);
+  font-size: 0.78rem;
+  font-weight: 700;
+}/* ===== شريط مقسّم (نوع المشاركة) ===== */
+
+
+.stack {
+  display: flex;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--border);
+}
+
+.stack span {
+  height: 100%;
+}
+
+.empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}/* ===== منحنى الأشهر ===== */
+
+
+.area {
+  position: relative;
+}
+
+.area svg {
+  display: block;
+  width: 100%;
+  height: 180px;
+}
+
+.areaLine {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+}
+
+.areaFill {
+  opacity: 0;
+  animation: fade 0.8s ease 0.5s forwards;
+}
+
+.areaDots {
+  position: absolute;
+  inset: 0 0 22px 0;
+  pointer-events: none;
+}
+
+.areaDots span {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px;
+  border: 2.5px solid var(--surface);
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary);
+  pointer-events: auto;
+  animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both 0.9s;
+}
+
+.areaDots span[data-empty] {
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border: 0;
+  box-shadow: none;
+  background: var(--border-strong, var(--border));
+}
+
+.areaDots b {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}/* ===== حلقة التغطية ===== */
+
+
+.ring {
+  width: 42px;
+  height: 42px;
+  color: var(--success);
+}
+
+.kpi[data-tone="danger"] .ring {
+  color: var(--danger);
+}
+
+.ringValue {
+  animation: fade 0.8s ease both;
+}/* ===== حركات عامة ===== */
+
+
+.kpi {
+  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+
+.kpi:nth-child(2) { animation-delay: 0.05s; }
+.kpi:nth-child(3) { animation-delay: 0.1s; }
+.kpi:nth-child(4) { animation-delay: 0.15s; }
+.kpi:nth-child(5) { animation-delay: 0.2s; }
+
+.kpi:hover,
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 34px rgb(0 0 0 / 0.08);
+}
+
+.card {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both 0.15s;
+  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+
+.track span,
+.stack span {
+  transform-origin: right;
+  animation: grow 0.9s cubic-bezier(0.22, 1, 0.36, 1) both 0.3s;
+}
+
+:global([dir="ltr"]) .track span,
+:global([dir="ltr"]) .stack span {
+  transform-origin: left;
+}
+
+.column span {
+  transform-origin: bottom;
+  animation: rise-bar 0.8s cubic-bezier(0.22, 1, 0.36, 1) both 0.3s;
+}
+
+.donut svg {
+  animation: spin-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes rise-bar {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes spin-in {
+  from { opacity: 0; transform: rotate(-200deg) scale(0.8); }
+  to { opacity: 1; transform: rotate(-90deg) scale(1); }
+}
+
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes fade {
+  to { opacity: 1; }
+}
+
+@keyframes pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi, .card, .track span, .stack span, .column span, .donut svg, .areaLine, .areaFill, .areaDots span, .ringValue {
+    animation: none;
+  }
+
+  .areaLine { stroke-dashoffset: 0; }
+  .areaFill { opacity: 1; }
+}/* ---- نمط النظام الجديد ---- */
+
+
+.tools { gap: 10px; }
+.toggle { border-radius: 12px !important; }/* ---- كارتات بنمط الوثائق والتعليم ---- */
+
+
+.charts { gap: 10px !important; }
+.card { padding: 12px 14px !important; gap: 10px; border: 1px solid var(--dk-line-ece3cd) !important; border-radius: 16px !important;
+  background: radial-gradient(circle at 90% 0%, var(--dk-paint-fffdf6), var(--dk-paint-fbf6ea) 75%) !important; box-shadow: 0 4px 14px rgba(60,50,20,.05) !important; transform: none !important; }
+.cardHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--dk-line-f0e8d6); }
+.cardHead h3 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 14.5px !important; font-weight: 800; color: var(--dk-ink-0a3625) !important; }
+.cardIcon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #0e5033, #0a3625); color: #e3c27a; }
+.cardHead small { padding: 2px 10px; border-radius: 999px; background: var(--dk-paint-f6ecd2); color: var(--dk-ink-8a6418); font-size: 11.5px; font-weight: 700; }/* أشرطة الترتيب */
+
+.ranks { gap: 8px !important; }
+.name { font-size: 13px !important; color: var(--dk-ink-1f2a20); }
+.value { font-weight: 800; color: var(--dk-ink-0a3625); }
+.track { height: 7px !important; background: var(--dk-paint-eef3ee) !important; border-radius: 999px; }
+.track span { background: linear-gradient(90deg, #0e5033, #5f9f7c) !important; border-radius: 999px; }/* مقارنة السنوات */
+
+.column > span, .column i { background: linear-gradient(180deg, #d9b25e, #0e5033) !important; }/* الأكثر مشاركة */
+
+.people li { padding: 6px 8px; border-radius: 10px; }
+.people li:hover { background: var(--dk-paint-f6f0e1); }
+.medal { background: linear-gradient(135deg, #d9b25e, #b8923a) !important; color: #fff !important; }
+.avatar { background: var(--dk-paint-e3ece6) !important; color: var(--dk-ink-0e5033) !important; }
+.count { background: var(--dk-paint-f6ecd2) !important; color: var(--dk-ink-8a6418) !important; border-radius: 999px; padding: 1px 10px; }/* ---- كارتات للقراءة فقط: أصغر ---- */
+
+
+.card { padding: 10px 12px !important; gap: 8px !important; align-self: start; min-height: 0 !important; }
+.cardHead { padding-bottom: 6px; }
+.cardHead h3 { font-size: 13.5px !important; }
+.cardIcon { width: 26px; height: 26px; border-radius: 8px; }
+.cardIcon svg { width: 14px; height: 14px; }
+.donut { width: 104px !important; height: 104px !important; }
+.donutCenter b { font-size: 20px !important; }
+.columns { height: 110px !important; padding-block-start: 12px !important; }
+.area svg { height: 120px !important; }
+.ranks { gap: 6px !important; }
+.name, .value { font-size: 12.5px !important; }
+.track { height: 6px !important; }
+.people li { padding: 4px 6px; font-size: 12.5px; }
+.legend { font-size: 12px; }
+.empty { padding: 12px !important; font-size: 12.5px; }/* ---- كارتات الأرقام: نفس حجم كارتات التعليم ---- */
+
+
+.kpis { gap: 8px !important; }
+.kpi { display: flex !important; align-items: center !important; gap: 10px !important; min-height: 0 !important; padding: 8px 12px !important; border-radius: 14px !important; }
+.kpi .icon, .kpi > svg { width: 34px !important; height: 34px !important; border-radius: 10px !important; flex: none; }
+.kpi .icon svg { width: 18px; height: 18px; }
+.kpi > svg { border-radius: 50% !important; }
+.kpi > div { flex: 1; display: grid !important; grid-template-columns: 1fr auto; column-gap: 8px; align-items: center; min-width: 0; }
+.kpi > div > b { grid-column: 2; grid-row: 1 / span 2; font-size: 20px !important; line-height: 1 !important; }
+.kpi > div > span { grid-column: 1; grid-row: 1; font-size: 13px !important; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi > div > small { grid-column: 1; grid-row: 2; font-size: 11px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero { box-shadow: 0 4px 12px rgba(10,54,37,.2) !important; }
+
+.legend b small { margin-inline-start: 8px; }

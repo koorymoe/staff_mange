@@ -1,0 +1,1012 @@
+:root {
+  color-scheme: light;
+  --bg: #f6f3ea;
+  --bg-glow: rgba(15, 125, 98, 0.12);
+  --surface: #fffdf7;
+  --surface-glow: rgba(201, 164, 78, 0.14);
+  --field: #ffffff;
+  --text: #12231d;
+  --text-muted: #66706b;
+  --text-soft: #8d948f;
+  --border: #ebe4d0;
+  --border-strong: #ddd3b8;
+  --primary: #064b38;
+  --primary-hover: #053d2e;
+  --primary-soft: rgba(6, 75, 56, 0.1);
+  --on-primary: #ffffff;
+  --gold: #c9a44e;
+  --gold-soft: #dcbf75;
+  --gold-tint: rgba(201, 164, 78, 0.16);
+  --gold-text: #856a12;
+  --danger: #b5432b;
+  --danger-soft: rgba(181, 67, 43, 0.08);
+  --success: #0f7d62;
+  --success-soft: rgba(15, 125, 98, 0.1);
+  --info-soft: rgba(201, 164, 78, 0.12);
+  --brand-from: #064b38;
+  --brand-to: #0f7d62;
+  --brand-text: #f6f1e5;
+  --brand-muted: rgba(246, 241, 229, 0.8);
+  --brand-line: rgba(201, 164, 78, 0.32);
+  --leaf: #0f7d62;
+  --ornament: rgba(6, 75, 56, 0.08);
+  --shadow-card: 0 40px 80px -36px rgba(6, 75, 56, 0.3), 0 12px 30px -12px rgba(6, 75, 56, 0.1);
+  --shadow-button: 0 16px 28px -14px rgba(6, 75, 56, 0.7);
+  --shadow-control: 0 6px 18px -8px rgba(6, 75, 56, 0.2);
+  --radius-card: 28px;
+  --radius-field: 16px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141a1a;
+    --bg-glow: rgba(15, 125, 98, 0.18);
+    --surface: #1a1f1f;
+    --surface-glow: rgba(15, 125, 98, 0.14);
+    --field: #222a29;
+    --text: #e8ede9;
+    --text-muted: #9aa6a1;
+    --text-soft: #7c8884;
+    --border: #2e3a3a;
+    --border-strong: #3a4948;
+    --primary: #0f7d62;
+    --primary-hover: #139373;
+    --primary-soft: rgba(15, 125, 98, 0.18);
+    --gold: #c9a44e;
+    --gold-soft: #dcbf75;
+  --gold-tint: rgba(201, 164, 78, 0.14);
+  --gold-text: #dcbf75;
+    --gold-tint: rgba(201, 164, 78, 0.14);
+    --gold-text: #dcbf75;
+    --danger: #e0806a;
+    --danger-soft: rgba(224, 128, 106, 0.1);
+    --success: #3fbf95;
+    --success-soft: rgba(63, 191, 149, 0.12);
+    --info-soft: rgba(201, 164, 78, 0.1);
+    --brand-from: #06261d;
+    --brand-to: #064b38;
+    --brand-muted: rgba(246, 241, 229, 0.72);
+    --brand-line: rgba(201, 164, 78, 0.26);
+    --leaf: #0f7d62;
+    --ornament: rgba(201, 164, 78, 0.07);
+    --shadow-card: 0 40px 80px -30px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(201, 164, 78, 0.1);
+    --shadow-button: 0 16px 28px -14px rgba(0, 0, 0, 0.8);
+    --shadow-control: 0 6px 18px -8px rgba(0, 0, 0, 0.6);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141a1a;
+  --bg-glow: rgba(15, 125, 98, 0.18);
+  --surface: #1a1f1f;
+  --surface-glow: rgba(15, 125, 98, 0.14);
+  --field: #222a29;
+  --text: #e8ede9;
+  --text-muted: #9aa6a1;
+  --text-soft: #7c8884;
+  --border: #2e3a3a;
+  --border-strong: #3a4948;
+  --primary: #0f7d62;
+  --primary-hover: #139373;
+  --primary-soft: rgba(15, 125, 98, 0.18);
+  --gold: #c9a44e;
+  --gold-soft: #dcbf75;
+  --gold-tint: rgba(201, 164, 78, 0.14);
+  --gold-text: #dcbf75;
+  --danger: #e0806a;
+  --danger-soft: rgba(224, 128, 106, 0.1);
+  --success: #3fbf95;
+  --success-soft: rgba(63, 191, 149, 0.12);
+  --info-soft: rgba(201, 164, 78, 0.1);
+  --brand-from: #06261d;
+  --brand-to: #064b38;
+  --brand-muted: rgba(246, 241, 229, 0.72);
+  --brand-line: rgba(201, 164, 78, 0.26);
+  --leaf: #0f7d62;
+  --ornament: rgba(201, 164, 78, 0.07);
+  --shadow-card: 0 40px 80px -30px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(201, 164, 78, 0.1);
+  --shadow-button: 0 16px 28px -14px rgba(0, 0, 0, 0.8);
+  --shadow-control: 0 6px 18px -8px rgba(0, 0, 0, 0.6);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* حقول النماذج لا تتمدد بعرض أطول خيار فتتداخل مع جاراتها داخل الصفوف والشبكات. */
+input,
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+
+select {
+  text-overflow: ellipsis;
+}
+
+label {
+  min-width: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* --- نموذج طباعة الملف الوظيفي (components/ProfilePrint.tsx) --- */
+.print-sheet { position: fixed; inset: 0; z-index: 1000; overflow: auto; background: #e9e6df; padding: 16px; }
+.print-toolbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; max-width: 210mm;
+  margin: 0 auto 14px; padding: 10px 14px; border-radius: 14px; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.08); }
+.print-toolbar p { flex: 1; min-width: 200px; margin: 0; font-size: 13.5px; color: #555; }
+.print-toolbar button { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid #ccc; border-radius: 10px;
+  background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.print-toolbar .print-primary { border-color: #0f4d34; background: #0f4d34; color: #fff; }
+.print-toolbar button:disabled { opacity: .6; cursor: default; }
+.print-spin { animation: print-spin 1s linear infinite; }
+@keyframes print-spin { to { transform: rotate(360deg); } }
+.print-wait { text-align: center; color: #555; }
+.print-page { max-width: 210mm; min-height: 297mm; margin: 0 auto; padding: 16mm 14mm; background: #fff; color: #111; font-size: 12.5pt;
+  box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+.print-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 10px; border-bottom: 3px double #0f4d34; }
+.print-head strong { display: block; font-size: 17pt; color: #0f4d34; }
+.print-head span { font-size: 11pt; color: #555; }
+.print-photo { display: grid; place-items: center; width: 30mm; height: 38mm; border: 1px solid #999; overflow: hidden; color: #999; font-size: 10pt; }
+.print-photo img { width: 100%; height: 100%; object-fit: cover; }
+.print-page h1 { margin: 12px 0 2px; font-size: 18pt; }
+.print-meta { margin: 0 0 10px; color: #555; font-size: 10.5pt; }
+.print-page section { margin-top: 12px; break-inside: avoid; }
+.print-page h2 { margin: 0 0 6px; padding: 4px 8px; background: #eef3ef; border-inline-start: 4px solid #0f4d34; font-size: 13pt; color: #0f4d34; }
+.print-page dl { display: grid; grid-template-columns: 38mm 1fr 38mm 1fr; gap: 4px 10px; margin: 0; }
+.print-page dt { color: #555; font-weight: 700; }
+.print-page dd { margin: 0; }
+.print-page table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 11pt; }
+.print-page th, .print-page td { padding: 4px 6px; border: 1px solid #bbb; text-align: start; }
+.print-page th { background: #f4f4f1; }
+.print-sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28mm; text-align: center; }
+.print-sign div { padding-top: 6px; border-top: 1px solid #333; font-size: 11pt; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  body.printing-sheet > *:not(.print-sheet) { display: none !important; }
+  body.printing-sheet { background: #fff !important; }
+  .print-sheet { position: static; padding: 0; background: #fff; overflow: visible; }
+  .print-toolbar { display: none !important; }
+  .print-page { box-shadow: none; max-width: none; min-height: auto; }
+}
+
+/* دليل التحويلات الداخلية */
+.extensions-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.extensions-search { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; max-width: 420px; height: 42px; padding: 0 12px;
+  border: 1px solid var(--border-strong, #ccc); border-radius: 12px; background: var(--surface, #fff); color: var(--text-muted, #666); }
+.extensions-search:focus-within { outline: 2px solid var(--primary, #0f4d34); outline-offset: 1px; }
+.extensions-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--text, #111); font: inherit; }
+.extensions-sort { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--field, #eef0ec); }
+.extensions-sort button { padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text, #111); font: inherit; font-size: 13px; cursor: pointer; }
+.extensions-sort button[aria-checked="true"] { background: var(--surface, #fff); color: var(--primary, #0f4d34); font-weight: 800; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.extensions-count { font-size: 13px; color: var(--text-muted, #666); }
+.extensions-spacer { flex: 1; }
+.extensions-table { width: 100%; margin-top: 14px; border-collapse: separate; border-spacing: 0; border: 1px solid var(--border, #e3e3dc); border-radius: 12px; overflow: hidden; }
+.extensions-table caption { display: none; padding-bottom: 8px; font-weight: 700; font-size: 14pt; }
+.extensions-table th, .extensions-table td { padding: 10px 14px; border-bottom: 1px solid var(--border, #e3e3dc); text-align: start; }
+.extensions-table thead th { background: var(--field, #f3f4f0); font-size: 13px; color: var(--text-muted, #555); }
+.extensions-table tbody tr:last-child td { border-bottom: 0; }
+.extensions-table tbody tr:nth-child(even) { background: rgb(0 0 0 / 0.018); }
+.extensions-table tbody tr:hover { background: rgb(15 77 52 / 0.05); }
+.extensions-table th:first-child, .extensions-table td:first-child { width: 48px; color: var(--text-muted, #777); font-variant-numeric: tabular-nums; }
+.extensions-table th:nth-child(2), .extensions-table td:nth-child(2) { width: 110px; }
+.extensions-number { display: inline-block; min-width: 64px; padding: 3px 10px; border-radius: 8px; background: rgb(15 77 52 / 0.08);
+  color: var(--primary, #0f4d34); font-weight: 800; text-align: center; text-decoration: none; font-variant-numeric: tabular-nums; }
+.extensions-table small { color: var(--text-muted, #777); }
+@media print {
+  body.printing-extensions * { visibility: hidden; }
+  body.printing-extensions .extensions-print, body.printing-extensions .extensions-print * { visibility: visible; }
+  body.printing-extensions .extensions-print { position: absolute; inset: 0; padding: 12mm; background: #fff; }
+  body.printing-extensions .no-print { display: none !important; }
+  body.printing-extensions .extensions-table caption { display: table-caption; }
+  body.printing-extensions .extensions-table th, body.printing-extensions .extensions-table td { border: 1px solid #999; }
+  body.printing-extensions .extensions-number { background: none; padding: 0; color: #000; }
+}
+
+/* --- نص الكتاب المنسّق (المحرر والطباعة) --- */
+.rich-text p { margin: 0 0 0.35em; }
+.rich-text h1 { margin: 0.3em 0; font-size: 1.5em; }
+.rich-text h2 { margin: 0.3em 0; font-size: 1.3em; }
+.rich-text h3 { margin: 0.3em 0; font-size: 1.12em; }
+.rich-text ul, .rich-text ol { margin: 0 0 0.4em; padding-inline-start: 1.6em; }
+.rich-text hr { margin: 0.6em 0; border: 0; border-top: 1px solid #555; }
+.rich-text table { width: 100%; margin: 0.4em 0; border-collapse: collapse; table-layout: fixed; }
+.rich-text th, .rich-text td { padding: 4px 6px; border: 1px solid #555; vertical-align: top; text-align: start; }
+.rich-text th { background: #f1f1ec; font-weight: 700; }
+.rich-text td p, .rich-text th p { margin: 0; }
+.rich-text .page-break { margin: 10px 0; border-top: 2px dashed #b9b9b0; height: 0; }
+.rich-text .page-break::after { content: "فاصل صفحة"; display: block; margin-top: -9px; text-align: center; font-size: 10px; color: #888; }
+.ProseMirror .selectedCell { background: rgb(15 77 52 / 0.12); }
+.ProseMirror p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: right; height: 0; color: #999; pointer-events: none; }
+@media print {
+  .rich-text .page-break { break-after: page; border: 0; margin: 0; }
+  .rich-text .page-break::after { content: none; }
+}
+
+/* طباعة تجريبية من «تصميم الورقة»: تظهر الورقة وحدها بحجمها الحقيقي */
+@media print {
+  body[data-printing="trial"] { visibility: hidden; }
+  body[data-printing="trial"] .trial-paper, body[data-printing="trial"] .trial-paper * { visibility: visible; }
+  body[data-printing="trial"] .trial-paper { position: absolute; inset: 0 auto auto 0; width: 100%; zoom: 1 !important; }
+  body[data-printing="trial"] .trial-paper article { box-shadow: none !important; margin: 0; }
+  body[data-printing="trial"] .trial-paper [role="toolbar"] { display: none !important; }
+  body[data-printing="trial"] .trial-paper [contenteditable] { outline: 0 !important; }
+}
+
+/* العناصر المخفية تبقى مخفية حتى لو عندها display */
+[hidden] { display: none !important; }
+
+/* ---- القوائم المنسدلة بكل النظام: ألوان النظام بدل أزرق المتصفح ----
+   متصفحات Chromium الحديثة تدعم تخصيص القائمة (base-select)؛ غيرها يبقى على القائمة العادية */
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]) { appearance: base-select; }
+  select:not([multiple]):not([size])::picker-icon { color: #0e5033; transition: rotate .2s ease; }
+  select:not([multiple]):not([size]):open::picker-icon { rotate: 180deg; }
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+    margin-block: 6px; padding: 6px; border: 1px solid #ece3cd; border-radius: 12px;
+    background: #fffdf8; box-shadow: 0 12px 28px rgba(60, 50, 20, .14); max-height: 300px;
+    opacity: 0; translate: 0 -6px;
+    transition: opacity .18s ease, translate .18s ease, overlay .18s allow-discrete, display .18s allow-discrete;
+  }
+  select:not([multiple]):not([size]):open::picker(select) { opacity: 1; translate: 0 0; }
+  @starting-style { select:not([multiple]):not([size]):open::picker(select) { opacity: 0; translate: 0 -6px; } }
+  select option { padding: 7px 10px; border-radius: 9px; font-size: 13.5px; color: #1f2a20; background: transparent; }
+  select option:hover, select option:focus-visible { background: #f6f0e1; outline: none; }
+  select option:checked { background: #e3ece6; color: #0a3625; font-weight: 800; }
+  select option::checkmark { color: #0e5033; }
+  select optgroup { font-size: 12px; color: #8a6418; font-weight: 800; }
+}
+select:focus-visible { outline: none; border-color: #0e5033 !important; box-shadow: 0 0 0 3px rgba(14, 80, 51, .1); }
+@supports (appearance: base-select) { select:not([multiple]):not([size]) { align-items: center; } }
+
+/* --- ألوان التصميم الثابتة: نفسها بالفاتح، ومقابلها بالداكن (مولّدة تلقائيًا) --- */
+:root {
+  --primary-ink: var(--primary);
+  --dk-ink-000000: #000000;
+  --dk-ink-0a3625: #0a3625;
+  --dk-ink-0b4a37: #0b4a37;
+  --dk-ink-0c644d: #0c644d;
+  --dk-ink-0e5033: #0e5033;
+  --dk-ink-0f4d34: #0f4d34;
+  --dk-ink-111111: #111111;
+  --dk-ink-12231d: #12231d;
+  --dk-ink-1d2a1f: #1d2a1f;
+  --dk-ink-1d6b4a: #1d6b4a;
+  --dk-ink-1f2a20: #1f2a20;
+  --dk-ink-1f2a24: #1f2a24;
+  --dk-ink-1f2a27: #1f2a27;
+  --dk-ink-1f7a45: #1f7a45;
+  --dk-ink-1f7a4d: #1f7a4d;
+  --dk-ink-222222: #222222;
+  --dk-ink-2a5bb7: #2a5bb7;
+  --dk-ink-2a6283: #2a6283;
+  --dk-ink-2b220f: #2b220f;
+  --dk-ink-2d5d93: #2d5d93;
+  --dk-ink-2f2c22: #2f2c22;
+  --dk-ink-2f5f9e: #2f5f9e;
+  --dk-ink-2f6d8c: #2f6d8c;
+  --dk-ink-2f7a46: #2f7a46;
+  --dk-ink-333333: #333333;
+  --dk-ink-3d2e08: #3d2e08;
+  --dk-ink-3d3a2c: #3d3a2c;
+  --dk-ink-3f8a55: #3f8a55;
+  --dk-ink-444444: #444444;
+  --dk-ink-44514b: #44514b;
+  --dk-ink-4b4a3e: #4b4a3e;
+  --dk-ink-4f8a3a: #4f8a3a;
+  --dk-ink-555555: #555555;
+  --dk-ink-5b46a5: #5b46a5;
+  --dk-ink-5c4a1e: #5c4a1e;
+  --dk-ink-5f9f7c: #5f9f7c;
+  --dk-ink-6a3bb7: #6a3bb7;
+  --dk-ink-6b4e10: #6b4e10;
+  --dk-ink-6b5317: #6b5317;
+  --dk-ink-6b7279: #6b7279;
+  --dk-ink-6b7872: #6b7872;
+  --dk-ink-6f6c5c: #6f6c5c;
+  --dk-ink-7a4592: #7a4592;
+  --dk-ink-7a5410: #7a5410;
+  --dk-ink-7b7a6c: #7b7a6c;
+  --dk-ink-7d1f39: #7d1f39;
+  --dk-ink-8a6418: #8a6418;
+  --dk-ink-8a6420: #8a6420;
+  --dk-ink-8a6a1f: #8a6a1f;
+  --dk-ink-8a6a2e: #8a6a2e;
+  --dk-ink-8e3420: #8e3420;
+  --dk-ink-8f3f1e: #8f3f1e;
+  --dk-ink-9a6f12: #9a6f12;
+  --dk-ink-9a7426: #9a7426;
+  --dk-ink-a2761f: #a2761f;
+  --dk-ink-a3683a: #a3683a;
+  --dk-ink-a7791b: #a7791b;
+  --dk-ink-b03a3a: #b03a3a;
+  --dk-ink-b0872c: #b0872c;
+  --dk-ink-b3392b: #b3392b;
+  --dk-ink-b42318: #b42318;
+  --dk-ink-b4532a: #b4532a;
+  --dk-ink-b45f0e: #b45f0e;
+  --dk-ink-b5432b: #b5432b;
+  --dk-ink-b54708: #b54708;
+  --dk-ink-b58a2e: #b58a2e;
+  --dk-ink-b7862a: #b7862a;
+  --dk-ink-b8892c: #b8892c;
+  --dk-ink-c0392b: #c0392b;
+  --dk-ink-c0651f: #c0651f;
+  --dk-ink-c2570c: #c2570c;
+  --dk-line-c9d8ea: #c9d8ea;
+  --dk-line-cfe3d6: #cfe3d6;
+  --dk-line-d6d2c8: #d6d2c8;
+  --dk-line-d8d8d0: #d8d8d0;
+  --dk-line-dbe7de: #dbe7de;
+  --dk-line-ddd3f0: #ddd3f0;
+  --dk-line-e3d6b6: #e3d6b6;
+  --dk-line-e3dccb: #e3dccb;
+  --dk-line-e3e8e5: #e3e8e5;
+  --dk-line-e6dcc4: #e6dcc4;
+  --dk-line-e6dfcc: #e6dfcc;
+  --dk-line-e6dfcf: #e6dfcf;
+  --dk-line-ebe1c8: #ebe1c8;
+  --dk-line-ecdcb2: #ecdcb2;
+  --dk-line-ece3cc: #ece3cc;
+  --dk-line-ece3cd: #ece3cd;
+  --dk-line-ece4d2: #ece4d2;
+  --dk-line-efe1bd: #efe1bd;
+  --dk-line-efe8d6: #efe8d6;
+  --dk-line-f0e8d6: #f0e8d6;
+  --dk-line-f1d2d2: #f1d2d2;
+  --dk-line-f1d3cd: #f1d3cd;
+  --dk-line-f1e8d2: #f1e8d2;
+  --dk-line-ffffff: #ffffff;
+  --dk-line-ffffff-a0_07: rgba(255,255,255, 0.07);
+  --dk-line-ffffff-a0_25: rgba(255,255,255, 0.25);
+  --dk-line-ffffff-a0_3: rgba(255,255,255, 0.3);
+  --dk-line-ffffff-a0_35: rgba(255,255,255, 0.35);
+  --dk-line-ffffff-a0_85: rgba(255,255,255, 0.85);
+  --dk-paint-d5eedf: #d5eedf;
+  --dk-paint-d8ebdf: #d8ebdf;
+  --dk-paint-dde8f6: #dde8f6;
+  --dk-paint-dde8f8: #dde8f8;
+  --dk-paint-dfeee3: #dfeee3;
+  --dk-paint-e3ebf5: #e3ebf5;
+  --dk-paint-e3ece6: #e3ece6;
+  --dk-paint-e3f1e6: #e3f1e6;
+  --dk-paint-e6dcc4: #e6dcc4;
+  --dk-paint-e6eefb: #e6eefb;
+  --dk-paint-e6efe9: #e6efe9;
+  --dk-paint-e6f1e9: #e6f1e9;
+  --dk-paint-e6f2ea: #e6f2ea;
+  --dk-paint-e7e3d8: #e7e3d8;
+  --dk-paint-e7ece6: #e7ece6;
+  --dk-paint-e8e1f7: #e8e1f7;
+  --dk-paint-e8efe9: #e8efe9;
+  --dk-paint-e8f0ea: #e8f0ea;
+  --dk-paint-e8f3ec: #e8f3ec;
+  --dk-paint-e9e0c9: #e9e0c9;
+  --dk-paint-e9ebee: #e9ebee;
+  --dk-paint-e9f0fa: #e9f0fa;
+  --dk-paint-e9f3ec: #e9f3ec;
+  --dk-paint-e9f6ef: #e9f6ef;
+  --dk-paint-eaf1ec: #eaf1ec;
+  --dk-paint-eaf1fa: #eaf1fa;
+  --dk-paint-eaf2ec: #eaf2ec;
+  --dk-paint-ebe3cf: #ebe3cf;
+  --dk-paint-ece3cc-a0_55: rgba(236,227,204, 0.55);
+  --dk-paint-ece3cd: #ece3cd;
+  --dk-paint-edf2ee: #edf2ee;
+  --dk-paint-eef0ec: #eef0ec;
+  --dk-paint-eef2ee: #eef2ee;
+  --dk-paint-eef3ee: #eef3ee;
+  --dk-paint-eef5ef: #eef5ef;
+  --dk-paint-eef6f1: #eef6f1;
+  --dk-paint-efe1bd: #efe1bd;
+  --dk-paint-efe3f5: #efe3f5;
+  --dk-paint-efe6cf: #efe6cf;
+  --dk-paint-efe6d2: #efe6d2;
+  --dk-paint-efe6fb: #efe6fb;
+  --dk-paint-efe8d6: #efe8d6;
+  --dk-paint-f0ecfa: #f0ecfa;
+  --dk-paint-f1e8d2: #f1e8d2;
+  --dk-paint-f1ece0: #f1ece0;
+  --dk-paint-f1ede2: #f1ede2;
+  --dk-paint-f1f7f2: #f1f7f2;
+  --dk-paint-f3ead3: #f3ead3;
+  --dk-paint-f3ecdc: #f3ecdc;
+  --dk-paint-f3efe3: #f3efe3;
+  --dk-paint-f3efe5: #f3efe5;
+  --dk-paint-f3efe6: #f3efe6;
+  --dk-paint-f3f1ec: #f3f1ec;
+  --dk-paint-f3f7fd: #f3f7fd;
+  --dk-paint-f3faf5: #f3faf5;
+  --dk-paint-f4e7c5: #f4e7c5;
+  --dk-paint-f4ecd9: #f4ecd9;
+  --dk-paint-f4f1ea: #f4f1ea;
+  --dk-paint-f4faf5: #f4faf5;
+  --dk-paint-f5efe0: #f5efe0;
+  --dk-paint-f5f9ff: #f5f9ff;
+  --dk-paint-f6e3b8: #f6e3b8;
+  --dk-paint-f6e9c6: #f6e9c6;
+  --dk-paint-f6ead0: #f6ead0;
+  --dk-paint-f6ecd2: #f6ecd2;
+  --dk-paint-f6ecd3: #f6ecd3;
+  --dk-paint-f6efdc: #f6efdc;
+  --dk-paint-f6efdf: #f6efdf;
+  --dk-paint-f6efe0: #f6efe0;
+  --dk-paint-f6f0e1: #f6f0e1;
+  --dk-paint-f6f0e1-a0_6: rgba(246,240,225, 0.6);
+  --dk-paint-f6f5f0: #f6f5f0;
+  --dk-paint-f7f1e3: #f7f1e3;
+  --dk-paint-f7f3e8: #f7f3e8;
+  --dk-paint-f7faff: #f7faff;
+  --dk-paint-f8dcdc: #f8dcdc;
+  --dk-paint-f8e3df: #f8e3df;
+  --dk-paint-f8e6c2: #f8e6c2;
+  --dk-paint-f8f0de: #f8f0de;
+  --dk-paint-f8f1e1: #f8f1e1;
+  --dk-paint-f8f2e2: #f8f2e2;
+  --dk-paint-f8fbf7: #f8fbf7;
+  --dk-paint-faf6ec: #faf6ec;
+  --dk-paint-faf7ef: #faf7ef;
+  --dk-paint-faf8ff: #faf8ff;
+  --dk-paint-fbd9d9: #fbd9d9;
+  --dk-paint-fbe1df: #fbe1df;
+  --dk-paint-fbe9e9: #fbe9e9;
+  --dk-paint-fbefd3: #fbefd3;
+  --dk-paint-fbefd6: #fbefd6;
+  --dk-paint-fbf0d8: #fbf0d8;
+  --dk-paint-fbf1da: #fbf1da;
+  --dk-paint-fbf1dc: #fbf1dc;
+  --dk-paint-fbf3df: #fbf3df;
+  --dk-paint-fbf3e0: #fbf3e0;
+  --dk-paint-fbf3e2: #fbf3e2;
+  --dk-paint-fbf5e6: #fbf5e6;
+  --dk-paint-fbf6ea: #fbf6ea;
+  --dk-paint-fbf7ee: #fbf7ee;
+  --dk-paint-fbf8ef: #fbf8ef;
+  --dk-paint-fbf8f0: #fbf8f0;
+  --dk-paint-fbfaf6: #fbfaf6;
+  --dk-paint-fbfdfb: #fbfdfb;
+  --dk-paint-fde8e8: #fde8e8;
+  --dk-paint-fdeceb: #fdeceb;
+  --dk-paint-fdecec: #fdecec;
+  --dk-paint-fdf0ef: #fdf0ef;
+  --dk-paint-fdf1ee: #fdf1ee;
+  --dk-paint-fdf3e2: #fdf3e2;
+  --dk-paint-fdf3f1: #fdf3f1;
+  --dk-paint-fdf4e1: #fdf4e1;
+  --dk-paint-fdf5f5: #fdf5f5;
+  --dk-paint-fdf6f5: #fdf6f5;
+  --dk-paint-fdf8ec: #fdf8ec;
+  --dk-paint-fff6f5: #fff6f5;
+  --dk-paint-fffaf0: #fffaf0;
+  --dk-paint-fffdf6: #fffdf6;
+  --dk-paint-fffdf8: #fffdf8;
+  --dk-paint-fffef9: #fffef9;
+  --dk-paint-ffffff: #ffffff;
+  --dk-paint-ffffff-a0_7: rgba(255,255,255, 0.7);
+  --dk-paint-ffffff-a0_75: rgba(255,255,255, 0.75);
+  --dk-paint-ffffff-a0_8: rgba(255,255,255, 0.8);
+  --dk-paint-ffffff-a0_9: rgba(255,255,255, 0.9);
+  --dk-paint-ffffff-a0_92: rgba(255,255,255, 0.92);
+}
+
+:root[data-theme="dark"] {
+  --primary-ink: #6fcfa6;
+  --dk-ink-000000: #e6e6e6;
+  --dk-ink-0a3625: #c1eada;
+  --dk-ink-0b4a37: #b9e8da;
+  --dk-ink-0c644d: #afe4d6;
+  --dk-ink-0e5033: #b6e6d1;
+  --dk-ink-0f4d34: #b6e7d3;
+  --dk-ink-111111: #dddddd;
+  --dk-ink-12231d: #cce5dc;
+  --dk-ink-1d2a1f: #ccdcce;
+  --dk-ink-1d6b4a: #a6e1c8;
+  --dk-ink-1f2a20: #cddace;
+  --dk-ink-1f2a24: #cddad3;
+  --dk-ink-1f2a27: #cddad6;
+  --dk-ink-1f7a45: #9fdfba;
+  --dk-ink-1f7a4d: #9fdfc0;
+  --dk-ink-222222: #d4d4d4;
+  --dk-ink-2a5bb7: #84a1d6;
+  --dk-ink-2a6283: #98c3dd;
+  --dk-ink-2b220f: #eadec4;
+  --dk-ink-2d5d93: #91b3da;
+  --dk-ink-2f2c22: #d9d5ca;
+  --dk-ink-2f5f9e: #8cadd9;
+  --dk-ink-2f6d8c: #93c3db;
+  --dk-ink-2f7a46: #9dd9b0;
+  --dk-ink-333333: #cccccc;
+  --dk-ink-3d2e08: #eadebf;
+  --dk-ink-3d3a2c: #d4d1c3;
+  --dk-ink-3f8a55: #97d0a8;
+  --dk-ink-444444: #c4c4c4;
+  --dk-ink-44514b: #bbc6c1;
+  --dk-ink-4b4a3e: #c9c8be;
+  --dk-ink-4f8a3a: #a6d396;
+  --dk-ink-555555: #bbbbbb;
+  --dk-ink-5b46a5: #9889cd;
+  --dk-ink-5c4a1e: #e3d3ab;
+  --dk-ink-5f9f7c: #90bca4;
+  --dk-ink-6a3bb7: #9f7ed4;
+  --dk-ink-6b4e10: #e3d1ab;
+  --dk-ink-6b5317: #e2d1a8;
+  --dk-ink-6b7279: #a7acb2;
+  --dk-ink-6b7872: #a8b1ad;
+  --dk-ink-6f6c5c: #bab8ac;
+  --dk-ink-7a4592: #ba93cc;
+  --dk-ink-7a5410: #e1cba5;
+  --dk-ink-7b7a6c: #b1b0a6;
+  --dk-ink-7d1f39: #df9eb0;
+  --dk-ink-8a6418: #dec89c;
+  --dk-ink-8a6420: #ddc599;
+  --dk-ink-8a6a1f: #ddc999;
+  --dk-ink-8a6a2e: #dbc294;
+  --dk-ink-8e3420: #dca498;
+  --dk-ink-8f3f1e: #ddac98;
+  --dk-ink-9a6f12: #ddc798;
+  --dk-ink-9a7426: #dac291;
+  --dk-ink-a2761f: #dac190;
+  --dk-ink-a3683a: #d5aa88;
+  --dk-ink-a7791b: #dac290;
+  --dk-ink-b03a3a: #d58181;
+  --dk-ink-b0872c: #d7be86;
+  --dk-ink-b3392b: #d68e86;
+  --dk-ink-b42318: #d9928c;
+  --dk-ink-b4532a: #d69e86;
+  --dk-ink-b45f0e: #dab490;
+  --dk-ink-b5432b: #d69385;
+  --dk-ink-b54708: #dbac92;
+  --dk-ink-b58a2e: #d6bc84;
+  --dk-ink-b7862a: #d6ba84;
+  --dk-ink-b8892c: #d6ba83;
+  --dk-ink-c0392b: #d58981;
+  --dk-ink-c0651f: #d6a885;
+  --dk-ink-c2570c: #d8ab8b;
+  --dk-line-c9d8ea: #374643;
+  --dk-line-cfe3d6: #374643;
+  --dk-line-d6d2c8: #3a4946;
+  --dk-line-d8d8d0: #384845;
+  --dk-line-dbe7de: #354341;
+  --dk-line-ddd3f0: #354340;
+  --dk-line-e3d6b6: #514834;
+  --dk-line-e3dccb: #374744;
+  --dk-line-e3e8e5: #34423f;
+  --dk-line-e6dcc4: #384744;
+  --dk-line-e6dfcc: #374643;
+  --dk-line-e6dfcf: #374543;
+  --dk-line-ebe1c8: #374643;
+  --dk-line-ecdcb2: #514934;
+  --dk-line-ece3cc: #364542;
+  --dk-line-ece3cd: #364542;
+  --dk-line-ece4d2: #354441;
+  --dk-line-efe1bd: #514934;
+  --dk-line-efe8d6: #344340;
+  --dk-line-f0e8d6: #344340;
+  --dk-line-f1d2d2: #354340;
+  --dk-line-f1d3cd: #354441;
+  --dk-line-f1e8d2: #354340;
+  --dk-line-ffffff: #2d3937;
+  --dk-line-ffffff-a0_07: rgba(45, 57, 55, 0.07);
+  --dk-line-ffffff-a0_25: rgba(45, 57, 55, 0.25);
+  --dk-line-ffffff-a0_3: rgba(45, 57, 55, 0.3);
+  --dk-line-ffffff-a0_35: rgba(45, 57, 55, 0.35);
+  --dk-line-ffffff-a0_85: rgba(45, 57, 55, 0.85);
+  --dk-paint-d5eedf: #1c3b28;
+  --dk-paint-d8ebdf: #26302e;
+  --dk-paint-dde8f6: #1c2a3b;
+  --dk-paint-dde8f8: #1c293b;
+  --dk-paint-dfeee3: #232d2b;
+  --dk-paint-e3ebf5: #212a28;
+  --dk-paint-e3ece6: #232c2b;
+  --dk-paint-e3f1e6: #222b29;
+  --dk-paint-e6dcc4: #3b321c;
+  --dk-paint-e6eefb: #1f2725;
+  --dk-paint-e6efe9: #212b29;
+  --dk-paint-e6f1e9: #212a28;
+  --dk-paint-e6f2ea: #212a28;
+  --dk-paint-e7e3d8: #27312f;
+  --dk-paint-e7ece6: #222c2a;
+  --dk-paint-e8e1f7: #212a28;
+  --dk-paint-e8efe9: #212a28;
+  --dk-paint-e8f0ea: #212a28;
+  --dk-paint-e8f3ec: #202927;
+  --dk-paint-e9e0c9: #3b321c;
+  --dk-paint-e9ebee: #212a28;
+  --dk-paint-e9f0fa: #1e2625;
+  --dk-paint-e9f3ec: #202827;
+  --dk-paint-e9f6ef: #1f2826;
+  --dk-paint-eaf1ec: #202927;
+  --dk-paint-eaf1fa: #1e2625;
+  --dk-paint-eaf2ec: #202827;
+  --dk-paint-ebe3cf: #3b321c;
+  --dk-paint-ece3cc-a0_55: rgba(59, 50, 28, 0.55);
+  --dk-paint-ece3cd: #3b321c;
+  --dk-paint-edf2ee: #1f2826;
+  --dk-paint-eef0ec: #202827;
+  --dk-paint-eef2ee: #1f2726;
+  --dk-paint-eef3ee: #1f2725;
+  --dk-paint-eef5ef: #1e2625;
+  --dk-paint-eef6f1: #1e2625;
+  --dk-paint-efe1bd: #3b321c;
+  --dk-paint-efe3f5: #212a28;
+  --dk-paint-efe6cf: #3b321c;
+  --dk-paint-efe6d2: #3b311c;
+  --dk-paint-efe6fb: #1f2725;
+  --dk-paint-efe8d6: #3b321c;
+  --dk-paint-f0ecfa: #1d2524;
+  --dk-paint-f1e8d2: #3b321c;
+  --dk-paint-f1ece0: #222c2a;
+  --dk-paint-f1ede2: #222b2a;
+  --dk-paint-f1f7f2: #1d2523;
+  --dk-paint-f3ead3: #3b321c;
+  --dk-paint-f3ecdc: #3b311c;
+  --dk-paint-f3efe3: #212a29;
+  --dk-paint-f3efe5: #212a28;
+  --dk-paint-f3efe6: #212928;
+  --dk-paint-f3f1ec: #1f2826;
+  --dk-paint-f3f7fd: #1b2221;
+  --dk-paint-f3faf5: #1c2322;
+  --dk-paint-f4e7c5: #3b321c;
+  --dk-paint-f4ecd9: #3b321c;
+  --dk-paint-f4f1ea: #1f2826;
+  --dk-paint-f4faf5: #1b2322;
+  --dk-paint-f5efe0: #212b29;
+  --dk-paint-f5f9ff: #1a2120;
+  --dk-paint-f6e3b8: #3b311c;
+  --dk-paint-f6e9c6: #3b321c;
+  --dk-paint-f6ead0: #3b311c;
+  --dk-paint-f6ecd2: #3b321c;
+  --dk-paint-f6ecd3: #3b321c;
+  --dk-paint-f6efdc: #3b321c;
+  --dk-paint-f6efdf: #3b311c;
+  --dk-paint-f6efe0: #212a29;
+  --dk-paint-f6f0e1: #212a28;
+  --dk-paint-f6f0e1-a0_6: rgba(33, 42, 40, 0.6);
+  --dk-paint-f6f5f0: #1d2524;
+  --dk-paint-f7f1e3: #202927;
+  --dk-paint-f7f3e8: #1f2826;
+  --dk-paint-f7faff: #19201f;
+  --dk-paint-f8dcdc: #3b1c1c;
+  --dk-paint-f8e3df: #3b211c;
+  --dk-paint-f8e6c2: #3b301c;
+  --dk-paint-f8f0de: #3b311c;
+  --dk-paint-f8f1e1: #3b311c;
+  --dk-paint-f8f2e2: #202927;
+  --dk-paint-f8fbf7: #1a2220;
+  --dk-paint-faf6ec: #1d2524;
+  --dk-paint-faf7ef: #1d2423;
+  --dk-paint-faf8ff: #19201f;
+  --dk-paint-fbd9d9: #3b1c1c;
+  --dk-paint-fbe1df: #3b1e1c;
+  --dk-paint-fbe9e9: #1e2625;
+  --dk-paint-fbefd3: #3b311c;
+  --dk-paint-fbefd6: #3b311c;
+  --dk-paint-fbf0d8: #3b311c;
+  --dk-paint-fbf1da: #3b311c;
+  --dk-paint-fbf1dc: #3b311c;
+  --dk-paint-fbf3df: #3b321c;
+  --dk-paint-fbf3e0: #3b321c;
+  --dk-paint-fbf3e2: #3b311c;
+  --dk-paint-fbf5e6: #1f2725;
+  --dk-paint-fbf6ea: #1e2624;
+  --dk-paint-fbf7ee: #1d2423;
+  --dk-paint-fbf8ef: #1c2423;
+  --dk-paint-fbf8f0: #1c2422;
+  --dk-paint-fbfaf6: #1b2221;
+  --dk-paint-fbfdfb: #19201f;
+  --dk-paint-fde8e8: #1e2624;
+  --dk-paint-fdeceb: #1d2523;
+  --dk-paint-fdecec: #1d2423;
+  --dk-paint-fdf0ef: #1c2422;
+  --dk-paint-fdf1ee: #1c2422;
+  --dk-paint-fdf3e2: #3b2f1c;
+  --dk-paint-fdf3f1: #1b2322;
+  --dk-paint-fdf4e1: #3b311c;
+  --dk-paint-fdf5f5: #1a2220;
+  --dk-paint-fdf6f5: #1a2220;
+  --dk-paint-fdf8ec: #1d2423;
+  --dk-paint-fff6f5: #1a2120;
+  --dk-paint-fffaf0: #1b2321;
+  --dk-paint-fffdf6: #1a211f;
+  --dk-paint-fffdf8: #19201f;
+  --dk-paint-fffef9: #19201f;
+  --dk-paint-ffffff: #181e1d;
+  --dk-paint-ffffff-a0_7: rgba(24, 30, 29, 0.7);
+  --dk-paint-ffffff-a0_75: rgba(24, 30, 29, 0.75);
+  --dk-paint-ffffff-a0_8: rgba(24, 30, 29, 0.8);
+  --dk-paint-ffffff-a0_9: rgba(24, 30, 29, 0.9);
+  --dk-paint-ffffff-a0_92: rgba(24, 30, 29, 0.92);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --primary-ink: #6fcfa6;
+  --dk-ink-000000: #e6e6e6;
+  --dk-ink-0a3625: #c1eada;
+  --dk-ink-0b4a37: #b9e8da;
+  --dk-ink-0c644d: #afe4d6;
+  --dk-ink-0e5033: #b6e6d1;
+  --dk-ink-0f4d34: #b6e7d3;
+  --dk-ink-111111: #dddddd;
+  --dk-ink-12231d: #cce5dc;
+  --dk-ink-1d2a1f: #ccdcce;
+  --dk-ink-1d6b4a: #a6e1c8;
+  --dk-ink-1f2a20: #cddace;
+  --dk-ink-1f2a24: #cddad3;
+  --dk-ink-1f2a27: #cddad6;
+  --dk-ink-1f7a45: #9fdfba;
+  --dk-ink-1f7a4d: #9fdfc0;
+  --dk-ink-222222: #d4d4d4;
+  --dk-ink-2a5bb7: #84a1d6;
+  --dk-ink-2a6283: #98c3dd;
+  --dk-ink-2b220f: #eadec4;
+  --dk-ink-2d5d93: #91b3da;
+  --dk-ink-2f2c22: #d9d5ca;
+  --dk-ink-2f5f9e: #8cadd9;
+  --dk-ink-2f6d8c: #93c3db;
+  --dk-ink-2f7a46: #9dd9b0;
+  --dk-ink-333333: #cccccc;
+  --dk-ink-3d2e08: #eadebf;
+  --dk-ink-3d3a2c: #d4d1c3;
+  --dk-ink-3f8a55: #97d0a8;
+  --dk-ink-444444: #c4c4c4;
+  --dk-ink-44514b: #bbc6c1;
+  --dk-ink-4b4a3e: #c9c8be;
+  --dk-ink-4f8a3a: #a6d396;
+  --dk-ink-555555: #bbbbbb;
+  --dk-ink-5b46a5: #9889cd;
+  --dk-ink-5c4a1e: #e3d3ab;
+  --dk-ink-5f9f7c: #90bca4;
+  --dk-ink-6a3bb7: #9f7ed4;
+  --dk-ink-6b4e10: #e3d1ab;
+  --dk-ink-6b5317: #e2d1a8;
+  --dk-ink-6b7279: #a7acb2;
+  --dk-ink-6b7872: #a8b1ad;
+  --dk-ink-6f6c5c: #bab8ac;
+  --dk-ink-7a4592: #ba93cc;
+  --dk-ink-7a5410: #e1cba5;
+  --dk-ink-7b7a6c: #b1b0a6;
+  --dk-ink-7d1f39: #df9eb0;
+  --dk-ink-8a6418: #dec89c;
+  --dk-ink-8a6420: #ddc599;
+  --dk-ink-8a6a1f: #ddc999;
+  --dk-ink-8a6a2e: #dbc294;
+  --dk-ink-8e3420: #dca498;
+  --dk-ink-8f3f1e: #ddac98;
+  --dk-ink-9a6f12: #ddc798;
+  --dk-ink-9a7426: #dac291;
+  --dk-ink-a2761f: #dac190;
+  --dk-ink-a3683a: #d5aa88;
+  --dk-ink-a7791b: #dac290;
+  --dk-ink-b03a3a: #d58181;
+  --dk-ink-b0872c: #d7be86;
+  --dk-ink-b3392b: #d68e86;
+  --dk-ink-b42318: #d9928c;
+  --dk-ink-b4532a: #d69e86;
+  --dk-ink-b45f0e: #dab490;
+  --dk-ink-b5432b: #d69385;
+  --dk-ink-b54708: #dbac92;
+  --dk-ink-b58a2e: #d6bc84;
+  --dk-ink-b7862a: #d6ba84;
+  --dk-ink-b8892c: #d6ba83;
+  --dk-ink-c0392b: #d58981;
+  --dk-ink-c0651f: #d6a885;
+  --dk-ink-c2570c: #d8ab8b;
+  --dk-line-c9d8ea: #374643;
+  --dk-line-cfe3d6: #374643;
+  --dk-line-d6d2c8: #3a4946;
+  --dk-line-d8d8d0: #384845;
+  --dk-line-dbe7de: #354341;
+  --dk-line-ddd3f0: #354340;
+  --dk-line-e3d6b6: #514834;
+  --dk-line-e3dccb: #374744;
+  --dk-line-e3e8e5: #34423f;
+  --dk-line-e6dcc4: #384744;
+  --dk-line-e6dfcc: #374643;
+  --dk-line-e6dfcf: #374543;
+  --dk-line-ebe1c8: #374643;
+  --dk-line-ecdcb2: #514934;
+  --dk-line-ece3cc: #364542;
+  --dk-line-ece3cd: #364542;
+  --dk-line-ece4d2: #354441;
+  --dk-line-efe1bd: #514934;
+  --dk-line-efe8d6: #344340;
+  --dk-line-f0e8d6: #344340;
+  --dk-line-f1d2d2: #354340;
+  --dk-line-f1d3cd: #354441;
+  --dk-line-f1e8d2: #354340;
+  --dk-line-ffffff: #2d3937;
+  --dk-line-ffffff-a0_07: rgba(45, 57, 55, 0.07);
+  --dk-line-ffffff-a0_25: rgba(45, 57, 55, 0.25);
+  --dk-line-ffffff-a0_3: rgba(45, 57, 55, 0.3);
+  --dk-line-ffffff-a0_35: rgba(45, 57, 55, 0.35);
+  --dk-line-ffffff-a0_85: rgba(45, 57, 55, 0.85);
+  --dk-paint-d5eedf: #1c3b28;
+  --dk-paint-d8ebdf: #26302e;
+  --dk-paint-dde8f6: #1c2a3b;
+  --dk-paint-dde8f8: #1c293b;
+  --dk-paint-dfeee3: #232d2b;
+  --dk-paint-e3ebf5: #212a28;
+  --dk-paint-e3ece6: #232c2b;
+  --dk-paint-e3f1e6: #222b29;
+  --dk-paint-e6dcc4: #3b321c;
+  --dk-paint-e6eefb: #1f2725;
+  --dk-paint-e6efe9: #212b29;
+  --dk-paint-e6f1e9: #212a28;
+  --dk-paint-e6f2ea: #212a28;
+  --dk-paint-e7e3d8: #27312f;
+  --dk-paint-e7ece6: #222c2a;
+  --dk-paint-e8e1f7: #212a28;
+  --dk-paint-e8efe9: #212a28;
+  --dk-paint-e8f0ea: #212a28;
+  --dk-paint-e8f3ec: #202927;
+  --dk-paint-e9e0c9: #3b321c;
+  --dk-paint-e9ebee: #212a28;
+  --dk-paint-e9f0fa: #1e2625;
+  --dk-paint-e9f3ec: #202827;
+  --dk-paint-e9f6ef: #1f2826;
+  --dk-paint-eaf1ec: #202927;
+  --dk-paint-eaf1fa: #1e2625;
+  --dk-paint-eaf2ec: #202827;
+  --dk-paint-ebe3cf: #3b321c;
+  --dk-paint-ece3cc-a0_55: rgba(59, 50, 28, 0.55);
+  --dk-paint-ece3cd: #3b321c;
+  --dk-paint-edf2ee: #1f2826;
+  --dk-paint-eef0ec: #202827;
+  --dk-paint-eef2ee: #1f2726;
+  --dk-paint-eef3ee: #1f2725;
+  --dk-paint-eef5ef: #1e2625;
+  --dk-paint-eef6f1: #1e2625;
+  --dk-paint-efe1bd: #3b321c;
+  --dk-paint-efe3f5: #212a28;
+  --dk-paint-efe6cf: #3b321c;
+  --dk-paint-efe6d2: #3b311c;
+  --dk-paint-efe6fb: #1f2725;
+  --dk-paint-efe8d6: #3b321c;
+  --dk-paint-f0ecfa: #1d2524;
+  --dk-paint-f1e8d2: #3b321c;
+  --dk-paint-f1ece0: #222c2a;
+  --dk-paint-f1ede2: #222b2a;
+  --dk-paint-f1f7f2: #1d2523;
+  --dk-paint-f3ead3: #3b321c;
+  --dk-paint-f3ecdc: #3b311c;
+  --dk-paint-f3efe3: #212a29;
+  --dk-paint-f3efe5: #212a28;
+  --dk-paint-f3efe6: #212928;
+  --dk-paint-f3f1ec: #1f2826;
+  --dk-paint-f3f7fd: #1b2221;
+  --dk-paint-f3faf5: #1c2322;
+  --dk-paint-f4e7c5: #3b321c;
+  --dk-paint-f4ecd9: #3b321c;
+  --dk-paint-f4f1ea: #1f2826;
+  --dk-paint-f4faf5: #1b2322;
+  --dk-paint-f5efe0: #212b29;
+  --dk-paint-f5f9ff: #1a2120;
+  --dk-paint-f6e3b8: #3b311c;
+  --dk-paint-f6e9c6: #3b321c;
+  --dk-paint-f6ead0: #3b311c;
+  --dk-paint-f6ecd2: #3b321c;
+  --dk-paint-f6ecd3: #3b321c;
+  --dk-paint-f6efdc: #3b321c;
+  --dk-paint-f6efdf: #3b311c;
+  --dk-paint-f6efe0: #212a29;
+  --dk-paint-f6f0e1: #212a28;
+  --dk-paint-f6f0e1-a0_6: rgba(33, 42, 40, 0.6);
+  --dk-paint-f6f5f0: #1d2524;
+  --dk-paint-f7f1e3: #202927;
+  --dk-paint-f7f3e8: #1f2826;
+  --dk-paint-f7faff: #19201f;
+  --dk-paint-f8dcdc: #3b1c1c;
+  --dk-paint-f8e3df: #3b211c;
+  --dk-paint-f8e6c2: #3b301c;
+  --dk-paint-f8f0de: #3b311c;
+  --dk-paint-f8f1e1: #3b311c;
+  --dk-paint-f8f2e2: #202927;
+  --dk-paint-f8fbf7: #1a2220;
+  --dk-paint-faf6ec: #1d2524;
+  --dk-paint-faf7ef: #1d2423;
+  --dk-paint-faf8ff: #19201f;
+  --dk-paint-fbd9d9: #3b1c1c;
+  --dk-paint-fbe1df: #3b1e1c;
+  --dk-paint-fbe9e9: #1e2625;
+  --dk-paint-fbefd3: #3b311c;
+  --dk-paint-fbefd6: #3b311c;
+  --dk-paint-fbf0d8: #3b311c;
+  --dk-paint-fbf1da: #3b311c;
+  --dk-paint-fbf1dc: #3b311c;
+  --dk-paint-fbf3df: #3b321c;
+  --dk-paint-fbf3e0: #3b321c;
+  --dk-paint-fbf3e2: #3b311c;
+  --dk-paint-fbf5e6: #1f2725;
+  --dk-paint-fbf6ea: #1e2624;
+  --dk-paint-fbf7ee: #1d2423;
+  --dk-paint-fbf8ef: #1c2423;
+  --dk-paint-fbf8f0: #1c2422;
+  --dk-paint-fbfaf6: #1b2221;
+  --dk-paint-fbfdfb: #19201f;
+  --dk-paint-fde8e8: #1e2624;
+  --dk-paint-fdeceb: #1d2523;
+  --dk-paint-fdecec: #1d2423;
+  --dk-paint-fdf0ef: #1c2422;
+  --dk-paint-fdf1ee: #1c2422;
+  --dk-paint-fdf3e2: #3b2f1c;
+  --dk-paint-fdf3f1: #1b2322;
+  --dk-paint-fdf4e1: #3b311c;
+  --dk-paint-fdf5f5: #1a2220;
+  --dk-paint-fdf6f5: #1a2220;
+  --dk-paint-fdf8ec: #1d2423;
+  --dk-paint-fff6f5: #1a2120;
+  --dk-paint-fffaf0: #1b2321;
+  --dk-paint-fffdf6: #1a211f;
+  --dk-paint-fffdf8: #19201f;
+  --dk-paint-fffef9: #19201f;
+  --dk-paint-ffffff: #181e1d;
+  --dk-paint-ffffff-a0_7: rgba(24, 30, 29, 0.7);
+  --dk-paint-ffffff-a0_75: rgba(24, 30, 29, 0.75);
+  --dk-paint-ffffff-a0_8: rgba(24, 30, 29, 0.8);
+  --dk-paint-ffffff-a0_9: rgba(24, 30, 29, 0.9);
+  --dk-paint-ffffff-a0_92: rgba(24, 30, 29, 0.92);
+  }
+}
+
+/* --- ألوان التصميم الثابتة: نفسها بالفاتح، ومقابلها بالداكن (مولّدة تلقائيًا) --- */
+:root {
+  --primary-ink: var(--primary);
+  --dk-ink-5a4410: #5a4410;
+}
+
+:root[data-theme="dark"] {
+  --primary-ink: #6fcfa6;
+  --dk-ink-5a4410: #e5d6b1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --primary-ink: #6fcfa6;
+  --dk-ink-5a4410: #e5d6b1;
+  }
+}

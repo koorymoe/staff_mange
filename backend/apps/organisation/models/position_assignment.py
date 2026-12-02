@@ -7,22 +7,6 @@ from core.models import TimeStampedModel
 
 
 class PositionAssignment(TimeStampedModel):
-    """A person (profile.Profile) holding a position at a seat — the position in an organisational unit — for a
-    period. A person may hold any number of assignments at once, each its own record.
-
-    Dates are inclusive; an empty end_date is open-ended. Ending an assignment sets its end_date and keeps it as
-    history; cancelling one (is_active=False, with a reason) is for an assignment recorded in error, which then never
-    counts. An assignment counts on a day when it is active and the day falls in its period — and, on a single-holder
-    seat, a REGULAR one is suspended while an ACTING one covers that seat (services.effective_assignments()).
-
-    The seat is (position, organisation_unit): the position's own unit when it has one, the unit given otherwise (a
-    general position with no unit). `single_holder` copies `not position.allows_multiple_holders` so the database can
-    enforce what it can; the services write it, under the position's row lock, and keep it in line with the position.
-
-    What the database guarantees: end_date not before start_date; no ACTING on a multi-holder seat; a cancelled row
-    carries its cancellation time; no two open-ended active assignments of one person on one seat; no two open-ended
-    active assignments of one type on a single-holder seat. Overlaps of bounded periods it cannot see — those, and
-    everything that reads other rows, are the services' (under the position's row lock)."""
 
     class Type(models.TextChoices):
         REGULAR = "REGULAR", _("Regular")
@@ -75,7 +59,6 @@ class PositionAssignment(TimeStampedModel):
         return f"{self.profile} — {self.position} @ {self.organisation_unit}"
 
     def clean(self):
-        # Rules on this row alone; liveness, archived versions and overlaps read other rows and are the services'
         super().clean()
         if self.start_date and self.end_date and self.end_date < self.start_date:
             raise ValidationError({"end_date": _("An assignment cannot end before it starts.")})

@@ -1,0 +1,15 @@
+.rule { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--field); }
+.hint { margin: 0; font-size: 13px; color: var(--text-muted); }
+.sentence { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; line-height: 2.2; font-size: 15px; }
+.sentence input, .sentence select { height: 38px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; }
+.sentence input[type="number"] { width: 80px; text-align: center; font-weight: 800; }
+.preview { padding: 10px 14px; border-radius: 10px; background: rgb(15 77 52 / 0.07); color: var(--text); font-size: 14px; line-height: 1.8; }
+.preview ul { margin: 4px 0; padding-inline-start: 20px; }/* ---- نمط النظام الجديد ---- */
+
+
+.rule { border-color: var(--dk-line-ece3cd); border-radius: 16px; background: var(--dk-paint-fffdf8); box-shadow: 0 2px 8px rgba(60,50,20,.04); padding: 12px 14px; }
+.hint { font-size: 12px; color: var(--dk-ink-7b7a6c); }
+.sentence { font-size: 14px; }
+.sentence input, .sentence select { border-color: var(--dk-line-e6dcc4); border-radius: 12px; background: var(--dk-paint-ffffff); }
+.preview { background: var(--dk-paint-eef5ef); border: 1px solid var(--dk-line-cfe3d6); border-radius: 12px; font-size: 13px; }
+.rule { grid-column: 1 / -1; }

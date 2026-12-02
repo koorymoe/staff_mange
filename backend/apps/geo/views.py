@@ -81,10 +81,12 @@ class AdministrativeDivisionViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         queryset = AdministrativeDivision.objects.select_related("division_type").annotate(
-            has_children=Exists(AdministrativeDivision.objects.filter(parent=OuterRef("pk")))
+            has_children=Exists(AdministrativeDivision.objects.filter(parent=OuterRef("pk"), is_active=True))
         )
         if self.action != "list":
             return queryset
+        # --- المعطّل لا يظهر في قوائم الاختيار؛ ما سُجّل عليه سابقاً يبقى ويُقرأ بمعرّفه ---
+        queryset = queryset.filter(is_active=True)
         parent = query_id(self.request, "parent")
         if parent is not None:
             return queryset.filter(parent_id=parent)

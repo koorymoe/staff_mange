@@ -1,17 +1,35 @@
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin, UserManager
 from django.contrib.auth.validators import UnicodeUsernameValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models.functions import Lower
 from django.utils import timezone
 
 from core.models import TimeStampedModel
 
+from apps.profile.models import Profile
 
 DELETION_MESSAGE = "Accounts cannot be deleted; deactivate them instead."
 
 
 class AccountDeletionError(Exception):
     pass
+
+
+# --- الاستثناء الوحيد: أمر purge_test_accounts يحذف حسابات تجربة معطّلة بعد فحصها، داخل هذا السياق فقط ---
+import contextlib  # noqa: E402
+import contextvars  # noqa: E402
+
+_PURGE = contextvars.ContextVar("account_purge", default=frozenset())
+
+
+@contextlib.contextmanager
+def allow_test_account_purge(user_ids):
+    """يسمح بحذف هذه الحسابات بعينها فقط (معطّلة، غير مديرة) طوال الكتلة، ثم يعود المنع."""
+    token = _PURGE.set(frozenset(user_ids))
+    try:
+        yield
+    finally:
+        _PURGE.reset(token)
 
 
 class AccountQuerySet(models.QuerySet):
@@ -32,7 +50,6 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
         error_messages={"unique": "يوجد حساب بهذا الاسم."},
     )
     email = models.EmailField("البريد الإلكتروني", blank=True)
-    # Set only by a successful email sign-in code; cleared when the email changes
     email_verified = models.BooleanField("البريد موثّق", default=False, editable=False)
     user_types = models.ManyToManyField(
         "accounts.UserType",
@@ -44,6 +61,8 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
     student_number = models.CharField("الرقم الجامعي", max_length=32, blank=True)
     employee_number = models.CharField("الرقم الوظيفي", max_length=32, blank=True)
     is_active = models.BooleanField("نشط", default=True)
+    # كلمة مرور أعطاها المدير: لا يصل صاحبها لأي خدمة حتى يغيّرها بنفسه (البوابة في authentication.py)
+    must_change_password = models.BooleanField("يجب تغيير كلمة المرور", default=False)
     is_staff = models.BooleanField("صلاحية لوحة الإدارة", default=False)
     date_joined = models.DateTimeField("تاريخ الانضمام", default=timezone.now)
 
@@ -56,6 +75,7 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
     LOGIN_IDENTIFIER_FIELDS = {
         "student": "student_number",
         "employee": "employee_number",
+        "teaching_staff": "employee_number",  # التدريسي موظف في الكلية: رقمه الوظيفي
     }
 
     class Meta:
@@ -89,13 +109,25 @@ class User(AbstractBaseUser, PermissionsMixin, TimeStampedModel):
         return user
 
     def save(self, *args, **kwargs):
+        creating = self._state.adding
+        # set_password يضع _password؛ وAbstractBaseUser.save يصفّره بعد الحفظ، لذا نقرؤه هنا
+        password_changed = not creating and getattr(self, "_password", None) is not None
         saved_email = getattr(self, "_saved_email", None)
         if saved_email is not None and saved_email.lower() != self.email.lower():
             self.email_verified = False
             if kwargs.get("update_fields") is not None:
                 kwargs["update_fields"] = {*kwargs["update_fields"], "email_verified"}
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if creating:
+                Profile.objects.get_or_create(user=self)
+            if password_changed:
+                from ..tokens import revoke_all_refresh_tokens
+
+                revoke_all_refresh_tokens(self)
         self._saved_email = self.email
 
     def delete(self, *args, **kwargs):
+        if self.pk in _PURGE.get() and not self.is_active and not self.is_superuser and not self.is_staff:
+            return super().delete(*args, **kwargs)
         raise AccountDeletionError(DELETION_MESSAGE)

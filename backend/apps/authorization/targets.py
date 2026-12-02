@@ -11,6 +11,7 @@ from apps.organisation.models import (
     OrganisationUnit,
     Position,
     PositionAssignment,
+    UnitMembership,
 )
 
 
@@ -247,5 +248,6 @@ register_resource(OrganisationStructureVersion, version=SELF)
 register_resource(OrganisationUnit, unit=SELF)
 register_resource(Position, unit="unit")
 register_resource(PositionAssignment, unit="organisation_unit", owner_profile="profile")
+register_resource(UnitMembership, unit="organisation_unit", owner_profile="profile")
 register_resource(Profile, owner_profile=SELF)
 register_resource(get_user_model(), owner_user=SELF)

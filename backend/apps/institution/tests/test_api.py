@@ -5,10 +5,10 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from drf_spectacular.generators import SchemaGenerator
 from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import User
 from apps.accounts.services.account import create_account
+from apps.accounts.tokens import refresh_token_for
 from apps.institution.models import InstitutionAlias
 from apps.institution.services import appoint_institution_leader
 
@@ -19,7 +19,7 @@ BASE = "/api/institutions"
 
 def jwt_client(user):
     client = APIClient()
-    client.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(user).access_token}")
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {refresh_token_for(user).access_token}")
     return client
 
 
@@ -234,9 +234,19 @@ class SchemaTests(TestCase):
                 "/api/institutions/types/{id}/",
                 "/api/institutions/leadership-positions/",
                 "/api/institutions/leadership-positions/{id}/",
+                "/api/institutions/choices/",
+                "/api/institutions/manage/",
+                "/api/institutions/manage/{id}/",
+                "/api/institutions/manage/access/",
+                "/api/institutions/manage/{id}/aliases/",
+                "/api/institutions/manage/{id}/aliases/{alias_id}/",
+                "/api/institutions/study-sites/",
             },
         )
-        self.assertTrue(all(set(ops) - {"parameters"} == {"get"} for ops in institution_paths.values()))
+        # --- القراءة عامة؛ الكتابة فقط في مسارات الإدارة المحمية بالصلاحية ---
+        writable = {path for path, ops in institution_paths.items() if set(ops) - {"parameters", "get"}}
+        self.assertEqual(writable, {"/api/institutions/manage/", "/api/institutions/manage/{id}/",
+                                    "/api/institutions/manage/{id}/aliases/", "/api/institutions/manage/{id}/aliases/{alias_id}/"})
         listing = institution_paths["/api/institutions/"]["get"]
         self.assertLessEqual(
             {"search", "institution_type", "country", "is_active", "page", "page_size"},

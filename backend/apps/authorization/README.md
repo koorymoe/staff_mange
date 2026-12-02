@@ -11,7 +11,7 @@ the other apps' services, Admin and API with the engine comes in later phases �
 | `Role` | A named set of permissions. |
 | `RolePermission` | The role grants the permission. Withdrawn by `is_active=False`, never deleted; one row per pair. |
 | `Scope` | `GLOBAL`, `ORGANISATION`, `UNIT`, `SUBTREE` or `SELF`, with the anchor its type needs and no other. One row per (type, anchor), never edited. |
-| `RoleAssignment` | A role given to a person (`accounts.Profile`) directly, in a **required** scope, between inclusive dates. Revoked with a reason, never deleted. |
+| `RoleAssignment` | A role given to a person (`profile.Profile`) directly, in a **required** scope, between inclusive dates. Revoked with a reason, never deleted. |
 | `PositionRole` | A role conferred on whoever holds a position — or any position of a kind — exactly one of the two; a relative scope type anchored on the holder's own unit, **never `GLOBAL`**. |
 | `Condition` / `RolePermissionCondition` | ABAC rules on a role's permission: `TIME_WINDOW`, `OWNERSHIP`, `RESOURCE_STATE`, `ORG_RELATION` — data in a fixed shape per type (`conditions.py`), never an expression, never `eval`. |
 

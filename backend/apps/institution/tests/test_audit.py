@@ -6,10 +6,10 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import User
 from apps.accounts.services.account import create_account
+from apps.accounts.tokens import refresh_token_for
 from apps.audit.models import AuditLog
 from apps.audit.services import record_event
 from apps.institution import services
@@ -342,7 +342,7 @@ class ApiAuditTests(TestCase):
         before = events()
         client = APIClient()
         client.credentials(
-            HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(create_account(username='reader')).access_token}"
+            HTTP_AUTHORIZATION=f"Bearer {refresh_token_for(create_account(username='reader')).access_token}"
         )
         for path in ("/api/institutions/", f"/api/institutions/{record.pk}/", f"/api/institutions/{record.pk}/current-leadership/",
                      f"/api/institutions/{record.pk}/leadership-history/", "/api/institutions/types/",

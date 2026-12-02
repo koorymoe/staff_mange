@@ -57,6 +57,8 @@ class Institution(TimeStampedModel):
         "geo.Locality", on_delete=models.PROTECT, null=True, blank=True, related_name="+", verbose_name="المنطقة المحلية"
     )
     is_active = models.BooleanField("فعّالة", default=True)
+    parent = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="children",
+                               verbose_name="الجهة الأعلى", help_text="مثلاً: الوزارة التي تتبعها المديرية.")
 
     class Meta:
         verbose_name = "مؤسسة"
@@ -72,6 +74,12 @@ class Institution(TimeStampedModel):
         validate_hierarchy_consistency(
             country=self.country, administrative_division=self.administrative_division, locality=self.locality
         )
+        node, seen = self.parent, set()
+        while node is not None:
+            if node.pk == self.pk or node.pk in seen:
+                raise ValidationError({"parent": "لا تتبع الجهة نفسها أو ما يتبعها."})
+            seen.add(node.pk)
+            node = node.parent
 
     @property
     def current_leadership(self):

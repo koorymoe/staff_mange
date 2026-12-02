@@ -1,0 +1,358 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.count {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--gold-tint);
+  color: var(--gold-text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.enter {
+  animation: enterSide 0.35s var(--ease) both;
+}
+
+:global([dir="ltr"]) .enter {
+  --from-x: -14px;
+}
+
+.list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--field);
+  animation: enterUp 0.35s var(--ease) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 30ms);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--ease);
+}
+
+.card:hover {
+  border-color: var(--gold-soft);
+  box-shadow: var(--shadow-control);
+  transform: translateY(-1px);
+}
+
+.card[data-inactive] {
+  opacity: 0.68;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid rgba(220, 195, 150, 0.55);
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--brand-to), var(--brand-from));
+  color: var(--gold-soft);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.avatar[data-tone="soft"] {
+  border-color: var(--border);
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.avatar[data-tone="danger"] {
+  border-color: transparent;
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.avatar[data-tone="gold"] {
+  border-color: transparent;
+  background: var(--gold-tint);
+  color: var(--gold-text);
+}
+
+.identity {
+  display: grid;
+  flex: 1 1 260px;
+  gap: 3px;
+  min-width: 0;
+}
+
+.name {
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.handle {
+  font-size: 13px;
+  color: var(--text-muted);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.chip {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.chip[data-tone="gold"] {
+  background: var(--gold-tint);
+  color: var(--gold-text);
+}
+
+.chip[data-tone="code"] {
+  font-family: ui-monospace, monospace;
+  font-weight: 500;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status[data-off] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.danger {
+  color: var(--danger);
+}
+
+.formCard {
+  margin-bottom: 16px;
+  padding: 18px;
+  border: 1px solid var(--gold-soft);
+  border-radius: 18px;
+  background: var(--field);
+  animation: slideDown 0.3s var(--ease) both;
+}
+
+.card > .formCard {
+  flex: 1 1 100%;
+  margin: 0;
+  border: 0;
+  padding: 4px 0;
+}
+
+.formTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+
+.checkGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.check:has(input:checked) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.check:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.check input {
+  margin-top: 3px;
+  accent-color: var(--primary-ink);
+}
+
+.checkText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.checkText code {
+  font-size: 11.5px;
+  color: var(--text-soft);
+  overflow-wrap: anywhere;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  align-items: end;
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--field);
+}
+
+.filterActions {
+  display: flex;
+  gap: 8px;
+}
+
+.details {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.details summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--primary-ink);
+  font-weight: 600;
+}
+
+.details[open] summary {
+  margin-bottom: 6px;
+}
+
+.time {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+  color: var(--text-muted);
+  font-size: 13.5px;
+}
+
+.state {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 21px 16px;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.skeleton {
+  height: 72px;
+  border-radius: 16px;
+  background: linear-gradient(90deg, var(--field) 25%, var(--primary-soft) 50%, var(--field) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s linear infinite;
+}
+
+@keyframes enterUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes enterSide {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from-x, 14px));
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .actions {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .enter,
+  .formCard,
+  .skeleton {
+    animation: none;
+    transition: none;
+  }
+}

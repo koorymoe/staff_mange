@@ -1,0 +1,137 @@
+.heading {
+  margin: 22px 0 10px;
+  font-size: 1rem;
+}
+
+.muted {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 10px 12px;
+  text-align: center;
+  border-block-end: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.table thead th {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--field);
+}
+
+.table tbody th {
+  text-align: start;
+  font-weight: 600;
+}
+
+.table tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+.table tbody tr:hover {
+  background: color-mix(in srgb, var(--primary-soft) 35%, transparent);
+}
+
+.table td[data-bad] {
+  color: var(--danger);
+  font-weight: 700;
+}/* خلية الفترة: لون يتدرج بنسبة الإنجاز في الموعد (لا لون بلا مقام). */
+
+
+.heat[data-rated] {
+  background: color-mix(in srgb, var(--success) calc(var(--rate) * 0.3%), color-mix(in srgb, var(--danger) calc((100 - var(--rate)) * 0.18%), transparent));
+}
+
+.heat b {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.heat small {
+  font-size: 0.72rem;
+}
+
+.owners {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.owner {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.owner header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.owner header span {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.owner small {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.chips span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--field);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.chips span[data-tone="danger"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.chips span[data-tone="gold"] {
+  background: var(--gold-tint, var(--dk-paint-f4e7c5));
+  color: var(--gold-text, var(--dk-ink-8a6420));
+}/* نمط النظام */
+
+
+.heading { font-weight: 800; color: var(--dk-ink-0e5033); }
+.tableWrap { border-color: var(--dk-line-ece3cd); background: var(--dk-paint-fffdf8); box-shadow: 0 2px 8px rgba(60,50,20,.04); }
+.table th, .table td { border-block-end-color: var(--dk-line-f1e8d2); }
+.table thead th { background: var(--dk-paint-f6f0e1); color: var(--dk-ink-3d3a2c); font-size: 12.5px; }
+.table tbody tr:hover { background: var(--dk-paint-fbf8ef); }
+.table td[data-bad] { color: var(--dk-ink-b3392b); }
+p.muted { padding: 10px 12px; border-radius: 12px; background: var(--dk-paint-fbf8ef); }
+.heading { display: flex; align-items: center; gap: 8px; }
+h3.heading::before { content: ""; width: 6px; height: 18px; border-radius: 4px; background: linear-gradient(#e3c27a, #c9a24a); }

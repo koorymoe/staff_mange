@@ -1,0 +1,1445 @@
+/* --- المخطط التنظيمي: سلسلة عليا في الوسط ثم لوحات للفروع الرئيسية --- */
+
+.wrap {
+  display: grid;
+  gap: 12px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.toolbar > button,
+.zoom button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.toolbar > button:hover,
+.zoom button:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+.zoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.total {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-weight: 700;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.check input {
+  accent-color: var(--primary-ink);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.percent {
+  min-width: 56px !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.toolbar > .addRoot {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.toolbar > .addRoot:hover {
+  color: #fff;
+  opacity: 0.9;
+}
+
+.canvas {
+  padding: 24px 18px 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle, var(--border) 1px, transparent 1px) 0 0 / 22px 22px,
+    var(--field);
+}/* عرض المحتوى نفسه، فتتوسط السلسلة العليا فوق كل الأعمدة لا فوق الشاشة فقط */
+
+
+.chart {
+  display: grid;
+  gap: 21px;
+  width: max-content;
+  margin-inline: auto;
+}/* --- السلسلة العليا: بطاقات في الوسط يصلها خط عمودي، وينزل من آخرها خط إلى اللوحات --- */
+
+
+
+.org {
+  display: grid;
+  gap: 0;
+}
+
+.spine {
+  display: grid;
+  justify-items: center;
+}
+
+.spineItem {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding-bottom: 26px;
+}
+
+.spineItem::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: 26px;
+  border-inline-start: 2px solid var(--gold-soft);
+}
+
+.spine:last-child .spineItem:last-child {
+  padding-bottom: 0;
+}
+
+.spine:last-child .spineItem:last-child::after {
+  display: none;
+}/* --- البطاقة الكبيرة --- */
+
+
+
+.card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 230px;
+  max-width: 320px;
+  padding: 14px 18px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgba(15, 61, 40, 0.08);
+  text-align: center;
+}
+
+.card[data-tone="top"] {
+  border: 0;
+  background: linear-gradient(160deg, var(--brand-to), var(--brand-from));
+  color: #fff;
+}
+
+.card[data-tone="top"] .type,
+.card[data-tone="top"] .more {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.card[data-tone="top"] .leader {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--gold-soft);
+}
+
+.card[data-tone="top"] .leader em {
+  color: #fff;
+}
+
+.card[data-tone="top"] .icon {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--gold-soft);
+}
+
+.card[data-tone="head"] {
+  min-width: 0;
+  max-width: none;
+  width: 100%;
+  border: 0;
+  border-radius: 14px 14px 0 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+.card[data-inactive] {
+  opacity: 0.55;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-bottom: 2px;
+  border-radius: 9px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.name {
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.type {
+  color: var(--text-soft);
+  font-size: 11.5px;
+}
+
+.leader {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: var(--field);
+  color: var(--dk-ink-8a6a2e);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.leader em {
+  color: var(--text);
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.leader em[data-vacant],
+.rowText em[data-vacant] {
+  color: var(--text-soft);
+  font-weight: 400;
+}
+
+.more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-soft);
+  font-size: 11.5px;
+  cursor: help;
+}/* --- القمة: العميد في الوسط، ووحداته المباشرة عموداً على كل جانب، وكل عمود يتصل به بخط --- */
+
+
+
+.top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: stretch;
+  gap: 0 22px;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}/* الخط النازل من العميد حتى الخط الأفقي للأعمدة */
+
+
+.center::after {
+  content: "";
+  flex: 1;
+  min-height: 18px;
+  border-inline-start: 2px solid var(--gold-soft);
+}
+
+.side {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  padding-block: 6px;
+}
+
+.side:empty {
+  visibility: hidden;
+}
+
+.side:first-child {
+  justify-items: end;
+  padding-inline-end: 18px;
+}
+
+.side:last-child {
+  justify-items: start;
+  padding-inline-start: 18px;
+}/* سكة جانبية تجمع وحدات الجانب، وخط أفقي يصلها بالعميد */
+
+
+.side::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  bottom: 24px;
+  border-inline-start: 2px solid var(--gold-soft);
+}
+
+.side:first-child::before {
+  inset-inline-end: 0;
+}
+
+.side:last-child::before {
+  inset-inline-start: 0;
+}
+
+.side::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 34px;
+  border-top: 2px solid var(--gold-soft);
+}
+
+.side:first-child::after {
+  inset-inline-end: -34px;
+}
+
+.side:last-child::after {
+  inset-inline-start: -34px;
+}
+
+.box {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  min-width: 250px;
+  padding: 7px 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.box::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  border-top: 2px solid var(--gold-soft);
+}
+
+.side:first-child .box::after {
+  inset-inline-end: -20px;
+}
+
+.side:last-child .box::after {
+  inset-inline-start: -20px;
+}
+
+.box strong {
+  font-size: 15px;
+}
+
+.box small {
+  color: var(--text-soft);
+  font-size: 13px;
+}
+
+.box .actions {
+  position: absolute;
+  top: -12px;
+  inset-inline-start: 6px;
+}
+
+.box:hover .actions,
+.box:focus-within .actions {
+  opacity: 1;
+}
+
+.box[data-inactive] {
+  opacity: 0.55;
+}/* --- الأعمدة على الخط الأفقي --- */
+
+
+
+.columns {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  min-width: min-content;
+  padding-top: 20px;
+}/* كل عنصر على الخط يرسم جزأه من الخط الأفقي وخطاً قصيراً نازلاً إليه */
+
+
+.columns > * {
+  position: relative;
+}
+
+.columns > *::before {
+  content: "";
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  height: 20px;
+  border-inline-start: 2px solid var(--gold-soft);
+}
+
+.columns > *::after {
+  content: "";
+  position: absolute;
+  top: -20px;
+  inset-inline: -8px;
+  border-top: 2px solid var(--gold-soft);
+}
+
+.columns > *:first-child::after {
+  inset-inline-start: 50%;
+}
+
+.columns > *:last-child::after {
+  inset-inline-end: 50%;
+}
+
+.columns > *:only-child::after {
+  display: none;
+}/* مسار يجمع فروعاً صغيرة متتالية فوق بعضها، كالعمود الأوسط في الورقة */
+
+
+.lane {
+  display: grid;
+  gap: 18px;
+  width: 260px;
+}
+
+.lane > .column {
+  width: auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.lane > * {
+  position: relative;
+}
+
+.lane > .box {
+  min-width: 0;
+}
+
+.lane > * + *::before {
+  content: "";
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  height: 18px;
+  border-inline-start: 2px solid var(--gold-soft);
+}
+
+.column {
+  --accent: var(--primary);
+  position: relative;
+  flex: none;
+  width: 260px;
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--accent);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 3px 10px rgba(15, 61, 40, 0.06);
+}
+
+.column[data-accent="1"] {
+  --accent: var(--gold);
+}
+
+.column[data-accent="2"] {
+  --accent: #3b82a6;
+}
+
+.column[data-accent="3"] {
+  --accent: #8a6aa8;
+}
+
+.column .card {
+  gap: 0;
+  padding: 8px 10px;
+}
+
+.column .card .name {
+  font-size: 15.5px;
+}
+
+.column .card .type,
+.column .card .icon {
+  display: none;
+}/* --- ملء الشاشة: طبقة ثابتة تغطي نافذة الحاسبة كلها --- */
+
+
+
+.canvas {
+  overflow: auto;
+}
+
+.wrap[data-full] {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 10px;
+  background: var(--surface);
+}
+
+.wrap[data-full] .canvas {
+  flex: 1;
+  min-height: 0;
+  border-radius: 14px;
+}
+
+.wrap[data-full] .hint {
+  display: none;
+}/* --- الشجرة داخل العمود: صناديق مثل الورقة؛ الشعب مظللة ووحداتها صناديق بيضاء على خط جانبي --- */
+
+
+
+.list,
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  padding: 10px 10px 14px;
+  border-top: 1px solid var(--border);
+}
+
+.list ul {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin-inline-start: 14px;
+  padding-top: 6px;
+  padding-inline-start: 16px;
+}/* الخط الجانبي ينزل من الشعبة إلى منتصف آخر وحدة */
+
+
+.list ul > li {
+  position: relative;
+}
+
+.list ul > li::before,
+.list ul > li::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: -16px;
+}
+
+.list ul > li::before {
+  top: 19px;
+  width: 14px;
+  border-top: 2px solid var(--gold-soft);
+}
+
+.list ul > li::after {
+  top: -6px;
+  bottom: 0;
+  border-inline-start: 2px solid var(--gold-soft);
+}
+
+.list ul > li:last-child::after {
+  bottom: auto;
+  height: 26px;
+}
+
+.list li[data-inactive] > .row {
+  opacity: 0.55;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(15, 61, 40, 0.05);
+}
+
+.row[data-group] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong));
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
+}
+
+.row[data-group] .rowText strong {
+  font-weight: 800;
+}
+
+.rowText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+
+.rowText strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rowText small {
+  color: var(--text-soft);
+  font-size: 11.5px;
+}
+
+.rowText em {
+  color: var(--text);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.fold {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.fold svg {
+  transition: transform 0.2s ease;
+}
+
+.fold[aria-expanded="false"] svg {
+  transform: rotate(var(--fold-turn, 90deg));
+}
+
+:global([dir="ltr"]) .fold {
+  --fold-turn: -90deg;
+}
+
+.badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-size: 11px;
+  font-weight: 700;
+}/* فوق حافة الصندوق حتى لا تغطي الاسم */
+
+
+.row .actions {
+  position: absolute;
+  top: -12px;
+  inset-inline-end: 6px;
+  z-index: 1;
+}/* --- أزرار الإضافة: تظهر عند المرور أو التركيز --- */
+
+
+
+.actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.card .actions {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+}
+
+.card:hover .actions,
+.card:focus-within .actions,
+.row:hover .actions,
+.row:focus-within .actions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+}
+
+.actions button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--primary-ink);
+  cursor: pointer;
+}
+
+.actions button:hover {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.hint,
+.empty {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.empty {
+  padding: 18px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 14px;
+  text-align: center;
+}
+
+.empty p {
+  margin: 0 0 12px;
+}
+
+.empty .addRoot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .panels {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold svg,
+  .actions {
+    transition: none;
+  }
+}/* --- الفرع المقسوم: نصفان حول خط نازل من رأس الفرع، ولكل عنصر فرع أفقي إلى الخط --- */
+
+
+.column[data-wide] {
+  width: 500px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: 1fr 2px 1fr;
+  gap: 0 18px;
+  border-top: 1px solid var(--border);
+}
+
+.split .list {
+  border-top: 0;
+  padding-inline: 4px;
+}
+
+.splitTrunk {
+  margin: 0 0 14px;
+  background: var(--gold-soft);
+}
+
+.split > .list > li {
+  position: relative;
+}
+
+.split > .list > li::before {
+  content: "";
+  position: absolute;
+  top: 19px;
+  width: 20px;
+  border-top: 2px solid var(--gold-soft);
+}
+
+.split > .list:first-child > li::before {
+  inset-inline-end: -24px;
+}
+
+.split > .list:last-child > li::before {
+  inset-inline-start: -24px;
+}/* --- البحث داخل المخطط --- */
+
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 240px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--text-soft);
+}
+
+.search:focus-within {
+  border-color: var(--primary);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.results {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline: 0;
+  z-index: 5;
+  display: grid;
+  min-width: 300px;
+  max-height: 360px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 30px rgba(15, 61, 40, 0.16);
+}
+
+.results button {
+  display: grid;
+  gap: 1px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.results button:hover,
+.results button:focus-visible {
+  background: var(--primary-soft);
+}
+
+.results strong {
+  font-size: 13px;
+}
+
+.results small,
+.results p {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 11.5px;
+}
+
+.results p {
+  padding: 8px 10px;
+}/* --- تمييز نتائج البحث والوحدة المختارة --- */
+
+
+.wrap [data-unit] {
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, outline-color 0.2s ease;
+}
+
+.wrap [data-unit][data-hit] {
+  outline: 2px dashed var(--gold);
+  outline-offset: 2px;
+}
+
+.wrap [data-unit][data-selected] {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--gold) 22%, transparent);
+}
+
+.wrap [data-unit]:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}/* --- شريط التركيز على فرع --- */
+
+
+.focusBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--gold) 50%, var(--border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--gold) 12%, var(--surface));
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.focusBar button {
+  margin-inline-start: auto;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--primary);
+  border-radius: 8px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}/* --- المسرح: المخطط ولوحة التفاصيل بجانبه --- */
+
+
+.stage {
+  display: flex;
+  gap: 12px;
+  min-height: 0;
+}
+
+.stage > .canvas {
+  flex: 1;
+  min-width: 0;
+}
+
+.wrap[data-full] .stage {
+  flex: 1;
+}
+
+.details {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 14px;
+  width: 330px;
+  max-height: 78vh;
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(15, 61, 40, 0.1);
+  animation: detailsIn 0.2s ease;
+}
+
+.wrap[data-full] .details {
+  max-height: none;
+}
+
+@keyframes detailsIn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--details-from, 12px));
+  }
+}
+
+:global([dir="ltr"]) .details {
+  --details-from: -12px;
+}
+
+.details header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.details h3 {
+  margin: 2px 0 6px;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.details header > button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.status[data-off] {
+  background: var(--field);
+  color: var(--text-soft);
+}
+
+.path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--field);
+  font-size: 12px;
+}
+
+.path span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-soft);
+}
+
+:global([dir="ltr"]) .path svg {
+  transform: scaleX(-1);
+}
+
+.path button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.path button:hover {
+  text-decoration: underline;
+}
+
+.path strong {
+  color: var(--text);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.facts div {
+  display: grid;
+  justify-items: center;
+  padding: 8px 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.facts dt {
+  color: var(--text-soft);
+  font-size: 11px;
+  text-align: center;
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--primary-ink);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.details h4 {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.seats,
+.kids {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seats li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--dk-ink-8a6a2e);
+  font-size: 12.5px;
+}
+
+.seats li span {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.seats li em {
+  grid-column: 2;
+  color: var(--text);
+  font-style: normal;
+  font-size: 12px;
+}
+
+.seats li em[data-vacant] {
+  color: var(--dk-ink-b4532a);
+}
+
+.kids button {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kids button:hover {
+  border-color: var(--primary);
+  color: var(--primary-ink);
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.details footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.details footer button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.details footer button:first-child {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.details footer button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 900px) {
+  .stage {
+    flex-direction: column;
+  }
+
+  .details {
+    width: auto;
+    max-height: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .details {
+    animation: none;
+  }
+}/* --- خط أكبر وصناديق أرشق: الشجرة كلها تُقرأ بحجمها الطبيعي --- */
+
+
+
+.list {
+  gap: 5px;
+  padding: 8px 8px 10px;
+}
+
+.list ul {
+  gap: 4px;
+  margin-inline-start: 10px;
+  padding-top: 4px;
+  padding-inline-start: 12px;
+}
+
+.list ul > li::before,
+.list ul > li::after {
+  inset-inline-start: -12px;
+}
+
+.list ul > li::before {
+  top: 16px;
+  width: 10px;
+}
+
+.list ul > li::after {
+  top: -4px;
+}
+
+.list ul > li:last-child::after {
+  height: 20px;
+}
+
+.row {
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.rowText {
+  line-height: 1.35;
+}
+
+.rowText strong {
+  font-size: 14.5px;
+}
+
+.row[data-group] .rowText strong {
+  font-size: 15px;
+}
+
+.rowText small {
+  font-size: 12.5px;
+}
+
+.split > .list > li::before {
+  top: 16px;
+}
+
+.spineItem {
+  padding-bottom: 14px;
+}
+
+.spineItem::after {
+  height: 14px;
+}
+
+.card[data-tone="top"] {
+  min-width: 260px;
+  padding: 12px 18px;
+}
+
+.card[data-tone="top"] .name {
+  font-size: 18px;
+}/* --- خط أكبر --- */
+
+
+
+.rowText strong {
+  font-size: 16px;
+}
+
+.row[data-group] .rowText strong {
+  font-size: 16.5px;
+}
+
+.rowText small {
+  font-size: 13.5px;
+}
+
+.column .card .name {
+  font-size: 17px;
+}
+
+.box strong {
+  font-size: 16px;
+}
+
+.box small {
+  font-size: 13.5px;
+}
+
+.card[data-tone="top"] .name {
+  font-size: 20px;
+}
+
+.row {
+  min-height: 36px;
+}/* --- تمييز ما يرتبط بالعميد مباشرة --- *//* الشعب المرتبطة بالعميد: لون عنابي في الحافة والرأس والصناديق */
+
+
+
+
+.column[data-dean] {
+  --accent: #9b2c48;
+  border-color: color-mix(in srgb, #9b2c48 35%, var(--border));
+}
+
+.column[data-dean] > .card {
+  border-radius: 10px 10px 0 0;
+  background: color-mix(in srgb, #9b2c48 10%, var(--surface));
+  color: var(--dk-ink-7d1f39);
+}/* الوحدات المرتبطة بالعميد: خلفية ذهبية فاتحة وشريط ذهبي على الحافة */
+
+
+.box {
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--border-strong));
+  border-inline-start: 5px solid var(--gold);
+  background: color-mix(in srgb, var(--gold) 12%, var(--surface));
+}
+
+.side:first-child .box {
+  border-inline-start-width: 1.5px;
+  border-inline-end: 5px solid var(--gold);
+}
+
+:global([data-theme="dark"]) .column[data-dean] > .card {
+  color: #f0a3b6;
+}/* الوحدات التابعة لرأس الفرع مباشرة (المعاون): خلفية بلون العمود وشريط على الحافة، تمييزاً عن وحدات الشعب */
+
+
+
+.row[data-direct] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong));
+  border-inline-start: 5px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+.row[data-direct] .rowText strong {
+  color: color-mix(in srgb, var(--accent) 70%, var(--text));
+  font-weight: 700;
+}/* أزرار الترتيب في لوحة التفاصيل */
+
+
+
+.order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.order small {
+  color: var(--text-soft);
+  font-size: 12px;
+}
+
+.details footer .order button:first-child {
+  border-color: var(--border-strong);
+  background: var(--field);
+  color: var(--text);
+}/* المخطط لا يوسّع الصفحة أبداً: عرضه من الإطار لا من المحتوى، والزائد يُمرَّر داخله */
+
+
+
+.wrap {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.stage {
+  min-width: 0;
+}
+
+.canvas {
+  contain: inline-size;
+  min-width: 0;
+}
+
+
+.details footer .openPage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--gold);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.details footer .openPage:hover {
+  opacity: 0.9;
+}/* --- وضوح أكثر بنفس ترتيب الورقة: أعمدة أعرض وخط أكبر، بلا تغيير في الأماكن --- */
+
+
+.column { width: 320px; }
+.lane { width: 320px; }
+.column[data-wide] { width: 640px; }
+.rowText strong, .box strong { font-size: 16px; line-height: 1.5; font-weight: 700; }
+.rowText small, .box small { font-size: 13.5px; }
+.name, .column .card .name { font-size: 18px; }
+.card .leader, .card .type { font-size: 13.5px; }
+.row { min-height: 40px; padding: 6px 10px; }/* --- عمود الأقسام العلمية: بطاقات أكبر --- */
+
+
+.column[data-departments] { width: 360px; }
+.column[data-departments] .list { gap: 12px; padding: 12px; }
+.column[data-departments] .row { min-height: 64px; padding: 12px 14px; border-width: 2px; border-radius: 12px; }
+.column[data-departments] .rowText strong { font-size: 18px; }
+.column[data-departments] .rowText small { font-size: 14px; }/* --- مطابقة الورقة: الجهة الملاصقة للوسط تبدأ من الأسفل (مثل المكتبة والبرنامج الحكومي وحقوق الإنسان) --- */
+
+
+.split[data-inner-bottom] > .list:first-child { align-self: end; }

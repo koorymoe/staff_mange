@@ -1,0 +1,11 @@
+.clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; z-index: -1; pointer-events: none; }
+.art {
+  position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 45%;
+  -webkit-mask-image: linear-gradient(to right, #000 35%, transparent); mask-image: linear-gradient(to right, #000 35%, transparent);
+}
+[dir="ltr"] .art { -webkit-mask-image: linear-gradient(to left, #000 35%, transparent); mask-image: linear-gradient(to left, #000 35%, transparent); }
+.image { object-fit: cover; }
+.wave {
+  position: absolute; inset-block-end: -34px; inset-inline-end: -24px; inline-size: 40%; block-size: 60px;
+  border-radius: 50% 50% 0 0; border-block-start: 4px solid var(--gold); background: var(--brand-from);
+}

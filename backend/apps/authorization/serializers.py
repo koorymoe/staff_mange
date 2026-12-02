@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Permission, Role, RoleAssignment, Scope
+from .models import POSITION_SCOPE_TYPES, Permission, PositionRole, Role, RoleAssignment, Scope
 
 
 class PermissionSerializer(serializers.ModelSerializer):
@@ -10,13 +10,21 @@ class PermissionSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class PermissionSectionSerializer(serializers.Serializer):
+    section = serializers.CharField()
+    label = serializers.CharField()
+    count = serializers.IntegerField()
+    permissions = PermissionSerializer(many=True)
+
+
 class RoleSerializer(serializers.ModelSerializer):
     permissions = serializers.SerializerMethodField()
     active_assignments = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Role
-        fields = ["id", "code", "name_en", "name_ar", "description", "is_active", "permissions", "active_assignments"]
+        fields = ["id", "code", "name_en", "name_ar", "description", "is_active", "is_template", "section", "permissions",
+                  "active_assignments"]
         read_only_fields = fields
 
     def get_permissions(self, role) -> list[str]:
@@ -28,6 +36,11 @@ class RoleCreateSerializer(serializers.Serializer):
     name_en = serializers.CharField(max_length=150)
     name_ar = serializers.CharField(max_length=150, required=False, allow_blank=True, default="")
     description = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class RoleTemplateSerializer(serializers.Serializer):
+    is_template = serializers.BooleanField()
+    section = serializers.CharField(max_length=50, required=False, allow_blank=True, default="")
 
 
 class PermissionRefSerializer(serializers.Serializer):
@@ -91,3 +104,42 @@ class AnchorSerializer(serializers.Serializer):
     code = serializers.CharField()
     name_en = serializers.CharField()
     name_ar = serializers.CharField(allow_null=True)
+
+
+class PositionRoleSerializer(serializers.ModelSerializer):
+    role = serializers.SerializerMethodField()
+    position = serializers.SerializerMethodField()
+    position_kind = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PositionRole
+        fields = ["id", "role", "position", "position_kind", "scope_type", "is_active"]
+        read_only_fields = fields
+
+    def get_role(self, link) -> dict:
+        role = link.role
+        return {"id": role.pk, "code": role.code, "name_en": role.name_en, "name_ar": role.name_ar}
+
+    def get_position(self, link) -> dict | None:
+        position = link.position
+        if position is None:
+            return None
+        unit = position.unit
+        return {"id": position.pk, "code": position.code, "name_en": position.name_en, "name_ar": position.name_ar,
+                "unit": {"id": unit.pk, "name_en": unit.name_en, "name_ar": unit.name_ar} if unit else None}
+
+    def get_position_kind(self, link) -> dict | None:
+        kind = link.position_kind
+        return None if kind is None else {"id": kind.pk, "code": kind.code, "name_en": kind.name_en, "name_ar": kind.name_ar}
+
+
+class PositionRoleCreateSerializer(serializers.Serializer):
+    role = serializers.IntegerField(min_value=1)
+    scope_type = serializers.ChoiceField(choices=[str(choice) for choice in POSITION_SCOPE_TYPES])
+    position = serializers.IntegerField(min_value=1, required=False, allow_null=True, default=None)
+    position_kind = serializers.IntegerField(min_value=1, required=False, allow_null=True, default=None)
+
+    def validate(self, data):
+        if (data["position"] is None) == (data["position_kind"] is None):
+            raise serializers.ValidationError({"position": "اختر منصباً بعينه أو نوع منصب، واحداً منهما فقط."})
+        return data

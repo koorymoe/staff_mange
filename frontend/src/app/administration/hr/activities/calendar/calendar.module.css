@@ -1,0 +1,359 @@
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block-end: 18px;
+}
+
+.title {
+  display: grid;
+  gap: 2px;
+  margin-inline-end: auto;
+}
+
+.title strong {
+  font-size: 1.45rem;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.title span {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.nav {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.nav button {
+  display: inline-grid;
+  place-items: center;
+  height: 36px;
+  min-width: 36px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.15s var(--ease);
+}
+
+.nav button:hover {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.filterToggle[aria-expanded="true"] {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.filters {
+  margin-block-end: 18px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.board {
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+}/* على الشاشات العريضة لا قصّ، فيظهر التلميح فوق الإطار؛ على الهاتف تمرير أفقي. */
+
+
+.scroll {
+  overflow: visible;
+}
+
+.weekday:first-child {
+  border-start-start-radius: 22px;
+}
+
+.weekday:nth-child(7) {
+  border-start-end-radius: 22px;
+}
+
+@media (max-width: 760px) {
+  .scroll {
+    overflow-x: auto;
+    border-radius: 22px;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(92px, 1fr));
+  min-width: 680px;
+}
+
+.weekday {
+  padding: 12px 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
+  text-align: center;
+  border-block-end: 1px solid var(--border);
+  background: var(--field);
+}
+
+.weekend {
+  color: var(--gold-text, var(--text-muted));
+}
+
+.cell {
+  min-height: 96px;
+  padding: 8px;
+  position: relative;
+  border-inline-end: 1px solid var(--border);
+  border-block-end: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: background 0.15s var(--ease);
+}
+
+.cell:nth-child(7n) {
+  border-inline-end: 0;
+}
+
+.cell:hover {
+  background: color-mix(in srgb, var(--primary-soft) 45%, transparent);
+}
+
+.outside {
+  background: repeating-linear-gradient(135deg, transparent 0 8px, color-mix(in srgb, var(--border) 35%, transparent) 8px 9px);
+}
+
+.outside:hover {
+  background: color-mix(in srgb, var(--field) 60%, transparent);
+}
+
+.friday {
+  background: color-mix(in srgb, var(--gold-tint, var(--field)) 35%, transparent);
+}
+
+.day {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.today .day {
+  background: var(--gold, var(--primary));
+  color: #fff;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--gold, var(--primary)) 35%, transparent);
+}
+
+.event,
+.cont {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  text-decoration: none;
+  color: var(--primary-ink);
+  --tone: var(--primary);
+  --tone-soft: var(--primary-soft);
+}
+
+.event[data-tone="1"],
+.cont[data-tone="1"] {
+  --tone: var(--gold, #b8923a);
+  --tone-soft: var(--gold-tint, #f4e7c5);
+  color: var(--gold-text, var(--dk-ink-8a6420));
+}
+
+.event[data-tone="2"],
+.cont[data-tone="2"] {
+  --tone: var(--success);
+  --tone-soft: var(--success-soft);
+  color: var(--success);
+}/* شريحة بحجم النص فقط */
+
+
+.event {
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tone-soft);
+  border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}/* بقية أيام النشاط الممتد: شارة «اليوم 3 من 6» بلون النوع، مع حدّ جانبي يربطها بيوم البداية */
+
+
+.cont {
+  width: fit-content;
+  gap: 6px;
+  padding: 2px 8px 2px 10px;
+  border-radius: 8px;
+  border-inline-start: 3px solid var(--tone);
+  background: color-mix(in srgb, var(--tone-soft) 70%, transparent);
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.cont i {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--tone);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cont i { animation: none; }
+}
+
+.event:hover,
+.cont:hover {
+  filter: brightness(0.95);
+  opacity: 1;
+}/* التلميح عند المرور */
+
+
+.tip {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  display: none;
+  gap: 2px;
+  width: max-content;
+  max-width: 260px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.5;
+  box-shadow: 0 14px 30px rgb(0 0 0 / 0.2);
+  pointer-events: none;
+  white-space: normal;
+}
+
+.tip strong {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.tip span {
+  opacity: 0.85;
+}
+
+.event:hover .tip,
+.cont:hover .tip,
+.event:focus-visible .tip,
+.cont:focus-visible .tip {
+  display: grid;
+}
+
+.more {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  padding-inline: 4px;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--primary);
+}
+
+.legend i[data-tone="1"] {
+  background: var(--gold, #b8923a);
+}
+
+.legend i[data-tone="2"] {
+  background: var(--success);
+}/* ذهبي النظام بدل الأصفر */
+
+
+.today .day { background: linear-gradient(135deg, #d9b25e, #b8923a); color: #fff; box-shadow: 0 4px 12px rgba(184, 146, 58, .35); }
+.friday { background: var(--dk-paint-f8f2e2); }
+.legend i[data-tone="1"] { background: #c9a24a; }/* ---- نمط النظام الجديد ---- */
+
+
+.board { border-radius: 16px; }
+.title { font-weight: 800; color: var(--dk-ink-1f2a20); }
+.title svg { color: var(--dk-ink-0e5033); }
+.nav, .filterToggle { border-radius: 999px !important; border: 1px solid var(--dk-line-ece3cd) !important; background: var(--dk-paint-ffffff) !important; box-shadow: 0 2px 8px rgba(60,50,20,.06); }
+.weekday { background: var(--dk-paint-e3ece6); color: var(--dk-ink-1f2a20); font-weight: 800; padding-block: 10px; }
+.weekday.weekend { color: var(--dk-ink-0e5033); }
+.cell { background: var(--dk-paint-fffdf8); border-color: var(--dk-line-ece3cd); }
+.outside { background: repeating-linear-gradient(135deg, var(--dk-paint-faf6ec) 0 8px, var(--dk-paint-f3ecdc) 8px 9px); }
+.friday { background: var(--dk-paint-eef5ef); }
+.day { color: var(--dk-ink-0a3625); }
+.today { background: linear-gradient(135deg, #0e5033, #0a3625) !important; border-color: #0a3625 !important; }
+.today .day { background: linear-gradient(135deg, #d9b25e, #b8923a); color: #fff; }
+.weekday:first-child { border-start-start-radius: 16px; } .weekday:nth-child(7) { border-start-end-radius: 16px; }/* ---- تقويم بخلايا منفصلة مدوّرة (حسب التصميم) ---- */
+
+
+.board { padding: 12px; border: 1px solid var(--dk-line-ece3cd) !important; border-radius: 18px !important; background: var(--dk-paint-fbf8ef) !important; }
+.grid { gap: 6px; }
+.weekday { margin-inline: -3px; padding: 10px 6px !important; border: 0 !important; border-radius: 0 !important; background: var(--dk-paint-e3ece6) !important;
+  color: var(--dk-ink-1f2a20) !important; font-size: 0.88rem; font-weight: 800; margin-block-end: 2px; }
+.weekday:first-child { margin-inline-start: 0; border-start-start-radius: 14px !important; border-end-start-radius: 14px !important; }
+.weekday:nth-child(7) { margin-inline-end: 0; border-radius: 14px !important; background: linear-gradient(110deg, #0e5033, #0a3625) !important; color: #fff !important; }
+.cell { min-height: 84px; border: 1px solid var(--dk-line-ece3cd) !important; border-radius: 12px; background: var(--dk-paint-fffdf8) !important; }
+.cell:hover { background: var(--dk-paint-f6f0e1) !important; }
+.outside { background: repeating-linear-gradient(135deg, var(--dk-paint-fbf7ee) 0 9px, var(--dk-paint-efe6d2) 9px 10px) !important; border-color: var(--dk-line-f0e8d6) !important; }
+.friday { background: var(--dk-paint-eaf1ec) !important; border-color: var(--dk-line-dbe7de) !important; }
+.day { color: var(--dk-ink-0a3625); font-weight: 800; font-size: 0.95rem; }
+.today { background: linear-gradient(135deg, var(--dk-paint-fffaf0), var(--dk-paint-fbefd3)) !important; border: 1.5px solid #d9b25e !important; box-shadow: 0 4px 12px rgba(184,146,58,.15); }
+.today .day { width: 32px; height: 32px; background: linear-gradient(135deg, #d9b25e, #b8923a) !important; color: #fff !important; box-shadow: 0 3px 8px rgba(184,146,58,.4); }
+.nav, .filterToggle { padding: 8px 18px !important; font-weight: 800; }/* تقويم المهام: خلايا أصغر */
+
+
+.compact .cell { min-height: 58px; padding: 6px 8px; border-radius: 10px; }
+.compact .grid { gap: 5px; }
+.compact .weekday { padding-block: 6px; font-size: 12.5px; }
+.compact .day { font-size: 13px; }

@@ -2,9 +2,10 @@ from django.db.models import Prefetch, Q
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
+
+from core.query_params import query_bool, query_id
 
 from .models import Institution, InstitutionLeadership, InstitutionLeadershipPosition, InstitutionType
 from .serializers import (
@@ -17,25 +18,6 @@ from .serializers import (
 UNAUTHENTICATED = OpenApiResponse(description="Missing or invalid token.")
 NOT_FOUND = OpenApiResponse(description="No such record.")
 BAD_FILTER = OpenApiResponse(description="A filter value has the wrong type.")
-BOOLEANS = {"true": True, "1": True, "yes": True, "false": False, "0": False, "no": False}
-
-
-def query_id(request, name):
-    value = request.query_params.get(name)
-    if not value:
-        return None
-    if not (value.isascii() and value.isdigit()):
-        raise ValidationError({name: "يجب أن تكون القيمة رقمًا صحيحًا."})
-    return int(value)
-
-
-def query_bool(request, name):
-    value = request.query_params.get(name)
-    if value is None:
-        return None
-    if value.lower() not in BOOLEANS:
-        raise ValidationError({name: "القيم المقبولة: true أو false."})
-    return BOOLEANS[value.lower()]
 
 
 class InstitutionPagination(PageNumberPagination):
@@ -117,6 +99,11 @@ class InstitutionViewSet(viewsets.ReadOnlyModelViewSet):
         is_active = query_bool(self.request, "is_active")
         if is_active is not None:
             queryset = queryset.filter(is_active=is_active)
+        parent = self.request.query_params.get("parent", "").strip()
+        if parent == "root":
+            queryset = queryset.filter(parent__isnull=True)
+        elif parent:
+            queryset = queryset.filter(parent_id=query_id(self.request, "parent"))
         return queryset
 
     @action(detail=True, url_path="current-leadership", pagination_class=None)

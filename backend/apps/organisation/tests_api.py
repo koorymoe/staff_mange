@@ -13,8 +13,6 @@ from .tests_assignments import SETUP, AssignmentFixture
 BASE = "/api/organisation/"
 D = datetime.date
 
-# The organisation API. Every row here lives in the temporary test database only.
-
 
 class OrganisationApiTestCase(AssignmentFixture, TestCase):
     def setUp(self):
@@ -39,12 +37,20 @@ class OrganisationApiTestCase(AssignmentFixture, TestCase):
 class ReadingTests(OrganisationApiTestCase):
     PATHS = ["organisations/", "versions/", "unit-types/", "position-kinds/", "units/", "positions/", "assignments/"]
 
-    def test_anonymous_401_and_an_account_with_no_organisation_code_403(self):
+    def test_anonymous_401_and_any_signed_in_account_reads_the_tree(self):
         for path in self.PATHS:
             with self.subTest(path=path):
                 self.assertEqual(APIClient().get(BASE + path).status_code, 401)
-                self.assertEqual(self.client_for(self.clerk).get(BASE + path).status_code, 403)
+                self.assertEqual(self.client_for(self.clerk).get(BASE + path).status_code, 200)
                 self.assertEqual(self.as_root().get(BASE + path).status_code, 200)
+
+    def test_without_a_code_the_people_in_the_tree_stay_hidden(self):
+        self.assign(self.ali, self.dean, D(2026, 1, 1))
+        client = self.client_for(self.clerk)
+        self.assertEqual(client.get(BASE + "assignments/").data, [])
+        dean = next(row for row in client.get(BASE + "positions/").data if row["id"] == self.dean.pk)
+        self.assertEqual(dean["holders"], [])
+        self.assertEqual(len(self.as_root().get(BASE + "assignments/").data), 1)
 
     def test_holding_an_organisation_code_opens_reading_only(self):
         self.grant_assigning(organisation_unit=self.root)
@@ -90,7 +96,7 @@ class BuildingTests(OrganisationApiTestCase):
         self.assertEqual(client.post(BASE + "units/", {"structure_version": self.version.pk, "unit_type": self.unit_type.pk, "code": "not a slug", "name_en": "X"}, format="json").status_code, 400)
         self.assertEqual(client.patch(f"{BASE}units/{self.college.pk}/", {"parent": None}, format="json").status_code, 200)
         self.college.refresh_from_db()
-        self.assertEqual(self.college.parent_id, self.root.pk)  # `parent` is not a field of the rename
+        self.assertEqual(self.college.parent_id, self.root.pk)
 
     def test_a_superuser_creates_and_deactivates_a_position(self):
         client = self.as_root()
@@ -116,13 +122,12 @@ class AssignmentTests(OrganisationApiTestCase):
         return client.post(BASE + "assignments/", payload, format="json")
 
     def test_assigning_is_the_engines_decision(self):
-        self.grant_assigning(organisation_unit=self.root)  # omar may read, but the grant covers the college: allowed
+        self.grant_assigning(organisation_unit=self.root)
         response = self.give(self.client_for(self.clerk))
         self.assertEqual(response.status_code, 201, response.data)
         self.assertEqual(response.data["person"]["user_id"], self.ali.user_id)
 
     def test_a_grant_outside_the_seat_is_refused(self):
-        # A UNIT grant on the root does not cover the college, the dean's seat
         self.grant_assigning(scope_type=Scope.Type.UNIT, organisation_unit=self.root)
         self.assertEqual(self.give(self.client_for(self.clerk)).status_code, 403)
         self.assertFalse(PositionAssignment.objects.exists())

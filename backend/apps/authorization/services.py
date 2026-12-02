@@ -1,3 +1,5 @@
+import re
+
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ImproperlyConfigured, PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
@@ -8,9 +10,10 @@ from apps.profile.models import Profile
 from apps.audit.models import AuditLog
 from apps.audit.services import record_event
 from apps.organisation.models import Organisation, OrganisationUnit
-from apps.organisation.models.unit import _first_inactive_in_chain
+from apps.organisation.models.unit import first_inactive_in_chain
 from core.system_actor import SystemActor
 
+from . import notify
 from .codes import BUSINESS_CODES
 from .models import (
     Condition,
@@ -120,6 +123,29 @@ def set_role_active(*, actor, role, is_active, request=None):
     return _set_active(role, actor=actor, request=request, is_active=is_active)
 
 
+SECTION_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def set_role_template(*, actor, role, is_template, section="", request=None):
+    """يعلّم الدور نموذجًا جاهزًا (أو يرجعه دورًا عاديًا) ويحدد قسمه: أول جزء من رموز صلاحياته، مثل inventory."""
+    section = (section or "").strip()
+    if section and not SECTION_PATTERN.match(section):
+        raise ValidationError({"section": _("A section is the first part of a permission code, e.g. inventory.")})
+    with transaction.atomic():
+        _lock_manager(actor)
+        locked = Role.objects.select_for_update().get(pk=role.pk)
+        wanted = {"is_template": is_template, "section": section}
+        changes = {name: {"old": getattr(locked, name), "new": value} for name, value in wanted.items() if getattr(locked, name) != value}
+        if not changes:
+            return locked
+        for name, change in changes.items():
+            setattr(locked, name, change["new"])
+        locked.full_clean()
+        _save(locked, update_fields=[*changes, "updated_at"])
+        _audit(AuditLog.Action.UPDATE, actor, locked, request, changes)
+        return locked
+
+
 def sync_catalog(*, actor, request=None):
     created = []
     for entry in BUSINESS_CODES:
@@ -176,7 +202,7 @@ def _refuse_dead_anchor(scope):
         unit = scope.organisation_unit
         if unit.structure_version.effective_to is not None:
             raise ValidationError({"organisation_unit": _("This unit belongs to an archived structure version.")})
-        blocker = _first_inactive_in_chain(unit)
+        blocker = first_inactive_in_chain(unit)
         if blocker is not None:
             raise ValidationError({"organisation_unit": _("Unit '%(unit)s' in this unit's chain is inactive.") % {"unit": blocker}})
     elif scope.scope_type == Scope.Type.ORGANISATION and not scope.organisation.is_active:
@@ -239,6 +265,7 @@ def assign_role(*, actor, profile, role, scope, valid_from=None, valid_until=Non
             "profile": profile.pk, "role": role.code, "scope": scope.label(),
             "valid_from": _iso(valid_from), "valid_until": _iso(valid_until),
         })
+        notify.role_opened(assignment, actor)
         return assignment
 
 
@@ -283,6 +310,7 @@ def revoke_role(*, actor, assignment, reason, request=None):
     with transaction.atomic():
         locked = _locked_role_assignment(actor, assignment)
         _close(locked, actor=actor, request=request, reason=reason, action=AuditLog.Action.SOFT_DELETE)
+        notify.role_closed(locked, actor)
         return locked
 
 

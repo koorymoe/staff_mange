@@ -20,14 +20,8 @@ User = get_user_model()
 SETUP = system_actor("test setup")
 CODE = services.ACTIVATE_STRUCTURE_VERSION
 
-# Activating a structure version (Phase 4C-1): an active superuser's or a SystemActor's, decided in the service on the
-# account as stored, under its lock; a refusal is recorded after the rollback. A version's own create and edit are
-# audited, and it never changes organisation.
-
 
 def lock_waiters():
-    """Sessions of this database waiting on a lock. Read afresh: inside a transaction, PostgreSQL keeps the first
-    reading of its activity statistics unless the snapshot is cleared."""
     with connection.cursor() as cursor:
         cursor.execute("SELECT pg_stat_clear_snapshot()")
         cursor.execute(
@@ -97,7 +91,7 @@ class ServiceTests(ActivationFixture, TestCase):
 
     def test_the_stored_account_decides_not_the_callers_copy(self):
         demoted = User.objects.create_superuser(username="demoted", password="pass12345")
-        User.objects.filter(pk=demoted.pk).update(is_superuser=False)  # the copy in hand still says superuser
+        User.objects.filter(pk=demoted.pk).update(is_superuser=False)
         self.assertTrue(demoted.is_superuser)
         with self.assertRaises(PermissionDenied):
             services.activate_structure_version(version=self.draft, actor=demoted)
@@ -107,11 +101,9 @@ class ServiceTests(ActivationFixture, TestCase):
         with self.assertRaises(ImproperlyConfigured):
             services.activate_structure_version(version=self.draft, actor=None)
         with self.assertRaises(TypeError):
-            services.activate_structure_version(version=self.draft)  # the actor is required
+            services.activate_structure_version(version=self.draft)
 
     def test_inside_a_callers_transaction_the_refusal_is_recorded_after_its_rollback(self):
-        # Nested in a deciding block (the Admin's form), the record waits for the outer rollback; nothing of the
-        # outer work survives
         clerk = staff("clerk")
         with self.assertRaises(PermissionDenied), services.deciding_block(clerk, None):
             OrganisationStructureVersion.objects.filter(pk=self.draft.pk).update(name_en="Changed by the outer work")
@@ -135,7 +127,7 @@ class VersionSaveTests(ActivationFixture, TestCase):
         services.save_structure_version(version=new, actor=self.root)
         updated = AuditLog.objects.get(action=AuditLog.Action.UPDATE, target_object_id=new.pk)
         self.assertEqual((updated.actor, updated.changes), (self.root, {"name_en": {"old": "Plan", "new": "Plan B"}}))
-        services.save_structure_version(version=new, actor=self.root)  # nothing changed: nothing recorded
+        services.save_structure_version(version=new, actor=self.root)
         self.assertEqual(AuditLog.objects.filter(target_object_id=new.pk).count(), 2)
 
     def test_a_version_stays_with_its_organisation(self):
@@ -144,7 +136,7 @@ class VersionSaveTests(ActivationFixture, TestCase):
         with self.assertRaises(ValidationError):
             services.save_structure_version(version=self.draft, actor=self.root)
         with self.assertRaises(ValidationError):
-            self.draft.full_clean()  # the model's own rule
+            self.draft.full_clean()
         self.assertEqual(OrganisationStructureVersion.objects.get(pk=self.draft.pk).organisation, self.org)
 
     def test_a_save_never_activates_or_archives(self):
@@ -173,7 +165,7 @@ class AdminTests(ActivationFixture, TestCase):
     def test_staff_are_not_offered_activation_and_a_forged_post_activates_nothing(self):
         form = self.client.get(self.change_url(self.draft)).context["adminform"].form
         self.assertNotIn("activate", form.fields)
-        self.assertNotIn("organisation", form.fields)  # read-only on an existing version
+        self.assertNotIn("organisation", form.fields)
         response = self.client.post(self.change_url(self.draft), version_form(self.draft, name_en="Renamed", activate="on",
                                                                                organisation=str(make_organisation(code="x").pk)))
         self.assertEqual(response.status_code, 302)
@@ -194,8 +186,6 @@ class AdminTests(ActivationFixture, TestCase):
         self.assertEqual(self.states()[0], True)
 
     def test_a_refused_activation_from_the_page_rolls_everything_back_and_is_recorded(self):
-        # The page is made to offer the box (as to a superuser demoted between the page and the save): the service
-        # refuses, the version's own save on that page is rolled back too, and the refusal is recorded after it
         with mock.patch("apps.organisation.admin._active_superuser", return_value=True):
             response = self.client.post(reverse("admin:organisation_organisationstructureversion_add"),
                                         {"organisation": str(self.org.pk), "name_en": "Next", "name_ar": "التالي",
@@ -229,9 +219,6 @@ class AdminTests(ActivationFixture, TestCase):
 
 
 class ActivationRaceTests(TransactionTestCase):
-    """Two activations of one organisation with none active yet: without the organisation's lock both would find
-    nothing to archive and the second would break the one-active-version constraint. Both are held behind the lock,
-    then run one after the other: one is active, the other archived, nothing fails."""
 
     serialized_rollback = True
 
@@ -244,20 +231,20 @@ class ActivationRaceTests(TransactionTestCase):
         def activate(version):
             try:
                 services.activate_structure_version(version=version, actor=SETUP)
-            except Exception as error:  # noqa: BLE001 - reported to the test
+            except Exception as error:
                 errors.append(error)
             finally:
                 connection.close()
 
         with transaction.atomic():
-            Organisation.objects.select_for_update().get(pk=org.pk)  # held: both activations wait for it
+            Organisation.objects.select_for_update().get(pk=org.pk)
             workers = [threading.Thread(target=activate, args=(version,)) for version in (first, second)]
             for worker in workers:
                 worker.start()
             deadline = datetime.datetime.now() + datetime.timedelta(seconds=5)
             while lock_waiters() < 2 and datetime.datetime.now() < deadline:
                 pass
-            self.assertGreaterEqual(lock_waiters(), 2)  # both are waiting for the organisation's lock
+            self.assertGreaterEqual(lock_waiters(), 2)
         for worker in workers:
             worker.join(10)
         self.assertEqual(errors, [])

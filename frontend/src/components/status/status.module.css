@@ -1,0 +1,119 @@
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--bg);
+}
+
+.card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(100%, 460px);
+  padding: 23px 24px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--panel, var(--field));
+  text-align: center;
+  animation: rise 0.35s ease both;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.code {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--text-muted);
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  color: var(--ink);
+}
+
+.text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary {
+  border: 0;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.secondary {
+  border: 1px solid var(--border-strong);
+  background: var(--field);
+  color: var(--ink);
+}
+
+.skeleton {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 1100px);
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.bar {
+  height: 18px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--border) 25%, var(--field) 50%, var(--border) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+.block {
+  height: 160px;
+  border-radius: 20px;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes shimmer {
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .bar { animation: none; }
+}

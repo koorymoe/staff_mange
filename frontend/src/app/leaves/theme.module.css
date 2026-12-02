@@ -1,0 +1,16 @@
+/* ---- الإجازات: نمط النظام الجديد (زيتوني + كريمي + ذهبي) ---- */
+.scope { display: grid; gap: 12px; }
+.scope section { border-color: var(--dk-line-ece3cd); border-radius: 16px; background: radial-gradient(circle at 90% 0%, var(--dk-paint-fffdf6), var(--dk-paint-fbf6ea) 75%); box-shadow: 0 4px 14px rgba(60,50,20,.05); }
+
+.topBar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--dk-line-ece3cd); border-radius: 999px; background: var(--dk-paint-fffdf8); box-shadow: 0 2px 8px rgba(60,50,20,.06); }
+.tab { padding: 7px 22px; border: 0; border-radius: 999px; background: transparent; color: var(--dk-ink-1f2a20); font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+.tab:hover { background: var(--dk-paint-f6f0e1); }
+.tab[aria-selected="true"] { background: linear-gradient(110deg, #0e5033, #0a3625); color: #fff; box-shadow: 0 3px 8px rgba(10,54,37,.25), inset 0 -2px 0 #c9a24a; }
+.settings { display: inline-flex; align-items: center; gap: 7px; padding: 8px 18px; border: 1px solid var(--dk-line-ece3cd); border-radius: 999px; background: var(--dk-paint-fffdf8);
+  color: var(--dk-ink-1f2a20); font-size: 13.5px; font-weight: 800; text-decoration: none; box-shadow: 0 2px 8px rgba(60,50,20,.06); }
+.settings svg { color: var(--dk-ink-0e5033); }
+.settings:hover { background: var(--dk-paint-f6f0e1); }
+.tab { display: inline-flex; align-items: center; gap: 7px; }
+.tab svg { color: #c9a24a; }
+.tab[aria-selected="true"] svg { color: #e3c27a; }

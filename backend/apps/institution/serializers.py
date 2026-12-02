@@ -79,6 +79,7 @@ class InstitutionSerializer(serializers.ModelSerializer):
             "administrative_division",
             "locality",
             "is_active",
+            "parent",
             "aliases",
             "current_leadership",
             "created_at",
