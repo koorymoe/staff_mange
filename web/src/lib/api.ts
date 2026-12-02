@@ -1,0 +1,39 @@
+// الاتصال الوحيد بالسيرفر. الكوكي HttpOnly ينرسل تلقائياً، وX-Requested-With
+// لازم ويا أي طلب كتابة (حماية CSRF بالسيرفر).
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+type Opts = { method?: 'GET' | 'POST' | 'PUT'; body?: unknown }
+
+export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
+  const res = await fetch('/api/v1' + path, {
+    method: opts.method ?? 'GET',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'alamani-web' },
+    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
+  })
+  const text = await res.text()
+  let data: unknown
+  try {
+    data = text ? JSON.parse(text) : null
+  } catch {
+    data = null
+  }
+  if (!res.ok) {
+    const msg = (data as { error?: string } | null)?.error ?? 'صار خطأ (' + res.status + ')'
+    throw new ApiError(res.status, msg)
+  }
+  return data as T
+}
+
+export const post = <T>(path: string, body: unknown = {}) => api<T>(path, { method: 'POST', body })
+export const put = <T>(path: string, body: unknown) => api<T>(path, { method: 'PUT', body })
+
+export function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : 'صار خطأ'
+}

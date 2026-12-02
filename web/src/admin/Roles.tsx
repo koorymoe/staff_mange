@@ -1,0 +1,130 @@
+import { useState } from 'react'
+import { api, post, errMsg } from '../lib/api'
+import { useSession } from '../lib/session'
+import { useLoad } from '../lib/useLoad'
+import type { GrantableAction, Role } from '../lib/types'
+import { ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
+import { toast } from '../ui/toast'
+
+// تجميع الصلاحيات حسب التطبيق (البادئة قبل النقطة)
+const APP_LABEL: Record<string, string> = { accounts: 'الحسابات', org: 'الهيكل والمناصب', profile: 'الملفات', geo: 'المناطق', system: 'النظام' }
+const group = (acts: GrantableAction[]) => {
+  const m = new Map<string, GrantableAction[]>()
+  acts.forEach((a) => {
+    const app = a.code.split('.')[0]
+    m.set(app, [...(m.get(app) ?? []), a])
+  })
+  return [...m.entries()]
+}
+
+export default function Roles() {
+  const s = useSession()
+  const manage = s.can('authz.manage')
+  const roles = useLoad(() => api<Role[]>('/authz/roles'), [])
+  const actions = useLoad(() => api<GrantableAction[]>('/authz/actions'), [])
+  const [creating, setCreating] = useState(false)
+  const [open, setOpen] = useState('')
+
+  const toggle = async (r: Role, code: string, granted: boolean) => {
+    try {
+      await post('/authz/roles/' + r.id + '/permissions', { action: code, granted })
+      toast(granted ? 'انضافت الصلاحية — كل اللي عدهم الدور صارت إلهم' : 'انسحبت الصلاحية من كل اللي عدهم الدور')
+      roles.reload()
+    } catch (e) {
+      toast(errMsg(e), true)
+    }
+  }
+  const setActive = async (r: Role) => {
+    try {
+      await post('/authz/roles/' + r.id + '/active', { active: !r.active })
+      roles.reload()
+    } catch (e) {
+      toast(errMsg(e), true)
+    }
+  }
+
+  if (roles.error || actions.error) return <ErrorBox error={roles.error || actions.error} />
+  if (!roles.data || !actions.data) return <Loading />
+  return (
+    <>
+      <PageHead title="الأدوار" sub="الدور = مجموعة صلاحيات. ينعطى للمنصب من «صلاحيات المناصب»، أو استثناءً لشخص.">
+        {manage && <button className="btn primary" onClick={() => setCreating(true)}>+ دور</button>}
+      </PageHead>
+      {roles.data.length === 0 && <div className="card empty">ماكو أدوار بعد</div>}
+      <div className="stack">
+        {roles.data.map((r) => (
+          <div key={r.id} className={'card' + (r.active ? '' : ' inactive')} style={{ margin: 0 }}>
+            <div className="spread">
+              <div className="row">
+                <strong>{r.nameAr}</strong> <code>{r.code}</code>
+                <span className="badge">{r.actions.length} صلاحية</span>
+                {!r.active && <span className="badge danger">موقوف</span>}
+              </div>
+              <div className="row">
+                <button className="btn sm" onClick={() => setOpen(open === r.id ? '' : r.id)}>{open === r.id ? 'إخفاء' : 'الصلاحيات'}</button>
+                {manage && <button className="btn sm" onClick={() => setActive(r)}>{r.active ? 'إيقاف' : 'تشغيل'}</button>}
+              </div>
+            </div>
+            {r.description && <p className="muted" style={{ margin: '6px 0 0' }}>{r.description}</p>}
+            {open === r.id && (
+              <div className="stack" style={{ marginTop: 12 }}>
+                {group(actions.data!).map(([app, list]) => (
+                  <div key={app}>
+                    <div className="hint" style={{ marginBottom: 4 }}>{APP_LABEL[app] ?? app}</div>
+                    {list.map((a) => (
+                      <label key={a.code} className="check">
+                        <input type="checkbox" disabled={!manage} checked={r.actions.includes(a.code)} onChange={(e) => toggle(r, a.code, e.target.checked)} />
+                        <span>{a.label} {a.globalOnly && <span className="badge warn">الشركة كلها بس</span>}<br /><code>{a.code}</code></span>
+                      </label>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {creating && <CreateRole actions={actions.data} onClose={() => setCreating(false)} onDone={roles.reload} />}
+    </>
+  )
+}
+
+function CreateRole({ actions, onClose, onDone }: { actions: GrantableAction[]; onClose: () => void; onDone: () => void }) {
+  const [f, setF] = useState({ code: '', nameAr: '', description: '' })
+  const [picked, setPicked] = useState<string[]>([])
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await post('/authz/roles', { ...f, actions: picked })
+      toast('انضاف الدور')
+      onDone()
+      onClose()
+    } catch (e) {
+      setErr(errMsg(e))
+    }
+  }
+  return (
+    <Modal title="دور جديد" onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <Field label="الاسم"><input className="input" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} placeholder="مثلاً: مشرف وحدة" autoFocus /></Field>
+        <Field label="الرمز" hint="إنكليزي صغير — ثابت ما يتغير"><input className="input" dir="ltr" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
+        <Field label="الوصف (اختياري)"><input className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
+        <div className="hint">الصلاحيات:</div>
+        {group(actions).map(([app, list]) => (
+          <div key={app}>
+            <div className="hint">{APP_LABEL[app] ?? app}</div>
+            {list.map((a) => (
+              <label key={a.code} className="check">
+                <input type="checkbox" checked={picked.includes(a.code)} onChange={(e) => setPicked(e.target.checked ? [...picked, a.code] : picked.filter((x) => x !== a.code))} />
+                <span>{a.label}</span>
+              </label>
+            ))}
+          </div>
+        ))}
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">إضافة</button></div>
+      </form>
+    </Modal>
+  )
+}

@@ -1,0 +1,109 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
+import { api, ApiError, put, post } from './lib/api'
+import { applyTheme, SessionCtx, type Session } from './lib/session'
+import { pagesFor } from './lib/pages'
+import type { Account, Capability, MenuItem, Profile } from './lib/types'
+import { Toasts, toast } from './ui/toast'
+import { Loading } from './ui/kit'
+import Shell from './Shell'
+import Login from './pages/Login'
+import Home from './pages/Home'
+import NotFound from './pages/NotFound'
+import { MyProfile, MyPositions, MyCapabilities, ChangePassword } from './pages/Me'
+import People from './admin/People'
+import Structure from './admin/Structure'
+import Roles from './admin/Roles'
+import PositionRoles from './admin/PositionRoles'
+import Grants from './admin/Grants'
+import Preview from './admin/Preview'
+import Localities from './admin/Localities'
+
+const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
+  '/me': MyProfile,
+  '/me/positions': MyPositions,
+  '/me/capabilities': MyCapabilities,
+  '/me/password': ChangePassword,
+  '/admin/people': People,
+  '/admin/structure': Structure,
+  '/admin/roles': Roles,
+  '/admin/position-roles': PositionRoles,
+  '/admin/grants': Grants,
+  '/admin/preview': Preview,
+  '/admin/localities': Localities,
+}
+
+type Boot = { me: Account; caps: Capability[]; menu: MenuItem[]; theme: Profile['theme'] }
+
+export default function App() {
+  const [boot, setBoot] = useState<Boot | null | 'loading'>('loading')
+  const [n, setN] = useState(0)
+  const nav = useNavigate()
+
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      try {
+        const me = await api<Account>('/me')
+        // كل اللي تحتاجه الواجهة من البداية: الصلاحيات، والدائرة، والوضع
+        const [caps, menu] = await Promise.all([api<Capability[]>('/me/capabilities'), api<MenuItem[]>('/me/menu')])
+        const theme = caps.some((c) => c.action === 'profile.view_own') ? (await api<Profile>('/me/profile')).theme : 'system'
+        applyTheme(theme)
+        if (alive) setBoot({ me, caps, menu, theme })
+      } catch (e) {
+        if (alive) setBoot(null)
+        if (!(e instanceof ApiError && e.status === 401)) toast('تعذر الاتصال بالسيرفر', true)
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [n])
+
+  const refresh = useCallback(() => setN((x) => x + 1), [])
+
+  const session = useMemo<Session | null>(() => {
+    if (!boot || boot === 'loading') return null
+    const map = new Map(boot.caps.map((c) => [c.action, c.scopes]))
+    return {
+      me: boot.me,
+      can: (a) => map.has(a),
+      scopes: (a) => map.get(a) ?? [],
+      menu: boot.menu,
+      theme: boot.theme,
+      setTheme: async (t) => {
+        applyTheme(t)
+        setBoot((b) => (b && b !== 'loading' ? { ...b, theme: t } : b))
+        await put('/me/profile', { theme: t }).catch(() => toast('ما انحفظ الوضع', true))
+      },
+      refresh,
+      logout: async () => {
+        await post('/auth/logout').catch(() => undefined)
+        nav('/') // الداخل الجاي يبدي من الرئيسية، مو من صفحة غيره
+        setBoot(null)
+      },
+    }
+  }, [boot, refresh, nav])
+
+  if (boot === 'loading') return <Loading />
+  if (!session) return (<><Login onDone={() => { nav('/'); refresh() }} /><Toasts /></>)
+
+  const pages = pagesFor(session.can)
+  return (
+    <SessionCtx.Provider value={session}>
+      <Routes>
+        <Route element={<Shell />}>
+          <Route index element={<Home />} />
+          {pages.map((p) => {
+            const C = PAGE_COMPONENTS[p.path]
+            return <Route key={p.path} path={p.path} element={<C />} />
+          })}
+          <Route path="/login" element={<Navigate to="/" replace />} />
+          {/* أي صفحة ما يملكها أو مو موجودة = نفس الرد، وما ننادي السيرفر أصلاً */}
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+      <Toasts />
+    </SessionCtx.Provider>
+  )
+}

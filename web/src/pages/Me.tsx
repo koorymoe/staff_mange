@@ -1,0 +1,163 @@
+import { useState } from 'react'
+import { api, put, post, errMsg } from '../lib/api'
+import { useSession } from '../lib/session'
+import { useLoad } from '../lib/useLoad'
+import { SCOPE_LABEL, type Assignment, type Capability, type Profile } from '../lib/types'
+import { ErrorBox, Field, Loading, PageHead, fmtDate } from '../ui/kit'
+import { AddressPicker, type Address } from '../ui/AddressPicker'
+import { toast } from '../ui/toast'
+
+const GENDER: Record<string, string> = { male: 'ذكر', female: 'أنثى' }
+
+export function MyProfile() {
+  const { data: p, error, reload } = useLoad(() => api<Profile>('/me/profile'), [])
+  const [edit, setEdit] = useState(false)
+  if (error) return <ErrorBox error={error} />
+  if (!p) return <Loading />
+  return (
+    <>
+      <PageHead title="ملفي" sub="الاسم والجنس والميلاد يعدّلها قسم الموارد البشرية — الباقي تعدّله إنت.">
+        {!edit && <button className="btn primary" onClick={() => setEdit(true)}>✏️ تعديل</button>}
+      </PageHead>
+      {edit ? <EditOwn p={p} done={() => { setEdit(false); reload() }} /> : (
+        <div className="card grid2">
+          <Info label="الاسم الكامل" v={p.fullName} />
+          <Info label="اسم المستخدم" v={p.username} />
+          <Info label="الجنس" v={p.gender ? GENDER[p.gender] : null} />
+          <Info label="تاريخ الميلاد" v={p.birthDate} />
+          <Info label="الطوارئ" v={p.emergencyName ? p.emergencyName + ' — ' + p.emergencyPhone : null} />
+          <Info label="العنوان" v={p.addressText} />
+          <Info label="نبذة" v={p.bio} />
+          <Info label="آخر تعديل" v={fmtDate(p.updatedAt)} />
+        </div>
+      )}
+    </>
+  )
+}
+
+function Info({ label, v }: { label: string; v: string | null | undefined }) {
+  return (
+    <div>
+      <div className="hint">{label}</div>
+      <div>{v || <span className="muted">—</span>}</div>
+    </div>
+  )
+}
+
+function EditOwn({ p, done }: { p: Profile; done: () => void }) {
+  const [en, setEn] = useState(p.emergencyName ?? '')
+  const [ep, setEp] = useState(p.emergencyPhone ?? '')
+  const [bio, setBio] = useState(p.bio ?? '')
+  const [addr, setAddr] = useState<Address>({ governorateCode: p.governorateCode ?? '', districtCode: p.districtCode ?? '', subdistrictCode: p.subdistrictCode ?? '', localityId: p.localityId ?? '', text: p.addressText ?? '' })
+  const [err, setErr] = useState('')
+  const save = async () => {
+    try {
+      await put('/me/profile', { emergencyName: en, emergencyPhone: ep, bio, address: addr })
+      toast('انحفظ ملفك')
+      done()
+    } catch (e) {
+      setErr(errMsg(e))
+    }
+  }
+  return (
+    <div className="card stack">
+      <h2>الطوارئ</h2>
+      <div className="grid2">
+        <Field label="الاسم"><input className="input" value={en} onChange={(e) => setEn(e.target.value)} /></Field>
+        <Field label="الرقم" hint="07xxxxxxxxx — أي صيغة تنقبل"><input className="input" dir="ltr" value={ep} onChange={(e) => setEp(e.target.value)} /></Field>
+      </div>
+      <h2>العنوان</h2>
+      <AddressPicker value={addr} onChange={setAddr} />
+      <Field label="نبذة"><textarea className="input" maxLength={500} value={bio} onChange={(e) => setBio(e.target.value)} /></Field>
+      <ErrorBox error={err} />
+      <div className="row">
+        <button className="btn primary" onClick={save}>حفظ</button>
+        <button className="btn" onClick={done}>إلغاء</button>
+      </div>
+    </div>
+  )
+}
+
+export function MyPositions() {
+  const { data, error } = useLoad(() => api<Assignment[]>('/me/positions'), [])
+  return (
+    <>
+      <PageHead title="مناصبي" sub="المناصب اللي ماسكها هسه أو تبدي قريباً. صلاحياتك تجي منها." />
+      <ErrorBox error={error} />
+      {!data ? <Loading /> : data.length === 0 ? <div className="card empty">ماكو مناصب — راجع المسؤول</div> : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>المنصب</th><th>الوحدة</th><th>النوع</th><th>من</th><th>إلى</th></tr></thead>
+            <tbody>{data.map((a) => (
+              <tr key={a.id}>
+                <td><strong>{a.positionName}</strong></td>
+                <td>{a.unitName}</td>
+                <td>{a.type === 'acting' ? <span className="badge warn">وكالة</span> : <span className="badge">أصلي</span>}</td>
+                <td>{a.startDate}</td>
+                <td>{a.endDate ?? 'مفتوح'}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </>
+  )
+}
+
+export function MyCapabilities() {
+  const { data, error } = useLoad(() => api<Capability[]>('/me/capabilities'), [])
+  const s = useSession()
+  return (
+    <>
+      <PageHead title="صلاحياتي" sub={s.me.isOwner ? 'إنت المالك — تملك كلشي.' : 'كل اللي تگدر تسويه، ومن وين: الشركة كلها، أو وحدتك، أو شغلك إنت.'} />
+      <ErrorBox error={error} />
+      {!data ? <Loading /> : <CapTable caps={data} />}
+    </>
+  )
+}
+
+export function CapTable({ caps }: { caps: Capability[] }) {
+  return caps.length === 0 ? <div className="card empty">ماكو صلاحيات</div> : (
+    <div className="table-wrap">
+      <table className="table">
+        <thead><tr><th>الصلاحية</th><th>النطاق</th></tr></thead>
+        <tbody>{caps.map((c) => (
+          <tr key={c.action}>
+            <td>{c.label || c.action} <div className="hint"><code>{c.action}</code></div></td>
+            <td><div className="row">{c.scopes.map((x) => <span key={x} className={'badge' + (x === 'global' ? ' primary' : '')}>{SCOPE_LABEL[x] ?? x}</span>)}</div></td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
+  )
+}
+
+export function ChangePassword() {
+  const [cur, setCur] = useState('')
+  const [nw, setNw] = useState('')
+  const [nw2, setNw2] = useState('')
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (nw !== nw2) return setErr('الكلمتين الجديدات مو نفس الشي')
+    try {
+      await post('/me/password', { currentPassword: cur, newPassword: nw })
+      toast('تغيّرت كلمة السر — انقطعت جلساتك بالأجهزة الثانية')
+      setCur(''); setNw(''); setNw2(''); setErr('')
+    } catch (e) {
+      setErr(errMsg(e))
+    }
+  }
+  return (
+    <>
+      <PageHead title="كلمة السر" sub="10 أحرف أو أكثر، وما تحتوي اسم المستخدم." />
+      <form className="card stack" style={{ maxWidth: 420 }} onSubmit={save}>
+        <Field label="الحالية"><input className="input" type="password" dir="ltr" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></Field>
+        <Field label="الجديدة"><input className="input" type="password" dir="ltr" autoComplete="new-password" value={nw} onChange={(e) => setNw(e.target.value)} /></Field>
+        <Field label="الجديدة مرة ثانية"><input className="input" type="password" dir="ltr" autoComplete="new-password" value={nw2} onChange={(e) => setNw2(e.target.value)} /></Field>
+        <ErrorBox error={err} />
+        <button className="btn primary" disabled={!cur || !nw}>تغيير</button>
+      </form>
+    </>
+  )
+}

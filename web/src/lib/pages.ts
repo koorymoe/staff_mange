@@ -1,0 +1,36 @@
+// ═══ سجل الصفحات — المصدر الوحيد للقائمة والمسارات ═══
+// كل صفحة: مسار، واسم، وقسم، و**ترتيب ثابت**، و**الفعل المطلوب** (من كتالوج السيرفر).
+// القائمة تتولد من هنا: الصلاحية تخفي أو تظهر بس، وما تغيّر الترتيب أبداً.
+// الصفحة اللي ما تملك فعلها = «مو موجودة» بالواجهة، والسيرفر يرفضها هم.
+
+export type Section = 'me' | 'admin'
+export const SECTIONS: { key: Section; label: string }[] = [
+  { key: 'me', label: 'أنا' },
+  { key: 'admin', label: 'لوحة الإدارة' },
+]
+
+export interface PageDef {
+  path: string
+  label: string
+  icon: string
+  section: Section
+  order: number
+  action: string
+}
+
+export const PAGES: PageDef[] = [
+  { path: '/me', label: 'ملفي', icon: '👤', section: 'me', order: 10, action: 'profile.view_own' },
+  { path: '/me/positions', label: 'مناصبي', icon: '🪪', section: 'me', order: 20, action: 'org.my_positions' },
+  { path: '/me/capabilities', label: 'صلاحياتي', icon: '🛡️', section: 'me', order: 30, action: 'authz.my_capabilities' },
+  { path: '/me/password', label: 'كلمة السر', icon: '🔑', section: 'me', order: 40, action: 'accounts.change_own_password' },
+
+  { path: '/admin/people', label: 'الموظفين والحسابات', icon: '👥', section: 'admin', order: 10, action: 'accounts.list' },
+  { path: '/admin/structure', label: 'الهيكل والمناصب', icon: '🏛️', section: 'admin', order: 20, action: 'org.view' },
+  { path: '/admin/roles', label: 'الأدوار', icon: '🧩', section: 'admin', order: 30, action: 'authz.inspect' },
+  { path: '/admin/position-roles', label: 'صلاحيات المناصب', icon: '🔗', section: 'admin', order: 40, action: 'authz.inspect' },
+  { path: '/admin/grants', label: 'الاستثناءات', icon: '⚠️', section: 'admin', order: 50, action: 'authz.inspect' },
+  { path: '/admin/preview', label: 'معاينة صلاحيات موظف', icon: '🔍', section: 'admin', order: 60, action: 'authz.inspect' },
+  { path: '/admin/localities', label: 'المناطق', icon: '🗺️', section: 'admin', order: 70, action: 'geo.manage_localities' },
+]
+
+export const pagesFor = (can: (a: string) => boolean) => PAGES.filter((p) => can(p.action))

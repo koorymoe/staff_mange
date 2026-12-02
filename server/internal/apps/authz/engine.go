@@ -182,6 +182,7 @@ func (e *Engine) CanAssign(ctx context.Context, by core.Actor, unitID string, ra
 // Capability فعل ويا نطاقاته — للواجهة (تبني القائمة والأزرار منها).
 type Capability struct {
 	Action string   `json:"action"`
+	Label  string   `json:"label"`
 	Scopes []string `json:"scopes"`
 }
 
@@ -190,7 +191,7 @@ func (e *Engine) Capabilities(ctx context.Context, a core.Actor) ([]Capability, 
 		out := []Capability{}
 		for _, d := range core.Catalog() {
 			if !d.Public {
-				out = append(out, Capability{Action: string(d.Code), Scopes: []string{"global"}})
+				out = append(out, Capability{Action: string(d.Code), Label: d.LabelAr, Scopes: []string{"global"}})
 			}
 		}
 		return out, nil
@@ -218,6 +219,9 @@ func (e *Engine) Capabilities(ctx context.Context, a core.Actor) ([]Capability, 
 	out := make([]Capability, 0, len(by))
 	for act, scopes := range by {
 		c := Capability{Action: act}
+		if d, ok := core.Lookup(core.Action(act)); ok {
+			c.Label = d.LabelAr
+		}
 		for s := range scopes {
 			c.Scopes = append(c.Scopes, s)
 		}
