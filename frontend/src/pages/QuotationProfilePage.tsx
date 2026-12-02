@@ -323,7 +323,8 @@ export default function QuotationProfilePage() {
 
   const total = services.length
   // (دازاي 12-02) «الدزاينات مال البروشورات نفسهن اعتمدهن»: نموذج ثالث — كلشي سلايدات بقياس البروشور ونفس خلفيته وألوانه
-  const slidesTheme = profile.theme === 'slides'
+  // (دازاي 12-02) الافتراضي «مطابق للبروشور» — نزل ع برود حتى يشوفونه بالنظام وبعده ينتظر موافقة الإطلاق
+  const slidesTheme = (profile.theme ?? 'slides') === 'slides'
   const validity = q.validUntil ? q.validUntil.slice(0, 10).split('-').reverse().join('/') : '—'
   let pageNo = 0
   const pages: ReactNode[] = []
@@ -580,7 +581,7 @@ export default function QuotationProfilePage() {
           <span style={{ flex: 1 }} />
           <span style={{ display: 'inline-flex', border: '1px solid #cfdcec', borderRadius: 10, overflow: 'hidden' }}>
             {([['slides', 'مطابق للبروشور'], ['brochure', 'تصميم البروشور'], ['classic', 'التصميم الكحلي']] as const).map(([k, t]) => <button key={k} type="button" onClick={() => setProfile({ ...profile, theme: k })}
-              style={{ padding: '8px 14px', border: 'none', cursor: 'pointer', fontWeight: 700, background: (profile.theme ?? 'brochure') === k ? '#1238d8' : 'transparent', color: (profile.theme ?? 'brochure') === k ? '#fff' : 'inherit' }}>{t}</button>)}
+              style={{ padding: '8px 14px', border: 'none', cursor: 'pointer', fontWeight: 700, background: (profile.theme ?? 'slides') === k ? '#1238d8' : 'transparent', color: (profile.theme ?? 'slides') === k ? '#fff' : 'inherit' }}>{t}</button>)}
           </span>
           <button type="button" disabled={saving} onClick={save} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: '#16a34a', color: '#fff', opacity: saving ? 0.6 : 1 }}>{saving ? 'جاري الحفظ…' : '💾 حفظ'}</button>
           <button type="button" disabled={printing} onClick={print} style={{ padding: '10px 22px', borderRadius: 10, fontWeight: 800, fontSize: 15, cursor: 'pointer', border: 'none', background: 'linear-gradient(135deg,#1d4ed8,#3d8bfd)', color: '#fff', boxShadow: '0 4px 14px rgba(29,78,216,.35)', opacity: printing ? 0.7 : 1 }}>{printing ? 'جاري التجهيز…' : '🖨️ طباعة / حفظ PDF'}</button>
