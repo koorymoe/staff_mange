@@ -192,6 +192,31 @@ func (s *Service) CreateVersion(ctx context.Context, by core.Actor, in NewVersio
 	return s.version(ctx, id)
 }
 
+// Discard يطرح مسودة (ما تنحذف — تبقى بالسجل، وما تتفعل).
+func (s *Service) Discard(ctx context.Context, by core.Actor, id, reason string) error {
+	reason = strings.TrimSpace(reason)
+	if utf8.RuneCountInString(reason) < 3 {
+		return uerr{Msg: "اكتب سبب طرح المسودة"}
+	}
+	tx, err := s.begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `UPDATE org_structure_versions SET status = 'discarded', discarded_at = now(), discarded_by = $2, discard_reason = $3
+		WHERE id = $1 AND status = 'draft'`, id, by.ID, reason)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return uerr{Msg: "بس المسودة تنطرح"}
+	}
+	if err := record(ctx, tx, by, ActManage, "org_version", id, map[string]string{"status": "discarded"}, reason); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 func cloneInto(ctx context.Context, tx *sql.Tx, from, to string) error {
 	// الوحدات الفعالة من الجذر نزولاً، وكل وحدة تاخذ id جديد وأبوها الجديد بنفس الأمر
 	_, err := tx.ExecContext(ctx, `
@@ -363,8 +388,8 @@ func editable(ctx context.Context, tx *sql.Tx, versionID string) (string, error)
 	if err != nil {
 		return "", err
 	}
-	if status == "archived" {
-		return "", uerr{Msg: "النسخة المؤرشفة ما تتعدل"}
+	if status == "archived" || status == "discarded" {
+		return "", uerr{Msg: "النسخة المؤرشفة أو المطروحة ما تتعدل"}
 	}
 	return status, nil
 }

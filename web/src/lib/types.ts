@@ -40,7 +40,7 @@ export interface Profile {
 export interface Version {
   id: string
   name: string
-  status: 'draft' | 'active' | 'archived'
+  status: 'draft' | 'active' | 'archived' | 'discarded'
   effectiveFrom: string | null
   effectiveTo: string | null
   clonedFrom: string | null

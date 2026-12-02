@@ -301,3 +301,80 @@ func TestDBGuards(t *testing.T) {
 		t.Error("هيكلين فعالين!")
 	}
 }
+
+func TestBlueprint(t *testing.T) {
+	e := setup(t)
+	res := e.must(201, "POST", "/api/v1/org/versions/blueprint", map[string]string{"name": "الهيكل الجديد"})
+	if res["divisions"].(float64) != 8 || res["units"].(float64) != 15 || res["positions"].(float64) != 61 {
+		t.Fatalf("العدد: %v", res)
+	}
+	vid := res["version"].(map[string]any)["id"].(string)
+	// مسودة ثانية ممنوعة لحد ما تنطرح أو تتفعل
+	if code, _ := e.do("POST", "/api/v1/org/versions/blueprint", e.owner, map[string]string{}); code != 400 {
+		t.Errorf("مسودتين: %d", code)
+	}
+	root := e.must(200, "GET", "/api/v1/org/tree?version="+vid, nil)["root"].(map[string]any)
+	// الشكل: تحت الشركة «الإدارة» و«IT» بس، والست الباقيات تحت «الإدارة»
+	top := map[string]map[string]any{}
+	for _, c := range root["children"].([]any) {
+		cm := c.(map[string]any)
+		top[cm["code"].(string)] = cm
+	}
+	if len(top) != 2 || top["admin"] == nil || top["it"] == nil {
+		t.Fatalf("تحت الشركة: %v", top)
+	}
+	admin := top["admin"]
+	var subDivs, adminUnits int
+	for _, c := range admin["children"].([]any) {
+		if c.(map[string]any)["typeCode"] == "division" {
+			subDivs++
+		} else {
+			adminUnits++
+		}
+	}
+	if subDivs != 6 || adminUnits != 3 {
+		t.Errorf("تحت الإدارة: %d إدارة و%d وحدة (المتوقع 6 و3)", subDivs, adminUnits)
+	}
+	// مناصب الإدارة: مدير ونائب، والنائب يرجع للمدير
+	ps := admin["positions"].([]any)
+	if len(ps) != 2 {
+		t.Fatalf("مناصب الإدارة: %v", ps)
+	}
+	mgr := ps[0].(map[string]any)
+	if mgr["nameAr"] != "مدير الإدارة" || mgr["authorityRank"].(float64) != 90 || ps[1].(map[string]any)["reportsTo"] != mgr["id"] {
+		t.Errorf("مدير الإدارة ونائبه: %v", ps)
+	}
+	// الطرح: يحتاج سبب، وبعده ما يتعدل، والبناء ينفتح من جديد
+	if code, _ := e.do("POST", "/api/v1/org/versions/"+vid+"/discard", e.owner, map[string]string{}); code != 400 {
+		t.Errorf("طرح بلا سبب: %d", code)
+	}
+	e.must(200, "POST", "/api/v1/org/versions/"+vid+"/discard", map[string]string{"reason": "تجربة"})
+	if code, _ := e.do("POST", "/api/v1/org/units", e.owner, map[string]any{"parentId": root["id"], "typeCode": "division", "code": "x_new", "nameAr": "جديدة"}); code != 400 {
+		t.Errorf("تعديل مسودة مطروحة: %d", code)
+	}
+	if code, _ := e.do("POST", "/api/v1/org/versions/"+vid+"/activate", e.owner, nil); code != 400 {
+		t.Errorf("تفعيل مطروحة: %d", code)
+	}
+	v2 := e.must(201, "POST", "/api/v1/org/versions/blueprint", map[string]string{})["version"].(map[string]any)["id"].(string)
+	e.must(200, "POST", "/api/v1/org/versions/"+v2+"/activate", nil)
+	// تعيين بمنصب من الهيكل الجديد
+	ali := e.staff("ali", "علي")
+	tree := e.must(200, "GET", "/api/v1/org/tree", nil)["root"].(map[string]any)
+	if h := holders(tree, "ops_bookings_member"); h != nil {
+		t.Errorf("شاغر لازم: %v", h)
+	}
+	var member string
+	var find func(u map[string]any)
+	find = func(u map[string]any) {
+		for _, p := range u["positions"].([]any) {
+			if pm := p.(map[string]any); pm["code"] == "ops_bookings_member" {
+				member = pm["id"].(string)
+			}
+		}
+		for _, c := range u["children"].([]any) {
+			find(c.(map[string]any))
+		}
+	}
+	find(tree)
+	e.must(201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": ali, "positionId": member, "startDate": day(0)})
+}

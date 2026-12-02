@@ -13,7 +13,9 @@ func Mount(rt *core.Router, svc *Service) {
 	h := handler{svc}
 	rt.Handle("GET /api/v1/org/versions", ActView, h.versions)
 	rt.Handle("POST /api/v1/org/versions", ActManage, h.createVersion)
+	rt.Handle("POST /api/v1/org/versions/blueprint", ActManage, h.blueprint)
 	rt.Handle("POST /api/v1/org/versions/{id}/activate", ActActivate, h.activate)
+	rt.Handle("POST /api/v1/org/versions/{id}/discard", ActManage, h.discard)
 	rt.Handle("GET /api/v1/org/tree", ActView, h.tree)
 	rt.Handle("POST /api/v1/org/units", ActManage, h.createUnit)
 	rt.Handle("PUT /api/v1/org/units/{id}", ActManage, h.updateUnit)
@@ -173,4 +175,24 @@ func (h handler) cancel(w http.ResponseWriter, r *http.Request) {
 func (h handler) mine(w http.ResponseWriter, r *http.Request) {
 	a, err := h.svc.Mine(r.Context(), actor(r).ID)
 	reply(w, err, 200, a)
+}
+
+// blueprint مسودة بالهيكل الجديد كامل (docs/STRUCTURE.md).
+func (h handler) blueprint(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Name string `json:"name"`
+	}
+	if body(w, r, &in) {
+		res, err := h.svc.CreateFromBlueprint(r.Context(), actor(r), in.Name)
+		reply(w, err, 201, res)
+	}
+}
+
+func (h handler) discard(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Reason string `json:"reason"`
+	}
+	if body(w, r, &in) {
+		reply(w, h.svc.Discard(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, okBody)
+	}
 }

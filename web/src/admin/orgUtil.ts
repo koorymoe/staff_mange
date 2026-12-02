@@ -20,4 +20,4 @@ export function flatPositions(u: Unit | null | undefined): (Position & { unitNam
   return flatUnits(u).flatMap(({ unit }) => unit.positions.map((p) => ({ ...p, unitName: unit.nameAr })))
 }
 
-export const STATUS_LABEL: Record<Version['status'], string> = { draft: 'مسودة', active: 'فعّال', archived: 'مؤرشف' }
+export const STATUS_LABEL: Record<Version['status'], string> = { draft: 'مسودة', active: 'فعّال', archived: 'مؤرشف', discarded: 'مطروحة' }

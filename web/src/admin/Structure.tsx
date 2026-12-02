@@ -63,6 +63,29 @@ export default function Structure() {
       toast(errMsg(e), true)
     }
   }
+  const blueprint = async () => {
+    if (!(await askConfirm('نبني مسودة بالهيكل الجديد كامل: الإدارة وتحتها العمليات وتطوير الأعمال والهندسية والجودة وسلاسل التوريد والعقود والإعلام، وIT مستقلة — بكل إدارة مدير ونائب، وبكل وحدة رئيس ونائب وأعضاء. تراجعها وتعدّلها قبل التفعيل.', { ok: 'ابني المسودة' }))) return
+    try {
+      const r = await post<{ version: Version; divisions: number; units: number; positions: number }>('/org/versions/blueprint', { name: 'الهيكل الجديد' })
+      setPicked(r.version.id)
+      toast(`انبنت المسودة: ${r.divisions} إدارات، ${r.units} وحدة، ${r.positions} منصب`)
+      reload()
+    } catch (e) {
+      toast(errMsg(e), true)
+    }
+  }
+  const discard = async (v: Version) => {
+    const reason = await askInput('طرح «' + v.name + '»', 'السبب (المسودة ما تنحذف — تبقى بالسجل وما تتفعل)')
+    if (!reason) return
+    try {
+      await post('/org/versions/' + v.id + '/discard', { reason })
+      toast('انطرحت المسودة')
+      setPicked('')
+      reload()
+    } catch (e) {
+      toast(errMsg(e), true)
+    }
+  }
   const activate = async (v: Version) => {
     if (!(await askConfirm('تفعيل «' + v.name + '» اليوم؟ الهيكل الحالي يتأرشف، وكل موظف ينتقل لمنصبه بالهيكل الجديد. المنصب اللي انشال: تعيينه ينتهي.', { ok: 'فعّل' }))) return
     try {
@@ -78,7 +101,7 @@ export default function Structure() {
   if (versions.error) return <ErrorBox error={versions.error} />
   if (!versions.data) return <Loading />
   const v = versions.data.find((x) => x.id === current)
-  const ctx: Ctx | null = v ? { version: v, manage: manage && v.status !== 'archived', assign: s.can('org.assign_position') && v.status === 'active', reload, open: setModal } : null
+  const ctx: Ctx | null = v ? { version: v, manage: manage && (v.status === 'draft' || v.status === 'active'), assign: s.can('org.assign_position') && v.status === 'active', reload, open: setModal } : null
 
   return (
     <>
@@ -88,12 +111,14 @@ export default function Structure() {
             {versions.data.map((x) => <option key={x.id} value={x.id}>{x.name} — {STATUS_LABEL[x.status]}</option>)}
           </select>
         )}
-        {manage && !draft && <button className="btn" onClick={() => newVersion(!!active)}>{active ? '📝 نسخة جديدة للتعديل' : '+ أول هيكل'}</button>}
+        {manage && !draft && <button className="btn primary" onClick={blueprint}>📐 مسودة من الهيكل الجديد</button>}
+        {manage && !draft && <button className="btn" onClick={() => newVersion(!!active)}>{active ? '📝 نسخة من الحالي للتعديل' : '+ هيكل فاضي'}</button>}
+        {manage && v?.status === 'draft' && <button className="btn danger" onClick={() => discard(v)}>🗑️ طرح المسودة</button>}
         {s.can('org.activate_version') && v?.status === 'draft' && <button className="btn primary" onClick={() => activate(v)}>✅ تفعيل المسودة</button>}
       </PageHead>
-      {versions.data.length === 0 && <div className="card empty">ماكو هيكل بعد{manage ? ' — اضغط «أول هيكل»' : ''}</div>}
+      {versions.data.length === 0 && <div className="card empty">ماكو هيكل بعد{manage ? ' — اضغط «📐 مسودة من الهيكل الجديد»' : ''}</div>}
       {v?.status === 'draft' && <div className="alert info" style={{ marginBottom: 12 }}>📝 هذي مسودة — تگدر تنقل وتضيف وتوقف براحتك. ما تأثر على أحد لحد التفعيل.</div>}
-      {v?.status === 'archived' && <div className="alert info" style={{ marginBottom: 12 }}>🗄️ نسخة مؤرشفة — للقراءة بس.</div>}
+      {(v?.status === 'archived' || v?.status === 'discarded') && <div className="alert info" style={{ marginBottom: 12 }}>🗄️ نسخة {STATUS_LABEL[v.status]} — للقراءة بس.</div>}
       <ErrorBox error={tree.error} />
       {ctx && tree.data && <UnitCard u={tree.data.root} ctx={ctx} />}
       {modal?.kind === 'unit' && ctx && <NewUnit parent={modal.parent} onClose={() => setModal(null)} onDone={reload} />}

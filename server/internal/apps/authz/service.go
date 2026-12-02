@@ -206,7 +206,7 @@ func (s *Service) PositionRoles(ctx context.Context) ([]PositionRole, error) {
 		LEFT JOIN org_positions p ON p.id = pr.position_id
 		LEFT JOIN org_structure_versions v ON v.id = p.version_id
 		LEFT JOIN org_position_kinds k ON k.code = pr.kind_code
-		WHERE pr.active AND (pr.position_id IS NULL OR v.status <> 'archived')
+		WHERE pr.active AND (pr.position_id IS NULL OR v.status NOT IN ('archived','discarded'))
 		ORDER BY k.name_ar NULLS LAST, p.name_ar, r.name_ar`)
 	if err != nil {
 		return nil, err
@@ -255,7 +255,7 @@ func (s *Service) AddPositionRole(ctx context.Context, by core.Actor, in NewPosi
 		var st string
 		var pa bool
 		if err := tx.QueryRowContext(ctx, `SELECT p.active, v.status FROM org_positions p JOIN org_structure_versions v ON v.id = p.version_id WHERE p.id = $1`,
-			in.PositionID).Scan(&pa, &st); err != nil || !pa || st == "archived" {
+			in.PositionID).Scan(&pa, &st); err != nil || !pa || st == "archived" || st == "discarded" {
 			return "", uerr{Msg: "المنصب مو موجود أو موقوف أو بهيكل مؤرشف"}
 		}
 		pos = in.PositionID
