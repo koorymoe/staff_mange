@@ -1,6 +1,7 @@
 package attendance
 
 import (
+	"log"
 	"net/http"
 	"strconv"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"
+	"alamani/internal/platform/xlsx"
 )
 
 func Mount(rt *core.Router, s *Service) {
@@ -46,6 +48,24 @@ func Mount(rt *core.Router, s *Service) {
 	rt.Handle("GET /api/v1/attendance/team", ActView, func(w http.ResponseWriter, r *http.Request) {
 		list, err := s.Team(r.Context(), core.ScopeOf(r), r.URL.Query().Get("month"))
 		reply(w, err, 200, list)
+	})
+	rt.Handle("GET /api/v1/attendance/export", ActView, func(w http.ResponseWriter, r *http.Request) {
+		sc := core.ScopeOf(r)
+		month := r.URL.Query().Get("month")
+		sheets, err := s.Export(r.Context(), actor(r), sc, month, r.URL.Query().Get("account"))
+		if err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		if month == "" {
+			month = clock.Day(time.Now()).Format("2006-01")
+		}
+		w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+		w.Header().Set("Content-Disposition", `attachment; filename="attendance-`+month+`.xlsx"`)
+		w.Header().Set("Cache-Control", "private, no-store")
+		if err := xlsx.Write(w, sheets...); err != nil {
+			log.Printf("attendance: export: %v", err)
+		}
 	})
 	rt.Handle("GET /api/v1/attendance/accounts/{id}", ActView, func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.AccountMonth(r.Context(), actor(r), core.ScopeOf(r), r.PathValue("id"), r.URL.Query().Get("month"))

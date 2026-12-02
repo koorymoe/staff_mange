@@ -22,6 +22,7 @@ export default function Attendance() {
           <button className="btn sm" onClick={() => setMonth(shiftMonth(month, -1))}>→</button>
           <strong>{month}</strong>
           <button className="btn sm" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= thisMonth()}>←</button>
+          <a className="btn sm" href={'/api/v1/attendance/export?month=' + month} download>⬇ إكسل</a>
         </div>
       </PageHead>
       <ErrorBox error={team.error} />
@@ -75,7 +76,10 @@ function Employee({ row, month, onClose, onChanged }: { row: Row; month: string;
   return (
     <Modal title={'دوام ' + row.name + ' — ' + month} onClose={onClose}>
       <ErrorBox error={v.error} />
-      {canFor && <div className="actions" style={{ marginBottom: 8 }}><button className="btn sm" onClick={() => setAsking(true)} disabled={!types.data?.length}>+ إجازة بالنيابة</button></div>}
+      <div className="actions" style={{ marginBottom: 8 }}>
+        <a className="btn sm" href={'/api/v1/attendance/export?month=' + month + '&account=' + row.accountId} download>⬇ إكسل</a>
+        {canFor && <button className="btn sm" onClick={() => setAsking(true)} disabled={!types.data?.length}>+ إجازة بالنيابة</button>}
+      </div>
       {asking && types.data && <LeaveForm types={types.data} url={'/leaves/for/' + row.accountId} title={'إجازة بالنيابة عن ' + row.name} onClose={() => setAsking(false)} onDone={() => { v.reload(); onChanged() }} />}
       {!v.data ? !v.error && <Loading /> : (<><SummaryCards s={v.data.summary} /><MonthGrid days={v.data.days} /></>)}
       {manage && (

@@ -16,6 +16,7 @@ import (
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"
+	"alamani/internal/platform/xlsx"
 )
 
 type Service struct {
@@ -617,4 +618,60 @@ func (s *Service) Stop(ctx context.Context, by core.Actor, table, id, reason str
 		return err
 	}
 	return tx.Commit()
+}
+
+// ═══ الإكسل (٩.٢): دوام كل موظف مقابل جدوله، يوم يوم — نفس أرقام الشاشة ═══
+
+var statusAr = map[string]string{StPresent: "حاضر", StLate: "متأخر", StAbsent: "غايب", StLeave: "إجازة", StHoliday: "عطلة رسمية",
+	StFree: "مرن — ما داوم", StPending: "بعده", StUpcoming: "", StOff: "مو من أيامه", StNoSchedule: "بلا جدول"}
+var weekdayAr = []string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"}
+
+func clockText(t *time.Time) any {
+	if t == nil {
+		return nil
+	}
+	return t.In(clock.Baghdad).Format("15:04")
+}
+
+// Export الشهر لكل الموظفين بنطاقه (أو موظف واحد إذا account مو فاضي): ورقة الملخص وورقة يوم بيوم.
+func (s *Service) Export(ctx context.Context, by core.Actor, sc core.Scope, month, account string) ([]xlsx.Sheet, error) {
+	var rows []TeamRow
+	if account != "" {
+		if err := s.covers(ctx, by, sc, account); err != nil {
+			return nil, err
+		}
+		var name string
+		if err := s.DB.QueryRowContext(ctx, `SELECT display_name FROM accounts WHERE id = $1`, account).Scan(&name); err != nil {
+			return nil, err
+		}
+		rows = []TeamRow{{AccountID: account, Name: name}}
+	} else {
+		var err error
+		if rows, err = s.Team(ctx, sc, month); err != nil {
+			return nil, err
+		}
+	}
+	sum := xlsx.Sheet{Name: "الملخص", Header: []string{"الموظف", "الوحدة", "أيام الدوام", "حاضر", "متأخر", "دقائق التأخير", "غايب", "إجازة", "عطلة رسمية", "مرن ما داوم"}}
+	days := xlsx.Sheet{Name: "يوم بيوم", Header: []string{"الموظف", "التاريخ", "اليوم", "الشفت", "الحالة", "الحضور", "الانصراف", "التأخير (دقيقة)", "العطلة/الإجازة"}}
+	for _, r := range rows {
+		v, err := s.Month(ctx, r.AccountID, month)
+		if err != nil {
+			return nil, err
+		}
+		m := v.Summary
+		sum.Rows = append(sum.Rows, []any{r.Name, strings.Join(r.Units, "، "), m.Workdays, m.Present, m.Late, m.LateMin, m.Absent, m.Leave, m.Holiday, m.Free})
+		for _, d := range v.Days {
+			if d.Status == StUpcoming {
+				continue
+			}
+			dt, _ := clock.ParseDay(d.Date)
+			shift := map[string]string{"morning": "صباحي", "evening": "مسائي"}[d.Shift]
+			note := d.Holiday
+			if note == "" {
+				note = d.Leave
+			}
+			days.Rows = append(days.Rows, []any{r.Name, d.Date, weekdayAr[dt.Weekday()], shift, statusAr[d.Status], clockText(d.CheckIn), clockText(d.CheckOut), d.LateMin, note})
+		}
+	}
+	return []xlsx.Sheet{sum, days}, nil
 }

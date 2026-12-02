@@ -57,7 +57,7 @@
 | `attendance.manage_calendar` | يحدد العطل الرسمية وشبكة الشركة | منحة الشركة كلها | `GET /api/v1/attendance/holidays`<br>`GET /api/v1/attendance/networks`<br>`POST /api/v1/attendance/holidays`<br>`POST /api/v1/attendance/holidays/{id}/stop`<br>`POST /api/v1/attendance/networks`<br>`POST /api/v1/attendance/networks/{id}/stop` |
 | `attendance.manage_schedules` | يحط جداول دوام الموظفين بوحداته (شفت، ساعات، أيام، أو مرن) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/attendance/accounts/{id}/schedules`<br>`POST /api/v1/attendance/accounts/{id}/schedules` |
 | `attendance.my` | يشوف دوامه هو (يوم يوم، والشهر) | سجلاته هو | `GET /api/v1/me/attendance` |
-| `attendance.view` | يشوف دوام الموظفين بوحداته (نفس أرقام الموظف) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/attendance/accounts/{id}`<br>`GET /api/v1/attendance/team` |
+| `attendance.view` | يشوف دوام الموظفين بوحداته (نفس أرقام الموظف) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/attendance/accounts/{id}`<br>`GET /api/v1/attendance/export`<br>`GET /api/v1/attendance/team` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|

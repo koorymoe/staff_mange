@@ -124,6 +124,18 @@ func TestAttendanceApp(t *testing.T) {
 		t.Errorf("المالك يشوف كل الموظفين (بلا المالك): %d", len(all))
 	}
 
+	// ── الإكسل (٩.٢): بنطاقه بس، وبيه نفس الأرقام ──
+	code, _ := e.Call(aliTok, "GET", "/api/v1/attendance/export", nil)
+	if code != 200 {
+		t.Errorf("إكسل علي: %d", code)
+	}
+	e.Expect(aliTok, 404, "GET", "/api/v1/attendance/export?account="+zaid, nil, "إكسل موظف برّا وحدته")
+	e.Expect(zaidTok, 404, "GET", "/api/v1/attendance/export", nil, "زيد بلا صلاحية")
+	sheets, err := svc.Export(context.Background(), core.Actor{Kind: core.Staff, ID: ali}, core.Scope{Units: map[string]bool{u["cam"]: true}}, "", omar)
+	if err != nil || len(sheets) != 2 || len(sheets[0].Rows) != 1 || sheets[0].Rows[0][5] != 120 {
+		t.Errorf("ورقة الملخص لعمر: %v %v", sheets, err)
+	}
+
 	// ── جدول جديد من باچر يسكّر القديم باليوم ──
 	sched(aliTok, 201, omar, map[string]any{"kind": "flexible", "from": tomorrow, "reason": "صار مرن"}, "مرن من باچر")
 	list := e.Must(aliTok, 200, "GET", "/api/v1/attendance/accounts/"+omar+"/schedules", nil)["list"].([]any)
