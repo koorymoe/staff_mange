@@ -450,7 +450,7 @@ export default function QuotationProfilePage() {
         <div className="lns">
           <div><span>خدمة الزبائن</span><b>6007</b></div>
           <div><span>القسم الهندسي</span><b dir="ltr">0782 666 9994</b></div>
-          <div><span>قسم المشاريع</span><b dir="ltr">0782 666 7773</b></div>
+          <div><span>قسم الحلول الأمنية</span><b dir="ltr">0782 666 7773</b></div>
           <div><span>الموقع الإلكتروني</span><b dir="ltr">ALAMANI.IQ</b></div>
         </div>
         <div className="side">
