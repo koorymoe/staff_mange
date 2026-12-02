@@ -17,6 +17,7 @@ func Mount(rt *core.Router, svc *Service) {
 	rt.Handle("POST /api/v1/authz/roles", ActManage, h.createRole)
 	rt.Handle("POST /api/v1/authz/roles/{id}/active", ActManage, h.roleActive)
 	rt.Handle("POST /api/v1/authz/roles/{id}/permissions", ActManage, h.setPermission)
+	rt.Handle("POST /api/v1/authz/roles/{id}/window", ActManage, h.setWindow)
 	rt.Handle("GET /api/v1/authz/position-roles", ActInspect, h.positionRoles)
 	rt.Handle("POST /api/v1/authz/position-roles", ActManage, h.addPositionRole)
 	rt.Handle("POST /api/v1/authz/position-roles/{id}/withdraw", ActManage, h.withdrawPositionRole)
@@ -86,6 +87,16 @@ func (h handler) roleActive(w http.ResponseWriter, r *http.Request) {
 	}
 	if body(w, r, &in) {
 		reply(w, h.svc.SetRoleActive(r.Context(), by(r), r.PathValue("id"), in.Active), 200, okBody)
+	}
+}
+
+// setWindow {"window": {"from":"16:00","to":"24:00","days":[0,1,2,3,4]}} أو {"window": null} يشيلها.
+func (h handler) setWindow(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Window *Window `json:"window"`
+	}
+	if body(w, r, &in) {
+		reply(w, h.svc.SetRoleWindow(r.Context(), by(r), r.PathValue("id"), in.Window), 200, okBody)
 	}
 }
 

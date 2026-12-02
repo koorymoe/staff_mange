@@ -32,9 +32,27 @@ type Grant struct {
 
 func (e *Engine) today() time.Time { return clock.Day(e.Now()) }
 
+// InWindow الوقت t (بتوقيت بغداد) داخل النافذة؟ from/to دقائق من نص الليل (to حصري)،
+// from > to = تعبر نص الليل (والجزء بعد نص الليل يتبع يوم البداية). days bitmask (0 = كل الأيام).
+func InWindow(t time.Time, from, to, days int) bool {
+	l := t.In(clock.Baghdad)
+	m := l.Hour()*60 + l.Minute()
+	day := l.Weekday()
+	in := false
+	switch {
+	case from < to:
+		in = m >= from && m < to
+	case m >= from:
+		in = true
+	case m < to:
+		in, day = true, (day+6)%7 // بعد نص الليل: يحسب على يوم البداية
+	}
+	return in && (days == 0 || days&(1<<uint(day)) != 0)
+}
+
 // Grants كل المنح الحية لحساب (أو لفعل واحد لو code مو فاضي).
 func (e *Engine) Grants(ctx context.Context, accountID string, code core.Action) ([]Grant, error) {
-	q := `SELECT action, scope_type, unit_id, source, position_id, rank FROM authz_live_grants($1, $2)`
+	q := `SELECT action, scope_type, unit_id, source, position_id, rank, window_from, window_to, window_days FROM authz_live_grants($1, $2)`
 	args := []any{accountID, e.today()}
 	if code != "" {
 		q += ` WHERE action = $3`
@@ -46,10 +64,16 @@ func (e *Engine) Grants(ctx context.Context, accountID string, code core.Action)
 	}
 	defer rows.Close()
 	var out []Grant
+	now := e.Now()
 	for rows.Next() {
 		var g Grant
-		if err := rows.Scan(&g.Action, &g.Scope, &g.UnitID, &g.Source, &g.PositionID, &g.Rank); err != nil {
+		var from, to, days sql.NullInt16
+		if err := rows.Scan(&g.Action, &g.Scope, &g.UnitID, &g.Source, &g.PositionID, &g.Rank, &from, &to, &days); err != nil {
 			return nil, err
+		}
+		// دور بنافذة وقت: برّا النافذة = كأنه ما موجود
+		if from.Valid && !InWindow(now, int(from.Int16), int(to.Int16), int(days.Int16)) {
+			continue
 		}
 		// رمز ما موجود بالكتالوج (انشال من الكود) = ما يعطي شي
 		if _, ok := core.Lookup(core.Action(g.Action)); ok {

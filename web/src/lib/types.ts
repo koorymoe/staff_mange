@@ -88,7 +88,9 @@ export interface Assignment {
 }
 export interface Kind { code: string; nameAr: string; isLeadership: boolean; active: boolean }
 
-export interface Role { id: string; code: string; nameAr: string; description: string | null; active: boolean; actions: string[] }
+// نافذة وقت الدور (توقيت بغداد): to قبل from = تعبر نص الليل. days: 0=الأحد … 6=السبت، فاضي = كل الأيام.
+export interface RoleWindow { from: string; to: string; days: number[] }
+export interface Role { id: string; code: string; nameAr: string; description: string | null; active: boolean; actions: string[]; window: RoleWindow | null }
 export interface GrantableAction { code: string; label: string; globalOnly: boolean }
 export interface PositionRole {
   id: string

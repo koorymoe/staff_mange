@@ -2,12 +2,18 @@ import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import type { GrantableAction, Role } from '../lib/types'
+import type { GrantableAction, Role, RoleWindow } from '../lib/types'
 import { ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
 import { toast } from '../ui/toast'
 
 // تجميع الصلاحيات حسب التطبيق (البادئة قبل النقطة)
-const APP_LABEL: Record<string, string> = { accounts: 'الحسابات', org: 'الهيكل والمناصب', profile: 'الملفات', geo: 'المناطق', system: 'النظام' }
+const APP_LABEL: Record<string, string> = {
+  accounts: 'الحسابات', org: 'الهيكل والمناصب', profile: 'الملفات', geo: 'المناطق', system: 'النظام',
+  settings: 'القوائم المرجعية', workflow: 'الموافقات', authz: 'الصلاحيات',
+}
+const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
+const windowText = (w: RoleWindow) =>
+  w.from + ' – ' + w.to + (w.to < w.from ? ' (تعبر نص الليل)' : '') + (w.days.length ? ' · ' + w.days.map((d) => DAYS[d]).join('، ') : ' · كل الأيام')
 const group = (acts: GrantableAction[]) => {
   const m = new Map<string, GrantableAction[]>()
   acts.forEach((a) => {
@@ -24,6 +30,7 @@ export default function Roles() {
   const actions = useLoad(() => api<GrantableAction[]>('/authz/actions'), [])
   const [creating, setCreating] = useState(false)
   const [open, setOpen] = useState('')
+  const [timing, setTiming] = useState<Role | null>(null)
 
   const toggle = async (r: Role, code: string, granted: boolean) => {
     try {
@@ -59,9 +66,11 @@ export default function Roles() {
                 <strong>{r.nameAr}</strong> <code>{r.code}</code>
                 <span className="badge">{r.actions.length} صلاحية</span>
                 {!r.active && <span className="badge danger">موقوف</span>}
+                {r.window && <span className="badge warn" title="الدور يعطي صلاحياته بس بهالوقت (توقيت بغداد)">🕘 {windowText(r.window)}</span>}
               </div>
               <div className="row">
                 <button className="btn sm" onClick={() => setOpen(open === r.id ? '' : r.id)}>{open === r.id ? 'إخفاء' : 'الصلاحيات'}</button>
+                {manage && <button className="btn sm" onClick={() => setTiming(r)}>الوقت</button>}
                 {manage && <button className="btn sm" onClick={() => setActive(r)}>{r.active ? 'إيقاف' : 'تشغيل'}</button>}
               </div>
             </div>
@@ -84,6 +93,7 @@ export default function Roles() {
           </div>
         ))}
       </div>
+      {timing && <WindowEditor role={timing} onClose={() => setTiming(null)} onDone={roles.reload} />}
       {creating && <CreateRole actions={actions.data} onClose={() => setCreating(false)} onDone={roles.reload} />}
     </>
   )
@@ -124,6 +134,60 @@ function CreateRole({ actions, onClose, onDone }: { actions: GrantableAction[]; 
         ))}
         <ErrorBox error={err} />
         <div className="actions"><button className="btn primary">إضافة</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+// نافذة الوقت: الدور يعطي صلاحياته بس بهالساعات والأيام. برّاها = كأن الشخص ما عنده الدور.
+function WindowEditor({ role, onClose, onDone }: { role: Role; onClose: () => void; onDone: () => void }) {
+  const w = role.window
+  const [on, setOn] = useState(!!w)
+  const [from, setFrom] = useState(w?.from ?? '08:00')
+  const [to, setTo] = useState(w && w.to !== '24:00' ? w.to : '16:00')
+  const [midnight, setMidnight] = useState(w?.to === '24:00')
+  const [days, setDays] = useState<number[]>(w?.days ?? [])
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await post('/authz/roles/' + role.id + '/window', { window: on ? { from, to: midnight ? '24:00' : to, days } : null })
+      toast(on ? 'انحط الوقت — يمس كل اللي عدهم الدور' : 'الدور صار طول الوقت')
+      onDone()
+      onClose()
+    } catch (e) {
+      setErr(errMsg(e))
+    }
+  }
+  return (
+    <Modal title={'وقت الدور: ' + role.nameAr} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <label className="check">
+          <input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />
+          <span>الدور يشتغل بوقت محدد بس (توقيت بغداد)</span>
+        </label>
+        {on && (
+          <>
+            <div className="grid2">
+              <Field label="من"><input className="input" type="time" dir="ltr" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+              <Field label="لحد" hint="إذا قبل «من» = تعبر نص الليل (نوبة ليلية)">
+                <input className="input" type="time" dir="ltr" value={to} disabled={midnight} onChange={(e) => setTo(e.target.value)} />
+              </Field>
+            </div>
+            <label className="check"><input type="checkbox" checked={midnight} onChange={(e) => setMidnight(e.target.checked)} /><span>لحد نص الليل (24:00)</span></label>
+            <div className="hint">الأيام (بلا اختيار = كل الأيام). النوبة اللي تعبر نص الليل تتبع يوم بدايتها.</div>
+            <div className="row">
+              {DAYS.map((d, i) => (
+                <label key={i} className="check">
+                  <input type="checkbox" checked={days.includes(i)} onChange={(e) => setDays(e.target.checked ? [...days, i].sort() : days.filter((x) => x !== i))} />
+                  <span>{d}</span>
+                </label>
+              ))}
+            </div>
+          </>
+        )}
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">حفظ</button></div>
       </form>
     </Modal>
   )

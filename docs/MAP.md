@@ -56,7 +56,7 @@
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `authz.inspect` | يشوف الأدوار والمنح، ومعاينة صلاحيات أي موظف | المالك بس | `GET /api/v1/authz/accounts/{id}/capabilities`<br>`GET /api/v1/authz/actions`<br>`GET /api/v1/authz/grants`<br>`GET /api/v1/authz/position-roles`<br>`GET /api/v1/authz/roles` |
-| `authz.manage` | يدير الأدوار وصلاحياتها، وأدوار المناصب، والمنح المباشرة | المالك بس | `POST /api/v1/authz/grants`<br>`POST /api/v1/authz/grants/{id}/revoke`<br>`POST /api/v1/authz/position-roles`<br>`POST /api/v1/authz/position-roles/{id}/withdraw`<br>`POST /api/v1/authz/roles`<br>`POST /api/v1/authz/roles/{id}/active`<br>`POST /api/v1/authz/roles/{id}/permissions` |
+| `authz.manage` | يدير الأدوار وصلاحياتها، وأدوار المناصب، والمنح المباشرة | المالك بس | `POST /api/v1/authz/grants`<br>`POST /api/v1/authz/grants/{id}/revoke`<br>`POST /api/v1/authz/position-roles`<br>`POST /api/v1/authz/position-roles/{id}/withdraw`<br>`POST /api/v1/authz/roles`<br>`POST /api/v1/authz/roles/{id}/active`<br>`POST /api/v1/authz/roles/{id}/permissions`<br>`POST /api/v1/authz/roles/{id}/window` |
 | `authz.my_capabilities` | يشوف صلاحياته هو ونطاقها | سجلاته هو | `GET /api/v1/me/capabilities` |
 
 | الصفحة | المسار | الفعل | الملف |

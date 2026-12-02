@@ -123,3 +123,43 @@ CREATE FUNCTION org_subtree(root uuid) RETURNS TABLE (id uuid) LANGUAGE sql STAB
 $$;
 `})
 }
+
+func init() {
+	// (لوفي 12-02) نافذة وقت على الدور: الدور يعطي صلاحياته بس بهاي الساعات والأيام (توقيت بغداد).
+	// مثل «منسق مسائي». بلا نافذة = طول الوقت. النافذة تگدر تعبر نص الليل (من 22:00 لـ06:00).
+	// الأيام bitmask: الأحد=1، الاثنين=2، … السبت=64. NULL = كل الأيام.
+	db.Register(db.Migration{Version: 14, App: "authz", Name: "role_time_window", SQL: `
+ALTER TABLE authz_roles
+	ADD COLUMN window_from smallint CHECK (window_from BETWEEN 0 AND 1439),
+	ADD COLUMN window_to   smallint CHECK (window_to BETWEEN 1 AND 1440),
+	ADD COLUMN window_days smallint CHECK (window_days BETWEEN 1 AND 127),
+	ADD CONSTRAINT authz_roles_window CHECK ((window_from IS NULL) = (window_to IS NULL) AND (window_from IS NULL OR window_from <> window_to)),
+	ADD CONSTRAINT authz_roles_window_days CHECK (window_days IS NULL OR window_from IS NOT NULL);
+
+-- المنح الحية ترجع نافذة دورها، والمحرك يفحص الساعة (الـSQL يعرف اليوم بس، مو الساعة)
+DROP FUNCTION authz_live_grants(uuid, date);
+CREATE FUNCTION authz_live_grants(acc uuid, d date)
+RETURNS TABLE (action text, scope_type text, unit_id uuid, source text, position_id uuid, rank integer,
+	window_from smallint, window_to smallint, window_days smallint)
+LANGUAGE sql STABLE AS $$
+	SELECT rp.action, pr.scope_type, ea.unit_id, 'position', p.id, p.authority_rank, r.window_from, r.window_to, r.window_days
+	FROM org_effective_assignments(d) ea
+	JOIN org_positions p ON p.id = ea.position_id
+	JOIN org_position_kinds k ON k.code = p.kind_code AND k.active
+	JOIN authz_position_roles pr ON pr.active AND (pr.position_id = p.id OR pr.kind_code = p.kind_code)
+	JOIN authz_roles r ON r.id = pr.role_id AND r.active
+	JOIN authz_role_permissions rp ON rp.role_id = r.id AND rp.active
+	WHERE ea.account_id = acc
+	UNION ALL
+	SELECT rp.action, g.scope_type, g.unit_id, 'direct', NULL, NULL, r.window_from, r.window_to, r.window_days
+	FROM authz_role_grants g
+	JOIN accounts ac ON ac.id = g.account_id AND ac.active
+	JOIN authz_roles r ON r.id = g.role_id AND r.active
+	JOIN authz_role_permissions rp ON rp.role_id = r.id AND rp.active
+	LEFT JOIN org_units u ON u.id = g.unit_id
+	LEFT JOIN org_structure_versions v ON v.id = u.version_id
+	WHERE g.account_id = acc AND g.active AND g.start_date <= d AND (g.end_date IS NULL OR g.end_date >= d)
+	  AND (g.unit_id IS NULL OR (u.active AND v.status = 'active'))
+$$;
+`})
+}

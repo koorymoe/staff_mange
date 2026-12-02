@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 	"time"
@@ -68,10 +69,42 @@ type Role struct {
 	Description *string  `json:"description"`
 	Active      bool     `json:"active"`
 	Actions     []string `json:"actions"`
+	Window      *Window  `json:"window"` // null = طول الوقت
+}
+
+// Window نافذة وقت الدور بتوقيت بغداد. To قبل From = تعبر نص الليل. Days: 0=الأحد … 6=السبت، فاضي = كل الأيام.
+type Window struct {
+	From string `json:"from"` // "08:00"
+	To   string `json:"to"`   // "16:00" — "24:00" = نص الليل
+	Days []int  `json:"days"`
+}
+
+func hhmm(m int) string { return fmt.Sprintf("%02d:%02d", m/60, m%60) }
+
+func parseHHMM(v string, max int) (int, bool) {
+	var h, m int
+	if n, err := fmt.Sscanf(v, "%d:%d", &h, &m); err != nil || n != 2 || len(v) != 5 || m < 0 || m > 59 || h < 0 {
+		return 0, false
+	}
+	t := h*60 + m
+	return t, t <= max
+}
+
+func windowOf(from, to, days sql.NullInt16) *Window {
+	if !from.Valid {
+		return nil
+	}
+	w := &Window{From: hhmm(int(from.Int16)), To: hhmm(int(to.Int16)), Days: []int{}}
+	for d := 0; d < 7; d++ {
+		if days.Valid && days.Int16&(1<<d) != 0 {
+			w.Days = append(w.Days, d)
+		}
+	}
+	return w
 }
 
 func (s *Service) Roles(ctx context.Context) ([]Role, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT r.id, r.code, r.name_ar, r.description, r.active,
+	rows, err := s.DB.QueryContext(ctx, `SELECT r.id, r.code, r.name_ar, r.description, r.active, r.window_from, r.window_to, r.window_days,
 		COALESCE(array_to_string(array_agg(rp.action ORDER BY rp.action) FILTER (WHERE rp.active), ','), '')
 		FROM authz_roles r LEFT JOIN authz_role_permissions rp ON rp.role_id = r.id
 		GROUP BY r.id ORDER BY r.active DESC, r.name_ar`)
@@ -83,9 +116,11 @@ func (s *Service) Roles(ctx context.Context) ([]Role, error) {
 	for rows.Next() {
 		var r Role
 		var acts string
-		if err := rows.Scan(&r.ID, &r.Code, &r.NameAr, &r.Description, &r.Active, &acts); err != nil {
+		var from, to, days sql.NullInt16
+		if err := rows.Scan(&r.ID, &r.Code, &r.NameAr, &r.Description, &r.Active, &from, &to, &days, &acts); err != nil {
 			return nil, err
 		}
+		r.Window = windowOf(from, to, days)
 		r.Actions = []string{}
 		if acts != "" {
 			r.Actions = strings.Split(acts, ",")
@@ -163,6 +198,52 @@ func (s *Service) SetPermission(ctx context.Context, by core.Actor, roleID, acti
 		return err
 	}
 	if err := rec(ctx, tx, by, "authz_role", roleID, map[string]any{"action": action, "granted": grant}, ""); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// SetRoleWindow يحط نافذة وقت على الدور (أو يشيلها لو w = nil). يمس كل اللي عدهم الدور فوراً.
+func (s *Service) SetRoleWindow(ctx context.Context, by core.Actor, roleID string, w *Window) error {
+	var from, to, days any
+	if w != nil {
+		f, ok1 := parseHHMM(w.From, 1439)
+		t, ok2 := parseHHMM(w.To, 1440)
+		if !ok1 || !ok2 || t == 0 {
+			return uerr{Msg: "الوقت بصيغة 08:00 (النهاية لحد 24:00)"}
+		}
+		if f == t {
+			return uerr{Msg: "البداية والنهاية نفس الوقت — شيل النافذة إذا تريده طول الوقت"}
+		}
+		mask := 0
+		for _, d := range w.Days {
+			if d < 0 || d > 6 {
+				return uerr{Msg: "الأيام من 0 (الأحد) لـ6 (السبت)"}
+			}
+			mask |= 1 << d
+		}
+		from, to = f, t
+		if mask != 0 && mask != 127 {
+			days = mask
+		}
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var of, ot, od sql.NullInt16
+	err = tx.QueryRowContext(ctx, `SELECT window_from, window_to, window_days FROM authz_roles WHERE id::text = $1 FOR UPDATE`, roleID).Scan(&of, &ot, &od)
+	if errors.Is(err, sql.ErrNoRows) {
+		return errNoRole
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE authz_roles SET window_from = $2, window_to = $3, window_days = $4 WHERE id = $1`, roleID, from, to, days); err != nil {
+		return err
+	}
+	if err := rec(ctx, tx, by, "authz_role", roleID, map[string]any{"window": []any{windowOf(of, ot, od), w}}, ""); err != nil {
 		return err
 	}
 	return tx.Commit()
