@@ -114,7 +114,7 @@ export interface DirectGrant {
   reason: string
 }
 export interface Division { code: string; level: number; parentCode: string | null; nameAr: string; nameEn: string }
-export interface Locality { id: string; divisionCode: string; nameAr: string; active: boolean }
+export interface Locality { id: string; divisionCode: string; nameAr: string; active: boolean; reason?: string | null }
 
 export const SCOPE_LABEL: Record<string, string> = {
   global: 'الشركة كلها',

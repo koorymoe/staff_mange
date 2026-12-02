@@ -2,6 +2,7 @@ package geo_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"alamani/internal/apps/geo"
@@ -70,14 +71,37 @@ func TestDivisionsAndLocalities(t *testing.T) {
 		}
 	}
 
-	// ── الإيقاف: المنطقة الموقوفة تختفي وما تنقبل بعنوان، والقاعدة ما تحذف ──
-	e.Expect(O, 404, "POST", "/api/v1/geo/localities/not-a-uuid/active", map[string]bool{"active": false}, "رقم غلط")
-	e.Must(O, 200, "POST", "/api/v1/geo/localities/"+loc+"/active", map[string]bool{"active": false})
+	// ── الإيقاف بسبب: تختفي من الاختيار وما تنقبل بعنوان، بس الإدارة تشوفها وترجعها ──
+	stop := func(want int, id string, body map[string]any, why string) {
+		t.Helper()
+		e.Expect(O, want, "POST", "/api/v1/geo/localities/"+id+"/active", body, why)
+	}
+	stop(404, "not-a-uuid", map[string]any{"active": false, "reason": "تجربة"}, "رقم غلط")
+	stop(400, loc, map[string]any{"active": false}, "إيقاف بلا سبب")
+	stop(400, loc, map[string]any{"active": true}, "ترجيع منطقة فعالة")
+	stop(200, loc, map[string]any{"active": false, "reason": "انضمت لحي ثاني"}, "إيقاف بسبب")
+	stop(400, loc, map[string]any{"active": false, "reason": "مرة ثانية"}, "إيقاف الموقوفة")
 	if l := e.Must(tok, 200, "GET", "/api/v1/geo/localities?division="+karkh, nil)["list"].([]any); len(l) != 0 {
-		t.Error("الموقوفة بعدها تطلع")
+		t.Error("الموقوفة بعدها تطلع بالاختيار")
 	}
 	if check(geo.Address{GovernorateCode: bgd, DistrictCode: karkh, LocalityID: loc}) == nil {
 		t.Error("منطقة موقوفة انقبلت بعنوان")
+	}
+	e.Expect(tok, 404, "GET", "/api/v1/geo/localities/manage?division="+karkh, nil, "موظف بلا صلاحية يشوف الموقوفة")
+	ml := e.Must(O, 200, "GET", "/api/v1/geo/localities/manage?division="+karkh, nil)["list"].([]any)
+	if len(ml) != 1 || ml[0].(map[string]any)["active"] != false || ml[0].(map[string]any)["reason"] != "انضمت لحي ثاني" {
+		t.Errorf("الإدارة لازم تشوف الموقوفة ويا سببها: %v", ml)
+	}
+	_, out := e.Call(O, "POST", "/api/v1/geo/localities", map[string]string{"divisionCode": karkh, "nameAr": "حي الجامعة"})
+	if msg, _ := out["error"].(string); msg == "" || !strings.Contains(msg, "رجّعها") {
+		t.Errorf("إضافة اسم موقوف لازم تگول رجّعها: %v", out)
+	}
+	stop(200, loc, map[string]any{"active": true}, "ترجيع")
+	if l := e.Must(tok, 200, "GET", "/api/v1/geo/localities?division="+karkh, nil)["list"].([]any); len(l) != 1 {
+		t.Error("بعد الترجيع ما رجعت")
+	}
+	if _, err := e.DB.Exec(`UPDATE geo_localities SET active = false WHERE id = $1`, loc); err == nil {
+		t.Error("القاعدة قبلت إيقاف بلا سبب")
 	}
 	for _, bad := range []string{`DELETE FROM geo_localities`, `DELETE FROM geo_divisions WHERE code = '` + karkh + `'`} {
 		if _, err := e.DB.Exec(bad); err == nil {
@@ -86,7 +110,7 @@ func TestDivisionsAndLocalities(t *testing.T) {
 	}
 	var n int
 	e.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE action = 'geo.manage_localities' AND outcome = 'ok'`).Scan(&n)
-	if n != 2 {
-		t.Errorf("سجل المناطق %d (المتوقع 2: إضافة وإيقاف)", n)
+	if n != 3 {
+		t.Errorf("سجل المناطق %d (المتوقع 3: إضافة وإيقاف وترجيع)", n)
 	}
 }

@@ -77,7 +77,7 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `geo.manage_localities` | يضيف منطقة (حي) تحت قضاء أو ناحية، أو يوقفها | منحة الشركة كلها | `POST /api/v1/geo/localities`<br>`POST /api/v1/geo/localities/{id}/active` |
+| `geo.manage_localities` | يضيف منطقة (حي) تحت قضاء أو ناحية، أو يوقفها | منحة الشركة كلها | `GET /api/v1/geo/localities/manage`<br>`POST /api/v1/geo/localities`<br>`POST /api/v1/geo/localities/{id}/active` |
 | `geo.view` | يشوف المحافظات والأقضية والنواحي والمناطق (بيانات مرجعية) | أي داخل | `GET /api/v1/geo/divisions`<br>`GET /api/v1/geo/localities` |
 
 | الصفحة | المسار | الفعل | الملف |

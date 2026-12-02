@@ -100,6 +100,21 @@ $$;
 `})
 }
 
+func init() {
+	// (لوفي 12-02) الإيقاف صار بسبب ومنو ومتى، مثل كل التطبيقات. الموقوفة قبل هذا ينكتب سببها «قبل ما يصير السبب إجباري».
+	db.Register(db.Migration{Version: 13, App: "geo", Name: "locality_deactivation_reason", SQL: `
+ALTER TABLE geo_localities
+	ADD COLUMN deactivated_at timestamptz,
+	ADD COLUMN deactivated_by uuid REFERENCES accounts(id),
+	ADD COLUMN reason text;
+UPDATE geo_localities SET deactivated_at = now(), reason = 'أوقفت قبل ما يصير السبب إجباري' WHERE NOT active;
+ALTER TABLE geo_localities ADD CONSTRAINT geo_localities_deactivation
+	CHECK (active OR (deactivated_at IS NOT NULL AND length(btrim(reason)) >= 3));
+ALTER TABLE geo_localities ADD CONSTRAINT geo_localities_active_clean
+	CHECK (NOT active OR (deactivated_at IS NULL AND deactivated_by IS NULL AND reason IS NULL));
+`})
+}
+
 var (
 	ActView   = core.Define(core.ActionDef{Code: "geo.view", LabelAr: "يشوف المحافظات والأقضية والنواحي والمناطق (بيانات مرجعية)", Kinds: []core.Kind{core.Staff, core.Customer, core.Agent, core.Partner}, Authenticated: true})
 	ActManage = core.Define(core.ActionDef{Code: "geo.manage_localities", LabelAr: "يضيف منطقة (حي) تحت قضاء أو ناحية، أو يوقفها", GlobalOnly: true})
@@ -114,10 +129,11 @@ type Division struct {
 }
 
 type Locality struct {
-	ID           string `json:"id"`
-	DivisionCode string `json:"divisionCode"`
-	NameAr       string `json:"nameAr"`
-	Active       bool   `json:"active"`
+	ID           string  `json:"id"`
+	DivisionCode string  `json:"divisionCode"`
+	NameAr       string  `json:"nameAr"`
+	Active       bool    `json:"active"`
+	Reason       *string `json:"reason,omitempty"` // سبب الإيقاف (لشاشة الإدارة بس)
 }
 
 type Service struct{ DB *sql.DB }
@@ -144,8 +160,13 @@ func (s *Service) Divisions(ctx context.Context, parent string) ([]Division, err
 	return out, rows.Err()
 }
 
-func (s *Service) Localities(ctx context.Context, division string) ([]Locality, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT id, division_code, name_ar, active FROM geo_localities WHERE division_code = $1 AND active ORDER BY name_ar`, division)
+// Localities مناطق قضاء أو ناحية. all = ويا الموقوفة (لشاشة الإدارة، حتى ترجعها).
+func (s *Service) Localities(ctx context.Context, division string, all bool) ([]Locality, error) {
+	q := `SELECT id, division_code, name_ar, active, reason FROM geo_localities WHERE division_code = $1`
+	if !all {
+		q += ` AND active`
+	}
+	rows, err := s.DB.QueryContext(ctx, q+` ORDER BY active DESC, name_ar`, division)
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +174,7 @@ func (s *Service) Localities(ctx context.Context, division string) ([]Locality, 
 	out := []Locality{}
 	for rows.Next() {
 		var l Locality
-		if err := rows.Scan(&l.ID, &l.DivisionCode, &l.NameAr, &l.Active); err != nil {
+		if err := rows.Scan(&l.ID, &l.DivisionCode, &l.NameAr, &l.Active, &l.Reason); err != nil {
 			return nil, err
 		}
 		out = append(out, l)
@@ -176,6 +197,11 @@ func (s *Service) AddLocality(ctx context.Context, by core.Actor, division, name
 		m := err.Error()
 		switch {
 		case strings.Contains(m, "geo_localities_division_code_name_ar_key"):
+			var active bool
+			s.DB.QueryRowContext(ctx, `SELECT active FROM geo_localities WHERE division_code = $1 AND name_ar = $2`, division, name).Scan(&active)
+			if !active {
+				return "", httpx.UserError{Msg: "المنطقة موجودة بس موقوفة — رجّعها بدل ما تضيفها"}
+			}
 			return "", httpx.UserError{Msg: "المنطقة موجودة بنفس القضاء/الناحية"}
 		case strings.Contains(m, "قضاء أو ناحية"), strings.Contains(m, "division_code_fkey"):
 			return "", httpx.UserError{Msg: "المنطقة تنضاف تحت قضاء أو ناحية"}
@@ -188,20 +214,39 @@ func (s *Service) AddLocality(ctx context.Context, by core.Actor, division, name
 	return id, tx.Commit()
 }
 
-func (s *Service) SetLocalityActive(ctx context.Context, by core.Actor, id string, active bool) error {
+// SetLocalityActive يوقف (بسبب إجباري) أو يرجّع منطقة. الإيقاف ما يمس العناوين القديمة —
+// بس المنطقة ما تنقبل بعنوان جديد.
+func (s *Service) SetLocalityActive(ctx context.Context, by core.Actor, id string, active bool, reason string) error {
+	reason = strings.TrimSpace(reason)
+	if !active && utf8.RuneCountInString(reason) < 3 {
+		return httpx.UserError{Msg: "اكتب سبب الإيقاف"}
+	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	res, err := tx.ExecContext(ctx, `UPDATE geo_localities SET active = $2 WHERE id::text = $1`, id, active)
+	var was bool
+	err = tx.QueryRowContext(ctx, `SELECT active FROM geo_localities WHERE id::text = $1 FOR UPDATE`, id).Scan(&was)
+	if errors.Is(err, sql.ErrNoRows) {
+		return httpx.NotFound{Msg: "المنطقة مو موجودة"}
+	}
 	if err != nil {
 		return err
 	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return httpx.NotFound{Msg: "المنطقة مو موجودة"}
+	if was == active {
+		return httpx.UserError{Msg: map[bool]string{true: "المنطقة فعالة أصلاً", false: "المنطقة موقوفة أصلاً"}[active]}
 	}
-	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActManage, TargetType: "geo_locality", TargetID: id, Changes: map[string]bool{"active": active}})); err != nil {
+	if active {
+		_, err = tx.ExecContext(ctx, `UPDATE geo_localities SET active = true, deactivated_at = NULL, deactivated_by = NULL, reason = NULL WHERE id = $1`, id)
+	} else {
+		_, err = tx.ExecContext(ctx, `UPDATE geo_localities SET active = false, deactivated_at = now(), deactivated_by = $2, reason = $3 WHERE id = $1`, id, by.ID, reason)
+	}
+	if err != nil {
+		return err
+	}
+	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActManage, TargetType: "geo_locality", TargetID: id,
+		Changes: map[string]any{"active": []bool{was, active}}, Reason: reason})); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -252,7 +297,11 @@ func Mount(rt *core.Router, s *Service) {
 		reply(w, err, d)
 	})
 	rt.Handle("GET /api/v1/geo/localities", ActView, func(w http.ResponseWriter, r *http.Request) {
-		l, err := s.Localities(r.Context(), r.URL.Query().Get("division"))
+		l, err := s.Localities(r.Context(), r.URL.Query().Get("division"), false)
+		reply(w, err, l)
+	})
+	rt.Handle("GET /api/v1/geo/localities/manage", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		l, err := s.Localities(r.Context(), r.URL.Query().Get("division"), true)
 		reply(w, err, l)
 	})
 	rt.Handle("POST /api/v1/geo/localities", ActManage, func(w http.ResponseWriter, r *http.Request) {
@@ -273,13 +322,14 @@ func Mount(rt *core.Router, s *Service) {
 	})
 	rt.Handle("POST /api/v1/geo/localities/{id}/active", ActManage, func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
-			Active bool `json:"active"`
+			Active bool   `json:"active"`
+			Reason string `json:"reason"`
 		}
 		if err := httpx.Decode(r, &in); err != nil {
 			httpx.Error(w, 400, err.Error())
 			return
 		}
-		reply(w, s.SetLocalityActive(r.Context(), core.ActorFrom(r.Context()), r.PathValue("id"), in.Active), map[string]bool{"ok": true})
+		reply(w, s.SetLocalityActive(r.Context(), core.ActorFrom(r.Context()), r.PathValue("id"), in.Active, in.Reason), map[string]bool{"ok": true})
 	})
 }
 
