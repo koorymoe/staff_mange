@@ -194,7 +194,7 @@ func (s *Service) SetLocalityActive(ctx context.Context, by core.Actor, id strin
 		return err
 	}
 	defer tx.Rollback()
-	res, err := tx.ExecContext(ctx, `UPDATE geo_localities SET active = $2 WHERE id = $1`, id, active)
+	res, err := tx.ExecContext(ctx, `UPDATE geo_localities SET active = $2 WHERE id::text = $1`, id, active)
 	if err != nil {
 		return err
 	}
