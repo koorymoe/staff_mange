@@ -39,6 +39,8 @@ export const PAGES: PageDef[] = [
   { path: '/admin/paths', label: 'مسارات الموافقة', icon: '🧭', section: 'admin', order: 86, action: 'workflow.manage_paths' },
   { path: '/admin/attendance', label: 'الدوام', icon: '🕘', section: 'admin', order: 40, action: 'attendance.view' },
   { path: '/admin/attendance-calendar', label: 'العطل وشبكة الشركة', icon: '📅', section: 'admin', order: 41, action: 'attendance.manage_calendar' },
+  { path: '/admin/leaves', label: 'الإجازات', icon: '🏖️', section: 'admin', order: 42, action: 'leaves.view' },
+  { path: '/admin/leave-settings', label: 'إعدادات الإجازات', icon: '🗂️', section: 'admin', order: 43, action: 'leaves.manage' },
 ]
 
 export const pagesFor = (can: (a: string) => boolean) => PAGES.filter((p) => can(p.action))

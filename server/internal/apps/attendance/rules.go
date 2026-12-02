@@ -42,12 +42,19 @@ type Schedule struct {
 
 // DayInput كل اللي يحتاجه حساب يوم.
 type DayInput struct {
-	Date     time.Time // التاريخ (بتوقيت بغداد، الساعة صفر)
-	Schedule *Schedule // nil = بلا جدول
-	Holiday  string    // اسم العطلة الرسمية (فاضي = مو عطلة)
-	Leave    string    // نوع الإجازة المعتمدة (فاضي = ماكو)
+	Date     time.Time   // التاريخ (بتوقيت بغداد، الساعة صفر)
+	Schedule *Schedule   // nil = بلا جدول
+	Holiday  string      // اسم العطلة الرسمية (فاضي = مو عطلة)
+	Leave    string      // نوع الإجازة المعتمدة ليوم كامل (فاضي = ماكو)
+	Hours    *LeaveHours // ٦.٦ إجازة زمنية (ساعات) بهاليوم
 	CheckIn  *time.Time
 	Now      time.Time
+}
+
+// LeaveHours إجازة زمنية: من دقيقة لدقيقة (من نص الليل).
+type LeaveHours struct {
+	Name     string
+	From, To int
 }
 
 type Day struct {
@@ -70,6 +77,9 @@ func at(d time.Time, m int) time.Time {
 // Compute يحسب يوم واحد حسب القواعد.
 func Compute(in DayInput) Day {
 	d := Day{Date: clock.Format(in.Date), CheckIn: in.CheckIn, Holiday: in.Holiday, Leave: in.Leave}
+	if in.Hours != nil && in.Leave == "" {
+		d.Leave = in.Hours.Name + " (ساعات)"
+	}
 	today := clock.Day(in.Now)
 	future := in.Date.After(today)
 	sc := in.Schedule
@@ -122,7 +132,12 @@ func Compute(in DayInput) Day {
 			d.Status = StFree
 		}
 	case in.CheckIn != nil: // ٣.١ سماحية نص ساعة، ٣.٣ بعدها التأخير من وقت الدوام
-		start := at(in.Date, sc.Start)
+		begin := sc.Start
+		// ٦.٦ الإجازة الزمنية اللي تغطي بداية الدوام: الدوام يبدي من نهايتها (ساعاتها مو تأخير)
+		if h := in.Hours; h != nil && h.From <= sc.Start+GraceMin && h.To > begin {
+			begin = h.To
+		}
+		start := at(in.Date, begin)
 		late := int(in.CheckIn.Sub(start).Minutes())
 		if late > GraceMin {
 			d.Status, d.LateMin = StLate, late

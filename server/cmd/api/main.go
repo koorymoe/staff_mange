@@ -17,6 +17,7 @@ import (
 	"alamani/internal/apps/authz"
 	"alamani/internal/apps/files"
 	"alamani/internal/apps/geo"
+	"alamani/internal/apps/leaves"
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/org"
 	"alamani/internal/apps/profile"
@@ -41,13 +42,17 @@ type App struct {
 	Settings   *settings.Service
 	Workflow   *workflow.Service
 	Attendance *attendance.Service
+	Leaves     *leaves.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
 	eng := authz.NewEngine(conn)
 	o := org.New(conn)
 	o.Guard = eng // التعيين بالمناصب: النطاق والرتبة من المحرك
-	return &App{Accounts: accounts.New(conn), Org: o, Engine: eng, Authz: authz.New(conn, eng), Geo: &geo.Service{DB: conn}, Profile: profile.New(conn, eng), Notify: notifications.NewService(conn), Files: files.New(conn, filesDir), Settings: &settings.Service{DB: conn}, Workflow: workflow.New(conn), Attendance: attendance.New(conn)}
+	app := &App{Accounts: accounts.New(conn), Org: o, Engine: eng, Authz: authz.New(conn, eng), Geo: &geo.Service{DB: conn}, Profile: profile.New(conn, eng), Notify: notifications.NewService(conn), Files: files.New(conn, filesDir), Settings: &settings.Service{DB: conn}, Workflow: workflow.New(conn), Attendance: attendance.New(conn)}
+	app.Leaves = leaves.New(conn, app.Workflow)
+	app.Attendance.Leaves = app.Leaves // الدوام ياخذ الإجازات المعتمدة من تطبيقها
+	return app
 }
 
 // mount كل التطبيقات بمكان واحد — التطبيق الجديد ينضاف هنا بسطر.
@@ -62,6 +67,7 @@ func mount(rt *core.Router, app *App) {
 	settings.Mount(rt, app.Settings)
 	workflow.Mount(rt, app.Workflow)
 	attendance.Mount(rt, app.Attendance)
+	leaves.Mount(rt, app.Leaves)
 }
 
 func main() {

@@ -25,6 +25,8 @@ import Paths from './admin/Paths'
 import Attendance from './admin/Attendance'
 import AttendanceCalendar from './admin/AttendanceCalendar'
 import MyAttendance from './pages/MyAttendance'
+import Leaves from './admin/Leaves'
+import LeaveSettings from './admin/LeaveSettings'
 import Approvals from './pages/Approvals'
 
 const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
@@ -46,6 +48,8 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/attendance': Attendance,
   '/admin/attendance-calendar': AttendanceCalendar,
   '/me/attendance': MyAttendance,
+  '/admin/leaves': Leaves,
+  '/admin/leave-settings': LeaveSettings,
   '/me/approvals': Approvals,
 }
 

@@ -203,6 +203,7 @@ func nz(s string) any {
 
 type row struct {
 	ID, Flow, Unit, Title, RequestedBy, Status string
+	SubjectType, SubjectID                     string
 	Link                                       sql.NullString
 	Amount                                     sql.NullInt64
 	StepNo                                     int
@@ -298,6 +299,9 @@ type Start struct {
 	Title       string
 	Link        string
 	Amount      *int64
+	// For صاحب الطلب لو المسؤول يفتحه بالنيابة (مثلاً إجازة موظف تلفونه مطفي). فاضي = اللي يفتحه.
+	// السلسلة والمسار ومنع الموافقة على طلبك كلها على صاحب الطلب.
+	For string
 	// Path رمز مسار مرسوم (مثلاً leave_default). فاضي = السلسلة التلقائية. رمز بلا نسخة منشورة = خطأ (ما نرجع للسلسلة بصمت).
 	Path string
 }
@@ -311,6 +315,17 @@ func (s *Service) Open(ctx context.Context, tx *sql.Tx, by core.Actor, in Start)
 	}
 	if by.Kind != core.Staff || by.ID == "" {
 		return "", "", uerr{Msg: "طلبات الموافقة للموظفين بس"}
+	}
+	requester := by.ID
+	if in.For != "" && in.For != by.ID {
+		var ok bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE id::text = $1 AND kind = 'staff' AND active)`, in.For).Scan(&ok); err != nil {
+			return "", "", err
+		}
+		if !ok {
+			return "", "", uerr{Msg: "صاحب الطلب لازم موظف فعال"}
+		}
+		requester = in.For
 	}
 	in.Title = strings.TrimSpace(in.Title)
 	if n := utf8.RuneCountInString(in.Title); n < 2 || n > 160 {
@@ -342,7 +357,7 @@ func (s *Service) Open(ctx context.Context, tx *sql.Tx, by core.Actor, in Start)
 	}
 	err = tx.QueryRowContext(ctx, `INSERT INTO workflow_requests (flow, subject_type, subject_id, unit_id, title, link, amount, requested_by, definition_id, def_step)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
-		in.Flow, in.SubjectType, in.SubjectID, in.UnitID, in.Title, nz(in.Link), in.Amount, by.ID, defID, defStep).Scan(&id)
+		in.Flow, in.SubjectType, in.SubjectID, in.UnitID, in.Title, nz(in.Link), in.Amount, requester, defID, defStep).Scan(&id)
 	if err != nil {
 		if strings.Contains(err.Error(), "workflow_one_open") {
 			return "", "", uerr{Msg: "اكو طلب مفتوح على نفس الشي — انتظر قراره أو اسحبه"}
@@ -353,10 +368,11 @@ func (s *Service) Open(ctx context.Context, tx *sql.Tx, by core.Actor, in Start)
 		return "", "", err
 	}
 	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActMine, TargetType: "workflow_request", TargetID: id,
-		Changes: map[string]any{"opened": in.Flow, "path": in.Path, "subject": in.SubjectType + ":" + in.SubjectID, "unit": in.UnitID, "amount": in.Amount}})); err != nil {
+		Changes: map[string]any{"opened": in.Flow, "path": in.Path, "for": requester, "subject": in.SubjectType + ":" + in.SubjectID, "unit": in.UnitID, "amount": in.Amount}})); err != nil {
 		return "", "", err
 	}
-	r := row{ID: id, Flow: in.Flow, Unit: in.UnitID, Title: in.Title, RequestedBy: by.ID, Status: "pending", StepNo: 1}
+	r := row{ID: id, Flow: in.Flow, Unit: in.UnitID, Title: in.Title, RequestedBy: requester, Status: "pending", StepNo: 1,
+		SubjectType: in.SubjectType, SubjectID: in.SubjectID}
 	if in.Amount != nil {
 		r.Amount = sql.NullInt64{Int64: *in.Amount, Valid: true}
 	}
@@ -367,7 +383,7 @@ func (s *Service) Open(ctx context.Context, tx *sql.Tx, by core.Actor, in Start)
 		r.Def, r.DefStep = sql.NullString{String: path.ID, Valid: true}, 1
 		return id, "pending", s.openStep(ctx, tx, r, path.Steps, 1, by.ID)
 	}
-	cand, err := s.first(ctx, tx, by.ID, in.UnitID)
+	cand, err := s.first(ctx, tx, requester, in.UnitID)
 	if err != nil {
 		return "", "", err
 	}
@@ -400,7 +416,8 @@ func (s *Service) close(ctx context.Context, tx *sql.Tx, by core.Actor, r row, f
 }
 
 func publicOf(r row) Request {
-	out := Request{ID: r.ID, Flow: r.Flow, UnitID: r.Unit, Title: r.Title, RequestedBy: r.RequestedBy, Status: r.Status, StepNo: r.StepNo}
+	out := Request{ID: r.ID, Flow: r.Flow, UnitID: r.Unit, Title: r.Title, RequestedBy: r.RequestedBy, Status: r.Status, StepNo: r.StepNo,
+		SubjectType: r.SubjectType, SubjectID: r.SubjectID}
 	if r.Amount.Valid {
 		v := r.Amount.Int64
 		out.Amount = &v
@@ -416,6 +433,7 @@ func lock(ctx context.Context, tx *sql.Tx, id string) (row, string, string, erro
 		FROM workflow_requests WHERE id::text = $1 FOR UPDATE`, id).
 		Scan(&r.ID, &r.Flow, &r.Unit, &r.Title, &r.Link, &r.Amount, &r.RequestedBy, &r.Status, &r.StepNo, &r.StepPos, &st, &sid, &r.Def, &ds)
 	r.DefStep = int(ds.Int64)
+	r.SubjectType, r.SubjectID = st, sid
 	if errors.Is(err, sql.ErrNoRows) {
 		return r, "", "", errNotYours
 	}

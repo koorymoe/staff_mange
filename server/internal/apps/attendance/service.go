@@ -21,6 +21,13 @@ import (
 type Service struct {
 	DB  *sql.DB
 	Now func() time.Time
+	// Leaves مصدر الإجازات المعتمدة (تطبيق leaves يربطه بـmain) — الدوام ما يعرف جداول الإجازات.
+	Leaves LeaveSource
+}
+
+// LeaveSource الإجازات المعتمدة لموظف بفترة: يوم كامل (اسم النوع) وزمنية (ساعات) بالتاريخ "2026-12-01".
+type LeaveSource interface {
+	LeaveDays(ctx context.Context, accountID string, from, to time.Time) (full map[string]string, hours map[string]LeaveHours, err error)
 }
 
 func New(db *sql.DB) *Service { return &Service{DB: db, Now: time.Now} }
@@ -140,10 +147,20 @@ func (s *Service) Month(ctx context.Context, accountID, month string) (MonthView
 		checks[clock.Format(d)] = t
 	}
 	rows.Close()
+	full, hours := map[string]string{}, map[string]LeaveHours{}
+	if s.Leaves != nil {
+		if full, hours, err = s.Leaves.LeaveDays(ctx, accountID, from, to); err != nil {
+			return MonthView{}, err
+		}
+	}
 	now := s.now()
 	v := MonthView{Month: from.Format("2006-01"), Days: []Day{}}
 	for d := from; !d.After(to); d = d.AddDate(0, 0, 1) {
-		in := DayInput{Date: d, Schedule: scheduleOn(scs, d), Holiday: hol[clock.Format(d)], Now: now}
+		key := clock.Format(d)
+		in := DayInput{Date: d, Schedule: scheduleOn(scs, d), Holiday: hol[key], Leave: full[key], Now: now}
+		if h, ok := hours[key]; ok {
+			in.Hours = &h
+		}
 		if t, ok := checks[clock.Format(d)]; ok {
 			in.CheckIn = &t
 		}

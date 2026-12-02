@@ -19,6 +19,7 @@
 | [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 4 | 3 | 5 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
+| [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 1 | 5 | 1 |
@@ -102,6 +103,22 @@
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | المناطق | `/admin/localities` | `geo.manage_localities` | `web/src/admin/Localities.tsx` |
+
+## leaves
+- **المجلد:** `server/internal/apps/leaves/` — القواعد بـ`README.md`
+- **الجداول:** `leave_types` · `leave_rules` · `leave_requests` · `leave_balance_entries`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `leaves.manage` | يدير الإجازات: الأنواع وقواعدها، ومسار كل نوع، والأرصدة | منحة الشركة كلها | `GET /api/v1/leaves/balances`<br>`GET /api/v1/leaves/types`<br>`GET /api/v1/leaves/types/{id}/rules`<br>`POST /api/v1/leaves/balances`<br>`POST /api/v1/leaves/rules/{id}/stop`<br>`POST /api/v1/leaves/types`<br>`POST /api/v1/leaves/types/{id}/active`<br>`POST /api/v1/leaves/types/{id}/rules`<br>`PUT /api/v1/leaves/types/{id}` |
+| `leaves.my` | يطلب إجازته ويتابعها ويسحبها، ويشوف رصيده | سجلاته هو | `GET /api/v1/me/leaves`<br>`POST /api/v1/me/leaves`<br>`POST /api/v1/me/leaves/{id}/withdraw` |
+| `leaves.request_for` | يقدّم إجازة بالنيابة عن موظف بوحداته (مثلاً تلفونه مطفي) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/leaves/for/types`<br>`POST /api/v1/leaves/for/{account}` |
+| `leaves.view` | يشوف إجازات الموظفين بوحداته (بلا موافقة — الموافقة من المسار) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/leaves` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| الإجازات | `/admin/leaves` | `leaves.view` | `web/src/admin/Leaves.tsx` |
+| إعدادات الإجازات | `/admin/leave-settings` | `leaves.manage` | `web/src/admin/LeaveSettings.tsx` |
 
 ## notifications
 - **المجلد:** `server/internal/apps/notifications/` — القواعد بـ`README.md`

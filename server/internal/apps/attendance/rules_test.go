@@ -147,3 +147,18 @@ func TestDayIsBaghdadDate(t *testing.T) {
 		t.Fatal(clock.Format(mon))
 	}
 }
+
+func TestRule_6_6_HourlyLeaveIsNotLateness(t *testing.T) {
+	h := &LeaveHours{Name: "زمنية", From: 8 * 60, To: 10 * 60}
+	if d := day(DayInput{Schedule: morning, Hours: h, CheckIn: hm(mon, 10, 20)}); d.Status != StPresent || d.LateMin != 0 {
+		t.Errorf("إجازة 8–10 وحضر 10:20: %+v (المتوقع بوقته)", d)
+	}
+	if d := day(DayInput{Schedule: morning, Hours: h, CheckIn: hm(mon, 10, 45)}); d.Status != StLate || d.LateMin != 45 {
+		t.Errorf("إجازة 8–10 وحضر 10:45: %+v (المتوقع تأخير 45 من نهاية الإجازة)", d)
+	}
+	// إجازة بنص اليوم ما تغيّر حساب الحضور الصبح
+	mid := &LeaveHours{Name: "زمنية", From: 12 * 60, To: 13 * 60}
+	if d := day(DayInput{Schedule: morning, Hours: mid, CheckIn: hm(mon, 8, 40)}); d.LateMin != 40 || d.Leave == "" {
+		t.Errorf("إجازة بنص اليوم: %+v", d)
+	}
+}

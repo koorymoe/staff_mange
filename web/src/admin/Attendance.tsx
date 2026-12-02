@@ -4,6 +4,7 @@ import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
 import { toast } from '../ui/toast'
+import { LeaveForm, type LeaveType } from '../ui/leaves'
 import { DAYS, MonthGrid, ScheduleText, SummaryCards, type MonthView, type Schedule, type Summary, shiftMonth, thisMonth } from '../ui/attendance'
 
 type Row = { accountId: string; name: string; units: string[]; schedule: Schedule | null; summary: Summary }
@@ -55,6 +56,9 @@ function Employee({ row, month, onClose, onChanged }: { row: Row; month: string;
   const scheds = useLoad(() => (manage ? api<SchedRow[]>('/attendance/accounts/' + row.accountId + '/schedules') : Promise.resolve([])), [row.accountId, manage])
   const [f, setF] = useState({ kind: 'fixed', shift: 'morning', start: '08:00', end: '16:00', days: [] as number[], from: today(), reason: '' })
   const [err, setErr] = useState('')
+  const canFor = s.can('leaves.request_for')
+  const [asking, setAsking] = useState(false)
+  const types = useLoad(() => (canFor ? api<LeaveType[]>('/leaves/for/types') : Promise.resolve([])), [canFor])
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
@@ -71,6 +75,8 @@ function Employee({ row, month, onClose, onChanged }: { row: Row; month: string;
   return (
     <Modal title={'دوام ' + row.name + ' — ' + month} onClose={onClose}>
       <ErrorBox error={v.error} />
+      {canFor && <div className="actions" style={{ marginBottom: 8 }}><button className="btn sm" onClick={() => setAsking(true)} disabled={!types.data?.length}>+ إجازة بالنيابة</button></div>}
+      {asking && types.data && <LeaveForm types={types.data} url={'/leaves/for/' + row.accountId} title={'إجازة بالنيابة عن ' + row.name} onClose={() => setAsking(false)} onDone={() => { v.reload(); onChanged() }} />}
       {!v.data ? !v.error && <Loading /> : (<><SummaryCards s={v.data.summary} /><MonthGrid days={v.data.days} /></>)}
       {manage && (
         <div className="stack" style={{ marginTop: 16 }}>
