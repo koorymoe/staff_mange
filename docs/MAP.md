@@ -14,6 +14,7 @@
 | التطبيق | شنو | المجلد | الجداول | الأفعال | الصفحات |
 |---|---|---|---|---|---|
 | [accounts](#accounts) | الحسابات والدخول | `server/internal/apps/accounts/` | 2 | 8 | 2 |
+| [attendance](#attendance) | الدوام: الجداول، العطل الرسمية، الحضور، وحساب اليوم والشهر | `server/internal/apps/attendance/` | 4 | 5 | 3 |
 | [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 0 | 0 |
 | [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 4 | 3 | 5 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
@@ -44,6 +45,24 @@
 |---|---|---|---|
 | كلمة السر | `/me/password` | `accounts.change_own_password` | `web/src/pages/Me.tsx` |
 | الموظفين والحسابات | `/admin/people` | `accounts.list` | `web/src/admin/People.tsx` |
+
+## attendance
+- **المجلد:** `server/internal/apps/attendance/` — القواعد بـ`README.md`
+- **الجداول:** `attendance_schedules` · `attendance_holidays` · `attendance_networks` · `attendance_checkins`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `attendance.check_in` | يسجّل حضوره من شبكة الشركة (تلقائي أول ما يفتح النظام) | سجلاته هو | `POST /api/v1/me/attendance/check-in` |
+| `attendance.manage_calendar` | يحدد العطل الرسمية وشبكة الشركة | منحة الشركة كلها | `GET /api/v1/attendance/holidays`<br>`GET /api/v1/attendance/networks`<br>`POST /api/v1/attendance/holidays`<br>`POST /api/v1/attendance/holidays/{id}/stop`<br>`POST /api/v1/attendance/networks`<br>`POST /api/v1/attendance/networks/{id}/stop` |
+| `attendance.manage_schedules` | يحط جداول دوام الموظفين بوحداته (شفت، ساعات، أيام، أو مرن) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/attendance/accounts/{id}/schedules`<br>`POST /api/v1/attendance/accounts/{id}/schedules` |
+| `attendance.my` | يشوف دوامه هو (يوم يوم، والشهر) | سجلاته هو | `GET /api/v1/me/attendance` |
+| `attendance.view` | يشوف دوام الموظفين بوحداته (نفس أرقام الموظف) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/attendance/accounts/{id}`<br>`GET /api/v1/attendance/team` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| دوامي | `/me/attendance` | `attendance.my` | `web/src/pages/MyAttendance.tsx` |
+| الدوام | `/admin/attendance` | `attendance.view` | `web/src/admin/Attendance.tsx` |
+| العطل وشبكة الشركة | `/admin/attendance-calendar` | `attendance.manage_calendar` | `web/src/admin/AttendanceCalendar.tsx` |
 
 ## audit
 - **المجلد:** `server/internal/apps/audit/` — القواعد بـ`README.md`

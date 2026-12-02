@@ -12,6 +12,7 @@ import (
 	_ "github.com/lib/pq"
 
 	"alamani/internal/apps/accounts"
+	"alamani/internal/apps/attendance"
 	"alamani/internal/apps/audit"
 	"alamani/internal/apps/authz"
 	"alamani/internal/apps/files"
@@ -29,23 +30,24 @@ import (
 
 // App الخدمات المشتركة — تنبني مرة وحدة.
 type App struct {
-	Accounts *accounts.Service
-	Org      *org.Service
-	Engine   *authz.Engine
-	Authz    *authz.Service
-	Geo      *geo.Service
-	Profile  *profile.Service
-	Notify   *notifications.Service
-	Files    *files.Service // خدمة بس — كل تطبيق يقدّم ملفاته بمساره وصلاحيته
-	Settings *settings.Service
-	Workflow *workflow.Service
+	Accounts   *accounts.Service
+	Org        *org.Service
+	Engine     *authz.Engine
+	Authz      *authz.Service
+	Geo        *geo.Service
+	Profile    *profile.Service
+	Notify     *notifications.Service
+	Files      *files.Service // خدمة بس — كل تطبيق يقدّم ملفاته بمساره وصلاحيته
+	Settings   *settings.Service
+	Workflow   *workflow.Service
+	Attendance *attendance.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
 	eng := authz.NewEngine(conn)
 	o := org.New(conn)
 	o.Guard = eng // التعيين بالمناصب: النطاق والرتبة من المحرك
-	return &App{Accounts: accounts.New(conn), Org: o, Engine: eng, Authz: authz.New(conn, eng), Geo: &geo.Service{DB: conn}, Profile: profile.New(conn, eng), Notify: notifications.NewService(conn), Files: files.New(conn, filesDir), Settings: &settings.Service{DB: conn}, Workflow: workflow.New(conn)}
+	return &App{Accounts: accounts.New(conn), Org: o, Engine: eng, Authz: authz.New(conn, eng), Geo: &geo.Service{DB: conn}, Profile: profile.New(conn, eng), Notify: notifications.NewService(conn), Files: files.New(conn, filesDir), Settings: &settings.Service{DB: conn}, Workflow: workflow.New(conn), Attendance: attendance.New(conn)}
 }
 
 // mount كل التطبيقات بمكان واحد — التطبيق الجديد ينضاف هنا بسطر.
@@ -59,6 +61,7 @@ func mount(rt *core.Router, app *App) {
 	notifications.Mount(rt, app.Notify)
 	settings.Mount(rt, app.Settings)
 	workflow.Mount(rt, app.Workflow)
+	attendance.Mount(rt, app.Attendance)
 }
 
 func main() {

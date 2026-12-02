@@ -22,6 +22,9 @@ import Localities from './admin/Localities'
 import Settings from './admin/Settings'
 import LimitsAdmin from './admin/Approvals'
 import Paths from './admin/Paths'
+import Attendance from './admin/Attendance'
+import AttendanceCalendar from './admin/AttendanceCalendar'
+import MyAttendance from './pages/MyAttendance'
 import Approvals from './pages/Approvals'
 
 const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
@@ -40,6 +43,9 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/settings': Settings,
   '/admin/approvals': LimitsAdmin,
   '/admin/paths': Paths,
+  '/admin/attendance': Attendance,
+  '/admin/attendance-calendar': AttendanceCalendar,
+  '/me/attendance': MyAttendance,
   '/me/approvals': Approvals,
 }
 
@@ -59,6 +65,8 @@ export default function App() {
         const [caps, menu] = await Promise.all([api<Capability[]>('/me/capabilities'), api<MenuItem[]>('/me/menu')])
         const theme = caps.some((c) => c.action === 'profile.view_own') ? (await api<Profile>('/me/profile')).theme : 'system'
         applyTheme(theme)
+        // ٢.١ الحضور: أول اتصال باليوم من شبكة الشركة (السيرفر يقرر — برّا الشبكة ما يسجل شي)
+        if (caps.some((c) => c.action === 'attendance.check_in')) post('/me/attendance/check-in').catch(() => undefined)
         if (alive) setBoot({ me, caps, menu, theme })
       } catch (e) {
         if (alive) setBoot(null)
