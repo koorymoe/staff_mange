@@ -668,3 +668,5 @@ git push origin origin/avg:refs/heads/prod     # بعد التأكد إنه fast
 - `service/rework_detector.go` + جدول `ReworkScan` (0553): كل ٣٠ دقيقة، حجز COMPLETED خلال ٣٠ يوم بيه complaintId أو MAINTENANCE ← الأصلي (Complaint.bookingId، أو نفس الزبون والخدمة خلال ٣٠ يوم). نفس الكادر = SAME_CREW بلا سؤال. غيره: ماتركس (مفتاح EMPLOYEE_REPORT، نصوص مخفية) ← PREV_CREW يفتح ReworkClaim PENDING باسم ليدر الي صلّح وملاحظة «🤖 ماتركس». `GET /api/rework/scans` للمراقب. اختبار `TestReworkDetectorLive`.
 - `service/time_use.go`: `TimeUse`/`TimeUseFacts` ← بند `TIME_USE` (١٥) بـtechWeights/leaderWeights عبر `timeUseLoader`. اختبار `TestTimeUseLive`.
 - ملاحظة: `parentBookingId` بالحجز هو حجز الديكور الفرعي — مو شكوى، فما ينستعمل للربط.
+
+- 12-02: نقلت قسم «🏖️ إجازاتي» بـ ProfilePage لأول تبويب دوامي (فوق جدول الحضور) لأن دازاي ما لگاه تحت.

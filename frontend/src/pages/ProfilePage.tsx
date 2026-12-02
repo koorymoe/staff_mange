@@ -154,6 +154,15 @@ export default function ProfilePage() {
       )}
 
       {tab === 'time' && (
+        // (دازاي 12-01/02) طلب الإجازة ومتابعته بأول «دوامي» — مو تحت جدول ٤٥ يوم
+        <section className={card}>
+          <h2 className="mb-1 font-extrabold text-[#0f2040]">🏖️ إجازاتي</h2>
+          <p className="mb-3 text-sm text-slate-500">قدّم طلب إجازة قبل يومين على الأقل، وتابع حالته هنا — ويوصلك إشعار بالقرار.</p>
+          <Suspense fallback={<p className="py-6 text-center text-slate-400">جاري التحميل…</p>}><LeavesPage embedded /></Suspense>
+        </section>
+      )}
+
+      {tab === 'time' && (
         <section className={card}>
           <h2 className="mb-1 font-extrabold text-[#0f2040]">🕘 دوامي وحضوري</h2>
           <AttendanceButton />
@@ -175,15 +184,6 @@ export default function ProfilePage() {
               </table>
             </div>
           )}
-        </section>
-      )}
-
-      {tab === 'time' && (
-        // (دازاي 12-01) «اكو خيار طلب اجازة ويكدر يتابع حالتها منا» — نفس شاشة الإجازات بلا رأسها
-        <section className={card}>
-          <h2 className="mb-1 font-extrabold text-[#0f2040]">🏖️ إجازاتي</h2>
-          <p className="mb-3 text-sm text-slate-500">قدّم طلب إجازة قبل يومين على الأقل، وتابع حالته هنا — ويوصلك إشعار بالقرار.</p>
-          <Suspense fallback={<p className="py-6 text-center text-slate-400">جاري التحميل…</p>}><LeavesPage embedded /></Suspense>
         </section>
       )}
 
