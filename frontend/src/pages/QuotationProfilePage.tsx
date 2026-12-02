@@ -25,64 +25,83 @@ const chunk = <T,>(xs: T[], n: number): T[][] => {
 }
 
 const CSS = `
-/* (دازاي 12-01) قالب دازاي: صفحات 4:3 (960×720 نقطة)، كحلي، عناوين فاتحة، أزرق للتمييز */
-.qb{direction:rtl;font-family:'Noto Kufi Arabic','Cairo',sans-serif;color:#eaf6f0}
+/* (دازاي 12-02) «الدزاين كله يصير نفس دزاين البروشور»: خلفية فاتحة، عناوين كحلي ثگيلة وكلمة بمربع أزرق ملكي،
+   النجمة الزرقاء، بطاقات زرقاء فاتحة مدوّرة، ومربعات كحلي للأرقام — مثل سلايدات بروشور الكاميرات. صفحات 4:3. */
+.qb{direction:rtl;font-family:'Noto Kufi Arabic','Cairo',sans-serif;color:#1d2a4d}
 .qb *{box-sizing:border-box;margin:0;padding:0}
-.qb .pg{width:338.67mm;height:254mm;position:relative;overflow:hidden;background:#0b1730;margin:0 auto 10mm;page-break-after:always;display:flex;flex-direction:column;padding:0 17mm}
+.qb .pg{width:338.67mm;height:254mm;position:relative;overflow:hidden;background:linear-gradient(160deg,#f7faff 0%,#e9f0fb 100%);margin:0 auto 10mm;page-break-after:always;display:flex;flex-direction:column;padding:0 17mm}
 .qb .pg:last-child{page-break-after:auto}
-.qb .bar{position:absolute;top:0;left:0;right:0;height:2.8mm;background:#3d8bfd}
-.qb .hd{display:flex;justify-content:space-between;align-items:center;padding:9mm 0 4mm;border-bottom:1px solid #2a4a78;font-size:15pt;font-weight:700}
-.qb .hd .en{font-family:'Noto Sans',sans-serif;font-size:13pt;color:#9fc3e8;letter-spacing:.3px}
-.qb .sec{color:#9fc3e8;font-size:15pt;font-weight:700;margin-top:9mm}
-.qb h2{font-size:39pt;font-weight:800;margin:4mm 0 2mm;line-height:1.35;color:#f3fbf6}
-.qb .sub{font-size:15.6pt;color:#c9e3d6;margin-bottom:9mm}
-.qb .ft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:1px solid #2a4a78;padding:4mm 0 7mm;font-size:13pt;color:#9fc3e8;font-weight:700;font-family:'Noto Sans','Noto Kufi Arabic',sans-serif}
-.qb .ft .mid{color:#9fc3e8;font-weight:400;font-size:12.3pt}
-.qb .info{display:grid;grid-template-columns:repeat(4,1fr);background:#10294f;margin:2mm 0 8mm}
-.qb .info div{padding:2.5mm 5mm;border-left:1px solid #2a4a78}
-.qb .info div:last-child{border-left:none}
-.qb .info small{display:block;color:#9fc3e8;font-size:11.7pt}
-.qb .info b{display:block;font-size:14.3pt;color:#d6f3e3}
-.qb table{width:100%;border-collapse:collapse;font-size:15pt}
-.qb th{background:#3d8bfd;color:#f3fbf6;padding:5mm 4mm;font-weight:700;font-size:16.2pt;border:1px solid #2a4a78}
-.qb td{background:#10294f;color:#c9f0da;padding:4mm 6mm;border:1px solid #2a4a78;vertical-align:middle}
-.qb td.s{text-align:center;font-weight:800;color:#e3f6ec;font-size:18.2pt;line-height:1.9}
-.qb td.b{text-align:center;font-family:'Noto Sans','Noto Kufi Arabic',sans-serif;font-weight:700;color:#9fc3e8;font-size:18.2pt}
-.qb td .it{padding:3.4mm 0;border-bottom:1px solid #2a4a78}
-.qb td .it:last-child{border-bottom:none}
-.qb .tot{background:#3d8bfd;padding:7mm 9mm;margin-top:7mm;display:flex;justify-content:space-between;align-items:center}
-.qb .tot span{font-size:22.1pt;font-weight:800;color:#f3fbf6}
-.qb .tot b{font-size:32.5pt;font-weight:800;color:#f3fbf6;font-family:'Noto Sans','Noto Kufi Arabic',sans-serif}
-.qb .feats{display:grid;grid-template-columns:1fr 1fr;gap:8mm 9mm}
-.qb .feat{background:#10294f;padding:9mm 8mm;border-right:1.6mm solid #3d8bfd;min-height:58mm}
-.qb .feat h3{font-size:20.8pt;margin-bottom:4mm;color:#f3fbf6}
-.qb .feat p{font-size:15pt;color:#c9e3d6;line-height:2}
-.qb .val{background:#10294f;padding:7mm 8mm;border-right:1.6mm solid #3d8bfd;margin-bottom:7mm}
-.qb .val h3{font-size:20.8pt;margin-bottom:3mm;color:#f3fbf6}
+.qb .bar{position:absolute;top:0;left:0;right:0;height:2.4mm;background:#1238d8}
+.qb .hd{display:flex;justify-content:space-between;align-items:center;padding:8mm 0 4mm;border-bottom:.5mm solid #0b1a4a;font-size:14pt;font-weight:700;color:#0b1a4a}
+.qb .hd .en{font-family:'Noto Sans',sans-serif;font-size:12pt;color:#1238d8;letter-spacing:.3px}
+.qb .sec{display:flex;align-items:center;gap:3mm;color:#1238d8;font-size:14pt;font-weight:700;margin-top:6mm}
+.qb .sec svg{width:11mm;height:11mm;flex:none}
+.qb h2{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:34pt;font-weight:900;margin:2mm 0 2mm;line-height:1.45;color:#0b1a4a}
+.qb h2 em{font-style:normal;background:#1238d8;color:#fff;border-radius:4mm;padding:0 5mm 1.5mm;margin-right:2mm;display:inline-block;line-height:1.35}
+.qb .sub{font-size:15pt;color:#3c4b72;margin-bottom:6mm}
+.qb .ft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:.5mm solid #0b1a4a;padding:4mm 0 7mm;font-size:12.5pt;color:#0b1a4a;font-weight:700;font-family:'Noto Sans','Noto Kufi Arabic',sans-serif}
+.qb .ft .mid{color:#3c4b72;font-weight:400;font-size:12pt}
+.qb .info{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;margin:1mm 0 5mm}
+.qb .info div{background:#dbe7fb;border-radius:4mm;padding:3mm 5mm}
+.qb .info small{display:block;color:#1238d8;font-size:11.5pt;font-weight:700}
+.qb .info b{display:block;font-size:14.5pt;color:#0b1a4a}
+.qb table{width:100%;border-collapse:separate;border-spacing:0 3mm;font-size:15pt;margin-top:-3mm}
+.qb th{background:#0b1a4a;color:#fff;padding:3.5mm 4mm;font-weight:700;font-size:16pt}
+.qb th:first-child{border-radius:0 4mm 4mm 0}
+.qb th:last-child{border-radius:4mm 0 0 4mm}
+.qb td{background:#fff;color:#1d2a4d;padding:3.5mm 6mm;vertical-align:middle;box-shadow:0 .6mm 2mm rgba(11,26,74,.08)}
+.qb td:first-child{border-radius:0 4mm 4mm 0}
+.qb td:last-child{border-radius:4mm 0 0 4mm}
+.qb td.s{text-align:center;font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-weight:800;color:#0b1a4a;font-size:17pt;line-height:1.6}
+.qb td.b{text-align:center;font-family:'Noto Sans','Noto Kufi Arabic',sans-serif;font-weight:700;color:#1238d8;font-size:18pt}
+.qb .tot{background:#0b1a4a;border-radius:5mm;padding:5mm 10mm;margin-top:2mm;display:flex;justify-content:space-between;align-items:center;position:relative}
+.qb .tot:after{content:'';position:absolute;bottom:2.4mm;right:10mm;width:22mm;height:1.2mm;border-radius:1mm;background:#3d8bfd}
+.qb .tot span{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:22pt;font-weight:800;color:#fff}
+.qb .tot b{font-size:32pt;font-weight:800;color:#fff;font-family:'Noto Sans','Noto Kufi Arabic',sans-serif}
+.qb .feats{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.qb .feat{background:#dbe7fb;border-radius:5mm;padding:8mm 8mm;min-height:52mm}
+.qb .feat h3{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:20pt;font-weight:800;margin-bottom:3mm;color:#0b1a4a}
+.qb .feat p{font-size:14.5pt;color:#1d2a4d;line-height:1.9}
+.qb .wh{display:flex;align-items:center;gap:3mm;font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:20pt;font-weight:900;color:#0b1a4a;margin:5mm 0 3mm}
+.qb .wh svg{width:9mm;height:9mm}
+.qb .feats.row{grid-template-columns:repeat(4,1fr);gap:4mm}
+.qb .feats.row .feat{padding:5mm 6mm;min-height:0}
+.qb .feats.row .feat h3{font-size:16pt;margin-bottom:1.5mm;color:#1238d8}
+.qb .feats.row .feat p{font-size:12.3pt;line-height:1.75}
+.qb .val{background:#fff;border-radius:5mm;padding:6mm 8mm;margin-bottom:6mm;box-shadow:0 .6mm 2mm rgba(11,26,74,.08);border-right:2mm solid #1238d8}
+.qb .val h3{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:21pt;font-weight:900;margin-bottom:1mm;color:#0b1a4a}
+.qb .val .pitch{display:inline-block;background:#1238d8;color:#fff;border-radius:3mm;font-size:14.5pt;font-weight:700;padding:1mm 4mm 1.6mm;margin:1mm 0 3mm}
 .qb .val ul{list-style:none}
-.qb .val li{font-size:14.3pt;color:#c9e3d6;line-height:1.9;padding-right:5mm;position:relative;break-inside:avoid;margin-bottom:1.5mm}
-.qb .val li:before{content:'';position:absolute;right:0;top:4.4mm;width:2.4mm;height:2.4mm;background:#3d8bfd;border-radius:50%}
-.qb .dur{background:#10294f;padding:6mm 9mm;border-right:1.6mm solid #3d8bfd;display:flex;justify-content:space-between;align-items:center}
-.qb .dur span{font-size:19.5pt;color:#9fc3e8;font-weight:700}
-.qb .dur b{font-size:31.2pt;color:#f3fbf6}
-.qb .contact .box{background:#10294f;padding:8mm 9mm;border-right:1.6mm solid #3d8bfd}
-.qb .contact h3{font-size:26pt;margin-bottom:5mm;color:#f3fbf6}
-.qb .contact .ln{display:flex;justify-content:space-between;border-top:1px solid #2a4a78;padding:6mm 0;font-size:19.5pt;color:#e3f6ec}
-.qb .contact .ln b{font-family:'Noto Sans',sans-serif;font-size:20.8pt;color:#9fc3e8}
-.qb .muted{color:#9fc3e8}
-.qb .card{background:#10294f;border-right:1.6mm solid #3d8bfd;display:flex;flex-direction:column;overflow:hidden}
+.qb .val li b{color:#1238d8}
+.qb .val li{font-size:14pt;color:#1d2a4d;line-height:1.85;padding-right:6mm;position:relative;break-inside:avoid;margin-bottom:1.2mm}
+.qb .val li:before{content:'';position:absolute;right:0;top:4.2mm;width:2.6mm;height:2.6mm;background:#1238d8;border-radius:.6mm;transform:rotate(45deg)}
+.qb .dur{background:#0b1a4a;border-radius:5mm;padding:6mm 10mm;display:flex;justify-content:space-between;align-items:center}
+.qb .dur span{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:19pt;color:#fff;font-weight:800}
+.qb .dur b{font-size:30pt;color:#fff}
+.qb .contact .box{background:#fff;border-radius:5mm;padding:7mm 9mm;box-shadow:0 .6mm 2mm rgba(11,26,74,.08)}
+.qb .contact h3{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:25pt;font-weight:900;margin-bottom:4mm;color:#0b1a4a}
+.qb .contact .ln{display:flex;justify-content:space-between;align-items:center;border-top:.4mm solid #c9d8f2;padding:5.5mm 0;font-size:19pt;color:#0b1a4a;font-weight:700}
+.qb .contact .ln b{font-family:'Noto Sans',sans-serif;font-size:20pt;color:#fff;background:#1238d8;border-radius:3mm;padding:1mm 5mm}
+.qb .muted{color:#3c4b72}
+.qb .card{background:#fff;border-radius:5mm;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 .6mm 2mm rgba(11,26,74,.08)}
 .qb .card img{width:100%;height:70mm;object-fit:cover;display:block}
 .qb .card .b{padding:6mm 7mm}
-.qb .card h3{font-size:20.8pt;color:#f3fbf6;margin-bottom:2mm}
-.qb .card p,.qb .card li{font-size:14.3pt;color:#c9e3d6;line-height:1.9}
+.qb .card h3{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:20pt;font-weight:900;color:#0b1a4a;margin-bottom:2mm}
+.qb .card p,.qb .card li{font-size:14pt;color:#1d2a4d;line-height:1.9}
 /* سلايدات البروشور: المصممة بقياس الصفحة (full)، والقديمة العريضة ثنين ثنين (pair) */
-.qb .pg.full,.qb .pg.pair{padding:0;background:#0b1730;justify-content:center}
+.qb .pg.full,.qb .pg.pair{padding:0;background:#eef3fb;justify-content:center}
 .qb .pg.full img{width:100%;height:100%;object-fit:cover;display:block}
 .qb .pg.pair img{width:100%;height:50%;object-fit:contain;display:block}
 @media print{.qb .pg{margin:0}}
 `
 
-const FONT_LINK = 'https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;700;800&family=Noto+Sans:wght@400;700&display=swap'
+// نجمة البروشور الزرقاء (٨ أذرع مفرّغة) — رسم بدل صورة حتى تبقى حادة بالطباعة
+const Star = () => <svg viewBox="0 0 100 100" aria-hidden="true">
+  {[0, 45, 90, 135].map((r) => <line key={r} x1="50" y1="8" x2="50" y2="92" transform={`rotate(${r} 50 50)`} stroke="#1238d8" strokeWidth="17" strokeLinecap="round" />)}
+  {[0, 45, 90, 135].map((r) => <line key={`w${r}`} x1="50" y1="8" x2="50" y2="92" transform={`rotate(${r} 50 50)`} stroke="#f4f7fd" strokeWidth="7" strokeLinecap="round" />)}
+</svg>
+
+const FONT_LINK = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800;900&family=Noto+Kufi+Arabic:wght@400;700;800&family=Noto+Sans:wght@400;700&display=swap'
 
 export default function QuotationProfilePage() {
   const { id } = useParams()
@@ -199,8 +218,8 @@ export default function QuotationProfilePage() {
   // خدمة ماإلها صفحات بالملف (مثل الشبكات): بطاقة تعريف بشغلها بس
   const noPages = services.filter((sv) => !BROCHURE_PAGES[sv.key])
   if (noPages.length) chunk(noPages, 2).forEach((part) => push(true, <>
-    <div className="sec">01 / الخدمة</div>
-    <h2>{part.length === 1 ? part[0].title : 'الخدمات المشمولة بالعرض'}</h2>
+    <div className="sec"><Star />01 / الخدمة</div>
+    <h2>{part.length === 1 ? <em>{part[0].title}</em> : <>الخدمات <em>المشمولة بالعرض</em></>}</h2>
     <div className="sub">تصميم وتجهيز وتنفيذ ودعم فني حسب نطاق المشروع.</div>
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(${part.length}, 1fr)`, gap: '8mm' }}>
       {part.map((s) => <div key={s.key} className="card">
@@ -223,11 +242,13 @@ export default function QuotationProfilePage() {
     <div><small>صالح لغاية</small><b><bdi dir="ltr">{validity}</bdi></b></div>
   </div>
 
-  // ٤. السعر (دازاي 12-02): «المكونات كلها احذفها، خليلي فقط السعر الإجمالي» — الخدمة وماركاتها والإجمالي بس
-  const sumPages = chunk(svcGroups, 6)
+  // ٤. السعر والضمان (دازاي 12-02): «المكونات كلها احذفها، خليلي فقط السعر الإجمالي» — الخدمة وماركاتها
+  // والإجمالي — و«سلايد الضمان يصعد ويا سلايد السعر، يصيرن سلايد واحد»: الضمان وما بعد البيع تحت الإجمالي.
+  const wLines = services.filter((s) => warranty(s.key)).map((s) => `${s.title}: ${warranty(s.key)}`)
+  const sumPages = chunk(svcGroups, 3)
   sumPages.forEach((part, pi) => push(true, <>
-    <div className="sec">02 / العلامات التجارية والسعر</div>
-    <h2>عرض السعر الأولي</h2>
+    <div className="sec"><Star />02 / السعر والضمان</div>
+    <h2>عرض السعر <em>الأولي</em></h2>
     {info}
     <table>
       <thead><tr><th style={{ width: '45%' }}>الخدمة</th><th>العلامات التجارية</th></tr></thead>
@@ -236,39 +257,36 @@ export default function QuotationProfilePage() {
         <td className="b">{g.brands.join(' • ') || '—'}</td>
       </tr>)}</tbody>
     </table>
-    {pi === sumPages.length - 1 && <div className="tot"><span>السعر الإجمالي{q.taxPercent ? ' (شامل الضريبة)' : ''}</span><b dir="ltr">{fmt(q.netTotal)} د.ع</b></div>}
+    {pi === sumPages.length - 1 && <>
+      <div className="tot"><span>السعر الإجمالي{q.taxPercent ? ' (شامل الضريبة)' : ''}</span><b dir="ltr">{fmt(q.netTotal)} د.ع</b></div>
+      <div className="wh"><Star />الضمان وخدمات ما بعد البيع</div>
+      <div className="feats row">
+        <div className="feat"><h3>الضمان</h3><p>{wLines.length ? wLines.join(' • ') : 'مدة الضمان لكل جهاز حسب شروط الشركة المصنعة.'}</p></div>
+        <div className="feat"><h3>الدعم الفني</h3><p>استقبال طلبات الدعم عبر خدمة الزبائن 6007 وفق المدد المتفق عليها.</p></div>
+        <div className="feat"><h3>الصيانة الدورية</h3><p>زيارات وفحوص حسب الخطة أو الاشتراك المختار.</p></div>
+        <div className="feat"><h3>قطع الغيار والاستبدال</h3><p>حسب شروط الضمان وتوفر القطع ونطاق العقد.</p></div>
+      </div>
+    </>}
   </>))
-
-  // ٥. الضمانات وشنو نقدم بعد الخدمة
-  const wLines = services.filter((s) => warranty(s.key)).map((s) => `${s.title}: ${warranty(s.key)}`)
-  push(true, <>
-    <div className="sec">03 / الضمان وخدمات ما بعد البيع</div>
-    <h2>التزام يستمر بعد التسليم</h2>
-    <div className="sub">الضمان والدعم وفق شروط كل منتج وعقد الخدمة، ولا تُدرج خدمات غير مشمولة بالعرض.</div>
-    <div className="feats">
-      <div className="feat"><h3>الضمان</h3><p>{wLines.length ? wLines.join(' • ') : 'مدة الضمان لكل جهاز حسب شروط الشركة المصنعة.'}</p></div>
-      <div className="feat"><h3>الدعم الفني</h3><p>استقبال طلبات الدعم عبر خدمة الزبائن 6007 وفق المدد المتفق عليها.</p></div>
-      <div className="feat"><h3>الصيانة الدورية</h3><p>زيارات وفحوص حسب الخطة أو الاشتراك المختار.</p></div>
-      <div className="feat"><h3>قطع الغيار والاستبدال</h3><p>حسب شروط الضمان وتوفر القطع ونطاق العقد.</p></div>
-    </div>
-  </>)
   withPages.forEach((sv) => { if (!BROCHURE_PAGES[sv.key].designed) pushImg(BROCHURE_PAGES[sv.key].after) })
 
   // ٦. شنو راح تقدملك هاي الخدمة
   const valPages = chunk(services, 2)
   valPages.forEach((part, pi) => push(true, <>
-    <div className="sec">04 / القيمة المقدمة</div>
-    <h2>{total === 1 ? 'ماذا ستقدم لك هذه المنظومة؟' : 'ماذا ستقدم لك هذه المنظومات؟'}</h2>
-    <div className="sub">تُشتق المخرجات من الأجهزة والبنود المدرجة فعلياً في العرض.</div>
+    <div className="sec"><Star />03 / القيمة المقدمة</div>
+    <h2>ماذا ستقدم لك <em>{total === 1 ? 'هذه المنظومة؟' : 'هذه المنظومات؟'}</em></h2>
+    <div className="sub">حلول مصممة لتمنحك الأمان والراحة والقيمة لسنوات.</div>
+    {/* (دازاي 12-02) «عبارات تسويقية حسب كل خدمة»: جملة للخدمة، وكل نقطة تبدي بعبارة بارزة */}
     {part.map((s) => <div key={s.key} className="val"><h3>{s.title}</h3>
-      <ul>{(s.benefits ?? [s.value]).map((b) => <li key={b}>{b}</li>)}</ul></div>)}
+      {s.pitch && <div className="pitch">{s.pitch}</div>}
+      <ul>{(s.benefits ?? [s.value]).map((b) => { const [lead, ...rest] = b.split(' — '); return <li key={b}>{rest.length ? <><b>{lead}</b> — {rest.join(' — ')}</> : b}</li> })}</ul></div>)}
     {pi === valPages.length - 1 && q.duration && <div className="dur"><span>مدة التنفيذ</span><b>{q.duration}</b></div>}
   </>))
 
   // ٧. تواصل معنا / احجز الآن
   push(true, <>
-    <div className="sec">05 / تواصل معنا</div>
-    <h2>احجز الآن — لنبدأ مشروعك معاً</h2>
+    <div className="sec"><Star />04 / تواصل معنا</div>
+    <h2>احجز الآن — <em>لنبدأ مشروعك معاً</em></h2>
     <div className="sub">شركة الأماني للتجارة العامة | كربلاء المقدسة — هذا العرض صالح لغاية <bdi dir="ltr">{validity}</bdi></div>
     <div className="contact">
       <div className="box"><h3>للحجز والاستفسار</h3>
