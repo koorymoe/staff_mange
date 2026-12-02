@@ -85,28 +85,12 @@ func (e *Engine) Authorize(ctx context.Context, a core.Actor, code core.Action, 
 	return core.Deny("no_grant")
 }
 
-// ScopeSet شنو يغطي الشخص لفعل معين: الكل، أو وحدات معينة (موسعة بالشجرة)، و/أو سجلاته هو.
-type ScopeSet struct {
-	All   bool
-	Units map[string]bool
-	Self  bool
-}
+// ScopeSet = core.Scope (انتقل للنواة: الراوتر يحسبه ويسلّمه للمعالج — لوفي 12-02).
+type ScopeSet = core.Scope
 
-func (s ScopeSet) Empty() bool { return !s.All && !s.Self && len(s.Units) == 0 }
-
-// Covers هل يغطي سجل بوحدة unitID وصاحبه ownerID (أي واحد منهم ممكن فاضي)؟
-func (s ScopeSet) Covers(actorID, unitID, ownerID string) bool {
-	return s.All || (unitID != "" && s.Units[unitID]) || (s.Self && ownerID != "" && ownerID == actorID)
-}
-
-// UnitIDs الوحدات المغطاة (للفلترة بالـSQL: unit_id = ANY(...)).
-func (s ScopeSet) UnitIDs() []string {
-	out := make([]string, 0, len(s.Units))
-	for id := range s.Units {
-		out = append(out, id)
-	}
-	sort.Strings(out)
-	return out
+// ScopeFor (core.Scoper) الراوتر يناديه للأفعال المربوطة بوحدة.
+func (e *Engine) ScopeFor(ctx context.Context, a core.Actor, code core.Action) (core.Scope, error) {
+	return e.Scope(ctx, a, code)
 }
 
 // Scope نطاق الشخص لفعل. المالك = الكل. أي خطأ = فاضي (رفض).

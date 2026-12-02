@@ -1024,7 +1024,16 @@ func (s *Service) assignments(ctx context.Context, where string, args ...any) ([
 }
 
 // PositionHistory كل تعيينات المنصب (والمنصب الأصل بالنسخ القديمة)، الأحدث أول.
-func (s *Service) PositionHistory(ctx context.Context, positionID string) ([]Assignment, error) {
+func (s *Service) PositionHistory(ctx context.Context, sc core.Scope, actorID, positionID string) ([]Assignment, error) {
+	// المنصب لازم بوحدة يغطيها نطاقه (وإلا «مو موجود»)
+	var unit sql.NullString
+	err := s.DB.QueryRowContext(ctx, `SELECT unit_id FROM org_positions WHERE id = $1`, positionID).Scan(&unit)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !sc.Covers(actorID, unit.String, "")) {
+		return nil, httpx.NotFound{Msg: "المنصب مو موجود"}
+	}
+	if err != nil {
+		return nil, err
+	}
 	return s.assignments(ctx, `WHERE a.position_id IN (
 		WITH RECURSIVE chain AS (SELECT id, predecessor_id FROM org_positions WHERE id = $1
 			UNION ALL SELECT p.id, p.predecessor_id FROM org_positions p JOIN chain c ON p.id = c.predecessor_id)

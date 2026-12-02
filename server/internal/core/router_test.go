@@ -19,6 +19,27 @@ type allow struct{}
 
 func (allow) Authorize(context.Context, Actor, Action, *http.Request) Decision { return Permit("t") }
 
+// allow يحسب نطاق: وحدة u1 بس
+func (allow) ScopeFor(context.Context, Actor, Action) (Scope, error) {
+	return Scope{Units: map[string]bool{"u1": true}}, nil
+}
+
+// noScope يسمح بالفعل بس نطاقه فاضي
+type noScope struct{ allow }
+
+func (noScope) ScopeFor(context.Context, Actor, Action) (Scope, error) {
+	return Scope{Units: map[string]bool{}}, nil
+}
+
+// scoped معالج يفلتر بالنطاق (مثل أي معالج صحيح)
+func scoped(w http.ResponseWriter, r *http.Request) {
+	if ScopeOf(r).Covers("", "u1", "") {
+		w.WriteHeader(200)
+		return
+	}
+	w.WriteHeader(404)
+}
+
 type countRec struct{ n int }
 
 func (c *countRec) Denied(context.Context, Actor, Action, string, *http.Request) { c.n++ }
@@ -74,7 +95,7 @@ func TestRouterDecisions(t *testing.T) {
 	}
 
 	rt2 := NewRouter(allow{}, nil)
-	rt2.Handle("GET /api/v1/t/staff", tStaff, ok)
+	rt2.Handle("GET /api/v1/t/staff", tStaff, scoped)
 	rt2.Handle("GET /api/v1/t/owner", tOwner, ok)
 	if got := call(rt2, "GET", "/api/v1/t/staff", staff); got != 200 {
 		t.Errorf("المحرك يسمح: %d", got)
@@ -114,4 +135,50 @@ func TestDefineRules(t *testing.T) {
 			t.Errorf("Define(%v) لازم يرفض", d)
 		}()
 	}
+}
+
+// (لوفي 12-02) الفعل المربوط بوحدة: الراوتر يسلّم النطاق، والمعالج اللي ينساه يطيّح الاختبار،
+// والنطاق الفاضي = رفض، و«بلا وحدة» لازم سبب.
+func TestScopeIsHandedAndEnforced(t *testing.T) {
+	staff := &Actor{Kind: Staff, ID: "e1"}
+	rt := NewRouter(allow{}, nil)
+	rt.Handle("GET /api/v1/t/scoped", tStaff, scoped)
+	if got := call(rt, "GET", "/api/v1/t/scoped", staff); got != 200 {
+		t.Errorf("النطاق ما وصل المعالج: %d", got)
+	}
+	// نطاق فاضي = 404 حتى لو عنده الفعل
+	rt2 := NewRouter(noScope{}, nil)
+	rt2.Handle("GET /api/v1/t/scoped", tStaff, scoped)
+	if got := call(rt2, "GET", "/api/v1/t/scoped", staff); got != 404 {
+		t.Errorf("نطاق فاضي عبر: %d", got)
+	}
+	// معالج نسى النطاق = يطيّح بالاختبارات
+	StrictScope = true
+	defer func() { StrictScope = false }()
+	rt3 := NewRouter(allow{}, nil)
+	rt3.Handle("GET /api/v1/t/forgot", tStaff, ok)
+	func() {
+		defer func() {
+			if recover() == nil {
+				t.Error("معالج نسى ScopeOf وما طاح")
+			}
+		}()
+		call(rt3, "GET", "/api/v1/t/forgot", staff)
+	}()
+	// «بلا وحدة» ويا سبب: يعبر بلا ScopeOf
+	free := Define(ActionDef{Code: "t.free", LabelAr: "بلا وحدة للاختبار", Unscoped: "قائمة ثابتة"})
+	rt4 := NewRouter(allow{}, nil)
+	rt4.Handle("GET /api/v1/t/free", free, ok)
+	if got := call(rt4, "GET", "/api/v1/t/free", staff); got != 200 {
+		t.Errorf("«بلا وحدة»: %d", got)
+	}
+	// «بلا وحدة» ويا قيد ثاني = رفض التعريف
+	func() {
+		defer func() {
+			if recover() == nil {
+				t.Error("«بلا وحدة» ويا GlobalOnly لازم يرفض")
+			}
+		}()
+		Define(ActionDef{Code: "t.bad_free", LabelAr: "غلط", Unscoped: "x", GlobalOnly: true})
+	}()
 }

@@ -10,7 +10,8 @@ import (
 
 var (
 	ActHealth  = core.Define(core.ActionDef{Code: "system.health", LabelAr: "فحص إن السيرفر شغال (عام: يحتاجه المراقب الخارجي)", Public: true})
-	ActCatalog = core.Define(core.ActionDef{Code: "system.catalog", LabelAr: "يشوف كل أفعال النظام ووصفها (شاشة الصلاحيات)"})
+	ActCatalog = core.Define(core.ActionDef{Code: "system.catalog", LabelAr: "يشوف كل أفعال النظام ووصفها (شاشة الصلاحيات)",
+		Unscoped: "قائمة الأفعال نفسها — ما بيها بيانات ناس ولا وحدات"})
 )
 
 func Mount(rt *core.Router) {

@@ -25,7 +25,7 @@ func Mount(rt *core.Router, svc *Service) {
 	rt.Handle("POST /api/v1/org/positions", ActManage, h.createPosition)
 	rt.Handle("PUT /api/v1/org/positions/{id}", ActManage, h.updatePosition)
 	rt.Handle("POST /api/v1/org/positions/{id}/active", ActManage, h.positionActive)
-	rt.Handle("GET /api/v1/org/positions/{id}/assignments", ActView, h.history)
+	rt.Handle("GET /api/v1/org/positions/{id}/assignments", ActHistory, h.history)
 	rt.Handle("POST /api/v1/org/assignments", ActAssign, h.assign)
 	rt.Handle("POST /api/v1/org/assignments/{id}/end", ActAssign, h.end)
 	rt.Handle("POST /api/v1/org/assignments/{id}/cancel", ActAssign, h.cancel)
@@ -142,11 +142,12 @@ func (h handler) positionActive(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h handler) history(w http.ResponseWriter, r *http.Request) {
-	a, err := h.svc.PositionHistory(r.Context(), r.PathValue("id"))
+	a, err := h.svc.PositionHistory(r.Context(), core.ScopeOf(r), actor(r).ID, r.PathValue("id"))
 	reply(w, err, 200, a)
 }
 
 func (h handler) assign(w http.ResponseWriter, r *http.Request) {
+	_ = core.ScopeOf(r) // النطاق والرتبة تنفحص بالخدمة (Guard.CanAssign) على وحدة المنصب نفسه
 	var in NewAssignment
 	if body(w, r, &in) {
 		id, err := h.svc.Assign(r.Context(), actor(r), in)
@@ -155,6 +156,7 @@ func (h handler) assign(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h handler) end(w http.ResponseWriter, r *http.Request) {
+	_ = core.ScopeOf(r) // النطاق والرتبة تنفحص بالخدمة (Guard.CanAssign) على وحدة المنصب نفسه
 	var in struct {
 		EndDate string `json:"endDate"`
 	}
@@ -164,6 +166,7 @@ func (h handler) end(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h handler) cancel(w http.ResponseWriter, r *http.Request) {
+	_ = core.ScopeOf(r) // النطاق والرتبة تنفحص بالخدمة (Guard.CanAssign) على وحدة المنصب نفسه
 	var in struct {
 		Reason string `json:"reason"`
 	}

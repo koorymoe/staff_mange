@@ -133,7 +133,7 @@ func TestEngineScenario(t *testing.T) {
 	e.expect(O, 400, "POST", "/api/v1/authz/roles", map[string]any{"code": "bad", "nameAr": "سيء", "actions": []string{"authz.manage"}}, "دور بيه صلاحية المالك")
 	e.expect(O, 400, "POST", "/api/v1/authz/roles", map[string]any{"code": "bad2", "nameAr": "سيء", "actions": []string{"accounts.me"}}, "دور بيه «سجلاته هو»")
 	e.expect(O, 400, "POST", "/api/v1/authz/roles", map[string]any{"code": "bad3", "nameAr": "سيء", "actions": []string{"no.such"}}, "دور بيه فعل مو موجود")
-	supervisor := e.must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "supervisor", "nameAr": "مشرف", "actions": []string{"org.view", "org.assign_position", "accounts.list"}})["id"].(string)
+	supervisor := e.must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "supervisor", "nameAr": "مشرف", "actions": []string{"org.view", "org.view_history", "org.assign_position", "accounts.list"}})["id"].(string)
 	reader := e.must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "hr_reader", "nameAr": "قارئ حسابات", "actions": []string{"accounts.list"}})["id"].(string)
 
 	// كل «مدير وحدة» ياخذ المشرف على وحدته وما تحتها، ومدير الإدارة نفس الشي
@@ -167,6 +167,11 @@ func TestEngineScenario(t *testing.T) {
 	e.expect(aliTok, 400, "POST", "/api/v1/org/assignments", map[string]any{"accountId": nour, "positionId": camDeputy, "startDate": day(0)}, "علي برتبة أعلى من رتبته")
 	// سارة (الإدارة وما تحتها) تعيّن بالجي بي اس
 	e.expect(saraTok, 201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": nour, "positionId": gpsTech, "startDate": day(0)}, "سارة بالجي بي اس")
+	// (لوفي 12-02) تاريخ المنصب بنطاق وحدته: علي يشوف الكاميرات بس، وسارة الإدارة كلها
+	e.expect(aliTok, 200, "GET", "/api/v1/org/positions/"+camTech+"/assignments", nil, "علي يشوف تاريخ منصب بوحدته")
+	e.expect(aliTok, 404, "GET", "/api/v1/org/positions/"+gpsTech+"/assignments", nil, "علي يشوف تاريخ منصب برّا وحدته")
+	e.expect(saraTok, 200, "GET", "/api/v1/org/positions/"+gpsTech+"/assignments", nil, "سارة تشوف تاريخ الجي بي اس")
+	e.expect(nourTok, 404, "GET", "/api/v1/org/positions/"+camTech+"/assignments", nil, "نور بلا صلاحية")
 	// ماحد يدير الصلاحيات غير المالك، حتى لو عنده كلشي ثاني
 	e.expect(saraTok, 404, "GET", "/api/v1/authz/roles", nil, "سارة تفتح الأدوار")
 	e.expect(saraTok, 404, "POST", "/api/v1/authz/grants", map[string]any{}, "سارة تمنح")

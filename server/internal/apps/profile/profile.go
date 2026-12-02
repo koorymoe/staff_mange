@@ -241,11 +241,10 @@ func (s *Service) UpdateOwn(ctx context.Context, by core.Actor, in OwnUpdate) (P
 	return s.apply(ctx, by, ActUpdateOwn, by.ID, f)
 }
 
-// covers هل نطاق الشخص لفعل يغطي الموظف (بوحدات مناصبه اليوم)؟
-func (s *Service) covers(ctx context.Context, by core.Actor, act core.Action, accountID string) (bool, error) {
-	set, err := s.Engine.Scope(ctx, by, act)
-	if err != nil || set.Empty() {
-		return false, err
+// covers هل النطاق (اللي حسبه الراوتر) يغطي الموظف (بوحدات مناصبه اليوم)؟
+func (s *Service) covers(ctx context.Context, by core.Actor, set core.Scope, accountID string) (bool, error) {
+	if set.Empty() {
+		return false, nil
 	}
 	if set.All || (set.Self && accountID == by.ID) {
 		return true, nil
@@ -275,11 +274,11 @@ func (s *Service) staffOnly(ctx context.Context, id string) error {
 	return err
 }
 
-func (s *Service) View(ctx context.Context, by core.Actor, accountID string) (Profile, error) {
+func (s *Service) View(ctx context.Context, by core.Actor, sc core.Scope, accountID string) (Profile, error) {
 	if err := s.staffOnly(ctx, accountID); err != nil {
 		return Profile{}, err
 	}
-	if ok, err := s.covers(ctx, by, ActView, accountID); err != nil || !ok {
+	if ok, err := s.covers(ctx, by, sc, accountID); err != nil || !ok {
 		if err == nil {
 			err = errNotFound // برّا نطاقه = كأنه مو موجود
 		}
@@ -288,14 +287,14 @@ func (s *Service) View(ctx context.Context, by core.Actor, accountID string) (Pr
 	return s.Get(ctx, accountID)
 }
 
-func (s *Service) UpdateHR(ctx context.Context, by core.Actor, accountID string, in HRUpdate) (Profile, error) {
+func (s *Service) UpdateHR(ctx context.Context, by core.Actor, sc core.Scope, accountID string, in HRUpdate) (Profile, error) {
 	if accountID == by.ID {
 		return Profile{}, uerr{Msg: "ملفك تعدّله من «ملفي» — الاسم والميلاد يعدّلها غيرك"}
 	}
 	if err := s.staffOnly(ctx, accountID); err != nil {
 		return Profile{}, err
 	}
-	if ok, err := s.covers(ctx, by, ActManage, accountID); err != nil || !ok {
+	if ok, err := s.covers(ctx, by, sc, accountID); err != nil || !ok {
 		if err == nil {
 			err = errNotFound
 		}
@@ -347,16 +346,17 @@ func Mount(rt *core.Router, s *Service) {
 		reply(w, err, m)
 	})
 	rt.Handle("GET /api/v1/profiles/{id}", ActView, func(w http.ResponseWriter, r *http.Request) {
-		p, err := s.View(r.Context(), actor(r), r.PathValue("id"))
+		p, err := s.View(r.Context(), actor(r), core.ScopeOf(r), r.PathValue("id"))
 		reply(w, err, p)
 	})
 	rt.Handle("PUT /api/v1/profiles/{id}", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		sc := core.ScopeOf(r)
 		var in HRUpdate
 		if err := httpx.Decode(r, &in); err != nil {
 			httpx.Error(w, 400, err.Error())
 			return
 		}
-		p, err := s.UpdateHR(r.Context(), actor(r), r.PathValue("id"), in)
+		p, err := s.UpdateHR(r.Context(), actor(r), sc, r.PathValue("id"), in)
 		reply(w, err, p)
 	})
 }

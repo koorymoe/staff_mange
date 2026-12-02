@@ -39,10 +39,19 @@ func (rt *Router) Handle(pattern string, code Action, h http.HandlerFunc) {
 		panic(fmt.Sprintf("core: المسار %q لازم يكون \"METHOD /api/v1/...\"", pattern))
 	}
 	rt.routes = append(rt.routes, Route{Pattern: pattern, Action: code})
-	rt.mux.Handle(pattern, rt.guard(def, h))
+	rt.mux.Handle(pattern, rt.guard(def, pattern, h))
 }
 
-func (rt *Router) guard(def ActionDef, h http.HandlerFunc) http.Handler {
+// serve يسلّم المعالج نطاقه. الفعل المربوط بوحدة لازم معالجه يستعمل ScopeOf (وإلا StrictScope يطيّح).
+func (rt *Router) serve(def ActionDef, pattern string, s Scope, h http.HandlerFunc, w http.ResponseWriter, r *http.Request) {
+	r2, box := withScope(r, s)
+	h(w, r2)
+	if def.UnitBound() && !box.used.Load() {
+		scopeUnused(def.Code, pattern)
+	}
+}
+
+func (rt *Router) guard(def ActionDef, pattern string, h http.HandlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		a := ActorFrom(r.Context())
 		if def.Public {
@@ -60,12 +69,12 @@ func (rt *Router) guard(def ActionDef, h http.HandlerFunc) http.Handler {
 		}
 		// «سجلاته هو بس»: أي داخل من النوع الصحيح يعبر، والمعالج يفلتر بـActor.ID.
 		if def.SelfOnly || def.Authenticated {
-			h(w, r)
+			rt.serve(def, pattern, Scope{Units: map[string]bool{}, Self: def.SelfOnly}, h, w, r)
 			return
 		}
 		// المالك يعبر — بس على موظف (مو زبون ولا وكيل)، والفعل موجود أصلاً
 		if a.Kind == Staff && a.IsOwner {
-			h(w, r)
+			rt.serve(def, pattern, Scope{All: true, Units: map[string]bool{}}, h, w, r)
 			return
 		}
 		if def.OwnerOnly {
@@ -77,7 +86,21 @@ func (rt *Router) guard(def ActionDef, h http.HandlerFunc) http.Handler {
 			rt.deny(w, r, a, def.Code, d.Reason)
 			return
 		}
-		h(w, r)
+		s := Scope{All: true, Units: map[string]bool{}} // GlobalOnly أو «بلا وحدة»: المحرك قبل
+		if def.UnitBound() {
+			sc, ok := rt.authz.(Scoper)
+			if !ok {
+				rt.deny(w, r, a, def.Code, "no_scoper")
+				return
+			}
+			got, err := sc.ScopeFor(r.Context(), a, def.Code)
+			if err != nil || got.Empty() {
+				rt.deny(w, r, a, def.Code, "no_scope")
+				return
+			}
+			s = got
+		}
+		rt.serve(def, pattern, s, h, w, r)
 	})
 }
 

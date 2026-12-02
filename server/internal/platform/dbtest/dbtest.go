@@ -9,11 +9,14 @@ import (
 
 	_ "github.com/lib/pq"
 
+	"alamani/internal/core"
 	"alamani/internal/platform/db"
 )
 
 func Open(t *testing.T) *sql.DB {
 	t.Helper()
+	// (لوفي 12-02) أي معالج فعل مربوط بوحدة ما يفلتر بالنطاق = الاختبار يطيح
+	core.StrictScope = true
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL مو معرّف — اختبار القاعدة متخطى")

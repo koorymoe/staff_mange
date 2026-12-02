@@ -16,6 +16,7 @@ type Ctx = {
   version: Version
   manage: boolean
   assign: boolean
+  history: boolean
   reload: () => void
   open: (m: ModalState) => void
 }
@@ -101,7 +102,7 @@ export default function Structure() {
   if (versions.error) return <ErrorBox error={versions.error} />
   if (!versions.data) return <Loading />
   const v = versions.data.find((x) => x.id === current)
-  const ctx: Ctx | null = v ? { version: v, manage: manage && (v.status === 'draft' || v.status === 'active'), assign: s.can('org.assign_position') && v.status === 'active', reload, open: setModal } : null
+  const ctx: Ctx | null = v ? { version: v, manage: manage && (v.status === 'draft' || v.status === 'active'), assign: s.can('org.assign_position') && v.status === 'active', history: s.can('org.view_history'), reload, open: setModal } : null
 
   return (
     <>
@@ -193,7 +194,7 @@ function PositionRow({ p, ctx }: { p: Position; ctx: Ctx }) {
         ))}
         {ctx.version.status === 'active' && p.holders.length === 0 && p.active && <span className="badge">شاغر</span>}
         {ctx.assign && p.active && <button className="btn sm" onClick={() => ctx.open({ kind: 'assign', position: p })}>{canHoldMore ? '+ تعيين' : '+ وكالة'}</button>}
-        <button className="btn sm ghost" onClick={() => ctx.open({ kind: 'history', position: p })}>🕘</button>
+        {ctx.history && <button className="btn sm ghost" onClick={() => ctx.open({ kind: 'history', position: p })} title="تاريخ المنصب">🕘</button>}
         {ctx.manage && p.active && <button className="btn sm ghost" onClick={deactivate} title="إيقاف">⏸️</button>}
       </div>
     </div>
