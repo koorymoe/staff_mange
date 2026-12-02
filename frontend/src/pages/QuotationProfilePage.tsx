@@ -88,24 +88,6 @@ const CSS = `
 .qb .card .b{padding:6mm 7mm}
 .qb .card h3{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:20pt;font-weight:900;color:#0b1a4a;margin-bottom:2mm}
 .qb .card p,.qb .card li{font-size:14pt;color:#1d2a4d;line-height:1.9}
-.qb .pg.cv{padding:0;align-items:center;justify-content:center;background:radial-gradient(120% 95% at 22% 38%,#2f63f0 0%,#1238d8 38%,#0d22a0 70%,#0b1a4a 100%);color:#fff}
-.qb .cv>svg{position:absolute;opacity:.16}
-.qb .cv>svg:nth-of-type(1){width:120mm;height:120mm;top:-34mm;left:-30mm}
-.qb .cv>svg:nth-of-type(2){width:78mm;height:78mm;bottom:-22mm;right:-18mm}
-.qb .cv>svg line:nth-child(n+5){stroke:#1238d8}
-.qb .cv .lg{display:flex;flex-direction:column;align-items:center;margin-top:-6mm}
-.qb .cv .mk{width:86mm;display:block}
-.qb .cv .nm{width:118mm;display:block;margin-top:3mm}
-.qb .cv .row{display:flex;align-items:center;gap:14mm;margin-top:22mm}
-.qb .cv .dp{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-weight:800;font-size:30pt;line-height:1.38;text-align:center;letter-spacing:.5mm}
-.qb .cv .cd{width:40mm;border:1mm solid #fff;border-radius:6mm;overflow:hidden;background:#fff;text-align:center}
-.qb .cv .cd .tp{background:#0b1a4a;padding:3.5mm 2mm 2.5mm;display:flex;flex-direction:column;align-items:center;gap:1mm}
-.qb .cv .cd .tp img{width:27mm;height:27mm;display:block;background:#fff;border-radius:2mm;padding:1.2mm}
-.qb .cv .cd .tp b{font-family:'Noto Sans',sans-serif;font-size:14pt;font-weight:700;color:#fff}
-.qb .cv .cd .tp small{font-size:14.5pt;font-weight:800;color:#f0a63a;line-height:1.35;padding:0 3mm;letter-spacing:.4mm}
-.qb .cv .cd .tp b.n{font-size:30pt;line-height:1.25;margin-top:1mm}
-.qb .cv .cd .bt{color:#0b1a4a;font-size:10pt;font-weight:700;line-height:1.5;padding:2mm 2.5mm}
-.qb .cv .cd .bt.rq{font-family:'Aref Ruqaa','Noto Kufi Arabic',serif;font-size:13pt;font-weight:700;line-height:1.35}
 /* سلايدات البروشور: المصممة بقياس الصفحة (full)، والقديمة العريضة ثنين ثنين (pair) */
 .qb .pg.full,.qb .pg.pair{padding:0;background:#eef3fb;justify-content:center}
 .qb .pg.full img{width:100%;height:100%;object-fit:cover;display:block}
@@ -187,7 +169,6 @@ const CSS = `
 .qb.nv .hd{color:#f3fbf6;border-bottom:1px solid #2a4a78}
 .qb.nv .ft{border-top:1px solid #2a4a78}
 .qb.nv .contact .ln{border-top:1px solid #2a4a78}
-.qb.nv .pg.cv{background:radial-gradient(120% 95% at 22% 38%,#2f63f0 0%,#1238d8 38%,#0d22a0 70%,#0b1a4a 100%)}
 /* (دازاي 12-02) النموذج الثالث «مطابق للبروشور»: كل صفحة = سلايدين بقياس البروشور (2000×707) فوگ بعض،
    الرمادي بنقشة الكاميرات وتابها، أو الكحلي الغامق بشريطه الأبيض — والنجمة والعناوين بلون الخدمة */
 .qb.sd .pg.pair,.qb.sd .pg.sl{padding:0;background:#fff;justify-content:center;align-items:center;gap:4mm}
@@ -291,7 +272,7 @@ const Slide = ({ tone, tab, t1, t2, children }: { tone: string; tab: string; t1:
   <div className="bd">{children}</div>
 </div>
 
-const FONT_LINK = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800;900&family=Aref+Ruqaa:wght@700&family=Noto+Kufi+Arabic:wght@400;700;800&family=Noto+Sans:wght@400;700&display=swap'
+const FONT_LINK = 'https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800;900&family=Noto+Kufi+Arabic:wght@400;700;800&family=Noto+Sans:wght@400;700&display=swap'
 
 export default function QuotationProfilePage() {
   const { id } = useParams()
@@ -392,17 +373,9 @@ export default function QuotationProfilePage() {
   // «قسم الحلول الأمنية». الصورة مرتّبة بـ٤:٣ بقياس صفحات البروفايل: public/brochures/v3/cover.jpg.
   // بيانات العرض (العميل، المشروع، الرقم، الصلاحية) بصفحة السعر.
   pageNo += 1
-  // (دازاي 12-02) «زيد دقتها وخليها منسقة ويا بقية السلايدات»: نفس تصميمه، بس مرسوم بالصفحة نفسها (شعار
-  // متجهي، نص، QR متجهي) بدل صورة مكبّرة — حاد بأي طباعة، وبنفس كحلي/أزرق البروشور ونجمته.
-  pages.push(<div key="cover" className="pg cv">
-    <Star /><Star />
-    <div className="lg"><img className="mk" src={brochureAsset('v3/mark-white.svg')} alt="" /><img className="nm" src={brochureAsset('v3/name-white.svg')} alt="شركة الأماني — جودة . ضمان . سعر مميز" /></div>
-    <div className="row">
-      <div className="cd"><div className="tp"><img src={brochureAsset('v3/qr-alamani.svg')} alt="" /><b dir="ltr">alamani.iq</b></div><div className="bt">سوق شركة الأماني الإلكتروني</div></div>
-      <div className="dp">قسم<br />المشاريع<br />الهندسية</div>
-      <div className="cd"><div className="tp"><small>خدمة الزبائن</small><b className="n">6007</b></div><div className="bt rq">وعند الأماني تتحقق الأماني</div></div>
-    </div>
-  </div>)
+  // (دازاي 12-02) «ألوانها لا تغير، فقط زيد دقتها»: نفس صورة الغلاف بألوانها الأصلية — مأخوذة من ص١ بملف
+  // البروشورات المعتمد بدقته الأصلية (1524×1078)، ومكبّرة بعناية لـ2400×1800 (٤:٣)، بلا «قسم الحلول الأمنية».
+  pages.push(<div key="cover" className="pg full"><img src={brochureAsset('v3/cover.jpg')} alt="شركة الأماني — قسم المشاريع الهندسية" /></div>)
 
   // ٢. جزء البروشور الي يشرح شغل كل خدمة (التعريف بالخدمة والأنظمة والأعمال)
   // الخدمة الي إلها سلايدات مصممة بقياس البروفايل تنعرض هي (كل وحدة صفحة)، وغيرها من الملف القديم ثنين ثنين
