@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"context"
+	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -32,7 +33,7 @@ func (s *Service) Authenticate(next http.Handler) http.Handler {
 			token, fromCookie = c.Value, true
 		}
 		if token != "" {
-			if fromCookie && !safeMethod(r.Method) && r.Header.Get("X-Requested-With") == "" {
+			if fromCookie && !safeMethod(r.Method) && r.Header.Get("X-Requested-With") != "alamani-web" { // مراجعة 12-04: القيمة بالضبط
 				httpx.Error(w, http.StatusForbidden, "طلب مرفوض (CSRF)")
 				return
 			}
@@ -64,6 +65,17 @@ func newLimiter(max int, window time.Duration) *limiter {
 func (l *limiter) allow(key string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	// مراجعة 12-04: المفتاح بلا منفذ (كل اتصال چان ياخذ عدّاد جديد)، والقديمة تنشال حتى الخريطة ما تكبر للأبد
+	if h, _, err := net.SplitHostPort(key); err == nil {
+		key = h
+	}
+	if len(l.hits) > 10000 {
+		for k, ts := range l.hits {
+			if len(ts) == 0 || now.Sub(ts[len(ts)-1]) >= l.window {
+				delete(l.hits, k)
+			}
+		}
+	}
 	keep := l.hits[key][:0]
 	for _, t := range l.hits[key] {
 		if now.Sub(t) < l.window {

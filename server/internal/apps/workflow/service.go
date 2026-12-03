@@ -203,6 +203,7 @@ func nz(s string) any {
 
 type row struct {
 	ID, Flow, Unit, Title, RequestedBy, Status string
+	OpenedBy                                   string // مراجعة 12-04: اللي فتحه (بالنيابة يختلف عن صاحبه) — ما يقرر هو هم
 	SubjectType, SubjectID                     string
 	Link                                       sql.NullString
 	Amount                                     sql.NullInt64
@@ -228,7 +229,7 @@ func (s *Service) settle(ctx context.Context, x q, r row, cand *pos, by string, 
 			return err
 		}
 		why := ""
-		if len(without(hs, r.RequestedBy)) == 0 {
+		if len(without(without(hs, r.RequestedBy), r.OpenedBy)) == 0 {
 			why = "الكرسي شاغر أو صاحب الطلب نفسه ماسكه"
 			if len(hs) == 0 {
 				why = "الكرسي شاغر"
@@ -268,7 +269,7 @@ func (s *Service) settle(ctx context.Context, x q, r row, cand *pos, by string, 
 		if err != nil {
 			return err
 		}
-		to = without(hs, r.RequestedBy)
+		to = without(without(hs, r.RequestedBy), r.OpenedBy)
 	} else {
 		o, err := ownerID(ctx, x)
 		if err != nil {
@@ -382,7 +383,7 @@ func (s *Service) Open(ctx context.Context, tx *sql.Tx, by core.Actor, in Start)
 		Changes: map[string]any{"opened": in.Flow, "path": in.Path, "for": requester, "subject": in.SubjectType + ":" + in.SubjectID, "unit": in.UnitID, "amount": in.Amount}})); err != nil {
 		return "", "", err
 	}
-	r := row{ID: id, Flow: in.Flow, Unit: in.UnitID, Title: in.Title, RequestedBy: requester, Status: "pending", StepNo: 1,
+	r := row{ID: id, Flow: in.Flow, Unit: in.UnitID, Title: in.Title, RequestedBy: requester, OpenedBy: by.ID, Status: "pending", StepNo: 1,
 		SubjectType: in.SubjectType, SubjectID: in.SubjectID}
 	if in.Amount != nil {
 		r.Amount = sql.NullInt64{Int64: *in.Amount, Valid: true}
@@ -440,9 +441,12 @@ func lock(ctx context.Context, tx *sql.Tx, id string) (row, string, string, erro
 	var r row
 	var st, sid string
 	var ds sql.NullInt64
-	err := tx.QueryRowContext(ctx, `SELECT id, flow, unit_id, title, link, amount, requested_by, status, step_no, step_position, subject_type, subject_id, definition_id, def_step
+	var opened sql.NullString
+	err := tx.QueryRowContext(ctx, `SELECT id, flow, unit_id, title, link, amount, requested_by, status, step_no, step_position, subject_type, subject_id, definition_id, def_step,
+		(SELECT s.actor_id::text FROM workflow_steps s WHERE s.request_id = workflow_requests.id AND s.event = 'opened' LIMIT 1)
 		FROM workflow_requests WHERE id::text = $1 FOR UPDATE`, id).
-		Scan(&r.ID, &r.Flow, &r.Unit, &r.Title, &r.Link, &r.Amount, &r.RequestedBy, &r.Status, &r.StepNo, &r.StepPos, &st, &sid, &r.Def, &ds)
+		Scan(&r.ID, &r.Flow, &r.Unit, &r.Title, &r.Link, &r.Amount, &r.RequestedBy, &r.Status, &r.StepNo, &r.StepPos, &st, &sid, &r.Def, &ds, &opened)
+	r.OpenedBy = opened.String
 	r.DefStep = int(ds.Int64)
 	r.SubjectType, r.SubjectID = st, sid
 	if errors.Is(err, sql.ErrNoRows) {
@@ -486,7 +490,7 @@ func (s *Service) Decide(ctx context.Context, by core.Actor, id string, d Decisi
 	if err != nil {
 		return "", err
 	}
-	if r.Status != "pending" || r.RequestedBy == by.ID {
+	if r.Status != "pending" || r.RequestedBy == by.ID || r.OpenedBy == by.ID {
 		return "", errNotYours
 	}
 	var cur *pos
@@ -813,7 +817,7 @@ func (s *Service) Mine(ctx context.Context, accountID string) ([]Request, error)
 // Tasks الطلبات اللي بانتظار قرار الشخص: كراسيه اليوم (أصلي أو وكيل)، والمالك = اللي وصلت للمالك.
 // وكل طلب وياه حد كرسيه وهل المبلغ فوگه.
 func (s *Service) Tasks(ctx context.Context, by core.Actor) ([]Request, error) {
-	where := `r.status = 'pending' AND r.requested_by <> $1 AND (r.step_position IN (
+	where := `r.status = 'pending' AND r.requested_by <> $1 AND NOT EXISTS (SELECT 1 FROM workflow_steps os WHERE os.request_id = r.id AND os.event = 'opened' AND os.actor_id = $1) AND (r.step_position IN (
 		SELECT position_id FROM org_effective_assignments($2) WHERE account_id = $1
 		UNION SELECT p.predecessor_id FROM org_effective_assignments($2) e JOIN org_positions p ON p.id = e.position_id WHERE e.account_id = $1 AND p.predecessor_id IS NOT NULL)`
 	if by.IsOwner {

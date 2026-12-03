@@ -720,8 +720,9 @@ func (s *Service) FindCustomer(ctx context.Context, text string) ([]Option, erro
 	if utf8.RuneCountInString(text) < 3 {
 		return []Option{}, nil
 	}
+	// مراجعة 12-04: الهاتف بالضبط بس (جزء من الرقم چان يخلي أي موظف يبني رقم أي زبون رقم رقم)، والاسم/الكود من 3 حروف
 	return s.options(ctx, `SELECT id, code || ' — ' || name || ' (…' || right(phone, 4) || ')' FROM customers
-		WHERE merged_into IS NULL AND active AND (name ILIKE '%' || $1 || '%' OR code ILIKE '%' || $1 || '%' OR phone LIKE '%' || $1 || '%')
+		WHERE merged_into IS NULL AND active AND (name ILIKE '%' || $1 || '%' OR code ILIKE '%' || $1 || '%' OR phone = $1 OR phone2 = $1)
 		ORDER BY name LIMIT 10`, text)
 }
 

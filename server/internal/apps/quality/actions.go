@@ -1,6 +1,11 @@
 package quality
 
 import (
+	"context"
+	"database/sql"
+	"time"
+
+	"alamani/internal/apps/org"
 	"alamani/internal/apps/profile"
 	"alamani/internal/apps/settings"
 	"alamani/internal/core"
@@ -20,4 +25,12 @@ var (
 func init() {
 	settings.RegisterList(settings.List{Kind: "complaint_types", App: "quality", LabelAr: "أنواع مشاكل الشكاوى"})
 	profile.RegisterMenu(profile.MenuItem{Key: "complaints", LabelAr: "الشكاوى اللي سجلتها", Icon: "flag", Path: "/me/complaints", Order: 35, Action: ActReport})
+}
+
+// مراجعة 12-04: تفعيل هيكل جديد ينقل وحدة الجودة لنفس الوحدة بالجديد (چان التكليف التلقائي والتبليغ يوقفون)
+func init() {
+	org.ActivateHooks = append(org.ActivateHooks, func(ctx context.Context, tx *sql.Tx, from, to string, _ time.Time) error {
+		_, err := tx.ExecContext(ctx, `UPDATE quality_settings q SET unit_id = nu.id FROM org_units nu WHERE nu.predecessor_id = q.unit_id AND nu.version_id = $1`, to)
+		return err
+	})
 }

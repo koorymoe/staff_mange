@@ -308,4 +308,15 @@ func TestApprovalChain(t *testing.T) {
 		t.Errorf("السجل ناقص: %d سطر", n)
 	}
 	_ = ali
+	// مراجعة 12-04: علي (مدير الوحدة) يفتح طلب «بالنيابة» عن عمر — ما يقرر عليه هو (يعبر لفوگ)
+	{
+		tx, _ := e.DB.BeginTx(ctx, nil)
+		rf, _, err := wf.Open(ctx, tx, actor(ali), workflow.Start{Flow: "wftest.discount", SubjectType: "booking", SubjectID: "bfor", UnitID: cam, Title: "خصم بالنيابة", Amount: amt(1000), For: omar})
+		if err != nil {
+			t.Fatal(err)
+		}
+		tx.Commit()
+		decide(aliTok, 404, rf, "approve", "", "TestRule_WF_OpenerCannotDecide (اللي فتح بالنيابة)")
+		decide(saraTok, 200, rf, "approve", "", "يعبر لمدير الإدارة")
+	}
 }

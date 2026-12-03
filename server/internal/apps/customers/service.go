@@ -386,13 +386,19 @@ func (s *Service) check(ctx context.Context, kind string, in *In) error {
 
 // phoneTaken (٢.٢) رسالة باسم الزبون صاحب الرقم بدل خطأ عام.
 func (s *Service) phoneTaken(ctx context.Context, phone, except string) error {
+	// مراجعة 12-04 (٢.٢): رقم المدموج محجوز هم — بدونه المكرر اللي انشال يرجع بزبون جديد
 	var code, name string
-	err := s.DB.QueryRowContext(ctx, `SELECT code, name FROM customers WHERE (phone = $1 OR phone2 = $1) AND merged_into IS NULL AND id::text <> $2 LIMIT 1`, phone, except).Scan(&code, &name)
+	var mcode, mname sql.NullString
+	err := s.DB.QueryRowContext(ctx, `SELECT c.code, c.name, m.code, m.name FROM customers c LEFT JOIN customers m ON m.id = c.merged_into
+		WHERE (c.phone = $1 OR c.phone2 = $1) AND c.id::text <> $2 AND (c.merged_into IS NULL OR c.merged_into::text <> $2) ORDER BY c.merged_into IS NOT NULL LIMIT 1`, phone, except).Scan(&code, &name, &mcode, &mname)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}
 	if err != nil {
 		return err
+	}
+	if mcode.Valid {
+		return uerr{Msg: "الرقم " + phone + " لزبون مدموج بـ" + mname.String + " (" + mcode.String + ") — افتح ملف الأصلي"}
 	}
 	return uerr{Msg: "الرقم " + phone + " مسجّل للزبون " + name + " (" + code + ") — افتح ملفه بدل ما تسجله مرة ثانية"}
 }
@@ -587,7 +593,7 @@ func (s *Service) RequestMerge(ctx context.Context, by core.Actor, source, targe
 	if err != nil {
 		return "", err
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE customer_merges SET workflow_id = $2 WHERE id = $1`, id, wfID); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE customer_merges SET workflow_id = $2 WHERE id = $1 AND workflow_id IS NULL`, id, wfID); err != nil { // المالك ينحسم بنفس اللحظة (مراجعة 12-04)
 		return "", err
 	}
 	return id, tx.Commit()
@@ -596,14 +602,19 @@ func (s *Service) RequestMerge(ctx context.Context, by core.Actor, source, targe
 // onMergeClose (٣.٢) الموافقة: المكرر يتأشر «مدموج بالأصلي» (ما ينحذف، وسجلاته تنعرض للأصلي)، والمالك يتبلّغ.
 func onMergeClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workflow.Outcome) error {
 	var src, tgt string
-	err := tx.QueryRowContext(ctx, `UPDATE customer_merges SET status = $2, decided_at = now() WHERE id::text = $1 AND status = 'pending' RETURNING source_id, target_id`,
-		r.SubjectID, string(o)).Scan(&src, &tgt)
+	err := tx.QueryRowContext(ctx, `UPDATE customer_merges SET status = $2, decided_at = now(), workflow_id = COALESCE(workflow_id, $3::uuid) WHERE id::text = $1 AND status = 'pending' RETURNING source_id, target_id`,
+		r.SubjectID, string(o), r.ID).Scan(&src, &tgt)
 	if err != nil {
 		return err
 	}
 	if o != workflow.Approved {
 		return nil
 	}
+	// مراجعة 12-04 (٣.٢): نقفل الزبونين بترتيب ثابت — موافقتين سوة (أ←ب وب←ج) چانت تسوي سلسلة
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM customers WHERE id IN ($1, $2) ORDER BY id FOR UPDATE`, src, tgt); err != nil {
+		return err
+	}
+
 	if _, err := tx.ExecContext(ctx, `UPDATE customers SET merged_into = $2, updated_at = now() WHERE id = $1 AND merged_into IS NULL`, src, tgt); err != nil {
 		if strings.Contains(err.Error(), "طبقة وحدة") {
 			return uerr{Msg: "ما يصير الدمج: واحد منهم صار مدموج من بعد الطلب"}
@@ -644,6 +655,15 @@ func (s *Service) UndoMerge(ctx context.Context, by core.Actor, mergeID, reason 
 	}
 	if err != nil {
 		return err
+	}
+	// مراجعة 12-04 (٢.٢): الرقمين (الأساسي والثاني) ما يكونون لزبون ثالث فعّال — الفهرس يغطي الأساسي بس
+	var clash sql.NullString
+	if err := tx.QueryRowContext(ctx, `SELECT o.code FROM customers c JOIN customers o ON o.id NOT IN (c.id, $2) AND o.merged_into IS NULL
+		AND (o.phone IN (c.phone, c.phone2) OR o.phone2 IN (c.phone, c.phone2)) WHERE c.id = $1 LIMIT 1`, src, tgt).Scan(&clash); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if clash.Valid {
+		return uerr{Msg: "رقم من أرقام المكرر صار للزبون " + clash.String + " بعد الدمج — غيّره هناك أول"}
 	}
 	var phone string
 	if err := tx.QueryRowContext(ctx, `UPDATE customers SET merged_into = NULL, updated_by = $2, updated_at = now() WHERE id = $1 RETURNING phone`, src, by.ID).Scan(&phone); err != nil {
@@ -712,7 +732,7 @@ func (s *Service) RequestVIP(ctx context.Context, by core.Actor, customer string
 	if err != nil {
 		return "", err
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE customer_vip_requests SET workflow_id = $2 WHERE id = $1`, id, wfID); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE customer_vip_requests SET workflow_id = $2 WHERE id = $1 AND workflow_id IS NULL`, id, wfID); err != nil {
 		return "", err
 	}
 	return id, tx.Commit()
@@ -721,10 +741,17 @@ func (s *Service) RequestVIP(ctx context.Context, by core.Actor, customer string
 func onVIPClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workflow.Outcome) error {
 	var cust, action string
 	var title sql.NullString
-	err := tx.QueryRowContext(ctx, `UPDATE customer_vip_requests SET status = $2, decided_at = now() WHERE id::text = $1 AND status = 'pending' RETURNING customer_id, action, title`,
-		r.SubjectID, string(o)).Scan(&cust, &action, &title)
+	err := tx.QueryRowContext(ctx, `UPDATE customer_vip_requests SET status = $2, decided_at = now(), workflow_id = COALESCE(workflow_id, $3::uuid) WHERE id::text = $1 AND status = 'pending' RETURNING customer_id, action, title`,
+		r.SubjectID, string(o), r.ID).Scan(&cust, &action, &title)
 	if err != nil || o != workflow.Approved {
 		return err
+	}
+	var merged sql.NullString // مراجعة 12-04 (٤.٢): انضم لزبون ثاني بعد الطلب ← ما ينطبق
+	if err := tx.QueryRowContext(ctx, `SELECT merged_into FROM customers WHERE id = $1 FOR UPDATE`, cust).Scan(&merged); err != nil {
+		return err
+	}
+	if merged.Valid {
+		return uerr{Msg: "الزبون اندمج بزبون ثاني بعد الطلب — قدّم الطلب على الأصلي"}
 	}
 	if action == "add" {
 		_, err = tx.ExecContext(ctx, `UPDATE customers SET vip = true, vip_title = $2, updated_at = now() WHERE id = $1`, cust, title.String)

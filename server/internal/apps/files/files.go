@@ -234,6 +234,7 @@ func (s *Service) Serve(w http.ResponseWriter, r *http.Request, id, app string) 
 	}
 	w.Header().Set("Content-Type", ref.ContentType)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self'; style-src 'unsafe-inline'") // مراجعة 12-04: الـPDF ينعرض بلا سكربتات على نطاقنا
 	w.Header().Set("Cache-Control", "private, no-store")
 	disp := "inline"
 	if r.URL.Query().Get("download") == "1" {

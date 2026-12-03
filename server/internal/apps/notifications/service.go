@@ -53,6 +53,10 @@ func nz(s string) any {
 // Notify يبلّغ **داخل معاملة اللي يناديه** (x = *sql.Tx عادة). المكرر (نفس event_key) يرجع بلا خطأ وبلا تبليغ ثاني.
 func Notify(ctx context.Context, x audit.Execer, n New) error {
 	n.Title = strings.TrimSpace(n.Title)
+	// مراجعة 12-04: العنوان يتقص لـ120 حرف (أسماء الزبائن الطويلة چانت تطيّح المعاملة كلها — الدمج والـVIP والشكوى)
+	if r := []rune(n.Title); len(r) > 120 {
+		n.Title = string(r[:119]) + "…"
+	}
 	if n.AccountID == "" || utf8.RuneCountInString(n.Title) < 2 || n.Category == "" {
 		return errors.New("notifications: مستلم وعنوان وتصنيف إجباريات")
 	}

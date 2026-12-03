@@ -466,6 +466,10 @@ func (s *Service) UpdateUnit(ctx context.Context, by core.Actor, id string, in U
 	var versionID, name string
 	var parent sql.NullString
 	var sort int
+	// مراجعة 12-04: نقل وحدتين بنفس اللحظة (أ تحت ب وب تحت أ) چان يعبر فحص الدورة — نقفل النسخة أول
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM org_structure_versions WHERE id = (SELECT version_id FROM org_units WHERE id = $1) FOR UPDATE`, id); err != nil {
+		return err
+	}
 	if err := tx.QueryRowContext(ctx, `SELECT version_id, name_ar, parent_id, sort_order FROM org_units WHERE id = $1 FOR UPDATE`, id).
 		Scan(&versionID, &name, &parent, &sort); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

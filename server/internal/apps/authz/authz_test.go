@@ -235,6 +235,8 @@ func TestStructureChangeCarriesPermissions(t *testing.T) {
 	role := e.must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "viewer", "nameAr": "مشاهد", "actions": []string{"org.view"}})["id"].(string)
 	reader := e.must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "reader", "nameAr": "قارئ", "actions": []string{"org.assign_position"}})["id"].(string)
 	e.must(O, 201, "POST", "/api/v1/authz/position-roles", map[string]any{"positionId": mgr, "roleId": role, "scope": "unit"})
+	hist := e.must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "hist", "nameAr": "تاريخ", "actions": []string{"org.view_history"}})["id"].(string)
+	prHist := e.must(O, 201, "POST", "/api/v1/authz/position-roles", map[string]any{"positionId": mgr, "roleId": hist, "scope": "unit"})["id"].(string)
 	ali, aliTok := e.staff("ali", "علي")
 	nour, _ := e.staff("nour", "نور")
 	e.must(O, 201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": ali, "positionId": mgr, "startDate": day(0)})
@@ -242,10 +244,15 @@ func TestStructureChangeCarriesPermissions(t *testing.T) {
 
 	// نسخة جديدة وتفعيل باچر: علي يبقى مدير ويبقى يشوف، ومنحة نور تنتقل للوحدة الجديدة
 	v2 := e.must(O, 201, "POST", "/api/v1/org/versions", map[string]string{"name": "هيكل 2", "cloneFrom": v["id"].(string)})
+	// مراجعة 12-04: دور انسحب بعد النسخ وقبل التفعيل ما يرجع
+	e.must(O, 200, "POST", "/api/v1/authz/position-roles/"+prHist+"/withdraw", map[string]any{"reason": "ما يحتاجه"})
 	tomorrow := func() time.Time { return time.Now().AddDate(0, 0, 1) }
 	e.org.Now, e.eng.Now = tomorrow, tomorrow
 	e.must(O, 200, "POST", "/api/v1/org/versions/"+v2["id"].(string)+"/activate", nil)
 	e.expect(aliTok, 200, "GET", "/api/v1/org/tree", nil, "علي بعد تغيير الهيكل")
+	if gs, err := e.eng.Grants(context.Background(), ali, "org.view_history"); err != nil || len(gs) != 0 {
+		t.Errorf("TestRule_Authz_WithdrawnStaysWithdrawn (الدور المسحوب رجع بالتفعيل): %v %v", gs, err)
+	}
 	gs, err := e.eng.Grants(context.Background(), nour, "org.assign_position")
 	if err != nil || len(gs) != 1 || *gs[0].UnitID == unit {
 		t.Errorf("منحة نور ما انتقلت للوحدة الجديدة: %v %v", gs, err)

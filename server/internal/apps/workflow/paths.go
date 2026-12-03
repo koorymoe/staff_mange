@@ -261,6 +261,23 @@ func (s *Service) openStep(ctx context.Context, x q, r row, steps []PathStep, k 
 	if err != nil {
 		return err
 	}
+	// مراجعة 12-04: الكراسي النسبية (رئيس الوحدة/مدير الإدارة/نوع) تنحسب من وحدة الطلب — إذا صاحب الطلب أعلى منها أو بمستواها
+	// (مدير إدارة يطلب على وحدة تحته) نصعد فوگه، وإلا مرؤوسه يوافق على طلب مديره
+	if st := steps[k-1].Seat; st == SeatUnitHead || st == SeatDivisionHead || st == SeatKind {
+		for seat != nil {
+			var outranks bool
+			if err := x.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM org_effective_assignments($1) e JOIN org_positions p ON p.id = e.position_id
+				WHERE e.account_id::text = $2 AND p.authority_rank >= $3 AND $4::uuid IN (SELECT id FROM org_subtree(e.unit_id)))`, s.today(), r.RequestedBy, seat.Rank, seat.Unit).Scan(&outranks); err != nil {
+				return err
+			}
+			if !outranks {
+				break
+			}
+			if seat, err = next(ctx, x, seat); err != nil {
+				return err
+			}
+		}
+	}
 	if seat == nil && steps[k-1].Seat != SeatOwner {
 		if err := step(ctx, x, r.ID, r.StepNo, nil, "skipped", "", "الخطوة «"+steps[k-1].Name+"»: ما لگينا الكرسي بالهيكل — للمالك", false); err != nil {
 			return err

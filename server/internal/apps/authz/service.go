@@ -535,6 +535,22 @@ func init() {
 	})
 	// التفعيل: المنح المباشرة على وحدات الهيكل القديم تنتقل لنفس الوحدة بالجديد.
 	// وحدة انشالت = المنحة تنتهي أمس (أو تنسحب لو مستقبلية).
+	// مراجعة 12-04: أدوار المناصب تتزامن وقت التفعيل — المسحوب بعد النسخ ينسحب من المسودة (چان يرجع)، والمضاف بعد النسخ ينضاف
+	org.ActivateHooks = append(org.ActivateHooks, func(ctx context.Context, tx *sql.Tx, from, to string, _ time.Time) error {
+		if _, err := tx.ExecContext(ctx, `UPDATE authz_position_roles npr SET active = false, withdrawn_at = now(), withdrawn_by = opr.withdrawn_by,
+				withdraw_reason = 'انسحب من الهيكل القديم قبل التفعيل: ' || COALESCE(opr.withdraw_reason, '')
+			FROM authz_position_roles opr, org_positions np
+			WHERE npr.predecessor_id = opr.id AND NOT opr.active AND npr.active AND np.id = npr.position_id AND np.version_id = $1`, to); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO authz_position_roles (position_id, role_id, scope_type, predecessor_id, created_by)
+			SELECT np.id, pr.role_id, pr.scope_type, pr.id, pr.created_by
+			FROM authz_position_roles pr
+			JOIN org_positions op ON op.id = pr.position_id AND op.version_id = $1
+			JOIN org_positions np ON np.predecessor_id = op.id AND np.version_id = $2
+			WHERE pr.active AND NOT EXISTS (SELECT 1 FROM authz_position_roles x WHERE x.predecessor_id = pr.id)`, from, to)
+		return err
+	})
 	org.ActivateHooks = append(org.ActivateHooks, func(ctx context.Context, tx *sql.Tx, from, to string, today time.Time) error {
 		yesterday := today.AddDate(0, 0, -1)
 		rows, err := tx.QueryContext(ctx, `SELECT g.id, g.start_date, nu.id FROM authz_role_grants g
