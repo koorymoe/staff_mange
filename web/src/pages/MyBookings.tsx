@@ -8,7 +8,7 @@ import { FieldView, ORIGIN_AR, STAGE_AR, type FieldInfo } from '../ui/bookingFie
 import { flush, pending, queuePhoto, queueStage } from '../ui/fieldQueue'
 
 type Booking = {
-  id: string; code: string; customer: string; phone: string; address: string; status: string; appointment: string | null; shift: string | null
+  id: string; code: string; customer: string; phone: string; address: string; status: string; appointment: string | null; shift: string | null; start: string | null; duration: number | null
   notes: string | null; deviceCount: number | null; vehicleType: string | null; lat?: number; lng?: number
   crew?: { accountId: string; name: string; role: string }[]; lines?: { service: string; name: string; qty: number; removed: boolean }[]; field?: FieldInfo
 }
@@ -50,7 +50,7 @@ export default function MyBookings() {
               <span><b>{b.code}</b> — {b.customer}</span>
               <span className="badge">{STATUS[b.status] ?? b.status}</span>
             </button>
-            <div className="hint">📅 {b.appointment} {SHIFT[b.shift ?? '']} · {b.address || 'بلا عنوان'}</div>
+            <div className="hint">📅 {b.appointment} {b.start ?? SHIFT[b.shift ?? '']}{b.duration ? ' (' + b.duration + ' دقيقة)' : ''} · {b.address || 'بلا عنوان'}</div>
             {open === b.id && <One id={b.id} onChange={() => list.reload()} />}
           </div>
         ))}</div>
@@ -146,9 +146,9 @@ function One({ id, onChange }: { id: string; onChange: () => void }) {
   )
 }
 
-type RouteData = { ordered: Booking[]; noLocation: Booking[]; start: { companyLat: number; companyLng: number } | null }
+type RouteData = { ordered: (Booking & { fromPrev: number | null })[]; noLocation: Booking[]; start: { companyLat: number; companyLng: number } | null }
 
-// ٧.٥ «رتّب مسار اليوم»: الصباحي ثم المسائي، وبكل وردية من الشركة للأقرب، ورابط خرائط للمسار كله.
+// ٧.٥ «رتّب مسار اليوم»: بساعة البداية ويا البعد بين المحطات، ورابط خرائط للمسار كله.
 function RouteOfDay() {
   const [day, setDay] = useState(today())
   const [show, setShow] = useState(false)
@@ -165,8 +165,8 @@ function RouteOfDay() {
       </div>
       {show && (!r.data ? <Loading /> : (
         <ol className="stack" style={{ marginTop: 8 }}>
-          {r.data.ordered.map((b) => <li key={b.id}><b>{b.code}</b> {SHIFT[b.shift ?? '']} — {b.customer} · {b.address}</li>)}
-          {r.data.noLocation.map((b) => <li key={b.id} className="hint">{b.code} {SHIFT[b.shift ?? '']} — {b.customer} (بلا موقع)</li>)}
+          {r.data.ordered.map((b) => <li key={b.id}><b>{b.start}</b> {b.code} — {b.customer} · {b.address}{b.fromPrev != null && <span className="hint"> · {b.fromPrev < 1000 ? b.fromPrev + ' م' : (b.fromPrev / 1000).toFixed(1) + ' كم'} من اللي قبله</span>}</li>)}
+          {r.data.noLocation.map((b) => <li key={b.id} className="hint">{b.start} {b.code} — {b.customer} (بلا موقع)</li>)}
           {r.data.ordered.length + r.data.noLocation.length === 0 && <div className="hint">ماكو حجوزات بهاليوم</div>}
         </ol>
       ))}

@@ -88,4 +88,8 @@ ALTER TABLE service_price_items DROP CONSTRAINT service_price_items_mode_check;
 ALTER TABLE service_price_items ADD CONSTRAINT service_price_items_mode_check
 	CHECK (mode IN ('fixed','per_unit','tiers','steps','base_extra','volume'));
 `})
+	// دازاي 12-03: التعارض بالوقت مو بالوردية — كل خدمة إلها مدة تقديرية، والحجز ياخذها افتراضياً
+	db.Register(db.Migration{Version: 27, App: "services", Name: "duration", SQL: `
+ALTER TABLE services ADD COLUMN duration_minutes integer NOT NULL DEFAULT 60 CHECK (duration_minutes BETWEEN 15 AND 720);
+`})
 }

@@ -14,7 +14,7 @@ type Ev = { kind: string; from: string | null; to: string | null; data: Record<s
 type Booking = {
   id: string; code: string; customerId: string; customer: string; customerCode: string; phone: string; kind: string; urgent: boolean; source: string
   address: string; notes: string | null; deviceCount: number | null; vehicleType: string | null; status: string; holder: string
-  appointment: string | null; shift: string | null; cancelReason?: string | null; duplicateOf?: string | null; returnOf?: string | null; returnDecided: boolean
+  appointment: string | null; shift: string | null; start: string | null; duration: number | null; suggestedDuration?: number; cancelReason?: string | null; duplicateOf?: string | null; returnOf?: string | null; returnDecided: boolean
   total: number; leader: string | null; createdAt: string
   lines?: Line[]; crew?: Member[]; events?: Ev[]; possibleReturns?: Ref[]; pendingRequest?: string | null
   field?: FieldInfo; lat?: number; lng?: number; doneAt?: string; invoiceNo?: string | null
@@ -37,6 +37,14 @@ export const STATUS: Record<string, [string, string]> = {
   done: ['منجز', 'ok'], closed: ['مسكّر', ''], cancelled: ['ملغي', 'danger'],
 }
 const SHIFT: Record<string, string> = { morning: 'صباحي', evening: 'مسائي' }
+const end = (start: string, dur: number) => {
+  const [h, m] = start.split(':').map(Number)
+  const t = h * 60 + m + dur
+  return String(Math.floor(t / 60) % 24).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0')
+}
+// الموعد: اليوم والساعة والمدة (قواعد الحجوزات ٣.١ — التعارض بالوقت، دازاي 12-03)
+const when = (b: { appointment: string | null; start: string | null; duration: number | null }) =>
+  b.appointment ? b.appointment + (b.start ? ' ' + b.start + (b.duration ? '–' + end(b.start, b.duration) : '') : '') : '—'
 const EVENT: Record<string, string> = {
   created: 'انسجل', status: 'تغيّرت الحالة', crew: 'تبدّل الكادر', postpone: 'تأجّل', postpone_requested: 'طلب تأجيل (بموافقة)', postpone_rejected: 'انرفض التأجيل',
   lines_added: 'انضافت بنود', line_removed: 'انشال بند', return: 'الرجعة', duplicate_requested: 'طلب «مكرر» (بموافقة)', duplicate_rejected: 'انرفض «مكرر»',
@@ -78,7 +86,7 @@ export default function Bookings() {
                 <td>{b.customer}<div className="hint" dir="ltr">{b.phone}</div></td>
                 <td>{b.kind}</td>
                 <td>{badge(b.status)}</td>
-                <td>{b.appointment ? b.appointment + ' ' + SHIFT[b.shift ?? ''] : '—'}</td>
+                <td>{when(b)}</td>
                 <td>{b.leader ?? '—'}</td>
                 <td>{money(b.total)}</td>
               </tr>
@@ -210,7 +218,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
             <b>{b.customer}</b> ({b.customerCode}) <span dir="ltr">{b.phone}</span>
             <div className="hint">{b.kind} · {b.address || 'بلا عنوان'}{b.deviceCount ? ' · ' + b.deviceCount + ' جهاز، ' + b.vehicleType : ''}</div>
             {b.notes && <div className="hint">{b.notes}</div>}
-            {b.appointment && <div>📅 {b.appointment} {SHIFT[b.shift ?? '']} · الكادر: {b.crew?.map((m) => m.name + (m.role === 'leader' ? ' (ليدر)' : '')).join('، ') || '—'}</div>}
+            {b.appointment && <div>📅 {when(b)} ({SHIFT[b.shift ?? '']}) · الكادر: {b.crew?.map((m) => m.name + (m.role === 'leader' ? ' (ليدر)' : '')).join('، ') || '—'}</div>}
             {b.cancelReason && <div className="hint">سبب الإلغاء: {b.cancelReason}</div>}
             {b.returnOf && <div className="hint">رجعة على {b.returnOf}</div>}
             {b.invoiceNo && <div className="hint">الفاتورة: {b.invoiceNo}</div>}
@@ -286,21 +294,22 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
 
 function Plan({ booking, mode, onClose, onDone }: { booking: Booking; mode: 'confirm' | 'crew' | 'postpone'; onClose: () => void; onDone: () => void }) {
   const [date, setDate] = useState(mode === 'confirm' ? today() : booking.appointment ?? today())
-  const [shift, setShift] = useState(booking.shift ?? 'morning')
+  const [start, setStart] = useState(booking.start ?? '09:00')
+  const [duration, setDuration] = useState(booking.duration ?? booking.suggestedDuration ?? 60)
   const [leader, setLeader] = useState(booking.crew?.find((m) => m.role === 'leader')?.accountId ?? '')
   const [helpers, setHelpers] = useState<string[]>(booking.crew?.filter((m) => m.role === 'helper').map((m) => m.accountId) ?? [])
   const [reason, setReason] = useState('')
-  const opts = useLoad(() => (mode === 'postpone' ? Promise.resolve([] as CrewOpt[]) : api<CrewOpt[]>('/bookings/crew-options?date=' + date + '&shift=' + shift)), [date, shift, mode])
+  const opts = useLoad(() => (mode === 'postpone' ? Promise.resolve([] as CrewOpt[]) : api<CrewOpt[]>('/bookings/crew-options?date=' + date + '&start=' + start + '&duration=' + duration)), [date, start, duration, mode])
   const mine = new Set(booking.crew?.map((m) => m.accountId))
   const label = (o: CrewOpt) => o.name + (o.onLeave ? ' — بإجازة' : o.busy && !mine.has(o.id) ? ' — عنده ' + o.busy : '')
   const blocked = (o: CrewOpt) => o.onLeave || (!!o.busy && !mine.has(o.id))
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
-      if (mode === 'confirm') await post('/bookings/' + booking.id + '/confirm', { date, shift, leader, helpers })
+      if (mode === 'confirm') await post('/bookings/' + booking.id + '/confirm', { date, start, duration, leader, helpers })
       else if (mode === 'crew') await put('/bookings/' + booking.id + '/crew', { leader, helpers, reason })
       else {
-        const r = await post<{ result: string }>('/bookings/' + booking.id + '/postpone', { date, shift, reason })
+        const r = await post<{ result: string }>('/bookings/' + booking.id + '/postpone', { date, start, duration, reason })
         if (r.result === 'pending') toast('أكثر من 3 أيام — انرفع لرئيس الوحدة')
       }
       toast('انحفظ')
@@ -315,7 +324,10 @@ function Plan({ booking, mode, onClose, onDone }: { booking: Booking; mode: 'con
       {mode !== 'crew' && (
         <div className="grid2">
           <Field label="اليوم" hint={mode === 'postpone' ? 'لحد 3 أيام مباشر، أكثر بموافقة الرئيس' : undefined}><input className="input" type="date" min={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-          <Field label="الوردية"><select className="input" value={shift} onChange={(e) => setShift(e.target.value)}><option value="morning">صباحي</option><option value="evening">مسائي</option></select></Field>
+          <Field label="ساعة البداية"><input className="input" type="time" step={900} value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+          <Field label="المدة (دقائق)" hint={'من خدمات الحجز: ' + (booking.suggestedDuration ?? 60) + ' — ينتهي ' + end(start, duration)}>
+            <input className="input" type="number" min={15} max={720} step={15} value={duration} onChange={(e) => setDuration(Number(e.target.value))} />
+          </Field>
         </div>
       )}
       {mode !== 'postpone' && (
@@ -355,7 +367,7 @@ function FollowList({ list, onOpen }: { list: string; onOpen: (id: string) => vo
               <tr key={f.id}>
                 <td><button className="btn ghost sm" onClick={() => onOpen(f.id)}>{f.code}</button> {badge(f.status)}</td>
                 <td>{f.customer}<div className="hint" dir="ltr">{f.phone}</div></td>
-                <td>{f.reason}{f.appointment && <div className="hint">📅 {f.appointment} {SHIFT[f.shift ?? '']}</div>}</td>
+                <td>{f.reason}{f.appointment && <div className="hint">📅 {when(f)}</div>}</td>
                 <td>{fmtDateTime(f.since)}</td>
                 <td>{f.responsible ?? '—'}</td>
                 {list === 'waiting' && <td>{f.attempts}</td>}

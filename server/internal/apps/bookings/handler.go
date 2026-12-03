@@ -310,7 +310,8 @@ func Mount(rt *core.Router, s *Service) {
 
 	// ── التنسيق (٣) ──
 	rt.Handle("GET /api/v1/bookings/crew-options", ActCoordinate, func(w http.ResponseWriter, r *http.Request) {
-		list, err := s.CrewOptions(r.Context(), r.URL.Query().Get("date"), r.URL.Query().Get("shift"))
+		dur, _ := strconv.Atoi(r.URL.Query().Get("duration"))
+		list, err := s.CrewOptions(r.Context(), r.URL.Query().Get("date"), r.URL.Query().Get("start"), dur)
 		reply(w, err, 200, list)
 	})
 	rt.Handle("POST /api/v1/bookings/{id}/confirm", ActCoordinate, func(w http.ResponseWriter, r *http.Request) {

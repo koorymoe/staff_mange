@@ -500,12 +500,66 @@ func (c *Crew) members() ([]string, error) {
 	return all, nil
 }
 
-// conflicts (٣.٢) الشخص موظف فعال، مو بحجز ثاني بنفس اليوم والوردية، ومو بإجازة موافَق عليها. يقفل الشخص واليوم.
-func conflicts(ctx context.Context, tx *sql.Tx, booking string, people []string, day time.Time, shift string) error {
+// Slot (٣.١–٣.٢، دازاي 12-03) الموعد: يوم + ساعة بداية + مدة. التعارض = وقتين يتداخلون بنفس اليوم، مو نفس الوردية.
+type Slot struct {
+	Day   time.Time
+	Start int // دقيقة من بداية اليوم
+	Dur   int // دقائق
+}
+
+func (sl Slot) End() int  { return sl.Start + sl.Dur }
+func hhmm(min int) string { return fmt.Sprintf("%02d:%02d", min/60, min%60) }
+func (sl Slot) String() string {
+	return clock.Format(sl.Day) + " " + hhmm(sl.Start) + "–" + hhmm(sl.End())
+}
+func (sl Slot) Equal(o Slot) bool {
+	return sl.Day.Equal(o.Day) && sl.Start == o.Start && sl.Dur == o.Dur
+}
+
+// shiftOf الوردية تنحسب من ساعة البداية (حد الوردية من إعدادات الحجوزات) — للعرض والتقارير بس.
+func shiftOf(ctx context.Context, tx *sql.Tx, start int) (string, error) {
+	var split int
+	if err := tx.QueryRowContext(ctx, `SELECT shift_split FROM bookings_config`).Scan(&split); err != nil {
+		return "", err
+	}
+	if start < split {
+		return "morning", nil
+	}
+	return "evening", nil
+}
+
+// slotOf موعد الحجز الحالي (false = ما إله موعد).
+func slotOf(ctx context.Context, tx *sql.Tx, id string) (Slot, bool, error) {
+	var day sql.NullTime
+	var start, dur sql.NullInt64
+	if err := tx.QueryRowContext(ctx, `SELECT appointment, start_min, duration_minutes FROM bookings WHERE id::text = $1`, id).Scan(&day, &start, &dur); err != nil {
+		return Slot{}, false, err
+	}
+	if !day.Valid || !start.Valid {
+		return Slot{}, false, nil
+	}
+	return Slot{Day: day.Time, Start: int(start.Int64), Dur: int(dur.Int64)}, true, nil
+}
+
+// suggestedDuration مجموع مدد خدمات الحجز (الكادر يسويها ورا بعض).
+func suggestedDuration(ctx context.Context, x interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}, id string) (int, error) {
+	var d int
+	err := x.QueryRowContext(ctx, `SELECT COALESCE(sum(s.duration_minutes), 60) FROM services s
+		WHERE s.id IN (SELECT l.service_id FROM booking_lines l WHERE l.booking_id::text = $1 AND l.removed_at IS NULL)`, id).Scan(&d)
+	if d > 720 {
+		d = 720
+	}
+	return d, err
+}
+
+// conflicts (٣.٢) الشخص موظف فعال، ووقته ما يتداخل ويا حجز ثاني، ومو بإجازة موافَق عليها بهالوقت. يقفل الشخص واليوم.
+func conflicts(ctx context.Context, tx *sql.Tx, booking string, people []string, sl Slot) error {
 	sorted := append([]string(nil), people...)
 	sort.Strings(sorted)
 	for _, p := range sorted {
-		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('crew:' || $1 || ':' || $2))`, p, clock.Format(day)); err != nil {
+		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('crew:' || $1 || ':' || $2))`, p, clock.Format(sl.Day)); err != nil {
 			return err
 		}
 	}
@@ -519,22 +573,25 @@ func conflicts(ctx context.Context, tx *sql.Tx, booking string, people []string,
 			return err
 		}
 		var code string
-		err = tx.QueryRowContext(ctx, `SELECT b.code FROM booking_crew c JOIN bookings b ON b.id = c.booking_id
+		var os, oe int
+		err = tx.QueryRowContext(ctx, `SELECT b.code, b.start_min, b.start_min + b.duration_minutes FROM booking_crew c JOIN bookings b ON b.id = c.booking_id
 			WHERE c.account_id::text = $1 AND c.removed_at IS NULL AND b.id::text <> $2 AND b.status IN ('confirmed','in_progress')
-			  AND b.appointment = $3 AND b.shift = $4 LIMIT 1`, p, booking, day, shift).Scan(&code)
+			  AND b.appointment = $3 AND b.start_min < $5 AND b.start_min + b.duration_minutes > $4
+			ORDER BY b.start_min LIMIT 1`, p, booking, sl.Day, sl.Start, sl.End()).Scan(&code, &os, &oe)
 		if err == nil {
-			return uerr{Msg: fmt.Sprintf("%s عنده حجز %s بنفس اليوم والوردية", name, code)}
+			return uerr{Msg: fmt.Sprintf("%s عنده حجز %s من %s لـ%s — يتداخل ويا هالوقت", name, code, hhmm(os), hhmm(oe))}
 		}
 		if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
+		// إجازة يوم كامل، أو إجازة ساعات تتداخل ويا الوقت
 		var onLeave bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM leave_requests WHERE account_id::text = $1 AND status = 'approved' AND $2 BETWEEN start_date AND end_date)`,
-			p, day).Scan(&onLeave); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM leave_requests WHERE account_id::text = $1 AND status = 'approved' AND $2 BETWEEN start_date AND end_date
+			AND (from_min IS NULL OR (from_min < $4 AND to_min > $3)))`, p, sl.Day, sl.Start, sl.End()).Scan(&onLeave); err != nil {
 			return err
 		}
 		if onLeave {
-			return uerr{Msg: name + " بإجازة بهاليوم"}
+			return uerr{Msg: name + " بإجازة بهالوقت"}
 		}
 	}
 	return nil
@@ -589,28 +646,61 @@ func setCrew(ctx context.Context, tx *sql.Tx, booking string, c Crew, by, reason
 }
 
 type ConfirmIn struct {
-	Date  string `json:"date"`
-	Shift string `json:"shift"`
+	Date     string `json:"date"`
+	Start    string `json:"start"`    // ساعة البداية HH:MM
+	Duration int    `json:"duration"` // دقائق — صفر = مجموع مدد خدمات الحجز
 	Crew
 }
 
-func parseSlot(date, shift string, today time.Time) (time.Time, error) {
+// parseSlot يقرا الموعد: يوم مو ماضي، ساعة HH:MM، ومدة 15 دقيقة لـ12 ساعة تخلص بنفس اليوم.
+func parseSlot(date, start string, dur int, today time.Time) (Slot, error) {
 	d, err := clock.ParseDay(date)
 	if err != nil {
-		return d, uerr{Msg: "التاريخ بصيغة 2026-12-01"}
+		return Slot{}, uerr{Msg: "التاريخ بصيغة 2026-12-01"}
 	}
 	if d.Before(today) {
-		return d, uerr{Msg: "الموعد ما يكون بالماضي"}
+		return Slot{}, uerr{Msg: "الموعد ما يكون بالماضي"}
 	}
-	if ShiftAr[shift] == "" {
-		return d, uerr{Msg: "الوردية صباحي أو مسائي"}
+	t, err := time.Parse("15:04", start)
+	if err != nil {
+		return Slot{}, uerr{Msg: "ساعة البداية بصيغة 09:30"}
 	}
-	return d, nil
+	sl := Slot{Day: d, Start: t.Hour()*60 + t.Minute(), Dur: dur}
+	if dur != 0 && (dur < 15 || dur > 720) {
+		return Slot{}, uerr{Msg: "المدة من 15 دقيقة لـ12 ساعة"}
+	}
+	return sl, nil
+}
+
+// fill يكمّل المدة (مجموع الخدمات إذا ما انطت) ويتأكد إن الشغل يخلص بنفس اليوم.
+func fill(ctx context.Context, tx *sql.Tx, id string, sl *Slot) error {
+	if sl.Dur == 0 {
+		d, err := suggestedDuration(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		sl.Dur = d
+	}
+	if sl.End() > 24*60 {
+		return uerr{Msg: "الشغل لازم يخلص بنفس اليوم (" + hhmm(sl.Start) + " + " + fmt.Sprint(sl.Dur) + " دقيقة)"}
+	}
+	return nil
+}
+
+// setSlot يكتب الموعد (والوردية المحسوبة) ويا تغييرات ثانية بنفس الجملة.
+func setSlot(ctx context.Context, tx *sql.Tx, id string, sl Slot, extra string) error {
+	shift, err := shiftOf(ctx, tx, sl.Start)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `UPDATE bookings SET `+extra+` appointment = $2, start_min = $3, duration_minutes = $4, shift = $5, updated_at = now() WHERE id::text = $1`,
+		id, sl.Day, sl.Start, sl.Dur, shift)
+	return err
 }
 
 // Confirm (٣.١) يثبّت حجز جديد أو بانتظار الزبون: ليدر + موعد + وردية، بلا تعارض.
 func (s *Service) Confirm(ctx context.Context, by core.Actor, id string, in ConfirmIn) error {
-	day, err := parseSlot(in.Date, in.Shift, s.today())
+	sl, err := parseSlot(in.Date, in.Start, in.Duration, s.today())
 	if err != nil {
 		return err
 	}
@@ -626,23 +716,27 @@ func (s *Service) Confirm(ctx context.Context, by core.Actor, id string, in Conf
 		if st != "new" && st != "waiting" {
 			return uerr{Msg: "الحجز " + StatusAr[st] + " — التثبيت للجديد أو بانتظار الزبون (والموعد الجديد للمثبّت = تأجيل)"}
 		}
-		if err := conflicts(ctx, tx, id, people, day, in.Shift); err != nil {
+		if err := fill(ctx, tx, id, &sl); err != nil {
+			return err
+		}
+		if err := conflicts(ctx, tx, id, people, sl); err != nil {
 			return err
 		}
 		added, _, err := setCrew(ctx, tx, id, in.Crew, by.ID, "")
 		if err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE bookings SET status = 'confirmed', appointment = $2, shift = $3, waiting_since = NULL, updated_at = now() WHERE id::text = $1`, id, day, in.Shift); err != nil {
+		if err := setSlot(ctx, tx, id, sl, "status = 'confirmed', waiting_since = NULL,"); err != nil {
 			return err
 		}
-		if err := event(ctx, tx, id, "status", st, "confirmed", map[string]any{"date": in.Date, "shift": in.Shift, "crew": people}, "", by.ID); err != nil {
+		data := map[string]any{"date": in.Date, "start": hhmm(sl.Start), "duration": sl.Dur, "crew": people}
+		if err := event(ctx, tx, id, "status", st, "confirmed", data, "", by.ID); err != nil {
 			return err
 		}
-		if err := notify(ctx, tx, added, id, "انضفت لحجز "+code+" — "+in.Date+" "+ShiftAr[in.Shift], "", false); err != nil {
+		if err := notify(ctx, tx, added, id, "انضفت لحجز "+code+" — "+sl.String(), "", false); err != nil {
 			return err
 		}
-		return record(ctx, tx, by, ActCoordinate, id, map[string]any{"status": "confirmed", "date": in.Date, "shift": in.Shift, "crew": people}, "")
+		return record(ctx, tx, by, ActCoordinate, id, data, "")
 	})
 }
 
@@ -657,14 +751,18 @@ func (s *Service) ChangeCrew(ctx context.Context, by core.Actor, id string, c Cr
 		return err
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
-		st, code, appt, shift, err := lockBooking(ctx, tx, id)
+		st, code, _, _, err := lockBooking(ctx, tx, id)
 		if err != nil {
 			return err
 		}
 		if st != "confirmed" {
 			return uerr{Msg: "تبديل الكادر للحجز المثبّت (الجديد يتثبّت بكادره)"}
 		}
-		if err := conflicts(ctx, tx, id, people, appt.Time, shift.String); err != nil {
+		sl, _, err := slotOf(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if err := conflicts(ctx, tx, id, people, sl); err != nil {
 			return err
 		}
 		added, removed, err := setCrew(ctx, tx, id, c, by.ID, reason)
@@ -677,7 +775,7 @@ func (s *Service) ChangeCrew(ctx context.Context, by core.Actor, id string, c Cr
 		if err := event(ctx, tx, id, "crew", "", "", map[string]any{"added": added, "removed": removed}, reason, by.ID); err != nil {
 			return err
 		}
-		if err := notify(ctx, tx, added, id, "انضفت لحجز "+code+" — "+clock.Format(appt.Time)+" "+ShiftAr[shift.String], "", false); err != nil {
+		if err := notify(ctx, tx, added, id, "انضفت لحجز "+code+" — "+sl.String(), "", false); err != nil {
 			return err
 		}
 		if err := notify(ctx, tx, removed, id, "انشلت من حجز "+code+": "+reason, "", true); err != nil {
@@ -690,9 +788,10 @@ func (s *Service) ChangeCrew(ctx context.Context, by core.Actor, id string, c Cr
 // ═══ ٣.٥ التأجيل ═══
 
 type PostponeIn struct {
-	Date   string `json:"date"`
-	Shift  string `json:"shift"`
-	Reason string `json:"reason"`
+	Date     string `json:"date"`
+	Start    string `json:"start"`
+	Duration int    `json:"duration"` // صفر = نفس مدة الموعد الحالي
+	Reason   string `json:"reason"`
 }
 
 // Postpone يرجع "done" إذا انطبق، أو "pending" إذا راح للموافقة (أكثر من 3 أيام).
@@ -701,75 +800,89 @@ func (s *Service) Postpone(ctx context.Context, by core.Actor, id string, in Pos
 	if err != nil {
 		return "", err
 	}
-	day, err := parseSlot(in.Date, in.Shift, s.today())
+	sl, err := parseSlot(in.Date, in.Start, in.Duration, s.today())
 	if err != nil {
 		return "", err
 	}
 	result := "done"
 	err = s.tx(ctx, func(tx *sql.Tx) error {
-		st, code, appt, shift, err := lockBooking(ctx, tx, id)
+		st, code, _, _, err := lockBooking(ctx, tx, id)
 		if err != nil {
 			return err
 		}
 		if st != "confirmed" {
 			return uerr{Msg: "التأجيل للحجز المثبّت"}
 		}
-		if day.Equal(appt.Time) && in.Shift == shift.String {
+		cur, _, err := slotOf(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if sl.Dur == 0 {
+			sl.Dur = cur.Dur
+		}
+		if sl.End() > 24*60 {
+			return uerr{Msg: "الشغل لازم يخلص بنفس اليوم"}
+		}
+		if sl.Equal(cur) {
 			return uerr{Msg: "نفس الموعد"}
 		}
-		if day.Before(appt.Time) {
+		if sl.Day.Before(cur.Day) {
 			return uerr{Msg: "التأجيل لموعد بعد الحالي — الموعد الأقرب يتغير بتثبيت جديد"}
 		}
-		if days := int(day.Sub(appt.Time).Hours()/24 + 0.5); days > MaxPostpone {
+		if days := int(sl.Day.Sub(cur.Day).Hours()/24 + 0.5); days > MaxPostpone {
 			result = "pending"
 			unit, err := s.unitOf(ctx, tx, by.ID)
 			if err != nil {
 				return err
 			}
+			shift, err := shiftOf(ctx, tx, sl.Start)
+			if err != nil {
+				return err
+			}
 			var rid string
-			if err := tx.QueryRowContext(ctx, `INSERT INTO booking_requests (booking_id, kind, to_date, to_shift, reason, requested_by) VALUES ($1, 'postpone', $2, $3, $4, $5) RETURNING id`,
-				id, day, in.Shift, reason, by.ID).Scan(&rid); err != nil {
+			if err := tx.QueryRowContext(ctx, `INSERT INTO booking_requests (booking_id, kind, to_date, to_shift, to_start, to_duration, reason, requested_by)
+				VALUES ($1, 'postpone', $2, $3, $4, $5, $6, $7) RETURNING id`, id, sl.Day, shift, sl.Start, sl.Dur, reason, by.ID).Scan(&rid); err != nil {
 				if strings.Contains(err.Error(), "booking_request_one_open") {
 					return uerr{Msg: "اكو طلب مفتوح على هالحجز"}
 				}
 				return err
 			}
 			wf, _, err := s.WF.Open(ctx, tx, by, workflow.Start{Flow: PostponeFlow, SubjectType: "booking_request", SubjectID: rid, UnitID: unit,
-				Title: fmt.Sprintf("تأجيل %s %d يوم (%s ← %s): %s", code, days, clock.Format(appt.Time), in.Date, reason), Link: "/admin/bookings?open=" + id})
+				Title: fmt.Sprintf("تأجيل %s %d يوم (%s ← %s): %s", code, days, cur.String(), sl.String(), reason), Link: "/admin/bookings?open=" + id})
 			if err != nil {
 				return err
 			}
 			if _, err := tx.ExecContext(ctx, `UPDATE booking_requests SET workflow_id = $2 WHERE id = $1`, rid, wf); err != nil {
 				return err
 			}
-			if err := event(ctx, tx, id, "postpone_requested", "", "", map[string]any{"to": in.Date, "shift": in.Shift, "days": days}, reason, by.ID); err != nil {
+			if err := event(ctx, tx, id, "postpone_requested", "", "", map[string]any{"to": sl.String(), "days": days}, reason, by.ID); err != nil {
 				return err
 			}
-			return record(ctx, tx, by, ActCoordinate, id, map[string]any{"postponeRequest": in.Date, "days": days}, reason)
+			return record(ctx, tx, by, ActCoordinate, id, map[string]any{"postponeRequest": sl.String(), "days": days}, reason)
 		}
-		if err := applyPostpone(ctx, tx, id, code, appt.Time, shift.String, day, in.Shift, reason, by.ID); err != nil {
+		if err := applyPostpone(ctx, tx, id, code, cur, sl, reason, by.ID); err != nil {
 			return err
 		}
-		return record(ctx, tx, by, ActCoordinate, id, map[string]any{"postpone": in.Date, "shift": in.Shift}, reason)
+		return record(ctx, tx, by, ActCoordinate, id, map[string]any{"postpone": sl.String()}, reason)
 	})
 	return result, err
 }
 
-func applyPostpone(ctx context.Context, tx *sql.Tx, id, code string, from time.Time, fromShift string, day time.Time, shift, reason, by string) error {
+func applyPostpone(ctx context.Context, tx *sql.Tx, id, code string, from, to Slot, reason, by string) error {
 	people, err := crewOf(ctx, tx, id)
 	if err != nil {
 		return err
 	}
-	if err := conflicts(ctx, tx, id, people, day, shift); err != nil {
+	if err := conflicts(ctx, tx, id, people, to); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE bookings SET appointment = $2, shift = $3, updated_at = now() WHERE id::text = $1`, id, day, shift); err != nil {
+	if err := setSlot(ctx, tx, id, to, ""); err != nil {
 		return err
 	}
-	if err := event(ctx, tx, id, "postpone", "", "", map[string]any{"from": clock.Format(from), "fromShift": fromShift, "to": clock.Format(day), "shift": shift}, reason, by); err != nil {
+	if err := event(ctx, tx, id, "postpone", "", "", map[string]any{"from": from.String(), "to": to.String()}, reason, by); err != nil {
 		return err
 	}
-	return notify(ctx, tx, people, id, "تأجّل حجز "+code+" لـ"+clock.Format(day)+" "+ShiftAr[shift]+": "+reason, "", true)
+	return notify(ctx, tx, people, id, "تأجّل حجز "+code+" لـ"+to.String()+": "+reason, "", true)
 }
 
 // ═══ ١.٦ بانتظار الزبون ═══
@@ -812,7 +925,7 @@ func (s *Service) Replied(ctx context.Context, by core.Actor, id, note string) e
 			return err
 		}
 		to := "new"
-		q := `UPDATE bookings SET status = 'new', appointment = NULL, shift = NULL, waiting_since = NULL, updated_at = now() WHERE id::text = $1`
+		q := `UPDATE bookings SET status = 'new', appointment = NULL, shift = NULL, start_min = NULL, duration_minutes = NULL, waiting_since = NULL, updated_at = now() WHERE id::text = $1`
 		if appt.Valid && !appt.Time.Before(s.today()) && leader {
 			to = "confirmed"
 			q = `UPDATE bookings SET status = 'confirmed', waiting_since = NULL, updated_at = now() WHERE id::text = $1`
@@ -944,13 +1057,14 @@ func (s *Service) RequestDuplicate(ctx context.Context, by core.Actor, id, origi
 func onRequestClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workflow.Outcome) error {
 	var booking, kind, reason, requester string
 	var toDate sql.NullTime
-	var toShift, original sql.NullString
+	var toStart, toDur sql.NullInt64
+	var original sql.NullString
 	err := tx.QueryRowContext(ctx, `UPDATE booking_requests SET status = $2, decided_at = now() WHERE id::text = $1 AND status = 'pending'
-		RETURNING booking_id, kind, to_date, to_shift, original_id, reason, requested_by`, r.SubjectID, string(o)).Scan(&booking, &kind, &toDate, &toShift, &original, &reason, &requester)
+		RETURNING booking_id, kind, to_date, to_start, to_duration, original_id, reason, requested_by`, r.SubjectID, string(o)).Scan(&booking, &kind, &toDate, &toStart, &toDur, &original, &reason, &requester)
 	if err != nil {
 		return err
 	}
-	st, code, appt, shift, err := lockBooking(ctx, tx, booking)
+	st, code, _, _, err := lockBooking(ctx, tx, booking)
 	if err != nil {
 		return err
 	}
@@ -962,7 +1076,11 @@ func onRequestClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workf
 		if st != "confirmed" {
 			return uerr{Msg: "الحجز صار " + StatusAr[st] + " — التأجيل ما ينطبق"}
 		}
-		return applyPostpone(ctx, tx, booking, code, appt.Time, shift.String, toDate.Time, toShift.String, reason, requester)
+		cur, _, err := slotOf(ctx, tx, booking)
+		if err != nil {
+			return err
+		}
+		return applyPostpone(ctx, tx, booking, code, cur, Slot{Day: toDate.Time, Start: int(toStart.Int64), Dur: int(toDur.Int64)}, reason, requester)
 	default: // duplicate
 		if st != "new" && st != "waiting" && st != "confirmed" {
 			return uerr{Msg: "الحجز صار " + StatusAr[st] + " — ما يتأشر مكرر"}
@@ -1025,6 +1143,8 @@ type Booking struct {
 	Holder        string    `json:"holder"`
 	Appointment   *string   `json:"appointment"`
 	Shift         *string   `json:"shift"`
+	Start         *string   `json:"start"`    // ساعة البداية
+	Duration      *int      `json:"duration"` // دقائق
 	CancelReason  *string   `json:"cancelReason,omitempty"`
 	DuplicateOf   *string   `json:"duplicateOf,omitempty"`
 	ReturnOf      *string   `json:"returnOf,omitempty"`
@@ -1039,6 +1159,8 @@ type Booking struct {
 	Returns []Ref    `json:"possibleReturns,omitempty"`
 	Pending *string  `json:"pendingRequest,omitempty"`
 	Field   *Field   `json:"field,omitempty"` // ٤–٥ المراحل والصور والتقرير
+	// SuggestedDuration مجموع مدد خدماته (افتراضي التثبيت)
+	SuggestedDuration int `json:"suggestedDuration,omitempty"`
 	// المرحلة ب
 	Lat       *float64   `json:"lat,omitempty"`
 	Lng       *float64   `json:"lng,omitempty"`
@@ -1050,7 +1172,7 @@ const listSQL = `SELECT b.id, b.code, c.id, c.name, c.code, c.phone, k.name_ar, 
 	concat_ws('، ', g.name_ar, d.name_ar, l.name_ar, b.address_text), b.notes, b.device_count, b.vehicle_type, b.status, b.holder, b.appointment, b.shift,
 	b.cancel_reason, dup.code, ret.code, b.return_decided, b.total,
 	(SELECT a.display_name FROM booking_crew bc JOIN accounts a ON a.id = bc.account_id WHERE bc.booking_id = b.id AND bc.role = 'leader' AND bc.removed_at IS NULL),
-	b.created_at, b.lat, b.lng, b.done_at, b.invoice_no
+	b.created_at, b.lat, b.lng, b.done_at, b.invoice_no, b.start_min, b.duration_minutes
 	FROM bookings b JOIN customers c ON c.id = b.customer_id JOIN settings_items k ON k.id = b.kind_id
 	LEFT JOIN geo_divisions g ON g.code = b.governorate_code LEFT JOIN geo_divisions d ON d.code = b.district_code LEFT JOIN geo_localities l ON l.id = b.locality_id
 	LEFT JOIN bookings dup ON dup.id = b.duplicate_of LEFT JOIN bookings ret ON ret.id = b.return_of `
@@ -1058,11 +1180,16 @@ const listSQL = `SELECT b.id, b.code, c.id, c.name, c.code, c.phone, k.name_ar, 
 func scanBooking(sc interface{ Scan(...any) error }) (Booking, error) {
 	var b Booking
 	var appt sql.NullTime
+	var startMin sql.NullInt64
 	err := sc.Scan(&b.ID, &b.Code, &b.CustomerID, &b.Customer, &b.CustomerCode, &b.Phone, &b.Kind, &b.Urgent, &b.Source, &b.Address, &b.Notes, &b.DeviceCount, &b.VehicleType,
-		&b.Status, &b.Holder, &appt, &b.Shift, &b.CancelReason, &b.DuplicateOf, &b.ReturnOf, &b.ReturnDecided, &b.Total, &b.Leader, &b.CreatedAt, &b.Lat, &b.Lng, &b.DoneAt, &b.InvoiceNo)
+		&b.Status, &b.Holder, &appt, &b.Shift, &b.CancelReason, &b.DuplicateOf, &b.ReturnOf, &b.ReturnDecided, &b.Total, &b.Leader, &b.CreatedAt, &b.Lat, &b.Lng, &b.DoneAt, &b.InvoiceNo, &startMin, &b.Duration)
 	if appt.Valid {
 		v := clock.Format(appt.Time)
 		b.Appointment = &v
+	}
+	if startMin.Valid {
+		v := hhmm(int(startMin.Int64))
+		b.Start = &v
 	}
 	return b, err
 }
@@ -1171,6 +1298,9 @@ func (s *Service) Get(ctx context.Context, id string) (Booking, error) {
 		return b, err
 	}
 	b.Field = &f
+	if b.SuggestedDuration, err = suggestedDuration(ctx, s.DB, b.ID); err != nil {
+		return b, err
+	}
 	return b, nil
 }
 
@@ -1182,16 +1312,21 @@ type CrewOption struct {
 	OnLeave bool    `json:"onLeave"`
 }
 
-func (s *Service) CrewOptions(ctx context.Context, date, shift string) ([]CrewOption, error) {
-	day, err := clock.ParseDay(date)
-	if err != nil || ShiftAr[shift] == "" {
-		return nil, uerr{Msg: "اختار اليوم والوردية"}
+func (s *Service) CrewOptions(ctx context.Context, date, start string, dur int) ([]CrewOption, error) {
+	sl, err := parseSlot(date, start, dur, time.Time{})
+	if err != nil {
+		return nil, err
+	}
+	if sl.Dur == 0 {
+		sl.Dur = 60
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT a.id, a.display_name,
-		(SELECT b.code FROM booking_crew c JOIN bookings b ON b.id = c.booking_id WHERE c.account_id = a.id AND c.removed_at IS NULL
-		   AND b.status IN ('confirmed','in_progress') AND b.appointment = $1 AND b.shift = $2 LIMIT 1),
-		EXISTS (SELECT 1 FROM leave_requests lr WHERE lr.account_id = a.id AND lr.status = 'approved' AND $1 BETWEEN lr.start_date AND lr.end_date)
-		FROM accounts a WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner ORDER BY a.display_name`, day, shift)
+		(SELECT b.code || ' ' || to_char(make_time(b.start_min / 60, b.start_min % 60, 0), 'HH24:MI') || '–' || to_char(make_time(((b.start_min + b.duration_minutes) / 60) % 24, (b.start_min + b.duration_minutes) % 60, 0), 'HH24:MI')
+		   FROM booking_crew c JOIN bookings b ON b.id = c.booking_id WHERE c.account_id = a.id AND c.removed_at IS NULL
+		   AND b.status IN ('confirmed','in_progress') AND b.appointment = $1 AND b.start_min < $3 AND b.start_min + b.duration_minutes > $2 ORDER BY b.start_min LIMIT 1),
+		EXISTS (SELECT 1 FROM leave_requests lr WHERE lr.account_id = a.id AND lr.status = 'approved' AND $1 BETWEEN lr.start_date AND lr.end_date
+		   AND (lr.from_min IS NULL OR (lr.from_min < $3 AND lr.to_min > $2)))
+		FROM accounts a WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner ORDER BY a.display_name`, sl.Day, sl.Start, sl.End())
 	if err != nil {
 		return nil, err
 	}

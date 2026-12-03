@@ -97,9 +97,9 @@ func TestBookingsPhaseC(t *testing.T) {
 	b2 := book() // (ب) جديد صارله 3 أيام
 	ago(b2, "created_at", 72*time.Hour)
 	b3 := book() // (أ) موعده باچر — مو متأخر
-	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+b3+"/confirm", map[string]any{"date": apptest.Day(1), "shift": "morning", "leader": t1})
+	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+b3+"/confirm", map[string]any{"date": apptest.Day(1), "start": "09:00", "leader": t1})
 	b4 := book() // (أ) موعده كان أمس وما طلعوا
-	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+b4+"/confirm", map[string]any{"date": apptest.Day(0), "shift": "evening", "leader": t1})
+	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+b4+"/confirm", map[string]any{"date": apptest.Day(0), "start": "16:00", "leader": t1})
 	ago(b4, "appointment", 24*time.Hour)
 	b5 := book() // بانتظار الزبون — مو متأخر
 	ago(b5, "created_at", 72*time.Hour)
@@ -185,14 +185,15 @@ func TestBookingsPhaseC(t *testing.T) {
 	for id, ll := range map[string][2]float64{evening: {33.31, 44.40}, morning: {33.40, 44.40}} {
 		e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+id+"/location", map[string]any{"lat": ll[0], "lng": ll[1]})
 	}
-	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+evening+"/confirm", map[string]any{"date": apptest.Day(2), "shift": "evening", "leader": t1})
-	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+morning+"/confirm", map[string]any{"date": apptest.Day(2), "shift": "morning", "leader": t1})
-	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+noLoc+"/confirm", map[string]any{"date": apptest.Day(3), "shift": "morning", "leader": t1})
+	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+evening+"/confirm", map[string]any{"date": apptest.Day(2), "start": "16:00", "leader": t1})
+	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+morning+"/confirm", map[string]any{"date": apptest.Day(2), "start": "09:00", "leader": t1})
+	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+noLoc+"/confirm", map[string]any{"date": apptest.Day(3), "start": "09:00", "leader": t1})
 	route := e.Must(t1Tok, 200, "GET", "/api/v1/me/bookings/route?date="+apptest.Day(2), nil)
 	ord := route["ordered"].([]any)
-	// الصباحي (البعيد) قبل المسائي (القريب): الوردية أول، والبعد داخل الوردية
-	if len(ord) != 2 || ord[0].(map[string]any)["id"] != morning || ord[1].(map[string]any)["id"] != evening || route["start"] == nil {
-		t.Errorf("TestRule_7_5_RouteByShiftThenNearest: %v", route)
+	// بساعة البداية (09:00 البعيد قبل 16:00 القريب)، وويا كل محطة بُعدها عن اللي قبلها
+	if len(ord) != 2 || ord[0].(map[string]any)["id"] != morning || ord[1].(map[string]any)["id"] != evening || route["start"] == nil ||
+		ord[0].(map[string]any)["fromPrev"].(float64) < 10000 || ord[1].(map[string]any)["fromPrev"].(float64) < 9000 {
+		t.Errorf("TestRule_7_5_RouteByStartTime: %v", route)
 	}
 	if r3 := e.Must(t1Tok, 200, "GET", "/api/v1/me/bookings/route?date="+apptest.Day(3), nil); len(r3["noLocation"].([]any)) != 1 || len(r3["ordered"].([]any)) != 0 {
 		t.Errorf("اللي بلا موقع منفصلة: %v", r3)

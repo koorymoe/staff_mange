@@ -6,7 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"math"
+	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -81,8 +81,8 @@ type FollowRow struct {
 	Due         *time.Time `json:"due,omitempty"` // وقت الالتزام
 }
 
-// slaDue (٧.٢) من الأبعد بين التسجيل وبداية يوم الموعد (بغداد) + أقل وقت التزام بين خدمات الحجز.
-const slaDue = `(GREATEST(b.created_at, (b.appointment::timestamp AT TIME ZONE 'Asia/Baghdad'))
+// slaDue (٧.٢) من الأبعد بين التسجيل وساعة بداية الموعد (بغداد) + أقل وقت التزام بين خدمات الحجز.
+const slaDue = `(GREATEST(b.created_at, ((b.appointment + make_interval(mins => COALESCE(b.start_min, 0)))::timestamp AT TIME ZONE 'Asia/Baghdad'))
 	+ make_interval(hours => (SELECT COALESCE(min(s.sla_hours), 48) FROM booking_lines l JOIN services s ON s.id = l.service_id WHERE l.booking_id = b.id AND l.removed_at IS NULL)))`
 
 var lists = map[string]struct {
@@ -273,11 +273,14 @@ func (s *Service) TechDecide(ctx context.Context, by core.Actor, id, decision, n
 type Config struct {
 	CompanyLat *float64 `json:"companyLat"`
 	CompanyLng *float64 `json:"companyLng"`
+	ShiftSplit string   `json:"shiftSplit"` // HH:MM — قبله صباحي وبعده مسائي (للعرض)
 }
 
 func (s *Service) Config(ctx context.Context) (Config, error) {
 	var c Config
-	err := s.DB.QueryRowContext(ctx, `SELECT company_lat, company_lng FROM bookings_config`).Scan(&c.CompanyLat, &c.CompanyLng)
+	var split int
+	err := s.DB.QueryRowContext(ctx, `SELECT company_lat, company_lng, shift_split FROM bookings_config`).Scan(&c.CompanyLat, &c.CompanyLng, &split)
+	c.ShiftSplit = hhmm(split)
 	return c, err
 }
 
@@ -285,22 +288,35 @@ func (s *Service) SetConfig(ctx context.Context, by core.Actor, c Config) error 
 	if (c.CompanyLat == nil) != (c.CompanyLng == nil) || (c.CompanyLat != nil && (*c.CompanyLat < 29 || *c.CompanyLat > 38 || *c.CompanyLng < 38 || *c.CompanyLng > 49)) {
 		return uerr{Msg: "موقع الشركة لازم داخل العراق (الرقمين سوا)"}
 	}
-	_, err := s.write(ctx, by, ActSettings, "bookings_config", func(tx *sql.Tx) (string, any, error) {
-		_, err := tx.ExecContext(ctx, `UPDATE bookings_config SET company_lat = $1, company_lng = $2, updated_by = $3, updated_at = now()`, c.CompanyLat, c.CompanyLng, by.ID)
+	if c.ShiftSplit == "" {
+		c.ShiftSplit = "14:00"
+	}
+	t, err := time.Parse("15:04", c.ShiftSplit)
+	split := t.Hour()*60 + t.Minute()
+	if err != nil || split < 360 || split > 1200 {
+		return uerr{Msg: "حد الوردية بين 06:00 و20:00"}
+	}
+	_, err = s.write(ctx, by, ActSettings, "bookings_config", func(tx *sql.Tx) (string, any, error) {
+		_, err := tx.ExecContext(ctx, `UPDATE bookings_config SET company_lat = $1, company_lng = $2, shift_split = $4, updated_by = $3, updated_at = now()`, c.CompanyLat, c.CompanyLng, by.ID, split)
 		return "config", c, err
 	})
 	return err
 }
 
-type Route struct {
-	Start      *Config   `json:"start"`
-	Ordered    []Booking `json:"ordered"`    // بالوردية، وبكل وردية الأقرب فالأقرب
-	NoLocation []Booking `json:"noLocation"` // بلا موقع — منفصلة
+type RouteStop struct {
+	Booking
+	FromPrev *int `json:"fromPrev"` // متر من المحطة اللي قبلها (أو الشركة)
 }
 
-// MyRoute (٧.٥) حجوزات الفني بيوم: الصباحي ثم المسائي، وبكل وردية من الشركة بالأقرب فالأقرب. اللي بلا موقع منفصلة.
+type Route struct {
+	Start      *Config     `json:"start"`
+	Ordered    []RouteStop `json:"ordered"`    // بساعة البداية، وويا كل وحدة بُعدها عن اللي قبلها
+	NoLocation []Booking   `json:"noLocation"` // بلا موقع — منفصلة
+}
+
+// MyRoute (٧.٥) حجوزات الفني بيوم بساعة البداية، ويا البعد بين المحطات. اللي بلا موقع منفصلة.
 func (s *Service) MyRoute(ctx context.Context, account, date string) (Route, error) {
-	r := Route{Ordered: []Booking{}, NoLocation: []Booking{}}
+	r := Route{Ordered: []RouteStop{}, NoLocation: []Booking{}}
 	day, err := clock.ParseDay(date)
 	if err != nil {
 		return r, uerr{Msg: "اليوم بصيغة 2026-12-01"}
@@ -324,34 +340,24 @@ func (s *Service) MyRoute(ctx context.Context, account, date string) (Route, err
 			left = append(left, b)
 		}
 	}
-	// الصباحي قبل المسائي، وبكل وردية: من آخر نقطة (الشركة أول مرة) للأقرب فالأقرب
-	var lat, lng float64
+	// بساعة البداية (التعارض بالوقت يضمن ما يتداخلون)، وويا كل وحدة بُعدها عن اللي قبلها (الشركة أول مرة)
+	sort.Slice(left, func(i, j int) bool { return *left[i].Start < *left[j].Start })
 	if c.CompanyLat != nil {
 		r.Start = &c
-		lat, lng = *c.CompanyLat, *c.CompanyLng
 	}
-	for _, shift := range []string{"morning", "evening"} {
-		var group []Booking
-		for _, b := range left {
-			if b.Shift != nil && *b.Shift == shift {
-				group = append(group, b)
-			}
+	for i, b := range left {
+		var d *int
+		switch {
+		case i > 0:
+			v := meters(*left[i-1].Lat, *left[i-1].Lng, *b.Lat, *b.Lng)
+			d = &v
+		case r.Start != nil:
+			v := meters(*c.CompanyLat, *c.CompanyLng, *b.Lat, *b.Lng)
+			d = &v
 		}
-		for len(group) > 0 {
-			best := 0
-			if r.Start != nil || len(r.Ordered) > 0 {
-				bd := math.MaxInt
-				for i, b := range group {
-					if d := meters(lat, lng, *b.Lat, *b.Lng); d < bd {
-						best, bd = i, d
-					}
-				}
-			}
-			r.Ordered = append(r.Ordered, group[best])
-			lat, lng = *group[best].Lat, *group[best].Lng
-			group = append(group[:best], group[best+1:]...)
-		}
+		r.Ordered = append(r.Ordered, RouteStop{Booking: b, FromPrev: d})
 	}
+	sort.Slice(r.NoLocation, func(i, j int) bool { return *r.NoLocation[i].Start < *r.NoLocation[j].Start })
 	return r, nil
 }
 

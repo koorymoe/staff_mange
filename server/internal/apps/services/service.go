@@ -78,6 +78,7 @@ type Svc struct {
 	Description     *string  `json:"description"`
 	Category        string   `json:"category"`
 	SLAHours        int      `json:"slaHours"`
+	Duration        int      `json:"durationMinutes"` // تقدير مدة الشغل (للتعارض بالوقت — دازاي 12-03)
 	Skills          []string `json:"skills"`
 	RequiresDevices bool     `json:"requiresDevices"`
 	MinPhotos       int      `json:"minPhotos"`
@@ -94,7 +95,7 @@ func (s *Service) List(ctx context.Context, all bool) ([]Svc, error) {
 	if all {
 		where = `true`
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT s.id, s.code, s.name_ar, s.description, s.category, s.sla_hours, s.skills, s.requires_devices, s.min_photos,
+	rows, err := s.DB.QueryContext(ctx, `SELECT s.id, s.code, s.name_ar, s.description, s.category, s.sla_hours, s.duration_minutes, s.skills, s.requires_devices, s.min_photos,
 		s.owner_position_id, p.name_ar, s.sort_order, s.active, s.reason
 		FROM services s LEFT JOIN org_positions p ON p.id = s.owner_position_id WHERE `+where+` ORDER BY s.active DESC, s.sort_order, s.name_ar`)
 	if err != nil {
@@ -105,7 +106,7 @@ func (s *Service) List(ctx context.Context, all bool) ([]Svc, error) {
 	for rows.Next() {
 		var x Svc
 		var skills pq.StringArray
-		if err := rows.Scan(&x.ID, &x.Code, &x.NameAr, &x.Description, &x.Category, &x.SLAHours, &skills, &x.RequiresDevices, &x.MinPhotos,
+		if err := rows.Scan(&x.ID, &x.Code, &x.NameAr, &x.Description, &x.Category, &x.SLAHours, &x.Duration, &skills, &x.RequiresDevices, &x.MinPhotos,
 			&x.OwnerPositionID, &x.OwnerPosition, &x.SortOrder, &x.Active, &x.Reason); err != nil {
 			rows.Close()
 			return nil, err
@@ -263,6 +264,7 @@ type SvcIn struct {
 	Description     string   `json:"description"`
 	Category        string   `json:"category"`
 	SLAHours        int      `json:"slaHours"`
+	Duration        int      `json:"durationMinutes"` // تقدير مدة الشغل (للتعارض بالوقت — دازاي 12-03)
 	Skills          []string `json:"skills"`
 	RequiresDevices bool     `json:"requiresDevices"`
 	MinPhotos       int      `json:"minPhotos"`
@@ -291,6 +293,12 @@ func (s *Service) check(ctx context.Context, in *SvcIn) error {
 	}
 	if in.SLAHours == 0 {
 		in.SLAHours = 48 // ٢.١ الافتراضي
+	}
+	if in.Duration == 0 {
+		in.Duration = 60
+	}
+	if in.Duration < 15 || in.Duration > 720 {
+		return uerr{Msg: "مدة الشغل التقديرية من 15 دقيقة لـ12 ساعة"}
 	}
 	if in.SLAHours < 1 || in.SLAHours > 8760 {
 		return uerr{Msg: "وقت الالتزام بالساعات (1 فما فوق)"}
@@ -351,9 +359,9 @@ func (s *Service) Create(ctx context.Context, by core.Actor, in SvcIn) (string, 
 	}
 	return s.write(ctx, by, ActManage, "service", func(tx *sql.Tx) (string, any, error) {
 		var id string
-		err := tx.QueryRowContext(ctx, `INSERT INTO services (code, name_ar, description, category, sla_hours, skills, requires_devices, min_photos, owner_position_id, sort_order, created_by)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
-			in.Code, in.NameAr, nz(in.Description), in.Category, in.SLAHours, pq.Array(in.Skills), in.RequiresDevices, in.MinPhotos, nz(in.OwnerPositionID), in.SortOrder, by.ID).Scan(&id)
+		err := tx.QueryRowContext(ctx, `INSERT INTO services (code, name_ar, description, category, sla_hours, skills, requires_devices, min_photos, owner_position_id, sort_order, created_by, duration_minutes)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
+			in.Code, in.NameAr, nz(in.Description), in.Category, in.SLAHours, pq.Array(in.Skills), in.RequiresDevices, in.MinPhotos, nz(in.OwnerPositionID), in.SortOrder, by.ID, in.Duration).Scan(&id)
 		return id, in, err
 	})
 }
@@ -364,8 +372,8 @@ func (s *Service) Update(ctx context.Context, by core.Actor, id string, in SvcIn
 	}
 	_, err := s.write(ctx, by, ActManage, "service", func(tx *sql.Tx) (string, any, error) {
 		res, err := tx.ExecContext(ctx, `UPDATE services SET name_ar = $2, description = $3, category = $4, sla_hours = $5, skills = $6, requires_devices = $7,
-			min_photos = $8, owner_position_id = $9, sort_order = $10, updated_at = now() WHERE id::text = $1`,
-			id, in.NameAr, nz(in.Description), in.Category, in.SLAHours, pq.Array(in.Skills), in.RequiresDevices, in.MinPhotos, nz(in.OwnerPositionID), in.SortOrder)
+			min_photos = $8, owner_position_id = $9, sort_order = $10, duration_minutes = $11, updated_at = now() WHERE id::text = $1`,
+			id, in.NameAr, nz(in.Description), in.Category, in.SLAHours, pq.Array(in.Skills), in.RequiresDevices, in.MinPhotos, nz(in.OwnerPositionID), in.SortOrder, in.Duration)
 		if err != nil {
 			return "", nil, err
 		}

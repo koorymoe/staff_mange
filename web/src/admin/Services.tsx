@@ -11,7 +11,7 @@ type Params = { amount?: number; bands?: Band[]; minTotal?: number; included?: n
 type Price = { id: string; params: Params; from: string; to: string | null; reason?: string }
 type Item = { id: string; code: string; nameAr: string; unitLabel: string | null; mode: string; sortOrder: number; active: boolean; current: Price | null; next?: Price }
 type Svc = {
-  id: string; code: string; nameAr: string; description: string | null; category: string; slaHours: number; skills: string[]
+  id: string; code: string; nameAr: string; description: string | null; category: string; slaHours: number; durationMinutes: number; skills: string[]
   requiresDevices: boolean; minPhotos: number; ownerPositionId: string | null; ownerPosition: string | null; sortOrder: number; active: boolean; reason?: string | null; items: Item[]
 }
 type Opts = { categories: Record<string, string>; modes: Record<string, string>; positions: { id: string; name: string }[] }
@@ -76,7 +76,7 @@ export default function Services() {
                 {!sv.active && <span className="badge danger" title={sv.reason ?? ''}>موقوفة</span>}
               </button>
               <div className="row">
-                <span className="hint">⏱ {sv.slaHours} ساعة · {sv.items.length} بند</span>
+                <span className="hint">⏱ {sv.slaHours} ساعة · 🛠 {sv.durationMinutes} دقيقة · {sv.items.length} بند</span>
                 <button className="btn sm" onClick={() => setEdit(sv)}>تعديل</button>
                 <button className={'btn sm' + (sv.active ? ' danger' : '')} onClick={() => toggle('/services/' + sv.id, sv.nameAr, sv.active)}>{sv.active ? 'إيقاف' : 'إرجاع'}</button>
               </div>
@@ -127,7 +127,7 @@ export default function Services() {
 
 function SvcForm({ sv, opts, skills, onClose, onSave }: { sv: Svc | null; opts: Opts; skills: Skill[]; onClose: () => void; onSave: (b: object) => void }) {
   const [f, setF] = useState({
-    code: sv?.code ?? '', nameAr: sv?.nameAr ?? '', description: sv?.description ?? '', category: sv?.category ?? 'gps', slaHours: sv?.slaHours ?? 48,
+    code: sv?.code ?? '', nameAr: sv?.nameAr ?? '', description: sv?.description ?? '', category: sv?.category ?? 'gps', slaHours: sv?.slaHours ?? 48, durationMinutes: sv?.durationMinutes ?? 60,
     skills: sv?.skills ?? [], requiresDevices: sv?.requiresDevices ?? false, minPhotos: sv?.minPhotos ?? 0, ownerPositionId: sv?.ownerPositionId ?? '', sortOrder: sv?.sortOrder ?? 0,
   })
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p })
@@ -142,6 +142,7 @@ function SvcForm({ sv, opts, skills, onClose, onSave }: { sv: Svc | null; opts: 
               {Object.entries(opts.categories).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Field>
+          <Field label="مدة الشغل التقديرية (دقائق)" hint="الحجز ياخذها افتراضياً، والتعارض بالوقت"><input className="input" type="number" min={15} max={720} step={15} value={f.durationMinutes} onChange={(e) => set({ durationMinutes: Number(e.target.value) })} /></Field>
           <Field label="وقت الالتزام (ساعات)" hint="الافتراضي 48"><input className="input" type="number" min={1} value={f.slaHours} onChange={(e) => set({ slaHours: Number(e.target.value) })} /></Field>
           <Field label="مسؤول الخدمة">
             <select className="input" value={f.ownerPositionId} onChange={(e) => set({ ownerPositionId: e.target.value })}>

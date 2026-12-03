@@ -72,7 +72,7 @@ func TestBookingsPhaseB(t *testing.T) {
 	id := newBooking("البيت")
 	e.Expect(omarTok, 400, "POST", "/api/v1/bookings/"+id+"/location", map[string]any{"lat": 51.5, "lng": -0.1}, "موقع برّا العراق")
 	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+id+"/location", map[string]any{"lat": 33.3, "lng": 44.4})
-	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+id+"/confirm", map[string]any{"date": apptest.Day(0), "shift": "morning", "leader": t1, "helpers": []string{t2}})
+	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+id+"/confirm", map[string]any{"date": apptest.Day(0), "start": "09:00", "leader": t1, "helpers": []string{t2}})
 
 	// ── ٨.٢ الفني يشوف حجوزاته بس، والليدر بس يسجل ──
 	if l := e.Must(t2Tok, 200, "GET", "/api/v1/me/bookings", nil)["list"].([]any); len(l) != 1 {
@@ -196,7 +196,7 @@ func TestBookingsPhaseB(t *testing.T) {
 	stage(t1Tok, 200, "finished", ts(90), nil, "إنجاز الجولة 2")
 
 	// ── الحراسة بالقاعدة ──
-	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+other+"/confirm", map[string]any{"date": apptest.Day(0), "shift": "evening", "leader": t1})
+	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+other+"/confirm", map[string]any{"date": apptest.Day(0), "start": "16:00", "leader": t1})
 	for why, q := range map[string]string{
 		"بالشغل بلا «بدء»":        `UPDATE bookings SET status = 'in_progress' WHERE id = '` + other + `'`,
 		"منجز بلا تقرير":          `UPDATE bookings SET status = 'done', done_at = now() WHERE id = '` + other + `'`,

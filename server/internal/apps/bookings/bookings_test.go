@@ -128,46 +128,61 @@ func TestBookingsPhaseA(t *testing.T) {
 		}
 	}
 
-	// ── ٣.١ التثبيت: ليدر + موعد + وردية، بلا ماضي ──
-	confirm := func(id string, want int, date, shift, leader string, helpers []string, why string) {
+	// ── ٣.١ التثبيت: ليدر + يوم + ساعة بداية (والمدة من الخدمات)، بلا ماضي ──
+	confirm := func(id string, want int, date, start, leader string, helpers []string, why string) {
 		t.Helper()
-		e.Expect(omarTok, want, "POST", "/api/v1/bookings/"+id+"/confirm", map[string]any{"date": date, "shift": shift, "leader": leader, "helpers": helpers}, why)
+		e.Expect(omarTok, want, "POST", "/api/v1/bookings/"+id+"/confirm", map[string]any{"date": date, "start": start, "leader": leader, "helpers": helpers}, why)
 	}
-	confirm(id1, 400, apptest.Day(1), "morning", "", nil, "TestRule_3_1_LeaderRequired")
-	confirm(id1, 400, apptest.Day(-1), "morning", t1, nil, "TestRule_3_1_NoPastDate")
-	confirm(id1, 400, apptest.Day(1), "night", t1, nil, "وردية غلط")
-	confirm(id1, 400, apptest.Day(1), "morning", t1, []string{t1}, "TestRule_3_2_NoTwoSlots")
-	confirm(id1, 400, apptest.Day(1), "morning", O, nil, "المالك مو بالكادر") // e.Owner توكن — مو رقم حساب
-	confirm(id1, 200, apptest.Day(1), "morning", t1, []string{t2}, "تثبيت صحيح")
-	confirm(id1, 400, apptest.Day(2), "morning", t1, nil, "تثبيت المثبّت = تأجيل")
+	confirm(id1, 400, apptest.Day(1), "09:00", "", nil, "TestRule_3_1_LeaderRequired")
+	confirm(id1, 400, apptest.Day(-1), "09:00", t1, nil, "TestRule_3_1_NoPastDate")
+	confirm(id1, 400, apptest.Day(1), "25:00", t1, nil, "ساعة غلط")
+	confirm(id1, 400, apptest.Day(1), "23:30", t1, nil, "TestRule_3_1_SameDay (ساعة 23:30 + 60 دقيقة)")
+	confirm(id1, 400, apptest.Day(1), "09:00", t1, []string{t1}, "TestRule_3_2_NoTwoSlots")
+	confirm(id1, 400, apptest.Day(1), "09:00", O, nil, "المالك مو بالكادر") // e.Owner توكن — مو رقم حساب
+	confirm(id1, 200, apptest.Day(1), "09:00", t1, []string{t2}, "تثبيت صحيح")
+	confirm(id1, 400, apptest.Day(2), "09:00", t1, nil, "تثبيت المثبّت = تأجيل")
+	if d := e.Must(omarTok, 200, "GET", "/api/v1/bookings/"+id1, nil); d["start"] != "09:00" || d["duration"].(float64) != 60 || d["shift"] != "morning" {
+		t.Errorf("TestRule_3_1_DurationFromServices_ShiftDerived: %v %v %v", d["start"], d["duration"], d["shift"])
+	}
 	var n int
 	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE category = 'bookings' AND account_id IN ($1, $2)`, t1, t2).Scan(&n)
 	if n != 2 {
 		t.Errorf("الكادر يتبلّغ بالتثبيت: %d", n)
 	}
 
-	// ── ٣.٢ التعارض ينرفض: نفس اليوم والوردية، والإجازة ──
+	// ── ٣.٢ التعارض بالوقت (دازاي 12-03): وقتين يتداخلون ينرفض، والملاصق يمشي ──
 	id2 := book(201, map[string]any{"customerId": c2, "kindId": kind, "services": lines(cam, 1)}, "حجز ثاني")["id"].(string)
-	code, out := e.Call(omarTok, "POST", "/api/v1/bookings/"+id2+"/confirm", map[string]any{"date": apptest.Day(1), "shift": "morning", "leader": t3, "helpers": []string{t1}})
-	if code != 400 || !strings.Contains(out["error"].(string), "BK-000001") {
-		t.Errorf("TestRule_3_2_ConflictRejected: %d %v", code, out)
+	code, out := e.Call(omarTok, "POST", "/api/v1/bookings/"+id2+"/confirm", map[string]any{"date": apptest.Day(1), "start": "09:30", "leader": t3, "helpers": []string{t1}})
+	if code != 400 || !strings.Contains(out["error"].(string), "BK-000001") || !strings.Contains(out["error"].(string), "09:00") {
+		t.Errorf("TestRule_3_2_TimeOverlapRejected: %d %v", code, out)
+	}
+	code, out = e.Call(omarTok, "POST", "/api/v1/bookings/"+id2+"/confirm", map[string]any{"date": apptest.Day(1), "start": "08:30", "duration": 31, "leader": t1})
+	if code != 400 {
+		t.Errorf("TestRule_3_2_TimeOverlapRejected (ينتهي بعد بدايته بدقيقة): %d %v", code, out)
 	}
 	if _, err := e.DB.Exec(`INSERT INTO leave_requests (account_id, type_id, unit_id, start_date, end_date, amount, status, created_by, decided_at)
 		SELECT $1, id, $2, current_date + 1, current_date + 1, 1, 'approved', $1, now() FROM leave_types LIMIT 1`, t3, u["bookings"]); err != nil {
 		t.Fatal(err)
 	}
-	code, out = e.Call(omarTok, "POST", "/api/v1/bookings/"+id2+"/confirm", map[string]any{"date": apptest.Day(1), "shift": "evening", "leader": t3})
+	code, out = e.Call(omarTok, "POST", "/api/v1/bookings/"+id2+"/confirm", map[string]any{"date": apptest.Day(1), "start": "16:00", "leader": t3})
 	if code != 400 || !strings.Contains(out["error"].(string), "إجازة") {
 		t.Errorf("TestRule_3_2_LeaveRejected: %d %v", code, out)
 	}
-	opts := e.Must(omarTok, 200, "GET", "/api/v1/bookings/crew-options?date="+apptest.Day(1)+"&shift=morning", nil)["list"].([]any)
+	// إجازة ساعات (10:30–11:30) للفني الثاني: تنرفض بس إذا تتداخل
+	if _, err := e.DB.Exec(`INSERT INTO leave_requests (account_id, type_id, unit_id, start_date, end_date, from_min, to_min, amount, status, created_by, decided_at)
+		SELECT $1, id, $2, current_date + 1, current_date + 1, 630, 690, 1, 'approved', $1, now() FROM leave_types LIMIT 1`, t2, u["bookings"]); err != nil {
+		t.Fatal(err)
+	}
+	opts := e.Must(omarTok, 200, "GET", "/api/v1/bookings/crew-options?date="+apptest.Day(1)+"&start=09:00", nil)["list"].([]any)
 	for _, o := range opts {
 		m := o.(map[string]any)
-		if (m["id"] == t1 && m["busy"] != "BK-000001") || (m["id"] == t3 && m["onLeave"] != true) {
-			t.Errorf("خيارات الكادر: %v", m)
+		busy, _ := m["busy"].(string)
+		if (m["id"] == t1 && !strings.HasPrefix(busy, "BK-000001 09:00")) || (m["id"] == t3 && m["onLeave"] != true) || (m["id"] == t2 && m["onLeave"] == true) {
+			t.Errorf("خيارات الكادر 09:00: %v", m)
 		}
 	}
-	confirm(id2, 200, apptest.Day(1), "evening", t1, nil, "نفس الفني بوردية ثانية")
+	confirm(id2, 400, apptest.Day(1), "10:00", t1, []string{t2}, "TestRule_3_2_PartialLeaveOverlap (10:00–11:00 ويا إجازة 10:30)")
+	confirm(id2, 200, apptest.Day(1), "10:00", t1, nil, "TestRule_3_2_AdjacentAllowed: نفس الفني بنفس الوردية ورا حجزه (10:00 بعد 09:00–10:00)")
 
 	// ── ٣.٤ تبديل الكادر: المبدّل يطلع ويتبلّغ ──
 	e.Expect(omarTok, 400, "PUT", "/api/v1/bookings/"+id1+"/crew", map[string]any{"leader": t1, "helpers": []string{t3}}, "تبديل بلا سبب")
@@ -180,13 +195,13 @@ func TestBookingsPhaseA(t *testing.T) {
 	// ── ٣.٥ التأجيل: لحد 3 أيام مباشر، أكثر بموافقة الرئيس ──
 	post := func(id string, want int, days int, why string) map[string]any {
 		t.Helper()
-		code, out := e.Call(omarTok, "POST", "/api/v1/bookings/"+id+"/postpone", map[string]any{"date": apptest.Day(days), "shift": "morning", "reason": "الزبون مسافر"})
+		code, out := e.Call(omarTok, "POST", "/api/v1/bookings/"+id+"/postpone", map[string]any{"date": apptest.Day(days), "start": "09:00", "reason": "الزبون مسافر"})
 		if code != want {
 			t.Fatalf("%s: %d %v", why, code, out)
 		}
 		return out
 	}
-	e.Expect(omarTok, 400, "POST", "/api/v1/bookings/"+id1+"/postpone", map[string]any{"date": apptest.Day(3), "shift": "morning"}, "تأجيل بلا سبب")
+	e.Expect(omarTok, 400, "POST", "/api/v1/bookings/"+id1+"/postpone", map[string]any{"date": apptest.Day(3), "start": "09:00"}, "تأجيل بلا سبب")
 	if r := post(id1, 200, 3, "تأجيل يومين"); r["result"] != "done" {
 		t.Errorf("TestRule_3_5_ShortPostponeDirect: %v", r)
 	}

@@ -6,12 +6,13 @@ import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
 type Key = { id: string; name: string; hint: string; active: boolean; reason?: string | null; createdAt: string; leads: number }
-type Data = { config: { companyLat: number | null; companyLng: number | null }; keys: Key[] }
+type Data = { config: { companyLat: number | null; companyLng: number | null; shiftSplit: string }; keys: Key[] }
 
 // إعدادات الحجوزات: موقع الشركة («رتّب مسار اليوم» ٧.٥) ومفاتيح شركاء البروشور (٢.٦).
 export default function BookingSettings() {
   const d = useLoad(() => api<Data>('/bookings/settings'), [])
   const [loc, setLoc] = useState('')
+  const [split, setSplit] = useState('')
   const [shown, setShown] = useState<{ name: string; key: string } | null>(null)
   const run = async (p: Promise<unknown>, ok: string) => {
     try {
@@ -24,9 +25,12 @@ export default function BookingSettings() {
   }
   const saveLoc = (e: React.FormEvent) => {
     e.preventDefault()
+    const c = d.data?.config
     const m = loc.match(/(-?\d+(?:\.\d+)?)\s*[,،]\s*(-?\d+(?:\.\d+)?)/)
-    if (!m) return toast('اكتب الرقمين بينهم فارزة (مثلاً 33.31, 44.36)', true)
-    run(put('/bookings/settings', { companyLat: Number(m[1]), companyLng: Number(m[2]) }), 'انحفظ')
+    if (loc.trim() && !m) return toast('اكتب الرقمين بينهم فارزة (مثلاً 33.31, 44.36)', true)
+    run(put('/bookings/settings', {
+      companyLat: m ? Number(m[1]) : c?.companyLat ?? null, companyLng: m ? Number(m[2]) : c?.companyLng ?? null, shiftSplit: split || c?.shiftSplit,
+    }), 'انحفظ')
   }
   const newKey = async () => {
     const name = await askInput('مفتاح شريك جديد', 'اسم الشريك (مثلاً: بروشور الموقع)', 2)
@@ -50,7 +54,10 @@ export default function BookingSettings() {
             <Field label="موقع الشركة" hint={c?.companyLat != null ? 'الحالي: ' + c.companyLat + ', ' + c.companyLng : 'ما محدد — مسار اليوم يمشي بالوردية بس'}>
               <input className="input" dir="ltr" placeholder="33.31, 44.36" value={loc} onChange={(e) => setLoc(e.target.value)} />
             </Field>
-            <button className="btn primary" disabled={!loc.trim()}>حفظ</button>
+            <Field label="حد الوردية" hint={'الحجز اللي يبدي قبله صباحي، وبعده مسائي (للعرض) — الحالي ' + (c?.shiftSplit ?? '')}>
+              <input className="input" type="time" value={split || c?.shiftSplit || ''} onChange={(e) => setSplit(e.target.value)} />
+            </Field>
+            <button className="btn primary" disabled={!loc.trim() && !split}>حفظ</button>
           </form>
           <div className="spread"><h2>مفاتيح الشركاء</h2><button className="btn" onClick={newKey}>+ مفتاح</button></div>
           {shown && (
