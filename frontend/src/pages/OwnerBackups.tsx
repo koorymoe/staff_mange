@@ -78,6 +78,11 @@ export default function OwnerBackups() {
         <p className="mt-1 text-sm text-slate-500">
           هذي الشاشة تخصك وحدك — ما يشوفها أي حساب ثاني بالنظام، ولا حتى مدير النظام.
         </p>
+        {/* (ل) 12-03 قواعد الخدمات ٣.٣: الأسعار تنطلع لمراجعة دازاي قبل ما تندخل بـv2 */}
+        <button type="button" className="mt-3 rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold text-[#0f2040] hover:bg-slate-50"
+          onClick={() => api.exportOldPrices().catch((e) => setError(e instanceof Error ? e.message : 'تعذر تنزيل الإكسل'))}>
+          📥 إكسل أسعار النظام (للمراجعة قبل v2)
+        </button>
       </div>
 
       {/* الحكم */}

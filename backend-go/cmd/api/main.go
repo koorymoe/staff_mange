@@ -2711,6 +2711,8 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	// requireOwner يرجّع 404 مو 403: أي حساب ثاني (حتى ADMIN) ما يعرف
 	// إن هذا المسار موجود أصلاً. لا تضيف هنا أي middleware ثاني.
 	secs["owner"].Set("GET /api/owner/backups", "owner.get_backups", backupHandler.Overview)
+	// (ل) 12-03 قواعد الخدمات ٣.٣: إكسل الأسعار الحالية لمراجعة دازاي قبل v2 — قراءة بس، المالك بس
+	secs["owner"].Set("GET /api/owner/old-prices.xlsx", "owner.get_old_prices", handler.NewOldPricesExportHandler(db).Export)
 	// (ل) 11-24 دازاي: توزيع الفلوس (الإحصائيات والإيراد) + صافي ربح الشركة — المالك بس
 	// (ل) 11-24 دازاي: خيارات الفاتورة لكل خدمة — تجريبي (الفواتير الحقيقية ما تمسها لحد الإطلاق)
 	sio := handler.NewServiceInvoiceOptionsHandler(service.NewServiceInvoiceOptions(db))

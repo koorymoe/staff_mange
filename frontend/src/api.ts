@@ -1127,6 +1127,8 @@ export const api = {
   // مقصود، حتى ما ينكشف وجود الميزة أصلاً.
   getOwnerBackups: (limit?: number) =>
     request<BackupOverview>(`/owner/backups${limit ? `?limit=${limit}` : ''}`),
+  /** إكسل أسعار النظام الحالية لمراجعتها قبل إدخالها بـv2 — المالك بس (قواعد الخدمات ٣.٣). */
+  exportOldPrices: () => downloadFile('/owner/old-prices.xlsx', 'أسعار-النظام.xlsx'),
 
   getArchivedBookings: (limit?: number) =>
     request<Booking[]>(`/bookings/archived${limit ? `?limit=${limit}` : ''}`),
