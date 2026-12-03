@@ -22,6 +22,7 @@ import (
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/org"
 	"alamani/internal/apps/profile"
+	"alamani/internal/apps/quality"
 	"alamani/internal/apps/remotehours"
 	"alamani/internal/apps/settings"
 	"alamani/internal/apps/system"
@@ -47,6 +48,7 @@ type App struct {
 	Leaves     *leaves.Service
 	Remote     *remotehours.Service
 	Customers  *customers.Service
+	Quality    *quality.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
@@ -58,6 +60,8 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Leaves = leaves.New(conn, app.Workflow)
 	app.Remote = remotehours.New(conn)
 	app.Customers = customers.New(conn, app.Workflow)
+	app.Quality = quality.New(conn)
+	app.Customers.Open = app.Quality   // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
 	app.Attendance.Leaves = app.Leaves // الدوام ياخذ الإجازات المعتمدة من تطبيقها
 	return app
 }
@@ -77,6 +81,7 @@ func mount(rt *core.Router, app *App) {
 	leaves.Mount(rt, app.Leaves)
 	remotehours.Mount(rt, app.Remote)
 	customers.Mount(rt, app.Customers)
+	quality.Mount(rt, app.Quality)
 }
 
 func main() {
@@ -103,6 +108,17 @@ func main() {
 			log.Printf("👑 انفتح حساب المالك: %s", u)
 		}
 	}
+
+	// الشغل الدوري: المتأخر عن مهلته ينبلغ (الجودة ٦.٥)
+	go func() {
+		for range time.Tick(10 * time.Minute) {
+			if n, err := app.Quality.Sweep(context.Background()); err != nil {
+				log.Printf("quality: sweep: %v", err)
+			} else if n > 0 {
+				log.Printf("quality: %d مهلة متأخرة انبلغت", n)
+			}
+		}
+	}()
 
 	srv := &http.Server{Addr: ":" + cfg.Port, Handler: app.Accounts.Authenticate(rt), ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("✅ v2 شغال على :%s (%d مسار)", cfg.Port, len(rt.Routes()))

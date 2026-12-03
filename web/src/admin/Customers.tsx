@@ -26,7 +26,7 @@ export default function Customers() {
   const [q, setQ] = useState('')
   const [text, setText] = useState('')
   const [offset, setOffset] = useState(0)
-  const list = useLoad(() => api<{ list: Customer[]; total: number }>('/customers?q=' + encodeURIComponent(q) + '&offset=' + offset), [q, offset])
+  const list = useLoad(() => api<{ list: Customer[]; total: number; open: Record<string, number> }>('/customers?q=' + encodeURIComponent(q) + '&offset=' + offset), [q, offset])
   const [edit, setEdit] = useState<Customer | 'new' | null>(null)
   const open = params.get('open')
   useEffect(() => {
@@ -48,7 +48,7 @@ export default function Customers() {
               <tbody>{list.data.list.map((c) => (
                 <tr key={c.id} className={c.active ? '' : 'inactive'}>
                   <td><code>{c.code}</code></td>
-                  <td>{c.vip && <span title={c.vipTitle ?? ''}>👑 </span>}{c.name}{c.contactName && <span className="hint"> ({c.contactName})</span>}</td>
+                  <td>{c.vip && <span title={c.vipTitle ?? ''}>👑 </span>}{list.data!.open[c.id] ? <span className="badge danger">{list.data!.open[c.id]} مفتوحة </span> : null}{c.name}{c.contactName && <span className="hint"> ({c.contactName})</span>}</td>
                   <td dir="ltr">{c.phone}</td>
                   <td className="hint">{c.address.text || '—'}</td>
                   <td><button className="btn sm" onClick={() => setParams({ open: c.id })}>الملف</button></td>

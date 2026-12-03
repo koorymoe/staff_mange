@@ -24,6 +24,7 @@
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 1 | 5 | 1 |
+| [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 3 | 5 | 2 |
 | [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
 | [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
 | [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 2 | 0 |
@@ -185,6 +186,23 @@
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | ملفي | `/me` | `profile.view_own` | `web/src/pages/Me.tsx` |
+
+## quality
+- **المجلد:** `server/internal/apps/quality/` — القواعد بـ`README.md`
+- **الجداول:** `quality_settings` · `complaints` · `complaint_events`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `quality.handle` | يعالج الشكاوى المكلّف بيها: اتصال، ملاحظة، تمت المعالجة، الإغلاق، ربط الموظف المسبّب | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/staff`<br>`POST /api/v1/complaints/{id}/act`<br>`POST /api/v1/complaints/{id}/employee` |
+| `quality.manage_settings` | يحدد وحدة الجودة ومهل الشكاوى والمتابعة | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/settings`<br>`GET /api/v1/quality/units`<br>`PUT /api/v1/quality/settings` |
+| `quality.reassign` | يبدّل المكلّف بالشكوى (بسبب) — رئيس الجودة | بالصلاحية (بلا وحدة) | `POST /api/v1/complaints/{id}/assign` |
+| `quality.report` | يسجل شكوى زبون (أي موظف) ويتابع اللي سجّلها | سجلاته هو | `GET /api/v1/me/complaints`<br>`GET /api/v1/me/complaints/customers`<br>`POST /api/v1/me/complaints` |
+| `quality.view` | يشوف كل الشكاوى وفلاترها والمتأخر | بالصلاحية (بلا وحدة) | `GET /api/v1/complaints`<br>`GET /api/v1/complaints/{id}` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| الشكاوى اللي سجلتها | `/me/complaints` | `quality.report` | `web/src/pages/MyComplaints.tsx` |
+| الشكاوى | `/admin/complaints` | `quality.view` | `web/src/admin/Complaints.tsx` |
 
 ## remotehours
 - **المجلد:** `server/internal/apps/remotehours/` — القواعد بـ`README.md`

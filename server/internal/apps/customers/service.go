@@ -12,6 +12,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/lib/pq"
+
 	"alamani/internal/apps/audit"
 	"alamani/internal/apps/geo"
 	"alamani/internal/apps/notifications"
@@ -35,6 +37,12 @@ type Service struct {
 	DB  *sql.DB
 	WF  *workflow.Service
 	Now func() time.Time
+	// Open (٥.٦) مصدر الشكاوى المفتوحة لكل زبون (تطبيق quality يربطه بـmain): أصحابها يطلعون أول ويا شارة.
+	Open OpenSource
+}
+
+type OpenSource interface {
+	OpenCustomers(ctx context.Context) (map[string]int, error)
 }
 
 func New(db *sql.DB, wf *workflow.Service) *Service { return &Service{DB: db, WF: wf, Now: time.Now} }
@@ -114,8 +122,9 @@ func scan(sc interface{ Scan(...any) error }) (Customer, error) {
 }
 
 type Page struct {
-	List  []Customer `json:"list"`
-	Total int        `json:"total"`
+	List  []Customer     `json:"list"`
+	Total int            `json:"total"`
+	Open  map[string]int `json:"open"` // شكاوى مفتوحة لزبائن هالصفحة
 }
 
 // Search (OUTPUTS) بالاسم أو الهاتف أو الكود. المدموج ما يطلع إلا إذا طلبته.
@@ -145,17 +154,31 @@ func (s *Service) Search(ctx context.Context, text string, merged bool, offset i
 	if err := s.DB.QueryRowContext(ctx, `SELECT count(*) FROM customers WHERE `+w, args...).Scan(&p.Total); err != nil {
 		return p, err
 	}
-	args = append(args, offset)
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+cols+` FROM customers WHERE `+w+` ORDER BY active DESC, vip DESC, name LIMIT 50 OFFSET $`+strconv.Itoa(len(args)), args...)
+	open := map[string]int{}
+	if s.Open != nil {
+		var err error
+		if open, err = s.Open.OpenCustomers(ctx); err != nil {
+			return p, err
+		}
+	}
+	ids := make([]string, 0, len(open))
+	for id := range open {
+		ids = append(ids, id)
+	}
+	args = append(args, pq.Array(ids), offset)
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+cols+` FROM customers WHERE `+w+` ORDER BY active DESC, (id::text = ANY($`+strconv.Itoa(len(args)-1)+`)) DESC, vip DESC, name LIMIT 50 OFFSET $`+strconv.Itoa(len(args)), args...)
 	if err != nil {
 		return p, err
 	}
 	defer rows.Close()
-	p.List = []Customer{}
+	p.List, p.Open = []Customer{}, map[string]int{}
 	for rows.Next() {
 		c, err := scan(rows)
 		if err != nil {
 			return p, err
+		}
+		if n := open[c.ID]; n > 0 {
+			p.Open[c.ID] = n
 		}
 		p.List = append(p.List, c)
 	}

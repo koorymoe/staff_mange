@@ -1,0 +1,736 @@
+// Package quality — الشكاوى (قواعد الزبائن ٥–٦): أي موظف يسجل، التكليف تلقائي لأقل واحد حمل بوحدة الجودة،
+// أربع حالات، المهل من الإعدادات والمتأخر ينبلغ، والموظف المسبّب دليل للتقييم بس.
+package quality
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/lib/pq"
+
+	"alamani/internal/apps/audit"
+	"alamani/internal/apps/customers"
+	"alamani/internal/apps/notifications"
+	"alamani/internal/apps/settings"
+	"alamani/internal/core"
+	"alamani/internal/platform/clock"
+	"alamani/internal/platform/httpx"
+)
+
+type Service struct {
+	DB  *sql.DB
+	Now func() time.Time
+}
+
+func New(db *sql.DB) *Service { return &Service{DB: db, Now: time.Now} }
+
+type uerr = httpx.UserError
+
+var errNotYours = httpx.NotFound{Msg: "الشكوى مو موجودة أو مو مكلّف بيها"}
+
+func (s *Service) now() time.Time {
+	if s.Now == nil {
+		return time.Now()
+	}
+	return s.Now()
+}
+
+type q interface {
+	QueryContext(ctx context.Context, q string, args ...any) (*sql.Rows, error)
+	QueryRowContext(ctx context.Context, q string, args ...any) *sql.Row
+	ExecContext(ctx context.Context, q string, args ...any) (sql.Result, error)
+}
+
+// ═══ الإعدادات ═══
+
+type Settings struct {
+	UnitID        *string `json:"unitId"`
+	UnitName      *string `json:"unitName"`
+	ContactHours  float64 `json:"contactHours"`
+	ResolveDays   float64 `json:"resolveDays"`
+	VIPHours      float64 `json:"vipHours"`
+	FollowupHours float64 `json:"followupHours"`
+}
+
+func (s *Service) Settings(ctx context.Context) (Settings, error) {
+	var st Settings
+	err := s.DB.QueryRowContext(ctx, `SELECT q.unit_id, u.name_ar, q.contact_hours, q.resolve_days, q.vip_hours, q.followup_hours
+		FROM quality_settings q LEFT JOIN org_units u ON u.id = q.unit_id`).Scan(&st.UnitID, &st.UnitName, &st.ContactHours, &st.ResolveDays, &st.VIPHours, &st.FollowupHours)
+	return st, err
+}
+
+func (s *Service) SetSettings(ctx context.Context, by core.Actor, in Settings) error {
+	for _, v := range []float64{in.ContactHours, in.ResolveDays, in.VIPHours, in.FollowupHours} {
+		if v <= 0 || v > 999 {
+			return uerr{Msg: "المهل لازم أكبر من صفر"}
+		}
+	}
+	if in.UnitID != nil && *in.UnitID != "" {
+		var ok bool
+		if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM org_units u JOIN org_structure_versions v ON v.id = u.version_id AND v.status = 'active' WHERE u.id::text = $1 AND u.active)`, *in.UnitID).Scan(&ok); err != nil {
+			return err
+		}
+		if !ok {
+			return uerr{Msg: "وحدة الجودة لازم فعالة بالهيكل الفعال"}
+		}
+	} else {
+		in.UnitID = nil
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `UPDATE quality_settings SET unit_id = $1, contact_hours = $2, resolve_days = $3, vip_hours = $4, followup_hours = $5, updated_by = $6, updated_at = now()`,
+		in.UnitID, in.ContactHours, in.ResolveDays, in.VIPHours, in.FollowupHours, by.ID); err != nil {
+		return err
+	}
+	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActSettings, TargetType: "quality_settings", TargetID: "1", Changes: in})); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// ═══ وحدة الجودة: منو بيها، ومنو رئيسها ═══
+
+func (s *Service) unit(ctx context.Context, x q) (string, error) {
+	var u sql.NullString
+	err := x.QueryRowContext(ctx, `SELECT unit_id FROM quality_settings`).Scan(&u)
+	return u.String, err
+}
+
+// pickAssignee (٥.٣) أقل واحد شكاوى مفتوحة من الماسكين كرسي بوحدة الجودة اليوم.
+func (s *Service) pickAssignee(ctx context.Context, x q) (string, error) {
+	unit, err := s.unit(ctx, x)
+	if err != nil || unit == "" {
+		return "", err
+	}
+	var id string
+	err = x.QueryRowContext(ctx, `SELECT e.account_id FROM org_effective_assignments($1) e
+		WHERE e.unit_id = $2
+		GROUP BY e.account_id
+		ORDER BY (SELECT count(*) FROM complaints c WHERE c.assignee_id = e.account_id AND c.status <> 'closed'), e.account_id LIMIT 1`, clock.Day(s.now()), unit).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return id, err
+}
+
+// heads رئيس وحدة الجودة (ماسكين أعلى كرسي بيها اليوم) — للتبليغ بالـVIP والمتأخر.
+func (s *Service) heads(ctx context.Context, x q) ([]string, error) {
+	unit, err := s.unit(ctx, x)
+	if err != nil || unit == "" {
+		return nil, err
+	}
+	rows, err := x.QueryContext(ctx, `SELECT e.account_id FROM org_effective_assignments($1) e JOIN org_positions p ON p.id = e.position_id
+		WHERE e.unit_id = $2 AND p.authority_rank = (SELECT max(p2.authority_rank) FROM org_effective_assignments($1) e2 JOIN org_positions p2 ON p2.id = e2.position_id WHERE e2.unit_id = $2)`,
+		clock.Day(s.now()), unit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+func ownerID(ctx context.Context, x q) (string, error) {
+	var id string
+	err := x.QueryRowContext(ctx, `SELECT id FROM accounts WHERE is_owner AND active LIMIT 1`).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return id, err
+}
+
+func notify(ctx context.Context, x q, to []string, title, link, key string, high bool, by string) error {
+	seen := map[string]bool{}
+	for _, a := range to {
+		if a == "" || seen[a] {
+			continue
+		}
+		seen[a] = true
+		if err := notifications.Notify(ctx, x, notifications.New{AccountID: a, Category: "complaint", Title: title, Link: link, High: high, EventKey: key + ":" + a, CreatedBy: by}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func event(ctx context.Context, x q, id, ev, actor, note string) error {
+	nz := func(v string) any {
+		if v == "" {
+			return nil
+		}
+		return v
+	}
+	_, err := x.ExecContext(ctx, `INSERT INTO complaint_events (complaint_id, event, actor_id, note) VALUES ($1, $2, $3, $4)`, id, ev, nz(actor), nz(note))
+	return err
+}
+
+// ═══ التسجيل (٥.١) ═══
+
+type ReportIn struct {
+	CustomerID  string `json:"customerId"`
+	BookingRef  string `json:"bookingRef"`
+	CategoryID  string `json:"categoryId"`
+	Description string `json:"description"`
+	EmployeeID  string `json:"employeeId"` // الموظف المسبّب (اختياري — دليل، ما ينأكد إلا بالمعالجة)
+}
+
+func hours(h float64) time.Duration { return time.Duration(h * float64(time.Hour)) }
+
+func (s *Service) Report(ctx context.Context, by core.Actor, in ReportIn) (string, error) {
+	in.Description = strings.TrimSpace(in.Description)
+	if l := utf8.RuneCountInString(in.Description); l < 5 || l > 2000 {
+		return "", uerr{Msg: "اكتب وصف الشكوى (محايد، بلا حكم)"}
+	}
+	in.BookingRef = strings.TrimSpace(in.BookingRef)
+	if utf8.RuneCountInString(in.BookingRef) > 80 {
+		return "", uerr{Msg: "رقم الحجز طويل"}
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+	if err := customers.Check(ctx, tx, in.CustomerID); err != nil {
+		return "", err
+	}
+	if in.CategoryID != "" {
+		if err := settings.Check(ctx, tx, "complaint_types", in.CategoryID); err != nil {
+			return "", err
+		}
+	}
+	if in.EmployeeID != "" {
+		var ok bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE id::text = $1 AND kind = 'staff')`, in.EmployeeID).Scan(&ok); err != nil {
+			return "", err
+		}
+		if !ok {
+			return "", uerr{Msg: "الموظف مو موجود"}
+		}
+	}
+	st, err := s.Settings(ctx)
+	if err != nil {
+		return "", err
+	}
+	vip, title, err := customers.IsVIP(ctx, tx, in.CustomerID)
+	if err != nil {
+		return "", err
+	}
+	now := s.now()
+	resolve := now.Add(hours(st.ResolveDays * 24))
+	if vip {
+		resolve = now.Add(hours(st.VIPHours)) // ٦.٣
+	}
+	assignee, err := s.pickAssignee(ctx, tx)
+	if err != nil {
+		return "", err
+	}
+	nz := func(v string) any {
+		if v == "" {
+			return nil
+		}
+		return v
+	}
+	var id, code, custName string
+	err = tx.QueryRowContext(ctx, `INSERT INTO complaints (customer_id, booking_ref, category_id, description, vip, assignee_id, employee_id, contact_due, resolve_due, created_by, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id, code, (SELECT name FROM customers WHERE id = $1)`,
+		in.CustomerID, nz(in.BookingRef), nz(in.CategoryID), in.Description, vip, nz(assignee), nz(in.EmployeeID), now.Add(hours(st.ContactHours)), resolve, by.ID, now).Scan(&id, &code, &custName)
+	if err != nil {
+		return "", err
+	}
+	if err := event(ctx, tx, id, "created", by.ID, ""); err != nil {
+		return "", err
+	}
+	if assignee != "" {
+		if err := event(ctx, tx, id, "assigned", "", "تلقائي — الأقل حملاً بوحدة الجودة"); err != nil {
+			return "", err
+		}
+	}
+	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActReport, TargetType: "complaint", TargetID: id,
+		Changes: map[string]any{"code": code, "customer": in.CustomerID, "vip": vip, "assignee": assignee}})); err != nil {
+		return "", err
+	}
+	// ٥.٤ التبليغ: المكلّف ورئيس الجودة — والـVIP فوري للمالك هم (٤.٢). بلا مكلّف = المالك يعرف
+	heads, err := s.heads(ctx, tx)
+	if err != nil {
+		return "", err
+	}
+	to := append([]string{assignee}, heads...)
+	label := "شكوى جديدة " + code + ": " + custName
+	if vip {
+		label = "👑 شكوى VIP " + code + ": " + custName + " (" + title + ")"
+	}
+	if vip || assignee == "" {
+		o, err := ownerID(ctx, tx)
+		if err != nil {
+			return "", err
+		}
+		to = append(to, o)
+		if assignee == "" {
+			label += " — ماكو أحد بوحدة الجودة يستلمها"
+		}
+	}
+	if err := notify(ctx, tx, to, label, "/admin/complaints?open="+id, "cmp:"+id, vip, by.ID); err != nil {
+		return "", err
+	}
+	return id, tx.Commit()
+}
+
+// ═══ المعالجة (المكلّف بس) ═══
+
+type Step string
+
+const (
+	StepContact Step = "contact" // new ← in_progress: أول اتصال بالزبون
+	StepNote    Step = "note"
+	StepHandled Step = "handled"   // in_progress ← handled
+	StepReopen  Step = "reopen"    // handled ← in_progress (الزبون مو راضي)
+	StepClose   Step = "close"     // handled ← closed (الزبون راضي)
+	StepNoReply Step = "no_answer" // أي حالة مفتوحة ← closed («سدّها — الزبون ما يرد»)
+)
+
+type row struct {
+	status, assignee string
+	firstContact     bool
+}
+
+func lockMine(ctx context.Context, tx *sql.Tx, id, actor string) (row, error) {
+	var r row
+	var as sql.NullString
+	var fc sql.NullTime
+	err := tx.QueryRowContext(ctx, `SELECT status, assignee_id, first_contact_at FROM complaints WHERE id::text = $1 FOR UPDATE`, id).Scan(&r.status, &as, &fc)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && (as.String != actor || r.status == "closed")) {
+		return r, errNotYours
+	}
+	r.assignee, r.firstContact = as.String, fc.Valid
+	return r, err
+}
+
+// Act خطوة على الشكوى. الملاحظة إجبارية بكل خطوة (هي سجل المعالجة).
+func (s *Service) Act(ctx context.Context, by core.Actor, id string, step Step, note string) error {
+	note = strings.TrimSpace(note)
+	if l := utf8.RuneCountInString(note); l < 3 || l > 2000 {
+		return uerr{Msg: "اكتب شنو صار (ملاحظة المعالجة)"}
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	r, err := lockMine(ctx, tx, id, by.ID)
+	if err != nil {
+		return err
+	}
+	bad := uerr{Msg: "هالخطوة ما تصير بحالة الشكوى الحالية"}
+	var set, ev string
+	switch step {
+	case StepContact:
+		if r.status != "new" {
+			return bad
+		}
+		set, ev = `status = 'in_progress', first_contact_at = now()`, "contacted"
+	case StepNote:
+		set, ev = `updated_at = now()`, "note"
+	case StepHandled:
+		if r.status != "in_progress" {
+			return bad
+		}
+		set, ev = `status = 'handled', handled_at = now()`, "handled"
+	case StepReopen:
+		if r.status != "handled" {
+			return bad
+		}
+		set, ev = `status = 'in_progress', handled_at = NULL`, "reopened"
+	case StepClose:
+		if r.status != "handled" {
+			return uerr{Msg: "الإغلاق بعد «تمت المعالجة» والتأكد ويا الزبون إنه راضي"}
+		}
+		set, ev = `status = 'closed', closed_at = now(), close_kind = 'satisfied'`, "closed"
+	case StepNoReply:
+		set, ev = `status = 'closed', closed_at = now(), close_kind = 'no_answer'`, "closed"
+		note = "الزبون ما يرد — " + note
+	default:
+		return uerr{Msg: "الخطوة مو معروفة"}
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE complaints SET `+set+`, updated_at = now() WHERE id::text = $1`, id); err != nil {
+		return err
+	}
+	if err := event(ctx, tx, id, ev, by.ID, note); err != nil {
+		return err
+	}
+	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActHandle, TargetType: "complaint", TargetID: id, Changes: map[string]any{"step": step, "from": r.status}, Reason: note})); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// LinkEmployee (٥.٥) يربط الموظف المسبّب كدليل، ويأكّد إنها بسببه (أو يشيل التأكيد). ما يخصم شي — التقييم يقرر بقواعده.
+func (s *Service) LinkEmployee(ctx context.Context, by core.Actor, id, employee string, confirmed bool, note string) error {
+	note = strings.TrimSpace(note)
+	if utf8.RuneCountInString(note) < 3 {
+		return uerr{Msg: "اكتب الدليل أو السبب"}
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := lockMine(ctx, tx, id, by.ID); err != nil {
+		return err
+	}
+	var emp any
+	if employee != "" {
+		var ok bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE id::text = $1 AND kind = 'staff')`, employee).Scan(&ok); err != nil {
+			return err
+		}
+		if !ok {
+			return uerr{Msg: "الموظف مو موجود"}
+		}
+		emp = employee
+	} else if confirmed {
+		return uerr{Msg: "اختار الموظف حتى تأكّد"}
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE complaints SET employee_id = $2, employee_confirmed = $3, updated_at = now() WHERE id::text = $1`, id, emp, confirmed); err != nil {
+		return err
+	}
+	if err := event(ctx, tx, id, "employee_linked", by.ID, note); err != nil {
+		return err
+	}
+	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActHandle, TargetType: "complaint", TargetID: id,
+		Changes: map[string]any{"employee": employee, "confirmed": confirmed}, Reason: note})); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// Reassign (٥.٣) رئيس الجودة يبدّل المكلّف (لواحد ماسك كرسي بوحدة الجودة، أو لنفسه) — بسبب.
+func (s *Service) Reassign(ctx context.Context, by core.Actor, id, to, reason string) error {
+	reason = strings.TrimSpace(reason)
+	if utf8.RuneCountInString(reason) < 3 {
+		return uerr{Msg: "اكتب سبب التبديل"}
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	unit, err := s.unit(ctx, tx)
+	if err != nil {
+		return err
+	}
+	var inUnit bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM org_effective_assignments($1) WHERE account_id::text = $2 AND unit_id::text = $3)`, clock.Day(s.now()), to, unit).Scan(&inUnit); err != nil {
+		return err
+	}
+	if !inUnit {
+		return uerr{Msg: "المكلّف لازم ماسك كرسي بوحدة الجودة"}
+	}
+	var code, old string
+	var oldN sql.NullString
+	err = tx.QueryRowContext(ctx, `SELECT code, assignee_id FROM complaints WHERE id::text = $1 AND status <> 'closed' FOR UPDATE`, id).Scan(&code, &oldN)
+	if errors.Is(err, sql.ErrNoRows) {
+		return httpx.NotFound{Msg: "الشكوى مو موجودة أو مغلقة"}
+	}
+	if err != nil {
+		return err
+	}
+	old = oldN.String
+	if old == to {
+		return uerr{Msg: "هو المكلّف أصلاً"}
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE complaints SET assignee_id = $2, updated_at = now() WHERE id::text = $1`, id, to); err != nil {
+		return err
+	}
+	if err := event(ctx, tx, id, "reassigned", by.ID, reason); err != nil {
+		return err
+	}
+	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActReassign, TargetType: "complaint", TargetID: id, Changes: map[string]any{"assignee": []string{old, to}}, Reason: reason})); err != nil {
+		return err
+	}
+	if err := notify(ctx, tx, []string{to}, "انكلّفت بالشكوى "+code, "/admin/complaints?open="+id, "cmp:"+id+":re:"+strconv.FormatInt(s.now().UnixNano(), 36), false, by.ID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// Sweep (٦.٥) المتأخر عن مهلته ينبلغ بيه رئيس الجودة والمكلّف — مرة وحدة لكل مهلة. يشتغل دوري من main.
+func (s *Service) Sweep(ctx context.Context) (int, error) {
+	now := s.now()
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	rows, err := tx.QueryContext(ctx, `SELECT c.id, c.code, COALESCE(c.assignee_id::text, ''), c.vip,
+		(c.first_contact_at IS NULL AND c.status = 'new' AND c.contact_due < $1),
+		(c.status IN ('new','in_progress') AND c.resolve_due < $1)
+		FROM complaints c WHERE c.status <> 'closed' AND (c.contact_due < $1 OR c.resolve_due < $1)`, now)
+	if err != nil {
+		return 0, err
+	}
+	type late struct {
+		id, code, assignee    string
+		vip, contact, resolve bool
+	}
+	var list []late
+	for rows.Next() {
+		var l late
+		if err := rows.Scan(&l.id, &l.code, &l.assignee, &l.vip, &l.contact, &l.resolve); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		list = append(list, l)
+	}
+	rows.Close()
+	heads, err := s.heads(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, l := range list {
+		for ev, on := range map[string]bool{"overdue_contact": l.contact, "overdue_resolve": l.resolve} {
+			if !on {
+				continue
+			}
+			res, err := tx.ExecContext(ctx, `INSERT INTO complaint_events (complaint_id, event) VALUES ($1, $2) ON CONFLICT DO NOTHING`, l.id, ev)
+			if err != nil {
+				return 0, err
+			}
+			if k, _ := res.RowsAffected(); k == 0 {
+				continue // انبلغ قبل
+			}
+			n++
+			what := map[string]string{"overdue_contact": "ما انتصل بالزبون بمهلته", "overdue_resolve": "ما انحلت بمهلتها"}[ev]
+			if err := notify(ctx, tx, append([]string{l.assignee}, heads...), "⏰ الشكوى "+l.code+": "+what, "/admin/complaints?open="+l.id, "cmp:"+l.id+":"+ev, true, ""); err != nil {
+				return 0, err
+			}
+		}
+	}
+	return n, tx.Commit()
+}
+
+// ═══ القراءة ═══
+
+type Complaint struct {
+	ID                string     `json:"id"`
+	Code              string     `json:"code"`
+	CustomerID        string     `json:"customerId"`
+	CustomerCode      string     `json:"customerCode"`
+	CustomerName      string     `json:"customerName"`
+	BookingRef        *string    `json:"bookingRef"`
+	Category          *string    `json:"category"`
+	Description       string     `json:"description"`
+	VIP               bool       `json:"vip"`
+	Status            string     `json:"status"`
+	AssigneeID        *string    `json:"assigneeId"`
+	Assignee          *string    `json:"assignee"`
+	EmployeeID        *string    `json:"employeeId"`
+	Employee          *string    `json:"employee"`
+	EmployeeConfirmed bool       `json:"employeeConfirmed"`
+	ContactDue        time.Time  `json:"contactDue"`
+	ResolveDue        time.Time  `json:"resolveDue"`
+	FirstContactAt    *time.Time `json:"firstContactAt"`
+	ClosedAt          *time.Time `json:"closedAt"`
+	CloseKind         *string    `json:"closeKind"`
+	CreatedBy         string     `json:"createdBy"`
+	CreatedAt         time.Time  `json:"createdAt"`
+	OverdueContact    bool       `json:"overdueContact"`
+	OverdueResolve    bool       `json:"overdueResolve"`
+	Events            []Event    `json:"events,omitempty"`
+}
+
+type Event struct {
+	Event string    `json:"event"`
+	Actor *string   `json:"actor"`
+	Note  *string   `json:"note"`
+	At    time.Time `json:"at"`
+}
+
+const listCols = `SELECT c.id, c.code, c.customer_id, cu.code, cu.name, c.booking_ref, si.name_ar, c.description, c.vip, c.status,
+	c.assignee_id, aa.display_name, c.employee_id, ae.display_name, c.employee_confirmed, c.contact_due, c.resolve_due, c.first_contact_at,
+	c.closed_at, c.close_kind, ac.display_name, c.created_at
+	FROM complaints c JOIN customers cu ON cu.id = c.customer_id LEFT JOIN settings_items si ON si.id = c.category_id
+	LEFT JOIN accounts aa ON aa.id = c.assignee_id LEFT JOIN accounts ae ON ae.id = c.employee_id JOIN accounts ac ON ac.id = c.created_by`
+
+func (s *Service) list(ctx context.Context, where string, args ...any) ([]Complaint, error) {
+	rows, err := s.DB.QueryContext(ctx, listCols+` WHERE `+where+` ORDER BY (c.status <> 'closed') DESC, c.vip DESC, c.resolve_due LIMIT 300`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	now := s.now()
+	out := []Complaint{}
+	for rows.Next() {
+		var c Complaint
+		if err := rows.Scan(&c.ID, &c.Code, &c.CustomerID, &c.CustomerCode, &c.CustomerName, &c.BookingRef, &c.Category, &c.Description, &c.VIP, &c.Status,
+			&c.AssigneeID, &c.Assignee, &c.EmployeeID, &c.Employee, &c.EmployeeConfirmed, &c.ContactDue, &c.ResolveDue, &c.FirstContactAt,
+			&c.ClosedAt, &c.CloseKind, &c.CreatedBy, &c.CreatedAt); err != nil {
+			return nil, err
+		}
+		c.OverdueContact = c.Status == "new" && now.After(c.ContactDue)
+		c.OverdueResolve = (c.Status == "new" || c.Status == "in_progress") && now.After(c.ResolveDue)
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+type Filter struct {
+	Status   string
+	VIP      bool
+	Overdue  bool
+	Mine     bool
+	Customer string
+	Text     string
+}
+
+func (s *Service) List(ctx context.Context, by core.Actor, f Filter) ([]Complaint, error) {
+	where, args := []string{"true"}, []any{}
+	add := func(cond string, v any) {
+		args = append(args, v)
+		where = append(where, strings.ReplaceAll(cond, "$?", "$"+strconv.Itoa(len(args))))
+	}
+	switch f.Status {
+	case "":
+	case "open":
+		where = append(where, "c.status <> 'closed'")
+	case "new", "in_progress", "handled", "closed":
+		add("c.status = $?", f.Status)
+	default:
+		return nil, uerr{Msg: "الحالة مو معروفة"}
+	}
+	if f.VIP {
+		where = append(where, "c.vip")
+	}
+	if f.Overdue {
+		add("((c.status = 'new' AND c.contact_due < $?) OR (c.status IN ('new','in_progress') AND c.resolve_due < $?))", s.now())
+	}
+	if f.Mine {
+		add("c.assignee_id = $?", by.ID)
+	}
+	if f.Customer != "" {
+		fam, err := customers.Family(ctx, s.DB, f.Customer) // ٣.٢ شكاوى المكررات المدموجة تطلع للأصلي
+		if err != nil {
+			return nil, err
+		}
+		args = append(args, pq.Array(fam))
+		where = append(where, "c.customer_id::text = ANY($"+strconv.Itoa(len(args))+")")
+	}
+	if t := strings.TrimSpace(f.Text); t != "" {
+		add("(c.code ILIKE '%' || $? || '%' OR cu.name ILIKE '%' || $? || '%' OR cu.phone LIKE '%' || $? || '%')", t)
+	}
+	return s.list(ctx, strings.Join(where, " AND "), args...)
+}
+
+func (s *Service) Get(ctx context.Context, id string) (Complaint, error) {
+	l, err := s.list(ctx, `c.id::text = $1`, id)
+	if err != nil {
+		return Complaint{}, err
+	}
+	if len(l) == 0 {
+		return Complaint{}, httpx.NotFound{Msg: "الشكوى مو موجودة"}
+	}
+	c := l[0]
+	rows, err := s.DB.QueryContext(ctx, `SELECT e.event, a.display_name, e.note, e.at FROM complaint_events e LEFT JOIN accounts a ON a.id = e.actor_id WHERE e.complaint_id = $1 ORDER BY e.id`, c.ID)
+	if err != nil {
+		return c, err
+	}
+	defer rows.Close()
+	c.Events = []Event{}
+	for rows.Next() {
+		var ev Event
+		if err := rows.Scan(&ev.Event, &ev.Actor, &ev.Note, &ev.At); err != nil {
+			return c, err
+		}
+		c.Events = append(c.Events, ev)
+	}
+	return c, rows.Err()
+}
+
+// Reported (٥.١) الشكاوى اللي سجلها الموظف نفسه — يتابع حالتها (بلا ملاحظات المعالجة).
+func (s *Service) Reported(ctx context.Context, by core.Actor) ([]Complaint, error) {
+	l, err := s.list(ctx, `c.created_by = $1`, by.ID)
+	for i := range l {
+		l[i].EmployeeID, l[i].Employee, l[i].EmployeeConfirmed = nil, nil, false
+	}
+	return l, err
+}
+
+// OpenCustomers (٥.٦) الزبائن اللي عدهم شكوى مفتوحة وعددها — لترتيب قائمة الزبائن.
+func (s *Service) OpenCustomers(ctx context.Context) (map[string]int, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT COALESCE(cu.merged_into, cu.id), count(*) FROM complaints c JOIN customers cu ON cu.id = c.customer_id
+		WHERE c.status <> 'closed' GROUP BY 1`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var id string
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
+}
+
+// ═══ اختيارات الشاشات ═══
+
+type Option struct {
+	ID    string `json:"id"`
+	Label string `json:"label"`
+}
+
+func (s *Service) options(ctx context.Context, query string, args ...any) ([]Option, error) {
+	rows, err := s.DB.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Option{}
+	for rows.Next() {
+		var o Option
+		if err := rows.Scan(&o.ID, &o.Label); err != nil {
+			return nil, err
+		}
+		out = append(out, o)
+	}
+	return out, rows.Err()
+}
+
+// FindCustomer (٥.١) للمسجّل — أي موظف — يلگى الزبون: الكود والاسم وآخر 4 أرقام من الهاتف بس.
+func (s *Service) FindCustomer(ctx context.Context, text string) ([]Option, error) {
+	text = strings.TrimSpace(text)
+	if utf8.RuneCountInString(text) < 3 {
+		return []Option{}, nil
+	}
+	return s.options(ctx, `SELECT id, code || ' — ' || name || ' (…' || right(phone, 4) || ')' FROM customers
+		WHERE merged_into IS NULL AND active AND (name ILIKE '%' || $1 || '%' OR code ILIKE '%' || $1 || '%' OR phone LIKE '%' || $1 || '%')
+		ORDER BY name LIMIT 10`, text)
+}
+
+// Staff الموظفين الفعالين (لربط الموظف المسبّب).
+func (s *Service) Staff(ctx context.Context) ([]Option, error) {
+	return s.options(ctx, `SELECT id, display_name FROM accounts WHERE kind = 'staff' AND active AND NOT is_owner ORDER BY display_name`)
+}
+
+// Units الوحدات الفعالة (لاختيار وحدة الجودة).
+func (s *Service) Units(ctx context.Context) ([]Option, error) {
+	return s.options(ctx, `SELECT u.id, u.name_ar FROM org_units u JOIN org_structure_versions v ON v.id = u.version_id AND v.status = 'active' WHERE u.active ORDER BY u.name_ar`)
+}
