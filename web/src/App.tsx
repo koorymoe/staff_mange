@@ -36,6 +36,8 @@ import Bookings from './admin/Bookings'
 import MyBookings from './pages/MyBookings'
 import TechBookings from './admin/TechBookings'
 import BookingSettings from './admin/BookingSettings'
+import Quotations from './admin/Quotations'
+import QuotationSettings from './admin/QuotationSettings'
 import MyRemote from './pages/MyRemote'
 import Approvals from './pages/Approvals'
 
@@ -69,6 +71,8 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/me/bookings': MyBookings,
   '/admin/tech-bookings': TechBookings,
   '/admin/booking-settings': BookingSettings,
+  '/admin/quotations': Quotations,
+  '/admin/quotation-settings': QuotationSettings,
   '/me/remote': MyRemote,
   '/me/approvals': Approvals,
 }

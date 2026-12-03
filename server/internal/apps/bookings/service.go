@@ -177,6 +177,7 @@ type In struct {
 	Services    []ServiceLines `json:"services"`
 	DeviceCount *int           `json:"deviceCount"`
 	VehicleType string         `json:"vehicleType"`
+	priceDay    time.Time      // الأسعار من هاليوم بدل اليوم (عرض السعر المقبول — العروض ٤.٢)
 }
 
 type Ref struct {
@@ -215,6 +216,13 @@ func refreshTotal(ctx context.Context, tx *sql.Tx, id string) error {
 
 func (s *Service) Create(ctx context.Context, by core.Actor, in In) (Created, error) {
 	return s.create(ctx, by.ID, "staff", "", in, &by, nil)
+}
+
+// CreateFromQuote (العروض ٤.٢) العرض المقبول يصير حجز «جديد» بنفس بنود الخدمات وأسعار يوم إصداره (نفس أرقام الأسعار).
+// after يربط العرض بالحجز بنفس المعاملة.
+func (s *Service) CreateFromQuote(ctx context.Context, by core.Actor, in In, code string, priced time.Time, after func(*sql.Tx, string) error) (Created, error) {
+	in.priceDay = priced
+	return s.create(ctx, by.ID, "quotation", code, in, &by, after)
 }
 
 // create التسجيل الوحيد لكل المصادر (٢.٥). after (اختياري) يشتغل بنفس المعاملة على الحجز الجديد (مثل ربط طلب البروشور).
@@ -293,6 +301,9 @@ func (s *Service) create(ctx context.Context, byID, source, sourceRef string, in
 			return err
 		}
 		day := s.today()
+		if !in.priceDay.IsZero() {
+			day = in.priceDay
+		}
 		for _, sl := range in.Services {
 			if _, err := priceLines(ctx, tx, out.ID, byID, sl, day); err != nil {
 				return err

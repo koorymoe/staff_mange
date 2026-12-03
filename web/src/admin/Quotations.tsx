@@ -1,0 +1,311 @@
+import { useState } from 'react'
+import { api, post, put, errMsg } from '../lib/api'
+import { useLoad } from '../lib/useLoad'
+import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { askInput } from '../ui/dialogs'
+import { toast } from '../ui/toast'
+
+type Summary = {
+  id: string; code: string; customer: string; customerId: string; phone: string; owner: string; status: string; version: number; total: number
+  validUntil: string | null; booking: string | null; reason?: string | null; createdAt: string; updatedAt: string
+}
+type LineIn = { kind: 'service' | 'product' | 'manual'; serviceId?: string; item?: string; qty: number; description?: string; unitLabel?: string; unitPrice?: number }
+type Line = { kind: string; serviceId: string | null; item: string | null; description: string; unitLabel: string | null; qty: number; unitPrice: number; total: number }
+type Sums = { subtotal: number; discount: number; discountPct: number; taxPct: number; tax: number; total: number }
+type Version = {
+  number: number; state: string; discount: { kind: string; value: number }; sums: Sums; words: string; terms: string | null; notes: string | null
+  pricedOn: string | null; validUntil: string | null; issuedAt: string | null; issuedBy: string | null; lines: Line[]
+}
+type Detail = Summary & { level: number; versions: Version[]; events: { kind: string; from: string | null; to: string | null; version: number | null; reason: string | null; by: string | null; at: string }[] }
+type Print = Version & { company: string; code: string; customer: string; contact: string | null; phone: string; address: string; owner: string }
+type Svc = { id: string; nameAr: string; items: { code: string; nameAr: string; unitLabel: string | null; current: unknown }[] }
+type Customer = { id: string; code: string; name: string; phone: string }
+type Opt = { id: string; nameAr: string }
+
+// قواعد العروض ٣.١: حالة وحدة
+const STATUS: Record<string, [string, string]> = {
+  draft: ['مسودة', ''], pending: ['بانتظار موافقة الخصم', 'warn'], issued: ['مُصدَر', 'primary'], accepted: ['مقبول', 'ok'],
+  rejected: ['مرفوض', 'danger'], expired: ['منتهي', 'warn'], withdrawn: ['مسحوب', 'danger'],
+}
+const money = (n: number) => n.toLocaleString('en-US') + ' د.ع'
+const badge = (s: string) => <span className={'badge ' + (STATUS[s]?.[1] ?? '')}>{STATUS[s]?.[0] ?? s}</span>
+
+export default function Quotations() {
+  const [status, setStatus] = useState('')
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState<string | null>(() => new URLSearchParams(location.search).get('open'))
+  const [editing, setEditing] = useState<{ id?: string; customer?: Customer; v?: Version } | null>(null)
+  const list = useLoad(() => api<{ list: Summary[]; level: number }>('/quotations?status=' + status + '&q=' + encodeURIComponent(q)), [status, q])
+  return (
+    <>
+      <PageHead title="عروض الأسعار" sub={list.data?.level === 2 ? 'كل عروض الشركة.' : 'العروض اللي سويتها.'}>
+        <button className="btn primary" onClick={() => setEditing({})}>+ عرض</button>
+      </PageHead>
+      <div className="card row" style={{ marginBottom: 16 }}>
+        <input className="input" style={{ maxWidth: 280 }} placeholder="بحث: رقم العرض، الزبون، الهاتف" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="input" style={{ maxWidth: 200 }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="الحالة">
+          <option value="">كل الحالات</option>
+          {Object.entries(STATUS).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </div>
+      <ErrorBox error={list.error} />
+      {!list.data ? <Loading /> : list.data.list.length === 0 ? <div className="card empty">ماكو عروض</div> : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>العرض</th><th>الزبون</th><th>الحالة</th><th>الصافي</th><th>الصلاحية</th><th>المنشئ</th></tr></thead>
+            <tbody>{list.data.list.map((x) => (
+              <tr key={x.id}>
+                <td><button className="btn ghost sm" onClick={() => setOpen(x.id)}>{x.code}</button> <span className="hint">v{x.version}</span></td>
+                <td>{x.customer}<div className="hint" dir="ltr">{x.phone}</div></td>
+                <td>{badge(x.status)}{x.booking && <div className="hint">حجز {x.booking}</div>}</td>
+                <td>{money(x.total)}</td>
+                <td>{x.validUntil ?? '—'}</td>
+                <td>{x.owner}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+      {editing && <Editor init={editing} onClose={() => setEditing(null)} onDone={(id) => { setEditing(null); list.reload(); setOpen(id) }} />}
+      {open && !editing && <View id={open} onClose={() => { setOpen(null); list.reload() }} onEdit={(d) => setEditing({ id: d.id, v: d.versions[0] })} />}
+    </>
+  )
+}
+
+// ═══ المسودة: الخدمات من الكتالوج (السعر ثابت)، والمنتج واليدوي بسعر يكتبه الموظف ═══
+function Editor({ init, onClose, onDone }: { init: { id?: string; customer?: Customer; v?: Version }; onClose: () => void; onDone: (id: string) => void }) {
+  const svcs = useLoad(() => api<Svc[]>('/services'), [])
+  const terms = useLoad(() => api<{ id: string; name: string; body: string; isDefault: boolean }[]>('/quotations/terms'), [])
+  const [cq, setCq] = useState('')
+  const found = useLoad(() => (cq.trim().length >= 2 ? api<{ list: Customer[] }>('/customers?q=' + encodeURIComponent(cq)) : Promise.resolve({ list: [] as Customer[] })), [cq])
+  const [cust, setCust] = useState<Customer | null>(init.customer ?? null)
+  const [lines, setLines] = useState<LineIn[]>(() => init.v?.lines.map((l) => ({
+    kind: l.kind as LineIn['kind'], serviceId: l.serviceId ?? undefined, item: l.item ?? undefined, qty: l.qty, description: l.description, unitLabel: l.unitLabel ?? '', unitPrice: l.unitPrice,
+  })) ?? [])
+  const [dKind, setDKind] = useState(init.v?.discount.kind ?? '')
+  const [dValue, setDValue] = useState(init.v?.discount.value ?? 0)
+  const [termsText, setTermsText] = useState<string | null>(init.v ? init.v.terms ?? '' : null)
+  const [notes, setNotes] = useState(init.v?.notes ?? '')
+  const [busy, setBusy] = useState(false)
+  const set = (i: number, p: Partial<LineIn>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...p } : l)))
+  const body = () => ({ lines, discount: { kind: dKind, value: dKind ? dValue : 0 }, terms: termsText ?? undefined, notes })
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      if (init.id) {
+        await put('/quotations/' + init.id + '/draft', body())
+        toast('انحفظت المسودة')
+        onDone(init.id)
+      } else {
+        const r = await post<{ id: string; code: string }>('/quotations', { customerId: cust?.id, ...body() })
+        toast('انسجل ' + r.code + ' (مسودة)')
+        onDone(r.id)
+      }
+    } catch (err) {
+      toast(errMsg(err), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal title={init.id ? 'تعديل المسودة' : 'عرض سعر جديد'} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <ErrorBox error={svcs.error ?? terms.error} />
+        {!init.id && (cust ? (
+          <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button></div>
+        ) : (
+          <Field label="الزبون" hint="بحث بالاسم أو الهاتف أو الكود — الجديد ينضاف من «الزبائن»">
+            <input className="input" value={cq} onChange={(e) => setCq(e.target.value)} autoFocus />
+            <div className="stack">{found.data?.list.slice(0, 8).map((c) => (
+              <button type="button" key={c.id} className="btn ghost sm" style={{ justifyContent: 'flex-start' }} onClick={() => setCust(c)}>{c.code} — {c.name} <span dir="ltr">{c.phone}</span></button>
+            ))}</div>
+          </Field>
+        ))}
+        <b>البنود</b>
+        {lines.map((l, i) => (
+          <div key={i} className="card row" style={{ margin: 0, alignItems: 'end' }}>
+            <Field label="النوع">
+              <select className="input" value={l.kind} onChange={(e) => set(i, { kind: e.target.value as LineIn['kind'] })}>
+                <option value="service">خدمة (سعر الكتالوج)</option><option value="product">منتج</option><option value="manual">يدوي</option>
+              </select>
+            </Field>
+            {l.kind === 'service' ? (
+              <Field label="الخدمة والبند">
+                <select className="input" value={(l.serviceId ?? '') + '|' + (l.item ?? '')} onChange={(e) => { const [s, it] = e.target.value.split('|'); set(i, { serviceId: s, item: it }) }}>
+                  <option value="|">— اختار —</option>
+                  {svcs.data?.flatMap((s) => s.items.filter((it) => it.current).map((it) => <option key={s.id + it.code} value={s.id + '|' + it.code}>{s.nameAr} — {it.nameAr}</option>))}
+                </select>
+              </Field>
+            ) : (
+              <>
+                <Field label="الوصف"><input className="input" value={l.description ?? ''} onChange={(e) => set(i, { description: e.target.value })} /></Field>
+                <Field label="الوحدة"><input className="input" style={{ width: 80 }} value={l.unitLabel ?? ''} onChange={(e) => set(i, { unitLabel: e.target.value })} /></Field>
+                <Field label="سعر الوحدة"><input className="input" style={{ width: 120 }} type="number" min={0} value={l.unitPrice ?? 0} onChange={(e) => set(i, { unitPrice: Number(e.target.value) })} /></Field>
+              </>
+            )}
+            <Field label="الكمية"><input className="input" style={{ width: 80 }} type="number" min={0} step="any" value={l.qty} onChange={(e) => set(i, { qty: Number(e.target.value) })} /></Field>
+            <button type="button" className="btn ghost sm" aria-label="شيل البند" onClick={() => setLines(lines.filter((_, j) => j !== i))}>✕</button>
+          </div>
+        ))}
+        <div className="row">
+          <button type="button" className="btn sm" onClick={() => setLines([...lines, { kind: 'service', qty: 1 }])}>+ خدمة</button>
+          <button type="button" className="btn sm" onClick={() => setLines([...lines, { kind: 'manual', qty: 1, unitPrice: 0, description: '' }])}>+ بند يدوي</button>
+        </div>
+        <div className="grid2">
+          <Field label="الخصم" hint="لحد حد الإعدادات يمشي، وفوگه الإصدار ينتظر موافقة">
+            <div className="row">
+              <select className="input" style={{ maxWidth: 120 }} value={dKind} onChange={(e) => setDKind(e.target.value)}><option value="">بلا</option><option value="pct">نسبة ٪</option><option value="amount">مبلغ</option></select>
+              {dKind && <input className="input" style={{ maxWidth: 140 }} type="number" min={0} value={dValue} onChange={(e) => setDValue(Number(e.target.value))} />}
+            </div>
+          </Field>
+          <Field label="ملاحظات"><input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+        </div>
+        <Field label="الشروط والأحكام" hint={termsText === null ? 'الجديد ياخذ القالب الافتراضي' : 'تتثبت ويا النسخة لما تنصدر'}>
+          {termsText === null ? (
+            <div className="row">{terms.data?.map((t) => <button type="button" key={t.id} className="btn sm" onClick={() => setTermsText(t.body)}>{t.name}{t.isDefault ? ' (افتراضي)' : ''}</button>)}
+              <span className="hint">أو اتركها للافتراضي</span></div>
+          ) : <textarea className="input" rows={4} value={termsText} onChange={(e) => setTermsText(e.target.value)} />}
+        </Field>
+        <div className="actions"><button className="btn primary" disabled={busy || (!init.id && !cust) || lines.length === 0}>حفظ المسودة</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function View({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit: (d: Detail) => void }) {
+  const d = useLoad(() => api<Detail>('/quotations/' + id), [id])
+  const [printing, setPrinting] = useState<number | null>(null)
+  const [booking, setBooking] = useState(false)
+  const run = async (p: Promise<unknown>, ok: string) => {
+    try {
+      await p
+      toast(ok)
+      d.reload()
+    } catch (e) {
+      toast(errMsg(e), true)
+    }
+  }
+  const withReason = async (title: string, path: string, ok: string) => {
+    const reason = await askInput(title, 'السبب')
+    if (reason) run(post('/quotations/' + id + path, { reason }), ok)
+  }
+  const x = d.data
+  const manage = (x?.level ?? 0) >= 1
+  const cur = x?.versions[0]
+  return (
+    <Modal title={x ? 'عرض ' + x.code : 'عرض'} onClose={onClose}>
+      <ErrorBox error={d.error} />
+      {!x || !cur ? <Loading /> : (
+        <div className="stack">
+          <div className="row">{badge(x.status)} <b>{x.customer}</b> <span dir="ltr">{x.phone}</span> <span className="hint">· {x.owner}</span></div>
+          {x.reason && <div className="hint">السبب: {x.reason}</div>}
+          <Lines v={cur} />
+          <div className="row">
+            {x.status === 'draft' && <button className="btn" onClick={() => onEdit(x)}>تعديل المسودة</button>}
+            {x.status === 'draft' && <button className="btn primary" onClick={async () => {
+              try {
+                const r = await post<{ result: string }>('/quotations/' + id + '/issue')
+                toast(r.result === 'pending' ? 'الخصم فوگ الحد — انرفع للموافقة' : 'انصدر')
+                d.reload()
+              } catch (e) {
+                toast(errMsg(e), true)
+              }
+            }}>إصدار</button>}
+            {manage && (x.status === 'issued' || x.status === 'expired') && <button className="btn" onClick={() => run(post('/quotations/' + id + '/revise'), 'نسخة جديدة (مسودة)')}>{x.status === 'expired' ? 'تجديد بأسعار اليوم' : 'نسخة جديدة'}</button>}
+            {manage && x.status === 'issued' && <button className="btn primary" onClick={() => run(post('/quotations/' + id + '/accept'), 'انقبل')}>الزبون قبل</button>}
+            {manage && x.status === 'issued' && <button className="btn" onClick={() => withReason('رفض ' + x.code, '/reject', 'انرفض')}>الزبون رفض</button>}
+            {manage && (x.status === 'draft' || x.status === 'issued') && <button className="btn danger" onClick={() => withReason('سحب ' + x.code, '/withdraw', 'انسحب')}>سحب</button>}
+            {manage && x.status === 'accepted' && !x.booking && <button className="btn primary" onClick={() => setBooking(true)}>تحويل لحجز</button>}
+          </div>
+          {booking && <ToBooking id={id} onDone={() => { setBooking(false); d.reload() }} />}
+          <h3>النسخ</h3>
+          <ul className="stack">{x.versions.map((v) => (
+            <li key={v.number}>
+              <b>v{v.number}</b> — {v.state === 'issued' ? 'مُصدَرة ' + fmtDate(v.issuedAt) + ' (صالحة لـ' + v.validUntil + ')' : v.state === 'pending' ? 'بانتظار موافقة الخصم' : 'مسودة'} · {money(v.sums.total)}
+              {v.state === 'issued' && <button className="btn ghost sm" onClick={() => setPrinting(v.number)}>🖨️ طباعة</button>}
+            </li>
+          ))}</ul>
+          <h3>السجل</h3>
+          <ul className="stack">{x.events.map((e, i) => (
+            <li key={i} className="hint">{fmtDateTime(e.at)} · {e.to ? (STATUS[e.to]?.[0] ?? e.to) : e.kind}{e.version ? ' (v' + e.version + ')' : ''}{e.reason ? ' — ' + e.reason : ''}{e.by ? ' · ' + e.by : ''}</li>
+          ))}</ul>
+        </div>
+      )}
+      {printing && <PrintView id={id} n={printing} onClose={() => setPrinting(null)} />}
+    </Modal>
+  )
+}
+
+function Lines({ v }: { v: Version }) {
+  return (
+    <table className="table">
+      <thead><tr><th>#</th><th>البند</th><th>الكمية</th><th>سعر الوحدة</th><th>المبلغ</th></tr></thead>
+      <tbody>{v.lines.map((l, i) => (
+        <tr key={i}><td>{i + 1}</td><td>{l.description}{l.kind !== 'service' && <span className="hint"> ({l.kind === 'product' ? 'منتج' : 'يدوي'})</span>}</td>
+          <td>{l.qty} {l.unitLabel ?? ''}</td><td>{money(l.unitPrice)}</td><td>{money(l.total)}</td></tr>
+      ))}</tbody>
+      <tfoot>
+        <tr><td colSpan={4}>المجموع</td><td>{money(v.sums.subtotal)}</td></tr>
+        {v.sums.discount > 0 && <tr><td colSpan={4}>الخصم ({v.sums.discountPct}٪)</td><td>− {money(v.sums.discount)}</td></tr>}
+        {v.sums.tax > 0 && <tr><td colSpan={4}>الضريبة ({v.sums.taxPct}٪)</td><td>{money(v.sums.tax)}</td></tr>}
+        <tr><td colSpan={4}><b>الصافي</b></td><td><b>{money(v.sums.total)}</b></td></tr>
+        <tr><td colSpan={5} className="hint">{v.words} فقط لا غير</td></tr>
+      </tfoot>
+    </table>
+  )
+}
+
+function ToBooking({ id, onDone }: { id: string; onDone: () => void }) {
+  const kinds = useLoad(() => api<Opt[]>('/settings/lists/booking_kinds'), [])
+  const [kind, setKind] = useState('')
+  const [devices, setDevices] = useState(0)
+  const [vehicle, setVehicle] = useState('')
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      const r = await post<{ code: string }>('/quotations/' + id + '/booking', { kindId: kind, ...(devices > 0 ? { deviceCount: devices, vehicleType: vehicle } : {}) })
+      toast('انسجل الحجز ' + r.code + ' بنفس بنود الخدمات وأسعارها')
+      onDone()
+    } catch (err) {
+      toast(errMsg(err), true)
+    }
+  }
+  return (
+    <form className="card row" onSubmit={go}>
+      <Field label="نوع الحجز"><select className="input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">— اختار —</option>{kinds.data?.map((k) => <option key={k.id} value={k.id}>{k.nameAr}</option>)}</select></Field>
+      <Field label="عدد الأجهزة (إذا الخدمة تطلبه)"><input className="input" style={{ width: 90 }} type="number" min={0} value={devices} onChange={(e) => setDevices(Number(e.target.value))} /></Field>
+      {devices > 0 && <Field label="نوع المركبة"><input className="input" value={vehicle} onChange={(e) => setVehicle(e.target.value)} /></Field>}
+      <button className="btn primary" disabled={!kind}>سجّل الحجز</button>
+    </form>
+  )
+}
+
+// ٥.٢ المطبوع الرسمي — النسخة المُصدَرة بس. «طباعة» تفتح طباعة المتصفح (حفظ كـPDF).
+function PrintView({ id, n, onClose }: { id: string; n: number; onClose: () => void }) {
+  const p = useLoad(() => api<Print>('/quotations/' + id + '/print/' + n), [id, n])
+  return (
+    <div className="overlay print-host" onClick={onClose}>
+      <div className="modal" style={{ maxWidth: 820, width: '100%' }} onClick={(e) => e.stopPropagation()}>
+        <div className="row no-print"><button className="btn primary" onClick={() => window.print()}>🖨️ طباعة / PDF</button><button className="btn" onClick={onClose}>إغلاق</button></div>
+        <ErrorBox error={p.error} />
+        {!p.data ? <Loading /> : (
+          <div className="print-area stack">
+            <div className="spread"><h2 style={{ margin: 0 }}>{p.data.company}</h2><div><b>عرض سعر {p.data.code}</b> — النسخة {p.data.number}</div></div>
+            <div className="spread">
+              <div>السيد/ة: <b>{p.data.customer}</b>{p.data.contact && ' (' + p.data.contact + ')'} · <span dir="ltr">{p.data.phone}</span>{p.data.address && <div className="hint">{p.data.address}</div>}</div>
+              <div className="hint">التاريخ: {fmtDate(p.data.issuedAt)} · صالح لغاية {p.data.validUntil}</div>
+            </div>
+            <Lines v={p.data} />
+            {p.data.notes && <div>ملاحظات: {p.data.notes}</div>}
+            {p.data.terms && <div><b>الشروط والأحكام</b><div style={{ whiteSpace: 'pre-wrap' }}>{p.data.terms}</div></div>}
+            <div className="spread" style={{ marginTop: 32 }}>
+              <div>توقيع الزبون: ____________</div>
+              <div>عن {p.data.company}: ____________<div className="hint">{p.data.owner}</div></div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

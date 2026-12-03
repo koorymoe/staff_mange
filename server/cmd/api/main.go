@@ -24,6 +24,7 @@ import (
 	"alamani/internal/apps/org"
 	"alamani/internal/apps/profile"
 	"alamani/internal/apps/quality"
+	"alamani/internal/apps/quotations"
 	"alamani/internal/apps/remotehours"
 	"alamani/internal/apps/services"
 	"alamani/internal/apps/settings"
@@ -53,6 +54,7 @@ type App struct {
 	Quality    *quality.Service
 	Services   *services.Service
 	Bookings   *bookings.Service
+	Quotes     *quotations.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
@@ -67,6 +69,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Quality = quality.New(conn)
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
+	app.Quotes = quotations.New(conn, app.Workflow, app.Engine, app.Bookings)
 	app.Customers.Open = app.Quality   // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
 	app.Attendance.Leaves = app.Leaves // الدوام ياخذ الإجازات المعتمدة من تطبيقها
 	return app
@@ -90,6 +93,7 @@ func mount(rt *core.Router, app *App) {
 	quality.Mount(rt, app.Quality)
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)
+	quotations.Mount(rt, app.Quotes)
 }
 
 func main() {
@@ -135,6 +139,12 @@ func main() {
 				log.Printf("bookings: sweep: %v", err)
 			} else if r.Warned+r.Overdue+r.Archived > 0 {
 				log.Printf("bookings: قرب %d · فات %d · انأرشف %d", r.Warned, r.Overdue, r.Archived)
+			}
+			// عروض الأسعار (٣.٣): تنبيه قبل يومين، وبعد الصلاحية «منتهي»
+			if w, x, err := app.Quotes.Sweep(context.Background()); err != nil {
+				log.Printf("quotations: sweep: %v", err)
+			} else if w+x > 0 {
+				log.Printf("quotations: تنبيه %d · انتهى %d", w, x)
 			}
 		}
 	}()

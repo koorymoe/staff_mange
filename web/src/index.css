@@ -157,3 +157,11 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 
 .login { min-height: 100%; display: grid; place-items: center; padding: 16px; background: linear-gradient(160deg, var(--primary-soft), var(--bg)); }
 .login .card { width: min(400px, 100%); }
+
+/* ٥.٢ مطبوع العرض: بالطباعة تطلع ورقة العرض بس */
+@media print {
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area { position: absolute; inset: 0; padding: 24px; background: #fff; color: #000; }
+  .no-print { display: none !important; }
+}

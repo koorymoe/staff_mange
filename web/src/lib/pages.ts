@@ -43,6 +43,8 @@ export const PAGES: PageDef[] = [
   { path: '/admin/bookings', label: 'الحجوزات', icon: '📅', section: 'admin', order: 29, action: 'bookings.view' },
   { path: '/admin/tech-bookings', label: 'حجوزات التقنيين', icon: '🛠', section: 'admin', order: 29.5, action: 'bookings.technicians' },
   { path: '/admin/booking-settings', label: 'إعدادات الحجوزات', icon: '🗝️', section: 'admin', order: 87, action: 'bookings.settings' },
+  { path: '/admin/quotations', label: 'عروض الأسعار', icon: '🧾', section: 'admin', order: 29.7, action: 'quotations.create' },
+  { path: '/admin/quotation-settings', label: 'إعدادات العروض', icon: '📝', section: 'admin', order: 88, action: 'quotations.settings' },
   { path: '/admin/customers', label: 'الزبائن', icon: '👥', section: 'admin', order: 30, action: 'customers.view' },
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
   { path: '/admin/services', label: 'الخدمات وأسعارها', icon: '🛠️', section: 'admin', order: 32, action: 'services.manage' },

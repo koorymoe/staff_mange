@@ -26,6 +26,7 @@
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 1 | 5 | 1 |
 | [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 3 | 5 | 2 |
+| [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 7 | 4 | 2 |
 | [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
 | [services](#services) | كتالوج الخدمات: الإعدادات، بنود الأسعار بأنماطها الستة، الأسعار بتواريخ، وحاسبة السعر | `server/internal/apps/services/` | 3 | 3 | 1 |
 | [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
@@ -228,6 +229,22 @@
 |---|---|---|---|
 | الشكاوى اللي سجلتها | `/me/complaints` | `quality.report` | `web/src/pages/MyComplaints.tsx` |
 | الشكاوى | `/admin/complaints` | `quality.view` | `web/src/admin/Complaints.tsx` |
+
+## quotations
+- **المجلد:** `server/internal/apps/quotations/` — القواعد بـ`README.md`
+- **الجداول:** `quotations_config` · `quotation_terms` · `quotation_counters` · `quotations` · `quotation_versions` · `quotation_lines` · `quotation_events`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `quotations.all` | كل عروض الشركة (الرئيس والنائب) | بالصلاحية (بلا وحدة) | — |
+| `quotations.create` | يسوي عرض سعر ويشوف اللي سواه بس (أساس كل درجات العروض) | بالصلاحية (بلا وحدة) | `GET /api/v1/quotations`<br>`GET /api/v1/quotations/terms`<br>`GET /api/v1/quotations/{id}`<br>`GET /api/v1/quotations/{id}/print/{n}`<br>`POST /api/v1/quotations`<br>`POST /api/v1/quotations/{id}/accept`<br>`POST /api/v1/quotations/{id}/booking`<br>`POST /api/v1/quotations/{id}/issue`<br>`POST /api/v1/quotations/{id}/reject`<br>`POST /api/v1/quotations/{id}/revise`<br>`POST /api/v1/quotations/{id}/withdraw`<br>`PUT /api/v1/quotations/{id}/draft` |
+| `quotations.own` | يدير عروضه: نسخ جديدة، قبول، رفض، سحب، تحويل لحجز | بالصلاحية (بلا وحدة) | — |
+| `quotations.settings` | إعدادات العروض: الصلاحية، حد الخصم، الضريبة، اسم الشركة، قوالب الشروط | بالصلاحية (بلا وحدة) | `GET /api/v1/quotations/settings`<br>`POST /api/v1/quotations/settings/terms`<br>`POST /api/v1/quotations/settings/terms/{id}/stop`<br>`PUT /api/v1/quotations/settings`<br>`PUT /api/v1/quotations/settings/terms/{id}` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| عروض الأسعار | `/admin/quotations` | `quotations.create` | `web/src/admin/Quotations.tsx` |
+| إعدادات العروض | `/admin/quotation-settings` | `quotations.settings` | `web/src/admin/QuotationSettings.tsx` |
 
 ## remotehours
 - **المجلد:** `server/internal/apps/remotehours/` — القواعد بـ`README.md`
