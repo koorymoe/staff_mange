@@ -9,8 +9,13 @@ const noUnit = "حجوزات الشركة كلها بوحدة «الحجوزات
 
 var (
 	// ٨.١ العضو يسجل وينسق؛ الرئيس يوافق التأجيل الطويل (بمحرك الموافقات). ٨.٣ مراقبة الوحدات توافق «مكرر» (مسار يرسمه الأدمن).
-	ActView       = core.Define(core.ActionDef{Code: "bookings.view", LabelAr: "يشوف الحجوزات وقصة كل حجز", Unscoped: noUnit})
-	ActManage     = core.Define(core.ActionDef{Code: "bookings.manage", LabelAr: "يسجل حجز ويعدّل بنوده، بانتظار الزبون، يلغي بسبب، يطلب «مكرر»، يأكد الرجعة", Unscoped: noUnit})
+	ActView   = core.Define(core.ActionDef{Code: "bookings.view", LabelAr: "يشوف الحجوزات وقصة كل حجز", Unscoped: noUnit})
+	ActManage = core.Define(core.ActionDef{Code: "bookings.manage", LabelAr: "يسجل حجز ويعدّل بنوده، بانتظار الزبون، يلغي بسبب، يطلب «مكرر»، يأكد الرجعة", Unscoped: noUnit})
+	// ٨.٢ الكادر: الليدر يسجل المراحل والصور والتقرير لحجوزاته بس، والفني يشوف حجوزاته بس (المعالج يفلتر بالكادر).
+	ActMine  = core.Define(core.ActionDef{Code: "bookings.my", LabelAr: "يشوف الحجوزات اللي هو بكادرها", Kinds: []core.Kind{core.Staff}, SelfOnly: true})
+	ActField = core.Define(core.ActionDef{Code: "bookings.field", LabelAr: "الليدر: يسجل مراحل الميدان والصور وتقرير العمل لحجوزاته", Kinds: []core.Kind{core.Staff}, SelfOnly: true})
+	// ٥.٤ إعادة فتح حجز منجز/مسكّر: عضو التدقيق، بسبب.
+	ActReopen     = core.Define(core.ActionDef{Code: "bookings.reopen", LabelAr: "يعيد فتح حجز منجز أو مسكّر (بسبب) — وحدة التدقيق", Unscoped: noUnit})
 	ActCoordinate = core.Define(core.ActionDef{Code: "bookings.coordinate", LabelAr: "ينسّق: يعيّن الكادر ويثبّت الموعد ويأجل لحد 3 أيام (أكثر بموافقة)", Unscoped: noUnit})
 )
 

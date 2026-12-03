@@ -21,6 +21,7 @@ export interface PageDef {
 export const PAGES: PageDef[] = [
   { path: '/me', label: 'ملفي', icon: '👤', section: 'me', order: 10, action: 'profile.view_own' },
   { path: '/me/positions', label: 'مناصبي', icon: '🪪', section: 'me', order: 20, action: 'org.my_positions' },
+  { path: '/me/bookings', label: 'حجوزاتي', icon: '🧰', section: 'me', order: 12, action: 'bookings.my' },
   { path: '/me/attendance', label: 'دوامي', icon: '🕘', section: 'me', order: 15, action: 'attendance.my' },
   { path: '/me/remote', label: 'ساعات البيت', icon: '🏠', section: 'me', order: 16, action: 'remotehours.track' },
   { path: '/me/notifications', label: 'إشعاراتي', icon: '🔔', section: 'me', order: 25, action: 'notifications.my_inbox' },

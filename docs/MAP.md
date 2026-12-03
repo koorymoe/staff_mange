@@ -17,7 +17,7 @@
 | [attendance](#attendance) | الدوام: الجداول، العطل الرسمية، الحضور، وحساب اليوم والشهر | `server/internal/apps/attendance/` | 5 | 6 | 3 |
 | [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 0 | 0 |
 | [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 4 | 3 | 5 |
-| [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 5 | 3 | 1 |
+| [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 8 | 6 | 2 |
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
@@ -95,16 +95,20 @@
 
 ## bookings
 - **المجلد:** `server/internal/apps/bookings/` — القواعد بـ`README.md`
-- **الجداول:** `bookings` · `booking_lines` · `booking_crew` · `booking_events` · `booking_requests`
+- **الجداول:** `bookings` · `booking_lines` · `booking_crew` · `booking_events` · `booking_requests` · `booking_stages` · `booking_reports` · `booking_photos`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `bookings.coordinate` | ينسّق: يعيّن الكادر ويثبّت الموعد ويأجل لحد 3 أيام (أكثر بموافقة) | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings/crew-options`<br>`POST /api/v1/bookings/{id}/confirm`<br>`POST /api/v1/bookings/{id}/postpone`<br>`PUT /api/v1/bookings/{id}/crew` |
-| `bookings.manage` | يسجل حجز ويعدّل بنوده، بانتظار الزبون، يلغي بسبب، يطلب «مكرر»، يأكد الرجعة | بالصلاحية (بلا وحدة) | `POST /api/v1/bookings`<br>`POST /api/v1/bookings/lines/{id}/remove`<br>`POST /api/v1/bookings/{id}/cancel`<br>`POST /api/v1/bookings/{id}/duplicate`<br>`POST /api/v1/bookings/{id}/lines`<br>`POST /api/v1/bookings/{id}/replied`<br>`POST /api/v1/bookings/{id}/return`<br>`POST /api/v1/bookings/{id}/wait` |
-| `bookings.view` | يشوف الحجوزات وقصة كل حجز | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings`<br>`GET /api/v1/bookings/{id}` |
+| `bookings.field` | الليدر: يسجل مراحل الميدان والصور وتقرير العمل لحجوزاته | سجلاته هو | `POST /api/v1/me/bookings/{id}/photos`<br>`POST /api/v1/me/bookings/{id}/report`<br>`POST /api/v1/me/bookings/{id}/stages` |
+| `bookings.manage` | يسجل حجز ويعدّل بنوده، بانتظار الزبون، يلغي بسبب، يطلب «مكرر»، يأكد الرجعة | بالصلاحية (بلا وحدة) | `POST /api/v1/bookings`<br>`POST /api/v1/bookings/lines/{id}/remove`<br>`POST /api/v1/bookings/{id}/cancel`<br>`POST /api/v1/bookings/{id}/duplicate`<br>`POST /api/v1/bookings/{id}/lines`<br>`POST /api/v1/bookings/{id}/location`<br>`POST /api/v1/bookings/{id}/paperwork`<br>`POST /api/v1/bookings/{id}/replied`<br>`POST /api/v1/bookings/{id}/return`<br>`POST /api/v1/bookings/{id}/wait` |
+| `bookings.my` | يشوف الحجوزات اللي هو بكادرها | سجلاته هو | `GET /api/v1/me/bookings`<br>`GET /api/v1/me/bookings/{id}`<br>`GET /api/v1/me/bookings/{id}/photos/{file}` |
+| `bookings.reopen` | يعيد فتح حجز منجز أو مسكّر (بسبب) — وحدة التدقيق | بالصلاحية (بلا وحدة) | `POST /api/v1/bookings/{id}/reopen` |
+| `bookings.view` | يشوف الحجوزات وقصة كل حجز | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings`<br>`GET /api/v1/bookings/{id}`<br>`GET /api/v1/bookings/{id}/photos/{file}` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
+| حجوزاتي | `/me/bookings` | `bookings.my` | `web/src/pages/MyBookings.tsx` |
 | الحجوزات | `/admin/bookings` | `bookings.view` | `web/src/admin/Bookings.tsx` |
 
 ## customers

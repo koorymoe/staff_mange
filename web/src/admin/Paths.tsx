@@ -6,8 +6,8 @@ import { askConfirm, askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
 type Opt = { code: string; label: string }
-type Options = { seats: Opt[]; kinds: Opt[]; positions: Opt[]; flows: { code: string; label: string }[] }
-type Step = { name: string; seat: string; kind?: string; position?: string }
+type Options = { seats: Opt[]; kinds: Opt[]; positions: Opt[]; units: Opt[]; flows: { code: string; label: string }[] }
+type Step = { name: string; seat: string; kind?: string; position?: string; unit?: string }
 type Path = { id: string; flow: string; code: string; version: number; nameAr: string; steps: Step[]; status: 'draft' | 'active' | 'archived' | 'discarded'; createdAt: string; publishedAt: string | null; reason?: string | null }
 
 const STATUS: Record<Path['status'], [string, string]> = { draft: ['مسودة', 'warn'], active: ['منشور', 'ok'], archived: ['مؤرشف', ''], discarded: ['مطروح', 'danger'] }
@@ -26,6 +26,7 @@ export default function Paths() {
     const seat = o.seats.find((x) => x.code === s.seat)?.label ?? s.seat
     if (s.seat === 'kind') return seat + ': ' + (o.kinds.find((k) => k.code === s.kind)?.label ?? s.kind)
     if (s.seat === 'position') return o.positions.find((p) => p.code === s.position)?.label ?? 'منصب'
+    if (s.seat === 'unit') return seat + ': ' + (o.units.find((u) => u.code === s.unit)?.label ?? s.unit)
     return seat
   }
   const run = async (p: Promise<unknown>, ok: string) => {
@@ -141,6 +142,12 @@ function Editor({ opts, path, onClose, onDone }: { opts: Options; path: Path | n
                 <Field label="نوع المنصب" hint="بوحدة صاحب الطلب أو أقرب وحدة فوگها"><select className="input" value={s.kind ?? ''} onChange={(e) => set(i, { ...s, kind: e.target.value })}>
                   <option value="">— اختار —</option>
                   {opts.kinds.map((o) => <option key={o.code} value={o.code}>{o.label}</option>)}
+                </select></Field>
+              )}
+              {s.seat === 'unit' && (
+                <Field label="الوحدة" hint="أعلى كرسي بيها — يبقى صحيح بنسخ الهيكل الجديدة لأن رمز الوحدة ثابت"><select className="input" value={s.unit ?? ''} onChange={(e) => set(i, { ...s, unit: e.target.value })}>
+                  <option value="">— اختار —</option>
+                  {opts.units.map((o) => <option key={o.code} value={o.code}>{o.label}</option>)}
                 </select></Field>
               )}
               {s.seat === 'position' && (

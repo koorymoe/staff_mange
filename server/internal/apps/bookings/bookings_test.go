@@ -8,6 +8,7 @@ import (
 
 	"alamani/internal/apps/bookings"
 	"alamani/internal/apps/customers"
+	"alamani/internal/apps/files"
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/services"
 	"alamani/internal/apps/settings"
@@ -24,13 +25,13 @@ func TestBookingsPhaseA(t *testing.T) {
 		notifications.Mount(rt, notifications.NewService(e.DB))
 		settings.Mount(rt, &settings.Service{DB: e.DB})
 		customers.Mount(rt, customers.New(e.DB, wf))
-		bk = bookings.New(e.DB, wf)
+		bk = bookings.New(e.DB, wf, files.New(e.DB, t.TempDir()))
 		bookings.Mount(rt, bk)
 	})
 	O, ctx := e.Owner, context.Background()
 
 	// ── الهيكل: وحدة الحجوزات والتنسيق (عضو + رئيس) ──
-	u := e.Unit("bookings")
+	u := e.Unit("bookings", "admin_monitoring")
 	pos := func(kind, code string, rank int, multi bool) string {
 		return e.Must(O, 201, "POST", "/api/v1/org/positions", map[string]any{"unitId": u["bookings"], "kindCode": kind, "code": code, "nameAr": "منصب " + code, "authorityRank": rank, "allowsMultiple": multi})["id"].(string)
 	}
@@ -46,6 +47,10 @@ func TestBookingsPhaseA(t *testing.T) {
 	for acc, p := range map[string]string{ali: head, omar: member} {
 		e.Must(O, 201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": acc, "positionId": p, "startDate": apptest.Day(0)})
 	}
+	// ٦.٢ مسار «مكرر» المرسوم: رئيس مراقبة الوحدات
+	monHead := e.Must(O, 201, "POST", "/api/v1/org/positions", map[string]any{"unitId": u["admin_monitoring"], "kindCode": "unit_manager", "code": "mon_head", "nameAr": "رئيس المراقبة", "authorityRank": 60})["id"].(string)
+	mona, monaTok := e.Staff("mona", "منى")
+	e.Must(O, 201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": mona, "positionId": monHead, "startDate": apptest.Day(0)})
 	t1, t1Tok := e.Staff("tech1", "فني أول")
 	t2, _ := e.Staff("tech2", "فني ثاني")
 	t3, _ := e.Staff("tech3", "فني ثالث")
@@ -245,7 +250,10 @@ func TestBookingsPhaseA(t *testing.T) {
 	if d := e.Must(omarTok, 200, "GET", "/api/v1/bookings/"+id3, nil); d["status"] != "new" {
 		t.Errorf("قبل الموافقة يبقى: %v", d["status"])
 	}
-	decideFirst(aliTok, "approve")
+	if ts := e.Must(aliTok, 200, "GET", "/api/v1/me/approvals/tasks", nil)["list"].([]any); len(ts) != 0 {
+		t.Errorf("TestRule_6_2_DuplicatePathIsMonitoring: «مكرر» راح لرئيس الحجوزات: %v", ts)
+	}
+	decideFirst(monaTok, "approve")
 	if d := e.Must(omarTok, 200, "GET", "/api/v1/bookings/"+id3, nil); d["status"] != "cancelled" || d["duplicateOf"] != "BK-000001" {
 		t.Errorf("TestRule_6_2_DuplicateLinkedOnApproval: %v %v", d["status"], d["duplicateOf"])
 	}

@@ -32,6 +32,14 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
 }
 
 export const post = <T>(path: string, body: unknown = {}) => api<T>(path, { method: 'POST', body })
+
+// upload رفع ملف (FormData) — نفس الكوكي وحماية CSRF ورسائل الخطأ.
+export async function upload<T>(path: string, form: FormData): Promise<T> {
+  const res = await fetch('/api/v1' + path, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'alamani-web' }, body: form })
+  const data = await res.json().catch(() => null)
+  if (!res.ok) throw new ApiError(res.status, (data as { error?: string } | null)?.error ?? 'صار خطأ (' + res.status + ')')
+  return data as T
+}
 export const put = <T>(path: string, body: unknown) => api<T>(path, { method: 'PUT', body })
 
 export function errMsg(e: unknown): string {

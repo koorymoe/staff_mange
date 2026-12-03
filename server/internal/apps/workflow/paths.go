@@ -91,6 +91,7 @@ const (
 	SeatUnitHead     = "unit_head"     // أعلى كرسي بوحدة الطلب
 	SeatKind         = "kind"          // منصب من نوع معيّن بوحدة الطلب (أو أقرب وحدة فوگها)
 	SeatPosition     = "position"      // منصب محدد
+	SeatUnit         = "unit"          // أعلى كرسي بوحدة محددة برمزها (مثل admin_monitoring) — يعبر نسخ الهيكل لأن الرمز ثابت
 )
 
 var SeatLabels = map[string]string{
@@ -98,6 +99,7 @@ var SeatLabels = map[string]string{
 	SeatUnitHead:     "رئيس وحدة صاحب الطلب",
 	SeatKind:         "منصب من نوع معيّن بوحدته",
 	SeatPosition:     "منصب محدد",
+	SeatUnit:         "رئيس وحدة محددة",
 }
 
 type PathStep struct {
@@ -105,6 +107,7 @@ type PathStep struct {
 	Seat     string `json:"seat"`
 	Kind     string `json:"kind,omitempty"`
 	Position string `json:"position,omitempty"`
+	Unit     string `json:"unit,omitempty"` // رمز الوحدة (للكرسي unit)
 }
 
 type Path struct {
@@ -139,9 +142,18 @@ func checkSteps(ctx context.Context, x q, steps []PathStep, publishing bool) ([]
 		}
 		switch st.Seat {
 		case SeatDivisionHead, SeatUnitHead:
+			st.Kind, st.Position, st.Unit = "", "", ""
+		case SeatUnit:
 			st.Kind, st.Position = "", ""
+			var ok bool
+			if err := x.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM org_units u JOIN org_structure_versions v ON v.id = u.version_id AND v.status = 'active' WHERE u.code = $1 AND u.active)`, st.Unit).Scan(&ok); err != nil {
+				return nil, err
+			}
+			if !ok {
+				return nil, uerr{Msg: "الخطوة " + n + ": الوحدة لازم فعالة بالهيكل الفعال"}
+			}
 		case SeatKind:
-			st.Position = ""
+			st.Position, st.Unit = "", ""
 			var ok bool
 			if err := x.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM org_position_kinds WHERE code = $1 AND active)`, st.Kind).Scan(&ok); err != nil {
 				return nil, err
@@ -150,7 +162,7 @@ func checkSteps(ctx context.Context, x q, steps []PathStep, publishing bool) ([]
 				return nil, uerr{Msg: "الخطوة " + n + ": نوع المنصب مو موجود أو موقوف"}
 			}
 		case SeatPosition:
-			st.Kind = ""
+			st.Kind, st.Unit = "", ""
 			p, err := onePos(ctx, x, `p.id::text = $1`, st.Position)
 			if err != nil {
 				return nil, err
@@ -197,6 +209,16 @@ func seatFor(ctx context.Context, x q, st PathStep, unit string) (*pos, error) {
 		return nil, nil
 	case SeatPosition:
 		return onePosAny(ctx, x, st.Position)
+	case SeatUnit:
+		var u string
+		err := x.QueryRowContext(ctx, `SELECT u.id FROM org_units u JOIN org_structure_versions v ON v.id = u.version_id AND v.status = 'active' WHERE u.code = $1 AND u.active`, st.Unit).Scan(&u)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil // الوحدة مو بالهيكل الفعال ← المالك وينسجل
+		}
+		if err != nil {
+			return nil, err
+		}
+		return topFrom(ctx, x, u)
 	}
 	return nil, errors.New("workflow: كرسي مو معروف: " + st.Seat)
 }
@@ -427,7 +449,7 @@ func (s *Service) PathOptions(ctx context.Context) (map[string]any, error) {
 		Label string `json:"label"`
 	}
 	seats := []opt{}
-	for _, k := range []string{SeatDivisionHead, SeatUnitHead, SeatKind, SeatPosition} {
+	for _, k := range []string{SeatDivisionHead, SeatUnitHead, SeatKind, SeatPosition, SeatUnit} {
 		seats = append(seats, opt{k, SeatLabels[k]})
 	}
 	kinds := []opt{}
@@ -459,7 +481,24 @@ func (s *Service) PathOptions(ctx context.Context) (map[string]any, error) {
 		}
 		positions = append(positions, o)
 	}
-	return map[string]any{"seats": seats, "kinds": kinds, "positions": positions, "flows": Flows()}, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	units := []opt{}
+	rows2, err := s.DB.QueryContext(ctx, `SELECT u.code, u.name_ar FROM org_units u JOIN org_structure_versions v ON v.id = u.version_id AND v.status = 'active'
+		WHERE u.active ORDER BY u.sort_order, u.name_ar`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows2.Close()
+	for rows2.Next() {
+		var o opt
+		if err := rows2.Scan(&o.Code, &o.Label); err != nil {
+			return nil, err
+		}
+		units = append(units, o)
+	}
+	return map[string]any{"seats": seats, "kinds": kinds, "positions": positions, "units": units, "flows": Flows()}, rows2.Err()
 }
 
 func mountPaths(rt *core.Router, s *Service) {

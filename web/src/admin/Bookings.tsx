@@ -5,6 +5,7 @@ import { useSession } from '../lib/session'
 import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime, today } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
+import { FieldView, type FieldInfo } from '../ui/bookingField'
 
 type Ref = { id: string; code: string; status: string; at: string }
 type Line = { id: string; serviceId: string; service: string; item: string; name: string; qty: number; total: number; removed: boolean; reason?: string | null }
@@ -16,6 +17,7 @@ type Booking = {
   appointment: string | null; shift: string | null; cancelReason?: string | null; duplicateOf?: string | null; returnOf?: string | null; returnDecided: boolean
   total: number; leader: string | null; createdAt: string
   lines?: Line[]; crew?: Member[]; events?: Ev[]; possibleReturns?: Ref[]; pendingRequest?: string | null
+  field?: FieldInfo; lat?: number; lng?: number; doneAt?: string; invoiceNo?: string | null
 }
 type Customer = { id: string; code: string; name: string; phone: string }
 type Svc = { id: string; nameAr: string; requiresDevices: boolean; items: { code: string; nameAr: string; unitLabel: string | null; current: unknown }[] }
@@ -196,6 +198,8 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
             {b.appointment && <div>📅 {b.appointment} {SHIFT[b.shift ?? '']} · الكادر: {b.crew?.map((m) => m.name + (m.role === 'leader' ? ' (ليدر)' : '')).join('، ') || '—'}</div>}
             {b.cancelReason && <div className="hint">سبب الإلغاء: {b.cancelReason}</div>}
             {b.returnOf && <div className="hint">رجعة على {b.returnOf}</div>}
+            {b.invoiceNo && <div className="hint">الفاتورة: {b.invoiceNo}</div>}
+            {b.lat != null ? <a className="hint" href={'https://maps.google.com/?q=' + b.lat + ',' + b.lng} target="_blank" rel="noreferrer">🗺️ موقع الزبون</a> : <span className="hint">بلا موقع على الخريطة</span>}
           </div>
           {manage && !b.returnDecided && (b.possibleReturns?.length ?? 0) > 0 && (
             <div className="card" style={{ borderColor: 'var(--warn)' }}>
@@ -233,14 +237,27 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
               withReason('«مكرر» من ' + orig.code, '/duplicate', 'انرفع للموافقة', { original: orig.id })
             }}>مكرر…</button>}
             {manage && live && <button className="btn danger" onClick={() => withReason('إلغاء ' + b.code, '/cancel', 'انلغى')}>إلغاء</button>}
+            {manage && live && <button className="btn" onClick={async () => {
+              const v = await askInput('موقع الزبون', 'خط العرض، خط الطول (مثلاً 33.31, 44.36) — من الخريطة', 5)
+              const m = v?.match(/(-?\d+(?:\.\d+)?)\s*[,،]\s*(-?\d+(?:\.\d+)?)/)
+              if (v && !m) return toast('اكتب الرقمين بينهم فارزة', true)
+              if (m) run(post('/bookings/' + id + '/location', { lat: Number(m[1]), lng: Number(m[2]) }), 'انحفظ الموقع')
+            }}>📍 الموقع</button>}
+            {manage && b.status === 'done' && <button className="btn primary" onClick={async () => {
+              const no = await askInput('الورق كامل — ' + b.code, 'رقم الفاتورة', 1)
+              if (no) run(post('/bookings/' + id + '/paperwork', { invoiceNo: no }), 'انسكّر')
+            }}>الورق كامل</button>}
+            {s.can('bookings.reopen') && (b.status === 'done' || b.status === 'closed') && <button className="btn" onClick={() => withReason('إعادة فتح ' + b.code, '/reopen', 'انفتح من جديد')}>إعادة فتح</button>}
           </div>
           {planning && <Plan booking={b} mode={planning} onClose={() => setPlanning(null)} onDone={() => { setPlanning(null); d.reload() }} />}
+          {b.field && (b.field.stages.length > 0 || b.status === 'confirmed') && (<><h3>الميدان</h3><FieldView f={b.field} photoBase={'/api/v1/bookings/' + id + '/photos/'} /></>)}
           <h3>قصة الحجز</h3>
           <ul className="stack">{b.events?.map((e, i) => (
             <li key={i}>
               <span className="hint">{fmtDateTime(e.at)}</span> · {EVENT[e.kind] ?? e.kind}
               {e.to && <> ← {STATUS[e.to]?.[0] ?? e.to}</>}
               {e.kind === 'postpone' && <> {String(e.data.from)} ← {String(e.data.to)}</>}
+              {e.kind === 'stage' && <> «{({ received: 'استلام', materials: 'المواد', departed: 'انطلاق', arrived: 'وصول', started: 'بدء', finished: 'إنجاز' } as Record<string, string>)[String(e.data.stage)]}»</>}
               {e.reason && <> — {e.reason}</>}
               {e.by && <span className="hint"> ({e.by})</span>}
             </li>

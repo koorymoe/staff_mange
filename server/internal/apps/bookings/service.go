@@ -14,6 +14,7 @@ import (
 
 	"alamani/internal/apps/audit"
 	"alamani/internal/apps/customers"
+	"alamani/internal/apps/files"
 	"alamani/internal/apps/geo"
 	_ "alamani/internal/apps/leaves" // ٣.٢ التعارض يقرا الإجازات الموافَق عليها (leave_requests)
 	"alamani/internal/apps/notifications"
@@ -31,12 +32,15 @@ func init() {
 }
 
 type Service struct {
-	DB  *sql.DB
-	WF  *workflow.Service
-	Now func() time.Time
+	DB    *sql.DB
+	WF    *workflow.Service
+	Files *files.Service // ٥.١ صور «بعد الشغل»
+	Now   func() time.Time
 }
 
-func New(db *sql.DB, wf *workflow.Service) *Service { return &Service{DB: db, WF: wf, Now: time.Now} }
+func New(db *sql.DB, wf *workflow.Service, fs *files.Service) *Service {
+	return &Service{DB: db, WF: wf, Files: fs, Now: time.Now}
+}
 
 type uerr = httpx.UserError
 
@@ -1016,13 +1020,19 @@ type Booking struct {
 	Events  []Event  `json:"events,omitempty"`
 	Returns []Ref    `json:"possibleReturns,omitempty"`
 	Pending *string  `json:"pendingRequest,omitempty"`
+	Field   *Field   `json:"field,omitempty"` // ٤–٥ المراحل والصور والتقرير
+	// المرحلة ب
+	Lat       *float64   `json:"lat,omitempty"`
+	Lng       *float64   `json:"lng,omitempty"`
+	DoneAt    *time.Time `json:"doneAt,omitempty"`
+	InvoiceNo *string    `json:"invoiceNo,omitempty"`
 }
 
 const listSQL = `SELECT b.id, b.code, c.id, c.name, c.code, c.phone, k.name_ar, b.urgent, b.source,
 	concat_ws('، ', g.name_ar, d.name_ar, l.name_ar, b.address_text), b.notes, b.device_count, b.vehicle_type, b.status, b.holder, b.appointment, b.shift,
 	b.cancel_reason, dup.code, ret.code, b.return_decided, b.total,
 	(SELECT a.display_name FROM booking_crew bc JOIN accounts a ON a.id = bc.account_id WHERE bc.booking_id = b.id AND bc.role = 'leader' AND bc.removed_at IS NULL),
-	b.created_at
+	b.created_at, b.lat, b.lng, b.done_at, b.invoice_no
 	FROM bookings b JOIN customers c ON c.id = b.customer_id JOIN settings_items k ON k.id = b.kind_id
 	LEFT JOIN geo_divisions g ON g.code = b.governorate_code LEFT JOIN geo_divisions d ON d.code = b.district_code LEFT JOIN geo_localities l ON l.id = b.locality_id
 	LEFT JOIN bookings dup ON dup.id = b.duplicate_of LEFT JOIN bookings ret ON ret.id = b.return_of `
@@ -1031,7 +1041,7 @@ func scanBooking(sc interface{ Scan(...any) error }) (Booking, error) {
 	var b Booking
 	var appt sql.NullTime
 	err := sc.Scan(&b.ID, &b.Code, &b.CustomerID, &b.Customer, &b.CustomerCode, &b.Phone, &b.Kind, &b.Urgent, &b.Source, &b.Address, &b.Notes, &b.DeviceCount, &b.VehicleType,
-		&b.Status, &b.Holder, &appt, &b.Shift, &b.CancelReason, &b.DuplicateOf, &b.ReturnOf, &b.ReturnDecided, &b.Total, &b.Leader, &b.CreatedAt)
+		&b.Status, &b.Holder, &appt, &b.Shift, &b.CancelReason, &b.DuplicateOf, &b.ReturnOf, &b.ReturnDecided, &b.Total, &b.Leader, &b.CreatedAt, &b.Lat, &b.Lng, &b.DoneAt, &b.InvoiceNo)
 	if appt.Valid {
 		v := clock.Format(appt.Time)
 		b.Appointment = &v
@@ -1138,6 +1148,11 @@ func (s *Service) Get(ctx context.Context, id string) (Booking, error) {
 	if pending.Valid {
 		b.Pending = &pending.String
 	}
+	f, err := s.field(ctx, b.ID)
+	if err != nil {
+		return b, err
+	}
+	b.Field = &f
 	return b, nil
 }
 

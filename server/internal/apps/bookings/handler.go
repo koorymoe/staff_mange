@@ -106,6 +106,79 @@ func Mount(rt *core.Router, s *Service) {
 		}
 	})
 
+	// ── المرحلة ب: الورق، إعادة الفتح، الموقع، الصور (٥) ──
+	rt.Handle("POST /api/v1/bookings/{id}/paperwork", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			InvoiceNo string `json:"invoiceNo"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.Paperwork(r.Context(), actor(r), r.PathValue("id"), in.InvoiceNo), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/bookings/{id}/reopen", ActReopen, func(w http.ResponseWriter, r *http.Request) {
+		var in reasonIn
+		if decode(w, r, &in) {
+			reply(w, s.Reopen(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/bookings/{id}/location", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		var in LocationIn
+		if decode(w, r, &in) {
+			reply(w, s.SetLocation(r.Context(), actor(r), r.PathValue("id"), in), 200, ok)
+		}
+	})
+	rt.Handle("GET /api/v1/bookings/{id}/photos/{file}", ActView, func(w http.ResponseWriter, r *http.Request) {
+		if err := s.PhotoOf(r.Context(), r.PathValue("id"), r.PathValue("file")); err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		s.Files.Serve(w, r, r.PathValue("file"), "bookings")
+	})
+
+	// ── الكادر (٤، ٨.٢): حجوزاته بس ──
+	rt.Handle("GET /api/v1/me/bookings", ActMine, func(w http.ResponseWriter, r *http.Request) {
+		list, err := s.Mine(r.Context(), actor(r).ID)
+		reply(w, err, 200, list)
+	})
+	rt.Handle("GET /api/v1/me/bookings/{id}", ActMine, func(w http.ResponseWriter, r *http.Request) {
+		b, err := s.MineOne(r.Context(), actor(r).ID, r.PathValue("id"))
+		reply(w, err, 200, b)
+	})
+	rt.Handle("GET /api/v1/me/bookings/{id}/photos/{file}", ActMine, func(w http.ResponseWriter, r *http.Request) {
+		if _, err := s.MineOne(r.Context(), actor(r).ID, r.PathValue("id")); err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		if err := s.PhotoOf(r.Context(), r.PathValue("id"), r.PathValue("file")); err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		s.Files.Serve(w, r, r.PathValue("file"), "bookings")
+	})
+	rt.Handle("POST /api/v1/me/bookings/{id}/stages", ActField, func(w http.ResponseWriter, r *http.Request) {
+		var in StageIn
+		if decode(w, r, &in) {
+			reply(w, s.Stage(r.Context(), actor(r), r.PathValue("id"), in), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/me/bookings/{id}/report", ActField, func(w http.ResponseWriter, r *http.Request) {
+		var in ReportIn
+		if decode(w, r, &in) {
+			reply(w, s.Report(r.Context(), actor(r), r.PathValue("id"), in), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/me/bookings/{id}/photos", ActField, func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
+		f, hdr, err := r.FormFile("photo")
+		if err != nil {
+			httpx.Error(w, 400, "الصورة ناقصة (photo)")
+			return
+		}
+		defer f.Close()
+		id, err := s.Photo(r.Context(), actor(r), r.PathValue("id"), hdr.Filename, r.FormValue("takenAt"), f)
+		reply(w, err, 201, map[string]string{"id": id})
+	})
+
 	// ── التنسيق (٣) ──
 	rt.Handle("GET /api/v1/bookings/crew-options", ActCoordinate, func(w http.ResponseWriter, r *http.Request) {
 		list, err := s.CrewOptions(r.Context(), r.URL.Query().Get("date"), r.URL.Query().Get("shift"))

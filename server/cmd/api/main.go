@@ -66,7 +66,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Customers = customers.New(conn, app.Workflow)
 	app.Quality = quality.New(conn)
 	app.Services = services.New(conn)
-	app.Bookings = bookings.New(conn, app.Workflow)
+	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
 	app.Customers.Open = app.Quality   // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
 	app.Attendance.Leaves = app.Leaves // الدوام ياخذ الإجازات المعتمدة من تطبيقها
 	return app

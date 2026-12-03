@@ -103,13 +103,14 @@ func TestApprovalPaths(t *testing.T) {
 	// ── رسم المسار: للأدمن بس، وكل خطوة بكرسي صحيح ──
 	e.Expect(aliTok, 404, "GET", "/api/v1/workflow/paths", nil, "علي يشوف المسارات")
 	opts := e.Must(O, 200, "GET", "/api/v1/workflow/paths/options", nil)
-	if len(opts["seats"].([]any)) != 4 || len(opts["positions"].([]any)) != 4 {
+	if len(opts["seats"].([]any)) != 5 || len(opts["positions"].([]any)) != 4 || len(opts["units"].([]any)) != 5 {
 		t.Errorf("خيارات الرسم: %v", opts)
 	}
 	bad := map[string]any{
 		"كرسي مو معروف":     []any{step("خطوة", "boss")},
 		"نوع منصب مو موجود": []any{step("خطوة", "kind", "kind", "astronaut")},
 		"منصب مو موجود":     []any{step("خطوة", "position", "position", "00000000-0000-0000-0000-000000000000")},
+		"وحدة مو موجودة":    []any{step("خطوة", "unit", "unit", "no_such_unit")},
 		"اسم خطوة قصير":     []any{step("خ", "unit_head")},
 	}
 	for why, steps := range bad {
@@ -129,6 +130,19 @@ func TestApprovalPaths(t *testing.T) {
 	}
 	e.Must(O, 200, "POST", "/api/v1/workflow/paths/"+v1+"/publish", nil)
 	e.Expect(O, 400, "PUT", "/api/v1/workflow/paths/"+v1, map[string]any{"nameAr": "تعديل", "steps": []any{step("خطوة", "unit_head")}}, "تعديل المنشور")
+
+	// ── كرسي «رئيس وحدة محددة» برمزها: يروح لوحدة غير وحدة الطالب (مثل «مكرر» ← مراقبة الوحدات) ──
+	byUnit := e.Must(O, 201, "POST", "/api/v1/workflow/paths", map[string]any{"flow": "wftest.paths", "code": "by_unit", "nameAr": "برمز الوحدة",
+		"steps": []any{step("الكوادر", "unit", "unit", "hr_staff")}})["id"].(string)
+	e.Must(O, 200, "POST", "/api/v1/workflow/paths/"+byUnit+"/publish", nil)
+	ru := mustOpen("u1", "by_unit", 1)
+	if task(aliTok, ru) != nil || task(saraTok, ru) != nil || task(hanaTok, ru) == nil {
+		t.Error("كرسي الوحدة المحددة: لازم يروح لرئيسة الكوادر بس")
+	}
+	decide(hanaTok, 200, ru, "approve", "", "هناء (رئيسة وحدة hr_staff)")
+	if status(ru) != "approved" {
+		t.Error("الموافقة بكرسي الوحدة")
+	}
 	if _, err := open("x0", "no_such_path", 1); err == nil {
 		t.Error("رمز مسار مو موجود انقبل (لازم ما يرجع للسلسلة بصمت)")
 	}
@@ -234,7 +248,7 @@ func TestApprovalPaths(t *testing.T) {
 			t.Errorf("القاعدة قبلت: %s", q)
 		}
 	}
-	if paths, err := wf.PathsFor(ctx, "wftest.paths"); err != nil || len(paths) != 2 {
+	if paths, err := wf.PathsFor(ctx, "wftest.paths"); err != nil || len(paths) != 3 { // leave_default + acct + by_unit
 		t.Errorf("المسارات المنشورة للتطبيقات: %d %v", len(paths), err)
 	}
 	// ── 7) المسار الافتراضي: رمز default يصير مسار الطلبات اللي ما تحدد مسار ──
