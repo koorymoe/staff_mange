@@ -24,6 +24,7 @@ import (
 	"alamani/internal/apps/profile"
 	"alamani/internal/apps/quality"
 	"alamani/internal/apps/remotehours"
+	"alamani/internal/apps/services"
 	"alamani/internal/apps/settings"
 	"alamani/internal/apps/system"
 	"alamani/internal/apps/workflow"
@@ -49,6 +50,7 @@ type App struct {
 	Remote     *remotehours.Service
 	Customers  *customers.Service
 	Quality    *quality.Service
+	Services   *services.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
@@ -61,6 +63,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Remote = remotehours.New(conn)
 	app.Customers = customers.New(conn, app.Workflow)
 	app.Quality = quality.New(conn)
+	app.Services = services.New(conn)
 	app.Customers.Open = app.Quality   // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
 	app.Attendance.Leaves = app.Leaves // الدوام ياخذ الإجازات المعتمدة من تطبيقها
 	return app
@@ -82,6 +85,7 @@ func mount(rt *core.Router, app *App) {
 	remotehours.Mount(rt, app.Remote)
 	customers.Mount(rt, app.Customers)
 	quality.Mount(rt, app.Quality)
+	services.Mount(rt, app.Services)
 }
 
 func main() {

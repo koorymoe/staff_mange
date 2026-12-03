@@ -26,6 +26,7 @@
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 1 | 5 | 1 |
 | [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 3 | 5 | 2 |
 | [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
+| [services](#services) | كتالوج الخدمات: الإعدادات، بنود الأسعار بأنماطها، الأسعار بتواريخ، وحاسبة السعر | `server/internal/apps/services/` | 3 | 3 | 1 |
 | [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
 | [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 2 | 0 |
 | [workflow](#workflow) | محرك الموافقات «يقرر / يرفع» | `server/internal/apps/workflow/` | 4 | 5 | 3 |
@@ -217,6 +218,20 @@
 |---|---|---|---|
 | ساعات البيت | `/me/remote` | `remotehours.track` | `web/src/pages/MyRemote.tsx` |
 | ساعات البيت | `/admin/remote` | `remotehours.manage` | `web/src/admin/Remote.tsx` |
+
+## services
+- **المجلد:** `server/internal/apps/services/` — القواعد بـ`README.md`
+- **الجداول:** `services` · `service_price_items` · `service_prices`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `services.manage` | يضيف ويعدّل الخدمات وإعداداتها وبنود أسعارها (بلا الأسعار نفسها) | بالصلاحية (بلا وحدة) | `GET /api/v1/services/manage`<br>`POST /api/v1/services`<br>`POST /api/v1/services/items/{id}/active`<br>`POST /api/v1/services/{id}/active`<br>`POST /api/v1/services/{id}/items`<br>`PUT /api/v1/services/items/{id}`<br>`PUT /api/v1/services/{id}` |
+| `services.manage_prices` | يحط أسعار الخدمات (بتاريخ سريان) — رئيس ونائب التقنيين والخدمات | بالصلاحية (بلا وحدة) | `GET /api/v1/services/items/{id}/prices`<br>`POST /api/v1/services/items/{id}/prices` |
+| `services.view` | يشوف الخدمات وأسعارها الحالية (بيانات مرجعية) | أي داخل | `GET /api/v1/services`<br>`POST /api/v1/services/quote` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| الخدمات وأسعارها | `/admin/services` | `services.manage` | `web/src/admin/Services.tsx` |
 
 ## settings
 - **المجلد:** `server/internal/apps/settings/` — القواعد بـ`README.md`

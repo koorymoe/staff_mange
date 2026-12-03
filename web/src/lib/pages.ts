@@ -41,6 +41,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/paths', label: 'مسارات الموافقة', icon: '🧭', section: 'admin', order: 86, action: 'workflow.manage_paths' },
   { path: '/admin/customers', label: 'الزبائن', icon: '👥', section: 'admin', order: 30, action: 'customers.view' },
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
+  { path: '/admin/services', label: 'الخدمات وأسعارها', icon: '🛠️', section: 'admin', order: 32, action: 'services.manage' },
   { path: '/admin/attendance', label: 'الدوام', icon: '🕘', section: 'admin', order: 40, action: 'attendance.view' },
   { path: '/admin/attendance-calendar', label: 'العطل وشبكة الشركة', icon: '📅', section: 'admin', order: 41, action: 'attendance.manage_calendar' },
   { path: '/admin/leaves', label: 'الإجازات', icon: '🏖️', section: 'admin', order: 42, action: 'leaves.view' },
