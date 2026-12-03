@@ -1,0 +1,225 @@
+import { useState } from 'react'
+import { api, post, put, upload, errMsg } from '../lib/api'
+import { useSession } from '../lib/session'
+import { useLoad } from '../lib/useLoad'
+import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
+import { askInput } from '../ui/dialogs'
+import { toast } from '../ui/toast'
+
+type Location = { id: string; code: string; nameAr: string; unitCode: string | null; unit: string | null; active: boolean; reason?: string | null }
+type Product = {
+  id: string; code: string; nameAr: string; model: string | null; unitLabel: string; categoryId: string | null; category: string | null; specs: string | null
+  imageId: string | null; defaultPrice: number; minQty: number; active: boolean; reason?: string | null; total: number; byLocation?: Record<string, number>; belowMin: boolean
+}
+type Move = { id: number; product: string; location: string; qty: number; kind: string; kindAr: string; target: string | null; booking: string | null; account: string | null; ref: string | null; unitCost: number | null; reason: string | null; by: string; at: string }
+type Opt = { id: string; nameAr: string }
+
+const KINDS: Record<string, string> = { receive: 'استلام', issue: 'صرف', return: 'إرجاع', transfer: 'نقل', adjust: 'تسوية' }
+const TARGETS: Record<string, string> = { booking: 'حجز', project: 'مشروع', employee: 'موظف', other: 'غيره' }
+const num = (n: number) => n.toLocaleString('ar-IQ')
+
+// «المخزن» (قواعد المخزن ٢): المنتجات والمواد، الرصيد من الحركات بكل موقع، والحد الأدنى.
+export default function Stock() {
+  const s = useSession()
+  const manage = s.can('stock.products')
+  const [q, setQ] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
+  const [tab, setTab] = useState<'balance' | 'moves' | 'locations'>('balance')
+  const prods = useLoad(() => api<{ list: Product[] }>('/stock/products?all=' + (manage ? '1' : '0') + '&q=' + encodeURIComponent(q)), [q])
+  const locs = useLoad(() => api<{ list: Location[] }>('/stock/locations?all=1'), [])
+  const [moving, setMoving] = useState<Product | null>(null)
+  const [editing, setEditing] = useState<Product | 'new' | null>(null)
+  const [history, setHistory] = useState('')
+  const run = async (p: Promise<unknown>, ok: string, after?: () => void) => {
+    try {
+      await p
+      toast(ok)
+      prods.reload()
+      locs.reload()
+      after?.()
+    } catch (e) {
+      toast(errMsg(e), true)
+    }
+  }
+  const active = (kind: 'products' | 'locations', id: string, name: string, on: boolean) => async () => {
+    if (on) return run(post('/stock/' + kind + '/' + id + '/active', { active: true }), 'رجع')
+    const reason = await askInput('إيقاف «' + name + '»', 'السبب')
+    if (reason) run(post('/stock/' + kind + '/' + id + '/active', { active: false, reason }), 'انوقف')
+  }
+  const liveLocs = locs.data?.list.filter((l) => l.active) ?? []
+  return (
+    <>
+      <PageHead title="المخزن" sub="الرصيد من الحركات بس — ما ينكتب باليد وما ينزل تحت الصفر بأي موقع. تگدر تتحرك بمواقع وحدتك.">
+        {manage && <button className="btn primary" onClick={() => setEditing('new')}>+ منتج / مادة</button>}
+      </PageHead>
+      <ErrorBox error={prods.error ?? locs.error} />
+      <div className="row" role="tablist" style={{ marginBottom: 8 }}>
+        {(['balance', 'moves', 'locations'] as const).map((t) => (
+          <button key={t} className={'btn sm' + (tab === t ? ' primary' : '')} onClick={() => setTab(t)}>{{ balance: 'الرصيد', moves: 'الحركات', locations: 'المواقع' }[t]}</button>
+        ))}
+      </div>
+
+      {tab === 'balance' && (
+        <>
+          <input className="input" style={{ maxWidth: 320, marginBottom: 8 }} placeholder="بحث بالاسم أو الرمز أو الموديل" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث" />
+          {!prods.data || !locs.data ? <Loading /> : prods.data.list.length === 0 ? <div className="card empty">ماكو منتجات</div> : (
+            <table className="table">
+              <thead><tr><th>المنتج</th><th>المجموع</th>{liveLocs.map((l) => <th key={l.id}>{l.nameAr}</th>)}<th>الحد</th><th /></tr></thead>
+              <tbody>{prods.data.list.map((p) => (
+                <tr key={p.id} className={p.active ? '' : 'inactive'}>
+                  <td>{p.nameAr} <code>{p.code}</code>{p.model && <div className="hint">{p.model}{p.category ? ' · ' + p.category : ''}</div>}</td>
+                  <td><b>{num(p.total)}</b> {p.unitLabel} {p.belowMin && <span className="badge danger">تحت الحد</span>}</td>
+                  {liveLocs.map((l) => <td key={l.id}>{num(p.byLocation?.[l.id] ?? 0)}</td>)}
+                  <td>{p.minQty ? num(p.minQty) : '—'}</td>
+                  <td><div className="row">
+                    <button className="btn sm primary" onClick={() => setMoving(p)}>حركة</button>
+                    <button className="btn sm ghost" onClick={() => { setHistory(p.id); setTab('moves') }}>السجل</button>
+                    {manage && <button className="btn sm ghost" onClick={() => setEditing(p)}>تعديل</button>}
+                    {manage && <button className={'btn sm' + (p.active ? ' danger' : '')} onClick={active('products', p.id, p.nameAr, !p.active)}>{p.active ? 'إيقاف' : 'إرجاع'}</button>}
+                  </div></td>
+                </tr>
+              ))}</tbody>
+            </table>
+          )}
+        </>
+      )}
+
+      {tab === 'moves' && <Moves product={history} products={prods.data?.list ?? []} onPick={setHistory} />}
+      {tab === 'locations' && locs.data && <Locations list={locs.data.list} manage={manage} run={run} active={active} />}
+
+      {moving && <MoveForm p={moving} locs={liveLocs} onClose={() => setMoving(null)} onSave={(b) => run(post('/stock/moves', b), 'انسجلت الحركة', () => setMoving(null))} />}
+      {editing && <ProductForm p={editing === 'new' ? null : editing} onClose={() => setEditing(null)} run={run} />}
+    </>
+  )
+}
+
+function Moves({ product, products, onPick }: { product: string; products: Product[]; onPick: (id: string) => void }) {
+  const m = useLoad(() => api<{ list: Move[] }>('/stock/moves?product=' + product), [product])
+  return (
+    <>
+      <select className="input" style={{ maxWidth: 320, marginBottom: 8 }} value={product} onChange={(e) => onPick(e.target.value)} aria-label="المنتج">
+        <option value="">كل المنتجات (آخر 300)</option>{products.map((p) => <option key={p.id} value={p.id}>{p.nameAr}</option>)}
+      </select>
+      <ErrorBox error={m.error} />
+      {!m.data ? <Loading /> : m.data.list.length === 0 ? <div className="card empty">ماكو حركات</div> : (
+        <table className="table">
+          <thead><tr><th>الوقت</th><th>المنتج</th><th>الموقع</th><th>الحركة</th><th>الكمية</th><th>لـ / المرجع</th><th>منو</th></tr></thead>
+          <tbody>{m.data.list.map((x) => (
+            <tr key={x.id}>
+              <td>{fmtDateTime(x.at)}</td><td>{x.product}</td><td>{x.location}</td><td>{x.kindAr}</td>
+              <td dir="ltr" style={{ color: x.qty < 0 ? 'var(--danger)' : undefined }}>{x.qty > 0 ? '+' : ''}{num(x.qty)}</td>
+              <td>{x.target && TARGETS[x.target] + ': '}{x.booking ?? x.account ?? ''}{x.ref ? ' ' + x.ref : ''}{x.reason && <div className="hint">{x.reason}</div>}{x.unitCost != null && <div className="hint">كلفة الوحدة {num(x.unitCost)}</div>}</td>
+              <td>{x.by}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+    </>
+  )
+}
+
+function MoveForm({ p, locs, onClose, onSave }: { p: Product; locs: Location[]; onClose: () => void; onSave: (b: object) => void }) {
+  const [f, setF] = useState({ kind: 'receive', locationId: locs[0]?.id ?? '', toLocationId: '', qty: 1, target: 'booking', bookingId: '', accountId: '', ref: '', unitCost: '', reason: '' })
+  const set = (x: Partial<typeof f>) => setF({ ...f, ...x })
+  const people = useLoad(() => (f.kind === 'issue' && f.target === 'employee' ? api<{ list: { id: string; name: string }[] }>('/stock/people') : Promise.resolve({ list: [] })), [f.kind, f.target])
+  return (
+    <Modal title={'حركة — ' + p.nameAr} onClose={onClose}>
+      <form className="stack" onSubmit={(e) => {
+        e.preventDefault()
+        onSave({ ...f, productId: p.id, qty: Number(f.qty), unitCost: f.kind === 'receive' && f.unitCost !== '' ? Number(f.unitCost) : null })
+      }}>
+        <div className="grid2">
+          <Field label="الحركة"><select className="input" value={f.kind} onChange={(e) => set({ kind: e.target.value })}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+          <Field label={f.kind === 'transfer' ? 'من موقع' : 'الموقع'}>
+            <select className="input" value={f.locationId} onChange={(e) => set({ locationId: e.target.value })}>{locs.map((l) => <option key={l.id} value={l.id}>{l.nameAr} ({num(p.byLocation?.[l.id] ?? 0)})</option>)}</select>
+          </Field>
+          {f.kind === 'transfer' && <Field label="إلى موقع">
+            <select className="input" value={f.toLocationId} onChange={(e) => set({ toLocationId: e.target.value })}><option value="">— اختار —</option>{locs.filter((l) => l.id !== f.locationId).map((l) => <option key={l.id} value={l.id}>{l.nameAr}</option>)}</select>
+          </Field>}
+          <Field label={'الكمية (' + p.unitLabel + ')'} hint={f.kind === 'adjust' ? 'موجب يزيد، سالب ينقص' : undefined}>
+            <input className="input" type="number" step="any" min={f.kind === 'adjust' ? undefined : 0} value={f.qty} onChange={(e) => set({ qty: Number(e.target.value) })} />
+          </Field>
+          {f.kind === 'receive' && <Field label="كلفة الوحدة" hint="اختياري — من الفاتورة"><input className="input" type="number" min={0} value={f.unitCost} onChange={(e) => set({ unitCost: e.target.value })} /></Field>}
+          {f.kind === 'issue' && <Field label="الصرف لـ"><select className="input" value={f.target} onChange={(e) => set({ target: e.target.value })}>{Object.entries(TARGETS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>}
+          {f.kind === 'issue' && f.target === 'booking' && <Field label="رقم الحجز (المعرّف)"><input className="input" dir="ltr" value={f.bookingId} onChange={(e) => set({ bookingId: e.target.value.trim() })} /></Field>}
+          {f.kind === 'issue' && f.target === 'employee' && <Field label="الموظف">
+            <select className="input" value={f.accountId} onChange={(e) => set({ accountId: e.target.value })}><option value="">— اختار —</option>{people.data?.list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+          </Field>}
+          <Field label={f.kind === 'issue' && (f.target === 'project' || f.target === 'other') ? 'المشروع / الجهة' : 'المرجع'} hint="فاتورة، طلب، …"><input className="input" value={f.ref} onChange={(e) => set({ ref: e.target.value })} /></Field>
+          {f.kind === 'adjust' && <Field label="السبب"><input className="input" value={f.reason} onChange={(e) => set({ reason: e.target.value })} placeholder="مثلاً: جرد آخر الشهر" /></Field>}
+        </div>
+        <div className="actions"><button className="btn primary" disabled={!f.locationId || !f.qty}>تسجيل</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function ProductForm({ p, onClose, run }: { p: Product | null; onClose: () => void; run: (x: Promise<unknown>, ok: string, after?: () => void) => void }) {
+  const cats = useLoad(() => api<Opt[]>('/settings/lists/product_categories'), [])
+  const [f, setF] = useState({ code: p?.code ?? '', nameAr: p?.nameAr ?? '', model: p?.model ?? '', unitLabel: p?.unitLabel ?? 'قطعة', categoryId: p?.categoryId ?? '', specs: p?.specs ?? '', defaultPrice: p?.defaultPrice ?? 0, minQty: p?.minQty ?? 0 })
+  const set = (x: Partial<typeof f>) => setF({ ...f, ...x })
+  return (
+    <Modal title={p ? 'تعديل ' + p.nameAr : 'منتج / مادة جديدة'} onClose={onClose}>
+      <form className="stack" onSubmit={(e) => {
+        e.preventDefault()
+        run(p ? put('/stock/products/' + p.id, f) : post('/stock/products', f), 'انحفظ', onClose)
+      }}>
+        <ErrorBox error={cats.error} />
+        <div className="grid2">
+          <Field label="الرمز (ثابت)"><input className="input" dir="ltr" disabled={!!p} value={f.code} onChange={(e) => set({ code: e.target.value })} /></Field>
+          <Field label="الاسم"><input className="input" value={f.nameAr} onChange={(e) => set({ nameAr: e.target.value })} /></Field>
+          <Field label="الموديل"><input className="input" dir="ltr" value={f.model} onChange={(e) => set({ model: e.target.value })} /></Field>
+          <Field label="الوحدة"><input className="input" value={f.unitLabel} onChange={(e) => set({ unitLabel: e.target.value })} /></Field>
+          <Field label="الصنف"><select className="input" value={f.categoryId} onChange={(e) => set({ categoryId: e.target.value })}><option value="">—</option>{cats.data?.map((c) => <option key={c.id} value={c.id}>{c.nameAr}</option>)}</select></Field>
+          <Field label="السعر الافتراضي" hint="يقترحه بعرض السعر — يتعدل هناك"><input className="input" type="number" min={0} value={f.defaultPrice} onChange={(e) => set({ defaultPrice: Number(e.target.value) })} /></Field>
+          <Field label="الحد الأدنى" hint="تحته يوصل تنبيه للمخزن"><input className="input" type="number" min={0} step="any" value={f.minQty} onChange={(e) => set({ minQty: Number(e.target.value) })} /></Field>
+        </div>
+        <Field label="المواصفات"><textarea className="input" rows={3} value={f.specs} onChange={(e) => set({ specs: e.target.value })} /></Field>
+        {p && <div className="row">
+          {p.imageId && <img src={'/api/v1/stock/products/' + p.id + '/image'} alt={'صورة ' + p.nameAr} style={{ maxWidth: 120, borderRadius: 8 }} />}
+          <label className="btn sm">📷 {p.imageId ? 'تغيير الصورة' : 'صورة'}
+            <input type="file" accept="image/*" hidden onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (!file) return
+              const fd = new FormData()
+              fd.append('image', file)
+              run(upload('/stock/products/' + p.id + '/image', fd), 'انرفعت الصورة', onClose)
+            }} /></label>
+        </div>}
+        <div className="actions"><button className="btn primary" disabled={(!p && !f.code) || f.nameAr.trim().length < 2}>حفظ</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function Locations({ list, manage, run, active }: {
+  list: Location[]; manage: boolean; run: (x: Promise<unknown>, ok: string, after?: () => void) => void
+  active: (k: 'products' | 'locations', id: string, name: string, on: boolean) => () => void
+}) {
+  const [f, setF] = useState({ code: '', nameAr: '', unitCode: '' })
+  return (
+    <div className="stack">
+      {manage && <form className="card row" onSubmit={(e) => { e.preventDefault(); run(post('/stock/locations', f), 'انضاف الموقع', () => setF({ code: '', nameAr: '', unitCode: '' })) }}>
+        <Field label="الرمز (ثابت)"><input className="input" dir="ltr" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
+        <Field label="الاسم"><input className="input" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} /></Field>
+        <Field label="رمز الوحدة" hint="فاضي = بس اللي نطاقه الشركة كلها"><input className="input" dir="ltr" value={f.unitCode} onChange={(e) => setF({ ...f, unitCode: e.target.value })} /></Field>
+        <button className="btn primary" disabled={!f.code || f.nameAr.trim().length < 2}>+ موقع</button>
+      </form>}
+      <table className="table">
+        <thead><tr><th>الموقع</th><th>الوحدة</th><th /></tr></thead>
+        <tbody>{list.map((l) => (
+          <tr key={l.id} className={l.active ? '' : 'inactive'}>
+            <td>{l.nameAr} <code>{l.code}</code></td>
+            <td>{l.unit ?? (l.unitCode ? <span className="badge warn">{l.unitCode} — مو بالهيكل الفعال</span> : 'الشركة كلها')}</td>
+            <td>{manage && <div className="row">
+              <button className="btn sm ghost" onClick={async () => {
+                const unitCode = await askInput('وحدة «' + l.nameAr + '»', 'رمز الوحدة (فاضي = الشركة كلها)', 0)
+                if (unitCode !== null) run(put('/stock/locations/' + l.id, { nameAr: l.nameAr, unitCode: unitCode.trim() }), 'تغيّرت')
+              }}>الوحدة</button>
+              <button className={'btn sm' + (l.active ? ' danger' : '')} onClick={active('locations', l.id, l.nameAr, !l.active)}>{l.active ? 'إيقاف' : 'إرجاع'}</button>
+            </div>}</td>
+          </tr>
+        ))}</tbody>
+      </table>
+    </div>
+  )
+}

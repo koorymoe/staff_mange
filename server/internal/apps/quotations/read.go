@@ -90,6 +90,7 @@ type Line struct {
 	Kind        string  `json:"kind"`
 	ServiceID   *string `json:"serviceId"`
 	Item        *string `json:"item"`
+	ProductID   *string `json:"productId"`
 	Description string  `json:"description"`
 	UnitLabel   *string `json:"unitLabel"`
 	Qty         float64 `json:"qty"`
@@ -190,14 +191,14 @@ func (s *Service) versions(ctx context.Context, id string, only int) ([]Version,
 	}
 	rows.Close()
 	for i, vid := range ids {
-		lines, err := s.DB.QueryContext(ctx, `SELECT kind, service_id, item_code, description, unit_label, qty, unit_price, total FROM quotation_lines WHERE version_id = $1 ORDER BY sort`, vid)
+		lines, err := s.DB.QueryContext(ctx, `SELECT kind, service_id, item_code, product_id, description, unit_label, qty, unit_price, total FROM quotation_lines WHERE version_id = $1 ORDER BY sort`, vid)
 		if err != nil {
 			return nil, err
 		}
 		out[i].Lines = []Line{}
 		for lines.Next() {
 			var l Line
-			if err := lines.Scan(&l.Kind, &l.ServiceID, &l.Item, &l.Description, &l.UnitLabel, &l.Qty, &l.UnitPrice, &l.Total); err != nil {
+			if err := lines.Scan(&l.Kind, &l.ServiceID, &l.Item, &l.ProductID, &l.Description, &l.UnitLabel, &l.Qty, &l.UnitPrice, &l.Total); err != nil {
 				lines.Close()
 				return nil, err
 			}

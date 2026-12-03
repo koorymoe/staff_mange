@@ -16,6 +16,7 @@ import (
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/services"
+	_ "alamani/internal/apps/stock" // بند المنتج من كتالوج المخزن (product_id)
 	"alamani/internal/apps/workflow"
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
@@ -164,6 +165,7 @@ type LineIn struct {
 	Description string  `json:"description"`
 	UnitLabel   string  `json:"unitLabel"`
 	UnitPrice   int64   `json:"unitPrice"` // product/manual بس
+	ProductID   string  `json:"productId"` // product: من الكتالوج (اختياري) — الوصف والوحدة منه إذا فاضية، والسعر حر
 }
 
 type DraftIn struct {
@@ -189,7 +191,7 @@ func writeLines(ctx context.Context, tx *sql.Tx, version string, in []LineIn, da
 		}
 		var desc, unit string
 		var unitPrice, total int64
-		var sid, item, price any
+		var sid, item, price, prod any
 		switch l.Kind {
 		case "service":
 			q, err := services.QuoteAt(ctx, tx, l.ServiceID, []services.Line{{Item: l.Item, Qty: l.Qty}}, day)
@@ -206,6 +208,24 @@ func writeLines(ctx context.Context, tx *sql.Tx, version string, in []LineIn, da
 			sid, item, price = l.ServiceID, l.Item, q.Lines[0].PriceID
 		case "product", "manual":
 			desc, unit = strings.Join(strings.Fields(l.Description), " "), strings.TrimSpace(l.UnitLabel)
+			if l.Kind == "product" && l.ProductID != "" {
+				var name, label string
+				var model sql.NullString
+				var active bool
+				if err := tx.QueryRowContext(ctx, `SELECT name_ar, model, unit_label, active FROM stock_products WHERE id::text = $1`, l.ProductID).Scan(&name, &model, &label, &active); err != nil || !active {
+					return nil, uerr{Msg: "البند " + n + ": المنتج مو بالكتالوج أو موقوف"}
+				}
+				if desc == "" {
+					desc = name
+					if model.Valid && model.String != "" {
+						desc += " (" + model.String + ")"
+					}
+				}
+				if unit == "" {
+					unit = label
+				}
+				prod = l.ProductID
+			}
 			if d := utf8.RuneCountInString(desc); d < 1 || d > 300 {
 				return nil, uerr{Msg: "البند " + n + ": اكتب الوصف (لحد 300 حرف)"}
 			}
@@ -220,8 +240,8 @@ func writeLines(ctx context.Context, tx *sql.Tx, version string, in []LineIn, da
 		if utf8.RuneCountInString(unit) > 30 {
 			return nil, uerr{Msg: "البند " + n + ": اسم الوحدة طويل"}
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO quotation_lines (version_id, sort, kind, service_id, item_code, price_id, description, unit_label, qty, unit_price, total)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, version, i, l.Kind, sid, item, price, desc, nz(unit), l.Qty, unitPrice, total); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO quotation_lines (version_id, sort, kind, service_id, item_code, price_id, description, unit_label, qty, unit_price, total, product_id)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`, version, i, l.Kind, sid, item, price, desc, nz(unit), l.Qty, unitPrice, total, prod); err != nil {
 			return nil, err
 		}
 		totals = append(totals, total)
@@ -434,7 +454,7 @@ func draftInput(ctx context.Context, tx *sql.Tx, vid string) (DraftIn, error) {
 		return in, err
 	}
 	in.Discount.Kind, in.Notes = dk.String, notes.String
-	rows, err := tx.QueryContext(ctx, `SELECT kind, COALESCE(service_id::text, ''), COALESCE(item_code, ''), qty, description, COALESCE(unit_label, ''), unit_price
+	rows, err := tx.QueryContext(ctx, `SELECT kind, COALESCE(service_id::text, ''), COALESCE(item_code, ''), qty, description, COALESCE(unit_label, ''), unit_price, COALESCE(product_id::text, '')
 		FROM quotation_lines WHERE version_id = $1 ORDER BY sort`, vid)
 	if err != nil {
 		return in, err
@@ -442,7 +462,7 @@ func draftInput(ctx context.Context, tx *sql.Tx, vid string) (DraftIn, error) {
 	defer rows.Close()
 	for rows.Next() {
 		var l LineIn
-		if err := rows.Scan(&l.Kind, &l.ServiceID, &l.Item, &l.Qty, &l.Description, &l.UnitLabel, &l.UnitPrice); err != nil {
+		if err := rows.Scan(&l.Kind, &l.ServiceID, &l.Item, &l.Qty, &l.Description, &l.UnitLabel, &l.UnitPrice, &l.ProductID); err != nil {
 			return in, err
 		}
 		in.Lines = append(in.Lines, l)

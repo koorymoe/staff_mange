@@ -28,6 +28,7 @@ import (
 	"alamani/internal/apps/remotehours"
 	"alamani/internal/apps/services"
 	"alamani/internal/apps/settings"
+	"alamani/internal/apps/stock"
 	"alamani/internal/apps/system"
 	"alamani/internal/apps/tools"
 	"alamani/internal/apps/workflow"
@@ -57,6 +58,7 @@ type App struct {
 	Bookings   *bookings.Service
 	Quotes     *quotations.Service
 	Tools      *tools.Service
+	Stock      *stock.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
@@ -73,6 +75,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
 	app.Quotes = quotations.New(conn, app.Workflow, app.Engine, app.Bookings)
 	app.Tools = tools.New(conn, app.Workflow, app.Files)
+	app.Stock = stock.New(conn, app.Files)
 	app.Bookings.ToolsCheck = app.Tools.Missing // المخزن ١.٢: «انطلاق» بعد جرد العدة
 	app.Customers.Open = app.Quality            // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
 	app.Attendance.Leaves = app.Leaves          // الدوام ياخذ الإجازات المعتمدة من تطبيقها
@@ -99,6 +102,7 @@ func mount(rt *core.Router, app *App) {
 	bookings.Mount(rt, app.Bookings)
 	quotations.Mount(rt, app.Quotes)
 	tools.Mount(rt, app.Tools)
+	stock.Mount(rt, app.Stock)
 }
 
 func main() {

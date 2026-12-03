@@ -18,6 +18,7 @@ import (
 	_ "alamani/internal/apps/bookings" // ١.٣ أولوية النقص تقرا شغل الفني (booking_crew)
 	"alamani/internal/apps/files"
 	"alamani/internal/apps/notifications"
+	"alamani/internal/apps/stock"
 	"alamani/internal/apps/workflow"
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
@@ -880,6 +881,7 @@ type Summary struct {
 	OldRequests     int `json:"oldRequests"`     // معلّقة +3 أيام
 	UrgentShortages int `json:"urgentShortages"` // نواقص عاجلة
 	OverdueCustody  int `json:"overdueCustody"`  // عهدة فات وقت إرجاعها
+	BelowMin        int `json:"belowMin"`        // مواد المخزن تحت حدها (المخزن ٢.٤)
 }
 
 func (s *Service) DailySummary(ctx context.Context) (Summary, bool, error) {
@@ -897,14 +899,18 @@ func (s *Service) DailySummary(ctx context.Context) (Summary, bool, error) {
 			(SELECT count(*) FROM tool_custody WHERE status = 'out' AND due_at < now())`, day).Scan(&sum.OldRequests, &sum.UrgentShortages, &sum.OverdueCustody); err != nil {
 			return err
 		}
-		if sum.OldRequests+sum.UrgentShortages+sum.OverdueCustody == 0 {
+		var err error
+		if sum.BelowMin, err = stock.BelowMin(ctx, tx); err != nil {
+			return err
+		}
+		if sum.OldRequests+sum.UrgentShortages+sum.OverdueCustody+sum.BelowMin == 0 {
 			return nil
 		}
 		to, err := holders(ctx, tx, ActStore)
 		if err != nil {
 			return err
 		}
-		title := fmt.Sprintf("ملخص المخازن: %d طلب معلّق +3 أيام · %d نقص عاجل · %d عهدة فات وقتها", sum.OldRequests, sum.UrgentShortages, sum.OverdueCustody)
+		title := fmt.Sprintf("ملخص المخازن: %d طلب معلّق +3 أيام · %d نقص عاجل · %d عهدة فات وقتها · %d مادة تحت حدها", sum.OldRequests, sum.UrgentShortages, sum.OverdueCustody, sum.BelowMin)
 		for _, a := range to {
 			res, err := tx.ExecContext(ctx, `INSERT INTO notifications (account_id, category, title, link, priority, event_key) VALUES ($1, 'tools', $2, '/admin/tools', 'normal', $3)
 				ON CONFLICT (account_id, event_key) WHERE event_key IS NOT NULL DO NOTHING`, a, title, "tools-daily:"+clock.Format(day))

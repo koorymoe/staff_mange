@@ -30,6 +30,7 @@
 | [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
 | [services](#services) | كتالوج الخدمات: الإعدادات، بنود الأسعار بأنماطها الستة، الأسعار بتواريخ، وحاسبة السعر | `server/internal/apps/services/` | 3 | 3 | 1 |
 | [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
+| [stock](#stock) | المخزن: المنتجات والمواد، المواقع، الرصيد من الحركات، والحد الأدنى | `server/internal/apps/stock/` | 3 | 4 | 1 |
 | [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 2 | 0 |
 | [tools](#tools) | العُدد: العدة القياسية، الجرد قبل الطلعة، النواقص، طلب الأداة، مخزن الأدوات، والعهدة | `server/internal/apps/tools/` | 10 | 3 | 3 |
 | [workflow](#workflow) | محرك الموافقات «يقرر / يرفع» | `server/internal/apps/workflow/` | 4 | 5 | 3 |
@@ -287,6 +288,21 @@
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | القوائم المرجعية | `/admin/settings` | `settings.manage` | `web/src/admin/Settings.tsx` |
+
+## stock
+- **المجلد:** `server/internal/apps/stock/` — القواعد بـ`README.md`
+- **الجداول:** `stock_locations` · `stock_products` · `stock_moves`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `stock.catalog` | يشوف كتالوج المنتجات (بلا الرصيد) — بيانات مرجعية لعروض الأسعار | أي داخل | `GET /api/v1/stock/catalog`<br>`GET /api/v1/stock/products/{id}/image` |
+| `stock.move` | يسجل حركات المخزن (استلام، صرف، إرجاع، نقل، تسوية) بمواقع وحدته | بالصلاحية، بنطاق الوحدة | `POST /api/v1/stock/moves` |
+| `stock.products` | يدير المنتجات والمواد والمواقع (ماكو حذف — إيقاف بسبب) | بالصلاحية (بلا وحدة) | `POST /api/v1/stock/locations`<br>`POST /api/v1/stock/locations/{id}/active`<br>`POST /api/v1/stock/products`<br>`POST /api/v1/stock/products/{id}/active`<br>`POST /api/v1/stock/products/{id}/image`<br>`PUT /api/v1/stock/locations/{id}`<br>`PUT /api/v1/stock/products/{id}` |
+| `stock.view` | يشوف رصيد المخزن بكل المواقع وحركاته | بالصلاحية (بلا وحدة) | `GET /api/v1/stock/locations`<br>`GET /api/v1/stock/moves`<br>`GET /api/v1/stock/people`<br>`GET /api/v1/stock/products` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| المخزن | `/admin/stock` | `stock.view` | `web/src/admin/Stock.tsx` |
 
 ## system
 - **المجلد:** `server/internal/apps/system/` — القواعد بـ`README.md`

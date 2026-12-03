@@ -226,10 +226,12 @@ func TestTools(t *testing.T) {
 	tx2.Exec(`SET LOCAL session_replication_role = replica`)
 	tx2.Exec(`UPDATE tool_custody SET taken_at = now() - interval '3 days', due_at = now() - interval '1 day' WHERE id = $1`, c3)
 	tx2.Commit()
+	// مادة مخزن بحد ورصيد صفر ← تنعد بالملخص (المخزن ٢.٤)
+	e.DB.Exec(`INSERT INTO stock_products (code, name_ar, min_qty) VALUES ('CAM1', 'كاميرا', 2)`)
 	noon := time.Date(time.Now().Year(), time.Now().Month(), time.Now().Day(), 12, 0, 0, 0, clock.Baghdad)
 	ts.Now = func() time.Time { return noon }
 	sum, sent, err := ts.DailySummary(ctx)
-	if err != nil || !sent || sum.OverdueCustody != 1 {
+	if err != nil || !sent || sum.OverdueCustody != 1 || sum.BelowMin != 1 {
 		t.Errorf("TestRule_4_1_DailySummary: %+v %v %v", sum, sent, err)
 	}
 	if _, sent2, _ := ts.DailySummary(ctx); sent2 {

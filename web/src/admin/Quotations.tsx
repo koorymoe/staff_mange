@@ -9,8 +9,9 @@ type Summary = {
   id: string; code: string; customer: string; customerId: string; phone: string; owner: string; status: string; version: number; total: number
   validUntil: string | null; booking: string | null; reason?: string | null; createdAt: string; updatedAt: string
 }
-type LineIn = { kind: 'service' | 'product' | 'manual'; serviceId?: string; item?: string; qty: number; description?: string; unitLabel?: string; unitPrice?: number }
-type Line = { kind: string; serviceId: string | null; item: string | null; description: string; unitLabel: string | null; qty: number; unitPrice: number; total: number }
+type LineIn = { kind: 'service' | 'product' | 'manual'; serviceId?: string; item?: string; qty: number; description?: string; unitLabel?: string; unitPrice?: number; productId?: string }
+type Product = { id: string; nameAr: string; model: string | null; unitLabel: string; defaultPrice: number }
+type Line = { kind: string; serviceId: string | null; item: string | null; productId: string | null; description: string; unitLabel: string | null; qty: number; unitPrice: number; total: number }
 type Sums = { subtotal: number; discount: number; discountPct: number; taxPct: number; tax: number; total: number }
 type Version = {
   number: number; state: string; discount: { kind: string; value: number }; sums: Sums; words: string; terms: string | null; notes: string | null
@@ -75,12 +76,13 @@ export default function Quotations() {
 // ═══ المسودة: الخدمات من الكتالوج (السعر ثابت)، والمنتج واليدوي بسعر يكتبه الموظف ═══
 function Editor({ init, onClose, onDone }: { init: { id?: string; customer?: Customer; v?: Version }; onClose: () => void; onDone: (id: string) => void }) {
   const svcs = useLoad(() => api<Svc[]>('/services'), [])
+  const prods = useLoad(() => api<{ list: Product[] }>('/stock/catalog'), [])
   const terms = useLoad(() => api<{ id: string; name: string; body: string; isDefault: boolean }[]>('/quotations/terms'), [])
   const [cq, setCq] = useState('')
   const found = useLoad(() => (cq.trim().length >= 2 ? api<{ list: Customer[] }>('/customers?q=' + encodeURIComponent(cq)) : Promise.resolve({ list: [] as Customer[] })), [cq])
   const [cust, setCust] = useState<Customer | null>(init.customer ?? null)
   const [lines, setLines] = useState<LineIn[]>(() => init.v?.lines.map((l) => ({
-    kind: l.kind as LineIn['kind'], serviceId: l.serviceId ?? undefined, item: l.item ?? undefined, qty: l.qty, description: l.description, unitLabel: l.unitLabel ?? '', unitPrice: l.unitPrice,
+    kind: l.kind as LineIn['kind'], serviceId: l.serviceId ?? undefined, item: l.item ?? undefined, productId: l.productId ?? undefined, qty: l.qty, description: l.description, unitLabel: l.unitLabel ?? '', unitPrice: l.unitPrice,
   })) ?? [])
   const [dKind, setDKind] = useState(init.v?.discount.kind ?? '')
   const [dValue, setDValue] = useState(init.v?.discount.value ?? 0)
@@ -111,7 +113,7 @@ function Editor({ init, onClose, onDone }: { init: { id?: string; customer?: Cus
   return (
     <Modal title={init.id ? 'تعديل المسودة' : 'عرض سعر جديد'} onClose={onClose}>
       <form className="stack" onSubmit={save}>
-        <ErrorBox error={svcs.error ?? terms.error} />
+        <ErrorBox error={svcs.error ?? terms.error ?? prods.error} />
         {!init.id && (cust ? (
           <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button></div>
         ) : (
@@ -139,6 +141,17 @@ function Editor({ init, onClose, onDone }: { init: { id?: string; customer?: Cus
               </Field>
             ) : (
               <>
+                {l.kind === 'product' && (
+                  <Field label="من الكتالوج" hint="الوصف والوحدة منه — السعر تكتبه">
+                    <select className="input" value={l.productId ?? ''} onChange={(e) => {
+                      const p = prods.data?.list.find((x) => x.id === e.target.value)
+                      set(i, p ? { productId: p.id, description: p.nameAr + (p.model ? ' (' + p.model + ')' : ''), unitLabel: p.unitLabel, unitPrice: l.unitPrice || p.defaultPrice } : { productId: undefined })
+                    }}>
+                      <option value="">— بلا (وصف حر) —</option>
+                      {prods.data?.list.map((p) => <option key={p.id} value={p.id}>{p.nameAr}{p.model ? ' — ' + p.model : ''}</option>)}
+                    </select>
+                  </Field>
+                )}
                 <Field label="الوصف"><input className="input" value={l.description ?? ''} onChange={(e) => set(i, { description: e.target.value })} /></Field>
                 <Field label="الوحدة"><input className="input" style={{ width: 80 }} value={l.unitLabel ?? ''} onChange={(e) => set(i, { unitLabel: e.target.value })} /></Field>
                 <Field label="سعر الوحدة"><input className="input" style={{ width: 120 }} type="number" min={0} value={l.unitPrice ?? 0} onChange={(e) => set(i, { unitPrice: Number(e.target.value) })} /></Field>
@@ -150,6 +163,7 @@ function Editor({ init, onClose, onDone }: { init: { id?: string; customer?: Cus
         ))}
         <div className="row">
           <button type="button" className="btn sm" onClick={() => setLines([...lines, { kind: 'service', qty: 1 }])}>+ خدمة</button>
+          <button type="button" className="btn sm" onClick={() => setLines([...lines, { kind: 'product', qty: 1, unitPrice: 0, description: '' }])}>+ منتج</button>
           <button type="button" className="btn sm" onClick={() => setLines([...lines, { kind: 'manual', qty: 1, unitPrice: 0, description: '' }])}>+ بند يدوي</button>
         </div>
         <div className="grid2">

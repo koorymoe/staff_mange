@@ -48,6 +48,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/quotation-settings', label: 'إعدادات العروض', icon: '📝', section: 'admin', order: 88, action: 'quotations.settings' },
   { path: '/admin/tools', label: 'العُدد', icon: '🔧', section: 'admin', order: 45, action: 'tools.kits' },
   { path: '/admin/tool-store', label: 'مخزن الأدوات', icon: '🏬', section: 'admin', order: 46, action: 'tools.store' },
+  { path: '/admin/stock', label: 'المخزن', icon: '📦', section: 'admin', order: 47, action: 'stock.view' },
   { path: '/admin/customers', label: 'الزبائن', icon: '👥', section: 'admin', order: 30, action: 'customers.view' },
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
   { path: '/admin/services', label: 'الخدمات وأسعارها', icon: '🛠️', section: 'admin', order: 32, action: 'services.manage' },

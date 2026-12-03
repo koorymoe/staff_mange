@@ -41,6 +41,7 @@ import QuotationSettings from './admin/QuotationSettings'
 import MyTools from './pages/MyTools'
 import Tools from './admin/Tools'
 import ToolStore from './admin/ToolStore'
+import Stock from './admin/Stock'
 import MyRemote from './pages/MyRemote'
 import Approvals from './pages/Approvals'
 
@@ -79,6 +80,7 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/me/tools': MyTools,
   '/admin/tools': Tools,
   '/admin/tool-store': ToolStore,
+  '/admin/stock': Stock,
   '/me/remote': MyRemote,
   '/me/approvals': Approvals,
 }

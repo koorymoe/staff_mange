@@ -101,6 +101,20 @@ func TestQuotations(t *testing.T) {
 		t.Errorf("TestRule_5_1_DefaultTerms + المجموع: %v", v)
 	}
 
+	// ── ٢.٢ بند المنتج من كتالوج المخزن: الوصف والوحدة منه، والسعر حر ──
+	var prod, off string
+	e.DB.QueryRow(`INSERT INTO stock_products (code, name_ar, model, unit_label, default_price) VALUES ('GT06', 'جهاز تتبع', 'GT06N', 'جهاز', 45000) RETURNING id`).Scan(&prod)
+	e.DB.QueryRow(`INSERT INTO stock_products (code, name_ar, active, reason) VALUES ('OLD1', 'جهاز قديم', false, 'ما نبيعه') RETURNING id`).Scan(&off)
+	create(omarTok, 400, map[string]any{"customerId": cust, "lines": []any{map[string]any{"kind": "product", "productId": off, "qty": 1, "unitPrice": 1}}}, "TestRule_2_2_ProductFromActiveCatalog")
+	qp := create(omarTok, 201, map[string]any{"customerId": cust, "lines": []any{map[string]any{"kind": "product", "productId": prod, "qty": 2, "unitPrice": 50000}}}, "بند منتج")
+	pl := e.Must(omarTok, 200, "GET", "/api/v1/quotations/"+qp["id"].(string), nil)["versions"].([]any)[0].(map[string]any)["lines"].([]any)[0].(map[string]any)
+	if pl["description"] != "جهاز تتبع (GT06N)" || pl["unitLabel"] != "جهاز" || pl["productId"] != prod || pl["total"].(float64) != 100000 {
+		t.Errorf("TestRule_2_2_ProductLineFromCatalog: %v", pl)
+	}
+	if _, err := e.DB.Exec(`INSERT INTO quotation_lines (version_id, sort, kind, description, qty, unit_price, total, product_id) SELECT version_id, 9, 'manual', 'x', 1, 1, 1, product_id FROM quotation_lines WHERE product_id IS NOT NULL LIMIT 1`); err == nil {
+		t.Error("product_id بس لبند المنتج")
+	}
+
 	// ── ١.١–١.٢ الرؤية: مو إلك = «مو موجود» ──
 	e.Expect(saraTok, 404, "GET", "/api/v1/quotations/"+id1, nil, "TestRule_1_2_NotYoursIsNotFound")
 	e.Must(aliTok, 200, "GET", "/api/v1/quotations/"+id1, nil)
@@ -215,7 +229,7 @@ func TestQuotations(t *testing.T) {
 	e.Expect(omarTok, 400, "POST", "/api/v1/quotations/"+q3+"/withdraw", map[string]any{}, "سحب بلا سبب")
 	e.Must(omarTok, 200, "POST", "/api/v1/quotations/"+q3+"/withdraw", map[string]any{"reason": "الزبون ما يرد"})
 	e.Expect(omarTok, 400, "POST", "/api/v1/quotations/"+q3+"/issue", nil, "TestRule_3_4_WithdrawnIsFinal")
-	if c2 := create(omarTok, 201, map[string]any{"customerId": cust, "lines": []any{svcLine(1)}}, "رابع"); !strings.HasSuffix(c2["code"].(string), "-0004") {
+	if c2 := create(omarTok, 201, map[string]any{"customerId": cust, "lines": []any{svcLine(1)}}, "خامس (بعد عرض المنتج)"); !strings.HasSuffix(c2["code"].(string), "-0005") {
 		t.Errorf("التسلسل: %v", c2["code"])
 	}
 	e.Must(aliTok, 200, "POST", "/api/v1/quotations/settings/terms/"+terms+"/stop", map[string]any{"reason": "تغيّرت السياسة"})
