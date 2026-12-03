@@ -1,0 +1,452 @@
+// Package finance — الأموال (قواعد الأموال — معتمدة 12-03): التدقيق اليومي والاعتماد، الآجل، والإيراد.
+package finance
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"alamani/internal/apps/audit"
+	_ "alamani/internal/apps/bookings" // الحجوزات المنجزة
+	"alamani/internal/apps/notifications"
+	_ "alamani/internal/apps/projects" // ٦.١ دفعات المشاريع المؤكدة بالإيراد
+	"alamani/internal/core"
+	"alamani/internal/platform/clock"
+	"alamani/internal/platform/httpx"
+)
+
+type Service struct {
+	DB  *sql.DB
+	Now func() time.Time
+}
+
+func New(db *sql.DB) *Service { return &Service{DB: db, Now: time.Now} }
+
+type uerr = httpx.UserError
+
+func (s *Service) now() time.Time {
+	if s.Now == nil {
+		return time.Now()
+	}
+	return s.Now()
+}
+
+func (s *Service) today() time.Time { return clock.Day(s.now()) }
+
+func nz(v string) any {
+	if v == "" {
+		return nil
+	}
+	return v
+}
+
+func reasonOK(r string) (string, error) {
+	r = strings.TrimSpace(r)
+	if l := utf8.RuneCountInString(r); l < 3 || l > 1000 {
+		return "", uerr{Msg: "اكتب السبب"}
+	}
+	return r, nil
+}
+
+func (s *Service) tx(ctx context.Context, fn func(*sql.Tx) error) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if err := fn(tx); err != nil {
+		return dbErr(err)
+	}
+	return dbErr(tx.Commit())
+}
+
+func dbErr(err error) error {
+	if err == nil {
+		return nil
+	}
+	if i := strings.Index(err.Error(), "finance: "); i >= 0 {
+		return uerr{Msg: err.Error()[i+len("finance: "):]}
+	}
+	if strings.Contains(err.Error(), "booking_audits_invoice_once") {
+		return uerr{Msg: "رقم الفاتورة معتمد على حجز ثاني"}
+	}
+	return err
+}
+
+func record(ctx context.Context, tx *sql.Tx, by core.Actor, act core.Action, ttype, id string, ch any, reason string) error {
+	return audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: act, TargetType: ttype, TargetID: id, Changes: ch, Reason: reason}))
+}
+
+func (s *Service) holders(ctx context.Context, tx *sql.Tx, act core.Action) ([]string, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT a.id FROM accounts a WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner
+		AND EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $2)`, s.today(), string(act))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var v string
+		if err := rows.Scan(&v); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+func notifyAll(ctx context.Context, tx *sql.Tx, to []string, title, link, key string) error {
+	for _, a := range to {
+		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: a, Category: "finance", Title: title, Link: link, EventKey: key}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// ═══ ١.١ التدقيق اليومي ═══
+
+// منجز = done، أو مسكّر بالورق (برقم فاتورة). المسكّر «بالتلفون» ماكو منه فلوس.
+const doneWhere = `(b.status = 'done' OR (b.status = 'closed' AND b.invoice_no IS NOT NULL))`
+
+const expectedSQL = `(SELECT COALESCE(sum(l.total), 0) FROM booking_lines l WHERE l.booking_id = b.id AND l.removed_at IS NULL)`
+
+type Row struct {
+	BookingID  string     `json:"bookingId"`
+	Code       string     `json:"code"`
+	Customer   string     `json:"customer"`
+	Leader     *string    `json:"leader"`
+	DoneAt     time.Time  `json:"doneAt"`
+	InvoiceNo  *string    `json:"bookingInvoice"` // من ورق الحجز
+	Expected   int64      `json:"expected"`
+	Verdict    *string    `json:"verdict"`
+	VerdictAr  *string    `json:"verdictAr"`
+	Kind       *string    `json:"kind"`
+	Received   *int64     `json:"received"`
+	Note       *string    `json:"note"`
+	Status     *string    `json:"status"` // nil = ما تدقق · audited · approved
+	Approved   *string    `json:"approvedInvoice"`
+	AuditedBy  *string    `json:"auditedBy"`
+	AuditedAt  *time.Time `json:"auditedAt"`
+	AuditorID  *string    `json:"-"`
+	AuditStale bool       `json:"stale"` // الحجز انعاد فتحه بعد التدقيق
+}
+
+const rowCols = `b.id, b.code, c.name,
+	(SELECT a.display_name FROM booking_crew k JOIN accounts a ON a.id = k.account_id WHERE k.booking_id = b.id AND k.role = 'leader' AND k.removed_at IS NULL LIMIT 1),
+	b.done_at, b.invoice_no, ` + expectedSQL + `, ba.verdict, ba.kind, ba.received, ba.note, ba.status, ba.invoice_no, u.display_name, ba.audited_at, ba.audited_by,
+	(ba.booking_id IS NOT NULL AND NOT ` + doneWhere + `)
+	FROM bookings b JOIN customers c ON c.id = b.customer_id LEFT JOIN booking_audits ba ON ba.booking_id = b.id LEFT JOIN accounts u ON u.id = ba.audited_by`
+
+func scanRow(sc interface{ Scan(...any) error }) (Row, error) {
+	var r Row
+	err := sc.Scan(&r.BookingID, &r.Code, &r.Customer, &r.Leader, &r.DoneAt, &r.InvoiceNo, &r.Expected, &r.Verdict, &r.Kind, &r.Received, &r.Note, &r.Status, &r.Approved,
+		&r.AuditedBy, &r.AuditedAt, &r.AuditorID, &r.AuditStale)
+	if r.Verdict != nil {
+		v := VerdictAr[*r.Verdict]
+		r.VerdictAr = &v
+	}
+	return r, err
+}
+
+func (s *Service) rows(ctx context.Context, where string, args ...any) ([]Row, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+rowCols+` WHERE `+where+` ORDER BY b.done_at LIMIT 500`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Row{}
+	for rows.Next() {
+		r, err := scanRow(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// Queue (١.١) todo = المنجز اللي ما تدقق (ويا المنعاد فتحه بعد التدقيق) · approval = المطابق بانتظار الاعتماد ·
+// mine = بلاغات المحاسب هو (غير مطابق/خطأ سعر) · approved = المعتمد بفترة.
+func (s *Service) Queue(ctx context.Context, by core.Actor, which, from, to string) ([]Row, error) {
+	switch which {
+	case "", "todo":
+		return s.rows(ctx, doneWhere+` AND ba.booking_id IS NULL`)
+	case "approval":
+		return s.rows(ctx, `ba.status = 'audited' AND ba.verdict = 'match'`)
+	case "mine":
+		return s.rows(ctx, `ba.verdict <> 'match' AND ba.audited_by = $1`, by.ID)
+	case "approved":
+		f, t, err := dayRange(from, to)
+		if err != nil {
+			return nil, err
+		}
+		return s.rows(ctx, `ba.status = 'approved' AND ba.approved_at >= $1 AND ba.approved_at < $2`, f, t)
+	}
+	return nil, uerr{Msg: "قائمة مو معروفة"}
+}
+
+// MonitorBox (١.٤) المراقبة: كل غير المطابق وخطأ السعر ويا اسم الليدر.
+func (s *Service) MonitorBox(ctx context.Context) ([]Row, error) {
+	return s.rows(ctx, `ba.verdict <> 'match'`)
+}
+
+func dayRange(from, to string) (time.Time, time.Time, error) {
+	f, err1 := time.ParseInLocation("2006-01-02", from, clock.Baghdad)
+	t, err2 := time.ParseInLocation("2006-01-02", to, clock.Baghdad)
+	if err1 != nil || err2 != nil || t.Before(f) {
+		return f, t, uerr{Msg: "الفترة بصيغة 2026-12-01"}
+	}
+	return f, t.AddDate(0, 0, 1), nil
+}
+
+type AuditIn struct {
+	Verdict  string `json:"verdict"`  // match · mismatch · price_error
+	Kind     string `json:"kind"`     // normal · credit · free (فاضي = normal)
+	Received int64  `json:"received"` // اللي دخل فعلاً
+	Note     string `json:"note"`
+}
+
+// Audit (١.١) حكم المحاسب على حجز منجز. التعديل قبل الاعتماد نسخة جديدة (١.٣). غير المطابق وخطأ السعر بملاحظة ← المراقبة.
+func (s *Service) Audit(ctx context.Context, by core.Actor, booking string, in AuditIn) error {
+	in.Note = strings.TrimSpace(in.Note)
+	if in.Kind == "" {
+		in.Kind = "normal"
+	}
+	if VerdictAr[in.Verdict] == "" || KindAr[in.Kind] == "" {
+		return uerr{Msg: "الحكم مطابق أو غير مطابق أو خطأ بالسعر، والنوع عادي أو آجل أو مجاني"}
+	}
+	if in.Received < 0 || utf8.RuneCountInString(in.Note) > 1000 {
+		return uerr{Msg: "المبلغ ما يكون بالسالب"}
+	}
+	if in.Verdict != "match" && utf8.RuneCountInString(in.Note) < 3 {
+		return uerr{Msg: "غير المطابق وخطأ السعر بملاحظة إجبارية"}
+	}
+	if in.Kind == "free" && (in.Received != 0 || utf8.RuneCountInString(in.Note) < 3) {
+		return uerr{Msg: "المجاني مبلغه صفر وبسبب إجباري"}
+	}
+	return s.tx(ctx, func(tx *sql.Tx) error {
+		var code string
+		var expected int64
+		var done bool
+		err := tx.QueryRowContext(ctx, `SELECT b.code, `+expectedSQL+`, `+doneWhere+` FROM bookings b WHERE b.id::text = $1 FOR UPDATE OF b`, booking).Scan(&code, &expected, &done)
+		if errors.Is(err, sql.ErrNoRows) {
+			return httpx.NotFound{Msg: "الحجز مو موجود"}
+		}
+		if err != nil {
+			return err
+		}
+		if !done {
+			return uerr{Msg: "التدقيق للحجز المنجز بس — اللي ما انجز ماكو منه مبلغ"}
+		}
+		if in.Kind == "credit" && in.Received >= expected {
+			return uerr{Msg: "الآجل لازم بيه باقي (المستلم أقل من المتوقع)"}
+		}
+		var st sql.NullString
+		var ver int
+		if err := tx.QueryRowContext(ctx, `SELECT status, version FROM booking_audits WHERE booking_id = $1 FOR UPDATE`, booking).Scan(&st, &ver); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		action := "audit"
+		switch {
+		case !st.Valid:
+			ver = 1
+			_, err = tx.ExecContext(ctx, `INSERT INTO booking_audits (booking_id, verdict, kind, expected, received, note, audited_by) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+				booking, in.Verdict, in.Kind, expected, in.Received, nz(in.Note), by.ID)
+		case st.String == "approved":
+			return uerr{Msg: "التدقيق معتمد — اسحب الاعتماد بسبب أول"}
+		default:
+			action, ver = "edit", ver+1
+			_, err = tx.ExecContext(ctx, `UPDATE booking_audits SET version = $2, verdict = $3, kind = $4, expected = $5, received = $6, note = $7, audited_by = $8, audited_at = now() WHERE booking_id = $1`,
+				booking, ver, in.Verdict, in.Kind, expected, in.Received, nz(in.Note), by.ID)
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO booking_audit_versions (booking_id, version, action, verdict, kind, expected, received, note, by_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+			booking, ver, action, in.Verdict, in.Kind, expected, in.Received, nz(in.Note), by.ID); err != nil {
+			return err
+		}
+		if in.Verdict != "match" {
+			to, err := s.holders(ctx, tx, ActMonitor)
+			if err != nil {
+				return err
+			}
+			if err := notifyAll(ctx, tx, to, fmt.Sprintf("تدقيق %s: %s — %s", code, VerdictAr[in.Verdict], in.Note), "/admin/finance-monitor", fmt.Sprintf("fin-flag:%s:%d", booking, ver)); err != nil {
+				return err
+			}
+		}
+		return record(ctx, tx, by, ActAudit, "booking_audit", booking, in, in.Note)
+	})
+}
+
+// Approve (١.٢) المطابق ينعتمد برقم فاتورة (من ورق الحجز أو يكتبه)، والآجل والمجاني بلا رقم. الآجل يفتح دين بالباقي (٢.١).
+func (s *Service) Approve(ctx context.Context, by core.Actor, booking, invoice string) error {
+	invoice = strings.TrimSpace(invoice)
+	return s.tx(ctx, func(tx *sql.Tx) error {
+		var st, verdict, kind string
+		var ver int
+		var expected, received int64
+		var bookInv sql.NullString
+		var done bool
+		var customer string
+		err := tx.QueryRowContext(ctx, `SELECT ba.status, ba.verdict, ba.kind, ba.version, ba.expected, ba.received, b.invoice_no, `+doneWhere+`, b.customer_id
+			FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id WHERE ba.booking_id::text = $1 FOR UPDATE OF ba`, booking).
+			Scan(&st, &verdict, &kind, &ver, &expected, &received, &bookInv, &done, &customer)
+		if errors.Is(err, sql.ErrNoRows) {
+			return uerr{Msg: "الحجز ما تدقق بعد"}
+		}
+		if err != nil {
+			return err
+		}
+		switch {
+		case st == "approved":
+			return uerr{Msg: "معتمد من قبل"}
+		case verdict != "match":
+			return uerr{Msg: "الاعتماد للمطابق بس — غير المطابق يتصلّح بتدقيق جديد"}
+		case !done:
+			return uerr{Msg: "الحجز انعاد فتحه — دققه من جديد"}
+		}
+		if invoice == "" && bookInv.Valid {
+			invoice = bookInv.String
+		}
+		if kind == "normal" && invoice == "" {
+			return uerr{Msg: "الاعتماد برقم فاتورة (إلا الآجل والمجاني)"}
+		}
+		if utf8.RuneCountInString(invoice) > 60 {
+			return uerr{Msg: "رقم الفاتورة طويل"}
+		}
+		ver++
+		if _, err := tx.ExecContext(ctx, `UPDATE booking_audits SET version = $2, status = 'approved', invoice_no = $3, approved_by = $4, approved_at = now() WHERE booking_id::text = $1`,
+			booking, ver, nz(invoice), by.ID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO booking_audit_versions (booking_id, version, action, verdict, kind, expected, received, invoice_no, by_id) VALUES ($1, $2, 'approve', $3, $4, $5, $6, $7, $8)`,
+			booking, ver, verdict, kind, expected, received, nz(invoice), by.ID); err != nil {
+			return err
+		}
+		if kind == "credit" { // ٢.١ الآجل ينفتح بالباقي (والمسحوب قبل انلغى، فينفتح من جديد)
+			if _, err := tx.ExecContext(ctx, `INSERT INTO credits (booking_id, customer_id, amount, opened_by) VALUES ($1, $2, $3, $4)`, booking, customer, expected-received, by.ID); err != nil {
+				return err
+			}
+		}
+		return record(ctx, tx, by, ActApprove, "booking_audit", booking, map[string]any{"invoice": invoice}, "")
+	})
+}
+
+// Withdraw (١.٢) سحب الاعتماد بسبب إجباري — ما يمحي شي (النسخ تبقى). آجل بيه دفعات ما ينسحب قبل إلغائها.
+func (s *Service) Withdraw(ctx context.Context, by core.Actor, booking, reason string) error {
+	reason, err := reasonOK(reason)
+	if err != nil {
+		return err
+	}
+	return s.tx(ctx, func(tx *sql.Tx) error {
+		var st, verdict, kind string
+		var ver int
+		var expected, received int64
+		var inv sql.NullString
+		err := tx.QueryRowContext(ctx, `SELECT status, verdict, kind, version, expected, received, invoice_no FROM booking_audits WHERE booking_id::text = $1 FOR UPDATE`, booking).
+			Scan(&st, &verdict, &kind, &ver, &expected, &received, &inv)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && st != "approved") {
+			return uerr{Msg: "السحب للمعتمد بس"}
+		}
+		if err != nil {
+			return err
+		}
+		if kind == "credit" {
+			var paid int
+			if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM credit_payments p JOIN credits c ON c.id = p.credit_id WHERE c.booking_id::text = $1 AND p.status = 'active'`, booking).Scan(&paid); err != nil {
+				return err
+			}
+			if paid > 0 {
+				return uerr{Msg: "الآجل بيه دفعات — ألغها بسبب أول"}
+			}
+			if _, err := tx.ExecContext(ctx, `UPDATE credits SET status = 'void', reason = $2, closed_at = now() WHERE booking_id::text = $1 AND status = 'open'`, booking, reason); err != nil {
+				return err
+			}
+		}
+		ver++
+		if _, err := tx.ExecContext(ctx, `UPDATE booking_audits SET version = $2, status = 'audited', invoice_no = NULL, approved_by = NULL, approved_at = NULL WHERE booking_id::text = $1`, booking, ver); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO booking_audit_versions (booking_id, version, action, verdict, kind, expected, received, invoice_no, reason, by_id) VALUES ($1, $2, 'withdraw', $3, $4, $5, $6, $7, $8, $9)`,
+			booking, ver, verdict, kind, expected, received, inv, reason, by.ID); err != nil {
+			return err
+		}
+		return record(ctx, tx, by, ActApprove, "booking_audit", booking, map[string]any{"withdraw": true}, reason)
+	})
+}
+
+type Version struct {
+	Version   int       `json:"version"`
+	Action    string    `json:"action"`
+	Verdict   string    `json:"verdict"`
+	Kind      string    `json:"kind"`
+	Expected  int64     `json:"expected"`
+	Received  int64     `json:"received"`
+	Note      *string   `json:"note"`
+	InvoiceNo *string   `json:"invoiceNo"`
+	Reason    *string   `json:"reason"`
+	By        string    `json:"by"`
+	At        time.Time `json:"at"`
+}
+
+type AuditDetail struct {
+	Row
+	Lines    []Line    `json:"lines"` // بنود الحجز (للمطابقة)
+	Versions []Version `json:"versions"`
+}
+
+type Line struct {
+	Service string  `json:"service"`
+	Item    string  `json:"item"`
+	Qty     float64 `json:"qty"`
+	Total   int64   `json:"total"`
+}
+
+// Detail للمطابقة والطباعة: بنود الحجز، ونسخ التدقيق كلها (ما تنمحي).
+func (s *Service) Detail(ctx context.Context, booking string) (AuditDetail, error) {
+	var d AuditDetail
+	r, err := scanRow(s.DB.QueryRowContext(ctx, `SELECT `+rowCols+` WHERE b.id::text = $1`, booking))
+	if errors.Is(err, sql.ErrNoRows) {
+		return d, httpx.NotFound{Msg: "الحجز مو موجود"}
+	}
+	if err != nil {
+		return d, err
+	}
+	d.Row = r
+	rows, err := s.DB.QueryContext(ctx, `SELECT sv.name_ar, l.item_name, l.qty::float8, l.total FROM booking_lines l JOIN services sv ON sv.id = l.service_id
+		WHERE l.booking_id::text = $1 AND l.removed_at IS NULL ORDER BY l.id`, booking)
+	if err != nil {
+		return d, err
+	}
+	d.Lines = []Line{}
+	for rows.Next() {
+		var l Line
+		if err := rows.Scan(&l.Service, &l.Item, &l.Qty, &l.Total); err != nil {
+			rows.Close()
+			return d, err
+		}
+		d.Lines = append(d.Lines, l)
+	}
+	rows.Close()
+	rows, err = s.DB.QueryContext(ctx, `SELECT v.version, v.action, v.verdict, v.kind, v.expected, v.received, v.note, v.invoice_no, v.reason, a.display_name, v.at
+		FROM booking_audit_versions v JOIN accounts a ON a.id = v.by_id WHERE v.booking_id::text = $1 ORDER BY v.id`, booking)
+	if err != nil {
+		return d, err
+	}
+	defer rows.Close()
+	d.Versions = []Version{}
+	for rows.Next() {
+		var v Version
+		if err := rows.Scan(&v.Version, &v.Action, &v.Verdict, &v.Kind, &v.Expected, &v.Received, &v.Note, &v.InvoiceNo, &v.Reason, &v.By, &v.At); err != nil {
+			return d, err
+		}
+		d.Versions = append(d.Versions, v)
+	}
+	return d, rows.Err()
+}

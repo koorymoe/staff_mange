@@ -20,6 +20,7 @@
 | [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 11 | 9 | 4 |
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
+| [finance](#finance) | الأموال: التدقيق اليومي والاعتماد، الآجل، والإيراد | `server/internal/apps/finance/` | 5 | 5 | 4 |
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
@@ -140,6 +141,25 @@
 ## files
 - **المجلد:** `server/internal/apps/files/` — القواعد بـ`README.md`
 - **الجداول:** `files`
+
+## finance
+- **المجلد:** `server/internal/apps/finance/` — القواعد بـ`README.md`
+- **الجداول:** `finance_config` · `booking_audits` · `booking_audit_versions` · `credits` · `credit_payments`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `finance.approve` | يعتمد التدقيق المطابق (برقم الفاتورة) ويسحب الاعتماد بسبب | بالصلاحية (بلا وحدة) | `POST /api/v1/finance/audits/{booking}/approve`<br>`POST /api/v1/finance/audits/{booking}/withdraw` |
+| `finance.audit` | يدقق الحجوزات المنجزة (الحكم والمستلم)، ويتابع الآجل ودفعاته | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/audits`<br>`GET /api/v1/finance/audits/{booking}`<br>`GET /api/v1/finance/credits`<br>`GET /api/v1/finance/credits/{id}`<br>`POST /api/v1/finance/credit-payments/{id}/cancel`<br>`POST /api/v1/finance/credits/{id}/payments`<br>`PUT /api/v1/finance/audits/{booking}` |
+| `finance.monitor` | صندوق بلاغات التدقيق: غير المطابق وخطأ السعر ويا اسم الليدر | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/monitor` |
+| `finance.revenue` | يشوف الإيراد: المقبوض فعلاً من الحجوزات والآجل ودفعات المشاريع | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/revenue` |
+| `finance.settings` | إعدادات الأموال: أيام تأخر الآجل | منحة الشركة كلها | `GET /api/v1/finance/settings`<br>`PUT /api/v1/finance/settings` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| التدقيق اليومي | `/admin/finance-audit` | `finance.audit` | `` |
+| الآجل | `/admin/credits` | `finance.audit` | `` |
+| بلاغات التدقيق | `/admin/finance-monitor` | `finance.monitor` | `` |
+| الإيراد | `/admin/revenue` | `finance.revenue` | `` |
 
 ## geo
 - **المجلد:** `server/internal/apps/geo/` — القواعد بـ`README.md`

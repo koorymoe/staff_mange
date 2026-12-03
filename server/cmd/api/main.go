@@ -18,6 +18,7 @@ import (
 	"alamani/internal/apps/bookings"
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/files"
+	"alamani/internal/apps/finance"
 	"alamani/internal/apps/geo"
 	"alamani/internal/apps/leaves"
 	"alamani/internal/apps/notifications"
@@ -63,6 +64,7 @@ type App struct {
 	Stock      *stock.Service
 	Purchasing *purchasing.Service
 	Projects   *projects.Service
+	Finance    *finance.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
@@ -82,6 +84,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Stock = stock.New(conn, app.Files)
 	app.Purchasing = purchasing.New(conn, app.Workflow)
 	app.Projects = projects.New(conn, app.Workflow, app.Engine, app.Files)
+	app.Finance = finance.New(conn)
 	app.Projects.Bookings = app.Bookings            // المشاريع ٥.١: خيارات الكادر من محرك الحجوزات
 	app.Bookings.ToProjects = app.Projects.Inbound  // المشاريع ٣.١: الحجز المحوّل يوصل لصندوقهم
 	app.Tools.ToPurchase = app.Purchasing.FromTools // المشتريات ٣.٩: «للشراء» من العُدد طلب مواد
@@ -114,6 +117,7 @@ func mount(rt *core.Router, app *App) {
 	stock.Mount(rt, app.Stock)
 	purchasing.Mount(rt, app.Purchasing)
 	projects.Mount(rt, app.Projects)
+	finance.Mount(rt, app.Finance)
 }
 
 func main() {
@@ -177,6 +181,12 @@ func main() {
 				log.Printf("projects: sweep: %v", err)
 			} else if n > 0 {
 				log.Printf("projects: تنبيه العرض/العقد %d", n)
+			}
+			// الأموال (٢.٢): الآجل المتأخر
+			if n, err := app.Finance.Sweep(context.Background()); err != nil {
+				log.Printf("finance: sweep: %v", err)
+			} else if n > 0 {
+				log.Printf("finance: آجل متأخر %d", n)
 			}
 			// المشاريع (٦): الواكف والمهلة اللي فاتت
 			if st, ms, err := app.Projects.StallSweep(context.Background()); err != nil {
