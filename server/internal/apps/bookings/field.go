@@ -17,6 +17,7 @@ import (
 
 	"alamani/internal/apps/files"
 	"alamani/internal/core"
+	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"
 )
 
@@ -152,6 +153,15 @@ func (s *Service) Stage(ctx context.Context, by core.Actor, id string, in StageI
 		crew, err := crewOf(ctx, tx, id)
 		if err != nil {
 			return err
+		}
+		if in.Stage == "departed" && s.ToolsCheck != nil {
+			missing, err := s.ToolsCheck(ctx, tx, crew, clock.Day(at))
+			if err != nil {
+				return err
+			}
+			if len(missing) > 0 {
+				return uerr{Msg: "قبل «انطلاق» لازم جرد العدة اليوم: " + strings.Join(missing, "، ")} // المخزن ١.٢
+			}
 		}
 		if in.Stage == "finished" {
 			if err := readyToFinish(ctx, tx, id, round); err != nil {

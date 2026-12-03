@@ -31,6 +31,7 @@
 | [services](#services) | كتالوج الخدمات: الإعدادات، بنود الأسعار بأنماطها الستة، الأسعار بتواريخ، وحاسبة السعر | `server/internal/apps/services/` | 3 | 3 | 1 |
 | [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
 | [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 2 | 0 |
+| [tools](#tools) | العُدد: العدة القياسية، الجرد قبل الطلعة، النواقص، طلب الأداة، مخزن الأدوات، والعهدة | `server/internal/apps/tools/` | 10 | 3 | 3 |
 | [workflow](#workflow) | محرك الموافقات «يقرر / يرفع» | `server/internal/apps/workflow/` | 4 | 5 | 3 |
 
 ## accounts
@@ -294,6 +295,22 @@
 |---|---|---|---|
 | `system.catalog` | يشوف كل أفعال النظام ووصفها (شاشة الصلاحيات) | بالصلاحية (بلا وحدة) | `GET /api/v1/system/catalog` |
 | `system.health` | فحص إن السيرفر شغال (عام: يحتاجه المراقب الخارجي) | عام (بلا دخول) | `GET /api/v1/system/health` |
+
+## tools
+- **المجلد:** `server/internal/apps/tools/` — القواعد بـ`README.md`
+- **الجداول:** `tool_items` · `tool_standard` · `tool_personal` · `tool_checks` · `tool_check_lines` · `tool_shortages` · `tool_moves` · `tool_requests` · `tool_custody` · `tool_events`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `tools.kits` | يدير الأدوات والعدة القياسية لكل نوع منصب، ويتابع الجرد والنواقص | بالصلاحية (بلا وحدة) | `GET /api/v1/tools/kits`<br>`GET /api/v1/tools/shortages`<br>`POST /api/v1/tools/items`<br>`POST /api/v1/tools/items/{id}/active`<br>`POST /api/v1/tools/shortages/{id}`<br>`PUT /api/v1/tools/kits/{kind}` |
+| `tools.my` | عدته وجرده اليومي، طلب أداة، وعهدة أداة من المخزن (لنفسه) | سجلاته هو | `GET /api/v1/me/tools`<br>`GET /api/v1/me/tools/custody/{id}/photo`<br>`POST /api/v1/me/tools/check`<br>`POST /api/v1/me/tools/custody`<br>`POST /api/v1/me/tools/custody/{id}/return`<br>`POST /api/v1/me/tools/requests`<br>`PUT /api/v1/me/tools/personal` |
+| `tools.store` | مخزن الأدوات: الاستلام والتسوية، صرف الطلبات الموافَق عليها، وتدقيق إرجاع العهدة | بالصلاحية (بلا وحدة) | `GET /api/v1/tools/custody/{id}/photo`<br>`GET /api/v1/tools/store`<br>`POST /api/v1/tools/custody/{id}/verify`<br>`POST /api/v1/tools/requests/{id}/dispense`<br>`POST /api/v1/tools/store/{tool}/receive` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| عدتي | `/me/tools` | `tools.my` | `web/src/pages/MyTools.tsx` |
+| العُدد | `/admin/tools` | `tools.kits` | `web/src/admin/Tools.tsx` |
+| مخزن الأدوات | `/admin/tool-store` | `tools.store` | `web/src/admin/ToolStore.tsx` |
 
 ## workflow
 - **المجلد:** `server/internal/apps/workflow/` — القواعد بـ`README.md`

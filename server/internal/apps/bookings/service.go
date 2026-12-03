@@ -36,6 +36,8 @@ type Service struct {
 	WF    *workflow.Service
 	Files *files.Service // ٥.١ صور «بعد الشغل»
 	Now   func() time.Time
+	// ToolsCheck (المخزن ١.٢) منو من الكادر ما جرد عدته بهاليوم — «انطلاق» ينتظره. nil = بلا فحص (تطبيق العُدد يربطه بـmain).
+	ToolsCheck func(ctx context.Context, tx *sql.Tx, people []string, day time.Time) ([]string, error)
 }
 
 func New(db *sql.DB, wf *workflow.Service, fs *files.Service) *Service {

@@ -29,6 +29,7 @@ import (
 	"alamani/internal/apps/services"
 	"alamani/internal/apps/settings"
 	"alamani/internal/apps/system"
+	"alamani/internal/apps/tools"
 	"alamani/internal/apps/workflow"
 	"alamani/internal/core"
 	"alamani/internal/platform/config"
@@ -55,6 +56,7 @@ type App struct {
 	Services   *services.Service
 	Bookings   *bookings.Service
 	Quotes     *quotations.Service
+	Tools      *tools.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
@@ -70,8 +72,10 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
 	app.Quotes = quotations.New(conn, app.Workflow, app.Engine, app.Bookings)
-	app.Customers.Open = app.Quality   // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
-	app.Attendance.Leaves = app.Leaves // الدوام ياخذ الإجازات المعتمدة من تطبيقها
+	app.Tools = tools.New(conn, app.Workflow, app.Files)
+	app.Bookings.ToolsCheck = app.Tools.Missing // المخزن ١.٢: «انطلاق» بعد جرد العدة
+	app.Customers.Open = app.Quality            // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
+	app.Attendance.Leaves = app.Leaves          // الدوام ياخذ الإجازات المعتمدة من تطبيقها
 	return app
 }
 
@@ -94,6 +98,7 @@ func mount(rt *core.Router, app *App) {
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)
 	quotations.Mount(rt, app.Quotes)
+	tools.Mount(rt, app.Tools)
 }
 
 func main() {
@@ -139,6 +144,12 @@ func main() {
 				log.Printf("bookings: sweep: %v", err)
 			} else if r.Warned+r.Overdue+r.Archived > 0 {
 				log.Printf("bookings: قرب %d · فات %d · انأرشف %d", r.Warned, r.Overdue, r.Archived)
+			}
+			// المخازن (٤.١): ملخص يومي بعد 11 الصبح، مرة باليوم
+			if _, sent, err := app.Tools.DailySummary(context.Background()); err != nil {
+				log.Printf("tools: summary: %v", err)
+			} else if sent {
+				log.Printf("tools: انرسل ملخص المخازن")
 			}
 			// عروض الأسعار (٣.٣): تنبيه قبل يومين، وبعد الصلاحية «منتهي»
 			if w, x, err := app.Quotes.Sweep(context.Background()); err != nil {

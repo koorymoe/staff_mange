@@ -3,6 +3,7 @@ package bookings_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"mime/multipart"
 	"net/http/httptest"
@@ -22,13 +23,15 @@ import (
 )
 
 func TestBookingsPhaseB(t *testing.T) {
+	var bk *bookings.Service
 	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) {
 		wf := workflow.New(e.DB)
 		workflow.Mount(rt, wf)
 		notifications.Mount(rt, notifications.NewService(e.DB))
 		settings.Mount(rt, &settings.Service{DB: e.DB})
 		customers.Mount(rt, customers.New(e.DB, wf))
-		bookings.Mount(rt, bookings.New(e.DB, wf, files.New(e.DB, t.TempDir())))
+		bk = bookings.New(e.DB, wf, files.New(e.DB, t.TempDir()))
+		bookings.Mount(rt, bk)
 	})
 	O, ctx := e.Owner, context.Background()
 
@@ -102,6 +105,18 @@ func TestBookingsPhaseB(t *testing.T) {
 	stage(t1Tok, 400, "materials", ts(-30), nil, "وقت قبل المرحلة اللي قبلها")
 	stage(t1Tok, 200, "materials", ts(10), nil, "المواد")
 	stage(t1Tok, 400, "departed", ts(20), nil, "TestRule_4_1_DepartureOrigin")
+	// المخزن ١.٢: «انطلاق» ينتظر جرد العدة لكل الكادر (تطبيق العُدد يربط الفحص بـmain)
+	bk.ToolsCheck = func(_ context.Context, _ *sql.Tx, people []string, _ time.Time) ([]string, error) {
+		if len(people) != 2 {
+			t.Errorf("الفحص لازم على كل الكادر: %v", people)
+		}
+		return []string{"مساعد"}, nil
+	}
+	code, out := e.Call(t1Tok, "POST", "/api/v1/me/bookings/"+id+"/stages", map[string]any{"stage": "departed", "at": ts(20), "origin": "company"})
+	if msg, _ := out["error"].(string); code != 400 || !strings.Contains(msg, "جرد") || !strings.Contains(msg, "مساعد") {
+		t.Errorf("TestRule_Inventory_1_2_DepartureNeedsToolCheck: %d %v", code, out)
+	}
+	bk.ToolsCheck = nil
 	stage(t1Tok, 200, "departed", ts(20), map[string]any{"origin": "company"}, "انطلاق من الشركة")
 	stage(t1Tok, 200, "arrived", ts(30), map[string]any{"lat": 33.3001, "lng": 44.4, "accuracy": 8}, "وصول")
 	var dist int
@@ -143,7 +158,7 @@ func TestBookingsPhaseB(t *testing.T) {
 	if d := e.Must(omarTok, 200, "GET", "/api/v1/bookings/"+id, nil); d["status"] != "in_progress" {
 		t.Errorf("TestRule_4_4_StartMeansInProgress: %v", d["status"])
 	}
-	code, out := e.Call(t1Tok, "POST", "/api/v1/me/bookings/"+id+"/stages", map[string]any{"stage": "finished", "at": ts(41)})
+	code, out = e.Call(t1Tok, "POST", "/api/v1/me/bookings/"+id+"/stages", map[string]any{"stage": "finished", "at": ts(41)})
 	if msg, _ := out["error"].(string); code != 400 || !strings.Contains(msg, "0 من 2") || !strings.Contains(msg, "تقرير العمل") {
 		t.Errorf("TestRule_5_1_DoneNeedsPhotosAndReport: %d %v", code, out)
 	}
