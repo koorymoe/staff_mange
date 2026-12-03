@@ -18,7 +18,7 @@ import (
 // ═══ ٥.٢ المواد وكلفتها مقابل العقد ═══
 
 type MaterialLine struct {
-	Source  string     `json:"source"` // stock (صرف من المخزن) · purchase (شراء نص حر)
+	Source  string     `json:"source"` // stock (صرف من المخزن) · purchase (شراء نص حر) · voucher (سند صرف)
 	Item    string     `json:"item"`
 	Qty     float64    `json:"qty"`
 	Unit    *int64     `json:"unitCost"` // nil = ماكو كلفة مسجلة (استلام بلا سعر)
@@ -36,6 +36,9 @@ type Materials struct {
 	Open     []string       `json:"openRequests"` // طلبات مواد مفتوحة للمشروع (أرقامها)
 	NoPrices int            `json:"noPrices"`     // مواد صرفت بلا كلفة مسجلة
 }
+
+// ExtraCost (الأموال ٥.٣) كلفة ثانية على المشروع (سندات الصرف) — تطبيق الأموال يسجلها بـinit.
+var ExtraCost func(ctx context.Context, tx *sql.Tx, project string) ([]MaterialLine, error)
 
 // materials (٥.٢) الكلفة = المصروف من المخزن للمشروع بآخر كلفة استلام للمادة قبل الصرف + المشتريات النص الحر للمشروع.
 func materials(ctx context.Context, tx *sql.Tx, project string) (Materials, error) {
@@ -83,6 +86,16 @@ func materials(ctx context.Context, tx *sql.Tx, project string) (Materials, erro
 		m.Lines = append(m.Lines, l)
 	}
 	rows.Close()
+	if ExtraCost != nil { // الأموال ٥.٣: سندات الصرف للمشروع
+		extra, err := ExtraCost(ctx, tx, project)
+		if err != nil {
+			return m, err
+		}
+		for _, l := range extra {
+			m.Cost += l.Total
+			m.Lines = append(m.Lines, l)
+		}
+	}
 	rows, err = tx.QueryContext(ctx, `SELECT code FROM material_requests WHERE project_id = $1 AND status IN ('new','approval','buying') ORDER BY created_at`, project)
 	if err != nil {
 		return m, err

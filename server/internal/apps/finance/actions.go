@@ -13,7 +13,22 @@ var (
 	ActMonitor = core.Define(core.ActionDef{Code: "finance.monitor", LabelAr: "صندوق بلاغات التدقيق: غير المطابق وخطأ السعر ويا اسم الليدر", Unscoped: noUnit})
 	// ٦.١ تقرير الإيراد (المقبوض فعلاً).
 	ActRevenue  = core.Define(core.ActionDef{Code: "finance.revenue", LabelAr: "يشوف الإيراد: المقبوض فعلاً من الحجوزات والآجل ودفعات المشاريع", Unscoped: noUnit})
-	ActSettings = core.Define(core.ActionDef{Code: "finance.settings", LabelAr: "إعدادات الأموال: أيام تأخر الآجل", GlobalOnly: true})
+	ActSettings = core.Define(core.ActionDef{Code: "finance.settings", LabelAr: "إعدادات الأموال: أيام تأخر الآجل وسقف المصروف والسند", GlobalOnly: true})
+	// ٣.١ الموظف: مصاريفه هو.
+	ActExpenseMine = core.Define(core.ActionDef{Code: "finance.my_expenses", LabelAr: "يرفع مصروف بإيصال ويتابع مصاريفه", Kinds: []core.Kind{core.Staff}, SelfOnly: true})
+	// ٤ الدوّار: رئيس الحسابات يفتح الصناديق ويحدد مبلغها ويسوّي ويعبّي ويطلب التصفية · الماسك يصرف من صندوقه.
+	ActPetty     = core.Define(core.ActionDef{Code: "finance.petty", LabelAr: "الصناديق الدوّارة: فتح ومبلغ وتسوية وتعبئة وطلب تصفية (مو لصندوقه)", Unscoped: noUnit})
+	ActPettyHold = core.Define(core.ActionDef{Code: "finance.my_petty", LabelAr: "يصرف من صندوقه الدوّار ببيان", Kinds: []core.Kind{core.Staff}, SelfOnly: true})
+	// ٥ السندات.
+	ActVoucher = core.Define(core.ActionDef{Code: "finance.vouchers", LabelAr: "يصدر سندات الصرف ويلغيها بسبب (فوگ السقف موافقة الإدارة)", Unscoped: noUnit})
+	// ٦.٣ فحص الأرقام — للمالك.
+	ActChecks = core.Define(core.ActionDef{Code: "finance.checks", LabelAr: "فحص الأرقام: منجز بلا فاتورة، مكرر، الفاتورة أكبر من المستلم، بلا كادر، دفعات ملغية", OwnerOnly: true})
+)
+
+const (
+	ExpenseFlow    = "finance.expense"
+	VoucherFlow    = "finance.voucher"
+	PettyCloseFlow = "finance.petty_close"
 )
 
 var (

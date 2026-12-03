@@ -1,6 +1,6 @@
-# finance — الأموال: التدقيق اليومي والاعتماد، الآجل، والإيراد
+# finance — الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام
 
-**القواعد:** `docs/rules/FINANCE.md` (معتمدة 12-03). **المرحلة أ** (هاي): ١، ٢، ٦.١، ٦.٢. **المرحلة ب** (بعدين): المصاريف (٣)، الدوّار (٤)، السندات (٥)، فحص الأرقام (٦.٣). الرواتب تطبيق لحاله (`payroll`).
+**القواعد:** `docs/rules/FINANCE.md` (معتمدة 12-03). **المرحلة أ**: ١، ٢، ٦.١، ٦.٢. **المرحلة ب**: المصاريف (٣)، الدوّار (٤)، السندات (٥)، فحص الأرقام (٦.٣). الرواتب تطبيق لحاله (`payroll`).
 
 | القاعدة | شلون |
 |---|---|
@@ -12,6 +12,14 @@
 | ٢.٢ المتأخر | `Sweep` (بالفاحص): المفتوح أكثر من `credit_overdue_days` (30، من الصفحة) ← المحاسبين، مرة وحدة لكل آجل. ماكو آجل يدوي بلا حجز |
 | ٦.١ الإيراد = المقبوض فعلاً | **`RevenueOf` الدالة الوحيدة:** مستلم التدقيق **المعتمد** (بيوم الاعتماد) + دفعات الآجل الفعالة + دفعات المشاريع **المؤكدة** (بيوم الدفع). الملغي والمسحوب واللي بالانتظار ما ينحسب أبداً |
 | ٦.٢ حسب المنسق | الحجوزات حسب المنسق اللي ثبّت الحجز (آخر حدث «تثبيت») |
+| ٣.١ المصروف بإيصال | `expenses` (ترحيل 40) برقم `EX-السنة-0001` من عدّاد. النوع من قائمة `expense_types` (الإعدادات)، المبلغ، الوصف، يوم الصرف (مو بالمستقبل)، و**صورة الإيصال إجبارية** (`receipt_id NOT NULL` → `files`). الموظف يشوف مصاريفه هو بس، وإيصال غيره 404 |
+| ٣.٢ التدقيق ثم الموافقة | المحاسب يطابق الإيصال: **ناقص** يرجع للموظف بسبب وإشعار، والموظف يعيده بإيصال جديد · **مطابق** يفتح موافقة `finance.expense`: لحد `expense_limit` (500,000) **رئيس الحسابات**، وفوگه المسار `over_limit` (الحسابات ثم **الإدارة**). اللي رفع المصروف ما يدققه (الخدمة + `CHECK checked_by <> account_id`) وما يوافق عليه (`For:` صاحبه — المحرك يعبر كرسيه) |
+| ٤.١ الصرف ببيان | `petty_boxes` + `petty_moves`. الماسك يصرف ببيان (رقم حجز، أو وصف ٥ حروف فما فوگ). الرصيد = مجموع الحركات و**ما ينزل تحت الصفر**، والتعبئة ما تعبر المبلغ (trigger). الحركة ما تنحذف، والتسوية تنكتب مرة وحدة |
+| ٤.٢ التسوية والتعبئة والتصفية | `finance.petty` (رئيس الحسابات): فتح صندوق ومبلغه (**مو لنفسه**، والماسك إله صندوق مفتوح واحد)، التسوية تقبل/ترفض (الرفض بسبب) وتعبّي **المقبول تلقائي**، والتعبئة اليدوية. **الماسك ما يسوّي ولا يعبّي صندوقه** (الخدمة + `CHECK reviewed_by <> by_id`). التصفية بعد ما تخلص التسوية، بسبب، وبموافقة **الإدارة** (`finance.petty_close`)؛ الموافقة تسجّل حركة «تصفية» بالباقي وتسكّره، والرفض يرجعه فعّال |
+| ٥.١ السند | `vouchers` برقم `PV-السنة-0001` من عدّاد: لمشروع (برقمه) أو حجز (برقمه) أو جهة برّا، المبلغ، المستلم، وقت الصرف (مو بالمستقبل)، وملاحظة. مجموع الشهر = **الصادر بس** |
+| ٥.٢ السقف والإلغاء | لحد `voucher_limit` (1,000,000) ينصدر فوراً، وفوگه **ينتظر موافقة الإدارة** (`finance.voucher`) وما ينحسب. الصادر ما يتعدل (trigger) — **يتلغى بسبب** ويبقى بالسجل |
+| ٥.٣ كلفة المشروع | `projects.ExtraCost = voucherCost`: سندات المشروع **الصادرة** تنضاف لسطور كلفة المشروع (`source: voucher`) ويا المواد |
+| ٦.٣ فحص الأرقام | `finance.checks` (**OwnerOnly** — ما ينعطى بدور). كل فحص SQL واضح (١٠٠ سطر): منجز بلا فاتورة · رقم فاتورة مكرر (بلا فرق حروف/فراغات) · الفاتورة أكبر من المستلم بأكثر من ١٠٪ · منجز بلا كادر · دفعات ملغية (آجل ومشاريع) |
 
 ## الأفعال
 | الفعل | منو | المسار |
@@ -20,7 +28,15 @@
 | `finance.approve` (Unscoped) | رئيس الحسابات | `POST /api/v1/finance/audits/{booking}/approve\|withdraw` |
 | `finance.monitor` (Unscoped) | المراقبة | `GET /api/v1/finance/monitor` |
 | `finance.revenue` (Unscoped) | الإدارة | `GET /api/v1/finance/revenue?from=&to=` |
-| `finance.settings` (GlobalOnly) | الإدارة | `GET/PUT /api/v1/finance/settings` |
+| `finance.settings` (GlobalOnly) | الإدارة | `GET/PUT /api/v1/finance/settings` (أيام تأخر الآجل، سقف المصروف، سقف السند) |
+| `finance.my_expenses` (SelfOnly) | الموظف | `GET/POST /api/v1/me/expenses` (multipart: `receipt`, `typeId`, `amount`, `description`, `spentOn`) · `POST …/{id}/resubmit` · `GET …/{id}/receipt` |
+| `finance.audit` | المحاسب | `GET /api/v1/finance/expenses?status=` · `GET …/{id}/receipt` · `POST …/{id}/check {ok, reason}` |
+| `finance.my_petty` (SelfOnly) | الماسك | `GET /api/v1/me/petty` · `POST /api/v1/me/petty/spend` |
+| `finance.petty` (Unscoped) | رئيس الحسابات | `GET/POST /api/v1/finance/petty` · `GET /api/v1/finance/petty-holders` · `GET …/petty/{id}` · `POST …/{id}/settle\|topup\|close` |
+| `finance.vouchers` (Unscoped) | الحسابات | `GET/POST /api/v1/finance/vouchers?month=` · `POST …/{id}/cancel` |
+| `finance.checks` (OwnerOnly) | المالك | `GET /api/v1/finance/checks` |
+
+**مسارات الموافقة (مزروعة):** `finance.expense` — `default` رئيس الحسابات، `over_limit` الحسابات ثم الإدارة · `finance.voucher` الإدارة · `finance.petty_close` الإدارة. تتعدل من «المسارات».
 
 ## الواجهة
-«التدقيق اليومي» `/admin/finance-audit` (ويا الطباعة) · «الآجل» `/admin/credits` · «بلاغات التدقيق» `/admin/finance-monitor` · «الإيراد» `/admin/revenue`.
+«التدقيق اليومي» `/admin/finance-audit` (ويا الطباعة) · «الآجل» `/admin/credits` · «بلاغات التدقيق» `/admin/finance-monitor` · «الإيراد» `/admin/revenue` · «مصاريفي» `/me/expenses` · «صندوقي الدوّار» `/me/petty` · «تدقيق المصاريف» `/admin/expenses` · «الصناديق الدوّارة» `/admin/petty` · «سندات الصرف» `/admin/vouchers` · «فحص الأرقام» `/admin/number-checks` (المالك) · «إعدادات الأموال» `/admin/finance-settings`.

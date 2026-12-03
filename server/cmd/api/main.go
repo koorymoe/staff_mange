@@ -84,7 +84,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Stock = stock.New(conn, app.Files)
 	app.Purchasing = purchasing.New(conn, app.Workflow)
 	app.Projects = projects.New(conn, app.Workflow, app.Engine, app.Files)
-	app.Finance = finance.New(conn)
+	app.Finance = finance.New(conn, app.Workflow, app.Files)
 	app.Projects.Bookings = app.Bookings            // المشاريع ٥.١: خيارات الكادر من محرك الحجوزات
 	app.Bookings.ToProjects = app.Projects.Inbound  // المشاريع ٣.١: الحجز المحوّل يوصل لصندوقهم
 	app.Tools.ToPurchase = app.Purchasing.FromTools // المشتريات ٣.٩: «للشراء» من العُدد طلب مواد

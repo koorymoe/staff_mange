@@ -272,12 +272,14 @@ func (s *Service) Revenue(ctx context.Context, from, to string) (Revenue, error)
 // ═══ الإعدادات ═══
 
 type Config struct {
-	CreditOverdueDays int `json:"creditOverdueDays"`
+	CreditOverdueDays int   `json:"creditOverdueDays"`
+	ExpenseLimit      int64 `json:"expenseLimit"` // ٣.٢ رئيس الحسابات لحد هنا
+	VoucherLimit      int64 `json:"voucherLimit"` // ٥.٢ الحسابات لحد هنا
 }
 
 func (s *Service) Config(ctx context.Context) (Config, error) {
 	var c Config
-	err := s.DB.QueryRowContext(ctx, `SELECT credit_overdue_days FROM finance_config WHERE id = 1`).Scan(&c.CreditOverdueDays)
+	err := s.DB.QueryRowContext(ctx, `SELECT credit_overdue_days, expense_limit, voucher_limit FROM finance_config WHERE id = 1`).Scan(&c.CreditOverdueDays, &c.ExpenseLimit, &c.VoucherLimit)
 	return c, err
 }
 
@@ -285,8 +287,11 @@ func (s *Service) SetConfig(ctx context.Context, by core.Actor, c Config) error 
 	if c.CreditOverdueDays < 1 || c.CreditOverdueDays > 365 {
 		return uerr{Msg: "الأيام من 1 لـ365"}
 	}
+	if c.ExpenseLimit < 0 || c.VoucherLimit < 0 {
+		return uerr{Msg: "السقوف ما تكون بالسالب"}
+	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `UPDATE finance_config SET credit_overdue_days = $1, updated_by = $2, updated_at = now() WHERE id = 1`, c.CreditOverdueDays, by.ID); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE finance_config SET credit_overdue_days = $1, expense_limit = $3, voucher_limit = $4, updated_by = $2, updated_at = now() WHERE id = 1`, c.CreditOverdueDays, by.ID, c.ExpenseLimit, c.VoucherLimit); err != nil {
 			return err
 		}
 		return record(ctx, tx, by, ActSettings, "finance_config", "1", c, "")

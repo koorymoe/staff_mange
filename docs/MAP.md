@@ -20,7 +20,7 @@
 | [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 11 | 9 | 4 |
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
-| [finance](#finance) | الأموال: التدقيق اليومي والاعتماد، الآجل، والإيراد | `server/internal/apps/finance/` | 5 | 5 | 4 |
+| [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 11 |
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
@@ -144,22 +144,34 @@
 
 ## finance
 - **المجلد:** `server/internal/apps/finance/` — القواعد بـ`README.md`
-- **الجداول:** `finance_config` · `booking_audits` · `booking_audit_versions` · `credits` · `credit_payments`
+- **الجداول:** `finance_config` · `booking_audits` · `booking_audit_versions` · `credits` · `credit_payments` · `expense_counters` · `expenses` · `expense_events` · `petty_boxes` · `petty_moves` · `voucher_counters` · `vouchers`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `finance.approve` | يعتمد التدقيق المطابق (برقم الفاتورة) ويسحب الاعتماد بسبب | بالصلاحية (بلا وحدة) | `POST /api/v1/finance/audits/{booking}/approve`<br>`POST /api/v1/finance/audits/{booking}/withdraw` |
-| `finance.audit` | يدقق الحجوزات المنجزة (الحكم والمستلم)، ويتابع الآجل ودفعاته | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/audits`<br>`GET /api/v1/finance/audits/{booking}`<br>`GET /api/v1/finance/credits`<br>`GET /api/v1/finance/credits/{id}`<br>`POST /api/v1/finance/credit-payments/{id}/cancel`<br>`POST /api/v1/finance/credits/{id}/payments`<br>`PUT /api/v1/finance/audits/{booking}` |
+| `finance.audit` | يدقق الحجوزات المنجزة (الحكم والمستلم)، ويتابع الآجل ودفعاته | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/audits`<br>`GET /api/v1/finance/audits/{booking}`<br>`GET /api/v1/finance/credits`<br>`GET /api/v1/finance/credits/{id}`<br>`GET /api/v1/finance/expenses`<br>`GET /api/v1/finance/expenses/{id}/receipt`<br>`POST /api/v1/finance/credit-payments/{id}/cancel`<br>`POST /api/v1/finance/credits/{id}/payments`<br>`POST /api/v1/finance/expenses/{id}/check`<br>`PUT /api/v1/finance/audits/{booking}` |
+| `finance.checks` | فحص الأرقام: منجز بلا فاتورة، مكرر، الفاتورة أكبر من المستلم، بلا كادر، دفعات ملغية | المالك بس | `GET /api/v1/finance/checks` |
 | `finance.monitor` | صندوق بلاغات التدقيق: غير المطابق وخطأ السعر ويا اسم الليدر | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/monitor` |
+| `finance.my_expenses` | يرفع مصروف بإيصال ويتابع مصاريفه | سجلاته هو | `GET /api/v1/me/expenses`<br>`GET /api/v1/me/expenses/{id}/receipt`<br>`POST /api/v1/me/expenses`<br>`POST /api/v1/me/expenses/{id}/resubmit` |
+| `finance.my_petty` | يصرف من صندوقه الدوّار ببيان | سجلاته هو | `GET /api/v1/me/petty`<br>`POST /api/v1/me/petty/spend` |
+| `finance.petty` | الصناديق الدوّارة: فتح ومبلغ وتسوية وتعبئة وطلب تصفية (مو لصندوقه) | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/petty`<br>`GET /api/v1/finance/petty-holders`<br>`GET /api/v1/finance/petty/{id}`<br>`POST /api/v1/finance/petty`<br>`POST /api/v1/finance/petty/{id}/close`<br>`POST /api/v1/finance/petty/{id}/settle`<br>`POST /api/v1/finance/petty/{id}/topup` |
 | `finance.revenue` | يشوف الإيراد: المقبوض فعلاً من الحجوزات والآجل ودفعات المشاريع | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/revenue` |
-| `finance.settings` | إعدادات الأموال: أيام تأخر الآجل | منحة الشركة كلها | `GET /api/v1/finance/settings`<br>`PUT /api/v1/finance/settings` |
+| `finance.settings` | إعدادات الأموال: أيام تأخر الآجل وسقف المصروف والسند | منحة الشركة كلها | `GET /api/v1/finance/settings`<br>`PUT /api/v1/finance/settings` |
+| `finance.vouchers` | يصدر سندات الصرف ويلغيها بسبب (فوگ السقف موافقة الإدارة) | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/vouchers`<br>`POST /api/v1/finance/vouchers`<br>`POST /api/v1/finance/vouchers/{id}/cancel` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
+| مصاريفي | `/me/expenses` | `finance.my_expenses` | `web/src/admin/FinanceB.tsx` |
+| صندوقي الدوّار | `/me/petty` | `finance.my_petty` | `web/src/admin/FinanceB.tsx` |
 | التدقيق اليومي | `/admin/finance-audit` | `finance.audit` | `` |
 | الآجل | `/admin/credits` | `finance.audit` | `` |
 | بلاغات التدقيق | `/admin/finance-monitor` | `finance.monitor` | `` |
 | الإيراد | `/admin/revenue` | `finance.revenue` | `` |
+| تدقيق المصاريف | `/admin/expenses` | `finance.audit` | `web/src/admin/FinanceB.tsx` |
+| الصناديق الدوّارة | `/admin/petty` | `finance.petty` | `web/src/admin/FinanceB.tsx` |
+| سندات الصرف | `/admin/vouchers` | `finance.vouchers` | `web/src/admin/FinanceB.tsx` |
+| فحص الأرقام | `/admin/number-checks` | `finance.checks` | `web/src/admin/FinanceB.tsx` |
+| إعدادات الأموال | `/admin/finance-settings` | `finance.settings` | `web/src/admin/FinanceB.tsx` |
 
 ## geo
 - **المجلد:** `server/internal/apps/geo/` — القواعد بـ`README.md`

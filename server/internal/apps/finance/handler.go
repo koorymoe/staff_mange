@@ -1,6 +1,7 @@
 package finance
 
 import (
+	"fmt"
 	"net/http"
 
 	"alamani/internal/core"
@@ -91,6 +92,151 @@ func Mount(rt *core.Router, s *Service) {
 		q := r.URL.Query()
 		v, err := s.Revenue(r.Context(), q.Get("from"), q.Get("to"))
 		reply(w, err, 200, v)
+	})
+
+	// ── ٣ المصاريف ──
+	rt.Handle("GET /api/v1/me/expenses", ActExpenseMine, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Expenses(r.Context(), actor(r).ID, "")
+		list(w, err, v)
+	})
+	rt.Handle("POST /api/v1/me/expenses", ActExpenseMine, func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
+		f, hdr, err := r.FormFile("receipt")
+		if err != nil {
+			httpx.Error(w, 400, "صورة الإيصال إجبارية (receipt)")
+			return
+		}
+		defer f.Close()
+		var amount int64
+		fmt.Sscan(r.FormValue("amount"), &amount)
+		id, code, err := s.SubmitExpense(r.Context(), actor(r), ExpenseIn{TypeID: r.FormValue("typeId"), Amount: amount, Description: r.FormValue("description"), SpentOn: r.FormValue("spentOn")}, hdr.Filename, f)
+		reply(w, err, 201, map[string]string{"id": id, "code": code})
+	})
+	rt.Handle("POST /api/v1/me/expenses/{id}/resubmit", ActExpenseMine, func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
+		f, hdr, err := r.FormFile("receipt")
+		if err != nil {
+			httpx.Error(w, 400, "صورة الإيصال إجبارية (receipt)")
+			return
+		}
+		defer f.Close()
+		reply(w, s.Resubmit(r.Context(), actor(r), r.PathValue("id"), r.FormValue("note"), hdr.Filename, f), 200, ok)
+	})
+	rt.Handle("GET /api/v1/me/expenses/{id}/receipt", ActExpenseMine, func(w http.ResponseWriter, r *http.Request) {
+		id, err := s.ReceiptOf(r.Context(), r.PathValue("id"), actor(r).ID)
+		if err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		s.Files.Serve(w, r, id, "finance")
+	})
+	rt.Handle("GET /api/v1/finance/expenses", ActAudit, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Expenses(r.Context(), "", r.URL.Query().Get("status"))
+		list(w, err, v)
+	})
+	rt.Handle("GET /api/v1/finance/expenses/{id}/receipt", ActAudit, func(w http.ResponseWriter, r *http.Request) {
+		id, err := s.ReceiptOf(r.Context(), r.PathValue("id"), "")
+		if err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		s.Files.Serve(w, r, id, "finance")
+	})
+	rt.Handle("POST /api/v1/finance/expenses/{id}/check", ActAudit, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			OK     bool   `json:"ok"`
+			Reason string `json:"reason"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.CheckExpense(r.Context(), actor(r), r.PathValue("id"), in.OK, in.Reason), 200, ok)
+		}
+	})
+
+	// ── ٤ الدوّار ──
+	rt.Handle("GET /api/v1/me/petty", ActPettyHold, func(w http.ResponseWriter, r *http.Request) {
+		boxes, err := s.Boxes(r.Context(), actor(r).ID)
+		if err != nil || len(boxes) == 0 {
+			reply(w, err, 200, map[string]any{"box": nil})
+			return
+		}
+		b, err := s.Box(r.Context(), boxes[0].ID, actor(r).ID)
+		reply(w, err, 200, map[string]any{"box": b})
+	})
+	rt.Handle("POST /api/v1/me/petty/spend", ActPettyHold, func(w http.ResponseWriter, r *http.Request) {
+		var in SpendIn
+		if decode(w, r, &in) {
+			reply(w, s.Spend(r.Context(), actor(r), in), 201, ok)
+		}
+	})
+	rt.Handle("GET /api/v1/finance/petty", ActPetty, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Boxes(r.Context(), "")
+		list(w, err, v)
+	})
+	rt.Handle("GET /api/v1/finance/petty-holders", ActPetty, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Holders(r.Context())
+		list(w, err, v)
+	})
+	rt.Handle("GET /api/v1/finance/petty/{id}", ActPetty, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Box(r.Context(), r.PathValue("id"), "")
+		reply(w, err, 200, v)
+	})
+	rt.Handle("POST /api/v1/finance/petty", ActPetty, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			NameAr   string `json:"nameAr"`
+			HolderID string `json:"holderId"`
+			Ceiling  int64  `json:"ceiling"`
+		}
+		if decode(w, r, &in) {
+			id, err := s.OpenBox(r.Context(), actor(r), in.NameAr, in.HolderID, in.Ceiling)
+			reply(w, err, 201, map[string]string{"id": id})
+		}
+	})
+	rt.Handle("POST /api/v1/finance/petty/{id}/settle", ActPetty, func(w http.ResponseWriter, r *http.Request) {
+		var in SettleIn
+		if decode(w, r, &in) {
+			n, err := s.Settle(r.Context(), actor(r), r.PathValue("id"), in)
+			reply(w, err, 200, map[string]int64{"refill": n})
+		}
+	})
+	rt.Handle("POST /api/v1/finance/petty/{id}/topup", ActPetty, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Amount int64  `json:"amount"`
+			Note   string `json:"note"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.Topup(r.Context(), actor(r), r.PathValue("id"), in.Amount, in.Note), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/finance/petty/{id}/close", ActPetty, func(w http.ResponseWriter, r *http.Request) {
+		var in reasonIn
+		if decode(w, r, &in) {
+			reply(w, s.RequestClose(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+
+	// ── ٥ السندات ──
+	rt.Handle("GET /api/v1/finance/vouchers", ActVoucher, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Vouchers(r.Context(), r.URL.Query().Get("month"))
+		reply(w, err, 200, v)
+	})
+	rt.Handle("POST /api/v1/finance/vouchers", ActVoucher, func(w http.ResponseWriter, r *http.Request) {
+		var in VoucherIn
+		if decode(w, r, &in) {
+			id, code, err := s.IssueVoucher(r.Context(), actor(r), in)
+			reply(w, err, 201, map[string]string{"id": id, "code": code})
+		}
+	})
+	rt.Handle("POST /api/v1/finance/vouchers/{id}/cancel", ActVoucher, func(w http.ResponseWriter, r *http.Request) {
+		var in reasonIn
+		if decode(w, r, &in) {
+			reply(w, s.CancelVoucher(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+
+	// ── ٦.٣ فحص الأرقام (المالك) ──
+	rt.Handle("GET /api/v1/finance/checks", ActChecks, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Checks(r.Context())
+		list(w, err, v)
 	})
 
 	rt.Handle("GET /api/v1/finance/settings", ActSettings, func(w http.ResponseWriter, r *http.Request) {

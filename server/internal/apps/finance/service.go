@@ -12,19 +12,25 @@ import (
 
 	"alamani/internal/apps/audit"
 	_ "alamani/internal/apps/bookings" // الحجوزات المنجزة
+	"alamani/internal/apps/files"
 	"alamani/internal/apps/notifications"
 	_ "alamani/internal/apps/projects" // ٦.١ دفعات المشاريع المؤكدة بالإيراد
+	"alamani/internal/apps/workflow"
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"
 )
 
 type Service struct {
-	DB  *sql.DB
-	Now func() time.Time
+	DB    *sql.DB
+	WF    *workflow.Service
+	Files *files.Service
+	Now   func() time.Time
 }
 
-func New(db *sql.DB) *Service { return &Service{DB: db, Now: time.Now} }
+func New(db *sql.DB, wf *workflow.Service, fs *files.Service) *Service {
+	return &Service{DB: db, WF: wf, Files: fs, Now: time.Now}
+}
 
 type uerr = httpx.UserError
 

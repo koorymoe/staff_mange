@@ -16,7 +16,7 @@ func TestFinance(t *testing.T) {
 	var fs *finance.Service
 	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) {
 		notifications.Mount(rt, notifications.NewService(e.DB))
-		fs = finance.New(e.DB)
+		fs = finance.New(e.DB, nil, nil)
 		finance.Mount(rt, fs)
 	})
 	O, ctx := e.Owner, context.Background()

@@ -1,0 +1,66 @@
+package finance
+
+import (
+	"context"
+	"time"
+)
+
+// ═══ ٦.٣ «🔎 فحص الأرقام» — للمالك ═══
+
+type CheckItem struct {
+	Ref    string     `json:"ref"`    // رقم الحجز أو الفاتورة أو المشروع
+	Detail string     `json:"detail"` // شنو الغريب
+	Amount *int64     `json:"amount,omitempty"`
+	At     *time.Time `json:"at,omitempty"`
+}
+
+type CheckGroup struct {
+	Key   string      `json:"key"`
+	Title string      `json:"title"`
+	Items []CheckItem `json:"items"`
+}
+
+// Checks كل فحص سطر SQL واضح — الرقم يرجع لقاعدة. ١٠٠ لكل فحص.
+func (s *Service) Checks(ctx context.Context) ([]CheckGroup, error) {
+	checks := []struct{ key, title, sql string }{
+		{"done_no_invoice", "منجز بلا فاتورة (ورقه ما انسلّم)",
+			`SELECT b.code, 'منجز من ' || to_char(b.done_at AT TIME ZONE 'Asia/Baghdad', 'YYYY-MM-DD'), NULL::bigint, b.done_at
+			 FROM bookings b WHERE b.status = 'done' AND b.invoice_no IS NULL ORDER BY b.done_at LIMIT 100`},
+		{"duplicate_invoice", "رقم فاتورة مكرر على أكثر من حجز",
+			`SELECT lower(btrim(b.invoice_no)), string_agg(b.code, '، ' ORDER BY b.code), NULL::bigint, NULL::timestamptz
+			 FROM bookings b WHERE b.invoice_no IS NOT NULL GROUP BY 1 HAVING count(*) > 1 LIMIT 100`},
+		{"invoice_over_received", "الفاتورة أكبر من المستلم بأكثر من 10٪ (المعتمد العادي)",
+			`SELECT b.code, 'المتوقع ' || ba.expected || ' · المستلم ' || ba.received, ba.expected - ba.received, ba.approved_at
+			 FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id
+			 WHERE ba.status = 'approved' AND ba.kind = 'normal' AND ba.expected * 10 > ba.received * 11 ORDER BY ba.approved_at DESC LIMIT 100`},
+		{"no_crew", "حجز بفاتورة أو منجز بلا كادر",
+			`SELECT b.code, COALESCE('فاتورة ' || b.invoice_no, 'منجز'), NULL::bigint, b.done_at FROM bookings b
+			 WHERE (b.status = 'done' OR (b.status = 'closed' AND b.invoice_no IS NOT NULL))
+			   AND NOT EXISTS (SELECT 1 FROM booking_crew k WHERE k.booking_id = b.id AND k.removed_at IS NULL) LIMIT 100`},
+		{"cancelled_payments", "دفعات ملغية (آجل ومشاريع)",
+			`SELECT * FROM (
+			   SELECT b.code AS ref, 'دفعة آجل ملغية: ' || p.reason AS detail, p.amount AS amount, p.at AS at FROM credit_payments p JOIN credits c ON c.id = p.credit_id JOIN bookings b ON b.id = c.booking_id WHERE p.status = 'cancelled'
+			   UNION ALL
+			   SELECT pr.code, 'دفعة مشروع ملغية: ' || y.reason, y.amount, y.decided_at FROM project_payments y JOIN projects pr ON pr.id = y.project_id WHERE y.status = 'cancelled'
+			 ) x ORDER BY at DESC LIMIT 100`},
+	}
+	out := []CheckGroup{}
+	for _, c := range checks {
+		rows, err := s.DB.QueryContext(ctx, c.sql)
+		if err != nil {
+			return nil, err
+		}
+		g := CheckGroup{Key: c.key, Title: c.title, Items: []CheckItem{}}
+		for rows.Next() {
+			var it CheckItem
+			if err := rows.Scan(&it.Ref, &it.Detail, &it.Amount, &it.At); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			g.Items = append(g.Items, it)
+		}
+		rows.Close()
+		out = append(out, g)
+	}
+	return out, nil
+}
