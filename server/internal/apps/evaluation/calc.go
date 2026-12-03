@@ -255,6 +255,9 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 		if att == nil || att.Summary.Workdays == 0 {
 			return nil, "", nil
 		}
+		if c.excluded[acc]["attendance"] { // مراجعة 12-04 (ثانية): اعتراض الحضور المقبول = «كأنه ماكو بيانات» حضور — ما يضرب الزملاء
+			return pf(math.Max(0, 100-25*float64(n))), fmt.Sprintf("%d مشكلة ثبت غلطه بيها (الحضور طلع باعتراض)", n), nil
+		}
 		pres := float64(att.Summary.Present) / float64(att.Summary.Workdays)
 		return pf(math.Max(0, 100-25*float64(n)) * pres), fmt.Sprintf("%d مشكلة ثبت غلطه بيها · × حضوره %.0f٪", n, pres*100), nil
 	case "rating_leader":

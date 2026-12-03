@@ -311,4 +311,17 @@ func TestEvaluationCompute(t *testing.T) {
 	if f := factor(); f != 1 {
 		t.Errorf("TestRule_ت24_AcceptedAttendanceObjectionDropsFactor: %v", f)
 	}
+	// والزملاء ما ينضرب بالحضور (الفني: مشكلة وحدة ← 75 بلا ضرب)
+	if _, err := e.DB.Exec(`INSERT INTO eval_objections (month, account_id, item, reason, status, decided_by, decided_at) VALUES ($1, $2, 'attendance', 'الشبكة عطلانة', 'accepted', $3, now())`, m, tech, me); err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range e.Must(O, 200, "GET", "/api/v1/evaluation/results?month="+M, nil)["list"].([]any) {
+		if x := x.(map[string]any); x["accountId"] == tech {
+			for _, it := range x["items"].([]any) {
+				if it := it.(map[string]any); it["code"] == "colleagues" && it["score"] != 75.0 {
+					t.Errorf("TestRule_ت24_ObjectionUnscalesColleagues: %v", it)
+				}
+			}
+		}
+	}
 }
