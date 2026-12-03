@@ -43,7 +43,7 @@
 | الشغل | جداول القديم | المقترح |
 |---|---|---|
 | **السيارات (الأسطول)** | `Vehicle`، `VehicleBooking`، `VehicleLog`، `VehicleMission*`، `VehicleWash*`، `VehicleIncident*`، `VehiclePart`، `FuelCard`… (~20) | تطبيق `fleet` — بند «السيارات» بتقييم المخازن (20) ينتظره |
-| **اشتراكات الـGPS والتجديد** | `GpsCustomer`، `GpsRenewalRequest`، `GpsRenewalFollowUp`، `GpsSubscriptionPrice`، `GpsDeviceRequest`، `GpsMaintenanceRequest`، `SimCard` | تطبيق `gps` (اشتراكات وتجديد وأجهزة) — دخل مهم |
+| **اشتراكات الـGPS والتجديد** | `GpsCustomer`، `GpsRenewalRequest`، `GpsRenewalFollowUp`، `GpsSubscriptionPrice`، `GpsDeviceRequest`، `GpsMaintenanceRequest`، `SimCard` | تطبيق `gps` (اشتراكات وتجديد وأجهزة) — دخل مهم. **مسودة القواعد: `rules/GPS.md`** |
 | **الطاقة الشمسية** | `Solar*` (6) | تطبيق `solar` أو خدمة بالكتالوج ويا استمارة |
 | **عقود الصيانة** | `MaintenanceContract`، `MaintenanceDecision`، `ContractReminder`، `DeviceMaintenanceTicket` | جزء من الحجوزات (حجز دوري) أو تطبيق `maintenance` |
 | **التدريب** | `Training*` (~15)، `EmployeeTrainingAssignment` | تطبيق `training` |
