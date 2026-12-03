@@ -225,6 +225,22 @@ func TestApprovalPaths(t *testing.T) {
 		t.Errorf("موافقة هناء فوگ الحد ما انسجلت «فوگ الحد» (%d)", overSteps)
 	}
 
+	// ── 4ب) ت٤٧: سارة (مديرة الإدارة) تطلب على وحدة الكاميرات — «رئيس الوحدة» (علي) مرؤوسها، فما يوصله؛ يصعد فوگها ──
+	{
+		tx, _ := e.DB.BeginTx(ctx, nil)
+		one := int64(1)
+		rs, _, err := wf.Open(ctx, tx, core.Actor{Kind: core.Staff, ID: sara}, workflow.Start{Flow: "wftest.paths", SubjectType: "leave",
+			SubjectID: "l4b", UnitID: cam, Title: "إجازة سارة", Amount: &one, Path: "leave_default"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		tx.Commit()
+		if task(aliTok, rs) != nil || task(O, rs) == nil {
+			t.Errorf("TestRule_ت47_SeatClimbsAboveRequester (علي %v، المالك %v)", task(aliTok, rs) != nil, task(O, rs) != nil)
+		}
+		decide(aliTok, 404, rs, "approve", "", "TestRule_ت47_SeatClimbsAboveRequester (المرؤوس يوافق على طلب مديرته)")
+	}
+
 	// ── 5) كرسي ما موجود بالهيكل = للمالك وينسجل ──
 	v3 := e.Must(O, 201, "POST", "/api/v1/workflow/paths", map[string]any{"flow": "wftest.paths", "code": "acct", "nameAr": "مسار المحاسب",
 		"steps": []any{step("المحاسب", "kind", "kind", "accountant")}})["id"].(string)
