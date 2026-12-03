@@ -42,7 +42,7 @@
 ## ٣. بالقديم وماله تطبيق بالجديد بعد ⚠️ (يحتاج قرارك)
 | الشغل | جداول القديم | المقترح |
 |---|---|---|
-| **السيارات (الأسطول)** | `Vehicle`، `VehicleBooking`، `VehicleLog`، `VehicleMission*`، `VehicleWash*`، `VehicleIncident*`، `VehiclePart`، `FuelCard`… (~20) | تطبيق `fleet` — بند «السيارات» بتقييم المخازن (20) ينتظره |
+| **السيارات (الأسطول)** | `Vehicle`، `VehicleBooking`، `VehicleLog`، `VehicleMission*`، `VehicleWash*`، `VehicleIncident*`، `VehiclePart`، `FuelCard`… (~20) | تطبيق `fleet` — بند «السيارات» بتقييم المخازن (20) ينتظره. **مسودة القواعد: `rules/FLEET.md`** |
 | **اشتراكات الـGPS والتجديد** | `GpsCustomer`، `GpsRenewalRequest`، `GpsRenewalFollowUp`، `GpsSubscriptionPrice`، `GpsDeviceRequest`، `GpsMaintenanceRequest`، `SimCard` | تطبيق `gps` (اشتراكات وتجديد وأجهزة) — دخل مهم. **مسودة القواعد: `rules/GPS.md`** |
 | **الطاقة الشمسية** | `Solar*` (6) | تطبيق `solar` أو خدمة بالكتالوج ويا استمارة |
 | **عقود الصيانة** | `MaintenanceContract`، `MaintenanceDecision`، `ContractReminder`، `DeviceMaintenanceTicket` | جزء من الحجوزات (حجز دوري) أو تطبيق `maintenance` |
