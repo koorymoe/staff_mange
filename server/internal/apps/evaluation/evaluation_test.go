@@ -196,6 +196,8 @@ func TestEvaluationInputs(t *testing.T) {
 			t.Errorf("TestRule_5_3_TaskScore: تأخير %d = %v (المتوقع %v)", c.late, v, c.score)
 		}
 	}
+	own := e.Must(O, 201, "POST", "/api/v1/evaluation/team/tasks", map[string]any{"assigneeId": mgr, "title": "تقرير الوحدة", "dueOn": apptest.Day(0)})["id"].(string)
+	e.Expect(mgrTok, 400, "POST", "/api/v1/evaluation/team/tasks/"+own+"/cancel", map[string]any{"reason": "ما لحگت"}, "TestRule_5_3_NoSelfCancel (مهمته ما يلغيها)")
 	t2 := task(tech, apptest.Day(3), 201, "مهمة ثانية")
 	e.Expect(mgrTok, 400, "POST", "/api/v1/evaluation/team/tasks/"+t2+"/cancel", map[string]any{}, "الإلغاء بسبب")
 	e.Must(mgrTok, 200, "POST", "/api/v1/evaluation/team/tasks/"+t2+"/cancel", map[string]any{"reason": "انلغى الجرد"})
@@ -214,6 +216,10 @@ func TestEvaluationInputs(t *testing.T) {
 	if fault != lead {
 		t.Errorf("TestRule_0_12_OnlyAtFault: %s", fault)
 	}
+	p3 := e.Must(techTok, 201, "POST", "/api/v1/me/evaluation/problems", map[string]any{"partyA": tech, "partyB": seller, "description": "خلاف ويا البياع على الموعد"})["id"].(string)
+	e.Expect(mgrTok, 400, "POST", "/api/v1/evaluation/confirm/problems/"+p3, map[string]any{"atFault": seller, "note": "البياع غلطان"}, "TestRule_0_12_JudgeOnlyInScope (البياع برّا وحدته)")
+	e.Expect(mgrTok, 400, "POST", "/api/v1/evaluation/confirm/problems/"+p3, map[string]any{"atFault": "", "note": "ماحد غلطان"}, "«ماحد» يحتاج الطرفين بنطاقه")
+	e.Must(mgrTok, 200, "POST", "/api/v1/evaluation/confirm/problems/"+p3, map[string]any{"atFault": tech, "note": "الفني غلطان"})
 	p2 := e.Must(techTok, 201, "POST", "/api/v1/me/evaluation/problems", map[string]any{"partyA": mgr, "partyB": lead, "description": "خلاف على توزيع الشغل"})["id"].(string)
 	e.Expect(mgrTok, 400, "POST", "/api/v1/evaluation/confirm/problems/"+p2, map[string]any{"atFault": lead, "note": "حكم"}, "TestRule_0_12_PartyCannotJudge")
 

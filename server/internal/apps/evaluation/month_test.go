@@ -144,4 +144,18 @@ func TestEvaluationMonth(t *testing.T) {
 	if mi := e.Must(techTok, 200, "GET", "/api/v1/me/evaluation/month?month="+M, nil); mi["status"] != "locked" {
 		t.Errorf("حالة الشهر: %v", mi)
 	}
+
+	// مراجعة 12-04: شهر أقدم بقى مفتوح (اعتراض معلّق لحد ما فات الشهر اللي بعده) ينقفل بعدين — مو يبقى للأبد
+	old := m.AddDate(0, -1, 0)
+	if _, err := e.DB.Exec(`INSERT INTO eval_months (month, deadline) VALUES ($1, $3), ($2, $3)`, old, old.AddDate(0, -1, 0), bg(m, 4, 0)); err != nil {
+		t.Fatal(err)
+	}
+	if _, lk, err := svc.MonthSweep(ctx); err != nil || !lk {
+		t.Errorf("TestRule_ت25_OlderMonthLocks: %v %v", lk, err)
+	}
+	var n int
+	e.DB.QueryRow(`SELECT count(*) FROM eval_months WHERE month < $1 AND status = 'locked'`, m).Scan(&n)
+	if n != 2 {
+		t.Errorf("TestRule_ت25_OlderMonthLocks (الشهرين الأقدم سوة): %d", n)
+	}
 }

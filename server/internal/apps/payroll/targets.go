@@ -597,6 +597,9 @@ func (s *Service) MyTarget(ctx context.Context, by core.Actor, month string) (My
 			out.Mine, out.Earner, out.Rank = &mine, true, i+1
 		}
 	}
+	if len(ts.Earners) < 3 { // فريق صغير: النسبة الكلية ونسب الزملاء تكشف مبالغهم (٧.١٥ «بلا مبالغ»)
+		out.TeamPct, out.Pcts = 0, []float64{}
+	}
 	return out, nil
 }
 

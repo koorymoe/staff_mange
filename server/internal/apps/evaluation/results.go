@@ -40,14 +40,26 @@ func (s *Service) MyScore(ctx context.Context, by core.Actor, month string) (Res
 }
 
 // Results (٠.٨) المدير: موظفين وحداته · بنطاق عام: الكل.
-func (s *Service) Results(ctx context.Context, sc core.Scope, month string) ([]Result, error) {
+func (s *Service) Results(ctx context.Context, by core.Actor, sc core.Scope, month string) ([]Result, error) {
 	m, err := s.monthOr(month)
 	if err != nil {
 		return nil, err
 	}
 	rs, err := s.Compute(ctx, m)
-	if err != nil || sc.All {
-		return rs, err
+	if err != nil {
+		return nil, err
+	}
+	if !by.IsOwner { // ٧.١ الهدف مشتق من الراتب — المبالغ للمالك بس؛ المدير يشوف النسبة وأثرها
+		for i := range rs {
+			if mo := rs[i].Money; mo != nil {
+				c := *mo
+				c.Target, c.Brought = 0, 0
+				rs[i].Money = &c
+			}
+		}
+	}
+	if sc.All {
+		return rs, nil
 	}
 	in := map[string]bool{}
 	rows, err := s.DB.QueryContext(ctx, `SELECT account_id FROM org_effective_assignments($1) WHERE unit_id = ANY($2::uuid[])`, s.today(), pq.Array(sc.UnitIDs()))

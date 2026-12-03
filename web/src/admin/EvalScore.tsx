@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
+import { useSession } from '../lib/session'
 import { ErrorBox, Loading, Modal, PageHead, fmtDateTime, today } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
@@ -37,7 +38,7 @@ export function ScoreCard({ r, onObject }: { r: Result; onObject?: (item: Item) 
         <li>ملاحظات التحسين: <b>{r.notesScore}</b> × 20٪ {r.notes.length > 0 && <ul>{r.notes.map((n, i) => <li key={i}>{n.text} (−{n.minus})</li>)}</ul>}</li>
         <li>= <b>{r.base ?? '—'}</b></li>
         {r.attendanceFactor < 1 && <li>الدوام {r.attendancePct}٪ (تحت 80٪) ← × {Math.round(r.attendanceFactor * 100) / 100}</li>}
-        {r.money && <li>الفلوس: دخّل {money(r.money.brought)} من هدف {money(r.money.target)} ({r.money.ratio}٪) {r.money.grace ? '— أول 7 أيام: تنعرض بس' : r.money.factor < 1 ? '← × ' + Math.round(r.money.factor * 100) / 100 : r.money.bonus > 0 ? '← +' + r.money.bonus : ''}</li>}
+        {r.money && <li>الفلوس: {r.money.target > 0 ? <>دخّل {money(r.money.brought)} من هدف {money(r.money.target)} </> : 'من الهدف '}({r.money.ratio}٪) {r.money.grace ? '— أول 7 أيام: تنعرض بس' : r.money.factor < 1 ? '← × ' + Math.round(r.money.factor * 100) / 100 : r.money.bonus > 0 ? '← +' + r.money.bonus : ''}</li>}
         {r.extra > 0 && <li>شغل إضافي +{r.extra}</li>}
         <li>النهائي: <b>{r.final ?? '—'}</b></li>
       </ol>
@@ -51,6 +52,12 @@ type Objection = { id: string; month: string; item: string; itemAr: string; reas
 const OBJ: Record<string, [string, string]> = { pending: ['ينتظر المدير', 'warn'], accepted: ['انقبل — البند طلع', 'ok'], rejected: ['انرفض', 'danger'] }
 
 export function MyScore() {
+  const s = useSession()
+  if (s.me.isOwner) return <><PageHead title="تقييمي" /><div className="card hint">👑 المالك ما ينقيّم (القواعد ٠.٩) — شوف «تقييمات الوحدة».</div></>
+  return <MyScoreInner />
+}
+
+function MyScoreInner() {
   const q = new URLSearchParams(location.search).get('month')
   const [month, setMonth] = useState(q ?? today().slice(0, 7))
   const d = useLoad(() => api<Result>('/me/evaluation/score?month=' + month), [month])

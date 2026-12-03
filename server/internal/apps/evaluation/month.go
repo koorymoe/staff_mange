@@ -108,14 +108,37 @@ func (s *Service) MonthSweep(ctx context.Context) (opened, locked bool, err erro
 		}
 		return true, false, nil
 	}
-	if mi.Status != "objections" || s.now().Before(*mi.Deadline) || mi.Pending > 0 {
-		return false, false, nil // ت٢٥ ينقفل بعد المهلة وبس إذا انحسمت كل الاعتراضات
-	}
-	rs, err := s.compute(ctx, prev)
+	// ت٢٥ أي شهر فاتت مهلته وانحسمت كل اعتراضاته ينقفل — مو بس اللي فات (اعتراض معلّق من شهر قبل ما يخلّيه مفتوح للأبد)
+	rows, err := s.DB.QueryContext(ctx, `SELECT e.month FROM eval_months e WHERE e.status = 'objections' AND e.deadline <= $1
+		AND NOT EXISTS (SELECT 1 FROM eval_objections o WHERE o.month = e.month AND o.status = 'pending') ORDER BY e.month`, s.now())
 	if err != nil {
 		return false, false, err
 	}
-	err = s.tx(ctx, func(tx *sql.Tx) error {
+	var due []time.Time
+	for rows.Next() {
+		var m time.Time
+		if err := rows.Scan(&m); err != nil {
+			rows.Close()
+			return false, false, err
+		}
+		due = append(due, m)
+	}
+	rows.Close()
+	for _, m := range due {
+		if err := s.lockMonth(ctx, m); err != nil {
+			return false, locked, err
+		}
+		locked = true
+	}
+	return false, locked, nil
+}
+
+func (s *Service) lockMonth(ctx context.Context, prev time.Time) error {
+	rs, err := s.compute(ctx, prev)
+	if err != nil {
+		return err
+	}
+	return s.tx(ctx, func(tx *sql.Tx) error {
 		for _, r := range rs {
 			raw, err := json.Marshal(r)
 			if err != nil {
@@ -125,10 +148,9 @@ func (s *Service) MonthSweep(ctx context.Context) (opened, locked bool, err erro
 				return err
 			}
 		}
-		_, err := tx.ExecContext(ctx, `UPDATE eval_months SET status = 'locked', locked_at = now() WHERE month = $1`, prev)
+		_, err := tx.ExecContext(ctx, `UPDATE eval_months SET status = 'locked', locked_at = now() WHERE month = $1 AND status = 'objections'`, prev)
 		return err
 	})
-	return false, err == nil, err
 }
 
 type Objection struct {

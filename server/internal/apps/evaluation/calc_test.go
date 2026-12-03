@@ -7,6 +7,7 @@ import (
 
 	"alamani/internal/apps/attendance"
 	"alamani/internal/apps/evaluation"
+	"alamani/internal/apps/payroll"
 	"alamani/internal/apptest"
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
@@ -211,6 +212,30 @@ func TestEvaluationCompute(t *testing.T) {
 			}
 		}
 	}
+	// مراجعة 12-04: الهدف مشتق من الراتب — المدير يشوف النسبة بس، والمالك المبالغ
+	svc.Pay = payroll.New(e.DB, nil)
+	if _, err := e.DB.Exec(`INSERT INTO payroll_salaries (account_id, amount, valid_from, reason, created_by) VALUES ($1, 900000, $2, 'تعيين', $3)`, tech, m, me); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.DB.Exec(`INSERT INTO payroll_profiles (account_id, kind, updated_by) VALUES ($1, 'earner', $2)`, tech, me); err != nil {
+		t.Fatal(err)
+	}
+	money := func(tok string) map[string]any {
+		for _, x := range e.Must(tok, 200, "GET", "/api/v1/evaluation/results?month="+M, nil)["list"].([]any) {
+			if x := x.(map[string]any); x["accountId"] == tech {
+				mo, _ := x["money"].(map[string]any)
+				return mo
+			}
+		}
+		return nil
+	}
+	if mo := money(O); mo == nil || mo["target"].(float64) <= 0 {
+		t.Fatalf("المالك يشوف الهدف: %v", mo)
+	}
+	if mo := money(bossTok); mo == nil || mo["target"].(float64) != 0 || mo["brought"].(float64) != 0 {
+		t.Errorf("TestRule_7_1_NoSalaryToManager (المدير ما يشوف مبلغ الهدف): %v", mo)
+	}
+	svc.Pay = nil
 	if _, err := e.DB.Exec(`UPDATE eval_weights SET weight = 1`); err == nil {
 		t.Error("الأوزان ما تتعدل")
 	}

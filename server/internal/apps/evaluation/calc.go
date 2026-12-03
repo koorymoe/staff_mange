@@ -380,7 +380,7 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 		return ratio(n, d), fmt.Sprintf("%.0f من %.0f شكوى (الفريق كله)", n, d), nil
 	case "requests": // ت١٤
 		n, d, err := c.one(ctx, `SELECT count(*) FILTER (WHERE priced_at <= created_at + interval '24 hours'), count(*) FROM material_requests
-			WHERE created_at >= $1 AND created_at < $2 AND (priced_at IS NOT NULL OR created_at + interval '24 hours' <= $3)`, c.from, c.to, c.upto)
+			WHERE created_at >= $1 AND created_at < $2 AND (priced_at IS NOT NULL OR (created_at + interval '24 hours' <= $3 AND status NOT IN ('withdrawn','rejected')))`, c.from, c.to, c.upto)
 		if err != nil {
 			return nil, "", err
 		}
@@ -410,7 +410,9 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 		}
 		n2, d2, err := c.one(ctx, `SELECT count(*) FILTER (WHERE decided_at <= created_at + interval '48 hours'), count(*) FROM (
 			SELECT decided_at, created_at FROM eval_ratings WHERE decided_by::text = $1 AND decided_at >= $2 AND decided_at < $3
-			UNION ALL SELECT decided_at, created_at FROM eval_problems WHERE decided_by::text = $1 AND decided_at >= $2 AND decided_at < $3) x`, acc, c.from, c.to)
+			UNION ALL SELECT decided_at, created_at FROM eval_problems WHERE decided_by::text = $1 AND decided_at >= $2 AND decided_at < $3
+			UNION ALL SELECT decided_at, created_at FROM eval_objections WHERE decided_by::text = $1 AND decided_at >= $2 AND decided_at < $3
+			UNION ALL SELECT decided_at, created_at FROM eval_late_excuses WHERE decided_by::text = $1 AND decided_at >= $2 AND decided_at < $3) x`, acc, c.from, c.to)
 		if err != nil {
 			return nil, "", err
 		}
@@ -581,6 +583,22 @@ func (s *Service) compute(ctx context.Context, m time.Time) ([]Result, error) {
 		for _, t := range ts.Earners {
 			targets[t.AccountID] = [2]int64{t.Target, t.Brought}
 		}
+		// ٤.١ البيّاع: اللي دخّله = المستلم من الحجوزات اللي سجّلها (مو حصة كادر)
+		for _, p := range people {
+			t, ok := targets[p.AccountID]
+			if !ok || p.Group != "sales" {
+				continue
+			}
+			var b int64
+			if err := s.DB.QueryRowContext(ctx, `SELECT COALESCE((SELECT sum(a.received) FROM booking_audits a JOIN bookings k ON k.id = a.booking_id
+				WHERE k.created_by::text = $1 AND a.status = 'approved' AND a.approved_at >= $2 AND a.approved_at < $3), 0)
+				+ COALESCE((SELECT sum(p.amount) FROM credit_payments p JOIN credits c ON c.id = p.credit_id JOIN bookings k ON k.id = c.booking_id
+				WHERE k.created_by::text = $1 AND p.status = 'active' AND p.paid_on >= $4::date AND p.paid_on < $5::date), 0)`,
+				p.AccountID, c.from, c.to, c.from.Format("2006-01-02"), c.to.Format("2006-01-02")).Scan(&b); err != nil {
+				return nil, err
+			}
+			targets[p.AccountID] = [2]int64{t[0], b}
+		}
 	}
 	for i := range people {
 		if err := c.score(ctx, &people[i], ws[people[i].Group], targets); err != nil {
@@ -610,7 +628,7 @@ func (s *Service) compute(ctx context.Context, m time.Time) ([]Result, error) {
 					n++
 				}
 			}
-			if n > 0 {
+			if n > 0 && !c.excluded[r.AccountID]["unit_avg"] {
 				r.Items[j].Score, r.Items[j].Evidence = pf(sum/float64(n)), fmt.Sprintf("معدّل %d موظف بوحداته", n)
 				if err := c.finish(ctx, r, targets); err != nil {
 					return nil, err
@@ -683,7 +701,7 @@ func (c *calc) score(ctx context.Context, r *Result, ws []Item, targets map[stri
 	if err := c.s.DB.QueryRowContext(ctx, `SELECT sum(points) FROM eval_extra_work WHERE account_id::text = $1 AND month = $2`, r.AccountID, c.m).Scan(&extra); err != nil {
 		return err
 	}
-	r.Extra = int(extra.Int64)
+	r.Extra = int(min(5, extra.Int64)) // ٠.١١ لحد +5 حتى لو طلبين سوة عبروه
 	return c.finish(ctx, r, targets)
 }
 

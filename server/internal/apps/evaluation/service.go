@@ -554,8 +554,12 @@ func (s *Service) CancelTask(ctx context.Context, by core.Actor, sc core.Scope, 
 		return err
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
-		if _, _, err := s.taskInScope(ctx, tx, sc, id); err != nil {
+		assignee, _, err := s.taskInScope(ctx, tx, sc, id)
+		if err != nil {
 			return err
+		}
+		if assignee == by.ID {
+			return uerr{Msg: "مهمتك ما تلغيها انت"}
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE eval_tasks SET status = 'cancelled', cancel_reason = $2 WHERE id::text = $1`, id, reason); err != nil {
 			return err
@@ -609,6 +613,19 @@ func (s *Service) DecideProblem(ctx context.Context, by core.Actor, sc core.Scop
 		}
 		if s.covers(ctx, tx, sc, a) != nil && s.covers(ctx, tx, sc, b) != nil {
 			return httpx.NotFound{Msg: "ماكو مشكلة تنتظر بهالرقم"}
+		}
+		// يحكم على الغلطان بس إذا هو بنطاقه — و«ماحد غلطان» يحتاج الطرفين بنطاقه
+		blame := []string{atFault}
+		if atFault == "" {
+			blame = []string{a, b}
+		}
+		for _, p := range blame {
+			if p != "" && p != a && p != b {
+				continue // يرفضه الفحص اللي بعده
+			}
+			if err := s.covers(ctx, tx, sc, p); err != nil {
+				return uerr{Msg: "الحكم على موظف برّا وحداتك — يحكم بيها مسؤوله"}
+			}
 		}
 		if by.ID == a || by.ID == b {
 			return uerr{Msg: "انت طرف بالمشكلة — يحكم بيها غيرك"}

@@ -394,6 +394,14 @@ func (s *Service) Lock(ctx context.Context, by core.Actor, month string) error {
 		if st == "locked" {
 			return uerr{Msg: "الكشف مقفول من قبل"}
 		}
+		// بالترتيب: قسط السلفة ينحسب من الكشوف المقفولة اللي قبله — كشف أقدم مفتوح = يگدر ينخصم أكثر من السلفة
+		var older sql.NullTime
+		if err := tx.QueryRowContext(ctx, `SELECT max(month) FROM payroll_runs WHERE month < $1 AND status = 'draft'`, m).Scan(&older); err != nil {
+			return err
+		}
+		if older.Valid {
+			return uerr{Msg: "اعتمد كشف " + fmtMonth(older.Time) + " أول (الكشوف تنقفل بالترتيب)"}
+		}
 		saved, err := s.savedSlips(ctx, id)
 		if err != nil {
 			return err
@@ -482,6 +490,10 @@ func (s *Service) AddAdjustment(ctx context.Context, by core.Actor, in Adjustmen
 	}
 	var id string
 	err = s.tx(ctx, func(tx *sql.Tx) error {
+		// يستنى أي اعتماد شغال لنفس الشهر (Lock ماسك الكشف FOR UPDATE) — بعده الـtrigger يشوف «مقفول» ويرفض
+		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM payroll_runs WHERE month = $1 FOR SHARE`, m); err != nil {
+			return err
+		}
 		if err := tx.QueryRowContext(ctx, `INSERT INTO payroll_adjustments (account_id, month, kind, amount, ref_month, reason, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
 			in.AccountID, m, in.Kind, in.Amount, ref, in.Reason, by.ID).Scan(&id); err != nil {
 			return err

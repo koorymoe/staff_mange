@@ -201,7 +201,7 @@ func Mount(rt *core.Router, s *Service) {
 		reply(w, err, 200, v)
 	})
 	rt.Handle("GET /api/v1/evaluation/results", ActView, func(w http.ResponseWriter, r *http.Request) {
-		v, err := s.Results(r.Context(), core.ScopeOf(r), r.URL.Query().Get("month"))
+		v, err := s.Results(r.Context(), actor(r), core.ScopeOf(r), r.URL.Query().Get("month"))
 		list(w, err, v)
 	})
 	rt.Handle("GET /api/v1/evaluation/weights", ActWeights, func(w http.ResponseWriter, r *http.Request) {

@@ -184,6 +184,15 @@ func TestPayroll(t *testing.T) {
 	add(ali, M1, "bonus", 10000, "", 201, "مكافأة متأخرة")
 	e.Expect(O, 400, "POST", "/api/v1/payroll/runs/"+M1+"/lock", nil, "TestRule_7_3_LockStale")
 	e.Must(O, 200, "POST", "/api/v1/payroll/runs/"+M1+"/draft", nil)
+	// مراجعة 12-04: كشف أقدم بعده مسودة ← ما ينقفل اللي بعده (قسط السلفة ينحسب من المقفول)
+	m0 := m1.AddDate(0, -1, 0)
+	if _, err := e.DB.Exec(`INSERT INTO payroll_runs (month) VALUES ($1)`, m0); err != nil {
+		t.Fatal(err)
+	}
+	e.Expect(O, 400, "POST", "/api/v1/payroll/runs/"+M1+"/lock", nil, "TestRule_7_3_LockInOrder")
+	if _, err := e.DB.Exec(`UPDATE payroll_runs SET status = 'locked', locked_at = now(), locked_by = (SELECT id FROM accounts WHERE is_owner LIMIT 1) WHERE month = $1`, m0); err != nil {
+		t.Fatal(err)
+	}
 	e.Must(O, 200, "POST", "/api/v1/payroll/runs/"+M1+"/lock", nil)
 	my := e.Must(aliTok, 200, "GET", "/api/v1/me/salary", nil)
 	if s := my["slips"].([]any); len(s) != 1 || s[0].(map[string]any)["slip"].(map[string]any)["net"].(float64) != 660000 {
