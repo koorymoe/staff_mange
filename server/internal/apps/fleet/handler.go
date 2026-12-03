@@ -1,7 +1,6 @@
 package fleet
 
 import (
-	"fmt"
 	"net/http"
 	"strconv"
 
@@ -44,8 +43,14 @@ func Mount(rt *core.Router, s *Service) {
 			}
 			defer f.Close()
 			in := LogIn{VehicleID: r.FormValue("vehicleId"), Kind: "fuel", Station: r.FormValue("station"), ReceiptNo: r.FormValue("receiptNo"), Note: r.FormValue("note")}
-			fmt.Sscan(r.FormValue("cost"), &in.Cost)
-			fmt.Sscan(r.FormValue("liters"), &in.Liters)
+			// مراجعة 12-04: قراءة صارمة — «40,000» چانت تنقرا 40 بصمت
+			c, err1 := strconv.ParseInt(r.FormValue("cost"), 10, 64)
+			l, err2 := strconv.ParseFloat(r.FormValue("liters"), 64)
+			if err1 != nil || err2 != nil {
+				httpx.Error(w, 400, "المبلغ واللترات أرقام (بلا فواصل)")
+				return
+			}
+			in.Cost, in.Liters = c, l
 			if v := r.FormValue("odometer"); v != "" {
 				n, err := strconv.Atoi(v)
 				if err != nil {
@@ -62,9 +67,13 @@ func Mount(rt *core.Router, s *Service) {
 	// ── الموظف (fleet.use): مشاويره ووقوده ──
 	rt.Handle("GET /api/v1/fleet/available", ActUse, func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.Vehicles(r.Context(), false)
-		if err == nil { // للموظف: الاسم والرقم والعداد وإذا مشغولة/صيانتها فايتة بس
+		if err == nil { // للموظف: الاسم والرقم والعداد وإذا مشغولة/صيانتها فايتة بس — مو منو سايقها
+			busy := "مشغولة"
 			for i := range v {
 				v[i].Alerts, v[i].Rated = nil, nil
+				if v[i].OnTrip != nil {
+					v[i].OnTrip = &busy
+				}
 			}
 		}
 		reply(w, err, 200, list(v))
@@ -132,6 +141,21 @@ func Mount(rt *core.Router, s *Service) {
 	rt.Handle("GET /api/v1/fleet/drivers", ActManage, func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.Drivers(r.Context())
 		reply(w, err, 200, list(v))
+	})
+	rt.Handle("POST /api/v1/fleet/trips/{id}/cancel", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		var in reasonIn
+		if decode(w, r, &in) {
+			reply(w, s.CancelTrip(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/fleet/vehicles/{id}/odometer", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Odometer int    `json:"odometer"`
+			Reason   string `json:"reason"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.SetOdometer(r.Context(), actor(r), r.PathValue("id"), in.Odometer, in.Reason), 200, ok)
+		}
 	})
 	rt.Handle("POST /api/v1/fleet/trips/{id}/end", ActManage, func(w http.ResponseWriter, r *http.Request) {
 		var in endIn

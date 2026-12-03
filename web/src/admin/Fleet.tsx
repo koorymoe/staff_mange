@@ -22,7 +22,7 @@ function Tabs({ tabs, tab, setTab }: { tabs: [string, string][]; tab: string; se
   return <div className="row" role="tablist" style={{ marginBottom: 8 }}>{tabs.map(([k, v]) => <button key={k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>)}</div>
 }
 
-function TripTable({ list, onEnd }: { list: Trip[]; onEnd?: (t: Trip) => void }) {
+function TripTable({ list, onEnd, onCancel }: { list: Trip[]; onEnd?: (t: Trip) => void; onCancel?: (t: Trip) => void }) {
   return (
     <div className="table-wrap"><table className="table">
       <thead><tr><th>المشوار</th><th>السيارة</th><th>السوّاق</th><th>الغرض والوجهة</th><th>العداد</th><th>المسافة</th><th>البداية</th>{onEnd && <th></th>}</tr></thead>
@@ -32,9 +32,10 @@ function TripTable({ list, onEnd }: { list: Trip[]; onEnd?: (t: Trip) => void })
           <td>{t.vehicle}<div className="hint">{t.plate}</div></td><td>{t.driver}</td>
           <td>{t.purpose}<div className="hint">{t.destination}</div></td>
           <td dir="ltr">{t.startKm}{t.endKm != null && ' → ' + t.endKm}</td>
-          <td>{t.distance != null ? km(t.distance) : <span className="badge warn">مفتوح</span>}</td>
+          <td>{t.status === 'cancelled' ? <span className="badge">ملغي</span> : t.distance != null ? km(t.distance) : <span className="badge warn">مفتوح</span>}</td>
           <td>{fmtDateTime(t.startedAt)}</td>
-          {onEnd && <td>{t.status === 'open' && <button className="btn sm primary" onClick={() => onEnd(t)}>إنهاء</button>}</td>}
+          {onEnd && <td className="row">{t.status === 'open' && <button className="btn sm primary" onClick={() => onEnd(t)}>إنهاء</button>}
+            {t.status === 'open' && onCancel && <button className="btn sm ghost" onClick={() => onCancel(t)}>إلغاء</button>}</td>}
         </tr>
       ))}</tbody>
     </table></div>
@@ -155,6 +156,13 @@ function VehiclesTab({ manage }: { manage: boolean }) {
   const d = useLoad(() => api<{ list: Vehicle[] }>('/fleet/vehicles' + (all ? '?all=1' : '')), [all])
   const [form, setForm] = useState<'' | 'add' | Vehicle>('')
   const [doc, setDoc] = useState<Vehicle | null>(null)
+  const fixOdo = async (v: Vehicle) => {
+    const val = await askInput('تصحيح عداد ' + v.name + ' (هسه ' + v.odometer + ')', 'العداد الصحيح', 1)
+    if (!val) return
+    const reason = await askInput('سبب التصحيح', 'السبب (ينسجل)')
+    if (!reason) return
+    try { await post('/fleet/vehicles/' + v.id + '/odometer', { odometer: Number(val), reason }); toast('انصحح'); d.reload() } catch (e) { toast(errMsg(e), true) }
+  }
   const stop = async (v: Vehicle) => {
     const reason = await askInput('إيقاف ' + v.name, 'السبب (ما تنحذف)')
     if (!reason) return
@@ -180,6 +188,7 @@ function VehiclesTab({ manage }: { manage: boolean }) {
               {manage && <td className="row">{v.active && <>
                 <button className="btn sm" onClick={() => setDoc(v)}>ورقة</button>
                 <button className="btn sm" onClick={() => setForm(v)}>تعديل</button>
+                <button className="btn sm" onClick={() => fixOdo(v)}>العداد</button>
                 <button className="btn sm ghost" onClick={() => stop(v)}>إيقاف</button>
               </>}</td>}
             </tr>
@@ -258,7 +267,12 @@ function TripsTab({ manage }: { manage: boolean }) {
       </div>
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> :
-        <TripTable list={d.data.list} onEnd={manage ? (t) => endTrip('/fleet/trips/' + t.id + '/end', t, d.reload) : undefined} />}
+        <TripTable list={d.data.list} onEnd={manage ? (t) => endTrip('/fleet/trips/' + t.id + '/end', t, d.reload) : undefined}
+          onCancel={manage ? async (t) => {
+            const reason = await askInput('إلغاء ' + t.code, 'السبب (المشوار انفتح غلط)')
+            if (!reason) return
+            try { await post('/fleet/trips/' + t.id + '/cancel', { reason }); toast('انلغى'); d.reload() } catch (e) { toast(errMsg(e), true) }
+          } : undefined} />}
       {form && <TripForm path="/fleet/trips" manager onClose={() => setForm(false)} onDone={d.reload} />}
     </>
   )

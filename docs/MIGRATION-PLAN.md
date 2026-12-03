@@ -42,8 +42,8 @@
 ## ٣. بالقديم وماله تطبيق بالجديد بعد ⚠️ (يحتاج قرارك)
 | الشغل | جداول القديم | المقترح |
 |---|---|---|
-| **السيارات (الأسطول)** | `Vehicle`، `VehicleBooking`، `VehicleLog`، `VehicleMission*`، `VehicleWash*`، `VehicleIncident*`، `VehiclePart`، `FuelCard`… (~20) | تطبيق `fleet` — بند «السيارات» بتقييم المخازن (20) ينتظره. **مسودة القواعد: `rules/FLEET.md`** |
-| **اشتراكات الـGPS والتجديد** | `GpsCustomer`، `GpsRenewalRequest`، `GpsRenewalFollowUp`، `GpsSubscriptionPrice`، `GpsDeviceRequest`، `GpsMaintenanceRequest`، `SimCard` | تطبيق `gps` (اشتراكات وتجديد وأجهزة) — دخل مهم. **مسودة القواعد: `rules/GPS.md`** |
+| **السيارات (الأسطول)** | `Vehicle`، `VehicleBooking`، `VehicleLog`، `VehicleMission*`، `VehicleWash*`، `VehicleIncident*`، `VehiclePart`، `FuelCard`… (~20) | ✅ **المرحلة أ انبنت (12-04، ت٣٤)**: السيارات والورق والمشاوير والوقود والصيانة والتقييم اليومي، وبند التقييم صار يقرا منها. ⏸️ ب: الحجز، الأعطال، القطع، الغسل، البطاقات — `rules/FLEET.md` |
+| **اشتراكات الـGPS والتجديد** | `GpsCustomer`، `GpsRenewalRequest`، `GpsRenewalFollowUp`، `GpsSubscriptionPrice`، `GpsDeviceRequest`، `GpsMaintenanceRequest`، `SimCard` | ✅ **المرحلة أ انبنت (12-04، ت٣٣)**: البيع والشرائح والتجديد بسعر بتاريخ ومتابعة المنتهي والصيانة. ⏸️ ربط التجديد بالإيراد (قرارك) والمستمسكات — `rules/GPS.md` |
 | **الطاقة الشمسية** | `Solar*` (6) | تطبيق `solar` أو خدمة بالكتالوج ويا استمارة |
 | **عقود الصيانة** | `MaintenanceContract`، `MaintenanceDecision`، `ContractReminder`، `DeviceMaintenanceTicket` | جزء من الحجوزات (حجز دوري) أو تطبيق `maintenance` |
 | **التدريب** | `Training*` (~15)، `EmployeeTrainingAssignment` | تطبيق `training` |
@@ -56,7 +56,7 @@
 | **مركز القيادة** | `CmdProject`، `CmdProjectLog` | `PLAN.md` ز٢ — آخر شي |
 
 ## ٤. أسئلة لدازاي
-1. القسم ٣: أي تطبيقات نبني **قبل التحويل** (المقترح: الأسطول والـGPS لأنهن شغل يومي ودخل) وأيها بعده؟
+1. القسم ٣: الأسطول والـGPS **انبنت مرحلتهن الأولى** (بالنيابة — راجعهن). الباقي (الشمسية، عقود الصيانة، التدريب، أصول الـIT، التصميم، الإعلام، الخطط، رسائل الموظف) — أيها قبل التحويل؟
 2. التاريخ: الحجوزات والفلوس المسكّرة — ننقل **كلها** لو **آخر سنة** والباقي يبقى بالقديم للقراءة؟
 3. كلمات السر: كل موظف يعيّن من جديد (المقترح — أأمن) لو ننقل الحالية؟
 

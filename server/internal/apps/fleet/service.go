@@ -161,6 +161,9 @@ func (s *Service) DeactivateVehicle(ctx context.Context, by core.Actor, id, reas
 		return uerr{Msg: "سبب الإيقاف إجباري"}
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM fleet_vehicles WHERE id::text = $1 FOR UPDATE`, id); err != nil { // مراجعة 12-04: ويا بدء المشوار
+			return err
+		}
 		var busy bool
 		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM fleet_missions WHERE vehicle_id::text = $1 AND status = 'open')`, id).Scan(&busy); err != nil {
 			return err
@@ -238,7 +241,9 @@ func (s *Service) alerts(ctx context.Context, x interface {
 	today := s.today()
 	out := []Alert{}
 	overdue := false
-	rows, err := x.QueryContext(ctx, `SELECT DISTINCT ON (kind) id, kind, label, expires_on FROM fleet_documents WHERE vehicle_id::text = $1 ORDER BY kind, at DESC`, vehicle)
+	// مراجعة 12-04: «غيرها» كل اسم بروحه، والحالية = الأبعد انتهاءً (مو آخر وحدة انكتبت)
+	rows, err := x.QueryContext(ctx, `SELECT DISTINCT ON (kind, CASE WHEN kind = 'other' THEN COALESCE(label, '') ELSE '' END) id, kind, label, expires_on
+		FROM fleet_documents WHERE vehicle_id::text = $1 ORDER BY kind, CASE WHEN kind = 'other' THEN COALESCE(label, '') ELSE '' END, expires_on DESC, at DESC`, vehicle)
 	if err != nil {
 		return nil, false, err
 	}
@@ -256,9 +261,9 @@ func (s *Service) alerts(ctx context.Context, x interface {
 		}
 		switch days := int(exp.Sub(today).Hours() / 24); {
 		case days < 0:
-			out = append(out, Alert{"danger", name + " منتهية من " + clock.Format(exp), "doc:" + id})
+			out = append(out, Alert{"danger", name + " منتهية من " + clock.Format(exp), "docexp:" + id})
 		case days <= 30:
-			out = append(out, Alert{"warn", fmt.Sprintf("%s تنتهي بعد %d يوم", name, days), "doc:" + id})
+			out = append(out, Alert{"warn", fmt.Sprintf("%s تنتهي بعد %d يوم", name, days), "docsoon:" + id})
 		}
 	}
 	rows.Close()
@@ -351,6 +356,9 @@ func (s *Service) StartTrip(ctx context.Context, by core.Actor, in TripIn, byMan
 		if in.StartKm < odo { // ٢.٤
 			return uerr{Msg: fmt.Sprintf("عداد البداية أقل من عداد السيارة (%d) — تأكد من الرقم", odo)}
 		}
+		if in.StartKm > odo+2000 { // مراجعة 12-04: غلطة رقم تقفل السيارة — الفرق الكبير يصححه المسؤول بسبب
+			return uerr{Msg: fmt.Sprintf("عداد البداية أكثر من عداد السيارة (%d) بـ2000 كم — تأكد، أو خل إداري السيارات يصحح العداد", odo)}
+		}
 		var driverOK bool
 		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE id::text = $1 AND kind = 'staff' AND active)`, in.DriverID).Scan(&driverOK); err != nil {
 			return err
@@ -383,6 +391,10 @@ func (s *Service) StartTrip(ctx context.Context, by core.Actor, in TripIn, byMan
 // EndTrip ٢.٥ السوّاق أو المسؤول: عداد النهاية ≥ البداية و≤ 2000 كم، والسيارة ياخذ عدادها.
 func (s *Service) EndTrip(ctx context.Context, by core.Actor, id string, endKm int, byManager bool) error {
 	return s.tx(ctx, func(tx *sql.Tx) error {
+		// مراجعة 12-04: السيارة أول ثم المشوار (نفس ترتيب البدء — بدونه deadlock)
+		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM fleet_vehicles WHERE id = (SELECT vehicle_id FROM fleet_missions WHERE id::text = $1) FOR UPDATE`, id); err != nil {
+			return err
+		}
 		var driver, vehicle, st string
 		var start int
 		err := tx.QueryRowContext(ctx, `SELECT driver_id, vehicle_id, status, start_km FROM fleet_missions WHERE id::text = $1 FOR UPDATE`, id).Scan(&driver, &vehicle, &st, &start)
@@ -408,6 +420,56 @@ func (s *Service) EndTrip(ctx context.Context, by core.Actor, id string, endKm i
 			return err
 		}
 		return record(ctx, tx, by, ActUse, "fleet_mission", id, map[string]any{"endKm": endKm}, "")
+	})
+}
+
+// CancelTrip مراجعة 12-04: المسؤول يلغي مشوار مفتوح انفتح غلط (بسبب) — العداد ما يتغير.
+func (s *Service) CancelTrip(ctx context.Context, by core.Actor, id, reason string) error {
+	reason = strings.TrimSpace(reason)
+	if utf8.RuneCountInString(reason) < 3 {
+		return uerr{Msg: "سبب الإلغاء إجباري"}
+	}
+	return s.tx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `UPDATE fleet_missions SET status = 'cancelled', cancel_reason = $2, ended_by = $3, ended_at = now() WHERE id::text = $1 AND status = 'open'`, id, reason, by.ID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return uerr{Msg: "المشوار مو مفتوح"}
+		}
+		return record(ctx, tx, by, ActManage, "fleet_mission", id, map[string]any{"status": "cancelled"}, reason)
+	})
+}
+
+// SetOdometer مراجعة 12-04: تصحيح عداد السيارة (فوگ أو جوّا) بسبب — بس إذا ماكو مشوار مفتوح.
+func (s *Service) SetOdometer(ctx context.Context, by core.Actor, id string, odometer int, reason string) error {
+	reason = strings.TrimSpace(reason)
+	if utf8.RuneCountInString(reason) < 3 {
+		return uerr{Msg: "سبب التصحيح إجباري"}
+	}
+	if odometer < 0 || odometer > 3000000 {
+		return uerr{Msg: "العداد بين 0 و3,000,000"}
+	}
+	return s.tx(ctx, func(tx *sql.Tx) error {
+		var old int
+		err := tx.QueryRowContext(ctx, `SELECT odometer FROM fleet_vehicles WHERE id::text = $1 AND active FOR UPDATE`, id).Scan(&old)
+		if errors.Is(err, sql.ErrNoRows) {
+			return httpx.NotFound{Msg: "السيارة مو موجودة أو متوقفة"}
+		}
+		if err != nil {
+			return err
+		}
+		var busy bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM fleet_missions WHERE vehicle_id::text = $1 AND status = 'open')`, id).Scan(&busy); err != nil {
+			return err
+		}
+		if busy {
+			return uerr{Msg: "السيارة بمشوار مفتوح — أنهيه أو ألغه أول"}
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE fleet_vehicles SET odometer = $2 WHERE id::text = $1`, id, odometer); err != nil {
+			return err
+		}
+		return record(ctx, tx, by, ActManage, "fleet_vehicle", id, map[string]any{"odometer": map[string]int{"from": old, "to": odometer}}, reason)
 	})
 }
 
@@ -442,7 +504,7 @@ func (s *Service) trips(ctx context.Context, where string, args ...any) ([]Trip,
 		if err := rows.Scan(&t.ID, &t.Code, &t.VehicleID, &t.Vehicle, &t.Plate, &t.Driver, &t.Purpose, &t.Destination, &t.StartKm, &t.EndKm, &t.Status, &t.Override, &t.StartedAt, &t.EndedAt); err != nil {
 			return nil, err
 		}
-		if t.EndKm != nil {
+		if t.EndKm != nil && t.Status == "done" {
 			d := *t.EndKm - t.StartKm
 			t.Distance = &d
 		}
@@ -519,8 +581,8 @@ func (s *Service) AddLog(ctx context.Context, by core.Actor, act core.Action, in
 	if in.Odometer != nil && (*in.Odometer < 0 || *in.Odometer > 3000000) {
 		return "", uerr{Msg: "العداد بين 0 و3,000,000"}
 	}
-	if in.Kind == "fuel" && (receipt == nil || in.Liters <= 0) {
-		return "", uerr{Msg: "الوقود بوصل (صورة) ولترات — إجباري"}
+	if in.Kind == "fuel" && (receipt == nil || in.Liters <= 0 || in.Cost <= 0) {
+		return "", uerr{Msg: "الوقود بوصل (صورة) ومبلغ ولترات — إجباري"}
 	}
 	var nextOn any
 	if in.Kind == "oil" || in.Kind == "maintenance" {
@@ -548,8 +610,16 @@ func (s *Service) AddLog(ctx context.Context, by core.Actor, act core.Action, in
 		if err != nil {
 			return err
 		}
-		if in.NextKm != nil && *in.NextKm <= odo {
-			return uerr{Msg: fmt.Sprintf("الكم الجاي لازم أكثر من عداد السيارة (%d)", odo)}
+		// مراجعة 12-04: عداد السجل بين عداد السيارة و+2000 (غلطة رقم چانت تقفل السيارة للأبد)
+		if in.Odometer != nil && (*in.Odometer < odo || *in.Odometer > odo+2000) {
+			return uerr{Msg: fmt.Sprintf("العداد لازم بين %d و%d (عداد السيارة) — الفرق الكبير يصححه إداري السيارات", odo, odo+2000)}
+		}
+		cur := odo
+		if in.Odometer != nil {
+			cur = *in.Odometer
+		}
+		if in.NextKm != nil && *in.NextKm <= cur {
+			return uerr{Msg: fmt.Sprintf("الكم الجاي لازم أكثر من العداد (%d)", cur)}
 		}
 		var file any
 		if receipt != nil {
@@ -829,6 +899,29 @@ func (s *Service) Sweep(ctx context.Context) (SweepResult, error) {
 			if !x.rated {
 				unrated = append(unrated, x.name)
 			}
+		}
+		// ٢.٥ مشوار مفتوح أكثر من 24 ساعة (مراجعة 12-04)
+		trows, err := tx.QueryContext(ctx, `SELECT m.id, m.code, v.name, a.display_name FROM fleet_missions m JOIN fleet_vehicles v ON v.id = m.vehicle_id JOIN accounts a ON a.id = m.driver_id
+			WHERE m.status = 'open' AND m.started_at < $1`, s.now().Add(-24*time.Hour))
+		if err != nil {
+			return err
+		}
+		type open struct{ id, code, car, driver string }
+		var stale []open
+		for trows.Next() {
+			var o open
+			if err := trows.Scan(&o.id, &o.code, &o.car, &o.driver); err != nil {
+				trows.Close()
+				return err
+			}
+			stale = append(stale, o)
+		}
+		trows.Close()
+		for _, o := range stale {
+			if err := notifyAll(ctx, tx, to, fmt.Sprintf("مشوار %s (%s ويا %s) مفتوح أكثر من 24 ساعة", o.code, o.car, o.driver), "/admin/fleet?tab=trips", "fleet-trip24:"+o.id); err != nil {
+				return err
+			}
+			res.Alerts++
 		}
 		if len(unrated) > 0 && s.now().In(clock.Baghdad).Hour() >= 14 {
 			names := unrated

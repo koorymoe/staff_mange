@@ -145,6 +145,7 @@ func TestFleet(t *testing.T) {
 		return id
 	}
 	fuel(drvTok, 40000, false, 400) // TestRule_3_2_ReceiptRequired
+	fuel(drvTok, 0, true, 400)      // مراجعة 12-04: تعبئة بلا مبلغ
 	for i := 0; i < 5; i++ {
 		fuel(drvTok, 40000, true, 201)
 	}
@@ -216,6 +217,61 @@ func TestFleet(t *testing.T) {
 	if l := e.Must(drvTok, 200, "GET", "/api/v1/fleet/available", nil)["list"].([]any); len(l) != 1 {
 		t.Errorf("المتوقفة ما تطلع: %v", l)
 	}
+	// ── مراجعة 12-04 ──
+	e.DB.QueryRow(`SELECT odometer FROM fleet_vehicles WHERE id = $1`, car).Scan(&odo)
+	// ١) غلطة رقم بالعداد ما تقفل السيارة
+	e.Expect(admTok, 400, "POST", "/api/v1/fleet/logs", map[string]any{"vehicleId": car, "kind": "cleaning", "cost": 5000, "odometer": odo * 10}, "TestRule_2_4_LogOdometerWindow (فوگ +2000)")
+	e.Expect(admTok, 400, "POST", "/api/v1/fleet/logs", map[string]any{"vehicleId": car, "kind": "cleaning", "cost": 5000, "odometer": odo - 1}, "TestRule_2_4_LogOdometerWindow (ورا العداد)")
+	e.Expect(admTok, 400, "POST", "/api/v1/fleet/trips", map[string]any{"vehicleId": car, "driverId": drv2, "purpose": "توصيل", "destination": "الكرادة", "startKm": odo + 2001, "override": "شغل مستعجل"}, "TestRule_2_4_StartCap")
+	// ٢) الكم الجاي بعد عداد السجل نفسه
+	e.Expect(admTok, 400, "POST", "/api/v1/fleet/logs", map[string]any{"vehicleId": car, "kind": "oil", "cost": 1, "odometer": odo + 500, "nextKm": odo + 400}, "TestRule_4_1_NextAfterOwnOdometer")
+	// المسؤول يلغي مشوار غلط ويصحح العداد بسبب
+	t3 := e.Must(admTok, 201, "POST", "/api/v1/fleet/trips", map[string]any{"vehicleId": car, "driverId": drv2, "purpose": "غلط", "destination": "ماكو", "startKm": odo + 1500, "override": "تجربة"})["id"].(string)
+	e.Expect(admTok, 400, "POST", "/api/v1/fleet/vehicles/"+car+"/odometer", map[string]any{"odometer": 1, "reason": "تصحيح"}, "التصحيح والسيارة بمشوار")
+	e.Must(admTok, 200, "POST", "/api/v1/fleet/trips/"+t3+"/cancel", map[string]any{"reason": "انفتح غلط"})
+	e.Expect(drv2Tok, 400, "POST", "/api/v1/me/trips/"+t3+"/end", map[string]any{"endKm": odo + 1600}, "الملغي ما ينتهي")
+	e.Expect(admTok, 400, "POST", "/api/v1/fleet/vehicles/"+car+"/odometer", map[string]any{"odometer": 49000}, "تصحيح بلا سبب")
+	e.Must(admTok, 200, "POST", "/api/v1/fleet/vehicles/"+car+"/odometer", map[string]any{"odometer": 50125, "reason": "العداد انكتب غلط"})
+	e.DB.QueryRow(`SELECT odometer FROM fleet_vehicles WHERE id = $1`, car).Scan(&odo)
+	if odo != 50125 {
+		t.Errorf("TestRule_1_1_OdometerCorrection: %d", odo)
+	}
+	// ٣) «غيرها» كل اسم بروحه، والحالية الأبعد انتهاءً
+	e.Must(admTok, 201, "POST", "/api/v1/fleet/vehicles/"+car+"/documents", map[string]any{"kind": "other", "label": "تصريح دخول", "expiresOn": day(5)})
+	e.Must(admTok, 201, "POST", "/api/v1/fleet/vehicles/"+car+"/documents", map[string]any{"kind": "other", "label": "كارت الغاز", "expiresOn": day(300)})
+	e.Must(admTok, 201, "POST", "/api/v1/fleet/vehicles/"+car+"/documents", map[string]any{"kind": "registration", "expiresOn": day(-30)}) // قديمة انكتبت بعدين
+	found := map[string]bool{}
+	for _, a := range alerts(car) {
+		found[a.(map[string]any)["what"].(string)] = true
+	}
+	if !found["تصريح دخول تنتهي بعد 5 يوم"] || len(found) != 3 {
+		t.Errorf("TestRule_1_3_OtherDocsSeparate (والسنوية القديمة ما تغطي الجديدة): %v", found)
+	}
+	// ٤) «قرّب» ثم «انتهت» — الاثنين يوصلون
+	svc.Sweep(ctx)
+	now = now.AddDate(0, 0, 6)
+	svc.Sweep(ctx)
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND title LIKE '%تصريح دخول%'`, adm).Scan(&n)
+	if n != 2 {
+		t.Errorf("TestRule_1_3_ExpiredAfterSoon: %d", n)
+	}
+	// ٧) مشوار مفتوح أكثر من 24 ساعة
+	t4 := e.Must(admTok, 201, "POST", "/api/v1/fleet/trips", map[string]any{"vehicleId": car, "driverId": drv2, "purpose": "طلعة طويلة", "destination": "البصرة", "startKm": odo, "override": "شغل البصرة"})["id"].(string)
+	e.DB.Exec(`ALTER TABLE fleet_missions DISABLE TRIGGER fleet_missions_guard`)
+	e.DB.Exec(`UPDATE fleet_missions SET started_at = $2 WHERE id = $1`, t4, now.Add(-25*time.Hour))
+	e.DB.Exec(`ALTER TABLE fleet_missions ENABLE TRIGGER fleet_missions_guard`)
+	svc.Sweep(ctx)
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND title LIKE '%أكثر من 24 ساعة'`, adm).Scan(&n)
+	if n != 1 {
+		t.Errorf("TestRule_2_5_Open24hAlert: %d", n)
+	}
+	// الموظف يشوف «مشغولة» مو اسم السوّاق
+	for _, v := range e.Must(drvTok, 200, "GET", "/api/v1/fleet/available", nil)["list"].([]any) {
+		if v := v.(map[string]any); v["id"] == car && v["onTrip"] != "مشغولة" {
+			t.Errorf("TestRule_NoDriverNameToStaff: %v", v["onTrip"])
+		}
+	}
+
 	var audits int
 	e.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE action LIKE 'fleet.%'`).Scan(&audits)
 	if audits < 15 {

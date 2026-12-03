@@ -208,7 +208,7 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `fleet.manage` | إداري السيارات: السيارات وورقها، الصيانة والزيت، التقييم اليومي، وبدء مشوار بسيارة صيانتها فايتة بسبب | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/drivers`<br>`POST /api/v1/fleet/logs`<br>`POST /api/v1/fleet/logs/{id}/void`<br>`POST /api/v1/fleet/trips`<br>`POST /api/v1/fleet/trips/{id}/end`<br>`POST /api/v1/fleet/vehicles`<br>`POST /api/v1/fleet/vehicles/{id}/deactivate`<br>`POST /api/v1/fleet/vehicles/{id}/documents`<br>`PUT /api/v1/fleet/ratings/{vehicle}`<br>`PUT /api/v1/fleet/vehicles/{id}` |
+| `fleet.manage` | إداري السيارات: السيارات وورقها، الصيانة والزيت، التقييم اليومي، وبدء مشوار بسيارة صيانتها فايتة بسبب | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/drivers`<br>`POST /api/v1/fleet/logs`<br>`POST /api/v1/fleet/logs/{id}/void`<br>`POST /api/v1/fleet/trips`<br>`POST /api/v1/fleet/trips/{id}/cancel`<br>`POST /api/v1/fleet/trips/{id}/end`<br>`POST /api/v1/fleet/vehicles`<br>`POST /api/v1/fleet/vehicles/{id}/deactivate`<br>`POST /api/v1/fleet/vehicles/{id}/documents`<br>`POST /api/v1/fleet/vehicles/{id}/odometer`<br>`PUT /api/v1/fleet/ratings/{vehicle}`<br>`PUT /api/v1/fleet/vehicles/{id}` |
 | `fleet.monitor` | يشوف السيارات والمشاوير والسجل والتنبيهات (قراءة بس — المراقب) | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/logs`<br>`GET /api/v1/fleet/logs/{id}/receipt`<br>`GET /api/v1/fleet/ratings`<br>`GET /api/v1/fleet/trips`<br>`GET /api/v1/fleet/vehicles` |
 | `fleet.use` | يبدي مشواره بسيارة الشركة وينهيه، ويسجّل تعبئة الوقود بوصل | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/available`<br>`GET /api/v1/me/fuel/{id}/receipt`<br>`GET /api/v1/me/trips`<br>`POST /api/v1/me/fuel`<br>`POST /api/v1/me/trips`<br>`POST /api/v1/me/trips/{id}/end` |
 
