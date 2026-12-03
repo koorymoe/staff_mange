@@ -1,0 +1,310 @@
+import { useState } from 'react'
+import { api, post, put, errMsg } from '../lib/api'
+import { useLoad } from '../lib/useLoad'
+import { useSession } from '../lib/session'
+import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime, today } from '../ui/kit'
+import { askInput } from '../ui/dialogs'
+import { toast } from '../ui/toast'
+
+type Ref = { id: string; code: string; status: string; at: string }
+type Line = { id: string; serviceId: string; service: string; item: string; name: string; qty: number; total: number; removed: boolean; reason?: string | null }
+type Member = { accountId: string; name: string; role: 'leader' | 'helper' }
+type Ev = { kind: string; from: string | null; to: string | null; data: Record<string, unknown>; reason: string | null; by: string | null; at: string }
+type Booking = {
+  id: string; code: string; customerId: string; customer: string; customerCode: string; phone: string; kind: string; urgent: boolean; source: string
+  address: string; notes: string | null; deviceCount: number | null; vehicleType: string | null; status: string; holder: string
+  appointment: string | null; shift: string | null; cancelReason?: string | null; duplicateOf?: string | null; returnOf?: string | null; returnDecided: boolean
+  total: number; leader: string | null; createdAt: string
+  lines?: Line[]; crew?: Member[]; events?: Ev[]; possibleReturns?: Ref[]; pendingRequest?: string | null
+}
+type Customer = { id: string; code: string; name: string; phone: string }
+type Svc = { id: string; nameAr: string; requiresDevices: boolean; items: { code: string; nameAr: string; unitLabel: string | null; current: unknown }[] }
+type Opt = { id: string; nameAr: string }
+type CrewOpt = { id: string; name: string; busy: string | null; onLeave: boolean }
+
+// قواعد الحجوزات ١.١: حالة وحدة — الألوان والأسماء بمكان واحد
+export const STATUS: Record<string, [string, string]> = {
+  new: ['جديد', 'primary'], waiting: ['بانتظار الزبون', 'warn'], confirmed: ['مثبّت', 'ok'], in_progress: ['بالشغل', 'primary'],
+  done: ['منجز', 'ok'], closed: ['مسكّر', ''], cancelled: ['ملغي', 'danger'],
+}
+const SHIFT: Record<string, string> = { morning: 'صباحي', evening: 'مسائي' }
+const EVENT: Record<string, string> = {
+  created: 'انسجل', status: 'تغيّرت الحالة', crew: 'تبدّل الكادر', postpone: 'تأجّل', postpone_requested: 'طلب تأجيل (بموافقة)', postpone_rejected: 'انرفض التأجيل',
+  lines_added: 'انضافت بنود', line_removed: 'انشال بند', return: 'الرجعة', duplicate_requested: 'طلب «مكرر» (بموافقة)', duplicate_rejected: 'انرفض «مكرر»',
+}
+const money = (n: number) => n.toLocaleString('en-US') + ' د.ع'
+const badge = (s: string) => <span className={'badge ' + (STATUS[s]?.[1] ?? '')}>{STATUS[s]?.[0] ?? s}</span>
+
+export default function Bookings() {
+  const [status, setStatus] = useState('')
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState<string | null>(() => new URLSearchParams(location.search).get('open'))
+  const [creating, setCreating] = useState(false)
+  const list = useLoad(() => api<Booking[]>('/bookings?status=' + status + '&q=' + encodeURIComponent(q)), [status, q])
+  return (
+    <>
+      <PageHead title="الحجوزات" sub="كل حجز بحالة وحدة، وكل تغيير ينكتب بقصته.">
+        <button className="btn primary" onClick={() => setCreating(true)}>+ حجز</button>
+      </PageHead>
+      <div className="card row" style={{ marginBottom: 16 }}>
+        <input className="input" style={{ maxWidth: 280 }} placeholder="بحث: رقم الحجز، اسم الزبون، هاتفه، كوده" value={q} onChange={(e) => setQ(e.target.value)} />
+        <select className="input" style={{ maxWidth: 200 }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="الحالة">
+          <option value="">كل الحالات</option>
+          {Object.entries(STATUS).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
+        </select>
+      </div>
+      <ErrorBox error={list.error} />
+      {!list.data ? <Loading /> : list.data.length === 0 ? <div className="card empty">ماكو حجوزات</div> : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>الحجز</th><th>الزبون</th><th>النوع</th><th>الحالة</th><th>الموعد</th><th>الليدر</th><th>المبلغ</th></tr></thead>
+            <tbody>{list.data.map((b) => (
+              <tr key={b.id} style={{ cursor: 'pointer' }} onClick={() => setOpen(b.id)}>
+                <td><button className="btn ghost sm" onClick={() => setOpen(b.id)}>{b.code}</button>{b.urgent && <span className="badge danger">مستعجل</span>}</td>
+                <td>{b.customer}<div className="hint" dir="ltr">{b.phone}</div></td>
+                <td>{b.kind}</td>
+                <td>{badge(b.status)}</td>
+                <td>{b.appointment ? b.appointment + ' ' + SHIFT[b.shift ?? ''] : '—'}</td>
+                <td>{b.leader ?? '—'}</td>
+                <td>{money(b.total)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+      {creating && <NewBooking onClose={() => setCreating(false)} onDone={(id) => { setCreating(false); list.reload(); setOpen(id) }} />}
+      {open && <Detail id={open} onClose={() => { setOpen(null); list.reload() }} />}
+    </>
+  )
+}
+
+function NewBooking({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
+  const kinds = useLoad(() => api<Opt[]>('/settings/lists/booking_kinds'), [])
+  const svcs = useLoad(() => api<Svc[]>('/services'), [])
+  const [cq, setCq] = useState('')
+  const found = useLoad(() => (cq.trim().length >= 2 ? api<{ list: Customer[] }>('/customers?q=' + encodeURIComponent(cq)) : Promise.resolve({ list: [] as Customer[] })), [cq])
+  const [cust, setCust] = useState<Customer | null>(null)
+  const [kind, setKind] = useState('')
+  const [urgent, setUrgent] = useState(false)
+  const [notes, setNotes] = useState('')
+  const [qty, setQty] = useState<Record<string, number>>({}) // serviceId:itemCode → qty
+  const [devices, setDevices] = useState(1)
+  const [vehicle, setVehicle] = useState('')
+  const [busy, setBusy] = useState(false)
+  const chosen = (svcs.data ?? []).map((s) => ({ s, lines: s.items.filter((it) => (qty[s.id + ':' + it.code] ?? 0) > 0).map((it) => ({ item: it.code, qty: qty[s.id + ':' + it.code] })) })).filter((x) => x.lines.length > 0)
+  const needDevices = chosen.some((x) => x.s.requiresDevices)
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!cust) return
+    setBusy(true)
+    try {
+      const r = await post<{ id: string; code: string; existing: boolean; possibleReturns: Ref[] }>('/bookings', {
+        customerId: cust.id, kindId: kind, urgent, notes, services: chosen.map((x) => ({ serviceId: x.s.id, lines: x.lines })),
+        ...(needDevices ? { deviceCount: devices, vehicleType: vehicle } : {}),
+      })
+      toast(r.existing ? 'نفس الحجز انسجل قبل دقيقتين: ' + r.code : 'انسجل ' + r.code + (r.possibleReturns.length ? ' — شوف «محتمل رجعة»' : ''))
+      onDone(r.id)
+    } catch (err) {
+      toast(errMsg(err), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal title="حجز جديد" onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <ErrorBox error={kinds.error ?? svcs.error} />
+        {cust ? (
+          <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button></div>
+        ) : (
+          <Field label="الزبون" hint="بحث بالاسم أو الهاتف أو الكود — الزبون الجديد ينضاف من صفحة الزبائن">
+            <input className="input" value={cq} onChange={(e) => setCq(e.target.value)} autoFocus />
+            <div className="stack">{found.data?.list.slice(0, 8).map((c) => (
+              <button type="button" key={c.id} className="btn ghost sm" style={{ justifyContent: 'flex-start' }} onClick={() => setCust(c)}>{c.code} — {c.name} <span dir="ltr">{c.phone}</span></button>
+            ))}</div>
+          </Field>
+        )}
+        <div className="grid2">
+          <Field label="نوع الحجز" hint={kinds.data?.length === 0 ? 'القائمة فاضية — تنضاف من «القوائم المرجعية»' : undefined}>
+            <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
+              <option value="">— اختار —</option>
+              {kinds.data?.map((k) => <option key={k.id} value={k.id}>{k.nameAr}</option>)}
+            </select>
+          </Field>
+          <label className="row"><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /> مستعجل</label>
+        </div>
+        <Field label="الخدمات وكمياتها" hint="السعر يتثبت بسعر اليوم">
+          <div className="stack">{svcs.data?.map((s) => (
+            <div key={s.id}><b>{s.nameAr}</b>
+              <div className="row">{s.items.filter((it) => it.current).map((it) => (
+                <label key={it.code} className="row">{it.nameAr}
+                  <input className="input" style={{ width: 80 }} type="number" min={0} step="any" value={qty[s.id + ':' + it.code] ?? 0}
+                    onChange={(e) => setQty({ ...qty, [s.id + ':' + it.code]: Number(e.target.value) })} aria-label={s.nameAr + ' ' + it.nameAr} />
+                  {it.unitLabel}
+                </label>
+              ))}</div>
+            </div>
+          ))}</div>
+        </Field>
+        {needDevices && (
+          <div className="grid2">
+            <Field label="عدد الأجهزة"><input className="input" type="number" min={1} value={devices} onChange={(e) => setDevices(Number(e.target.value))} /></Field>
+            <Field label="نوع المركبة"><input className="input" value={vehicle} onChange={(e) => setVehicle(e.target.value)} /></Field>
+          </div>
+        )}
+        <Field label="ملاحظات"><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+        <div className="hint">العنوان: عنوان الزبون.</div>
+        <div className="actions"><button className="btn primary" disabled={busy || !cust || !kind || chosen.length === 0 || (needDevices && vehicle.trim().length < 2)}>تسجيل</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function Detail({ id, onClose }: { id: string; onClose: () => void }) {
+  const s = useSession()
+  const d = useLoad(() => api<Booking>('/bookings/' + id), [id])
+  const [planning, setPlanning] = useState<'confirm' | 'crew' | 'postpone' | null>(null)
+  const run = async (p: Promise<unknown>, ok: string) => {
+    try {
+      await p
+      toast(ok)
+      d.reload()
+      return true
+    } catch (e) {
+      toast(errMsg(e), true)
+      return false
+    }
+  }
+  const withReason = async (title: string, path: string, ok: string, extra: object = {}) => {
+    const reason = await askInput(title, 'السبب')
+    if (reason) run(post('/bookings/' + id + path, { reason, ...extra }), ok)
+  }
+  const b = d.data
+  const manage = s.can('bookings.manage')
+  const coord = s.can('bookings.coordinate')
+  const live = b && ['new', 'waiting', 'confirmed'].includes(b.status)
+  return (
+    <Modal title={b ? 'حجز ' + b.code : 'حجز'} onClose={onClose}>
+      <ErrorBox error={d.error} />
+      {!b ? <Loading /> : (
+        <div className="stack">
+          <div className="row">{badge(b.status)}{b.urgent && <span className="badge danger">مستعجل</span>}{b.pendingRequest && <span className="badge warn">{b.pendingRequest === 'postpone' ? 'تأجيل' : '«مكرر»'} بانتظار الموافقة</span>}</div>
+          <div>
+            <b>{b.customer}</b> ({b.customerCode}) <span dir="ltr">{b.phone}</span>
+            <div className="hint">{b.kind} · {b.address || 'بلا عنوان'}{b.deviceCount ? ' · ' + b.deviceCount + ' جهاز، ' + b.vehicleType : ''}</div>
+            {b.notes && <div className="hint">{b.notes}</div>}
+            {b.appointment && <div>📅 {b.appointment} {SHIFT[b.shift ?? '']} · الكادر: {b.crew?.map((m) => m.name + (m.role === 'leader' ? ' (ليدر)' : '')).join('، ') || '—'}</div>}
+            {b.cancelReason && <div className="hint">سبب الإلغاء: {b.cancelReason}</div>}
+            {b.returnOf && <div className="hint">رجعة على {b.returnOf}</div>}
+          </div>
+          {manage && !b.returnDecided && (b.possibleReturns?.length ?? 0) > 0 && (
+            <div className="card" style={{ borderColor: 'var(--warn)' }}>
+              <b>محتمل رجعة</b> — نفس الزبون والخدمة خلال 30 يوم:
+              <div className="row">{b.possibleReturns!.map((r) => (
+                <button key={r.id} className="btn sm" onClick={() => run(post('/bookings/' + id + '/return', { of: r.id }), 'انسجلت رجعة')}>رجعة على {r.code}</button>
+              ))}<button className="btn sm ghost" onClick={() => run(post('/bookings/' + id + '/return', {}), 'مو رجعة')}>مو رجعة</button></div>
+            </div>
+          )}
+          <table className="table">
+            <thead><tr><th>البند</th><th>الكمية</th><th>المبلغ</th><th /></tr></thead>
+            <tbody>{b.lines?.map((l) => (
+              <tr key={l.id} className={l.removed ? 'inactive' : ''}>
+                <td>{l.service} — {l.name}{l.removed && <div className="hint">منشال: {l.reason}</div>}</td><td>{l.qty}</td><td>{money(l.total)}</td>
+                <td>{manage && live && !l.removed && <button className="btn ghost sm" onClick={async () => {
+                  const reason = await askInput('شيل «' + l.name + '»', 'السبب')
+                  if (reason) run(post('/bookings/lines/' + l.id + '/remove', { reason }), 'انشال')
+                }}>شيل</button>}</td>
+              </tr>
+            ))}</tbody>
+            <tfoot><tr><td colSpan={2}><b>المجموع</b></td><td><b>{money(b.total)}</b></td><td /></tr></tfoot>
+          </table>
+          <div className="row">
+            {coord && (b.status === 'new' || b.status === 'waiting') && <button className="btn primary" onClick={() => setPlanning('confirm')}>تثبيت</button>}
+            {coord && b.status === 'confirmed' && !b.pendingRequest && <button className="btn" onClick={() => setPlanning('postpone')}>تأجيل</button>}
+            {coord && b.status === 'confirmed' && <button className="btn" onClick={() => setPlanning('crew')}>تبديل الكادر</button>}
+            {manage && (b.status === 'new' || b.status === 'confirmed') && <button className="btn" onClick={() => withReason('بانتظار الزبون', '/wait', 'بانتظار الزبون')}>بانتظار الزبون</button>}
+            {manage && b.status === 'waiting' && <button className="btn" onClick={() => run(post('/bookings/' + id + '/replied', {}), 'رجع')}>الزبون رد</button>}
+            {manage && live && !b.pendingRequest && <button className="btn" onClick={async () => {
+              const code = await askInput('رقم الحجز الأصلي', 'مثلاً BK-000012', 4)
+              if (!code) return
+              const found = await api<Booking[]>('/bookings?q=' + encodeURIComponent(code)).catch(() => [] as Booking[])
+              const orig = found.find((x) => x.code.toLowerCase() === code.trim().toLowerCase())
+              if (!orig) return toast('ما لگيت الحجز ' + code, true)
+              withReason('«مكرر» من ' + orig.code, '/duplicate', 'انرفع للموافقة', { original: orig.id })
+            }}>مكرر…</button>}
+            {manage && live && <button className="btn danger" onClick={() => withReason('إلغاء ' + b.code, '/cancel', 'انلغى')}>إلغاء</button>}
+          </div>
+          {planning && <Plan booking={b} mode={planning} onClose={() => setPlanning(null)} onDone={() => { setPlanning(null); d.reload() }} />}
+          <h3>قصة الحجز</h3>
+          <ul className="stack">{b.events?.map((e, i) => (
+            <li key={i}>
+              <span className="hint">{fmtDateTime(e.at)}</span> · {EVENT[e.kind] ?? e.kind}
+              {e.to && <> ← {STATUS[e.to]?.[0] ?? e.to}</>}
+              {e.kind === 'postpone' && <> {String(e.data.from)} ← {String(e.data.to)}</>}
+              {e.reason && <> — {e.reason}</>}
+              {e.by && <span className="hint"> ({e.by})</span>}
+            </li>
+          ))}</ul>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+function Plan({ booking, mode, onClose, onDone }: { booking: Booking; mode: 'confirm' | 'crew' | 'postpone'; onClose: () => void; onDone: () => void }) {
+  const [date, setDate] = useState(mode === 'confirm' ? today() : booking.appointment ?? today())
+  const [shift, setShift] = useState(booking.shift ?? 'morning')
+  const [leader, setLeader] = useState(booking.crew?.find((m) => m.role === 'leader')?.accountId ?? '')
+  const [helpers, setHelpers] = useState<string[]>(booking.crew?.filter((m) => m.role === 'helper').map((m) => m.accountId) ?? [])
+  const [reason, setReason] = useState('')
+  const opts = useLoad(() => (mode === 'postpone' ? Promise.resolve([] as CrewOpt[]) : api<CrewOpt[]>('/bookings/crew-options?date=' + date + '&shift=' + shift)), [date, shift, mode])
+  const mine = new Set(booking.crew?.map((m) => m.accountId))
+  const label = (o: CrewOpt) => o.name + (o.onLeave ? ' — بإجازة' : o.busy && !mine.has(o.id) ? ' — عنده ' + o.busy : '')
+  const blocked = (o: CrewOpt) => o.onLeave || (!!o.busy && !mine.has(o.id))
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      if (mode === 'confirm') await post('/bookings/' + booking.id + '/confirm', { date, shift, leader, helpers })
+      else if (mode === 'crew') await put('/bookings/' + booking.id + '/crew', { leader, helpers, reason })
+      else {
+        const r = await post<{ result: string }>('/bookings/' + booking.id + '/postpone', { date, shift, reason })
+        if (r.result === 'pending') toast('أكثر من 3 أيام — انرفع لرئيس الوحدة')
+      }
+      toast('انحفظ')
+      onDone()
+    } catch (err) {
+      toast(errMsg(err), true)
+    }
+  }
+  return (
+    <form className="card stack" onSubmit={save}>
+      <div className="spread"><b>{mode === 'confirm' ? 'تثبيت' : mode === 'crew' ? 'تبديل الكادر' : 'تأجيل'}</b><button type="button" className="btn ghost sm" onClick={onClose} aria-label="إغلاق">✕</button></div>
+      {mode !== 'crew' && (
+        <div className="grid2">
+          <Field label="اليوم" hint={mode === 'postpone' ? 'لحد 3 أيام مباشر، أكثر بموافقة الرئيس' : undefined}><input className="input" type="date" min={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="الوردية"><select className="input" value={shift} onChange={(e) => setShift(e.target.value)}><option value="morning">صباحي</option><option value="evening">مسائي</option></select></Field>
+        </div>
+      )}
+      {mode !== 'postpone' && (
+        <>
+          <ErrorBox error={opts.error} />
+          <Field label="الليدر">
+            <select className="input" value={leader} onChange={(e) => { setLeader(e.target.value); setHelpers(helpers.filter((h) => h !== e.target.value)) }}>
+              <option value="">— اختار —</option>
+              {opts.data?.map((o) => <option key={o.id} value={o.id} disabled={blocked(o)}>{label(o)}</option>)}
+            </select>
+          </Field>
+          <Field label="المساعدين">
+            <div className="row">{opts.data?.filter((o) => o.id !== leader).map((o) => (
+              <label key={o.id} className={'badge' + (blocked(o) ? ' inactive' : '')}>
+                <input type="checkbox" disabled={blocked(o)} checked={helpers.includes(o.id)} onChange={(e) => setHelpers(e.target.checked ? [...helpers, o.id] : helpers.filter((h) => h !== o.id))} /> {label(o)}
+              </label>
+            ))}</div>
+          </Field>
+        </>
+      )}
+      {mode !== 'confirm' && <Field label="السبب"><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>}
+      <div className="actions"><button className="btn primary" disabled={(mode !== 'postpone' && !leader) || (mode !== 'confirm' && reason.trim().length < 3)}>حفظ</button></div>
+    </form>
+  )
+}
