@@ -124,7 +124,14 @@ func (s *Service) lock(ctx context.Context, tx *sql.Tx, by core.Actor, lv Level,
 	var h head
 	err := tx.QueryRowContext(ctx, `SELECT id, code, status, owner_id, customer_id, current_version FROM quotations WHERE id::text = $1 FOR UPDATE`, id).
 		Scan(&h.id, &h.code, &h.status, &h.owner, &h.customer, &h.version)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && lv != LevelAll && h.owner != by.ID) {
+	if errors.Is(err, sql.ErrNoRows) {
+		return h, notFound
+	}
+	if err == nil && lv != LevelAll && h.owner != by.ID {
+		// ١.٢ مو إلك = «مو موجود» + سطر بالسجل (برّا المعاملة — هي راح تنلغي ويا الخطأ) — مراجعة 12-04
+		if aerr := audit.Record(ctx, s.DB, audit.FromActor(by, audit.Entry{Action: ActCreate, TargetType: "quotation", TargetID: h.id, Reason: "حاول يعدّل عرض مو إله"})); aerr != nil {
+			return h, aerr
+		}
 		return h, notFound
 	}
 	return h, err
@@ -399,7 +406,7 @@ func (s *Service) Issue(ctx context.Context, by core.Actor, id string) (string, 
 		if _, err := tx.ExecContext(ctx, `UPDATE quotation_versions SET priced_on = $2 WHERE id = $1`, vid, day); err != nil {
 			return err
 		}
-		if NeedsApproval(sums, cfg.limit) {
+		if NeedsApproval(sums, cfg.limit) && !by.IsOwner { // مراجعة 12-04: المالك يقرّ خصمه بنفسه (چان العرض يعلگ «ينتظر» للأبد)
 			result = "pending"
 			unit, err := s.unitOf(ctx, tx, by.ID)
 			if err != nil {
@@ -533,6 +540,22 @@ func (s *Service) Revise(ctx context.Context, by core.Actor, id string) (int, er
 		if err != nil {
 			return err
 		}
+		// مراجعة 12-04 (٣.٢–٣.٣): بند خدمة انوقف أو ماله سعر اليوم ما يمنع النسخة الجديدة — يطلع منها وينكتب بالقصة (يضيف بديله بالتعديل)
+		var kept []LineIn
+		var dropped []string
+		for _, l := range in.Lines {
+			if l.Kind == "service" {
+				if _, qerr := services.QuoteAt(ctx, tx, l.ServiceID, []services.Line{{Item: l.Item, Qty: l.Qty}}, s.today()); qerr != nil {
+					dropped = append(dropped, l.Description)
+					continue
+				}
+			}
+			kept = append(kept, l)
+		}
+		if len(kept) == 0 {
+			return uerr{Msg: "كل بنود العرض ماإلها سعر اليوم — سوّ عرض جديد"}
+		}
+		in.Lines = kept
 		n = h.version + 1
 		var vid string
 		if err := tx.QueryRowContext(ctx, `INSERT INTO quotation_versions (quotation_id, number, terms, created_by) SELECT $1, $2, terms, $3 FROM quotation_versions WHERE id = $4 RETURNING id`,
@@ -549,10 +572,14 @@ func (s *Service) Revise(ctx context.Context, by core.Actor, id string) (int, er
 		if _, err := tx.ExecContext(ctx, `UPDATE quotations SET status = 'draft', current_version = $2, updated_at = now() WHERE id = $1`, h.id, n); err != nil {
 			return err
 		}
-		if err := event(ctx, tx, h.id, "status", h.status, "draft", n, "", by.ID); err != nil {
+		note := ""
+		if len(dropped) > 0 {
+			note = "طلعت بنود ماإلها سعر اليوم: " + strings.Join(dropped, "، ")
+		}
+		if err := event(ctx, tx, h.id, "status", h.status, "draft", n, note, by.ID); err != nil {
 			return err
 		}
-		return record(ctx, tx, by, ActOwn, h.id, map[string]any{"version": n}, "")
+		return record(ctx, tx, by, ActOwn, h.id, map[string]any{"version": n, "dropped": dropped}, note)
 	})
 	return n, err
 }
@@ -643,19 +670,34 @@ func (s *Service) ToBooking(ctx context.Context, by core.Actor, id string, in Bo
 		if h.status != "accepted" || booked.Valid {
 			return uerr{Msg: "التحويل للعرض المقبول، ومرة وحدة"}
 		}
+		// مراجعة 12-04 (٤.١–٤.٢): العرض اللي صار عقد مشروع ما يصير حجز هم (الإيراد ينحسب مرتين)
+		var hasProjects bool
+		if err := tx.QueryRowContext(ctx, `SELECT to_regclass('projects') IS NOT NULL`).Scan(&hasProjects); err != nil {
+			return err
+		}
+		if hasProjects {
+			var inProject bool
+			if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM projects WHERE quotation_id = $1)`, h.id).Scan(&inProject); err != nil {
+				return err
+			}
+			if inProject {
+				return uerr{Msg: "العرض مربوط بمشروع (عقده) — ما يصير حجز هم"}
+			}
+		}
 		var vid string
 		if err := tx.QueryRowContext(ctx, `SELECT id, priced_on FROM quotation_versions WHERE quotation_id = $1 AND state = 'issued' ORDER BY number DESC LIMIT 1`, h.id).Scan(&vid, &priced); err != nil {
 			return err
 		}
-		rows, err := tx.QueryContext(ctx, `SELECT service_id, item_code, qty FROM quotation_lines WHERE version_id = $1 AND kind = 'service' ORDER BY sort`, vid)
+		rows, err := tx.QueryContext(ctx, `SELECT service_id, item_code, qty, price_id, total, description FROM quotation_lines WHERE version_id = $1 AND kind = 'service' ORDER BY sort`, vid)
 		if err != nil {
 			return err
 		}
 		idx := map[string]int{}
 		for rows.Next() {
-			var sid, item string
+			var sid, item, priceID, desc string
 			var qty float64
-			if err := rows.Scan(&sid, &item, &qty); err != nil {
+			var total int64
+			if err := rows.Scan(&sid, &item, &qty, &priceID, &total, &desc); err != nil {
 				rows.Close()
 				return err
 			}
@@ -665,6 +707,7 @@ func (s *Service) ToBooking(ctx context.Context, by core.Actor, id string, in Bo
 			}
 			sl := &bin.Services[idx[sid]]
 			sl.Lines = append(sl.Lines, services.Line{Item: item, Qty: qty})
+			sl.Fixed = append(sl.Fixed, services.QuoteLine{Item: item, Name: desc, Qty: qty, Total: total, PriceID: priceID}) // ٢.١ نفس رقم السعر والمبلغ
 		}
 		rows.Close()
 		if len(bin.Services) == 0 {

@@ -10,7 +10,7 @@ export function RemoteSummary({ m }: { m: RMonth }) {
   const s = m.summary
   const items: [string, string][] = [['اشتغلت', s.worked + ' ساعة']]
   if (m.plan) {
-    items.push(['المطلوب', s.required + ' ساعة'], [s.overtime > 0 ? 'إضافي' : 'الباقي', (s.overtime > 0 ? s.overtime : s.remaining) + ' ساعة'], ['سعر الساعة', money(s.rate)], ['المستحق', money(s.pay) + (s.overtimePay ? ' (منه إضافي ' + money(s.overtimePay) + ')' : '')])
+    items.push(['المطلوب', s.required + ' ساعة'], [s.overtime > 0 ? 'إضافي' : 'الباقي', (s.overtime > 0 ? s.overtime : s.remaining) + ' ساعة'], ['سعر الساعة', money(s.rate)], ['المستحق بالراتب', money(s.pay) + (s.overtime > 0 ? ' (الإضافي ' + s.overtime + ' ساعة ما ينصرف تلقائي)' : '')])
   }
   return (
     <div className="row" style={{ flexWrap: 'wrap', marginBottom: 12 }}>

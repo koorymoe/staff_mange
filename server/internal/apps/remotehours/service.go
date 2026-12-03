@@ -263,7 +263,8 @@ func (s *Service) month(ctx context.Context, accountID string, m time.Time) (Mon
 		sm.Required, sm.Rate = out.Plan.RequiredHours, out.Plan.HourlyRate
 		sm.Remaining = round2(math.Max(0, sm.Required-worked))
 		sm.Overtime = round2(math.Max(0, worked-sm.Required))
-		sm.Pay = int64(math.Round(worked * float64(sm.Rate)))
+		// مراجعة 12-04 (٧.٦): نفس حسبة الكشف (`PayableFor`) — لحد الساعات المطلوبة؛ الإضافي ينعرض بس (ما ينصرف تلقائي)
+		sm.Pay = int64(math.Round(math.Min(worked, sm.Required) * float64(sm.Rate)))
 		sm.OvertimePay = int64(math.Round(sm.Overtime * float64(sm.Rate)))
 	}
 	out.Summary = sm

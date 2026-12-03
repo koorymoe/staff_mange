@@ -49,6 +49,7 @@ func TestAuditLog(t *testing.T) {
 
 	// الرفض ينسجل بلا معاملة، ويا الـIP من Caddy
 	req := httptest.NewRequest("GET", "/api/v1/x", nil)
+	req.RemoteAddr = "127.0.0.1:41000" // Caddy على نفس الجهاز
 	req.Header.Set("X-Real-IP", "203.0.113.7")
 	audit.Recorder{DB: conn}.Denied(ctx, who, "system.catalog", "no_grant", req)
 	var ip, reason, kind string
@@ -58,6 +59,12 @@ func TestAuditLog(t *testing.T) {
 	}
 	if got := audit.ClientIP(httptest.NewRequest("GET", "/", nil)); got == "" {
 		t.Error("بلا X-Real-IP لازم ياخذ RemoteAddr")
+	}
+	spoof := httptest.NewRequest("GET", "/", nil)
+	spoof.RemoteAddr = "198.51.100.9:5000" // مباشرة من برّا
+	spoof.Header.Set("X-Real-IP", "10.0.0.5")
+	if got := audit.ClientIP(spoof); got != "198.51.100.9:5000" {
+		t.Errorf("TestRule_2_1_NoSpoofedIP (الهيدر من برّا ما ينصدّق): %q", got)
 	}
 	audit.Recorder{}.Denied(ctx, who, "system.catalog", "x", req) // بلا قاعدة: ما يطيح
 

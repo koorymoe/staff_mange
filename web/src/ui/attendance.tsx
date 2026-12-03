@@ -17,6 +17,7 @@ export const STATUS: Record<string, [string, string]> = {
   upcoming: ['', ''],
   off: ['مو من أيامه', ''],
   no_schedule: ['بلا جدول', ''],
+  extra: ['داوم بيوم مو من جدوله', 'ok'],
 }
 export const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
 const hhmm = (m: number) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')

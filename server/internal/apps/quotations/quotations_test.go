@@ -241,4 +241,9 @@ func TestQuotations(t *testing.T) {
 	if n != 1 {
 		t.Errorf("TestRule_1_2_LoggedAttempt: %d", n)
 	}
+	// مراجعة 12-04: المالك يقرّ خصمه فوگ الحد بنفسه (چان العرض يعلگ «ينتظر» ومساره مقبول)
+	qo := create(O, 201, map[string]any{"customerId": cust, "lines": []any{svcLine(2)}, "discount": map[string]any{"kind": "pct", "value": 20}}, "عرض المالك")
+	if r := e.Must(O, 200, "POST", "/api/v1/quotations/"+qo["id"].(string)+"/issue", nil); r["result"] != "issued" {
+		t.Errorf("TestRule_2_3_OwnerDiscountIssued: %v", r)
+	}
 }

@@ -84,6 +84,7 @@ func TestAttendanceApp(t *testing.T) {
 	sched(aliTok, 400, omar, map[string]any{"kind": "fixed", "shift": "morning", "start": "8", "end": "16:00", "from": today, "reason": "غلط"}, "ساعة غلط")
 	sched(aliTok, 400, omar, map[string]any{"kind": "fixed", "shift": "night", "start": "08:00", "end": "16:00", "from": today, "reason": "غلط"}, "شفت غلط")
 	sched(aliTok, 400, omar, map[string]any{"kind": "fixed", "shift": "morning", "start": "08:00", "end": "16:00", "from": today}, "بلا سبب")
+	sched(aliTok, 400, ali, fixed, "TestRule_Att_SelfSchedule (مراجعة 12-04: جدوله يحطه مسؤوله)")
 	sched(aliTok, 201, omar, fixed, "علي يحط جدول عمر")
 	sched(aliTok, 400, omar, fixed, "جدول ثاني من نفس اليوم")
 

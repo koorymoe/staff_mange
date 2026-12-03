@@ -67,6 +67,58 @@ func leaveDays(ctx context.Context, q querier, account string, m time.Time, only
 	return days, rows.Err()
 }
 
+// lateUnpaid مراجعة 12-04 (٧.٣): أيام «بلا راتب» من أشهر **مقفولة** انوافق عليها بعد قفل كشفها — تنخصم بكشف شهر الموافقة (m).
+// بدونه الإجازة المعلّقة وقت القفل (أو بأثر رجعي) ما تنخصم أبداً.
+func lateUnpaid(ctx context.Context, q querier, account string, m time.Time) (float64, error) {
+	rows, err := q.QueryContext(ctx, `SELECT t.unit, r.start_date, r.end_date, r.amount::float8, r.decided_at FROM leave_requests r JOIN leave_types t ON t.id = r.type_id
+		WHERE r.account_id::text = $1 AND r.status = 'approved' AND t.unpaid AND r.start_date < $2
+		  AND (r.decided_at AT TIME ZONE 'Asia/Baghdad') >= $2 AND (r.decided_at AT TIME ZONE 'Asia/Baghdad') < $3`, account, m, m.AddDate(0, 1, 0))
+	if err != nil {
+		return 0, err
+	}
+	type lv struct {
+		unit    string
+		st, en  time.Time
+		amount  float64
+		decided time.Time
+	}
+	var list []lv
+	for rows.Next() {
+		var x lv
+		if err := rows.Scan(&x.unit, &x.st, &x.en, &x.amount, &x.decided); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		list = append(list, x)
+	}
+	rows.Close()
+	var days float64
+	for _, x := range list {
+		for k := time.Date(x.st.Year(), x.st.Month(), 1, 0, 0, 0, 0, time.UTC); k.Before(m) && !k.After(x.en); k = k.AddDate(0, 1, 0) {
+			var locked bool
+			if err := q.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM payroll_runs WHERE month = $1 AND status = 'locked' AND locked_at < $2)`, k, x.decided).Scan(&locked); err != nil {
+				return 0, err
+			}
+			if !locked {
+				continue // الشهر بعده مسودة/ما انحسب = ينحسب بكشفه هو
+			}
+			if x.unit == "hour" {
+				days += x.amount / HoursPerDay
+				continue
+			}
+			a, b := x.st, x.en
+			if a.Before(k) {
+				a = k
+			}
+			if e := k.AddDate(0, 1, -1); b.After(e) {
+				b = e
+			}
+			days += math.Round(b.Sub(a).Hours()/24) + 1
+		}
+	}
+	return days, nil
+}
+
 // compute يحسب كشف شهر m من المصادر (بلا ما يكتب شي). exceptRun: كشف الشهر نفسه ما ينحسب بالمدفوع من السلفة.
 func (s *Service) compute(ctx context.Context, q querier, m time.Time) ([]Slip, error) {
 	rows, err := q.QueryContext(ctx, `SELECT a.id, a.display_name FROM accounts a WHERE a.kind = 'staff' AND NOT a.is_owner AND (
@@ -99,6 +151,11 @@ func (s *Service) compute(ctx context.Context, q querier, m time.Time) ([]Slip, 
 		if sl.UnpaidDays, err = leaveDays(ctx, q, sl.AccountID, m, true); err != nil {
 			return nil, err
 		}
+		late, lerr := lateUnpaid(ctx, q, sl.AccountID, m)
+		if lerr != nil {
+			return nil, lerr
+		}
+		sl.UnpaidDays += late
 		sl.UnpaidDays = math.Round(math.Min(sl.UnpaidDays, UnpaidDivisor)*100) / 100 // نفس دقة العمود (numeric 6,2)
 		sl.Unpaid = int64(math.Round(float64(sl.Salary) * sl.UnpaidDays / UnpaidDivisor))
 		if sl.Unpaid > sl.Salary {

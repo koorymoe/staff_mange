@@ -55,12 +55,16 @@ func (s *Service) LinkQuote(ctx context.Context, by core.Actor, id, quote string
 			return uerr{Msg: "العقد موقّع — العرض ثابت (التعديل يرفع)"}
 		}
 		var code, customer, st string
-		err = tx.QueryRowContext(ctx, `SELECT code, customer_id, status FROM quotations WHERE id::text = $1`, quote).Scan(&code, &customer, &st)
+		var booked sql.NullString
+		err = tx.QueryRowContext(ctx, `SELECT code, customer_id, status, booking_id FROM quotations WHERE id::text = $1`, quote).Scan(&code, &customer, &st, &booked)
 		if errors.Is(err, sql.ErrNoRows) {
 			return uerr{Msg: "العرض مو موجود"}
 		}
 		if err != nil {
 			return err
+		}
+		if booked.Valid { // مراجعة 12-04: العرض اللي صار حجز ما يصير عقد مشروع هم
+			return uerr{Msg: "العرض انحوّل لحجز — ما يصير عقد مشروع"}
 		}
 		if customer != h.customer {
 			return uerr{Msg: "العرض لزبون ثاني"}

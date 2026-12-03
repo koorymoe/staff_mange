@@ -191,6 +191,12 @@ func TestLeaves(t *testing.T) {
 	forPath(aliTok, 400, ali, map[string]any{"typeId": sick, "start": day(30)}, "علي لنفسه من هنا")
 	forPath(omarTok, 404, ali, map[string]any{"typeId": sick, "start": day(30)}, "عمر بلا صلاحية")
 	forPath(aliTok, 201, omar, map[string]any{"typeId": sick, "start": day(30), "reason": "تلفونه مطفي"}, "علي لعمر")
+	forPath(O, 201, zaid, map[string]any{"typeId": sick, "start": day(45), "reason": "المالك يسجّل"}, "TestRule_6_2_OwnerFilesFor (مراجعة 12-04: چان 500)")
+	var ownSt string
+	e.DB.QueryRow(`SELECT status FROM leave_requests WHERE account_id = $1 AND start_date = $2 AND workflow_id IS NOT NULL`, zaid, day(45)).Scan(&ownSt)
+	if ownSt != "approved" {
+		t.Errorf("المالك ينحسم بنفس اللحظة ويا مساره: %q", ownSt)
+	}
 	var byOther bool
 	var reqBy string
 	e.DB.QueryRow(`SELECT r.created_by <> r.account_id, w.requested_by FROM leave_requests r JOIN workflow_requests w ON w.id = r.workflow_id WHERE r.start_date = $1`, day(30)).Scan(&byOther, &reqBy)

@@ -527,6 +527,10 @@ func (s *Service) Request(ctx context.Context, by core.Actor, accountID string, 
 		return "", "", err
 	}
 	defer tx.Rollback()
+	// مراجعة 12-04 (٦.٧): طلبين سوة لنفس الشخص ما يعبرون الرصيد أو مجموع السنة
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM accounts WHERE id::text = $1 FOR UPDATE`, accountID); err != nil {
+		return "", "", err
+	}
 	t, err := scanType(tx.QueryRowContext(ctx, `SELECT `+typeCols+` FROM leave_types WHERE id::text = $1 AND active`, in.TypeID))
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", "", uerr{Msg: "نوع الإجازة مو موجود أو موقوف"}
@@ -547,10 +551,14 @@ func (s *Service) Request(ctx context.Context, by core.Actor, accountID string, 
 	} else {
 		amount = end.Sub(start).Hours()/24 + 1
 	}
-	// القواعد بتاريخ بداية الإجازة
+	// القواعد بتاريخ بداية الإجازة — إلا الأثر الرجعي والتقديم المسبق: بقاعدة اليوم (مراجعة 12-04: البداية الماضية چانت تلگى «ماكو قاعدة»)
 	today := s.today()
 	check := func(key string, bad func(v float64) bool, msg func(v float64) string) error {
-		v, ok, err := rule(ctx, tx, t.ID, key, start)
+		at := start
+		if key == "max_backdate_days" || key == "notice_days" {
+			at = today
+		}
+		v, ok, err := rule(ctx, tx, t.ID, key, at)
 		if err != nil {
 			return err
 		}
@@ -654,7 +662,8 @@ func (s *Service) Request(ctx context.Context, by core.Actor, accountID string, 
 	if err != nil {
 		return "", "", err
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE leave_requests SET workflow_id = $2 WHERE id = $1`, id, wfID); err != nil {
+	// المالك ينحسم بنفس اللحظة (onClose يكتب المسار) — هنا بس إذا بعده فارغ (مراجعة 12-04: چان 500)
+	if _, err := tx.ExecContext(ctx, `UPDATE leave_requests SET workflow_id = $2 WHERE id = $1 AND workflow_id IS NULL`, id, wfID); err != nil {
 		return "", "", err
 	}
 	return id, status, tx.Commit()
@@ -665,7 +674,7 @@ func onClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workflow.Out
 	if r.SubjectType != "leave_request" {
 		return errors.New("leaves: طلب موافقة مو إجازة")
 	}
-	res, err := tx.ExecContext(ctx, `UPDATE leave_requests SET status = $2, decided_at = now() WHERE id::text = $1 AND status = 'pending'`, r.SubjectID, string(o))
+	res, err := tx.ExecContext(ctx, `UPDATE leave_requests SET status = $2, decided_at = now(), workflow_id = COALESCE(workflow_id, $3::uuid) WHERE id::text = $1 AND status = 'pending'`, r.SubjectID, string(o), r.ID)
 	if err != nil {
 		return err
 	}

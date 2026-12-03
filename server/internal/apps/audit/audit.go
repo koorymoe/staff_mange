@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"log"
+	"net"
 	"net/http"
 
 	"alamani/internal/core"
@@ -101,13 +102,23 @@ func (r Recorder) Denied(ctx context.Context, a core.Actor, code core.Action, re
 	}
 }
 
-// ClientIP عنوان الطالب. خلف Caddy ناخذ X-Real-IP (Caddy يكتبه)، وإلا RemoteAddr.
+// ClientIP عنوان الطالب. X-Real-IP نصدّقه **بس إذا الطلب جاي من البروكسي** (Caddy على نفس الجهاز أو شبكة داخلية) —
+// مراجعة 12-04: چان أي واحد يگدر يكتب عنوان شبكة الشركة بالهيدر ويبصم من البيت (الحضور ٢.١).
 func ClientIP(r *http.Request) string {
 	if r == nil {
 		return ""
 	}
-	if ip := r.Header.Get("X-Real-IP"); ip != "" {
+	if ip := r.Header.Get("X-Real-IP"); ip != "" && fromProxy(r.RemoteAddr) {
 		return ip
 	}
 	return r.RemoteAddr
+}
+
+func fromProxy(remote string) bool {
+	host, _, err := net.SplitHostPort(remote)
+	if err != nil {
+		host = remote
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && (ip.IsLoopback() || ip.IsPrivate())
 }

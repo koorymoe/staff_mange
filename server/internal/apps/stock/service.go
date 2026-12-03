@@ -503,7 +503,7 @@ func (s *Service) Move(ctx context.Context, by core.Actor, sc core.Scope, in Mov
 		if err != nil {
 			return err
 		}
-		if !active && (in.Kind == "receive" || in.Kind == "transfer") {
+		if !active && in.Kind == "receive" { // مراجعة 12-04 (٢.٣): الموقوف ينقل ويصرف (حتى الموقع يتسكّر) — بس ما يندخل جديد
 			return uerr{Msg: "المنتج موقوف"}
 		}
 		if _, err := covers(ctx, tx, sc, in.LocationID); err != nil {

@@ -29,6 +29,7 @@ const (
 	StPending    = "pending"  // اليوم بعده ما خلص وما سجّل
 	StUpcoming   = "upcoming" // يوم جاي
 	StFree       = "free"     // ٥.٣ مرن وما داوم — مو غياب
+	StExtra      = "extra"    // مراجعة 12-04: داوم بيوم مو من جدوله (أو بلا جدول) — ينعرض، بس ما يدخل بنسبة الحضور (ت٢)
 )
 
 // Schedule جدول الموظف بيوم معيّن. Start/End دقائق من نص الليل (End ممكن 1440، أو أصغر من Start = يعبر نص الليل).
@@ -115,12 +116,12 @@ func Compute(in DayInput) Day {
 	case sc == nil: // ١.٢ بلا جدول
 		d.Status = StNoSchedule
 		if in.CheckIn != nil {
-			d.Status = StPresent
+			d.Status = StExtra
 		}
 	case sc.Days&(1<<uint(in.Date.Weekday())) == 0:
 		d.Status = StOff
 		if in.CheckIn != nil {
-			d.Status = StPresent
+			d.Status = StExtra
 		}
 	case sc.Kind == KindFlexible: // ٣.٢ المرن ماكو عليه تأخير، و٥.٣ يوم ما داوم = مو غياب
 		switch {
@@ -169,7 +170,8 @@ type Summary struct {
 	Absent   int `json:"absent"`
 	Leave    int `json:"leave"`
 	Holiday  int `json:"holiday"`
-	Free     int `json:"free"` // مرن وما داوم
+	Free     int `json:"free"`  // مرن وما داوم
+	Extra    int `json:"extra"` // داوم بيوم مو من جدوله (ما يدخل بالنسبة)
 }
 
 func Summarize(days []Day) Summary {
@@ -190,6 +192,8 @@ func Summarize(days []Day) Summary {
 			s.Holiday++
 		case StFree:
 			s.Free++
+		case StExtra:
+			s.Extra++
 		}
 	}
 	s.Workdays = s.Present + s.Absent

@@ -455,9 +455,9 @@ func (s *Service) Check(ctx context.Context, by core.Actor, lines []CheckLine) (
 func (s *Service) Missing(ctx context.Context, tx *sql.Tx, people []string, day time.Time) ([]string, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT a.display_name FROM accounts a WHERE a.id::text = ANY($1)
 		AND NOT EXISTS (SELECT 1 FROM tool_checks c WHERE c.account_id = a.id AND c.day = $2)
-		AND (EXISTS (SELECT 1 FROM tool_personal p WHERE p.account_id = a.id)
+		AND (EXISTS (SELECT 1 FROM tool_personal p JOIN tool_items ti ON ti.id = p.tool_id AND ti.active WHERE p.account_id = a.id)
 		  OR EXISTS (SELECT 1 FROM org_effective_assignments($2) e JOIN org_positions po ON po.id = e.position_id JOIN tool_standard st ON st.kind_code = po.kind_code
-		             WHERE e.account_id = a.id)) ORDER BY a.display_name`, pq.Array(people), day)
+		             JOIN tool_items ti ON ti.id = st.tool_id AND ti.active WHERE e.account_id = a.id)) ORDER BY a.display_name`, pq.Array(people), day) // مراجعة 12-04: نفس `expected` (الموقوفة ما تنطلب)
 	if err != nil {
 		return nil, err
 	}

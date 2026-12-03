@@ -88,6 +88,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.GPS = gps.New(conn)
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
+	app.Bookings.Presence = app.Attendance // الحضور ٢.٥: أول شغلة ميدانية = حضور
 	app.Quotes = quotations.New(conn, app.Workflow, app.Engine, app.Bookings)
 	app.Tools = tools.New(conn, app.Workflow, app.Files)
 	app.Stock = stock.New(conn, app.Files)

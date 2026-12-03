@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"alamani/internal/apps/attendance"
 	"alamani/internal/apps/bookings"
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/files"
@@ -31,6 +32,7 @@ func TestBookingsPhaseB(t *testing.T) {
 		settings.Mount(rt, &settings.Service{DB: e.DB})
 		customers.Mount(rt, customers.New(e.DB, wf))
 		bk = bookings.New(e.DB, wf, files.New(e.DB, t.TempDir()))
+		bk.Presence = attendance.New(e.DB, wf)
 		bookings.Mount(rt, bk)
 	})
 	O, ctx := e.Owner, context.Background()
@@ -157,6 +159,11 @@ func TestBookingsPhaseB(t *testing.T) {
 	stage(t1Tok, 200, "started", ts(40), nil, "بدء")
 	if d := e.Must(omarTok, 200, "GET", "/api/v1/bookings/"+id, nil); d["status"] != "in_progress" {
 		t.Errorf("TestRule_4_4_StartMeansInProgress: %v", d["status"])
+	}
+	var field int
+	e.DB.QueryRow(`SELECT count(*) FROM attendance_checkins WHERE account_id = $1 AND source = 'field'`, t1).Scan(&field)
+	if field != 1 {
+		t.Errorf("TestRule_Att_2_5_FieldPresence (أول شغلة = حضور — مراجعة 12-04): %d", field)
 	}
 	code, out = e.Call(t1Tok, "POST", "/api/v1/me/bookings/"+id+"/stages", map[string]any{"stage": "finished", "at": ts(41)})
 	if msg, _ := out["error"].(string); code != 400 || !strings.Contains(msg, "0 من 2") || !strings.Contains(msg, "تقرير العمل") {

@@ -236,7 +236,17 @@ func TestPayroll(t *testing.T) {
 	check(sl[ali], "net", 580000, "التصحيح والقسط الثاني")
 	check(sl[sara], "unpaidDays", 2, "الإجازة اللي تعبر الشهر")
 	check(sl[sara], "remote", 0, "ماكو ساعات بـM2")
+	// مراجعة 12-04 (٧.٣): إجازة بلا راتب بـM1 (مقفول) انوافقت بعد القفل ← تنخصم بكشف شهر الموافقة (هسه = m3)
+	if _, err := e.DB.Exec(`INSERT INTO leave_requests (account_id, type_id, unit_id, start_date, end_date, amount, status, decided_at, created_by)
+		SELECT $1, t.id, $2, $3, $3, 1, 'approved', now(), $1 FROM leave_types t WHERE t.code = 'unpaid'`, sara, u["ops"], m1.AddDate(0, 0, 24)); err != nil {
+		t.Fatal(err)
+	}
 	est := e.Must(O, 200, "GET", "/api/v1/payroll/runs/"+m3.Format("2006-01"), nil)
+	for _, x := range est["slips"].([]any) {
+		if x := x.(map[string]any); x["accountId"] == sara && x["unpaidDays"].(float64) != 1 {
+			t.Errorf("TestRule_7_3_LateUnpaidCarried: %v", x["unpaidDays"])
+		}
+	}
 	if est["estimate"] != true {
 		t.Error("الشهر بلا كشف = تقدير")
 	}

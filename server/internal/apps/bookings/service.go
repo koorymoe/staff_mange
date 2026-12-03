@@ -32,8 +32,12 @@ func init() {
 }
 
 type Service struct {
-	DB    *sql.DB
-	WF    *workflow.Service
+	DB *sql.DB
+	WF *workflow.Service
+	// Presence الحضور الميداني (يتربط بـmain — الحجوزات ما تستورد الحضور)
+	Presence interface {
+		MarkFieldAt(ctx context.Context, x audit.Execer, accountID, ref string, at time.Time) error
+	}
 	Files *files.Service // ٥.١ صور «بعد الشغل»
 	Now   func() time.Time
 	// ToolsCheck (المخزن ١.٢) منو من الكادر ما جرد عدته بهاليوم — «انطلاق» ينتظره. nil = بلا فحص (تطبيق العُدد يربطه بـmain).
@@ -170,6 +174,8 @@ func notify(ctx context.Context, tx *sql.Tx, to []string, booking, title, key st
 type ServiceLines struct {
 	ServiceID string          `json:"serviceId"`
 	Lines     []services.Line `json:"lines"`
+	// Fixed (العروض ٢.١، ٤.٢) بنود بسعرها المثبّت بالعرض المقبول — تنكتب مثل ما هي (رقم السعر والمجموع) بدل إعادة التسعير
+	Fixed []services.QuoteLine `json:"-"`
 }
 
 type In struct {
@@ -200,9 +206,17 @@ type Created struct {
 
 // priceLines (٢.٣) يسعّر البنود بسعر اليوم (رقم السعر يتخزن ويا كل بند).
 func priceLines(ctx context.Context, tx *sql.Tx, booking, by string, sl ServiceLines, day time.Time) (int64, error) {
-	q, err := services.QuoteAt(ctx, tx, sl.ServiceID, sl.Lines, day)
-	if err != nil {
-		return 0, err
+	var q services.Quote
+	if len(sl.Fixed) > 0 { // مراجعة 12-04: سعر تغيّر بنفس يوم العرض چان يغيّر مبلغ الحجز
+		q.Lines = sl.Fixed
+		for _, l := range sl.Fixed {
+			q.Total += l.Total
+		}
+	} else {
+		var err error
+		if q, err = services.QuoteAt(ctx, tx, sl.ServiceID, sl.Lines, day); err != nil {
+			return 0, err
+		}
 	}
 	for _, l := range q.Lines {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO booking_lines (booking_id, service_id, item_code, item_name, qty, price_id, total, added_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,

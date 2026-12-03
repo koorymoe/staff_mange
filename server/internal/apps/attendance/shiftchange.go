@@ -56,7 +56,7 @@ CREATE TRIGGER attendance_shift_change_guard BEFORE UPDATE OR DELETE ON attendan
 }
 
 func onShiftClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workflow.Outcome) error {
-	res, err := tx.ExecContext(ctx, `UPDATE attendance_shift_changes SET status = $2, decided_at = now() WHERE id::text = $1 AND status = 'pending'`, r.SubjectID, string(o))
+	res, err := tx.ExecContext(ctx, `UPDATE attendance_shift_changes SET status = $2, decided_at = now(), workflow_id = COALESCE(workflow_id, $3::uuid) WHERE id::text = $1 AND status = 'pending'`, r.SubjectID, string(o), r.ID)
 	if err != nil {
 		return err
 	}
@@ -144,7 +144,7 @@ func (s *Service) RequestShiftChange(ctx context.Context, by core.Actor, in Shif
 	if err != nil {
 		return "", err
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE attendance_shift_changes SET workflow_id = $2 WHERE id = $1`, id, wfID); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE attendance_shift_changes SET workflow_id = $2 WHERE id = $1 AND workflow_id IS NULL`, id, wfID); err != nil {
 		return "", err
 	}
 	return id, tx.Commit()

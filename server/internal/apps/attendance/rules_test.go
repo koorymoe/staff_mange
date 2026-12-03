@@ -46,6 +46,16 @@ func TestRule_1_2_ScheduleDaysAndNoSchedule(t *testing.T) {
 	}
 }
 
+// مراجعة 12-04 (ت٢): الدوام بيوم مو من جدوله (أو بلا جدول) ينعرض بس ما يرفع نسبة الحضور.
+func TestRule_ت2_ExtraDayNotInRatio(t *testing.T) {
+	ci := time.Now()
+	days := []Day{day(DayInput{CheckIn: &ci}), day(DayInput{Schedule: &Schedule{Kind: KindFixed, Shift: "morning", Start: 480, End: 960, Days: 0}, CheckIn: &ci})}
+	sm := Summarize(days)
+	if days[0].Status != StExtra || sm.Workdays != 0 || sm.Present != 0 || sm.Extra != 2 {
+		t.Errorf("%v %+v", days[0].Status, sm)
+	}
+}
+
 func TestRule_1_5_OfficialHoliday(t *testing.T) {
 	if d := day(DayInput{Schedule: morning, Holiday: "عيد"}); d.Status != StHoliday || d.LateMin != 0 {
 		t.Errorf("عطلة بلا حضور: %+v (لازم عطلة مو غياب)", d)

@@ -172,6 +172,14 @@ func (s *Service) Stage(ctx context.Context, by core.Actor, id string, in StageI
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, id, round, in.Stage, at, in.Lat, in.Lng, in.Accuracy, dist, nz(in.Origin), pq.Array(crew), by.ID); err != nil {
 			return err
 		}
+		// مراجعة 12-04 (الحضور ٢.٥): أول شغلة ميدانية باليوم = حضور الكادر (المكرر ما يأثر)
+		if s.Presence != nil {
+			for _, a := range crew {
+				if err := s.Presence.MarkFieldAt(ctx, tx, a, "booking:"+id, at); err != nil {
+					return err
+				}
+			}
+		}
 		data := map[string]any{"stage": in.Stage, "at": at, "distance": dist, "origin": in.Origin, "crew": len(crew)}
 		to := ""
 		switch in.Stage {

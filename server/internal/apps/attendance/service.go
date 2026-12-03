@@ -298,7 +298,11 @@ func hostOnly(ip string) string {
 func (s *Service) today(ctx context.Context, accountID string) (*CheckInResult, error) {
 	var at time.Time
 	var src string
-	err := s.DB.QueryRowContext(ctx, `SELECT at, source FROM attendance_checkins WHERE account_id = $1 AND day = $2`, accountID, clock.Day(s.now())).Scan(&at, &src)
+	day, err := s.dutyDay(ctx, accountID, s.now())
+	if err != nil {
+		return nil, err
+	}
+	err = s.DB.QueryRowContext(ctx, `SELECT at, source FROM attendance_checkins WHERE account_id = $1 AND day = $2`, accountID, day).Scan(&at, &src)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -337,22 +341,60 @@ func (s *Service) CheckIn(ctx context.Context, by core.Actor, ip string) (CheckI
 	return *r, nil
 }
 
+// NightGrace بعد نهاية شفت يعبر نص الليل (أو ينتهي 24:00): الاتصال خلال هالمدة يُحسب لليوم اللي بدا بيه الشفت (٤.٤).
+const NightGrace = 120
+
+// dutyDay مراجعة 12-04 (٢.١، ٤.٤): يوم الدوام اللي ينحسب إله الاتصال — بعد نص الليل وشفت أمس يعبر الليل (أو ينتهي 24:00) وبعده ما خلص + مهلة = أمس.
+func (s *Service) dutyDay(ctx context.Context, accountID string, now time.Time) (time.Time, error) {
+	d := clock.Day(now)
+	y := d.AddDate(0, 0, -1)
+	list, err := s.schedules(ctx, accountID, y, y)
+	if err != nil {
+		return d, err
+	}
+	sc := scheduleOn(list, y)
+	if sc == nil || sc.Kind != KindFixed || (sc.End > sc.Start && sc.End < 1440) {
+		return d, nil
+	}
+	end := sc.End % 1440 // الدقيقة بعد نص الليل اللي ينتهي بيها الشفت
+	b := now.In(clock.Baghdad)
+	if b.Hour()*60+b.Minute() < end+NightGrace {
+		return y, nil
+	}
+	return d, nil
+}
+
 func (s *Service) record(ctx context.Context, x audit.Execer, accountID, source, ip, ref string) error {
-	now := s.now()
+	return s.recordAt(ctx, x, accountID, source, ip, ref, s.now())
+}
+
+func (s *Service) recordAt(ctx context.Context, x audit.Execer, accountID, source, ip, ref string, now time.Time) error {
+	day, err := s.dutyDay(ctx, accountID, now)
+	if err != nil {
+		return err
+	}
 	nz := func(v string) any {
 		if v == "" {
 			return nil
 		}
 		return v
 	}
-	_, err := x.ExecContext(ctx, `INSERT INTO attendance_checkins (account_id, day, at, source, ip, ref) VALUES ($1, $2, $3, $4, $5, $6)
-		ON CONFLICT (account_id, day) DO NOTHING`, accountID, clock.Day(now), now, source, nz(ip), nz(ref))
+	_, err = x.ExecContext(ctx, `INSERT INTO attendance_checkins (account_id, day, at, source, ip, ref) VALUES ($1, $2, $3, $4, $5, $6)
+		ON CONFLICT (account_id, day) DO NOTHING`, accountID, day, now, source, nz(ip), nz(ref))
 	return err
 }
 
 // MarkField (٢.٥) للتطبيقات: أول شغلة للموظف الميداني باليوم = حضوره. داخل معاملة اللي يناديه؛ المكرر ما يأثر.
 func (s *Service) MarkField(ctx context.Context, x audit.Execer, accountID, ref string) error {
 	return s.record(ctx, x, accountID, "field", "", ref)
+}
+
+// MarkFieldAt مثل MarkField بوقت الشغلة نفسها (مراحل الحجز تنرفع بلا نت وتتزامن بعدين — اليوم يوم الشغلة مو يوم المزامنة).
+func (s *Service) MarkFieldAt(ctx context.Context, x audit.Execer, accountID, ref string, at time.Time) error {
+	if at.After(s.now()) {
+		at = s.now()
+	}
+	return s.recordAt(ctx, x, accountID, "field", "", ref, at)
 }
 
 // ═══ الجداول ═══
@@ -418,6 +460,9 @@ func minutes(v string, max int) (int, bool) {
 
 // SetSchedule يحط جدول جديد من تاريخ: القديم يتسكّر باليوم اللي قبله. ما يرجع للماضي.
 func (s *Service) SetSchedule(ctx context.Context, by core.Actor, sc core.Scope, accountID string, in NewSchedule) (string, error) {
+	if accountID == by.ID && !sc.All && !by.IsOwner { // مراجعة 12-04: جدوله هو يحطه مسؤوله (ما يخلي نفسه «مرن» فما يتأخر ولا يغيب)
+		return "", uerr{Msg: "جدولك يحطه مسؤولك"}
+	}
 	if err := s.covers(ctx, by, sc, accountID); err != nil {
 		return "", err
 	}
