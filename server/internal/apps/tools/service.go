@@ -34,6 +34,8 @@ type Service struct {
 	WF    *workflow.Service
 	Files *files.Service
 	Now   func() time.Time
+	// ToPurchase (المشتريات ٣.٩) «للشراء» يفتح طلب مواد باسم صاحب طلب الأداة — يتربط بـmain.
+	ToPurchase func(ctx context.Context, tx *sql.Tx, by core.Actor, account, toolRequest, tool string, qty int) error
 }
 
 func New(db *sql.DB, wf *workflow.Service, fs *files.Service) *Service {
@@ -682,6 +684,15 @@ func (s *Service) Dispense(ctx context.Context, by core.Actor, id string, toPurc
 		to := "issued"
 		if toPurchase {
 			to = "to_purchase"
+			if s.ToPurchase != nil {
+				var name string
+				if err := tx.QueryRowContext(ctx, `SELECT name_ar FROM tool_items WHERE id = $1`, tool).Scan(&name); err != nil {
+					return err
+				}
+				if err := s.ToPurchase(ctx, tx, by, account, id, name, qty); err != nil {
+					return err
+				}
+			}
 		} else if err := move(ctx, tx, tool, -qty, "issue", id, "", by.ID); err != nil {
 			return dbErr(err)
 		}

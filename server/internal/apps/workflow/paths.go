@@ -92,6 +92,7 @@ const (
 	SeatKind         = "kind"          // منصب من نوع معيّن بوحدة الطلب (أو أقرب وحدة فوگها)
 	SeatPosition     = "position"      // منصب محدد
 	SeatUnit         = "unit"          // أعلى كرسي بوحدة محددة برمزها (مثل admin_monitoring) — يعبر نسخ الهيكل لأن الرمز ثابت
+	SeatOwner        = "owner"         // المالك نفسه (مثل المورد الجديد — المشتريات ٣.١٢)
 )
 
 var SeatLabels = map[string]string{
@@ -100,6 +101,7 @@ var SeatLabels = map[string]string{
 	SeatKind:         "منصب من نوع معيّن بوحدته",
 	SeatPosition:     "منصب محدد",
 	SeatUnit:         "رئيس وحدة محددة",
+	SeatOwner:        "المالك",
 }
 
 type PathStep struct {
@@ -141,7 +143,7 @@ func checkSteps(ctx context.Context, x q, steps []PathStep, publishing bool) ([]
 			return nil, uerr{Msg: "الخطوة " + n + ": الاسم من 2 لـ80 حرف"}
 		}
 		switch st.Seat {
-		case SeatDivisionHead, SeatUnitHead:
+		case SeatDivisionHead, SeatUnitHead, SeatOwner:
 			st.Kind, st.Position, st.Unit = "", "", ""
 		case SeatUnit:
 			st.Kind, st.Position = "", ""
@@ -209,6 +211,8 @@ func seatFor(ctx context.Context, x q, st PathStep, unit string) (*pos, error) {
 		return nil, nil
 	case SeatPosition:
 		return onePosAny(ctx, x, st.Position)
+	case SeatOwner:
+		return nil, nil // nil = المالك
 	case SeatUnit:
 		var u string
 		err := x.QueryRowContext(ctx, `SELECT u.id FROM org_units u JOIN org_structure_versions v ON v.id = u.version_id AND v.status = 'active' WHERE u.code = $1 AND u.active`, st.Unit).Scan(&u)
@@ -257,7 +261,7 @@ func (s *Service) openStep(ctx context.Context, x q, r row, steps []PathStep, k 
 	if err != nil {
 		return err
 	}
-	if seat == nil {
+	if seat == nil && steps[k-1].Seat != SeatOwner {
 		if err := step(ctx, x, r.ID, r.StepNo, nil, "skipped", "", "الخطوة «"+steps[k-1].Name+"»: ما لگينا الكرسي بالهيكل — للمالك", false); err != nil {
 			return err
 		}
@@ -449,7 +453,7 @@ func (s *Service) PathOptions(ctx context.Context) (map[string]any, error) {
 		Label string `json:"label"`
 	}
 	seats := []opt{}
-	for _, k := range []string{SeatDivisionHead, SeatUnitHead, SeatKind, SeatPosition, SeatUnit} {
+	for _, k := range []string{SeatDivisionHead, SeatUnitHead, SeatKind, SeatPosition, SeatUnit, SeatOwner} {
 		seats = append(seats, opt{k, SeatLabels[k]})
 	}
 	kinds := []opt{}

@@ -25,6 +25,7 @@
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 1 | 5 | 1 |
+| [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 9 | 5 | 4 |
 | [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 3 | 5 | 2 |
 | [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 7 | 4 | 2 |
 | [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
@@ -214,6 +215,25 @@
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | ملفي | `/me` | `profile.view_own` | `web/src/pages/Me.tsx` |
+
+## purchasing
+- **المجلد:** `server/internal/apps/purchasing/` — القواعد بـ`README.md`
+- **الجداول:** `purchasing_config` · `suppliers` · `supplier_contacts` · `material_counters` · `material_requests` · `material_lines` · `material_quotes` · `supplier_ratings` · `material_events`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `purchasing.handle` | يشوف طلبات المواد ويسعّرها (والعروض) ويرفضها ويأشّر «تم» ويقيّم المورد | بالصلاحية (بلا وحدة) | `GET /api/v1/purchasing/locations`<br>`GET /api/v1/purchasing/requests`<br>`GET /api/v1/purchasing/requests/{id}`<br>`GET /api/v1/purchasing/supplier-options`<br>`POST /api/v1/purchasing/requests/{id}/lines/{line}/done`<br>`POST /api/v1/purchasing/requests/{id}/price`<br>`POST /api/v1/purchasing/requests/{id}/reject` |
+| `purchasing.my` | يطلب مواد (للزبون أو احتياج) ويتابع طلباته | سجلاته هو | `GET /api/v1/me/purchasing`<br>`GET /api/v1/me/purchasing/{id}`<br>`POST /api/v1/me/purchasing`<br>`POST /api/v1/me/purchasing/{id}/withdraw` |
+| `purchasing.settings` | يغيّر حد العرضين وحد الموافقة ونسب رقابة الأسعار | منحة الشركة كلها | `GET /api/v1/purchasing/settings`<br>`PUT /api/v1/purchasing/settings` |
+| `purchasing.suppliers_company` | يدير موردين الشركة وسجل التواصل وياهم | بالصلاحية (بلا وحدة) | `GET /api/v1/purchasing/suppliers/company`<br>`GET /api/v1/purchasing/suppliers/company/{id}/contacts`<br>`POST /api/v1/purchasing/suppliers/company`<br>`POST /api/v1/purchasing/suppliers/company/{id}/active`<br>`POST /api/v1/purchasing/suppliers/company/{id}/contacts`<br>`PUT /api/v1/purchasing/suppliers/company/{id}` |
+| `purchasing.suppliers_tech` | يدير موردين التقنيين وسجل التواصل وياهم | بالصلاحية (بلا وحدة) | `GET /api/v1/purchasing/suppliers/technician`<br>`GET /api/v1/purchasing/suppliers/technician/{id}/contacts`<br>`POST /api/v1/purchasing/suppliers/technician`<br>`POST /api/v1/purchasing/suppliers/technician/{id}/active`<br>`POST /api/v1/purchasing/suppliers/technician/{id}/contacts`<br>`PUT /api/v1/purchasing/suppliers/technician/{id}` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| طلباتي للمواد | `/me/purchasing` | `purchasing.my` | `web/src/pages/MyPurchasing.tsx` |
+| المشتريات | `/admin/purchasing` | `purchasing.handle` | `web/src/admin/Purchasing.tsx` |
+| موردين الشركة | `/admin/suppliers` | `purchasing.suppliers_company` | `` |
+| موردين التقنيين | `/admin/tech-suppliers` | `purchasing.suppliers_tech` | `` |
 
 ## quality
 - **المجلد:** `server/internal/apps/quality/` — القواعد بـ`README.md`

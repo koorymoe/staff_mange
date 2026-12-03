@@ -103,7 +103,7 @@ func TestApprovalPaths(t *testing.T) {
 	// ── رسم المسار: للأدمن بس، وكل خطوة بكرسي صحيح ──
 	e.Expect(aliTok, 404, "GET", "/api/v1/workflow/paths", nil, "علي يشوف المسارات")
 	opts := e.Must(O, 200, "GET", "/api/v1/workflow/paths/options", nil)
-	if len(opts["seats"].([]any)) != 5 || len(opts["positions"].([]any)) != 4 || len(opts["units"].([]any)) != 5 {
+	if len(opts["seats"].([]any)) != 6 || len(opts["positions"].([]any)) != 4 || len(opts["units"].([]any)) != 5 {
 		t.Errorf("خيارات الرسم: %v", opts)
 	}
 	bad := map[string]any{

@@ -637,3 +637,28 @@ func (s *Service) People(ctx context.Context) ([]Person, error) {
 	}
 	return out, rows.Err()
 }
+
+// Post (للتطبيقات — المشتريات ٣.١١) استلام لموقع أو صرف لحجز بمعاملة التطبيق نفسه. الصلاحية صلاحية التطبيق،
+// والرصيد يمسكه الـtrigger مثل أي حركة.
+func Post(ctx context.Context, tx *sql.Tx, byID string, in MoveIn) error {
+	var active bool
+	if err := tx.QueryRowContext(ctx, `SELECT active FROM stock_products WHERE id::text = $1`, in.ProductID).Scan(&active); err != nil {
+		return uerr{Msg: "المنتج مو موجود"}
+	}
+	var locOK bool
+	if err := tx.QueryRowContext(ctx, `SELECT active FROM stock_locations WHERE id::text = $1`, in.LocationID).Scan(&locOK); err != nil || !locOK {
+		return uerr{Msg: "الموقع مو موجود أو موقوف"}
+	}
+	switch {
+	case in.Kind == "receive" && in.Qty > 0:
+		if !active {
+			return uerr{Msg: "المنتج موقوف"}
+		}
+		in.Target, in.BookingID, in.AccountID = "", "", ""
+		return dbErr(insertMove(ctx, tx, in, in.LocationID, in.Qty, "receive", nil, byID))
+	case in.Kind == "issue" && in.Qty > 0 && in.Target == "booking" && in.BookingID != "":
+		in.UnitCost, in.AccountID = nil, ""
+		return dbErr(insertMove(ctx, tx, in, in.LocationID, -in.Qty, "issue", nil, byID))
+	}
+	return errors.New("stock.Post: حركة مو مدعومة")
+}

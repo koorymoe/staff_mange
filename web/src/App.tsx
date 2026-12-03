@@ -42,6 +42,9 @@ import MyTools from './pages/MyTools'
 import Tools from './admin/Tools'
 import ToolStore from './admin/ToolStore'
 import Stock from './admin/Stock'
+import MyPurchasing from './pages/MyPurchasing'
+import Purchasing from './admin/Purchasing'
+import Suppliers, { TechSuppliers } from './admin/Suppliers'
 import MyRemote from './pages/MyRemote'
 import Approvals from './pages/Approvals'
 
@@ -81,6 +84,10 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/tools': Tools,
   '/admin/tool-store': ToolStore,
   '/admin/stock': Stock,
+  '/me/purchasing': MyPurchasing,
+  '/admin/purchasing': Purchasing,
+  '/admin/suppliers': Suppliers,
+  '/admin/tech-suppliers': TechSuppliers,
   '/me/remote': MyRemote,
   '/me/approvals': Approvals,
 }

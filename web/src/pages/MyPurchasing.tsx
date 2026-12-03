@@ -1,0 +1,144 @@
+import { useState } from 'react'
+import { api, post, errMsg } from '../lib/api'
+import { useLoad } from '../lib/useLoad'
+import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
+import { askInput } from '../ui/dialogs'
+import { toast } from '../ui/toast'
+
+export type MReq = {
+  id: string; code: string; kind: string; booking: string | null; customer: string | null; requester: string; note: string | null; source: string
+  status: string; statusAr: string; total: number | null; lines: number; linesDone: number; reason: string | null; createdAt: string; closedAt: string | null
+}
+export type MLine = {
+  id: string; productId: string | null; description: string; unitLabel: string | null; qty: number; supplierId: string | null; supplier: string | null; unitPrice: number | null
+  done: boolean; providedQty: number | null; providedPrice: number | null; providedSupplier: string | null; location: string | null
+}
+export type MDetail = MReq & {
+  justification: string | null; round: number; rated: string[]; items: MLine[]
+  quotes: { round: number; supplier: string; total: number; chosen: boolean; note: string | null }[]
+  events: { kind: string; from: string | null; to: string | null; note: string | null; by: string | null; at: string }[]
+}
+type Product = { id: string; nameAr: string; model: string | null; unitLabel: string }
+type LineIn = { productId: string; description: string; unitLabel: string; qty: number }
+
+export const money = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('en-US') + ' د.ع')
+export const STATUS_BADGE: Record<string, string> = { new: 'warn', approval: 'warn', buying: '', done: 'ok', rejected: 'danger', withdrawn: '' }
+
+// «طلباتي للمواد» (المشتريات ٣.٩): أي موظف يطلب — للزبون (برقم الحجز) أو احتياج، من الكتالوج أو نص حر.
+export default function MyPurchasing() {
+  const d = useLoad(() => api<{ list: MReq[] }>('/me/purchasing'), [])
+  const [creating, setCreating] = useState(false)
+  const [open, setOpen] = useState<string | null>(null)
+  return (
+    <>
+      <PageHead title="طلباتي للمواد" sub="المشتريات تسعّر، والموافقة قبل الشراء، وتتبلّغ لما تتوفر (وإذا جزء، شكد توفّر).">
+        <button className="btn primary" onClick={() => setCreating(true)}>+ طلب مواد</button>
+      </PageHead>
+      <ErrorBox error={d.error} />
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو طلبات</div> : (
+        <table className="table">
+          <thead><tr><th>الرقم</th><th>النوع</th><th>المواد</th><th>الحالة</th><th>من</th><th /></tr></thead>
+          <tbody>{d.data.list.map((r) => (
+            <tr key={r.id}>
+              <td><code>{r.code}</code></td>
+              <td>{r.kind === 'customer' ? 'للزبون ' + (r.booking ?? '') : 'احتياج'}</td>
+              <td>{r.linesDone}/{r.lines}</td>
+              <td><span className={'badge ' + (STATUS_BADGE[r.status] ?? '')}>{r.statusAr}</span>{r.reason && <div className="hint">{r.reason}</div>}</td>
+              <td>{fmtDateTime(r.createdAt)}</td>
+              <td><button className="btn sm ghost" onClick={() => setOpen(r.id)}>التفاصيل</button></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+      {creating && <NewRequest onClose={() => setCreating(false)} onDone={() => { setCreating(false); d.reload() }} />}
+      {open && <Mine id={open} onClose={() => setOpen(null)} onChange={d.reload} />}
+    </>
+  )
+}
+
+function Mine({ id, onClose, onChange }: { id: string; onClose: () => void; onChange: () => void }) {
+  const d = useLoad(() => api<MDetail>('/me/purchasing/' + id), [id])
+  const withdraw = async () => {
+    const reason = await askInput('سحب الطلب', 'ليش؟')
+    if (!reason) return
+    try {
+      await post('/me/purchasing/' + id + '/withdraw', { reason })
+      toast('انسحب')
+      onChange()
+      onClose()
+    } catch (e) {
+      toast(errMsg(e), true)
+    }
+  }
+  return (
+    <Modal title={d.data ? 'طلب ' + d.data.code : 'طلب'} onClose={onClose}>
+      <ErrorBox error={d.error} />
+      {!d.data ? <Loading /> : (
+        <div className="stack">
+          <div><span className={'badge ' + (STATUS_BADGE[d.data.status] ?? '')}>{d.data.statusAr}</span> {d.data.booking && <span>الحجز <code>{d.data.booking}</code> — {d.data.customer}</span>}</div>
+          <table className="table">
+            <thead><tr><th>المادة</th><th>المطلوب</th><th>توفّر</th></tr></thead>
+            <tbody>{d.data.items.map((l) => (
+              <tr key={l.id}><td>{l.description}</td><td>{l.qty} {l.unitLabel ?? ''}</td><td>{l.done ? '✓ ' + l.providedQty : '—'}</td></tr>
+            ))}</tbody>
+          </table>
+          {d.data.status === 'new' && <div className="actions"><button className="btn danger" onClick={withdraw}>سحب الطلب</button></div>}
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+function NewRequest({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const cat = useLoad(() => api<{ list: Product[] }>('/stock/catalog'), [])
+  const [kind, setKind] = useState('internal')
+  const [booking, setBooking] = useState('')
+  const [note, setNote] = useState('')
+  const [lines, setLines] = useState<LineIn[]>([{ productId: '', description: '', unitLabel: '', qty: 1 }])
+  const [busy, setBusy] = useState(false)
+  const set = (i: number, p: Partial<LineIn>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...p } : l)))
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      const r = await post<{ code: string }>('/me/purchasing', { kind, bookingCode: kind === 'customer' ? booking : '', note, lines })
+      toast('انرفع الطلب ' + r.code)
+      onDone()
+    } catch (err) {
+      toast(errMsg(err), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal title="طلب مواد" onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <ErrorBox error={cat.error} />
+        <div className="grid2">
+          <Field label="النوع"><select className="input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="internal">احتياج (شخصي / للشركة)</option><option value="customer">للزبون (مربوط بحجز)</option></select></Field>
+          {kind === 'customer' && <Field label="رقم الحجز"><input className="input" dir="ltr" placeholder="BK-000123" value={booking} onChange={(e) => setBooking(e.target.value)} /></Field>}
+        </div>
+        {lines.map((l, i) => (
+          <div key={i} className="card row" style={{ margin: 0, alignItems: 'end' }}>
+            <Field label="من الكتالوج">
+              <select className="input" value={l.productId} onChange={(e) => {
+                const p = cat.data?.list.find((x) => x.id === e.target.value)
+                set(i, p ? { productId: p.id, description: p.nameAr + (p.model ? ' (' + p.model + ')' : ''), unitLabel: p.unitLabel } : { productId: '' })
+              }}>
+                <option value="">— مو بالكتالوج (اكتبها) —</option>
+                {cat.data?.list.map((p) => <option key={p.id} value={p.id}>{p.nameAr}{p.model ? ' — ' + p.model : ''}</option>)}
+              </select>
+            </Field>
+            <Field label="المادة"><input className="input" value={l.description} disabled={!!l.productId} onChange={(e) => set(i, { description: e.target.value })} /></Field>
+            <Field label="الوحدة"><input className="input" style={{ width: 80 }} value={l.unitLabel} disabled={!!l.productId} onChange={(e) => set(i, { unitLabel: e.target.value })} /></Field>
+            <Field label="الكمية"><input className="input" style={{ width: 80 }} type="number" min={0} step="any" value={l.qty} onChange={(e) => set(i, { qty: Number(e.target.value) })} /></Field>
+            {lines.length > 1 && <button type="button" className="btn ghost sm" aria-label="شيل المادة" onClick={() => setLines(lines.filter((_, j) => j !== i))}>✕</button>}
+          </div>
+        ))}
+        <div><button type="button" className="btn sm" onClick={() => setLines([...lines, { productId: '', description: '', unitLabel: '', qty: 1 }])}>+ مادة</button></div>
+        <Field label="ملاحظة"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+        <div className="actions"><button className="btn primary" disabled={busy || (kind === 'customer' && !booking)}>رفع الطلب</button></div>
+      </form>
+    </Modal>
+  )
+}

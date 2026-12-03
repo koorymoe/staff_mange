@@ -23,6 +23,7 @@ import (
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/org"
 	"alamani/internal/apps/profile"
+	"alamani/internal/apps/purchasing"
 	"alamani/internal/apps/quality"
 	"alamani/internal/apps/quotations"
 	"alamani/internal/apps/remotehours"
@@ -59,6 +60,7 @@ type App struct {
 	Quotes     *quotations.Service
 	Tools      *tools.Service
 	Stock      *stock.Service
+	Purchasing *purchasing.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
@@ -76,9 +78,11 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Quotes = quotations.New(conn, app.Workflow, app.Engine, app.Bookings)
 	app.Tools = tools.New(conn, app.Workflow, app.Files)
 	app.Stock = stock.New(conn, app.Files)
-	app.Bookings.ToolsCheck = app.Tools.Missing // المخزن ١.٢: «انطلاق» بعد جرد العدة
-	app.Customers.Open = app.Quality            // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
-	app.Attendance.Leaves = app.Leaves          // الدوام ياخذ الإجازات المعتمدة من تطبيقها
+	app.Purchasing = purchasing.New(conn, app.Workflow)
+	app.Tools.ToPurchase = app.Purchasing.FromTools // المشتريات ٣.٩: «للشراء» من العُدد طلب مواد
+	app.Bookings.ToolsCheck = app.Tools.Missing     // المخزن ١.٢: «انطلاق» بعد جرد العدة
+	app.Customers.Open = app.Quality                // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
+	app.Attendance.Leaves = app.Leaves              // الدوام ياخذ الإجازات المعتمدة من تطبيقها
 	return app
 }
 
@@ -103,6 +107,7 @@ func mount(rt *core.Router, app *App) {
 	quotations.Mount(rt, app.Quotes)
 	tools.Mount(rt, app.Tools)
 	stock.Mount(rt, app.Stock)
+	purchasing.Mount(rt, app.Purchasing)
 }
 
 func main() {
