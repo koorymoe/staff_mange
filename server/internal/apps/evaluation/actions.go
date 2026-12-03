@@ -11,6 +11,10 @@ var (
 	ActConfirm = core.Define(core.ActionDef{Code: "evaluation.confirm", LabelAr: "يأكد التقييم السلبي لموظفين وحداته (أو يقبل مبرره) ويحكم بمشاكل الزملاء"})
 	// المراقب يقيّم أي موظف.
 	ActMonitor = core.Define(core.ActionDef{Code: "evaluation.monitor", LabelAr: "المراقب: يقيّم أي موظف (نجوم بسبب)", Unscoped: "المراقب يقيّم الشركة كلها"})
+	// ٠.٨ المدير يشوف تقييمات موظفين وحداته بالتفصيل (بنطاق عام = «كل التقييمات»).
+	ActView = core.Define(core.ActionDef{Code: "evaluation.view", LabelAr: "يشوف تقييمات موظفين وحداته بالتفصيل (كل بند وحسبته ودليله)"})
+	// ٠.٣ الأوزان (بتاريخ سريان) ومجموعة كل موظف — المالك.
+	ActWeights = core.Define(core.ActionDef{Code: "evaluation.weights", LabelAr: "بنود التقييم: أوزان كل مجموعة من شهر، ومجموعة كل موظف", OwnerOnly: true})
 	// ٥.٦ الوقت القياسي — المالك.
 	ActStandard = core.Define(core.ActionDef{Code: "evaluation.standard_times", LabelAr: "الأوقات القياسية للخدمات: يعدّلها أو يرجّعها للمتعلَّم", OwnerOnly: true})
 )

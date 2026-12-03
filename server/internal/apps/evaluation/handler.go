@@ -194,4 +194,36 @@ func Mount(rt *core.Router, s *Service) {
 			reply(w, s.SetStandard(r.Context(), actor(r), r.PathValue("service"), in.Minutes, in.Reason), 200, ok)
 		}
 	})
+
+	// ── المرحلة ب: الحسبة ──
+	rt.Handle("GET /api/v1/me/evaluation/score", ActMine, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.MyScore(r.Context(), actor(r), r.URL.Query().Get("month"))
+		reply(w, err, 200, v)
+	})
+	rt.Handle("GET /api/v1/evaluation/results", ActView, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Results(r.Context(), core.ScopeOf(r), r.URL.Query().Get("month"))
+		list(w, err, v)
+	})
+	rt.Handle("GET /api/v1/evaluation/weights", ActWeights, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Weights(r.Context(), r.URL.Query().Get("month"))
+		list(w, err, v)
+	})
+	rt.Handle("POST /api/v1/evaluation/weights/{group}", ActWeights, func(w http.ResponseWriter, r *http.Request) {
+		var in WeightsIn
+		if decode(w, r, &in) {
+			reply(w, s.SetWeights(r.Context(), actor(r), r.PathValue("group"), in), 201, ok)
+		}
+	})
+	rt.Handle("GET /api/v1/evaluation/members", ActWeights, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Members(r.Context())
+		list(w, err, v)
+	})
+	rt.Handle("PUT /api/v1/evaluation/members/{account}", ActWeights, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Group string `json:"group"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.SetMember(r.Context(), actor(r), r.PathValue("account"), in.Group), 200, ok)
+		}
+	})
 }

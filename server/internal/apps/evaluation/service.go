@@ -13,11 +13,18 @@ import (
 
 	"github.com/lib/pq"
 
+	"alamani/internal/apps/attendance"
 	"alamani/internal/apps/audit"
 	_ "alamani/internal/apps/bookings" // الحجوزات وكادرها ومراحلها
+	_ "alamani/internal/apps/finance"  // ت١٢ التدقيق
 	"alamani/internal/apps/notifications"
 	_ "alamani/internal/apps/org" // الوحدات والتعيينات
+	"alamani/internal/apps/payroll"
+	_ "alamani/internal/apps/projects"   // ت١٨ حركة المشاريع
+	_ "alamani/internal/apps/purchasing" // ت١٤ طلبات المواد
+	_ "alamani/internal/apps/quality"    // ت١١ ت١٣ الشكاوى
 	_ "alamani/internal/apps/services"
+	_ "alamani/internal/apps/tools" // ت٣ ت١٤ الجرد والنواقص
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"
@@ -25,7 +32,9 @@ import (
 
 type Service struct {
 	DB  *sql.DB
-	Eng core.Scoper // للتذكير اليومي: نطاق كل مأكِّد
+	Eng core.Scoper         // للتذكير اليومي: نطاق كل مأكِّد
+	Att *attendance.Service // الحضور (أيام الدوام والتأخير)
+	Pay *payroll.Service    // ٤ الهدف واللي دخّله (نفس دالة الرواتب)
 	Now func() time.Time
 }
 

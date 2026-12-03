@@ -91,12 +91,13 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Finance = finance.New(conn, app.Workflow, app.Files)
 	app.Payroll = payroll.New(conn, app.Remote)
 	app.Eval = evaluation.New(conn, app.Engine)
-	app.Projects.Bookings = app.Bookings            // المشاريع ٥.١: خيارات الكادر من محرك الحجوزات
-	app.Bookings.ToProjects = app.Projects.Inbound  // المشاريع ٣.١: الحجز المحوّل يوصل لصندوقهم
-	app.Tools.ToPurchase = app.Purchasing.FromTools // المشتريات ٣.٩: «للشراء» من العُدد طلب مواد
-	app.Bookings.ToolsCheck = app.Tools.Missing     // المخزن ١.٢: «انطلاق» بعد جرد العدة
-	app.Customers.Open = app.Quality                // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
-	app.Attendance.Leaves = app.Leaves              // الدوام ياخذ الإجازات المعتمدة من تطبيقها
+	app.Eval.Att, app.Eval.Pay = app.Attendance, app.Payroll // التقييم يقرا الدوام والهدف من دوالهم
+	app.Projects.Bookings = app.Bookings                     // المشاريع ٥.١: خيارات الكادر من محرك الحجوزات
+	app.Bookings.ToProjects = app.Projects.Inbound           // المشاريع ٣.١: الحجز المحوّل يوصل لصندوقهم
+	app.Tools.ToPurchase = app.Purchasing.FromTools          // المشتريات ٣.٩: «للشراء» من العُدد طلب مواد
+	app.Bookings.ToolsCheck = app.Tools.Missing              // المخزن ١.٢: «انطلاق» بعد جرد العدة
+	app.Customers.Open = app.Quality                         // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
+	app.Attendance.Leaves = app.Leaves                       // الدوام ياخذ الإجازات المعتمدة من تطبيقها
 	return app
 }
 
