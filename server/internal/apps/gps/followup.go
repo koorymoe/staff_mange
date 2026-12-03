@@ -4,11 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"alamani/internal/apps/audit"
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"
@@ -63,17 +65,20 @@ func stage(daysSince int, last *string, lastAt *time.Time, simStatus *string, to
 	return StageGrace, left(CallAfterDays - daysSince)
 }
 
+// all = ويا المحسوم (المحسوم يتراكم — بدونه الحد يخفي الجديد)
 func (s *Service) expired(ctx context.Context, x interface {
 	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
-}) ([]Expired, error) {
+}, all bool) ([]Expired, error) {
 	today := s.today()
 	rows, err := x.QueryContext(ctx, `SELECT d.id, d.code, d.customer_id, c.name, c.phone, d.plan, d.sub_end, d.sim_id, m.number, m.status,
 		f.outcome, f.at, (SELECT count(*) FROM gps_followups g WHERE g.device_id = d.id AND g.sub_end = d.sub_end)
 		FROM gps_devices d JOIN customers c ON c.id = d.customer_id LEFT JOIN gps_sims m ON m.id = d.sim_id
-		LEFT JOIN LATERAL (SELECT outcome, at FROM gps_followups g WHERE g.device_id = d.id AND g.sub_end = d.sub_end ORDER BY g.at DESC LIMIT 1) f ON true
+		-- مراجعة 12-04: «ما رد» ما يمحي رفض قبله — الحاسم آخر جواب حقيقي على نفس الانتهاء
+		LEFT JOIN LATERAL (SELECT outcome, at FROM gps_followups g WHERE g.device_id = d.id AND g.sub_end = d.sub_end AND g.outcome <> 'no_answer' ORDER BY g.at DESC LIMIT 1) f ON true
 		WHERE d.status = 'delivered' AND d.sub_end < $1
 		  AND NOT EXISTS (SELECT 1 FROM gps_renewals r WHERE r.device_id = d.id AND r.status = 'pending')
-		ORDER BY d.sub_end LIMIT 2000`, today)
+		  AND ($2 OR (COALESCE(m.status, '') <> 'burned' AND COALESCE(f.outcome, '') NOT IN ('will_renew','will_move')))
+		ORDER BY d.sub_end LIMIT 2000`, today, all)
 	if err != nil {
 		return nil, err
 	}
@@ -96,12 +101,12 @@ func (s *Service) expired(ctx context.Context, x interface {
 
 // Expired القائمة: stage فاضي = الكل غير المحسوم.
 func (s *Service) Expired(ctx context.Context, which string) ([]Expired, error) {
-	all, err := s.expired(ctx, s.DB)
+	list, err := s.expired(ctx, s.DB, which == "all" || which == StageResolved)
 	if err != nil {
 		return nil, err
 	}
 	out := []Expired{}
-	for _, e := range all {
+	for _, e := range list {
 		if (which == "" && e.Stage != StageResolved) || which == e.Stage || which == "all" {
 			out = append(out, e)
 		}
@@ -136,6 +141,9 @@ func (s *Service) LogCall(ctx context.Context, by core.Actor, device string, in 
 		if st != "delivered" || !end.Valid || !end.Time.Before(s.today()) {
 			return uerr{Msg: "الاتصال للاشتراك المنتهي بس"}
 		}
+		if days := int(s.today().Sub(end.Time).Hours() / 24); days < CallAfterDays { // ٤.١ — بدونه المهلة الثانية تقصر
+			return uerr{Msg: fmt.Sprintf("بعده بفترة السماح — الاتصال بعد %d يوم", CallAfterDays-days)}
+		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO gps_followups (device_id, outcome, note, sub_end, by_id) VALUES ($1, $2, $3, $4, $5)`, device, in.Outcome, nz(note), end.Time, by.ID); err != nil {
 			return err
 		}
@@ -149,7 +157,7 @@ type SweepResult struct{ CallDue, BurnDue int }
 func (s *Service) Sweep(ctx context.Context) (SweepResult, error) {
 	var res SweepResult
 	err := s.tx(ctx, func(tx *sql.Tx) error {
-		list, err := s.expired(ctx, tx)
+		list, err := s.expired(ctx, tx, false)
 		if err != nil {
 			return err
 		}
@@ -168,7 +176,7 @@ func (s *Service) Sweep(ctx context.Context) (SweepResult, error) {
 				return err
 			}
 			for _, e := range calls {
-				if err := notifyAll(ctx, tx, to, "اشتراك "+e.Code+" ("+e.Customer+") منتهي من "+strconv.Itoa(e.DaysSince)+" يوم — اتصل بيه", "/admin/gps?tab=followup", "gps-call:"+e.ID+":"+clock.Format(*e.SubEnd)); err != nil {
+				if err := notifyAll(ctx, tx, to, "اشتراك "+e.Code+" ("+e.Customer+") منتهي من "+strconv.Itoa(e.DaysSince)+" يوم — اتصل بيه", "/admin/gps-followup", "gps-call:"+e.ID+":"+clock.Format(*e.SubEnd)); err != nil {
 					return err
 				}
 			}
@@ -180,7 +188,16 @@ func (s *Service) Sweep(ctx context.Context) (SweepResult, error) {
 				return err
 			}
 			for _, e := range burns {
-				if _, err := tx.ExecContext(ctx, `UPDATE gps_sims SET status = 'needs_burn' WHERE id = $1 AND status = 'in_use'`, *e.SimID); err != nil {
+				// مراجعة 12-04: بنفس الجملة نتأكد ماكو تجديد لحگ (الاشتراك رجع شغّال)، وبتاريخ وتدقيق
+				res2, err := tx.ExecContext(ctx, `UPDATE gps_sims SET status = 'needs_burn', needs_burn_at = now() WHERE id = $1 AND status = 'in_use'
+					AND NOT EXISTS (SELECT 1 FROM gps_devices d WHERE d.sim_id = gps_sims.id AND d.status = 'delivered' AND d.sub_end >= $2)`, *e.SimID, s.today())
+				if err != nil {
+					return err
+				}
+				if n, _ := res2.RowsAffected(); n == 0 {
+					continue
+				}
+				if err := audit.Record(ctx, tx, audit.Entry{ActorKind: "system", Action: ActManage, TargetType: "gps_sim", TargetID: *e.SimID, Changes: map[string]any{"status": "needs_burn", "device": e.Code}, Reason: "40 يوم بعد رفض التجديد"}); err != nil {
 					return err
 				}
 				if err := notifyAll(ctx, tx, to, "شريحة "+*e.Sim+" ("+e.Code+") تحتاج حرق — الزبون ما يريد يجدد", "/admin/gps?tab=sims", "gps-burn:"+*e.SimID); err != nil {

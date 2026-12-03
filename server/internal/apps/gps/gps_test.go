@@ -175,10 +175,14 @@ func TestGPS(t *testing.T) {
 	if l := e.Must(sellerTok, 200, "GET", "/api/v1/gps/requests/lookup?q=07701112233", nil)["list"].([]any); len(l) != 1 {
 		t.Errorf("البحث بهاتف الزبون: %v", l)
 	}
+	if l := e.Must(sellerTok, 200, "GET", "/api/v1/gps/requests/lookup?q=GPS-00001", nil)["list"].([]any); len(l) != 0 {
+		t.Errorf("TestRule_LookupPhoneOnly (الكود متسلسل وينحزر): %v", l)
+	}
 
 	// ── ٥ الصيانة ──
 	mt := e.Must(sellerTok, 201, "POST", "/api/v1/gps/requests/maintenance", map[string]any{"deviceId": d1, "description": "الجهاز ما يرسل موقع"})["id"].(string)
 	e.Expect(adminTok, 400, "POST", "/api/v1/gps/maintenance/"+mt, map[string]any{"status": "done"}, "تم بلا شرح")
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/maintenance/"+mt, map[string]any{"status": "done", "note": "تمام"}, "TestRule_5_1_InProgressFirst")
 	e.Must(adminTok, 200, "POST", "/api/v1/gps/maintenance/"+mt, map[string]any{"status": "in_progress"})
 	e.Must(adminTok, 200, "POST", "/api/v1/gps/maintenance/"+mt, map[string]any{"status": "done", "note": "بدلنا الهوائي"})
 	e.Expect(adminTok, 400, "POST", "/api/v1/gps/maintenance/"+mt, map[string]any{"status": "in_progress"}, "المنجزة ما ترجع")
@@ -211,11 +215,18 @@ func TestGPS(t *testing.T) {
 	}
 	e.Expect(qualTok, 400, "POST", "/api/v1/gps/followup/"+d1, map[string]any{"outcome": "maybe"}, "نتيجة غلط")
 	e.Expect(adminTok, 404, "POST", "/api/v1/gps/followup/"+d1, map[string]any{"outcome": "refused"}, "الاتصال للجودة")
+	e.Expect(qualTok, 400, "POST", "/api/v1/gps/followup/"+d1, map[string]any{"outcome": "refused"}, "TestRule_4_1_NoCallInGrace")
+	// d1 يعبر السماح (منتهي من 45 يوم)
+	tx, _ = e.DB.Begin()
+	tx.Exec(`SET LOCAL session_replication_role = replica`)
+	tx.Exec(`UPDATE gps_devices SET sub_start = $2, sub_end = $3 WHERE id = $1`, d1, today.AddDate(-1, 0, -45), today.AddDate(0, 0, -45))
+	tx.Commit()
 	e.Must(qualTok, 201, "POST", "/api/v1/gps/followup/"+d1, map[string]any{"outcome": "refused", "note": "ما يحتاجه"})
+	e.Must(qualTok, 201, "POST", "/api/v1/gps/followup/"+d1, map[string]any{"outcome": "no_answer"})
 	e.Must(qualTok, 201, "POST", "/api/v1/gps/followup/"+d3, map[string]any{"outcome": "refused"})
 	sg = stages()
 	if sg[d1]["stage"] != "waiting" || sg[d1]["nextIn"].(float64) != 40 || sg[d3]["stage"] != "resolved" {
-		t.Errorf("TestRule_4_2_RefusedWaits (والجهاز بلا شريحة محسوم): %v / %v", sg[d1]["stage"], sg[d3]["stage"])
+		t.Errorf("TestRule_4_2_RefusedWaits (و«ما رد» بعده ما يمحيه، والجهاز بلا شريحة محسوم): %v / %v", sg[d1]["stage"], sg[d3]["stage"])
 	}
 	e.Expect(adminTok, 400, "POST", "/api/v1/gps/sims/"+s1+"/burn", nil, "TestRule_4_2_NoEarlyBurn")
 	now = now.AddDate(0, 0, 40)
@@ -225,6 +236,25 @@ func TestGPS(t *testing.T) {
 	e.DB.QueryRow(`SELECT status FROM gps_sims WHERE id = $1`, s1).Scan(&st)
 	if st != "needs_burn" {
 		t.Errorf("TestRule_4_3_NeedsBurn: %s", st)
+	}
+	// مراجعة 12-04: الزبون جدد بعد التأشير ← الشريحة ترجع مستعملة وما تنحرق
+	rs := renew(sellerTok, 201, d1, "m6", "تجديد بعد التأشير")
+	e.Must(adminTok, 200, "POST", "/api/v1/gps/renewals/"+rs+"/decide", map[string]any{"approve": true})
+	e.DB.QueryRow(`SELECT status FROM gps_sims WHERE id = $1`, s1).Scan(&st)
+	if st != "in_use" {
+		t.Errorf("TestRule_4_2_RenewalSavesSim: %s", st)
+	}
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/sims/"+s1+"/burn", nil, "الشريحة المتجددة ما تنحرق")
+	// ينتهي من جديد ويرفض قبل 41 يوم ← تنأشر وتنحرق
+	tx, _ = e.DB.Begin()
+	tx.Exec(`SET LOCAL session_replication_role = replica`)
+	if _, err := tx.Exec(`UPDATE gps_devices SET sub_start = $2, sub_end = $3 WHERE id = $1`, d1, clock.Day(now).AddDate(-1, 0, -90), clock.Day(now).AddDate(0, 0, -90)); err != nil {
+		t.Fatal(err)
+	}
+	tx.Exec(`INSERT INTO gps_followups (device_id, outcome, sub_end, by_id, at) VALUES ($1, 'refused', $2, $3, $4)`, d1, clock.Day(now).AddDate(0, 0, -90), qual, now.AddDate(0, 0, -41))
+	tx.Commit()
+	if r, _ := svc.Sweep(ctx); r.BurnDue != 1 {
+		t.Errorf("التأشير الثاني: %v", r)
 	}
 	e.Must(adminTok, 200, "POST", "/api/v1/gps/sims/"+s1+"/burn", nil)
 	if _, err := e.DB.Exec(`UPDATE gps_sims SET status = 'available' WHERE id = $1`, s1); err == nil {
@@ -244,6 +274,28 @@ func TestGPS(t *testing.T) {
 	e.DB.QueryRow(`SELECT price FROM gps_renewals WHERE id = $1`, r3).Scan(&paid)
 	if paid != 170000 {
 		t.Errorf("TestRule_3_1_PriceByDate (سعر يوم الموافقة): %d", paid)
+	}
+
+	// المحروقة ما تتجدد
+	rb := renew(sellerTok, 201, d1, "y1", "تجديد جهاز شريحته محروقة")
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/renewals/"+rb+"/decide", map[string]any{"approve": true}, "TestRule_4_3_BurnedNoRenewal")
+	e.Must(adminTok, 200, "POST", "/api/v1/gps/renewals/"+rb+"/decide", map[string]any{"approve": false, "reason": "يحتاج شريحة جديدة"})
+	// مراجعة 12-04: إرجاع شريحة جهاز منتهي (چانت الـCHECK تمنعه)
+	d4 := reqDev(sellerTok, 201, map[string]any{"customerId": cust, "kind": "device_sim", "plan": "m3"}, "جهاز رابع")
+	adv(d4, 200, map[string]any{"to": "checked"}, "")
+	adv(d4, 200, map[string]any{"to": "activated", "deviceNo": "IMEI-4", "simId": s2}, "")
+	adv(d4, 200, map[string]any{"to": "delivered"}, "")
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/sims/"+s2+"/release", map[string]any{"reason": "نرجعها"}, "جهازها شغّال")
+	tx, _ = e.DB.Begin()
+	tx.Exec(`SET LOCAL session_replication_role = replica`)
+	if _, err := tx.Exec(`UPDATE gps_devices SET sub_start = $2, sub_end = $3 WHERE id = $1`, d4, clock.Day(now).AddDate(0, 0, -95), clock.Day(now).AddDate(0, 0, -5)); err != nil {
+		t.Fatal(err)
+	}
+	tx.Commit()
+	e.Must(adminTok, 200, "POST", "/api/v1/gps/sims/"+s2+"/release", map[string]any{"reason": "الزبون ما جدد"})
+	e.DB.QueryRow(`SELECT status FROM gps_sims WHERE id = $1`, s2).Scan(&st)
+	if st != "available" {
+		t.Errorf("TestRule_4_3_ReleaseFromExpired: %s", st)
 	}
 
 	// ── ماكو حذف ──

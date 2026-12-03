@@ -75,6 +75,8 @@ func dbErr(err error) error {
 		return uerr{Msg: "رقم الشريحة مسجّل من قبل"}
 	case strings.Contains(msg, "gps_renewals_one_open"):
 		return uerr{Msg: "بيه طلب تجديد مفتوح"}
+	case strings.Contains(msg, "violates check constraint"):
+		return uerr{Msg: "البيانات ما تمشي ويا قواعد الـGPS — راجعها"}
 	}
 	return err
 }
@@ -293,7 +295,7 @@ func (s *Service) ReleaseSim(ctx context.Context, by core.Actor, id, reason stri
 		if live {
 			return uerr{Msg: "الشريحة بجهاز اشتراكه شغّال — ما ترجع"}
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE gps_sims SET status = 'available', released_at = now() WHERE id::text = $1`, id); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE gps_sims SET status = 'available', released_at = now(), needs_burn_at = NULL WHERE id::text = $1`, id); err != nil {
 			return err
 		}
 		// الجهاز المنتهي يفك الشريحة (حتى تنربط بغيره)
@@ -313,6 +315,13 @@ func (s *Service) BurnSim(ctx context.Context, by core.Actor, id string) error {
 		}
 		if st != "needs_burn" {
 			return uerr{Msg: "الحرق للشريحة اللي «تحتاج حرق» بس (بعد 40 يوم من رفض الزبون)"}
+		}
+		var live bool // مراجعة 12-04: الزبون جدد بعد ما انأشرت ← ما تنحرق
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM gps_devices WHERE sim_id::text = $1 AND status = 'delivered' AND sub_end >= $2)`, id, s.today()).Scan(&live); err != nil {
+			return err
+		}
+		if live {
+			return uerr{Msg: "اشتراك الجهاز رجع شغّال (تجدد) — الشريحة ما تنحرق"}
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE gps_sims SET status = 'burned', burned_at = now() WHERE id::text = $1`, id); err != nil {
 			return err
@@ -669,8 +678,23 @@ func (s *Service) DecideRenewal(ctx context.Context, by core.Actor, id string, a
 		}
 		var code string
 		var end time.Time
-		if err := tx.QueryRowContext(ctx, `SELECT code, sub_end FROM gps_devices WHERE id = $1 FOR UPDATE`, device).Scan(&code, &end); err != nil {
+		var sim sql.NullString
+		if err := tx.QueryRowContext(ctx, `SELECT code, sub_end, sim_id FROM gps_devices WHERE id = $1 FOR UPDATE`, device).Scan(&code, &end, &sim); err != nil {
 			return err
+		}
+		if approve && sim.Valid { // مراجعة 12-04: التجديد يرجّع الشريحة المأشّرة للحرق، والمحروقة ما تتجدد
+			st, err := lockSim(ctx, tx, sim.String)
+			if err != nil {
+				return err
+			}
+			if st == "burned" {
+				return uerr{Msg: "شريحة الجهاز انحرقت — يحتاج شريحة جديدة (طلب جهاز جديد)"}
+			}
+			if st == "needs_burn" {
+				if _, err := tx.ExecContext(ctx, `UPDATE gps_sims SET status = 'in_use', needs_burn_at = NULL WHERE id = $1`, sim.String); err != nil {
+					return err
+				}
+			}
 		}
 		title := "انرفض تجديد " + code + ": " + reason
 		if approve {
@@ -805,6 +829,9 @@ func (s *Service) UpdateMaintenance(ctx context.Context, by core.Actor, id, stat
 		if st == "done" || st == status {
 			return uerr{Msg: "الطلب بهالحالة من قبل"}
 		}
+		if status == "done" && st != "in_progress" { // ٥.١ قيد العمل ← تم
+			return uerr{Msg: "حوّله «قيد العمل» أول"}
+		}
 		done := any(nil)
 		if status == "done" {
 			done = s.now()
@@ -837,11 +864,11 @@ func (s *Service) Mine(ctx context.Context, by core.Actor) (Mine, error) {
 	return m, err
 }
 
-// Lookup للي يسجّل تجديد/صيانة: الأجهزة المسلّمة بهاتف الزبون أو كود الجهاز (مو كل القائمة).
+// Lookup للي يسجّل تجديد/صيانة: الأجهزة المسلّمة **بهاتف الزبون بالضبط** بس — الكود متسلسل وينحزر (مراجعة 12-04).
 func (s *Service) Lookup(ctx context.Context, q string) ([]Device, error) {
 	q = strings.TrimSpace(q)
-	if utf8.RuneCountInString(q) < 4 {
+	if len(q) != 11 || !strings.HasPrefix(q, "07") {
 		return []Device{}, nil
 	}
-	return s.devices(ctx, `d.status = 'delivered' AND (c.phone = $1 OR upper(d.code) = upper($1) OR lower(d.device_no) = lower($1)) ORDER BY d.code`, q)
+	return s.devices(ctx, `d.status = 'delivered' AND c.phone = $1 ORDER BY d.code`, q)
 }

@@ -110,7 +110,7 @@ function OnDeviceForm({ kind, onClose, onDone }: { kind: 'renewal' | 'maintenanc
   const [text, setText] = useState('')
   const [err, setErr] = useState('')
   useEffect(() => {
-    if (q.trim().length < 4) return
+    if (q.trim().length !== 11) return
     const t = setTimeout(() => api<{ list: Device[] }>('/gps/requests/lookup?q=' + encodeURIComponent(q.trim())).then((r) => setFound(r.list)).catch(() => setFound([])), 300)
     return () => clearTimeout(t)
   }, [q])
@@ -129,7 +129,7 @@ function OnDeviceForm({ kind, onClose, onDone }: { kind: 'renewal' | 'maintenanc
     <Modal title={kind === 'renewal' ? 'تجديد اشتراك' : 'صيانة جهاز'} onClose={onClose}>
       <form className="stack" onSubmit={save}>
         {dev ? <div className="row"><b>{dev.code} — {dev.customer}</b> <span className="hint">ينتهي {fmtDate(dev.subEnd)}</span><button type="button" className="btn sm" onClick={() => setDev(null)}>تغيير</button></div> : (
-          <Field label="الجهاز" hint="هاتف الزبون بالضبط، أو كود الجهاز (GPS-00001)، أو رقمه">
+          <Field label="الجهاز" hint="هاتف الزبون بالضبط (07xxxxxxxxx)">
             <input className="input" dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
             {found.map((o) => <button key={o.id} type="button" className="btn ghost sm" onClick={() => setDev(o)}>{o.code} — {o.customer} ({o.planAr})</button>)}
           </Field>
@@ -371,7 +371,7 @@ function MaintTab() {
       {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> :
         <MaintTable list={d.data.list} actions={(m) => m.status === 'done' ? null : <div className="row">
           {m.status === 'pending' && <button className="btn sm" onClick={() => set(m, 'in_progress')}>قيد العمل</button>}
-          <button className="btn sm primary" onClick={() => set(m, 'done')}>تم</button>
+          {m.status === 'in_progress' && <button className="btn sm primary" onClick={() => set(m, 'done')}>تم</button>}
         </div>} />}
     </>
   )
@@ -397,7 +397,7 @@ export function GpsFollowup() {
               <td>{fmtDate(x.subEnd)}<div className="hint">من {x.daysSince} يوم</div></td>
               <td><span className={'badge ' + (x.stage === 'call_due' || x.stage === 'burn_due' ? 'danger' : x.stage === 'resolved' ? 'ok' : 'warn')}>{x.stageAr}</span>{x.nextIn != null && <div className="hint">الخطوة الجاية بعد {x.nextIn} يوم</div>}</td>
               <td>{x.lastOutcome ? OUTCOMES.find(([k]) => k === x.lastOutcome)?.[1] : '—'}{x.calls > 0 && <div className="hint">{x.calls} اتصال</div>}</td>
-              <td>{x.stage !== 'resolved' && x.stage !== 'burn_due' && <button className="btn sm primary" onClick={() => setCall(x)}>سجّل اتصال</button>}</td>
+              <td>{(x.stage === 'call_due' || x.stage === 'waiting') && <button className="btn sm primary" onClick={() => setCall(x)}>سجّل اتصال</button>}</td>
             </tr>
           ))}</tbody>
         </table></div>
@@ -429,7 +429,7 @@ function CallForm({ x, onClose, onDone }: { x: Expired; onClose: () => void; onD
 
 // ═══ «أسعار الـGPS» — بتاريخ سريان (gps.prices) ═══
 export function GpsPrices() {
-  const d = useLoad(() => api<{ list: Price[] }>('/gps/prices'), [])
+  const d = useLoad(() => api<{ list: Price[] }>('/gps/prices/all'), [])
   const [f, setF] = useState({ plan: 'y1', amount: '', validFrom: today(), reason: '' })
   const [err, setErr] = useState('')
   const save = async (e: React.FormEvent) => {

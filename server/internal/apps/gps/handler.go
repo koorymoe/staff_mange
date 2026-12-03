@@ -65,6 +65,10 @@ func Mount(rt *core.Router, s *Service) {
 	})
 
 	// ── الأسعار (gps.prices) ──
+	rt.Handle("GET /api/v1/gps/prices/all", ActPrices, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Prices(r.Context())
+		reply(w, err, 200, list(v))
+	})
 	rt.Handle("POST /api/v1/gps/prices", ActPrices, func(w http.ResponseWriter, r *http.Request) {
 		var in PriceIn
 		if decode(w, r, &in) {

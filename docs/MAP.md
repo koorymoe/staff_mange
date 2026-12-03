@@ -222,7 +222,7 @@
 |---|---|---|---|
 | `gps.followup` | متابعة الاشتراكات المنتهية: قائمة المستحق والاتصال بالزبون وتسجيل النتيجة (الجودة) | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/followup`<br>`POST /api/v1/gps/followup/{id}` |
 | `gps.manage` | مسؤول الـGPS: يكمّل الأجهزة (فحص، تفعيل، تسليم)، يوافق التجديد، يدير الشرائح والصيانة | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/devices`<br>`GET /api/v1/gps/devices/{id}`<br>`GET /api/v1/gps/maintenance`<br>`GET /api/v1/gps/renewals`<br>`GET /api/v1/gps/sims`<br>`POST /api/v1/gps/devices/{id}/advance`<br>`POST /api/v1/gps/devices/{id}/cancel`<br>`POST /api/v1/gps/maintenance/{id}`<br>`POST /api/v1/gps/renewals/{id}/decide`<br>`POST /api/v1/gps/sims`<br>`POST /api/v1/gps/sims/{id}/burn`<br>`POST /api/v1/gps/sims/{id}/release` |
-| `gps.prices` | يحدد سعر كل نوع اشتراك بتاريخ سريان | منحة الشركة كلها | `POST /api/v1/gps/prices` |
+| `gps.prices` | يحدد سعر كل نوع اشتراك بتاريخ سريان | منحة الشركة كلها | `GET /api/v1/gps/prices/all`<br>`POST /api/v1/gps/prices` |
 | `gps.request` | يسجّل بيع جهاز GPS أو تجديد أو صيانة باسمه ويتابع طلباته، ويشوف أسعار الاشتراك | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/prices`<br>`GET /api/v1/gps/requests/lookup`<br>`GET /api/v1/gps/requests/mine`<br>`POST /api/v1/gps/requests/devices`<br>`POST /api/v1/gps/requests/maintenance`<br>`POST /api/v1/gps/requests/renewals` |
 
 | الصفحة | المسار | الفعل | الملف |
