@@ -53,6 +53,7 @@ import ProjectPayments from './admin/ProjectPayments'
 import ProjectVisits from './admin/ProjectVisits'
 import ProjectFollowup from './admin/ProjectFollowup'
 import FinanceAudit, { Credits, FinanceMonitor, Revenue } from './admin/Finance'
+import Payroll, { MySalary } from './admin/Payroll'
 import { ExpenseCheck, FinanceSettings, MyExpenses, MyPetty, NumberChecks, Petty, Vouchers } from './admin/FinanceB'
 import MyRemote from './pages/MyRemote'
 import Approvals from './pages/Approvals'
@@ -115,6 +116,8 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/vouchers': Vouchers,
   '/admin/number-checks': NumberChecks,
   '/admin/finance-settings': FinanceSettings,
+  '/me/salary': MySalary,
+  '/admin/payroll': Payroll,
   '/me/remote': MyRemote,
   '/me/approvals': Approvals,
 }

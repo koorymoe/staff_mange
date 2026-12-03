@@ -471,3 +471,37 @@ func (s *Service) Export(ctx context.Context, month string) ([]xlsx.Sheet, error
 	}
 	return []xlsx.Sheet{sum, days}, nil
 }
+
+// Payable (الرواتب ٧.٦) أجر ساعات البيت لشهر m (أول الشهر): الساعات المشتغلة (بلا الملغية) **لحد الساعات المطلوبة بالخطة** × سعر الساعة.
+// بلا خطة ← صفر. closed = الفترة انسكرت (الكشف ما ينسحب قبلها).
+type Payable struct {
+	Hours  float64   `json:"hours"`
+	Rate   int64     `json:"rate"`
+	Amount int64     `json:"amount"`
+	Closed bool      `json:"closed"`
+	Closes time.Time `json:"closesAt"`
+}
+
+func (s *Service) PayableFor(ctx context.Context, accountID string, m time.Time) (Payable, error) {
+	v, err := s.month(ctx, accountID, m)
+	if err != nil {
+		return Payable{}, err
+	}
+	p := Payable{Closed: v.Closed, Closes: v.ClosesAt}
+	if v.Plan != nil {
+		p.Hours = round2(math.Min(v.Summary.Worked, v.Plan.RequiredHours))
+		p.Rate = v.Plan.HourlyRate
+		p.Amount = int64(math.Round(p.Hours * float64(p.Rate)))
+	}
+	return p, nil
+}
+
+// MonthClosed هل فترة شهر m انسكرت (ولوكتها).
+func (s *Service) MonthClosed(ctx context.Context, m time.Time) (bool, time.Time, error) {
+	cfg, err := s.Config(ctx)
+	if err != nil {
+		return false, time.Time{}, err
+	}
+	at := cfg.closesAt(m)
+	return s.now().After(at), at, nil
+}

@@ -25,6 +25,7 @@
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
+| [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، والكشف الشهري | `server/internal/apps/payroll/` | 5 | 2 | 2 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 1 | 5 | 1 |
 | [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 5 |
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
@@ -232,6 +233,20 @@
 |---|---|---|---|
 | مناصبي | `/me/positions` | `org.my_positions` | `web/src/pages/Me.tsx` |
 | الهيكل والمناصب | `/admin/structure` | `org.view` | `web/src/admin/Structure.tsx` |
+
+## payroll
+- **المجلد:** `server/internal/apps/payroll/` — القواعد بـ`README.md`
+- **الجداول:** `payroll_salaries` · `payroll_advances` · `payroll_runs` · `payroll_slips` · `payroll_adjustments`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `payroll.manage` | الرواتب: الراتب الثابت، السلف، الإضافات، والكشف الشهري واعتماده والإكسل | المالك بس | `GET /api/v1/payroll/advances`<br>`GET /api/v1/payroll/runs`<br>`GET /api/v1/payroll/runs/{month}`<br>`GET /api/v1/payroll/runs/{month}/export`<br>`GET /api/v1/payroll/salaries`<br>`GET /api/v1/payroll/salaries/{account}`<br>`POST /api/v1/payroll/adjustments`<br>`POST /api/v1/payroll/adjustments/{id}/void`<br>`POST /api/v1/payroll/advances/{id}/decide`<br>`POST /api/v1/payroll/runs/{month}/draft`<br>`POST /api/v1/payroll/runs/{month}/lock`<br>`POST /api/v1/payroll/salaries/{account}` |
+| `payroll.my` | يشوف راتبه وكشوفه المقفولة، ويطلب سلفة | سجلاته هو | `GET /api/v1/me/salary`<br>`POST /api/v1/me/advances`<br>`POST /api/v1/me/advances/{id}/withdraw` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| راتبي | `/me/salary` | `payroll.my` | `` |
+| الرواتب | `/admin/payroll` | `payroll.manage` | `` |
 
 ## profile
 - **المجلد:** `server/internal/apps/profile/` — القواعد بـ`README.md`
