@@ -290,6 +290,9 @@ func (s *Service) settle(ctx context.Context, x q, r row, cand *pos, by string, 
 
 // ═══ فتح طلب (للتطبيقات) ═══
 
+// DefaultPath رمز المسار الافتراضي لأي مسار طلبات: إذا الأدمن نشر مسار بهالرمز، الطلبات اللي ما تحدد مسار تمشي بيه.
+const DefaultPath = "default"
+
 // Start طلب موافقة جديد. UnitID = وحدة السجل (منها تبدي السلسلة). Amount اختياري.
 type Start struct {
 	Flow        string
@@ -346,7 +349,15 @@ func (s *Service) Open(ctx context.Context, tx *sql.Tx, by core.Actor, in Start)
 	}
 	var path *Path
 	var defID, defStep any
-	if in.Path != "" {
+	if in.Path == "" {
+		// (لوفي 12-03) المسار اللي رمزه default = المسار الافتراضي لهالطلبات (الأدمن يرسمه). بلاه = السلسلة.
+		if path, err = activePath(ctx, tx, in.Flow, DefaultPath); err != nil {
+			return "", "", err
+		}
+		if path != nil {
+			defID, defStep = path.ID, 1
+		}
+	} else {
 		if path, err = activePath(ctx, tx, in.Flow, in.Path); err != nil {
 			return "", "", err
 		}

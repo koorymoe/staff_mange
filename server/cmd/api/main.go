@@ -15,6 +15,7 @@ import (
 	"alamani/internal/apps/attendance"
 	"alamani/internal/apps/audit"
 	"alamani/internal/apps/authz"
+	"alamani/internal/apps/customers"
 	"alamani/internal/apps/files"
 	"alamani/internal/apps/geo"
 	"alamani/internal/apps/leaves"
@@ -45,6 +46,7 @@ type App struct {
 	Attendance *attendance.Service
 	Leaves     *leaves.Service
 	Remote     *remotehours.Service
+	Customers  *customers.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
@@ -55,6 +57,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Attendance = attendance.New(conn, app.Workflow)
 	app.Leaves = leaves.New(conn, app.Workflow)
 	app.Remote = remotehours.New(conn)
+	app.Customers = customers.New(conn, app.Workflow)
 	app.Attendance.Leaves = app.Leaves // الدوام ياخذ الإجازات المعتمدة من تطبيقها
 	return app
 }
@@ -73,6 +76,7 @@ func mount(rt *core.Router, app *App) {
 	attendance.Mount(rt, app.Attendance)
 	leaves.Mount(rt, app.Leaves)
 	remotehours.Mount(rt, app.Remote)
+	customers.Mount(rt, app.Customers)
 }
 
 func main() {

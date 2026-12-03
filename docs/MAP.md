@@ -17,6 +17,7 @@
 | [attendance](#attendance) | الدوام: الجداول، العطل الرسمية، الحضور، وحساب اليوم والشهر | `server/internal/apps/attendance/` | 5 | 6 | 3 |
 | [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 0 | 0 |
 | [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 4 | 3 | 5 |
+| [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
@@ -88,6 +89,22 @@
 | صلاحيات المناصب | `/admin/position-roles` | `authz.inspect` | `web/src/admin/PositionRoles.tsx` |
 | الاستثناءات | `/admin/grants` | `authz.inspect` | `web/src/admin/Grants.tsx` |
 | معاينة صلاحيات موظف | `/admin/preview` | `authz.inspect` | `web/src/admin/Preview.tsx` |
+
+## customers
+- **المجلد:** `server/internal/apps/customers/` — القواعد بـ`README.md`
+- **الجداول:** `customers` · `customer_merges` · `customer_vip_requests`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `customers.manage` | يضيف زبون ويعدّل بياناته ويوقفه (بسبب) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers`<br>`POST /api/v1/customers/{id}/active`<br>`PUT /api/v1/customers/{id}` |
+| `customers.request_merge` | يطلب دمج زبون مكرر بالأصلي (بموافقة) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/{id}/merge` |
+| `customers.request_vip` | يقترح زبون شخصية مهمة (VIP) أو يشيلها (بموافقة) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/{id}/vip` |
+| `customers.undo_merge` | يفك دمج زبونين (بسبب) — كلشي يرجع لمكانه | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/merges/{id}/undo` |
+| `customers.view` | يشوف الزبائن ويبحث (اسم، هاتف، كود) ويفتح ملف الزبون | بالصلاحية (بلا وحدة) | `GET /api/v1/customers`<br>`GET /api/v1/customers/{id}` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| الزبائن | `/admin/customers` | `customers.view` | `web/src/admin/Customers.tsx` |
 
 ## files
 - **المجلد:** `server/internal/apps/files/` — القواعد بـ`README.md`

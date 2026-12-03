@@ -28,6 +28,7 @@ import MyAttendance from './pages/MyAttendance'
 import Leaves from './admin/Leaves'
 import LeaveSettings from './admin/LeaveSettings'
 import Remote from './admin/Remote'
+import Customers from './admin/Customers'
 import MyRemote from './pages/MyRemote'
 import Approvals from './pages/Approvals'
 
@@ -53,6 +54,7 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/leaves': Leaves,
   '/admin/leave-settings': LeaveSettings,
   '/admin/remote': Remote,
+  '/admin/customers': Customers,
   '/me/remote': MyRemote,
   '/me/approvals': Approvals,
 }

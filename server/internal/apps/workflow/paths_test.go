@@ -237,5 +237,27 @@ func TestApprovalPaths(t *testing.T) {
 	if paths, err := wf.PathsFor(ctx, "wftest.paths"); err != nil || len(paths) != 2 {
 		t.Errorf("المسارات المنشورة للتطبيقات: %d %v", len(paths), err)
 	}
+	// ── 7) المسار الافتراضي: رمز default يصير مسار الطلبات اللي ما تحدد مسار ──
+	openLeave := func(subject string) string {
+		tx, _ := e.DB.BeginTx(ctx, nil)
+		defer tx.Rollback()
+		id, _, err := wf.Open(ctx, tx, core.Actor{Kind: core.Staff, ID: omar}, workflow.Start{Flow: "wftest.leave", SubjectType: "leave", SubjectID: subject, UnitID: cam, Title: "طلب " + subject})
+		if err != nil {
+			t.Fatal(err)
+		}
+		tx.Commit()
+		return id
+	}
+	c1 := openLeave("c1")
+	if task(aliTok, c1) == nil {
+		t.Error("بلا مسار default: السلسلة (رئيس الوحدة)")
+	}
+	dp := e.Must(O, 201, "POST", "/api/v1/workflow/paths", map[string]any{"flow": "wftest.leave", "code": "default", "nameAr": "افتراضي",
+		"steps": []any{step("الكوادر", "position", "position", hrHead)}})["id"].(string)
+	e.Must(O, 200, "POST", "/api/v1/workflow/paths/"+dp+"/publish", nil)
+	c2 := openLeave("c2")
+	if task(hanaTok, c2) == nil || task(aliTok, c2) != nil {
+		t.Error("ويا مسار default منشور: الطلب لازم يمشي بيه")
+	}
 	_ = camMgr
 }
