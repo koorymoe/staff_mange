@@ -128,6 +128,17 @@ func main() {
 		}
 	}()
 
+	// الحجوزات: تنبيهات وقت الالتزام (٧.٢) وأرشفة «بانتظار الزبون» (١.٦)
+	go func() {
+		for range time.Tick(10 * time.Minute) {
+			if r, err := app.Bookings.Sweep(context.Background()); err != nil {
+				log.Printf("bookings: sweep: %v", err)
+			} else if r.Warned+r.Overdue+r.Archived > 0 {
+				log.Printf("bookings: قرب %d · فات %d · انأرشف %d", r.Warned, r.Overdue, r.Archived)
+			}
+		}
+	}()
+
 	srv := &http.Server{Addr: ":" + cfg.Port, Handler: app.Accounts.Authenticate(rt), ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("✅ v2 شغال على :%s (%d مسار)", cfg.Port, len(rt.Routes()))
 	log.Fatal(srv.ListenAndServe())

@@ -1,14 +1,19 @@
 package bookings
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
+	"time"
+
+	"alamani/internal/apps/audit"
 
 	"alamani/internal/core"
 	"alamani/internal/platform/httpx"
 )
 
 func Mount(rt *core.Router, s *Service) {
+	limit := newLimiter(10, time.Minute) // ٢.٦ حد 10 بالدقيقة لكل IP
 	actor := func(r *http.Request) core.Actor { return core.ActorFrom(r.Context()) }
 	reply := func(w http.ResponseWriter, err error, status int, v any) {
 		if err != nil {
@@ -177,6 +182,130 @@ func Mount(rt *core.Router, s *Service) {
 		defer f.Close()
 		id, err := s.Photo(r.Context(), actor(r), r.PathValue("id"), hdr.Filename, r.FormValue("takenAt"), f)
 		reply(w, err, 201, map[string]string{"id": id})
+	})
+
+	// ── المرحلة ج: قوائم المتابعة (٧.١–٧.٢) والترحيل للتقنيين (٧.٣) ──
+	rt.Handle("GET /api/v1/bookings/follow/{list}", ActView, func(w http.ResponseWriter, r *http.Request) {
+		list, err := s.Follow(r.Context(), r.PathValue("list"))
+		reply(w, err, 200, list)
+	})
+	rt.Handle("POST /api/v1/bookings/{id}/transfer", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		var in reasonIn
+		if decode(w, r, &in) {
+			reply(w, s.Transfer(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+	rt.Handle("GET /api/v1/bookings/technicians", ActTechnicians, func(w http.ResponseWriter, r *http.Request) {
+		list, err := s.Follow(r.Context(), "technicians")
+		reply(w, err, 200, list)
+	})
+	rt.Handle("GET /api/v1/bookings/technicians/{id}", ActTechnicians, func(w http.ResponseWriter, r *http.Request) {
+		b, err := s.Get(r.Context(), r.PathValue("id"))
+		if err == nil && b.Holder != "technicians" {
+			httpx.Fail(w, httpx.NotFound{Msg: "الحجز مو مرحّل للتقنيين"})
+			return
+		}
+		reply(w, err, 200, b)
+	})
+	rt.Handle("POST /api/v1/bookings/{id}/tech", ActTechnicians, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Decision string `json:"decision"`
+			Note     string `json:"note"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.TechDecide(r.Context(), actor(r), r.PathValue("id"), in.Decision, in.Note), 200, ok)
+		}
+	})
+	rt.Handle("GET /api/v1/me/bookings/route", ActMine, func(w http.ResponseWriter, r *http.Request) {
+		route, err := s.MyRoute(r.Context(), actor(r).ID, r.URL.Query().Get("date"))
+		reply(w, err, 200, route)
+	})
+
+	// ── الإعدادات ومفاتيح الشركاء ──
+	rt.Handle("GET /api/v1/bookings/settings", ActSettings, func(w http.ResponseWriter, r *http.Request) {
+		c, err := s.Config(r.Context())
+		if err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		keys, err := s.Keys(r.Context())
+		reply(w, err, 200, map[string]any{"config": c, "keys": keys})
+	})
+	rt.Handle("PUT /api/v1/bookings/settings", ActSettings, func(w http.ResponseWriter, r *http.Request) {
+		var in Config
+		if decode(w, r, &in) {
+			reply(w, s.SetConfig(r.Context(), actor(r), in), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/bookings/partner-keys", ActSettings, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Name string `json:"name"`
+		}
+		if decode(w, r, &in) {
+			id, key, err := s.CreateKey(r.Context(), actor(r), in.Name)
+			reply(w, err, 201, map[string]string{"id": id, "key": key})
+		}
+	})
+	rt.Handle("POST /api/v1/bookings/partner-keys/{id}/stop", ActSettings, func(w http.ResponseWriter, r *http.Request) {
+		var in reasonIn
+		if decode(w, r, &in) {
+			reply(w, s.StopKey(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+
+	// ── طلبات البروشور (٢.٦): عضو الحجوزات يحوّلها أو يرفضها ──
+	rt.Handle("GET /api/v1/bookings/leads", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		list, err := s.Leads(r.Context(), r.URL.Query().Get("status"))
+		reply(w, err, 200, list)
+	})
+	rt.Handle("POST /api/v1/bookings/leads/{id}/convert", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		var in In
+		if decode(w, r, &in) {
+			c, err := s.ConvertLead(r.Context(), actor(r), r.PathValue("id"), in)
+			reply(w, err, 201, c)
+		}
+	})
+	rt.Handle("POST /api/v1/bookings/leads/{id}/dismiss", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		var in reasonIn
+		if decode(w, r, &in) {
+			reply(w, s.DismissLead(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+
+	// ── واجهة الشريك: بلا دخول، بمفتاح ──
+	partner := func(w http.ResponseWriter, r *http.Request) (string, bool) {
+		if !limit.allow(audit.ClientIP(r), time.Now()) {
+			httpx.Error(w, 429, "طلبات كثيرة — حاول بعد دقيقة")
+			return "", false
+		}
+		id, _, err := s.partnerOf(r.Context(), r.Header.Get("X-Partner-Key"))
+		if errors.Is(err, errUnauthorized) {
+			httpx.Error(w, 401, "مفتاح الشريك غلط أو موقوف")
+			return "", false
+		}
+		if err != nil {
+			httpx.Fail(w, err)
+			return "", false
+		}
+		return id, true
+	}
+	rt.Handle("GET /api/v1/partner/services", ActPartner, func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := partner(w, r); ok {
+			list, err := s.PartnerServices(r.Context())
+			reply(w, err, 200, list)
+		}
+	})
+	rt.Handle("POST /api/v1/partner/bookings", ActPartner, func(w http.ResponseWriter, r *http.Request) {
+		id, ok := partner(w, r)
+		if !ok {
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 16<<10)
+		var in LeadIn
+		if decode(w, r, &in) {
+			code, err := s.Intake(r.Context(), id, audit.ClientIP(r), in)
+			reply(w, err, 201, map[string]string{"code": code})
+		}
 	})
 
 	// ── التنسيق (٣) ──

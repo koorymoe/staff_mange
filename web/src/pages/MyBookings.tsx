@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
-import { ErrorBox, Field, Loading, PageHead } from '../ui/kit'
+import { ErrorBox, Field, Loading, PageHead, today } from '../ui/kit'
 import { toast } from '../ui/toast'
 import { FieldView, ORIGIN_AR, STAGE_AR, type FieldInfo } from '../ui/bookingField'
 import { flush, pending, queuePhoto, queueStage } from '../ui/fieldQueue'
@@ -41,6 +41,7 @@ export default function MyBookings() {
   return (
     <>
       <PageHead title="حجوزاتي" sub="الحجوزات اللي إنت بكادرها. الليدر يسجل المراحل — تنحفظ بالجهاز إذا ماكو نت وترتفع بوقتها." />
+      <RouteOfDay />
       <ErrorBox error={list.error} />
       {!list.data ? <Loading /> : list.data.length === 0 ? <div className="card empty">ماكو حجوزات إلك هسه</div> : (
         <div className="stack">{list.data.map((b) => (
@@ -141,6 +142,34 @@ function One({ id, onChange }: { id: string; onChange: () => void }) {
           </form>
         </>
       )}
+    </div>
+  )
+}
+
+type RouteData = { ordered: Booking[]; noLocation: Booking[]; start: { companyLat: number; companyLng: number } | null }
+
+// ٧.٥ «رتّب مسار اليوم»: الصباحي ثم المسائي، وبكل وردية من الشركة للأقرب، ورابط خرائط للمسار كله.
+function RouteOfDay() {
+  const [day, setDay] = useState(today())
+  const [show, setShow] = useState(false)
+  const r = useLoad(() => (show ? api<RouteData>('/me/bookings/route?date=' + day) : Promise.resolve(null)), [show, day])
+  const maps = r.data && r.data.ordered.length > 0
+    ? 'https://www.google.com/maps/dir/' + [...(r.data.start ? [r.data.start.companyLat + ',' + r.data.start.companyLng] : []), ...r.data.ordered.map((b) => b.lat + ',' + b.lng)].join('/')
+    : null
+  return (
+    <div className="card" style={{ marginBottom: 16 }}>
+      <div className="row">
+        <input className="input" type="date" style={{ maxWidth: 180 }} value={day} onChange={(e) => setDay(e.target.value)} aria-label="اليوم" />
+        <button className="btn" onClick={() => setShow(true)}>🗺️ رتّب مسار اليوم</button>
+        {maps && <a className="btn sm" href={maps} target="_blank" rel="noreferrer">افتح المسار بالخرائط</a>}
+      </div>
+      {show && (!r.data ? <Loading /> : (
+        <ol className="stack" style={{ marginTop: 8 }}>
+          {r.data.ordered.map((b) => <li key={b.id}><b>{b.code}</b> {SHIFT[b.shift ?? '']} — {b.customer} · {b.address}</li>)}
+          {r.data.noLocation.map((b) => <li key={b.id} className="hint">{b.code} {SHIFT[b.shift ?? '']} — {b.customer} (بلا موقع)</li>)}
+          {r.data.ordered.length + r.data.noLocation.length === 0 && <div className="hint">ماكو حجوزات بهاليوم</div>}
+        </ol>
+      ))}
     </div>
   )
 }

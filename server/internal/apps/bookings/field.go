@@ -333,7 +333,7 @@ func (s *Service) Reopen(ctx context.Context, by core.Actor, id, reason string) 
 		if st != "done" && st != "closed" {
 			return uerr{Msg: "إعادة الفتح للمنجز أو المسكّر"}
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE bookings SET status = 'in_progress', round = round + 1, done_at = NULL, invoice_no = NULL, closed_by = NULL, updated_at = now() WHERE id::text = $1`, id); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE bookings SET status = 'in_progress', round = round + 1, done_at = NULL, invoice_no = NULL, resolution = NULL, closed_by = NULL, updated_at = now() WHERE id::text = $1`, id); err != nil {
 			return err
 		}
 		if err := event(ctx, tx, id, "status", st, "in_progress", map[string]any{"reopen": true}, reason, by.ID); err != nil {

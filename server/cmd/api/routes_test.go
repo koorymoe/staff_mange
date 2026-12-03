@@ -20,7 +20,8 @@ func TestEveryRouteHasAnAction(t *testing.T) {
 			public++
 		}
 	}
-	const maxPublic = 2 // ارفعه بس ويا سبب مكتوب بوصف الفعل
+	// ارفعه بس ويا سبب مكتوب بوصف الفعل. 2 → 4 (12-03): واجهة شريك البروشور (bookings.partner) — بلا دخول، بس المفتاح يتفحص بالمعالج ويا حد بالدقيقة.
+	const maxPublic = 4
 	if public > maxPublic {
 		t.Errorf("مسارات عامة %d > %d", public, maxPublic)
 	}

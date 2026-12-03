@@ -1,6 +1,6 @@
 # bookings — دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات
 
-**القواعد:** `docs/rules/BOOKINGS.md` (معتمدة 12-03). **المرحلة أ** (١–٣، ٦، ٢.٨) و**ب** (٤–٥) انبنت. ج: المتابعة وSLA والتقنيين والبروشور.
+**القواعد:** `docs/rules/BOOKINGS.md` (معتمدة 12-03). **المراحل أ وب وج كلها انبنت** (١–٨). الباقي بالـ«بعدين» تحت.
 
 | القاعدة | شلون |
 |---|---|
@@ -33,21 +33,38 @@
 
 الصور تنفتح بمسار الحجز بس: `GET /api/v1/bookings/{id}/photos/{file}` (`bookings.view`) أو `/api/v1/me/bookings/{id}/photos/{file}` (الكادر) — والملف لازم يكون صورة لنفس الحجز.
 
+## المرحلة ج — المتابعة والتقنيين والبروشور (ترحيل 26)
+| القاعدة | شلون |
+|---|---|
+| ١.٤ القوائم من الحالة بمكان واحد | `Follow(list)` — نفس الـSQL لكل شاشة: `late` · `sla` · `paperwork` · `waiting` · `technicians`. كل صف: شنو الفايت، من متى، المسؤول |
+| ٧.١ المتأخر حالتين بس | (أ) مثبّت وموعده فات وما انضغط «انطلاق» بالجولة · (ب) جديد صارله يومين. «بانتظار الزبون» مو متأخر، والورق الناقص قائمة لحالها |
+| ٥.٣ الورق الناقص | المنجز. المسؤول: صاحب منصب «مسؤول الخدمة» إذا للخدمة مسؤول (GPS، داش كام)، وإلا الليدر |
+| ٧.٢ وقت الالتزام | من الأبعد بين التسجيل وبداية يوم الموعد (بغداد) + أقل `sla_hours` بين خدمات الحجز. `Sweep` (كل 10 دقايق): «قرب» (6 ساعات) لكل منسّق، «فات» لرئيس وحدتهم — **مرة وحدة لكل حجز** (بقصة الحجز) |
+| ١.٦ الأرشفة | `Sweep`: بانتظار الزبون 5 أيام ← ملغي «استفسار فقط» |
+| ٧.٣ الترحيل للتقنيين | `Transfer` (عضو الحجوزات، بسبب) يغيّر `holder` بس. التقني (`bookings.technicians`) يقرر: `phone` يسكّره بلا موعد (`resolution`) · `visit` · `crew` يرجّعه للحجوزات و`crew_requested` — وبعدها ما يتسكّر بالتلفون (الخدمة **والـtrigger**) |
+| ٧.٥ مسار اليوم | `MyRoute`: الصباحي ثم المسائي، وبكل وردية من موقع الشركة (`bookings_config`) للأقرب. اللي بلا موقع منفصلة |
+| ٧.٦ الإشعارات | الحجز الجديد لكل منسّق (غير المسجل)، الطلب للتقنيين، طلب الطاقم للمنسقين، طلب البروشور لأعضاء الحجوزات. «المنسّق» = صاحب منحة حية لـ`bookings.coordinate` |
+| ٢.٦ البروشور (دازاي 12-03) | `POST /api/v1/partner/bookings` بمفتاح `X-Partner-Key` (القاعدة تخزن **بصمته** بس، وينعرض مرة وحدة) ← «طلب بروشور» `BR-…`. حد 10 بالدقيقة لكل IP، حقل فخ `website`، نفس الهاتف والخدمات خلال 24 ساعة = نفس الرقم. عضو الحجوزات يحوّله لحجز «جديد» بمصدر `partner` (الزبون كامل من صفحة الزبائن) أو يرفضه بسبب |
+
 ## الأفعال (كلها `Unscoped`: الحجوزات للشركة بوحدة وحدة)
 | الفعل | المسار |
 |---|---|
-| `bookings.view` | `GET /api/v1/bookings?status=&q=&offset=` · `GET /api/v1/bookings/{id}` (ويا البنود والكادر والقصة والمحتملات) |
-| `bookings.manage` | `POST /api/v1/bookings` · `POST …/{id}/paperwork` · `POST …/{id}/location` · `POST …/{id}/lines` · `POST /api/v1/bookings/lines/{id}/remove` · `POST …/{id}/return` · `…/wait` · `…/replied` · `…/cancel` · `…/duplicate` |
-| `bookings.my` (SelfOnly) | `GET /api/v1/me/bookings` · `GET /api/v1/me/bookings/{id}` — حجوزاته بس |
+| `bookings.view` | `GET /api/v1/bookings/follow/{list}` · `GET /api/v1/bookings?status=&q=&offset=` · `GET /api/v1/bookings/{id}` (ويا البنود والكادر والقصة والمحتملات) |
+| `bookings.manage` | `POST …/{id}/transfer` · `GET /api/v1/bookings/leads` · `POST …/leads/{id}/convert` · `…/dismiss` · `POST /api/v1/bookings` · `POST …/{id}/paperwork` · `POST …/{id}/location` · `POST …/{id}/lines` · `POST /api/v1/bookings/lines/{id}/remove` · `POST …/{id}/return` · `…/wait` · `…/replied` · `…/cancel` · `…/duplicate` |
+| `bookings.my` (SelfOnly) | `GET /api/v1/me/bookings/route?date=` · `GET /api/v1/me/bookings` · `GET /api/v1/me/bookings/{id}` — حجوزاته بس |
 | `bookings.field` (SelfOnly، الليدر) | `POST /api/v1/me/bookings/{id}/stages` · `…/photos` (multipart: photo، takenAt) · `…/report` |
 | `bookings.reopen` | `POST /api/v1/bookings/{id}/reopen` |
+| `bookings.technicians` | `GET /api/v1/bookings/technicians` · `GET …/technicians/{id}` · `POST /api/v1/bookings/{id}/tech` |
+| `bookings.settings` | `GET/PUT /api/v1/bookings/settings` · `POST /api/v1/bookings/partner-keys` · `POST …/partner-keys/{id}/stop` |
+| `bookings.partner` (Public + مفتاح) | `GET /api/v1/partner/services` · `POST /api/v1/partner/bookings` |
 | `bookings.coordinate` | `GET /api/v1/bookings/crew-options?date=&shift=` · `POST …/{id}/confirm` · `PUT …/{id}/crew` · `POST …/{id}/postpone` |
 
 نوع الحجز من القائمة المرجعية `booking_kinds` (القوائم المرجعية).
 
 ## الواجهة
 «حجوزاتي» `/me/bookings` للكادر: الحجز، الاتصال والخريطة، زر المرحلة الجاية، الصور بالكاميرا، تقرير العمل — كله يشتغل بلا نت.
-«الحجوزات» `/admin/bookings` (`?open=<id>`): بحث وفلتر بالحالة، حجز جديد، التفاصيل وقصة الحجز، التثبيت بخيارات كادر تبيّن المشغول والمجاز، التأجيل، التبديل، الإلغاء، «مكرر»، الرجعة.
+«حجوزات التقنيين» `/admin/tech-bookings` · «إعدادات الحجوزات» `/admin/booking-settings` (موقع الشركة، مفاتيح الشركاء).
+«الحجوزات» `/admin/bookings` (`?open=<id>`، `?leads=1`): تبويبات المتأخرات، وقت الالتزام، الورق الناقص، بانتظار الزبون، عند التقنيين، طلبات البروشور · بحث وفلتر بالحالة، حجز جديد، التفاصيل وقصة الحجز، التثبيت بخيارات كادر تبيّن المشغول والمجاز، التأجيل، التبديل، الإلغاء، «مكرر»، الرجعة.
 
 ## بعدين
-٣.٣ اقتراح الفني بالمهارة يحتاج مهارات الموظفين (ما موجودة بعد بـv2) · الحجز الداخلي (٨.٤) · المرحلة ج.
+٣.٣ اقتراح الفني بالمهارة يحتاج مهارات الموظفين (ما موجودة بعد بـv2) · الحجز الداخلي (٨.٤) · تطبيق الزبون والوكلاء والمكالمات (٢.٥) · الترحيل للمشاريع (٧.٤).

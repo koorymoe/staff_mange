@@ -23,6 +23,13 @@ type Customer = { id: string; code: string; name: string; phone: string }
 type Svc = { id: string; nameAr: string; requiresDevices: boolean; items: { code: string; nameAr: string; unitLabel: string | null; current: unknown }[] }
 type Opt = { id: string; nameAr: string }
 type CrewOpt = { id: string; name: string; busy: string | null; onLeave: boolean }
+type Follow = Booking & { reason: string; since: string | null; responsible: string | null; attempts?: number; due?: string | null }
+export type Lead = {
+  id: string; code: string; partner: string; name: string; phone: string; services: string[]; serviceIds: string[]; governorate: string; address: string
+  notes: string | null; status: string; createdAt: string; customerId: string | null; customerName: string | null
+}
+// قواعد الحجوزات ١.٤ و٧: القوائم تنحسب من الحالة بمكان واحد
+const TABS: [string, string][] = [['', 'الكل'], ['late', 'المتأخرات'], ['sla', 'وقت الالتزام'], ['paperwork', 'الورق الناقص'], ['waiting', 'بانتظار الزبون'], ['technicians', 'عند التقنيين'], ['leads', 'طلبات البروشور']]
 
 // قواعد الحجوزات ١.١: حالة وحدة — الألوان والأسماء بمكان واحد
 export const STATUS: Record<string, [string, string]> = {
@@ -42,12 +49,17 @@ export default function Bookings() {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<string | null>(() => new URLSearchParams(location.search).get('open'))
   const [creating, setCreating] = useState(false)
-  const list = useLoad(() => api<Booking[]>('/bookings?status=' + status + '&q=' + encodeURIComponent(q)), [status, q])
+  const [tab, setTab] = useState(() => (new URLSearchParams(location.search).get('leads') ? 'leads' : ''))
+  const list = useLoad(() => (tab ? Promise.resolve([] as Booking[]) : api<Booking[]>('/bookings?status=' + status + '&q=' + encodeURIComponent(q))), [status, q, tab])
   return (
     <>
       <PageHead title="الحجوزات" sub="كل حجز بحالة وحدة، وكل تغيير ينكتب بقصته.">
         <button className="btn primary" onClick={() => setCreating(true)}>+ حجز</button>
       </PageHead>
+      <div className="row" role="tablist" style={{ marginBottom: 12 }}>{TABS.map(([k, v]) => (
+        <button key={k} role="tab" aria-selected={tab === k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>
+      ))}</div>
+      {tab === 'leads' ? <Leads onOpen={setOpen} /> : tab ? <FollowList list={tab} onOpen={setOpen} /> : (<>
       <div className="card row" style={{ marginBottom: 16 }}>
         <input className="input" style={{ maxWidth: 280 }} placeholder="بحث: رقم الحجز، اسم الزبون، هاتفه، كوده" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="input" style={{ maxWidth: 200 }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="الحالة">
@@ -74,18 +86,19 @@ export default function Bookings() {
           </table>
         </div>
       )}
+      </>)}
       {creating && <NewBooking onClose={() => setCreating(false)} onDone={(id) => { setCreating(false); list.reload(); setOpen(id) }} />}
       {open && <Detail id={open} onClose={() => { setOpen(null); list.reload() }} />}
     </>
   )
 }
 
-function NewBooking({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
+function NewBooking({ onClose, onDone, lead }: { onClose: () => void; onDone: (id: string) => void; lead?: Lead }) {
   const kinds = useLoad(() => api<Opt[]>('/settings/lists/booking_kinds'), [])
   const svcs = useLoad(() => api<Svc[]>('/services'), [])
-  const [cq, setCq] = useState('')
+  const [cq, setCq] = useState(lead?.phone ?? '')
   const found = useLoad(() => (cq.trim().length >= 2 ? api<{ list: Customer[] }>('/customers?q=' + encodeURIComponent(cq)) : Promise.resolve({ list: [] as Customer[] })), [cq])
-  const [cust, setCust] = useState<Customer | null>(null)
+  const [cust, setCust] = useState<Customer | null>(lead?.customerId ? { id: lead.customerId, code: '', name: lead.customerName ?? '', phone: lead.phone } : null)
   const [kind, setKind] = useState('')
   const [urgent, setUrgent] = useState(false)
   const [notes, setNotes] = useState('')
@@ -100,7 +113,7 @@ function NewBooking({ onClose, onDone }: { onClose: () => void; onDone: (id: str
     if (!cust) return
     setBusy(true)
     try {
-      const r = await post<{ id: string; code: string; existing: boolean; possibleReturns: Ref[] }>('/bookings', {
+      const r = await post<{ id: string; code: string; existing: boolean; possibleReturns: Ref[] }>(lead ? '/bookings/leads/' + lead.id + '/convert' : '/bookings', {
         customerId: cust.id, kindId: kind, urgent, notes, services: chosen.map((x) => ({ serviceId: x.s.id, lines: x.lines })),
         ...(needDevices ? { deviceCount: devices, vehicleType: vehicle } : {}),
       })
@@ -113,8 +126,10 @@ function NewBooking({ onClose, onDone }: { onClose: () => void; onDone: (id: str
     }
   }
   return (
-    <Modal title="حجز جديد" onClose={onClose}>
+    <Modal title={lead ? 'تحويل طلب البروشور ' + lead.code : 'حجز جديد'} onClose={onClose}>
       <form className="stack" onSubmit={save}>
+        {lead && <div className="card" style={{ margin: 0 }}>من «{lead.partner}»: <b>{lead.name}</b> <span dir="ltr">{lead.phone}</span> · {lead.services.join('، ')} · {lead.governorate}، {lead.address}{lead.notes && <div className="hint">{lead.notes}</div>}
+          <div className="hint">اتصل بالزبون، وإذا جديد ضيفه من «الزبائن» باسمه الرباعي، وبعدين اختاره هنا.</div></div>}
         <ErrorBox error={kinds.error ?? svcs.error} />
         {cust ? (
           <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button></div>
@@ -190,7 +205,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
       <ErrorBox error={d.error} />
       {!b ? <Loading /> : (
         <div className="stack">
-          <div className="row">{badge(b.status)}{b.urgent && <span className="badge danger">مستعجل</span>}{b.pendingRequest && <span className="badge warn">{b.pendingRequest === 'postpone' ? 'تأجيل' : '«مكرر»'} بانتظار الموافقة</span>}</div>
+          <div className="row">{badge(b.status)}{b.holder === 'technicians' && <span className="badge primary">عند التقنيين</span>}{b.urgent && <span className="badge danger">مستعجل</span>}{b.pendingRequest && <span className="badge warn">{b.pendingRequest === 'postpone' ? 'تأجيل' : '«مكرر»'} بانتظار الموافقة</span>}</div>
           <div>
             <b>{b.customer}</b> ({b.customerCode}) <span dir="ltr">{b.phone}</span>
             <div className="hint">{b.kind} · {b.address || 'بلا عنوان'}{b.deviceCount ? ' · ' + b.deviceCount + ' جهاز، ' + b.vehicleType : ''}</div>
@@ -236,6 +251,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
               if (!orig) return toast('ما لگيت الحجز ' + code, true)
               withReason('«مكرر» من ' + orig.code, '/duplicate', 'انرفع للموافقة', { original: orig.id })
             }}>مكرر…</button>}
+            {manage && live && b.holder !== 'technicians' && <button className="btn" onClick={() => withReason('ترحيل ' + b.code + ' للتقنيين', '/transfer', 'انرحّل')}>ترحيل للتقنيين</button>}
             {manage && live && <button className="btn danger" onClick={() => withReason('إلغاء ' + b.code, '/cancel', 'انلغى')}>إلغاء</button>}
             {manage && live && <button className="btn" onClick={async () => {
               const v = await askInput('موقع الزبون', 'خط العرض، خط الطول (مثلاً 33.31, 44.36) — من الخريطة', 5)
@@ -323,5 +339,69 @@ function Plan({ booking, mode, onClose, onDone }: { booking: Booking; mode: 'con
       {mode !== 'confirm' && <Field label="السبب"><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>}
       <div className="actions"><button className="btn primary" disabled={(mode !== 'postpone' && !leader) || (mode !== 'confirm' && reason.trim().length < 3)}>حفظ</button></div>
     </form>
+  )
+}
+
+function FollowList({ list, onOpen }: { list: string; onOpen: (id: string) => void }) {
+  const d = useLoad(() => api<Follow[]>('/bookings/follow/' + list), [list])
+  return (
+    <>
+      <ErrorBox error={d.error} />
+      {!d.data ? <Loading /> : d.data.length === 0 ? <div className="card empty">ماكو شي هنا 👌</div> : (
+        <div className="table-wrap">
+          <table className="table">
+            <thead><tr><th>الحجز</th><th>الزبون</th><th>شنو</th><th>{list === 'sla' ? 'وقت الالتزام' : 'من متى'}</th><th>المسؤول</th>{list === 'waiting' && <th>المحاولات</th>}</tr></thead>
+            <tbody>{d.data.map((f) => (
+              <tr key={f.id}>
+                <td><button className="btn ghost sm" onClick={() => onOpen(f.id)}>{f.code}</button> {badge(f.status)}</td>
+                <td>{f.customer}<div className="hint" dir="ltr">{f.phone}</div></td>
+                <td>{f.reason}{f.appointment && <div className="hint">📅 {f.appointment} {SHIFT[f.shift ?? '']}</div>}</td>
+                <td>{fmtDateTime(f.since)}</td>
+                <td>{f.responsible ?? '—'}</td>
+                {list === 'waiting' && <td>{f.attempts}</td>}
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </>
+  )
+}
+
+function Leads({ onOpen }: { onOpen: (id: string) => void }) {
+  const d = useLoad(() => api<Lead[]>('/bookings/leads'), [])
+  const [converting, setConverting] = useState<Lead | null>(null)
+  const dismiss = async (l: Lead) => {
+    const reason = await askInput('رفض ' + l.code, 'السبب (مثلاً: رقم غلط، مو مهتم)')
+    if (!reason) return
+    try {
+      await post('/bookings/leads/' + l.id + '/dismiss', { reason })
+      toast('انرفض')
+      d.reload()
+    } catch (e) {
+      toast(errMsg(e), true)
+    }
+  }
+  return (
+    <>
+      <div className="hint" style={{ marginBottom: 8 }}>طلبات البروشور توصل باسم وهاتف بس. اتصل، كمّل الزبون، وحوّلها لحجز «جديد» بمصدر «بروشور».</div>
+      <ErrorBox error={d.error} />
+      {!d.data ? <Loading /> : d.data.length === 0 ? <div className="card empty">ماكو طلبات مفتوحة</div> : (
+        <div className="stack">{d.data.map((l) => (
+          <div key={l.id} className="card spread">
+            <div>
+              <b>{l.code}</b> · {l.name} <a href={'tel:' + l.phone} dir="ltr">{l.phone}</a> {l.customerName && <span className="badge ok">زبون: {l.customerName}</span>}
+              <div className="hint">{l.services.join('، ')} · {l.governorate}، {l.address} · {l.partner} · {fmtDateTime(l.createdAt)}</div>
+              {l.notes && <div className="hint">{l.notes}</div>}
+            </div>
+            <div className="row">
+              <button className="btn primary sm" onClick={() => setConverting(l)}>تحويل لحجز</button>
+              <button className="btn sm danger" onClick={() => dismiss(l)}>رفض</button>
+            </div>
+          </div>
+        ))}</div>
+      )}
+      {converting && <NewBooking lead={converting} onClose={() => setConverting(null)} onDone={(id) => { setConverting(null); d.reload(); onOpen(id) }} />}
+    </>
   )
 }

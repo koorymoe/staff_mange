@@ -121,7 +121,16 @@ func (s *Service) tx(ctx context.Context, fn func(*sql.Tx) error) error {
 }
 
 func record(ctx context.Context, tx *sql.Tx, by core.Actor, act core.Action, id string, ch any, reason string) error {
-	return audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: act, TargetType: "booking", TargetID: id, Changes: ch, Reason: reason}))
+	return recordT(ctx, tx, by, act, "booking", id, ch, reason)
+}
+
+func recordT(ctx context.Context, tx *sql.Tx, by core.Actor, act core.Action, ttype, id string, ch any, reason ...string) error {
+	return audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: act, TargetType: ttype, TargetID: id, Changes: ch, Reason: strings.Join(reason, "")}))
+}
+
+func notifyLead(ctx context.Context, tx *sql.Tx, to, code, lead string) error {
+	return notifications.Notify(ctx, tx, notifications.New{AccountID: to, Category: "bookings", Title: "طلب بروشور جديد " + code + " — اتصل وحوّله لحجز",
+		Link: "/admin/bookings?leads=1", EventKey: "lead:" + lead})
 }
 
 // crewOf الكادر الفعال (للتبليغ).
@@ -205,10 +214,11 @@ func refreshTotal(ctx context.Context, tx *sql.Tx, id string) error {
 }
 
 func (s *Service) Create(ctx context.Context, by core.Actor, in In) (Created, error) {
-	return s.create(ctx, by.ID, "staff", "", in, &by)
+	return s.create(ctx, by.ID, "staff", "", in, &by, nil)
 }
 
-func (s *Service) create(ctx context.Context, byID, source, sourceRef string, in In, by *core.Actor) (Created, error) {
+// create التسجيل الوحيد لكل المصادر (٢.٥). after (اختياري) يشتغل بنفس المعاملة على الحجز الجديد (مثل ربط طلب البروشور).
+func (s *Service) create(ctx context.Context, byID, source, sourceRef string, in In, by *core.Actor, after func(*sql.Tx, string) error) (Created, error) {
 	var out Created
 	in.Notes, in.VehicleType = strings.TrimSpace(in.Notes), strings.TrimSpace(in.VehicleType)
 	if l := len(in.Services); l < 1 || l > 5 {
@@ -298,6 +308,14 @@ func (s *Service) create(ctx context.Context, byID, source, sourceRef string, in
 			if err := record(ctx, tx, *by, ActManage, out.ID, map[string]any{"code": out.Code, "customer": in.CustomerID, "services": ids}, ""); err != nil {
 				return err
 			}
+		}
+		if after != nil {
+			if err := after(tx, out.ID); err != nil {
+				return err
+			}
+		}
+		if err := notifyCoordinators(ctx, tx, out.ID, out.Code, byID, day); err != nil { // ٧.٦
+			return err
 		}
 		out.Returns, err = returnCandidates(ctx, tx, out.ID)
 		return err
