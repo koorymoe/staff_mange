@@ -886,7 +886,17 @@ func (s *Service) Postpone(ctx context.Context, by core.Actor, id string, in Pos
 		if sl.Day.Before(cur.Day) {
 			return uerr{Msg: "التأجيل لموعد بعد الحالي — الموعد الأقرب يتغير بتثبيت جديد"}
 		}
-		if days := int(sl.Day.Sub(cur.Day).Hours()/24 + 0.5); days > MaxPostpone {
+		days := int(sl.Day.Sub(cur.Day).Hours()/24 + 0.5)
+		if days <= MaxPostpone { // مراجعة 12-04 (ثانية): تأجيل قصير وطلب طويل مفتوح ← الموافقة المتأخرة چانت ترجّع الموعد القديم فوگ الجديد
+			var open bool
+			if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM booking_requests WHERE booking_id::text = $1 AND status = 'pending')`, id).Scan(&open); err != nil {
+				return err
+			}
+			if open {
+				return uerr{Msg: "اكو طلب مفتوح على هالحجز — اسحبه أو انتظر قراره قبل التأجيل"}
+			}
+		}
+		if days > MaxPostpone {
 			result = "pending"
 			unit, err := s.unitOf(ctx, tx, by.ID)
 			if err != nil {

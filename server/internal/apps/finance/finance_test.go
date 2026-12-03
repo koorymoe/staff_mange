@@ -243,7 +243,7 @@ func TestFinance(t *testing.T) {
 		t.Errorf("TestRule_6_1_RevenueReceivedOnly: %v", r)
 	}
 	bc := r["byCoordinator"].([]any)
-	if len(bc) != 1 || bc[0].(map[string]any)["name"] != "منسق" || bc[0].(map[string]any)["amount"].(float64) != 330000 {
+	if len(bc) != 1 || bc[0].(map[string]any)["name"] != "منسق" || bc[0].(map[string]any)["amount"].(float64) != 350000 || bc[0].(map[string]any)["bookings"].(float64) != 5 { // مراجعة 12-04 (ثانية): الحجوزات + دفعة آجله (20,000)
 		t.Errorf("TestRule_6_2_ByCoordinator: %v", bc)
 	}
 	// المسحوب ما ينحسب

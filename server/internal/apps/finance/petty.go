@@ -245,7 +245,7 @@ func (s *Service) Topup(ctx context.Context, by core.Actor, box string, amount i
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		var holder, st string
-		if err := tx.QueryRowContext(ctx, `SELECT holder_id, status FROM petty_boxes WHERE id::text = $1`, box).Scan(&holder, &st); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT holder_id, status FROM petty_boxes WHERE id::text = $1 FOR UPDATE`, box).Scan(&holder, &st); err != nil {
 			return httpx.NotFound{Msg: "الصندوق مو موجود"}
 		}
 		if holder == by.ID {

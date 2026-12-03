@@ -99,7 +99,7 @@ func (s *Service) IssueVoucher(ctx context.Context, by core.Actor, in VoucherIn)
 		if code, err = nextCode(ctx, tx, "voucher_counters", "PV", s.today()); err != nil {
 			return err
 		}
-		st, issued := "issued", any(time.Now())
+		st, issued := "issued", any(s.now())
 		if in.Amount > cfg.VoucherLimit {
 			st, issued = "pending", nil
 		}
@@ -131,7 +131,11 @@ func onVoucherClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workf
 		_, err := tx.ExecContext(ctx, `UPDATE vouchers SET status = 'issued', issued_at = now() WHERE id::text = $1 AND status = 'pending'`, r.SubjectID)
 		return err
 	}
-	_, err := tx.ExecContext(ctx, `UPDATE vouchers SET status = 'cancelled', reason = 'ما انوافق عليه' WHERE id::text = $1 AND status = 'pending'`, r.SubjectID)
+	why := "ما انوافق عليه"
+	if o == workflow.Withdrawn { // مراجعة 12-04 (ثانية): السحب مو رفض
+		why = "انسحب طلب الموافقة"
+	}
+	_, err := tx.ExecContext(ctx, `UPDATE vouchers SET status = 'cancelled', reason = $2 WHERE id::text = $1 AND status = 'pending'`, r.SubjectID, why)
 	return err
 }
 

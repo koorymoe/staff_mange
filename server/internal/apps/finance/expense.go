@@ -114,8 +114,11 @@ func (s *Service) Resubmit(ctx context.Context, by core.Actor, id, note, name st
 		if _, err := tx.ExecContext(ctx, `UPDATE expenses SET status = 'submitted', reason = NULL, receipt_id = $2 WHERE id::text = $1`, id, ref.ID); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO expense_events (expense_id, kind, note, file_id, by_id) VALUES ($1, 'resubmitted', $2, $3, $4)`, id, nz(strings.TrimSpace(note)), ref.ID, by.ID)
-		return err
+		if _, err = tx.ExecContext(ctx, `INSERT INTO expense_events (expense_id, kind, note, file_id, by_id) VALUES ($1, 'resubmitted', $2, $3, $4)`, id, nz(strings.TrimSpace(note)), ref.ID, by.ID); err != nil {
+			return err
+		}
+		// مراجعة 12-04 (ثانية): كل حركة فلوس بسجل التدقيق العام هم
+		return record(ctx, tx, by, ActExpenseMine, "expense", id, map[string]any{"status": "submitted", "receipt": ref.ID}, "")
 	})
 }
 
@@ -151,6 +154,9 @@ func (s *Service) CheckExpense(ctx context.Context, by core.Actor, id string, ok
 			if _, err := tx.ExecContext(ctx, `INSERT INTO expense_events (expense_id, kind, note, by_id) VALUES ($1, 'returned', $2, $3)`, id, reason, by.ID); err != nil {
 				return err
 			}
+			if err := record(ctx, tx, by, ActAudit, "expense", id, map[string]any{"status": "returned"}, reason); err != nil {
+				return err
+			}
 			return notifications.Notify(ctx, tx, notifications.New{AccountID: owner, Category: "finance", Title: "المصروف " + code + " ناقص: " + reason, Link: "/me/expenses"})
 		}
 		cfg, err := s.Config(ctx)
@@ -161,6 +167,9 @@ func (s *Service) CheckExpense(ctx context.Context, by core.Actor, id string, ok
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO expense_events (expense_id, kind, by_id) VALUES ($1, 'checked', $2)`, id, by.ID); err != nil {
+			return err
+		}
+		if err := record(ctx, tx, by, ActAudit, "expense", id, map[string]any{"status": "approval"}, ""); err != nil {
 			return err
 		}
 		unit, err := rootUnit(ctx, tx)

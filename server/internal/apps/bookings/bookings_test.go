@@ -209,6 +209,7 @@ func TestBookingsPhaseA(t *testing.T) {
 		t.Errorf("TestRule_3_5_LongPostponeNeedsApproval: %v", r)
 	}
 	post(id1, 400, 11, "طلبين مفتوحين")
+	post(id1, 400, 4, "TestRule_3_5_NoShortPostponeWhileRequestOpen")
 	decideFirst := func(tok, decision string) {
 		t.Helper()
 		ts := e.Must(tok, 200, "GET", "/api/v1/me/approvals/tasks", nil)["list"].([]any)

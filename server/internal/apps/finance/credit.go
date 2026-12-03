@@ -268,10 +268,17 @@ func (s *Service) Revenue(ctx context.Context, from, to string) (Revenue, error)
 		return r, err
 	}
 	r.Total = r.Bookings + r.Credit + r.Projects
-	rows, err := s.DB.QueryContext(ctx, `SELECT COALESCE((SELECT a.display_name FROM booking_events e JOIN accounts a ON a.id = e.by_id
-			WHERE e.booking_id = ba.booking_id AND e.to_status = 'confirmed' AND e.data ? 'crew' ORDER BY e.id DESC LIMIT 1), 'بلا تثبيت'),
-		sum(ba.received), count(*)
-		FROM booking_audits ba WHERE ba.status = 'approved' AND ba.approved_at >= $1 AND ba.approved_at < $2 GROUP BY 1 ORDER BY 2 DESC`, f, t)
+	// مراجعة 12-04 (ثانية): دفعات الآجل تروح لنفس المنسّق اللي ثبّت الحجز (٦.٢ — چانت تطلع من الصفوف فما تطابق المجموع)،
+	// والتجميع بالحساب مو بالاسم (اسمين متشابهين چانوا ينجمعون)
+	rows, err := s.DB.QueryContext(ctx, `WITH src AS (
+			SELECT ba.booking_id, ba.received AS amt, 1 AS n FROM booking_audits ba WHERE ba.status = 'approved' AND ba.approved_at >= $1 AND ba.approved_at < $2
+			UNION ALL
+			SELECT c.booking_id, p.amount, 0 FROM credit_payments p JOIN credits c ON c.id = p.credit_id
+			WHERE p.status = 'active' AND p.paid_on >= $3::date AND p.paid_on < $4::date),
+		who AS (SELECT src.amt, src.n, (SELECT e.by_id FROM booking_events e WHERE e.booking_id = src.booking_id AND e.to_status = 'confirmed' AND e.data ? 'crew' ORDER BY e.id DESC LIMIT 1) AS by_id FROM src)
+		SELECT COALESCE(a.display_name, 'بلا تثبيت'), sum(who.amt), sum(who.n)::int
+		FROM who LEFT JOIN accounts a ON a.id = who.by_id GROUP BY who.by_id, a.display_name ORDER BY 2 DESC`,
+		f, t, f.In(clock.Baghdad).Format("2006-01-02"), t.In(clock.Baghdad).Format("2006-01-02"))
 	if err != nil {
 		return r, err
 	}
