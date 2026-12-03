@@ -76,7 +76,9 @@ func TestFinance(t *testing.T) {
 		}
 		tx.Exec(`INSERT INTO booking_lines (booking_id, service_id, item_code, item_name, qty, price_id, total, added_by) VALUES ($1, $2, 'install', 'تنصيب', 1, $3, 100000, $4)`, id, svc, price, owner)
 		tx.Exec(`INSERT INTO booking_crew (booking_id, account_id, role, assigned_by) VALUES ($1, $2, 'leader', $3)`, id, leader, owner)
-		tx.Exec(`INSERT INTO booking_events (booking_id, kind, from_status, to_status, by_id) VALUES ($1, 'status', 'new', 'confirmed', $2)`, id, coord)
+		tx.Exec(`INSERT INTO booking_events (booking_id, kind, from_status, to_status, data, by_id) VALUES ($1, 'status', 'new', 'confirmed', '{"crew":[]}', $2)`, id, coord)
+		// مراجعة 12-04: «الزبون رد» بعدين (بلا crew) من غير المنسّق ما ياخذ الإيراد
+		tx.Exec(`INSERT INTO booking_events (booking_id, kind, from_status, to_status, by_id) VALUES ($1, 'status', 'waiting', 'confirmed', $2)`, id, owner)
 		if err := tx.Commit(); err != nil {
 			t.Fatal(err)
 		}
@@ -164,6 +166,25 @@ func TestFinance(t *testing.T) {
 	}
 	approve(headTok, b3, 200, "INV-102", "إعادة اعتماد")
 	approve(headTok, b1, 200, "INV-103", "اعتماد بعد التصحيح")
+	// مراجعة 12-04: الحجز انعاد فتحه وانجز من جديد (جولة 2) ← يرجع للتدقيق، والتدقيق القديم ما ينعتمد
+	if tx, err := e.DB.Begin(); err == nil {
+		tx.Exec(`SET LOCAL session_replication_role = replica`)
+		tx.Exec(`UPDATE bookings SET round = round + 1 WHERE id = $1`, b3)
+		tx.Commit()
+	}
+	stale := false
+	for _, x := range e.Must(acc1Tok, 200, "GET", "/api/v1/finance/audits", nil)["list"].([]any) {
+		if x := x.(map[string]any); x["bookingId"] == b3 {
+			stale = x["stale"] == true
+		}
+	}
+	if !stale {
+		t.Error("TestRule_1_1_ReopenedBackToAudit (المنعاد فتحه يرجع لقائمة التدقيق ومأشّر)")
+	}
+	e.Must(headTok, 200, "POST", "/api/v1/finance/audits/"+b3+"/withdraw", map[string]any{"reason": "انعاد فتحه"})
+	approve(headTok, b3, 400, "INV-104", "TestRule_1_1_StaleAuditNotApproved (تدقيق الجولة القديمة)")
+	audit(acc1Tok, b3, 200, map[string]any{"verdict": "match", "received": 100000}, "تدقيق الجولة الجديدة")
+	approve(headTok, b3, 200, "INV-104", "اعتماد الجولة الجديدة")
 	for _, q := range []string{`DELETE FROM booking_audits`, `UPDATE booking_audit_versions SET received = 0`, `UPDATE booking_audits SET received = 1 WHERE booking_id = '` + b2 + `'`} {
 		if _, err := e.DB.Exec(q); err == nil {
 			t.Errorf("TestRule_1_3_Guards: %s", q)
@@ -182,6 +203,7 @@ func TestFinance(t *testing.T) {
 	}
 	pay(400, 70000, apptest.Day(0), "TestRule_2_1_NoOverpay")
 	pay(400, 1000, apptest.Day(2), "دفعة بالمستقبل")
+	pay(400, 1000, apptest.Day(-1), "TestRule_6_1_PaymentNotBeforeCredit (قبل ما ينفتح الآجل)")
 	pay(201, 20000, apptest.Day(0), "دفعة جزئية")
 	e.Expect(headTok, 400, "POST", "/api/v1/finance/audits/"+b4+"/withdraw", map[string]any{"reason": "غلط"}, "آجل بيه دفعات ما ينسحب")
 	pay(201, 40000, apptest.Day(0), "التسديد")

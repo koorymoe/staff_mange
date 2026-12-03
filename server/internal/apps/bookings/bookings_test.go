@@ -232,13 +232,32 @@ func TestBookingsPhaseA(t *testing.T) {
 	if d := e.Must(omarTok, 200, "GET", "/api/v1/bookings/"+id2, nil); d["status"] != "confirmed" {
 		t.Errorf("TestRule_1_6_RepliedBackToConfirmed: %v", d["status"])
 	}
+	// مراجعة 12-04: وقت الانتظار ما يحجز الكادر — إذا انحجز بمكان ثاني، «الزبون رد» يرجّعه جديد (مو تعارض)
+	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+id2+"/wait", map[string]any{"reason": "ما يرد"})
+	cW := cust("حسن علي كاظم جواد", "07801234599")
+	idW := book(201, map[string]any{"customerId": cW, "kindId": kind, "services": lines(cam, 1)}, "حجز ثالث")["id"].(string)
+	confirm(idW, 200, apptest.Day(1), "10:00", t1, nil, "ياخذ وقت الحجز اللي بالانتظار")
+	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+id2+"/replied", map[string]any{})
+	if d := e.Must(omarTok, 200, "GET", "/api/v1/bookings/"+id2, nil); d["status"] != "new" {
+		t.Errorf("TestRule_3_2_RepliedRechecksCrew: %v", d["status"])
+	}
+	// مراجعة 12-04: الإلغاء يسحب طلب التأجيل المفتوح
+	if c, out := e.Call(omarTok, "POST", "/api/v1/bookings/"+idW+"/postpone", map[string]any{"date": apptest.Day(12), "start": "13:00", "reason": "الزبون مسافر"}); c != 200 || out["result"] != "pending" {
+		t.Fatalf("طلب تأجيل: %d %v", c, out)
+	}
+	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+idW+"/cancel", map[string]any{"reason": "الزبون لغاه"})
+	var rq, wq string
+	e.DB.QueryRow(`SELECT r.status, w.status FROM booking_requests r JOIN workflow_requests w ON w.id = r.workflow_id WHERE r.booking_id = $1`, idW).Scan(&rq, &wq)
+	if rq != "withdrawn" || wq != "withdrawn" {
+		t.Errorf("TestRule_6_1_CancelWithdrawsRequest: %s %s", rq, wq)
+	}
 
 	// ── ٦.١ الإلغاء بسبب، ما يرجع، والكادر يتبلّغ ──
 	e.Expect(omarTok, 400, "POST", "/api/v1/bookings/"+id2+"/cancel", map[string]any{}, "إلغاء بلا سبب")
 	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+id2+"/cancel", map[string]any{"reason": "الزبون غيّر رأيه"})
 	e.Expect(omarTok, 400, "POST", "/api/v1/bookings/"+id2+"/cancel", map[string]any{"reason": "مرة ثانية"}, "TestRule_6_1_CancelledStaysCancelled")
 	e.Expect(omarTok, 400, "POST", "/api/v1/bookings/"+id2+"/replied", map[string]any{}, "الملغي يرجع")
-	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND title LIKE 'انلغى%'`, t1).Scan(&n)
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND title LIKE 'انلغى%غيّر رأيه'`, t1).Scan(&n)
 	if n != 1 {
 		t.Error("TestRule_6_1_CrewNotifiedOnCancel")
 	}
@@ -300,7 +319,7 @@ func TestBookingsPhaseA(t *testing.T) {
 	if got := strings.Join(kinds, ","); got != "created,status,crew,postpone,postpone_requested,postpone,lines_added,line_removed" {
 		t.Errorf("TestRule_1_3_StoryLogged: %s", got)
 	}
-	if l := e.Must(omarTok, 200, "GET", "/api/v1/bookings?status=cancelled", nil)["list"].([]any); len(l) != 2 {
+	if l := e.Must(omarTok, 200, "GET", "/api/v1/bookings?status=cancelled", nil)["list"].([]any); len(l) != 3 { // ويا حجز سحب الطلب (مراجعة 12-04)
 		t.Errorf("القائمة بالحالة: %d", len(l))
 	}
 	if l := e.Must(omarTok, 200, "GET", "/api/v1/bookings?q=07701234567", nil)["list"].([]any); len(l) != 2 {

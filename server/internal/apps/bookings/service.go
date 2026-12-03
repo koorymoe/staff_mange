@@ -953,7 +953,7 @@ func (s *Service) Wait(ctx context.Context, by core.Actor, id, reason string) er
 	})
 }
 
-// Replied «الزبون رد»: يرجع مثبّت إذا موعده باقي وكادره موجود، وإلا جديد (الموعد الفايت ينشال).
+// Replied «الزبون رد»: يرجع مثبّت (حدثه بلا «crew» — التثبيت ينحسب للمنسّق اللي ثبّت، مو اللي ضغط «رد») إذا موعده باقي وكادره موجود، وإلا جديد (الموعد الفايت ينشال).
 func (s *Service) Replied(ctx context.Context, by core.Actor, id, note string) error {
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		st, _, appt, _, err := lockBooking(ctx, tx, id)
@@ -969,14 +969,32 @@ func (s *Service) Replied(ctx context.Context, by core.Actor, id, note string) e
 		}
 		to := "new"
 		q := `UPDATE bookings SET status = 'new', appointment = NULL, shift = NULL, start_min = NULL, duration_minutes = NULL, waiting_since = NULL, updated_at = now() WHERE id::text = $1`
+		note = strings.TrimSpace(note)
 		if appt.Valid && !appt.Time.Before(s.today()) && leader {
-			to = "confirmed"
-			q = `UPDATE bookings SET status = 'confirmed', waiting_since = NULL, updated_at = now() WHERE id::text = $1`
+			// مراجعة 12-04 (٣.٢): وقت الانتظار ما يحجز الكادر — يمكن انحجزوا بحجز ثاني أو بإجازة. يرجع مثبّت بس إذا بعدهم فاضين.
+			sl, _, err := slotOf(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			people, err := crewOf(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			var ue uerr
+			switch cerr := conflicts(ctx, tx, id, people, sl); {
+			case cerr == nil:
+				to = "confirmed"
+				q = `UPDATE bookings SET status = 'confirmed', waiting_since = NULL, updated_at = now() WHERE id::text = $1`
+			case errors.As(cerr, &ue):
+				note = strings.TrimSpace(note + " — رجع جديد: " + ue.Msg)
+			default:
+				return cerr
+			}
 		}
 		if _, err := tx.ExecContext(ctx, q, id); err != nil {
 			return err
 		}
-		if err := event(ctx, tx, id, "status", st, to, nil, strings.TrimSpace(note), by.ID); err != nil {
+		if err := event(ctx, tx, id, "status", st, to, nil, note, by.ID); err != nil {
 			return err
 		}
 		return record(ctx, tx, by, ActManage, id, map[string]any{"status": to}, "")
@@ -995,16 +1013,28 @@ func (s *Service) Cancel(ctx context.Context, by core.Actor, id, reason string) 
 		if err != nil {
 			return err
 		}
-		if err := cancelTx(ctx, tx, id, code, st, reason, by.ID, nil); err != nil {
+		if err := cancelTx(ctx, tx, s.WF, id, code, st, reason, by.ID, nil); err != nil {
 			return err
 		}
 		return record(ctx, tx, by, ActManage, id, map[string]any{"status": "cancelled"}, reason)
 	})
 }
 
-func cancelTx(ctx context.Context, tx *sql.Tx, id, code, from, reason, by string, duplicateOf *string) error {
+func cancelTx(ctx context.Context, tx *sql.Tx, wf *workflow.Service, id, code, from, reason, by string, duplicateOf *string) error {
 	if from != "new" && from != "waiting" && from != "confirmed" {
 		return uerr{Msg: "الحجز " + StatusAr[from] + " — ما ينلغي"}
+	}
+	// مراجعة 12-04: طلب تأجيل/«مكرر» مفتوح على الحجز الملغي ينسحب — وإلا يبقى معلّق والموافقة عليه تفشل دايماً
+	if wf != nil {
+		var open sql.NullString
+		if err := tx.QueryRowContext(ctx, `SELECT workflow_id FROM booking_requests WHERE booking_id::text = $1 AND status = 'pending'`, id).Scan(&open); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if open.Valid {
+			if err := wf.WithdrawFor(ctx, tx, core.Actor{ID: by, Kind: core.Staff}, open.String, "الحجز انلغى: "+reason); err != nil {
+				return err
+			}
+		}
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE bookings SET status = 'cancelled', cancel_reason = $2, duplicate_of = $3, waiting_since = NULL, updated_at = now() WHERE id::text = $1`,
 		id, reason, duplicateOf); err != nil {
@@ -1119,6 +1149,9 @@ func onRequestClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workf
 		if st != "confirmed" {
 			return uerr{Msg: "الحجز صار " + StatusAr[st] + " — التأجيل ما ينطبق"}
 		}
+		if toDate.Time.Before(clock.Day(time.Now())) { // مراجعة 12-04
+			return uerr{Msg: "موعد التأجيل فات — ارفض الطلب وخل يطلب موعد جديد"}
+		}
 		cur, _, err := slotOf(ctx, tx, booking)
 		if err != nil {
 			return err
@@ -1133,7 +1166,7 @@ func onRequestClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workf
 			return err
 		}
 		o := original.String
-		return cancelTx(ctx, tx, booking, code, st, "مكرر من "+ocode, requester, &o)
+		return cancelTx(ctx, tx, nil, booking, code, st, "مكرر من "+ocode, requester, &o) // الطلب المفتوح هو هذا نفسه
 	}
 }
 

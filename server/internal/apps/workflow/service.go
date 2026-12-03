@@ -403,7 +403,7 @@ func (s *Service) Open(ctx context.Context, tx *sql.Tx, by core.Actor, in Start)
 
 // close يسكّر الطلب ويبلّغ التطبيق (بنفس المعاملة) وصاحب الطلب.
 func (s *Service) close(ctx context.Context, tx *sql.Tx, by core.Actor, r row, f Flow, o Outcome, note string, overLimit bool) error {
-	if _, err := tx.ExecContext(ctx, `UPDATE workflow_requests SET status = $2, decided_at = now(), decided_by = $3 WHERE id = $1`, r.ID, string(o), by.ID); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE workflow_requests SET status = $2, decided_at = now(), decided_by = $3 WHERE id = $1`, r.ID, string(o), nz(by.ID)); err != nil {
 		return err
 	}
 	var p *pos
@@ -421,7 +421,7 @@ func (s *Service) close(ctx context.Context, tx *sql.Tx, by core.Actor, r row, f
 	if by.ID == r.RequestedBy {
 		return nil
 	}
-	word := map[Outcome]string{Approved: "انقبل", Rejected: "انرفض"}[o]
+	word := map[Outcome]string{Approved: "انقبل", Rejected: "انرفض", Withdrawn: "انسحب"}[o]
 	return notifications.Notify(ctx, tx, notifications.New{AccountID: r.RequestedBy, Category: "approval", Title: "طلبك " + word + ": " + r.Title,
 		Body: note, Link: "/me/approvals", CreatedBy: by.ID, EventKey: "wf:" + r.ID + ":closed"})
 }
@@ -677,6 +677,24 @@ func (s *Service) Withdraw(ctx context.Context, by core.Actor, id, note string) 
 		return err
 	}
 	return tx.Commit()
+}
+
+// WithdrawFor (للتطبيقات، داخل معاملتها) يسحب طلب مفتوح لأن موضوعه انتهى — مثلاً الحجز انلغى فطلب تأجيله ما إله معنى.
+// by.ID فارغ = النظام. الطلب المسكّر أو المو موجود ما يسوي شي.
+func (s *Service) WithdrawFor(ctx context.Context, tx *sql.Tx, by core.Actor, id, note string) error {
+	r, _, _, err := lock(ctx, tx, id)
+	if errors.Is(err, errNotYours) {
+		return nil
+	}
+	if err != nil || r.Status != "pending" {
+		return err
+	}
+	f, ok := flowOf(r.Flow)
+	if !ok {
+		return errors.New("workflow: مسار الطلب مو مسجل: " + r.Flow)
+	}
+	r.Status = string(Withdrawn)
+	return s.close(ctx, tx, by, r, f, Withdrawn, note, false)
 }
 
 // ═══ القراءة ═══

@@ -145,7 +145,7 @@ type Row struct {
 const rowCols = `b.id, b.code, c.name,
 	(SELECT a.display_name FROM booking_crew k JOIN accounts a ON a.id = k.account_id WHERE k.booking_id = b.id AND k.role = 'leader' AND k.removed_at IS NULL LIMIT 1),
 	b.done_at, b.invoice_no, ` + expectedSQL + `, ba.verdict, ba.kind, ba.received, ba.note, ba.status, ba.invoice_no, u.display_name, ba.audited_at, ba.audited_by,
-	(ba.booking_id IS NOT NULL AND NOT ` + doneWhere + `)
+	(ba.booking_id IS NOT NULL AND (NOT ` + doneWhere + ` OR ba.round <> b.round))
 	FROM bookings b JOIN customers c ON c.id = b.customer_id LEFT JOIN booking_audits ba ON ba.booking_id = b.id LEFT JOIN accounts u ON u.id = ba.audited_by`
 
 func scanRow(sc interface{ Scan(...any) error }) (Row, error) {
@@ -181,9 +181,9 @@ func (s *Service) rows(ctx context.Context, where string, args ...any) ([]Row, e
 func (s *Service) Queue(ctx context.Context, by core.Actor, which, from, to string) ([]Row, error) {
 	switch which {
 	case "", "todo":
-		return s.rows(ctx, doneWhere+` AND ba.booking_id IS NULL`)
+		return s.rows(ctx, doneWhere+` AND (ba.booking_id IS NULL OR ba.round <> b.round)`)
 	case "approval":
-		return s.rows(ctx, `ba.status = 'audited' AND ba.verdict = 'match'`)
+		return s.rows(ctx, `ba.status = 'audited' AND ba.verdict = 'match' AND ba.round = b.round`)
 	case "mine":
 		return s.rows(ctx, `ba.verdict <> 'match' AND ba.audited_by = $1`, by.ID)
 	case "approved":
@@ -239,7 +239,8 @@ func (s *Service) Audit(ctx context.Context, by core.Actor, booking string, in A
 		var code string
 		var expected int64
 		var done bool
-		err := tx.QueryRowContext(ctx, `SELECT b.code, `+expectedSQL+`, `+doneWhere+` FROM bookings b WHERE b.id::text = $1 FOR UPDATE OF b`, booking).Scan(&code, &expected, &done)
+		var round int
+		err := tx.QueryRowContext(ctx, `SELECT b.code, `+expectedSQL+`, `+doneWhere+`, b.round FROM bookings b WHERE b.id::text = $1 FOR UPDATE OF b`, booking).Scan(&code, &expected, &done, &round)
 		if errors.Is(err, sql.ErrNoRows) {
 			return httpx.NotFound{Msg: "الحجز مو موجود"}
 		}
@@ -261,14 +262,14 @@ func (s *Service) Audit(ctx context.Context, by core.Actor, booking string, in A
 		switch {
 		case !st.Valid:
 			ver = 1
-			_, err = tx.ExecContext(ctx, `INSERT INTO booking_audits (booking_id, verdict, kind, expected, received, note, audited_by) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-				booking, in.Verdict, in.Kind, expected, in.Received, nz(in.Note), by.ID)
+			_, err = tx.ExecContext(ctx, `INSERT INTO booking_audits (booking_id, verdict, kind, expected, received, note, audited_by, round) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+				booking, in.Verdict, in.Kind, expected, in.Received, nz(in.Note), by.ID, round)
 		case st.String == "approved":
-			return uerr{Msg: "التدقيق معتمد — اسحب الاعتماد بسبب أول"}
+			return uerr{Msg: "التدقيق معتمد — اسحب الاعتماد بسبب أول (الحجز المنعاد فتحه ينسحب اعتماده وينعاد تدقيقه)"}
 		default:
 			action, ver = "edit", ver+1
-			_, err = tx.ExecContext(ctx, `UPDATE booking_audits SET version = $2, verdict = $3, kind = $4, expected = $5, received = $6, note = $7, audited_by = $8, audited_at = now() WHERE booking_id = $1`,
-				booking, ver, in.Verdict, in.Kind, expected, in.Received, nz(in.Note), by.ID)
+			_, err = tx.ExecContext(ctx, `UPDATE booking_audits SET version = $2, verdict = $3, kind = $4, expected = $5, received = $6, note = $7, audited_by = $8, audited_at = now(), round = $9 WHERE booking_id = $1`,
+				booking, ver, in.Verdict, in.Kind, expected, in.Received, nz(in.Note), by.ID, round)
 		}
 		if err != nil {
 			return err
@@ -300,8 +301,8 @@ func (s *Service) Approve(ctx context.Context, by core.Actor, booking, invoice s
 		var bookInv sql.NullString
 		var done bool
 		var customer string
-		err := tx.QueryRowContext(ctx, `SELECT ba.status, ba.verdict, ba.kind, ba.version, ba.expected, ba.received, b.invoice_no, `+doneWhere+`, b.customer_id
-			FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id WHERE ba.booking_id::text = $1 FOR UPDATE OF ba`, booking).
+		err := tx.QueryRowContext(ctx, `SELECT ba.status, ba.verdict, ba.kind, ba.version, ba.expected, ba.received, b.invoice_no, `+doneWhere+` AND ba.round = b.round, b.customer_id
+			FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id WHERE ba.booking_id::text = $1 FOR UPDATE OF ba, b`, booking).
 			Scan(&st, &verdict, &kind, &ver, &expected, &received, &bookInv, &done, &customer)
 		if errors.Is(err, sql.ErrNoRows) {
 			return uerr{Msg: "الحجز ما تدقق بعد"}
@@ -364,6 +365,14 @@ func (s *Service) Withdraw(ctx context.Context, by core.Actor, booking, reason s
 			return err
 		}
 		if kind == "credit" {
+			// مراجعة 12-04: نقفل الآجل قبل العد (نفس ترتيب Pay) — والمسدد ما ينسحب (بيه دفعات)
+			var cst sql.NullString
+			if err := tx.QueryRowContext(ctx, `SELECT status FROM credits WHERE booking_id::text = $1 AND status IN ('open','paid') FOR UPDATE`, booking).Scan(&cst); err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+			if cst.String == "paid" {
+				return uerr{Msg: "الآجل مسدد — ألغِ دفعاته بسبب أول"}
+			}
 			var paid int
 			if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM credit_payments p JOIN credits c ON c.id = p.credit_id WHERE c.booking_id::text = $1 AND p.status = 'active'`, booking).Scan(&paid); err != nil {
 				return err

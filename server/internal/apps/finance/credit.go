@@ -47,17 +47,21 @@ const paidSQL = `(SELECT COALESCE(sum(p.amount), 0) FROM credit_payments p WHERE
 
 // Credits (٢.٢) open = المفتوح (الافتراضي) · paid · all.
 func (s *Service) Credits(ctx context.Context, status string) ([]Credit, error) {
-	where := `c.status = 'open'`
+	where, order := `c.status = 'open'`, `c.opened_at` // المفتوح: الأقدم أول (المتأخر)
 	switch status {
 	case "paid":
-		where = `c.status = 'paid'`
+		where, order = `c.status = 'paid'`, `c.opened_at DESC`
 	case "all":
-		where = `c.status <> 'void'`
+		where, order = `c.status <> 'void'`, `c.opened_at DESC`
 	}
+	return s.credits(ctx, where+` ORDER BY `+order+` LIMIT 500`)
+}
+
+func (s *Service) credits(ctx context.Context, tail string, args ...any) ([]Credit, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT c.id, c.booking_id, b.code, cu.name, cu.phone, c.amount, `+paidSQL+`, c.status,
 		GREATEST(0, ($1::date - (c.opened_at AT TIME ZONE 'Asia/Baghdad')::date)), f.credit_overdue_days, c.opened_at, c.closed_at
 		FROM credits c JOIN bookings b ON b.id = c.booking_id JOIN customers cu ON cu.id = c.customer_id CROSS JOIN finance_config f
-		WHERE `+where+` ORDER BY c.opened_at LIMIT 500`, s.today())
+		WHERE `+tail, append([]any{s.today()}, args...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +81,8 @@ func (s *Service) Credits(ctx context.Context, status string) ([]Credit, error) 
 }
 
 func (s *Service) CreditDetail(ctx context.Context, id string) (Credit, error) {
-	list, err := s.Credits(ctx, "all")
+	// مراجعة 12-04: بالمعرّف مباشرة (القائمة إلها حد 500 — الأحدث چان يطلع «مو موجود»)
+	list, err := s.credits(ctx, `c.status <> 'void' AND c.id::text = $2`, id)
 	if err != nil {
 		return Credit{}, err
 	}
@@ -122,7 +127,8 @@ func (s *Service) Pay(ctx context.Context, by core.Actor, id string, in PayIn) e
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		var amount, paid int64
 		var st string
-		err := tx.QueryRowContext(ctx, `SELECT c.amount, `+paidSQL+`, c.status FROM credits c WHERE c.id::text = $1 FOR UPDATE`, id).Scan(&amount, &paid, &st)
+		var opened time.Time
+		err := tx.QueryRowContext(ctx, `SELECT c.amount, `+paidSQL+`, c.status, c.opened_at FROM credits c WHERE c.id::text = $1 FOR UPDATE`, id).Scan(&amount, &paid, &st, &opened)
 		if errors.Is(err, sql.ErrNoRows) {
 			return httpx.NotFound{Msg: "الآجل مو موجود"}
 		}
@@ -131,6 +137,9 @@ func (s *Service) Pay(ctx context.Context, by core.Actor, id string, in PayIn) e
 		}
 		if st != "open" {
 			return uerr{Msg: "الآجل مو مفتوح"}
+		}
+		if day.Before(clock.Day(opened)) { // مراجعة 12-04: دفعة قبل ما ينفتح الآجل تنقل الإيراد لشهر فات
+			return uerr{Msg: "تاريخ الدفعة قبل ما ينفتح الآجل (" + clock.Format(clock.Day(opened)) + ")"}
 		}
 		if in.Amount > amount-paid {
 			return uerr{Msg: fmt.Sprintf("الباقي %d بس", amount-paid)}
@@ -154,8 +163,16 @@ func (s *Service) CancelPayment(ctx context.Context, by core.Actor, payment, rea
 		return err
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
+		// مراجعة 12-04: الآجل ينقفل أول (نفس ترتيب Pay) — بدونه دفعة جديدة بنفس اللحظة تسكّره «مسدد» وبيه باقي
 		var credit string
-		err := tx.QueryRowContext(ctx, `UPDATE credit_payments SET status = 'cancelled', reason = $2 WHERE id::text = $1 AND status = 'active' RETURNING credit_id`, payment, reason).Scan(&credit)
+		err := tx.QueryRowContext(ctx, `SELECT c.id FROM credits c JOIN credit_payments p ON p.credit_id = c.id WHERE p.id::text = $1 FOR UPDATE OF c`, payment).Scan(&credit)
+		if errors.Is(err, sql.ErrNoRows) {
+			return uerr{Msg: "الدفعة مو موجودة أو ملغية"}
+		}
+		if err != nil {
+			return err
+		}
+		err = tx.QueryRowContext(ctx, `UPDATE credit_payments SET status = 'cancelled', reason = $2 WHERE id::text = $1 AND status = 'active' RETURNING credit_id`, payment, reason).Scan(&credit)
 		if errors.Is(err, sql.ErrNoRows) {
 			return uerr{Msg: "الدفعة مو موجودة أو ملغية"}
 		}
@@ -252,7 +269,7 @@ func (s *Service) Revenue(ctx context.Context, from, to string) (Revenue, error)
 	}
 	r.Total = r.Bookings + r.Credit + r.Projects
 	rows, err := s.DB.QueryContext(ctx, `SELECT COALESCE((SELECT a.display_name FROM booking_events e JOIN accounts a ON a.id = e.by_id
-			WHERE e.booking_id = ba.booking_id AND e.to_status = 'confirmed' ORDER BY e.id DESC LIMIT 1), 'بلا تثبيت'),
+			WHERE e.booking_id = ba.booking_id AND e.to_status = 'confirmed' AND e.data ? 'crew' ORDER BY e.id DESC LIMIT 1), 'بلا تثبيت'),
 		sum(ba.received), count(*)
 		FROM booking_audits ba WHERE ba.status = 'approved' AND ba.approved_at >= $1 AND ba.approved_at < $2 GROUP BY 1 ORDER BY 2 DESC`, f, t)
 	if err != nil {

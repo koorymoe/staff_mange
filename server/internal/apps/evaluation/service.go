@@ -192,7 +192,7 @@ func bookingTargets(ctx context.Context, q querier, by, booking string) ([]RateT
 	rows, err := q.QueryContext(ctx, `WITH b AS (SELECT id FROM bookings WHERE id::text = $2 AND done_at IS NOT NULL),
 		crew AS (SELECT k.account_id, k.role, a.display_name FROM booking_crew k JOIN accounts a ON a.id = k.account_id JOIN b ON b.id = k.booking_id
 			WHERE k.removed_at IS NULL AND a.kind = 'staff' AND NOT a.is_owner),
-		confirmer AS (SELECT e.by_id FROM booking_events e JOIN b ON b.id = e.booking_id WHERE e.to_status = 'confirmed' ORDER BY e.id DESC LIMIT 1)
+		confirmer AS (SELECT e.by_id FROM booking_events e JOIN b ON b.id = e.booking_id WHERE e.to_status = 'confirmed' AND e.data ? 'crew' ORDER BY e.id DESC LIMIT 1)
 		SELECT c.account_id, c.display_name, c.role, CASE WHEN c.role = 'helper' THEN 'crew' ELSE 'leader' END FROM crew c
 		WHERE c.account_id::text <> $1 AND (
 			(c.role = 'helper' AND EXISTS (SELECT 1 FROM crew l WHERE l.role = 'leader' AND l.account_id::text = $1))
@@ -219,7 +219,7 @@ func (s *Service) ToRateList(ctx context.Context, by core.Actor) ([]ToRate, erro
 	rows, err := s.DB.QueryContext(ctx, `SELECT DISTINCT b.id, b.code, b.done_at FROM bookings b
 		WHERE b.done_at IS NOT NULL AND b.done_at >= $2 AND (
 			EXISTS (SELECT 1 FROM booking_crew k WHERE k.booking_id = b.id AND k.removed_at IS NULL AND k.role = 'leader' AND k.account_id = $1)
-			OR (SELECT e.by_id FROM booking_events e WHERE e.booking_id = b.id AND e.to_status = 'confirmed' ORDER BY e.id DESC LIMIT 1) = $1)
+			OR (SELECT e.by_id FROM booking_events e WHERE e.booking_id = b.id AND e.to_status = 'confirmed' AND e.data ? 'crew' ORDER BY e.id DESC LIMIT 1) = $1)
 		ORDER BY b.done_at DESC LIMIT 100`, by.ID, s.now().AddDate(0, 0, -RateWindow))
 	if err != nil {
 		return nil, err

@@ -151,7 +151,8 @@ func (s *Service) Spend(ctx context.Context, by core.Actor, in SpendIn) error {
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		var box, st string
-		err := tx.QueryRowContext(ctx, `SELECT id, status FROM petty_boxes WHERE holder_id = $1 AND status <> 'closed'`, by.ID).Scan(&box, &st)
+		// مراجعة 12-04: FOR UPDATE — طلب التصفية بنفس اللحظة ما يفوّت صرف معلّق بصندوق ينسد
+		err := tx.QueryRowContext(ctx, `SELECT id, status FROM petty_boxes WHERE holder_id = $1 AND status <> 'closed' FOR UPDATE`, by.ID).Scan(&box, &st)
 		if errors.Is(err, sql.ErrNoRows) {
 			return httpx.NotFound{Msg: "ماعندك صندوق"}
 		}
@@ -300,6 +301,13 @@ func onPettyClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workflo
 	if o != workflow.Approved {
 		_, err := tx.ExecContext(ctx, `UPDATE petty_boxes SET status = 'active' WHERE id::text = $1 AND status = 'closing'`, r.SubjectID)
 		return err
+	}
+	var pending int
+	if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM petty_moves WHERE box_id::text = $1 AND review = 'pending'`, r.SubjectID).Scan(&pending); err != nil {
+		return err
+	}
+	if pending > 0 {
+		return uerr{Msg: "بالصندوق صرف ما تدقق — دققه أول وبعدين وافق على التصفية"}
 	}
 	var bal int64
 	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(sum(amount), 0) FROM petty_moves WHERE box_id::text = $1`, r.SubjectID).Scan(&bal); err != nil {

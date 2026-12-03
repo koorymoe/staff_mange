@@ -72,7 +72,7 @@ func TestEvaluationInputs(t *testing.T) {
 		for who, r := range crew {
 			must(tx.Exec(`INSERT INTO booking_crew (booking_id, account_id, role, assigned_by) VALUES ($1, $2, $3, $4)`, b, who, r, me))
 		}
-		must(tx.Exec(`INSERT INTO booking_events (booking_id, kind, to_status, by_id) VALUES ($1, 'status', 'confirmed', $2)`, b, coord))
+		must(tx.Exec(`INSERT INTO booking_events (booking_id, kind, to_status, data, by_id) VALUES ($1, 'status', 'confirmed', '{"crew":[]}', $2)`, b, coord))
 		if minutes > 0 {
 			must(tx.Exec(`INSERT INTO booking_lines (booking_id, service_id, item_code, item_name, qty, price_id, total) VALUES ($1, $2, 'cam', 'كاميرا', 1, gen_random_uuid(), 1000)`, b, svcID))
 			st := done.Add(-time.Duration(minutes) * time.Minute)

@@ -33,7 +33,7 @@ function AuditTable({ list, onOpen }: { list: Row[]; onOpen: (r: Row) => void })
           <td><code>{r.code}</code> {r.customer}<div className="hint">انجز {fmtDate(r.doneAt)}{r.bookingInvoice ? ' · فاتورة ' + r.bookingInvoice : ''}</div></td>
           <td>{r.leader ?? '—'}</td><td>{money(r.expected)}</td><td>{money(r.received)}</td>
           <td>{r.verdict ? <span className={'badge ' + VERDICT[r.verdict][1]}>{VERDICT[r.verdict][0]}</span> : '—'} {r.kind && r.kind !== 'normal' && <span className="badge">{KIND[r.kind]}</span>}
-            {r.status === 'approved' && <span className="badge ok">✓ {r.approvedInvoice ?? 'معتمد'}</span>} {r.stale && <span className="badge warn">انعاد فتحه</span>}
+            {r.status === 'approved' && <span className="badge ok">✓ {r.approvedInvoice ?? 'معتمد'}</span>} {r.stale && <span className="badge warn">{r.status === 'approved' ? 'انعاد فتحه — اسحب الاعتماد ودققه من جديد' : 'انعاد فتحه — دققه من جديد'}</span>}
             {r.note && <div className="hint">{r.note}</div>}</td>
           <td><button className="btn sm" onClick={() => onOpen(r)}>فتح</button></td>
         </tr>

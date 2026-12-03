@@ -174,6 +174,7 @@ func TestBookingsPhaseC(t *testing.T) {
 	if d := e.Must(omarTok, 200, "GET", "/api/v1/bookings/"+b6, nil); d["status"] != "closed" {
 		t.Errorf("TestRule_7_3_PhoneResolvedCloses: %v", d["status"])
 	}
+	e.Expect(O, 400, "POST", "/api/v1/bookings/"+b6+"/reopen", map[string]any{"reason": "نرجعه"}, "TestRule_5_4_NoReopenPhoneClosed (مراجعة 12-04)")
 	if _, err := e.DB.Exec(`UPDATE bookings SET status = 'closed', resolution = 'phone', done_at = now(), closed_by = $2 WHERE id = $1`, b3, nour); err == nil {
 		t.Error("TestRule_7_3_DB: تسكير بالتلفون لحجز مو مرحّل مشى")
 	}

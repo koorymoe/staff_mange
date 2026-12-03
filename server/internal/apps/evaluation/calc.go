@@ -323,7 +323,7 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 		}
 		return ratio(n, d), fmt.Sprintf("قيّم %.0f من %.0f فني", n, d), nil
 	case "confirm_speed", "crew_before", "postpones": // ت٥ ت٦
-		q := `WITH mine AS (SELECT DISTINCT ON (e.booking_id) e.booking_id, e.by_id, e.at FROM booking_events e WHERE e.to_status = 'confirmed' ORDER BY e.booking_id, e.id DESC)
+		q := `WITH mine AS (SELECT DISTINCT ON (e.booking_id) e.booking_id, e.by_id, e.at FROM booking_events e WHERE e.to_status = 'confirmed' AND e.data ? 'crew' ORDER BY e.booking_id, e.id DESC)
 			SELECT %s, count(*) FROM mine JOIN bookings b ON b.id = mine.booking_id WHERE mine.by_id::text = $1 AND mine.at >= $2 AND mine.at < $3`
 		num := map[string]string{
 			"confirm_speed": `count(*) FILTER (WHERE mine.at <= b.created_at + interval '24 hours')`,
@@ -339,7 +339,7 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 		}
 		return ratio(n, d), fmt.Sprintf("%.0f من %.0f حجز ثبّته", n, d), nil
 	case "registration": // ت٩
-		n, d, err := c.one(ctx, `SELECT count(*) FILTER (WHERE EXISTS (SELECT 1 FROM booking_events e WHERE e.booking_id = b.id AND e.to_status = 'confirmed')), count(*)
+		n, d, err := c.one(ctx, `SELECT count(*) FILTER (WHERE EXISTS (SELECT 1 FROM booking_events e WHERE e.booking_id = b.id AND e.to_status = 'confirmed' AND e.data ? 'crew')), count(*)
 			FROM bookings b WHERE b.created_by::text = $1 AND b.created_at >= $2 AND b.created_at < $3`, acc, c.from, c.to)
 		if err != nil {
 			return nil, "", err

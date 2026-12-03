@@ -343,6 +343,15 @@ func (s *Service) Reopen(ctx context.Context, by core.Actor, id, reason string) 
 		if st != "done" && st != "closed" {
 			return uerr{Msg: "إعادة الفتح للمنجز أو المسكّر"}
 		}
+		if st == "closed" { // مراجعة 12-04: المسكّر بالتلفون (بلا شغل ولا موعد) ما ينفتح «بالشغل»
+			var inv sql.NullString
+			if err := tx.QueryRowContext(ctx, `SELECT invoice_no FROM bookings WHERE id::text = $1`, id).Scan(&inv); err != nil {
+				return err
+			}
+			if !inv.Valid {
+				return uerr{Msg: "الحجز تسكّر بالتلفون (ما انشغل) — ما ينعاد فتحه بالشغل؛ سجّل حجز جديد"}
+			}
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE bookings SET status = 'in_progress', round = round + 1, done_at = NULL, invoice_no = NULL, resolution = NULL, closed_by = NULL, updated_at = now() WHERE id::text = $1`, id); err != nil {
 			return err
 		}

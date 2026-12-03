@@ -409,7 +409,7 @@ func (s *Service) Sweep(ctx context.Context) (SweepResult, error) {
 			if err := tx.QueryRowContext(ctx, `SELECT code FROM bookings WHERE id = $1`, id).Scan(&code); err != nil {
 				return err
 			}
-			if err := cancelTx(ctx, tx, id, code, "waiting", fmt.Sprintf("استفسار فقط — بانتظار الزبون %d أيام", WaitArchive), "", nil); err != nil {
+			if err := cancelTx(ctx, tx, s.WF, id, code, "waiting", fmt.Sprintf("استفسار فقط — بانتظار الزبون %d أيام", WaitArchive), "", nil); err != nil {
 				return err
 			}
 			res.Archived++
