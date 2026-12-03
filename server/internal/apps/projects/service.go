@@ -12,7 +12,7 @@ import (
 	"unicode/utf8"
 
 	"alamani/internal/apps/audit"
-	_ "alamani/internal/apps/bookings" // ٣.١ الحجز المحوّل
+	"alamani/internal/apps/bookings" // ٣.١ الحجز المحوّل · ٥.١ فحص التعارض
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/files"
 	"alamani/internal/apps/notifications"
@@ -28,11 +28,12 @@ func init() {
 }
 
 type Service struct {
-	DB    *sql.DB
-	WF    *workflow.Service
-	Auth  core.Authorizer
-	Files *files.Service
-	Now   func() time.Time
+	DB       *sql.DB
+	WF       *workflow.Service
+	Auth     core.Authorizer
+	Files    *files.Service
+	Bookings *bookings.Service // ٥.١ خيارات الكادر (مشغول/إجازة) — اختياري
+	Now      func() time.Time
 }
 
 func New(db *sql.DB, wf *workflow.Service, auth core.Authorizer, fs *files.Service) *Service {
@@ -165,8 +166,8 @@ func (s *Service) open(ctx context.Context, tx *sql.Tx, by core.Actor, id string
 		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM project_viewers WHERE project_id = $1 AND account_id = $2 AND active)`, h.id, by.ID).Scan(&ok); err != nil {
 			return h, noAccess, err
 		}
-		if ok || h.owner == by.ID {
-			acc = viewAccess
+		if ok || h.owner == by.ID || (s.Auth != nil && s.Auth.Authorize(ctx, by, ActMonitor, nil).Allow) {
+			acc = viewAccess // ٦.٢ المراقبة تشوف
 		}
 	}
 	if acc < need {

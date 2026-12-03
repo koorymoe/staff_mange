@@ -6,7 +6,7 @@ import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
 export type MReq = {
-  id: string; code: string; kind: string; booking: string | null; customer: string | null; requester: string; note: string | null; source: string
+  id: string; code: string; kind: string; booking: string | null; customer: string | null; project: string | null; requester: string; note: string | null; source: string
   status: string; statusAr: string; total: number | null; lines: number; linesDone: number; reason: string | null; createdAt: string; closedAt: string | null
 }
 export type MLine = {
@@ -41,7 +41,7 @@ export default function MyPurchasing() {
           <tbody>{d.data.list.map((r) => (
             <tr key={r.id}>
               <td><code>{r.code}</code></td>
-              <td>{r.kind === 'customer' ? 'للزبون ' + (r.booking ?? '') : 'احتياج'}</td>
+              <td>{r.kind === 'customer' ? 'للزبون ' + (r.booking ?? '') : r.kind === 'project' ? 'للمشروع ' + (r.project ?? '') : 'احتياج'}</td>
               <td>{r.linesDone}/{r.lines}</td>
               <td><span className={'badge ' + (STATUS_BADGE[r.status] ?? '')}>{r.statusAr}</span>{r.reason && <div className="hint">{r.reason}</div>}</td>
               <td>{fmtDateTime(r.createdAt)}</td>
@@ -93,6 +93,7 @@ function NewRequest({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   const cat = useLoad(() => api<{ list: Product[] }>('/stock/catalog'), [])
   const [kind, setKind] = useState('internal')
   const [booking, setBooking] = useState('')
+  const [project, setProject] = useState('')
   const [note, setNote] = useState('')
   const [lines, setLines] = useState<LineIn[]>([{ productId: '', description: '', unitLabel: '', qty: 1 }])
   const [busy, setBusy] = useState(false)
@@ -101,7 +102,7 @@ function NewRequest({ onClose, onDone }: { onClose: () => void; onDone: () => vo
     e.preventDefault()
     setBusy(true)
     try {
-      const r = await post<{ code: string }>('/me/purchasing', { kind, bookingCode: kind === 'customer' ? booking : '', note, lines })
+      const r = await post<{ code: string }>('/me/purchasing', { kind, bookingCode: kind === 'customer' ? booking : '', projectCode: kind === 'project' ? project : '', note, lines })
       toast('انرفع الطلب ' + r.code)
       onDone()
     } catch (err) {
@@ -115,7 +116,8 @@ function NewRequest({ onClose, onDone }: { onClose: () => void; onDone: () => vo
       <form className="stack" onSubmit={save}>
         <ErrorBox error={cat.error} />
         <div className="grid2">
-          <Field label="النوع"><select className="input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="internal">احتياج (شخصي / للشركة)</option><option value="customer">للزبون (مربوط بحجز)</option></select></Field>
+          <Field label="النوع"><select className="input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="internal">احتياج (شخصي / للشركة)</option><option value="customer">للزبون (مربوط بحجز)</option><option value="project">للمشروع (برقمه)</option></select></Field>
+          {kind === 'project' && <Field label="رقم المشروع"><input className="input" dir="ltr" placeholder="PRJ-2026-0001" value={project} onChange={(e) => setProject(e.target.value)} /></Field>}
           {kind === 'customer' && <Field label="رقم الحجز"><input className="input" dir="ltr" placeholder="BK-000123" value={booking} onChange={(e) => setBooking(e.target.value)} /></Field>}
         </div>
         {lines.map((l, i) => (
@@ -137,7 +139,7 @@ function NewRequest({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         ))}
         <div><button type="button" className="btn sm" onClick={() => setLines([...lines, { productId: '', description: '', unitLabel: '', qty: 1 }])}>+ مادة</button></div>
         <Field label="ملاحظة"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <div className="actions"><button className="btn primary" disabled={busy || (kind === 'customer' && !booking)}>رفع الطلب</button></div>
+        <div className="actions"><button className="btn primary" disabled={busy || (kind === 'customer' && !booking) || (kind === 'project' && !project)}>رفع الطلب</button></div>
       </form>
     </Modal>
   )

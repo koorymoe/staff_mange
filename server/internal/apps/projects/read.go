@@ -178,7 +178,15 @@ type Detail struct {
 	Reports  []Report  `json:"reports"`
 	Payments []Payment `json:"payments"`
 	Changes  []Change  `json:"changes"`
+	Visits   []Visit   `json:"visits"`   // ٥.١
+	Deadline *Deadline `json:"deadline"` // ٦.٢ المهلة المفتوحة
+	Watched  bool      `json:"watched"`  // 👁️ المراقب متابع
 	Events   []Event   `json:"events"`
+}
+
+type Deadline struct {
+	Due  time.Time `json:"due"`
+	Note string    `json:"note"`
 }
 
 func (s *Service) Get(ctx context.Context, by core.Actor, id string) (Detail, error) {
@@ -241,6 +249,22 @@ func (s *Service) Get(ctx context.Context, by core.Actor, id string) (Detail, er
 			return err
 		}
 		if d.Payments, err = scanPayments(rows); err != nil {
+			return err
+		}
+		vr, err := tx.QueryContext(ctx, `SELECT `+visitCols+` WHERE v.project_id = $1 ORDER BY v.day DESC, v.start_min DESC`, h.id)
+		if err != nil {
+			return err
+		}
+		if d.Visits, err = scanVisits(vr); err != nil {
+			return err
+		}
+		var dl Deadline
+		if err := tx.QueryRowContext(ctx, `SELECT due, note FROM project_deadlines WHERE project_id = $1 AND status = 'open'`, h.id).Scan(&dl.Due, &dl.Note); err == nil {
+			d.Deadline = &dl
+		} else if err != sql.ErrNoRows {
+			return err
+		}
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM project_watchers WHERE project_id = $1 AND active)`, h.id).Scan(&d.Watched); err != nil {
 			return err
 		}
 		if err := each(`SELECT old_value, new_value, reason, status, at FROM project_contract_changes WHERE project_id = $1 ORDER BY at DESC`, func(r *sql.Rows) error {

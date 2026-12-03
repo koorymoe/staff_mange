@@ -120,7 +120,7 @@ func TestStock(t *testing.T) {
 	if notes(s1Tok) != 0 {
 		t.Errorf("لسه فوق الحد (7 ≥ 5)")
 	}
-	move(s1Tok, 201, map[string]any{"kind": "issue", "productId": dev, "locationId": supply, "qty": 3, "target": "project", "ref": "مشروع البصرة"})
+	move(s1Tok, 201, map[string]any{"kind": "issue", "productId": dev, "locationId": supply, "qty": 3, "target": "other", "ref": "معرض البصرة"})
 	if notes(s1Tok) != 1 || notes(f1Tok) != 1 || notes(nobodyTok) != 0 {
 		t.Errorf("TestRule_2_4_MinAlertToMovers: %d %d %d", notes(s1Tok), notes(f1Tok), notes(nobodyTok))
 	}

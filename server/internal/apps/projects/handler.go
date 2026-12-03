@@ -198,6 +198,76 @@ func Mount(rt *core.Router, s *Service) {
 		}
 	})
 
+	// ── ٥.١ زيارات الكادر ──
+	rt.Handle("POST /api/v1/projects/{id}/visits", ActOwn, func(w http.ResponseWriter, r *http.Request) {
+		var in VisitIn
+		if decode(w, r, &in) {
+			id, err := s.RequestVisit(r.Context(), actor(r), r.PathValue("id"), in)
+			reply(w, err, 201, map[string]string{"id": id})
+		}
+	})
+	for _, a := range []string{"done", "cancel"} {
+		rt.Handle("POST /api/v1/projects/visits/{id}/"+a, ActOwn, func(w http.ResponseWriter, r *http.Request) {
+			var in reasonIn
+			if decode(w, r, &in) {
+				reply(w, s.CloseVisit(r.Context(), actor(r), r.PathValue("id"), a, in.Reason), 200, ok)
+			}
+		})
+	}
+	rt.Handle("GET /api/v1/projects/visits", ActCrew, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Visits(r.Context(), r.URL.Query().Get("which"))
+		reply(w, err, 200, map[string]any{"list": v})
+	})
+	rt.Handle("GET /api/v1/projects/visits/{id}/crew-options", ActCrew, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.CrewOptions(r.Context(), r.PathValue("id"))
+		reply(w, err, 200, map[string]any{"list": v})
+	})
+	rt.Handle("POST /api/v1/projects/visits/{id}/decide", ActCrew, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Approve bool     `json:"approve"`
+			Crew    []string `json:"crew"`
+			Reason  string   `json:"reason"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.DecideVisit(r.Context(), actor(r), r.PathValue("id"), in.Approve, in.Crew, in.Reason), 200, ok)
+		}
+	})
+
+	// ── ٥.٢ المواد وكلفتها ──
+	rt.Handle("GET /api/v1/me/projects/{id}/materials", ActAssigned, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Materials(r.Context(), actor(r), r.PathValue("id"))
+		reply(w, err, 200, v)
+	})
+
+	// ── ٦ المتابعة والمراقبة (بلا نقاط) ──
+	rt.Handle("GET /api/v1/projects/followup", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Followup(r.Context(), actor(r), r.URL.Query().Get("stalled") == "1")
+		reply(w, err, 200, map[string]any{"list": v})
+	})
+	rt.Handle("POST /api/v1/projects/{id}/deadline", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Due  string `json:"due"`
+			Note string `json:"note"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.SetDeadline(r.Context(), actor(r), r.PathValue("id"), in.Due, in.Note), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/projects/{id}/escalate", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
+		var in reasonIn
+		if decode(w, r, &in) {
+			reply(w, s.Escalate(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/projects/{id}/watch", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			On bool `json:"on"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.Watch(r.Context(), actor(r), r.PathValue("id"), in.On), 200, ok)
+		}
+	})
+
 	// ── الإعدادات ──
 	rt.Handle("GET /api/v1/projects/settings", ActSettings, func(w http.ResponseWriter, r *http.Request) {
 		c, err := s.Config(r.Context())

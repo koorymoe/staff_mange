@@ -82,6 +82,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Stock = stock.New(conn, app.Files)
 	app.Purchasing = purchasing.New(conn, app.Workflow)
 	app.Projects = projects.New(conn, app.Workflow, app.Engine, app.Files)
+	app.Projects.Bookings = app.Bookings            // المشاريع ٥.١: خيارات الكادر من محرك الحجوزات
 	app.Bookings.ToProjects = app.Projects.Inbound  // المشاريع ٣.١: الحجز المحوّل يوصل لصندوقهم
 	app.Tools.ToPurchase = app.Purchasing.FromTools // المشتريات ٣.٩: «للشراء» من العُدد طلب مواد
 	app.Bookings.ToolsCheck = app.Tools.Missing     // المخزن ١.٢: «انطلاق» بعد جرد العدة
@@ -176,6 +177,12 @@ func main() {
 				log.Printf("projects: sweep: %v", err)
 			} else if n > 0 {
 				log.Printf("projects: تنبيه العرض/العقد %d", n)
+			}
+			// المشاريع (٦): الواكف والمهلة اللي فاتت
+			if st, ms, err := app.Projects.StallSweep(context.Background()); err != nil {
+				log.Printf("projects: stall sweep: %v", err)
+			} else if st+ms > 0 {
+				log.Printf("projects: واكف %d · مهلة فاتت %d", st, ms)
 			}
 		}
 	}()

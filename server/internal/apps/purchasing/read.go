@@ -21,6 +21,7 @@ type Request struct {
 	Kind        string     `json:"kind"`
 	Booking     *string    `json:"booking"`  // رقم الحجز (٣.١ يطلع رقمه واسم الزبون)
 	Customer    *string    `json:"customer"` // اسم الزبون
+	Project     *string    `json:"project"`  // رقم المشروع (المشاريع ٥.٢)
 	Requester   string     `json:"requester"`
 	Note        *string    `json:"note"`
 	Source      string     `json:"source"`
@@ -35,14 +36,15 @@ type Request struct {
 	RequesterID string     `json:"-"`
 }
 
-const reqCols = `r.id, r.code, r.kind, b.code, c.name, a.display_name, r.note, r.source, r.status, r.priced_total,
+const reqCols = `r.id, r.code, r.kind, b.code, c.name, pj.code, a.display_name, r.note, r.source, r.status, r.priced_total,
 	(SELECT count(*) FROM material_lines l WHERE l.request_id = r.id), (SELECT count(*) FROM material_lines l WHERE l.request_id = r.id AND l.done),
 	r.reason, r.created_at, r.closed_at, r.requester_id
-	FROM material_requests r JOIN accounts a ON a.id = r.requester_id LEFT JOIN bookings b ON b.id = r.booking_id LEFT JOIN customers c ON c.id = b.customer_id`
+	FROM material_requests r JOIN accounts a ON a.id = r.requester_id LEFT JOIN bookings b ON b.id = r.booking_id LEFT JOIN customers c ON c.id = b.customer_id
+	LEFT JOIN projects pj ON pj.id = r.project_id`
 
 func scanReq(sc interface{ Scan(...any) error }) (Request, error) {
 	var x Request
-	err := sc.Scan(&x.ID, &x.Code, &x.Kind, &x.Booking, &x.Customer, &x.Requester, &x.Note, &x.Source, &x.Status, &x.Total, &x.Lines, &x.LinesDone, &x.Reason, &x.CreatedAt, &x.ClosedAt, &x.RequesterID)
+	err := sc.Scan(&x.ID, &x.Code, &x.Kind, &x.Booking, &x.Customer, &x.Project, &x.Requester, &x.Note, &x.Source, &x.Status, &x.Total, &x.Lines, &x.LinesDone, &x.Reason, &x.CreatedAt, &x.ClosedAt, &x.RequesterID)
 	x.StatusAr = StatusAr[x.Status]
 	return x, err
 }

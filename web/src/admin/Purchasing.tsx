@@ -50,7 +50,7 @@ export default function Purchasing() {
           <tbody>{d.data.list.map((r) => (
             <tr key={r.id}>
               <td><code>{r.code}</code>{r.source === 'tools' && <div className="hint">من العُدد</div>}</td><td>{r.requester}</td>
-              <td>{r.kind === 'customer' ? <>للزبون <code>{r.booking}</code><div className="hint">{r.customer}</div></> : 'احتياج'}</td>
+              <td>{r.kind === 'customer' ? <>للزبون <code>{r.booking}</code><div className="hint">{r.customer}</div></> : r.kind === 'project' ? <>للمشروع <code>{r.project}</code></> : 'احتياج'}</td>
               <td>{r.linesDone}/{r.lines}</td><td>{money(r.total)}</td>
               <td><span className={'badge ' + (STATUS_BADGE[r.status] ?? '')}>{r.statusAr}</span></td><td>{fmtDateTime(r.createdAt)}</td>
               <td><button className="btn sm" onClick={() => setOpen(r.id)}>فتح</button></td>

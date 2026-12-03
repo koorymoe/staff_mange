@@ -58,6 +58,8 @@ export const PAGES: PageDef[] = [
   { path: '/admin/purchase-report', label: 'تقرير المشتريات', icon: '📊', section: 'admin', order: 53, action: 'purchasing.reports' },
   { path: '/admin/projects', label: 'المشاريع', icon: '🏗️', section: 'admin', order: 54, action: 'projects.own' },
   { path: '/admin/project-payments', label: 'دفعات المشاريع', icon: '💵', section: 'admin', order: 55, action: 'projects.confirm_payments' },
+  { path: '/admin/project-visits', label: 'كادر المشاريع', icon: '👷', section: 'admin', order: 56, action: 'projects.crew' },
+  { path: '/admin/project-followup', label: 'متابعة المشاريع', icon: '🔭', section: 'admin', order: 57, action: 'projects.monitor' },
   { path: '/admin/customers', label: 'الزبائن', icon: '👥', section: 'admin', order: 30, action: 'customers.view' },
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
   { path: '/admin/services', label: 'الخدمات وأسعارها', icon: '🛠️', section: 'admin', order: 32, action: 'services.manage' },

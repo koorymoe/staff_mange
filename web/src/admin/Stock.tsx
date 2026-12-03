@@ -118,7 +118,7 @@ function Moves({ product, products, onPick }: { product: string; products: Produ
 }
 
 function MoveForm({ p, locs, onClose, onSave }: { p: Product; locs: Location[]; onClose: () => void; onSave: (b: object) => void }) {
-  const [f, setF] = useState({ kind: 'receive', locationId: locs[0]?.id ?? '', toLocationId: '', qty: 1, target: 'booking', bookingId: '', accountId: '', ref: '', unitCost: '', reason: '' })
+  const [f, setF] = useState({ kind: 'receive', locationId: locs[0]?.id ?? '', toLocationId: '', qty: 1, target: 'booking', bookingId: '', accountId: '', ref: '', projectCode: '', unitCost: '', reason: '' })
   const set = (x: Partial<typeof f>) => setF({ ...f, ...x })
   const people = useLoad(() => (f.kind === 'issue' && f.target === 'employee' ? api<{ list: { id: string; name: string }[] }>('/stock/people') : Promise.resolve({ list: [] })), [f.kind, f.target])
   return (
@@ -144,7 +144,9 @@ function MoveForm({ p, locs, onClose, onSave }: { p: Product; locs: Location[]; 
           {f.kind === 'issue' && f.target === 'employee' && <Field label="الموظف">
             <select className="input" value={f.accountId} onChange={(e) => set({ accountId: e.target.value })}><option value="">— اختار —</option>{people.data?.list.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
           </Field>}
-          <Field label={f.kind === 'issue' && (f.target === 'project' || f.target === 'other') ? 'المشروع / الجهة' : 'المرجع'} hint="فاتورة، طلب، …"><input className="input" value={f.ref} onChange={(e) => set({ ref: e.target.value })} /></Field>
+          {f.kind === 'issue' && f.target === 'project'
+            ? <Field label="رقم المشروع"><input className="input" dir="ltr" placeholder="PRJ-2026-0001" value={f.projectCode} onChange={(e) => set({ projectCode: e.target.value.trim() })} /></Field>
+            : <Field label={f.kind === 'issue' && f.target === 'other' ? 'الجهة' : 'المرجع'} hint="فاتورة، طلب، …"><input className="input" value={f.ref} onChange={(e) => set({ ref: e.target.value })} /></Field>}
           {f.kind === 'adjust' && <Field label="السبب"><input className="input" value={f.reason} onChange={(e) => set({ reason: e.target.value })} placeholder="مثلاً: جرد آخر الشهر" /></Field>}
         </div>
         <div className="actions"><button className="btn primary" disabled={!f.locationId || !f.qty}>تسجيل</button></div>

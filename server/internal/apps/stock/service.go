@@ -382,6 +382,9 @@ type MoveIn struct {
 	Ref        string  `json:"ref"`
 	UnitCost   *int64  `json:"unitCost"`
 	Reason     string  `json:"reason"`
+	// المشاريع ٥.٢: الصرف لمشروع برقمه (مو نص). ProjectID يتعبّى من الرقم.
+	ProjectCode string `json:"projectCode"`
+	ProjectID   string `json:"-"`
 }
 
 // covers (٢.٣) الموقع بنطاق الشخص: وحدته (برمزها) بالوحدات المغطاة، أو نطاقه الشركة كلها.
@@ -417,10 +420,28 @@ func covers(ctx context.Context, tx *sql.Tx, sc core.Scope, loc string) (string,
 }
 
 func insertMove(ctx context.Context, tx *sql.Tx, in MoveIn, loc string, qty float64, kind string, transfer any, by string) error {
+	if in.ProjectID != "" && kind == "issue" {
+		// عمود project_id يضيفه تطبيق المشاريع (ترحيل 37) — ينكتب بس للصرف لمشروع
+		_, err := tx.ExecContext(ctx, `INSERT INTO stock_moves (product_id, location_id, qty, kind, target, ref, reason, by_id, project_id)
+			VALUES ($1, $2, $3, 'issue', 'project', $4, $5, $6, $7)`, in.ProductID, loc, qty, nz(in.Ref), nz(in.Reason), by, in.ProjectID)
+		return err
+	}
 	_, err := tx.ExecContext(ctx, `INSERT INTO stock_moves (product_id, location_id, qty, kind, target, booking_id, account_id, ref, transfer_id, unit_cost, reason, by_id)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		in.ProductID, loc, qty, kind, nz(in.Target), nz(in.BookingID), nz(in.AccountID), nz(in.Ref), transfer, in.UnitCost, nz(in.Reason), by)
 	return err
+}
+
+// projectByCode (المشاريع ٥.٢) المشروع لازم ماشي أو بانتظار الزبون. يرجع رقمه الداخلي.
+func projectByCode(ctx context.Context, tx *sql.Tx, code string) (string, error) {
+	var id, st string
+	if err := tx.QueryRowContext(ctx, `SELECT id, status FROM projects WHERE code = $1`, strings.ToUpper(strings.TrimSpace(code))).Scan(&id, &st); err != nil {
+		return "", uerr{Msg: "المشروع مو موجود"}
+	}
+	if st != "active" && st != "hold" {
+		return "", uerr{Msg: "المشروع مكتمل أو مرفوض"}
+	}
+	return id, nil
 }
 
 // Move (٢.٢) يسجل حركة. الرصيد ما ينزل تحت الصفر (القاعدة)، والمادة اللي تنزل تحت حدها تنبّه المخزن (٢.٤).
@@ -447,8 +468,17 @@ func (s *Service) Move(ctx context.Context, by core.Actor, sc core.Scope, in Mov
 		if in.Target != "employee" {
 			in.AccountID = ""
 		}
-		if (in.Target == "project" || in.Target == "other") && utf8.RuneCountInString(in.Ref) < 2 {
-			return uerr{Msg: "اكتب المشروع أو الجهة"}
+		if in.Target != "project" {
+			in.ProjectCode = ""
+		}
+		if in.Target == "project" {
+			if strings.TrimSpace(in.ProjectCode) == "" {
+				return uerr{Msg: "اكتب رقم المشروع (PRJ-…)"}
+			}
+			in.Ref = strings.ToUpper(strings.TrimSpace(in.ProjectCode)) // يتأكد بالمعاملة
+		}
+		if in.Target == "other" && utf8.RuneCountInString(in.Ref) < 2 {
+			return uerr{Msg: "اكتب الجهة"}
 		}
 	case "transfer":
 		if in.ToLocation == "" || in.ToLocation == in.LocationID {
@@ -486,6 +516,11 @@ func (s *Service) Move(ctx context.Context, by core.Actor, sc core.Scope, in Mov
 			}
 			if st == "cancelled" || st == "closed" {
 				return uerr{Msg: "الحجز ملغي أو مسكّر"}
+			}
+		}
+		if in.ProjectCode != "" {
+			if in.ProjectID, err = projectByCode(ctx, tx, in.ProjectCode); err != nil {
+				return err
 			}
 		}
 		if in.Target == "employee" {
@@ -658,6 +693,9 @@ func Post(ctx context.Context, tx *sql.Tx, byID string, in MoveIn) error {
 		return dbErr(insertMove(ctx, tx, in, in.LocationID, in.Qty, "receive", nil, byID))
 	case in.Kind == "issue" && in.Qty > 0 && in.Target == "booking" && in.BookingID != "":
 		in.UnitCost, in.AccountID = nil, ""
+		return dbErr(insertMove(ctx, tx, in, in.LocationID, -in.Qty, "issue", nil, byID))
+	case in.Kind == "issue" && in.Qty > 0 && in.Target == "project" && in.ProjectID != "":
+		in.UnitCost, in.AccountID, in.BookingID = nil, "", ""
 		return dbErr(insertMove(ctx, tx, in, in.LocationID, -in.Qty, "issue", nil, byID))
 	}
 	return errors.New("stock.Post: حركة مو مدعومة")

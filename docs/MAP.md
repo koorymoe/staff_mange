@@ -25,7 +25,7 @@
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 1 | 5 | 1 |
-| [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 9 | 5 | 3 |
+| [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 5 |
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
 | [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 3 | 5 | 2 |
 | [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 7 | 4 | 2 |
@@ -219,14 +219,16 @@
 
 ## projects
 - **المجلد:** `server/internal/apps/projects/` — القواعد بـ`README.md`
-- **الجداول:** `projects_config` · `project_counters` · `projects` · `project_viewers` · `project_photos` · `project_reports` · `project_payments` · `project_contract_changes` · `project_events`
+- **الجداول:** `projects_config` · `project_counters` · `projects` · `project_viewers` · `project_photos` · `project_reports` · `project_payments` · `project_contract_changes` · `project_events` · `project_visits` · `project_visit_crew` · `project_deadlines` · `project_escalations` · `project_watchers`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `projects.all` | كل مشاريع الشركة، ويوجّه المشروع لعضو (الرئيس والنائب) | بالصلاحية (بلا وحدة) | `PUT /api/v1/projects/{id}/owner` |
-| `projects.assigned` | يشوف المشاريع الموجّهة إله ويرفع صور وتقارير | سجلاته هو | `GET /api/v1/me/projects`<br>`GET /api/v1/me/projects/{id}`<br>`GET /api/v1/me/projects/{id}/contract`<br>`GET /api/v1/me/projects/{id}/photos/{photo}`<br>`POST /api/v1/me/projects/{id}/photos`<br>`POST /api/v1/me/projects/{id}/reports` |
+| `projects.assigned` | يشوف المشاريع الموجّهة إله ويرفع صور وتقارير | سجلاته هو | `GET /api/v1/me/projects`<br>`GET /api/v1/me/projects/{id}`<br>`GET /api/v1/me/projects/{id}/contract`<br>`GET /api/v1/me/projects/{id}/materials`<br>`GET /api/v1/me/projects/{id}/photos/{photo}`<br>`POST /api/v1/me/projects/{id}/photos`<br>`POST /api/v1/me/projects/{id}/reports` |
 | `projects.confirm_payments` | يأكد دفعات المشاريع أو يلغيها بسبب (المحاسب) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/payments`<br>`POST /api/v1/projects/payments/{id}/cancel`<br>`POST /api/v1/projects/payments/{id}/confirm` |
-| `projects.own` | يسوي مشروع ويدير مشاريعه: المراحل، العرض والعقد، الدفعات، الموجّه إلهم، واستلام الحجوزات | بالصلاحية (بلا وحدة) | `GET /api/v1/projects`<br>`GET /api/v1/projects/inbox`<br>`GET /api/v1/projects/options`<br>`POST /api/v1/projects`<br>`POST /api/v1/projects/inbox/{booking}/receive`<br>`POST /api/v1/projects/{id}/advance`<br>`POST /api/v1/projects/{id}/back`<br>`POST /api/v1/projects/{id}/contract`<br>`POST /api/v1/projects/{id}/contract-change`<br>`POST /api/v1/projects/{id}/hold`<br>`POST /api/v1/projects/{id}/payments`<br>`POST /api/v1/projects/{id}/quotation`<br>`POST /api/v1/projects/{id}/reject`<br>`POST /api/v1/projects/{id}/resume`<br>`POST /api/v1/projects/{id}/viewers` |
+| `projects.crew` | يوافق على طلبات كادر المشاريع ويعيّن الفنيين (بفحص التعارض) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/visits`<br>`GET /api/v1/projects/visits/{id}/crew-options`<br>`POST /api/v1/projects/visits/{id}/decide` |
+| `projects.monitor` | يتابع المشاريع: الواكف، المهلة، التصعيد، «المراقب متابع» (بلا نقاط) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/followup`<br>`POST /api/v1/projects/{id}/deadline`<br>`POST /api/v1/projects/{id}/escalate`<br>`POST /api/v1/projects/{id}/watch` |
+| `projects.own` | يسوي مشروع ويدير مشاريعه: المراحل، العرض والعقد، الدفعات، الموجّه إلهم، واستلام الحجوزات | بالصلاحية (بلا وحدة) | `GET /api/v1/projects`<br>`GET /api/v1/projects/inbox`<br>`GET /api/v1/projects/options`<br>`POST /api/v1/projects`<br>`POST /api/v1/projects/inbox/{booking}/receive`<br>`POST /api/v1/projects/visits/{id}/cancel`<br>`POST /api/v1/projects/visits/{id}/done`<br>`POST /api/v1/projects/{id}/advance`<br>`POST /api/v1/projects/{id}/back`<br>`POST /api/v1/projects/{id}/contract`<br>`POST /api/v1/projects/{id}/contract-change`<br>`POST /api/v1/projects/{id}/hold`<br>`POST /api/v1/projects/{id}/payments`<br>`POST /api/v1/projects/{id}/quotation`<br>`POST /api/v1/projects/{id}/reject`<br>`POST /api/v1/projects/{id}/resume`<br>`POST /api/v1/projects/{id}/viewers`<br>`POST /api/v1/projects/{id}/visits` |
 | `projects.settings` | إعدادات المشاريع: حد العرض والعقد وأيام الواكف | منحة الشركة كلها | `GET /api/v1/projects/settings`<br>`PUT /api/v1/projects/settings` |
 
 | الصفحة | المسار | الفعل | الملف |
@@ -234,6 +236,8 @@
 | مشاريعي | `/me/projects` | `projects.assigned` | `web/src/pages/MyProjects.tsx` |
 | المشاريع | `/admin/projects` | `projects.own` | `web/src/admin/Projects.tsx` |
 | دفعات المشاريع | `/admin/project-payments` | `projects.confirm_payments` | `web/src/admin/ProjectPayments.tsx` |
+| كادر المشاريع | `/admin/project-visits` | `projects.crew` | `web/src/admin/ProjectVisits.tsx` |
+| متابعة المشاريع | `/admin/project-followup` | `projects.monitor` | `web/src/admin/ProjectFollowup.tsx` |
 
 ## purchasing
 - **المجلد:** `server/internal/apps/purchasing/` — القواعد بـ`README.md`

@@ -15,6 +15,7 @@ import (
 	"alamani/internal/apps/audit"
 	_ "alamani/internal/apps/bookings" // طلب للزبون مربوط بحجز
 	"alamani/internal/apps/notifications"
+	_ "alamani/internal/apps/projects" // المشاريع ٥.٢: طلب مواد للمشروع
 	"alamani/internal/apps/stock"
 	"alamani/internal/apps/workflow"
 	"alamani/internal/core"
@@ -349,6 +350,7 @@ type LineIn struct {
 type RequestIn struct {
 	Kind        string   `json:"kind"`        // customer · internal
 	BookingCode string   `json:"bookingCode"` // للزبون
+	ProjectCode string   `json:"projectCode"` // للمشروع (المشاريع ٥.٢)
 	Note        string   `json:"note"`
 	Lines       []LineIn `json:"lines"`
 }
@@ -369,7 +371,7 @@ func (s *Service) create(ctx context.Context, tx *sql.Tx, requester string, in R
 	if len(in.Lines) < 1 || len(in.Lines) > 100 {
 		return "", "", uerr{Msg: "الطلب لازم بيه مادة وحدة لحد 100"}
 	}
-	var booking any
+	var booking, project any
 	switch in.Kind {
 	case "internal":
 	case "customer":
@@ -385,8 +387,18 @@ func (s *Service) create(ctx context.Context, tx *sql.Tx, requester string, in R
 			return "", "", uerr{Msg: "الحجز ملغي أو مسكّر"}
 		}
 		booking = id
+	case "project":
+		// المشاريع ٥.٢ (ترحيل 38)
+		var id, st string
+		if err := tx.QueryRowContext(ctx, `SELECT id, status FROM projects WHERE code = $1`, strings.ToUpper(strings.TrimSpace(in.ProjectCode))).Scan(&id, &st); err != nil {
+			return "", "", uerr{Msg: "المشروع مو موجود"}
+		}
+		if st != "active" && st != "hold" {
+			return "", "", uerr{Msg: "المشروع مكتمل أو مرفوض"}
+		}
+		project = id
 	default:
-		return "", "", uerr{Msg: "نوع الطلب: للزبون أو احتياج"}
+		return "", "", uerr{Msg: "نوع الطلب: للزبون أو للمشروع أو احتياج"}
 	}
 	code, err := nextCode(ctx, tx, s.today())
 	if err != nil {
@@ -397,8 +409,8 @@ func (s *Service) create(ctx context.Context, tx *sql.Tx, requester string, in R
 		src, tr = "tools", toolRequest
 	}
 	var id string
-	if err := tx.QueryRowContext(ctx, `INSERT INTO material_requests (code, kind, booking_id, requester_id, note, source, tool_request_id) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-		code, in.Kind, booking, requester, nz(in.Note), src, tr).Scan(&id); err != nil {
+	if err := tx.QueryRowContext(ctx, `INSERT INTO material_requests (code, kind, booking_id, project_id, requester_id, note, source, tool_request_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+		code, in.Kind, booking, project, requester, nz(in.Note), src, tr).Scan(&id); err != nil {
 		return "", "", err
 	}
 	for i, l := range in.Lines {
@@ -827,6 +839,15 @@ func (s *Service) Done(ctx context.Context, by core.Actor, reqID, lineID string,
 			}
 			if kind == "customer" {
 				if err := stock.Post(ctx, tx, by.ID, stock.MoveIn{Kind: "issue", ProductID: product.String, LocationID: in.LocationID, Qty: in.Qty, Target: "booking", BookingID: booking.String, Ref: code}); err != nil {
+					return err
+				}
+			}
+			if kind == "project" { // المشاريع ٥.٢: اللي يتوفر ينصرف للمشروع
+				var pid, pcode string
+				if err := tx.QueryRowContext(ctx, `SELECT p.id, p.code FROM material_requests r JOIN projects p ON p.id = r.project_id WHERE r.id::text = $1`, reqID).Scan(&pid, &pcode); err != nil {
+					return err
+				}
+				if err := stock.Post(ctx, tx, by.ID, stock.MoveIn{Kind: "issue", ProductID: product.String, LocationID: in.LocationID, Qty: in.Qty, Target: "project", ProjectID: pid, Ref: pcode + " · " + code}); err != nil {
 					return err
 				}
 			}

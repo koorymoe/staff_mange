@@ -570,7 +570,26 @@ func suggestedDuration(ctx context.Context, x interface {
 }
 
 // conflicts (٣.٢) الشخص موظف فعال، ووقته ما يتداخل ويا حجز ثاني، ومو بإجازة موافَق عليها بهالوقت. يقفل الشخص واليوم.
+// ExtraBusy (المشاريع ٥.١) وقت مشغول من تطبيق ثاني (زيارات المشاريع): يرجع وصف الانشغال أو "".
+// تطبيق المشاريع يسجله بـinit — هيچ الحجز ما ينحجز فوگ زيارة، والزيارة ما تنحجز فوگ حجز.
+var ExtraBusy func(ctx context.Context, x RowQuerier, account string, sl Slot, exceptVisit string) (string, error)
+
+// RowQuerier قاعدة أو معاملة.
+type RowQuerier interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+// CheckFree (للتطبيقات — المشاريع ٥.١) نفس فحص التعارض مال الحجوزات: الحجوزات، الإجازات، والوقت المشغول الثاني.
+// exceptVisit = الزيارة نفسها (لا تتعارض ويا نفسها).
+func CheckFree(ctx context.Context, tx *sql.Tx, people []string, sl Slot, exceptVisit string) error {
+	return conflictsExcept(ctx, tx, "", people, sl, exceptVisit)
+}
+
 func conflicts(ctx context.Context, tx *sql.Tx, booking string, people []string, sl Slot) error {
+	return conflictsExcept(ctx, tx, booking, people, sl, "")
+}
+
+func conflictsExcept(ctx context.Context, tx *sql.Tx, booking string, people []string, sl Slot, exceptVisit string) error {
 	sorted := append([]string(nil), people...)
 	sort.Strings(sorted)
 	for _, p := range sorted {
@@ -607,6 +626,15 @@ func conflicts(ctx context.Context, tx *sql.Tx, booking string, people []string,
 		}
 		if onLeave {
 			return uerr{Msg: name + " بإجازة بهالوقت"}
+		}
+		if ExtraBusy != nil {
+			what, err := ExtraBusy(ctx, tx, p, sl, exceptVisit)
+			if err != nil {
+				return err
+			}
+			if what != "" {
+				return uerr{Msg: name + " عنده " + what + " — يتداخل ويا هالوقت"}
+			}
 		}
 	}
 	return nil
@@ -1354,7 +1382,25 @@ func (s *Service) CrewOptions(ctx context.Context, date, start string, dur int) 
 		}
 		out = append(out, o)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	if ExtraBusy != nil { // زيارات المشاريع (المشاريع ٥.١)
+		for i := range out {
+			if out[i].Busy != nil {
+				continue
+			}
+			what, err := ExtraBusy(ctx, s.DB, out[i].ID, sl, "")
+			if err != nil {
+				return nil, err
+			}
+			if what != "" {
+				out[i].Busy = &what
+			}
+		}
+	}
+	return out, nil
 }
 
 func (s *Service) unitOf(ctx context.Context, tx *sql.Tx, account string) (string, error) {

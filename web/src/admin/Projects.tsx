@@ -16,9 +16,18 @@ type Detail = Project & {
   photos: { id: string; stage: number; stageAr: string; caption: string | null; by: string; at: string }[]
   reports: { kind: string; kindAr: string; stageAr: string; body: string; by: string; at: string }[]
   payments: Payment[]; changes: { old: number; new: number; reason: string; status: string; at: string }[]
+  visits: Visit[]; deadline: { due: string; note: string } | null; watched: boolean
   events: { kind: string; from: string | null; to: string | null; note: string | null; by: string | null; at: string }[]
 }
 type Opt = { id: string; name: string }
+export type Visit = {
+  id: string; projectId: string; project: string; name: string; day: string; start: string; durationMinutes: number; notes: string | null
+  suggested: string[] | null; crew: string[] | null; status: string; statusAr: string; reason: string | null; requester: string
+}
+type Materials = {
+  lines: { source: string; item: string; qty: number; unitCost: number | null; total: number; ref: string | null; at: string | null; noPrice?: boolean }[]
+  cost: number; value: number | null; margin: number | null; openRequests: string[]; noPrices: number
+}
 type Inbox = { bookingId: string; code: string; customerId: string; customer: string; phone: string; reason: string | null; by: string | null; at: string; notes: string | null }
 
 export const STAGES = ['اتصال', 'كشف', 'عرض سعر', 'عقد', 'تجهيز المنتجات', 'التنفيذ', 'التسليم والاستلام', 'مكتمل']
@@ -216,6 +225,17 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
             <button className="btn" disabled={pay.amount <= 0}>+ دفعة</button>
           </form>}
 
+          {(p.deadline || p.watched) && <div className="row">
+            {p.deadline && <span className="badge warn">⏰ مهلة لحد {fmtDate(p.deadline.due)}: {p.deadline.note}</span>}
+            {p.watched && <span className="badge">👁️ المراقب متابع</span>}
+          </div>}
+
+          <h3>زيارات الكادر</h3>
+          <Visits p={p} staff={opts.data?.staff ?? []} run={run} />
+
+          <h3>المواد والكلفة</h3>
+          <MaterialsBox id={id} value={p.value} />
+
           <h3>الصور والتقارير</h3>
           {live && <div className="row" style={{ flexWrap: 'wrap' }}>
             <label className="btn sm">📸 صورة ({p.stageAr})<input type="file" accept="image/*" capture="environment" hidden onChange={file('/me/projects/' + id + '/photos', 'photo', 'انرفعت')} /></label>
@@ -247,5 +267,55 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
         </div>
       )}
     </Modal>
+  )
+}
+
+function Visits({ p, staff, run }: { p: Detail; staff: Opt[]; run: (x: Promise<unknown>, ok: string, after?: () => void) => void }) {
+  const [f, setF] = useState({ date: today(), start: '09:00', durationMinutes: 120, suggested: [] as string[], notes: '' })
+  const live = p.status === 'active' || p.status === 'hold'
+  return (
+    <div className="stack">
+      {p.visits.length > 0 && <ul>{p.visits.map((v) => (
+        <li key={v.id} className="spread">
+          <span>{fmtDate(v.day)} {v.start} ({v.durationMinutes} د) · <b>{v.statusAr}</b>{v.crew?.length ? ' · ' + v.crew.join('، ') : v.suggested?.length ? ' · مقترح: ' + v.suggested.join('، ') : ''}{v.reason ? ' — ' + v.reason : ''}</span>
+          {p.manage && <span className="row">
+            {v.status === 'approved' && <button className="btn sm" onClick={() => run(post('/projects/visits/' + v.id + '/done', {}), 'تمت التلبية')}>تمت التلبية</button>}
+            {(v.status === 'pending' || v.status === 'approved') && <button className="btn sm ghost" onClick={async () => {
+              const reason = await askInput('إلغاء الزيارة', 'السبب')
+              if (reason) run(post('/projects/visits/' + v.id + '/cancel', { reason }), 'انلغت')
+            }}>إلغاء</button>}
+          </span>}
+        </li>
+      ))}</ul>}
+      {p.manage && live && <form className="row" style={{ flexWrap: 'wrap', alignItems: 'end' }} onSubmit={(e) => { e.preventDefault(); run(post('/projects/' + p.id + '/visits', f), 'انرفع لإدارة الكوادر', () => setF({ ...f, notes: '', suggested: [] })) }}>
+        <Field label="اليوم"><input className="input" type="date" min={today()} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+        <Field label="من الساعة"><input className="input" type="time" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></Field>
+        <Field label="المدة (دقيقة)"><input className="input" style={{ width: 90 }} type="number" min={15} max={720} step={15} value={f.durationMinutes} onChange={(e) => setF({ ...f, durationMinutes: Number(e.target.value) })} /></Field>
+        <Field label="فنيين مقترحين"><select className="input" multiple size={3} value={f.suggested} onChange={(e) => setF({ ...f, suggested: Array.from(e.target.selectedOptions, (o) => o.value) })}>
+          {staff.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select></Field>
+        <Field label="ملاحظات"><input className="input" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
+        <button className="btn">+ طلب كادر</button>
+      </form>}
+    </div>
+  )
+}
+
+function MaterialsBox({ id, value }: { id: string; value: number | null }) {
+  const m = useLoad(() => api<Materials>('/me/projects/' + id + '/materials'), [id, value])
+  if (m.error) return <ErrorBox error={m.error} />
+  if (!m.data) return <Loading />
+  const d = m.data
+  return (
+    <div className="stack">
+      <div>كلفة المواد: <b>{money(d.cost)}</b>{d.value != null && <> من عقد {money(d.value)} · الباقي <b style={{ color: (d.margin ?? 0) < 0 ? 'var(--danger)' : undefined }}>{money(d.margin)}</b></>}
+        {d.noPrices > 0 && <span className="hint"> ({d.noPrices} مادة بلا كلفة مسجلة)</span>}</div>
+      {d.openRequests.length > 0 && <div className="hint">طلبات مواد مفتوحة: {d.openRequests.join('، ')}</div>}
+      {d.lines.length > 0 && <table className="table">
+        <thead><tr><th>المادة</th><th>المصدر</th><th>الكمية</th><th>الكلفة</th></tr></thead>
+        <tbody>{d.lines.map((l, i) => <tr key={i}><td>{l.item}</td><td>{l.source === 'stock' ? 'المخزن' : 'شراء'}{l.ref ? ' · ' + l.ref : ''}</td><td>{l.qty}</td><td>{l.noPrice ? '—' : money(l.total)}</td></tr>)}</tbody>
+      </table>}
+      <div className="hint">الصرف من «المخزن» برقم المشروع، والناقص «طلب مواد» نوع «للمشروع».</div>
+    </div>
   )
 }
