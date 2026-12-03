@@ -253,8 +253,16 @@ func TestGPS(t *testing.T) {
 	}
 	tx.Exec(`INSERT INTO gps_followups (device_id, outcome, sub_end, by_id, at) VALUES ($1, 'refused', $2, $3, $4)`, d1, clock.Day(now).AddDate(0, 0, -90), qual, now.AddDate(0, 0, -41))
 	tx.Commit()
+	burnN := func() (n int) {
+		e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE title LIKE '%تحتاج حرق%'`).Scan(&n)
+		return
+	}
+	burnBefore := burnN()
 	if r, _ := svc.Sweep(ctx); r.BurnDue != 1 {
 		t.Errorf("التأشير الثاني: %v", r)
+	}
+	if burnN() <= burnBefore { // مراجعة 12-04 (ثانية): المفتاح چان بالشريحة بس فالتنبيه الثاني ينبلع
+		t.Errorf("TestRule_4_4_SecondBurnNotifies: %d → %d", burnBefore, burnN())
 	}
 	e.Must(adminTok, 200, "POST", "/api/v1/gps/sims/"+s1+"/burn", nil)
 	if _, err := e.DB.Exec(`UPDATE gps_sims SET status = 'available' WHERE id = $1`, s1); err == nil {
@@ -297,6 +305,9 @@ func TestGPS(t *testing.T) {
 	if st != "available" {
 		t.Errorf("TestRule_4_3_ReleaseFromExpired: %s", st)
 	}
+	// مراجعة 12-04 (ثانية): جهاز «ويا شريحة» انفكت شريحته ما يتجدد بفلوس بلا شريحة
+	r4 := renew(sellerTok, 201, d4, "y1", "تجديد جهاز بلا شريحة")
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/renewals/"+r4+"/decide", map[string]any{"approve": true}, "TestRule_2_1_NoRenewalWithoutSim")
 
 	// ── ماكو حذف ──
 	for _, q := range []string{`DELETE FROM gps_devices`, `DELETE FROM gps_sims`, `DELETE FROM gps_prices`, `UPDATE gps_followups SET note = 'x'`, `DELETE FROM gps_renewals`} {

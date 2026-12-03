@@ -119,10 +119,14 @@ func TestFleet(t *testing.T) {
 
 	// ── ٣ السجل ──
 	jpeg := append([]byte{0xFF, 0xD8, 0xFF, 0xE0}, bytes.Repeat([]byte{7}, 100)...)
+	fuelOdo := ""
 	fuel := func(tok string, cost int, withReceipt bool, want int) string {
 		t.Helper()
 		var buf bytes.Buffer
 		mw := multipart.NewWriter(&buf)
+		if fuelOdo != "" {
+			mw.WriteField("odometer", fuelOdo)
+		}
 		for k, v := range map[string]string{"vehicleId": car, "cost": fmt.Sprint(cost), "liters": "40", "station": "محطة الدورة"} {
 			mw.WriteField(k, v)
 		}
@@ -160,6 +164,16 @@ func TestFleet(t *testing.T) {
 	e.Expect(drv2Tok, 404, "GET", "/api/v1/me/fuel/"+big+"/receipt", nil, "وصل غيره")
 	e.Expect(drvTok, 200, "GET", "/api/v1/me/fuel/"+big+"/receipt", nil, "وصله")
 	e.Expect(monTok, 200, "GET", "/api/v1/fleet/logs/"+big+"/receipt", nil, "المراقب يشوف الوصل")
+	// مراجعة 12-04 (ثانية): عداد وصل الموظف دليل بس — ما يحرّك عداد السيارة (چان يدفعه لگدام ويقفلها على غيره)
+	var before, after int
+	e.DB.QueryRow(`SELECT odometer FROM fleet_vehicles WHERE id = $1`, car).Scan(&before)
+	fuelOdo = fmt.Sprint(before + 1500)
+	fuel(drvTok, 40000, true, 201)
+	fuelOdo = ""
+	e.DB.QueryRow(`SELECT odometer FROM fleet_vehicles WHERE id = $1`, car).Scan(&after)
+	if after != before {
+		t.Errorf("TestRule_1_1_FuelReceiptDoesNotMoveOdometer: %d → %d", before, after)
+	}
 	e.Expect(admTok, 400, "POST", "/api/v1/fleet/logs", map[string]any{"vehicleId": car, "kind": "fuel", "cost": 1}, "الوقود من مشاويري بوصل")
 	e.Expect(admTok, 400, "POST", "/api/v1/fleet/logs", map[string]any{"vehicleId": car, "kind": "oil", "cost": 25000}, "TestRule_4_1_NextDueRequired")
 	e.Expect(admTok, 400, "POST", "/api/v1/fleet/logs", map[string]any{"vehicleId": car, "kind": "oil", "cost": 25000, "nextKm": 50000}, "الكم الجاي ورا العداد")

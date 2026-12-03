@@ -77,7 +77,9 @@ func (s *Service) expired(ctx context.Context, x interface {
 		LEFT JOIN LATERAL (SELECT outcome, at FROM gps_followups g WHERE g.device_id = d.id AND g.sub_end = d.sub_end AND g.outcome <> 'no_answer' ORDER BY g.at DESC LIMIT 1) f ON true
 		WHERE d.status = 'delivered' AND d.sub_end < $1
 		  AND NOT EXISTS (SELECT 1 FROM gps_renewals r WHERE r.device_id = d.id AND r.status = 'pending')
-		  AND ($2 OR (COALESCE(m.status, '') <> 'burned' AND COALESCE(f.outcome, '') NOT IN ('will_renew','will_move')))
+		  AND ($2 OR (COALESCE(m.status, '') <> 'burned' AND COALESCE(f.outcome, '') NOT IN ('will_renew','will_move')
+			-- مراجعة 12-04 (ثانية): رفض على جهاز بلا شريحة = محسوم (ماكو شي ينحرق) — ما يزاحم الجديد
+			AND NOT (COALESCE(f.outcome, '') = 'refused' AND d.sim_id IS NULL)))
 		ORDER BY d.sub_end LIMIT 2000`, today, all)
 	if err != nil {
 		return nil, err
@@ -188,6 +190,10 @@ func (s *Service) Sweep(ctx context.Context) (SweepResult, error) {
 				return err
 			}
 			for _, e := range burns {
+				// مراجعة 12-04 (ثانية): نقفل الجهاز أول — تجديد يتوافق بنفس اللحظة نستنّاه، والجملة الجاية تشوف تاريخه الجديد
+				if _, err := tx.ExecContext(ctx, `SELECT 1 FROM gps_devices WHERE id = $1 FOR UPDATE`, e.ID); err != nil {
+					return err
+				}
 				// مراجعة 12-04: بنفس الجملة نتأكد ماكو تجديد لحگ (الاشتراك رجع شغّال)، وبتاريخ وتدقيق
 				res2, err := tx.ExecContext(ctx, `UPDATE gps_sims SET status = 'needs_burn', needs_burn_at = now() WHERE id = $1 AND status = 'in_use'
 					AND NOT EXISTS (SELECT 1 FROM gps_devices d WHERE d.sim_id = gps_sims.id AND d.status = 'delivered' AND d.sub_end >= $2)`, *e.SimID, s.today())
@@ -200,7 +206,7 @@ func (s *Service) Sweep(ctx context.Context) (SweepResult, error) {
 				if err := audit.Record(ctx, tx, audit.Entry{ActorKind: "system", Action: ActManage, TargetType: "gps_sim", TargetID: *e.SimID, Changes: map[string]any{"status": "needs_burn", "device": e.Code}, Reason: "40 يوم بعد رفض التجديد"}); err != nil {
 					return err
 				}
-				if err := notifyAll(ctx, tx, to, "شريحة "+*e.Sim+" ("+e.Code+") تحتاج حرق — الزبون ما يريد يجدد", "/admin/gps?tab=sims", "gps-burn:"+*e.SimID); err != nil {
+				if err := notifyAll(ctx, tx, to, "شريحة "+*e.Sim+" ("+e.Code+") تحتاج حرق — الزبون ما يريد يجدد", "/admin/gps?tab=sims", "gps-burn:"+*e.SimID+":"+clock.Format(*e.SubEnd)); err != nil { // مراجعة 12-04 (ثانية): لكل انتهاء — الرفض الثاني ينبّه هم
 					return err
 				}
 			}

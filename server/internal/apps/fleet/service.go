@@ -356,6 +356,9 @@ func (s *Service) StartTrip(ctx context.Context, by core.Actor, in TripIn, byMan
 		if in.StartKm < odo { // ٢.٤
 			return uerr{Msg: fmt.Sprintf("عداد البداية أقل من عداد السيارة (%d) — تأكد من الرقم", odo)}
 		}
+		if in.StartKm > 3000000 { // مراجعة 12-04 (ثانية): حد العمود — 400 مو 500
+			return uerr{Msg: "العداد أكثر من 3,000,000 — تأكد من الرقم"}
+		}
 		if in.StartKm > odo+2000 { // مراجعة 12-04: غلطة رقم تقفل السيارة — الفرق الكبير يصححه المسؤول بسبب
 			return uerr{Msg: fmt.Sprintf("عداد البداية أكثر من عداد السيارة (%d) بـ2000 كم — تأكد، أو خل إداري السيارات يصحح العداد", odo)}
 		}
@@ -409,6 +412,9 @@ func (s *Service) EndTrip(ctx context.Context, by core.Actor, id string, endKm i
 		}
 		if endKm < start {
 			return uerr{Msg: fmt.Sprintf("عداد النهاية أقل من البداية (%d)", start)}
+		}
+		if endKm > 3000000 { // مراجعة 12-04 (ثانية): حد العمود — 400 مو 500
+			return uerr{Msg: "العداد أكثر من 3,000,000 — تأكد من الرقم"}
 		}
 		if endKm-start > 2000 {
 			return uerr{Msg: "أكثر من 2000 كم بمشوار وحد — تأكد من الرقم"}
@@ -611,7 +617,7 @@ func (s *Service) AddLog(ctx context.Context, by core.Actor, act core.Action, in
 			return err
 		}
 		// مراجعة 12-04: عداد السجل بين عداد السيارة و+2000 (غلطة رقم چانت تقفل السيارة للأبد)
-		if in.Odometer != nil && (*in.Odometer < odo || *in.Odometer > odo+2000) {
+		if in.Odometer != nil && (*in.Odometer < odo || *in.Odometer > odo+2000 || *in.Odometer > 3000000) {
 			return uerr{Msg: fmt.Sprintf("العداد لازم بين %d و%d (عداد السيارة) — الفرق الكبير يصححه إداري السيارات", odo, odo+2000)}
 		}
 		cur := odo
@@ -646,7 +652,9 @@ func (s *Service) AddLog(ctx context.Context, by core.Actor, act core.Action, in
 			in.VehicleID, in.Kind, in.Cost, in.Odometer, liters, nz(in.Station), nz(in.ReceiptNo), file, nextOn, in.NextKm, nz(in.Note), anomaly, by.ID).Scan(&id); err != nil {
 			return err
 		}
-		if in.Odometer != nil {
+		// مراجعة 12-04 (ثانية): وصل الموظف (fleet.use) دليل بس — ما يحرّك عداد السيارة (چان يگدر يدفعه لگدام بلا مشوار ويقفلها على غيره
+		// ويخلّي صيانتها «فايتة»). العداد يتحرك من نهاية المشوار وتصحيح المسؤول وسجلات المسؤول بس (FLEET.md ١.١)
+		if in.Odometer != nil && act == ActManage {
 			if _, err := tx.ExecContext(ctx, `UPDATE fleet_vehicles SET odometer = GREATEST(odometer, $2) WHERE id::text = $1`, in.VehicleID, *in.Odometer); err != nil {
 				return err
 			}

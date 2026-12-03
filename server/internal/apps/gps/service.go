@@ -679,8 +679,13 @@ func (s *Service) DecideRenewal(ctx context.Context, by core.Actor, id string, a
 		var code string
 		var end time.Time
 		var sim sql.NullString
-		if err := tx.QueryRowContext(ctx, `SELECT code, sub_end, sim_id FROM gps_devices WHERE id = $1 FOR UPDATE`, device).Scan(&code, &end, &sim); err != nil {
+		var kind string
+		if err := tx.QueryRowContext(ctx, `SELECT code, sub_end, sim_id, kind FROM gps_devices WHERE id = $1 FOR UPDATE`, device).Scan(&code, &end, &sim, &kind); err != nil {
 			return err
+		}
+		// مراجعة 12-04 (ثانية): جهاز «ويا شريحة» انفكت شريحته ما يتجدد بفلوس وهو بلا شريحة (GPS ٢.١)
+		if approve && kind == "device_sim" && !sim.Valid {
+			return uerr{Msg: "شريحة الجهاز انفكت — يحتاج شريحة جديدة قبل التجديد"}
 		}
 		if approve && sim.Valid { // مراجعة 12-04: التجديد يرجّع الشريحة المأشّرة للحرق، والمحروقة ما تتجدد
 			st, err := lockSim(ctx, tx, sim.String)

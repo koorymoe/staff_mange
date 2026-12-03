@@ -409,7 +409,7 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 		if err != nil {
 			return nil, "", err
 		}
-		full, anyCars := map[string]bool{}, false
+		full, anyCars := map[string]bool{}, false // full موجود = بذاك اليوم چانت سيارات
 		for rows.Next() {
 			var d time.Time
 			var cars, rated int
@@ -426,13 +426,27 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 		if !anyCars {
 			return nil, "", nil
 		}
-		days := 0
+		// مراجعة 12-04 (ثانية ب): المقام أيام دوامه (حاضر/متأخر/غايب) اللي چانت بيها سيارات — قبل أول سيارة = ماكو بيانات، مو صفر
+		days, work := 0, 0
 		for _, d := range att.Days {
-			if (d.Status == attendance.StPresent || d.Status == attendance.StLate) && full[d.Date] {
-				days++
+			all, had := full[d.Date]
+			if !had {
+				continue
+			}
+			switch d.Status {
+			case attendance.StPresent, attendance.StLate:
+				work++
+				if all {
+					days++
+				}
+			case attendance.StAbsent:
+				work++
 			}
 		}
-		return ratio(float64(days), float64(att.Summary.Workdays)), fmt.Sprintf("كل السيارات انقيّمت بـ%d يوم من أيام دوامه (%d)", days, att.Summary.Workdays), nil
+		if work == 0 {
+			return nil, "", nil
+		}
+		return ratio(float64(days), float64(work)), fmt.Sprintf("كل السيارات انقيّمت بـ%d يوم من أيام دوامه (%d)", days, work), nil
 	case "daily_rating": // ت١٥ — بأيام حضوره بس (مراجعة 12-04 ثانية)
 		if att == nil || att.Summary.Workdays == 0 {
 			return nil, "", nil
