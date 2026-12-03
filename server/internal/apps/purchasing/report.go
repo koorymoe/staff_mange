@@ -2,6 +2,7 @@ package purchasing
 
 import (
 	"context"
+	"database/sql"
 	"math"
 	"time"
 
@@ -50,8 +51,15 @@ func (s *Service) monthRange(month string) (string, time.Time, time.Time, error)
 const spendExpr = `COALESCE(sum(round(l.provided_qty * l.provided_price)), 0)::bigint`
 
 func (s *Service) spend(ctx context.Context, from, to time.Time) (int64, error) {
+	return SpendOf(ctx, s.DB, from, to)
+}
+
+// SpendOf الصرف الفعلي على المشتريات بفترة (المواد اللي «تم» بسعرها الفعلي) — الدالة الوحيدة (صافي الربح يستعملها هم).
+func SpendOf(ctx context.Context, q interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}, from, to time.Time) (int64, error) {
 	var v int64
-	err := s.DB.QueryRowContext(ctx, `SELECT `+spendExpr+` FROM material_lines l WHERE l.done AND l.done_at >= $1 AND l.done_at < $2`, from, to).Scan(&v)
+	err := q.QueryRowContext(ctx, `SELECT `+spendExpr+` FROM material_lines l WHERE l.done AND l.done_at >= $1 AND l.done_at < $2`, from, to).Scan(&v)
 	return v, err
 }
 

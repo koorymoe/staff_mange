@@ -6,7 +6,9 @@ var (
 	// ٧.١ المالك بس: الراتب والسلف والكشف — ما ينعطى لأي دور (التسريب بالقديم).
 	ActManage = core.Define(core.ActionDef{Code: "payroll.manage", LabelAr: "الرواتب: الراتب الثابت، السلف، الإضافات، والكشف الشهري واعتماده والإكسل", OwnerOnly: true})
 	// ٧.١ الموظف يشوف راتبه وكشوفه هو، ويطلب سلفة.
-	ActMine = core.Define(core.ActionDef{Code: "payroll.my", LabelAr: "يشوف راتبه وكشوفه المقفولة، ويطلب سلفة", Kinds: []core.Kind{core.Staff}, SelfOnly: true})
+	ActMine = core.Define(core.ActionDef{Code: "payroll.my", LabelAr: "يشوف راتبه وكشوفه المقفولة وهدفه ووين وصل الفريق (بلا أسماء)، ويطلب سلفة", Kinds: []core.Kind{core.Staff}, SelfOnly: true})
+	// ٧.١ المحاسب: مجموع الرواتب بالشهر بلا أسماء.
+	ActTotals = core.Define(core.ActionDef{Code: "payroll.totals", LabelAr: "يشوف مجموع رواتب الشهر (بلا أسماء ولا رواتب أحد)", Unscoped: "مجموع الشركة كلها — رقم واحد"})
 )
 
 // UnpaidDivisor (٧.٧) يوم «بلا راتب» = الراتب ÷ 30.

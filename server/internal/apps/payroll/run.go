@@ -35,11 +35,11 @@ type querier interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }
 
-// unpaidDays (٧.٣ / ٧.٧) أيام الإجازات المعتمدة «بلا راتب» اللي تطيح بشهر m. الزمنية بالساعات ÷ 8.
-func unpaidDays(ctx context.Context, q querier, account string, m time.Time) (float64, error) {
+// leaveDays أيام الإجازات المعتمدة اللي تطيح بشهر m (onlyUnpaid: «بلا راتب» بس — ٧.٣ / ٧.٧). الزمنية بالساعات ÷ 8.
+func leaveDays(ctx context.Context, q querier, account string, m time.Time, onlyUnpaid bool) (float64, error) {
 	end := m.AddDate(0, 1, -1)
 	rows, err := q.QueryContext(ctx, `SELECT t.unit, r.start_date, r.end_date, r.amount::float8 FROM leave_requests r JOIN leave_types t ON t.id = r.type_id
-		WHERE r.account_id::text = $1 AND r.status = 'approved' AND t.unpaid AND r.start_date <= $3 AND r.end_date >= $2`, account, m, end)
+		WHERE r.account_id::text = $1 AND r.status = 'approved' AND (t.unpaid OR NOT $4) AND r.start_date <= $3 AND r.end_date >= $2`, account, m, end, onlyUnpaid)
 	if err != nil {
 		return 0, err
 	}
@@ -96,7 +96,7 @@ func (s *Service) compute(ctx context.Context, q querier, m time.Time) ([]Slip, 
 		if sl.Salary, err = salaryAt(ctx, q, sl.AccountID, m); err != nil {
 			return nil, err
 		}
-		if sl.UnpaidDays, err = unpaidDays(ctx, q, sl.AccountID, m); err != nil {
+		if sl.UnpaidDays, err = leaveDays(ctx, q, sl.AccountID, m, true); err != nil {
 			return nil, err
 		}
 		sl.UnpaidDays = math.Round(math.Min(sl.UnpaidDays, UnpaidDivisor)*100) / 100 // نفس دقة العمود (numeric 6,2)

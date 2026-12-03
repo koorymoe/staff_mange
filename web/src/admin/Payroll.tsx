@@ -5,6 +5,7 @@ import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today 
 import { askConfirm, askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
+import { ProfitTab, SplitTab, TargetsTab } from './PayrollB'
 
 type Slip = { accountId: string; name: string; salary: number; unpaidDays: number; unpaid: number; remoteHours: number; remoteRate: number; remote: number; additions: number; advance: number; net: number }
 type Run = { id: string; month: string; status: string; computedAt: string; lockedAt: string | null; lockedBy: string | null; people: number; total: number }
@@ -104,11 +105,14 @@ export default function Payroll() {
     <>
       <PageHead title="الرواتب" sub="للمالك بس. الراتب ثابت، والكشف: مسودة ← اعتمادك ← مقفول. أي تصحيح بعد القفل ينزل بالشهر الجاي." />
       <div className="row" role="tablist" style={{ marginBottom: 8 }}>
-        {[['run', 'الكشف الشهري'], ['salaries', 'الرواتب'], ['advances', 'السلف']].map(([k, v]) => <button key={k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>)}
+        {[['run', 'الكشف الشهري'], ['salaries', 'الرواتب'], ['advances', 'السلف'], ['targets', 'التكاليف والأهداف'], ['split', 'توزيع الفلوس'], ['profit', 'صافي الربح']].map(([k, v]) => <button key={k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>)}
       </div>
       {tab === 'run' && <RunTab initial={q.get('month') ?? prevMonth()} />}
       {tab === 'salaries' && <Salaries />}
       {tab === 'advances' && <Advances />}
+      {tab === 'targets' && <TargetsTab />}
+      {tab === 'split' && <SplitTab />}
+      {tab === 'profit' && <ProfitTab />}
     </>
   )
 }

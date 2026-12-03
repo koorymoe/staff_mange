@@ -25,7 +25,7 @@
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
-| [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، والكشف الشهري | `server/internal/apps/payroll/` | 5 | 2 | 2 |
+| [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 1 | 5 | 1 |
 | [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 5 |
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
@@ -236,17 +236,20 @@
 
 ## payroll
 - **المجلد:** `server/internal/apps/payroll/` — القواعد بـ`README.md`
-- **الجداول:** `payroll_salaries` · `payroll_advances` · `payroll_runs` · `payroll_slips` · `payroll_adjustments`
+- **الجداول:** `payroll_salaries` · `payroll_advances` · `payroll_runs` · `payroll_slips` · `payroll_adjustments` · `payroll_config` · `payroll_profiles` · `payroll_downtime` · `payroll_fixed_costs`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `payroll.manage` | الرواتب: الراتب الثابت، السلف، الإضافات، والكشف الشهري واعتماده والإكسل | المالك بس | `GET /api/v1/payroll/advances`<br>`GET /api/v1/payroll/runs`<br>`GET /api/v1/payroll/runs/{month}`<br>`GET /api/v1/payroll/runs/{month}/export`<br>`GET /api/v1/payroll/salaries`<br>`GET /api/v1/payroll/salaries/{account}`<br>`POST /api/v1/payroll/adjustments`<br>`POST /api/v1/payroll/adjustments/{id}/void`<br>`POST /api/v1/payroll/advances/{id}/decide`<br>`POST /api/v1/payroll/runs/{month}/draft`<br>`POST /api/v1/payroll/runs/{month}/lock`<br>`POST /api/v1/payroll/salaries/{account}` |
-| `payroll.my` | يشوف راتبه وكشوفه المقفولة، ويطلب سلفة | سجلاته هو | `GET /api/v1/me/salary`<br>`POST /api/v1/me/advances`<br>`POST /api/v1/me/advances/{id}/withdraw` |
+| `payroll.manage` | الرواتب: الراتب الثابت، السلف، الإضافات، والكشف الشهري واعتماده والإكسل | المالك بس | `GET /api/v1/payroll/advances`<br>`GET /api/v1/payroll/config`<br>`GET /api/v1/payroll/downtime`<br>`GET /api/v1/payroll/fixed-costs`<br>`GET /api/v1/payroll/profit`<br>`GET /api/v1/payroll/runs`<br>`GET /api/v1/payroll/runs/{month}`<br>`GET /api/v1/payroll/runs/{month}/export`<br>`GET /api/v1/payroll/salaries`<br>`GET /api/v1/payroll/salaries/{account}`<br>`GET /api/v1/payroll/targets`<br>`POST /api/v1/payroll/adjustments`<br>`POST /api/v1/payroll/adjustments/{id}/void`<br>`POST /api/v1/payroll/advances/{id}/decide`<br>`POST /api/v1/payroll/downtime`<br>`POST /api/v1/payroll/downtime/{id}/stop`<br>`POST /api/v1/payroll/fixed-costs`<br>`POST /api/v1/payroll/fixed-costs/{id}/stop`<br>`POST /api/v1/payroll/runs/{month}/draft`<br>`POST /api/v1/payroll/runs/{month}/lock`<br>`POST /api/v1/payroll/salaries/{account}`<br>`PUT /api/v1/payroll/margin`<br>`PUT /api/v1/payroll/profiles/{account}`<br>`PUT /api/v1/payroll/split` |
+| `payroll.my` | يشوف راتبه وكشوفه المقفولة وهدفه ووين وصل الفريق (بلا أسماء)، ويطلب سلفة | سجلاته هو | `GET /api/v1/me/salary`<br>`GET /api/v1/me/target`<br>`POST /api/v1/me/advances`<br>`POST /api/v1/me/advances/{id}/withdraw` |
+| `payroll.totals` | يشوف مجموع رواتب الشهر (بلا أسماء ولا رواتب أحد) | بالصلاحية (بلا وحدة) | `GET /api/v1/payroll/totals` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | راتبي | `/me/salary` | `payroll.my` | `` |
+| هدفي والفريق | `/me/target` | `payroll.my` | `web/src/admin/PayrollB.tsx` |
 | الرواتب | `/admin/payroll` | `payroll.manage` | `` |
+| مجموع الرواتب | `/admin/payroll-totals` | `payroll.totals` | `web/src/admin/PayrollB.tsx` |
 
 ## profile
 - **المجلد:** `server/internal/apps/profile/` — القواعد بـ`README.md`
