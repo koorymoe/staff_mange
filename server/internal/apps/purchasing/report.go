@@ -112,7 +112,9 @@ func (s *Service) Report(ctx context.Context, month string) (Report, error) {
 		(SELECT count(*) FROM purchase_alerts WHERE month = $3 AND justification IS NULL),
 		-- مراجعة 12-04: «چان ممكن نوفّر» من الشراء الفعلي بس، وبلا عد مرتين (عرض أرخص يحسب بس إذا طلبه تم وما بيه تنبيه بند)
 		(SELECT COALESCE(sum(a.diff), 0) FROM purchase_alerts a WHERE a.month = $3 AND (a.kind = 'over_standard'
-			OR (a.kind = 'cheaper_quote' AND EXISTS (SELECT 1 FROM material_requests r WHERE r.id = a.request_id AND r.status = 'done')
+			-- مراجعة 12-04 (ثانية): الطلب انشرى كامل (مو «سكّر الباقي») وباختيار نفس الجولة (التسعير الجديد بالأرخص يلغي تنبيه القديم)
+			OR (a.kind = 'cheaper_quote' AND EXISTS (SELECT 1 FROM material_requests r WHERE r.id = a.request_id AND r.status = 'done' AND r.priced_total = a.actual
+				AND NOT EXISTS (SELECT 1 FROM material_lines l WHERE l.request_id = r.id AND (NOT l.done OR l.provided_qty < l.qty)))
 				AND NOT EXISTS (SELECT 1 FROM purchase_alerts b WHERE b.request_id = a.request_id AND b.kind = 'over_standard'))))`, from, to, month).
 		Scan(&r.Requests, &r.Done, &r.OpenNow, &r.Alerts, &r.Unjustified, &r.CouldSave); err != nil {
 		return r, err

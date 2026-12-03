@@ -634,6 +634,9 @@ func (s *Service) Price(ctx context.Context, by core.Actor, id string, in PriceI
 			if p.UnitPrice < 0 {
 				return uerr{Msg: "السعر ما يكون بالسالب"}
 			}
+			if p.UnitPrice > MaxUnitPrice || float64(p.UnitPrice)*l.qty > MaxLineTotal { // مراجعة 12-04 (ثانية): رقم خيالي چان يقلب سالب بالضرب ويعبر الفحوصات
+				return uerr{Msg: "السعر كبير بشكل مو معقول — تأكد من الرقم"}
+			}
 			if _, err := activeSupplier(ctx, tx, p.SupplierID); err != nil {
 				return err
 			}
@@ -780,10 +783,19 @@ type DoneIn struct {
 	Rating     *Rating `json:"rating"`     // إجباري أول مرة لكل مورد بالطلب
 }
 
+// حدود معقولة للسعر (د.ع) — حتى الضرب بـ100 والنِسَب ما يعبر int64
+const (
+	MaxUnitPrice = 10_000_000_000    // 10 مليار للقطعة
+	MaxLineTotal = 1_000_000_000_000 // ترليون للبند
+)
+
 // Done يأشّر مادة «تم» بعد ما تتوفر فعلاً: الكتالوج يدخل المخزن، وللزبون ينصرف للحجز. الطالب يتبلّغ بشكد توفّر.
 func (s *Service) Done(ctx context.Context, by core.Actor, reqID, lineID string, in DoneIn) error {
 	if in.Qty <= 0 || math.IsNaN(in.Qty) || in.UnitPrice < 0 {
 		return uerr{Msg: "اكتب شكد توفّر فعلاً وسعره"}
+	}
+	if in.UnitPrice > MaxUnitPrice || float64(in.UnitPrice)*in.Qty > MaxLineTotal { // مراجعة 12-04 (ثانية): نفس الحد — ما يقلب سالب فيعبر سقف الموافَق عليه
+		return uerr{Msg: "السعر كبير بشكل مو معقول — تأكد من الرقم"}
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		var code, status, kind, requester string

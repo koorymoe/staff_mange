@@ -1,6 +1,7 @@
 package purchasing_test
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -226,5 +227,62 @@ func TestPurchasingMonitor(t *testing.T) {
 	e.Srv.ServeHTTP(w, req)
 	if w.Code != 200 || !strings.Contains(w.Header().Get("Content-Type"), "spreadsheetml") || w.Body.Len() < 1000 || !strings.HasPrefix(w.Body.String(), "PK") {
 		t.Errorf("TestRule_3_5_Excel: %d %s %d", w.Code, w.Header().Get("Content-Type"), w.Body.Len())
+	}
+
+	// ═══ مراجعة 12-04 (ثانية): «چان ممكن نوفّر» والحد الأعلى للسعر ═══
+	approveAll := func() {
+		for _, x := range e.Must(headTok, 200, "GET", "/api/v1/me/approvals/tasks", nil)["list"].([]any) {
+			e.Must(headTok, 200, "POST", "/api/v1/me/approvals/tasks/"+x.(map[string]any)["id"].(string)+"/decide", map[string]string{"decision": "approve"})
+		}
+	}
+	base := r["couldSave"].(float64)
+	// P1: partial close-rest still counts whole-request cheaper_quote diff
+	p1 := e.Must(zaidTok, 201, "POST", "/api/v1/me/purchasing", map[string]any{"kind": "internal", "lines": []any{map[string]any{"description": "بند أ", "qty": 1}, map[string]any{"description": "بند ب", "qty": 1}}})["id"].(string)
+	it := e.Must(buyerTok, 200, "GET", "/api/v1/purchasing/requests/"+p1, nil)["items"].([]any)
+	la, lb := it[0].(map[string]any)["id"].(string), it[1].(map[string]any)["id"].(string)
+	e.Must(buyerTok, 200, "POST", "/api/v1/purchasing/requests/"+p1+"/price", map[string]any{"lines": []any{map[string]any{"lineId": la, "supplierId": s1, "unitPrice": 300000}, map[string]any{"lineId": lb, "supplierId": s1, "unitPrice": 300000}},
+		"quotes": []any{map[string]any{"supplierId": s3, "total": 400000}}, "justification": "تبرير طويل"})
+	approveAll()
+	e.Must(buyerTok, 200, "POST", "/api/v1/purchasing/requests/"+p1+"/lines/"+la+"/done", map[string]any{"qty": 1, "unitPrice": 300000, "rating": rate})
+	e.Must(buyerTok, 200, "POST", "/api/v1/purchasing/requests/"+p1+"/close-rest", map[string]any{"reason": "ب ما متوفر"})
+	r2 := e.Must(monTok, 200, "GET", "/api/v1/purchasing/report?month="+month, nil)
+	if d := r2["couldSave"].(float64) - base; d != 0 {
+		t.Errorf("TestRule_ت39_PartialCloseNotCounted (انشرى نصه وسكّر الباقي): %v", d)
+	}
+	base = r2["couldSave"].(float64)
+	// P2: stale round-1 cheaper_quote after reprice to the cheapest
+	p2 := e.Must(zaidTok, 201, "POST", "/api/v1/me/purchasing", map[string]any{"kind": "internal", "lines": []any{map[string]any{"description": "بند ج", "qty": 1}}})["id"].(string)
+	lc := e.Must(buyerTok, 200, "GET", "/api/v1/purchasing/requests/"+p2, nil)["items"].([]any)[0].(map[string]any)["id"].(string)
+	e.Must(buyerTok, 200, "POST", "/api/v1/purchasing/requests/"+p2+"/price", map[string]any{"lines": []any{map[string]any{"lineId": lc, "supplierId": s1, "unitPrice": 600000}},
+		"quotes": []any{map[string]any{"supplierId": s3, "total": 450000}}, "justification": "تبرير طويل"})
+	approveAll()
+	e.Must(buyerTok, 200, "POST", "/api/v1/purchasing/requests/"+p2+"/reprice", map[string]any{"reason": "نروح للأرخص"})
+	e.Must(buyerTok, 200, "POST", "/api/v1/purchasing/requests/"+p2+"/price", map[string]any{"lines": []any{map[string]any{"lineId": lc, "supplierId": s3, "unitPrice": 450000}},
+		"quotes": []any{map[string]any{"supplierId": s1, "total": 600000}}})
+	approveAll()
+	e.Must(buyerTok, 200, "POST", "/api/v1/purchasing/requests/"+p2+"/lines/"+lc+"/done", map[string]any{"qty": 1, "unitPrice": 450000, "rating": rate})
+	r3 := e.Must(monTok, 200, "GET", "/api/v1/purchasing/report?month="+month, nil)
+	if d := r3["couldSave"].(float64) - base; d != 0 {
+		t.Errorf("TestRule_ت39_RepriceDropsOldAlert (الجولة الثانية اختارت الأرخص): %v", d)
+	}
+	// P3: int64 overflow bypasses the approved-price cap in Done
+	p3 := e.Must(zaidTok, 201, "POST", "/api/v1/me/purchasing", map[string]any{"kind": "internal", "lines": []any{map[string]any{"description": "بند د", "qty": 1}}})["id"].(string)
+	ld := e.Must(buyerTok, 200, "GET", "/api/v1/purchasing/requests/"+p3, nil)["items"].([]any)[0].(map[string]any)["id"].(string)
+	e.Must(buyerTok, 200, "POST", "/api/v1/purchasing/requests/"+p3+"/price", map[string]any{"lines": []any{map[string]any{"lineId": ld, "supplierId": s1, "unitPrice": 1000}}})
+	approveAll()
+	e.Expect(buyerTok, 400, "POST", "/api/v1/purchasing/requests/"+p3+"/lines/"+ld+"/done", map[string]any{"qty": 1, "unitPrice": 2000, "rating": rate}, "cap works normally")
+	var big int64 = 92233720368547759
+	code := func() int {
+		rq := httptest.NewRequest("POST", "/api/v1/purchasing/requests/"+p3+"/lines/"+ld+"/done", strings.NewReader(fmt.Sprintf(`{"qty":1,"unitPrice":%d,"rating":{"price":3,"quality":3,"speed":3,"commitment":3,"dealing":3}}`, big)))
+		rq.Header.Set("Authorization", "Bearer "+buyerTok)
+		rq.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		e.Srv.ServeHTTP(w, rq)
+		return w.Code
+	}()
+	var pp int64
+	e.DB.QueryRow(`SELECT COALESCE(provided_price,0) FROM material_lines WHERE id::text = $1`, ld).Scan(&pp)
+	if code != 400 || pp != 0 {
+		t.Errorf("TestRule_3_8_HugePriceNoOverflow: %d %d", code, pp)
 	}
 }
