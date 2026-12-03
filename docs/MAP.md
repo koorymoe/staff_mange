@@ -22,6 +22,7 @@
 | [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
 | [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 11 |
+| [fleet](#fleet) | سيارات الشركة: السيارة وورقها، المشوار بالعداد، الوقود بوصل والزيت والصيانة، التقييم اليومي، والتنبيهات | `server/internal/apps/fleet/` | 5 | 3 | 2 |
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
 | [gps](#gps) | اشتراكات الـGPS: بيع الجهاز، الشرائح، التجديد بسعر بتاريخ، متابعة المنتهي، والصيانة | `server/internal/apps/gps/` | 6 | 4 | 4 |
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
@@ -200,6 +201,21 @@
 | سندات الصرف | `/admin/vouchers` | `finance.vouchers` | `web/src/admin/FinanceB.tsx` |
 | فحص الأرقام | `/admin/number-checks` | `finance.checks` | `web/src/admin/FinanceB.tsx` |
 | إعدادات الأموال | `/admin/finance-settings` | `finance.settings` | `web/src/admin/FinanceB.tsx` |
+
+## fleet
+- **المجلد:** `server/internal/apps/fleet/` — القواعد بـ`README.md`
+- **الجداول:** `fleet_vehicles` · `fleet_documents` · `fleet_missions` · `fleet_logs` · `fleet_ratings`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `fleet.manage` | إداري السيارات: السيارات وورقها، الصيانة والزيت، التقييم اليومي، وبدء مشوار بسيارة صيانتها فايتة بسبب | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/drivers`<br>`POST /api/v1/fleet/logs`<br>`POST /api/v1/fleet/logs/{id}/void`<br>`POST /api/v1/fleet/trips`<br>`POST /api/v1/fleet/trips/{id}/end`<br>`POST /api/v1/fleet/vehicles`<br>`POST /api/v1/fleet/vehicles/{id}/deactivate`<br>`POST /api/v1/fleet/vehicles/{id}/documents`<br>`PUT /api/v1/fleet/ratings/{vehicle}`<br>`PUT /api/v1/fleet/vehicles/{id}` |
+| `fleet.monitor` | يشوف السيارات والمشاوير والسجل والتنبيهات (قراءة بس — المراقب) | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/logs`<br>`GET /api/v1/fleet/logs/{id}/receipt`<br>`GET /api/v1/fleet/ratings`<br>`GET /api/v1/fleet/trips`<br>`GET /api/v1/fleet/vehicles` |
+| `fleet.use` | يبدي مشواره بسيارة الشركة وينهيه، ويسجّل تعبئة الوقود بوصل | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/available`<br>`GET /api/v1/me/fuel/{id}/receipt`<br>`GET /api/v1/me/trips`<br>`POST /api/v1/me/fuel`<br>`POST /api/v1/me/trips`<br>`POST /api/v1/me/trips/{id}/end` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| مشاويري | `/me/trips` | `fleet.use` | `` |
+| السيارات | `/admin/fleet` | `fleet.monitor` | `` |
 
 ## geo
 - **المجلد:** `server/internal/apps/geo/` — القواعد بـ`README.md`

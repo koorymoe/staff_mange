@@ -1,0 +1,389 @@
+import { useState } from 'react'
+import { api, post, put, upload, errMsg } from '../lib/api'
+import { useLoad } from '../lib/useLoad'
+import { useSession } from '../lib/session'
+import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { askInput } from '../ui/dialogs'
+import { toast } from '../ui/toast'
+import { money } from './Finance'
+
+// سيارات الشركة (`docs/rules/FLEET.md` — مسودة، ت٣٤).
+
+type Alert = { level: string; what: string }
+type Vehicle = { id: string; name: string; plate: string; model: string | null; year: number | null; fuel: string | null; odometer: number; active: boolean; onTrip: string | null; ratedToday: number | null; alerts: Alert[] | null; maintenanceOverdue: boolean }
+type Trip = { id: string; code: string; vehicleId: string; vehicle: string; plate: string; driver: string; purpose: string; destination: string; startKm: number; endKm: number | null; distance: number | null; status: string; override: string | null; startedAt: string; endedAt: string | null }
+type Log = { id: string; vehicle: string; kind: string; kindAr: string; cost: number; odometer: number | null; liters: number | null; station: string | null; receiptNo: string | null; hasReceipt: boolean; nextOn: string | null; nextKm: number | null; note: string | null; anomaly: boolean; by: string; at: string; voidReason: string | null }
+type Item = { code: string; label: string; weight: number }
+type Rating = { vehicleId: string; vehicle: string; plate: string; scores: Record<string, number>; score: number | null; fault: string | null; by: string | null }
+
+const km = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('en-US') + ' كم')
+
+function Tabs({ tabs, tab, setTab }: { tabs: [string, string][]; tab: string; setTab: (t: string) => void }) {
+  return <div className="row" role="tablist" style={{ marginBottom: 8 }}>{tabs.map(([k, v]) => <button key={k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>)}</div>
+}
+
+function TripTable({ list, onEnd }: { list: Trip[]; onEnd?: (t: Trip) => void }) {
+  return (
+    <div className="table-wrap"><table className="table">
+      <thead><tr><th>المشوار</th><th>السيارة</th><th>السوّاق</th><th>الغرض والوجهة</th><th>العداد</th><th>المسافة</th><th>البداية</th>{onEnd && <th></th>}</tr></thead>
+      <tbody>{list.map((t) => (
+        <tr key={t.id}>
+          <td><code>{t.code}</code>{t.override && <div className="badge warn" title={t.override}>بدأ رغم الصيانة</div>}</td>
+          <td>{t.vehicle}<div className="hint">{t.plate}</div></td><td>{t.driver}</td>
+          <td>{t.purpose}<div className="hint">{t.destination}</div></td>
+          <td dir="ltr">{t.startKm}{t.endKm != null && ' → ' + t.endKm}</td>
+          <td>{t.distance != null ? km(t.distance) : <span className="badge warn">مفتوح</span>}</td>
+          <td>{fmtDateTime(t.startedAt)}</td>
+          {onEnd && <td>{t.status === 'open' && <button className="btn sm primary" onClick={() => onEnd(t)}>إنهاء</button>}</td>}
+        </tr>
+      ))}</tbody>
+    </table></div>
+  )
+}
+
+async function endTrip(path: string, t: Trip, done: () => void) {
+  const v = await askInput('إنهاء ' + t.code + ' — ' + t.vehicle, 'عداد النهاية (بدا ' + t.startKm + ')', 1)
+  if (!v) return
+  try { await post(path, { endKm: Number(v) }); toast('انتهى المشوار'); done() } catch (e) { toast(errMsg(e), true) }
+}
+
+// ═══ «مشاويري» — الموظف: يبدي وينهي، ويسجّل الوقود بوصل ═══
+export function MyTrips() {
+  const d = useLoad(() => api<{ list: Trip[] }>('/me/trips'), [])
+  const [form, setForm] = useState<'' | 'trip' | 'fuel'>('')
+  return (
+    <>
+      <PageHead title="مشاويري" sub="كل طلعة بسيارة الشركة تبدي بالعداد وتنتهي بالعداد. التعبئة بصورة الوصل.">
+        <button className="btn primary" onClick={() => setForm('trip')}>+ مشوار</button>
+        <button className="btn" onClick={() => setForm('fuel')}>⛽ تعبئة</button>
+      </PageHead>
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ما عندك مشاوير</div> :
+        <TripTable list={d.data.list} onEnd={(t) => endTrip('/me/trips/' + t.id + '/end', t, d.reload)} />}
+      {form === 'trip' && <TripForm path="/me/trips" onClose={() => setForm('')} onDone={d.reload} />}
+      {form === 'fuel' && <FuelForm onClose={() => setForm('')} />}
+    </>
+  )
+}
+
+function TripForm({ path, manager, onClose, onDone }: { path: string; manager?: boolean; onClose: () => void; onDone: () => void }) {
+  const cars = useLoad(() => api<{ list: Vehicle[] }>(manager ? '/fleet/vehicles' : '/fleet/available'), [])
+  const people = useLoad(() => manager ? api<{ list: { id: string; name: string }[] }>('/fleet/drivers') : Promise.resolve({ list: [] }), [])
+  const [f, setF] = useState({ vehicleId: '', driverId: '', purpose: '', destination: '', startKm: '', override: '' })
+  const [err, setErr] = useState('')
+  const car = cars.data?.list.find((c) => c.id === f.vehicleId)
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try { await post(path, { ...f, startKm: Number(f.startKm) }); toast('بدا المشوار'); onDone(); onClose() } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title="مشوار جديد" onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <Field label="السيارة"><select className="input" value={f.vehicleId} onChange={(e) => { const c = cars.data?.list.find((x) => x.id === e.target.value); setF({ ...f, vehicleId: e.target.value, startKm: c ? String(c.odometer) : '' }) }}>
+          <option value="">—</option>
+          {cars.data?.list.filter((c) => c.active).map((c) => <option key={c.id} value={c.id} disabled={!!c.onTrip}>{c.name} ({c.plate}){c.onTrip ? ' — بمشوار ويا ' + c.onTrip : ''}{c.maintenanceOverdue ? ' ⚠️ صيانتها فايتة' : ''}</option>)}
+        </select></Field>
+        {manager && <Field label="السوّاق"><select className="input" value={f.driverId} onChange={(e) => setF({ ...f, driverId: e.target.value })}>
+          <option value="">—</option>{people.data?.list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select></Field>}
+        <div className="grid2">
+          <Field label="الغرض"><input className="input" value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} /></Field>
+          <Field label="الوجهة"><input className="input" value={f.destination} onChange={(e) => setF({ ...f, destination: e.target.value })} /></Field>
+        </div>
+        <Field label="عداد البداية" hint={car ? 'عداد السيارة ' + car.odometer + ' — ما يكون أقل' : undefined}><input className="input" type="number" dir="ltr" value={f.startKm} onChange={(e) => setF({ ...f, startKm: e.target.value })} /></Field>
+        {manager && car?.maintenanceOverdue && <Field label="سبب البدء رغم الصيانة الفايتة"><input className="input" value={f.override} onChange={(e) => setF({ ...f, override: e.target.value })} /></Field>}
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">بدء</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function FuelForm({ onClose }: { onClose: () => void }) {
+  const cars = useLoad(() => api<{ list: Vehicle[] }>('/fleet/available'), [])
+  const [f, setF] = useState({ vehicleId: '', cost: '', liters: '', odometer: '', station: '', receiptNo: '' })
+  const [file, setFile] = useState<File | null>(null)
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!file) return setErr('صورة الوصل إجبارية')
+    const fd = new FormData()
+    Object.entries(f).forEach(([k, v]) => v && fd.append(k, v))
+    fd.append('receipt', file)
+    try { await upload('/me/fuel', fd); toast('انسجلت التعبئة'); onClose() } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title="تعبئة وقود" onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <Field label="السيارة"><select className="input" value={f.vehicleId} onChange={(e) => setF({ ...f, vehicleId: e.target.value })}>
+          <option value="">—</option>{cars.data?.list.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.plate})</option>)}
+        </select></Field>
+        <div className="grid2">
+          <Field label="المبلغ (د.ع)"><input className="input" type="number" min={0} value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} /></Field>
+          <Field label="اللترات"><input className="input" type="number" min={0} step="0.1" value={f.liters} onChange={(e) => setF({ ...f, liters: e.target.value })} /></Field>
+          <Field label="العداد (اختياري)"><input className="input" type="number" dir="ltr" value={f.odometer} onChange={(e) => setF({ ...f, odometer: e.target.value })} /></Field>
+          <Field label="المحطة"><input className="input" value={f.station} onChange={(e) => setF({ ...f, station: e.target.value })} /></Field>
+          <Field label="رقم الوصل"><input className="input" dir="ltr" value={f.receiptNo} onChange={(e) => setF({ ...f, receiptNo: e.target.value })} /></Field>
+          <Field label="صورة الوصل"><input className="input" type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
+        </div>
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">تسجيل</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+// ═══ «السيارات» — إداري السيارات والمراقب (fleet.monitor للقراءة، fleet.manage للتعديل) ═══
+export default function Fleet() {
+  const s = useSession()
+  const manage = s.can('fleet.manage')
+  const [tab, setTab] = useState(new URLSearchParams(location.search).get('tab') ?? 'vehicles')
+  return (
+    <>
+      <PageHead title="السيارات" sub="الورق والصيانة تنبّه قبل 30 يوم أو 2000 كم. التقييم اليومي لكل سيارة فعّالة." />
+      <Tabs tab={tab} setTab={setTab} tabs={[['vehicles', 'السيارات'], ['trips', 'المشاوير'], ['logs', 'السجل'], ['ratings', 'تقييم اليوم']]} />
+      {tab === 'vehicles' && <VehiclesTab manage={manage} />}
+      {tab === 'trips' && <TripsTab manage={manage} />}
+      {tab === 'logs' && <LogsTab manage={manage} />}
+      {tab === 'ratings' && <RatingsTab manage={manage} />}
+    </>
+  )
+}
+
+function VehiclesTab({ manage }: { manage: boolean }) {
+  const [all, setAll] = useState(false)
+  const d = useLoad(() => api<{ list: Vehicle[] }>('/fleet/vehicles' + (all ? '?all=1' : '')), [all])
+  const [form, setForm] = useState<'' | 'add' | Vehicle>('')
+  const [doc, setDoc] = useState<Vehicle | null>(null)
+  const stop = async (v: Vehicle) => {
+    const reason = await askInput('إيقاف ' + v.name, 'السبب (ما تنحذف)')
+    if (!reason) return
+    try { await post('/fleet/vehicles/' + v.id + '/deactivate', { reason }); toast('توقفت'); d.reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  return (
+    <>
+      <div className="spread">
+        <label className="row"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> ويا المتوقفة</label>
+        {manage && <button className="btn primary sm" onClick={() => setForm('add')}>+ سيارة</button>}
+      </div>
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو سيارات</div> : (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>السيارة</th><th>العداد</th><th>هسه</th><th>تقييم اليوم</th><th>التنبيهات</th>{manage && <th></th>}</tr></thead>
+          <tbody>{d.data.list.map((v) => (
+            <tr key={v.id}>
+              <td><b>{v.name}</b> {!v.active && <span className="badge">متوقفة</span>}<div className="hint">{v.plate}{v.model && ' · ' + v.model}{v.year && ' ' + v.year}</div></td>
+              <td dir="ltr">{km(v.odometer)}</td>
+              <td>{v.onTrip ? <span className="badge warn">بمشوار ويا {v.onTrip}</span> : <span className="badge ok">بالكراج</span>}</td>
+              <td>{v.ratedToday != null ? v.ratedToday + '٪' : <span className="hint">ما انقيّمت</span>}</td>
+              <td>{(v.alerts ?? []).length === 0 ? '—' : (v.alerts ?? []).map((a, i) => <div key={i} className={'badge ' + (a.level === 'danger' ? 'danger' : 'warn')}>{a.what}</div>)}</td>
+              {manage && <td className="row">{v.active && <>
+                <button className="btn sm" onClick={() => setDoc(v)}>ورقة</button>
+                <button className="btn sm" onClick={() => setForm(v)}>تعديل</button>
+                <button className="btn sm ghost" onClick={() => stop(v)}>إيقاف</button>
+              </>}</td>}
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+      {form && <VehicleForm v={form === 'add' ? null : form} onClose={() => setForm('')} onDone={d.reload} />}
+      {doc && <DocForm v={doc} onClose={() => setDoc(null)} onDone={d.reload} />}
+    </>
+  )
+}
+
+function VehicleForm({ v, onClose, onDone }: { v: Vehicle | null; onClose: () => void; onDone: () => void }) {
+  const [f, setF] = useState({ name: v?.name ?? '', plate: v?.plate ?? '', model: v?.model ?? '', year: v?.year ? String(v.year) : '', fuel: v?.fuel ?? '', odometer: '0' })
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const body = { name: f.name, plate: f.plate, model: f.model, year: f.year ? Number(f.year) : null, fuel: f.fuel, odometer: Number(f.odometer) }
+    try { if (v) await put('/fleet/vehicles/' + v.id, body); else await post('/fleet/vehicles', body); toast('انحفظت'); onDone(); onClose() } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title={v ? 'تعديل ' + v.name : 'سيارة جديدة'} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <div className="grid2">
+          <Field label="الاسم"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+          <Field label="الرقم" hint={v ? 'ما يتغير' : undefined}><input className="input" value={f.plate} disabled={!!v} onChange={(e) => setF({ ...f, plate: e.target.value })} /></Field>
+          <Field label="الموديل"><input className="input" value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} /></Field>
+          <Field label="السنة"><input className="input" type="number" value={f.year} onChange={(e) => setF({ ...f, year: e.target.value })} /></Field>
+          <Field label="الوقود"><select className="input" value={f.fuel} onChange={(e) => setF({ ...f, fuel: e.target.value })}>
+            <option value="">—</option><option value="petrol">بنزين</option><option value="diesel">ديزل</option><option value="hybrid">هايبرد</option><option value="electric">كهرباء</option><option value="gas">غاز</option>
+          </select></Field>
+          {!v && <Field label="العداد الحالي"><input className="input" type="number" dir="ltr" value={f.odometer} onChange={(e) => setF({ ...f, odometer: e.target.value })} /></Field>}
+        </div>
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">حفظ</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function DocForm({ v, onClose, onDone }: { v: Vehicle; onClose: () => void; onDone: () => void }) {
+  const [f, setF] = useState({ kind: 'insurance', label: '', expiresOn: '', note: '' })
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try { await post('/fleet/vehicles/' + v.id + '/documents', f); toast('انسجلت'); onDone(); onClose() } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title={'ورقة — ' + v.name} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <p className="hint">الورقة الجديدة من نفس النوع تغطي القديمة (القديمة تبقى تاريخ).</p>
+        <div className="grid2">
+          <Field label="النوع"><select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+            <option value="insurance">التأمين</option><option value="registration">السنوية</option><option value="inspection">الفحص الدوري</option><option value="other">غيرها</option>
+          </select></Field>
+          <Field label="تنتهي"><input className="input" type="date" value={f.expiresOn} onChange={(e) => setF({ ...f, expiresOn: e.target.value })} /></Field>
+          <Field label="الاسم (اختياري)"><input className="input" value={f.label} onChange={(e) => setF({ ...f, label: e.target.value })} /></Field>
+          <Field label="ملاحظة"><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+        </div>
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">تسجيل</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function TripsTab({ manage }: { manage: boolean }) {
+  const [open, setOpen] = useState(true)
+  const d = useLoad(() => api<{ list: Trip[] }>('/fleet/trips' + (open ? '?open=1' : '')), [open])
+  const [form, setForm] = useState(false)
+  return (
+    <>
+      <div className="spread">
+        <Tabs tab={open ? 'open' : 'all'} setTab={(t) => setOpen(t === 'open')} tabs={[['open', 'المفتوحة'], ['all', 'آخر 500']]} />
+        {manage && <button className="btn primary sm" onClick={() => setForm(true)}>+ مشوار لسوّاق</button>}
+      </div>
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> :
+        <TripTable list={d.data.list} onEnd={manage ? (t) => endTrip('/fleet/trips/' + t.id + '/end', t, d.reload) : undefined} />}
+      {form && <TripForm path="/fleet/trips" manager onClose={() => setForm(false)} onDone={d.reload} />}
+    </>
+  )
+}
+
+function LogsTab({ manage }: { manage: boolean }) {
+  const [kind, setKind] = useState('')
+  const d = useLoad(() => api<{ list: Log[] }>('/fleet/logs?kind=' + kind), [kind])
+  const [form, setForm] = useState(false)
+  const voidLog = async (l: Log) => {
+    const reason = await askInput('إلغاء سجل ' + l.kindAr + ' — ' + l.vehicle, 'السبب')
+    if (!reason) return
+    try { await post('/fleet/logs/' + l.id + '/void', { reason }); toast('انلغى'); d.reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  return (
+    <>
+      <div className="spread">
+        <Tabs tab={kind} setTab={setKind} tabs={[['', 'الكل'], ['fuel', 'وقود'], ['oil', 'زيت'], ['maintenance', 'صيانة'], ['cleaning', 'تنظيف']]} />
+        {manage && <button className="btn primary sm" onClick={() => setForm(true)}>+ زيت / صيانة / تنظيف</button>}
+      </div>
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> : (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>السيارة</th><th>النوع</th><th>الكلفة</th><th>التفاصيل</th><th>الجاي</th><th>منو ومتى</th>{manage && <th></th>}</tr></thead>
+          <tbody>{d.data.list.map((l) => (
+            <tr key={l.id} style={l.voidReason ? { opacity: 0.5 } : undefined}>
+              <td>{l.vehicle}</td>
+              <td>{l.kindAr} {l.anomaly && <span className="badge danger">أعلى من المعدل</span>}{l.voidReason && <div className="badge">ملغي: {l.voidReason}</div>}</td>
+              <td>{money(l.cost)}</td>
+              <td className="hint">{l.liters != null && l.liters + ' لتر · '}{l.odometer != null && km(l.odometer) + ' · '}{l.station}{l.receiptNo && ' · وصل ' + l.receiptNo}{l.hasReceipt && <> · <a href={'/api/v1/fleet/logs/' + l.id + '/receipt'} target="_blank" rel="noreferrer">الوصل</a></>}{l.note && <div>{l.note}</div>}</td>
+              <td>{l.nextOn ? fmtDate(l.nextOn) : ''}{l.nextKm != null && <div dir="ltr">{km(l.nextKm)}</div>}</td>
+              <td>{l.by}<div className="hint">{fmtDateTime(l.at)}</div></td>
+              {manage && <td>{!l.voidReason && <button className="btn sm ghost" onClick={() => voidLog(l)}>إلغاء</button>}</td>}
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+      {form && <LogForm onClose={() => setForm(false)} onDone={d.reload} />}
+    </>
+  )
+}
+
+function LogForm({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const cars = useLoad(() => api<{ list: Vehicle[] }>('/fleet/vehicles'), [])
+  const [f, setF] = useState({ vehicleId: '', kind: 'oil', cost: '', odometer: '', nextOn: '', nextKm: '', note: '' })
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const n = (v: string) => (v ? Number(v) : null)
+    try {
+      await post('/fleet/logs', { vehicleId: f.vehicleId, kind: f.kind, cost: Number(f.cost), odometer: n(f.odometer), nextOn: f.nextOn, nextKm: n(f.nextKm), note: f.note })
+      toast('انسجل'); onDone(); onClose()
+    } catch (er) { setErr(errMsg(er)) }
+  }
+  const due = f.kind === 'oil' || f.kind === 'maintenance'
+  return (
+    <Modal title="سجل سيارة" onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <div className="grid2">
+          <Field label="السيارة"><select className="input" value={f.vehicleId} onChange={(e) => setF({ ...f, vehicleId: e.target.value })}>
+            <option value="">—</option>{cars.data?.list.map((c) => <option key={c.id} value={c.id}>{c.name} ({km(c.odometer)})</option>)}
+          </select></Field>
+          <Field label="النوع"><select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}>
+            <option value="oil">تبديل زيت</option><option value="maintenance">صيانة</option><option value="cleaning">تنظيف</option>
+          </select></Field>
+          <Field label="الكلفة (د.ع)"><input className="input" type="number" min={0} value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} /></Field>
+          <Field label="العداد"><input className="input" type="number" dir="ltr" value={f.odometer} onChange={(e) => setF({ ...f, odometer: e.target.value })} /></Field>
+          {due && <Field label="الموعد الجاي (تاريخ)"><input className="input" type="date" value={f.nextOn} onChange={(e) => setF({ ...f, nextOn: e.target.value })} /></Field>}
+          {due && <Field label="أو الكم الجاي"><input className="input" type="number" dir="ltr" value={f.nextKm} onChange={(e) => setF({ ...f, nextKm: e.target.value })} /></Field>}
+        </div>
+        <Field label="ملاحظة"><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">تسجيل</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function RatingsTab({ manage }: { manage: boolean }) {
+  const d = useLoad(() => api<{ list: Rating[]; items: Item[] }>('/fleet/ratings'), [])
+  const [edit, setEdit] = useState<Rating | null>(null)
+  return (
+    <>
+      <p className="hint">كل بند من 0 لـ4 بوزنه (الأعطال الفنية 25). الفارغ ما ينحسب. يتعدل بنفس اليوم بس.</p>
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>السيارة</th><th>النتيجة</th><th>العطل</th><th>منو</th>{manage && <th></th>}</tr></thead>
+          <tbody>{d.data.list.map((r) => (
+            <tr key={r.vehicleId}>
+              <td>{r.vehicle}<div className="hint">{r.plate}</div></td>
+              <td>{r.score != null ? <b>{r.score}٪</b> : <span className="badge warn">ما انقيّمت</span>}</td>
+              <td className="hint">{r.fault ?? '—'}</td><td>{r.by ?? '—'}</td>
+              {manage && <td><button className="btn sm primary" onClick={() => setEdit(r)}>{r.score != null ? 'تعديل' : 'تقييم'}</button></td>}
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+      {edit && d.data && <RateForm r={edit} items={d.data.items} onClose={() => setEdit(null)} onDone={d.reload} />}
+    </>
+  )
+}
+
+function RateForm({ r, items, onClose, onDone }: { r: Rating; items: Item[]; onClose: () => void; onDone: () => void }) {
+  const [sc, setSc] = useState<Record<string, number>>(r.scores)
+  const [fault, setFault] = useState(r.fault ?? '')
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try { await put('/fleet/ratings/' + r.vehicleId, { scores: sc, fault }); toast('انحفظ'); onDone(); onClose() } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title={'تقييم اليوم — ' + r.vehicle} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        {items.map((it) => (
+          <div key={it.code} className="spread">
+            <span>{it.label} <span className="hint">({it.weight})</span></span>
+            <span className="row">{[0, 1, 2, 3, 4].map((n) => <button key={n} type="button" className={'btn sm' + (sc[it.code] === n ? ' primary' : '')} onClick={() => setSc({ ...sc, [it.code]: n })}>{n}</button>)}
+              <button type="button" className="btn sm ghost" onClick={() => { const x = { ...sc }; delete x[it.code]; setSc(x) }}>—</button></span>
+          </div>
+        ))}
+        <Field label="وصف العطل (إذا أكو)"><input className="input" value={fault} onChange={(e) => setFault(e.target.value)} /></Field>
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">حفظ</button></div>
+      </form>
+    </Modal>
+  )
+}

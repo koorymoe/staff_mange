@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useSession } from '../lib/session'
 
-const ICONS: Record<string, string> = { user: '👤', badge: '🪪', shield: '🛡️', key: '🔑', moon: '🌙', logout: '🚪', bell: '🔔', check: '✅', clock: '🕐', home: '🏠', flag: '🚩', satellite: '📡' }
+const ICONS: Record<string, string> = { user: '👤', badge: '🪪', shield: '🛡️', key: '🔑', moon: '🌙', logout: '🚪', bell: '🔔', check: '✅', clock: '🕐', home: '🏠', flag: '🚩', satellite: '📡', car: '🚗' }
 
 // القائمة الدائرية: الخيارات من السيرفر (/me/menu) — بس اللي يملكه، بترتيب ثابت.
 export function RadialMenu() {

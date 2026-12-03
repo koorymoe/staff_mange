@@ -37,6 +37,7 @@ export const PAGES: PageDef[] = [
   { path: '/me/approvals', label: 'موافقاتي', icon: '✅', section: 'me', order: 26, action: 'workflow.my_requests' },
   { path: '/me/complaints', label: 'الشكاوى اللي سجلتها', icon: '📣', section: 'me', order: 35, action: 'quality.report' },
   { path: '/me/gps', label: 'طلبات الـGPS مالتي', icon: '📡', section: 'me', order: 37, action: 'gps.request' },
+  { path: '/me/trips', label: 'مشاويري', icon: '🚗', section: 'me', order: 38, action: 'fleet.use' },
   { path: '/me/capabilities', label: 'صلاحياتي', icon: '🛡️', section: 'me', order: 30, action: 'authz.my_capabilities' },
   { path: '/me/password', label: 'كلمة السر', icon: '🔑', section: 'me', order: 40, action: 'accounts.change_own_password' },
 
@@ -90,6 +91,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/gps', label: 'الـGPS', icon: '📡', section: 'admin', order: 31.2, action: 'gps.manage' },
   { path: '/admin/gps-followup', label: 'متابعة الـGPS المنتهي', icon: '☎️', section: 'admin', order: 31.4, action: 'gps.followup' },
   { path: '/admin/gps-prices', label: 'أسعار الـGPS', icon: '🏷️', section: 'admin', order: 31.6, action: 'gps.prices' },
+  { path: '/admin/fleet', label: 'السيارات', icon: '🚗', section: 'admin', order: 33.5, action: 'fleet.monitor' },
   { path: '/admin/services', label: 'الخدمات وأسعارها', icon: '🛠️', section: 'admin', order: 32, action: 'services.manage' },
   { path: '/admin/attendance', label: 'الدوام', icon: '🕘', section: 'admin', order: 40, action: 'attendance.view' },
   { path: '/admin/attendance-calendar', label: 'العطل وشبكة الشركة', icon: '📅', section: 'admin', order: 41, action: 'attendance.manage_calendar' },
