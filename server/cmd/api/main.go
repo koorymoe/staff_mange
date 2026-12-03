@@ -23,6 +23,7 @@ import (
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/org"
 	"alamani/internal/apps/profile"
+	"alamani/internal/apps/projects"
 	"alamani/internal/apps/purchasing"
 	"alamani/internal/apps/quality"
 	"alamani/internal/apps/quotations"
@@ -61,6 +62,7 @@ type App struct {
 	Tools      *tools.Service
 	Stock      *stock.Service
 	Purchasing *purchasing.Service
+	Projects   *projects.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
@@ -79,6 +81,8 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Tools = tools.New(conn, app.Workflow, app.Files)
 	app.Stock = stock.New(conn, app.Files)
 	app.Purchasing = purchasing.New(conn, app.Workflow)
+	app.Projects = projects.New(conn, app.Workflow, app.Engine, app.Files)
+	app.Bookings.ToProjects = app.Projects.Inbound  // المشاريع ٣.١: الحجز المحوّل يوصل لصندوقهم
 	app.Tools.ToPurchase = app.Purchasing.FromTools // المشتريات ٣.٩: «للشراء» من العُدد طلب مواد
 	app.Bookings.ToolsCheck = app.Tools.Missing     // المخزن ١.٢: «انطلاق» بعد جرد العدة
 	app.Customers.Open = app.Quality                // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
@@ -108,6 +112,7 @@ func mount(rt *core.Router, app *App) {
 	tools.Mount(rt, app.Tools)
 	stock.Mount(rt, app.Stock)
 	purchasing.Mount(rt, app.Purchasing)
+	projects.Mount(rt, app.Projects)
 }
 
 func main() {
@@ -165,6 +170,12 @@ func main() {
 				log.Printf("quotations: sweep: %v", err)
 			} else if w+x > 0 {
 				log.Printf("quotations: تنبيه %d · انتهى %d", w, x)
+			}
+			// المشاريع (٤.٣): العرض بلا قبول أو العقد بلا توقيع بعد الحد
+			if n, err := app.Projects.Sweep(context.Background()); err != nil {
+				log.Printf("projects: sweep: %v", err)
+			} else if n > 0 {
+				log.Printf("projects: تنبيه العرض/العقد %d", n)
 			}
 		}
 	}()

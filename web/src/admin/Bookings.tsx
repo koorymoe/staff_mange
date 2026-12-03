@@ -259,7 +259,9 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
               if (!orig) return toast('ما لگيت الحجز ' + code, true)
               withReason('«مكرر» من ' + orig.code, '/duplicate', 'انرفع للموافقة', { original: orig.id })
             }}>مكرر…</button>}
-            {manage && live && b.holder !== 'technicians' && <button className="btn" onClick={() => withReason('ترحيل ' + b.code + ' للتقنيين', '/transfer', 'انرحّل')}>ترحيل للتقنيين</button>}
+            {manage && live && b.holder === 'bookings' && <button className="btn" onClick={() => withReason('ترحيل ' + b.code + ' للتقنيين', '/transfer', 'انرحّل', { to: 'technicians' })}>ترحيل للتقنيين</button>}
+            {manage && live && b.holder === 'bookings' && <button className="btn" onClick={() => withReason('تحويل ' + b.code + ' للمشاريع', '/transfer', 'انحوّل للمشاريع', { to: 'projects' })}>تحويل للمشاريع</button>}
+            {b.holder === 'projects' && <span className="badge">↗️ محوّل للمشاريع</span>}
             {manage && live && <button className="btn danger" onClick={() => withReason('إلغاء ' + b.code, '/cancel', 'انلغى')}>إلغاء</button>}
             {manage && live && <button className="btn" onClick={async () => {
               const v = await askInput('موقع الزبون', 'خط العرض، خط الطول (مثلاً 33.31, 44.36) — من الخريطة', 5)

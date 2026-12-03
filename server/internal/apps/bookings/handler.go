@@ -190,9 +190,12 @@ func Mount(rt *core.Router, s *Service) {
 		reply(w, err, 200, list)
 	})
 	rt.Handle("POST /api/v1/bookings/{id}/transfer", ActManage, func(w http.ResponseWriter, r *http.Request) {
-		var in reasonIn
+		var in struct {
+			To     string `json:"to"` // technicians (الافتراضي) · projects
+			Reason string `json:"reason"`
+		}
 		if decode(w, r, &in) {
-			reply(w, s.Transfer(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+			reply(w, s.Transfer(r.Context(), actor(r), r.PathValue("id"), in.To, in.Reason), 200, ok)
 		}
 	})
 	rt.Handle("GET /api/v1/bookings/technicians", ActTechnicians, func(w http.ResponseWriter, r *http.Request) {

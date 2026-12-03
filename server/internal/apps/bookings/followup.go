@@ -141,7 +141,7 @@ func (s *Service) Follow(ctx context.Context, list string) ([]FollowRow, error) 
 	}
 	cols := strings.Replace(listSQL, "SELECT b.id,", "SELECT "+l.reason+", "+l.since+" AS since, "+l.resp+", "+
 		"(SELECT count(*) FROM booking_events e WHERE e.booking_id = b.id AND e.to_status = 'waiting'), "+slaDue+", b.id,", 1)
-	rows, err := s.DB.QueryContext(ctx, cols+`WHERE (`+l.where+`) AND $1::date IS NOT NULL ORDER BY `+l.order+` NULLS LAST LIMIT 300`, s.today())
+	rows, err := s.DB.QueryContext(ctx, cols+`WHERE (`+l.where+`) AND b.holder <> 'projects' AND $1::date IS NOT NULL ORDER BY `+l.order+` NULLS LAST LIMIT 300`, s.today())
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +176,14 @@ func (p prefixed) Scan(dst ...any) error {
 
 // ═══ ٧.٣ الترحيل للتقنيين ═══
 
-func (s *Service) Transfer(ctx context.Context, by core.Actor, id, reason string) error {
+// المشاريع ٣.١: to = projects ← يطلع من متابعة الحجوزات والمتأخرات ويوصل لصندوق المشاريع.
+func (s *Service) Transfer(ctx context.Context, by core.Actor, id, to, reason string) error {
+	if to == "" {
+		to = "technicians"
+	}
+	if to != "technicians" && to != "projects" {
+		return uerr{Msg: "الترحيل للتقنيين أو للمشاريع"}
+	}
 	reason, err := reasonOK(reason)
 	if err != nil {
 		return err
@@ -193,23 +200,31 @@ func (s *Service) Transfer(ctx context.Context, by core.Actor, id, reason string
 		if st != "new" && st != "waiting" && st != "confirmed" {
 			return uerr{Msg: "الحجز " + StatusAr[st] + " — الترحيل للمفتوح بس"}
 		}
-		if holder == "technicians" {
-			return uerr{Msg: "الحجز مرحّل للتقنيين أصلاً"}
+		if holder != "bookings" {
+			return uerr{Msg: "الحجز مرحّل أصلاً"}
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE bookings SET holder = 'technicians', updated_at = now() WHERE id::text = $1`, id); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE bookings SET holder = $2, updated_at = now() WHERE id::text = $1`, id, to); err != nil {
 			return err
 		}
-		if err := event(ctx, tx, id, "transfer", "", "", map[string]any{"to": "technicians"}, reason, by.ID); err != nil {
+		if err := event(ctx, tx, id, "transfer", "", "", map[string]any{"to": to}, reason, by.ID); err != nil {
 			return err
 		}
-		to, err := holders(ctx, tx, ActTechnicians, s.today())
-		if err != nil {
-			return err
+		if to == "projects" {
+			if s.ToProjects != nil {
+				if err := s.ToProjects(ctx, tx, id, code, reason); err != nil {
+					return err
+				}
+			}
+		} else {
+			who, err := holders(ctx, tx, ActTechnicians, s.today())
+			if err != nil {
+				return err
+			}
+			if err := notify(ctx, tx, who, id, "انرحّل إلكم حجز "+code+": "+reason, "transfer:"+id+":"+time.Now().Format(time.RFC3339Nano), false); err != nil {
+				return err
+			}
 		}
-		if err := notify(ctx, tx, to, id, "انرحّل إلكم حجز "+code+": "+reason, "transfer:"+id+":"+time.Now().Format(time.RFC3339Nano), false); err != nil {
-			return err
-		}
-		return record(ctx, tx, by, ActManage, id, map[string]any{"holder": "technicians"}, reason)
+		return record(ctx, tx, by, ActManage, id, map[string]any{"holder": to}, reason)
 	})
 }
 
@@ -405,7 +420,7 @@ func (s *Service) Sweep(ctx context.Context) (SweepResult, error) {
 			over     bool
 		}
 		rows, err := tx.QueryContext(ctx, `SELECT b.id, b.code, `+slaDue+` < now() FROM bookings b
-			WHERE b.status IN ('new','waiting','confirmed','in_progress') AND `+slaDue+` < now() + make_interval(hours => `+fmt.Sprint(SLAWarnHours)+`)`)
+			WHERE b.status IN ('new','waiting','confirmed','in_progress') AND b.holder <> 'projects' AND `+slaDue+` < now() + make_interval(hours => `+fmt.Sprint(SLAWarnHours)+`)`)
 		if err != nil {
 			return err
 		}

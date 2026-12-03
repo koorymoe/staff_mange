@@ -47,6 +47,9 @@ import Purchasing from './admin/Purchasing'
 import Suppliers, { TechSuppliers } from './admin/Suppliers'
 import PurchaseMonitor from './admin/PurchaseMonitor'
 import PurchaseReport from './admin/PurchaseReport'
+import Projects from './admin/Projects'
+import MyProjects from './pages/MyProjects'
+import ProjectPayments from './admin/ProjectPayments'
 import MyRemote from './pages/MyRemote'
 import Approvals from './pages/Approvals'
 
@@ -92,6 +95,9 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/tech-suppliers': TechSuppliers,
   '/admin/purchase-monitor': PurchaseMonitor,
   '/admin/purchase-report': PurchaseReport,
+  '/admin/projects': Projects,
+  '/me/projects': MyProjects,
+  '/admin/project-payments': ProjectPayments,
   '/me/remote': MyRemote,
   '/me/approvals': Approvals,
 }
