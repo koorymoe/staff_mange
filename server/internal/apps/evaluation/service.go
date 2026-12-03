@@ -17,6 +17,7 @@ import (
 	"alamani/internal/apps/audit"
 	_ "alamani/internal/apps/bookings" // الحجوزات وكادرها ومراحلها
 	_ "alamani/internal/apps/finance"  // ت١٢ التدقيق
+	_ "alamani/internal/apps/fleet"    // ت٣٥ تقييم السيارات اليومي
 	"alamani/internal/apps/notifications"
 	_ "alamani/internal/apps/org" // الوحدات والتعيينات
 	"alamani/internal/apps/payroll"

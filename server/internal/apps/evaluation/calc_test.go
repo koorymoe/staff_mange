@@ -2,6 +2,7 @@ package evaluation_test
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -245,5 +246,39 @@ func TestEvaluationCompute(t *testing.T) {
 		if x := x.(map[string]any); x["accountId"] == clerk && (x["group"] != "accountant" || x["suggested"] != false) {
 			t.Errorf("TestRule_0_3_OwnerSetsGroup: %v", x)
 		}
+	}
+
+	// ت٣٥ «السيارات والصيانة» للمخازن: الأيام اللي انقيّمت بيها كل السيارات الفعّالة ÷ أيام دوامه
+	e.Must(O, 200, "PUT", "/api/v1/evaluation/members/"+clerk, map[string]any{"group": "stores"})
+	cars := func() map[string]any {
+		for _, x := range e.Must(O, 200, "GET", "/api/v1/evaluation/results?month="+M, nil)["list"].([]any) {
+			if x := x.(map[string]any); x["accountId"] == clerk {
+				for _, it := range x["items"].([]any) {
+					if it := it.(map[string]any); it["code"] == "cars" {
+						return it
+					}
+				}
+			}
+		}
+		return nil
+	}
+	if it := cars(); it == nil || it["score"] != nil {
+		t.Errorf("TestRule_ت35_NoFleetNoData (ماكو سيارات ← الوزن يتوزع): %v", it)
+	}
+	var v1, v2 string
+	e.DB.QueryRow(`INSERT INTO fleet_vehicles (name, plate, created_by) VALUES ('هايلوكس', '111', $1) RETURNING id`, me).Scan(&v1)
+	e.DB.QueryRow(`INSERT INTO fleet_vehicles (name, plate, created_by) VALUES ('كيا', '222', $1) RETURNING id`, me).Scan(&v2)
+	for d := 1; d <= 4; d++ {
+		for _, v := range []string{v1, v2} {
+			if d == 4 && v == v2 {
+				continue // اليوم الرابع وحدة بس ← ما ينحسب
+			}
+			if _, err := e.DB.Exec(`INSERT INTO fleet_ratings (vehicle_id, day, scores, score, by_id) VALUES ($1, $2, '{"technical":4}', 100, $3)`, v, m.AddDate(0, 0, d), me); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if it := cars(); it == nil || it["score"] == nil || !strings.Contains(it["evidence"].(string), "بـ3 يوم") {
+		t.Errorf("TestRule_ت35_CarsAllRatedDays: %v", it)
 	}
 }

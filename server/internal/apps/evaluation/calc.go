@@ -392,6 +392,25 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 			return nil, "", err
 		}
 		return ratio(n, d), fmt.Sprintf("%.0f من %.0f نقص انحل خلال 3 أيام", n, d), nil
+	case "cars": // ت٣٥ (FLEET.md ٦): أيام دوامه اللي انقيّمت بيها كل السيارات الفعّالة ÷ أيام دوامه. ماكو سيارات = ماكو بيانات
+		if att == nil || att.Summary.Workdays == 0 {
+			return nil, "", nil
+		}
+		var cars, days int
+		if err := c.s.DB.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM fleet_vehicles WHERE active),
+			(SELECT count(*) FROM (SELECT r.day FROM fleet_ratings r JOIN fleet_vehicles v ON v.id = r.vehicle_id AND v.active
+				WHERE r.day >= $1::date AND r.day < $2::date AND r.day <= $3::date GROUP BY r.day
+				HAVING count(*) >= (SELECT count(*) FROM fleet_vehicles WHERE active)) x)`,
+			c.from.Format("2006-01-02"), c.to.Format("2006-01-02"), clock.Day(c.upto).Format("2006-01-02")).Scan(&cars, &days); err != nil {
+			return nil, "", err
+		}
+		if cars == 0 {
+			return nil, "", nil
+		}
+		if days > att.Summary.Workdays {
+			days = att.Summary.Workdays
+		}
+		return ratio(float64(days), float64(att.Summary.Workdays)), fmt.Sprintf("كل السيارات (%d) انقيّمت بـ%d يوم من %d", cars, days, att.Summary.Workdays), nil
 	case "daily_rating": // ت١٥
 		if att == nil || att.Summary.Workdays == 0 {
 			return nil, "", nil
