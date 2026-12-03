@@ -17,6 +17,7 @@ import (
 	"alamani/internal/apps/authz"
 	"alamani/internal/apps/bookings"
 	"alamani/internal/apps/customers"
+	"alamani/internal/apps/evaluation"
 	"alamani/internal/apps/files"
 	"alamani/internal/apps/finance"
 	"alamani/internal/apps/geo"
@@ -67,6 +68,7 @@ type App struct {
 	Projects   *projects.Service
 	Finance    *finance.Service
 	Payroll    *payroll.Service
+	Eval       *evaluation.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
@@ -88,6 +90,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Projects = projects.New(conn, app.Workflow, app.Engine, app.Files)
 	app.Finance = finance.New(conn, app.Workflow, app.Files)
 	app.Payroll = payroll.New(conn, app.Remote)
+	app.Eval = evaluation.New(conn, app.Engine)
 	app.Projects.Bookings = app.Bookings            // المشاريع ٥.١: خيارات الكادر من محرك الحجوزات
 	app.Bookings.ToProjects = app.Projects.Inbound  // المشاريع ٣.١: الحجز المحوّل يوصل لصندوقهم
 	app.Tools.ToPurchase = app.Purchasing.FromTools // المشتريات ٣.٩: «للشراء» من العُدد طلب مواد
@@ -122,6 +125,7 @@ func mount(rt *core.Router, app *App) {
 	projects.Mount(rt, app.Projects)
 	finance.Mount(rt, app.Finance)
 	payroll.Mount(rt, app.Payroll)
+	evaluation.Mount(rt, app.Eval)
 }
 
 func main() {
@@ -191,6 +195,12 @@ func main() {
 				log.Printf("finance: sweep: %v", err)
 			} else if n > 0 {
 				log.Printf("finance: آجل متأخر %d", n)
+			}
+			// التقييم (٥.٨): تذكير يومي بالسلبي والمشاكل اللي تنتظر التأكيد
+			if n, err := app.Eval.Sweep(context.Background()); err != nil {
+				log.Printf("evaluation: sweep: %v", err)
+			} else if n > 0 {
+				log.Printf("evaluation: تذكير تأكيد %d", n)
 			}
 			// الرواتب (٧.٣): مسودة كشف الشهر اللي فات بعد سكّة ساعات البيت
 			if made, err := app.Payroll.Sweep(context.Background()); err != nil {

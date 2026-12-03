@@ -55,6 +55,7 @@ import ProjectFollowup from './admin/ProjectFollowup'
 import FinanceAudit, { Credits, FinanceMonitor, Revenue } from './admin/Finance'
 import Payroll, { MySalary } from './admin/Payroll'
 import { MyTarget, PayrollTotals } from './admin/PayrollB'
+import { EvalConfirm, EvalMonitor, EvalTeam, MyEvaluation, StandardTimes } from './admin/Evaluation'
 import { ExpenseCheck, FinanceSettings, MyExpenses, MyPetty, NumberChecks, Petty, Vouchers } from './admin/FinanceB'
 import MyRemote from './pages/MyRemote'
 import Approvals from './pages/Approvals'
@@ -121,6 +122,11 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/payroll': Payroll,
   '/me/target': MyTarget,
   '/admin/payroll-totals': PayrollTotals,
+  '/me/evaluation': MyEvaluation,
+  '/admin/eval-team': EvalTeam,
+  '/admin/eval-confirm': EvalConfirm,
+  '/admin/eval-monitor': EvalMonitor,
+  '/admin/standard-times': StandardTimes,
   '/me/remote': MyRemote,
   '/me/approvals': Approvals,
 }
