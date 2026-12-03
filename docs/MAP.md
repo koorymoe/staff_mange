@@ -36,7 +36,7 @@
 | [services](#services) | كتالوج الخدمات: الإعدادات، بنود الأسعار بأنماطها الستة، الأسعار بتواريخ، وحاسبة السعر | `server/internal/apps/services/` | 3 | 3 | 1 |
 | [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
 | [stock](#stock) | المخزن: المنتجات والمواد، المواقع، الرصيد من الحركات، والحد الأدنى | `server/internal/apps/stock/` | 3 | 4 | 1 |
-| [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 2 | 0 |
+| [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 3 | 1 |
 | [tools](#tools) | العُدد: العدة القياسية، الجرد قبل الطلعة، النواقص، طلب الأداة، مخزن الأدوات، والعهدة | `server/internal/apps/tools/` | 10 | 3 | 3 |
 | [workflow](#workflow) | محرك الموافقات «يقرر / يرفع» | `server/internal/apps/workflow/` | 4 | 5 | 3 |
 
@@ -434,6 +434,11 @@
 |---|---|---|---|
 | `system.catalog` | يشوف كل أفعال النظام ووصفها (شاشة الصلاحيات) | بالصلاحية (بلا وحدة) | `GET /api/v1/system/catalog` |
 | `system.health` | فحص إن السيرفر شغال (عام: يحتاجه المراقب الخارجي) | عام (بلا دخول) | `GET /api/v1/system/health` |
+| `system.map` | خريطة النظام: كل تطبيق وشنو بيه (جداوله، صلاحياته، صفحاته، قواعده) وحالته | المالك بس | `GET /api/v1/system/map` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| خريطة النظام | `/admin/system-map` | `system.map` | `web/src/admin/SystemMap.tsx` |
 
 ## tools
 - **المجلد:** `server/internal/apps/tools/` — القواعد بـ`README.md`

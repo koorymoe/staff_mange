@@ -83,6 +83,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/standard-times', label: 'الأوقات القياسية', icon: '⏱️', section: 'admin', order: 73, action: 'evaluation.standard_times' },
   { path: '/admin/eval-results', label: 'التقييمات', icon: '📊', section: 'admin', order: 74, action: 'evaluation.view' },
   { path: '/admin/eval-weights', label: 'بنود التقييم', icon: '⚖️', section: 'admin', order: 75, action: 'evaluation.weights' },
+  { path: '/admin/system-map', label: 'خريطة النظام', icon: '🗺️', section: 'admin', order: 1, action: 'system.map' },
   { path: '/admin/customers', label: 'الزبائن', icon: '👥', section: 'admin', order: 30, action: 'customers.view' },
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
   { path: '/admin/services', label: 'الخدمات وأسعارها', icon: '🛠️', section: 'admin', order: 32, action: 'services.manage' },

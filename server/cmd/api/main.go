@@ -104,6 +104,7 @@ func build(conn *sql.DB, filesDir string) *App {
 // mount كل التطبيقات بمكان واحد — التطبيق الجديد ينضاف هنا بسطر.
 func mount(rt *core.Router, app *App) {
 	system.Mount(rt)
+	system.MountMap(rt)
 	accounts.Mount(rt, app.Accounts)
 	org.Mount(rt, app.Org)
 	authz.Mount(rt, app.Authz)
