@@ -112,6 +112,7 @@ type calc struct {
 	day1     string
 	dayEnd   string // آخر يوم (للتواريخ)
 	std      map[string]int
+	excluded map[string]map[string]bool // ت٢٤ الاعتراض المقبول: البند يطلع من شهر الموظف
 }
 
 func (s *Service) newCalc(ctx context.Context, m time.Time) (*calc, error) {
@@ -121,7 +122,23 @@ func (s *Service) newCalc(ctx context.Context, m time.Time) (*calc, error) {
 	if now := s.now(); now.Before(to) {
 		upto = now
 	}
-	c := &calc{s: s, m: m, from: from, to: to, upto: upto, day1: clock.Format(m), dayEnd: clock.Format(m.AddDate(0, 1, -1)), std: map[string]int{}}
+	c := &calc{s: s, m: m, from: from, to: to, upto: upto, day1: clock.Format(m), dayEnd: clock.Format(m.AddDate(0, 1, -1)), std: map[string]int{}, excluded: map[string]map[string]bool{}}
+	rows, err := s.DB.QueryContext(ctx, `SELECT account_id, item FROM eval_objections WHERE month = $1 AND status = 'accepted'`, m)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var a, it string
+		if err := rows.Scan(&a, &it); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if c.excluded[a] == nil {
+			c.excluded[a] = map[string]bool{}
+		}
+		c.excluded[a][it] = true
+	}
+	rows.Close()
 	st, err := s.StandardTimes(ctx)
 	if err != nil {
 		return nil, err
@@ -533,8 +550,15 @@ func (s *Service) weights(ctx context.Context, m time.Time) (map[string][]Item, 
 	return out, rows.Err()
 }
 
-// Compute (٠.١٣) تقييم كل الموظفين لشهر m — الحسبة الوحيدة.
+// Compute (٠.١٣) تقييم كل الموظفين لشهر m — الحسبة الوحيدة. الشهر المقفول يرجع من المخزون (ما ينحسب من جديد).
 func (s *Service) Compute(ctx context.Context, m time.Time) ([]Result, error) {
+	if rs, ok, err := s.snapshot(ctx, m); err != nil || ok {
+		return rs, err
+	}
+	return s.compute(ctx, m)
+}
+
+func (s *Service) compute(ctx context.Context, m time.Time) ([]Result, error) {
 	c, err := s.newCalc(ctx, m)
 	if err != nil {
 		return nil, err
@@ -640,12 +664,15 @@ func (c *calc) score(ctx context.Context, r *Result, ws []Item, targets map[stri
 		if it.Score, it.Evidence, err = c.item(ctx, it.Code, r.AccountID, att); err != nil {
 			return fmt.Errorf("%s/%s: %w", r.Name, it.Code, err)
 		}
+		if c.excluded[r.AccountID][it.Code] {
+			it.Score, it.Evidence = nil, "اعتراض مقبول — البند طلع من هالشهر"
+		}
 		r.Items = append(r.Items, it)
 	}
 	if !hasProjects { // ١ المشاريع لكل المجموعات — بس للي عنده مشروع
 		if v, ev, err := c.projectMoves(ctx, r.AccountID); err != nil {
 			return err
-		} else if v != nil {
+		} else if v != nil && !c.excluded[r.AccountID]["projects_all"] {
 			r.Items = append(r.Items, Item{Code: "projects_all", Label: ItemAr["projects_all"], Weight: ProjectsWeight, Score: v, Evidence: ev})
 		}
 	}

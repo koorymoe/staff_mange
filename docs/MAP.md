@@ -19,7 +19,7 @@
 | [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 4 | 3 | 5 |
 | [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 11 | 9 | 4 |
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
-| [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 9 | 7 | 8 |
+| [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
 | [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 11 |
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
@@ -142,13 +142,13 @@
 
 ## evaluation
 - **المجلد:** `server/internal/apps/evaluation/` — القواعد بـ`README.md`
-- **الجداول:** `eval_reports` · `eval_ratings` · `eval_tasks` · `eval_problems` · `eval_late_excuses` · `eval_extra_work` · `eval_standard_times` · `eval_weights` · `eval_members`
+- **الجداول:** `eval_reports` · `eval_ratings` · `eval_tasks` · `eval_problems` · `eval_late_excuses` · `eval_extra_work` · `eval_standard_times` · `eval_weights` · `eval_members` · `eval_months` · `eval_snapshots` · `eval_objections`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `evaluation.confirm` | يأكد التقييم السلبي لموظفين وحداته (أو يقبل مبرره) ويحكم بمشاكل الزملاء | بالصلاحية، بنطاق الوحدة | `GET /api/v1/evaluation/confirm`<br>`POST /api/v1/evaluation/confirm/problems/{id}`<br>`POST /api/v1/evaluation/confirm/ratings/{id}` |
+| `evaluation.confirm` | يأكد التقييم السلبي لموظفين وحداته (أو يقبل مبرره) ويحكم بمشاكل الزملاء | بالصلاحية، بنطاق الوحدة | `GET /api/v1/evaluation/confirm`<br>`POST /api/v1/evaluation/confirm/objections/{id}`<br>`POST /api/v1/evaluation/confirm/problems/{id}`<br>`POST /api/v1/evaluation/confirm/ratings/{id}` |
 | `evaluation.monitor` | المراقب: يقيّم أي موظف (نجوم بسبب) | بالصلاحية (بلا وحدة) | `GET /api/v1/evaluation/monitor/people`<br>`POST /api/v1/evaluation/monitor/ratings` |
-| `evaluation.my` | يقيّم كادر حجوزاته بعد الإنجاز، ويتابع مهامه وتقريره اليومي وعذر تأخيره، ويسجّل مشكلة | سجلاته هو | `GET /api/v1/me/evaluation`<br>`GET /api/v1/me/evaluation/people`<br>`GET /api/v1/me/evaluation/score`<br>`POST /api/v1/me/evaluation/bookings/{id}/rate`<br>`POST /api/v1/me/evaluation/excuses`<br>`POST /api/v1/me/evaluation/problems`<br>`POST /api/v1/me/evaluation/report`<br>`POST /api/v1/me/evaluation/tasks/{id}/claim` |
+| `evaluation.my` | يقيّم كادر حجوزاته بعد الإنجاز، ويتابع مهامه وتقريره اليومي وعذر تأخيره، ويسجّل مشكلة | سجلاته هو | `GET /api/v1/me/evaluation`<br>`GET /api/v1/me/evaluation/month`<br>`GET /api/v1/me/evaluation/objections`<br>`GET /api/v1/me/evaluation/people`<br>`GET /api/v1/me/evaluation/score`<br>`POST /api/v1/me/evaluation/bookings/{id}/rate`<br>`POST /api/v1/me/evaluation/excuses`<br>`POST /api/v1/me/evaluation/objections`<br>`POST /api/v1/me/evaluation/problems`<br>`POST /api/v1/me/evaluation/report`<br>`POST /api/v1/me/evaluation/tasks/{id}/claim` |
 | `evaluation.standard_times` | الأوقات القياسية للخدمات: يعدّلها أو يرجّعها للمتعلَّم | المالك بس | `GET /api/v1/evaluation/standard-times`<br>`PUT /api/v1/evaluation/standard-times/{service}` |
 | `evaluation.team` | يقيّم موظفين وحداته دورياً، ويكلّفهم بمهام ويأكدها، ويقيّم تقاريرهم، ويعطي شغل إضافي، ويحسم أعذار التأخير | بالصلاحية، بنطاق الوحدة | `GET /api/v1/evaluation/team/excuses`<br>`GET /api/v1/evaluation/team/people`<br>`GET /api/v1/evaluation/team/reports`<br>`GET /api/v1/evaluation/team/tasks`<br>`POST /api/v1/evaluation/team/excuses/{id}/decide`<br>`POST /api/v1/evaluation/team/extra`<br>`POST /api/v1/evaluation/team/ratings`<br>`POST /api/v1/evaluation/team/reports/{id}/rate`<br>`POST /api/v1/evaluation/team/tasks`<br>`POST /api/v1/evaluation/team/tasks/{id}/cancel`<br>`POST /api/v1/evaluation/team/tasks/{id}/confirm` |
 | `evaluation.view` | يشوف تقييمات موظفين وحداته بالتفصيل (كل بند وحسبته ودليله) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/evaluation/results` |

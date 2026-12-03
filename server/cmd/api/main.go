@@ -203,6 +203,12 @@ func main() {
 			} else if n > 0 {
 				log.Printf("evaluation: تذكير تأكيد %d", n)
 			}
+			// التقييم (٠.٦): الشهر اللي فات ينفتح للاعتراض، وبعد المهلة ينقفل
+			if op, lk, err := app.Eval.MonthSweep(context.Background()); err != nil {
+				log.Printf("evaluation: month: %v", err)
+			} else if op || lk {
+				log.Printf("evaluation: شهر — انفتح %v انقفل %v", op, lk)
+			}
 			// الرواتب (٧.٣): مسودة كشف الشهر اللي فات بعد سكّة ساعات البيت
 			if made, err := app.Payroll.Sweep(context.Background()); err != nil {
 				log.Printf("payroll: sweep: %v", err)

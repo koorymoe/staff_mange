@@ -13,6 +13,7 @@ type Report = { id: string; accountId: string; name: string; day: string; body: 
 type Excuse = { id: string; accountId: string; name: string; day: string; reason: string; status: string; note: string | null }
 type Rating = { id: string; subjectId: string; subject: string; rater: string; source: string; sourceAr: string; booking: string | null; stars: number; reason: string | null; status: string; note: string | null; at: string }
 type Problem = { id: string; partyA: string; aName: string; partyB: string; bName: string; by: string; description: string; status: string; atFault: string | null; note: string | null; at: string }
+type Objection = { id: string; month: string; name: string; itemAr: string; reason: string }
 type Std = { serviceId: string; name: string; learned: number | null; samples: number; override: number | null; reason: string | null; by: string | null; effective: number | null }
 
 const TASK: Record<string, [string, string]> = { open: ['مفتوحة', 'warn'], claimed: ['خلصها — تنتظر تأكيد', ''], done: ['انأكدت', 'ok'], cancelled: ['ملغية', ''] }
@@ -226,7 +227,7 @@ function TeamExtra({ people }: { people: Person[] }) {
 
 // «⚖️ تنتظر تأكيدك» (٠.٥ / ٠.١٢): السلبي ينحسب بس بعد تأكيدك، والمشكلة على الغلطان بس.
 export function EvalConfirm() {
-  const d = useLoad(() => api<{ ratings: Rating[]; problems: Problem[] }>('/evaluation/confirm'), [])
+  const d = useLoad(() => api<{ ratings: Rating[]; problems: Problem[]; objections: Objection[] }>('/evaluation/confirm'), [])
   const v = d.data
   return (
     <>
@@ -243,6 +244,14 @@ export function EvalConfirm() {
         ))}
         <h2>مشاكل زملاء ({v.problems.length})</h2>
         {v.problems.length === 0 ? <div className="card empty">ماكو 👌</div> : v.problems.map((p) => <ProblemCard key={p.id} p={p} onDone={d.reload} />)}
+        <h2>اعتراضات على التقييم الشهري ({v.objections.length})</h2>
+        {v.objections.length === 0 ? <div className="card empty">ماكو 👌</div> : v.objections.map((o) => (
+          <div key={o.id} className="card spread">
+            <span><b>{o.name}</b> — {o.itemAr} <span className="hint">({o.month})</span><div>{o.reason}</div></span>
+            <span className="row"><button className="btn primary sm" onClick={() => run(post('/evaluation/confirm/objections/' + o.id, { accept: true }), 'انقبل — البند طلع من شهره', d.reload)}>قبول</button>
+              <button className="btn sm" onClick={async () => { const n = await askInput('رفض الاعتراض', 'السبب'); if (n) run(post('/evaluation/confirm/objections/' + o.id, { accept: false, note: n }), 'انرفض', d.reload) }}>رفض</button></span>
+          </div>
+        ))}
       </div>}
     </>
   )

@@ -1,6 +1,6 @@
 # evaluation — التقييم
 
-**القواعد:** `docs/rules/EVALUATION.md` (معتمدة 12-03). **المرحلة أ**: البيانات الجديدة (القسم ٥) + التأكيد (٠.٥) + المشاكل (٠.١٢) + الشغل الإضافي (٠.١١). **المرحلة ب**: الحسبة (المجموعات والأوزان والبنود والملاحظات والدوام والفلوس). **ج)** الشهر والاعتراض. تعريف البنود اللي ملف دازاي ما حدد رقمها: `docs/DELEGATED.md` (ت١–ت٢٣) — **تنتظر مراجعته**.
+**القواعد:** `docs/rules/EVALUATION.md` (معتمدة 12-03). **المرحلة أ**: البيانات الجديدة (القسم ٥) + التأكيد (٠.٥) + المشاكل (٠.١٢) + الشغل الإضافي (٠.١١). **المرحلة ب**: الحسبة (المجموعات والأوزان والبنود والملاحظات والدوام والفلوس). **المرحلة ج**: الشهر والاعتراض والقفل. تعريف البنود اللي ملف دازاي ما حدد رقمها: `docs/DELEGATED.md` (ت١–ت٢٣) — **تنتظر مراجعته**.
 
 **قواعد ثابتة:** المالك **ما ينقيّم أبداً** (`evaluated`: موظف فعّال مو المالك) · ماكو غرامات · كل شي بالتدقيق · ماكو حذف (trigger).
 
@@ -32,14 +32,22 @@
 | ٠.٣ الترتيب | كل مجموعة ترتيبها وحدها |
 | ٠.٨ منو يشوف | `evaluation.my` تقييمه وترتيبه (بلا أسماء) · `evaluation.view` بالوحدة: موظفين وحداته (بنطاق عام = الكل) · المالك الكل |
 
+## المرحلة ج — الشهر (`month.go`، ترحيل 45)
+| القاعدة | شلون |
+|---|---|
+| ٠.٦ / ت٢٥ يفتح للاعتراض | `MonthSweep` (الفاحص) **أول يوم بالشهر**: الشهر اللي فات `eval_months = objections` ومهلته **نهاية اليوم الثالث**، وكل موظف يتبلّغ برقمه ورابط تقييمه |
+| ٠.٦ الاعتراض | الموظف يعترض **على أي بند بسبب، مرة لكل بند**، خلال المهلة بس (قبل نهاية الشهر وبعد المهلة 400). يوصل لصندوق «تنتظر تأكيدك» عند مدير إدارته (`evaluation.confirm` بنطاقه — مو هو نفسه) ويذكّره يومياً |
+| ت٢٤ المقبول | البند **يطلع من شهر الموظف** (مثل ماكو بيانات ← وزنه يتوزع). المرفوض بسبب. الموظف يتبلّغ |
+| ت٢٥ القفل | بعد المهلة **وبس إذا انحسمت كل الاعتراضات**: الحسبة كاملة تتخزن (`eval_snapshots` — JSON) والشهر `locked`. **المقفول يرجع من المخزون وما ينحسب من جديد** — أي بيانات جديدة ما تغيّره، وماكو اعتراض بعده (trigger) |
+
 ## الأفعال
 | الفعل | منو | المسار |
 |---|---|---|
 | `evaluation.my` (SelfOnly) | الموظف | `GET /api/v1/me/evaluation` · `POST …/bookings/{id}/rate` · `POST …/tasks/{id}/claim` · `POST …/report` · `POST …/excuses` · `GET …/people` · `POST …/problems` |
 | `evaluation.team` (بالوحدة) | المسؤول | `GET /api/v1/evaluation/team/people` · `POST …/team/ratings` · `GET/POST …/team/tasks` · `POST …/tasks/{id}/confirm\|cancel` · `GET …/team/reports` · `POST …/reports/{id}/rate` · `GET …/team/excuses` · `POST …/excuses/{id}/decide` · `POST …/team/extra` |
-| `evaluation.confirm` (بالوحدة) | مدير الإدارة/نائبه | `GET /api/v1/evaluation/confirm` · `POST …/confirm/ratings/{id} {confirm, note}` · `POST …/confirm/problems/{id} {atFault, note}` |
+| `evaluation.confirm` (بالوحدة) | مدير الإدارة/نائبه | `GET /api/v1/evaluation/confirm` (السلبي، المشاكل، الاعتراضات) · `POST …/confirm/ratings/{id} {confirm, note}` · `POST …/confirm/problems/{id} {atFault, note}` · `POST …/confirm/objections/{id} {accept, note}` |
 | `evaluation.monitor` (Unscoped) | المراقب | `GET /api/v1/evaluation/monitor/people` · `POST …/monitor/ratings` |
-| `evaluation.my` (ب) | الموظف | `GET /api/v1/me/evaluation/score?month=` |
+| `evaluation.my` (ب، ج) | الموظف | `GET /api/v1/me/evaluation/score?month=` · `GET …/month?month=` · `GET/POST …/objections` |
 | `evaluation.view` (بالوحدة) | المدير / «كل التقييمات» | `GET /api/v1/evaluation/results?month=` |
 | `evaluation.weights` (OwnerOnly) | المالك | `GET /api/v1/evaluation/weights?month=` · `POST …/weights/{group} {from, weights}` · `GET /api/v1/evaluation/members` · `PUT …/members/{account} {group}` |
 | `evaluation.standard_times` (OwnerOnly) | المالك | `GET /api/v1/evaluation/standard-times` · `PUT …/{service} {minutes, reason}` |

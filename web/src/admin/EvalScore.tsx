@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Loading, Modal, PageHead, today } from '../ui/kit'
+import { ErrorBox, Loading, Modal, PageHead, fmtDateTime, today } from '../ui/kit'
+import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
 
@@ -17,7 +18,7 @@ type WeightsView = { group: Group; from: string; items: Item[]; members: number 
 const color = (v: number | null) => (v == null ? '' : v >= 80 ? 'ok' : v >= 50 ? 'warn' : 'danger')
 
 // تفصيل التقييم: كل بند ينضغط ويطلع حسبته ودليله (٠.٨ / ٠.١٣ — نفس الرقم للكل).
-export function ScoreCard({ r }: { r: Result }) {
+export function ScoreCard({ r, onObject }: { r: Result; onObject?: (item: Item) => void }) {
   const shown = r.items.filter((i) => i.score != null)
   const w = shown.reduce((t, i) => t + i.weight, 0)
   return (
@@ -25,11 +26,11 @@ export function ScoreCard({ r }: { r: Result }) {
       <div className="spread"><span>{r.groupAr} {r.suggested && <span className="badge">مقترحة</span>}</span>
         {r.final != null ? <span><span className={'badge ' + color(r.final)} style={{ fontSize: 18 }}>{r.final}</span>{r.of > 0 && <span className="hint"> · الترتيب {r.rank} من {r.of}</span>}</span> : <span className="badge">ماكو بيانات</span>}</div>
       <table className="table">
-        <thead><tr><th>البند</th><th>الوزن</th><th>الدرجة</th><th>منين</th></tr></thead>
+        <thead><tr><th>البند</th><th>الوزن</th><th>الدرجة</th><th>منين</th>{onObject && <th />}</tr></thead>
         <tbody>{r.items.map((i) => <tr key={i.code} style={i.score == null ? { opacity: 0.55 } : undefined}>
           <td>{i.label}</td><td>{i.weight}{i.score != null && w !== 80 && <span className="hint"> ← {Math.round((i.weight * 800) / w) / 10}</span>}</td>
           <td>{i.score != null ? <span className={'badge ' + color(i.score)}>{i.score}</span> : <span className="hint">ماكو بيانات — وزنه يتوزع</span>}</td>
-          <td className="hint">{i.evidence}</td></tr>)}</tbody>
+          <td className="hint">{i.evidence}</td>{onObject && <td>{i.score != null && <button className="btn ghost sm" onClick={() => onObject(i)}>اعتراض</button>}</td>}</tr>)}</tbody>
       </table>
       <ol className="hint">
         <li>البنود: <b>{r.itemsScore ?? '—'}</b> × 80٪</li>
@@ -45,15 +46,33 @@ export function ScoreCard({ r }: { r: Result }) {
 }
 
 // «تقييمي» (٠.٨): بالتفصيل، وترتيبي بمجموعتي بلا أسماء.
+type MonthInfo = { month: string; status: string; deadline: string | null; lockedAt: string | null }
+type Objection = { id: string; month: string; item: string; itemAr: string; reason: string; status: string; note: string | null }
+const OBJ: Record<string, [string, string]> = { pending: ['ينتظر المدير', 'warn'], accepted: ['انقبل — البند طلع', 'ok'], rejected: ['انرفض', 'danger'] }
+
 export function MyScore() {
-  const [month, setMonth] = useState(today().slice(0, 7))
+  const q = new URLSearchParams(location.search).get('month')
+  const [month, setMonth] = useState(q ?? today().slice(0, 7))
   const d = useLoad(() => api<Result>('/me/evaluation/score?month=' + month), [month])
+  const mi = useLoad(() => api<MonthInfo>('/me/evaluation/month?month=' + month), [month])
+  const ob = useLoad(() => api<{ list: Objection[] }>('/me/evaluation/objections'), [])
+  const open = mi.data?.status === 'objections' && mi.data.deadline != null && new Date(mi.data.deadline) > new Date()
+  const object = async (i: Item) => {
+    const reason = await askInput('اعتراض على «' + i.label + '»', 'ليش؟ (مدير إدارتك يقرر)')
+    if (!reason) return
+    try { await post('/me/evaluation/objections', { month, item: i.code, reason }); toast('انرسل الاعتراض'); ob.reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  const mine = ob.data?.list.filter((o) => o.month === month) ?? []
   return (
     <>
       <PageHead title="تقييمي" sub="80٪ بنود + 20٪ ملاحظات بقواعد ثابتة، وبعدها الدوام والفلوس والشغل الإضافي. نفس الرقم اللي يشوفه مسؤولك." />
-      <input className="input" type="month" style={{ maxWidth: 180, marginBottom: 8 }} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="الشهر" />
+      <div className="row" style={{ marginBottom: 8 }}>
+        <input className="input" type="month" style={{ maxWidth: 180 }} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="الشهر" />
+        {mi.data && (mi.data.status === 'locked' ? <span className="badge ok">🔒 مقفول</span> : open ? <span className="badge warn">تگدر تعترض لحد {fmtDateTime(mi.data.deadline)}</span> : mi.data.status === 'open' ? <span className="badge">الشهر بعده شغال — الرقم يتغير</span> : <span className="badge">انتهت مهلة الاعتراض</span>)}
+      </div>
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : <div className="card"><ScoreCard r={d.data} /></div>}
+      {!d.data ? <Loading /> : <div className="card"><ScoreCard r={d.data} onObject={open ? object : undefined} /></div>}
+      {mine.length > 0 && <><h2>اعتراضاتي</h2><ul>{mine.map((o) => <li key={o.id}>{o.itemAr}: {o.reason} <span className={'badge ' + OBJ[o.status][1]}>{OBJ[o.status][0]}</span>{o.note && <span className="hint"> {o.note}</span>}</li>)}</ul></>}
     </>
   )
 }

@@ -778,8 +778,9 @@ type Problem struct {
 }
 
 type Queue struct {
-	Ratings  []Rating  `json:"ratings"`
-	Problems []Problem `json:"problems"`
+	Ratings    []Rating    `json:"ratings"`
+	Problems   []Problem   `json:"problems"`
+	Objections []Objection `json:"objections"` // ٠.٦
 }
 
 func (s *Service) ratings(ctx context.Context, where string, args ...any) ([]Rating, error) {
@@ -825,7 +826,7 @@ func (s *Service) problems(ctx context.Context, where string, args ...any) ([]Pr
 func (s *Service) ConfirmQueue(ctx context.Context, by core.Actor, sc core.Scope) (Queue, error) {
 	var q Queue
 	if sc.Empty() {
-		return Queue{Ratings: []Rating{}, Problems: []Problem{}}, nil
+		return Queue{Ratings: []Rating{}, Problems: []Problem{}, Objections: []Objection{}}, nil
 	}
 	args := []any{by.ID}
 	var err error
@@ -835,7 +836,10 @@ func (s *Service) ConfirmQueue(ctx context.Context, by core.Actor, sc core.Scope
 	args = []any{by.ID}
 	a := s.inScope(sc, "p.party_a", &args)
 	b := s.inScope(sc, "p.party_b", &args)
-	q.Problems, err = s.problems(ctx, `p.status = 'pending' AND $1 NOT IN (p.party_a, p.party_b) AND (`+a+` OR `+b+`)`, args...)
+	if q.Problems, err = s.problems(ctx, `p.status = 'pending' AND $1 NOT IN (p.party_a, p.party_b) AND (`+a+` OR `+b+`)`, args...); err != nil {
+		return q, err
+	}
+	q.Objections, err = s.PendingObjections(ctx, by, sc)
 	return q, err
 }
 
@@ -898,7 +902,7 @@ func (s *Service) Sweep(ctx context.Context) (int, error) {
 		if err != nil {
 			return sent, err
 		}
-		if n := len(q.Ratings) + len(q.Problems); n > 0 {
+		if n := len(q.Ratings) + len(q.Problems) + len(q.Objections); n > 0 {
 			key := "eval_confirm:" + clock.Format(s.today())
 			var done bool
 			if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM notifications WHERE account_id = $1 AND event_key = $2)`, id, key).Scan(&done); err != nil || done {
@@ -908,7 +912,7 @@ func (s *Service) Sweep(ctx context.Context) (int, error) {
 				continue // مرة باليوم
 			}
 			if err := s.tx(ctx, func(tx *sql.Tx) error {
-				return notify(ctx, tx, id, fmt.Sprintf("⚖️ %d تنتظر تأكيدك (تقييم سلبي أو مشكلة)", n), "/admin/eval-confirm", key)
+				return notify(ctx, tx, id, fmt.Sprintf("⚖️ %d تنتظر تأكيدك (تقييم سلبي، مشكلة، أو اعتراض)", n), "/admin/eval-confirm", key)
 			}); err != nil {
 				return sent, err
 			}

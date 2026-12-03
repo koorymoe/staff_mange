@@ -226,4 +226,31 @@ func Mount(rt *core.Router, s *Service) {
 			reply(w, s.SetMember(r.Context(), actor(r), r.PathValue("account"), in.Group), 200, ok)
 		}
 	})
+
+	// ── المرحلة ج: الشهر والاعتراض ──
+	rt.Handle("GET /api/v1/me/evaluation/month", ActMine, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.MonthInfo(r.Context(), r.URL.Query().Get("month"))
+		reply(w, err, 200, v)
+	})
+	rt.Handle("GET /api/v1/me/evaluation/objections", ActMine, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.MyObjections(r.Context(), actor(r))
+		list(w, err, v)
+	})
+	rt.Handle("POST /api/v1/me/evaluation/objections", ActMine, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Month  string `json:"month"`
+			Item   string `json:"item"`
+			Reason string `json:"reason"`
+		}
+		if decode(w, r, &in) {
+			id, err := s.Object(r.Context(), actor(r), in.Month, in.Item, in.Reason)
+			created(w, id, err)
+		}
+	})
+	rt.Handle("POST /api/v1/evaluation/confirm/objections/{id}", ActConfirm, func(w http.ResponseWriter, r *http.Request) {
+		var in decideIn
+		if decode(w, r, &in) {
+			reply(w, s.DecideObjection(r.Context(), actor(r), core.ScopeOf(r), r.PathValue("id"), in.Accept, in.Note), 200, ok)
+		}
+	})
 }
