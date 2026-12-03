@@ -1,0 +1,260 @@
+package gps_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	_ "alamani/internal/apps/bookings" // جدول الحجوزات (ربط حجز التنصيب)
+	_ "alamani/internal/apps/customers"
+	"alamani/internal/apps/gps"
+	"alamani/internal/apps/notifications"
+	"alamani/internal/apptest"
+	"alamani/internal/core"
+	"alamani/internal/platform/clock"
+)
+
+func TestGPS(t *testing.T) {
+	now := time.Now()
+	var svc *gps.Service
+	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) {
+		notifications.Mount(rt, notifications.NewService(e.DB))
+		svc = gps.New(e.DB)
+		svc.Now = func() time.Time { return now }
+		gps.Mount(rt, svc)
+	})
+	O, ctx := e.Owner, context.Background()
+	today := clock.Day(now)
+	day := func(off int) string { return clock.Format(today.AddDate(0, 0, off)) }
+
+	role := func(code string, acts ...string) string {
+		return e.Must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": code, "nameAr": "دور " + code, "actions": acts})["id"].(string)
+	}
+	grant := func(acc, roleID string) {
+		e.Must(O, 201, "POST", "/api/v1/authz/grants", map[string]any{"accountId": acc, "roleId": roleID, "scope": "global", "startDate": day(0), "reason": "اختبار الـGPS"})
+	}
+	seller, sellerTok := e.Staff("seller", "بياع")
+	admin, adminTok := e.Staff("gpsadmin", "مسؤول الجي بي اس")
+	qual, qualTok := e.Staff("qual", "مهندس الجودة")
+	_, nobodyTok := e.Staff("nobody", "موظف بلا صلاحية")
+	grant(seller, role("gps_sell", "gps.request"))
+	grant(admin, role("gps_adm", "gps.manage", "gps.request"))
+	grant(qual, role("gps_q", "gps.followup"))
+
+	var cust, cust2 string
+	if err := e.DB.QueryRow(`INSERT INTO customers (kind, name, phone) VALUES ('person', 'أحمد علي حسين كاظم', '07701112233') RETURNING id`).Scan(&cust); err != nil {
+		t.Fatal(err)
+	}
+	e.DB.QueryRow(`INSERT INTO customers (kind, name, phone) VALUES ('person', 'زيد علي حسين كاظم', '07701112244') RETURNING id`).Scan(&cust2)
+
+	// ── ٦ الصلاحيات: بلاها = 404 ──
+	e.Expect(nobodyTok, 404, "POST", "/api/v1/gps/requests/devices", map[string]any{"customerId": cust, "kind": "device_sim", "plan": "y1"}, "TestRule_6_NoPermission404")
+	e.Expect(sellerTok, 404, "GET", "/api/v1/gps/devices", nil, "TestRule_6_SellerNotManager")
+	e.Expect(adminTok, 404, "POST", "/api/v1/gps/prices", map[string]any{"plan": "y1", "amount": 1, "validFrom": day(0), "reason": "سعر"}, "TestRule_6_PricesNotForManager")
+
+	// ── ٣.١ الأسعار بتاريخ سريان ──
+	price := func(want int, plan string, amount int64, from, why string) {
+		t.Helper()
+		e.Expect(O, want, "POST", "/api/v1/gps/prices", map[string]any{"plan": plan, "amount": amount, "validFrom": from, "reason": "سعر الموسم"}, why)
+	}
+	price(400, "y1", 150000, day(-1), "TestRule_3_1_NoBackdatedPrice")
+	price(201, "y1", 150000, day(0), "سعر السنوي")
+	price(400, "y1", 160000, day(0), "TestRule_3_1_NoOverlap (نفس اليوم)")
+	price(201, "y1", 170000, day(30), "سعر جديد بعد شهر")
+	ps := e.Must(sellerTok, 200, "GET", "/api/v1/gps/prices", nil)["list"].([]any)
+	if len(ps) != 2 || ps[1].(map[string]any)["validTo"] == nil {
+		t.Errorf("TestRule_3_1_NewClosesOld: %v", ps)
+	}
+	if _, err := e.DB.Exec(`UPDATE gps_prices SET amount = 1`); err == nil {
+		t.Error("TestRule_3_1_PriceImmutable")
+	}
+
+	// ── ٢.١ البيع باسم اللي سجّله ──
+	reqDev := func(tok string, want int, body map[string]any, why string) string {
+		t.Helper()
+		code, out := e.Call(tok, "POST", "/api/v1/gps/requests/devices", body)
+		if code != want {
+			t.Fatalf("%s: %d %v", why, code, out)
+		}
+		id, _ := out["id"].(string)
+		return id
+	}
+	reqDev(sellerTok, 400, map[string]any{"customerId": "00000000-0000-0000-0000-000000000000", "kind": "device_sim", "plan": "y1"}, "زبون مو موجود")
+	reqDev(sellerTok, 400, map[string]any{"customerId": cust, "kind": "x", "plan": "y1"}, "نوع شراء غلط")
+	reqDev(sellerTok, 400, map[string]any{"customerId": cust, "kind": "device_sim", "plan": "y1", "soldBy": admin}, "TestRule_2_1_NoPickingSeller (حقل البايع مرفوض)")
+	d1 := reqDev(sellerTok, 201, map[string]any{"customerId": cust, "kind": "device_sim", "plan": "y1"}, "بيع")
+	d2 := reqDev(sellerTok, 201, map[string]any{"customerId": cust2, "kind": "device_sim", "plan": "m3"}, "بيع ثاني")
+	d3 := reqDev(sellerTok, 201, map[string]any{"customerId": cust2, "kind": "device_only", "plan": "m6"}, "جهاز بس")
+	var soldBy string
+	e.DB.QueryRow(`SELECT sold_by FROM gps_devices WHERE id = $1`, d1).Scan(&soldBy)
+	if soldBy != seller {
+		t.Errorf("TestRule_2_1_SoldByRequester: %s", soldBy)
+	}
+	var n int
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND title LIKE 'طلب جهاز GPS%'`, admin).Scan(&n)
+	if n != 3 {
+		t.Errorf("المسؤول يتبلّغ بالطلب: %d", n)
+	}
+
+	// ── ٤.٣ الشرائح ──
+	sim := func(num string) string {
+		return e.Must(adminTok, 201, "POST", "/api/v1/gps/sims", map[string]any{"number": num, "operator": "zain"})["id"].(string)
+	}
+	s1, s2 := sim("07801000001"), sim("07801000002")
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/sims", map[string]any{"number": "07801000001", "operator": "zain"}, "رقم مكرر")
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/sims", map[string]any{"number": "123", "operator": "zain"}, "رقم غلط")
+
+	// ── ٢.٢ فحص ← تفعيل ← تسليم ──
+	adv := func(id string, want int, body map[string]any, why string) {
+		t.Helper()
+		e.Expect(adminTok, want, "POST", "/api/v1/gps/devices/"+id+"/advance", body, why)
+	}
+	adv(d1, 400, map[string]any{"to": "activated", "deviceNo": "IMEI-1", "simId": s1}, "TestRule_2_2_StepsInOrder (تفعيل قبل الفحص)")
+	adv(d1, 200, map[string]any{"to": "checked"}, "فحص")
+	adv(d1, 400, map[string]any{"to": "activated", "simId": s1}, "التفعيل بلا رقم جهاز")
+	adv(d1, 400, map[string]any{"to": "activated", "deviceNo": "IMEI-1"}, "جهاز ويا شريحة بلا شريحة")
+	adv(d1, 200, map[string]any{"to": "activated", "deviceNo": "IMEI-1", "simId": s1}, "تفعيل")
+	adv(d2, 200, map[string]any{"to": "checked"}, "فحص الثاني")
+	adv(d2, 400, map[string]any{"to": "activated", "deviceNo": "IMEI-2", "simId": s1}, "TestRule_2_3_SimAvailableOnly (مستعملة)")
+	adv(d2, 400, map[string]any{"to": "activated", "deviceNo": "imei-1 ", "simId": s2}, "رقم جهاز مكرر")
+	adv(d2, 200, map[string]any{"to": "activated", "deviceNo": "IMEI-2", "simId": s2}, "تفعيل الثاني")
+	adv(d1, 200, map[string]any{"to": "delivered"}, "تسليم")
+	d, _ := svc.DeviceByID(ctx, d1)
+	if d.SubStart == nil || !d.SubStart.Equal(today) || !d.SubEnd.Equal(today.AddDate(0, 0, 365)) {
+		t.Errorf("TestRule_2_2_SubscriptionFromDelivery: %v %v", d.SubStart, d.SubEnd)
+	}
+	// الإلغاء: الشريحة ترجع متوفرة، والمسلّم ما ينلغي
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/devices/"+d1+"/cancel", map[string]any{"reason": "غلط"}, "المسلّم ما ينلغي")
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/devices/"+d2+"/cancel", map[string]any{}, "إلغاء بلا سبب")
+	e.Must(adminTok, 200, "POST", "/api/v1/gps/devices/"+d2+"/cancel", map[string]any{"reason": "الزبون تراجع"})
+	var st string
+	e.DB.QueryRow(`SELECT status FROM gps_sims WHERE id = $1`, s2).Scan(&st)
+	if st != "available" {
+		t.Errorf("TestRule_2_3_CancelFreesSim: %s", st)
+	}
+	adv(d3, 200, map[string]any{"to": "checked"}, "")
+	adv(d3, 200, map[string]any{"to": "activated", "deviceNo": "IMEI-3"}, "جهاز بس بلا شريحة")
+	adv(d3, 200, map[string]any{"to": "delivered"}, "")
+
+	// ── ٣.٢–٣.٣ التجديد ──
+	renew := func(tok string, want int, dev, plan, why string) string {
+		t.Helper()
+		code, out := e.Call(tok, "POST", "/api/v1/gps/requests/renewals", map[string]any{"deviceId": dev, "plan": plan})
+		if code != want {
+			t.Fatalf("%s: %d %v", why, code, out)
+		}
+		id, _ := out["id"].(string)
+		return id
+	}
+	renew(sellerTok, 400, d2, "y1", "تجديد جهاز ملغي")
+	r1 := renew(sellerTok, 201, d1, "m6", "تجديد")
+	renew(sellerTok, 400, d1, "y1", "TestRule_3_2_OneOpenRenewal")
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/renewals/"+r1+"/decide", map[string]any{"approve": true}, "TestRule_3_2_NeedsPrice (ماكو سعر 6 أشهر)")
+	price(201, "m6", 90000, day(0), "سعر 6 أشهر")
+	e.Must(adminTok, 200, "POST", "/api/v1/gps/renewals/"+r1+"/decide", map[string]any{"approve": true})
+	d, _ = svc.DeviceByID(ctx, d1)
+	if want := today.AddDate(0, 0, 365+180); !d.SubEnd.Equal(want) || d.Plan != "m6" {
+		t.Errorf("TestRule_3_2_ExtendsFromLaterEnd: %v (المتوقع %v)", d.SubEnd, want)
+	}
+	var paid int64
+	e.DB.QueryRow(`SELECT price FROM gps_renewals WHERE id = $1`, r1).Scan(&paid)
+	if paid != 90000 {
+		t.Errorf("TestRule_3_3_PriceFixedAtApproval: %d", paid)
+	}
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/renewals/"+r1+"/decide", map[string]any{"approve": false, "reason": "غلط"}, "محسوم")
+	r2 := renew(sellerTok, 201, d1, "m3", "تجديد ثاني")
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/renewals/"+r2+"/decide", map[string]any{"approve": false}, "رفض بلا سبب")
+	e.Must(adminTok, 200, "POST", "/api/v1/gps/renewals/"+r2+"/decide", map[string]any{"approve": false, "reason": "الزبون ما دفع"})
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND title LIKE 'ان%تجديد%'`, seller).Scan(&n)
+	if n != 2 {
+		t.Errorf("البايع يتبلّغ بالقرار: %d", n)
+	}
+	if m := e.Must(sellerTok, 200, "GET", "/api/v1/gps/requests/mine", nil); len(m["devices"].([]any)) != 3 || len(m["renewals"].([]any)) != 2 {
+		t.Errorf("طلباتي: %v", m)
+	}
+	if l := e.Must(sellerTok, 200, "GET", "/api/v1/gps/requests/lookup?q=07701112233", nil)["list"].([]any); len(l) != 1 {
+		t.Errorf("البحث بهاتف الزبون: %v", l)
+	}
+
+	// ── ٥ الصيانة ──
+	mt := e.Must(sellerTok, 201, "POST", "/api/v1/gps/requests/maintenance", map[string]any{"deviceId": d1, "description": "الجهاز ما يرسل موقع"})["id"].(string)
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/maintenance/"+mt, map[string]any{"status": "done"}, "تم بلا شرح")
+	e.Must(adminTok, 200, "POST", "/api/v1/gps/maintenance/"+mt, map[string]any{"status": "in_progress"})
+	e.Must(adminTok, 200, "POST", "/api/v1/gps/maintenance/"+mt, map[string]any{"status": "done", "note": "بدلنا الهوائي"})
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/maintenance/"+mt, map[string]any{"status": "in_progress"}, "المنجزة ما ترجع")
+
+	// ── ٤ متابعة المنتهي: 40 يوم سماح ← اتصال ← رفض ← 40 يوم ← حرق ──
+	// d1 (ويا شريحة s1) ينتهي قبل 10 أيام، وd3 (بلا شريحة) قبل 45 يوم
+	tx, _ := e.DB.Begin()
+	tx.Exec(`SET LOCAL session_replication_role = replica`)
+	tx.Exec(`UPDATE gps_devices SET sub_start = $2, sub_end = $3 WHERE id = $1`, d1, today.AddDate(-1, 0, -10), today.AddDate(0, 0, -10))
+	tx.Exec(`UPDATE gps_devices SET sub_start = $2, sub_end = $3 WHERE id = $1`, d3, today.AddDate(0, -8, 0), today.AddDate(0, 0, -45))
+	tx.Commit()
+	stages := func() map[string]map[string]any {
+		out := map[string]map[string]any{}
+		for _, x := range e.Must(qualTok, 200, "GET", "/api/v1/gps/followup?stage=all", nil)["list"].([]any) {
+			out[x.(map[string]any)["id"].(string)] = x.(map[string]any)
+		}
+		return out
+	}
+	sg := stages()
+	if sg[d1]["stage"] != "grace" || sg[d1]["nextIn"].(float64) != 30 || sg[d3]["stage"] != "call_due" {
+		t.Errorf("TestRule_4_1_GraceThenCallDue: %v / %v", sg[d1], sg[d3])
+	}
+	if r, err := svc.Sweep(ctx); err != nil || r.CallDue != 1 || r.BurnDue != 0 {
+		t.Errorf("TestRule_4_4_SweepCallDue: %v %v", r, err)
+	}
+	svc.Sweep(ctx)
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND title LIKE 'اشتراك%اتصل بيه'`, qual).Scan(&n)
+	if n != 1 {
+		t.Errorf("TestRule_4_4_NotifyOnce: %d", n)
+	}
+	e.Expect(qualTok, 400, "POST", "/api/v1/gps/followup/"+d1, map[string]any{"outcome": "maybe"}, "نتيجة غلط")
+	e.Expect(adminTok, 404, "POST", "/api/v1/gps/followup/"+d1, map[string]any{"outcome": "refused"}, "الاتصال للجودة")
+	e.Must(qualTok, 201, "POST", "/api/v1/gps/followup/"+d1, map[string]any{"outcome": "refused", "note": "ما يحتاجه"})
+	e.Must(qualTok, 201, "POST", "/api/v1/gps/followup/"+d3, map[string]any{"outcome": "refused"})
+	sg = stages()
+	if sg[d1]["stage"] != "waiting" || sg[d1]["nextIn"].(float64) != 40 || sg[d3]["stage"] != "resolved" {
+		t.Errorf("TestRule_4_2_RefusedWaits (والجهاز بلا شريحة محسوم): %v / %v", sg[d1]["stage"], sg[d3]["stage"])
+	}
+	e.Expect(adminTok, 400, "POST", "/api/v1/gps/sims/"+s1+"/burn", nil, "TestRule_4_2_NoEarlyBurn")
+	now = now.AddDate(0, 0, 40)
+	if r, _ := svc.Sweep(ctx); r.BurnDue != 1 {
+		t.Errorf("TestRule_4_2_BurnDueAfter40: %v", r)
+	}
+	e.DB.QueryRow(`SELECT status FROM gps_sims WHERE id = $1`, s1).Scan(&st)
+	if st != "needs_burn" {
+		t.Errorf("TestRule_4_3_NeedsBurn: %s", st)
+	}
+	e.Must(adminTok, 200, "POST", "/api/v1/gps/sims/"+s1+"/burn", nil)
+	if _, err := e.DB.Exec(`UPDATE gps_sims SET status = 'available' WHERE id = $1`, s1); err == nil {
+		t.Error("TestRule_4_3_BurnedFinal")
+	}
+	if sg = stages(); sg[d1]["stage"] != "resolved" {
+		t.Errorf("المحروقة = محسوم: %v", sg[d1]["stage"])
+	}
+
+	// تجديد المنتهي (d3 منتهي من 85 يوم): يبدي من اليوم مو من النهاية القديمة، وبسعر اليوم (السعر الجديد بعد شهر)
+	r3 := renew(sellerTok, 201, d3, "y1", "تجديد المنتهي")
+	e.Must(adminTok, 200, "POST", "/api/v1/gps/renewals/"+r3+"/decide", map[string]any{"approve": true})
+	d, _ = svc.DeviceByID(ctx, d3)
+	if want := clock.Day(now).AddDate(0, 0, 365); !d.SubEnd.Equal(want) {
+		t.Errorf("TestRule_3_2_ExpiredRenewsFromToday: %v (المتوقع %v)", d.SubEnd, want)
+	}
+	e.DB.QueryRow(`SELECT price FROM gps_renewals WHERE id = $1`, r3).Scan(&paid)
+	if paid != 170000 {
+		t.Errorf("TestRule_3_1_PriceByDate (سعر يوم الموافقة): %d", paid)
+	}
+
+	// ── ماكو حذف ──
+	for _, q := range []string{`DELETE FROM gps_devices`, `DELETE FROM gps_sims`, `DELETE FROM gps_prices`, `UPDATE gps_followups SET note = 'x'`, `DELETE FROM gps_renewals`} {
+		if _, err := e.DB.Exec(q); err == nil {
+			t.Errorf("TestRule_NoDelete: %s", q)
+		}
+	}
+	var audits int
+	e.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE action LIKE 'gps.%'`).Scan(&audits)
+	if audits < 15 {
+		t.Errorf("كل تغيير ينسجل: %d", audits)
+	}
+}

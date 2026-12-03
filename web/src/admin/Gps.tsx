@@ -1,0 +1,462 @@
+import { useEffect, useState } from 'react'
+import { api, post, errMsg } from '../lib/api'
+import { useLoad } from '../lib/useLoad'
+import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, today } from '../ui/kit'
+import { askConfirm, askInput } from '../ui/dialogs'
+import { toast } from '../ui/toast'
+import { money } from './Finance'
+
+// اشتراكات الـGPS (`docs/rules/GPS.md` — مسودة، ت٣٣).
+
+type Device = {
+  id: string; code: string; customerId: string; customer: string; phone: string; booking: string | null; kind: string; plan: string; planAr: string
+  soldBy: string; note: string | null; status: string; statusAr: string; deviceNo: string | null; sim: string | null
+  subStart: string | null; subEnd: string | null; daysLeft: number | null; createdAt: string
+}
+type Renewal = { id: string; deviceId: string; device: string; customer: string; plan: string; planAr: string; requestedBy: string; note: string | null; status: string; price: number | null; currentEnd: string | null; newEnd: string | null; reason: string | null; createdAt: string }
+type Maint = { id: string; device: string; customer: string; phone: string; description: string; status: string; note: string | null; requestedBy: string; createdAt: string; doneAt: string | null }
+type Sim = { id: string; number: string; iccid: string | null; operator: string; status: string; device: string | null; customer: string | null; assignedAt: string | null }
+type Expired = Device & { daysSince: number; lastOutcome: string | null; calls: number; simStatus: string | null; stage: string; stageAr: string; nextIn: number | null }
+type Price = { id: string; plan: string; planAr: string; amount: number; validFrom: string; validTo: string | null; reason: string }
+
+const PLANS: [string, string][] = [['m3', '3 أشهر'], ['m6', '6 أشهر'], ['y1', 'سنوي']]
+const SIM_AR: Record<string, [string, string]> = { available: ['متوفرة', 'ok'], in_use: ['مستعملة', ''], needs_burn: ['تحتاج حرق', 'danger'], burned: ['محروقة', 'warn'] }
+const REQ_AR: Record<string, [string, string]> = { pending: ['ينتظر', 'warn'], approved: ['انوافق', 'ok'], rejected: ['انرفض', 'danger'], in_progress: ['قيد العمل', 'warn'], done: ['تم', 'ok'] }
+const OUTCOMES: [string, string][] = [['will_renew', 'راح يجدد'], ['will_move', 'راح يحرّك'], ['refused', 'ما يريد يجدد'], ['no_answer', 'ما رد']]
+
+const left = (d: Device) => d.daysLeft == null ? '—' : d.daysLeft < 0 ? <span className="badge danger">منتهي من {-d.daysLeft} يوم</span> : d.daysLeft <= 14 ? <span className="badge warn">باقي {d.daysLeft} يوم</span> : <span>باقي {d.daysLeft} يوم</span>
+
+function Tabs({ tabs, tab, setTab }: { tabs: [string, string][]; tab: string; setTab: (t: string) => void }) {
+  return <div className="row" role="tablist" style={{ marginBottom: 8 }}>{tabs.map(([k, v]) => <button key={k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>)}</div>
+}
+
+// ═══ «طلبات الـGPS مالتي» — أي موظف بالصلاحية: يسجّل بيع/تجديد/صيانة باسمه ═══
+export function MyGps() {
+  const d = useLoad(() => api<{ devices: Device[]; renewals: Renewal[]; maintenance: Maint[] }>('/gps/requests/mine'), [])
+  const prices = useLoad(() => api<{ list: Price[] }>('/gps/prices'), [])
+  const [form, setForm] = useState<'' | 'device' | 'renewal' | 'maintenance'>('')
+  const cur = (prices.data?.list ?? []).filter((p) => new Date(p.validFrom) <= new Date() && (!p.validTo || new Date(p.validTo) >= new Date(today())))
+  return (
+    <>
+      <PageHead title="طلبات الـGPS مالتي" sub="البيع والتجديد والصيانة تنسجل باسمك، ومسؤول الـGPS يكمّلها.">
+        <button className="btn primary" onClick={() => setForm('device')}>+ بيع جهاز</button>
+        <button className="btn" onClick={() => setForm('renewal')}>تجديد</button>
+        <button className="btn" onClick={() => setForm('maintenance')}>صيانة</button>
+      </PageHead>
+      {cur.length > 0 && <div className="hint" style={{ marginBottom: 8 }}>الأسعار اليوم: {cur.map((p) => p.planAr + ' ' + money(p.amount)).join(' · ')}</div>}
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : <>
+        <h2>الأجهزة اللي بعتها</h2>
+        {d.data.devices.length === 0 ? <div className="card empty">ماكو</div> : <DeviceTable list={d.data.devices} />}
+        <h2>طلبات التجديد</h2>
+        {d.data.renewals.length === 0 ? <div className="card empty">ماكو</div> : <RenewalTable list={d.data.renewals} />}
+        <h2>طلبات الصيانة</h2>
+        {d.data.maintenance.length === 0 ? <div className="card empty">ماكو</div> : <MaintTable list={d.data.maintenance} />}
+      </>}
+      {form === 'device' && <DeviceForm onClose={() => setForm('')} onDone={d.reload} />}
+      {(form === 'renewal' || form === 'maintenance') && <OnDeviceForm kind={form} onClose={() => setForm('')} onDone={d.reload} />}
+    </>
+  )
+}
+
+function DeviceForm({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const [q, setQ] = useState('')
+  const [found, setFound] = useState<{ id: string; label: string }[]>([])
+  const [cust, setCust] = useState<{ id: string; label: string } | null>(null)
+  const [f, setF] = useState({ kind: 'device_sim', plan: 'y1', bookingCode: '', note: '' })
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    if (q.trim().length < 3) return
+    const t = setTimeout(() => api<{ id: string; label: string }[]>('/me/complaints/customers?q=' + encodeURIComponent(q)).then(setFound).catch(() => setFound([])), 300)
+    return () => clearTimeout(t)
+  }, [q])
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!cust) return setErr('اختار الزبون (إذا جديد سجّله بالزبائن أول)')
+    try {
+      await post('/gps/requests/devices', { customerId: cust.id, ...f })
+      toast('انسجل — وصل لمسؤول الـGPS')
+      onDone()
+      onClose()
+    } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title="بيع جهاز GPS" onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        {cust ? <div className="row"><b>{cust.label}</b><button type="button" className="btn sm" onClick={() => setCust(null)}>تغيير</button></div> : (
+          <Field label="الزبون" hint="ابحث بالاسم أو الكود أو الهاتف">
+            <input className="input" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+            {q.trim().length >= 3 && found.map((o) => <button key={o.id} type="button" className="btn ghost sm" onClick={() => setCust(o)}>{o.label}</button>)}
+          </Field>
+        )}
+        <div className="grid2">
+          <Field label="الشراء"><select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="device_sim">جهاز ويا شريحة</option><option value="device_only">جهاز بس</option></select></Field>
+          <Field label="الاشتراك"><select className="input" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })}>{PLANS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+        </div>
+        <Field label="رقم حجز التنصيب (اختياري)"><input className="input" dir="ltr" value={f.bookingCode} onChange={(e) => setF({ ...f, bookingCode: e.target.value })} /></Field>
+        <Field label="ملاحظة (اختياري)"><textarea className="input" rows={2} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">تسجيل</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function OnDeviceForm({ kind, onClose, onDone }: { kind: 'renewal' | 'maintenance'; onClose: () => void; onDone: () => void }) {
+  const [q, setQ] = useState('')
+  const [found, setFound] = useState<Device[]>([])
+  const [dev, setDev] = useState<Device | null>(null)
+  const [plan, setPlan] = useState('y1')
+  const [text, setText] = useState('')
+  const [err, setErr] = useState('')
+  useEffect(() => {
+    if (q.trim().length < 4) return
+    const t = setTimeout(() => api<{ list: Device[] }>('/gps/requests/lookup?q=' + encodeURIComponent(q.trim())).then((r) => setFound(r.list)).catch(() => setFound([])), 300)
+    return () => clearTimeout(t)
+  }, [q])
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!dev) return setErr('اختار الجهاز')
+    try {
+      if (kind === 'renewal') await post('/gps/requests/renewals', { deviceId: dev.id, plan, note: text })
+      else await post('/gps/requests/maintenance', { deviceId: dev.id, description: text })
+      toast('انسجل — وصل لمسؤول الـGPS')
+      onDone()
+      onClose()
+    } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title={kind === 'renewal' ? 'تجديد اشتراك' : 'صيانة جهاز'} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        {dev ? <div className="row"><b>{dev.code} — {dev.customer}</b> <span className="hint">ينتهي {fmtDate(dev.subEnd)}</span><button type="button" className="btn sm" onClick={() => setDev(null)}>تغيير</button></div> : (
+          <Field label="الجهاز" hint="هاتف الزبون بالضبط، أو كود الجهاز (GPS-00001)، أو رقمه">
+            <input className="input" dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+            {found.map((o) => <button key={o.id} type="button" className="btn ghost sm" onClick={() => setDev(o)}>{o.code} — {o.customer} ({o.planAr})</button>)}
+          </Field>
+        )}
+        {kind === 'renewal' && <Field label="الاشتراك"><select className="input" value={plan} onChange={(e) => setPlan(e.target.value)}>{PLANS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>}
+        <Field label={kind === 'renewal' ? 'ملاحظة (اختياري)' : 'شنو المشكلة'}><textarea className="input" rows={3} value={text} onChange={(e) => setText(e.target.value)} /></Field>
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">تسجيل</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function DeviceTable({ list, actions }: { list: Device[]; actions?: (d: Device) => React.ReactNode }) {
+  return (
+    <div className="table-wrap"><table className="table">
+      <thead><tr><th>الجهاز</th><th>الزبون</th><th>الاشتراك</th><th>الحالة</th><th>رقم الجهاز / الشريحة</th><th>ينتهي</th><th>البايع</th>{actions && <th></th>}</tr></thead>
+      <tbody>{list.map((d) => (
+        <tr key={d.id}>
+          <td><code>{d.code}</code>{d.booking && <div className="hint">{d.booking}</div>}</td>
+          <td>{d.customer}<div className="hint" dir="ltr">{d.phone}</div></td>
+          <td>{d.planAr}<div className="hint">{d.kind === 'device_sim' ? 'ويا شريحة' : 'جهاز بس'}</div></td>
+          <td><span className={'badge ' + (d.status === 'delivered' ? 'ok' : d.status === 'cancelled' ? 'danger' : 'warn')}>{d.statusAr}</span></td>
+          <td dir="ltr">{d.deviceNo ?? '—'}{d.sim && <div className="hint">{d.sim}</div>}</td>
+          <td>{d.subEnd ? <>{fmtDate(d.subEnd)}<div>{left(d)}</div></> : '—'}</td>
+          <td>{d.soldBy}</td>
+          {actions && <td>{actions(d)}</td>}
+        </tr>
+      ))}</tbody>
+    </table></div>
+  )
+}
+
+function RenewalTable({ list, actions }: { list: Renewal[]; actions?: (r: Renewal) => React.ReactNode }) {
+  return (
+    <div className="table-wrap"><table className="table">
+      <thead><tr><th>الجهاز</th><th>الزبون</th><th>الاشتراك</th><th>منو طلب</th><th>الحالة</th><th>ينتهي هسه</th><th>بعد التجديد</th><th>السعر</th>{actions && <th></th>}</tr></thead>
+      <tbody>{list.map((r) => (
+        <tr key={r.id}>
+          <td><code>{r.device}</code></td><td>{r.customer}</td><td>{r.planAr}</td><td>{r.requestedBy}{r.note && <div className="hint">{r.note}</div>}</td>
+          <td><span className={'badge ' + REQ_AR[r.status][1]}>{REQ_AR[r.status][0]}</span>{r.reason && <div className="hint">{r.reason}</div>}</td>
+          <td>{fmtDate(r.currentEnd)}</td><td>{fmtDate(r.newEnd)}</td><td>{money(r.price)}</td>
+          {actions && <td>{actions(r)}</td>}
+        </tr>
+      ))}</tbody>
+    </table></div>
+  )
+}
+
+function MaintTable({ list, actions }: { list: Maint[]; actions?: (m: Maint) => React.ReactNode }) {
+  return (
+    <div className="table-wrap"><table className="table">
+      <thead><tr><th>الجهاز</th><th>الزبون</th><th>المشكلة</th><th>منو طلب</th><th>الحالة</th><th>انسجلت</th>{actions && <th></th>}</tr></thead>
+      <tbody>{list.map((m) => (
+        <tr key={m.id}>
+          <td><code>{m.device}</code></td><td>{m.customer}<div className="hint" dir="ltr">{m.phone}</div></td><td>{m.description}{m.note && <div className="hint">↩ {m.note}</div>}</td>
+          <td>{m.requestedBy}</td><td><span className={'badge ' + REQ_AR[m.status][1]}>{REQ_AR[m.status][0]}</span></td><td>{fmtDate(m.createdAt)}</td>
+          {actions && <td>{actions(m)}</td>}
+        </tr>
+      ))}</tbody>
+    </table></div>
+  )
+}
+
+// ═══ «الـGPS» — مسؤول الـGPS (gps.manage) ═══
+export default function Gps() {
+  const qs = new URLSearchParams(location.search)
+  const [tab, setTab] = useState(qs.get('tab') ?? 'open')
+  return (
+    <>
+      <PageHead title="الـGPS" sub="كمّل الأجهزة (فحص ← تفعيل ← تسليم)، وافق التجديد، ودير الشرائح والصيانة." />
+      <Tabs tab={tab} setTab={setTab} tabs={[['open', 'طلبات الأجهزة'], ['active', 'الشغّالة'], ['expired', 'المنتهية'], ['renewals', 'التجديد'], ['sims', 'الشرائح'], ['maintenance', 'الصيانة']]} />
+      {(tab === 'open' || tab === 'active' || tab === 'expired') && <DevicesTab key={tab} which={tab} />}
+      {tab === 'renewals' && <RenewalsTab />}
+      {tab === 'sims' && <SimsTab />}
+      {tab === 'maintenance' && <MaintTab />}
+    </>
+  )
+}
+
+function DevicesTab({ which }: { which: string }) {
+  const [q, setQ] = useState('')
+  const d = useLoad(() => api<{ list: Device[] }>('/gps/devices?list=' + which + '&q=' + encodeURIComponent(q)), [which, q])
+  const [act, setAct] = useState<Device | null>(null)
+  const cancel = async (x: Device) => {
+    const reason = await askInput('إلغاء ' + x.code, 'السبب')
+    if (!reason) return
+    try { await post('/gps/devices/' + x.id + '/cancel', { reason }); toast('انلغى'); d.reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  const next: Record<string, [string, string]> = { new: ['checked', 'انفحص'], checked: ['activated', 'تفعيل'], activated: ['delivered', 'انسلّم'] }
+  return (
+    <>
+      <input className="input" placeholder="ابحث: اسم، هاتف، كود، رقم جهاز" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 8 }} aria-label="بحث" />
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> :
+        <DeviceTable list={d.data.list} actions={which !== 'open' ? undefined : (x) => <div className="row">
+          {next[x.status] && <button className="btn sm primary" onClick={() => setAct(x)}>{next[x.status][1]}</button>}
+          <button className="btn sm ghost" onClick={() => cancel(x)}>إلغاء</button>
+        </div>} />}
+      {act && <AdvanceForm d={act} to={next[act.status][0]} onClose={() => setAct(null)} onDone={d.reload} />}
+    </>
+  )
+}
+
+function AdvanceForm({ d, to, onClose, onDone }: { d: Device; to: string; onClose: () => void; onDone: () => void }) {
+  const sims = useLoad(() => to === 'activated' && d.kind === 'device_sim' ? api<{ list: Sim[] }>('/gps/sims?status=available') : Promise.resolve({ list: [] as Sim[] }), [])
+  const [deviceNo, setNo] = useState('')
+  const [simId, setSim] = useState('')
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try { await post('/gps/devices/' + d.id + '/advance', { to, deviceNo, simId }); toast('تمام'); onDone(); onClose() } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title={d.code + ' — ' + d.customer} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        {to === 'checked' && <p>الجهاز انفحص وصالح؟</p>}
+        {to === 'delivered' && <p>الجهاز انسلّم للزبون؟ الاشتراك ({d.planAr}) يبدي من اليوم.</p>}
+        {to === 'activated' && <>
+          <Field label="رقم الجهاز (IMEI)"><input className="input" dir="ltr" value={deviceNo} onChange={(e) => setNo(e.target.value)} autoFocus /></Field>
+          {d.kind === 'device_sim' && <Field label="الشريحة" hint="المتوفرة بس"><select className="input" value={simId} onChange={(e) => setSim(e.target.value)}>
+            <option value="">—</option>{sims.data?.list.map((s) => <option key={s.id} value={s.id}>{s.number} ({s.operator})</option>)}
+          </select></Field>}
+        </>}
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">تأكيد</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function RenewalsTab() {
+  const [status, setStatus] = useState('pending')
+  const d = useLoad(() => api<{ list: Renewal[] }>('/gps/renewals?status=' + status), [status])
+  const decide = async (r: Renewal, approve: boolean) => {
+    let reason = ''
+    if (approve) {
+      if (!(await askConfirm('توافق تجديد ' + r.device + ' (' + r.planAr + ')؟ السعر ينثبت بسعر اليوم.'))) return
+    } else {
+      const v = await askInput('رفض تجديد ' + r.device, 'السبب')
+      if (!v) return
+      reason = v
+    }
+    try { await post('/gps/renewals/' + r.id + '/decide', { approve, reason }); toast('تمام'); d.reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  return (
+    <>
+      <Tabs tab={status} setTab={setStatus} tabs={[['pending', 'ينتظر'], ['approved', 'انوافق'], ['rejected', 'انرفض']]} />
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> :
+        <RenewalTable list={d.data.list} actions={status !== 'pending' ? undefined : (r) => <div className="row">
+          <button className="btn sm primary" onClick={() => decide(r, true)}>موافقة</button>
+          <button className="btn sm ghost" onClick={() => decide(r, false)}>رفض</button>
+        </div>} />}
+    </>
+  )
+}
+
+function SimsTab() {
+  const [status, setStatus] = useState('')
+  const d = useLoad(() => api<{ list: Sim[] }>('/gps/sims?status=' + status), [status])
+  const [add, setAdd] = useState(false)
+  const act = async (s: Sim, what: 'burn' | 'release') => {
+    let body = {}
+    if (what === 'burn') {
+      if (!(await askConfirm('تحرق الشريحة ' + s.number + '؟ ما ترجع بعدها.', { danger: true }))) return
+    } else {
+      const reason = await askInput('إرجاع ' + s.number + ' متوفرة', 'السبب')
+      if (!reason) return
+      body = { reason }
+    }
+    try { await post('/gps/sims/' + s.id + '/' + what, body); toast('تمام'); d.reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  return (
+    <>
+      <div className="spread">
+        <Tabs tab={status} setTab={setStatus} tabs={[['', 'الكل'], ['available', 'متوفرة'], ['in_use', 'مستعملة'], ['needs_burn', 'تحتاج حرق'], ['burned', 'محروقة']]} />
+        <button className="btn primary sm" onClick={() => setAdd(true)}>+ شريحة</button>
+      </div>
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> : (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>الرقم</th><th>الشبكة</th><th>الحالة</th><th>الجهاز</th><th>الزبون</th><th></th></tr></thead>
+          <tbody>{d.data.list.map((s) => (
+            <tr key={s.id}>
+              <td dir="ltr">{s.number}{s.iccid && <div className="hint">{s.iccid}</div>}</td><td>{s.operator}</td>
+              <td><span className={'badge ' + SIM_AR[s.status][1]}>{SIM_AR[s.status][0]}</span></td><td>{s.device ?? '—'}</td><td>{s.customer ?? '—'}</td>
+              <td className="row">
+                {s.status === 'needs_burn' && <button className="btn sm danger" onClick={() => act(s, 'burn')}>حرق</button>}
+                {(s.status === 'in_use' || s.status === 'needs_burn') && <button className="btn sm ghost" onClick={() => act(s, 'release')}>إرجاع</button>}
+              </td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+      {add && <SimForm onClose={() => setAdd(false)} onDone={d.reload} />}
+    </>
+  )
+}
+
+function SimForm({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const [f, setF] = useState({ number: '', iccid: '', operator: 'zain' })
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try { await post('/gps/sims', f); toast('انضافت'); onDone(); onClose() } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title="شريحة جديدة" onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <Field label="الرقم" hint="07xxxxxxxxx"><input className="input" dir="ltr" value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} autoFocus /></Field>
+        <Field label="ICCID (اختياري)"><input className="input" dir="ltr" value={f.iccid} onChange={(e) => setF({ ...f, iccid: e.target.value })} /></Field>
+        <Field label="الشبكة"><select className="input" value={f.operator} onChange={(e) => setF({ ...f, operator: e.target.value })}>
+          <option value="zain">زين</option><option value="asiacell">آسيا</option><option value="korek">كورك</option><option value="other">غيرها</option>
+        </select></Field>
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">إضافة</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function MaintTab() {
+  const [all, setAll] = useState(false)
+  const d = useLoad(() => api<{ list: Maint[] }>('/gps/maintenance?list=' + (all ? 'all' : 'open')), [all])
+  const set = async (m: Maint, status: string) => {
+    let note = ''
+    if (status === 'done') {
+      const v = await askInput('تمت صيانة ' + m.device, 'شنو انسوّى')
+      if (!v) return
+      note = v
+    }
+    try { await post('/gps/maintenance/' + m.id, { status, note }); toast('تمام'); d.reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  return (
+    <>
+      <label className="row" style={{ marginBottom: 8 }}><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> ويا المنجزة</label>
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> :
+        <MaintTable list={d.data.list} actions={(m) => m.status === 'done' ? null : <div className="row">
+          {m.status === 'pending' && <button className="btn sm" onClick={() => set(m, 'in_progress')}>قيد العمل</button>}
+          <button className="btn sm primary" onClick={() => set(m, 'done')}>تم</button>
+        </div>} />}
+    </>
+  )
+}
+
+// ═══ «متابعة الـGPS المنتهي» — الجودة (gps.followup) ═══
+export function GpsFollowup() {
+  const [stage, setStage] = useState('')
+  const d = useLoad(() => api<{ list: Expired[] }>('/gps/followup?stage=' + stage), [stage])
+  const [call, setCall] = useState<Expired | null>(null)
+  return (
+    <>
+      <PageHead title="متابعة اشتراكات الـGPS المنتهية" sub="بعد 40 يوم من الانتهاء اتصل بالزبون وسجّل النتيجة. «ما يريد» ← بعد 40 يوم ثانية الشريحة تنحرق." />
+      <Tabs tab={stage} setTab={setStage} tabs={[['', 'غير المحسوم'], ['call_due', 'مستحق الاتصال'], ['waiting', 'بانتظار المهلة'], ['burn_due', 'تحتاج حرق'], ['grace', 'بالسماح'], ['all', 'الكل']]} />
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> : (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>الجهاز</th><th>الزبون</th><th>انتهى</th><th>المرحلة</th><th>آخر اتصال</th><th></th></tr></thead>
+          <tbody>{d.data.list.map((x) => (
+            <tr key={x.id}>
+              <td><code>{x.code}</code><div className="hint">{x.planAr}{x.sim && ' · ' + x.sim}</div></td>
+              <td>{x.customer}<div dir="ltr"><a href={'tel:' + x.phone}>{x.phone}</a></div></td>
+              <td>{fmtDate(x.subEnd)}<div className="hint">من {x.daysSince} يوم</div></td>
+              <td><span className={'badge ' + (x.stage === 'call_due' || x.stage === 'burn_due' ? 'danger' : x.stage === 'resolved' ? 'ok' : 'warn')}>{x.stageAr}</span>{x.nextIn != null && <div className="hint">الخطوة الجاية بعد {x.nextIn} يوم</div>}</td>
+              <td>{x.lastOutcome ? OUTCOMES.find(([k]) => k === x.lastOutcome)?.[1] : '—'}{x.calls > 0 && <div className="hint">{x.calls} اتصال</div>}</td>
+              <td>{x.stage !== 'resolved' && x.stage !== 'burn_due' && <button className="btn sm primary" onClick={() => setCall(x)}>سجّل اتصال</button>}</td>
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+      {call && <CallForm x={call} onClose={() => setCall(null)} onDone={d.reload} />}
+    </>
+  )
+}
+
+function CallForm({ x, onClose, onDone }: { x: Expired; onClose: () => void; onDone: () => void }) {
+  const [outcome, setOutcome] = useState('')
+  const [note, setNote] = useState('')
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try { await post('/gps/followup/' + x.id, { outcome, note }); toast('انسجل'); onDone(); onClose() } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title={'اتصال — ' + x.customer} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <div className="row">{OUTCOMES.map(([k, v]) => <button key={k} type="button" className={'btn sm' + (outcome === k ? ' primary' : '')} onClick={() => setOutcome(k)}>{v}</button>)}</div>
+        <Field label="ملاحظة (اختياري)"><textarea className="input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary" disabled={!outcome}>تسجيل</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+// ═══ «أسعار الـGPS» — بتاريخ سريان (gps.prices) ═══
+export function GpsPrices() {
+  const d = useLoad(() => api<{ list: Price[] }>('/gps/prices'), [])
+  const [f, setF] = useState({ plan: 'y1', amount: '', validFrom: today(), reason: '' })
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setErr('')
+    try { await post('/gps/prices', { ...f, amount: Number(f.amount) }); toast('انحفظ'); d.reload(); setF({ ...f, amount: '', reason: '' }) } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <>
+      <PageHead title="أسعار اشتراك الـGPS" sub="السعر الجديد يبدي من تاريخ (اليوم أو بعده) ويسكّر القديم. التجديد ياخذ سعر يوم الموافقة وينثبت عليه." />
+      <form className="card stack" onSubmit={save} style={{ marginBottom: 12 }}>
+        <div className="grid2">
+          <Field label="الاشتراك"><select className="input" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })}>{PLANS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+          <Field label="السعر (د.ع)"><input className="input" type="number" min={1} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
+          <Field label="من تاريخ"><input className="input" type="date" value={f.validFrom} onChange={(e) => setF({ ...f, validFrom: e.target.value })} /></Field>
+          <Field label="السبب"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
+        </div>
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">حفظ السعر</button></div>
+      </form>
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ما محدد أسعار بعد — التجديد ما ينوافق بلا سعر</div> : (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>الاشتراك</th><th>السعر</th><th>من</th><th>لحد</th><th>السبب</th></tr></thead>
+          <tbody>{d.data.list.map((p) => <tr key={p.id}><td>{p.planAr}</td><td>{money(p.amount)}</td><td>{fmtDate(p.validFrom)}</td><td>{p.validTo ? fmtDate(p.validTo) : <span className="badge ok">ساري</span>}</td><td className="hint">{p.reason}</td></tr>)}</tbody>
+        </table></div>
+      )}
+    </>
+  )
+}

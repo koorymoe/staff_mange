@@ -36,6 +36,7 @@ export const PAGES: PageDef[] = [
   { path: '/me/notifications', label: 'إشعاراتي', icon: '🔔', section: 'me', order: 25, action: 'notifications.my_inbox' },
   { path: '/me/approvals', label: 'موافقاتي', icon: '✅', section: 'me', order: 26, action: 'workflow.my_requests' },
   { path: '/me/complaints', label: 'الشكاوى اللي سجلتها', icon: '📣', section: 'me', order: 35, action: 'quality.report' },
+  { path: '/me/gps', label: 'طلبات الـGPS مالتي', icon: '📡', section: 'me', order: 37, action: 'gps.request' },
   { path: '/me/capabilities', label: 'صلاحياتي', icon: '🛡️', section: 'me', order: 30, action: 'authz.my_capabilities' },
   { path: '/me/password', label: 'كلمة السر', icon: '🔑', section: 'me', order: 40, action: 'accounts.change_own_password' },
 
@@ -86,6 +87,9 @@ export const PAGES: PageDef[] = [
   { path: '/admin/system-map', label: 'خريطة النظام', icon: '🗺️', section: 'admin', order: 1, action: 'system.map' },
   { path: '/admin/customers', label: 'الزبائن', icon: '👥', section: 'admin', order: 30, action: 'customers.view' },
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
+  { path: '/admin/gps', label: 'الـGPS', icon: '📡', section: 'admin', order: 31.2, action: 'gps.manage' },
+  { path: '/admin/gps-followup', label: 'متابعة الـGPS المنتهي', icon: '☎️', section: 'admin', order: 31.4, action: 'gps.followup' },
+  { path: '/admin/gps-prices', label: 'أسعار الـGPS', icon: '🏷️', section: 'admin', order: 31.6, action: 'gps.prices' },
   { path: '/admin/services', label: 'الخدمات وأسعارها', icon: '🛠️', section: 'admin', order: 32, action: 'services.manage' },
   { path: '/admin/attendance', label: 'الدوام', icon: '🕘', section: 'admin', order: 40, action: 'attendance.view' },
   { path: '/admin/attendance-calendar', label: 'العطل وشبكة الشركة', icon: '📅', section: 'admin', order: 41, action: 'attendance.manage_calendar' },

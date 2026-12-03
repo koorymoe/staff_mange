@@ -21,6 +21,7 @@ import (
 	"alamani/internal/apps/files"
 	"alamani/internal/apps/finance"
 	"alamani/internal/apps/geo"
+	"alamani/internal/apps/gps"
 	"alamani/internal/apps/leaves"
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/org"
@@ -59,6 +60,7 @@ type App struct {
 	Remote     *remotehours.Service
 	Customers  *customers.Service
 	Quality    *quality.Service
+	GPS        *gps.Service
 	Services   *services.Service
 	Bookings   *bookings.Service
 	Quotes     *quotations.Service
@@ -81,6 +83,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Remote = remotehours.New(conn)
 	app.Customers = customers.New(conn, app.Workflow)
 	app.Quality = quality.New(conn)
+	app.GPS = gps.New(conn)
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
 	app.Quotes = quotations.New(conn, app.Workflow, app.Engine, app.Bookings)
@@ -118,6 +121,7 @@ func mount(rt *core.Router, app *App) {
 	remotehours.Mount(rt, app.Remote)
 	customers.Mount(rt, app.Customers)
 	quality.Mount(rt, app.Quality)
+	gps.Mount(rt, app.GPS)
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)
 	quotations.Mount(rt, app.Quotes)
@@ -162,6 +166,12 @@ func main() {
 				log.Printf("quality: sweep: %v", err)
 			} else if n > 0 {
 				log.Printf("quality: %d مهلة متأخرة انبلغت", n)
+			}
+			// الـGPS (٤.٤): المنتهي المستحق اتصاله، والشريحة اللي تحتاج حرق
+			if r, err := app.GPS.Sweep(context.Background()); err != nil {
+				log.Printf("gps: sweep: %v", err)
+			} else if r.CallDue+r.BurnDue > 0 {
+				log.Printf("gps: %d مستحق اتصال، %d شريحة تحتاج حرق", r.CallDue, r.BurnDue)
 			}
 		}
 	}()
