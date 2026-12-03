@@ -289,4 +289,26 @@ func TestEvaluationCompute(t *testing.T) {
 	if it := cars(); it == nil || it["score"] == nil || !strings.Contains(it["evidence"].(string), "بـ3 يوم") {
 		t.Errorf("TestRule_ت35_CarsAllRatedDays (أيام دوامه بس، والسيارة من يوم إضافتها): %v", it)
 	}
+
+	// مراجعة 12-04 (ثانية): حضوره ~40٪ ← العامل 0.5؛ اعتراض مقبول على «الحضور» يشيل البند والعامل سوة
+	factor := func() float64 {
+		for _, x := range e.Must(O, 200, "GET", "/api/v1/evaluation/results?month="+M, nil)["list"].([]any) {
+			if x := x.(map[string]any); x["accountId"] == clerk {
+				return x["attendanceFactor"].(float64)
+			}
+		}
+		return -1
+	}
+	if f := factor(); f >= 1 {
+		t.Fatalf("قبل الاعتراض العامل أقل من 1: %v", f)
+	}
+	if _, err := e.DB.Exec(`INSERT INTO eval_months (month, deadline) VALUES ($1, now() + interval '3 days') ON CONFLICT DO NOTHING`, m); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.DB.Exec(`INSERT INTO eval_objections (month, account_id, item, reason, status, decided_by, decided_at) VALUES ($1, $2, 'attendance', 'كنت بمهمة رسمية', 'accepted', $3, now())`, m, clerk, me); err != nil {
+		t.Fatal(err)
+	}
+	if f := factor(); f != 1 {
+		t.Errorf("TestRule_ت24_AcceptedAttendanceObjectionDropsFactor: %v", f)
+	}
 }

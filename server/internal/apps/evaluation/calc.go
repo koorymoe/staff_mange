@@ -781,7 +781,8 @@ func (c *calc) finish(_ context.Context, r *Result, targets map[string][2]int64)
 	base := *r.ItemsScore*0.8 + r.NotesScore*0.2
 	r.Base = pf(base)
 	final := base
-	if r.AttPct != nil && *r.AttPct < 80 { // ٠.٧
+	// مراجعة 12-04 (ثانية): اعتراض مقبول على «الحضور» يطلّعه من الشهر — فعامل الدوام ما ينطبق هم (چان البند يطلع والعامل يبقى يكسر النتيجة)
+	if r.AttPct != nil && *r.AttPct < 80 && !c.excluded[r.AccountID]["attendance"] { // ٠.٧
 		r.AttFactor = *r.AttPct / 80
 		final *= r.AttFactor
 	}
