@@ -634,7 +634,7 @@ func (s *Service) Price(ctx context.Context, by core.Actor, id string, in PriceI
 				return err
 			}
 		}
-		cheaper := false
+		cheaper, minAlt := false, int64(-1)
 		for _, q := range in.Quotes {
 			if suppliers[q.SupplierID] {
 				return uerr{Msg: "العرض الثاني لازم من مورد غير المختار"}
@@ -649,6 +649,9 @@ func (s *Service) Price(ctx context.Context, by core.Actor, id string, in PriceI
 			if q.Total < total {
 				cheaper = true
 			}
+			if minAlt < 0 || q.Total < minAlt {
+				minAlt = q.Total
+			}
 			if _, err := tx.ExecContext(ctx, `INSERT INTO material_quotes (request_id, round, supplier_id, total, chosen, note, by_id) VALUES ($1, $2, $3, $4, false, $5, $6)`,
 				id, round, q.SupplierID, q.Total, nz(strings.TrimSpace(q.Note)), by.ID); err != nil {
 				return err
@@ -661,6 +664,19 @@ func (s *Service) Price(ctx context.Context, by core.Actor, id string, in PriceI
 		// اختيار الأغلى = تبرير (والتنبيه بالرقابة)
 		if cheaper && utf8.RuneCountInString(in.Justification) < 5 {
 			return uerr{Msg: "اكو عرض أرخص — اكتب ليش اخترت الأغلى"}
+		}
+		// ٣.٤ اختار الأغلى بالنسبة ← تنبيه للرقابة (والتبرير وياه)
+		if cheaper && total*100 > minAlt*int64(100+cfg.PctOverStandard) {
+			main, best := "", int64(-1)
+			for sid, t := range bySupplier {
+				if t > best {
+					main, best = sid, t
+				}
+			}
+			if err := s.raise(ctx, tx, alert{kind: "cheaper_quote", request: id, buyer: by.ID, supplier: main, expected: minAlt, actual: total,
+				diff: total - minAlt, pct: pctOver(total, minAlt), justification: in.Justification}); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE material_requests SET status = 'approval', round = $2, priced_total = $3, justification = $4, priced_by = $5, priced_at = now() WHERE id::text = $1`,
 			id, round, total, nz(in.Justification), by.ID); err != nil {
@@ -820,6 +836,14 @@ func (s *Service) Done(ctx context.Context, by core.Actor, reqID, lineID string,
 			return err
 		}
 		if err := event(ctx, tx, reqID, "line_done", "", "", desc+": "+trim(in.Qty), by.ID); err != nil {
+			return err
+		}
+		// ٣.٤ الرقابة بعد الشراء الفعلي
+		cfg, err := loadConfig(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if err := s.checkLine(ctx, tx, cfg, reqID, lineID, by.ID, in.SupplierID, product.String, in.Qty, in.UnitPrice); err != nil {
 			return err
 		}
 		// ٣.١ الطالب يتبلّغ — وإذا جزء، شكد توفّر

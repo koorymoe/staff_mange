@@ -6,6 +6,7 @@ import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/ki
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { STATUS_BADGE, money, type MDetail, type MLine, type MReq } from '../pages/MyPurchasing'
+import { AlertTable, type PAlert } from './PurchaseMonitor'
 
 type Opt = { id: string; nameAr: string; kind?: string; rating?: number | null }
 type Config = { twoQuoteLimit: number; approveLimit: number; pctOverStandard: number; pctSupplierRaise: number; pctBias: number }
@@ -16,8 +17,20 @@ type Rating = { price: number; quality: number; speed: number; commitment: numbe
 // «المشتريات» (قواعد المخزن ٣): التسعير ← الموافقة قبل الشراء ← «تم» لكل مادة بالسعر الفعلي والتقييم.
 export default function Purchasing() {
   const s = useSession()
-  const [tab, setTab] = useState('open')
-  const d = useLoad(() => api<{ list: MReq[] }>('/purchasing/requests?status=' + tab), [tab])
+  const [tab, setTab] = useState(() => (new URLSearchParams(location.search).get('alerts') ? 'alerts' : 'open'))
+  const d = useLoad(() => (tab === 'alerts' ? Promise.resolve({ list: [] as MReq[] }) : api<{ list: MReq[] }>('/purchasing/requests?status=' + tab)), [tab])
+  const mine = useLoad(() => api<{ list: PAlert[] }>('/purchasing/my-alerts?open=1'), [])
+  const justify = async (a: PAlert) => {
+    const text = await askInput('تبرير — ' + a.kindAr, 'ليش؟ (يوصل لرئيس سلاسل التوريد والمراقبة — بلا عقوبة)', 5)
+    if (!text) return
+    try {
+      await post('/purchasing/alerts/' + a.id + '/justify', { justification: text })
+      toast('انحفظ التبرير')
+      mine.reload()
+    } catch (e) {
+      toast(errMsg(e), true)
+    }
+  }
   const [open, setOpen] = useState<string | null>(() => new URLSearchParams(location.search).get('id'))
   const [settings, setSettings] = useState(false)
   return (
@@ -28,8 +41,10 @@ export default function Purchasing() {
       <ErrorBox error={d.error} />
       <div className="row" role="tablist" style={{ marginBottom: 8 }}>
         {TABS.map(([k, v]) => <button key={k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>)}
+        <button className={'btn sm' + (tab === 'alerts' ? ' primary' : '')} onClick={() => setTab('alerts')}>تنبيهاتي{mine.data?.list.length ? ' (' + mine.data.list.length + ')' : ''}</button>
       </div>
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو طلبات</div> : (
+      {tab === 'alerts' ? (!mine.data ? <Loading /> : mine.data.list.length === 0 ? <div className="card empty">ماكو تنبيهات تنتظر تبرير 👌</div> : <AlertTable list={mine.data.list} onJustify={justify} />)
+        : !d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو طلبات</div> : (
         <table className="table">
           <thead><tr><th>الرقم</th><th>الطالب</th><th>النوع</th><th>المواد</th><th>المبلغ</th><th>الحالة</th><th>من</th><th /></tr></thead>
           <tbody>{d.data.list.map((r) => (

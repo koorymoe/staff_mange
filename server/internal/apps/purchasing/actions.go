@@ -12,7 +12,11 @@ var (
 	// ٣.١٣ صلاحية لكل نوع موردين.
 	ActCompany = core.Define(core.ActionDef{Code: "purchasing.suppliers_company", LabelAr: "يدير موردين الشركة وسجل التواصل وياهم", Unscoped: noUnit})
 	ActTech    = core.Define(core.ActionDef{Code: "purchasing.suppliers_tech", LabelAr: "يدير موردين التقنيين وسجل التواصل وياهم", Unscoped: noUnit})
-	// الحدّين ونسب الرقابة (٣.٢، ٣.١٥).
+	// ٣.٤ الرقابة: يشوف التنبيهات (بلا عقوبة) والأسعار الستاندرد.
+	ActMonitor = core.Define(core.ActionDef{Code: "purchasing.monitor", LabelAr: "يشوف تنبيهات رقابة الأسعار وتبريراتها والأسعار الستاندرد", Unscoped: noUnit})
+	// ٣.٥ التقرير الشهري وإكسل.
+	ActReports = core.Define(core.ActionDef{Code: "purchasing.reports", LabelAr: "يشوف تقرير المشتريات الشهري وينزّله إكسل", Unscoped: noUnit})
+	// الحدّين ونسب الرقابة (٣.٢، ٣.١٥) والسعر الستاندرد اليدوي.
 	ActSettings = core.Define(core.ActionDef{Code: "purchasing.settings", LabelAr: "يغيّر حد العرضين وحد الموافقة ونسب رقابة الأسعار", GlobalOnly: true})
 )
 
@@ -22,6 +26,7 @@ const (
 )
 
 var (
+	AlertAr  = map[string]string{"over_standard": "أغلى من الستاندرد", "cheaper_quote": "اختار الأغلى (اكو عرض أرخص)", "supplier_raise": "المورد رفع سعره", "bias": "ميل لمورد"}
 	StatusAr = map[string]string{"new": "بانتظار التوفير", "approval": "بانتظار الموافقة", "buying": "جاري التوفير", "done": "تم التوفير", "rejected": "مرفوض", "withdrawn": "مسحوب"}
 	KindAr   = map[string]string{"company": "الشركة", "technician": "التقنيين"}
 )

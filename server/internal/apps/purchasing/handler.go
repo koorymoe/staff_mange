@@ -1,10 +1,12 @@
 package purchasing
 
 import (
+	"log"
 	"net/http"
 
 	"alamani/internal/core"
 	"alamani/internal/platform/httpx"
+	"alamani/internal/platform/xlsx"
 )
 
 func Mount(rt *core.Router, s *Service) {
@@ -132,6 +134,57 @@ func Mount(rt *core.Router, s *Service) {
 			}
 		})
 	}
+
+	// ── ٣.٤ الرقابة ──
+	rt.Handle("GET /api/v1/purchasing/alerts", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		v, err := s.Alerts(r.Context(), q.Get("month"), q.Get("open") == "1", "")
+		list(w, err, v)
+	})
+	rt.Handle("GET /api/v1/purchasing/my-alerts", ActHandle, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Alerts(r.Context(), "", r.URL.Query().Get("open") == "1", actor(r).ID)
+		list(w, err, v)
+	})
+	rt.Handle("POST /api/v1/purchasing/alerts/{id}/justify", ActHandle, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Justification string `json:"justification"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.Justify(r.Context(), actor(r), r.PathValue("id"), in.Justification), 200, ok)
+		}
+	})
+	rt.Handle("GET /api/v1/purchasing/standards", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Standards(r.Context())
+		list(w, err, v)
+	})
+	rt.Handle("PUT /api/v1/purchasing/standards/{product}", ActSettings, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Price *int64 `json:"price"`
+			Note  string `json:"note"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.SetStandard(r.Context(), actor(r), r.PathValue("product"), in.Price, in.Note), 200, ok)
+		}
+	})
+
+	// ── ٣.٥ التقرير الشهري ──
+	rt.Handle("GET /api/v1/purchasing/report", ActReports, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Report(r.Context(), r.URL.Query().Get("month"))
+		reply(w, err, 200, v)
+	})
+	rt.Handle("GET /api/v1/purchasing/report.xlsx", ActReports, func(w http.ResponseWriter, r *http.Request) {
+		month, sheets, err := s.Export(r.Context(), r.URL.Query().Get("month"))
+		if err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+		w.Header().Set("Content-Disposition", `attachment; filename="purchasing-`+month+`.xlsx"`)
+		w.Header().Set("Cache-Control", "private, no-store")
+		if err := xlsx.Write(w, sheets...); err != nil {
+			log.Printf("purchasing: export: %v", err)
+		}
+	})
 
 	// ── الإعدادات ──
 	rt.Handle("GET /api/v1/purchasing/settings", ActSettings, func(w http.ResponseWriter, r *http.Request) {

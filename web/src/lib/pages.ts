@@ -53,6 +53,8 @@ export const PAGES: PageDef[] = [
   { path: '/admin/purchasing', label: 'المشتريات', icon: '🛒', section: 'admin', order: 48, action: 'purchasing.handle' },
   { path: '/admin/suppliers', label: 'موردين الشركة', icon: '🏭', section: 'admin', order: 49, action: 'purchasing.suppliers_company' },
   { path: '/admin/tech-suppliers', label: 'موردين التقنيين', icon: '🛠️', section: 'admin', order: 51, action: 'purchasing.suppliers_tech' },
+  { path: '/admin/purchase-monitor', label: 'رقابة المشتريات', icon: '🔎', section: 'admin', order: 52, action: 'purchasing.monitor' },
+  { path: '/admin/purchase-report', label: 'تقرير المشتريات', icon: '📊', section: 'admin', order: 53, action: 'purchasing.reports' },
   { path: '/admin/customers', label: 'الزبائن', icon: '👥', section: 'admin', order: 30, action: 'customers.view' },
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
   { path: '/admin/services', label: 'الخدمات وأسعارها', icon: '🛠️', section: 'admin', order: 32, action: 'services.manage' },
