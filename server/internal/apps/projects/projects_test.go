@@ -188,6 +188,7 @@ func TestProjects(t *testing.T) {
 	e.Expect(aliTok, 400, "POST", "/api/v1/projects/"+p1+"/hold", map[string]any{}, "الانتظار بسبب")
 	e.Must(aliTok, 200, "POST", "/api/v1/projects/"+p1+"/hold", map[string]any{"reason": "الزبون مسافر"})
 	adv(aliTok, p1, 400, "", "TestRule_1_2_HoldBlocksAdvance")
+	e.Expect(aliTok, 400, "POST", "/api/v1/projects/"+p1+"/back", map[string]any{"reason": "نرجع"}, "TestRule_1_2_NoBackWhileHold (مراجعة 12-04)")
 	e.Must(aliTok, 200, "POST", "/api/v1/projects/"+p1+"/resume", map[string]any{})
 	if g := e.Must(aliTok, 200, "GET", "/api/v1/me/projects/"+p1, nil); g["stage"].(float64) != 3 || g["photos"].([]any)[0].(map[string]any)["stageAr"] != "اتصال" {
 		t.Errorf("TestRule_1_2_ResumeSameStage + TestRule_1_3_PhotoStage: %v", g["stage"])
@@ -264,6 +265,7 @@ func TestProjects(t *testing.T) {
 		t.Errorf("TestRule_4_5_Complete: %v %v %v", g["status"], g["paid"], g["unpaidReason"])
 	}
 	adv(aliTok, p1, 400, "", "TestRule_1_1_DoneIsFinal")
+	e.Expect(accTok, 400, "POST", "/api/v1/projects/payments/"+pid+"/cancel", map[string]any{"reason": "غلط"}, "TestRule_4_5_NoCancelAfterDone (مراجعة 12-04)")
 	e.Expect(aliTok, 400, "POST", "/api/v1/projects/"+p1+"/hold", map[string]any{"reason": "بعد الإكمال"}, "المكتمل ما يتوقف")
 
 	// ── ٤.٣ حد 30 يوم: العرض بلا قبول ينبّه صاحبه ورئيسه (مرة وحدة) ──

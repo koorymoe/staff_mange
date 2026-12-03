@@ -205,8 +205,8 @@ func TestPurchasingMonitor(t *testing.T) {
 	if r["spend"].(float64) != 115000 || r["prevSpend"].(float64) != 10000 || r["changePct"].(float64) != 1050 {
 		t.Errorf("TestRule_3_5_SpendAndPrevMonth: %v %v %v", r["spend"], r["prevSpend"], r["changePct"])
 	}
-	// چان ممكن نوفّر: أغلى من الستاندرد (4,000 + 4,000) + اختيار الأغلى (100,000)
-	if r["couldSave"].(float64) != 108000 || r["openNow"].(float64) != 1 {
+	// چان ممكن نوفّر: أغلى من الستاندرد (4,000 + 4,000) بس — «اختيار الأغلى» (100,000) طلبه ما انشرى بعد فما ينحسب (مراجعة 12-04)
+	if r["couldSave"].(float64) != 8000 || r["openNow"].(float64) != 1 {
 		t.Errorf("TestRule_3_5_CouldSave: %v open %v", r["couldSave"], r["openNow"])
 	}
 	cats := r["byCategory"].([]any)

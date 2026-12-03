@@ -134,7 +134,8 @@ func (s *Service) Level(ctx context.Context, a core.Actor) Level {
 type access int
 
 const (
-	noAccess access = iota
+	noAccess   access = iota
+	readAccess        // مراجعة 12-04: المراقبة تقرا بس (ما ترفع صور ولا تقارير — تصفّر عدّاد الوكوف)
 	viewAccess
 	manageAccess
 )
@@ -167,13 +168,35 @@ func (s *Service) open(ctx context.Context, tx *sql.Tx, by core.Actor, id string
 			return h, noAccess, err
 		}
 		if ok || h.owner == by.ID || (s.Auth != nil && s.Auth.Authorize(ctx, by, ActMonitor, nil).Allow) {
-			acc = viewAccess // ٦.٢ المراقبة تشوف
+			acc = readAccess // ٦.٢ المراقبة تشوف
+			if ok || h.owner == by.ID {
+				acc = viewAccess
+			}
 		}
 	}
 	if acc < need {
 		return h, acc, httpx.NotFound{Msg: "المشروع مو موجود"}
 	}
 	return h, acc, nil
+}
+
+// closeOpen مراجعة 12-04: المشروع انحسم (مكتمل/مرفوض) ← تعديل العقد المعلّق ينسحب، الزيارات المعلّقة/الموافقة تنلغي (الكادر يتحرر)، والمهلة المفتوحة تتسكّر «انحققت».
+func (s *Service) closeOpen(ctx context.Context, tx *sql.Tx, by core.Actor, project, reason string) error {
+	var wf sql.NullString
+	if err := tx.QueryRowContext(ctx, `SELECT w.id FROM project_contract_changes c JOIN workflow_requests w ON w.subject_id = c.id::text AND w.flow = 'projects.contract_change' AND w.status = 'pending'
+		WHERE c.project_id = $1 AND c.status = 'pending'`, project).Scan(&wf); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if wf.Valid && s.WF != nil {
+		if err := s.WF.WithdrawFor(ctx, tx, by, wf.String, reason); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE project_visits SET status = 'cancelled', reason = $2 WHERE project_id = $1 AND status IN ('pending','approved') AND day >= $3`, project, reason, s.today()); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `UPDATE project_deadlines SET status = 'met', closed_at = now() WHERE project_id = $1 AND status = 'open'`, project)
+	return err
 }
 
 func live(h head) error {
@@ -432,6 +455,13 @@ func (s *Service) Advance(ctx context.Context, by core.Actor, id, reason string)
 			if value == nil {
 				return uerr{Msg: "ما يكتمل بلا قيمة عقد (عرض مقبول)"}
 			}
+			var pendingChange bool // مراجعة 12-04 (٤.٢): ٤.٥ ينحسب على القيمة الأخيرة
+			if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM project_contract_changes WHERE project_id = $1 AND status = 'pending')`, h.id).Scan(&pendingChange); err != nil {
+				return err
+			}
+			if pendingChange {
+				return uerr{Msg: "بيه تعديل عقد ينتظر الموافقة — احسمه أول"}
+			}
 			var paid int64
 			var n int
 			if err := tx.QueryRowContext(ctx, `SELECT COALESCE(sum(amount), 0), count(*) FROM project_payments WHERE project_id = $1 AND status = 'confirmed'`, h.id).Scan(&paid, &n); err != nil {
@@ -449,6 +479,9 @@ func (s *Service) Advance(ctx context.Context, by core.Actor, id, reason string)
 			}
 			_, err = tx.ExecContext(ctx, `UPDATE projects SET stage = 8, status = 'done', unpaid_reason = $2, closed_at = now() WHERE id = $1`, h.id, nz(reason))
 			if err != nil {
+				return err
+			}
+			if err := s.closeOpen(ctx, tx, by, h.id, "المشروع اكتمل"); err != nil {
 				return err
 			}
 		} else if _, err := tx.ExecContext(ctx, `UPDATE projects SET stage = $2 WHERE id = $1`, h.id, to); err != nil {
@@ -479,6 +512,9 @@ func (s *Service) Back(ctx context.Context, by core.Actor, id, reason string) er
 		}
 		if err := live(h); err != nil {
 			return err
+		}
+		if h.status == "hold" { // مراجعة 12-04 (١.٢): الاستئناف يرجع لنفس المرحلة
+			return uerr{Msg: "المشروع بانتظار الزبون — استأنفه أول"}
 		}
 		if h.stage <= 1 {
 			return uerr{Msg: "هاي أول مرحلة"}
@@ -522,6 +558,11 @@ func (s *Service) SetStatus(ctx context.Context, by core.Actor, id, action, reas
 		}
 		if _, err := tx.ExecContext(ctx, q, h.id, to, nz(reason)); err != nil {
 			return err
+		}
+		if to == "rejected" {
+			if err := s.closeOpen(ctx, tx, by, h.id, "المشروع انرفض: "+reason); err != nil {
+				return err
+			}
 		}
 		if err := event(ctx, tx, h.id, "status", h.status, to, reason, by.ID); err != nil {
 			return err
@@ -639,7 +680,7 @@ func (s *Service) AddReport(ctx context.Context, by core.Actor, id, kind, body s
 func (s *Service) PhotoFile(ctx context.Context, by core.Actor, id, photo string) (string, error) {
 	var file string
 	err := s.tx(ctx, func(tx *sql.Tx) error {
-		h, _, err := s.open(ctx, tx, by, id, viewAccess)
+		h, _, err := s.open(ctx, tx, by, id, readAccess)
 		if err != nil {
 			return err
 		}

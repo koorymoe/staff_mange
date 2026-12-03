@@ -192,7 +192,7 @@ type Deadline struct {
 func (s *Service) Get(ctx context.Context, by core.Actor, id string) (Detail, error) {
 	var d Detail
 	err := s.tx(ctx, func(tx *sql.Tx) error {
-		h, acc, err := s.open(ctx, tx, by, id, viewAccess)
+		h, acc, err := s.open(ctx, tx, by, id, readAccess)
 		if err != nil {
 			return err
 		}

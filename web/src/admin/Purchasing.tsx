@@ -92,6 +92,16 @@ function Detail({ id, onClose, onChange }: { id: string; onClose: () => void; on
               const reason = await askInput('رفض ' + r.code, 'السبب')
               if (reason) run(post('/purchasing/requests/' + id + '/reject', { reason }), 'انرفض', onClose)
             }}>رفض</button>}
+            {r.status === 'buying' && <span className="row">
+              {!r.items.some((l) => l.done) && <button className="btn sm" onClick={async () => {
+                const reason = await askInput('إرجاع ' + r.code + ' للتسعير', 'السبب (السعر تغيّر، المورد ما عنده…)')
+                if (reason) run(post('/purchasing/requests/' + id + '/reprice', { reason }), 'رجع للتسعير', d.reload)
+              }}>إرجاع للتسعير</button>}
+              {r.items.some((l) => l.done) && <button className="btn sm" onClick={async () => {
+                const reason = await askInput('تسكير ' + r.code + ' باللي تم', 'ليش الباقي ما يتوفر')
+                if (reason) run(post('/purchasing/requests/' + id + '/close-rest', { reason }), 'تسكّر باللي تم', onClose)
+              }}>تسكير باللي تم</button>}
+            </span>}
           </div>
           {r.note && <div className="hint">{r.note}</div>}
           {r.status === 'new' ? <PriceForm r={r} sups={sups.data.list} onSave={(b) => run(post('/purchasing/requests/' + id + '/price', b), 'انرفع للموافقة')} /> : (

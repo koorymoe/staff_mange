@@ -226,6 +226,7 @@ func TestPurchasing(t *testing.T) {
 	if d2["status"] != "buying" || d2["round"].(float64) != 2 || len(d2["quotes"].([]any)) != 4 {
 		t.Fatalf("جولتين وعروضهن محفوظة: %v", d2)
 	}
+	done(400, id2, l3, map[string]any{"qty": 30, "unitPrice": 20000, "locationId": mainLoc, "rating": rate}, "TestRule_3_8_DoneNotAboveApproved (مراجعة 12-04: 20,000 > 18,000 + 10٪)")
 	done(200, id2, l3, map[string]any{"qty": 30, "unitPrice": 18000, "locationId": mainLoc, "rating": rate}, "تم للزبون")
 	var toBooking float64
 	e.DB.QueryRow(`SELECT COALESCE(sum(-m.qty), 0) FROM stock_moves m JOIN bookings b ON b.id = m.booking_id WHERE m.kind = 'issue' AND b.code = $1`, bk).Scan(&toBooking)
@@ -275,5 +276,27 @@ func TestPurchasing(t *testing.T) {
 		return true
 	}() {
 		t.Error("TestRule_3_14_SupplierAverage (4+5+3+4+5)/5 = 4.2")
+	}
+	// ── مراجعة 12-04: تقسيم المواد على موردين مو «عرض ثاني»، والإرجاع للتسعير، والتسكير باللي تم ──
+	rq4 := req(zaidTok, 201, map[string]any{"kind": "internal", "lines": []any{map[string]any{"description": "راوتر", "qty": 1}, map[string]any{"description": "سويچ", "qty": 1}}}, "رابع")
+	idq4 := rq4["id"].(string)
+	itq4 := e.Must(buyerTok, 200, "GET", "/api/v1/purchasing/requests/"+idq4, nil)["items"].([]any)
+	aq4, bq4 := itq4[0].(map[string]any)["id"].(string), itq4[1].(map[string]any)["id"].(string)
+	price(buyerTok, 400, idq4, map[string]any{"lines": []any{map[string]any{"lineId": aq4, "supplierId": s1, "unitPrice": 300000}, map[string]any{"lineId": bq4, "supplierId": s2, "unitPrice": 300000}}}, "TestRule_3_10_SplitIsNotSecondQuote")
+	price(buyerTok, 200, idq4, map[string]any{"lines": []any{map[string]any{"lineId": aq4, "supplierId": s1, "unitPrice": 100000}, map[string]any{"lineId": bq4, "supplierId": s2, "unitPrice": 100000}}}, "تحت الحد")
+	decide(headTok, "approve")
+	e.Expect(buyerTok, 400, "POST", "/api/v1/purchasing/requests/"+idq4+"/close-rest", map[string]any{"reason": "ماكو"}, "التسكير قبل ما تتم مادة")
+	e.Expect(buyerTok, 400, "POST", "/api/v1/purchasing/requests/"+idq4+"/reprice", map[string]any{}, "الإرجاع بلا سبب")
+	e.Must(buyerTok, 200, "POST", "/api/v1/purchasing/requests/"+idq4+"/reprice", map[string]any{"reason": "المورد رفع السعر"})
+	if st := e.Must(buyerTok, 200, "GET", "/api/v1/purchasing/requests/"+idq4, nil)["status"]; st != "new" {
+		t.Errorf("TestRule_3_8_ReturnToPricing: %v", st)
+	}
+	price(buyerTok, 200, idq4, map[string]any{"lines": []any{map[string]any{"lineId": aq4, "supplierId": s1, "unitPrice": 120000}, map[string]any{"lineId": bq4, "supplierId": s2, "unitPrice": 100000}}}, "تسعير جديد")
+	decide(headTok, "approve")
+	done(200, idq4, aq4, map[string]any{"qty": 1, "unitPrice": 120000, "rating": rate}, "تم الراوتر")
+	e.Expect(buyerTok, 400, "POST", "/api/v1/purchasing/requests/"+idq4+"/reprice", map[string]any{"reason": "غلط"}, "TestRule_3_8_NoRepriceAfterDone (الإرجاع بعد ما تمت مادة)")
+	e.Must(buyerTok, 200, "POST", "/api/v1/purchasing/requests/"+idq4+"/close-rest", map[string]any{"reason": "السويچ مقطوع بالسوگ"})
+	if st := e.Must(zaidTok, 200, "GET", "/api/v1/me/purchasing/"+idq4, nil)["status"]; st != "done" {
+		t.Errorf("TestRule_3_1_CloseRest: %v", st)
 	}
 }

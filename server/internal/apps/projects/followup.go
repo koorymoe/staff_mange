@@ -123,7 +123,7 @@ func materials(ctx context.Context, tx *sql.Tx, project string) (Materials, erro
 func (s *Service) Materials(ctx context.Context, by core.Actor, id string) (Materials, error) {
 	var m Materials
 	err := s.tx(ctx, func(tx *sql.Tx) error {
-		h, _, err := s.open(ctx, tx, by, id, viewAccess)
+		h, _, err := s.open(ctx, tx, by, id, readAccess)
 		if err != nil {
 			return err
 		}

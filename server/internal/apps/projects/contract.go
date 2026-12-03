@@ -115,7 +115,7 @@ func (s *Service) SignContract(ctx context.Context, by core.Actor, id, name stri
 func (s *Service) ContractFile(ctx context.Context, by core.Actor, id string) (string, error) {
 	var file sql.NullString
 	err := s.tx(ctx, func(tx *sql.Tx) error {
-		h, _, err := s.open(ctx, tx, by, id, viewAccess)
+		h, _, err := s.open(ctx, tx, by, id, readAccess)
 		if err != nil {
 			return err
 		}
@@ -188,6 +188,13 @@ func onContractClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o work
 	}
 	title := "تعديل العقد ما انوافق عليه"
 	if to == "approved" {
+		var pst string // مراجعة 12-04: احتياط — المحسوم يسحب تعديله، بس إذا وصل هنا يرجع رسالة مو 500
+		if err := tx.QueryRowContext(ctx, `SELECT status FROM projects WHERE id = $1`, project).Scan(&pst); err != nil {
+			return err
+		}
+		if pst == "done" || pst == "rejected" {
+			return uerr{Msg: "المشروع محسوم — التعديل ما ينطبق، ارفضه"}
+		}
 		if _, err := tx.ExecContext(ctx, `SELECT set_config('projects.contract_change', 'approved', true)`); err != nil {
 			return err
 		}
@@ -298,6 +305,15 @@ func (s *Service) DecidePayment(ctx context.Context, by core.Actor, payment stri
 		}
 		if st == "cancelled" || (st == "confirmed" && confirm) {
 			return uerr{Msg: "الدفعة محسومة"}
+		}
+		if st == "confirmed" && !confirm { // مراجعة 12-04 (٤.٥): المكتمل انحسب على دفعاته
+			var pst string
+			if err := tx.QueryRowContext(ctx, `SELECT status FROM projects WHERE id = $1`, project).Scan(&pst); err != nil {
+				return err
+			}
+			if pst == "done" {
+				return uerr{Msg: "المشروع مكتمل على هالدفعات — ما تنلغي دفعة مؤكدة"}
+			}
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE project_payments SET status = $2, decided_by = $3, decided_at = now(), reason = $4 WHERE id::text = $1`, payment, to, by.ID, nz(reason)); err != nil {
 			return err

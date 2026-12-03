@@ -75,6 +75,18 @@ func Mount(rt *core.Router, s *Service) {
 			reply(w, s.Reject(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
 		}
 	})
+	rt.Handle("POST /api/v1/purchasing/requests/{id}/reprice", ActHandle, func(w http.ResponseWriter, r *http.Request) {
+		var in reasonIn
+		if decode(w, r, &in) {
+			reply(w, s.ReturnToPricing(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/purchasing/requests/{id}/close-rest", ActHandle, func(w http.ResponseWriter, r *http.Request) {
+		var in reasonIn
+		if decode(w, r, &in) {
+			reply(w, s.CloseRest(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
 	rt.Handle("POST /api/v1/purchasing/requests/{id}/lines/{line}/done", ActHandle, func(w http.ResponseWriter, r *http.Request) {
 		var in DoneIn
 		if decode(w, r, &in) {

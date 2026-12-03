@@ -166,6 +166,13 @@ func (s *Service) DecideVisit(ctx context.Context, by core.Actor, id string, app
 		}
 		to, title := "rejected", fmt.Sprintf("طلب الكادر لمشروع %s انرفض: %s", v.code, reason)
 		if approve {
+			var pst string // مراجعة 12-04: المشروع المحسوم ما ياخذ كادر
+			if err := tx.QueryRowContext(ctx, `SELECT status FROM projects WHERE id = $1`, v.project).Scan(&pst); err != nil {
+				return err
+			}
+			if pst == "done" || pst == "rejected" {
+				return uerr{Msg: "المشروع محسوم — ارفض الطلب"}
+			}
 			to = "approved"
 			if err := bookings.CheckFree(ctx, tx, crew, v.sl, id); err != nil {
 				return err

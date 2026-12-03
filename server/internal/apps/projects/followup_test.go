@@ -60,7 +60,7 @@ func TestProjectsPhaseB(t *testing.T) {
 	mon, monTok := e.Staff("mon", "مراقب")
 	t1, _ := e.Staff("tech1", "فني ١")
 	t2, _ := e.Staff("tech2", "فني ٢")
-	_, zaidTok := e.Staff("zaid", "زيد")
+	zaid, zaidTok := e.Staff("zaid", "زيد")
 	for acc, p := range map[string]string{engHead: engPos, head: headPos, ali: memPos, sara: memPos, mon: monPos, t1: techPos, t2: techPos} {
 		assign(acc, p)
 	}
@@ -176,6 +176,11 @@ func TestProjectsPhaseB(t *testing.T) {
 	e.Expect(O, 400, "POST", "/api/v1/stock/moves", map[string]any{"kind": "issue", "productId": prod, "locationId": loc, "qty": 1, "target": "project", "ref": "مشروع المعمل"}, "TestRule_5_2_ProjectByNumber (نص بلا رقم)")
 	e.Expect(O, 400, "POST", "/api/v1/stock/moves", map[string]any{"kind": "issue", "productId": prod, "locationId": loc, "qty": 1, "target": "project", "projectCode": "PRJ-1999-0001"}, "مشروع مو موجود")
 	e.Must(O, 201, "POST", "/api/v1/stock/moves", map[string]any{"kind": "issue", "productId": prod, "locationId": loc, "qty": 3, "target": "project", "projectCode": strings.ToLower(code1)})
+	pbody := map[string]any{"kind": "project", "projectCode": code1, "lines": []any{map[string]any{"description": "كيبل", "qty": 1}}}
+	e.Expect(zaidTok, 400, "POST", "/api/v1/me/purchasing", pbody, "TestRule_2_2_ProjectRequestNeedsAccess (مراجعة 12-04)")
+	if _, err := e.DB.Exec(`INSERT INTO project_viewers (project_id, account_id, by_id) SELECT id, $2, $3 FROM projects WHERE code = $1`, code1, zaid, e.OwnerActor().ID); err != nil {
+		t.Fatal(err)
+	}
 	r := e.Must(zaidTok, 201, "POST", "/api/v1/me/purchasing", map[string]any{"kind": "project", "projectCode": code1,
 		"lines": []any{map[string]any{"productId": prod, "qty": 2}, map[string]any{"description": "كيبل شبكة", "qty": 1}}})
 	e.Expect(zaidTok, 400, "POST", "/api/v1/me/purchasing", map[string]any{"kind": "project", "projectCode": "PRJ-1999-0001", "lines": []any{map[string]any{"description": "كيبل", "qty": 1}}}, "طلب لمشروع مو موجود")
@@ -265,6 +270,7 @@ func TestProjectsPhaseB(t *testing.T) {
 	if g := e.Must(monTok, 200, "GET", "/api/v1/me/projects/"+p1, nil); g["manage"] != false || g["deadline"] == nil {
 		t.Errorf("المراقبة تشوف (بلا إدارة) والمهلة بالمشروع: %v %v", g["manage"], g["deadline"])
 	}
+	e.Expect(monTok, 404, "POST", "/api/v1/me/projects/"+p1+"/reports", map[string]any{"kind": "note", "body": "المراقب يكتب"}, "TestRule_6_2_MonitorReadOnly (مراجعة 12-04)")
 	e.Must(saraTok, 201, "POST", "/api/v1/me/projects/"+p3+"/reports", map[string]any{"kind": "note", "body": "رفعت الصور"}) // p3 تحرّك بعد المهلة
 	ps.Now = func() time.Time { return time.Now().AddDate(0, 0, 3) }
 	_, missed, err := ps.StallSweep(ctx)

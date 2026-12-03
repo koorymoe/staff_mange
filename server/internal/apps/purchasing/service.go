@@ -393,6 +393,18 @@ func (s *Service) create(ctx context.Context, tx *sql.Tx, requester string, in R
 		if err := tx.QueryRowContext(ctx, `SELECT id, status FROM projects WHERE code = $1`, strings.ToUpper(strings.TrimSpace(in.ProjectCode))).Scan(&id, &st); err != nil {
 			return "", "", uerr{Msg: "المشروع مو موجود"}
 		}
+		// مراجعة 12-04 (المشاريع ٢.٢): اللي ما يشوف المشروع = «مو موجود»
+		var can bool
+		if err := tx.QueryRowContext(ctx, `SELECT p.owner_id::text = $2
+			OR EXISTS (SELECT 1 FROM project_viewers v WHERE v.project_id = p.id AND v.account_id::text = $2 AND v.active)
+			OR EXISTS (SELECT 1 FROM project_visits x JOIN project_visit_crew c ON c.visit_id = x.id WHERE x.project_id = p.id AND c.account_id::text = $2)
+			OR EXISTS (SELECT 1 FROM authz_live_grants($2::uuid, $3) g WHERE g.action IN ('projects.all','projects.crew'))
+			FROM projects p WHERE p.id = $1`, id, requester, s.today()).Scan(&can); err != nil {
+			return "", "", err
+		}
+		if !can {
+			return "", "", uerr{Msg: "المشروع مو موجود"}
+		}
 		if st != "active" && st != "hold" {
 			return "", "", uerr{Msg: "المشروع مكتمل أو مرفوض"}
 		}
@@ -670,7 +682,7 @@ func (s *Service) Price(ctx context.Context, by core.Actor, id string, in PriceI
 			}
 		}
 		// ٣.١٠ فوگ حد العرضين: مورد ثاني على الطلب
-		if total > cfg.TwoQuoteLimit && len(suppliers) < 2 {
+		if total > cfg.TwoQuoteLimit && len(in.Quotes) == 0 { // مراجعة 12-04: تقسيم المواد على موردين مو «عرض ثاني»
 			return uerr{Msg: fmt.Sprintf("المجموع %d فوگ حد العرضين (%d) — ضيف عرض من مورد ثاني", total, cfg.TwoQuoteLimit)}
 		}
 		// اختيار الأغلى = تبرير (والتنبيه بالرقابة)
@@ -790,8 +802,9 @@ func (s *Service) Done(ctx context.Context, by core.Actor, reqID, lineID string,
 		var qty float64
 		var product, priced, unit sql.NullString
 		var done bool
-		err = tx.QueryRowContext(ctx, `SELECT description, qty, product_id, supplier_id, unit_label, done FROM material_lines WHERE id::text = $1 AND request_id::text = $2`, lineID, reqID).
-			Scan(&desc, &qty, &product, &priced, &unit, &done)
+		var approved sql.NullInt64
+		err = tx.QueryRowContext(ctx, `SELECT description, qty, product_id, supplier_id, unit_label, done, unit_price FROM material_lines WHERE id::text = $1 AND request_id::text = $2`, lineID, reqID).
+			Scan(&desc, &qty, &product, &priced, &unit, &done, &approved)
 		if errors.Is(err, sql.ErrNoRows) {
 			return httpx.NotFound{Msg: "المادة مو من هالطلب"}
 		}
@@ -803,6 +816,14 @@ func (s *Service) Done(ctx context.Context, by core.Actor, reqID, lineID string,
 		}
 		if in.Qty > qty {
 			return uerr{Msg: fmt.Sprintf("المطلوب %s بس", trim(qty))}
+		}
+		// مراجعة 12-04 (٣.٨): ماكو فلوس تنصرف فوگ الموافَق عليه — الفرق فوگ نسبة الرقابة يرجع للتسعير والموافقة
+		capCfg, err := loadConfig(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if approved.Valid && in.UnitPrice*100 > approved.Int64*int64(100+capCfg.PctOverStandard) {
+			return uerr{Msg: fmt.Sprintf("السعر %d أعلى من الموافَق عليه (%d) بأكثر من %d٪ — رجّع الطلب للتسعير وموافقة جديدة", in.UnitPrice, approved.Int64, capCfg.PctOverStandard)}
 		}
 		if in.SupplierID == "" {
 			in.SupplierID = priced.String
@@ -837,12 +858,24 @@ func (s *Service) Done(ctx context.Context, by core.Actor, reqID, lineID string,
 			if err := stock.Post(ctx, tx, by.ID, mv); err != nil {
 				return err
 			}
-			if kind == "customer" {
+			// مراجعة 12-04: الحجز الملغي أو المشروع المحسوم ما ينصرف إله — يدخل المخزن بس
+			var live bool
+			switch kind {
+			case "customer":
+				if err := tx.QueryRowContext(ctx, `SELECT status NOT IN ('cancelled') FROM bookings WHERE id = $1`, booking.String).Scan(&live); err != nil {
+					return err
+				}
+			case "project":
+				if err := tx.QueryRowContext(ctx, `SELECT p.status IN ('active','hold') FROM material_requests r JOIN projects p ON p.id = r.project_id WHERE r.id::text = $1`, reqID).Scan(&live); err != nil {
+					return err
+				}
+			}
+			if kind == "customer" && live {
 				if err := stock.Post(ctx, tx, by.ID, stock.MoveIn{Kind: "issue", ProductID: product.String, LocationID: in.LocationID, Qty: in.Qty, Target: "booking", BookingID: booking.String, Ref: code}); err != nil {
 					return err
 				}
 			}
-			if kind == "project" { // المشاريع ٥.٢: اللي يتوفر ينصرف للمشروع
+			if kind == "project" && live { // المشاريع ٥.٢: اللي يتوفر ينصرف للمشروع
 				var pid, pcode string
 				if err := tx.QueryRowContext(ctx, `SELECT p.id, p.code FROM material_requests r JOIN projects p ON p.id = r.project_id WHERE r.id::text = $1`, reqID).Scan(&pid, &pcode); err != nil {
 					return err
@@ -891,6 +924,67 @@ func (s *Service) Done(ctx context.Context, by core.Actor, reqID, lineID string,
 			}
 		}
 		return record(ctx, tx, by, ActHandle, "material_request", reqID, map[string]any{"line": lineID, "qty": in.Qty, "price": in.UnitPrice, "supplier": in.SupplierID}, "")
+	})
+}
+
+// ReturnToPricing مراجعة 12-04: «جاري التوفير» يرجع للتسعير (السعر تغيّر أو المورد ما عنده) — بس إذا ما تمّت ولا مادة.
+func (s *Service) ReturnToPricing(ctx context.Context, by core.Actor, id, reason string) error {
+	reason = strings.TrimSpace(reason)
+	if utf8.RuneCountInString(reason) < 3 {
+		return uerr{Msg: "السبب إجباري"}
+	}
+	return s.tx(ctx, func(tx *sql.Tx) error {
+		var status string
+		var done int
+		err := tx.QueryRowContext(ctx, `SELECT r.status, (SELECT count(*) FROM material_lines l WHERE l.request_id = r.id AND l.done) FROM material_requests r WHERE r.id::text = $1 FOR UPDATE`, id).Scan(&status, &done)
+		if errors.Is(err, sql.ErrNoRows) {
+			return httpx.NotFound{Msg: "الطلب مو موجود"}
+		}
+		if err != nil {
+			return err
+		}
+		if status != "buying" || done > 0 {
+			return uerr{Msg: "الإرجاع للتسعير من «جاري التوفير» وقبل ما تتم أي مادة"}
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE material_requests SET status = 'new' WHERE id::text = $1`, id); err != nil {
+			return err
+		}
+		if err := event(ctx, tx, id, "status", "buying", "new", reason, by.ID); err != nil {
+			return err
+		}
+		return record(ctx, tx, by, ActHandle, "material_request", id, map[string]any{"status": "new"}, reason)
+	})
+}
+
+// CloseRest مراجعة 12-04: المواد الباقية ما تتوفر — الطلب يتسكّر باللي تم (سبب إجباري، والطالب يتبلّغ).
+func (s *Service) CloseRest(ctx context.Context, by core.Actor, id, reason string) error {
+	reason = strings.TrimSpace(reason)
+	if utf8.RuneCountInString(reason) < 3 {
+		return uerr{Msg: "السبب إجباري (ليش ما تتوفر)"}
+	}
+	return s.tx(ctx, func(tx *sql.Tx) error {
+		var status, requester, code string
+		var done int
+		err := tx.QueryRowContext(ctx, `SELECT r.status, r.requester_id, r.code, (SELECT count(*) FROM material_lines l WHERE l.request_id = r.id AND l.done) FROM material_requests r WHERE r.id::text = $1 FOR UPDATE`, id).Scan(&status, &requester, &code, &done)
+		if errors.Is(err, sql.ErrNoRows) {
+			return httpx.NotFound{Msg: "الطلب مو موجود"}
+		}
+		if err != nil {
+			return err
+		}
+		if status != "buying" || done == 0 {
+			return uerr{Msg: "التسكير باللي تم لـ«جاري التوفير» وبعد ما تتم مادة وحدة على الأقل (وإلا رجّعه للتسعير)"}
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE material_requests SET status = 'done', reason = $2, closed_at = now() WHERE id::text = $1`, id, reason); err != nil {
+			return err
+		}
+		if err := event(ctx, tx, id, "status", "buying", "done", "الباقي ما يتوفر: "+reason, by.ID); err != nil {
+			return err
+		}
+		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: requester, Category: "purchasing", Title: "تسكّر طلب المواد " + code + " باللي توفّر — " + reason, Link: "/me/purchasing"}); err != nil {
+			return err
+		}
+		return record(ctx, tx, by, ActHandle, "material_request", id, map[string]any{"status": "done", "partial": true}, reason)
 	})
 }
 
