@@ -155,8 +155,8 @@ func (s *Service) compute(ctx context.Context, q querier, m time.Time) ([]Slip, 
 		if lerr != nil {
 			return nil, lerr
 		}
-		sl.UnpaidDays += late
-		sl.UnpaidDays = math.Round(math.Min(sl.UnpaidDays, UnpaidDivisor)*100) / 100 // نفس دقة العمود (numeric 6,2)
+		// مراجعة 12-04 (ثانية): السقف (30) لأيام هذا الشهر بس — المتأخرة من شهر مقفول تنضاف فوگه، والمبلغ سقفه الراتب (تحت)
+		sl.UnpaidDays = math.Round((math.Min(sl.UnpaidDays, UnpaidDivisor)+late)*100) / 100 // نفس دقة العمود (numeric 6,2)
 		sl.Unpaid = int64(math.Round(float64(sl.Salary) * sl.UnpaidDays / UnpaidDivisor))
 		if sl.Unpaid > sl.Salary {
 			sl.Unpaid = sl.Salary
@@ -175,12 +175,13 @@ func (s *Service) compute(ctx context.Context, q querier, m time.Time) ([]Slip, 
 		var adv string
 		var amount, inst, paid int64
 		err := q.QueryRowContext(ctx, `SELECT a.id, a.amount, a.installment,
-			(SELECT COALESCE(sum(sl.advance), 0) FROM payroll_slips sl JOIN payroll_runs r ON r.id = sl.run_id AND r.status = 'locked' AND r.month < $2 WHERE sl.advance_id = a.id)
+			(SELECT COALESCE(sum(sl.advance), 0) FROM payroll_slips sl JOIN payroll_runs r ON r.id = sl.run_id AND r.status = 'locked' AND r.month <> $2 WHERE sl.advance_id = a.id)
 			FROM payroll_advances a WHERE a.account_id::text = $1 AND a.status = 'active' AND a.start_month <= $2`, sl.AccountID, m).Scan(&adv, &amount, &inst, &paid)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return nil, err
 		}
 		if err == nil {
+			// مراجعة 12-04 (ثانية): المدفوع = كل الكشوف المقفولة غير هذا الشهر (مو اللي قبله بس) — شهر أقدم بلا كشف ينحسب بعد ما انقفل اللي بعده ما يخصم أكثر من السلفة
 			// القسط، أو الباقي إذا أقل — وما يخلّي الصافي تحت الصفر (ماكو دين بالكشف)
 			d := min(inst, amount-paid, max(gross, 0))
 			if d > 0 {

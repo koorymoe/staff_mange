@@ -265,9 +265,17 @@ func TestEvaluationCompute(t *testing.T) {
 	if it := cars(); it == nil || it["score"] != nil {
 		t.Errorf("TestRule_ت35_NoFleetNoData (ماكو سيارات ← الوزن يتوزع): %v", it)
 	}
-	var v1, v2 string
-	e.DB.QueryRow(`INSERT INTO fleet_vehicles (name, plate, created_by) VALUES ('هايلوكس', '111', $1) RETURNING id`, me).Scan(&v1)
-	e.DB.QueryRow(`INSERT INTO fleet_vehicles (name, plate, created_by) VALUES ('كيا', '222', $1) RETURNING id`, me).Scan(&v2)
+	var v1, v2, v3 string
+	e.DB.QueryRow(`INSERT INTO fleet_vehicles (name, plate, created_by, created_at) VALUES ('هايلوكس', '111', $1, $2) RETURNING id`, me, m).Scan(&v1)
+	e.DB.QueryRow(`INSERT INTO fleet_vehicles (name, plate, created_by, created_at) VALUES ('كيا', '222', $1, $2) RETURNING id`, me, m).Scan(&v2)
+	// مراجعة 12-04 (ثانية): سيارة انضافت باليوم 5 ما تخرّب الأيام اللي قبلها، ويوم ما داوم بيه ما ينحسب حتى لو كلها انقيّمت
+	e.DB.QueryRow(`INSERT INTO fleet_vehicles (name, plate, created_by, created_at) VALUES ('تويوتا', '333', $1, $2) RETURNING id`, me, m.AddDate(0, 0, 4)).Scan(&v3)
+	absent := m.AddDate(0, 0, presentClerk+2)
+	for _, v := range []string{v1, v2, v3} {
+		if _, err := e.DB.Exec(`INSERT INTO fleet_ratings (vehicle_id, day, scores, score, by_id) VALUES ($1, $2, '{"technical":4}', 100, $3)`, v, absent, me); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for d := 1; d <= 4; d++ {
 		for _, v := range []string{v1, v2} {
 			if d == 4 && v == v2 {
@@ -279,6 +287,6 @@ func TestEvaluationCompute(t *testing.T) {
 		}
 	}
 	if it := cars(); it == nil || it["score"] == nil || !strings.Contains(it["evidence"].(string), "بـ3 يوم") {
-		t.Errorf("TestRule_ت35_CarsAllRatedDays: %v", it)
+		t.Errorf("TestRule_ت35_CarsAllRatedDays (أيام دوامه بس، والسيارة من يوم إضافتها): %v", it)
 	}
 }

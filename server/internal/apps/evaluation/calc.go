@@ -392,32 +392,67 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 			return nil, "", err
 		}
 		return ratio(n, d), fmt.Sprintf("%.0f من %.0f نقص انحل خلال 3 أيام", n, d), nil
-	case "cars": // ت٣٥ (FLEET.md ٦): أيام دوامه اللي انقيّمت بيها كل السيارات الفعّالة ÷ أيام دوامه. ماكو سيارات = ماكو بيانات
+	case "cars": // ت٣٥ (FLEET.md ٦): أيام حضوره اللي انقيّمت بيها كل السيارات الفعّالة **ذاك اليوم** ÷ أيام دوامه. ماكو سيارات = ماكو بيانات
+		// مراجعة 12-04 (ثانية): يوم ما داوم بيه ما ينحسب له، والسيارة تنحسب من يوم إضافتها لحد إيقافها (مو «فعّالة هسه»)
 		if att == nil || att.Summary.Workdays == 0 {
 			return nil, "", nil
 		}
-		var cars, days int
-		if err := c.s.DB.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM fleet_vehicles WHERE active),
-			(SELECT count(*) FROM (SELECT r.day FROM fleet_ratings r JOIN fleet_vehicles v ON v.id = r.vehicle_id AND v.active
-				WHERE r.day >= $1::date AND r.day < $2::date AND r.day <= $3::date GROUP BY r.day
-				HAVING count(*) >= (SELECT count(*) FROM fleet_vehicles WHERE active)) x)`,
-			c.from.Format("2006-01-02"), c.to.Format("2006-01-02"), clock.Day(c.upto).Format("2006-01-02")).Scan(&cars, &days); err != nil {
+		rows, err := c.s.DB.QueryContext(ctx, `SELECT d::date, (SELECT count(*) FROM fleet_vehicles v
+				WHERE (v.created_at AT TIME ZONE 'Asia/Baghdad')::date <= d AND (v.deactivated_at IS NULL OR (v.deactivated_at AT TIME ZONE 'Asia/Baghdad')::date > d)),
+			(SELECT count(DISTINCT r.vehicle_id) FROM fleet_ratings r JOIN fleet_vehicles v ON v.id = r.vehicle_id WHERE r.day = d
+				AND (v.created_at AT TIME ZONE 'Asia/Baghdad')::date <= d AND (v.deactivated_at IS NULL OR (v.deactivated_at AT TIME ZONE 'Asia/Baghdad')::date > d))
+			FROM generate_series($1::date, LEAST($2::date - 1, $3::date), interval '1 day') d`,
+			c.from.Format("2006-01-02"), c.to.Format("2006-01-02"), clock.Day(c.upto).Format("2006-01-02"))
+		if err != nil {
 			return nil, "", err
 		}
-		if cars == 0 {
+		full, anyCars := map[string]bool{}, false
+		for rows.Next() {
+			var d time.Time
+			var cars, rated int
+			if err := rows.Scan(&d, &cars, &rated); err != nil {
+				rows.Close()
+				return nil, "", err
+			}
+			if cars > 0 {
+				anyCars = true
+				full[clock.Format(d)] = rated >= cars
+			}
+		}
+		rows.Close()
+		if !anyCars {
 			return nil, "", nil
 		}
-		if days > att.Summary.Workdays {
-			days = att.Summary.Workdays
+		days := 0
+		for _, d := range att.Days {
+			if (d.Status == attendance.StPresent || d.Status == attendance.StLate) && full[d.Date] {
+				days++
+			}
 		}
-		return ratio(float64(days), float64(att.Summary.Workdays)), fmt.Sprintf("كل السيارات (%d) انقيّمت بـ%d يوم من %d", cars, days, att.Summary.Workdays), nil
-	case "daily_rating": // ت١٥
+		return ratio(float64(days), float64(att.Summary.Workdays)), fmt.Sprintf("كل السيارات انقيّمت بـ%d يوم من أيام دوامه (%d)", days, att.Summary.Workdays), nil
+	case "daily_rating": // ت١٥ — بأيام حضوره بس (مراجعة 12-04 ثانية)
 		if att == nil || att.Summary.Workdays == 0 {
 			return nil, "", nil
 		}
-		var days int
-		if err := c.s.DB.QueryRowContext(ctx, `SELECT count(DISTINCT (created_at AT TIME ZONE 'Asia/Baghdad')::date) FROM eval_ratings WHERE rater_id::text = $1 AND created_at >= $2 AND created_at < $3`, acc, c.from, c.to).Scan(&days); err != nil {
+		rows, err := c.s.DB.QueryContext(ctx, `SELECT DISTINCT to_char((created_at AT TIME ZONE 'Asia/Baghdad')::date, 'YYYY-MM-DD') FROM eval_ratings WHERE rater_id::text = $1 AND created_at >= $2 AND created_at < $3`, acc, c.from, c.to)
+		if err != nil {
 			return nil, "", err
+		}
+		rated := map[string]bool{}
+		for rows.Next() {
+			var d string
+			if err := rows.Scan(&d); err != nil {
+				rows.Close()
+				return nil, "", err
+			}
+			rated[d] = true
+		}
+		rows.Close()
+		days := 0
+		for _, d := range att.Days {
+			if (d.Status == attendance.StPresent || d.Status == attendance.StLate) && rated[d.Date] {
+				days++
+			}
 		}
 		return ratio(float64(days), float64(att.Summary.Workdays)), fmt.Sprintf("قيّم بـ%d يوم من %d", days, att.Summary.Workdays), nil
 	case "approvals_speed": // ت١٦
