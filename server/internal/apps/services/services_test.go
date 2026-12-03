@@ -66,6 +66,7 @@ func TestServices(t *testing.T) {
 	e.Expect(omarTok, 400, "POST", "/api/v1/services/"+gps+"/items", map[string]any{"code": "x1", "nameAr": "بند", "mode": "magic"}, "نمط مو معروف")
 	install := item("install", "fixed")
 	devices := item("devices", "tiers")
+	cable := item("cable", "base_extra") // ٣.١ النمطين الجداد (دازاي 12-03)
 	e.Expect(omarTok, 400, "POST", "/api/v1/services/"+gps+"/items", map[string]any{"code": "install", "nameAr": "مكرر", "mode": "fixed"}, "رمز بند مكرر")
 
 	// ── ١.٢ العضو ما يحط سعر؛ الرئيس يحط ──
@@ -80,6 +81,11 @@ func TestServices(t *testing.T) {
 	price(aliTok, 201, install, map[string]any{"amount": 25000}, apptest.Day(0), "سعر التركيب")
 	price(aliTok, 201, devices, map[string]any{"bands": []map[string]any{{"upTo": 2, "amount": 50000}, {"upTo": 0, "amount": 40000}}}, apptest.Day(0), "سعر الأجهزة")
 	price(aliTok, 400, install, map[string]any{"amount": 30000}, apptest.Day(0), "نفس اليوم مرتين")
+	price(aliTok, 400, cable, map[string]any{"amount": 12000}, apptest.Day(0), "مقطوع بلا كمية مشمولة")
+	price(aliTok, 201, cable, map[string]any{"amount": 12000, "included": 20, "extra": 1400}, apptest.Day(0), "مقطوع + زيادة")
+	if q := e.Must(zaidTok, 200, "POST", "/api/v1/services/quote", map[string]any{"serviceId": gps, "lines": []map[string]any{{"item": "cable", "qty": 30}}}); q["total"].(float64) != 12000+10*1400 {
+		t.Errorf("TestRule_3_1_BaseExtra بالحاسبة: %v", q["total"])
+	}
 
 	// ── ٣.٢ حاسبة السعر: كل سطر يرجع رقم السعر اللي حسب بيه ──
 	q := e.Must(zaidTok, 200, "POST", "/api/v1/services/quote", map[string]any{"serviceId": gps, "lines": []map[string]any{{"item": "install", "qty": 1}, {"item": "devices", "qty": 3}}})

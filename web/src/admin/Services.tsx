@@ -7,7 +7,7 @@ import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
 type Band = { upTo: number; amount: number }
-type Params = { amount?: number; bands?: Band[]; minTotal?: number }
+type Params = { amount?: number; bands?: Band[]; minTotal?: number; included?: number; extra?: number }
 type Price = { id: string; params: Params; from: string; to: string | null; reason?: string }
 type Item = { id: string; code: string; nameAr: string; unitLabel: string | null; mode: string; sortOrder: number; active: boolean; current: Price | null; next?: Price }
 type Svc = {
@@ -18,17 +18,18 @@ type Opts = { categories: Record<string, string>; modes: Record<string, string>;
 type Skill = { id: string; nameAr: string }
 
 const money = (n: number) => n.toLocaleString('en-US') + ' د.ع'
-const banded = (m: string) => m === 'tiers' || m === 'steps'
+const banded = (m: string) => m === 'tiers' || m === 'steps' || m === 'volume'
 
 function priceText(mode: string, p: Params | undefined, unit: string | null) {
   if (!p) return '—'
+  if (mode === 'base_extra') return money(p.amount ?? 0) + ' لحد ' + p.included + ' ' + (unit ?? 'وحدة') + '، وكل زيادة ' + money(p.extra ?? 0)
   if (!banded(mode)) return money(p.amount ?? 0) + (mode === 'per_unit' ? ' / ' + (unit ?? 'وحدة') : '') + (p.minTotal ? ' (أقل شي ' + money(p.minTotal) + ')' : '')
   let prev = 0
   return (p.bands ?? []).map((b) => {
     const r = (b.upTo ? prev + '–' + b.upTo : prev + '+') + ': ' + money(b.amount)
     prev = b.upTo
     return r
-  }).join(' · ') + (mode === 'tiers' ? ' (لكل وحدة بشريحتها)' : ' (مبلغ الدرجة كامل)')
+  }).join(' · ') + ({ tiers: ' (لكل وحدة بشريحتها)', steps: ' (مبلغ الدرجة كامل)', volume: ' (كل الكمية بسعر شريحتها)' } as Record<string, string>)[mode]
 }
 
 // كتالوج الخدمات (قواعد الخدمات): التطوير يدير الخدمات وبنودها، والأسعار بتاريخ سريان للرئيس والنائب.
@@ -173,7 +174,7 @@ function ItemForm({ opts, onClose, onSave }: { opts: Opts; onClose: () => void; 
         <div className="grid2">
           <Field label="الرمز (ثابت)"><input className="input" dir="ltr" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
           <Field label="الاسم"><input className="input" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} /></Field>
-          <Field label="النمط (ثابت)" hint="ثابت: مبلغ واحد · بالوحدة: العدد × السعر · شرائح: كل شريحة بسعرها · درجات: الدرجة بمبلغها كامل">
+          <Field label="النمط (ثابت)" hint="ثابت: مبلغ واحد · بالوحدة: العدد × السعر · شرائح: كل شريحة بسعرها · درجات: الدرجة بمبلغها كامل · مقطوع + زيادة: مبلغ لحد كمية وبعدها لكل وحدة · حسب الكمية: كل الكمية بسعر شريحتها">
             <select className="input" value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}>
               {Object.entries(opts.modes).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
@@ -191,27 +192,33 @@ function PriceForm({ item, onClose, onSave }: { item: Item; onClose: () => void;
   const [amount, setAmount] = useState(cur?.amount ?? 0)
   const [minTotal, setMinTotal] = useState(cur?.minTotal ?? 0)
   const [bands, setBands] = useState<Band[]>(cur?.bands ?? [{ upTo: 0, amount: 0 }])
+  const [included, setIncluded] = useState(cur?.included ?? 0)
+  const [extra, setExtra] = useState(cur?.extra ?? 0)
   const [from, setFrom] = useState(today())
   const [reason, setReason] = useState('')
   const history = useLoad(() => api<Price[]>('/services/items/' + item.id + '/prices'), [item.id])
   const b = banded(item.mode)
   const setBand = (i: number, p: Partial<Band>) => setBands(bands.map((x, j) => (j === i ? { ...x, ...p } : x)))
-  const params: Params = b ? { bands, minTotal } : { amount, minTotal }
+  const params: Params = b ? { bands, minTotal } : item.mode === 'base_extra' ? { amount, included, extra } : { amount, minTotal }
   return (
     <Modal title={'سعر «' + item.nameAr + '»'} onClose={onClose}>
       <form className="stack" onSubmit={(e) => { e.preventDefault(); onSave({ params, from, reason }) }}>
         {!b ? (
           <div className="grid2">
-            <Field label={item.mode === 'per_unit' ? 'سعر ال' + (item.unitLabel ?? 'وحدة') : 'المبلغ'}><input className="input" type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></Field>
+            <Field label={item.mode === 'per_unit' ? 'سعر ال' + (item.unitLabel ?? 'وحدة') : item.mode === 'base_extra' ? 'المبلغ المقطوع' : 'المبلغ'}><input className="input" type="number" min={0} value={amount} onChange={(e) => setAmount(Number(e.target.value))} /></Field>
+            {item.mode === 'base_extra' && <>
+              <Field label={'الكمية المشمولة (' + (item.unitLabel ?? 'وحدة') + ')'} hint="المبلغ ينحسب كامل حتى لو الشغلة أقل"><input className="input" type="number" min={0} value={included} onChange={(e) => setIncluded(Number(e.target.value))} /></Field>
+              <Field label="سعر كل وحدة زيادة"><input className="input" type="number" min={0} value={extra} onChange={(e) => setExtra(Number(e.target.value))} /></Field>
+            </>}
             {item.mode === 'per_unit' && <Field label="أقل سعر للبند (اختياري)"><input className="input" type="number" min={0} value={minTotal} onChange={(e) => setMinTotal(Number(e.target.value))} /></Field>}
           </div>
         ) : (
           <div className="stack">
-            <div className="hint">{item.mode === 'tiers' ? 'كل وحدة تنحسب بسعر شريحتها.' : 'الكمية توقع بدرجة، وتاخذ مبلغ الدرجة كامل.'} آخر سطر «بلا حد» (0).</div>
+            <div className="hint">{({ tiers: 'كل وحدة تنحسب بسعر شريحتها.', steps: 'الكمية توقع بدرجة، وتاخذ مبلغ الدرجة كامل.', volume: 'الكمية توقع بشريحة، وكلها تنحسب بسعر وحدة الشريحة.' } as Record<string, string>)[item.mode]} آخر سطر «بلا حد» (0).</div>
             {bands.map((x, i) => (
               <div key={i} className="row">
                 <Field label="لحد (العدد)"><input className="input" type="number" min={0} value={x.upTo} disabled={i === bands.length - 1} onChange={(e) => setBand(i, { upTo: Number(e.target.value) })} /></Field>
-                <Field label={item.mode === 'tiers' ? 'سعر الوحدة' : 'مبلغ الدرجة'}><input className="input" type="number" min={0} value={x.amount} onChange={(e) => setBand(i, { amount: Number(e.target.value) })} /></Field>
+                <Field label={item.mode === 'steps' ? 'مبلغ الدرجة' : 'سعر الوحدة'}><input className="input" type="number" min={0} value={x.amount} onChange={(e) => setBand(i, { amount: Number(e.target.value) })} /></Field>
                 {bands.length > 1 && <button type="button" className="btn ghost sm" aria-label="شيل السطر" onClick={() => setBands(bands.filter((_, j) => j !== i).map((y, j, a) => (j === a.length - 1 ? { ...y, upTo: 0 } : y)))}>✕</button>}
               </div>
             ))}

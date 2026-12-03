@@ -66,3 +66,34 @@ func TestRule_3_1_Validation(t *testing.T) {
 		t.Error("كمية صفر")
 	}
 }
+
+func TestRule_3_1_BaseExtra(t *testing.T) {
+	// «لحد 20 متر 12 ألف، وكل متر زيادة 1400» — المقطوع كامل حتى لو الشغلة أقل
+	p := Params{Amount: 12000, Included: 20, Extra: 1400}
+	for qty, want := range map[float64]int64{5: 12000, 20: 12000, 21: 13400, 30: 12000 + 10*1400} {
+		if v, _ := Total(ModeBaseExtra, p, qty); v != want {
+			t.Errorf("مقطوع + زيادة %v: %d (المتوقع %d)", qty, v, want)
+		}
+	}
+	for _, bad := range []Params{{Amount: 12000}, {Amount: 12000, Included: 20}, {Included: 20, Extra: 1400}, {Amount: 1, Included: 1, Extra: 1, Bands: []Band{{Amount: 1}}}} {
+		if bad.Validate(ModeBaseExtra) == nil {
+			t.Errorf("لازم يرفض %+v", bad)
+		}
+	}
+	if (Params{Amount: 1, Extra: 5}).Validate(ModeFixed) == nil {
+		t.Error("سعر الزيادة بنمط ثاني لازم ينرفض")
+	}
+}
+
+func TestRule_3_1_VolumeWholeQtyAtBandPrice(t *testing.T) {
+	// لحد 8 نقاط 5000 للنقطة، لحد 20 بـ4500، وأكثر بـ4000 — كل الكمية بسعر شريحتها
+	p := Params{Bands: []Band{{UpTo: 8, Amount: 5000}, {UpTo: 20, Amount: 4500}, {Amount: 4000}}}
+	if err := p.Validate(ModeVolume); err != nil {
+		t.Fatal(err)
+	}
+	for qty, want := range map[float64]int64{3: 15000, 8: 40000, 9: 9 * 4500, 20: 20 * 4500, 25: 25 * 4000} {
+		if v, _ := Total(ModeVolume, p, qty); v != want {
+			t.Errorf("حسب الكمية %v: %d (المتوقع %d)", qty, v, want)
+		}
+	}
+}

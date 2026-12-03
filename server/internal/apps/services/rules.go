@@ -12,6 +12,9 @@ const (
 	ModePerUnit = "per_unit" // الكمية × سعر الوحدة
 	ModeTiers   = "tiers"    // شرائح: كل شريحة من الكمية بسعرها (مثل الكهرباء)
 	ModeSteps   = "steps"    // درجات: الكمية توقع بدرجة، والدرجة إلها مبلغ كامل
+	// دازاي 12-03 (من الشبكات بالقديم):
+	ModeBaseExtra = "base_extra" // مقطوع + زيادة: مبلغ كامل لحد الكمية المشمولة (حتى لو أقل)، وكل وحدة فوگها بسعر
+	ModeVolume    = "volume"     // سعر الوحدة حسب الكمية: كل الكمية بسعر الشريحة اللي توقع بيها
 )
 
 // Band شريحة أو درجة. UpTo = 0 = بلا حد (آخر وحدة).
@@ -22,25 +25,33 @@ type Band struct {
 
 // Params سعر بند بنمطه.
 type Params struct {
-	Amount   int64  `json:"amount,omitempty"`   // ثابت: المبلغ · بالوحدة: سعر الوحدة
-	Bands    []Band `json:"bands,omitempty"`    // الشرائح والدرجات (بالترتيب، وآخرها بلا حد)
-	MinTotal int64  `json:"minTotal,omitempty"` // أقل سعر للبند
+	Amount   int64   `json:"amount,omitempty"`   // ثابت: المبلغ · بالوحدة: سعر الوحدة
+	Bands    []Band  `json:"bands,omitempty"`    // الشرائح والدرجات (بالترتيب، وآخرها بلا حد)
+	MinTotal int64   `json:"minTotal,omitempty"` // أقل سعر للبند
+	Included float64 `json:"included,omitempty"` // مقطوع + زيادة: الكمية المشمولة بالمبلغ
+	Extra    int64   `json:"extra,omitempty"`    // مقطوع + زيادة: سعر الوحدة فوگ المشمولة
 }
 
 // Validate البند مكتوب صح لنمطه.
 func (p Params) Validate(mode string) error {
-	if p.Amount < 0 || p.MinTotal < 0 {
+	if p.Amount < 0 || p.MinTotal < 0 || p.Extra < 0 || p.Included < 0 {
 		return errors.New("المبالغ ما تكون بالسالب")
 	}
+	if mode != ModeBaseExtra && (p.Included != 0 || p.Extra != 0) {
+		return errors.New("الكمية المشمولة وسعر الزيادة لنمط «مقطوع + زيادة» بس")
+	}
 	switch mode {
-	case ModeFixed, ModePerUnit:
+	case ModeFixed, ModePerUnit, ModeBaseExtra:
 		if p.Amount <= 0 {
 			return errors.New("اكتب المبلغ")
 		}
 		if len(p.Bands) > 0 {
 			return errors.New("هالنمط بلا شرائح")
 		}
-	case ModeTiers, ModeSteps:
+		if mode == ModeBaseExtra && (p.Included <= 0 || p.Extra <= 0) {
+			return errors.New("اكتب الكمية المشمولة وسعر الوحدة الزايدة")
+		}
+	case ModeTiers, ModeSteps, ModeVolume:
 		if len(p.Bands) < 1 || len(p.Bands) > 20 {
 			return errors.New("الشرائح/الدرجات من 1 لـ20")
 		}
@@ -97,6 +108,18 @@ func Total(mode string, p Params, qty float64) (int64, error) {
 		for _, b := range p.Bands {
 			if b.UpTo == 0 || qty <= b.UpTo {
 				t = float64(b.Amount)
+				break
+			}
+		}
+	case ModeBaseExtra:
+		t = float64(p.Amount)
+		if qty > p.Included {
+			t += (qty - p.Included) * float64(p.Extra)
+		}
+	case ModeVolume:
+		for _, b := range p.Bands {
+			if b.UpTo == 0 || qty <= b.UpTo {
+				t = qty * float64(b.Amount)
 				break
 			}
 		}

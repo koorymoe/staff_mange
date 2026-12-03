@@ -41,7 +41,7 @@ var (
 	codeRe     = regexp.MustCompile(`^[a-z][a-z0-9_]{1,40}$`)
 	categories = map[string]string{"gps": "جي بي اس", "dashcam": "داش كام", "cctv": "كاميرات مراقبة", "solar": "طاقة شمسية", "network": "شبكات",
 		"smart_home": "منزل ذكي", "alarm": "إنذار", "decor": "ديكور", "other": "أخرى"}
-	modes = map[string]string{ModeFixed: "ثابت", ModePerUnit: "بالوحدة", ModeTiers: "شرائح", ModeSteps: "درجات"}
+	modes = map[string]string{ModeFixed: "ثابت", ModePerUnit: "بالوحدة", ModeTiers: "شرائح", ModeSteps: "درجات", ModeBaseExtra: "مقطوع + زيادة", ModeVolume: "سعر الوحدة حسب الكمية"}
 )
 
 type q interface {
@@ -429,7 +429,7 @@ func (s *Service) AddItem(ctx context.Context, by core.Actor, serviceID string, 
 		return "", uerr{Msg: "رمز البند: حروف إنكليزية صغيرة وأرقام و_ (مثل install)"}
 	}
 	if modes[in.Mode] == "" {
-		return "", uerr{Msg: "النمط: ثابت، بالوحدة، شرائح، أو درجات"}
+		return "", uerr{Msg: "النمط مو معروف"}
 	}
 	if err := in.clean(); err != nil {
 		return "", err

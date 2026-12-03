@@ -82,4 +82,10 @@ CREATE TRIGGER services_guard BEFORE UPDATE OR DELETE ON services FOR EACH ROW E
 CREATE TRIGGER service_price_items_guard BEFORE UPDATE OR DELETE ON service_price_items FOR EACH ROW EXECUTE FUNCTION services_guard();
 CREATE TRIGGER service_prices_guard BEFORE UPDATE OR DELETE ON service_prices FOR EACH ROW EXECUTE FUNCTION services_guard();
 `})
+	// دازاي 12-03: نمطين من الشبكات بالقديم (مقطوع + زيادة، وسعر الوحدة حسب الكمية)
+	db.Register(db.Migration{Version: 23, App: "services", Name: "price_modes_base_extra_volume", SQL: `
+ALTER TABLE service_price_items DROP CONSTRAINT service_price_items_mode_check;
+ALTER TABLE service_price_items ADD CONSTRAINT service_price_items_mode_check
+	CHECK (mode IN ('fixed','per_unit','tiers','steps','base_extra','volume'));
+`})
 }
