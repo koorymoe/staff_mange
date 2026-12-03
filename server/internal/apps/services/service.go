@@ -214,6 +214,7 @@ type Quote struct {
 
 // QuoteAt يحسب سعر خدمة ببنودها بيوم معيّن. بند بلا سعر ساري = خطأ واضح (ما نحسب صفر بصمت).
 func QuoteAt(ctx context.Context, x q, serviceID string, lines []Line, day time.Time) (Quote, error) {
+	day = clock.Day(day) // يوم بغداد دائماً (بين 00:00 و03:00 بغداد، UTC بعده باليوم اللي فات)
 	out := Quote{ServiceID: serviceID, Day: clock.Format(day), Lines: []QuoteLine{}}
 	var active bool
 	err := x.QueryRowContext(ctx, `SELECT active FROM services WHERE id::text = $1`, serviceID).Scan(&active)

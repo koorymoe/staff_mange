@@ -870,9 +870,10 @@ func (s *Service) CustodyPhoto(ctx context.Context, id string, owner string) (st
 
 // ═══ ٤.١ ملخص المخازن اليومي (مرة باليوم بعد 11 الصبح) ═══
 
+// holders أصحاب الفعل اليوم — **يوم بغداد** (current_date بالقاعدة = UTC، وبين 00:00 و03:00 بغداد يطلع اليوم اللي فات).
 func holders(ctx context.Context, tx *sql.Tx, act core.Action) ([]string, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT a.id FROM accounts a WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner
-		AND EXISTS (SELECT 1 FROM authz_live_grants(a.id, current_date) g WHERE g.action = $1)`, string(act))
+		AND EXISTS (SELECT 1 FROM authz_live_grants(a.id, $2) g WHERE g.action = $1)`, string(act), clock.Day(time.Now()))
 	if err != nil {
 		return nil, err
 	}

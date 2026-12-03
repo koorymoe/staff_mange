@@ -228,7 +228,8 @@ func TestTools(t *testing.T) {
 	tx2.Commit()
 	// مادة مخزن بحد ورصيد صفر ← تنعد بالملخص (المخزن ٢.٤)
 	e.DB.Exec(`INSERT INTO stock_products (code, name_ar, min_qty) VALUES ('CAM1', 'كاميرا', 2)`)
-	noon := time.Date(time.Now().Year(), time.Now().Month(), time.Now().Day(), 12, 0, 0, 0, clock.Baghdad)
+	by, bm, bd := time.Now().In(clock.Baghdad).Date() // يوم بغداد (بعد نص الليل UTC بعده باليوم اللي فات)
+	noon := time.Date(by, bm, bd, 12, 0, 0, 0, clock.Baghdad)
 	ts.Now = func() time.Time { return noon }
 	sum, sent, err := ts.DailySummary(ctx)
 	if err != nil || !sent || sum.OverdueCustody != 1 || sum.BelowMin != 1 {

@@ -161,7 +161,7 @@ func TestBookingsPhaseA(t *testing.T) {
 		t.Errorf("TestRule_3_2_TimeOverlapRejected (ينتهي بعد بدايته بدقيقة): %d %v", code, out)
 	}
 	if _, err := e.DB.Exec(`INSERT INTO leave_requests (account_id, type_id, unit_id, start_date, end_date, amount, status, created_by, decided_at)
-		SELECT $1, id, $2, current_date + 1, current_date + 1, 1, 'approved', $1, now() FROM leave_types LIMIT 1`, t3, u["bookings"]); err != nil {
+		SELECT $1, id, $2, $3::date, $3::date, 1, 'approved', $1, now() FROM leave_types LIMIT 1`, t3, u["bookings"], apptest.Day(1)); err != nil { // يوم بغداد (current_date = UTC)
 		t.Fatal(err)
 	}
 	code, out = e.Call(omarTok, "POST", "/api/v1/bookings/"+id2+"/confirm", map[string]any{"date": apptest.Day(1), "start": "16:00", "leader": t3})
@@ -170,7 +170,7 @@ func TestBookingsPhaseA(t *testing.T) {
 	}
 	// إجازة ساعات (10:30–11:30) للفني الثاني: تنرفض بس إذا تتداخل
 	if _, err := e.DB.Exec(`INSERT INTO leave_requests (account_id, type_id, unit_id, start_date, end_date, from_min, to_min, amount, status, created_by, decided_at)
-		SELECT $1, id, $2, current_date + 1, current_date + 1, 630, 690, 1, 'approved', $1, now() FROM leave_types LIMIT 1`, t2, u["bookings"]); err != nil {
+		SELECT $1, id, $2, $3::date, $3::date, 630, 690, 1, 'approved', $1, now() FROM leave_types LIMIT 1`, t2, u["bookings"], apptest.Day(1)); err != nil {
 		t.Fatal(err)
 	}
 	opts := e.Must(omarTok, 200, "GET", "/api/v1/bookings/crew-options?date="+apptest.Day(1)+"&start=09:00", nil)["list"].([]any)
