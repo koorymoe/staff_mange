@@ -45,11 +45,12 @@ func (s *Service) Checks(ctx context.Context) ([]CheckGroup, error) {
 			 ) x ORDER BY at DESC LIMIT 100`},
 		// القديم «المكرر المحتمل» بسجل دفعات المشاريع: نفس المشروع ونفس المبلغ خلال 3 أيام (مو ملغية)
 		{"duplicate_project_payment", "دفعة مشروع مكررة محتملة (نفس المبلغ خلال 3 أيام)",
-			`SELECT pr.code, 'دفعتين بنفس المبلغ: ' || to_char(a.paid_on, 'YYYY-MM-DD') || ' و' || to_char(b.paid_on, 'YYYY-MM-DD'), a.amount, b.recorded_at
-			 FROM project_payments a JOIN project_payments b ON b.project_id = a.project_id AND b.amount = a.amount AND b.id <> a.id
-			   AND (b.recorded_at, b.id) > (a.recorded_at, a.id) AND abs(b.paid_on - a.paid_on) <= 3
-			 JOIN projects pr ON pr.id = a.project_id
-			 WHERE a.status <> 'cancelled' AND b.status <> 'cancelled' ORDER BY b.recorded_at DESC LIMIT 100`},
+			`SELECT pr.code, 'دفعتين بنفس المبلغ: ' || to_char(x.prev_on, 'YYYY-MM-DD') || ' و' || to_char(x.paid_on, 'YYYY-MM-DD'), x.amount, x.recorded_at
+			 FROM (SELECT y.project_id, y.amount, y.paid_on, y.recorded_at,
+			         lag(y.paid_on) OVER (PARTITION BY y.project_id, y.amount ORDER BY y.paid_on, y.recorded_at, y.id) AS prev_on
+			       FROM project_payments y WHERE y.status <> 'cancelled') x
+			 JOIN projects pr ON pr.id = x.project_id
+			 WHERE x.prev_on IS NOT NULL AND x.paid_on - x.prev_on <= 3 ORDER BY x.recorded_at DESC LIMIT 100`},
 	}
 	out := []CheckGroup{}
 	for _, c := range checks {

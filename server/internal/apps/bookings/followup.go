@@ -129,7 +129,7 @@ var lists = map[string]struct {
 		reason: `(SELECT e.reason FROM booking_events e WHERE e.booking_id = b.id AND e.kind = 'transfer' ORDER BY e.id DESC LIMIT 1)`,
 		since:  `(SELECT e.at FROM booking_events e WHERE e.booking_id = b.id AND e.kind = 'transfer' ORDER BY e.id DESC LIMIT 1)`,
 		resp:   `(SELECT a.display_name FROM booking_events e JOIN accounts a ON a.id = e.by_id WHERE e.booking_id = b.id AND e.kind = 'transfer' ORDER BY e.id DESC LIMIT 1)`,
-		order:  `since`,
+		order:  `since DESC`, // مراجعة 12-04: الأحدث أول (چان الحد 300 يخفي الجديد)
 	},
 	// ٧.٢ لوحة وقت الالتزام: المفتوح اللي قرب أو فات
 	"sla": {
@@ -152,6 +152,14 @@ func (s *Service) Follow(ctx context.Context, list string) ([]FollowRow, error) 
 	notProjects := ` AND b.holder <> 'projects'`
 	if list == "projects" {
 		notProjects = ""
+		// اللي انفتحله مشروع خلص من «المرحّل» — جدول المشاريع من تطبيق ثاني (بالسيرفر موجود دايماً؛ باختبار الحجوزات لحاله لا)
+		var has bool
+		if err := s.DB.QueryRowContext(ctx, `SELECT to_regclass('projects') IS NOT NULL`).Scan(&has); err != nil {
+			return nil, err
+		}
+		if has {
+			notProjects = ` AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.booking_id = b.id)`
+		}
 	}
 	rows, err := s.DB.QueryContext(ctx, cols+`WHERE (`+l.where+`)`+notProjects+` AND $1::date IS NOT NULL ORDER BY `+l.order+` NULLS LAST LIMIT 300`, s.today())
 	if err != nil {

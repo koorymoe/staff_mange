@@ -666,6 +666,9 @@ func (s *Service) List(ctx context.Context, by core.Actor, f Filter) ([]Complain
 	if f.Employee != "" {
 		add("c.employee_id::text = $?", f.Employee)
 	}
+	if f.From != "" && f.To != "" && f.From > f.To {
+		return nil, uerr{Msg: "«من» بعد «لـ»"}
+	}
 	for _, d := range []struct{ v, op string }{{f.From, ">="}, {f.To, "<="}} {
 		if d.v == "" {
 			continue

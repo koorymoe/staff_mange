@@ -879,10 +879,12 @@ func (s *Service) Lookup(ctx context.Context, q string) ([]Device, error) {
 	return s.devices(ctx, `d.status = 'delivered' AND c.phone = $1 ORDER BY d.code`, q)
 }
 
-// DeviceCounts (لقائمة الزبائن) عدد الأجهزة المسلّمة لكل زبون — بلا الملغية واللي بعدها ما انسلّمت.
+// DeviceCounts (لقائمة الزبائن) عدد الأجهزة المسلّمة لكل زبون (ويا المدموجين بيه) — بلا الملغية واللي بعدها ما انسلّمت.
 func (s *Service) DeviceCounts(ctx context.Context, customerIDs []string) (map[string]int, error) {
 	out := map[string]int{}
-	rows, err := s.DB.QueryContext(ctx, `SELECT customer_id, count(*) FROM gps_devices WHERE status = 'delivered' AND customer_id::text = ANY($1) GROUP BY customer_id`, pq.Array(customerIDs))
+	// ويا أجهزة المكررات المدموجة بيه (الدمج ما ينقل السجلات — customers ٣.٢)
+	rows, err := s.DB.QueryContext(ctx, `SELECT COALESCE(c.merged_into, c.id), count(*) FROM gps_devices d JOIN customers c ON c.id = d.customer_id
+		WHERE d.status = 'delivered' AND COALESCE(c.merged_into, c.id)::text = ANY($1) GROUP BY 1`, pq.Array(customerIDs))
 	if err != nil {
 		return nil, err
 	}

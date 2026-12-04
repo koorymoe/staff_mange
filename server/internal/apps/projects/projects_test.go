@@ -115,7 +115,20 @@ func TestProjects(t *testing.T) {
 	if len(in) != 1 || in[0].(map[string]any)["code"] != bkCode {
 		t.Fatalf("TestRule_3_1_Inbox: %v", in)
 	}
+	transferred := func() int {
+		l, err := bk.Follow(ctx, "projects")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(l)
+	}
+	if transferred() != 1 {
+		t.Error("BOOKINGS ١.٤: المرحّل للمشاريع يطلع بقائمته")
+	}
 	p1 := e.Must(aliTok, 200, "POST", "/api/v1/projects/inbox/"+bkID+"/receive", map[string]any{"nameAr": "كاميرات معمل الحسن"})["id"].(string)
+	if transferred() != 0 {
+		t.Error("BOOKINGS ١.٤: اللي انفتحله مشروع يطلع من «المرحّل»")
+	}
 	e.Expect(saraTok, 400, "POST", "/api/v1/projects/inbox/"+bkID+"/receive", map[string]any{"nameAr": "مرة ثانية"}, "TestRule_3_1_OneBookingOneProject")
 	if n := len(e.Must(aliTok, 200, "GET", "/api/v1/projects/inbox", nil)["list"].([]any)); n != 0 {
 		t.Errorf("المستلم يطلع من الصندوق: %d", n)

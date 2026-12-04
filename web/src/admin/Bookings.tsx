@@ -54,6 +54,7 @@ const money = (n: number) => n.toLocaleString('en-US') + ' د.ع'
 const badge = (s: string) => <span className={'badge ' + (STATUS[s]?.[1] ?? '')}>{STATUS[s]?.[0] ?? s}</span>
 
 export default function Bookings() {
+  const s = useSession()
   const [status, setStatus] = useState('')
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<string | null>(() => new URLSearchParams(location.search).get('open'))
@@ -63,7 +64,7 @@ export default function Bookings() {
   return (
     <>
       <PageHead title="الحجوزات" sub="كل حجز بحالة وحدة، وكل تغيير ينكتب بقصته.">
-        <button className="btn primary" onClick={() => setCreating(true)}>+ حجز</button>
+        {s.can('bookings.manage') && <button className="btn primary" onClick={() => setCreating(true)}>+ حجز</button>}
       </PageHead>
       <div className="row" role="tablist" style={{ marginBottom: 12 }}>{TABS.map(([k, v]) => (
         <button key={k} role="tab" aria-selected={tab === k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>

@@ -351,6 +351,20 @@ func TestGPS(t *testing.T) {
 		t.Errorf("TestDeviceCounts: %v ≠ %d (%v)", got, want2, err)
 	}
 
+	// المكرر المدموج: أجهزته تنحسب للأصلي
+	var other string
+	var otherN int
+	if e.DB.QueryRow(`SELECT customer_id, count(*) FROM gps_devices WHERE status = 'delivered' AND customer_id <> $1 GROUP BY customer_id LIMIT 1`, someCust).Scan(&other, &otherN) == nil {
+		if _, err := e.DB.Exec(`UPDATE customers SET merged_into = $1 WHERE id = $2`, someCust, other); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := svc.DeviceCounts(ctx, []string{someCust}); got[someCust] != want2+otherN {
+			t.Errorf("TestDeviceCounts_Merged: %v ≠ %d", got, want2+otherN)
+		}
+	} else {
+		t.Log("ماكو زبون ثاني بجهاز — فحص الدمج انتخطى")
+	}
+
 	// ── ماكو حذف ──
 	for _, q := range []string{`DELETE FROM gps_devices`, `DELETE FROM gps_sims`, `DELETE FROM gps_prices`, `UPDATE gps_followups SET note = 'x'`, `DELETE FROM gps_renewals`} {
 		if _, err := e.DB.Exec(q); err == nil {

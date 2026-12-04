@@ -269,8 +269,8 @@ func TestFinancePhaseB(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// دفعات مشروع: 77000 مرتين خلال يومين (مكرر محتمل) + مرة بعد 10 أيام (مو مكرر)
-	for _, off := range []int{0, 2, 12} {
+	// دفعات مشروع بنفس المبلغ: المتقاربة (≤3 أيام) تطلع كأزواج متتالية، والبعيدة لا
+	for _, off := range []int{0, 1, 2, 12} { // 4 دفعات: 3 متقاربة (سطرين متتاليين) + وحدة بعيدة
 		if _, err := tx.Exec(`INSERT INTO project_payments (project_id, amount, paid_on, recorded_by) VALUES ($1, 77000, current_date - $2::int, $3)`, proj, off, e.OwnerActor().ID); err != nil {
 			t.Fatal(err)
 		}
@@ -284,7 +284,7 @@ func TestFinancePhaseB(t *testing.T) {
 		gm := g.(map[string]any)
 		count[gm["key"].(string)] = len(gm["items"].([]any))
 	}
-	if count["done_no_invoice"] != 1 || count["duplicate_invoice"] != 1 || count["no_crew"] != 4 || count["duplicate_project_payment"] != 1 {
+	if count["done_no_invoice"] != 1 || count["duplicate_invoice"] != 1 || count["no_crew"] != 4 || count["duplicate_project_payment"] != 2 {
 		t.Errorf("TestRule_6_3_Checks: %v", count)
 	}
 }

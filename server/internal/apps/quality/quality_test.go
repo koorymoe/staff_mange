@@ -196,6 +196,7 @@ func TestComplaints(t *testing.T) {
 		t.Error("TestFilter_DateRange (بتوقيت بغداد)")
 	}
 	e.Expect(hanaTok, 400, "GET", "/api/v1/complaints?from=أمس", nil, "تاريخ غلط")
+	e.Expect(hanaTok, 400, "GET", "/api/v1/complaints?from="+apptest.Day(1)+"&to="+apptest.Day(0), nil, "من بعد لـ")
 	opts := e.Must(hanaTok, 200, "GET", "/api/v1/complaints-filters", nil)
 	if len(opts["categories"].([]any)) == 0 || len(opts["employees"].([]any)) != 1 {
 		t.Errorf("TestFilter_Options: الموظفين المربوطين بشكوى بس — %v", opts["employees"])
