@@ -51,7 +51,7 @@
 | **التصميم** | `Design*` (7) | ✅ **انبنى 12-04 (ت٥٩)**: تطبيق `design` (`DesignSet`/`DesignSection`/`DesignFile`) — الصيت والتخصصات والتكليف والمراجعة، وبند «الأقسام بموعدها» صار يقرا منه. ⏸️ `DesignTool`/`DesignAsset`/`DesignForm` — `rules/DESIGN-WORK.md` |
 | **العلاقات والإعلام** | `MediaBrief`، `Exhibition`، `PromoItem`، `Announcement` | تطبيق صغير أو ويا مركز القيادة |
 | **الخطط والتوجيهات** | `OrgPlan`، `OrgPlanItem`، `ActionPlan`، `OrgDirective*`، `PolicyArticle` | بند «الخطة» لمدير العمليات ينتظره — ويا مركز القيادة؟ |
-| **الموظف: الرسائل والمستمسكات** | `EmployeeLetter`، `EmployeeLedgerEntry`، `EmployeeIdea`، `EmployeeNegligence`، `ManagerRequest`، `StaffRequest` | ✅ `ManagerRequest` ← تطبيق `requests` (12-04، ت٥٨ — «طلب للمدير»). ⏸️ الباقي (الرسائل، الأفكار، الإهمال، طلب الكادر) |
+| **الموظف: الرسائل والمستمسكات** | `EmployeeLetter`، `EmployeeLedgerEntry`، `EmployeeIdea`، `EmployeeNegligence`، `ManagerRequest`، `StaffRequest` | ✅ `ManagerRequest` ← تطبيق `requests` (12-04، ت٥٨ — «طلب للمدير»). ✅ `EmployeeIdea` ← تطبيق `ideas` (12-04، ت٦٢ — «عندي فكرة»). ⏸️ الباقي (الرسائل، الإهمال، طلب الكادر) |
 | **تطبيق الزبون والدردشة** | `CustomerAccount`، `CustomerOtp`، `CustomerChatMessage`، `CartItem`، `CustomerFavorite`، `WaConversation`، `WaMessage` | مرحلة «تطبيق الزبون والمكالمات» (`PLAN.md` و، د) |
 | **مركز القيادة** | `CmdProject`، `CmdProjectLog` | `PLAN.md` ز٢ — آخر شي |
 

@@ -25,6 +25,7 @@ import (
 	"alamani/internal/apps/fleet"
 	"alamani/internal/apps/geo"
 	"alamani/internal/apps/gps"
+	"alamani/internal/apps/ideas"
 	"alamani/internal/apps/leaves"
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/org"
@@ -71,6 +72,7 @@ type App struct {
 	Requests   *requests.Service
 	Design     *design.Service
 	Training   *training.Service
+	Ideas      *ideas.Service
 	Fleet      *fleet.Service
 	Services   *services.Service
 	Bookings   *bookings.Service
@@ -100,6 +102,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Requests = requests.New(conn)
 	app.Design = design.New(conn, app.Files)
 	app.Training = training.New(conn)
+	app.Ideas = ideas.New(conn, app.Engine)
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
 	app.Bookings.Presence = app.Attendance                                                       // الحضور ٢.٥: أول شغلة ميدانية = حضور
@@ -146,6 +149,7 @@ func mount(rt *core.Router, app *App) {
 	requests.Mount(rt, app.Requests)
 	design.Mount(rt, app.Design)
 	training.Mount(rt, app.Training)
+	ideas.Mount(rt, app.Ideas)
 	fleet.Mount(rt, app.Fleet)
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)
@@ -198,6 +202,12 @@ func main() {
 				log.Printf("requests: sweep: %v", err)
 			} else if n > 0 {
 				log.Printf("requests: ذكّرت بـ%d طلب", n)
+			}
+			// عندي فكرة (IDEAS ٢.٢): بلا رد 48 ساعة ← المالك
+			if n, err := app.Ideas.Escalate(context.Background()); err != nil {
+				log.Printf("ideas: escalate: %v", err)
+			} else if n > 0 {
+				log.Printf("ideas: %d فكرة صعدت للمالك", n)
 			}
 			// الماتشينغ (TRAINING ١.١): تقييم الليدر السيئ ← تدريب إلزامي، والمتأخر ينبلغ
 			if a, b, err := app.Training.Sweep(context.Background()); err != nil {

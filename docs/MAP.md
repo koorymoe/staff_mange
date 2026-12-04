@@ -27,6 +27,7 @@
 | [fleet](#fleet) | سيارات الشركة: السيارة وورقها، المشوار بالعداد، الوقود بوصل والزيت والصيانة، التقييم اليومي، والتنبيهات | `server/internal/apps/fleet/` | 11 | 4 | 3 |
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
 | [gps](#gps) | اشتراكات الـGPS: بيع الجهاز، الشرائح، التجديد بسعر بتاريخ، متابعة المنتهي، والصيانة | `server/internal/apps/gps/` | 6 | 4 | 4 |
+| [ideas](#ideas) | عندي فكرة: الموظف يقترح تحسين لشغله، ومسؤول وحدته يرد خلال 48 ساعة، واللي تنطبق شغل إضافي بتقييمه | `server/internal/apps/ideas/` | 1 | 2 | 2 |
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
@@ -283,6 +284,20 @@
 | الـGPS | `/admin/gps` | `gps.manage` | `` |
 | متابعة الـGPS المنتهي | `/admin/gps-followup` | `gps.followup` | `` |
 | أسعار الـGPS | `/admin/gps-prices` | `gps.prices` | `` |
+
+## ideas
+- **المجلد:** `server/internal/apps/ideas/` — القواعد بـ`README.md`
+- **الجداول:** `employee_ideas`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `ideas.review` | يرد على أفكار موظفين وحداته خلال 48 ساعة: نطبقها / نجربها / لا وليش | بالصلاحية، بنطاق الوحدة | `GET /api/v1/ideas`<br>`POST /api/v1/ideas/{id}/decide` |
+| `ideas.submit` | «عندي فكرة»: يقترح تحسين لشغله ويشوف الرد | سجلاته هو | `GET /api/v1/me/ideas`<br>`POST /api/v1/me/ideas` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| عندي فكرة | `/me/ideas` | `ideas.submit` | `web/src/pages/Ideas.tsx` |
+| أفكار الموظفين | `/admin/ideas` | `ideas.review` | `web/src/pages/Ideas.tsx` |
 
 ## leaves
 - **المجلد:** `server/internal/apps/leaves/` — القواعد بـ`README.md`
