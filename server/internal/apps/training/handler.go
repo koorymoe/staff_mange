@@ -61,6 +61,23 @@ func Mount(rt *core.Router, s *Service) {
 			reply(w, s.Dismiss(r.Context(), actor(r), r.PathValue("id"), in.Note), 200, ok)
 		}
 	})
+	rt.Handle("GET /api/v1/training/skills/{account}", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Skills(r.Context(), r.PathValue("account"))
+		reply(w, err, 200, list(v))
+	})
+	rt.Handle("PUT /api/v1/training/skills/{account}/{skill}", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			CanPerform bool   `json:"canPerform"`
+			Note       string `json:"note"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.SetSkill(r.Context(), actor(r), r.PathValue("account"), r.PathValue("skill"), in.CanPerform, in.Note), 200, ok)
+		}
+	})
+	rt.Handle("GET /api/v1/me/skills", ActMine, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Skills(r.Context(), actor(r).ID)
+		reply(w, err, 200, list(v))
+	})
 	rt.Handle("GET /api/v1/me/training", ActMine, func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.Mine(r.Context(), actor(r))
 		reply(w, err, 200, list(v))

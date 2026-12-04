@@ -271,6 +271,9 @@ func (s *Service) Report(ctx context.Context, by core.Actor, id, text string, sc
 		if _, err := tx.ExecContext(ctx, `UPDATE training_needs SET status = 'done', done_at = $2, report_text = $3, report_score = $4, reported_by = $5 WHERE id = $1`, n.id, s.now(), text, score, by.ID); err != nil {
 			return err
 		}
+		if err := s.skillAfterReport(ctx, tx, by, n.id, score); err != nil {
+			return err
+		}
 		var ownerOnly []string
 		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(array_agg(id::text), '{}') FROM accounts WHERE is_owner AND active`).Scan(pq.Array(&ownerOnly)); err != nil {
 			return err
@@ -299,7 +302,7 @@ func (s *Service) Dismiss(ctx context.Context, by core.Actor, id, note string) e
 		if n.acc == by.ID {
 			return errNo // مراجعة 12-04: ما يلغي تدريبه
 		}
-		if n.kind != "manual" {
+		if n.kind == "booking_issue" {
 			return uerr{Msg: "هذا تدريب إلزامي بسبب مشكلة بحجز — ما ينلغي، لازم يتدرب"}
 		}
 		if n.status != "open" && n.status != "in_training" {
@@ -350,12 +353,17 @@ func (s *Service) Overdue(ctx context.Context) (int, error) {
 	return n, err
 }
 
-// Sweep للمؤقت: يولّد ويبلّغ المتأخر.
+// Sweep للمؤقت: يولّد (الإلزامي ونقص المهارة) ويبلّغ المتأخر.
 func (s *Service) Sweep(ctx context.Context) (int, int, error) {
 	a, err := s.Generate(ctx)
 	if err != nil {
 		return 0, 0, err
 	}
+	g, err := s.Gaps(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	a += g
 	b, err := s.Overdue(ctx)
 	return a, b, err
 }

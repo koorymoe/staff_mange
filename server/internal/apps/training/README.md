@@ -8,11 +8,13 @@
 | ١.٢ اقتراح | وحدة التدريب تقترح لموظف (موضوع وسبب) — ينلغي بسبب |
 | ٢ التدريب | يبدي ← الموظف يتبلّغ. يخلص بتقرير (10 أحرف+) وتقييم 1–5 ← المالك والموظف يتبلّغون. ما يدرّب نفسه. المحسوم ما يتغير (trigger) |
 | ١.١ المتأخر | الإلزامي اللي فات موعده ← وحدة التدريب والمالك، مرة وحدة |
+| ١.٥ نقص المهارة | `Gaps` (ويا الـSweep): كادر حجز منجز بآخر 90 يوم على خدمة تحتاج مهارة ما عنده «يكدر» بيها ← اقتراح (ما يتكرر، ينلغي بسبب) |
+| ٥ المهارات | `employee_skills` (يكدر/ما يكدر) — وحدة التدريب تحدد (مو لنفسه)؛ «يكدر» يسكّر النقص المفتوح؛ تقرير نقص المهارة بتقييم 3+ ← «يكدر» |
 | ٣ الموظف | يشوف تدريباته (الموضوع، الموعد، التقرير) — **بلا** سبب الحاجة (ملاحظة الليدر) |
 
 | الفعل | المسار |
 |---|---|
-| `training.manage` | `GET/POST /api/v1/training/needs` (`?done=1`) · `POST …/{id}/start|report|dismiss` · `GET /api/v1/training/staff` |
-| `training.mine` (SelfOnly) | `GET /api/v1/me/training` |
+| `training.manage` | `GET/POST /api/v1/training/needs` (`?done=1`) · `POST …/{id}/start|report|dismiss` · `GET /api/v1/training/staff` · `GET /api/v1/training/skills/{account}` · `PUT /api/v1/training/skills/{account}/{skill}` |
+| `training.mine` (SelfOnly) | `GET /api/v1/me/training` · `GET /api/v1/me/skills` |
 
 الصفحات: «الماتشينغ» `/admin/training` · «تدريبي» `/me/training`.
