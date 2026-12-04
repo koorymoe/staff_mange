@@ -31,7 +31,13 @@ func TestRepairs(t *testing.T) {
 	// ── ٤ الصلاحية ──
 	e.Expect(xTok, 404, "GET", "/api/v1/repairs", nil, "TestRule_4_NoAction404")
 	e.Expect(xTok, 404, "GET", "/api/v1/repairs/customers?q=علي", nil, "TestRule_4_LookupGuarded")
-	if l := e.Must(wsTok, 200, "GET", "/api/v1/repairs/customers?q=0770123", nil)["list"].([]any); len(l) != 1 || l[0].(map[string]any)["id"] != cust {
+	if l := e.Must(wsTok, 200, "GET", "/api/v1/repairs/customers?q=0770123", nil)["list"].([]any); len(l) != 0 {
+		t.Errorf("TestRule_1_1_NoPartialPhone: %v", l)
+	}
+	if l := e.Must(wsTok, 200, "GET", "/api/v1/repairs/customers?q=%2B964%20770%20123%204567", nil)["list"].([]any); len(l) != 1 || l[0].(map[string]any)["id"] != cust || l[0].(map[string]any)["phone"] != "…4567" {
+		t.Errorf("TestRule_1_1_ExactPhoneMasked: %v", l)
+	}
+	if l := e.Must(wsTok, 200, "GET", "/api/v1/repairs/customers?q=زبون", nil)["list"].([]any); len(l) != 0 {
 		t.Errorf("TestRule_1_ActiveCustomersOnly: %v", l)
 	}
 
@@ -65,10 +71,15 @@ func TestRepairs(t *testing.T) {
 	step(id, 400, "receive", "", "TestRule_2_ReceiveOnce")
 	step(id, 400, "deliver", "", "TestRule_2_2_WorkDoneRequired")
 	step(id2, 400, "cancel", "لا", "TestRule_2_4_CancelReason")
+	id3 := e.Must(wsTok, 201, "POST", "/api/v1/repairs", body(map[string]any{"device": "إنذار سرقة"}))["id"].(string)
+	step(id3, 200, "receive", "", "")
+	step(id3, 400, "cancel", "الزبون ما يريده", "TestRule_2_4_ReceivedCantCancel")
+	step(id3, 200, "deliver", "رجع بلا تصليح — القطعة ما متوفرة", "")
 	step(id2, 200, "cancel", "الزبون ما جاب الجهاز", "")
 	step(id2, 400, "receive", "", "TestRule_2_4_CancelledFinal")
 
 	// ── ٢.٣ المتأخر: بالورشة أكثر من أسبوع ──
+	id4 := e.Must(wsTok, 201, "POST", "/api/v1/repairs", body(map[string]any{"device": "مسجّل كاميرات", "appointment": apptest.Day(2)}))["id"].(string)
 	svc.Now = func() time.Time { return now.AddDate(0, 0, 8) }
 	var late bool
 	for _, x := range e.Must(wsTok, 200, "GET", "/api/v1/repairs", nil)["list"].([]any) {
@@ -79,10 +90,21 @@ func TestRepairs(t *testing.T) {
 	if !late {
 		t.Error("TestRule_2_3_Late")
 	}
+	for _, x := range e.Must(wsTok, 200, "GET", "/api/v1/repairs", nil)["list"].([]any) {
+		if m := x.(map[string]any); m["id"] == id4 && m["missed"] != true {
+			t.Error("TestRule_2_3_MissedAppointment")
+		}
+	}
 	step(id, 200, "deliver", "بدّلنا كارت الأشعة تحت الحمراء", "")
 	step(id, 400, "cancel", "غيرنا رأينا بعدين", "TestRule_2_Final")
 	if l := e.Must(wsTok, 200, "GET", "/api/v1/repairs?q=SN-77", nil)["list"].([]any); len(l) != 1 || l[0].(map[string]any)["workDone"] == nil {
 		t.Errorf("TestRule_2_Search: %v", l)
+	}
+
+	code1 := r1["code"].(string)
+	svc.Now = func() time.Time { return now.AddDate(0, 0, 90) }
+	if l := e.Must(wsTok, 200, "GET", "/api/v1/repairs?q="+code1, nil)["list"].([]any); len(l) != 1 {
+		t.Errorf("TestRule_2_OldByCode: %v", l)
 	}
 
 	// ── السجل ──

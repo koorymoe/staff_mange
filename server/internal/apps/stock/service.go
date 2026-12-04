@@ -565,8 +565,11 @@ func (s *Service) Move(ctx context.Context, by core.Actor, sc core.Scope, in Mov
 }
 
 func alertMin(ctx context.Context, tx *sql.Tx, product, name string, after, min float64, day time.Time) error {
+	// عضو المخزن (يحرّك) **ويشوف الرصيد** — مراجعة 12-04: التنبيه بيه رصيد الشركة كله ورابط صفحة stock.view،
+	// فاللي يحرّك بموقع وحدته بس وما يشوف الرصيد ما يوصله.
 	rows, err := tx.QueryContext(ctx, `SELECT a.id FROM accounts a WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner
-		AND EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $2)`, day, string(ActMove))
+		AND EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $2)
+		AND EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $3)`, day, string(ActMove), string(ActView))
 	if err != nil {
 		return err
 	}

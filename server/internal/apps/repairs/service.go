@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"alamani/internal/apps/audit"
+	"alamani/internal/apps/customers"
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"
@@ -89,8 +90,9 @@ func (s *Service) Create(ctx context.Context, by core.Actor, in In) (string, str
 	}
 	var id, code string
 	err := s.tx(ctx, func(tx *sql.Tx) error {
-		var ok bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM customers WHERE id::text = $1 AND active AND merged_into IS NULL)`, in.CustomerID).Scan(&ok); err != nil {
+		var ok bool // FOR SHARE: الدمج أو الإيقاف بنفس اللحظة ينتظر (مراجعة 12-04)
+		err := tx.QueryRowContext(ctx, `SELECT active AND merged_into IS NULL FROM customers WHERE id::text = $1 FOR SHARE`, in.CustomerID).Scan(&ok)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
 		if !ok {
@@ -144,8 +146,9 @@ func (s *Service) Step(ctx context.Context, by core.Actor, id string, in StepIn)
 			q = `UPDATE repair_tickets SET status = 'delivered', delivered_at = $2, delivered_by = $3, work_done = $4 WHERE id::text = $1`
 			args = append(args, in.Note)
 		case "cancel":
-			if st != "new" && st != "received" {
-				return uerr{Msg: "التذكرة مسكّرة"}
+			// مراجعة 12-04: الإلغاء قبل الاستلام بس — الجهاز اللي عندنا يرجع للزبون بـ«تسليم» ويا الملاحظة (ما ينضاع أثره)
+			if st != "new" {
+				return uerr{Msg: "الجهاز عندنا — رجّعه للزبون بـ«تسليم» واكتب ليش ما تصلّح"}
 			}
 			if utf8.RuneCountInString(in.Note) < 5 {
 				return uerr{Msg: "اكتب سبب الإلغاء — 5 أحرف على الأقل"}
@@ -182,18 +185,19 @@ type Ticket struct {
 	CancelledAt *time.Time `json:"cancelledAt"`
 	Reason      *string    `json:"cancelReason"`
 	Late        bool       `json:"late"`
+	Missed      bool       `json:"missed"` // موعد جلب الجهاز فات وما وصل
 }
 
 // List ٢ المفتوحة كلها (المتأخر أول)، والمسكّرة آخر 60 يوم. q: رقم التذكرة، الجهاز، السيريال، الزبون أو هاتفه.
 func (s *Service) List(ctx context.Context, q string) ([]Ticket, error) {
 	q = strings.TrimSpace(q)
 	rows, err := s.DB.QueryContext(ctx, `SELECT t.id, t.code, c.id, c.name, c.code, c.phone, t.device, t.serial, t.problem, to_char(t.appointment, 'YYYY-MM-DD'), t.status, a.display_name, t.created_at,
-			t.received_at, t.delivered_at, t.work_done, t.cancelled_at, t.cancel_reason, t.status = 'received' AND t.received_at < $1
+			t.received_at, t.delivered_at, t.work_done, t.cancelled_at, t.cancel_reason, t.status = 'received' AND t.received_at < $1, t.status = 'new' AND t.appointment < $4::date
 		FROM repair_tickets t JOIN customers c ON c.id = t.customer_id JOIN accounts a ON a.id = t.created_by
-		WHERE (t.status IN ('new','received') OR COALESCE(t.delivered_at, t.cancelled_at) > $2)
+		WHERE (t.status IN ('new','received') OR COALESCE(t.delivered_at, t.cancelled_at) > $2 OR t.code = upper($3))
 		  AND ($3 = '' OR t.code ILIKE '%'||$3||'%' OR t.device ILIKE '%'||$3||'%' OR t.serial ILIKE '%'||$3||'%' OR c.name ILIKE '%'||$3||'%' OR c.phone LIKE '%'||$3||'%')
 		ORDER BY (t.status IN ('new','received')) DESC, t.status = 'received' AND t.received_at < $1 DESC, t.created_at DESC LIMIT 300`,
-		s.now().AddDate(0, 0, -LateDays), s.now().AddDate(0, 0, -60), q)
+		s.now().AddDate(0, 0, -LateDays), s.now().AddDate(0, 0, -60), q, clock.Day(s.now()))
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +206,7 @@ func (s *Service) List(ctx context.Context, q string) ([]Ticket, error) {
 	for rows.Next() {
 		var t Ticket
 		if err := rows.Scan(&t.ID, &t.Code, &t.CustomerID, &t.Customer, &t.CustCode, &t.Phone, &t.Device, &t.Serial, &t.Problem, &t.Appointment, &t.Status, &t.By, &t.At,
-			&t.ReceivedAt, &t.DeliveredAt, &t.WorkDone, &t.CancelledAt, &t.Reason, &t.Late); err != nil {
+			&t.ReceivedAt, &t.DeliveredAt, &t.WorkDone, &t.CancelledAt, &t.Reason, &t.Late, &t.Missed); err != nil {
 			return nil, err
 		}
 		out = append(out, t)
@@ -217,15 +221,16 @@ type Cust struct {
 	Phone string `json:"phone"`
 }
 
-// Customers ١ بحث الزبون (الاسم، الهاتف، الكود) — للتسجيل بس، بلا باقي الملف.
+// Customers ١ بحث الزبون للتسجيل بس: الاسم أو الكود (3 حروف+)، أو الهاتف **بالضبط**؛ والهاتف يطلع آخر 4 أرقام بس.
+// مراجعة 12-04: مثل الجودة — جزء من الرقم چان يخلي الورشة تمشي على كل أرقام الزبائن.
 func (s *Service) Customers(ctx context.Context, q string) ([]Cust, error) {
 	q = strings.TrimSpace(q)
 	out := []Cust{}
-	if utf8.RuneCountInString(q) < 2 {
+	if utf8.RuneCountInString(q) < 3 {
 		return out, nil
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT id, code, name, phone FROM customers WHERE active AND merged_into IS NULL
-		AND (name ILIKE '%'||$1||'%' OR phone LIKE '%'||$1||'%' OR code ILIKE '%'||$1||'%') ORDER BY name LIMIT 15`, q)
+	rows, err := s.DB.QueryContext(ctx, `SELECT id, code, name, '…' || right(phone, 4) FROM customers WHERE active AND merged_into IS NULL
+		AND (name ILIKE '%'||$1||'%' OR code ILIKE '%'||$1||'%' OR ($2 <> '' AND (phone = $2 OR phone2 = $2))) ORDER BY name LIMIT 15`, q, customers.NormalizePhone(q))
 	if err != nil {
 		return nil, err
 	}

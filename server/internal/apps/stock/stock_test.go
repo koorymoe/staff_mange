@@ -40,8 +40,13 @@ func TestStock(t *testing.T) {
 	s1, s1Tok := e.Staff("store1", "مخزن ١")
 	f1, f1Tok := e.Staff("fleet1", "عُدد ١")
 	_, nobodyTok := e.Staff("nobody", "بلا دور")
+	moveOnly := role("moveonly", "stock.move")
+	mPos := pos(u["supply_procurement"], "store_mover")
+	e.Must(O, 201, "POST", "/api/v1/authz/position-roles", map[string]any{"positionId": mPos, "roleId": moveOnly, "scope": "unit"})
+	m1, m1Tok := e.Staff("mover1", "يحرّك بس")
 	assign(s1, storePos)
 	assign(f1, fleetPos)
+	assign(m1, mPos)
 
 	// ── ٢.٣ المواقع ──
 	e.Expect(O, 400, "POST", "/api/v1/stock/locations", map[string]any{"code": "x_loc", "nameAr": "موقع", "unitCode": "no_such_unit"}, "وحدة مو بالهيكل")
@@ -121,6 +126,9 @@ func TestStock(t *testing.T) {
 		t.Errorf("لسه فوق الحد (7 ≥ 5)")
 	}
 	move(s1Tok, 201, map[string]any{"kind": "issue", "productId": dev, "locationId": supply, "qty": 3, "target": "other", "ref": "معرض البصرة"})
+	if notes(m1Tok) != 0 {
+		t.Error("TestRule_2_4_MinAlertNeedsView: اللي يحرّك بس وما يشوف الرصيد ما يوصله")
+	}
 	if notes(s1Tok) != 1 || notes(f1Tok) != 1 || notes(nobodyTok) != 0 {
 		t.Errorf("TestRule_2_4_MinAlertToMovers: %d %d %d", notes(s1Tok), notes(f1Tok), notes(nobodyTok))
 	}

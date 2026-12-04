@@ -84,8 +84,10 @@ func nz(v string) any {
 }
 
 func (s *Service) holders(ctx context.Context, tx *sql.Tx, act core.Action) ([]string, error) {
+	// مراجعة 12-04: روابط التنبيهات كلها لصفحة «السيارات» (fleet.monitor) — فالمستلم لازم يفتحها (چان اللي يحمل fleet.manage بس يوصله رابط 404).
 	rows, err := tx.QueryContext(ctx, `SELECT a.id FROM accounts a WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner
-		AND EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $2) ORDER BY a.id`, s.today(), string(act))
+		AND EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $2)
+		AND EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $3) ORDER BY a.id`, s.today(), string(act), string(ActMonitor))
 	if err != nil {
 		return nil, err
 	}

@@ -11,7 +11,7 @@ type Status = 'new' | 'received' | 'delivered' | 'cancelled'
 type Ticket = {
   id: string; code: string; customerId: string; customer: string; customerCode: string; phone: string; device: string; serial: string | null; problem: string
   appointment: string | null; status: Status; by: string; at: string; receivedAt: string | null; deliveredAt: string | null; workDone: string | null
-  cancelledAt: string | null; cancelReason: string | null; late: boolean
+  cancelledAt: string | null; cancelReason: string | null; late: boolean; missed: boolean
 }
 type Cust = { id: string; code: string; name: string; phone: string }
 
@@ -24,11 +24,11 @@ function NewTicket({ onClose }: { onClose: (saved: boolean) => void }) {
   const [f, setF] = useState({ device: '', serial: '', problem: '', appointment: '' })
   const [busy, setBusy] = useState(false)
   useEffect(() => {
-    if (cust || q.trim().length < 2) return
+    if (cust || q.trim().length < 3) return
     const t = setTimeout(() => { api<{ list: Cust[] }>('/repairs/customers?q=' + encodeURIComponent(q.trim())).then((r) => setHits(r.list)).catch(() => setHits([])) }, 300)
     return () => clearTimeout(t)
   }, [q, cust])
-  const shown = !cust && q.trim().length >= 2 ? hits : []
+  const shown = !cust && q.trim().length >= 3 ? hits : []
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!cust) return
@@ -45,7 +45,7 @@ function NewTicket({ onClose }: { onClose: (saved: boolean) => void }) {
         {cust ? (
           <div className="card is-ok spread" style={{ margin: 0 }}><span><b>{cust.name}</b><br /><span className="hint">{cust.code} · {cust.phone}</span></span><button type="button" className="btn sm" onClick={() => { setCust(null); setQ('') }}>تغيير</button></div>
         ) : (
-          <Field label="الزبون" hint="اكتب الاسم أو الهاتف أو الكود — الزبون الجديد ينضاف من صفحة الزبائن">
+          <Field label="الزبون" hint="الاسم أو الكود، أو رقم الهاتف كامل — الزبون الجديد ينضاف من صفحة الزبائن">
             <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 بحث" />
             {shown.length > 0 && <div className="stack" style={{ gap: 6, marginTop: 6 }}>{shown.map((c) => <button type="button" key={c.id} className="btn" style={{ justifyContent: 'flex-start' }} onClick={() => setCust(c)}>{c.name} · {c.phone}</button>)}</div>}
           </Field>
@@ -71,7 +71,7 @@ export function Repairs() {
   const step = async (x: Ticket, s: 'receive' | 'deliver' | 'cancel') => {
     let note = ''
     if (s !== 'receive') {
-      const v = await askInput((s === 'deliver' ? 'تسليم ' : 'إلغاء ') + x.code + ' — ' + x.device, s === 'deliver' ? 'شنو انسوى بالجهاز؟' : 'سبب الإلغاء', s === 'deliver' ? 3 : 5)
+      const v = await askInput((s === 'deliver' ? 'تسليم ' : 'إلغاء ') + x.code + ' — ' + x.device, s === 'deliver' ? 'شنو انسوى بالجهاز؟ (وإذا رجع بلا تصليح اكتب ليش)' : 'سبب الإلغاء', s === 'deliver' ? 3 : 5)
       if (v == null) return
       note = v
     }
@@ -81,7 +81,7 @@ export function Repairs() {
   const closed = d.data?.list.filter((x) => x.status === 'delivered' || x.status === 'cancelled') ?? []
   const card = (x: Ticket) => (
     <div key={x.id} className={'card is-' + (x.late ? 'danger' : x.status === 'received' ? 'warn' : x.status === 'delivered' ? 'ok' : 'muted')} style={{ margin: 0 }}>
-      <div className="spread"><span><code>{x.code}</code> <b>{x.device}</b></span><span className={'badge ' + (x.late ? 'danger' : STATUS[x.status][1])}>{x.late ? 'متأخر' : STATUS[x.status][0]}</span></div>
+      <div className="spread"><span><code>{x.code}</code> <b>{x.device}</b></span><span className={'badge ' + (x.late || x.missed ? 'danger' : STATUS[x.status][1])}>{x.late ? 'متأخر' : x.missed ? 'فات الموعد' : STATUS[x.status][0]}</span></div>
       <div className="muted" style={{ whiteSpace: 'pre-wrap' }}>{x.problem}</div>
       <div className="hint">{x.customer} · <a href={'tel:' + x.phone}>{x.phone}</a>{x.serial && ' · ' + x.serial}{x.appointment && x.status === 'new' && ' · الموعد ' + fmtDate(x.appointment)}</div>
       <div className="hint">سجّله {x.by} · {fmtDateTime(x.at)}{x.receivedAt && ' · استلمنا ' + fmtDateTime(x.receivedAt)}{x.deliveredAt && ' · تسلّم ' + fmtDateTime(x.deliveredAt)}</div>
@@ -90,7 +90,7 @@ export function Repairs() {
       {(x.status === 'new' || x.status === 'received') && (
         <div className="actions">
           {x.status === 'new' ? <button className="btn primary" onClick={() => step(x, 'receive')}>📥 استلمنا الجهاز</button> : <button className="btn primary" onClick={() => step(x, 'deliver')}>📤 تسليم للزبون</button>}
-          <button className="btn" onClick={() => step(x, 'cancel')}>إلغاء</button>
+          {x.status === 'new' && <button className="btn" onClick={() => step(x, 'cancel')}>إلغاء</button>}
         </div>
       )}
     </div>
