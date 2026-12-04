@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom'
+import { api } from '../lib/api'
+import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
 import { pagesFor, SECTIONS } from '../lib/pages'
 import { HomeAnnouncements } from '../admin/Announcements'
@@ -6,6 +8,27 @@ import { HomeAnnouncements } from '../admin/Announcements'
 // الرئيسية: سلام + اليوم، وكل اللي يگدر يوصله الموظف كمربعات صغار (٣ بالسطر بالموبايل) —
 // قبل چانت كل صفحة بطاقة بعرض الشاشة، فالموظف يسحب كثير حتى يلگى شغله.
 const todayAr = () => new Date().toLocaleDateString('ar-IQ-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Baghdad' })
+
+type Card = { key: string; label: string; icon: string; path: string; count: number; urgent: boolean }
+
+// «شغلي اليوم» (PLAN ٣.٥): اللي ينتظرك هسه بكل شغلة إلك صلاحيتها — كل بطاقة توديك لمكانها.
+function Today() {
+  const s = useSession()
+  const can = s.can('profile.today')
+  const d = useLoad(() => (can ? api<{ list: Card[] }>('/me/today') : Promise.resolve({ list: [] as Card[] })), [can])
+  const list = (d.data?.list ?? []).filter((c) => c.key !== 'announcements') // الإعلانات تطلع لحالها فوق
+  if (list.length === 0) return null
+  return (
+    <section className="tiles-section">
+      <h2>شغلي اليوم</h2>
+      <div className="items">{list.map((c) => (
+        <Link key={c.key} to={c.path} className={'card is-' + (c.urgent ? 'danger' : 'warn')} style={{ margin: 0, textDecoration: 'none', color: 'inherit' }}>
+          <div className="spread"><b>{c.label}</b>{c.urgent && <span className="badge danger">⏰ بيه متأخر</span>}</div>
+        </Link>
+      ))}</div>
+    </section>
+  )
+}
 
 export default function Home() {
   const s = useSession()
@@ -20,6 +43,7 @@ export default function Home() {
         </div>
       </div>
       <HomeAnnouncements />
+      <Today />
       {SECTIONS.map((sec) => {
         const list = pages.filter((p) => p.section === sec.key).sort((a, b) => a.order - b.order)
         if (!list.length) return null

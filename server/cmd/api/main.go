@@ -145,6 +145,7 @@ func mount(rt *core.Router, app *App) {
 	authz.Mount(rt, app.Authz)
 	geo.Mount(rt, app.Geo)
 	profile.Mount(rt, app.Profile)
+	profile.MountToday(rt, app.Profile)
 	notifications.Mount(rt, app.Notify)
 	settings.Mount(rt, app.Settings)
 	workflow.Mount(rt, app.Workflow)

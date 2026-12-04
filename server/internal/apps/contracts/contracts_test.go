@@ -17,6 +17,7 @@ import (
 	"alamani/internal/apps/workflow"
 	"alamani/internal/apptest"
 	"alamani/internal/core"
+	"alamani/internal/platform/clock"
 )
 
 // rules/MAINTENANCE.md — عقود الصيانة الدورية.
@@ -79,7 +80,7 @@ func TestContracts(t *testing.T) {
 		return e.Must(O, 201, "POST", "/api/v1/customers", map[string]any{"kind": "person", "name": name, "phone": phone, "address": map[string]string{"text": "قرب الجامع"}})["id"].(string)
 	}
 	c1, c2 := cust("أحمد علي حسين كاظم", "07701234567"), cust("سعد محمد جاسم علي", "07801234567")
-	day := func(d int) string { return now.AddDate(0, 0, d).Format("2006-01-02") }
+	day := func(d int) string { return clock.Format(clock.Day(now).AddDate(0, 0, d)) } // بتوقيت بغداد مثل الخدمة (چان يطيح من 12 لـ3 الفجر)
 	body := func(c, s string, every int, next string) map[string]any {
 		return map[string]any{"customerId": c, "kindId": kind, "intervalMonths": every, "nextVisit": next,
 			"services": []map[string]any{{"serviceId": s, "lines": []map[string]any{{"item": "visit", "qty": 1}}}}}
@@ -150,7 +151,7 @@ func TestContracts(t *testing.T) {
 		t.Error("TestRule_2_2_CoordinatorsNotified: المنسّق ما تبلّغ بالحجز الجديد")
 	}
 	got = e.Must(monaTok, 200, "GET", "/api/v1/contracts/"+k1, nil)
-	next := now.AddDate(0, 0, 7).AddDate(0, 3, 0).Format("2006-01-02")
+	next := clock.Format(clock.Day(now).AddDate(0, 0, 7).AddDate(0, 3, 0))
 	if got["nextVisit"] != next || len(got["visits"].([]any)) != 1 || got["last"].(map[string]any)["status"] != "booked" {
 		t.Errorf("TestRule_2_1_Advance: الموعد الجاي %v (المتوقع %s) %v", got["nextVisit"], next, got["last"])
 	}
@@ -179,7 +180,7 @@ func TestContracts(t *testing.T) {
 	}
 	e.Expect(monaTok, 400, "POST", "/api/v1/contracts/"+k2+"/stop", map[string]any{"reason": "لا"}, "إيقاف بلا سبب")
 	e.Must(monaTok, 200, "POST", "/api/v1/contracts/"+k2+"/stop", map[string]any{"reason": "الزبون لغى العقد"})
-	e.DB.Exec(`UPDATE maintenance_contracts SET next_visit = $2 WHERE id = $1`, k2, now.Format("2006-01-02"))
+	e.DB.Exec(`UPDATE maintenance_contracts SET next_visit = $2 WHERE id = $1`, k2, day(0))
 	visits := func(k string) int {
 		var n int
 		e.DB.QueryRow(`SELECT count(*) FROM contract_visits WHERE contract_id = $1`, k).Scan(&n)
@@ -190,11 +191,11 @@ func TestContracts(t *testing.T) {
 		t.Error("TestRule_3_1_StoppedNoVisits: العقد الموقوف فتح زيارة أو حجز")
 	}
 	e.Expect(monaTok, 400, "PUT", "/api/v1/contracts/"+k2, body(c2, cam, 2, day(5)), "تعديل عقد موقوف")
-	e.Expect(monaTok, 400, "POST", "/api/v1/contracts/"+k2+"/resume", map[string]any{"nextVisit": now.AddDate(0, 0, -1).Format("2006-01-02")}, "TestRule_3_2_ResumeFuture: موعد فات")
-	e.Must(monaTok, 200, "POST", "/api/v1/contracts/"+k2+"/resume", map[string]any{"nextVisit": now.AddDate(0, 0, 30).Format("2006-01-02")})
+	e.Expect(monaTok, 400, "POST", "/api/v1/contracts/"+k2+"/resume", map[string]any{"nextVisit": day(-1)}, "TestRule_3_2_ResumeFuture: موعد فات")
+	e.Must(monaTok, 200, "POST", "/api/v1/contracts/"+k2+"/resume", map[string]any{"nextVisit": day(30)})
 
 	// ── ١.٣ التعديل: الزبون ما يتغير ──
-	e.Must(monaTok, 200, "PUT", "/api/v1/contracts/"+k2, body(c1, cam, 6, now.AddDate(0, 0, 40).Format("2006-01-02")))
+	e.Must(monaTok, 200, "PUT", "/api/v1/contracts/"+k2, body(c1, cam, 6, day(40)))
 	got = e.Must(monaTok, 200, "GET", "/api/v1/contracts/"+k2, nil)
 	if got["customerId"] != c2 || got["intervalMonths"].(float64) != 6 {
 		t.Errorf("TestRule_1_3_EditKeepsCustomer: %v %v", got["customerId"], got["intervalMonths"])
