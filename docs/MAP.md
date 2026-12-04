@@ -22,6 +22,7 @@
 | [contracts](#contracts) | عقود الصيانة الدورية | `server/internal/apps/contracts/` | 2 | 2 | 1 |
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
 | [design](#design) | صيت التصاميم: تصاميم المشروع بالتخصصات، مصمم وموعد لكل تخصص، يرفع ويرسل، ورئيس التصميم يعتمد أو يرجّع | `server/internal/apps/design/` | 3 | 3 | 3 |
+| [devplans](#devplans) | تطوير الوحدة: مدير الوحدة يرفع تشخيصه وخطة تطوير وحدته الشهرية لمدير إدارته، اللي يعتمدها أو يرجّعها بملاحظة | `server/internal/apps/devplans/` | 2 | 2 | 2 |
 | [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
 | [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 11 |
@@ -194,6 +195,20 @@
 | تصاميمي | `/me/designs` | `design.work` | `web/src/admin/Design.tsx` |
 | صيت التصاميم | `/admin/design` | `design.manage` | `web/src/admin/Design.tsx` |
 | مراجعة التصاميم | `/admin/design-review` | `design.review` | `web/src/admin/Design.tsx` |
+
+## devplans
+- **المجلد:** `server/internal/apps/devplans/` — القواعد بـ`README.md`
+- **الجداول:** `dev_plans` · `dev_plan_items`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `devplans.review` | مدير الإدارة: يعتمد خطط وحداته أو يرجّعها بملاحظة | بالصلاحية، بنطاق الوحدة | `GET /api/v1/devplans-review`<br>`POST /api/v1/devplans-review/{id}` |
+| `devplans.write` | مدير الوحدة: يكتب خطة تطوير وحدته الشهرية (المشاكل وحلها، والتطوير) ويرفعها لمدير إدارته | بالصلاحية، بنطاق الوحدة | `GET /api/v1/devplans/staff`<br>`GET /api/v1/devplans/units`<br>`GET /api/v1/devplans/{id}`<br>`POST /api/v1/devplans`<br>`POST /api/v1/devplans/items/{id}/progress`<br>`POST /api/v1/devplans/items/{id}/remove`<br>`POST /api/v1/devplans/{id}/items`<br>`POST /api/v1/devplans/{id}/submit`<br>`PUT /api/v1/devplans/{id}/diagnosis` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| تطوير الوحدة | `/admin/devplans` | `devplans.write` | `web/src/admin/DevPlans.tsx` |
+| اعتماد خطط الوحدات | `/admin/devplans-review` | `devplans.review` | `web/src/admin/DevPlans.tsx` |
 
 ## evaluation
 - **المجلد:** `server/internal/apps/evaluation/` — القواعد بـ`README.md`

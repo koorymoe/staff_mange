@@ -73,6 +73,7 @@ import { DesignReview, DesignSets, MyDesigns } from './admin/Design'
 import { MyTraining, TrainingMatching } from './admin/Training'
 import { IdeasInbox, MyIdeas } from './pages/Ideas'
 import { LettersInbox, MyLetters } from './pages/Letters'
+import { DevPlans, DevPlansReview } from './admin/DevPlans'
 import { ITAssets, MyDevices } from './admin/ITAssets'
 import Announcements from './admin/Announcements'
 import Media from './admin/Media'
@@ -116,6 +117,8 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/ideas': IdeasInbox,
   '/me/letters': MyLetters,
   '/admin/letters': LettersInbox,
+  '/admin/devplans': DevPlans,
+  '/admin/devplans-review': DevPlansReview,
   '/admin/it': ITAssets,
   '/me/devices': MyDevices,
   '/admin/announcements': Announcements,
