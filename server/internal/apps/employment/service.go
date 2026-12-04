@@ -166,9 +166,6 @@ func (s *Service) Add(ctx context.Context, by core.Actor, acc string, in In) (st
 		if err := staffOK(ctx, tx, acc); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM accounts WHERE id::text = $1 FOR UPDATE`, acc); err != nil {
-			return err
-		}
 		err := tx.QueryRowContext(ctx, `INSERT INTO employment_contracts (account_id, kind, starts_on, ends_on, note, created_by, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
 			acc, in.Kind, clock.Format(st), end, note, by.ID, s.now()).Scan(&id)
 		var pe *pq.Error
@@ -220,8 +217,9 @@ func (s *Service) Sweep(ctx context.Context) (expiring, missing int, err error) 
 	now := s.now()
 	day := clock.Day(now)
 	err = s.tx(ctx, func(tx *sql.Tx) error {
+		// المستلمين: المالك وحاملين المنحة العامة بس — مثل الراوتر (مراجعة 12-04: المنحة بنطاق وحدة چانت توصلها أسماء)
 		rows, err := tx.QueryContext(ctx, `SELECT DISTINCT a.id FROM accounts a WHERE a.kind = 'staff' AND a.active AND (a.is_owner
-			OR EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $2))`, day, string(ActManage))
+			OR EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $2 AND g.scope_type = 'global'))`, day, string(ActManage))
 		if err != nil {
 			return err
 		}
@@ -259,10 +257,15 @@ func (s *Service) Sweep(ctx context.Context) (expiring, missing int, err error) 
 		for _, x := range list {
 			end, _ := clock.ParseDay(x.end)
 			days := int(end.Sub(day).Hours() / 24)
+			// ٣.١ مرة لكل تاريخ نهاية، ومرة ثانية «مهم» بآخر أسبوع (مراجعة 12-04: چان التنبيه المهم ما يطلع أبداً)
+			key := "employment:expiring:" + x.acc + ":" + x.end
+			if days <= 7 {
+				key += ":week"
+			}
 			for _, r := range to {
 				if err := notifications.Notify(ctx, tx, notifications.New{AccountID: r, Category: "employment", High: days <= 7,
 					Title: fmt.Sprintf("📅 عقد %s ينتهي %s (بعد %d يوم) — جدّده أو قرر", x.name, x.end, days), Link: "/admin/employment",
-					EventKey: "employment:expiring:" + x.acc + ":" + x.end + ":" + r}); err != nil {
+					EventKey: key + ":" + r}); err != nil {
 					return err
 				}
 			}

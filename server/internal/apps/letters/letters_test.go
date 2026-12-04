@@ -30,6 +30,8 @@ func TestEmployeeLetters(t *testing.T) {
 	e.Must(O, 201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": ali, "positionId": p, "startDate": apptest.Day(0)})
 	role := e.Must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "letters", "nameAr": "الكتب", "actions": []string{"letters.decide"}})["id"].(string)
 	e.Must(O, 201, "POST", "/api/v1/authz/grants", map[string]any{"accountId": hr, "roleId": role, "scope": "global", "startDate": clock.Format(clock.Day(now)), "reason": "اختبار"})
+	uh, _ := e.Staff("letunit", "منحة بنطاق وحدة")
+	e.Must(O, 201, "POST", "/api/v1/authz/grants", map[string]any{"accountId": uh, "roleId": role, "scope": "unit", "unitId": u["field"], "startDate": clock.Format(clock.Day(now)), "reason": "اختبار"})
 	var owner string
 	e.DB.QueryRow(`SELECT id FROM accounts WHERE is_owner`).Scan(&owner)
 	notes := func(acc string) int {
@@ -42,6 +44,9 @@ func TestEmployeeLetters(t *testing.T) {
 	e.Expect(aliTok, 400, "POST", "/api/v1/me/letters", map[string]any{"subject": "إجازة", "body": "قصير"}, "TestRule_1_1_BodyMin")
 	e.Expect(aliTok, 400, "POST", "/api/v1/me/letters", map[string]any{"subject": "إجازة", "body": "أطلب إجازة لمدة أسبوع", "addressedTo": "صديقي"}, "TestRule_1_1_AddresseeList")
 	l1 := e.Must(aliTok, 201, "POST", "/api/v1/me/letters", map[string]any{"subject": "طلب تأييد استمرار بالخدمة", "body": "أرجو تزويدي بكتاب تأييد استمرار بالخدمة لغرض تقديمه للمصرف.", "addressedTo": "السيد مدير الموارد البشرية المحترم"})["id"].(string)
+	if notes(uh) != 0 {
+		t.Error("TestRule_1_2_GlobalDecidersOnly")
+	}
 	if notes(hr) != 1 || notes(owner) != 1 {
 		t.Errorf("TestRule_1_2_DecidersNotified: %d %d", notes(hr), notes(owner))
 	}

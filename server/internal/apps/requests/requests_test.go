@@ -34,7 +34,12 @@ func TestManagerRequests(t *testing.T) {
 	_, saraTok := e.Staff("sara", "سارة")
 	mgr, mgrTok := e.Staff("mgr", "المدير")
 	// requests.send لكل موظف (SelfOnly) — ما ينمنح بدور
-	grant(mgr, role("rq_inbox", "requests.inbox"))
+	inboxRole := role("rq_inbox", "requests.inbox")
+	grant(mgr, inboxRole)
+	uu := e.Unit("ru1")
+	e.Must(O, 200, "POST", "/api/v1/org/versions/"+uu["_version"]+"/activate", nil)
+	uh, _ := e.Staff("rqunit", "منحة بنطاق وحدة")
+	e.Must(O, 201, "POST", "/api/v1/authz/grants", map[string]any{"accountId": uh, "roleId": inboxRole, "scope": "unit", "unitId": uu["ru1"], "startDate": day, "reason": "اختبار"})
 	notes := func(acc string) int {
 		var n int
 		e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND category = 'manager_request'`, acc).Scan(&n)
@@ -47,6 +52,9 @@ func TestManagerRequests(t *testing.T) {
 	e.Expect(aliTok, 400, "POST", "/api/v1/me/requests", map[string]any{"title": "ط"}, "بلا عنوان")
 	e.Expect(aliTok, 400, "POST", "/api/v1/me/requests", map[string]any{"title": "نقص بالجرد", "priority": "now"}, "أولوية مو معروفة")
 	r1 := e.Must(aliTok, 201, "POST", "/api/v1/me/requests", map[string]any{"title": "نقص بالجرد", "details": "3 كرمبات ناقصة من أسبوع", "priority": "urgent"})["id"].(string)
+	if notes(uh) != 0 {
+		t.Error("TestRule_1_2_GlobalInboxOnly")
+	}
 	if notes(mgr) != 1 || notes(owner) != 1 {
 		t.Errorf("TestRule_1_2_InboxNotified: مدير %d مالك %d", notes(mgr), notes(owner))
 	}

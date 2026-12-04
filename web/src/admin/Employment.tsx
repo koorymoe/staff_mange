@@ -24,7 +24,8 @@ function addDays(d: string, n: number) {
 
 function Person({ r, onClose }: { r: Row; onClose: () => void }) {
   const h = useLoad(() => api<{ list: Contract[] }>('/employment/' + r.accountId), [r.accountId])
-  const start = r.endsOn ? addDays(r.endsOn, 1) : today()
+  // التجديد يبدي اليوم اللي بعد النهاية — وإذا اكو تجديد مسجّل، يختار هو
+  const start = r.nextStarts ? '' : r.endsOn ? addDays(r.endsOn, 1) : today()
   const [f, setF] = useState({ kind: 'fixed' as Kind, startsOn: start, endsOn: '', note: '' })
   const [busy, setBusy] = useState(false)
   const save = async (e: React.FormEvent) => {

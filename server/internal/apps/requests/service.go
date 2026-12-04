@@ -42,7 +42,7 @@ var PriorityAr = map[string]string{"normal": "عادي", "high": "مهم", "urge
 // inbox حاملين صندوق المدير اليوم + المالك.
 func (s *Service) inbox(ctx context.Context, tx *sql.Tx) ([]string, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT a.id FROM accounts a WHERE a.kind = 'staff' AND a.active
-		AND (a.is_owner OR EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $2)) ORDER BY a.id`, clock.Day(s.now()), string(ActInbox))
+		AND (a.is_owner OR EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $2 AND g.scope_type = 'global')) ORDER BY a.id`, clock.Day(s.now()), string(ActInbox))
 	if err != nil {
 		return nil, err
 	}

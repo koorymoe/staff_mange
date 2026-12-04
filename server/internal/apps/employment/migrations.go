@@ -59,4 +59,26 @@ LANGUAGE sql STABLE AS $$
 	WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner
 $$;
 `})
+	// مراجعة 12-04: عقد خلص وتجديده يبدي بعد فجوة = «خلص» (چان «يبدي بعدين» ويختفي من المتابعة)
+	db.Register(db.Migration{Version: 74, App: "employment", Name: "employment_status_gap", SQL: `
+CREATE OR REPLACE FUNCTION employment_status(d date) RETURNS TABLE (account_id uuid, contract_id uuid, kind text, starts_on date, ends_on date, next_starts date, hired_on date, status text)
+LANGUAGE sql STABLE AS $$
+	SELECT a.id, cur.id, cur.kind, cur.starts_on, cur.ends_on, nxt.starts_on,
+		(SELECT min(c.starts_on) FROM employment_contracts c WHERE c.account_id = a.id AND c.voided_at IS NULL),
+		CASE
+			WHEN cur.id IS NULL AND EXISTS (SELECT 1 FROM employment_contracts c WHERE c.account_id = a.id AND c.voided_at IS NULL AND c.starts_on <= d) THEN 'expired'
+			WHEN cur.id IS NULL AND nxt.id IS NOT NULL THEN 'upcoming'
+			WHEN cur.id IS NULL THEN 'none'
+			WHEN cur.ends_on IS NOT NULL AND cur.ends_on <= d + 30 AND NOT EXISTS (
+				SELECT 1 FROM employment_contracts c WHERE c.account_id = a.id AND c.voided_at IS NULL AND c.starts_on = cur.ends_on + 1) THEN 'expiring'
+			ELSE 'active'
+		END
+	FROM accounts a
+	LEFT JOIN LATERAL (SELECT c.id, c.kind, c.starts_on, c.ends_on FROM employment_contracts c
+		WHERE c.account_id = a.id AND c.voided_at IS NULL AND c.starts_on <= d AND (c.ends_on IS NULL OR c.ends_on >= d)) cur ON true
+	LEFT JOIN LATERAL (SELECT c.id, c.starts_on FROM employment_contracts c
+		WHERE c.account_id = a.id AND c.voided_at IS NULL AND c.starts_on > d ORDER BY c.starts_on LIMIT 1) nxt ON true
+	WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner
+$$;
+`})
 }

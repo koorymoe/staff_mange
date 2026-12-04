@@ -26,6 +26,10 @@ func TestEmploymentContracts(t *testing.T) {
 	hr, hrTok := e.Staff("emphr", "إداري الكوادر")
 	role := e.Must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "emp", "nameAr": "العقود", "actions": []string{"employment.manage"}})["id"].(string)
 	e.Must(O, 201, "POST", "/api/v1/authz/grants", map[string]any{"accountId": hr, "roleId": role, "scope": "global", "startDate": clock.Format(clock.Day(now)), "reason": "اختبار"})
+	u := e.Unit("u1")
+	e.Must(O, 200, "POST", "/api/v1/org/versions/"+u["_version"]+"/activate", nil)
+	uh, uhTok := e.Staff("empunit", "منحة بنطاق وحدة")
+	e.Must(O, 201, "POST", "/api/v1/authz/grants", map[string]any{"accountId": uh, "roleId": role, "scope": "unit", "unitId": u["u1"], "startDate": clock.Format(clock.Day(now)), "reason": "اختبار"})
 	a, aTok := e.Staff("empa", "موظف أ")
 	b, _ := e.Staff("empb", "موظف ب")
 	c, _ := e.Staff("empc", "موظف ج")
@@ -51,10 +55,11 @@ func TestEmploymentContracts(t *testing.T) {
 
 	// ── ٤ الصلاحية: 404، والمالك مو بالقائمة ──
 	e.Expect(aTok, 404, "GET", "/api/v1/employment", nil, "TestRule_4_NoAction404")
+	e.Expect(uhTok, 404, "GET", "/api/v1/employment", nil, "TestRule_4_GlobalOnly")
 	if _, in := status()[owner]; in {
 		t.Error("TestRule_2_OwnerExcluded")
 	}
-	if s := status(); s[a] != "none" || s[hr] != "none" {
+	if s := status(); s[a] != "none" || s[hr] != "none" || s[uh] != "none" {
 		t.Errorf("TestRule_2_None: %v", s)
 	}
 	add(owner, 404, "open", apptest.Day(-100), "", "TestRule_1_NoOwnerContract")
@@ -80,12 +85,12 @@ func TestEmploymentContracts(t *testing.T) {
 		return n
 	}
 	ex, miss, err := svc.Sweep(ctx)
-	if err != nil || ex != 2 || miss != 2 { // أ ود ينتهون؛ ب خلص + الكوادر نفسه بلا عقد
+	if err != nil || ex != 2 || miss != 3 { // أ ود ينتهون؛ ب خلص + الكوادر واللي بنطاق وحدة بلا عقد
 		t.Fatalf("TestRule_3_Sweep: %d %d %v", ex, miss, err)
 	}
 	h0, o0, a0 := notes(hr), notes(owner), notes(a)
-	if h0 != 3 || o0 != 3 || a0 != 0 {
-		t.Errorf("TestRule_3_Recipients: الكوادر %d، المالك %d، الموظف %d", h0, o0, a0)
+	if h0 != 3 || o0 != 3 || a0 != 0 || notes(uh) != 0 {
+		t.Errorf("TestRule_3_Recipients: الكوادر %d، المالك %d، الموظف %d، بنطاق وحدة %d", h0, o0, a0, notes(uh))
 	}
 	var hiD, hiA string
 	e.DB.QueryRow(`SELECT priority FROM notifications WHERE account_id = $1 AND event_key LIKE 'employment:expiring:'||$2||':%'`, hr, d).Scan(&hiD)
@@ -97,6 +102,17 @@ func TestEmploymentContracts(t *testing.T) {
 	if notes(hr) != h0 {
 		t.Error("TestRule_3_Once")
 	}
+
+	// ٣.١ بآخر أسبوع تنبيه «مهم» ثاني (مرة)
+	svc.Now = func() time.Time { return now.AddDate(0, 0, 14) }
+	svc.Sweep(ctx)
+	svc.Sweep(ctx)
+	var weekA int
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND priority = 'high' AND event_key LIKE 'employment:expiring:'||$2||':%'`, hr, a).Scan(&weekA)
+	if weekA != 1 {
+		t.Errorf("TestRule_3_1_WeekAlert: %d", weekA)
+	}
+	svc.Now = func() time.Time { return now }
 
 	// ── ١.٢ التجديد يبدي اليوم اللي بعده ← ساري ──
 	add(a, 201, "fixed", apptest.Day(21), apptest.Day(385), "")
@@ -116,6 +132,12 @@ func TestEmploymentContracts(t *testing.T) {
 		t.Errorf("TestRule_1_3_History: %v", h)
 	}
 	add(a, 201, "fixed", apptest.Day(-340), apptest.Day(20), "") // بعد الإلغاء ينسجل الصح
+
+	// ── ٢ عقد خلص وتجديده يبدي بعد فجوة = «خلص» مو «يبدي بعدين» ──
+	add(b, 201, "fixed", apptest.Day(10), apptest.Day(200), "")
+	if s := status(); s[b] != "expired" {
+		t.Errorf("TestRule_2_GapIsExpired: %v", s[b])
+	}
 
 	// ── السجل ──
 	if _, err := e.DB.Exec(`DELETE FROM employment_contracts WHERE id = $1`, c1); err == nil {
