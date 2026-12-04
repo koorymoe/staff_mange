@@ -147,7 +147,7 @@ func (s *Service) Generate(ctx context.Context) (int, error) {
 			}
 			var dup bool
 			if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM training_needs n WHERE n.account_id = $1 AND n.kind = 'booking_issue'
-				AND lower(btrim(n.topic)) = lower(btrim($2)) AND (n.status IN ('open','in_training') OR n.created_at >= $3))`, r.acc, topic, r.at).Scan(&dup); err != nil {
+				AND lower(btrim(n.topic)) = lower(btrim($2)) AND (n.status IN ('open','in_training') OR n.created_at >= $3 OR n.done_at >= $3))`, r.acc, topic, r.at).Scan(&dup); err != nil {
 				return err
 			}
 			if dup {
@@ -168,7 +168,7 @@ func (s *Service) Generate(ctx context.Context) (int, error) {
 				VALUES ($1, 'booking_issue', $2, $3, $4, $5, $6, $7) RETURNING id`, r.acc, topic, reason, r.booking, r.id, s.now().Add(MandatoryDue), s.now()).Scan(&id); err != nil {
 				return err
 			}
-			if err := notify(ctx, tx, to, "", fmt.Sprintf("🎯 تدريب إلزامي: %s يحتاج يتدرب على «%s» — لازم يخلص خلال 7 أيام", r.name, topic), "/admin/training", "tneed:"+id, true); err != nil {
+			if err := notify(ctx, tx, to, r.acc, fmt.Sprintf("🎯 تدريب إلزامي: %s يحتاج يتدرب على «%s» — لازم يخلص خلال 7 أيام", r.name, topic), "/admin/training", "tneed:"+id, true); err != nil {
 				return err
 			}
 			n++
@@ -296,6 +296,9 @@ func (s *Service) Dismiss(ctx context.Context, by core.Actor, id, note string) e
 		if err != nil {
 			return err
 		}
+		if n.acc == by.ID {
+			return errNo // مراجعة 12-04: ما يلغي تدريبه
+		}
 		if n.kind != "manual" {
 			return uerr{Msg: "هذا تدريب إلزامي بسبب مشكلة بحجز — ما ينلغي، لازم يتدرب"}
 		}
@@ -402,11 +405,12 @@ func (s *Service) list(ctx context.Context, where string, args ...any) ([]Need, 
 }
 
 // List ٢ وحدة التدريب: المفتوح، أو المحسوم (90 يوم).
-func (s *Service) List(ctx context.Context, done bool) ([]Need, error) {
+// مراجعة 12-04: تدريباته هو ما تطلعله هنا (سبب الحاجة وملاحظة الليدر تبقى عند غيره).
+func (s *Service) List(ctx context.Context, by core.Actor, done bool) ([]Need, error) {
 	if done {
-		return s.list(ctx, `n.status IN ('done','dismissed') AND COALESCE(n.done_at, n.created_at) > $1::timestamptz - interval '90 days'`, s.now())
+		return s.list(ctx, `n.account_id <> $2 AND n.status IN ('done','dismissed') AND COALESCE(n.done_at, n.created_at) > $1::timestamptz - interval '90 days'`, s.now(), by.ID)
 	}
-	return s.list(ctx, `n.status IN ('open','in_training')`)
+	return s.list(ctx, `n.account_id <> $1 AND n.status IN ('open','in_training')`, by.ID)
 }
 
 // Mine ٣ الموظف يشوف تدريباته: الموضوع والموعد والتقرير — بلا سبب الحاجة (ملاحظة الليدر تبقى عند وحدة التدريب).

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useSession } from '../lib/session'
 import { pagesFor, SECTIONS } from '../lib/pages'
+import { HomeAnnouncements } from '../admin/Announcements'
 
 // الرئيسية: سلام + اليوم، وكل اللي يگدر يوصله الموظف كمربعات صغار (٣ بالسطر بالموبايل) —
 // قبل چانت كل صفحة بطاقة بعرض الشاشة، فالموظف يسحب كثير حتى يلگى شغله.
@@ -18,6 +19,7 @@ export default function Home() {
           <p>اختار شنو تريد تسوي — تطلعلك بس الأشياء اللي تخص شغلك.</p>
         </div>
       </div>
+      <HomeAnnouncements />
       {SECTIONS.map((sec) => {
         const list = pages.filter((p) => p.section === sec.key).sort((a, b) => a.order - b.order)
         if (!list.length) return null

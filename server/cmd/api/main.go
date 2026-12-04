@@ -12,6 +12,7 @@ import (
 	_ "github.com/lib/pq"
 
 	"alamani/internal/apps/accounts"
+	"alamani/internal/apps/announcements"
 	"alamani/internal/apps/attendance"
 	"alamani/internal/apps/audit"
 	"alamani/internal/apps/authz"
@@ -77,6 +78,7 @@ type App struct {
 	Ideas      *ideas.Service
 	Letters    *letters.Service
 	ITAssets   *itassets.Service
+	Announce   *announcements.Service
 	Fleet      *fleet.Service
 	Services   *services.Service
 	Bookings   *bookings.Service
@@ -109,6 +111,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Ideas = ideas.New(conn, app.Engine)
 	app.Letters = letters.New(conn)
 	app.ITAssets = itassets.New(conn)
+	app.Announce = announcements.New(conn)
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
 	app.Bookings.Presence = app.Attendance                                                       // الحضور ٢.٥: أول شغلة ميدانية = حضور
@@ -158,6 +161,7 @@ func mount(rt *core.Router, app *App) {
 	ideas.Mount(rt, app.Ideas)
 	letters.Mount(rt, app.Letters)
 	itassets.Mount(rt, app.ITAssets)
+	announcements.Mount(rt, app.Announce)
 	fleet.Mount(rt, app.Fleet)
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)

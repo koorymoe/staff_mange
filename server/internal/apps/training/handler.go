@@ -27,7 +27,7 @@ func Mount(rt *core.Router, s *Service) {
 	list := func(v any) map[string]any { return map[string]any{"list": v} }
 
 	rt.Handle("GET /api/v1/training/needs", ActManage, func(w http.ResponseWriter, r *http.Request) {
-		v, err := s.List(r.Context(), r.URL.Query().Get("done") == "1")
+		v, err := s.List(r.Context(), actor(r), r.URL.Query().Get("done") == "1")
 		reply(w, err, 200, list(v))
 	})
 	rt.Handle("GET /api/v1/training/staff", ActManage, func(w http.ResponseWriter, r *http.Request) {

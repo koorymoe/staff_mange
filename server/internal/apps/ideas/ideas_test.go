@@ -52,6 +52,7 @@ func TestEmployeeIdeas(t *testing.T) {
 
 	// ── ١ الموظف يقترح ← مسؤول وحدته بس يتبلّغ ──
 	e.Expect(techTok, 400, "POST", "/api/v1/me/ideas", map[string]any{"text": "فكرة"}, "TestRule_1_MinText")
+	e.Expect(O, 400, "POST", "/api/v1/me/ideas", map[string]any{"text": "المالك يقترح على نفسه شي"}, "TestRule_3_OwnerNotScored")
 	b0, c0 := notes(boss), notes(chief)
 	i1 := e.Must(techTok, 201, "POST", "/api/v1/me/ideas", map[string]any{"text": "نجهّز عدّة كل حجز من الليلة اللي قبله حتى نطلع أسرع", "category": "time"})["id"].(string)
 	if notes(boss) != b0+1 || notes(chief) != c0 {

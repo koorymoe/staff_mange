@@ -99,6 +99,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/requests', label: 'طلبات الموظفين', icon: '📬', section: 'admin', order: 2, action: 'requests.inbox' },
   { path: '/admin/ideas', label: 'أفكار الموظفين', icon: '💡', section: 'admin', order: 2.1, action: 'ideas.review' },
   { path: '/admin/letters', label: 'الكتب الرسمية', icon: '📄', section: 'admin', order: 2.2, action: 'letters.decide' },
+  { path: '/admin/announcements', label: 'الإعلانات', icon: '📢', section: 'admin', order: 2.3, action: 'announcements.manage' },
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
   { path: '/admin/followups', label: 'متابعة الزبائن', icon: '📞', section: 'admin', order: 31.1, action: 'quality.view' },
   { path: '/admin/contracts', label: 'عقود الصيانة', icon: '🔄', section: 'admin', order: 31.15, action: 'contracts.view' },

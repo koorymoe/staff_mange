@@ -137,6 +137,9 @@ func (s *Service) Submit(ctx context.Context, by core.Actor, in In) (string, err
 	if CategoryAr[in.Category] == "" {
 		in.Category = "other"
 	}
+	if by.IsOwner {
+		return "", uerr{Msg: "المالك يقرر الأفكار — ما يقترح على نفسه"} // مراجعة 12-04: المالك ما ينحسب
+	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return "", err
@@ -214,10 +217,17 @@ func (s *Service) Decide(ctx context.Context, by core.Actor, sc core.Scope, id, 
 	if status == "accepted" {
 		// ٣ شغل إضافي بشهر القرار — لحد سقف الشهر (+5)
 		month := time.Date(s.now().In(clock.Baghdad).Year(), s.now().In(clock.Baghdad).Month(), 1, 0, 0, 0, 0, time.UTC)
+		// مراجعة 12-04: قفل للموظف والشهر حتى قبولين بنفس اللحظة ما يعبرون السقف
+		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('extra:' || $1 || ':' || $2))`, acc, clock.Format(month)); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO eval_extra_work (account_id, month, points, reason, granted_by)
 			SELECT $1, $2, LEAST($3, 5 - COALESCE((SELECT sum(points) FROM eval_extra_work WHERE account_id = $1 AND month = $2), 0)), $4, $5
 			WHERE COALESCE((SELECT sum(points) FROM eval_extra_work WHERE account_id = $1 AND month = $2), 0) < 5`,
 			acc, month, AcceptedPoints, "💡 فكرة انطبقت: "+string(short), by.ID); err != nil {
+			if strings.Contains(err.Error(), "+5") {
+				return uerr{Msg: "الشغل الإضافي لهالموظف وصل سقف الشهر — جرّب مرة ثانية"}
+			}
 			return err
 		}
 	}

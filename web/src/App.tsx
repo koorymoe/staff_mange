@@ -74,6 +74,7 @@ import { MyTraining, TrainingMatching } from './admin/Training'
 import { IdeasInbox, MyIdeas } from './pages/Ideas'
 import { LettersInbox, MyLetters } from './pages/Letters'
 import { ITAssets, MyDevices } from './admin/ITAssets'
+import Announcements from './admin/Announcements'
 
 const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/me': MyProfile,
@@ -115,6 +116,7 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/letters': LettersInbox,
   '/admin/it': ITAssets,
   '/me/devices': MyDevices,
+  '/admin/announcements': Announcements,
   '/me/training': MyTraining,
   '/admin/gps': Gps,
   '/admin/gps-followup': GpsFollowup,

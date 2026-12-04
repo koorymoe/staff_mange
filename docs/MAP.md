@@ -14,6 +14,7 @@
 | التطبيق | شنو | المجلد | الجداول | الأفعال | الصفحات |
 |---|---|---|---|---|---|
 | [accounts](#accounts) | الحسابات والدخول | `server/internal/apps/accounts/` | 2 | 8 | 2 |
+| [announcements](#announcements) | الإعلانات: الإدارة تنشر للكل أو لوحدة بانتهاء، والمهم يحتاج «قريت» وتشوف منو قرا | `server/internal/apps/announcements/` | 2 | 2 | 1 |
 | [attendance](#attendance) | الدوام: الجداول، العطل الرسمية، الحضور، وحساب اليوم والشهر | `server/internal/apps/attendance/` | 5 | 6 | 3 |
 | [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 0 | 0 |
 | [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 4 | 3 | 5 |
@@ -69,6 +70,19 @@
 |---|---|---|---|
 | كلمة السر | `/me/password` | `accounts.change_own_password` | `web/src/pages/Me.tsx` |
 | الموظفين والحسابات | `/admin/people` | `accounts.list` | `web/src/admin/People.tsx` |
+
+## announcements
+- **المجلد:** `server/internal/apps/announcements/` — القواعد بـ`README.md`
+- **الجداول:** `announcements` · `announcement_reads`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `announcements.manage` | ينشر إعلان للكل أو لوحدة، يخفيه، ويشوف منو قرا المهم | منحة الشركة كلها | `GET /api/v1/announcements`<br>`GET /api/v1/announcements/units`<br>`GET /api/v1/announcements/{id}/readers`<br>`POST /api/v1/announcements`<br>`POST /api/v1/announcements/{id}/active` |
+| `announcements.view` | يشوف إعلانات الشركة بالرئيسية ويأشّر «قريت» على المهم | سجلاته هو | `GET /api/v1/me/announcements`<br>`POST /api/v1/me/announcements/{id}/read` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| الإعلانات | `/admin/announcements` | `announcements.manage` | `web/src/admin/Announcements.tsx` |
 
 ## attendance
 - **المجلد:** `server/internal/apps/attendance/` — القواعد بـ`README.md`

@@ -176,14 +176,22 @@ func (s *Service) Decide(ctx context.Context, by core.Actor, id string, approve 
 
 // Withdraw ١.٢ صاحبه يسحبه وهو معلّق.
 func (s *Service) Withdraw(ctx context.Context, by core.Actor, id string) error {
-	res, err := s.DB.ExecContext(ctx, `UPDATE employee_letters SET status = 'withdrawn', decided_by = $2, decided_at = $3 WHERE id::text = $1 AND account_id = $2 AND status = 'pending'`, id, by.ID, s.now())
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `UPDATE employee_letters SET status = 'withdrawn', decided_by = $2, decided_at = $3 WHERE id::text = $1 AND account_id = $2 AND status = 'pending'`, id, by.ID, s.now())
 	if err != nil {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return errNo
 	}
-	return nil
+	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActSend, TargetType: "employee_letter", TargetID: id, Changes: map[string]any{"status": "withdrawn"}})); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 type Letter struct {

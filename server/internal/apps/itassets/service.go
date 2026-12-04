@@ -84,6 +84,17 @@ func (in *In) check() error {
 	if KindAr[in.Kind] == "" {
 		return uerr{Msg: "نوع الجهاز مو معروف"}
 	}
+	// مراجعة 12-04: أغلاط الاستمارة 400 مو 500
+	in.Serial, in.Brand, in.Model, in.Location, in.IP = strings.TrimSpace(in.Serial), strings.TrimSpace(in.Brand), strings.TrimSpace(in.Model), strings.TrimSpace(in.Location), strings.TrimSpace(in.IP)
+	if in.Serial != "" && (utf8.RuneCountInString(in.Serial) < 2 || utf8.RuneCountInString(in.Serial) > 80) {
+		return uerr{Msg: "الرقم التسلسلي 2–80 حرف"}
+	}
+	if utf8.RuneCountInString(in.Brand) > 80 || utf8.RuneCountInString(in.Model) > 80 || utf8.RuneCountInString(in.Location) > 120 || utf8.RuneCountInString(in.Notes) > 2000 {
+		return uerr{Msg: "حقل طويل (الشركة والموديل لحد 80، المكان 120، الملاحظات 2000)"}
+	}
+	if in.PurchaseDate != "" && in.WarrantyUntil != "" && in.WarrantyUntil < in.PurchaseDate {
+		return uerr{Msg: "الضمان لازم بعد تاريخ الشراء"}
+	}
 	for _, d := range []string{in.PurchaseDate, in.WarrantyUntil} {
 		if d != "" {
 			if _, err := clock.ParseDay(d); err != nil {
@@ -168,8 +179,10 @@ func (s *Service) Update(ctx context.Context, by core.Actor, id string, in In, s
 		if oldStatus == "retired" {
 			return uerr{Msg: "الجهاز متقاعد"}
 		}
-		if err := s.holderOK(ctx, tx, in.HolderID); err != nil {
-			return err
+		if oldHolder.String != in.HolderID { // مراجعة 12-04: ماسك قديم ترك الشغل ما يمنع تعديل الجهاز
+			if err := s.holderOK(ctx, tx, in.HolderID); err != nil {
+				return err
+			}
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE it_assets SET name = $2, kind = $3, brand = $4, model = $5, serial = $6, ip = $7, location = $8, holder_id = $9,
 			purchase_date = $10, warranty_until = $11, notes = $12, status = $13, updated_at = $14 WHERE id::text = $1`,
@@ -178,7 +191,9 @@ func (s *Service) Update(ctx context.Context, by core.Actor, id string, in In, s
 		}
 		if oldHolder.String != in.HolderID {
 			var from, to string
-			tx.QueryRowContext(ctx, `SELECT COALESCE((SELECT display_name FROM accounts WHERE id::text = $1), 'بلا ماسك'), COALESCE((SELECT display_name FROM accounts WHERE id::text = $2), 'بلا ماسك')`, oldHolder.String, in.HolderID).Scan(&from, &to)
+			if err := tx.QueryRowContext(ctx, `SELECT COALESCE((SELECT display_name FROM accounts WHERE id::text = $1), 'بلا ماسك'), COALESCE((SELECT display_name FROM accounts WHERE id::text = $2), 'بلا ماسك')`, oldHolder.String, in.HolderID).Scan(&from, &to); err != nil {
+				return err
+			}
 			if err := logRow(ctx, tx, id, "move", "انتقل من "+from+" إلى "+to, nil, by.ID, s.now()); err != nil {
 				return err
 			}
@@ -227,7 +242,7 @@ func (s *Service) AddLog(ctx context.Context, by core.Actor, id, kind, note stri
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		var ok bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM it_assets WHERE id::text = $1)`, id).Scan(&ok); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM it_assets WHERE id::text = $1 AND status <> 'retired')`, id).Scan(&ok); err != nil {
 			return err
 		}
 		if !ok {
@@ -253,7 +268,8 @@ func (s *Service) ReportFault(ctx context.Context, by core.Actor, id, note strin
 		if err != nil {
 			return err
 		}
-		if err := logRow(ctx, tx, id, "fault", note, nil, by.ID, s.now()); err != nil {
+		var logID int64
+		if err := tx.QueryRowContext(ctx, `INSERT INTO it_asset_logs (asset_id, kind, note, by_id, at) VALUES ($1, 'fault', $2, $3, $4) RETURNING id`, id, note, by.ID, s.now()).Scan(&logID); err != nil {
 			return err
 		}
 		rows, err := tx.QueryContext(ctx, `SELECT a.id FROM accounts a WHERE a.kind = 'staff' AND a.active AND a.id <> $3
@@ -276,7 +292,7 @@ func (s *Service) ReportFault(ctx context.Context, by core.Actor, id, note strin
 		}
 		for _, a := range to {
 			if err := notifications.Notify(ctx, tx, notifications.New{AccountID: a, Category: "it", Title: fmt.Sprintf("🛠️ عطل بـ%s %s (%s): %s", code, name, who, note),
-				Link: "/admin/it", High: true, EventKey: fmt.Sprintf("itfault:%s:%d:%s", id, s.now().Unix(), a)}); err != nil {
+				Link: "/admin/it", High: true, EventKey: fmt.Sprintf("itfault:%d:%s", logID, a)}); err != nil {
 				return err
 			}
 		}
@@ -358,9 +374,16 @@ const todaySQL = `(now() AT TIME ZONE 'Asia/Baghdad')::date`
 
 func (s *Service) List(ctx context.Context) ([]Asset, error) { return s.assets(ctx, `true`) }
 
-func (s *Service) logs(ctx context.Context, id string, cost bool) ([]Log, error) {
+// logs السجل. للموظف (mine): العطل والتصليح والصيانة بس، ومن يوم استلمه هو — بلا ماسكين قبله ولا ملاحظات داخلية (مراجعة 12-04).
+func (s *Service) logs(ctx context.Context, id string, mine bool) ([]Log, error) {
+	cost := !mine
+	where := `l.asset_id::text = $1`
+	if mine {
+		where += ` AND l.kind IN ('fault','repair','maintenance') AND l.at >= COALESCE((SELECT max(m.at) FROM it_asset_logs m WHERE m.asset_id = l.asset_id AND m.kind = 'move'),
+			(SELECT a.created_at FROM it_assets a WHERE a.id = l.asset_id))`
+	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT l.id, l.kind, l.note, l.cost, a.display_name, l.at FROM it_asset_logs l JOIN accounts a ON a.id = l.by_id
-		WHERE l.asset_id::text = $1 ORDER BY l.at DESC, l.id DESC LIMIT 200`, id)
+		WHERE `+where+` ORDER BY l.at DESC, l.id DESC LIMIT 200`, id)
 	if err != nil {
 		return nil, err
 	}
@@ -388,7 +411,7 @@ func (s *Service) Get(ctx context.Context, id string) (Asset, error) {
 		return Asset{}, errNo
 	}
 	x := l[0]
-	x.Logs, err = s.logs(ctx, id, true)
+	x.Logs, err = s.logs(ctx, id, false)
 	return x, err
 }
 
@@ -400,7 +423,7 @@ func (s *Service) Mine(ctx context.Context, by core.Actor) ([]Asset, error) {
 	}
 	for i := range l {
 		l[i].Cost90, l[i].Notes, l[i].IP = nil, nil, nil
-		if l[i].Logs, err = s.logs(ctx, l[i].ID, false); err != nil {
+		if l[i].Logs, err = s.logs(ctx, l[i].ID, true); err != nil {
 			return nil, err
 		}
 		if len(l[i].Logs) > 5 {

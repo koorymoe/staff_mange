@@ -137,6 +137,12 @@ func TestTrainingMatching(t *testing.T) {
 	// ── ما يدرّب نفسه ──
 	self := e.Must(trTok, 201, "POST", "/api/v1/training/needs", map[string]any{"accountId": tr, "topic": "الإسعافات", "reason": "دورة سنوية"})["id"].(string)
 	e.Expect(trTok, 400, "POST", "/api/v1/training/needs/"+self+"/start", nil, "TestRule_2_NotSelf")
+	e.Expect(trTok, 404, "POST", "/api/v1/training/needs/"+self+"/dismiss", map[string]any{"note": "ما أحتاجه"}, "TestRule_2_NotSelfDismiss")
+	for _, x := range e.Must(trTok, 200, "GET", "/api/v1/training/needs", nil)["list"].([]any) {
+		if x.(map[string]any)["accountId"] == tr {
+			t.Error("TestRule_3_OwnNotInList: تدريبه يطلعله بالماتشينغ (ويا سبب الحاجة)")
+		}
+	}
 
 	// ── ١.١ المتأخر: مرة وحدة لوحدة التدريب والمالك ──
 	if n, _ := svc.Overdue(ctx); n != 0 {
