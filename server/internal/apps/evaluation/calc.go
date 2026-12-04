@@ -53,6 +53,21 @@ var ItemAr = map[string]string{
 	"daily_rating": "يقيّم الموظفين يومياً", "approvals_speed": "موافقاتهم وتأكيداتهم بوقتها", "unit_avg": "معدّل تقييم وحدتهم",
 }
 
+// techStationsSQL ت٦٠ محطة التقنيين: من الترحيل لأول قرار. المهلة ساعتين بالدوام (8–16 بغداد)، وبرّاه 10 الصبح.
+const techStationsSQL = `WITH t AS (
+	SELECT e.booking_id, e.at, (e.at AT TIME ZONE 'Asia/Baghdad') AS l FROM booking_events e
+	WHERE e.kind = 'transfer' AND e.data->>'to' = 'technicians' AND e.at >= $1 AND e.at < $2
+), dl AS (
+	SELECT t.booking_id, t.at, CASE
+		WHEN extract(hour FROM t.l) >= 8 AND extract(hour FROM t.l) < 16 THEN t.at + interval '2 hours'
+		WHEN extract(hour FROM t.l) < 8 THEN (date_trunc('day', t.l) + interval '10 hours') AT TIME ZONE 'Asia/Baghdad'
+		ELSE (date_trunc('day', t.l) + interval '34 hours') AT TIME ZONE 'Asia/Baghdad' END AS due,
+		(SELECT min(d.at) FROM booking_events d WHERE d.booking_id = t.booking_id AND d.at >= t.at
+			AND (d.kind IN ('tech_visit','tech_crew') OR (d.kind = 'status' AND d.to_status = 'closed' AND d.data->>'resolution' = 'phone'))) AS decided
+	FROM t
+)
+SELECT count(*) FILTER (WHERE decided <= due), count(*) FROM dl WHERE decided IS NOT NULL OR due <= $3`
+
 // ProjectsWeight (١ — دازاي 11-21) بند المشاريع لكل المجموعات، يطلع بس للي عنده مشروع.
 const ProjectsWeight = 15
 
@@ -397,6 +412,30 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 			return nil, "", err
 		}
 		return ratio(n, d), fmt.Sprintf("%.0f من %.0f تخصص انعتمد بموعده", n, d), nil
+	case "tech_stations": // ت٦٠ — المرحّل للتقنيين بالشهر: قرارهم (بالتلفون/زيارة/طاقم) خلال ساعتين، على الفريق كله (التقنيين مجموعة مشتركة)
+		// اللي انرحّل برا الدوام (قبل 8 الصبح أو بعد 4 العصر) مهلته 10 الصبح (يوم العمل اللي بعده)
+		n, d, err := c.one(ctx, techStationsSQL, c.from, c.to, c.upto)
+		if err != nil {
+			return nil, "", err
+		}
+		return ratio(n, d), fmt.Sprintf("%.0f من %.0f حجز مرحّل انقرر بوقته (الفريق كله)", n, d), nil
+	case "treatment": // ت٦٠ — اللي سكّره بالتلفون بالشهر وما رجع الزبون عليه برجعة خلال 30 يوم
+		n, d, err := c.one(ctx, `SELECT count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM bookings r WHERE r.return_of = b.id AND r.created_at <= b.done_at + interval '30 days')), count(*)
+			FROM bookings b WHERE b.resolution = 'phone' AND b.closed_by::text = $1 AND b.done_at >= $2 AND b.done_at < $3`, acc, c.from, c.to)
+		if err != nil {
+			return nil, "", err
+		}
+		return ratio(n, d), fmt.Sprintf("%.0f من %.0f حجز سكّره بالتلفون وما رجع الزبون", n, d), nil
+	case "coordination": // ت٦٠ — الحجوزات اللي ثبّتها: التثبيت خلال يوم + الليدر قبل الموعد (نص ونص)
+		var n1, n2, d float64
+		err := c.s.DB.QueryRowContext(ctx, `WITH mine AS (SELECT DISTINCT ON (e.booking_id) e.booking_id, e.by_id, e.at FROM booking_events e WHERE e.to_status = 'confirmed' AND e.data ? 'crew' ORDER BY e.booking_id, e.id DESC)
+			SELECT count(*) FILTER (WHERE mine.at <= b.created_at + interval '24 hours'),
+				count(*) FILTER (WHERE (SELECT min(k.assigned_at) FROM booking_crew k WHERE k.booking_id = b.id AND k.role = 'leader') < (b.appointment::timestamp AT TIME ZONE 'Asia/Baghdad')), count(*)
+			FROM mine JOIN bookings b ON b.id = mine.booking_id WHERE mine.by_id::text = $1 AND mine.at >= $2 AND mine.at < $3`, acc, c.from, c.to).Scan(&n1, &n2, &d)
+		if err != nil {
+			return nil, "", err
+		}
+		return ratio(n1+n2, 2*d), fmt.Sprintf("ثبّت %.0f حجز: %.0f خلال يوم، و%.0f الليدر قبل الموعد", d, n1, n2), nil
 	case "requests": // ت١٤
 		n, d, err := c.one(ctx, `SELECT count(*) FILTER (WHERE priced_at <= created_at + interval '24 hours'), count(*) FROM material_requests
 			WHERE created_at >= $1 AND created_at < $2 AND (priced_at IS NOT NULL OR (created_at + interval '24 hours' <= $3 AND status NOT IN ('withdrawn','rejected')))`, c.from, c.to, c.upto)
