@@ -152,7 +152,9 @@ func Compute(in DayInput) Day {
 		if end <= sc.Start {
 			end += 1440
 		}
-		if in.Now.Before(at(in.Date, end)) {
+		if h := in.Hours; h != nil && h.From <= sc.Start+GraceMin && h.To >= end {
+			d.Status = StLeave // مراجعة 12-04 (ثانية): زمنية تغطي الشفت كله = إجازة مو غياب (٥.٢)
+		} else if in.Now.Before(at(in.Date, end)) {
 			d.Status = StPending
 		} else {
 			d.Status = StAbsent

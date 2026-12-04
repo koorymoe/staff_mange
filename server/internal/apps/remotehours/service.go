@@ -411,11 +411,20 @@ func (s *Service) Void(ctx context.Context, by core.Actor, id, reason string) er
 	if utf8.RuneCountInString(reason) < 3 {
 		return uerr{Msg: "اكتب سبب الإلغاء"}
 	}
+	cfg, err := s.Config(ctx)
+	if err != nil {
+		return err
+	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	// مراجعة 12-04 (ثانية): الفترة المسكّرة انصرفت بالكشف — الإلغاء بعدها يفرّق الشاشة عن الكشف (ت٤٣)؛ التصحيح بإضافة/خصم بالشهر الجاي
+	var month time.Time
+	if err := tx.QueryRowContext(ctx, `SELECT month FROM remote_sessions WHERE id::text = $1 FOR UPDATE`, id).Scan(&month); err == nil && s.now().After(cfg.closesAt(month)) {
+		return uerr{Msg: "فترة هالجلسة انسكرت — التصحيح يصير بإضافة أو خصم بكشف الشهر الجاي"}
+	}
 	res, err := tx.ExecContext(ctx, `UPDATE remote_sessions SET voided_at = now(), voided_by = $2, void_reason = $3 WHERE id::text = $1 AND voided_at IS NULL`, id, by.ID, reason)
 	if err != nil {
 		return err

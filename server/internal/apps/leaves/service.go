@@ -582,7 +582,8 @@ func (s *Service) Request(ctx context.Context, by core.Actor, accountID string, 
 		bad func(v float64) bool
 		msg func(v float64) string
 	}{
-		{"notice_days", func(v float64) bool { return start.Sub(today).Hours()/24 < v }, func(v float64) string {
+		// مراجعة 12-04 (ثانية): «إشعار مسبق» للطلب الجاي بس — الرجعي يحكمه max_backdate_days
+		{"notice_days", func(v float64) bool { return !start.Before(today) && start.Sub(today).Hours()/24 < v }, func(v float64) string {
 			return "لازم تقدّم قبل " + fmtNum(v) + " يوم من البداية"
 		}},
 		{"min_per_request", func(v float64) bool { return amount < v }, func(v float64) string { return "أقل مدة " + fmtNum(v) + " " + unit }},

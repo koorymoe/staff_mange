@@ -90,9 +90,13 @@ func TestRemoteHours(t *testing.T) {
 
 	// ── المالك يلغي جلسة (بسبب) ──
 	sid := sessions[0].(map[string]any)["id"].(string)
+	closedAt := now
+	now = last.Add(time.Hour) // قبل السكّة
 	e.Expect(O, 400, "POST", "/api/v1/remote/sessions/"+sid+"/void", map[string]string{}, "إلغاء بلا سبب")
 	e.Must(O, 200, "POST", "/api/v1/remote/sessions/"+sid+"/void", map[string]string{"reason": "نسى العدّاد"})
 	e.Expect(O, 404, "POST", "/api/v1/remote/sessions/"+sid+"/void", map[string]string{"reason": "مرة ثانية"}, "إلغاء الملغية")
+	now = closedAt // مراجعة 12-04 (ثانية): بعد السكّة الكشف انحسب — ما تنلغي
+	e.Expect(O, 400, "POST", "/api/v1/remote/sessions/"+sessions[1].(map[string]any)["id"].(string)+"/void", map[string]string{"reason": "بعد السكّة"}, "TestRule_7_3_NoVoidAfterClose")
 	if s := sum(); s["worked"].(float64) != 2 || s["pay"].(float64) != 10000 {
 		t.Errorf("بعد الإلغاء: %v", s)
 	}
