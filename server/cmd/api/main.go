@@ -30,6 +30,7 @@ import (
 	"alamani/internal/apps/itassets"
 	"alamani/internal/apps/leaves"
 	"alamani/internal/apps/letters"
+	"alamani/internal/apps/media"
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/org"
 	"alamani/internal/apps/payroll"
@@ -79,6 +80,7 @@ type App struct {
 	Letters    *letters.Service
 	ITAssets   *itassets.Service
 	Announce   *announcements.Service
+	Media      *media.Service
 	Fleet      *fleet.Service
 	Services   *services.Service
 	Bookings   *bookings.Service
@@ -112,6 +114,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Letters = letters.New(conn)
 	app.ITAssets = itassets.New(conn)
 	app.Announce = announcements.New(conn)
+	app.Media = media.New(conn)
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
 	app.Bookings.Presence = app.Attendance                                                       // الحضور ٢.٥: أول شغلة ميدانية = حضور
@@ -121,6 +124,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Stock = stock.New(conn, app.Files)
 	app.Purchasing = purchasing.New(conn, app.Workflow)
 	app.Projects = projects.New(conn, app.Workflow, app.Engine, app.Files)
+	app.Projects.Media = app.Media // ت٦٨ «📸 إعلام»
 	app.Finance = finance.New(conn, app.Workflow, app.Files)
 	app.Fleet = fleet.New(conn, app.Files)
 	app.Payroll = payroll.New(conn, app.Remote)
@@ -163,6 +167,7 @@ func mount(rt *core.Router, app *App) {
 	letters.Mount(rt, app.Letters)
 	itassets.Mount(rt, app.ITAssets)
 	announcements.Mount(rt, app.Announce)
+	media.Mount(rt, app.Media)
 	fleet.Mount(rt, app.Fleet)
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)

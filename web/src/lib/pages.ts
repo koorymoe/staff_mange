@@ -105,6 +105,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/contracts', label: 'عقود الصيانة', icon: '🔄', section: 'admin', order: 31.15, action: 'contracts.view' },
   { path: '/admin/design', label: 'صيت التصاميم', icon: '📐', section: 'admin', order: 31.2, action: 'design.manage' },
   { path: '/admin/design-review', label: 'مراجعة التصاميم', icon: '🔍', section: 'admin', order: 31.21, action: 'design.review' },
+  { path: '/admin/media', label: 'الإعلام (التصوير)', icon: '📸', section: 'admin', order: 31.22, action: 'media.manage' },
   { path: '/admin/training', label: 'الماتشينغ (التدريب)', icon: '🎯', section: 'admin', order: 31.25, action: 'training.manage' },
   { path: '/admin/it', label: 'أجهزة تقنية المعلومات', icon: '🖥️', section: 'admin', order: 31.3, action: 'itassets.manage' },
   { path: '/admin/solar', label: 'استفسارات الطاقة الشمسية', icon: '☀️', section: 'admin', order: 31.7, action: 'solar.tech' },

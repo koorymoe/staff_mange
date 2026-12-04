@@ -32,6 +32,7 @@
 | [itassets](#itassets) | أجهزة تقنية المعلومات: الجرد ومنو ماسكه، وسجل العطل والتصليح، والموظف يبلّغ عن عطل بجهازه | `server/internal/apps/itassets/` | 2 | 2 | 2 |
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
 | [letters](#letters) | الكتب الرسمية: الموظف يقدّم كتاب لجهة بالإدارة، والإدارة توافق أو ترفض بسبب، والموافق عليه ينطبع | `server/internal/apps/letters/` | 1 | 2 | 2 |
+| [media](#media) | الإعلام: المشروع يتحوّل للتصوير من صفحته، والإعلام يحدد الموعد ويصوّر وينشر ويا الرابط | `server/internal/apps/media/` | 1 | 1 | 1 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
@@ -359,6 +360,18 @@
 | كتاب رسمي | `/me/letters` | `letters.send` | `web/src/pages/Letters.tsx` |
 | الكتب الرسمية | `/admin/letters` | `letters.decide` | `web/src/pages/Letters.tsx` |
 
+## media
+- **المجلد:** `server/internal/apps/media/` — القواعد بـ`README.md`
+- **الجداول:** `media_briefs`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `media.manage` | الإعلام: يشوف المشاريع المحوّلة للتصوير، يحدد الموعد، ويأشّر صوّرنا ونشرنا ويا الرابط | بالصلاحية (بلا وحدة) | `GET /api/v1/media/briefs`<br>`POST /api/v1/media/briefs/{id}/step` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| الإعلام (التصوير) | `/admin/media` | `media.manage` | `web/src/admin/Media.tsx` |
+
 ## notifications
 - **المجلد:** `server/internal/apps/notifications/` — القواعد بـ`README.md`
 - **الجداول:** `notifications`
@@ -435,7 +448,7 @@
 | `projects.confirm_payments` | يأكد دفعات المشاريع أو يلغيها بسبب (المحاسب) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/payments`<br>`POST /api/v1/projects/payments/{id}/cancel`<br>`POST /api/v1/projects/payments/{id}/confirm` |
 | `projects.crew` | يوافق على طلبات كادر المشاريع ويعيّن الفنيين (بفحص التعارض) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/visits`<br>`GET /api/v1/projects/visits/{id}/crew-options`<br>`POST /api/v1/projects/visits/{id}/decide` |
 | `projects.monitor` | يتابع المشاريع: الواكف، المهلة، التصعيد، «المراقب متابع» (بلا نقاط) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/followup`<br>`POST /api/v1/projects/{id}/deadline`<br>`POST /api/v1/projects/{id}/escalate`<br>`POST /api/v1/projects/{id}/watch` |
-| `projects.own` | يسوي مشروع ويدير مشاريعه: المراحل، العرض والعقد، الدفعات، الموجّه إلهم، واستلام الحجوزات | بالصلاحية (بلا وحدة) | `GET /api/v1/projects`<br>`GET /api/v1/projects/inbox`<br>`GET /api/v1/projects/options`<br>`POST /api/v1/projects`<br>`POST /api/v1/projects/inbox/{booking}/receive`<br>`POST /api/v1/projects/visits/{id}/cancel`<br>`POST /api/v1/projects/visits/{id}/done`<br>`POST /api/v1/projects/{id}/advance`<br>`POST /api/v1/projects/{id}/back`<br>`POST /api/v1/projects/{id}/contract`<br>`POST /api/v1/projects/{id}/contract-change`<br>`POST /api/v1/projects/{id}/hold`<br>`POST /api/v1/projects/{id}/payments`<br>`POST /api/v1/projects/{id}/quotation`<br>`POST /api/v1/projects/{id}/reject`<br>`POST /api/v1/projects/{id}/resume`<br>`POST /api/v1/projects/{id}/viewers`<br>`POST /api/v1/projects/{id}/visits` |
+| `projects.own` | يسوي مشروع ويدير مشاريعه: المراحل، العرض والعقد، الدفعات، الموجّه إلهم، واستلام الحجوزات | بالصلاحية (بلا وحدة) | `GET /api/v1/projects`<br>`GET /api/v1/projects/inbox`<br>`GET /api/v1/projects/options`<br>`POST /api/v1/projects`<br>`POST /api/v1/projects/inbox/{booking}/receive`<br>`POST /api/v1/projects/visits/{id}/cancel`<br>`POST /api/v1/projects/visits/{id}/done`<br>`POST /api/v1/projects/{id}/advance`<br>`POST /api/v1/projects/{id}/back`<br>`POST /api/v1/projects/{id}/contract`<br>`POST /api/v1/projects/{id}/contract-change`<br>`POST /api/v1/projects/{id}/hold`<br>`POST /api/v1/projects/{id}/media`<br>`POST /api/v1/projects/{id}/payments`<br>`POST /api/v1/projects/{id}/quotation`<br>`POST /api/v1/projects/{id}/reject`<br>`POST /api/v1/projects/{id}/resume`<br>`POST /api/v1/projects/{id}/viewers`<br>`POST /api/v1/projects/{id}/visits` |
 | `projects.settings` | إعدادات المشاريع: حد العرض والعقد وأيام الواكف | منحة الشركة كلها | `GET /api/v1/projects/settings`<br>`PUT /api/v1/projects/settings` |
 
 | الصفحة | المسار | الفعل | الملف |

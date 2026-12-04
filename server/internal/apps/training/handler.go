@@ -76,6 +76,9 @@ func Mount(rt *core.Router, s *Service) {
 	})
 	rt.Handle("GET /api/v1/me/skills", ActMine, func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.Skills(r.Context(), actor(r).ID)
+		for i := range v {
+			v[i].Note = nil // ملاحظة وحدة التدريب تبقى عندهم (مثل سبب الحاجة)
+		}
 		reply(w, err, 200, list(v))
 	})
 	rt.Handle("GET /api/v1/me/training", ActMine, func(w http.ResponseWriter, r *http.Request) {

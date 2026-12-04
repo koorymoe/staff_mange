@@ -77,6 +77,14 @@ func Mount(rt *core.Router, s *Service) {
 			reply(w, err, 200, map[string]string{"id": id})
 		}
 	})
+	rt.Handle("POST /api/v1/projects/{id}/media", ActOwn, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Notes string `json:"notes"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.SendToMedia(r.Context(), actor(r), r.PathValue("id"), in.Notes), 200, ok)
+		}
+	})
 	rt.Handle("POST /api/v1/projects/{id}/advance", ActOwn, func(w http.ResponseWriter, r *http.Request) {
 		var in reasonIn
 		if decode(w, r, &in) {

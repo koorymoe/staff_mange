@@ -15,6 +15,7 @@ import (
 	"alamani/internal/apps/bookings" // ٣.١ الحجز المحوّل · ٥.١ فحص التعارض
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/files"
+	"alamani/internal/apps/media"
 	"alamani/internal/apps/notifications"
 	_ "alamani/internal/apps/quotations" // ٤.١ العرض المربوط
 	"alamani/internal/apps/workflow"
@@ -33,6 +34,7 @@ type Service struct {
 	Auth     core.Authorizer
 	Files    *files.Service
 	Bookings *bookings.Service // ٥.١ خيارات الكادر (مشغول/إجازة) — اختياري
+	Media    *media.Service    // ت٦٨ «📸 إعلام»: التحويل للتصوير — اختياري
 	Now      func() time.Time
 }
 

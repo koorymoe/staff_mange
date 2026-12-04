@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"alamani/internal/apps/media"
 	"alamani/internal/core"
 )
 
@@ -171,17 +172,18 @@ type Change struct {
 
 type Detail struct {
 	Project
-	Manage   bool      `json:"manage"` // يدير (لو يشوف بس)
-	Notes    *string   `json:"notes"`
-	Viewers  []Viewer  `json:"viewers"`
-	Photos   []Photo   `json:"photos"`
-	Reports  []Report  `json:"reports"`
-	Payments []Payment `json:"payments"`
-	Changes  []Change  `json:"changes"`
-	Visits   []Visit   `json:"visits"`   // ٥.١
-	Deadline *Deadline `json:"deadline"` // ٦.٢ المهلة المفتوحة
-	Watched  bool      `json:"watched"`  // 👁️ المراقب متابع
-	Events   []Event   `json:"events"`
+	Manage   bool         `json:"manage"` // يدير (لو يشوف بس)
+	Notes    *string      `json:"notes"`
+	Viewers  []Viewer     `json:"viewers"`
+	Photos   []Photo      `json:"photos"`
+	Reports  []Report     `json:"reports"`
+	Media    *media.Brief `json:"media"` // ت٦٨ آخر تحويل للإعلام
+	Payments []Payment    `json:"payments"`
+	Changes  []Change     `json:"changes"`
+	Visits   []Visit      `json:"visits"`   // ٥.١
+	Deadline *Deadline    `json:"deadline"` // ٦.٢ المهلة المفتوحة
+	Watched  bool         `json:"watched"`  // 👁️ المراقب متابع
+	Events   []Event      `json:"events"`
 }
 
 type Deadline struct {
@@ -282,6 +284,9 @@ func (s *Service) Get(ctx context.Context, by core.Actor, id string) (Detail, er
 			return err
 		})
 	})
+	if err == nil && s.Media != nil {
+		d.Media, err = s.Media.ForProject(ctx, d.ID)
+	}
 	return d, err
 }
 

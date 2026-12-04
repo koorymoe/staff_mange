@@ -101,6 +101,23 @@ func TestSkillGaps(t *testing.T) {
 	if open != 0 {
 		t.Errorf("TestRule_5_2_CanClosesGap: %d", open)
 	}
+	// مراجعة 12-04: بعد «يكدر» (يسكّر لحاله) ورجع «ما يكدر» ← النقص يرجع
+	e.Must(trTok, 200, "PUT", "/api/v1/training/skills/"+tech+"/"+nvr, map[string]any{"canPerform": false})
+	if n, _ := svc.Gaps(ctx); n != 1 {
+		t.Errorf("TestRule_5_2_GapReturnsAfterAutoClose: %d", n)
+	}
+	// الضغط بلا ملاحظة ما يمسح ملاحظة نفس الحالة
+	e.Must(trTok, 200, "PUT", "/api/v1/training/skills/"+tech+"/"+ipcam, map[string]any{"canPerform": true})
+	for _, sk := range e.Must(trTok, 200, "GET", "/api/v1/training/skills/"+tech, nil)["list"].([]any) {
+		if m := sk.(map[string]any); m["id"] == ipcam && m["note"] != "من تقرير التدريب" {
+			t.Errorf("TestRule_5_2_KeepNote: %v", m)
+		}
+	}
+	for _, sk := range e.Must(techTok, 200, "GET", "/api/v1/me/skills", nil)["list"].([]any) {
+		if sk.(map[string]any)["note"] != nil {
+			t.Error("TestRule_5_4_NoNoteToEmployee")
+		}
+	}
 	if _, err := e.DB.Exec(`DELETE FROM employee_skills`); err == nil {
 		t.Error("ماكو حذف")
 	}

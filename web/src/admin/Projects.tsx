@@ -1,3 +1,4 @@
+import { MEDIA_STATUS, type Brief } from './Media'
 import { useState } from 'react'
 import { api, post, put, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
@@ -18,6 +19,7 @@ type Detail = Project & {
   payments: Payment[]; changes: { old: number; new: number; reason: string; status: string; at: string }[]
   visits: Visit[]; deadline: { due: string; note: string } | null; watched: boolean
   events: { kind: string; from: string | null; to: string | null; note: string | null; by: string | null; at: string }[]
+  media: Brief | null
 }
 type Opt = { id: string; name: string }
 export type Visit = {
@@ -197,6 +199,20 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
               <option value="">توجيه لـ…</option>{opts.data.members.filter((m) => m.id !== p.ownerId).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>}
           </div>}
+
+          <h3>📸 الإعلام</h3>
+          <div className="card stack" style={{ margin: 0 }}>
+            {p.media ? <div>
+              <span className={'badge ' + MEDIA_STATUS[p.media.status][1]}>{MEDIA_STATUS[p.media.status][0]}</span>
+              {p.media.shootAt && <span> · التصوير {fmtDateTime(p.media.shootAt)}{p.media.media && ' ويا ' + p.media.media}</span>}
+              {p.media.publishedUrl && <> · <a href={p.media.publishedUrl} target="_blank" rel="noreferrer">المنشور</a></>}
+              {p.media.notes && <div className="hint">{p.media.notes}</div>}
+            </div> : <div className="hint">ما تحوّل للإعلام — حوّله إذا الشغل يستاهل يتصوّر وينشر (فرع، المرحلة ما تتغير).</div>}
+            {p.manage && live && <div className="row"><button className="btn sm" onClick={async () => {
+              const notes = await askInput(p.media && ['new', 'scheduled', 'shot'].includes(p.media.status) ? 'تحديث تفاصيل التحويل' : 'تحويل للإعلام', 'التفاصيل للإعلام (متى يخلص الشغل، أحسن وقت للتصوير…) — «-» إذا ماكو', 1)
+              if (notes != null) act('/media', 'وصل للإعلام', { notes: notes.trim() === '-' ? '' : notes })
+            }}>📸 {p.media && ['new', 'scheduled', 'shot'].includes(p.media.status) ? 'تحديث التفاصيل' : 'تحويل للإعلام'}</button></div>}
+          </div>
 
           <h3>العرض والعقد</h3>
           <div className="card stack" style={{ margin: 0 }}>

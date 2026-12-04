@@ -31,7 +31,7 @@ func (s *Service) Gaps(ctx context.Context) (int, error) {
 		JOIN settings_items sk ON sk.id = ANY(sv.skills) AND sk.kind = 'skills' AND sk.active
 		WHERE k.removed_at IS NULL
 		AND NOT EXISTS (SELECT 1 FROM employee_skills es WHERE es.account_id = k.account_id AND es.skill_id = sk.id AND es.can_perform)
-		AND NOT EXISTS (SELECT 1 FROM training_needs n WHERE n.account_id = k.account_id AND n.skill_id = sk.id AND n.status IN ('open','in_training','dismissed'))
+		AND NOT EXISTS (SELECT 1 FROM training_needs n WHERE n.account_id = k.account_id AND n.skill_id = sk.id AND (n.status IN ('open','in_training') OR (n.status = 'dismissed' AND NOT n.auto_closed)))
 		ORDER BY k.account_id, sk.id, b.done_at DESC
 		ON CONFLICT DO NOTHING`, s.now().Add(-GapLookback), s.now())
 	if err != nil {
@@ -82,7 +82,7 @@ func (s *Service) SetSkill(ctx context.Context, by core.Actor, account, skill st
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		var ok bool
 		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE id::text = $1 AND kind = 'staff' AND active AND NOT is_owner)
-			AND EXISTS (SELECT 1 FROM settings_items WHERE id::text = $2 AND kind = 'skills' AND active)`, account, skill).Scan(&ok); err != nil {
+			AND EXISTS (SELECT 1 FROM settings_items WHERE id::text = $2 AND kind = 'skills' AND (active OR NOT $3))`, account, skill, can).Scan(&ok); err != nil { // مراجعة: الموقوفة تنشال «ما يكدر» بس
 			return err
 		}
 		if !ok {
@@ -93,12 +93,13 @@ func (s *Service) SetSkill(ctx context.Context, by core.Actor, account, skill st
 			n = note
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO employee_skills (account_id, skill_id, can_perform, note, set_by, set_at) VALUES ($1, $2, $3, $4, $5, $6)
-			ON CONFLICT (account_id, skill_id) DO UPDATE SET can_perform = EXCLUDED.can_perform, note = EXCLUDED.note, set_by = EXCLUDED.set_by, set_at = EXCLUDED.set_at`,
-			account, skill, can, n, by.ID, s.now()); err != nil {
+			ON CONFLICT (account_id, skill_id) DO UPDATE SET can_perform = EXCLUDED.can_perform, set_by = EXCLUDED.set_by, set_at = EXCLUDED.set_at,
+				note = CASE WHEN EXCLUDED.note IS NULL AND employee_skills.can_perform = EXCLUDED.can_perform THEN employee_skills.note ELSE EXCLUDED.note END`,
+			account, skill, can, n, by.ID, s.now()); err != nil { // مراجعة: الضغط بلا ملاحظة ما يمسح الملاحظة (إلا إذا انقلبت الحالة)
 			return err
 		}
 		if can {
-			if _, err := tx.ExecContext(ctx, `UPDATE training_needs SET status = 'dismissed', dismiss_note = 'انحددت المهارة «يكدر»', dismissed_by = $3
+			if _, err := tx.ExecContext(ctx, `UPDATE training_needs SET status = 'dismissed', dismiss_note = 'انحددت المهارة «يكدر»', dismissed_by = $3, auto_closed = true
 				WHERE account_id::text = $1 AND skill_id::text = $2 AND kind = 'skill_gap' AND status = 'open'`, account, skill, by.ID); err != nil {
 				return err
 			}

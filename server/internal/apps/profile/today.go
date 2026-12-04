@@ -76,9 +76,17 @@ func (s *Service) MyToday(ctx context.Context, a core.Actor) ([]TodayCard, error
 		if !has[t.Action] {
 			continue
 		}
-		sc, err := s.Engine.ScopeFor(ctx, a, t.Action)
-		if err != nil {
-			return nil, err
+		// مراجعة 12-04: النطاق للأفعال المربوطة بوحدة بس (توفير)؛ العام بس (GlobalOnly) يطلع بس للي منحته عامة؛ خطأ = البطاقة تنتخطى
+		def, _ := core.Lookup(t.Action)
+		var sc core.Scope
+		if def.UnitBound() || def.GlobalOnly {
+			if sc, err = s.Engine.ScopeFor(ctx, a, t.Action); err != nil {
+				log.Printf("today: %s: scope: %v", t.Key, err)
+				continue
+			}
+			if def.GlobalOnly && !sc.All {
+				continue
+			}
 		}
 		n, urgent, err := t.Count(ctx, s.DB, a, sc)
 		if err != nil {
