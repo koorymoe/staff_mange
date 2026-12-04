@@ -100,8 +100,8 @@ export const PAGES: PageDef[] = [
   { path: '/admin/requests', label: 'طلبات الموظفين', icon: '📬', section: 'admin', order: 2, action: 'requests.inbox' },
   { path: '/admin/ideas', label: 'أفكار الموظفين', icon: '💡', section: 'admin', order: 2.1, action: 'ideas.review' },
   { path: '/admin/letters', label: 'الكتب الرسمية', icon: '📄', section: 'admin', order: 2.2, action: 'letters.decide' },
-  { path: '/admin/devplans', label: 'تطوير الوحدة', icon: '🏛️', section: 'admin', order: 2.3, action: 'devplans.write' },
-  { path: '/admin/devplans-review', label: 'اعتماد خطط الوحدات', icon: '🏛️', section: 'admin', order: 2.4, action: 'devplans.review' },
+  { path: '/admin/devplans', label: 'تطوير الوحدة', icon: '🏛️', section: 'admin', order: 2.25, action: 'devplans.write' },
+  { path: '/admin/devplans-review', label: 'اعتماد خطط الوحدات', icon: '🏛️', section: 'admin', order: 2.26, action: 'devplans.review' },
   { path: '/admin/announcements', label: 'الإعلانات', icon: '📢', section: 'admin', order: 2.3, action: 'announcements.manage' },
   { path: '/admin/regulations', label: 'لائحة العمل', icon: '📜', section: 'admin', order: 2.4, action: 'regulations.manage' },
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
@@ -123,6 +123,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/attendance', label: 'الدوام', icon: '🕘', section: 'admin', order: 40, action: 'attendance.view' },
   { path: '/admin/attendance-calendar', label: 'العطل وشبكة الشركة', icon: '📅', section: 'admin', order: 41, action: 'attendance.manage_calendar' },
   { path: '/admin/leaves', label: 'الإجازات', icon: '🏖️', section: 'admin', order: 42, action: 'leaves.view' },
+  { path: '/admin/employment', label: 'عقود الموظفين', icon: '📅', section: 'admin', order: 42.5, action: 'employment.manage' },
   { path: '/admin/leave-settings', label: 'إعدادات الإجازات', icon: '🗂️', section: 'admin', order: 43, action: 'leaves.manage' },
   { path: '/admin/remote', label: 'ساعات البيت', icon: '🏠', section: 'admin', order: 44, action: 'remotehours.manage' },
 ]

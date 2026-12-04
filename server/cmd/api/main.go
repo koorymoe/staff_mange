@@ -21,6 +21,7 @@ import (
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/design"
 	"alamani/internal/apps/devplans"
+	"alamani/internal/apps/employment"
 	"alamani/internal/apps/evaluation"
 	"alamani/internal/apps/files"
 	"alamani/internal/apps/finance"
@@ -80,6 +81,7 @@ type App struct {
 	Training   *training.Service
 	Ideas      *ideas.Service
 	DevPlans   *devplans.Service
+	Employment *employment.Service
 	Letters    *letters.Service
 	ITAssets   *itassets.Service
 	Announce   *announcements.Service
@@ -116,6 +118,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Training = training.New(conn)
 	app.Ideas = ideas.New(conn, app.Engine)
 	app.DevPlans = devplans.New(conn, app.Engine)
+	app.Employment = employment.New(conn)
 	app.Letters = letters.New(conn)
 	app.ITAssets = itassets.New(conn)
 	app.Announce = announcements.New(conn)
@@ -171,6 +174,7 @@ func mount(rt *core.Router, app *App) {
 	training.Mount(rt, app.Training)
 	ideas.Mount(rt, app.Ideas)
 	devplans.Mount(rt, app.DevPlans)
+	employment.Mount(rt, app.Employment)
 	letters.Mount(rt, app.Letters)
 	itassets.Mount(rt, app.ITAssets)
 	announcements.Mount(rt, app.Announce)
@@ -228,6 +232,12 @@ func main() {
 				log.Printf("requests: sweep: %v", err)
 			} else if n > 0 {
 				log.Printf("requests: ذكّرت بـ%d طلب", n)
+			}
+			// عقود الموظفين (EMPLOYMENT ٣): تنتهي خلال شهر، وأسبوعياً اللي بلا عقد
+			if a, b, err := app.Employment.Sweep(context.Background()); err != nil {
+				log.Printf("employment: sweep: %v", err)
+			} else if a > 0 {
+				log.Printf("employment: %d عقد ينتهي قريب، %d بلا عقد", a, b)
 			}
 			// عندي فكرة (IDEAS ٢.٢): بلا رد 48 ساعة ← المالك
 			if n, err := app.Ideas.Escalate(context.Background()); err != nil {

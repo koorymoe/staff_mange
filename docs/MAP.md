@@ -23,6 +23,7 @@
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
 | [design](#design) | صيت التصاميم: تصاميم المشروع بالتخصصات، مصمم وموعد لكل تخصص، يرفع ويرسل، ورئيس التصميم يعتمد أو يرجّع | `server/internal/apps/design/` | 3 | 3 | 3 |
 | [devplans](#devplans) | تطوير الوحدة: مدير الوحدة يرفع تشخيصه وخطة تطوير وحدته الشهرية لمدير إدارته، اللي يعتمدها أو يرجّعها بملاحظة | `server/internal/apps/devplans/` | 2 | 2 | 2 |
+| [employment](#employment) | عقود الموظفين: بداية ونهاية عقد كل موظف، التجديد بلا تداخل، وتنبيه قبل الانتهاء بشهر | `server/internal/apps/employment/` | 1 | 1 | 1 |
 | [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
 | [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 11 |
@@ -209,6 +210,18 @@
 |---|---|---|---|
 | تطوير الوحدة | `/admin/devplans` | `devplans.write` | `web/src/admin/DevPlans.tsx` |
 | اعتماد خطط الوحدات | `/admin/devplans-review` | `devplans.review` | `web/src/admin/DevPlans.tsx` |
+
+## employment
+- **المجلد:** `server/internal/apps/employment/` — القواعد بـ`README.md`
+- **الجداول:** `employment_contracts`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `employment.manage` | يسجّل عقود الموظفين (البداية والنهاية والتجديد) ويتابع اللي تنتهي — بلا رواتب | منحة الشركة كلها | `GET /api/v1/employment`<br>`GET /api/v1/employment/{account}`<br>`POST /api/v1/employment/contracts/{id}/void`<br>`POST /api/v1/employment/{account}` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| عقود الموظفين | `/admin/employment` | `employment.manage` | `web/src/admin/Employment.tsx` |
 
 ## evaluation
 - **المجلد:** `server/internal/apps/evaluation/` — القواعد بـ`README.md`
