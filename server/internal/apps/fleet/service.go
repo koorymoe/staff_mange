@@ -1,6 +1,6 @@
 // Package fleet — سيارات الشركة (`docs/rules/FLEET.md`، مسودة ويا القرارات المفوّضة ت٣٤): السيارة وورقها،
 // المشوار بالعداد، سجل الوقود (بوصل) والزيت والصيانة والتنظيف، والتقييم اليومي، والتنبيهات.
-// ⏸️ المرحلة ب: الحجز المسبق، الأعطال والحوادث، القطع، الغسل، بطاقات الوقود، السوّاق المخوّل، ربط بند «السيارات» بالتقييم.
+// المرحلة ب (phaseb.go): الحجز المسبق، تقييم المشوار، الأعطال والحوادث. ⏸️ القطع، الغسل، بطاقات الوقود، السوّاق المخوّل.
 package fleet
 
 import (
@@ -267,6 +267,21 @@ func (s *Service) alerts(ctx context.Context, x interface {
 		}
 	}
 	rows.Close()
+	// ٤.٣ عطل أو حادث مفتوح = السيارة «بالصيانة» — نفس قفل الصيانة الفايتة (المسؤول يبدي بسبب)
+	ir, err := x.QueryContext(ctx, `SELECT id, code, kind FROM fleet_incidents WHERE vehicle_id::text = $1 AND status = 'open' AND kind IN ('fault','accident') ORDER BY reported_at`, vehicle)
+	if err != nil {
+		return nil, false, err
+	}
+	for ir.Next() {
+		var id, code, kind string
+		if err := ir.Scan(&id, &code, &kind); err != nil {
+			ir.Close()
+			return nil, false, err
+		}
+		overdue = true
+		out = append(out, Alert{"danger", IncidentAr[kind] + " مفتوح " + code + " — بالصيانة", "inc:" + id})
+	}
+	ir.Close()
 	rows, err = x.QueryContext(ctx, `SELECT DISTINCT ON (kind) id, kind, next_on, next_km FROM fleet_logs
 		WHERE vehicle_id::text = $1 AND kind IN ('oil','maintenance') AND voided_at IS NULL ORDER BY kind, at DESC`, vehicle)
 	if err != nil {
@@ -369,21 +384,34 @@ func (s *Service) StartTrip(ctx context.Context, by core.Actor, in TripIn, byMan
 		if !driverOK {
 			return uerr{Msg: "السوّاق لازم موظف فعال"}
 		}
-		_, overdue, err := s.alerts(ctx, tx, in.VehicleID, in.StartKm)
+		al, overdue, err := s.alerts(ctx, tx, in.VehicleID, in.StartKm)
 		if err != nil {
 			return err
 		}
 		if overdue && utf8.RuneCountInString(in.Override) < 3 {
-			if byManager {
-				return uerr{Msg: name + " صيانتها فايتة — اكتب سبب البدء رغم هذا"}
+			why := "صيانتها فايتة"
+			for _, a := range al {
+				if a.Level == "danger" && strings.HasPrefix(a.Key, "inc:") {
+					why = "عليها " + a.What
+					break
+				}
 			}
-			return uerr{Msg: name + " صيانتها فايتة — كلّم إداري السيارات"}
+			if byManager {
+				return uerr{Msg: name + " " + why + " — اكتب سبب البدء رغم هذا"}
+			}
+			return uerr{Msg: name + " " + why + " — كلّم إداري السيارات"}
 		}
 		if !overdue {
 			in.Override = ""
 		}
-		if err := tx.QueryRowContext(ctx, `INSERT INTO fleet_missions (vehicle_id, driver_id, purpose, destination, start_km, override, started_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-			in.VehicleID, in.DriverID, in.Purpose, in.Destination, in.StartKm, nz(in.Override), by.ID).Scan(&id); err != nil {
+		// ٢.٦ الحجز الموافق للسوّاق على هالسيارة (من ساعة قبل بدايته لحد نهايته) ينربط — وبلا حجز يمشي والمراقب يشوفه
+		var rsv sql.NullString
+		if err := tx.QueryRowContext(ctx, `SELECT id FROM fleet_reservations WHERE vehicle_id::text = $1 AND requester_id::text = $2 AND status = 'approved'
+			AND $3::timestamptz BETWEEN from_at - interval '1 hour' AND to_at ORDER BY from_at LIMIT 1`, in.VehicleID, in.DriverID, s.now()).Scan(&rsv); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if err := tx.QueryRowContext(ctx, `INSERT INTO fleet_missions (vehicle_id, driver_id, purpose, destination, start_km, override, started_by, reservation_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+			in.VehicleID, in.DriverID, in.Purpose, in.Destination, in.StartKm, nz(in.Override), by.ID, rsv).Scan(&id); err != nil {
 			return err
 		}
 		return record(ctx, tx, by, ActUse, "fleet_mission", id, in, in.Override)
@@ -495,11 +523,16 @@ type Trip struct {
 	Override    *string    `json:"override"`
 	StartedAt   time.Time  `json:"startedAt"`
 	EndedAt     *time.Time `json:"endedAt"`
+	DriverID    string     `json:"driverId"`
+	Reserved    *string    `json:"reservation"` // ٢.٦ رقم الحجز (فاضي = بلا حجز)
+	Rating      *float64   `json:"rating"`      // ٢.٧ معدل تقييم المشوار (1–5)
 }
 
 func (s *Service) trips(ctx context.Context, where string, args ...any) ([]Trip, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT m.id, m.code, v.id, v.name, v.plate, a.display_name, m.purpose, m.destination, m.start_km, m.end_km, m.status, m.override, m.started_at, m.ended_at
-		FROM fleet_missions m JOIN fleet_vehicles v ON v.id = m.vehicle_id JOIN accounts a ON a.id = m.driver_id WHERE `+where+` ORDER BY m.started_at DESC LIMIT 500`, args...)
+	rows, err := s.DB.QueryContext(ctx, `SELECT m.id, m.code, v.id, v.name, v.plate, a.display_name, m.purpose, m.destination, m.start_km, m.end_km, m.status, m.override, m.started_at, m.ended_at,
+		m.driver_id, rv.code, (tr.commitment + tr.care + tr.driving + tr.cleanliness)::float8 / 4
+		FROM fleet_missions m JOIN fleet_vehicles v ON v.id = m.vehicle_id JOIN accounts a ON a.id = m.driver_id
+		LEFT JOIN fleet_reservations rv ON rv.id = m.reservation_id LEFT JOIN fleet_trip_ratings tr ON tr.mission_id = m.id WHERE `+where+` ORDER BY m.started_at DESC LIMIT 500`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -507,7 +540,8 @@ func (s *Service) trips(ctx context.Context, where string, args ...any) ([]Trip,
 	out := []Trip{}
 	for rows.Next() {
 		var t Trip
-		if err := rows.Scan(&t.ID, &t.Code, &t.VehicleID, &t.Vehicle, &t.Plate, &t.Driver, &t.Purpose, &t.Destination, &t.StartKm, &t.EndKm, &t.Status, &t.Override, &t.StartedAt, &t.EndedAt); err != nil {
+		if err := rows.Scan(&t.ID, &t.Code, &t.VehicleID, &t.Vehicle, &t.Plate, &t.Driver, &t.Purpose, &t.Destination, &t.StartKm, &t.EndKm, &t.Status, &t.Override, &t.StartedAt, &t.EndedAt,
+			&t.DriverID, &t.Reserved, &t.Rating); err != nil {
 			return nil, err
 		}
 		if t.EndKm != nil && t.Status == "done" {

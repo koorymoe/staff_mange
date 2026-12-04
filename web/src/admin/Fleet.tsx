@@ -6,12 +6,13 @@ import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from 
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
+import { IncidentCards, IncidentForm, IncidentsTab, RateTripForm, ReservationCards, ReservationsTab, ReserveForm, type Incident, type Reservation } from './FleetB'
 
 // سيارات الشركة (`docs/rules/FLEET.md` — مسودة، ت٣٤).
 
 type Alert = { level: string; what: string }
 type Vehicle = { id: string; name: string; plate: string; model: string | null; year: number | null; fuel: string | null; odometer: number; active: boolean; onTrip: string | null; ratedToday: number | null; alerts: Alert[] | null; maintenanceOverdue: boolean }
-type Trip = { id: string; code: string; vehicleId: string; vehicle: string; plate: string; driver: string; purpose: string; destination: string; startKm: number; endKm: number | null; distance: number | null; status: string; override: string | null; startedAt: string; endedAt: string | null }
+type Trip = { id: string; code: string; vehicleId: string; vehicle: string; plate: string; driver: string; purpose: string; destination: string; startKm: number; endKm: number | null; distance: number | null; status: string; override: string | null; startedAt: string; endedAt: string | null; driverId: string; reservation: string | null; rating: number | null }
 type Log = { id: string; vehicle: string; kind: string; kindAr: string; cost: number; odometer: number | null; liters: number | null; station: string | null; receiptNo: string | null; hasReceipt: boolean; nextOn: string | null; nextKm: number | null; note: string | null; anomaly: boolean; by: string; at: string; voidReason: string | null }
 type Item = { code: string; label: string; weight: number }
 type Rating = { vehicleId: string; vehicle: string; plate: string; scores: Record<string, number>; score: number | null; fault: string | null; by: string | null }
@@ -22,20 +23,21 @@ function Tabs({ tabs, tab, setTab }: { tabs: [string, string][]; tab: string; se
   return <div className="row" role="tablist" style={{ marginBottom: 8 }}>{tabs.map(([k, v]) => <button key={k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>)}</div>
 }
 
-function TripTable({ list, onEnd, onCancel }: { list: Trip[]; onEnd?: (t: Trip) => void; onCancel?: (t: Trip) => void }) {
+function TripTable({ list, onEnd, onCancel, onRate }: { list: Trip[]; onEnd?: (t: Trip) => void; onCancel?: (t: Trip) => void; onRate?: (t: Trip) => void }) {
   return (
     <div className="table-wrap"><table className="table">
       <thead><tr><th>المشوار</th><th>السيارة</th><th>السوّاق</th><th>الغرض والوجهة</th><th>العداد</th><th>المسافة</th><th>البداية</th>{onEnd && <th></th>}</tr></thead>
       <tbody>{list.map((t) => (
         <tr key={t.id}>
-          <td><code>{t.code}</code>{t.override && <div className="badge warn" title={t.override}>بدأ رغم الصيانة</div>}</td>
+          <td><code>{t.code}</code>{t.override && <div className="badge warn" title={t.override}>بدأ رغم الصيانة</div>}{t.reservation ? <div className="badge ok">📅 {t.reservation}</div> : <div className="badge">بلا حجز</div>}</td>
           <td>{t.vehicle}<div className="hint">{t.plate}</div></td><td>{t.driver}</td>
           <td>{t.purpose}<div className="hint">{t.destination}</div></td>
           <td dir="ltr">{t.startKm}{t.endKm != null && ' → ' + t.endKm}</td>
           <td>{t.status === 'cancelled' ? <span className="badge">ملغي</span> : t.distance != null ? km(t.distance) : <span className="badge warn">مفتوح</span>}</td>
           <td>{fmtDateTime(t.startedAt)}</td>
           {onEnd && <td className="row">{t.status === 'open' && <button className="btn sm primary" onClick={() => onEnd(t)}>إنهاء</button>}
-            {t.status === 'open' && onCancel && <button className="btn sm ghost" onClick={() => onCancel(t)}>إلغاء</button>}</td>}
+            {t.status === 'open' && onCancel && <button className="btn sm ghost" onClick={() => onCancel(t)}>إلغاء</button>}
+            {t.status === 'done' && (t.rating != null ? <span className="badge primary">★ {t.rating.toFixed(1)}</span> : onRate && <button className="btn sm" onClick={() => onRate(t)}>★ تقييم</button>)}</td>}
         </tr>
       ))}</tbody>
     </table></div>
@@ -51,18 +53,26 @@ async function endTrip(path: string, t: Trip, done: () => void) {
 // ═══ «مشاويري» — الموظف: يبدي وينهي، ويسجّل الوقود بوصل ═══
 export function MyTrips() {
   const d = useLoad(() => api<{ list: Trip[] }>('/me/trips'), [])
-  const [form, setForm] = useState<'' | 'trip' | 'fuel'>('')
+  const rs = useLoad(() => api<{ list: Reservation[] }>('/me/fleet/reservations'), [])
+  const inc = useLoad(() => api<{ list: Incident[] }>('/me/fleet/incidents'), [])
+  const [form, setForm] = useState<'' | 'trip' | 'fuel' | 'reserve' | 'incident'>('')
   return (
     <>
-      <PageHead title="مشاويري" sub="كل طلعة بسيارة الشركة تبدي بالعداد وتنتهي بالعداد. التعبئة بصورة الوصل.">
+      <PageHead title="مشاويري" sub="احجز السيارة مسبقاً، وكل طلعة تبدي بالعداد وتنتهي بالعداد. التعبئة بصورة الوصل، والعطل بلّغ عنه فوراً.">
         <button className="btn primary" onClick={() => setForm('trip')}>+ مشوار</button>
+        <button className="btn" onClick={() => setForm('reserve')}>📅 حجز سيارة</button>
         <button className="btn" onClick={() => setForm('fuel')}>⛽ تعبئة</button>
+        <button className="btn warn" onClick={() => setForm('incident')}>🚨 عطل أو حادث</button>
       </PageHead>
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ما عندك مشاوير</div> :
         <TripTable list={d.data.list} onEnd={(t) => endTrip('/me/trips/' + t.id + '/end', t, d.reload)} />}
+      {rs.data && rs.data.list.length > 0 && <><h2 style={{ margin: '20px 0 10px' }}>📅 حجوزاتي</h2><ReservationCards list={rs.data.list} mine onChange={rs.reload} /></>}
+      {inc.data && inc.data.list.length > 0 && <><h2 style={{ margin: '20px 0 10px' }}>🚨 بلاغاتي</h2><IncidentCards list={inc.data.list} photoBase="/me/fleet/incidents/" onChange={inc.reload} /></>}
       {form === 'trip' && <TripForm path="/me/trips" onClose={() => setForm('')} onDone={d.reload} />}
       {form === 'fuel' && <FuelForm onClose={() => setForm('')} />}
+      {form === 'reserve' && <ReserveForm onClose={() => setForm('')} onDone={rs.reload} />}
+      {form === 'incident' && <IncidentForm path="/me/fleet/incidents" onClose={() => setForm('')} onDone={inc.reload} />}
     </>
   )
 }
@@ -142,9 +152,11 @@ export default function Fleet() {
   return (
     <>
       <PageHead title="السيارات" sub="الورق والصيانة تنبّه قبل 30 يوم أو 2000 كم. التقييم اليومي لكل سيارة فعّالة." />
-      <Tabs tab={tab} setTab={setTab} tabs={[['vehicles', 'السيارات'], ['trips', 'المشاوير'], ['logs', 'السجل'], ['ratings', 'تقييم اليوم']]} />
+      <Tabs tab={tab} setTab={setTab} tabs={[['vehicles', 'السيارات'], ['trips', 'المشاوير'], ['reservations', '📅 الحجوزات'], ['incidents', '🚨 الأعطال'], ['logs', 'السجل'], ['ratings', 'تقييم اليوم']]} />
       {tab === 'vehicles' && <VehiclesTab manage={manage} />}
       {tab === 'trips' && <TripsTab manage={manage} />}
+      {tab === 'reservations' && <ReservationsTab manage={manage} />}
+      {tab === 'incidents' && <IncidentsTab manage={manage} />}
       {tab === 'logs' && <LogsTab manage={manage} />}
       {tab === 'ratings' && <RatingsTab manage={manage} />}
     </>
@@ -259,6 +271,7 @@ function TripsTab({ manage }: { manage: boolean }) {
   const [open, setOpen] = useState(true)
   const d = useLoad(() => api<{ list: Trip[] }>('/fleet/trips' + (open ? '?open=1' : '')), [open])
   const [form, setForm] = useState(false)
+  const [rating, setRating] = useState<Trip | null>(null)
   return (
     <>
       <div className="spread">
@@ -272,8 +285,9 @@ function TripsTab({ manage }: { manage: boolean }) {
             const reason = await askInput('إلغاء ' + t.code, 'السبب (المشوار انفتح غلط)')
             if (!reason) return
             try { await post('/fleet/trips/' + t.id + '/cancel', { reason }); toast('انلغى'); d.reload() } catch (e) { toast(errMsg(e), true) }
-          } : undefined} />}
+          } : undefined} onRate={manage ? setRating : undefined} />}
       {form && <TripForm path="/fleet/trips" manager onClose={() => setForm(false)} onDone={d.reload} />}
+      {rating && <RateTripForm trip={rating} onClose={() => setRating(null)} onDone={d.reload} />}
     </>
   )
 }
