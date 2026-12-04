@@ -66,7 +66,7 @@ func (s *Service) Settings(ctx context.Context) (Settings, error) {
 
 func (s *Service) SetSettings(ctx context.Context, by core.Actor, in Settings) error {
 	for _, v := range []float64{in.ContactHours, in.ResolveDays, in.VIPHours, in.FollowupHours} {
-		if v <= 0 || v > 999 {
+		if v < 0.01 || v > 999 { // مراجعة 12-04 (ثانية): دقة العمود — 0.001 چانت تصير صفر وتطيّح 500
 			return uerr{Msg: "المهل لازم أكبر من صفر"}
 		}
 	}
@@ -323,7 +323,7 @@ func lockMine(ctx context.Context, tx *sql.Tx, id, actor string) (row, error) {
 // Act خطوة على الشكوى. الملاحظة إجبارية بكل خطوة (هي سجل المعالجة).
 func (s *Service) Act(ctx context.Context, by core.Actor, id string, step Step, note string) error {
 	note = strings.TrimSpace(note)
-	if l := utf8.RuneCountInString(note); l < 3 || l > 2000 {
+	if l := utf8.RuneCountInString(note); l < 3 || l > 1950 { // مراجعة 12-04 (ثانية): مكان لبادئة «الزبون ما يرد» (العمود 2000)
 		return uerr{Msg: "اكتب شنو صار (ملاحظة المعالجة)"}
 	}
 	tx, err := s.DB.BeginTx(ctx, nil)
@@ -381,8 +381,8 @@ func (s *Service) Act(ctx context.Context, by core.Actor, id string, step Step, 
 // LinkEmployee (٥.٥) يربط الموظف المسبّب كدليل، ويأكّد إنها بسببه (أو يشيل التأكيد). ما يخصم شي — التقييم يقرر بقواعده.
 func (s *Service) LinkEmployee(ctx context.Context, by core.Actor, id, employee string, confirmed bool, note string) error {
 	note = strings.TrimSpace(note)
-	if utf8.RuneCountInString(note) < 3 {
-		return uerr{Msg: "اكتب الدليل أو السبب"}
+	if l := utf8.RuneCountInString(note); l < 3 || l > 2000 {
+		return uerr{Msg: "اكتب الدليل أو السبب (لحد 2000 حرف)"}
 	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -421,8 +421,8 @@ func (s *Service) LinkEmployee(ctx context.Context, by core.Actor, id, employee 
 // Reassign (٥.٣) رئيس الجودة يبدّل المكلّف (لواحد ماسك كرسي بوحدة الجودة، أو لنفسه) — بسبب.
 func (s *Service) Reassign(ctx context.Context, by core.Actor, id, to, reason string) error {
 	reason = strings.TrimSpace(reason)
-	if utf8.RuneCountInString(reason) < 3 {
-		return uerr{Msg: "اكتب سبب التبديل"}
+	if l := utf8.RuneCountInString(reason); l < 3 || l > 2000 {
+		return uerr{Msg: "اكتب سبب التبديل (لحد 2000 حرف)"}
 	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -721,9 +721,11 @@ func (s *Service) FindCustomer(ctx context.Context, text string) ([]Option, erro
 		return []Option{}, nil
 	}
 	// مراجعة 12-04: الهاتف بالضبط بس (جزء من الرقم چان يخلي أي موظف يبني رقم أي زبون رقم رقم)، والاسم/الكود من 3 حروف
+	// مراجعة 12-04 (ثانية): الرقم بأي كتابة (مسافات، +964، أرقام عربية) يتطابق ويا المحفوظ
+	ph := customers.NormalizePhone(text)
 	return s.options(ctx, `SELECT id, code || ' — ' || name || ' (…' || right(phone, 4) || ')' FROM customers
-		WHERE merged_into IS NULL AND active AND (name ILIKE '%' || $1 || '%' OR code ILIKE '%' || $1 || '%' OR phone = $1 OR phone2 = $1)
-		ORDER BY name LIMIT 10`, text)
+		WHERE merged_into IS NULL AND active AND (name ILIKE '%' || $1 || '%' OR code ILIKE '%' || $1 || '%' OR ($2 <> '' AND (phone = $2 OR phone2 = $2)))
+		ORDER BY name LIMIT 10`, text, ph)
 }
 
 // Staff الموظفين الفعالين (لربط الموظف المسبّب).

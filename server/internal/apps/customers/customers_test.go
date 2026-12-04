@@ -2,6 +2,7 @@ package customers_test
 
 import (
 	"context"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -88,6 +89,10 @@ func TestCustomers(t *testing.T) {
 	}
 	if len(search("1234567")) != 1 || len(search("أحمد")) != 1 || len(search("CUST-00002")) != 1 || len(search("")) != 2 {
 		t.Error("البحث بالهاتف والاسم والكود")
+	}
+	// مراجعة 12-04 (ثانية): الرقم بالأرقام العربية أو بـ00964 مثل المحفوظ
+	if len(search(url.QueryEscape("١٢٣٤٥٦٧"))) != 1 || len(search("009647701234567")) != 1 {
+		t.Error("TestRule_Search_ArabicDigitsAnd00964")
 	}
 
 	// ── التعديل بالسجل ──

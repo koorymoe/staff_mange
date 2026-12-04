@@ -247,6 +247,9 @@ func QuoteAt(ctx context.Context, x q, serviceID string, lines []Line, day time.
 		if err != nil {
 			return out, uerr{Msg: name + ": " + err.Error()}
 		}
+		if out.Total > MaxTotal-t {
+			return out, uerr{Msg: "المجموع أكثر من 999 مليار"}
+		}
 		out.Lines = append(out.Lines, QuoteLine{Item: l.Item, Name: name, Qty: l.Qty, Total: t, PriceID: pid})
 		out.Total += t
 	}

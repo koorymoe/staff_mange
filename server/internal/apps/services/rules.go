@@ -78,10 +78,20 @@ func (p Params) Validate(mode string) error {
 	return nil
 }
 
+// حدود معقولة — بلا فيض بالضرب والجمع.
+const (
+	MaxQty   = 1_000_000
+	MaxTotal = 999_999_999_999
+)
+
 // Total مبلغ البند لكمية qty (دينار كامل).
 func Total(mode string, p Params, qty float64) (int64, error) {
 	if qty <= 0 || math.IsNaN(qty) || math.IsInf(qty, 0) {
 		return 0, errors.New("الكمية لازم أكبر من صفر")
+	}
+	// مراجعة 12-04 (ثانية): كمية خيالية چانت تفيض وترجع سعر صفر، والصغيرة جداً تخلي البند ببلاش
+	if qty < 0.01 || qty > MaxQty {
+		return 0, errors.New("الكمية من 0.01 لحد مليون")
 	}
 	var t float64
 	switch mode {
@@ -125,6 +135,9 @@ func Total(mode string, p Params, qty float64) (int64, error) {
 		}
 	default:
 		return 0, errors.New("النمط مو معروف")
+	}
+	if t > MaxTotal {
+		return 0, errors.New("مبلغ البند أكثر من 999 مليار — تأكد من الكمية")
 	}
 	total := int64(math.Round(t))
 	if total < p.MinTotal {

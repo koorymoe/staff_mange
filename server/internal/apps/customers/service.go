@@ -60,11 +60,9 @@ type q interface {
 
 var nonDigit = regexp.MustCompile(`[^0-9]`)
 
-// NormalizePhone (٢.٢) أي كتابة لرقم موبايل عراقي ← 07XXXXXXXXX. غلط = "".
-func NormalizePhone(p string) string {
-	p = strings.TrimSpace(p)
-	// الأرقام العربية/الهندية ← لاتينية
-	p = strings.Map(func(r rune) rune {
+// LatinDigits الأرقام العربية/الهندية ← لاتينية.
+func LatinDigits(p string) string {
+	return strings.Map(func(r rune) rune {
 		switch {
 		case r >= '٠' && r <= '٩':
 			return '0' + (r - '٠')
@@ -73,6 +71,11 @@ func NormalizePhone(p string) string {
 		}
 		return r
 	}, p)
+}
+
+// NormalizePhone (٢.٢) أي كتابة لرقم موبايل عراقي ← 07XXXXXXXXX. غلط = "".
+func NormalizePhone(p string) string {
+	p = LatinDigits(strings.TrimSpace(p))
 	d := nonDigit.ReplaceAllString(p, "")
 	switch {
 	case strings.HasPrefix(d, "00964"):
@@ -138,8 +141,12 @@ func (s *Service) Search(ctx context.Context, text string, merged bool, offset i
 		where = append(where, "merged_into IS NULL")
 	}
 	text = strings.TrimSpace(text)
-	if d := nonDigit.ReplaceAllString(text, ""); len(d) >= 4 && len(d) >= len([]rune(text))/2 {
-		if strings.HasPrefix(d, "964") {
+	// مراجعة 12-04 (ثانية): الأرقام العربية و00964 مثل الحفظ بالضبط
+	if d := nonDigit.ReplaceAllString(LatinDigits(text), ""); len(d) >= 4 && len(d) >= len([]rune(text))/2 {
+		switch {
+		case strings.HasPrefix(d, "00964"):
+			d = "0" + d[5:]
+		case strings.HasPrefix(d, "964"):
 			d = "0" + d[3:]
 		}
 		add("(phone LIKE '%' || $? || '%' OR phone2 LIKE '%' || $? || '%' OR code ILIKE '%' || $? || '%')", d)
@@ -358,8 +365,8 @@ func (s *Service) check(ctx context.Context, kind string, in *In) error {
 		if utf8.RuneCountInString(in.Name) < 2 {
 			return uerr{Msg: "اسم الشركة/الجهة"}
 		}
-		if utf8.RuneCountInString(in.ContactName) < 2 {
-			return uerr{Msg: "اسم الشخص المسؤول بالشركة إجباري"}
+		if l := utf8.RuneCountInString(in.ContactName); l < 2 || l > 120 { // مراجعة 12-04 (ثانية): حد العمود — 400 مو 500
+			return uerr{Msg: "اسم الشخص المسؤول بالشركة إجباري (لحد 120 حرف)"}
 		}
 	default:
 		return uerr{Msg: "نوع الزبون: شخص أو شركة"}
@@ -615,11 +622,15 @@ func onMergeClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workflo
 		return err
 	}
 
-	if _, err := tx.ExecContext(ctx, `UPDATE customers SET merged_into = $2, updated_at = now() WHERE id = $1 AND merged_into IS NULL`, src, tgt); err != nil {
+	res, err := tx.ExecContext(ctx, `UPDATE customers SET merged_into = $2, updated_at = now() WHERE id = $1 AND merged_into IS NULL`, src, tgt)
+	if err != nil {
 		if strings.Contains(err.Error(), "طبقة وحدة") {
 			return uerr{Msg: "ما يصير الدمج: واحد منهم صار مدموج من بعد الطلب"}
 		}
 		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 { // مراجعة 12-04 (ثانية): انتدمج بطلب ثاني بالنص — لا نسجّله «اندمج» وهو ما صار
+		return uerr{Msg: "ما يصير الدمج: المكرر انتدمج بطلب ثاني من بعد هذا الطلب"}
 	}
 	return notifyOwner(ctx, tx, "اندمج زبون مكرر: "+r.Title, "dm:"+r.SubjectID)
 }
@@ -657,16 +668,20 @@ func (s *Service) UndoMerge(ctx context.Context, by core.Actor, mergeID, reason 
 		return err
 	}
 	// مراجعة 12-04 (٢.٢): الرقمين (الأساسي والثاني) ما يكونون لزبون ثالث فعّال — الفهرس يغطي الأساسي بس
+	// مراجعة 12-04 (ثانية): والأصل نفسه هم (رقمه الثاني ممكن صار رقم المكرر بعد الدمج)
 	var clash sql.NullString
-	if err := tx.QueryRowContext(ctx, `SELECT o.code FROM customers c JOIN customers o ON o.id NOT IN (c.id, $2) AND o.merged_into IS NULL
-		AND (o.phone IN (c.phone, c.phone2) OR o.phone2 IN (c.phone, c.phone2)) WHERE c.id = $1 LIMIT 1`, src, tgt).Scan(&clash); err != nil && !errors.Is(err, sql.ErrNoRows) {
+	if err := tx.QueryRowContext(ctx, `SELECT o.code FROM customers c JOIN customers o ON o.id <> c.id AND o.merged_into IS NULL
+		AND (o.phone IN (c.phone, c.phone2) OR o.phone2 IN (c.phone, c.phone2)) WHERE c.id = $1 LIMIT 1`, src).Scan(&clash); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
 	if clash.Valid {
 		return uerr{Msg: "رقم من أرقام المكرر صار للزبون " + clash.String + " بعد الدمج — غيّره هناك أول"}
 	}
 	var phone string
-	if err := tx.QueryRowContext(ctx, `UPDATE customers SET merged_into = NULL, updated_by = $2, updated_at = now() WHERE id = $1 RETURNING phone`, src, by.ID).Scan(&phone); err != nil {
+	if err := tx.QueryRowContext(ctx, `UPDATE customers SET merged_into = NULL, updated_by = $2, updated_at = now() WHERE id = $1 AND merged_into = $3 RETURNING phone`, src, by.ID, tgt).Scan(&phone); err != nil {
+		if errors.Is(err, sql.ErrNoRows) { // مراجعة 12-04 (ثانية): ما نفك دمج ثاني غير هذا
+			return httpx.NotFound{Msg: "هالدمج مو قائم"}
+		}
 		if strings.Contains(err.Error(), "customers_phone_once") {
 			return uerr{Msg: "رقم المكرر صار لزبون ثاني بعد الدمج — غيّره هناك أول"}
 		}

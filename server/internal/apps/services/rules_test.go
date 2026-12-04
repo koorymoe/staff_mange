@@ -97,3 +97,19 @@ func TestRule_3_1_VolumeWholeQtyAtBandPrice(t *testing.T) {
 		}
 	}
 }
+
+// مراجعة 12-04 (ثانية): كمية خيالية أو صغيرة جداً ما ترجع سعر صفر.
+func TestRule_3_1_QtyBounds(t *testing.T) {
+	p := Params{Amount: 25000}
+	for _, q := range []float64{1e15, 1e-9, MaxQty + 1} {
+		if v, err := Total(ModePerUnit, p, q); err == nil {
+			t.Errorf("TestRule_3_1_QtyBounds: الكمية %v انقبلت بسعر %d", q, v)
+		}
+	}
+	if v, err := Total(ModePerUnit, p, 2); err != nil || v != 50000 {
+		t.Errorf("الطبيعي: %d %v", v, err)
+	}
+	if _, err := Total(ModePerUnit, Params{Amount: 9_000_000_000_000}, 1000); err == nil {
+		t.Error("TestRule_3_1_LineCap: بند أكثر من 999 مليار انقبل")
+	}
+}
