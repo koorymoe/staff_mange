@@ -36,6 +36,7 @@ import (
 	"alamani/internal/apps/remotehours"
 	"alamani/internal/apps/services"
 	"alamani/internal/apps/settings"
+	"alamani/internal/apps/solar"
 	"alamani/internal/apps/stock"
 	"alamani/internal/apps/system"
 	"alamani/internal/apps/tools"
@@ -63,6 +64,7 @@ type App struct {
 	Customers  *customers.Service
 	Quality    *quality.Service
 	GPS        *gps.Service
+	Solar      *solar.Service
 	Fleet      *fleet.Service
 	Services   *services.Service
 	Bookings   *bookings.Service
@@ -88,6 +90,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Customers = customers.New(conn, app.Workflow)
 	app.Quality = quality.New(conn)
 	app.GPS = gps.New(conn)
+	app.Solar = solar.New(conn)
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
 	app.Bookings.Presence = app.Attendance                                                       // الحضور ٢.٥: أول شغلة ميدانية = حضور
@@ -129,6 +132,7 @@ func mount(rt *core.Router, app *App) {
 	customers.Mount(rt, app.Customers)
 	quality.Mount(rt, app.Quality)
 	gps.Mount(rt, app.GPS)
+	solar.Mount(rt, app.Solar)
 	fleet.Mount(rt, app.Fleet)
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)
@@ -175,6 +179,12 @@ func main() {
 				log.Printf("quality: sweep: %v", err)
 			} else if n > 0 {
 				log.Printf("quality: %d مهلة متأخرة انبلغت", n)
+			}
+			// الطاقة الشمسية (SOLAR ٢.٢): استفسار بلا تقني 24 ساعة
+			if n, err := app.Solar.Sweep(context.Background()); err != nil {
+				log.Printf("solar: sweep: %v", err)
+			} else if n > 0 {
+				log.Printf("solar: %d استفسار متأخر انبلغ", n)
 			}
 			// الـGPS (٤.٤): المنتهي المستحق اتصاله، والشريحة اللي تحتاج حرق
 			if r, err := app.GPS.Sweep(context.Background()); err != nil {

@@ -38,6 +38,7 @@
 | [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
 | [services](#services) | كتالوج الخدمات: الإعدادات، بنود الأسعار بأنماطها الستة، الأسعار بتواريخ، وحاسبة السعر | `server/internal/apps/services/` | 3 | 3 | 1 |
 | [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
+| [solar](#solar) | الطاقة الشمسية: استفسار الزبون والتقدير التقريبي، التقني خلال يوم، وأبو الجودة يتأكد | `server/internal/apps/solar/` | 2 | 4 | 4 |
 | [stock](#stock) | المخزن: المنتجات والمواد، المواقع، الرصيد من الحركات، والحد الأدنى | `server/internal/apps/stock/` | 3 | 4 | 1 |
 | [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 3 | 1 |
 | [tools](#tools) | العُدد: العدة القياسية، الجرد قبل الطلعة، النواقص، طلب الأداة، مخزن الأدوات، والعهدة | `server/internal/apps/tools/` | 10 | 3 | 3 |
@@ -463,6 +464,24 @@
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | القوائم المرجعية | `/admin/settings` | `settings.manage` | `web/src/admin/Settings.tsx` |
+
+## solar
+- **المجلد:** `server/internal/apps/solar/` — القواعد بـ`README.md`
+- **الجداول:** `solar_settings` · `solar_inquiries`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `solar.inquiry` | يسجّل استفسار طاقة شمسية (أسئلة المكالمة والتقدير التقريبي) ويتابع اللي سجّلها | بالصلاحية (بلا وحدة) | `GET /api/v1/me/solar/appliances`<br>`GET /api/v1/me/solar/inquiries`<br>`POST /api/v1/me/solar/estimate`<br>`POST /api/v1/me/solar/inquiries` |
+| `solar.settings` | جدول استهلاك الأجهزة وأسعار المنظومات حسب الحجم | منحة الشركة كلها | `GET /api/v1/solar/settings`<br>`PUT /api/v1/solar/settings` |
+| `solar.tech` | تقني الطاقة الشمسية: يستلم الاستفسار ويتصل بالزبون ويسجّل النتيجة | بالصلاحية (بلا وحدة) | `GET /api/v1/solar/inquiries`<br>`POST /api/v1/solar/inquiries/{id}/claim`<br>`POST /api/v1/solar/inquiries/{id}/contact` |
+| `solar.verify` | أبو الجودة: يتصل بالزبون ويتأكد من التقني ويسكّر الاستفسار | بالصلاحية (بلا وحدة) | `GET /api/v1/solar/verify`<br>`POST /api/v1/solar/inquiries/{id}/verify` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| استفسار طاقة شمسية | `/me/solar` | `solar.inquiry` | `web/src/admin/Solar.tsx` |
+| استفسارات الطاقة الشمسية | `/admin/solar` | `solar.tech` | `` |
+| تأكيد استفسارات الشمسية | `/admin/solar-verify` | `solar.verify` | `` |
+| إعدادات الطاقة الشمسية | `/admin/solar-settings` | `solar.settings` | `web/src/admin/Solar.tsx` |
 
 ## stock
 - **المجلد:** `server/internal/apps/stock/` — القواعد بـ`README.md`

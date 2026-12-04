@@ -32,6 +32,7 @@ import Customers from './admin/Customers'
 import Complaints from './admin/Complaints'
 import Followups from './admin/Followups'
 import Contracts from './admin/Contracts'
+import { SolarAdmin, SolarIntake, SolarSettings } from './admin/Solar'
 import Gps, { GpsFollowup, GpsPrices, MyGps } from './admin/Gps'
 import Fleet, { MyTrips } from './admin/Fleet'
 import { WashPage } from './admin/FleetB'
@@ -93,6 +94,10 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/complaints': Complaints,
   '/admin/followups': Followups,
   '/admin/contracts': Contracts,
+  '/admin/solar': () => <SolarAdmin mode="tech" />,
+  '/admin/solar-verify': () => <SolarAdmin mode="verify" />,
+  '/admin/solar-settings': SolarSettings,
+  '/me/solar': SolarIntake,
   '/admin/gps': Gps,
   '/admin/gps-followup': GpsFollowup,
   '/admin/gps-prices': GpsPrices,
