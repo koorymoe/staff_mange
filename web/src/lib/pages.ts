@@ -107,6 +107,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
   { path: '/admin/followups', label: 'متابعة الزبائن', icon: '📞', section: 'admin', order: 31.1, action: 'quality.view' },
   { path: '/admin/contracts', label: 'عقود الصيانة', icon: '🔄', section: 'admin', order: 31.15, action: 'contracts.view' },
+  { path: '/admin/repairs', label: 'صيانة الأجهزة', icon: '🔧', section: 'admin', order: 31.17, action: 'repairs.manage' },
   { path: '/admin/design', label: 'صيت التصاميم', icon: '📐', section: 'admin', order: 31.2, action: 'design.manage' },
   { path: '/admin/design-review', label: 'مراجعة التصاميم', icon: '🔍', section: 'admin', order: 31.21, action: 'design.review' },
   { path: '/admin/media', label: 'الإعلام (التصوير)', icon: '📸', section: 'admin', order: 31.22, action: 'media.manage' },

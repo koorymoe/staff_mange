@@ -43,6 +43,7 @@ import (
 	"alamani/internal/apps/quotations"
 	"alamani/internal/apps/regulations"
 	"alamani/internal/apps/remotehours"
+	"alamani/internal/apps/repairs"
 	"alamani/internal/apps/requests"
 	"alamani/internal/apps/services"
 	"alamani/internal/apps/settings"
@@ -82,6 +83,7 @@ type App struct {
 	Ideas      *ideas.Service
 	DevPlans   *devplans.Service
 	Employment *employment.Service
+	Repairs    *repairs.Service
 	Letters    *letters.Service
 	ITAssets   *itassets.Service
 	Announce   *announcements.Service
@@ -119,6 +121,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Ideas = ideas.New(conn, app.Engine)
 	app.DevPlans = devplans.New(conn, app.Engine)
 	app.Employment = employment.New(conn)
+	app.Repairs = repairs.New(conn)
 	app.Letters = letters.New(conn)
 	app.ITAssets = itassets.New(conn)
 	app.Announce = announcements.New(conn)
@@ -175,6 +178,7 @@ func mount(rt *core.Router, app *App) {
 	ideas.Mount(rt, app.Ideas)
 	devplans.Mount(rt, app.DevPlans)
 	employment.Mount(rt, app.Employment)
+	repairs.Mount(rt, app.Repairs)
 	letters.Mount(rt, app.Letters)
 	itassets.Mount(rt, app.ITAssets)
 	announcements.Mount(rt, app.Announce)

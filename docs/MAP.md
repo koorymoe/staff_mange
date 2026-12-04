@@ -45,6 +45,7 @@
 | [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 7 | 4 | 2 |
 | [regulations](#regulations) | لائحة العمل: النص الرسمي بمواد وفقرات، وكل موظف يوافق على النص الحالي، وأي تعديل يطلب موافقة جديدة | `server/internal/apps/regulations/` | 3 | 2 | 2 |
 | [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
+| [repairs](#repairs) | صيانة الأجهزة: جهاز الزبون (كاميرا، إنذار، بصمة…) بالورشة — تسجيل، استلام، تسليم ويا شنو انسوى | `server/internal/apps/repairs/` | 1 | 1 | 1 |
 | [requests](#requests) | طلب للمدير: أي موظف يرفع ملاحظة أو نقص أو طلب، والمدير يرد، واللي بلا رد يومين يتذكّر | `server/internal/apps/requests/` | 1 | 2 | 2 |
 | [services](#services) | كتالوج الخدمات: الإعدادات، بنود الأسعار بأنماطها الستة، الأسعار بتواريخ، وحاسبة السعر | `server/internal/apps/services/` | 3 | 3 | 1 |
 | [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
@@ -572,6 +573,18 @@
 |---|---|---|---|
 | ساعات البيت | `/me/remote` | `remotehours.track` | `web/src/pages/MyRemote.tsx` |
 | ساعات البيت | `/admin/remote` | `remotehours.manage` | `web/src/admin/Remote.tsx` |
+
+## repairs
+- **المجلد:** `server/internal/apps/repairs/` — القواعد بـ`README.md`
+- **الجداول:** `repair_tickets`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `repairs.manage` | صيانة الأجهزة: يسجّل جهاز الزبون (كاميرا، إنذار، بصمة…) ويستلمه ويسلّمه بعد التصليح | بالصلاحية (بلا وحدة) | `GET /api/v1/repairs`<br>`GET /api/v1/repairs/customers`<br>`POST /api/v1/repairs`<br>`POST /api/v1/repairs/{id}/step` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| صيانة الأجهزة | `/admin/repairs` | `repairs.manage` | `web/src/admin/Repairs.tsx` |
 
 ## requests
 - **المجلد:** `server/internal/apps/requests/` — القواعد بـ`README.md`

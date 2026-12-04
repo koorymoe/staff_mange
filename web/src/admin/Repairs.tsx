@@ -1,0 +1,114 @@
+import { useEffect, useState } from 'react'
+import { api, post, errMsg } from '../lib/api'
+import { useLoad } from '../lib/useLoad'
+import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { askInput } from '../ui/dialogs'
+import { toast } from '../ui/toast'
+
+// صيانة الأجهزة (rules/REPAIRS.md — مسودة ت٧٢): جهاز الزبون بالورشة — تسجيل ← استلام ← تسليم ويا شنو انسوى.
+
+type Status = 'new' | 'received' | 'delivered' | 'cancelled'
+type Ticket = {
+  id: string; code: string; customerId: string; customer: string; customerCode: string; phone: string; device: string; serial: string | null; problem: string
+  appointment: string | null; status: Status; by: string; at: string; receivedAt: string | null; deliveredAt: string | null; workDone: string | null
+  cancelledAt: string | null; cancelReason: string | null; late: boolean
+}
+type Cust = { id: string; code: string; name: string; phone: string }
+
+const STATUS: Record<Status, [string, string]> = { new: ['ينتظر الجهاز', ''], received: ['🔧 بالورشة', 'warn'], delivered: ['✅ تسلّم', 'ok'], cancelled: ['انلغى', ''] }
+
+function NewTicket({ onClose }: { onClose: (saved: boolean) => void }) {
+  const [q, setQ] = useState('')
+  const [hits, setHits] = useState<Cust[]>([])
+  const [cust, setCust] = useState<Cust | null>(null)
+  const [f, setF] = useState({ device: '', serial: '', problem: '', appointment: '' })
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (cust || q.trim().length < 2) return
+    const t = setTimeout(() => { api<{ list: Cust[] }>('/repairs/customers?q=' + encodeURIComponent(q.trim())).then((r) => setHits(r.list)).catch(() => setHits([])) }, 300)
+    return () => clearTimeout(t)
+  }, [q, cust])
+  const shown = !cust && q.trim().length >= 2 ? hits : []
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!cust) return
+    setBusy(true)
+    try {
+      const r = await post<{ code: string }>('/repairs', { ...f, customerId: cust.id })
+      toast('انسجلت ' + r.code)
+      onClose(true)
+    } catch (er) { toast(errMsg(er), true) } finally { setBusy(false) }
+  }
+  return (
+    <Modal title="جهاز جديد للصيانة" onClose={() => onClose(false)}>
+      <form className="stack" onSubmit={save}>
+        {cust ? (
+          <div className="card is-ok spread" style={{ margin: 0 }}><span><b>{cust.name}</b><br /><span className="hint">{cust.code} · {cust.phone}</span></span><button type="button" className="btn sm" onClick={() => { setCust(null); setQ('') }}>تغيير</button></div>
+        ) : (
+          <Field label="الزبون" hint="اكتب الاسم أو الهاتف أو الكود — الزبون الجديد ينضاف من صفحة الزبائن">
+            <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 بحث" />
+            {shown.length > 0 && <div className="stack" style={{ gap: 6, marginTop: 6 }}>{shown.map((c) => <button type="button" key={c.id} className="btn" style={{ justifyContent: 'flex-start' }} onClick={() => setCust(c)}>{c.name} · {c.phone}</button>)}</div>}
+          </Field>
+        )}
+        <div className="grid2">
+          <Field label="الجهاز"><input className="input" maxLength={120} placeholder="مثلاً: كاميرا هيك فيجن" value={f.device} onChange={(e) => setF({ ...f, device: e.target.value })} /></Field>
+          <Field label="السيريال (اختياري)"><input className="input" maxLength={80} dir="ltr" value={f.serial} onChange={(e) => setF({ ...f, serial: e.target.value })} /></Field>
+        </div>
+        <Field label="المشكلة"><textarea className="input" rows={3} maxLength={1000} value={f.problem} onChange={(e) => setF({ ...f, problem: e.target.value })} /></Field>
+        <Field label="موعد جلب الجهاز (اختياري)"><input className="input" type="date" min={today()} value={f.appointment} onChange={(e) => setF({ ...f, appointment: e.target.value })} /></Field>
+        <div className="actions"><button className="btn primary" disabled={busy || !cust || f.device.trim().length < 2 || f.problem.trim().length < 3}>تسجيل</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+export function Repairs() {
+  const [q, setQ] = useState('')
+  const [term, setTerm] = useState('')
+  const [adding, setAdding] = useState(false)
+  const d = useLoad(() => api<{ list: Ticket[] }>('/repairs' + (term ? '?q=' + encodeURIComponent(term) : '')), [term])
+  useEffect(() => { const t = setTimeout(() => setTerm(q.trim()), 350); return () => clearTimeout(t) }, [q])
+  const step = async (x: Ticket, s: 'receive' | 'deliver' | 'cancel') => {
+    let note = ''
+    if (s !== 'receive') {
+      const v = await askInput((s === 'deliver' ? 'تسليم ' : 'إلغاء ') + x.code + ' — ' + x.device, s === 'deliver' ? 'شنو انسوى بالجهاز؟' : 'سبب الإلغاء', s === 'deliver' ? 3 : 5)
+      if (v == null) return
+      note = v
+    }
+    try { await post('/repairs/' + x.id + '/step', { step: s, note }); toast(s === 'receive' ? 'استلمنا الجهاز' : s === 'deliver' ? 'تسلّم للزبون' : 'انلغت'); d.reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  const open = d.data?.list.filter((x) => x.status === 'new' || x.status === 'received') ?? []
+  const closed = d.data?.list.filter((x) => x.status === 'delivered' || x.status === 'cancelled') ?? []
+  const card = (x: Ticket) => (
+    <div key={x.id} className={'card is-' + (x.late ? 'danger' : x.status === 'received' ? 'warn' : x.status === 'delivered' ? 'ok' : 'muted')} style={{ margin: 0 }}>
+      <div className="spread"><span><code>{x.code}</code> <b>{x.device}</b></span><span className={'badge ' + (x.late ? 'danger' : STATUS[x.status][1])}>{x.late ? 'متأخر' : STATUS[x.status][0]}</span></div>
+      <div className="muted" style={{ whiteSpace: 'pre-wrap' }}>{x.problem}</div>
+      <div className="hint">{x.customer} · <a href={'tel:' + x.phone}>{x.phone}</a>{x.serial && ' · ' + x.serial}{x.appointment && x.status === 'new' && ' · الموعد ' + fmtDate(x.appointment)}</div>
+      <div className="hint">سجّله {x.by} · {fmtDateTime(x.at)}{x.receivedAt && ' · استلمنا ' + fmtDateTime(x.receivedAt)}{x.deliveredAt && ' · تسلّم ' + fmtDateTime(x.deliveredAt)}</div>
+      {x.workDone && <div className="alert ok" style={{ display: 'block' }}>🔧 {x.workDone}</div>}
+      {x.cancelReason && <div className="alert" style={{ display: 'block' }}>انلغى: {x.cancelReason}</div>}
+      {(x.status === 'new' || x.status === 'received') && (
+        <div className="actions">
+          {x.status === 'new' ? <button className="btn primary" onClick={() => step(x, 'receive')}>📥 استلمنا الجهاز</button> : <button className="btn primary" onClick={() => step(x, 'deliver')}>📤 تسليم للزبون</button>}
+          <button className="btn" onClick={() => step(x, 'cancel')}>إلغاء</button>
+        </div>
+      )}
+    </div>
+  )
+  return (
+    <>
+      <PageHead title="🔧 صيانة الأجهزة" sub="أجهزة الزبائن بالورشة (كاميرا، إنذار، بصمة…). الجهاز اللي صار له أسبوع عندنا يطلع أحمر.">
+        <button className="btn primary" onClick={() => setAdding(true)}>+ جهاز جديد</button>
+      </PageHead>
+      <input className="input" placeholder="🔍 رقم التذكرة، الجهاز، السيريال، الزبون أو هاتفه" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 10 }} />
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : (
+        <>
+          {open.length === 0 ? <div className="card empty">✅ ماكو أجهزة مفتوحة</div> : <div className="items">{open.map(card)}</div>}
+          {closed.length > 0 && <><h2 style={{ margin: '20px 0 10px' }}>المسكّرة (60 يوم)</h2><div className="items">{closed.map(card)}</div></>}
+        </>
+      )}
+      {adding && <NewTicket onClose={(saved) => { setAdding(false); if (saved) d.reload() }} />}
+    </>
+  )
+}

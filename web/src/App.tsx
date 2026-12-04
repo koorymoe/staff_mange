@@ -75,6 +75,7 @@ import { IdeasInbox, MyIdeas } from './pages/Ideas'
 import { LettersInbox, MyLetters } from './pages/Letters'
 import { DevPlans, DevPlansReview } from './admin/DevPlans'
 import { Employment } from './admin/Employment'
+import { Repairs } from './admin/Repairs'
 import { ITAssets, MyDevices } from './admin/ITAssets'
 import Announcements from './admin/Announcements'
 import Media from './admin/Media'
@@ -121,6 +122,7 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/devplans': DevPlans,
   '/admin/devplans-review': DevPlansReview,
   '/admin/employment': Employment,
+  '/admin/repairs': Repairs,
   '/admin/it': ITAssets,
   '/me/devices': MyDevices,
   '/admin/announcements': Announcements,
