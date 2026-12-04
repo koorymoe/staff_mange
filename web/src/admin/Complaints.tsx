@@ -45,8 +45,8 @@ export default function Complaints() {
           <option value="">كل الموظفين</option>
           {opts.data?.employees.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
         </select>
-        <label className="row hint" style={{ gap: 4 }}>من <input className="input" type="date" style={{ maxWidth: 160 }} value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
-        <label className="row hint" style={{ gap: 4 }}>لـ <input className="input" type="date" style={{ maxWidth: 160 }} value={f.to} min={f.from || undefined} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
+        <label className="hint" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>من <input className="input" type="date" style={{ maxWidth: 160 }} value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
+        <label className="hint" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>لـ <input className="input" type="date" style={{ maxWidth: 160 }} value={f.to} min={f.from || undefined} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
       </div>
       <ErrorBox error={list.error} />
       {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <div className="card empty">ماكو شكاوى</div> : (
