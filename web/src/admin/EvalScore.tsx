@@ -6,6 +6,7 @@ import { ErrorBox, Loading, Modal, PageHead, fmtDateTime, today } from '../ui/ki
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
+import { MonthNav } from '../ui/attendance'
 
 type Item = { code: string; label: string; weight: number; score: number | null; evidence: string }
 type Result = {
@@ -18,30 +19,63 @@ type WeightsView = { group: Group; from: string; items: Item[]; members: number 
 
 const color = (v: number | null) => (v == null ? '' : v >= 80 ? 'ok' : v >= 50 ? 'warn' : 'danger')
 
-// تفصيل التقييم: كل بند ينضغط ويطلع حسبته ودليله (٠.٨ / ٠.١٣ — نفس الرقم للكل).
+// تفصيل التقييم (٠.٨ / ٠.١٣ — نفس الرقم للكل): الرقم النهائي كبير، وتحته الحسبة خطوة خطوة،
+// وكل بند بطاقة بوزنه ودرجته (شريط) ومنين جاء — بلا جدول يضيق بالموبايل.
 export function ScoreCard({ r, onObject }: { r: Result; onObject?: (item: Item) => void }) {
   const shown = r.items.filter((i) => i.score != null)
   const w = shown.reduce((t, i) => t + i.weight, 0)
+  const tone = color(r.final)
   return (
     <div className="stack">
-      <div className="spread"><span>{r.groupAr} {r.suggested && <span className="badge">مقترحة</span>}</span>
-        {r.final != null ? <span><span className={'badge ' + color(r.final)} style={{ fontSize: 18 }}>{r.final}</span>{r.of > 0 && <span className="hint"> · الترتيب {r.rank} من {r.of}</span>}</span> : <span className="badge">ماكو بيانات</span>}</div>
-      <table className="table">
-        <thead><tr><th>البند</th><th>الوزن</th><th>الدرجة</th><th>منين</th>{onObject && <th />}</tr></thead>
-        <tbody>{r.items.map((i) => <tr key={i.code} style={i.score == null ? { opacity: 0.55 } : undefined}>
-          <td>{i.label}</td><td>{i.weight}{i.score != null && w !== 80 && <span className="hint"> ← {Math.round((i.weight * 800) / w) / 10}</span>}</td>
-          <td>{i.score != null ? <span className={'badge ' + color(i.score)}>{i.score}</span> : <span className="hint">ماكو بيانات — وزنه يتوزع</span>}</td>
-          <td className="hint">{i.evidence}</td>{onObject && <td>{i.score != null && <button className="btn ghost sm" onClick={() => onObject(i)}>اعتراض</button>}</td>}</tr>)}</tbody>
-      </table>
-      <ol className="hint">
-        <li>البنود: <b>{r.itemsScore ?? '—'}</b> × 80٪</li>
-        <li>ملاحظات التحسين: <b>{r.notesScore}</b> × 20٪ {r.notes.length > 0 && <ul>{r.notes.map((n, i) => <li key={i}>{n.text} (−{n.minus})</li>)}</ul>}</li>
-        <li>= <b>{r.base ?? '—'}</b></li>
-        {r.attendanceFactor < 1 && <li>الدوام {r.attendancePct}٪ (تحت 80٪) ← × {Math.round(r.attendanceFactor * 100) / 100}</li>}
-        {r.money && <li>الفلوس: {r.money.target > 0 ? <>دخّل {money(r.money.brought)} من هدف {money(r.money.target)} </> : 'من الهدف '}({r.money.ratio}٪) {r.money.grace ? '— أول 7 أيام: تنعرض بس' : r.money.factor < 1 ? '← × ' + Math.round(r.money.factor * 100) / 100 : r.money.bonus > 0 ? '← +' + r.money.bonus : ''}</li>}
-        {r.extra > 0 && <li>شغل إضافي +{r.extra}</li>}
-        <li>النهائي: <b>{r.final ?? '—'}</b></li>
-      </ol>
+      <div className="score-hero">
+        <div className={'ring ' + tone} style={{ ['--v' as string]: Math.min(100, r.final ?? 0) }}>
+          <b>{r.final ?? '—'}</b><span>من 100</span>
+        </div>
+        <div className="stack" style={{ gap: 4 }}>
+          <span className="hint">المجموعة</span>
+          <b>{r.groupAr} {r.suggested && <span className="badge">مقترحة</span>}</b>
+          {r.final == null ? <span className="badge">ماكو بيانات بهالشهر</span>
+            : r.of > 0 && <span className="badge primary">الترتيب {r.rank} من {r.of}</span>}
+        </div>
+      </div>
+
+      <div className="calc">
+        <div><span>البنود × 80٪</span><b>{r.itemsScore ?? '—'}</b></div>
+        <div><span>ملاحظات التحسين × 20٪</span><b>{r.notesScore}</b></div>
+        <div className="sum"><span>الأساس</span><b>{r.base ?? '—'}</b></div>
+        {r.attendanceFactor < 1 && <div className="minus"><span>الدوام {r.attendancePct}٪ (تحت 80٪)</span><b>× {Math.round(r.attendanceFactor * 100) / 100}</b></div>}
+        {r.money && <div className={r.money.factor < 1 && !r.money.grace ? 'minus' : r.money.bonus > 0 ? 'plus' : ''}>
+          <span>الفلوس: {r.money.target > 0 ? <>دخّل {money(r.money.brought)} من {money(r.money.target)}</> : 'من الهدف'} ({r.money.ratio}٪){r.money.grace && ' — أول 7 أيام تنعرض بس'}</span>
+          <b>{r.money.grace ? '—' : r.money.factor < 1 ? '× ' + Math.round(r.money.factor * 100) / 100 : r.money.bonus > 0 ? '+' + r.money.bonus : '—'}</b>
+        </div>}
+        {r.extra > 0 && <div className="plus"><span>شغل إضافي</span><b>+{r.extra}</b></div>}
+        <div className="total"><span>النهائي</span><b>{r.final ?? '—'}</b></div>
+      </div>
+      {r.notes.length > 0 && (
+        <div className="alert warn" style={{ display: 'block' }}>
+          <b>ملاحظات تحسين:</b>
+          <ul style={{ margin: '4px 0 0', paddingInlineStart: 18 }}>{r.notes.map((n, i) => <li key={i}>{n.text} (−{n.minus})</li>)}</ul>
+        </div>
+      )}
+
+      <h3>البنود</h3>
+      <div className="items">
+        {r.items.map((i) => (
+          <div key={i.code} className={'item' + (i.score == null ? ' none' : '')}>
+            <div className="spread">
+              <b>{i.label}</b>
+              <span className="row" style={{ gap: 6 }}>
+                <span className="badge">وزنه {i.weight}{i.score != null && w !== 80 && ' ← ' + Math.round((i.weight * 800) / w) / 10}</span>
+                {i.score != null && <span className={'badge ' + color(i.score)}>{i.score}</span>}
+              </span>
+            </div>
+            {i.score != null ? <div className="bar"><i className={color(i.score)} style={{ width: Math.max(2, Math.min(100, i.score)) + '%' }} /></div>
+              : <div className="hint">ماكو بيانات بهالشهر — وزنه يتوزع على الباقي</div>}
+            {i.evidence && <div className="hint">{i.evidence}</div>}
+            {onObject && i.score != null && <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => onObject(i)}>✋ اعتراض</button>}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -72,14 +106,17 @@ function MyScoreInner() {
   const mine = ob.data?.list.filter((o) => o.month === month) ?? []
   return (
     <>
-      <PageHead title="تقييمي" sub="80٪ بنود + 20٪ ملاحظات بقواعد ثابتة، وبعدها الدوام والفلوس والشغل الإضافي. نفس الرقم اللي يشوفه مسؤولك." />
-      <div className="row" style={{ marginBottom: 8 }}>
-        <input className="input" type="month" style={{ maxWidth: 180 }} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="الشهر" />
-        {mi.data && (mi.data.status === 'locked' ? <span className="badge ok">🔒 مقفول</span> : open ? <span className="badge warn">تگدر تعترض لحد {fmtDateTime(mi.data.deadline)}</span> : mi.data.status === 'open' ? <span className="badge">الشهر بعده شغال — الرقم يتغير</span> : <span className="badge">انتهت مهلة الاعتراض</span>)}
-      </div>
+      <PageHead title="تقييمي" sub="80٪ من البنود و20٪ من الملاحظات، وبعدها الدوام والفلوس والشغل الإضافي. نفس الرقم اللي يشوفه مسؤولك.">
+        <MonthNav month={month} onChange={setMonth} />
+      </PageHead>
+      {mi.data && <div style={{ marginBottom: 12 }}>{mi.data.status === 'locked' ? <span className="badge ok">🔒 الشهر مقفول — الرقم نهائي</span> : open ? <span className="badge warn">✋ تگدر تعترض على أي بند لحد {fmtDateTime(mi.data.deadline)}</span> : mi.data.status === 'open' ? <span className="badge">الشهر بعده شغال — الرقم يتغير لحد ما يخلص</span> : <span className="badge">انتهت مهلة الاعتراض</span>}</div>}
       <ErrorBox error={d.error} />
       {!d.data ? <Loading /> : <div className="card"><ScoreCard r={d.data} onObject={open ? object : undefined} /></div>}
-      {mine.length > 0 && <><h2>اعتراضاتي</h2><ul>{mine.map((o) => <li key={o.id}>{o.itemAr}: {o.reason} <span className={'badge ' + OBJ[o.status][1]}>{OBJ[o.status][0]}</span>{o.note && <span className="hint"> {o.note}</span>}</li>)}</ul></>}
+      {mine.length > 0 && <><h2 style={{ margin: '18px 0 10px' }}>اعتراضاتي</h2><div className="stack">{mine.map((o) => (
+        <div key={o.id} className={'card is-' + (OBJ[o.status][1] === 'danger' ? 'danger' : OBJ[o.status][1] === 'ok' ? 'ok' : 'warn')} style={{ margin: 0 }}>
+          <div className="spread"><b>{o.itemAr}</b><span className={'badge ' + OBJ[o.status][1]}>{OBJ[o.status][0]}</span></div>
+          <div className="muted">{o.reason}</div>{o.note && <div className="hint">ردّ المدير: {o.note}</div>}
+        </div>))}</div></>}
     </>
   )
 }

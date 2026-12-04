@@ -4,7 +4,7 @@ import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
-import { thisMonth, shiftMonth } from '../ui/attendance'
+import { thisMonth, MonthNav } from '../ui/attendance'
 import { RemoteSummary, Sessions, money, type RMonth, type RSession, type RSummary } from '../ui/remote'
 
 type Row = { accountId: string; name: string; hasPlan: boolean; running: boolean; summary: RSummary }
@@ -31,8 +31,7 @@ export default function Remote() {
     <>
       <PageHead title="ساعات البيت" sub={cfg.data ? 'الشهر ينسكر يوم ' + cfg.data.closeDay + ' من الشهر اللي بعده الساعة ' + cfg.data.closeHour + ':00' : undefined}>
         <div className="row">
-          <button className="btn sm" onClick={() => setMonth(shiftMonth(month, -1))}>→</button><strong>{month}</strong>
-          <button className="btn sm" onClick={() => setMonth(shiftMonth(month, 1))}>←</button>
+          <MonthNav month={month} onChange={setMonth} max={null} />
           <a className="btn sm" href={'/api/v1/remote/export?month=' + month} download>⬇ إكسل</a>
           <button className="btn sm" onClick={saveCfg}>موعد السكّة</button>
         </div>

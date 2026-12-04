@@ -5,7 +5,7 @@ import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
 import { toast } from '../ui/toast'
 import { LeaveForm, type LeaveType } from '../ui/leaves'
-import { DAYS, MonthGrid, ScheduleText, SummaryCards, type MonthView, type Schedule, type Summary, shiftMonth, thisMonth } from '../ui/attendance'
+import { DAYS, MonthGrid, MonthNav, ScheduleText, SummaryCards, type MonthView, type Schedule, type Summary, thisMonth } from '../ui/attendance'
 
 type Row = { accountId: string; name: string; units: string[]; schedule: Schedule | null; summary: Summary }
 type SchedRow = Schedule & { id: string; from: string; to: string | null; reason: string }
@@ -19,9 +19,7 @@ export default function Attendance() {
     <>
       <PageHead title="الدوام" sub="موظفين وحداتك. التأخير بعد نص ساعة ينحسب من وقت الدوام، والغياب = يوم دوام بلا حضور وبلا إجازة.">
         <div className="row">
-          <button className="btn sm" onClick={() => setMonth(shiftMonth(month, -1))}>→</button>
-          <strong>{month}</strong>
-          <button className="btn sm" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= thisMonth()}>←</button>
+          <MonthNav month={month} onChange={setMonth} />
           <a className="btn sm" href={'/api/v1/attendance/export?month=' + month} download>⬇ إكسل</a>
         </div>
       </PageHead>

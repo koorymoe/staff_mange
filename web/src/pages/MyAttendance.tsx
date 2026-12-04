@@ -5,7 +5,7 @@ import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
 import { askConfirm } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { LEAVE_STATUS, LeaveForm, leaveAmount, leaveWhen, type Balance, type Leave, type LeaveType } from '../ui/leaves'
-import { MonthGrid, ScheduleText, SummaryCards, type MonthView, thisMonth, shiftMonth } from '../ui/attendance'
+import { MonthGrid, MonthNav, ScheduleText, SummaryCards, type MonthView, thisMonth } from '../ui/attendance'
 
 // دوامي — نفس الحساب اللي يشوفه المدير (قواعد الدوام المعتمدة 12-02).
 export default function MyAttendance() {
@@ -13,25 +13,24 @@ export default function MyAttendance() {
   const v = useLoad(() => api<MonthView>('/me/attendance?month=' + month), [month])
   return (
     <>
-      <PageHead title="دوامي" sub="الحضور: أول ما تفتح النظام من شبكة الشركة، والميدان من أول شغلة بيومك. الانصراف تلقائي بنهاية الشفت.">
-        <div className="row">
-          <button className="btn sm" onClick={() => setMonth(shiftMonth(month, -1))}>→ الشهر اللي قبله</button>
-          <strong>{month}</strong>
-          <button className="btn sm" onClick={() => setMonth(shiftMonth(month, 1))} disabled={month >= thisMonth()}>اللي بعده ←</button>
-        </div>
+      <PageHead title="دوامي" sub="حضورك ينسجل أول ما تفتح النظام من شبكة الشركة (والميداني من أول شغلة بيومه). الانصراف تلقائي بنهاية الشفت.">
+        <MonthNav month={month} onChange={setMonth} />
       </PageHead>
-      <MyLeaves onChange={v.reload} />
       <ErrorBox error={v.error} />
       {!v.data ? !v.error && <Loading /> : (
         <>
-          <div className="card hint spread" style={{ marginBottom: 12 }}>
-            <span>جدولك اليوم: <ScheduleText s={v.data.schedule} /></span>
+          <div className="card is-info spread" style={{ marginBottom: 12 }}>
+            <div>
+              <div className="hint">جدولك اليوم</div>
+              <ScheduleText s={v.data.schedule} />
+            </div>
             {v.data.schedule?.kind === 'fixed' && <ShiftChanges onChange={v.reload} />}
           </div>
           <SummaryCards s={v.data.summary} />
-          <MonthGrid days={v.data.days} />
         </>
       )}
+      <MyLeaves onChange={v.reload} />
+      {v.data && <><h2 style={{ margin: '18px 0 10px' }}>أيام الشهر</h2><MonthGrid days={v.data.days} /></>}
     </>
   )
 }
@@ -55,13 +54,17 @@ function MyLeaves({ onChange }: { onChange: () => void }) {
   return (
     <div className="card stack" style={{ marginBottom: 12 }}>
       <div className="spread">
-        <strong>إجازاتي</strong>
+        <h2>🌴 إجازاتي</h2>
         <button className="btn primary sm" onClick={() => setAsking(true)} disabled={!m.data?.types.length}>+ طلب إجازة</button>
       </div>
       <ErrorBox error={m.error} />
       {m.data && m.data.balances.length > 0 && (
-        <div className="row" style={{ flexWrap: 'wrap' }}>{m.data.balances.map((b) => (
-          <span key={b.typeId} className="badge primary">{b.typeName}: متاح {b.available}{b.pending ? ' (محجوز ' + b.pending + ')' : ''} من {b.entitlement}</span>
+        <div className="grid2">{m.data.balances.map((b) => (
+          <div key={b.typeId} className="balance">
+            <div className="spread"><b>{b.typeName}</b><span><b>{b.available}</b> <span className="hint">متاح من {b.entitlement}</span></span></div>
+            <div className="bar"><i className="primary" style={{ width: (b.entitlement ? Math.max(0, Math.min(100, (b.available * 100) / b.entitlement)) : 0) + '%' }} /></div>
+            {b.pending > 0 && <span className="hint">محجوز {b.pending} بطلبات تنتظر</span>}
+          </div>
         ))}</div>
       )}
       {m.data && (recent.length === 0 ? <div className="hint">ماكو طلبات</div> : recent.map((l) => {

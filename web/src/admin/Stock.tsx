@@ -16,7 +16,7 @@ type Opt = { id: string; nameAr: string }
 
 const KINDS: Record<string, string> = { receive: 'استلام', issue: 'صرف', return: 'إرجاع', transfer: 'نقل', adjust: 'تسوية' }
 const TARGETS: Record<string, string> = { booking: 'حجز', project: 'مشروع', employee: 'موظف', other: 'غيره' }
-const num = (n: number) => n.toLocaleString('ar-IQ')
+const num = (n: number) => n.toLocaleString('ar-IQ-u-nu-latn')
 
 // «المخزن» (قواعد المخزن ٢): المنتجات والمواد، الرصيد من الحركات بكل موقع، والحد الأدنى.
 export default function Stock() {

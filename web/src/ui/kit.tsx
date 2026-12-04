@@ -44,8 +44,9 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   )
 }
 
-export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString('ar-IQ') : '—')
-export const fmtDateTime = (s: string | null | undefined) => (s ? new Date(s).toLocaleString('ar-IQ') : '—')
+export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString('ar-IQ-u-nu-latn') : '—')
+// بلا ثواني — الثواني ما تهم القارئ وتطوّل السطر بالموبايل
+export const fmtDateTime = (s: string | null | undefined) => (s ? new Date(s).toLocaleString('ar-IQ-u-nu-latn', { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—')
 export const today = () => {
   const d = new Date()
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)

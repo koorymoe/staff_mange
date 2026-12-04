@@ -3,7 +3,7 @@ import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Loading, PageHead } from '../ui/kit'
 import { toast } from '../ui/toast'
-import { thisMonth, shiftMonth } from '../ui/attendance'
+import { thisMonth, MonthNav } from '../ui/attendance'
 import { RemoteSummary, Sessions, type RMonth } from '../ui/remote'
 
 const clock = (ms: number) => {
@@ -36,10 +36,7 @@ export default function MyRemote() {
   return (
     <>
       <PageHead title="ساعات البيت" sub="شغّل العدّاد من تبدي، ووقفه من تخلص. الشهر ينسكر بموعد يحدده المالك.">
-        <div className="row">
-          <button className="btn sm" onClick={() => setMonth(shiftMonth(month, -1))}>→</button><strong>{month}</strong>
-          <button className="btn sm" onClick={() => setMonth(shiftMonth(month, 1))} disabled={current}>←</button>
-        </div>
+        <MonthNav month={month} onChange={setMonth} />
       </PageHead>
       <ErrorBox error={v.error} />
       {!v.data ? !v.error && <Loading /> : (

@@ -35,20 +35,19 @@ export default function MyPurchasing() {
         <button className="btn primary" onClick={() => setCreating(true)}>+ طلب مواد</button>
       </PageHead>
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو طلبات</div> : (
-        <table className="table">
-          <thead><tr><th>الرقم</th><th>النوع</th><th>المواد</th><th>الحالة</th><th>من</th><th /></tr></thead>
-          <tbody>{d.data.list.map((r) => (
-            <tr key={r.id}>
-              <td><code>{r.code}</code></td>
-              <td>{r.kind === 'customer' ? 'للزبون ' + (r.booking ?? '') : r.kind === 'project' ? 'للمشروع ' + (r.project ?? '') : 'احتياج'}</td>
-              <td>{r.linesDone}/{r.lines}</td>
-              <td><span className={'badge ' + (STATUS_BADGE[r.status] ?? '')}>{r.statusAr}</span>{r.reason && <div className="hint">{r.reason}</div>}</td>
-              <td>{fmtDateTime(r.createdAt)}</td>
-              <td><button className="btn sm ghost" onClick={() => setOpen(r.id)}>التفاصيل</button></td>
-            </tr>
-          ))}</tbody>
-        </table>
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">🛒 ماكو طلبات — اضغط «طلب مواد» تبدي</div> : (
+        <div className="items">{d.data.list.map((r) => {
+          const tone = STATUS_BADGE[r.status] ?? ''
+          return (
+            <button key={r.id} type="button" className={'card reqcard' + (tone ? ' is-' + tone : ' is-info')} onClick={() => setOpen(r.id)}>
+              <div className="spread"><code>{r.code}</code><span className={'badge ' + tone}>{r.statusAr}</span></div>
+              <b>{r.kind === 'customer' ? '👤 للزبون ' + (r.booking ?? '') : r.kind === 'project' ? '🏗️ للمشروع ' + (r.project ?? '') : '📦 احتياج'}</b>
+              <div className="spread hint"><span>توفّر {r.linesDone} من {r.lines}</span><span>{fmtDateTime(r.createdAt)}</span></div>
+              <div className="bar"><i className={r.linesDone >= r.lines ? 'ok' : 'primary'} style={{ width: (r.lines && r.linesDone ? Math.max(3, (r.linesDone / r.lines) * 100) : 0) + '%' }} /></div>
+              {r.reason && <div className="hint">{r.reason}</div>}
+            </button>
+          )
+        })}</div>
       )}
       {creating && <NewRequest onClose={() => setCreating(false)} onDone={() => { setCreating(false); d.reload() }} />}
       {open && <Mine id={open} onClose={() => setOpen(null)} onChange={d.reload} />}

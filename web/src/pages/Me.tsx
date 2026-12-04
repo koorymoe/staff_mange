@@ -20,27 +20,51 @@ export function MyProfile() {
         {!edit && <button className="btn primary" onClick={() => setEdit(true)}>✏️ تعديل</button>}
       </PageHead>
       {edit ? <EditOwn p={p} done={() => { setEdit(false); reload() }} /> : (
-        <div className="card grid2">
-          <Info label="الاسم الكامل" v={p.fullName} />
-          <Info label="اسم المستخدم" v={p.username} />
-          <Info label="الجنس" v={p.gender ? GENDER[p.gender] : null} />
-          <Info label="تاريخ الميلاد" v={p.birthDate} />
-          <Info label="الطوارئ" v={p.emergencyName ? p.emergencyName + ' — ' + p.emergencyPhone : null} />
-          <Info label="العنوان" v={p.addressText} />
-          <Info label="نبذة" v={p.bio} />
-          <Info label="آخر تعديل" v={fmtDate(p.updatedAt)} />
+        <div className="stack">
+          <div className="card profile-head" style={{ margin: 0 }}>
+            <span className="avatar xl" aria-hidden>{(p.fullName || p.username).trim().charAt(0)}</span>
+            <div>
+              <h2 style={{ margin: 0 }}>{p.fullName}</h2>
+              <div className="hint" dir="ltr" style={{ textAlign: 'start' }}>@{p.username}</div>
+            </div>
+          </div>
+          <div className="grid2">
+            <section className="card" style={{ margin: 0 }}>
+              <h3>👤 المعلومات الأساسية <span className="hint">(تعدّلها الموارد البشرية)</span></h3>
+              <dl className="facts">
+                <Info label="الجنس" v={p.gender ? GENDER[p.gender] : null} />
+                <Info label="الميلاد" v={p.birthDate} />
+              </dl>
+            </section>
+            <section className="card" style={{ margin: 0 }}>
+              <h3>📞 للطوارئ</h3>
+              <dl className="facts">
+                <Info label="الاسم" v={p.emergencyName} />
+                <Info label="الرقم" v={p.emergencyPhone} ltr />
+              </dl>
+            </section>
+            <section className="card" style={{ margin: 0 }}>
+              <h3>📍 العنوان</h3>
+              <div>{p.addressText || <span className="muted">ما مكتوب بعد</span>}</div>
+            </section>
+            <section className="card" style={{ margin: 0 }}>
+              <h3>✍️ نبذة</h3>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{p.bio || <span className="muted">ما مكتوبة بعد</span>}</div>
+            </section>
+          </div>
+          <div className="hint">آخر تعديل: {fmtDate(p.updatedAt)}</div>
         </div>
       )}
     </>
   )
 }
 
-function Info({ label, v }: { label: string; v: string | null | undefined }) {
+function Info({ label, v, ltr }: { label: string; v: string | null | undefined; ltr?: boolean }) {
   return (
-    <div>
-      <div className="hint">{label}</div>
-      <div>{v || <span className="muted">—</span>}</div>
-    </div>
+    <>
+      <dt>{label}</dt>
+      <dd dir={ltr && v ? 'ltr' : undefined} style={ltr ? { textAlign: 'end' } : undefined}>{v || <span className="muted">—</span>}</dd>
+    </>
   )
 }
 

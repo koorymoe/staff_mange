@@ -4,7 +4,7 @@ export type RSummary = { worked: number; required: number; remaining: number; ov
 export type RMonth = { month: string; plan: { requiredHours: number; hourlyRate: number; from: string; to: string | null } | null; summary: RSummary; sessions: RSession[]; running: RSession | null; closesAt: string; closed: boolean }
 
 export const money = (n: number) => n.toLocaleString('en-US') + ' د.ع'
-const t = (s: string | null) => (s ? new Date(s).toLocaleString('ar-IQ', { timeZone: 'Asia/Baghdad', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'شغال')
+const t = (s: string | null) => (s ? new Date(s).toLocaleString('ar-IQ-u-nu-latn', { timeZone: 'Asia/Baghdad', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'شغال')
 
 export function RemoteSummary({ m }: { m: RMonth }) {
   const s = m.summary

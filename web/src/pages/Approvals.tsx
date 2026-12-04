@@ -60,28 +60,37 @@ function Steps({ steps }: { steps: Step[] }) {
   )
 }
 
+// بطاقة طلب: الحالة شريط ملوّن، المبلغ كبير، ومسار الموافقة خطوات واضحة.
 function Card({ r, children }: { r: Req; children?: React.ReactNode }) {
   const [label, tone] = STATUS[r.status]
+  const atStep = r.status === 'pending' && r.pathStep && r.pathSteps && r.pathStep <= r.pathSteps ? r.pathStep : null
   return (
-    <div className="card">
-      <div className="row">
-        <span className={'badge ' + tone}>{label}</span>
-        <strong>{r.title}</strong>
+    <div className={'card' + (tone ? ' is-' + tone : ' is-muted')} style={{ margin: 0 }}>
+      <div className="spread">
         <span className="hint">{r.flowLabel} · {r.unitName}</span>
+        <span className={'badge ' + tone}>{label}</span>
       </div>
-      <div className="row hint">
-        <span>من: {r.requester}</span>
-        {r.amount !== null && <span>المبلغ: <b>{num(r.amount)}</b> {r.amountLabel}</span>}
-        {r.limit !== undefined && <span>حدك: {num(r.limit)}</span>}
-        {r.overLimit && <span className="badge warn">فوگ حدك — المرجع يگول ترفعه</span>}
-        {r.status === 'pending' && <span>بانتظار: {r.waitingOn}</span>}
-        {r.pathName && <span className="badge">{r.pathName}{r.status === 'pending' && r.pathStep && r.pathSteps && r.pathStep <= r.pathSteps ? ' · الخطوة ' + r.pathStep + ' من ' + r.pathSteps : ''}</span>}
-      </div>
-      <details>
-        <summary className="hint">الخطوات ({r.steps.length})</summary>
+      <h3 style={{ margin: '6px 0 2px' }}>{r.title}</h3>
+      <div className="hint">من {r.requester} · {fmtDateTime(r.createdAt)}</div>
+      {r.amount !== null && (
+        <div className="amount">
+          <b>{num(r.amount)}</b> <span>{r.amountLabel}</span>
+          {r.limit !== undefined && <small className={r.overLimit ? 'over' : ''}>حدك {num(r.limit)}</small>}
+        </div>
+      )}
+      {r.overLimit && <div className="alert warn" style={{ marginTop: 8 }}>المبلغ فوگ حدك — المرجع يگول ترفعه للأعلى</div>}
+      {r.status === 'pending' && (
+        <div className="waiting">
+          <span>⏳ بانتظار <b>{r.waitingOn}</b></span>
+          {r.pathName && <span className="hint">{r.pathName}{atStep ? ' · الخطوة ' + atStep + ' من ' + r.pathSteps : ''}</span>}
+          {atStep && r.pathSteps && <div className="pips">{Array.from({ length: r.pathSteps }, (_, i) => <i key={i} className={i + 1 < atStep ? 'done' : i + 1 === atStep ? 'now' : ''} />)}</div>}
+        </div>
+      )}
+      <details className="more">
+        <summary>شنو صار بالطلب ({r.steps.length})</summary>
         <Steps steps={r.steps} />
       </details>
-      {children && <div className="row" style={{ marginTop: 8 }}>{children}</div>}
+      {children && <div className="actions">{children}</div>}
     </div>
   )
 }
@@ -121,29 +130,29 @@ export default function Approvals() {
   return (
     <>
       <PageHead title="موافقاتي" sub="الطلب يوصل للكرسي — اللي ماسكه اليوم (أو وكيله) يقرر أو يرفع للأعلى.">
-        <div className="row">
-          <button className={'btn' + (tab === 'tasks' ? ' primary' : '')} onClick={() => setTab('tasks')}>
-            بانتظار قراري{tasks.data && tasks.data.length > 0 ? ' (' + tasks.data.length + ')' : ''}
+        <div className="seg" role="tablist">
+          <button role="tab" aria-selected={tab === 'tasks'} className={tab === 'tasks' ? 'on' : ''} onClick={() => setTab('tasks')}>
+            بانتظار قراري{tasks.data && tasks.data.length > 0 && <span className="count">{tasks.data.length}</span>}
           </button>
-          <button className={'btn' + (tab === 'mine' ? ' primary' : '')} onClick={() => setTab('mine')}>طلباتي</button>
+          <button role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>طلباتي</button>
         </div>
       </PageHead>
       <ErrorBox error={cur.error} />
       {!cur.data ? !cur.error && <Loading /> : cur.data.length === 0 ? (
-        <div className="card empty">{tab === 'tasks' ? 'ماكو شي بانتظارك' : 'ما فتحت طلبات'}</div>
+        <div className="card empty">{tab === 'tasks' ? '✅ ماكو شي بانتظارك — كلشي خالص' : 'ما فتحت طلبات بعد'}</div>
       ) : (
         <div className="stack">
           {cur.data.map((r) => (
             <Card key={r.id} r={r}>
               {tab === 'tasks' ? (
                 <>
-                  <button className="btn sm primary" onClick={() => decide(r, 'approve')}>موافقة</button>
-                  <button className="btn sm danger" onClick={() => decide(r, 'reject')}>رفض</button>
-                  {r.waitingOn !== 'المالك' && <button className="btn sm" onClick={() => decide(r, 'raise')}>رفع للأعلى</button>}
-                  {r.pathStep !== undefined && r.pathStep > 1 && r.pathSteps !== undefined && r.pathStep <= r.pathSteps && <button className="btn sm" onClick={() => decide(r, 'return')}>إرجاع</button>}
+                  <button className="btn primary" onClick={() => decide(r, 'approve')}>✓ موافقة</button>
+                  <button className="btn danger" onClick={() => decide(r, 'reject')}>✕ رفض</button>
+                  {r.waitingOn !== 'المالك' && <button className="btn" onClick={() => decide(r, 'raise')}>⬆ رفع للأعلى</button>}
+                  {r.pathStep !== undefined && r.pathStep > 1 && r.pathSteps !== undefined && r.pathStep <= r.pathSteps && <button className="btn" onClick={() => decide(r, 'return')}>↩ إرجاع</button>}
                 </>
               ) : r.status === 'pending' ? (
-                <button className="btn sm" onClick={() => withdraw(r)}>سحب الطلب</button>
+                <button className="btn" onClick={() => withdraw(r)}>سحب الطلب</button>
               ) : null}
             </Card>
           ))}

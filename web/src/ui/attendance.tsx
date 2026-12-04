@@ -21,7 +21,7 @@ export const STATUS: Record<string, [string, string]> = {
 }
 export const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
 const hhmm = (m: number) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
-const time = (s: string | null) => (s ? new Date(s).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baghdad' }) : '—')
+const time = (s: string | null) => (s ? new Date(s).toLocaleTimeString('ar-IQ-u-nu-latn', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baghdad' }) : '—')
 
 export const thisMonth = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' }).slice(0, 7)
 export const shiftMonth = (m: string, d: number) => {
@@ -37,46 +37,64 @@ export function ScheduleText({ s }: { s: Schedule | null }) {
   return <b>{s.shift === 'evening' ? 'مسائي' : 'صباحي'} {hhmm(s.start ?? 0)} – {hhmm(s.end ?? 0)} · {days}</b>
 }
 
-export function SummaryCards({ s }: { s: Summary }) {
-  const items: [string, number | string, string][] = [
-    ['أيام الدوام', s.workdays, ''],
-    ['حاضر', s.present, 'ok'],
-    ['متأخر', s.late ? s.late + ' (' + s.lateMin + ' دقيقة)' : 0, 'warn'],
-    ['غايب', s.absent, 'danger'],
-    ['إجازة', s.leave, 'primary'],
-    ['عطلة رسمية', s.holiday, 'primary'],
-  ]
+// اسم الشهر بالحروف («كانون الأول ٢٠٢٦») — أوضح من 2026-12
+export const monthName = (m: string) => new Date(m + '-15T12:00:00Z').toLocaleDateString('ar-IQ-u-nu-latn', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+
+// مبدّل الشهر — نفس الشكل بكل شاشة (دوامي، المدير، ساعات البيت)
+export function MonthNav({ month, onChange, max = thisMonth() }: { month: string; onChange: (m: string) => void; max?: string | null }) {
   return (
-    <div className="row" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
-      {items.map(([l, v, tone]) => (
-        <div key={l} className="card" style={{ margin: 0, minWidth: 120 }}>
-          <div className="hint">{l}</div>
-          <strong className={tone ? 'badge ' + tone : ''}>{v}</strong>
-        </div>
-      ))}
+    <div className="monthnav" role="group" aria-label="الشهر">
+      <button className="btn ghost sm" onClick={() => onChange(shiftMonth(month, -1))} aria-label="الشهر اللي قبله">‹</button>
+      <strong>{monthName(month)}</strong>
+      <button className="btn ghost sm" onClick={() => onChange(shiftMonth(month, 1))} disabled={max != null && month >= max} aria-label="الشهر اللي بعده">›</button>
     </div>
   )
 }
 
-export function MonthGrid({ days }: { days: Day[] }) {
+export function SummaryCards({ s }: { s: Summary }) {
+  const pct = s.workdays ? Math.round((s.present * 100) / s.workdays) : null
   return (
-    <div className="table-wrap">
-      <table className="table">
-        <thead><tr><th>اليوم</th><th>الحالة</th><th>الحضور</th><th>الانصراف</th><th>التأخير</th></tr></thead>
-        <tbody>{days.filter((d) => d.status !== 'upcoming').map((d) => {
-          const [label, tone] = STATUS[d.status] ?? [d.status, '']
-          const wd = DAYS[new Date(d.date + 'T12:00:00Z').getUTCDay()]
-          return (
-            <tr key={d.date}>
-              <td>{wd} {d.date.slice(8)}</td>
-              <td><span className={'badge ' + tone}>{label}</span>{d.holiday && <span className="hint"> {d.holiday}</span>}{d.leave && <span className="hint"> {d.leave}</span>}</td>
-              <td title={d.checkIn ? fmtDateTime(d.checkIn) : ''}>{time(d.checkIn)}</td>
-              <td>{time(d.checkOut)}</td>
-              <td>{d.lateMin ? d.lateMin + ' دقيقة' : '—'}</td>
-            </tr>
-          )
-        })}</tbody>
-      </table>
+    <>
+      {pct != null && (
+        <div className="card flat progress-line" style={{ marginBottom: 10 }}>
+          <div className="spread"><b>حضرت {s.present} من {s.workdays} يوم دوام</b><span className={'badge ' + (pct >= 90 ? 'ok' : pct >= 80 ? 'warn' : 'danger')}>{pct}٪</span></div>
+          <div className="bar"><i style={{ width: pct + '%' }} className={pct >= 90 ? 'ok' : pct >= 80 ? 'warn' : 'danger'} /></div>
+        </div>
+      )}
+      <div className="stats">
+        <div className="stat ok"><b>{s.present}</b><span>حاضر</span></div>
+        <div className="stat warn"><b>{s.late}</b><span>متأخر{s.lateMin ? ' · ' + s.lateMin + ' دقيقة' : ''}</span></div>
+        <div className="stat danger"><b>{s.absent}</b><span>غايب</span></div>
+        <div className="stat primary"><b>{s.leave}</b><span>إجازة{s.holiday ? ' · ' + s.holiday + ' عطلة' : ''}</span></div>
+      </div>
+    </>
+  )
+}
+
+// أيام الشهر: سطر لكل يوم (يقرا زين بالموبايل والكمبيوتر) — الجديد فوگ
+export function MonthGrid({ days }: { days: Day[] }) {
+  const list = days.filter((d) => d.status !== 'upcoming').slice().reverse()
+  if (list.length === 0) return <div className="card empty">ماكو أيام بعد بهالشهر</div>
+  return (
+    <div className="daylist">
+      {list.map((d) => {
+        const [label, tone] = STATUS[d.status] ?? [d.status, '']
+        const dt = new Date(d.date + 'T12:00:00Z')
+        return (
+          <div key={d.date} className={'dayrow ' + (tone ? 'is-' + tone : '')}>
+            <div className="daydate"><b>{dt.getUTCDate()}</b><span>{DAYS[dt.getUTCDay()]}</span></div>
+            <div className="dayinfo">
+              <span className={'badge ' + tone}>{label || '—'}</span>
+              {(d.holiday || d.leave) && <span className="hint">{d.holiday || d.leave}</span>}
+            </div>
+            <div className="daytimes">
+              <span title={d.checkIn ? fmtDateTime(d.checkIn) : ''}>⬇ {time(d.checkIn)}</span>
+              <span>⬆ {time(d.checkOut)}</span>
+              {d.lateMin > 0 && <span className="late">+{d.lateMin} د</span>}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
