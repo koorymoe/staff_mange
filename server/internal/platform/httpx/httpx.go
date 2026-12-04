@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strings"
 )
 
 const MaxBody = 1 << 20 // 1MB — أكبر من هيچ = رفض
@@ -48,6 +49,9 @@ func Fail(w http.ResponseWriter, err error) {
 		Error(w, http.StatusNotFound, nf.Msg)
 	case errors.As(err, &ue):
 		Error(w, http.StatusBadRequest, ue.Msg)
+	case strings.Contains(err.Error(), "invalid input syntax for type uuid"):
+		// مراجعة 12-04 (ثانية): معرّف مو بصيغته (من الرابط) = مو موجود — 404 مثل كل الرفض، مو 500
+		Error(w, http.StatusNotFound, "مو موجود")
 	default:
 		log.Printf("خطأ داخلي: %v", err)
 		Error(w, http.StatusInternalServerError, "صار خطأ بالسيرفر")

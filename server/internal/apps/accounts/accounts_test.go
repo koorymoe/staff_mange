@@ -203,6 +203,11 @@ func TestLockout(t *testing.T) {
 	if code, _ := e.do("POST", "/api/v1/auth/login", "", map[string]string{"username": "owner", "password": "Boss-pass-12345"}); code != 429 {
 		t.Fatalf("القفل انفتح بكلمة السر الصحيحة: %d", code)
 	}
+	var lockedTries int
+	e.svc.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE outcome = 'denied' AND reason = 'locked'`).Scan(&lockedTries)
+	if lockedTries != 1 { // مراجعة 12-04 (ثانية)
+		t.Errorf("TestRule_LockedAttemptAudited: %d", lockedTries)
+	}
 	// بعد ربع ساعة يفتح
 	e.svc.Now = func() time.Time { return time.Now().Add(16 * time.Minute) }
 	if code, _ := e.do("POST", "/api/v1/auth/login", "", map[string]string{"username": "owner", "password": "Boss-pass-12345"}); code != 200 {

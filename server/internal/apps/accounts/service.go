@@ -136,9 +136,22 @@ func (s *Service) Login(ctx context.Context, username, password, ip, ua string) 
 	}
 	now := s.Now()
 	if locked.Valid && locked.Time.After(now) {
+		// مراجعة 12-04 (ثانية): المحاولة وقت القفل تنسجل هم (تخمين متواصل يبين بالسجل)
+		if err := audit.Record(ctx, tx, audit.Entry{ActorKind: kind, ActorID: id, Action: ActLogin, TargetType: "account", TargetID: id, Outcome: "denied", Reason: "locked", IP: ip}); err != nil {
+			return nil, err
+		}
+		if err := tx.Commit(); err != nil {
+			return nil, err
+		}
 		return nil, ErrLocked
 	}
-	if !active || !hash.Valid || bcrypt.CompareHashAndPassword([]byte(hash.String), []byte(password)) != nil {
+	// مراجعة 12-04 (ثانية): bcrypt يمشي دايماً (حتى للموقوف/بلا رمز) — وقت الرد ما يكشف الحسابات الموقوفة
+	ph := dummyHash
+	if hash.Valid {
+		ph = []byte(hash.String)
+	}
+	pwOK := bcrypt.CompareHashAndPassword(ph, []byte(password)) == nil
+	if !active || !hash.Valid || !pwOK {
 		failed++
 		var lockUntil any
 		if failed >= maxFailed {
