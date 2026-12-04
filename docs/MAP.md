@@ -20,6 +20,7 @@
 | [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 11 | 9 | 4 |
 | [contracts](#contracts) | عقود الصيانة الدورية | `server/internal/apps/contracts/` | 2 | 2 | 1 |
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
+| [design](#design) | صيت التصاميم: تصاميم المشروع بالتخصصات، مصمم وموعد لكل تخصص، يرفع ويرسل، ورئيس التصميم يعتمد أو يرجّع | `server/internal/apps/design/` | 3 | 3 | 6 |
 | [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
 | [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 11 |
@@ -157,6 +158,25 @@
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | الزبائن | `/admin/customers` | `customers.view` | `web/src/admin/Customers.tsx` |
+
+## design
+- **المجلد:** `server/internal/apps/design/` — القواعد بـ`README.md`
+- **الجداول:** `design_sets` · `design_sections` · `design_files`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `design.manage` | يفتح صيت تصاميم لمشروع، يختار التخصصات، ويكلّف المصمم بموعد | بالصلاحية (بلا وحدة) | `GET /api/v1/design/files/{id}`<br>`GET /api/v1/design/options`<br>`GET /api/v1/design/sets`<br>`GET /api/v1/design/sets/{id}`<br>`POST /api/v1/design/sections/{id}/assign`<br>`POST /api/v1/design/sets`<br>`POST /api/v1/design/sets/{id}/archive`<br>`POST /api/v1/design/sets/{id}/disciplines` |
+| `design.review` | رئيس التصميم: يعتمد التخصص أو يرجّعه بملاحظة | بالصلاحية (بلا وحدة) | `GET /api/v1/design/review`<br>`GET /api/v1/design/review/files/{id}`<br>`POST /api/v1/design/review/{id}` |
+| `design.work` | المصمم: يشوف التخصصات المكلّف بيها، يرفع شغله (ملف أو رابط) ويرسله للمراجعة | بالصلاحية (بلا وحدة) | `GET /api/v1/me/designs`<br>`GET /api/v1/me/designs/files/{id}`<br>`POST /api/v1/me/designs/files/{id}/remove`<br>`POST /api/v1/me/designs/{id}/file`<br>`POST /api/v1/me/designs/{id}/link`<br>`POST /api/v1/me/designs/{id}/submit` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| تصاميمي | `/me/designs` | `design.work` | `web/src/admin/Design.tsx` |
+| تصاميمي | `/me/designs` | `design.work` | `web/src/admin/Design.tsx` |
+| صيت التصاميم | `/admin/design` | `design.manage` | `web/src/admin/Design.tsx` |
+| مراجعة التصاميم | `/admin/design-review` | `design.review` | `web/src/admin/Design.tsx` |
+| صيت التصاميم | `/admin/design` | `design.manage` | `web/src/admin/Design.tsx` |
+| مراجعة التصاميم | `/admin/design-review` | `design.review` | `web/src/admin/Design.tsx` |
 
 ## evaluation
 - **المجلد:** `server/internal/apps/evaluation/` — القواعد بـ`README.md`

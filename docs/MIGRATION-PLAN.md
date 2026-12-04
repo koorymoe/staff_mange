@@ -48,7 +48,7 @@
 | **عقود الصيانة** | `MaintenanceContract`، `MaintenanceDecision`، `ContractReminder`، `DeviceMaintenanceTicket` | ✅ **انبنت 12-04 (ت٥٤)**: تطبيق `contracts` (العقد يفتح حجز الزيارة قبل أسبوع) — `rules/MAINTENANCE.md`. و`MaintenanceDecision` (الصيانة الوقائية) انبنت بالجودة (ت٥٢). ⏸️ `ContractReminder` (عقود **الموظفين** — تنبيه انتهاء) و`DeviceMaintenanceTicket` |
 | **التدريب** | `Training*` (~15)، `EmployeeTrainingAssignment` | تطبيق `training` |
 | **أصول الـIT** | `ItAsset`، `ItAssetLog` | جزء من العُدد أو تطبيق صغير |
-| **التصميم** | `Design*` (7) | بند «الأقسام بموعدها» بتقييم التصميم ينتظره |
+| **التصميم** | `Design*` (7) | ✅ **انبنى 12-04 (ت٥٩)**: تطبيق `design` (`DesignSet`/`DesignSection`/`DesignFile`) — الصيت والتخصصات والتكليف والمراجعة، وبند «الأقسام بموعدها» صار يقرا منه. ⏸️ `DesignTool`/`DesignAsset`/`DesignForm` — `rules/DESIGN-WORK.md` |
 | **العلاقات والإعلام** | `MediaBrief`، `Exhibition`، `PromoItem`، `Announcement` | تطبيق صغير أو ويا مركز القيادة |
 | **الخطط والتوجيهات** | `OrgPlan`، `OrgPlanItem`، `ActionPlan`، `OrgDirective*`، `PolicyArticle` | بند «الخطة» لمدير العمليات ينتظره — ويا مركز القيادة؟ |
 | **الموظف: الرسائل والمستمسكات** | `EmployeeLetter`، `EmployeeLedgerEntry`، `EmployeeIdea`، `EmployeeNegligence`، `ManagerRequest`، `StaffRequest` | ✅ `ManagerRequest` ← تطبيق `requests` (12-04، ت٥٨ — «طلب للمدير»). ⏸️ الباقي (الرسائل، الأفكار، الإهمال، طلب الكادر) |

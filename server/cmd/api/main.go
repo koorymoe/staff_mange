@@ -18,6 +18,7 @@ import (
 	"alamani/internal/apps/bookings"
 	"alamani/internal/apps/contracts"
 	"alamani/internal/apps/customers"
+	"alamani/internal/apps/design"
 	"alamani/internal/apps/evaluation"
 	"alamani/internal/apps/files"
 	"alamani/internal/apps/finance"
@@ -67,6 +68,7 @@ type App struct {
 	GPS        *gps.Service
 	Solar      *solar.Service
 	Requests   *requests.Service
+	Design     *design.Service
 	Fleet      *fleet.Service
 	Services   *services.Service
 	Bookings   *bookings.Service
@@ -94,6 +96,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.GPS = gps.New(conn)
 	app.Solar = solar.New(conn)
 	app.Requests = requests.New(conn)
+	app.Design = design.New(conn, app.Files)
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
 	app.Bookings.Presence = app.Attendance                                                       // الحضور ٢.٥: أول شغلة ميدانية = حضور
@@ -138,6 +141,7 @@ func mount(rt *core.Router, app *App) {
 	gps.Mount(rt, app.GPS)
 	solar.Mount(rt, app.Solar)
 	requests.Mount(rt, app.Requests)
+	design.Mount(rt, app.Design)
 	fleet.Mount(rt, app.Fleet)
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)
@@ -190,6 +194,12 @@ func main() {
 				log.Printf("requests: sweep: %v", err)
 			} else if n > 0 {
 				log.Printf("requests: ذكّرت بـ%d طلب", n)
+			}
+			// صيت التصاميم (DESIGN-WORK ٢.٥): فات الموعد وما انرسل
+			if n, err := app.Design.Sweep(context.Background()); err != nil {
+				log.Printf("design: sweep: %v", err)
+			} else if n > 0 {
+				log.Printf("design: %d تخصص فات موعده", n)
 			}
 			// الطاقة الشمسية (SOLAR ٢.٢): استفسار بلا تقني 24 ساعة
 			if n, err := app.Solar.Sweep(context.Background()); err != nil {

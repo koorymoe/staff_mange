@@ -42,6 +42,7 @@ export const PAGES: PageDef[] = [
   { path: '/me/trips', label: 'مشاويري', icon: '🚗', section: 'me', order: 38, action: 'fleet.use' },
   { path: '/me/wash', label: 'غسل السيارات', icon: '🧽', section: 'me', order: 38.5, action: 'fleet.wash' },
   { path: '/me/solar', label: 'استفسار طاقة شمسية', icon: '☀️', section: 'me', order: 39, action: 'solar.inquiry' },
+  { path: '/me/designs', label: 'تصاميمي', icon: '✏️', section: 'me', order: 40, action: 'design.work' },
   { path: '/me/capabilities', label: 'صلاحياتي', icon: '🛡️', section: 'me', order: 30, action: 'authz.my_capabilities' },
   { path: '/me/password', label: 'كلمة السر', icon: '🔑', section: 'me', order: 40, action: 'accounts.change_own_password' },
 
@@ -95,6 +96,8 @@ export const PAGES: PageDef[] = [
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
   { path: '/admin/followups', label: 'متابعة الزبائن', icon: '📞', section: 'admin', order: 31.1, action: 'quality.view' },
   { path: '/admin/contracts', label: 'عقود الصيانة', icon: '🔄', section: 'admin', order: 31.15, action: 'contracts.view' },
+  { path: '/admin/design', label: 'صيت التصاميم', icon: '📐', section: 'admin', order: 31.2, action: 'design.manage' },
+  { path: '/admin/design-review', label: 'مراجعة التصاميم', icon: '🔍', section: 'admin', order: 31.21, action: 'design.review' },
   { path: '/admin/solar', label: 'استفسارات الطاقة الشمسية', icon: '☀️', section: 'admin', order: 31.7, action: 'solar.tech' },
   { path: '/admin/solar-verify', label: 'تأكيد استفسارات الشمسية', icon: '⭐', section: 'admin', order: 31.75, action: 'solar.verify' },
   { path: '/admin/solar-settings', label: 'إعدادات الطاقة الشمسية', icon: '⚙️', section: 'admin', order: 31.8, action: 'solar.settings' },

@@ -388,6 +388,15 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 			return nil, "", err
 		}
 		return ratio(n, d), fmt.Sprintf("%.0f من %.0f حجز انتصل بزبونه خلال يوم (الفريق كله)", n, d), nil
+	case "sections": // ت٥٩ (DESIGN-WORK ٣): تخصصاته اللي موعدها بالشهر — بموعده = انعتمد وآخر إرسال قبل نهاية يوم الموعد.
+		// اللي فات موعده وما انعتمد = متأخر · اللي موعده بعد ما إجه وما انعتمد ما ينحسب
+		n, d, err := c.one(ctx, `SELECT count(*) FILTER (WHERE status = 'approved' AND submitted_at < ((due_date + 1)::timestamp AT TIME ZONE 'Asia/Baghdad')), count(*)
+			FROM design_sections c JOIN design_sets t ON t.id = c.set_id WHERE c.assignee_id::text = $1 AND t.archived_at IS NULL
+			AND c.due_date BETWEEN $2 AND $3 AND (c.status = 'approved' OR ((c.due_date + 1)::timestamp AT TIME ZONE 'Asia/Baghdad') <= $4)`, acc, c.day1, c.dayEnd, c.upto)
+		if err != nil {
+			return nil, "", err
+		}
+		return ratio(n, d), fmt.Sprintf("%.0f من %.0f تخصص انعتمد بموعده", n, d), nil
 	case "requests": // ت١٤
 		n, d, err := c.one(ctx, `SELECT count(*) FILTER (WHERE priced_at <= created_at + interval '24 hours'), count(*) FROM material_requests
 			WHERE created_at >= $1 AND created_at < $2 AND (priced_at IS NOT NULL OR (created_at + interval '24 hours' <= $3 AND status NOT IN ('withdrawn','rejected')))`, c.from, c.to, c.upto)

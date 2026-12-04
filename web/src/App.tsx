@@ -69,6 +69,7 @@ import SystemMap from './admin/SystemMap'
 import { ExpenseCheck, FinanceSettings, MyExpenses, MyPetty, NumberChecks, Petty, Vouchers } from './admin/FinanceB'
 import MyRemote from './pages/MyRemote'
 import Approvals from './pages/Approvals'
+import { DesignReview, DesignSets, MyDesigns } from './admin/Design'
 
 const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/me': MyProfile,
@@ -100,6 +101,9 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/solar-verify': () => <SolarAdmin mode="verify" />,
   '/admin/solar-settings': SolarSettings,
   '/me/solar': SolarIntake,
+  '/me/designs': MyDesigns,
+  '/admin/design': DesignSets,
+  '/admin/design-review': DesignReview,
   '/admin/gps': Gps,
   '/admin/gps-followup': GpsFollowup,
   '/admin/gps-prices': GpsPrices,

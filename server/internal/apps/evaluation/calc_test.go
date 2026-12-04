@@ -290,6 +290,47 @@ func TestEvaluationCompute(t *testing.T) {
 		t.Errorf("TestRule_ت35_CarsAllRatedDays (أيام دوامه بس، والسيارة من يوم إضافتها): %v", it)
 	}
 
+	// ت٥٩ «الأقسام بموعدها» (DESIGN-WORK ٣): معتمد وآخر إرسال قبل نهاية يوم الموعد ÷ تخصصاته اللي موعدها بالشهر
+	e.Must(O, 200, "PUT", "/api/v1/evaluation/members/"+clerk, map[string]any{"group": "design"})
+	var live, gone string
+	e.DB.QueryRow(`INSERT INTO design_sets (title, created_by) VALUES ('بيت', $1) RETURNING id`, me).Scan(&live)
+	e.DB.QueryRow(`INSERT INTO design_sets (title, created_by, archived_at) VALUES ('ملغي', $1, now()) RETURNING id`, me).Scan(&gone)
+	for _, x := range []struct {
+		set, disc, who string
+		due            time.Time
+		status         string
+		sent           any
+	}{
+		{live, "arch", clerk, day(5), "approved", at(5, 23, 50)},         // بموعده
+		{live, "struct", clerk, day(10), "approved", at(11, 0, 10)},      // بعد نص الليل = متأخر
+		{live, "electrical", clerk, day(12), "in_progress", nil},         // فات وما انرسل = متأخر
+		{live, "cameras", tech, day(15), "approved", at(14, 9, 0)},       // مو إله
+		{live, "network", clerk, day(dim).AddDate(0, 0, 1), "todo", nil}, // موعده الشهر الجاي
+		{gone, "arch", clerk, day(8), "todo", nil},                       // صيت مؤرشف
+	} {
+		if _, err := e.DB.Exec(`INSERT INTO design_sections (set_id, discipline, assignee_id, due_date, status, submitted_at) VALUES ($1, $2, $3, $4, $5, $6)`,
+			x.set, x.disc, x.who, x.due.Format("2006-01-02"), x.status, x.sent); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, x := range e.Must(O, 200, "GET", "/api/v1/evaluation/results?month="+M, nil)["list"].([]any) {
+		if x := x.(map[string]any); x["accountId"] == clerk {
+			found := false
+			for _, it := range x["items"].([]any) {
+				if it := it.(map[string]any); it["code"] == "sections" {
+					found = true
+					if sc, _ := it["score"].(float64); math.Abs(sc-100.0/3) > 0.1 || !strings.Contains(it["evidence"].(string), "1 من 3") {
+						t.Errorf("TestRule_ت59_SectionsOnTime: %v", it)
+					}
+				}
+			}
+			if !found {
+				t.Error("بند الأقسام ما طلع لمجموعة التصميم")
+			}
+		}
+	}
+	e.Must(O, 200, "PUT", "/api/v1/evaluation/members/"+clerk, map[string]any{"group": "stores"})
+
 	// مراجعة 12-04 (ثانية): حضوره ~40٪ ← العامل 0.5؛ اعتراض مقبول على «الحضور» يشيل البند والعامل سوة
 	factor := func() float64 {
 		for _, x := range e.Must(O, 200, "GET", "/api/v1/evaluation/results?month="+M, nil)["list"].([]any) {
