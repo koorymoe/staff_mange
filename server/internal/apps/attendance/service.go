@@ -348,17 +348,36 @@ const NightGrace = 120
 func (s *Service) dutyDay(ctx context.Context, accountID string, now time.Time) (time.Time, error) {
 	d := clock.Day(now)
 	y := d.AddDate(0, 0, -1)
-	list, err := s.schedules(ctx, accountID, y, y)
+	list, err := s.schedules(ctx, accountID, y, d)
 	if err != nil {
 		return d, err
 	}
-	sc := scheduleOn(list, y)
+	// مراجعة 12-04 (ثانية): نفس جدول الشهر — تبديل الشفت الموافَق عليه يغيّر شفت ذاك اليوم (١.٤، ت٤١)
+	changed, err := s.approvedShifts(ctx, accountID, y, d)
+	if err != nil {
+		return d, err
+	}
+	eff := func(day time.Time) *Schedule {
+		sc := scheduleOn(list, day)
+		if c, ok := changed[clock.Format(day)]; ok && sc != nil && sc.Kind == KindFixed {
+			c.Days = sc.Days
+			return &c
+		}
+		return sc
+	}
+	sc := eff(y)
 	if sc == nil || sc.Kind != KindFixed || (sc.End > sc.Start && sc.End < 1440) {
 		return d, nil
 	}
 	end := sc.End % 1440 // الدقيقة بعد نص الليل اللي ينتهي بيها الشفت
 	b := now.In(clock.Baghdad)
-	if b.Hour()*60+b.Minute() < end+NightGrace {
+	min := b.Hour()*60 + b.Minute()
+	if min >= end { // الشفت الليلي خلص: إذا اليوم عنده شفت يبدي بالسماح، الاتصال لليوم (شفت صبح بعد تبديل)
+		if t := eff(d); t != nil && t.Kind == KindFixed && t.Days&(1<<uint(d.Weekday())) != 0 && t.Start <= end+NightGrace && t.Start < 1440 && (t.End > t.Start) {
+			return d, nil
+		}
+	}
+	if min < end+NightGrace {
 		return y, nil
 	}
 	return d, nil
