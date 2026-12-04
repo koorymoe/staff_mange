@@ -44,6 +44,8 @@ func TestFleetPhaseB(t *testing.T) {
 	grant(drv2, use)
 	grant(adm, role("fl_adm", "fleet.manage", "fleet.monitor", "fleet.use"))
 	grant(mon, role("fl_mon", "fleet.monitor"))
+	mgrOnly, _ := e.Staff("fleetmgronly", "يحمل الإدارة بلا المراقبة")
+	grant(mgrOnly, role("fl_mgr_only", "fleet.manage"))
 	car := e.Must(admTok, 201, "POST", "/api/v1/fleet/vehicles", map[string]any{"name": "هايلوكس", "plate": "111 بغداد", "odometer": 1000})["id"].(string)
 	car2 := e.Must(admTok, 201, "POST", "/api/v1/fleet/vehicles", map[string]any{"name": "بونگو", "plate": "222 بغداد", "odometer": 500})["id"].(string)
 
@@ -61,6 +63,12 @@ func TestFleetPhaseB(t *testing.T) {
 	rsv(drvTok, 400, car, -5, 2, "وقت فات")
 	rsv(drvTok, 400, car, 1, 400, "أطول من أسبوعين")
 	r1 := rsv(drvTok, 201, car, 1, 5, "حجز صحيح")
+	var adm0, mgr0 int
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND category = 'fleet'`, adm).Scan(&adm0)
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND category = 'fleet'`, mgrOnly).Scan(&mgr0)
+	if adm0 == 0 || mgr0 != 0 {
+		t.Errorf("TestRule_7_AlertsToPageHolders: الإداري %d، اللي ما يفتح الصفحة %d", adm0, mgr0)
+	}
 	rsv(drv2Tok, 400, car, 3, 8, "TestRule_2_1_NoOverlapPending: يتداخل ويا معلّق")
 	r2 := rsv(drv2Tok, 201, car2, 3, 8, "سيارة ثانية بنفس الوقت")
 	e.Expect(drvTok, 404, "POST", "/api/v1/fleet/reservations/"+r1+"/decide", map[string]any{"approve": true}, "TestRule_7_DriverNotManager: يوافق لنفسه")
