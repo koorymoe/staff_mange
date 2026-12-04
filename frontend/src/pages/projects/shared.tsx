@@ -48,6 +48,10 @@ export interface Project {
   delegatedToEmployeeId: string | null
   delegatedToName: string | null
   delegatedAt: string | null
+  // (12-04 بلاغ #67) اقتراح الي أضاف المشروع — اقتراح بس، الإدارة تختار
+  suggestedDelegateId?: string | null
+  suggestedDelegateName?: string | null
+  suggestedDelegateNote?: string | null
   // (ع 10-16) رقابة المشرف: شوكت تواصل ويا الزبون
   customerContactedAt?: string | null
   customerContactNote?: string | null

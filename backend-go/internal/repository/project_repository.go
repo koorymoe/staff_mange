@@ -46,15 +46,16 @@ func prefixed(cols, alias string) string {
 const projectListColumns = `id, code, name, rep, phone, location, "locationUrl", "mapLatitude", "mapLongitude",
 	"workType", "refPerson", stage, price, staff, time, task, priority, "deliveryDate", (NULL::jsonb) AS survey,
 	"bookingId", "responsibleEmployeeId", "surveyorEmployeeId", "createdByEmployeeId", "createdAt", "updatedAt",
-	"delegatedToEmployeeId", "delegatedByEmployeeId", "delegatedAt",
+	"delegatedToEmployeeId", "delegatedByEmployeeId", "delegatedAt", "suggestedDelegateId", "suggestedDelegateNote",
 	"customerContactedAt", "customerContactedById", "customerContactNote", "waitingCustomerSince", "waitingCustomerNote",
 	("contractPdfBase64" IS NOT NULL) AS "hasContract",
 	("signedContractPdfBase64" IS NOT NULL) AS "hasSignedContract"`
 
-const projectListSelect = `SELECT ` + `%s` + `, e.name AS "createdByName", d.name AS "delegatedToName"
+const projectListSelect = `SELECT ` + `%s` + `, e.name AS "createdByName", d.name AS "delegatedToName", sg.name AS "suggestedDelegateName"
 	FROM "Project" p
 	LEFT JOIN "Employee" e ON e.id = p."createdByEmployeeId"
-	LEFT JOIN "Employee" d ON d.id = p."delegatedToEmployeeId"`
+	LEFT JOIN "Employee" d ON d.id = p."delegatedToEmployeeId"
+	LEFT JOIN "Employee" sg ON sg.id = p."suggestedDelegateId"`
 
 func (r *ProjectRepository) List() ([]model.Project, error) {
 	projects := []model.Project{}
@@ -166,6 +167,13 @@ func (r *ProjectRepository) BookingHasProject(bookingID string) (bool, error) {
 	return ok, err
 }
 
+// ActiveEmployee (12-04 بلاغ #67) موظف فعّال؟ — للاقتراح بإضافة المشروع (نفس شرط قائمة المرشحين).
+func (r *ProjectRepository) ActiveEmployee(id string) (bool, error) {
+	var ok bool
+	err := r.db.Get(&ok, `SELECT EXISTS (SELECT 1 FROM "Employee" WHERE id = $1 AND status = 'ACTIVE')`, id)
+	return ok, err
+}
+
 // NextCodeNumber يرجّع أكبر رقم مستخدم بأكواد المشاريع (PRJ-0007 -> 7).
 // نعتمد على أكبر رقم موجود مو على عدد الصفوف: لو انحذف مشروع، العدد ينقص بينما
 // الكود القديم يبقى مستخدَم — وهذا الي كان يسبب خطأ
@@ -181,13 +189,13 @@ func (r *ProjectRepository) NextCodeNumber() (int, error) {
 	return maxNum + 1, nil
 }
 
-func (r *ProjectRepository) Create(code, name string, rep, phone, location *string, mapLatitude, mapLongitude *float64, workType, refPerson *string, priority string, deliveryDate, bookingID, responsibleEmployeeID, surveyorEmployeeID, locationUrl, createdByEmployeeID *string) (*model.Project, error) {
+func (r *ProjectRepository) Create(code, name string, rep, phone, location *string, mapLatitude, mapLongitude *float64, workType, refPerson *string, priority string, deliveryDate, bookingID, responsibleEmployeeID, surveyorEmployeeID, locationUrl, createdByEmployeeID, suggestedDelegateID, suggestedDelegateNote *string) (*model.Project, error) {
 	var p model.Project
 	err := r.db.Get(&p, `
-		INSERT INTO "Project" (id, code, name, rep, phone, location, "locationUrl", "mapLatitude", "mapLongitude", "workType", "refPerson", priority, "deliveryDate", stage, "bookingId", "responsibleEmployeeId", "surveyorEmployeeId", "createdByEmployeeId", "updatedAt")
-		VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $16, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $17, now())
+		INSERT INTO "Project" (id, code, name, rep, phone, location, "locationUrl", "mapLatitude", "mapLongitude", "workType", "refPerson", priority, "deliveryDate", stage, "bookingId", "responsibleEmployeeId", "surveyorEmployeeId", "createdByEmployeeId", "suggestedDelegateId", "suggestedDelegateNote", "updatedAt")
+		VALUES (gen_random_uuid()::text, $1, $2, $3, $4, $5, $16, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $17, $18, $19, now())
 		RETURNING *
-	`, code, name, rep, phone, location, mapLatitude, mapLongitude, workType, refPerson, priority, deliveryDate, firstStage, bookingID, responsibleEmployeeID, surveyorEmployeeID, locationUrl, createdByEmployeeID)
+	`, code, name, rep, phone, location, mapLatitude, mapLongitude, workType, refPerson, priority, deliveryDate, firstStage, bookingID, responsibleEmployeeID, surveyorEmployeeID, locationUrl, createdByEmployeeID, suggestedDelegateID, suggestedDelegateNote)
 	if err != nil {
 		return nil, err
 	}

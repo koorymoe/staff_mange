@@ -112,6 +112,10 @@ export function ContractModal({ project, onClose, onSaved }: { project: Project;
 export function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const workTypes = useProjectWorkTypes()
   const [form, setForm] = useState({ name: '', rep: '', phone: '', location: '', workType: 'طاقة شمسية', refPerson: '', priority: 'عادي', deliveryDate: '' })
+  // (12-04 بلاغ #67) «اقتراح بالشخص الي اريد يتوجّه له المشروع… والاختيار النهائي عند الإدارة»
+  const candidates = useProjectCandidates()
+  const [suggestedDelegateId, setSuggestedDelegateId] = useState('')
+  const [suggestedDelegateNote, setSuggestedDelegateNote] = useState('')
   const [mapPoint, setMapPoint] = useState<{ lat: number; lng: number } | null>(null)
   const [locationUrl, setLocationUrl] = useState('')
   const [saving, setSaving] = useState(false)
@@ -123,7 +127,11 @@ export function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
     try {
       await request('/projects', {
         method: 'POST',
-        body: JSON.stringify({ ...form, mapLatitude: mapPoint?.lat, mapLongitude: mapPoint?.lng, locationUrl: locationUrl || undefined }),
+        body: JSON.stringify({
+          ...form, mapLatitude: mapPoint?.lat, mapLongitude: mapPoint?.lng, locationUrl: locationUrl || undefined,
+          suggestedDelegateId: suggestedDelegateId || undefined,
+          suggestedDelegateNote: suggestedDelegateId ? suggestedDelegateNote.trim() || undefined : undefined,
+        }),
       })
       onSaved()
     } catch (e) { notify((e as Error).message); setSaving(false) }
@@ -161,6 +169,20 @@ export function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
           </select>
         </Field>
         <Field label="تاريخ انتهاء المشروع التقريبي"><input type="date" className="inp" value={form.deliveryDate} onChange={e => set('deliveryDate', e.target.value)} /></Field>
+        <div className="sm:col-span-2 rounded-lg border border-violet-200 bg-violet-50/50 p-3">
+          <Field label="أقترح يتوجّه المشروع إلى (اختياري — اقتراح بس)">
+            <select className="inp" value={suggestedDelegateId} onChange={(e) => setSuggestedDelegateId(e.target.value)}>
+              <option value="">— بلا اقتراح —</option>
+              {candidates.map((c) => <option key={c.id} value={c.id}>{candidateLabel(c)}</option>)}
+            </select>
+          </Field>
+          {suggestedDelegateId && (
+            <Field label="ليش هذا الشخص؟ (اختياري)">
+              <input className="inp" maxLength={500} value={suggestedDelegateNote} onChange={(e) => setSuggestedDelegateNote(e.target.value)} />
+            </Field>
+          )}
+          <p className="mt-1 text-xs text-violet-700">الاختيار النهائي عند الإدارة — اقتراحك يطلعلها وقت «توجيه المشروع».</p>
+        </div>
       </div>
       <button onClick={save} disabled={saving}
         className="w-full mt-5 py-2.5 rounded-lg bg-[var(--color-brand-500)] text-white font-bold disabled:opacity-50">
@@ -646,7 +668,8 @@ export function DelegateModal({ project, onClose, onSaved }: {
   onSaved: () => void
 }) {
   const candidates = useProjectCandidates()
-  const [employeeId, setEmployeeId] = useState(project.delegatedToEmployeeId || '')
+  // (12-04 بلاغ #67) إذا ما متوجّه بعد، الاقتراح يكون مختار — والإدارة تبدّله إذا تريد
+  const [employeeId, setEmployeeId] = useState(project.delegatedToEmployeeId || project.suggestedDelegateId || '')
   // بحث بالاسم — القائمة فيها كل موظفي الشركة موزّعين على خانات، فبدل
   // ما يدوّر المدير بالقائمة كلها يكتب اسمه ويلكاه.
   const [q, setQ] = useState('')
@@ -688,6 +711,14 @@ export function DelegateModal({ project, onClose, onSaved }: {
           <p className="rounded-lg bg-violet-50 p-3 text-sm text-violet-800">
             المشروع موجّه حالياً إلى <b>{project.delegatedToName}</b>
             {project.delegatedAt && ` منذ ${new Date(project.delegatedAt).toLocaleDateString('ar-IQ')}`}
+          </p>
+        )}
+
+        {project.suggestedDelegateName && (
+          <p className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800">
+            💡 مقترح{project.createdByName ? <> من <b>{project.createdByName}</b></> : null}: <b>{project.suggestedDelegateName}</b>
+            {project.suggestedDelegateNote && <span className="block text-xs text-sky-700">«{project.suggestedDelegateNote}»</span>}
+            <span className="block text-xs text-sky-600">اقتراح بس — الاختيار إلك.</span>
           </p>
         )}
 

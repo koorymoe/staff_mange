@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/lib/pq"
 
@@ -294,6 +295,27 @@ func (s *ProjectService) Create(req model.CreateProjectRequest, createdBy *strin
 			return nil, errors.New("هذا الحجز إله مشروع من قبل")
 		}
 	}
+	// (12-04 بلاغ #67) اقتراح الشخص الي يتوجّه إله المشروع — اقتراح بس: ما يوجّه
+	// المشروع ولا يعطي صلاحية؛ الإدارة تختار بـ«توجيه المشروع» (الاقتراح يطلعلها هناك).
+	sugID := emptyToNil(req.SuggestedDelegateID)
+	var sugNote *string
+	if sugID != nil {
+		ok, err := s.repo.ActiveEmployee(*sugID)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			return nil, errors.New("الموظف المقترح مو موجود أو مو فعّال")
+		}
+		if req.SuggestedDelegateNote != nil {
+			if n := strings.TrimSpace(*req.SuggestedDelegateNote); n != "" {
+				if utf8.RuneCountInString(n) > 500 {
+					return nil, errors.New("ملاحظة الاقتراح طويلة (لحد 500 حرف)")
+				}
+				sugNote = &n
+			}
+		}
+	}
 	next, err := s.repo.NextCodeNumber()
 	if err != nil {
 		return nil, err
@@ -302,7 +324,7 @@ func (s *ProjectService) Create(req model.CreateProjectRequest, createdBy *strin
 	for attempt := 0; attempt < 10; attempt++ {
 		code := fmt.Sprintf("PRJ-%04d", next+attempt)
 		p, err := s.repo.Create(code, req.Name, req.Rep, req.Phone, req.Location, req.MapLatitude, req.MapLongitude, req.WorkType, req.RefPerson, priority, req.DeliveryDate, req.BookingID,
-			emptyToNil(req.ResponsibleEmployeeID), emptyToNil(req.SurveyorEmployeeID), req.LocationUrl, createdBy)
+			emptyToNil(req.ResponsibleEmployeeID), emptyToNil(req.SurveyorEmployeeID), req.LocationUrl, createdBy, sugID, sugNote)
 		if err == nil {
 			s.markProjectOwnerAsVip(p, createdBy)
 			// مشروع ينفتح مباشرة بمرحلة التنفيذ (مثلاً شغل بديت

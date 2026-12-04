@@ -43,12 +43,16 @@ func init() {
 			{Name: "waitingCustomerSince", Type: "timestamp without time zone"},
 			{Name: "waitingCustomerNote", Type: "text"},
 			{Name: "waitingCustomerById", Type: "text"},
+			// (بلاغ #67، 12-04) اقتراح الي أضاف المشروع بالشخص الي يتوجّه إله — اقتراح بس، التوجيه للإدارة
+			{Name: "suggestedDelegateId", Type: "text"},
+			{Name: "suggestedDelegateNote", Type: "text"},
 		},
 		Constraints: []Constraint{
 			{Name: "Project_bookingId_fkey", Def: "FOREIGN KEY (\"bookingId\") REFERENCES \"Booking\"(id) ON DELETE SET NULL"},
 			{Name: "Project_code_key", Def: "UNIQUE (code)"},
 			{Name: "Project_pkey", Def: "PRIMARY KEY (id)"},
 			{Name: "Project_responsibleEmployeeId_fkey", Def: "FOREIGN KEY (\"responsibleEmployeeId\") REFERENCES \"Employee\"(id)"},
+			{Name: "Project_suggestedDelegateId_fkey", Def: "FOREIGN KEY (\"suggestedDelegateId\") REFERENCES \"Employee\"(id) ON DELETE SET NULL"},
 			{Name: "Project_surveyorEmployeeId_fkey", Def: "FOREIGN KEY (\"surveyorEmployeeId\") REFERENCES \"Employee\"(id)"},
 		},
 		Indexes: []string{

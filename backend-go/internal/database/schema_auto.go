@@ -848,6 +848,16 @@ func autoMigrations() []Migration {
 			ALTER TABLE "Booking" ADD CONSTRAINT "Booking_partnerId_fkey" FOREIGN KEY ("partnerId") REFERENCES "BookingPartner"(id) ON DELETE SET NULL;
 		`,
 		},
+		{
+			// (12-04 بلاغ #67) اللي يضيف المشروع **يقترح** الشخص الي يتوجّه إله —
+			// اقتراح بس: ما يوجّه المشروع ولا يعطي صلاحية، والاختيار الأخير
+			// للإدارة بـ«توجيه المشروع». صاحب الاقتراح = "createdByEmployeeId".
+			Version: "0555_project_suggested_delegate",
+			SQL: `
+			ALTER TABLE "Project" ADD COLUMN IF NOT EXISTS "suggestedDelegateId" text REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "Project" ADD COLUMN IF NOT EXISTS "suggestedDelegateNote" text;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

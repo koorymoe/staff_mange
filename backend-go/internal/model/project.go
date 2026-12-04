@@ -89,6 +89,10 @@ type Project struct {
 	DelegatedByEmployeeID *string    `db:"delegatedByEmployeeId" json:"delegatedByEmployeeId"`
 	DelegatedAt           *time.Time `db:"delegatedAt" json:"delegatedAt"`
 	DelegatedToName       *string    `db:"delegatedToName" json:"delegatedToName"`
+	// (12-04 بلاغ #67) اقتراح الي أضاف المشروع — اقتراح بس، التوجيه للإدارة
+	SuggestedDelegateID   *string `db:"suggestedDelegateId" json:"suggestedDelegateId"`
+	SuggestedDelegateNote *string `db:"suggestedDelegateNote" json:"suggestedDelegateNote"`
+	SuggestedDelegateName *string `db:"suggestedDelegateName" json:"suggestedDelegateName"`
 
 	// (ع 10-16) رقابة المشرف: شوكت تواصل ويا الزبون (قبل عرض السعر)
 	CustomerContactedAt   *time.Time `db:"customerContactedAt" json:"customerContactedAt"`
@@ -156,6 +160,9 @@ type CreateProjectRequest struct {
 	BookingID             *string  `json:"bookingId"`
 	ResponsibleEmployeeID *string  `json:"responsibleEmployeeId"`
 	SurveyorEmployeeID    *string  `json:"surveyorEmployeeId"`
+	// (12-04 بلاغ #67) «اقتراح بالشخص الي اريد يتوجّه له المشروع» — اختياري
+	SuggestedDelegateID   *string `json:"suggestedDelegateId"`
+	SuggestedDelegateNote *string `json:"suggestedDelegateNote"`
 }
 
 type UpdateProjectRequest struct {
