@@ -90,6 +90,48 @@ func Mount(rt *core.Router, s *Service) {
 			reply(w, s.Reassign(r.Context(), actor(r), r.PathValue("id"), in.To, in.Reason), 200, ok)
 		}
 	})
+	// ── ٩ متابعة ما بعد الحجز، الصيانة الوقائية، حجز الشكوى ──
+	rt.Handle("GET /api/v1/quality/followups", ActView, func(w http.ResponseWriter, r *http.Request) {
+		list, err := s.Followups(r.Context(), actor(r), r.URL.Query().Get("status"), r.URL.Query().Get("mine") == "1")
+		reply(w, err, 200, list)
+	})
+	rt.Handle("POST /api/v1/quality/followups/{id}/act", ActHandle, func(w http.ResponseWriter, r *http.Request) {
+		var in FollowupIn
+		if decode(w, r, &in) {
+			c, err := s.Followup(r.Context(), actor(r), r.PathValue("id"), in)
+			reply(w, err, 200, map[string]string{"complaintId": c})
+		}
+	})
+	rt.Handle("POST /api/v1/quality/followups/{id}/assign", ActReassign, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			To     string `json:"to"`
+			Reason string `json:"reason"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.AssignFollowup(r.Context(), actor(r), r.PathValue("id"), in.To, in.Reason), 200, ok)
+		}
+	})
+	rt.Handle("GET /api/v1/quality/preventive", ActView, func(w http.ResponseWriter, r *http.Request) {
+		list, err := s.Preventive(r.Context())
+		reply(w, err, 200, list)
+	})
+	rt.Handle("POST /api/v1/quality/preventive/{customer}/decide", ActHandle, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Decision string `json:"decision"`
+			Note     string `json:"note"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.DecidePreventive(r.Context(), actor(r), r.PathValue("customer"), in.Decision, in.Note), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/complaints/{id}/booking", ActHandle, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			BookingCode string `json:"bookingCode"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.LinkBooking(r.Context(), actor(r), r.PathValue("id"), in.BookingCode), 200, ok)
+		}
+	})
 	rt.Handle("GET /api/v1/quality/settings", ActSettings, func(w http.ResponseWriter, r *http.Request) {
 		st, err := s.Settings(r.Context())
 		reply(w, err, 200, st)

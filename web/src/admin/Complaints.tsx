@@ -61,7 +61,7 @@ export default function Complaints() {
 function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const s = useSession()
   const d = useLoad(() => api<Complaint>('/complaints/' + id), [id])
-  const staff = useLoad(() => (s.can('quality.handle') || s.can('quality.reassign') ? api<Opt[]>('/quality/staff') : Promise.resolve([])), [])
+  const staff = useLoad(() => (s.can('quality.handle') ? api<Opt[]>('/quality/staff') : Promise.resolve([])), [])
   const [emp, setEmp] = useState('')
   const run = async (p: Promise<unknown>, ok: string) => {
     try {
@@ -81,6 +81,10 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
     const note = await askInput(confirmed ? 'تأكيد إنها بسبب الموظف' : 'ربط الموظف (دليل)', 'الدليل')
     if (note) run(post('/complaints/' + id + '/employee', { employeeId: emp || d.data?.employeeId || '', confirmed, note }), 'انربط — دليل للتقييم بس، ما يخصم شي')
   }
+  const linkBooking = async () => {
+    const code = await askInput('حجز المعالجة', 'رقم الحجز (لنفس الزبون) — الشكوى تصير «قيد المعالجة»', 3)
+    if (code) run(post('/complaints/' + id + '/booking', { bookingCode: code }), 'انربط الحجز')
+  }
   const reassign = async (to: string) => {
     const reason = await askInput('تبديل المكلّف', 'السبب')
     if (reason) run(post('/complaints/' + id + '/assign', { to, reason }), 'تبدّل')
@@ -92,7 +96,7 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
       <ErrorBox error={d.error} />
       {!c ? !d.error && <Loading /> : (
         <div className="stack">
-          <div className="row"><StatusBadge c={c} />{c.category && <span className="badge">{c.category}</span>}{c.bookingRef && <span className="hint">حجز {c.bookingRef}</span>}</div>
+          <div className="row"><StatusBadge c={c} />{c.category && <span className="badge">{c.category}</span>}{c.bookingRef && <span className="hint">حجز {c.bookingRef}</span>}{c.fixBooking && <span className="badge primary">🔧 حجز المعالجة {c.fixBooking}</span>}</div>
           <div className="card" style={{ margin: 0 }}>{c.description}</div>
           <div className="grid2 hint">
             <div>الزبون: {c.customerCode} — {c.customerName}</div>
@@ -109,6 +113,7 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
               {c.status === 'handled' && <button className="btn sm primary" onClick={() => step('close', 'الزبون راضي — إغلاق')}>الزبون راضي — إغلاق</button>}
               {c.status === 'handled' && <button className="btn sm" onClick={() => step('reopen', 'الزبون مو راضي')}>الزبون مو راضي</button>}
               <button className="btn sm" onClick={() => step('note', 'ملاحظة')}>ملاحظة</button>
+              {!c.fixBooking && <button className="btn sm" onClick={linkBooking}>🔧 ربط حجز معالجة</button>}
               <button className="btn sm danger" onClick={() => step('no_answer', 'سدّها — الزبون ما يرد')}>سدّها — ما يرد</button>
             </div>
           )}

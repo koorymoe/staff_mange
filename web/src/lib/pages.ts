@@ -88,6 +88,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/system-map', label: 'خريطة النظام', icon: '🗺️', section: 'admin', order: 1, action: 'system.map' },
   { path: '/admin/customers', label: 'الزبائن', icon: '👥', section: 'admin', order: 30, action: 'customers.view' },
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
+  { path: '/admin/followups', label: 'متابعة الزبائن', icon: '📞', section: 'admin', order: 31.1, action: 'quality.view' },
   { path: '/admin/gps', label: 'الـGPS', icon: '📡', section: 'admin', order: 31.2, action: 'gps.manage' },
   { path: '/admin/gps-followup', label: 'متابعة الـGPS المنتهي', icon: '☎️', section: 'admin', order: 31.4, action: 'gps.followup' },
   { path: '/admin/gps-prices', label: 'أسعار الـGPS', icon: '🏷️', section: 'admin', order: 31.6, action: 'gps.prices' },

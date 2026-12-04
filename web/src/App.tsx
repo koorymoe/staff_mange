@@ -30,6 +30,7 @@ import LeaveSettings from './admin/LeaveSettings'
 import Remote from './admin/Remote'
 import Customers from './admin/Customers'
 import Complaints from './admin/Complaints'
+import Followups from './admin/Followups'
 import Gps, { GpsFollowup, GpsPrices, MyGps } from './admin/Gps'
 import Fleet, { MyTrips } from './admin/Fleet'
 import MyComplaints from './pages/MyComplaints'
@@ -88,6 +89,7 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/remote': Remote,
   '/admin/customers': Customers,
   '/admin/complaints': Complaints,
+  '/admin/followups': Followups,
   '/admin/gps': Gps,
   '/admin/gps-followup': GpsFollowup,
   '/admin/gps-prices': GpsPrices,

@@ -114,7 +114,8 @@ func (s *Service) pickAssignee(ctx context.Context, x q) (string, error) {
 	err = x.QueryRowContext(ctx, `SELECT e.account_id FROM org_effective_assignments($1) e
 		WHERE e.unit_id = $2
 		GROUP BY e.account_id
-		ORDER BY (SELECT count(*) FROM complaints c WHERE c.assignee_id = e.account_id AND c.status <> 'closed'), e.account_id LIMIT 1`, clock.Day(s.now()), unit).Scan(&id)
+		ORDER BY (SELECT count(*) FROM complaints c WHERE c.assignee_id = e.account_id AND c.status <> 'closed')
+			+ (SELECT count(*) FROM quality_followups f WHERE f.assignee_id = e.account_id AND f.status = 'pending'), e.account_id LIMIT 1`, clock.Day(s.now()), unit).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
 	}
@@ -155,13 +156,17 @@ func ownerID(ctx context.Context, x q) (string, error) {
 }
 
 func notify(ctx context.Context, x q, to []string, title, link, key string, high bool, by string) error {
+	return notifyCat(ctx, x, "complaint", to, title, link, key, high, by)
+}
+
+func notifyCat(ctx context.Context, x q, cat string, to []string, title, link, key string, high bool, by string) error {
 	seen := map[string]bool{}
 	for _, a := range to {
 		if a == "" || seen[a] {
 			continue
 		}
 		seen[a] = true
-		if err := notifications.Notify(ctx, x, notifications.New{AccountID: a, Category: "complaint", Title: title, Link: link, High: high, EventKey: key + ":" + a, CreatedBy: by}); err != nil {
+		if err := notifications.Notify(ctx, x, notifications.New{AccountID: a, Category: cat, Title: title, Link: link, High: high, EventKey: key + ":" + a, CreatedBy: by}); err != nil {
 			return err
 		}
 	}
@@ -205,6 +210,15 @@ func (s *Service) Report(ctx context.Context, by core.Actor, in ReportIn) (strin
 		return "", err
 	}
 	defer tx.Rollback()
+	id, err := s.report(ctx, tx, by, in, "")
+	if err != nil {
+		return "", err
+	}
+	return id, tx.Commit()
+}
+
+// report داخل معاملة — تستعمله المتابعة هم (الزبون عنده مشكلة ← شكوى بنفس اللحظة). pin = مكلّف مقرر (فاضي = التلقائي).
+func (s *Service) report(ctx context.Context, tx *sql.Tx, by core.Actor, in ReportIn, pin string) (string, error) {
 	if err := customers.Check(ctx, tx, in.CustomerID); err != nil {
 		return "", err
 	}
@@ -235,9 +249,11 @@ func (s *Service) Report(ctx context.Context, by core.Actor, in ReportIn) (strin
 	if vip {
 		resolve = now.Add(hours(st.VIPHours)) // ٦.٣
 	}
-	assignee, err := s.pickAssignee(ctx, tx)
-	if err != nil {
-		return "", err
+	assignee := pin
+	if assignee == "" {
+		if assignee, err = s.pickAssignee(ctx, tx); err != nil {
+			return "", err
+		}
 	}
 	nz := func(v string) any {
 		if v == "" {
@@ -256,7 +272,11 @@ func (s *Service) Report(ctx context.Context, by core.Actor, in ReportIn) (strin
 		return "", err
 	}
 	if assignee != "" {
-		if err := event(ctx, tx, id, "assigned", "", "تلقائي — الأقل حملاً بوحدة الجودة"); err != nil {
+		why := "تلقائي — الأقل حملاً بوحدة الجودة"
+		if pin != "" {
+			why = "من متابعة ما بعد الحجز — نفس اللي اتصل"
+		}
+		if err := event(ctx, tx, id, "assigned", "", why); err != nil {
 			return "", err
 		}
 	}
@@ -287,7 +307,7 @@ func (s *Service) Report(ctx context.Context, by core.Actor, in ReportIn) (strin
 	if err := notify(ctx, tx, to, label, "/admin/complaints?open="+id, "cmp:"+id, vip, by.ID); err != nil {
 		return "", err
 	}
-	return id, tx.Commit()
+	return id, nil
 }
 
 // ═══ المعالجة (المكلّف بس) ═══
@@ -470,6 +490,11 @@ func (s *Service) Reassign(ctx context.Context, by core.Actor, id, to, reason st
 
 // Sweep (٦.٥) المتأخر عن مهلته ينبلغ بيه رئيس الجودة والمكلّف — مرة وحدة لكل مهلة. يشتغل دوري من main.
 func (s *Service) Sweep(ctx context.Context) (int, error) {
+	made, lateN, err := s.followupSweep(ctx) // ٩ متابعة ما بعد الحجز
+	if err != nil {
+		return 0, err
+	}
+	n0 := made + lateN
 	now := s.now()
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -501,7 +526,7 @@ func (s *Service) Sweep(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	n := 0
+	n := n0
 	for _, l := range list {
 		for ev, on := range map[string]bool{"overdue_contact": l.contact, "overdue_resolve": l.resolve} {
 			if !on {
@@ -551,6 +576,7 @@ type Complaint struct {
 	CreatedAt         time.Time  `json:"createdAt"`
 	OverdueContact    bool       `json:"overdueContact"`
 	OverdueResolve    bool       `json:"overdueResolve"`
+	FixBooking        *string    `json:"fixBooking"` // ٩ حجز المعالجة
 	Events            []Event    `json:"events,omitempty"`
 }
 
@@ -563,8 +589,8 @@ type Event struct {
 
 const listCols = `SELECT c.id, c.code, c.customer_id, cu.code, cu.name, c.booking_ref, si.name_ar, c.description, c.vip, c.status,
 	c.assignee_id, aa.display_name, c.employee_id, ae.display_name, c.employee_confirmed, c.contact_due, c.resolve_due, c.first_contact_at,
-	c.closed_at, c.close_kind, ac.display_name, c.created_at
-	FROM complaints c JOIN customers cu ON cu.id = c.customer_id LEFT JOIN settings_items si ON si.id = c.category_id
+	c.closed_at, c.close_kind, ac.display_name, c.created_at, fb.code
+	FROM complaints c LEFT JOIN bookings fb ON fb.id = c.fix_booking_id JOIN customers cu ON cu.id = c.customer_id LEFT JOIN settings_items si ON si.id = c.category_id
 	LEFT JOIN accounts aa ON aa.id = c.assignee_id LEFT JOIN accounts ae ON ae.id = c.employee_id JOIN accounts ac ON ac.id = c.created_by`
 
 func (s *Service) list(ctx context.Context, where string, args ...any) ([]Complaint, error) {
@@ -579,7 +605,7 @@ func (s *Service) list(ctx context.Context, where string, args ...any) ([]Compla
 		var c Complaint
 		if err := rows.Scan(&c.ID, &c.Code, &c.CustomerID, &c.CustomerCode, &c.CustomerName, &c.BookingRef, &c.Category, &c.Description, &c.VIP, &c.Status,
 			&c.AssigneeID, &c.Assignee, &c.EmployeeID, &c.Employee, &c.EmployeeConfirmed, &c.ContactDue, &c.ResolveDue, &c.FirstContactAt,
-			&c.ClosedAt, &c.CloseKind, &c.CreatedBy, &c.CreatedAt); err != nil {
+			&c.ClosedAt, &c.CloseKind, &c.CreatedBy, &c.CreatedAt, &c.FixBooking); err != nil {
 			return nil, err
 		}
 		c.OverdueContact = c.Status == "new" && now.After(c.ContactDue)

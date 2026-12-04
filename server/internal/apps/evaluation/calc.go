@@ -381,6 +381,13 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 			return nil, "", err
 		}
 		return ratio(n, d), fmt.Sprintf("%.0f من %.0f شكوى (الفريق كله)", n, d), nil
+	case "customer_call": // ت٥١ (EVALUATION ٦٠) — الاتصال بالزبون خلال يوم من الإنجاز، على الفريق كله (مثل الشكاوى ت١٣)
+		n, d, err := c.one(ctx, `SELECT count(*) FILTER (WHERE first_call_at <= done_at + interval '24 hours'), count(*)
+			FROM quality_followups WHERE done_at >= $1 AND done_at < $2 AND (first_call_at IS NOT NULL OR done_at + interval '24 hours' <= $3)`, c.from, c.to, c.upto)
+		if err != nil {
+			return nil, "", err
+		}
+		return ratio(n, d), fmt.Sprintf("%.0f من %.0f حجز انتصل بزبونه خلال يوم (الفريق كله)", n, d), nil
 	case "requests": // ت١٤
 		n, d, err := c.one(ctx, `SELECT count(*) FILTER (WHERE priced_at <= created_at + interval '24 hours'), count(*) FROM material_requests
 			WHERE created_at >= $1 AND created_at < $2 AND (priced_at IS NOT NULL OR (created_at + interval '24 hours' <= $3 AND status NOT IN ('withdrawn','rejected')))`, c.from, c.to, c.upto)

@@ -27,5 +27,21 @@
 ## الواجهة
 «الشكاوى اللي سجلتها» `/me/complaints` (أي موظف) · «الشكاوى» `/admin/complaints` (القائمة والفلاتر، فتح الشكوى وخطواتها، التبديل، الإعدادات) · شارة «N مفتوحة» بالزبائن.
 
-## بعدين (⏸️ ويا الحجوزات)
-متابعة ما بعد الحجز، الرجعات (٣٠ يوم)، الصيانة الوقائية، وحجز الشكوى.
+## المرحلة ب (قواعد الزبائن ٩ — 12-04، ت٥١–ت٥٣)
+| القاعدة | شلون |
+|---|---|
+| متابعة ما بعد الحجز | `quality_followups` وحدة لكل حجز منجز **من يوم التشغيل** (`followup_since`)، بلا اللي بالمشاريع. `Sweep` يخلقها ويكلّف الأقل حملاً (شكاوى + متابعات)، والمتأخر عن `followup_hours` ينبلغ مرة. النتيجة للمكلّف (أو أي واحد من الجودة إذا بلا مكلّف): `ok` · `problem` (شكوى بنفس المعاملة على نفس المتصل، `booking_ref` = رقم الحجز) · `no_answer` (٣ وتتسكّر). المحسومة ما تتغير (trigger) |
+| بند التقييم `customer_call` | `evaluation/calc.go`: أول اتصال ≤ 24 ساعة من الإنجاز ÷ المتابعات (الفريق كله) |
+| الصيانة الوقائية | `Preventive`: آخر شغل ٦ أشهر–٣ سنين أو شكوتين بسنة، بلا حجز مفتوح، بالعائلة المدموجة. القرار (`quality_preventive_decisions`، يُضاف بس) يخفي ١٨٠/١٨٠/٧/٣٠ يوم |
+| حجز الشكوى | `complaints.fix_booking_id`: حجز نفس الزبون ومو ملغي ← «قيد المعالجة» |
+
+| الفعل | المسار |
+|---|---|
+| `quality.view` | `GET /api/v1/quality/followups?status=pending|done&mine=1` · `GET /api/v1/quality/preventive` |
+| `quality.handle` | `POST /api/v1/quality/followups/{id}/act` `{result: ok|problem|no_answer, note, categoryId}` · `POST /api/v1/quality/preventive/{customer}/decide` · `POST /api/v1/complaints/{id}/booking` |
+| `quality.reassign` | `POST /api/v1/quality/followups/{id}/assign` |
+
+الواجهة: «متابعة الزبائن» `/admin/followups` (بانتظار الاتصال، المحسومة، الصيانة الوقائية) · «🔧 ربط حجز معالجة» بالشكوى.
+
+## بعدين
+الرجعات (٣٠ يوم) انبنت بالحجوزات (٢.٨).
