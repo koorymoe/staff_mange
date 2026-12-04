@@ -178,6 +178,7 @@ func mount(rt *core.Router, app *App) {
 	training.Mount(rt, app.Training)
 	ideas.Mount(rt, app.Ideas)
 	devplans.Mount(rt, app.DevPlans)
+	audit.Mount(rt, app.Accounts.DB) // شاشة التدقيق (PLAN ٩أ)
 	employment.Mount(rt, app.Employment)
 	repairs.Mount(rt, app.Repairs)
 	letters.Mount(rt, app.Letters)

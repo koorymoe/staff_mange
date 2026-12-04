@@ -57,6 +57,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/position-roles', label: 'صلاحيات المناصب', icon: '🔗', section: 'admin', order: 40, action: 'authz.inspect' },
   { path: '/admin/grants', label: 'الاستثناءات', icon: '⚠️', section: 'admin', order: 50, action: 'authz.inspect' },
   { path: '/admin/preview', label: 'معاينة صلاحيات موظف', icon: '🔍', section: 'admin', order: 60, action: 'authz.inspect' },
+  { path: '/admin/audit', label: 'سجل التدقيق', icon: '🔎', section: 'admin', order: 65, action: 'audit.view' },
   { path: '/admin/localities', label: 'المناطق', icon: '🗺️', section: 'admin', order: 70, action: 'geo.manage_localities' },
   { path: '/admin/settings', label: 'القوائم المرجعية', icon: '⚙️', section: 'admin', order: 80, action: 'settings.manage' },
   { path: '/admin/approvals', label: 'حدود القرار', icon: '⚖️', section: 'admin', order: 85, action: 'workflow.manage_limits' },

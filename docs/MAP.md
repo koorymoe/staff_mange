@@ -16,7 +16,7 @@
 | [accounts](#accounts) | الحسابات والدخول | `server/internal/apps/accounts/` | 2 | 10 | 2 |
 | [announcements](#announcements) | الإعلانات: الإدارة تنشر للكل أو لوحدة بانتهاء، والمهم يحتاج «قريت» وتشوف منو قرا | `server/internal/apps/announcements/` | 2 | 2 | 1 |
 | [attendance](#attendance) | الدوام: الجداول، العطل الرسمية، الحضور، وحساب اليوم والشهر | `server/internal/apps/attendance/` | 5 | 6 | 3 |
-| [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 0 | 0 |
+| [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 1 | 1 |
 | [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 4 | 3 | 5 |
 | [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 11 | 9 | 4 |
 | [contracts](#contracts) | عقود الصيانة الدورية | `server/internal/apps/contracts/` | 2 | 2 | 1 |
@@ -113,6 +113,14 @@
 ## audit
 - **المجلد:** `server/internal/apps/audit/` — القواعد بـ`README.md`
 - **الجداول:** `audit_log`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `audit.view` | يشوف سجل التدقيق (منو سوى شنو وإمتى وعلى أي سجل، والمرفوض) — بلا سطور الرواتب وأفعال المالك | منحة الشركة كلها | `GET /api/v1/audit` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| سجل التدقيق | `/admin/audit` | `audit.view` | `web/src/admin/Audit.tsx` |
 
 ## authz
 - **المجلد:** `server/internal/apps/authz/` — القواعد بـ`README.md`
