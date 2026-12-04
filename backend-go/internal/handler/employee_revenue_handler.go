@@ -77,7 +77,64 @@ func (h *EmployeeRevenueHandler) List(w http.ResponseWriter, r *http.Request) {
 			rows = alignRevenue(rows, rev)
 		}
 	}
+	// (12-04 بلاغ #70) «داخل الشركة» = قيمة الشغل لأقسام الشركة (تقدير من فاتورة «شغل داخل
+	// الشركة») — چان صفر دايماً لأن الإيراد يستثني الحجز الداخلي (قرار (ع) 10-06: الإيراد فلوس
+	// حقيقية). فينحسب بروحه وينعرض بعموده، **وما يدخل بالمجموع** (المجموع = نفس رقم التقييم).
+	internal := []internalShare{}
+	if err := h.db.Select(&internal, `
+		WITH ib AS (
+			SELECT b.id, `+repository.InternalWorkAmountSQL("b")+` AS amount
+			FROM "Booking" b
+			WHERE `+repository.InternalWorkBookingSQL("b")+`
+			  AND company_period(baghdad_date(b."completedAt")) = $1
+		), share AS (
+			SELECT ce.eid, ib.amount / COUNT(*) OVER (PARTITION BY ib.id) AS part
+			FROM ib CROSS JOIN LATERAL booking_crew_ids(ib.id) ce(eid)
+		)
+		SELECT e.id AS "employeeId", e.name, COALESCE(SUM(s.part), 0)::float8 AS amount, COUNT(*)::int AS bookings
+		FROM share s JOIN "Employee" e ON e.id = s.eid
+		WHERE e.role::text NOT IN ('ADMIN', 'OWNER')
+		GROUP BY e.id, e.name`, month); err != nil {
+		WriteError(w, http.StatusInternalServerError, "تعذر جلب الوارد")
+		return
+	}
+	rows = mergeInternal(rows, internal)
 	WriteJSON(w, http.StatusOK, map[string]any{"month": month, "rows": rows})
+}
+
+type internalShare struct {
+	EmployeeID string  `db:"employeeId"`
+	Name       string  `db:"name"`
+	Amount     float64 `db:"amount"`
+	Bookings   int     `db:"bookings"`
+}
+
+// mergeInternal يحط قيمة الشغل الداخلي بعمود «داخل الشركة» — **بلا ما يغيّر المجموع**
+// (فلوس حقيقية بس). الي ما عنده غير شغل داخلي يطلع بالقائمة هم، ومجموعه صفر.
+func mergeInternal(rows []EmployeeRevenueRow, internal []internalShare) []EmployeeRevenueRow {
+	at := map[string]int{}
+	for i, r := range rows {
+		at[r.EmployeeID] = i
+	}
+	for _, x := range internal {
+		amt := math.Round(x.Amount)
+		if amt <= 0 && x.Bookings == 0 {
+			continue
+		}
+		if i, ok := at[x.EmployeeID]; ok {
+			rows[i].InHouse += amt
+			rows[i].Bookings += x.Bookings
+			continue
+		}
+		rows = append(rows, EmployeeRevenueRow{EmployeeID: x.EmployeeID, Name: x.Name, InHouse: amt, Bookings: x.Bookings})
+	}
+	sort.SliceStable(rows, func(i, j int) bool {
+		if rows[i].Total != rows[j].Total {
+			return rows[i].Total > rows[j].Total
+		}
+		return rows[i].InHouse > rows[j].InHouse
+	})
+	return rows
 }
 
 // alignRevenue يخلي مجموع كل موظف = فلوسه الرسمية (WORK + GPS)، ويوزّعها على أقسامه بنفس نسبها.

@@ -42,7 +42,7 @@ func (r *InternalWorksRepository) Monthly(month string) (*model.InternalWorksRep
 		SELECT
 			COUNT(*) FILTER (WHERE b."workLocation" = 'IN_HOUSE')                AS "inHouseCount",
 			COUNT(*) FILTER (WHERE b."workLocation" <> 'IN_HOUSE')               AS "onSiteCount",
-			COALESCE(SUM((COALESCE(b."amountCollected", 0) + COALESCE((SELECT SUM(li."netTotal") FROM "LeaderInvoice" li WHERE li."bookingId" = b.id AND li."revokedAt" IS NULL AND li.systems::text LIKE '%شغل داخل الشركة%'), 0))) FILTER (WHERE b."workLocation" = 'IN_HOUSE'), 0) AS "inHouseAmount"
+			COALESCE(SUM(`+InternalWorkAmountSQL("b")+`) FILTER (WHERE b."workLocation" = 'IN_HOUSE'), 0) AS "inHouseAmount"
 		FROM "Booking" b
 		WHERE b.status = 'COMPLETED' AND `+BookingCountableSQL("b")+`
 		  AND company_period(baghdad_date(b."completedAt")) = $1
@@ -54,7 +54,7 @@ func (r *InternalWorksRepository) Monthly(month string) (*model.InternalWorksRep
 	if err := r.db.Select(&rep.Services, `
 		SELECT COALESCE(s.name, 'بلا خدمة') AS name,
 		       COUNT(*) AS count,
-		       COALESCE(SUM((COALESCE(b."amountCollected", 0) + COALESCE((SELECT SUM(li."netTotal") FROM "LeaderInvoice" li WHERE li."bookingId" = b.id AND li."revokedAt" IS NULL AND li.systems::text LIKE '%شغل داخل الشركة%'), 0))), 0) AS amount
+		       COALESCE(SUM(`+InternalWorkAmountSQL("b")+`), 0) AS amount
 		FROM "Booking" b
 		LEFT JOIN "Service" s ON s.id = b."serviceId"
 		WHERE b.status = 'COMPLETED' AND `+BookingCountableSQL("b")+`
@@ -84,7 +84,7 @@ func (r *InternalWorksRepository) Monthly(month string) (*model.InternalWorksRep
 	// تفاصيل الأعمال نفسها — بلا معلومات الزبون، الإحصائية ما تحتاجها
 	if err := r.db.Select(&rep.Works, `
 		SELECT b.code, b."completedAt", COALESCE(s.name, '—') AS "serviceName",
-		       (COALESCE(b."amountCollected", 0) + COALESCE((SELECT SUM(li."netTotal") FROM "LeaderInvoice" li WHERE li."bookingId" = b.id AND li."revokedAt" IS NULL AND li.systems::text LIKE '%شغل داخل الشركة%'), 0)) AS amount
+		       `+InternalWorkAmountSQL("b")+` AS amount
 		FROM "Booking" b
 		LEFT JOIN "Service" s ON s.id = b."serviceId"
 		WHERE b.status = 'COMPLETED' AND `+BookingCountableSQL("b")+`

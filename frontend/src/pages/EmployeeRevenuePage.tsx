@@ -24,7 +24,13 @@ export default function EmployeeRevenuePage() {
   const rows = cur?.rows ?? null
   const err = cur?.err ?? ''
   const sum = useMemo(() => (rows ?? []).reduce((a, r) => ({ inHouse: a.inHouse + r.inHouse, onSite: a.onSite + r.onSite, maintenance: a.maintenance + r.maintenance, total: a.total + r.total }), { inHouse: 0, onSite: 0, maintenance: 0, total: 0 }), [rows])
-  const last = rows && rows.length > 1 ? rows.length - 1 : -1
+  // (12-04 بلاغ #70) «الأقل» من الي جابوا فلوس — الي شغله داخلي بس (مجموعه صفر) ما ينوصم «الأقل»
+  const last = useMemo(() => {
+    if (!rows) return -1
+    let i = rows.length - 1
+    while (i >= 0 && rows[i].total <= 0) i--
+    return i > 0 ? i : -1
+  }, [rows])
 
   return (
     <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm" data-testid="employee-revenue">
@@ -37,11 +43,11 @@ export default function EmployeeRevenuePage() {
         : rows.length === 0 ? <p className="text-sm text-slate-500">ماكو وارد مسجّل بهذا الشهر.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['#', 'الموظف', 'داخل الشركة', 'خارج الشركة', 'الصيانة', 'المجموع', 'حجوزات'].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['#', 'الموظف', 'داخل الشركة (تقدير)', 'خارج الشركة', 'الصيانة', 'المجموع', 'حجوزات'].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
             <tbody className="divide-y">
               {rows.map((r, i) => (
                 <tr key={r.employeeId} className={`text-center ${i === last ? 'bg-rose-50' : ''}`}>
-                  <td className="p-2 font-bold text-slate-500">{i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td>
+                  <td className="p-2 font-bold text-slate-500">{i < 3 && r.total > 0 ? ['🥇', '🥈', '🥉'][i] : i + 1}</td>
                   <td className="p-2 text-start font-bold">{r.name}{i === last && <small className="ms-1 text-xs font-normal text-rose-700">(الأقل)</small>}</td>
                   <td dir="ltr">{iqd(r.inHouse)}</td>
                   <td dir="ltr">{iqd(r.onSite)}</td>
@@ -58,7 +64,7 @@ export default function EmployeeRevenuePage() {
           </table>
         </div>
       )}
-      <p className="text-xs text-slate-400">الوارد = فلوس الحجوزات المنجزة بالشهر (المستلم + العربون). الحجز الي طلعوله أكثر من موظف تنقسم فلوسه عليهم بالتساوي. الصيانة = حجوزات نوعها صيانة؛ داخل الشركة = الزبون جاب الجهاز.</p>
+      <p className="text-xs text-slate-400">الوارد = فلوس الحجوزات المنجزة بالشهر (المستلم + العربون). الحجز الي طلعوله أكثر من موظف تنقسم فلوسه عليهم بالتساوي. الصيانة = حجوزات نوعها صيانة. داخل الشركة = شغل لأقسام الشركة نفسها — مبلغ تقديري من فاتورة «شغل داخل الشركة»، ما بيه فلوس زبون فما يدخل بالمجموع (المجموع = نفس رقم التقييم).</p>
     </section>
   )
 }
