@@ -20,7 +20,7 @@
 | [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 11 | 9 | 4 |
 | [contracts](#contracts) | عقود الصيانة الدورية | `server/internal/apps/contracts/` | 2 | 2 | 1 |
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
-| [design](#design) | صيت التصاميم: تصاميم المشروع بالتخصصات، مصمم وموعد لكل تخصص، يرفع ويرسل، ورئيس التصميم يعتمد أو يرجّع | `server/internal/apps/design/` | 3 | 3 | 6 |
+| [design](#design) | صيت التصاميم: تصاميم المشروع بالتخصصات، مصمم وموعد لكل تخصص، يرفع ويرسل، ورئيس التصميم يعتمد أو يرجّع | `server/internal/apps/design/` | 3 | 3 | 3 |
 | [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
 | [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 11 |
@@ -172,9 +172,6 @@
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | تصاميمي | `/me/designs` | `design.work` | `web/src/admin/Design.tsx` |
-| تصاميمي | `/me/designs` | `design.work` | `web/src/admin/Design.tsx` |
-| صيت التصاميم | `/admin/design` | `design.manage` | `web/src/admin/Design.tsx` |
-| مراجعة التصاميم | `/admin/design-review` | `design.review` | `web/src/admin/Design.tsx` |
 | صيت التصاميم | `/admin/design` | `design.manage` | `web/src/admin/Design.tsx` |
 | مراجعة التصاميم | `/admin/design-review` | `design.review` | `web/src/admin/Design.tsx` |
 
