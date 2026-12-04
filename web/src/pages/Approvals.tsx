@@ -98,6 +98,7 @@ function Card({ r, children }: { r: Req; children?: React.ReactNode }) {
 // موافقاتي — «بانتظار قراري» (الكرسي اللي ماسكه اليوم هو الصلاحية) و«طلباتي».
 export default function Approvals() {
   const [tab, setTab] = useState<'tasks' | 'mine'>('tasks')
+  const [opened] = useState(() => Date.now()) // وقت فتح الصفحة — «ذكّر المدير» بعد يومين من الطلب
   const tasks = useLoad(() => api<Req[]>('/me/approvals/tasks'), [])
   const mine = useLoad(() => api<Req[]>('/me/approvals/requests'), [])
   const act = async (p: Promise<unknown>, ok: string) => {
@@ -123,6 +124,7 @@ export default function Approvals() {
     }
     act(post('/me/approvals/tasks/' + r.id + '/decide', { decision, note }), decision === 'approve' && r.pathStep && r.pathSteps && r.pathStep < r.pathSteps ? 'وافقت — الطلب كمل للخطوة الجاية' : { approve: 'انقبل', reject: 'انرفض', raise: 'انرفع', return: 'رجع للخطوة اللي قبل' }[decision])
   }
+  const remind = (r: Req) => act(post('/me/approvals/requests/' + r.id + '/remind', {}), 'وصل التذكير للي الطلب عنده')
   const withdraw = async (r: Req) => {
     if (await askConfirm('تسحب طلب «' + r.title + '»؟', { danger: true, ok: 'سحب' })) act(post('/me/approvals/requests/' + r.id + '/withdraw', {}), 'انسحب')
   }
@@ -152,7 +154,10 @@ export default function Approvals() {
                   {r.pathStep !== undefined && r.pathStep > 1 && r.pathSteps !== undefined && r.pathStep <= r.pathSteps && <button className="btn" onClick={() => decide(r, 'return')}>↩ إرجاع</button>}
                 </>
               ) : r.status === 'pending' ? (
-                <button className="btn" onClick={() => withdraw(r)}>سحب الطلب</button>
+                <>
+                  {opened - new Date(r.createdAt).getTime() >= 48 * 3600e3 && <button className="btn" onClick={() => remind(r)}>🔔 ذكّر المدير</button>}
+                  <button className="btn" onClick={() => withdraw(r)}>سحب الطلب</button>
+                </>
               ) : null}
             </Card>
           ))}

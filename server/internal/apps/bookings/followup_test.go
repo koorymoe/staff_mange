@@ -179,6 +179,19 @@ func TestBookingsPhaseC(t *testing.T) {
 		t.Error("TestRule_7_3_DB: تسكير بالتلفون لحجز مو مرحّل مشى")
 	}
 
+	// ── ١.٤ «مرحّل لإدارة أخرى»: المرحّل للمشاريع بقائمته ──
+	b7 := book()
+	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+b7+"/transfer", map[string]any{"to": "projects", "reason": "منظومة كاميرات كاملة لمعمل"})
+	pl := e.Must(omarTok, 200, "GET", "/api/v1/bookings/follow/projects", nil)["list"].([]any)
+	if len(pl) != 1 || pl[0].(map[string]any)["id"] != b7 || pl[0].(map[string]any)["reason"] != "منظومة كاميرات كاملة لمعمل" {
+		t.Errorf("TestRule_1_4_TransferredToProjects: %v", pl)
+	}
+	for _, x := range e.Must(omarTok, 200, "GET", "/api/v1/bookings/follow/late", nil)["list"].([]any) {
+		if x.(map[string]any)["id"] == b7 {
+			t.Error("المرحّل للمشاريع ما يطلع بقوائم الحجوزات الثانية")
+		}
+	}
+
 	// ── ٧.٥ «رتّب مسار اليوم»: من الشركة بالأقرب ──
 	e.Expect(omarTok, 400, "PUT", "/api/v1/bookings/settings", map[string]any{"companyLat": 33.3}, "موقع ناقص")
 	e.Must(omarTok, 200, "PUT", "/api/v1/bookings/settings", map[string]any{"companyLat": 33.30, "companyLng": 44.40})

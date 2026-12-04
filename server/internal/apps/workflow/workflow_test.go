@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"sync"
 	"testing"
+	"time"
 
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/workflow"
@@ -200,6 +201,24 @@ func TestApprovalChain(t *testing.T) {
 	if status(r4) != "withdrawn" || outcome(r4) != workflow.Withdrawn {
 		t.Error("السحب ما وصل")
 	}
+
+	// ── 3.1) «🔔 ذكّر المدير»: بعد يومين، مرة باليوم، صاحبه بس ──
+	rRem := mustOpen(actor(omar), "bRem", cam, "خصم حجز للتذكير", 10)
+	reminded := func() int {
+		var n int
+		e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND event_key LIKE 'wf-remind:%'`, ali).Scan(&n)
+		return n
+	}
+	e.Expect(omarTok, 400, "POST", "/api/v1/me/approvals/requests/"+rRem+"/remind", nil, "TestRemind_After48h")
+	wf.Now = func() time.Time { return time.Now().Add(49 * time.Hour) }
+	e.Expect(nourTok, 404, "POST", "/api/v1/me/approvals/requests/"+rRem+"/remind", nil, "TestRemind_OwnerOfRequestOnly")
+	e.Must(omarTok, 200, "POST", "/api/v1/me/approvals/requests/"+rRem+"/remind", nil)
+	if reminded() != 1 {
+		t.Errorf("TestRemind_ApproverNotified: %d", reminded())
+	}
+	e.Expect(omarTok, 400, "POST", "/api/v1/me/approvals/requests/"+rRem+"/remind", nil, "TestRemind_OncePerDay")
+	e.Expect(omarTok, 404, "POST", "/api/v1/me/approvals/requests/"+r4+"/remind", nil, "TestRemind_PendingOnly")
+	wf.Now = time.Now
 
 	// ── 4) حدود القرار: مرجع (يوافق فوگه وينسجل) ثم إجباري (يصعد تلقائياً) ──
 	e.Expect(aliTok, 404, "POST", "/api/v1/workflow/limits", map[string]any{}, "علي يحط حدود")

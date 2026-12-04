@@ -123,6 +123,14 @@ var lists = map[string]struct {
 		resp:   `(SELECT a.display_name FROM booking_events e JOIN accounts a ON a.id = e.by_id WHERE e.booking_id = b.id AND e.kind = 'transfer' ORDER BY e.id DESC LIMIT 1)`,
 		order:  `since`,
 	},
+	// ١.٤ «↗️ مرحّل لإدارة أخرى» — المرحّل للمشاريع (فتح المشروع نفسه بقائمة الاستلام بتطبيق المشاريع)
+	"projects": {
+		where:  `b.holder = 'projects' AND b.status NOT IN ('cancelled','closed')`,
+		reason: `(SELECT e.reason FROM booking_events e WHERE e.booking_id = b.id AND e.kind = 'transfer' ORDER BY e.id DESC LIMIT 1)`,
+		since:  `(SELECT e.at FROM booking_events e WHERE e.booking_id = b.id AND e.kind = 'transfer' ORDER BY e.id DESC LIMIT 1)`,
+		resp:   `(SELECT a.display_name FROM booking_events e JOIN accounts a ON a.id = e.by_id WHERE e.booking_id = b.id AND e.kind = 'transfer' ORDER BY e.id DESC LIMIT 1)`,
+		order:  `since`,
+	},
 	// ٧.٢ لوحة وقت الالتزام: المفتوح اللي قرب أو فات
 	"sla": {
 		where:  `b.status IN ('new','waiting','confirmed','in_progress') AND ` + slaDue + ` < now() + make_interval(hours => ` + fmt.Sprint(SLAWarnHours) + `)`,
@@ -133,7 +141,7 @@ var lists = map[string]struct {
 	},
 }
 
-// Follow قائمة متابعة: late · paperwork · waiting · technicians · sla.
+// Follow قائمة متابعة: late · paperwork · waiting · technicians · projects · sla.
 func (s *Service) Follow(ctx context.Context, list string) ([]FollowRow, error) {
 	l, ok := lists[list]
 	if !ok {
@@ -141,7 +149,11 @@ func (s *Service) Follow(ctx context.Context, list string) ([]FollowRow, error) 
 	}
 	cols := strings.Replace(listSQL, "SELECT b.id,", "SELECT "+l.reason+", "+l.since+" AS since, "+l.resp+", "+
 		"(SELECT count(*) FROM booking_events e WHERE e.booking_id = b.id AND e.to_status = 'waiting'), "+slaDue+", b.id,", 1)
-	rows, err := s.DB.QueryContext(ctx, cols+`WHERE (`+l.where+`) AND b.holder <> 'projects' AND $1::date IS NOT NULL ORDER BY `+l.order+` NULLS LAST LIMIT 300`, s.today())
+	notProjects := ` AND b.holder <> 'projects'`
+	if list == "projects" {
+		notProjects = ""
+	}
+	rows, err := s.DB.QueryContext(ctx, cols+`WHERE (`+l.where+`)`+notProjects+` AND $1::date IS NOT NULL ORDER BY `+l.order+` NULLS LAST LIMIT 300`, s.today())
 	if err != nil {
 		return nil, err
 	}

@@ -26,6 +26,13 @@ func Mount(rt *core.Router, s *Service) {
 		list, err := s.Mine(r.Context(), actor(r).ID)
 		reply(w, err, 200, list)
 	})
+	rt.Handle("POST /api/v1/me/approvals/requests/{id}/remind", ActMine, func(w http.ResponseWriter, r *http.Request) {
+		if err := s.Remind(r.Context(), core.ActorFrom(r.Context()), r.PathValue("id")); err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		httpx.JSON(w, 200, map[string]bool{"ok": true})
+	})
 	rt.Handle("POST /api/v1/me/approvals/requests/{id}/withdraw", ActMine, func(w http.ResponseWriter, r *http.Request) {
 		var in noteIn
 		if err := httpx.Decode(r, &in); err != nil {

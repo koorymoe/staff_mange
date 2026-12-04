@@ -622,6 +622,10 @@ type Filter struct {
 	Mine     bool
 	Customer string
 	Text     string
+	// مراجعة OUTPUTS: «فلاتر الشكاوى: نوع المشكلة، الموظف المسبّب، التاريخ»
+	Category string
+	Employee string
+	From, To string // YYYY-MM-DD بتوقيت بغداد (تاريخ التسجيل)
 }
 
 func (s *Service) List(ctx context.Context, by core.Actor, f Filter) ([]Complaint, error) {
@@ -655,6 +659,22 @@ func (s *Service) List(ctx context.Context, by core.Actor, f Filter) ([]Complain
 		}
 		args = append(args, pq.Array(fam))
 		where = append(where, "c.customer_id::text = ANY($"+strconv.Itoa(len(args))+")")
+	}
+	if f.Category != "" {
+		add("c.category_id::text = $?", f.Category)
+	}
+	if f.Employee != "" {
+		add("c.employee_id::text = $?", f.Employee)
+	}
+	for _, d := range []struct{ v, op string }{{f.From, ">="}, {f.To, "<="}} {
+		if d.v == "" {
+			continue
+		}
+		day, err := clock.ParseDay(d.v)
+		if err != nil {
+			return nil, uerr{Msg: "التاريخ بصيغة 2026-12-04"}
+		}
+		add("(c.created_at AT TIME ZONE 'Asia/Baghdad')::date "+d.op+" $?::date", clock.Format(day))
 	}
 	if t := strings.TrimSpace(f.Text); t != "" {
 		add("(c.code ILIKE '%' || $? || '%' OR cu.name ILIKE '%' || $? || '%' OR cu.phone LIKE '%' || $? || '%')", t)
@@ -752,6 +772,19 @@ func (s *Service) FindCustomer(ctx context.Context, text string) ([]Option, erro
 	return s.options(ctx, `SELECT id, code || ' — ' || name || ' (…' || right(phone, 4) || ')' FROM customers
 		WHERE merged_into IS NULL AND active AND (name ILIKE '%' || $1 || '%' OR code ILIKE '%' || $1 || '%' OR ($2 <> '' AND (phone = $2 OR phone2 = $2)))
 		ORDER BY name LIMIT 10`, text, ph)
+}
+
+// FilterOptions لفلاتر صفحة الشكاوى: أنواع المشاكل، والموظفين اللي انربطوا بشكوى فعلاً (مو كل الموظفين).
+func (s *Service) FilterOptions(ctx context.Context) (map[string][]Option, error) {
+	cats, err := s.options(ctx, `SELECT id, name_ar FROM settings_items WHERE kind = 'complaint_types' ORDER BY sort_order, name_ar`)
+	if err != nil {
+		return nil, err
+	}
+	emps, err := s.options(ctx, `SELECT a.id, a.display_name FROM accounts a WHERE a.id IN (SELECT employee_id FROM complaints WHERE employee_id IS NOT NULL) ORDER BY a.display_name`)
+	if err != nil {
+		return nil, err
+	}
+	return map[string][]Option{"categories": cats, "employees": emps}, nil
 }
 
 // Staff الموظفين الفعالين (لربط الموظف المسبّب).

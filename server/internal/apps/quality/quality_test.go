@@ -180,6 +180,27 @@ func TestComplaints(t *testing.T) {
 		t.Error("التبديل")
 	}
 
+	// ── فلاتر: نوع المشكلة، الموظف المسبّب، التاريخ ──
+	count := func(qs string) int {
+		return len(e.Must(hanaTok, 200, "GET", "/api/v1/complaints?status="+qs, nil)["list"].([]any))
+	}
+	var byCat, byEmp, total int
+	e.DB.QueryRow(`SELECT count(*) FILTER (WHERE category_id = $1), count(*) FILTER (WHERE employee_id = $2), count(*) FROM complaints`, cat, omar).Scan(&byCat, &byEmp, &total)
+	if got := count("&category=" + cat); got != byCat || byCat == 0 || byCat == total {
+		t.Errorf("TestFilter_Category: %d ≠ %d (من %d)", got, byCat, total)
+	}
+	if got := count("&employee=" + omar); got != byEmp || byEmp == 0 {
+		t.Errorf("TestFilter_Employee: %d ≠ %d", got, byEmp)
+	}
+	if count("&from="+apptest.Day(1)) != 0 || count("&from="+apptest.Day(0)+"&to="+apptest.Day(0)) != total {
+		t.Error("TestFilter_DateRange (بتوقيت بغداد)")
+	}
+	e.Expect(hanaTok, 400, "GET", "/api/v1/complaints?from=أمس", nil, "تاريخ غلط")
+	opts := e.Must(hanaTok, 200, "GET", "/api/v1/complaints-filters", nil)
+	if len(opts["categories"].([]any)) == 0 || len(opts["employees"].([]any)) != 1 {
+		t.Errorf("TestFilter_Options: الموظفين المربوطين بشكوى بس — %v", opts["employees"])
+	}
+
 	// ── ٦.٥ المتأخر: يبين، وينبلغ مرة وحدة ──
 	now = now.Add(3 * time.Hour)
 	if l := e.Must(hanaTok, 200, "GET", "/api/v1/complaints?overdue=1", nil)["list"].([]any); len(l) < 2 {

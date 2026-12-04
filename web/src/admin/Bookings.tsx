@@ -5,6 +5,7 @@ import { useSession } from '../lib/session'
 import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime, today } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
+import { OpenBookingsWarning } from '../ui/CustomerBookings'
 import { FieldView, type FieldInfo } from '../ui/bookingField'
 
 type Ref = { id: string; code: string; status: string; at: string }
@@ -29,7 +30,7 @@ export type Lead = {
   notes: string | null; status: string; createdAt: string; customerId: string | null; customerName: string | null
 }
 // قواعد الحجوزات ١.٤ و٧: القوائم تنحسب من الحالة بمكان واحد
-const TABS: [string, string][] = [['', 'الكل'], ['late', 'المتأخرات'], ['sla', 'وقت الالتزام'], ['paperwork', 'الورق الناقص'], ['waiting', 'بانتظار الزبون'], ['technicians', 'عند التقنيين'], ['leads', 'طلبات البروشور']]
+const TABS: [string, string][] = [['', 'الكل'], ['late', 'المتأخرات'], ['sla', 'وقت الالتزام'], ['paperwork', 'الورق الناقص'], ['waiting', 'بانتظار الزبون'], ['technicians', 'عند التقنيين'], ['projects', '↗️ مرحّل للمشاريع'], ['leads', 'طلبات البروشور']]
 
 // قواعد الحجوزات ١.١: حالة وحدة — الألوان والأسماء بمكان واحد
 export const STATUS: Record<string, [string, string]> = {
@@ -140,7 +141,10 @@ function NewBooking({ onClose, onDone, lead }: { onClose: () => void; onDone: (i
           <div className="hint">اتصل بالزبون، وإذا جديد ضيفه من «الزبائن» باسمه الرباعي، وبعدين اختاره هنا.</div></div>}
         <ErrorBox error={kinds.error ?? svcs.error} />
         {cust ? (
-          <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button></div>
+          <>
+            <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button></div>
+            <OpenBookingsWarning customerId={cust.id} />
+          </>
         ) : (
           <Field label="الزبون" hint="بحث بالاسم أو الهاتف أو الكود — الزبون الجديد ينضاف من صفحة الزبائن">
             <input className="input" value={cq} onChange={(e) => setCq(e.target.value)} autoFocus />
@@ -213,7 +217,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
       <ErrorBox error={d.error} />
       {!b ? <Loading /> : (
         <div className="stack">
-          <div className="row">{badge(b.status)}{b.holder === 'technicians' && <span className="badge primary">عند التقنيين</span>}{b.urgent && <span className="badge danger">مستعجل</span>}{b.pendingRequest && <span className="badge warn">{b.pendingRequest === 'postpone' ? 'تأجيل' : '«مكرر»'} بانتظار الموافقة</span>}</div>
+          <div className="row">{badge(b.status)}{b.holder === 'technicians' && <span className="badge primary">عند التقنيين</span>}{b.holder === 'projects' && <span className="badge primary">مرحّل للمشاريع</span>}{b.urgent && <span className="badge danger">مستعجل</span>}{b.pendingRequest && <span className="badge warn">{b.pendingRequest === 'postpone' ? 'تأجيل' : '«مكرر»'} بانتظار الموافقة</span>}</div>
           <div>
             <b>{b.customer}</b> ({b.customerCode}) <span dir="ltr">{b.phone}</span>
             <div className="hint">{b.kind} · {b.address || 'بلا عنوان'}{b.deviceCount ? ' · ' + b.deviceCount + ' جهاز، ' + b.vehicleType : ''}</div>

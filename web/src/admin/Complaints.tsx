@@ -15,8 +15,10 @@ type Settings = { unitId: string | null; unitName: string | null; contactHours: 
 export default function Complaints() {
   const s = useSession()
   const [params, setParams] = useSearchParams()
-  const [f, setF] = useState({ status: 'open', vip: false, overdue: false, mine: false, q: '' })
+  const [f, setF] = useState({ status: 'open', vip: false, overdue: false, mine: false, q: '', category: '', employee: '', from: '', to: '' })
   const qs = '?status=' + f.status + (f.vip ? '&vip=1' : '') + (f.overdue ? '&overdue=1' : '') + (f.mine ? '&mine=1' : '') + (f.q ? '&q=' + encodeURIComponent(f.q) : '')
+    + (f.category ? '&category=' + f.category : '') + (f.employee ? '&employee=' + f.employee : '') + (f.from ? '&from=' + f.from : '') + (f.to ? '&to=' + f.to : '')
+  const opts = useLoad(() => api<{ categories: { id: string; label: string }[]; employees: { id: string; label: string }[] }>('/complaints-filters'), [])
   const list = useLoad(() => api<Complaint[]>('/complaints' + qs), [qs])
   const [settings, setSettings] = useState(false)
   const open = params.get('open')
@@ -35,6 +37,16 @@ export default function Complaints() {
         </select>
         {check('mine', 'المكلّف بيها آني')}{check('overdue', 'المتأخرة')}{check('vip', '👑 VIP')}
         <input className="input" style={{ maxWidth: 220 }} placeholder="رقم، زبون، هاتف…" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
+        <select className="input" style={{ maxWidth: 180 }} aria-label="نوع المشكلة" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
+          <option value="">كل الأنواع</option>
+          {opts.data?.categories.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </select>
+        <select className="input" style={{ maxWidth: 180 }} aria-label="الموظف المسبّب" value={f.employee} onChange={(e) => setF({ ...f, employee: e.target.value })}>
+          <option value="">كل الموظفين</option>
+          {opts.data?.employees.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+        </select>
+        <label className="row hint" style={{ gap: 4 }}>من <input className="input" type="date" style={{ maxWidth: 160 }} value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></label>
+        <label className="row hint" style={{ gap: 4 }}>لـ <input className="input" type="date" style={{ maxWidth: 160 }} value={f.to} min={f.from || undefined} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
       </div>
       <ErrorBox error={list.error} />
       {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <div className="card empty">ماكو شكاوى</div> : (

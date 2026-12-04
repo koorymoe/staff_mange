@@ -60,8 +60,13 @@ func Mount(rt *core.Router, s *Service) {
 	rt.Handle("GET /api/v1/complaints", ActView, func(w http.ResponseWriter, r *http.Request) {
 		qs := r.URL.Query()
 		list, err := s.List(r.Context(), actor(r), Filter{Status: qs.Get("status"), VIP: qs.Get("vip") == "1", Overdue: qs.Get("overdue") == "1",
-			Mine: qs.Get("mine") == "1", Customer: qs.Get("customer"), Text: qs.Get("q")})
+			Mine: qs.Get("mine") == "1", Customer: qs.Get("customer"), Text: qs.Get("q"),
+			Category: qs.Get("category"), Employee: qs.Get("employee"), From: qs.Get("from"), To: qs.Get("to")})
 		reply(w, err, 200, list)
+	})
+	rt.Handle("GET /api/v1/complaints-filters", ActView, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.FilterOptions(r.Context())
+		reply(w, err, 200, v)
 	})
 	rt.Handle("GET /api/v1/complaints/{id}", ActView, func(w http.ResponseWriter, r *http.Request) {
 		c, err := s.Get(r.Context(), r.PathValue("id"))

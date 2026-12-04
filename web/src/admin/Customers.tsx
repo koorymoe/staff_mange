@@ -7,6 +7,7 @@ import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate } from '../ui/kit'
 import { AddressPicker, type Address } from '../ui/AddressPicker'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
+import { CustomerBookings } from '../ui/CustomerBookings'
 
 type Customer = {
   id: string; code: string; kind: 'person' | 'org'; name: string; contactName: string | null; phone: string; phone2: string | null
@@ -188,6 +189,7 @@ function Profile({ id, onClose, onEdit, onChanged }: { id: string; onClose: () =
               ))}
             </div>
           )}
+          {!c.target && <CustomerBookings customerId={c.id} />}
           {c.vipRequests.length > 0 && (
             <div className="stack">
               <strong>طلبات VIP</strong>

@@ -13,6 +13,7 @@ import (
 )
 
 func Mount(rt *core.Router, s *Service) {
+	mountHistory(rt, s)
 	limit := newLimiter(10, time.Minute) // ٢.٦ حد 10 بالدقيقة لكل IP
 	actor := func(r *http.Request) core.Actor { return core.ActorFrom(r.Context()) }
 	reply := func(w http.ResponseWriter, err error, status int, v any) {

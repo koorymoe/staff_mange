@@ -326,6 +326,32 @@ func TestBookingsPhaseA(t *testing.T) {
 	if l := e.Must(omarTok, 200, "GET", "/api/v1/bookings?q=07701234567", nil)["list"].([]any); len(l) != 2 {
 		t.Errorf("البحث بالهاتف: %d", len(l))
 	}
+	// ── CUSTOMERS ٢.٤ ملف الزبون: سجل حجوزاته (بلا فلوس)، والمفتوح قبل تسجيل حجز ثاني ──
+	var all, open int
+	e.DB.QueryRow(`SELECT count(*), count(*) FILTER (WHERE status IN ('new','waiting','confirmed','in_progress')) FROM bookings WHERE customer_id = $1`, c1).Scan(&all, &open)
+	h := e.Must(O, 200, "GET", "/api/v1/customers/"+c1+"/bookings", nil)["list"].([]any)
+	if len(h) != all || all == 0 {
+		t.Errorf("TestRule_CUST_2_4_History: %d ≠ %d", len(h), all)
+	}
+	if _, money := h[0].(map[string]any)["total"]; money {
+		t.Error("TestRule_CUST_2_4_NoMoney")
+	}
+	if l := e.Must(omarTok, 200, "GET", "/api/v1/bookings-open/"+c1, nil)["list"].([]any); len(l) != open {
+		t.Errorf("TestRule_2_OpenBeforeNew: %d ≠ %d", len(l), open)
+	}
+	e.Expect(t1Tok, 404, "GET", "/api/v1/customers/"+c1+"/bookings", nil, "الفني ما يشوف ملف الزبون")
+	e.Expect(t1Tok, 404, "GET", "/api/v1/bookings-open/"+c1, nil, "الفني ما يسجل")
+	e.Expect(O, 404, "GET", "/api/v1/customers/00000000-0000-0000-0000-000000000000/bookings", nil, "زبون مو موجود")
+	// المدموج بيه يطلع ويا الأصلي
+	c3 := cust("أحمد علي حسين النسخة", "07901234567")
+	book(201, map[string]any{"customerId": c3, "kindId": kind, "services": lines(cam, 1)}, "حجز للنسخة")
+	if _, err := e.DB.Exec(`UPDATE customers SET merged_into = $1 WHERE id = $2`, c1, c3); err != nil {
+		t.Fatal(err)
+	}
+	if h2 := e.Must(O, 200, "GET", "/api/v1/customers/"+c1+"/bookings", nil)["list"].([]any); len(h2) != all+1 {
+		t.Errorf("TestRule_CUST_2_4_MergedIncluded: %d", len(h2))
+	}
+
 	e.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE target_type = 'booking'`).Scan(&n)
 	if n < 15 {
 		t.Errorf("كل تغيير بالسجل: %d", n)

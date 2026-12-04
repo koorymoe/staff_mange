@@ -140,7 +140,7 @@
 |---|---|---|---|
 | `bookings.coordinate` | ينسّق: يعيّن الكادر ويثبّت الموعد ويأجل لحد 3 أيام (أكثر بموافقة) | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings/crew-options`<br>`POST /api/v1/bookings/{id}/confirm`<br>`POST /api/v1/bookings/{id}/postpone`<br>`PUT /api/v1/bookings/{id}/crew` |
 | `bookings.field` | الليدر: يسجل مراحل الميدان والصور وتقرير العمل لحجوزاته | سجلاته هو | `POST /api/v1/me/bookings/{id}/photos`<br>`POST /api/v1/me/bookings/{id}/report`<br>`POST /api/v1/me/bookings/{id}/stages` |
-| `bookings.manage` | يسجل حجز ويعدّل بنوده، بانتظار الزبون، يلغي بسبب، يطلب «مكرر»، يأكد الرجعة | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings/leads`<br>`POST /api/v1/bookings`<br>`POST /api/v1/bookings/leads/{id}/convert`<br>`POST /api/v1/bookings/leads/{id}/dismiss`<br>`POST /api/v1/bookings/lines/{id}/remove`<br>`POST /api/v1/bookings/{id}/cancel`<br>`POST /api/v1/bookings/{id}/duplicate`<br>`POST /api/v1/bookings/{id}/lines`<br>`POST /api/v1/bookings/{id}/location`<br>`POST /api/v1/bookings/{id}/paperwork`<br>`POST /api/v1/bookings/{id}/replied`<br>`POST /api/v1/bookings/{id}/return`<br>`POST /api/v1/bookings/{id}/transfer`<br>`POST /api/v1/bookings/{id}/wait` |
+| `bookings.manage` | يسجل حجز ويعدّل بنوده، بانتظار الزبون، يلغي بسبب، يطلب «مكرر»، يأكد الرجعة | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings-open/{customer}`<br>`GET /api/v1/bookings/leads`<br>`POST /api/v1/bookings`<br>`POST /api/v1/bookings/leads/{id}/convert`<br>`POST /api/v1/bookings/leads/{id}/dismiss`<br>`POST /api/v1/bookings/lines/{id}/remove`<br>`POST /api/v1/bookings/{id}/cancel`<br>`POST /api/v1/bookings/{id}/duplicate`<br>`POST /api/v1/bookings/{id}/lines`<br>`POST /api/v1/bookings/{id}/location`<br>`POST /api/v1/bookings/{id}/paperwork`<br>`POST /api/v1/bookings/{id}/replied`<br>`POST /api/v1/bookings/{id}/return`<br>`POST /api/v1/bookings/{id}/transfer`<br>`POST /api/v1/bookings/{id}/wait` |
 | `bookings.my` | يشوف الحجوزات اللي هو بكادرها | سجلاته هو | `GET /api/v1/me/bookings`<br>`GET /api/v1/me/bookings/route`<br>`GET /api/v1/me/bookings/{id}`<br>`GET /api/v1/me/bookings/{id}/photos/{file}` |
 | `bookings.partner` | واجهة الشريك (البروشور): الخدمات وطلب حجز — بلا دخول، بمفتاح X-Partner-Key يتفحص بالمعالج | عام (بلا دخول) | `GET /api/v1/partner/services`<br>`POST /api/v1/partner/bookings` |
 | `bookings.reopen` | يعيد فتح حجز منجز أو مسكّر (بسبب) — وحدة التدقيق | بالصلاحية (بلا وحدة) | `POST /api/v1/bookings/{id}/reopen` |
@@ -178,7 +178,7 @@
 | `customers.request_merge` | يطلب دمج زبون مكرر بالأصلي (بموافقة) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/{id}/merge` |
 | `customers.request_vip` | يقترح زبون شخصية مهمة (VIP) أو يشيلها (بموافقة) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/{id}/vip` |
 | `customers.undo_merge` | يفك دمج زبونين (بسبب) — كلشي يرجع لمكانه | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/merges/{id}/undo` |
-| `customers.view` | يشوف الزبائن ويبحث (اسم، هاتف، كود) ويفتح ملف الزبون | بالصلاحية (بلا وحدة) | `GET /api/v1/customers`<br>`GET /api/v1/customers/{id}` |
+| `customers.view` | يشوف الزبائن ويبحث (اسم، هاتف، كود) ويفتح ملف الزبون | بالصلاحية (بلا وحدة) | `GET /api/v1/customers`<br>`GET /api/v1/customers/{id}`<br>`GET /api/v1/customers/{id}/bookings` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -524,7 +524,7 @@
 | `quality.manage_settings` | يحدد وحدة الجودة ومهل الشكاوى والمتابعة | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/settings`<br>`GET /api/v1/quality/units`<br>`PUT /api/v1/quality/settings` |
 | `quality.reassign` | يبدّل المكلّف بالشكوى (بسبب) — رئيس الجودة | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/assignees`<br>`POST /api/v1/complaints/{id}/assign`<br>`POST /api/v1/quality/followups/{id}/assign` |
 | `quality.report` | يسجل شكوى زبون (أي موظف) ويتابع اللي سجّلها | سجلاته هو | `GET /api/v1/me/complaints`<br>`GET /api/v1/me/complaints/customers`<br>`POST /api/v1/me/complaints` |
-| `quality.view` | يشوف كل الشكاوى وفلاترها والمتأخر | بالصلاحية (بلا وحدة) | `GET /api/v1/complaints`<br>`GET /api/v1/complaints/{id}`<br>`GET /api/v1/quality/followups`<br>`GET /api/v1/quality/preventive` |
+| `quality.view` | يشوف كل الشكاوى وفلاترها والمتأخر | بالصلاحية (بلا وحدة) | `GET /api/v1/complaints`<br>`GET /api/v1/complaints-filters`<br>`GET /api/v1/complaints/{id}`<br>`GET /api/v1/quality/followups`<br>`GET /api/v1/quality/preventive` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -717,7 +717,7 @@
 | `workflow.manage_limits` | يدير حدود القرار (DOA): منو يقرر لحد شكد بكل مسار | منحة الشركة كلها | `GET /api/v1/workflow/flows`<br>`GET /api/v1/workflow/limits`<br>`POST /api/v1/workflow/limits`<br>`POST /api/v1/workflow/limits/{id}/stop` |
 | `workflow.manage_paths` | يرسم مسارات الموافقة: خطوات بكراسي، مسودة ← منشور | منحة الشركة كلها | `GET /api/v1/workflow/paths`<br>`GET /api/v1/workflow/paths/options`<br>`POST /api/v1/workflow/paths`<br>`POST /api/v1/workflow/paths/{id}/discard`<br>`POST /api/v1/workflow/paths/{id}/publish`<br>`PUT /api/v1/workflow/paths/{id}` |
 | `workflow.monitor` | يتابع طلبات الموافقة بوحداته (قراءة بس) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/workflow/requests` |
-| `workflow.my_requests` | يشوف طلبات الموافقة اللي فتحها هو ويسحبها | سجلاته هو | `GET /api/v1/me/approvals/requests`<br>`POST /api/v1/me/approvals/requests/{id}/withdraw` |
+| `workflow.my_requests` | يشوف طلبات الموافقة اللي فتحها هو ويسحبها | سجلاته هو | `GET /api/v1/me/approvals/requests`<br>`POST /api/v1/me/approvals/requests/{id}/remind`<br>`POST /api/v1/me/approvals/requests/{id}/withdraw` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
