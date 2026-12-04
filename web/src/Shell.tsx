@@ -4,6 +4,9 @@ import { useSession } from './lib/session'
 import { pagesFor, SECTIONS } from './lib/pages'
 import { RadialMenu } from './ui/RadialMenu'
 
+// وجهة «شغلي» بالشريط التحتاني: أول صفحة شغل يملكها الموظف (الفني حجوزاته، المهندس مشاريعه…)
+const WORK = ['/me/bookings', '/me/projects', '/me/attendance', '/me']
+
 export default function Shell() {
   const s = useSession()
   const [open, setOpen] = useState(false)
@@ -15,10 +18,13 @@ export default function Shell() {
     setOpen(false)
     setClosedAt(loc.pathname)
   }
+  const has = (p: string) => pages.some((x) => x.path === p)
+  const work = WORK.map((p) => pages.find((x) => x.path === p)).find(Boolean)
+  const toggle = () => { setOpen((o) => !o); setClosedAt(loc.pathname) }
   return (
     <div className="shell">
       <nav className={'sidebar' + (open ? ' open' : '')} aria-label="القائمة">
-        <div className="brand">🏢 نظام الأماني</div>
+        <div className="brand"><span className="logo">🏢</span> نظام الأماني</div>
         <NavLink to="/" end>🏠 الرئيسية</NavLink>
         {SECTIONS.map((sec) => {
           const list = pages.filter((p) => p.section === sec.key).sort((a, b) => a.order - b.order)
@@ -31,19 +37,27 @@ export default function Shell() {
           )
         })}
       </nav>
+      <div className={'scrim' + (open ? ' open' : '')} onClick={() => setOpen(false)} aria-hidden />
       <div className="main">
         <header className="topbar">
           <div className="row">
-            <button className="btn ghost menu-toggle" onClick={() => { setOpen((o) => !o); setClosedAt(loc.pathname) }} aria-label="القائمة">☰</button>
-            <div>
+            <button className="btn ghost menu-toggle" onClick={toggle} aria-label="القائمة" aria-expanded={open}>☰</button>
+            <div className="who">
               <strong>{s.me.displayName}</strong>
-              {s.me.isOwner && <span className="badge primary" style={{ marginInlineStart: 8 }}>👑 المالك</span>}
+              <small>{s.me.isOwner ? '👑 المالك' : 'أهلاً بيك'}</small>
             </div>
           </div>
           <RadialMenu />
         </header>
         <main className="content"><Outlet /></main>
       </div>
+      {/* موبايل: أهم ٤ وجهات تحت الإبهام — والباقي بـ«القائمة» */}
+      <nav className="bottomnav" aria-label="التنقل السريع">
+        <NavLink to="/" end>🏠<span>الرئيسية</span></NavLink>
+        {work ? <NavLink to={work.path} end>{work.icon}<span>{work.label}</span></NavLink> : <span />}
+        {has('/me/notifications') ? <NavLink to="/me/notifications" end>🔔<span>الإشعارات</span></NavLink> : <span />}
+        <button onClick={toggle} aria-expanded={open}>☰<span>القائمة</span></button>
+      </nav>
     </div>
   )
 }

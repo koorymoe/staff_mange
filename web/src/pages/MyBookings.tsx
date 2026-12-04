@@ -4,7 +4,7 @@ import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
 import { ErrorBox, Field, Loading, PageHead, today } from '../ui/kit'
 import { toast } from '../ui/toast'
-import { FieldView, ORIGIN_AR, STAGE_AR, type FieldInfo } from '../ui/bookingField'
+import { FieldView, ORIGIN_AR, STAGE_AR, STAGES, type FieldInfo } from '../ui/bookingField'
 import { flush, pending, queuePhoto, queueStage } from '../ui/fieldQueue'
 
 type Booking = {
@@ -38,19 +38,35 @@ export default function MyBookings() {
     window.addEventListener('online', sync)
     return () => window.removeEventListener('online', sync)
   }, [sync])
+  const all = list.data ?? []
+  const day = today()
+  // لون خط البطاقة = حالتها (تنعرف من نظرة): بالشغل أزرق، منجز أخضر، مسكّر رمادي
+  const tone = (st: string) => (st === 'in_progress' ? 'is-info' : st === 'done' ? 'is-ok' : st === 'closed' ? 'is-muted' : 'is-info')
+  const badge = (st: string) => (st === 'in_progress' ? 'primary' : st === 'done' ? 'ok' : '')
   return (
     <>
-      <PageHead title="حجوزاتي" sub="الحجوزات اللي إنت بكادرها. الليدر يسجل المراحل — تنحفظ بالجهاز إذا ماكو نت وترتفع بوقتها." />
+      <PageHead title="حجوزاتي" sub="الحجوزات اللي إنت بكادرها. الليدر يسجّل المراحل — تنحفظ بالجهاز إذا ماكو نت وترتفع وحدها." />
+      {list.data && all.length > 0 && (
+        <div className="stats">
+          <div className="stat primary"><b>{all.filter((b) => b.appointment === day).length}</b><span>اليوم</span></div>
+          <div className="stat"><b>{all.filter((b) => b.status === 'in_progress').length}</b><span>بالشغل هسه</span></div>
+          <div className="stat ok"><b>{all.filter((b) => b.status === 'confirmed').length}</b><span>مثبّتة جاية</span></div>
+        </div>
+      )}
       <RouteOfDay />
       <ErrorBox error={list.error} />
-      {!list.data ? <Loading /> : list.data.length === 0 ? <div className="card empty">ماكو حجوزات إلك هسه</div> : (
-        <div className="stack">{list.data.map((b) => (
-          <div key={b.id} className="card">
-            <button className="btn ghost" style={{ width: '100%', justifyContent: 'space-between' }} onClick={() => setOpen(open === b.id ? null : b.id)} aria-expanded={open === b.id}>
-              <span><b>{b.code}</b> — {b.customer}</span>
-              <span className="badge">{STATUS[b.status] ?? b.status}</span>
+      {!list.data ? <Loading /> : all.length === 0 ? <div className="card empty">ماكو حجوزات إلك هسه</div> : (
+        <div className="stack">{all.map((b) => (
+          <div key={b.id} className={'card ' + tone(b.status)}>
+            <button className="booking-head" onClick={() => setOpen(open === b.id ? null : b.id)} aria-expanded={open === b.id}>
+              <span className="spread" style={{ width: '100%' }}>
+                <span className="code">{b.code}</span>
+                <span className={'badge ' + badge(b.status)}>{STATUS[b.status] ?? b.status}</span>
+              </span>
+              <h2>{b.customer}</h2>
+              <span className="meta">🕘 {b.appointment === day ? 'اليوم' : b.appointment} {b.start ?? SHIFT[b.shift ?? '']}{b.duration ? ' · ' + b.duration + ' دقيقة' : ''}</span>
+              <span className="meta">📍 {b.address || 'بلا عنوان'}</span>
             </button>
-            <div className="hint">📅 {b.appointment} {b.start ?? SHIFT[b.shift ?? '']}{b.duration ? ' (' + b.duration + ' دقيقة)' : ''} · {b.address || 'بلا عنوان'}</div>
             {open === b.id && <One id={b.id} onChange={() => list.reload()} />}
           </div>
         ))}</div>
@@ -101,44 +117,59 @@ function One({ id, onChange }: { id: string; onChange: () => void }) {
     }
   }
   if (!b || !f) return <Loading />
+  // المراحل بهالجولة: المنجزة ✓، والجاية هي «هسه»
+  const doneNow = new Set(f.stages.filter((x) => x.round === f.round).map((x) => x.stage))
+  const maps = b.lat != null ? 'https://maps.google.com/?q=' + b.lat + ',' + b.lng : null
   return (
-    <div className="stack" style={{ marginTop: 12 }}>
-      <div>
-        <a href={'tel:' + b.phone} dir="ltr">📞 {b.phone}</a>
-        {b.lat != null && <> · <a href={'https://maps.google.com/?q=' + b.lat + ',' + b.lng} target="_blank" rel="noreferrer">🗺️ الخريطة</a></>}
+    <div className="stack" style={{ marginTop: 14 }}>
+      <div className="steps" style={{ ['--n' as string]: STAGES.length }} aria-label="مراحل الشغل">
+        {STAGES.map((st, i) => {
+          const cls = doneNow.has(st) ? 'done' : st === f.next ? 'now' : ''
+          return <div key={st} className={'step ' + cls}><i>{cls === 'done' ? '✓' : i + 1}</i><span>{STAGE_AR[st]}</span></div>
+        })}
       </div>
-      <div className="hint">{b.lines?.filter((l) => !l.removed).map((l) => l.service + ': ' + l.name + ' × ' + l.qty).join(' · ')}{b.deviceCount ? ' · ' + b.deviceCount + ' جهاز، ' + b.vehicleType : ''}</div>
-      {b.notes && <div className="hint">{b.notes}</div>}
-      <div className="hint">الكادر: {b.crew?.map((m) => m.name + (m.role === 'leader' ? ' (ليدر)' : '')).join('، ')}</div>
-      {waiting > 0 && <div className="badge warn">{waiting} بالجهاز تنتظر النت</div>}
-      <FieldView f={f} photoBase={'/api/v1/me/bookings/' + id + '/photos/'} />
+      {waiting > 0 && <div className="alert warn">{waiting} حركة محفوظة بالجهاز — ترتفع لما يرجع النت</div>}
       {leader && f.next && (
-        <div className="row">
+        <div className="stack" style={{ gap: 8 }}>
           {f.next === 'departed' && (
-            <select className="input" style={{ maxWidth: 180 }} value={origin} onChange={(e) => setOrigin(e.target.value)} aria-label="منين انطلقتوا">
+            <select className="input" value={origin} onChange={(e) => setOrigin(e.target.value)} aria-label="منين انطلقتوا">
               {Object.entries(ORIGIN_AR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           )}
-          <button className="btn primary" onClick={press}>{STAGE_AR[f.next]} ✓</button>
+          <button className="btn primary lg block" onClick={press}>سجّل «{STAGE_AR[f.next]}» ✓</button>
         </div>
       )}
+      <div className="grid2" style={{ gridTemplateColumns: maps ? '1fr 1fr' : '1fr' }}>
+        <a className="btn" href={'tel:' + b.phone}>📞 اتصال <span dir="ltr" className="hint">{b.phone}</span></a>
+        {maps && <a className="btn" href={maps} target="_blank" rel="noreferrer">🧭 الطريق</a>}
+      </div>
+      <dl className="facts">
+        {!!b.lines?.some((l) => !l.removed) && <><dt>الشغل</dt><dd>{b.lines!.filter((l) => !l.removed).map((l) => l.service + ': ' + l.name + ' × ' + l.qty).join(' · ')}</dd></>}
+        {!!b.deviceCount && <><dt>الأجهزة</dt><dd>{b.deviceCount} جهاز، {b.vehicleType}</dd></>}
+        {b.notes && <><dt>ملاحظات</dt><dd>{b.notes}</dd></>}
+        <dt>الكادر</dt><dd>{b.crew?.map((m) => m.name + (m.role === 'leader' ? ' (ليدر)' : '')).join('، ')}</dd>
+      </dl>
+      <details className="more">
+        <summary>سجل المراحل والصور</summary>
+        <FieldView f={f} photoBase={'/api/v1/me/bookings/' + id + '/photos/'} />
+      </details>
       {leader && b.status === 'in_progress' && (
         <>
           <Field label={'صور «بعد الشغل» (أقل شي ' + f.minPhotos + ')'}>
             <input className="input" type="file" accept="image/*" capture="environment" multiple onChange={(e) => addPhotos(e.target.files)} />
           </Field>
-          <form className="card stack" style={{ margin: 0 }} onSubmit={sendReport}>
-            <b>تقرير العمل</b>
-            <div className="row">
-              <label className="row"><input type="radio" checked={rep.outcome === 'complete'} onChange={() => setRep({ ...rep, outcome: 'complete' })} /> مكتمل</label>
-              <label className="row"><input type="radio" checked={rep.outcome === 'stopped'} onChange={() => setRep({ ...rep, outcome: 'stopped' })} /> متوقف</label>
+          <form className="card flat stack" style={{ margin: 0, background: 'var(--surface-2)' }} onSubmit={sendReport}>
+            <h3>📝 تقرير العمل</h3>
+            <div className="seg" role="radiogroup" aria-label="نتيجة الشغل">
+              <button type="button" className={rep.outcome === 'complete' ? 'on' : ''} onClick={() => setRep({ ...rep, outcome: 'complete' })}>✓ مكتمل</button>
+              <button type="button" className={rep.outcome === 'stopped' ? 'on' : ''} onClick={() => setRep({ ...rep, outcome: 'stopped' })}>⏸ متوقف</button>
             </div>
             {rep.outcome === 'stopped' && <Field label="سبب التوقف"><input className="input" value={rep.stopReason} onChange={(e) => setRep({ ...rep, stopReason: e.target.value })} /></Field>}
             <Field label="الأحداث والمشاكل"><textarea className="input" rows={2} value={rep.problems} onChange={(e) => setRep({ ...rep, problems: e.target.value })} /></Field>
             <Field label="طلبات إضافية من الزبون"><textarea className="input" rows={2} value={rep.extraRequests} onChange={(e) => setRep({ ...rep, extraRequests: e.target.value })} /></Field>
-            <label className="row"><input type="checkbox" checked={rep.siteCleaned} onChange={(e) => setRep({ ...rep, siteCleaned: e.target.checked })} /> نظّفنا المكان</label>
-            <label className="row"><input type="checkbox" checked={rep.customerInformed} onChange={(e) => setRep({ ...rep, customerInformed: e.target.checked })} /> عرّفنا الزبون بالشغل</label>
-            <div className="actions"><button className="btn">{f.report ? 'تحديث التقرير' : 'حفظ التقرير'}</button></div>
+            <label className="check"><input type="checkbox" checked={rep.siteCleaned} onChange={(e) => setRep({ ...rep, siteCleaned: e.target.checked })} /> نظّفنا المكان</label>
+            <label className="check"><input type="checkbox" checked={rep.customerInformed} onChange={(e) => setRep({ ...rep, customerInformed: e.target.checked })} /> عرّفنا الزبون بالشغل</label>
+            <button className="btn primary block">{f.report ? 'تحديث التقرير' : 'حفظ التقرير'}</button>
           </form>
         </>
       )}
@@ -157,9 +188,9 @@ function RouteOfDay() {
     ? 'https://www.google.com/maps/dir/' + [...(r.data.start ? [r.data.start.companyLat + ',' + r.data.start.companyLng] : []), ...r.data.ordered.map((b) => b.lat + ',' + b.lng)].join('/')
     : null
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
-      <div className="row">
-        <input className="input" type="date" style={{ maxWidth: 180 }} value={day} onChange={(e) => setDay(e.target.value)} aria-label="اليوم" />
+    <div className="card flat" style={{ marginBottom: 16, padding: 12 }}>
+      <div className="row" style={{ flexWrap: 'nowrap' }}>
+        <input className="input" type="date" style={{ flex: 1, minWidth: 0 }} value={day} onChange={(e) => setDay(e.target.value)} aria-label="اليوم" />
         <button className="btn" onClick={() => setShow(true)}>🗺️ رتّب مسار اليوم</button>
         {maps && <a className="btn sm" href={maps} target="_blank" rel="noreferrer">افتح المسار بالخرائط</a>}
       </div>
