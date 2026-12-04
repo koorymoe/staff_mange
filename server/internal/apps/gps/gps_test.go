@@ -9,6 +9,7 @@ import (
 	_ "alamani/internal/apps/customers"
 	"alamani/internal/apps/gps"
 	"alamani/internal/apps/notifications"
+	"alamani/internal/apps/profile"
 	"alamani/internal/apptest"
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
@@ -308,6 +309,39 @@ func TestGPS(t *testing.T) {
 	// مراجعة 12-04 (ثانية): جهاز «ويا شريحة» انفكت شريحته ما يتجدد بفلوس بلا شريحة
 	r4 := renew(sellerTok, 201, d4, "y1", "تجديد جهاز بلا شريحة")
 	e.Expect(adminTok, 400, "POST", "/api/v1/gps/renewals/"+r4+"/decide", map[string]any{"approve": true}, "TestRule_2_1_NoRenewalWithoutSim")
+
+	// ── «شغلي اليوم»: البطاقة = المفتوح بالصفحات نفسها ──
+	card := func(key string) (int, bool) {
+		for _, it := range profile.TodayItems() {
+			if it.Key == key {
+				n, late, err := it.Count(ctx, e.DB, core.Actor{}, core.Scope{All: true})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return n, late
+			}
+		}
+		t.Fatalf("ماكو بطاقة %s", key)
+		return 0, false
+	}
+	openDev, _ := svc.Devices(ctx, "open", "")
+	pend, _ := svc.Renewals(ctx, "pending")
+	var maint int
+	e.DB.QueryRow(`SELECT count(*) FROM gps_maintenance WHERE status <> 'done'`).Scan(&maint)
+	if n, _ := card("gps_open"); n != len(openDev)+len(pend)+maint || n == 0 {
+		t.Errorf("TestToday_GPSOpen: %d ≠ %d+%d+%d", n, len(openDev), len(pend), maint)
+	}
+	exp, _ := svc.Expired(ctx, "")
+	want, burn := 0, false
+	for _, x := range exp {
+		if x.Stage == gps.StageCallDue || x.Stage == gps.StageBurnDue {
+			want++
+		}
+		burn = burn || x.Stage == gps.StageBurnDue
+	}
+	if n, late := card("gps_followup"); n != want || late != burn {
+		t.Errorf("TestToday_GPSFollowup: %d/%v ≠ %d/%v", n, late, want, burn)
+	}
 
 	// ── ماكو حذف ──
 	for _, q := range []string{`DELETE FROM gps_devices`, `DELETE FROM gps_sims`, `DELETE FROM gps_prices`, `UPDATE gps_followups SET note = 'x'`, `DELETE FROM gps_renewals`} {
