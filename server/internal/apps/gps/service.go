@@ -9,6 +9,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/lib/pq"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -876,4 +877,23 @@ func (s *Service) Lookup(ctx context.Context, q string) ([]Device, error) {
 		return []Device{}, nil
 	}
 	return s.devices(ctx, `d.status = 'delivered' AND c.phone = $1 ORDER BY d.code`, q)
+}
+
+// DeviceCounts (لقائمة الزبائن) عدد الأجهزة المسلّمة لكل زبون — بلا الملغية واللي بعدها ما انسلّمت.
+func (s *Service) DeviceCounts(ctx context.Context, customerIDs []string) (map[string]int, error) {
+	out := map[string]int{}
+	rows, err := s.DB.QueryContext(ctx, `SELECT customer_id, count(*) FROM gps_devices WHERE status = 'delivered' AND customer_id::text = ANY($1) GROUP BY customer_id`, pq.Array(customerIDs))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
 }

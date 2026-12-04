@@ -269,6 +269,12 @@ func TestFinancePhaseB(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// دفعات مشروع: 77000 مرتين خلال يومين (مكرر محتمل) + مرة بعد 10 أيام (مو مكرر)
+	for _, off := range []int{0, 2, 12} {
+		if _, err := tx.Exec(`INSERT INTO project_payments (project_id, amount, paid_on, recorded_by) VALUES ($1, 77000, current_date - $2::int, $3)`, proj, off, e.OwnerActor().ID); err != nil {
+			t.Fatal(err)
+		}
+	}
 	tx.Commit()
 	e.Expect(headTok, 404, "GET", "/api/v1/finance/checks", nil, "TestRule_6_3_OwnerOnly")
 	e.Expect(O, 400, "POST", "/api/v1/authz/roles", map[string]any{"code": "checks", "nameAr": "دور الفحص", "actions": []string{"finance.checks"}}, "TestRule_6_3_OwnerOnly (ما ينعطى بدور)")
@@ -278,7 +284,7 @@ func TestFinancePhaseB(t *testing.T) {
 		gm := g.(map[string]any)
 		count[gm["key"].(string)] = len(gm["items"].([]any))
 	}
-	if count["done_no_invoice"] != 1 || count["duplicate_invoice"] != 1 || count["no_crew"] != 4 {
+	if count["done_no_invoice"] != 1 || count["duplicate_invoice"] != 1 || count["no_crew"] != 4 || count["duplicate_project_payment"] != 1 {
 		t.Errorf("TestRule_6_3_Checks: %v", count)
 	}
 }

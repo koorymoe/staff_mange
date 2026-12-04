@@ -343,6 +343,14 @@ func TestGPS(t *testing.T) {
 		t.Errorf("TestToday_GPSFollowup: %d/%v ≠ %d/%v", n, late, want, burn)
 	}
 
+	// ── عدد أجهزة كل زبون (قائمة الزبائن): المسلّمة بس ──
+	var someCust string
+	var want2 int
+	e.DB.QueryRow(`SELECT customer_id, count(*) FILTER (WHERE status = 'delivered') FROM gps_devices GROUP BY customer_id ORDER BY count(*) DESC LIMIT 1`).Scan(&someCust, &want2)
+	if got, err := svc.DeviceCounts(ctx, []string{someCust}); err != nil || got[someCust] != want2 {
+		t.Errorf("TestDeviceCounts: %v ≠ %d (%v)", got, want2, err)
+	}
+
 	// ── ماكو حذف ──
 	for _, q := range []string{`DELETE FROM gps_devices`, `DELETE FROM gps_sims`, `DELETE FROM gps_prices`, `UPDATE gps_followups SET note = 'x'`, `DELETE FROM gps_renewals`} {
 		if _, err := e.DB.Exec(q); err == nil {

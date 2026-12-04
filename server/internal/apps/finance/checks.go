@@ -43,6 +43,13 @@ func (s *Service) Checks(ctx context.Context) ([]CheckGroup, error) {
 			   UNION ALL
 			   SELECT pr.code, 'دفعة مشروع ملغية: ' || y.reason, y.amount, y.decided_at FROM project_payments y JOIN projects pr ON pr.id = y.project_id WHERE y.status = 'cancelled'
 			 ) x ORDER BY at DESC LIMIT 100`},
+		// القديم «المكرر المحتمل» بسجل دفعات المشاريع: نفس المشروع ونفس المبلغ خلال 3 أيام (مو ملغية)
+		{"duplicate_project_payment", "دفعة مشروع مكررة محتملة (نفس المبلغ خلال 3 أيام)",
+			`SELECT pr.code, 'دفعتين بنفس المبلغ: ' || to_char(a.paid_on, 'YYYY-MM-DD') || ' و' || to_char(b.paid_on, 'YYYY-MM-DD'), a.amount, b.recorded_at
+			 FROM project_payments a JOIN project_payments b ON b.project_id = a.project_id AND b.amount = a.amount AND b.id <> a.id
+			   AND (b.recorded_at, b.id) > (a.recorded_at, a.id) AND abs(b.paid_on - a.paid_on) <= 3
+			 JOIN projects pr ON pr.id = a.project_id
+			 WHERE a.status <> 'cancelled' AND b.status <> 'cancelled' ORDER BY b.recorded_at DESC LIMIT 100`},
 	}
 	out := []CheckGroup{}
 	for _, c := range checks {

@@ -39,6 +39,12 @@ type Service struct {
 	Now func() time.Time
 	// Open (٥.٦) مصدر الشكاوى المفتوحة لكل زبون (تطبيق quality يربطه بـmain): أصحابها يطلعون أول ويا شارة.
 	Open OpenSource
+	// GPS (OUTPUTS «وعدد أجهزة الجي بي اس») عدد أجهزة كل زبون — تطبيق gps يربطه بـmain.
+	GPS DeviceSource
+}
+
+type DeviceSource interface {
+	DeviceCounts(ctx context.Context, customerIDs []string) (map[string]int, error)
 }
 
 type OpenSource interface {
@@ -128,6 +134,7 @@ type Page struct {
 	List  []Customer     `json:"list"`
 	Total int            `json:"total"`
 	Open  map[string]int `json:"open"` // شكاوى مفتوحة لزبائن هالصفحة
+	GPS   map[string]int `json:"gps"`  // أجهزة الـGPS المسلّمة لزبائن هالصفحة
 }
 
 // Search (OUTPUTS) بالاسم أو الهاتف أو الكود. المدموج ما يطلع إلا إذا طلبته.
@@ -189,7 +196,21 @@ func (s *Service) Search(ctx context.Context, text string, merged bool, offset i
 		}
 		p.List = append(p.List, c)
 	}
-	return p, rows.Err()
+	if err := rows.Err(); err != nil {
+		return p, err
+	}
+	rows.Close()
+	p.GPS = map[string]int{}
+	if s.GPS != nil && len(p.List) > 0 {
+		ids := make([]string, len(p.List))
+		for i, c := range p.List {
+			ids[i] = c.ID
+		}
+		if p.GPS, err = s.GPS.DeviceCounts(ctx, ids); err != nil {
+			return p, err
+		}
+	}
+	return p, nil
 }
 
 type Detail struct {
