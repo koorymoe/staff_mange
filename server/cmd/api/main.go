@@ -39,6 +39,7 @@ import (
 	"alamani/internal/apps/purchasing"
 	"alamani/internal/apps/quality"
 	"alamani/internal/apps/quotations"
+	"alamani/internal/apps/regulations"
 	"alamani/internal/apps/remotehours"
 	"alamani/internal/apps/requests"
 	"alamani/internal/apps/services"
@@ -81,6 +82,7 @@ type App struct {
 	ITAssets   *itassets.Service
 	Announce   *announcements.Service
 	Media      *media.Service
+	Regs       *regulations.Service
 	Fleet      *fleet.Service
 	Services   *services.Service
 	Bookings   *bookings.Service
@@ -115,6 +117,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.ITAssets = itassets.New(conn)
 	app.Announce = announcements.New(conn)
 	app.Media = media.New(conn)
+	app.Regs = regulations.New(conn)
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
 	app.Bookings.Presence = app.Attendance                                                       // الحضور ٢.٥: أول شغلة ميدانية = حضور
@@ -168,6 +171,7 @@ func mount(rt *core.Router, app *App) {
 	itassets.Mount(rt, app.ITAssets)
 	announcements.Mount(rt, app.Announce)
 	media.Mount(rt, app.Media)
+	regulations.Mount(rt, app.Regs)
 	fleet.Mount(rt, app.Fleet)
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)

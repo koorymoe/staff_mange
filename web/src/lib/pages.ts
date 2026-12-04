@@ -47,6 +47,7 @@ export const PAGES: PageDef[] = [
   { path: '/me/designs', label: 'تصاميمي', icon: '✏️', section: 'me', order: 40, action: 'design.work' },
   { path: '/me/training', label: 'تدريبي', icon: '🎓', section: 'me', order: 41, action: 'training.mine' },
   { path: '/me/devices', label: 'أجهزتي', icon: '💻', section: 'me', order: 42, action: 'itassets.mine' },
+  { path: '/me/regulations', label: 'لائحة العمل', icon: '📜', section: 'me', order: 44, action: 'regulations.read' },
   { path: '/me/capabilities', label: 'صلاحياتي', icon: '🛡️', section: 'me', order: 30, action: 'authz.my_capabilities' },
   { path: '/me/password', label: 'كلمة السر', icon: '🔑', section: 'me', order: 40, action: 'accounts.change_own_password' },
 
@@ -100,6 +101,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/ideas', label: 'أفكار الموظفين', icon: '💡', section: 'admin', order: 2.1, action: 'ideas.review' },
   { path: '/admin/letters', label: 'الكتب الرسمية', icon: '📄', section: 'admin', order: 2.2, action: 'letters.decide' },
   { path: '/admin/announcements', label: 'الإعلانات', icon: '📢', section: 'admin', order: 2.3, action: 'announcements.manage' },
+  { path: '/admin/regulations', label: 'لائحة العمل', icon: '📜', section: 'admin', order: 2.4, action: 'regulations.manage' },
   { path: '/admin/complaints', label: 'الشكاوى', icon: '📣', section: 'admin', order: 31, action: 'quality.view' },
   { path: '/admin/followups', label: 'متابعة الزبائن', icon: '📞', section: 'admin', order: 31.1, action: 'quality.view' },
   { path: '/admin/contracts', label: 'عقود الصيانة', icon: '🔄', section: 'admin', order: 31.15, action: 'contracts.view' },

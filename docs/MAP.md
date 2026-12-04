@@ -41,6 +41,7 @@
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
 | [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 5 | 5 | 3 |
 | [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 7 | 4 | 2 |
+| [regulations](#regulations) | لائحة العمل: النص الرسمي بمواد وفقرات، وكل موظف يوافق على النص الحالي، وأي تعديل يطلب موافقة جديدة | `server/internal/apps/regulations/` | 3 | 2 | 2 |
 | [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
 | [requests](#requests) | طلب للمدير: أي موظف يرفع ملاحظة أو نقص أو طلب، والمدير يرد، واللي بلا رد يومين يتذكّر | `server/internal/apps/requests/` | 1 | 2 | 2 |
 | [services](#services) | كتالوج الخدمات: الإعدادات، بنود الأسعار بأنماطها الستة، الأسعار بتواريخ، وحاسبة السعر | `server/internal/apps/services/` | 3 | 3 | 1 |
@@ -515,6 +516,20 @@
 |---|---|---|---|
 | عروض الأسعار | `/admin/quotations` | `quotations.create` | `web/src/admin/Quotations.tsx` |
 | إعدادات العروض | `/admin/quotation-settings` | `quotations.settings` | `web/src/admin/QuotationSettings.tsx` |
+
+## regulations
+- **المجلد:** `server/internal/apps/regulations/` — القواعد بـ`README.md`
+- **الجداول:** `regulation_articles` · `regulation_clauses` · `regulation_acceptances`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `regulations.manage` | يعدّل نص لائحة العمل (فقرات ومواد) ويشوف منو وافق — أي تعديل يطلب موافقة جديدة من الكل | منحة الشركة كلها | `GET /api/v1/regulations`<br>`GET /api/v1/regulations/signers`<br>`POST /api/v1/regulations/clauses`<br>`POST /api/v1/regulations/{kind}/{id}/active`<br>`PUT /api/v1/regulations/clauses/{id}` |
+| `regulations.read` | يقرا لائحة العمل ويوافق على نصها الحالي | سجلاته هو | `GET /api/v1/me/regulations`<br>`POST /api/v1/me/regulations/accept` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| لائحة العمل | `/me/regulations` | `regulations.read` | `web/src/pages/Regulations.tsx` |
+| لائحة العمل | `/admin/regulations` | `regulations.manage` | `web/src/pages/Regulations.tsx` |
 
 ## remotehours
 - **المجلد:** `server/internal/apps/remotehours/` — القواعد بـ`README.md`
