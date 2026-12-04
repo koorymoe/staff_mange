@@ -51,7 +51,7 @@
 | **التصميم** | `Design*` (7) | بند «الأقسام بموعدها» بتقييم التصميم ينتظره |
 | **العلاقات والإعلام** | `MediaBrief`، `Exhibition`، `PromoItem`، `Announcement` | تطبيق صغير أو ويا مركز القيادة |
 | **الخطط والتوجيهات** | `OrgPlan`، `OrgPlanItem`، `ActionPlan`، `OrgDirective*`، `PolicyArticle` | بند «الخطة» لمدير العمليات ينتظره — ويا مركز القيادة؟ |
-| **الموظف: الرسائل والمستمسكات** | `EmployeeLetter`، `EmployeeLedgerEntry`، `EmployeeIdea`، `EmployeeNegligence`، `ManagerRequest`، `StaffRequest` | «طلب للمدير» وطلبات الوكلاء المعلّقة (#bcf239de) تنحسم هنا |
+| **الموظف: الرسائل والمستمسكات** | `EmployeeLetter`، `EmployeeLedgerEntry`، `EmployeeIdea`، `EmployeeNegligence`، `ManagerRequest`، `StaffRequest` | ✅ `ManagerRequest` ← تطبيق `requests` (12-04، ت٥٨ — «طلب للمدير»). ⏸️ الباقي (الرسائل، الأفكار، الإهمال، طلب الكادر) |
 | **تطبيق الزبون والدردشة** | `CustomerAccount`، `CustomerOtp`، `CustomerChatMessage`، `CartItem`، `CustomerFavorite`، `WaConversation`، `WaMessage` | مرحلة «تطبيق الزبون والمكالمات» (`PLAN.md` و، د) |
 | **مركز القيادة** | `CmdProject`، `CmdProjectLog` | `PLAN.md` ز٢ — آخر شي |
 

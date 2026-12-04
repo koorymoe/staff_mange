@@ -36,6 +36,7 @@
 | [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 5 | 5 | 3 |
 | [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 7 | 4 | 2 |
 | [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
+| [requests](#requests) | طلب للمدير: أي موظف يرفع ملاحظة أو نقص أو طلب، والمدير يرد، واللي بلا رد يومين يتذكّر | `server/internal/apps/requests/` | 1 | 2 | 2 |
 | [services](#services) | كتالوج الخدمات: الإعدادات، بنود الأسعار بأنماطها الستة، الأسعار بتواريخ، وحاسبة السعر | `server/internal/apps/services/` | 3 | 3 | 1 |
 | [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
 | [solar](#solar) | الطاقة الشمسية: استفسار الزبون والتقدير التقريبي، التقني خلال يوم، وأبو الجودة يتأكد | `server/internal/apps/solar/` | 2 | 4 | 4 |
@@ -437,6 +438,20 @@
 |---|---|---|---|
 | ساعات البيت | `/me/remote` | `remotehours.track` | `web/src/pages/MyRemote.tsx` |
 | ساعات البيت | `/admin/remote` | `remotehours.manage` | `web/src/admin/Remote.tsx` |
+
+## requests
+- **المجلد:** `server/internal/apps/requests/` — القواعد بـ`README.md`
+- **الجداول:** `manager_requests`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `requests.inbox` | صندوق طلبات الموظفين للمدير: يقرا ويرد (انعمل / مرفوض بسبب) | منحة الشركة كلها | `GET /api/v1/requests`<br>`POST /api/v1/requests/{id}/handle` |
+| `requests.send` | يرفع طلب أو ملاحظة للمدير ويتابع ردّه | سجلاته هو | `GET /api/v1/me/requests`<br>`POST /api/v1/me/requests`<br>`POST /api/v1/me/requests/{id}/withdraw` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| طلب للمدير | `/me/requests` | `requests.send` | `web/src/pages/Requests.tsx` |
+| طلبات الموظفين | `/admin/requests` | `requests.inbox` | `web/src/pages/Requests.tsx` |
 
 ## services
 - **المجلد:** `server/internal/apps/services/` — القواعد بـ`README.md`
