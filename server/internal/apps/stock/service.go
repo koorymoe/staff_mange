@@ -447,6 +447,7 @@ func projectByCode(ctx context.Context, tx *sql.Tx, code string) (string, error)
 // Move (٢.٢) يسجل حركة. الرصيد ما ينزل تحت الصفر (القاعدة)، والمادة اللي تنزل تحت حدها تنبّه المخزن (٢.٤).
 func (s *Service) Move(ctx context.Context, by core.Actor, sc core.Scope, in MoveIn) error {
 	in.Ref, in.Reason = strings.TrimSpace(in.Ref), strings.TrimSpace(in.Reason)
+	in.Qty = math.Round(in.Qty*100) / 100 // مراجعة 12-04 (ثانية): دقة العمود — 0.004 چانت تصير صفر وتطيّح 500
 	if in.Qty == 0 || math.IsNaN(in.Qty) || math.Abs(in.Qty) > 1e9 || (in.Kind != "adjust" && in.Qty < 0) {
 		return uerr{Msg: "الكمية غلط"}
 	}

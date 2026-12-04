@@ -196,6 +196,10 @@ func writeLines(ctx context.Context, tx *sql.Tx, version string, in []LineIn, da
 		if l.Qty <= 0 || math.IsNaN(l.Qty) || math.IsInf(l.Qty, 0) {
 			return nil, uerr{Msg: "البند " + n + ": الكمية أكبر من صفر"}
 		}
+		// مراجعة 12-04 (ثانية): الكمية بدقة العمود (مرتبتين) قبل الحساب — چان المجموع ينحسب على 0.125 والمخزون 0.13
+		if l.Qty = math.Round(l.Qty*100) / 100; l.Qty < 0.01 {
+			return nil, uerr{Msg: "البند " + n + ": أقل كمية 0.01"}
+		}
 		var desc, unit string
 		var unitPrice, total int64
 		var sid, item, price, prod any
@@ -236,8 +240,8 @@ func writeLines(ctx context.Context, tx *sql.Tx, version string, in []LineIn, da
 			if d := utf8.RuneCountInString(desc); d < 1 || d > 300 {
 				return nil, uerr{Msg: "البند " + n + ": اكتب الوصف (لحد 300 حرف)"}
 			}
-			if l.UnitPrice < 0 {
-				return nil, uerr{Msg: "البند " + n + ": السعر ما يكون بالسالب"}
+			if l.UnitPrice < 0 || l.UnitPrice > MaxAmount || float64(l.UnitPrice)*l.Qty > MaxAmount { // مراجعة 12-04 (ثانية): رقم خيالي چان يقلب المجموع
+				return nil, uerr{Msg: "البند " + n + ": السعر بين صفر و999 مليار (والبند كله هم)"}
 			}
 			unitPrice = l.UnitPrice
 			total = int64(math.Round(float64(l.UnitPrice) * l.Qty))

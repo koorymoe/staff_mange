@@ -56,3 +56,16 @@ func TestRule_2_5_AmountInWords(t *testing.T) {
 		}
 	}
 }
+
+// مراجعة 12-04 (ثانية): مبالغ خيالية ما تلف (فيض) وما تطيّح الحروف.
+func TestRule_2_4_NoOverflow(t *testing.T) {
+	if _, err := Totals([]int64{9223372036854774784, 9223372036854774784, 3048}, Discount{}, 0); err == nil {
+		t.Error("TestRule_2_4_NoOverflow: المجموع لف وانقبل")
+	}
+	if _, err := Totals([]int64{MaxAmount}, Discount{}, 0); err != nil {
+		t.Errorf("الحد نفسه ينقبل: %v", err)
+	}
+	if w := Words(1_000_000_000_000); w != "1000000000000" {
+		t.Errorf("TestRule_2_5_WordsBeyondLimit: %q", w)
+	}
+}

@@ -407,8 +407,8 @@ func (s *Service) Check(ctx context.Context, by core.Actor, lines []CheckLine) (
 		}
 		got := map[string]int{}
 		for _, l := range lines {
-			if l.Present < 0 {
-				return uerr{Msg: "العدد ما يكون بالسالب"}
+			if l.Present < 0 || l.Present > 100000 { // مراجعة 12-04 (ثانية): حد معقول (چان رقم كبير يطيّح 500)
+				return uerr{Msg: "العدد بين صفر و100,000"}
 			}
 			got[l.ToolID] = l.Present
 		}
@@ -533,6 +533,9 @@ func (s *Service) Receive(ctx context.Context, by core.Actor, tool string, qty i
 				return httpx.NotFound{Msg: "الأداة مو موجودة"}
 			}
 			return err
+		}
+		if !active && kind == "receive" { // مراجعة 12-04 (ثانية): مثل المخزن — المتوقفة ما تستلم (التصحيح يبقى)
+			return uerr{Msg: "الأداة متوقفة — فعّلها أول"}
 		}
 		if err := move(ctx, tx, tool, qty, kind, "", reason, by.ID); err != nil {
 			return err
@@ -803,7 +806,10 @@ func (s *Service) Return(ctx context.Context, by core.Actor, id, name string, bo
 		if _, err := tx.ExecContext(ctx, `UPDATE tool_custody SET status = 'returning', photo_id = $2, returned_at = now() WHERE id::text = $1`, id, ref.ID); err != nil {
 			return err
 		}
-		return event(ctx, tx, "custody", id, "returning", "", by.ID)
+		if err := event(ctx, tx, "custody", id, "returning", "", by.ID); err != nil {
+			return err
+		}
+		return record(ctx, tx, by, ActMine, "tool_custody", id, map[string]any{"status": "returning"}, "") // مراجعة 12-04 (ثانية)
 	})
 }
 

@@ -3,6 +3,7 @@ package quotations
 import (
 	"errors"
 	"math"
+	"strconv"
 	"strings"
 )
 
@@ -29,6 +30,9 @@ func Totals(lines []int64, d Discount, taxPct float64) (Sums, error) {
 	for _, l := range lines {
 		if l < 0 {
 			return s, errors.New("مبلغ بند بالسالب")
+		}
+		if l > MaxAmount || s.Subtotal > MaxAmount-l { // مراجعة 12-04 (ثانية): بلا فيض (چان يلف ويطلع مجموع صغير)
+			return s, errors.New("المجموع أكثر من 999 مليار — تأكد من الأرقام")
 		}
 		s.Subtotal += l
 	}
@@ -111,10 +115,16 @@ func scale(n int64, one, two, plural string) string {
 	}
 }
 
-// Words المبلغ بالحروف (لحد 999 مليار).
+// MaxAmount أكبر مبلغ بالعرض — نفس حد «بالحروف».
+const MaxAmount = 999_999_999_999
+
+// Words المبلغ بالحروف (لحد 999 مليار — فوگه بالأرقام بدل ما يطيح).
 func Words(n int64) string {
 	if n == 0 {
 		return "صفر"
+	}
+	if n > MaxAmount || n < -MaxAmount {
+		return strconv.FormatInt(n, 10)
 	}
 	if n < 0 {
 		return "سالب " + Words(-n)
