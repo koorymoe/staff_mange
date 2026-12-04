@@ -2,6 +2,7 @@
 package profile
 
 import (
+	"alamani/internal/apps/files"
 	"context"
 	"database/sql"
 	"errors"
@@ -50,6 +51,7 @@ type Service struct {
 	DB     *sql.DB
 	Engine *authz.Engine
 	Now    func() time.Time
+	Files  *files.Service // الصورة الشخصية (main يربطها)
 }
 
 func New(db *sql.DB, e *authz.Engine) *Service { return &Service{DB: db, Engine: e, Now: time.Now} }
@@ -320,6 +322,7 @@ func (s *Service) MyMenu(ctx context.Context, a core.Actor) ([]MenuItem, error) 
 }
 
 func Mount(rt *core.Router, s *Service) {
+	mountPhoto(rt, s)
 	actor := func(r *http.Request) core.Actor { return core.ActorFrom(r.Context()) }
 	reply := func(w http.ResponseWriter, err error, v any) {
 		if err != nil {

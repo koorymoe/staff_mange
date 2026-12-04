@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { api, ApiError, put, post } from './lib/api'
+import { clearMyPhoto } from './ui/myPhoto'
 import { applyTheme, SessionCtx, type Session } from './lib/session'
 import { pagesFor } from './lib/pages'
 import type { Account, Capability, MenuItem, Profile } from './lib/types'
@@ -241,6 +242,7 @@ export default function App() {
       refresh,
       logout: async () => {
         await post('/auth/logout').catch(() => undefined)
+        clearMyPhoto()
         nav('/') // الداخل الجاي يبدي من الرئيسية، مو من صفحة غيره
         setBoot(null)
       },

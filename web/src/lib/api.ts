@@ -42,6 +42,14 @@ export async function upload<T>(path: string, form: FormData): Promise<T> {
 }
 export const put = <T>(path: string, body: unknown) => api<T>(path, { method: 'PUT', body })
 
+// apiBlob ملف (صورة…) — null إذا الجواب 204 (ماكو).
+export async function apiBlob(path: string): Promise<Blob | null> {
+  const res = await fetch('/api/v1' + path, { credentials: 'same-origin', headers: { 'X-Requested-With': 'alamani-web' } })
+  if (res.status === 204) return null
+  if (!res.ok) throw new ApiError(res.status, 'صار خطأ (' + res.status + ')')
+  return res.blob()
+}
+
 export function errMsg(e: unknown): string {
   return e instanceof Error ? e.message : 'صار خطأ'
 }

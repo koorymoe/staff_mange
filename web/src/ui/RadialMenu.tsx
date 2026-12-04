@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useMyPhoto } from './myPhoto'
 import { useNavigate } from 'react-router-dom'
 import { useSession } from '../lib/session'
 
@@ -35,16 +36,18 @@ export function RadialMenu() {
   }
 
   const initial = s.me.displayName.trim().charAt(0)
+  const photo = useMyPhoto(s.can('profile.photo'))
+  const face = photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} /> : initial
   const items = s.menu
   const R = 120
   return (
     <>
-      <button ref={btn} className="avatar" onClick={toggle} aria-haspopup="menu" aria-expanded={open} title={s.me.displayName}>{initial}</button>
+      <button ref={btn} className="avatar" onClick={toggle} aria-haspopup="menu" aria-expanded={open} title={s.me.displayName}>{face}</button>
       {open && (
         <>
           <div className="radial-overlay" onClick={() => setOpen(false)} />
           <div className="radial" role="menu" style={{ left: pos.x, top: pos.y }}>
-            <button className="center" style={{ right: 0, top: 0 }} onClick={() => setOpen(false)} aria-label="إغلاق">{initial}</button>
+            <button className="center" style={{ right: 0, top: 0 }} onClick={() => setOpen(false)} aria-label="إغلاق">{face}</button>
             {items.map((m, i) => {
               // نوزع الخيارات على نص دائرة من فوگ لتحت (من اليمين، لأن الواجهة RTL)
               const a = Math.PI / 2 + (Math.PI * (i + 0.5)) / items.length

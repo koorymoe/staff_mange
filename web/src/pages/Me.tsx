@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { api, put, post, errMsg } from '../lib/api'
+import { api, put, post, upload, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { SCOPE_LABEL, type Assignment, type Capability, type Profile } from '../lib/types'
 import { ErrorBox, Field, Loading, PageHead, fmtDate } from '../ui/kit'
 import { AddressPicker, type Address } from '../ui/AddressPicker'
 import { toast } from '../ui/toast'
+import { askConfirm } from '../ui/dialogs'
+import { refreshMyPhoto, useMyPhoto } from '../ui/myPhoto'
 
 const GENDER: Record<string, string> = { male: 'ذكر', female: 'أنثى' }
 
@@ -13,6 +15,22 @@ export function MyProfile() {
   const s = useSession()
   const { data: p, error, reload } = useLoad(() => api<Profile>('/me/profile'), [])
   const [edit, setEdit] = useState(false)
+  const canPhoto = s.can('profile.photo')
+  const photo = useMyPhoto(canPhoto)
+  const [busy, setBusy] = useState(false)
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''
+    if (!f) return
+    const form = new FormData()
+    form.append('photo', f)
+    setBusy(true)
+    try { await upload('/me/photo', form); refreshMyPhoto(); toast('انحفظت صورتك') } catch (er) { toast(errMsg(er), true) } finally { setBusy(false) }
+  }
+  const removePhoto = async () => {
+    if (!(await askConfirm('تشيل صورتك؟', { ok: 'شيل', danger: true }))) return
+    try { await post('/me/photo/remove'); refreshMyPhoto(); toast('انشالت') } catch (er) { toast(errMsg(er), true) }
+  }
   if (error) return <ErrorBox error={error} />
   if (!p) return <Loading />
   return (
@@ -23,10 +41,17 @@ export function MyProfile() {
       {edit ? <EditOwn p={p} done={() => { setEdit(false); reload() }} /> : (
         <div className="stack">
           <div className="card profile-head" style={{ margin: 0 }}>
-            <span className="avatar xl" aria-hidden>{(p.fullName || p.username).trim().charAt(0)}</span>
+            <span className="avatar xl" aria-hidden style={photo ? { padding: 0, overflow: 'hidden' } : undefined}>{photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (p.fullName || p.username).trim().charAt(0)}</span>
             <div>
               <h2 style={{ margin: 0 }}>{p.fullName}</h2>
               <div className="hint" dir="ltr" style={{ textAlign: 'start' }}>@{p.username}</div>
+              {canPhoto && (
+                <div className="row" style={{ marginTop: 8, gap: 6 }}>
+                  <label className={'btn sm' + (busy ? ' disabled' : '')}>📷 {photo ? 'تغيير الصورة' : 'حط صورة'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={pick} /></label>
+                  {photo && <button className="btn sm" onClick={removePhoto}>شيل</button>}
+                  <span className="hint">تشوفها إنت بس</span>
+                </div>
+              )}
             </div>
           </div>
           <div className="grid2">

@@ -147,6 +147,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Tools.ToPurchase = app.Purchasing.FromTools          // المشتريات ٣.٩: «للشراء» من العُدد طلب مواد
 	app.Bookings.ToolsCheck = app.Tools.Missing              // المخزن ١.٢: «انطلاق» بعد جرد العدة
 	app.Customers.Open = app.Quality                         // الزبائن اللي عدهم شكوى مفتوحة يطلعون أول
+	app.Profile.Files = app.Files                            // الصورة الشخصية
 	app.Customers.GPS = app.GPS                              // عدد أجهزة الـGPS بقائمة الزبائن
 	app.Attendance.Leaves = app.Leaves                       // الدوام ياخذ الإجازات المعتمدة من تطبيقها
 	return app

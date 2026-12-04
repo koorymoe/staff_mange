@@ -38,7 +38,7 @@
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
-| [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 1 | 6 | 1 |
+| [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 2 | 7 | 1 |
 | [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 5 |
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
 | [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 5 | 5 | 3 |
@@ -462,12 +462,13 @@
 
 ## profile
 - **المجلد:** `server/internal/apps/profile/` — القواعد بـ`README.md`
-- **الجداول:** `profiles`
+- **الجداول:** `profiles` · `profile_photos`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `profile.manage` | يعدّل ملفات الموظفين: الاسم الكامل، الجنس، الميلاد (بنطاقه، ومو ملفه هو) | بالصلاحية، بنطاق الوحدة | `PUT /api/v1/profiles/{id}` |
 | `profile.my_menu` | يشوف قائمته الدائرية | سجلاته هو | `GET /api/v1/me/menu` |
+| `profile.photo` | يحط صورته الشخصية أو يغيّرها أو يشيلها (يشوفها هو بس) | سجلاته هو | `GET /api/v1/me/photo`<br>`POST /api/v1/me/photo`<br>`POST /api/v1/me/photo/remove` |
 | `profile.today` | يشوف «شغلي اليوم» بالرئيسية — اللي ينتظره بكل شغلة إله صلاحيتها | سجلاته هو | `GET /api/v1/me/today` |
 | `profile.update_own` | يعدّل بملفه: الطوارئ، العنوان، النبذة، الوضع الليلي | سجلاته هو | `PUT /api/v1/me/profile` |
 | `profile.view` | يشوف ملفات الموظفين (بنطاقه: موظفين وحداته) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/profiles/{id}` |
