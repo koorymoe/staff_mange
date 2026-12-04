@@ -28,6 +28,7 @@
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
 | [gps](#gps) | اشتراكات الـGPS: بيع الجهاز، الشرائح، التجديد بسعر بتاريخ، متابعة المنتهي، والصيانة | `server/internal/apps/gps/` | 6 | 4 | 4 |
 | [ideas](#ideas) | عندي فكرة: الموظف يقترح تحسين لشغله، ومسؤول وحدته يرد خلال 48 ساعة، واللي تنطبق شغل إضافي بتقييمه | `server/internal/apps/ideas/` | 1 | 2 | 2 |
+| [itassets](#itassets) | أجهزة تقنية المعلومات: الجرد ومنو ماسكه، وسجل العطل والتصليح، والموظف يبلّغ عن عطل بجهازه | `server/internal/apps/itassets/` | 2 | 2 | 2 |
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
 | [letters](#letters) | الكتب الرسمية: الموظف يقدّم كتاب لجهة بالإدارة، والإدارة توافق أو ترفض بسبب، والموافق عليه ينطبع | `server/internal/apps/letters/` | 1 | 2 | 2 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
@@ -299,6 +300,20 @@
 |---|---|---|---|
 | عندي فكرة | `/me/ideas` | `ideas.submit` | `web/src/pages/Ideas.tsx` |
 | أفكار الموظفين | `/admin/ideas` | `ideas.review` | `web/src/pages/Ideas.tsx` |
+
+## itassets
+- **المجلد:** `server/internal/apps/itassets/` — القواعد بـ`README.md`
+- **الجداول:** `it_assets` · `it_asset_logs`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `itassets.manage` | تقنية المعلومات: جرد الأجهزة (حاسبات، شبكة، طابعات…) وسجل صيانتها ومنو ماسكها | بالصلاحية (بلا وحدة) | `GET /api/v1/it/assets`<br>`GET /api/v1/it/assets/{id}`<br>`GET /api/v1/it/staff`<br>`POST /api/v1/it/assets`<br>`POST /api/v1/it/assets/{id}/logs`<br>`POST /api/v1/it/assets/{id}/retire`<br>`PUT /api/v1/it/assets/{id}` |
+| `itassets.mine` | يشوف الأجهزة اللي بعهدته ويبلّغ عن عطل | سجلاته هو | `GET /api/v1/me/devices`<br>`POST /api/v1/me/devices/{id}/fault` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| أجهزتي | `/me/devices` | `itassets.mine` | `web/src/admin/ITAssets.tsx` |
+| أجهزة تقنية المعلومات | `/admin/it` | `itassets.manage` | `web/src/admin/ITAssets.tsx` |
 
 ## leaves
 - **المجلد:** `server/internal/apps/leaves/` — القواعد بـ`README.md`
