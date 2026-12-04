@@ -1025,7 +1025,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	secs := sections.New()      // باقي الأقسام (scripts/onepiece-bulk.py)
 	designsApp := core.NewSetApp("designs", map[core.Action]core.Rule{})
 	trainingCenterApp := core.NewSetApp("training_center", map[core.Action]core.Rule{})
-	invoicesApp := invoices.New(invoices.Deps{IsBookingManager: paperworkGuard.IsBookingManager})
+	invoicesApp := invoices.New(invoices.Deps{IsBookingManager: paperworkGuard.IsBookingManager, IsBookingLeader: paperworkGuard.IsBookingLeader})
 	fieldApp := field.New(field.Deps{
 		BookingParty:        func(b, e string) bool { ok, err := bookingRepo.IsAssignedTo(b, e); return err == nil && ok },
 		ProjectParty:        repository.NewProjectRepository(db).IsParty,

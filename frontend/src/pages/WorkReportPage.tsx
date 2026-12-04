@@ -1,4 +1,5 @@
 import { paperworkOnManager } from '../utils/paperworkOnManager'
+import { amBookingLeader, canListInternalBookings } from '../utils/bookingPaperwork'
 import { useSearchParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { api, type Booking, type WorkReport } from '../api'
@@ -51,7 +52,8 @@ export default function WorkReportPage() {
       // وبعدين يفلترها «isMine». والداخلي الجاي من الطابور (?bookingId=) ينجاب من قائمة الداخلي.
       api.getBookings({ assignedTo: 'me' }).then(async (list) => {
         const done = list.filter((b) => b.status === 'COMPLETED' || b.status === 'PARTIAL')
-        if (focusId && !done.some((b) => b.id === focusId)) {
+        // (12-04 بلاغ #69) قائمة الداخلي لصاحب صلاحيتها بس — ٤٠٣ من مسار محروس مخالفة تقرّب قفل الحساب
+        if (focusId && !done.some((b) => b.id === focusId) && canListInternalBookings(currentUser?.role, permissions)) {
           const f = (await api.getInternalBookings('COMPLETED').catch(() => [] as Booking[])).find((b) => b.id === focusId)
           if (f) done.push(f)
         }
@@ -61,9 +63,11 @@ export default function WorkReportPage() {
       Promise.all(serviceKinds.map((k) => api.getServicePaperwork(k).catch(() => [] as Booking[]))),
     ])
       .then(([inProgress, completed, myReports, serviceLists]) => {
+        // (12-04 بلاغ #69) وليدر الحجز بالتعريف الموحّد (ليدر مهمته) — نفس سؤال «مهامي»
         const isMine = (b: Booking) =>
           b.assignments.some((a) => a.employee.id === currentUser.id) ||
-          b.projectSupervisor?.id === currentUser.id
+          b.projectSupervisor?.id === currentUser.id ||
+          amBookingLeader(b, currentUser.id)
         setBookings(inProgress.filter(isMine))
         // قرار (ع) 10-07: الإداري يسوي تقرير العمل الداخلي — يجي من طابوره بـ?bookingId=.
         // (دازاي 11-21) حجز جي بي اس/داش كام: الورق على مسؤول الخدمة — ما يطلع للفني/الليدر

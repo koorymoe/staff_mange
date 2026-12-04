@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"staffmange-api/internal/errlog"
 	"staffmange-api/internal/model"
+	"staffmange-api/internal/repository"
 	"strings"
 
 	"github.com/jmoiron/sqlx"
@@ -61,11 +62,15 @@ func (g *PaperworkGuard) Check(bookingID, employeeID, role string) error {
 		return nil
 	}
 
+	// (12-04 بلاغ #69) «الورق على مسؤول الخدمة» بنفس تعريف التقييم و«مهامي»
+	// (repository.PaperworkOnManagerSQL — كل خدمات الحجز مؤشّرة). چان الحارس
+	// يفحص **الرئيسية بس**: حجز رئيسيته مؤشّرة وبيه خدمة ثانية مو مؤشّرة يطلع
+	// للفني «باقي عليك التقرير» وينحسب عليه بالتقييم، والحارس يرفضه.
 	var row bookingPaperworkRow
 	err := g.db.Get(&row, `
 		SELECT b."serviceId" AS "serviceId",
 		       COALESCE(s.name, '') AS "serviceName",
-		       COALESCE(s."managerHandlesPaperwork", false) AS managed
+		       `+repository.PaperworkOnManagerSQL("b")+` AS managed
 		FROM "Booking" b
 		LEFT JOIN "Service" s ON s.id = b."serviceId"
 		WHERE b.id = $1`, bookingID)
@@ -75,14 +80,17 @@ func (g *PaperworkGuard) Check(bookingID, employeeID, role string) error {
 		}
 		return err
 	}
-	if !row.Managed || !row.ServiceID.Valid {
-		return nil // ⚠️ خدمة غير مؤشّرة: سلوك اليوم حرفياً
+	if !row.Managed {
+		return nil // ⚠️ ورقه مو على مسؤول الخدمة: سلوك اليوم حرفياً
 	}
 
+	// مسؤول أي خدمة من خدمات الحجز (الرئيسية أو المتعددة) — كلها مؤشّرة هنا
 	var count int
 	if err := g.db.Get(&count,
-		`SELECT COUNT(*) FROM "ServiceManager" WHERE "employeeId" = $1 AND "serviceId" = $2`,
-		employeeID, row.ServiceID.String); err != nil {
+		`SELECT COUNT(*) FROM "ServiceManager" WHERE "employeeId" = $1 AND "serviceId" IN (
+			SELECT "serviceId" FROM "Booking" WHERE id = $2 AND "serviceId" IS NOT NULL
+			UNION SELECT "serviceId" FROM "BookingService" WHERE "bookingId" = $2)`,
+		employeeID, bookingID); err != nil {
 		return err
 	}
 	if count > 0 {
@@ -97,6 +105,21 @@ func (g *PaperworkGuard) Check(bookingID, employeeID, role string) error {
 	// «ما عندك صلاحية» يتصل بالإدارة ويضيّع وقتاً — والي يقرا «الورق
 	// على مسؤول الخدمة» يعرف شنو يسوي بالضبط.
 	return fmt.Errorf("ورق خدمة «%s» على مسؤول الخدمة — مو على الفني", row.ServiceName.String)
+}
+
+// IsBookingLeader هل هذا الموظف **ليدر هذا الحجز** بالتعريف الموحّد
+// (booking_leader_id — نفس `leaderId` الي تشوفه «مهامي»)؟
+//
+// (12-04 بلاغ #69) الفني الي صار ليدر حجز (ليدر مهمته) چان يطلعله «باقي
+// عليك الفاتورة» — بس الحارس يسأل «ليدر عام؟» (isLeader) فيرفضه. ليدر
+// الحجز يسوي ورق **هذا الحجز** بس، مو أي حجز.
+func (g *PaperworkGuard) IsBookingLeader(employeeID, bookingID string) (bool, error) {
+	if bookingID == "" || employeeID == "" {
+		return false, nil
+	}
+	var ok bool
+	err := g.db.Get(&ok, `SELECT COALESCE(booking_leader_id($1) = $2, false)`, bookingID, employeeID)
+	return ok, err
 }
 
 // IsBookingManager هل هذا الموظف **مسؤول خدمة هذا الحجز**، والخدمة

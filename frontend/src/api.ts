@@ -2032,8 +2032,9 @@ export const api = {
     request<LeaderInvoice[]>(`/leader-invoices${employeeId ? `?employeeId=${encodeURIComponent(employeeId)}` : ''}`),
   createLeaderInvoice: (data: CreateLeaderInvoiceRequest) =>
     request<LeaderInvoice>('/leader-invoices', { method: 'POST', body: JSON.stringify(data) }),
-  estimateLeaderInvoiceCost: (items: ExecutionCostItem[]) =>
-    request<EstimateExecutionCostResponse>('/leader-invoices/estimate', { method: 'POST', body: JSON.stringify({ items }) }),
+  // (12-04 بلاغ #69) bookingId: ليدر الحجز (مو ليدر عام) يحسب فاتورة حجزه — الخادم يفحصه
+  estimateLeaderInvoiceCost: (items: ExecutionCostItem[], bookingId?: string) =>
+    request<EstimateExecutionCostResponse>('/leader-invoices/estimate', { method: 'POST', body: JSON.stringify({ items, bookingId }) }),
   approveLeaderInvoice: (id: string, externalInvoiceNumber: string) =>
     request<LeaderInvoice>(`/leader-invoices/${id}/approve`, {
       method: 'PUT',

@@ -5,6 +5,7 @@ import DecorInvoiceForm from '../components/DecorInvoiceForm'
 import InternalDepartmentContacts from '../components/InternalDepartmentContacts'
 import FreeWorkBadge from '../components/FreeWorkBadge'
 import { useSession, isAdminOrOwner } from '../session'
+import { amBookingLeader, canListInternalBookings } from '../utils/bookingPaperwork'
 import {
   api,
   type CreateMaterialLineRequest,
@@ -135,6 +136,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
   // ⚠️ تنفتح من الرابط `?internal=1` (نفس نمط `?service=1`): البند
   // بالقائمة يوصل لهنا، فالوضع الي يحتاجه يكون جاهزاً قبل ما يبحث عنه.
   const canInternalInvoice = isTopAdmin || permissions.includes('invoice_internal')
+  const canListInternal = canListInternalBookings(employee?.role, permissions)
   const [internalMode, setInternalMode] = useState(() => params.get('internal') === '1')
   const [internalWork, setInternalWork] = useState('')
   const [internalPrice, setInternalPrice] = useState('')
@@ -176,6 +178,9 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
     (b) => b.id === selectedBookingId && b.bookingType === 'INTERNAL')
   // (ع) 10-16: حجز الديكور فاتورته من جدول أسعار الديكور — شاشة خاصة
   const decorBooking = completedBookings.find((b) => b.id === selectedBookingId && b.bookingType === 'DECOR')
+  // (12-04 بلاغ #69) ليدر **هذا الحجز** (مو ليدر عام): يسوي فاتورته — حجز عادي أو شغل داخلي.
+  // نفس سؤال «مهامي» (`leaderId`)، والخادم يفحص نفس الشي حجز حجز.
+  const amSelectedLeader = amBookingLeader(completedBookings.find((b) => b.id === selectedBookingId), employee?.id)
   // المشاريع الموجّهة لهذا الموظف — هذي هي المصدر الأساسي للفاتورة: الليدر
   // يسوي فاتورة للشغل الموجّه له، مو من قائمة عامة بكل الحجوزات.
   const [myProjects, setMyProjects] = useState<DirectedProject[]>([])
@@ -342,7 +347,8 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
     // بلا فائدة يطلّع رسوماً متتالية (`react-hooks/set-state-in-effect`).
     if (serviceMode && !canServiceInvoice) return
     const load = internalMode
-      ? api.getInternalBookings('COMPLETED')
+      // (12-04 بلاغ #69) الفني ليدر حجز داخلي ما يقرا قائمة الداخلي (٤٠٣ = مخالفة) — حجوزاته هو تكفي
+      ? (canListInternal ? api.getInternalBookings('COMPLETED') : api.getBookings({ status: 'COMPLETED' }))
       : serviceMode
         // القائمة صارت «فواتير وتقارير»: حجز انفوتر ويبقى بيها لحد ما
         // ينكتب تقريره — فهنا ينشال حتى ما ينفوتر مرتين.
@@ -368,7 +374,8 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
       .catch(() => setMyProjects([]))
     // ⚠️ `serviceKind` بالاعتماديات: بلاها تبديل جي بي اس ↔ داش كام
     // ما يعيد الجلب، فالقائمة تبقى على النوع الأول بهدوء.
-  }, [estimateOnly, internalMode, serviceMode, serviceKind, canServiceInvoice, carryoverOnly, handoverOnly])
+  // ⚠️ `canListInternal` قيمة مشتقّة (boolean) مو `permissions` نفسها: المصفوفة تتبدّل مرجعها بكل جلب
+  }, [estimateOnly, internalMode, serviceMode, serviceKind, canServiceInvoice, carryoverOnly, handoverOnly, canListInternal])
 
   const allSystemNames = useMemo(
     () => Array.from(new Set(catalog.map((c) => c.systemName))).sort(),
@@ -474,7 +481,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
       if (items.length === 0) { setLivePreview(null); setPreviewing(false); return }
       setPreviewing(true)
       const clean = items.map(({ key, ...rest }) => { void key; return rest })
-      api.estimateLeaderInvoiceCost(clean)
+      api.estimateLeaderInvoiceCost(clean, bookingId)
         .then((r) => { setLivePreview(r); setPreviewing(false) })
         .catch((e: unknown) => {
           setLivePreview(null)
@@ -487,7 +494,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
         })
     }, 600)
     return () => clearTimeout(t)
-  }, [items, previewDenied])
+  }, [items, previewDenied, bookingId])
 
   // ═══ خانة «الأجهزة» بالملخّص ═══
   //
@@ -713,7 +720,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
     try {
       const cleanItems = items.map(({ key, ...rest }) => { void key; return rest })
       if (estimateOnly) {
-        const est = await api.estimateLeaderInvoiceCost(cleanItems)
+        const est = await api.estimateLeaderInvoiceCost(cleanItems, bookingId)
         setEstimateResult(est)
         return
       }
@@ -948,10 +955,10 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
       <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {([
           { k: 'estimate', icon: '💬', title: 'استفسار زبون', desc: 'رقم تقريبي بس — ما ينحفظ ولا ينربط بحجز', show: true },
-          { k: 'booking',  icon: '🔖', title: 'فاتورة لحجز',  desc: 'الحساب من جدول الكلفة، وتترحّل للمحاسب', show: canBookingInvoice },
+          { k: 'booking',  icon: '🔖', title: 'فاتورة لحجز',  desc: 'الحساب من جدول الكلفة، وتترحّل للمحاسب', show: canBookingInvoice || amSelectedLeader },
           { k: 'service',  icon: '🛰️', title: 'فاتورة خدمة', desc: 'جي بي اس أو داش كام — السعر تحطّه أنت', show: canServiceInvoice },
           { k: 'manual',   icon: '✍️', title: 'كلفة يدوية',   desc: 'شغل ماكو إله بند بجدول الكلفة', show: canManualInvoice },
-          { k: 'internal', icon: '🏢', title: 'شغل داخل الشركة', desc: 'ماكو زبون — المبلغ تقدير', show: canInternalInvoice },
+          { k: 'internal', icon: '🏢', title: 'شغل داخل الشركة', desc: 'ماكو زبون — المبلغ تقدير', show: canInternalInvoice || (amSelectedLeader && !!internalBooking) },
         ] as const).filter((o) => o.show).map((o) => (
           <button
             key={o.k}

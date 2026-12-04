@@ -11,6 +11,19 @@ import (
 type Deps struct {
 	// IsBookingManager مسؤول خدمة الحجز (PaperworkGuard.IsBookingManager)
 	IsBookingManager func(employeeID, bookingID string) (bool, error)
+	// IsBookingLeader ليدر هذا الحجز بالتعريف الموحّد (PaperworkGuard.IsBookingLeader)
+	IsBookingLeader func(employeeID, bookingID string) (bool, error)
+}
+
+// bookingLeader (12-04 بلاغ #69) ليدر **الحجز الي بالطلب** — الفني الي صار ليدر
+// مهمته يسوي ورق هذا الحجز بس. چان القرار «ليدر عام؟» وبس، فيطلعله زر
+// «باقي عليك الفاتورة» و٤٠٣ عند الحفظ (وكل ٤٠٣ مخالفة تقرّب قفل حسابه).
+func (d Deps) bookingLeader(a *core.Actor, r *http.Request) bool {
+	if d.IsBookingLeader == nil {
+		return false
+	}
+	ok, err := d.IsBookingLeader(a.ID, core.BodyField(r, "bookingId"))
+	return err == nil && ok
 }
 
 // basketPerms سلة الليدر — نفس requireLeaderBasket القديم
@@ -31,17 +44,23 @@ func New(d Deps) *core.SetApp {
 		"invoices.page":      basket("يشوف صفحة فواتير"),
 		"invoices.view":      basket("يشوف فاتورة"),
 		"invoices.by_number": basket("يدوّر فاتورة برقمها"),
-		"invoices.create": {Label: "يسجّل فاتورة حجز — الليدر أو مسؤول خدمة الحجز (bookingId من الطلب)", Check: func(a *core.Actor, r *http.Request) bool {
-			if a.IsLeader() {
+		"invoices.create": {Label: "يسجّل فاتورة حجز — الليدر أو ليدر هذا الحجز أو مسؤول خدمة الحجز (bookingId من الطلب)", Check: func(a *core.Actor, r *http.Request) bool {
+			if a.IsLeader() || d.bookingLeader(a, r) {
 				return true
 			}
 			ok, err := d.IsBookingManager(a.ID, core.BodyField(r, "bookingId"))
 			return err == nil && ok
 		}},
-		"invoices.create_service":       core.RolePermRule("يسجّل فاتورة GPS/داش كام", []string{"ADMIN", "OWNER"}, "invoice_gps", "invoice_dashcam"),
-		"invoices.create_manual":        core.RolePermRule("يسجّل فاتورة بكلفة يدوية", []string{"ADMIN", "OWNER"}, "invoice_manual"),
-		"invoices.create_internal":      core.RolePermRule("يسجّل فاتورة شغل داخلي", []string{"ADMIN", "HR_COORDINATOR"}, "coordinator", "invoice_internal"),
-		"invoices.estimate":             cost("يحسب كلفة تقديرية (ويا شرط التسليم الناقص)"),
+		"invoices.create_service": core.RolePermRule("يسجّل فاتورة GPS/داش كام", []string{"ADMIN", "OWNER"}, "invoice_gps", "invoice_dashcam"),
+		"invoices.create_manual":  core.RolePermRule("يسجّل فاتورة بكلفة يدوية", []string{"ADMIN", "OWNER"}, "invoice_manual"),
+		// (ع): «لازم الليدر يسوي فاتورة حتى للحجوزات داخل الشركة — ياما يقدرها إداري الكوادر ياما الليدر»
+		"invoices.create_internal": {Label: "يسجّل فاتورة شغل داخلي — إداري الكوادر أو صاحب الصلاحية أو ليدر هذا الحجز", Check: func(a *core.Actor, r *http.Request) bool {
+			return a.HasRole("ADMIN", "HR_COORDINATOR") || a.Can("coordinator", "invoice_internal") || d.bookingLeader(a, r)
+		}},
+		// الحساب قبل الحفظ: ليدر هذا الحجز يحسب فاتورته (الشاشة ترسل bookingId ويا البنود)
+		"invoices.estimate": {Label: "يحسب كلفة تقديرية (ويا شرط التسليم الناقص) — الليدر أو صاحب الصلاحية أو ليدر هذا الحجز", Check: func(a *core.Actor, r *http.Request) bool {
+			return a.IsLeader() || a.Can("execution_cost") || d.bookingLeader(a, r)
+		}},
 		"invoices.camera_cost":          cost("يحسب كلفة كاميرات"),
 		"invoices.camera_options":       cost("يشوف خيارات كلفة الكاميرات"),
 		"invoices.late":                 monInbox("يشوف الفواتير المتأخرة"),

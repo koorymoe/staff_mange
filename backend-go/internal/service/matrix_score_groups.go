@@ -175,7 +175,9 @@ func BuildReliability(rules map[string][2]int, f repository.ReliabilityFact, gro
 		add(ratioPart("INVENTORY", "يجرد عدّته", i[0], i[1], "مرة"))
 	}
 	pw := rules["PAPER"]
-	add(ratioPart("PAPER", "يخلّص ورقه بوقته", pw[0], pw[1], "حجز"))
+	// (12-04 بلاغ #68) «شنو المقصود بيخلص ورقه بوقته؟» — الصياغة تگول هسه شنو بالضبط:
+	// الفاتورة والتقرير بنفس يوم الإنجاز (نفس نصيحة PAPER بـmatrix_score_service).
+	add(ratioPart("PAPER", "يسلّم الفاتورة والتقرير يوم الإنجاز", pw[0], pw[1], "حجز خلّصه"))
 	t := rules["TASK_DUE"]
 	add(ratioPart("TASK_DUE", "يلتزم بتوجيهات مسؤوليه ومهامه بوقتها", t[0], t[1], "مهمة"))
 	if customerFacing {
