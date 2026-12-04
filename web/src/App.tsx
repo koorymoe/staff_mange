@@ -72,6 +72,7 @@ import Approvals from './pages/Approvals'
 import { DesignReview, DesignSets, MyDesigns } from './admin/Design'
 import { MyTraining, TrainingMatching } from './admin/Training'
 import { IdeasInbox, MyIdeas } from './pages/Ideas'
+import { LettersInbox, MyLetters } from './pages/Letters'
 
 const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/me': MyProfile,
@@ -109,6 +110,8 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/training': TrainingMatching,
   '/me/ideas': MyIdeas,
   '/admin/ideas': IdeasInbox,
+  '/me/letters': MyLetters,
+  '/admin/letters': LettersInbox,
   '/me/training': MyTraining,
   '/admin/gps': Gps,
   '/admin/gps-followup': GpsFollowup,

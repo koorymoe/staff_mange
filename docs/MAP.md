@@ -29,6 +29,7 @@
 | [gps](#gps) | اشتراكات الـGPS: بيع الجهاز، الشرائح، التجديد بسعر بتاريخ، متابعة المنتهي، والصيانة | `server/internal/apps/gps/` | 6 | 4 | 4 |
 | [ideas](#ideas) | عندي فكرة: الموظف يقترح تحسين لشغله، ومسؤول وحدته يرد خلال 48 ساعة، واللي تنطبق شغل إضافي بتقييمه | `server/internal/apps/ideas/` | 1 | 2 | 2 |
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
+| [letters](#letters) | الكتب الرسمية: الموظف يقدّم كتاب لجهة بالإدارة، والإدارة توافق أو ترفض بسبب، والموافق عليه ينطبع | `server/internal/apps/letters/` | 1 | 2 | 2 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
@@ -314,6 +315,20 @@
 |---|---|---|---|
 | الإجازات | `/admin/leaves` | `leaves.view` | `web/src/admin/Leaves.tsx` |
 | إعدادات الإجازات | `/admin/leave-settings` | `leaves.manage` | `web/src/admin/LeaveSettings.tsx` |
+
+## letters
+- **المجلد:** `server/internal/apps/letters/` — القواعد بـ`README.md`
+- **الجداول:** `employee_letters`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `letters.decide` | صندوق الكتب الرسمية: يوافق أو يرفض بسبب | منحة الشركة كلها | `GET /api/v1/letters`<br>`POST /api/v1/letters/{id}/decide` |
+| `letters.send` | كتاب رسمي للإدارة: يقدّم ويشوف الجواب ويطبع الموافق عليه | سجلاته هو | `GET /api/v1/me/letters`<br>`POST /api/v1/me/letters`<br>`POST /api/v1/me/letters/{id}/withdraw` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| كتاب رسمي | `/me/letters` | `letters.send` | `web/src/pages/Letters.tsx` |
+| الكتب الرسمية | `/admin/letters` | `letters.decide` | `web/src/pages/Letters.tsx` |
 
 ## notifications
 - **المجلد:** `server/internal/apps/notifications/` — القواعد بـ`README.md`

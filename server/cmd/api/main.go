@@ -27,6 +27,7 @@ import (
 	"alamani/internal/apps/gps"
 	"alamani/internal/apps/ideas"
 	"alamani/internal/apps/leaves"
+	"alamani/internal/apps/letters"
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/org"
 	"alamani/internal/apps/payroll"
@@ -73,6 +74,7 @@ type App struct {
 	Design     *design.Service
 	Training   *training.Service
 	Ideas      *ideas.Service
+	Letters    *letters.Service
 	Fleet      *fleet.Service
 	Services   *services.Service
 	Bookings   *bookings.Service
@@ -103,6 +105,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Design = design.New(conn, app.Files)
 	app.Training = training.New(conn)
 	app.Ideas = ideas.New(conn, app.Engine)
+	app.Letters = letters.New(conn)
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
 	app.Bookings.Presence = app.Attendance                                                       // الحضور ٢.٥: أول شغلة ميدانية = حضور
@@ -150,6 +153,7 @@ func mount(rt *core.Router, app *App) {
 	design.Mount(rt, app.Design)
 	training.Mount(rt, app.Training)
 	ideas.Mount(rt, app.Ideas)
+	letters.Mount(rt, app.Letters)
 	fleet.Mount(rt, app.Fleet)
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)
