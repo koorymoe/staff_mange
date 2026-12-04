@@ -34,6 +34,7 @@ export const PAGES: PageDef[] = [
   { path: '/me/attendance', label: 'دوامي', icon: '🕘', section: 'me', order: 15, action: 'attendance.my' },
   { path: '/me/remote', label: 'ساعات البيت', icon: '🏠', section: 'me', order: 16, action: 'remotehours.track' },
   { path: '/me/notifications', label: 'إشعاراتي', icon: '🔔', section: 'me', order: 25, action: 'notifications.my_inbox' },
+  { path: '/me/whats-new', label: 'شنو الجديد', icon: '✨', section: 'me', order: 99, action: 'system.whats_new' },
   { path: '/me/requests', label: 'طلب للمدير', icon: '📨', section: 'me', order: 27, action: 'requests.send' },
   { path: '/me/approvals', label: 'موافقاتي', icon: '✅', section: 'me', order: 26, action: 'workflow.my_requests' },
   { path: '/me/complaints', label: 'الشكاوى اللي سجلتها', icon: '📣', section: 'me', order: 35, action: 'quality.report' },

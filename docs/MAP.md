@@ -41,7 +41,7 @@
 | [settings](#settings) | القوائم المرجعية (الإعدادات) | `server/internal/apps/settings/` | 1 | 2 | 1 |
 | [solar](#solar) | الطاقة الشمسية: استفسار الزبون والتقدير التقريبي، التقني خلال يوم، وأبو الجودة يتأكد | `server/internal/apps/solar/` | 2 | 4 | 4 |
 | [stock](#stock) | المخزن: المنتجات والمواد، المواقع، الرصيد من الحركات، والحد الأدنى | `server/internal/apps/stock/` | 3 | 4 | 1 |
-| [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 3 | 1 |
+| [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 4 | 2 |
 | [tools](#tools) | العُدد: العدة القياسية، الجرد قبل الطلعة، النواقص، طلب الأداة، مخزن الأدوات، والعهدة | `server/internal/apps/tools/` | 10 | 3 | 3 |
 | [workflow](#workflow) | محرك الموافقات «يقرر / يرفع» | `server/internal/apps/workflow/` | 4 | 5 | 3 |
 
@@ -521,9 +521,11 @@
 | `system.catalog` | يشوف كل أفعال النظام ووصفها (شاشة الصلاحيات) | بالصلاحية (بلا وحدة) | `GET /api/v1/system/catalog` |
 | `system.health` | فحص إن السيرفر شغال (عام: يحتاجه المراقب الخارجي) | عام (بلا دخول) | `GET /api/v1/system/health` |
 | `system.map` | خريطة النظام: كل تطبيق وشنو بيه (جداوله، صلاحياته، صفحاته، قواعده) وحالته | المالك بس | `GET /api/v1/system/map` |
+| `system.whats_new` | يشوف «شنو الجديد» بالنظام | سجلاته هو | `GET /api/v1/whats-new` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
+| شنو الجديد | `/me/whats-new` | `system.whats_new` | `web/src/pages/WhatsNew.tsx` |
 | خريطة النظام | `/admin/system-map` | `system.map` | `web/src/admin/SystemMap.tsx` |
 
 ## tools
