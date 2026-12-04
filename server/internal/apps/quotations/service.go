@@ -129,7 +129,7 @@ func (s *Service) lock(ctx context.Context, tx *sql.Tx, by core.Actor, lv Level,
 	}
 	if err == nil && lv != LevelAll && h.owner != by.ID {
 		// ١.٢ مو إلك = «مو موجود» + سطر بالسجل (برّا المعاملة — هي راح تنلغي ويا الخطأ) — مراجعة 12-04
-		if aerr := audit.Record(ctx, s.DB, audit.FromActor(by, audit.Entry{Action: ActCreate, TargetType: "quotation", TargetID: h.id, Reason: "حاول يعدّل عرض مو إله"})); aerr != nil {
+		if aerr := audit.Record(ctx, s.DB, audit.FromActor(by, audit.Entry{Action: ActCreate, TargetType: "quotation", TargetID: h.id, Reason: "حاول يعدّل عرض مو إله", Outcome: "denied"})); aerr != nil {
 			return h, aerr
 		}
 		return h, notFound

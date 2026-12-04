@@ -237,7 +237,7 @@ func TestQuotations(t *testing.T) {
 		t.Error("TestRule_5_1_TermsSnapshot: إيقاف القالب ما يمس العروض القديمة")
 	}
 	var n int
-	e.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE target_type = 'quotation' AND reason = 'حاول يفتح عرض مو إله'`).Scan(&n)
+	e.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE target_type = 'quotation' AND reason = 'حاول يفتح عرض مو إله' AND outcome = 'denied'`).Scan(&n)
 	if n != 1 {
 		t.Errorf("TestRule_1_2_LoggedAttempt: %d", n)
 	}

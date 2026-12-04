@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Loading, PageHead, fmtDateTime } from '../ui/kit'
@@ -17,18 +17,24 @@ export function Audit() {
   const [f, setF] = useState({ who: '', action: '', target: '', outcome: '', from: '', to: '' })
   const [more, setMore] = useState<Row[]>([])
   const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
   const qs = Object.entries(f).filter(([, v]) => v.trim()).map(([k, v]) => k + '=' + encodeURIComponent(v.trim())).join('&')
   const d = useLoad(() => api<{ list: Row[] }>('/audit' + (qs ? '?' + qs : '')), [qs])
-  const set = (k: keyof typeof f, v: string) => { setMore([]); setF({ ...f, [k]: v }) }
+  const qsRef = useRef(qs)
+  useEffect(() => { qsRef.current = qs }, [qs])
+  const set = (k: keyof typeof f, v: string) => { setMore([]); setDone(false); setF({ ...f, [k]: v }) }
   const rows = [...(d.data?.list ?? []), ...more]
   const loadMore = async () => {
     const last = rows[rows.length - 1]
     if (!last) return
     setBusy(true)
     try {
+      const forQs = qs
       const r = await api<{ list: Row[] }>('/audit?' + (qs ? qs + '&' : '') + 'before=' + last.id)
+      // الفلاتر تغيّرت وقت التحميل؟ لا نخلط سطور فلتر قديم ويا الجديد
+      setMore((m) => (forQs === qsRef.current ? [...m, ...r.list] : m))
+      if (r.list.length < 200) setDone(true)
       if (r.list.length === 0) toast('ماكو أقدم')
-      setMore([...more, ...r.list])
     } catch (e) { toast(errMsg(e), true) } finally { setBusy(false) }
   }
   return (
@@ -61,7 +67,7 @@ export function Audit() {
               )}
             </details>
           ))}
-          {(d.data.list.length === 200 || more.length > 0) && <div className="actions"><button className="btn" disabled={busy} onClick={loadMore}>أقدم ←</button></div>}
+          {!done && d.data.list.length === 200 && <div className="actions"><button className="btn" disabled={busy} onClick={loadMore}>أقدم ←</button></div>}
         </div>
       )}
     </>

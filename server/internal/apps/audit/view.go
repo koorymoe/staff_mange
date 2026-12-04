@@ -60,7 +60,8 @@ func List(ctx context.Context, x *sql.DB, by core.Actor, f Filter) ([]Row, error
 	}
 	if !by.IsOwner {
 		add("l.action <> ALL($?::text[])", pq.Array(ownerOnlyActions()))
-		where = append(where, "l.action NOT LIKE 'payroll.%'", "COALESCE(l.target_type, '') NOT LIKE 'payroll%'")
+		// ويا ساعات البيت (سعر الساعة) — حتى لو انشال OwnerOnly من فعلها يوماً (مراجعة 12-04)
+		where = append(where, "l.action NOT LIKE 'payroll.%'", "l.action NOT LIKE 'remotehours.%'", "COALESCE(l.target_type, '') NOT LIKE 'payroll%'")
 	}
 	if v := strings.TrimSpace(f.Who); v != "" {
 		add("a.display_name ILIKE '%' || $? || '%'", v)

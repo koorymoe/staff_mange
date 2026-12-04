@@ -145,7 +145,7 @@ func (s *Service) visible(ctx context.Context, by core.Actor, id string) (Summar
 	}
 	if lv != LevelAll && owner != by.ID {
 		// ١.٢ مو إلك = «مو موجود» + سطر بالسجل
-		audit.Record(ctx, s.DB, audit.FromActor(by, audit.Entry{Action: ActCreate, TargetType: "quotation", TargetID: x.ID, Reason: "حاول يفتح عرض مو إله"}))
+		audit.Record(ctx, s.DB, audit.FromActor(by, audit.Entry{Action: ActCreate, TargetType: "quotation", TargetID: x.ID, Reason: "حاول يفتح عرض مو إله", Outcome: "denied"}))
 		return x, lv, notFound
 	}
 	return x, lv, nil

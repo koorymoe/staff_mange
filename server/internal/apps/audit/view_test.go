@@ -31,6 +31,7 @@ func TestAuditView(t *testing.T) {
 	for _, r := range []struct{ action, ttype, outcome string }{
 		{"payroll.manage", "payroll_salary", "ok"},
 		{"payroll.advances", "account", "ok"}, // الفعل لحاله يكفي يخفيه
+		{"remotehours.config", "remote_config", "ok"},
 		{ownerOnly, "x", "ok"},
 		{"customers.manage", "customer", "ok"},
 		{"customers.view", "customer", "denied"},
@@ -48,7 +49,7 @@ func TestAuditView(t *testing.T) {
 		return false
 	}
 	e.Expect(xTok, 404, "GET", "/api/v1/audit", nil, "TestAudit_NoAction404")
-	if has(audTok, "", "payroll.manage") || has(audTok, "", "payroll.advances") || has(audTok, "", ownerOnly) || !has(audTok, "", "customers.manage") {
+	if has(audTok, "", "payroll.manage") || has(audTok, "", "payroll.advances") || has(audTok, "", "remotehours.config") || has(audTok, "", ownerOnly) || !has(audTok, "", "customers.manage") {
 		t.Error("TestAudit_PayrollAndOwnerOnlyHidden: المدقق يشوف الرواتب أو أفعال المالك")
 	}
 	if !has(O, "", "payroll.manage") || !has(O, "", ownerOnly) {
