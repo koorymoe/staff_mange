@@ -138,7 +138,8 @@ func (s *Service) Followup(ctx context.Context, by core.Actor, id string, in Fol
 	var assignee sql.NullString
 	var customer, code string
 	var attempts int
-	err = tx.QueryRowContext(ctx, `SELECT f.assignee_id, f.customer_id, b.code, f.attempts FROM quality_followups f JOIN bookings b ON b.id = f.booking_id
+	// الزبون المدموج بعد الحجز: الشكوى على الأصلي (مراجعة 12-04 الليل)
+	err = tx.QueryRowContext(ctx, `SELECT f.assignee_id, COALESCE(cu.merged_into, cu.id), b.code, f.attempts FROM quality_followups f JOIN bookings b ON b.id = f.booking_id JOIN customers cu ON cu.id = f.customer_id
 		WHERE f.id::text = $1 AND f.status = 'pending' FOR UPDATE OF f`, id).Scan(&assignee, &customer, &code, &attempts)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && assignee.Valid && assignee.String != by.ID) {
 		return "", errFollowup

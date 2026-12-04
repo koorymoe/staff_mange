@@ -71,7 +71,7 @@ func Mount(rt *core.Router, s *Service) {
 		if err == nil { // للموظف: الاسم والرقم والعداد وإذا مشغولة/صيانتها فايتة بس — مو منو سايقها
 			busy := "مشغولة"
 			for i := range v {
-				v[i].Alerts, v[i].Rated = nil, nil
+				v[i].Alerts, v[i].Rated, v[i].Replace = nil, nil, nil // الكلف (اقتراح الاستبدال) للمسؤول بس
 				if v[i].OnTrip != nil {
 					v[i].OnTrip = &busy
 				}

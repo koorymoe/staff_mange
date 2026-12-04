@@ -399,7 +399,7 @@
 |---|---|---|---|
 | `quality.handle` | يعالج الشكاوى المكلّف بيها: اتصال، ملاحظة، تمت المعالجة، الإغلاق، ربط الموظف المسبّب | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/staff`<br>`POST /api/v1/complaints/{id}/act`<br>`POST /api/v1/complaints/{id}/booking`<br>`POST /api/v1/complaints/{id}/employee`<br>`POST /api/v1/quality/followups/{id}/act`<br>`POST /api/v1/quality/preventive/{customer}/decide` |
 | `quality.manage_settings` | يحدد وحدة الجودة ومهل الشكاوى والمتابعة | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/settings`<br>`GET /api/v1/quality/units`<br>`PUT /api/v1/quality/settings` |
-| `quality.reassign` | يبدّل المكلّف بالشكوى (بسبب) — رئيس الجودة | بالصلاحية (بلا وحدة) | `POST /api/v1/complaints/{id}/assign`<br>`POST /api/v1/quality/followups/{id}/assign` |
+| `quality.reassign` | يبدّل المكلّف بالشكوى (بسبب) — رئيس الجودة | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/assignees`<br>`POST /api/v1/complaints/{id}/assign`<br>`POST /api/v1/quality/followups/{id}/assign` |
 | `quality.report` | يسجل شكوى زبون (أي موظف) ويتابع اللي سجّلها | سجلاته هو | `GET /api/v1/me/complaints`<br>`GET /api/v1/me/complaints/customers`<br>`POST /api/v1/me/complaints` |
 | `quality.view` | يشوف كل الشكاوى وفلاترها والمتأخر | بالصلاحية (بلا وحدة) | `GET /api/v1/complaints`<br>`GET /api/v1/complaints/{id}`<br>`GET /api/v1/quality/followups`<br>`GET /api/v1/quality/preventive` |
 

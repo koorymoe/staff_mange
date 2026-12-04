@@ -78,6 +78,11 @@ func TestFleetPhaseB(t *testing.T) {
 		t.Errorf("المراقب يشوف الكل: %d", len(all))
 	}
 	e.Expect(drv2Tok, 404, "POST", "/api/v1/me/fleet/reservations/"+r1+"/cancel", map[string]any{"reason": "مو حجزي"}, "يلغي حجز غيره")
+	// مراجعة الليل: الإلغاء قبل البداية بس — حتى للمسؤول
+	later := now
+	now = now.Add(2 * time.Hour) // بعد بداية r1
+	e.Expect(admTok, 400, "POST", "/api/v1/fleet/reservations/"+r1+"/cancel", map[string]any{"reason": "تغيّر الشغل"}, "TestRule_2_1_CancelBeforeStartOnly")
+	now = later
 
 	// ── ٢.٦ المشوار ينربط بالحجز الموافق تلقائياً، وبلاه يمشي ──
 	now = now.Add(30 * time.Minute) // قبل بداية الحجز بنص ساعة
@@ -140,6 +145,7 @@ func TestFleetPhaseB(t *testing.T) {
 	incident(drvTok, "/api/v1/me/fleet/incidents", map[string]string{"vehicleId": car, "kind": "fault", "description": "صوت بالمحرك"}, 6, 400, "لحد 5 صور")
 	monBefore := 0
 	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1`, mon).Scan(&monBefore)
+	incident(admTok, "/api/v1/fleet/incidents", map[string]string{"vehicleId": car2, "kind": "accident", "description": "صدمة بالموقف", "place": "الكراج"}, 0, 400, "TestRule_4_3_AccidentDriver: المسؤول بلا سوّاق")
 	inc := incident(drvTok, "/api/v1/me/fleet/incidents", map[string]string{"vehicleId": car, "kind": "accident", "description": "صدمة خفيفة بالباب", "place": "تقاطع الكرادة", "policeReport": "1234"}, 2, 201, "حادث")
 	incident(drv2Tok, "/api/v1/me/fleet/incidents", map[string]string{"vehicleId": car2, "kind": "damage", "description": "خدش بالصدام"}, 0, 201, "ضرر")
 	monAfter := 0
@@ -150,6 +156,11 @@ func TestFleetPhaseB(t *testing.T) {
 	// عطل/حادث مفتوح = «بالصيانة»: الموظف ما يبدي، والمسؤول بسبب. الضرر ما يقفل
 	e.Expect(drv2Tok, 400, "POST", "/api/v1/me/trips", map[string]any{"vehicleId": car, "purpose": "زيارة", "destination": "الكرخ", "startKm": 1040}, "TestRule_4_3_OpenBlocksTrip")
 	e.Must(drv2Tok, 201, "POST", "/api/v1/me/trips", map[string]any{"vehicleId": car2, "purpose": "زيارة", "destination": "الكرخ", "startKm": 520})
+	var accDriver string
+	e.DB.QueryRow(`SELECT driver_id FROM fleet_incidents WHERE id = $1`, inc).Scan(&accDriver)
+	if accDriver != drv {
+		t.Errorf("TestRule_4_3_AccidentDriver: الموظف اللي يبلّغ هو السوّاق: %s", accDriver)
+	}
 	mine := e.Must(drvTok, 200, "GET", "/api/v1/me/fleet/incidents", nil)["list"].([]any)
 	if len(mine) != 1 || len(mine[0].(map[string]any)["photos"].([]any)) != 2 {
 		t.Fatalf("TestRule_4_3_Photos / سجلاته هو: %v", mine)

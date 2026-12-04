@@ -59,7 +59,7 @@ export function ReservationCards({ list, manage, mine, onChange }: { list: Reser
             <button className="btn primary" onClick={() => run(post('/fleet/reservations/' + r.id + '/decide', { approve: true }), 'انوافق', onChange)}>✓ موافقة</button>
             <button className="btn danger" onClick={() => reject(r)}>✕ رفض</button>
           </>}
-          {(r.status === 'pending' || r.status === 'approved') && (mine ? new Date(r.from) > new Date() : manage && new Date(r.to) > new Date()) &&
+          {(r.status === 'pending' || r.status === 'approved') && (mine || manage) && new Date(r.from) > new Date() &&
             <button className="btn" onClick={() => cancel(r)}>إلغاء الحجز</button>}
         </div>
       </div>
@@ -102,9 +102,11 @@ export function ReserveForm({ onClose, onDone }: { onClose: () => void; onDone: 
   )
 }
 
-export function IncidentForm({ path, onClose, onDone }: { path: string; onClose: () => void; onDone: () => void }) {
-  const cars = useLoad(() => api<{ list: Car[] }>('/fleet/available'), [])
-  const [f, setF] = useState({ vehicleId: '', kind: 'fault', description: '', place: '', witnesses: '', policeReport: '' })
+export function IncidentForm({ path, manager, onClose, onDone }: { path: string; manager?: boolean; onClose: () => void; onDone: () => void }) {
+  // المسؤول يقرا السيارات والسوّاقين من مساراته (حتى ما ينطلب راوت مو إله)
+  const cars = useLoad(() => api<{ list: Car[] }>(manager ? '/fleet/vehicles' : '/fleet/available'), [manager])
+  const people = useLoad(() => (manager ? api<{ list: { id: string; name: string }[] }>('/fleet/drivers') : Promise.resolve({ list: [] })), [manager])
+  const [f, setF] = useState({ vehicleId: '', kind: 'fault', description: '', place: '', witnesses: '', policeReport: '', driverId: '' })
   const [photos, setPhotos] = useState<File[]>([])
   const [err, setErr] = useState('')
   const save = async (e: React.FormEvent) => {
@@ -132,6 +134,9 @@ export function IncidentForm({ path, onClose, onDone }: { path: string; onClose:
         </div>
         <Field label="شنو صار"><textarea className="input" rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         {f.kind === 'accident' && <div className="grid2">
+          {manager ? <Field label="السوّاق"><select className="input" value={f.driverId} onChange={(e) => setF({ ...f, driverId: e.target.value })}>
+            <option value="">—</option>{people.data?.list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select></Field> : <div className="hint" style={{ alignSelf: 'end' }}>السوّاق: إنت (اللي يبلّغ)</div>}
           <Field label="المكان"><input className="input" value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></Field>
           <Field label="رقم محضر الشرطة (إذا اكو)"><input className="input" dir="ltr" value={f.policeReport} onChange={(e) => setF({ ...f, policeReport: e.target.value })} /></Field>
           <Field label="الحاضرين"><input className="input" value={f.witnesses} onChange={(e) => setF({ ...f, witnesses: e.target.value })} /></Field>
@@ -186,7 +191,7 @@ export function IncidentsTab({ manage }: { manage: boolean }) {
       {manage && <div className="actions" style={{ marginTop: 0, marginBottom: 10 }}><button className="btn primary" onClick={() => setForm(true)}>🚨 بلاغ عطل أو حادث</button></div>}
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : <IncidentCards list={d.data.list} manage={manage} photoBase="/fleet/incidents/" onChange={d.reload} />}
-      {form && <IncidentForm path="/fleet/incidents" onClose={() => setForm(false)} onDone={d.reload} />}
+      {form && <IncidentForm path="/fleet/incidents" manager onClose={() => setForm(false)} onDone={d.reload} />}
     </>
   )
 }

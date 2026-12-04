@@ -297,14 +297,14 @@ func (s *Service) holders(ctx context.Context, x interface {
 	return out, rows.Err()
 }
 
-func notify(ctx context.Context, tx *sql.Tx, to []string, title, key string, high bool) error {
+func notify(ctx context.Context, tx *sql.Tx, to []string, link, title, key string, high bool) error {
 	seen := map[string]bool{}
 	for _, a := range to {
 		if a == "" || seen[a] {
 			continue
 		}
 		seen[a] = true
-		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: a, Category: "solar", Title: title, Link: "/admin/solar", High: high, EventKey: key + ":" + a}); err != nil {
+		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: a, Category: "solar", Title: title, Link: link, High: high, EventKey: key + ":" + a}); err != nil {
 			return err
 		}
 	}
@@ -372,6 +372,7 @@ func (s *Service) Create(ctx context.Context, by core.Actor, in InquiryIn) (stri
 	}
 	// ١.٣ وين يروح
 	var to []string
+	link := "/admin/solar"
 	title := fmt.Sprintf("☀️ استفسار طاقة شمسية #%d — تواصل ويا الزبون وسجّل النتيجة (خلال 24 ساعة)", number)
 	switch {
 	case visit != nil:
@@ -379,6 +380,7 @@ func (s *Service) Create(ctx context.Context, by core.Actor, in InquiryIn) (stri
 		title = fmt.Sprintf("☀️ استفسار #%d: الزبون يريد كشف موقعي %s", number, visit.(time.Time).In(clock.Baghdad).Format("2006-01-02 15:04"))
 	case answered != nil:
 		to, err = s.holders(ctx, tx, ActVerify)
+		link = "/admin/solar-verify"
 		title = fmt.Sprintf("⭐ استفسار #%d: الموظف جاوب الزبون (بس يستفسر) — اتصل وتأكد", number)
 	default:
 		to, err = s.holders(ctx, tx, ActTech)
@@ -386,7 +388,7 @@ func (s *Service) Create(ctx context.Context, by core.Actor, in InquiryIn) (stri
 	if err != nil {
 		return "", err
 	}
-	if err := notify(ctx, tx, to, title, "sol:"+id, false); err != nil {
+	if err := notify(ctx, tx, to, link, title, "sol:"+id, false); err != nil {
 		return "", err
 	}
 	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActInquiry, TargetType: "solar_inquiry", TargetID: id,
@@ -458,7 +460,7 @@ func (s *Service) TechContact(ctx context.Context, by core.Actor, id string, in 
 	if in.Outcome == "no_answer" {
 		title = fmt.Sprintf("⭐ استفسار #%d: التقني كاتب «ما رد» — اتصل بالزبون واسأله: اتصل بيك التقني؟", number)
 	}
-	if err := notify(ctx, tx, to, title, "sol:"+id+":tech", false); err != nil {
+	if err := notify(ctx, tx, to, "/admin/solar-verify", title, "sol:"+id+":tech", false); err != nil {
 		return err
 	}
 	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActTech, TargetType: "solar_inquiry", TargetID: id, Changes: in})); err != nil {
@@ -515,7 +517,7 @@ func (s *Service) Verify(ctx context.Context, by core.Actor, id string, in Verif
 		if name == "" {
 			name = "—"
 		}
-		if err := notify(ctx, tx, []string{o}, fmt.Sprintf("🚩 استفسار #%d: التقني %s كاتب «اتصلت» والزبون يگول ما اتصل بيه أحد", number, name), "sol:"+id+":mismatch", true); err != nil {
+		if err := notify(ctx, tx, []string{o}, "/admin/solar-verify", fmt.Sprintf("🚩 استفسار #%d: التقني %s كاتب «اتصلت» والزبون يگول ما اتصل بيه أحد", number, name), "sol:"+id+":mismatch", true); err != nil {
 			return err
 		}
 	}
@@ -564,7 +566,11 @@ func (s *Service) Sweep(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	for _, l := range list {
-		if err := notify(ctx, tx, append(t, v...), fmt.Sprintf("⏰ استفسار طاقة شمسية #%d: فاتت 24 ساعة وما تواصل تقني", l.number), "sol:"+l.id+":late", true); err != nil {
+		msg := fmt.Sprintf("⏰ استفسار طاقة شمسية #%d: فاتت 24 ساعة وما تواصل تقني", l.number)
+		if err := notify(ctx, tx, t, "/admin/solar", msg, "sol:"+l.id+":late", true); err != nil {
+			return 0, err
+		}
+		if err := notify(ctx, tx, v, "/admin/solar-verify", msg, "sol:"+l.id+":late", true); err != nil {
 			return 0, err
 		}
 	}

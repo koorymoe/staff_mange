@@ -61,7 +61,7 @@ export default function Complaints() {
 function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const s = useSession()
   const d = useLoad(() => api<Complaint>('/complaints/' + id), [id])
-  const staff = useLoad(() => (s.can('quality.handle') ? api<Opt[]>('/quality/staff') : Promise.resolve([])), [])
+  const staff = useLoad(() => (s.can('quality.handle') ? api<Opt[]>('/quality/staff') : s.can('quality.reassign') ? api<Opt[]>('/quality/assignees') : Promise.resolve([])), [])
   const [emp, setEmp] = useState('')
   const run = async (p: Promise<unknown>, ok: string) => {
     try {

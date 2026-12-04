@@ -46,8 +46,8 @@ function FollowupList({ status }: { status: 'pending' | 'done' }) {
   const [mine, setMine] = useState(false)
   const list = useLoad(() => api<Followup[]>('/quality/followups?status=' + status + (mine ? '&mine=1' : '')), [status, mine])
   // تبديل المكلّف (رئيس الجودة) يحتاج قائمة الموظفين — بس للي عنده الصلاحيتين (حتى ما ينطلب راوت مرفوض)
-  const canAssign = s.can('quality.reassign') && s.can('quality.handle')
-  const staff = useLoad(() => (canAssign ? api<Opt[]>('/quality/staff') : Promise.resolve([] as Opt[])), [canAssign])
+  const canAssign = s.can('quality.reassign')
+  const staff = useLoad(() => (canAssign ? api<Opt[]>('/quality/assignees') : Promise.resolve([] as Opt[])), [canAssign])
   const run = async (p: Promise<unknown>, ok: string) => {
     try {
       await p

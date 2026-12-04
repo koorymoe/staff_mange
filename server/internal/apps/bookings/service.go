@@ -245,8 +245,9 @@ func (s *Service) CreateFromQuote(ctx context.Context, by core.Actor, in In, cod
 
 // CreateFromContract (MAINTENANCE.md ٢.١) زيارة العقد الدورية تصير حجز «جديد» بسعر اليوم — المصدر «contract» ورقم العقد بالمرجع،
 // والمسجّل = اللي سوّا العقد (النظام ضغط بالنيابة عنه). يمر بنفس التسجيل: الفحوص والتكرار وتبليغ المنسّقين.
-func (s *Service) CreateFromContract(ctx context.Context, byID, contractCode string, in In) (Created, error) {
-	return s.create(ctx, byID, "contract", contractCode, in, nil, nil)
+// after يشتغل بنفس المعاملة (العقد يأشّر زيارته «انحجزت») — إذا فشل، الحجز ما ينفتح، فما يصير حجزين لنفس الموعد.
+func (s *Service) CreateFromContract(ctx context.Context, byID, contractCode string, in In, after func(*sql.Tx, string) error) (Created, error) {
+	return s.create(ctx, byID, "contract", contractCode, in, nil, after)
 }
 
 // create التسجيل الوحيد لكل المصادر (٢.٥). after (اختياري) يشتغل بنفس المعاملة على الحجز الجديد (مثل ربط طلب البروشور).

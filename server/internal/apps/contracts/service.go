@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -24,6 +25,8 @@ import (
 	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"
 )
+
+var errAlreadySettled = errors.New("contracts: الزيارة انحسمت بمكان ثاني")
 
 // LeadDays ٢.١ الحجز ينفتح قبل الموعد بأسبوع (مثل القديم).
 const LeadDays = 7
@@ -294,8 +297,9 @@ func (s *Service) Sweep(ctx context.Context) (SweepResult, error) {
 	rows.Close()
 	for _, v := range ids {
 		ok, err := s.openVisit(ctx, v)
-		if err != nil {
-			return r, err
+		if err != nil { // غلط نظام بزيارة وحدة ما يوقف الباقي — تبقى معلّقة وتنعاد
+			log.Printf("contracts: زيارة %d: %v", v, err)
+			continue
 		}
 		if ok {
 			r.Booked++
@@ -349,23 +353,29 @@ func (s *Service) openVisit(ctx context.Context, visit int64) (bool, error) {
 	if c.notes.Valid && c.notes.String != "" {
 		in.Notes += " ملاحظات العقد: " + c.notes.String
 	}
-	var booking bookings.Created
 	if !c.active {
 		fail = uerr{Msg: "العقد انوقف قبل ما تنفتح الزيارة"}
 	} else {
-		booking, fail = s.Bookings.CreateFromContract(ctx, c.creator, c.code, in)
+		// الحجز وتأشير الزيارة بمعاملة وحدة (مراجعة 12-04 الليل): إذا ما تأشّرت، الحجز ما ينفتح — ما يصير حجزين لنفس الموعد
+		_, fail = s.Bookings.CreateFromContract(ctx, c.creator, c.code, in, func(tx *sql.Tx, booking string) error {
+			res, err := tx.ExecContext(ctx, `UPDATE contract_visits SET status = 'booked', booking_id = $2, settled_at = now() WHERE id = $1 AND status = 'pending'`, visit, booking)
+			if err != nil {
+				return err
+			}
+			if n, _ := res.RowsAffected(); n != 1 {
+				return errAlreadySettled
+			}
+			return nil
+		})
+		if fail == nil || errors.Is(fail, errAlreadySettled) {
+			return fail == nil, nil
+		}
 	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return false, err
 	}
 	defer tx.Rollback()
-	if fail == nil {
-		if _, err := tx.ExecContext(ctx, `UPDATE contract_visits SET status = 'booked', booking_id = $2, settled_at = now() WHERE id = $1 AND status = 'pending'`, visit, booking.ID); err != nil {
-			return false, err
-		}
-		return true, tx.Commit()
-	}
 	var ue uerr
 	msg := "ما گدرت أفتح الحجز"
 	if errors.As(fail, &ue) {

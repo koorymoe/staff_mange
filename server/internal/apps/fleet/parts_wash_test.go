@@ -98,6 +98,15 @@ func TestFleetPartsWash(t *testing.T) {
 		t.Errorf("TestRule_4_5_ReplaceSuggestion: %v", sugg)
 	}
 
+	// مراجعة الليل: الكلف (اقتراح الاستبدال) ما تطلع للموظف
+	u1, useTok := e.Staff("user1", "موظف")
+	grant(u1, role("fl_use", "fleet.use"))
+	for _, x := range e.Must(useTok, 200, "GET", "/api/v1/fleet/available", nil)["list"].([]any) {
+		if v := x.(map[string]any); v["replaceSuggestion"] != nil {
+			t.Errorf("TestRule_7_CostsManagerOnly: %v", v["replaceSuggestion"])
+		}
+	}
+
 	// ── ٥.٤ الغسل: مرة باليوم، والتراجع بنفس اليوم وبس مالته ──
 	e.Expect(drvTok, 404, "POST", "/api/v1/fleet/wash/"+a, nil, "TestRule_7_WashOnly")
 	e.Must(w1Tok, 200, "POST", "/api/v1/fleet/wash/"+a, nil)

@@ -123,7 +123,7 @@ func (s *Service) DecideReservation(ctx context.Context, by core.Actor, id strin
 	})
 }
 
-// CancelReservation (٢.١) صاحبه قبل البداية، والمسؤول قبل النهاية — بسبب.
+// CancelReservation (٢.١) صاحبه أو المسؤول — قبل البداية بس، وبسبب.
 func (s *Service) CancelReservation(ctx context.Context, by core.Actor, id, reason string, byManager bool) error {
 	reason = strings.TrimSpace(reason)
 	if utf8.RuneCountInString(reason) < 3 {
@@ -131,15 +131,15 @@ func (s *Service) CancelReservation(ctx context.Context, by core.Actor, id, reas
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		var requester string
-		var from, to time.Time
-		err := tx.QueryRowContext(ctx, `SELECT requester_id, from_at, to_at FROM fleet_reservations WHERE id::text = $1 AND status IN ('pending','approved') FOR UPDATE`, id).Scan(&requester, &from, &to)
+		var from time.Time
+		err := tx.QueryRowContext(ctx, `SELECT requester_id, from_at FROM fleet_reservations WHERE id::text = $1 AND status IN ('pending','approved') FOR UPDATE`, id).Scan(&requester, &from)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && !byManager && requester != by.ID) {
 			return httpx.NotFound{Msg: "الحجز مو موجود أو انحسم"}
 		}
 		if err != nil {
 			return err
 		}
-		if (!byManager && !s.now().Before(from)) || (byManager && !s.now().Before(to)) {
+		if !s.now().Before(from) { // ٢.١ الإلغاء قبل البداية بس — للكل
 			return uerr{Msg: "الإلغاء قبل البداية بس"}
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE fleet_reservations SET status = 'cancelled', reason = $2, decided_by = $3, decided_at = now() WHERE id::text = $1`, id, reason, by.ID); err != nil {
@@ -264,6 +264,13 @@ func (s *Service) ReportIncident(ctx context.Context, by core.Actor, act core.Ac
 	}
 	if in.Kind == "accident" && utf8.RuneCountInString(in.Place) < 2 {
 		return "", uerr{Msg: "الحادث: اكتب مكانه"}
+	}
+	// ٤.٣ الحادث بسوّاقه: الموظف اللي يبلّغ هو السوّاق، والمسؤول يختاره
+	if in.Kind == "accident" && act == ActUse {
+		in.DriverID = by.ID
+	}
+	if in.Kind == "accident" && in.DriverID == "" {
+		return "", uerr{Msg: "الحادث: اختار السوّاق"}
 	}
 	if utf8.RuneCountInString(in.Place) > 200 || utf8.RuneCountInString(in.Witnesses) > 300 || utf8.RuneCountInString(in.PoliceReport) > 60 {
 		return "", uerr{Msg: "حقل طويل"}

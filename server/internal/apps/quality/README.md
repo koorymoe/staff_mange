@@ -39,7 +39,7 @@
 |---|---|
 | `quality.view` | `GET /api/v1/quality/followups?status=pending|done&mine=1` · `GET /api/v1/quality/preventive` |
 | `quality.handle` | `POST /api/v1/quality/followups/{id}/act` `{result: ok|problem|no_answer, note, categoryId}` · `POST /api/v1/quality/preventive/{customer}/decide` · `POST /api/v1/complaints/{id}/booking` |
-| `quality.reassign` | `POST /api/v1/quality/followups/{id}/assign` |
+| `quality.reassign` | `POST /api/v1/quality/followups/{id}/assign` · `GET /api/v1/quality/assignees` (نفس قائمة الموظفين للي عنده التبديل بلا المعالجة) |
 
 الواجهة: «متابعة الزبائن» `/admin/followups` (بانتظار الاتصال، المحسومة، الصيانة الوقائية) · «🔧 ربط حجز معالجة» بالشكوى.
 

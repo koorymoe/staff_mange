@@ -165,9 +165,13 @@ func TestFollowupsAndPreventive(t *testing.T) {
 	fe := find(list(hanaTok, ""), codeE)
 	eID, eWho := fe["id"].(string), fe["assigneeId"].(string)
 	e.Expect(toks[eWho], 400, "POST", "/api/v1/quality/followups/"+eID+"/act", map[string]any{"result": "problem", "note": "لا"}, "مشكلة بلا وصف")
+	// مراجعة الليل: الزبون اندمج بعد الحجز ← الشكوى على الأصلي (چانت ترجع 400)
+	if _, err := e.DB.Exec(`UPDATE customers SET merged_into = $2 WHERE id = $1`, cs["هـ"], cs["ز"]); err != nil {
+		t.Fatal(err)
+	}
 	out := e.Must(toks[eWho], 200, "POST", "/api/v1/quality/followups/"+eID+"/act", map[string]any{"result": "problem", "note": "الكاميرا الثانية ما تسجل بالليل"})
 	cmp := e.Must(hanaTok, 200, "GET", "/api/v1/complaints/"+out["complaintId"].(string), nil)
-	if cmp["bookingRef"] != codeE || cmp["assigneeId"] != eWho || cmp["customerId"] != cs["هـ"] {
+	if cmp["bookingRef"] != codeE || cmp["assigneeId"] != eWho || cmp["customerId"] != cs["ز"] {
 		t.Errorf("TestRule_9_FollowupProblem: الشكوى لازم على الحجز ونفس المتصل: %v", cmp)
 	}
 	if d := find(list(hanaTok, "?status=done"), codeE); d["status"] != "problem" || d["complaint"] != cmp["code"] {
