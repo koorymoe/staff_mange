@@ -16,6 +16,7 @@ import (
 	"alamani/internal/apps/audit"
 	"alamani/internal/apps/authz"
 	"alamani/internal/apps/bookings"
+	"alamani/internal/apps/contracts"
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/evaluation"
 	"alamani/internal/apps/files"
@@ -65,6 +66,7 @@ type App struct {
 	Fleet      *fleet.Service
 	Services   *services.Service
 	Bookings   *bookings.Service
+	Contracts  *contracts.Service
 	Quotes     *quotations.Service
 	Tools      *tools.Service
 	Stock      *stock.Service
@@ -88,7 +90,8 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.GPS = gps.New(conn)
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
-	app.Bookings.Presence = app.Attendance // الحضور ٢.٥: أول شغلة ميدانية = حضور
+	app.Bookings.Presence = app.Attendance                                                       // الحضور ٢.٥: أول شغلة ميدانية = حضور
+	app.Contracts = contracts.New(conn, app.Bookings, app.Services, app.Customers, app.Settings) // عقود الصيانة: الزيارة تصير حجز بنفس التسجيل
 	app.Quotes = quotations.New(conn, app.Workflow, app.Engine, app.Bookings)
 	app.Tools = tools.New(conn, app.Workflow, app.Files)
 	app.Stock = stock.New(conn, app.Files)
@@ -129,6 +132,7 @@ func mount(rt *core.Router, app *App) {
 	fleet.Mount(rt, app.Fleet)
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)
+	contracts.Mount(rt, app.Contracts)
 	quotations.Mount(rt, app.Quotes)
 	tools.Mount(rt, app.Tools)
 	stock.Mount(rt, app.Stock)
@@ -190,6 +194,12 @@ func main() {
 	// الحجوزات: تنبيهات وقت الالتزام (٧.٢) وأرشفة «بانتظار الزبون» (١.٦)
 	go func() {
 		for range time.Tick(10 * time.Minute) {
+			// عقود الصيانة (MAINTENANCE ٢): قبل الموعد بأسبوع ينفتح حجز الزيارة
+			if r, err := app.Contracts.Sweep(context.Background()); err != nil {
+				log.Printf("contracts: sweep: %v", err)
+			} else if r.Booked+r.Failed > 0 {
+				log.Printf("contracts: انفتح %d حجز زيارة · ما انفتح %d", r.Booked, r.Failed)
+			}
 			if r, err := app.Bookings.Sweep(context.Background()); err != nil {
 				log.Printf("bookings: sweep: %v", err)
 			} else if r.Warned+r.Overdue+r.Archived > 0 {

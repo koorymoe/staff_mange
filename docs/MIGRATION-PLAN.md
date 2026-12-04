@@ -45,7 +45,7 @@
 | **السيارات (الأسطول)** | `Vehicle`، `VehicleBooking`، `VehicleLog`، `VehicleMission*`، `VehicleWash*`، `VehicleIncident*`، `VehiclePart`، `FuelCard`… (~20) | ✅ **المرحلة أ انبنت (12-04، ت٣٤)**: السيارات والورق والمشاوير والوقود والصيانة والتقييم اليومي، وبند التقييم صار يقرا منها. ⏸️ ب: الحجز، الأعطال، القطع، الغسل، البطاقات — `rules/FLEET.md` |
 | **اشتراكات الـGPS والتجديد** | `GpsCustomer`، `GpsRenewalRequest`، `GpsRenewalFollowUp`، `GpsSubscriptionPrice`، `GpsDeviceRequest`، `GpsMaintenanceRequest`، `SimCard` | ✅ **المرحلة أ انبنت (12-04، ت٣٣)**: البيع والشرائح والتجديد بسعر بتاريخ ومتابعة المنتهي والصيانة. ⏸️ ربط التجديد بالإيراد (قرارك) والمستمسكات — `rules/GPS.md` |
 | **الطاقة الشمسية** | `Solar*` (6) | تطبيق `solar` أو خدمة بالكتالوج ويا استمارة |
-| **عقود الصيانة** | `MaintenanceContract`، `MaintenanceDecision`، `ContractReminder`، `DeviceMaintenanceTicket` | جزء من الحجوزات (حجز دوري) أو تطبيق `maintenance` |
+| **عقود الصيانة** | `MaintenanceContract`، `MaintenanceDecision`، `ContractReminder`، `DeviceMaintenanceTicket` | ✅ **انبنت 12-04 (ت٥٤)**: تطبيق `contracts` (العقد يفتح حجز الزيارة قبل أسبوع) — `rules/MAINTENANCE.md`. و`MaintenanceDecision` (الصيانة الوقائية) انبنت بالجودة (ت٥٢). ⏸️ `ContractReminder` (عقود **الموظفين** — تنبيه انتهاء) و`DeviceMaintenanceTicket` |
 | **التدريب** | `Training*` (~15)، `EmployeeTrainingAssignment` | تطبيق `training` |
 | **أصول الـIT** | `ItAsset`، `ItAssetLog` | جزء من العُدد أو تطبيق صغير |
 | **التصميم** | `Design*` (7) | بند «الأقسام بموعدها» بتقييم التصميم ينتظره |

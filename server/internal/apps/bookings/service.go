@@ -243,6 +243,12 @@ func (s *Service) CreateFromQuote(ctx context.Context, by core.Actor, in In, cod
 	return s.create(ctx, by.ID, "quotation", code, in, &by, after)
 }
 
+// CreateFromContract (MAINTENANCE.md ٢.١) زيارة العقد الدورية تصير حجز «جديد» بسعر اليوم — المصدر «contract» ورقم العقد بالمرجع،
+// والمسجّل = اللي سوّا العقد (النظام ضغط بالنيابة عنه). يمر بنفس التسجيل: الفحوص والتكرار وتبليغ المنسّقين.
+func (s *Service) CreateFromContract(ctx context.Context, byID, contractCode string, in In) (Created, error) {
+	return s.create(ctx, byID, "contract", contractCode, in, nil, nil)
+}
+
 // create التسجيل الوحيد لكل المصادر (٢.٥). after (اختياري) يشتغل بنفس المعاملة على الحجز الجديد (مثل ربط طلب البروشور).
 func (s *Service) create(ctx context.Context, byID, source, sourceRef string, in In, by *core.Actor, after func(*sql.Tx, string) error) (Created, error) {
 	var out Created

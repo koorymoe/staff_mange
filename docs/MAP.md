@@ -18,6 +18,7 @@
 | [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 0 | 0 |
 | [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 4 | 3 | 5 |
 | [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 11 | 9 | 4 |
+| [contracts](#contracts) | عقود الصيانة الدورية | `server/internal/apps/contracts/` | 2 | 2 | 1 |
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
 | [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
@@ -125,6 +126,19 @@
 | الحجوزات | `/admin/bookings` | `bookings.view` | `web/src/admin/Bookings.tsx` |
 | حجوزات التقنيين | `/admin/tech-bookings` | `bookings.technicians` | `web/src/admin/TechBookings.tsx` |
 | إعدادات الحجوزات | `/admin/booking-settings` | `bookings.settings` | `web/src/admin/BookingSettings.tsx` |
+
+## contracts
+- **المجلد:** `server/internal/apps/contracts/` — القواعد بـ`README.md`
+- **الجداول:** `maintenance_contracts` · `contract_visits`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `contracts.manage` | يسجّل عقد صيانة دوري، يعدّله، يوقفه أو يرجّعه | بالصلاحية (بلا وحدة) | `GET /api/v1/contracts-customers`<br>`GET /api/v1/contracts-options`<br>`POST /api/v1/contracts`<br>`POST /api/v1/contracts/{id}/resume`<br>`POST /api/v1/contracts/{id}/stop`<br>`PUT /api/v1/contracts/{id}` |
+| `contracts.view` | يشوف عقود الصيانة الدورية وزياراتها | بالصلاحية (بلا وحدة) | `GET /api/v1/contracts`<br>`GET /api/v1/contracts/{id}` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| عقود الصيانة | `/admin/contracts` | `contracts.view` | `web/src/admin/Contracts.tsx` |
 
 ## customers
 - **المجلد:** `server/internal/apps/customers/` — القواعد بـ`README.md`
