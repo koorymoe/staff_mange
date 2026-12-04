@@ -154,11 +154,11 @@ func (s *Service) CreateSet(ctx context.Context, by core.Actor, in SetIn) (strin
 		var project, notes any
 		if in.ProjectID != "" {
 			var ok bool
-			if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM projects WHERE id::text = $1)`, in.ProjectID).Scan(&ok); err != nil {
+			if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM projects WHERE id::text = $1 AND status IN ('active','hold'))`, in.ProjectID).Scan(&ok); err != nil {
 				return err
 			}
 			if !ok {
-				return uerr{Msg: "المشروع مو موجود"}
+				return uerr{Msg: "المشروع مو موجود أو مسكّر"}
 			}
 			project = in.ProjectID
 		}
@@ -191,7 +191,14 @@ func (s *Service) AddDiscipline(ctx context.Context, by core.Actor, setID, code 
 			return err
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
-			return uerr{Msg: "الصيت مؤرشف أو التخصص موجود بيه"}
+			var exists bool
+			if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM design_sets WHERE id::text = $1 AND archived_at IS NULL)`, setID).Scan(&exists); err != nil {
+				return err
+			}
+			if !exists {
+				return errNo
+			}
+			return uerr{Msg: "التخصص موجود بالصيت"}
 		}
 		return record(ctx, tx, by, ActManage, "design_set", setID, map[string]any{"addDiscipline": code}, "")
 	})
@@ -247,7 +254,7 @@ type AssignIn struct {
 
 // Assign ٢.١ المصمم والموعد. تبديل تكليف موجود يحتاج سبب (يأثر على التقييم).
 func (s *Service) Assign(ctx context.Context, by core.Actor, id string, in AssignIn) error {
-	due, err := time.ParseInLocation("2006-01-02", in.Due, clock.Baghdad)
+	due, err := clock.ParseDay(in.Due) // UTC مثل clock.Day (مراجعة: اليوم چان ينرفض)
 	if err != nil {
 		return uerr{Msg: "الموعد لازم تاريخ"}
 	}
@@ -396,9 +403,9 @@ func (s *Service) RemoveFile(ctx context.Context, by core.Actor, fileID, reason 
 		return uerr{Msg: "اكتب السبب"}
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
-		var sec string
+		var sec, owner string
 		var file sql.NullString
-		err := tx.QueryRowContext(ctx, `SELECT section_id, file_id FROM design_files WHERE id::text = $1 AND removed_at IS NULL`, fileID).Scan(&sec, &file)
+		err := tx.QueryRowContext(ctx, `SELECT section_id, file_id, by_id FROM design_files WHERE id::text = $1 AND removed_at IS NULL FOR UPDATE`, fileID).Scan(&sec, &file, &owner)
 		if errors.Is(err, sql.ErrNoRows) {
 			return errNo
 		}
@@ -408,6 +415,9 @@ func (s *Service) RemoveFile(ctx context.Context, by core.Actor, fileID, reason 
 		x, err := s.mine(ctx, tx, by, sec)
 		if err != nil {
 			return err
+		}
+		if owner != by.ID {
+			return uerr{Msg: "هذا الملف رفعه غيرك — تشيل ملفاتك إنت بس"}
 		}
 		if err := editable(x); err != nil {
 			return err
@@ -475,7 +485,11 @@ func (s *Service) Review(ctx context.Context, by core.Actor, id, decision, note 
 		if x.archived {
 			return errNo
 		}
-		if x.assignee.Valid && x.assignee.String == by.ID {
+		var own bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM design_files WHERE section_id = $1 AND removed_at IS NULL AND by_id = $2)`, x.id, by.ID).Scan(&own); err != nil {
+			return err
+		}
+		if (x.assignee.Valid && x.assignee.String == by.ID) || own {
 			return uerr{Msg: "ما تراجع شغلك إنت — غيرك يراجعه"}
 		}
 		status := "approved"
@@ -747,9 +761,10 @@ func (s *Service) Options(ctx context.Context) (map[string]any, error) {
 func (s *Service) FileFor(ctx context.Context, by core.Actor, id string, all bool) (string, error) {
 	var file string
 	var assignee sql.NullString
-	err := s.DB.QueryRowContext(ctx, `SELECT d.file_id, c.assignee_id FROM design_files d JOIN design_sections c ON c.id = d.section_id
-		WHERE d.id::text = $1 AND d.removed_at IS NULL AND d.file_id IS NOT NULL`, id).Scan(&file, &assignee)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && !all && assignee.String != by.ID) {
+	var archived bool
+	err := s.DB.QueryRowContext(ctx, `SELECT d.file_id, c.assignee_id, t.archived_at IS NOT NULL FROM design_files d JOIN design_sections c ON c.id = d.section_id
+		JOIN design_sets t ON t.id = c.set_id WHERE d.id::text = $1 AND d.removed_at IS NULL AND d.file_id IS NOT NULL`, id).Scan(&file, &assignee, &archived)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && !all && (assignee.String != by.ID || archived)) {
 		return "", errNo
 	}
 	return file, err

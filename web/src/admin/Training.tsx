@@ -1,0 +1,147 @@
+import { useState } from 'react'
+import { api, post, errMsg } from '../lib/api'
+import { useSession } from '../lib/session'
+import { useLoad } from '../lib/useLoad'
+import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { askInput } from '../ui/dialogs'
+import { toast } from '../ui/toast'
+
+// «الماتشينغ» (rules/TRAINING.md — مسودة ت٦١ على قرار دازاي 11-12): اسم الموظف والأشياء اللي يحتاج يتدرب عليها.
+
+type Need = {
+  id: string; accountId: string; name: string; kind: 'booking_issue' | 'manual'; topic: string; reason?: string; bookingCode?: string | null
+  status: 'open' | 'in_training' | 'done' | 'dismissed'; dueAt: string | null; overdue: boolean; createdAt: string; startedAt: string | null
+  doneAt: string | null; reportText: string | null; reportScore: number | null; reportedBy: string | null; dismissNote?: string | null
+}
+type Opt = { id: string; label: string }
+
+const STATUS: Record<Need['status'], [string, string]> = { open: ['ينتظر', 'warn'], in_training: ['🎓 بالتدريب', 'primary'], done: ['✅ خلص', 'ok'], dismissed: ['انلغى', ''] }
+const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(5 - n)
+
+export function TrainingMatching() {
+  const s = useSession()
+  const [done, setDone] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [reporting, setReporting] = useState<Need | null>(null)
+  const d = useLoad(() => api<{ list: Need[] }>('/training/needs' + (done ? '?done=1' : '')), [done])
+  const run = async (p: Promise<unknown>, ok: string) => {
+    try { await p; toast(ok); d.reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  const dismiss = async (n: Need) => {
+    const note = await askInput('إلغاء اقتراح «' + n.topic + '» — ' + n.name, 'السبب')
+    if (note) run(post('/training/needs/' + n.id + '/dismiss', { note }), 'انلغى')
+  }
+  const mand = d.data?.list.filter((n) => n.kind === 'booking_issue' && (n.status === 'open' || n.status === 'in_training')).length ?? 0
+  return (
+    <>
+      <PageHead title="🎯 الماتشينغ" sub="منو يحتاج تدريب وعلى شنو. الإلزامي يطلع لحاله من تقييم الليدر السيئ (المأكد) أو ملاحظة «ما يعرف» — 7 أيام وما ينلغي.">
+        <button className="btn primary" onClick={() => setAdding(true)}>+ اقتراح تدريب</button>
+      </PageHead>
+      <div className="row" role="tablist">
+        <button role="tab" aria-selected={!done} className={'btn' + (!done ? ' primary' : '')} onClick={() => setDone(false)}>المفتوح{!done && d.data ? ' (' + d.data.list.length + ')' : ''}</button>
+        <button role="tab" aria-selected={done} className={'btn' + (done ? ' primary' : '')} onClick={() => setDone(true)}>التقارير (90 يوم)</button>
+      </div>
+      {!done && mand > 0 && <div className="alert warn" style={{ marginBottom: 10 }}>{mand} تدريب إلزامي مفتوح — يخلص بموعده وإلا يوصل للمالك.</div>}
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">{done ? 'ماكو تقارير بعد' : '✅ ماكو أحد يحتاج تدريب هسه'}</div> : (
+        <div className="items">{d.data.list.map((n) => (
+          <div key={n.id} className={'card is-' + (n.status === 'done' ? 'ok' : n.status === 'dismissed' ? 'muted' : n.overdue ? 'danger' : n.kind === 'booking_issue' ? 'warn' : 'info')} style={{ margin: 0 }}>
+            <div className="spread">
+              <span className={'badge ' + (n.kind === 'booking_issue' ? 'danger' : 'primary')}>{n.kind === 'booking_issue' ? '🎯 إلزامي' : '💡 اقتراح'}</span>
+              <span className="row" style={{ gap: 6 }}>{n.overdue && <span className="badge danger">⏰ فات الموعد</span>}<span className={'badge ' + STATUS[n.status][1]}>{STATUS[n.status][0]}</span></span>
+            </div>
+            <h3 style={{ margin: '8px 0 2px' }}>{n.name}</h3>
+            <div>يتدرب على: <b>{n.topic}</b></div>
+            <dl className="facts" style={{ marginTop: 8 }}>
+              {n.reason && <><dt>ليش</dt><dd>{n.reason}</dd></>}
+              {n.dueAt && n.status !== 'done' && <><dt>يخلص قبل</dt><dd>{fmtDate(n.dueAt)}</dd></>}
+              {n.startedAt && <><dt>بدا</dt><dd>{fmtDateTime(n.startedAt)}</dd></>}
+              {n.reportScore != null && <><dt>التقييم</dt><dd style={{ color: 'var(--warn)', letterSpacing: 2 }} aria-label={n.reportScore + ' من 5'}>{stars(n.reportScore)}</dd></>}
+              {n.dismissNote && <><dt>سبب الإلغاء</dt><dd>{n.dismissNote}</dd></>}
+            </dl>
+            {n.reportText && <div className="alert info" style={{ marginTop: 8, display: 'block' }}><b>تقرير {n.reportedBy}:</b> {n.reportText}</div>}
+            {n.accountId !== s.me.id && (n.status === 'open' || n.status === 'in_training') && (
+              <div className="actions">
+                {n.status === 'open' && <button className="btn primary" onClick={() => run(post('/training/needs/' + n.id + '/start'), 'بدا التدريب — الموظف تبلّغ')}>🎓 بدء التدريب</button>}
+                {n.status === 'in_training' && <button className="btn primary" onClick={() => setReporting(n)}>📋 خلص — التقرير</button>}
+                {n.kind === 'manual' && <button className="btn ghost" onClick={() => dismiss(n)}>إلغاء</button>}
+              </div>
+            )}
+          </div>
+        ))}</div>
+      )}
+      {adding && <SuggestForm onClose={() => setAdding(false)} onDone={() => { setAdding(false); d.reload() }} />}
+      {reporting && <ReportForm n={reporting} onClose={() => setReporting(null)} onDone={() => { setReporting(null); d.reload() }} />}
+    </>
+  )
+}
+
+function SuggestForm({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+  const staff = useLoad(() => api<{ list: Opt[] }>('/training/staff'), [])
+  const [f, setF] = useState({ accountId: '', topic: '', reason: '' })
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try { await post('/training/needs', f); toast('انضاف الاقتراح'); onDone() } catch (er) { toast(errMsg(er), true) }
+  }
+  return (
+    <Modal title="اقتراح تدريب" onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <Field label="الموظف">
+          <select className="input" value={f.accountId} onChange={(e) => setF({ ...f, accountId: e.target.value })}>
+            <option value="">— اختار —</option>
+            {staff.data?.list.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </select>
+        </Field>
+        <Field label="على شنو"><input className="input" maxLength={200} placeholder="مثلاً: برمجة كاميرات IP" value={f.topic} onChange={(e) => setF({ ...f, topic: e.target.value })} /></Field>
+        <Field label="ليش يحتاجه"><textarea className="input" rows={2} maxLength={1500} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
+        <div className="actions"><button className="btn primary" disabled={!f.accountId || f.topic.trim().length < 2 || f.reason.trim().length < 3}>إضافة</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+function ReportForm({ n, onClose, onDone }: { n: Need; onClose: () => void; onDone: () => void }) {
+  const [text, setText] = useState('')
+  const [score, setScore] = useState(0)
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try { await post('/training/needs/' + n.id + '/report', { text, score }); toast('انحفظ التقرير — وصل للمالك'); onDone() } catch (er) { toast(errMsg(er), true) }
+  }
+  return (
+    <Modal title={'تقرير تدريب ' + n.name} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <div>الموضوع: <b>{n.topic}</b></div>
+        <Field label="التقرير" hint="شنو تدرّب، وشلون صار — يوصل للمالك"><textarea className="input" rows={4} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} autoFocus /></Field>
+        <Field label="تقييم الموظف بعد التدريب">
+          <div className="seg" role="radiogroup" aria-label="التقييم" style={{ width: '100%' }}>
+            {[1, 2, 3, 4, 5].map((k) => <button key={k} type="button" role="radio" aria-checked={score === k} className={score === k ? 'on' : ''} onClick={() => setScore(k)}>{k} ★</button>)}
+          </div>
+        </Field>
+        <div className="actions"><button className="btn primary" disabled={text.trim().length < 10 || score === 0}>حفظ التقرير</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+export function MyTraining() {
+  const d = useLoad(() => api<{ list: Need[] }>('/me/training'), [])
+  return (
+    <>
+      <PageHead title="🎓 تدريبي" sub="التدريبات المطلوبة منك وتقاريرها. وحدة التدريب تتواصل وياك لموعد التدريب." />
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو تدريبات عليك هسه 👍</div> : (
+        <div className="items">{d.data.list.map((n) => (
+          <div key={n.id} className={'card is-' + (n.status === 'done' ? 'ok' : n.overdue ? 'danger' : 'info')} style={{ margin: 0 }}>
+            <div className="spread"><h3 style={{ margin: 0 }}>{n.topic}</h3><span className={'badge ' + STATUS[n.status][1]}>{STATUS[n.status][0]}</span></div>
+            <dl className="facts" style={{ marginTop: 8 }}>
+              {n.dueAt && n.status !== 'done' && <><dt>يخلص قبل</dt><dd>{fmtDate(n.dueAt)}</dd></>}
+              {n.doneAt && <><dt>خلص</dt><dd>{fmtDate(n.doneAt)}</dd></>}
+              {n.reportScore != null && <><dt>تقييمك</dt><dd style={{ color: 'var(--warn)', letterSpacing: 2 }} aria-label={n.reportScore + ' من 5'}>{stars(n.reportScore)}</dd></>}
+            </dl>
+            {n.reportText && <div className="alert info" style={{ marginTop: 8, display: 'block' }}><b>تقرير المدرّب:</b> {n.reportText}</div>}
+          </div>
+        ))}</div>
+      )}
+    </>
+  )
+}

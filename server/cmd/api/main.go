@@ -42,6 +42,7 @@ import (
 	"alamani/internal/apps/stock"
 	"alamani/internal/apps/system"
 	"alamani/internal/apps/tools"
+	"alamani/internal/apps/training"
 	"alamani/internal/apps/workflow"
 	"alamani/internal/core"
 	"alamani/internal/platform/config"
@@ -69,6 +70,7 @@ type App struct {
 	Solar      *solar.Service
 	Requests   *requests.Service
 	Design     *design.Service
+	Training   *training.Service
 	Fleet      *fleet.Service
 	Services   *services.Service
 	Bookings   *bookings.Service
@@ -97,6 +99,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Solar = solar.New(conn)
 	app.Requests = requests.New(conn)
 	app.Design = design.New(conn, app.Files)
+	app.Training = training.New(conn)
 	app.Services = services.New(conn)
 	app.Bookings = bookings.New(conn, app.Workflow, app.Files)
 	app.Bookings.Presence = app.Attendance                                                       // الحضور ٢.٥: أول شغلة ميدانية = حضور
@@ -142,6 +145,7 @@ func mount(rt *core.Router, app *App) {
 	solar.Mount(rt, app.Solar)
 	requests.Mount(rt, app.Requests)
 	design.Mount(rt, app.Design)
+	training.Mount(rt, app.Training)
 	fleet.Mount(rt, app.Fleet)
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)
@@ -194,6 +198,12 @@ func main() {
 				log.Printf("requests: sweep: %v", err)
 			} else if n > 0 {
 				log.Printf("requests: ذكّرت بـ%d طلب", n)
+			}
+			// الماتشينغ (TRAINING ١.١): تقييم الليدر السيئ ← تدريب إلزامي، والمتأخر ينبلغ
+			if a, b, err := app.Training.Sweep(context.Background()); err != nil {
+				log.Printf("training: sweep: %v", err)
+			} else if a+b > 0 {
+				log.Printf("training: %d تدريب إلزامي جديد، %d متأخر", a, b)
 			}
 			// صيت التصاميم (DESIGN-WORK ٢.٥): فات الموعد وما انرسل
 			if n, err := app.Design.Sweep(context.Background()); err != nil {

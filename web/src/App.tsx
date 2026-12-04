@@ -70,6 +70,7 @@ import { ExpenseCheck, FinanceSettings, MyExpenses, MyPetty, NumberChecks, Petty
 import MyRemote from './pages/MyRemote'
 import Approvals from './pages/Approvals'
 import { DesignReview, DesignSets, MyDesigns } from './admin/Design'
+import { MyTraining, TrainingMatching } from './admin/Training'
 
 const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/me': MyProfile,
@@ -104,6 +105,8 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/me/designs': MyDesigns,
   '/admin/design': DesignSets,
   '/admin/design-review': DesignReview,
+  '/admin/training': TrainingMatching,
+  '/me/training': MyTraining,
   '/admin/gps': Gps,
   '/admin/gps-followup': GpsFollowup,
   '/admin/gps-prices': GpsPrices,

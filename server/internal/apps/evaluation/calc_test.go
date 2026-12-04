@@ -305,6 +305,7 @@ func TestEvaluationCompute(t *testing.T) {
 		{live, "arch", clerk, day(5), "approved", at(5, 23, 50)},         // بموعده
 		{live, "struct", clerk, day(10), "approved", at(11, 0, 10)},      // بعد نص الليل = متأخر
 		{live, "electrical", clerk, day(12), "in_progress", nil},         // فات وما انرسل = متأخر
+		{live, "ceramic", clerk, day(13), "review", at(13, 9, 0)},        // انرسل بموعده وبعده بالمراجعة = بموعده (تأخير المراجع مو عليه)
 		{live, "cameras", tech, day(15), "approved", at(14, 9, 0)},       // مو إله
 		{live, "network", clerk, day(dim).AddDate(0, 0, 1), "todo", nil}, // موعده الشهر الجاي
 		{gone, "arch", clerk, day(8), "todo", nil},                       // صيت مؤرشف
@@ -320,7 +321,7 @@ func TestEvaluationCompute(t *testing.T) {
 			for _, it := range x["items"].([]any) {
 				if it := it.(map[string]any); it["code"] == "sections" {
 					found = true
-					if sc, _ := it["score"].(float64); math.Abs(sc-100.0/3) > 0.1 || !strings.Contains(it["evidence"].(string), "1 من 3") {
+					if sc, _ := it["score"].(float64); math.Abs(sc-50) > 0.1 || !strings.Contains(it["evidence"].(string), "2 من 4") {
 						t.Errorf("TestRule_ت59_SectionsOnTime: %v", it)
 					}
 				}
@@ -354,7 +355,7 @@ func TestEvaluationCompute(t *testing.T) {
 		}
 	}
 	transfer := `{"to":"technicians"}`
-	b1, b2, b3, b4, b5 := bk("new", at(3, 9, 0), ""), bk("closed", at(3, 9, 0), ", resolution, closed_by, done_at", "phone", clerk, at(3, 13, 0)), bk("new", at(4, 9, 0), ""), bk("new", at(6, 9, 0), ""), bk("new", at(1, 9, 0).AddDate(0, 0, -5), "")
+	b1, b2, b3, b4, b5 := bk("new", at(3, 9, 0), ""), bk("closed", at(3, 9, 0), ", resolution, closed_by, done_at", "phone", clerk, at(3, 13, 0).AddDate(0, 0, -30)), bk("new", at(4, 9, 0), ""), bk("new", at(6, 9, 0), ""), bk("new", at(1, 9, 0).AddDate(0, 0, -5), "")
 	ev(b1, "transfer", "", transfer, at(3, 10, 0), me)
 	ev(b1, "tech_visit", "", `{}`, at(3, 11, 30), tech) // ساعة ونص ✓
 	ev(b2, "transfer", "", transfer, at(3, 10, 0), me)
@@ -363,18 +364,28 @@ func TestEvaluationCompute(t *testing.T) {
 	ev(b3, "tech_crew", "", `{}`, at(5, 9, 30), tech)                   // برا الدوام ← لحد 10 الصبح ✓
 	ev(b4, "transfer", "", transfer, at(6, 10, 0), me)                  // ما انقرر ✗
 	ev(b5, "transfer", "", transfer, at(1, 9, 0).AddDate(0, 0, -5), me) // الشهر اللي قبله — ما ينحسب
+	b8, b9 := bk("new", at(7, 9, 0), ""), bk("cancelled", at(9, 9, 0), ", cancel_reason", "الزبون ما يريد")
+	ev(b8, "transfer", "", transfer, at(7, 15, 0), me)
+	ev(b8, "tech_visit", "", `{}`, at(8, 8, 30), tech) // 3 العصر: ساعة اليوم وساعة باچر ← لحد 9 الصبح ✓
+	ev(b9, "transfer", "", transfer, at(9, 10, 0), me) // انلغى وهو عندهم بلا قرار ← ما ينحسب
 	// المعالجة: b2 رجع عليه خلال 30 يوم ✗، b6 ما رجع ✓، b7 رجع بعد 40 يوم ✓
-	b6 := bk("closed", at(7, 9, 0), ", resolution, closed_by, done_at", "phone", clerk, at(7, 10, 0))
-	b7 := bk("closed", at(8, 9, 0), ", resolution, closed_by, done_at", "phone", clerk, at(8, 10, 0))
-	bk("new", at(12, 9, 0), ", return_of", b2)
-	bk("new", at(8, 9, 0).AddDate(0, 0, 40), ", return_of", b7)
+	b6 := bk("closed", at(7, 9, 0), ", resolution, closed_by, done_at", "phone", clerk, at(7, 10, 0).AddDate(0, 0, -30))
+	b7 := bk("closed", at(8, 9, 0), ", resolution, closed_by, done_at", "phone", clerk, at(8, 10, 0).AddDate(0, 0, -30))
+	bk("closed", at(9, 9, 0), ", resolution, closed_by, done_at", "phone", clerk, at(9, 10, 0)) // تسكّر بالشهر نفسه ← ينحسب الشهر الجاي
+	bk("new", at(12, 9, 0).AddDate(0, 0, -30), ", return_of", b2)
+	bk("new", at(8, 9, 0).AddDate(0, 0, 10), ", return_of", b7) // 40 يوم بعد ما تسكّر
 	_ = b6
-	bk("closed", at(9, 9, 0), ", resolution, closed_by, done_at", "phone", tech, at(9, 10, 0)) // مو إله
+	bk("closed", at(9, 9, 0), ", resolution, closed_by, done_at", "phone", tech, at(9, 10, 0).AddDate(0, 0, -30)) // مو إله
 	// التنسيق: c1 ✓✓ · c2 تثبيته متأخر ✗ والليدر قبل الموعد ✓ · c3 ✓✓ ← (2 تثبيت + 3 ليدر) ÷ 6
 	c1, c2, c3 := bk("confirmed", at(8, 9, 0), ""), bk("confirmed", at(9, 9, 0), ""), bk("confirmed", at(10, 9, 0), "")
 	ev(c1, "status", "confirmed", `{"crew":true}`, at(8, 15, 0), clerk)
 	ev(c2, "status", "confirmed", `{"crew":true}`, at(11, 9, 0), clerk)
 	ev(c3, "status", "confirmed", `{"crew":true}`, at(10, 15, 0), clerk)
+	var c4 string // ثبّته خلال يوم وموعده الشهر الجاي بلا ليدر بعد ← شق الليدر ما ينحسب لحد الموعد
+	if err := tx2.QueryRow(`INSERT INTO bookings (customer_id, kind_id, status, appointment, shift, start_min, duration_minutes, created_at) VALUES (gen_random_uuid(), gen_random_uuid(), 'confirmed', $1, 'morning', 600, 60, $2) RETURNING id`, day(dim).AddDate(0, 0, 10).Format("2006-01-02"), at(20, 9, 0)).Scan(&c4); err != nil {
+		t.Fatal(err)
+	}
+	ev(c4, "status", "confirmed", `{"crew":true}`, at(20, 12, 0), clerk)
 	if _, err := tx2.Exec(`INSERT INTO booking_crew (booking_id, account_id, role, assigned_by, assigned_at) VALUES ($1, $4, 'leader', $4, $5), ($2, $4, 'leader', $4, $6), ($3, $4, 'leader', $4, $7)`, c1, c2, c3, lead, at(8, 15, 0), at(12, 10, 0), at(15, 10, 0)); err != nil {
 		t.Fatal(err)
 	}
@@ -389,7 +400,7 @@ func TestEvaluationCompute(t *testing.T) {
 			}
 		}
 	}
-	for code, want := range map[string]float64{"tech_stations": 50, "treatment": 66.7, "coordination": 83.3} {
+	for code, want := range map[string]float64{"tech_stations": 60, "treatment": 66.7, "coordination": 85.7} {
 		if sc, _ := got[code]["score"].(float64); math.Abs(sc-want) > 0.1 {
 			t.Errorf("TestRule_ت60_%s: %v", code, got[code])
 		}

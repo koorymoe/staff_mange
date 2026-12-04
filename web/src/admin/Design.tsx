@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, post, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
+import { useSession } from '../lib/session'
 import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
@@ -206,6 +207,7 @@ function AssignForm({ x, opts, onClose, onDone }: { x: Section; opts: Options; o
 
 // ── رئيس التصميم: المراجعة ──
 export function DesignReview() {
+  const me = useSession().me.id
   const d = useLoad(() => api<{ list: Section[] }>('/design/review'), [])
   const [pending, setPending] = useState(true)
   const decide = async (x: Section, decision: 'approve' | 'return') => {
@@ -235,8 +237,9 @@ export function DesignReview() {
       {!d.data ? !d.error && <Loading /> : list.length === 0 ? <div className="card empty">{pending ? '✅ ماكو شي ينتظر مراجعة' : 'ماكو'}</div> : (
         <div className="items">{list.map((x) => (
           <SectionCard key={x.id} x={x} showSet fileBase="/api/v1/design/review/files/">
-            {x.status === 'review' && <button className="btn primary" onClick={() => decide(x, 'approve')}>✅ اعتماد</button>}
-            {(x.status === 'review' || x.status === 'approved') && <button className="btn danger" onClick={() => decide(x, 'return')}>↩️ إرجاع للتعديل</button>}
+            {x.assigneeId === me && <span className="hint">شغلك — غيرك يراجعه</span>}
+            {x.assigneeId !== me && x.status === 'review' && <button className="btn primary" onClick={() => decide(x, 'approve')}>✅ اعتماد</button>}
+            {x.assigneeId !== me && (x.status === 'review' || x.status === 'approved') && <button className="btn danger" onClick={() => decide(x, 'return')}>↩️ إرجاع للتعديل</button>}
           </SectionCard>
         ))}</div>
       )}

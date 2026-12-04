@@ -44,6 +44,7 @@
 | [stock](#stock) | المخزن: المنتجات والمواد، المواقع، الرصيد من الحركات، والحد الأدنى | `server/internal/apps/stock/` | 3 | 4 | 1 |
 | [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 4 | 2 |
 | [tools](#tools) | العُدد: العدة القياسية، الجرد قبل الطلعة، النواقص، طلب الأداة، مخزن الأدوات، والعهدة | `server/internal/apps/tools/` | 10 | 3 | 3 |
+| [training](#training) | الماتشينغ: منو يحتاج تدريب وعلى شنو — إلزامي من مشكلة بحجز، أو اقتراح — ووحدة التدريب تدرّب وتكتب التقرير | `server/internal/apps/training/` | 1 | 2 | 2 |
 | [workflow](#workflow) | محرك الموافقات «يقرر / يرفع» | `server/internal/apps/workflow/` | 4 | 5 | 3 |
 
 ## accounts
@@ -560,6 +561,20 @@
 | عدتي | `/me/tools` | `tools.my` | `web/src/pages/MyTools.tsx` |
 | العُدد | `/admin/tools` | `tools.kits` | `web/src/admin/Tools.tsx` |
 | مخزن الأدوات | `/admin/tool-store` | `tools.store` | `web/src/admin/ToolStore.tsx` |
+
+## training
+- **المجلد:** `server/internal/apps/training/` — القواعد بـ`README.md`
+- **الجداول:** `training_needs`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `training.manage` | وحدة التدريب: الماتشينغ — يشوف منو يحتاج تدريب وعلى شنو، يبدي التدريب ويكتب التقرير ويقيّم الموظف | بالصلاحية (بلا وحدة) | `GET /api/v1/training/needs`<br>`GET /api/v1/training/staff`<br>`POST /api/v1/training/needs`<br>`POST /api/v1/training/needs/{id}/dismiss`<br>`POST /api/v1/training/needs/{id}/report`<br>`POST /api/v1/training/needs/{id}/start` |
+| `training.mine` | يشوف تدريباته هو (الموضوع والموعد والتقرير) | سجلاته هو | `GET /api/v1/me/training` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| تدريبي | `/me/training` | `training.mine` | `web/src/admin/Training.tsx` |
+| الماتشينغ (التدريب) | `/admin/training` | `training.manage` | `web/src/admin/Training.tsx` |
 
 ## workflow
 - **المجلد:** `server/internal/apps/workflow/` — القواعد بـ`README.md`

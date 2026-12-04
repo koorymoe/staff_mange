@@ -39,10 +39,12 @@ func TestDesignSets(t *testing.T) {
 	sara, saraTok := e.Staff("sara", "سارة")
 	head, headTok := e.Staff("head", "رئيس التصميم")
 	nobody, _ := e.Staff("nobody", "موظف")
+	rev2, rev2Tok := e.Staff("rev2", "مراجع ثاني")
 	worker := role("d_work", "design.work")
 	grant(ali, worker)
 	grant(sara, worker)
 	grant(head, role("d_head", "design.manage", "design.review", "design.work"))
+	grant(rev2, role("d_rev", "design.review"))
 	notes := func(acc string) int {
 		var n int
 		e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND category = 'design'`, acc).Scan(&n)
@@ -56,6 +58,7 @@ func TestDesignSets(t *testing.T) {
 	e.Expect(headTok, 400, "POST", "/api/v1/design/sets", map[string]any{"title": "بيت أبو أحمد", "disciplines": []string{"plumbing"}}, "TestRule_1_2_KnownOnly")
 	set := e.Must(headTok, 201, "POST", "/api/v1/design/sets", map[string]any{"title": "بيت أبو أحمد", "disciplines": []string{"arch", "electrical"}})["id"].(string)
 	e.Must(headTok, 200, "POST", "/api/v1/design/sets/"+set+"/disciplines", map[string]any{"code": "cameras"})
+	e.Expect(headTok, 404, "POST", "/api/v1/design/sets/00000000-0000-0000-0000-000000000000/disciplines", map[string]any{"code": "arch"}, "صيت مو موجود = 404")
 	e.Expect(headTok, 400, "POST", "/api/v1/design/sets/"+set+"/disciplines", map[string]any{"code": "cameras"}, "التخصص موجود")
 	full := e.Must(headTok, 200, "GET", "/api/v1/design/sets/"+set, nil)
 	secs := map[string]string{}
@@ -79,9 +82,10 @@ func TestDesignSets(t *testing.T) {
 		t.Error("TestRule_2_1_DueNotPast")
 	}
 	a0 := notes(ali)
-	e.Must(headTok, 200, "POST", "/api/v1/design/sections/"+arch+"/assign", map[string]any{"assigneeId": ali, "due": day(2)})
+	e.Must(headTok, 200, "POST", "/api/v1/design/sections/"+arch+"/assign", map[string]any{"assigneeId": ali, "due": day(0)}) // مراجعة: موعد اليوم چان ينرفض
+	e.Must(headTok, 200, "POST", "/api/v1/design/sections/"+arch+"/assign", map[string]any{"assigneeId": ali, "due": day(2), "reason": "موعد أوسع"})
 	e.Must(headTok, 200, "POST", "/api/v1/design/sections/"+elec+"/assign", map[string]any{"assigneeId": ali, "due": day(1)})
-	if notes(ali) != a0+2 {
+	if notes(ali) != a0+3 {
 		t.Error("TestRule_2_1_AssigneeNotified")
 	}
 	if c, _ := assign(elec, sara, day(1), ""); c != 400 {
@@ -161,7 +165,15 @@ func TestDesignSets(t *testing.T) {
 	e.Must(headTok, 201, "POST", "/api/v1/me/designs/"+cam+"/link", map[string]any{"url": "https://figma.com/cam"})
 	e.Must(headTok, 200, "POST", "/api/v1/me/designs/"+cam+"/submit", nil)
 	e.Expect(headTok, 400, "POST", "/api/v1/design/review/"+cam, map[string]any{"decision": "approve"}, "TestRule_2_4_NotOwnWork")
-	if l := e.Must(headTok, 200, "GET", "/api/v1/design/review", nil)["list"].([]any); len(l) != 2 {
+	// مراجعة 12-04: ينرجع، ينتقل لعلي، علي يرسل ملفات رئيس التصميم نفسها ← رئيس التصميم بعده ما يعتمدها، وعلي ما يشيل ملفات غيره
+	e.Must(rev2Tok, 200, "POST", "/api/v1/design/review/"+cam, map[string]any{"decision": "return", "note": "ناقصة الزوايا"})
+	e.Must(headTok, 200, "POST", "/api/v1/design/sections/"+cam+"/assign", map[string]any{"assigneeId": ali, "due": day(4), "reason": "رئيس التصميم مشغول"})
+	var headFile string
+	e.DB.QueryRow(`SELECT id FROM design_files WHERE section_id = $1 AND removed_at IS NULL`, cam).Scan(&headFile)
+	e.Expect(aliTok, 400, "POST", "/api/v1/me/designs/files/"+headFile+"/remove", map[string]any{"reason": "مو مالتي"}, "TestRule_2_2_RemoveOwnFilesOnly")
+	e.Must(aliTok, 200, "POST", "/api/v1/me/designs/"+cam+"/submit", nil)
+	e.Expect(headTok, 400, "POST", "/api/v1/design/review/"+cam, map[string]any{"decision": "approve"}, "TestRule_2_4_NotOwnFiles")
+	if l := e.Must(headTok, 200, "GET", "/api/v1/design/review", nil)["list"].([]any); len(l) != 2 { // arch معتمد، cam بالمراجعة
 		t.Errorf("قائمة المراجعة: %d", len(l))
 	}
 
@@ -178,7 +190,7 @@ func TestDesignSets(t *testing.T) {
 		t.Error("TestRule_2_5_Once")
 	}
 	mine := e.Must(aliTok, 200, "GET", "/api/v1/me/designs", nil)["list"].([]any)
-	if len(mine) != 2 {
+	if len(mine) != 3 {
 		t.Errorf("تخصصاتي: %d", len(mine))
 	}
 
@@ -189,6 +201,9 @@ func TestDesignSets(t *testing.T) {
 		t.Error("TestRule_1_3_ArchivedHidden")
 	}
 	e.Expect(aliTok, 404, "POST", "/api/v1/me/designs/"+elec+"/link", map[string]any{"url": "https://figma.com/y"}, "TestRule_1_3_ArchivedLocked")
+	if c, _ := e.Call(aliTok, "GET", "/api/v1/me/designs/files/"+f1, nil); c != 404 {
+		t.Errorf("TestRule_1_3_ArchivedFilesHidden: %d", c)
+	}
 	if _, err := e.DB.Exec(`DELETE FROM design_sets WHERE id = $1`, set); err == nil {
 		t.Error("TestRule_1_3_NoDelete")
 	}
