@@ -102,3 +102,10 @@ func MountToday(rt *core.Router, s *Service) {
 		httpx.JSON(w, 200, map[string]any{"list": v})
 	})
 }
+
+// TodayItems نسخة من البطاقات المسجّلة (للاختبار: كل بطاقة بنفس فعل صفحتها).
+func TodayItems() []TodayItem {
+	todayMu.Lock()
+	defer todayMu.Unlock()
+	return append([]TodayItem(nil), today...)
+}
