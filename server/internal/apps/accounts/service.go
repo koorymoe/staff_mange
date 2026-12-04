@@ -408,6 +408,97 @@ func (s *Service) SetActive(ctx context.Context, by core.Actor, id string, activ
 	return s.Get(ctx, id)
 }
 
+type Contact struct {
+	DisplayName string `json:"displayName"`
+	Phone       string `json:"phone"`
+	Email       string `json:"email"`
+}
+
+func normEmail(e string) string { return strings.ToLower(strings.TrimSpace(e)) }
+
+// EditContact الإدارة تعدّل اسم الموظف الظاهر وهاتفه وإيميله (القديم: «الإدارة تكتبه من إدارة الموظفين»). مو نفسه ولا المالك.
+func (s *Service) EditContact(ctx context.Context, by core.Actor, id string, c Contact, ip string) (Account, error) {
+	c.DisplayName = strings.Join(strings.Fields(c.DisplayName), " ")
+	c.Email = normEmail(c.Email)
+	if l := utf8.RuneCountInString(c.DisplayName); l < 2 || l > 80 {
+		return Account{}, UserError{Msg: "الاسم الظاهر: من 2 إلى 80 حرف"}
+	}
+	if c.Phone != "" {
+		if c.Phone = NormPhone(c.Phone); c.Phone == "" {
+			return Account{}, UserError{Msg: "رقم الهاتف لازم عراقي 11 رقم يبدي بـ07"}
+		}
+	}
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return Account{}, err
+	}
+	defer tx.Rollback()
+	acc, err := lockTarget(ctx, tx, by, id)
+	if err != nil {
+		return acc, err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE accounts SET display_name = $2, phone = $3, email = $4, updated_at = $5 WHERE id = $1`,
+		id, c.DisplayName, nullable(c.Phone), nullable(c.Email), s.Now()); err != nil {
+		return acc, translate(err)
+	}
+	str := func(p *string) string {
+		if p == nil {
+			return ""
+		}
+		return *p
+	}
+	ch := map[string]any{}
+	if acc.DisplayName != c.DisplayName {
+		ch["displayName"] = map[string]string{"old": acc.DisplayName, "new": c.DisplayName}
+	}
+	if str(acc.Phone) != c.Phone {
+		ch["phone"] = map[string]string{"old": str(acc.Phone), "new": c.Phone}
+	}
+	if str(acc.Email) != c.Email {
+		ch["email"] = map[string]string{"old": str(acc.Email), "new": c.Email}
+	}
+	if len(ch) > 0 {
+		if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActContact, TargetType: "account", TargetID: id, IP: ip, Changes: ch})); err != nil {
+			return acc, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return acc, err
+	}
+	return s.Get(ctx, id)
+}
+
+// SetOwnEmail الموظف يضيف إيميله أو يغيّره أو يشيله (فاضي).
+func (s *Service) SetOwnEmail(ctx context.Context, a core.Actor, email, ip string) (Account, error) {
+	email = normEmail(email)
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return Account{}, err
+	}
+	defer tx.Rollback()
+	var old sql.NullString
+	if err := tx.QueryRowContext(ctx, `SELECT email FROM accounts WHERE id = $1 AND kind = 'staff' FOR UPDATE`, a.ID).Scan(&old); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return Account{}, ErrNotFound
+		}
+		return Account{}, err
+	}
+	if old.String == email {
+		return s.Get(ctx, a.ID)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE accounts SET email = $2, updated_at = $3 WHERE id = $1`, a.ID, nullable(email), s.Now()); err != nil {
+		return Account{}, translate(err)
+	}
+	if err := audit.Record(ctx, tx, audit.FromActor(a, audit.Entry{Action: ActOwnEmail, TargetType: "account", TargetID: a.ID, IP: ip,
+		Changes: map[string]any{"email": map[string]string{"old": old.String, "new": email}}})); err != nil {
+		return Account{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return Account{}, err
+	}
+	return s.Get(ctx, a.ID)
+}
+
 func (s *Service) ResetPassword(ctx context.Context, by core.Actor, id, password, ip string) error {
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {

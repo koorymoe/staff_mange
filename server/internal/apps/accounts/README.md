@@ -27,11 +27,12 @@
 | `accounts.login` | عام | محمي بالحد والقفل |
 | `accounts.logout` · `accounts.me` | موظف، زبون، وكيل | سجلاته هو |
 | `accounts.change_own_password` | موظف، زبون | سجلاته هو |
-| `accounts.list` · `accounts.create_staff` · `accounts.set_active` · `accounts.reset_password` | بالمحرك | لحد ما ينبني authz: المالك بس |
+| `accounts.change_own_email` | موظف | إيميله هو (القديم: «الموظف يضيفه بنفسه») |
+| `accounts.list` · `accounts.create_staff` · `accounts.set_active` · `accounts.reset_password` · `accounts.edit_contact` | بالمحرك (منحة عامة) | تعديل الاسم الظاهر والهاتف والإيميل بالسجل — مو نفسه ولا المالك، واسم الدخول ما يتغير |
 
 ## المسارات
 `POST /api/v1/auth/login` · `POST /api/v1/auth/logout` · `GET /api/v1/me` · `POST /api/v1/me/password` ·
-`GET|POST /api/v1/accounts` · `POST /api/v1/accounts/{id}/active` · `POST /api/v1/accounts/{id}/password`
+`GET|POST /api/v1/accounts` · `POST /api/v1/accounts/{id}/active` · `POST /api/v1/accounts/{id}/password` · `PUT /api/v1/accounts/{id}/contact` · `PUT /api/v1/me/email`
 
 ## ⏳ بعدين
 - تسجيل الزبون بنفسه وتأكيد الهاتف (ويا تطبيق الزبائن).

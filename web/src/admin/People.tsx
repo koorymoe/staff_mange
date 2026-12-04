@@ -12,6 +12,7 @@ export default function People() {
   const { data, error, reload } = useLoad(() => api<Account[]>('/accounts'), [])
   const [creating, setCreating] = useState(false)
   const [resetFor, setResetFor] = useState<Account | null>(null)
+  const [editFor, setEditFor] = useState<Account | null>(null)
   const [profileFor, setProfileFor] = useState<Account | null>(null)
   const [q, setQ] = useState('')
 
@@ -56,6 +57,7 @@ export default function People() {
                     {!a.isOwner && a.id !== s.me.id && (
                       <div className="row">
                         {s.can('profile.view') && <button className="btn sm" onClick={() => setProfileFor(a)}>الملف</button>}
+                        {s.can('accounts.edit_contact') && <button className="btn sm" onClick={() => setEditFor(a)}>تعديل</button>}
                         {s.can('accounts.reset_password') && a.active && <button className="btn sm" onClick={() => setResetFor(a)}>كلمة سر</button>}
                         {s.can('accounts.set_active') && <button className={'btn sm' + (a.active ? ' danger' : '')} onClick={() => toggle(a)}>{a.active ? 'إيقاف' : 'إرجاع'}</button>}
                       </div>
@@ -69,6 +71,7 @@ export default function People() {
       )}
       {creating && <CreateStaff onClose={() => setCreating(false)} onDone={() => { setCreating(false); reload() }} />}
       {resetFor && <ResetPassword a={resetFor} onClose={() => setResetFor(null)} />}
+      {editFor && <EditContact a={editFor} onClose={(saved) => { setEditFor(null); if (saved) reload() }} />}
       {profileFor && <StaffProfile a={profileFor} canEdit={s.can('profile.manage')} onClose={() => setProfileFor(null)} />}
     </>
   )
@@ -100,6 +103,34 @@ function CreateStaff({ onClose, onDone }: { onClose: () => void; onDone: () => v
         <Field label="كلمة سر أولية" hint="10 أحرف أو أكثر — الموظف يغيّرها بعدين"><input className="input" dir="ltr" type="password" autoComplete="new-password" value={f.password} onChange={set('password')} /></Field>
         <ErrorBox error={err} />
         <div className="actions"><button className="btn primary">فتح الحساب</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+// الاسم الظاهر والهاتف والإيميل (بالسجل) — اسم الدخول ما يتغير.
+function EditContact({ a, onClose }: { a: Account; onClose: (saved: boolean) => void }) {
+  const [f, setF] = useState({ displayName: a.displayName, phone: a.phone ?? '', email: a.email ?? '' })
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await put('/accounts/' + a.id + '/contact', f)
+      toast('انحفظ')
+      onClose(true)
+    } catch (e) {
+      setErr(errMsg(e))
+    }
+  }
+  return (
+    <Modal title={'تعديل ' + a.displayName} onClose={() => onClose(false)}>
+      <form className="stack" onSubmit={save}>
+        <Field label="الاسم الظاهر"><input className="input" maxLength={80} value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} autoFocus /></Field>
+        <Field label="الهاتف" hint="07xxxxxxxxx — فاضي يشيله"><input className="input" dir="ltr" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+        <Field label="الإيميل" hint="اختياري"><input className="input" dir="ltr" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+        <div className="hint">اسم الدخول ({a.username}) ما يتغير.</div>
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary" disabled={f.displayName.trim().length < 2}>حفظ</button></div>
       </form>
     </Modal>
   )

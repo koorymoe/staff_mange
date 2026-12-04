@@ -193,6 +193,34 @@ export function ChangePassword() {
         <ErrorBox error={err} />
         <button className="btn primary" disabled={!cur || !nw}>تغيير</button>
       </form>
+      <MyEmail />
     </>
+  )
+}
+
+// إيميلي — القديم: «الموظف يضيفه بنفسه».
+function MyEmail() {
+  const s = useSession()
+  const [v, setV] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  if (!s.can('accounts.change_own_email')) return null
+  const cur = s.me.email ?? ''
+  const val = v ?? cur
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      await put('/me/email', { email: val })
+      toast(val.trim() ? 'انحفظ إيميلك' : 'انشال إيميلك')
+      setV(null)
+      s.refresh()
+    } catch (er) { toast(errMsg(er), true) } finally { setBusy(false) }
+  }
+  return (
+    <form className="card stack" style={{ maxWidth: 420, marginTop: 16 }} onSubmit={save}>
+      <h2 style={{ margin: 0 }}>إيميلي</h2>
+      <Field label="الإيميل" hint="اختياري — فاضي يشيله"><input className="input" type="email" dir="ltr" autoComplete="email" value={val} onChange={(e) => setV(e.target.value)} /></Field>
+      <button className="btn" disabled={busy || val.trim().toLowerCase() === cur}>حفظ</button>
+    </form>
   )
 }

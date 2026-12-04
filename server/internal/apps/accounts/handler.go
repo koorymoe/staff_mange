@@ -25,6 +25,8 @@ func Mount(rt *core.Router, svc *Service) {
 	rt.Handle("POST /api/v1/accounts", ActCreate, h.create)
 	rt.Handle("POST /api/v1/accounts/{id}/active", ActSetActive, h.setActive)
 	rt.Handle("POST /api/v1/accounts/{id}/password", ActReset, h.resetPassword)
+	rt.Handle("PUT /api/v1/accounts/{id}/contact", ActContact, h.editContact)
+	rt.Handle("PUT /api/v1/me/email", ActOwnEmail, h.ownEmail)
 }
 
 func fail(w http.ResponseWriter, err error) { httpx.Fail(w, err) }
@@ -153,4 +155,34 @@ func (h *Handler) resetPassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	httpx.JSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+func (h *Handler) editContact(w http.ResponseWriter, r *http.Request) {
+	var in Contact
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	acc, err := h.svc.EditContact(r.Context(), core.ActorFrom(r.Context()), r.PathValue("id"), in, audit.ClientIP(r))
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, acc)
+}
+
+func (h *Handler) ownEmail(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Email string `json:"email"`
+	}
+	if err := httpx.Decode(r, &in); err != nil {
+		httpx.Error(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	acc, err := h.svc.SetOwnEmail(r.Context(), core.ActorFrom(r.Context()), in.Email, audit.ClientIP(r))
+	if err != nil {
+		fail(w, err)
+		return
+	}
+	httpx.JSON(w, http.StatusOK, acc)
 }

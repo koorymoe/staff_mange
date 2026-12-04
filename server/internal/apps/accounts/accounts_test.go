@@ -249,3 +249,52 @@ func TestNormPhone(t *testing.T) {
 		}
 	}
 }
+
+// القديم: «الإيميل: الموظف يضيفه بنفسه، والإدارة تكتبه» — والإدارة تعدّل الاسم والهاتف (بالسجل).
+func TestContact(t *testing.T) {
+	e := setup(t)
+	owner := e.login("owner", "Boss-pass-12345")
+	mk := func(user, phone string) string {
+		code, out := e.do("POST", "/api/v1/accounts", owner, map[string]string{"username": user, "displayName": "موظف " + user, "phone": phone, "password": "Secret-pass-12"})
+		if code != 201 {
+			t.Fatalf("فتح %s: %d %v", user, code, out)
+		}
+		return out["id"].(string)
+	}
+	a, b := mk("sami", "07701112233"), mk("huda", "07701112244")
+	code, out := e.do("PUT", "/api/v1/accounts/"+a+"/contact", owner, map[string]string{"displayName": "  سامي   علي ", "phone": "+964 770 111 2299", "email": "Sami@Example.com"})
+	if code != 200 || out["displayName"] != "سامي علي" || out["phone"] != "07701112299" || out["email"] != "sami@example.com" {
+		t.Fatalf("الإدارة تعدّل: %d %v", code, out)
+	}
+	if code, _ := e.do("PUT", "/api/v1/accounts/"+b+"/contact", owner, map[string]string{"displayName": "هدى", "email": "sami@example.com"}); code != 400 {
+		t.Errorf("إيميل مكرر: %d", code)
+	}
+	if code, _ := e.do("PUT", "/api/v1/accounts/"+b+"/contact", owner, map[string]string{"displayName": "هدى", "phone": "07701112299"}); code != 400 {
+		t.Errorf("هاتف مكرر: %d", code)
+	}
+	var ownerID string
+	e.svc.DB.QueryRow(`SELECT id FROM accounts WHERE is_owner`).Scan(&ownerID)
+	if code, _ := e.do("PUT", "/api/v1/accounts/"+ownerID+"/contact", owner, map[string]string{"displayName": "المالك"}); code != 400 {
+		t.Errorf("المالك ما يتعدل من هنا: %d", code)
+	}
+
+	// الموظف: إيميله هو بس
+	sami := e.login("sami", "Secret-pass-12")
+	if code, _ := e.do("PUT", "/api/v1/me/email", sami, map[string]string{"email": "بلا@"}); code != 400 {
+		t.Errorf("إيميل غلط: %d", code)
+	}
+	if code, out := e.do("PUT", "/api/v1/me/email", sami, map[string]string{"email": " New@Mail.iq "}); code != 200 || out["email"] != "new@mail.iq" {
+		t.Errorf("إيميله: %d %v", code, out)
+	}
+	if code, _ := e.do("PUT", "/api/v1/accounts/"+b+"/contact", sami, map[string]string{"displayName": "تجربة"}); code != 404 {
+		t.Errorf("موظف يعدّل غيره: %d (لازم 404)", code)
+	}
+	if code, out := e.do("PUT", "/api/v1/me/email", sami, map[string]string{"email": ""}); code != 200 || out["email"] != nil {
+		t.Errorf("يشيل إيميله: %d %v", code, out)
+	}
+	var n int
+	e.svc.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE action IN ('accounts.edit_contact','accounts.change_own_email') AND outcome = 'ok'`).Scan(&n)
+	if n != 3 {
+		t.Errorf("السجل: %d (لازم 3)", n)
+	}
+}

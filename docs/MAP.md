@@ -13,7 +13,7 @@
 ## التطبيقات
 | التطبيق | شنو | المجلد | الجداول | الأفعال | الصفحات |
 |---|---|---|---|---|---|
-| [accounts](#accounts) | الحسابات والدخول | `server/internal/apps/accounts/` | 2 | 8 | 2 |
+| [accounts](#accounts) | الحسابات والدخول | `server/internal/apps/accounts/` | 2 | 10 | 2 |
 | [announcements](#announcements) | الإعلانات: الإدارة تنشر للكل أو لوحدة بانتهاء، والمهم يحتاج «قريت» وتشوف منو قرا | `server/internal/apps/announcements/` | 2 | 2 | 1 |
 | [attendance](#attendance) | الدوام: الجداول، العطل الرسمية، الحضور، وحساب اليوم والشهر | `server/internal/apps/attendance/` | 5 | 6 | 3 |
 | [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 0 | 0 |
@@ -62,8 +62,10 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
+| `accounts.change_own_email` | يضيف إيميله هو أو يغيّره (القديم: «الموظف يضيفه بنفسه») | سجلاته هو | `PUT /api/v1/me/email` |
 | `accounts.change_own_password` | يغيّر كلمة سره هو (يحتاج القديمة) | سجلاته هو | `POST /api/v1/me/password` |
 | `accounts.create_staff` | يفتح حساب موظف جديد | منحة الشركة كلها | `POST /api/v1/accounts` |
+| `accounts.edit_contact` | يعدّل اسم الموظف الظاهر وهاتفه وإيميله (بالسجل — اسم الدخول ما يتغير) | منحة الشركة كلها | `PUT /api/v1/accounts/{id}/contact` |
 | `accounts.list` | يشوف قائمة حسابات الموظفين | منحة الشركة كلها | `GET /api/v1/accounts` |
 | `accounts.login` | تسجيل الدخول (عام: لازم قبل أي شي، ومحمي بحد محاولات وقفل) | عام (بلا دخول) | `POST /api/v1/auth/login` |
 | `accounts.logout` | تسجيل الخروج من جلسته | سجلاته هو | `POST /api/v1/auth/logout` |
