@@ -55,7 +55,12 @@ func TestRegulations(t *testing.T) {
 	e.Expect(aliTok, 400, "POST", "/api/v1/me/regulations/accept", map[string]any{"hash": v["hash"]}, "TestRule_1_3_OldHashRejected")
 
 	// ── ٢.٢ تفعيل المادة السادسة (المالك/الإدارة) ← تطلع للكل ──
+	e.Expect(hrTok, 400, "POST", "/api/v1/regulations/article/6/active", map[string]any{"active": true, "reason": "قرار المالك"}, "TestRule_NoFines_Article")
+	var fine string
+	e.DB.QueryRow(`SELECT id FROM regulation_clauses WHERE article_no = 6 AND clause_no = 2`).Scan(&fine)
+	e.Must(hrTok, 200, "POST", "/api/v1/regulations/clause/"+fine+"/active", map[string]any{"active": false, "reason": "ماكو غرامات"})
 	e.Must(hrTok, 200, "POST", "/api/v1/regulations/article/6/active", map[string]any{"active": true, "reason": "قرار المالك"})
+	e.Expect(hrTok, 400, "PUT", "/api/v1/regulations/clauses/"+cid, map[string]any{"title": "الغرامات", "content": "تُفرض غرامة على المتأخر", "reason": "تجربة"}, "TestRule_NoFines_Edit")
 	if a := mine(saraTok)["articles"].([]any); len(a) != 6 {
 		t.Errorf("TestRule_2_2_Article6: %d", len(a))
 	}

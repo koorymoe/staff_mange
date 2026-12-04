@@ -2,9 +2,11 @@ package devplans
 
 import (
 	"context"
+	"strconv"
 	"time"
 
 	"alamani/internal/core"
+	"alamani/internal/platform/clock"
 
 	"github.com/lib/pq"
 )
@@ -39,6 +41,10 @@ type Plan struct {
 }
 
 func (s *Service) plans(ctx context.Context, sc core.Scope, where string, args ...any) ([]Plan, error) {
+	if !sc.All { // النطاق بالـSQL قبل الحد
+		args = append(args, pq.Array(sc.UnitIDs()))
+		where = "(" + where + ") AND d.unit_id = ANY($" + strconv.Itoa(len(args)) + "::uuid[])"
+	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT d.id, d.unit_id, u.name_ar, to_char(d.month, 'YYYY-MM'), d.status, d.diagnosis, c.display_name, d.submitted_at, r.display_name, d.review_note
 		FROM dev_plans d JOIN org_units u ON u.id = d.unit_id JOIN accounts c ON c.id = d.created_by LEFT JOIN accounts r ON r.id = d.reviewed_by
 		WHERE `+where+` ORDER BY d.month DESC, u.name_ar LIMIT 300`, args...)
@@ -134,7 +140,7 @@ func (s *Service) Get(ctx context.Context, sc core.Scope, id string) (Plan, erro
 
 // ForReview ٢ المرفوعة بنطاقي (بلا اللي رفعتها)، والمحسومة آخر 60 يوم.
 func (s *Service) ForReview(ctx context.Context, by core.Actor, sc core.Scope) ([]Plan, error) {
-	return s.plans(ctx, sc, `d.submitted_by IS DISTINCT FROM $1 AND (d.status = 'submitted' OR (d.status IN ('approved','returned') AND d.reviewed_at > now() - interval '60 days'))`, by.ID)
+	return s.plans(ctx, sc, `d.submitted_by IS DISTINCT FROM $1 AND d.created_by <> $1 AND (d.status = 'submitted' OR (d.status IN ('approved','returned') AND d.reviewed_at > now() - interval '60 days'))`, by.ID)
 }
 
 type Opt struct {
@@ -142,9 +148,11 @@ type Opt struct {
 	Label string `json:"label"`
 }
 
-// Staff المسؤولين عن البنود (الموظفين الفعّالين).
-func (s *Service) Staff(ctx context.Context) ([]Opt, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT id, display_name FROM accounts WHERE kind = 'staff' AND active ORDER BY display_name`)
+// Staff المسؤولين عن البنود: موظفين وحدات نطاقي (مراجعة 12-04).
+func (s *Service) Staff(ctx context.Context, sc core.Scope) ([]Opt, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT a.id, a.display_name FROM accounts a WHERE a.kind = 'staff' AND a.active AND ($1
+		OR a.id IN (SELECT account_id FROM org_effective_assignments($2::date) WHERE unit_id = ANY($3::uuid[]))) ORDER BY a.display_name`,
+		sc.All, clock.Day(s.now()), pq.Array(sc.UnitIDs()))
 	if err != nil {
 		return nil, err
 	}

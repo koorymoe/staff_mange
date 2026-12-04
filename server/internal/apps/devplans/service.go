@@ -17,6 +17,8 @@ import (
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"
+
+	"github.com/lib/pq"
 )
 
 type Scoper interface {
@@ -67,15 +69,15 @@ func (s *Service) tx(ctx context.Context, fn func(*sql.Tx) error) error {
 }
 
 type plan struct {
-	id, unit, unitName, status string
-	month                      time.Time
-	submittedBy                sql.NullString
+	id, unit, unitName, status, createdBy string
+	month                                 time.Time
+	submittedBy                           sql.NullString
 }
 
 func (s *Service) lock(ctx context.Context, tx *sql.Tx, id string, sc core.Scope) (plan, error) {
 	var p plan
-	err := tx.QueryRowContext(ctx, `SELECT d.id, d.unit_id, u.name_ar, d.status, d.month, d.submitted_by FROM dev_plans d JOIN org_units u ON u.id = d.unit_id WHERE d.id::text = $1 FOR UPDATE OF d`, id).
-		Scan(&p.id, &p.unit, &p.unitName, &p.status, &p.month, &p.submittedBy)
+	err := tx.QueryRowContext(ctx, `SELECT d.id, d.unit_id, u.name_ar, d.status, d.month, d.submitted_by, d.created_by FROM dev_plans d JOIN org_units u ON u.id = d.unit_id WHERE d.id::text = $1 FOR UPDATE OF d`, id).
+		Scan(&p.id, &p.unit, &p.unitName, &p.status, &p.month, &p.submittedBy, &p.createdBy)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && !covers(sc, p.unit)) {
 		return p, errNo
 	}
@@ -98,6 +100,10 @@ func (s *Service) Open(ctx context.Context, by core.Actor, sc core.Scope, unit, 
 	if err != nil {
 		return "", err
 	}
+	cur, _ := parseMonth(clock.Day(s.now()).Format("2006-01"))
+	if m.Before(cur.AddDate(0, -12, 0)) || m.After(cur.AddDate(0, 1, 0)) {
+		return "", uerr{Msg: "الخطة للشهر الحالي أو الجاي (أو آخر سنة)"}
+	}
 	var id string
 	err = s.tx(ctx, func(tx *sql.Tx) error {
 		var ok bool
@@ -111,7 +117,10 @@ func (s *Service) Open(ctx context.Context, by core.Actor, sc core.Scope, unit, 
 		if errors.Is(err, sql.ErrNoRows) {
 			return tx.QueryRowContext(ctx, `SELECT id FROM dev_plans WHERE unit_id::text = $1 AND month = $2`, unit, m).Scan(&id)
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActWrite, TargetType: "dev_plan", TargetID: id, Changes: map[string]any{"unit": unit, "month": month}}))
 	})
 	return id, err
 }
@@ -134,8 +143,10 @@ func (s *Service) Diagnosis(ctx context.Context, by core.Actor, sc core.Scope, i
 		if text != "" {
 			t = text
 		}
-		_, err = tx.ExecContext(ctx, `UPDATE dev_plans SET diagnosis = $2 WHERE id = $1`, p.id, t)
-		return err
+		if _, err := tx.ExecContext(ctx, `UPDATE dev_plans SET diagnosis = $2 WHERE id = $1`, p.id, t); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActWrite, TargetType: "dev_plan", TargetID: p.id, Changes: map[string]any{"diagnosis": t}}))
 	})
 }
 
@@ -175,7 +186,9 @@ func (s *Service) AddItem(ctx context.Context, by core.Actor, sc core.Scope, id 
 			return err
 		}
 		var ok bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE id::text = $1 AND kind = 'staff' AND active)`, in.OwnerID).Scan(&ok); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM accounts a WHERE a.id::text = $1 AND a.kind = 'staff' AND a.active AND ($2
+				OR a.id IN (SELECT account_id FROM org_effective_assignments($3::date) WHERE unit_id = ANY($4::uuid[]))))`,
+			in.OwnerID, sc.All, clock.Day(s.now()), pq.Array(sc.UnitIDs())).Scan(&ok); err != nil {
 			return err
 		}
 		if !ok {
@@ -185,8 +198,11 @@ func (s *Service) AddItem(ctx context.Context, by core.Actor, sc core.Scope, id 
 		if in.Solution != "" {
 			sol = in.Solution
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO dev_plan_items (plan_id, kind, title, solution, due_date, owner_id) VALUES ($1, $2, $3, $4, $5, $6)`, p.id, in.Kind, in.Title, sol, clock.Format(due), in.OwnerID)
-		return err
+		var iid string
+		if err := tx.QueryRowContext(ctx, `INSERT INTO dev_plan_items (plan_id, kind, title, solution, due_date, owner_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`, p.id, in.Kind, in.Title, sol, clock.Format(due), in.OwnerID).Scan(&iid); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActWrite, TargetType: "dev_plan_item", TargetID: iid, Changes: map[string]any{"plan": p.id, "kind": in.Kind, "title": in.Title, "due": clock.Format(due), "owner": in.OwnerID}}))
 	})
 }
 
@@ -207,8 +223,10 @@ func (s *Service) RemoveItem(ctx context.Context, by core.Actor, sc core.Scope, 
 		if err := editable(p); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, `UPDATE dev_plan_items SET removed_at = $2, removed_by = $3 WHERE id::text = $1`, itemID, s.now(), by.ID)
-		return err
+		if _, err := tx.ExecContext(ctx, `UPDATE dev_plan_items SET removed_at = $2, removed_by = $3 WHERE id::text = $1`, itemID, s.now(), by.ID); err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActWrite, TargetType: "dev_plan_item", TargetID: itemID, Changes: map[string]any{"removed": true}}))
 	})
 }
 
@@ -244,9 +262,9 @@ func (s *Service) Progress(ctx context.Context, by core.Actor, sc core.Scope, it
 }
 
 // reviewers ٢.١ حاملين devplans.review اللي نطاقهم يغطي الوحدة (بلا اللي رفع).
-func (s *Service) reviewers(ctx context.Context, tx *sql.Tx, unit, except string) ([]string, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT a.id FROM accounts a WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner AND a.id::text <> $3
-		AND EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $2)`, clock.Day(s.now()), string(ActReview), except)
+func (s *Service) reviewers(ctx context.Context, tx *sql.Tx, unit, except, creator string) ([]string, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT a.id FROM accounts a WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner AND a.id::text <> $3 AND a.id::text <> $4
+		AND EXISTS (SELECT 1 FROM authz_live_grants(a.id, $1) g WHERE g.action = $2)`, clock.Day(s.now()), string(ActReview), except, creator)
 	if err != nil {
 		return nil, err
 	}
@@ -310,10 +328,10 @@ func (s *Service) Submit(ctx context.Context, by core.Actor, sc core.Scope, id s
 		if n == 0 {
 			return uerr{Msg: "ضيف بند واحد على الأقل (مشكلة بخطة حل، أو تطوير)"}
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE dev_plans SET status = 'submitted', submitted_at = $2, submitted_by = $3 WHERE id = $1`, p.id, s.now(), by.ID); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE dev_plans SET status = 'submitted', submitted_at = $2, submitted_by = $3, reviewed_by = NULL, reviewed_at = NULL, review_note = NULL WHERE id = $1`, p.id, s.now(), by.ID); err != nil {
 			return err
 		}
-		to, err := s.reviewers(ctx, tx, p.unit, by.ID)
+		to, err := s.reviewers(ctx, tx, p.unit, by.ID, p.createdBy)
 		if err != nil {
 			return err
 		}
@@ -335,7 +353,7 @@ func (s *Service) Review(ctx context.Context, by core.Actor, sc core.Scope, id s
 		if err != nil {
 			return err
 		}
-		if p.submittedBy.String == by.ID {
+		if p.submittedBy.String == by.ID || p.createdBy == by.ID { // ٢.٢ ما يعتمد خطة كتبها أو رفعها
 			return errNo
 		}
 		if p.status != "submitted" {

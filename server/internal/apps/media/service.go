@@ -151,7 +151,9 @@ func (s *Service) List(ctx context.Context) ([]Brief, error) {
 
 // ForProject آخر تحويل للمشروع (لصفحة المشروع) — nil إذا ما تحوّل.
 func (s *Service) ForProject(ctx context.Context, projectID string) (*Brief, error) {
-	l, err := s.list(ctx, `m.project_id::text = $1`, projectID)
+	// مراجعة 12-04: المفتوح أول، وبعده الأحدث (چان الملغى قبل الموعد يطلع قبل المنشور الأحدث)
+	l, err := s.list(ctx, `m.id = (SELECT x.id FROM media_briefs x WHERE x.project_id::text = $1
+		ORDER BY (x.status IN ('new','scheduled','shot')) DESC, x.created_at DESC, x.id DESC LIMIT 1)`, projectID)
 	if err != nil || len(l) == 0 {
 		return nil, err
 	}

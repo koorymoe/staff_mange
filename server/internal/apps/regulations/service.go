@@ -197,10 +197,27 @@ func (s *Service) SaveClause(ctx context.Context, by core.Actor, id string, in C
 			return httpx.NotFound{Msg: "الفقرة مو موجودة"}
 		}
 	}
+	if err := noFines(ctx, tx); err != nil {
+		return err
+	}
 	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActManage, TargetType: "regulation_clause", TargetID: target, Changes: map[string]any{"title": in.Title, "content": in.Content}, Reason: in.Reason})); err != nil {
 		return err
 	}
 	return tx.Commit()
+}
+
+// noFines مراجعة 12-04: «ماكو غرامات فلوس» (قرار دازاي) — النص الفعّال ما يفرض غرامة.
+// فقرة ٦/٢ «الغرامات» تبقى مطفية لحد ما دازاي يقرر (REGULATIONS ⏸️ ١).
+func noFines(ctx context.Context, tx *sql.Tx) error {
+	var bad bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM regulation_clauses c JOIN regulation_articles a ON a.no = c.article_no
+		WHERE c.active AND a.active AND (c.title ~ 'غرام' OR c.content ~ 'تُ?فرض غرام'))`).Scan(&bad); err != nil {
+		return err
+	}
+	if bad {
+		return uerr{Msg: "ماكو غرامات فلوس (قرار دازاي) — فقرة الغرامات تبقى مطفية لحد قراره"}
+	}
+	return nil
 }
 
 // SetActive ٢.٢ إطفاء/تشغيل فقرة أو مادة كاملة (مثل المادة السادسة المسودة) — بسبب.
@@ -226,6 +243,9 @@ func (s *Service) SetActive(ctx context.Context, by core.Actor, kind, id string,
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return httpx.NotFound{Msg: "مو موجود أو هو أصلاً بهالحالة"}
+	}
+	if err := noFines(ctx, tx); err != nil {
+		return err
 	}
 	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActManage, TargetType: "regulation_" + kind, TargetID: id, Changes: map[string]any{"active": active}, Reason: reason})); err != nil {
 		return err

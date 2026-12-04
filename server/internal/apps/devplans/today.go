@@ -23,7 +23,7 @@ func init() {
 				where = fmt.Sprintf(`d.unit_id = ANY($%d::uuid[])`, len(args))
 			}
 			var n, late int
-			err := db.QueryRowContext(ctx, `SELECT count(*), count(*) FILTER (WHERE d.submitted_at < $2) FROM dev_plans d WHERE d.status = 'submitted' AND d.submitted_by IS DISTINCT FROM $1 AND `+where, args...).Scan(&n, &late)
+			err := db.QueryRowContext(ctx, `SELECT count(*), count(*) FILTER (WHERE d.submitted_at < $2) FROM dev_plans d WHERE d.status = 'submitted' AND d.submitted_by IS DISTINCT FROM $1 AND d.created_by <> $1 AND `+where, args...).Scan(&n, &late)
 			return n, late > 0, err
 		}})
 	// مدير الوحدة: خطط مرجّعة تنتظر تعديله

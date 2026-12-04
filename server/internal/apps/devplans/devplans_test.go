@@ -58,6 +58,11 @@ func TestDevPlans(t *testing.T) {
 		t.Error("TestRule_1_OnePerMonth")
 	}
 	e.Expect(otherTok, 404, "GET", "/api/v1/devplans/"+id, nil, "مو كاتب")
+	e.Expect(bossTok, 400, "POST", "/api/v1/devplans", map[string]any{"unitId": field, "month": "2020-01"}, "TestRule_1_1_MonthRange")
+	if l := e.Must(bossTok, 200, "GET", "/api/v1/devplans/staff", nil)["list"].([]any); len(l) != 1 || l[0].(map[string]any)["id"] != boss {
+		t.Errorf("TestRule_1_3_OwnersInScope: %v", l)
+	}
+	e.Expect(bossTok, 400, "POST", "/api/v1/devplans/"+id+"/items", map[string]any{"kind": "development", "title": "شي من وحدة ثانية", "due": apptest.Day(10), "ownerId": other}, "TestRule_1_3_OwnerOutOfScope")
 
 	// ── ١.٣ البنود ──
 	e.Expect(bossTok, 400, "POST", "/api/v1/devplans/"+id+"/submit", nil, "TestRule_2_1_NeedsItem")
@@ -88,6 +93,9 @@ func TestDevPlans(t *testing.T) {
 		t.Error("TestRule_2_2_AuthorNotified")
 	}
 	e.Must(bossTok, 200, "POST", "/api/v1/devplans/"+id+"/submit", nil)
+	if p := e.Must(bossTok, 200, "GET", "/api/v1/devplans/"+id, nil); p["reviewNote"] != nil || p["reviewer"] != nil {
+		t.Errorf("TestRule_2_1_ResubmitClearsReview: %v", p)
+	}
 	e.Must(deptTok, 200, "POST", "/api/v1/devplans-review/"+id, map[string]any{"approve": true})
 	e.Expect(deptTok, 400, "POST", "/api/v1/devplans-review/"+id, map[string]any{"approve": false, "note": "غيرت رأيي"}, "TestRule_2_2_Final")
 
@@ -119,6 +127,27 @@ func TestDevPlans(t *testing.T) {
 		}
 	}
 	e.Expect(bossTok, 400, "POST", "/api/v1/devplans/items/"+dev+"/remove", nil, "TestRule_3_ApprovedFrozen")
+
+	// ── ٢.٢ اللي كتب الخطة ما يعتمدها (حتى لو غيره رفعها) ──
+	e.Must(O, 201, "POST", "/api/v1/authz/position-roles", map[string]any{"positionId": deptPos, "roleId": wr, "scope": "subtree"})
+	next := now.AddDate(0, 1, 0).Format("2006-01")
+	id2 := e.Must(deptTok, 200, "POST", "/api/v1/devplans", map[string]any{"unitId": field, "month": next})["id"].(string)
+	e.Must(deptTok, 201, "POST", "/api/v1/devplans/"+id2+"/items", map[string]any{"kind": "development", "title": "ترتيب المخزن الصغير", "due": apptest.Day(30), "ownerId": boss})
+	w0 := 0
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = (SELECT id FROM accounts WHERE is_owner) AND category = 'devplan'`).Scan(&w0)
+	e.Must(bossTok, 200, "POST", "/api/v1/devplans/"+id2+"/submit", nil)
+	e.Expect(deptTok, 404, "POST", "/api/v1/devplans-review/"+id2, map[string]any{"approve": true}, "TestRule_2_2_CreatorCantApprove")
+	for _, x := range e.Must(deptTok, 200, "GET", "/api/v1/devplans-review", nil)["list"].([]any) {
+		if x.(map[string]any)["id"] == id2 {
+			t.Error("TestRule_2_2_CreatorNotListed")
+		}
+	}
+	w1 := 0
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = (SELECT id FROM accounts WHERE is_owner) AND category = 'devplan'`).Scan(&w1)
+	if w1 != w0+1 {
+		t.Error("TestRule_2_1_FallbackOwner")
+	}
+	e.Must(O, 200, "POST", "/api/v1/devplans-review/"+id2, map[string]any{"approve": true})
 
 	// ── السجل ──
 	if _, err := e.DB.Exec(`DELETE FROM dev_plans WHERE id = $1`, id); err == nil {

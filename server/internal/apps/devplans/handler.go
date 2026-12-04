@@ -73,7 +73,7 @@ func Mount(rt *core.Router, s *Service) {
 		reply(w, s.Submit(r.Context(), actor(r), core.ScopeOf(r), r.PathValue("id")), 200, ok)
 	})
 	rt.Handle("GET /api/v1/devplans/staff", ActWrite, func(w http.ResponseWriter, r *http.Request) {
-		v, err := s.Staff(r.Context())
+		v, err := s.Staff(r.Context(), core.ScopeOf(r))
 		reply(w, err, 200, map[string]any{"list": v})
 	})
 

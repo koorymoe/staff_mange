@@ -108,6 +108,27 @@ func TestMediaBriefs(t *testing.T) {
 	if n := len(e.Must(camTok, 200, "GET", "/api/v1/media/briefs", nil)["list"].([]any)); n != 2 {
 		t.Errorf("TestRule_1_2_NewAfterPublish: %d", n)
 	}
+	// مراجعة 12-04: صفحة المشروع تشوف الأحدث — الملغى قبل موعده ما يغطي على منشور أحدث
+	openID := func() string {
+		for _, x := range e.Must(camTok, 200, "GET", "/api/v1/media/briefs", nil)["list"].([]any) {
+			if m := x.(map[string]any); m["status"] == "new" {
+				return m["id"].(string)
+			}
+		}
+		return ""
+	}
+	b = openID()
+	if c, m := step(camTok, map[string]any{"step": "cancel", "note": "التركيب تأجل لشهر"}); c != 200 {
+		t.Fatalf("cancel: %d %v", c, m)
+	}
+	e.Must(engTok, 200, "POST", "/api/v1/projects/"+p1+"/media", map[string]any{"notes": "مرحلة ثالثة"})
+	b = openID()
+	step(camTok, map[string]any{"step": "schedule", "shootAt": at})
+	step(camTok, map[string]any{"step": "shot"})
+	step(camTok, map[string]any{"step": "publish", "url": "https://instagram.com/p/third"})
+	if d := e.Must(engTok, 200, "GET", "/api/v1/me/projects/"+p1, nil)["media"].(map[string]any); d["id"] != b {
+		t.Errorf("TestRule_1_4_LatestBrief: %v", d)
+	}
 	if _, err := e.DB.Exec(`DELETE FROM media_briefs`); err == nil {
 		t.Error("ماكو حذف")
 	}
