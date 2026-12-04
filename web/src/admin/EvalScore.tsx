@@ -131,7 +131,7 @@ export function EvalResults() {
   return (
     <>
       <PageHead title="التقييمات" sub="كل مجموعة ترتيبها وحدها. اضغط على الموظف تطلع الحسبة كاملة." />
-      <input className="input" type="month" style={{ maxWidth: 180, marginBottom: 8 }} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="الشهر" />
+      <div style={{ marginBottom: 8 }}><MonthNav month={month} onChange={setMonth} /></div>
       <ErrorBox error={d.error} />
       {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو موظفين</div> : Object.entries(groups).map(([g, rs]) => (
         <div key={g} className="card" style={{ marginBottom: 8 }}>

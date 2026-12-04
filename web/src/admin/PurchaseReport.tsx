@@ -4,6 +4,7 @@ import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Loading, PageHead } from '../ui/kit'
 import { money } from '../pages/MyPurchasing'
 import { thisMonth } from './PurchaseMonitor'
+import { MonthNav } from '../ui/attendance'
 
 type Group = { name: string; spend: number; lines: number; alerts?: number; rating?: number | null }
 type Report = {
@@ -21,7 +22,7 @@ export default function PurchaseReport() {
       <PageHead title="تقرير المشتريات" sub="المصروف = المواد اللي «تمّت» بالشهر بسعرها الفعلي.">
         <a className="btn" href={'/api/v1/purchasing/report.xlsx?month=' + month} download>⬇️ إكسل</a>
       </PageHead>
-      <input className="input" type="month" style={{ maxWidth: 180, marginBottom: 8 }} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="الشهر" />
+      <div style={{ marginBottom: 8 }}><MonthNav month={month} onChange={setMonth} /></div>
       <ErrorBox error={d.error} />
       {!r ? <Loading /> : (
         <div className="stack">

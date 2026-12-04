@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSession } from './lib/session'
 import { pagesFor, SECTIONS } from './lib/pages'
 import { RadialMenu } from './ui/RadialMenu'
+import { useTableLabels } from './ui/tableLabels'
 
 // وجهة «شغلي» بالشريط التحتاني: أول صفحة شغل يملكها الموظف (الفني حجوزاته، المهندس مشاريعه…)
 const WORK = ['/me/bookings', '/me/projects', '/me/attendance', '/me']
 
 export default function Shell() {
+  const main = useRef<HTMLElement>(null)
+  useTableLabels(main)
   const s = useSession()
   const [open, setOpen] = useState(false)
   const loc = useLocation()
@@ -49,7 +52,7 @@ export default function Shell() {
           </div>
           <RadialMenu />
         </header>
-        <main className="content"><Outlet /></main>
+        <main className="content" ref={main}><Outlet /></main>
       </div>
       {/* موبايل: أهم ٤ وجهات تحت الإبهام — والباقي بـ«القائمة» */}
       <nav className="bottomnav" aria-label="التنقل السريع">

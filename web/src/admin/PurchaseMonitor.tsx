@@ -6,6 +6,7 @@ import { ErrorBox, Loading, PageHead, fmtDateTime } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from '../pages/MyPurchasing'
+import { MonthNav } from '../ui/attendance'
 
 export type PAlert = {
   id: string; kind: string; kindAr: string; request: string | null; requestId: string | null; item: string | null; buyer: string; buyerId: string; supplier: string
@@ -44,7 +45,7 @@ export default function PurchaseMonitor() {
       <PageHead title="رقابة المشتريات" sub="تنبيه بلا عقوبة: أغلى من الستاندرد أو أرخص عرض، المورد رفع سعره، والميل لمورد. المشتري يكتب التبرير." />
       <ErrorBox error={a.error ?? st.error} />
       <div className="row" style={{ marginBottom: 8 }}>
-        <input className="input" type="month" style={{ maxWidth: 180 }} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="الشهر" />
+        <MonthNav month={month} onChange={setMonth} />
         <label className="row"><input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} /> بلا تبرير بس</label>
         {a.data && <span className="hint">«چان ممكن نوفّر»: <b>{money(sum)}</b></span>}
       </div>

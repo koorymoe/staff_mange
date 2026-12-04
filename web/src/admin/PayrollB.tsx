@@ -5,6 +5,7 @@ import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
+import { MonthNav } from '../ui/attendance'
 
 type Profile = { accountId: string; name: string; salary: number; kind: string; shift: string | null; hoursPerDay: number; daysPerMonth: number; dailyTarget: number | null; suggested: boolean }
 type Target = Profile & { kindAr: string; leaveDays: number; workDays: number; overhead: number; shiftShare: number; target: number; daily: number; hourly: number; manual: boolean; brought: number; jobs: number; pct: number; remaining: number; forecast: number; dailyNeeded: number }
@@ -37,7 +38,7 @@ export function TargetsTab() {
   return (
     <div className="stack">
       <div className="row">
-        <input className="input" type="month" style={{ maxWidth: 180 }} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="الشهر" />
+        <MonthNav month={month} onChange={setMonth} />
         {v && <span className="hint">مضى {Math.round(v.elapsed * 100)}٪ من الشهر · نسبة الربح {v.marginPct}٪ · أيام توقف {v.downtimeDays}</span>}
       </div>
       <ErrorBox error={d.error} />
@@ -176,7 +177,7 @@ export function ProfitTab() {
   ]
   return (
     <div className="stack">
-      <input className="input" type="month" style={{ maxWidth: 180 }} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="الشهر" />
+      <MonthNav month={month} onChange={setMonth} />
       <ErrorBox error={d.error} />
       {!p ? <Loading /> : (
         <table className="table">
@@ -232,7 +233,7 @@ export function PayrollTotals() {
   return (
     <>
       <PageHead title="مجموع الرواتب" sub="رقم الشهر بس — بلا أسماء ولا راتب أحد." />
-      <input className="input" type="month" style={{ maxWidth: 180, marginBottom: 8 }} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="الشهر" />
+      <div style={{ marginBottom: 8 }}><MonthNav month={month} onChange={setMonth} /></div>
       <ErrorBox error={d.error} />
       {!v ? <Loading /> : v.status === 'none' ? <div className="card empty">بعده ما انسحب كشف لهالشهر</div> : (
         <div className="grid2">

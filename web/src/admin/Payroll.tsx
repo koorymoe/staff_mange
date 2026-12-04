@@ -6,6 +6,7 @@ import { askConfirm, askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
 import { ProfitTab, SplitTab, TargetsTab } from './PayrollB'
+import { MonthNav } from '../ui/attendance'
 
 type Slip = { accountId: string; name: string; salary: number; unpaidDays: number; unpaid: number; remoteHours: number; remoteRate: number; remote: number; additions: number; advance: number; net: number }
 type Run = { id: string; month: string; status: string; computedAt: string; lockedAt: string | null; lockedBy: string | null; people: number; total: number }
@@ -129,7 +130,7 @@ function RunTab({ initial }: { initial: string }) {
   return (
     <div className="stack">
       <div className="row">
-        <input className="input" type="month" style={{ maxWidth: 180 }} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="الشهر" />
+        <MonthNav month={month} onChange={setMonth} />
         {v && (v.run ? <span className={'badge ' + (locked ? 'ok' : 'warn')}>{locked ? '🔒 مقفول ' + fmtDate(v.run.lockedAt) + ' — ' + v.run.lockedBy : 'مسودة — حُسبت ' + fmtDateTime(v.run.computedAt)}</span>
           : <span className="badge">تقدير من هسه — بعده ما انسحب</span>)}
         {v && !locked && <button className="btn sm" disabled={!v.canDraft} title={v.why} onClick={() => run(post('/payroll/runs/' + month + '/draft'), v.run ? 'انعاد الحساب' : 'انسحبت المسودة', d.reload)}>{v.run ? 'إعادة حساب' : 'سحب المسودة'}</button>}

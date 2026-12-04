@@ -5,6 +5,7 @@ import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today 
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
+import { MonthNav } from '../ui/attendance'
 
 type Expense = { id: string; code: string; account: string; type: string; amount: number; description: string; spentOn: string; status: string; reason: string | null; checkedBy: string | null; createdAt: string; decidedAt: string | null }
 type Move = { id: number; kind: string; amount: number; booking: string | null; statement: string | null; review: string | null; reviewNote: string | null; by: string; at: string }
@@ -311,7 +312,7 @@ export function Vouchers() {
         <div className="actions"><button className="btn primary" disabled={f.amount <= 0}>إصدار السند</button></div>
       </form>
       <div className="row" style={{ margin: '8px 0' }}>
-        <input className="input" type="month" style={{ maxWidth: 180 }} value={month} onChange={(e) => setMonth(e.target.value)} aria-label="الشهر" />
+        <MonthNav month={month} onChange={setMonth} />
         {d.data && <span className="hint">مجموع الصادر بالشهر: <b>{money(d.data.issued)}</b></span>}
       </div>
       <ErrorBox error={d.error} />
