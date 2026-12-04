@@ -34,6 +34,7 @@ import Followups from './admin/Followups'
 import Contracts from './admin/Contracts'
 import Gps, { GpsFollowup, GpsPrices, MyGps } from './admin/Gps'
 import Fleet, { MyTrips } from './admin/Fleet'
+import { WashPage } from './admin/FleetB'
 import MyComplaints from './pages/MyComplaints'
 import Services from './admin/Services'
 import Bookings from './admin/Bookings'
@@ -98,6 +99,7 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/me/gps': MyGps,
   '/admin/fleet': Fleet,
   '/me/trips': MyTrips,
+  '/me/wash': WashPage,
   '/me/complaints': MyComplaints,
   '/admin/services': Services,
   '/admin/bookings': Bookings,

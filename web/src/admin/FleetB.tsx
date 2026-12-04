@@ -220,3 +220,102 @@ export function RateTripForm({ trip, onClose, onDone }: { trip: { id: string; co
     </Modal>
   )
 }
+
+// ── ٤.٢ القطع ──
+type Part = { id: string; vehicleId: string; vehicle: string; name: string; installedOn: string; installedKm: number; lifeKm: number | null; lifeMonths: number | null; dueKm: number | null; dueOn: string | null; cost: number; note: string | null; current: boolean; by: string }
+
+export function PartsTab({ manage }: { manage: boolean }) {
+  const d = useLoad(() => api<{ list: Part[] }>('/fleet/parts'), [])
+  const [form, setForm] = useState<Part | 'new' | null>(null)
+  return (
+    <>
+      {manage && <div className="actions" style={{ marginTop: 0, marginBottom: 10 }}><button className="btn primary" onClick={() => setForm('new')}>+ قطعة</button></div>}
+      <div className="hint" style={{ marginBottom: 8 }}>التنبيه قبل 2000 كم أو 30 يوم من نهاية عمرها، ويطلع ويا تنبيهات السيارة.</div>
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو قطع مسجّلة</div> : (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>القطعة</th><th>السيارة</th><th>انركبت</th><th>عمرها</th><th>تخلص</th><th>الكلفة</th>{manage && <th />}</tr></thead>
+          <tbody>{d.data.list.map((p) => (
+            <tr key={p.id}>
+              <td><b>{p.name}</b></td><td>{p.vehicle}</td>
+              <td>{p.installedOn}<div className="hint" dir="ltr">{p.installedKm.toLocaleString('en-US')} كم</div></td>
+              <td>{[p.lifeKm && p.lifeKm.toLocaleString('en-US') + ' كم', p.lifeMonths && p.lifeMonths + ' شهر'].filter(Boolean).join(' أو ')}</td>
+              <td>{[p.dueKm && p.dueKm.toLocaleString('en-US') + ' كم', p.dueOn].filter(Boolean).join(' · ')}</td>
+              <td>{money(p.cost)}</td>
+              {manage && <td><button className="btn sm" onClick={() => setForm(p)}>🔁 بدّلها</button></td>}
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+      {form && <PartForm old={form === 'new' ? null : form} onClose={() => setForm(null)} onDone={d.reload} />}
+    </>
+  )
+}
+
+function PartForm({ old, onClose, onDone }: { old: Part | null; onClose: () => void; onDone: () => void }) {
+  const cars = useLoad(() => api<{ list: (Car & { odometer: number })[] }>('/fleet/vehicles'), [])
+  const today = new Date().toISOString().slice(0, 10)
+  const [f, setF] = useState({ vehicleId: old?.vehicleId ?? '', name: old?.name ?? '', installedOn: today, installedKm: '', lifeKm: old?.lifeKm ? String(old.lifeKm) : '', lifeMonths: old?.lifeMonths ? String(old.lifeMonths) : '', cost: '', note: '' })
+  const [err, setErr] = useState('')
+  const car = cars.data?.list.find((c) => c.id === f.vehicleId)
+  const num = (v: string) => (v.trim() === '' ? null : Number(v))
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await post('/fleet/parts', { ...f, installedKm: Number(f.installedKm || car?.odometer || 0), lifeKm: num(f.lifeKm), lifeMonths: num(f.lifeMonths), cost: Number(f.cost || 0), replaces: old?.id ?? '' })
+      toast(old ? 'انسجل التبديل' : 'انسجلت')
+      onDone()
+      onClose()
+    } catch (er) {
+      setErr(errMsg(er))
+    }
+  }
+  return (
+    <Modal title={old ? '🔁 تبديل ' + old.name + ' — ' + old.vehicle : '+ قطعة'} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        {!old && <Field label="السيارة"><select className="input" value={f.vehicleId} onChange={(e) => setF({ ...f, vehicleId: e.target.value })}>
+          <option value="">—</option>{cars.data?.list.filter((c) => c.active).map((c) => <option key={c.id} value={c.id}>{c.name} ({c.plate})</option>)}
+        </select></Field>}
+        <Field label="القطعة"><input className="input" placeholder="تاير أمامي يمين، بطارية…" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
+        <div className="grid2">
+          <Field label="انركبت يوم"><input className="input" type="date" max={today} value={f.installedOn} onChange={(e) => setF({ ...f, installedOn: e.target.value })} /></Field>
+          <Field label="على عداد" hint={car ? 'عداد السيارة ' + car.odometer : undefined}><input className="input" type="number" dir="ltr" value={f.installedKm} placeholder={car ? String(car.odometer) : ''} onChange={(e) => setF({ ...f, installedKm: e.target.value })} /></Field>
+          <Field label="عمرها بالكم"><input className="input" type="number" dir="ltr" value={f.lifeKm} onChange={(e) => setF({ ...f, lifeKm: e.target.value })} /></Field>
+          <Field label="أو بالأشهر"><input className="input" type="number" dir="ltr" value={f.lifeMonths} onChange={(e) => setF({ ...f, lifeMonths: e.target.value })} /></Field>
+          <Field label="الكلفة (د.ع)"><input className="input" type="number" min={0} value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} /></Field>
+        </div>
+        <ErrorBox error={err} />
+        <div className="actions"><button className="btn primary">حفظ</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+// ── ٥.٤ الغسل — صفحة عامل الغسل ──
+type WashRow = { vehicleId: string; vehicle: string; plate: string; washed: boolean; by: string | null; mine: boolean; month: number }
+
+export function WashPage() {
+  const d = useLoad(() => api<{ list: WashRow[] }>('/fleet/wash'), [])
+  const act = (w: WashRow, undo: boolean) => run(post('/fleet/wash/' + w.vehicleId + (undo ? '/undo' : ''), {}), undo ? 'انشال التأشير' : '🧽 تم الغسل — ' + w.vehicle, d.reload)
+  const left = d.data?.list.filter((w) => !w.washed).length ?? 0
+  return (
+    <>
+      <div className="page-head"><div><h1>غسل السيارات</h1><p className="muted">اضغط «تم الغسل» بعد ما تخلّص كل سيارة — مرة باليوم. الغلط تگدر تشيله بنفس اليوم.</p></div></div>
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : (
+        <>
+          <div className="stats" style={{ marginBottom: 12 }}><div className="stat"><b>{left}</b><span>باقي اليوم</span></div><div className="stat"><b>{d.data.list.length - left}</b><span>انغسلت</span></div></div>
+          <div className="items">{d.data.list.map((w) => (
+            <div key={w.vehicleId} className={'card is-' + (w.washed ? 'ok' : 'warn')} style={{ margin: 0 }}>
+              <div className="spread"><b>🚗 {w.vehicle}</b><span className="hint">{w.plate}</span></div>
+              <div className="hint" style={{ margin: '4px 0 10px' }}>انغسلت {w.month} يوم بهالشهر{w.washed && w.by && ' · اليوم: ' + w.by}</div>
+              {!w.washed ? <button className="btn primary lg block" onClick={() => act(w, false)}>🧽 تم الغسل</button>
+                : w.mine ? <button className="btn block" onClick={() => act(w, true)}>↩ شيل التأشير (غلط)</button>
+                  : <span className="badge ok">✓ انغسلت اليوم</span>}
+            </div>
+          ))}</div>
+        </>
+      )}
+    </>
+  )
+}

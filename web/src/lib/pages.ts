@@ -38,6 +38,7 @@ export const PAGES: PageDef[] = [
   { path: '/me/complaints', label: 'الشكاوى اللي سجلتها', icon: '📣', section: 'me', order: 35, action: 'quality.report' },
   { path: '/me/gps', label: 'طلبات الـGPS مالتي', icon: '📡', section: 'me', order: 37, action: 'gps.request' },
   { path: '/me/trips', label: 'مشاويري', icon: '🚗', section: 'me', order: 38, action: 'fleet.use' },
+  { path: '/me/wash', label: 'غسل السيارات', icon: '🧽', section: 'me', order: 38.5, action: 'fleet.wash' },
   { path: '/me/capabilities', label: 'صلاحياتي', icon: '🛡️', section: 'me', order: 30, action: 'authz.my_capabilities' },
   { path: '/me/password', label: 'كلمة السر', icon: '🔑', section: 'me', order: 40, action: 'accounts.change_own_password' },
 

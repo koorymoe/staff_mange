@@ -232,6 +232,7 @@ type Vehicle struct {
 	Rated    *float64 `json:"ratedToday"`
 	Alerts   []Alert  `json:"alerts"`
 	Overdue  bool     `json:"maintenanceOverdue"` // ٤.٤
+	Replace  *string  `json:"replaceSuggestion"`  // ٤.٥ ليش نقترح استبدالها (فاضي = لا)
 }
 
 // alerts ٤.١ و١.٣ بمكان واحد (القائمة والفاحص وبدء المشوار).
@@ -282,6 +283,28 @@ func (s *Service) alerts(ctx context.Context, x interface {
 		out = append(out, Alert{"danger", IncidentAr[kind] + " مفتوح " + code + " — بالصيانة", "inc:" + id})
 	}
 	ir.Close()
+	// ٤.٢ القطع الحالية: قبل 2000 كم أو 30 يوم = قرّب، وفات = أحمر (تنبيه بس — ما تقفل السيارة)
+	pr, err := x.QueryContext(ctx, `SELECT id, name, installed_km + life_km, (installed_on + make_interval(months => life_months))::date
+		FROM fleet_parts WHERE vehicle_id::text = $1 AND replaced_by IS NULL ORDER BY name`, vehicle)
+	if err != nil {
+		return nil, false, err
+	}
+	for pr.Next() {
+		var id, name string
+		var dueKm sql.NullInt64
+		var dueOn sql.NullTime
+		if err := pr.Scan(&id, &name, &dueKm, &dueOn); err != nil {
+			pr.Close()
+			return nil, false, err
+		}
+		switch {
+		case (dueKm.Valid && int(dueKm.Int64) <= odo) || (dueOn.Valid && dueOn.Time.Before(today)):
+			out = append(out, Alert{"danger", name + " خلص عمرها — بدّلها", "part:" + id})
+		case (dueKm.Valid && int(dueKm.Int64) <= odo+2000) || (dueOn.Valid && !dueOn.Time.After(today.AddDate(0, 0, 30))):
+			out = append(out, Alert{"warn", name + " قرّب تبديلها (2000 كم أو 30 يوم)", "partsoon:" + id})
+		}
+	}
+	pr.Close()
 	rows, err = x.QueryContext(ctx, `SELECT DISTINCT ON (kind) id, kind, next_on, next_km FROM fleet_logs
 		WHERE vehicle_id::text = $1 AND kind IN ('oil','maintenance') AND voided_at IS NULL ORDER BY kind, at DESC`, vehicle)
 	if err != nil {
@@ -332,6 +355,15 @@ func (s *Service) Vehicles(ctx context.Context, all bool) ([]Vehicle, error) {
 	for i := range out {
 		if out[i].Alerts, out[i].Overdue, err = s.alerts(ctx, s.DB, out[i].ID, out[i].Odometer); err != nil {
 			return nil, err
+		}
+	}
+	why, err := s.replaceSuggestions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		if w, ok := why[out[i].ID]; ok {
+			out[i].Replace = &w
 		}
 	}
 	return out, nil

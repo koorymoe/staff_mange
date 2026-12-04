@@ -6,12 +6,12 @@ import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from 
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
-import { IncidentCards, IncidentForm, IncidentsTab, RateTripForm, ReservationCards, ReservationsTab, ReserveForm, type Incident, type Reservation } from './FleetB'
+import { IncidentCards, IncidentForm, IncidentsTab, PartsTab, RateTripForm, ReservationCards, ReservationsTab, ReserveForm, type Incident, type Reservation } from './FleetB'
 
 // سيارات الشركة (`docs/rules/FLEET.md` — مسودة، ت٣٤).
 
 type Alert = { level: string; what: string }
-type Vehicle = { id: string; name: string; plate: string; model: string | null; year: number | null; fuel: string | null; odometer: number; active: boolean; onTrip: string | null; ratedToday: number | null; alerts: Alert[] | null; maintenanceOverdue: boolean }
+type Vehicle = { id: string; name: string; plate: string; model: string | null; year: number | null; fuel: string | null; odometer: number; active: boolean; onTrip: string | null; ratedToday: number | null; alerts: Alert[] | null; maintenanceOverdue: boolean; replaceSuggestion?: string | null }
 type Trip = { id: string; code: string; vehicleId: string; vehicle: string; plate: string; driver: string; purpose: string; destination: string; startKm: number; endKm: number | null; distance: number | null; status: string; override: string | null; startedAt: string; endedAt: string | null; driverId: string; reservation: string | null; rating: number | null }
 type Log = { id: string; vehicle: string; kind: string; kindAr: string; cost: number; odometer: number | null; liters: number | null; station: string | null; receiptNo: string | null; hasReceipt: boolean; nextOn: string | null; nextKm: number | null; note: string | null; anomaly: boolean; by: string; at: string; voidReason: string | null }
 type Item = { code: string; label: string; weight: number }
@@ -152,11 +152,12 @@ export default function Fleet() {
   return (
     <>
       <PageHead title="السيارات" sub="الورق والصيانة تنبّه قبل 30 يوم أو 2000 كم. التقييم اليومي لكل سيارة فعّالة." />
-      <Tabs tab={tab} setTab={setTab} tabs={[['vehicles', 'السيارات'], ['trips', 'المشاوير'], ['reservations', '📅 الحجوزات'], ['incidents', '🚨 الأعطال'], ['logs', 'السجل'], ['ratings', 'تقييم اليوم']]} />
+      <Tabs tab={tab} setTab={setTab} tabs={[['vehicles', 'السيارات'], ['trips', 'المشاوير'], ['reservations', '📅 الحجوزات'], ['incidents', '🚨 الأعطال'], ['parts', '🛞 القطع'], ['logs', 'السجل'], ['ratings', 'تقييم اليوم']]} />
       {tab === 'vehicles' && <VehiclesTab manage={manage} />}
       {tab === 'trips' && <TripsTab manage={manage} />}
       {tab === 'reservations' && <ReservationsTab manage={manage} />}
       {tab === 'incidents' && <IncidentsTab manage={manage} />}
+      {tab === 'parts' && <PartsTab manage={manage} />}
       {tab === 'logs' && <LogsTab manage={manage} />}
       {tab === 'ratings' && <RatingsTab manage={manage} />}
     </>
@@ -196,7 +197,8 @@ function VehiclesTab({ manage }: { manage: boolean }) {
               <td dir="ltr">{km(v.odometer)}</td>
               <td>{v.onTrip ? <span className="badge warn">بمشوار ويا {v.onTrip}</span> : <span className="badge ok">بالكراج</span>}</td>
               <td>{v.ratedToday != null ? v.ratedToday + '٪' : <span className="hint">ما انقيّمت</span>}</td>
-              <td>{(v.alerts ?? []).length === 0 ? '—' : (v.alerts ?? []).map((a, i) => <div key={i} className={'badge ' + (a.level === 'danger' ? 'danger' : 'warn')}>{a.what}</div>)}</td>
+              <td>{(v.alerts ?? []).length === 0 && !v.replaceSuggestion ? '—' : (v.alerts ?? []).map((a, i) => <div key={i} className={'badge ' + (a.level === 'danger' ? 'danger' : 'warn')}>{a.what}</div>)}
+                {v.replaceSuggestion && <div className="badge danger" title={v.replaceSuggestion}>💡 مقترح استبدالها: {v.replaceSuggestion}</div>}</td>
               {manage && <td className="row">{v.active && <>
                 <button className="btn sm" onClick={() => setDoc(v)}>ورقة</button>
                 <button className="btn sm" onClick={() => setForm(v)}>تعديل</button>

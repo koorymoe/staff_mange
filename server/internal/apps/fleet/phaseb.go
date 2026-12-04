@@ -428,3 +428,211 @@ func (s *Service) IncidentPhoto(ctx context.Context, incident, file, owner strin
 	}
 	return nil
 }
+
+// ── ٤.٥ اقتراح الاستبدال: كلفة الصيانة + الأعطال 12 شهر ≥ ضعف وسيط الأسطول (3 سيارات فما فوگ)، أو 3 حوادث بـ180 يوم ──
+func (s *Service) replaceSuggestions(ctx context.Context) (map[string]string, error) {
+	rows, err := s.DB.QueryContext(ctx, `WITH c AS (
+			SELECT v.id,
+				COALESCE((SELECT sum(cost) FROM fleet_logs l WHERE l.vehicle_id = v.id AND l.kind IN ('maintenance','oil') AND l.voided_at IS NULL AND l.at > $1::timestamptz - interval '12 months'), 0)
+				+ COALESCE((SELECT sum(repair_cost) FROM fleet_incidents i WHERE i.vehicle_id = v.id AND i.status = 'resolved' AND i.resolved_at > $1::timestamptz - interval '12 months'), 0) AS cost,
+				(SELECT count(*) FROM fleet_incidents i WHERE i.vehicle_id = v.id AND i.kind = 'accident' AND i.reported_at > $1::timestamptz - interval '180 days') AS accidents
+			FROM fleet_vehicles v WHERE v.active
+		), m AS (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY cost) AS med, count(*) AS n FROM c)
+		SELECT c.id, c.cost::bigint, c.accidents, m.med, m.n FROM c, m`, s.now())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var id string
+		var cost, accidents, n int64
+		var med sql.NullFloat64
+		if err := rows.Scan(&id, &cost, &accidents, &med, &n); err != nil {
+			return nil, err
+		}
+		switch {
+		case accidents >= 3:
+			out[id] = fmt.Sprintf("%d حوادث بآخر 180 يوم", accidents)
+		case n >= 3 && med.Valid && med.Float64 > 0 && float64(cost) >= 2*med.Float64:
+			out[id] = fmt.Sprintf("كلفة الصيانة والأعطال بسنة (%d) ضعف وسيط السيارات أو أكثر", cost)
+		}
+	}
+	return out, rows.Err()
+}
+
+// ── ٤.٢ القطع ──
+
+type PartIn struct {
+	VehicleID   string `json:"vehicleId"`
+	Name        string `json:"name"`
+	InstalledOn string `json:"installedOn"`
+	InstalledKm int    `json:"installedKm"`
+	LifeKm      *int   `json:"lifeKm"`
+	LifeMonths  *int   `json:"lifeMonths"`
+	Cost        int64  `json:"cost"`
+	Note        string `json:"note"`
+	Replaces    string `json:"replaces"` // القطعة القديمة اللي تبدّلت (اختياري)
+}
+
+type Part struct {
+	ID          string    `json:"id"`
+	VehicleID   string    `json:"vehicleId"`
+	Vehicle     string    `json:"vehicle"`
+	Name        string    `json:"name"`
+	InstalledOn string    `json:"installedOn"`
+	InstalledKm int       `json:"installedKm"`
+	LifeKm      *int      `json:"lifeKm"`
+	LifeMonths  *int      `json:"lifeMonths"`
+	DueKm       *int      `json:"dueKm"`
+	DueOn       *string   `json:"dueOn"`
+	Cost        int64     `json:"cost"`
+	Note        *string   `json:"note"`
+	Current     bool      `json:"current"`
+	By          string    `json:"by"`
+	At          time.Time `json:"at"`
+}
+
+// AddPart (٤.٢) إداري السيارات يسجّل قطعة (أو تبديل قطعة — القديمة تصير تاريخ).
+func (s *Service) AddPart(ctx context.Context, by core.Actor, in PartIn) (string, error) {
+	in.Name = strings.TrimSpace(in.Name)
+	if l := utf8.RuneCountInString(in.Name); l < 2 || l > 60 {
+		return "", uerr{Msg: "اسم القطعة (تاير أمامي، بطارية…)"}
+	}
+	if in.LifeKm == nil && in.LifeMonths == nil {
+		return "", uerr{Msg: "حدد عمرها بالكم أو بالأشهر — منه ينحسب التنبيه"}
+	}
+	if (in.LifeKm != nil && (*in.LifeKm < 100 || *in.LifeKm > 1000000)) || (in.LifeMonths != nil && (*in.LifeMonths < 1 || *in.LifeMonths > 240)) {
+		return "", uerr{Msg: "العمر: 100–1,000,000 كم أو 1–240 شهر"}
+	}
+	if in.Cost < 0 || in.Cost > 999000000000 || utf8.RuneCountInString(in.Note) > 500 {
+		return "", uerr{Msg: "الكلفة من صفر وطالع"}
+	}
+	d, err := time.Parse("2006-01-02", in.InstalledOn)
+	if err != nil || d.After(s.today()) {
+		return "", uerr{Msg: "تاريخ التركيب (مو بالمستقبل)"}
+	}
+	var id string
+	err = s.tx(ctx, func(tx *sql.Tx) error {
+		var odo int
+		err := tx.QueryRowContext(ctx, `SELECT odometer FROM fleet_vehicles WHERE id::text = $1 AND active FOR UPDATE`, in.VehicleID).Scan(&odo)
+		if errors.Is(err, sql.ErrNoRows) {
+			return uerr{Msg: "السيارة مو موجودة أو متوقفة"}
+		}
+		if err != nil {
+			return err
+		}
+		if in.InstalledKm < 0 || in.InstalledKm > odo {
+			return uerr{Msg: fmt.Sprintf("عداد التركيب بين 0 و%d (عداد السيارة)", odo)}
+		}
+		if err := tx.QueryRowContext(ctx, `INSERT INTO fleet_parts (vehicle_id, name, installed_on, installed_km, life_km, life_months, cost, note, by_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+			in.VehicleID, in.Name, in.InstalledOn, in.InstalledKm, in.LifeKm, in.LifeMonths, in.Cost, nz(in.Note), by.ID).Scan(&id); err != nil {
+			return err
+		}
+		if in.Replaces != "" {
+			res, err := tx.ExecContext(ctx, `UPDATE fleet_parts SET replaced_by = $2 WHERE id::text = $1 AND vehicle_id::text = $3 AND replaced_by IS NULL`, in.Replaces, id, in.VehicleID)
+			if err != nil {
+				return err
+			}
+			if n, _ := res.RowsAffected(); n == 0 {
+				return uerr{Msg: "القطعة القديمة مو موجودة بهالسيارة أو تبدّلت قبل"}
+			}
+		}
+		return record(ctx, tx, by, ActManage, "fleet_part", id, in, "")
+	})
+	return id, err
+}
+
+func (s *Service) Parts(ctx context.Context, vehicle string, all bool) ([]Part, error) {
+	where := `p.replaced_by IS NULL`
+	if all {
+		where = `true`
+	}
+	args := []any{}
+	if vehicle != "" {
+		args = append(args, vehicle)
+		where += ` AND p.vehicle_id::text = $1`
+	}
+	rows, err := s.DB.QueryContext(ctx, `SELECT p.id, v.id, v.name, p.name, p.installed_on::text, p.installed_km, p.life_km, p.life_months,
+		p.installed_km + p.life_km, ((p.installed_on + make_interval(months => p.life_months))::date)::text, p.cost, p.note, p.replaced_by IS NULL, a.display_name, p.at
+		FROM fleet_parts p JOIN fleet_vehicles v ON v.id = p.vehicle_id JOIN accounts a ON a.id = p.by_id WHERE `+where+` ORDER BY v.name, p.name, p.at DESC LIMIT 500`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Part{}
+	for rows.Next() {
+		var x Part
+		if err := rows.Scan(&x.ID, &x.VehicleID, &x.Vehicle, &x.Name, &x.InstalledOn, &x.InstalledKm, &x.LifeKm, &x.LifeMonths, &x.DueKm, &x.DueOn, &x.Cost, &x.Note, &x.Current, &x.By, &x.At); err != nil {
+			return nil, err
+		}
+		out = append(out, x)
+	}
+	return out, rows.Err()
+}
+
+// ── ٥.٣–٥.٤ الغسل: «تم الغسل» = عامل الغسل ضغطها اليوم (تعريف واحد) ──
+
+type WashRow struct {
+	VehicleID string  `json:"vehicleId"`
+	Vehicle   string  `json:"vehicle"`
+	Plate     string  `json:"plate"`
+	Washed    bool    `json:"washed"`
+	By        *string `json:"by"`
+	Mine      bool    `json:"mine"`
+	Month     int     `json:"month"` // أيام انغسلت بهالشهر (الميلادي — ٥.٥ الجواب المقترح)
+}
+
+func (s *Service) WashToday(ctx context.Context, by core.Actor) ([]WashRow, error) {
+	today := s.today()
+	rows, err := s.DB.QueryContext(ctx, `SELECT v.id, v.name, v.plate, w.vehicle_id IS NOT NULL, a.display_name, COALESCE(w.by_id::text = $2, false),
+		(SELECT count(*) FROM fleet_washes x WHERE x.vehicle_id = v.id AND x.day >= date_trunc('month', $1::date) AND x.day <= $1::date)
+		FROM fleet_vehicles v LEFT JOIN fleet_washes w ON w.vehicle_id = v.id AND w.day = $1 LEFT JOIN accounts a ON a.id = w.by_id
+		WHERE v.active ORDER BY (w.vehicle_id IS NOT NULL), v.name`, today, by.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []WashRow{}
+	for rows.Next() {
+		var x WashRow
+		if err := rows.Scan(&x.VehicleID, &x.Vehicle, &x.Plate, &x.Washed, &x.By, &x.Mine, &x.Month); err != nil {
+			return nil, err
+		}
+		out = append(out, x)
+	}
+	return out, rows.Err()
+}
+
+// Wash (٥.٤) مرة باليوم لكل سيارة. undo = التراجع بنفس اليوم وبس مالته.
+func (s *Service) Wash(ctx context.Context, by core.Actor, vehicle string, undo bool) error {
+	today := s.today()
+	return s.tx(ctx, func(tx *sql.Tx) error {
+		if undo {
+			// التراجع يحذف سطر اليوم بس (الغلط بنفس الدقيقة) — بالقاعدة ماكو trigger حذف على الغسل لهالسبب
+			res, err := tx.ExecContext(ctx, `DELETE FROM fleet_washes WHERE vehicle_id::text = $1 AND day = $2 AND by_id = $3`, vehicle, today, by.ID)
+			if err != nil {
+				return err
+			}
+			if n, _ := res.RowsAffected(); n == 0 {
+				return httpx.NotFound{Msg: "ما مأشّرها إنت اليوم"}
+			}
+			return record(ctx, tx, by, ActWash, "fleet_wash", vehicle, map[string]any{"undo": true, "day": today}, "")
+		}
+		var ok bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM fleet_vehicles WHERE id::text = $1 AND active)`, vehicle).Scan(&ok); err != nil {
+			return err
+		}
+		if !ok {
+			return uerr{Msg: "السيارة مو موجودة أو متوقفة"}
+		}
+		res, err := tx.ExecContext(ctx, `INSERT INTO fleet_washes (vehicle_id, day, by_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, vehicle, today, by.ID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return uerr{Msg: "انغسلت اليوم أصلاً"}
+		}
+		return record(ctx, tx, by, ActWash, "fleet_wash", vehicle, map[string]any{"day": today}, "")
+	})
+}

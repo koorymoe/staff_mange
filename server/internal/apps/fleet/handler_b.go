@@ -139,4 +139,29 @@ func MountB(rt *core.Router, s *Service) {
 			reply(w, s.ResolveIncident(r.Context(), actor(r), r.PathValue("id"), c, in.Resolution), 200, ok)
 		}
 	})
+
+	// ── القطع (٤.٢) ──
+	rt.Handle("GET /api/v1/fleet/parts", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Parts(r.Context(), r.URL.Query().Get("vehicle"), r.URL.Query().Get("all") == "1")
+		reply(w, err, 200, list(v))
+	})
+	rt.Handle("POST /api/v1/fleet/parts", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		var in PartIn
+		if decode(w, r, &in) {
+			id, err := s.AddPart(r.Context(), actor(r), in)
+			reply(w, err, 201, map[string]string{"id": id})
+		}
+	})
+
+	// ── الغسل (٥.٤) ──
+	rt.Handle("GET /api/v1/fleet/wash", ActWash, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.WashToday(r.Context(), actor(r))
+		reply(w, err, 200, list(v))
+	})
+	rt.Handle("POST /api/v1/fleet/wash/{vehicle}", ActWash, func(w http.ResponseWriter, r *http.Request) {
+		reply(w, s.Wash(r.Context(), actor(r), r.PathValue("vehicle"), false), 200, ok)
+	})
+	rt.Handle("POST /api/v1/fleet/wash/{vehicle}/undo", ActWash, func(w http.ResponseWriter, r *http.Request) {
+		reply(w, s.Wash(r.Context(), actor(r), r.PathValue("vehicle"), true), 200, ok)
+	})
 }
