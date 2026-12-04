@@ -10,6 +10,7 @@ import { toast } from '../ui/toast'
 const GENDER: Record<string, string> = { male: 'ذكر', female: 'أنثى' }
 
 export function MyProfile() {
+  const s = useSession()
   const { data: p, error, reload } = useLoad(() => api<Profile>('/me/profile'), [])
   const [edit, setEdit] = useState(false)
   if (error) return <ErrorBox error={error} />
@@ -52,6 +53,16 @@ export function MyProfile() {
               <div style={{ whiteSpace: 'pre-wrap' }}>{p.bio || <span className="muted">ما مكتوبة بعد</span>}</div>
             </section>
           </div>
+          {s.can('profile.update_own') && (
+            <section className="card spread" style={{ margin: 0 }}>
+              <div><h3 style={{ margin: 0 }}>🌗 شكل الشاشة</h3><div className="hint">«حسب الجهاز» يقلب غامق لما تلفونك يقلب بالليل</div></div>
+              <div className="seg" role="radiogroup" aria-label="شكل الشاشة">
+                {([['light', '☀️ فاتح'], ['dark', '🌙 غامق'], ['system', '📱 حسب الجهاز']] as const).map(([k, v]) => (
+                  <button key={k} role="radio" aria-checked={s.theme === k} className={s.theme === k ? 'on' : ''} onClick={() => s.setTheme(k)}>{v}</button>
+                ))}
+              </div>
+            </section>
+          )}
           <div className="hint">آخر تعديل: {fmtDate(p.updatedAt)}</div>
         </div>
       )}

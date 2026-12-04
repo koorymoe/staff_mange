@@ -7,6 +7,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
   const [p, setP] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [show, setShow] = useState(false)
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true)
@@ -22,19 +23,23 @@ export default function Login({ onDone }: { onDone: () => void }) {
   }
   return (
     <div className="login">
-      <form className="card stack" onSubmit={submit}>
-        <div>
-          <h1>🏢 نظام الأماني</h1>
-          <p className="muted" style={{ margin: '4px 0 0' }}>سجّل دخولك</p>
+      <form className="card stack login-card" onSubmit={submit}>
+        <div className="login-brand">
+          <span className="logo-lg" aria-hidden>🏢</span>
+          <h1>نظام الأماني</h1>
+          <p className="muted">أهلاً بيك — سجّل دخولك حتى تكمل شغلك</p>
         </div>
         <Field label="اسم المستخدم">
-          <input className="input" dir="ltr" autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} autoFocus />
+          <input className="input lg" dir="ltr" autoComplete="username" autoCapitalize="none" spellCheck={false} value={u} onChange={(e) => setU(e.target.value)} autoFocus />
         </Field>
         <Field label="كلمة السر">
-          <input className="input" dir="ltr" type="password" autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} />
+          <div className="pass">
+            <input className="input lg" dir="ltr" type={show ? 'text' : 'password'} autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} />
+            <button type="button" className="btn ghost sm" onClick={() => setShow(!show)} aria-label={show ? 'خفي كلمة السر' : 'أظهر كلمة السر'} aria-pressed={show}>{show ? '🙈' : '👁️'}</button>
+          </div>
         </Field>
         {err && <div className="alert">{err}</div>}
-        <button className="btn primary" disabled={busy || !u || !p}>{busy ? '…' : 'دخول'}</button>
+        <button className="btn primary lg block" disabled={busy || !u || !p}>{busy ? 'دا يدخل…' : 'دخول'}</button>
       </form>
     </div>
   )

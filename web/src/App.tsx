@@ -200,7 +200,10 @@ export default function App() {
   }, [boot, refresh, nav])
 
   if (boot === 'loading') return <Loading />
-  if (!session) return (<><Login onDone={() => { nav('/'); refresh() }} /><Toasts /></>)
+  if (!session) {
+    applyTheme('system')
+    return (<><Login onDone={() => { nav('/'); refresh() }} /><Toasts /></>)
+  }
 
   const pages = pagesFor(session.can)
   return (

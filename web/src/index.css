@@ -45,37 +45,46 @@
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --bg: #0b1220;
-  --surface: #131c2e;
-  --surface-2: #1a2539;
-  --surface-3: #223049;
-  --border: #26324a;
-  --border-strong: #34425f;
-  --text: #e8edf6;
-  --text-2: #a7b2c6;
-  --text-3: #6f7c93;
-  --primary: #7fa6f0;
-  --primary-hover: #97b7f4;
-  --primary-text: #0b1220;
-  --primary-soft: #1a2a4a;
-  --danger: #ff7a70;
-  --danger-soft: #2c1416;
-  --ok: #3ecf8e;
-  --ok-soft: #0f2a20;
-  --warn: #f0b24a;
-  --warn-soft: #2e2410;
-  --info: #7fa6f0;
-  --info-soft: #1a2a4a;
-  --sidebar: #070c17;
-  --sidebar-text: #a7b2c6;
-  --sidebar-muted: #5d6b85;
-  --sidebar-active: #172238;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
-  --shadow: 0 1px 0 rgb(255 255 255 / 3%) inset, 0 8px 24px rgb(0 0 0 / 35%);
+  /* (12-04 دازاي: «الدارك بالقديم غلط وماواضح») — كحلي عميق مو أسود، طبقات تبين بوضوح
+     (الصفحة ← البطاقة ← داخلها)، نص ثانوي يُقرا (تباين ≥ 4.5)، وأزرار بلون الشركة
+     بنص أبيض — نفس الإحساس بالفاتح، بس معتم. */
+  --bg: #0d1424;
+  --surface: #162036;
+  --surface-2: #1d2942;
+  --surface-3: #26344f;
+  --border: #2c3a57;
+  --border-strong: #3d4d6e;
+  --text: #eef2f9;
+  --text-2: #b8c3d6;
+  --text-3: #8b98b0;
+  --primary: #4c7fe0;
+  --primary-hover: #5f8de6;
+  --primary-text: #ffffff;
+  --primary-soft: #1f3157;
+  --danger: #ff8077;
+  --danger-soft: #3a1b1d;
+  --ok: #45d39a;
+  --ok-soft: #143326;
+  --warn: #f5b950;
+  --warn-soft: #3a2d12;
+  --info: #8db0f5;
+  --info-soft: #1f3157;
+  --sidebar: #0a101d;
+  --sidebar-text: #b8c3d6;
+  --sidebar-muted: #6f7d98;
+  --sidebar-active: #1d2a45;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
+  --shadow: 0 1px 0 rgb(255 255 255 / 4%) inset, 0 8px 24px rgb(0 0 0 / 30%);
   --shadow-lg: 0 16px 48px rgb(0 0 0 / 55%);
-  --ring: 0 0 0 3px rgb(127 166 240 / 35%);
+  --ring: 0 0 0 3px rgb(76 127 224 / 40%);
   color-scheme: dark;
 }
+/* بالغامق: الروابط والشارات الزرگة تاخذ الأزرق الفاتح (يُقرا)، والأزرار تبقى بلون الشركة */
+:root[data-theme='dark'] .content a:not(.btn):not(.tile) { color: var(--info); }
+:root[data-theme='dark'] .badge.primary, :root[data-theme='dark'] .badge.info, :root[data-theme='dark'] .row[role='tablist'] > .btn.primary, :root[data-theme='dark'] .seg .on { color: var(--info); }
+:root[data-theme='dark'] .row[role='tablist'] > .btn.primary { border-bottom-color: var(--info); }
+:root[data-theme='dark'] img { opacity: .92; }
+.theme-btn { width: 42px; height: 42px; min-height: 42px; padding: 0; font-size: 1.15rem; border-radius: 50%; }
 
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
@@ -432,4 +441,18 @@ input.input[placeholder^='بحث'], input.input[placeholder^='ابحث'], input.
   /* خلية بلا عنوان (أزرار) تاخذ العرض كله */
   .table:not(.keep) td:not([data-label]):not(:first-child) { display: flex; gap: 8px; justify-content: flex-start; flex-wrap: wrap; }
   .table:not(.keep) td > .input { max-width: 60%; }
+}
+
+/* ═══ الدفعة ٤: الدخول + اختيار الوضع ═══ */
+.login-brand { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 6px; }
+.login-brand h1 { margin: 4px 0 0; font-size: 1.6rem; }
+.login-brand p { margin: 0; }
+.logo-lg { width: 68px; height: 68px; border-radius: 20px; display: grid; place-items: center; font-size: 2rem; background: linear-gradient(140deg, #3d6fd0, #1f468f); box-shadow: 0 10px 24px rgb(44 90 173 / 35%); }
+.input.lg { min-height: 50px; font-size: 1.05rem; }
+.pass { position: relative; }
+.pass .input { padding-inline-end: 48px; }
+.pass .btn { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); min-height: 38px; width: 38px; padding: 0; }
+@media (max-width: 600px) {
+  .spread > .seg { width: 100%; }
+  .seg button { white-space: nowrap; padding: 8px 8px; }
 }

@@ -50,7 +50,10 @@ export default function Shell() {
               <small>{s.me.isOwner ? '👑 المالك' : 'أهلاً بيك'}</small>
             </div>
           </div>
-          <RadialMenu />
+          <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+            {s.can('profile.update_own') && <ThemeButton />}
+            <RadialMenu />
+          </div>
         </header>
         <main className="content" ref={main}><Outlet /></main>
       </div>
@@ -62,5 +65,16 @@ export default function Shell() {
         <button onClick={toggle} aria-expanded={open}>☰<span>القائمة</span></button>
       </nav>
     </div>
+  )
+}
+
+// زر الوضع: شمس/قمر — ضغطة وحدة تقلب. («حسب الجهاز» من ملفي)
+function ThemeButton() {
+  const s = useSession()
+  const dark = (s.theme === 'system' ? document.documentElement.dataset.theme : s.theme) === 'dark'
+  return (
+    <button className="btn ghost theme-btn" onClick={() => s.setTheme(dark ? 'light' : 'dark')} aria-label={dark ? 'الوضع الفاتح' : 'الوضع الغامق'} title={dark ? 'الوضع الفاتح' : 'الوضع الغامق'}>
+      {dark ? '☀️' : '🌙'}
+    </button>
   )
 }
