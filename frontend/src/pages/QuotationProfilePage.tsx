@@ -8,7 +8,7 @@ import { api, type Quotation } from '../api'
 import { numIQ as fmt } from '../utils/format'
 import { notify } from '../ui/notify'
 import {
-  BROCHURES, BROCHURE_BY_KEY, BROCHURE_PAGES, OPTIONAL_PAGES, pageImg, brochureAsset, brandOfItem, detectServices, type BrochureProfile, type BrochureService,
+  BROCHURES, BROCHURE_BY_KEY, BROCHURE_PAGES, OPTIONAL_PAGES, pageImg, brochureAsset, brandOfItem, detectServices, PRICE_INCLUDES, PRELIMINARY_NOTE, type BrochureProfile, type BrochureService,
 } from '../utils/brochures'
 
 const CONTACT = [
@@ -62,6 +62,15 @@ const CSS = `
 .qb .feat{background:#dbe7fb;border-radius:5mm;padding:8mm 8mm;min-height:52mm}
 .qb .feat h3{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:20pt;font-weight:800;margin-bottom:3mm;color:#0b1a4a}
 .qb .feat p{font-size:14.5pt;color:#1d2a4d;line-height:1.9}
+.qb .inc{display:block;font-size:12pt;font-weight:600;line-height:1.5;opacity:.92;margin-top:2.5mm}
+.qb .tot:has(.inc){padding-bottom:7mm}
+.qb .tot:has(.inc):after{bottom:2mm}
+.qb .pn{font-size:11.5pt;line-height:1.85;color:#3c4b72;margin:3mm 0 0;text-align:justify}
+.qb.nv .pn{color:#c9d6f2}
+.qb.nv .tot .inc{margin-top:2.5mm}
+.qb.nv p.pn{margin-top:3mm}
+.qb.sd .pn{font-size:11pt;line-height:1.75;margin:0}
+.qb.sd .dk .pn{color:#dfe6ff}
 .qb .wh{display:flex;align-items:center;gap:3mm;font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:20pt;font-weight:900;color:#0b1a4a;margin:5mm 0 3mm}
 .qb .wh svg{width:9mm;height:9mm}
 .qb .feats.row{grid-template-columns:repeat(4,1fr);gap:4mm}
@@ -329,6 +338,10 @@ export default function QuotationProfilePage() {
     ;[k[i], k[j]] = [k[j], k[i]]; setKeys(k)
   }
   const warranty = (k: string) => profile.warranty?.[k] ?? ''
+  // (دازاي 12-05) السعر «الأولي» وجنبه شنو يشمل فعلاً (من مربعات الإعدادات — الافتراضي الكل)
+  const incl = PRICE_INCLUDES.filter((x) => (profile.includes ?? PRICE_INCLUDES).includes(x))
+  const toggleIncl = (x: string) => setProfile({ ...profile, includes: incl.includes(x as typeof incl[number]) ? incl.filter((y) => y !== x) : PRICE_INCLUDES.filter((y) => y === x || incl.includes(y)) })
+  const priceLabel = <span>السعر الإجمالي الأولي{q.taxPercent ? ' (شامل الضريبة)' : ''}{incl.length > 0 && <small className="inc">يشمل {incl.join(' و')}</small>}</span>
   const work = (k: string) => profile.works?.[k] ?? ''
 
   // البنود حسب الخدمة — البند الي ما تعرّف على خدمة يروح لـ«بنود أخرى»
@@ -446,7 +459,8 @@ export default function QuotationProfilePage() {
         <div><small>صالح لغاية</small><b><bdi dir="ltr">{validity}</bdi></b></div>
       </div>
       <div className="svs">{svcGroups.map((g) => <div key={g.key}><b>{g.title}</b><span dir="ltr">{g.brands.join(' • ') || '—'}</span></div>)}</div>
-      <div className="tt"><span>السعر الإجمالي{q.taxPercent ? ' (شامل الضريبة)' : ''}</span><b dir="ltr">{fmt(q.netTotal)} د.ع</b></div>
+      <div className="tt">{priceLabel}<b dir="ltr">{fmt(q.netTotal)} د.ع</b></div>
+      <p className="pn">{PRELIMINARY_NOTE}</p>
     </Slide>)
     list.push(<Slide tone={tone} icon="warranty" key="war" tab="الضمان" t1="الضمان وخدمات" t2="ما بعد البيع">
       <div className="steps">{[
@@ -526,7 +540,8 @@ export default function QuotationProfilePage() {
       </tr>)}</tbody>
     </table>
     {pi === sumPages.length - 1 && <>
-      <div className="tot"><span>السعر الإجمالي{q.taxPercent ? ' (شامل الضريبة)' : ''}</span><b dir="ltr">{fmt(q.netTotal)} د.ع</b></div>
+      <div className="tot">{priceLabel}<b dir="ltr">{fmt(q.netTotal)} د.ع</b></div>
+      <p className="pn">{PRELIMINARY_NOTE}</p>
       <div className="wh"><Star />الضمان وخدمات ما بعد البيع</div>
       <div className="feats row">
         <div className="feat"><h3>الضمان</h3><p>{wLines.length ? wLines.join(' • ') : 'مدة الضمان لكل جهاز حسب شروط الشركة المصنعة.'}</p></div>
@@ -629,6 +644,12 @@ export default function QuotationProfilePage() {
             onChange={(e) => setProfile({ ...profile, works: { ...profile.works, [s.key]: e.target.value } })} />
         </div>)}
         {!services.length && <div style={{ color: '#c0392b' }}>ما تعرّفت على خدمة من البنود — اختار الخدمات من فوق.</div>}
+        <div style={{ fontSize: 13, marginTop: 8, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <b>السعر يشمل فعلاً:</b>
+          {PRICE_INCLUDES.map((x) => <label key={x} style={{ display: 'inline-flex', gap: 4, alignItems: 'center', cursor: 'pointer' }}>
+            <input type="checkbox" checked={incl.includes(x)} onChange={() => toggleIncl(x)} />{x}</label>)}
+          <span style={{ color: '#64748b' }}>— شيل الصح عن اللي مو داخل بالسعر</span>
+        </div>
       </div>
       <div style={{ overflowX: 'auto' }}>
         <div className={qbClass} ref={ref}>{services.length ? pages : null}</div>
