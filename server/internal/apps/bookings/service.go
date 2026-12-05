@@ -12,6 +12,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/lib/pq"
+
 	"alamani/internal/apps/audit"
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/files"
@@ -1417,9 +1419,13 @@ type CrewOption struct {
 	Name    string  `json:"name"`
 	Busy    *string `json:"busy"`
 	OnLeave bool    `json:"onLeave"`
+	// BOOKINGS ٣.٣ / SERVICES ٢.٢: مهارات خدمات الحجز — اقتراح مو إجبار
+	SkillsNeed int      `json:"skillsNeed"`
+	Missing    []string `json:"missing"`
 }
 
-func (s *Service) CrewOptions(ctx context.Context, date, start string, dur int) ([]CrewOption, error) {
+// CrewOptions: booking اختياري — إذا انطى، كل فني ينعلّم بالمهارات الناقصة عنده من مهارات خدمات الحجز.
+func (s *Service) CrewOptions(ctx context.Context, date, start string, dur int, booking string) ([]CrewOption, error) {
 	sl, err := parseSlot(date, start, dur, time.Time{})
 	if err != nil {
 		return nil, err
@@ -1464,7 +1470,72 @@ func (s *Service) CrewOptions(ctx context.Context, date, start string, dur int) 
 			}
 		}
 	}
+	if booking != "" {
+		if err := s.markSkills(ctx, booking, out); err != nil {
+			return nil, err
+		}
+	}
 	return out, nil
+}
+
+// markSkills: «يكدر» من مهارات الفنيين (تطبيق التدريب — إذا موجود). اللي ما انحددت تنحسب ناقصة.
+func (s *Service) markSkills(ctx context.Context, booking string, out []CrewOption) error {
+	rows, err := s.DB.QueryContext(ctx, `SELECT DISTINCT si.id, si.name_ar, si.sort_order FROM booking_lines l JOIN services sv ON sv.id = l.service_id
+		CROSS JOIN LATERAL unnest(sv.skills) k(id) JOIN settings_items si ON si.id = k.id
+		WHERE l.booking_id::text = $1 AND l.removed_at IS NULL ORDER BY si.sort_order, si.name_ar`, booking)
+	if err != nil {
+		return err
+	}
+	type sk struct{ id, name string }
+	var need []sk
+	ids := []string{}
+	for rows.Next() {
+		var x sk
+		var ord int
+		if err := rows.Scan(&x.id, &x.name, &ord); err != nil {
+			rows.Close()
+			return err
+		}
+		need = append(need, x)
+		ids = append(ids, x.id)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || len(need) == 0 {
+		return err
+	}
+	have := map[string]bool{}
+	var exists bool
+	if err := s.DB.QueryRowContext(ctx, `SELECT to_regclass('employee_skills') IS NOT NULL`).Scan(&exists); err != nil {
+		return err
+	}
+	if exists {
+		r2, err := s.DB.QueryContext(ctx, `SELECT account_id::text || '/' || skill_id::text FROM employee_skills WHERE can_perform AND skill_id::text = ANY($1)`, pq.Array(ids))
+		if err != nil {
+			return err
+		}
+		for r2.Next() {
+			var k string
+			if err := r2.Scan(&k); err != nil {
+				r2.Close()
+				return err
+			}
+			have[k] = true
+		}
+		r2.Close()
+		if err := r2.Err(); err != nil {
+			return err
+		}
+	}
+	for i := range out {
+		out[i].SkillsNeed = len(need)
+		out[i].Missing = []string{}
+		for _, x := range need {
+			if !have[out[i].ID+"/"+x.id] {
+				out[i].Missing = append(out[i].Missing, x.name)
+			}
+		}
+	}
+	return nil
 }
 
 func (s *Service) unitOf(ctx context.Context, tx *sql.Tx, account string) (string, error) {

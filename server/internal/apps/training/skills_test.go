@@ -2,9 +2,11 @@ package training_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
+	"alamani/internal/apps/bookings"
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/training"
 	"alamani/internal/apptest"
@@ -117,6 +119,26 @@ func TestSkillGaps(t *testing.T) {
 		if sk.(map[string]any)["note"] != nil {
 			t.Error("TestRule_5_4_NoNoteToEmployee")
 		}
+	}
+	// BOOKINGS ٣.٣: اقتراح الكادر يعلّم المهارات الناقصة — الفني «يكدر» IP و«ما يكدر» NVR، والثاني ما انحددله شي
+	var bk1 string
+	e.DB.QueryRow(`SELECT id FROM bookings WHERE code = 'BK-1'`).Scan(&bk1)
+	opts, err := bookings.New(e.DB, nil, nil).CrewOptions(ctx, clock.Format(clock.Day(now).AddDate(0, 0, 1)), "10:00", 60, bk1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, o := range opts {
+		if o.SkillsNeed != 2 {
+			t.Fatalf("TestRule_B3_3_SkillsNeed: %+v", o)
+		}
+		got[o.ID] = strings.Join(o.Missing, "+")
+	}
+	if got[tech] != "إعداد NVR" || got[tech2] != "برمجة كاميرات IP+إعداد NVR" && got[tech2] != "إعداد NVR+برمجة كاميرات IP" {
+		t.Errorf("TestRule_B3_3_CrewSkills: %v", got)
+	}
+	if opts, _ := bookings.New(e.DB, nil, nil).CrewOptions(ctx, clock.Format(clock.Day(now).AddDate(0, 0, 1)), "10:00", 60, ""); len(opts) == 0 || opts[0].SkillsNeed != 0 {
+		t.Error("بلا حجز ما ينحسب شي")
 	}
 	if _, err := e.DB.Exec(`DELETE FROM employee_skills`); err == nil {
 		t.Error("ماكو حذف")

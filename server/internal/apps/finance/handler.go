@@ -42,6 +42,17 @@ func Mount(rt *core.Router, s *Service) {
 		d, err := s.Detail(r.Context(), r.PathValue("booking"))
 		reply(w, err, 200, d)
 	})
+	rt.Handle("GET /api/v1/finance/audits/{booking}/field", ActAudit, func(w http.ResponseWriter, r *http.Request) {
+		f, err := s.Field(r.Context(), r.PathValue("booking"))
+		reply(w, err, 200, f)
+	})
+	rt.Handle("GET /api/v1/finance/audits/{booking}/photos/{file}", ActAudit, func(w http.ResponseWriter, r *http.Request) {
+		if err := s.FieldPhoto(r.Context(), r.PathValue("booking"), r.PathValue("file")); err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		s.Files.Serve(w, r, r.PathValue("file"), "bookings")
+	})
 	rt.Handle("PUT /api/v1/finance/audits/{booking}", ActAudit, func(w http.ResponseWriter, r *http.Request) {
 		var in AuditIn
 		if decode(w, r, &in) {

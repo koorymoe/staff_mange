@@ -132,6 +132,16 @@ func TestFinance(t *testing.T) {
 		t.Errorf("TestRule_1_4_MonitorSeesAllWithLeader: %v", box)
 	}
 	e.Expect(acc1Tok, 404, "GET", "/api/v1/finance/monitor", nil, "الصندوق للمراقبة")
+	// ١.٤ «المحاسب يشوف تقارير العمل حتى يطابق»: تقرير الليدر من شاشة التدقيق — للحجز اللي بالتدقيق بس
+	if _, err := e.DB.Exec(`INSERT INTO booking_reports (booking_id, round, outcome, problems, site_cleaned, customer_informed, by_id) VALUES ($1, 1, 'complete', 'الزبون دفع ناقص', true, true, $2)`, b1, leader); err != nil {
+		t.Fatal(err)
+	}
+	if f := e.Must(acc1Tok, 200, "GET", "/api/v1/finance/audits/"+b1+"/field", nil); f["report"] == nil || f["report"].(map[string]any)["by"] != "ليدر" || f["report"].(map[string]any)["problems"] != "الزبون دفع ناقص" {
+		t.Errorf("TestRule_1_4_AccountantSeesWorkReport: %v", f)
+	}
+	e.Expect(acc1Tok, 404, "GET", "/api/v1/finance/audits/"+bLive+"/field", nil, "TestRule_1_4_FieldOnlyForAudit (حجز ما انجز)")
+	e.Expect(zaidTok, 404, "GET", "/api/v1/finance/audits/"+b1+"/field", nil, "تقرير الليدر للحسابات")
+	e.Expect(acc1Tok, 404, "GET", "/api/v1/finance/audits/"+b1+"/photos/00000000-0000-0000-0000-000000000001", nil, "صورة مو من الحجز")
 
 	// ── ١.٢ الاعتماد: المطابق بس، برقم فاتورة (إلا الآجل والمجاني) ──
 	approve := func(tok, b string, want int, inv, why string) {

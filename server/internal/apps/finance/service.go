@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 
 	"alamani/internal/apps/audit"
-	_ "alamani/internal/apps/bookings" // الحجوزات المنجزة
+	"alamani/internal/apps/bookings" // الحجوزات المنجزة + الميدان (تقرير الليدر وصوره)
 	"alamani/internal/apps/files"
 	"alamani/internal/apps/notifications"
 	_ "alamani/internal/apps/projects" // ٦.١ دفعات المشاريع المؤكدة بالإيراد
@@ -424,6 +424,33 @@ type Line struct {
 }
 
 // Detail للمطابقة والطباعة: بنود الحجز، ونسخ التدقيق كلها (ما تنمحي).
+// Field (FINANCE ١.٤): المحاسب يشوف تقرير الليدر وصور «بعد الشغل» قبل ما يدقق — للحجز اللي بالتدقيق بس.
+func (s *Service) Field(ctx context.Context, booking string) (bookings.Field, error) {
+	if err := s.auditable(ctx, booking); err != nil {
+		return bookings.Field{}, err
+	}
+	return bookings.FieldOf(ctx, s.DB, booking)
+}
+
+func (s *Service) FieldPhoto(ctx context.Context, booking, file string) error {
+	if err := s.auditable(ctx, booking); err != nil {
+		return err
+	}
+	return bookings.PhotoIn(ctx, s.DB, booking, file)
+}
+
+func (s *Service) auditable(ctx context.Context, booking string) error {
+	var ok bool
+	if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM bookings b WHERE b.id::text = $1
+		AND (`+doneWhere+` OR EXISTS (SELECT 1 FROM booking_audits ba WHERE ba.booking_id = b.id)))`, booking).Scan(&ok); err != nil {
+		return err
+	}
+	if !ok {
+		return httpx.NotFound{Msg: "الحجز مو بالتدقيق"}
+	}
+	return nil
+}
+
 func (s *Service) Detail(ctx context.Context, booking string) (AuditDetail, error) {
 	var d AuditDetail
 	r, err := scanRow(s.DB.QueryRowContext(ctx, `SELECT `+rowCols+` WHERE b.id::text = $1`, booking))

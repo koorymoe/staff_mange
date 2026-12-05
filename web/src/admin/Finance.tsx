@@ -5,6 +5,7 @@ import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
+import { FieldView, type FieldInfo } from '../ui/bookingField'
 
 type Row = {
   bookingId: string; code: string; customer: string; leader: string | null; doneAt: string; bookingInvoice: string | null; expected: number
@@ -90,7 +91,7 @@ function AuditForm({ id, approver, onClose, onDone }: { id: string; approver: bo
       <ErrorBox error={d.error} />
       {!r || !cur ? <Loading /> : (
         <div className="stack print-area">
-          {/* ورقة التدقيق المطبوعة بترويسة الشركة ورقم الحجز وتاريخ الطبع */}
+          {/* FINANCE ١.٣: ورقة التدقيق المطبوعة بترويسة الشركة ورقم الحجز وتاريخ الطبع */}
           <div className="spread print-only" style={{ borderBottom: '2px solid currentColor', paddingBottom: 8 }}><b style={{ fontSize: '1.2rem' }}>شركة الأماني</b><span>تدقيق الحجز {r.code}<br />طُبع {fmtDateTime(new Date().toISOString())}</span></div>
           <div><b>{r.customer}</b> · الليدر {r.leader ?? '—'} · انجز {fmtDateTime(r.doneAt)}{r.bookingInvoice && <> · ورق الحجز: <code>{r.bookingInvoice}</code></>}</div>
           <table className="table">
@@ -98,6 +99,7 @@ function AuditForm({ id, approver, onClose, onDone }: { id: string; approver: bo
             <tbody>{r.lines.map((l, i) => <tr key={i}><td>{l.service}</td><td>{l.item}</td><td>{l.qty}</td><td>{money(l.total)}</td></tr>)}</tbody>
             <tfoot><tr><td colSpan={3}><b>المتوقع</b></td><td><b>{money(r.expected)}</b></td></tr></tfoot>
           </table>
+          <LeaderReport id={id} />
           {r.status !== 'approved' ? (
             <form className="stack no-print" onSubmit={(e) => { e.preventDefault(); run(put('/finance/audits/' + id, { ...cur, received: Number(cur.received) }), 'انحفظ التدقيق') }}>
               <div className="grid2">
@@ -144,6 +146,19 @@ export function FinanceMonitor() {
 }
 
 // «الآجل» (٢): المفتوح وباقيه وعمره، والدفعات (جزئية أو كاملة)، والإلغاء بسبب.
+// FINANCE ١.٤: «المحاسب يشوف تقارير العمل حتى يطابق» — تقرير الليدر ومراحله وصور «بعد الشغل»، تنفتح وقت الحاجة
+function LeaderReport({ id }: { id: string }) {
+  const [open, setOpen] = useState(false)
+  const f = useLoad(() => (open ? api<FieldInfo>('/finance/audits/' + id + '/field') : Promise.resolve(null)), [id, open])
+  return (
+    <details className="no-print" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary>📋 تقرير الليدر والصور</summary>
+      <ErrorBox error={f.error} />
+      {open && (!f.data ? !f.error && <Loading /> : <FieldView f={f.data} photoBase={'/api/v1/finance/audits/' + id + '/photos/'} />)}
+    </details>
+  )
+}
+
 export function Credits() {
   const [status, setStatus] = useState('open')
   const d = useLoad(() => api<{ list: Credit[] }>('/finance/credits?status=' + status), [status])

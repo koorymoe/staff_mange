@@ -297,5 +297,5 @@ func (s *Service) CrewOptions(ctx context.Context, id string) ([]bookings.CrewOp
 	if s.Bookings == nil {
 		return []bookings.CrewOption{}, nil
 	}
-	return s.Bookings.CrewOptions(ctx, clock.Format(day), hhmm(st), dur)
+	return s.Bookings.CrewOptions(ctx, clock.Format(day), hhmm(st), dur, "")
 }

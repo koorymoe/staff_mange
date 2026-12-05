@@ -113,7 +113,7 @@ func TestProjectsPhaseB(t *testing.T) {
 		t.Errorf("TestRule_5_1_VisitVsVisit: %d %v", code, out)
 	}
 	// الحجوزات تشوف الزيارة (نفس المحرك بالاتجاهين)
-	opts, err := bk.CrewOptions(ctx, tomorrow, "10:15", 30)
+	opts, err := bk.CrewOptions(ctx, tomorrow, "10:15", 30, "")
 	if err != nil {
 		t.Fatal(err)
 	}

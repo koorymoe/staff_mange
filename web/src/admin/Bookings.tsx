@@ -7,6 +7,7 @@ import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { OpenBookingsWarning } from '../ui/CustomerBookings'
 import { FieldView, type FieldInfo } from '../ui/bookingField'
+import { AddressPicker, type Address } from '../ui/AddressPicker'
 
 type Ref = { id: string; code: string; status: string; at: string }
 type Line = { id: string; serviceId: string; service: string; item: string; name: string; qty: number; total: number; removed: boolean; reason?: string | null }
@@ -23,7 +24,7 @@ type Booking = {
 type Customer = { id: string; code: string; name: string; phone: string }
 type Svc = { id: string; nameAr: string; requiresDevices: boolean; items: { code: string; nameAr: string; unitLabel: string | null; current: unknown }[] }
 type Opt = { id: string; nameAr: string }
-type CrewOpt = { id: string; name: string; busy: string | null; onLeave: boolean }
+type CrewOpt = { id: string; name: string; busy: string | null; onLeave: boolean; skillsNeed: number; missing: string[] | null }
 type Follow = Booking & { reason: string; since: string | null; responsible: string | null; attempts?: number; due?: string | null }
 export type Lead = {
   id: string; code: string; partner: string; name: string; phone: string; services: string[]; serviceIds: string[]; governorate: string; address: string
@@ -154,6 +155,9 @@ function NewBooking({ onClose, onDone, lead }: { onClose: () => void; onDone: (i
   const [devices, setDevices] = useState(1)
   const [vehicle, setVehicle] = useState('')
   const [busy, setBusy] = useState(false)
+  // BOOKINGS ١.٢: العنوان عنوان الزبون، إلا إذا الشغل بمكان ثاني (فرع، بيت ثاني…)
+  const [other, setOther] = useState(false)
+  const [addr, setAddr] = useState<Address>({ governorateCode: '', districtCode: '', subdistrictCode: '', localityId: '', text: '' })
   const chosen = (svcs.data ?? []).map((s) => ({ s, lines: s.items.filter((it) => (qty[s.id + ':' + it.code] ?? 0) > 0).map((it) => ({ item: it.code, qty: qty[s.id + ':' + it.code] })) })).filter((x) => x.lines.length > 0)
   const needDevices = chosen.some((x) => x.s.requiresDevices)
   const save = async (e: React.FormEvent) => {
@@ -164,6 +168,7 @@ function NewBooking({ onClose, onDone, lead }: { onClose: () => void; onDone: (i
       const r = await post<{ id: string; code: string; existing: boolean; possibleReturns: Ref[] }>(lead ? '/bookings/leads/' + lead.id + '/convert' : '/bookings', {
         customerId: cust.id, kindId: kind, urgent, notes, services: chosen.map((x) => ({ serviceId: x.s.id, lines: x.lines })),
         ...(needDevices ? { deviceCount: devices, vehicleType: vehicle } : {}),
+        ...(other ? { address: addr } : {}),
       })
       toast(r.existing ? 'نفس الحجز انسجل قبل دقيقتين: ' + r.code : 'انسجل ' + r.code + (r.possibleReturns.length ? ' — شوف «محتمل رجعة»' : ''))
       onDone(r.id)
@@ -221,8 +226,9 @@ function NewBooking({ onClose, onDone, lead }: { onClose: () => void; onDone: (i
           </div>
         )}
         <Field label="ملاحظات"><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-        <div className="hint">العنوان: عنوان الزبون.</div>
-        <div className="actions"><button className="btn primary" disabled={busy || !cust || !kind || chosen.length === 0 || (needDevices && vehicle.trim().length < 2)}>تسجيل</button></div>
+        <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={other} onChange={(e) => setOther(e.target.checked)} /> الشغل بعنوان غير عنوان الزبون</label>
+        {other ? <AddressPicker value={addr} onChange={setAddr} /> : <div className="hint">العنوان: عنوان الزبون.</div>}
+        <div className="actions"><button className="btn primary" disabled={busy || !cust || !kind || chosen.length === 0 || (needDevices && vehicle.trim().length < 2) || (other && addr.text.trim().length < 3)}>تسجيل</button></div>
       </form>
     </Modal>
   )
@@ -346,10 +352,13 @@ function Plan({ booking, mode, onClose, onDone }: { booking: Booking; mode: 'con
   const [leader, setLeader] = useState(booking.crew?.find((m) => m.role === 'leader')?.accountId ?? '')
   const [helpers, setHelpers] = useState<string[]>(booking.crew?.filter((m) => m.role === 'helper').map((m) => m.accountId) ?? [])
   const [reason, setReason] = useState('')
-  const opts = useLoad(() => (mode === 'postpone' ? Promise.resolve([] as CrewOpt[]) : api<CrewOpt[]>('/bookings/crew-options?date=' + date + '&start=' + start + '&duration=' + duration)), [date, start, duration, mode])
+  const raw = useLoad(() => (mode === 'postpone' ? Promise.resolve([] as CrewOpt[]) : api<CrewOpt[]>('/bookings/crew-options?date=' + date + '&start=' + start + '&duration=' + duration + '&booking=' + booking.id)), [date, start, duration, mode, booking.id])
   const mine = new Set(booking.crew?.map((m) => m.accountId))
-  const label = (o: CrewOpt) => o.name + (o.onLeave ? ' — بإجازة' : o.busy && !mine.has(o.id) ? ' — عنده ' + o.busy : '')
   const blocked = (o: CrewOpt) => o.onLeave || (!!o.busy && !mine.has(o.id))
+  // BOOKINGS ٣.٣: اللي عنده كل مهارات خدمات الحجز يطلع أول بـ⭐ — اقتراح، مو إجبار
+  const gaps = (o: CrewOpt) => o.missing?.length ?? 0
+  const opts = { ...raw, data: raw.data && [...raw.data].sort((a, b) => Number(blocked(a)) - Number(blocked(b)) || gaps(a) - gaps(b)) }
+  const label = (o: CrewOpt) => (o.skillsNeed > 0 && gaps(o) === 0 ? '⭐ ' : '') + o.name + (o.onLeave ? ' — بإجازة' : o.busy && !mine.has(o.id) ? ' — عنده ' + o.busy : gaps(o) > 0 ? ' — ينقصه: ' + o.missing!.join('، ') : '')
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
@@ -380,6 +389,7 @@ function Plan({ booking, mode, onClose, onDone }: { booking: Booking; mode: 'con
       {mode !== 'postpone' && (
         <>
           <ErrorBox error={opts.error} />
+          {(opts.data?.[0]?.skillsNeed ?? 0) > 0 && <div className="hint">⭐ = عنده كل مهارات خدمات الحجز (من «مهارات الفنيين»). اقتراح بس — تكدر تختار غيره.</div>}
           <Field label="الليدر">
             <select className="input" value={leader} onChange={(e) => { setLeader(e.target.value); setHelpers(helpers.filter((h) => h !== e.target.value)) }}>
               <option value="">— اختار —</option>

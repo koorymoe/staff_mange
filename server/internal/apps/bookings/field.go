@@ -443,6 +443,16 @@ type Field struct {
 	Report    *Report    `json:"report"` // آخر تقرير بالجولة
 }
 
+// FieldOf: نفس عرض الميدان لتطبيقات ثانية (المحاسب بالتدقيق — FINANCE ١.٤) بلا ما تحمل Service.
+func FieldOf(ctx context.Context, db *sql.DB, id string) (Field, error) {
+	return (&Service{DB: db}).field(ctx, id)
+}
+
+// PhotoIn: الصورة من صور هالحجز؟ (غيرها = 404)
+func PhotoIn(ctx context.Context, db *sql.DB, booking, file string) error {
+	return (&Service{DB: db}).PhotoOf(ctx, booking, file)
+}
+
 func (s *Service) field(ctx context.Context, id string) (Field, error) {
 	f := Field{Stages: []StageRow{}, Photos: []Photo{}}
 	tx, err := s.DB.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
