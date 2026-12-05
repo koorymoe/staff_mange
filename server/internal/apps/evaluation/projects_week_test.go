@@ -24,6 +24,7 @@ func TestRule_ProjectMoves_StallOnceHoldSkipped(t *testing.T) {
 		{"بانتظار الزبون ما ينحسب", []projEvent{ev(wk(0, 1)), st(wk(0, 3), "hold"), st(wk(3, 2), "active")}, 2, 0},
 		{"انتظار بين وقفتين = نفس الوقفة", []projEvent{st(wk(0, 0), "hold"), st(wk(1, 0), "active"), st(wk(1, 6), "hold"), st(wk(2, 6), "active")}, 2, 1},
 		{"كله انتظار", []projEvent{st(from.AddDate(0, 0, -3), "hold")}, 0, 0},
+		{"المهلة والتصعيد مو حركة", []projEvent{{Kind: "deadline_set", At: wk(0, 1)}, {Kind: "deadline", To: "missed", At: wk(1, 1)}, {Kind: "escalation", At: wk(2, 1)}}, 0, 1},
 		{"انكمل بالأسبوع الأول", []projEvent{st(wk(0, 2), "done")}, 1, 0},
 	}
 	for _, c := range cases {

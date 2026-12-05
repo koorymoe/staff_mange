@@ -11,7 +11,9 @@ import (
 func TestRule_4_5_Timeline(t *testing.T) {
 	day := time.Date(2026, 12, 1, 0, 0, 0, 0, clock.Baghdad)
 	at := func(h, m int) time.Time { return day.Add(time.Duration(h*60+m) * time.Minute) }
-	st := func(round int, stage string, a time.Time) StageRow { return StageRow{Round: round, Stage: stage, At: a} }
+	st := func(round int, stage string, a time.Time) StageRow {
+		return StageRow{Round: round, Stage: stage, At: a}
+	}
 	start, dur := 9*60, 60
 	stages := []StageRow{
 		st(1, "arrived", at(8, 0)), // جولة قديمة — ما تنحسب

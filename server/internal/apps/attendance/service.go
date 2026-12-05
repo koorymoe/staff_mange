@@ -192,7 +192,7 @@ func (s *Service) Month(ctx context.Context, accountID, month string) (MonthView
 	return v, nil
 }
 
-// workDays (٢.٢) الأيام اللي الموظف بيها بكادر حجز (مثبّت أو انجز) أو زيارة مشروع موافَق عليها.
+// workDays (٢.٢) الأيام اللي الموظف بيها بكادر حجز (مثبّت أو انجز).
 // الحجوزات والمشاريع فوگ الدوام بالترتيب — نقراهم بالجداول إذا موجودة (بلا استيراد).
 func (s *Service) workDays(ctx context.Context, accountID string, from, to time.Time) (map[string]bool, error) {
 	var hasB, hasP bool
@@ -205,10 +205,8 @@ func (s *Service) workDays(ctx context.Context, accountID string, from, to time.
 		parts = append(parts, `SELECT b.appointment FROM booking_crew c JOIN bookings b ON b.id = c.booking_id
 			WHERE c.account_id::text = $1 AND c.removed_at IS NULL AND b.status IN ('confirmed','in_progress','done','closed') AND b.appointment BETWEEN $2 AND $3`)
 	}
-	if hasP {
-		parts = append(parts, `SELECT v.day FROM project_visit_crew c JOIN project_visits v ON v.id = c.visit_id
-			WHERE c.account_id::text = $1 AND v.status IN ('approved','done') AND v.day BETWEEN $2 AND $3`)
-	}
+	// زيارات المشاريع: لحد ما تسجّل حضور الميدان (٢.٥ — MarkField) ما تنحسب، وإلا يطلع غايب وهو اشتغل (مراجعة 12-05)
+	_ = hasP
 	if len(parts) == 0 {
 		return out, nil
 	}

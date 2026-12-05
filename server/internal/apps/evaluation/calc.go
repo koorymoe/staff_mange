@@ -625,6 +625,9 @@ func (c *calc) projectMoves(ctx context.Context, acc string) (*float64, string, 
 	return ratio(float64(moved), float64(moved+stalls)), fmt.Sprintf("%d مشروع — تحرّك %d أسبوع، ووقف %d مرة (الوقفة صفر مرة وحدة؛ «بانتظار الزبون» ما ينحسب)", len(ps), moved, stalls), nil
 }
 
+// notMove سجلات المتابعة (مهلة، فات موعدها، تصعيد) مو حركة — PROJECTS ٦.١ الحركة = مرحلة، صورة، تقرير، دفعة، زيارة (مراجعة 12-05).
+var notMove = map[string]bool{"deadline": true, "deadline_set": true, "escalation": true}
+
 type projEvent struct {
 	Kind, To string
 	At       time.Time
@@ -659,7 +662,7 @@ func projectWeeks(created time.Time, evs []projEvent, from time.Time, weeks int)
 		due := stateAt(begin) == "active"
 		move := false
 		for _, e := range evs {
-			if !e.At.Before(begin) && e.At.Before(b) {
+			if !e.At.Before(begin) && e.At.Before(b) && !notMove[e.Kind] {
 				move = true
 				if e.Kind == "status" && e.To == "active" {
 					due = true

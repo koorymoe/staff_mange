@@ -199,6 +199,9 @@ func TestComplaints(t *testing.T) {
 	if o := e.Must(omarTok, 200, "GET", "/api/v1/me/complaints/on-me", nil)["list"].([]any)[0].(map[string]any)["objection"].(map[string]any); o["status"] != "accepted" || nots(omar, "%انقبل اعتراضك%") != 1 {
 		t.Errorf("TestRule_5_5_ObjectionDecided: %v", o)
 	}
+	if c := get(k3); c["employeeId"] != nil || c["employeeConfirmed"] != false {
+		t.Errorf("TestRule_5_5_AcceptRemovesLink: %v %v", c["employeeId"], c["employeeConfirmed"])
+	}
 	e.Expect(a3, 400, "POST", "/api/v1/complaints/"+k3+"/employee", map[string]any{"employeeId": omar, "confirmed": true, "note": "رجعته"}, "TestRule_5_5_AcceptedNotRelinked")
 	if _, err := e.DB.Exec(`UPDATE complaint_objections SET reason = 'غيرته'`); err == nil {
 		t.Error("الاعتراض ما يتعدل")

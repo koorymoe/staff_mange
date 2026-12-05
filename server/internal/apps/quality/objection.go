@@ -112,7 +112,8 @@ func (s *Service) OnMe(ctx context.Context, by core.Actor) ([]OnMe, error) {
 		(SELECT e.note FROM complaint_events e WHERE e.complaint_id = c.id AND e.event = 'employee_linked' ORDER BY e.id DESC LIMIT 1),
 		COALESCE((SELECT e.at FROM complaint_events e WHERE e.complaint_id = c.id AND e.event = 'employee_linked' ORDER BY e.id DESC LIMIT 1), c.created_at)
 		FROM complaints c LEFT JOIN settings_items ct ON ct.id = c.category_id
-		WHERE c.employee_id::text = $1 AND c.employee_confirmed ORDER BY c.created_at DESC LIMIT 200`, by.ID)
+		WHERE (c.employee_id::text = $1 AND c.employee_confirmed) OR EXISTS (SELECT 1 FROM complaint_objections o WHERE o.complaint_id = c.id AND o.account_id::text = $1)
+		ORDER BY c.created_at DESC LIMIT 200`, by.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -216,6 +217,29 @@ func (s *Service) deciders(ctx context.Context, x q, except string) ([]string, e
 	return out, nil
 }
 
+func init() {
+	// ت٧٧: الشكوى المسكّرة ما تتغير — إلا شيل الموظف اللي انقبل اعتراضه (بس هالعمودين)
+	db.Register(db.Migration{Version: 77, App: "quality", Name: "objection_unlinks_closed", SQL: `
+CREATE OR REPLACE FUNCTION complaints_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'quality: ماكو حذف للشكوى'; END IF;
+	IF OLD.status = 'closed' THEN
+		IF NEW.employee_id IS NULL AND NOT NEW.employee_confirmed AND OLD.employee_id IS NOT NULL
+			AND (to_jsonb(NEW) - 'employee_id' - 'employee_confirmed' - 'updated_at') = (to_jsonb(OLD) - 'employee_id' - 'employee_confirmed' - 'updated_at')
+			AND EXISTS (SELECT 1 FROM complaint_objections o WHERE o.complaint_id = OLD.id AND o.account_id = OLD.employee_id AND o.status = 'accepted') THEN
+			RETURN NEW;
+		END IF;
+		RAISE EXCEPTION 'quality: الشكوى المغلقة ما تتغير';
+	END IF;
+	IF (NEW.code, NEW.customer_id, NEW.booking_ref, NEW.description, NEW.vip, NEW.created_by, NEW.created_at, NEW.contact_due, NEW.resolve_due)
+		IS DISTINCT FROM (OLD.code, OLD.customer_id, OLD.booking_ref, OLD.description, OLD.vip, OLD.created_by, OLD.created_at, OLD.contact_due, OLD.resolve_due) THEN
+		RAISE EXCEPTION 'quality: تفاصيل الشكوى ما تتعدل — الملاحظات تنضاف بالسجل';
+	END IF;
+	RETURN NEW;
+END $$;
+`})
+}
+
 // DecideObjection رئيس الجودة يقبل (يشيل الربط كدليل) أو يرفض — بملاحظة، ومو على نفسه.
 func (s *Service) DecideObjection(ctx context.Context, by core.Actor, id, objection string, accept bool, note string) error {
 	note = strings.TrimSpace(note)
@@ -248,6 +272,11 @@ func (s *Service) DecideObjection(ctx context.Context, by core.Actor, id, object
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE complaint_objections SET status = $2, decided_by = $3, decided_at = now(), note = $4 WHERE id = $1`, objection, st, by.ID, note); err != nil {
 		return err
+	}
+	if accept { // ٥.٥ القبول يشيل الربط فعلاً (الفلاتر والتقييم يقرون العمود) — حتى بالمسكّرة (ت٧٧)
+		if _, err := tx.ExecContext(ctx, `UPDATE complaints SET employee_id = NULL, employee_confirmed = false, updated_at = now() WHERE id::text = $1 AND employee_id::text = $2`, id, acc); err != nil {
+			return err
+		}
 	}
 	if err := event(ctx, tx, id, ev, by.ID, note); err != nil {
 		return err
