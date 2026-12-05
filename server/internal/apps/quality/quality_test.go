@@ -299,4 +299,13 @@ func TestComplaints(t *testing.T) {
 			t.Errorf("القاعدة قبلت: %s", q)
 		}
 	}
+	// الرفض: الربط يبقى، والموظف يتبلّغ بالسبب
+	k4 := report(omarTok, 201, map[string]any{"customerId": c1, "categoryId": cat, "description": "الكادر وصل متأخر ساعة"}, "شكوى 4")
+	e.Must(who[get(k4)["assigneeId"].(string)], 200, "POST", "/api/v1/complaints/"+k4+"/employee", map[string]any{"employeeId": omar, "confirmed": true, "note": "الكادر تأخر بسجل المراحل"})
+	e.Must(omarTok, 200, "POST", "/api/v1/me/complaints/"+k4+"/object", map[string]any{"reason": "الزحمة سدت الطريق — ما بيدي"})
+	o4 := get(k4)["objections"].([]any)[0].(map[string]any)["id"].(string)
+	e.Must(hanaTok, 200, "POST", "/api/v1/complaints/"+k4+"/objections/"+o4, map[string]any{"accept": false, "note": "المراحل تبين انطلق متأخر"})
+	if c := get(k4); c["employeeConfirmed"] != true || nots(omar, "%انرفض اعتراضك%") != 1 {
+		t.Errorf("TestRule_5_5_RejectKeepsLink: %v", c["employeeConfirmed"])
+	}
 }

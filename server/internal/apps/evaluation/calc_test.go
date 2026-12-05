@@ -456,6 +456,11 @@ func TestEvaluationCompute(t *testing.T) {
 	if has() {
 		t.Error("TestRule_0_SystemAdminNotScored")
 	}
+	for _, x := range e.Must(bossTok, 200, "GET", "/api/v1/me/evaluation/people", nil)["list"].([]any) {
+		if x.(map[string]any)["id"] == clerk {
+			t.Error("TestRule_0_SystemAdminNotInPeople (ما ينقيّم ولا ينختار للتقييم)")
+		}
+	}
 	for _, x := range e.Must(O, 200, "GET", "/api/v1/evaluation/members", nil)["list"].([]any) {
 		if x := x.(map[string]any); x["accountId"] == clerk && x["groupAr"] != "ما ينقيّم (مدير النظام)" {
 			t.Errorf("المعفى يبقى بالقائمة حتى يرجع: %v", x)
