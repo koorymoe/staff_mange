@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api, post, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
@@ -190,6 +190,7 @@ function Profile({ id, onClose, onEdit, onChanged }: { id: string; onClose: () =
             </div>
           )}
           {!c.target && <CustomerBookings customerId={c.id} />}
+          {!c.target && s.can('quality.view') && <Link className="btn sm" to={'/admin/complaints?customer=' + c.id}>📣 شكاوى الزبون</Link>}
           {c.vipRequests.length > 0 && (
             <div className="stack">
               <strong>طلبات VIP</strong>

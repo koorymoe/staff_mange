@@ -103,6 +103,44 @@ export default function Bookings() {
   )
 }
 
+// BOOKINGS ٢.٣ «تغيير البنود بعدين (زيادة جهاز) ينحسب بسعر يوم التغيير» — خدمة وحدة بكل مرة.
+function AddLines({ bookingId, onClose }: { bookingId: string; onClose: (saved: boolean) => void }) {
+  const svcs = useLoad(() => api<Svc[]>('/services'), [])
+  const [svc, setSvc] = useState('')
+  const [qty, setQty] = useState<Record<string, number>>({})
+  const [busy, setBusy] = useState(false)
+  const s = svcs.data?.find((x) => x.id === svc)
+  const lines = s ? s.items.filter((it) => (qty[it.code] ?? 0) > 0).map((it) => ({ item: it.code, qty: qty[it.code] })) : []
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    try { await post('/bookings/' + bookingId + '/lines', { serviceId: svc, lines }); toast('انضاف — بسعر اليوم'); onClose(true) } catch (er) { toast(errMsg(er), true) } finally { setBusy(false) }
+  }
+  return (
+    <Modal title="إضافة بند للحجز" onClose={() => onClose(false)}>
+      <form className="stack" onSubmit={save}>
+        <Field label="الخدمة">
+          <select className="input" value={svc} onChange={(e) => { setSvc(e.target.value); setQty({}) }}>
+            <option value="">— اختار —</option>
+            {svcs.data?.map((x) => <option key={x.id} value={x.id}>{x.nameAr}</option>)}
+          </select>
+        </Field>
+        {s && (
+          <Field label="الكميات" hint="السعر يتثبت بسعر اليوم">
+            <div className="row" style={{ flexWrap: 'wrap' }}>{s.items.filter((it) => it.current).map((it) => (
+              <label key={it.code} className="row">{it.nameAr}
+                <input className="input" style={{ width: 80 }} type="number" min={0} step="any" value={qty[it.code] ?? 0} onChange={(e) => setQty({ ...qty, [it.code]: Number(e.target.value) })} aria-label={it.nameAr} />
+                {it.unitLabel}
+              </label>
+            ))}</div>
+          </Field>
+        )}
+        <div className="actions"><button className="btn primary" disabled={busy || !svc || lines.length === 0}>إضافة</button></div>
+      </form>
+    </Modal>
+  )
+}
+
 function NewBooking({ onClose, onDone, lead }: { onClose: () => void; onDone: (id: string) => void; lead?: Lead }) {
   const kinds = useLoad(() => api<Opt[]>('/settings/lists/booking_kinds'), [])
   const svcs = useLoad(() => api<Svc[]>('/services'), [])
@@ -194,6 +232,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
   const s = useSession()
   const d = useLoad(() => api<Booking>('/bookings/' + id), [id])
   const [planning, setPlanning] = useState<'confirm' | 'crew' | 'postpone' | null>(null)
+  const [adding, setAdding] = useState(false)
   const run = async (p: Promise<unknown>, ok: string) => {
     try {
       await p
@@ -248,8 +287,9 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
                 }}>شيل</button>}</td>
               </tr>
             ))}</tbody>
-            <tfoot><tr><td colSpan={2}><b>المجموع</b></td><td><b>{money(b.total)}</b></td><td /></tr></tfoot>
+            <tfoot><tr><td colSpan={2}><b>المجموع</b></td><td><b>{money(b.total)}</b></td><td>{manage && live && <button className="btn sm" onClick={() => setAdding(true)}>+ بند</button>}</td></tr></tfoot>
           </table>
+          {adding && <AddLines bookingId={id} onClose={(saved) => { setAdding(false); if (saved) d.reload() }} />}
           <div className="row">
             {coord && (b.status === 'new' || b.status === 'waiting') && <button className="btn primary" onClick={() => setPlanning('confirm')}>تثبيت</button>}
             {coord && b.status === 'confirmed' && !b.pendingRequest && <button className="btn" onClick={() => setPlanning('postpone')}>تأجيل</button>}

@@ -113,6 +113,17 @@ func TestLeaves(t *testing.T) {
 	if status(l1) != "approved" {
 		t.Fatalf("بعد موافقة سارة: %s", status(l1))
 	}
+	// ٦.٧ الموافق يشوف شكد اخذ الموظف هالسنة (من نفس النوع)
+	if day(1)[:4] == day(3)[:4] {
+		l1b := req(omarTok, 201, map[string]any{"typeId": annual, "start": day(3), "reason": "مراجعة"}, "طلب ثاني")
+		ts := task(saraTok)
+		if len(ts) != 1 || !strings.Contains(ts[0].(map[string]any)["title"].(string), "أخذ هالسنة 2 يوم") {
+			t.Errorf("TestRule_6_7_ApproverSeesYearTaken: %v", ts)
+		}
+		var wf string
+		e.DB.QueryRow(`SELECT id FROM workflow_requests WHERE subject_id = $1`, l1b).Scan(&wf)
+		e.Must(omarTok, 200, "POST", "/api/v1/me/approvals/requests/"+wf+"/withdraw", map[string]string{"note": "انحلت"})
+	}
 	month := day(1)[:7]
 	found := false
 	for _, x := range e.Must(omarTok, 200, "GET", "/api/v1/me/attendance?month="+month, nil)["days"].([]any) {

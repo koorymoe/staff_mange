@@ -15,9 +15,10 @@ type Settings = { unitId: string | null; unitName: string | null; contactHours: 
 export default function Complaints() {
   const s = useSession()
   const [params, setParams] = useSearchParams()
-  const [f, setF] = useState({ status: 'open', vip: false, overdue: false, mine: false, q: '', category: '', employee: '', from: '', to: '' })
+  // من ملف الزبون (CUSTOMERS ٢.٤): ?customer=<id> — كل شكاواه (ويا المكررات المدموجة بيه)
+  const [f, setF] = useState(() => ({ status: params.get('customer') ? '' : 'open', vip: false, overdue: false, mine: false, q: '', category: '', employee: '', from: '', to: '', customer: params.get('customer') ?? '' }))
   const qs = '?status=' + f.status + (f.vip ? '&vip=1' : '') + (f.overdue ? '&overdue=1' : '') + (f.mine ? '&mine=1' : '') + (f.q ? '&q=' + encodeURIComponent(f.q) : '')
-    + (f.category ? '&category=' + f.category : '') + (f.employee ? '&employee=' + f.employee : '') + (f.from ? '&from=' + f.from : '') + (f.to ? '&to=' + f.to : '')
+    + (f.customer ? '&customer=' + encodeURIComponent(f.customer) : '') + (f.category ? '&category=' + f.category : '') + (f.employee ? '&employee=' + f.employee : '') + (f.from ? '&from=' + f.from : '') + (f.to ? '&to=' + f.to : '')
   const opts = useLoad(() => api<{ categories: { id: string; label: string }[]; employees: { id: string; label: string }[] }>('/complaints-filters'), [])
   const list = useLoad(() => api<Complaint[]>('/complaints' + qs), [qs])
   const [settings, setSettings] = useState(false)
@@ -37,6 +38,7 @@ export default function Complaints() {
         </select>
         {check('mine', 'المكلّف بيها آني')}{check('overdue', 'المتأخرة')}{check('vip', '👑 VIP')}
         <input className="input" style={{ maxWidth: 220 }} placeholder="رقم، زبون، هاتف…" value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} />
+        {f.customer && <button className="btn sm" onClick={() => { setF({ ...f, customer: '' }); params.delete('customer'); setParams(params) }}>👤 زبون واحد ✕</button>}
         <select className="input" style={{ maxWidth: 180 }} aria-label="نوع المشكلة" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>
           <option value="">كل الأنواع</option>
           {opts.data?.categories.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}

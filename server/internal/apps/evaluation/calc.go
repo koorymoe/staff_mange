@@ -328,7 +328,9 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 	case "paperwork": // ت٧
 		n, d, err := c.one(ctx, `SELECT count(*) FILTER (WHERE (SELECT min(e.at) FROM booking_events e WHERE e.booking_id = b.id AND e.to_status = 'closed') <= b.done_at + interval '48 hours'), count(*)
 			FROM bookings b JOIN booking_crew k ON k.booking_id = b.id AND k.removed_at IS NULL AND k.role = 'leader' AND k.account_id::text = $1
-			WHERE b.done_at >= $2 AND b.done_at < $3 AND (b.done_at + interval '48 hours' <= $4 OR b.status = 'closed')`, acc, c.from, c.to, c.upto)
+			WHERE b.done_at >= $2 AND b.done_at < $3 AND (b.done_at + interval '48 hours' <= $4 OR b.status = 'closed')
+			  -- SERVICES ٢.٥: خدمة إلها مسؤول (GPS، داش كام) = الورق عليه، تأخيره ما ينحسب على الليدر
+			  AND NOT EXISTS (SELECT 1 FROM booking_lines l JOIN services sv ON sv.id = l.service_id WHERE l.booking_id = b.id AND l.removed_at IS NULL AND sv.owner_position_id IS NOT NULL)`, acc, c.from, c.to, c.upto)
 		if err != nil {
 			return nil, "", err
 		}

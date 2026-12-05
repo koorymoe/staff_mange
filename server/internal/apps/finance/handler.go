@@ -1,6 +1,8 @@
 package finance
 
 import (
+	"alamani/internal/platform/clock"
+	"alamani/internal/platform/xlsx"
 	"fmt"
 	"net/http"
 
@@ -69,6 +71,35 @@ func Mount(rt *core.Router, s *Service) {
 	rt.Handle("GET /api/v1/finance/credits", ActAudit, func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.Credits(r.Context(), r.URL.Query().Get("status"))
 		list(w, err, v)
+	})
+	// FINANCE ٢.٢ «شاشة الآجل… + إكسل»
+	rt.Handle("GET /api/v1/finance/credits/export", ActAudit, func(w http.ResponseWriter, r *http.Request) {
+		st := r.URL.Query().Get("status")
+		v, err := s.Credits(r.Context(), st)
+		if err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		sh := xlsx.Sheet{Name: "الآجل", Header: []string{"الحجز", "الزبون", "الهاتف", "المبلغ", "المدفوع", "الباقي", "العمر (يوم)", "متأخر", "الحالة", "من", "انسدّ"}}
+		for _, c := range v {
+			late, closed := "", ""
+			if c.Overdue {
+				late = "نعم"
+			}
+			if c.ClosedAt != nil {
+				closed = clock.Format(clock.Day(*c.ClosedAt))
+			}
+			sh.Rows = append(sh.Rows, []any{c.Booking, c.Customer, c.Phone, c.Amount, c.Paid, c.Remaining, c.AgeDays, late, c.Status, clock.Format(clock.Day(c.OpenedAt)), closed})
+		}
+		if st != "paid" && st != "all" {
+			st = "open" // نفس اختيار Credits — وما ندخل نص المستخدم بالهيدر
+		}
+		w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+		w.Header().Set("Content-Disposition", `attachment; filename="credits-`+st+`.xlsx"`)
+		w.Header().Set("Cache-Control", "no-store")
+		if err := xlsx.Write(w, sh); err != nil {
+			httpx.Fail(w, err)
+		}
 	})
 	rt.Handle("GET /api/v1/finance/credits/{id}", ActAudit, func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.CreditDetail(r.Context(), r.PathValue("id"))

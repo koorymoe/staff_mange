@@ -281,11 +281,13 @@ table.table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .login .card { width: min(420px, 100%); padding: 28px; border-radius: 22px; box-shadow: var(--shadow-lg); }
 
 /* ٥.٢ مطبوع العرض: بالطباعة تطلع ورقة العرض بس */
+.print-only { display: none; }
 @media print {
   body * { visibility: hidden; }
   .print-area, .print-area * { visibility: visible; }
   .print-area { position: absolute; inset: 0; padding: 24px; background: #fff; color: #000; }
   .no-print { display: none !important; }
+  .print-only { display: flex !important; }
 }
 
 /* حركة أقل لمن طالبها بجهازه */

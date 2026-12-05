@@ -930,7 +930,7 @@ func (s *Service) DailySummary(ctx context.Context) (Summary, bool, error) {
 		}
 		title := fmt.Sprintf("ملخص المخازن: %d طلب معلّق +3 أيام · %d نقص عاجل · %d عهدة فات وقتها · %d مادة تحت حدها", sum.OldRequests, sum.UrgentShortages, sum.OverdueCustody, sum.BelowMin)
 		for _, a := range to {
-			res, err := tx.ExecContext(ctx, `INSERT INTO notifications (account_id, category, title, link, priority, event_key) VALUES ($1, 'tools', $2, '/admin/tools', 'normal', $3)
+			res, err := tx.ExecContext(ctx, `INSERT INTO notifications (account_id, category, title, link, priority, event_key) VALUES ($1, 'tools', $2, '/admin/tool-store', 'normal', $3)
 				ON CONFLICT (account_id, event_key) WHERE event_key IS NOT NULL DO NOTHING`, a, title, "tools-daily:"+clock.Format(day))
 			if err != nil {
 				return err

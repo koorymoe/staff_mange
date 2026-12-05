@@ -210,8 +210,6 @@ export default function App() {
         const [caps, menu] = await Promise.all([api<Capability[]>('/me/capabilities'), api<MenuItem[]>('/me/menu')])
         const theme = caps.some((c) => c.action === 'profile.view_own') ? (await api<Profile>('/me/profile')).theme : 'system'
         applyTheme(theme)
-        // ٢.١ الحضور: أول اتصال باليوم من شبكة الشركة (السيرفر يقرر — برّا الشبكة ما يسجل شي)
-        if (caps.some((c) => c.action === 'attendance.check_in')) post('/me/attendance/check-in').catch(() => undefined)
         if (alive) setBoot({ me, caps, menu, theme })
       } catch (e) {
         if (alive) setBoot(null)
@@ -222,6 +220,26 @@ export default function App() {
       alive = false
     }
   }, [n])
+
+  // ATTENDANCE ٢.١ الحضور: أول اتصال باليوم من شبكة الشركة (السيرفر يقرر — برّا الشبكة ما يسجل شي).
+  // مو بس بفتح النظام: كل ما ترجع للصفحة، أو يرجع النت، وكل 10 دقايق — لحد ما ينسجل حضور اليوم
+  // (اللي فتح النظام بالبيت وبعدين وصل الشركة، أو التبويب مفتوح من البارحة، چان ينحسب غايب).
+  const canCheckIn = !!boot && boot !== 'loading' && boot.caps.some((c) => c.action === 'attendance.check_in')
+  useEffect(() => {
+    if (!canCheckIn) return
+    let doneDay = ''
+    const day = () => new Date().toDateString()
+    const tryIt = () => {
+      if (doneDay === day() || document.visibilityState === 'hidden') return
+      post<{ checkedIn: boolean }>('/me/attendance/check-in').then((r) => { if (r?.checkedIn) doneDay = day() }).catch(() => undefined)
+    }
+    tryIt()
+    const onVis = () => { if (document.visibilityState === 'visible') tryIt() }
+    document.addEventListener('visibilitychange', onVis)
+    window.addEventListener('online', tryIt)
+    const t = window.setInterval(tryIt, 10 * 60 * 1000)
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', tryIt); window.clearInterval(t) }
+  }, [canCheckIn])
 
   const refresh = useCallback(() => setN((x) => x + 1), [])
 

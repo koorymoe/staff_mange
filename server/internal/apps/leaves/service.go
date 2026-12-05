@@ -648,6 +648,13 @@ func (s *Service) Request(ctx context.Context, by core.Actor, accountID string, 
 	if t.Unit == "hour" {
 		title += fmt.Sprintf(" (%s – %s)", in.From, in.To)
 	}
+	// ATTENDANCE ٦.٧ «الموافق يشوف شكد اخذ الموظف هالسنة» — الموافق عليه من نفس النوع بسنة البداية
+	var taken float64
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(sum(amount), 0) FROM leave_requests WHERE account_id = $1 AND type_id = $2 AND status = 'approved'
+		AND extract(year FROM start_date) = $3`, accountID, t.ID, start.Year()).Scan(&taken); err != nil {
+		return "", "", err
+	}
+	title += " · أخذ هالسنة " + fmtNum(taken) + " " + unit
 	start2 := workflow.Start{Flow: Flow, SubjectType: "leave_request", SubjectID: id, UnitID: unitID, Title: title, Link: "/me/attendance", Amount: &days}
 	if t.PathCode != nil {
 		start2.Path = *t.PathCode

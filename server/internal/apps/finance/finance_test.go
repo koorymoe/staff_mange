@@ -2,6 +2,8 @@ package finance_test
 
 import (
 	"context"
+	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -197,6 +199,16 @@ func TestFinance(t *testing.T) {
 		t.Fatalf("TestRule_2_1_CreditFromAudit (100,000 − 40,000): %v", cr)
 	}
 	crID := cr[0].(map[string]any)["id"].(string)
+	// FINANCE ٢.٢ «+ إكسل»: نفس صلاحية الشاشة، والحالة الغريبة ما تدخل اسم الملف
+	for _, st := range []string{"open", "x\"evil"} {
+		req := httptest.NewRequest("GET", "/api/v1/finance/credits/export?status="+url.QueryEscape(st), nil)
+		req.Header.Set("Authorization", "Bearer "+acc1Tok)
+		w := httptest.NewRecorder()
+		e.Srv.ServeHTTP(w, req)
+		if w.Code != 200 || !strings.Contains(w.Header().Get("Content-Type"), "spreadsheetml") || w.Header().Get("Content-Disposition") != `attachment; filename="credits-open.xlsx"` || w.Body.Len() < 100 {
+			t.Fatalf("TestRule_2_2_CreditsExcel %q: %d %v", st, w.Code, w.Header())
+		}
+	}
 	pay := func(want int, amount int64, day, why string) {
 		t.Helper()
 		e.Expect(acc1Tok, want, "POST", "/api/v1/finance/credits/"+crID+"/payments", map[string]any{"amount": amount, "paidOn": day}, why)

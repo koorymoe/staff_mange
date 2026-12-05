@@ -90,6 +90,8 @@ function AuditForm({ id, approver, onClose, onDone }: { id: string; approver: bo
       <ErrorBox error={d.error} />
       {!r || !cur ? <Loading /> : (
         <div className="stack print-area">
+          {/* ورقة التدقيق المطبوعة بترويسة الشركة ورقم الحجز وتاريخ الطبع */}
+          <div className="spread print-only" style={{ borderBottom: '2px solid currentColor', paddingBottom: 8 }}><b style={{ fontSize: '1.2rem' }}>شركة الأماني</b><span>تدقيق الحجز {r.code}<br />طُبع {fmtDateTime(new Date().toISOString())}</span></div>
           <div><b>{r.customer}</b> · الليدر {r.leader ?? '—'} · انجز {fmtDateTime(r.doneAt)}{r.bookingInvoice && <> · ورق الحجز: <code>{r.bookingInvoice}</code></>}</div>
           <table className="table">
             <thead><tr><th>الخدمة</th><th>البند</th><th>الكمية</th><th>المبلغ</th></tr></thead>
@@ -153,6 +155,7 @@ export function Credits() {
       <div className="row" role="tablist" style={{ marginBottom: 8 }}>
         {[['open', 'المفتوح'], ['paid', 'المسدد'], ['all', 'الكل']].map(([k, v]) => <button key={k} className={'btn sm' + (status === k ? ' primary' : '')} onClick={() => setStatus(k)}>{v}</button>)}
         {status === 'open' && d.data && <span className="hint">مجموع الباقي: <b>{money(total)}</b></span>}
+        <a className="btn ghost sm" href={'/api/v1/finance/credits/export?status=' + status} download>⬇ إكسل</a>
       </div>
       <ErrorBox error={d.error} />
       {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو آجل</div> : (
