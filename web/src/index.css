@@ -114,6 +114,8 @@ code { font-size: .85em; background: var(--surface-2); padding: 1px 6px; border-
 .sidebar .brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 1.1rem; padding: 6px 10px 20px; }
 .sidebar .brand .logo { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(140deg, #3d6fd0, #1c3466); font-size: 1rem; box-shadow: 0 4px 12px rgb(0 0 0 / 30%); }
 .sidebar .section { font-size: .72rem; font-weight: 600; letter-spacing: .3px; color: var(--sidebar-muted); padding: 16px 12px 6px; }
+.sidebar .section.sub { padding: 10px 12px 4px; font-size: .7rem; opacity: .85; }
+.tiles-group { font-size: .9rem; font-weight: 600; color: var(--text-2); margin: 14px 2px 8px; }
 .sidebar a { display: flex; gap: 10px; align-items: center; color: var(--sidebar-text); padding: 9px 12px; border-radius: 10px; font-size: .93rem; min-height: 40px; }
 .sidebar a:hover { background: var(--sidebar-active); color: #fff; text-decoration: none; }
 .sidebar a.active { background: var(--sidebar-active); color: #fff; font-weight: 600; box-shadow: inset -3px 0 0 #7fa6f0; }

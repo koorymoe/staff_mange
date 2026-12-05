@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
-import { pagesFor, SECTIONS } from '../lib/pages'
+import { adminGroups, pagesFor, SECTIONS } from '../lib/pages'
 import { HomeAnnouncements } from '../admin/Announcements'
 
 // الرئيسية: سلام + اليوم، وكل اللي يگدر يوصله الموظف كمربعات صغار (٣ بالسطر بالموبايل) —
@@ -50,14 +50,19 @@ export default function Home() {
         return (
           <section key={sec.key} className="tiles-section">
             <h2>{sec.label}</h2>
-            <div className="tiles">
-              {list.map((p) => (
-                <Link key={p.path} to={p.path} className="tile">
-                  <span className="tile-icon" aria-hidden>{p.icon}</span>
-                  <span>{p.label}</span>
-                </Link>
-              ))}
-            </div>
+            {(sec.key === 'admin' ? adminGroups(list) : [{ key: sec.key, label: '', pages: list }]).map((g) => (
+              <div key={g.key}>
+                {g.label && <h3 className="tiles-group">{g.label}</h3>}
+                <div className="tiles">
+                  {g.pages.map((p) => (
+                    <Link key={p.path} to={p.path} className="tile">
+                      <span className="tile-icon" aria-hidden>{p.icon}</span>
+                      <span>{p.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
           </section>
         )
       })}

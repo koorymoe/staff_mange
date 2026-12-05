@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSession } from './lib/session'
-import { pagesFor, SECTIONS } from './lib/pages'
+import { adminGroups, pagesFor, SECTIONS } from './lib/pages'
 import { RadialMenu } from './ui/RadialMenu'
 import { useTableLabels } from './ui/tableLabels'
 
@@ -35,7 +35,12 @@ export default function Shell() {
           return (
             <div key={sec.key}>
               <div className="section">{sec.label}</div>
-              {list.map((p) => <NavLink key={p.path} to={p.path} end>{p.icon} {p.label}</NavLink>)}
+              {sec.key === 'admin' ? adminGroups(list).map((g) => (
+                <div key={g.key} className="nav-group">
+                  <div className="section sub">{g.label}</div>
+                  {g.pages.map((p) => <NavLink key={p.path} to={p.path} end>{p.icon} {p.label}</NavLink>)}
+                </div>
+              )) : list.map((p) => <NavLink key={p.path} to={p.path} end>{p.icon} {p.label}</NavLink>)}
             </div>
           )
         })}
