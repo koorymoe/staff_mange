@@ -78,6 +78,16 @@ func TestBookingsPhaseB(t *testing.T) {
 	e.Expect(omarTok, 400, "POST", "/api/v1/bookings/"+id+"/location", map[string]any{"lat": 51.5, "lng": -0.1}, "موقع برّا العراق")
 	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+id+"/location", map[string]any{"lat": 33.3, "lng": 44.4})
 	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+id+"/confirm", map[string]any{"date": apptest.Day(0), "start": "09:00", "leader": t1, "helpers": []string{t2}})
+	// الدوام ٢.٢: المساعد بلا جدول، بس بكادر حجز اليوم ← يومه يوم دوام (ينتظر حضوره، مو «بلا جدول»)
+	if mv, err := attendance.New(e.DB, nil).Month(ctx, t2, apptest.Day(0)[:7]); err != nil {
+		t.Fatal(err)
+	} else {
+		for _, d := range mv.Days {
+			if d.Date == apptest.Day(0) && d.Status != attendance.StPending && d.Status != attendance.StAbsent {
+				t.Errorf("TestRule_ATT_2_2_CrewWorkDay: %s", d.Status)
+			}
+		}
+	}
 
 	// ── ٨.٢ الفني يشوف حجوزاته بس، والليدر بس يسجل ──
 	if l := e.Must(t2Tok, 200, "GET", "/api/v1/me/bookings", nil)["list"].([]any); len(l) != 1 {

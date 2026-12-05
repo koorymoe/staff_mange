@@ -568,29 +568,116 @@ func (c *calc) item(ctx context.Context, code, acc string, att *attendance.Month
 	return nil, "", nil // ⏸️ ماكو مصدر بعد (ت١٣ ت١٤ ت١٥ ت٢٢) — الوزن يتوزع
 }
 
-// projectMoves الأسابيع اللي بيها حدث على مشاريعه الفعّالة ÷ أسابيع الشهر لحد هسه. nil = ماعنده مشروع.
+// projectMoves (ت١٨، EVALUATION «المشاريع لكل المجموعات») لكل مشروع فعّال إله: الأسابيع اللي تحرّك بيها ÷ (المتحرّكة + الوقفات)،
+// والوقفة (أسابيع متتالية بلا حركة) = صفر **مرة وحدة**، وأسابيع «⏸️ بانتظار الزبون» ما تنحسب (PROJECTS ١.٢، ٦.١). nil = ماكو شي ينحسب.
 func (c *calc) projectMoves(ctx context.Context, acc string) (*float64, string, error) {
-	var projects int
-	if err := c.s.DB.QueryRowContext(ctx, `SELECT count(*) FROM projects WHERE owner_id::text = $1 AND status IN ('active','hold') AND created_at < $2`, acc, c.upto).Scan(&projects); err != nil || projects == 0 {
-		return nil, "", err
-	}
 	weeks := int(math.Ceil(c.upto.Sub(c.from).Hours() / (24 * 7)))
 	if weeks < 1 {
 		return nil, "", nil
 	}
-	moved := 0
-	for w := 0; w < weeks; w++ {
-		a := c.from.AddDate(0, 0, 7*w)
-		b := a.AddDate(0, 0, 7)
-		var ok bool
-		if err := c.s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM project_events e JOIN projects p ON p.id = e.project_id WHERE p.owner_id::text = $1 AND e.at >= $2 AND e.at < $3)`, acc, a, b).Scan(&ok); err != nil {
+	rows, err := c.s.DB.QueryContext(ctx, `SELECT p.id, p.created_at FROM projects p WHERE p.owner_id::text = $1 AND p.created_at < $2
+		AND (p.status IN ('active','hold') OR EXISTS (SELECT 1 FROM project_events e WHERE e.project_id = p.id AND e.kind = 'status' AND e.to_v IN ('done','rejected') AND e.at >= $3))`, acc, c.upto, c.from)
+	if err != nil {
+		return nil, "", err
+	}
+	type proj struct {
+		id      string
+		created time.Time
+	}
+	var ps []proj
+	for rows.Next() {
+		var p proj
+		if err := rows.Scan(&p.id, &p.created); err != nil {
+			rows.Close()
 			return nil, "", err
 		}
-		if ok {
+		ps = append(ps, p)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || len(ps) == 0 {
+		return nil, "", err
+	}
+	moved, stalls := 0, 0
+	for _, p := range ps {
+		er, err := c.s.DB.QueryContext(ctx, `SELECT kind, COALESCE(to_v, ''), at FROM project_events WHERE project_id = $1 AND at < $2 ORDER BY at, id`, p.id, c.upto)
+		if err != nil {
+			return nil, "", err
+		}
+		var evs []projEvent
+		for er.Next() {
+			var e projEvent
+			if err := er.Scan(&e.Kind, &e.To, &e.At); err != nil {
+				er.Close()
+				return nil, "", err
+			}
+			evs = append(evs, e)
+		}
+		er.Close()
+		if err := er.Err(); err != nil {
+			return nil, "", err
+		}
+		m, st := projectWeeks(p.created, evs, c.from, weeks)
+		moved, stalls = moved+m, stalls+st
+	}
+	if moved+stalls == 0 {
+		return nil, "", nil // كله «بانتظار الزبون» بهالشهر
+	}
+	return ratio(float64(moved), float64(moved+stalls)), fmt.Sprintf("%d مشروع — تحرّك %d أسبوع، ووقف %d مرة (الوقفة صفر مرة وحدة؛ «بانتظار الزبون» ما ينحسب)", len(ps), moved, stalls), nil
+}
+
+type projEvent struct {
+	Kind, To string
+	At       time.Time
+}
+
+// projectWeeks لمشروع واحد: الأسابيع المطلوبة (فعّال بأي وقت بيها، مو «بانتظار الزبون» ولا محسوم) — المتحرّكة، وعدد الوقفات.
+// أسبوع «بانتظار» بين أسبوعين واكفين ما يقطع الوقفة (نفس الوقفة).
+func projectWeeks(created time.Time, evs []projEvent, from time.Time, weeks int) (moved, stalls int) {
+	stateAt := func(t time.Time) string { // الحالة بلحظة t
+		st := "active"
+		for _, e := range evs {
+			if e.At.After(t) {
+				break
+			}
+			if e.Kind == "status" && e.To != "" {
+				st = e.To
+			}
+		}
+		return st
+	}
+	inRun := false
+	for w := 0; w < weeks; w++ {
+		a := from.AddDate(0, 0, 7*w)
+		b := a.AddDate(0, 0, 7)
+		if !created.Before(b) {
+			continue
+		}
+		begin := a
+		if created.After(a) {
+			begin = created
+		}
+		due := stateAt(begin) == "active"
+		move := false
+		for _, e := range evs {
+			if !e.At.Before(begin) && e.At.Before(b) {
+				move = true
+				if e.Kind == "status" && e.To == "active" {
+					due = true
+				}
+			}
+		}
+		if !due {
+			continue
+		}
+		if move {
 			moved++
+			inRun = false
+		} else if !inRun {
+			stalls++
+			inRun = true
 		}
 	}
-	return ratio(float64(moved), float64(weeks)), fmt.Sprintf("%d مشروع — تحرّكت %d أسبوع من %d", projects, moved, weeks), nil
+	return moved, stalls
 }
 
 // notes (٣) ملاحظات التحسين — قواعد ثابتة.

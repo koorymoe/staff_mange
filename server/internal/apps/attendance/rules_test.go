@@ -172,3 +172,38 @@ func TestRule_6_6_HourlyLeaveIsNotLateness(t *testing.T) {
 		t.Errorf("إجازة بنص اليوم: %+v", d)
 	}
 }
+
+// ٢.٢ «الحضور إجباري بأي يوم عنده بيه شغل» (و١.٥ للعطلة): يوم الشغل يدخل بنسبة الحضور حتى لو مو من جدوله.
+func TestRule_2_2_WorkDayCounts(t *testing.T) {
+	sunOnly := &Schedule{Kind: KindFixed, Shift: "morning", Start: 480, End: 960, Days: 1}
+	flex := &Schedule{Kind: KindFlexible, Days: AllDays}
+	next := at(mon, 24*60+60)
+	for name, sc := range map[string]*Schedule{"بلا جدول": nil, "مو من أيامه": sunOnly, "مرن": flex} {
+		if d := day(DayInput{Schedule: sc, HasWork: true, CheckIn: hm(mon, 11, 0)}); d.Status != StPresent || d.LateMin != 0 {
+			t.Errorf("%s + شغل + حضور: %s (المتوقع حاضر بلا تأخير)", name, d.Status)
+		}
+		if d := day(DayInput{Schedule: sc, HasWork: true, Now: next}); d.Status != StAbsent {
+			t.Errorf("%s + شغل بلا حضور بعد اليوم: %s (المتوقع غياب)", name, d.Status)
+		}
+		if d := day(DayInput{Schedule: sc, HasWork: true}); d.Status != StPending {
+			t.Errorf("%s + شغل واليوم ما خلص: %s", name, d.Status)
+		}
+	}
+	// العطلة: اللي سجّل = يوم دوام، واللي ما سجّل ما ينحسب غايب (١.٥)
+	if d := day(DayInput{Schedule: morning, Holiday: "عيد", HasWork: true, CheckIn: hm(mon, 9, 0)}); d.Status != StPresent {
+		t.Errorf("عطلة + شغل + حضور: %s", d.Status)
+	}
+	if d := day(DayInput{Schedule: morning, Holiday: "عيد", HasWork: true, Now: next}); d.Status != StHoliday {
+		t.Errorf("عطلة + شغل بلا حضور: %s (ماحد ينحسب غايب بالعطلة)", d.Status)
+	}
+	// الإجازة المعتمدة تبقى إجازة، واليوم العادي يبقى بتأخيره
+	if d := day(DayInput{Leave: "اعتيادية", HasWork: true, Now: next}); d.Status != StLeave {
+		t.Errorf("إجازة + شغل: %s", d.Status)
+	}
+	if d := day(DayInput{Schedule: morning, HasWork: true, CheckIn: hm(mon, 9, 0)}); d.Status != StLate || d.LateMin != 60 {
+		t.Errorf("يوم جدوله + شغل: %s %d", d.Status, d.LateMin)
+	}
+	if s := Summarize([]Day{day(DayInput{HasWork: true, CheckIn: hm(mon, 11, 0)})}); s.Workdays != 1 || s.Extra != 0 {
+		t.Errorf("يوم الشغل يدخل بالنسبة: %+v", s)
+	}
+}

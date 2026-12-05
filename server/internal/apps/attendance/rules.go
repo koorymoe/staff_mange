@@ -50,6 +50,7 @@ type DayInput struct {
 	Hours    *LeaveHours // ٦.٦ إجازة زمنية (ساعات) بهاليوم
 	CheckIn  *time.Time
 	Now      time.Time
+	HasWork  bool // ٢.٢ بكادر حجز أو زيارة مشروع بهاليوم: الحضور إجباري حتى لو مو من أيام جدوله
 }
 
 // LeaveHours إجازة زمنية: من دقيقة لدقيقة (من نص الليل).
@@ -108,11 +109,26 @@ func Compute(in DayInput) Day {
 		}
 	}
 
+	offDay := sc == nil || sc.Days&(1<<uint(in.Date.Weekday())) == 0
 	switch {
-	case in.Holiday != "": // ١.٥ عطلة رسمية: ماكو غياب ولا تأخير
+	case in.Holiday != "": // ١.٥ عطلة رسمية: ماكو غياب ولا تأخير — والكادر اللي عنده شغل وسجّل = يوم دوام مثل أي يوم
 		d.Status = StHoliday
+		if in.HasWork && in.CheckIn != nil {
+			d.Status = StPresent
+		}
 	case in.Leave != "": // ٥.٢ الإجازة المعتمدة مو غياب
 		d.Status = StLeave
+	case in.HasWork && (offDay || sc.Kind == KindFlexible): // ٢.٢ «الحضور إجباري بأي يوم عنده بيه شغل» — بلا وقت شفت = بلا تأخير
+		switch {
+		case in.CheckIn != nil:
+			d.Status = StPresent
+		case future:
+			d.Status = StUpcoming
+		case !in.Now.Before(at(in.Date, 1440)):
+			d.Status = StAbsent
+		default:
+			d.Status = StPending
+		}
 	case sc == nil: // ١.٢ بلا جدول
 		d.Status = StNoSchedule
 		if in.CheckIn != nil {

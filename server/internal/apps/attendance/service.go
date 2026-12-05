@@ -161,11 +161,15 @@ func (s *Service) Month(ctx context.Context, accountID, month string) (MonthView
 	if err != nil {
 		return MonthView{}, err
 	}
+	work, err := s.workDays(ctx, accountID, from, to)
+	if err != nil {
+		return MonthView{}, err
+	}
 	now := s.now()
 	v := MonthView{Month: from.Format("2006-01"), Days: []Day{}}
 	for d := from; !d.After(to); d = d.AddDate(0, 0, 1) {
 		key := clock.Format(d)
-		in := DayInput{Date: d, Schedule: scheduleOn(scs, d), Holiday: hol[key], Leave: full[key], Now: now}
+		in := DayInput{Date: d, Schedule: scheduleOn(scs, d), Holiday: hol[key], Leave: full[key], Now: now, HasWork: work[key]}
 		// ١.٤ تغيير شفت معتمد لهاليوم: الحساب على الشفت الجديد (لو اليوم من أيام جدوله)
 		if c, ok := changed[key]; ok && in.Schedule != nil && in.Schedule.Kind == KindFixed {
 			c.Days = in.Schedule.Days
@@ -186,6 +190,41 @@ func (s *Service) Month(ctx context.Context, accountID, month string) (MonthView
 	}
 	v.Schedule = scheduleOn(today, clock.Day(now))
 	return v, nil
+}
+
+// workDays (٢.٢) الأيام اللي الموظف بيها بكادر حجز (مثبّت أو انجز) أو زيارة مشروع موافَق عليها.
+// الحجوزات والمشاريع فوگ الدوام بالترتيب — نقراهم بالجداول إذا موجودة (بلا استيراد).
+func (s *Service) workDays(ctx context.Context, accountID string, from, to time.Time) (map[string]bool, error) {
+	var hasB, hasP bool
+	if err := s.DB.QueryRowContext(ctx, `SELECT to_regclass('booking_crew') IS NOT NULL, to_regclass('project_visit_crew') IS NOT NULL`).Scan(&hasB, &hasP); err != nil {
+		return nil, err
+	}
+	out := map[string]bool{}
+	var parts []string
+	if hasB {
+		parts = append(parts, `SELECT b.appointment FROM booking_crew c JOIN bookings b ON b.id = c.booking_id
+			WHERE c.account_id::text = $1 AND c.removed_at IS NULL AND b.status IN ('confirmed','in_progress','done','closed') AND b.appointment BETWEEN $2 AND $3`)
+	}
+	if hasP {
+		parts = append(parts, `SELECT v.day FROM project_visit_crew c JOIN project_visits v ON v.id = c.visit_id
+			WHERE c.account_id::text = $1 AND v.status IN ('approved','done') AND v.day BETWEEN $2 AND $3`)
+	}
+	if len(parts) == 0 {
+		return out, nil
+	}
+	rows, err := s.DB.QueryContext(ctx, strings.Join(parts, " UNION "), accountID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var d time.Time
+		if err := rows.Scan(&d); err != nil {
+			return nil, err
+		}
+		out[clock.Format(d)] = true
+	}
+	return out, rows.Err()
 }
 
 // ═══ النطاق: الموظف بوحدة يغطيها نطاق اللي يشوف ═══

@@ -441,6 +441,51 @@ type Field struct {
 	Stages    []StageRow `json:"stages"`
 	Photos    []Photo    `json:"photos"`
 	Report    *Report    `json:"report"` // آخر تقرير بالجولة
+	Timeline  Timeline   `json:"timeline"`
+}
+
+// Timeline (٤.٥) التأخيرات من مراحل الجولة الحالية — عرض بس بلا غرامة؛ اللي ما ينطبق (مرحلة ناقصة أو بلا موعد) = nil مو صفر.
+type Timeline struct {
+	ArriveLateMin *int `json:"arriveLateMin"` // الوصول − بداية الموعد (سالب = قبل الموعد)
+	TravelMin     *int `json:"travelMin"`     // الانطلاق ← الوصول
+	WorkMin       *int `json:"workMin"`       // البدء ← الإنجاز
+	OverrunMin    *int `json:"overrunMin"`    // الشغل − المدة المخططة
+	TotalMin      *int `json:"totalMin"`      // الاستلام ← الإنجاز
+}
+
+func timeline(stages []StageRow, round int, appointment *time.Time, startMin, durMin *int) Timeline {
+	at := map[string]time.Time{}
+	for _, st := range stages {
+		if st.Round == round {
+			if _, ok := at[st.Stage]; !ok {
+				at[st.Stage] = st.At
+			}
+		}
+	}
+	span := func(a, b string) *int {
+		x, ok1 := at[a]
+		y, ok2 := at[b]
+		if !ok1 || !ok2 {
+			return nil
+		}
+		m := int(y.Sub(x).Round(time.Minute) / time.Minute)
+		return &m
+	}
+	var t Timeline
+	t.TravelMin = span("departed", "arrived")
+	t.WorkMin = span("started", "finished")
+	t.TotalMin = span("received", "finished")
+	if a, ok := at["arrived"]; ok && appointment != nil && startMin != nil {
+		y, mo, d := appointment.Date()
+		start := time.Date(y, mo, d, 0, 0, 0, 0, clock.Baghdad).Add(time.Duration(*startMin) * time.Minute)
+		m := int(a.Sub(start).Round(time.Minute) / time.Minute)
+		t.ArriveLateMin = &m
+	}
+	if t.WorkMin != nil && durMin != nil {
+		m := *t.WorkMin - *durMin
+		t.OverrunMin = &m
+	}
+	return t
 }
 
 // FieldOf: نفس عرض الميدان لتطبيقات ثانية (المحاسب بالتدقيق — FINANCE ١.٤) بلا ما تحمل Service.
@@ -460,7 +505,9 @@ func (s *Service) field(ctx context.Context, id string) (Field, error) {
 		return f, err
 	}
 	defer tx.Rollback()
-	if err := tx.QueryRowContext(ctx, `SELECT round FROM bookings WHERE id::text = $1`, id).Scan(&f.Round); err != nil {
+	var appt *time.Time
+	var startMin, durMin *int
+	if err := tx.QueryRowContext(ctx, `SELECT round, appointment, start_min, duration_minutes FROM bookings WHERE id::text = $1`, id).Scan(&f.Round, &appt, &startMin, &durMin); err != nil {
 		return f, err
 	}
 	if f.Next, _, err = nextStage(ctx, tx, id, f.Round); err != nil {
@@ -496,6 +543,7 @@ func (s *Service) field(ctx context.Context, id string) (Field, error) {
 		f.Photos = append(f.Photos, p)
 	}
 	rows.Close()
+	f.Timeline = timeline(f.Stages, f.Round, appt, startMin, durMin)
 	var r Report
 	err = tx.QueryRowContext(ctx, `SELECT r.round, r.outcome, r.stop_reason, r.problems, r.extra_requests, r.site_cleaned, r.customer_informed, a.display_name, r.at
 		FROM booking_reports r JOIN accounts a ON a.id = r.by_id WHERE r.booking_id::text = $1 AND r.round = $2 ORDER BY r.id DESC LIMIT 1`, id, f.Round).
