@@ -201,6 +201,10 @@ func TestQuotations(t *testing.T) {
 	if b["source"] != "quotation" || b["total"].(float64) != 300000 || len(b["lines"].([]any)) != 1 {
 		t.Errorf("TestRule_4_2_AcceptedBecomesBooking: %v %v %d", b["source"], b["total"], len(b["lines"].([]any)))
 	}
+	// الخصم والضريبة والبند الحر ما ينتقلون للحجز — بس ما يضيعون: ينكتبون بملاحظاته حتى المحاسب يطابق على المتفق
+	if n, _ := b["notes"].(string); !strings.Contains(n, "⚠️ من عرض") || !strings.Contains(n, "خصم 40,000") || !strings.Contains(n, "ضريبة") || !strings.Contains(n, "بنود ما انتقلت") {
+		t.Errorf("TestRule_4_2_QuoteGapNoted: %q", n)
+	}
 	e.Expect(omarTok, 400, "POST", "/api/v1/quotations/"+id1+"/booking", map[string]any{"kindId": kind}, "التحويل مرتين")
 
 	// ── ٣.٣ الصلاحية: تنبيه قبل يومين، وبعدها «منتهي»، والقبول بعد الانتهاء ممنوع ──

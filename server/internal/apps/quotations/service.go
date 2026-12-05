@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -663,6 +664,7 @@ func (s *Service) ToBooking(ctx context.Context, by core.Actor, id string, in Bo
 	var h head
 	var priced time.Time
 	var bin bookings.In
+	var gap string
 	err = s.tx(ctx, func(tx *sql.Tx) error {
 		if h, err = s.lock(ctx, tx, by, lv, id); err != nil {
 			return err
@@ -717,12 +719,21 @@ func (s *Service) ToBooking(ctx context.Context, by core.Actor, id string, in Bo
 		if len(bin.Services) == 0 {
 			return uerr{Msg: "العرض بلا بنود خدمات — ما يصير حجز"}
 		}
-		return nil
+		// الفرق بين المتفق والمنقول (خصم، ضريبة، بنود حرة) ما يضيع: ينكتب بملاحظات الحجز حتى المحاسب يطابق على المتفق
+		gap, err = quoteGap(ctx, tx, vid, h.code)
+		return err
 	})
 	if err != nil {
 		return bookings.Created{}, err
 	}
-	bin.CustomerID, bin.KindID, bin.Urgent, bin.Notes, bin.DeviceCount, bin.VehicleType = h.customer, in.KindID, in.Urgent, in.Notes, in.DeviceCount, in.VehicleType
+	notes := strings.TrimSpace(in.Notes)
+	if gap != "" {
+		notes = strings.TrimSpace(gap + "\n" + notes)
+		if r := []rune(notes); len(r) > 2000 {
+			notes = string(r[:2000])
+		}
+	}
+	bin.CustomerID, bin.KindID, bin.Urgent, bin.Notes, bin.DeviceCount, bin.VehicleType = h.customer, in.KindID, in.Urgent, notes, in.DeviceCount, in.VehicleType
 	return s.Bookings.CreateFromQuote(ctx, by, bin, h.code, priced, func(tx *sql.Tx, booking string) error {
 		res, err := tx.ExecContext(ctx, `UPDATE quotations SET booking_id = $2 WHERE id = $1 AND status = 'accepted' AND booking_id IS NULL`, h.id, booking)
 		if err != nil {
@@ -736,6 +747,64 @@ func (s *Service) ToBooking(ctx context.Context, by core.Actor, id string, in Bo
 		}
 		return record(ctx, tx, by, ActOwn, h.id, map[string]any{"booking": booking}, "")
 	})
+}
+
+// quoteGap نص «المتفق غير المنقول» للنسخة vid — فاضي إذا الحجز يساوي العرض بالضبط.
+func quoteGap(ctx context.Context, tx *sql.Tx, vid, code string) (string, error) {
+	var discount, tax, total, services int64
+	if err := tx.QueryRowContext(ctx, `SELECT v.discount, v.tax, v.total, COALESCE((SELECT sum(l.total) FROM quotation_lines l WHERE l.version_id = v.id AND l.kind = 'service'), 0)
+		FROM quotation_versions v WHERE v.id = $1`, vid).Scan(&discount, &tax, &total, &services); err != nil {
+		return "", err
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT description, total FROM quotation_lines WHERE version_id = $1 AND kind <> 'service' ORDER BY sort`, vid)
+	if err != nil {
+		return "", err
+	}
+	var extra []string
+	for rows.Next() {
+		var d string
+		var t int64
+		if err := rows.Scan(&d, &t); err != nil {
+			rows.Close()
+			return "", err
+		}
+		extra = append(extra, d+" ("+groupDigits(t)+")")
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return "", err
+	}
+	if total == services && len(extra) == 0 {
+		return "", nil
+	}
+	parts := []string{"⚠️ من عرض " + code + ": المتفق بالعرض " + groupDigits(total) + " وبنود الخدمات بالحجز " + groupDigits(services)}
+	if discount > 0 {
+		parts = append(parts, "خصم "+groupDigits(discount))
+	}
+	if tax > 0 {
+		parts = append(parts, "ضريبة "+groupDigits(tax))
+	}
+	if len(extra) > 0 {
+		parts = append(parts, "بنود ما انتقلت للحجز: "+strings.Join(extra, "، "))
+	}
+	return strings.Join(parts, " · ") + " — المحاسب يطابق على المتفق.", nil
+}
+
+func groupDigits(n int64) string {
+	s := strconv.FormatInt(n, 10)
+	neg := strings.HasPrefix(s, "-")
+	s = strings.TrimPrefix(s, "-")
+	var b strings.Builder
+	for i, c := range s {
+		if i > 0 && (len(s)-i)%3 == 0 {
+			b.WriteByte(',')
+		}
+		b.WriteRune(c)
+	}
+	if neg {
+		return "-" + b.String()
+	}
+	return b.String()
 }
 
 // ═══ ٣.٣ الشغل الدوري: تنبيه قبل يومين، وبعد الصلاحية «منتهي» ═══

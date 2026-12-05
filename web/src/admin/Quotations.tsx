@@ -232,7 +232,7 @@ function View({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit
             {manage && (x.status === 'draft' || x.status === 'issued') && <button className="btn danger" onClick={() => withReason('سحب ' + x.code, '/withdraw', 'انسحب')}>سحب</button>}
             {manage && x.status === 'accepted' && !x.booking && <button className="btn primary" onClick={() => setBooking(true)}>تحويل لحجز</button>}
           </div>
-          {booking && <ToBooking id={id} onDone={() => { setBooking(false); d.reload() }} />}
+          {booking && <ToBooking id={id} v={x.versions.filter((v) => v.state === 'issued').sort((a, b) => b.number - a.number)[0]} onDone={() => { setBooking(false); d.reload() }} />}
           <h3>النسخ</h3>
           <ul className="stack">{x.versions.map((v) => (
             <li key={v.number}>
@@ -270,7 +270,11 @@ function Lines({ v }: { v: Version }) {
   )
 }
 
-function ToBooking({ id, onDone }: { id: string; onDone: () => void }) {
+function ToBooking({ id, v, onDone }: { id: string; v?: Version; onDone: () => void }) {
+  // ٤.٢ الحجز ياخذ بنود الخدمات بس — الخصم والضريبة والبنود الحرة ما تنتقل، فنبيّن الفرق قبل، وينكتب بملاحظات الحجز للمحاسب
+  const svc = v?.lines.filter((l) => l.kind === 'service').reduce((t, l) => t + l.total, 0) ?? 0
+  const extra = v?.lines.filter((l) => l.kind !== 'service') ?? []
+  const gap = v && (v.sums.total !== svc || extra.length > 0)
   const kinds = useLoad(() => api<Opt[]>('/settings/lists/booking_kinds'), [])
   const [kind, setKind] = useState('')
   const [devices, setDevices] = useState(0)
@@ -286,7 +290,15 @@ function ToBooking({ id, onDone }: { id: string; onDone: () => void }) {
     }
   }
   return (
-    <form className="card row" onSubmit={go}>
+    <form className="card row" onSubmit={go} style={{ flexWrap: 'wrap' }}>
+      {gap && v && (
+        <div className="alert warn" style={{ display: 'block', width: '100%' }}>
+          الحجز ياخذ بنود الخدمات بس: <b>{money(svc)}</b> — والمتفق بالعرض <b>{money(v.sums.total)}</b>
+          {v.sums.discount > 0 && <> · خصم {money(v.sums.discount)}</>}{v.sums.tax > 0 && <> · ضريبة {money(v.sums.tax)}</>}
+          {extra.length > 0 && <> · بنود ما تنتقل: {extra.map((l) => l.description).join('، ')}</>}
+          <div className="hint">الفرق ينكتب بملاحظات الحجز حتى المحاسب يطابق على المتفق.</div>
+        </div>
+      )}
       <Field label="نوع الحجز"><select className="input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">— اختار —</option>{kinds.data?.map((k) => <option key={k.id} value={k.id}>{k.nameAr}</option>)}</select></Field>
       <Field label="عدد الأجهزة (إذا الخدمة تطلبه)"><input className="input" style={{ width: 90 }} type="number" min={0} value={devices} onChange={(e) => setDevices(Number(e.target.value))} /></Field>
       {devices > 0 && <Field label="نوع المركبة"><input className="input" value={vehicle} onChange={(e) => setVehicle(e.target.value)} /></Field>}
