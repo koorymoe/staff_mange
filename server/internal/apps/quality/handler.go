@@ -38,6 +38,19 @@ func Mount(rt *core.Router, s *Service) {
 		reply(w, err, 200, list)
 	})
 
+	// ٥.٥ الشكاوى اللي انربطت بيّه، والاعتراض عليها
+	rt.Handle("GET /api/v1/me/complaints/on-me", ActReport, func(w http.ResponseWriter, r *http.Request) {
+		list, err := s.OnMe(r.Context(), actor(r))
+		reply(w, err, 200, list)
+	})
+	rt.Handle("POST /api/v1/me/complaints/{id}/object", ActReport, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Reason string `json:"reason"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.Object(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
 	rt.Handle("GET /api/v1/me/complaints/customers", ActReport, func(w http.ResponseWriter, r *http.Request) {
 		list, err := s.FindCustomer(r.Context(), r.URL.Query().Get("q"))
 		reply(w, err, 200, list)
@@ -89,6 +102,15 @@ func Mount(rt *core.Router, s *Service) {
 		}
 		if decode(w, r, &in) {
 			reply(w, s.LinkEmployee(r.Context(), actor(r), r.PathValue("id"), in.EmployeeID, in.Confirmed, in.Note), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/complaints/{id}/objections/{objection}", ActReassign, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Accept bool   `json:"accept"`
+			Note   string `json:"note"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.DecideObjection(r.Context(), actor(r), r.PathValue("id"), r.PathValue("objection"), in.Accept, in.Note), 200, ok)
 		}
 	})
 	rt.Handle("POST /api/v1/complaints/{id}/assign", ActReassign, func(w http.ResponseWriter, r *http.Request) {

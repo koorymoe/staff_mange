@@ -6,7 +6,7 @@ import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
-import { CSTATUS, EVENTS, StatusBadge, type Complaint } from '../ui/complaints'
+import { CSTATUS, EVENTS, OBJ, StatusBadge, type Complaint, type Objection } from '../ui/complaints'
 
 type Opt = { id: string; label: string }
 type Settings = { unitId: string | null; unitName: string | null; contactHours: number; resolveDays: number; vipHours: number; followupHours: number }
@@ -103,6 +103,10 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
     const reason = await askInput('تبديل المكلّف', 'السبب')
     if (reason) run(post('/complaints/' + id + '/assign', { to, reason }), 'تبدّل')
   }
+  const decide = async (o: Objection, accept: boolean) => {
+    const note = await askInput((accept ? 'قبول' : 'رفض') + ' اعتراض ' + o.name, accept ? 'ليش انقبل؟ (ينشال الربط كدليل)' : 'ليش انرفض؟', 3)
+    if (note) run(post('/complaints/' + id + '/objections/' + o.id, { accept, note }), accept ? 'انقبل — انشال الربط' : 'انرفض')
+  }
   const c = d.data
   const mine = c && c.assigneeId === s.me.id && c.status !== 'closed'
   return (
@@ -118,7 +122,7 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
             <div>الاتصال قبل: {fmtDateTime(c.contactDue)}{c.overdueContact && ' ⏰'}</div>
             <div>الحل قبل: {fmtDateTime(c.resolveDue)}{c.overdueResolve && ' ⏰'}</div>
             <div>سجّلها: {c.createdBy} · {fmtDateTime(c.createdAt)}</div>
-            <div>الموظف: {c.employee ? c.employee + (c.employeeConfirmed ? ' (مؤكّد)' : ' (غير مؤكّد)') : '—'}</div>
+            <div>الموظف: {c.employee ? c.employee + (c.objections?.some((o) => o.accountId === c.employeeId && o.status === 'accepted') ? ' (انشال بالاعتراض)' : c.employeeConfirmed ? ' (مؤكّد)' : ' (غير مؤكّد)') : '—'}</div>
           </div>
           {mine && (
             <div className="row" style={{ flexWrap: 'wrap' }}>
@@ -150,6 +154,16 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
               </select>
             </div>
           )}
+          {c.objections?.map((o) => (
+            <div key={o.id} className={'card is-' + OBJ[o.status][1]} style={{ margin: 0 }}>
+              <div className="spread"><b>اعتراض {o.name}</b><span className={'badge ' + OBJ[o.status][1]}>{OBJ[o.status][0]}</span></div>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{o.reason}</div>
+              <div className="hint">{fmtDateTime(o.createdAt)}{o.decidedBy && ' · ' + o.decidedBy + ': ' + o.note}</div>
+              {o.status === 'pending' && s.can('quality.reassign') && o.accountId !== s.me.id && (
+                <div className="actions"><button className="btn sm primary" onClick={() => decide(o, true)}>قبول (يشيل الربط)</button><button className="btn sm" onClick={() => decide(o, false)}>رفض</button></div>
+              )}
+            </div>
+          ))}
           <strong>السجل</strong>
           <ol className="hint" style={{ margin: 0, paddingInlineStart: 18 }}>
             {c.events?.map((ev, i) => <li key={i}>{EVENTS[ev.event] ?? ev.event}{ev.actor && ' — ' + ev.actor}{ev.note && ': ' + ev.note} · {fmtDateTime(ev.at)}</li>)}

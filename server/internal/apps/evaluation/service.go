@@ -106,10 +106,15 @@ type querier interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }
 
-// evaluated (قاعدة ثابتة) ينقيّم = موظف فعّال مو المالك.
+// evaluated (قاعدة ثابتة) ينقيّم = موظف فعّال مو المالك ولا مأشّر «ما ينقيّم».
 func evaluated(ctx context.Context, q querier, id string) (string, error) {
+	return staffMember(ctx, q, id, ` AND `+notExempt("a.id"))
+}
+
+// staffMember موظف فعّال مو المالك (بلا شرط الإعفاء — لتغيير المجموعة نفسها).
+func staffMember(ctx context.Context, q querier, id, extra string) (string, error) {
 	var name string
-	err := q.QueryRowContext(ctx, `SELECT display_name FROM accounts WHERE id::text = $1 AND kind = 'staff' AND active AND NOT is_owner`, id).Scan(&name)
+	err := q.QueryRowContext(ctx, `SELECT a.display_name FROM accounts a WHERE a.id::text = $1 AND a.kind = 'staff' AND a.active AND NOT a.is_owner`+extra, id).Scan(&name)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", httpx.NotFound{Msg: "الموظف مو موجود"}
 	}
@@ -193,7 +198,7 @@ const RateWindow = 14
 func bookingTargets(ctx context.Context, q querier, by, booking string) ([]RateTarget, error) {
 	rows, err := q.QueryContext(ctx, `WITH b AS (SELECT id FROM bookings WHERE id::text = $2 AND done_at IS NOT NULL),
 		crew AS (SELECT k.account_id, k.role, a.display_name FROM booking_crew k JOIN accounts a ON a.id = k.account_id JOIN b ON b.id = k.booking_id
-			WHERE k.removed_at IS NULL AND a.kind = 'staff' AND NOT a.is_owner),
+			WHERE k.removed_at IS NULL AND a.kind = 'staff' AND NOT a.is_owner AND `+notExempt("a.id")+`),
 		confirmer AS (SELECT e.by_id FROM booking_events e JOIN b ON b.id = e.booking_id WHERE e.to_status = 'confirmed' AND e.data ? 'crew' ORDER BY e.id DESC LIMIT 1)
 		SELECT c.account_id, c.display_name, c.role, CASE WHEN c.role = 'helper' THEN 'crew' ELSE 'leader' END FROM crew c
 		WHERE c.account_id::text <> $1 AND (
@@ -988,7 +993,7 @@ type Person struct {
 // People الموظفين اللي ينقيّمون بالنطاق (للاختيار بالصفحات). all = الشركة كلها (للمراقب ومشاكل الزملاء).
 func (s *Service) People(ctx context.Context, sc core.Scope, except string) ([]Person, error) {
 	args := []any{except}
-	rows, err := s.DB.QueryContext(ctx, `SELECT a.id, a.display_name FROM accounts a WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner AND a.id::text <> $1 AND `+s.inScope(sc, "a.id", &args)+` ORDER BY a.display_name`, args...)
+	rows, err := s.DB.QueryContext(ctx, `SELECT a.id, a.display_name FROM accounts a WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner AND `+notExempt("a.id")+` AND a.id::text <> $1 AND `+s.inScope(sc, "a.id", &args)+` ORDER BY a.display_name`, args...)
 	if err != nil {
 		return nil, err
 	}

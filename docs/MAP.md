@@ -41,7 +41,7 @@
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 2 | 7 | 1 |
 | [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 5 |
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
-| [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 5 | 5 | 3 |
+| [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 6 | 5 | 3 |
 | [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 7 | 4 | 2 |
 | [regulations](#regulations) | لائحة العمل: النص الرسمي بمواد وفقرات، وكل موظف يوافق على النص الحالي، وأي تعديل يطلب موافقة جديدة | `server/internal/apps/regulations/` | 3 | 2 | 2 |
 | [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
@@ -525,14 +525,14 @@
 
 ## quality
 - **المجلد:** `server/internal/apps/quality/` — القواعد بـ`README.md`
-- **الجداول:** `quality_settings` · `complaints` · `complaint_events` · `quality_followups` · `quality_preventive_decisions`
+- **الجداول:** `quality_settings` · `complaints` · `complaint_events` · `quality_followups` · `quality_preventive_decisions` · `complaint_objections`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `quality.handle` | يعالج الشكاوى المكلّف بيها: اتصال، ملاحظة، تمت المعالجة، الإغلاق، ربط الموظف المسبّب | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/staff`<br>`POST /api/v1/complaints/{id}/act`<br>`POST /api/v1/complaints/{id}/booking`<br>`POST /api/v1/complaints/{id}/employee`<br>`POST /api/v1/quality/followups/{id}/act`<br>`POST /api/v1/quality/preventive/{customer}/decide` |
 | `quality.manage_settings` | يحدد وحدة الجودة ومهل الشكاوى والمتابعة | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/settings`<br>`GET /api/v1/quality/units`<br>`PUT /api/v1/quality/settings` |
-| `quality.reassign` | يبدّل المكلّف بالشكوى (بسبب) — رئيس الجودة | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/assignees`<br>`POST /api/v1/complaints/{id}/assign`<br>`POST /api/v1/quality/followups/{id}/assign` |
-| `quality.report` | يسجل شكوى زبون (أي موظف) ويتابع اللي سجّلها | سجلاته هو | `GET /api/v1/me/complaints`<br>`GET /api/v1/me/complaints/customers`<br>`POST /api/v1/me/complaints` |
+| `quality.reassign` | يبدّل المكلّف بالشكوى (بسبب) — رئيس الجودة | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/assignees`<br>`POST /api/v1/complaints/{id}/assign`<br>`POST /api/v1/complaints/{id}/objections/{objection}`<br>`POST /api/v1/quality/followups/{id}/assign` |
+| `quality.report` | يسجل شكوى زبون (أي موظف) ويتابع اللي سجّلها | سجلاته هو | `GET /api/v1/me/complaints`<br>`GET /api/v1/me/complaints/customers`<br>`GET /api/v1/me/complaints/on-me`<br>`POST /api/v1/me/complaints`<br>`POST /api/v1/me/complaints/{id}/object` |
 | `quality.view` | يشوف كل الشكاوى وفلاترها والمتأخر | بالصلاحية (بلا وحدة) | `GET /api/v1/complaints`<br>`GET /api/v1/complaints-filters`<br>`GET /api/v1/complaints/{id}`<br>`GET /api/v1/quality/followups`<br>`GET /api/v1/quality/preventive` |
 
 | الصفحة | المسار | الفعل | الملف |

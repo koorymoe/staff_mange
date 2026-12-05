@@ -1,11 +1,43 @@
 import { useEffect, useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate } from '../ui/kit'
+import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
-import { StatusBadge, type Complaint } from '../ui/complaints'
+import { OBJ, StatusBadge, type Complaint, type Objection } from '../ui/complaints'
 
 type Opt = { id: string; label: string }
+type OnMe = { id: string; code: string; category: string | null; description: string; bookingRef: string | null; status: Complaint['status']; createdAt: string; evidence: string | null; linkedAt: string; objection: Objection | null }
+
+// ٥.٥ الشكاوى اللي انربطت بيّه كسبب مؤكَّد: دليل للتقييم بس (ما تخصم شي) — يشوف الدليل ويعترض مرة وحدة.
+function OnMeList() {
+  const d = useLoad(() => api<OnMe[]>('/me/complaints/on-me'), [])
+  const object = async (x: OnMe) => {
+    const reason = await askInput('اعتراض على ' + x.code, 'ليش مو بسببك؟ (مرة وحدة — توصل لرئيس الجودة)', 5)
+    if (reason == null) return
+    try { await post('/me/complaints/' + x.id + '/object', { reason }); toast('وصل اعتراضك'); d.reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  if (!d.data?.length) return <ErrorBox error={d.error} />
+  return (
+    <>
+      <h2 style={{ margin: '0 0 10px' }}>شكاوى انربطت بيك</h2>
+      <div className="hint" style={{ marginBottom: 8 }}>الربط دليل للتقييم بس — ما يخصم شي لحاله. إذا مو بسببك، اعترض.</div>
+      <div className="items" style={{ marginBottom: 20 }}>{d.data.map((x) => (
+        <div key={x.id} className={'card is-' + (x.objection ? OBJ[x.objection.status][1] : 'warn')} style={{ margin: 0 }}>
+          <div className="spread"><code>{x.code}</code>{x.category && <span className="badge">{x.category}</span>}</div>
+          <div style={{ whiteSpace: 'pre-wrap' }}>{x.description}</div>
+          {x.evidence && <div className="hint">الدليل: {x.evidence}</div>}
+          <div className="hint">{x.bookingRef && 'حجز ' + x.bookingRef + ' · '}انربطت {fmtDateTime(x.linkedAt)}</div>
+          {x.objection ? (
+            <div className={'alert ' + OBJ[x.objection.status][1]} style={{ display: 'block' }}>
+              <b>{OBJ[x.objection.status][0]}</b> — اعتراضك: {x.objection.reason}{x.objection.note && <><br />{x.objection.decidedBy}: {x.objection.note}</>}
+            </div>
+          ) : <div className="actions"><button className="btn" onClick={() => object(x)}>⚖️ اعتراض</button></div>}
+        </div>
+      ))}</div>
+    </>
+  )
+}
 
 // ٥.١ أي موظف يسجل شكوى زبون (بوصف محايد)، ويتابع حالتها. المعالجة للجودة بس.
 export default function MyComplaints() {
@@ -16,6 +48,7 @@ export default function MyComplaints() {
       <PageHead title="الشكاوى اللي سجلتها" sub="اكتب شنو صار بدون حكم — وحدة الجودة تستلمها وتتابعها ويا الزبون.">
         <button className="btn primary" onClick={() => setOpen(true)}>+ شكوى زبون</button>
       </PageHead>
+      <OnMeList />
       <ErrorBox error={list.error} />
       {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <div className="card empty">ما سجلت شكاوى</div> : (
         <div className="table-wrap">

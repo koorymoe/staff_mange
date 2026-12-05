@@ -167,6 +167,43 @@ func TestComplaints(t *testing.T) {
 		t.Error("ربط الموظف")
 	}
 
+	// ── ٥.٥ «والموظف يگدر يعترض»: يتبلّغ، يشوف الشكوى والدليل بلا الزبون، يعترض مرة، ورئيسة الجودة تحسم ──
+	nots := func(acc, like string) int {
+		var n int
+		e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND title LIKE $2`, acc, like).Scan(&n)
+		return n
+	}
+	if nots(omar, "%انربطت بيك%") != 1 {
+		t.Error("TestRule_5_5_EmployeeNotified")
+	}
+	onMe := e.Must(omarTok, 200, "GET", "/api/v1/me/complaints/on-me", nil)["list"].([]any)
+	if len(onMe) != 1 || onMe[0].(map[string]any)["evidence"] != "سجل المكالمات يبين ما رد" || onMe[0].(map[string]any)["customerName"] != nil || onMe[0].(map[string]any)["objection"] != nil {
+		t.Fatalf("TestRule_5_5_OnMe (الدليل بلا الزبون): %v", onMe)
+	}
+	if l := e.Must(samiTok, 200, "GET", "/api/v1/me/complaints/on-me", nil)["list"].([]any); len(l) != 0 {
+		t.Error("كل واحد يشوف اللي عليه بس")
+	}
+	e.Expect(samiTok, 404, "POST", "/api/v1/me/complaints/"+k3+"/object", map[string]any{"reason": "مو آني"}, "اعتراض على شكوى مو عليه")
+	e.Expect(omarTok, 400, "POST", "/api/v1/me/complaints/"+k3+"/object", map[string]any{"reason": "لا"}, "بلا سبب")
+	e.Must(omarTok, 200, "POST", "/api/v1/me/complaints/"+k3+"/object", map[string]any{"reason": "الزبون غيّر الموعد بنفسه — عندي رسالته"})
+	e.Expect(omarTok, 400, "POST", "/api/v1/me/complaints/"+k3+"/object", map[string]any{"reason": "مرة ثانية"}, "TestRule_5_5_ObjectOnce")
+	if nots(hana, "%اعتراض على ربط%") != 1 {
+		t.Error("TestRule_5_5_ObjectionToQualityHead")
+	}
+	objs := get(k3)["objections"].([]any)
+	oid := objs[0].(map[string]any)["id"].(string)
+	e.Expect(samiTok, 404, "POST", "/api/v1/complaints/"+k3+"/objections/"+oid, map[string]any{"accept": true, "note": "تمام"}, "الحسم لرئيسة الجودة")
+	e.Expect(hanaTok, 400, "POST", "/api/v1/complaints/"+k3+"/objections/"+oid, map[string]any{"accept": true}, "الحسم بسبب")
+	e.Must(hanaTok, 200, "POST", "/api/v1/complaints/"+k3+"/objections/"+oid, map[string]any{"accept": true, "note": "الرسالة تثبت الزبون غيّر الموعد"})
+	e.Expect(hanaTok, 400, "POST", "/api/v1/complaints/"+k3+"/objections/"+oid, map[string]any{"accept": false, "note": "رجعت"}, "المحسوم ما يتغير")
+	if o := e.Must(omarTok, 200, "GET", "/api/v1/me/complaints/on-me", nil)["list"].([]any)[0].(map[string]any)["objection"].(map[string]any); o["status"] != "accepted" || nots(omar, "%انقبل اعتراضك%") != 1 {
+		t.Errorf("TestRule_5_5_ObjectionDecided: %v", o)
+	}
+	e.Expect(a3, 400, "POST", "/api/v1/complaints/"+k3+"/employee", map[string]any{"employeeId": omar, "confirmed": true, "note": "رجعته"}, "TestRule_5_5_AcceptedNotRelinked")
+	if _, err := e.DB.Exec(`UPDATE complaint_objections SET reason = 'غيرته'`); err == nil {
+		t.Error("الاعتراض ما يتعدل")
+	}
+
 	// ── التبديل: رئيسة الجودة بس، ولواحد بوحدة الجودة ──
 	e.Expect(samiTok, 404, "POST", "/api/v1/complaints/"+k3+"/assign", map[string]string{"to": sami, "reason": "آخذها"}, "العضو يبدّل")
 	e.Expect(hanaTok, 400, "POST", "/api/v1/complaints/"+k3+"/assign", map[string]string{"to": omar, "reason": "لعمر"}, "لواحد برّا الجودة")

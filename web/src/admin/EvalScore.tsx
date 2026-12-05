@@ -167,11 +167,12 @@ export function EvalWeights() {
         </div>
       ))}</div>}
       <h2>مجموعة كل موظف</h2>
+      <div className="hint">«ما ينقيّم» لمدير النظام بس (قاعدة ثابتة: المالك ومدير النظام ما ينقيّمون) — ما يطلع بالحساب ولا بالتقييمات، وينسجل بالسجل.</div>
       {!mem.data ? <Loading /> : (
         <table className="table"><tbody>{mem.data.list.map((m) => <tr key={m.accountId}><td>{m.name}</td>
           <td><select className="input" value={m.group} onChange={async (e) => {
             try { await put('/evaluation/members/' + m.accountId, { group: e.target.value }); toast('انحفظ'); mem.reload(); d.reload() } catch (er) { toast(errMsg(er), true) }
-          }} aria-label={'مجموعة ' + m.name}>{groups.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}</select></td>
+          }} aria-label={'مجموعة ' + m.name}>{groups.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}<option value="exempt">ما ينقيّم (مدير النظام)</option></select></td>
           <td>{m.suggested && <span className="badge">مقترحة من المنصب</span>}</td></tr>)}</tbody></table>
       )}
       {edit && <WeightsForm w={edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); d.reload() }} />}

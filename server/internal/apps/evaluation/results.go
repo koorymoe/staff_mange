@@ -180,10 +180,10 @@ func (s *Service) SetWeights(ctx context.Context, by core.Actor, group string, i
 
 // SetMember (٠.٣) مجموعة الموظف (بدل المقترحة من منصبه).
 func (s *Service) SetMember(ctx context.Context, by core.Actor, account, group string) error {
-	if _, ok := groupOf(group); !ok {
+	if _, ok := groupOf(group); !ok && group != Exempt {
 		return uerr{Msg: "المجموعة مو معروفة"}
 	}
-	if _, err := evaluated(ctx, s.DB, account); err != nil {
+	if _, err := staffMember(ctx, s.DB, account, ""); err != nil {
 		return err
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {

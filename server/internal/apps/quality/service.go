@@ -421,12 +421,32 @@ func (s *Service) LinkEmployee(ctx context.Context, by core.Actor, id, employee 
 		if !ok {
 			return uerr{Msg: "الموظف مو موجود"}
 		}
+		if c, err := cleared(ctx, tx, id, employee); err != nil {
+			return err
+		} else if c {
+			return uerr{Msg: "هالموظف انقبل اعتراضه على هالشكوى — ما ينربط بيها مرة ثانية"}
+		}
 		emp = employee
 	} else if confirmed {
 		return uerr{Msg: "اختار الموظف حتى تأكّد"}
 	}
+	var was sql.NullString
+	var wasConfirmed bool
+	if err := tx.QueryRowContext(ctx, `SELECT employee_id, employee_confirmed FROM complaints WHERE id::text = $1`, id).Scan(&was, &wasConfirmed); err != nil {
+		return err
+	}
 	if _, err := tx.ExecContext(ctx, `UPDATE complaints SET employee_id = $2, employee_confirmed = $3, updated_at = now() WHERE id::text = $1`, id, emp, confirmed); err != nil {
 		return err
+	}
+	// ٥.٥ «والموظف يگدر يعترض»: الربط المؤكَّد الجديد يوصله — يشوف الدليل ويعترض من «شكاواي»
+	if confirmed && (!wasConfirmed || was.String != employee) {
+		var code string
+		if err := tx.QueryRowContext(ctx, `SELECT code FROM complaints WHERE id::text = $1`, id).Scan(&code); err != nil {
+			return err
+		}
+		if err := notify(ctx, tx, []string{employee}, "📣 الشكوى "+code+" انربطت بيك كسبب (دليل للتقييم، ما تخصم شي) — تگدر تعترض", "/me/complaints", "complaint_linked:"+id+":"+employee, false, by.ID); err != nil {
+			return err
+		}
 	}
 	if err := event(ctx, tx, id, "employee_linked", by.ID, note); err != nil {
 		return err
@@ -552,32 +572,33 @@ func (s *Service) Sweep(ctx context.Context) (int, error) {
 // ═══ القراءة ═══
 
 type Complaint struct {
-	ID                string     `json:"id"`
-	Code              string     `json:"code"`
-	CustomerID        string     `json:"customerId"`
-	CustomerCode      string     `json:"customerCode"`
-	CustomerName      string     `json:"customerName"`
-	BookingRef        *string    `json:"bookingRef"`
-	Category          *string    `json:"category"`
-	Description       string     `json:"description"`
-	VIP               bool       `json:"vip"`
-	Status            string     `json:"status"`
-	AssigneeID        *string    `json:"assigneeId"`
-	Assignee          *string    `json:"assignee"`
-	EmployeeID        *string    `json:"employeeId"`
-	Employee          *string    `json:"employee"`
-	EmployeeConfirmed bool       `json:"employeeConfirmed"`
-	ContactDue        time.Time  `json:"contactDue"`
-	ResolveDue        time.Time  `json:"resolveDue"`
-	FirstContactAt    *time.Time `json:"firstContactAt"`
-	ClosedAt          *time.Time `json:"closedAt"`
-	CloseKind         *string    `json:"closeKind"`
-	CreatedBy         string     `json:"createdBy"`
-	CreatedAt         time.Time  `json:"createdAt"`
-	OverdueContact    bool       `json:"overdueContact"`
-	OverdueResolve    bool       `json:"overdueResolve"`
-	FixBooking        *string    `json:"fixBooking"` // ٩ حجز المعالجة
-	Events            []Event    `json:"events,omitempty"`
+	ID                string      `json:"id"`
+	Code              string      `json:"code"`
+	CustomerID        string      `json:"customerId"`
+	CustomerCode      string      `json:"customerCode"`
+	CustomerName      string      `json:"customerName"`
+	BookingRef        *string     `json:"bookingRef"`
+	Category          *string     `json:"category"`
+	Description       string      `json:"description"`
+	VIP               bool        `json:"vip"`
+	Status            string      `json:"status"`
+	AssigneeID        *string     `json:"assigneeId"`
+	Assignee          *string     `json:"assignee"`
+	EmployeeID        *string     `json:"employeeId"`
+	Employee          *string     `json:"employee"`
+	EmployeeConfirmed bool        `json:"employeeConfirmed"`
+	ContactDue        time.Time   `json:"contactDue"`
+	ResolveDue        time.Time   `json:"resolveDue"`
+	FirstContactAt    *time.Time  `json:"firstContactAt"`
+	ClosedAt          *time.Time  `json:"closedAt"`
+	CloseKind         *string     `json:"closeKind"`
+	CreatedBy         string      `json:"createdBy"`
+	CreatedAt         time.Time   `json:"createdAt"`
+	OverdueContact    bool        `json:"overdueContact"`
+	OverdueResolve    bool        `json:"overdueResolve"`
+	FixBooking        *string     `json:"fixBooking"`           // ٩ حجز المعالجة
+	Objections        []Objection `json:"objections,omitempty"` // ٥.٥ اعتراض الموظف (بالتفاصيل بس)
+	Events            []Event     `json:"events,omitempty"`
 }
 
 type Event struct {
@@ -707,7 +728,12 @@ func (s *Service) Get(ctx context.Context, id string) (Complaint, error) {
 		}
 		c.Events = append(c.Events, ev)
 	}
-	return c, rows.Err()
+	if err := rows.Err(); err != nil {
+		return c, err
+	}
+	rows.Close()
+	c.Objections, err = s.objections(ctx, c.ID)
+	return c, err
 }
 
 // Reported (٥.١) الشكاوى اللي سجلها الموظف نفسه — يتابع حالتها (بلا ملاحظات المعالجة).

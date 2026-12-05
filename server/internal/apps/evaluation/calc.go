@@ -30,6 +30,17 @@ var Groups = []Group{
 	{"projects_g", "إدارة المشاريع", false}, {"support", "الدعم وبقية الأقسام", false}, {"managers", "المدراء ونوابهم", false},
 }
 
+// Exempt (قاعدة ثابتة «مدير النظام ما ينقيّم»): المالك يأشّر الحساب من «بنود التقييم» — ما يطلع بالحساب ولا بالاختيار.
+// منو مدير النظام قرار المالك (ROLES-PROPOSAL س١) — هنا الأداة بس.
+const Exempt = "exempt"
+
+const exemptAr = "ما ينقيّم (مدير النظام)"
+
+// notExempt شرط SQL على حساب col.
+func notExempt(col string) string {
+	return `NOT EXISTS (SELECT 1 FROM eval_members xm WHERE xm.account_id = ` + col + ` AND xm.group_code = '` + Exempt + `')`
+}
+
 func groupOf(code string) (Group, bool) {
 	for _, g := range Groups {
 		if g.Code == code {
@@ -659,6 +670,9 @@ func (s *Service) members(ctx context.Context) ([]Result, error) {
 		}
 		g, _ := groupOf(r.Group)
 		r.GroupAr = g.Name
+		if r.Group == Exempt {
+			r.GroupAr = exemptAr
+		}
 		out = append(out, r)
 	}
 	return out, rows.Err()
@@ -703,9 +717,15 @@ func (s *Service) compute(ctx context.Context, m time.Time) ([]Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	people, err := s.members(ctx)
+	all, err := s.members(ctx)
 	if err != nil {
 		return nil, err
+	}
+	people := all[:0:0]
+	for _, p := range all {
+		if p.Group != Exempt {
+			people = append(people, p)
+		}
 	}
 	var targets map[string][2]int64
 	if s.Pay != nil {

@@ -441,4 +441,28 @@ func TestEvaluationCompute(t *testing.T) {
 			}
 		}
 	}
+
+	// قاعدة ثابتة «مدير النظام ما ينقيّم»: المالك يأشّره من «بنود التقييم» — يطلع من الحساب ويرجع بإرجاعه
+	has := func() bool {
+		for _, x := range e.Must(O, 200, "GET", "/api/v1/evaluation/results?month="+M, nil)["list"].([]any) {
+			if x.(map[string]any)["accountId"] == clerk {
+				return true
+			}
+		}
+		return false
+	}
+	e.Expect(bossTok, 404, "PUT", "/api/v1/evaluation/members/"+clerk, map[string]any{"group": "exempt"}, "الإعفاء للمالك بس")
+	e.Must(O, 200, "PUT", "/api/v1/evaluation/members/"+clerk, map[string]any{"group": "exempt"})
+	if has() {
+		t.Error("TestRule_0_SystemAdminNotScored")
+	}
+	for _, x := range e.Must(O, 200, "GET", "/api/v1/evaluation/members", nil)["list"].([]any) {
+		if x := x.(map[string]any); x["accountId"] == clerk && x["groupAr"] != "ما ينقيّم (مدير النظام)" {
+			t.Errorf("المعفى يبقى بالقائمة حتى يرجع: %v", x)
+		}
+	}
+	e.Must(O, 200, "PUT", "/api/v1/evaluation/members/"+clerk, map[string]any{"group": "stores"})
+	if !has() {
+		t.Error("الإرجاع يرجّعه للحساب")
+	}
 }
