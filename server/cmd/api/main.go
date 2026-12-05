@@ -7,6 +7,8 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	_ "github.com/lib/pq"
@@ -350,7 +352,33 @@ func main() {
 		}
 	}()
 
-	srv := &http.Server{Addr: ":" + cfg.Port, Handler: app.Accounts.Authenticate(rt), ReadHeaderTimeout: 10 * time.Second}
+	var h http.Handler = app.Accounts.Authenticate(rt)
+	if dir := os.Getenv("WEB_DIR"); dir != "" { // التجربة/النشر بعملية وحدة: الواجهة المبنية من نفس الأصل (الكوكي بلا CORS)
+		h = withWeb(h, dir)
+		log.Printf("🌐 الواجهة من %s", dir)
+	}
+	srv := &http.Server{Addr: ":" + cfg.Port, Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("✅ v2 شغال على :%s (%d مسار)", cfg.Port, len(rt.Routes()))
 	log.Fatal(srv.ListenAndServe())
+}
+
+// withWeb: /api/ للـAPI، والباقي ملفات web/dist — والمسار اللي مو ملف يرجع index.html (روابط الصفحات).
+func withWeb(api http.Handler, dir string) http.Handler {
+	files := http.FileServer(http.Dir(dir))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			api.ServeHTTP(w, r)
+			return
+		}
+		p := filepath.Join(dir, filepath.Clean("/"+r.URL.Path))
+		if st, err := os.Stat(p); err != nil || st.IsDir() {
+			w.Header().Set("Cache-Control", "no-cache")
+			http.ServeFile(w, r, filepath.Join(dir, "index.html"))
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
+		files.ServeHTTP(w, r)
+	})
 }

@@ -1,0 +1,44 @@
+# التجربة على جهازك (docs/TRY-LOCAL.md):
+#   docker compose up -d --build       ← يبني ويشغّل
+#   docker compose run --rm demo       ← بيانات تجربة (مرة وحدة)
+#   افتح http://localhost:8080
+# كلمات السر هنا للتجربة على جهازك بس — مو للنشر.
+services:
+  db:
+    image: mirror.gcr.io/library/postgres:16-alpine  # نفس الصورة الرسمية (نسخة Google — بلا حد طلبات Docker Hub)
+    environment:
+      POSTGRES_USER: alamani
+      POSTGRES_PASSWORD: try-local-only
+      POSTGRES_DB: alamani
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alamani"]
+      interval: 2s
+      retries: 30
+
+  app:
+    build: .
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://alamani:try-local-only@db:5432/alamani?sslmode=disable
+      JWT_SECRET: try-local-only-not-a-real-secret-0123456789
+      OWNER_USERNAME: owner
+      OWNER_PASSWORD: Amani-try-2026
+    ports: ["8080:8080"]
+    volumes: [files:/data/files]
+
+  demo:
+    build: .
+    profiles: [demo]
+    depends_on: { app: { condition: service_started } }
+    environment:
+      BASE: http://app:8080
+      OPEN_URL: http://localhost:8080
+      OWNER_USERNAME: owner
+      OWNER_PASSWORD: Amani-try-2026
+      DEMO_PASSWORD: Demo-try-123
+    command: ["demo"]
+
+volumes:
+  dbdata:
+  files:
