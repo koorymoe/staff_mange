@@ -5,9 +5,12 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net"
 	"net/http"
+	"strings"
+	"sync/atomic"
 
 	"alamani/internal/core"
 	"alamani/internal/platform/db"
@@ -102,23 +105,72 @@ func (r Recorder) Denied(ctx context.Context, a core.Actor, code core.Action, re
 	}
 }
 
-// ClientIP عنوان الطالب. X-Real-IP نصدّقه **بس إذا الطلب جاي من البروكسي** (Caddy على نفس الجهاز أو شبكة داخلية) —
+// ClientIP عنوان الطالب (بلا منفذ). X-Real-IP نصدّقه **بس إذا الطلب جاي من بروكسي مسجّل** بـTRUSTED_PROXIES —
 // مراجعة 12-04: چان أي واحد يگدر يكتب عنوان شبكة الشركة بالهيدر ويبصم من البيت (الحضور ٢.١).
+// مراجعة الهجوم (C37): چان ينصدّق من أي عنوان داخلي/محلي — فحد الدخول ينكسر وعنوان السجل ينزوّر.
+// والعنوان بلا منفذ: كل اتصال جديد چان ياخذ مفتاح جديد.
 func ClientIP(r *http.Request) string {
 	if r == nil {
 		return ""
 	}
-	if ip := r.Header.Get("X-Real-IP"); ip != "" && fromProxy(r.RemoteAddr) {
-		return ip
+	host := hostOnly(r.RemoteAddr)
+	if v := strings.TrimSpace(r.Header.Get("X-Real-IP")); v != "" && trustedProxy(host) {
+		if ip := net.ParseIP(v); ip != nil { // قيمة مو عنوان = ما ننصدقها
+			return ip.String()
+		}
 	}
-	return r.RemoteAddr
+	return host
 }
 
-func fromProxy(remote string) bool {
-	host, _, err := net.SplitHostPort(remote)
-	if err != nil {
-		host = remote
+func hostOnly(remote string) string {
+	if h, _, err := net.SplitHostPort(remote); err == nil {
+		return h
 	}
+	return remote
+}
+
+var proxies atomic.Pointer[[]*net.IPNet]
+
+// SetTrustedProxies عناوين البروكسي اللي نصدّق X-Real-IP منها (مفصولة بفاصلة: عنوان أو CIDR).
+// فاضي = ولا واحد (الافتراضي). Caddy على نفس الجهاز: TRUSTED_PROXIES=127.0.0.1 ويا header_up X-Real-IP {remote_host}.
+func SetTrustedProxies(list string) error {
+	var nets []*net.IPNet
+	for _, p := range strings.Split(list, ",") {
+		if p = strings.TrimSpace(p); p == "" {
+			continue
+		}
+		if !strings.Contains(p, "/") {
+			ip := net.ParseIP(p)
+			if ip == nil {
+				return fmt.Errorf("TRUSTED_PROXIES: عنوان غلط %q", p)
+			}
+			bits := 128
+			if ip.To4() != nil {
+				ip, bits = ip.To4(), 32
+			}
+			nets = append(nets, &net.IPNet{IP: ip, Mask: net.CIDRMask(bits, bits)})
+			continue
+		}
+		_, n, err := net.ParseCIDR(p)
+		if err != nil {
+			return fmt.Errorf("TRUSTED_PROXIES: %q مو CIDR", p)
+		}
+		nets = append(nets, n)
+	}
+	proxies.Store(&nets)
+	return nil
+}
+
+func trustedProxy(host string) bool {
 	ip := net.ParseIP(host)
-	return ip != nil && (ip.IsLoopback() || ip.IsPrivate())
+	nets := proxies.Load()
+	if ip == nil || nets == nil {
+		return false
+	}
+	for _, n := range *nets {
+		if n.Contains(ip) {
+			return true
+		}
+	}
+	return false
 }

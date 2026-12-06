@@ -10,6 +10,14 @@ export class ApiError extends Error {
 
 type Opts = { method?: 'GET' | 'POST' | 'PUT'; body?: unknown }
 
+// SESSION_EXPIRED الجلسة خلصت بالسيرفر (401 من أي طلب غير الدخول) — App يرجع لشاشة الدخول
+// والمسودات والطوابير المحلية تبقى (L21).
+export const SESSION_EXPIRED = 'alamani:session-expired'
+
+function expired(status: number, path: string) {
+  if (status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event(SESSION_EXPIRED))
+}
+
 export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
   const res = await fetch('/api/v1' + path, {
     method: opts.method ?? 'GET',
@@ -25,6 +33,7 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
     data = null
   }
   if (!res.ok) {
+    expired(res.status, path)
     const msg = (data as { error?: string } | null)?.error ?? 'صار خطأ (' + res.status + ')'
     throw new ApiError(res.status, msg)
   }
@@ -37,6 +46,7 @@ export const post = <T>(path: string, body: unknown = {}) => api<T>(path, { meth
 export async function upload<T>(path: string, form: FormData): Promise<T> {
   const res = await fetch('/api/v1' + path, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'alamani-web' }, body: form })
   const data = await res.json().catch(() => null)
+  expired(res.status, path)
   if (!res.ok) throw new ApiError(res.status, (data as { error?: string } | null)?.error ?? 'صار خطأ (' + res.status + ')')
   return data as T
 }
@@ -46,6 +56,7 @@ export const put = <T>(path: string, body: unknown) => api<T>(path, { method: 'P
 export async function apiBlob(path: string): Promise<Blob | null> {
   const res = await fetch('/api/v1' + path, { credentials: 'same-origin', headers: { 'X-Requested-With': 'alamani-web' } })
   if (res.status === 204) return null
+  expired(res.status, path)
   if (!res.ok) throw new ApiError(res.status, 'صار خطأ (' + res.status + ')')
   return res.blob()
 }

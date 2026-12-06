@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
-import { api, ApiError, put, post } from './lib/api'
+import { api, ApiError, put, post, SESSION_EXPIRED } from './lib/api'
 import { clearMyPhoto } from './ui/myPhoto'
 import { applyTheme, SessionCtx, type Session } from './lib/session'
 import { pagesFor } from './lib/pages'
@@ -241,6 +241,22 @@ export default function App() {
     return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', tryIt); window.clearInterval(t) }
   }, [canCheckIn])
 
+  // L21: الجلسة خلصت وهو جوّا (401 من أي صفحة) ← شاشة الدخول بدل صفحة نص محمّلة. المسودات المحلية تبقى.
+  const signedIn = !!boot && boot !== 'loading'
+  useEffect(() => {
+    if (!signedIn) return
+    let gone = false
+    const onExpired = () => {
+      if (gone) return // كم طلب يرجع 401 سوة — مرة وحدة
+      gone = true
+      clearMyPhoto()
+      setBoot(null)
+      toast('خلصت الجلسة — سجّل دخول من جديد', true)
+    }
+    window.addEventListener(SESSION_EXPIRED, onExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED, onExpired)
+  }, [signedIn])
+
   const refresh = useCallback(() => setN((x) => x + 1), [])
 
   const session = useMemo<Session | null>(() => {
@@ -259,7 +275,15 @@ export default function App() {
       },
       refresh,
       logout: async () => {
-        await post('/auth/logout').catch(() => undefined)
+        // C34: الخروج لازم ينجح بالسيرفر (أو الجلسة أصلاً منتهية) — وإلا الكوكي يبقى والي بعده يدخل بحسابه
+        try {
+          await post('/auth/logout')
+        } catch (e) {
+          if (!(e instanceof ApiError && e.status === 401)) {
+            toast('ما گدرنا نطلعك — تأكد من النت وحاول مرة ثانية', true)
+            return
+          }
+        }
         clearMyPhoto()
         nav('/') // الداخل الجاي يبدي من الرئيسية، مو من صفحة غيره
         setBoot(null)

@@ -4,8 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -199,7 +202,7 @@ func TestLockout(t *testing.T) {
 	if code, _ := e.do("POST", "/api/v1/auth/login", "", map[string]string{"username": "owner", "password": "nope-nope-1"}); code != 429 {
 		t.Fatalf("الخامسة لازم تقفل: %d", code)
 	}
-	// حتى الصحيحة ما تفتح وقت القفل
+	// حتى الصحيحة ما تفتح وقت القفل — من نفس الجهاز
 	if code, _ := e.do("POST", "/api/v1/auth/login", "", map[string]string{"username": "owner", "password": "Boss-pass-12345"}); code != 429 {
 		t.Fatalf("القفل انفتح بكلمة السر الصحيحة: %d", code)
 	}
@@ -218,6 +221,137 @@ func TestLockout(t *testing.T) {
 	_, b := e.do("POST", "/api/v1/auth/login", "", map[string]string{"username": "owner", "password": "whatever-1"})
 	if a["error"] != b["error"] {
 		t.Errorf("الرسالة تكشف وجود الحساب: %v / %v", a, b)
+	}
+}
+
+// from يرسل طلب دخول من عنوان معيّن (وهيدرات إضافية).
+func (e *env) from(remote string, body string, hdr map[string]string) (int, map[string]any) {
+	req := httptest.NewRequest("POST", "/api/v1/auth/login", strings.NewReader(body))
+	req.RemoteAddr = remote
+	req.Header.Set("Content-Type", "application/json")
+	for k, v := range hdr {
+		req.Header.Set(k, v)
+	}
+	w := httptest.NewRecorder()
+	e.srv.ServeHTTP(w, req)
+	var out map[string]any
+	json.Unmarshal(w.Body.Bytes(), &out)
+	return w.Code, out
+}
+
+func loginBody(u, p string) string {
+	b, _ := json.Marshal(map[string]string{"username": u, "password": p})
+	return string(b)
+}
+
+// مراجعة الهجوم C11: الغريب اللي يغلط 5 مرات يقفل نفسه بس — صاحب الحساب (حتى المالك)
+// يدخل بكلمة سره من جهازه. القفل ما يتجاوز بالتبديل بين أسماء كبيرة وصغيرة.
+func TestFix_C11_LockoutIsPerSourceNotPerAccount(t *testing.T) {
+	e := setup(t)
+	for i := 0; i < 5; i++ {
+		e.from("198.51.100.66:1000", loginBody("OWNER", "nope-nope-1"), nil)
+	}
+	if code, _ := e.from("198.51.100.66:2000", loginBody("owner", "Boss-pass-12345"), nil); code != 429 {
+		t.Errorf("المهاجم نفسه لازم يبقى مقفول (حتى بالصحيحة): %d", code)
+	}
+	if code, out := e.from("203.0.113.5:3000", loginBody("owner", "Boss-pass-12345"), nil); code != 200 {
+		t.Fatalf("TestFix_C11: المالك انقفل من جهازه بسبب غريب: %d %v", code, out)
+	}
+	// والدخول الصحيح ما يفتح قفل المهاجم
+	if code, _ := e.from("198.51.100.66:4000", loginBody("owner", "nope-nope-2"), nil); code != 429 {
+		t.Errorf("قفل المهاجم انفتح بدخول صاحب الحساب: %d", code)
+	}
+}
+
+// مراجعة الهجوم C25، C36: القفل نفسه للاسم الموجود واللي مو موجود — ما يكشف الحسابات.
+func TestFix_C25_C36_LockoutDoesNotRevealAccounts(t *testing.T) {
+	e := setup(t)
+	seq := func(remote, user string) (codes []int, msgs []any) {
+		for i := 0; i < 6; i++ {
+			c, out := e.from(remote, loginBody(user, "totally-wrong-pw"), nil)
+			codes, msgs = append(codes, c), append(msgs, out["error"])
+		}
+		return
+	}
+	realC, realM := seq("198.51.100.1:1", "owner")
+	ghostC, ghostM := seq("198.51.100.2:1", "zzz_no_such_user_xyz")
+	if fmt.Sprint(realC, realM) != fmt.Sprint(ghostC, ghostM) {
+		t.Errorf("TestFix_C25_C36: الموجود %v %v ≠ مو الموجود %v %v", realC, realM, ghostC, ghostM)
+	}
+	if realC[4] != 429 {
+		t.Errorf("الخامسة لازم تقفل: %v", realC)
+	}
+}
+
+// مراجعة الهجوم C11 (تزامن): 20 محاولة غلط بنفس اللحظة من نفس الجهاز — بس 5 تنفحص، والباقي مقفول.
+func TestFix_C11_ConcurrentGuessesStayWithinLimit(t *testing.T) {
+	e := setup(t)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+	got := map[error]int{}
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, err := e.svc.Login(context.Background(), "owner", "nope-nope-1", "198.51.100.77", "")
+			mu.Lock()
+			got[err]++
+			mu.Unlock()
+		}()
+	}
+	wg.Wait()
+	var checked int
+	e.svc.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE outcome = 'denied' AND reason = 'bad_password'`).Scan(&checked)
+	if checked != 5 || got[accounts.ErrBadLogin] != 4 || got[accounts.ErrLocked] != 16 {
+		t.Errorf("TestFix_C11_Concurrent: انفحصت %d، النتائج %v", checked, got)
+	}
+	if _, err := e.svc.Login(context.Background(), "owner", "Boss-pass-12345", "198.51.100.77", ""); err != accounts.ErrLocked {
+		t.Errorf("بعد التخمين المتزامن الجهاز لازم مقفول: %v", err)
+	}
+	if _, err := e.svc.Login(context.Background(), "owner", "Boss-pass-12345", "203.0.113.9", ""); err != nil {
+		t.Errorf("المالك من جهازه: %v", err)
+	}
+}
+
+// مراجعة الهجوم C37: حد الدخول (10 بالدقيقة) ما يتجاوز بكتابة X-Real-IP مختلف كل مرة.
+func TestFix_C37_LoginLimiterIgnoresSpoofedRealIP(t *testing.T) {
+	e := setup(t)
+	limited := 0
+	for i := 0; i < 15; i++ {
+		code, _ := e.from(fmt.Sprintf("127.0.0.1:%d", 40000+i), loginBody("enum_target", "x"), map[string]string{"X-Real-IP": fmt.Sprintf("10.3.0.%d", i+1)})
+		if code == 429 {
+			limited++
+		}
+	}
+	if limited == 0 {
+		t.Error("TestFix_C37: X-Real-IP المزوّر كسر حد الدخول")
+	}
+	var spoofed int
+	e.svc.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE ip LIKE '10.3.0.%'`).Scan(&spoofed)
+	if spoofed != 0 {
+		t.Errorf("TestFix_C37: عنوان مزوّر انكتب بالسجل (%d)", spoofed)
+	}
+}
+
+// مراجعة الهجوم L24: فورم من موقع ثاني (text/plain، أو Sec-Fetch-Site: cross-site) ما يگدر يدخّل
+// متصفح الضحية بحساب المهاجم — والشي الزايد بعد الـJSON مرفوض.
+func TestFix_L24_LoginRefusesCrossSiteForms(t *testing.T) {
+	e := setup(t)
+	body := loginBody("owner", "Boss-pass-12345")
+	if c, _ := e.from("198.51.100.20:1", body+"=junktrailing", map[string]string{"Content-Type": "text/plain"}); c != 403 {
+		t.Errorf("TestFix_L24 text/plain: %d", c)
+	}
+	if c, _ := e.from("198.51.100.20:1", body, map[string]string{"Content-Type": "application/x-www-form-urlencoded"}); c != 403 {
+		t.Errorf("TestFix_L24 form: %d", c)
+	}
+	if c, _ := e.from("198.51.100.20:1", body, map[string]string{"Sec-Fetch-Site": "cross-site"}); c != 403 {
+		t.Errorf("TestFix_L24 cross-site: %d", c)
+	}
+	if c, _ := e.from("198.51.100.20:1", body+"=junktrailing", nil); c != 400 {
+		t.Errorf("TestFix_L24 زايد بعد الـJSON: %d", c)
+	}
+	if c, out := e.from("198.51.100.20:1", body, map[string]string{"Content-Type": "application/json; charset=utf-8", "Sec-Fetch-Site": "same-origin"}); c != 200 {
+		t.Errorf("الدخول العادي من الواجهة: %d %v", c, out)
 	}
 }
 

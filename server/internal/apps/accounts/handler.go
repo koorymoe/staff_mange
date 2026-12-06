@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"errors"
+	"mime"
 	"net/http"
 	"time"
 
@@ -35,7 +36,26 @@ func secure(r *http.Request) bool {
 	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
 }
 
+// crossSiteLogin مراجعة الهجوم L24: الدخول بلا كوكي فما عليه حماية X-Requested-With —
+// فورم من موقع ثاني (text/plain) چان يدخّل متصفح الضحية بحساب المهاجم. JSON بس، ومو من موقع ثاني.
+func crossSiteLogin(r *http.Request) bool {
+	if ct := r.Header.Get("Content-Type"); ct != "" {
+		if mt, _, err := mime.ParseMediaType(ct); err != nil || mt != "application/json" {
+			return true
+		}
+	}
+	switch r.Header.Get("Sec-Fetch-Site") {
+	case "cross-site", "same-site":
+		return true
+	}
+	return false
+}
+
 func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
+	if crossSiteLogin(r) {
+		httpx.Error(w, http.StatusForbidden, "طلب مرفوض (CSRF)")
+		return
+	}
 	ip := audit.ClientIP(r)
 	if !h.loginRate.allow(ip, time.Now()) {
 		httpx.Error(w, http.StatusTooManyRequests, "محاولات كثيرة — انتظر دقيقة")

@@ -5,6 +5,7 @@ package bookings
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -423,81 +424,94 @@ type SweepResult struct {
 	Warned, Overdue, Archived int
 }
 
+// مراجعة الهجوم L20: كل حجز بمعاملته — حجز واحد يفشل يطلع بالخطأ وما يرجّع أرشفة وتنبيهات الباقين.
 func (s *Service) Sweep(ctx context.Context) (SweepResult, error) {
 	var res SweepResult
+	var errs []error
 	day := s.today()
-	err := s.tx(ctx, func(tx *sql.Tx) error {
-		// ١.٦ بانتظار الزبون 5 أيام ← ملغي «استفسار فقط»
-		old, err := ids(ctx, tx, `SELECT id FROM bookings WHERE status = 'waiting' AND waiting_since < now() - make_interval(days => `+fmt.Sprint(WaitArchive)+`) FOR UPDATE`)
-		if err != nil {
-			return err
-		}
-		for _, id := range old {
+	// ١.٦ بانتظار الزبون 5 أيام ← ملغي «استفسار فقط»
+	stale := `status = 'waiting' AND waiting_since < now() - make_interval(days => ` + fmt.Sprint(WaitArchive) + `)`
+	old, err := ids(ctx, s.DB, `SELECT id FROM bookings WHERE `+stale)
+	if err != nil {
+		return res, err
+	}
+	for _, id := range old {
+		done := false
+		err := s.tx(ctx, func(tx *sql.Tx) error {
 			var code string
-			if err := tx.QueryRowContext(ctx, `SELECT code FROM bookings WHERE id = $1`, id).Scan(&code); err != nil {
+			err := tx.QueryRowContext(ctx, `SELECT code FROM bookings WHERE id = $1 AND `+stale+` FOR UPDATE`, id).Scan(&code)
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil // تغيّر بالأثناء
+			}
+			if err != nil {
 				return err
 			}
-			if err := cancelTx(ctx, tx, s.WF, id, code, "waiting", fmt.Sprintf("استفسار فقط — بانتظار الزبون %d أيام", WaitArchive), "", nil); err != nil {
-				return err
-			}
+			done = true
+			return cancelTx(ctx, tx, s.WF, id, code, "waiting", fmt.Sprintf("استفسار فقط — بانتظار الزبون %d أيام", WaitArchive), "", nil)
+		})
+		if err != nil {
+			errs = append(errs, fmt.Errorf("أرشفة %s: %w", id, err))
+		} else if done {
 			res.Archived++
 		}
-		// ٧.٢ قرب (للمنسقين) وفات (للمدير) — مرة وحدة: مفتاح التبليغ يمنع التكرار، والقصة تنكتب أول مرة بس
-		type due struct {
-			id, code string
-			over     bool
+	}
+	// ٧.٢ قرب (للمنسقين) وفات (للمدير) — مرة وحدة: مفتاح التبليغ يمنع التكرار، والقصة تنكتب أول مرة بس
+	type due struct {
+		id, code string
+		over     bool
+	}
+	rows, err := s.DB.QueryContext(ctx, `SELECT b.id, b.code, `+slaDue+` < now() FROM bookings b
+		WHERE b.status IN ('new','waiting','confirmed','in_progress') AND b.holder <> 'projects' AND `+slaDue+` < now() + make_interval(hours => `+fmt.Sprint(SLAWarnHours)+`)`)
+	if err != nil {
+		return res, errors.Join(append(errs, err)...)
+	}
+	var dues []due
+	for rows.Next() {
+		var d due
+		if err := rows.Scan(&d.id, &d.code, &d.over); err != nil {
+			rows.Close()
+			return res, errors.Join(append(errs, err)...)
 		}
-		rows, err := tx.QueryContext(ctx, `SELECT b.id, b.code, `+slaDue+` < now() FROM bookings b
-			WHERE b.status IN ('new','waiting','confirmed','in_progress') AND b.holder <> 'projects' AND `+slaDue+` < now() + make_interval(hours => `+fmt.Sprint(SLAWarnHours)+`)`)
-		if err != nil {
-			return err
+		dues = append(dues, d)
+	}
+	rows.Close()
+	if len(dues) == 0 {
+		return res, errors.Join(errs...)
+	}
+	coords, err := holders(ctx, s.DB, ActCoordinate, day)
+	if err != nil {
+		return res, errors.Join(append(errs, err)...)
+	}
+	heads, err := headsOf(ctx, s.DB, coords, day)
+	if err != nil {
+		return res, errors.Join(append(errs, err)...)
+	}
+	for _, d := range dues {
+		kind, to, title := "sla_warn", coords, "قرب وقت الالتزام بحجز "+d.code
+		if d.over {
+			kind, to, title = "sla_over", heads, "فات وقت الالتزام بحجز "+d.code
 		}
-		var dues []due
-		for rows.Next() {
-			var d due
-			if err := rows.Scan(&d.id, &d.code, &d.over); err != nil {
-				rows.Close()
-				return err
-			}
-			dues = append(dues, d)
-		}
-		rows.Close()
-		if len(dues) == 0 {
-			return nil
-		}
-		coords, err := holders(ctx, tx, ActCoordinate, day)
-		if err != nil {
-			return err
-		}
-		heads, err := headsOf(ctx, tx, coords, day)
-		if err != nil {
-			return err
-		}
-		for _, d := range dues {
-			kind, to, title := "sla_warn", coords, "قرب وقت الالتزام بحجز "+d.code
-			if d.over {
-				kind, to, title = "sla_over", heads, "فات وقت الالتزام بحجز "+d.code
-			}
+		sent := false
+		err := s.tx(ctx, func(tx *sql.Tx) error {
 			var seen bool
-			if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM booking_events WHERE booking_id = $1 AND kind = $2)`, d.id, kind).Scan(&seen); err != nil {
+			if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM booking_events WHERE booking_id = $1 AND kind = $2)
+				FROM bookings WHERE id = $1 FOR UPDATE`, d.id, kind).Scan(&seen); err != nil || seen {
 				return err
-			}
-			if seen {
-				continue
 			}
 			if err := event(ctx, tx, d.id, kind, "", "", nil, "", ""); err != nil {
 				return err
 			}
-			if err := notify(ctx, tx, to, d.id, title, kind+":"+d.id, d.over); err != nil {
-				return err
-			}
-			if d.over {
-				res.Overdue++
-			} else {
-				res.Warned++
-			}
+			sent = true
+			return notify(ctx, tx, to, d.id, title, kind+":"+d.id, d.over)
+		})
+		switch {
+		case err != nil:
+			errs = append(errs, fmt.Errorf("تنبيه %s: %w", d.code, err))
+		case sent && d.over:
+			res.Overdue++
+		case sent:
+			res.Warned++
 		}
-		return nil
-	})
-	return res, err
+	}
+	return res, errors.Join(errs...)
 }

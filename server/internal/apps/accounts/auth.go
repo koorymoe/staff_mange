@@ -89,3 +89,55 @@ func (l *limiter) allow(key string, now time.Time) bool {
 	l.hits[key] = append(keep, now)
 	return true
 }
+
+// loginGuard يعد المحاولات لكل مفتاح (اسم المستخدم + العنوان) بالذاكرة — يكفي لسيرفر واحد.
+// المحاولة تنحسب **قبل** فحص كلمة السر: المتزامنة ما تعبر الحد.
+type loginGuard struct {
+	mu sync.Mutex
+	m  map[string]*loginTries
+}
+
+type loginTries struct {
+	n            int
+	first, until time.Time
+}
+
+// begin يحجز محاولة. allowed=false: المفتاح مقفول. lockedNow: هالمحاولة كمّلت الحد (لو طلعت غلط = مقفول).
+func (g *loginGuard) begin(key string, now time.Time) (allowed, lockedNow bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.m == nil {
+		g.m = map[string]*loginTries{}
+	}
+	if len(g.m) > 10000 { // القديمة تنشال حتى الخريطة ما تكبر للأبد
+		for k, t := range g.m {
+			if !t.until.After(now) && now.Sub(t.first) >= lockFor {
+				delete(g.m, k)
+			}
+		}
+	}
+	t := g.m[key]
+	if t == nil {
+		t = &loginTries{}
+		g.m[key] = t
+	}
+	if t.until.After(now) {
+		return false, false
+	}
+	if t.n == 0 || now.Sub(t.first) >= lockFor {
+		t.n, t.first = 0, now
+	}
+	t.n++
+	if t.n >= maxFailed {
+		t.n, t.until = 0, now.Add(lockFor)
+		return true, true
+	}
+	return true, false
+}
+
+// clear بعد دخول صحيح: المفتاح يرجع نظيف.
+func (g *loginGuard) clear(key string) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	delete(g.m, key)
+}

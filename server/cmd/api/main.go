@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -216,6 +217,10 @@ func main() {
 	if err := db.Migrate(conn); err != nil {
 		log.Fatal("⛔ الترحيلات: ", err)
 	}
+	// مراجعة الهجوم C37: X-Real-IP ينصدّق بس من البروكسي المسجّل (مثلاً Caddy على نفس الجهاز: 127.0.0.1)
+	if err := audit.SetTrustedProxies(os.Getenv("TRUSTED_PROXIES")); err != nil {
+		log.Fatal("⛔ ", err)
+	}
 	app := build(conn, cfg.FilesDir)
 	rt := core.NewRouter(app.Engine, audit.Recorder{DB: conn})
 	mount(rt, app)
@@ -231,59 +236,77 @@ func main() {
 	// الشغل الدوري: المتأخر عن مهلته ينبلغ (الجودة ٦.٥)
 	go func() {
 		for range time.Tick(10 * time.Minute) {
-			if n, err := app.Quality.Sweep(context.Background()); err != nil {
-				log.Printf("quality: sweep: %v", err)
-			} else if n > 0 {
-				log.Printf("quality: %d مهلة متأخرة انبلغت", n)
-			}
+			sweep("quality.Sweep", func(ctx context.Context) {
+				if n, err := app.Quality.Sweep(ctx); err != nil {
+					log.Printf("quality: sweep: %v", err)
+				} else if n > 0 {
+					log.Printf("quality: %d مهلة متأخرة انبلغت", n)
+				}
+			})
 			// طلبات للمدير (REQUESTS ٢.٣): بلا رد 48 ساعة ← تذكير
-			if n, err := app.Requests.Sweep(context.Background()); err != nil {
-				log.Printf("requests: sweep: %v", err)
-			} else if n > 0 {
-				log.Printf("requests: ذكّرت بـ%d طلب", n)
-			}
+			sweep("requests.Sweep", func(ctx context.Context) {
+				if n, err := app.Requests.Sweep(ctx); err != nil {
+					log.Printf("requests: sweep: %v", err)
+				} else if n > 0 {
+					log.Printf("requests: ذكّرت بـ%d طلب", n)
+				}
+			})
 			// عقود الموظفين (EMPLOYMENT ٣): تنتهي خلال شهر، وأسبوعياً اللي بلا عقد
-			if a, b, err := app.Employment.Sweep(context.Background()); err != nil {
-				log.Printf("employment: sweep: %v", err)
-			} else if a > 0 {
-				log.Printf("employment: %d عقد ينتهي قريب، %d بلا عقد", a, b)
-			}
+			sweep("employment.Sweep", func(ctx context.Context) {
+				if a, b, err := app.Employment.Sweep(ctx); err != nil {
+					log.Printf("employment: sweep: %v", err)
+				} else if a > 0 {
+					log.Printf("employment: %d عقد ينتهي قريب، %d بلا عقد", a, b)
+				}
+			})
 			// عندي فكرة (IDEAS ٢.٢): بلا رد 48 ساعة ← المالك
-			if n, err := app.Ideas.Escalate(context.Background()); err != nil {
-				log.Printf("ideas: escalate: %v", err)
-			} else if n > 0 {
-				log.Printf("ideas: %d فكرة صعدت للمالك", n)
-			}
+			sweep("ideas.Escalate", func(ctx context.Context) {
+				if n, err := app.Ideas.Escalate(ctx); err != nil {
+					log.Printf("ideas: escalate: %v", err)
+				} else if n > 0 {
+					log.Printf("ideas: %d فكرة صعدت للمالك", n)
+				}
+			})
 			// الماتشينغ (TRAINING ١.١): تقييم الليدر السيئ ← تدريب إلزامي، والمتأخر ينبلغ
-			if a, b, err := app.Training.Sweep(context.Background()); err != nil {
-				log.Printf("training: sweep: %v", err)
-			} else if a+b > 0 {
-				log.Printf("training: %d تدريب إلزامي جديد، %d متأخر", a, b)
-			}
+			sweep("training.Sweep", func(ctx context.Context) {
+				if a, b, err := app.Training.Sweep(ctx); err != nil {
+					log.Printf("training: sweep: %v", err)
+				} else if a+b > 0 {
+					log.Printf("training: %d تدريب إلزامي جديد، %d متأخر", a, b)
+				}
+			})
 			// صيت التصاميم (DESIGN-WORK ٢.٥): فات الموعد وما انرسل
-			if n, err := app.Design.Sweep(context.Background()); err != nil {
-				log.Printf("design: sweep: %v", err)
-			} else if n > 0 {
-				log.Printf("design: %d تخصص فات موعده", n)
-			}
+			sweep("design.Sweep", func(ctx context.Context) {
+				if n, err := app.Design.Sweep(ctx); err != nil {
+					log.Printf("design: sweep: %v", err)
+				} else if n > 0 {
+					log.Printf("design: %d تخصص فات موعده", n)
+				}
+			})
 			// الطاقة الشمسية (SOLAR ٢.٢): استفسار بلا تقني 24 ساعة
-			if n, err := app.Solar.Sweep(context.Background()); err != nil {
-				log.Printf("solar: sweep: %v", err)
-			} else if n > 0 {
-				log.Printf("solar: %d استفسار متأخر انبلغ", n)
-			}
+			sweep("solar.Sweep", func(ctx context.Context) {
+				if n, err := app.Solar.Sweep(ctx); err != nil {
+					log.Printf("solar: sweep: %v", err)
+				} else if n > 0 {
+					log.Printf("solar: %d استفسار متأخر انبلغ", n)
+				}
+			})
 			// الـGPS (٤.٤): المنتهي المستحق اتصاله، والشريحة اللي تحتاج حرق
-			if r, err := app.GPS.Sweep(context.Background()); err != nil {
-				log.Printf("gps: sweep: %v", err)
-			} else if r.CallDue+r.BurnDue > 0 {
-				log.Printf("gps: %d مستحق اتصال، %d شريحة تحتاج حرق", r.CallDue, r.BurnDue)
-			}
+			sweep("gps.Sweep", func(ctx context.Context) {
+				if r, err := app.GPS.Sweep(ctx); err != nil {
+					log.Printf("gps: sweep: %v", err)
+				} else if r.CallDue+r.BurnDue > 0 {
+					log.Printf("gps: %d مستحق اتصال، %d شريحة تحتاج حرق", r.CallDue, r.BurnDue)
+				}
+			})
 			// السيارات (٤.١، ١.٣، ٥.٧): الورق والصيانة، وغير المقيّم من الساعة 2
-			if r, err := app.Fleet.Sweep(context.Background()); err != nil {
-				log.Printf("fleet: sweep: %v", err)
-			} else if r.Alerts+r.Unrated > 0 {
-				log.Printf("fleet: %d تنبيه، %d سيارة ما انقيّمت", r.Alerts, r.Unrated)
-			}
+			sweep("fleet.Sweep", func(ctx context.Context) {
+				if r, err := app.Fleet.Sweep(ctx); err != nil {
+					log.Printf("fleet: sweep: %v", err)
+				} else if r.Alerts+r.Unrated > 0 {
+					log.Printf("fleet: %d تنبيه، %d سيارة ما انقيّمت", r.Alerts, r.Unrated)
+				}
+			})
 		}
 	}()
 
@@ -291,64 +314,84 @@ func main() {
 	go func() {
 		for range time.Tick(10 * time.Minute) {
 			// عقود الصيانة (MAINTENANCE ٢): قبل الموعد بأسبوع ينفتح حجز الزيارة
-			if r, err := app.Contracts.Sweep(context.Background()); err != nil {
-				log.Printf("contracts: sweep: %v", err)
-			} else if r.Booked+r.Failed > 0 {
-				log.Printf("contracts: انفتح %d حجز زيارة · ما انفتح %d", r.Booked, r.Failed)
-			}
-			if r, err := app.Bookings.Sweep(context.Background()); err != nil {
-				log.Printf("bookings: sweep: %v", err)
-			} else if r.Warned+r.Overdue+r.Archived > 0 {
-				log.Printf("bookings: قرب %d · فات %d · انأرشف %d", r.Warned, r.Overdue, r.Archived)
-			}
+			sweep("contracts.Sweep", func(ctx context.Context) {
+				if r, err := app.Contracts.Sweep(ctx); err != nil {
+					log.Printf("contracts: sweep: %v", err)
+				} else if r.Booked+r.Failed > 0 {
+					log.Printf("contracts: انفتح %d حجز زيارة · ما انفتح %d", r.Booked, r.Failed)
+				}
+			})
+			sweep("bookings.Sweep", func(ctx context.Context) {
+				if r, err := app.Bookings.Sweep(ctx); err != nil {
+					log.Printf("bookings: sweep: %v", err)
+				} else if r.Warned+r.Overdue+r.Archived > 0 {
+					log.Printf("bookings: قرب %d · فات %d · انأرشف %d", r.Warned, r.Overdue, r.Archived)
+				}
+			})
 			// المخازن (٤.١): ملخص يومي بعد 11 الصبح، مرة باليوم
-			if _, sent, err := app.Tools.DailySummary(context.Background()); err != nil {
-				log.Printf("tools: summary: %v", err)
-			} else if sent {
-				log.Printf("tools: انرسل ملخص المخازن")
-			}
+			sweep("tools.DailySummary", func(ctx context.Context) {
+				if _, sent, err := app.Tools.DailySummary(ctx); err != nil {
+					log.Printf("tools: summary: %v", err)
+				} else if sent {
+					log.Printf("tools: انرسل ملخص المخازن")
+				}
+			})
 			// عروض الأسعار (٣.٣): تنبيه قبل يومين، وبعد الصلاحية «منتهي»
-			if w, x, err := app.Quotes.Sweep(context.Background()); err != nil {
-				log.Printf("quotations: sweep: %v", err)
-			} else if w+x > 0 {
-				log.Printf("quotations: تنبيه %d · انتهى %d", w, x)
-			}
+			sweep("quotes.Sweep", func(ctx context.Context) {
+				if w, x, err := app.Quotes.Sweep(ctx); err != nil {
+					log.Printf("quotations: sweep: %v", err)
+				} else if w+x > 0 {
+					log.Printf("quotations: تنبيه %d · انتهى %d", w, x)
+				}
+			})
 			// المشاريع (٤.٣): العرض بلا قبول أو العقد بلا توقيع بعد الحد
-			if n, err := app.Projects.Sweep(context.Background()); err != nil {
-				log.Printf("projects: sweep: %v", err)
-			} else if n > 0 {
-				log.Printf("projects: تنبيه العرض/العقد %d", n)
-			}
+			sweep("projects.Sweep", func(ctx context.Context) {
+				if n, err := app.Projects.Sweep(ctx); err != nil {
+					log.Printf("projects: sweep: %v", err)
+				} else if n > 0 {
+					log.Printf("projects: تنبيه العرض/العقد %d", n)
+				}
+			})
 			// الأموال (٢.٢): الآجل المتأخر
-			if n, err := app.Finance.Sweep(context.Background()); err != nil {
-				log.Printf("finance: sweep: %v", err)
-			} else if n > 0 {
-				log.Printf("finance: آجل متأخر %d", n)
-			}
+			sweep("finance.Sweep", func(ctx context.Context) {
+				if n, err := app.Finance.Sweep(ctx); err != nil {
+					log.Printf("finance: sweep: %v", err)
+				} else if n > 0 {
+					log.Printf("finance: آجل متأخر %d", n)
+				}
+			})
 			// التقييم (٥.٨): تذكير يومي بالسلبي والمشاكل اللي تنتظر التأكيد
-			if n, err := app.Eval.Sweep(context.Background()); err != nil {
-				log.Printf("evaluation: sweep: %v", err)
-			} else if n > 0 {
-				log.Printf("evaluation: تذكير تأكيد %d", n)
-			}
+			sweep("eval.Sweep", func(ctx context.Context) {
+				if n, err := app.Eval.Sweep(ctx); err != nil {
+					log.Printf("evaluation: sweep: %v", err)
+				} else if n > 0 {
+					log.Printf("evaluation: تذكير تأكيد %d", n)
+				}
+			})
 			// التقييم (٠.٦): الشهر اللي فات ينفتح للاعتراض، وبعد المهلة ينقفل
-			if op, lk, err := app.Eval.MonthSweep(context.Background()); err != nil {
-				log.Printf("evaluation: month: %v", err)
-			} else if op || lk {
-				log.Printf("evaluation: شهر — انفتح %v انقفل %v", op, lk)
-			}
+			sweep("eval.MonthSweep", func(ctx context.Context) {
+				if op, lk, err := app.Eval.MonthSweep(ctx); err != nil {
+					log.Printf("evaluation: month: %v", err)
+				} else if op || lk {
+					log.Printf("evaluation: شهر — انفتح %v انقفل %v", op, lk)
+				}
+			})
 			// الرواتب (٧.٣): مسودة كشف الشهر اللي فات بعد سكّة ساعات البيت
-			if made, err := app.Payroll.Sweep(context.Background()); err != nil {
-				log.Printf("payroll: sweep: %v", err)
-			} else if made {
-				log.Printf("payroll: انسحبت مسودة كشف")
-			}
+			sweep("payroll.Sweep", func(ctx context.Context) {
+				if made, err := app.Payroll.Sweep(ctx); err != nil {
+					log.Printf("payroll: sweep: %v", err)
+				} else if made {
+					log.Printf("payroll: انسحبت مسودة كشف")
+				}
+			})
 			// المشاريع (٦): الواكف والمهلة اللي فاتت
-			if st, ms, err := app.Projects.StallSweep(context.Background()); err != nil {
-				log.Printf("projects: stall sweep: %v", err)
-			} else if st+ms > 0 {
-				log.Printf("projects: واكف %d · مهلة فاتت %d", st, ms)
-			}
+			sweep("projects.StallSweep", func(ctx context.Context) {
+				if st, ms, err := app.Projects.StallSweep(ctx); err != nil {
+					log.Printf("projects: stall sweep: %v", err)
+				} else if st+ms > 0 {
+					log.Printf("projects: واكف %d · مهلة فاتت %d", st, ms)
+				}
+			})
 		}
 	}()
 
@@ -362,14 +405,31 @@ func main() {
 	log.Fatal(srv.ListenAndServe())
 }
 
+// sweep يشغّل شغل دوري واحد بمعزل (مراجعة الهجوم L20): مهلة لكل واحد، وأي panic يتسجل —
+// ما يوقف السيرفر ولا الشغل اللي بعده.
+func sweep(name string, fn func(ctx context.Context)) {
+	ctx, cancel := context.WithTimeout(context.Background(), sweepLimit)
+	defer cancel()
+	defer func() {
+		if p := recover(); p != nil {
+			log.Printf("%s: وقع (panic): %v\n%s", name, p, debug.Stack())
+		}
+	}()
+	fn(ctx)
+}
+
+var sweepLimit = 2 * time.Minute
+
 // withWeb: /api/ للـAPI، والباقي ملفات web/dist — والمسار اللي مو ملف يرجع index.html (روابط الصفحات).
 func withWeb(api http.Handler, dir string) http.Handler {
 	files := http.FileServer(http.Dir(dir))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			api.ServeHTTP(w, r)
 			return
 		}
+		webHeaders(w, r)
 		p := filepath.Join(dir, filepath.Clean("/"+r.URL.Path))
 		if st, err := os.Stat(p); err != nil || st.IsDir() {
 			w.Header().Set("Cache-Control", "no-cache")
@@ -381,4 +441,19 @@ func withWeb(api http.Handler, dir string) http.Handler {
 		}
 		files.ServeHTTP(w, r)
 	})
+}
+
+// webCSP الواجهة من أصلنا بس، وما تنعرض داخل إطار موقع ثاني (clickjacking). الـstyle المضمّن لازم (React).
+const webCSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; " +
+	"font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+// webHeaders مراجعة الهجوم L5، L22: هيدرات الأمان على الواجهة وملفاتها.
+func webHeaders(w http.ResponseWriter, r *http.Request) {
+	h := w.Header()
+	h.Set("Content-Security-Policy", webCSP)
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("Referrer-Policy", "same-origin")
+	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
+		h.Set("Strict-Transport-Security", "max-age=31536000")
+	}
 }

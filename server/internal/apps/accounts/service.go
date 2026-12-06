@@ -21,8 +21,9 @@ import (
 
 // Service الطريق الوحيد للكتابة على الحسابات والجلسات.
 type Service struct {
-	DB  *sql.DB
-	Now func() time.Time
+	DB    *sql.DB
+	Now   func() time.Time
+	tries loginGuard // قفل المحاولات الغلط لكل (اسم + عنوان)
 }
 
 func New(db *sql.DB) *Service { return &Service{DB: db, Now: time.Now} }
@@ -40,7 +41,7 @@ type UserError = httpx.UserError
 
 var (
 	ErrBadLogin  = UserError{Msg: "اسم المستخدم أو كلمة السر غلط"}
-	ErrLocked    = UserError{Msg: "الحساب مقفول مؤقتاً بسبب محاولات غلط — حاول بعد ربع ساعة"}
+	ErrLocked    = UserError{Msg: "محاولات غلط كثيرة من هذا الجهاز — حاول بعد ربع ساعة"}
 	ErrNotFound  = UserError{Msg: "الحساب مو موجود"}
 	usernameRe   = regexp.MustCompile(`^[a-z0-9_.]{3,40}$`)
 	phoneRe      = regexp.MustCompile(`^07[0-9]{9}$`)
@@ -111,8 +112,14 @@ type LoginResult struct {
 
 // Login يدخل موظف أو زبون. الرسالة نفسها للحساب الغلط ولكلمة السر الغلط
 // (حتى ما ينعرف شنو الحسابات الموجودة)، وbcrypt يشتغل بالحالتين (نفس الوقت).
+// مراجعة الهجوم (C11، C25، C36): القفل لكل (اسم المستخدم + العنوان) — مو للحساب كله:
+// الغريب ما يگدر يقفل حساب غيره (ولا المالك) عن أجهزته، والاسم اللي مو موجود ينقفل بنفس الطريقة
+// (القفل ما يكشف شنو الحسابات الموجودة).
 func (s *Service) Login(ctx context.Context, username, password, ip, ua string) (*LoginResult, error) {
 	username = normUsername(username)
+	now := s.Now()
+	key := username + "|" + ip
+	allowed, lockedNow := s.tries.begin(key, now)
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -122,20 +129,23 @@ func (s *Service) Login(ctx context.Context, username, password, ip, ua string) 
 	var id, kind string
 	var hash sql.NullString
 	var active bool
-	var failed int
-	var locked sql.NullTime
-	err = tx.QueryRowContext(ctx, `SELECT id, kind, password_hash, active, failed_logins, locked_until
+	err = tx.QueryRowContext(ctx, `SELECT id, kind, password_hash, active
 		FROM accounts WHERE username = $1 AND kind IN ('staff','customer') FOR UPDATE`, username).
-		Scan(&id, &kind, &hash, &active, &failed, &locked)
+		Scan(&id, &kind, &hash, &active)
 	if errors.Is(err, sql.ErrNoRows) {
+		if !allowed {
+			return nil, ErrLocked
+		}
 		bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
+		if lockedNow {
+			return nil, ErrLocked
+		}
 		return nil, ErrBadLogin
 	}
 	if err != nil {
 		return nil, err
 	}
-	now := s.Now()
-	if locked.Valid && locked.Time.After(now) {
+	if !allowed {
 		// مراجعة 12-04 (ثانية): المحاولة وقت القفل تنسجل هم (تخمين متواصل يبين بالسجل)
 		if err := audit.Record(ctx, tx, audit.Entry{ActorKind: kind, ActorID: id, Action: ActLogin, TargetType: "account", TargetID: id, Outcome: "denied", Reason: "locked", IP: ip}); err != nil {
 			return nil, err
@@ -152,12 +162,7 @@ func (s *Service) Login(ctx context.Context, username, password, ip, ua string) 
 	}
 	pwOK := bcrypt.CompareHashAndPassword(ph, []byte(password)) == nil
 	if !active || !hash.Valid || !pwOK {
-		failed++
-		var lockUntil any
-		if failed >= maxFailed {
-			lockUntil, failed = now.Add(lockFor), 0
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE accounts SET failed_logins = $2, locked_until = $3 WHERE id = $1`, id, failed, lockUntil); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE accounts SET failed_logins = failed_logins + 1 WHERE id = $1`, id); err != nil {
 			return nil, err
 		}
 		reason := "bad_password"
@@ -170,11 +175,12 @@ func (s *Service) Login(ctx context.Context, username, password, ip, ua string) 
 		if err := tx.Commit(); err != nil {
 			return nil, err
 		}
-		if lockUntil != nil {
+		if lockedNow {
 			return nil, ErrLocked
 		}
 		return nil, ErrBadLogin
 	}
+	s.tries.clear(key)
 
 	token, err := newToken()
 	if err != nil {
