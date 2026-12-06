@@ -1,26 +1,41 @@
-// قواعد الحجوزات ٤.٣: مراحل الميدان والصور تنحفظ بالجهاز أول، وترتفع لما يرجع النت — بوقتها الحقيقي.
-// المراحل بـlocalStorage، والصور بـIndexedDB (حجمها كبير). السيرفر يقبل إعادة رفع نفس الضغطة بلا تكرار.
+// قواعد الحجوزات ٤.٣: مراحل الميدان والصور والتقرير تنحفظ بالجهاز أول، وترتفع لما يرجع النت — بوقتها الحقيقي.
+// الطابور بـlocalStorage (بترتيب الضغط)، وملفات الصور بـIndexedDB (حجمها كبير). السيرفر يقبل إعادة رفع نفس الضغطة بلا تكرار.
+// مراجعة الهجوم (12-06):
+// C6 — ينشال من الطابور بس اللي السيرفر رفضه رفض نهائي (400/404/409/413/415/422). ماكو نت، الجلسة خلصت (401)،
+//      السيرفر واگف (5xx)، ضغط (429)… = يبقى ويرتفع بعدين.
+// C13 — المراحل والصور والتقرير بطابور واحد بترتيب الضغط (الصور والتقرير قبل «إنجاز» اللي بعدهن).
+// C31 — كل حركة باسم حسابها: ترتفع بس بجلسة صاحبها، والخروج يوقف الرفع (تبقى لصاحبها لحد ما يرجع يدخل).
 import { ApiError, post, upload } from '../lib/api'
+import { STAGE_AR } from './bookingField'
 
-type StageItem = { kind: 'stage'; booking: string; body: Record<string, unknown> }
-type PhotoItem = { kind: 'photo'; id: number; booking: string; takenAt: string; name: string }
+type Base = { seq: number; account: string; booking: string }
+export type StageItem = Base & { kind: 'stage'; body: { stage: string; at: string } & Record<string, unknown> }
+export type ReportItem = Base & { kind: 'report'; body: Record<string, unknown> }
+export type PhotoItem = Base & { kind: 'photo'; blob: number; takenAt: string; name: string }
+export type Item = StageItem | ReportItem | PhotoItem
 
 const KEY = 'alamani-field-queue'
 const DB = 'alamani-field'
+export const CHANGED = 'alamani:field-queue' // ينطلق ويا كل تغيير بالطابور
 
-function readStages(): StageItem[] {
+// الحركة بلا حساب (من نسخة قديمة) ما تنعرف لمن — ما ترتفع لأحد
+const valid = (x: Partial<Item>): x is Item => !!x && typeof x.account === 'string' && typeof x.seq === 'number' && typeof x.booking === 'string'
+
+function readAll(): Item[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]') as StageItem[]
+    const q = JSON.parse(localStorage.getItem(KEY) ?? '[]') as Partial<Item>[]
+    return Array.isArray(q) ? q.filter(valid) : []
   } catch {
     return []
   }
 }
-function writeStages(q: StageItem[]) {
+function writeAll(q: Item[]) {
   try {
     localStorage.setItem(KEY, JSON.stringify(q))
   } catch {
-    /* المساحة خلصت — الضغطة تبقى بالذاكرة لحد ما ترتفع */
+    /* المساحة خلصت */
   }
+  window.dispatchEvent(new Event(CHANGED))
 }
 
 function idb(): Promise<IDBDatabase> {
@@ -40,48 +55,119 @@ async function photoStore<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) =
   })
 }
 
-export function queueStage(booking: string, body: Record<string, unknown>) {
-  writeStages([...readStages(), { kind: 'stage', booking, body }])
+function add(it: Omit<StageItem, 'seq'> | Omit<ReportItem, 'seq'> | Omit<PhotoItem, 'seq'>): number {
+  const q = readAll()
+  const seq = Math.max(Date.now(), ...q.map((x) => x.seq + 1)) // بترتيب الضغط دائماً
+  writeAll([...q, { ...it, seq } as Item])
+  return seq
 }
 
-export async function queuePhoto(booking: string, file: File, takenAt: string) {
-  await photoStore('readwrite', (s) => s.add({ booking, takenAt, name: file.name, blob: file }))
+export function queueStage(account: string, booking: string, body: StageItem['body']): number {
+  return add({ kind: 'stage', account, booking, body })
 }
 
-export async function pending(booking: string): Promise<number> {
-  const photos = await photoStore<PhotoItem[]>('readonly', (s) => s.getAll() as IDBRequest<PhotoItem[]>).catch(() => [] as PhotoItem[])
-  return readStages().filter((x) => x.booking === booking).length + photos.filter((p) => p.booking === booking).length
+export function queueReport(account: string, booking: string, body: Record<string, unknown>): number {
+  return add({ kind: 'report', account, booking, body })
 }
 
-const offline = (e: unknown) => !(e instanceof ApiError) // fetch فشل = ماكو نت؛ ApiError = السيرفر رفض
+export async function queuePhoto(account: string, booking: string, file: File, takenAt: string): Promise<number> {
+  const blob = (await photoStore('readwrite', (s) => s.add({ blob: file }))) as number
+  return add({ kind: 'photo', account, booking, blob, takenAt, name: file.name })
+}
 
-// flush يرفع اللي بالطابور بالترتيب. يرجع رسائل الرفض (السيرفر رفض = ينشال من الطابور ويطلع للفني).
-export async function flush(): Promise<string[]> {
-  const errors: string[] = []
-  let q = readStages()
-  while (q.length) {
-    const it = q[0]
+// queued حركات هالحساب بهالحجز (أو كلها) اللي بعدها بالجهاز — بالترتيب.
+export function queued(account: string, booking?: string): Item[] {
+  return readAll().filter((x) => x.account === account && (booking === undefined || x.booking === booking)).sort((a, b) => a.seq - b.seq)
+}
+
+export function isQueued(seq: number): boolean {
+  return readAll().some((x) => x.seq === seq)
+}
+
+// رفض نهائي من السيرفر (القاعدة ما تقبلها) — غيره (نت، جلسة، سيرفر واگف) الحركة تبقى
+const FINAL = [400, 404, 409, 413, 415, 422]
+export const refused = (e: unknown) => e instanceof ApiError && FINAL.includes(e.status)
+
+const what = (it: Item) => (it.kind === 'stage' ? '«' + (STAGE_AR[it.body.stage] ?? it.body.stage) + '»' : it.kind === 'report' ? 'التقرير' : 'الصورة')
+
+class Gone extends ApiError {} // ملف الصورة انمسح من الجهاز — ما ينرفع أبد
+
+async function send(it: Item) {
+  const base = '/me/bookings/' + it.booking
+  if (it.kind === 'stage') return post(base + '/stages', it.body)
+  if (it.kind === 'report') return post(base + '/report', it.body)
+  const row = await photoStore<{ blob: Blob } | undefined>('readonly', (s) => s.get(it.blob) as IDBRequest<{ blob: Blob } | undefined>)
+  if (!row) throw new Gone(400, 'ملف الصورة انمسح من الجهاز')
+  const fd = new FormData()
+  fd.append('photo', row.blob, it.name)
+  fd.append('takenAt', it.takenAt)
+  return upload(base + '/photos', fd)
+}
+
+function drop(it: Item) {
+  writeAll(readAll().filter((x) => x.seq !== it.seq))
+  if (it.kind === 'photo') photoStore('readwrite', (s) => s.delete(it.blob)).catch(() => undefined)
+}
+
+let epoch = 0 // يزيد بالخروج — الرفع الشغال يوقف قبل الحركة الجاية
+let running: Promise<FlushResult> | null = null
+let runningFor = ''
+let again = false
+
+export type FlushResult = { errors: string[]; sent: number }
+
+// drain يرفع حركات الحساب وحدة وحدة بالترتيب. يرجع false إذا وگف (ماكو نت، جلسة، سيرفر، خروج).
+async function drain(account: string, mine: number, r: FlushResult): Promise<boolean> {
+  for (;;) {
+    if (epoch !== mine) return false
+    const it = queued(account)[0]
+    if (!it) return true
     try {
-      await post('/me/bookings/' + it.booking + '/stages', it.body)
+      await send(it)
+      r.sent++
     } catch (e) {
-      if (offline(e)) return errors
-      errors.push((e as Error).message)
+      if (!refused(e)) return false // تبقى — ترتفع بالمحاولة الجاية
+      r.errors.push(what(it) + ' ما انقبلت: ' + (e as Error).message)
     }
-    q = q.slice(1)
-    writeStages(q)
+    drop(it)
   }
-  const photos = await photoStore<(PhotoItem & { blob: Blob })[]>('readonly', (s) => s.getAll() as IDBRequest<(PhotoItem & { blob: Blob })[]>).catch(() => [])
-  for (const p of photos) {
-    const fd = new FormData()
-    fd.append('photo', p.blob, p.name)
-    fd.append('takenAt', p.takenAt)
-    try {
-      await upload('/me/bookings/' + p.booking + '/photos', fd)
-    } catch (e) {
-      if (offline(e)) return errors // ماكو نت — تبقى
-      errors.push((e as Error).message)
+}
+
+// flush يرفع اللي بالطابور لهالحساب بس. مرة وحدة بنفس الوقت (والتبويبات الثانية تنتظر بقفل المتصفح) — حتى الصورة ما تنرفع مرتين.
+export function flush(account: string): Promise<FlushResult> {
+  if (running) {
+    if (runningFor === account) {
+      again = true
+      return running
     }
-    await photoStore('readwrite', (s) => s.delete(p.id))
+    return running.then(() => flush(account))
   }
-  return errors
+  const mine = epoch
+  const r: FlushResult = { errors: [], sent: 0 }
+  const work = async () => {
+    do {
+      again = false
+    } while ((await drain(account, mine, r)) && again)
+    return r
+  }
+  runningFor = account
+  running = (navigator.locks ? navigator.locks.request('alamani-field-flush', work) : work()).finally(() => {
+    running = null
+  })
+  return running
+}
+
+// ═══ آخر نسخة انحملت (C13): بلا نت الشاشة تبقى على آخر بيانات — باسم الحساب ═══
+const views = new Map<string, unknown>()
+
+export function keep<T>(account: string, key: string, data: T | undefined): T | undefined {
+  const k = account + '|' + key
+  if (data !== undefined) views.set(k, data)
+  return data ?? (views.get(k) as T | undefined)
+}
+
+// stopFieldQueue بالخروج (أو انتهاء الجلسة): الرفع يوقف، والنسخ المحفوظة تنمسح. الحركات تبقى لصاحبها.
+export function stopFieldQueue() {
+  epoch++
+  views.clear()
 }

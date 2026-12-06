@@ -271,6 +271,17 @@ func (s *Service) Photo(ctx context.Context, by core.Actor, id, name, takenAt st
 		if st != "in_progress" {
 			return uerr{Msg: "الصور بعد «بدء» وقبل «إنجاز»"}
 		}
+		// مراجعة الهجوم L38: صورة «بعد الشغل» ما تسبق بداية الجولة — «بدء» (وقت الجهاز نفسه)، وبعد إعادة الفتح وقتها (ساعة السيرفر، بسماحية 5 دقايق)
+		var since time.Time
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(
+			(SELECT at FROM booking_stages WHERE booking_id::text = $1 AND round = $2 AND stage = 'started'),
+			(SELECT max(at) - interval '5 minutes' FROM booking_events WHERE booking_id::text = $1 AND kind = 'status' AND to_status = 'in_progress'),
+			(SELECT created_at FROM bookings WHERE id::text = $1))`, id, round).Scan(&since); err != nil {
+			return err
+		}
+		if t.Before(since) {
+			return uerr{Msg: "وقت التصوير قبل بداية الشغل — ساعة الجهاز غلط"}
+		}
 		ref, err := s.Files.Save(ctx, tx, by, files.Upload{App: "bookings", Purpose: "after_photo", Action: ActField, Name: name, Body: body, Kinds: files.Images})
 		if err != nil {
 			return err
@@ -439,20 +450,30 @@ func (s *Service) SetLocation(ctx context.Context, by core.Actor, id string, in 
 
 // ═══ القراءة للفني والتفاصيل ═══
 
+// LateUploadAfter (مراجعة الهجوم L38) فرق وقت الجهاز عن وصوله للسيرفر أكثر من هذا = «رفع متأخر» يبين للمكتب والمحاسب.
+// بلا نت مسموح (٤.٣) — بس لازم يبين، حتى الوقت المرجوع لورا ما يمر بلا أثر.
+const LateUploadAfter = 30 * time.Minute
+
 type StageRow struct {
-	Round    int       `json:"round"`
-	Stage    string    `json:"stage"`
-	At       time.Time `json:"at"`
-	Distance *int      `json:"distance"`
-	Origin   *string   `json:"origin"`
-	By       string    `json:"by"`
+	Round      int       `json:"round"`
+	Stage      string    `json:"stage"`
+	At         time.Time `json:"at"`
+	ReceivedAt time.Time `json:"receivedAt"` // وصولها للسيرفر
+	LateUpload bool      `json:"lateUpload"`
+	Distance   *int      `json:"distance"`
+	Origin     *string   `json:"origin"`
+	By         string    `json:"by"`
 }
 
 type Photo struct {
-	ID      string    `json:"id"` // رقم الملف
-	Round   int       `json:"round"`
-	TakenAt time.Time `json:"takenAt"`
+	ID         string    `json:"id"` // رقم الملف
+	Round      int       `json:"round"`
+	TakenAt    time.Time `json:"takenAt"`
+	ReceivedAt time.Time `json:"receivedAt"`
+	LateUpload bool      `json:"lateUpload"`
 }
+
+func lateUpload(at, received time.Time) bool { return received.Sub(at) > LateUploadAfter }
 
 type Report struct {
 	Round            int       `json:"round"`
@@ -548,30 +569,32 @@ func (s *Service) field(ctx context.Context, id string) (Field, error) {
 	if f.MinPhotos, err = minPhotos(ctx, tx, id); err != nil {
 		return f, err
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT s.round, s.stage, s.at, s.distance_m, s.origin, a.display_name FROM booking_stages s JOIN accounts a ON a.id = s.by_id
+	rows, err := tx.QueryContext(ctx, `SELECT s.round, s.stage, s.at, s.received_at, s.distance_m, s.origin, a.display_name FROM booking_stages s JOIN accounts a ON a.id = s.by_id
 		WHERE s.booking_id::text = $1 ORDER BY s.id`, id)
 	if err != nil {
 		return f, err
 	}
 	for rows.Next() {
 		var r StageRow
-		if err := rows.Scan(&r.Round, &r.Stage, &r.At, &r.Distance, &r.Origin, &r.By); err != nil {
+		if err := rows.Scan(&r.Round, &r.Stage, &r.At, &r.ReceivedAt, &r.Distance, &r.Origin, &r.By); err != nil {
 			rows.Close()
 			return f, err
 		}
+		r.LateUpload = lateUpload(r.At, r.ReceivedAt)
 		f.Stages = append(f.Stages, r)
 	}
 	rows.Close()
-	rows, err = tx.QueryContext(ctx, `SELECT file_id, round, taken_at FROM booking_photos WHERE booking_id::text = $1 ORDER BY id`, id)
+	rows, err = tx.QueryContext(ctx, `SELECT file_id, round, taken_at, at FROM booking_photos WHERE booking_id::text = $1 ORDER BY id`, id)
 	if err != nil {
 		return f, err
 	}
 	for rows.Next() {
 		var p Photo
-		if err := rows.Scan(&p.ID, &p.Round, &p.TakenAt); err != nil {
+		if err := rows.Scan(&p.ID, &p.Round, &p.TakenAt, &p.ReceivedAt); err != nil {
 			rows.Close()
 			return f, err
 		}
+		p.LateUpload = lateUpload(p.TakenAt, p.ReceivedAt)
 		f.Photos = append(f.Photos, p)
 	}
 	rows.Close()

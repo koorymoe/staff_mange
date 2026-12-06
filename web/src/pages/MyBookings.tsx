@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, post, errMsg } from '../lib/api'
+import { api, ApiError } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
 import { ErrorBox, Field, Loading, PageHead, today } from '../ui/kit'
 import { toast } from '../ui/toast'
 import { FieldView, ORIGIN_AR, STAGE_AR, STAGES, type FieldInfo } from '../ui/bookingField'
-import { flush, pending, queuePhoto, queueStage } from '../ui/fieldQueue'
+import { CHANGED, flush, isQueued, keep, queued, queuePhoto, queueReport, queueStage, type Item } from '../ui/fieldQueue'
 
 type Booking = {
   id: string; code: string; customer: string; phone: string; address: string; status: string; appointment: string | null; shift: string | null; start: string | null; duration: number | null
@@ -25,20 +25,44 @@ function here(): Promise<{ lat?: number; lng?: number; accuracy?: number }> {
   })
 }
 
+// C13: فشل الاتصال نفسه (مو رد السيرفر) = رسالة عربية بدل «Failed to fetch»
+const OFFLINE = 'ماكو اتصال بالسيرفر — تأكد من النت'
+const net = <T,>(p: Promise<T>) => p.catch((e: unknown) => {
+  throw e instanceof ApiError ? e : new Error(OFFLINE)
+})
+const nowISO = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z')
+
+// localNext (C13) المرحلة الجاية بعد اللي بالجهاز — نفس حساب السيرفر: بالترتيب، وبعد إعادة الفتح «إنجاز» بس.
+function localNext(next: string, round: number, staged: string[]): string {
+  let n = next
+  for (const st of staged) {
+    if (st !== n) continue
+    n = round > 1 ? '' : (STAGES[STAGES.indexOf(st as (typeof STAGES)[number]) + 1] ?? '')
+  }
+  return n
+}
+
 // «حجوزاتي» للكادر (قواعد الحجوزات ٤، ٨.٢): الليدر يضغط المراحل بالترتيب، يصوّر، ويكتب التقرير — حتى بلا نت.
 export default function MyBookings() {
-  const list = useLoad(() => api<Booking[]>('/me/bookings'), [])
+  const me = useSession().me.id
+  const [ver, setVer] = useState(0)
+  const list = useLoad(() => net(api<Booking[]>('/me/bookings')), [ver])
+  const rows = keep(me, 'list', list.data) // C13: بلا نت تبقى آخر نسخة
   const [open, setOpen] = useState<string | null>(null)
+  const reload = useCallback(() => setVer((v) => v + 1), [])
   const sync = useCallback(async () => {
-    const errs = await flush()
-    errs.forEach((m) => toast(m, true))
-  }, [])
+    const r = await flush(me)
+    r.errors.forEach((m) => toast(m, true))
+    if (r.sent || r.errors.length) reload()
+  }, [me, reload])
   useEffect(() => {
-    sync()
+    const first = window.setTimeout(sync, 0)
     window.addEventListener('online', sync)
-    return () => window.removeEventListener('online', sync)
-  }, [sync])
-  const all = list.data ?? []
+    // C6: السيرفر چان واگف (مو النت) — محاولة كل دقيقة لحد ما يخلص الطابور
+    const t = window.setInterval(() => { if (queued(me).length) sync() }, 60000)
+    return () => { window.clearTimeout(first); window.removeEventListener('online', sync); window.clearInterval(t) }
+  }, [sync, me])
+  const all = rows ?? []
   const day = today()
   // لون خط البطاقة = حالتها (تنعرف من نظرة): بالشغل أزرق، منجز أخضر، مسكّر رمادي
   const tone = (st: string) => (st === 'in_progress' ? 'is-info' : st === 'done' ? 'is-ok' : st === 'closed' ? 'is-muted' : 'is-info')
@@ -46,7 +70,7 @@ export default function MyBookings() {
   return (
     <>
       <PageHead title="حجوزاتي" sub="الحجوزات اللي إنت بكادرها. الليدر يسجّل المراحل — تنحفظ بالجهاز إذا ماكو نت وترتفع وحدها." />
-      {list.data && all.length > 0 && (
+      {rows && all.length > 0 && (
         <div className="stats">
           <div className="stat primary"><b>{all.filter((b) => b.appointment === day).length}</b><span>اليوم</span></div>
           <div className="stat"><b>{all.filter((b) => b.status === 'in_progress').length}</b><span>بالشغل هسه</span></div>
@@ -54,8 +78,8 @@ export default function MyBookings() {
         </div>
       )}
       <RouteOfDay />
-      <ErrorBox error={list.error} />
-      {!list.data ? <Loading /> : all.length === 0 ? <div className="card empty">ماكو حجوزات إلك هسه</div> : (
+      {list.error && rows ? <div className="alert warn">{OFFLINE} — هاي آخر نسخة انحملت، وضغطاتك تنحفظ بالجهاز</div> : <ErrorBox error={list.error} />}
+      {!rows ? (list.error ? null : <Loading />) : all.length === 0 ? <div className="card empty">ماكو حجوزات إلك هسه</div> : (
         <div className="stack">{all.map((b) => (
           <div key={b.id} className={'card ' + tone(b.status)}>
             <button className="booking-head" onClick={() => setOpen(open === b.id ? null : b.id)} aria-expanded={open === b.id}>
@@ -67,7 +91,7 @@ export default function MyBookings() {
               <span className="meta">🕘 {b.appointment === day ? 'اليوم' : b.appointment} {b.start ?? SHIFT[b.shift ?? '']}{b.duration ? ' · ' + b.duration + ' دقيقة' : ''}</span>
               <span className="meta">📍 {b.address || 'بلا عنوان'}</span>
             </button>
-            {open === b.id && <One id={b.id} onChange={() => list.reload()} />}
+            {open === b.id && <One id={b.id} ver={ver} onChange={reload} />}
           </div>
         ))}</div>
       )}
@@ -75,68 +99,99 @@ export default function MyBookings() {
   )
 }
 
-function One({ id, onChange }: { id: string; onChange: () => void }) {
+function One({ id, ver, onChange }: { id: string; ver: number; onChange: () => void }) {
   const s = useSession()
-  const d = useLoad(() => api<Booking>('/me/bookings/' + id), [id])
-  const [waiting, setWaiting] = useState(0)
+  const me = s.me.id
+  const d = useLoad(() => net(api<Booking>('/me/bookings/' + id)), [id, ver])
+  const b = keep(me, 'one:' + id, d.data)
+  // الحركات اللي بعدها بالجهاز (تتحدث ويا كل تغيير بالطابور)
+  const [q, setQ] = useState<Item[]>(() => queued(me, id))
+  useEffect(() => {
+    const on = () => setQ(queued(me, id))
+    window.addEventListener(CHANGED, on)
+    window.addEventListener('storage', on) // تبويب ثاني
+    return () => { window.removeEventListener(CHANGED, on); window.removeEventListener('storage', on) }
+  }, [me, id])
+  const [busy, setBusy] = useState(false)
   const [origin, setOrigin] = useState('company')
   const [rep, setRep] = useState({ outcome: 'complete', stopReason: '', problems: '', extraRequests: '', siteCleaned: false, customerInformed: false })
-  const refresh = useCallback(async () => {
-    setWaiting(await pending(id))
-    d.reload()
-    onChange()
-  }, [id, d, onChange])
-  const b = d.data
   const f = b?.field
-  const leader = b?.crew?.some((m) => m.role === 'leader' && m.accountId === s.me.id)
-  const press = async () => {
-    if (!f?.next) return
-    const body: Record<string, unknown> = { stage: f.next, at: new Date().toISOString().replace(/\.\d+Z$/, 'Z'), ...(await here()) }
-    if (f.next === 'departed') body.origin = origin
-    queueStage(id, body) // ٤.٣ أول شي بالجهاز
-    const errs = await flush()
-    errs.forEach((m) => toast(m, true))
-    if (!errs.length) toast(navigator.onLine ? 'انسجلت «' + STAGE_AR[f.next] + '»' : 'انحفظت بالجهاز — ترتفع لما يرجع النت')
-    refresh()
+  const leader = b?.crew?.some((m) => m.role === 'leader' && m.accountId === me)
+  // C13: الحالة والمرحلة الجاية والصور والتقرير = اللي بالسيرفر + اللي بالجهاز
+  const staged = q.flatMap((x) => (x.kind === 'stage' ? [x.body.stage] : []))
+  const next = f ? localNext(f.next, f.round, staged) : ''
+  const status = staged.includes('finished') ? 'done' : staged.includes('started') ? 'in_progress' : b?.status
+  const photosNow = (f?.photos.filter((p) => p.round === f.round).length ?? 0) + q.filter((x) => x.kind === 'photo').length
+  const hasReport = !!f?.report || q.some((x) => x.kind === 'report')
+  // run يحفظ بالجهاز ويحاول يرفع: يرجع true إذا ارتفعت هسه، false إذا بقت بالجهاز، null إذا السيرفر رفضها
+  const run = async (seq: number) => {
+    const r = await flush(me)
+    r.errors.forEach((m) => toast(m, true))
+    if (r.sent || r.errors.length) onChange()
+    return isQueued(seq) ? false : r.errors.length ? null : true
   }
-  const addPhotos = async (files: FileList | null) => {
-    if (!files) return
-    for (const file of Array.from(files)) await queuePhoto(id, file, new Date().toISOString().replace(/\.\d+Z$/, 'Z'))
-    const errs = await flush()
-    errs.forEach((m) => toast(m, true))
-    refresh()
+  const press = async () => {
+    if (!f || !next || busy) return
+    if (next === 'finished') { // ٥.١ نفس فحص السيرفر — حتى بلا نت ما ينحفظ «إنجاز» راح ينرفض
+      const missing: string[] = []
+      if (photosNow < f.minPhotos) missing.push('صور «بعد الشغل» (' + photosNow + ' من ' + f.minPhotos + ')')
+      if (!hasReport) missing.push('تقرير العمل')
+      if (missing.length) return toast('قبل «إنجاز» ناقص: ' + missing.join(' و'), true)
+    }
+    setBusy(true)
+    try {
+      const body: { stage: string; at: string } & Record<string, unknown> = { stage: next, at: nowISO(), ...(await here()) }
+      if (next === 'departed') body.origin = origin
+      const ok = await run(queueStage(me, id, body)) // ٤.٣ أول شي بالجهاز
+      if (ok === true) toast('انسجلت «' + STAGE_AR[next] + '»')
+      else if (ok === false) toast('انحفظت «' + STAGE_AR[next] + '» بالجهاز — ترتفع لما يرجع النت')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const addPhotos = async (input: HTMLInputElement) => {
+    const files = Array.from(input.files ?? [])
+    input.value = '' // نفس الصورة تنختار مرة ثانية
+    if (!files.length) return
+    let last = 0
+    try {
+      for (const file of files) last = await queuePhoto(me, id, file, nowISO())
+    } catch {
+      toast('ما گدرنا نحفظ الصورة بالجهاز — جرّب مرة ثانية', true)
+    }
+    if (!last) return
+    const ok = await run(last)
+    if (ok === true) toast('ارتفعت الصور')
+    else if (ok === false) toast('انحفظت الصور بالجهاز — ترتفع لما يرجع النت')
   }
   const sendReport = async (e: React.FormEvent) => {
     e.preventDefault()
-    try {
-      await post('/me/bookings/' + id + '/report', rep)
-      toast('انحفظ التقرير')
-      refresh()
-    } catch (err) {
-      toast(errMsg(err), true)
-    }
+    const ok = await run(queueReport(me, id, rep)) // C13: التقرير مثل المراحل — بالجهاز أول
+    if (ok === true) toast('انحفظ التقرير')
+    else if (ok === false) toast('انحفظ التقرير بالجهاز — يرتفع لما يرجع النت')
   }
-  if (!b || !f) return <Loading />
+  if (!b || !f) return d.error ? <ErrorBox error={d.error} /> : <Loading />
   // المراحل بهالجولة: المنجزة ✓، والجاية هي «هسه»
-  const doneNow = new Set(f.stages.filter((x) => x.round === f.round).map((x) => x.stage))
+  const doneNow = new Set([...f.stages.filter((x) => x.round === f.round).map((x) => x.stage), ...staged])
   const maps = b.lat != null ? 'https://maps.google.com/?q=' + b.lat + ',' + b.lng : null
   return (
     <div className="stack" style={{ marginTop: 14 }}>
       <div className="steps" style={{ ['--n' as string]: STAGES.length }} aria-label="مراحل الشغل">
         {STAGES.map((st, i) => {
-          const cls = doneNow.has(st) ? 'done' : st === f.next ? 'now' : ''
+          const cls = doneNow.has(st) ? 'done' : st === next ? 'now' : ''
           return <div key={st} className={'step ' + cls}><i>{cls === 'done' ? '✓' : i + 1}</i><span>{STAGE_AR[st]}</span></div>
         })}
       </div>
-      {waiting > 0 && <div className="alert warn">{waiting} حركة محفوظة بالجهاز — ترتفع لما يرجع النت</div>}
-      {leader && f.next && (
+      {d.error && <div className="alert warn">{OFFLINE} — هاي آخر نسخة انحملت</div>}
+      {q.length > 0 && <div className="alert warn">{q.length} حركة محفوظة بالجهاز — ترتفع لما يرجع النت</div>}
+      {leader && next && (
         <div className="stack" style={{ gap: 8 }}>
-          {f.next === 'departed' && (
+          {next === 'departed' && (
             <select className="input" value={origin} onChange={(e) => setOrigin(e.target.value)} aria-label="منين انطلقتوا">
               {Object.entries(ORIGIN_AR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           )}
-          <button className="btn primary lg block" onClick={press}>سجّل «{STAGE_AR[f.next]}» ✓</button>
+          <button className="btn primary lg block" onClick={press} disabled={busy}>سجّل «{STAGE_AR[next]}» ✓</button>
         </div>
       )}
       <div className="grid2" style={{ gridTemplateColumns: maps ? '1fr 1fr' : '1fr' }}>
@@ -153,10 +208,10 @@ function One({ id, onChange }: { id: string; onChange: () => void }) {
         <summary>سجل المراحل والصور</summary>
         <FieldView f={f} photoBase={'/api/v1/me/bookings/' + id + '/photos/'} />
       </details>
-      {leader && b.status === 'in_progress' && (
+      {leader && status === 'in_progress' && (
         <>
-          <Field label={'صور «بعد الشغل» (أقل شي ' + f.minPhotos + ')'}>
-            <input className="input" type="file" accept="image/*" capture="environment" multiple onChange={(e) => addPhotos(e.target.files)} />
+          <Field label={'صور «بعد الشغل» (' + photosNow + ' من أقل شي ' + f.minPhotos + ')'}>
+            <input className="input" type="file" accept="image/*" capture="environment" multiple onChange={(e) => addPhotos(e.currentTarget)} />
           </Field>
           <form className="card flat stack" style={{ margin: 0, background: 'var(--surface-2)' }} onSubmit={sendReport}>
             <h3>📝 تقرير العمل</h3>
@@ -169,7 +224,7 @@ function One({ id, onChange }: { id: string; onChange: () => void }) {
             <Field label="طلبات إضافية من الزبون"><textarea className="input" rows={2} value={rep.extraRequests} onChange={(e) => setRep({ ...rep, extraRequests: e.target.value })} /></Field>
             <label className="check"><input type="checkbox" checked={rep.siteCleaned} onChange={(e) => setRep({ ...rep, siteCleaned: e.target.checked })} /> نظّفنا المكان</label>
             <label className="check"><input type="checkbox" checked={rep.customerInformed} onChange={(e) => setRep({ ...rep, customerInformed: e.target.checked })} /> عرّفنا الزبون بالشغل</label>
-            <button className="btn primary block">{f.report ? 'تحديث التقرير' : 'حفظ التقرير'}</button>
+            <button className="btn primary block">{hasReport ? 'تحديث التقرير' : 'حفظ التقرير'}</button>
           </form>
         </>
       )}

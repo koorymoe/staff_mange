@@ -2,7 +2,7 @@ import { fmtDateTime } from './kit'
 
 // مشترك بين «دوامي» وشاشة المدير — نفس العرض ونفس الأرقام.
 export type Schedule = { kind: 'fixed' | 'flexible'; shift?: string; start?: number; end?: number; days: number }
-export type Day = { date: string; status: string; checkIn: string | null; checkOut: string | null; lateMin: number; holiday?: string; leave?: string; shift?: string }
+export type Day = { date: string; status: string; checkIn: string | null; checkOut: string | null; lateMin: number; holiday?: string; leave?: string; shift?: string; outsideShift?: boolean }
 export type Summary = { workdays: number; present: number; late: number; lateMin: number; absent: number; leave: number; holiday: number; free: number }
 export type MonthView = { month: string; days: Day[]; summary: Summary; schedule: Schedule | null }
 
@@ -89,7 +89,8 @@ export function MonthGrid({ days }: { days: Day[] }) {
             </div>
             <div className="daytimes">
               <span title={d.checkIn ? fmtDateTime(d.checkIn) : ''}>⬇ {time(d.checkIn)}</span>
-              <span>⬆ {time(d.checkOut)}</span>
+              {/* L40: حضر بعد ما خلص الشفت — الانصراف مو معروف */}
+              {d.outsideShift ? <span className="hint">بعد نهاية الشفت</span> : <span>⬆ {time(d.checkOut)}</span>}
               {d.lateMin > 0 && <span className="late">+{d.lateMin} د</span>}
             </div>
           </div>

@@ -1,9 +1,9 @@
 import { fmtDateTime } from './kit'
 
 // قواعد الحجوزات ٤–٥: عرض المراحل والصور والتقرير (للمكتب وللفني).
-export type StageRow = { round: number; stage: string; at: string; distance: number | null; origin: string | null; by: string }
+export type StageRow = { round: number; stage: string; at: string; receivedAt?: string; lateUpload?: boolean; distance: number | null; origin: string | null; by: string }
 export type FieldInfo = {
-  round: number; next: string; minPhotos: number; stages: StageRow[]; photos: { id: string; round: number; takenAt: string }[]
+  round: number; next: string; minPhotos: number; stages: StageRow[]; photos: { id: string; round: number; takenAt: string; receivedAt?: string; lateUpload?: boolean }[]
   report: { outcome: string; stopReason: string | null; problems: string | null; extraRequests: string | null; siteCleaned: boolean; customerInformed: boolean; by: string; at: string } | null
   timeline?: { arriveLateMin: number | null; travelMin: number | null; workMin: number | null; overrunMin: number | null; totalMin: number | null }
 }
@@ -23,6 +23,11 @@ export const STAGES = ['received', 'materials', 'departed', 'arrived', 'started'
 export const STAGE_AR: Record<string, string> = { received: 'استلام', materials: 'المواد', departed: 'انطلاق', arrived: 'وصول', started: 'بدء', finished: 'إنجاز' }
 export const ORIGIN_AR: Record<string, string> = { company: 'من الشركة', previous: 'من حجز سابق', outside: 'من خارج' }
 
+// مراجعة الهجوم L38: الضغطة/الصورة وصلت للسيرفر بعد وقتها بهواية (بلا نت أو وقت مرجوع لورا) — تبين ويا وقت وصولها
+function Late({ at, short }: { at?: string; short?: boolean }) {
+  return <span className="badge warn" title={at ? 'وصلت ' + fmtDateTime(at) : ''}>رفع متأخر{at && !short ? ' · وصلت ' + fmtDateTime(at) : ''}</span>
+}
+
 export function FieldView({ f, photoBase }: { f: FieldInfo; photoBase: string }) {
   const round = f.photos.filter((p) => p.round === f.round).length
   return (
@@ -35,6 +40,7 @@ export function FieldView({ f, photoBase }: { f: FieldInfo; photoBase: string })
             {s.origin && <> · {ORIGIN_AR[s.origin]}</>}
             {s.distance != null && <> · {s.distance < 1000 ? s.distance + ' م' : (s.distance / 1000).toFixed(1) + ' كم'} عن الزبون</>}
             <span className="hint"> ({s.by})</span>
+            {s.lateUpload && <> <Late at={s.receivedAt} /></>}
           </li>
         ))}</ol>
       )}
@@ -42,8 +48,9 @@ export function FieldView({ f, photoBase }: { f: FieldInfo; photoBase: string })
       <div className="hint">صور «بعد الشغل» بالجولة: {round} من {f.minPhotos}</div>
       {f.photos.length > 0 && (
         <div className="row">{f.photos.map((p) => (
-          <a key={p.id} href={photoBase + p.id} target="_blank" rel="noreferrer">
+          <a key={p.id} href={photoBase + p.id} target="_blank" rel="noreferrer" className="stack" style={{ gap: 2 }}>
             <img src={photoBase + p.id} alt={'صورة ' + fmtDateTime(p.takenAt)} style={{ width: 88, height: 88, objectFit: 'cover', borderRadius: 8 }} loading="lazy" />
+            {p.lateUpload && <Late at={p.receivedAt} short />}
           </a>
         ))}</div>
       )}

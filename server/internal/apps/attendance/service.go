@@ -783,6 +783,9 @@ func (s *Service) Export(ctx context.Context, by core.Actor, sc core.Scope, mont
 			if note == "" {
 				note = d.Leave
 			}
+			if d.OutsideShift && note == "" {
+				note = "حضر بعد نهاية الشفت — الانصراف مو معروف"
+			}
 			days.Rows = append(days.Rows, []any{r.Name, d.Date, weekdayAr[dt.Weekday()], shift, statusAr[d.Status], clockText(d.CheckIn), clockText(d.CheckOut), d.LateMin, note})
 		}
 	}

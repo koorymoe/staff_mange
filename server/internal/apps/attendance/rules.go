@@ -68,6 +68,8 @@ type Day struct {
 	Holiday  string     `json:"holiday,omitempty"`
 	Leave    string     `json:"leave,omitempty"`
 	Shift    string     `json:"shift,omitempty"`
+	// مراجعة الهجوم L40: أول حضور بعد ما خلص الشفت (مثل شغل ميداني مسائي) — الانصراف مو معروف (= وقت الحضور بس حتى ما يسبقه ٤.٤)
+	OutsideShift bool `json:"outsideShift,omitempty"`
 }
 
 // at وقت بيوم d (بغداد) بعد m دقيقة من نص الليل.
@@ -100,8 +102,9 @@ func Compute(in DayInput) Day {
 				end += 1440 // يعبر نص الليل
 			}
 			out = at(in.Date, end)
-			if out.Before(*in.CheckIn) {
+			if !out.After(*in.CheckIn) {
 				out = *in.CheckIn // سجّل بعد نهاية الشفت (٤.٤: ما ينسكر قبل حضوره)
+				d.OutsideShift = true
 			}
 		}
 		if !out.After(in.Now) { // الشفت بعده ما خلص = بعده بالدوام
@@ -156,6 +159,14 @@ func Compute(in DayInput) Day {
 		}
 		start := at(in.Date, begin)
 		late := int(in.CheckIn.Sub(start).Minutes())
+		// مراجعة الهجوم L40: التأخير ما يعبر الشفت نفسه — اللي إجه بعد نهايته فاته الشفت كله، مو «متأخر 857 دقيقة»
+		end := sc.End
+		if end <= sc.Start {
+			end += 1440
+		}
+		if span := int(at(in.Date, end).Sub(start).Minutes()); late > span {
+			late = max(span, 0)
+		}
 		if late > GraceMin {
 			d.Status, d.LateMin = StLate, late
 		} else {

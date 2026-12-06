@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
 import { api, ApiError, put, post, SESSION_EXPIRED } from './lib/api'
 import { clearMyPhoto } from './ui/myPhoto'
+import { stopFieldQueue } from './ui/fieldQueue'
 import { applyTheme, SessionCtx, type Session } from './lib/session'
 import { pagesFor } from './lib/pages'
 import type { Account, Capability, MenuItem, Profile } from './lib/types'
@@ -250,6 +251,7 @@ export default function App() {
       if (gone) return // كم طلب يرجع 401 سوة — مرة وحدة
       gone = true
       clearMyPhoto()
+      stopFieldQueue() // C31: حركات الميدان تبقى لصاحبها وما ترتفع بجلسة غيره
       setBoot(null)
       toast('خلصت الجلسة — سجّل دخول من جديد', true)
     }
@@ -285,6 +287,7 @@ export default function App() {
           }
         }
         clearMyPhoto()
+        stopFieldQueue() // C31: حركات الميدان تبقى لصاحبها وما ترتفع بجلسة غيره
         nav('/') // الداخل الجاي يبدي من الرئيسية، مو من صفحة غيره
         setBoot(null)
       },
