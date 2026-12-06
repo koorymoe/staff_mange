@@ -1,4 +1,5 @@
 import { fmtDateTime } from './kit'
+import { thisMonth, shiftMonth } from '../lib/time'
 
 // مشترك بين «دوامي» وشاشة المدير — نفس العرض ونفس الأرقام.
 export type Schedule = { kind: 'fixed' | 'flexible'; shift?: string; start?: number; end?: number; days: number }
@@ -23,12 +24,8 @@ export const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأ
 const hhmm = (m: number) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
 const time = (s: string | null) => (s ? new Date(s).toLocaleTimeString('ar-IQ-u-nu-latn', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baghdad' }) : '—')
 
-export const thisMonth = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' }).slice(0, 7)
-export const shiftMonth = (m: string, d: number) => {
-  const [y, mo] = m.split('-').map(Number)
-  const t = new Date(Date.UTC(y, mo - 1 + d, 1))
-  return t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0')
-}
+// الشهر ببغداد والشهر قبل/بعد — من lib/time (مراجعة الهجوم L58)
+export { thisMonth, shiftMonth }
 
 export function ScheduleText({ s }: { s: Schedule | null }) {
   if (!s) return <b>بلا جدول</b>

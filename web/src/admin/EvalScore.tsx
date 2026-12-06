@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
-import { ErrorBox, Loading, Modal, PageHead, fmtDateTime, today } from '../ui/kit'
+import { ErrorBox, Loading, Modal, PageHead, fmtDateTime, shiftMonth, thisMonth, today } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
@@ -181,9 +181,8 @@ export function EvalWeights() {
 }
 
 function WeightsForm({ w, onClose, onDone }: { w: WeightsView; onClose: () => void; onDone: () => void }) {
-  const next = new Date(today().slice(0, 7) + '-01T00:00:00')
-  next.setMonth(next.getMonth() + 1)
-  const [from, setFrom] = useState(next.toISOString().slice(0, 7))
+  // الشهر الجاي ببغداد (مراجعة الهجوم L58)
+  const [from, setFrom] = useState(shiftMonth(thisMonth(), 1))
   const [ws, setWs] = useState<Record<string, number>>(Object.fromEntries(w.items.map((i) => [i.code, i.weight])))
   const total = Object.values(ws).reduce((t, v) => t + (v || 0), 0)
   return (

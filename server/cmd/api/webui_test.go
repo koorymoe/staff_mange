@@ -1,8 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -127,11 +129,68 @@ func TestFix_C33_NoRawNumberFromPrompt(t *testing.T) {
 			}
 		}
 	}
-	kit := webFile(t, "ui/kit.tsx")
-	for _, want := range []string{"[٠-٩]", "[۰-۹]", "[,٬\\s_]", "return Number.isFinite(n) ? n : null"} {
-		if !strings.Contains(kit, want) {
-			t.Errorf("TestFix_C33: parseNum ناقص %q", want)
+	if !strings.Contains(webFile(t, "ui/kit.tsx"), "export { parseNum } from '../lib/num'") {
+		t.Error("TestFix_C33: kit ما ياخذ parseNum من lib/num")
+	}
+}
+
+// nodeRun يشغّل سكربت ES بـnode (يقرا ملفات .ts بلا بناء) بتوقيت جهاز tz، ويرجع stdout.
+func nodeRun(t *testing.T, tz, script string) string {
+	t.Helper()
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node مو موجود")
+	}
+	cmd := exec.Command(node, "--input-type=module", "-e", script)
+	cmd.Env = append(os.Environ(), "TZ="+tz, "NODE_NO_WARNINGS=1")
+	var errb strings.Builder
+	cmd.Stderr = &errb
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("node: %v\n%s", err, errb.String())
+	}
+	return strings.TrimSpace(string(out))
+}
+
+// webURL رابط file:// لملف بـweb/src (للـimport بـnode).
+func webURL(t *testing.T, rel string) string {
+	t.Helper()
+	p, err := filepath.Abs(filepath.Join("..", "..", "..", "web", "src", rel))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return "file://" + filepath.ToSlash(p)
+}
+
+// TestFix_C33_CommaOnlyGroupsThousands (الجولة ٢) الفارزة فارزة آلاف بس بين مجاميع ٣ أرقام —
+// «1,5» (فارزة ككسر) چانت تصير 15 بالسكوت؛ هسه null فالحوار يگول «الفارزة للآلاف بس» وما يحفظ.
+func TestFix_C33_CommaOnlyGroupsThousands(t *testing.T) {
+	cases := []struct {
+		in   string
+		want any // float64 أو nil
+	}{
+		{"15,000,000", 15000000.0}, {"١٢", 12.0}, {"1,234.5", 1234.5}, {"١٬٢٣٤٫٥", 1234.5}, {"15 000 000", 15000000.0},
+		{"1500000", 1500000.0}, {"-5", -5.0}, {"−5", -5.0}, {"٫5", 0.5}, {"1.5", 1.5}, {"۱۲۰", 120.0}, {"1_000", 1000.0},
+		{"1,5", nil}, {"1,50", nil}, {"12,34,567", nil}, {"1,,000", nil}, {",5", nil}, {"1 5", nil}, {"1,000 000", nil},
+		{"1,0000", nil}, {"abc", nil}, {"1.5 مليون", nil}, {"", nil}, {"1,000,", nil},
+	}
+	ins := make([]string, len(cases))
+	for i, c := range cases {
+		ins[i] = c.in
+	}
+	j, _ := json.Marshal(ins)
+	out := nodeRun(t, "UTC", "const { parseNum } = await import('"+webURL(t, "lib/num.ts")+"'); console.log(JSON.stringify("+string(j)+".map(parseNum)))")
+	var got []any
+	if err := json.Unmarshal([]byte(out), &got); err != nil || len(got) != len(cases) {
+		t.Fatalf("خرج node: %q (%v)", out, err)
+	}
+	for i, c := range cases {
+		if got[i] != c.want {
+			t.Errorf("TestFix_C33: parseNum(%q) = %v، المتوقع %v", c.in, got[i], c.want)
 		}
+	}
+	if !strings.Contains(webFile(t, "ui/dialogs.tsx"), "الفارزة للآلاف بس") {
+		t.Error("TestFix_C33: الحوار ما يوضح ليش «1,5» مرفوض")
 	}
 }
 
@@ -258,7 +317,10 @@ func TestFix_L57_MyPagesDistinctIcons(t *testing.T) {
 // TestFix_L58_TimesInBaghdad التاريخ والوقت والـ«اليوم» بتوقيت بغداد — مو توقيت الجهاز ولا UTC.
 func TestFix_L58_TimesInBaghdad(t *testing.T) {
 	kit := webFile(t, "ui/kit.tsx")
-	for _, fn := range []string{"export const fmtDate =", "export const fmtDateTime =", "export const today ="} {
+	if !strings.Contains(kit, "export { TZ, today, nowLocal, thisMonth, shiftMonth, atBaghdad } from '../lib/time'") {
+		t.Error("TestFix_L58: kit ما ياخذ الوقت من lib/time")
+	}
+	for _, fn := range []string{"export const fmtDate =", "export const fmtDateTime ="} {
 		i := strings.Index(kit, fn)
 		if i < 0 {
 			t.Fatalf("ما لگيت %s", fn)
@@ -271,6 +333,39 @@ func TestFix_L58_TimesInBaghdad(t *testing.T) {
 		if strings.Contains(src, "new Date().toISOString().slice(0, 10)") {
 			t.Errorf("TestFix_L58: %s ياخذ «اليوم» من UTC", f)
 		}
+	}
+}
+
+// TestFix_L58_NoDeviceTimeZone (الجولة ٢) ماكو شاشة تحسب الوقت بتوقيت الجهاز: الافتراضي (وقت سند الصرف)، الشهر، السنة،
+// وقيمة datetime-local تنبعث بتوقيت بغداد (+03:00) مو new Date(v) — بجهاز بتوقيت ثاني چانت تنزاح ساعات أو شهر.
+func TestFix_L58_NoDeviceTimeZone(t *testing.T) {
+	bad := map[string]*regexp.Regexp{
+		"getTimezoneOffset (توقيت الجهاز)":              regexp.MustCompile(`getTimezoneOffset`),
+		"السنة/الشهر من ساعة الجهاز":                    regexp.MustCompile(`new Date\(\)\.get(FullYear|Month|Date|Hours)\(`),
+		"setMonth على تاريخ محلي ثم UTC":                regexp.MustCompile(`\.setMonth\(`),
+		"قيمة datetime-local بـnew Date (توقيت الجهاز)": regexp.MustCompile(`new Date\(\w+\.\w+\)\.toISOString\(\)`),
+		"الشهر من UTC":                                  regexp.MustCompile(`toISOString\(\)\.slice\(0, 7\)`),
+	}
+	for f, src := range webFiles(t) {
+		for why, re := range bad {
+			if re.MatchString(src) {
+				t.Errorf("TestFix_L58: %s — %s", f, why)
+			}
+		}
+	}
+	// lib/time بأي توقيت جهاز يعطي نفس وقت بغداد. اللحظة ثابتة: 2026-11-30 22:30 UTC = 2026-12-01 01:30 ببغداد.
+	script := `const fixed = Date.UTC(2026, 10, 30, 22, 30); const R = Date
+globalThis.Date = class extends R { constructor(...a) { if (a.length) super(...a); else super(fixed) } static now() { return fixed } }
+const m = await import('` + webURL(t, "lib/time.ts") + `')
+console.log(JSON.stringify([m.today(), m.nowLocal(), m.thisMonth(), m.shiftMonth(m.thisMonth(), -1), m.shiftMonth('2026-01', -1), m.shiftMonth('2026-12', 1), new R(m.atBaghdad('2026-12-01T01:30')).getTime() === fixed]))`
+	want := `["2026-12-01","2026-12-01T01:30","2026-12","2026-11","2025-12","2027-01",true]`
+	for _, tz := range []string{"UTC", "America/Los_Angeles", "Asia/Tokyo", "Asia/Baghdad"} {
+		if got := nodeRun(t, tz, script); got != want {
+			t.Errorf("TestFix_L58: بتوقيت جهاز %s: %s، المتوقع %s", tz, got, want)
+		}
+	}
+	if !strings.Contains(webFile(t, "admin/FinanceB.tsx"), "paidAt: nowLocal()") {
+		t.Error("TestFix_L58: وقت سند الصرف الافتراضي مو من nowLocal (بغداد)")
 	}
 }
 
@@ -323,5 +418,48 @@ func TestFix_L23_SweepDetectsNotFound(t *testing.T) {
 	s := string(b)
 	if strings.Contains(s, "page.locator('h1')") || !strings.Contains(s, "[data-testid=not-found]") || !strings.Contains(s, "[role=tablist] button") || !strings.Contains(s, "route.fulfill(") {
 		t.Error("TestFix_L23: role-sweep ما يلگى الصفحة الغايبة أو ما يضغط التبويبات (أو يكتب على السيرفر)")
+	}
+}
+
+// TestFix_L23_SweepKnowsOwnerOnly (الجولة ٢) الفحص ياخذ «منو» من docs/MAP.md: فعل «المالك بس» ما ينفحص بموظف
+// (چان رفض «ما تنمنح بدور» ينحسب «سجلاته هو» فالموظف بلا منحة ← «الصفحة مو موجودة» كاذبة)، وحد الدخول ينطر مو يوقف.
+func TestFix_L23_SweepKnowsOwnerOnly(t *testing.T) {
+	b, err := os.ReadFile(filepath.Join("..", "..", "..", "scripts", "e2e", "role-sweep.cjs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	if strings.Contains(s, "selfOnly = true") || !strings.Contains(s, "docs/MAP.md") || !strings.Contains(s, "who[action] === 'المالك بس'") || !strings.Contains(s, "const selfOnly = NO_GRANT.includes(who[action])") {
+		t.Error("TestFix_L23: role-sweep يخمّن «سجلاته هو» من رفض الدور بدل عمود «منو» بالخريطة")
+	}
+	if strings.Contains(s, "حد الدخول وقف الفحص") || !strings.Contains(s, "waitForTimeout(61000)") {
+		t.Error("TestFix_L23: حد الدخول (429) يوقف الفحص بدل ما ينطر ويعيد")
+	}
+	// نفس قراءة السكربت للخريطة: كل فعل بصفحة إله «منو»، وأفعال «المالك بس» فعلاً OwnerOnly بالكتالوج
+	mp, err := os.ReadFile(filepath.Join("..", "..", "..", "docs", "MAP.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	who := map[string]string{}
+	for _, m := range regexp.MustCompile("(?m)^\\| `([a-z_.]+)` \\| [^|\n]+ \\| ([^|\n]+?) \\|").FindAllStringSubmatch(string(mp), -1) {
+		who[m[1]] = strings.TrimSpace(m[2])
+	}
+	owner := 0
+	for _, m := range regexp.MustCompile(`path: '([^']+)'[^}]*?action: '([^']+)'`).FindAllStringSubmatch(webFile(t, "lib/pages.ts"), -1) {
+		w, ok := who[m[2]]
+		if !ok {
+			t.Errorf("TestFix_L23: %s (%s) مو بعمود «منو» بالخريطة", m[2], m[1])
+			continue
+		}
+		d, _ := core.Lookup(core.Action(m[2]))
+		if (w == "المالك بس") != d.OwnerOnly {
+			t.Errorf("TestFix_L23: %s بالخريطة %q والكتالوج OwnerOnly=%v", m[2], w, d.OwnerOnly)
+		}
+		if w == "المالك بس" {
+			owner++
+		}
+	}
+	if owner == 0 {
+		t.Error("TestFix_L23: ما لگيت ولا فعل «المالك بس» بالصفحات — القراءة غلط")
 	}
 }

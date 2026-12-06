@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, shiftMonth, thisMonth, today } from '../ui/kit'
 import { askConfirm, askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
@@ -18,11 +18,8 @@ type MonthView = { month: string; run: Run | null; slips: Slip[]; estimate: bool
 
 const ADV: Record<string, string> = { requested: 'warn', active: '', rejected: 'danger', withdrawn: '', settled: 'ok' }
 const KINDS: [string, string][] = [['bonus', 'مكافأة'], ['overtime', 'دوام إضافي'], ['remote_extra', 'ساعات بيت فوگ الخطة'], ['correction', 'تصحيح شهر سابق']]
-const prevMonth = () => {
-  const d = new Date(today().slice(0, 7) + '-01T00:00:00')
-  d.setMonth(d.getMonth() - 1)
-  return d.toISOString().slice(0, 7)
-}
+// الشهر الفات ببغداد (مراجعة الهجوم L58: چان يقرا منتصف الليل بتوقيت الجهاز ويحوله UTC — ببغداد يطلع قبل شهرين)
+const prevMonth = () => shiftMonth(thisMonth(), -1)
 
 async function run(p: Promise<unknown>, ok: string, after?: () => void) {
   try {

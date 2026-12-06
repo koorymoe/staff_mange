@@ -7,6 +7,7 @@ import { askOptionalNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from '../pages/MyPurchasing'
 import { MonthNav } from '../ui/attendance'
+import { thisMonth } from '../lib/time'
 
 export type PAlert = {
   id: string; kind: string; kindAr: string; request: string | null; requestId: string | null; item: string | null; buyer: string; buyerId: string; supplier: string
@@ -14,10 +15,8 @@ export type PAlert = {
 }
 type Standard = { productId: string; product: string; unitLabel: string; price: number | null; manual: boolean; note: string | null; last: number | null }
 
-export const thisMonth = () => {
-  const d = new Date()
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
-}
+// الشهر ببغداد (مراجعة الهجوم L58) — مو توقيت الجهاز
+export { thisMonth }
 
 // «رقابة المشتريات» (قواعد المخزن ٣.٤، ٣.١٥): تنبيه بلا عقوبة — الفرق بالدينار وتبرير المشتري. ماكو غرامات ولا نقاط.
 export default function PurchaseMonitor() {

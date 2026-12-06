@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
+import { ErrorBox, Field, Loading, Modal, PageHead, atBaghdad, fmtDateTime } from '../ui/kit'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
 
@@ -60,7 +60,7 @@ export function SolarIntake() {
     try {
       await post('/me/solar/inquiries', {
         customerName: f.customerName, phone: f.phone, area: f.area, note: f.note, answered: f.end === 'answered',
-        siteVisitAt: f.end === 'visit' && f.visit ? new Date(f.visit).toISOString() : '',
+        siteVisitAt: f.end === 'visit' && f.visit ? atBaghdad(f.visit) : '',
         intake: { houseArea: num(f.houseArea), roofArea: num(f.roofArea), houseType: f.houseType, usage: f.usage, roofObstacles: f.obstacles, obstaclesNote: f.obstaclesNote, appliances },
       })
       toast(f.end === 'visit' ? 'انسجل — وصل للتقنيين كموعد كشف' : f.end === 'answered' ? 'انسجل — يروح لأبو الجودة يتأكد' : 'انسجل — التقنيين يتصلون خلال 24 ساعة')

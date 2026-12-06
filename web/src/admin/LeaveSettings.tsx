@@ -159,7 +159,7 @@ function Rules({ t, keys, onClose }: { t: LeaveType; keys: Record<string, string
 
 function Balances({ types }: { types: LeaveType[] }) {
   const s = useSession()
-  const [year, setYear] = useState(new Date().getFullYear())
+  const [year, setYear] = useState(Number(today().slice(0, 4)))
   const list = useLoad(() => api<Balance[]>('/leaves/balances?year=' + year), [year])
   const staff = useLoad(() => (s.can('accounts.list') ? api<{ id: string; displayName: string; kind: string }[]>('/accounts') : Promise.resolve([])), [])
   const [f, setF] = useState({ typeId: '', kind: 'opening', amount: 21, note: '', all: true, account: '' })

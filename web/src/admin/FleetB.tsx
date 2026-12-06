@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, post, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, fmtDateTime, today as baghdadToday } from '../ui/kit'
+import { ErrorBox, Field, Loading, Modal, atBaghdad, fmtDateTime, today as baghdadToday } from '../ui/kit'
 import { askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
@@ -75,7 +75,7 @@ export function ReserveForm({ onClose, onDone }: { onClose: () => void; onDone: 
     e.preventDefault()
     if (!f.from || !f.to) return setErr('حدد من ولحد')
     try {
-      await post('/me/fleet/reservations', { ...f, from: new Date(f.from).toISOString(), to: new Date(f.to).toISOString() })
+      await post('/me/fleet/reservations', { ...f, from: atBaghdad(f.from), to: atBaghdad(f.to) })
       toast('انرفع الطلب — ينتظر موافقة إداري السيارات')
       onDone()
       onClose()

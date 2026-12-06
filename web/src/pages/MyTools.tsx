@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, post, put, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, PageHead, fmtDateTime } from '../ui/kit'
+import { ErrorBox, Field, Loading, PageHead, atBaghdad, fmtDateTime } from '../ui/kit'
 import { toast } from '../ui/toast'
 
 type Expected = { toolId: string; tool: string; qty: number; personal: boolean }
@@ -87,7 +87,7 @@ export default function MyTools() {
 
           <div className="card stack">
             <h2 style={{ margin: 0 }}>🤝 عهدتي</h2>
-            <form className="row" style={{ alignItems: 'stretch' }} onSubmit={(e) => { e.preventDefault(); run(post('/me/tools/custody', { toolId: take.toolId, due: new Date(take.due).toISOString() }), 'الأداة صارت بعهدتك') }}>
+            <form className="row" style={{ alignItems: 'stretch' }} onSubmit={(e) => { e.preventDefault(); run(post('/me/tools/custody', { toolId: take.toolId, due: atBaghdad(take.due) }), 'الأداة صارت بعهدتك') }}>
               <select className="input" style={{ maxWidth: 220 }} value={take.toolId} onChange={(e) => setTake({ ...take, toolId: e.target.value })} aria-label="الأداة">
                 <option value="">أداة من المخزن…</option>{m.storeTools.filter((t) => t.inStore > 0).map((t) => <option key={t.id} value={t.id}>{t.nameAr} ({t.inStore})</option>)}
               </select>

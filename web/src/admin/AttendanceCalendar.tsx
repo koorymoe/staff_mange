@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, PageHead } from '../ui/kit'
+import { ErrorBox, Field, Loading, PageHead, today } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -10,7 +10,7 @@ type Network = { id: string; cidr: string; label: string; active: boolean; reaso
 
 // العطل الرسمية (يحددها المالك — ١.٥) وشبكة الشركة (الحضور بالمكتب منها — ٢.١).
 export default function AttendanceCalendar() {
-  const [year, setYear] = useState(new Date().getFullYear())
+  const [year, setYear] = useState(Number(today().slice(0, 4)))
   const hol = useLoad(() => api<Holiday[]>('/attendance/holidays?year=' + year), [year])
   const nets = useLoad(() => api<Network[]>('/attendance/networks'), [])
   const [h, setH] = useState({ day: '', nameAr: '' })

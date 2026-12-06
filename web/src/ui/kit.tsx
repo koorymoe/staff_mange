@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { TZ } from '../lib/time'
 
 export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) {
   return (
@@ -79,24 +80,11 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   )
 }
 
-// مراجعة الهجوم L58: الوقت بتوقيت بغداد دائماً (مثل التبليغات والأيام والمواعيد) — مو توقيت الجهاز
-export const TZ = 'Asia/Baghdad'
+// مراجعة الهجوم L58: الوقت بتوقيت بغداد دائماً (مثل التبليغات والأيام والمواعيد) — مو توقيت الجهاز. الحساب بـlib/time.
+export { TZ, today, nowLocal, thisMonth, shiftMonth, atBaghdad } from '../lib/time'
 export const fmtDate = (s: string | null | undefined) => (s ? new Date(s).toLocaleDateString('ar-IQ-u-nu-latn', { timeZone: TZ }) : '—')
 // بلا ثواني — الثواني ما تهم القارئ وتطوّل السطر بالموبايل
 export const fmtDateTime = (s: string | null | undefined) => (s ? new Date(s).toLocaleString('ar-IQ-u-nu-latn', { timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—')
-// اليوم ببغداد (YYYY-MM-DD)
-export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
 
-// مراجعة الهجوم C33: الرقم بأي كتابة — أرقام عربية (٠-٩) وفارسية (۰-۹)، فوارز الآلاف والمسافات — وإلا null (مو صفر ولا رقم ثاني).
-export function parseNum(s: string | null | undefined): number | null {
-  if (s == null) return null
-  const t = s.trim()
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[,٬\s_]/g, '')
-    .replace(/٫/g, '.')
-    .replace(/^[−–]/, '-')
-  if (!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(t)) return null
-  const n = Number(t)
-  return Number.isFinite(n) ? n : null
-}
+// مراجعة الهجوم C33: قراءة الرقم بـlib/num (فارزة الآلاف بس بين مجاميع ٣ أرقام).
+export { parseNum } from '../lib/num'

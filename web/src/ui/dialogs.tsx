@@ -73,7 +73,7 @@ export function askInput(title: string, label: string, min = 3): Promise<string 
 export function numCheck(o: { min?: number; max?: number; integer?: boolean; nonZero?: boolean }) {
   return (v: string) => {
     const n = parseNum(v)
-    if (n == null) return 'رقم بس (مثلاً 15000000 أو 15,000,000)'
+    if (n == null) return /[,٬]/.test(v) ? 'الفارزة للآلاف بس (15,000,000) — الكسر بنقطة: 1.5' : 'رقم بس (مثلاً 15000000 أو 15,000,000)'
     if (o.integer !== false && !Number.isInteger(n)) return 'رقم صحيح بلا كسور'
     if (o.nonZero && n === 0) return 'ما يكون صفر'
     if (o.min != null && n < o.min) return 'أقل شي ' + o.min.toLocaleString('en-US')

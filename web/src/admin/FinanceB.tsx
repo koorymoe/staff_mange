@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, post, put, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, nowLocal, today } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
@@ -280,10 +280,6 @@ function BoxDetail({ id, onClose, onChange }: { id: string; onClose: () => void;
 
 const V_STATUS: Record<string, [string, string]> = { issued: ['صادر', 'ok'], pending: ['ينتظر موافقة الإدارة', 'warn'], cancelled: ['ملغي', ''] }
 const TARGET: Record<string, string> = { project: 'مشروع', booking: 'حجز', external: 'جهة برّا' }
-const nowLocal = () => {
-  const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000)
-  return d.toISOString().slice(0, 16)
-}
 
 // «سندات الصرف» (٥): رقم تسلسلي، لحد السقف ينصدر وفوگه موافقة الإدارة، والإلغاء بسبب. سند المشروع ينضاف لكلفته.
 export function Vouchers() {
