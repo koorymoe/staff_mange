@@ -1690,6 +1690,8 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	// تغيير نوع الحجز: المالك ومدير النظام بس. النوع يأثر على الإحصاءات
 	// والعمولات وحساب الصيانة — فمو قرار إداري يومي.
 	secs["bookings"].Set("PUT /api/bookings/{id}/type", "bookings.put_by_id_type", bookingHandler.ChangeType)
+	// (12-06 بلاغ #73) «عمل داخلي للديكور» — نفس حارس تغيير النوع
+	secs["bookings"].Set("PUT /api/bookings/{id}/internal-decor", "bookings.put_by_id_internal_decor", bookingHandler.MarkInHouseDecor)
 	secs["bookings"].Set("PUT /api/bookings/{id}/complete", "bookings.put_by_id_complete", bookingHandler.Complete, requireBookingParty)
 
 	// حذف الحجوزات التجريبية والملغاة: الإداري يطلب، والمراقب أو مدير
@@ -2723,6 +2725,9 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	costs := handler.NewCompanyCostsHandler(service.NewCompanyCosts(db))
 	secs["bookings"].Set("GET /api/me/money-target", "bookings.get_me_money_target", costs.Mine)
 	secs["employee_stats"].Set("GET /api/employee-stats/money-ranking", "employee_stats.get_money_ranking", costs.Ranking)
+	// (دازاي 12-06) تفاصيل الشفتات ولكل موظف — نفس صلاحية الترتيب
+	secs["employee_stats"].Set("GET /api/employee-stats/money-ranking/shift-details", "employee_stats.get_money_ranking_shift_details", costs.ShiftMoney)
+	secs["employee_stats"].Set("GET /api/employee-stats/money-ranking/employee-details", "employee_stats.get_money_ranking_employee_details", costs.EmployeeMoney)
 	secs["employee_stats"].Set("GET /api/employee-stats/revenue", "employee_stats.get_revenue", handler.NewEmployeeRevenueHandler(db).List)
 	secs["employee_stats"].Set("GET /api/employee-stats/fragility", "employee_stats.get_fragility", costs.Fragility)
 	secs["owner"].Set("GET /api/owner/costs", "owner.get_costs", costs.Get)

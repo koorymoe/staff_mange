@@ -2,6 +2,7 @@ package service
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -264,6 +265,9 @@ func (s *EmployeeActivityService) BookingHistory(bookingID string) ([]BookingLin
 	out := make([]BookingLine, 0, len(rows))
 	for _, r := range rows {
 		segs := strings.Split(strings.TrimRight(r.Pattern, "/"), "/")
+		if segs[len(segs)-1] == "internal-decor" {
+			continue // (بلاغ #73) يطلع من سجل التدقيق ويا السبب — تحت
+		}
 		t, ok := bookingVerbAr[segs[len(segs)-1]]
 		if !ok {
 			t, _ = s.describe(r.ActivityRow)
@@ -273,6 +277,17 @@ func (s *EmployeeActivityService) BookingHistory(bookingID string) ([]BookingLin
 			}
 		}
 		out = append(out, BookingLine{At: r.At, By: r.By, Text: t})
+	}
+	// (12-06 بلاغ #73) «عمل داخلي للديكور» ويا سببه
+	if decor, err := s.repo.DecorTransfers(bookingID); err == nil && len(decor) > 0 {
+		for _, d := range decor {
+			t := "حوّله عمل داخلي للديكور"
+			if d.Action == repository.AuditDecorInternalUndo {
+				t = "رجّعه من الشغل الداخلي للديكور"
+			}
+			out = append(out, BookingLine{At: d.At, By: d.By, Text: t + " — السبب: " + d.Reason})
+		}
+		sort.SliceStable(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
 	}
 	return out, nil
 }

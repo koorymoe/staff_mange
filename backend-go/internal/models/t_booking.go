@@ -122,7 +122,8 @@ func init() {
 			{Name: "techVisitMoves", Type: "integer", NotNull: true, Default: "0"},
 			{Name: "source", Type: "text"},
 			{Name: "customerAccountId", Type: "text"},
-			{Name: "partnerId", Type: "text"}, // (دازاي 12-01) حجز من بروشور شريك
+			{Name: "partnerId", Type: "text"},       // (دازاي 12-01) حجز من بروشور شريك
+			{Name: "inHouseDivision", Type: "text"}, // (12-06 بلاغ #73) شغل داخلي محوّل لشعبة (DECOR)
 			{Name: "acceptedAt", Type: "timestamp without time zone"},
 			{Name: "departedAt", Type: "timestamp without time zone"},
 			{Name: "departOrigin", Type: "text"},

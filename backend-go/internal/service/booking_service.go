@@ -1142,6 +1142,14 @@ func (s *BookingService) ChangeType(id, newType, byEmployeeID string) (*model.Bo
 	return s.repo.FindByID(id)
 }
 
+// MarkInHouseDecor (12-06 بلاغ #73) يحوّل الحجز «عمل داخلي للديكور» أو يرجّعه — ويا السبب.
+func (s *BookingService) MarkInHouseDecor(id string, on bool, reason, byEmployeeID string) (*model.Booking, error) {
+	if err := s.repo.MarkInHouseDecor(id, on, reason, byEmployeeID); err != nil {
+		return nil, err
+	}
+	return s.repo.FindByID(id)
+}
+
 // SendToSurvey الإداري، وهو يستلم حجز ممكن يصير مشروع، يطلّع ليدر
 // يكشف على الموقع: الحجز يصير «كشف» (بلا فاتورة ولا عُدّة) وينكلّف
 // الليدر بخانة الكادر الأولى — نفس مسار التكليف العادي، فمهمة الميدان

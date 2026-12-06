@@ -858,6 +858,14 @@ func autoMigrations() []Migration {
 			ALTER TABLE "Project" ADD COLUMN IF NOT EXISTS "suggestedDelegateNote" text;
 		`,
 		},
+		{
+			// (12-06 بلاغ #73) «عمل داخلي للديكور»: الحجز المحوّل لشعبة يشتغلها جوه الشركة.
+			// DECOR بس هسه — فاضي = مو محوّل (الشغل الداخلي العادي).
+			Version: "0556_booking_in_house_division",
+			SQL: `
+			ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "inHouseDivision" text;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

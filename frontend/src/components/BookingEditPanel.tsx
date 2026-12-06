@@ -64,6 +64,26 @@ export default function BookingEditPanel({
     } finally { setTypeBusy(false) }
   }
 
+  // ── (12-06 بلاغ #73) «عمل داخلي للديكور» — نفس صلاحية تغيير النوع، ويا سبب ينكتب بسجل الحجز ──
+  // ما يغيّر نوع الحجز ولا فواتيره: يحطه «داخل الشركة» ويطلع بقسم الديكور بالإحصائيات (تقدير).
+  const [decorOn, setDecorOn] = useState(booking.inHouseDivision === 'DECOR')
+  const [decorForm, setDecorForm] = useState(false)
+  const [decorReason, setDecorReason] = useState('')
+  const [decorBusy, setDecorBusy] = useState(false)
+  const submitDecor = async () => {
+    if (!decorReason.trim()) { notify('اكتب السبب'); return }
+    setDecorBusy(true)
+    try {
+      const updated = await api.markInHouseDecor(booking.id, !decorOn, decorReason.trim())
+      setDecorOn(updated.inHouseDivision === 'DECOR')
+      setDecorForm(false)
+      setDecorReason('')
+      onSaved(updated)
+    } catch (e) {
+      notify(e instanceof Error ? e.message : 'تعذر التحويل')
+    } finally { setDecorBusy(false) }
+  }
+
   const [services, setServices] = useState<Service[]>([])
   const [serviceIds, setServiceIds] = useState<string[]>(
     (booking.services?.length ? booking.services : booking.service ? [booking.service] : []).map((s) => s.id),
@@ -163,6 +183,35 @@ export default function BookingEditPanel({
           <p className="mt-1 text-[11px] text-amber-800">
             يأثر على الإحصاءات والعمولات وحساب الصيانة — والتغيير ينتسجّل باسمك.
           </p>
+          {/* (12-06 بلاغ #73) تحويل الحجز «عمل داخلي للديكور» */}
+          <div className="mt-3 border-t border-amber-200 pt-2" data-testid="decor-transfer">
+            {decorOn
+              ? <p className="text-xs font-bold text-amber-900">🪚 محوّل عمل داخلي للديكور <span className="font-normal text-amber-700">(يطلع بقسم الديكور بـ«داخل الشركة»)</span></p>
+              : <p className="text-xs text-amber-900">🪚 هذا شغل يسوّيه قسم الديكور داخل الشركة؟</p>}
+            {!decorForm ? (
+              <button type="button" onClick={() => setDecorForm(true)}
+                className="mt-1 rounded-lg border border-amber-400 bg-white px-3 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100">
+                {decorOn ? '↩️ رجّعه (مو شغل ديكور داخلي)' : '🪚 حوّله عمل داخلي للديكور'}
+              </button>
+            ) : (
+              <div className="mt-1 space-y-1">
+                <textarea value={decorReason} onChange={(e) => setDecorReason(e.target.value)} rows={2} autoFocus
+                  placeholder={decorOn ? 'ليش ترجّعه؟' : 'السبب (مثلاً: قواطع جبس بورد لمكتب الاستقبال)'}
+                  className="w-full rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs outline-none focus:border-amber-500" />
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => void submitDecor()} disabled={decorBusy || !decorReason.trim()}
+                    className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-bold text-white disabled:opacity-50">{decorBusy ? '…' : decorOn ? 'رجّعه' : 'حوّله'}</button>
+                  <button type="button" onClick={() => { setDecorForm(false); setDecorReason('') }} className="rounded-lg px-3 py-1 text-xs text-amber-800">إلغاء</button>
+                </div>
+                <p className="text-[11px] text-amber-700">ينحط «داخل الشركة» ويطلع بقسم الديكور — قيمته تقدير، ما تدخل الإيراد ولا تغيّر نوع الحجز. السبب ينكتب بسجل الحجز باسمك.</p>
+                {!decorOn && bookingType !== 'INTERNAL' && (
+                  <p className="text-[11px] font-bold text-rose-700" data-testid="decor-transfer-warn">
+                    ⚠️ هذا حجز زبون: يتحوّل بس إذا خلص وما بيه فلوس زبون (لا مستلم ولا فاتورة غير «شغل داخل الشركة»). إذا هو شغل للشركة غيّر نوعه «داخل الشركة» أول.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

@@ -282,6 +282,8 @@ function ServicesTab() {
 function InternalWorksTab() {
   const [month, setMonth] = useState(monthStr())
   const [rep, setRep] = useState<InternalWorksReport | null>(null)
+  // (12-06 بلاغ #73) «خانة خاصة بأعمال قسم الديكور داخل الشركة»
+  const [view, setView] = useState<'all' | 'decor'>('all')
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setRep(null)
@@ -293,15 +295,23 @@ function InternalWorksTab() {
 
   return (
     <div>
-      <div className="bg-sf-card border border-bd-line rounded-[10px] py-3 px-4 mb-4 flex items-center gap-3">
+      <div className="bg-sf-card border border-bd-line rounded-[10px] py-3 px-4 mb-4 flex flex-wrap items-center gap-3">
         <label className="text-[13px] text-t-muted">الشهر</label>
         <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)}
-          className="py-2 px-2.5 border border-bd-line rounded-lg text-[14px]" />
+          className="min-w-0 py-2 px-2.5 border border-bd-line rounded-lg text-[14px]" />
+        <div className="ms-auto flex flex-wrap gap-2">
+          {([['all', 'كل الشغل الداخلي'], ['decor', `🪚 الديكور${rep?.decor ? ` (${rep.decor.count})` : ''}`]] as const).map(([k, label]) => (
+            <button key={k} type="button" onClick={() => setView(k)} aria-pressed={view === k}
+              className={`rounded-lg px-3 py-1.5 text-[13px] font-bold ${view === k ? 'bg-[#1a237e] text-white' : 'border border-bd-line bg-white text-[#1a237e]'}`}>{label}</button>
+          ))}
+        </div>
       </div>
 
       {!rep && <p className="text-t-faint text-center p-10">جاري التحميل…</p>}
 
-      {rep && (
+      {rep && view === 'decor' && <DecorSection rep={rep} />}
+
+      {rep && view === 'all' && (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', marginBottom: '20px' }}>
             <StatCard label="أعمال انخلصت داخل الشركة" value={rep.inHouseCount} />
@@ -365,6 +375,54 @@ function InternalWorksTab() {
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+/** (12-06 بلاغ #73) قسم الديكور داخل الشركة: أعماله وإنتاجية كادره. القيمة تقدير — ما تدخل الإيراد ولا الأهداف. */
+function DecorSection({ rep }: { rep: InternalWorksReport }) {
+  const d = rep.decor ?? { count: 0, amount: 0, works: [], crew: [] }
+  const th = { padding: '10px 12px', textAlign: 'right' as const, fontSize: '13px', color: 'white', background: PRIMARY }
+  return (
+    <div data-testid="decor-section">
+      <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard label="أعمال ديكور انخلصت داخل الشركة" value={d.count} />
+        <StatCard label="قيمتها (تقدير)" value={`${fmt(Math.round(d.amount))} د.ع`} />
+        <StatCard label="كادر اشتغل بيها" value={d.crew.length} />
+      </div>
+      <p className="mb-4 text-[12px] text-t-faint">
+        شغل الديكور = محوّل «عمل داخلي للديكور» من تعديل الحجز، أو حجز ديكور، أو خدمته من شعبة الديكور. القيمة = المستلم + فاتورة «شغل داخل الشركة» —
+        <b> تقدير، ما تنضاف على الإيراد ولا الأهداف</b> (المجموع فلوس حقيقية). قيمة كل عمل تنقسم على كادره بالتساوي.
+      </p>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_2fr]">
+        <div className="min-w-0 bg-sf-card border border-bd-line rounded-xl p-4">
+          <h4 style={{ color: PRIMARY_TEXT, margin: '0 0 12px 0', fontSize: '15px' }}>إنتاجية كادر الديكور جوه</h4>
+          {d.crew.map((c) => (
+            <div key={c.employeeName} className="flex justify-between py-1.5 border-b border-[#f2f2f2] text-[13px]">
+              <span>{c.employeeName}</span>
+              <span style={{ fontWeight: 'bold', color: GOLD_TEXT }}>{c.count} عمل · {fmt(Math.round(c.amount))} د.ع</span>
+            </div>
+          ))}
+          {d.crew.length === 0 && <p className="text-t-faint text-[13px]">ماكو كادر مسجّل</p>}
+        </div>
+        <div className="min-w-0 overflow-x-auto bg-sf-card rounded-xl border border-bd-line">
+          <table className="w-full min-w-[520px] border-collapse">
+            <thead><tr>{['الحجز', 'تاريخ الإنجاز', 'الخدمة', 'الكادر', 'القيمة (تقدير)'].map((h) => <th key={h} style={th}>{h}</th>)}</tr></thead>
+            <tbody>
+              {d.works.map((w) => (
+                <tr key={w.bookingId} className="border-b border-bd-line">
+                  <td className="py-[9px] px-3 text-[13px]"><BookingCodeChip code={w.code} />{w.transferred && <span className="ms-1 rounded bg-amber-100 px-1 text-[10px] font-bold text-amber-800">محوّل</span>}</td>
+                  <td className="py-[9px] px-3 text-[13px]">{w.completedAt ? new Date(w.completedAt).toLocaleDateString('ar-IQ') : '—'}</td>
+                  <td className="py-[9px] px-3 text-[13px]">{w.serviceName}</td>
+                  <td className="py-[9px] px-3 text-[13px]">{w.crew || '—'}</td>
+                  <td className="py-[9px] px-3 text-[13px]">{fmt(Math.round(w.amount))} د.ع</td>
+                </tr>
+              ))}
+              {d.works.length === 0 && <tr><td colSpan={5} className="p-[30px] text-center text-t-faint">ماكو أعمال ديكور داخلية بهذا الشهر</td></tr>}
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   )
 }

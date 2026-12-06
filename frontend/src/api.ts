@@ -1539,6 +1539,9 @@ export const api = {
   getInternalPaperwork: () => request<{ id: string; code: string; department: string | null; hasInvoice: boolean; hasReport: boolean; doneAt: string | null }[]>('/bookings/internal-paperwork'),
   changeBookingType: (id: string, bookingType: 'REGULAR' | 'MAINTENANCE' | 'INTERNAL' | 'SOLAR' | 'SURVEY' | 'COMPLAINT') =>
     request<Booking>(`/bookings/${id}/type`, { method: 'PUT', body: JSON.stringify({ bookingType }) }),
+  /** (12-06 بلاغ #73) «عمل داخلي للديكور» — on=false يرجّعه. السبب لازم. */
+  markInHouseDecor: (id: string, on: boolean, reason: string) =>
+    request<Booking>(`/bookings/${id}/internal-decor`, { method: 'PUT', body: JSON.stringify({ on, reason }) }),
 
   completeBooking: (
     id: string,

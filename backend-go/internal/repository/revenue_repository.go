@@ -75,3 +75,56 @@ func (r *MatrixScoreRepository) Salaries(emp string) (map[string]float64, error)
 	}
 	return out, nil
 }
+
+// ─── (دازاي 12-06) «ولكل موظف» — الفلوس الي دخّلها سطر سطر ───
+// نفس حساب Revenue (WORK وGPS) بس لكل فاتورة/تصحيح/تجديد لحاله، حتى مجموع السطور = «دخّل لحد هسه».
+
+// RevenueItem سطر من فلوس الموظف.
+type RevenueItem struct {
+	Kind      string    `db:"kind" json:"kind"` // WORK فاتورة حجز · FIX تصحيح خطأ فني · GPS تجديد اشتراك
+	BookingID *string   `db:"bookingId" json:"bookingId"`
+	Code      *string   `db:"code" json:"code"`
+	Customer  *string   `db:"customer" json:"customer"`
+	Role      string    `db:"role" json:"role"` // ليدر / فني / …
+	At        time.Time `db:"at" json:"at"`
+	Total     float64   `db:"total" json:"total"`   // الفاتورة كاملة (للـWORK)
+	Amount    float64   `db:"amount" json:"amount"` // حصته
+}
+
+// RevenueItems سطور WORK + GPS لموظف واحد بين from وto (الأحدث أول).
+func (r *MatrixScoreRepository) RevenueItems(from, to time.Time, emp string) ([]RevenueItem, error) {
+	rows := []RevenueItem{}
+	ms := LoadMoneySplit(r.db)
+	err := r.db.Select(&rows, `
+		WITH inv AS (
+			SELECT li.id, li."bookingId", li."employeeId", li."netTotal" AS n, li."createdAt" AS at FROM "LeaderInvoice" li
+			WHERE li."revokedAt" IS NULL AND li.status <> 'DRAFT'
+			  AND li."createdAt" >= $1 AND li."createdAt" < $2
+		),`+workCrewSQL+`
+		SELECT x.kind, x."bookingId", b.code, COALESCE(cu.name, x.gname) AS customer, x.role, x.at, x.total, x.amount FROM (
+			SELECT 'WORK' AS kind, inv."bookingId", CASE WHEN c.lead THEN 'ليدر' ELSE 'فني' END AS role, inv.at,
+				COALESCE(inv.n, 0)::float8 AS total,
+				(COALESCE(inv.n, 0) * CASE WHEN c.lead THEN $4::float8 WHEN cnt.has_lead THEN $5::float8 / cnt.techs ELSE $6::float8 / cnt.techs END / 100.0)::float8 AS amount,
+				NULL::text AS gname
+			FROM inv JOIN crew2 c ON c.inv = inv.id JOIN cnt ON cnt.inv = inv.id WHERE c."employeeId" = $3
+			UNION ALL
+			SELECT 'WORK', inv."bookingId", 'فوترها بلا كادر', inv.at, COALESCE(inv.n, 0)::float8, (COALESCE(inv.n, 0) * $4::float8 / 100.0)::float8, NULL::text
+			FROM inv JOIN "Employee" e ON e.id = inv."employeeId"
+			WHERE inv."employeeId" = $3 AND e."isLeader" AND e.role::text <> 'SERVICE_MANAGER' AND NOT EXISTS (SELECT 1 FROM crew2 WHERE crew2.inv = inv.id)
+			UNION ALL
+			SELECT 'FIX', COALESCE(rc."fixBookingId", rc."originalBookingId"), CASE WHEN ra.amount < 0 THEN 'خطأ فني عليه' ELSE 'صلّح خطأ غيره' END,
+				ra."createdAt" AT TIME ZONE 'UTC', 0::float8, ra.amount::float8, NULL::text
+			FROM "ReworkAdjustment" ra LEFT JOIN "ReworkClaim" rc ON rc.id = ra."claimId"
+			WHERE ra."employeeId" = $3 AND ra."createdAt" >= $1 AND ra."createdAt" < $2
+			UNION ALL
+			SELECT 'GPS', NULL, 'تجديد اشتراك GPS', g."createdAt", g.price::float8, g.price::float8,
+				(SELECT gc."fullName" FROM "GpsCustomer" gc WHERE gc.id = g."customerId")
+			FROM "GpsRenewalRequest" g
+			WHERE g."employeeId" = $3 AND g.status::text = 'APPROVED' AND g.price > 0 AND g."createdAt" >= $1 AND g."createdAt" < $2
+		) x
+		LEFT JOIN "Booking" b ON b.id = x."bookingId"
+		LEFT JOIN "Customer" cu ON cu.id = b."customerId"
+		ORDER BY x.at DESC`, from, to, emp,
+		ms.StatsLeaderPct, ms.StatsTechPct, ms.StatsNoLeaderTechPct)
+	return rows, err
+}

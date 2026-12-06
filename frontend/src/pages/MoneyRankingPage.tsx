@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { apiRequest } from '../api'
 import { thisPeriod, periodRangeLabel } from '../utils/format'
+import { ShiftLists, EmployeeMoneyList } from './MoneyRankingDetails'
 
 // ═══ 💰 الفلوس والأهداف — ترتيب الموظفين للمدراء (ل) 11-24 دازاي ═══
 // «الإحصائيات: كل موظف شكد دخّل وشكد باقيله وشكد طلع عنده أخطاء وغيره صحح، وترتيب منو الأفضل ومنو الأردأ».
 // بلا رواتب — الرواتب والراتب المتوقع للمالك بس بـ«تكاليف الشركة».
 
-type Row = { rank: number; name: string; shift: 'MORNING' | 'EVENING' | null; target: number; daily: number; brought: number; remaining: number; forecast: number; pct: number; dailyNeeded: number; errors: number; fixes: number }
-type ShiftD = { shift: string; daily: number; target: number; dueNow: number; brought: number; bookings: number; pct: number; admins: { employeeId: string; name: string; bookings: number; brought: number }[]; techTarget: number; techBrought: number; techs: number }
+type Row = { rank: number; employeeId: string; name: string; shift: 'MORNING' | 'EVENING' | null; target: number; daily: number; brought: number; remaining: number; forecast: number; pct: number; dailyNeeded: number; errors: number; fixes: number }
+type ShiftD = { shift: string; daily: number; target: number; dueNow: number; brought: number; bookings: number; pct: number; admins: { employeeId: string; name: string; bookings: number; brought: number; other?: boolean }[]; techTarget: number; techBrought: number; techs: number
+  // (دازاي 12-06) «طلّع» = حجوزات زبائن + فواتير شغل داخلي، والشغل الداخلي (تقدير، برّه «طلّع»)
+  customerTotal?: number; internalInvoices?: number; internalWorks?: number; internalTotal?: number }
 const iqd = (v: number) => Math.round(v).toLocaleString('en-US')
 // (دازاي 11-29) فترة الشركة 26←25 — قبل چانت تفتح على الشهر الميلادي
 const thisMonth = thisPeriod
@@ -16,6 +19,10 @@ export default function MoneyRankingPage() {
   const [month, setMonth] = useState(thisMonth())
   const [d, setD] = useState<{ rows: Row[]; downtimeDays: number; shifts?: ShiftD[] } | null>(null)
   const [err, setErr] = useState('')
+  // (دازاي 12-06) القائمة المفتوحة تحت كل شفت، وفلتر المنسّق، والموظف المفتوحة فلوسه
+  const [open, setOpen] = useState<Record<string, 'bookings' | 'internal' | undefined>>({})
+  const [adminOf, setAdminOf] = useState<Record<string, { id: string; name: string } | null>>({})
+  const [emp, setEmp] = useState<string | null>(null)
   useEffect(() => { apiRequest<{ rows: Row[]; downtimeDays: number; shifts?: ShiftD[] }>(`/employee-stats/money-ranking?month=${month}`).then(setD).catch((e: Error) => setErr(e.message)) }, [month])
   if (err) return <p role="alert" className="text-rose-700">{err}</p>
   if (!d) return <p className="py-10 text-center text-slate-400">جاري التحميل…</p>
@@ -50,11 +57,11 @@ export default function MoneyRankingPage() {
         <div className="space-y-2" data-testid="money-shifts">
           <h3 className="font-extrabold text-[#0f2040]">📞 الشفتات وإدارييها</h3>
           <p className="text-xs text-slate-500">فلوس الحجز تنحسب لشفت المنسّق الي ثبّته. تقييم إداري الحجوزات بيه بند «الفلوس مقابل الهدف» = نسبة شفته هنا، ومدير العمليات ونائبه = الشفتين سوة.</p>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {d.shifts!.map((x) => {
               const ok = x.pct >= 100
               return (
-                <div key={x.shift} className="rounded-xl border border-slate-200 p-3">
+                <div key={x.shift} className={`min-w-0 rounded-xl border border-slate-200 p-3 ${open[x.shift] ? 'md:col-span-2' : ''}`}>
                   <div className="flex items-center justify-between"><b className="text-[#0f2040]">{x.shift === 'MORNING' ? '☀️ الشفت الصباحي' : '🌙 الشفت المسائي'}</b>
                     <span className={`rounded-full px-2 text-xs font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : x.pct >= 80 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}`}>{x.pct}٪ من المفروض لحد هسه</span></div>
                   <div className="mt-2 grid grid-cols-3 gap-2 text-center text-sm">
@@ -64,9 +71,39 @@ export default function MoneyRankingPage() {
                   </div>
                   <p className="mt-2 text-xs text-slate-600">الفرق: <b dir="ltr" className={x.brought >= x.dueNow ? 'text-emerald-700' : 'text-rose-700'}>{x.brought >= x.dueNow ? '+' : '−'}{iqd(Math.abs(x.brought - x.dueNow))}</b>
                     {x.techs > 0 && <> · فنيين الشفت ({x.techs}) دخّلوا <b dir="ltr">{iqd(x.techBrought)}</b> من <span dir="ltr">{iqd(x.techTarget)}</span></>}</p>
+                  {/* (دازاي 12-06) «طلّع» بالشفاف — الحساب نفسه ما تغيّر؛ هل الشغل الداخلي ينحسب للهدف؟ قرار المالك */}
+                  {x.customerTotal !== undefined && (
+                    <p className="mt-1 text-xs text-slate-600" data-testid={`shift-${x.shift}-split`}>طلّع <b dir="ltr">{iqd(x.brought)}</b> = حجوزات زبائن <b dir="ltr">{iqd(x.customerTotal)}</b> + شغل داخلي <b dir="ltr">{iqd(x.internalInvoices ?? 0)}</b></p>
+                  )}
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {([['bookings', `🧾 الحجوزات (${x.bookings})`], ['internal', `🏢 أعمال داخل الشركة (${x.internalWorks ?? 0})`]] as const).map(([v, label]) => (
+                      <button key={v} type="button" aria-expanded={open[x.shift] === v}
+                        onClick={() => setOpen((o) => ({ ...o, [x.shift]: o[x.shift] === v ? undefined : v }))}
+                        className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${open[x.shift] === v ? 'border-[#0f2040] bg-[#0f2040] text-white' : 'border-slate-300 bg-white text-[#0f2040] hover:bg-slate-50'}`}>{label}</button>
+                    ))}
+                  </div>
                   {x.admins.length > 0 && (
-                    <table className="mt-2 w-full text-xs"><thead className="text-slate-500"><tr><th className="text-start">الإداري</th><th>حجوزات ثبّتها</th><th>فواتيرها</th></tr></thead>
-                      <tbody>{x.admins.map((a) => <tr key={a.employeeId} className="border-t text-center"><td className="py-1 text-start font-bold">{a.name}</td><td>{a.bookings}</td><td dir="ltr">{iqd(a.brought)}</td></tr>)}</tbody></table>
+                    <table className="mt-2 w-full text-xs"><thead className="text-slate-500"><tr><th className="text-start">الإداري <small className="font-normal">(اضغط تشوف حجوزاته)</small></th><th>حجوزات ثبّتها</th><th>فواتيرها</th></tr></thead>
+                      <tbody>{x.admins.map((a) => {
+                        const on = adminOf[x.shift]?.id === a.employeeId
+                        return (
+                          <tr key={a.employeeId} className={`border-t text-center ${on ? 'bg-indigo-50' : ''}`}>
+                            <td className="py-1 text-start font-bold">
+                              <button type="button" className="text-start font-bold text-indigo-800 underline decoration-dotted underline-offset-2"
+                                onClick={() => {
+                                  setAdminOf((m) => ({ ...m, [x.shift]: on ? null : { id: a.employeeId, name: a.name } }))
+                                  if (!on && !open[x.shift]) setOpen((o) => ({ ...o, [x.shift]: 'bookings' }))
+                                }}>{a.name}</button>
+                              {a.other && <small className="ms-1 font-normal text-slate-500" title="ثبّت حجز وهو مو إداري حجوزات — فواتيره داخلة بـ«طلّع» شفته">(مو إداري حجوزات)</small>}
+                            </td>
+                            <td>{a.bookings}</td><td dir="ltr">{iqd(a.brought)}</td>
+                          </tr>
+                        )
+                      })}</tbody></table>
+                  )}
+                  {open[x.shift] && (
+                    <ShiftLists month={month} shift={x.shift} view={open[x.shift]!} admin={adminOf[x.shift] ?? null}
+                      onClearAdmin={() => setAdminOf((m) => ({ ...m, [x.shift]: null }))} />
                   )}
                 </div>
               )
@@ -80,9 +117,14 @@ export default function MoneyRankingPage() {
             <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['#', 'الموظف', 'المفروض يدخّل بالشهر', 'دخّل لحد هسه', 'الفرق (باقيله)', 'لازم باليوم', 'التوقع لآخر الشهر', 'أخطاء فنية', 'صلّح لغيره'].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
             <tbody className="divide-y">
               {d.rows.map((r) => (
-                <tr key={r.rank} className="text-center">
+                <Fragment key={r.rank}>
+                <tr className="text-center">
                   <td className="p-2 font-bold text-slate-500">{r.rank <= 3 ? ['🥇', '🥈', '🥉'][r.rank - 1] : r.rank}</td>
-                  <td className="p-2 text-start font-bold">{r.name}{r.shift && <small className="ms-1 text-xs font-normal text-slate-500">({r.shift === 'MORNING' ? 'صباحي' : 'مسائي'})</small>}</td>
+                  {/* (دازاي 12-06) «ولكل موظف» — الاسم يفتح فلوسه سطر سطر */}
+                  <td className="p-2 text-start font-bold">
+                    <button type="button" aria-expanded={emp === r.employeeId} onClick={() => setEmp((e) => e === r.employeeId ? null : r.employeeId)}
+                      className="text-start font-bold text-indigo-800 underline decoration-dotted underline-offset-2">{r.name}</button>
+                    {r.shift && <small className="ms-1 text-xs font-normal text-slate-500">({r.shift === 'MORNING' ? 'صباحي' : 'مسائي'})</small>}</td>
                   <td dir="ltr">{iqd(r.target)}</td>
                   <td dir="ltr">
                     <b className={r.pct >= 100 ? 'text-emerald-700' : r.pct >= 60 ? 'text-amber-700' : 'text-rose-700'}>{iqd(r.brought)}</b> <small className="text-slate-500">({r.pct}٪)</small>
@@ -94,12 +136,14 @@ export default function MoneyRankingPage() {
                   <td>{r.errors > 0 ? <b className="text-rose-700">{r.errors}</b> : '—'}</td>
                   <td>{r.fixes > 0 ? <b className="text-emerald-700">{r.fixes}</b> : '—'}</td>
                 </tr>
+                {emp === r.employeeId && <tr><td colSpan={9} className="p-2"><EmployeeMoneyList month={month} employeeId={r.employeeId} /></td></tr>}
+                </Fragment>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      <p className="text-xs text-slate-400">«المفروض يدخّل بالشهر» = راتبه + حصته من رواتب الإداريين والمصاريف (+ ربح الشركة إذا محدد)، يتحسب لحاله من «الرواتب والتكاليف والأهداف». «دخّل» = حصته من فواتير حجوزاته حسب نسب «توزيع الفلوس» (مو الفاتورة كاملة)، ويا تصحيحات الأخطاء الفنية. الترتيب حسب نسبة الوصول.</p>
+      <p className="text-xs text-slate-400">«المفروض يدخّل بالشهر» = راتبه + حصته من رواتب الإداريين والمصاريف (+ ربح الشركة إذا محدد)، يتحسب لحاله من «الرواتب والتكاليف والأهداف». «دخّل» = حصته من فواتير حجوزاته حسب نسب «توزيع الفلوس» (مو الفاتورة كاملة)، ويا تصحيحات الأخطاء الفنية. الترتيب حسب نسبة الوصول. اضغط اسم الموظف تشوف فلوسه سطر سطر.</p>
     </section>
   )
 }

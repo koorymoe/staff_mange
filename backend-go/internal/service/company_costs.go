@@ -564,11 +564,9 @@ func (c *CompanyCosts) shiftBrought(from, to time.Time) map[string][2]float64 {
 		Sum   float64 `db:"sum"`
 		N     int     `db:"n"`
 	}{}
-	_ = c.db.Select(&rows, `SELECT ce.shift, COALESCE(sum(li."netTotal"), 0)::float8 AS sum, count(DISTINCT li."bookingId")::int AS n
-		FROM "LeaderInvoice" li
-		JOIN "Booking" b ON b.id = li."bookingId"
-		JOIN "CostEmployee" ce ON ce."employeeId" = b."confirmedByEmployeeId" AND ce.shift IS NOT NULL
-		WHERE li."revokedAt" IS NULL AND li.status <> 'DRAFT' AND li."createdAt" >= $1 AND li."createdAt" < $2
+	// (دازاي 12-06) نفس الشرط ويا قائمة «الحجوزات» بتفاصيل الشفت — shift_money_details.go
+	_ = c.db.Select(&rows, `SELECT ce.shift, COALESCE(sum(li."netTotal"), 0)::float8 AS sum, count(DISTINCT li."bookingId")::int AS n`+
+		shiftInvoicesJoin+shiftInvoicesWhere+`
 		GROUP BY ce.shift`, from.UTC(), to.UTC())
 	out := map[string][2]float64{}
 	for _, r := range rows {
@@ -676,6 +674,9 @@ type ShiftAdmin struct {
 	Name       string  `db:"name" json:"name"`
 	Bookings   int     `db:"bookings" json:"bookings"`
 	Brought    float64 `db:"brought" json:"brought"`
+	// (دازاي 12-06) ثبّت حجز وهو مو إداري حجوزات بس شفته محدد — فواتيره داخلة بـ«طلّع» (نفس shiftBrought)،
+	// فيطلع بالجدول حتى مجموع السطور = «طلّع» وفلتر المنسّق يوصله.
+	Other bool `db:"other" json:"other,omitempty"`
 }
 
 // ShiftDetail الشفت كامل: هدفه ووين وصل، إدارييه وشغلهم، وفنيينه شكد دخّلوا من أهدافهم.
@@ -685,6 +686,12 @@ type ShiftDetail struct {
 	TechTarget  float64      `json:"techTarget"`  // مجموع أهداف فنيين/ليدرية الشفت
 	TechBrought float64      `json:"techBrought"` // مجموع الي دخّلوه
 	Techs       int          `json:"techs"`
+	// (دازاي 12-06) تفصيل «طلّع» بالشفاف: حجوزات زبائن + فواتير شغل داخلي (هي أصلاً جوه «طلّع»)،
+	// وعدد الشغل الداخلي وقيمته التقديرية (برّه «طلّع» — ما يغيّر النسبة ولا التقييم).
+	CustomerTotal    float64 `json:"customerTotal"`
+	InternalInvoices float64 `json:"internalInvoices"`
+	InternalWorks    int     `json:"internalWorks"`
+	InternalTotal    float64 `json:"internalTotal"`
 }
 
 // ShiftDetails تفاصيل الشفتين لشاشة «الفلوس والأهداف».
@@ -696,13 +703,21 @@ func (c *CompanyCosts) ShiftDetails(rep *CostsReport) []ShiftDetail {
 	out := []ShiftDetail{}
 	for _, sp := range rep.Shifts {
 		d := ShiftDetail{ShiftProgress: sp, Admins: []ShiftAdmin{}}
-		_ = c.db.Select(&d.Admins, `SELECT e.id, e.name, count(DISTINCT li."bookingId")::int AS bookings, COALESCE(sum(li."netTotal"), 0)::float8 AS brought
+		// إداريين الحجوزات كلهم (حتى الي ما طلّع شي) + أي واحد غيرهم بالشفت ثبّت حجز طلّع فلوس
+		_ = c.db.Select(&d.Admins, `SELECT e.id, e.name, (ce.kind <> 'BOOKING_ADMIN') AS other,
+				count(DISTINCT li."bookingId")::int AS bookings, COALESCE(sum(li."netTotal"), 0)::float8 AS brought
 			FROM "CostEmployee" ce JOIN "Employee" e ON e.id = ce."employeeId"
 			LEFT JOIN "Booking" b ON b."confirmedByEmployeeId" = e.id
 			LEFT JOIN "LeaderInvoice" li ON li."bookingId" = b.id AND li."revokedAt" IS NULL AND li.status <> 'DRAFT'
 			     AND li."createdAt" >= $2 AND li."createdAt" < $3
-			WHERE ce.kind = 'BOOKING_ADMIN' AND ce.shift = $1
-			GROUP BY e.id, e.name ORDER BY brought DESC`, sp.Shift, from.UTC(), to.UTC())
+			WHERE ce.shift = $1
+			GROUP BY e.id, e.name, ce.kind
+			HAVING ce.kind = 'BOOKING_ADMIN' OR count(li.id) > 0
+			ORDER BY other, brought DESC`, sp.Shift, from.UTC(), to.UTC())
+		if m, err := c.ShiftMoney(rep.Month, sp.Shift, ""); err == nil {
+			d.CustomerTotal, d.InternalInvoices = m.CustomerTotal, m.InternalInvoices
+			d.InternalWorks, d.InternalTotal = len(m.Internal), m.InternalTotal
+		}
 		for _, t := range rep.Targets {
 			if t.Shift != nil && *t.Shift == sp.Shift {
 				d.TechTarget += t.Target

@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"staffmange-api/internal/authz"
 	"strconv"
@@ -858,6 +859,34 @@ func (h *BookingHandler) ChangeType(w http.ResponseWriter, r *http.Request) {
 	booking, err := h.service.ChangeType(r.PathValue("id"), req.BookingType, middleware.EmployeeIDFromContext(r))
 	if err != nil {
 		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	WriteJSON(w, http.StatusOK, booking)
+}
+
+// PUT /api/bookings/{id}/internal-decor {on, reason} — (12-06 بلاغ #73) «عمل داخلي للديكور».
+// نفس صلاحية تغيير نوع الحجز (المالك ومدير النظام).
+func (h *BookingHandler) MarkInHouseDecor(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		On     bool   `json:"on"`
+		Reason string `json:"reason"`
+	}
+	if err := DecodeJSON(r, &req); err != nil {
+		WriteError(w, http.StatusBadRequest, "بيانات غير صالحة")
+		return
+	}
+	booking, err := h.service.MarkInHouseDecor(r.PathValue("id"), req.On, req.Reason, middleware.EmployeeIDFromContext(r))
+	var rule repository.DecorTransferError
+	switch {
+	case errors.Is(err, repository.ErrBookingNotFound):
+		WriteError(w, http.StatusNotFound, err.Error())
+		return
+	case errors.As(err, &rule):
+		WriteError(w, http.StatusBadRequest, rule.Error())
+		return
+	case err != nil:
+		log.Printf("internal-decor %s: %v", r.PathValue("id"), err)
+		WriteError(w, http.StatusInternalServerError, "تعذر التحويل")
 		return
 	}
 	WriteJSON(w, http.StatusOK, booking)

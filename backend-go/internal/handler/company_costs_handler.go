@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"errors"
+	"log"
 	"net/http"
 	"strconv"
 	"time"
@@ -130,6 +132,7 @@ func (h *CompanyCostsHandler) Mine(w http.ResponseWriter, r *http.Request) {
 // MoneyRankRow ترتيب المدراء — بلا رواتب (الرواتب للمالك بس بصفحة التكاليف).
 type MoneyRankRow struct {
 	Rank        int     `json:"rank"`
+	EmployeeID  string  `json:"employeeId"` // (دازاي 12-06) حتى يفتح تفاصيل فلوسه
 	Name        string  `json:"name"`
 	Shift       *string `json:"shift"`
 	Target      float64 `json:"target"`
@@ -156,10 +159,64 @@ func (h *CompanyCostsHandler) Ranking(w http.ResponseWriter, r *http.Request) {
 	}
 	rows := make([]MoneyRankRow, 0, len(rep.Targets))
 	for _, t := range rep.Targets {
-		rows = append(rows, MoneyRankRow{Rank: t.Rank, Name: t.Name, Shift: t.Shift, Target: t.Target, Daily: t.Daily, Brought: t.Brought,
+		rows = append(rows, MoneyRankRow{Rank: t.Rank, EmployeeID: t.EmployeeID, Name: t.Name, Shift: t.Shift, Target: t.Target, Daily: t.Daily, Brought: t.Brought,
 			Remaining: t.Remaining, Forecast: t.Forecast, Pct: t.Pct, DailyNeeded: t.DailyNeeded, Errors: t.Errors, Fixes: t.Fixes})
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"month": month, "rows": rows, "downtimeDays": rep.DowntimeDays, "shifts": h.svc.ShiftDetails(rep)})
+}
+
+// GET /api/employee-stats/money-ranking/shift-details?month=&shift=MORNING|EVENING[&employeeId=]
+// (دازاي 12-06) «كون اضغط ع الشفت الصباحي ع الحجوزات اشوف الحجوزات… وع اعمال داخل الشركة شكد مطلع».
+// نفس صلاحية الترتيب، وبلا رواتب — بس الفواتير والشغل والأسماء الي أصلاً بالصفحة.
+func (h *CompanyCostsHandler) ShiftMoney(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	month := q.Get("month")
+	if month == "" {
+		month = timeutil.ThisPeriod()
+	}
+	d, err := h.svc.ShiftMoney(month, q.Get("shift"), q.Get("employeeId"))
+	var bad service.ErrShiftInput
+	if errors.As(err, &bad) {
+		WriteError(w, http.StatusBadRequest, bad.Error())
+		return
+	}
+	if err != nil {
+		log.Printf("shift-details %s %s: %v", month, q.Get("shift"), err)
+		WriteError(w, http.StatusInternalServerError, "تعذر جلب تفاصيل الشفت")
+		return
+	}
+	WriteJSON(w, http.StatusOK, d)
+}
+
+// GET /api/employee-stats/money-ranking/employee-details?month=&employeeId= — (دازاي 12-06) «ولكل موظف»:
+// الفلوس الي دخّلها سطر سطر (نفس «دخّل لحد هسه»). بس للي بالترتيب؛ غيرهم 404.
+func (h *CompanyCostsHandler) EmployeeMoney(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	month := q.Get("month")
+	if month == "" {
+		month = timeutil.ThisPeriod()
+	}
+	if _, _, ok := timeutil.PeriodStart(month); !ok {
+		WriteError(w, http.StatusBadRequest, "الشهر غلط")
+		return
+	}
+	rep, err := h.svc.Report(month, time.Now())
+	if err != nil {
+		log.Printf("employee-details %s: %v", month, err)
+		WriteError(w, http.StatusInternalServerError, "تعذر جلب التفاصيل")
+		return
+	}
+	d, err := h.svc.EmployeeMoney(rep, q.Get("employeeId"))
+	if err != nil {
+		log.Printf("employee-details %s: %v", month, err)
+		WriteError(w, http.StatusInternalServerError, "تعذر جلب التفاصيل")
+		return
+	}
+	if d == nil {
+		WriteError(w, http.StatusNotFound, "مو موجود")
+		return
+	}
+	WriteJSON(w, http.StatusOK, d)
 }
 
 // GET /api/employee-stats/fragility?days=90 — (ل) 11-25 دازاي: مؤشر هشاشة النظام

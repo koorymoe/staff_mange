@@ -692,6 +692,10 @@ export interface Booking {
   systemCount: number | null
   deviceCount: number | null
   bookingType: string
+  /** مكان الشغل: عند الزبون أو داخل الشركة (بالورشة). */
+  workLocation?: 'ON_SITE' | 'IN_HOUSE'
+  /** (12-06 بلاغ #73) شغل داخلي محوّل لشعبة — DECOR = «عمل داخلي للديكور». */
+  inHouseDivision?: string | null
   /** فترة الشغل: صباحي أو مسائي. `null` = غير محدَّدة (ما نخمّنها). */
   shift: 'MORNING' | 'EVENING' | null
   /** حجز داخل الشركة — الطالب وقسمه وملاحظة إداري الكوادر. */
@@ -914,6 +918,13 @@ export interface InternalWorksReport {
   services: { name: string; count: number; amount: number }[]
   crew: { employeeName: string; count: number }[]
   works: { code: string; completedAt: string | null; serviceName: string; amount: number }[]
+  /** (12-06 بلاغ #73) قسم الديكور داخل الشركة — القيمة تقدير، ما تدخل الإيراد */
+  decor?: {
+    count: number
+    amount: number
+    works: { bookingId: string; code: string; completedAt: string | null; serviceName: string; crew: string; amount: number; transferred: boolean }[]
+    crew: { employeeName: string; count: number; amount: number }[]
+  }
 }
 
 export interface Stats {

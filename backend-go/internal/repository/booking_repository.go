@@ -2065,6 +2065,104 @@ func (r *BookingRepository) ChangeType(id, newType, byEmployeeID string) error {
 	return tx.Commit()
 }
 
+// ═══ (12-06 بلاغ #73) «عمل داخلي للديكور» ═══
+// «تحديد الحجوزات المرحّلة لهم بالأعمال الداخلية ليُقيَّم الكادر ولتكون إنتاجية للموظفين».
+// التحويل: inHouseDivision = DECOR ومكان الشغل «داخل الشركة» — حتى يطلع بـ«الأعمال داخل الشركة» وقسم الديكور.
+// ما يغيّر نوع الحجز ولا فواتيره ولا الإيراد: القيمة تقدير (نفس قاعدة بلاغ #70).
+// السبب والي سوّاها ومكان الشغل قبل ينحفظن بسجل التدقيق (AuditTrail — ما ينعدّل ولا ينحذف)،
+// وبيه يطلعن بـ«منو سوّى شنو» للحجز. مو بسجل المواعيد: ذاك ينحسب «تغيير موعد» بماتركس والتأخير.
+// الرجوع: يشيل العلامة ويرجّع مكان الشغل مثل ما چان قبل التحويل.
+// شنو يتحوّل (مراجعة 12-06): حجز نوعه «داخلي» (INTERNAL)، أو حجز زبون خلص وما بيه فلوس زبون
+// (لا مستلم ولا فاتورة غير «شغل داخل الشركة»). ليش؟ InternalWorkAmountSQL يحسب المستلم «تقدير»
+// وتوزيع الوارد ينقل حصص الفواتير لعمود «داخل الشركة» — فلوس زبون حقيقية چانت تنعدّ مرتين بالأعمدة؛
+// وحجز شغّال لو انحط «داخل الشركة» يفلت من فحوصات الميدان (كادر، شغل بلا كادر). القرار الأوسع للمالك.
+
+const (
+	AuditDecorInternal     = "DECOR_INTERNAL"
+	AuditDecorInternalUndo = "DECOR_INTERNAL_UNDO"
+)
+
+// ErrBookingNotFound الحجز مو موجود — الهاندلر يرجّعه 404.
+var ErrBookingNotFound = errors.New("الحجز مو موجود")
+
+// DecorTransferError رفض مفهوم للمستخدم (400) — غيره خطأ داخلي.
+type DecorTransferError string
+
+func (e DecorTransferError) Error() string { return string(e) }
+
+func (r *BookingRepository) MarkInHouseDecor(id string, on bool, reason, byEmployeeID string) error {
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		return DecorTransferError("اكتب السبب")
+	}
+	tx, err := r.db.Beginx()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	var cur struct {
+		Status   string  `db:"status"`
+		Type     string  `db:"bookingType"`
+		Location string  `db:"workLocation"`
+		Division *string `db:"inHouseDivision"`
+		Money    bool    `db:"money"`
+	}
+	err = tx.Get(&cur, `SELECT status::text AS status, "bookingType"::text AS "bookingType", "workLocation", "inHouseDivision",
+			(COALESCE("amountCollected", 0) <> 0 OR EXISTS (SELECT 1 FROM "LeaderInvoice" li WHERE li."bookingId" = b.id
+				AND li."revokedAt" IS NULL AND COALESCE(li."netTotal", 0) <> 0
+				AND COALESCE(li.systems::text, '') NOT LIKE '%شغل داخل الشركة%')) AS money
+		FROM "Booking" b WHERE id = $1 FOR UPDATE`, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrBookingNotFound
+	}
+	if err != nil {
+		return err
+	}
+	isDecor := cur.Division != nil && *cur.Division == "DECOR"
+	if on && isDecor {
+		return DecorTransferError("الحجز أصلاً محوّل عمل داخلي للديكور")
+	}
+	if !on && !isDecor {
+		return DecorTransferError("الحجز مو محوّل للديكور")
+	}
+	if on && cur.Status == "CANCELLED" {
+		return DecorTransferError("الحجز ملغي")
+	}
+	if on && cur.Type != model.BookingTypeInternal {
+		if cur.Money {
+			return DecorTransferError("هذا حجز زبون بيه فلوس زبون — فلوسه حقيقية وما تنحسب تقدير شغل داخلي. إذا هو فعلاً شغل للشركة غيّر نوعه «داخل الشركة» أول")
+		}
+		if cur.Status != "COMPLETED" {
+			return DecorTransferError("حجز الزبون يتحوّل بس بعد ما يخلص — الشغّال يبقى بمكانه حتى ما يفلت من فحوصات الميدان")
+		}
+	}
+	action, newLoc := AuditDecorInternal, model.WorkInHouse
+	var div *string
+	if on {
+		d := "DECOR"
+		div = &d
+	} else {
+		action, newLoc = AuditDecorInternalUndo, cur.Location
+		var prev sql.NullString
+		_ = tx.Get(&prev, `SELECT before->>'workLocation' FROM "AuditTrail"
+			WHERE entity = 'Booking' AND "entityId" = $1 AND action = $2 ORDER BY id DESC LIMIT 1`, id, AuditDecorInternal)
+		if prev.Valid && model.ValidWorkLocation(prev.String) {
+			newLoc = prev.String
+		}
+	}
+	if _, err := tx.Exec(`UPDATE "Booking" SET "inHouseDivision" = $2, "workLocation" = $3, "updatedAt" = now() WHERE id = $1`, id, div, newLoc); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO "AuditTrail" (entity, "entityId", action, "actorId", before, after)
+		VALUES ('Booking', $1, $2, NULLIF($3, ''),
+			jsonb_build_object('workLocation', $4::text, 'inHouseDivision', $5::text),
+			jsonb_build_object('workLocation', $6::text, 'inHouseDivision', $7::text, 'reason', $8::text))`,
+		id, action, byEmployeeID, cur.Location, cur.Division, newLoc, div, reason); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 // LinkDecor يربط حجز الديكور بأبوه — بعد الإنشاء (Create ما يعرف الأعمدة الجديدة).
 func (r *BookingRepository) LinkDecor(id, parentID, timing string) error {
 	_, err := r.db.Exec(`UPDATE "Booking" SET "parentBookingId" = $2, "decorTiming" = $3 WHERE id = $1`, id, parentID, timing)

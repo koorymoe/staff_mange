@@ -270,6 +270,7 @@ func rules() map[string]map[core.Action]core.Rule {
 			"bookings.put_by_id_stop_work":      func(l string) core.Rule { return any_(l) }("يعدّل /api/bookings/{id}/stop-work (الدخول — الفحص بالمعالج + طبقة: requireBookingParty)"),
 			"bookings.put_by_id_supervisor":     func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يعدّل /api/bookings/{id}/supervisor (صلاحية)"),
 			"bookings.put_by_id_type":           func(l string) core.Rule { return admin(l) }("يعدّل /api/bookings/{id}/type (مدير النظام)"),
+			"bookings.put_by_id_internal_decor": func(l string) core.Rule { return admin(l) }("يحوّل الحجز عمل داخلي للديكور ويا السبب (مدير النظام) — بلاغ #73"),
 			"bookings.put_by_id_unstart":        func(l string) core.Rule { return strictRoles(l, "OWNER") }("يعدّل /api/bookings/{id}/unstart (دور (بلا المدير))"),
 			"bookings.put_by_id_unverify":       func(l string) core.Rule { return admin(l) }("يعدّل /api/bookings/{id}/unverify (مدير النظام)"),
 			"bookings.put_by_id_verify":         func(l string) core.Rule { return fromAuthz(l, authz.Credits) }("يعدّل /api/bookings/{id}/verify (محرك الصلاحيات)"),
@@ -468,9 +469,12 @@ func rules() map[string]map[core.Action]core.Rule {
 			"employee_stats.get_fragility":           func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا مؤشر هشاشة النظام"),
 			"employee_stats.get_revenue":             func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا وارد كل موظف بالشهر (داخل الشركة وخارجها والصيانة)"),
 			"employee_stats.get_money_ranking":       func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا ترتيب الفلوس والأهداف (بلا رواتب)"),
-			"employee_stats.get_monthly":             func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/monthly (دور/صلاحية)"),
-			"employee_stats.get_monthly_export":      func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/monthly/export (دور/صلاحية)"),
-			"employee_stats.get_range":               func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/range (دور/صلاحية)"),
+			// (دازاي 12-06) نفس قاعدة الترتيب بالضبط
+			"employee_stats.get_money_ranking_shift_details":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا تفاصيل الشفت: حجوزاته وشغله الداخلي (بلا رواتب)"),
+			"employee_stats.get_money_ranking_employee_details": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا فلوس موظف بالترتيب سطر سطر (بلا رواتب)"),
+			"employee_stats.get_monthly":                        func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/monthly (دور/صلاحية)"),
+			"employee_stats.get_monthly_export":                 func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/monthly/export (دور/صلاحية)"),
+			"employee_stats.get_range":                          func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/range (دور/صلاحية)"),
 		},
 		"exhibitions": {
 			"exhibitions.get_root":           func(l string) core.Rule { return perm(l, "unit_technicians") }("يقرا /api/exhibitions (صلاحية)"),

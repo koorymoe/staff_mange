@@ -108,3 +108,20 @@ func (r *EmployeeActivityRepository) ForBooking(bookingID string) ([]BookingActi
 		ORDER BY a."createdAt" DESC LIMIT 200`, bookingID)
 	return rows, err
 }
+
+// BookingAuditLine (12-06 بلاغ #73) تحويل «عمل داخلي للديكور» أو رجوعه — من سجل التدقيق ويا السبب.
+type BookingAuditLine struct {
+	At     time.Time `db:"at"`
+	By     string    `db:"by"`
+	Action string    `db:"action"`
+	Reason string    `db:"reason"`
+}
+
+func (r *EmployeeActivityRepository) DecorTransfers(bookingID string) ([]BookingAuditLine, error) {
+	rows := []BookingAuditLine{}
+	err := r.db.Select(&rows, `SELECT a.at, COALESCE(e.name, '') AS by, a.action, COALESCE(a.after->>'reason', '') AS reason
+		FROM "AuditTrail" a LEFT JOIN "Employee" e ON e.id = a."actorId"
+		WHERE a.entity = 'Booking' AND a."entityId" = $1 AND a.action IN ($2, $3)
+		ORDER BY a.at DESC`, bookingID, AuditDecorInternal, AuditDecorInternalUndo)
+	return rows, err
+}

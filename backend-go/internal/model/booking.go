@@ -78,6 +78,9 @@ type Booking struct {
 	// WorkLocation وين انشتغل الشغل: عند الزبون لو داخل الشركة (بالورشة).
 	// ⚠️ عمود بجدول Booking — لازم يضل إله حقل هنا لأن الاستعلام SELECT *.
 	WorkLocation string `db:"workLocation" json:"workLocation"`
+	// InHouseDivision (12-06 بلاغ #73) شغل داخلي محوّل لشعبة — DECOR = «عمل داخلي للديكور».
+	// ⚠️ عمود بالجدول → لازم حقل هنا (SELECT *).
+	InHouseDivision *string `db:"inHouseDivision" json:"inHouseDivision,omitempty"`
 	// حجز داخل الشركة: الشغل لموظف من موظفينا مو لزبون خارجي.
 	// ⚠️ أعمدة بالجدول → لازم حقول هنا (SELECT *).
 	InternalEmployeeName  *string `db:"internalEmployeeName" json:"internalEmployeeName,omitempty"`
