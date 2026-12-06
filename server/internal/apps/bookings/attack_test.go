@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"alamani/internal/apps/attendance"
 	"alamani/internal/apps/bookings"
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/files"
@@ -234,14 +235,46 @@ func TestFix_L35_PostponeNeverEarlier(t *testing.T) {
 	post(b, 400, apptest.Day(1), "08:00", "TestFix_L35_SameDayEarlierIsNotPostpone")
 	post(b, 200, apptest.Day(1), "17:00", "نفس اليوم ساعة أخّر = تأجيل")
 
-	// حجز اليوم الساعة 10:00 والساعة هسه 12:00 (بغداد): التأجيل لـ11:00 فات
+	// حجز اليوم الساعة 10:00 (انثبّت الصبح) والساعة هسه 12:00 (بغداد): التأجيل لـ11:00 فات
+	b2 := a.book()
+	back := atMorning(a.bk)
+	e.Must(a.omarTok, 200, "POST", "/api/v1/bookings/"+b2+"/confirm", map[string]any{"date": apptest.Day(0), "start": "10:00", "leader": a.t2})
+	back()
 	y, m, d := clock.Day(time.Now()).Date()
 	a.bk.Now = func() time.Time { return time.Date(y, m, d, 12, 0, 0, 0, clock.Baghdad) }
 	defer func() { a.bk.Now = time.Now }()
-	b2 := a.book()
-	e.Must(a.omarTok, 200, "POST", "/api/v1/bookings/"+b2+"/confirm", map[string]any{"date": apptest.Day(0), "start": "10:00", "leader": a.t2})
 	post(b2, 400, apptest.Day(0), "11:00", "TestFix_L35_NoPostponeToPassedTime")
 	post(b2, 200, apptest.Day(0), "13:00", "تأجيل لوقت جاي اليوم")
+}
+
+// atMorning يخلي ساعة الخدمة 00:30 اليوم (بغداد) — «تثبيت اليوم» بساعة الاختبار ما يفوت مهما كان وقت التشغيل. يرجّع اللي يعيدها.
+func atMorning(bk *bookings.Service) func() {
+	y, m, d := clock.Day(time.Now()).Date()
+	bk.Now = func() time.Time { return time.Date(y, m, d, 0, 30, 0, 0, clock.Baghdad) }
+	return func() { bk.Now = time.Now }
+}
+
+// TestFix_L35_ConfirmNotInPassedHour (الجولة الثانية) التثبيت بساعة فاتت اليوم ينرفض (چان يتثبّت 14 ساعة بالماضي والليدر يطلع متأخر)،
+// وساعة جاية اليوم أو باچر تمشي.
+func TestFix_L35_ConfirmNotInPassedHour(t *testing.T) {
+	a := attackSetup(t)
+	e := a.e
+	y, m, d := clock.Day(time.Now()).Date()
+	a.bk.Now = func() time.Time { return time.Date(y, m, d, 22, 1, 0, 0, clock.Baghdad) }
+	defer func() { a.bk.Now = time.Now }()
+	b := a.book()
+	confirm := func(want int, day, start, why string) {
+		t.Helper()
+		e.Expect(a.omarTok, want, "POST", "/api/v1/bookings/"+b+"/confirm", map[string]any{"date": day, "start": start, "leader": a.t1}, why)
+	}
+	confirm(400, apptest.Day(0), "08:00", "TestFix_L35_ConfirmNotInPassedHour")
+	confirm(400, apptest.Day(0), "22:00", "TestFix_L35_ConfirmNotInPassedHour (دقيقة فاتت)")
+	confirm(200, apptest.Day(0), "22:30", "ساعة جاية اليوم")
+	var n int
+	e.DB.QueryRow(`SELECT count(*) FROM booking_events WHERE booking_id = $1 AND to_status = 'confirmed'`, b).Scan(&n)
+	if n != 1 {
+		t.Errorf("التثبيت مرة وحدة: %d", n)
+	}
 }
 
 // TestFix_C43_FinanceApprovalClosesPaperwork اعتماد الأموال برقم فاتورة يسكّر المنجز (يطلع من «الورق الناقص»)؛ بلا رقم ما يتغير.
@@ -286,8 +319,97 @@ func TestFix_C43_FinanceApprovalClosesPaperwork(t *testing.T) {
 	if st != "closed" || inv != "INV-77" || inList(b1) {
 		t.Errorf("TestFix_C43_ApprovedWithInvoiceCloses: %s %s", st, inv)
 	}
-	e.DB.QueryRow(`SELECT status FROM bookings WHERE id = $1`, b2).Scan(&st)
-	if st != "done" {
-		t.Errorf("بلا رقم (آجل/مجاني) ما يتسكّر: %s", st)
+	// الجولة الثانية: الآجل والمجاني (الأموال ١.٢ بلا رقم) — الاعتماد يسكّره «بالحسابات» بلا رقم مزيّف
+	var res, ev string
+	e.DB.QueryRow(`SELECT status, COALESCE(invoice_no, ''), COALESCE(resolution, '') FROM bookings WHERE id = $1`, b2).Scan(&st, &inv, &res)
+	if st != "closed" || inv != "" || res != "finance" || inList(b2) {
+		t.Errorf("TestFix_C43_CreditFreeApprovalCloses: %s %q %q بالقائمة=%v", st, inv, res, inList(b2))
+	}
+	e.DB.QueryRow(`SELECT data->>'resolution' FROM booking_events WHERE booking_id = $1 AND to_status = 'closed'`, b2).Scan(&ev)
+	if ev != "finance" {
+		t.Errorf("التسكير بالحسابات بقصة الحجز: %q", ev)
+	}
+}
+
+// TestFix_C5_ProjectsBookingFullyFrozen (الجولة الثانية) المرحّل للمشاريع ما ينكتب عليه شي من الحجوزات (بنود، انتظار، إلغاء، موقع، رجعة)،
+// ما يفتح من «حجوزاتي» للكادر القديم، طلب التأجيل المفتوح ينسحب، ويومه ما يبقى يوم دوام للكادر.
+func TestFix_C5_ProjectsBookingFullyFrozen(t *testing.T) {
+	a := attackSetup(t)
+	e := a.e
+	b := a.book()
+	e.Must(a.omarTok, 200, "POST", "/api/v1/bookings/"+b+"/confirm", map[string]any{"date": apptest.Day(1), "start": "11:00", "leader": a.t1})
+	e.Must(a.t1Tok, 200, "GET", "/api/v1/me/bookings/"+b, nil)
+	// تأجيل طويل (أكثر من 3 أيام) ← طلب موافقة مفتوح
+	e.Must(a.omarTok, 200, "POST", "/api/v1/bookings/"+b+"/postpone", map[string]any{"date": apptest.Day(6), "start": "11:00", "reason": "الزبون مسافر"})
+	e.Must(a.omarTok, 200, "POST", "/api/v1/bookings/"+b+"/transfer", map[string]any{"to": "projects", "reason": "منظومة كاملة لمعمل"})
+
+	var svc string
+	e.DB.QueryRow(`SELECT service_id FROM booking_lines WHERE booking_id = $1 LIMIT 1`, b).Scan(&svc)
+	var line string
+	e.DB.QueryRow(`SELECT id FROM booking_lines WHERE booking_id = $1 LIMIT 1`, b).Scan(&line)
+	for why, c := range map[string][2]any{
+		"بند جديد":       {"/api/v1/bookings/" + b + "/lines", map[string]any{"serviceId": svc, "lines": []map[string]any{{"item": "install", "qty": 1}}}},
+		"شيل بند":        {"/api/v1/bookings/lines/" + line + "/remove", map[string]any{"reason": "زايد"}},
+		"بانتظار الزبون": {"/api/v1/bookings/" + b + "/wait", map[string]any{"reason": "ما يرد"}},
+		"إلغاء":          {"/api/v1/bookings/" + b + "/cancel", map[string]any{"reason": "الزبون لغاه"}},
+		"الموقع":         {"/api/v1/bookings/" + b + "/location", map[string]any{"lat": 33.3, "lng": 44.4}},
+		"رجعة":           {"/api/v1/bookings/" + b + "/return", map[string]any{}},
+	} {
+		code, out := e.Call(a.omarTok, "POST", c[0].(string), c[1])
+		if code != 400 || !strings.Contains(out["error"].(string), "المشاريع") {
+			t.Errorf("TestFix_C5_ProjectsBookingFullyFrozen (%s): %d %v", why, code, out)
+		}
+	}
+	var st, holder string
+	var lines int
+	e.DB.QueryRow(`SELECT status, holder, (SELECT count(*) FROM booking_lines WHERE booking_id = b.id AND removed_at IS NULL) FROM bookings b WHERE id = $1`, b).Scan(&st, &holder, &lines)
+	if st != "confirmed" || holder != "projects" || lines != 1 {
+		t.Errorf("TestFix_C5_ProjectsBookingFullyFrozen: الحجز تغيّر %s %s بنود=%d", st, holder, lines)
+	}
+	e.Expect(a.t1Tok, 404, "GET", "/api/v1/me/bookings/"+b, nil, "TestFix_C5_OldCrewCannotOpen")
+	var pending int
+	e.DB.QueryRow(`SELECT count(*) FROM booking_requests WHERE booking_id = $1 AND status = 'pending'`, b).Scan(&pending)
+	if pending != 0 {
+		t.Errorf("TestFix_C5_OpenRequestWithdrawn: %d طلب بعده مفتوح", pending)
+	}
+	// الدوام ٢.٢: الليدر بلا جدول — يوم الحجز المرحّل مو «ينتظر حضوره»
+	mv, err := attendance.New(e.DB, nil).Month(context.Background(), a.t1, apptest.Day(1)[:7])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range mv.Days {
+		if d.Date == apptest.Day(1) && d.Status != attendance.StNoSchedule {
+			t.Errorf("TestFix_C5_NoAttendanceDayForProjects: %s", d.Status)
+		}
+	}
+}
+
+// TestFix_L34_HugeOrFractionalAccuracy دقة أكبر من العمود (3000000000) چانت 400 فطابور الميدان يشيل الضغطة —
+// هسه تنشال والمرحلة تنسجل، والدقة بكسور (مثل ما يرجعها المتصفح) تتقرّب.
+func TestFix_L34_HugeOrFractionalAccuracy(t *testing.T) {
+	a := attackSetup(t)
+	e := a.e
+	b := a.book()
+	e.Must(a.omarTok, 200, "POST", "/api/v1/bookings/"+b+"/confirm", map[string]any{"date": apptest.Day(1), "start": "11:00", "leader": a.t1})
+	ts := func(sec int) string { return time.Now().Add(time.Duration(sec) * time.Second).UTC().Format(time.RFC3339) }
+	e.Expect(a.t1Tok, 200, "POST", "/api/v1/me/bookings/"+b+"/stages", map[string]any{"stage": "received", "at": ts(1), "lat": 32.61, "lng": 44.02, "accuracy": 3000000000}, "TestFix_L34_HugeAccuracy")
+	e.Expect(a.t1Tok, 200, "POST", "/api/v1/me/bookings/"+b+"/stages", map[string]any{"stage": "materials", "at": ts(2), "lat": 32.61, "lng": 44.03, "accuracy": 12.6}, "TestFix_L34_FractionalAccuracy")
+	got := map[string]sql.NullInt64{}
+	rows, err := e.DB.Query(`SELECT stage, accuracy_m FROM booking_stages WHERE booking_id = $1`, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var st string
+		var acc sql.NullInt64
+		rows.Scan(&st, &acc)
+		got[st] = acc
+	}
+	if r, ok := got["received"]; !ok || r.Valid {
+		t.Errorf("TestFix_L34_HugeAccuracy: %v %v", ok, r)
+	}
+	if r := got["materials"]; !r.Valid || r.Int64 != 13 {
+		t.Errorf("TestFix_L34_FractionalAccuracy: %v", r)
 	}
 }

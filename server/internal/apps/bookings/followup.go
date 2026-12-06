@@ -231,6 +231,10 @@ func (s *Service) Transfer(ctx context.Context, by core.Actor, id, to, reason st
 			return err
 		}
 		if to == "projects" {
+			// طلب تأجيل/«مكرر» مفتوح ينسحب — الحجز طلع من دورة الحجز، والموافقة عليه بعدين چانت تفشل (مراجعة الهجوم C5)
+			if err := withdrawOpen(ctx, tx, s.WF, id, by.ID, "الحجز انحوّل للمشاريع: "+reason); err != nil {
+				return err
+			}
 			// الكادر (إذا مثبّت) يتبلّغ إن الحجز طلع من شغله — ما يكمل مراحله (مراجعة الهجوم C5)
 			crew, err := crewOf(ctx, tx, id)
 			if err != nil {

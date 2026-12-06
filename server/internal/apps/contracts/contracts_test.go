@@ -160,6 +160,11 @@ func TestContracts(t *testing.T) {
 	}
 
 	// ── ٢.٣ ما انفتح ← السبب ينكتب، ومسؤول العقود يتبلّغ، والموعد يتقدّم ──
+	// (مراجعة الهجوم C3) ماسك contracts.manage بلا contracts.view يتبلّغ بلا رابط — الصفحة ما تفتحله
+	mgrOnly := pos("employee", "con_mgr_only")
+	e.Must(O, 201, "POST", "/api/v1/authz/position-roles", map[string]any{"positionId": mgrOnly, "roleId": role("conm", "contracts.manage"), "scope": "unit"})
+	lina, _ := e.Staff("lina", "لينا")
+	e.Must(O, 201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": lina, "positionId": mgrOnly, "startDate": apptest.Day(0)})
 	k2 := e.Must(monaTok, 201, "POST", "/api/v1/contracts", body(c2, cam, 1, day(2)))["id"].(string)
 	e.DB.Exec(`UPDATE customers SET active = false, deactivated_at = now(), reason = 'زبون متوقف للاختبار' WHERE id = $1`, c2)
 	if r := sweep(); r.Failed != 1 || bookingsOf(c2) != 0 {
@@ -171,6 +176,15 @@ func TestContracts(t *testing.T) {
 	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND category = 'contract'`, mona).Scan(&monaNotes)
 	if last["status"] != "failed" || last["error"] == nil || monaNotes != 1 {
 		t.Errorf("TestRule_2_3_FailRecorded: %v · تبليغات المسؤول %d", last, monaNotes)
+	}
+	links := map[string]string{}
+	for _, acc := range []string{mona, lina} {
+		var l string
+		e.DB.QueryRow(`SELECT COALESCE(link, '') FROM notifications WHERE account_id = $1 AND category = 'contract' ORDER BY created_at DESC LIMIT 1`, acc).Scan(&l)
+		links[acc] = l
+	}
+	if links[mona] != "/admin/contracts?open="+k2 || links[lina] != "" {
+		t.Errorf("TestFix_C3_ContractLinkNeedsView: منى %q · لينا (manage بس) %q", links[mona], links[lina])
 	}
 	e.DB.Exec(`UPDATE customers SET active = true, deactivated_at = NULL, reason = NULL WHERE id = $1`, c2)
 

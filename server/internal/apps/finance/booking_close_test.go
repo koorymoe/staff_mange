@@ -10,7 +10,8 @@ import (
 )
 
 // TestFix_C43_ApprovalWithInvoiceClosesBooking (مراجعة الهجوم — الحجوزات ٥.٢ + الأموال ١.٢) الاعتماد برقم فاتورة يسكّر الحجز بنفس المعاملة:
-// ما يبقى «منجز بلا فاتورة» بالورق الناقص وفحص الأرقام. الآجل بلا رقم يبقى «منجز» (قراره عند المالك).
+// ما يبقى «منجز بلا فاتورة» بالورق الناقص وفحص الأرقام. الآجل/المجاني (١.٢ بلا رقم) يتسكّر «بالحسابات» — بلا رقم مزيّف،
+// ويبقى «منجز» بعين الأموال (ما يطلع «انعاد فتحه» بطابور الاعتماد، وسحب اعتماده يمشي).
 func TestFix_C43_ApprovalWithInvoiceClosesBooking(t *testing.T) {
 	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) {
 		notifications.Mount(rt, notifications.NewService(e.DB))
@@ -78,9 +79,15 @@ func TestFix_C43_ApprovalWithInvoiceClosesBooking(t *testing.T) {
 	if ev != 1 {
 		t.Errorf("التسكير بقصة الحجز: %d", ev)
 	}
-	e.DB.QueryRow(`SELECT status FROM bookings WHERE id = $1`, credit).Scan(&st)
-	if st != "done" {
-		t.Errorf("الآجل بلا رقم يبقى منجز: %s", st)
+	var res string
+	e.DB.QueryRow(`SELECT status, COALESCE(invoice_no, ''), COALESCE(resolution, '') FROM bookings WHERE id = $1`, credit).Scan(&st, &inv, &res)
+	if st != "closed" || inv != "" || res != "finance" {
+		t.Errorf("TestFix_C43_CreditApprovalClosesBooking: %s %q %q", st, inv, res)
+	}
+	for _, x := range e.Must(accTok, 200, "GET", "/api/v1/finance/audits?list=approval", nil)["list"].([]any) {
+		if x.(map[string]any)["bookingId"] == credit {
+			t.Errorf("TestFix_C43_CreditClosedNotStale: الآجل المسكّر طلع بطابور الاعتماد كأنه انعاد فتحه %v", x)
+		}
 	}
 	// فحص «منجز بلا فاتورة» ما يطلع المعتمد برقم
 	found := false
@@ -90,11 +97,13 @@ func TestFix_C43_ApprovalWithInvoiceClosesBooking(t *testing.T) {
 			continue
 		}
 		found = true
-		if items, _ := m["items"].([]any); len(items) != 1 { // الآجل بس
+		if items, _ := m["items"].([]any); len(items) != 0 { // ولا الآجل
 			t.Errorf("TestFix_C43_NotInDoneNoInvoice: %v", items)
 		}
 	}
 	if !found {
 		t.Error("فحص «منجز بلا فاتورة» مو موجود")
 	}
+	// سحب اعتماد الآجل المسكّر يمشي (التدقيق مو «قديم»)
+	e.Must(headTok, 200, "POST", "/api/v1/finance/audits/"+credit+"/withdraw", map[string]any{"reason": "المبلغ لازم يتراجع"})
 }

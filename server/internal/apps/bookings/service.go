@@ -95,28 +95,21 @@ func event(ctx context.Context, tx *sql.Tx, booking, kind, from, to string, data
 }
 
 // lockBooking يقفل الحجز ويرجع حالته — كل كتابة تمر منه.
+// المرحّل للمشاريع (المشاريع ٣.١، مراجعة الهجوم C5) طلع من دورة الحجز: ما ينكتب عليه شي من هنا (بنود، انتظار، تثبيت، تأجيل، كادر، إلغاء، ميدان…)
+// — شغله يكمل بتطبيق المشاريع، وإلا نفس الشغل ينحسب مرتين بالإيراد.
 func lockBooking(ctx context.Context, tx *sql.Tx, id string) (status, code string, appt sql.NullTime, shift sql.NullString, err error) {
-	err = tx.QueryRowContext(ctx, `SELECT status, code, appointment, shift FROM bookings WHERE id::text = $1 FOR UPDATE`, id).Scan(&status, &code, &appt, &shift)
+	var holder string
+	err = tx.QueryRowContext(ctx, `SELECT status, code, appointment, shift, holder FROM bookings WHERE id::text = $1 FOR UPDATE`, id).Scan(&status, &code, &appt, &shift, &holder)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = httpx.NotFound{Msg: "الحجز مو موجود"}
+	}
+	if err == nil && holder == "projects" {
+		err = toProjectsErr
 	}
 	return
 }
 
-// toProjectsErr (المشاريع ٣.١، مراجعة الهجوم C5) المرحّل للمشاريع طلع من دورة الحجز: ما ينشغل ولا ينسّق — وإلا نفس الشغل ينحسب مرتين بالإيراد.
 var toProjectsErr = uerr{Msg: "الحجز انحوّل للمشاريع — شغله يكمل بتطبيق المشاريع"}
-
-// notProjects يرفض الكتابة على حجز مرحّل للمشاريع (بعد lockBooking).
-func notProjects(ctx context.Context, tx *sql.Tx, id string) error {
-	var holder string
-	if err := tx.QueryRowContext(ctx, `SELECT holder FROM bookings WHERE id::text = $1`, id).Scan(&holder); err != nil {
-		return err
-	}
-	if holder == "projects" {
-		return toProjectsErr
-	}
-	return nil
-}
 
 func dbErr(err error) error {
 	if err == nil {
@@ -844,6 +837,10 @@ func (s *Service) Confirm(ctx context.Context, by core.Actor, id string, in Conf
 	if err != nil {
 		return err
 	}
+	// مراجعة الهجوم L35: ساعة بداية فاتت اليوم = موعد بالماضي (والليدر يطلع «متأخر» على موعد ما چان موجود)
+	if passed(sl, s.now()) {
+		return uerr{Msg: "ساعة البداية فاتت — اختار وقت جاي"}
+	}
 	people, err := in.members()
 	if err != nil {
 		return err
@@ -855,9 +852,6 @@ func (s *Service) Confirm(ctx context.Context, by core.Actor, id string, in Conf
 		}
 		if st != "new" && st != "waiting" {
 			return uerr{Msg: "الحجز " + StatusAr[st] + " — التثبيت للجديد أو بانتظار الزبون (والموعد الجديد للمثبّت = تأجيل)"}
-		}
-		if err := notProjects(ctx, tx, id); err != nil {
-			return err
 		}
 		if err := fill(ctx, tx, id, &sl); err != nil {
 			return err
@@ -900,9 +894,6 @@ func (s *Service) ChangeCrew(ctx context.Context, by core.Actor, id string, c Cr
 		}
 		if st != "confirmed" {
 			return uerr{Msg: "تبديل الكادر للحجز المثبّت (الجديد يتثبّت بكادره)"}
-		}
-		if err := notProjects(ctx, tx, id); err != nil {
-			return err
 		}
 		sl, _, err := slotOf(ctx, tx, id)
 		if err != nil {
@@ -958,9 +949,6 @@ func (s *Service) Postpone(ctx context.Context, by core.Actor, id string, in Pos
 		}
 		if st != "confirmed" {
 			return uerr{Msg: "التأجيل للحجز المثبّت"}
-		}
-		if err := notProjects(ctx, tx, id); err != nil {
-			return err
 		}
 		cur, _, err := slotOf(ctx, tx, id)
 		if err != nil {
@@ -1032,9 +1020,6 @@ func (s *Service) Postpone(ctx context.Context, by core.Actor, id string, in Pos
 }
 
 func applyPostpone(ctx context.Context, tx *sql.Tx, id, code string, from, to Slot, reason, by string) error {
-	if err := notProjects(ctx, tx, id); err != nil { // التأجيل الطويل الموافَق عليه بعد الترحيل
-		return err
-	}
 	people, err := crewOf(ctx, tx, id)
 	if err != nil {
 		return err
@@ -1148,16 +1133,8 @@ func cancelTx(ctx context.Context, tx *sql.Tx, wf *workflow.Service, id, code, f
 		return uerr{Msg: "الحجز " + StatusAr[from] + " — ما ينلغي"}
 	}
 	// مراجعة 12-04: طلب تأجيل/«مكرر» مفتوح على الحجز الملغي ينسحب — وإلا يبقى معلّق والموافقة عليه تفشل دايماً
-	if wf != nil {
-		var open sql.NullString
-		if err := tx.QueryRowContext(ctx, `SELECT workflow_id FROM booking_requests WHERE booking_id::text = $1 AND status = 'pending'`, id).Scan(&open); err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
-		if open.Valid {
-			if err := wf.WithdrawFor(ctx, tx, core.Actor{ID: by, Kind: core.Staff}, open.String, "الحجز انلغى: "+reason); err != nil {
-				return err
-			}
-		}
+	if err := withdrawOpen(ctx, tx, wf, id, by, "الحجز انلغى: "+reason); err != nil {
+		return err
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE bookings SET status = 'cancelled', cancel_reason = $2, duplicate_of = $3, waiting_since = NULL, updated_at = now() WHERE id::text = $1`,
 		id, reason, duplicateOf); err != nil {
@@ -1171,6 +1148,21 @@ func cancelTx(ctx context.Context, tx *sql.Tx, wf *workflow.Service, id, code, f
 		return err
 	}
 	return notify(ctx, tx, people, id, "انلغى حجز "+code+": "+reason, "", true) // ٦.١
+}
+
+// withdrawOpen يسحب طلب التأجيل/«مكرر» المفتوح على الحجز (الحجز انلغى أو طلع من دورة الحجز).
+func withdrawOpen(ctx context.Context, tx *sql.Tx, wf *workflow.Service, id, by, note string) error {
+	if wf == nil {
+		return nil
+	}
+	var open sql.NullString
+	if err := tx.QueryRowContext(ctx, `SELECT workflow_id FROM booking_requests WHERE booking_id::text = $1 AND status = 'pending'`, id).Scan(&open); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if !open.Valid {
+		return nil
+	}
+	return wf.WithdrawFor(ctx, tx, core.Actor{ID: by, Kind: core.Staff}, open.String, note)
 }
 
 // RequestDuplicate (٦.٢) يطلب تأشير الحجز «مكرر» على الأصلي — بموافقة (مسار bookings.duplicate يرسمه الأدمن لمراقبة الوحدات).
@@ -1260,12 +1252,12 @@ func onRequestClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workf
 	if err != nil {
 		return err
 	}
+	if o != workflow.Approved { // الرفض والسحب ينسجلون حتى على المرحّل للمشاريع (ما يغيرون الحجز)
+		return event(ctx, tx, booking, kind+"_"+string(o), "", "", nil, "", "")
+	}
 	st, code, _, _, err := lockBooking(ctx, tx, booking)
 	if err != nil {
 		return err
-	}
-	if o != workflow.Approved {
-		return event(ctx, tx, booking, kind+"_"+string(o), "", "", nil, "", "")
 	}
 	switch kind {
 	case "postpone":

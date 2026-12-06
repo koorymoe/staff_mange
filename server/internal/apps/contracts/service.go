@@ -402,9 +402,19 @@ func (s *Service) openVisit(ctx context.Context, visit int64) (bool, error) {
 			continue
 		}
 		seen[a] = true
+		// القاعدة الثابتة (الحجوزات C3): الرابط بس للي يفتح الصفحة (contracts.view) — المنشئ أو الماسك manage بلاها ياخذه بلا رابط
+		var view bool
+		if err := tx.QueryRowContext(ctx, `SELECT a.is_owner OR EXISTS (SELECT 1 FROM authz_live_grants(a.id, $2) g WHERE g.action = $3) FROM accounts a WHERE a.id::text = $1`,
+			a, s.today(), string(ActView)).Scan(&view); err != nil {
+			return false, err
+		}
+		link := ""
+		if view {
+			link = "/admin/contracts?open=" + c.id
+		}
 		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: a, Category: "contract", High: true,
 			Title: "🔄 زيارة العقد " + c.code + " (" + c.due + ") ما انفتح حجزها: " + msg + " — افتحه بإيدك من «حجز جديد» أو صحّح العقد",
-			Link:  "/admin/contracts?open=" + c.id, EventKey: fmt.Sprintf("con-fail:%d:%s", visit, a)}); err != nil {
+			Link:  link, EventKey: fmt.Sprintf("con-fail:%d:%s", visit, a)}); err != nil {
 			return false, err
 		}
 	}

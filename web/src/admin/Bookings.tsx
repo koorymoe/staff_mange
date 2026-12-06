@@ -259,7 +259,9 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
   const b = d.data
   const manage = s.can('bookings.manage')
   const coord = s.can('bookings.coordinate')
-  const live = b && ['new', 'waiting', 'confirmed'].includes(b.status)
+  // المرحّل للمشاريع طلع من دورة الحجز — السيرفر يرفض أي كتابة عليه، فما نبيّن أزرارها
+  const open = b && b.holder !== 'projects'
+  const live = open && ['new', 'waiting', 'confirmed'].includes(b.status)
   return (
     <Modal title={b ? 'حجز ' + b.code : 'حجز'} onClose={onClose}>
       <ErrorBox error={d.error} />
@@ -276,7 +278,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
             {b.invoiceNo && <div className="hint">الفاتورة: {b.invoiceNo}</div>}
             {b.lat != null ? <a className="hint" href={'https://maps.google.com/?q=' + b.lat + ',' + b.lng} target="_blank" rel="noreferrer">🗺️ موقع الزبون</a> : <span className="hint">بلا موقع على الخريطة</span>}
           </div>
-          {manage && !b.returnDecided && (b.possibleReturns?.length ?? 0) > 0 && (
+          {manage && open && !b.returnDecided && (b.possibleReturns?.length ?? 0) > 0 && (
             <div className="card" style={{ borderColor: 'var(--warn)' }}>
               <b>محتمل رجعة</b> — نفس الزبون والخدمة خلال 30 يوم:
               <div className="row">{b.possibleReturns!.map((r) => (
@@ -299,11 +301,11 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
           </table>
           {adding && <AddLines bookingId={id} onClose={(saved) => { setAdding(false); if (saved) d.reload() }} />}
           <div className="row">
-            {coord && (b.status === 'new' || b.status === 'waiting') && <button className="btn primary" onClick={() => setPlanning('confirm')}>تثبيت</button>}
-            {coord && b.status === 'confirmed' && !b.pendingRequest && <button className="btn" onClick={() => setPlanning('postpone')}>تأجيل</button>}
-            {coord && b.status === 'confirmed' && <button className="btn" onClick={() => setPlanning('crew')}>تبديل الكادر</button>}
-            {manage && (b.status === 'new' || b.status === 'confirmed') && <button className="btn" onClick={() => withReason('بانتظار الزبون', '/wait', 'بانتظار الزبون')}>بانتظار الزبون</button>}
-            {manage && b.status === 'waiting' && <button className="btn" onClick={() => run(post('/bookings/' + id + '/replied', {}), 'رجع')}>الزبون رد</button>}
+            {coord && open && (b.status === 'new' || b.status === 'waiting') && <button className="btn primary" onClick={() => setPlanning('confirm')}>تثبيت</button>}
+            {coord && open && b.status === 'confirmed' && !b.pendingRequest && <button className="btn" onClick={() => setPlanning('postpone')}>تأجيل</button>}
+            {coord && open && b.status === 'confirmed' && <button className="btn" onClick={() => setPlanning('crew')}>تبديل الكادر</button>}
+            {manage && open && (b.status === 'new' || b.status === 'confirmed') && <button className="btn" onClick={() => withReason('بانتظار الزبون', '/wait', 'بانتظار الزبون')}>بانتظار الزبون</button>}
+            {manage && open && b.status === 'waiting' && <button className="btn" onClick={() => run(post('/bookings/' + id + '/replied', {}), 'رجع')}>الزبون رد</button>}
             {manage && live && !b.pendingRequest && <button className="btn" onClick={async () => {
               const code = await askInput('رقم الحجز الأصلي', 'مثلاً BK-000012', 4)
               if (!code) return

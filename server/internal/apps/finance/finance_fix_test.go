@@ -89,7 +89,7 @@ func TestAttackReview(t *testing.T) {
 	// نفس اللي يسويه bookings.Reopen بالقاعدة، والإنجاز من جديد
 	reopen := func(b string) {
 		t.Helper()
-		if _, err := e.DB.Exec(`UPDATE bookings SET status = 'in_progress', round = round + 1, done_at = NULL, invoice_no = NULL, closed_by = NULL WHERE id = $1`, b); err != nil {
+		if _, err := e.DB.Exec(`UPDATE bookings SET status = 'in_progress', round = round + 1, done_at = NULL, invoice_no = NULL, resolution = NULL, closed_by = NULL WHERE id = $1`, b); err != nil {
 			t.Fatal(err)
 		}
 	}

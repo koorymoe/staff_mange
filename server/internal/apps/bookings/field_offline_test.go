@@ -18,7 +18,9 @@ func TestFix_L38_FieldTimesSanity(t *testing.T) {
 	a := attackSetup(t)
 	e := a.e
 	b := a.book()
+	back := atMorning(a.bk) // تثبيت اليوم 09:00 مهما كان وقت التشغيل (L35)
 	e.Must(a.omarTok, 200, "POST", "/api/v1/bookings/"+b+"/confirm", map[string]any{"date": apptest.Day(0), "start": "09:00", "leader": a.t1})
+	back()
 	// الحجز انسجل قبل 3 ساعات (حتى نگدر نرفع ضغطات قديمة — بلا نت)
 	for _, q := range []string{`ALTER TABLE bookings DISABLE TRIGGER USER`, `UPDATE bookings SET created_at = now() - interval '3 hours' WHERE id = '` + b + `'`, `ALTER TABLE bookings ENABLE TRIGGER USER`} {
 		if _, err := e.DB.Exec(q); err != nil {

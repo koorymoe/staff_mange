@@ -254,9 +254,17 @@ func main() {
 		}
 		o.must("POST", "/api/v1/bookings/"+b+"/confirm", map[string]any{"date": day, "start": start, "leader": acc[leader], "helpers": hs})
 	}
-	confirm(b1, today, "10:00", "demo.leader1", "demo.tech1")
+	// حجوزات «اليوم» — إذا ساعتها فاتت (التثبيت ما يقبل ساعة فاتت، الحجوزات L35) تروح لعقب باچر بنفس الساعة
+	todayAt := func(start string) string {
+		now := time.Now().In(baghdad())
+		if start > now.Format("15:04") {
+			return today
+		}
+		return now.AddDate(0, 0, 2).Format("2006-01-02")
+	}
+	confirm(b1, todayAt("10:00"), "10:00", "demo.leader1", "demo.tech1")
 	confirm(b2, tomorrow, "09:00", "demo.leader2", "demo.tech2", "demo.tech3")
-	confirm(b3, today, "14:00", "demo.leader1")
+	confirm(b3, todayAt("14:00"), "14:00", "demo.leader1")
 	confirm(b4, tomorrow, "13:00", "demo.leader1", "demo.tech1")
 
 	// ── ٦) عرض سعر وشكوى ──

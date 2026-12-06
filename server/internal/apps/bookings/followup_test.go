@@ -99,7 +99,9 @@ func TestBookingsPhaseC(t *testing.T) {
 	b3 := book() // (أ) موعده باچر — مو متأخر
 	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+b3+"/confirm", map[string]any{"date": apptest.Day(1), "start": "09:00", "leader": t1})
 	b4 := book() // (أ) موعده كان أمس وما طلعوا
+	back := atMorning(bk)
 	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+b4+"/confirm", map[string]any{"date": apptest.Day(0), "start": "16:00", "leader": t1})
+	back()
 	ago(b4, "appointment", 24*time.Hour)
 	b5 := book() // بانتظار الزبون — مو متأخر
 	ago(b5, "created_at", 72*time.Hour)

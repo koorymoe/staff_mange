@@ -201,9 +201,9 @@ func (s *Service) workDays(ctx context.Context, accountID string, from, to time.
 	}
 	out := map[string]bool{}
 	var parts []string
-	if hasB {
+	if hasB { // المرحّل للمشاريع: الكادر تحرر منه (الحجوزات C5) — ما يصير يوم شغل إله
 		parts = append(parts, `SELECT b.appointment FROM booking_crew c JOIN bookings b ON b.id = c.booking_id
-			WHERE c.account_id::text = $1 AND c.removed_at IS NULL AND b.status IN ('confirmed','in_progress','done','closed') AND b.appointment BETWEEN $2 AND $3`)
+			WHERE c.account_id::text = $1 AND c.removed_at IS NULL AND b.status IN ('confirmed','in_progress','done','closed') AND b.holder <> 'projects' AND b.appointment BETWEEN $2 AND $3`)
 	}
 	// زيارات المشاريع: لحد ما تسجّل حضور الميدان (٢.٥ — MarkField) ما تنحسب، وإلا يطلع غايب وهو اشتغل (مراجعة 12-05)
 	_ = hasP

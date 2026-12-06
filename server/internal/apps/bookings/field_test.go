@@ -77,7 +77,9 @@ func TestBookingsPhaseB(t *testing.T) {
 	id := newBooking("البيت")
 	e.Expect(omarTok, 400, "POST", "/api/v1/bookings/"+id+"/location", map[string]any{"lat": 51.5, "lng": -0.1}, "موقع برّا العراق")
 	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+id+"/location", map[string]any{"lat": 33.3, "lng": 44.4})
+	back := atMorning(bk) // تثبيت اليوم 09:00 مهما كان وقت التشغيل (L35)
 	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+id+"/confirm", map[string]any{"date": apptest.Day(0), "start": "09:00", "leader": t1, "helpers": []string{t2}})
+	back()
 	// الدوام ٢.٢: المساعد بلا جدول، بس بكادر حجز اليوم ← يومه يوم دوام (ينتظر حضوره، مو «بلا جدول»)
 	if mv, err := attendance.New(e.DB, nil).Month(ctx, t2, apptest.Day(0)[:7]); err != nil {
 		t.Fatal(err)
@@ -228,7 +230,9 @@ func TestBookingsPhaseB(t *testing.T) {
 	stage(t1Tok, 200, "finished", ts(90), nil, "إنجاز الجولة 2")
 
 	// ── الحراسة بالقاعدة ──
+	back = atMorning(bk)
 	e.Must(omarTok, 200, "POST", "/api/v1/bookings/"+other+"/confirm", map[string]any{"date": apptest.Day(0), "start": "16:00", "leader": t1})
+	back()
 	for why, q := range map[string]string{
 		"بالشغل بلا «بدء»":        `UPDATE bookings SET status = 'in_progress' WHERE id = '` + other + `'`,
 		"منجز بلا تقرير":          `UPDATE bookings SET status = 'done', done_at = now() WHERE id = '` + other + `'`,

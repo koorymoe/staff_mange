@@ -81,12 +81,15 @@ func meters(lat1, lng1, lat2, lng2 float64) int {
 	return int(math.Round(2 * r * math.Asin(math.Sqrt(a))))
 }
 
+// MaxAccuracy أكبر دقة GPS تنخزن (متر) — فوگها قراءة خربانة ما إلها معنى.
+const MaxAccuracy = 100000
+
 type StageIn struct {
 	Stage    string   `json:"stage"`
 	At       string   `json:"at"` // RFC3339 من الجهاز (٤.٣ بلا نت يرتفع بعدين بوقته)
 	Lat      *float64 `json:"lat"`
 	Lng      *float64 `json:"lng"`
-	Accuracy *int     `json:"accuracy"`
+	Accuracy *float64 `json:"accuracy"` // أمتار — الجهاز يرجعها بكسور
 	Origin   string   `json:"origin"` // للانطلاق
 }
 
@@ -107,11 +110,11 @@ func (s *Service) Stage(ctx context.Context, by core.Actor, id string, in StageI
 	if in.Lat != nil && (math.IsNaN(*in.Lat) || math.IsNaN(*in.Lng) || *in.Lat < -90 || *in.Lat > 90 || *in.Lng < -180 || *in.Lng > 180) {
 		in.Lat, in.Lng = nil, nil
 	}
-	if in.Accuracy != nil && *in.Accuracy < 0 {
-		in.Accuracy = nil
-	}
-	if in.Lat == nil {
-		in.Accuracy = nil // دقة بلا موقع ما إلها معنى
+	// والدقة: سالبة أو أكبر من MaxAccuracy (أو ما تنخزن بالعمود — چانت 400 فالطابور يشيل الضغطة) تنشال
+	var acc *int
+	if in.Accuracy != nil && in.Lat != nil && *in.Accuracy >= 0 && *in.Accuracy <= MaxAccuracy {
+		v := int(math.Round(*in.Accuracy))
+		acc = &v
 	}
 	if in.Stage == "departed" && OriginAr[in.Origin] == "" {
 		return uerr{Msg: "منين انطلقتوا؟ من الشركة، من حجز سابق، أو من خارج"}
@@ -184,7 +187,7 @@ func (s *Service) Stage(ctx context.Context, by core.Actor, id string, in StageI
 			}
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO booking_stages (booking_id, round, stage, at, lat, lng, accuracy_m, distance_m, origin, crew, by_id)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, id, round, in.Stage, at, in.Lat, in.Lng, in.Accuracy, dist, nz(in.Origin), pq.Array(crew), by.ID); err != nil {
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`, id, round, in.Stage, at, in.Lat, in.Lng, acc, dist, nz(in.Origin), pq.Array(crew), by.ID); err != nil {
 			return err
 		}
 		// مراجعة 12-04 (الحضور ٢.٥): أول شغلة ميدانية باليوم = حضور الكادر (المكرر ما يأثر)
@@ -363,21 +366,27 @@ func (s *Service) Paperwork(ctx context.Context, by core.Actor, id, invoice stri
 	})
 }
 
-// CloseFromAudit (٥.٢ «لحد تطبيق الأموال» — مراجعة الهجوم C43) اعتماد الأموال برقم فاتورة = الورق كامل: المنجز يتسكّر بنفس معاملة الاعتماد،
-// فيطلع من «الورق الناقص» ومن فحص «منجز بلا فاتورة». بلا رقم (الآجل والمجاني) ما يتغير شي. المسكّر قبل يبقى مثل ما هو.
+// CloseFromAudit (٥.٢ «لحد تطبيق الأموال» — مراجعة الهجوم C43) اعتماد الأموال = الورق كامل: المنجز يتسكّر بنفس معاملة الاعتماد،
+// فيطلع من «الورق الناقص» ومن فحص «منجز بلا فاتورة». برقم فاتورة ← بالرقم. الآجل والمجاني (الأموال ١.٢ يتعتمدون بلا رقم)
+// ← مسكّر «بالحسابات» (resolution = finance) بلا رقم مزيّف. المسكّر قبل يبقى مثل ما هو.
 func CloseFromAudit(ctx context.Context, tx *sql.Tx, id, invoice, by string) error {
 	invoice = strings.TrimSpace(invoice)
-	if invoice == "" {
-		return nil
-	}
 	st, _, _, _, err := lockBooking(ctx, tx, id)
 	if err != nil || st != "done" {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE bookings SET status = 'closed', invoice_no = $2, closed_by = $3, updated_at = now() WHERE id::text = $1`, id, invoice, by); err != nil {
+	data := map[string]any{"by": "finance"}
+	if invoice != "" {
+		data["invoice"] = invoice
+		_, err = tx.ExecContext(ctx, `UPDATE bookings SET status = 'closed', invoice_no = $2, closed_by = $3, updated_at = now() WHERE id::text = $1`, id, invoice, by)
+	} else {
+		data["resolution"] = "finance"
+		_, err = tx.ExecContext(ctx, `UPDATE bookings SET status = 'closed', resolution = 'finance', closed_by = $2, updated_at = now() WHERE id::text = $1`, id, by)
+	}
+	if err != nil {
 		return err
 	}
-	return event(ctx, tx, id, "status", "done", "closed", map[string]any{"invoice": invoice, "by": "finance"}, "", by)
+	return event(ctx, tx, id, "status", "done", "closed", data, "", by)
 }
 
 // Reopen (٥.٤) التدقيق يرجّع المنجز/المسكّر «بالشغل» بجولة جديدة: تقرير وصور و«إنجاز» من جديد. الورق ينشال.
@@ -634,7 +643,9 @@ func (s *Service) Mine(ctx context.Context, account string) ([]Booking, error) {
 // MineOne تفاصيل حجز للفني — بس إذا هو بكادره (غيره = «مو موجود»).
 func (s *Service) MineOne(ctx context.Context, account, id string) (Booking, error) {
 	var in bool
-	if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM booking_crew WHERE booking_id::text = $1 AND account_id::text = $2 AND removed_at IS NULL)`, id, account).Scan(&in); err != nil {
+	// المرحّل للمشاريع طلع من حجوزات الكادر — نفس شرط Mine (مراجعة الهجوم C5)
+	if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM booking_crew c JOIN bookings b ON b.id = c.booking_id
+		WHERE c.booking_id::text = $1 AND c.account_id::text = $2 AND c.removed_at IS NULL AND b.holder <> 'projects')`, id, account).Scan(&in); err != nil {
 		return Booking{}, err
 	}
 	if !in {
