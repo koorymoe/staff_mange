@@ -8,11 +8,12 @@ import { toast } from '../ui/toast'
 import { FieldView, type FieldInfo } from '../ui/bookingField'
 
 type Row = {
-  bookingId: string; code: string; customer: string; leader: string | null; doneAt: string; bookingInvoice: string | null; expected: number
+  bookingId: string; code: string; customer: string; leader: string | null; doneAt: string | null; bookingInvoice: string | null; expected: number
   verdict: string | null; verdictAr: string | null; kind: string | null; received: number | null; note: string | null; status: string | null
   approvedInvoice: string | null; auditedBy: string | null; auditedAt: string | null; stale: boolean
 }
 type Detail = Row & {
+  selfAudited: boolean
   lines: { service: string; item: string; qty: number; total: number }[]
   versions: { version: number; action: string; verdict: string; kind: string; expected: number; received: number; note: string | null; invoiceNo: string | null; reason: string | null; by: string; at: string }[]
 }
@@ -31,7 +32,7 @@ function AuditTable({ list, onOpen }: { list: Row[]; onOpen: (r: Row) => void })
       <thead><tr><th>الحجز</th><th>الليدر</th><th>المتوقع</th><th>المستلم</th><th>الحكم</th><th /></tr></thead>
       <tbody>{list.map((r) => (
         <tr key={r.bookingId}>
-          <td><code>{r.code}</code> {r.customer}<div className="hint">انجز {fmtDate(r.doneAt)}{r.bookingInvoice ? ' · فاتورة ' + r.bookingInvoice : ''}</div></td>
+          <td><code>{r.code}</code> {r.customer}<div className="hint">{r.doneAt ? 'انجز ' + fmtDate(r.doneAt) : 'انعاد فتحه — بالشغل'}{r.bookingInvoice ? ' · فاتورة ' + r.bookingInvoice : ''}</div></td>
           <td>{r.leader ?? '—'}</td><td>{money(r.expected)}</td><td>{money(r.received)}</td>
           <td>{r.verdict ? <span className={'badge ' + VERDICT[r.verdict][1]}>{VERDICT[r.verdict][0]}</span> : '—'} {r.kind && r.kind !== 'normal' && <span className="badge">{KIND[r.kind]}</span>}
             {r.status === 'approved' && <span className="badge ok">✓ {r.approvedInvoice ?? 'معتمد'}</span>} {r.stale && <span className="badge warn">{r.status === 'approved' ? 'انعاد فتحه — اسحب الاعتماد ودققه من جديد' : 'انعاد فتحه — دققه من جديد'}</span>}
@@ -93,7 +94,7 @@ function AuditForm({ id, approver, onClose, onDone }: { id: string; approver: bo
         <div className="stack print-area">
           {/* FINANCE ١.٣: ورقة التدقيق المطبوعة بترويسة الشركة ورقم الحجز وتاريخ الطبع */}
           <div className="spread print-only" style={{ borderBottom: '2px solid currentColor', paddingBottom: 8 }}><b style={{ fontSize: '1.2rem' }}>شركة الأماني</b><span>تدقيق الحجز {r.code}<br />طُبع {fmtDateTime(new Date().toISOString())}</span></div>
-          <div><b>{r.customer}</b> · الليدر {r.leader ?? '—'} · انجز {fmtDateTime(r.doneAt)}{r.bookingInvoice && <> · ورق الحجز: <code>{r.bookingInvoice}</code></>}</div>
+          <div><b>{r.customer}</b> · الليدر {r.leader ?? '—'} · {r.doneAt ? 'انجز ' + fmtDateTime(r.doneAt) : 'انعاد فتحه — بالشغل'}{r.bookingInvoice && <> · ورق الحجز: <code>{r.bookingInvoice}</code></>}</div>
           <table className="table">
             <thead><tr><th>الخدمة</th><th>البند</th><th>الكمية</th><th>المبلغ</th></tr></thead>
             <tbody>{r.lines.map((l, i) => <tr key={i}><td>{l.service}</td><td>{l.item}</td><td>{l.qty}</td><td>{money(l.total)}</td></tr>)}</tbody>
@@ -113,7 +114,9 @@ function AuditForm({ id, approver, onClose, onDone }: { id: string; approver: bo
               <div className="actions"><button className="btn primary">{r.verdict ? 'حفظ التعديل' : 'حفظ التدقيق'}</button></div>
             </form>
           ) : <div className="badge ok">✓ معتمد {r.approvedInvoice ? '— فاتورة ' + r.approvedInvoice : ''}</div>}
-          {approver && r.status === 'audited' && r.verdict === 'match' && (
+          {/* مراجعة الهجوم C27: اللي دقق ما يعتمد */}
+          {approver && r.status === 'audited' && r.verdict === 'match' && r.selfAudited && <div className="hint no-print">انت دققت هالحجز — الاعتماد من شخص ثاني</div>}
+          {approver && r.status === 'audited' && r.verdict === 'match' && !r.selfAudited && (
             <form className="row no-print" onSubmit={(e) => { e.preventDefault(); run(post('/finance/audits/' + id + '/approve', { invoiceNo: inv }), 'انعتمد') }}>
               {r.kind === 'normal' && !r.bookingInvoice && <input className="input" style={{ maxWidth: 200 }} placeholder="رقم الفاتورة" value={inv} onChange={(e) => setInv(e.target.value)} aria-label="رقم الفاتورة" />}
               <button className="btn primary">اعتماد</button>
@@ -193,14 +196,19 @@ export function Credits() {
 function CreditDetail({ id, onClose, onChange }: { id: string; onClose: () => void; onChange: () => void }) {
   const d = useLoad(() => api<Credit>('/finance/credits/' + id), [id])
   const [f, setF] = useState({ amount: 0, paidOn: today(), note: '' })
-  const run = async (p: Promise<unknown>, ok: string) => {
+  const [busy, setBusy] = useState(false) // مراجعة الهجوم C1: ضغطتين ما يطلعن طلبين
+  const run = async (p: () => Promise<unknown>, ok: string) => {
+    if (busy) return
+    setBusy(true)
     try {
-      await p
+      await p()
       toast(ok)
       d.reload()
       onChange()
     } catch (e) {
       toast(errMsg(e), true)
+    } finally {
+      setBusy(false)
     }
   }
   const c = d.data
@@ -214,14 +222,14 @@ function CreditDetail({ id, onClose, onChange }: { id: string; onClose: () => vo
             <li key={p.id} className="spread"><span>{fmtDate(p.paidOn)} — {money(p.amount)} {p.status === 'cancelled' && <span className="badge">ملغية: {p.reason}</span>} <span className="hint">{p.by}{p.note ? ' · ' + p.note : ''}</span></span>
               {p.status === 'active' && <button className="btn ghost sm" onClick={async () => {
                 const reason = await askInput('إلغاء الدفعة', 'السبب')
-                if (reason) run(post('/finance/credit-payments/' + p.id + '/cancel', { reason }), 'انلغت')
-              }}>إلغاء</button>}</li>
+                if (reason) run(() => post('/finance/credit-payments/' + p.id + '/cancel', { reason }), 'انلغت')
+              }} disabled={busy}>إلغاء</button>}</li>
           ))}</ul>
-          {c.status === 'open' && <form className="row" onSubmit={(e) => { e.preventDefault(); run(post('/finance/credits/' + id + '/payments', f), 'انسجلت الدفعة') }}>
+          {c.status === 'open' && c.remaining > 0 && <form className="row" onSubmit={(e) => { e.preventDefault(); run(() => post('/finance/credits/' + id + '/payments', f), 'انسجلت الدفعة') }}>
             <input className="input" style={{ width: 140 }} type="number" min={1} max={c.remaining} placeholder="المبلغ" value={f.amount || ''} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} aria-label="المبلغ" />
             <input className="input" style={{ width: 160 }} type="date" max={today()} value={f.paidOn} onChange={(e) => setF({ ...f, paidOn: e.target.value })} aria-label="تاريخ الدفعة" />
             <input className="input" placeholder="ملاحظة" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} aria-label="ملاحظة" />
-            <button className="btn primary" disabled={f.amount <= 0}>+ دفعة</button>
+            <button className="btn primary" disabled={busy || f.amount <= 0 || f.amount > c.remaining}>+ دفعة</button>
           </form>}
         </div>
       )}

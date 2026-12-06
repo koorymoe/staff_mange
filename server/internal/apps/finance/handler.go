@@ -39,7 +39,7 @@ func Mount(rt *core.Router, s *Service) {
 		list(w, err, v)
 	})
 	rt.Handle("GET /api/v1/finance/audits/{booking}", ActAudit, func(w http.ResponseWriter, r *http.Request) {
-		d, err := s.Detail(r.Context(), r.PathValue("booking"))
+		d, err := s.Detail(r.Context(), actor(r), r.PathValue("booking"))
 		reply(w, err, 200, d)
 	})
 	rt.Handle("GET /api/v1/finance/audits/{booking}/field", ActAudit, func(w http.ResponseWriter, r *http.Request) {

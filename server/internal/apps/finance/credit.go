@@ -128,11 +128,16 @@ func (s *Service) Pay(ctx context.Context, by core.Actor, id string, in PayIn) e
 		var amount, paid int64
 		var st string
 		var opened time.Time
-		err := tx.QueryRowContext(ctx, `SELECT c.amount, `+paidSQL+`, c.status, c.opened_at FROM credits c WHERE c.id::text = $1 FOR UPDATE`, id).Scan(&amount, &paid, &st, &opened)
+		// مراجعة الهجوم C1: القفل أول وبعدين المجموع بجملة ثانية — بنفس الجملة المجموع ينحسب من لقطة قبل انتظار القفل
+		// فدفعتين بنفس اللحظة تعبر الباقي
+		err := tx.QueryRowContext(ctx, `SELECT c.amount, c.status, c.opened_at FROM credits c WHERE c.id::text = $1 FOR UPDATE`, id).Scan(&amount, &st, &opened)
 		if errors.Is(err, sql.ErrNoRows) {
 			return httpx.NotFound{Msg: "الآجل مو موجود"}
 		}
 		if err != nil {
+			return err
+		}
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(sum(amount), 0) FROM credit_payments WHERE credit_id::text = $1 AND status = 'active'`, id).Scan(&paid); err != nil {
 			return err
 		}
 		if st != "open" {
@@ -245,12 +250,16 @@ type Coordinator struct {
 	Bookings int    `json:"bookings"`
 }
 
+// currentApproved التدقيق المعتمد لجولة الحجز الحالية بس — الحجز المنعاد فتحه (جولة جديدة) ينسحب اعتماده من الإيراد
+// لحد ما ينعاد تدقيقه ويتعتمد (مراجعة الهجوم C38). alias التدقيق ba.
+const currentApproved = `ba.status = 'approved' AND ba.round = (SELECT b.round FROM bookings b WHERE b.id = ba.booking_id)`
+
 // RevenueOf الدالة الوحيدة للإيراد — كل تقرير يستعملها. الملغي واللي بالانتظار ما ينحسب أبداً.
 func RevenueOf(ctx context.Context, x interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }, from, to time.Time) (bookings, credit, projects int64, err error) {
 	err = x.QueryRowContext(ctx, `SELECT
-		(SELECT COALESCE(sum(received), 0) FROM booking_audits WHERE status = 'approved' AND approved_at >= $1 AND approved_at < $2),
+		(SELECT COALESCE(sum(ba.received), 0) FROM booking_audits ba WHERE `+currentApproved+` AND ba.approved_at >= $1 AND ba.approved_at < $2),
 		(SELECT COALESCE(sum(p.amount), 0) FROM credit_payments p WHERE p.status = 'active' AND p.paid_on >= $3::date AND p.paid_on < $4::date),
 		(SELECT COALESCE(sum(y.amount), 0) FROM project_payments y WHERE y.status = 'confirmed' AND y.paid_on >= $3::date AND y.paid_on < $4::date)`,
 		from, to, from.In(clock.Baghdad).Format("2006-01-02"), to.In(clock.Baghdad).Format("2006-01-02")).
@@ -271,7 +280,7 @@ func (s *Service) Revenue(ctx context.Context, from, to string) (Revenue, error)
 	// مراجعة 12-04 (ثانية): دفعات الآجل تروح لنفس المنسّق اللي ثبّت الحجز (٦.٢ — چانت تطلع من الصفوف فما تطابق المجموع)،
 	// والتجميع بالحساب مو بالاسم (اسمين متشابهين چانوا ينجمعون)
 	rows, err := s.DB.QueryContext(ctx, `WITH src AS (
-			SELECT ba.booking_id, ba.received AS amt, 1 AS n FROM booking_audits ba WHERE ba.status = 'approved' AND ba.approved_at >= $1 AND ba.approved_at < $2
+			SELECT ba.booking_id, ba.received AS amt, 1 AS n FROM booking_audits ba WHERE `+currentApproved+` AND ba.approved_at >= $1 AND ba.approved_at < $2
 			UNION ALL
 			SELECT c.booking_id, p.amount, 0 FROM credit_payments p JOIN credits c ON c.id = p.credit_id
 			WHERE p.status = 'active' AND p.paid_on >= $3::date AND p.paid_on < $4::date),

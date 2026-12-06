@@ -271,9 +271,12 @@ func (s *Service) RequestClose(ctx context.Context, by core.Actor, box, reason s
 		var holder, st, name string
 		var bal int64
 		var pending int
-		if err := tx.QueryRowContext(ctx, `SELECT b.holder_id, b.status, b.name_ar, (SELECT COALESCE(sum(amount), 0) FROM petty_moves WHERE box_id = b.id),
-			(SELECT count(*) FROM petty_moves WHERE box_id = b.id AND review = 'pending') FROM petty_boxes b WHERE b.id::text = $1 FOR UPDATE`, box).Scan(&holder, &st, &name, &bal, &pending); err != nil {
+		// مراجعة الهجوم C1: القفل أول والعد بجملة ثانية — بنفس الجملة العد من لقطة قبل انتظار القفل فيفوّت صرف هسه انسجل
+		if err := tx.QueryRowContext(ctx, `SELECT holder_id, status, name_ar FROM petty_boxes WHERE id::text = $1 FOR UPDATE`, box).Scan(&holder, &st, &name); err != nil {
 			return httpx.NotFound{Msg: "الصندوق مو موجود"}
+		}
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(sum(amount), 0), count(*) FILTER (WHERE review = 'pending') FROM petty_moves WHERE box_id::text = $1`, box).Scan(&bal, &pending); err != nil {
+			return err
 		}
 		if st != "active" {
 			return uerr{Msg: "الصندوق مو فعال"}
@@ -298,6 +301,17 @@ func (s *Service) RequestClose(ctx context.Context, by core.Actor, box, reason s
 }
 
 func onPettyClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workflow.Outcome) error {
+	if o == workflow.Withdrawn {
+		// مراجعة الهجوم C2: الطلب «باسم» الماسك (حتى ما يقرر على صندوقه) — بس هو ما يسحب تصفية فتحها غيره
+		var byHolder bool
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(r.decided_by = b.holder_id AND (SELECT s.actor_id FROM workflow_steps s WHERE s.request_id = r.id AND s.event = 'opened' LIMIT 1) <> b.holder_id, false)
+			FROM workflow_requests r JOIN petty_boxes b ON b.id::text = r.subject_id WHERE r.id::text = $1`, r.ID).Scan(&byHolder); err != nil {
+			return err
+		}
+		if byHolder {
+			return uerr{Msg: "تصفية الصندوق ما يسحبها ماسكه — القرار للإدارة"}
+		}
+	}
 	if o != workflow.Approved {
 		_, err := tx.ExecContext(ctx, `UPDATE petty_boxes SET status = 'active' WHERE id::text = $1 AND status = 'closing'`, r.SubjectID)
 		return err

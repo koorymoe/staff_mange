@@ -26,13 +26,21 @@ func (s *Service) Checks(ctx context.Context) ([]CheckGroup, error) {
 		{"done_no_invoice", "منجز بلا فاتورة (ورقه ما انسلّم)",
 			`SELECT b.code, 'منجز من ' || to_char(b.done_at AT TIME ZONE 'Asia/Baghdad', 'YYYY-MM-DD'), NULL::bigint, b.done_at
 			 FROM bookings b WHERE b.status = 'done' AND b.invoice_no IS NULL ORDER BY b.done_at LIMIT 100`},
+		// مراجعة الهجوم C44: المصدرين سوا (ورق الحجز + رقم الاعتماد)، وبلا فرق حروف وفراغات وفواصل (- _ / .)
 		{"duplicate_invoice", "رقم فاتورة مكرر على أكثر من حجز",
-			`SELECT lower(btrim(b.invoice_no)), string_agg(b.code, '، ' ORDER BY b.code), NULL::bigint, NULL::timestamptz
-			 FROM bookings b WHERE b.invoice_no IS NOT NULL GROUP BY 1 HAVING count(*) > 1 LIMIT 100`},
+			`SELECT min(x.raw), string_agg(DISTINCT x.code, '، ' ORDER BY x.code), NULL::bigint, NULL::timestamptz FROM (
+			   SELECT btrim(b.invoice_no) AS raw, b.id, b.code FROM bookings b WHERE b.invoice_no IS NOT NULL
+			   UNION SELECT btrim(ba.invoice_no), b.id, b.code FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id WHERE ba.status = 'approved' AND ba.invoice_no IS NOT NULL
+			 ) x GROUP BY lower(regexp_replace(x.raw, '[[:space:]_./-]', '', 'g')) HAVING count(DISTINCT x.id) > 1 LIMIT 100`},
 		{"invoice_over_received", "الفاتورة أكبر من المستلم بأكثر من 10٪ (المعتمد العادي)",
 			`SELECT b.code, 'المتوقع ' || ba.expected || ' · المستلم ' || ba.received, ba.expected - ba.received, ba.approved_at
 			 FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id
 			 WHERE ba.status = 'approved' AND ba.kind = 'normal' AND ba.expected * 10 > ba.received * 11 ORDER BY ba.approved_at DESC LIMIT 100`},
+		// مراجعة الهجوم L30: العكس هم — المستلم أكبر من المتوقع بأكثر من 10٪ (يمكن دفع زايد، يمكن رقم غلط)
+		{"received_over_expected", "المستلم أكبر من المتوقع بأكثر من 10٪ (المعتمد)",
+			`SELECT b.code, 'المتوقع ' || ba.expected || ' · المستلم ' || ba.received, ba.received - ba.expected, ba.approved_at
+			 FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id
+			 WHERE ba.status = 'approved' AND ba.received * 10 > ba.expected * 11 ORDER BY ba.approved_at DESC LIMIT 100`},
 		{"no_crew", "حجز بفاتورة أو منجز بلا كادر",
 			`SELECT b.code, COALESCE('فاتورة ' || b.invoice_no, 'منجز'), NULL::bigint, b.done_at FROM bookings b
 			 WHERE (b.status = 'done' OR (b.status = 'closed' AND b.invoice_no IS NOT NULL))

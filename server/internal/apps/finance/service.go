@@ -114,6 +114,36 @@ func notifyAll(ctx context.Context, tx *sql.Tx, to []string, title, link, key st
 	return nil
 }
 
+// invKey مفتاح رقم الفاتورة للمقارنة: بلا فرق حروف وفراغات (README ٦.٣).
+func invKey(x string) string { return `lower(regexp_replace(` + x + `, '\s', '', 'g'))` }
+
+// carried آجل الحجز اللي مو ملغي (يتقفل) ويا مدفوعه الفعال. ينادى والتدقيق مو معتمد = آجل جولة قبل (الحجز انعاد فتحه).
+func carried(ctx context.Context, tx *sql.Tx, booking string) (id string, amount, paid int64, err error) {
+	err = tx.QueryRowContext(ctx, `SELECT id, amount FROM credits WHERE booking_id::text = $1 AND status IN ('open','paid') FOR UPDATE`, booking).Scan(&id, &amount)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", 0, 0, nil
+	}
+	if err != nil {
+		return
+	}
+	err = tx.QueryRowContext(ctx, `SELECT COALESCE(sum(amount), 0) FROM credit_payments WHERE credit_id = $1 AND status = 'active'`, id).Scan(&paid)
+	return
+}
+
+// carryOK الحجز اللي على آجله دفعات: تدقيقه يبقى آجل، وباقيه الجديد ما يقل عن اللي انْدفع.
+func carryOK(kind string, expected, received, paid int64) error {
+	if paid == 0 {
+		return nil
+	}
+	if kind != "credit" {
+		return uerr{Msg: fmt.Sprintf("على الحجز آجل انْدفع منه %d — التدقيق يبقى «آجل»", paid)}
+	}
+	if expected-received < paid {
+		return uerr{Msg: fmt.Sprintf("الباقي الجديد (%d) أقل من المدفوع على الآجل (%d) — صحح المستلم", expected-received, paid)}
+	}
+	return nil
+}
+
 // ═══ ١.١ التدقيق اليومي ═══
 
 // منجز = done، أو مسكّر بالورق (برقم فاتورة). المسكّر «بالتلفون» ماكو منه فلوس.
@@ -126,7 +156,7 @@ type Row struct {
 	Code       string     `json:"code"`
 	Customer   string     `json:"customer"`
 	Leader     *string    `json:"leader"`
-	DoneAt     time.Time  `json:"doneAt"`
+	DoneAt     *time.Time `json:"doneAt"` // مراجعة الهجوم C42: null = انعاد فتحه (ما انجز بعد)
 	InvoiceNo  *string    `json:"bookingInvoice"` // من ورق الحجز
 	Expected   int64      `json:"expected"`
 	Verdict    *string    `json:"verdict"`
@@ -183,7 +213,8 @@ func (s *Service) Queue(ctx context.Context, by core.Actor, which, from, to stri
 	case "", "todo":
 		return s.rows(ctx, doneWhere+` AND (ba.booking_id IS NULL OR ba.round <> b.round)`)
 	case "approval":
-		return s.rows(ctx, `ba.status = 'audited' AND ba.verdict = 'match' AND ba.round = b.round`)
+		// مراجعة الهجوم C38: ويا المعتمد اللي انعاد فتحه — رئيس الحسابات يشوفه ويسحب اعتماده
+		return s.rows(ctx, `(ba.status = 'audited' AND ba.verdict = 'match' AND ba.round = b.round) OR (ba.status = 'approved' AND (NOT `+doneWhere+` OR ba.round <> b.round))`)
 	case "mine":
 		return s.rows(ctx, `ba.verdict <> 'match' AND ba.audited_by = $1`, by.ID)
 	case "approved":
@@ -258,6 +289,14 @@ func (s *Service) Audit(ctx context.Context, by core.Actor, booking string, in A
 		if err := tx.QueryRowContext(ctx, `SELECT status, version FROM booking_audits WHERE booking_id = $1 FOR UPDATE`, booking).Scan(&st, &ver); err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
+		// مراجعة الهجوم C26: آجل الجولة القديمة بيه دفعات ينتقل ويا الحجز — التدقيق الجديد يبقى آجل وباقيه ما يقل عن المدفوع
+		if st.String != "approved" {
+			if _, _, paid, err := carried(ctx, tx, booking); err != nil {
+				return err
+			} else if err := carryOK(in.Kind, expected, in.Received, paid); err != nil {
+				return err
+			}
+		}
 		action := "audit"
 		switch {
 		case !st.Valid:
@@ -300,10 +339,10 @@ func (s *Service) Approve(ctx context.Context, by core.Actor, booking, invoice s
 		var expected, received int64
 		var bookInv sql.NullString
 		var done bool
-		var customer string
-		err := tx.QueryRowContext(ctx, `SELECT ba.status, ba.verdict, ba.kind, ba.version, ba.expected, ba.received, b.invoice_no, `+doneWhere+` AND ba.round = b.round, b.customer_id
+		var customer, auditor string
+		err := tx.QueryRowContext(ctx, `SELECT ba.status, ba.verdict, ba.kind, ba.version, ba.expected, ba.received, b.invoice_no, `+doneWhere+` AND ba.round = b.round, b.customer_id, ba.audited_by
 			FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id WHERE ba.booking_id::text = $1 FOR UPDATE OF ba, b`, booking).
-			Scan(&st, &verdict, &kind, &ver, &expected, &received, &bookInv, &done, &customer)
+			Scan(&st, &verdict, &kind, &ver, &expected, &received, &bookInv, &done, &customer, &auditor)
 		if errors.Is(err, sql.ErrNoRows) {
 			return uerr{Msg: "الحجز ما تدقق بعد"}
 		}
@@ -317,6 +356,8 @@ func (s *Service) Approve(ctx context.Context, by core.Actor, booking, invoice s
 			return uerr{Msg: "الاعتماد للمطابق بس — غير المطابق يتصلّح بتدقيق جديد"}
 		case !done:
 			return uerr{Msg: "الحجز انعاد فتحه — دققه من جديد"}
+		case auditor == by.ID && !by.IsOwner: // مراجعة الهجوم C27: اللي يدقق ما يعتمد (مثل المصاريف والدوّار)
+			return uerr{Msg: "انت دققت هالحجز — الاعتماد من شخص ثاني"}
 		}
 		if invoice == "" && bookInv.Valid {
 			invoice = bookInv.String
@@ -327,6 +368,19 @@ func (s *Service) Approve(ctx context.Context, by core.Actor, booking, invoice s
 		if utf8.RuneCountInString(invoice) > 60 {
 			return uerr{Msg: "رقم الفاتورة طويل"}
 		}
+		if invoice != "" {
+			// مراجعة الهجوم C44: الرقم ما يتكرر بين المصدرين (ورق الحجوزات الثانية + المعتمد)، بلا فرق حروف وفراغات
+			var other string
+			err := tx.QueryRowContext(ctx, `SELECT b.code FROM bookings b WHERE b.id::text <> $1 AND `+invKey("b.invoice_no")+` = `+invKey("$2")+`
+				UNION ALL SELECT b.code FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id WHERE ba.booking_id::text <> $1 AND ba.status = 'approved' AND `+invKey("ba.invoice_no")+` = `+invKey("$2")+`
+				LIMIT 1`, booking, invoice).Scan(&other)
+			if err == nil {
+				return uerr{Msg: "رقم الفاتورة مستعمل على الحجز " + other}
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
+		}
 		ver++
 		if _, err := tx.ExecContext(ctx, `UPDATE booking_audits SET version = $2, status = 'approved', invoice_no = $3, approved_by = $4, approved_at = now() WHERE booking_id::text = $1`,
 			booking, ver, nz(invoice), by.ID); err != nil {
@@ -336,12 +390,36 @@ func (s *Service) Approve(ctx context.Context, by core.Actor, booking, invoice s
 			booking, ver, verdict, kind, expected, received, nz(invoice), by.ID); err != nil {
 			return err
 		}
-		if kind == "credit" { // ٢.١ الآجل ينفتح بالباقي (والمسحوب قبل انلغى، فينفتح من جديد)
+		changes := map[string]any{"invoice": invoice}
+		cid, amount, paid, err := carried(ctx, tx, booking)
+		if err != nil {
+			return err
+		}
+		if err := carryOK(kind, expected, received, paid); err != nil {
+			return err
+		}
+		switch {
+		case kind == "credit" && cid == "": // ٢.١ الآجل ينفتح بالباقي (والمسحوب قبل انلغى، فينفتح من جديد)
 			if _, err := tx.ExecContext(ctx, `INSERT INTO credits (booking_id, customer_id, amount, opened_by) VALUES ($1, $2, $3, $4)`, booking, customer, expected-received, by.ID); err != nil {
 				return err
 			}
+		case kind == "credit":
+			// C26: آجل الجولة القديمة يبقى ويا دفعاته، ومبلغه يصير باقي التدقيق الجديد (ما يقل عن المدفوع — trigger)
+			left := expected - received
+			if _, err := tx.ExecContext(ctx, `SELECT set_config('finance.carry', 'on', true)`); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, `UPDATE credits SET amount = $2, status = CASE WHEN $3::bigint = $2::bigint THEN 'paid' ELSE 'open' END,
+				closed_at = CASE WHEN $3::bigint = $2::bigint THEN COALESCE(closed_at, now()) END WHERE id = $1`, cid, left, paid); err != nil {
+				return err
+			}
+			changes["credit"] = map[string]any{"id": cid, "from": amount, "to": left, "paid": paid}
+		case cid != "": // بلا دفعات (carryOK) — التدقيق الجديد مو آجل فينلغى
+			if _, err := tx.ExecContext(ctx, `UPDATE credits SET status = 'void', reason = 'انعاد تدقيق الحجز بلا آجل', closed_at = now() WHERE id = $1`, cid); err != nil {
+				return err
+			}
 		}
-		return record(ctx, tx, by, ActApprove, "booking_audit", booking, map[string]any{"invoice": invoice}, "")
+		return record(ctx, tx, by, ActApprove, "booking_audit", booking, changes, "")
 	})
 }
 
@@ -356,8 +434,10 @@ func (s *Service) Withdraw(ctx context.Context, by core.Actor, booking, reason s
 		var ver int
 		var expected, received int64
 		var inv sql.NullString
-		err := tx.QueryRowContext(ctx, `SELECT status, verdict, kind, version, expected, received, invoice_no FROM booking_audits WHERE booking_id::text = $1 FOR UPDATE`, booking).
-			Scan(&st, &verdict, &kind, &ver, &expected, &received, &inv)
+		var stale bool
+		err := tx.QueryRowContext(ctx, `SELECT ba.status, ba.verdict, ba.kind, ba.version, ba.expected, ba.received, ba.invoice_no, NOT `+doneWhere+` OR ba.round <> b.round
+			FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id WHERE ba.booking_id::text = $1 FOR UPDATE OF ba`, booking).
+			Scan(&st, &verdict, &kind, &ver, &expected, &received, &inv, &stale)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && st != "approved") {
 			return uerr{Msg: "السحب للمعتمد بس"}
 		}
@@ -366,22 +446,19 @@ func (s *Service) Withdraw(ctx context.Context, by core.Actor, booking, reason s
 		}
 		if kind == "credit" {
 			// مراجعة 12-04: نقفل الآجل قبل العد (نفس ترتيب Pay) — والمسدد ما ينسحب (بيه دفعات)
-			var cst sql.NullString
-			if err := tx.QueryRowContext(ctx, `SELECT status FROM credits WHERE booking_id::text = $1 AND status IN ('open','paid') FOR UPDATE`, booking).Scan(&cst); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			cid, _, paid, err := carried(ctx, tx, booking)
+			if err != nil {
 				return err
 			}
-			if cst.String == "paid" {
-				return uerr{Msg: "الآجل مسدد — ألغِ دفعاته بسبب أول"}
-			}
-			var paid int
-			if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM credit_payments p JOIN credits c ON c.id = p.credit_id WHERE c.booking_id::text = $1 AND p.status = 'active'`, booking).Scan(&paid); err != nil {
-				return err
-			}
-			if paid > 0 {
+			switch {
+			case paid > 0 && stale:
+				// مراجعة الهجوم C26: الحجز انعاد فتحه — الآجل يبقى ويا دفعاته الحقيقية (ما تنلغى) وينتقل للتدقيق الجديد
+			case paid > 0:
 				return uerr{Msg: "الآجل بيه دفعات — ألغها بسبب أول"}
-			}
-			if _, err := tx.ExecContext(ctx, `UPDATE credits SET status = 'void', reason = $2, closed_at = now() WHERE booking_id::text = $1 AND status = 'open'`, booking, reason); err != nil {
-				return err
+			case cid != "":
+				if _, err := tx.ExecContext(ctx, `UPDATE credits SET status = 'void', reason = $2, closed_at = now() WHERE id = $1`, cid, reason); err != nil {
+					return err
+				}
 			}
 		}
 		ver++
@@ -414,6 +491,8 @@ type AuditDetail struct {
 	Row
 	Lines    []Line    `json:"lines"` // بنود الحجز (للمطابقة)
 	Versions []Version `json:"versions"`
+	// C27: هو اللي دقق — الاعتماد من غيره
+	SelfAudited bool `json:"selfAudited"`
 }
 
 type Line struct {
@@ -451,8 +530,12 @@ func (s *Service) auditable(ctx context.Context, booking string) error {
 	return nil
 }
 
-func (s *Service) Detail(ctx context.Context, booking string) (AuditDetail, error) {
+func (s *Service) Detail(ctx context.Context, by core.Actor, booking string) (AuditDetail, error) {
 	var d AuditDetail
+	// مراجعة الهجوم C42: الحجز اللي مو بالتدقيق نفس المو موجود (404)
+	if err := s.auditable(ctx, booking); err != nil {
+		return d, err
+	}
 	r, err := scanRow(s.DB.QueryRowContext(ctx, `SELECT `+rowCols+` WHERE b.id::text = $1`, booking))
 	if errors.Is(err, sql.ErrNoRows) {
 		return d, httpx.NotFound{Msg: "الحجز مو موجود"}
@@ -461,6 +544,7 @@ func (s *Service) Detail(ctx context.Context, booking string) (AuditDetail, erro
 		return d, err
 	}
 	d.Row = r
+	d.SelfAudited = r.AuditorID != nil && *r.AuditorID == by.ID && !by.IsOwner
 	rows, err := s.DB.QueryContext(ctx, `SELECT sv.name_ar, l.item_name, l.qty::float8, l.total FROM booking_lines l JOIN services sv ON sv.id = l.service_id
 		WHERE l.booking_id::text = $1 AND l.removed_at IS NULL ORDER BY l.id`, booking)
 	if err != nil {

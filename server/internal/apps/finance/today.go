@@ -15,7 +15,7 @@ func init() {
 			l, err := (&Service{DB: db}).Queue(ctx, a, "todo", "", "")
 			late := false
 			for _, r := range l {
-				late = late || time.Since(r.DoneAt) > 24*time.Hour // بند «الاعتماد خلال يوم»
+				late = late || (r.DoneAt != nil && time.Since(*r.DoneAt) > 24*time.Hour) // بند «الاعتماد خلال يوم»
 			}
 			return len(l), late, err
 		}})
