@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { SCOPE_LABEL, type Kind, type PositionRole, type Role } from '../lib/types'
+import { SCOPE_LABEL, roleScopeNotes, type Kind, type PositionRole, type Role } from '../lib/types'
 import { ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
@@ -106,6 +106,7 @@ function AddModal({ onClose, onDone }: { onClose: () => void; onDone: () => void
             <option value="self">{SCOPE_LABEL.self}</option>
           </select>
         </Field>
+        {roleScopeNotes(roles.data?.find((r) => r.id === f.roleId), f.scope, true).map((n) => <div key={n} className="alert warn">{n}</div>)}
         <ErrorBox error={err} />
         <div className="actions"><button className="btn primary" disabled={!f.roleId || (by === 'kind' ? !f.kindCode : !f.positionId)}>إضافة</button></div>
       </form>

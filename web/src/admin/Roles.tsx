@@ -83,7 +83,7 @@ export default function Roles() {
                     {list.map((a) => (
                       <label key={a.code} className="check">
                         <input type="checkbox" disabled={!manage} checked={r.actions.includes(a.code)} onChange={(e) => toggle(r, a.code, e.target.checked)} />
-                        <span>{a.label} {a.globalOnly && <span className="badge warn">الشركة كلها بس</span>}<br /><code>{a.code}</code></span>
+                        <span>{a.label} {a.globalOnly && <span className="badge warn">الشركة كلها بس</span>}{a.companyWide && <span className="badge warn" title={a.unscoped}>يفتح الشركة كلها مهما كان النطاق</span>}<br /><code>{a.code}</code></span>
                       </label>
                     ))}
                   </div>
@@ -127,7 +127,7 @@ function CreateRole({ actions, onClose, onDone }: { actions: GrantableAction[]; 
             {list.map((a) => (
               <label key={a.code} className="check">
                 <input type="checkbox" checked={picked.includes(a.code)} onChange={(e) => setPicked(e.target.checked ? [...picked, a.code] : picked.filter((x) => x !== a.code))} />
-                <span>{a.label}</span>
+                <span>{a.label} {a.globalOnly && <span className="badge warn">الشركة كلها بس</span>}{a.companyWide && <span className="badge warn" title={a.unscoped}>يفتح الشركة كلها مهما كان النطاق</span>}</span>
               </label>
             ))}
           </div>

@@ -112,7 +112,19 @@ func (rt *Router) deny(w http.ResponseWriter, r *http.Request, a Actor, code Act
 	writeErr(w, http.StatusNotFound, "الصفحة غير موجودة")
 }
 
-func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) { rt.mux.ServeHTTP(w, r) }
+// ServeHTTP مراجعة الهجوم L32: مسار مو موجود أو طريقة غلط = نفس رد الرفض بالضبط
+// (چان 404 نص و405 — يكشف المسارات الموجودة). بلا دخول على /api/ = 401 مثل أي مسار محمي.
+func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if _, pattern := rt.mux.Handler(r); pattern == "" {
+		if ActorFrom(r.Context()).Kind == Anonymous && strings.HasPrefix(r.URL.Path, "/api/") {
+			writeErr(w, http.StatusUnauthorized, "يجب تسجيل الدخول")
+			return
+		}
+		writeErr(w, http.StatusNotFound, "الصفحة غير موجودة")
+		return
+	}
+	rt.mux.ServeHTTP(w, r)
+}
 
 // Routes كل المسارات المسجلة — للاختبارات وشاشة الصلاحيات.
 func (rt *Router) Routes() []Route {

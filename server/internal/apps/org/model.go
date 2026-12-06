@@ -49,6 +49,7 @@ type Holder struct {
 	AccountID    string `json:"accountId"`
 	DisplayName  string `json:"displayName"`
 	Type         string `json:"type"`
+	Inactive     bool   `json:"inactive"` // حسابه موقوف: ما يملك شي، بس تعيينه مفتوح ويحجز الكرسي لحد ما ينتهي
 }
 
 type Assignment struct {

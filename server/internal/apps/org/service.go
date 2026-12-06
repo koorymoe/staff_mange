@@ -259,6 +259,7 @@ type ActivateResult struct {
 	Moved   int     `json:"moved"`   // تعيينات انتقلت لنفس المنصب بالهيكل الجديد
 	Ended   int     `json:"ended"`   // تعيينات انتهت لأن منصبها انشال — تحتاج تعيين جديد
 	Removed int     `json:"removed"` // تعيينات مستقبلية انلغت لأن منصبها انشال
+	Synced  int     `json:"synced"`  // وحدات ومناصب انضافت للحالي بعد النسخ وانسحبت للمسودة وقت التفعيل
 }
 
 // Activate يفعّل مسودة اليوم: القديمة تتأرشف (تنتهي أمس)، وكل تعيين مفتوح
@@ -290,9 +291,14 @@ func (s *Service) Activate(ctx context.Context, by core.Actor, id string) (Activ
 		if !from.Before(today) {
 			return res, uerr{Msg: "الهيكل الحالي انفعّل اليوم — التفعيل الجاي من باچر"}
 		}
+		synced, err := syncDraft(ctx, tx, old.String, id)
+		if err != nil {
+			return res, translate(err)
+		}
 		if res, err = transfer(ctx, tx, by, old.String, id, today, yesterday); err != nil {
 			return res, err
 		}
+		res.Synced = synced
 		for _, h := range ActivateHooks {
 			if err := h(ctx, tx, old.String, id, today); err != nil {
 				return res, err
@@ -314,6 +320,65 @@ func (s *Service) Activate(ctx context.Context, by core.Actor, id string) (Activ
 	}
 	res.Version, err = s.version(ctx, id)
 	return res, err
+}
+
+// syncDraft مراجعة الهجوم C41: المسودة نسخة من لحظة النسخ — الوحدات والمناصب اللي انضافت للهيكل الفعال
+// بعدها (ماإلها نسخة بالمسودة أبداً) چانت تختفي وقت التفعيل وتعييناتها تنتهي بصمت. هسه تنسحب للمسودة قبل النقل:
+// نفس الرمز بالمسودة = نفس الوحدة/المنصب (ينربط)، وإلا تنضاف تحت نسخة أبوها. اللي انوقف بالمسودة يبقى موقوف.
+// بس للمسودة المنسوخة من الفعال (مسودة «الهيكل الجديد» بناء من الصفر — ما تنمس).
+func syncDraft(ctx context.Context, tx *sql.Tx, oldV, draft string) (int, error) {
+	var cloned sql.NullString
+	if err := tx.QueryRowContext(ctx, `SELECT cloned_from FROM org_structure_versions WHERE id = $1`, draft).Scan(&cloned); err != nil {
+		return 0, err
+	}
+	if !cloned.Valid || cloned.String != oldV {
+		return 0, nil
+	}
+	n := 0
+	// نفس الرمز بالمسودة (انضاف بالاثنين) = ينربط بدل ما يتكرر
+	if _, err := tx.ExecContext(ctx, `UPDATE org_units d SET predecessor_id = o.id FROM org_units o
+		WHERE d.version_id = $2 AND d.predecessor_id IS NULL AND o.version_id = $1 AND o.code = d.code AND o.active
+		  AND NOT EXISTS (SELECT 1 FROM org_units x WHERE x.version_id = $2 AND x.predecessor_id = o.id)`, oldV, draft); err != nil {
+		return 0, err
+	}
+	// الوحدات طبقة طبقة: كل مرة اللي أبوها صار إله نسخة فعالة بالمسودة
+	for {
+		res, err := tx.ExecContext(ctx, `INSERT INTO org_units (version_id, parent_id, type_code, code, name_ar, sort_order, predecessor_id)
+			SELECT $2, np.id, o.type_code, o.code, o.name_ar, o.sort_order, o.id
+			FROM org_units o JOIN org_units np ON np.predecessor_id = o.parent_id AND np.version_id = $2 AND np.active
+			WHERE o.version_id = $1 AND o.active
+			  AND NOT EXISTS (SELECT 1 FROM org_units x WHERE x.version_id = $2 AND x.predecessor_id = o.id)
+			  AND NOT EXISTS (SELECT 1 FROM org_units x WHERE x.version_id = $2 AND x.code = o.code)`, oldV, draft)
+		if err != nil {
+			return 0, err
+		}
+		k, _ := res.RowsAffected()
+		if k == 0 {
+			break
+		}
+		n += int(k)
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE org_positions d SET predecessor_id = o.id FROM org_positions o
+		WHERE d.version_id = $2 AND d.predecessor_id IS NULL AND o.version_id = $1 AND o.code = d.code AND o.active
+		  AND NOT EXISTS (SELECT 1 FROM org_positions x WHERE x.version_id = $2 AND x.predecessor_id = o.id)`, oldV, draft); err != nil {
+		return 0, err
+	}
+	res, err := tx.ExecContext(ctx, `INSERT INTO org_positions (version_id, unit_id, kind_code, code, name_ar, authority_rank, allows_multiple, sort_order, predecessor_id)
+		SELECT $2, nu.id, o.kind_code, o.code, o.name_ar, o.authority_rank, o.allows_multiple, o.sort_order, o.id
+		FROM org_positions o JOIN org_units nu ON nu.predecessor_id = o.unit_id AND nu.version_id = $2 AND nu.active
+		WHERE o.version_id = $1 AND o.active
+		  AND NOT EXISTS (SELECT 1 FROM org_positions x WHERE x.version_id = $2 AND x.predecessor_id = o.id)
+		  AND NOT EXISTS (SELECT 1 FROM org_positions x WHERE x.version_id = $2 AND x.code = o.code)`, oldV, draft)
+	if err != nil {
+		return 0, err
+	}
+	k, _ := res.RowsAffected()
+	n += int(k)
+	// المسؤول المباشر للمنسوخ هسه (اللي مسؤوله إله نسخة بالمسودة)
+	_, err = tx.ExecContext(ctx, `UPDATE org_positions n SET reports_to = nr.id
+		FROM org_positions o JOIN org_positions nr ON nr.predecessor_id = o.reports_to AND nr.version_id = $2
+		WHERE n.version_id = $2 AND n.predecessor_id = o.id AND o.version_id = $1 AND n.reports_to IS NULL AND n.created_at >= now()`, oldV, draft)
+	return n, err
 }
 
 func transfer(ctx context.Context, tx *sql.Tx, by core.Actor, oldV, newV string, today, yesterday time.Time) (ActivateResult, error) {
@@ -876,6 +941,10 @@ func (s *Service) Assign(ctx context.Context, by core.Actor, in NewAssignment) (
 		}
 		return "", err
 	}
+	// مراجعة الهجوم C24: النطاق والرتبة قبل أي فحص ثاني — برّا نطاقه = «مو موجود» (ما نكشف المنصب ولا حالته)
+	if err := s.mayAssign(ctx, by, unitID, rank, errNoPosition, in.PositionID); err != nil {
+		return "", err
+	}
 	switch {
 	case status != "active":
 		return "", uerr{Msg: "التعيين بالهيكل الفعال بس"}
@@ -885,9 +954,6 @@ func (s *Service) Assign(ctx context.Context, by core.Actor, in NewAssignment) (
 		return "", uerr{Msg: "الوكالة للمنصب اللي إله شاغل واحد بس"}
 	case from.Valid && start.Before(from.Time):
 		return "", uerr{Msg: "البداية قبل تفعيل الهيكل الحالي (" + clock.Format(from.Time) + ")"}
-	}
-	if err := s.mayAssign(ctx, by, unitID, rank); err != nil {
-		return "", err
 	}
 	var id string
 	var note any
@@ -903,21 +969,30 @@ func (s *Service) Assign(ctx context.Context, by core.Actor, in NewAssignment) (
 
 // mayAssign المالك يعيّن بأي منصب. غيره: المحرك يقرر (نطاقه يغطي وحدة المنصب،
 // ورتبته ≥ رتبة المنصب). بلا محرك = المالك بس.
-func (s *Service) mayAssign(ctx context.Context, by core.Actor, unitID string, rank int) error {
+// مراجعة الهجوم C24: الرفض = notFound نفسه اللي يطلع للي مو موجود (404 بنفس الرسالة)، وينسجل رفض بالتدقيق مثل الراوتر.
+func (s *Service) mayAssign(ctx context.Context, by core.Actor, unitID string, rank int, notFound error, target string) error {
 	if by.IsOwner {
 		return nil
 	}
-	if s.Guard == nil {
-		return httpx.NotFound{Msg: "الصفحة غير موجودة"}
+	ok := false
+	if s.Guard != nil {
+		var err error
+		if ok, err = s.Guard.CanAssign(ctx, by, unitID, rank); err != nil {
+			return err
+		}
 	}
-	ok, err := s.Guard.CanAssign(ctx, by, unitID, rank)
-	if err != nil {
+	if ok {
+		return nil
+	}
+	ttype := "org_position"
+	if notFound == errNoAssign {
+		ttype = "org_assignment"
+	}
+	if err := audit.Record(ctx, s.DB, audit.FromActor(by, audit.Entry{Action: ActAssign, TargetType: ttype, TargetID: target,
+		Outcome: "denied", Reason: "out_of_scope_or_rank"})); err != nil {
 		return err
 	}
-	if !ok {
-		return uerr{Msg: "ما عندك صلاحية تعيين بهذا المنصب (خارج نطاقك أو أعلى من رتبتك)"}
-	}
-	return nil
+	return notFound
 }
 
 func (s *Service) lockAssignment(ctx context.Context, tx *sql.Tx, by core.Actor, id string) (accountID string, start time.Time, end sql.NullTime, active bool, err error) {
@@ -937,7 +1012,7 @@ func (s *Service) lockAssignment(ctx context.Context, tx *sql.Tx, by core.Actor,
 		err = uerr{Msg: "ماحد يغيّر تعيينه هو"}
 		return
 	}
-	err = s.mayAssign(ctx, by, unitID, rank)
+	err = s.mayAssign(ctx, by, unitID, rank, errNoAssign, id)
 	return
 }
 
@@ -1098,6 +1173,25 @@ func (s *Service) Tree(ctx context.Context, versionID string) (*Unit, Version, e
 			holders[pid] = append(holders[pid], h)
 		}
 		hr.Close()
+		// مراجعة الهجوم C40: تعيين مفتوح لحساب موقوف ما يعطي شي (org_effective_assignments تشيله)، بس الكرسي مو شاغر —
+		// يطلع بعلامة «موقوف» حتى ينتهي أو ينلغى من الشاشة (چان الكرسي يبين شاغر والتعيين الجديد ينرفض)
+		ir, err := s.DB.QueryContext(ctx, `SELECT a.id, a.account_id, ac.display_name, a.type, a.position_id
+			FROM org_position_assignments a JOIN accounts ac ON ac.id = a.account_id AND NOT ac.active
+			JOIN org_positions p ON p.id = a.position_id AND p.version_id = $1
+			WHERE a.active AND a.start_date <= $2 AND (a.end_date IS NULL OR a.end_date >= $2) ORDER BY ac.display_name`, versionID, s.today())
+		if err != nil {
+			return nil, v, err
+		}
+		for ir.Next() {
+			h := Holder{Inactive: true}
+			var pid string
+			if err := ir.Scan(&h.AssignmentID, &h.AccountID, &h.DisplayName, &h.Type, &pid); err != nil {
+				ir.Close()
+				return nil, v, err
+			}
+			holders[pid] = append(holders[pid], h)
+		}
+		ir.Close()
 	}
 	pr, err := s.DB.QueryContext(ctx, `SELECT p.id, p.unit_id, p.kind_code, k.name_ar, k.is_leadership, p.code, p.name_ar, p.authority_rank,
 		p.allows_multiple, p.reports_to, p.sort_order, p.active

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strings"
 	"sync"
 )
 
@@ -68,11 +69,29 @@ func Define(d ActionDef) Action {
 	if d.OwnerOnly && d.SelfOnly {
 		panic(fmt.Sprintf("core: الفعل %q للمالك ولسجلاته بنفس الوقت", d.Code))
 	}
+	explicit := len(d.Kinds) > 0
 	if d.OwnerOnly {
 		d.Kinds = []Kind{Staff}
 	}
 	if len(d.Kinds) == 0 && !d.Public {
 		d.Kinds = []Kind{Staff, Agent}
+	}
+	// مراجعة الهجوم L2: الوكيل الذكي ممنوع من الفلوس (FINANCE.md) — فعل فلوس للوكيل = غلط بالكود
+	if IsMoney(d.Code) {
+		if d.Public || d.Authenticated {
+			panic(fmt.Sprintf("core: فعل الفلوس %q ما يكون عام أو «أي داخل»", d.Code))
+		}
+		kinds := []Kind{}
+		for _, k := range d.Kinds {
+			if k == Agent {
+				if explicit {
+					panic(fmt.Sprintf("core: فعل الفلوس %q مفتوح للوكيل", d.Code))
+				}
+				continue
+			}
+			kinds = append(kinds, k)
+		}
+		d.Kinds = kinds
 	}
 	catMu.Lock()
 	defer catMu.Unlock()
@@ -81,6 +100,25 @@ func Define(d ActionDef) Action {
 	}
 	catalog[d.Code] = d
 	return d.Code
+}
+
+// moneyApps وmoneyActions أفعال الفلوس: الأموال والرواتب والمشتريات كلها، ودفعات المشاريع والأسعار.
+var (
+	moneyApps    = []string{"finance.", "payroll.", "purchasing."}
+	moneyActions = map[Action]bool{"projects.confirm_payments": true, "gps.prices": true, "services.manage_prices": true}
+)
+
+// IsMoney فعل فلوس؟ (الوكيل ممنوع منه — Define يشيله من الأنواع)
+func IsMoney(code Action) bool {
+	if moneyActions[code] {
+		return true
+	}
+	for _, p := range moneyApps {
+		if strings.HasPrefix(string(code), p) {
+			return true
+		}
+	}
+	return false
 }
 
 // Lookup يرجع تعريف الفعل. ok=false = فعل مو معروف → المحرك يرفض.

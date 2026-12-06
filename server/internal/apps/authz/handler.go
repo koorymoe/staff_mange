@@ -54,15 +54,19 @@ func (h handler) mine(w http.ResponseWriter, r *http.Request) {
 
 // actions الأفعال اللي تنحط بدور، ويا وصفها — شاشة بناء الأدوار تختار منها.
 func (h handler) actions(w http.ResponseWriter, r *http.Request) {
+	// مراجعة الهجوم C23: الشاشة لازم تعرف الفعل اللي يفتح الشركة كلها مهما كان النطاق (وسببه)، واللي بمنحة مباشرة بس
 	type row struct {
-		Code       string `json:"code"`
-		Label      string `json:"label"`
-		GlobalOnly bool   `json:"globalOnly"`
+		Code        string `json:"code"`
+		Label       string `json:"label"`
+		GlobalOnly  bool   `json:"globalOnly"`
+		CompanyWide bool   `json:"companyWide"`
+		Unscoped    string `json:"unscoped,omitempty"`
+		DirectOnly  string `json:"directOnly,omitempty"`
 	}
 	out := []row{}
 	for _, d := range core.Catalog() {
 		if Grantable(string(d.Code)) {
-			out = append(out, row{string(d.Code), d.LabelAr, d.GlobalOnly})
+			out = append(out, row{string(d.Code), d.LabelAr, d.GlobalOnly, CompanyWide(d), d.Unscoped, d.DirectOnly})
 		}
 	}
 	httpx.JSON(w, 200, out)

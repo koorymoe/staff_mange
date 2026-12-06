@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { SCOPE_LABEL, type Account, type DirectGrant, type Role } from '../lib/types'
+import { SCOPE_LABEL, roleScopeNotes, type Account, type DirectGrant, type Role } from '../lib/types'
 import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
@@ -109,6 +109,7 @@ function AddGrant({ onClose, onDone }: { onClose: () => void; onDone: () => void
           <Field label="إلى" hint="الأفضل تحط نهاية"><input className="input" type="date" value={f.endDate} onChange={(e) => setF({ ...f, endDate: e.target.value })} /></Field>
         </div>
         <Field label="السبب (إجباري)"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
+        {roleScopeNotes(roles.data?.find((r) => r.id === f.roleId), f.scope, false).map((n) => <div key={n} className="alert warn">{n}</div>)}
         <ErrorBox error={err} />
         <div className="actions"><button className="btn primary" disabled={!f.accountId || !f.roleId}>إضافة</button></div>
       </form>

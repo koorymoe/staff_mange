@@ -50,8 +50,36 @@ func InWindow(t time.Time, from, to, days int) bool {
 	return in && (days == 0 || days&(1<<uint(day)) != 0)
 }
 
-// Grants كل المنح الحية لحساب (أو لفعل واحد لو code مو فاضي).
+// CompanyWide فعل «بلا وحدة» يفتح الشركة كلها مهما كان نطاق المنحة (الراوتر يسلّمه الكل).
+// «بمنحة مباشرة بس» مستثنى: معالجه على سجلات الشخص نفسه (مثل عدّاد ساعات البيت).
+func CompanyWide(d core.ActionDef) bool { return d.Unscoped != "" && d.DirectOnly == "" }
+
+// Usable (مراجعة الهجوم C23/C39) المنحة بهذا النطاق تعطي الفعل فعلاً؟ — القاعدة وحدة للمحرك والقدرات والشاشات:
+// «الشركة كلها بس» يحتاج منحة عامة، و«شغله هو» ما يعطي فعل للشركة كلها (چان يعطي الشركة كلها بصمت).
+func Usable(d core.ActionDef, scope string) bool {
+	switch {
+	case d.GlobalOnly:
+		return scope == "global"
+	case CompanyWide(d):
+		return scope != "self"
+	}
+	return true
+}
+
+// Grants كل المنح الحية **اللي تشتغل** لحساب (أو لفعل واحد لو code مو فاضي).
 func (e *Engine) Grants(ctx context.Context, accountID string, code core.Action) ([]Grant, error) {
+	all, err := e.liveGrants(ctx, accountID, code)
+	out := all[:0]
+	for _, g := range all {
+		if d, _ := core.Lookup(core.Action(g.Action)); Usable(d, g.Scope) {
+			out = append(out, g)
+		}
+	}
+	return out, err
+}
+
+// liveGrants المنح الحية كلها، حتى اللي نطاقها ما يعطي الفعل (لسبب الرفض بالسجل).
+func (e *Engine) liveGrants(ctx context.Context, accountID string, code core.Action) ([]Grant, error) {
 	q := `SELECT action, scope_type, unit_id, source, position_id, rank, window_from, window_to, window_days FROM authz_live_grants($1, $2)`
 	args := []any{accountID, e.today()}
 	if code != "" {
@@ -96,23 +124,26 @@ func (e *Engine) Authorize(ctx context.Context, a core.Actor, code core.Action, 
 	if !ok {
 		return core.Deny("unknown_action")
 	}
-	if a.Kind != core.Staff && a.Kind != core.Agent {
+	if (a.Kind != core.Staff && a.Kind != core.Agent) || !kindAllowed(def, a.Kind) {
 		return core.Deny("kind")
 	}
-	grants, err := e.Grants(ctx, a.ID, code)
+	grants, err := e.liveGrants(ctx, a.ID, code)
 	if err != nil {
 		log.Printf("authz: %v", err)
 		return core.Deny("error")
 	}
 	for _, g := range grants {
-		if !def.GlobalOnly || g.Scope == "global" {
+		if Usable(def, g.Scope) {
 			return core.Permit(g.Source + ":" + g.Scope)
 		}
 	}
-	if len(grants) > 0 {
+	switch {
+	case len(grants) == 0:
+		return core.Deny("no_grant")
+	case def.GlobalOnly:
 		return core.Deny("needs_global")
 	}
-	return core.Deny("no_grant")
+	return core.Deny("self_company_wide")
 }
 
 // ScopeSet = core.Scope (انتقل للنواة: الراوتر يحسبه ويسلّمه للمعالج — لوفي 12-02).
@@ -214,12 +245,23 @@ func (e *Engine) Capabilities(ctx context.Context, a core.Actor) ([]Capability, 
 	if err != nil {
 		return nil, err
 	}
+	// مراجعة الهجوم C39/C23: القدرات = اللي الراوتر يقبله فعلاً. المنحة اللي نطاقها ما يعطي (Grants شالها)،
+	// أو نوعه ما مسموح، ما تطلع — وإلا الواجهة تبين صفحة كل طلباتها 404.
+	// والفعل اللي يفتح الشركة كلها ينعرض «الشركة كلها» مو النطاق المكتوب بالمنحة.
 	by := map[string]map[string]bool{}
 	for _, g := range grants {
+		d, _ := core.Lookup(core.Action(g.Action))
+		if !kindAllowed(d, a.Kind) {
+			continue
+		}
 		if by[g.Action] == nil {
 			by[g.Action] = map[string]bool{}
 		}
-		by[g.Action][g.Scope] = true
+		sc := g.Scope
+		if CompanyWide(d) {
+			sc = "global"
+		}
+		by[g.Action][sc] = true
 	}
 	// أفعال «سجلاته هو» المسموحة لنوعه تنضاف دائماً
 	for _, d := range core.Catalog() {

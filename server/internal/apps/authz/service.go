@@ -70,6 +70,30 @@ type Role struct {
 	Active      bool     `json:"active"`
 	Actions     []string `json:"actions"`
 	Window      *Window  `json:"window"` // null = طول الوقت
+	// مراجعة الهجوم C23/C39: شاشات المنح تنبّه قبل الحفظ — شنو بالدور ما يشتغل أو يفتح الشركة كلها
+	GlobalOnly  []string `json:"globalOnly"`  // تشتغل بمنحة «الشركة كلها» بس
+	CompanyWide []string `json:"companyWide"` // تفتح الشركة كلها مهما كان النطاق (و«شغله هو» ما يعطيها)
+	DirectOnly  []string `json:"directOnly"`  // بمنحة مباشرة بس — دور المنصب ما يعطيها
+}
+
+// classify يقسم أفعال الدور حسب النطاق.
+func (r *Role) classify() {
+	r.GlobalOnly, r.CompanyWide, r.DirectOnly = []string{}, []string{}, []string{}
+	for _, a := range r.Actions {
+		d, ok := core.Lookup(core.Action(a))
+		if !ok {
+			continue
+		}
+		if d.GlobalOnly {
+			r.GlobalOnly = append(r.GlobalOnly, a)
+		}
+		if CompanyWide(d) {
+			r.CompanyWide = append(r.CompanyWide, a)
+		}
+		if d.DirectOnly != "" {
+			r.DirectOnly = append(r.DirectOnly, a)
+		}
+	}
 }
 
 // Window نافذة وقت الدور بتوقيت بغداد. To قبل From = تعبر نص الليل. Days: 0=الأحد … 6=السبت، فاضي = كل الأيام.
@@ -125,6 +149,7 @@ func (s *Service) Roles(ctx context.Context) ([]Role, error) {
 		if acts != "" {
 			r.Actions = strings.Split(acts, ",")
 		}
+		r.classify()
 		out = append(out, r)
 	}
 	return out, rows.Err()
@@ -177,7 +202,8 @@ func (s *Service) CreateRole(ctx context.Context, by core.Actor, in NewRole) (st
 
 // SetPermission يمنح الدور صلاحية أو يسحبها منه.
 func (s *Service) SetPermission(ctx context.Context, by core.Actor, roleID, action string, grant bool) error {
-	if grant && !Grantable(action) {
+	// مراجعة الهجوم L33: السحب هم يفحص الرمز — چان أي رمز ينكتب سطر بالجدول (إلا سطر موجود بالدور: ينسحب للتنظيف)
+	if !Grantable(action) && (grant || !s.roleHas(ctx, roleID, action)) {
 		return uerr{Msg: "صلاحية ما تنمنح بدور: " + action}
 	}
 	tx, err := s.DB.BeginTx(ctx, nil)
@@ -201,6 +227,12 @@ func (s *Service) SetPermission(ctx context.Context, by core.Actor, roleID, acti
 		return err
 	}
 	return tx.Commit()
+}
+
+func (s *Service) roleHas(ctx context.Context, roleID, action string) bool {
+	var ok bool
+	s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM authz_role_permissions WHERE role_id::text = $1 AND action = $2 AND active)`, roleID, action).Scan(&ok)
+	return ok
 }
 
 // SetRoleWindow يحط نافذة وقت على الدور (أو يشيلها لو w = nil). يمس كل اللي عدهم الدور فوراً.

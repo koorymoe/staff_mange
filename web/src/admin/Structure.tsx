@@ -37,6 +37,8 @@ async function run(p: Promise<unknown>, ok: string, reload: () => void) {
   }
 }
 
+const baghdadToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' })
+
 export default function Structure() {
   const s = useSession()
   const manage = s.can('org.manage_structure')
@@ -88,10 +90,10 @@ export default function Structure() {
     }
   }
   const activate = async (v: Version) => {
-    if (!(await askConfirm('تفعيل «' + v.name + '» اليوم؟ الهيكل الحالي يتأرشف، وكل موظف ينتقل لمنصبه بالهيكل الجديد. المنصب اللي انشال: تعيينه ينتهي.', { ok: 'فعّل' }))) return
+    if (!(await askConfirm('تفعيل «' + v.name + '» اليوم؟ الهيكل الحالي يتأرشف، وكل موظف ينتقل لمنصبه بالهيكل الجديد. المنصب اللي انشال (أو انوقف بالمسودة): تعيينه ينتهي. واللي انضاف للحالي بعد النسخ ينضاف للمسودة وياه.', { ok: 'فعّل' }))) return
     try {
-      const r = await post<{ moved: number; ended: number; removed: number }>('/org/versions/' + v.id + '/activate')
-      toast(`انفعّل — انتقل ${r.moved} تعيين` + (r.ended + r.removed ? `، وانتهى ${r.ended + r.removed} (مناصبهم انشالت — عيّنهم من جديد)` : ''))
+      const r = await post<{ moved: number; ended: number; removed: number; synced: number }>('/org/versions/' + v.id + '/activate')
+      toast(`انفعّل — انتقل ${r.moved} تعيين` + (r.synced ? `، وانضاف ${r.synced} (وحدة/منصب) من الحالي` : '') + (r.ended + r.removed ? `، وانتهى ${r.ended + r.removed} (مناصبهم انشالت — عيّنهم من جديد)` : ''))
       setPicked('')
       reload()
     } catch (e) {
@@ -102,6 +104,8 @@ export default function Structure() {
   if (versions.error) return <ErrorBox error={versions.error} />
   if (!versions.data) return <Loading />
   const v = versions.data.find((x) => x.id === current)
+  // مراجعة الهجوم L31: الهيكل الحالي انفعّل اليوم = التفعيل الجاي من باچر (السيرفر يرفض) — الزر ينطفي ويگول ليش
+  const activatedToday = !!active?.effectiveFrom && active.effectiveFrom === baghdadToday()
   const ctx: Ctx | null = v ? { version: v, manage: manage && (v.status === 'draft' || v.status === 'active'), assign: s.can('org.assign_position') && v.status === 'active', history: s.can('org.view_history'), reload, open: setModal } : null
 
   return (
@@ -115,10 +119,13 @@ export default function Structure() {
         {manage && !draft && <button className="btn primary" onClick={blueprint}>📐 مسودة من الهيكل الجديد</button>}
         {manage && !draft && <button className="btn" onClick={() => newVersion(!!active)}>{active ? '📝 نسخة من الحالي للتعديل' : '+ هيكل فاضي'}</button>}
         {manage && v?.status === 'draft' && <button className="btn danger" onClick={() => discard(v)}>🗑️ طرح المسودة</button>}
-        {s.can('org.activate_version') && v?.status === 'draft' && <button className="btn primary" onClick={() => activate(v)}>✅ تفعيل المسودة</button>}
+        {s.can('org.activate_version') && v?.status === 'draft' && (
+          <button className="btn primary" onClick={() => activate(v)} disabled={activatedToday} title={activatedToday ? 'الهيكل الحالي انفعّل اليوم — التفعيل الجاي من باچر' : undefined}>✅ تفعيل المسودة</button>
+        )}
       </PageHead>
       {versions.data.length === 0 && <div className="card empty">ماكو هيكل بعد{manage ? ' — اضغط «📐 مسودة من الهيكل الجديد»' : ''}</div>}
-      {v?.status === 'draft' && <div className="alert info" style={{ marginBottom: 12 }}>📝 هذي مسودة — تگدر تنقل وتضيف وتوقف براحتك. ما تأثر على أحد لحد التفعيل.</div>}
+      {v?.status === 'draft' && <div className="alert info" style={{ marginBottom: 12 }}>📝 هذي مسودة — تگدر تنقل وتضيف وتوقف براحتك. ما تأثر على أحد لحد التفعيل.{activatedToday && ' الهيكل الحالي انفعّل اليوم — التفعيل من باچر.'}</div>}
+      {v?.status === 'active' && draft && manage && <div className="alert warn" style={{ marginBottom: 12 }}>أكو مسودة مفتوحة («{draft.name}»). اللي تضيفه هنا (وحدة أو منصب) ينضاف للمسودة وقت التفعيل ويبقى تعيينه — إلا إذا وحدته موقوفة بالمسودة. تغيير الاسم والرتبة هنا ما يوصل للمسودة.</div>}
       {(v?.status === 'archived' || v?.status === 'discarded') && <div className="alert info" style={{ marginBottom: 12 }}>🗄️ نسخة {STATUS_LABEL[v.status]} — للقراءة بس.</div>}
       <ErrorBox error={tree.error} />
       {ctx && tree.data && <UnitCard u={tree.data.root} ctx={ctx} />}
@@ -176,7 +183,9 @@ function PositionRow({ p, ctx }: { p: Position; ctx: Ctx }) {
     const reason = await askInput('إلغاء تعيين ' + name + '؟', 'إذا انسجل بالغلط: اكتب السبب (أو سد النافذة)')
     if (reason) run(post('/org/assignments/' + assignmentId + '/cancel', { reason }), 'انلغى التعيين', ctx.reload)
   }
+  // الحساب الموقوف ما يملك شي، بس تعيينه يحجز الكرسي لحد ما ينتهي (مراجعة الهجوم C40)
   const canHoldMore = p.allowsMultiple || p.holders.length === 0
+  const live = p.holders.filter((h) => !h.inactive)
   return (
     <div className={'position' + (p.active ? '' : ' inactive')}>
       <div className="row">
@@ -187,12 +196,13 @@ function PositionRow({ p, ctx }: { p: Position; ctx: Ctx }) {
       </div>
       <div className="row">
         {p.holders.map((h) => (
-          <span key={h.assignmentId} className={'badge ' + (h.type === 'acting' ? 'warn' : 'ok')}>
-            {h.displayName}{h.type === 'acting' ? ' (وكالة)' : ''}
+          <span key={h.assignmentId} className={'badge ' + (h.inactive ? 'danger' : h.type === 'acting' ? 'warn' : 'ok')} title={h.inactive ? 'حسابه موقوف — ما يملك صلاحيات المنصب، بس الكرسي محجوز إله لحد ما تنهي تعيينه' : undefined}>
+            {h.displayName}{h.type === 'acting' ? ' (وكالة)' : ''}{h.inactive ? ' (موقوف)' : ''}
             {ctx.assign && <button className="btn ghost sm" style={{ padding: '0 4px' }} onClick={() => endOrCancel(h.assignmentId, h.displayName)} aria-label="إنهاء">✕</button>}
           </span>
         ))}
         {ctx.version.status === 'active' && p.holders.length === 0 && p.active && <span className="badge">شاغر</span>}
+        {ctx.version.status === 'active' && p.holders.length > 0 && live.length === 0 && p.active && <span className="badge warn" title="الماسك حسابه موقوف — أنهِ تعيينه (✕) حتى تعيّن غيره، أو عيّن وكيل">بلا ماسك فعّال</span>}
         {ctx.assign && p.active && <button className="btn sm" onClick={() => ctx.open({ kind: 'assign', position: p })}>{canHoldMore ? '+ تعيين' : '+ وكالة'}</button>}
         {ctx.history && <button className="btn sm ghost" onClick={() => ctx.open({ kind: 'history', position: p })} title="تاريخ المنصب">🕘</button>}
         {ctx.manage && p.active && <button className="btn sm ghost" onClick={deactivate} title="إيقاف">⏸️</button>}

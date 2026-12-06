@@ -163,8 +163,9 @@ func TestEngineScenario(t *testing.T) {
 
 	// علي يعيّن بوحدته وبرتبة أقل — ومرفوض برّا وحدته أو بأعلى من رتبته
 	e.expect(aliTok, 201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": omar, "positionId": camTech, "startDate": day(0)}, "علي يعيّن فني بوحدته")
-	e.expect(aliTok, 400, "POST", "/api/v1/org/assignments", map[string]any{"accountId": nour, "positionId": gpsTech, "startDate": day(0)}, "علي برّا وحدته")
-	e.expect(aliTok, 400, "POST", "/api/v1/org/assignments", map[string]any{"accountId": nour, "positionId": camDeputy, "startDate": day(0)}, "علي برتبة أعلى من رتبته")
+	// مراجعة الهجوم C24: الرفض 404 مثل المنصب اللي مو موجود (چان 400 برسالة صلاحية)
+	e.expect(aliTok, 404, "POST", "/api/v1/org/assignments", map[string]any{"accountId": nour, "positionId": gpsTech, "startDate": day(0)}, "علي برّا وحدته")
+	e.expect(aliTok, 404, "POST", "/api/v1/org/assignments", map[string]any{"accountId": nour, "positionId": camDeputy, "startDate": day(0)}, "علي برتبة أعلى من رتبته")
 	// سارة (الإدارة وما تحتها) تعيّن بالجي بي اس
 	e.expect(saraTok, 201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": nour, "positionId": gpsTech, "startDate": day(0)}, "سارة بالجي بي اس")
 	// (لوفي 12-02) تاريخ المنصب بنطاق وحدته: علي يشوف الكاميرات بس، وسارة الإدارة كلها

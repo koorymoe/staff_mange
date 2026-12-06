@@ -46,7 +46,7 @@ export interface Version {
   clonedFrom: string | null
   createdAt: string
 }
-export interface Holder { assignmentId: string; accountId: string; displayName: string; type: 'regular' | 'acting' }
+export interface Holder { assignmentId: string; accountId: string; displayName: string; type: 'regular' | 'acting'; inactive: boolean }
 export interface Position {
   id: string
   unitId: string
@@ -90,8 +90,11 @@ export interface Kind { code: string; nameAr: string; isLeadership: boolean; act
 
 // نافذة وقت الدور (توقيت بغداد): to قبل from = تعبر نص الليل. days: 0=الأحد … 6=السبت، فاضي = كل الأيام.
 export interface RoleWindow { from: string; to: string; days: number[] }
-export interface Role { id: string; code: string; nameAr: string; description: string | null; active: boolean; actions: string[]; window: RoleWindow | null }
-export interface GrantableAction { code: string; label: string; globalOnly: boolean }
+export interface Role {
+  id: string; code: string; nameAr: string; description: string | null; active: boolean; actions: string[]; window: RoleWindow | null
+  globalOnly: string[]; companyWide: string[]; directOnly: string[]
+}
+export interface GrantableAction { code: string; label: string; globalOnly: boolean; companyWide: boolean; unscoped?: string; directOnly?: string }
 export interface PositionRole {
   id: string
   positionId: string | null
@@ -123,4 +126,17 @@ export const SCOPE_LABEL: Record<string, string> = {
   unit: 'وحدته',
   subtree: 'وحدته وما تحتها',
   self: 'شغله هو',
+}
+
+// roleScopeNotes (مراجعة الهجوم C23/C39) تنبيه قبل الحفظ: شنو بالدور ما يشتغل بهذا النطاق، وشنو يفتح الشركة كلها.
+// نفس قاعدة المحرك (authz.Usable): «الشركة كلها بس» يحتاج منحة عامة، و«شغله هو» ما يعطي فعل للشركة كلها.
+export function roleScopeNotes(r: Role | undefined, scope: string, byPosition: boolean): string[] {
+  if (!r) return []
+  const out: string[] = []
+  const list = (a: string[]) => a.join('، ')
+  if (scope !== 'global' && r.globalOnly.length) out.push('ما تشتغل إلا بنطاق «الشركة كلها» — بهذا النطاق تنهمل: ' + list(r.globalOnly))
+  if (scope === 'self' && r.companyWide.length) out.push('للشركة كلها — «شغله هو» ما يعطيها: ' + list(r.companyWide))
+  else if (scope !== 'global' && r.companyWide.length) out.push('تفتح الشركة كلها مهما كان النطاق: ' + list(r.companyWide))
+  if (byPosition && r.directOnly.length) out.push('بمنحة مباشرة بس — المنصب ما يعطيها: ' + list(r.directOnly))
+  return out
 }
