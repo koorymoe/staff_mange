@@ -28,12 +28,17 @@ var StageAr = map[string]string{"received": "استلام", "materials": "الم
 var OriginAr = map[string]string{"company": "من الشركة", "previous": "من حجز سابق", "outside": "من خارج"}
 
 // lead (٨.٢) يقفل الحجز ويتأكد إن اللي ينادي هو الليدر الفعال. غيره = «مو موجود».
+// المرحّل للمشاريع ما ينشغل من هنا (مراجعة الهجوم C5).
 func lead(ctx context.Context, tx *sql.Tx, id, account string) (status, code string, round int, err error) {
-	err = tx.QueryRowContext(ctx, `SELECT b.status, b.code, b.round FROM bookings b
+	var holder string
+	err = tx.QueryRowContext(ctx, `SELECT b.status, b.code, b.round, b.holder FROM bookings b
 		JOIN booking_crew c ON c.booking_id = b.id AND c.role = 'leader' AND c.removed_at IS NULL AND c.account_id::text = $2
-		WHERE b.id::text = $1 FOR UPDATE OF b`, id, account).Scan(&status, &code, &round)
+		WHERE b.id::text = $1 FOR UPDATE OF b`, id, account).Scan(&status, &code, &round, &holder)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = httpx.NotFound{Msg: "الحجز مو موجود أو مو أنت ليدره"}
+	}
+	if err == nil && holder == "projects" {
+		err = toProjectsErr
 	}
 	return
 }
@@ -97,6 +102,16 @@ func (s *Service) Stage(ctx context.Context, by core.Actor, id string, in StageI
 	}
 	if (in.Lat == nil) != (in.Lng == nil) {
 		return uerr{Msg: "الموقع ناقص"}
+	}
+	// مراجعة الهجوم L34: موقع أو دقة برّا الحدود (جهاز خربان) تنشال والضغطة تنسجل — الموقع اختياري، وچان يطلع 500
+	if in.Lat != nil && (math.IsNaN(*in.Lat) || math.IsNaN(*in.Lng) || *in.Lat < -90 || *in.Lat > 90 || *in.Lng < -180 || *in.Lng > 180) {
+		in.Lat, in.Lng = nil, nil
+	}
+	if in.Accuracy != nil && *in.Accuracy < 0 {
+		in.Accuracy = nil
+	}
+	if in.Lat == nil {
+		in.Accuracy = nil // دقة بلا موقع ما إلها معنى
 	}
 	if in.Stage == "departed" && OriginAr[in.Origin] == "" {
 		return uerr{Msg: "منين انطلقتوا؟ من الشركة، من حجز سابق، أو من خارج"}
@@ -337,6 +352,23 @@ func (s *Service) Paperwork(ctx context.Context, by core.Actor, id, invoice stri
 	})
 }
 
+// CloseFromAudit (٥.٢ «لحد تطبيق الأموال» — مراجعة الهجوم C43) اعتماد الأموال برقم فاتورة = الورق كامل: المنجز يتسكّر بنفس معاملة الاعتماد،
+// فيطلع من «الورق الناقص» ومن فحص «منجز بلا فاتورة». بلا رقم (الآجل والمجاني) ما يتغير شي. المسكّر قبل يبقى مثل ما هو.
+func CloseFromAudit(ctx context.Context, tx *sql.Tx, id, invoice, by string) error {
+	invoice = strings.TrimSpace(invoice)
+	if invoice == "" {
+		return nil
+	}
+	st, _, _, _, err := lockBooking(ctx, tx, id)
+	if err != nil || st != "done" {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE bookings SET status = 'closed', invoice_no = $2, closed_by = $3, updated_at = now() WHERE id::text = $1`, id, invoice, by); err != nil {
+		return err
+	}
+	return event(ctx, tx, id, "status", "done", "closed", map[string]any{"invoice": invoice, "by": "finance"}, "", by)
+}
+
 // Reopen (٥.٤) التدقيق يرجّع المنجز/المسكّر «بالشغل» بجولة جديدة: تقرير وصور و«إنجاز» من جديد. الورق ينشال.
 func (s *Service) Reopen(ctx context.Context, by core.Actor, id, reason string) error {
 	reason, err := reasonOK(reason)
@@ -559,7 +591,7 @@ func (s *Service) field(ctx context.Context, id string) (Field, error) {
 // Mine (٨.٢) حجوزات الفني: اللي هو بكادرها — المثبّتة وبالشغل، والمنجزة آخر 7 أيام.
 func (s *Service) Mine(ctx context.Context, account string) ([]Booking, error) {
 	rows, err := s.DB.QueryContext(ctx, listSQL+`WHERE EXISTS (SELECT 1 FROM booking_crew c WHERE c.booking_id = b.id AND c.removed_at IS NULL AND c.account_id::text = $1)
-		AND (b.status IN ('confirmed','in_progress') OR (b.status IN ('done','closed') AND b.done_at > now() - interval '7 days'))
+		AND b.holder <> 'projects' AND (b.status IN ('confirmed','in_progress') OR (b.status IN ('done','closed') AND b.done_at > now() - interval '7 days'))
 		ORDER BY b.appointment, b.shift DESC, b.code`, account)
 	if err != nil {
 		return nil, err

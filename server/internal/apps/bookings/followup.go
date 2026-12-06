@@ -230,6 +230,14 @@ func (s *Service) Transfer(ctx context.Context, by core.Actor, id, to, reason st
 			return err
 		}
 		if to == "projects" {
+			// الكادر (إذا مثبّت) يتبلّغ إن الحجز طلع من شغله — ما يكمل مراحله (مراجعة الهجوم C5)
+			crew, err := crewOf(ctx, tx, id)
+			if err != nil {
+				return err
+			}
+			if err := notify(ctx, tx, crew, id, "حجز "+code+" انحوّل للمشاريع — ما يكمل من حجوزاتك", "", true); err != nil {
+				return err
+			}
 			if s.ToProjects != nil {
 				if err := s.ToProjects(ctx, tx, id, code, reason); err != nil {
 					return err

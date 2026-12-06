@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"math"
 	"regexp"
 	"strings"
 	"time"
@@ -243,14 +244,16 @@ func QuoteAt(ctx context.Context, x q, serviceID string, lines []Line, day time.
 		if err := json.Unmarshal(raw, &p); err != nil {
 			return out, err
 		}
-		t, err := Total(mode, p, l.Qty)
+		// مراجعة الهجوم C29: الكمية بدقة العمود (مرتبتين) قبل الحساب — المحسوب = المخزون والمطبوع (10.004 چانت تنحسب درجة «أكثر من 10» وتنخزن 10.00)
+		qty := math.Round(l.Qty*100) / 100
+		t, err := Total(mode, p, qty)
 		if err != nil {
 			return out, uerr{Msg: name + ": " + err.Error()}
 		}
 		if out.Total > MaxTotal-t {
 			return out, uerr{Msg: "المجموع أكثر من 999 مليار"}
 		}
-		out.Lines = append(out.Lines, QuoteLine{Item: l.Item, Name: name, Qty: l.Qty, Total: t, PriceID: pid})
+		out.Lines = append(out.Lines, QuoteLine{Item: l.Item, Name: name, Qty: qty, Total: t, PriceID: pid})
 		out.Total += t
 	}
 	return out, nil

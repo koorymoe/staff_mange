@@ -103,6 +103,21 @@ func lockBooking(ctx context.Context, tx *sql.Tx, id string) (status, code strin
 	return
 }
 
+// toProjectsErr (المشاريع ٣.١، مراجعة الهجوم C5) المرحّل للمشاريع طلع من دورة الحجز: ما ينشغل ولا ينسّق — وإلا نفس الشغل ينحسب مرتين بالإيراد.
+var toProjectsErr = uerr{Msg: "الحجز انحوّل للمشاريع — شغله يكمل بتطبيق المشاريع"}
+
+// notProjects يرفض الكتابة على حجز مرحّل للمشاريع (بعد lockBooking).
+func notProjects(ctx context.Context, tx *sql.Tx, id string) error {
+	var holder string
+	if err := tx.QueryRowContext(ctx, `SELECT holder FROM bookings WHERE id::text = $1`, id).Scan(&holder); err != nil {
+		return err
+	}
+	if holder == "projects" {
+		return toProjectsErr
+	}
+	return nil
+}
+
 func dbErr(err error) error {
 	if err == nil {
 		return nil
@@ -139,8 +154,48 @@ func recordT(ctx context.Context, tx *sql.Tx, by core.Actor, act core.Action, tt
 }
 
 func notifyLead(ctx context.Context, tx *sql.Tx, to, code, lead string) error {
+	links, err := linksFor(ctx, tx, []string{to}, "", "/admin/bookings?leads=1")
+	if err != nil {
+		return err
+	}
 	return notifications.Notify(ctx, tx, notifications.New{AccountID: to, Category: "bookings", Title: "طلب بروشور جديد " + code + " — اتصل وحوّله لحجز",
-		Link: "/admin/bookings?leads=1", EventKey: "lead:" + lead})
+		Link: links[to], EventKey: "lead:" + lead})
+}
+
+// linksFor (القاعدة الثابتة: المستلم يفتح الصفحة اللي يوديها التبليغ — مراجعة الهجوم C3/C7) رابط كل مستلم من صلاحياته:
+// يشوف الحجوزات (أو المالك) ← office؛ التقنيين والحجز عندهم ← صفحتهم؛ وإلا «حجوزاتي» (كل موظف يفتحها).
+// booking فاضي = تبليغ مو عن حجز: اللي ما يشوف الحجوزات ياخذه بلا رابط.
+func linksFor(ctx context.Context, tx *sql.Tx, to []string, booking, office string) (map[string]string, error) {
+	out := map[string]string{}
+	if len(to) == 0 {
+		return out, nil
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT a.id::text,
+		a.is_owner OR EXISTS (SELECT 1 FROM authz_live_grants(a.id, d.day) g WHERE g.action = $3),
+		EXISTS (SELECT 1 FROM authz_live_grants(a.id, d.day) g WHERE g.action = $4)
+		  AND EXISTS (SELECT 1 FROM bookings b WHERE b.id::text = $2 AND b.holder = 'technicians')
+		FROM accounts a, (SELECT (now() AT TIME ZONE 'Asia/Baghdad')::date AS day) d
+		WHERE a.id::text = ANY($1)`, pq.Array(to), booking, string(ActView), string(ActTechnicians))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var view, tech bool
+		if err := rows.Scan(&id, &view, &tech); err != nil {
+			return nil, err
+		}
+		switch {
+		case view:
+			out[id] = office
+		case tech:
+			out[id] = "/admin/tech-bookings"
+		case booking != "":
+			out[id] = "/me/bookings"
+		}
+	}
+	return out, rows.Err()
 }
 
 // crewOf الكادر الفعال (للتبليغ).
@@ -161,9 +216,14 @@ func crewOf(ctx context.Context, tx *sql.Tx, booking string) ([]string, error) {
 	return out, rows.Err()
 }
 
+// notify كل تبليغات الحجز تمر منه — الرابط لكل مستلم من linksFor.
 func notify(ctx context.Context, tx *sql.Tx, to []string, booking, title, key string, high bool) error {
+	links, err := linksFor(ctx, tx, to, booking, "/admin/bookings?open="+booking)
+	if err != nil {
+		return err
+	}
 	for _, a := range to {
-		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: a, Category: "bookings", Title: title, Link: "/admin/bookings?open=" + booking,
+		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: a, Category: "bookings", Title: title, Link: links[a],
 			High: high, EventKey: key}); err != nil {
 			return err
 		}
@@ -632,7 +692,7 @@ func conflictsExcept(ctx context.Context, tx *sql.Tx, booking string, people []s
 		var code string
 		var os, oe int
 		err = tx.QueryRowContext(ctx, `SELECT b.code, b.start_min, b.start_min + b.duration_minutes FROM booking_crew c JOIN bookings b ON b.id = c.booking_id
-			WHERE c.account_id::text = $1 AND c.removed_at IS NULL AND b.id::text <> $2 AND b.status IN ('confirmed','in_progress')
+			WHERE c.account_id::text = $1 AND c.removed_at IS NULL AND b.id::text <> $2 AND b.status IN ('confirmed','in_progress') AND b.holder <> 'projects'
 			  AND b.appointment = $3 AND b.start_min < $5 AND b.start_min + b.duration_minutes > $4
 			ORDER BY b.start_min LIMIT 1`, p, booking, sl.Day, sl.Start, sl.End()).Scan(&code, &os, &oe)
 		if err == nil {
@@ -738,6 +798,16 @@ func parseSlot(date, start string, dur int, today time.Time) (Slot, error) {
 	return sl, nil
 }
 
+// passed بداية الموعد فاتت (يوم ماضي، أو اليوم بساعة قبل هسه — بغداد).
+func passed(sl Slot, now time.Time) bool {
+	today := clock.Day(now)
+	if sl.Day.Before(today) {
+		return true
+	}
+	l := now.In(clock.Baghdad)
+	return sl.Day.Equal(today) && sl.Start < l.Hour()*60+l.Minute()
+}
+
 // fill يكمّل المدة (مجموع الخدمات إذا ما انطت) ويتأكد إن الشغل يخلص بنفس اليوم.
 func fill(ctx context.Context, tx *sql.Tx, id string, sl *Slot) error {
 	if sl.Dur == 0 {
@@ -782,6 +852,9 @@ func (s *Service) Confirm(ctx context.Context, by core.Actor, id string, in Conf
 		if st != "new" && st != "waiting" {
 			return uerr{Msg: "الحجز " + StatusAr[st] + " — التثبيت للجديد أو بانتظار الزبون (والموعد الجديد للمثبّت = تأجيل)"}
 		}
+		if err := notProjects(ctx, tx, id); err != nil {
+			return err
+		}
 		if err := fill(ctx, tx, id, &sl); err != nil {
 			return err
 		}
@@ -823,6 +896,9 @@ func (s *Service) ChangeCrew(ctx context.Context, by core.Actor, id string, c Cr
 		}
 		if st != "confirmed" {
 			return uerr{Msg: "تبديل الكادر للحجز المثبّت (الجديد يتثبّت بكادره)"}
+		}
+		if err := notProjects(ctx, tx, id); err != nil {
+			return err
 		}
 		sl, _, err := slotOf(ctx, tx, id)
 		if err != nil {
@@ -879,6 +955,9 @@ func (s *Service) Postpone(ctx context.Context, by core.Actor, id string, in Pos
 		if st != "confirmed" {
 			return uerr{Msg: "التأجيل للحجز المثبّت"}
 		}
+		if err := notProjects(ctx, tx, id); err != nil {
+			return err
+		}
 		cur, _, err := slotOf(ctx, tx, id)
 		if err != nil {
 			return err
@@ -892,8 +971,12 @@ func (s *Service) Postpone(ctx context.Context, by core.Actor, id string, in Pos
 		if sl.Equal(cur) {
 			return uerr{Msg: "نفس الموعد"}
 		}
-		if sl.Day.Before(cur.Day) {
+		// مراجعة الهجوم L35: اليوم والساعة سوا — نفس اليوم بساعة أبچر مو تأجيل، ووقت فات اليوم ما ينأجل إله
+		if sl.Day.Before(cur.Day) || (sl.Day.Equal(cur.Day) && sl.Start < cur.Start) {
 			return uerr{Msg: "التأجيل لموعد بعد الحالي — الموعد الأقرب يتغير بتثبيت جديد"}
+		}
+		if passed(sl, s.now()) {
+			return uerr{Msg: "ساعة الموعد الجديد فاتت — اختار وقت جاي"}
 		}
 		days := int(sl.Day.Sub(cur.Day).Hours()/24 + 0.5)
 		if days <= MaxPostpone { // مراجعة 12-04 (ثانية): تأجيل قصير وطلب طويل مفتوح ← الموافقة المتأخرة چانت ترجّع الموعد القديم فوگ الجديد
@@ -945,6 +1028,9 @@ func (s *Service) Postpone(ctx context.Context, by core.Actor, id string, in Pos
 }
 
 func applyPostpone(ctx context.Context, tx *sql.Tx, id, code string, from, to Slot, reason, by string) error {
+	if err := notProjects(ctx, tx, id); err != nil { // التأجيل الطويل الموافَق عليه بعد الترحيل
+		return err
+	}
 	people, err := crewOf(ctx, tx, id)
 	if err != nil {
 		return err
@@ -1182,7 +1268,7 @@ func onRequestClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workf
 		if st != "confirmed" {
 			return uerr{Msg: "الحجز صار " + StatusAr[st] + " — التأجيل ما ينطبق"}
 		}
-		if toDate.Time.Before(clock.Day(time.Now())) { // مراجعة 12-04
+		if passed(Slot{Day: toDate.Time, Start: int(toStart.Int64)}, time.Now()) { // مراجعة 12-04 + الهجوم L35 (الساعة كمان)
 			return uerr{Msg: "موعد التأجيل فات — ارفض الطلب وخل يطلب موعد جديد"}
 		}
 		cur, _, err := slotOf(ctx, tx, booking)
@@ -1436,7 +1522,7 @@ func (s *Service) CrewOptions(ctx context.Context, date, start string, dur int, 
 	rows, err := s.DB.QueryContext(ctx, `SELECT a.id, a.display_name,
 		(SELECT b.code || ' ' || to_char(make_time(b.start_min / 60, b.start_min % 60, 0), 'HH24:MI') || '–' || to_char(make_time(((b.start_min + b.duration_minutes) / 60) % 24, (b.start_min + b.duration_minutes) % 60, 0), 'HH24:MI')
 		   FROM booking_crew c JOIN bookings b ON b.id = c.booking_id WHERE c.account_id = a.id AND c.removed_at IS NULL
-		   AND b.status IN ('confirmed','in_progress') AND b.appointment = $1 AND b.start_min < $3 AND b.start_min + b.duration_minutes > $2 ORDER BY b.start_min LIMIT 1),
+		   AND b.status IN ('confirmed','in_progress') AND b.holder <> 'projects' AND b.appointment = $1 AND b.start_min < $3 AND b.start_min + b.duration_minutes > $2 ORDER BY b.start_min LIMIT 1),
 		EXISTS (SELECT 1 FROM leave_requests lr WHERE lr.account_id = a.id AND lr.status = 'approved' AND $1 BETWEEN lr.start_date AND lr.end_date
 		   AND (lr.from_min IS NULL OR (lr.from_min < $3 AND lr.to_min > $2)))
 		FROM accounts a WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner ORDER BY a.display_name`, sl.Day, sl.Start, sl.End())

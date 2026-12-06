@@ -390,6 +390,10 @@ func (s *Service) Approve(ctx context.Context, by core.Actor, booking, invoice s
 			booking, ver, verdict, kind, expected, received, nz(invoice), by.ID); err != nil {
 			return err
 		}
+		// مراجعة الهجوم C43: الاعتماد برقم فاتورة = الورق كامل ← الحجز يتسكّر بنفس المعاملة (ما يبقى بـ«الورق الناقص»)
+		if err := bookings.CloseFromAudit(ctx, tx, booking, invoice, by.ID); err != nil {
+			return err
+		}
 		changes := map[string]any{"invoice": invoice}
 		cid, amount, paid, err := carried(ctx, tx, booking)
 		if err != nil {
