@@ -23,6 +23,9 @@ type Flow struct {
 	App         string `json:"app"`
 	LabelAr     string `json:"label"`
 	AmountLabel string `json:"amountLabel,omitempty"` // «دينار»، «يوم»… فاضي = المسار بلا مبلغ
+	// Against الطلب «باسم» صاحبه بس رقابةً عليه (فتحه غيره، مثل تصفية صندوقه): صاحبه ما يسحبه ولا يطلعله زر السحب.
+	// اللي فتحه صاحبه بنفسه يسحبه عادي.
+	Against bool `json:"-"`
 	// OnClose ينادى **داخل نفس المعاملة** لما الطلب يتسكّر — التطبيق يغيّر حالة سجله هنا.
 	// خطأ منه = القرار كله يرجع (الطلب يبقى مفتوح).
 	OnClose func(ctx context.Context, tx *sql.Tx, r Request, o Outcome) error `json:"-"`

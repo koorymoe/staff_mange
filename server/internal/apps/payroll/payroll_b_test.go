@@ -87,6 +87,11 @@ func TestPayrollPhaseB(t *testing.T) {
 	booking(1000000, bg(m, 5, 12), map[string]string{lead: "leader", tech1: "helper"}) // ليدر 50٪ · الفني 50٪
 	booking(600000, bg(m, 6, 12), map[string]string{tech1: "helper", tech2: "helper"}) // بلا ليدر: 30٪ يتقاسموها
 	booking(900000, bg(prev, 20, 12), map[string]string{lead: "leader"})               // الشهر اللي قبله — ما ينحسب
+	// مراجعة الهجوم C38: معتمد هالشهر بس الحجز انعاد فتحه (جولة جديدة) — ما ينحسب لحد ما ينعاد تدقيقه
+	reopened := booking(700000, bg(m, 7, 12), map[string]string{lead: "leader", tech1: "helper"})
+	if _, err := tx.Exec(`UPDATE bookings SET status = 'in_progress', round = 2, done_at = NULL WHERE id = $1`, reopened); err != nil {
+		t.Fatal(err)
+	}
 	b3 := booking(0, time.Time{}, map[string]string{lead: "leader", tech1: "helper", tech2: "helper"})
 	tx.Exec(`INSERT INTO booking_crew (booking_id, account_id, role, assigned_by, removed_at, removed_by, remove_reason) VALUES ($1, $2, 'helper', $3, now(), $3, 'انشال')`, b3, adm, me)
 	var credit string

@@ -24,6 +24,7 @@ type Req = {
   pathStep?: number
   pathSteps?: number
   steps: Step[]
+  canWithdraw?: boolean // «طلباتي»: طلب فتحه غيرك عليك (مثل تصفية صندوقك) ما يتسحب
 }
 
 const STATUS: Record<Req['status'], [string, string]> = {
@@ -156,7 +157,7 @@ export default function Approvals() {
               ) : r.status === 'pending' ? (
                 <>
                   {opened - new Date(r.createdAt).getTime() >= 48 * 3600e3 && <button className="btn" onClick={() => remind(r)}>🔔 ذكّر المدير</button>}
-                  <button className="btn" onClick={() => withdraw(r)}>سحب الطلب</button>
+                  {r.canWithdraw && <button className="btn" onClick={() => withdraw(r)}>سحب الطلب</button>}
                 </>
               ) : null}
             </Card>

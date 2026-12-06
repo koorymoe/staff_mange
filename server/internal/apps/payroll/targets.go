@@ -89,7 +89,7 @@ type BroughtRow struct {
 // الليدر نسبته · الفنيين يتقاسمون نسبتهم · بلا ليدر الفنيين يتقاسمون نسبة «بلا ليدر». ليدر بلا فنيين ياخذ نسبته بس.
 func Brought(ctx context.Context, q querier, from, to time.Time, c Config) (map[string]BroughtRow, error) {
 	rows, err := q.QueryContext(ctx, `WITH money AS (
-			SELECT a.booking_id, a.received::float8 AS n FROM booking_audits a WHERE a.status = 'approved' AND a.received > 0 AND a.approved_at >= $1 AND a.approved_at < $2
+			SELECT a.booking_id, a.received::float8 AS n FROM booking_audits a WHERE `+finance.ApprovedNow("a")+` AND a.received > 0 AND a.approved_at >= $1 AND a.approved_at < $2
 			UNION ALL
 			SELECT c.booking_id, p.amount::float8 FROM credit_payments p JOIN credits c ON c.id = p.credit_id
 			WHERE p.status = 'active' AND p.paid_on >= $3::date AND p.paid_on < $4::date

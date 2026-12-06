@@ -188,7 +188,11 @@ func TestAttackReview(t *testing.T) {
 	if len(reqs) != 1 {
 		t.Fatalf("طلب التصفية باسم الماسك: %v", reqs)
 	}
-	e.Expect(holderTok, 400, "POST", "/api/v1/me/approvals/requests/"+reqs[0].(map[string]any)["id"].(string)+"/withdraw", map[string]any{"note": "ما اريد"}, "TestFix_C2_HolderCannotWithdrawClosure")
+	// الجولة الثانية: زر السحب ما يطلع للماسك، والسحب 404 (مثل كل رفض)، والطلب بلا رابط لصفحة الدوّار (ما يفتحها)
+	if r0 := reqs[0].(map[string]any); r0["canWithdraw"] != false || r0["link"] != nil {
+		t.Errorf("TestFix_C2_NoWithdrawButtonForHolder: canWithdraw=%v link=%v", r0["canWithdraw"], r0["link"])
+	}
+	e.Expect(holderTok, 404, "POST", "/api/v1/me/approvals/requests/"+reqs[0].(map[string]any)["id"].(string)+"/withdraw", map[string]any{"note": "ما اريد"}, "TestFix_C2_HolderCannotWithdrawClosure")
 	var bst, wst string
 	e.DB.QueryRow(`SELECT b.status, r.status FROM petty_boxes b JOIN workflow_requests r ON r.subject_id = b.id::text WHERE b.id = $1`, box).Scan(&bst, &wst)
 	if bst != "closing" || wst != "pending" {
@@ -278,8 +282,37 @@ func TestAttackReview(t *testing.T) {
 	approve(headTok, bi, 400, "INV 1001", "TestFix_C44_InvoiceAcrossSources (ورق حجز ثاني)")
 	approve(headTok, bi, 400, "inv1001 ", "TestFix_C44_InvoiceIgnoresSpaces")
 	approve(headTok, bi, 400, "INV-O1", "رقم معتمد على حجز ثاني")
+	// الجولة الثانية: نفس المفتاح بكل مكان — فواصل، حروف عريضة، أرقام عربية، حروف اتجاه
+	approve(headTok, bi, 400, "inv-1001", "TestFix_C44_SeparatorsAtApproval")
+	approve(headTok, bi, 400, "ＩＮＶ 1001", "TestFix_C44_FullWidthInvoice")
+	approve(headTok, bi, 400, "INV–١٠٠١", "TestFix_C44_ArabicDigitsAndDash")
+	approve(headTok, bi, 400, "INV\u200f1001", "TestFix_C44_InvisibleChars")
 	approve(headTok, bi, 200, "inv-55", "رقم جديد")
-	booking("closed", "INV/55")
+	// ورق حجز ثاني برقم معتمد (أو بشكل ثاني منه) ينرفض بالقاعدة — رسالة الحجوزات
+	bp := booking("done", "")
+	for _, inv := range []string{"INV 55", "ｉｎｖ／５５"} {
+		if _, err := e.DB.Exec(`UPDATE bookings SET status = 'closed', invoice_no = $2, closed_by = $3 WHERE id = $1`, bp, inv, owner); err == nil || !strings.Contains(err.Error(), "bookings: رقم الفاتورة مستعمل على الحجز") {
+			t.Errorf("TestFix_C44_PaperworkChecksApproved (%s): %v", inv, err)
+		}
+	}
+	if _, err := e.DB.Exec(`UPDATE bookings SET status = 'closed', invoice_no = 'inv 1001 ' WHERE id = $1`, bp); err == nil {
+		t.Error("TestFix_C44_PaperworkChecksPaperwork: ورق حجز ثاني بنفس الرقم انقبل")
+	}
+	// اعتمادين سوا بنفس الرقم (بشكلين) على حجزين: واحد بس يعبر
+	ra, rb := booking("done", ""), booking("done", "")
+	audit(accTok, ra, 200, map[string]any{"verdict": "match", "received": 100000}, "مطابق")
+	audit(accTok, rb, 200, map[string]any{"verdict": "match", "received": 100000}, "مطابق")
+	tx, _ = e.DB.Begin()
+	if _, err := tx.Exec(`UPDATE booking_audits SET version = version + 1, status = 'approved', invoice_no = 'RACE-77', approved_by = $2, approved_at = now() WHERE booking_id = $1`, ra, owner); err != nil {
+		t.Fatal(err)
+	}
+	go func() { done <- fs.Approve(ctx, core.Actor{ID: head, Kind: core.Staff}, rb, "race 77") }()
+	time.Sleep(300 * time.Millisecond)
+	tx.Commit()
+	if err := <-done; err == nil || !strings.Contains(err.Error(), "رقم الفاتورة مستعمل") {
+		t.Errorf("TestFix_C44_ConcurrentApprovalsSameKey: %v", err)
+	}
+	booking("closed", "INV/55") // قديم قبل الحماية (بلا trigger) — فحص الأرقام يلگاه
 
 	// ── L30 + C44 بفحص الأرقام (للمالك) ──
 	bh := booking("done", "")

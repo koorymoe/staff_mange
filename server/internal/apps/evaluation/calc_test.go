@@ -237,6 +237,32 @@ func TestEvaluationCompute(t *testing.T) {
 	if mo := money(bossTok); mo == nil || mo["target"] != nil || mo["brought"] != nil { // TestFix_L1: المخفي null مو صفر
 		t.Errorf("TestRule_7_1_NoSalaryToManager (المدير ما يشوف مبلغ الهدف): %v", mo)
 	}
+	// مراجعة الهجوم C38: البيّاع — حجز سجّله وانعاد فتحه بعد الاعتماد ما ينحسب «دخّله» لحد ما ينعاد تدقيقه ويتعتمد
+	e.Must(O, 200, "PUT", "/api/v1/evaluation/members/"+clerk, map[string]any{"group": "sales"})
+	must(e.DB.Exec(`INSERT INTO payroll_salaries (account_id, amount, valid_from, reason, created_by) VALUES ($1, 900000, $2, 'تعيين', $3)`, clerk, m, me))
+	must(e.DB.Exec(`INSERT INTO payroll_profiles (account_id, kind, updated_by) VALUES ($1, 'earner', $2)`, clerk, me))
+	tx3, _ := e.DB.Begin()
+	tx3.Exec(`SET LOCAL session_replication_role = replica`)
+	for _, x := range []struct {
+		round    int
+		received int
+	}{{1, 300000}, {2, 400000}} {
+		var b string
+		must(nil, tx3.QueryRow(`INSERT INTO bookings (customer_id, kind_id, status, appointment, shift, start_min, duration_minutes, created_by, round, done_at) VALUES (gen_random_uuid(), gen_random_uuid(), CASE $3::int WHEN 1 THEN 'done' ELSE 'in_progress' END, $1, 'morning', 600, 60, $2, $3, CASE $3::int WHEN 1 THEN now() END) RETURNING id`, day(9), clerk, x.round).Scan(&b))
+		must(tx3.Exec(`INSERT INTO booking_audits (booking_id, verdict, kind, expected, received, status, invoice_no, audited_by, approved_by, approved_at) VALUES ($1, 'match', 'normal', $2, $2, 'approved', $3, $4, $4, $5)`, b, x.received, "S-"+b[:8], me, at(10, 12, 0)))
+	}
+	tx3.Commit()
+	var sold any
+	for _, x := range e.Must(O, 200, "GET", "/api/v1/evaluation/results?month="+M, nil)["list"].([]any) {
+		if x := x.(map[string]any); x["accountId"] == clerk {
+			if mo, _ := x["money"].(map[string]any); mo != nil {
+				sold = mo["brought"]
+			}
+		}
+	}
+	if sold != float64(300000) {
+		t.Errorf("TestFix_C38_ReopenedNotSalesBrought (300,000 الحالي بس، مو 400,000 المنعاد فتحه): %v", sold)
+	}
 	svc.Pay = nil
 	if _, err := e.DB.Exec(`UPDATE eval_weights SET weight = 1`); err == nil {
 		t.Error("الأوزان ما تتعدل")

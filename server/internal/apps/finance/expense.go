@@ -25,7 +25,8 @@ func init() {
 	settings.RegisterList(settings.List{Kind: "expense_types", App: "finance", LabelAr: "أنواع المصاريف"})
 	workflow.RegisterFlow(workflow.Flow{Code: ExpenseFlow, App: "finance", LabelAr: "مصروف", AmountLabel: "دينار", OnClose: onExpenseClose})
 	workflow.RegisterFlow(workflow.Flow{Code: VoucherFlow, App: "finance", LabelAr: "سند صرف فوگ السقف", AmountLabel: "دينار", OnClose: onVoucherClose})
-	workflow.RegisterFlow(workflow.Flow{Code: PettyCloseFlow, App: "finance", LabelAr: "تصفية صندوق دوّار", AmountLabel: "دينار", OnClose: onPettyClose})
+	// مراجعة الهجوم C2: التصفية «باسم» الماسك (حتى ما يقرر على صندوقه) بس عليه — ما يسحبها ولا يطلعله زر السحب
+	workflow.RegisterFlow(workflow.Flow{Code: PettyCloseFlow, App: "finance", LabelAr: "تصفية صندوق دوّار", AmountLabel: "دينار", Against: true, OnClose: onPettyClose})
 }
 
 func nextCode(ctx context.Context, tx *sql.Tx, table, prefix string, day time.Time) (string, error) {

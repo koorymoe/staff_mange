@@ -250,9 +250,13 @@ type Coordinator struct {
 	Bookings int    `json:"bookings"`
 }
 
-// currentApproved التدقيق المعتمد لجولة الحجز الحالية بس — الحجز المنعاد فتحه (جولة جديدة) ينسحب اعتماده من الإيراد
-// لحد ما ينعاد تدقيقه ويتعتمد (مراجعة الهجوم C38). alias التدقيق ba.
-const currentApproved = `ba.status = 'approved' AND ba.round = (SELECT b.round FROM bookings b WHERE b.id = ba.booking_id)`
+// ApprovedNow شرط «التدقيق المعتمد لجولة الحجز الحالية» على alias التدقيق — الحجز المنعاد فتحه (جولة جديدة) ينسحب اعتماده
+// من الإيراد وأهداف الكادر والتقييم لحد ما ينعاد تدقيقه ويتعتمد (مراجعة الهجوم C38). كل من يجمع المستلم المعتمد يستعمله.
+func ApprovedNow(a string) string {
+	return a + `.status = 'approved' AND ` + a + `.round = (SELECT rb.round FROM bookings rb WHERE rb.id = ` + a + `.booking_id)`
+}
+
+var currentApproved = ApprovedNow("ba")
 
 // RevenueOf الدالة الوحيدة للإيراد — كل تقرير يستعملها. الملغي واللي بالانتظار ما ينحسب أبداً.
 func RevenueOf(ctx context.Context, x interface {

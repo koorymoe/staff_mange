@@ -672,6 +672,9 @@ func (s *Service) Withdraw(ctx context.Context, by core.Actor, id, note string) 
 	if !ok {
 		return errors.New("workflow: مسار الطلب مو مسجل: " + r.Flow)
 	}
+	if !mayWithdraw(f, r.RequestedBy, r.OpenedBy) {
+		return httpx.NotFound{Msg: "هالطلب فتحه غيرك عليك — ما تسحبه، القرار للي فوگ"}
+	}
 	r.Status = string(Withdrawn)
 	if err := s.close(ctx, tx, by, r, f, Withdrawn, note, false); err != nil {
 		return err
@@ -681,6 +684,11 @@ func (s *Service) Withdraw(ctx context.Context, by core.Actor, id, note string) 
 		return err
 	}
 	return tx.Commit()
+}
+
+// mayWithdraw صاحب الطلب يسحبه — إلا طلب «عليه» (Against) فتحه غيره.
+func mayWithdraw(f Flow, requestedBy, openedBy string) bool {
+	return !f.Against || openedBy == "" || openedBy == requestedBy
 }
 
 // WithdrawFor (للتطبيقات، داخل معاملتها) يسحب طلب مفتوح لأن موضوعه انتهى — مثلاً الحجز انلغى فطلب تأجيله ما إله معنى.
@@ -738,11 +746,14 @@ type Request struct {
 	Limit       *int64     `json:"limit,omitempty"` // حد كرسيك (بقائمة «بانتظار قراري»)
 	OverLimit   bool       `json:"overLimit,omitempty"`
 	Steps       []Step     `json:"steps"`
+	CanWithdraw bool       `json:"canWithdraw"` // «طلباتي» بس: زر السحب (بالانتظار وصاحبه يگدر يسحبه)
+	openedBy    string
 }
 
 const listCols = `SELECT r.id, r.flow, r.subject_type, r.subject_id, r.unit_id, u.name_ar, r.title, r.link, r.amount,
 	r.requested_by, a.display_name, r.status, r.step_no, r.step_position, COALESCE(p.name_ar, 'المالك'), r.created_at, r.decided_at,
-	d.name_ar, r.def_step, jsonb_array_length(d.steps)
+	d.name_ar, r.def_step, jsonb_array_length(d.steps),
+	COALESCE((SELECT os.actor_id::text FROM workflow_steps os WHERE os.request_id = r.id AND os.event = 'opened' LIMIT 1), '')
 	FROM workflow_requests r JOIN org_units u ON u.id = r.unit_id JOIN accounts a ON a.id = r.requested_by
 	LEFT JOIN org_positions p ON p.id = r.step_position LEFT JOIN workflow_definitions d ON d.id = r.definition_id`
 
@@ -759,7 +770,7 @@ func (s *Service) list(ctx context.Context, where string, args ...any) ([]Reques
 		var sp *string
 		if err := rows.Scan(&x.ID, &x.Flow, &x.SubjectType, &x.SubjectID, &x.UnitID, &x.UnitName, &x.Title, &x.Link, &x.Amount,
 			&x.RequestedBy, &x.Requester, &x.Status, &x.StepNo, &sp, &x.WaitingOn, &x.CreatedAt, &x.DecidedAt,
-			&x.PathName, &x.PathStep, &x.PathSteps); err != nil {
+			&x.PathName, &x.PathStep, &x.PathSteps, &x.openedBy); err != nil {
 			return nil, nil, err
 		}
 		if x.Status != "pending" {
@@ -811,6 +822,10 @@ func (s *Service) fillSteps(ctx context.Context, list []Request) error {
 // Mine الطلبات اللي فتحها الشخص.
 func (s *Service) Mine(ctx context.Context, accountID string) ([]Request, error) {
 	out, _, err := s.list(ctx, `r.requested_by = $1`, accountID)
+	for i, x := range out {
+		f, ok := flowOf(x.Flow)
+		out[i].CanWithdraw = ok && x.Status == "pending" && mayWithdraw(f, x.RequestedBy, x.openedBy)
+	}
 	return out, err
 }
 

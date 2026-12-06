@@ -295,23 +295,12 @@ func (s *Service) RequestClose(ctx context.Context, by core.Actor, box, reason s
 			return err
 		}
 		_, _, err = s.WF.Open(ctx, tx, by, workflow.Start{Flow: PettyCloseFlow, SubjectType: "petty_box", SubjectID: box, UnitID: unit, Amount: &bal, For: holder,
-			Title: "تصفية صندوق «" + name + "»: " + reason, Link: "/admin/petty"})
+			Title: "تصفية صندوق «" + name + "»: " + reason}) // بلا رابط: صاحب الطلب (الماسك) ما يفتح صفحة الدوّار
 		return err
 	})
 }
 
 func onPettyClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workflow.Outcome) error {
-	if o == workflow.Withdrawn {
-		// مراجعة الهجوم C2: الطلب «باسم» الماسك (حتى ما يقرر على صندوقه) — بس هو ما يسحب تصفية فتحها غيره
-		var byHolder bool
-		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(r.decided_by = b.holder_id AND (SELECT s.actor_id FROM workflow_steps s WHERE s.request_id = r.id AND s.event = 'opened' LIMIT 1) <> b.holder_id, false)
-			FROM workflow_requests r JOIN petty_boxes b ON b.id::text = r.subject_id WHERE r.id::text = $1`, r.ID).Scan(&byHolder); err != nil {
-			return err
-		}
-		if byHolder {
-			return uerr{Msg: "تصفية الصندوق ما يسحبها ماسكه — القرار للإدارة"}
-		}
-	}
 	if o != workflow.Approved {
 		_, err := tx.ExecContext(ctx, `UPDATE petty_boxes SET status = 'active' WHERE id::text = $1 AND status = 'closing'`, r.SubjectID)
 		return err

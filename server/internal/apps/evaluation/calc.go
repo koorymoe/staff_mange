@@ -11,6 +11,7 @@ import (
 	"github.com/lib/pq"
 
 	"alamani/internal/apps/attendance"
+	"alamani/internal/apps/finance"
 	"alamani/internal/platform/clock"
 )
 
@@ -835,7 +836,7 @@ func (s *Service) compute(ctx context.Context, m time.Time) ([]Result, error) {
 			}
 			var b int64
 			if err := s.DB.QueryRowContext(ctx, `SELECT COALESCE((SELECT sum(a.received) FROM booking_audits a JOIN bookings k ON k.id = a.booking_id
-				WHERE k.created_by::text = $1 AND a.status = 'approved' AND a.approved_at >= $2 AND a.approved_at < $3), 0)
+				WHERE k.created_by::text = $1 AND `+finance.ApprovedNow("a")+` AND a.approved_at >= $2 AND a.approved_at < $3), 0)
 				+ COALESCE((SELECT sum(p.amount) FROM credit_payments p JOIN credits c ON c.id = p.credit_id JOIN bookings k ON k.id = c.booking_id
 				WHERE k.created_by::text = $1 AND p.status = 'active' AND p.paid_on >= $4::date AND p.paid_on < $5::date), 0)`,
 				p.AccountID, c.from, c.to, c.from.Format("2006-01-02"), c.to.Format("2006-01-02")).Scan(&b); err != nil {

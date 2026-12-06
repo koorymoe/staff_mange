@@ -131,9 +131,6 @@ func notifyAll(ctx context.Context, tx *sql.Tx, to []string, title, link, key st
 	return nil
 }
 
-// invKey مفتاح رقم الفاتورة للمقارنة: بلا فرق حروف وفراغات (README ٦.٣).
-func invKey(x string) string { return `lower(regexp_replace(` + x + `, '\s', '', 'g'))` }
-
 // carried آجل الحجز اللي مو ملغي (يتقفل) ويا مدفوعه الفعال. ينادى والتدقيق مو معتمد = آجل جولة قبل (الحجز انعاد فتحه).
 func carried(ctx context.Context, tx *sql.Tx, booking string) (id string, amount, paid int64, err error) {
 	err = tx.QueryRowContext(ctx, `SELECT id, amount FROM credits WHERE booking_id::text = $1 AND status IN ('open','paid') FOR UPDATE`, booking).Scan(&id, &amount)
@@ -163,8 +160,8 @@ func carryOK(kind string, expected, received, paid int64) error {
 
 // ═══ ١.١ التدقيق اليومي ═══
 
-// منجز = done، أو مسكّر بالورق (برقم فاتورة). المسكّر «بالتلفون» ماكو منه فلوس.
-const doneWhere = `(b.status = 'done' OR (b.status = 'closed' AND b.invoice_no IS NOT NULL))`
+// منجز = done، أو مسكّر بالورق (برقم فاتورة) أو باعتماد الآجل/المجاني (resolution = finance، C43). المسكّر «بالتلفون» ماكو منه فلوس.
+const doneWhere = `(b.status = 'done' OR (b.status = 'closed' AND (b.invoice_no IS NOT NULL OR b.resolution = 'finance')))`
 
 const expectedSQL = `(SELECT COALESCE(sum(l.total), 0) FROM booking_lines l WHERE l.booking_id = b.id AND l.removed_at IS NULL)`
 
@@ -173,7 +170,7 @@ type Row struct {
 	Code       string     `json:"code"`
 	Customer   string     `json:"customer"`
 	Leader     *string    `json:"leader"`
-	DoneAt     *time.Time `json:"doneAt"` // مراجعة الهجوم C42: null = انعاد فتحه (ما انجز بعد)
+	DoneAt     *time.Time `json:"doneAt"`         // مراجعة الهجوم C42: null = انعاد فتحه (ما انجز بعد)
 	InvoiceNo  *string    `json:"bookingInvoice"` // من ورق الحجز
 	Expected   int64      `json:"expected"`
 	Verdict    *string    `json:"verdict"`
@@ -392,15 +389,14 @@ func (s *Service) Approve(ctx context.Context, by core.Actor, booking, invoice s
 			return uerr{Msg: "رقم الفاتورة طويل"}
 		}
 		if invoice != "" {
-			// مراجعة الهجوم C44: الرقم ما يتكرر بين المصدرين (ورق الحجوزات الثانية + المعتمد)، بلا فرق حروف وفراغات
-			var other string
-			err := tx.QueryRowContext(ctx, `SELECT b.code FROM bookings b WHERE b.id::text <> $1 AND `+invKey("b.invoice_no")+` = `+invKey("$2")+`
-				UNION ALL SELECT b.code FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id WHERE ba.booking_id::text <> $1 AND ba.status = 'approved' AND `+invKey("ba.invoice_no")+` = `+invKey("$2")+`
-				LIMIT 1`, booking, invoice).Scan(&other)
-			if err == nil {
-				return uerr{Msg: "رقم الفاتورة مستعمل على الحجز " + other}
+			// مراجعة الهجوم C44: الرقم ما يتكرر بين المصدرين (ورق الحجوزات الثانية + المعتمد) — بمفتاح القاعدة الوحيد
+			// invoice_key (حروف، فراغات، فواصل، حروف عريضة، أرقام عربية). الـtrigger يعيد الفحص بقفل (طلبين سوا).
+			var other sql.NullString
+			err := tx.QueryRowContext(ctx, `SELECT invoice_taken($1::uuid, $2)`, booking, invoice).Scan(&other)
+			if err == nil && other.Valid {
+				return uerr{Msg: "رقم الفاتورة مستعمل على الحجز " + other.String}
 			}
-			if !errors.Is(err, sql.ErrNoRows) {
+			if err != nil {
 				return err
 			}
 		}
