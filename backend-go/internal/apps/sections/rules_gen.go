@@ -893,6 +893,9 @@ func rules() map[string]map[core.Action]core.Rule {
 		"owner": {
 			"owner.get_backups":                func(l string) core.Rule { return owner(l) }("يقرا /api/owner/backups (المالك بس)"),
 			"owner.get_old_prices":             func(l string) core.Rule { return owner(l) }("ينزّل إكسل أسعار النظام لمراجعتها قبل v2 (المالك بس)"),
+			"owner.get_migration_export":       func(l string) core.Rule { return owner(l) }("ينزّل كل البيانات CSV (ZIP) للنقل للنظام الجديد (المالك بس)"),
+			"owner.get_migration_manifest":     func(l string) core.Rule { return owner(l) }("يشوف أعداد ملفات النقل للنظام الجديد (المالك بس)"),
+			"owner.get_migration_file":         func(l string) core.Rule { return owner(l) }("ينزّل ملف CSV واحد للنقل للنظام الجديد (المالك بس)"),
 			"owner.get_score_weights":          func(l string) core.Rule { return owner(l) }("يقرا بنود التقييم وأوزانها (المالك بس)"),
 			"owner.put_score_weights":          func(l string) core.Rule { return owner(l) }("يعدّل بنود التقييم وأوزانها (المالك بس)"),
 			"owner.get_money_audit":            func(l string) core.Rule { return owner(l) }("يقرا فحص الأرقام (المالك بس)"),

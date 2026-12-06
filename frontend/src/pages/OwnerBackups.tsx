@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import StatCard from '../ui/StatCard'
+import MigrationExportCard from '../components/MigrationExportCard'
 import { api, type BackupOverview, type BackupRun } from '../api'
 import { useSession } from '../session'
 import { fmtDateTime } from '../utils/date'
@@ -84,6 +85,9 @@ export default function OwnerBackups() {
           📥 إكسل أسعار النظام (للمراجعة قبل v2)
         </button>
       </div>
+
+      {/* (دازاي 12-06) نقل كل البيانات للنظام الجديد — CSV/ZIP، المالك بس */}
+      <MigrationExportCard />
 
       {/* الحكم */}
       <div className={`rounded-2xl border p-5 ${tone[h.status]}`}>

@@ -2715,6 +2715,12 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	secs["owner"].Set("GET /api/owner/backups", "owner.get_backups", backupHandler.Overview)
 	// (ل) 12-03 قواعد الخدمات ٣.٣: إكسل الأسعار الحالية لمراجعة دازاي قبل v2 — قراءة بس، المالك بس
 	secs["owner"].Set("GET /api/owner/old-prices.xlsx", "owner.get_old_prices", handler.NewOldPricesExportHandler(db).Export)
+	// (ل) 12-06 دازاي: «تصدير اكسلات لكل البيانات» للنقل للنظام الجديد — عقد v2:docs/MIGRATION-CSV.md.
+	// قراءة بس (لقطة وحدة)، stream، المالك بس (404 لغيره) — والرواتب بداخلها للمالك بس.
+	migExport := handler.NewMigrationExportHandler(db, fileStore)
+	secs["owner"].Set("GET /api/owner/migration/export.zip", "owner.get_migration_export", migExport.Zip)
+	secs["owner"].Set("GET /api/owner/migration/manifest.json", "owner.get_migration_manifest", migExport.Manifest)
+	secs["owner"].Set("GET /api/owner/migration/{file}", "owner.get_migration_file", migExport.File)
 	// (ل) 11-24 دازاي: توزيع الفلوس (الإحصائيات والإيراد) + صافي ربح الشركة — المالك بس
 	// (ل) 11-24 دازاي: خيارات الفاتورة لكل خدمة — تجريبي (الفواتير الحقيقية ما تمسها لحد الإطلاق)
 	sio := handler.NewServiceInvoiceOptionsHandler(service.NewServiceInvoiceOptions(db))

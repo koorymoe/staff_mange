@@ -3463,6 +3463,36 @@ export interface BackupOverview {
   runs: BackupRun[]
 }
 
+/** (دازاي 12-06) ملف من ملفات النقل للنظام الجديد — عقد v2:docs/MIGRATION-CSV.md */
+export interface MigrationFileEntry {
+  name: string
+  title: string
+  rows: number
+  /** شغل مفتوح ينتقل حي — بس بالملفات اللي بيها scope */
+  live?: number
+  /** تاريخ يروح أرشيف */
+  history?: number
+  sha256: string
+  bytes: number
+  rounded_money: number
+  /** 🔒 رواتب — للمالك بس */
+  salary?: boolean
+}
+
+/** معاينة manifest.json (بلا ملفات) — الأعداد من نفس اللقطة */
+export interface MigrationManifest {
+  format: string
+  format_version: number
+  exported_at: string
+  source: { system: string; git_commit: string; schema_version: string }
+  cutover: { as_of: string; attendance_from: string; eval_month: string; done_unaudited_days: number }
+  includes_salaries: boolean
+  preview?: boolean
+  files: MigrationFileEntry[]
+  binaries: { count: number; bytes: number; missing: { file_old_id: string; reason: string }[] }
+  checks: Record<string, number | Record<string, number>>
+}
+
 export interface PartialCompleteBody {
   workDone: string
   remainingWork: string
