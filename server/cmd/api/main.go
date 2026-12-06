@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strings"
+	"sync"
 	"time"
 
 	_ "github.com/lib/pq"
@@ -224,6 +225,9 @@ func main() {
 	// مراجعة الهجوم C37: X-Real-IP ينصدّق بس من البروكسي المسجّل (مثلاً Caddy على نفس الجهاز: 127.0.0.1)
 	if err := audit.SetTrustedProxies(os.Getenv("TRUSTED_PROXIES")); err != nil {
 		log.Fatal("⛔ ", err)
+	} else if os.Getenv("TRUSTED_PROXIES") == "" {
+		// الجولة الثانية: ورا Caddy بلا هذا كل الناس تبين بعنوان البروكسي (قفل الدخول للكل) — README «النشر»
+		log.Printf("ℹ️ TRUSTED_PROXIES فاضي: X-Real-IP ما ينصدّق من أحد. ورا Caddy على نفس الجهاز: TRUSTED_PROXIES=127.0.0.1")
 	}
 	app := build(conn, cfg.FilesDir)
 	rt := core.NewRouter(app.Engine, audit.Recorder{DB: conn})
@@ -411,18 +415,38 @@ func main() {
 
 // sweep يشغّل شغل دوري واحد بمعزل (مراجعة الهجوم L20): مهلة لكل واحد، وأي panic يتسجل —
 // ما يوقف السيرفر ولا الشغل اللي بعده.
+// الجولة الثانية: يشتغل بـgoroutine وحده — اللي يعلگ بكود ما يحترم المهلة ننطره لحد المهلة وشوية ونكمل
+// بالباقي، والمرات الجاية لنفس الشغل تنعبر لحد ما يخلص (ما يتكدسون).
 func sweep(name string, fn func(ctx context.Context)) {
+	if _, busy := sweepBusy.LoadOrStore(name, true); busy {
+		log.Printf("%s: المرة اللي فاتت بعدها شغالة — نعبرها", name)
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), sweepLimit)
-	defer cancel()
-	defer func() {
-		if p := recover(); p != nil {
-			log.Printf("%s: وقع (panic): %v\n%s", name, p, debug.Stack())
-		}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		defer sweepBusy.Delete(name)
+		defer cancel()
+		defer func() {
+			if p := recover(); p != nil {
+				log.Printf("%s: وقع (panic): %v\n%s", name, p, debug.Stack())
+			}
+		}()
+		fn(ctx)
 	}()
-	fn(ctx)
+	select {
+	case <-done:
+	case <-time.After(sweepLimit + sweepGrace):
+		log.Printf("%s: علگ وما احترم المهلة — نكمل بالباقي", name)
+	}
 }
 
-var sweepLimit = 2 * time.Minute
+var (
+	sweepLimit = 2 * time.Minute
+	sweepGrace = 30 * time.Second
+	sweepBusy  sync.Map // اسم الشغل ← بعده شغال
+)
 
 // withWeb: /api/ للـAPI، والباقي ملفات web/dist — والمسار اللي مو ملف يرجع index.html (روابط الصفحات).
 func withWeb(api http.Handler, dir string) http.Handler {

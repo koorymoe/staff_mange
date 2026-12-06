@@ -126,3 +126,32 @@ func TestFix_C37_RealIPOnlyFromConfiguredProxy(t *testing.T) {
 		t.Error("إعداد غلط انقبل")
 	}
 }
+
+// مراجعة الهجوم C11، C37 (الجولة الثانية): السيرفر ورا بروكسي وTRUSTED_PROXIES مو مضبوط = كل الناس
+// تبين بعنوان واحد (قفل الدخول يرجع للحساب كله). هيدر البروكسي من عنوان محلي مو مسجّل ينلاحظ وينبّه.
+func TestFix_C11_C37_UnconfiguredProxyIsNoticed(t *testing.T) {
+	req := func(remote, hdr, val string) {
+		r := httptest.NewRequest("POST", "/api/v1/auth/login", nil)
+		r.RemoteAddr = remote
+		if hdr != "" {
+			r.Header.Set(hdr, val)
+		}
+		audit.ClientIP(r)
+	}
+	trust(t, "")
+	req("127.0.0.1:1", "", "")
+	req("203.0.113.4:1", "X-Real-IP", "10.0.0.1") // من برّا: مو بروكسي — بس مهاجم
+	if audit.ProxyHeadersIgnored() {
+		t.Error("انلاحظ بلا سبب")
+	}
+	req("127.0.0.1:2", "X-Forwarded-For", "203.0.113.50")
+	if !audit.ProxyHeadersIgnored() {
+		t.Error("TestFix_C11_C37_UnconfiguredProxyIsNoticed: Caddy بلا TRUSTED_PROXIES ما انلاحظ")
+	}
+	// بعد الضبط ما ينلاحظ
+	trust(t, "127.0.0.1")
+	req("127.0.0.1:3", "X-Real-IP", "203.0.113.50")
+	if audit.ProxyHeadersIgnored() {
+		t.Error("البروكسي مسجّل وبعده ينلاحظ")
+	}
+}

@@ -38,11 +38,17 @@ func secure(r *http.Request) bool {
 
 // crossSiteLogin مراجعة الهجوم L24: الدخول بلا كوكي فما عليه حماية X-Requested-With —
 // فورم من موقع ثاني (text/plain) چان يدخّل متصفح الضحية بحساب المهاجم. JSON بس، ومو من موقع ثاني.
+// الجولة الثانية: fetch بـBlob بلا نوع يطلع بلا Content-Type وبلا preflight، فمتصفح ما يرسل Sec-Fetch-Site
+// (سفاري القديم) چان يعبر. المتصفح يرسل Origin ويا كل POST — بلا نوع ويا Origin = مرفوض
+// (واجهتنا ترسل JSON دايماً؛ بلا نوع وبلا Origin = برنامج مو متصفح، ما عنده كوكي ضحية).
 func crossSiteLogin(r *http.Request) bool {
-	if ct := r.Header.Get("Content-Type"); ct != "" {
-		if mt, _, err := mime.ParseMediaType(ct); err != nil || mt != "application/json" {
+	ct := r.Header.Get("Content-Type")
+	if ct == "" {
+		if r.Header.Get("Origin") != "" {
 			return true
 		}
+	} else if mt, _, err := mime.ParseMediaType(ct); err != nil || mt != "application/json" {
+		return true
 	}
 	switch r.Header.Get("Sec-Fetch-Site") {
 	case "cross-site", "same-site":

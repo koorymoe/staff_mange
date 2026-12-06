@@ -114,13 +114,35 @@ func ClientIP(r *http.Request) string {
 		return ""
 	}
 	host := hostOnly(r.RemoteAddr)
-	if v := strings.TrimSpace(r.Header.Get("X-Real-IP")); v != "" && trustedProxy(host) {
+	v := strings.TrimSpace(r.Header.Get("X-Real-IP"))
+	if trustedProxy(host) {
 		if ip := net.ParseIP(v); ip != nil { // قيمة مو عنوان = ما ننصدقها
 			return ip.String()
 		}
+	} else if v != "" || r.Header.Get("X-Forwarded-For") != "" {
+		noteIgnoredProxy(host)
 	}
 	return host
 }
+
+// مراجعة الهجوم C11، C37 (الجولة الثانية): هيدر بروكسي جاي من عنوان محلي/داخلي مو مسجّل = غالباً
+// السيرفر ورا Caddy وTRUSTED_PROXIES مو مضبوط — كل الناس تبين بعنوان البروكسي: قفل الدخول يصير للكل،
+// وحد الدقيقة للموقع كله، والحضور يشوف عنوان واحد. ننبّه بالسجل مرة (والفحص يقراه بـProxyHeadersIgnored).
+var ignoredProxy atomic.Bool
+
+func noteIgnoredProxy(host string) {
+	ip := net.ParseIP(host)
+	if ip == nil || !(ip.IsLoopback() || ip.IsPrivate()) {
+		return
+	}
+	if ignoredProxy.CompareAndSwap(false, true) {
+		log.Printf("⚠️ طلبات ويا X-Real-IP/X-Forwarded-For جاية من %s وهو مو بـTRUSTED_PROXIES — الهيدر ما ينصدّق وكل الناس تبين %s "+
+			"(قفل الدخول، حد المحاولات، والحضور). ورا Caddy على نفس الجهاز: TRUSTED_PROXIES=127.0.0.1", host, host)
+	}
+}
+
+// ProxyHeadersIgnored صار طلب من بروكسي مو مسجّل (شوف noteIgnoredProxy).
+func ProxyHeadersIgnored() bool { return ignoredProxy.Load() }
 
 func hostOnly(remote string) string {
 	if h, _, err := net.SplitHostPort(remote); err == nil {
@@ -158,6 +180,7 @@ func SetTrustedProxies(list string) error {
 		nets = append(nets, n)
 	}
 	proxies.Store(&nets)
+	ignoredProxy.Store(false)
 	return nil
 }
 

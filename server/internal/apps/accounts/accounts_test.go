@@ -355,6 +355,46 @@ func TestFix_L24_LoginRefusesCrossSiteForms(t *testing.T) {
 	}
 }
 
+// مراجعة الهجوم L24 (الجولة الثانية): fetch بـBlob بلا نوع يطلع بلا Content-Type وبلا preflight —
+// لو المتصفح ما يرسل Sec-Fetch-Site (سفاري القديم) چان يعبر. بلا نوع ويا Origin = مرفوض.
+func TestFix_L24_BrowserLoginWithoutContentTypeRefused(t *testing.T) {
+	e := setup(t)
+	body := loginBody("owner", "Boss-pass-12345")
+	if c, _ := e.from("198.51.100.21:1", body, map[string]string{"Content-Type": "", "Origin": "https://evil.example"}); c != 403 {
+		t.Errorf("TestFix_L24 بلا Content-Type ويا Origin: %d", c)
+	}
+	if c, out := e.from("198.51.100.21:1", body, map[string]string{"Content-Type": ""}); c != 200 {
+		t.Errorf("برنامج بلا متصفح (بلا نوع وبلا Origin): %d %v", c, out)
+	}
+	if c, out := e.from("198.51.100.21:1", body, map[string]string{"Origin": "http://localhost:8080"}); c != 200 {
+		t.Errorf("الواجهة (JSON ويا Origin): %d %v", c, out)
+	}
+}
+
+// مراجعة الهجوم C25، C36 (الجولة الثانية): وقت القفل الاسم الموجود چان يكتب سطر بالسجل واللي مو موجود لا —
+// فرق ملي ثانية يكشف الحسابات. هسه الاثنين نفس الشغل: سطر «locked» لكل محاولة، وسطر لكل غلطة.
+func TestFix_C25_C36_LockedPathSameWork(t *testing.T) {
+	e := setup(t)
+	for i := 0; i < 7; i++ {
+		e.from("198.51.100.31:1", loginBody("owner", "totally-wrong-pw"), nil)
+		e.from("198.51.100.32:1", loginBody("zzz_no_such_user_xyz", "totally-wrong-pw"), nil)
+	}
+	count := func(q string) (n int) {
+		e.svc.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE action = 'accounts.login' AND outcome = 'denied' AND ` + q).Scan(&n)
+		return
+	}
+	realLocked, ghostLocked := count(`reason = 'locked' AND actor_id IS NOT NULL`), count(`reason = 'locked' AND actor_kind = 'anonymous'`)
+	realBad, ghostBad := count(`reason = 'bad_password'`), count(`reason = 'unknown_user'`)
+	if realLocked != 2 || ghostLocked != realLocked || realBad != 5 || ghostBad != realBad {
+		t.Errorf("TestFix_C25_C36_LockedPathSameWork: مقفول %d/%d · غلط %d/%d", realLocked, ghostLocked, realBad, ghostBad)
+	}
+	var u string
+	e.svc.DB.QueryRow(`SELECT changes->>'username' FROM audit_log WHERE reason = 'unknown_user' LIMIT 1`).Scan(&u)
+	if u != "zzz_no_such_user_xyz" {
+		t.Errorf("الاسم المجرّب ما انسجل: %q", u)
+	}
+}
+
 func TestDBRefusesBadRows(t *testing.T) {
 	conn := dbtest.Open(t)
 	bad := []string{

@@ -64,3 +64,45 @@ func TestFix_L20_SweepIsolated(t *testing.T) {
 		t.Errorf("TestFix_L20: المهلة: %v", got)
 	}
 }
+
+// مراجعة الهجوم L20 (الجولة الثانية): شغل يعلگ بكود ما يحترم المهلة ما يوقف اللي بعده،
+// والمرة الجاية لنفس الشغل تنعبر لحد ما يخلص — وبعدها يرجع يشتغل.
+func TestFix_L20_StuckSweepDoesNotBlockOthers(t *testing.T) {
+	oldL, oldG := sweepLimit, sweepGrace
+	sweepLimit, sweepGrace = 30*time.Millisecond, 30*time.Millisecond
+	defer func() { sweepLimit, sweepGrace = oldL, oldG }()
+	release := make(chan struct{})
+	returned := make(chan struct{})
+	go func() {
+		sweep("stuck", func(ctx context.Context) { <-release }) // ما يسمع للمهلة
+		close(returned)
+	}()
+	select {
+	case <-returned:
+	case <-time.After(2 * time.Second):
+		close(release)
+		t.Fatal("TestFix_L20_StuckSweep: الشغل العالگ وقّف اللي بعده")
+	}
+	again := false
+	sweep("stuck", func(ctx context.Context) { again = true })
+	if again {
+		t.Error("TestFix_L20_StuckSweep: نفس الشغل اشتغل مرتين سوا")
+	}
+	other := false
+	sweep("other", func(ctx context.Context) { other = true })
+	if !other {
+		t.Error("TestFix_L20_StuckSweep: الشغل الثاني ما اشتغل")
+	}
+	close(release)
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		if _, busy := sweepBusy.Load("stuck"); !busy || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	sweep("stuck", func(ctx context.Context) { again = true })
+	if !again {
+		t.Error("TestFix_L20_StuckSweep: بعد ما خلص ما رجع يشتغل")
+	}
+}

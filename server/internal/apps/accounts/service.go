@@ -133,11 +133,21 @@ func (s *Service) Login(ctx context.Context, username, password, ip, ua string) 
 		FROM accounts WHERE username = $1 AND kind IN ('staff','customer') FOR UPDATE`, username).
 		Scan(&id, &kind, &hash, &active)
 	if errors.Is(err, sql.ErrNoRows) {
-		if !allowed {
-			return nil, ErrLocked
+		// مراجعة الهجوم (C25، C36 — الجولة الثانية): نفس شغل الحساب الموجود — سطر بالسجل ويا الالتزام،
+		// حتى وقت الرد وقت القفل ما يكشف الحسابات (چان الموجود أبطأ بملي ثانية لأنه يكتب بالسجل)
+		reason := "locked"
+		if allowed {
+			bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
+			reason = "unknown_user"
 		}
-		bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
-		if lockedNow {
+		if err := audit.Record(ctx, tx, audit.Entry{ActorKind: string(core.Anonymous), Action: ActLogin, Outcome: "denied", Reason: reason, IP: ip,
+			Changes: map[string]string{"username": truncate(username, 64)}}); err != nil {
+			return nil, err
+		}
+		if err := tx.Commit(); err != nil {
+			return nil, err
+		}
+		if !allowed || lockedNow {
 			return nil, ErrLocked
 		}
 		return nil, ErrBadLogin

@@ -135,3 +135,17 @@ func TestFix_L24_TrailingDataRejected(t *testing.T) {
 		t.Errorf("المسافة بالآخر انرفضت: %v", err)
 	}
 }
+
+// مراجعة الهجوم L19 (الجولة الثانية): بس رمز SQLSTATE حقيقي ينشال — رمز من عدنا بآخر الرسالة يبقى.
+func TestFix_L19_OnlyRealSQLStateStripped(t *testing.T) {
+	for msg, want := range map[string]string{
+		"رقم الوصل (AB12C)":    "رقم الوصل (AB12C)",
+		"الموديل (X5000)":      "الموديل (X5000)",
+		"ماكو هالسجل (P0002)":  "ماكو هالسجل",
+		"بالنص شي غلط (22P02)": "بالنص شي غلط",
+	} {
+		if got := plain(msg); got != want {
+			t.Errorf("TestFix_L19_OnlyRealSQLStateStripped: %q ← %q", msg, got)
+		}
+	}
+}

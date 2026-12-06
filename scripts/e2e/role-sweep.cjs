@@ -6,7 +6,8 @@
 //
 // للبيئة التجريبية بس (يسوي أدوار وحسابات sw*). التشغيل (السيرفر والواجهة شغالين):
 //   BASE=http://localhost:5300 OWNER_USER=owner OWNER_PASSWORD=… SWEEP_PASSWORD=… node scripts/e2e/role-sweep.cjs [بادئة الفعل]
-// يحتاج playwright. X-Real-IP لكل حساب حتى حد الدخول (10 بالدقيقة) ما يوقفه — السيرفر يقبله من localhost بس.
+// يحتاج playwright. X-Real-IP لكل حساب حتى حد الدخول (10 بالدقيقة) ما يوقفه — السيرفر يقبله بس من بروكسي مسجّل:
+// شغّل الـAPI بـTRUSTED_PROXIES=127.0.0.1 (الطلبات توصله من proxy مال vite على نفس الجهاز).
 const { chromium } = require('playwright')
 const fs = require('fs')
 const path = require('path')
@@ -61,6 +62,7 @@ const H = { 'X-Requested-With': 'alamani-web' }
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const page = await ctx.newPage()
     const lr = await page.request.post(BASE + '/api/v1/auth/login', { data: { username: tag, password: PW }, headers: Object.assign({ 'X-Real-IP': '10.77.' + Math.floor(i / 200) + '.' + (i % 200 + 1) }, H) })
+    if (lr.status() === 429) { console.error('حد الدخول وقف الفحص — شغّل الـAPI بـTRUSTED_PROXIES=127.0.0.1'); process.exit(2) }
     if (lr.status() !== 200) { problems.push([action, 'login', lr.status()]); await ctx.close(); continue }
     let cur = ''
     await page.route('**/api/**', (route) => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ status: 200, body: '{}', contentType: 'application/json' })))

@@ -11,6 +11,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/lib/pq/pqerror"
 )
 
 const MaxBody = 1 << 20 // 1MB — أكبر من هيچ = رفض
@@ -148,9 +150,10 @@ func Fail(w http.ResponseWriter, err error) {
 var sqlState = regexp.MustCompile(` \([0-9A-Z]{5}\)$`)
 
 // plain يشيل رمز SQLSTATE اللي يلصقه المشغّل بآخر رسالة الـtrigger — مثل «(P0001)» (L19، L48).
-// لازم بيه حرف: رقم بين قوسين بآخر الرسالة (مبلغ…) يبقى.
+// بس رمز حقيقي من قائمة Postgres وبيه حرف (الجولة الثانية): رقم بين قوسين (مبلغ…) أو رمز من عدنا مثل «(AB12C)» يبقى.
 func plain(msg string) string {
-	if m := sqlState.FindString(msg); m != "" && strings.ContainsAny(m, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") {
+	if m := sqlState.FindString(msg); m != "" && strings.ContainsAny(m, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") &&
+		pqerror.Code(m[2:7]).Name() != "" {
 		return msg[:len(msg)-len(m)]
 	}
 	return msg
