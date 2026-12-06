@@ -193,6 +193,9 @@ func (s *Service) DecideAdvance(ctx context.Context, by core.Actor, id string, d
 			n = d.Installments
 		}
 		start := s.thisMonth()
+		if err := holdRuns(ctx, tx, start); err != nil { // C51: ما يعبر اعتماد شغال
+			return err
+		}
 		locked, err := lastLocked(ctx, tx)
 		if err != nil {
 			return err

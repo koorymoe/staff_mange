@@ -115,3 +115,22 @@ func TestRepairs(t *testing.T) {
 		t.Error("TestRule_ClosedFrozen")
 	}
 }
+
+// مراجعة الهجوم C21: تذكرة جديدة بلا موعد (اختياري ١.١) چانت توگع القائمة كلها 500.
+func TestFix_C21_NoAppointmentList(t *testing.T) {
+	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) { repairs.Mount(rt, repairs.New(e.DB)) })
+	O := e.Owner
+	var cust string
+	e.DB.QueryRow(`INSERT INTO customers (kind, name, phone) VALUES ('person', 'علي حسن كاظم جواد', '07701234567') RETURNING id`).Scan(&cust)
+	e.Must(O, 201, "POST", "/api/v1/repairs", map[string]any{"customerId": cust, "device": "كاميرا هيك فيجن", "problem": "ما تطلع صورة بالليل"})
+	if l := e.Must(O, 200, "GET", "/api/v1/repairs", nil)["list"].([]any); len(l) != 1 || l[0].(map[string]any)["missed"] != false {
+		t.Errorf("بلا موعد تنعرض ومو فايتة: %v", l)
+	}
+	// مراجعة الهجوم L28: % و _ بالبحث حرفية
+	if l := e.Must(O, 200, "GET", "/api/v1/repairs?q=%25", nil)["list"].([]any); len(l) != 0 {
+		t.Errorf("TestFix_L28_RepairsSearch: %d", len(l))
+	}
+	if l := e.Must(O, 200, "GET", "/api/v1/repairs/customers?q=%25%25%25", nil)["list"].([]any); len(l) != 0 {
+		t.Errorf("TestFix_L28_RepairsLookup: %d", len(l))
+	}
+}

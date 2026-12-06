@@ -41,7 +41,7 @@ func Mount(rt *core.Router, s *Service) {
 		reply(w, s.Withdraw(r.Context(), actor(r), r.PathValue("id")), 200, ok)
 	})
 	rt.Handle("GET /api/v1/requests", ActInbox, func(w http.ResponseWriter, r *http.Request) {
-		v, err := s.Inbox(r.Context())
+		v, err := s.Inbox(r.Context(), actor(r))
 		reply(w, err, 200, list(v))
 	})
 	rt.Handle("POST /api/v1/requests/{id}/handle", ActInbox, func(w http.ResponseWriter, r *http.Request) {

@@ -192,12 +192,12 @@ type Ticket struct {
 func (s *Service) List(ctx context.Context, q string) ([]Ticket, error) {
 	q = strings.TrimSpace(q)
 	rows, err := s.DB.QueryContext(ctx, `SELECT t.id, t.code, c.id, c.name, c.code, c.phone, t.device, t.serial, t.problem, to_char(t.appointment, 'YYYY-MM-DD'), t.status, a.display_name, t.created_at,
-			t.received_at, t.delivered_at, t.work_done, t.cancelled_at, t.cancel_reason, t.status = 'received' AND t.received_at < $1, t.status = 'new' AND t.appointment < $4::date
+			t.received_at, t.delivered_at, t.work_done, t.cancelled_at, t.cancel_reason, t.status = 'received' AND t.received_at < $1, COALESCE(t.status = 'new' AND t.appointment < $4::date, false) -- بلا موعد = مو فايت (C21)
 		FROM repair_tickets t JOIN customers c ON c.id = t.customer_id JOIN accounts a ON a.id = t.created_by
 		WHERE (t.status IN ('new','received') OR COALESCE(t.delivered_at, t.cancelled_at) > $2 OR t.code = upper($3))
-		  AND ($3 = '' OR t.code ILIKE '%'||$3||'%' OR t.device ILIKE '%'||$3||'%' OR t.serial ILIKE '%'||$3||'%' OR c.name ILIKE '%'||$3||'%' OR c.phone LIKE '%'||$3||'%')
+		  AND ($3 = '' OR t.code ILIKE '%'||$5||'%' OR t.device ILIKE '%'||$5||'%' OR t.serial ILIKE '%'||$5||'%' OR c.name ILIKE '%'||$5||'%' OR c.phone LIKE '%'||$5||'%')
 		ORDER BY (t.status IN ('new','received')) DESC, t.status = 'received' AND t.received_at < $1 DESC, t.created_at DESC LIMIT 300`,
-		s.now().AddDate(0, 0, -LateDays), s.now().AddDate(0, 0, -60), q, clock.Day(s.now()))
+		s.now().AddDate(0, 0, -LateDays), s.now().AddDate(0, 0, -60), q, clock.Day(s.now()), httpx.LikeEscape(q)) // L28: البحث حرفي
 	if err != nil {
 		return nil, err
 	}
@@ -230,7 +230,7 @@ func (s *Service) Customers(ctx context.Context, q string) ([]Cust, error) {
 		return out, nil
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT id, code, name, '…' || right(phone, 4) FROM customers WHERE active AND merged_into IS NULL
-		AND (name ILIKE '%'||$1||'%' OR code ILIKE '%'||$1||'%' OR ($2 <> '' AND (phone = $2 OR phone2 = $2))) ORDER BY name LIMIT 15`, q, customers.NormalizePhone(q))
+		AND (name ILIKE '%'||$1||'%' OR code ILIKE '%'||$1||'%' OR ($2 <> '' AND (phone = $2 OR phone2 = $2))) ORDER BY name LIMIT 15`, httpx.LikeEscape(q), customers.NormalizePhone(q))
 	if err != nil {
 		return nil, err
 	}

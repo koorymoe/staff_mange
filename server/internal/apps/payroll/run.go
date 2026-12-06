@@ -532,6 +532,9 @@ func (s *Service) AddAdjustment(ctx context.Context, by core.Actor, in Adjustmen
 	if in.Amount == 0 || (in.Kind != "correction" && in.Amount < 0) {
 		return "", uerr{Msg: "المبلغ أكبر من صفر (السالب بس بالتصحيح)"}
 	}
+	if in.Amount > MaxPay || in.Amount < -MaxPay { // مراجعة الهجوم C52: بلا سقف چان يفيض الصافي (سالب و500)
+		return "", uerr{Msg: "المبلغ كبير بشكل مو معقول — تأكد من الرقم"}
+	}
 	var ref any
 	if in.Kind == "correction" {
 		r, err := parseMonth(in.RefMonth)

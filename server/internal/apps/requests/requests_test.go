@@ -101,3 +101,32 @@ func TestManagerRequests(t *testing.T) {
 		t.Error("ماكو حذف")
 	}
 }
+
+// مراجعة الهجوم C53: حامل الصندوق ما يحسم طلبه هو ولا يطلع بصندوقه — باقي الصندوق والمالك يحسمونه.
+func TestFix_C53_NoSelfHandle(t *testing.T) {
+	now := time.Now()
+	svc := (*requests.Service)(nil)
+	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) {
+		notifications.Mount(rt, notifications.NewService(e.DB))
+		svc = requests.New(e.DB)
+		svc.Now = func() time.Time { return now }
+		requests.Mount(rt, svc)
+	})
+	O := e.Owner
+	role := e.Must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "rq_in", "nameAr": "الصندوق", "actions": []string{"requests.inbox"}})["id"].(string)
+	acc, accTok := e.Staff("acc", "المحاسب")
+	e.Must(O, 201, "POST", "/api/v1/authz/grants", map[string]any{"accountId": acc, "roleId": role, "scope": "global", "startDate": clock.Format(clock.Day(now)), "reason": "اختبار"})
+	id := e.Must(accTok, 201, "POST", "/api/v1/me/requests", map[string]any{"title": "أريد سلفة عاجلة", "priority": "urgent"})["id"].(string)
+	e.Expect(accTok, 404, "POST", "/api/v1/requests/"+id+"/handle", map[string]any{"status": "done", "reply": "وافقت لنفسي"}, "TestFix_C53_Handle")
+	if l := e.Must(accTok, 200, "GET", "/api/v1/requests", nil)["list"].([]any); len(l) != 0 {
+		t.Errorf("TestFix_C53_Inbox: طلبه بصندوقه %v", l)
+	}
+	now = now.Add(49 * time.Hour)
+	svc.Sweep(context.Background())
+	var n int
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND title LIKE '⏰%'`, acc).Scan(&n)
+	if n != 0 {
+		t.Errorf("TestFix_C53_NoSelfReminder: %d", n)
+	}
+	e.Must(O, 200, "POST", "/api/v1/requests/"+id+"/handle", map[string]any{"status": "rejected", "reply": "مو من هنا"})
+}

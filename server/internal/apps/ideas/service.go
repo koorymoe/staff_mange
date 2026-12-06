@@ -105,6 +105,10 @@ func (s *Service) reviewers(ctx context.Context, tx *sql.Tx, acc string) ([]stri
 		if err != nil {
 			return nil, err
 		}
+		if sc.All { // نطاق عام يغطي الكل (مراجعة الهجوم C20: چان SELECT true ويا بارامتر زايد = 500)
+			out = append(out, c)
+			continue
+		}
 		args := []any{acc}
 		var ok bool
 		if err := tx.QueryRowContext(ctx, `SELECT `+s.inScope(sc, "$1::uuid", &args), args...).Scan(&ok); err != nil {

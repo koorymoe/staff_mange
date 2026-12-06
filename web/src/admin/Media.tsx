@@ -12,7 +12,7 @@ export type Brief = {
   notes: string | null; status: 'new' | 'scheduled' | 'shot' | 'published' | 'cancelled'; shootAt: string | null; media: string | null; publishedUrl: string | null
   mediaNotes: string | null; cancelReason: string | null; createdAt: string
 }
-export const MEDIA_STATUS: Record<Brief['status'], [string, string]> = { new: ['جديد', 'warn'], scheduled: ['📅 انحدد التصوير', 'primary'], shot: ['📸 تصوّر', 'primary'], published: ['✅ انشر', 'ok'], cancelled: ['انلغى', ''] }
+export const MEDIA_STATUS: Record<Brief['status'], [string, string]> = { new: ['جديد', 'warn'], scheduled: ['📅 انحدد التصوير', 'primary'], shot: ['📸 تصوّر', 'primary'], published: ['✅ نشرناه', 'ok'], cancelled: ['انلغى', ''] }
 
 export default function Media() {
   const d = useLoad(() => api<{ list: Brief[] }>('/media/briefs'), [])
@@ -23,7 +23,7 @@ export default function Media() {
   }
   const publish = async (b: Brief) => {
     const url = await askInput('رابط المنشور — ' + b.projectCode, 'الرابط (https://…)', 10)
-    if (url) step(b, { step: 'publish', url }, 'انشر — المهندس تبلّغ')
+    if (url) step(b, { step: 'publish', url }, 'نشرناه — المهندس تبلّغ')
   }
   const cancel = async (b: Brief) => {
     const note = await askInput('إلغاء التصوير — ' + b.projectCode, 'السبب (يوصل للمهندس)')

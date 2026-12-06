@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"mime/multipart"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -290,5 +291,30 @@ func TestFleet(t *testing.T) {
 	e.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE action LIKE 'fleet.%'`).Scan(&audits)
 	if audits < 15 {
 		t.Errorf("كل تغيير ينسجل: %d", audits)
+	}
+}
+
+// مراجعة الهجوم L16/L49: الرقم الكبير 400 مو 500، والخطأ يسمي الحقل الغلط (چان يلوم الاسم والرقم والعداد).
+func TestFix_L16_L49_VehicleFields(t *testing.T) {
+	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) { fleet.Mount(rt, fleet.New(e.DB, files.New(e.DB, t.TempDir()))) })
+	O := e.Owner
+	for _, c := range []struct {
+		body map[string]any
+		want string
+	}{
+		{map[string]any{"name": "سيارة صح", "plate": "77777 بصرة", "fuel": "بنزين", "odometer": 5000}, "الوقود"},
+		{map[string]any{"name": "سيارة صح", "plate": "77777 بصرة", "year": 1900}, "سنة"},
+		{map[string]any{"name": "سيارة صح", "plate": "77777 بصرة", "year": 2147483648}, "سنة"},
+		{map[string]any{"name": "سيارة صح", "plate": "77777 بصرة", "odometer": 2147483648}, "العداد"},
+		{map[string]any{"name": "سيارة صح", "plate": "77777 بصرة", "model": strings.Repeat("م", 81)}, "الموديل"},
+	} {
+		code, out := e.Call(O, "POST", "/api/v1/fleet/vehicles", c.body)
+		if msg, _ := out["error"].(string); code != 400 || !strings.Contains(msg, c.want) {
+			t.Errorf("TestFix_L49 %v: %d %q (لازم يذكر %s)", c.body, code, msg, c.want)
+		}
+	}
+	id := e.Must(O, 201, "POST", "/api/v1/fleet/vehicles", map[string]any{"name": "سيارة صح", "plate": "77777 بصرة", "fuel": "petrol", "year": 2020})["id"].(string)
+	if code, out := e.Call(O, "PUT", "/api/v1/fleet/vehicles/"+id, map[string]any{"name": "سيارة صح", "year": 2147483648}); code != 400 || !strings.Contains(out["error"].(string), "سنة") {
+		t.Errorf("TestFix_L16_EditYear: %d %v", code, out)
 	}
 }

@@ -98,8 +98,8 @@ type Note struct {
 }
 
 type Money struct {
-	Target  int64   `json:"target"`
-	Brought int64   `json:"brought"`
+	Target  *int64  `json:"target"`  // null = مخفي (الهدف من الراتب — للمالك بس)، مو صفر (مراجعة الهجوم L1)
+	Brought *int64  `json:"brought"` // نفسه
 	Ratio   float64 `json:"ratio"`
 	Factor  float64 `json:"factor"` // أقل من الهدف: × (0.5 + 0.5 × النسبة)
 	Bonus   float64 `json:"bonus"`  // فوگ الهدف: +1 لكل 10٪ لحد +10
@@ -977,7 +977,7 @@ func (c *calc) finish(_ context.Context, r *Result, targets map[string][2]int64)
 		final *= r.AttFactor
 	}
 	if t, ok := targets[r.AccountID]; ok && t[0] > 0 { // ٤
-		mo := &Money{Target: t[0], Brought: t[1], Ratio: r1(float64(t[1]) * 100 / float64(t[0])), Factor: 1}
+		mo := &Money{Target: &t[0], Brought: &t[1], Ratio: r1(float64(t[1]) * 100 / float64(t[0])), Factor: 1}
 		mo.Grace = c.upto.Before(c.from.AddDate(0, 0, 7)) // ٤.٣ أول 7 أيام
 		mo.Factor, mo.Bonus = MoneyEffect(t[0], t[1])
 		if !mo.Grace {

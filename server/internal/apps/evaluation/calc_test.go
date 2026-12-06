@@ -234,7 +234,7 @@ func TestEvaluationCompute(t *testing.T) {
 	if mo := money(O); mo == nil || mo["target"].(float64) <= 0 {
 		t.Fatalf("المالك يشوف الهدف: %v", mo)
 	}
-	if mo := money(bossTok); mo == nil || mo["target"].(float64) != 0 || mo["brought"].(float64) != 0 {
+	if mo := money(bossTok); mo == nil || mo["target"] != nil || mo["brought"] != nil { // TestFix_L1: المخفي null مو صفر
 		t.Errorf("TestRule_7_1_NoSalaryToManager (المدير ما يشوف مبلغ الهدف): %v", mo)
 	}
 	svc.Pay = nil

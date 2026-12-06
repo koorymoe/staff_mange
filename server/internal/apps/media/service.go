@@ -19,7 +19,7 @@ import (
 	"alamani/internal/platform/httpx"
 )
 
-var StatusAr = map[string]string{"new": "جديد", "scheduled": "📅 انحدد التصوير", "shot": "📸 تصوّر", "published": "✅ انشر", "cancelled": "انلغى"}
+var StatusAr = map[string]string{"new": "جديد", "scheduled": "📅 انحدد التصوير", "shot": "📸 تصوّر", "published": "✅ نشرناه", "cancelled": "انلغى"}
 
 type Service struct {
 	DB  *sql.DB
@@ -228,7 +228,7 @@ func (s *Service) Step(ctx context.Context, by core.Actor, id string, in StepIn)
 		if _, err := tx.ExecContext(ctx, `UPDATE media_briefs SET status = 'published', published_url = $2, media_notes = COALESCE($3, media_notes), updated_at = $4 WHERE id::text = $1`, id, u.String(), n, s.now()); err != nil {
 			return err
 		}
-		msg = "✅ انشر تصوير مشروع " + code
+		msg = "✅ نشرنا تصوير مشروع " + code
 	case "cancel":
 		if utf8.RuneCountInString(in.Note) < 3 {
 			return uerr{Msg: "اكتب سبب الإلغاء"}

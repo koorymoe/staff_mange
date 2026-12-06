@@ -100,6 +100,12 @@ func TestMediaBriefs(t *testing.T) {
 	if c, _ := step(camTok, map[string]any{"step": "publish", "url": "https://instagram.com/p/abc"}); c != 200 {
 		t.Error("publish")
 	}
+	// مراجعة الهجوم L52: «✅ انشر» تنقرا أمر للمهندس — صارت «نشرنا»
+	var pub int
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE title LIKE '✅ نشرنا تصوير مشروع%'`).Scan(&pub)
+	if pub == 0 || media.StatusAr["published"] != "✅ نشرناه" {
+		t.Errorf("TestFix_L52_PublishedWording: %d %q", pub, media.StatusAr["published"])
+	}
 	if c, _ := step(camTok, map[string]any{"step": "cancel", "note": "غلط"}); c != 400 {
 		t.Error("TestRule_2_Final: المنشور انلغى")
 	}

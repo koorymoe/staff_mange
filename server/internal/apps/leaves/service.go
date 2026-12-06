@@ -438,6 +438,12 @@ func (s *Service) AddBalance(ctx context.Context, by core.Actor, in BalanceIn) (
 	if !in.All && len(in.Accounts) == 0 {
 		return 0, uerr{Msg: "اختار موظفين أو «الكل»"}
 	}
+	// مراجعة الهجوم C50: رصيدك يحطه غيرك (مثل «جدوله يحطه مسؤوله») — و«الكل» ما يشملك
+	for _, a := range in.Accounts {
+		if !in.All && a == by.ID {
+			return 0, uerr{Msg: "رصيدك يحطه غيرك"}
+		}
+	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
@@ -455,7 +461,7 @@ func (s *Service) AddBalance(ctx context.Context, by core.Actor, in BalanceIn) (
 		return 0, uerr{Msg: "هالنوع ما إله رصيد — فعّل «إله رصيد» بالنوع أول"}
 	}
 	q := `INSERT INTO leave_balance_entries (account_id, type_id, year, kind, amount, note, created_by)
-		SELECT id, $1, $2, $3, $4, $5, $6 FROM accounts WHERE kind = 'staff' AND active AND NOT is_owner`
+		SELECT id, $1, $2, $3, $4, $5, $6 FROM accounts WHERE kind = 'staff' AND active AND NOT is_owner AND id <> $6::uuid`
 	args := []any{in.TypeID, in.Year, in.Kind, in.Amount, in.Note, by.ID}
 	if !in.All {
 		q += ` AND id = ANY($7::uuid[])`

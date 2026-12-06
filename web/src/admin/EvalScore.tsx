@@ -12,7 +12,7 @@ type Item = { code: string; label: string; weight: number; score: number | null;
 type Result = {
   accountId: string; name: string; group: string; groupAr: string; suggested: boolean; items: Item[]; itemsScore: number | null; notes: { text: string; minus: number }[]; notesScore: number
   base: number | null; attendancePct: number | null; attendanceFactor: number; extra: number; final: number | null; rank: number; of: number
-  money: { target: number; brought: number; ratio: number; factor: number; bonus: number; grace: boolean } | null
+  money: { target: number | null; brought: number | null; ratio: number; factor: number; bonus: number; grace: boolean } | null
 }
 type Group = { code: string; name: string; money: boolean }
 type WeightsView = { group: Group; from: string; items: Item[]; members: number }
@@ -45,7 +45,7 @@ export function ScoreCard({ r, onObject }: { r: Result; onObject?: (item: Item) 
         <div className="sum"><span>الأساس</span><b>{r.base ?? '—'}</b></div>
         {r.attendanceFactor < 1 && <div className="minus"><span>الدوام {r.attendancePct}٪ (تحت 80٪)</span><b>× {Math.round(r.attendanceFactor * 100) / 100}</b></div>}
         {r.money && <div className={r.money.factor < 1 && !r.money.grace ? 'minus' : r.money.bonus > 0 ? 'plus' : ''}>
-          <span>الفلوس: {r.money.target > 0 ? <>دخّل {money(r.money.brought)} من {money(r.money.target)}</> : 'من الهدف'} ({r.money.ratio}٪){r.money.grace && ' — أول 7 أيام تنعرض بس'}</span>
+          <span>الفلوس: {r.money.target != null && r.money.brought != null ? <>دخّل {money(r.money.brought)} من {money(r.money.target)}</> : 'من الهدف'} ({r.money.ratio}٪){r.money.grace && ' — أول 7 أيام تنعرض بس'}</span>
           <b>{r.money.grace ? '—' : r.money.factor < 1 ? '× ' + Math.round(r.money.factor * 100) / 100 : r.money.bonus > 0 ? '+' + r.money.bonus : '—'}</b>
         </div>}
         {r.extra > 0 && <div className="plus"><span>شغل إضافي</span><b>+{r.extra}</b></div>}

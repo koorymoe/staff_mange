@@ -368,18 +368,21 @@ func (s *Service) create(ctx context.Context, byID, source, sourceRef string, in
 			}
 			devices, vehicle = *in.DeviceCount, in.VehicleType
 		}
-		// ٢.٤ نفس الزبون والخدمات والعنوان خلال دقيقتين = نفس الحجز
-		err := tx.QueryRowContext(ctx, `SELECT b.id, b.code FROM bookings b
-			WHERE b.customer_id::text = $1 AND b.created_at > now() - interval '2 minutes' AND b.status <> 'cancelled'
-			  AND COALESCE(b.address_text,'') = $2 AND COALESCE(b.locality_id::text,'') = $3
-			  AND (SELECT array_agg(DISTINCT service_id::text ORDER BY service_id::text) FROM booking_lines WHERE booking_id = b.id) = $4::text[]
-			ORDER BY b.created_at LIMIT 1`, in.CustomerID, addr.Text, addr.LocalityID, ids).Scan(&out.ID, &out.Code)
-		if err == nil {
-			out.Existing = true
-			return nil
-		}
-		if !errors.Is(err, sql.ErrNoRows) {
-			return err
+		// ٢.٤ نفس الزبون والخدمات والعنوان خلال دقيقتين = نفس الحجز.
+		// مو للعرض والعقد (مراجعة الهجوم C30): تحويلهم محمي بربطه (after)، والدمج چان يرجع حجز غيره بلا ربط ولا السعر المتفق
+		if source != "quotation" && source != "contract" {
+			err := tx.QueryRowContext(ctx, `SELECT b.id, b.code FROM bookings b
+				WHERE b.customer_id::text = $1 AND b.created_at > now() - interval '2 minutes' AND b.status <> 'cancelled'
+				  AND COALESCE(b.address_text,'') = $2 AND COALESCE(b.locality_id::text,'') = $3
+				  AND (SELECT array_agg(DISTINCT service_id::text ORDER BY service_id::text) FROM booking_lines WHERE booking_id = b.id) = $4::text[]
+				ORDER BY b.created_at LIMIT 1`, in.CustomerID, addr.Text, addr.LocalityID, ids).Scan(&out.ID, &out.Code)
+			if err == nil {
+				out.Existing = true
+				return nil
+			}
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
 		}
 		if err := tx.QueryRowContext(ctx, `INSERT INTO bookings (customer_id, kind_id, urgent, source, source_ref, governorate_code, district_code, subdistrict_code, locality_id, address_text,
 			notes, device_count, vehicle_type, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id, code`,
@@ -415,6 +418,7 @@ func (s *Service) create(ctx context.Context, byID, source, sourceRef string, in
 		if err := notifyCoordinators(ctx, tx, out.ID, out.Code, byID, day); err != nil { // ٧.٦
 			return err
 		}
+		var err error
 		out.Returns, err = returnCandidates(ctx, tx, out.ID)
 		return err
 	})

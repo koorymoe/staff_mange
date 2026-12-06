@@ -4,6 +4,7 @@
 package db
 
 import (
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
@@ -55,13 +56,28 @@ func checksum(s string) string {
 	return hex.EncodeToString(h[:])
 }
 
+// migrateLock رقم قفل الترحيلات (pg_advisory_lock) — ثابت لكل نسخ السيرفر.
+const migrateLock int64 = 0x616d616e69 // "amani"
+
 // Migrate يطبق الناقص، كل ترحيل بمعاملة وحدة. ترحيل قديم تغيّر نصه = خطأ.
+// مراجعة الهجوم L18: سيرفرين يقومون سوا (نشر، إعادة تشغيل) چان واحد يطيح بـ«مكرر» —
+// هسه قفل استشاري على اتصال واحد: الثاني يستنى، وبعده يقرا الجدول ويلگى كلشي انطبق.
 func Migrate(conn *sql.DB) error {
 	list, err := All()
 	if err != nil {
 		return err
 	}
-	if _, err := conn.Exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
+	ctx := context.Background()
+	c, err := conn.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer c.Close()
+	if _, err := c.ExecContext(ctx, `SELECT pg_advisory_lock($1)`, migrateLock); err != nil {
+		return err
+	}
+	defer c.ExecContext(ctx, `SELECT pg_advisory_unlock($1)`, migrateLock)
+	if _, err := c.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
 		version integer PRIMARY KEY,
 		app text NOT NULL,
 		name text NOT NULL,
@@ -71,7 +87,7 @@ func Migrate(conn *sql.DB) error {
 	}
 	for _, m := range list {
 		var sum string
-		err := conn.QueryRow(`SELECT checksum FROM schema_migrations WHERE version = $1`, m.Version).Scan(&sum)
+		err := c.QueryRowContext(ctx, `SELECT checksum FROM schema_migrations WHERE version = $1`, m.Version).Scan(&sum)
 		if err == nil {
 			if sum != checksum(m.SQL) {
 				return fmt.Errorf("db: الترحيل %d_%s انطبق وتغيّر نصه — اكتب ترحيل جديد بدل التعديل", m.Version, m.Name)
@@ -81,7 +97,7 @@ func Migrate(conn *sql.DB) error {
 		if err != sql.ErrNoRows {
 			return err
 		}
-		tx, err := conn.Begin()
+		tx, err := c.BeginTx(ctx, nil)
 		if err != nil {
 			return err
 		}

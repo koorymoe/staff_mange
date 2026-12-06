@@ -39,3 +39,27 @@ func TestRule_6_6_BackdateIgnoresNotice(t *testing.T) {
 		t.Errorf("TestRule_6_6_BackdateIgnoresNotice: %d %v", code, out)
 	}
 }
+
+// مراجعة الهجوم C50: حامل leaves.manage ما يحط رصيد لنفسه — لا باسمه ولا ضمن «الكل».
+func TestFix_C50_NoSelfBalance(t *testing.T) {
+	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) {
+		wf := workflow.New(e.DB)
+		leaves.Mount(rt, leaves.New(e.DB, wf))
+	})
+	O := e.Owner
+	hr, hrTok := e.Staff("hrlv", "الكوادر")
+	other, _ := e.Staff("emp1", "موظف")
+	role := e.Must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "lv", "nameAr": "الإجازات", "actions": []string{"leaves.manage"}})["id"].(string)
+	e.Must(O, 201, "POST", "/api/v1/authz/grants", map[string]any{"accountId": hr, "roleId": role, "scope": "global", "startDate": apptest.Day(0), "reason": "اختبار"})
+	tid := e.Must(O, 201, "POST", "/api/v1/leaves/types", map[string]any{"code": "ann2", "nameAr": "اعتيادية٢", "unit": "day", "hasBalance": true, "pathCode": "leave_default"})["id"].(string)
+	e.Expect(hrTok, 400, "POST", "/api/v1/leaves/balances", map[string]any{"accounts": []string{hr}, "typeId": tid, "year": 2026, "kind": "adjust", "amount": 9999, "note": "تعديل"}, "TestFix_C50_Self")
+	if n := e.Must(hrTok, 201, "POST", "/api/v1/leaves/balances", map[string]any{"all": true, "typeId": tid, "year": 2026, "kind": "adjust", "amount": 5, "note": "للكل"})["rows"].(float64); n != 1 {
+		t.Errorf("TestFix_C50_AllWithoutSelf: %v", n)
+	}
+	var mine, theirs int
+	e.DB.QueryRow(`SELECT count(*) FILTER (WHERE account_id = $1), count(*) FILTER (WHERE account_id = $2) FROM leave_balance_entries`, hr, other).Scan(&mine, &theirs)
+	if mine != 0 || theirs != 1 {
+		t.Errorf("TestFix_C50: لنفسه %d، لغيره %d", mine, theirs)
+	}
+	e.Must(O, 201, "POST", "/api/v1/leaves/balances", map[string]any{"accounts": []string{hr}, "typeId": tid, "year": 2026, "kind": "adjust", "amount": 2, "note": "من المالك"})
+}

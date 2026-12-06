@@ -1,7 +1,9 @@
 package regulations_test
 
 import (
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -72,5 +74,71 @@ func TestRegulations(t *testing.T) {
 	}
 	if _, err := e.DB.Exec(`DELETE FROM regulation_acceptances`); err == nil {
 		t.Error("الموافقة ما تنشال")
+	}
+}
+
+// مراجعة الهجوم C49: «ماكو غرامات فلوس» ما ينعبر بصياغة ثانية.
+func TestFix_C49_NoFinesAnyWording(t *testing.T) {
+	for _, c := range [][2]string{
+		{"الجزاءات المالية للتأخير", "نص عادي عن الدوام والالتزام بالوقت"},
+		{"التأخير", "يُفرض على الموظف المتأخر عن الدوام غرامة مالية قدرها 25000 دينار تُخصم من راتبه الشهري."},
+		{"التأخير", "يُخصم من راتب الموظف المتأخر مبلغ عن كل ساعة"},
+		{"التأخير", "يتحمل الموظف جزاءً ماليًّا عند التأخير"},
+		{"التأخير", "يستقطع من مستحقات الموظف عند الغياب"},
+		{"التأخير", "يُغرَّم المتأخر عن الدوام"},
+		{"التأخير", "عقوبة نقدية على كل غياب"},
+		{"التأخير", "تـفـرض غـرامـة على المتأخر"},
+		{"التأخير", "تُفرض​ غرامة على المتأخر"},
+	} {
+		if !regulations.FineText(c[0], c[1]) {
+			t.Errorf("TestFix_C49 عبر: %q / %q", c[0], c[1])
+		}
+	}
+	// النص الرسمي (غير ٦/٢) ما ينمسك غلط — حتى ٦/٤ «الاعتراض على… غرامة» و«التراتب»
+	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) { regulations.Mount(rt, regulations.New(e.DB)) })
+	rows, err := e.DB.Query(`SELECT article_no, clause_no, title, content FROM regulation_clauses`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var a, c int
+		var ti, co string
+		rows.Scan(&a, &c, &ti, &co)
+		if got := regulations.FineText(ti, co); got != (a == 6 && c == 2) {
+			t.Errorf("TestFix_C49 النص الرسمي %d/%d: %v", a, c, got)
+		}
+	}
+	// ونفس الصياغة من الرابط
+	e.Expect(e.Owner, 400, "POST", "/api/v1/regulations/clauses", map[string]any{"articleNo": 1, "title": "الجزاءات المالية للتأخير",
+		"content": "يُفرض على الموظف المتأخر عن الدوام غرامة مالية قدرها 25000 دينار تُخصم من راتبه الشهري.", "reason": "تجربة"}, "TestFix_C49_HTTP")
+	e.Expect(e.Owner, 400, "POST", "/api/v1/regulations/clauses", map[string]any{"articleNo": 1, "title": "التأخير",
+		"content": "يُخصم من راتب الموظف المتأخر مبلغ عن كل ساعة", "reason": "تجربة"}, "TestFix_C49_Deduction")
+}
+
+// مراجعة الهجوم L17 + L16: الإضافات بنفس اللحظة كلها تنجح بأرقام متتالية، ورقم مادة برّا الحد = 404 مو 500.
+func TestFix_L17_ConcurrentAddClause(t *testing.T) {
+	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) { regulations.Mount(rt, regulations.New(e.DB)) })
+	e.Expect(e.Owner, 404, "POST", "/api/v1/regulations/clauses", map[string]any{"articleNo": 1000000, "title": "نص تجربة", "content": "نص تجربة للفحص", "reason": "تجربة"}, "TestFix_L16_ArticleRange")
+	const n = 6
+	var wg sync.WaitGroup
+	codes := make([]int, n)
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			codes[i], _ = e.Call(e.Owner, "POST", "/api/v1/regulations/clauses", map[string]any{"articleNo": 2, "title": "نص تجربة", "content": "نص تجربة للفحص رقم " + strconv.Itoa(i), "reason": "تجربة"})
+		}(i)
+	}
+	wg.Wait()
+	for i, c := range codes {
+		if c != 200 {
+			t.Errorf("TestFix_L17 الطلب %d: %d", i, c)
+		}
+	}
+	var cnt, mx int
+	e.DB.QueryRow(`SELECT count(*), max(clause_no) FROM regulation_clauses WHERE article_no = 2`).Scan(&cnt, &mx)
+	if cnt != 4+n || mx != 4+n {
+		t.Errorf("TestFix_L17 الأرقام: %d فقرة، آخر رقم %d", cnt, mx)
 	}
 }

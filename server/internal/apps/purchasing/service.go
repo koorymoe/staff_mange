@@ -589,9 +589,11 @@ func activeSupplier(ctx context.Context, tx *sql.Tx, id string) (string, error) 
 func (s *Service) Price(ctx context.Context, by core.Actor, id string, in PriceIn) error {
 	in.Justification = strings.TrimSpace(in.Justification)
 	return s.tx(ctx, func(tx *sql.Tx) error {
-		var code, status string
+		var code, status, forAcc string
 		var round int
-		err := tx.QueryRowContext(ctx, `SELECT code, status, round FROM material_requests WHERE id::text = $1 FOR UPDATE`, id).Scan(&code, &status, &round)
+		// مراجعة الهجوم C28: الموافقة باسم صاحب الطلب (For) — هو والمسعّر ما يوافقون. المالك أو الموقوف = المسعّر مثل قبل
+		err := tx.QueryRowContext(ctx, `SELECT r.code, r.status, r.round, CASE WHEN a.active AND a.kind = 'staff' AND NOT a.is_owner THEN a.id::text ELSE '' END
+			FROM material_requests r JOIN accounts a ON a.id = r.requester_id WHERE r.id::text = $1 FOR UPDATE OF r`, id).Scan(&code, &status, &round, &forAcc)
 		if errors.Is(err, sql.ErrNoRows) {
 			return httpx.NotFound{Msg: "الطلب مو موجود"}
 		}
@@ -729,7 +731,7 @@ func (s *Service) Price(ctx context.Context, by core.Actor, id string, in PriceI
 			path = "over_limit" // ٣.٨ فوگ الحد يرفع
 		}
 		_, _, err = s.WF.Open(ctx, tx, by, workflow.Start{Flow: RequestFlow, SubjectType: "material_request", SubjectID: id, UnitID: unit, Amount: &total,
-			Title: "شراء مواد " + code, Link: "/admin/purchasing?id=" + id, Path: path})
+			Title: "شراء مواد " + code, Link: "/admin/purchasing?id=" + id, Path: path, For: forAcc})
 		return err
 	})
 }

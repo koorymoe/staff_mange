@@ -133,6 +133,12 @@ func Fail(w http.ResponseWriter, err error) {
 	case badText(err):
 		// مراجعة الهجوم L15: NUL بنص أو بحث — القاعدة ترفضه (22021، 22P05) = 400 مو 500
 		Error(w, http.StatusBadRequest, "البيانات مو صحيحة: بالنص حرف مو مسموح")
+	case hasState(err, "22003"):
+		// مراجعة الهجوم L16: رقم أكبر من العمود (سنة، عداد، رقم مادة…) = 400 مو 500
+		Error(w, http.StatusBadRequest, "البيانات مو صحيحة: رقم برّا الحد")
+	case hasState(err, "23514"):
+		// مراجعة الهجوم L16: قيد CHECK ما انمسك بالخدمة = 400 مو 500
+		Error(w, http.StatusBadRequest, "البيانات مو صحيحة: قيمة برّا المسموح")
 	default:
 		log.Printf("خطأ داخلي: %v", err)
 		Error(w, http.StatusInternalServerError, "صار خطأ بالسيرفر")
@@ -159,4 +165,13 @@ func badText(err error) bool {
 	}
 	m := err.Error()
 	return strings.HasSuffix(m, "(22021)") || strings.HasSuffix(m, "(22P05)")
+}
+
+// hasState الخطأ من القاعدة بهالرمز (SQLSTATE).
+func hasState(err error, code string) bool {
+	var st interface{ SQLState() string }
+	if errors.As(err, &st) && st.SQLState() == code {
+		return true
+	}
+	return strings.HasSuffix(err.Error(), "("+code+")")
 }

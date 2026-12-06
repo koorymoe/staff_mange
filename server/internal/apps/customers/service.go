@@ -97,7 +97,8 @@ func NormalizePhone(p string) string {
 	return d
 }
 
-func cleanName(n string) string { return strings.Join(strings.Fields(n), " ") }
+// cleanName يلم الفراغات ويشيل حروف الاتجاه والمخفية (مراجعة الهجوم L4/L27 — الاسم ما ينقلب بعين غيرك).
+func cleanName(n string) string { return httpx.CleanName(n) }
 
 // ═══ القراءة ═══
 
@@ -158,7 +159,7 @@ func (s *Service) Search(ctx context.Context, text string, merged bool, offset i
 		}
 		add("(phone LIKE '%' || $? || '%' OR phone2 LIKE '%' || $? || '%' OR code ILIKE '%' || $? || '%')", d)
 	} else if text != "" {
-		add("(name ILIKE '%' || $? || '%' OR contact_name ILIKE '%' || $? || '%' OR code ILIKE '%' || $? || '%')", text)
+		add("(name ILIKE '%' || $? || '%' OR contact_name ILIKE '%' || $? || '%' OR code ILIKE '%' || $? || '%')", httpx.LikeEscape(text)) // L28: % و _ حرفية
 	}
 	if offset < 0 {
 		offset = 0

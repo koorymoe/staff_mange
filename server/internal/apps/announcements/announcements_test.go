@@ -91,3 +91,19 @@ func TestAnnouncements(t *testing.T) {
 		t.Error("القراءة ما تنشال")
 	}
 }
+
+// مراجعة الهجوم L53: وحدتين بنفس الاسم تنعرضن بمسار الأب — الناشر يعرف لمنو.
+func TestFix_L53_UnitPathLabels(t *testing.T) {
+	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) { announcements.Mount(rt, announcements.New(e.DB)) })
+	O := e.Owner
+	u := e.Unit("it")
+	sub := e.Must(O, 201, "POST", "/api/v1/org/units", map[string]any{"parentId": u["it"], "typeCode": "unit", "code": "it2", "nameAr": "وحدة it"})["id"].(string)
+	e.Must(O, 200, "POST", "/api/v1/org/versions/"+u["_version"]+"/activate", nil)
+	labels := map[string]string{}
+	for _, x := range e.Must(O, 200, "GET", "/api/v1/announcements/units", nil)["list"].([]any) {
+		labels[x.(map[string]any)["id"].(string)] = x.(map[string]any)["label"].(string)
+	}
+	if labels[u["it"]] != "وحدة it" || labels[sub] != "وحدة it › وحدة it" {
+		t.Errorf("TestFix_L53: %v", labels)
+	}
+}

@@ -69,3 +69,19 @@ func TestRule_2_4_NoOverflow(t *testing.T) {
 		t.Errorf("TestRule_2_5_WordsBeyondLimit: %q", w)
 	}
 }
+
+// مراجعة الهجوم L9: 10.0049٪ فوگ حد 10٪ — يحتاج موافقة (النسبة المدوّرة چانت 10 فتعبر).
+func TestFix_L9_DiscountLimitExact(t *testing.T) {
+	s, err := Totals([]int64{1_000_000_000}, Discount{Kind: "amount", Value: 100_049_000}, 0)
+	if err != nil || !NeedsApproval(s, 10) {
+		t.Errorf("TestFix_L9 مبلغ: %v %v", s, err)
+	}
+	s, _ = Totals([]int64{1_000_000_000}, Discount{Kind: "pct", Value: 10.004}, 0)
+	if !NeedsApproval(s, 10) {
+		t.Errorf("TestFix_L9 نسبة: %v", s)
+	}
+	s, _ = Totals([]int64{1_000_000_000}, Discount{Kind: "amount", Value: 100_000_000}, 0)
+	if NeedsApproval(s, 10) {
+		t.Error("TestFix_L9: على الحد بالضبط ما يحتاج")
+	}
+}

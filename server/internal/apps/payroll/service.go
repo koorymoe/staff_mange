@@ -145,6 +145,19 @@ func lastLocked(ctx context.Context, q interface {
 	return m.Time, err
 }
 
+// MaxPay سقف الراتب والإضافة الوحدة (مليار) — MaxCost سقف المصروف الثابت (مراجعة الهجوم C52).
+const (
+	MaxPay  = 1_000_000_000
+	MaxCost = 999_999_999_999
+)
+
+// holdRuns مراجعة الهجوم C51: يمسك كشوف الشهر from وبعده FOR SHARE — يستنى أي اعتماد شغال،
+// فـlastLocked بعده يشوف القفل الجديد (چان يقرا «مو مقفول» والاعتماد بالنص فيبقى الكشف المقفول بالرقم القديم).
+func holdRuns(ctx context.Context, tx *sql.Tx, from time.Time) error {
+	_, err := tx.ExecContext(ctx, `SELECT 1 FROM payroll_runs WHERE month >= $1 FOR SHARE`, from)
+	return err
+}
+
 // ═══ ٧.٢ الراتب الثابت ═══
 
 type Salary struct {
@@ -240,7 +253,7 @@ func (s *Service) SetSalary(ctx context.Context, by core.Actor, account string, 
 	if err != nil {
 		return err
 	}
-	if in.Amount <= 0 || in.Amount > 1_000_000_000 {
+	if in.Amount <= 0 || in.Amount > MaxPay {
 		return uerr{Msg: "الراتب غلط"}
 	}
 	if in.Reason, err = reasonOK(in.Reason); err != nil {
@@ -248,6 +261,9 @@ func (s *Service) SetSalary(ctx context.Context, by core.Actor, account string, 
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE`, account); err != nil {
+			return err
+		}
+		if err := holdRuns(ctx, tx, from); err != nil {
 			return err
 		}
 		locked, err := lastLocked(ctx, tx)

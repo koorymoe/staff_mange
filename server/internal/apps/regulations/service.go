@@ -9,8 +9,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"alamani/internal/apps/audit"
@@ -155,7 +157,7 @@ type ClauseIn struct {
 }
 
 func (in *ClauseIn) check() error {
-	in.Title, in.Content, in.Reason = strings.TrimSpace(in.Title), strings.TrimSpace(in.Content), strings.TrimSpace(in.Reason)
+	in.Title, in.Content, in.Reason = httpx.CleanName(in.Title), httpx.CleanText(in.Content), strings.TrimSpace(in.Reason)
 	if l := utf8.RuneCountInString(in.Title); l < 2 || l > 120 {
 		return uerr{Msg: "عنوان الفقرة"}
 	}
@@ -180,6 +182,21 @@ func (s *Service) SaveClause(ctx context.Context, by core.Actor, id string, in C
 	defer tx.Rollback()
 	target := id
 	if id == "" {
+		if in.ArticleNo < 1 || in.ArticleNo > 30 { // مراجعة الهجوم L16: رقم المادة برّا smallint چان 500
+			return httpx.NotFound{Msg: "المادة مو موجودة"}
+		}
+		// مراجعة الهجوم L17: قفل المادة قبل max()+1 — الإضافتين بنفس اللحظة تاخذ كل وحدة رقمها
+		var last int
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE((SELECT max(clause_no) FROM regulation_clauses WHERE article_no = a.no), 0)
+			FROM regulation_articles a WHERE a.no = $1 FOR UPDATE`, in.ArticleNo).Scan(&last); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return httpx.NotFound{Msg: "المادة مو موجودة"}
+			}
+			return err
+		}
+		if last >= 50 {
+			return uerr{Msg: "المادة وصلت 50 فقرة — عدّل فقرة موجودة"}
+		}
 		if err := tx.QueryRowContext(ctx, `INSERT INTO regulation_clauses (article_no, clause_no, title, content, updated_by, updated_at)
 			SELECT a.no, COALESCE((SELECT max(clause_no) FROM regulation_clauses WHERE article_no = a.no), 0) + 1, $2, $3, $4, $5
 			FROM regulation_articles a WHERE a.no = $1 RETURNING id`, in.ArticleNo, in.Title, in.Content, by.ID, s.now()).Scan(&target); err != nil {
@@ -208,16 +225,63 @@ func (s *Service) SaveClause(ctx context.Context, by core.Actor, id string, in C
 
 // noFines مراجعة 12-04: «ماكو غرامات فلوس» (قرار دازاي) — النص الفعّال ما يفرض غرامة.
 // فقرة ٦/٢ «الغرامات» تبقى مطفية لحد ما دازاي يقرر (REGULATIONS ⏸️ ١).
+// مراجعة الهجوم C49: الفحص على النص بعد تنظيفه (بلا تشكيل ومد ومخفي) وبكل الصيغ — مو «تُفرض غرامة» بس.
 func noFines(ctx context.Context, tx *sql.Tx) error {
-	var bad bool
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM regulation_clauses c JOIN regulation_articles a ON a.no = c.article_no
-		WHERE c.active AND a.active AND (c.title ~ 'غرام' OR c.content ~ 'تُ?فرض غرام'))`).Scan(&bad); err != nil {
+	rows, err := tx.QueryContext(ctx, `SELECT c.title, c.content FROM regulation_clauses c JOIN regulation_articles a ON a.no = c.article_no
+		WHERE c.active AND a.active`)
+	if err != nil {
 		return err
 	}
-	if bad {
-		return uerr{Msg: "ماكو غرامات فلوس (قرار دازاي) — فقرة الغرامات تبقى مطفية لحد قراره"}
+	defer rows.Close()
+	for rows.Next() {
+		var title, content string
+		if err := rows.Scan(&title, &content); err != nil {
+			return err
+		}
+		if FineText(title, content) {
+			return uerr{Msg: "ماكو غرامات فلوس (قرار دازاي) — النص يفرض غرامة أو خصم فلوس؛ فقرة الغرامات تبقى مطفية لحد قراره"}
+		}
 	}
-	return nil
+	return rows.Err()
+}
+
+// fineWords صيغ «عقوبة بالفلوس»: فرض غرامة، تغريم، جزاء/عقوبة مالية، خصم أو استقطاع من الراتب/الأجر/المستحقات.
+// كل كلمة بحدها (يسبقها و/ف/ب/ل وال بس) — «التراتب» و«مراتب» مو «راتب».
+var fineWords = regexp.MustCompile(w(`فرض|يفرض|تفرض|نفرض|تستوفي|يستوفي|يدفع|تدفع|يلزم|تلزم|يتحمل|تترتب|يترتب|يعاقب|تطبق|يطبق`) + `[^.؛]{0,80}غرام` +
+	`|غرام[^.؛]{0,80}` + w(`دينار|تخصم|يخصم|تستقطع|يستقطع|راتب|رواتب|اجر|اجور|مستحقات`) +
+	`|` + w(`تغريم|يغرم|تغرم|نغرم|يغرّم`) +
+	`|` + w(`جزاء|جزاءات|عقوبه|عقوبات|غرامه|غرامات`) + `\s+(?:ال)?(?:مالي|نقدي)` +
+	`|` + w(`خصم|يخصم|تخصم|نخصم|استقطاع|يستقطع|تستقطع|اقتطاع|يقتطع|تقتطع`) + `[^.؛]{0,60}` + w(`راتب|رواتب|اجر|اجور|مستحقات|مكافا`))
+
+// w كلمة من القائمة بحدها: أول النص أو بعد حرف مو حرف عربي/لاتيني، ويا سوابق «و ف ب ل ك» و«ال».
+func w(list string) string {
+	return `(?:^|[^\p{L}])(?:[وفبلك])?(?:ال|لل)?(?:` + list + `)`
+}
+
+// FineText النص (عنوان + محتوى) يفرض عقوبة فلوس؟ العنوان بيه «غرام» بأي صيغة = مرفوض.
+func FineText(title, content string) bool {
+	t, c := normAr(title), normAr(content)
+	return strings.Contains(t, "غرام") || fineWords.MatchString(t) || fineWords.MatchString(c)
+}
+
+// normAr يشيل التشكيل والمد والحروف المخفية ويوحّد الألف والتاء المربوطة والياء — حتى الصياغة ما تعبر الفحص.
+func normAr(s string) string {
+	s = httpx.CleanName(s)
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case unicode.Is(unicode.Mn, r) || r == '\u0640': // تشكيل ومد
+			continue
+		case r == 'أ' || r == 'إ' || r == 'آ' || r == 'ٱ':
+			r = 'ا'
+		case r == 'ة':
+			r = 'ه'
+		case r == 'ى':
+			r = 'ي'
+		}
+		b.WriteRune(r)
+	}
+	return b.String()
 }
 
 // SetActive ٢.٢ إطفاء/تشغيل فقرة أو مادة كاملة (مثل المادة السادسة المسودة) — بسبب.

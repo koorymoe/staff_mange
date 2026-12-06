@@ -154,7 +154,7 @@ func TestPayrollPhaseB(t *testing.T) {
 	// ── ٧.١٥ «هدفي والفريق» بلا أسماء ──
 	my := e.Must(tech1Tok, 200, "GET", "/api/v1/me/target?month="+M, nil)
 	mine := my["mine"].(map[string]any)
-	if my["rank"].(float64) != 1 || my["of"].(float64) != 3 || len(my["pcts"].([]any)) != 3 || mine["salary"].(float64) != 0 || mine["overhead"].(float64) != 0 {
+	if my["rank"].(float64) != 1 || my["of"].(float64) != 3 || len(my["pcts"].([]any)) != 3 || mine["salary"] != nil || mine["overhead"] != nil || mine["shiftShare"] != nil || mine["target"] == nil { // TestFix_L1: المخفي null مو صفر
 		t.Errorf("TestRule_7_15_TeamNoNames: %v", my)
 	}
 	if v := e.Must(admTok, 200, "GET", "/api/v1/me/target?month="+M, nil); v["earner"] != false || v["mine"] != nil {
@@ -192,7 +192,7 @@ func TestPayrollPhaseB(t *testing.T) {
 	}
 
 	// ── ٧.١ مجموع الرواتب للمحاسب ──
-	if v := e.Must(accTok, 200, "GET", "/api/v1/payroll/totals?month="+M, nil); v["status"] != "none" {
+	if v := e.Must(accTok, 200, "GET", "/api/v1/payroll/totals?month="+M, nil); v["status"] != "none" || v["people"] != nil || v["gross"] != nil || v["net"] != nil { // TestFix_L1
 		t.Errorf("قبل الكشف: %v", v)
 	}
 	e.Must(O, 200, "POST", "/api/v1/payroll/runs/"+M+"/draft", nil)

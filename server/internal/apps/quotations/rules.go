@@ -70,8 +70,15 @@ func Totals(lines []int64, d Discount, taxPct float64) (Sums, error) {
 	return s, nil
 }
 
-// NeedsApproval (٢.٣) الخصم فوگ الحد يحتاج موافقة.
-func NeedsApproval(s Sums, limitPct float64) bool { return s.Discount > 0 && s.DiscountPct > limitPct }
+// NeedsApproval (٢.٣) الخصم فوگ الحد يحتاج موافقة — مقارنة بالأرقام الصحيحة (مراجعة الهجوم L9:
+// النسبة المدوّرة چانت تعبّر خصم فوگ الحد بأقل من 0.005٪ — بعرض كبير يعني آلاف الدنانير).
+func NeedsApproval(s Sums, limitPct float64) bool {
+	if s.Discount <= 0 {
+		return false
+	}
+	lim := int64(math.Round(limitPct * 100)) // بالمية من المية (5.25٪ = 525)
+	return s.Discount*10000 > lim*s.Subtotal
+}
 
 // ═══ المبلغ بالحروف (٢.٥) ═══
 

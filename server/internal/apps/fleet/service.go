@@ -123,13 +123,46 @@ type VehicleIn struct {
 	Odo   int    `json:"odometer"` // بالإضافة بس — بعدها يتحدث من المشاوير
 }
 
+// FuelAr أنواع الوقود (نفس قيد القاعدة).
+var FuelAr = map[string]string{"petrol": "بنزين", "diesel": "ديزل", "hybrid": "هايبرد", "electric": "كهرباء", "gas": "غاز"}
+
+// check مراجعة الهجوم L16/L49: كل حقل برسالته (چان قيد القاعدة يرجع رسالة وحدة تلوم الاسم والرقم، والرقم الكبير 500).
+func (in *VehicleIn) check(add bool) error {
+	in.Name, in.Plate, in.Model, in.Fuel = httpx.CleanName(in.Name), strings.TrimSpace(in.Plate), strings.TrimSpace(in.Model), strings.TrimSpace(in.Fuel)
+	if l := utf8.RuneCountInString(in.Name); l < 2 || l > 80 {
+		return uerr{Msg: "اسم السيارة إجباري (لحد 80 حرف)"}
+	}
+	if utf8.RuneCountInString(in.Model) > 80 {
+		return uerr{Msg: "الموديل لحد 80 حرف"}
+	}
+	if in.Year != nil && (*in.Year < 1980 || *in.Year > 2100) {
+		return uerr{Msg: "سنة الصنع بين 1980 و2100"}
+	}
+	if in.Fuel != "" && FuelAr[in.Fuel] == "" {
+		return uerr{Msg: "الوقود: بنزين، ديزل، هايبرد، كهرباء أو غاز"}
+	}
+	if !add {
+		return nil
+	}
+	if l := utf8.RuneCountInString(in.Plate); l < 2 || l > 20 {
+		return uerr{Msg: "رقم السيارة إجباري (لحد 20 حرف)"}
+	}
+	if in.Odo < 0 || in.Odo > 3_000_000 {
+		return uerr{Msg: "العداد بين 0 و3,000,000"}
+	}
+	return nil
+}
+
 func (s *Service) AddVehicle(ctx context.Context, by core.Actor, in VehicleIn) (string, error) {
+	if err := in.check(true); err != nil {
+		return "", err
+	}
 	var id string
 	err := s.tx(ctx, func(tx *sql.Tx) error {
 		if err := tx.QueryRowContext(ctx, `INSERT INTO fleet_vehicles (name, plate, model, year, fuel, odometer, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-			strings.TrimSpace(in.Name), strings.TrimSpace(in.Plate), nz(in.Model), in.Year, nz(in.Fuel), in.Odo, by.ID).Scan(&id); err != nil {
-			if strings.Contains(err.Error(), "check constraint") {
-				return uerr{Msg: "الاسم والرقم إجباريين، والعداد بين 0 و3,000,000"}
+			in.Name, in.Plate, nz(in.Model), in.Year, nz(in.Fuel), in.Odo, by.ID).Scan(&id); err != nil {
+			if strings.Contains(err.Error(), "fleet_vehicles_plate") {
+				return uerr{Msg: "هالرقم مسجل لسيارة ثانية"}
 			}
 			return err
 		}
@@ -140,13 +173,13 @@ func (s *Service) AddVehicle(ctx context.Context, by core.Actor, in VehicleIn) (
 
 // EditVehicle الاسم والموديل والسنة والوقود (الرقم والعداد ما يتغيرون من هنا).
 func (s *Service) EditVehicle(ctx context.Context, by core.Actor, id string, in VehicleIn) error {
+	if err := in.check(false); err != nil {
+		return err
+	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `UPDATE fleet_vehicles SET name = $2, model = $3, year = $4, fuel = $5 WHERE id::text = $1 AND active`,
-			id, strings.TrimSpace(in.Name), nz(in.Model), in.Year, nz(in.Fuel))
+			id, in.Name, nz(in.Model), in.Year, nz(in.Fuel))
 		if err != nil {
-			if strings.Contains(err.Error(), "check constraint") {
-				return uerr{Msg: "بيانات السيارة مو صحيحة"}
-			}
 			return err
 		}
 		if n, _ := res.RowsAffected(); n == 0 {

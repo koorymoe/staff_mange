@@ -348,8 +348,8 @@ func (s *Service) AddFixedCost(ctx context.Context, by core.Actor, in FixedIn) (
 	if l := utf8.RuneCountInString(in.NameAr); l < 2 || l > 80 {
 		return "", uerr{Msg: "اكتب اسم المصروف"}
 	}
-	if in.Amount <= 0 {
-		return "", uerr{Msg: "المبلغ أكبر من صفر"}
+	if in.Amount <= 0 || in.Amount > MaxCost { // C52: سقف حتى المجموع ما يفيض
+		return "", uerr{Msg: "المبلغ أكبر من صفر ومعقول"}
 	}
 	from, err := parseMonth(in.From)
 	if err != nil {
@@ -561,14 +561,22 @@ func (s *Service) targets(ctx context.Context, m time.Time) (Targets, error) {
 
 // ── ٧.١٥ «هدفي والفريق» — بلا أسماء ولا مبالغ الغير ──
 
+// MineTarget هدف الموظف نفسه: الراتب والحصص null (للمالك بس) — مو صفر (مراجعة الهجوم L1).
+type MineTarget struct {
+	Target
+	Salary     *int64 `json:"salary"`
+	Overhead   *int64 `json:"overhead"`
+	ShiftShare *int64 `json:"shiftShare"`
+}
+
 type MyTarget struct {
-	Month   string    `json:"month"`
-	Earner  bool      `json:"earner"`
-	Mine    *Target   `json:"mine,omitempty"`
-	TeamPct float64   `json:"teamPct"` // مجموع اللي دخّلوه ÷ مجموع الأهداف
-	Rank    int       `json:"rank"`
-	Of      int       `json:"of"`
-	Pcts    []float64 `json:"pcts"` // نسب الكل من الأعلى — بلا أسماء
+	Month   string      `json:"month"`
+	Earner  bool        `json:"earner"`
+	Mine    *MineTarget `json:"mine,omitempty"`
+	TeamPct *float64    `json:"teamPct"` // مجموع اللي دخّلوه ÷ مجموع الأهداف — null بالفريق الصغير
+	Rank    int         `json:"rank"`
+	Of      int         `json:"of"`
+	Pcts    []float64   `json:"pcts"` // نسب الكل من الأعلى — بلا أسماء
 }
 
 func (s *Service) MyTarget(ctx context.Context, by core.Actor, month string) (MyTarget, error) {
@@ -585,20 +593,20 @@ func (s *Service) MyTarget(ctx context.Context, by core.Actor, month string) (My
 	}
 	out := MyTarget{Month: ts.Month, Pcts: []float64{}, Of: len(ts.Earners)}
 	if ts.TotalTarget > 0 {
-		out.TeamPct = math.Round(float64(ts.TotalBrought)*1000/float64(ts.TotalTarget)) / 10
+		v := math.Round(float64(ts.TotalBrought)*1000/float64(ts.TotalTarget)) / 10
+		out.TeamPct = &v
 	}
 	sorted := append([]Target(nil), ts.Earners...)
 	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Pct > sorted[j].Pct })
 	for i, t := range sorted {
 		out.Pcts = append(out.Pcts, t.Pct)
 		if t.AccountID == by.ID {
-			mine := t
-			mine.Overhead, mine.ShiftShare, mine.Salary = 0, 0, 0 // الراتب والحصص للمالك — الهدف يكفي
+			mine := MineTarget{Target: t} // الراتب والحصص للمالك — الهدف يكفي (null مو صفر)
 			out.Mine, out.Earner, out.Rank = &mine, true, i+1
 		}
 	}
 	if len(ts.Earners) < 3 { // فريق صغير: النسبة الكلية ونسب الزملاء تكشف مبالغهم (٧.١٥ «بلا مبالغ»)
-		out.TeamPct, out.Pcts = 0, []float64{}
+		out.TeamPct, out.Pcts = nil, []float64{}
 	}
 	return out, nil
 }
@@ -674,9 +682,9 @@ func (s *Service) Profit(ctx context.Context, month string) (Profit, error) {
 type Totals struct {
 	Month  string `json:"month"`
 	Status string `json:"status"` // none · draft · locked
-	People int    `json:"people"`
-	Gross  int64  `json:"gross"`
-	Net    int64  `json:"net"`
+	People *int   `json:"people"` // null بلا كشف — مو صفر (مراجعة الهجوم L1)
+	Gross  *int64 `json:"gross"`
+	Net    *int64 `json:"net"`
 }
 
 func (s *Service) Totals(ctx context.Context, month string) (Totals, error) {
@@ -685,10 +693,13 @@ func (s *Service) Totals(ctx context.Context, month string) (Totals, error) {
 		return Totals{}, err
 	}
 	t := Totals{Month: fmtMonth(m), Status: "none"}
+	var people int
+	var gross, net int64
 	err = s.DB.QueryRowContext(ctx, `SELECT r.status, count(sl.id), COALESCE(sum(sl.net + sl.advance), 0), COALESCE(sum(sl.net), 0)
-		FROM payroll_runs r LEFT JOIN payroll_slips sl ON sl.run_id = r.id WHERE r.month = $1 GROUP BY r.status`, m).Scan(&t.Status, &t.People, &t.Gross, &t.Net)
+		FROM payroll_runs r LEFT JOIN payroll_slips sl ON sl.run_id = r.id WHERE r.month = $1 GROUP BY r.status`, m).Scan(&t.Status, &people, &gross, &net)
 	if errors.Is(err, sql.ErrNoRows) {
 		return t, nil
 	}
+	t.People, t.Gross, t.Net = &people, &gross, &net
 	return t, err
 }

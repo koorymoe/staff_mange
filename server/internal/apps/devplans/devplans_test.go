@@ -68,7 +68,11 @@ func TestDevPlans(t *testing.T) {
 	e.Expect(bossTok, 400, "POST", "/api/v1/devplans/"+id+"/submit", nil, "TestRule_2_1_NeedsItem")
 	e.Expect(bossTok, 400, "POST", "/api/v1/devplans/"+id+"/items", map[string]any{"kind": "problem", "title": "تأخير الطلعات", "due": apptest.Day(10), "ownerId": boss}, "TestRule_1_3_ProblemNeedsSolution")
 	e.Expect(bossTok, 400, "POST", "/api/v1/devplans/"+id+"/items", map[string]any{"kind": "development", "title": "تدريب الفنيين", "due": apptest.Day(10)}, "TestRule_1_3_NeedsOwner")
-	e.Must(bossTok, 201, "POST", "/api/v1/devplans/"+id+"/items", map[string]any{"kind": "problem", "title": "تأخير الطلعات", "solution": "نجهّز العدة من الليلة اللي قبلها", "due": apptest.Day(-1), "ownerId": boss})
+	// مراجعة الهجوم L55: موعد قبل شهر الخطة (أو بعده بسنة) ينرفض
+	e.Expect(bossTok, 400, "POST", "/api/v1/devplans/"+id+"/items", map[string]any{"kind": "development", "title": "تدريب قديم", "due": "2020-01-01", "ownerId": boss}, "TestFix_L55_DueBeforePlanMonth")
+	e.Expect(bossTok, 400, "POST", "/api/v1/devplans/"+id+"/items", map[string]any{"kind": "development", "title": "تدريب بعيد", "due": apptest.Day(800), "ownerId": boss}, "TestFix_L55_DueTooFar")
+	e.Must(bossTok, 201, "POST", "/api/v1/devplans/"+id+"/items", map[string]any{"kind": "problem", "title": "تأخير الطلعات", "solution": "نجهّز العدة من الليلة اللي قبلها", "due": apptest.Day(0), "ownerId": boss})
+	e.DB.Exec(`UPDATE dev_plan_items SET due_date = due_date - 1 WHERE title = 'تأخير الطلعات'`) // فات موعده (حتى أول الشهر)
 	e.Must(bossTok, 201, "POST", "/api/v1/devplans/"+id+"/items", map[string]any{"kind": "development", "title": "تدريب الفنيين على الجهاز الجديد", "due": apptest.Day(20), "ownerId": boss})
 	e.Must(bossTok, 200, "PUT", "/api/v1/devplans/"+id+"/diagnosis", map[string]any{"text": "الوحدة تتأخر الصبح"})
 

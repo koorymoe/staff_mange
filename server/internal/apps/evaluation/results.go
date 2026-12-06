@@ -53,7 +53,7 @@ func (s *Service) Results(ctx context.Context, by core.Actor, sc core.Scope, mon
 		for i := range rs {
 			if mo := rs[i].Money; mo != nil {
 				c := *mo
-				c.Target, c.Brought = 0, 0
+				c.Target, c.Brought = nil, nil // L1: مخفي = null مو صفر
 				rs[i].Money = &c
 			}
 		}

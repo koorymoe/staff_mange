@@ -258,7 +258,13 @@ type Opt struct {
 
 // Units الوحدات الفعّالة (للنشر لوحدة).
 func (s *Service) Units(ctx context.Context) ([]Opt, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT u.id, u.name_ar FROM org_units u JOIN org_structure_versions v ON v.id = u.version_id WHERE u.active AND v.status = 'active' ORDER BY u.name_ar`)
+	// مراجعة الهجوم L53: الاسم ويا مسار الأب (بلا الجذر) — وحدتين بنفس الاسم ما يتشابهن بالقائمة
+	rows, err := s.DB.QueryContext(ctx, `WITH RECURSIVE t AS (
+			SELECT u.id, u.name_ar AS path, true AS root FROM org_units u JOIN org_structure_versions v ON v.id = u.version_id
+			WHERE v.status = 'active' AND u.active AND u.parent_id IS NULL
+			UNION ALL
+			SELECT c.id, CASE WHEN t.root THEN c.name_ar ELSE t.path || ' › ' || c.name_ar END, false FROM org_units c JOIN t ON c.parent_id = t.id WHERE c.active)
+		SELECT id, path FROM t ORDER BY path`)
 	if err != nil {
 		return nil, err
 	}

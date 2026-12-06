@@ -198,7 +198,7 @@ export function ProfitTab() {
 
 // «هدفي والفريق» (٧.١٥): هدفي ووين وصلت، والفريق بلا أسماء ولا مبالغ. الهدف مؤشّر — الراتب ما ينقص بيه.
 export function MyTarget() {
-  const d = useLoad(() => api<{ month: string; earner: boolean; mine?: Target; teamPct: number; rank: number; of: number; pcts: number[] }>('/me/target'), [])
+  const d = useLoad(() => api<{ month: string; earner: boolean; mine?: Omit<Target, 'salary' | 'overhead' | 'shiftShare'>; teamPct: number | null; rank: number; of: number; pcts: number[] }>('/me/target'), [])
   const v = d.data
   const t = v?.mine
   return (
@@ -213,7 +213,7 @@ export function MyTarget() {
               <div className="hint">{t.remaining > 0 ? 'باقي ' + money(t.remaining) + ' — تحتاج ' + money(t.dailyNeeded) + ' باليوم' : 'وصلت الهدف 👏'}</div></div>
           </div>
           <div className="card">
-            <div className="spread"><b>الفريق</b><span>وصل {v.teamPct}٪ · ترتيبك <b>{v.rank}</b> من {v.of}</span></div>
+            <div className="spread"><b>الفريق</b><span>{v.teamPct != null && <>وصل {v.teamPct}٪ · </>}ترتيبك <b>{v.rank}</b> من {v.of}</span></div>
             <div className="row" style={{ alignItems: 'flex-end', gap: 4, height: 80, marginTop: 8 }} aria-label="نسب الفريق بلا أسماء">
               {v.pcts.map((p, i) => <div key={i} title={p + '٪'} style={{ flex: 1, height: Math.max(4, Math.min(100, p) * 0.8), background: i === v.rank - 1 ? 'var(--accent, #2563eb)' : 'var(--border)', borderRadius: 3 }} />)}
             </div>
@@ -228,7 +228,7 @@ export function MyTarget() {
 // «مجموع الرواتب» (٧.١) للمحاسب: رقم الشهر بلا أسماء.
 export function PayrollTotals() {
   const [month, setMonth] = useState(today().slice(0, 7))
-  const d = useLoad(() => api<{ month: string; status: string; people: number; gross: number; net: number }>('/payroll/totals?month=' + month), [month])
+  const d = useLoad(() => api<{ month: string; status: string; people: number | null; gross: number | null; net: number | null }>('/payroll/totals?month=' + month), [month])
   const v = d.data
   return (
     <>
@@ -237,8 +237,8 @@ export function PayrollTotals() {
       <ErrorBox error={d.error} />
       {!v ? <Loading /> : v.status === 'none' ? <div className="card empty">بعده ما انسحب كشف لهالشهر</div> : (
         <div className="grid2">
-          <div className="card"><div className="hint">الإجمالي ({v.people} موظف) {v.status === 'draft' && <span className="badge warn">مسودة</span>}</div><div style={{ fontSize: 22, fontWeight: 700 }}>{money(v.gross)}</div></div>
-          <div className="card"><div className="hint">الصافي المدفوع (بعد أقساط السلف)</div><div style={{ fontSize: 22, fontWeight: 700 }}>{money(v.net)}</div></div>
+          <div className="card"><div className="hint">الإجمالي ({v.people ?? 0} موظف) {v.status === 'draft' && <span className="badge warn">مسودة</span>}</div><div style={{ fontSize: 22, fontWeight: 700 }}>{money(v.gross ?? 0)}</div></div>
+          <div className="card"><div className="hint">الصافي المدفوع (بعد أقساط السلف)</div><div style={{ fontSize: 22, fontWeight: 700 }}>{money(v.net ?? 0)}</div></div>
         </div>
       )}
     </>

@@ -24,3 +24,10 @@ func TestRule_2_2_PhoneNormalized(t *testing.T) {
 		}
 	}
 }
+
+// مراجعة الهجوم L4/L27: اسم الزبون بلا حروف اتجاه (RLO، العزل) ولا صفرية العرض.
+func TestFix_L4_L27_NameBidiStripped(t *testing.T) {
+	if got := cleanName("علي‮  محمد​ حسن⁦ كريم"); got != "علي محمد حسن كريم" {
+		t.Errorf("cleanName: %q", got)
+	}
+}

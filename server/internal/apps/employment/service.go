@@ -138,6 +138,10 @@ func (s *Service) Add(ctx context.Context, by core.Actor, acc string, in In) (st
 	if err != nil {
 		return "", uerr{Msg: "تاريخ البداية لازم"}
 	}
+	// مراجعة الهجوم L55: تواريخ معقولة — 1900→9999 چان «ساري» للأبد وتنبيه الانتهاء ما يوصل
+	if today := clock.Day(s.now()); st.Year() < 2000 || st.After(today.AddDate(1, 0, 0)) {
+		return "", uerr{Msg: "تاريخ البداية من 2000 لحد سنة من اليوم"}
+	}
 	var end any
 	if in.Kind == "open" {
 		if in.Ends != "" {
@@ -150,6 +154,9 @@ func (s *Service) Add(ctx context.Context, by core.Actor, acc string, in In) (st
 		}
 		if e.Before(st) {
 			return "", uerr{Msg: "النهاية قبل البداية"}
+		}
+		if e.After(st.AddDate(5, 0, 0)) {
+			return "", uerr{Msg: "العقد المحدد لحد 5 سنين (الأطول = «مفتوح»)"}
 		}
 		end = clock.Format(e)
 	}

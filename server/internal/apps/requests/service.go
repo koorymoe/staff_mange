@@ -142,8 +142,9 @@ func (s *Service) Handle(ctx context.Context, by core.Actor, id, status, reply s
 	if reply != "" {
 		rp = reply
 	}
+	// مراجعة الهجوم C53: محد يحسم طلبه هو (إلا المالك) — يروح لباقي الصندوق
 	err = tx.QueryRowContext(ctx, `UPDATE manager_requests SET status = $2, reply = $3, handled_by = $4, handled_at = now() WHERE id::text = $1 AND status = 'open'
-		RETURNING requester_id, title, number`, id, status, rp, by.ID).Scan(&requester, &title, &number)
+		AND (requester_id <> $4 OR $5) RETURNING requester_id, title, number`, id, status, rp, by.ID, by.IsOwner).Scan(&requester, &title, &number)
 	if errors.Is(err, sql.ErrNoRows) {
 		return httpx.NotFound{Msg: "الطلب مو موجود أو انحسم"}
 	}
@@ -187,18 +188,18 @@ func (s *Service) Sweep(ctx context.Context) (int, error) {
 	defer tx.Rollback()
 	cut := s.now().Add(-RemindAfter)
 	rows, err := tx.QueryContext(ctx, `UPDATE manager_requests m SET reminded_at = $2 FROM accounts a WHERE a.id = m.requester_id AND m.status = 'open'
-		AND m.created_at < $1 AND (m.reminded_at IS NULL OR m.reminded_at < $1) RETURNING m.id, m.number, m.title, a.display_name`, cut, s.now())
+		AND m.created_at < $1 AND (m.reminded_at IS NULL OR m.reminded_at < $1) RETURNING m.id, m.number, m.title, a.display_name, m.requester_id`, cut, s.now())
 	if err != nil {
 		return 0, err
 	}
 	type st struct {
-		id, title, name string
-		number          int
+		id, title, name, by string
+		number              int
 	}
 	var list []st
 	for rows.Next() {
 		var x st
-		if err := rows.Scan(&x.id, &x.number, &x.title, &x.name); err != nil {
+		if err := rows.Scan(&x.id, &x.number, &x.title, &x.name, &x.by); err != nil {
 			rows.Close()
 			return 0, err
 		}
@@ -213,7 +214,7 @@ func (s *Service) Sweep(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	for _, x := range list {
-		if err := notify(ctx, tx, to, "", fmt.Sprintf("⏰ طلب #%d من %s بلا رد من يومين: %s", x.number, x.name, x.title), "/admin/requests", fmt.Sprintf("mreq:%s:remind:%d", x.id, s.now().Unix()/int64(RemindAfter/time.Second)), true); err != nil {
+		if err := notify(ctx, tx, to, x.by, fmt.Sprintf("⏰ طلب #%d من %s بلا رد من يومين: %s", x.number, x.name, x.title), "/admin/requests", fmt.Sprintf("mreq:%s:remind:%d", x.id, s.now().Unix()/int64(RemindAfter/time.Second)), true); err != nil {
 			return 0, err
 		}
 	}
@@ -261,7 +262,7 @@ func (s *Service) Mine(ctx context.Context, by core.Actor) ([]Request, error) {
 	return s.list(ctx, `m.requester_id = $1`, by.ID)
 }
 
-// Inbox (٢.٢) المفتوح كله، والمحسوم آخر 60 يوم.
-func (s *Service) Inbox(ctx context.Context) ([]Request, error) {
-	return s.list(ctx, `(m.status = 'open' OR m.handled_at > $1::timestamptz - interval '60 days')`, s.now())
+// Inbox (٢.٢) المفتوح كله، والمحسوم آخر 60 يوم — بلا طلباته هو (C53؛ هذني بـ«طلباتي»)، إلا المالك.
+func (s *Service) Inbox(ctx context.Context, by core.Actor) ([]Request, error) {
+	return s.list(ctx, `(m.status = 'open' OR m.handled_at > $1::timestamptz - interval '60 days') AND (m.requester_id <> $2 OR $3)`, s.now(), by.ID, by.IsOwner)
 }

@@ -114,3 +114,22 @@ func TestEmployeeIdeas(t *testing.T) {
 		t.Error("ماكو حذف")
 	}
 }
+
+// مراجعة الهجوم C20: منحة ideas.review عامة لغير المالك چانت توگف كل الاقتراحات (500).
+func TestFix_C20_GlobalReviewer(t *testing.T) {
+	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) {
+		notifications.Mount(rt, notifications.NewService(e.DB))
+		ideas.Mount(rt, ideas.New(e.DB, e.Eng))
+	})
+	O := e.Owner
+	role := e.Must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "ideas_all", "nameAr": "كل الأفكار", "actions": []string{"ideas.review"}})["id"].(string)
+	rev, _ := e.Staff("reviewer", "مراجع عام")
+	e.Must(O, 201, "POST", "/api/v1/authz/grants", map[string]any{"accountId": rev, "roleId": role, "scope": "global", "startDate": apptest.Day(0), "reason": "اختبار"})
+	_, techTok := e.Staff("tech9", "فني")
+	e.Must(techTok, 201, "POST", "/api/v1/me/ideas", map[string]any{"text": "فكرة بوجود مراجع عام للشركة كلها"})
+	var n int
+	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND category = 'idea'`, rev).Scan(&n)
+	if n != 1 {
+		t.Errorf("المراجع العام يتبلّغ: %d", n)
+	}
+}

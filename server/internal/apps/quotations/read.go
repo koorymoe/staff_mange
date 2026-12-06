@@ -66,7 +66,7 @@ func (s *Service) List(ctx context.Context, by core.Actor, status, q string, off
 		where = append(where, fmt.Sprintf("q.status = $%d", len(args)))
 	}
 	if q = strings.TrimSpace(q); q != "" {
-		args = append(args, "%"+strings.ToLower(q)+"%")
+		args = append(args, "%"+httpx.LikeEscape(strings.ToLower(q))+"%") // L28: % و _ حرفية
 		where = append(where, fmt.Sprintf("(lower(q.code) LIKE $%d OR lower(c.name) LIKE $%d OR c.phone LIKE $%d)", len(args), len(args), len(args)))
 	}
 	args = append(args, max(offset, 0))
@@ -285,14 +285,14 @@ func (s *Service) Config(ctx context.Context) (Config, error) {
 }
 
 func (s *Service) SetConfig(ctx context.Context, by core.Actor, c Config) error {
-	c.CompanyName = strings.Join(strings.Fields(c.CompanyName), " ")
+	c.CompanyName = httpx.CleanName(c.CompanyName)
 	switch {
 	case c.ValidityDays < 1 || c.ValidityDays > 365:
 		return uerr{Msg: "الصلاحية من يوم لـ365"}
 	case c.DiscountLimitPct < 0 || c.DiscountLimitPct > 100 || c.TaxPct < 0 || c.TaxPct > 100:
 		return uerr{Msg: "النسب من 0 لـ100"}
-	case utf8.RuneCountInString(c.CompanyName) < 2:
-		return uerr{Msg: "اسم الشركة الرسمي"}
+	case utf8.RuneCountInString(c.CompanyName) < 2 || utf8.RuneCountInString(c.CompanyName) > 120: // L16: حد العمود — 400 مو 500
+		return uerr{Msg: "اسم الشركة الرسمي (لحد 120 حرف)"}
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE quotations_config SET validity_days = $1, discount_limit_pct = $2, tax_pct = $3, company_name = $4, updated_by = $5, updated_at = now()`,

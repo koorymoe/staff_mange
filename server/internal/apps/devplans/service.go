@@ -185,6 +185,10 @@ func (s *Service) AddItem(ctx context.Context, by core.Actor, sc core.Scope, id 
 		if err := editable(p); err != nil {
 			return err
 		}
+		// مراجعة الهجوم L55: موعد البند من شهر الخطة لحد سنة بعده (2020 بالغلط چان يطلع «متأخر» من أول يوم)
+		if due.Before(p.month) || !due.Before(p.month.AddDate(1, 0, 0)) {
+			return uerr{Msg: "موعد البند من شهر الخطة لحد سنة بعده"}
+		}
 		var ok bool
 		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM accounts a WHERE a.id::text = $1 AND a.kind = 'staff' AND a.active AND ($2
 				OR a.id IN (SELECT account_id FROM org_effective_assignments($3::date) WHERE unit_id = ANY($4::uuid[]))))`,

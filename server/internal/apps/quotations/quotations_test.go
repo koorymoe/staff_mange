@@ -71,6 +71,7 @@ func TestQuotations(t *testing.T) {
 	e.Expect(omarTok, 404, "POST", "/api/v1/quotations/settings/terms", map[string]any{"name": "عام", "body": "الدفع 50٪ مقدماً"}, "العضو يكتب القوالب")
 	terms := e.Must(aliTok, 201, "POST", "/api/v1/quotations/settings/terms", map[string]any{"name": "عام", "body": "الدفع 50٪ مقدماً والباقي بعد التسليم.", "isDefault": true})["id"].(string)
 	e.Must(aliTok, 200, "PUT", "/api/v1/quotations/settings", map[string]any{"validityDays": 15, "discountLimitPct": 5, "taxPct": 10, "companyName": "شركة الأماني للأنظمة الأمنية"})
+	e.Expect(aliTok, 400, "PUT", "/api/v1/quotations/settings", map[string]any{"validityDays": 15, "discountLimitPct": 5, "taxPct": 10, "companyName": strings.Repeat("شركة ", 200)}, "TestFix_L16_CompanyNameLength")
 
 	svcLine := func(qty float64) map[string]any {
 		return map[string]any{"kind": "service", "serviceId": cam, "item": "install", "qty": qty}
@@ -92,6 +93,13 @@ func TestQuotations(t *testing.T) {
 	// عضو المشاريع: 4 كاميرات (200,000) + كيبل (20,000) = 220,000
 	q1 := create(omarTok, 201, map[string]any{"customerId": cust, "lines": []any{svcLine(4), manual}, "notes": "بيت طابقين"}, "عرض صحيح")
 	id1 := q1["id"].(string)
+	// مراجعة الهجوم L28: % و _ بالبحث حرفية — مو «كل شي»
+	if l := e.Must(aliTok, 200, "GET", "/api/v1/quotations?q=%25", nil)["list"].([]any); len(l) != 0 {
+		t.Errorf("TestFix_L28_LikeEscaped: %d", len(l))
+	}
+	if l := e.Must(aliTok, 200, "GET", "/api/v1/quotations?q=qt-", nil)["list"].([]any); len(l) != 1 {
+		t.Errorf("البحث العادي: %d", len(l))
+	}
 	if !strings.HasPrefix(q1["code"].(string), "QT-"+time.Now().Format("2006")+"-0001") {
 		t.Errorf("TestRule_3_6_CodeFromDB: %v", q1["code"])
 	}
@@ -196,7 +204,14 @@ func TestQuotations(t *testing.T) {
 	if _, err := sv.SetPrice(ctx, own, item, services.PriceIn{Params: services.Params{Amount: 70000}, From: apptest.Day(1), Reason: "سعر باچر"}); err != nil {
 		t.Fatal(err)
 	}
+	// مراجعة الهجوم C30: حجز عادي لنفس الزبون والخدمة قبل دقيقة ما ينرجع بدل حجز العرض (چان بلا ربط وبسعر القائمة)
+	staffBk := e.Must(O, 201, "POST", "/api/v1/bookings", map[string]any{"customerId": cust, "kindId": kind, "services": []any{map[string]any{"serviceId": cam, "lines": []any{map[string]any{"item": "install", "qty": 1}}}}})["id"].(string)
 	booking := e.Must(omarTok, 201, "POST", "/api/v1/quotations/"+id1+"/booking", map[string]any{"kindId": kind})
+	var linked string
+	e.DB.QueryRow(`SELECT COALESCE(booking_id::text, '') FROM quotations WHERE id = $1`, id1).Scan(&linked)
+	if booking["existing"] == true || booking["id"] == staffBk || linked != booking["id"] {
+		t.Errorf("TestFix_C30_QuoteNotMergedIntoStaffBooking: %v، الربط %q", booking, linked)
+	}
 	b := e.Must(aliTok, 200, "GET", "/api/v1/bookings/"+booking["id"].(string), nil)
 	if b["source"] != "quotation" || b["total"].(float64) != 300000 || len(b["lines"].([]any)) != 1 {
 		t.Errorf("TestRule_4_2_AcceptedBecomesBooking: %v %v %d", b["source"], b["total"], len(b["lines"].([]any)))
