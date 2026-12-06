@@ -67,7 +67,7 @@ export function IdeasInbox() {
   const d = useLoad(() => api<{ list: Idea[] }>('/ideas'), [])
   const [open, setOpen] = useState(true)
   const decide = async (x: Idea, status: 'accepted' | 'trying' | 'rejected') => {
-    const reply = await askInput(STATUS[status][0] + ' — فكرة #' + x.number, status === 'rejected' ? 'ليش لا؟ (يوصل للموظف)' : 'ردّك للموظف (اختياري — اكتب «-» إذا ماكو)', status === 'rejected' ? 3 : 1)
+    const reply = await askInput(STATUS[status][0] + ' — فكرة #' + x.number, status === 'rejected' ? 'ليش لا؟ (يوصل للموظف)' : 'ردّك للموظف (اختياري — تگدر تتركه فاضي)', status === 'rejected' ? 3 : 0)
     if (reply == null) return
     try {
       await post('/ideas/' + x.id + '/decide', { status, reply: reply.trim() === '-' ? '' : reply })

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Loading, PageHead, fmtDateTime } from '../ui/kit'
-import { askInput } from '../ui/dialogs'
+import { askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { REQ_STATUS } from '../pages/MyTools'
 
@@ -24,10 +24,8 @@ export default function ToolStore() {
     }
   }
   const qtyAsk = async (t: Tool, adjust: boolean) => {
-    const v = await askInput((adjust ? 'تسوية ' : 'استلام ') + t.nameAr, adjust ? 'العدد (+ أو −)' : 'العدد المستلم', 1)
-    if (!v) return
-    const qty = Number(v)
-    if (!Number.isInteger(qty) || qty === 0) return toast('اكتب عدد صحيح', true)
+    const qty = await askNumber((adjust ? 'تسوية ' : 'استلام ') + t.nameAr, adjust ? 'العدد (+ أو −)' : 'العدد المستلم', adjust ? { nonZero: true } : { min: 1 })
+    if (qty == null) return
     const reason = adjust ? await askInput('سبب التسوية', 'مثلاً: جرد المخزن') : ''
     if (adjust && !reason) return
     run(post('/tools/store/' + t.id + '/receive', { qty, adjust, reason }), 'انحفظ')

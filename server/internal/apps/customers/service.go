@@ -213,6 +213,42 @@ func (s *Service) Search(ctx context.Context, text string, merged bool, offset i
 	return p, nil
 }
 
+// Pick اختيار زبون بفورم إنشاء (حجز، عرض، مشروع): الكود والاسم وآخر ٤ من الهاتف بس.
+type Pick struct {
+	ID    string `json:"id"`
+	Code  string `json:"code"`
+	Name  string `json:"name"`
+	Phone string `json:"phone"` // «…1234»
+}
+
+// Pick مراجعة الهجوم C9/C17: الفورم ما ينادي /customers (customers.view) — بحث ضيق تحت فعل الصفحة نفسها.
+// الهاتف بالضبط بس (جزء منه ويا آخر ٤ يبني الرقم)، والاسم/الكود جزء، والموقوف والمدموج ما يطلعون.
+func (s *Service) Pick(ctx context.Context, text string) ([]Pick, error) {
+	out := []Pick{}
+	text = strings.TrimSpace(text)
+	if utf8.RuneCountInString(text) < 2 || utf8.RuneCountInString(text) > 100 {
+		return out, nil
+	}
+	like := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(text)
+	rows, err := s.DB.QueryContext(ctx, `SELECT id, code, name, right(phone, 4) FROM customers
+		WHERE merged_into IS NULL AND active AND (name ILIKE '%' || $1 || '%' OR contact_name ILIKE '%' || $1 || '%' OR code ILIKE '%' || $1 || '%'
+			OR ($2 <> '' AND (phone = $2 OR phone2 = $2)))
+		ORDER BY vip DESC, name LIMIT 10`, like, NormalizePhone(text))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var p Pick
+		if err := rows.Scan(&p.ID, &p.Code, &p.Name, &p.Phone); err != nil {
+			return nil, err
+		}
+		p.Phone = "…" + p.Phone
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
 type Detail struct {
 	Customer
 	MergedFrom []Customer `json:"mergedFrom"` // المكررات اللي اندمجت بيه

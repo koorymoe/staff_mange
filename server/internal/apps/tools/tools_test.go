@@ -242,4 +242,38 @@ func TestTools(t *testing.T) {
 	if _, sent3, _ := ts.DailySummary(ctx); sent3 {
 		t.Error("قبل 11 ما ينرسل")
 	}
+
+	// مراجعة الهجوم C32 (القاعدة الثابتة): كل تبليغ عُدد يودي المستلم لصفحة يحمل فعلها —
+	// المخزن (tools.store بلا tools.kits) ← «مخزن الأدوات»، مو «العُدد».
+	pageAction := map[string]string{"/admin/tool-store": "tools.store", "/admin/tools": "tools.kits", "/me/tools": "tools.my"}
+	rows, err := e.DB.Query(`SELECT n.account_id, n.link, a.is_owner, n.title FROM notifications n JOIN accounts a ON a.id = n.account_id WHERE n.category = 'tools'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	storeLinks := 0
+	for rows.Next() {
+		var acc, link, title string
+		var owner bool
+		rows.Scan(&acc, &link, &owner, &title)
+		act, ok := pageAction[strings.SplitN(link, "?", 2)[0]]
+		if !ok {
+			t.Errorf("TestFix_C32: رابط مو صفحة معروفة %q (%s)", link, title)
+			continue
+		}
+		if acc == s1 || acc == s2 {
+			storeLinks++
+		}
+		if owner || act == "tools.my" {
+			continue
+		}
+		var holds bool
+		e.DB.QueryRow(`SELECT EXISTS (SELECT 1 FROM authz_live_grants($1, $2) g WHERE g.action = $3)`, acc, apptest.Day(0), act).Scan(&holds)
+		if !holds {
+			t.Errorf("TestFix_C32_StoreLinkOpenable: «%s» يودي %s والمستلم ما عنده %s", title, link, act)
+		}
+	}
+	if storeLinks == 0 {
+		t.Error("TestFix_C32: المخزن ما توصله تبليغات؟")
+	}
 }

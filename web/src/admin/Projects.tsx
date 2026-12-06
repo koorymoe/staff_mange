@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { api, post, put, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
-import { askInput } from '../ui/dialogs'
+import { askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
+import { CustomerPick } from '../ui/CustomerPick'
 
 export type Project = {
   id: string; code: string; nameAr: string; customerId: string; customer: string; booking: string | null; ownerId: string; owner: string
@@ -98,8 +99,6 @@ export function ProjectTable({ list, onOpen }: { list: Project[]; onOpen: (id: s
 }
 
 function NewProject({ from, all, onClose, onDone }: { from: Inbox | null; all: boolean; onClose: () => void; onDone: (id: string) => void }) {
-  const [cq, setCq] = useState('')
-  const found = useLoad(() => (cq.trim().length >= 2 ? api<{ list: { id: string; code: string; name: string; phone: string }[] }>('/customers?q=' + encodeURIComponent(cq)) : Promise.resolve({ list: [] })), [cq])
   const opts = useLoad(() => api<{ members: Opt[] }>('/projects/options'), [])
   const mine = useLoad(() => (from ? api<{ list: Project[] }>('/projects?status=open') : Promise.resolve({ list: [] as Project[] })), [])
   const [cust, setCust] = useState<{ id: string; name: string } | null>(from ? { id: from.customerId, name: from.customer } : null)
@@ -120,12 +119,7 @@ function NewProject({ from, all, onClose, onDone }: { from: Inbox | null; all: b
   return (
     <Modal title={from ? 'استلام الحجز ' + from.code : 'مشروع جديد'} onClose={onClose}>
       <form className="stack" onSubmit={save}>
-        {cust ? <div>الزبون: <b>{cust.name}</b> {!from && <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button>}</div> : (
-          <Field label="الزبون" hint="بحث بالاسم أو الهاتف أو الكود">
-            <input className="input" value={cq} onChange={(e) => setCq(e.target.value)} autoFocus />
-            <div className="stack">{found.data?.list.slice(0, 8).map((c) => <button type="button" key={c.id} className="btn ghost sm" style={{ justifyContent: 'flex-start' }} onClick={() => setCust(c)}>{c.code} — {c.name}</button>)}</div>
-          </Field>
-        )}
+        {cust ? <div>الزبون: <b>{cust.name}</b> {!from && <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button>}</div> : <CustomerPick via="/projects/customers" onPick={setCust} />}
         {from && linkable.length > 0 && <Field label="اربطه بمشروع موجود لنفس الزبون" hint="أو اتركه فاضي ويصير مشروع جديد">
           <select className="input" value={f.projectId} onChange={(e) => setF({ ...f, projectId: e.target.value })}><option value="">— مشروع جديد —</option>{linkable.map((p) => <option key={p.id} value={p.id}>{p.code} — {p.nameAr}</option>)}</select>
         </Field>}
@@ -210,7 +204,7 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
               {p.media.notes && <div className="hint">{p.media.notes}</div>}
             </div> : <div className="hint">ما تحوّل للإعلام — حوّله إذا الشغل يستاهل يتصوّر وينشر (فرع، المرحلة ما تتغير).</div>}
             {p.manage && live && <div className="row"><button className="btn sm" onClick={async () => {
-              const notes = await askInput(p.media && ['new', 'scheduled', 'shot'].includes(p.media.status) ? 'تحديث تفاصيل التحويل' : 'تحويل للإعلام', 'التفاصيل للإعلام (متى يخلص الشغل، أحسن وقت للتصوير…) — «-» إذا ماكو', 1)
+              const notes = await askInput(p.media && ['new', 'scheduled', 'shot'].includes(p.media.status) ? 'تحديث تفاصيل التحويل' : 'تحويل للإعلام', 'التفاصيل للإعلام (متى يخلص الشغل، أحسن وقت للتصوير…) — اختياري', 0)
               if (notes != null) act('/media', 'وصل للإعلام', { notes: notes.trim() === '-' ? '' : notes })
             }}>📸 {p.media && ['new', 'scheduled', 'shot'].includes(p.media.status) ? 'تحديث التفاصيل' : 'تحويل للإعلام'}</button></div>}
           </div>
@@ -224,10 +218,10 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
               </select>}
               {!p.signed && p.value != null && <label className="btn sm primary">✍️ عقد موقّع (صورة/PDF)<input type="file" accept="image/*,application/pdf" hidden onChange={file('/projects/' + id + '/contract', 'file', 'انحفظ العقد الموقّع')} /></label>}
               {p.signed && <button className="btn sm" onClick={async () => {
-                const v = await askInput('تعديل قيمة العقد (يرفع لمدير الهندسية)', 'القيمة الجديدة', 1)
-                if (!v) return
+                const v = await askNumber('تعديل قيمة العقد (يرفع لمدير الهندسية)', 'القيمة الجديدة بالدينار', { min: 1 })
+                if (v == null) return
                 const reason = await askInput('سبب التعديل', 'ليش؟')
-                if (reason) act('/contract-change', 'انرفع للموافقة', { value: Number(v), reason })
+                if (reason) act('/contract-change', 'انرفع للموافقة', { value: v, reason })
               }}>تعديل العقد</button>}
             </div>}
             {p.changes.length > 0 && <ul>{p.changes.map((c, i) => <li key={i}>{money(c.old)} ← {money(c.new)}: {c.reason} · <b>{c.status === 'pending' ? 'ينتظر' : c.status === 'approved' ? 'انوافق' : 'ما انوافق'}</b></li>)}</ul>}

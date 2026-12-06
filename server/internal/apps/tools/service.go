@@ -661,7 +661,7 @@ func onRequestClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o workf
 		}
 		for _, a := range store {
 			if err := notifications.Notify(ctx, tx, notifications.New{AccountID: a, Category: "tools", Title: "طلب أداة انوافق عليه — «" + tool + "» ينتظر الصرف",
-				Link: "/admin/tools?request=" + r.SubjectID, EventKey: "tool-req:" + r.SubjectID}); err != nil {
+				Link: StorePage, EventKey: "tool-req:" + r.SubjectID}); err != nil {
 				return err
 			}
 		}
@@ -877,6 +877,9 @@ func (s *Service) CustodyPhoto(ctx context.Context, id string, owner string) (st
 // ═══ ٤.١ ملخص المخازن اليومي (مرة باليوم بعد 11 الصبح) ═══
 
 // holders أصحاب الفعل اليوم — **يوم بغداد** (current_date بالقاعدة = UTC، وبين 00:00 و03:00 بغداد يطلع اليوم اللي فات).
+// StorePage صفحة المخزن (tools.store) — تبليغات حاملي tools.store تودي هنا، مو «العُدد» (tools.kits) (مراجعة الهجوم C32).
+const StorePage = "/admin/tool-store"
+
 func holders(ctx context.Context, tx *sql.Tx, act core.Action) ([]string, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT a.id FROM accounts a WHERE a.kind = 'staff' AND a.active AND NOT a.is_owner
 		AND EXISTS (SELECT 1 FROM authz_live_grants(a.id, $2) g WHERE g.action = $1)`, string(act), clock.Day(time.Now()))
@@ -930,8 +933,8 @@ func (s *Service) DailySummary(ctx context.Context) (Summary, bool, error) {
 		}
 		title := fmt.Sprintf("ملخص المخازن: %d طلب معلّق +3 أيام · %d نقص عاجل · %d عهدة فات وقتها · %d مادة تحت حدها", sum.OldRequests, sum.UrgentShortages, sum.OverdueCustody, sum.BelowMin)
 		for _, a := range to {
-			res, err := tx.ExecContext(ctx, `INSERT INTO notifications (account_id, category, title, link, priority, event_key) VALUES ($1, 'tools', $2, '/admin/tool-store', 'normal', $3)
-				ON CONFLICT (account_id, event_key) WHERE event_key IS NOT NULL DO NOTHING`, a, title, "tools-daily:"+clock.Format(day))
+			res, err := tx.ExecContext(ctx, `INSERT INTO notifications (account_id, category, title, link, priority, event_key) VALUES ($1, 'tools', $2, $4, 'normal', $3)
+				ON CONFLICT (account_id, event_key) WHERE event_key IS NOT NULL DO NOTHING`, a, title, "tools-daily:"+clock.Format(day), StorePage)
 			if err != nil {
 				return err
 			}

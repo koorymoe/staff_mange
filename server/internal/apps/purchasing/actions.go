@@ -31,6 +31,14 @@ var (
 	KindAr   = map[string]string{"company": "الشركة", "technician": "التقنيين"}
 )
 
+// supplierPage صفحة نوع الموردين (نفس web/src/lib/pages.ts) — تبليغ المورد يودي لصفحة فعل نوعه (مراجعة الهجوم C32).
+func supplierPage(kind string) string {
+	if kind == "technician" {
+		return "/admin/tech-suppliers"
+	}
+	return "/admin/suppliers"
+}
+
 // kindAction صلاحية إدارة نوع الموردين.
 func kindAction(kind string) core.Action {
 	if kind == "technician" {

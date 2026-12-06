@@ -89,3 +89,16 @@ func Mount(rt *core.Router, s *Service) {
 		}
 	})
 }
+
+// MountPicker مراجعة الهجوم C9/C17: بحث زبون ضيق (Pick) تحت فعل فورم الإنشاء نفسه —
+// main يسجله لكل فورم (الحجز، العرض، المشروع)، فالفورم يشتغل بلا customers.view.
+func MountPicker(rt *core.Router, s *Service, pattern string, act core.Action) {
+	rt.Handle(pattern, act, func(w http.ResponseWriter, r *http.Request) {
+		list, err := s.Pick(r.Context(), r.URL.Query().Get("q"))
+		if err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		httpx.JSON(w, 200, map[string]any{"list": list})
+	})
+}

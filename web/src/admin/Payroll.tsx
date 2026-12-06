@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
-import { askConfirm, askInput } from '../ui/dialogs'
+import { askConfirm, askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
 import { ProfitTab, SplitTab, TargetsTab } from './PayrollB'
@@ -239,8 +239,8 @@ function Advances() {
   const [status, setStatus] = useState('open')
   const d = useLoad(() => api<{ list: Advance[] }>('/payroll/advances?status=' + status), [status])
   const approve = async (a: Advance) => {
-    const n = await askInput('موافقة على سلفة ' + a.name + ' (' + money(a.amount) + ')', 'عدد الأقساط (طلب ' + a.installments + ')', 1)
-    if (n) run(post('/payroll/advances/' + a.id + '/decide', { approve: true, installments: Number(n) || 0 }), 'انوافق', d.reload)
+    const n = await askNumber('موافقة على سلفة ' + a.name + ' (' + money(a.amount) + ')', 'عدد الأقساط (طلب ' + a.installments + ')', { min: 1, max: 12 })
+    if (n != null) run(post('/payroll/advances/' + a.id + '/decide', { approve: true, installments: n }), 'انوافق', d.reload)
   }
   const reject = async (a: Advance) => {
     const r = await askInput('رفض سلفة ' + a.name, 'السبب')

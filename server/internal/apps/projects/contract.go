@@ -148,8 +148,9 @@ func (s *Service) ChangeContract(ctx context.Context, by core.Actor, id string, 
 	if err != nil {
 		return err
 	}
-	if value < 0 || value > quotations.MaxAmount { // C14: نفس حد العروض
-		return uerr{Msg: "القيمة ما تكون بالسالب ولا فوگ حد المبالغ"}
+	// C14: نفس حد العروض. مراجعة الهجوم C33: الصفر (أو رقم ما انقرا ووصل null) مو قيمة عقد
+	if value <= 0 || value > quotations.MaxAmount {
+		return uerr{Msg: "قيمة العقد لازم رقم أكبر من صفر وما تعبر حد المبالغ"}
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		h, _, err := s.open(ctx, tx, by, id, manageAccess)

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Field, Loading, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
-import { askInput } from '../ui/dialogs'
+import { askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
 type Person = { id: string; name: string }
@@ -290,10 +290,10 @@ export function EvalMonitor() {
 export function StandardTimes() {
   const d = useLoad(() => api<{ list: Std[] }>('/evaluation/standard-times'), [])
   const set = async (s: Std, reset: boolean) => {
-    const m = reset ? null : await askInput('الوقت القياسي لـ' + s.name, 'بالدقايق', 1)
-    if (!reset && !m) return
+    const m = reset ? null : await askNumber('الوقت القياسي لـ' + s.name, 'بالدقايق', { min: 1 })
+    if (!reset && m == null) return
     const reason = await askInput(reset ? 'رجّعه للمتعلَّم' : 'سبب التعديل', 'السبب')
-    if (reason) run(put('/evaluation/standard-times/' + s.serviceId, { minutes: reset ? null : Number(m), reason }), 'انحفظ', d.reload)
+    if (reason) run(put('/evaluation/standard-times/' + s.serviceId, { minutes: reset ? null : m, reason }), 'انحفظ', d.reload)
   }
   return (
     <>

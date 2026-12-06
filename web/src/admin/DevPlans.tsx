@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Field, Loading, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
-import { askConfirm, askInput } from '../ui/dialogs'
+import { askConfirm, askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
 // تطوير الوحدة (rules/DEVPLANS.md — مسودة ت٧٠): مدير الوحدة يكتب خطة وحدته الشهرية ويرفعها، ومدير الإدارة يعتمد أو يرجّع.
@@ -71,10 +71,8 @@ function Editor({ id, onBack }: { id: string; onBack: () => void }) {
     if (await askConfirm('تشيل «' + x.title + '» من الخطة؟', { ok: 'شيل', danger: true })) run(() => post('/devplans/items/' + x.id + '/remove'), 'انشال')
   }
   const progress = async (x: Item) => {
-    const v = await askInput('تقدّم «' + x.title + '»', 'النسبة من 0 لـ100 (100 = خلص)', 1)
-    if (v == null) return
-    const n = Number(v)
-    if (!Number.isInteger(n) || n < 0 || n > 100) { toast('رقم من 0 لـ100', true); return }
+    const n = await askNumber('تقدّم «' + x.title + '»', 'النسبة من 0 لـ100 (100 = خلص)', { min: 0, max: 100 })
+    if (n == null) return
     run(() => post('/devplans/items/' + x.id + '/progress', { progress: n }), 'تسجّل')
   }
   const submit = async () => {

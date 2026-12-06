@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { api, post, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, fmtDateTime } from '../ui/kit'
-import { askInput } from '../ui/dialogs'
+import { ErrorBox, Field, Loading, Modal, fmtDateTime, today as baghdadToday } from '../ui/kit'
+import { askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
 
@@ -152,10 +152,10 @@ export function IncidentForm({ path, manager, onClose, onDone }: { path: string;
 
 export function IncidentCards({ list, manage, photoBase, onChange }: { list: Incident[]; manage?: boolean; photoBase: string; onChange: () => void }) {
   const resolve = async (x: Incident) => {
-    const cost = await askInput('تسكير ' + x.code + ' — الكلفة', 'كلفة التصليح بالدينار (0 إذا ماكو)', 1)
+    const cost = await askNumber('تسكير ' + x.code + ' — الكلفة', 'كلفة التصليح بالدينار (0 إذا ماكو)', { min: 0 })
     if (cost == null) return
     const resolution = await askInput('تسكير ' + x.code, 'شنو انسوّى')
-    if (resolution) run(post('/fleet/incidents/' + x.id + '/resolve', { cost: cost.replace(/[^\d]/g, ''), resolution }), 'تسكّر — السيارة رجعت', onChange)
+    if (resolution) run(post('/fleet/incidents/' + x.id + '/resolve', { cost: String(cost), resolution }), 'تسكّر — السيارة رجعت', onChange)
   }
   if (list.length === 0) return <div className="card empty">ماكو أعطال</div>
   return (
@@ -259,7 +259,7 @@ export function PartsTab({ manage }: { manage: boolean }) {
 
 function PartForm({ old, onClose, onDone }: { old: Part | null; onClose: () => void; onDone: () => void }) {
   const cars = useLoad(() => api<{ list: (Car & { odometer: number })[] }>('/fleet/vehicles'), [])
-  const today = new Date().toISOString().slice(0, 10)
+  const today = baghdadToday() // L58: يوم بغداد مو UTC
   const [f, setF] = useState({ vehicleId: old?.vehicleId ?? '', name: old?.name ?? '', installedOn: today, installedKm: '', lifeKm: old?.lifeKm ? String(old.lifeKm) : '', lifeMonths: old?.lifeMonths ? String(old.lifeMonths) : '', cost: '', note: '' })
   const [err, setErr] = useState('')
   const car = cars.data?.list.find((c) => c.id === f.vehicleId)

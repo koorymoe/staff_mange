@@ -3,7 +3,7 @@ import { api, post, put, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
 import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
-import { askInput } from '../ui/dialogs'
+import { askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
 import { IncidentCards, IncidentForm, IncidentsTab, PartsTab, RateTripForm, ReservationCards, ReservationsTab, ReserveForm, type Incident, type Reservation } from './FleetB'
@@ -45,9 +45,9 @@ function TripTable({ list, onEnd, onCancel, onRate }: { list: Trip[]; onEnd?: (t
 }
 
 async function endTrip(path: string, t: Trip, done: () => void) {
-  const v = await askInput('إنهاء ' + t.code + ' — ' + t.vehicle, 'عداد النهاية (بدا ' + t.startKm + ')', 1)
-  if (!v) return
-  try { await post(path, { endKm: Number(v) }); toast('انتهى المشوار'); done() } catch (e) { toast(errMsg(e), true) }
+  const v = await askNumber('إنهاء ' + t.code + ' — ' + t.vehicle, 'عداد النهاية (بدا ' + t.startKm + ')', { min: t.startKm })
+  if (v == null) return
+  try { await post(path, { endKm: v }); toast('انتهى المشوار'); done() } catch (e) { toast(errMsg(e), true) }
 }
 
 // ═══ «مشاويري» — الموظف: يبدي وينهي، ويسجّل الوقود بوصل ═══
@@ -170,11 +170,11 @@ function VehiclesTab({ manage }: { manage: boolean }) {
   const [form, setForm] = useState<'' | 'add' | Vehicle>('')
   const [doc, setDoc] = useState<Vehicle | null>(null)
   const fixOdo = async (v: Vehicle) => {
-    const val = await askInput('تصحيح عداد ' + v.name + ' (هسه ' + v.odometer + ')', 'العداد الصحيح', 1)
-    if (!val) return
+    const val = await askNumber('تصحيح عداد ' + v.name + ' (هسه ' + v.odometer + ')', 'العداد الصحيح', { min: 0, max: 3000000 })
+    if (val == null) return
     const reason = await askInput('سبب التصحيح', 'السبب (ينسجل)')
     if (!reason) return
-    try { await post('/fleet/vehicles/' + v.id + '/odometer', { odometer: Number(val), reason }); toast('انصحح'); d.reload() } catch (e) { toast(errMsg(e), true) }
+    try { await post('/fleet/vehicles/' + v.id + '/odometer', { odometer: val, reason }); toast('انصحح'); d.reload() } catch (e) { toast(errMsg(e), true) }
   }
   const stop = async (v: Vehicle) => {
     const reason = await askInput('إيقاف ' + v.name, 'السبب (ما تنحذف)')

@@ -248,7 +248,7 @@ func (s *Service) SaveSupplier(ctx context.Context, by core.Actor, kind, id stri
 			return uerr{Msg: "ماكو هيكل فعال"}
 		}
 		_, _, err := s.WF.Open(ctx, tx, by, workflow.Start{Flow: SupplierFlow, SubjectType: "supplier", SubjectID: id, UnitID: unit,
-			Title: "مورد جديد (" + KindAr[kind] + "): " + in.NameAr, Link: "/admin/suppliers"})
+			Title: "مورد جديد (" + KindAr[kind] + "): " + in.NameAr, Link: supplierPage(kind)})
 		return err
 	})
 	return id, err
@@ -262,16 +262,16 @@ func onSupplierClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o work
 			reason = "انسحب طلب الموافقة"
 		}
 	}
-	var by, name string
-	if err := tx.QueryRowContext(ctx, `UPDATE suppliers SET status = $2, reason = $3, decided_at = now() WHERE id::text = $1 AND status = 'pending' RETURNING created_by, name_ar`,
-		r.SubjectID, to, reason).Scan(&by, &name); err != nil {
+	var by, name, kind string
+	if err := tx.QueryRowContext(ctx, `UPDATE suppliers SET status = $2, reason = $3, decided_at = now() WHERE id::text = $1 AND status = 'pending' RETURNING created_by, name_ar, kind`,
+		r.SubjectID, to, reason).Scan(&by, &name, &kind); err != nil {
 		return err
 	}
 	title := "المورد «" + name + "» انوافق عليه — تگدر تشتري منه"
 	if to == "rejected" {
 		title = "المورد «" + name + "» ما انوافق عليه"
 	}
-	return notifications.Notify(ctx, tx, notifications.New{AccountID: by, Category: "purchasing", Title: title, Link: "/admin/suppliers"})
+	return notifications.Notify(ctx, tx, notifications.New{AccountID: by, Category: "purchasing", Title: title, Link: supplierPage(kind)})
 }
 
 // SetSupplierActive يوقف المورد بسبب أو يرجّعه (الموقوف ما ينشرى منه). المعلّق والمرفوض ما يتحركون من هنا.

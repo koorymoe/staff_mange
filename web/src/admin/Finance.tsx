@@ -139,25 +139,52 @@ function AuditForm({ id, approver, onClose, onDone }: { id: string; approver: bo
 // «صندوق بلاغات التدقيق» (١.٤): المراقبة تشوف كل غير المطابق وخطأ السعر ويا اسم الليدر.
 export function FinanceMonitor() {
   const d = useLoad(() => api<{ list: Row[] }>('/finance/monitor'), [])
+  const [open, setOpen] = useState<string | null>(null)
   return (
     <>
       <PageHead title="بلاغات التدقيق" sub="غير المطابق وخطأ السعر من كل المحاسبين، ويا اسم الليدر." />
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : <AuditTable list={d.data.list} onOpen={() => undefined} />}
+      {!d.data ? <Loading /> : <AuditTable list={d.data.list} onOpen={(r) => setOpen(r.bookingId)} />}
+      {open && <MonitorView id={open} onClose={() => setOpen(null)} />}
     </>
+  )
+}
+
+// مراجعة الهجوم L39: «فتح» بالصندوق — تفاصيل البلاغ وتقرير الليدر، قراءة بس (مسار المراقبة، مو مسار التدقيق)
+function MonitorView({ id, onClose }: { id: string; onClose: () => void }) {
+  const d = useLoad(() => api<Detail>('/finance/monitor/' + id), [id])
+  const r = d.data
+  return (
+    <Modal title={r ? 'بلاغ ' + r.code : 'بلاغ'} onClose={onClose}>
+      <ErrorBox error={d.error} />
+      {!r ? !d.error && <Loading /> : (
+        <div className="stack">
+          <div><b>{r.customer}</b> · الليدر {r.leader ?? '—'} · {r.doneAt ? 'انجز ' + fmtDateTime(r.doneAt) : 'انعاد فتحه — بالشغل'}{r.bookingInvoice && <> · ورق الحجز: <code>{r.bookingInvoice}</code></>}</div>
+          <div>{r.verdict && <span className={'badge ' + VERDICT[r.verdict][1]}>{VERDICT[r.verdict][0]}</span>} المتوقع {money(r.expected)} · المستلم {money(r.received)} · {r.auditedBy ?? '—'}{r.note && <div className="hint">{r.note}</div>}</div>
+          <table className="table">
+            <thead><tr><th>الخدمة</th><th>البند</th><th>الكمية</th><th>المبلغ</th></tr></thead>
+            <tbody>{r.lines.map((l, i) => <tr key={i}><td>{l.service}</td><td>{l.item}</td><td>{l.qty}</td><td>{money(l.total)}</td></tr>)}</tbody>
+          </table>
+          <LeaderReport id={id} base="/finance/monitor/" />
+          {r.versions.length > 0 && <details><summary>السجل (ما ينمحي)</summary>
+            <ul>{r.versions.map((v) => <li key={v.version}>{fmtDateTime(v.at)} — {v.by}: <b>{ACTION[v.action]}</b> · {VERDICT[v.verdict]?.[0]} · {KIND[v.kind]} · مستلم {money(v.received)}{v.note ? ' · ' + v.note : ''}{v.reason ? ' · السبب: ' + v.reason : ''}</li>)}</ul>
+          </details>}
+        </div>
+      )}
+    </Modal>
   )
 }
 
 // «الآجل» (٢): المفتوح وباقيه وعمره، والدفعات (جزئية أو كاملة)، والإلغاء بسبب.
 // FINANCE ١.٤: «المحاسب يشوف تقارير العمل حتى يطابق» — تقرير الليدر ومراحله وصور «بعد الشغل»، تنفتح وقت الحاجة
-function LeaderReport({ id }: { id: string }) {
+function LeaderReport({ id, base = '/finance/audits/' }: { id: string; base?: '/finance/audits/' | '/finance/monitor/' }) {
   const [open, setOpen] = useState(false)
-  const f = useLoad(() => (open ? api<FieldInfo>('/finance/audits/' + id + '/field') : Promise.resolve(null)), [id, open])
+  const f = useLoad(() => (open ? api<FieldInfo>(base + id + '/field') : Promise.resolve(null)), [id, open, base])
   return (
     <details className="no-print" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary>📋 تقرير الليدر والصور</summary>
       <ErrorBox error={f.error} />
-      {open && (!f.data ? !f.error && <Loading /> : <FieldView f={f.data} photoBase={'/api/v1/finance/audits/' + id + '/photos/'} />)}
+      {open && (!f.data ? !f.error && <Loading /> : <FieldView f={f.data} photoBase={'/api/v1' + base + id + '/photos/'} />)}
     </details>
   )
 }

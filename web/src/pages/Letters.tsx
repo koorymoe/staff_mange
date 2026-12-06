@@ -101,7 +101,7 @@ export function LettersInbox() {
   const [pending, setPending] = useState(true)
   const [printing, setPrinting] = useState<Letter | null>(null)
   const decide = async (x: Letter, approve: boolean) => {
-    const note = await askInput((approve ? 'موافقة — ' : 'رفض — ') + x.subject, approve ? 'ملاحظة للموظف (اختياري — اكتب «-» إذا ماكو)' : 'سبب الرفض (يوصل للموظف)', approve ? 1 : 5)
+    const note = await askInput((approve ? 'موافقة — ' : 'رفض — ') + x.subject, approve ? 'ملاحظة للموظف (اختياري — تگدر تتركه فاضي)' : 'سبب الرفض (يوصل للموظف)', approve ? 0 : 5)
     if (note == null) return
     try {
       await post('/letters/' + x.id + '/decide', { approve, note: note.trim() === '-' ? '' : note })

@@ -136,6 +136,8 @@ func TestFix_ProjectsAttack(t *testing.T) {
 		t.Fatalf("توقيع العقد: %d %s", w.Code, w.Body.String())
 	}
 	e.Expect(aliTok, 400, "POST", "/api/v1/projects/"+p2+"/contract-change", map[string]any{"value": quotations.MaxAmount + 1, "reason": "رقم خيالي"}, "TestFix_C14_ContractCap")
+	e.Expect(aliTok, 400, "POST", "/api/v1/projects/"+p2+"/contract-change", map[string]any{"value": 0, "reason": "رقم ما انقرا"}, "TestFix_C33_ContractZero")
+	e.Expect(aliTok, 400, "POST", "/api/v1/projects/"+p2+"/contract-change", map[string]any{"value": nil, "reason": "رقم ما انقرا"}, "TestFix_C33_ContractNull")
 	e.Must(aliTok, 200, "POST", "/api/v1/projects/"+p2+"/contract-change", map[string]any{"value": 1200000, "reason": "الزبون زاد"})
 	var wfLink string
 	e.DB.QueryRow(`SELECT link FROM workflow_requests WHERE flow = 'projects.contract_change'`).Scan(&wfLink)

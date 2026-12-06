@@ -37,7 +37,7 @@ export const PAGES: PageDef[] = [
   { path: '/me', label: 'ملفي', icon: '👤', section: 'me', order: 10, action: 'profile.view_own' },
   { path: '/me/positions', label: 'مناصبي', icon: '🪪', section: 'me', order: 20, action: 'org.my_positions' },
   { path: '/me/bookings', label: 'حجوزاتي', icon: '🧰', section: 'me', order: 12, action: 'bookings.my' },
-  { path: '/me/tools', label: 'عدتي', icon: '🧰', section: 'me', order: 13, action: 'tools.my' },
+  { path: '/me/tools', label: 'عدتي', icon: '🪛', section: 'me', order: 13, action: 'tools.my' },
   { path: '/me/purchasing', label: 'طلباتي للمواد', icon: '🛒', section: 'me', order: 14, action: 'purchasing.my' },
   { path: '/me/projects', label: 'مشاريعي', icon: '🏗️', section: 'me', order: 17, action: 'projects.assigned' },
   { path: '/me/expenses', label: 'مصاريفي', icon: '🧾', section: 'me', order: 18, action: 'finance.my_expenses' },

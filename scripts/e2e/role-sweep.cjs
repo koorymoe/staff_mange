@@ -1,6 +1,8 @@
 // فحص «الواجهة ما تنادي مسار ما يحمله صاحبها» (PLAN ٣.٤):
-// لكل فعل بـweb/src/lib/pages.ts: موظف تجربة يحمل هذا الفعل بس (منحة عامة) يفتح الرئيسية وصفحة الفعل —
-// أي طلب API ≥400، أو خطأ بالصفحة، أو «الصفحة مو موجودة» = مشكلة.
+// لكل فعل بـweb/src/lib/pages.ts: موظف تجربة يحمل هذا الفعل بس (منحة عامة) يفتح الرئيسية وصفحة الفعل،
+// ويضغط كل تبويب ([role=tab] أو أزرار [role=tablist]) — أي طلب API ≥400، أو خطأ بالصفحة، أو «الصفحة مو موجودة» = مشكلة.
+// مراجعة الهجوم L23: «مو موجودة» تنلگى بـdata-testid="not-found" (NotFound.tsx)، مو بنص h1 (الصفحة ما بيها h1).
+// للقراءة بس: كل طلب مو GET ينرد محلياً (ما يوصل السيرفر) — فالضغط ما يغيّر بيانات.
 //
 // للبيئة التجريبية بس (يسوي أدوار وحسابات sw*). التشغيل (السيرفر والواجهة شغالين):
 //   BASE=http://localhost:5300 OWNER_USER=owner OWNER_PASSWORD=… SWEEP_PASSWORD=… node scripts/e2e/role-sweep.cjs [بادئة الفعل]
@@ -61,14 +63,25 @@ const H = { 'X-Requested-With': 'alamani-web' }
     const lr = await page.request.post(BASE + '/api/v1/auth/login', { data: { username: tag, password: PW }, headers: Object.assign({ 'X-Real-IP': '10.77.' + Math.floor(i / 200) + '.' + (i % 200 + 1) }, H) })
     if (lr.status() !== 200) { problems.push([action, 'login', lr.status()]); await ctx.close(); continue }
     let cur = ''
+    await page.route('**/api/**', (route) => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ status: 200, body: '{}', contentType: 'application/json' })))
     page.on('response', (res) => { if (res.url().includes('/api/') && res.status() >= 400) problems.push([action, cur, res.status(), res.request().method() + ' ' + res.url().replace(BASE, '')]) })
     page.on('pageerror', (e) => problems.push([action, cur, 'pageerror', String(e).slice(0, 160)]))
     for (const p of ['/', ...paths]) {
       cur = p
       await page.goto(BASE + p, { waitUntil: 'networkidle' }).catch((e) => problems.push([action, p, 'goto', String(e).slice(0, 100)]))
       await page.waitForTimeout(250)
-      const head = await page.locator('h1').first().textContent().catch(() => '')
-      if (p !== '/' && /مو موجودة|404/.test(head || '')) problems.push([action, p, 'page-not-shown', head])
+      if (p !== '/' && await page.locator('[data-testid=not-found]').count()) problems.push([action, p, 'page-not-shown'])
+      // التبويبات: كل وحدة تنضغط (هنا طلعت «طلبات البروشور» لحامل الشوف بس — C8)
+      const tabs = page.locator('main [role=tablist] button, main [role=tab]')
+      const n = await tabs.count()
+      for (let k = 0; k < n; k++) {
+        const b = tabs.nth(k)
+        cur = p + ' #tab ' + ((await b.textContent().catch(() => '')) || '').trim()
+        await b.click({ timeout: 3000 }).catch(() => {})
+        await page.waitForLoadState('networkidle').catch(() => {})
+        await page.waitForTimeout(150)
+        if (await page.locator('[data-testid=not-found]').count()) problems.push([action, cur, 'page-not-shown'])
+      }
     }
     await ctx.close()
   }

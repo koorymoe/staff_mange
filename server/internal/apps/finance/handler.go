@@ -77,6 +77,34 @@ func Mount(rt *core.Router, s *Service) {
 		v, err := s.MonitorBox(r.Context())
 		list(w, err, v)
 	})
+	// مراجعة الهجوم L39: «فتح» من صندوق البلاغات — تفاصيل الحجز المبلّغ وتقرير الليدر وصوره، قراءة بس
+	rt.Handle("GET /api/v1/finance/monitor/{booking}", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
+		if err := s.Flagged(r.Context(), r.PathValue("booking")); err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		d, err := s.Detail(r.Context(), actor(r), r.PathValue("booking"))
+		reply(w, err, 200, d)
+	})
+	rt.Handle("GET /api/v1/finance/monitor/{booking}/field", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
+		if err := s.Flagged(r.Context(), r.PathValue("booking")); err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		f, err := s.Field(r.Context(), r.PathValue("booking"))
+		reply(w, err, 200, f)
+	})
+	rt.Handle("GET /api/v1/finance/monitor/{booking}/photos/{file}", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
+		if err := s.Flagged(r.Context(), r.PathValue("booking")); err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		if err := s.FieldPhoto(r.Context(), r.PathValue("booking"), r.PathValue("file")); err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		s.Files.Serve(w, r, r.PathValue("file"), "bookings")
+	})
 
 	// ── ٢ الآجل ──
 	rt.Handle("GET /api/v1/finance/credits", ActAudit, func(w http.ResponseWriter, r *http.Request) {

@@ -8,6 +8,8 @@ import { toast } from '../ui/toast'
 import { OpenBookingsWarning } from '../ui/CustomerBookings'
 import { FieldView, type FieldInfo } from '../ui/bookingField'
 import { AddressPicker, type Address } from '../ui/AddressPicker'
+import { CustomerPick, type PickedCustomer } from '../ui/CustomerPick'
+import { QuoteTotal } from '../ui/PriceCalc'
 
 type Ref = { id: string; code: string; status: string; at: string }
 type Line = { id: string; serviceId: string; service: string; item: string; name: string; qty: number; total: number; removed: boolean; reason?: string | null }
@@ -21,7 +23,7 @@ type Booking = {
   lines?: Line[]; crew?: Member[]; events?: Ev[]; possibleReturns?: Ref[]; pendingRequest?: string | null
   field?: FieldInfo; lat?: number; lng?: number; doneAt?: string; invoiceNo?: string | null
 }
-type Customer = { id: string; code: string; name: string; phone: string }
+type Customer = PickedCustomer
 type Svc = { id: string; nameAr: string; requiresDevices: boolean; items: { code: string; nameAr: string; unitLabel: string | null; current: unknown }[] }
 type Opt = { id: string; nameAr: string }
 type CrewOpt = { id: string; name: string; busy: string | null; onLeave: boolean; skillsNeed: number; missing: string[] | null }
@@ -31,7 +33,9 @@ export type Lead = {
   notes: string | null; status: string; createdAt: string; customerId: string | null; customerName: string | null
 }
 // قواعد الحجوزات ١.٤ و٧: القوائم تنحسب من الحالة بمكان واحد
-const TABS: [string, string][] = [['', 'الكل'], ['late', 'المتأخرات'], ['sla', 'وقت الالتزام'], ['paperwork', 'الورق الناقص'], ['waiting', 'بانتظار الزبون'], ['technicians', 'عند التقنيين'], ['projects', '↗️ مرحّل للمشاريع'], ['leads', 'طلبات البروشور']]
+const TABS: [string, string][] = [['', 'الكل'], ['late', 'المتأخرات'], ['sla', 'وقت الالتزام'], ['paperwork', 'الورق الناقص'], ['waiting', 'بانتظار الزبون'], ['technicians', 'عند التقنيين'], ['projects', '↗️ مرحّل للمشاريع']]
+// مراجعة الهجوم C8: «طلبات البروشور» (GET /bookings/leads) لحامل bookings.manage بس — الشوف وحده ما يناديها
+const LEADS: [string, string] = ['leads', 'طلبات البروشور']
 
 // قواعد الحجوزات ١.١: حالة وحدة — الألوان والأسماء بمكان واحد
 export const STATUS: Record<string, [string, string]> = {
@@ -50,6 +54,7 @@ const when = (b: { appointment: string | null; start: string | null; duration: n
 const EVENT: Record<string, string> = {
   created: 'انسجل', status: 'تغيّرت الحالة', crew: 'تبدّل الكادر', postpone: 'تأجّل', postpone_requested: 'طلب تأجيل (بموافقة)', postpone_rejected: 'انرفض التأجيل',
   lines_added: 'انضافت بنود', line_removed: 'انشال بند', return: 'الرجعة', duplicate_requested: 'طلب «مكرر» (بموافقة)', duplicate_rejected: 'انرفض «مكرر»',
+  stage: 'مرحلة', photo: 'صورة بعد الشغل', report: 'تقرير العمل', location: 'موقع الزبون', transfer: 'تحويل للتقنيين', tech_crew: 'التقنيين: يحتاج كادر', tech_visit: 'التقنيين: زيارة تقنية',
 }
 const money = (n: number) => n.toLocaleString('en-US') + ' د.ع'
 const badge = (s: string) => <span className={'badge ' + (STATUS[s]?.[1] ?? '')}>{STATUS[s]?.[0] ?? s}</span>
@@ -60,17 +65,19 @@ export default function Bookings() {
   const [q, setQ] = useState('')
   const [open, setOpen] = useState<string | null>(() => new URLSearchParams(location.search).get('open'))
   const [creating, setCreating] = useState(false)
-  const [tab, setTab] = useState(() => (new URLSearchParams(location.search).get('leads') ? 'leads' : ''))
+  const manage = s.can('bookings.manage')
+  const tabs = manage ? [...TABS, LEADS] : TABS
+  const [tab, setTab] = useState(() => (manage && new URLSearchParams(location.search).get('leads') ? 'leads' : ''))
   const list = useLoad(() => (tab ? Promise.resolve([] as Booking[]) : api<Booking[]>('/bookings?status=' + status + '&q=' + encodeURIComponent(q))), [status, q, tab])
   return (
     <>
       <PageHead title="الحجوزات" sub="كل حجز بحالة وحدة، وكل تغيير ينكتب بقصته.">
-        {s.can('bookings.manage') && <button className="btn primary" onClick={() => setCreating(true)}>+ حجز</button>}
+        {manage && <button className="btn primary" onClick={() => setCreating(true)}>+ حجز</button>}
       </PageHead>
-      <div className="row" role="tablist" style={{ marginBottom: 12 }}>{TABS.map(([k, v]) => (
+      <div className="row" role="tablist" style={{ marginBottom: 12 }}>{tabs.map(([k, v]) => (
         <button key={k} role="tab" aria-selected={tab === k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>
       ))}</div>
-      {tab === 'leads' ? <Leads onOpen={setOpen} /> : tab ? <FollowList list={tab} onOpen={setOpen} /> : (<>
+      {tab === 'leads' && manage ? <Leads onOpen={setOpen} /> : tab ? <FollowList list={tab} onOpen={setOpen} /> : (<>
       <div className="card row" style={{ marginBottom: 16 }}>
         <input className="input" style={{ maxWidth: 280 }} placeholder="بحث: رقم الحجز، اسم الزبون، هاتفه، كوده" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="input" style={{ maxWidth: 200 }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="الحالة">
@@ -134,6 +141,7 @@ function AddLines({ bookingId, onClose }: { bookingId: string; onClose: (saved: 
                 {it.unitLabel}
               </label>
             ))}</div>
+            <QuoteTotal groups={[{ serviceId: svc, lines }]} label="سعر البنود الجديدة اليوم" />
           </Field>
         )}
         <div className="actions"><button className="btn primary" disabled={busy || !svc || lines.length === 0}>إضافة</button></div>
@@ -145,8 +153,6 @@ function AddLines({ bookingId, onClose }: { bookingId: string; onClose: (saved: 
 function NewBooking({ onClose, onDone, lead }: { onClose: () => void; onDone: (id: string) => void; lead?: Lead }) {
   const kinds = useLoad(() => api<Opt[]>('/settings/lists/booking_kinds'), [])
   const svcs = useLoad(() => api<Svc[]>('/services'), [])
-  const [cq, setCq] = useState(lead?.phone ?? '')
-  const found = useLoad(() => (cq.trim().length >= 2 ? api<{ list: Customer[] }>('/customers?q=' + encodeURIComponent(cq)) : Promise.resolve({ list: [] as Customer[] })), [cq])
   const [cust, setCust] = useState<Customer | null>(lead?.customerId ? { id: lead.customerId, code: '', name: lead.customerName ?? '', phone: lead.phone } : null)
   const [kind, setKind] = useState('')
   const [urgent, setUrgent] = useState(false)
@@ -190,12 +196,7 @@ function NewBooking({ onClose, onDone, lead }: { onClose: () => void; onDone: (i
             <OpenBookingsWarning customerId={cust.id} />
           </>
         ) : (
-          <Field label="الزبون" hint="بحث بالاسم أو الهاتف أو الكود — الزبون الجديد ينضاف من صفحة الزبائن">
-            <input className="input" value={cq} onChange={(e) => setCq(e.target.value)} autoFocus />
-            <div className="stack">{found.data?.list.slice(0, 8).map((c) => (
-              <button type="button" key={c.id} className="btn ghost sm" style={{ justifyContent: 'flex-start' }} onClick={() => setCust(c)}>{c.code} — {c.name} <span dir="ltr">{c.phone}</span></button>
-            ))}</div>
-          </Field>
+          <CustomerPick via="/bookings/customers" initial={lead?.phone} onPick={setCust} />
         )}
         <div className="grid2">
           <Field label="نوع الحجز" hint={kinds.data?.length === 0 ? 'القائمة فاضية — تنضاف من «القوائم المرجعية»' : undefined}>
@@ -218,6 +219,7 @@ function NewBooking({ onClose, onDone, lead }: { onClose: () => void; onDone: (i
               ))}</div>
             </div>
           ))}</div>
+          <QuoteTotal groups={chosen.map((x) => ({ serviceId: x.s.id, lines: x.lines }))} />
         </Field>
         {needDevices && (
           <div className="grid2">

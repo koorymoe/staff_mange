@@ -132,6 +132,13 @@ func TestFinance(t *testing.T) {
 		t.Errorf("TestRule_1_4_MonitorSeesAllWithLeader: %v", box)
 	}
 	e.Expect(acc1Tok, 404, "GET", "/api/v1/finance/monitor", nil, "الصندوق للمراقبة")
+	// مراجعة الهجوم L39: «فتح» بالصندوق — المراقبة تقرا الحجز المبلّغ بس (بلا finance.audit)، والمطابق 404
+	if d := e.Must(monTok, 200, "GET", "/api/v1/finance/monitor/"+b1, nil); d["verdict"] != "mismatch" || len(d["lines"].([]any)) == 0 {
+		t.Errorf("TestFix_L39_MonitorOpensFlagged: %v", d)
+	}
+	e.Expect(monTok, 404, "GET", "/api/v1/finance/monitor/"+b2, nil, "TestFix_L39_MonitorOnlyFlagged (مطابق)")
+	e.Expect(monTok, 404, "GET", "/api/v1/finance/audits/"+b1, nil, "المراقبة ما تدقق")
+	e.Expect(acc1Tok, 404, "GET", "/api/v1/finance/monitor/"+b1, nil, "المحاسب مو مراقبة")
 	// ١.٤ «المحاسب يشوف تقارير العمل حتى يطابق»: تقرير الليدر من شاشة التدقيق — للحجز اللي بالتدقيق بس
 	if _, err := e.DB.Exec(`INSERT INTO booking_reports (booking_id, round, outcome, problems, site_cleaned, customer_informed, by_id) VALUES ($1, 1, 'complete', 'الزبون دفع ناقص', true, true, $2)`, b1, leader); err != nil {
 		t.Fatal(err)

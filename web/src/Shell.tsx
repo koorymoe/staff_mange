@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSession } from './lib/session'
 import { adminGroups, pagesFor, SECTIONS } from './lib/pages'
@@ -24,8 +24,16 @@ export default function Shell() {
   const has = (p: string) => pages.some((x) => x.path === p)
   const work = WORK.map((p) => pages.find((x) => x.path === p)).find(Boolean)
   const toggle = () => { setOpen((o) => !o); setClosedAt(loc.pathname) }
+  // مراجعة الهجوم L51: Escape يسد القائمة بالموبايل
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
   return (
     <div className="shell">
+      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>تخطى للمحتوى</a>
       <nav className={'sidebar' + (open ? ' open' : '')} aria-label="القائمة">
         <div className="brand"><span className="logo">🏢</span> نظام الأماني</div>
         <NavLink to="/" end>🏠 الرئيسية</NavLink>
@@ -60,7 +68,7 @@ export default function Shell() {
             <RadialMenu />
           </div>
         </header>
-        <main className="content" ref={main}><Outlet /></main>
+        <main className="content" id="main" tabIndex={-1} ref={main}><Outlet /></main>
       </div>
       {/* موبايل: أهم ٤ وجهات تحت الإبهام — والباقي بـ«القائمة» */}
       <nav className="bottomnav" aria-label="التنقل السريع">

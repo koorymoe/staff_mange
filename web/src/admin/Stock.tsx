@@ -22,6 +22,8 @@ const num = (n: number) => n.toLocaleString('ar-IQ-u-nu-latn')
 export default function Stock() {
   const s = useSession()
   const manage = s.can('stock.products')
+  // مراجعة الهجوم C10: «حركة» (POST /stock/moves) لحامل stock.move بس — الشوف وحده قراءة
+  const canMove = s.can('stock.move')
   const [q, setQ] = useState(() => new URLSearchParams(location.search).get('q') ?? '')
   const [tab, setTab] = useState<'balance' | 'moves' | 'locations'>('balance')
   const prods = useLoad(() => api<{ list: Product[] }>('/stock/products?all=' + (manage ? '1' : '0') + '&q=' + encodeURIComponent(q)), [q])
@@ -71,7 +73,7 @@ export default function Stock() {
                   {liveLocs.map((l) => <td key={l.id}>{num(p.byLocation?.[l.id] ?? 0)}</td>)}
                   <td>{p.minQty ? num(p.minQty) : '—'}</td>
                   <td><div className="row">
-                    <button className="btn sm primary" onClick={() => setMoving(p)}>حركة</button>
+                    {canMove && <button className="btn sm primary" onClick={() => setMoving(p)}>حركة</button>}
                     <button className="btn sm ghost" onClick={() => { setHistory(p.id); setTab('moves') }}>السجل</button>
                     {manage && <button className="btn sm ghost" onClick={() => setEditing(p)}>تعديل</button>}
                     {manage && <button className={'btn sm' + (p.active ? ' danger' : '')} onClick={active('products', p.id, p.nameAr, !p.active)}>{p.active ? 'إيقاف' : 'إرجاع'}</button>}
@@ -86,7 +88,7 @@ export default function Stock() {
       {tab === 'moves' && <Moves product={history} products={prods.data?.list ?? []} onPick={setHistory} />}
       {tab === 'locations' && locs.data && <Locations list={locs.data.list} manage={manage} run={run} active={active} />}
 
-      {moving && <MoveForm p={moving} locs={liveLocs} onClose={() => setMoving(null)} onSave={(b) => run(post('/stock/moves', b), 'انسجلت الحركة', () => setMoving(null))} />}
+      {moving && canMove && <MoveForm p={moving} locs={liveLocs} onClose={() => setMoving(null)} onSave={(b) => run(post('/stock/moves', b), 'انسجلت الحركة', () => setMoving(null))} />}
       {editing && <ProductForm p={editing === 'new' ? null : editing} onClose={() => setEditing(null)} run={run} />}
     </>
   )

@@ -298,4 +298,17 @@ func TestAttackReview(t *testing.T) {
 	if len(got["duplicate_invoice"]) != 1 || strings.Count(got["duplicate_invoice"][0], "BK-") != 2 {
 		t.Errorf("TestFix_C44_ChecksBothSources (inv-55 معتمد ويا INV/55 بالورق): %v", got["duplicate_invoice"])
 	}
+
+	// مراجعة الهجوم L39: محد ماسك finance.monitor ← بلاغ «غير مطابق» يوصل المالك، ويفتحه من الصندوق (قراءة)
+	bf := booking("done", "")
+	audit(accTok, bf, 200, map[string]any{"verdict": "price_error", "received": 80000, "note": "السعر غلط بالبند"}, "خطأ بالسعر")
+	var link string
+	e.DB.QueryRow(`SELECT link FROM notifications WHERE account_id = $1 AND title LIKE 'تدقيق %خطأ%'`, owner).Scan(&link)
+	if link != "/admin/finance-monitor" {
+		t.Errorf("TestFix_L39_FlagReachesOwner: %q", link)
+	}
+	if d := e.Must(O, 200, "GET", "/api/v1/finance/monitor/"+bf, nil); d["verdict"] != "price_error" {
+		t.Errorf("TestFix_L39_MonitorOpens: %v", d)
+	}
+	e.Must(O, 200, "GET", "/api/v1/finance/monitor/"+bf+"/field", nil)
 }

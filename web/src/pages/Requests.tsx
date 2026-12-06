@@ -74,7 +74,7 @@ export function RequestsInbox() {
   const d = useLoad(() => api<{ list: Req[] }>('/requests'), [])
   const [open, setOpen] = useState(true)
   const handle = async (r: Req, status: 'done' | 'rejected') => {
-    const reply = await askInput(status === 'done' ? 'انعمل — ' + r.title : 'رفض — ' + r.title, status === 'done' ? 'ردّك للموظف (اختياري — اكتب «-» إذا ماكو)' : 'سبب الرفض (يوصل للموظف)', status === 'done' ? 1 : 3)
+    const reply = await askInput(status === 'done' ? 'انعمل — ' + r.title : 'رفض — ' + r.title, status === 'done' ? 'ردّك للموظف (اختياري — تگدر تتركه فاضي)' : 'سبب الرفض (يوصل للموظف)', status === 'done' ? 0 : 3)
     if (reply == null) return
     try {
       await post('/requests/' + r.id + '/handle', { status, reply: reply.trim() === '-' ? '' : reply })

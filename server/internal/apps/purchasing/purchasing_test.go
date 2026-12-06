@@ -86,6 +86,12 @@ func TestPurchasing(t *testing.T) {
 	if l := e.Must(techTok, 200, "GET", "/api/v1/purchasing/suppliers/technician", nil)["list"].([]any); l[0].(map[string]any)["status"] != "active" {
 		t.Errorf("المورد انوافق عليه = فعال: %v", l)
 	}
+	// مراجعة الهجوم C32: تبليغ القرار يودي صاحب مورد التقنيين لصفحته (purchasing.suppliers_tech)، مو موردين الشركة
+	var link string
+	e.DB.QueryRow(`SELECT link FROM notifications WHERE account_id = $1 AND category = 'purchasing' AND title LIKE '%فني حر%'`, tech).Scan(&link)
+	if link != "/admin/tech-suppliers" {
+		t.Errorf("TestFix_C32_TechSupplierLink: %q", link)
+	}
 	s3 := sup(buyerTok, "company", "مورد معلّق") // يبقى معلّق
 	e.Must(buyerTok, 201, "POST", "/api/v1/purchasing/suppliers/company/"+s1+"/contacts", map[string]any{"note": "اتصلت وسألت عن الأسعار"})
 	if l := e.Must(buyerTok, 200, "GET", "/api/v1/purchasing/suppliers/company", nil)["list"].([]any); func() bool {

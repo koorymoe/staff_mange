@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, useDialogKeys } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
+import { CustomerPick, type PickedCustomer } from '../ui/CustomerPick'
+import { QuoteTotal } from '../ui/PriceCalc'
 
 type Summary = {
   id: string; code: string; customer: string; customerId: string; phone: string; owner: string; status: string; version: number; total: number
@@ -20,7 +22,7 @@ type Version = {
 type Detail = Summary & { level: number; versions: Version[]; events: { kind: string; from: string | null; to: string | null; version: number | null; reason: string | null; by: string | null; at: string }[] }
 type Print = Version & { company: string; code: string; customer: string; contact: string | null; phone: string; address: string; owner: string }
 type Svc = { id: string; nameAr: string; items: { code: string; nameAr: string; unitLabel: string | null; current: unknown }[] }
-type Customer = { id: string; code: string; name: string; phone: string }
+type Customer = PickedCustomer
 type Opt = { id: string; nameAr: string }
 
 // قواعد العروض ٣.١: حالة وحدة
@@ -78,8 +80,6 @@ function Editor({ init, onClose, onDone }: { init: { id?: string; customer?: Cus
   const svcs = useLoad(() => api<Svc[]>('/services'), [])
   const prods = useLoad(() => api<{ list: Product[] }>('/stock/catalog'), [])
   const terms = useLoad(() => api<{ id: string; name: string; body: string; isDefault: boolean }[]>('/quotations/terms'), [])
-  const [cq, setCq] = useState('')
-  const found = useLoad(() => (cq.trim().length >= 2 ? api<{ list: Customer[] }>('/customers?q=' + encodeURIComponent(cq)) : Promise.resolve({ list: [] as Customer[] })), [cq])
   const [cust, setCust] = useState<Customer | null>(init.customer ?? null)
   const [lines, setLines] = useState<LineIn[]>(() => init.v?.lines.map((l) => ({
     kind: l.kind as LineIn['kind'], serviceId: l.serviceId ?? undefined, item: l.item ?? undefined, productId: l.productId ?? undefined, qty: l.qty, description: l.description, unitLabel: l.unitLabel ?? '', unitPrice: l.unitPrice,
@@ -117,12 +117,7 @@ function Editor({ init, onClose, onDone }: { init: { id?: string; customer?: Cus
         {!init.id && (cust ? (
           <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button></div>
         ) : (
-          <Field label="الزبون" hint="بحث بالاسم أو الهاتف أو الكود — الجديد ينضاف من «الزبائن»">
-            <input className="input" value={cq} onChange={(e) => setCq(e.target.value)} autoFocus />
-            <div className="stack">{found.data?.list.slice(0, 8).map((c) => (
-              <button type="button" key={c.id} className="btn ghost sm" style={{ justifyContent: 'flex-start' }} onClick={() => setCust(c)}>{c.code} — {c.name} <span dir="ltr">{c.phone}</span></button>
-            ))}</div>
-          </Field>
+          <CustomerPick via="/quotations/customers" onPick={setCust} />
         ))}
         <b>البنود</b>
         {lines.map((l, i) => (
@@ -161,6 +156,8 @@ function Editor({ init, onClose, onDone }: { init: { id?: string; customer?: Cus
             <button type="button" className="btn ghost sm" aria-label="شيل البند" onClick={() => setLines(lines.filter((_, j) => j !== i))}>✕</button>
           </div>
         ))}
+        <QuoteTotal label="المجموع قبل الخصم (بأسعار اليوم)" groups={lines.filter((l) => l.kind === 'service').map((l) => ({ serviceId: l.serviceId ?? '', lines: [{ item: l.item ?? '', qty: l.qty }] }))}
+          extra={lines.filter((l) => l.kind !== 'service').reduce((t, l) => t + Math.round((l.unitPrice ?? 0) * l.qty), 0)} />
         <div className="row">
           <button type="button" className="btn sm" onClick={() => setLines([...lines, { kind: 'service', qty: 1 }])}>+ خدمة</button>
           <button type="button" className="btn sm" onClick={() => setLines([...lines, { kind: 'product', qty: 1, unitPrice: 0, description: '' }])}>+ منتج</button>
@@ -310,9 +307,11 @@ function ToBooking({ id, v, onDone }: { id: string; v?: Version; onDone: () => v
 // ٥.٢ المطبوع الرسمي — النسخة المُصدَرة بس. «طباعة» تفتح طباعة المتصفح (حفظ كـPDF).
 function PrintView({ id, n, onClose }: { id: string; n: number; onClose: () => void }) {
   const p = useLoad(() => api<Print>('/quotations/' + id + '/print/' + n), [id, n])
+  const ref = useRef<HTMLDivElement>(null)
+  const onKey = useDialogKeys(ref, onClose)
   return (
     <div className="overlay print-host" onClick={onClose}>
-      <div className="modal" style={{ maxWidth: 820, width: '100%' }} onClick={(e) => e.stopPropagation()}>
+      <div ref={ref} className="modal" role="dialog" aria-modal aria-label="طباعة العرض" tabIndex={-1} onKeyDown={onKey} style={{ maxWidth: 820, width: '100%' }} onClick={(e) => e.stopPropagation()}>
         <div className="row no-print"><button className="btn primary" onClick={() => window.print()}>🖨️ طباعة / PDF</button><button className="btn" onClick={onClose}>إغلاق</button></div>
         <ErrorBox error={p.error} />
         {!p.data ? <Loading /> : (

@@ -3,7 +3,7 @@ import { api, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Loading, PageHead, fmtDateTime } from '../ui/kit'
-import { askInput } from '../ui/dialogs'
+import { askOptionalNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from '../pages/MyPurchasing'
 import { MonthNav } from '../ui/attendance'
@@ -27,10 +27,9 @@ export default function PurchaseMonitor() {
   const a = useLoad(() => api<{ list: PAlert[] }>('/purchasing/alerts?month=' + month + (open ? '&open=1' : '')), [month, open])
   const st = useLoad(() => api<{ list: Standard[] }>('/purchasing/standards'), [])
   const setStd = async (x: Standard) => {
-    const v = await askInput('السعر الستاندرد — ' + x.product, 'السعر اليدوي (فاضي = يرجع للمحسوب: أرخص سعر آخر 90 يوم)', 0)
+    const v = await askOptionalNumber('السعر الستاندرد — ' + x.product, 'السعر اليدوي (فاضي = يرجع للمحسوب: أرخص سعر آخر 90 يوم)', { min: 0 })
     if (v === null) return
-    const price = v.trim() === '' ? null : Number(v)
-    if (price !== null && (!Number.isInteger(price) || price < 0)) return toast('اكتب رقم صحيح', true)
+    const price = v === '' ? null : v
     try {
       await put('/purchasing/standards/' + x.productId, { price })
       toast('انحفظ')

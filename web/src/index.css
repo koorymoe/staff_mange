@@ -265,6 +265,32 @@ table.table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .radial .item:hover .dot, .radial .item:focus-visible .dot { background: var(--primary); color: var(--primary-text); }
 .radial .item span:last-child { text-shadow: 0 1px 3px rgb(0 0 0 / 70%); }
 @keyframes pop { from { opacity: 0; scale: .6; } }
+/* مراجعة الهجوم C35: الخيارات الهواية — مربعات بلوحة، كلها تبين وتنضغط (حتى بالموبايل) */
+.radial-sheet { position: fixed; z-index: 46; top: 64px; inset-inline-end: 12px; width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-lg); padding: 12px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; animation: rise .18s ease-out; }
+.radial-sheet .sheet-head { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 2px 4px 8px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.radial-sheet .sheet-head b { flex: 1; }
+.radial-sheet .sheet-head .avatar { cursor: default; flex: none; }
+.radial-sheet .item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; min-height: 76px; background: none; border: 1px solid transparent; border-radius: 14px;
+  color: inherit; font: inherit; font-size: .8rem; line-height: 1.3; text-align: center; cursor: pointer; }
+.radial-sheet .item:hover, .radial-sheet .item:focus-visible { background: var(--surface-2); border-color: var(--border); }
+/* بالموبايل اللوحة تخلص فوگ الشريط التحتاني (الشريط فوگ طبقة الرأس) */
+@media (max-width: 860px) { .radial-sheet { top: 60px; max-height: calc(100dvh - 60px - 92px - env(safe-area-inset-bottom)); } }
+.radial-sheet .item .dot { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--border); font-size: 1.2rem; }
+
+/* مراجعة الهجوم L59: زر الملف (label.btn وجوّاه input مخفي) يوصله الـTab — الإدخال شفاف فوگ الزر، مو display:none */
+label.btn { position: relative; }
+label.btn > input[type=file][hidden] { display: block; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+label.btn:focus-within { box-shadow: var(--ring); }
+
+/* مراجعة الهجوم L51: «تخطى للمحتوى» يبين وقت التركيز بس */
+.skip-link { position: fixed; top: 8px; inset-inline-start: 8px; z-index: 100; transform: translateY(-200%); background: var(--primary); color: var(--primary-text); padding: 8px 14px; border-radius: 10px; }
+.skip-link:focus { transform: none; }
+/* الحوار والمحتوى ياخذون التركيز برمجياً — بلا حلقة ولا تغيير شكلهم */
+.overlay > .modal:focus-visible { box-shadow: var(--shadow-lg); border-radius: 20px; }
+main.content:focus-visible { box-shadow: none; border-radius: 0; }
+@media (max-width: 600px) { .overlay > .modal:focus-visible { border-radius: 22px 22px 0 0; } }
 
 /* ═══ الهيكل الشجري ═══ */
 .unit { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-sm); }

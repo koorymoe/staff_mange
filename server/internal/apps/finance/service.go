@@ -105,6 +105,23 @@ func (s *Service) holders(ctx context.Context, tx *sql.Tx, act core.Action) ([]s
 	return out, rows.Err()
 }
 
+func (s *Service) owners(ctx context.Context, tx *sql.Tx) ([]string, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT id FROM accounts WHERE kind = 'staff' AND active AND is_owner`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var v string
+		if err := rows.Scan(&v); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
 func notifyAll(ctx context.Context, tx *sql.Tx, to []string, title, link, key string) error {
 	for _, a := range to {
 		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: a, Category: "finance", Title: title, Link: link, EventKey: key}); err != nil {
@@ -322,6 +339,12 @@ func (s *Service) Audit(ctx context.Context, by core.Actor, booking string, in A
 			if err != nil {
 				return err
 			}
+			// مراجعة الهجوم L39: محد ماسك المراقبة = البلاغ للمالك، ما يضيع
+			if len(to) == 0 {
+				if to, err = s.owners(ctx, tx); err != nil {
+					return err
+				}
+			}
 			if err := notifyAll(ctx, tx, to, fmt.Sprintf("تدقيق %s: %s — %s", code, VerdictAr[in.Verdict], in.Note), "/admin/finance-monitor", fmt.Sprintf("fin-flag:%s:%d", booking, ver)); err != nil {
 				return err
 			}
@@ -520,6 +543,18 @@ func (s *Service) FieldPhoto(ctx context.Context, booking, file string) error {
 		return err
 	}
 	return bookings.PhotoIn(ctx, s.DB, booking, file)
+}
+
+// Flagged مراجعة الهجوم L39: «فتح» بصندوق البلاغات — المراقبة تقرا الحجز المبلّغ (غير مطابق/خطأ سعر) بس، قراءة.
+func (s *Service) Flagged(ctx context.Context, booking string) error {
+	var ok bool
+	if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM booking_audits WHERE booking_id::text = $1 AND verdict <> 'match')`, booking).Scan(&ok); err != nil {
+		return err
+	}
+	if !ok {
+		return httpx.NotFound{Msg: "الحجز مو بالبلاغات"}
+	}
+	return nil
 }
 
 func (s *Service) auditable(ctx context.Context, booking string) error {
