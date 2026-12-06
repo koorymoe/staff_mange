@@ -5,7 +5,9 @@
 //      السيرفر واگف (5xx)، ضغط (429)… = يبقى ويرتفع بعدين.
 // C13 — المراحل والصور والتقرير بطابور واحد بترتيب الضغط (الصور والتقرير قبل «إنجاز» اللي بعدهن).
 // C31 — كل حركة باسم حسابها: ترتفع بس بجلسة صاحبها، والخروج يوقف الرفع (تبقى لصاحبها لحد ما يرجع يدخل).
-import { ApiError, post, upload } from '../lib/api'
+//      والكوكي مشترك بين التبويبات: قبل الرفع نتأكد منو صاحب الجلسة هسه (/me)، والطلب يحمل ?as= (السيرفر يرجع 412 إذا غيره)،
+//      والرفض النهائي ما يمسح الحركة إلا إذا الجلسة بعدها لصاحبها.
+import { ApiError, SESSION_EXPIRED, api, post, upload } from '../lib/api'
 import { STAGE_AR } from './bookingField'
 
 type Base = { seq: number; account: string; booking: string }
@@ -92,16 +94,31 @@ const what = (it: Item) => (it.kind === 'stage' ? '«' + (STAGE_AR[it.body.stage
 
 class Gone extends ApiError {} // ملف الصورة انمسح من الجهاز — ما ينرفع أبد
 
+// owner الجلسة (الكوكي) هسه لهالحساب؟ إذا لحساب ثاني (دخل غيره بتبويب ثاني) هالتبويب يرجع لشاشة الدخول.
+async function owner(account: string): Promise<boolean> {
+  let id: string
+  try {
+    id = (await api<{ id: string }>('/me')).id
+  } catch {
+    return false // ماكو نت أو الجلسة خلصت — نحاول بعدين
+  }
+  if (id === account) return true
+  window.dispatchEvent(new Event(SESSION_EXPIRED))
+  return false
+}
+const otherAccount = (e: unknown) => e instanceof ApiError && e.status === 412
+
 async function send(it: Item) {
   const base = '/me/bookings/' + it.booking
-  if (it.kind === 'stage') return post(base + '/stages', it.body)
-  if (it.kind === 'report') return post(base + '/report', it.body)
+  const as = '?as=' + encodeURIComponent(it.account) // السيرفر ما يكتبها باسم غير صاحبها
+  if (it.kind === 'stage') return post(base + '/stages' + as, it.body)
+  if (it.kind === 'report') return post(base + '/report' + as, it.body)
   const row = await photoStore<{ blob: Blob } | undefined>('readonly', (s) => s.get(it.blob) as IDBRequest<{ blob: Blob } | undefined>)
   if (!row) throw new Gone(400, 'ملف الصورة انمسح من الجهاز')
   const fd = new FormData()
   fd.append('photo', row.blob, it.name)
   fd.append('takenAt', it.takenAt)
-  return upload(base + '/photos', fd)
+  return upload(base + '/photos' + as, fd)
 }
 
 function drop(it: Item) {
@@ -118,6 +135,8 @@ export type FlushResult = { errors: string[]; sent: number }
 
 // drain يرفع حركات الحساب وحدة وحدة بالترتيب. يرجع false إذا وگف (ماكو نت، جلسة، سيرفر، خروج).
 async function drain(account: string, mine: number, r: FlushResult): Promise<boolean> {
+  if (!queued(account).length) return true
+  if (!(await owner(account))) return false
   for (;;) {
     if (epoch !== mine) return false
     const it = queued(account)[0]
@@ -126,7 +145,13 @@ async function drain(account: string, mine: number, r: FlushResult): Promise<boo
       await send(it)
       r.sent++
     } catch (e) {
+      if (otherAccount(e)) {
+        await owner(account) // الجلسة صارت لغيره — هالتبويب يرجع لشاشة الدخول
+        return false
+      }
       if (!refused(e)) return false // تبقى — ترتفع بالمحاولة الجاية
+      // 404 ممكن من جلسة غيره (ما عنده الفعل) — ما نمسح إلا إذا الجلسة بعدها لصاحبها
+      if (epoch !== mine || !(await owner(account))) return false
       r.errors.push(what(it) + ' ما انقبلت: ' + (e as Error).message)
     }
     drop(it)

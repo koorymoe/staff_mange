@@ -162,18 +162,30 @@ func Mount(rt *core.Router, s *Service) {
 		s.Files.Serve(w, r, r.PathValue("file"), "bookings")
 	})
 	rt.Handle("POST /api/v1/me/bookings/{id}/stages", ActField, func(w http.ResponseWriter, r *http.Request) {
+		if OtherAccount(r.URL.Query().Get("as"), actor(r)) { // C31
+			httpx.Error(w, http.StatusPreconditionFailed, OtherAccountMsg)
+			return
+		}
 		var in StageIn
 		if decode(w, r, &in) {
 			reply(w, s.Stage(r.Context(), actor(r), r.PathValue("id"), in), 200, ok)
 		}
 	})
 	rt.Handle("POST /api/v1/me/bookings/{id}/report", ActField, func(w http.ResponseWriter, r *http.Request) {
+		if OtherAccount(r.URL.Query().Get("as"), actor(r)) { // C31
+			httpx.Error(w, http.StatusPreconditionFailed, OtherAccountMsg)
+			return
+		}
 		var in ReportIn
 		if decode(w, r, &in) {
 			reply(w, s.Report(r.Context(), actor(r), r.PathValue("id"), in), 200, ok)
 		}
 	})
 	rt.Handle("POST /api/v1/me/bookings/{id}/photos", ActField, func(w http.ResponseWriter, r *http.Request) {
+		if OtherAccount(r.URL.Query().Get("as"), actor(r)) { // C31
+			httpx.Error(w, http.StatusPreconditionFailed, OtherAccountMsg)
+			return
+		}
 		r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
 		f, hdr, err := r.FormFile("photo")
 		if err != nil {

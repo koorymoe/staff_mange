@@ -27,6 +27,12 @@ var Stages = []string{"received", "materials", "departed", "arrived", "started",
 var StageAr = map[string]string{"received": "استلام", "materials": "المواد", "departed": "انطلاق", "arrived": "وصول", "started": "بدء", "finished": "إنجاز"}
 var OriginAr = map[string]string{"company": "من الشركة", "previous": "من حجز سابق", "outside": "من خارج"}
 
+// OtherAccount (مراجعة الهجوم C31): حركة طابور الجهاز تجي باسم صاحبها (?as=رقم حسابه). إذا الجلسة هسه لحساب ثاني
+// (طلع ودخل غيره بتبويب ثاني) ما تنكتب باسم الغلط ولا تنرفض رفض نهائي — 412 والحركة تبقى لصاحبها.
+func OtherAccount(as string, by core.Actor) bool { return as != "" && as != by.ID }
+
+const OtherAccountMsg = "الجلسة هسه لحساب ثاني — الحركة تبقى بالجهاز لصاحبها"
+
 // lead (٨.٢) يقفل الحجز ويتأكد إن اللي ينادي هو الليدر الفعال. غيره = «مو موجود».
 // المرحّل للمشاريع ما ينشغل من هنا (مراجعة الهجوم C5).
 func lead(ctx context.Context, tx *sql.Tx, id, account string) (status, code string, round int, err error) {
