@@ -17,7 +17,7 @@
 | [announcements](#announcements) | الإعلانات: الإدارة تنشر للكل أو لوحدة بانتهاء، والمهم يحتاج «قريت» وتشوف منو قرا | `server/internal/apps/announcements/` | 2 | 2 | 1 |
 | [attendance](#attendance) | الدوام: الجداول، العطل الرسمية، الحضور، وحساب اليوم والشهر | `server/internal/apps/attendance/` | 5 | 6 | 3 |
 | [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 1 | 1 |
-| [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 4 | 3 | 5 |
+| [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 5 | 3 | 5 |
 | [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 11 | 9 | 4 |
 | [contracts](#contracts) | عقود الصيانة الدورية | `server/internal/apps/contracts/` | 2 | 2 | 1 |
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
@@ -124,7 +124,7 @@
 
 ## authz
 - **المجلد:** `server/internal/apps/authz/` — القواعد بـ`README.md`
-- **الجداول:** `authz_roles` · `authz_role_permissions` · `authz_position_roles` · `authz_role_grants`
+- **الجداول:** `authz_roles` · `authz_role_permissions` · `authz_position_roles` · `authz_role_grants` · `authz_action_rules`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|

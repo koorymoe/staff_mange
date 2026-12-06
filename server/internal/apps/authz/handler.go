@@ -1,6 +1,7 @@
 package authz
 
 import (
+	"context"
 	"net/http"
 
 	"alamani/internal/core"
@@ -10,6 +11,12 @@ import (
 type handler struct{ svc *Service }
 
 func Mount(rt *core.Router, svc *Service) {
+	// قواعد الكتالوج للقاعدة (C23/C39): استعلامات «منو ماسك الفعل» تطابق المحرك
+	if svc.DB != nil {
+		if err := svc.Engine.SyncRules(context.Background()); err != nil {
+			panic("authz: كتابة قواعد الأفعال: " + err.Error())
+		}
+	}
 	h := handler{svc}
 	rt.Handle("GET /api/v1/me/capabilities", ActMine, h.mine)
 	rt.Handle("GET /api/v1/authz/actions", ActInspect, h.actions)

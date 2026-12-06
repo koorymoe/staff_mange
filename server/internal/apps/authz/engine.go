@@ -3,6 +3,7 @@ package authz
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"log"
 	"net/http"
 	"sort"
@@ -66,6 +67,30 @@ func Usable(d core.ActionDef, scope string) bool {
 	return true
 }
 
+// SyncRules (مراجعة الهجوم C23/C39) يكتب قواعد الكتالوج بـauthz_action_rules حتى authz_live_grants
+// (اللي تقراه استعلامات المستلمين والمكلّفين بالتطبيقات) يطبق نفس Usable و«بمنحة مباشرة بس».
+func (e *Engine) SyncRules(ctx context.Context) error {
+	type rule struct {
+		A          string `json:"a"`
+		Global     bool   `json:"g"`
+		Wide       bool   `json:"w"`
+		DirectOnly bool   `json:"d"`
+	}
+	var rules []rule
+	for _, d := range core.Catalog() {
+		rules = append(rules, rule{string(d.Code), d.GlobalOnly, CompanyWide(d), d.DirectOnly != ""})
+	}
+	b, err := json.Marshal(rules)
+	if err != nil {
+		return err
+	}
+	_, err = e.DB.ExecContext(ctx, `INSERT INTO authz_action_rules (action, global_only, company_wide, direct_only)
+		SELECT x->>'a', (x->>'g')::boolean, (x->>'w')::boolean, (x->>'d')::boolean FROM jsonb_array_elements($1::jsonb) x
+		ON CONFLICT (action) DO UPDATE SET global_only = EXCLUDED.global_only, company_wide = EXCLUDED.company_wide,
+			direct_only = EXCLUDED.direct_only, synced_at = now()`, string(b))
+	return err
+}
+
 // Grants كل المنح الحية **اللي تشتغل** لحساب (أو لفعل واحد لو code مو فاضي).
 func (e *Engine) Grants(ctx context.Context, accountID string, code core.Action) ([]Grant, error) {
 	all, err := e.liveGrants(ctx, accountID, code)
@@ -80,7 +105,7 @@ func (e *Engine) Grants(ctx context.Context, accountID string, code core.Action)
 
 // liveGrants المنح الحية كلها، حتى اللي نطاقها ما يعطي الفعل (لسبب الرفض بالسجل).
 func (e *Engine) liveGrants(ctx context.Context, accountID string, code core.Action) ([]Grant, error) {
-	q := `SELECT action, scope_type, unit_id, source, position_id, rank, window_from, window_to, window_days FROM authz_live_grants($1, $2)`
+	q := `SELECT action, scope_type, unit_id, source, position_id, rank, window_from, window_to, window_days FROM authz_all_grants($1, $2)`
 	args := []any{accountID, e.today()}
 	if code != "" {
 		q += ` WHERE action = $3`
