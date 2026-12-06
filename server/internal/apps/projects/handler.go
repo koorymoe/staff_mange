@@ -63,7 +63,7 @@ func Mount(rt *core.Router, s *Service) {
 		}
 	})
 	rt.Handle("GET /api/v1/projects/options", ActOwn, func(w http.ResponseWriter, r *http.Request) {
-		v, err := s.Options(r.Context(), r.URL.Query().Get("customer"))
+		v, err := s.Options(r.Context(), actor(r), r.URL.Query().Get("project"))
 		reply(w, err, 200, v)
 	})
 	rt.Handle("GET /api/v1/projects/inbox", ActOwn, func(w http.ResponseWriter, r *http.Request) {

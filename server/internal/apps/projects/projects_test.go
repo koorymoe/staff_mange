@@ -80,7 +80,7 @@ func TestProjects(t *testing.T) {
 		tx.Exec(`SET LOCAL session_replication_role = replica`)
 		n := time.Now().UnixNano() % 10000
 		tx.QueryRow(`INSERT INTO quotations (code, customer_id, owner_id, status, decided_at, created_at) VALUES ($1, $2, $3, $4, CASE WHEN $4 = 'accepted' THEN now() - $5::interval END, now() - $5::interval) RETURNING id`,
-			"QT-2026-"+strings.Repeat("0", 4-len(itoa(n)))+itoa(n), customer, e.OwnerActor().ID, status, age.String()).Scan(&q)
+			"QT-2026-"+strings.Repeat("0", 4-len(itoa(n)))+itoa(n), customer, ali, status, age.String()).Scan(&q) // عروض علي (C46)
 		tx.Exec(`INSERT INTO quotation_versions (quotation_id, number, state, subtotal, total, priced_on, valid_until, issued_at, created_by) VALUES ($1, 1, 'issued', $2, $2, current_date, current_date + 15, now(), $3)`, q, total, e.OwnerActor().ID)
 		if err := tx.Commit(); err != nil {
 			t.Fatal(err)

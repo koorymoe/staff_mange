@@ -78,6 +78,13 @@ func (s *Service) SetSettings(ctx context.Context, by core.Actor, in Settings) e
 		if !ok {
 			return uerr{Msg: "وحدة الجودة لازم فعالة بالهيكل الفعال"}
 		}
+		// C48: وحدة ما بيها أحد يگدر يشوف ويعالج = الشكاوى تروح لناس ما يفتحوها
+		if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (`+handlersSQL+` AND `+canOpen("e.account_id", "$1", true)+`)`, clock.Day(s.now()), *in.UnitID).Scan(&ok); err != nil {
+			return err
+		}
+		if !ok {
+			return uerr{Msg: "هالوحدة ماكو بيها أحد عنده صلاحية شوف ومعالجة الشكاوى — انطي الأدوار أول"}
+		}
 	} else {
 		in.UnitID = nil
 	}
@@ -104,15 +111,31 @@ func (s *Service) unit(ctx context.Context, x q) (string, error) {
 	return u.String, err
 }
 
-// pickAssignee (٥.٣) أقل واحد شكاوى مفتوحة من الماسكين كرسي بوحدة الجودة اليوم.
+// canOpen شرط SQL: الحساب acc يفتح صفحة الشكاوى (الشوف) — والمعالجة إذا handle. المالك كل الصلاحيات.
+// مراجعة الهجوم C4/C48: الكرسي بوحدة الجودة وحده ما يكفي — التكليف والتبليغ للي يگدر يفتح الرابط ويشتغل.
+func canOpen(acc, day string, handle bool) string {
+	has := func(a core.Action) string {
+		return `EXISTS (SELECT 1 FROM authz_live_grants(` + acc + `, ` + day + `) g WHERE g.action = '` + string(a) + `')`
+	}
+	c := has(ActView)
+	if handle {
+		c += ` AND ` + has(ActHandle)
+	}
+	return `(EXISTS (SELECT 1 FROM accounts oa WHERE oa.id = ` + acc + ` AND oa.active AND oa.is_owner) OR (` + c + `))`
+}
+
+// handlers (٥.٣) الماسكين كرسي بوحدة الجودة اليوم ويگدرون يشوفون ويعالجون — منهم التكليف التلقائي واليدوي.
+const handlersSQL = `SELECT e.account_id FROM org_effective_assignments($1) e JOIN accounts a ON a.id = e.account_id AND a.active AND a.kind = 'staff'
+	WHERE e.unit_id::text = $2`
+
+// pickAssignee (٥.٣) أقل واحد شكاوى مفتوحة من الماسكين كرسي بوحدة الجودة اليوم (ويگدر يعالج).
 func (s *Service) pickAssignee(ctx context.Context, x q) (string, error) {
 	unit, err := s.unit(ctx, x)
 	if err != nil || unit == "" {
 		return "", err
 	}
 	var id string
-	err = x.QueryRowContext(ctx, `SELECT e.account_id FROM org_effective_assignments($1) e
-		WHERE e.unit_id = $2
+	err = x.QueryRowContext(ctx, handlersSQL+` AND `+canOpen("e.account_id", "$1", true)+`
 		GROUP BY e.account_id
 		ORDER BY (SELECT count(*) FROM complaints c WHERE c.assignee_id = e.account_id AND c.status <> 'closed')
 			+ (SELECT count(*) FROM quality_followups f WHERE f.assignee_id = e.account_id AND f.status = 'pending'), e.account_id LIMIT 1`, clock.Day(s.now()), unit).Scan(&id)
@@ -123,27 +146,40 @@ func (s *Service) pickAssignee(ctx context.Context, x q) (string, error) {
 }
 
 // heads رئيس وحدة الجودة (ماسكين أعلى كرسي بيها اليوم) — للتبليغ بالـVIP والمتأخر.
+// الرابط صفحة الشكاوى/المتابعة: اللي ما يگدر يفتحها ما يتبلّغ، وإذا ماكو أحد يوصل للمالك (C48).
 func (s *Service) heads(ctx context.Context, x q) ([]string, error) {
 	unit, err := s.unit(ctx, x)
-	if err != nil || unit == "" {
-		return nil, err
-	}
-	rows, err := x.QueryContext(ctx, `SELECT e.account_id FROM org_effective_assignments($1) e JOIN org_positions p ON p.id = e.position_id
-		WHERE e.unit_id = $2 AND p.authority_rank = (SELECT max(p2.authority_rank) FROM org_effective_assignments($1) e2 JOIN org_positions p2 ON p2.id = e2.position_id WHERE e2.unit_id = $2)`,
-		clock.Day(s.now()), unit)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	var out []string
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
+	if unit != "" {
+		rows, err := x.QueryContext(ctx, `SELECT e.account_id FROM org_effective_assignments($1) e JOIN org_positions p ON p.id = e.position_id
+			WHERE e.unit_id = $2 AND p.authority_rank = (SELECT max(p2.authority_rank) FROM org_effective_assignments($1) e2 JOIN org_positions p2 ON p2.id = e2.position_id WHERE e2.unit_id = $2)
+			AND `+canOpen("e.account_id", "$1", false), clock.Day(s.now()), unit)
+		if err != nil {
 			return nil, err
 		}
-		out = append(out, id)
+		defer rows.Close()
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				return nil, err
+			}
+			out = append(out, id)
+		}
+		if err := rows.Err(); err != nil {
+			return nil, err
+		}
 	}
-	return out, rows.Err()
+	if len(out) == 0 {
+		o, err := ownerID(ctx, x)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, o)
+	}
+	return out, nil
 }
 
 func ownerID(ctx context.Context, x q) (string, error) {
@@ -182,6 +218,21 @@ func event(ctx context.Context, x q, id, ev, actor, note string) error {
 	}
 	_, err := x.ExecContext(ctx, `INSERT INTO complaint_events (complaint_id, event, actor_id, note) VALUES ($1, $2, $3, $4)`, id, ev, nz(actor), nz(note))
 	return err
+}
+
+// causeSQL الموظف اللي يصير «مسبّب» (دليل للتقييم): موظف، مو المالك ولا مدير النظام (مجموعة exempt) — القاعدة الثابتة «ما ينقيّمون» (L42).
+const causeSQL = `SELECT a.id, a.display_name FROM accounts a WHERE a.kind = 'staff' AND NOT a.is_owner
+	AND NOT EXISTS (SELECT 1 FROM eval_members xm WHERE xm.account_id = a.id AND xm.group_code = 'exempt')`
+
+func checkCause(ctx context.Context, x q, id string) error {
+	var ok bool
+	if err := x.QueryRowContext(ctx, `SELECT EXISTS (`+causeSQL+` AND a.id::text = $1)`, id).Scan(&ok); err != nil {
+		return err
+	}
+	if !ok {
+		return uerr{Msg: "الموظف مو موجود"}
+	}
+	return nil
 }
 
 // ═══ التسجيل (٥.١) ═══
@@ -228,12 +279,8 @@ func (s *Service) report(ctx context.Context, tx *sql.Tx, by core.Actor, in Repo
 		}
 	}
 	if in.EmployeeID != "" {
-		var ok bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE id::text = $1 AND kind = 'staff')`, in.EmployeeID).Scan(&ok); err != nil {
+		if err := checkCause(ctx, tx, in.EmployeeID); err != nil {
 			return "", err
-		}
-		if !ok {
-			return "", uerr{Msg: "الموظف مو موجود"}
 		}
 	}
 	st, err := s.Settings(ctx)
@@ -364,7 +411,7 @@ func (s *Service) Act(ctx context.Context, by core.Actor, id string, step Step, 
 		}
 		set, ev = `status = 'in_progress', first_contact_at = now()`, "contacted"
 	case StepNote:
-		set, ev = `updated_at = now()`, "note"
+		set, ev = `status = status`, "note" // C45: updated_at ينضاف تحت — مرتين بنفس الـSET چان يطيّح 500
 	case StepHandled:
 		if r.status != "in_progress" {
 			return bad
@@ -414,12 +461,8 @@ func (s *Service) LinkEmployee(ctx context.Context, by core.Actor, id, employee 
 	}
 	var emp any
 	if employee != "" {
-		var ok bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE id::text = $1 AND kind = 'staff')`, employee).Scan(&ok); err != nil {
+		if err := checkCause(ctx, tx, employee); err != nil {
 			return err
-		}
-		if !ok {
-			return uerr{Msg: "الموظف مو موجود"}
 		}
 		if c, err := cleared(ctx, tx, id, employee); err != nil {
 			return err
@@ -469,16 +512,8 @@ func (s *Service) Reassign(ctx context.Context, by core.Actor, id, to, reason st
 		return err
 	}
 	defer tx.Rollback()
-	unit, err := s.unit(ctx, tx)
-	if err != nil {
+	if err := s.inUnit(ctx, tx, to); err != nil {
 		return err
-	}
-	var inUnit bool
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM org_effective_assignments($1) WHERE account_id::text = $2 AND unit_id::text = $3)`, clock.Day(s.now()), to, unit).Scan(&inUnit); err != nil {
-		return err
-	}
-	if !inUnit {
-		return uerr{Msg: "المكلّف لازم ماسك كرسي بوحدة الجودة"}
 	}
 	var code, old string
 	var oldN sql.NullString
@@ -797,10 +832,12 @@ func (s *Service) FindCustomer(ctx context.Context, text string) ([]Option, erro
 	}
 	// مراجعة 12-04: الهاتف بالضبط بس (جزء من الرقم چان يخلي أي موظف يبني رقم أي زبون رقم رقم)، والاسم/الكود من 3 حروف
 	// مراجعة 12-04 (ثانية): الرقم بأي كتابة (مسافات، +964، أرقام عربية) يتطابق ويا المحفوظ
+	// مراجعة الهجوم L43: «%%%» و«___» چانت تطابق الكل — رموز LIKE تنقرا حرفياً، والكود بالضبط
 	ph := customers.NormalizePhone(text)
+	like := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(text)
 	return s.options(ctx, `SELECT id, code || ' — ' || name || ' (…' || right(phone, 4) || ')' FROM customers
-		WHERE merged_into IS NULL AND active AND (name ILIKE '%' || $1 || '%' OR code ILIKE '%' || $1 || '%' OR ($2 <> '' AND (phone = $2 OR phone2 = $2)))
-		ORDER BY name LIMIT 10`, text, ph)
+		WHERE merged_into IS NULL AND active AND (name ILIKE '%' || $1 || '%' OR upper(code) = upper($3) OR ($2 <> '' AND (phone = $2 OR phone2 = $2)))
+		ORDER BY name LIMIT 10`, like, ph, text)
 }
 
 // FilterOptions لفلاتر صفحة الشكاوى: أنواع المشاكل، والموظفين اللي انربطوا بشكوى فعلاً (مو كل الموظفين).
@@ -818,7 +855,7 @@ func (s *Service) FilterOptions(ctx context.Context) (map[string][]Option, error
 
 // Staff الموظفين الفعالين (لربط الموظف المسبّب).
 func (s *Service) Staff(ctx context.Context) ([]Option, error) {
-	return s.options(ctx, `SELECT id, display_name FROM accounts WHERE kind = 'staff' AND active AND NOT is_owner ORDER BY display_name`)
+	return s.options(ctx, causeSQL+` AND a.active ORDER BY a.display_name`)
 }
 
 // Units الوحدات الفعالة (لاختيار وحدة الجودة).

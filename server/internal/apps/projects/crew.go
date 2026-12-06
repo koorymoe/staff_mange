@@ -183,7 +183,7 @@ func (s *Service) DecideVisit(ctx context.Context, by core.Actor, id string, app
 				}
 			}
 			title = fmt.Sprintf("انوافق على كادر مشروع %s: %s %s", v.code, clock.Format(v.sl.Day), hhmm(v.sl.Start))
-			if err := notifyAll(ctx, tx, crew, fmt.Sprintf("عندك زيارة مشروع %s يوم %s من %s لـ%s", v.code, clock.Format(v.sl.Day), hhmm(v.sl.Start), hhmm(v.sl.End())), "/me/projects", "prj-visit-crew:"+id); err != nil {
+			if err := notifyAll(ctx, tx, crew, fmt.Sprintf("عندك زيارة مشروع %s يوم %s من %s لـ%s", v.code, clock.Format(v.sl.Day), hhmm(v.sl.Start), hhmm(v.sl.End())), link(v.project), "prj-visit-crew:"+id); err != nil {
 				return err
 			}
 		}
@@ -193,7 +193,7 @@ func (s *Service) DecideVisit(ctx context.Context, by core.Actor, id string, app
 		if err := event(ctx, tx, v.project, "visit_"+to, "", clock.Format(v.sl.Day)+" "+hhmm(v.sl.Start), reason, by.ID); err != nil {
 			return err
 		}
-		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: v.requester, Category: "projects", Title: title, Link: "/admin/projects?id=" + v.project}); err != nil {
+		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: v.requester, Category: "projects", Title: title, Link: link(v.project)}); err != nil {
 			return err
 		}
 		return record(ctx, tx, by, ActCrew, v.project, map[string]any{"visit": id, "status": to, "crew": crew}, reason)
@@ -222,6 +222,11 @@ func (s *Service) CloseVisit(ctx context.Context, by core.Actor, id, action, rea
 		if action == "done" {
 			if v.status != "approved" {
 				return uerr{Msg: "«تمت التلبية» للزيارة الموافق عليها بس"}
+			}
+			// C47: قبل موعدها ما تتسكّر «تمت» — چان وقت الكادر ينفك وينحجزون فوگها (٥.١)؛ قبل الموعد = إلغاء بسبب
+			start := time.Date(v.sl.Day.Year(), v.sl.Day.Month(), v.sl.Day.Day(), 0, 0, 0, 0, clock.Baghdad).Add(time.Duration(v.sl.Start) * time.Minute)
+			if s.now().Before(start) {
+				return uerr{Msg: "الزيارة بعد ما بدت (" + clock.Format(v.sl.Day) + " " + hhmm(v.sl.Start) + ") — «تمت التلبية» بعد موعدها"}
 			}
 			to = "done"
 		} else if v.status != "pending" && v.status != "approved" {

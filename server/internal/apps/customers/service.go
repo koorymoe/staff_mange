@@ -555,6 +555,11 @@ func (s *Service) unitOf(ctx context.Context, x q, account string) (string, erro
 	err := x.QueryRowContext(ctx, `SELECT e.unit_id FROM org_effective_assignments($1) e JOIN org_positions p ON p.id = e.position_id
 		WHERE e.account_id = $2 ORDER BY p.authority_rank DESC LIMIT 1`, clock.Day(s.Now()), account).Scan(&u)
 	if errors.Is(err, sql.ErrNoRows) {
+		// L41: المالك بلا كرسي — الطلب من رأس الهيكل الفعال، والمحرك يحسمه بنفس اللحظة (مثل خصم العرض)
+		if e := x.QueryRowContext(ctx, `SELECT u.id FROM org_units u JOIN org_structure_versions v ON v.id = u.version_id AND v.status = 'active'
+			WHERE u.parent_id IS NULL AND EXISTS (SELECT 1 FROM accounts a WHERE a.id = $1 AND a.is_owner AND a.active) LIMIT 1`, account).Scan(&u); e == nil {
+			return u, nil
+		}
 		return "", uerr{Msg: "ما ماسك كرسي بالهيكل — الطلب يمشي بمسار وحدتك"}
 	}
 	return u, err

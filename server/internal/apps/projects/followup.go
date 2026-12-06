@@ -213,7 +213,7 @@ func (s *Service) StallSweep(ctx context.Context) (stalled, missed int, err erro
 		rows.Close()
 		for _, x := range list {
 			// مفتاح التبليغ بآخر حركة: نفس الوقفة ما تتكرر، والوقفة الجديدة بعد حركة تنبّه من جديد
-			if err := s.notifyHeads(ctx, tx, fmt.Sprintf("المشروع %s واكف — بلا حركة من %d يوم أو أكثر", x.code, x.days), "/admin/projects?id="+x.id,
+			if err := s.notifyHeads(ctx, tx, fmt.Sprintf("المشروع %s واكف — بلا حركة من %d يوم أو أكثر", x.code, x.days), link(x.id),
 				fmt.Sprintf("prj-stall:%s:%d", x.id, x.last.Unix()), x.owner); err != nil {
 				return err
 			}
@@ -250,7 +250,7 @@ func (s *Service) StallSweep(ctx context.Context) (stalled, missed int, err erro
 				return err
 			}
 			if to == "missed" {
-				if err := notifyAll(ctx, tx, []string{x.owner, x.setter}, "فاتت مهلة المشروع "+x.code+" بلا حركة", "/admin/projects?id="+x.project, "prj-missed:"+x.id); err != nil {
+				if err := notifyAll(ctx, tx, []string{x.owner, x.setter}, "فاتت مهلة المشروع "+x.code+" بلا حركة", link(x.project), "prj-missed:"+x.id); err != nil {
 					return err
 				}
 				missed++
@@ -288,7 +288,7 @@ func (s *Service) SetDeadline(ctx context.Context, by core.Actor, id, due, note 
 			return err
 		}
 		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: h.owner, Category: "projects", High: true,
-			Title: "⏰ مهلة على المشروع " + h.code + " لحد " + due + ": " + note, Link: "/admin/projects?id=" + h.id}); err != nil {
+			Title: "⏰ مهلة على المشروع " + h.code + " لحد " + due + ": " + note, Link: link(h.id)}); err != nil {
 			return err
 		}
 		return record(ctx, tx, by, ActMonitor, h.id, map[string]any{"deadline": due}, note)
@@ -314,9 +314,8 @@ func (s *Service) Escalate(ctx context.Context, by core.Actor, id, note string) 
 			return err
 		}
 		to := []string{h.owner}
-		rows, err := tx.QueryContext(ctx, `WITH e AS (SELECT e.account_id, p.authority_rank FROM org_effective_assignments($1) e JOIN org_positions p ON p.id = e.position_id
-				JOIN org_units u ON u.id = e.unit_id JOIN org_structure_versions v ON v.id = u.version_id AND v.status = 'active' WHERE u.code = 'eng')
-			SELECT account_id FROM e WHERE authority_rank = (SELECT max(authority_rank) FROM e)
+		// مدير الهندسية يفتح المتصعّد قراءة (readerSQL) — الرابط ما يطلع 404 (C18)
+		rows, err := tx.QueryContext(ctx, engHeadsSQL("$1::date")+`
 			UNION SELECT id FROM accounts WHERE is_owner AND active`, s.today())
 		if err != nil {
 			return err
@@ -330,7 +329,7 @@ func (s *Service) Escalate(ctx context.Context, by core.Actor, id, note string) 
 			to = append(to, v)
 		}
 		rows.Close()
-		if err := notifyAll(ctx, tx, to, "📌 تصعيد على المشروع "+h.code+": "+note, "/admin/projects?id="+h.id, fmt.Sprintf("prj-esc:%d", eid)); err != nil {
+		if err := notifyAll(ctx, tx, to, "📌 تصعيد على المشروع "+h.code+": "+note, link(h.id), fmt.Sprintf("prj-esc:%d", eid)); err != nil {
 			return err
 		}
 		return record(ctx, tx, by, ActMonitor, h.id, map[string]any{"escalation": eid}, note)

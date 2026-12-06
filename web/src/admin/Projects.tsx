@@ -13,7 +13,7 @@ export type Project = {
 }
 type Payment = { id: string; projectId: string; project: string; amount: number; paidOn: string; note: string | null; status: string; recordedBy: string; recordedAt: string; decidedBy: string | null; reason: string | null }
 type Detail = Project & {
-  manage: boolean; notes: string | null; viewers: { id: string; name: string }[]
+  manage: boolean; upload: boolean; notes: string | null; viewers: { id: string; name: string }[]
   photos: { id: string; stage: number; stageAr: string; caption: string | null; by: string; at: string }[]
   reports: { kind: string; kindAr: string; stageAr: string; body: string; by: string; at: string }[]
   payments: Payment[]; changes: { old: number; new: number; reason: string; status: string; at: string }[]
@@ -143,7 +143,8 @@ function NewProject({ from, all, onClose, onDone }: { from: Inbox | null; all: b
 export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onClose: () => void; onChange: () => void; all?: boolean }) {
   const d = useLoad(() => api<Detail>('/me/projects/' + id), [id])
   const p = d.data
-  const opts = useLoad(() => (p?.manage ? api<{ members: Opt[]; staff: Opt[]; quotes: Opt[] }>('/projects/options?customer=' + p.customerId) : Promise.resolve(null)), [p?.manage, p?.customerId])
+  // C46: العروض اللي يشوفها بس (عروضه أو عروض صاحب المشروع) — بالمشروع مو بالزبون
+  const opts = useLoad(() => (p?.manage ? api<{ members: Opt[]; staff: Opt[]; quotes: Opt[] }>('/projects/options?project=' + p.id) : Promise.resolve(null)), [p?.manage, p?.id])
   const [pay, setPay] = useState({ amount: 0, paidOn: today(), note: '' })
   const [rep, setRep] = useState({ kind: 'visit', body: '' })
   const run = async (x: Promise<unknown>, ok: string, after?: () => void) => {
@@ -187,7 +188,7 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
           <div className="row" style={{ flexWrap: 'wrap' }} aria-label="المراحل">
             {STAGES.map((s, i) => <span key={s} className={'badge' + (i + 1 < p.stage ? ' ok' : i + 1 === p.stage ? ' warn' : '')}>{i + 1}. {s}</span>)}
           </div>
-          <div>{p.customer}{p.booking && <> · الحجز <code>{p.booking}</code></>} · صاحبه <b>{p.owner}</b> {p.status !== 'active' && <span className={'badge ' + BADGE[p.status]}>{p.statusAr}{p.reason ? ': ' + p.reason : ''}</span>}</div>
+          <div>{p.customer}{p.booking && <> · الحجز <code>{p.booking}</code></>} · صاحبه <b>{p.owner}</b> {p.status !== 'active' && <span className={'badge ' + BADGE[p.status]}>{p.statusAr}{p.status === 'done' ? (p.unpaidReason ? ' — الباقي: ' + p.unpaidReason : '') : p.reason ? ': ' + p.reason : ''}</span>}</div>
           {p.notes && <div className="hint">{p.notes}</div>}
           {p.manage && live && <div className="row" style={{ flexWrap: 'wrap' }}>
             {p.status === 'active' && <button className="btn primary" onClick={advance}>⮕ {STAGES[p.stage]}</button>}
@@ -253,7 +254,7 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
           <MaterialsBox id={id} value={p.value} />
 
           <h3>الصور والتقارير</h3>
-          {live && <div className="row" style={{ flexWrap: 'wrap' }}>
+          {live && p.upload && <div className="row" style={{ flexWrap: 'wrap' }}>
             <label className="btn sm">📸 صورة ({p.stageAr})<input type="file" accept="image/*" capture="environment" hidden onChange={file('/me/projects/' + id + '/photos', 'photo', 'انرفعت')} /></label>
             <form className="row" onSubmit={(e) => { e.preventDefault(); run(post('/me/projects/' + id + '/reports', rep), 'انحفظ', () => setRep({ ...rep, body: '' })) }}>
               <select className="input" style={{ maxWidth: 140 }} value={rep.kind} onChange={(e) => setRep({ ...rep, kind: e.target.value })} aria-label="نوع التقرير"><option value="visit">تقرير زيارة</option><option value="survey">استمارة كشف</option><option value="note">ملاحظة</option></select>

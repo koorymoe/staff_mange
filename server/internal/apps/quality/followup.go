@@ -220,19 +220,29 @@ func (s *Service) AssignFollowup(ctx context.Context, by core.Actor, id, to, rea
 	return tx.Commit()
 }
 
+// inUnit المكلّف (تبديل الشكوى أو المتابعة) ماسك كرسي بوحدة الجودة ويگدر يشوف ويعالج (C4).
 func (s *Service) inUnit(ctx context.Context, x q, acc string) error {
 	unit, err := s.unit(ctx, x)
 	if err != nil {
 		return err
 	}
 	var ok bool
-	if err := x.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM org_effective_assignments($1) WHERE account_id::text = $2 AND unit_id::text = $3)`, clock.Day(s.now()), acc, unit).Scan(&ok); err != nil {
+	if err := x.QueryRowContext(ctx, `SELECT EXISTS (`+handlersSQL+` AND e.account_id::text = $3 AND `+canOpen("e.account_id", "$1", true)+`)`, clock.Day(s.now()), unit, acc).Scan(&ok); err != nil {
 		return err
 	}
 	if !ok {
-		return uerr{Msg: "المكلّف لازم ماسك كرسي بوحدة الجودة"}
+		return uerr{Msg: "المكلّف لازم ماسك كرسي بوحدة الجودة وعنده صلاحية شوف ومعالجة الشكاوى"}
 	}
 	return nil
+}
+
+// Assignees (L46) اللي يصير ينكلّفون: نفس شرط inUnit — القائمة ما تعرض اختيار ينرفض.
+func (s *Service) Assignees(ctx context.Context) ([]Option, error) {
+	unit, err := s.unit(ctx, s.DB)
+	if err != nil || unit == "" {
+		return []Option{}, err
+	}
+	return s.options(ctx, `SELECT a.id, a.display_name FROM accounts a WHERE a.id IN (`+handlersSQL+` AND `+canOpen("e.account_id", "$1", true)+`) ORDER BY a.display_name`, clock.Day(s.now()), unit)
 }
 
 type FollowupRow struct {

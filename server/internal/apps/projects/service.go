@@ -149,6 +149,34 @@ type head struct {
 	quote                             sql.NullString
 }
 
+// link رابط تبليغ المشروع: «مشاريعي» تفتح أي مشروع يوصله open — فكل من يتبلّغ (وعنده وصول) يفتحه، بلا شرط projects.own (C16/C18).
+func link(project string) string { return "/me/projects?id=" + project }
+
+// viewerSQL (٢.١) «موجّه إله» يشوف ويرفع صور وتقارير: موجّه إله بالاسم، أو كادر زيارة موافق عليها أو تمّت (٥.١ — C16).
+// شرط واحد للفتح (open) وقائمة «مشاريعي».
+func viewerSQL(p, acc string) string {
+	return `(EXISTS (SELECT 1 FROM project_viewers pv WHERE pv.project_id = ` + p + ` AND pv.account_id = ` + acc + ` AND pv.active)
+		OR EXISTS (SELECT 1 FROM project_visit_crew vc JOIN project_visits vv ON vv.id = vc.visit_id
+			WHERE vv.project_id = ` + p + ` AND vc.account_id = ` + acc + ` AND vv.status IN ('approved','done')))`
+}
+
+// engHeadsSQL مدير الهندسية: ماسكين أعلى كرسي بوحدة eng بالهيكل الفعال اليوم (٦.٢ التصعيد · ٤.٢ تعديل العقد).
+func engHeadsSQL(day string) string {
+	return `WITH eh AS (SELECT e.account_id, p.authority_rank FROM org_effective_assignments(` + day + `) e JOIN org_positions p ON p.id = e.position_id
+			JOIN org_units u ON u.id = e.unit_id JOIN org_structure_versions v ON v.id = u.version_id AND v.status = 'active' WHERE u.code = 'eng')
+		SELECT account_id FROM eh WHERE authority_rank = (SELECT max(authority_rank) FROM eh)`
+}
+
+// readerSQL يقرا بس (C18): مدير الهندسية على المشروع اللي انصعّد (٦.٢)، واللي ينتظر قراره تعديل العقد (٤.٢ — كرسيه أو وكيله).
+func readerSQL(p, acc, day string) string {
+	return `((` + acc + ` IN (` + engHeadsSQL(day) + `) AND EXISTS (SELECT 1 FROM project_escalations px WHERE px.project_id = ` + p + `))
+		OR EXISTS (SELECT 1 FROM project_contract_changes cc JOIN workflow_requests w ON w.subject_id = cc.id::text AND w.flow = '` + ContractFlow + `' AND w.status = 'pending'
+			WHERE cc.project_id = ` + p + ` AND cc.status = 'pending' AND w.step_position IN (
+				SELECT position_id FROM org_effective_assignments(` + day + `) WHERE account_id = ` + acc + `
+				UNION SELECT ps.predecessor_id FROM org_effective_assignments(` + day + `) e JOIN org_positions ps ON ps.id = e.position_id
+					WHERE e.account_id = ` + acc + ` AND ps.predecessor_id IS NOT NULL)))`
+}
+
 // open يقفل المشروع ويحدد الوصول: الكل/صاحبه = يدير · موجّه إله = يشوف · غيره = «مو موجود» (٢.٢).
 func (s *Service) open(ctx context.Context, tx *sql.Tx, by core.Actor, id string, need access) (head, access, error) {
 	var h head
@@ -164,16 +192,18 @@ func (s *Service) open(ctx context.Context, tx *sql.Tx, by core.Actor, id string
 	switch lv := s.Level(ctx, by); {
 	case lv == LevelAll, lv == LevelOwn && h.owner == by.ID:
 		acc = manageAccess
+	case h.owner == by.ID:
+		acc = viewAccess
 	default:
-		var ok bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM project_viewers WHERE project_id = $1 AND account_id = $2 AND active)`, h.id, by.ID).Scan(&ok); err != nil {
+		var view, read bool
+		if err := tx.QueryRowContext(ctx, `SELECT `+viewerSQL("$1::uuid", "$2::uuid")+`, `+readerSQL("$1::uuid", "$2::uuid", "$3::date"), h.id, by.ID, s.today()).Scan(&view, &read); err != nil {
 			return h, noAccess, err
 		}
-		if ok || h.owner == by.ID || (s.Auth != nil && s.Auth.Authorize(ctx, by, ActMonitor, nil).Allow) {
+		switch {
+		case view:
+			acc = viewAccess
+		case read, s.Auth != nil && s.Auth.Authorize(ctx, by, ActMonitor, nil).Allow:
 			acc = readAccess // ٦.٢ المراقبة تشوف
-			if ok || h.owner == by.ID {
-				acc = viewAccess
-			}
 		}
 	}
 	if acc < need {
@@ -291,7 +321,7 @@ func (s *Service) create(ctx context.Context, tx *sql.Tx, by core.Actor, in Crea
 		return "", "", err
 	}
 	if owner != by.ID {
-		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: owner, Category: "projects", Title: "انوجّه إلك مشروع " + code + ": " + in.NameAr, Link: "/admin/projects?id=" + id}); err != nil {
+		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: owner, Category: "projects", Title: "انوجّه إلك مشروع " + code + ": " + in.NameAr, Link: link(id)}); err != nil {
 			return "", "", err
 		}
 	}
@@ -479,7 +509,8 @@ func (s *Service) Advance(ctx context.Context, by core.Actor, id, reason string)
 			} else {
 				reason = ""
 			}
-			_, err = tx.ExecContext(ctx, `UPDATE projects SET stage = 8, status = 'done', unpaid_reason = $2, closed_at = now() WHERE id = $1`, h.id, nz(reason))
+			// L44: سبب الحالة الجانبية القديم (الاستئناف/التوقف) ما يبقى على المكتمل — سببه بالسجل
+			_, err = tx.ExecContext(ctx, `UPDATE projects SET stage = 8, status = 'done', reason = NULL, unpaid_reason = $2, closed_at = now() WHERE id = $1`, h.id, nz(reason))
 			if err != nil {
 				return err
 			}
@@ -493,7 +524,7 @@ func (s *Service) Advance(ctx context.Context, by core.Actor, id, reason string)
 			return err
 		}
 		if to == 8 {
-			if err := s.notifyHeads(ctx, tx, "اكتمل المشروع "+h.code, "/admin/projects?id="+h.id, "prj-done:"+h.id); err != nil {
+			if err := s.notifyHeads(ctx, tx, "اكتمل المشروع "+h.code, link(h.id), "prj-done:"+h.id); err != nil {
 				return err
 			}
 		}
@@ -558,7 +589,11 @@ func (s *Service) SetStatus(ctx context.Context, by core.Actor, id, action, reas
 		if to == "rejected" {
 			q = `UPDATE projects SET status = $2, reason = $3, closed_at = now() WHERE id = $1`
 		}
-		if _, err := tx.ExecContext(ctx, q, h.id, to, nz(reason)); err != nil {
+		col := nz(reason)
+		if to == "active" { // L44: «يرجع يمشي» يشيل سبب التوقف (الملاحظة تنكتب بالسجل)
+			col = nil
+		}
+		if _, err := tx.ExecContext(ctx, q, h.id, to, col); err != nil {
 			return err
 		}
 		if to == "rejected" {
@@ -595,7 +630,7 @@ func (s *Service) Assign(ctx context.Context, by core.Actor, id, owner string) e
 		if err := event(ctx, tx, h.id, "owner", h.owner, owner, "", by.ID); err != nil {
 			return err
 		}
-		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: owner, Category: "projects", Title: "انوجّه إلك المشروع " + h.code, Link: "/admin/projects?id=" + h.id}); err != nil {
+		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: owner, Category: "projects", Title: "انوجّه إلك المشروع " + h.code, Link: link(h.id)}); err != nil {
 			return err
 		}
 		return record(ctx, tx, by, ActAll, h.id, map[string]any{"owner": owner}, "")
@@ -621,7 +656,7 @@ func (s *Service) SetViewer(ctx context.Context, by core.Actor, id, account stri
 			return err
 		}
 		if active {
-			if err := notifications.Notify(ctx, tx, notifications.New{AccountID: account, Category: "projects", Title: "انوجّه إلك المشروع " + h.code + " (متابعة)", Link: "/me/projects"}); err != nil {
+			if err := notifications.Notify(ctx, tx, notifications.New{AccountID: account, Category: "projects", Title: "انوجّه إلك المشروع " + h.code + " (متابعة)", Link: link(h.id)}); err != nil {
 				return err
 			}
 		}

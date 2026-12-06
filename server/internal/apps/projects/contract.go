@@ -12,8 +12,10 @@ import (
 
 	"alamani/internal/apps/files"
 	"alamani/internal/apps/notifications"
+	"alamani/internal/apps/quotations"
 	"alamani/internal/apps/workflow"
 	"alamani/internal/core"
+	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"
 )
 
@@ -54,10 +56,11 @@ func (s *Service) LinkQuote(ctx context.Context, by core.Actor, id, quote string
 		if h.signed {
 			return uerr{Msg: "العقد موقّع — العرض ثابت (التعديل يرفع)"}
 		}
-		var code, customer, st string
+		var code, customer, st, qowner string
 		var booked sql.NullString
-		err = tx.QueryRowContext(ctx, `SELECT code, customer_id, status, booking_id FROM quotations WHERE id::text = $1`, quote).Scan(&code, &customer, &st, &booked)
-		if errors.Is(err, sql.ErrNoRows) {
+		err = tx.QueryRowContext(ctx, `SELECT code, customer_id, status, booking_id, owner_id FROM quotations WHERE id::text = $1`, quote).Scan(&code, &customer, &st, &booked, &qowner)
+		// C46: عرض ما يشوفه (مو إله ولا لصاحب المشروع، وما عنده «كل العروض») = «مو موجود» — ما ينخطف لمشروع غيره
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && !s.quoteVisible(ctx, by, qowner, h.owner)) {
 			return uerr{Msg: "العرض مو موجود"}
 		}
 		if err != nil {
@@ -80,6 +83,14 @@ func (s *Service) LinkQuote(ctx context.Context, by core.Actor, id, quote string
 		}
 		return record(ctx, tx, by, ActOwn, h.id, map[string]any{"quotation": quote}, "")
 	})
+}
+
+// quoteVisible (عروض ١.١/١.٢) العرض يشوفه اللي سواه و«كل العروض» والمالك — وبالمشروع هم عرض صاحب المشروع (الرئيس يربطه بداله).
+func (s *Service) quoteVisible(ctx context.Context, by core.Actor, quoteOwner, projectOwner string) bool {
+	if quoteOwner == by.ID || quoteOwner == projectOwner || (by.Kind == core.Staff && by.IsOwner) {
+		return true
+	}
+	return s.Auth != nil && s.Auth.Authorize(ctx, by, quotations.ActAll, nil).Allow
 }
 
 // SignContract (٤.٢) «عقد موقّع»: العرض لازم مقبول، ويرفع نسخة العقد (صورة أو PDF)، والقيمة تثبت.
@@ -137,8 +148,8 @@ func (s *Service) ChangeContract(ctx context.Context, by core.Actor, id string, 
 	if err != nil {
 		return err
 	}
-	if value < 0 {
-		return uerr{Msg: "القيمة ما تكون بالسالب"}
+	if value < 0 || value > quotations.MaxAmount { // C14: نفس حد العروض
+		return uerr{Msg: "القيمة ما تكون بالسالب ولا فوگ حد المبالغ"}
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
 		h, _, err := s.open(ctx, tx, by, id, manageAccess)
@@ -177,7 +188,7 @@ func (s *Service) ChangeContract(ctx context.Context, by core.Actor, id string, 
 			return err
 		}
 		_, _, err = s.WF.Open(ctx, tx, by, workflow.Start{Flow: ContractFlow, SubjectType: "project_contract_change", SubjectID: cid, UnitID: unit, Amount: &value,
-			Title: fmt.Sprintf("تعديل عقد %s: %d ← %d", h.code, old, value), Link: "/admin/projects?id=" + h.id})
+			Title: fmt.Sprintf("تعديل عقد %s: %d ← %d", h.code, old, value), Link: link(h.id)})
 		return err
 	})
 }
@@ -213,7 +224,7 @@ func onContractClose(ctx context.Context, tx *sql.Tx, r workflow.Request, o work
 	if err := event(ctx, tx, project, "contract_"+to, "", fmt.Sprint(value), "", ""); err != nil {
 		return err
 	}
-	return notifications.Notify(ctx, tx, notifications.New{AccountID: by, Category: "projects", Title: title, Link: "/admin/projects?id=" + project})
+	return notifications.Notify(ctx, tx, notifications.New{AccountID: by, Category: "projects", Title: title, Link: link(project)})
 }
 
 // ═══ ٤.٤ الدفعات ═══
@@ -226,8 +237,8 @@ type PaymentIn struct {
 
 func (s *Service) AddPayment(ctx context.Context, by core.Actor, id string, in PaymentIn) error {
 	in.Note = strings.TrimSpace(in.Note)
-	if in.Amount <= 0 {
-		return uerr{Msg: "المبلغ أكبر من صفر"}
+	if in.Amount <= 0 || in.Amount > quotations.MaxAmount { // C14: بلا سقف چان مجموع دفعتين يفيض ويطيّح قوائم المشاريع للكل
+		return uerr{Msg: "المبلغ أكبر من صفر وما يتجاوز حد المبالغ"}
 	}
 	day, err := time.Parse("2006-01-02", in.PaidOn)
 	if err != nil || day.After(s.today()) {
@@ -243,6 +254,15 @@ func (s *Service) AddPayment(ctx context.Context, by core.Actor, id string, in P
 		}
 		if err := live(h); err != nil {
 			return err
+		}
+		// L45: الدفعة ما تسبق بداية الشغل (المشروع أو حجزه أو عرضه — الأقدم) — قبلها تنقل الإيراد لشهر فات
+		var since time.Time
+		if err := tx.QueryRowContext(ctx, `SELECT LEAST((p.created_at AT TIME ZONE 'Asia/Baghdad')::date, (b.created_at AT TIME ZONE 'Asia/Baghdad')::date, (q.created_at AT TIME ZONE 'Asia/Baghdad')::date)
+			FROM projects p LEFT JOIN bookings b ON b.id = p.booking_id LEFT JOIN quotations q ON q.id = p.quotation_id WHERE p.id = $1`, h.id).Scan(&since); err != nil {
+			return err
+		}
+		if day.Before(since) {
+			return uerr{Msg: "تاريخ الدفعة قبل بداية المشروع (" + clock.Format(since) + ")"}
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO project_payments (project_id, amount, paid_on, note, recorded_by) VALUES ($1, $2, $3, $4, $5)`, h.id, in.Amount, day, nz(in.Note), by.ID); err != nil {
 			return err
@@ -329,7 +349,7 @@ func (s *Service) DecidePayment(ctx context.Context, by core.Actor, payment stri
 		if !confirm {
 			title = fmt.Sprintf("دفعة %d على %s انلغت: %s", amount, code, reason)
 		}
-		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: recorder, Category: "projects", Title: title, Link: "/admin/projects?id=" + project}); err != nil {
+		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: recorder, Category: "projects", Title: title, Link: link(project)}); err != nil {
 			return err
 		}
 		return record(ctx, tx, by, ActPayments, project, map[string]any{"payment": payment, "status": to}, reason)
@@ -413,7 +433,7 @@ func (s *Service) Sweep(ctx context.Context) (int, error) {
 			if d.st == "accepted" {
 				what, key = fmt.Sprintf("العرض مقبول وصارله %d يوم بلا عقد موقّع", d.days), "prj-contract:"+d.id
 			}
-			if err := s.notifyHeads(ctx, tx, "المشروع "+d.code+": "+what, "/admin/projects?id="+d.id, key, d.owner); err != nil {
+			if err := s.notifyHeads(ctx, tx, "المشروع "+d.code+": "+what, link(d.id), key, d.owner); err != nil {
 				return err
 			}
 			sent++

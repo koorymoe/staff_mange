@@ -75,7 +75,9 @@ export default function Complaints() {
 function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) {
   const s = useSession()
   const d = useLoad(() => api<Complaint>('/complaints/' + id), [id])
-  const staff = useLoad(() => (s.can('quality.handle') ? api<Opt[]>('/quality/staff') : s.can('quality.reassign') ? api<Opt[]>('/quality/assignees') : Promise.resolve([])), [])
+  // L46: المسبّب من كل الموظفين، والتبديل بس للي ينقبلون (بالوحدة ويشوفون ويعالجون) — كل قائمة براوتها
+  const staff = useLoad(() => (s.can('quality.handle') ? api<Opt[]>('/quality/staff') : Promise.resolve([] as Opt[])), [])
+  const assignees = useLoad(() => (s.can('quality.reassign') ? api<Opt[]>('/quality/assignees') : Promise.resolve([] as Opt[])), [])
   const [emp, setEmp] = useState('')
   const run = async (p: Promise<unknown>, ok: string) => {
     try {
@@ -145,12 +147,12 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
               <button className="btn sm" onClick={() => link(true)}>تأكيد إنها بسببه</button>
             </div>
           )}
-          {s.can('quality.reassign') && c.status !== 'closed' && staff.data && (
+          {s.can('quality.reassign') && c.status !== 'closed' && assignees.data && (
             <div className="row">
               <span className="hint">تبديل المكلّف:</span>
               <select className="input" style={{ maxWidth: 220 }} value="" onChange={(e) => e.target.value && reassign(e.target.value)}>
                 <option value="">— اختار —</option>
-                {staff.data.filter((o) => o.id !== c.assigneeId).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                {assignees.data.filter((o) => o.id !== c.assigneeId).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
               </select>
             </div>
           )}
@@ -197,7 +199,7 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
     <Modal title="إعدادات الجودة" onClose={onClose}>
       {!v ? <Loading /> : (
         <form className="stack" onSubmit={save}>
-          <Field label="وحدة الجودة" hint="منها التكليف التلقائي — الماسكين كرسي بيها اليوم"><select className="input" value={v.unitId ?? ''} onChange={(e) => setF({ ...v, unitId: e.target.value || null })}>
+          <Field label="وحدة الجودة" hint="منها التكليف التلقائي — الماسكين كرسي بيها اليوم وعندهم صلاحية الشوف والمعالجة"><select className="input" value={v.unitId ?? ''} onChange={(e) => setF({ ...v, unitId: e.target.value || null })}>
             <option value="">— ما محددة —</option>
             {units.data?.map((u) => <option key={u.id} value={u.id}>{u.label}</option>)}
           </select></Field>

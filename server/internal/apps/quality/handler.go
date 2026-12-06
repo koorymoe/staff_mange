@@ -63,7 +63,7 @@ func Mount(rt *core.Router, s *Service) {
 	})
 	// رئيس الجودة اللي عنده «التبديل» بلا «المعالجة» يحتاج نفس القائمة (مراجعة 12-04 الليل)
 	rt.Handle("GET /api/v1/quality/assignees", ActReassign, func(w http.ResponseWriter, r *http.Request) {
-		list, err := s.Staff(r.Context())
+		list, err := s.Assignees(r.Context())
 		reply(w, err, 200, list)
 	})
 	rt.Handle("GET /api/v1/quality/units", ActSettings, func(w http.ResponseWriter, r *http.Request) {

@@ -70,8 +70,10 @@ func (s *Service) List(ctx context.Context, by core.Actor, f Filter, mine bool) 
 		}
 		conds = append(conds, c)
 	}
-	if mine {
-		add(`(p.owner_id = $? OR EXISTS (SELECT 1 FROM project_viewers v WHERE v.project_id = p.id AND v.account_id = $? AND v.active))`, by.ID, by.ID)
+	if mine { // نفس شرط open: صاحبه، الموجّه إله، كادر الزيارة، ومدير الهندسية على المتصعّد/تعديل العقد
+		args = append(args, by.ID, s.today())
+		a, d := fmt.Sprintf("$%d::uuid", len(args)-1), fmt.Sprintf("$%d::date", len(args))
+		conds = append(conds, `(p.owner_id = `+a+` OR `+viewerSQL("p.id", a)+` OR `+readerSQL("p.id", a, d)+`)`)
 	} else if s.Level(ctx, by) != LevelAll {
 		add(`p.owner_id = $?`, by.ID)
 	}
@@ -173,6 +175,7 @@ type Change struct {
 type Detail struct {
 	Project
 	Manage   bool         `json:"manage"` // يدير (لو يشوف بس)
+	Upload   bool         `json:"upload"` // يرفع صور وتقارير (الموجّه إله والكادر — مو القراءة بس)
 	Notes    *string      `json:"notes"`
 	Viewers  []Viewer     `json:"viewers"`
 	Photos   []Photo      `json:"photos"`
@@ -198,7 +201,7 @@ func (s *Service) Get(ctx context.Context, by core.Actor, id string) (Detail, er
 		if err != nil {
 			return err
 		}
-		d.Manage = acc == manageAccess
+		d.Manage, d.Upload = acc == manageAccess, acc >= viewAccess
 		if d.Project, err = scanProject(tx.QueryRowContext(ctx, `SELECT `+projCols+` WHERE p.id = $1`, h.id)); err != nil {
 			return err
 		}
@@ -295,8 +298,8 @@ type Opt struct {
 	Name string `json:"name"`
 }
 
-// Options (للصفحة) أعضاء المشاريع (للتوجيه) والموظفين (للموجّه إلهم) وعروض زبون المشروع.
-func (s *Service) Options(ctx context.Context, customer string) (map[string][]Opt, error) {
+// Options (للصفحة) أعضاء المشاريع (للتوجيه) والموظفين (للموجّه إلهم) وعروض زبون المشروع اللي يشوفها (project = المشروع اللي يديره).
+func (s *Service) Options(ctx context.Context, by core.Actor, project string) (map[string][]Opt, error) {
 	out := map[string][]Opt{"members": {}, "staff": {}, "quotes": {}}
 	q := func(key, sql string, args ...any) error {
 		rows, err := s.DB.QueryContext(ctx, sql, args...)
@@ -320,9 +323,33 @@ func (s *Service) Options(ctx context.Context, customer string) (map[string][]Op
 	if err := q("staff", `SELECT id, display_name FROM accounts WHERE kind = 'staff' AND active ORDER BY display_name`); err != nil {
 		return nil, err
 	}
-	if customer != "" {
-		if err := q("quotes", `SELECT q.id, q.code || ' — ' || q.status FROM quotations q WHERE q.customer_id::text = $1 AND q.status NOT IN ('rejected','withdrawn','expired')
-			AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.quotation_id = q.id) ORDER BY q.created_at DESC`, customer); err != nil {
+	if project != "" {
+		// C46: عروض الزبون اللي يشوفها بس (نفس شرط LinkQuote) — مو كل عروض الزبون بأرقامها
+		var h head
+		if err := s.tx(ctx, func(tx *sql.Tx) error {
+			var err error
+			h, _, err = s.open(ctx, tx, by, project, manageAccess)
+			return err
+		}); err != nil {
+			return nil, err
+		}
+		rows, err := s.DB.QueryContext(ctx, `SELECT q.id, q.code || ' — ' || q.status, q.owner_id FROM quotations q WHERE q.customer_id = $1 AND q.status NOT IN ('rejected','withdrawn','expired')
+			AND q.booking_id IS NULL AND NOT EXISTS (SELECT 1 FROM projects p WHERE p.quotation_id = q.id) ORDER BY q.created_at DESC`, h.customer)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var o Opt
+			var owner string
+			if err := rows.Scan(&o.ID, &o.Name, &owner); err != nil {
+				return nil, err
+			}
+			if s.quoteVisible(ctx, by, owner, h.owner) {
+				out["quotes"] = append(out["quotes"], o)
+			}
+		}
+		if err := rows.Err(); err != nil {
 			return nil, err
 		}
 	}

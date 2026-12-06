@@ -157,7 +157,17 @@ func TestProjectsPhaseB(t *testing.T) {
 	e.Expect(aliTok, 400, "POST", "/api/v1/projects/visits/"+v1+"/cancel", map[string]any{}, "الإلغاء بسبب")
 	e.Must(aliTok, 200, "POST", "/api/v1/projects/visits/"+v1+"/cancel", map[string]any{"reason": "الزبون أجّل"})
 	decide(v2, 200, map[string]any{"approve": true, "crew": []string{t1}}, "TestRule_5_1_CancelFrees")
+	// C47: «تمت التلبية» قبل موعد الزيارة ينرفض — والوقت يبقى محجوز
+	e.Expect(aliTok, 400, "POST", "/api/v1/projects/visits/"+v2+"/done", map[string]any{}, "TestFix_C47_DoneNotBeforeStart")
+	btx, _ = e.DB.BeginTx(ctx, nil)
+	err = bookings.CheckFree(ctx, btx, []string{t1}, bookings.Slot{Day: day, Start: 10*60 + 45, Dur: 30}, "")
+	btx.Rollback()
+	if err == nil {
+		t.Error("TestFix_C47_DoneNotBeforeStart: الفني صار فاضي بوقت زيارة ما صارت")
+	}
+	ps.Now = func() time.Time { return time.Now().AddDate(0, 0, 2) } // بعد الموعد
 	e.Must(aliTok, 200, "POST", "/api/v1/projects/visits/"+v2+"/done", map[string]any{})
+	ps.Now = time.Now
 	var crewNote int
 	e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND title LIKE 'عندك زيارة مشروع%'`, t1).Scan(&crewNote)
 	if crewNote != 2 {
@@ -212,7 +222,7 @@ func TestProjectsPhaseB(t *testing.T) {
 	var qid string
 	tx, _ = e.DB.Begin()
 	tx.Exec(`SET LOCAL session_replication_role = replica`)
-	tx.QueryRow(`INSERT INTO quotations (code, customer_id, owner_id, status, decided_at) VALUES ($1, $2, $3, 'accepted', now()) RETURNING id`, q, cust, e.OwnerActor().ID).Scan(&qid)
+	tx.QueryRow(`INSERT INTO quotations (code, customer_id, owner_id, status, decided_at) VALUES ($1, $2, $3, 'accepted', now()) RETURNING id`, q, cust, ali).Scan(&qid) // عرض علي (C46: عرض غيره ما ينربط)
 	tx.Exec(`INSERT INTO quotation_versions (quotation_id, number, state, subtotal, total, priced_on, valid_until, issued_at, created_by) VALUES ($1, 1, 'issued', 50000, 50000, current_date, current_date + 15, now(), $2)`, qid, e.OwnerActor().ID)
 	tx.Commit()
 	e.Must(aliTok, 200, "POST", "/api/v1/projects/"+p1+"/quotation", map[string]any{"quotationId": qid})
