@@ -50,3 +50,21 @@ CREATE TABLE sessions (
 CREATE INDEX sessions_live ON sessions (account_id) WHERE revoked_at IS NULL;
 `})
 }
+
+// مراجعة الهجوم C25، C36 (الجولة ٤): الأسطر القديمة چان بيها الاسم المجرّب واضح (ممكن كلمة سر).
+// نبدله ببصمة بمفتاح عشوائي ينرمي بعد الترحيل — نفس الاسم = نفس البصمة بين الأسطر القديمة، وما يرجع نص.
+// ما ينحذف شي: بس الحقل يتبدل، والسجل يرجع للقفل بنفس المعاملة.
+const redactLoginNamesSQL = `
+ALTER TABLE audit_log DISABLE TRIGGER audit_log_no_change;
+WITH k AS (SELECT gen_random_uuid()::text || gen_random_uuid()::text AS v)
+UPDATE audit_log a
+	SET changes = (a.changes - 'username') || jsonb_build_object('usernameTag',
+		'o:' || left(encode(sha256(convert_to(k.v || coalesce(a.changes->>'username', ''), 'UTF8')), 'hex'), 16))
+	FROM k
+	WHERE a.action = 'accounts.login' AND a.actor_kind = 'anonymous' AND a.changes ? 'username';
+ALTER TABLE audit_log ENABLE TRIGGER audit_log_no_change;
+`
+
+func init() {
+	db.Register(db.Migration{Version: 90, App: "accounts", Name: "redact_login_usernames", SQL: redactLoginNamesSQL})
+}

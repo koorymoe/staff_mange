@@ -234,6 +234,7 @@ func main() {
 		log.Printf("ℹ️ TRUSTED_PROXIES فاضي: X-Real-IP ما ينصدّق من أحد. ورا Caddy على نفس الجهاز: TRUSTED_PROXIES=127.0.0.1")
 	}
 	app := build(conn, cfg.FilesDir)
+	app.Accounts.SetLoginKey(cfg.JWTSecret) // بصمة الاسم المجهول بالسجل (C25، C36)
 	rt := core.NewRouter(app.Engine, audit.Recorder{DB: conn})
 	mount(rt, app)
 

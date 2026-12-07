@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -21,12 +22,35 @@ import (
 
 // Service الطريق الوحيد للكتابة على الحسابات والجلسات.
 type Service struct {
-	DB    *sql.DB
-	Now   func() time.Time
-	tries loginGuard // قفل المحاولات الغلط لكل (اسم + عنوان)
+	DB       *sql.DB
+	Now      func() time.Time
+	tries    loginGuard // قفل المحاولات الغلط لكل (اسم + عنوان)
+	loginKey []byte     // مفتاح بصمة الاسم المجهول بالسجل (SetLoginKey)
 }
 
-func New(db *sql.DB) *Service { return &Service{DB: db, Now: time.Now} }
+func New(db *sql.DB) *Service {
+	// بلا سر السيرفر: مفتاح عشوائي لهذا التشغيل — الاسم ما ينحفظ واضح أبداً
+	k := make([]byte, 32)
+	if _, err := rand.Read(k); err != nil {
+		panic(err)
+	}
+	return &Service{DB: db, Now: time.Now, loginKey: k}
+}
+
+// SetLoginKey يشتق مفتاح البصمة من سر السيرفر — نفس الاسم = نفس البصمة بين التشغيلات.
+func (s *Service) SetLoginKey(secret string) {
+	m := hmac.New(sha256.New, []byte(secret))
+	m.Write([]byte("accounts.login/unknown-username"))
+	s.loginKey = m.Sum(nil)
+}
+
+// usernameTag بصمة قصيرة (HMAC بمفتاح السيرفر) للاسم المجرّب: تربط التكرار بلا ما تكشف النص.
+// مراجعة الهجوم C25، C36 (الجولة ٤): چان الاسم ينحفظ واضح — واللي يكتب كلمة السر بخانة الاسم تنكشف بالسجل.
+func (s *Service) usernameTag(username string) string {
+	m := hmac.New(sha256.New, s.loginKey)
+	m.Write([]byte(username))
+	return "h:" + hex.EncodeToString(m.Sum(nil))[:16]
+}
 
 const (
 	maxFailed     = 5
@@ -119,6 +143,7 @@ func (s *Service) Login(ctx context.Context, username, password, ip, ua string) 
 	username = normUsername(username)
 	now := s.Now()
 	key := username + "|" + ip
+	tag := s.usernameTag(username) // يتحسب بالمسارين (نفس الشغل)
 	allowed, lockedNow := s.tries.begin(key, now)
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
@@ -141,7 +166,7 @@ func (s *Service) Login(ctx context.Context, username, password, ip, ua string) 
 			reason = "unknown_user"
 		}
 		if err := audit.Record(ctx, tx, audit.Entry{ActorKind: string(core.Anonymous), Action: ActLogin, Outcome: "denied", Reason: reason, IP: ip,
-			Changes: map[string]string{"username": truncate(username, 64)}}); err != nil {
+			Changes: map[string]string{"usernameTag": tag}}); err != nil {
 			return nil, err
 		}
 		if err := tx.Commit(); err != nil {

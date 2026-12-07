@@ -389,9 +389,85 @@ func TestFix_C25_C36_LockedPathSameWork(t *testing.T) {
 		t.Errorf("TestFix_C25_C36_LockedPathSameWork: مقفول %d/%d · غلط %d/%d", realLocked, ghostLocked, realBad, ghostBad)
 	}
 	var u string
-	e.svc.DB.QueryRow(`SELECT changes->>'username' FROM audit_log WHERE reason = 'unknown_user' LIMIT 1`).Scan(&u)
-	if u != "zzz_no_such_user_xyz" {
-		t.Errorf("الاسم المجرّب ما انسجل: %q", u)
+	e.svc.DB.QueryRow(`SELECT changes->>'usernameTag' FROM audit_log WHERE reason = 'unknown_user' LIMIT 1`).Scan(&u)
+	if !strings.HasPrefix(u, "h:") {
+		t.Errorf("بصمة الاسم المجرّب ما انسجلت: %q", u)
+	}
+}
+
+// مراجعة الهجوم C25، C36 (الجولة ٤): اللي يكتب كلمة السر بخانة الاسم — النص ما ينحفظ بالسجل أبداً
+// (لا بالسطر «unknown_user» ولا «locked»)، بس بصمة ثابتة تربط التكرار.
+func TestFix_C25_C36_UnknownUsernameNeverStoredInClear(t *testing.T) {
+	e := setup(t)
+	typed := "Demo-try-123"
+	for i := 0; i < 7; i++ {
+		e.from("198.51.100.41:1", loginBody(typed, typed), nil)
+	}
+	e.from("198.51.100.42:1", loginBody("other-guess-456", "x"), nil)
+	rows, err := e.svc.DB.Query(`SELECT changes::text, changes->>'usernameTag', reason FROM audit_log
+		WHERE action = 'accounts.login' AND actor_kind = 'anonymous' ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	tags := map[string]int{}
+	n := 0
+	for rows.Next() {
+		var ch, tag, reason string
+		rows.Scan(&ch, &tag, &reason)
+		n++
+		if l := strings.ToLower(ch); strings.Contains(l, "demo-try") || strings.Contains(l, "other-guess") {
+			t.Errorf("TestFix_C25_C36: النص المكتوب انحفظ بالسجل (%s): %s", reason, ch)
+		}
+		if !strings.HasPrefix(tag, "h:") || len(tag) != 18 {
+			t.Errorf("TestFix_C25_C36: بصمة غلط %q", tag)
+		}
+		tags[tag]++
+	}
+	if n != 8 || len(tags) != 2 {
+		t.Errorf("TestFix_C25_C36: لازم 8 أسطر وبصمتين (نفس الاسم = نفس البصمة): %d %v", n, tags)
+	}
+	// المفتاح من سر السيرفر: نفس السر = نفس البصمة بين تشغيلين، وسر ثاني = بصمة ثانية
+	tagOf := func(secret, ip string) (tag string) {
+		e.svc.SetLoginKey(secret)
+		e.from(ip+":1", loginBody(typed, "x"), nil)
+		e.svc.DB.QueryRow(`SELECT changes->>'usernameTag' FROM audit_log WHERE ip = $1 ORDER BY id DESC LIMIT 1`, ip).Scan(&tag)
+		return
+	}
+	a, b, c := tagOf("server-secret-AAAAAAAAAAAAAAAAAAAAAAAAAAAA", "198.51.100.43"), tagOf("server-secret-AAAAAAAAAAAAAAAAAAAAAAAAAAAA", "198.51.100.44"), tagOf("server-secret-BBBBBBBBBBBBBBBBBBBBBBBBBBBB", "198.51.100.45")
+	if a == "" || a != b || a == c {
+		t.Errorf("TestFix_C25_C36: البصمة ما تتبع سر السيرفر: %q %q %q", a, b, c)
+	}
+}
+
+// الأسطر القديمة (قبل الإصلاح) بيها الاسم واضح — الترحيل يبدله ببصمة بلا حذف، والسجل يرجع ما يتعدل.
+func TestFix_C25_C36_MigrationRedactsOldRows(t *testing.T) {
+	e := setup(t)
+	db := e.svc.DB
+	for _, q := range []string{`ALTER TABLE audit_log DISABLE TRIGGER audit_log_no_change`,
+		`INSERT INTO audit_log (actor_kind, action, outcome, reason, ip, changes) VALUES
+			('anonymous','accounts.login','denied','unknown_user','10.0.0.1','{"username":"my-secret-pass-1"}'),
+			('anonymous','accounts.login','denied','locked','10.0.0.1','{"username":"my-secret-pass-1"}'),
+			('anonymous','accounts.login','denied','unknown_user','10.0.0.2','{"username":"another-typo"}')`,
+		`ALTER TABLE audit_log ENABLE TRIGGER audit_log_no_change`} {
+		if _, err := db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var before int
+	db.QueryRow(`SELECT count(*) FROM audit_log`).Scan(&before)
+	if _, err := db.Exec(accounts.RedactLoginNamesSQL); err != nil {
+		t.Fatal(err)
+	}
+	var after, clear, distinct int
+	db.QueryRow(`SELECT count(*) FROM audit_log`).Scan(&after)
+	db.QueryRow(`SELECT count(*) FROM audit_log WHERE changes::text LIKE '%secret-pass%' OR changes::text LIKE '%another-typo%' OR changes ? 'username'`).Scan(&clear)
+	db.QueryRow(`SELECT count(DISTINCT changes->>'usernameTag') FROM audit_log WHERE ip IN ('10.0.0.1','10.0.0.2') AND changes->>'usernameTag' LIKE 'o:%'`).Scan(&distinct)
+	if after != before || clear != 0 || distinct != 2 {
+		t.Errorf("TestFix_C25_C36 الترحيل: قبل %d بعد %d · واضح %d · بصمات %d", before, after, clear, distinct)
+	}
+	if _, err := db.Exec(`UPDATE audit_log SET reason = 'x'`); err == nil {
+		t.Error("TestFix_C25_C36: السجل صار يتعدل بعد الترحيل!")
 	}
 }
 
