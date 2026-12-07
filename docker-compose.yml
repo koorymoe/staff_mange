@@ -53,6 +53,9 @@ services:
       # 🔊 (11-17) صوت كمال: معرّف الصوت من مكتبة ElevenLabs (فاضي = كمال ما يحچي)
       ELEVENLABS_VOICE_ID: ${ELEVENLABS_VOICE_ID:-}
       ELEVENLABS_TTS_MODEL: ${ELEVENLABS_TTS_MODEL:-}
+      # 🗣️ (12-07) صوت كمال الاحتياطي (Gemini بنفس GEMINI_API_KEY) — فاضي = الافتراضي
+      GEMINI_TTS_MODEL: ${GEMINI_TTS_MODEL:-}
+      GEMINI_TTS_VOICE: ${GEMINI_TTS_VOICE:-}
       # ماتركس: نموذج Anthropic (اختياري). بلا مفتاح يبقى على القواعد.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       # 🧠 دماغين (10-28): داخلي = ماتركس + ايريس، خارجي = الجودة + الحجوزات

@@ -51,6 +51,7 @@ function OwnerAgents() {
   const [error, setError] = useState('')
   const [saved, setSaved] = useState('')
   const [pending, setPending] = useState<Agent | null>(null)
+  const tts = (status as { tts?: { elevenlabs?: boolean; gemini?: boolean } }).tts
   useEffect(() => {
     let alive = true
     apiRequest<Agent[]>('/ai/agents')
@@ -124,6 +125,14 @@ function OwnerAgents() {
         </p>
       </header>
       <AiBrainCards owner onChanged={() => setReload((n) => n + 1)} />
+      {tts && (
+        // 🗣️ (12-07) صوت كمال: شنو مربوط بالسيرفر — وإذا ولا واحد، المتصفح يحچي بصوته
+        <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+          🗣️ صوت كمال: ElevenLabs {tts.elevenlabs ? '✅ شغّال' : '⛔ مطفي'} · Gemini (احتياط){' '}
+          {tts.gemini ? '✅ شغّال' : '⛔ مطفي'}
+          {!tts.elevenlabs && !tts.gemini && ' — يحچي بصوت المتصفح بس'}
+        </p>
+      )}
       {error && (
         <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700">
           {error}
