@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Loading, PageHead, fmtDate } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Loading, PageHead, fmtDate } from '../ui/kit'
 import { toast } from '../ui/toast'
 
 type Notification = {
@@ -54,14 +54,14 @@ export default function Notifications() {
   return (
     <>
       <PageHead title="إشعاراتي" sub={data ? (data.unread ? `${data.unread} غير مقروء` : 'كلها مقروءة') : undefined}>
-        {data && data.unread > 0 && <button className="btn ghost" onClick={readAll}>✓ تأشير الكل مقروء</button>}
+        {data && data.unread > 0 && <button type="button" className="btn" onClick={readAll}>✓ تأشير الكل مقروء</button>}
       </PageHead>
       <ErrorBox error={error} />
-      {!data ? !error && <Loading /> : data.list.length === 0 ? <div className="card empty">🔔 ماكو إشعارات بعد</div> : (
+      {!data ? !error && <Loading /> : data.list.length === 0 ? <Empty icon="🔔" title="ماكو إشعارات بعد" reason="أي شي يخصك (موافقة، طلب، تبليغ) يوصلك هنا." /> : (
         <div className="stack">
           {groups(data.list).map(([g, list]) => (
-            <section key={g} className="stack" style={{ gap: 8 }}>
-              <h3 className="hint" style={{ margin: '6px 0 0' }}>{g}</h3>
+            <section key={g} className="stack gap-2">
+              <h3 className="hint mt-1">{g}</h3>
               {list.map((n) => (
                 <div key={n.id} className={'notif' + (n.readAt ? '' : ' unread') + (n.priority === 'high' ? ' high' : '')} onClick={() => read(n)}>
                   <span className="dot" aria-label={n.readAt ? undefined : 'غير مقروء'} />
@@ -72,8 +72,8 @@ export default function Notifications() {
                     </div>
                     {n.body && <div className="muted">{n.body}</div>}
                     {(n.priority === 'high' || n.link) && (
-                      <div className="row" style={{ marginTop: 6 }}>
-                        {n.priority === 'high' && <span className="badge danger">مهم</span>}
+                      <div className="row mt-2">
+                        {n.priority === 'high' && <Badge tone="danger">مهم</Badge>}
                         {n.link && <Link className="btn sm" to={n.link} onClick={() => read(n)}>فتح ←</Link>}
                       </div>
                     )}

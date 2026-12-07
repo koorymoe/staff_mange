@@ -3,10 +3,11 @@ import { api, put, post, upload, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { SCOPE_LABEL, type Assignment, type Capability, type Profile } from '../lib/types'
-import { ErrorBox, Field, Loading, PageHead, fmtDate } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, PageHead, fmtDate } from '../ui/kit'
+import { CancelButton, DeleteButton, SaveButton } from '../ui/buttons'
+import { useBack } from '../ui/back'
 import { AddressPicker, type Address } from '../ui/AddressPicker'
 import { toast } from '../ui/toast'
-import { askConfirm } from '../ui/dialogs'
 import { refreshMyPhoto, useMyPhoto } from '../ui/myPhoto'
 
 const GENDER: Record<string, string> = { male: 'ذكر', female: 'أنثى' }
@@ -18,6 +19,7 @@ export function MyProfile() {
   const canPhoto = s.can('profile.photo')
   const photo = useMyPhoto(canPhoto)
   const [busy, setBusy] = useState(false)
+  useBack(edit ? () => setEdit(false) : null)
   const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]
     e.target.value = ''
@@ -28,8 +30,9 @@ export function MyProfile() {
     try { await upload('/me/photo', form); refreshMyPhoto(); toast('انحفظت صورتك') } catch (er) { toast(errMsg(er), true) } finally { setBusy(false) }
   }
   const removePhoto = async () => {
-    if (!(await askConfirm('تشيل صورتك؟', { ok: 'شيل', danger: true }))) return
-    try { await post('/me/photo/remove'); refreshMyPhoto(); toast('انشالت') } catch (er) { toast(errMsg(er), true) }
+    await post('/me/photo/remove')
+    refreshMyPhoto()
+    toast('انشالت')
   }
   if (error) return <ErrorBox error={error} />
   if (!p) return <Loading />
@@ -41,47 +44,47 @@ export function MyProfile() {
       </PageHead>
       {edit ? <EditOwn p={p} done={() => { setEdit(false); reload() }} /> : (
         <div className="stack">
-          <div className="card profile-head" style={{ margin: 0 }}>
+          <div className="card profile-head mt-0">
             <span className="avatar xl" aria-hidden style={photo ? { padding: 0, overflow: 'hidden' } : undefined}>{photo ? <img src={photo} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : (p.fullName || p.username).trim().charAt(0)}</span>
             <div>
-              <h2 style={{ margin: 0 }}>{p.fullName}</h2>
+              <h2>{p.fullName}</h2>
               <div className="hint" dir="ltr" style={{ textAlign: 'start' }}>@{p.username}</div>
               {canPhoto && (
-                <div className="row" style={{ marginTop: 8, gap: 6 }}>
+                <div className="row mt-2 gap-2">
                   <label className={'btn sm' + (busy ? ' disabled' : '')}>📷 {photo ? 'تغيير الصورة' : 'حط صورة'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={pick} /></label>
-                  {photo && <button className="btn del" onClick={removePhoto}>🗑️ شيل الصورة</button>}
+                  {photo && <DeleteButton label="🗑️ شيل الصورة" ok="شيل" confirm="تشيل صورتك؟" onConfirm={removePhoto} />}
                   <span className="hint">تشوفها إنت بس</span>
                 </div>
               )}
             </div>
           </div>
           <div className="grid2">
-            <section className="card" style={{ margin: 0 }}>
+            <section className="card mt-0">
               <h3>👤 المعلومات الأساسية <span className="hint">(تعدّلها الموارد البشرية)</span></h3>
               <dl className="facts">
                 <Info label="الجنس" v={p.gender ? GENDER[p.gender] : null} />
                 <Info label="الميلاد" v={p.birthDate} />
               </dl>
             </section>
-            <section className="card" style={{ margin: 0 }}>
+            <section className="card mt-0">
               <h3>📞 للطوارئ</h3>
               <dl className="facts">
                 <Info label="الاسم" v={p.emergencyName} />
                 <Info label="الرقم" v={p.emergencyPhone} ltr />
               </dl>
             </section>
-            <section className="card" style={{ margin: 0 }}>
+            <section className="card mt-0">
               <h3>📍 العنوان</h3>
               <div>{p.addressText || <span className="muted">ما مكتوب بعد</span>}</div>
             </section>
-            <section className="card" style={{ margin: 0 }}>
+            <section className="card mt-0">
               <h3>✍️ نبذة</h3>
               <div style={{ whiteSpace: 'pre-wrap' }}>{p.bio || <span className="muted">ما مكتوبة بعد</span>}</div>
             </section>
           </div>
           {s.can('profile.update_own') && (
-            <section className="card spread" style={{ margin: 0 }}>
-              <div><h3 style={{ margin: 0 }}>🌗 شكل الشاشة</h3><div className="hint">«حسب الجهاز» يقلب غامق لما تلفونك يقلب بالليل</div></div>
+            <section className="card spread mt-0">
+              <div><h3>🌗 شكل الشاشة</h3><div className="hint">«حسب الجهاز» يقلب غامق لما تلفونك يقلب بالليل</div></div>
               <div className="seg" role="radiogroup" aria-label="شكل الشاشة">
                 {([['light', '☀️ فاتح'], ['dark', '🌙 غامق'], ['system', '📱 حسب الجهاز']] as const).map(([k, v]) => (
                   <button key={k} role="radio" aria-checked={s.theme === k} className={s.theme === k ? 'on' : ''} onClick={() => s.setTheme(k)}>{v}</button>
@@ -111,17 +114,22 @@ function EditOwn({ p, done }: { p: Profile; done: () => void }) {
   const [bio, setBio] = useState(p.bio ?? '')
   const [addr, setAddr] = useState<Address>({ governorateCode: p.governorateCode ?? '', districtCode: p.districtCode ?? '', subdistrictCode: p.subdistrictCode ?? '', localityId: p.localityId ?? '', text: p.addressText ?? '' })
   const [err, setErr] = useState('')
-  const save = async () => {
+  const [busy, setBusy] = useState(false)
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
     try {
       await put('/me/profile', { emergencyName: en, emergencyPhone: ep, bio, address: addr })
       toast('انحفظ ملفك')
       done()
-    } catch (e) {
-      setErr(errMsg(e))
+    } catch (er) {
+      setErr(errMsg(er))
+    } finally {
+      setBusy(false)
     }
   }
   return (
-    <div className="card stack">
+    <form className="card stack" onSubmit={save}>
       <h2>الطوارئ</h2>
       <div className="grid2">
         <Field label="الاسم"><input className="input" value={en} onChange={(e) => setEn(e.target.value)} /></Field>
@@ -131,11 +139,11 @@ function EditOwn({ p, done }: { p: Profile; done: () => void }) {
       <AddressPicker value={addr} onChange={setAddr} />
       <Field label="نبذة"><textarea className="input" maxLength={500} value={bio} onChange={(e) => setBio(e.target.value)} /></Field>
       <ErrorBox error={err} />
-      <div className="row">
-        <button className="btn primary" onClick={save}>حفظ</button>
-        <button className="btn" onClick={done}>إلغاء</button>
+      <div className="actions">
+        <SaveButton busy={busy} />
+        <CancelButton onClick={done} />
       </div>
-    </div>
+    </form>
   )
 }
 
@@ -145,7 +153,7 @@ export function MyPositions() {
     <>
       <PageHead title="مناصبي" sub="المناصب اللي ماسكها هسه أو تبدي قريباً. صلاحياتك تجي منها." />
       <ErrorBox error={error} />
-      {!data ? <Loading /> : data.length === 0 ? <div className="card empty">ماكو مناصب — راجع المسؤول</div> : (
+      {!data ? <Loading /> : data.length === 0 ? <Empty icon="🪑" title="ماكو مناصب" reason="ما ماسك منصب هسه ولا عندك تعيين يبدي قريباً — راجع المسؤول." /> : (
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>المنصب</th><th>الوحدة</th><th>النوع</th><th>من</th><th>إلى</th></tr></thead>
@@ -153,7 +161,7 @@ export function MyPositions() {
               <tr key={a.id}>
                 <td><strong>{a.positionName}</strong></td>
                 <td>{a.unitName}</td>
-                <td>{a.type === 'acting' ? <span className="badge warn">وكالة</span> : <span className="badge">أصلي</span>}</td>
+                <td>{a.type === 'acting' ? <Badge tone="warn">وكالة</Badge> : <Badge>أصلي</Badge>}</td>
                 <td>{a.startDate}</td>
                 <td>{a.endDate ?? 'مفتوح'}</td>
               </tr>
@@ -178,14 +186,14 @@ export function MyCapabilities() {
 }
 
 export function CapTable({ caps }: { caps: Capability[] }) {
-  return caps.length === 0 ? <div className="card empty">ماكو صلاحيات</div> : (
+  return caps.length === 0 ? <Empty icon="🔐" title="ماكو صلاحيات" reason="الصلاحيات تجي من المنصب — بلا منصب ماكو صلاحيات." /> : (
     <div className="table-wrap">
       <table className="table">
         <thead><tr><th>الصلاحية</th><th>النطاق</th></tr></thead>
         <tbody>{caps.map((c) => (
           <tr key={c.action}>
             <td>{c.label || c.action} <div className="hint"><code>{c.action}</code></div></td>
-            <td><div className="row">{c.scopes.map((x) => <span key={x} className={'badge' + (x === 'global' ? ' primary' : '')}>{SCOPE_LABEL[x] ?? x}</span>)}</div></td>
+            <td><div className="row">{c.scopes.map((x) => <Badge key={x} tone={x === 'global' ? 'primary' : ''}>{SCOPE_LABEL[x] ?? x}</Badge>)}</div></td>
           </tr>
         ))}</tbody>
       </table>
@@ -217,7 +225,7 @@ export function ChangePassword() {
         <Field label="الجديدة"><input className="input" type="password" dir="ltr" autoComplete="new-password" value={nw} onChange={(e) => setNw(e.target.value)} /></Field>
         <Field label="الجديدة مرة ثانية"><input className="input" type="password" dir="ltr" autoComplete="new-password" value={nw2} onChange={(e) => setNw2(e.target.value)} /></Field>
         <ErrorBox error={err} />
-        <button className="btn primary" disabled={!cur || !nw}>تغيير</button>
+        <div className="actions"><SaveButton disabled={!cur || !nw}>تغيير كلمة السر</SaveButton></div>
       </form>
       <MyEmail />
     </>
@@ -243,10 +251,10 @@ function MyEmail() {
     } catch (er) { toast(errMsg(er), true) } finally { setBusy(false) }
   }
   return (
-    <form className="card stack" style={{ maxWidth: 420, marginTop: 16 }} onSubmit={save}>
-      <h2 style={{ margin: 0 }}>إيميلي</h2>
+    <form className="card stack mt-4" style={{ maxWidth: 420 }} onSubmit={save}>
+      <h2>إيميلي</h2>
       <Field label="الإيميل" hint="اختياري — فاضي يشيله"><input className="input" type="email" dir="ltr" autoComplete="email" value={val} onChange={(e) => setV(e.target.value)} /></Field>
-      <button className="btn" disabled={busy || val.trim().toLowerCase() === cur}>حفظ</button>
+      <div className="actions"><SaveButton busy={busy} disabled={val.trim().toLowerCase() === cur} /></div>
     </form>
   )
 }

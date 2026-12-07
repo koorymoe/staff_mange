@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { post, errMsg } from '../lib/api'
 import { ErrorBox, Field, Modal, today } from './kit'
 import { toast } from './toast'
+import { CancelButton, SaveButton } from './buttons'
 
 // مشترك: نموذج طلب الإجازة (الموظف من «دوامي»، والمسؤول بالنيابة) وعرض الطلبات.
 export type LeaveType = { id: string; code: string; nameAr: string; unit: 'day' | 'hour'; hasBalance: boolean; unpaid: boolean; allowsPast: boolean; pathCode: string | null; sortOrder: number; active: boolean; reason?: string | null }
@@ -53,7 +54,7 @@ export function LeaveForm({ types, url, title, onClose, onDone }: { types: Leave
         </div>
         <Field label="السبب (اختياري)"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary" disabled={!f.typeId}>تقديم</button></div>
+        <div className="actions"><SaveButton disabled={!f.typeId}>تقديم</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
-import { askInput } from '../ui/dialogs'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime, type Tone } from '../ui/kit'
+import { AddButton, CancelButton, DeleteButton, SaveButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 
 export type MReq = {
@@ -32,15 +32,15 @@ export default function MyPurchasing() {
   return (
     <>
       <PageHead title="طلباتي للمواد" sub="المشتريات تسعّر، والموافقة قبل الشراء، وتتبلّغ لما تتوفر (وإذا جزء، شكد توفّر).">
-        <button className="btn primary" onClick={() => setCreating(true)}>+ طلب مواد</button>
+        <AddButton onClick={() => setCreating(true)}>+ طلب مواد</AddButton>
       </PageHead>
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">🛒 ماكو طلبات — اضغط «طلب مواد» تبدي</div> : (
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty icon="🛒" title="ماكو طلبات مواد" reason="اضغط «+ طلب مواد» فوگ تبدي — المشتريات تسعّر وتبلّغك لما تتوفر." /> : (
         <div className="items">{d.data.list.map((r) => {
           const tone = STATUS_BADGE[r.status] ?? ''
           return (
             <button key={r.id} type="button" className={'card reqcard' + (tone ? ' is-' + tone : ' is-info')} onClick={() => setOpen(r.id)}>
-              <div className="spread"><code>{r.code}</code><span className={'badge ' + tone}>{r.statusAr}</span></div>
+              <div className="spread"><code>{r.code}</code><Badge tone={tone as Tone}>{r.statusAr}</Badge></div>
               <b>{r.kind === 'customer' ? '👤 للزبون ' + (r.booking ?? '') : r.kind === 'project' ? '🏗️ للمشروع ' + (r.project ?? '') : '📦 احتياج'}</b>
               <div className="spread hint"><span>توفّر {r.linesDone} من {r.lines}</span><span>{fmtDateTime(r.createdAt)}</span></div>
               <div className="bar"><i className={r.linesDone >= r.lines ? 'ok' : 'primary'} style={{ width: (r.lines && r.linesDone ? Math.max(3, (r.linesDone / r.lines) * 100) : 0) + '%' }} /></div>
@@ -57,31 +57,28 @@ export default function MyPurchasing() {
 
 function Mine({ id, onClose, onChange }: { id: string; onClose: () => void; onChange: () => void }) {
   const d = useLoad(() => api<MDetail>('/me/purchasing/' + id), [id])
-  const withdraw = async () => {
-    const reason = await askInput('سحب الطلب', 'ليش؟')
+  const withdraw = async (reason?: string) => {
     if (!reason) return
-    try {
-      await post('/me/purchasing/' + id + '/withdraw', { reason })
-      toast('انسحب')
-      onChange()
-      onClose()
-    } catch (e) {
-      toast(errMsg(e), true)
-    }
+    await post('/me/purchasing/' + id + '/withdraw', { reason })
+    toast('انسحب')
+    onChange()
+    onClose()
   }
   return (
     <Modal title={d.data ? 'طلب ' + d.data.code : 'طلب'} onClose={onClose}>
       <ErrorBox error={d.error} />
       {!d.data ? <Loading /> : (
         <div className="stack">
-          <div><span className={'badge ' + (STATUS_BADGE[d.data.status] ?? '')}>{d.data.statusAr}</span> {d.data.booking && <span>الحجز <code>{d.data.booking}</code> — {d.data.customer}</span>}</div>
-          <table className="table">
-            <thead><tr><th>المادة</th><th>المطلوب</th><th>توفّر</th></tr></thead>
-            <tbody>{d.data.items.map((l) => (
-              <tr key={l.id}><td>{l.description}</td><td>{l.qty} {l.unitLabel ?? ''}</td><td>{l.done ? '✓ ' + l.providedQty : '—'}</td></tr>
-            ))}</tbody>
-          </table>
-          {d.data.status === 'new' && <div className="actions"><button className="btn del" onClick={withdraw}>⏹ سحب الطلب</button></div>}
+          <div><Badge tone={(STATUS_BADGE[d.data.status] ?? '') as Tone}>{d.data.statusAr}</Badge> {d.data.booking && <span>الحجز <code>{d.data.booking}</code> — {d.data.customer}</span>}</div>
+          <div className="table-wrap">
+            <table className="table">
+              <thead><tr><th>المادة</th><th>المطلوب</th><th>توفّر</th></tr></thead>
+              <tbody>{d.data.items.map((l) => (
+                <tr key={l.id}><td>{l.description}</td><td>{l.qty} {l.unitLabel ?? ''}</td><td>{l.done ? '✓ ' + l.providedQty : '—'}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+          {d.data.status === 'new' && <div className="actions"><DeleteButton label="⏹ سحب الطلب" ok="سحب" confirm="سحب الطلب" reason="ليش؟" onConfirm={withdraw} /></div>}
         </div>
       )}
     </Modal>
@@ -120,7 +117,7 @@ function NewRequest({ onClose, onDone }: { onClose: () => void; onDone: () => vo
           {kind === 'customer' && <Field label="رقم الحجز"><input className="input" dir="ltr" placeholder="BK-000123" value={booking} onChange={(e) => setBooking(e.target.value)} /></Field>}
         </div>
         {lines.map((l, i) => (
-          <div key={i} className="card row" style={{ margin: 0, alignItems: 'end' }}>
+          <div key={i} className="card row mt-0" style={{ alignItems: 'end' }}>
             <Field label="من الكتالوج">
               <select className="input" value={l.productId} onChange={(e) => {
                 const p = cat.data?.list.find((x) => x.id === e.target.value)
@@ -133,12 +130,12 @@ function NewRequest({ onClose, onDone }: { onClose: () => void; onDone: () => vo
             <Field label="المادة"><input className="input" value={l.description} disabled={!!l.productId} onChange={(e) => set(i, { description: e.target.value })} /></Field>
             <Field label="الوحدة"><input className="input" style={{ width: 80 }} value={l.unitLabel} disabled={!!l.productId} onChange={(e) => set(i, { unitLabel: e.target.value })} /></Field>
             <Field label="الكمية"><input className="input" style={{ width: 80 }} type="number" min={0} step="any" value={l.qty} onChange={(e) => set(i, { qty: Number(e.target.value) })} /></Field>
-            {lines.length > 1 && <button type="button" className="btn ghost sm" aria-label="شيل المادة" onClick={() => setLines(lines.filter((_, j) => j !== i))}>✕</button>}
+            {lines.length > 1 && <DeleteButton label="🗑️ شيل" ok="شيل" aria-label="شيل المادة" confirm={'تشيل المادة ' + (i + 1) + '؟'} onConfirm={() => setLines(lines.filter((_, j) => j !== i))} />}
           </div>
         ))}
-        <div><button type="button" className="btn sm" onClick={() => setLines([...lines, { productId: '', description: '', unitLabel: '', qty: 1 }])}>+ مادة</button></div>
+        <div><button type="button" className="btn soft sm" onClick={() => setLines([...lines, { productId: '', description: '', unitLabel: '', qty: 1 }])}>+ مادة</button></div>
         <Field label="ملاحظة"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-        <div className="actions"><button className="btn primary" disabled={busy || (kind === 'customer' && !booking) || (kind === 'project' && !project)}>رفع الطلب</button></div>
+        <div className="actions"><SaveButton busy={busy} disabled={(kind === 'customer' && !booking) || (kind === 'project' && !project)}>رفع الطلب</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { AddButton, CancelButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { OBJ, StatusBadge, type Complaint, type Objection } from '../ui/complaints'
@@ -20,11 +21,11 @@ function OnMeList() {
   if (!d.data?.length) return <ErrorBox error={d.error} />
   return (
     <>
-      <h2 style={{ margin: '0 0 10px' }}>شكاوى انربطت بيك</h2>
-      <div className="hint" style={{ marginBottom: 8 }}>الربط دليل للتقييم بس — ما يخصم شي لحاله. إذا مو بسببك، اعترض.</div>
-      <div className="items" style={{ marginBottom: 20 }}>{d.data.map((x) => (
-        <div key={x.id} className={'card is-' + (x.objection ? OBJ[x.objection.status][1] : 'warn')} style={{ margin: 0 }}>
-          <div className="spread"><code>{x.code}</code>{x.category && <span className="badge">{x.category}</span>}</div>
+      <h2 className="mb-2">شكاوى انربطت بيك</h2>
+      <div className="hint mb-2">الربط دليل للتقييم بس — ما يخصم شي لحاله. إذا مو بسببك، اعترض.</div>
+      <div className="items mb-4">{d.data.map((x) => (
+        <div key={x.id} className={'card mt-0 is-' + (x.objection ? OBJ[x.objection.status][1] : 'warn')}>
+          <div className="spread"><code>{x.code}</code>{x.category && <Badge>{x.category}</Badge>}</div>
           <div style={{ whiteSpace: 'pre-wrap' }}>{x.description}</div>
           {x.evidence && <div className="hint">الدليل: {x.evidence}</div>}
           <div className="hint">{x.bookingRef && 'حجز ' + x.bookingRef + ' · '}انربطت {fmtDateTime(x.linkedAt)}</div>
@@ -46,11 +47,11 @@ export default function MyComplaints() {
   return (
     <>
       <PageHead title="الشكاوى اللي سجلتها" sub="اكتب شنو صار بدون حكم — وحدة الجودة تستلمها وتتابعها ويا الزبون.">
-        <button className="btn primary" onClick={() => setOpen(true)}>+ شكوى زبون</button>
+        <AddButton what="شكوى زبون" onClick={() => setOpen(true)} />
       </PageHead>
       <OnMeList />
       <ErrorBox error={list.error} />
-      {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <div className="card empty">ما سجلت شكاوى</div> : (
+      {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <Empty icon="📣" title="ما سجلت شكاوى" reason="إذا زبون اشتكى عندك، سجّلها من «+ إضافة شكوى زبون» — توصل لوحدة الجودة." /> : (
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>الرقم</th><th>الزبون</th><th>الوصف</th><th>الحالة</th><th>انسجلت</th></tr></thead>
@@ -109,7 +110,7 @@ function ReportForm({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         </div>
         <Field label="شنو صار" hint="وصف محايد — بدون حكم على أحد"><textarea className="input" rows={4} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">تسجيل</button></div>
+        <div className="actions"><SaveButton>تسجيل</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

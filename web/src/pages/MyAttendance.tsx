@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
-import { askConfirm } from '../ui/dialogs'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
+import { AddButton, CancelButton, DeleteButton, SaveButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 import { LEAVE_STATUS, LeaveForm, leaveAmount, leaveWhen, type Balance, type Leave, type LeaveType } from '../ui/leaves'
 import { MonthGrid, MonthNav, ScheduleText, SummaryCards, type MonthView, thisMonth } from '../ui/attendance'
@@ -19,7 +19,7 @@ export default function MyAttendance() {
       <ErrorBox error={v.error} />
       {!v.data ? !v.error && <Loading /> : (
         <>
-          <div className="card is-info spread" style={{ marginBottom: 12 }}>
+          <div className="card is-info spread mb-3">
             <div>
               <div className="hint">جدولك اليوم</div>
               <ScheduleText s={v.data.schedule} />
@@ -30,7 +30,7 @@ export default function MyAttendance() {
         </>
       )}
       <MyLeaves onChange={v.reload} />
-      {v.data && <><h2 style={{ margin: '18px 0 10px' }}>أيام الشهر</h2><MonthGrid days={v.data.days} /></>}
+      {v.data && <><h2 className="mt-4 mb-3">أيام الشهر</h2><MonthGrid days={v.data.days} /></>}
     </>
   )
 }
@@ -40,22 +40,17 @@ function MyLeaves({ onChange }: { onChange: () => void }) {
   const m = useLoad(() => api<{ requests: Leave[]; balances: Balance[]; types: LeaveType[] }>('/me/leaves'), [])
   const [asking, setAsking] = useState(false)
   const withdraw = async (l: Leave) => {
-    if (!(await askConfirm('تسحب طلب ' + l.typeName + ' (' + leaveWhen(l) + ')؟', { danger: true, ok: 'سحب' }))) return
-    try {
-      await post('/me/leaves/' + l.id + '/withdraw', {})
-      toast('انسحب')
-      m.reload()
-      onChange()
-    } catch (e) {
-      toast(errMsg(e), true)
-    }
+    await post('/me/leaves/' + l.id + '/withdraw', {})
+    toast('انسحب')
+    m.reload()
+    onChange()
   }
   const recent = (m.data?.requests ?? []).slice(0, 5)
   return (
-    <div className="card stack" style={{ marginBottom: 12 }}>
+    <div className="card stack mb-3">
       <div className="spread">
         <h2>🌴 إجازاتي</h2>
-        <button className="btn primary sm" onClick={() => setAsking(true)} disabled={!m.data?.types.length}>+ طلب إجازة</button>
+        <AddButton sm onClick={() => setAsking(true)} disabled={!m.data?.types.length}>+ طلب إجازة</AddButton>
       </div>
       <ErrorBox error={m.error} />
       {m.data && m.data.balances.length > 0 && (
@@ -67,14 +62,14 @@ function MyLeaves({ onChange }: { onChange: () => void }) {
           </div>
         ))}</div>
       )}
-      {m.data && (recent.length === 0 ? <div className="hint">ماكو طلبات</div> : recent.map((l) => {
+      {m.data && (recent.length === 0 ? <Empty bare icon="🌴" title="ماكو طلبات إجازة" reason="اطلب إجازة من «+ طلب إجازة» فوگ — تطلع هنا وتشوف وين واصلة." /> : recent.map((l) => {
         const [label, tone] = LEAVE_STATUS[l.status]
         return (
           <div key={l.id} className="row">
             <span className={'badge ' + tone}>{label}</span>
             <span>{l.typeName} · {leaveWhen(l)} · {leaveAmount(l)}</span>
             {l.byOther && <span className="hint">(انقدّمت بالنيابة)</span>}
-            {l.status === 'pending' && <button className="btn del" onClick={() => withdraw(l)}>⏹ سحب</button>}
+            {l.status === 'pending' && <DeleteButton label="⏹ سحب" ok="سحب" confirm={'تسحب طلب ' + l.typeName + ' (' + leaveWhen(l) + ')؟'} onConfirm={() => withdraw(l)} />}
           </div>
         )
       }))}
@@ -107,7 +102,7 @@ function ShiftChanges({ onChange }: { onChange: () => void }) {
   const pending = (list.data ?? []).filter((c) => c.status === 'pending' || (c.status === 'approved' && c.day >= today()))
   return (
     <span className="row">
-      {pending.map((c) => <span key={c.id} className="badge">{c.day}: {c.start}–{c.end} ({SC_STATUS[c.status]})</span>)}
+      {pending.map((c) => <Badge key={c.id}>{c.day}: {c.start}–{c.end} ({SC_STATUS[c.status]})</Badge>)}
       <button className="btn sm" onClick={() => setOpen(true)}>تغيير شفت ليوم</button>
       {open && (
         <Modal title="تغيير شفت ليوم معين" onClose={() => setOpen(false)}>
@@ -120,7 +115,7 @@ function ShiftChanges({ onChange }: { onChange: () => void }) {
             </div>
             <Field label="السبب"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
             <ErrorBox error={err} />
-            <div className="actions"><button className="btn primary">تقديم</button></div>
+            <div className="actions"><SaveButton>تقديم</SaveButton><CancelButton onClick={() => setOpen(false)} /></div>
           </form>
         </Modal>
       )}

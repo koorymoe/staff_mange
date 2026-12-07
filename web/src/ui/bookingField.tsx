@@ -1,4 +1,4 @@
-import { fmtDateTime } from './kit'
+import { Badge, fmtDateTime } from './kit'
 
 // قواعد الحجوزات ٤–٥: عرض المراحل والصور والتقرير (للمكتب وللفني).
 export type StageRow = { round: number; stage: string; at: string; receivedAt?: string; lateUpload?: boolean; distance: number | null; origin: string | null; by: string }
@@ -17,7 +17,7 @@ function Timeline({ t }: { t: NonNullable<FieldInfo['timeline']> }) {
   if (t.workMin != null) parts.push(['الشغل', mins(t.workMin) + (t.overrunMin != null && t.overrunMin > 0 ? ' (+' + mins(t.overrunMin) + ' عن المخطط)' : ''), (t.overrunMin ?? 0) > 30])
   if (t.totalMin != null) parts.push(['من الاستلام للإنجاز', mins(t.totalMin), false])
   if (!parts.length) return null
-  return <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>{parts.map(([k, v, warn]) => <span key={k} className={'badge' + (warn ? ' warn' : '')}>{k}: {v}</span>)}</div>
+  return <div className="row gap-2">{parts.map(([k, v, warn]) => <Badge key={k} tone={warn ? 'warn' : ''}>{k}: {v}</Badge>)}</div>
 }
 export const STAGES = ['received', 'materials', 'departed', 'arrived', 'started', 'finished'] as const
 export const STAGE_AR: Record<string, string> = { received: 'استلام', materials: 'المواد', departed: 'انطلاق', arrived: 'وصول', started: 'بدء', finished: 'إنجاز' }
@@ -25,7 +25,7 @@ export const ORIGIN_AR: Record<string, string> = { company: 'من الشركة',
 
 // مراجعة الهجوم L38: الضغطة/الصورة وصلت للسيرفر بعد وقتها بهواية (بلا نت أو وقت مرجوع لورا) — تبين ويا وقت وصولها
 function Late({ at, short }: { at?: string; short?: boolean }) {
-  return <span className="badge warn" title={at ? 'وصلت ' + fmtDateTime(at) : ''}>رفع متأخر{at && !short ? ' · وصلت ' + fmtDateTime(at) : ''}</span>
+  return <Badge tone="warn" title={at ? 'وصلت ' + fmtDateTime(at) : ''}>رفع متأخر{at && !short ? ' · وصلت ' + fmtDateTime(at) : ''}</Badge>
 }
 
 export function FieldView({ f, photoBase }: { f: FieldInfo; photoBase: string }) {
@@ -48,14 +48,14 @@ export function FieldView({ f, photoBase }: { f: FieldInfo; photoBase: string })
       <div className="hint">صور «بعد الشغل» بالجولة: {round} من {f.minPhotos}</div>
       {f.photos.length > 0 && (
         <div className="row">{f.photos.map((p) => (
-          <a key={p.id} href={photoBase + p.id} target="_blank" rel="noreferrer" className="stack" style={{ gap: 2 }}>
+          <a key={p.id} href={photoBase + p.id} target="_blank" rel="noreferrer" className="stack gap-1">
             <img src={photoBase + p.id} alt={'صورة ' + fmtDateTime(p.takenAt)} style={{ width: 88, height: 88, objectFit: 'cover', borderRadius: 8 }} loading="lazy" />
             {p.lateUpload && <Late at={p.receivedAt} short />}
           </a>
         ))}</div>
       )}
       {f.report && (
-        <div className="card" style={{ margin: 0 }}>
+        <div className="card mt-0">
           <b>تقرير العمل:</b> {f.report.outcome === 'complete' ? 'مكتمل' : 'متوقف — ' + f.report.stopReason}
           {f.report.problems && <div>المشاكل: {f.report.problems}</div>}
           {f.report.extraRequests && <div>طلبات إضافية: {f.report.extraRequests}</div>}

@@ -5,6 +5,7 @@ import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
 import { adminGroups, pagesFor, SECTIONS } from '../lib/pages'
 import { HomeAnnouncements } from '../admin/Announcements'
+import { Badge } from '../ui/kit'
 
 // الرئيسية: سلام + اليوم، وكل اللي يگدر يوصله الموظف كمربعات صغار (٣ بالسطر بالموبايل) —
 // قبل چانت كل صفحة بطاقة بعرض الشاشة، فالموظف يسحب كثير حتى يلگى شغله.
@@ -23,8 +24,8 @@ function Today() {
     <section className="tiles-section">
       <h2>شغلي اليوم</h2>
       <div className="items">{list.map((c) => (
-        <Link key={c.key} to={c.path} className={'card is-' + (c.urgent ? 'danger' : 'warn')} style={{ margin: 0, textDecoration: 'none', color: 'inherit' }}>
-          <div className="spread"><b>{c.label}</b>{c.urgent && <span className="badge danger">⏰ بيه متأخر</span>}</div>
+        <Link key={c.key} to={c.path} className={'card reqcard is-' + (c.urgent ? 'danger' : 'warn')} style={{ textDecoration: 'none' }}>
+          <div className="spread"><b>{c.label}</b>{c.urgent && <Badge tone="danger">⏰ بيه متأخر</Badge>}</div>
         </Link>
       ))}</div>
     </section>
@@ -43,7 +44,7 @@ export default function Home() {
     <>
       <div className="page-head">
         <div>
-          <p className="hint" style={{ margin: 0 }}>{todayAr()}</p>
+          <p className="hint mt-0 mb-0">{todayAr()}</p>
           <h1>هلا {s.me.displayName} 👋</h1>
           <p>اختار شنو تريد تسوي — تطلعلك بس الأشياء اللي تخص شغلك.</p>
         </div>

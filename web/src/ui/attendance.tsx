@@ -1,4 +1,4 @@
-import { fmtDateTime } from './kit'
+import { Badge, Empty, Stat, fmtDateTime } from './kit'
 import { thisMonth, shiftMonth } from '../lib/time'
 
 // مشترك بين «دوامي» وشاشة المدير — نفس العرض ونفس الأرقام.
@@ -53,16 +53,16 @@ export function SummaryCards({ s }: { s: Summary }) {
   return (
     <>
       {pct != null && (
-        <div className="card flat progress-line" style={{ marginBottom: 10 }}>
-          <div className="spread"><b>حضرت {s.present} من {s.workdays} يوم دوام</b><span className={'badge ' + (pct >= 90 ? 'ok' : pct >= 80 ? 'warn' : 'danger')}>{pct}٪</span></div>
+        <div className="card flat progress-line mb-3">
+          <div className="spread"><b>حضرت {s.present} من {s.workdays} يوم دوام</b><Badge tone={pct >= 90 ? 'ok' : pct >= 80 ? 'warn' : 'danger'}>{pct}٪</Badge></div>
           <div className="bar"><i style={{ width: pct + '%' }} className={pct >= 90 ? 'ok' : pct >= 80 ? 'warn' : 'danger'} /></div>
         </div>
       )}
       <div className="stats">
-        <div className="stat ok"><b>{s.present}</b><span>حاضر</span></div>
-        <div className="stat warn"><b>{s.late}</b><span>متأخر{s.lateMin ? ' · ' + s.lateMin + ' دقيقة' : ''}</span></div>
-        <div className="stat danger"><b>{s.absent}</b><span>غايب</span></div>
-        <div className="stat primary"><b>{s.leave}</b><span>إجازة{s.holiday ? ' · ' + s.holiday + ' عطلة' : ''}</span></div>
+        <Stat tone="green" icon="✅" label="حاضر" value={s.present} />
+        <Stat tone="amber" icon="⏰" label="متأخر" value={s.late} hint={s.lateMin ? s.lateMin + ' دقيقة' : undefined} />
+        <Stat tone="red" icon="❌" label="غايب" value={s.absent} />
+        <Stat tone="blue" icon="🌴" label="إجازة" value={s.leave} hint={s.holiday ? s.holiday + ' عطلة' : undefined} />
       </div>
     </>
   )
@@ -71,7 +71,7 @@ export function SummaryCards({ s }: { s: Summary }) {
 // أيام الشهر: سطر لكل يوم (يقرا زين بالموبايل والكمبيوتر) — الجديد فوگ
 export function MonthGrid({ days }: { days: Day[] }) {
   const list = days.filter((d) => d.status !== 'upcoming').slice().reverse()
-  if (list.length === 0) return <div className="card empty">ماكو أيام بعد بهالشهر</div>
+  if (list.length === 0) return <Empty icon="📅" title="ماكو أيام بعد بهالشهر" reason="الشهر بعده ما بدا، أو ماكو يوم دوام عدّى بيه." />
   return (
     <div className="daylist">
       {list.map((d) => {

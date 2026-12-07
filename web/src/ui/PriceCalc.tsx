@@ -1,5 +1,6 @@
 import { post } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
+import { Badge } from './kit'
 
 export type QuoteGroup = { serviceId: string; lines: { item: string; qty: number }[] }
 type Quote = { total: number; lines: { item: string; total: number }[] }
@@ -21,7 +22,7 @@ export function QuoteTotal({ groups, extra = 0, label = 'السعر بأسعار
   if (q.empty && !extra) return null
   return (
     <div className="hint" aria-live="polite">
-      {q.error ? <span className="badge warn">{q.error}</span>
+      {q.error ? <Badge tone="warn">{q.error}</Badge>
         : q.loading && !q.empty ? 'جاري الحساب…'
         : <>{label}: <b>{money((q.total ?? 0) + extra)}</b></>}
     </div>

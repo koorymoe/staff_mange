@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Loading, PageHead } from '../ui/kit'
+import { ErrorBox, Field, Loading, PageHead } from '../ui/kit'
+import { WarnButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 import { thisMonth, MonthNav } from '../ui/attendance'
 import { RemoteSummary, Sessions, type RMonth } from '../ui/remote'
@@ -42,12 +43,12 @@ export default function MyRemote() {
       {!v.data ? !v.error && <Loading /> : (
         <>
           {current && (
-            <div className="card row" style={{ marginBottom: 12 }}>
+            <div className="card row mb-3">
               <strong style={{ fontSize: '1.6rem', fontVariantNumeric: 'tabular-nums' }} dir="ltr">
                 {running ? clock(tick - new Date(running.startedAt).getTime()) : '00:00:00'}
               </strong>
-              <input className="input" style={{ maxWidth: 260 }} placeholder="ملاحظة (اختياري)" value={note} onChange={(e) => setNote(e.target.value)} />
-              {running ? <button className="btn warn-soft" onClick={() => act('stop')}>⏹ إيقاف</button> : <button className="btn primary" onClick={() => act('start')}>▶ بدء</button>}
+              <Field label="ملاحظة (اختياري)"><input className="input w-lg" placeholder="شنو تشتغل؟" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+              {running ? <WarnButton onClick={() => act('stop')}>⏹ إيقاف</WarnButton> : <button className="btn primary" onClick={() => act('start')}>▶ بدء</button>}
             </div>
           )}
           <RemoteSummary m={v.data} />

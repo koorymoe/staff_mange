@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, put, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, PageHead, atBaghdad, fmtDateTime } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, PageHead, atBaghdad, fmtDateTime, type Tone } from '../ui/kit'
+import { DeleteButton, SaveButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 
 type Expected = { toolId: string; tool: string; qty: number; personal: boolean }
@@ -41,8 +42,8 @@ export default function MyTools() {
       {!m ? <Loading /> : (
         <div className="stack">
           <div className="card stack">
-            <div className="spread"><h2 style={{ margin: 0 }}>📋 جرد اليوم</h2>{m.checkedToday ? <span className="badge ok">✓ جردت {fmtDateTime(m.checkedToday)}</span> : <span className="badge warn">ما جردت اليوم</span>}</div>
-            {m.expected.length === 0 ? <div className="hint">ماكو عدة مطلوبة منك.</div> : (
+            <div className="spread"><h2>📋 جرد اليوم</h2>{m.checkedToday ? <Badge tone="ok">✓ جردت {fmtDateTime(m.checkedToday)}</Badge> : <Badge tone="warn">ما جردت اليوم</Badge>}</div>
+            {m.expected.length === 0 ? <Empty bare icon="🧰" title="ماكو عدة مطلوبة منك" reason="العُدد تحدد عدّة كل فني — أو ضيف أدوات خاصة بيك من تحت." /> : (
               <form className="stack" onSubmit={(e) => {
                 e.preventDefault()
                 run(post<{ shortages: number }>('/me/tools/check', { lines: m.expected.map((x) => ({ toolId: x.toolId, present: present[x.toolId] ?? x.qty })) }), 'انحفظ الجرد')
@@ -61,14 +62,14 @@ export default function MyTools() {
                     </div>
                   )
                 })}</div>
-                {!m.checkedToday && <div className="actions"><button className="btn primary lg">✓ حفظ الجرد</button></div>}
+                {!m.checkedToday && <div className="actions"><SaveButton className="lg">✓ حفظ الجرد</SaveButton></div>}
               </form>
             )}
-            {m.shortages.length > 0 && <div className="alert warn" style={{ display: 'block' }}><b>نواقصي (وصلت للعُدد والمخزن):</b><div className="row" style={{ marginTop: 6 }}>{m.shortages.map((s) => <span key={s.id} className={'badge ' + PRIORITY[s.priority][1]}>{s.tool} × {s.missing} · {PRIORITY[s.priority][0]}</span>)}</div></div>}
+            {m.shortages.length > 0 && <div className="alert warn" style={{ display: 'block' }}><b>نواقصي (وصلت للعُدد والمخزن):</b><div className="row mt-2">{m.shortages.map((s) => <Badge key={s.id} tone={PRIORITY[s.priority][1] as Tone}>{s.tool} × {s.missing} · {PRIORITY[s.priority][0]}</Badge>)}</div></div>}
           </div>
 
           <form className="card stack" onSubmit={(e) => { e.preventDefault(); run(post('/me/tools/requests', req), 'انرفع الطلب للموافقة').then((ok) => ok && setReq({ ...req, toolId: '', reasonText: '' })) }}>
-            <h2 style={{ margin: 0 }}>🔧 طلب أداة</h2>
+            <h2>🔧 طلب أداة</h2>
             <div className="grid2">
               <Field label="الأداة" hint="تگدر تطلب حتى لو مو موجودة بالمخزن">
                 <select className="input" value={req.toolId} onChange={(e) => setReq({ ...req, toolId: e.target.value })}>
@@ -79,25 +80,27 @@ export default function MyTools() {
               {req.reasonCode === 'other' && <Field label="اشرح"><input className="input" value={req.reasonText} onChange={(e) => setReq({ ...req, reasonText: e.target.value })} /></Field>}
               <Field label="العدد"><input className="input" type="number" min={1} max={20} value={req.qty} onChange={(e) => setReq({ ...req, qty: Number(e.target.value) })} /></Field>
             </div>
-            <div className="actions"><button className="btn" disabled={!req.toolId}>اطلب</button></div>
-            {m.requests.length > 0 && <><h3 style={{ margin: '6px 0 0' }}>طلباتي</h3><ul className="list-rows">{m.requests.map((r) => (
-              <li key={r.id}><span><b>{r.tool} × {r.qty}</b> <span className="hint">— {r.reason} · {fmtDateTime(r.createdAt)}</span></span><span className={'badge ' + (REQ_TONE[r.status] ?? '')}>{REQ_STATUS[r.status]}</span></li>
+            <div className="actions"><SaveButton disabled={!req.toolId}>اطلب</SaveButton></div>
+            {m.requests.length > 0 && <><h3 className="mt-2">طلباتي</h3><ul className="list-rows">{m.requests.map((r) => (
+              <li key={r.id}><span><b>{r.tool} × {r.qty}</b> <span className="hint">— {r.reason} · {fmtDateTime(r.createdAt)}</span></span><Badge tone={(REQ_TONE[r.status] ?? '') as Tone}>{REQ_STATUS[r.status]}</Badge></li>
             ))}</ul></>}
           </form>
 
           <div className="card stack">
-            <h2 style={{ margin: 0 }}>🤝 عهدتي</h2>
-            <form className="row" style={{ alignItems: 'stretch' }} onSubmit={(e) => { e.preventDefault(); run(post('/me/tools/custody', { toolId: take.toolId, due: atBaghdad(take.due) }), 'الأداة صارت بعهدتك') }}>
-              <select className="input" style={{ maxWidth: 220 }} value={take.toolId} onChange={(e) => setTake({ ...take, toolId: e.target.value })} aria-label="الأداة">
-                <option value="">أداة من المخزن…</option>{m.storeTools.filter((t) => t.inStore > 0).map((t) => <option key={t.id} value={t.id}>{t.nameAr} ({t.inStore})</option>)}
-              </select>
-              <input className="input" style={{ maxWidth: 220 }} type="datetime-local" value={take.due} onChange={(e) => setTake({ ...take, due: e.target.value })} aria-label="أرجعها إمتى" />
-              <button className="btn" disabled={!take.toolId || !take.due}>آخذها</button>
+            <h2>🤝 عهدتي</h2>
+            <form className="stack" onSubmit={(e) => { e.preventDefault(); run(post('/me/tools/custody', { toolId: take.toolId, due: atBaghdad(take.due) }), 'الأداة صارت بعهدتك') }}>
+              <div className="grid2">
+                <Field label="الأداة"><select className="input" value={take.toolId} onChange={(e) => setTake({ ...take, toolId: e.target.value })}>
+                  <option value="">أداة من المخزن…</option>{m.storeTools.filter((t) => t.inStore > 0).map((t) => <option key={t.id} value={t.id}>{t.nameAr} ({t.inStore})</option>)}
+                </select></Field>
+                <Field label="أرجعها إمتى"><input className="input" type="datetime-local" value={take.due} onChange={(e) => setTake({ ...take, due: e.target.value })} /></Field>
+              </div>
+              <div className="actions mt-0"><SaveButton disabled={!take.toolId || !take.due}>آخذها</SaveButton></div>
             </form>
-            {m.custody.length === 0 ? <div className="hint">ماكو أدوات بعهدتك.</div> : (
+            {m.custody.length === 0 ? <Empty bare icon="🤝" title="ماكو أدوات بعهدتك" reason="الأداة اللي تاخذها من المخزن (فوگ) تطلع هنا لحد ما ترجعها." /> : (
               <ul className="list-rows">{m.custody.map((c) => (
                 <li key={c.id}>
-                  <span><b>{c.tool}</b> <span className="hint">ترجع {fmtDateTime(c.dueAt)}</span> {c.overdue && <span className="badge danger">فات وقتها</span>}{c.status === 'returning' && <span className="badge warn">سلّمتها — تنتظر التدقيق</span>}</span>
+                  <span><b>{c.tool}</b> <span className="hint">ترجع {fmtDateTime(c.dueAt)}</span> {c.overdue && <Badge tone="danger">فات وقتها</Badge>}{c.status === 'returning' && <Badge tone="warn">سلّمتها — تنتظر التدقيق</Badge>}</span>
                   {c.status === 'out' && <label className="btn sm">📷 سلّمها بصورة
                     <input type="file" accept="image/*" capture="environment" hidden onChange={(e) => {
                       const f = e.target.files?.[0]
@@ -112,11 +115,11 @@ export default function MyTools() {
           </div>
 
           <div className="card">
-            <h2 style={{ margin: 0 }}>⭐ أدوات خاصة بيك</h2> <div className="hint">تنضاف على عدتك وتدخل بالجرد</div>
-            <div className="row" style={{ marginTop: 10 }}>{m.storeTools.filter((t) => !m.expected.some((x) => x.toolId === t.id)).slice(0, 30).map((t) => (
-              <button key={t.id} className="btn sm" onClick={() => run(put('/me/tools/personal', { toolId: t.id, qty: 1 }), 'انضافت')}>+ {t.nameAr}</button>
+            <h2>⭐ أدوات خاصة بيك</h2> <div className="hint">تنضاف على عدتك وتدخل بالجرد</div>
+            <div className="row mt-3">{m.storeTools.filter((t) => !m.expected.some((x) => x.toolId === t.id)).slice(0, 30).map((t) => (
+              <button key={t.id} type="button" className="btn soft sm" onClick={() => run(put('/me/tools/personal', { toolId: t.id, qty: 1 }), 'انضافت')}>+ {t.nameAr}</button>
             ))}{m.expected.filter((x) => x.personal).map((x) => (
-              <button key={x.toolId} className="btn sm ghost" onClick={() => run(put('/me/tools/personal', { toolId: x.toolId, qty: 0 }), 'انشالت')}>✕ {x.tool}</button>
+              <DeleteButton key={x.toolId} label={'🗑️ ' + x.tool} ok="شيل" confirm={'تشيل «' + x.tool + '» من عدتك الخاصة؟'} onConfirm={() => run(put('/me/tools/personal', { toolId: x.toolId, qty: 0 }), 'انشالت')} />
             ))}</div>
           </div>
         </div>

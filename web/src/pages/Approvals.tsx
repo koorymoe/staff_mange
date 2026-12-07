@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Loading, PageHead, fmtDateTime } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Loading, PageHead, Tabs, fmtDateTime } from '../ui/kit'
+import { ApproveButton, DeleteButton, RejectButton } from '../ui/buttons'
 import { askConfirm, askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -53,8 +54,8 @@ function Steps({ steps }: { steps: Step[] }) {
           {EVENT[s.event] ?? s.event}
           {s.event === 'assigned' || s.event === 'skipped' ? ' ' + (s.position ?? 'المالك') : s.actor ? ' — ' + s.actor : ''}
           {s.note && ' («' + s.note + '»)'}
-          {s.overLimit && <span className="badge warn" style={{ marginInlineStart: 6 }}>فوگ الحد</span>}
-          <span style={{ marginInlineStart: 6 }}>{fmtDateTime(s.at)}</span>
+          {s.overLimit && <> <Badge tone="warn">فوگ الحد</Badge></>}
+          {' '}<span>{fmtDateTime(s.at)}</span>
         </li>
       ))}
     </ol>
@@ -66,12 +67,12 @@ function Card({ r, children }: { r: Req; children?: React.ReactNode }) {
   const [label, tone] = STATUS[r.status]
   const atStep = r.status === 'pending' && r.pathStep && r.pathSteps && r.pathStep <= r.pathSteps ? r.pathStep : null
   return (
-    <div className={'card' + (tone ? ' is-' + tone : ' is-muted')} style={{ margin: 0 }}>
+    <div className={'card mt-0' + (tone ? ' is-' + tone : ' is-muted')}>
       <div className="spread">
         <span className="hint">{r.flowLabel} · {r.unitName}</span>
         <span className={'badge ' + tone}>{label}</span>
       </div>
-      <h3 style={{ margin: '6px 0 2px' }}>{r.title}</h3>
+      <h3 className="mt-2 mb-0">{r.title}</h3>
       <div className="hint">من {r.requester} · {fmtDateTime(r.createdAt)}</div>
       {r.amount !== null && (
         <div className="amount">
@@ -79,7 +80,7 @@ function Card({ r, children }: { r: Req; children?: React.ReactNode }) {
           {r.limit !== undefined && <small className={r.overLimit ? 'over' : ''}>حدك {num(r.limit)}</small>}
         </div>
       )}
-      {r.overLimit && <div className="alert warn" style={{ marginTop: 8 }}>المبلغ فوگ حدك — المرجع يگول ترفعه للأعلى</div>}
+      {r.overLimit && <div className="alert warn mt-2">المبلغ فوگ حدك — المرجع يگول ترفعه للأعلى</div>}
       {r.status === 'pending' && (
         <div className="waiting">
           <span>⏳ بانتظار <b>{r.waitingOn}</b></span>
@@ -126,38 +127,32 @@ export default function Approvals() {
     act(post('/me/approvals/tasks/' + r.id + '/decide', { decision, note }), decision === 'approve' && r.pathStep && r.pathSteps && r.pathStep < r.pathSteps ? 'وافقت — الطلب كمل للخطوة الجاية' : { approve: 'انقبل', reject: 'انرفض', raise: 'انرفع', return: 'رجع للخطوة اللي قبل' }[decision])
   }
   const remind = (r: Req) => act(post('/me/approvals/requests/' + r.id + '/remind', {}), 'وصل التذكير للي الطلب عنده')
-  const withdraw = async (r: Req) => {
-    if (await askConfirm('تسحب طلب «' + r.title + '»؟', { danger: true, ok: 'سحب' })) act(post('/me/approvals/requests/' + r.id + '/withdraw', {}), 'انسحب')
-  }
+  const withdraw = (r: Req) => act(post('/me/approvals/requests/' + r.id + '/withdraw', {}), 'انسحب')
   const cur = tab === 'tasks' ? tasks : mine
   return (
     <>
-      <PageHead title="موافقاتي" sub="الطلب يوصل للكرسي — اللي ماسكه اليوم (أو وكيله) يقرر أو يرفع للأعلى.">
-        <div className="seg" role="tablist">
-          <button role="tab" aria-selected={tab === 'tasks'} className={tab === 'tasks' ? 'on' : ''} onClick={() => setTab('tasks')}>
-            بانتظار قراري{tasks.data && tasks.data.length > 0 && <span className="count">{tasks.data.length}</span>}
-          </button>
-          <button role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>طلباتي</button>
-        </div>
-      </PageHead>
+      <PageHead title="موافقاتي" sub="الطلب يوصل للكرسي — اللي ماسكه اليوم (أو وكيله) يقرر أو يرفع للأعلى." />
+      <Tabs label="الموافقات" value={tab} onChange={setTab} items={[{ key: 'tasks', label: 'بانتظار قراري', count: tasks.data && tasks.data.length > 0 ? tasks.data.length : null }, { key: 'mine', label: 'طلباتي' }]} />
       <ErrorBox error={cur.error} />
       {!cur.data ? !cur.error && <Loading /> : cur.data.length === 0 ? (
-        <div className="card empty">{tab === 'tasks' ? '✅ ماكو شي بانتظارك — كلشي خالص' : 'ما فتحت طلبات بعد'}</div>
+        tab === 'tasks'
+          ? <Empty icon="✅" title="ماكو شي بانتظارك — كلشي خالص" reason="الطلب اللي يوصل لكرسيك (أو لكرسي إنت وكيله) يطلع هنا." />
+          : <Empty title="ما فتحت طلبات بعد" reason="الطلب اللي تفتحه (سلفة، مصروف، مواد…) يطلع هنا ويبين وين واصل." />
       ) : (
         <div className="stack">
           {cur.data.map((r) => (
             <Card key={r.id} r={r}>
               {tab === 'tasks' ? (
                 <>
-                  <button className="btn success" onClick={() => decide(r, 'approve')}>✓ موافقة</button>
-                  <button className="btn danger-soft" onClick={() => decide(r, 'reject')}>✕ رفض</button>
+                  <ApproveButton onClick={() => decide(r, 'approve')} />
+                  <RejectButton onClick={() => decide(r, 'reject')} />
                   {r.waitingOn !== 'المالك' && <button className="btn" onClick={() => decide(r, 'raise')}>⬆ رفع للأعلى</button>}
                   {r.pathStep !== undefined && r.pathStep > 1 && r.pathSteps !== undefined && r.pathStep <= r.pathSteps && <button className="btn" onClick={() => decide(r, 'return')}>↩ إرجاع</button>}
                 </>
               ) : r.status === 'pending' ? (
                 <>
                   {opened - new Date(r.createdAt).getTime() >= 48 * 3600e3 && <button className="btn" onClick={() => remind(r)}>🔔 ذكّر المدير</button>}
-                  {r.canWithdraw && <button className="btn del" onClick={() => withdraw(r)}>⏹ سحب الطلب</button>}
+                  {r.canWithdraw && <DeleteButton label="⏹ سحب الطلب" ok="سحب" confirm={'تسحب طلب «' + r.title + '»؟'} onConfirm={() => withdraw(r)} />}
                 </>
               ) : null}
             </Card>

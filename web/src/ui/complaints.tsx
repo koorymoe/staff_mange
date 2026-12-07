@@ -1,3 +1,5 @@
+import { Badge, type Tone } from './kit'
+
 // مشترك: الشكوى وحالاتها (قواعد الزبائن ٥).
 export type Complaint = {
   id: string; code: string; customerId: string; customerCode: string; customerName: string; bookingRef: string | null; category: string | null
@@ -24,10 +26,10 @@ export const EVENTS: Record<string, string> = {
 export function StatusBadge({ c }: { c: Complaint }) {
   const [l, tone] = CSTATUS[c.status]
   return (
-    <span className="row" style={{ gap: 4 }}>
+    <span className="row gap-1">
       {c.vip && <span title="شخصية مهمة">👑</span>}
-      <span className={'badge ' + tone}>{l}</span>
-      {(c.overdueContact || c.overdueResolve) && <span className="badge danger">متأخرة</span>}
+      <Badge tone={tone as Tone}>{l}</Badge>
+      {(c.overdueContact || c.overdueResolve) && <Badge tone="danger">متأخرة</Badge>}
     </span>
   )
 }
