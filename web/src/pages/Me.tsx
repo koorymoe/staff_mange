@@ -36,7 +36,8 @@ export function MyProfile() {
   return (
     <>
       <PageHead title="ملفي" sub="الاسم والجنس والميلاد يعدّلها قسم الموارد البشرية — الباقي تعدّله إنت.">
-        {!edit && <button className="btn sm soft" onClick={() => setEdit(true)}>✏️ تعديل</button>}
+        {/* بالترويسة (فوگ خلفية الصفحة) ثانوي أبيض — «soft» الرمادي للسطر جوّا البطاقة بس */}
+        {!edit && <button className="btn" onClick={() => setEdit(true)}>✏️ تعديل</button>}
       </PageHead>
       {edit ? <EditOwn p={p} done={() => { setEdit(false); reload() }} /> : (
         <div className="stack">
