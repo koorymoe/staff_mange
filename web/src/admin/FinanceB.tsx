@@ -321,7 +321,7 @@ export function Vouchers() {
               <td>{TARGET[v.target]}: {v.target === 'external' ? v.for : <code>{v.for}</code>}</td>
               <td>{v.recipient}{v.note && <div className="hint">{v.note}</div>}</td><td>{money(v.amount)}</td>
               <td>{badge(V_STATUS, v.status)}{v.reason && <div className="hint">{v.reason}</div>}</td>
-              <td>{v.status === 'issued' && <button className="btn ghost sm" onClick={() => cancel(v)}>إلغاء</button>}</td>
+              <td>{v.status === 'issued' && <button className="btn sm danger-soft" onClick={() => cancel(v)}>✕ إلغاء</button>}</td>
             </tr>
           ))}</tbody>
         </table>

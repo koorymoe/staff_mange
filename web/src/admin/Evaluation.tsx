@@ -177,7 +177,7 @@ function TeamTasks({ people }: { people: Person[] }) {
           <tbody>{d.data.list.map((t) => <tr key={t.id}><td>{t.assignee}</td><td>{t.title}{t.claimNote && <div className="hint">{t.claimNote}</div>}</td><td>{t.dueOn}</td>
             <td>{badge(TASK, t.status)}{t.claimedAt && <div className="hint">خلصها {fmtDateTime(t.claimedAt)}</div>}</td>
             <td className="row">{t.status === 'claimed' && <button className="btn primary sm" onClick={() => run(post('/evaluation/team/tasks/' + t.id + '/confirm'), 'انأكدت', d.reload)}>تأكيد</button>}
-              {(t.status === 'open' || t.status === 'claimed') && <button className="btn ghost sm" onClick={async () => { const r = await askInput('إلغاء المهمة', 'السبب'); if (r) run(post('/evaluation/team/tasks/' + t.id + '/cancel', { reason: r }), 'انلغت', d.reload) }}>إلغاء</button>}</td></tr>)}</tbody></table>
+              {(t.status === 'open' || t.status === 'claimed') && <button className="btn sm danger-soft" onClick={async () => { const r = await askInput('إلغاء المهمة', 'السبب'); if (r) run(post('/evaluation/team/tasks/' + t.id + '/cancel', { reason: r }), 'انلغت', d.reload) }}>✕ إلغاء</button>}</td></tr>)}</tbody></table>
       )}
     </div>
   )

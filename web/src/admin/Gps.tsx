@@ -227,7 +227,7 @@ function DevicesTab({ which }: { which: string }) {
       {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> :
         <DeviceTable list={d.data.list} actions={which !== 'open' ? undefined : (x) => <div className="row">
           {next[x.status] && <button className="btn sm primary" onClick={() => setAct(x)}>{next[x.status][1]}</button>}
-          <button className="btn sm ghost" onClick={() => cancel(x)}>إلغاء</button>
+          <button className="btn sm danger-soft" onClick={() => cancel(x)}>✕ إلغاء</button>
         </div>} />}
       {act && <AdvanceForm d={act} to={next[act.status][0]} onClose={() => setAct(null)} onDone={d.reload} />}
     </>

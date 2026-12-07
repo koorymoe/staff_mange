@@ -36,7 +36,7 @@ function TripTable({ list, onEnd, onCancel, onRate }: { list: Trip[]; onEnd?: (t
           <td>{t.status === 'cancelled' ? <span className="badge">ملغي</span> : t.distance != null ? km(t.distance) : <span className="badge warn">مفتوح</span>}</td>
           <td>{fmtDateTime(t.startedAt)}</td>
           {onEnd && <td className="row">{t.status === 'open' && <button className="btn sm primary" onClick={() => onEnd(t)}>إنهاء</button>}
-            {t.status === 'open' && onCancel && <button className="btn sm ghost" onClick={() => onCancel(t)}>إلغاء</button>}
+            {t.status === 'open' && onCancel && <button className="btn sm danger-soft" onClick={() => onCancel(t)}>✕ إلغاء</button>}
             {t.status === 'done' && (t.rating != null ? <span className="badge primary">★ {t.rating.toFixed(1)}</span> : onRate && <button className="btn sm" onClick={() => onRate(t)}>★ تقييم</button>)}</td>}
         </tr>
       ))}</tbody>
@@ -321,7 +321,7 @@ function LogsTab({ manage }: { manage: boolean }) {
               <td className="hint">{l.liters != null && l.liters + ' لتر · '}{l.odometer != null && km(l.odometer) + ' · '}{l.station}{l.receiptNo && ' · وصل ' + l.receiptNo}{l.hasReceipt && <> · <a href={'/api/v1/fleet/logs/' + l.id + '/receipt'} target="_blank" rel="noreferrer">الوصل</a></>}{l.note && <div>{l.note}</div>}</td>
               <td>{l.nextOn ? fmtDate(l.nextOn) : ''}{l.nextKm != null && <div dir="ltr">{km(l.nextKm)}</div>}</td>
               <td>{l.by}<div className="hint">{fmtDateTime(l.at)}</div></td>
-              {manage && <td>{!l.voidReason && <button className="btn sm ghost" onClick={() => voidLog(l)}>إلغاء</button>}</td>}
+              {manage && <td>{!l.voidReason && <button className="btn sm danger-soft" onClick={() => voidLog(l)}>✕ إلغاء</button>}</td>}
             </tr>
           ))}</tbody>
         </table></div>

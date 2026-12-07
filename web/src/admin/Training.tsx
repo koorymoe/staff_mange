@@ -69,7 +69,7 @@ export function TrainingMatching() {
               <div className="actions">
                 {n.status === 'open' && <button className="btn primary" onClick={() => run(post('/training/needs/' + n.id + '/start'), 'بدا التدريب — الموظف تبلّغ')}>🎓 بدء التدريب</button>}
                 {n.status === 'in_training' && <button className="btn primary" onClick={() => setReporting(n)}>📋 خلص — التقرير</button>}
-                {n.kind !== 'booking_issue' && <button className="btn ghost" onClick={() => dismiss(n)}>إلغاء</button>}
+                {n.kind !== 'booking_issue' && <button className="btn sm danger-soft" onClick={() => dismiss(n)}>✕ إلغاء</button>}
               </div>
             )}
           </div>

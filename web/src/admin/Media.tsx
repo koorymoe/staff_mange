@@ -59,7 +59,7 @@ export default function Media() {
                 {b.status !== 'shot' && <button className={'btn' + (b.status === 'new' ? ' primary' : '')} onClick={() => setScheduling(b)}>📅 {b.status === 'new' ? 'حدد موعد التصوير' : 'غيّر الموعد'}</button>}
                 {b.status === 'scheduled' && <button className="btn primary" onClick={() => step(b, { step: 'shot' }, 'انسجل — صوّرنا')}>📸 صوّرنا</button>}
                 {b.status === 'shot' && <button className="btn primary" onClick={() => publish(b)}>✅ نشرنا</button>}
-                <button className="btn ghost" onClick={() => cancel(b)}>إلغاء</button>
+                <button className="btn sm danger-soft" onClick={() => cancel(b)}>✕ إلغاء</button>
               </div>
             )}
           </div>

@@ -60,7 +60,7 @@ function Person({ r, onClose }: { r: Row; onClose: () => void }) {
       {!h.data ? !h.error && <Loading /> : h.data.list.length === 0 ? <div className="hint">ماكو عقود</div> : (
         <div className="stack" style={{ gap: 8 }}>{h.data.list.map((c) => (
           <div key={c.id} className={'card is-' + (c.voidedAt ? 'muted' : 'ok')} style={{ margin: 0 }}>
-            <div className="spread"><b>{KIND[c.kind]} · {fmtDate(c.startsOn)} ← {c.endsOn ? fmtDate(c.endsOn) : 'بلا نهاية'}</b>{c.voidedAt ? <span className="badge">ملغى</span> : <button className="btn sm" onClick={() => voidIt(c)}>إلغاء</button>}</div>
+            <div className="spread"><b>{KIND[c.kind]} · {fmtDate(c.startsOn)} ← {c.endsOn ? fmtDate(c.endsOn) : 'بلا نهاية'}</b>{c.voidedAt ? <span className="badge">ملغى</span> : <button className="btn sm danger-soft" onClick={() => voidIt(c)}>✕ إلغاء</button>}</div>
             {c.note && <div className="muted">{c.note}</div>}
             <div className="hint">سجّله {c.by} · {fmtDateTime(c.at)}</div>
             {c.voidedAt && <div className="hint">ألغاه {c.voidedBy} · {c.voidReason}</div>}

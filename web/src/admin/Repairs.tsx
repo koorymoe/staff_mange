@@ -90,7 +90,7 @@ export function Repairs() {
       {(x.status === 'new' || x.status === 'received') && (
         <div className="actions">
           {x.status === 'new' ? <button className="btn primary" onClick={() => step(x, 'receive')}>📥 استلمنا الجهاز</button> : <button className="btn primary" onClick={() => step(x, 'deliver')}>📤 تسليم للزبون</button>}
-          {x.status === 'new' && <button className="btn" onClick={() => step(x, 'cancel')}>إلغاء</button>}
+          {x.status === 'new' && <button className="btn sm danger-soft" onClick={() => step(x, 'cancel')}>✕ إلغاء</button>}
         </div>
       )}
     </div>
