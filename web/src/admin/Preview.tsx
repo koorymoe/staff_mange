@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import type { Account, Capability } from '../lib/types'
-import { ErrorBox, Field, Loading, PageHead } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, PageHead } from '../ui/kit'
 import { CapTable } from '../pages/Me'
 
 export default function Preview() {
@@ -12,7 +12,7 @@ export default function Preview() {
   return (
     <>
       <PageHead title="معاينة صلاحيات موظف" sub="شنو يملك الموظف بالضبط اليوم — من مناصبه واستثناءاته. استعملها قبل وبعد أي تعيين." />
-      <div className="card" style={{ maxWidth: 420, marginBottom: 16 }}>
+      <div className="filters">
         <Field label="الموظف">
           <select className="input" value={id} onChange={(e) => setId(e.target.value)}>
             <option value="">اختار…</option>
@@ -21,7 +21,7 @@ export default function Preview() {
         </Field>
       </div>
       <ErrorBox error={caps.error || people.error} />
-      {id && (caps.data ? <CapTable caps={caps.data} /> : <Loading />)}
+      {!id ? <Empty icon="👤" title="اختار موظف" reason="اختار موظف من فوگ حتى تشوف كل صلاحياته اليوم ومنين جاية." /> : caps.data ? <CapTable caps={caps.data} /> : <Loading />}
     </>
   )
 }

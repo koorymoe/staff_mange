@@ -3,8 +3,8 @@ import { api, post, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { SCOPE_LABEL, roleScopeNotes, type Kind, type PositionRole, type Role } from '../lib/types'
-import { ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
-import { askInput } from '../ui/dialogs'
+import { Badge, ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
+import { AddButton, CancelButton, DeleteButton, SaveButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 import { activeTree, flatPositions } from './orgUtil'
 
@@ -13,21 +13,16 @@ export default function PositionRoles() {
   const manage = s.can('authz.manage')
   const list = useLoad(() => api<PositionRole[]>('/authz/position-roles'), [])
   const [adding, setAdding] = useState(false)
-  const withdraw = async (p: PositionRole) => {
-    const reason = await askInput('سحب «' + p.roleName + '» من ' + (p.positionName ?? 'كل ' + p.kindName), 'السبب (تنسحب من كل الماسكين فوراً)')
+  const withdraw = async (p: PositionRole, reason?: string) => {
     if (!reason) return
-    try {
-      await post('/authz/position-roles/' + p.id + '/withdraw', { reason })
-      toast('انسحب')
-      list.reload()
-    } catch (e) {
-      toast(errMsg(e), true)
-    }
+    await post('/authz/position-roles/' + p.id + '/withdraw', { reason })
+    toast('انسحب')
+    list.reload()
   }
   return (
     <>
       <PageHead title="صلاحيات المناصب" sub="المصدر الأساسي للصلاحيات: المنصب (أو كل مناصب نوع) ياخذ دور بنطاق — وحدة الماسك، أو وحدته وما تحتها، أو شغله هو.">
-        {manage && <button className="btn primary" onClick={() => setAdding(true)}>+ دور لمنصب</button>}
+        {manage && <AddButton what="دور لمنصب" onClick={() => setAdding(true)} />}
       </PageHead>
       <ErrorBox error={list.error} />
       {!list.data ? <Loading /> : (
@@ -35,13 +30,13 @@ export default function PositionRoles() {
           <table className="table">
             <thead><tr><th>المنصب</th><th>الدور</th><th>النطاق</th><th></th></tr></thead>
             <tbody>
-              {list.data.length === 0 && <tr><td colSpan={4} className="empty">ماكو — المناصب بلا صلاحيات لحد ما تنطيها</td></tr>}
+              {list.data.length === 0 && <tr><td colSpan={4}><div className="empty has-icon"><span className="empty-icon" aria-hidden>🔐</span><span>ماكو صلاحيات مناصب</span><p className="empty-reason">المناصب بلا صلاحيات لحد ما تنطيها — «+ إضافة دور لمنصب» من فوگ.</p></div></td></tr>}
               {list.data.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.positionName ? <strong>{p.positionName}</strong> : <span>كل <strong>{p.kindName}</strong> <span className="badge">نوع</span></span>}</td>
+                  <td>{p.positionName ? <strong>{p.positionName}</strong> : <span>كل <strong>{p.kindName}</strong> <Badge>نوع</Badge></span>}</td>
                   <td>{p.roleName}</td>
-                  <td><span className="badge primary">{SCOPE_LABEL[p.scope]}</span></td>
-                  <td>{manage && <button className="btn del" onClick={() => withdraw(p)}>⏹ سحب</button>}</td>
+                  <td><Badge tone="primary">{SCOPE_LABEL[p.scope]}</Badge></td>
+                  <td>{manage && <DeleteButton label="⏹ سحب" ok="سحب" confirm={'سحب «' + p.roleName + '» من ' + (p.positionName ?? 'كل ' + p.kindName)} reason="السبب (تنسحب من كل الماسكين فوراً)" onConfirm={(r) => withdraw(p, r)} />}</td>
                 </tr>
               ))}
             </tbody>
@@ -108,7 +103,7 @@ function AddModal({ onClose, onDone }: { onClose: () => void; onDone: () => void
         </Field>
         {roleScopeNotes(roles.data?.find((r) => r.id === f.roleId), f.scope, true).map((n) => <div key={n} className="alert warn">{n}</div>)}
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary" disabled={!f.roleId || (by === 'kind' ? !f.kindCode : !f.positionId)}>إضافة</button></div>
+        <div className="actions"><SaveButton disabled={!f.roleId || (by === 'kind' ? !f.kindCode : !f.positionId)}>إضافة</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

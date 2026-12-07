@@ -2,7 +2,8 @@ import { MEDIA_STATUS, type Brief } from './Media'
 import { useState } from 'react'
 import { api, post, put, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { AddButton, ApproveButton, CancelButton, DeleteButton, DetailsButton, EditButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { CustomerPick } from '../ui/CustomerPick'
@@ -51,28 +52,30 @@ export default function Projects() {
   return (
     <>
       <PageHead title="المشاريع" sub="ثمان مراحل وحدة وحدة. ما يكتمل بلا قيمة عقد ودفعة مؤكدة. ماكو حذف — رفض بسبب.">
-        <button className="btn primary" onClick={() => setCreating('new')}>+ مشروع</button>
+        <AddButton what="مشروع" onClick={() => setCreating('new')} />
       </PageHead>
       <ErrorBox error={d.error ?? inbox.error} />
-      {d.data && <div className="row" style={{ marginBottom: 8, flexWrap: 'wrap' }}>
-        {STAGES.slice(0, 7).map((s, i) => (
-          <button key={s} className={'btn sm' + (stage === i + 1 ? ' primary' : '')} onClick={() => setStage(stage === i + 1 ? 0 : i + 1)}>{s} <b>{d.data?.stages[i + 1] ?? 0}</b></button>
-        ))}
+      <Tabs label="المشاريع" value={tab} onChange={setTab} items={[
+        { key: 'open', label: 'المفتوحة' }, { key: 'done', label: 'المكتملة' }, { key: 'rejected', label: 'المرفوضة' },
+        { key: 'inbox', label: 'الصندوق', count: inbox.data?.list.length || null },
+      ]} />
+      {tab !== 'inbox' && <div className="filters">
+        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 الاسم، الرقم، الزبون" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <Field label="المرحلة">
+          <select className="input" value={stage} onChange={(e) => setStage(Number(e.target.value))}>
+            <option value={0}>كل المراحل</option>
+            {STAGES.slice(0, 7).map((s, i) => <option key={s} value={i + 1}>{s}{d.data ? ' (' + (d.data.stages[i + 1] ?? 0) + ')' : ''}</option>)}
+          </select>
+        </Field>
       </div>}
-      <div className="row" role="tablist" style={{ marginBottom: 8 }}>
-        {[['open', 'المفتوحة'], ['done', 'المكتملة'], ['rejected', 'المرفوضة'], ['inbox', 'الصندوق' + (inbox.data?.list.length ? ' (' + inbox.data.list.length + ')' : '')]].map(([k, v]) => (
-          <button key={k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>
-        ))}
-        <input className="input" style={{ maxWidth: 240 }} placeholder="بحث بالاسم أو الرقم أو الزبون" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث" />
-      </div>
-      {tab === 'inbox' ? (!inbox.data ? <Loading /> : inbox.data.list.length === 0 ? <div className="card empty">ماكو حجوزات محوّلة</div> : (
-        <table className="table">
+      {tab === 'inbox' ? (!inbox.data ? <Loading /> : inbox.data.list.length === 0 ? <Empty icon="📥" title="ماكو حجوزات محوّلة" reason="الحجز اللي ينحوّل لمشروع من صفحة الحجوزات يوصل هنا تستلمه." /> : (
+        <div className="table-wrap"><table className="table">
           <thead><tr><th>الحجز</th><th>الزبون</th><th>ليش انحوّل</th><th>من</th><th /></tr></thead>
           <tbody>{inbox.data.list.map((b) => (
             <tr key={b.bookingId}><td><code>{b.code}</code></td><td>{b.customer}<div className="hint" dir="ltr">{b.phone}</div></td><td>{b.reason}{b.notes && <div className="hint">{b.notes}</div>}</td>
-              <td>{b.by}<div className="hint">{fmtDateTime(b.at)}</div></td><td><button className="btn sm primary" onClick={() => setCreating(b)}>استلام</button></td></tr>
+              <td>{b.by}<div className="hint">{fmtDateTime(b.at)}</div></td><td><button className="btn sm primary" onClick={() => setCreating(b)}>📥 استلام</button></td></tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )) : !d.data ? <Loading /> : <ProjectTable list={d.data.list} onOpen={setOpen} />}
       {creating && <NewProject from={creating === 'new' ? null : creating} all={!!d.data?.all} onClose={() => setCreating(null)}
         onDone={(id) => { setCreating(null); d.reload(); inbox.reload(); setOpen(id) }} />}
@@ -82,19 +85,19 @@ export default function Projects() {
 }
 
 export function ProjectTable({ list, onOpen }: { list: Project[]; onOpen: (id: string) => void }) {
-  if (list.length === 0) return <div className="card empty">ماكو مشاريع</div>
+  if (list.length === 0) return <Empty icon="🏗️" title="ماكو مشاريع" reason="ماكو مشروع بهالتبويب أو البحث — «+ إضافة مشروع» يفتح واحد جديد." />
   return (
-    <table className="table">
+    <div className="table-wrap"><table className="table">
       <thead><tr><th>المشروع</th><th>الزبون</th><th>المرحلة</th><th>صاحبه</th><th>العقد / المستلم</th><th>آخر حركة</th><th /></tr></thead>
       <tbody>{list.map((p) => (
         <tr key={p.id}>
           <td>{p.nameAr}<div className="hint"><code>{p.code}</code>{p.booking && ' · ' + p.booking}</div></td><td>{p.customer}</td>
           <td>{p.stageAr} {p.status !== 'active' && <span className={'badge ' + BADGE[p.status]}>{p.statusAr}</span>}</td><td>{p.owner}</td>
           <td>{money(p.value)}{p.signed && ' ✍️'}<div className="hint">{money(p.paid)}{p.pending ? ' (+' + money(p.pending) + ' تنتظر)' : ''}</div></td>
-          <td>{fmtDate(p.lastMoveAt)}</td><td><button className="btn sm" onClick={() => onOpen(p.id)}>فتح</button></td>
+          <td>{fmtDate(p.lastMoveAt)}</td><td><DetailsButton onClick={() => onOpen(p.id)} /></td>
         </tr>
       ))}</tbody>
-    </table>
+    </table></div>
   )
 }
 
@@ -119,7 +122,7 @@ function NewProject({ from, all, onClose, onDone }: { from: Inbox | null; all: b
   return (
     <Modal title={from ? 'استلام الحجز ' + from.code : 'مشروع جديد'} onClose={onClose}>
       <form className="stack" onSubmit={save}>
-        {cust ? <div>الزبون: <b>{cust.name}</b> {!from && <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button>}</div> : <CustomerPick via="/projects/customers" onPick={setCust} />}
+        {cust ? <div>الزبون: <b>{cust.name}</b> {!from && <button type="button" className="btn soft sm" onClick={() => setCust(null)}>تغيير</button>}</div> : <CustomerPick via="/projects/customers" onPick={setCust} />}
         {from && linkable.length > 0 && <Field label="اربطه بمشروع موجود لنفس الزبون" hint="أو اتركه فاضي ويصير مشروع جديد">
           <select className="input" value={f.projectId} onChange={(e) => setF({ ...f, projectId: e.target.value })}><option value="">— مشروع جديد —</option>{linkable.map((p) => <option key={p.id} value={p.id}>{p.code} — {p.nameAr}</option>)}</select>
         </Field>}
@@ -128,7 +131,7 @@ function NewProject({ from, all, onClose, onDone }: { from: Inbox | null; all: b
           <Field label="ملاحظات"><textarea className="input" rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
           {all && !from && <Field label="يوجّه لـ"><select className="input" value={f.ownerId} onChange={(e) => setF({ ...f, ownerId: e.target.value })}><option value="">— إلي —</option>{opts.data?.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>}
         </>}
-        <div className="actions"><button className="btn primary" disabled={!cust || (!f.projectId && f.nameAr.trim().length < 2)}>{from ? 'استلام' : 'فتح المشروع'}</button></div>
+        <div className="actions"><SaveButton disabled={!cust || (!f.projectId && f.nameAr.trim().length < 2)}>{from ? 'استلام' : 'فتح المشروع'}</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -179,66 +182,66 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
       <ErrorBox error={d.error} />
       {!p ? <Loading /> : (
         <div className="stack">
-          <div className="row" style={{ flexWrap: 'wrap' }} aria-label="المراحل">
+          <div className="row" aria-label="المراحل">
             {STAGES.map((s, i) => <span key={s} className={'badge' + (i + 1 < p.stage ? ' ok' : i + 1 === p.stage ? ' warn' : '')}>{i + 1}. {s}</span>)}
           </div>
           <div>{p.customer}{p.booking && <> · الحجز <code>{p.booking}</code></>} · صاحبه <b>{p.owner}</b> {p.status !== 'active' && <span className={'badge ' + BADGE[p.status]}>{p.statusAr}{p.status === 'done' ? (p.unpaidReason ? ' — الباقي: ' + p.unpaidReason : '') : p.reason ? ': ' + p.reason : ''}</span>}</div>
           {p.notes && <div className="hint">{p.notes}</div>}
-          {p.manage && live && <div className="row" style={{ flexWrap: 'wrap' }}>
+          {p.manage && live && <div className="row">
             {p.status === 'active' && <button className="btn primary" onClick={advance}>⮕ {STAGES[p.stage]}</button>}
-            {p.status === 'active' && p.stage > 1 && <button className="btn" onClick={() => withReason('إرجاع لـ' + STAGES[p.stage - 2], '/back', 'رجع')}>↩ إرجاع لمرحلة قبل</button>}
+            {p.status === 'active' && p.stage > 1 && <button className="btn warn-soft" onClick={() => withReason('إرجاع لـ' + STAGES[p.stage - 2], '/back', 'رجع')}>↩ إرجاع لمرحلة قبل</button>}
             {p.status === 'active' ? <button className="btn" onClick={() => withReason('بانتظار الزبون', '/hold', 'توقّف')}>⏸️ بانتظار الزبون</button>
               : <button className="btn" onClick={() => act('/resume', 'رجع يمشي')}>▶️ يرجع يمشي</button>}
-            <button className="btn danger-soft" onClick={() => withReason('رفض المشروع (نهائي)', '/reject', 'انرفض')}>✕ رفض</button>
+            <RejectButton onClick={() => withReason('رفض المشروع (نهائي)', '/reject', 'انرفض')}>✕ رفض المشروع</RejectButton>
             {all && opts.data && <select className="input" style={{ maxWidth: 200 }} value="" onChange={(e) => e.target.value && run(put('/projects/' + id + '/owner', { accountId: e.target.value }), 'انوجّه')} aria-label="توجيه لعضو">
               <option value="">توجيه لـ…</option>{opts.data.members.filter((m) => m.id !== p.ownerId).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>}
           </div>}
 
           <h3>📸 الإعلام</h3>
-          <div className="card stack" style={{ margin: 0 }}>
+          <div className="card stack">
             {p.media ? <div>
               <span className={'badge ' + MEDIA_STATUS[p.media.status][1]}>{MEDIA_STATUS[p.media.status][0]}</span>
               {p.media.shootAt && <span> · التصوير {fmtDateTime(p.media.shootAt)}{p.media.media && ' ويا ' + p.media.media}</span>}
               {p.media.publishedUrl && <> · <a href={p.media.publishedUrl} target="_blank" rel="noreferrer">المنشور</a></>}
               {p.media.notes && <div className="hint">{p.media.notes}</div>}
             </div> : <div className="hint">ما تحوّل للإعلام — حوّله إذا الشغل يستاهل يتصوّر وينشر (فرع، المرحلة ما تتغير).</div>}
-            {p.manage && live && <div className="row"><button className="btn sm" onClick={async () => {
+            {p.manage && live && <div className="row"><button className="btn soft sm" onClick={async () => {
               const notes = await askInput(p.media && ['new', 'scheduled', 'shot'].includes(p.media.status) ? 'تحديث تفاصيل التحويل' : 'تحويل للإعلام', 'التفاصيل للإعلام (متى يخلص الشغل، أحسن وقت للتصوير…) — اختياري', 0)
               if (notes != null) act('/media', 'وصل للإعلام', { notes: notes.trim() === '-' ? '' : notes })
             }}>📸 {p.media && ['new', 'scheduled', 'shot'].includes(p.media.status) ? 'تحديث التفاصيل' : 'تحويل للإعلام'}</button></div>}
           </div>
 
           <h3>العرض والعقد</h3>
-          <div className="card stack" style={{ margin: 0 }}>
+          <div className="card stack">
             <div>العرض: {p.quotation ? <><code>{p.quotation}</code> ({p.quoteStatus})</> : '—'} · قيمة العقد: <b>{money(p.value)}</b> {p.signed ? <a href={'/api/v1/me/projects/' + id + '/contract'} target="_blank" rel="noreferrer">✍️ العقد الموقّع</a> : p.value != null && <span className="hint">(من العرض المقبول — مو موقّع)</span>}</div>
-            {p.manage && live && <div className="row" style={{ flexWrap: 'wrap' }}>
+            {p.manage && live && <div className="row">
               {!p.signed && opts.data && opts.data.quotes.length > 0 && <select className="input" style={{ maxWidth: 240 }} value="" onChange={(e) => e.target.value && act('/quotation', 'انربط العرض', { quotationId: e.target.value })} aria-label="ربط عرض">
                 <option value="">ربط عرض سعر…</option>{opts.data.quotes.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
               </select>}
               {!p.signed && p.value != null && <label className="btn sm primary">✍️ عقد موقّع (صورة/PDF)<input type="file" accept="image/*,application/pdf" hidden onChange={file('/projects/' + id + '/contract', 'file', 'انحفظ العقد الموقّع')} /></label>}
-              {p.signed && <button className="btn sm" onClick={async () => {
+              {p.signed && <EditButton onClick={async () => {
                 const v = await askNumber('تعديل قيمة العقد (يرفع لمدير الهندسية)', 'القيمة الجديدة بالدينار', { min: 1 })
                 if (v == null) return
                 const reason = await askInput('سبب التعديل', 'ليش؟')
                 if (reason) act('/contract-change', 'انرفع للموافقة', { value: v, reason })
-              }}>تعديل العقد</button>}
+              }}>✏️ تعديل العقد</EditButton>}
             </div>}
             {p.changes.length > 0 && <ul>{p.changes.map((c, i) => <li key={i}>{money(c.old)} ← {money(c.new)}: {c.reason} · <b>{c.status === 'pending' ? 'ينتظر' : c.status === 'approved' ? 'انوافق' : 'ما انوافق'}</b></li>)}</ul>}
           </div>
 
           <h3>الدفعات <span className="hint">مؤكد {money(p.paid)}{p.value != null && ' من ' + money(p.value)}</span></h3>
           {p.payments.length > 0 && <ul>{p.payments.map((x) => <li key={x.id}>{fmtDate(x.paidOn)} — {money(x.amount)} · {PAY_AR[x.status]}{x.reason ? ' (' + x.reason + ')' : ''} <span className="hint">{x.recordedBy}{x.note ? ' · ' + x.note : ''}</span></li>)}</ul>}
-          {p.manage && live && <form className="row" onSubmit={(e) => { e.preventDefault(); run(post('/projects/' + id + '/payments', pay), 'انسجلت — تنتظر تأكيد المحاسب', () => setPay({ ...pay, amount: 0, note: '' })) }}>
-            <input className="input" style={{ width: 140 }} type="number" min={1} value={pay.amount || ''} placeholder="المبلغ" onChange={(e) => setPay({ ...pay, amount: Number(e.target.value) })} aria-label="المبلغ" />
-            <input className="input" style={{ width: 160 }} type="date" value={pay.paidOn} max={today()} onChange={(e) => setPay({ ...pay, paidOn: e.target.value })} aria-label="تاريخ الدفعة" />
-            <input className="input" placeholder="ملاحظة" value={pay.note} onChange={(e) => setPay({ ...pay, note: e.target.value })} aria-label="ملاحظة" />
-            <button className="btn" disabled={pay.amount <= 0}>+ دفعة</button>
+          {p.manage && live && <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); run(post('/projects/' + id + '/payments', pay), 'انسجلت — تنتظر تأكيد المحاسب', () => setPay({ ...pay, amount: 0, note: '' })) }}>
+            <Field label="المبلغ"><input className="input" style={{ width: 140 }} type="number" min={1} value={pay.amount || ''} onChange={(e) => setPay({ ...pay, amount: Number(e.target.value) })} /></Field>
+            <Field label="تاريخ الدفعة"><input className="input" style={{ width: 160 }} type="date" value={pay.paidOn} max={today()} onChange={(e) => setPay({ ...pay, paidOn: e.target.value })} /></Field>
+            <Field label="ملاحظة"><input className="input" value={pay.note} onChange={(e) => setPay({ ...pay, note: e.target.value })} /></Field>
+            <AddButton type="submit" sm what="دفعة" disabled={pay.amount <= 0} />
           </form>}
 
           {(p.deadline || p.watched) && <div className="row">
-            {p.deadline && <span className="badge warn">⏰ مهلة لحد {fmtDate(p.deadline.due)}: {p.deadline.note}</span>}
-            {p.watched && <span className="badge">👁️ المراقب متابع</span>}
+            {p.deadline && <Badge tone="warn">⏰ مهلة لحد {fmtDate(p.deadline.due)}: {p.deadline.note}</Badge>}
+            {p.watched && <Badge>👁️ المراقب متابع</Badge>}
           </div>}
 
           <h3>زيارات الكادر</h3>
@@ -248,15 +251,15 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
           <MaterialsBox id={id} value={p.value} />
 
           <h3>الصور والتقارير</h3>
-          {live && p.upload && <div className="row" style={{ flexWrap: 'wrap' }}>
-            <label className="btn sm">📸 صورة ({p.stageAr})<input type="file" accept="image/*" capture="environment" hidden onChange={file('/me/projects/' + id + '/photos', 'photo', 'انرفعت')} /></label>
+          {live && p.upload && <div className="row">
+            <label className="btn soft sm">📸 صورة ({p.stageAr})<input type="file" accept="image/*" capture="environment" hidden onChange={file('/me/projects/' + id + '/photos', 'photo', 'انرفعت')} /></label>
             <form className="row" onSubmit={(e) => { e.preventDefault(); run(post('/me/projects/' + id + '/reports', rep), 'انحفظ', () => setRep({ ...rep, body: '' })) }}>
               <select className="input" style={{ maxWidth: 140 }} value={rep.kind} onChange={(e) => setRep({ ...rep, kind: e.target.value })} aria-label="نوع التقرير"><option value="visit">تقرير زيارة</option><option value="survey">استمارة كشف</option><option value="note">ملاحظة</option></select>
               <input className="input" value={rep.body} onChange={(e) => setRep({ ...rep, body: e.target.value })} placeholder="التقرير" aria-label="التقرير" />
-              <button className="btn sm" disabled={rep.body.trim().length < 3}>حفظ</button>
+              <SaveButton sm disabled={rep.body.trim().length < 3} />
             </form>
           </div>}
-          {p.photos.length > 0 && <div className="row" style={{ flexWrap: 'wrap' }}>{p.photos.map((x) => (
+          {p.photos.length > 0 && <div className="row">{p.photos.map((x) => (
             <figure key={x.id} style={{ margin: 0, maxWidth: 160 }}>
               <a href={'/api/v1/me/projects/' + id + '/photos/' + x.id} target="_blank" rel="noreferrer"><img src={'/api/v1/me/projects/' + id + '/photos/' + x.id} alt={x.caption ?? 'صورة ' + x.stageAr} style={{ width: 160, borderRadius: 8 }} /></a>
               <figcaption className="hint">{x.stageAr}{x.caption ? ' — ' + x.caption : ''} · {x.by}</figcaption>
@@ -265,12 +268,14 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
           {p.reports.length > 0 && <ul>{p.reports.map((r, i) => <li key={i}><b>{r.kindAr}</b> ({r.stageAr}) — {r.body} <span className="hint">{r.by}، {fmtDateTime(r.at)}</span></li>)}</ul>}
 
           {p.manage && <><h3>الموجّه إلهم</h3>
-            <div className="row" style={{ flexWrap: 'wrap' }}>
-              {p.viewers.map((v) => <span key={v.id} className="badge">{v.name} {live && <button className="btn ghost sm" aria-label={'شيل ' + v.name} onClick={() => act('/viewers', 'انشال', { accountId: v.id, active: false })}>✕</button>}</span>)}
-              {live && opts.data && <select className="input" style={{ maxWidth: 200 }} value="" onChange={(e) => e.target.value && act('/viewers', 'انوجّه', { accountId: e.target.value, active: true })} aria-label="إضافة موجّه إله">
+            {p.viewers.length > 0 && <ul className="list-rows">{p.viewers.map((v) => (
+              <li key={v.id}><span>{v.name}</span>{live && <DeleteButton label="🗑️ شيل" ok="شيل" confirm={'تشيل ' + v.name + ' من الموجّه إلهم؟'} onConfirm={() => act('/viewers', 'انشال', { accountId: v.id, active: false })} />}</li>
+            ))}</ul>}
+            {live && opts.data && <Field label="إضافة موظف يتابع">
+              <select className="input" value="" onChange={(e) => e.target.value && act('/viewers', 'انوجّه', { accountId: e.target.value, active: true })}>
                 <option value="">+ موظف يتابع…</option>{opts.data.staff.filter((x) => x.id !== p.ownerId && !p.viewers.some((v) => v.id === x.id)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </select>}
-            </div></>}
+              </select>
+            </Field>}</>}
 
           <details><summary>السجل ({p.events.length})</summary>
             <ul>{p.events.map((e, i) => <li key={i}>{fmtDateTime(e.at)} — {e.by ?? 'النظام'}: {e.kind === 'stage' ? 'المرحلة ' + (e.to ? STAGES[Number(e.to) - 1] : '') : e.kind}{e.note ? ' · ' + e.note : ''}</li>)}</ul>
@@ -290,15 +295,15 @@ function Visits({ p, staff, run }: { p: Detail; staff: Opt[]; run: (x: Promise<u
         <li key={v.id} className="spread">
           <span>{fmtDate(v.day)} {v.start} ({v.durationMinutes} د) · <b>{v.statusAr}</b>{v.crew?.length ? ' · ' + v.crew.join('، ') : v.suggested?.length ? ' · مقترح: ' + v.suggested.join('، ') : ''}{v.reason ? ' — ' + v.reason : ''}</span>
           {p.manage && <span className="row">
-            {v.status === 'approved' && <button className="btn sm" onClick={() => run(post('/projects/visits/' + v.id + '/done', {}), 'تمت التلبية')}>تمت التلبية</button>}
-            {(v.status === 'pending' || v.status === 'approved') && <button className="btn sm ghost" onClick={async () => {
+            {v.status === 'approved' && <ApproveButton sm onClick={() => run(post('/projects/visits/' + v.id + '/done', {}), 'تمت التلبية')}>✓ تمت التلبية</ApproveButton>}
+            {(v.status === 'pending' || v.status === 'approved') && <RejectButton sm onClick={async () => {
               const reason = await askInput('إلغاء الزيارة', 'السبب')
               if (reason) run(post('/projects/visits/' + v.id + '/cancel', { reason }), 'انلغت')
-            }}>إلغاء</button>}
+            }}>✕ إلغاء الزيارة</RejectButton>}
           </span>}
         </li>
       ))}</ul>}
-      {p.manage && live && <form className="row" style={{ flexWrap: 'wrap', alignItems: 'end' }} onSubmit={(e) => { e.preventDefault(); run(post('/projects/' + p.id + '/visits', f), 'انرفع لإدارة الكوادر', () => setF({ ...f, notes: '', suggested: [] })) }}>
+      {p.manage && live && <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); run(post('/projects/' + p.id + '/visits', f), 'انرفع لإدارة الكوادر', () => setF({ ...f, notes: '', suggested: [] })) }}>
         <Field label="اليوم"><input className="input" type="date" min={today()} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
         <Field label="من الساعة"><input className="input" type="time" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} /></Field>
         <Field label="المدة (دقيقة)"><input className="input" style={{ width: 90 }} type="number" min={15} max={720} step={15} value={f.durationMinutes} onChange={(e) => setF({ ...f, durationMinutes: Number(e.target.value) })} /></Field>
@@ -306,7 +311,7 @@ function Visits({ p, staff, run }: { p: Detail; staff: Opt[]; run: (x: Promise<u
           {staff.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select></Field>
         <Field label="ملاحظات"><input className="input" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
-        <button className="btn">+ طلب كادر</button>
+        <AddButton type="submit">+ طلب كادر</AddButton>
       </form>}
     </div>
   )
@@ -322,10 +327,10 @@ function MaterialsBox({ id, value }: { id: string; value: number | null }) {
       <div>كلفة المواد: <b>{money(d.cost)}</b>{d.value != null && <> من عقد {money(d.value)} · الباقي <b style={{ color: (d.margin ?? 0) < 0 ? 'var(--danger)' : undefined }}>{money(d.margin)}</b></>}
         {d.noPrices > 0 && <span className="hint"> ({d.noPrices} مادة بلا كلفة مسجلة)</span>}</div>
       {d.openRequests.length > 0 && <div className="hint">طلبات مواد مفتوحة: {d.openRequests.join('، ')}</div>}
-      {d.lines.length > 0 && <table className="table">
+      {d.lines.length > 0 && <div className="table-wrap"><table className="table">
         <thead><tr><th>المادة</th><th>المصدر</th><th>الكمية</th><th>الكلفة</th></tr></thead>
         <tbody>{d.lines.map((l, i) => <tr key={i}><td>{l.item}</td><td>{l.source === 'stock' ? 'المخزن' : 'شراء'}{l.ref ? ' · ' + l.ref : ''}</td><td>{l.qty}</td><td>{l.noPrice ? '—' : money(l.total)}</td></tr>)}</tbody>
-      </table>}
+      </table></div>}
       <div className="hint">الصرف من «المخزن» برقم المشروع، والناقص «طلب مواد» نوع «للمشروع».</div>
     </div>
   )

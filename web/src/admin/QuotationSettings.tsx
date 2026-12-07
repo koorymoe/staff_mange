@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
-import { askInput } from '../ui/dialogs'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
+import { AddButton, CancelButton, DeleteButton, EditButton, SaveButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 
 type Config = { validityDays: number; discountLimitPct: number; taxPct: number; companyName: string }
@@ -31,25 +31,22 @@ export default function QuotationSettings() {
       <ErrorBox error={d.error} />
       {!d.data || !c ? <Loading /> : (
         <>
-          <form className="card grid2" style={{ marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); run(put('/quotations/settings', c), 'انحفظ').then((ok) => ok && setCfg(null)) }}>
+          <form className="card grid2 mb-4" onSubmit={(e) => { e.preventDefault(); run(put('/quotations/settings', c), 'انحفظ').then((ok) => ok && setCfg(null)) }}>
             <Field label="اسم الشركة الرسمي (بالمطبوع)"><input className="input" value={c.companyName} onChange={(e) => setCfg({ ...c, companyName: e.target.value })} /></Field>
             <Field label="صلاحية العرض (أيام)"><input className="input" type="number" min={1} max={365} value={c.validityDays} onChange={(e) => setCfg({ ...c, validityDays: Number(e.target.value) })} /></Field>
             <Field label="حد الخصم بلا موافقة (٪)"><input className="input" type="number" min={0} max={100} step="0.5" value={c.discountLimitPct} onChange={(e) => setCfg({ ...c, discountLimitPct: Number(e.target.value) })} /></Field>
             <Field label="الضريبة (٪)" hint="على المبلغ بعد الخصم"><input className="input" type="number" min={0} max={100} step="0.5" value={c.taxPct} onChange={(e) => setCfg({ ...c, taxPct: Number(e.target.value) })} /></Field>
-            <div className="actions"><button className="btn primary" disabled={!cfg}>حفظ</button></div>
+            <div className="actions"><SaveButton disabled={!cfg} /></div>
           </form>
-          <div className="spread"><h2>قوالب الشروط</h2><button className="btn" onClick={() => setEdit('new')}>+ قالب</button></div>
-          {d.data.terms.length === 0 ? <div className="card empty">ماكو قوالب — العرض الجديد يطلع بلا شروط</div> : (
+          <div className="spread"><h2>قوالب الشروط</h2><AddButton what="قالب" onClick={() => setEdit('new')} /></div>
+          {d.data.terms.length === 0 ? <Empty icon="📜" title="ماكو قوالب شروط" reason="العرض الجديد يطلع بلا شروط — «+ إضافة قالب» يسوي واحد." /> : (
             <div className="stack">{d.data.terms.map((t) => (
               <div key={t.id} className={'card' + (t.active ? '' : ' inactive')}>
                 <div className="spread">
-                  <b>{t.name} {t.isDefault && <span className="badge ok">افتراضي</span>}{!t.active && <span className="badge danger" title={t.reason ?? ''}>موقوف</span>}</b>
+                  <b>{t.name} {t.isDefault && <Badge tone="ok">افتراضي</Badge>}{!t.active && <Badge tone="danger" title={t.reason ?? ''}>موقوف</Badge>}</b>
                   {t.active && <div className="row">
-                    <button className="btn sm soft" onClick={() => setEdit(t)}>✏️ تعديل</button>
-                    <button className="btn del" onClick={async () => {
-                      const reason = await askInput('إيقاف «' + t.name + '»', 'السبب')
-                      if (reason) run(post('/quotations/settings/terms/' + t.id + '/stop', { reason }), 'انوقف')
-                    }}>⏹ إيقاف</button>
+                    <EditButton onClick={() => setEdit(t)} />
+                    <DeleteButton label="⏹ إيقاف" ok="إيقاف" confirm={'إيقاف «' + t.name + '»'} reason="السبب" onConfirm={(reason) => reason && run(post('/quotations/settings/terms/' + t.id + '/stop', { reason }), 'انوقف')} />
                   </div>}
                 </div>
                 <div className="hint" style={{ whiteSpace: 'pre-wrap' }}>{t.body}</div>
@@ -71,8 +68,8 @@ function TermsForm({ t, onClose, onSave }: { t: Terms | null; onClose: () => voi
       <form className="stack" onSubmit={(e) => { e.preventDefault(); onSave(f) }}>
         <Field label="الاسم"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></Field>
         <Field label="نص الشروط"><textarea className="input" rows={8} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
-        <label className="row"><input type="checkbox" checked={f.isDefault} onChange={(e) => setF({ ...f, isDefault: e.target.checked })} /> افتراضي للعروض الجديدة</label>
-        <div className="actions"><button className="btn primary" disabled={f.name.trim().length < 2 || f.body.trim().length < 10}>حفظ</button></div>
+        <label className="check"><input type="checkbox" checked={f.isDefault} onChange={(e) => setF({ ...f, isDefault: e.target.checked })} /> افتراضي للعروض الجديدة</label>
+        <div className="actions"><SaveButton disabled={f.name.trim().length < 2 || f.body.trim().length < 10} /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Loading, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { Empty, ErrorBox, Loading, PageHead, Tabs, fmtDate, fmtDateTime } from '../ui/kit'
+import { ApproveButton, RejectButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { PAY_AR, money } from './Projects'
@@ -24,13 +25,10 @@ export default function ProjectPayments() {
   return (
     <>
       <PageHead title="دفعات المشاريع" sub="الدفعة المؤكدة بس تنحسب للإكمال. اللي سجّل الدفعة ما يأكدها." />
-      <div className="row" role="tablist" style={{ marginBottom: 8 }}>
-        <button className={'btn sm' + (!all ? ' primary' : '')} onClick={() => setAll(false)}>تنتظر التأكيد</button>
-        <button className={'btn sm' + (all ? ' primary' : '')} onClick={() => setAll(true)}>الكل</button>
-      </div>
+      <Tabs label="الدفعات" value={all ? 'all' : 'pending'} onChange={(k) => setAll(k === 'all')} items={[{ key: 'pending', label: 'تنتظر التأكيد' }, { key: 'all', label: 'الكل' }]} />
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو دفعات</div> : (
-        <table className="table">
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty icon="💵" title={all ? 'ماكو دفعات' : 'ماكو دفعات تنتظر التأكيد'} reason={all ? 'صاحب المشروع يسجّل الدفعة من صفحة المشروع.' : 'كل الدفعات المسجلة انأكدت أو انلغت.'} /> : (
+        <div className="table-wrap"><table className="table">
           <thead><tr><th>المشروع</th><th>المبلغ</th><th>تاريخها</th><th>سجّلها</th><th>الحالة</th><th /></tr></thead>
           <tbody>{d.data.list.map((x) => (
             <tr key={x.id}>
@@ -38,15 +36,15 @@ export default function ProjectPayments() {
               <td>{x.recordedBy}<div className="hint">{fmtDateTime(x.recordedAt)}</div></td>
               <td>{PAY_AR[x.status]}{x.decidedBy && <div className="hint">{x.decidedBy}{x.reason ? ' — ' + x.reason : ''}</div>}</td>
               <td><div className="row">
-                {x.status === 'pending' && <button className="btn sm primary" onClick={() => run(post('/projects/payments/' + x.id + '/confirm'), 'انأكدت')}>تأكيد</button>}
-                {x.status !== 'cancelled' && <button className="btn sm danger-soft" onClick={async () => {
+                {x.status === 'pending' && <ApproveButton sm onClick={() => run(post('/projects/payments/' + x.id + '/confirm'), 'انأكدت')}>✓ تأكيد</ApproveButton>}
+                {x.status !== 'cancelled' && <RejectButton sm onClick={async () => {
                   const reason = await askInput('إلغاء الدفعة', 'السبب')
                   if (reason) run(post('/projects/payments/' + x.id + '/cancel', { reason }), 'انلغت')
-                }}>✕ إلغاء الدفعة</button>}
+                }}>✕ إلغاء الدفعة</RejectButton>}
               </div></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   )

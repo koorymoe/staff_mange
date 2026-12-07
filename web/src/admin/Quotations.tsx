@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, useDialogKeys } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, useDialogKeys } from '../ui/kit'
+import { AddButton, ApproveButton, CancelButton, DeleteButton, DetailsButton, EditButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { CustomerPick, type PickedCustomer } from '../ui/CustomerPick'
@@ -42,28 +43,31 @@ export default function Quotations() {
   return (
     <>
       <PageHead title="عروض الأسعار" sub={list.data?.level === 2 ? 'كل عروض الشركة.' : 'العروض اللي سويتها.'}>
-        <button className="btn primary" onClick={() => setEditing({})}>+ عرض</button>
+        <AddButton what="عرض" onClick={() => setEditing({})} />
       </PageHead>
-      <div className="card row" style={{ marginBottom: 16 }}>
-        <input className="input" style={{ maxWidth: 280 }} placeholder="بحث: رقم العرض، الزبون، الهاتف" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="input" style={{ maxWidth: 200 }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="الحالة">
-          <option value="">كل الحالات</option>
-          {Object.entries(STATUS).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+      <div className="filters">
+        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 رقم العرض، الزبون، الهاتف" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <Field label="الحالة">
+          <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">كل الحالات</option>
+            {Object.entries(STATUS).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </Field>
       </div>
       <ErrorBox error={list.error} />
-      {!list.data ? <Loading /> : list.data.list.length === 0 ? <div className="card empty">ماكو عروض</div> : (
+      {!list.data ? <Loading /> : list.data.list.length === 0 ? <Empty icon="🧾" title="ماكو عروض" reason={q || status ? 'ماكو عرض يطابق البحث أو الحالة — غيّرهم وجرّب.' : '«+ إضافة عرض» يسوي أول عرض سعر.'} /> : (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>العرض</th><th>الزبون</th><th>الحالة</th><th>الصافي</th><th>الصلاحية</th><th>المنشئ</th></tr></thead>
+            <thead><tr><th>العرض</th><th>الزبون</th><th>الحالة</th><th>الصافي</th><th>الصلاحية</th><th>المنشئ</th><th /></tr></thead>
             <tbody>{list.data.list.map((x) => (
               <tr key={x.id}>
-                <td><button className="btn ghost sm" onClick={() => setOpen(x.id)}>{x.code}</button> <span className="hint">v{x.version}</span></td>
+                <td><code>{x.code}</code> <span className="hint">v{x.version}</span></td>
                 <td>{x.customer}<div className="hint" dir="ltr">{x.phone}</div></td>
                 <td>{badge(x.status)}{x.booking && <div className="hint">حجز {x.booking}</div>}</td>
                 <td>{money(x.total)}</td>
                 <td>{x.validUntil ?? '—'}</td>
                 <td>{x.owner}</td>
+                <td><DetailsButton onClick={() => setOpen(x.id)} /></td>
               </tr>
             ))}</tbody>
           </table>
@@ -115,13 +119,13 @@ function Editor({ init, onClose, onDone }: { init: { id?: string; customer?: Cus
       <form className="stack" onSubmit={save}>
         <ErrorBox error={svcs.error ?? terms.error ?? prods.error} />
         {!init.id && (cust ? (
-          <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button></div>
+          <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> <button type="button" className="btn soft sm" onClick={() => setCust(null)}>تغيير</button></div>
         ) : (
           <CustomerPick via="/quotations/customers" onPick={setCust} />
         ))}
         <b>البنود</b>
         {lines.map((l, i) => (
-          <div key={i} className="card row" style={{ margin: 0, alignItems: 'end' }}>
+          <div key={i} className="card row mt-0" style={{ alignItems: 'flex-end' }}>
             <Field label="النوع">
               <select className="input" value={l.kind} onChange={(e) => set(i, { kind: e.target.value as LineIn['kind'] })}>
                 <option value="service">خدمة (سعر الكتالوج)</option><option value="product">منتج</option><option value="manual">يدوي</option>
@@ -153,15 +157,15 @@ function Editor({ init, onClose, onDone }: { init: { id?: string; customer?: Cus
               </>
             )}
             <Field label="الكمية"><input className="input" style={{ width: 80 }} type="number" min={0} step="any" value={l.qty} onChange={(e) => set(i, { qty: Number(e.target.value) })} /></Field>
-            <button type="button" className="btn ghost sm" aria-label="شيل البند" onClick={() => setLines(lines.filter((_, j) => j !== i))}>✕</button>
+            <DeleteButton label="🗑️ شيل البند" ok="شيل" confirm={'تشيل البند ' + (i + 1) + '؟'} onConfirm={() => setLines(lines.filter((_, j) => j !== i))} />
           </div>
         ))}
         <QuoteTotal label="المجموع قبل الخصم (بأسعار اليوم)" groups={lines.filter((l) => l.kind === 'service').map((l) => ({ serviceId: l.serviceId ?? '', lines: [{ item: l.item ?? '', qty: l.qty }] }))}
           extra={lines.filter((l) => l.kind !== 'service').reduce((t, l) => t + Math.round((l.unitPrice ?? 0) * l.qty), 0)} />
         <div className="row">
-          <button type="button" className="btn sm" onClick={() => setLines([...lines, { kind: 'service', qty: 1 }])}>+ خدمة</button>
-          <button type="button" className="btn sm" onClick={() => setLines([...lines, { kind: 'product', qty: 1, unitPrice: 0, description: '' }])}>+ منتج</button>
-          <button type="button" className="btn sm" onClick={() => setLines([...lines, { kind: 'manual', qty: 1, unitPrice: 0, description: '' }])}>+ بند يدوي</button>
+          <button type="button" className="btn soft sm" onClick={() => setLines([...lines, { kind: 'service', qty: 1 }])}>+ خدمة</button>
+          <button type="button" className="btn soft sm" onClick={() => setLines([...lines, { kind: 'product', qty: 1, unitPrice: 0, description: '' }])}>+ منتج</button>
+          <button type="button" className="btn soft sm" onClick={() => setLines([...lines, { kind: 'manual', qty: 1, unitPrice: 0, description: '' }])}>+ بند يدوي</button>
         </div>
         <div className="grid2">
           <Field label="الخصم" hint="لحد حد الإعدادات يمشي، وفوگه الإصدار ينتظر موافقة">
@@ -174,11 +178,11 @@ function Editor({ init, onClose, onDone }: { init: { id?: string; customer?: Cus
         </div>
         <Field label="الشروط والأحكام" hint={termsText === null ? 'الجديد ياخذ القالب الافتراضي' : 'تتثبت ويا النسخة لما تنصدر'}>
           {termsText === null ? (
-            <div className="row">{terms.data?.map((t) => <button type="button" key={t.id} className="btn sm" onClick={() => setTermsText(t.body)}>{t.name}{t.isDefault ? ' (افتراضي)' : ''}</button>)}
+            <div className="row">{terms.data?.map((t) => <button type="button" key={t.id} className="btn soft sm" onClick={() => setTermsText(t.body)}>{t.name}{t.isDefault ? ' (افتراضي)' : ''}</button>)}
               <span className="hint">أو اتركها للافتراضي</span></div>
           ) : <textarea className="input" rows={4} value={termsText} onChange={(e) => setTermsText(e.target.value)} />}
         </Field>
-        <div className="actions"><button className="btn primary" disabled={busy || (!init.id && !cust) || lines.length === 0}>حفظ المسودة</button></div>
+        <div className="actions"><SaveButton busy={busy} disabled={(!init.id && !cust) || lines.length === 0}>حفظ المسودة</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -213,7 +217,7 @@ function View({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit
           {x.reason && <div className="hint">السبب: {x.reason}</div>}
           <Lines v={cur} />
           <div className="row">
-            {x.status === 'draft' && <button className="btn sm soft" onClick={() => onEdit(x)}>✏️ تعديل المسودة</button>}
+            {x.status === 'draft' && <EditButton onClick={() => onEdit(x)}>✏️ تعديل المسودة</EditButton>}
             {x.status === 'draft' && <button className="btn primary" onClick={async () => {
               try {
                 const r = await post<{ result: string }>('/quotations/' + id + '/issue')
@@ -222,19 +226,19 @@ function View({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit
               } catch (e) {
                 toast(errMsg(e), true)
               }
-            }}>إصدار</button>}
-            {manage && (x.status === 'issued' || x.status === 'expired') && <button className="btn" onClick={() => run(post('/quotations/' + id + '/revise'), 'نسخة جديدة (مسودة)')}>{x.status === 'expired' ? 'تجديد بأسعار اليوم' : 'نسخة جديدة'}</button>}
-            {manage && x.status === 'issued' && <button className="btn primary" onClick={() => run(post('/quotations/' + id + '/accept'), 'انقبل')}>الزبون قبل</button>}
-            {manage && x.status === 'issued' && <button className="btn danger-soft" onClick={() => withReason('رفض ' + x.code, '/reject', 'انرفض')}>✕ الزبون رفض</button>}
-            {manage && (x.status === 'draft' || x.status === 'issued') && <button className="btn del" onClick={() => withReason('سحب ' + x.code, '/withdraw', 'انسحب')}>⏹ سحب</button>}
-            {manage && x.status === 'accepted' && !x.booking && <button className="btn primary" onClick={() => setBooking(true)}>تحويل لحجز</button>}
+            }}>📤 إصدار</button>}
+            {manage && (x.status === 'issued' || x.status === 'expired') && <button className="btn" onClick={() => run(post('/quotations/' + id + '/revise'), 'نسخة جديدة (مسودة)')}>🔄 {x.status === 'expired' ? 'تجديد بأسعار اليوم' : 'نسخة جديدة'}</button>}
+            {manage && x.status === 'issued' && <ApproveButton onClick={() => run(post('/quotations/' + id + '/accept'), 'انقبل')}>✓ الزبون قبل</ApproveButton>}
+            {manage && x.status === 'issued' && <RejectButton onClick={() => withReason('رفض ' + x.code, '/reject', 'انرفض')}>✕ الزبون رفض</RejectButton>}
+            {manage && (x.status === 'draft' || x.status === 'issued') && <DeleteButton label="⏹ سحب" ok="سحب" confirm={'سحب ' + x.code} reason="السبب" onConfirm={(reason) => reason && run(post('/quotations/' + id + '/withdraw', { reason }), 'انسحب')} />}
+            {manage && x.status === 'accepted' && !x.booking && <button className="btn primary" onClick={() => setBooking(true)}>📅 تحويل لحجز</button>}
           </div>
           {booking && <ToBooking id={id} v={x.versions.filter((v) => v.state === 'issued').sort((a, b) => b.number - a.number)[0]} onDone={() => { setBooking(false); d.reload() }} />}
           <h3>النسخ</h3>
           <ul className="stack">{x.versions.map((v) => (
             <li key={v.number}>
               <b>v{v.number}</b> — {v.state === 'issued' ? 'مُصدَرة ' + fmtDate(v.issuedAt) + ' (صالحة لـ' + v.validUntil + ')' : v.state === 'pending' ? 'بانتظار موافقة الخصم' : 'مسودة'} · {money(v.sums.total)}
-              {v.state === 'issued' && <button className="btn ghost sm" onClick={() => setPrinting(v.number)}>🖨️ طباعة</button>}
+              {v.state === 'issued' && <button className="btn soft sm" onClick={() => setPrinting(v.number)}>🖨️ طباعة</button>}
             </li>
           ))}</ul>
           <h3>السجل</h3>
@@ -287,7 +291,7 @@ function ToBooking({ id, v, onDone }: { id: string; v?: Version; onDone: () => v
     }
   }
   return (
-    <form className="card row" onSubmit={go} style={{ flexWrap: 'wrap' }}>
+    <form className="card row" onSubmit={go} style={{ alignItems: 'flex-end' }}>
       {gap && v && (
         <div className="alert warn" style={{ display: 'block', width: '100%' }}>
           الحجز ياخذ بنود الخدمات بس: <b>{money(svc)}</b> — والمتفق بالعرض <b>{money(v.sums.total)}</b>
@@ -299,7 +303,7 @@ function ToBooking({ id, v, onDone }: { id: string; v?: Version; onDone: () => v
       <Field label="نوع الحجز"><select className="input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">— اختار —</option>{kinds.data?.map((k) => <option key={k.id} value={k.id}>{k.nameAr}</option>)}</select></Field>
       <Field label="عدد الأجهزة (إذا الخدمة تطلبه)"><input className="input" style={{ width: 90 }} type="number" min={0} value={devices} onChange={(e) => setDevices(Number(e.target.value))} /></Field>
       {devices > 0 && <Field label="نوع المركبة"><input className="input" value={vehicle} onChange={(e) => setVehicle(e.target.value)} /></Field>}
-      <button className="btn primary" disabled={!kind}>سجّل الحجز</button>
+      <SaveButton disabled={!kind}>سجّل الحجز</SaveButton>
     </form>
   )
 }

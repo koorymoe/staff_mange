@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDateTime } from '../ui/kit'
+import { CancelButton, DeleteButton, DetailsButton, RejectButton, SaveButton, WarnButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { STATUS_BADGE, money, type MDetail, type MLine, type MReq } from '../pages/MyPurchasing'
@@ -39,13 +40,10 @@ export default function Purchasing() {
         {s.can('purchasing.settings') && <button className="btn" onClick={() => setSettings(true)}>⚙️ الحدود والنسب</button>}
       </PageHead>
       <ErrorBox error={d.error} />
-      <div className="row" role="tablist" style={{ marginBottom: 8 }}>
-        {TABS.map(([k, v]) => <button key={k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>)}
-        <button className={'btn sm' + (tab === 'alerts' ? ' primary' : '')} onClick={() => setTab('alerts')}>تنبيهاتي{mine.data?.list.length ? ' (' + mine.data.list.length + ')' : ''}</button>
-      </div>
-      {tab === 'alerts' ? (!mine.data ? <Loading /> : mine.data.list.length === 0 ? <div className="card empty">ماكو تنبيهات تنتظر تبرير 👌</div> : <AlertTable list={mine.data.list} onJustify={justify} />)
-        : !d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو طلبات</div> : (
-        <table className="table">
+      <Tabs label="طلبات المواد" value={tab} onChange={setTab} items={[...TABS.map(([key, label]) => ({ key, label })), { key: 'alerts', label: 'تنبيهاتي', count: mine.data?.list.length || null }]} />
+      {tab === 'alerts' ? (!mine.data ? <Loading /> : mine.data.list.length === 0 ? <Empty icon="👌" title="ماكو تنبيهات تنتظر تبرير" reason="مشترياتك ضمن الستاندرد، أو كتبت تبرير لكل تنبيه." /> : <AlertTable list={mine.data.list} onJustify={justify} />)
+        : !d.data ? <Loading /> : d.data.list.length === 0 ? <Empty icon="🛒" title="ماكو طلبات" reason="ماكو طلب مواد بهالحالة — جرّب تبويب ثاني." /> : (
+        <div className="table-wrap"><table className="table">
           <thead><tr><th>الرقم</th><th>الطالب</th><th>النوع</th><th>المواد</th><th>المبلغ</th><th>الحالة</th><th>من</th><th /></tr></thead>
           <tbody>{d.data.list.map((r) => (
             <tr key={r.id}>
@@ -53,10 +51,10 @@ export default function Purchasing() {
               <td>{r.kind === 'customer' ? <>للزبون <code>{r.booking}</code><div className="hint">{r.customer}</div></> : r.kind === 'project' ? <>للمشروع <code>{r.project}</code></> : 'احتياج'}</td>
               <td>{r.linesDone}/{r.lines}</td><td>{money(r.total)}</td>
               <td><span className={'badge ' + (STATUS_BADGE[r.status] ?? '')}>{r.statusAr}</span></td><td>{fmtDateTime(r.createdAt)}</td>
-              <td><button className="btn sm" onClick={() => setOpen(r.id)}>فتح</button></td>
+              <td><DetailsButton onClick={() => setOpen(r.id)} /></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       {open && <Detail id={open} onClose={() => setOpen(null)} onChange={d.reload} />}
       {settings && <Settings onClose={() => setSettings(false)} />}
@@ -88,34 +86,34 @@ function Detail({ id, onClose, onChange }: { id: string; onClose: () => void; on
         <div className="stack">
           <div className="spread">
             <div><span className={'badge ' + (STATUS_BADGE[r.status] ?? '')}>{r.statusAr}</span> {r.requester}{r.booking && <> · الحجز <code>{r.booking}</code> — {r.customer}</>}</div>
-            {r.status === 'new' && <button className="btn sm danger-soft" onClick={async () => {
+            {r.status === 'new' && <RejectButton sm onClick={async () => {
               const reason = await askInput('رفض ' + r.code, 'السبب')
               if (reason) run(post('/purchasing/requests/' + id + '/reject', { reason }), 'انرفض', onClose)
-            }}>✕ رفض</button>}
+            }} />}
             {r.status === 'buying' && <span className="row">
-              {!r.items.some((l) => l.done) && <button className="btn sm" onClick={async () => {
+              {!r.items.some((l) => l.done) && <WarnButton sm onClick={async () => {
                 const reason = await askInput('إرجاع ' + r.code + ' للتسعير', 'السبب (السعر تغيّر، المورد ما عنده…)')
                 if (reason) run(post('/purchasing/requests/' + id + '/reprice', { reason }), 'رجع للتسعير', d.reload)
-              }}>إرجاع للتسعير</button>}
-              {r.items.some((l) => l.done) && <button className="btn sm" onClick={async () => {
+              }}>↩ إرجاع للتسعير</WarnButton>}
+              {r.items.some((l) => l.done) && <button className="btn soft sm" onClick={async () => {
                 const reason = await askInput('تسكير ' + r.code + ' باللي تم', 'ليش الباقي ما يتوفر')
                 if (reason) run(post('/purchasing/requests/' + id + '/close-rest', { reason }), 'تسكّر باللي تم', onClose)
-              }}>تسكير باللي تم</button>}
+              }}>🔒 تسكير باللي تم</button>}
             </span>}
           </div>
           {r.note && <div className="hint">{r.note}</div>}
           {r.status === 'new' ? <PriceForm r={r} sups={sups.data.list} onSave={(b) => run(post('/purchasing/requests/' + id + '/price', b), 'انرفع للموافقة')} /> : (
-            <table className="table">
+            <div className="table-wrap"><table className="table">
               <thead><tr><th>المادة</th><th>الكمية</th><th>المورد والسعر</th><th>توفّر</th><th /></tr></thead>
               <tbody>{r.items.map((l) => (
                 <tr key={l.id}>
                   <td>{l.description}{!l.productId && <span className="hint"> (نص حر)</span>}</td><td>{l.qty} {l.unitLabel ?? ''}</td>
                   <td>{l.supplier} · {money(l.unitPrice)}</td>
                   <td>{l.done ? <>✓ {l.providedQty} بـ{money(l.providedPrice)}<div className="hint">{l.providedSupplier}{l.location ? ' ← ' + l.location : ''}</div></> : '—'}</td>
-                  <td>{r.status === 'buying' && !l.done && <button className="btn sm primary" onClick={() => setDoing(l)}>تم</button>}</td>
+                  <td>{r.status === 'buying' && !l.done && <button className="btn sm primary" onClick={() => setDoing(l)}>✓ تم</button>}</td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></div>
           )}
           {r.total != null && <div>المجموع المسعَّر: <b>{money(r.total)}</b>{r.justification && <div className="hint">التبرير: {r.justification}</div>}</div>}
           {r.quotes.length > 0 && <details><summary>العروض ({r.quotes.length})</summary>
@@ -141,7 +139,7 @@ function PriceForm({ r, sups, onSave }: { r: MDetail; sups: Opt[]; onSave: (b: o
     <form className="stack" onSubmit={(e) => { e.preventDefault(); onSave({ lines: lines.map(({ lineId, supplierId, unitPrice }) => ({ lineId, supplierId, unitPrice })), quotes, justification: just }) }}>
       <b>التسعير{r.round > 0 ? ' (جولة ' + (r.round + 1) + ')' : ''}</b>
       {lines.map((l, i) => (
-        <div key={l.lineId} className="row" style={{ alignItems: 'end' }}>
+        <div key={l.lineId} className="row" style={{ alignItems: 'flex-end' }}>
           <span style={{ minWidth: 160 }}>{l.d} × {l.qty}</span>
           <Field label="المورد"><select className="input" value={l.supplierId} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, supplierId: e.target.value } : x)))}>
             <option value="">—</option>{sups.map((s) => <option key={s.id} value={s.id}>{s.nameAr}</option>)}
@@ -152,18 +150,18 @@ function PriceForm({ r, sups, onSave }: { r: MDetail; sups: Opt[]; onSave: (b: o
       <div>المجموع: <b>{money(total)}</b></div>
       <b>عروض موردين ثانيين (على الطلب كله)</b>
       {quotes.map((q, i) => (
-        <div key={i} className="row" style={{ alignItems: 'end' }}>
+        <div key={i} className="row" style={{ alignItems: 'flex-end' }}>
           <Field label="المورد"><select className="input" value={q.supplierId} onChange={(e) => setQuotes(quotes.map((x, j) => (j === i ? { ...x, supplierId: e.target.value } : x)))}>
             <option value="">—</option>{sups.map((s) => <option key={s.id} value={s.id}>{s.nameAr}</option>)}
           </select></Field>
           <Field label="مجموع عرضه"><input className="input" style={{ width: 140 }} type="number" min={0} value={q.total} onChange={(e) => setQuotes(quotes.map((x, j) => (j === i ? { ...x, total: Number(e.target.value) } : x)))} /></Field>
           <Field label="ملاحظة"><input className="input" value={q.note} onChange={(e) => setQuotes(quotes.map((x, j) => (j === i ? { ...x, note: e.target.value } : x)))} /></Field>
-          <button type="button" className="btn ghost sm" aria-label="شيل العرض" onClick={() => setQuotes(quotes.filter((_, j) => j !== i))}>✕</button>
+          <DeleteButton label="🗑️ شيل" ok="شيل" confirm="تشيل عرض هالمورد؟" onConfirm={() => setQuotes(quotes.filter((_, j) => j !== i))} />
         </div>
       ))}
-      <div><button type="button" className="btn sm" onClick={() => setQuotes([...quotes, { supplierId: '', total: 0, note: '' }])}>+ عرض مورد ثاني</button></div>
+      <div><button type="button" className="btn soft sm" onClick={() => setQuotes([...quotes, { supplierId: '', total: 0, note: '' }])}>+ عرض مورد ثاني</button></div>
       {quotes.some((q) => q.total > 0 && q.total < total) && <Field label="ليش اخترت الأغلى؟" hint="اكو عرض أرخص — التبرير إجباري ويوصل للرقابة"><input className="input" value={just} onChange={(e) => setJust(e.target.value)} /></Field>}
-      <div className="actions"><button className="btn primary" disabled={lines.some((l) => !l.supplierId)}>رفع للموافقة</button></div>
+      <div className="actions"><SaveButton disabled={lines.some((l) => !l.supplierId)}>رفع للموافقة</SaveButton></div>
     </form>
   )
 }
@@ -182,7 +180,7 @@ function DoneForm({ line, rated, sups, locs, onClose, onSave }: { line: MLine; r
           <Field label="المورد"><select className="input" value={f.supplierId} onChange={(e) => setF({ ...f, supplierId: e.target.value })}>{sups.map((s) => <option key={s.id} value={s.id}>{s.nameAr}</option>)}</select></Field>
           {line.productId && <Field label="يدخل موقع"><select className="input" value={f.locationId} onChange={(e) => setF({ ...f, locationId: e.target.value })}>{locs.map((l) => <option key={l.id} value={l.id}>{l.nameAr}</option>)}</select></Field>}
         </div>
-        {needRate && <div className="card stack" style={{ margin: 0 }}>
+        {needRate && <div className="card stack">
           <b>تقييم المورد (إجباري)</b>
           {RATE.map(([k, label]) => (
             <div key={k} className="row" role="radiogroup" aria-label={label}><span style={{ minWidth: 80 }}>{label}</span>
@@ -190,7 +188,7 @@ function DoneForm({ line, rated, sups, locs, onClose, onSave }: { line: MLine; r
             </div>
           ))}
         </div>}
-        <div className="actions"><button className="btn primary" disabled={!f.qty || !f.supplierId || (needRate && Object.values(rate).some((v) => v === 0))}>تم</button></div>
+        <div className="actions"><SaveButton disabled={!f.qty || !f.supplierId || (needRate && Object.values(rate).some((v) => v === 0))}>✓ تم</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -219,7 +217,7 @@ function Settings({ onClose }: { onClose: () => void }) {
           }
         }}>
           {fields.map(([k, label, hint]) => <Field key={k} label={label} hint={hint}><input className="input" type="number" min={0} value={c[k]} onChange={(e) => setF({ ...c, [k]: Number(e.target.value) })} /></Field>)}
-          <div className="actions"><button className="btn primary">حفظ</button></div>
+          <div className="actions"><SaveButton /><CancelButton onClick={onClose} /></div>
         </form>
       )}
     </Modal>
