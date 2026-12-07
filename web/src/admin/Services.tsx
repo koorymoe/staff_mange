@@ -77,7 +77,7 @@ export default function Services() {
               </button>
               <div className="row">
                 <span className="hint">⏱ {sv.slaHours} ساعة · 🛠 {sv.durationMinutes} دقيقة · {sv.items.length} بند</span>
-                <button className="btn sm" onClick={() => setEdit(sv)}>تعديل</button>
+                <button className="btn sm soft" onClick={() => setEdit(sv)}>✏️ تعديل</button>
                 <button className={sv.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle('/services/' + sv.id, sv.nameAr, sv.active)}>{sv.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>
               </div>
             </div>

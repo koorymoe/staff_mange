@@ -62,7 +62,7 @@ export default function Tools() {
         <div className="stack">{d.data.kits.map((k) => (
           <div key={k.kindCode} className="card spread">
             <div><b>{k.kind}</b> <span className="hint">{k.lines.length ? k.lines.map((l) => l.tool + (l.qty > 1 ? ' ×' + l.qty : '')).join('، ') : 'بلا عدة'}</span></div>
-            <button className="btn sm" onClick={() => setKit(k)}>تعديل</button>
+            <button className="btn sm soft" onClick={() => setKit(k)}>✏️ تعديل</button>
           </div>
         ))}</div>
       )}

@@ -63,7 +63,7 @@ export function TargetsTab() {
                 <td>{money(t.brought)}<div className="hint">{t.jobs} حجز</div></td>
                 <td style={{ minWidth: 90 }}>{t.pct}٪{pctBar(t.pct)}</td>
                 <td>{t.remaining > 0 ? money(t.dailyNeeded) : <span className="badge ok">وصل</span>}</td>
-                <td><button className="btn ghost sm" onClick={() => setEdit(t)}>تعديل</button></td>
+                <td><button className="btn sm soft" onClick={() => setEdit(t)}>✏️ تعديل</button></td>
               </tr>
             ))}</tbody>
           </table>
@@ -71,7 +71,7 @@ export function TargetsTab() {
         {v.others.length > 0 && <>
           <h2>الإداريين</h2>
           <ul>{v.others.map((p) => <li key={p.accountId} className="spread"><span>{p.name} — {KIND[p.kind]}{p.shift ? ' (' + SHIFT[p.shift] + ')' : ''} {p.suggested && <span className="badge">مقترح</span>} <span className="hint">{money(p.salary)}</span></span>
-            <button className="btn ghost sm" onClick={() => setEdit(p)}>تعديل</button></li>)}</ul>
+            <button className="btn sm soft" onClick={() => setEdit(p)}>✏️ تعديل</button></li>)}</ul>
         </>}
         <div className="hint">الموظف بلا راتب مسجل ما يطلع هنا. «مقترح» = ما محدد بعد — من منصبه (الفني والليدر يدخّلون).</div>
       </>}

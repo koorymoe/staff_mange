@@ -67,7 +67,7 @@ export function RegulationsAdmin() {
         <ul className="list-rows" style={{ marginTop: 8 }}>{sg.data.list.map((x) => <li key={x.name} className="spread"><span>{x.name}</span>{x.acceptedAt ? <span className="badge ok">✓ {fmtDateTime(x.acceptedAt)}</span> : <span className="badge warn">بعد</span>}</li>)}</ul>
       </details>}
       {!d.data ? !d.error && <Loading /> : <Text arts={d.data.articles} edit={(a, c) => c
-        ? <span className="row" style={{ gap: 4 }}><button className="btn ghost sm" onClick={() => setEditing({ a, c })}>تعديل</button><button className="btn ghost sm" onClick={() => toggle('clause', c.id, !c.active, 'ف' + c.no)}>{c.active ? 'إطفاء' : 'تشغيل'}</button></span>
+        ? <span className="row" style={{ gap: 4 }}><button className="btn sm soft" onClick={() => setEditing({ a, c })}>✏️ تعديل</button><button className="btn ghost sm" onClick={() => toggle('clause', c.id, !c.active, 'ف' + c.no)}>{c.active ? 'إطفاء' : 'تشغيل'}</button></span>
         : <span className="row" style={{ gap: 4 }}><button className="btn ghost sm" onClick={() => setEditing({ a })}>+ فقرة</button><button className="btn ghost sm" onClick={() => toggle('article', String(a.no), !a.active, 'المادة ' + a.no)}>{a.active ? 'إطفاء المادة' : 'تشغيل المادة'}</button></span>} />}
       {editing && <ClauseForm a={editing.a} c={editing.c} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload() }} />}
     </>

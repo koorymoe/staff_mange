@@ -213,7 +213,7 @@ function View({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit
           {x.reason && <div className="hint">السبب: {x.reason}</div>}
           <Lines v={cur} />
           <div className="row">
-            {x.status === 'draft' && <button className="btn" onClick={() => onEdit(x)}>تعديل المسودة</button>}
+            {x.status === 'draft' && <button className="btn sm soft" onClick={() => onEdit(x)}>✏️ تعديل المسودة</button>}
             {x.status === 'draft' && <button className="btn primary" onClick={async () => {
               try {
                 const r = await post<{ result: string }>('/quotations/' + id + '/issue')

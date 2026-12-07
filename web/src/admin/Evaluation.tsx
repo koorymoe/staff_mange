@@ -305,7 +305,7 @@ export function StandardTimes() {
             <td>{s.learned != null ? s.learned + ' د' : <span className="hint">ماكو كفاية ({s.samples}/5)</span>}</td>
             <td>{s.override != null ? <>{s.override} د <div className="hint">{s.reason} · {s.by}</div></> : '—'}</td>
             <td><b>{s.effective != null ? s.effective + ' د' : '—'}</b></td>
-            <td className="row"><button className="btn sm" onClick={() => set(s, false)}>تعديل</button>{s.override != null && <button className="btn ghost sm" onClick={() => set(s, true)}>رجّعه للمتعلَّم</button>}</td></tr>)}</tbody></table>
+            <td className="row"><button className="btn sm soft" onClick={() => set(s, false)}>✏️ تعديل</button>{s.override != null && <button className="btn ghost sm" onClick={() => set(s, true)}>رجّعه للمتعلَّم</button>}</td></tr>)}</tbody></table>
       )}
     </>
   )

@@ -158,7 +158,7 @@ function UnitCard({ u, ctx }: { u: Unit; ctx: Ctx }) {
           <div className="row">
             <button className="btn sm" onClick={() => ctx.open({ kind: 'unit', parent: u })}>+ وحدة</button>
             <button className="btn sm" onClick={() => ctx.open({ kind: 'position', unit: u })}>+ منصب</button>
-            <button className="btn sm ghost" onClick={rename}>✏️</button>
+            <button className="btn sm soft" onClick={rename}>✏️ تعديل</button>
             {u.parentId && <button className="btn sm ghost" onClick={deactivate} title="إيقاف">⏸️</button>}
           </div>
         )}

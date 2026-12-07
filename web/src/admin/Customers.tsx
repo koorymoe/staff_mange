@@ -171,7 +171,7 @@ function Profile({ id, onClose, onEdit, onChanged }: { id: string; onClose: () =
           </div>
           {!c.target && (
             <div className="row">
-              {s.can('customers.manage') && <button className="btn sm" onClick={() => onEdit(c)}>تعديل</button>}
+              {s.can('customers.manage') && <button className="btn sm soft" onClick={() => onEdit(c)}>✏️ تعديل</button>}
               {s.can('customers.request_merge') && <button className="btn sm" onClick={merge}>هذا مكرر — ادمجه</button>}
               {s.can('customers.request_vip') && <button className="btn sm" onClick={() => vip(c)}>{c.vip ? 'شيل VIP' : 'اقتراح VIP'}</button>}
               {s.can('customers.manage') && <button className={c.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle(c)}>{c.active ? '⏹ إيقاف' : '▶ تشغيل'}</button>}

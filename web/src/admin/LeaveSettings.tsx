@@ -48,7 +48,7 @@ export default function LeaveSettings() {
                 <td className="hint">{[t.hasBalance && 'إله رصيد', t.unpaid && 'بلا راتب', t.allowsPast && 'يقبل أثر رجعي'].filter(Boolean).join(' · ') || '—'}</td>
                 <td>{pathName(t.pathCode)}</td>
                 <td><div className="row">
-                  <button className="btn sm" onClick={() => setEdit(t)}>تعديل</button>
+                  <button className="btn sm soft" onClick={() => setEdit(t)}>✏️ تعديل</button>
                   <button className="btn sm" onClick={() => setRules(t)}>القواعد</button>
                   <button className={t.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle(t)}>{t.active ? '⏹ إيقاف' : '▶ تشغيل'}</button>
                 </div></td>

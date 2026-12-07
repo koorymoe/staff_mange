@@ -45,7 +45,7 @@ export default function QuotationSettings() {
                 <div className="spread">
                   <b>{t.name} {t.isDefault && <span className="badge ok">افتراضي</span>}{!t.active && <span className="badge danger" title={t.reason ?? ''}>موقوف</span>}</b>
                   {t.active && <div className="row">
-                    <button className="btn sm" onClick={() => setEdit(t)}>تعديل</button>
+                    <button className="btn sm soft" onClick={() => setEdit(t)}>✏️ تعديل</button>
                     <button className="btn del" onClick={async () => {
                       const reason = await askInput('إيقاف «' + t.name + '»', 'السبب')
                       if (reason) run(post('/quotations/settings/terms/' + t.id + '/stop', { reason }), 'انوقف')

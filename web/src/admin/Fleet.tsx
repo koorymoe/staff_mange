@@ -201,7 +201,7 @@ function VehiclesTab({ manage }: { manage: boolean }) {
                 {v.replaceSuggestion && <div className="badge danger" title={v.replaceSuggestion}>💡 مقترح استبدالها: {v.replaceSuggestion}</div>}</td>
               {manage && <td className="row">{v.active && <>
                 <button className="btn sm" onClick={() => setDoc(v)}>ورقة</button>
-                <button className="btn sm" onClick={() => setForm(v)}>تعديل</button>
+                <button className="btn sm soft" onClick={() => setForm(v)}>✏️ تعديل</button>
                 <button className="btn sm" onClick={() => fixOdo(v)}>العداد</button>
                 <button className="btn del" onClick={() => stop(v)}>⏹ إيقاف</button>
               </>}</td>}

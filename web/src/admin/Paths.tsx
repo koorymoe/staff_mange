@@ -69,7 +69,7 @@ export default function Paths() {
                   </div>
                   {p.status === 'draft' && (
                     <div className="row">
-                      <button className="btn sm" onClick={() => setEdit(p)}>تعديل</button>
+                      <button className="btn sm soft" onClick={() => setEdit(p)}>✏️ تعديل</button>
                       <button className="btn sm primary" onClick={() => publish(p)}>نشر</button>
                       <button className="btn del" onClick={() => discard(p)}>🗑️ طرح</button>
                     </div>

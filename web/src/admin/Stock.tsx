@@ -75,7 +75,7 @@ export default function Stock() {
                   <td><div className="row">
                     {canMove && <button className="btn sm primary" onClick={() => setMoving(p)}>حركة</button>}
                     <button className="btn sm ghost" onClick={() => { setHistory(p.id); setTab('moves') }}>السجل</button>
-                    {manage && <button className="btn sm ghost" onClick={() => setEditing(p)}>تعديل</button>}
+                    {manage && <button className="btn sm soft" onClick={() => setEditing(p)}>✏️ تعديل</button>}
                     {manage && <button className={p.active ? 'btn del' : 'btn sm soft'} onClick={active('products', p.id, p.nameAr, !p.active)}>{p.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>}
                   </div></td>
                 </tr>
