@@ -238,7 +238,7 @@ export function EvalConfirm() {
         {v.ratings.length === 0 ? <div className="card empty">ماكو 👌</div> : v.ratings.map((r) => (
           <div key={r.id} className="card spread">
             <span><b>{r.subject}</b> — {'★'.repeat(r.stars)} من {r.rater} <span className="hint">({r.sourceAr}{r.booking ? ' · ' + r.booking : ''})</span><div>{r.reason}</div></span>
-            <span className="row"><button className="btn danger sm" onClick={() => run(post('/evaluation/confirm/ratings/' + r.id, { confirm: true }), 'تأكد — ينحسب', d.reload)}>تأكيد</button>
+            <span className="row"><button className="btn warn-soft sm" onClick={() => run(post('/evaluation/confirm/ratings/' + r.id, { confirm: true }), 'تأكد — ينحسب', d.reload)}>تأكيد</button>
               <button className="btn sm" onClick={async () => { const n = await askInput('مبرر مقبول', 'شنو المبرر؟'); if (n) run(post('/evaluation/confirm/ratings/' + r.id, { confirm: false, note: n }), 'مبرَّر — ما ينحسب', d.reload) }}>مبرَّر</button></span>
           </div>
         ))}

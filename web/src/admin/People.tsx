@@ -59,7 +59,7 @@ export default function People() {
                         {s.can('profile.view') && <button className="btn sm" onClick={() => setProfileFor(a)}>الملف</button>}
                         {s.can('accounts.edit_contact') && <button className="btn sm" onClick={() => setEditFor(a)}>تعديل</button>}
                         {s.can('accounts.reset_password') && a.active && <button className="btn sm" onClick={() => setResetFor(a)}>كلمة سر</button>}
-                        {s.can('accounts.set_active') && <button className={'btn sm' + (a.active ? ' danger' : '')} onClick={() => toggle(a)}>{a.active ? 'إيقاف' : 'إرجاع'}</button>}
+                        {s.can('accounts.set_active') && <button className={a.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle(a)}>{a.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>}
                       </div>
                     )}
                   </td>

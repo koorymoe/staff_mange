@@ -226,7 +226,7 @@ function View({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit
             {manage && (x.status === 'issued' || x.status === 'expired') && <button className="btn" onClick={() => run(post('/quotations/' + id + '/revise'), 'نسخة جديدة (مسودة)')}>{x.status === 'expired' ? 'تجديد بأسعار اليوم' : 'نسخة جديدة'}</button>}
             {manage && x.status === 'issued' && <button className="btn primary" onClick={() => run(post('/quotations/' + id + '/accept'), 'انقبل')}>الزبون قبل</button>}
             {manage && x.status === 'issued' && <button className="btn danger-soft" onClick={() => withReason('رفض ' + x.code, '/reject', 'انرفض')}>✕ الزبون رفض</button>}
-            {manage && (x.status === 'draft' || x.status === 'issued') && <button className="btn danger" onClick={() => withReason('سحب ' + x.code, '/withdraw', 'انسحب')}>سحب</button>}
+            {manage && (x.status === 'draft' || x.status === 'issued') && <button className="btn del" onClick={() => withReason('سحب ' + x.code, '/withdraw', 'انسحب')}>⏹ سحب</button>}
             {manage && x.status === 'accepted' && !x.booking && <button className="btn primary" onClick={() => setBooking(true)}>تحويل لحجز</button>}
           </div>
           {booking && <ToBooking id={id} v={x.versions.filter((v) => v.state === 'issued').sort((a, b) => b.number - a.number)[0]} onDone={() => { setBooking(false); d.reload() }} />}

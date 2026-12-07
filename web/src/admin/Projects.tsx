@@ -189,7 +189,7 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
             {p.status === 'active' && p.stage > 1 && <button className="btn" onClick={() => withReason('إرجاع لـ' + STAGES[p.stage - 2], '/back', 'رجع')}>↩ إرجاع لمرحلة قبل</button>}
             {p.status === 'active' ? <button className="btn" onClick={() => withReason('بانتظار الزبون', '/hold', 'توقّف')}>⏸️ بانتظار الزبون</button>
               : <button className="btn" onClick={() => act('/resume', 'رجع يمشي')}>▶️ يرجع يمشي</button>}
-            <button className="btn danger" onClick={() => withReason('رفض المشروع (نهائي)', '/reject', 'انرفض')}>رفض</button>
+            <button className="btn danger-soft" onClick={() => withReason('رفض المشروع (نهائي)', '/reject', 'انرفض')}>✕ رفض</button>
             {all && opts.data && <select className="input" style={{ maxWidth: 200 }} value="" onChange={(e) => e.target.value && run(put('/projects/' + id + '/owner', { accountId: e.target.value }), 'انوجّه')} aria-label="توجيه لعضو">
               <option value="">توجيه لـ…</option>{opts.data.members.filter((m) => m.id !== p.ownerId).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>}

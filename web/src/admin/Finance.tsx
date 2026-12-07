@@ -122,7 +122,7 @@ function AuditForm({ id, approver, onClose, onDone }: { id: string; approver: bo
               <button className="btn primary">اعتماد</button>
             </form>
           )}
-          {approver && r.status === 'approved' && <div className="no-print"><button className="btn danger sm" onClick={async () => {
+          {approver && r.status === 'approved' && <div className="no-print"><button className="btn del" onClick={async () => {
             const reason = await askInput('سحب الاعتماد', 'السبب (إجباري — ما يمحي شي)')
             if (reason) run(post('/finance/audits/' + id + '/withdraw', { reason }), 'انسحب الاعتماد')
           }}>سحب الاعتماد</button></div>}

@@ -78,7 +78,7 @@ export default function Services() {
               <div className="row">
                 <span className="hint">⏱ {sv.slaHours} ساعة · 🛠 {sv.durationMinutes} دقيقة · {sv.items.length} بند</span>
                 <button className="btn sm" onClick={() => setEdit(sv)}>تعديل</button>
-                <button className={'btn sm' + (sv.active ? ' danger' : '')} onClick={() => toggle('/services/' + sv.id, sv.nameAr, sv.active)}>{sv.active ? 'إيقاف' : 'إرجاع'}</button>
+                <button className={sv.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle('/services/' + sv.id, sv.nameAr, sv.active)}>{sv.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>
               </div>
             </div>
             {open === sv.id && (
@@ -103,7 +103,7 @@ export default function Services() {
                             const name = await askInput('اسم البند', 'الاسم الجديد', 2)
                             if (name) run(put('/services/items/' + it.id, { nameAr: name, unitLabel: it.unitLabel ?? '', sortOrder: it.sortOrder }), 'انعدل')
                           }}>تعديل</button>
-                          <button className={'btn sm' + (it.active ? ' danger' : '')} onClick={() => toggle('/services/items/' + it.id, it.nameAr, it.active)}>{it.active ? 'إيقاف' : 'إرجاع'}</button>
+                          <button className={it.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle('/services/items/' + it.id, it.nameAr, it.active)}>{it.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>
                         </div></td>
                       </tr>
                     ))}</tbody>

@@ -73,7 +73,7 @@ export default function Settings() {
                     <td>{it.active ? <span className="badge ok">فعال</span> : <span className="badge danger" title={it.reason ?? ''}>موقوف</span>}</td>
                     <td><div className="row">
                       <button className="btn sm" onClick={() => rename(it)}>تعديل</button>
-                      <button className={'btn sm' + (it.active ? ' danger' : '')} onClick={() => toggle(it)}>{it.active ? 'إيقاف' : 'إرجاع'}</button>
+                      <button className={it.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle(it)}>{it.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>
                     </div></td>
                   </tr>
                 ))}</tbody>

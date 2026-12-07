@@ -62,10 +62,10 @@ export default function ToolStore() {
                   <td>{c.status === 'returning' && <div className="row">
                     <button className="btn sm" onClick={() => setPhoto(photo === c.id ? null : c.id)}>📷 الصورة</button>
                     <button className="btn sm primary" onClick={() => run(post('/tools/custody/' + c.id + '/verify', { ok: true }), 'رجعت للمخزن')}>صحيح</button>
-                    <button className="btn sm danger" onClick={async () => {
+                    <button className="btn sm danger-soft" onClick={async () => {
                       const reason = await askInput('الإرجاع مو صحيح', 'السبب')
                       if (reason) run(post('/tools/custody/' + c.id + '/verify', { ok: false, reason }), 'رجعت لعهدته')
-                    }}>مو صحيح</button>
+                    }}>✕ مو صحيح</button>
                   </div>}
                     {photo === c.id && <img src={'/api/v1/tools/custody/' + c.id + '/photo'} alt={'صورة إرجاع ' + c.tool} style={{ maxWidth: 240, borderRadius: 8, marginTop: 8 }} />}</td>
                 </tr>

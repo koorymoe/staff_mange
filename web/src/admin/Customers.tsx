@@ -174,7 +174,7 @@ function Profile({ id, onClose, onEdit, onChanged }: { id: string; onClose: () =
               {s.can('customers.manage') && <button className="btn sm" onClick={() => onEdit(c)}>تعديل</button>}
               {s.can('customers.request_merge') && <button className="btn sm" onClick={merge}>هذا مكرر — ادمجه</button>}
               {s.can('customers.request_vip') && <button className="btn sm" onClick={() => vip(c)}>{c.vip ? 'شيل VIP' : 'اقتراح VIP'}</button>}
-              {s.can('customers.manage') && <button className={'btn sm' + (c.active ? ' danger' : '')} onClick={() => toggle(c)}>{c.active ? 'إيقاف' : 'تشغيل'}</button>}
+              {s.can('customers.manage') && <button className={c.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle(c)}>{c.active ? '⏹ إيقاف' : '▶ تشغيل'}</button>}
             </div>
           )}
           {c.mergedFrom.length > 0 && <div className="hint">مدموج بيه: {c.mergedFrom.map((m) => m.code + ' (' + m.name + ')').join('، ')}</div>}

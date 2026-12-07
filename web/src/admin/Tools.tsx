@@ -79,12 +79,12 @@ export default function Tools() {
           <tbody>{d.data.tools.map((t) => (
             <tr key={t.id} className={t.active ? '' : 'inactive'}>
               <td>{t.nameAr} <code>{t.code}</code></td><td>{t.inStore}</td><td>{t.out}</td>
-              <td><button className={'btn sm' + (t.active ? ' danger' : '')} onClick={async () => {
+              <td><button className={t.active ? 'btn del' : 'btn sm soft'} onClick={async () => {
                 if (t.active) {
                   const reason = await askInput('إيقاف «' + t.nameAr + '»', 'السبب')
                   if (reason) run(post('/tools/items/' + t.id + '/active', { active: false, reason }), 'انوقفت')
                 } else run(post('/tools/items/' + t.id + '/active', { active: true }), 'رجعت')
-              }}>{t.active ? 'إيقاف' : 'إرجاع'}</button></td>
+              }}>{t.active ? '⏹ إيقاف' : '▶ إرجاع'}</button></td>
             </tr>
           ))}</tbody>
         </table>

@@ -93,7 +93,7 @@ export function IdeasInbox() {
             {(x.status === 'new' || x.status === 'trying') && <>
               <button className="btn primary" onClick={() => decide(x, 'accepted')}>✅ نطبقها</button>
               {x.status === 'new' && <button className="btn" onClick={() => decide(x, 'trying')}>🧪 نجربها</button>}
-              <button className="btn danger" onClick={() => decide(x, 'rejected')}>❌ لا</button>
+              <button className="btn danger-soft" onClick={() => decide(x, 'rejected')}>✕ لا</button>
             </>}
           </Card>
         ))}</div>

@@ -50,7 +50,7 @@ export default function LeaveSettings() {
                 <td><div className="row">
                   <button className="btn sm" onClick={() => setEdit(t)}>تعديل</button>
                   <button className="btn sm" onClick={() => setRules(t)}>القواعد</button>
-                  <button className={'btn sm' + (t.active ? ' danger' : '')} onClick={() => toggle(t)}>{t.active ? 'إيقاف' : 'تشغيل'}</button>
+                  <button className={t.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle(t)}>{t.active ? '⏹ إيقاف' : '▶ تشغيل'}</button>
                 </div></td>
               </tr>
             ))}</tbody>

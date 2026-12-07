@@ -41,10 +41,10 @@ export default function ProjectVisits() {
               <td>{(v.crew?.length ? v.crew : v.suggested ?? []).join('، ') || '—'}</td><td>{v.requester}</td>
               <td>{v.status === 'pending' && <div className="row">
                 <button className="btn sm primary" onClick={() => setPicking(v)}>تعيين</button>
-                <button className="btn sm danger" onClick={async () => {
+                <button className="btn sm danger-soft" onClick={async () => {
                   const reason = await askInput('رفض طلب الكادر', 'السبب')
                   if (reason) run(post('/projects/visits/' + v.id + '/decide', { approve: false, reason }), 'انرفض')
-                }}>رفض</button>
+                }}>✕ رفض</button>
               </div>}</td>
             </tr>
           ))}</tbody>

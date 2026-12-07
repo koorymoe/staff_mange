@@ -54,11 +54,11 @@ function SupplierList({ kind, title }: { kind: string; title: string }) {
               <td><div className="row">
                 <button className="btn sm ghost" onClick={() => setContacts(x)}>التواصل</button>
                 <button className="btn sm ghost" onClick={() => setEdit(x)}>تعديل</button>
-                {(x.status === 'active' || x.status === 'stopped') && <button className={'btn sm' + (x.status === 'active' ? ' danger' : '')} onClick={async () => {
+                {(x.status === 'active' || x.status === 'stopped') && <button className={x.status === 'active' ? 'btn del' : 'btn sm soft'} onClick={async () => {
                   if (x.status === 'stopped') return run(post(base + '/' + x.id + '/active', { active: true }), 'رجع')
                   const reason = await askInput('إيقاف «' + x.nameAr + '»', 'السبب')
                   if (reason) run(post(base + '/' + x.id + '/active', { active: false, reason }), 'انوقف')
-                }}>{x.status === 'active' ? 'إيقاف' : 'إرجاع'}</button>}
+                }}>{x.status === 'active' ? '⏹ إيقاف' : '▶ إرجاع'}</button>}
               </div></td>
             </tr>
           ))}</tbody>

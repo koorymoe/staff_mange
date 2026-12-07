@@ -30,7 +30,7 @@ export function Sessions({ list, onVoid }: { list: RSession[]; onVoid?: (s: RSes
           <tr key={s.id} className={s.voided ? 'inactive' : ''}>
             <td>{t(s.startedAt)}</td><td>{t(s.endedAt)}</td><td>{s.hours}</td>
             <td className="hint">{[s.note, s.endNote, s.voided ? 'ملغية: ' + s.voidReason : ''].filter(Boolean).join(' · ')}</td>
-            {onVoid && <td>{!s.voided && <button className="btn sm danger" onClick={() => onVoid(s)}>إلغاء</button>}</td>}
+            {onVoid && <td>{!s.voided && <button className="btn sm danger-soft" onClick={() => onVoid(s)}>✕ إلغاء الساعات</button>}</td>}
           </tr>
         ))}</tbody>
       </table>

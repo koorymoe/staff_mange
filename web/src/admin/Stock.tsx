@@ -76,7 +76,7 @@ export default function Stock() {
                     {canMove && <button className="btn sm primary" onClick={() => setMoving(p)}>حركة</button>}
                     <button className="btn sm ghost" onClick={() => { setHistory(p.id); setTab('moves') }}>السجل</button>
                     {manage && <button className="btn sm ghost" onClick={() => setEditing(p)}>تعديل</button>}
-                    {manage && <button className={'btn sm' + (p.active ? ' danger' : '')} onClick={active('products', p.id, p.nameAr, !p.active)}>{p.active ? 'إيقاف' : 'إرجاع'}</button>}
+                    {manage && <button className={p.active ? 'btn del' : 'btn sm soft'} onClick={active('products', p.id, p.nameAr, !p.active)}>{p.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>}
                   </div></td>
                 </tr>
               ))}</tbody>
@@ -219,7 +219,7 @@ function Locations({ list, manage, run, active }: {
                 const unitCode = await askInput('وحدة «' + l.nameAr + '»', 'رمز الوحدة (فاضي = الشركة كلها)', 0)
                 if (unitCode !== null) run(put('/stock/locations/' + l.id, { nameAr: l.nameAr, unitCode: unitCode.trim() }), 'تغيّرت')
               }}>الوحدة</button>
-              <button className={'btn sm' + (l.active ? ' danger' : '')} onClick={active('locations', l.id, l.nameAr, !l.active)}>{l.active ? 'إيقاف' : 'إرجاع'}</button>
+              <button className={l.active ? 'btn del' : 'btn sm soft'} onClick={active('locations', l.id, l.nameAr, !l.active)}>{l.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>
             </div>}</td>
           </tr>
         ))}</tbody>

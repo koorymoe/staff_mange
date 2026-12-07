@@ -88,10 +88,10 @@ function Detail({ id, onClose, onChange }: { id: string; onClose: () => void; on
         <div className="stack">
           <div className="spread">
             <div><span className={'badge ' + (STATUS_BADGE[r.status] ?? '')}>{r.statusAr}</span> {r.requester}{r.booking && <> · الحجز <code>{r.booking}</code> — {r.customer}</>}</div>
-            {r.status === 'new' && <button className="btn sm danger" onClick={async () => {
+            {r.status === 'new' && <button className="btn sm danger-soft" onClick={async () => {
               const reason = await askInput('رفض ' + r.code, 'السبب')
               if (reason) run(post('/purchasing/requests/' + id + '/reject', { reason }), 'انرفض', onClose)
-            }}>رفض</button>}
+            }}>✕ رفض</button>}
             {r.status === 'buying' && <span className="row">
               {!r.items.some((l) => l.done) && <button className="btn sm" onClick={async () => {
                 const reason = await askInput('إرجاع ' + r.code + ' للتسعير', 'السبب (السعر تغيّر، المورد ما عنده…)')

@@ -269,7 +269,7 @@ function BoxDetail({ id, onClose, onChange }: { id: string; onClose: () => void;
             {b.status === 'active' && <>
               <input className="input" style={{ width: 140 }} type="number" min={1} max={b.ceiling - b.balance} placeholder="تعبئة" value={top || ''} onChange={(e) => setTop(Number(e.target.value))} aria-label="مبلغ التعبئة" />
               <button className="btn" disabled={top <= 0} onClick={() => run(post('/finance/petty/' + id + '/topup', { amount: top }), 'تعبّى', done)}>تعبئة</button>
-              <button className="btn danger sm" disabled={b.pending > 0} title={b.pending > 0 ? 'سوّي الصرف المعلّق أول' : undefined} onClick={close}>طلب تصفية</button>
+              <button className="btn warn-soft sm" disabled={b.pending > 0} title={b.pending > 0 ? 'سوّي الصرف المعلّق أول' : undefined} onClick={close}>طلب تصفية</button>
             </>}
           </div>}
         </div>

@@ -39,10 +39,10 @@ export default function ProjectPayments() {
               <td>{PAY_AR[x.status]}{x.decidedBy && <div className="hint">{x.decidedBy}{x.reason ? ' — ' + x.reason : ''}</div>}</td>
               <td><div className="row">
                 {x.status === 'pending' && <button className="btn sm primary" onClick={() => run(post('/projects/payments/' + x.id + '/confirm'), 'انأكدت')}>تأكيد</button>}
-                {x.status !== 'cancelled' && <button className="btn sm danger" onClick={async () => {
+                {x.status !== 'cancelled' && <button className="btn sm danger-soft" onClick={async () => {
                   const reason = await askInput('إلغاء الدفعة', 'السبب')
                   if (reason) run(post('/projects/payments/' + x.id + '/cancel', { reason }), 'انلغت')
-                }}>إلغاء</button>}
+                }}>✕ إلغاء الدفعة</button>}
               </div></td>
             </tr>
           ))}</tbody>
