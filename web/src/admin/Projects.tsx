@@ -186,7 +186,7 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
           {p.notes && <div className="hint">{p.notes}</div>}
           {p.manage && live && <div className="row" style={{ flexWrap: 'wrap' }}>
             {p.status === 'active' && <button className="btn primary" onClick={advance}>⮕ {STAGES[p.stage]}</button>}
-            {p.status === 'active' && p.stage > 1 && <button className="btn" onClick={() => withReason('رجوع لـ' + STAGES[p.stage - 2], '/back', 'رجع')}>↩ رجوع</button>}
+            {p.status === 'active' && p.stage > 1 && <button className="btn" onClick={() => withReason('إرجاع لـ' + STAGES[p.stage - 2], '/back', 'رجع')}>↩ إرجاع لمرحلة قبل</button>}
             {p.status === 'active' ? <button className="btn" onClick={() => withReason('بانتظار الزبون', '/hold', 'توقّف')}>⏸️ بانتظار الزبون</button>
               : <button className="btn" onClick={() => act('/resume', 'رجع يمشي')}>▶️ يرجع يمشي</button>}
             <button className="btn danger" onClick={() => withReason('رفض المشروع (نهائي)', '/reject', 'انرفض')}>رفض</button>

@@ -81,7 +81,7 @@ function Mine({ id, onClose, onChange }: { id: string; onClose: () => void; onCh
               <tr key={l.id}><td>{l.description}</td><td>{l.qty} {l.unitLabel ?? ''}</td><td>{l.done ? '✓ ' + l.providedQty : '—'}</td></tr>
             ))}</tbody>
           </table>
-          {d.data.status === 'new' && <div className="actions"><button className="btn danger" onClick={withdraw}>سحب الطلب</button></div>}
+          {d.data.status === 'new' && <div className="actions"><button className="btn del" onClick={withdraw}>⏹ سحب الطلب</button></div>}
         </div>
       )}
     </Modal>

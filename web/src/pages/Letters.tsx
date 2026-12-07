@@ -30,7 +30,7 @@ function Card({ x, showWho, children }: { x: Letter; showWho?: boolean; children
 function PrintLetter({ x, onClose }: { x: Letter; onClose: () => void }) {
   return (
     <Modal title={'طباعة ' + x.code} onClose={onClose}>
-      <div className="row no-print" style={{ marginBottom: 10 }}><button className="btn primary" onClick={() => window.print()}>🖨️ طباعة / PDF</button><button className="btn" onClick={onClose}>إغلاق</button></div>
+      <div className="row no-print" style={{ marginBottom: 10 }}><button className="btn primary" onClick={() => window.print()}>🖨️ طباعة / PDF</button></div>
       <div className="print-area stack" style={{ lineHeight: 1.9 }}>
         <div className="spread" style={{ borderBottom: '2px solid currentColor', paddingBottom: 8 }}><b style={{ fontSize: '1.2rem' }}>شركة الأماني</b><span>العدد: {x.code}<br />التاريخ: {fmtDate(x.createdAt)}</span></div>
         <div style={{ marginTop: 16 }}><b>إلى/ {x.addressedTo}</b></div>
@@ -123,7 +123,7 @@ export function LettersInbox() {
       {!d.data ? !d.error && <Loading /> : list.length === 0 ? <div className="card empty">{pending ? '✅ ماكو كتب تنتظر' : 'ماكو'}</div> : (
         <div className="items">{list.map((x) => (
           <Card key={x.id} x={x} showWho>
-            {x.status === 'pending' && <><button className="btn primary" onClick={() => decide(x, true)}>✓ موافقة</button><button className="btn danger" onClick={() => decide(x, false)}>✕ رفض</button></>}
+            {x.status === 'pending' && <><button className="btn success" onClick={() => decide(x, true)}>✓ موافقة</button><button className="btn danger-soft" onClick={() => decide(x, false)}>✕ رفض</button></>}
             {x.status === 'approved' && <button className="btn" onClick={() => setPrinting(x)}>🖨️ طباعة</button>}
           </Card>
         ))}</div>

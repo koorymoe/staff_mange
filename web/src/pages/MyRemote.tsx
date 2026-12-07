@@ -47,7 +47,7 @@ export default function MyRemote() {
                 {running ? clock(tick - new Date(running.startedAt).getTime()) : '00:00:00'}
               </strong>
               <input className="input" style={{ maxWidth: 260 }} placeholder="ملاحظة (اختياري)" value={note} onChange={(e) => setNote(e.target.value)} />
-              {running ? <button className="btn danger" onClick={() => act('stop')}>⏹ إيقاف</button> : <button className="btn primary" onClick={() => act('start')}>▶ بدء</button>}
+              {running ? <button className="btn warn-soft" onClick={() => act('stop')}>⏹ إيقاف</button> : <button className="btn primary" onClick={() => act('start')}>▶ بدء</button>}
             </div>
           )}
           <RemoteSummary m={v.data} />

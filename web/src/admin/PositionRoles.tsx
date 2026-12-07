@@ -41,7 +41,7 @@ export default function PositionRoles() {
                   <td>{p.positionName ? <strong>{p.positionName}</strong> : <span>كل <strong>{p.kindName}</strong> <span className="badge">نوع</span></span>}</td>
                   <td>{p.roleName}</td>
                   <td><span className="badge primary">{SCOPE_LABEL[p.scope]}</span></td>
-                  <td>{manage && <button className="btn sm danger" onClick={() => withdraw(p)}>سحب</button>}</td>
+                  <td>{manage && <button className="btn del" onClick={() => withdraw(p)}>⏹ سحب</button>}</td>
                 </tr>
               ))}
             </tbody>

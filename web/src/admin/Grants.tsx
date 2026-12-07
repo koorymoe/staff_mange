@@ -43,7 +43,7 @@ export default function Grants() {
                   <td><span className={'badge' + (g.scope === 'global' ? ' warn' : '')}>{SCOPE_LABEL[g.scope]}{g.unitName ? ': ' + g.unitName : ''}</span></td>
                   <td>{g.startDate} ← {g.endDate ?? <span className="badge warn">مفتوح</span>}</td>
                   <td className="muted">{g.reason}</td>
-                  <td>{manage && <button className="btn sm danger" onClick={() => revoke(g)}>سحب</button>}</td>
+                  <td>{manage && <button className="btn del" onClick={() => revoke(g)}>⏹ سحب</button>}</td>
                 </tr>
               ))}
             </tbody>

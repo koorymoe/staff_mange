@@ -203,7 +203,7 @@ function VehiclesTab({ manage }: { manage: boolean }) {
                 <button className="btn sm" onClick={() => setDoc(v)}>ورقة</button>
                 <button className="btn sm" onClick={() => setForm(v)}>تعديل</button>
                 <button className="btn sm" onClick={() => fixOdo(v)}>العداد</button>
-                <button className="btn sm ghost" onClick={() => stop(v)}>إيقاف</button>
+                <button className="btn del" onClick={() => stop(v)}>⏹ إيقاف</button>
               </>}</td>}
             </tr>
           ))}</tbody>

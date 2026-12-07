@@ -317,7 +317,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
             {manage && live && b.holder === 'bookings' && <button className="btn" onClick={() => withReason('ترحيل ' + b.code + ' للتقنيين', '/transfer', 'انرحّل', { to: 'technicians' })}>ترحيل للتقنيين</button>}
             {manage && live && b.holder === 'bookings' && <button className="btn" onClick={() => withReason('تحويل ' + b.code + ' للمشاريع', '/transfer', 'انحوّل للمشاريع', { to: 'projects' })}>تحويل للمشاريع</button>}
             {b.holder === 'projects' && <span className="badge">↗️ محوّل للمشاريع</span>}
-            {manage && live && <button className="btn danger" onClick={() => withReason('إلغاء ' + b.code, '/cancel', 'انلغى')}>إلغاء</button>}
+            {manage && live && <button className="btn danger-soft" onClick={() => withReason('إلغاء ' + b.code, '/cancel', 'انلغى')}>✕ إلغاء الحجز</button>}
             {manage && live && <button className="btn" onClick={async () => {
               const v = await askInput('موقع الزبون', 'خط العرض، خط الطول (مثلاً 33.31, 44.36) — من الخريطة', 5)
               const m = v?.match(/(-?\d+(?:\.\d+)?)\s*[,،]\s*(-?\d+(?:\.\d+)?)/)
@@ -469,7 +469,7 @@ function Leads({ onOpen }: { onOpen: (id: string) => void }) {
             </div>
             <div className="row">
               <button className="btn primary sm" onClick={() => setConverting(l)}>تحويل لحجز</button>
-              <button className="btn sm danger" onClick={() => dismiss(l)}>رفض</button>
+              <button className="btn sm danger-soft" onClick={() => dismiss(l)}>✕ رفض</button>
             </div>
           </div>
         ))}</div>

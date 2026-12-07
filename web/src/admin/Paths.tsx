@@ -71,7 +71,7 @@ export default function Paths() {
                     <div className="row">
                       <button className="btn sm" onClick={() => setEdit(p)}>تعديل</button>
                       <button className="btn sm primary" onClick={() => publish(p)}>نشر</button>
-                      <button className="btn sm danger" onClick={() => discard(p)}>طرح</button>
+                      <button className="btn del" onClick={() => discard(p)}>🗑️ طرح</button>
                     </div>
                   )}
                 </div>
@@ -160,7 +160,7 @@ function Editor({ opts, path, onClose, onDone }: { opts: Options; path: Path | n
             <div className="row">
               <button type="button" className="btn sm" onClick={() => move(i, -1)} disabled={i === 0} aria-label="فوگ">↑</button>
               <button type="button" className="btn sm" onClick={() => move(i, 1)} disabled={i === steps.length - 1} aria-label="جوه">↓</button>
-              <button type="button" className="btn sm danger" onClick={() => setSteps(steps.filter((_, j) => j !== i))}>شيل الخطوة</button>
+              <button type="button" className="btn del" onClick={() => setSteps(steps.filter((_, j) => j !== i))}>🗑️ شيل الخطوة</button>
             </div>
           </div>
         ))}

@@ -225,7 +225,7 @@ function View({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit
             }}>إصدار</button>}
             {manage && (x.status === 'issued' || x.status === 'expired') && <button className="btn" onClick={() => run(post('/quotations/' + id + '/revise'), 'نسخة جديدة (مسودة)')}>{x.status === 'expired' ? 'تجديد بأسعار اليوم' : 'نسخة جديدة'}</button>}
             {manage && x.status === 'issued' && <button className="btn primary" onClick={() => run(post('/quotations/' + id + '/accept'), 'انقبل')}>الزبون قبل</button>}
-            {manage && x.status === 'issued' && <button className="btn" onClick={() => withReason('رفض ' + x.code, '/reject', 'انرفض')}>الزبون رفض</button>}
+            {manage && x.status === 'issued' && <button className="btn danger-soft" onClick={() => withReason('رفض ' + x.code, '/reject', 'انرفض')}>✕ الزبون رفض</button>}
             {manage && (x.status === 'draft' || x.status === 'issued') && <button className="btn danger" onClick={() => withReason('سحب ' + x.code, '/withdraw', 'انسحب')}>سحب</button>}
             {manage && x.status === 'accepted' && !x.booking && <button className="btn primary" onClick={() => setBooking(true)}>تحويل لحجز</button>}
           </div>
@@ -312,7 +312,7 @@ function PrintView({ id, n, onClose }: { id: string; n: number; onClose: () => v
   return (
     <div className="overlay print-host" onClick={onClose}>
       <div ref={ref} className="modal" role="dialog" aria-modal aria-label="طباعة العرض" tabIndex={-1} onKeyDown={onKey} style={{ maxWidth: 820, width: '100%' }} onClick={(e) => e.stopPropagation()}>
-        <div className="row no-print"><button className="btn primary" onClick={() => window.print()}>🖨️ طباعة / PDF</button><button className="btn" onClick={onClose}>إغلاق</button></div>
+        <div className="spread no-print"><button className="btn primary" onClick={() => window.print()}>🖨️ طباعة / PDF</button><button type="button" className="modal-x" onClick={onClose} aria-label="سد">×</button></div>
         <ErrorBox error={p.error} />
         {!p.data ? <Loading /> : (
           <div className="print-area stack">

@@ -98,7 +98,7 @@ export function RequestsInbox() {
           <Card key={r.id} r={r} showWho>
             {r.status === 'open' && <>
               <button className="btn primary" onClick={() => handle(r, 'done')}>✓ انعمل</button>
-              <button className="btn danger" onClick={() => handle(r, 'rejected')}>✕ رفض</button>
+              <button className="btn danger-soft" onClick={() => handle(r, 'rejected')}>✕ رفض</button>
             </>}
           </Card>
         ))}</div>

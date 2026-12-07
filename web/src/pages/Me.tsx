@@ -48,7 +48,7 @@ export function MyProfile() {
               {canPhoto && (
                 <div className="row" style={{ marginTop: 8, gap: 6 }}>
                   <label className={'btn sm' + (busy ? ' disabled' : '')}>📷 {photo ? 'تغيير الصورة' : 'حط صورة'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busy} onChange={pick} /></label>
-                  {photo && <button className="btn sm" onClick={removePhoto}>شيل</button>}
+                  {photo && <button className="btn del" onClick={removePhoto}>🗑️ شيل الصورة</button>}
                   <span className="hint">تشوفها إنت بس</span>
                 </div>
               )}

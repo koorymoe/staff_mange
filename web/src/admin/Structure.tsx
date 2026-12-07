@@ -118,7 +118,7 @@ export default function Structure() {
         )}
         {manage && !draft && <button className="btn primary" onClick={blueprint}>📐 مسودة من الهيكل الجديد</button>}
         {manage && !draft && <button className="btn" onClick={() => newVersion(!!active)}>{active ? '📝 نسخة من الحالي للتعديل' : '+ هيكل فاضي'}</button>}
-        {manage && v?.status === 'draft' && <button className="btn danger" onClick={() => discard(v)}>🗑️ طرح المسودة</button>}
+        {manage && v?.status === 'draft' && <button className="btn del" onClick={() => discard(v)}>🗑️ طرح المسودة</button>}
         {s.can('org.activate_version') && v?.status === 'draft' && (
           <button className="btn primary" onClick={() => activate(v)} disabled={activatedToday} title={activatedToday ? 'الهيكل الحالي انفعّل اليوم — التفعيل الجاي من باچر' : undefined}>✅ تفعيل المسودة</button>
         )}

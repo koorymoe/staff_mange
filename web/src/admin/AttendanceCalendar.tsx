@@ -66,7 +66,7 @@ export default function AttendanceCalendar() {
           <div className="stack">{nets.data.map((x) => (
             <div key={x.id} className={'row' + (x.active ? '' : ' inactive')}>
               <code dir="ltr">{x.cidr}</code> <span>{x.label}</span>
-              {x.active ? <button className="btn sm danger" onClick={() => stop('networks', x.id, nets.reload)}>إيقاف</button> : <span className="badge danger" title={x.reason ?? ''}>موقوفة</span>}
+              {x.active ? <button className="btn del" onClick={() => stop('networks', x.id, nets.reload)}>⏹ إيقاف</button> : <span className="badge danger" title={x.reason ?? ''}>موقوفة</span>}
             </div>
           ))}</div>
         )}

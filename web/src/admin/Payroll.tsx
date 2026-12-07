@@ -256,7 +256,7 @@ function Advances() {
               <td>{a.installments} × {money(a.installment)}{a.startMonth && <div className="hint">من {a.startMonth}</div>}</td>
               <td>{money(a.paid)}{a.status === 'active' && <div className="hint">الباقي {money(a.remaining)}</div>}</td>
               <td><span className={'badge ' + ADV[a.status]}>{a.statusAr}</span>{a.reason && <div className="hint">{a.reason}</div>}</td>
-              <td className="row">{a.status === 'requested' && <><button className="btn primary sm" onClick={() => approve(a)}>موافقة</button><button className="btn sm" onClick={() => reject(a)}>رفض</button></>}</td>
+              <td className="row">{a.status === 'requested' && <><button className="btn success sm" onClick={() => approve(a)}>✓ موافقة</button><button className="btn sm danger-soft" onClick={() => reject(a)}>✕ رفض</button></>}</td>
             </tr>
           ))}</tbody>
         </table>

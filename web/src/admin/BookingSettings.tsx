@@ -73,10 +73,10 @@ export default function BookingSettings() {
               <tbody>{d.data.keys.map((k) => (
                 <tr key={k.id} className={k.active ? '' : 'inactive'}>
                   <td>{k.name}</td><td dir="ltr">pk_…{k.hint}</td><td>{k.leads}</td><td>{fmtDateTime(k.createdAt)}</td>
-                  <td>{k.active ? <button className="btn sm danger" onClick={async () => {
+                  <td>{k.active ? <button className="btn del" onClick={async () => {
                     const reason = await askInput('إيقاف مفتاح «' + k.name + '»', 'السبب')
                     if (reason) run(post('/bookings/partner-keys/' + k.id + '/stop', { reason }), 'انوقف')
-                  }}>إيقاف</button> : <span className="badge danger" title={k.reason ?? ''}>موقوف</span>}</td>
+                  }}>⏹ إيقاف</button> : <span className="badge danger" title={k.reason ?? ''}>موقوف</span>}</td>
                 </tr>
               ))}</tbody>
             </table>

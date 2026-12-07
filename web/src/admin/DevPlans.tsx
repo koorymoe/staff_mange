@@ -4,6 +4,7 @@ import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Field, Loading, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
 import { askConfirm, askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
+import { useBack } from '../ui/back'
 
 // تطوير الوحدة (rules/DEVPLANS.md — مسودة ت٧٠): مدير الوحدة يكتب خطة وحدته الشهرية ويرفعها، ومدير الإدارة يعتمد أو يرجّع.
 
@@ -31,7 +32,7 @@ function Items({ p, onProgress, onRemove }: { p: Plan; onProgress?: (x: Item) =>
           {(onProgress || onRemove) && (
             <div className="actions">
               {onProgress && !x.doneAt && <button className="btn" onClick={() => onProgress(x)}>تحديث التقدّم</button>}
-              {onRemove && <button className="btn" onClick={() => onRemove(x)}>شيل البند</button>}
+              {onRemove && <button className="btn del" onClick={() => onRemove(x)}>🗑️ شيل البند</button>}
             </div>
           )}
         </div>
@@ -52,6 +53,8 @@ function PlanHead({ p, editing }: { p: Plan; editing?: boolean }) {
 }
 
 function Editor({ id, onBack }: { id: string; onBack: () => void }) {
+  // «→ رجوع» العام (بالـShell) يسد المحرّر ويرجع لقائمة الوحدات — ماكو زر رجوع ثاني بالصفحة
+  useBack(onBack)
   const d = useLoad(() => api<Plan>('/devplans/' + id), [id])
   const staff = useLoad(() => api<{ list: { id: string; label: string }[] }>('/devplans/staff'), [])
   const [diag, setDiag] = useState<string | null>(null)
@@ -80,7 +83,6 @@ function Editor({ id, onBack }: { id: string; onBack: () => void }) {
   }
   return (
     <>
-      <div className="row no-print"><button className="btn" onClick={onBack}>→ رجوع للوحدات</button></div>
       <ErrorBox error={d.error} />
       {!p ? !d.error && <Loading /> : (
         <div className="stack">
@@ -175,7 +177,7 @@ export function DevPlansReview() {
           <div key={p.id} className="card stack" style={{ margin: 0 }}>
             <PlanHead p={p} />
             <Items p={p} />
-            {p.status === 'submitted' && <div className="actions"><button className="btn primary" onClick={() => review(p, true)}>✓ اعتماد</button><button className="btn danger" onClick={() => review(p, false)}>↩ إرجاع بملاحظة</button></div>}
+            {p.status === 'submitted' && <div className="actions"><button className="btn success" onClick={() => review(p, true)}>✓ اعتماد</button><button className="btn warn-soft" onClick={() => review(p, false)}>↩ إرجاع بملاحظة</button></div>}
           </div>
         ))}</div>
       )}

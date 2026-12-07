@@ -56,8 +56,8 @@ export function ReservationCards({ list, manage, mine, onChange }: { list: Reser
         </dl>
         <div className="actions">
           {manage && r.status === 'pending' && <>
-            <button className="btn primary" onClick={() => run(post('/fleet/reservations/' + r.id + '/decide', { approve: true }), 'انوافق', onChange)}>✓ موافقة</button>
-            <button className="btn danger" onClick={() => reject(r)}>✕ رفض</button>
+            <button className="btn success" onClick={() => run(post('/fleet/reservations/' + r.id + '/decide', { approve: true }), 'انوافق', onChange)}>✓ موافقة</button>
+            <button className="btn danger-soft" onClick={() => reject(r)}>✕ رفض</button>
           </>}
           {(r.status === 'pending' || r.status === 'approved') && (mine || manage) && new Date(r.from) > new Date() &&
             <button className="btn" onClick={() => cancel(r)}>إلغاء الحجز</button>}

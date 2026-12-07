@@ -134,7 +134,7 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
               {c.status === 'handled' && <button className="btn sm" onClick={() => step('reopen', 'الزبون مو راضي')}>الزبون مو راضي</button>}
               <button className="btn sm" onClick={() => step('note', 'ملاحظة')}>ملاحظة</button>
               {!c.fixBooking && <button className="btn sm" onClick={linkBooking}>🔧 ربط حجز معالجة</button>}
-              <button className="btn sm danger" onClick={() => step('no_answer', 'سدّها — الزبون ما يرد')}>سدّها — ما يرد</button>
+              <button className="btn sm warn-soft" onClick={() => step('no_answer', 'سدّها — الزبون ما يرد')}>سدّها — ما يرد</button>
             </div>
           )}
           {mine && staff.data && (
@@ -162,7 +162,7 @@ function Detail({ id, onClose, onChanged }: { id: string; onClose: () => void; o
               <div style={{ whiteSpace: 'pre-wrap' }}>{o.reason}</div>
               <div className="hint">{fmtDateTime(o.createdAt)}{o.decidedBy && ' · ' + o.decidedBy + ': ' + o.note}</div>
               {o.status === 'pending' && s.can('quality.reassign') && o.accountId !== s.me.id && (
-                <div className="actions"><button className="btn sm primary" onClick={() => decide(o, true)}>قبول (يشيل الربط)</button><button className="btn sm" onClick={() => decide(o, false)}>رفض</button></div>
+                <div className="actions"><button className="btn sm success" onClick={() => decide(o, true)}>✓ قبول (يشيل الربط)</button><button className="btn sm danger-soft" onClick={() => decide(o, false)}>✕ رفض</button></div>
               )}
             </div>
           ))}

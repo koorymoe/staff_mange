@@ -138,7 +138,7 @@ function AssetView({ id, onClose, onEdit }: { id: string; onClose: () => void; o
             <dt>آخر 90 يوم</dt><dd>{a.repairs90} تصليح/صيانة{a.cost90 ? ' · ' + money(a.cost90) : ''}</dd>
             {a.notes && <><dt>ملاحظات</dt><dd>{a.notes}</dd></>}
           </dl>
-          {a.status !== 'retired' && <div className="actions"><button className="btn" onClick={() => onEdit(a)}>✏️ تعديل / نقل</button><button className="btn ghost danger" onClick={retire}>تقاعد</button></div>}
+          {a.status !== 'retired' && <div className="actions"><button className="btn soft" onClick={() => onEdit(a)}>✏️ تعديل / نقل</button><button className="btn del" onClick={retire}>⏹ تقاعد</button></div>}
           {a.status !== 'retired' && (
             <form className="card stack" style={{ margin: 0 }} onSubmit={add}>
               <div className="seg" role="radiogroup" aria-label="نوع القيد" style={{ width: '100%' }}>
@@ -180,7 +180,7 @@ export function MyDevices() {
             {(a.brand || a.model) && <div className="hint">{[a.brand, a.model].filter(Boolean).join(' ')}{a.serial && <span dir="ltr"> · {a.serial}</span>}</div>}
             {a.openFault && <div className="alert" style={{ marginTop: 8, display: 'block' }}>بلّغت عن عطل — تقنية المعلومات تتابعه</div>}
             {a.logs && a.logs.length > 0 && <ul className="list-rows" style={{ marginTop: 8 }}>{a.logs.slice(0, 3).map((l) => <li key={l.id} className="hint">{LOG[l.kind] ?? l.kind} {l.note} · {fmtDate(l.at)}</li>)}</ul>}
-            {!a.openFault && <div className="actions"><button className="btn danger" onClick={() => fault(a)}>🛠️ بلّغ عن عطل</button></div>}
+            {!a.openFault && <div className="actions"><button className="btn warn-soft" onClick={() => fault(a)}>🛠️ بلّغ عن عطل</button></div>}
           </div>
         ))}</div>
       )}

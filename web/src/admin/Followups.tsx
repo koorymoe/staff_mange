@@ -93,7 +93,7 @@ function FollowupList({ status }: { status: 'pending' | 'done' }) {
             {canAct(f) && (
               <div className="actions">
                 <button className="btn primary" onClick={() => act(f, 'ok')}>✓ تمام — راضي</button>
-                <button className="btn danger" onClick={() => problem(f)}>⚠️ بيه مشكلة</button>
+                <button className="btn warn-soft" onClick={() => problem(f)}>⚠️ بيه مشكلة</button>
                 <button className="btn" onClick={() => act(f, 'no_answer')}>📵 ما رد ({f.attempts}/3)</button>
               </div>
             )}

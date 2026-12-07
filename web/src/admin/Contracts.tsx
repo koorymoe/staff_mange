@@ -106,7 +106,7 @@ function Detail({ id, onClose, onEdit, onChanged }: { id: string; onClose: () =>
           {s.can('contracts.manage') && (
             <div className="actions">
               {c.active && <button className="btn" onClick={() => onEdit(c)}>✏️ تعديل</button>}
-              {c.active ? <button className="btn danger" onClick={stop}>⏸️ إيقاف</button> : <button className="btn primary" onClick={resume}>▶️ إرجاع</button>}
+              {c.active ? <button className="btn del" onClick={stop}>⏹ إيقاف</button> : <button className="btn primary" onClick={resume}>▶️ إرجاع</button>}
             </div>
           )}
           <h3 style={{ margin: '8px 0 0' }}>الزيارات</h3>

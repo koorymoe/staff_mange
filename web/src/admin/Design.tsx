@@ -164,7 +164,7 @@ function SetView({ id, opts, onClose }: { id: string; opts: Options; onClose: ()
                   {missing.map((m) => <option key={m.code} value={m.code}>{m.icon} {m.ar}</option>)}
                 </select>
               )}
-              <button className="btn ghost danger" onClick={archive}>أرشفة الصيت</button>
+              <button className="btn del" onClick={archive}>📦 أرشفة الصيت</button>
             </div>
           )}
         </div>
@@ -239,7 +239,7 @@ export function DesignReview() {
           <SectionCard key={x.id} x={x} showSet fileBase="/api/v1/design/review/files/">
             {x.assigneeId === me && <span className="hint">شغلك — غيرك يراجعه</span>}
             {x.assigneeId !== me && x.status === 'review' && <button className="btn primary" onClick={() => decide(x, 'approve')}>✅ اعتماد</button>}
-            {x.assigneeId !== me && (x.status === 'review' || x.status === 'approved') && <button className="btn danger" onClick={() => decide(x, 'return')}>↩️ إرجاع للتعديل</button>}
+            {x.assigneeId !== me && (x.status === 'review' || x.status === 'approved') && <button className="btn warn-soft" onClick={() => decide(x, 'return')}>↩️ إرجاع للتعديل</button>}
           </SectionCard>
         ))}</div>
       )}

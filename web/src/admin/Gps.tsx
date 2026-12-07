@@ -281,8 +281,8 @@ function RenewalsTab() {
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> :
         <RenewalTable list={d.data.list} actions={status !== 'pending' ? undefined : (r) => <div className="row">
-          <button className="btn sm primary" onClick={() => decide(r, true)}>موافقة</button>
-          <button className="btn sm ghost" onClick={() => decide(r, false)}>رفض</button>
+          <button className="btn sm success" onClick={() => decide(r, true)}>✓ موافقة</button>
+          <button className="btn sm danger-soft" onClick={() => decide(r, false)}>✕ رفض</button>
         </div>} />}
     </>
   )
@@ -318,7 +318,7 @@ function SimsTab() {
               <td dir="ltr">{s.number}{s.iccid && <div className="hint">{s.iccid}</div>}</td><td>{s.operator}</td>
               <td><span className={'badge ' + SIM_AR[s.status][1]}>{SIM_AR[s.status][0]}</span></td><td>{s.device ?? '—'}</td><td>{s.customer ?? '—'}</td>
               <td className="row">
-                {s.status === 'needs_burn' && <button className="btn sm danger" onClick={() => act(s, 'burn')}>حرق</button>}
+                {s.status === 'needs_burn' && <button className="btn del" onClick={() => act(s, 'burn')}>🔥 حرق</button>}
                 {(s.status === 'in_use' || s.status === 'needs_burn') && <button className="btn sm ghost" onClick={() => act(s, 'release')}>إرجاع</button>}
               </td>
             </tr>

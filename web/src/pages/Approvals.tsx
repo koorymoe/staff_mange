@@ -149,8 +149,8 @@ export default function Approvals() {
             <Card key={r.id} r={r}>
               {tab === 'tasks' ? (
                 <>
-                  <button className="btn primary" onClick={() => decide(r, 'approve')}>✓ موافقة</button>
-                  <button className="btn danger" onClick={() => decide(r, 'reject')}>✕ رفض</button>
+                  <button className="btn success" onClick={() => decide(r, 'approve')}>✓ موافقة</button>
+                  <button className="btn danger-soft" onClick={() => decide(r, 'reject')}>✕ رفض</button>
                   {r.waitingOn !== 'المالك' && <button className="btn" onClick={() => decide(r, 'raise')}>⬆ رفع للأعلى</button>}
                   {r.pathStep !== undefined && r.pathStep > 1 && r.pathSteps !== undefined && r.pathStep <= r.pathSteps && <button className="btn" onClick={() => decide(r, 'return')}>↩ إرجاع</button>}
                 </>

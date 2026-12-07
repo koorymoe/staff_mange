@@ -70,7 +70,7 @@ export default function Approvals() {
                 <td>{l.enforced ? <span className="badge danger">إجباري</span> : <span className="badge">مرجع</span>}</td>
                 <td>{l.active ? <span className="badge ok">فعال</span> : <span className="badge" title={l.reason ?? ''}>موقوف</span>}</td>
                 <td>{fmtDate(l.createdAt)}</td>
-                <td>{l.active && <button className="btn sm danger" onClick={() => stop(l)}>إيقاف</button>}</td>
+                <td>{l.active && <button className="btn del" onClick={() => stop(l)}>⏹ إيقاف</button>}</td>
               </tr>
             ))}</tbody>
           </table>
