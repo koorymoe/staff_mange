@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router-dom'
 import { api, post, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDate, fmtDateTime, today, type Tone } from '../ui/kit'
+import { AddButton, CancelButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -19,7 +20,7 @@ type Svc = { id: string; nameAr: string; requiresDevices: boolean; items: { code
 type Opts = { kinds: { id: string; nameAr: string }[]; services: Svc[] }
 type Cust = { id: string; code: string; name: string; phone: string }
 
-const VISIT: Record<Visit['status'], [string, string]> = { pending: ['ينفتح هسه', 'warn'], booked: ['انحجز', 'ok'], failed: ['ما انفتح', 'danger'] }
+const VISIT: Record<Visit['status'], [string, Tone]> = { pending: ['ينفتح هسه', 'warn'], booked: ['انحجز', 'ok'], failed: ['ما انفتح', 'danger'] }
 const every = (n: number) => (n === 1 ? 'كل شهر' : n === 2 ? 'كل شهرين' : n <= 10 ? 'كل ' + n + ' أشهر' : 'كل ' + n + ' شهر')
 
 // عقود الصيانة الدورية (rules/MAINTENANCE.md): قبل الموعد بأسبوع ينفتح حجز الزيارة لحاله.
@@ -35,28 +36,25 @@ export default function Contracts() {
   return (
     <>
       <PageHead title="عقود الصيانة" sub="زبون عنده زيارة كل كم شهر: قبل موعدها بأسبوع النظام يفتح الحجز لحاله ويوصل للمنسّقين — دخل ثابت ما يعتمد على ذاكرة أحد.">
-        {canManage && <button className="btn primary" onClick={() => setEditing('new')}>+ عقد صيانة</button>}
+        {canManage && <AddButton what="عقد صيانة" onClick={() => setEditing('new')} />}
       </PageHead>
-      <div className="row" role="tablist">
-        <button role="tab" aria-selected={!stopped} className={'btn' + (!stopped ? ' primary' : '')} onClick={() => setStopped(false)}>🔄 الشغّالة</button>
-        <button role="tab" aria-selected={stopped} className={'btn' + (stopped ? ' primary' : '')} onClick={() => setStopped(true)}>⏸️ الموقوفة</button>
-      </div>
-      <div className="card row" style={{ marginBottom: 12 }}>
-        <input className="input" placeholder="بحث: رقم العقد، الزبون، هاتفه" value={q} onChange={(e) => setQ(e.target.value)} />
+      <Tabs label="العقود" value={stopped ? 'stopped' : 'active'} onChange={(k) => setStopped(k === 'stopped')} items={[{ key: 'active', label: '🔄 الشغّالة' }, { key: 'stopped', label: '⏸️ الموقوفة' }]} />
+      <div className="filters">
+        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 رقم العقد، الزبون، هاتفه" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
       <ErrorBox error={list.error} />
-      {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <div className="card empty">{stopped ? 'ماكو عقود موقوفة' : 'ماكو عقود صيانة بعد'}</div> : (
+      {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <Empty title={stopped ? 'ماكو عقود موقوفة' : 'ماكو عقود صيانة بعد'} reason={q ? 'ماكو عقد يطابق البحث — امسحه وجرّب.' : stopped ? 'كل العقود شغّالة.' : 'سجّل عقد لزبون عنده زيارة دورية — حجزها ينفتح لحاله.'} /> : (
         <div className="items">{list.data.map((c) => {
           const soon = c.active && c.opensOn <= today()
           return (
             <button key={c.id} type="button" className={'card reqcard is-' + (!c.active ? 'muted' : c.last?.status === 'failed' ? 'danger' : soon ? 'warn' : 'info')} onClick={() => setParams({ open: c.id })}>
-              <div className="spread"><code>{c.code}</code><span className="badge primary">{every(c.intervalMonths)}</span></div>
+              <div className="spread"><code>{c.code}</code><Badge tone="primary">{every(c.intervalMonths)}</Badge></div>
               <b>{c.customer}</b>
               <div className="hint">{c.serviceNames}</div>
               {c.active ? (
                 <div className="spread"><span>الزيارة الجاية: <b>{fmtDate(c.nextVisit)}</b></span><span className="hint">حجزها ينفتح {fmtDate(c.opensOn)}</span></div>
               ) : <div className="hint">موقوف: {c.stopReason}</div>}
-              {c.last && <div className="row" style={{ gap: 6 }}><span className={'badge ' + VISIT[c.last.status][1]}>آخر زيارة: {VISIT[c.last.status][0]}</span>{c.last.bookingCode && <code>{c.last.bookingCode}</code>}{c.last.error && <span className="hint" style={{ color: 'var(--danger)' }}>{c.last.error}</span>}</div>}
+              {c.last && <div className="row"><Badge tone={VISIT[c.last.status][1]}>آخر زيارة: {VISIT[c.last.status][0]}</Badge>{c.last.bookingCode && <code>{c.last.bookingCode}</code>}{c.last.error && <span className="hint" style={{ color: 'var(--danger-ink)' }}>{c.last.error}</span>}</div>}
             </button>
           )
         })}</div>
@@ -94,7 +92,7 @@ function Detail({ id, onClose, onEdit, onChanged }: { id: string; onClose: () =>
       <ErrorBox error={d.error} />
       {!c ? !d.error && <Loading /> : (
         <div className="stack">
-          <div className="row">{c.active ? <span className="badge ok">شغّال</span> : <span className="badge">موقوف</span>}<span className="badge primary">{every(c.intervalMonths)}</span><span className="badge">{c.kind}</span></div>
+          <div className="row">{c.active ? <Badge tone="ok">شغّال</Badge> : <Badge>موقوف</Badge>}<Badge tone="primary">{every(c.intervalMonths)}</Badge><Badge>{c.kind}</Badge></div>
           <dl className="facts">
             <dt>الزبون</dt><dd>{c.customerCode} — {c.customer} · <a href={'tel:' + c.phone} dir="ltr">{c.phone}</a></dd>
             <dt>الزيارة</dt><dd>{c.serviceNames}{c.deviceCount ? ' · ' + c.deviceCount + ' جهاز (' + c.vehicleType + ')' : ''}</dd>
@@ -106,18 +104,18 @@ function Detail({ id, onClose, onEdit, onChanged }: { id: string; onClose: () =>
           {s.can('contracts.manage') && (
             <div className="actions">
               {c.active && <button className="btn sm soft" onClick={() => onEdit(c)}>✏️ تعديل</button>}
-              {c.active ? <button className="btn del" onClick={stop}>⏹ إيقاف</button> : <button className="btn primary" onClick={resume}>▶️ إرجاع</button>}
+              {c.active ? <button className="btn del" onClick={stop}>⏹ إيقاف</button> : <button className="btn soft sm" onClick={resume}>▶ إرجاع</button>}
             </div>
           )}
-          <h3 style={{ margin: '8px 0 0' }}>الزيارات</h3>
+          <h3 className="mt-2">الزيارات</h3>
           {c.visits?.length ? (
             <ul className="list-rows">{c.visits.map((v) => (
               <li key={v.dueDate}>
-                <span><b>{fmtDate(v.dueDate)}</b>{v.bookingCode && <> · <code>{v.bookingCode}</code></>}{v.error && <span className="hint" style={{ display: 'block', color: 'var(--danger)' }}>{v.error}</span>}</span>
-                <span className={'badge ' + VISIT[v.status][1]}>{VISIT[v.status][0]}</span>
+                <span><b>{fmtDate(v.dueDate)}</b>{v.bookingCode && <> · <code>{v.bookingCode}</code></>}{v.error && <span className="hint" style={{ display: 'block', color: 'var(--danger-ink)' }}>{v.error}</span>}</span>
+                <Badge tone={VISIT[v.status][1]}>{VISIT[v.status][0]}</Badge>
               </li>
             ))}</ul>
-          ) : <div className="hint">بعد ما انفتحت زيارة.</div>}
+          ) : <Empty bare title="بعد ما انفتحت زيارة" reason="حجز الزيارة ينفتح لحاله قبل موعدها بأسبوع." />}
         </div>
       )}
     </Modal>
@@ -164,7 +162,7 @@ function Edit({ c, onClose, onDone }: { c: Contract | null; onClose: () => void;
       <form className="stack" onSubmit={save}>
         <ErrorBox error={opts.error} />
         {cust ? (
-          <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> {!c && <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button>}</div>
+          <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> {!c && <button type="button" className="btn soft sm" onClick={() => setCust(null)}>تغيير</button>}</div>
         ) : (
           <Field label="الزبون" hint="بحث بالاسم أو الهاتف أو الكود">
             <input className="input" placeholder="بحث عن زبون" value={cq} onChange={(e) => setCq(e.target.value)} autoFocus />
@@ -207,7 +205,7 @@ function Edit({ c, onClose, onDone }: { c: Contract | null; onClose: () => void;
           </div>
         )}
         <Field label="ملاحظات العقد" hint="تنكتب بكل حجز زيارة"><textarea className="input" rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-        <div className="actions"><button className="btn primary lg" disabled={busy || !cust || !kind || !next || chosen.length === 0 || (needDevices && vehicle.trim().length < 2)}>{c ? 'حفظ' : 'تسجيل العقد'}</button></div>
+        <div className="actions"><SaveButton busy={busy} disabled={!cust || !kind || !next || chosen.length === 0 || (needDevices && vehicle.trim().length < 2)}>{c ? 'حفظ' : 'تسجيل العقد'}</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Loading, PageHead, fmtDateTime } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, PageHead, fmtDateTime, type Tone } from '../ui/kit'
 import { toast } from '../ui/toast'
 
 // سجل التدقيق (PLAN ٩أ): منو، شنو، إمتى، على أي سجل — والمرفوض. سطور الرواتب وأفعال المالك للمالك بس.
@@ -10,7 +10,7 @@ type Row = {
   id: number; at: string; actorKind: string; actorId: string | null; actor: string | null; action: string; actionAr: string
   targetType: string | null; targetId: string | null; changes: unknown; outcome: 'ok' | 'denied' | 'failed'; reason: string | null; ip: string | null
 }
-const OUT: Record<Row['outcome'], [string, string]> = { ok: ['تم', 'ok'], denied: ['مرفوض', 'danger'], failed: ['فشل', 'warn'] }
+const OUT: Record<Row['outcome'], [string, Tone]> = { ok: ['تم', 'ok'], denied: ['مرفوض', 'danger'], failed: ['فشل', 'warn'] }
 const KIND: Record<string, string> = { system: 'النظام', anonymous: 'بلا دخول', customer: 'زبون', agent: 'وكيل', partner: 'شريك' }
 
 export function Audit() {
@@ -40,30 +40,32 @@ export function Audit() {
   return (
     <>
       <PageHead title="🔎 سجل التدقيق" sub="كل كتابة وكل رفض: منو، شنو، إمتى، وعلى أي سجل. السجل يُضاف بس — ما يتعدل ولا ينحذف." />
-      <div className="row" style={{ flexWrap: 'wrap', marginBottom: 12 }}>
-        <input className="input" style={{ maxWidth: 180 }} placeholder="منو (الاسم)" value={f.who} onChange={(e) => set('who', e.target.value)} />
-        <input className="input" style={{ maxWidth: 180 }} dir="ltr" placeholder="الفعل (مثلاً bookings.)" value={f.action} onChange={(e) => set('action', e.target.value)} />
-        <input className="input" style={{ maxWidth: 200 }} dir="ltr" placeholder="رقم السجل أو نوعه" value={f.target} onChange={(e) => set('target', e.target.value)} />
-        <select className="input" style={{ maxWidth: 140 }} aria-label="النتيجة" value={f.outcome} onChange={(e) => set('outcome', e.target.value)}>
-          <option value="">كل النتائج</option>
-          {Object.entries(OUT).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}
-        </select>
-        <label className="hint" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>من <input className="input" type="date" style={{ maxWidth: 160 }} value={f.from} onChange={(e) => set('from', e.target.value)} /></label>
-        <label className="hint" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>لـ <input className="input" type="date" style={{ maxWidth: 160 }} value={f.to} min={f.from || undefined} onChange={(e) => set('to', e.target.value)} /></label>
+      <div className="filters">
+        <Field label="منو"><input className="input" placeholder="الاسم" value={f.who} onChange={(e) => set('who', e.target.value)} /></Field>
+        <Field label="الفعل"><input className="input" dir="ltr" placeholder="bookings." value={f.action} onChange={(e) => set('action', e.target.value)} /></Field>
+        <Field label="السجل"><input className="input" dir="ltr" placeholder="رقم السجل أو نوعه" value={f.target} onChange={(e) => set('target', e.target.value)} /></Field>
+        <Field label="النتيجة">
+          <select className="input" value={f.outcome} onChange={(e) => set('outcome', e.target.value)}>
+            <option value="">كل النتائج</option>
+            {Object.entries(OUT).map(([k, [l]]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        </Field>
+        <Field label="من"><input className="input" type="date" value={f.from} onChange={(e) => set('from', e.target.value)} /></Field>
+        <Field label="لـ"><input className="input" type="date" value={f.to} min={f.from || undefined} onChange={(e) => set('to', e.target.value)} /></Field>
       </div>
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : rows.length === 0 ? <div className="card empty">ماكو سطور بهالفلاتر</div> : (
-        <div className="stack" style={{ gap: 8 }}>
+      {!d.data ? !d.error && <Loading /> : rows.length === 0 ? <Empty title="ماكو سطور بهالفلاتر" reason="وسّع التاريخ أو امسح بعض الفلاتر من فوگ." /> : (
+        <div className="stack gap-2">
           {rows.map((r) => (
-            <details key={r.id} className={'card is-' + (r.outcome === 'denied' ? 'danger' : r.outcome === 'failed' ? 'warn' : 'muted')} style={{ margin: 0 }}>
-              <summary className="spread" style={{ cursor: 'pointer', gap: 8, flexWrap: 'wrap' }}>
+            <details key={r.id} className={'card mt-0 is-' + (r.outcome === 'denied' ? 'danger' : r.outcome === 'failed' ? 'warn' : 'muted')}>
+              <summary className="spread" style={{ cursor: 'pointer' }}>
                 <span><b>{r.actor ?? KIND[r.actorKind] ?? r.actorKind}</b> · {r.actionAr || r.action}</span>
-                <span className="hint"><span className={'badge ' + OUT[r.outcome][1]}>{OUT[r.outcome][0]}</span> {fmtDateTime(r.at)}</span>
+                <span className="hint"><Badge tone={OUT[r.outcome][1]}>{OUT[r.outcome][0]}</Badge> {fmtDateTime(r.at)}</span>
               </summary>
-              <div className="hint" dir="ltr" style={{ textAlign: 'start', marginTop: 6 }}>{r.action}{r.targetType && ' · ' + r.targetType + ' ' + r.targetId}{r.ip && ' · ' + r.ip}</div>
+              <div className="hint mt-2" dir="ltr" style={{ textAlign: 'start' }}>{r.action}{r.targetType && ' · ' + r.targetType + ' ' + r.targetId}{r.ip && ' · ' + r.ip}</div>
               {r.reason && <div className="muted">السبب: {r.reason}</div>}
               {r.changes != null && JSON.stringify(r.changes) !== '{}' && (
-                <pre dir="ltr" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: '.8rem', margin: '6px 0 0' }}>{JSON.stringify(r.changes, null, 1)}</pre>
+                <pre dir="ltr" className="mt-2 mb-0" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: '.8rem' }}>{JSON.stringify(r.changes, null, 1)}</pre>
               )}
             </details>
           ))}

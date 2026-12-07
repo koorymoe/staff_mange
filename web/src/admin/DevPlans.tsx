@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, PageHead, Tabs, fmtDate, fmtDateTime, today, type Tone } from '../ui/kit'
+import { AddButton, ApproveButton, SaveButton, WarnButton } from '../ui/buttons'
 import { askConfirm, askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { useBack } from '../ui/back'
@@ -16,22 +17,22 @@ type Plan = {
 }
 type UnitRow = { unitId: string; unit: string; planId: string | null; status: Status | null }
 
-const STATUS: Record<Status, [string, string]> = { draft: ['مسودة', ''], submitted: ['مرفوعة — تنتظر الاعتماد', 'warn'], approved: ['✅ معتمدة', 'ok'], returned: ['↩️ مرجّعة', 'danger'] }
+const STATUS: Record<Status, [string, Tone | '']> = { draft: ['مسودة', ''], submitted: ['مرفوعة — تنتظر الاعتماد', 'warn'], approved: ['✅ معتمدة', 'ok'], returned: ['↩️ مرجّعة', 'danger'] }
 const KIND = { problem: '⚠️ مشكلة', development: '🌱 تطوير' }
 const thisMonth = () => today().slice(0, 7)
 
 function Items({ p, onProgress, onRemove }: { p: Plan; onProgress?: (x: Item) => void; onRemove?: (x: Item) => void }) {
-  if (p.items.length === 0) return <div className="hint">ماكو بنود بعد</div>
+  if (p.items.length === 0) return <Empty title="ماكو بنود بعد" reason="كل مشكلة بخطة حل، وكل تطوير — بموعد ومسؤول." />
   return (
-    <div className="stack" style={{ gap: 8 }}>
+    <div className="stack gap-2">
       {p.items.map((x) => (
-        <div key={x.id} className={'card is-' + (x.doneAt ? 'ok' : x.late ? 'danger' : x.kind === 'problem' ? 'warn' : 'muted')} style={{ margin: 0 }}>
-          <div className="spread"><b>{KIND[x.kind]} · {x.title}</b>{p.status === 'approved' && <span className={'badge ' + (x.doneAt ? 'ok' : x.late ? 'danger' : '')}>{x.doneAt ? '✅ خلص' : x.late ? 'متأخر' : x.progress + '%'}</span>}</div>
+        <div key={x.id} className={'card mt-0 is-' + (x.doneAt ? 'ok' : x.late ? 'danger' : x.kind === 'problem' ? 'warn' : 'muted')}>
+          <div className="spread"><b>{KIND[x.kind]} · {x.title}</b>{p.status === 'approved' && <Badge tone={x.doneAt ? 'ok' : x.late ? 'danger' : ''}>{x.doneAt ? '✅ خلص' : x.late ? 'متأخر' : x.progress + '%'}</Badge>}</div>
           {x.solution && <div className="muted" style={{ whiteSpace: 'pre-wrap' }}>الحل: {x.solution}</div>}
           <div className="hint">الموعد {fmtDate(x.due)} · المسؤول {x.owner}{x.doneAt && ' · خلص ' + fmtDate(x.doneAt)}</div>
           {(onProgress || onRemove) && (
             <div className="actions">
-              {onProgress && !x.doneAt && <button className="btn" onClick={() => onProgress(x)}>تحديث التقدّم</button>}
+              {onProgress && !x.doneAt && <button className="btn soft sm" onClick={() => onProgress(x)}>📈 تحديث التقدّم</button>}
               {onRemove && <button className="btn del" onClick={() => onRemove(x)}>🗑️ شيل البند</button>}
             </div>
           )}
@@ -44,7 +45,7 @@ function Items({ p, onProgress, onRemove }: { p: Plan; onProgress?: (x: Item) =>
 function PlanHead({ p, editing }: { p: Plan; editing?: boolean }) {
   return (
     <>
-      <div className="spread"><h3 style={{ margin: 0 }}>{p.unit} · {p.month}</h3><span className={'badge ' + STATUS[p.status][1]}>{STATUS[p.status][0]}</span></div>
+      <div className="spread"><h3>{p.unit} · {p.month}</h3><Badge tone={STATUS[p.status][1]}>{STATUS[p.status][0]}</Badge></div>
       <div className="hint">كتبها {p.by}{p.submittedAt && ' · انرفعت ' + fmtDateTime(p.submittedAt)}{p.status === 'approved' && p.items.length > 0 && ' · التقدّم ' + p.progress + '%'}</div>
       {p.reviewer && p.status !== 'submitted' && <div className={'alert' + (p.status === 'approved' ? ' ok' : '')} style={{ display: 'block' }}><b>{p.reviewer}:</b> {p.reviewNote ?? STATUS[p.status][0]}</div>}
       {p.diagnosis && !editing && <div style={{ whiteSpace: 'pre-wrap' }}><b>التشخيص:</b> {p.diagnosis}</div>}
@@ -86,22 +87,20 @@ function Editor({ id, onBack }: { id: string; onBack: () => void }) {
       <ErrorBox error={d.error} />
       {!p ? !d.error && <Loading /> : (
         <div className="stack">
-          <div className="card stack" style={{ margin: 0 }}>
+          <div className="card stack mt-0">
             <PlanHead p={p} editing={!!editable} />
             {editable && (
               <Field label="تشخيص الوحدة" hint="وين الوحدة هسه؟ شنو يأخرها؟">
                 <textarea className="input" rows={3} maxLength={4000} value={diag ?? p.diagnosis ?? ''} onChange={(e) => setDiag(e.target.value)} />
               </Field>
             )}
-            {editable && diag != null && diag !== (p.diagnosis ?? '') && <div className="actions"><button className="btn" disabled={busy} onClick={() => run(() => put('/devplans/' + id + '/diagnosis', { text: diag }), 'انحفظ التشخيص').then(() => setDiag(null))}>حفظ التشخيص</button></div>}
+            {editable && diag != null && diag !== (p.diagnosis ?? '') && <div className="actions"><SaveButton type="button" busy={busy} onClick={() => run(() => put('/devplans/' + id + '/diagnosis', { text: diag }), 'انحفظ التشخيص').then(() => setDiag(null))}>حفظ التشخيص</SaveButton></div>}
           </div>
-          <h2 style={{ margin: '8px 0 0' }}>البنود</h2>
+          <h2 className="mt-2">البنود</h2>
           <Items p={p} onRemove={editable ? remove : undefined} onProgress={p.status === 'approved' ? progress : undefined} />
           {editable && (
-            <form className="card stack" style={{ margin: 0 }} onSubmit={add}>
-              <div className="row" role="tablist">
-                {(['problem', 'development'] as const).map((k) => <button type="button" key={k} role="tab" aria-selected={f.kind === k} className={'btn' + (f.kind === k ? ' primary' : '')} onClick={() => setF({ ...f, kind: k })}>{KIND[k]}</button>)}
-              </div>
+            <form className="card stack mt-0" onSubmit={add}>
+              <Tabs label="نوع البند" value={f.kind} onChange={(k) => setF({ ...f, kind: k })} items={(['problem', 'development'] as const).map((k) => ({ key: k, label: KIND[k] }))} />
               <Field label={f.kind === 'problem' ? 'المشكلة' : 'شنو نطوّر'}><input className="input" maxLength={200} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></Field>
               <Field label={f.kind === 'problem' ? 'خطة الحل (لازم)' : 'شلون (اختياري)'}><textarea className="input" rows={2} maxLength={2000} value={f.solution} onChange={(e) => setF({ ...f, solution: e.target.value })} /></Field>
               <div className="grid2">
@@ -113,7 +112,7 @@ function Editor({ id, onBack }: { id: string; onBack: () => void }) {
                   </select>
                 </Field>
               </div>
-              <div className="actions"><button className="btn" disabled={busy || f.title.trim().length < 3 || !f.due || !f.ownerId || (f.kind === 'problem' && f.solution.trim().length < 5)}>+ إضافة البند</button></div>
+              <div className="actions"><AddButton type="submit" what="البند" disabled={busy || f.title.trim().length < 3 || !f.due || !f.ownerId || (f.kind === 'problem' && f.solution.trim().length < 5)} /></div>
             </form>
           )}
           {editable && <div className="actions"><button className="btn primary lg block" disabled={busy || p.items.length === 0} onClick={submit}>رفع الخطة لمدير الإدارة</button></div>}
@@ -135,12 +134,12 @@ export function DevPlans() {
   return (
     <>
       <PageHead title="🏛️ تطوير الوحدة" sub="كل شهر: تشخيص وحدتك، ومشاكلها بخطة حل، وشنو تطوّر — كل بند بموعد ومسؤول — وترفعها لمدير إدارتك." />
-      <Field label="الشهر"><input className="input" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></Field>
+      <div className="filters"><Field label="الشهر"><input className="input" type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} /></Field></div>
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو وحدات بنطاقك</div> : (
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو وحدات بنطاقك" reason="الخطة يكتبها مدير الوحدة — إذا إنت مدير وحدة وما طلعت، اسأل المالك يربطك بيها بالهيكل." /> : (
         <div className="items">{d.data.list.map((u) => (
-          <div key={u.unitId} className={'card is-' + (u.status === 'approved' ? 'ok' : u.status === 'returned' ? 'danger' : u.status === 'submitted' ? 'warn' : 'muted')} style={{ margin: 0 }}>
-            <div className="spread"><b>{u.unit}</b><span className={'badge ' + (u.status ? STATUS[u.status][1] : '')}>{u.status ? STATUS[u.status][0] : 'ما انكتبت'}</span></div>
+          <div key={u.unitId} className={'card mt-0 is-' + (u.status === 'approved' ? 'ok' : u.status === 'returned' ? 'danger' : u.status === 'submitted' ? 'warn' : 'muted')}>
+            <div className="spread"><b>{u.unit}</b><Badge tone={u.status ? STATUS[u.status][1] : ''}>{u.status ? STATUS[u.status][0] : 'ما انكتبت'}</Badge></div>
             <div className="actions"><button className={'btn' + (u.planId ? '' : ' primary')} onClick={() => start(u)}>{u.planId ? 'فتح الخطة' : 'كتابة الخطة'}</button></div>
           </div>
         ))}</div>
@@ -167,17 +166,15 @@ export function DevPlansReview() {
   return (
     <>
       <PageHead title="🏛️ اعتماد خطط الوحدات" sub="خطط تطوير وحداتك الشهرية. الإرجاع لازم بملاحظة — مدير الوحدة يعرف شنو يعدّل." />
-      <div className="row" role="tablist">
-        <button role="tab" aria-selected={pending} className={'btn' + (pending ? ' primary' : '')} onClick={() => setPending(true)}>تنتظر ({d.data?.list.filter((p) => p.status === 'submitted').length ?? 0})</button>
-        <button role="tab" aria-selected={!pending} className={'btn' + (!pending ? ' primary' : '')} onClick={() => setPending(false)}>المحسومة (60 يوم)</button>
-      </div>
+      <Tabs label="الخطط" value={pending ? 'pending' : 'done'} onChange={(k) => setPending(k === 'pending')}
+        items={[{ key: 'pending', label: 'تنتظر', count: d.data?.list.filter((p) => p.status === 'submitted').length ?? 0 }, { key: 'done', label: 'المحسومة (60 يوم)' }]} />
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : list.length === 0 ? <div className="card empty">{pending ? '✅ ماكو خطط تنتظر' : 'ماكو'}</div> : (
+      {!d.data ? !d.error && <Loading /> : list.length === 0 ? <Empty icon={pending ? '✅' : undefined} title={pending ? 'ماكو خطط تنتظر' : 'ماكو خطط محسومة'} reason={pending ? 'كل الخطط المرفوعة انحسمت — الجديدة توصلك بتبليغ.' : 'ما انعتمدت ولا رجعت خطة خلال آخر 60 يوم.'} /> : (
         <div className="stack">{list.map((p) => (
-          <div key={p.id} className="card stack" style={{ margin: 0 }}>
+          <div key={p.id} className="card stack mt-0">
             <PlanHead p={p} />
             <Items p={p} />
-            {p.status === 'submitted' && <div className="actions"><button className="btn success" onClick={() => review(p, true)}>✓ اعتماد</button><button className="btn warn-soft" onClick={() => review(p, false)}>↩ إرجاع بملاحظة</button></div>}
+            {p.status === 'submitted' && <div className="actions"><ApproveButton onClick={() => review(p, true)}>✓ اعتماد</ApproveButton><WarnButton onClick={() => review(p, false)}>↩ إرجاع بملاحظة</WarnButton></div>}
           </div>
         ))}</div>
       )}

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
+import { DetailsButton, SaveButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 import { LeaveForm, type LeaveType } from '../ui/leaves'
 import { DAYS, MonthGrid, MonthNav, ScheduleText, SummaryCards, type MonthView, type Schedule, type Summary, thisMonth } from '../ui/attendance'
@@ -24,7 +25,7 @@ export default function Attendance() {
         </div>
       </PageHead>
       <ErrorBox error={team.error} />
-      {!team.data ? !team.error && <Loading /> : team.data.length === 0 ? <div className="card empty">ماكو موظفين بنطاقك</div> : (
+      {!team.data ? !team.error && <Loading /> : team.data.length === 0 ? <Empty title="ماكو موظفين بنطاقك" reason="الدوام يطلع لموظفين الوحدات اللي إنت مسؤول عليها — اسأل المالك إذا لازم تشوف وحدة ثانية." /> : (
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>الموظف</th><th>الوحدة</th><th>الجدول</th><th>حاضر</th><th>متأخر</th><th>غايب</th><th>إجازة</th><th /></tr></thead>
@@ -37,7 +38,7 @@ export default function Attendance() {
                 <td>{r.summary.late ? r.summary.late + ' (' + r.summary.lateMin + 'د)' : 0}</td>
                 <td>{r.summary.absent ? <span className="badge danger">{r.summary.absent}</span> : 0}</td>
                 <td>{r.summary.leave}</td>
-                <td><button className="btn sm" onClick={() => setOpen(r)}>التفاصيل</button></td>
+                <td><DetailsButton open={open?.accountId === r.accountId} onClick={() => setOpen(r)} /></td>
               </tr>
             ))}</tbody>
           </table>
@@ -74,14 +75,14 @@ function Employee({ row, month, onClose, onChanged }: { row: Row; month: string;
   return (
     <Modal title={'دوام ' + row.name + ' — ' + month} onClose={onClose}>
       <ErrorBox error={v.error} />
-      <div className="actions" style={{ marginBottom: 8 }}>
+      <div className="actions mb-2">
         <a className="btn sm" href={'/api/v1/attendance/export?month=' + month + '&account=' + row.accountId} download>⬇ إكسل</a>
         {canFor && <button className="btn sm" onClick={() => setAsking(true)} disabled={!types.data?.length}>+ إجازة بالنيابة</button>}
       </div>
       {asking && types.data && <LeaveForm types={types.data} url={'/leaves/for/' + row.accountId} title={'إجازة بالنيابة عن ' + row.name} onClose={() => setAsking(false)} onDone={() => { v.reload(); onChanged() }} />}
       {!v.data ? !v.error && <Loading /> : (<><SummaryCards s={v.data.summary} /><MonthGrid days={v.data.days} /></>)}
       {manage && (
-        <div className="stack" style={{ marginTop: 16 }}>
+        <div className="stack mt-4">
           <strong>الجداول</strong>
           {scheds.data?.map((x) => (
             <div key={x.id} className="hint">{x.from} ← {x.to ?? 'لهسه'}: <ScheduleText s={x} /> — {x.reason}</div>
@@ -106,7 +107,7 @@ function Employee({ row, month, onClose, onChanged }: { row: Row; month: string;
               <label key={i} className="check"><input type="checkbox" checked={f.days.includes(i)} onChange={(e) => setF({ ...f, days: e.target.checked ? [...f.days, i] : f.days.filter((x) => x !== i) })} /><span>{d}</span></label>
             ))}</div>
             <ErrorBox error={err} />
-            <div className="actions"><button className="btn primary">حفظ الجدول</button></div>
+            <div className="actions"><SaveButton>حفظ الجدول</SaveButton></div>
           </form>
         </div>
       )}

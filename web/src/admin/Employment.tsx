@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDate, fmtDateTime, today, type Tone } from '../ui/kit'
+import { CancelButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -12,7 +13,7 @@ type Kind = 'probation' | 'fixed' | 'open'
 type Row = { accountId: string; name: string; contractId: string | null; kind: Kind | null; startsOn: string | null; endsOn: string | null; nextStarts: string | null; hiredOn: string | null; status: Status; daysLeft: number | null }
 type Contract = { id: string; kind: Kind; startsOn: string; endsOn: string | null; note: string | null; by: string; at: string; voidedAt: string | null; voidedBy: string | null; voidReason: string | null }
 
-const STATUS: Record<Status, [string, string]> = { none: ['بلا عقد', 'danger'], expired: ['❌ خلص عقده', 'danger'], expiring: ['⏳ ينتهي قريب', 'warn'], upcoming: ['يبدي بعدين', ''], active: ['✅ ساري', 'ok'] }
+const STATUS: Record<Status, [string, Tone | '']> = { none: ['بلا عقد', 'danger'], expired: ['❌ خلص عقده', 'danger'], expiring: ['⏳ ينتهي قريب', 'warn'], upcoming: ['يبدي بعدين', ''], active: ['✅ ساري', 'ok'] }
 const KIND: Record<Kind, string> = { probation: 'تجربة', fixed: 'محدد المدة', open: 'مفتوح' }
 const FILTERS: [string, (r: Row) => boolean][] = [['يحتاج متابعة', (r) => r.status !== 'active' && r.status !== 'upcoming'], ['الكل', () => true]]
 
@@ -45,22 +46,20 @@ function Person({ r, onClose }: { r: Row; onClose: () => void }) {
   return (
     <Modal title={'عقود ' + r.name} onClose={onClose}>
       <form className="stack" onSubmit={save}>
-        <div className="row" role="tablist">
-          {(Object.keys(KIND) as Kind[]).map((k) => <button type="button" key={k} role="tab" aria-selected={f.kind === k} className={'btn' + (f.kind === k ? ' primary' : '')} onClick={() => setF({ ...f, kind: k })}>{KIND[k]}</button>)}
-        </div>
+        <Tabs label="نوع العقد" value={f.kind} onChange={(k) => setF({ ...f, kind: k })} items={(Object.keys(KIND) as Kind[]).map((k) => ({ key: k, label: KIND[k] }))} />
         <div className="grid2">
           <Field label="يبدي"><input className="input" type="date" value={f.startsOn} onChange={(e) => setF({ ...f, startsOn: e.target.value })} /></Field>
           {f.kind !== 'open' && <Field label="ينتهي"><input className="input" type="date" min={f.startsOn} value={f.endsOn} onChange={(e) => setF({ ...f, endsOn: e.target.value })} /></Field>}
         </div>
         <Field label="ملاحظة (اختياري)"><input className="input" maxLength={500} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
-        <div className="actions"><button className="btn primary" disabled={busy || !f.startsOn || (f.kind !== 'open' && !f.endsOn)}>{r.contractId ? 'تسجيل تجديد' : 'تسجيل العقد'}</button></div>
+        <div className="actions"><SaveButton busy={busy} disabled={!f.startsOn || (f.kind !== 'open' && !f.endsOn)}>{r.contractId ? 'تسجيل تجديد' : 'تسجيل العقد'}</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
-      <h3 style={{ margin: '16px 0 8px' }}>السجل</h3>
+      <h3 className="mt-4 mb-2">السجل</h3>
       <ErrorBox error={h.error} />
-      {!h.data ? !h.error && <Loading /> : h.data.list.length === 0 ? <div className="hint">ماكو عقود</div> : (
-        <div className="stack" style={{ gap: 8 }}>{h.data.list.map((c) => (
-          <div key={c.id} className={'card is-' + (c.voidedAt ? 'muted' : 'ok')} style={{ margin: 0 }}>
-            <div className="spread"><b>{KIND[c.kind]} · {fmtDate(c.startsOn)} ← {c.endsOn ? fmtDate(c.endsOn) : 'بلا نهاية'}</b>{c.voidedAt ? <span className="badge">ملغى</span> : <button className="btn sm danger-soft" onClick={() => voidIt(c)}>✕ إلغاء</button>}</div>
+      {!h.data ? !h.error && <Loading /> : h.data.list.length === 0 ? <Empty bare title="ماكو عقود" reason="سجّل أول عقد من فوگ." /> : (
+        <div className="stack gap-2">{h.data.list.map((c) => (
+          <div key={c.id} className={'card mt-0 is-' + (c.voidedAt ? 'muted' : 'ok')}>
+            <div className="spread"><b>{KIND[c.kind]} · {fmtDate(c.startsOn)} ← {c.endsOn ? fmtDate(c.endsOn) : 'بلا نهاية'}</b>{c.voidedAt ? <Badge>ملغى</Badge> : <RejectButton sm onClick={() => voidIt(c)}>✕ إلغاء العقد</RejectButton>}</div>
             {c.note && <div className="muted">{c.note}</div>}
             <div className="hint">سجّله {c.by} · {fmtDateTime(c.at)}</div>
             {c.voidedAt && <div className="hint">ألغاه {c.voidedBy} · {c.voidReason}</div>}
@@ -80,15 +79,15 @@ export function Employment() {
   return (
     <>
       <PageHead title="📅 عقود الموظفين" sub="بداية ونهاية عقد كل موظف. التجديد عقد جديد يبدي اليوم اللي بعد النهاية. قبل الانتهاء بشهر يوصلك تنبيه." />
-      <div className="row" role="tablist">
-        {FILTERS.map(([l, fn], i) => <button key={l} role="tab" aria-selected={fi === i} className={'btn' + (fi === i ? ' primary' : '')} onClick={() => setFi(i)}>{l} ({d.data?.list.filter(fn).length ?? 0})</button>)}
+      <Tabs label="العقود" value={String(fi)} onChange={(k) => setFi(Number(k))} items={FILTERS.map(([l, fn], i) => ({ key: String(i), label: l, count: d.data?.list.filter(fn).length ?? 0 }))} />
+      <div className="filters">
+        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 اسم الموظف" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
-      <input className="input" placeholder="🔍 بحث بالاسم" value={q} onChange={(e) => setQ(e.target.value)} style={{ margin: '10px 0' }} />
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : list.length === 0 ? <div className="card empty">{fi === 0 ? '✅ كل العقود سارية' : 'ماكو'}</div> : (
+      {!d.data ? !d.error && <Loading /> : list.length === 0 ? <Empty icon={fi === 0 && !q ? '✅' : undefined} title={q ? 'ماكو موظف بهالاسم' : fi === 0 ? 'كل العقود سارية' : 'ماكو موظفين'} reason={q ? 'امسح البحث أو جرّب جزء من الاسم.' : fi === 0 ? 'ماكو عقد خلص أو قريب يخلص أو موظف بلا عقد.' : 'الموظفين يطلعون هنا أول ما تنفتح حساباتهم.'} /> : (
         <div className="items">{list.map((r) => (
-          <div key={r.accountId} className={'card is-' + (STATUS[r.status][1] || 'muted')} style={{ margin: 0 }}>
-            <div className="spread"><b>{r.name}</b><span className={'badge ' + STATUS[r.status][1]}>{STATUS[r.status][0]}{r.status === 'expiring' && r.daysLeft != null && ' — ' + r.daysLeft + ' يوم'}</span></div>
+          <div key={r.accountId} className={'card mt-0 is-' + (STATUS[r.status][1] || 'muted')}>
+            <div className="spread"><b>{r.name}</b><Badge tone={STATUS[r.status][1]}>{STATUS[r.status][0]}{r.status === 'expiring' && r.daysLeft != null && ' — ' + r.daysLeft + ' يوم'}</Badge></div>
             <div className="hint">
               {r.kind ? KIND[r.kind] + ' · ' + fmtDate(r.startsOn) + ' ← ' + (r.endsOn ? fmtDate(r.endsOn) : 'بلا نهاية') : r.nextStarts ? 'العقد يبدي ' + fmtDate(r.nextStarts) : 'ما مسجّل إله عقد ساري'}
               {r.hiredOn && ' · أول عقد ' + fmtDate(r.hiredOn)}

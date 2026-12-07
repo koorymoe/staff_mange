@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, PageHead, fmtDateTime } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, PageHead, fmtDateTime } from '../ui/kit'
+import { AddButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -50,25 +51,25 @@ export default function BookingSettings() {
       <ErrorBox error={d.error} />
       {!d.data ? <Loading /> : (
         <>
-          <form className="card row" style={{ marginBottom: 16 }} onSubmit={saveLoc}>
+          <form className="card row mb-4" style={{ alignItems: 'flex-end' }} onSubmit={saveLoc}>
             <Field label="موقع الشركة" hint={c?.companyLat != null ? 'الحالي: ' + c.companyLat + ', ' + c.companyLng : 'ما محدد — مسار اليوم يمشي بالوردية بس'}>
               <input className="input" dir="ltr" placeholder="33.31, 44.36" value={loc} onChange={(e) => setLoc(e.target.value)} />
             </Field>
             <Field label="حد الوردية" hint={'الحجز اللي يبدي قبله صباحي، وبعده مسائي (للعرض) — الحالي ' + (c?.shiftSplit ?? '')}>
               <input className="input" type="time" value={split || c?.shiftSplit || ''} onChange={(e) => setSplit(e.target.value)} />
             </Field>
-            <button className="btn primary" disabled={!loc.trim() && !split}>حفظ</button>
+            <SaveButton disabled={!loc.trim() && !split} />
           </form>
-          <div className="spread"><h2>مفاتيح الشركاء</h2><button className="btn" onClick={newKey}>+ مفتاح</button></div>
+          <div className="spread mb-3"><h2>مفاتيح الشركاء</h2><AddButton what="مفتاح" onClick={newKey} /></div>
           {shown && (
-            <div className="card" style={{ borderColor: 'var(--warn)' }}>
+            <div className="card is-warn mb-3">
               <b>مفتاح «{shown.name}»</b> — انسخه هسه، <b>ما راح ينعرض مرة ثانية</b> (النظام يخزن بصمته بس):
-              <div><code dir="ltr" style={{ userSelect: 'all' }}>{shown.key}</code></div>
-              <button className="btn sm" onClick={() => setShown(null)}>نسخته</button>
+              <div className="mt-2"><code dir="ltr" style={{ userSelect: 'all' }}>{shown.key}</code></div>
+              <div className="actions"><button className="btn sm" onClick={() => setShown(null)}>نسخته</button></div>
             </div>
           )}
-          {d.data.keys.length === 0 ? <div className="card empty">ماكو مفاتيح</div> : (
-            <table className="table">
+          {d.data.keys.length === 0 ? <Empty title="ماكو مفاتيح" reason="المفتاح يخلي موقع الشريك (البروشور) يرفع حجوزات — سوّيه بـ«إضافة مفتاح»." /> : (
+            <div className="table-wrap"><table className="table">
               <thead><tr><th>الشريك</th><th>المفتاح</th><th>الطلبات</th><th>من</th><th /></tr></thead>
               <tbody>{d.data.keys.map((k) => (
                 <tr key={k.id} className={k.active ? '' : 'inactive'}>
@@ -76,10 +77,10 @@ export default function BookingSettings() {
                   <td>{k.active ? <button className="btn del" onClick={async () => {
                     const reason = await askInput('إيقاف مفتاح «' + k.name + '»', 'السبب')
                     if (reason) run(post('/bookings/partner-keys/' + k.id + '/stop', { reason }), 'انوقف')
-                  }}>⏹ إيقاف</button> : <span className="badge danger" title={k.reason ?? ''}>موقوف</span>}</td>
+                  }}>⏹ إيقاف</button> : <Badge tone="danger" title={k.reason ?? ''}>موقوف</Badge>}</td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></div>
           )}
         </>
       )}

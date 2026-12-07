@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
-import { ErrorBox, Loading, Modal, PageHead, fmtDateTime, shiftMonth, thisMonth, today } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime, shiftMonth, thisMonth, today, type Tone } from '../ui/kit'
+import { CancelButton, EditButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
@@ -17,7 +18,7 @@ type Result = {
 type Group = { code: string; name: string; money: boolean }
 type WeightsView = { group: Group; from: string; items: Item[]; members: number }
 
-const color = (v: number | null) => (v == null ? '' : v >= 80 ? 'ok' : v >= 50 ? 'warn' : 'danger')
+const color = (v: number | null): Tone | '' => (v == null ? '' : v >= 80 ? 'ok' : v >= 50 ? 'warn' : 'danger')
 
 // تفصيل التقييم (٠.٨ / ٠.١٣ — نفس الرقم للكل): الرقم النهائي كبير، وتحته الحسبة خطوة خطوة،
 // وكل بند بطاقة بوزنه ودرجته (شريط) ومنين جاء — بلا جدول يضيق بالموبايل.
@@ -31,11 +32,11 @@ export function ScoreCard({ r, onObject }: { r: Result; onObject?: (item: Item) 
         <div className={'ring ' + tone} style={{ ['--v' as string]: Math.min(100, r.final ?? 0) }}>
           <b>{r.final ?? '—'}</b><span>من 100</span>
         </div>
-        <div className="stack" style={{ gap: 4 }}>
+        <div className="stack gap-1">
           <span className="hint">المجموعة</span>
-          <b>{r.groupAr} {r.suggested && <span className="badge">مقترحة</span>}</b>
-          {r.final == null ? <span className="badge">ماكو بيانات بهالشهر</span>
-            : r.of > 0 && <span className="badge primary">الترتيب {r.rank} من {r.of}</span>}
+          <b>{r.groupAr} {r.suggested && <Badge>مقترحة</Badge>}</b>
+          {r.final == null ? <Badge>ماكو بيانات بهالشهر</Badge>
+            : r.of > 0 && <Badge tone="primary">الترتيب {r.rank} من {r.of}</Badge>}
         </div>
       </div>
 
@@ -54,7 +55,7 @@ export function ScoreCard({ r, onObject }: { r: Result; onObject?: (item: Item) 
       {r.notes.length > 0 && (
         <div className="alert warn" style={{ display: 'block' }}>
           <b>ملاحظات تحسين:</b>
-          <ul style={{ margin: '4px 0 0', paddingInlineStart: 18 }}>{r.notes.map((n, i) => <li key={i}>{n.text} (−{n.minus})</li>)}</ul>
+          <ul className="mt-1 mb-0" style={{ paddingInlineStart: 18 }}>{r.notes.map((n, i) => <li key={i}>{n.text} (−{n.minus})</li>)}</ul>
         </div>
       )}
 
@@ -64,15 +65,15 @@ export function ScoreCard({ r, onObject }: { r: Result; onObject?: (item: Item) 
           <div key={i.code} className={'item' + (i.score == null ? ' none' : '')}>
             <div className="spread">
               <b>{i.label}</b>
-              <span className="row" style={{ gap: 6 }}>
-                <span className="badge">وزنه {i.weight}{i.score != null && w !== 80 && ' ← ' + Math.round((i.weight * 800) / w) / 10}</span>
-                {i.score != null && <span className={'badge ' + color(i.score)}>{i.score}</span>}
+              <span className="row gap-1">
+                <Badge>وزنه {i.weight}{i.score != null && w !== 80 && ' ← ' + Math.round((i.weight * 800) / w) / 10}</Badge>
+                {i.score != null && <Badge tone={color(i.score)}>{i.score}</Badge>}
               </span>
             </div>
             {i.score != null ? <div className="bar"><i className={color(i.score)} style={{ width: Math.max(2, Math.min(100, i.score)) + '%' }} /></div>
               : <div className="hint">ماكو بيانات بهالشهر — وزنه يتوزع على الباقي</div>}
             {i.evidence && <div className="hint">{i.evidence}</div>}
-            {onObject && i.score != null && <button className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => onObject(i)}>✋ اعتراض</button>}
+            {onObject && i.score != null && <button className="btn soft sm" style={{ alignSelf: 'flex-start' }} onClick={() => onObject(i)}>✋ اعتراض</button>}
           </div>
         ))}
       </div>
@@ -83,11 +84,11 @@ export function ScoreCard({ r, onObject }: { r: Result; onObject?: (item: Item) 
 // «تقييمي» (٠.٨): بالتفصيل، وترتيبي بمجموعتي بلا أسماء.
 type MonthInfo = { month: string; status: string; deadline: string | null; lockedAt: string | null }
 type Objection = { id: string; month: string; item: string; itemAr: string; reason: string; status: string; note: string | null }
-const OBJ: Record<string, [string, string]> = { pending: ['ينتظر المدير', 'warn'], accepted: ['انقبل — البند طلع', 'ok'], rejected: ['انرفض', 'danger'] }
+const OBJ: Record<string, [string, Tone]> = { pending: ['ينتظر المدير', 'warn'], accepted: ['انقبل — البند طلع', 'ok'], rejected: ['انرفض', 'danger'] }
 
 export function MyScore() {
   const s = useSession()
-  if (s.me.isOwner) return <><PageHead title="تقييمي" /><div className="card hint">👑 المالك ما ينقيّم (القواعد ٠.٩) — شوف «تقييمات الوحدة».</div></>
+  if (s.me.isOwner) return <><PageHead title="تقييمي" /><Empty icon="👑" title="المالك ما ينقيّم" reason="القواعد ٠.٩ — شوف «تقييمات الوحدة»." /></>
   return <MyScoreInner />
 }
 
@@ -109,12 +110,12 @@ function MyScoreInner() {
       <PageHead title="تقييمي" sub="80٪ من البنود و20٪ من الملاحظات، وبعدها الدوام والفلوس والشغل الإضافي. نفس الرقم اللي يشوفه مسؤولك.">
         <MonthNav month={month} onChange={setMonth} />
       </PageHead>
-      {mi.data && <div style={{ marginBottom: 12 }}>{mi.data.status === 'locked' ? <span className="badge ok">🔒 الشهر مقفول — الرقم نهائي</span> : open ? <span className="badge warn">✋ تگدر تعترض على أي بند لحد {fmtDateTime(mi.data.deadline)}</span> : mi.data.status === 'open' ? <span className="badge">الشهر بعده شغال — الرقم يتغير لحد ما يخلص</span> : <span className="badge">انتهت مهلة الاعتراض</span>}</div>}
+      {mi.data && <div className="mb-3">{mi.data.status === 'locked' ? <Badge tone="ok">🔒 الشهر مقفول — الرقم نهائي</Badge> : open ? <Badge tone="warn">✋ تگدر تعترض على أي بند لحد {fmtDateTime(mi.data.deadline)}</Badge> : mi.data.status === 'open' ? <Badge>الشهر بعده شغال — الرقم يتغير لحد ما يخلص</Badge> : <Badge>انتهت مهلة الاعتراض</Badge>}</div>}
       <ErrorBox error={d.error} />
       {!d.data ? <Loading /> : <div className="card"><ScoreCard r={d.data} onObject={open ? object : undefined} /></div>}
-      {mine.length > 0 && <><h2 style={{ margin: '18px 0 10px' }}>اعتراضاتي</h2><div className="stack">{mine.map((o) => (
-        <div key={o.id} className={'card is-' + (OBJ[o.status][1] === 'danger' ? 'danger' : OBJ[o.status][1] === 'ok' ? 'ok' : 'warn')} style={{ margin: 0 }}>
-          <div className="spread"><b>{o.itemAr}</b><span className={'badge ' + OBJ[o.status][1]}>{OBJ[o.status][0]}</span></div>
+      {mine.length > 0 && <><h2 className="mt-6 mb-3">اعتراضاتي</h2><div className="stack">{mine.map((o) => (
+        <div key={o.id} className={'card mt-0 is-' + (OBJ[o.status][1] === 'danger' ? 'danger' : OBJ[o.status][1] === 'ok' ? 'ok' : 'warn')}>
+          <div className="spread"><b>{o.itemAr}</b><Badge tone={OBJ[o.status][1]}>{OBJ[o.status][0]}</Badge></div>
           <div className="muted">{o.reason}</div>{o.note && <div className="hint">ردّ المدير: {o.note}</div>}
         </div>))}</div></>}
     </>
@@ -130,16 +131,17 @@ export function EvalResults() {
   d.data?.list.forEach((r) => { (groups[r.groupAr] ??= []).push(r) })
   return (
     <>
-      <PageHead title="التقييمات" sub="كل مجموعة ترتيبها وحدها. اضغط على الموظف تطلع الحسبة كاملة." />
-      <div style={{ marginBottom: 8 }}><MonthNav month={month} onChange={setMonth} /></div>
+      <PageHead title="التقييمات" sub="كل مجموعة ترتيبها وحدها. اضغط على الموظف تطلع الحسبة كاملة.">
+        <MonthNav month={month} onChange={setMonth} />
+      </PageHead>
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو موظفين</div> : Object.entries(groups).map(([g, rs]) => (
-        <div key={g} className="card" style={{ marginBottom: 8 }}>
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو موظفين" reason="التقييم يطلع لموظفين وحداتك — إذا المجموعات فاضية، المالك يحدد مجموعة كل موظف من «بنود التقييم»." /> : Object.entries(groups).map(([g, rs]) => (
+        <div key={g} className="card">
           <b>{g}</b>
           <table className="table"><tbody>{[...rs].sort((a, b) => (b.final ?? -1) - (a.final ?? -1)).map((r) => (
             <tr key={r.accountId} onClick={() => setOpen(r)} style={{ cursor: 'pointer' }}>
               <td>{r.rank || '—'}</td><td>{r.name}</td>
-              <td>{r.final != null ? <span className={'badge ' + color(r.final)}>{r.final}</span> : <span className="hint">ماكو بيانات</span>}</td>
+              <td>{r.final != null ? <Badge tone={color(r.final)}>{r.final}</Badge> : <span className="hint">ماكو بيانات</span>}</td>
               <td className="hint">{r.notes.map((n) => n.text).join(' · ')}</td>
             </tr>))}</tbody></table>
         </div>
@@ -163,17 +165,17 @@ export function EvalWeights() {
         <div key={w.group.code} className="card">
           <div className="spread"><b>{w.group.name}</b><span className="hint">{w.members} موظف · من {w.from}</span></div>
           <ul>{w.items.map((i) => <li key={i.code} className="spread"><span>{i.label}</span><b>{i.weight}</b></li>)}</ul>
-          <button className="btn sm" onClick={() => setEdit(w)}>تغيير الأوزان</button>
+          <div className="actions"><EditButton onClick={() => setEdit(w)}>✏️ تغيير الأوزان</EditButton></div>
         </div>
       ))}</div>}
-      <h2>مجموعة كل موظف</h2>
+      <h2 className="mt-6 mb-2">مجموعة كل موظف</h2>
       <div className="hint">«ما ينقيّم» لمدير النظام بس (قاعدة ثابتة: المالك ومدير النظام ما ينقيّمون) — ما يطلع بالحساب ولا بالتقييمات، وينسجل بالسجل.</div>
       {!mem.data ? <Loading /> : (
-        <table className="table"><tbody>{mem.data.list.map((m) => <tr key={m.accountId}><td>{m.name}</td>
+        <div className="table-wrap mt-3"><table className="table"><tbody>{mem.data.list.map((m) => <tr key={m.accountId}><td>{m.name}</td>
           <td><select className="input" value={m.group} onChange={async (e) => {
             try { await put('/evaluation/members/' + m.accountId, { group: e.target.value }); toast('انحفظ'); mem.reload(); d.reload() } catch (er) { toast(errMsg(er), true) }
           }} aria-label={'مجموعة ' + m.name}>{groups.map((g) => <option key={g.code} value={g.code}>{g.name}</option>)}<option value="exempt">ما ينقيّم (مدير النظام)</option></select></td>
-          <td>{m.suggested && <span className="badge">مقترحة من المنصب</span>}</td></tr>)}</tbody></table>
+          <td>{m.suggested && <Badge>مقترحة من المنصب</Badge>}</td></tr>)}</tbody></table></div>
       )}
       {edit && <WeightsForm w={edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); d.reload() }} />}
     </>
@@ -193,9 +195,9 @@ function WeightsForm({ w, onClose, onDone }: { w: WeightsView; onClose: () => vo
       }}>
         {w.items.map((i) => <label key={i.code} className="spread"><span>{i.label}</span>
           <input className="input" style={{ width: 90 }} type="number" min={0} max={80} value={ws[i.code] ?? 0} onChange={(e) => setWs({ ...ws, [i.code]: Number(e.target.value) })} /></label>)}
-        <div className="spread"><b>المجموع</b><b className={total === 80 ? '' : 'danger'}>{total} / 80</b></div>
-        <label className="row">من شهر <input className="input" type="month" style={{ maxWidth: 180 }} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <div className="actions"><button className="btn primary" disabled={total !== 80}>حفظ</button></div>
+        <div className="spread"><b>المجموع</b><b style={total === 80 ? undefined : { color: 'var(--danger-ink)' }}>{total} / 80</b></div>
+        <Field label="يبدي من شهر"><input className="input w-sm" type="month" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <div className="actions"><SaveButton disabled={total !== 80} /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

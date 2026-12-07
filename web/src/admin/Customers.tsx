@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api, post, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDate } from '../ui/kit'
+import { AddButton, CancelButton, DetailsButton, SaveButton } from '../ui/buttons'
 import { AddressPicker, type Address } from '../ui/AddressPicker'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
@@ -37,11 +38,13 @@ export default function Customers() {
   return (
     <>
       <PageHead title="الزبائن" sub="ابحث بالاسم أو الهاتف أو الكود قبل ما تضيف — الرقم ما يتكرر بين زبونين.">
-        {s.can('customers.manage') && <button className="btn primary" onClick={() => setEdit('new')}>+ زبون</button>}
+        {s.can('customers.manage') && <AddButton what="زبون" onClick={() => setEdit('new')} />}
       </PageHead>
-      <input className="input" style={{ marginBottom: 12 }} placeholder="بحث: اسم، هاتف، كود…" value={text} onChange={(e) => setText(e.target.value)} />
+      <div className="filters">
+        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 اسم، هاتف، كود…" value={text} onChange={(e) => setText(e.target.value)} /></label>
+      </div>
       <ErrorBox error={list.error} />
-      {!list.data ? !list.error && <Loading /> : list.data.list.length === 0 ? <div className="card empty">ماكو نتائج</div> : (
+      {!list.data ? !list.error && <Loading /> : list.data.list.length === 0 ? <Empty title={q ? 'ماكو نتائج' : 'ماكو زبائن بعد'} reason={q ? 'ماكو زبون بهالاسم أو الرقم أو الكود — تأكد من الكتابة، أو ضيفه إذا جديد.' : 'أول زبون ينضاف يطلع هنا.'} /> : (
         <>
           <div className="table-wrap">
             <table className="table">
@@ -49,15 +52,15 @@ export default function Customers() {
               <tbody>{list.data.list.map((c) => (
                 <tr key={c.id} className={c.active ? '' : 'inactive'}>
                   <td><code>{c.code}</code></td>
-                  <td>{c.vip && <span title={c.vipTitle ?? ''}>👑 </span>}{list.data!.open[c.id] ? <span className="badge danger">{list.data!.open[c.id]} مفتوحة </span> : null}{list.data!.gps?.[c.id] ? <span className="badge primary" title="أجهزة GPS مسلّمة">📡 {list.data!.gps[c.id]} </span> : null}{c.name}{c.contactName && <span className="hint"> ({c.contactName})</span>}</td>
+                  <td>{c.vip && <span title={c.vipTitle ?? ''}>👑 </span>}{list.data!.open[c.id] ? <><Badge tone="danger">{list.data!.open[c.id]} مفتوحة</Badge> </> : null}{list.data!.gps?.[c.id] ? <><Badge tone="primary" title="أجهزة GPS مسلّمة">📡 {list.data!.gps[c.id]}</Badge> </> : null}{c.name}{c.contactName && <span className="hint"> ({c.contactName})</span>}</td>
                   <td dir="ltr">{c.phone}</td>
                   <td className="hint">{c.address.text || '—'}</td>
-                  <td><button className="btn sm" onClick={() => setParams({ open: c.id })}>الملف</button></td>
+                  <td><DetailsButton open={open === c.id} onClick={() => setParams({ open: c.id })} /></td>
                 </tr>
               ))}</tbody>
             </table>
           </div>
-          <div className="row" style={{ marginTop: 8 }}>
+          <div className="row mt-2">
             <span className="hint">{list.data.total} زبون</span>
             <button className="btn sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>السابق</button>
             <button className="btn sm" disabled={offset + 50 >= list.data.total} onClick={() => setOffset(offset + 50)}>اللي بعده</button>
@@ -105,7 +108,7 @@ function Editor({ c, onClose, onDone }: { c: Customer | null; onClose: () => voi
         <AddressPicker value={addr} onChange={setAddr} />
         <Field label="ملاحظات"><input className="input" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">حفظ</button></div>
+        <div className="actions"><SaveButton /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -160,14 +163,14 @@ function Profile({ id, onClose, onEdit, onChanged }: { id: string; onClose: () =
       <ErrorBox error={d.error} />
       {!c ? !d.error && <Loading /> : (
         <div className="stack">
-          {c.target && <div className="card"><span className="badge warn">مدموج</span> بـ <b>{c.target.code} — {c.target.name}</b>. سجلاته تنعرض هناك.</div>}
+          {c.target && <div className="card is-warn"><Badge tone="warn">مدموج</Badge> بـ <b>{c.target.code} — {c.target.name}</b>. سجلاته تنعرض هناك.</div>}
           <div className="grid2">
             <div><div className="hint">النوع</div>{c.kind === 'org' ? 'شركة/جهة — المسؤول: ' + c.contactName : 'شخص'}</div>
             <div><div className="hint">الهاتف</div><span dir="ltr">{c.phone}{c.phone2 && ' · ' + c.phone2}</span></div>
             <div><div className="hint">العنوان</div>{c.address.text || '—'}</div>
             <div><div className="hint">VIP</div>{c.vip ? '👑 ' + c.vipTitle : '—'}</div>
             <div><div className="hint">ملاحظات</div>{c.notes || '—'}</div>
-            <div><div className="hint">من</div>{fmtDate(c.createdAt)}{!c.active && <span className="badge danger"> موقوف: {c.reason}</span>}</div>
+            <div><div className="hint">من</div>{fmtDate(c.createdAt)}{!c.active && <> <Badge tone="danger">موقوف: {c.reason}</Badge></>}</div>
           </div>
           {!c.target && (
             <div className="row">

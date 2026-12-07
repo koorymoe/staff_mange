@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { api, post, put, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDate, fmtDateTime } from '../ui/kit'
+import { AddButton, CancelButton, EditButton, RejectButton, SaveButton, WarnButton } from '../ui/buttons'
 import { askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
@@ -19,9 +20,7 @@ type Rating = { vehicleId: string; vehicle: string; plate: string; scores: Recor
 
 const km = (n: number | null | undefined) => (n == null ? '—' : n.toLocaleString('en-US') + ' كم')
 
-function Tabs({ tabs, tab, setTab }: { tabs: [string, string][]; tab: string; setTab: (t: string) => void }) {
-  return <div className="row" role="tablist" style={{ marginBottom: 8 }}>{tabs.map(([k, v]) => <button key={k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>)}</div>
-}
+const tabItems = (tabs: [string, string][]) => tabs.map(([k, v]) => ({ key: k, label: v }))
 
 function TripTable({ list, onEnd, onCancel, onRate }: { list: Trip[]; onEnd?: (t: Trip) => void; onCancel?: (t: Trip) => void; onRate?: (t: Trip) => void }) {
   return (
@@ -36,8 +35,8 @@ function TripTable({ list, onEnd, onCancel, onRate }: { list: Trip[]; onEnd?: (t
           <td>{t.status === 'cancelled' ? <span className="badge">ملغي</span> : t.distance != null ? km(t.distance) : <span className="badge warn">مفتوح</span>}</td>
           <td>{fmtDateTime(t.startedAt)}</td>
           {onEnd && <td className="row">{t.status === 'open' && <button className="btn sm primary" onClick={() => onEnd(t)}>إنهاء</button>}
-            {t.status === 'open' && onCancel && <button className="btn sm danger-soft" onClick={() => onCancel(t)}>✕ إلغاء</button>}
-            {t.status === 'done' && (t.rating != null ? <span className="badge primary">★ {t.rating.toFixed(1)}</span> : onRate && <button className="btn sm" onClick={() => onRate(t)}>★ تقييم</button>)}</td>}
+            {t.status === 'open' && onCancel && <RejectButton sm onClick={() => onCancel(t)}>✕ إلغاء المشوار</RejectButton>}
+            {t.status === 'done' && (t.rating != null ? <Badge tone="primary">★ {t.rating.toFixed(1)}</Badge> : onRate && <button className="btn soft sm" onClick={() => onRate(t)}>★ تقييم</button>)}</td>}
         </tr>
       ))}</tbody>
     </table></div>
@@ -59,16 +58,16 @@ export function MyTrips() {
   return (
     <>
       <PageHead title="مشاويري" sub="احجز السيارة مسبقاً، وكل طلعة تبدي بالعداد وتنتهي بالعداد. التعبئة بصورة الوصل، والعطل بلّغ عنه فوراً.">
-        <button className="btn primary" onClick={() => setForm('trip')}>+ مشوار</button>
-        <button className="btn" onClick={() => setForm('reserve')}>📅 حجز سيارة</button>
+        <WarnButton onClick={() => setForm('incident')}>🚨 عطل أو حادث</WarnButton>
         <button className="btn" onClick={() => setForm('fuel')}>⛽ تعبئة</button>
-        <button className="btn warn" onClick={() => setForm('incident')}>🚨 عطل أو حادث</button>
+        <button className="btn" onClick={() => setForm('reserve')}>📅 حجز سيارة</button>
+        <AddButton what="مشوار" onClick={() => setForm('trip')} />
       </PageHead>
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ما عندك مشاوير</div> :
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ما عندك مشاوير" reason="كل طلعة بسيارة الشركة تبدي بـ«إضافة مشوار» بعداد البداية." /> :
         <TripTable list={d.data.list} onEnd={(t) => endTrip('/me/trips/' + t.id + '/end', t, d.reload)} />}
-      {rs.data && rs.data.list.length > 0 && <><h2 style={{ margin: '20px 0 10px' }}>📅 حجوزاتي</h2><ReservationCards list={rs.data.list} mine onChange={rs.reload} /></>}
-      {inc.data && inc.data.list.length > 0 && <><h2 style={{ margin: '20px 0 10px' }}>🚨 بلاغاتي</h2><IncidentCards list={inc.data.list} photoBase="/me/fleet/incidents/" onChange={inc.reload} /></>}
+      {rs.data && rs.data.list.length > 0 && <><h2 className="mt-6 mb-3">📅 حجوزاتي</h2><ReservationCards list={rs.data.list} mine onChange={rs.reload} /></>}
+      {inc.data && inc.data.list.length > 0 && <><h2 className="mt-6 mb-3">🚨 بلاغاتي</h2><IncidentCards list={inc.data.list} photoBase="/me/fleet/incidents/" onChange={inc.reload} /></>}
       {form === 'trip' && <TripForm path="/me/trips" onClose={() => setForm('')} onDone={d.reload} />}
       {form === 'fuel' && <FuelForm onClose={() => setForm('')} />}
       {form === 'reserve' && <ReserveForm onClose={() => setForm('')} onDone={rs.reload} />}
@@ -104,7 +103,7 @@ function TripForm({ path, manager, onClose, onDone }: { path: string; manager?: 
         <Field label="عداد البداية" hint={car ? 'عداد السيارة ' + car.odometer + ' — ما يكون أقل' : undefined}><input className="input" type="number" dir="ltr" value={f.startKm} onChange={(e) => setF({ ...f, startKm: e.target.value })} /></Field>
         {manager && car?.maintenanceOverdue && <Field label="سبب البدء رغم الصيانة الفايتة"><input className="input" value={f.override} onChange={(e) => setF({ ...f, override: e.target.value })} /></Field>}
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">بدء</button></div>
+        <div className="actions"><SaveButton>▶ بدء المشوار</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -138,7 +137,7 @@ function FuelForm({ onClose }: { onClose: () => void }) {
           <Field label="صورة الوصل"><input className="input" type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></Field>
         </div>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">تسجيل</button></div>
+        <div className="actions"><SaveButton>تسجيل</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -152,7 +151,7 @@ export default function Fleet() {
   return (
     <>
       <PageHead title="السيارات" sub="الورق والصيانة تنبّه قبل 30 يوم أو 2000 كم. التقييم اليومي لكل سيارة فعّالة." />
-      <Tabs tab={tab} setTab={setTab} tabs={[['vehicles', 'السيارات'], ['trips', 'المشاوير'], ['reservations', '📅 الحجوزات'], ['incidents', '🚨 الأعطال'], ['parts', '🛞 القطع'], ['logs', 'السجل'], ['ratings', 'تقييم اليوم']]} />
+      <Tabs label="السيارات" value={tab} onChange={setTab} items={tabItems([['vehicles', 'السيارات'], ['trips', 'المشاوير'], ['reservations', '📅 الحجوزات'], ['incidents', '🚨 الأعطال'], ['parts', '🛞 القطع'], ['logs', 'السجل'], ['ratings', 'تقييم اليوم']])} />
       {tab === 'vehicles' && <VehiclesTab manage={manage} />}
       {tab === 'trips' && <TripsTab manage={manage} />}
       {tab === 'reservations' && <ReservationsTab manage={manage} />}
@@ -183,26 +182,26 @@ function VehiclesTab({ manage }: { manage: boolean }) {
   }
   return (
     <>
-      <div className="spread">
-        <label className="row"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> ويا المتوقفة</label>
-        {manage && <button className="btn primary sm" onClick={() => setForm('add')}>+ سيارة</button>}
+      <div className="spread mb-3">
+        <label className="check"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /><span>ويا المتوقفة</span></label>
+        {manage && <AddButton what="سيارة" onClick={() => setForm('add')} />}
       </div>
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو سيارات</div> : (
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو سيارات" reason={all ? 'ماكو سيارة مسجّلة بعد.' : 'ماكو سيارة فعّالة — شوف «ويا المتوقفة» أو ضيف سيارة.'} /> : (
         <div className="table-wrap"><table className="table">
           <thead><tr><th>السيارة</th><th>العداد</th><th>هسه</th><th>تقييم اليوم</th><th>التنبيهات</th>{manage && <th></th>}</tr></thead>
           <tbody>{d.data.list.map((v) => (
             <tr key={v.id}>
-              <td><b>{v.name}</b> {!v.active && <span className="badge">متوقفة</span>}<div className="hint">{v.plate}{v.model && ' · ' + v.model}{v.year && ' ' + v.year}</div></td>
+              <td><b>{v.name}</b> {!v.active && <Badge>متوقفة</Badge>}<div className="hint">{v.plate}{v.model && ' · ' + v.model}{v.year && ' ' + v.year}</div></td>
               <td dir="ltr">{km(v.odometer)}</td>
-              <td>{v.onTrip ? <span className="badge warn">بمشوار ويا {v.onTrip}</span> : <span className="badge ok">بالكراج</span>}</td>
+              <td>{v.onTrip ? <Badge tone="warn">بمشوار ويا {v.onTrip}</Badge> : <Badge tone="ok">بالكراج</Badge>}</td>
               <td>{v.ratedToday != null ? v.ratedToday + '٪' : <span className="hint">ما انقيّمت</span>}</td>
               <td>{(v.alerts ?? []).length === 0 && !v.replaceSuggestion ? '—' : (v.alerts ?? []).map((a, i) => <div key={i} className={'badge ' + (a.level === 'danger' ? 'danger' : 'warn')}>{a.what}</div>)}
                 {v.replaceSuggestion && <div className="badge danger" title={v.replaceSuggestion}>💡 مقترح استبدالها: {v.replaceSuggestion}</div>}</td>
               {manage && <td className="row">{v.active && <>
-                <button className="btn sm" onClick={() => setDoc(v)}>ورقة</button>
-                <button className="btn sm soft" onClick={() => setForm(v)}>✏️ تعديل</button>
-                <button className="btn sm" onClick={() => fixOdo(v)}>العداد</button>
+                <EditButton onClick={() => setForm(v)} />
+                <button className="btn soft sm" onClick={() => setDoc(v)}>📄 ورقة</button>
+                <button className="btn soft sm" onClick={() => fixOdo(v)}>🔢 العداد</button>
                 <button className="btn del" onClick={() => stop(v)}>⏹ إيقاف</button>
               </>}</td>}
             </tr>
@@ -237,7 +236,7 @@ function VehicleForm({ v, onClose, onDone }: { v: Vehicle | null; onClose: () =>
           {!v && <Field label="العداد الحالي"><input className="input" type="number" dir="ltr" value={f.odometer} onChange={(e) => setF({ ...f, odometer: e.target.value })} /></Field>}
         </div>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">حفظ</button></div>
+        <div className="actions"><SaveButton /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -263,7 +262,7 @@ function DocForm({ v, onClose, onDone }: { v: Vehicle; onClose: () => void; onDo
           <Field label="ملاحظة"><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
         </div>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">تسجيل</button></div>
+        <div className="actions"><SaveButton>تسجيل</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -277,11 +276,11 @@ function TripsTab({ manage }: { manage: boolean }) {
   return (
     <>
       <div className="spread">
-        <Tabs tab={open ? 'open' : 'all'} setTab={(t) => setOpen(t === 'open')} tabs={[['open', 'المفتوحة'], ['all', 'آخر 500']]} />
-        {manage && <button className="btn primary sm" onClick={() => setForm(true)}>+ مشوار لسوّاق</button>}
+        <Tabs label="المشاوير" value={open ? 'open' : 'all'} onChange={(t) => setOpen(t === 'open')} items={tabItems([['open', 'المفتوحة'], ['all', 'آخر 500']])} />
+        {manage && <AddButton what="مشوار لسوّاق" onClick={() => setForm(true)} />}
       </div>
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> :
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title={open ? 'ماكو مشاوير مفتوحة' : 'ماكو مشاوير'} reason={open ? 'كل السيارات بالكراج هسه.' : 'ما انسجل مشوار بعد.'} /> :
         <TripTable list={d.data.list} onEnd={manage ? (t) => endTrip('/fleet/trips/' + t.id + '/end', t, d.reload) : undefined}
           onCancel={manage ? async (t) => {
             const reason = await askInput('إلغاء ' + t.code, 'السبب (المشوار انفتح غلط)')
@@ -306,22 +305,22 @@ function LogsTab({ manage }: { manage: boolean }) {
   return (
     <>
       <div className="spread">
-        <Tabs tab={kind} setTab={setKind} tabs={[['', 'الكل'], ['fuel', 'وقود'], ['oil', 'زيت'], ['maintenance', 'صيانة'], ['cleaning', 'تنظيف']]} />
-        {manage && <button className="btn primary sm" onClick={() => setForm(true)}>+ زيت / صيانة / تنظيف</button>}
+        <Tabs label="نوع السجل" value={kind} onChange={setKind} items={tabItems([['', 'الكل'], ['fuel', 'وقود'], ['oil', 'زيت'], ['maintenance', 'صيانة'], ['cleaning', 'تنظيف']])} />
+        {manage && <AddButton what="زيت / صيانة / تنظيف" onClick={() => setForm(true)} />}
       </div>
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> : (
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو سجلات" reason={kind ? 'ماكو سجل من هالنوع — اختار «الكل».' : 'التعبئة والزيت والصيانة والتنظيف ينكتبون هنا.'} /> : (
         <div className="table-wrap"><table className="table">
           <thead><tr><th>السيارة</th><th>النوع</th><th>الكلفة</th><th>التفاصيل</th><th>الجاي</th><th>منو ومتى</th>{manage && <th></th>}</tr></thead>
           <tbody>{d.data.list.map((l) => (
-            <tr key={l.id} style={l.voidReason ? { opacity: 0.5 } : undefined}>
+            <tr key={l.id} className={l.voidReason ? 'inactive' : ''}>
               <td>{l.vehicle}</td>
-              <td>{l.kindAr} {l.anomaly && <span className="badge danger">أعلى من المعدل</span>}{l.voidReason && <div className="badge">ملغي: {l.voidReason}</div>}</td>
+              <td>{l.kindAr} {l.anomaly && <Badge tone="danger">أعلى من المعدل</Badge>}{l.voidReason && <div><Badge>ملغي: {l.voidReason}</Badge></div>}</td>
               <td>{money(l.cost)}</td>
               <td className="hint">{l.liters != null && l.liters + ' لتر · '}{l.odometer != null && km(l.odometer) + ' · '}{l.station}{l.receiptNo && ' · وصل ' + l.receiptNo}{l.hasReceipt && <> · <a href={'/api/v1/fleet/logs/' + l.id + '/receipt'} target="_blank" rel="noreferrer">الوصل</a></>}{l.note && <div>{l.note}</div>}</td>
               <td>{l.nextOn ? fmtDate(l.nextOn) : ''}{l.nextKm != null && <div dir="ltr">{km(l.nextKm)}</div>}</td>
               <td>{l.by}<div className="hint">{fmtDateTime(l.at)}</div></td>
-              {manage && <td>{!l.voidReason && <button className="btn sm danger-soft" onClick={() => voidLog(l)}>✕ إلغاء</button>}</td>}
+              {manage && <td>{!l.voidReason && <RejectButton sm onClick={() => voidLog(l)}>✕ إلغاء السجل</RejectButton>}</td>}
             </tr>
           ))}</tbody>
         </table></div>
@@ -361,7 +360,7 @@ function LogForm({ onClose, onDone }: { onClose: () => void; onDone: () => void 
         </div>
         <Field label="ملاحظة"><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">تسجيل</button></div>
+        <div className="actions"><SaveButton>تسجيل</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -380,9 +379,9 @@ function RatingsTab({ manage }: { manage: boolean }) {
           <tbody>{d.data.list.map((r) => (
             <tr key={r.vehicleId}>
               <td>{r.vehicle}<div className="hint">{r.plate}</div></td>
-              <td>{r.score != null ? <b>{r.score}٪</b> : <span className="badge warn">ما انقيّمت</span>}</td>
+              <td>{r.score != null ? <b>{r.score}٪</b> : <Badge tone="warn">ما انقيّمت</Badge>}</td>
               <td className="hint">{r.fault ?? '—'}</td><td>{r.by ?? '—'}</td>
-              {manage && <td><button className="btn sm primary" onClick={() => setEdit(r)}>{r.score != null ? 'تعديل' : 'تقييم'}</button></td>}
+              {manage && <td>{r.score != null ? <EditButton onClick={() => setEdit(r)} /> : <button className="btn soft sm" onClick={() => setEdit(r)}>★ تقييم</button>}</td>}
             </tr>
           ))}</tbody>
         </table></div>
@@ -412,7 +411,7 @@ function RateForm({ r, items, onClose, onDone }: { r: Rating; items: Item[]; onC
         ))}
         <Field label="وصف العطل (إذا أكو)"><input className="input" value={fault} onChange={(e) => setFault(e.target.value)} /></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">حفظ</button></div>
+        <div className="actions"><SaveButton /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

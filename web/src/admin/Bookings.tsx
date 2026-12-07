@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime, today } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDateTime, today } from '../ui/kit'
+import { AddButton, CancelButton, DetailsButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { OpenBookingsWarning } from '../ui/CustomerBookings'
@@ -72,33 +73,34 @@ export default function Bookings() {
   return (
     <>
       <PageHead title="الحجوزات" sub="كل حجز بحالة وحدة، وكل تغيير ينكتب بقصته.">
-        {manage && <button className="btn primary" onClick={() => setCreating(true)}>+ حجز</button>}
+        {manage && <AddButton what="حجز" onClick={() => setCreating(true)} />}
       </PageHead>
-      <div className="row" role="tablist" style={{ marginBottom: 12 }}>{tabs.map(([k, v]) => (
-        <button key={k} role="tab" aria-selected={tab === k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>
-      ))}</div>
+      <Tabs label="قوائم الحجوزات" value={tab} onChange={setTab} items={tabs.map(([k, v]) => ({ key: k, label: v }))} />
       {tab === 'leads' && manage ? <Leads onOpen={setOpen} /> : tab ? <FollowList list={tab} onOpen={setOpen} /> : (<>
-      <div className="card row" style={{ marginBottom: 16 }}>
-        <input className="input" style={{ maxWidth: 280 }} placeholder="بحث: رقم الحجز، اسم الزبون، هاتفه، كوده" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select className="input" style={{ maxWidth: 200 }} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="الحالة">
-          <option value="">كل الحالات</option>
-          {Object.entries(STATUS).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+      <div className="filters">
+        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 رقم الحجز، اسم الزبون، هاتفه، كوده" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <Field label="الحالة">
+          <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">كل الحالات</option>
+            {Object.entries(STATUS).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </Field>
       </div>
       <ErrorBox error={list.error} />
-      {!list.data ? <Loading /> : list.data.length === 0 ? <div className="card empty">ماكو حجوزات</div> : (
+      {!list.data ? <Loading /> : list.data.length === 0 ? <Empty title="ماكو حجوزات" reason={q || status ? 'ماكو حجز يطابق البحث أو الحالة — امسح الفلتر.' : 'أول حجز يتسجل يطلع هنا.'} /> : (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>الحجز</th><th>الزبون</th><th>النوع</th><th>الحالة</th><th>الموعد</th><th>الليدر</th><th>المبلغ</th></tr></thead>
+            <thead><tr><th>الحجز</th><th>الزبون</th><th>النوع</th><th>الحالة</th><th>الموعد</th><th>الليدر</th><th>المبلغ</th><th /></tr></thead>
             <tbody>{list.data.map((b) => (
               <tr key={b.id} style={{ cursor: 'pointer' }} onClick={() => setOpen(b.id)}>
-                <td><button className="btn ghost sm" onClick={() => setOpen(b.id)}>{b.code}</button>{b.urgent && <span className="badge danger">مستعجل</span>}</td>
+                <td><code style={{ whiteSpace: 'nowrap' }}>{b.code}</code> {b.urgent && <span className="badge danger">مستعجل</span>}</td>
                 <td>{b.customer}<div className="hint" dir="ltr">{b.phone}</div></td>
                 <td>{b.kind}</td>
                 <td>{badge(b.status)}</td>
                 <td>{when(b)}</td>
                 <td>{b.leader ?? '—'}</td>
                 <td>{money(b.total)}</td>
+                <td><DetailsButton open={open === b.id} onClick={(e) => { e.stopPropagation(); setOpen(b.id) }} /></td>
               </tr>
             ))}</tbody>
           </table>
@@ -144,7 +146,7 @@ function AddLines({ bookingId, onClose }: { bookingId: string; onClose: (saved: 
             <QuoteTotal groups={[{ serviceId: svc, lines }]} label="سعر البنود الجديدة اليوم" />
           </Field>
         )}
-        <div className="actions"><button className="btn primary" disabled={busy || !svc || lines.length === 0}>إضافة</button></div>
+        <div className="actions"><SaveButton busy={busy} disabled={!svc || lines.length === 0}>إضافة</SaveButton><CancelButton onClick={() => onClose(false)} /></div>
       </form>
     </Modal>
   )
@@ -187,12 +189,12 @@ function NewBooking({ onClose, onDone, lead }: { onClose: () => void; onDone: (i
   return (
     <Modal title={lead ? 'تحويل طلب البروشور ' + lead.code : 'حجز جديد'} onClose={onClose}>
       <form className="stack" onSubmit={save}>
-        {lead && <div className="card" style={{ margin: 0 }}>من «{lead.partner}»: <b>{lead.name}</b> <span dir="ltr">{lead.phone}</span> · {lead.services.join('، ')} · {lead.governorate}، {lead.address}{lead.notes && <div className="hint">{lead.notes}</div>}
+        {lead && <div className="card mt-0">من «{lead.partner}»: <b>{lead.name}</b> <span dir="ltr">{lead.phone}</span> · {lead.services.join('، ')} · {lead.governorate}، {lead.address}{lead.notes && <div className="hint">{lead.notes}</div>}
           <div className="hint">اتصل بالزبون، وإذا جديد ضيفه من «الزبائن» باسمه الرباعي، وبعدين اختاره هنا.</div></div>}
         <ErrorBox error={kinds.error ?? svcs.error} />
         {cust ? (
           <>
-            <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> <button type="button" className="btn ghost sm" onClick={() => setCust(null)}>تغيير</button></div>
+            <div className="row">الزبون: <b>{cust.name}</b> <span dir="ltr">{cust.phone}</span> <button type="button" className="btn soft sm" onClick={() => setCust(null)}>تغيير</button></div>
             <OpenBookingsWarning customerId={cust.id} />
           </>
         ) : (
@@ -228,9 +230,9 @@ function NewBooking({ onClose, onDone, lead }: { onClose: () => void; onDone: (i
           </div>
         )}
         <Field label="ملاحظات"><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-        <label className="row" style={{ gap: 6 }}><input type="checkbox" checked={other} onChange={(e) => setOther(e.target.checked)} /> الشغل بعنوان غير عنوان الزبون</label>
+        <label className="row"><input type="checkbox" checked={other} onChange={(e) => setOther(e.target.checked)} /> الشغل بعنوان غير عنوان الزبون</label>
         {other ? <AddressPicker value={addr} onChange={setAddr} /> : <div className="hint">العنوان: عنوان الزبون.</div>}
-        <div className="actions"><button className="btn primary" disabled={busy || !cust || !kind || chosen.length === 0 || (needDevices && vehicle.trim().length < 2) || (other && addr.text.trim().length < 3)}>تسجيل</button></div>
+        <div className="actions"><SaveButton busy={busy} disabled={!cust || !kind || chosen.length === 0 || (needDevices && vehicle.trim().length < 2) || (other && addr.text.trim().length < 3)}>تسجيل</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -279,11 +281,11 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
             {b.lat != null ? <a className="hint" href={'https://maps.google.com/?q=' + b.lat + ',' + b.lng} target="_blank" rel="noreferrer">🗺️ موقع الزبون</a> : <span className="hint">بلا موقع على الخريطة</span>}
           </div>
           {manage && open && !b.returnDecided && (b.possibleReturns?.length ?? 0) > 0 && (
-            <div className="card" style={{ borderColor: 'var(--warn)' }}>
+            <div className="card is-warn">
               <b>محتمل رجعة</b> — نفس الزبون والخدمة خلال 30 يوم:
               <div className="row">{b.possibleReturns!.map((r) => (
                 <button key={r.id} className="btn sm" onClick={() => run(post('/bookings/' + id + '/return', { of: r.id }), 'انسجلت رجعة')}>رجعة على {r.code}</button>
-              ))}<button className="btn sm ghost" onClick={() => run(post('/bookings/' + id + '/return', {}), 'مو رجعة')}>مو رجعة</button></div>
+              ))}<button className="btn soft sm" onClick={() => run(post('/bookings/' + id + '/return', {}), 'مو رجعة')}>مو رجعة</button></div>
             </div>
           )}
           <table className="table">
@@ -297,7 +299,7 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
                 }}>🗑️ شيل</button>}</td>
               </tr>
             ))}</tbody>
-            <tfoot><tr><td colSpan={2}><b>المجموع</b></td><td><b>{money(b.total)}</b></td><td>{manage && live && <button className="btn sm" onClick={() => setAdding(true)}>+ بند</button>}</td></tr></tfoot>
+            <tfoot><tr><td colSpan={2}><b>المجموع</b></td><td><b>{money(b.total)}</b></td><td>{manage && live && <button className="btn soft sm" onClick={() => setAdding(true)}>+ بند</button>}</td></tr></tfoot>
           </table>
           {adding && <AddLines bookingId={id} onClose={(saved) => { setAdding(false); if (saved) d.reload() }} />}
           <div className="row">
@@ -380,7 +382,7 @@ function Plan({ booking, mode, onClose, onDone }: { booking: Booking; mode: 'con
   }
   return (
     <form className="card stack" onSubmit={save}>
-      <div className="spread"><b>{mode === 'confirm' ? 'تثبيت' : mode === 'crew' ? 'تبديل الكادر' : 'تأجيل'}</b><button type="button" className="btn ghost sm" onClick={onClose} aria-label="إغلاق">✕</button></div>
+      <b>{mode === 'confirm' ? 'تثبيت' : mode === 'crew' ? 'تبديل الكادر' : 'تأجيل'}</b>
       {mode !== 'crew' && (
         <div className="grid2">
           <Field label="اليوم" hint={mode === 'postpone' ? 'لحد 3 أيام مباشر، أكثر بموافقة الرئيس' : undefined}><input className="input" type="date" min={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
@@ -410,7 +412,7 @@ function Plan({ booking, mode, onClose, onDone }: { booking: Booking; mode: 'con
         </>
       )}
       {mode !== 'confirm' && <Field label="السبب"><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>}
-      <div className="actions"><button className="btn primary" disabled={(mode !== 'postpone' && !leader) || (mode !== 'confirm' && reason.trim().length < 3)}>حفظ</button></div>
+      <div className="actions"><SaveButton disabled={(mode !== 'postpone' && !leader) || (mode !== 'confirm' && reason.trim().length < 3)} /><CancelButton onClick={onClose} /></div>
     </form>
   )
 }
@@ -420,18 +422,19 @@ function FollowList({ list, onOpen }: { list: string; onOpen: (id: string) => vo
   return (
     <>
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.length === 0 ? <div className="card empty">ماكو شي هنا 👌</div> : (
+      {!d.data ? <Loading /> : d.data.length === 0 ? <Empty icon="👌" title="ماكو شي هنا" reason="كل الحجوزات بهالقائمة متابَعة — ماكو شي يحتاج حركة هسه." /> : (
         <div className="table-wrap">
           <table className="table">
-            <thead><tr><th>الحجز</th><th>الزبون</th><th>شنو</th><th>{list === 'sla' ? 'وقت الالتزام' : 'من متى'}</th><th>المسؤول</th>{list === 'waiting' && <th>المحاولات</th>}</tr></thead>
+            <thead><tr><th>الحجز</th><th>الزبون</th><th>شنو</th><th>{list === 'sla' ? 'وقت الالتزام' : 'من متى'}</th><th>المسؤول</th>{list === 'waiting' && <th>المحاولات</th>}<th /></tr></thead>
             <tbody>{d.data.map((f) => (
               <tr key={f.id}>
-                <td><button className="btn ghost sm" onClick={() => onOpen(f.id)}>{f.code}</button> {badge(f.status)}</td>
+                <td><code style={{ whiteSpace: 'nowrap' }}>{f.code}</code> {badge(f.status)}</td>
                 <td>{f.customer}<div className="hint" dir="ltr">{f.phone}</div></td>
                 <td>{f.reason}{f.appointment && <div className="hint">📅 {when(f)}</div>}</td>
                 <td>{fmtDateTime(f.since)}</td>
                 <td>{f.responsible ?? '—'}</td>
                 {list === 'waiting' && <td>{f.attempts}</td>}
+                <td><DetailsButton onClick={() => onOpen(f.id)} /></td>
               </tr>
             ))}</tbody>
           </table>
@@ -457,9 +460,9 @@ function Leads({ onOpen }: { onOpen: (id: string) => void }) {
   }
   return (
     <>
-      <div className="hint" style={{ marginBottom: 8 }}>طلبات البروشور توصل باسم وهاتف بس. اتصل، كمّل الزبون، وحوّلها لحجز «جديد» بمصدر «بروشور».</div>
+      <div className="hint mb-2">طلبات البروشور توصل باسم وهاتف بس. اتصل، كمّل الزبون، وحوّلها لحجز «جديد» بمصدر «بروشور».</div>
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.length === 0 ? <div className="card empty">ماكو طلبات مفتوحة</div> : (
+      {!d.data ? <Loading /> : d.data.length === 0 ? <Empty title="ماكو طلبات مفتوحة" reason="طلبات البروشور توصل من مواقع الشركاء — كل اللي وصل انحوّل أو انرفض." /> : (
         <div className="stack">{d.data.map((l) => (
           <div key={l.id} className="card spread">
             <div>

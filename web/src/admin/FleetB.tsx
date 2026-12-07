@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, atBaghdad, fmtDateTime, today as baghdadToday } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Stat, Tabs, atBaghdad, fmtDateTime, today as baghdadToday, type Tone } from '../ui/kit'
+import { AddButton, ApproveButton, CancelButton, DeleteButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
@@ -19,7 +20,7 @@ export type Incident = {
 }
 type Car = { id: string; name: string; plate: string; active: boolean }
 
-const RSV: Record<Reservation['status'], [string, string]> = { pending: ['بانتظار الموافقة', 'warn'], approved: ['✓ موافق', 'ok'], rejected: ['مرفوض', 'danger'], cancelled: ['ملغي', ''] }
+const RSV: Record<Reservation['status'], [string, Tone | '']> = { pending: ['بانتظار الموافقة', 'warn'], approved: ['✓ موافق', 'ok'], rejected: ['مرفوض', 'danger'], cancelled: ['ملغي', ''] }
 export const INC: Record<Incident['kind'], string> = { fault: '🔧 عطل', damage: '🩹 ضرر', accident: '🚨 حادث' }
 
 const run = async (p: Promise<unknown>, ok: string, done: () => void) => {
@@ -41,13 +42,13 @@ export function ReservationCards({ list, manage, mine, onChange }: { list: Reser
     const reason = await askInput('إلغاء ' + r.code, 'السبب')
     if (reason) run(post((mine ? '/me/fleet/reservations/' : '/fleet/reservations/') + r.id + '/cancel', { reason }), 'انلغى', onChange)
   }
-  if (list.length === 0) return <div className="card empty">ماكو حجوزات</div>
+  if (list.length === 0) return <Empty title="ماكو حجوزات سيارات" reason="حجز السيارة يترفع من «مشاويري» بـ«📅 حجز سيارة» وينتظر موافقة إداري السيارات." />
   return (
     <div className="items">{list.map((r) => (
-      <div key={r.id} className={'card is-' + (r.status === 'pending' ? 'warn' : r.status === 'approved' ? 'ok' : 'muted')} style={{ margin: 0 }}>
-        <div className="spread"><code>{r.code}</code><span className={'badge ' + RSV[r.status][1]}>{RSV[r.status][0]}</span></div>
-        <b style={{ marginTop: 6, display: 'block' }}>🚗 {r.vehicle} <span className="hint">{r.plate}</span></b>
-        <dl className="facts" style={{ marginTop: 6 }}>
+      <div key={r.id} className={'card mt-0 is-' + (r.status === 'pending' ? 'warn' : r.status === 'approved' ? 'ok' : 'muted')}>
+        <div className="spread"><code>{r.code}</code><Badge tone={RSV[r.status][1]}>{RSV[r.status][0]}</Badge></div>
+        <b className="mt-2" style={{ display: 'block' }}>🚗 {r.vehicle} <span className="hint">{r.plate}</span></b>
+        <dl className="facts mt-2">
           {!mine && <><dt>منو</dt><dd>{r.requester}</dd></>}
           <dt>الغرض</dt><dd>{r.purpose}</dd>
           <dt>من</dt><dd>{fmtDateTime(r.from)}</dd>
@@ -56,11 +57,11 @@ export function ReservationCards({ list, manage, mine, onChange }: { list: Reser
         </dl>
         <div className="actions">
           {manage && r.status === 'pending' && <>
-            <button className="btn success" onClick={() => run(post('/fleet/reservations/' + r.id + '/decide', { approve: true }), 'انوافق', onChange)}>✓ موافقة</button>
-            <button className="btn danger-soft" onClick={() => reject(r)}>✕ رفض</button>
+            <ApproveButton onClick={() => run(post('/fleet/reservations/' + r.id + '/decide', { approve: true }), 'انوافق', onChange)} />
+            <RejectButton onClick={() => reject(r)} />
           </>}
           {(r.status === 'pending' || r.status === 'approved') && (mine || manage) && new Date(r.from) > new Date() &&
-            <button className="btn" onClick={() => cancel(r)}>إلغاء الحجز</button>}
+            <RejectButton onClick={() => cancel(r)}>✕ إلغاء الحجز</RejectButton>}
         </div>
       </div>
     ))}</div>
@@ -96,7 +97,7 @@ export function ReserveForm({ onClose, onDone }: { onClose: () => void; onDone: 
         </div>
         <div className="hint">الحجز ما يتداخل ويا حجز ثاني على نفس السيارة. المشوار اللي تبديه بوقته ينربط بيه لحاله.</div>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary lg">إرسال الطلب</button></div>
+        <div className="actions"><SaveButton>إرسال الطلب</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -129,9 +130,7 @@ export function IncidentForm({ path, manager, onClose, onDone }: { path: string;
         <Field label="السيارة"><select className="input" value={f.vehicleId} onChange={(e) => setF({ ...f, vehicleId: e.target.value })}>
           <option value="">—</option>{cars.data?.list.filter((c) => c.active).map((c) => <option key={c.id} value={c.id}>{c.name} ({c.plate})</option>)}
         </select></Field>
-        <div className="seg" role="radiogroup" aria-label="النوع" style={{ width: '100%' }}>
-          {(Object.keys(INC) as Incident['kind'][]).map((k) => <button key={k} type="button" role="radio" aria-checked={f.kind === k} className={f.kind === k ? 'on' : ''} onClick={() => setF({ ...f, kind: k })}>{INC[k]}</button>)}
-        </div>
+        <Tabs label="النوع" value={f.kind as Incident['kind']} onChange={(k) => setF({ ...f, kind: k })} items={(Object.keys(INC) as Incident['kind'][]).map((k) => ({ key: k, label: INC[k] }))} />
         <Field label="شنو صار"><textarea className="input" rows={3} value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         {f.kind === 'accident' && <div className="grid2">
           {manager ? <Field label="السوّاق"><select className="input" value={f.driverId} onChange={(e) => setF({ ...f, driverId: e.target.value })}>
@@ -144,7 +143,7 @@ export function IncidentForm({ path, manager, onClose, onDone }: { path: string;
         <Field label="صور (لحد 5)"><input className="input" type="file" accept="image/*" capture="environment" multiple onChange={(e) => setPhotos(Array.from(e.target.files ?? []))} /></Field>
         {f.kind !== 'damage' && <div className="alert warn">العطل والحادث المفتوح يخلّي السيارة «بالصيانة» — ما ينبدي بيها مشوار إلا بإذن إداري السيارات.</div>}
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary lg">إرسال البلاغ</button></div>
+        <div className="actions"><SaveButton>إرسال البلاغ</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -157,13 +156,13 @@ export function IncidentCards({ list, manage, photoBase, onChange }: { list: Inc
     const resolution = await askInput('تسكير ' + x.code, 'شنو انسوّى')
     if (resolution) run(post('/fleet/incidents/' + x.id + '/resolve', { cost: String(cost), resolution }), 'تسكّر — السيارة رجعت', onChange)
   }
-  if (list.length === 0) return <div className="card empty">ماكو أعطال</div>
+  if (list.length === 0) return <Empty icon="✅" title="ماكو أعطال" reason="العطل أو الحادث يتبلّغ عنه من «مشاويري» بـ«🚨 عطل أو حادث»." />
   return (
     <div className="items">{list.map((x) => (
-      <div key={x.id} className={'card is-' + (x.status === 'resolved' ? 'ok' : x.kind === 'damage' ? 'warn' : 'danger')} style={{ margin: 0 }}>
-        <div className="spread"><code>{x.code}</code><span className={'badge ' + (x.status === 'open' ? 'danger' : 'ok')}>{x.status === 'open' ? 'مفتوح' : '✓ محلول'}</span></div>
-        <b style={{ marginTop: 6, display: 'block' }}>{INC[x.kind]} — {x.vehicle} <span className="hint">{x.plate}</span></b>
-        <div style={{ margin: '6px 0' }}>{x.description}</div>
+      <div key={x.id} className={'card mt-0 is-' + (x.status === 'resolved' ? 'ok' : x.kind === 'damage' ? 'warn' : 'danger')}>
+        <div className="spread"><code>{x.code}</code><Badge tone={x.status === 'open' ? 'danger' : 'ok'}>{x.status === 'open' ? 'مفتوح' : '✓ محلول'}</Badge></div>
+        <b className="mt-2" style={{ display: 'block' }}>{INC[x.kind]} — {x.vehicle} <span className="hint">{x.plate}</span></b>
+        <div className="mt-2 mb-2">{x.description}</div>
         <dl className="facts">
           {x.place && <><dt>المكان</dt><dd>{x.place}</dd></>}
           {x.policeReport && <><dt>المحضر</dt><dd dir="ltr">{x.policeReport}</dd></>}
@@ -171,8 +170,8 @@ export function IncidentCards({ list, manage, photoBase, onChange }: { list: Inc
           <dt>بلّغ</dt><dd>{x.reportedBy} · {fmtDateTime(x.reportedAt)}</dd>
           {x.status === 'resolved' && <><dt>التصليح</dt><dd>{money(x.repairCost)} — {x.resolution}</dd></>}
         </dl>
-        {x.photos.length > 0 && <div className="row" style={{ marginTop: 8 }}>{x.photos.map((p, i) => <a key={p} className="btn sm" href={'/api/v1' + photoBase + x.id + '/photos/' + p} target="_blank" rel="noreferrer">📷 {i + 1}</a>)}</div>}
-        {manage && x.status === 'open' && <div className="actions"><button className="btn primary" onClick={() => resolve(x)}>✓ تصلّحت — سكّره</button></div>}
+        {x.photos.length > 0 && <div className="row mt-2">{x.photos.map((p, i) => <a key={p} className="btn sm" href={'/api/v1' + photoBase + x.id + '/photos/' + p} target="_blank" rel="noreferrer">📷 {i + 1}</a>)}</div>}
+        {manage && x.status === 'open' && <div className="actions"><ApproveButton onClick={() => resolve(x)}>✓ تصلّحت — سكّره</ApproveButton></div>}
       </div>
     ))}</div>
   )
@@ -188,7 +187,7 @@ export function IncidentsTab({ manage }: { manage: boolean }) {
   const [form, setForm] = useState(false)
   return (
     <>
-      {manage && <div className="actions" style={{ marginTop: 0, marginBottom: 10 }}><button className="btn primary" onClick={() => setForm(true)}>🚨 بلاغ عطل أو حادث</button></div>}
+      {manage && <div className="actions mt-0 mb-3"><AddButton what="بلاغ عطل أو حادث" onClick={() => setForm(true)} /></div>}
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : <IncidentCards list={d.data.list} manage={manage} photoBase="/fleet/incidents/" onChange={d.reload} />}
       {form && <IncidentForm path="/fleet/incidents" manager onClose={() => setForm(false)} onDone={d.reload} />}
@@ -212,7 +211,7 @@ export function RateTripForm({ trip, onClose, onDone }: { trip: { id: string; co
         {items.map(([k, l]) => (
           <div key={k} className="spread">
             <span>{l}</span>
-            <span className="row" style={{ gap: 4 }} role="radiogroup" aria-label={l}>{[1, 2, 3, 4, 5].map((n) => (
+            <span className="row gap-1" role="radiogroup" aria-label={l}>{[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" role="radio" aria-checked={v[k] === n} className={'btn sm' + (v[k] >= n ? ' primary' : '')} onClick={() => setV({ ...v, [k]: n })}>★</button>
             ))}</span>
           </div>
@@ -220,7 +219,7 @@ export function RateTripForm({ trip, onClose, onDone }: { trip: { id: string; co
         <Field label="ملاحظة (اختياري)"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <div className="hint">التقييم مرة وحدة وما يتعدل.</div>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary" disabled={Object.values(v).some((x) => x < 1)}>حفظ التقييم</button></div>
+        <div className="actions"><SaveButton disabled={Object.values(v).some((x) => x < 1)}>حفظ التقييم</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -234,10 +233,10 @@ export function PartsTab({ manage }: { manage: boolean }) {
   const [form, setForm] = useState<Part | 'new' | null>(null)
   return (
     <>
-      {manage && <div className="actions" style={{ marginTop: 0, marginBottom: 10 }}><button className="btn primary" onClick={() => setForm('new')}>+ قطعة</button></div>}
-      <div className="hint" style={{ marginBottom: 8 }}>التنبيه قبل 2000 كم أو 30 يوم من نهاية عمرها، ويطلع ويا تنبيهات السيارة.</div>
+      {manage && <div className="actions mt-0 mb-3"><AddButton what="قطعة" onClick={() => setForm('new')} /></div>}
+      <div className="hint mb-2">التنبيه قبل 2000 كم أو 30 يوم من نهاية عمرها، ويطلع ويا تنبيهات السيارة.</div>
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو قطع مسجّلة</div> : (
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو قطع مسجّلة" reason="سجّل التاير والبطارية وغيرها بعمرها — النظام ينبّه قبل ما تخلص." /> : (
         <div className="table-wrap"><table className="table">
           <thead><tr><th>القطعة</th><th>السيارة</th><th>انركبت</th><th>عمرها</th><th>تخلص</th><th>الكلفة</th>{manage && <th />}</tr></thead>
           <tbody>{d.data.list.map((p) => (
@@ -247,7 +246,7 @@ export function PartsTab({ manage }: { manage: boolean }) {
               <td>{[p.lifeKm && p.lifeKm.toLocaleString('en-US') + ' كم', p.lifeMonths && p.lifeMonths + ' شهر'].filter(Boolean).join(' أو ')}</td>
               <td>{[p.dueKm && p.dueKm.toLocaleString('en-US') + ' كم', p.dueOn].filter(Boolean).join(' · ')}</td>
               <td>{money(p.cost)}</td>
-              {manage && <td><button className="btn sm" onClick={() => setForm(p)}>🔁 بدّلها</button></td>}
+              {manage && <td><button className="btn soft sm" onClick={() => setForm(p)}>🔁 بدّلها</button></td>}
             </tr>
           ))}</tbody>
         </table></div>
@@ -276,7 +275,7 @@ function PartForm({ old, onClose, onDone }: { old: Part | null; onClose: () => v
     }
   }
   return (
-    <Modal title={old ? '🔁 تبديل ' + old.name + ' — ' + old.vehicle : '+ قطعة'} onClose={onClose}>
+    <Modal title={old ? '🔁 تبديل ' + old.name + ' — ' + old.vehicle : 'قطعة جديدة'} onClose={onClose}>
       <form className="stack" onSubmit={save}>
         {!old && <Field label="السيارة"><select className="input" value={f.vehicleId} onChange={(e) => setF({ ...f, vehicleId: e.target.value })}>
           <option value="">—</option>{cars.data?.list.filter((c) => c.active).map((c) => <option key={c.id} value={c.id}>{c.name} ({c.plate})</option>)}
@@ -290,7 +289,7 @@ function PartForm({ old, onClose, onDone }: { old: Part | null; onClose: () => v
           <Field label="الكلفة (د.ع)"><input className="input" type="number" min={0} value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} /></Field>
         </div>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">حفظ</button></div>
+        <div className="actions"><SaveButton /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -305,18 +304,21 @@ export function WashPage() {
   const left = d.data?.list.filter((w) => !w.washed).length ?? 0
   return (
     <>
-      <div className="page-head"><div><h1>غسل السيارات</h1><p className="muted">اضغط «تم الغسل» بعد ما تخلّص كل سيارة — مرة باليوم. الغلط تگدر تشيله بنفس اليوم.</p></div></div>
+      <PageHead title="🧽 غسل السيارات" sub="اضغط «تم الغسل» بعد ما تخلّص كل سيارة — مرة باليوم. الغلط تگدر تشيله بنفس اليوم." />
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : (
         <>
-          <div className="stats" style={{ marginBottom: 12 }}><div className="stat"><b>{left}</b><span>باقي اليوم</span></div><div className="stat"><b>{d.data.list.length - left}</b><span>انغسلت</span></div></div>
+          <div className="stats">
+            <Stat tone={left > 0 ? 'amber' : 'slate'} icon="🚗" label="باقي اليوم" value={left} />
+            <Stat tone="green" icon="🧽" label="انغسلت" value={d.data.list.length - left} />
+          </div>
           <div className="items">{d.data.list.map((w) => (
-            <div key={w.vehicleId} className={'card is-' + (w.washed ? 'ok' : 'warn')} style={{ margin: 0 }}>
+            <div key={w.vehicleId} className={'card mt-0 is-' + (w.washed ? 'ok' : 'warn')}>
               <div className="spread"><b>🚗 {w.vehicle}</b><span className="hint">{w.plate}</span></div>
-              <div className="hint" style={{ margin: '4px 0 10px' }}>انغسلت {w.month} يوم بهالشهر{w.washed && w.by && ' · اليوم: ' + w.by}</div>
+              <div className="hint mt-1 mb-3">انغسلت {w.month} يوم بهالشهر{w.washed && w.by && ' · اليوم: ' + w.by}</div>
               {!w.washed ? <button className="btn primary lg block" onClick={() => act(w, false)}>🧽 تم الغسل</button>
-                : w.mine ? <button className="btn block" onClick={() => act(w, true)}>↩ شيل التأشير (غلط)</button>
-                  : <span className="badge ok">✓ انغسلت اليوم</span>}
+                : w.mine ? <DeleteButton className="block" label="🗑️ شيل التأشير (غلط)" ok="شيل" confirm={'تشيل تأشير غسل ' + w.vehicle + ' اليوم؟'} onConfirm={() => act(w, true)} />
+                  : <Badge tone="ok">✓ انغسلت اليوم</Badge>}
             </div>
           ))}</div>
         </>

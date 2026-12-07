@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
-import { askInput } from '../ui/dialogs'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDate, fmtDateTime } from '../ui/kit'
+import { DeleteButton, SaveButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 
 // الإعلانات (rules/ANNOUNCEMENTS.md — مسودة ت٦٥): الإدارة تنشر للكل أو لوحدة، والمهم يحتاج «قريت».
@@ -24,12 +24,12 @@ export function HomeAnnouncements() {
   }
   if (!d.data || d.data.list.length === 0) return null
   return (
-    <section className="items" style={{ marginBottom: 20 }} aria-label="الإعلانات">
+    <section className="items mb-4" aria-label="الإعلانات">
       {d.data.list.map((a) => (
-        <div key={a.id} className={'card is-' + (a.important && !a.readAt ? 'warn' : 'info')} style={{ margin: 0 }}>
+        <div key={a.id} className={'card mt-0 is-' + (a.important && !a.readAt ? 'warn' : 'info')}>
           <div className="spread"><b>📢 {a.important ? 'إعلان مهم' : 'إعلان'}{a.unit && <span className="hint"> · {a.unit}</span>}</b><span className="hint">{a.by} · {fmtDate(a.createdAt)}</span></div>
-          <div style={{ marginTop: 6, whiteSpace: 'pre-wrap' }}>{a.body}</div>
-          {a.important && (a.readAt ? <div className="hint" style={{ marginTop: 6 }}>✓ قريته {fmtDateTime(a.readAt)}</div> : <div className="actions"><button className="btn primary" onClick={() => read(a)}>✓ قريت</button></div>)}
+          <div className="mt-2" style={{ whiteSpace: 'pre-wrap' }}>{a.body}</div>
+          {a.important && (a.readAt ? <div className="hint mt-2">✓ قريته {fmtDateTime(a.readAt)}</div> : <div className="actions"><button className="btn primary" onClick={() => read(a)}>✓ قريت</button></div>)}
         </div>
       ))}
     </section>
@@ -52,19 +52,14 @@ export default function Announcements() {
       toast(errMsg(er), true)
     }
   }
-  const toggle = async (a: Ann) => {
-    let note = ''
-    if (a.active) {
-      const v = await askInput('إخفاء الإعلان', 'السبب')
-      if (!v) return
-      note = v
-    }
-    try { await post('/announcements/' + a.id + '/active', { active: !a.active, note }); toast(a.active ? 'انخفى' : 'رجع'); d.reload() } catch (e) { toast(errMsg(e), true) }
+  // الإخفاء بشكل الحذف ويسأل السبب (DeleteButton)، والإرجاع خفيف بلا سؤال
+  const setActive = async (a: Ann, active: boolean, note = '') => {
+    try { await post('/announcements/' + a.id + '/active', { active, note }); toast(active ? 'رجع' : 'انخفى'); d.reload() } catch (e) { toast(errMsg(e), true) }
   }
   return (
     <>
       <PageHead title="📢 الإعلانات" sub="تطلع للموظفين بالرئيسية. المهم يوصل تبليغ ويحتاج «قريت» — وتشوف منو قرا." />
-      <form className="card stack" style={{ margin: 0 }} onSubmit={publish}>
+      <form className="card stack mt-0" onSubmit={publish}>
         <Field label="الإعلان"><textarea className="input" rows={3} maxLength={1000} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
         <Field label="لمنو">
           <select className="input" value={f.unitId} onChange={(e) => setF({ ...f, unitId: e.target.value })}>
@@ -73,27 +68,28 @@ export default function Announcements() {
           </select>
         </Field>
         <Field label="يبقى">
-          <div className="seg" role="radiogroup" aria-label="المدة" style={{ width: '100%' }}>
-            {[[0, 'بلا انتهاء'], [1, 'يوم'], [3, '3 أيام'], [7, 'أسبوع'], [30, 'شهر']].map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={f.days === k} className={f.days === k ? 'on' : ''} onClick={() => setF({ ...f, days: k as number })}>{l}</button>)}
-          </div>
+          <Tabs label="المدة" value={String(f.days)} onChange={(k) => setF({ ...f, days: Number(k) })}
+            items={([[0, 'بلا انتهاء'], [1, 'يوم'], [3, '3 أيام'], [7, 'أسبوع'], [30, 'شهر']] as const).map(([k, l]) => ({ key: String(k), label: l }))} />
         </Field>
         <label className="check"><input type="checkbox" checked={f.important} onChange={(e) => setF({ ...f, important: e.target.checked })} /><span>مهم — يوصل تبليغ ويحتاج «قريت»</span></label>
-        <div className="actions"><button className="btn primary" disabled={f.body.trim().length < 3}>نشر</button></div>
+        <div className="actions"><SaveButton disabled={f.body.trim().length < 3}>📢 نشر</SaveButton></div>
       </form>
-      <h2 style={{ margin: '20px 0 10px' }}>المنشورة</h2>
+      <h2 className="mt-6 mb-3">المنشورة</h2>
       <ErrorBox error={d.error ?? units.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو إعلانات بعد</div> : (
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو إعلانات بعد" reason="اكتب أول إعلان من فوگ واختار لمنو يطلع." /> : (
         <div className="items">{d.data.list.map((a) => (
-          <div key={a.id} className={'card is-' + (!a.active || a.expired ? 'muted' : a.important ? 'warn' : 'info')} style={{ margin: 0 }}>
+          <div key={a.id} className={'card mt-0 is-' + (!a.active || a.expired ? 'muted' : a.important ? 'warn' : 'info')}>
             <div className="spread">
               <span className="hint">{a.unit ?? 'الكل'} · {fmtDate(a.createdAt)}{a.expiresAt && ' ← ' + fmtDate(a.expiresAt)}</span>
-              <span className="row" style={{ gap: 6 }}>{a.important && <span className="badge warn">مهم</span>}{!a.active ? <span className="badge">مخفي</span> : a.expired ? <span className="badge">انتهى</span> : <span className="badge ok">شغّال</span>}</span>
+              <span className="row gap-1">{a.important && <Badge tone="warn">مهم</Badge>}{!a.active ? <Badge>مخفي</Badge> : a.expired ? <Badge>انتهى</Badge> : <Badge tone="ok">شغّال</Badge>}</span>
             </div>
-            <div style={{ marginTop: 6, whiteSpace: 'pre-wrap' }}>{a.body}</div>
+            <div className="mt-2" style={{ whiteSpace: 'pre-wrap' }}>{a.body}</div>
             {a.hiddenNote && <div className="hint">سبب الإخفاء: {a.hiddenNote}</div>}
             <div className="actions">
               {a.important && <button className="btn" onClick={() => setReaders(a)}>👁️ قرا {a.reads} من {a.audience}</button>}
-              {!a.expired && <button className="btn ghost" onClick={() => toggle(a)}>{a.active ? 'إخفاء' : 'إرجاع'}</button>}
+              {!a.expired && (a.active
+                ? <DeleteButton label="⏹ إخفاء" ok="إخفاء" confirm="إخفاء الإعلان" reason="السبب" onConfirm={(why) => setActive(a, false, why)} />
+                : <button className="btn soft sm" onClick={() => setActive(a, true)}>▶ إرجاع</button>)}
             </div>
           </div>
         ))}</div>

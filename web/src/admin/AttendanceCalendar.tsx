@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, PageHead, today } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, PageHead, today } from '../ui/kit'
+import { AddButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -40,33 +41,34 @@ export default function AttendanceCalendar() {
             <button className="btn sm" onClick={() => setYear(year - 1)}>→</button><b>{year}</b><button className="btn sm" onClick={() => setYear(year + 1)}>←</button>
           </div>
         </div>
-        <form className="row" onSubmit={async (e) => { e.preventDefault(); if (await run(post('/attendance/holidays', h), 'انضافت', hol.reload)) setH({ day: '', nameAr: '' }) }}>
-          <input className="input" type="date" value={h.day} onChange={(e) => setH({ ...h, day: e.target.value })} />
-          <input className="input" style={{ maxWidth: 260 }} placeholder="المناسبة (مثلاً: عيد الفطر)" value={h.nameAr} onChange={(e) => setH({ ...h, nameAr: e.target.value })} />
-          <button className="btn primary" disabled={!h.day || h.nameAr.trim().length < 2}>+ عطلة</button>
+        <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={async (e) => { e.preventDefault(); if (await run(post('/attendance/holidays', h), 'انضافت', hol.reload)) setH({ day: '', nameAr: '' }) }}>
+          <Field label="اليوم"><input className="input" type="date" value={h.day} onChange={(e) => setH({ ...h, day: e.target.value })} /></Field>
+          <Field label="المناسبة"><input className="input w-lg" placeholder="مثلاً: عيد الفطر" value={h.nameAr} onChange={(e) => setH({ ...h, nameAr: e.target.value })} /></Field>
+          <AddButton type="submit" what="عطلة" disabled={!h.day || h.nameAr.trim().length < 2} />
         </form>
         <ErrorBox error={hol.error} />
-        {!hol.data ? <Loading /> : hol.data.length === 0 ? <div className="hint">ماكو عطل بهالسنة</div> : (
-          <div className="row" style={{ flexWrap: 'wrap' }}>{hol.data.map((x) => (
-            <span key={x.id} className={'badge' + (x.active ? '' : ' danger')} title={x.reason ?? ''}>
-              {x.day} — {x.nameAr}{x.active && <button className="btn ghost sm" style={{ padding: '0 4px' }} onClick={() => stop('holidays', x.id, hol.reload)} aria-label="إيقاف">✕</button>}
-            </span>
-          ))}</div>
+        {!hol.data ? <Loading /> : hol.data.length === 0 ? <Empty bare title={'ماكو عطل بسنة ' + year} reason="ضيف العطلة الرسمية من فوگ — بيها ماحد ينحسب غايب." /> : (
+          <ul className="list-rows">{hol.data.map((x) => (
+            <li key={x.id} className={x.active ? '' : 'inactive'}>
+              <span><b dir="ltr">{x.day}</b> — {x.nameAr}</span>
+              {x.active ? <button className="btn del" onClick={() => stop('holidays', x.id, hol.reload)}>⏹ إيقاف</button> : <Badge tone="danger" title={x.reason ?? ''}>موقوفة</Badge>}
+            </li>
+          ))}</ul>
         )}
       </div>
       <div className="card stack">
         <strong>شبكة الشركة</strong>
-        <form className="row" onSubmit={async (e) => { e.preventDefault(); if (await run(post('/attendance/networks', n), 'انضافت', nets.reload)) setN({ cidr: '', label: '' }) }}>
+        <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={async (e) => { e.preventDefault(); if (await run(post('/attendance/networks', n), 'انضافت', nets.reload)) setN({ cidr: '', label: '' }) }}>
           <Field label="عنوان الإنترنت العام للمكتب" hint="مثلاً 203.0.113.7 أو 203.0.113.0/24"><input className="input" dir="ltr" value={n.cidr} onChange={(e) => setN({ ...n, cidr: e.target.value })} /></Field>
           <Field label="الوصف"><input className="input" value={n.label} onChange={(e) => setN({ ...n, label: e.target.value })} placeholder="إنترنت المكتب الرئيسي" /></Field>
-          <button className="btn primary" disabled={!n.cidr || n.label.trim().length < 2}>+ شبكة</button>
+          <AddButton type="submit" what="شبكة" disabled={!n.cidr || n.label.trim().length < 2} />
         </form>
         <ErrorBox error={nets.error} />
-        {!nets.data ? <Loading /> : nets.data.length === 0 ? <div className="hint">ماكو شبكة — الحضور بالمكتب ما يتسجل لحد ما تنضاف</div> : (
+        {!nets.data ? <Loading /> : nets.data.length === 0 ? <Empty bare title="ماكو شبكة" reason="الحضور بالمكتب ما يتسجل لحد ما تنضاف شبكة المكتب من فوگ." /> : (
           <div className="stack">{nets.data.map((x) => (
             <div key={x.id} className={'row' + (x.active ? '' : ' inactive')}>
               <code dir="ltr">{x.cidr}</code> <span>{x.label}</span>
-              {x.active ? <button className="btn del" onClick={() => stop('networks', x.id, nets.reload)}>⏹ إيقاف</button> : <span className="badge danger" title={x.reason ?? ''}>موقوفة</span>}
+              {x.active ? <button className="btn del" onClick={() => stop('networks', x.id, nets.reload)}>⏹ إيقاف</button> : <Badge tone="danger" title={x.reason ?? ''}>موقوفة</Badge>}
             </div>
           ))}</div>
         )}
