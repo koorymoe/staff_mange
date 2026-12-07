@@ -45,7 +45,7 @@ function Meter({ spent, cap, label }: { spent: number; cap: number; label: strin
   const pct = cap > 0 ? Math.min(100, (spent / cap) * 100) : 0
   return (
     <div>
-      <div className="spread meta"><span>{label}</span><span className="num">{usd(spent)} / {usd(cap)}</span></div>
+      <div className="spread meta"><span>{label}</span><span><bdi className="num">{usd(spent)}</bdi> من <bdi className="num">{usd(cap)}</bdi></span></div>
       <div className="bar" role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemax={100}><i className={pct >= 100 ? 'danger' : pct >= 80 ? 'warn' : 'ok'} style={{ width: Math.max(spent > 0 ? 2 : 0, pct) + '%' }} /></div>
     </div>
   )
