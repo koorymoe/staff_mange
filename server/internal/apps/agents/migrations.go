@@ -3,6 +3,8 @@ package agents
 import (
 	_ "alamani/internal/apps/accounts"
 	_ "alamani/internal/apps/audit"
+	_ "alamani/internal/apps/customers" // البوابة تبدّل أسماء الزبائن
+	_ "alamani/internal/apps/profile"   // والأسماء الكاملة للموظفين
 	"alamani/internal/platform/db"
 )
 
@@ -247,5 +249,29 @@ CREATE TRIGGER agent_outcomes_no_delete BEFORE UPDATE OR DELETE ON agent_outcome
 CREATE TRIGGER agent_actions_no_delete BEFORE DELETE ON agent_actions FOR EACH ROW EXECUTE FUNCTION agents_no_delete();
 CREATE TRIGGER agent_memory_no_delete BEFORE DELETE ON agent_memory FOR EACH ROW EXECUTE FUNCTION agents_no_delete();
 CREATE TRIGGER agent_requests_no_delete BEFORE DELETE ON agent_requests FOR EACH ROW EXECUTE FUNCTION agents_no_delete();
+`})
+	// مراجعة الهجوم 12-07: سجل الصرف «ينتظر» يتسكّر **مرة وحدة** لنتيجة نهائية (چان يتعدل وهو ينتظر بلا حد)،
+	// وسجل أفعال الوكيل ما يتعدل إلا التراجع (مرة وحدة، ويا منو وليش).
+	db.Register(db.Migration{Version: 96, App: "agents", Name: "agents_ledger_guards", SQL: `
+CREATE OR REPLACE FUNCTION agent_usage_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF TG_OP = 'DELETE' THEN RAISE EXCEPTION 'agents: سجل الصرف ما ينحذف'; END IF;
+	IF OLD.outcome <> 'pending' OR NEW.outcome NOT IN ('ok','failed')
+		OR (NEW.agent_id, NEW.at, NEW.day, NEW.purpose, NEW.provider, NEW.model) IS DISTINCT FROM (OLD.agent_id, OLD.at, OLD.day, OLD.purpose, OLD.provider, OLD.model) THEN
+		RAISE EXCEPTION 'agents: سجل الصرف ما يتعدل';
+	END IF;
+	RETURN NEW;
+END $$;
+
+CREATE FUNCTION agent_actions_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF OLD.undone_at IS NOT NULL
+		OR (NEW.id, NEW.number, NEW.agent_id, NEW.kind, NEW.mode, NEW.target_type, NEW.target_id, NEW.summary, NEW.why, NEW.refused, NEW.created_at)
+		   IS DISTINCT FROM (OLD.id, OLD.number, OLD.agent_id, OLD.kind, OLD.mode, OLD.target_type, OLD.target_id, OLD.summary, OLD.why, OLD.refused, OLD.created_at) THEN
+		RAISE EXCEPTION 'agents: سجل أفعال الوكيل ما يتعدل — بس التراجع مرة وحدة';
+	END IF;
+	RETURN NEW;
+END $$;
+CREATE TRIGGER agent_actions_guard BEFORE UPDATE ON agent_actions FOR EACH ROW EXECUTE FUNCTION agent_actions_guard();
 `})
 }

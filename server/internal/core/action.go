@@ -136,21 +136,35 @@ var AgentForbiddenAr = map[string]string{
 
 var (
 	// permissions: الصلاحيات والحسابات والهيكل وإدارة الوكلاء نفسهم والاستيراد
-	agentPermApps    = []string{"authz.", "accounts.", "agents.", "legacy."}
-	agentPermActions = map[Action]bool{"org.assign_position": true, "org.activate_version": true, "org.manage_structure": true}
+	agentPermApps = []string{"authz.", "accounts.", "agents.", "legacy."}
+	// مراجعة الهجوم (12-07): مسارات الموافقة وحدود القرار (منو يقرر ولحد شكد) = صلاحيات،
+	// ومفاتيح شركاء البروشور (bookings.settings) = مفاتيح دخول للـAPI
+	agentPermActions = map[Action]bool{"org.assign_position": true, "org.activate_version": true, "org.manage_structure": true,
+		"workflow.manage_limits": true, "workflow.manage_paths": true, "bookings.settings": true}
+	// money (للوكيل بس، فوگ IsMoney): أفعال بيها فلوس وهي مو بتطبيق فلوس — دفعات المشروع وعرضه وعقده،
+	// ساعات البيت (شغل مدفوع وفلوس خطته)، وأسعار منظومات الطاقة
+	agentMoneyActions = map[Action]bool{"projects.own": true, "remotehours.track": true, "solar.settings": true}
+	agentMoneyWords   = []string{"salar", "wage", "payslip", "payment", "price", "invoice", "refund", "bonus"}
 	// penalty: تقييم الناس والحكم عليهم يبقى بشري (القواعد بـevaluation تحسب، والوكيل يجمع الدليل بس)
-	agentPenaltyActions = map[Action]bool{"evaluation.confirm": true, "evaluation.team": true, "evaluation.monitor": true, "evaluation.weights": true}
-	agentPenaltyWords   = []string{"fine", "penalt", "punish", "deduct", "disciplin", "sanction"}
-	agentDeleteWords    = []string{"delete", "remove", "purge", "erase", "destroy"}
+	// ويا وحدة التدريب (تقيّم الموظف) ولائحة العمل (موادها عقوبات وغرامات)
+	agentPenaltyActions = map[Action]bool{"evaluation.confirm": true, "evaluation.team": true, "evaluation.monitor": true, "evaluation.weights": true,
+		"training.manage": true, "regulations.manage": true}
+	agentPenaltyWords = []string{"fine", "penalt", "punish", "deduct", "disciplin", "sanction", "rate_staff", "rating_staff"}
+	agentDeleteWords  = []string{"delete", "remove", "purge", "erase", "destroy", "wipe", "trash", "void", "discard"}
 )
 
 // AgentForbiddenCode سبب منع الفعل على الوكيل من رمزه بس (فاضي = مو ممنوع بالرمز).
 func AgentForbiddenCode(code Action) string {
-	if IsMoney(code) {
-		return "money"
-	}
 	c := string(code)
 	verb := c[strings.IndexByte(c, '.')+1:]
+	if IsMoney(code) || agentMoneyActions[code] {
+		return "money"
+	}
+	for _, w := range agentMoneyWords {
+		if strings.Contains(verb, w) {
+			return "money"
+		}
+	}
 	for _, p := range agentPermApps {
 		if strings.HasPrefix(c, p) {
 			return "permissions"
@@ -175,11 +189,11 @@ func AgentForbiddenCode(code Action) string {
 	return ""
 }
 
-// AgentForbidden سبب منع الفعل على الوكيل. سجلاته هو (SelfOnly: حسابه وصلاحياته وخروجه) مسموحة —
-// إلا الفلوس: ممنوعة حتى على نفسه.
+// AgentForbidden سبب منع الفعل على الوكيل. سجلاته هو بصلاحياته (SelfOnly: حسابه وصلاحياته وخروجه) مسموحة —
+// بس الفلوس والعقوبات والحذف ممنوعة حتى على نفسه (مراجعة الهجوم 12-07: «حذف سجلاته» يبقى حذف).
 func AgentForbidden(d ActionDef) string {
 	why := AgentForbiddenCode(d.Code)
-	if why != "" && why != "money" && d.SelfOnly {
+	if why == "permissions" && d.SelfOnly {
 		return ""
 	}
 	return why

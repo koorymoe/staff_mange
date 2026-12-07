@@ -511,6 +511,17 @@ func (s *Service) RecordOutcome(ctx context.Context, agentID, kind, ref, outcome
 	if _, ok := KindByCode(kind); !ok {
 		return errNo
 	}
+	// القبول يحسب للبوابة (طريق «ينفّذ لحاله»)، فلازم يكون بإيد بشر: موظف فعّال، مو وكيل ولا الوكيل نفسه
+	// (مراجعة الهجوم 12-07: وكيل يقبل اقتراحاته يعبّي البوابة لحاله). الرفض يقبل النظام (فاضي).
+	if outcome == "accepted" || decidedBy != "" {
+		var human bool
+		if err := s.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE id::text = $1 AND kind = 'staff' AND active)`, decidedBy).Scan(&human); err != nil {
+			return err
+		}
+		if !human || decidedBy == agentID {
+			return uerr{Msg: "القرار على اقتراح الوكيل لازم بإيد موظف"}
+		}
+	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -616,7 +627,10 @@ func (s *Service) Decide(ctx context.Context, agentID, kind string) (Decision, e
 	if n >= c.AutoPerDay {
 		return Decision{Mode: "suggest", Reason: "daily_limit"}, nil
 	}
-	if k.Action != "" && s.Eng != nil {
+	if k.Action != "" {
+		if s.Eng == nil { // بلا محرك ماكو منحة تنفحص = ماكو تنفيذ
+			return Decision{Mode: "refused", Reason: "engine:none"}, nil
+		}
 		if d := s.Eng.Authorize(ctx, core.Actor{Kind: core.Agent, ID: agentID}, k.Action, nil); !d.Allow {
 			return Decision{Mode: "refused", Reason: "engine:" + d.Reason}, nil
 		}
@@ -642,6 +656,21 @@ func (s *Service) Act(ctx context.Context, agentID string, in ActIn, run func(ct
 	if n := utf8.RuneCountInString(in.Summary); n < 3 || n > 300 {
 		return Decision{}, "", uerr{Msg: "ملخص الفعل من 3 لـ300 حرف"}
 	}
+	// قفل لكل وكيل × نوع من القرار لحد ما ينكتب الفعل (مراجعة الهجوم 12-07): بلاه فعلين سوا يشوفون
+	// نفس العدد ويعبرون حد اليوم (auto_per_day) سوا.
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return Decision{}, "", err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('agents:act:' || $1 || ':' || $2))`, agentID, in.Kind); err != nil {
+		return Decision{}, "", err
+	}
+	// زر الإيقاف ما ينعبر بالنص (مراجعة الهجوم 12-07): FOR SHARE على سطر «الكل» وسطر الوكيل لحد ما يخلص
+	// الفعل — الإيقاف اللي يجي هسه يستنى الفعل يخلص، والإيقاف الماشي هسه نستناه ونشوفه بـDecide.
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM agent_config c, agent_profiles p WHERE p.account_id::text = $1 FOR SHARE`, agentID); err != nil {
+		return Decision{}, "", err
+	}
 	d, err := s.Decide(ctx, agentID, in.Kind)
 	if err != nil {
 		return d, "", err
@@ -655,11 +684,6 @@ func (s *Service) Act(ctx context.Context, agentID string, in ActIn, run func(ct
 	if d.Mode == "refused" {
 		refused = d.Reason
 	}
-	tx, err := s.DB.BeginTx(ctx, nil)
-	if err != nil {
-		return d, "", err
-	}
-	defer tx.Rollback()
 	var id string
 	if err := tx.QueryRowContext(ctx, `INSERT INTO agent_actions (agent_id, kind, mode, target_type, target_id, summary, why, refused, created_at)
 		VALUES ($1, $2, $3, NULLIF($4, ''), NULLIF($5, ''), $6, $7, $8, $9) RETURNING id`,

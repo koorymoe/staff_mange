@@ -447,6 +447,11 @@ func (s *Service) Act(ctx context.Context, by core.Actor, id string, step Step, 
 
 // LinkEmployee (٥.٥) يربط الموظف المسبّب كدليل، ويأكّد إنها بسببه (أو يشيل التأكيد). ما يخصم شي — التقييم يقرر بقواعده.
 func (s *Service) LinkEmployee(ctx context.Context, by core.Actor, id, employee string, confirmed bool, note string) error {
+	// AI-PORT ٤.٢ (مراجعة الهجوم 12-07): «هالشكوى بسبب فلان» حكم على شخص — بإيد بشر، مو وكيل ذكي
+	// (الوكيل يتصل ويكتب ملاحظة ويجمع الدليل بس).
+	if by.Kind == core.Agent {
+		return uerr{Msg: "ربط الموظف المسبّب حكم على شخص — بإيد موظف، مو وكيل"}
+	}
 	note = strings.TrimSpace(note)
 	if l := utf8.RuneCountInString(note); l < 3 || l > 2000 {
 		return uerr{Msg: "اكتب الدليل أو السبب (لحد 2000 حرف)"}
