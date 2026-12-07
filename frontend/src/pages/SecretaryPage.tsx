@@ -18,7 +18,7 @@ import './SecretaryPage.css'
 import { irisHonorific } from '../irisIdentity'
 import { notify } from '../ui/notify'
 import SpeakButton from '../components/SpeakButton'
-import { stopSpeaking } from '../utils/speak'
+import { onSpeakingChange, sharedAudioCtx, speakChunks, splitSpeech, stopSpeaking, unlockAudio } from '../utils/speak'
 type IrisTrace = {
   text: string
   tools: number
@@ -30,18 +30,7 @@ type IrisChat = SecretaryChat & { trace?: IrisTrace }
 const streamClock = () => performance.now()
 
 // (دازاي 10-29) «البصمة تضل ظاهرة أسمعها براحتي» — مشغّل خاص بـWebAudio بدل <audio>،
-// لأن <audio> ويا روابط blob بآيفون Safari يطلع Error.
-let audioCtx: AudioContext | null = null
-function sharedAudioCtx() {
-  if (!audioCtx) {
-    const C =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext })
-        .webkitAudioContext
-    audioCtx = new C()
-  }
-  return audioCtx
-}
+// لأن <audio> ويا روابط blob بآيفون Safari يطلع Error. (12-07) نفس AudioContext صوت كمال (utils/speak).
 let stopOther: (() => void) | null = null
 
 function VoicePlayer({ load }: { load: () => Promise<Blob> }) {
@@ -297,14 +286,38 @@ function Secretary() {
   const honorific = irisHonorific(employee?.certificate)
   const [today, setToday] = useState<SecretaryToday | null>(null)
   const [chats, setChats] = useState<IrisChat[]>([])
-  // 🔊 (دازاي 11-17) «يقرا الردود تلقائياً» — راحة لكل جهاز، فبالمتصفح
-  const [autoSpeak, setAutoSpeak] = useState(() => { try { return localStorage.getItem('kamal-auto-speak') === '1' } catch { return false } })
-  const toggleAutoSpeak = () => setAutoSpeak((v) => {
-    const n = !v
-    try { localStorage.setItem('kamal-auto-speak', n ? '1' : '0') } catch { /* بلا تخزين */ }
-    if (!n) stopSpeaking()
-    return n
-  })
+  // 🗣️ (دازاي 12-07) «يرد بالصوت»: الوضع محفوظ بالسيرفر لكل مدير — يتشغّل بالزر أو من يگول
+  // «احچي وياي بالصوت»، ويطفى بـ«بس كتابة». والبصمة جوابها صوت دايماً.
+  const [voiceMode, setVoiceMode] = useState(false)
+  const [voiceSaving, setVoiceSaving] = useState(false)
+  const [speaking, setSpeaking] = useState(false)
+  useEffect(() => onSpeakingChange(setSpeaking), [])
+  useEffect(() => () => stopSpeaking(), [])
+  useEffect(() => {
+    api.secretaryVoiceMode().then((v) => setVoiceMode(v.voiceMode)).catch(() => { /* الزر يبقى مطفي */ })
+  }, [])
+  const toggleVoiceMode = async () => {
+    if (voiceSaving) return
+    const next = !voiceMode
+    if (next) unlockAudio()
+    else stopSpeaking()
+    setVoiceSaving(true)
+    setVoiceMode(next)
+    try {
+      setVoiceMode((await api.secretarySetVoiceMode(next)).voiceMode)
+    } catch (e) {
+      setVoiceMode(!next)
+      notify((e as Error).message || 'ما انحفظ وضع الصوت')
+    } finally {
+      setVoiceSaving(false)
+    }
+  }
+  const speakReply = (reply: SecretaryReply) => {
+    if (typeof reply.voiceMode === 'boolean') setVoiceMode(reply.voiceMode)
+    if (!reply.speak || !reply.reply.trim()) return
+    const chunks = reply.speech?.length ? reply.speech : splitSpeech(reply.reply)
+    speakChunks(chunks).catch((e: Error) => notify(e.message))
+  }
   const [streaming, setStreaming] = useState(false)
   const [retryAudio, setRetryAudio] = useState<Blob | null>(null)
   // (دازاي 10-29) البصمة ما تنرسل لحالها: تنحفظ هنا، يسمعها، وهو يضغط إرسال.
@@ -838,6 +851,7 @@ function Secretary() {
           if (!mounted.current || abort.signal.aborted) return
           if (event.type === 'done') {
             acceptReply(text, event.message, pendingId, liveId, Boolean(audio))
+            speakReply(event.message)
             // البصمة المحفوظة بالخادم (mp3) تشتغل بكل الأجهزة — نجيب السجل حتى تصير هي الي تنسمع
             if (audio)
               window.setTimeout(() => {
@@ -917,6 +931,8 @@ function Secretary() {
     }
   }
   const send = async (raw = input) => {
+    // آيفون: الصوت ينفتح بنفس ضغطة الإرسال حتى رد كمال يشتغل من يوصل
+    unlockAudio()
     const text = raw.trim()
     if (!text && draftAudio) {
       const blob = draftAudio
@@ -1500,13 +1516,7 @@ function Secretary() {
                     </div>
                   </div>
                 )}
-                <div className="flex justify-end">
-                  <button type="button" onClick={toggleAutoSpeak} title="كمال يقرا ردوده الجديدة بصوت"
-                    className={`rounded-full px-3 py-1 text-xs font-bold ${autoSpeak ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
-                    {autoSpeak ? '🔊 يقرا الردود تلقائياً' : '🔈 القراءة التلقائية مطفية'}
-                  </button>
-                </div>
-                {chats.map((chat, idx) => (
+                {chats.map((chat) => (
                   <article key={chat.id} className={`sec-message ${chat.role}`}>
                     {chat.role === 'assistant' && (
                       <span className="iris-avatar">
@@ -1563,7 +1573,7 @@ function Secretary() {
                     )}
                     <p>{chat.text}</p>
                     {chat.role === 'assistant' && chat.trace?.phase !== 'live' && !!chat.text?.trim() && (
-                      <SpeakButton text={chat.text} auto={autoSpeak && chat.trace?.phase === 'done' && idx === chats.length - 1} />
+                      <SpeakButton text={chat.text} />
                     )}
                     {chat.role === 'assistant' &&
                       chat.trace?.phase !== 'live' && (
@@ -1698,6 +1708,22 @@ function Secretary() {
                   <button onClick={cancelVoice}>إلغاء التسجيل</button>
                 </div>
               )}
+              <div className="flex flex-wrap items-center justify-end gap-2 px-1 pb-1" dir="rtl">
+                {speaking && (
+                  <span role="status" className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">
+                    <span className="animate-pulse">🔊</span> كمال يحچي…
+                    <button type="button" onClick={stopSpeaking} aria-label="وقّف الصوت"
+                      className="rounded-full bg-white px-2 py-0.5 text-emerald-900 shadow-sm dark:bg-slate-800 dark:text-emerald-100">
+                      ⏹ وقّف
+                    </button>
+                  </span>
+                )}
+                <button type="button" onClick={() => void toggleVoiceMode()} disabled={voiceSaving} aria-pressed={voiceMode}
+                  title="كمال يرد عليك بالصوت — تگدر تگله «احچي وياي بالصوت» أو «بس كتابة»"
+                  className={`rounded-full px-3 py-1 text-xs font-bold disabled:opacity-60 ${voiceMode ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300'}`}>
+                  🗣️ يرد بالصوت: {voiceMode ? 'شغّال' : 'مطفي'}
+                </button>
+              </div>
               <form
                 className="sec-composer"
                 onSubmit={(e) => {
@@ -1723,6 +1749,8 @@ function Secretary() {
                       return
                     }
                     e.currentTarget.setPointerCapture(e.pointerId)
+                    unlockAudio()
+                    stopSpeaking()
                     holdStart.current = Date.now()
                     holdX.current = e.clientX
                     holding.current = true

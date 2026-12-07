@@ -1116,7 +1116,13 @@ export interface SecretaryProposal {
   candidates: { id: string; name: string }[]
 }
 export interface SecretaryConversation { id: string; title: string; messages: number; createdAt: string; updatedAt: string }
-export interface SecretaryReply { messageId: string; conversationId: string; transcript: string | null; reply: string; cards: SecretaryCard[]; proposal: SecretaryProposal | null }
+export interface SecretaryReply {
+  messageId: string; conversationId: string; transcript: string | null; reply: string; cards: SecretaryCard[]; proposal: SecretaryProposal | null
+  // 🗣️ (12-07) speak = الرد ينگال بالصوت (بصمة أو وضع الصوت)، speech = الرد مقطّع جمل للصوت
+  speak?: boolean; voiceMode?: boolean; speech?: string[]
+}
+/** 🗣️ (12-07) وضع صوت كمال + شنو مربوط من مزوّدات الصوت بالسيرفر */
+export interface SecretaryVoiceState { voiceMode: boolean; tts: { elevenlabs: boolean; gemini: boolean } }
 export interface SecretaryChat {
   id: string; at: string; role: 'user' | 'assistant'; text: string; transcript: string | null; cards: SecretaryCard[]
   // (دازاي 10-29) البصمة تضل ظاهرة: hasAudio من السجل، audioUrl للبصمة الي انرسلت هسه
