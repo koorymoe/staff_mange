@@ -212,7 +212,7 @@ func (s *Service) SaveClause(ctx context.Context, by core.Actor, id string, in C
 			return httpx.NotFound{Msg: "الفقرة مو موجودة"}
 		}
 	}
-	if err := noFines(ctx, tx); err != nil {
+	if err := noFines(ctx, tx, "c.id::text = $1", target); err != nil {
 		return err
 	}
 	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActManage, TargetType: "regulation_clause", TargetID: target, Changes: map[string]any{"title": in.Title, "content": in.Content}, Reason: in.Reason})); err != nil {
@@ -224,9 +224,10 @@ func (s *Service) SaveClause(ctx context.Context, by core.Actor, id string, in C
 // noFines مراجعة 12-04: «ماكو غرامات فلوس» (قرار دازاي) — النص الفعّال ما يفرض غرامة.
 // فقرة ٦/٢ «الغرامات» تبقى مطفية لحد ما دازاي يقرر (REGULATIONS ⏸️ ١).
 // مراجعة الهجوم C49: الفحص على النص بعد تنظيفه (بلا تشكيل ومد ومخفي) وبكل الصيغ — مو «تُفرض غرامة» بس.
-func noFines(ctx context.Context, tx *sql.Tx) error {
+// جولة ٤: يفحص اللي يتغيّر بس (الفقرة المحفوظة أو المشغّلة، أو فقرات المادة المشغّلة) — فقرة قديمة ما تسد كل تعديل.
+func noFines(ctx context.Context, tx *sql.Tx, where string, arg any) error {
 	rows, err := tx.QueryContext(ctx, `SELECT c.title, c.content FROM regulation_clauses c JOIN regulation_articles a ON a.no = c.article_no
-		WHERE c.active AND a.active`)
+		WHERE c.active AND a.active AND `+where, arg)
 	if err != nil {
 		return err
 	}
@@ -267,8 +268,15 @@ func (s *Service) SetActive(ctx context.Context, by core.Actor, kind, id string,
 	if n, _ := res.RowsAffected(); n == 0 {
 		return httpx.NotFound{Msg: "مو موجود أو هو أصلاً بهالحالة"}
 	}
-	if err := noFines(ctx, tx); err != nil {
-		return err
+	// الإطفاء ما يضيف غرامة — يعبر دايماً
+	scope := "c.id::text = $1"
+	if kind == "article" {
+		scope = "a.no::text = $1"
+	}
+	if active {
+		if err := noFines(ctx, tx, scope, id); err != nil {
+			return err
+		}
 	}
 	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: ActManage, TargetType: "regulation_" + kind, TargetID: id, Changes: map[string]any{"active": active}, Reason: reason})); err != nil {
 		return err
