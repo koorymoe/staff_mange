@@ -51,7 +51,10 @@ func (s *snapshot) checks(ctx context.Context, salaries bool) (map[string]any, e
 		scalar["salaries_total"] = `SELECT COALESCE(sum(round(salary::numeric)), 0) FROM "Employee" WHERE status::text = 'ACTIVE' AND "suspendedAt" IS NULL AND salary > 0`
 	}
 	grouped := map[string]string{
+		// (ل) 12-07 بروفة النقل: PARTIAL (يوم شغل انقفل والحجز ما خلص) يدخل الجديد «بالشغل» (العقد ٦.٤٠أ)
+		// فينعد ويا IN_PROGRESS — الجديد ما بيه حالة مقابله، وبلاها المطابقة تطلع ❌ والبيانات مطابقة.
 		"bookings_open_by_status": `SELECT CASE WHEN b.status::text = 'PENDING' AND b."waitingSince" IS NOT NULL THEN 'WAITING'
+				WHEN b.status::text = 'PARTIAL' THEN 'IN_PROGRESS'
 				WHEN b.status::text = 'COMPLETED' THEN 'COMPLETED_UNAUDITED' ELSE b.status::text END AS k, count(*)
 			FROM "Booking" b WHERE ` + bookingLive("b") + ` GROUP BY 1`,
 		"projects_by_stage": `SELECT ` + stageNum + ` AS k, count(*) FROM "Project" p WHERE ` + projectLive("p") + ` GROUP BY 1`,

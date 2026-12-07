@@ -5,8 +5,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
+	"fmt"
 	"io"
 	"os"
+	"runtime/debug"
 	"strings"
 	"testing"
 
@@ -222,5 +224,144 @@ func TestRehearsalExportFixes_Live(t *testing.T) {
 	}
 	if (nCfg == 0 && fe.Rows != 0) || (nCfg > 0 && fe.Rows != 1) {
 		t.Errorf("06: %d صف والإعدادات %d", fe.Rows, nCfg)
+	}
+}
+
+// (ل) 12-07 بروفة النقل: git_commit ما يطلع «unknown» إذا أكو مصدر، والشجرة المعدلة تنكتب -dirty.
+func TestCommitFrom(t *testing.T) {
+	env := func(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
+	rev := []debug.BuildSetting{{Key: "vcs.revision", Value: "abc123"}}
+	dirty := append(rev, debug.BuildSetting{Key: "vcs.modified", Value: "true"})
+	cases := []struct {
+		stamped string
+		set     []debug.BuildSetting
+		env     map[string]string
+		want    string
+	}{
+		{"", nil, nil, "unknown"},
+		{"", nil, map[string]string{"RENDER_GIT_COMMIT": "r1"}, "r1"},
+		{"", nil, map[string]string{"GIT_COMMIT": " g1 ", "RENDER_GIT_COMMIT": "r1"}, "g1"},
+		{"", rev, map[string]string{"GIT_COMMIT": "g1"}, "abc123"},
+		{"", dirty, nil, "abc123-dirty"},
+		{"stamp9", dirty, map[string]string{"GIT_COMMIT": "g1"}, "stamp9"},
+	}
+	for _, c := range cases {
+		if got := commitFrom(c.stamped, c.set, env(c.env)); got != c.want {
+			t.Errorf("commitFrom(%q, %v, %v) = %q، المطلوب %q", c.stamped, c.set, c.env, got, c.want)
+		}
+	}
+}
+
+// كلمات الجهة لازم مكتوبة بالشكل الموحد (بلا «ال» وبلا أ/إ/آ/ى وبلا ه بالآخر) وإلا ما تطابق أبد.
+func TestOrgWordsNormalised(t *testing.T) {
+	seen := map[string]bool{}
+	for _, w := range orgWords {
+		if strings.HasPrefix(w, "ال") || strings.ContainsAny(w, "أإآى '") || strings.HasSuffix(w, "ه") || seen[w] {
+			t.Errorf("كلمة الجهة %q مو موحدة أو مكررة", w)
+		}
+		seen[w] = true
+	}
+}
+
+// (ل) 12-07 بروفة النقل ٢: WAITING وPARTIAL يطلعون live بحالتهم الحقيقية ويا أدلتهم، المطابقة
+// تحسب PARTIAL ويا IN_PROGRESS، والزبون الجهة ينقترح org (وcontact_name فاضي).
+func TestRehearsal2Export_Live(t *testing.T) {
+	db := liveDB(t)
+	clean := func() {
+		db.MustExec(`DELETE FROM "WorkReport" WHERE id LIKE 'mxr2-%'`)
+		db.MustExec(`DELETE FROM "Booking" WHERE id LIKE 'mxr2-%'`)
+		db.MustExec(`DELETE FROM "Customer" WHERE id LIKE 'mxr2-%'`)
+		db.MustExec(`DELETE FROM "Employee" WHERE id LIKE 'mxr2-%'`)
+	}
+	clean()
+	t.Cleanup(clean)
+	e := &Exporter{DB: db}
+	open := func() map[string]int64 {
+		t.Helper()
+		m, err := e.Preview(context.Background(), Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]int64{}
+		for k, v := range m.Checks["bookings_open_by_status"].(map[string]any) {
+			n, _ := v.(interface{ Int64() (int64, error) }).Int64()
+			out[k] = n
+		}
+		return out
+	}
+	before := open()
+	names := map[string]string{
+		"c1": "مطعم الضيافة",
+		"c2": "شركه النور للتجارة العامة", // رباعي بس جهة، وه بدل ة
+		"c3": "الصيدلية المركزية",
+		"c4": "جامع حسن علي محمد", // جامع = اسم شخص هنا
+		"c5": "سيف علي",           // مو رباعي وماكو كلمة جهة — يبقى فاضي (المستورد يقرر)
+		"c6": "مستشفى الأمل",      // ى بالآخر
+	}
+	i := 0
+	for k, n := range names {
+		i++
+		db.MustExec(`INSERT INTO "Customer"(id, name, phone) VALUES ($1, $2, $3)`, "mxr2-"+k, n, fmt.Sprintf("0780222%04d", i))
+	}
+	db.MustExec(`INSERT INTO "Employee"(id, name, username, status) VALUES ('mxr2-e', 'ليدر تجربة', 'mxr2_e', 'ACTIVE')`)
+	db.MustExec(`INSERT INTO "Booking"(id, code, "customerId", status, "waitingSince") VALUES ('mxr2-bw', 'MXR2W', 'mxr2-c1', 'WAITING', '2026-12-01 09:00:00')`)
+	db.MustExec(`INSERT INTO "Booking"(id, code, "customerId", status, "startedAt", "partialCount") VALUES ('mxr2-bp', 'MXR2P', 'mxr2-c2', 'PARTIAL', '2026-12-02 06:00:00', 1)`)
+	db.MustExec(`INSERT INTO "WorkReport"(id, "bookingId", "employeeId", "workStatus", "stopReason") VALUES ('mxr2-wr', 'mxr2-bp', 'mxr2-e', 'STOPPED', 'باقي يوم شغل')`)
+
+	after := open()
+	if _, ok := after["PARTIAL"]; ok {
+		t.Errorf("PARTIAL لازم ينعد ويا IN_PROGRESS: %v", after)
+	}
+	if d := after["IN_PROGRESS"] - before["IN_PROGRESS"]; d != 1 {
+		t.Errorf("IN_PROGRESS زاد %d (المطلوب 1)", d)
+	}
+	if d := after["WAITING"] - before["WAITING"]; d != 1 {
+		t.Errorf("WAITING زاد %d (المطلوب 1)", d)
+	}
+
+	read := func(name string) map[string]map[string]string {
+		t.Helper()
+		var buf bytes.Buffer
+		if _, err := e.WriteCSV(context.Background(), &buf, name, Options{}); err != nil {
+			t.Fatal(err)
+		}
+		all, err := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(buf.Bytes(), bom))).ReadAll()
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]map[string]string{}
+		for _, r := range all[1:] {
+			m := map[string]string{}
+			for j, h := range all[0] {
+				m[h] = r[j]
+			}
+			out[r[0]] = m
+		}
+		return out
+	}
+	b := read("40_bookings.csv")
+	if w := b["mxr2-bw"]; w["scope"] != "live" || w["status_old"] != "WAITING" || w["waiting_since"] != "2026-12-01T12:00:00+03:00" {
+		t.Errorf("حجز الانتظار: %v %v %v", w["scope"], w["status_old"], w["waiting_since"])
+	}
+	if p := b["mxr2-bp"]; p["scope"] != "live" || p["status_old"] != "PARTIAL" || p["started_at"] == "" {
+		t.Errorf("حجز الإنجاز الجزئي: %v %v %v", p["scope"], p["status_old"], p["started_at"])
+	}
+	if r := read("43_booking_reports.csv")["mxr2-wr"]; r["scope"] != "live" || r["work_status"] != "STOPPED" || r["stop_reason"] != "باقي يوم شغل" {
+		t.Errorf("تقرير الإنجاز الجزئي: %v", r)
+	}
+
+	c := read("15_customers.csv")
+	want := map[string]bool{"c1": true, "c2": true, "c3": true, "c4": false, "c5": false, "c6": true}
+	for k, org := range want {
+		r := c["mxr2-"+k]
+		if org && r["kind"] != "org" {
+			t.Errorf("%s «%s» لازم org: kind=%q", k, names[k], r["kind"])
+		}
+		if !org && r["kind"] != "" {
+			t.Errorf("%s «%s» مو جهة: kind=%q", k, names[k], r["kind"])
+		}
+		if r["contact_name"] != "" { // القديم ما بيه مسؤول — ما نخترع اسم
+			t.Errorf("%s: contact_name لازم فاضي: %q", k, r["contact_name"])
+		}
 	}
 }

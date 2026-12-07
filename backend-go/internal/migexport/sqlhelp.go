@@ -42,6 +42,31 @@ func scope(live string) string {
 	return fmt.Sprintf(`CASE WHEN %s THEN 'live' ELSE 'history' END`, live)
 }
 
+// orgWords كلمات تدل إن الزبون جهة مو شخص (العقد ٦ ملف 15، 12-07 بروفة النقل):
+// القديم ما بيه نوع للزبون، والجديد يرفض اسم الشخص اللي مو رباعي — فـ«مطعم
+// الضيافة» چان ينرفض E_NAME_4 ويسحب وياه حجوزاته. الكلمة تنقارن بعد شيل «ال»
+// وتوحيد أ/إ/آ←ا وى←ي وه←ة بالآخر (فـ«كافيه» تنكتب «كافية»). ⚠️ كلمات تصير اسم شخص ما تنحط هنا
+// (جامع، روضة، نادي، فرع…): الاقتراح لازم ما يغلط على الأشخاص.
+var orgWords = []string{
+	"شركة", "شركات", "مؤسسة", "مجموعة", "وكالة", "مكتب", "مكتبة", "مركز", "مجمع",
+	"مدرسة", "ثانوية", "اعدادية", "متوسطة", "ابتدائية", "جامعة", "كلية", "معهد", "اكاديمية",
+	"مطعم", "مطاعم", "كافية", "مقهي", "فندق", "صيدلية", "مختبر", "مختبرات", "مستشفي", "مستوصف", "عيادة",
+	"معرض", "محل", "محلات", "اسواق", "سوق", "ماركت", "سوبرماركت", "هايبرماركت", "مول", "مخبز", "افران",
+	"معمل", "مصنع", "مصرف", "بنك", "وزارة", "مديرية", "دائرة", "منظمة", "جمعية", "نقابة", "سفارة", "قنصلية",
+	"مسجد", "حسينية", "كنيسة", "قاعة", "عمارة", "بناية", "مخزن", "مستودع", "ورشة", "كراج", "مولدة", "مزرعة",
+	"صالون", "استوديو", "محطة",
+}
+
+// orgName شرط SQL: الاسم بيه كلمة من orgWords.
+func orgName(x string) string {
+	q := make([]string, len(orgWords))
+	for i, w := range orgWords {
+		q[i] = "'" + w + "'" // ثابتة بالكود — مو مدخلات
+	}
+	return fmt.Sprintf(`EXISTS (SELECT 1 FROM regexp_split_to_table(btrim(COALESCE(%s, '')), '\s+') w
+		WHERE regexp_replace(regexp_replace(translate(w, 'أإآى', 'اااي'), '^ال', ''), 'ه$', 'ة') IN (%s))`, x, strings.Join(q, ", "))
+}
+
 // ── شروط «الحي» (القسم ٦) ──
 
 func creditLive(c string) string {
@@ -52,8 +77,8 @@ func projectLive(p string) string {
 	return fmt.Sprintf(`(%s.stage NOT IN ('✅ مكتمل', '❌ مرفوض'))`, p)
 }
 
-// bookingLive ملف 40. ⚠️ القديم بي حالتين ما ذكرهن العقد: WAITING (بانتظار
-// الزبون) وPARTIAL (انجز جزء) — الاثنين شغل مفتوح فيحسبن live (بالتقرير).
+// bookingLive ملف 40. WAITING (بانتظار الزبون) وPARTIAL (انجز جزء) شغل مفتوح فيحسبن
+// live، وstatus_old يطلع بحالتهن الحقيقية — العقد ٦.٤٠أ يگول شلون يدخلن (12-07).
 func bookingLive(b string) string {
 	return strings.NewReplacer("B.", b+".").Replace(`(B."archivedAt" IS NULL AND B."cancelledAt" IS NULL AND B."settledLegacyAt" IS NULL AND (
 		B.status::text IN ('PENDING', 'WAITING', 'CONFIRMED', 'IN_PROGRESS', 'PARTIAL')

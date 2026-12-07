@@ -215,7 +215,9 @@ var specs = []fileSpec{
 
 	{Num: 15, Entity: "customers", Title: "🙋 الزبائن",
 		Cols: cols(`old_id customer_code:int kind name contact_name phone phone2 location location_url lat:num lng:num position vip:bool vip_title vip_note false_claim_count:int created_at:ts`),
-		SQL: `SELECT c.id, c."customerCode", NULL, c.name, NULL, c.phone, NULL, ` + nz(`c.location`) + `, ` + nz(`c."locationUrl"`) + `,
+		// (ل) 12-07 بروفة النقل: kind=org مقترح إذا الاسم بيه كلمة جهة (orgWords). contact_name يبقى فاضي
+		// (القديم ما بيه مسؤول — ما نخترع): المستورد يكتب «المسؤول» ويا تنبيه W_ORG_NO_CONTACT (العقد ملف 15).
+		SQL: `SELECT c.id, c."customerCode", CASE WHEN ` + orgName(`c.name`) + ` THEN 'org' END, c.name, NULL, c.phone, NULL, ` + nz(`c.location`) + `, ` + nz(`c."locationUrl"`) + `,
 			COALESCE(c.lat, c."mapLatitude"), COALESCE(c.lng, c."mapLongitude"), ` + nz(`c.position`) + `,
 			v.id IS NOT NULL, ` + nz(`v."customerPosition"`) + `, NULLIF(concat_ws(' — ', ` + nz(`v."requestSummary"`) + `, ` + nz(`v.note`) + `), ''),
 			c."falseClaimCount", c."createdAt"

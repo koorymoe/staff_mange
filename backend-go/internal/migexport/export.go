@@ -447,16 +447,43 @@ func (s *snapshot) writeFilesIndex(ctx context.Context, e *Exporter, sink binary
 
 // ── manifest ──
 
+// buildCommit ينطبع وقت البناء إذا البايناري مبني بلا VCS (نسخ المختبر):
+//
+//	go build -ldflags "-X staffmange-api/internal/migexport.buildCommit=$(git rev-parse HEAD)" ./cmd/api
+var buildCommit string
+
 func gitCommit() string {
+	var settings []debug.BuildSetting
 	if bi, ok := debug.ReadBuildInfo(); ok {
-		for _, s := range bi.Settings {
-			if s.Key == "vcs.revision" && s.Value != "" {
-				return s.Value
-			}
+		settings = bi.Settings
+	}
+	return commitFrom(buildCommit, settings, os.Getenv)
+}
+
+// commitFrom (ل) 12-07 بروفة النقل: manifest.source.git_commit طلع «unknown» لبايناري
+// المختبر. الترتيب: المطبوع بالبناء ← vcs.revision (و«-dirty» إذا الشجرة بيها
+// تعديل ما انحفظ — حتى ما ندّعي commit مو هو) ← GIT_COMMIT ← RENDER_GIT_COMMIT.
+func commitFrom(stamped string, settings []debug.BuildSetting, getenv func(string) string) string {
+	if v := strings.TrimSpace(stamped); v != "" {
+		return v
+	}
+	rev, dirty := "", false
+	for _, s := range settings {
+		switch s.Key {
+		case "vcs.revision":
+			rev = s.Value
+		case "vcs.modified":
+			dirty = s.Value == "true"
 		}
 	}
+	if rev != "" {
+		if dirty {
+			return rev + "-dirty"
+		}
+		return rev
+	}
 	for _, k := range []string{"GIT_COMMIT", "RENDER_GIT_COMMIT"} {
-		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+		if v := strings.TrimSpace(getenv(k)); v != "" {
 			return v
 		}
 	}
