@@ -153,6 +153,7 @@ const (
 
 // holdRuns مراجعة الهجوم C51: يمسك كشوف الشهر from وبعده FOR SHARE — يستنى أي اعتماد شغال،
 // فـlastLocked بعده يشوف القفل الجديد (چان يقرا «مو مقفول» والاعتماد بالنص فيبقى الكشف المقفول بالرقم القديم).
+// ترتيب الأقفال بكل الرواتب: payroll_runs أول قفل بالمعاملة، وبعده الحساب/السلفة/الإضافة.
 func holdRuns(ctx context.Context, tx *sql.Tx, from time.Time) error {
 	_, err := tx.ExecContext(ctx, `SELECT 1 FROM payroll_runs WHERE month >= $1 FOR SHARE`, from)
 	return err
@@ -260,10 +261,11 @@ func (s *Service) SetSalary(ctx context.Context, by core.Actor, account string, 
 		return err
 	}
 	return s.tx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE`, account); err != nil {
+		// ترتيب الأقفال (C51 جولة ٣): الكشوف أول وبعدين الحساب — مثل الاعتماد (الكشف ثم إشعار الحساب)، وإلا deadlock
+		if err := holdRuns(ctx, tx, from); err != nil {
 			return err
 		}
-		if err := holdRuns(ctx, tx, from); err != nil {
+		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM accounts WHERE id = $1 FOR UPDATE`, account); err != nil {
 			return err
 		}
 		locked, err := lastLocked(ctx, tx)

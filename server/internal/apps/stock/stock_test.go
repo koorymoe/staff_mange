@@ -63,8 +63,22 @@ func TestStock(t *testing.T) {
 	cable := e.Must(O, 201, "POST", "/api/v1/stock/products", map[string]any{"code": "cable-2m", "nameAr": "كيبل ٢ متر", "unitLabel": "متر"})["id"].(string)
 	e.Expect(O, 400, "POST", "/api/v1/stock/products", map[string]any{"code": "GT06", "nameAr": "مكرر"}, "رمز مكرر")
 	e.Expect(s1Tok, 404, "POST", "/api/v1/stock/products", map[string]any{"code": "zz", "nameAr": "جهاز"}, "المخزن ما يدير الكتالوج بلا صلاحية")
-	if c := e.Must(nobodyTok, 200, "GET", "/api/v1/stock/catalog", nil)["list"].([]any); len(c) != 2 || c[0].(map[string]any)["total"].(float64) != 0 {
-		t.Errorf("الكتالوج لكل موظف وبلا رصيد: %v", c)
+	// مراجعة الهجوم L1: الكتالوج بلا رصيد — الحد والمجموع null مو صفر وهمي
+	if c := e.Must(nobodyTok, 200, "GET", "/api/v1/stock/catalog", nil)["list"].([]any); len(c) != 2 {
+		t.Errorf("الكتالوج لكل موظف: %v", c)
+	} else {
+		for _, x := range c {
+			p := x.(map[string]any)
+			if p["total"] != nil || p["minQty"] != nil || p["belowMin"] != nil {
+				t.Errorf("TestFix_L1_CatalogNull: %v", p)
+			}
+		}
+	}
+	// مراجعة الهجوم L28: % و _ بالبحث حرفية
+	for q, want := range map[string]int{"%25": 0, "GT_6": 0, "gt06": 1, "_": 0} {
+		if c := e.Must(nobodyTok, 200, "GET", "/api/v1/stock/catalog?q="+q, nil)["list"].([]any); len(c) != want {
+			t.Errorf("TestFix_L28_StockSearch %q: %d", q, len(c))
+		}
 	}
 	e.Expect(nobodyTok, 404, "GET", "/api/v1/stock/products", nil, "الرصيد بصلاحية")
 

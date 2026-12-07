@@ -9,10 +9,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 	"time"
-	"unicode"
 	"unicode/utf8"
 
 	"alamani/internal/apps/audit"
@@ -238,50 +236,11 @@ func noFines(ctx context.Context, tx *sql.Tx) error {
 		if err := rows.Scan(&title, &content); err != nil {
 			return err
 		}
-		if FineText(title, content) {
-			return uerr{Msg: "ماكو غرامات فلوس (قرار دازاي) — النص يفرض غرامة أو خصم فلوس؛ فقرة الغرامات تبقى مطفية لحد قراره"}
+		if why := FineReason(title, content); why != "" {
+			return uerr{Msg: "ماكو غرامات فلوس (قرار دازاي) — الفقرة «" + title + "» بيها " + why + "؛ فقرة الغرامات تبقى مطفية لحد قراره"}
 		}
 	}
 	return rows.Err()
-}
-
-// fineWords صيغ «عقوبة بالفلوس»: فرض غرامة، تغريم، جزاء/عقوبة مالية، خصم أو استقطاع من الراتب/الأجر/المستحقات.
-// كل كلمة بحدها (يسبقها و/ف/ب/ل وال بس) — «التراتب» و«مراتب» مو «راتب».
-var fineWords = regexp.MustCompile(w(`فرض|يفرض|تفرض|نفرض|تستوفي|يستوفي|يدفع|تدفع|يلزم|تلزم|يتحمل|تترتب|يترتب|يعاقب|تطبق|يطبق`) + `[^.؛]{0,80}غرام` +
-	`|غرام[^.؛]{0,80}` + w(`دينار|تخصم|يخصم|تستقطع|يستقطع|راتب|رواتب|اجر|اجور|مستحقات`) +
-	`|` + w(`تغريم|يغرم|تغرم|نغرم|يغرّم`) +
-	`|` + w(`جزاء|جزاءات|عقوبه|عقوبات|غرامه|غرامات`) + `\s+(?:ال)?(?:مالي|نقدي)` +
-	`|` + w(`خصم|يخصم|تخصم|نخصم|استقطاع|يستقطع|تستقطع|اقتطاع|يقتطع|تقتطع`) + `[^.؛]{0,60}` + w(`راتب|رواتب|اجر|اجور|مستحقات|مكافا`))
-
-// w كلمة من القائمة بحدها: أول النص أو بعد حرف مو حرف عربي/لاتيني، ويا سوابق «و ف ب ل ك» و«ال».
-func w(list string) string {
-	return `(?:^|[^\p{L}])(?:[وفبلك])?(?:ال|لل)?(?:` + list + `)`
-}
-
-// FineText النص (عنوان + محتوى) يفرض عقوبة فلوس؟ العنوان بيه «غرام» بأي صيغة = مرفوض.
-func FineText(title, content string) bool {
-	t, c := normAr(title), normAr(content)
-	return strings.Contains(t, "غرام") || fineWords.MatchString(t) || fineWords.MatchString(c)
-}
-
-// normAr يشيل التشكيل والمد والحروف المخفية ويوحّد الألف والتاء المربوطة والياء — حتى الصياغة ما تعبر الفحص.
-func normAr(s string) string {
-	s = httpx.CleanName(s)
-	var b strings.Builder
-	for _, r := range s {
-		switch {
-		case unicode.Is(unicode.Mn, r) || r == '\u0640': // تشكيل ومد
-			continue
-		case r == 'أ' || r == 'إ' || r == 'آ' || r == 'ٱ':
-			r = 'ا'
-		case r == 'ة':
-			r = 'ه'
-		case r == 'ى':
-			r = 'ي'
-		}
-		b.WriteRune(r)
-	}
-	return b.String()
 }
 
 // SetActive ٢.٢ إطفاء/تشغيل فقرة أو مادة كاملة (مثل المادة السادسة المسودة) — بسبب.

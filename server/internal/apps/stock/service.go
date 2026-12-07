@@ -213,12 +213,12 @@ type Product struct {
 	Specs        *string            `json:"specs"`
 	ImageID      *string            `json:"imageId"`
 	DefaultPrice int64              `json:"defaultPrice"`
-	MinQty       float64            `json:"minQty"`
+	MinQty       *float64           `json:"minQty"` // null بالكتالوج (مو للمخزن) — مو صفر وهمي (L1)
 	Active       bool               `json:"active"`
 	Reason       *string            `json:"reason,omitempty"`
-	Total        float64            `json:"total"`
+	Total        *float64           `json:"total"`
 	ByLocation   map[string]float64 `json:"byLocation,omitempty"` // رقم الموقع ← الرصيد
-	BelowMin     bool               `json:"belowMin"`
+	BelowMin     *bool              `json:"belowMin"`
 }
 
 // Catalog (لعروض الأسعار) المنتجات الفعالة بلا رصيد.
@@ -237,7 +237,7 @@ func (s *Service) products(ctx context.Context, all bool, q string, balances boo
 		where = append(where, "p.active")
 	}
 	if q = strings.TrimSpace(q); q != "" {
-		args = append(args, "%"+strings.ToLower(q)+"%")
+		args = append(args, "%"+httpx.LikeEscape(strings.ToLower(q))+"%") // L28: % و _ حرفية
 		where = append(where, fmt.Sprintf("(lower(p.name_ar) LIKE $%d OR lower(p.code) LIKE $%d OR lower(COALESCE(p.model,'')) LIKE $%d)", len(args), len(args), len(args)))
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT p.id, p.code, p.name_ar, p.model, p.unit_label, p.category_id, c.name_ar, p.specs, p.image_id, p.default_price, p.min_qty, p.active, p.reason,
@@ -250,13 +250,15 @@ func (s *Service) products(ctx context.Context, all bool, q string, balances boo
 	idx := map[string]int{}
 	for rows.Next() {
 		var p Product
-		if err := rows.Scan(&p.ID, &p.Code, &p.NameAr, &p.Model, &p.UnitLabel, &p.CategoryID, &p.Category, &p.Specs, &p.ImageID, &p.DefaultPrice, &p.MinQty, &p.Active, &p.Reason, &p.Total); err != nil {
+		var minQty, total float64
+		if err := rows.Scan(&p.ID, &p.Code, &p.NameAr, &p.Model, &p.UnitLabel, &p.CategoryID, &p.Category, &p.Specs, &p.ImageID, &p.DefaultPrice, &minQty, &p.Active, &p.Reason, &total); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		p.BelowMin = p.MinQty > 0 && p.Total < p.MinQty
-		if !balances {
-			p.Total, p.BelowMin, p.MinQty = 0, false, 0
+		// مراجعة الهجوم L1: الكتالوج (بلا رصيد) يرجع الحد والمجموع null — مو صفر يبين كأنه رقم حقيقي
+		if balances {
+			below := minQty > 0 && total < minQty
+			p.MinQty, p.Total, p.BelowMin = &minQty, &total, &below
 		}
 		idx[p.ID] = len(out)
 		out = append(out, p)

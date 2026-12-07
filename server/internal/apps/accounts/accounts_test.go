@@ -472,3 +472,60 @@ func TestContact(t *testing.T) {
 		t.Errorf("السجل: %d (لازم 3)", n)
 	}
 }
+
+// مراجعة الهجوم L4: الاسم الظاهر بلا حروف اتجاه (RLO…) وصفرية العرض — بالفتح وبالتعديل.
+func TestFix_L4_DisplayNameClean(t *testing.T) {
+	e := setup(t)
+	owner := e.login("owner", "Boss-pass-12345")
+	code, out := e.do("POST", "/api/v1/accounts", owner, map[string]string{"username": "sara", "displayName": "سارة\u202e علي\u200b", "password": "Secret-pass-12"})
+	if code != 201 || out["displayName"] != "سارة علي" {
+		t.Fatalf("TestFix_L4_Create: %d %q", code, out["displayName"])
+	}
+	id := out["id"].(string)
+	if code, out := e.do("PUT", "/api/v1/accounts/"+id+"/contact", owner, map[string]string{"displayName": "سارة\u2066 حسن\ufeff"}); code != 200 || out["displayName"] != "سارة حسن" {
+		t.Errorf("TestFix_L4_Edit: %d %q", code, out["displayName"])
+	}
+	if code, _ := e.do("POST", "/api/v1/accounts", owner, map[string]string{"username": "ghost", "displayName": "\u200b\u202e\u200b", "password": "Secret-pass-12"}); code != 400 {
+		t.Errorf("TestFix_L4_InvisibleOnly: %d", code)
+	}
+	var stored string
+	e.svc.DB.QueryRow(`SELECT display_name FROM accounts WHERE id = $1`, id).Scan(&stored)
+	if strings.ContainsAny(stored, "\u202e\u200b\u2066\ufeff") {
+		t.Errorf("TestFix_L4_Stored: %q", stored)
+	}
+}
+
+// مراجعة الهجوم L18: كذا سيرفر يشتغلون سوا على قاعدة جديدة — واحد يفتح المالك والباقي بلا خطأ.
+func TestFix_L18_ConcurrentEnsureOwner(t *testing.T) {
+	conn := dbtest.Open(t)
+	svc := accounts.New(conn)
+	const n = 5
+	var wg sync.WaitGroup
+	made := make([]bool, n)
+	errs := make([]error, n)
+	start := make(chan struct{})
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			<-start
+			made[i], errs[i] = svc.EnsureOwner(context.Background(), "owner", "المالك", "Boss-pass-12345")
+		}(i)
+	}
+	close(start)
+	wg.Wait()
+	k := 0
+	for i := 0; i < n; i++ {
+		if errs[i] != nil {
+			t.Errorf("TestFix_L18 سيرفر %d طاح: %v", i, errs[i])
+		}
+		if made[i] {
+			k++
+		}
+	}
+	var owners int
+	conn.QueryRow(`SELECT count(*) FROM accounts WHERE is_owner`).Scan(&owners)
+	if k != 1 || owners != 1 {
+		t.Errorf("TestFix_L18: فتحوا %d، المالكين %d", k, owners)
+	}
+}

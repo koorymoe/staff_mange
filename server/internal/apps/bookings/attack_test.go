@@ -413,3 +413,15 @@ func TestFix_L34_HugeOrFractionalAccuracy(t *testing.T) {
 		t.Errorf("TestFix_L34_FractionalAccuracy: %v", r)
 	}
 }
+
+// مراجعة الهجوم L28: بحث الحجوزات — % و _ حرفية (چان ?q=% يرجع الكل).
+func TestFix_L28_BookingsSearchLiteral(t *testing.T) {
+	a := attackSetup(t)
+	a.book()
+	a.book()
+	for q, want := range map[string]int{"%25": 0, "_": 0, "%D8%A3%D8%AD%D9%85%D8%AF": 2} { // «أحمد» = اسم الزبون
+		if l := a.e.Must(a.omarTok, 200, "GET", "/api/v1/bookings?q="+q, nil)["list"].([]any); len(l) != want {
+			t.Errorf("TestFix_L28_BookingsSearch %q: %d (المتوقع %d)", q, len(l), want)
+		}
+	}
+}

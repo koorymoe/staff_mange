@@ -297,7 +297,7 @@ type NewStaff struct {
 
 func (n *NewStaff) validate() error {
 	n.Username = normUsername(n.Username)
-	n.DisplayName = strings.Join(strings.Fields(n.DisplayName), " ")
+	n.DisplayName = httpx.CleanName(n.DisplayName) // L4: بلا حروف اتجاه وصفرية العرض
 	n.Email = strings.ToLower(strings.TrimSpace(n.Email))
 	if !usernameRe.MatchString(n.Username) {
 		return UserError{Msg: "اسم المستخدم: 3–40 حرف إنكليزي صغير أو رقم أو _ أو ."}
@@ -434,7 +434,7 @@ func normEmail(e string) string { return strings.ToLower(strings.TrimSpace(e)) }
 
 // EditContact الإدارة تعدّل اسم الموظف الظاهر وهاتفه وإيميله (القديم: «الإدارة تكتبه من إدارة الموظفين»). مو نفسه ولا المالك.
 func (s *Service) EditContact(ctx context.Context, by core.Actor, id string, c Contact, ip string) (Account, error) {
-	c.DisplayName = strings.Join(strings.Fields(c.DisplayName), " ")
+	c.DisplayName = httpx.CleanName(c.DisplayName) // L4
 	c.Email = normEmail(c.Email)
 	if l := utf8.RuneCountInString(c.DisplayName); l < 2 || l > 80 {
 		return Account{}, UserError{Msg: "الاسم الظاهر: من 2 إلى 80 حرف"}
@@ -601,6 +601,13 @@ func (s *Service) EnsureOwner(ctx context.Context, username, displayName, passwo
 		return false, err
 	}
 	defer tx.Rollback()
+	// مراجعة الهجوم L18: أكثر من سيرفر يشتغل سوا أول مرة — واحد يفتح المالك والباقي يستنون ويشوفونه (مو «اسم المستخدم مستعمل»)
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('bootstrap_owner'))`); err != nil {
+		return false, err
+	}
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM accounts WHERE is_owner)`).Scan(&exists); err != nil || exists {
+		return false, err
+	}
 	var id string
 	if err := tx.QueryRowContext(ctx, `INSERT INTO accounts (kind, username, display_name, password_hash, is_owner)
 		VALUES ('staff', $1, $2, $3, true) RETURNING id`, n.Username, n.DisplayName, string(hash)).Scan(&id); err != nil {

@@ -1401,7 +1401,7 @@ func (s *Service) List(ctx context.Context, f Filter) ([]Booking, error) {
 		where = append(where, fmt.Sprintf("b.status = $%d", len(args)))
 	}
 	if q := strings.TrimSpace(f.Q); q != "" {
-		args = append(args, "%"+strings.ToLower(q)+"%", customers.NormalizePhone(q))
+		args = append(args, "%"+httpx.LikeEscape(strings.ToLower(q))+"%", customers.NormalizePhone(q)) // L28: % و _ حرفية
 		where = append(where, fmt.Sprintf("(lower(b.code) LIKE $%d OR lower(c.name) LIKE $%d OR c.phone = $%d OR lower(c.code) LIKE $%d)", len(args)-1, len(args)-1, len(args), len(args)-1))
 	}
 	args = append(args, max(f.Offset, 0))

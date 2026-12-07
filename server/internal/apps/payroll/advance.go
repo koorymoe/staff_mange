@@ -159,7 +159,12 @@ type Decision struct {
 
 // DecideAdvance (٧.٤) المالك يوافق (ويقدر يعدّل الأقساط) أو يرفض بسبب. الأقساط تبدي من أول شهر كشفه مو مقفول.
 func (s *Service) DecideAdvance(ctx context.Context, by core.Actor, id string, d Decision) error {
+	start := s.thisMonth()
 	return s.tx(ctx, func(tx *sql.Tx) error {
+		// الكشوف أول وبعدين السلفة — نفس ترتيب الأقفال بكل الرواتب (C51)
+		if err := holdRuns(ctx, tx, start); err != nil {
+			return err
+		}
 		var account string
 		var amount int64
 		var n int
@@ -191,10 +196,6 @@ func (s *Service) DecideAdvance(ctx context.Context, by core.Actor, id string, d
 				return uerr{Msg: fmt.Sprintf("الأقساط من 1 لـ%d", MaxInstallments)}
 			}
 			n = d.Installments
-		}
-		start := s.thisMonth()
-		if err := holdRuns(ctx, tx, start); err != nil { // C51: ما يعبر اعتماد شغال
-			return err
 		}
 		locked, err := lastLocked(ctx, tx)
 		if err != nil {
