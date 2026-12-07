@@ -80,6 +80,7 @@ import { Employment } from './admin/Employment'
 import { Repairs } from './admin/Repairs'
 import { Audit } from './admin/Audit'
 import { ITAssets, MyDevices } from './admin/ITAssets'
+import { LegacyImport } from './admin/LegacyImport'
 import Announcements from './admin/Announcements'
 import Media from './admin/Media'
 import { MyRegulations, RegulationsAdmin } from './pages/Regulations'
@@ -191,6 +192,7 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/eval-results': EvalResults,
   '/admin/eval-weights': EvalWeights,
   '/admin/system-map': SystemMap,
+  '/admin/legacy-import': LegacyImport,
   '/me/remote': MyRemote,
   '/me/approvals': Approvals,
 }

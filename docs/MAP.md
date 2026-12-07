@@ -33,6 +33,7 @@
 | [ideas](#ideas) | عندي فكرة: الموظف يقترح تحسين لشغله، ومسؤول وحدته يرد خلال 48 ساعة، واللي تنطبق شغل إضافي بتقييمه | `server/internal/apps/ideas/` | 1 | 2 | 2 |
 | [itassets](#itassets) | أجهزة تقنية المعلومات: الجرد ومنو ماسكه، وسجل العطل والتصليح، والموظف يبلّغ عن عطل بجهازه | `server/internal/apps/itassets/` | 2 | 2 | 2 |
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
+| [legacy](#legacy) | الاستيراد من النظام القديم: رفع ZIP «كل البيانات» أو CSV، فحص يگول «شنو راح ياخذ»، وتطبيق آمن يتكرر | `server/internal/apps/legacy/` | 4 | 1 | 1 |
 | [letters](#letters) | الكتب الرسمية: الموظف يقدّم كتاب لجهة بالإدارة، والإدارة توافق أو ترفض بسبب، والموافق عليه ينطبع | `server/internal/apps/letters/` | 1 | 2 | 2 |
 | [media](#media) | الإعلام: المشروع يتحوّل للتصوير من صفحته، والإعلام يحدد الموعد ويصوّر وينشر ويا الرابط | `server/internal/apps/media/` | 1 | 1 | 1 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
@@ -385,6 +386,18 @@
 |---|---|---|---|
 | الإجازات | `/admin/leaves` | `leaves.view` | `web/src/admin/Leaves.tsx` |
 | إعدادات الإجازات | `/admin/leave-settings` | `leaves.manage` | `web/src/admin/LeaveSettings.tsx` |
+
+## legacy
+- **المجلد:** `server/internal/apps/legacy/` — القواعد بـ`README.md`
+- **الجداول:** `legacy_batches` · `legacy_map` · `legacy_issues` · `legacy_records`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `legacy.import` | يستورد بيانات النظام القديم من ملفات CSV (فحص قبل التطبيق) ويشوف تقرير المطابقة والأرشيف | المالك بس | `GET /api/v1/legacy/batches`<br>`GET /api/v1/legacy/batches/{id}`<br>`GET /api/v1/legacy/batches/{id}/issues.csv`<br>`GET /api/v1/legacy/find`<br>`GET /api/v1/legacy/reconcile`<br>`GET /api/v1/legacy/records`<br>`GET /api/v1/legacy/spec`<br>`POST /api/v1/legacy/batches/{id}/apply`<br>`POST /api/v1/legacy/check` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| استيراد البيانات | `/admin/legacy-import` | `legacy.import` | `web/src/admin/LegacyImport.tsx` |
 
 ## letters
 - **المجلد:** `server/internal/apps/letters/` — القواعد بـ`README.md`
