@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { api } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
@@ -33,6 +34,11 @@ function Today() {
 export default function Home() {
   const s = useSession()
   const pages = pagesFor(s.can)
+  // «→ رجوع» من صفحة انفتحت برابط مباشر يوصل هنا على قسمها (/#g-money) — ننزل إله
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ block: 'start' })
+  }, [hash])
   return (
     <>
       <div className="page-head">
@@ -48,10 +54,10 @@ export default function Home() {
         const list = pages.filter((p) => p.section === sec.key).sort((a, b) => a.order - b.order)
         if (!list.length) return null
         return (
-          <section key={sec.key} className="tiles-section">
+          <section key={sec.key} id={'s-' + sec.key} className="tiles-section">
             <h2>{sec.label}</h2>
             {(sec.key === 'admin' ? adminGroups(list) : [{ key: sec.key, label: '', pages: list }]).map((g) => (
-              <div key={g.key}>
+              <div key={g.key} id={g.label ? 'g-' + g.key : undefined} className="tiles-group-wrap">
                 {g.label && <h3 className="tiles-group">{g.label}</h3>}
                 <div className="tiles">
                   {g.pages.map((p) => (

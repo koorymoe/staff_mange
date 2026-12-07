@@ -24,11 +24,12 @@ function ConfirmDialog({ message, danger, ok, done }: { message: string; danger?
   // مراجعة الهجوم L51: الخطر يبدي التركيز على «إلغاء» — Enter بالغلط ما يأكد
   return (
     <div className="overlay" onClick={() => done(false)}>
-      <div ref={ref} className="modal" role="alertdialog" aria-modal aria-label={message} tabIndex={-1} onKeyDown={onKey} onClick={(e) => e.stopPropagation()}>
-        <p style={{ margin: 0 }}>{message}</p>
-        <div className="actions">
-          <button className={'btn ' + (danger ? 'danger' : 'primary')} autoFocus={!danger} onClick={() => done(true)}>{ok ?? 'تأكيد'}</button>
-          <button className="btn" autoFocus={danger} onClick={() => done(false)}>إلغاء</button>
+      <div ref={ref} className="modal framed sm" role="alertdialog" aria-modal aria-label={message} tabIndex={-1} onKeyDown={onKey} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-body"><p className="mt-0 mb-0">{message}</p></div>
+        <div className="modal-foot">
+          {/* الخطر: زر التأكيد أحمر صلب (BTN_DANGER بالقديم) — و«إلغاء» ثانوي بعده */}
+          <button type="button" className={'btn ' + (danger ? 'danger-solid' : 'primary')} autoFocus={!danger} onClick={() => done(true)}>{ok ?? 'تأكيد'}</button>
+          <button type="button" className="btn" autoFocus={danger} onClick={() => done(false)}>إلغاء</button>
         </div>
       </div>
     </div>
@@ -47,15 +48,17 @@ function InputDialog({ title, label, min, check, done }: { title: string; label:
   const ok = v.trim().length >= min && !bad
   return (
     <div className="overlay" onClick={() => done(null)}>
-      <form ref={ref} className="modal" role="dialog" aria-modal aria-label={title} tabIndex={-1} onKeyDown={onKey} onClick={(e) => e.stopPropagation()}
+      <form ref={ref} className="modal framed sm" role="dialog" aria-modal aria-label={title} tabIndex={-1} onKeyDown={onKey} onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => { e.preventDefault(); if (ok) done(v.trim()) }}>
-        <h2>{title}</h2>
-        <label className="field"><span>{label}</span>
-          {check ? <input className="input" inputMode="decimal" dir="ltr" autoFocus value={v} onChange={(e) => setV(e.target.value)} />
-            : <textarea className="input" autoFocus value={v} onChange={(e) => setV(e.target.value)} />}
-        </label>
-        {bad ? <p className="hint" role="alert">{bad}</p> : min > 0 && v.trim().length < min && <p className="hint">{check ? 'اكتب رقم' : min + ' أحرف على الأقل'}</p>}
-        <div className="actions">
+        <div className="modal-head"><h2>{title}</h2><button type="button" className="modal-x" onClick={() => done(null)} aria-label="سد">×</button></div>
+        <div className="modal-body">
+          <label className="field"><span>{label}</span>
+            {check ? <input className="input" inputMode="decimal" dir="ltr" autoFocus value={v} onChange={(e) => setV(e.target.value)} />
+              : <textarea className="input" autoFocus value={v} onChange={(e) => setV(e.target.value)} />}
+          </label>
+          {bad ? <p className="hint" role="alert">{bad}</p> : min > 0 && v.trim().length < min && <p className="hint">{check ? 'اكتب رقم' : min + ' أحرف على الأقل'}</p>}
+        </div>
+        <div className="modal-foot">
           <button className="btn primary" disabled={!ok}>حفظ</button>
           <button type="button" className="btn" onClick={() => done(null)}>إلغاء</button>
         </div>

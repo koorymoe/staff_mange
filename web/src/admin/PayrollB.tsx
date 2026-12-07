@@ -16,7 +16,7 @@ type Fixed = { id: string; nameAr: string; amount: number; from: string; to: str
 
 const KIND: Record<string, string> = { earner: 'يدخّل فلوس', admin: 'إداري', booking_admin: 'إداري حجوزات' }
 const SHIFT: Record<string, string> = { morning: 'صباحي', evening: 'مسائي' }
-const pctBar = (p: number) => <div style={{ background: 'var(--border)', borderRadius: 4, height: 6, minWidth: 60 }}><div style={{ width: Math.min(100, p) + '%', height: 6, borderRadius: 4, background: p >= 100 ? 'var(--ok, #16a34a)' : 'var(--accent, #2563eb)' }} /></div>
+const pctBar = (p: number) => <div style={{ background: 'var(--border)', borderRadius: 4, height: 6, minWidth: 60 }}><div style={{ width: Math.min(100, p) + '%', height: 6, borderRadius: 4, background: p >= 100 ? 'var(--ok)' : 'var(--brand)' }} /></div>
 
 async function run(p: Promise<unknown>, ok: string, after?: () => void) {
   try {
@@ -189,7 +189,7 @@ export function ProfitTab() {
             {lines.map(([l, k, note]) => <tr key={k}><td>− {l} {note && <span className="badge">{note}</span>}</td><td>{money(n(k))}</td></tr>)}
             <tr><td><b>مجموع المصاريف</b></td><td><b>{money(n('costs'))}</b></td></tr>
           </tbody>
-          <tfoot><tr><td><b>صافي الربح</b></td><td><b style={{ color: n('net') < 0 ? 'var(--danger, #dc2626)' : undefined }}>{money(n('net'))}</b></td></tr></tfoot>
+          <tfoot><tr><td><b>صافي الربح</b></td><td><b style={{ color: n('net') < 0 ? 'var(--danger-ink)' : undefined }}>{money(n('net'))}</b></td></tr></tfoot>
         </table>
       )}
     </div>
@@ -215,7 +215,7 @@ export function MyTarget() {
           <div className="card">
             <div className="spread"><b>الفريق</b><span>{v.teamPct != null && <>وصل {v.teamPct}٪ · </>}ترتيبك <b>{v.rank}</b> من {v.of}</span></div>
             <div className="row" style={{ alignItems: 'flex-end', gap: 4, height: 80, marginTop: 8 }} aria-label="نسب الفريق بلا أسماء">
-              {v.pcts.map((p, i) => <div key={i} title={p + '٪'} style={{ flex: 1, height: Math.max(4, Math.min(100, p) * 0.8), background: i === v.rank - 1 ? 'var(--accent, #2563eb)' : 'var(--border)', borderRadius: 3 }} />)}
+              {v.pcts.map((p, i) => <div key={i} title={p + '٪'} style={{ flex: 1, height: Math.max(4, Math.min(100, p) * 0.8), background: i === v.rank - 1 ? 'var(--brand)' : 'var(--border)', borderRadius: 3 }} />)}
             </div>
             <div className="hint">كل عمود زميل (بلا أسماء) — الملوّن إنت.</div>
           </div>

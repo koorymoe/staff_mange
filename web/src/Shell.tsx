@@ -3,6 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSession } from './lib/session'
 import { adminGroups, pagesFor, SECTIONS } from './lib/pages'
 import { RadialMenu } from './ui/RadialMenu'
+import { BackButton } from './ui/back'
 import { useTableLabels } from './ui/tableLabels'
 
 // وجهة «شغلي» بالشريط التحتاني: أول صفحة شغل يملكها الموظف (الفني حجوزاته، المهندس مشاريعه…)
@@ -35,8 +36,8 @@ export default function Shell() {
     <div className="shell">
       <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); main.current?.focus() }}>تخطى للمحتوى</a>
       <nav className={'sidebar' + (open ? ' open' : '')} aria-label="القائمة">
-        <div className="brand"><span className="logo">🏢</span> نظام الأماني</div>
-        <NavLink to="/" end>🏠 الرئيسية</NavLink>
+        <div className="brand"><span className="logo" aria-hidden>🏢</span><span><b>الأماني</b><small>نظام إدارة الشركة</small></span></div>
+        <NavItem to="/" icon="🏠" label="الرئيسية" />
         {SECTIONS.map((sec) => {
           const list = pages.filter((p) => p.section === sec.key).sort((a, b) => a.order - b.order)
           if (list.length === 0) return null
@@ -46,9 +47,9 @@ export default function Shell() {
               {sec.key === 'admin' ? adminGroups(list).map((g) => (
                 <div key={g.key} className="nav-group">
                   <div className="section sub">{g.label}</div>
-                  {g.pages.map((p) => <NavLink key={p.path} to={p.path} end>{p.icon} {p.label}</NavLink>)}
+                  {g.pages.map((p) => <NavItem key={p.path} to={p.path} icon={p.icon} label={p.label} />)}
                 </div>
-              )) : list.map((p) => <NavLink key={p.path} to={p.path} end>{p.icon} {p.label}</NavLink>)}
+              )) : list.map((p) => <NavItem key={p.path} to={p.path} icon={p.icon} label={p.label} />)}
             </div>
           )
         })}
@@ -68,7 +69,11 @@ export default function Shell() {
             <RadialMenu />
           </div>
         </header>
-        <main className="content" id="main" tabIndex={-1} ref={main}><Outlet /></main>
+        <main className="content" id="main" tabIndex={-1} ref={main}>
+          {/* «→ رجوع» واحد بكل صفحة عدا الرئيسية (مثل GlobalBack بالقديم) — الصفحات ما تحط رجوع بإيدها */}
+          {loc.pathname !== '/' && <BackButton />}
+          <Outlet />
+        </main>
       </div>
       {/* موبايل: أهم ٤ وجهات تحت الإبهام — والباقي بـ«القائمة» */}
       <nav className="bottomnav" aria-label="التنقل السريع">
@@ -78,6 +83,16 @@ export default function Shell() {
         <button onClick={toggle} aria-expanded={open}>☰<span>القائمة</span></button>
       </nav>
     </div>
+  )
+}
+
+// بند القائمة بشكل القديم: الاسم، وأيقونته بمربع على الجهة الثانية؛ المختار تدرّج أزرق وخط سماوي على الحافة.
+function NavItem({ to, icon, label }: { to: string; icon: string; label: string }) {
+  return (
+    <NavLink to={to} end>
+      <span className="nav-label">{label}</span>
+      <span className="nav-ic" aria-hidden>{icon}</span>
+    </NavLink>
   )
 }
 
