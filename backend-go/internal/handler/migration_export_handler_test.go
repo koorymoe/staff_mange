@@ -56,6 +56,30 @@ func TestMigrationExport_OwnerOnly_Live(t *testing.T) {
 		}
 	}
 
+	// (ل) 12-07: مفتاح المراجعة (ذكاء خارجي بعين المالك) والدخول المتخفي = 404 — الحزمة بيها صور وأسماء ورواتب
+	for _, mark := range []func(context.Context) context.Context{
+		middleware.WithAgentReader,
+		func(c context.Context) context.Context { return context.WithValue(c, middleware.ContextStealthBy, "owner-x") },
+	} {
+		for _, tc := range []struct {
+			target, file string
+			fn           http.HandlerFunc
+		}{{"/api/owner/migration/export.zip", "", h.Zip}, {"/api/owner/migration/manifest.json", "", h.Manifest}, {"/api/owner/migration/05_employee_salaries.csv", "05_employee_salaries.csv", h.File}} {
+			r := httptest.NewRequest(http.MethodGet, tc.target, nil)
+			ctx := context.WithValue(r.Context(), middleware.ContextRole, "OWNER")
+			ctx = context.WithValue(ctx, middleware.ContextEmployeeID, "mx-tester")
+			r = r.WithContext(mark(ctx))
+			if tc.file != "" {
+				r.SetPathValue("file", tc.file)
+			}
+			w := httptest.NewRecorder()
+			tc.fn(w, r)
+			if w.Code != http.StatusNotFound {
+				t.Errorf("مفتاح المراجعة/متخفي %s: %d", tc.target, w.Code)
+			}
+		}
+	}
+
 	names := func(w *httptest.ResponseRecorder) map[string]bool {
 		t.Helper()
 		if w.Code != http.StatusOK || w.Header().Get("Content-Type") != "application/zip" {

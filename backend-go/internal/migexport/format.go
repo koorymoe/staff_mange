@@ -145,3 +145,20 @@ func formatValue(k kind, v any) (out string, rounded bool, err error) {
 		return fmt.Sprint(v), false, nil
 	}
 }
+
+// csvSafe (ل) 12-07 مراجعة: خلية نص تبدي بـ= + - @ أو Tab/CR ينقراها الإكسل معادلة
+// (=cmd|… / =HYPERLINK) لما المالك يفتح الملف — تنحط ' قبلها حتى تنقرا نص.
+// قابل للعكس (عقد v2:docs/MIGRATION-CSV.md ١): المستورد يشيل ' وحدة بس إذا بعد كل الـ'
+// اللي بالبداية يجي واحد من هالحروف — فالقيمة اللي أصلاً تبدي بـ'= ترجع مثل ما هي.
+// الأرقام والفلوس والتواريخ ما تمر هنا (سالب = رقم مو معادلة).
+func csvSafe(s string) string {
+	t := strings.TrimLeft(s, "'")
+	if t == "" {
+		return s
+	}
+	switch t[0] {
+	case '=', '+', '-', '@', '\t', '\r':
+		return "'" + s
+	}
+	return s
+}

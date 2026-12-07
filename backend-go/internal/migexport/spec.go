@@ -168,7 +168,8 @@ var specs = []fileSpec{
 		Cols: cols(`old_id margin_pct:num leader_pct:num tech_pct:num noleader_pct:num revenue_leader_pct:num revenue_tech_pct:num revenue_tech_each:bool shift_targets:json`),
 		SQL: `SELECT 'config', cc."marginPct", ms."statsLeaderPct", ms."statsTechPct", ms."statsNoLeaderTechPct",
 			ms."revenueLeaderPct", ms."revenueTechPct", ms."revenueTechEach", cc."shiftTargets"
-			FROM (SELECT 1) one LEFT JOIN "CostConfig" cc ON cc.id = 1 LEFT JOIN "MoneySplitConfig" ms ON ms.id = 1`},
+			FROM (SELECT 1) one LEFT JOIN "CostConfig" cc ON cc.id = 1 LEFT JOIN "MoneySplitConfig" ms ON ms.id = 1
+			WHERE cc.id IS NOT NULL OR ms.id IS NOT NULL`}, // (ل) 12-07: ماكو إعدادات = ماكو صف (مو صف فاضي ينرفض E_REQUIRED)
 
 	{Num: 7, Entity: "payroll_fixed_costs", Title: "🧾 التكاليف الثابتة", Salary: true,
 		Cols: cols(`old_id scope month kind amount:money note`),
@@ -587,10 +588,11 @@ var specs = []fileSpec{
 
 	{Num: 60, Entity: "complaints", Title: "📣 الشكاوي",
 		Cols: cols(`old_id scope customer_old_id booking_old_id type description status assigned_to_old_id related_employee_old_id related_employee_name resolution notes
-			contacted_at:ts contacted_by_old_id customer_rating:int no_answer_count:int next_call_at:ts created_by_old_id created_at:ts`),
+			contacted_at:ts contacted_by_old_id customer_rating:int no_answer_count:int next_call_at:ts created_by_old_id created_at:ts resolved_at:ts`),
+		// (ل) 12-07 بروفة النقل: resolved_at — المحلولة بلا تدقيق (live) كانت تنزل «بالمتابعة» بالجديد لأن وقت الحل ما يطلع
 		SQL: `SELECT id, ` + scope(`(status::text IN ('NEW', 'IN_PROGRESS') OR (status::text = 'RESOLVED' AND "auditVerdict" IS NULL))`) + `, "customerId", "bookingId", type,
 			description, status::text, "assignedToEmployeeId", "relatedEmployeeId", ` + nz(`"relatedEmployeeName"`) + `, ` + nz(`resolution`) + `, ` + nz(`notes`) + `,
-			"contactedAt", "contactedById", "customerRating", "noAnswerCount", "nextCallAt", "createdByEmployeeId", "createdAt"
+			"contactedAt", "contactedById", "customerRating", "noAnswerCount", "nextCallAt", "createdByEmployeeId", "createdAt", "resolvedAt"
 			FROM "Complaint" ORDER BY "createdAt", id`},
 
 	{Num: 61, Entity: "complaint_events", Title: "📣 أحداث الشكاوي",

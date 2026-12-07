@@ -20,8 +20,11 @@ const stageNum = `CASE p.stage
 
 func (s *snapshot) checks(ctx context.Context, salaries bool) (map[string]any, error) {
 	scalar := map[string]string{
-		"employees_active":        `SELECT count(*) FROM "Employee" WHERE status::text = 'ACTIVE' AND "suspendedAt" IS NULL`,
-		"employees_with_position": `SELECT count(DISTINCT a."employeeId") FROM "OrgAssignment" a WHERE a."endedAt" IS NULL OR a."endedAt" > {AS_OF}`,
+		// (ل) 12-07 بروفة النقل: نفس تعريف الجديد — المالك ما ينحسب (الجديد يستثني is_owner)،
+		// والمنصب الساري لموظف شغال بس (الموقوف تعيينه يبقى بالقديم بس حسابه بالجديد مو فعال).
+		"employees_active": `SELECT count(*) FROM "Employee" WHERE status::text = 'ACTIVE' AND "suspendedAt" IS NULL AND role::text <> 'OWNER'`,
+		"employees_with_position": `SELECT count(DISTINCT a."employeeId") FROM "OrgAssignment" a JOIN "Employee" e ON e.id = a."employeeId"
+			WHERE (a."endedAt" IS NULL OR a."endedAt" > {AS_OF}) AND e.status::text = 'ACTIVE' AND e."suspendedAt" IS NULL`,
 		"customers": `SELECT count(DISTINCT p) FROM (SELECT ` + np(`phone`) + ` AS p FROM "Customer"
 			UNION ALL SELECT ` + np(`phone`) + ` FROM "GpsCustomer") z WHERE p <> ''`,
 		"credits_open_count": `SELECT count(*) FROM "CreditSale" c WHERE c.kind = 'BOOKING' AND ` + creditLive("c"),
@@ -35,7 +38,9 @@ func (s *snapshot) checks(ctx context.Context, salaries bool) (map[string]any, e
 		"tools_store":     `SELECT COALESCE(sum("availableQuantity"), 0) FROM "OnDemandTool"`,
 		"tools_out": `SELECT count(*) FROM "ToolRequest" r JOIN "OnDemandTool" o ON o.id = r."toolId"
 			WHERE r.status::text = 'APPROVED' AND r."takenAt" IS NOT NULL AND r."returnedAt" IS NULL`,
-		"gps_active_subscriptions":  `SELECT count(*) FROM "GpsDeviceRequest" WHERE "subscriptionStatus"::text = 'ACTIVE' AND status::text <> 'REJECTED'`,
+		// (ل) 12-07: subscriptionStatus افتراضه ACTIVE حتى للطلب المعلّق بلا تواريخ — الفعال = موافق/مسلّم ونهايته ما فاتت
+		"gps_active_subscriptions": `SELECT count(*) FROM "GpsDeviceRequest" WHERE "subscriptionStatus"::text = 'ACTIVE' AND status::text IN ('APPROVED', 'DELIVERED')
+			AND "subscriptionEnd" IS NOT NULL AND ` + bd(`"subscriptionEnd"`) + ` >= {TODAY}`,
 		"vehicles_active":           `SELECT count(*) FROM "Vehicle" WHERE "isActive"`,
 		"vehicle_docs_expiring_30d": `SELECT count(*) FROM "VehicleDocument" d JOIN "Vehicle" v ON v.id = d."vehicleId" WHERE v."isActive" AND ` + bd(`d."expiryDate"`) + ` BETWEEN {TODAY} AND {TODAY} + 30`,
 		"leaves_pending":            `SELECT count(*) FROM "LeaveRequest" WHERE status IN ('PENDING', 'PRELIMINARY')`,

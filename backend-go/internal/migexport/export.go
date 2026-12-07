@@ -255,6 +255,9 @@ func (s *snapshot) writeSpec(ctx context.Context, w io.Writer, f fileSpec) (File
 			if r {
 				rounded++
 			}
+			if c.Kind == kText || c.Kind == kJSON {
+				v = csvSafe(v)
+			}
 			rec[i] = v
 		}
 		if scopeIdx >= 0 {
@@ -428,6 +431,9 @@ func (s *snapshot) writeFilesIndex(ctx context.Context, e *Exporter, sink binary
 	cw.UseCRLF = true
 	_ = cw.Write(header(filesIndexCols))
 	for _, r := range recs {
+		for i := range r {
+			r[i] = csvSafe(r[i]) // اسم الملف الأصلي من المستخدم (=cmd.jpg)
+		}
 		_ = cw.Write(r)
 	}
 	cw.Flush()

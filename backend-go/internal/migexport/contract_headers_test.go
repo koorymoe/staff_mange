@@ -67,7 +67,7 @@ var contractHeaders = map[string]string{
 	"57_late_excuses.csv":           "old_id,scope,employee_old_id,date,minutes,reason,status,decided_by_old_id,decided_at,decision_note,created_at",
 	"58_attendance.csv":             "old_id,employee_old_id,day,check_in,check_out,approved_out,auto_reason",
 	"59_remote_sessions.csv":        "old_id,scope,employee_old_id,work_date,seconds,source,note,created_at,closed_at",
-	"60_complaints.csv":             "old_id,scope,customer_old_id,booking_old_id,type,description,status,assigned_to_old_id,related_employee_old_id,related_employee_name,resolution,notes,contacted_at,contacted_by_old_id,customer_rating,no_answer_count,next_call_at,created_by_old_id,created_at",
+	"60_complaints.csv":             "old_id,scope,customer_old_id,booking_old_id,type,description,status,assigned_to_old_id,related_employee_old_id,related_employee_name,resolution,notes,contacted_at,contacted_by_old_id,customer_rating,no_answer_count,next_call_at,created_by_old_id,created_at,resolved_at",
 	"61_complaint_events.csv":       "old_id,scope,complaint_old_id,kind,detail,by_old_id,by_name,created_at",
 	"62_quality_followups.csv":      "old_id,scope,booking_old_id,customer_old_id,status,contact_notes,contacted_by_old_id,contacted_at,customer_rating,crew_rating,created_at",
 	"63_maintenance_contracts.csv":  "old_id,scope,customer_old_id,service_old_id,interval_months,next_visit_date,address,notes,last_booking_old_id,last_generated_at,last_error,created_by_old_id,created_at",

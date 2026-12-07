@@ -25,7 +25,7 @@ func bd(x string) string {
 func np(x string) string {
 	d := fmt.Sprintf(`regexp_replace(translate(COALESCE(%s, ''), '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹', '01234567890123456789'), '[^0-9]', '', 'g')`, x)
 	return fmt.Sprintf(`(SELECT CASE WHEN d ~ '^00964' THEN '0' || substr(d, 6)
-		WHEN d ~ '^964' AND length(d) = 12 THEN '0' || substr(d, 4)
+		WHEN d ~ '^964' AND length(d) = 13 THEN '0' || substr(d, 4)
 		WHEN d ~ '^7' AND length(d) = 10 THEN '0' || d ELSE d END FROM (SELECT %s AS d) z)`, d)
 }
 

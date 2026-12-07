@@ -17,6 +17,21 @@ import (
 
 const AgentReaderHeader = "X-Agent-Reader-Token"
 
+// contextAgentReader الطلب داخل بمفتاح المراجعة (حتى بالتجربة لما الكتابة مفتوحة وماكو stealth).
+const contextAgentReader contextKey = "agentReader"
+
+// IsAgentReader الطلب من مفتاح المراجعة (ذكاء خارجي)؟ (ل) 12-07: التصدير الكامل للنقل
+// (صور الموظفين وأسماؤهم ورواتبهم) ما يطلع بالمفتاح — «ما تروح لأي ذكاء خارجي».
+func IsAgentReader(r *http.Request) bool {
+	v, _ := r.Context().Value(contextAgentReader).(bool)
+	return v
+}
+
+// WithAgentReader للاختبارات بس: يأشر الطلب كأنه من مفتاح المراجعة.
+func WithAgentReader(ctx context.Context) context.Context {
+	return context.WithValue(ctx, contextAgentReader, true)
+}
+
 var (
 	agentReaderToken string
 	agentReaderOwner func() string
@@ -65,6 +80,7 @@ func agentReader(r *http.Request) (ctx context.Context, ok, denied bool) {
 	ctx = context.WithValue(r.Context(), ContextEmployeeID, id)
 	ctx = context.WithValue(ctx, ContextRole, "OWNER")
 	ctx = context.WithValue(ctx, ContextRealm, "staff")
+	ctx = context.WithValue(ctx, contextAgentReader, true)
 	if !agentWrite { // بالتجربة يشتغل مثل المالك تماماً (حتى الكتابات تنحفظ)
 		ctx = context.WithValue(ctx, ContextStealthBy, "agent-reader")
 	}

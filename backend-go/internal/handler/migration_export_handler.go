@@ -36,7 +36,10 @@ func NewMigrationExportHandler(db *sqlx.DB, store storage.Store) *MigrationExpor
 var migrationFileName = regexp.MustCompile(`^[0-9]{2}_[a-z_]+\.csv$`)
 
 func (h *MigrationExportHandler) opts(r *http.Request) (migexport.Options, bool) {
-	if middleware.RoleFromContext(r) != "OWNER" {
+	// (ل) 12-07 مراجعة: مفتاح المراجعة (X-Agent-Reader-Token) يدخل بعين المالك — بس الحزمة
+	// كلها (صور الموظفين وأسماؤهم ورواتبهم) ما تروح لذكاء خارجي (العقد ٠.٧) → 404 مثل غيره.
+	// والدخول المتخفي نفس الشي: التصدير بجلسة المالك نفسه بس.
+	if middleware.RoleFromContext(r) != "OWNER" || middleware.IsAgentReader(r) || middleware.IsStealth(r) {
 		return migexport.Options{}, false
 	}
 	q := r.URL.Query()
