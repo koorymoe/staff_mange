@@ -5,6 +5,7 @@ import { useLoad } from '../lib/useLoad'
 import type { GrantableAction, Role, RoleWindow } from '../lib/types'
 import { ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
 import { toast } from '../ui/toast'
+import { askConfirm } from '../ui/dialogs'
 
 // تجميع الصلاحيات حسب التطبيق (البادئة قبل النقطة)
 const APP_LABEL: Record<string, string> = {
@@ -42,6 +43,8 @@ export default function Roles() {
     }
   }
   const setActive = async (r: Role) => {
+    // الإيقاف بشكل الحذف — يسأل دائماً قبل
+    if (r.active && !(await askConfirm('توقف دور «' + r.nameAr + '»؟', { danger: true, ok: 'إيقاف' }))) return
     try {
       await post('/authz/roles/' + r.id + '/active', { active: !r.active })
       roles.reload()
@@ -71,7 +74,7 @@ export default function Roles() {
               <div className="row">
                 <button className="btn sm" onClick={() => setOpen(open === r.id ? '' : r.id)}>{open === r.id ? 'إخفاء' : 'الصلاحيات'}</button>
                 {manage && <button className="btn sm" onClick={() => setTiming(r)}>الوقت</button>}
-                {manage && <button className="btn sm" onClick={() => setActive(r)}>{r.active ? 'إيقاف' : 'تشغيل'}</button>}
+                {manage && <button className={r.active ? 'btn del' : 'btn sm soft'} onClick={() => setActive(r)}>{r.active ? '⏹ إيقاف' : '▶ تشغيل'}</button>}
               </div>
             </div>
             {r.description && <p className="muted" style={{ margin: '6px 0 0' }}>{r.description}</p>}
