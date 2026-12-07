@@ -25,7 +25,9 @@ func rehearsalPkg() pkgB {
 		}
 		return []string{id, "live", code, cust, typ, "false", st, "bookings", "s1", wait, sched, end, q, coll, net, inv, invNo, started, done, "e1", ts("01", "09:00")}
 	}
-	crew := func(id, booking string) []string { return []string{id, booking, "e1", "TECH_1", "true", ts("01", "09:30")} }
+	crew := func(id, booking string) []string {
+		return []string{id, booking, "e1", "TECH_1", "true", ts("01", "09:30")}
+	}
 	stg := func(id, booking, stage, at string) []string { return []string{id, booking, stage, "e1", at, at} }
 	rep := func(id, booking, status, stop, at string) []string {
 		return []string{id, booking, "e1", status, "تم الشغل", "true", "true", stop, at}
@@ -47,7 +49,7 @@ func rehearsalPkg() pkgB {
 			"16_gps_customers.csv": {
 				{"old_id", "full_name", "father_name", "grandfather_name", "phone"},
 				{"g1", "حسن جاسم محمد علي", "محمد", "علي", "07744444444"}, // الاسم الكامل بـfull_name ← ما يتكرر
-				{"g2", "شركة دجلة للنقل", "علي", "كاظم", "07755555555"},  // جهة ← بلا أب وجد
+				{"g2", "شركة دجلة للنقل", "علي", "كاظم", "07755555555"},   // جهة ← بلا أب وجد
 				{"g3", "كريم", "عباس", "ناصر", "07766666666"},             // ينجمع: كريم عباس ناصر (ثلاثي) ← جهة بتنبيه
 			},
 			"40_bookings.csv": {bk,

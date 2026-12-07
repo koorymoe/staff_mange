@@ -316,7 +316,7 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 | `days_per_month` | num | ➖ | — | `.daysPerMonth` | `.days_per_month` | 1–31 |
 | `daily_target` | money | ➖ | الهدف اليومي | `.dailyTarget` | `.daily_target` | 0 ← `NULL` |
 | `leave_days` | num | ➖ | — | `.leaveDays` | — | للعرض |
-| `position_allowance` | money | ➖ | علاوة المنصب | مجموع `OrgAssignment.allowanceIQD` الساري | — | >0 ← `W_ALLOWANCE_NO_HOME` «علاوة منصب {v} ما إلها مكان بالجديد — ضيفها إضافة شهرية إذا لازم» |
+| `position_allowance` | money | ➖ | علاوة المنصب | مجموع `OrgAssignment.allowanceIQD` الساري | — | >0 ← (12-07 بروفة النقل: 675,000 بالشهر چانت تنترك) `payroll_adjustments(kind='bonus', reason='علاوة منصب من النظام القديم (شهرية)')` لكشف شهر النقل بنفس المبلغ + `W_ALLOWANCE_MONTHLY` وقائمة للمالك (الأشهر الجاية يدوي لحد ما يتقرر مكانها). موجودة لنفس الشهر ← ما تتكرر. الكتابة انرفضت (الكشف مقفول) ← `W_ALLOWANCE_NO_HOME` |
 
 **القواعد:** `payroll_salaries`: `valid_from` = أول يوم من شهر `as_of` (قيد: يوم 1)، `reason` = «الراتب من النظام القديم (avg)»، `created_by` = المالك. إذا الموظف عنده راتب ساري بالجديد: نفس الرقم ← ينترك؛ رقم غير ← **ما نغيّره** + `W_SALARY_DIFFERS` «راتب {name} بالجديد {new} وبالقديم {old} — صحّحه بصفحة الرواتب إذا لازم». `payroll_profiles` U (مسموح يتحدث).
 
@@ -1236,7 +1236,7 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 | `W_CUSTOMER_AS_ORG` / `W_ORG_NO_CONTACT` | warning | (12-07، ملف 15) «الزبون «{name}» مو رباعي / يبين اسم جهة وعمود kind فاضي — دخل «جهة»؛ إذا شخص كمّل اسمه الرباعي واكتب person وعيد الملف» / «الجهة «{name}» بلا اسم مسؤول بالقديم — انكتب «المسؤول»، عدّله من صفحة الزبون» |
 | `W_LEADER_NO_POSITION` | warning | (12-07، ملف 04) «{name} ليدر بالقديم بس وحدته ما بيها منصب ليدر — ضيف منصب برمز {u}_leader وعيد الرفع، لو خليه عضو» |
 | `W_IMMUTABLE_CHANGED` / `W_CLOSED_IN_OLD` / `W_MISSING_FROM_FILE` | warning | (٧.٤) |
-| `W_SALARY_DIFFERS` / `W_SALARY_TWO_VALUES` / `W_ALLOWANCE_NO_HOME` | warning | (ملف 05) — بتقرير المالك بس |
+| `W_SALARY_DIFFERS` / `W_SALARY_TWO_VALUES` / `W_ALLOWANCE_MONTHLY` / `W_ALLOWANCE_NO_HOME` | warning | (ملف 05) — بتقرير المالك بس |
 | `E_AGENT_MISSING` | error | «الوكيل مو موجود — «جهّز الفريق» من صفحة الذكاء أول» (ملفات 90–93) |
 | `E_AGENT_UNKNOWN` / `E_AI_NAME` / `E_AI_MEMORY` / `E_AI_REQUEST` | error | (ملفات 90–93 — الرسالة من `agents/legacy.go` حرفياً) |
 

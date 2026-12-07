@@ -16,10 +16,13 @@ import (
 // الكادر (41) والمراحل (42 أو أعمدة الحجز) والتقرير (43) وصور «بعد» (44) — كلها بنفس SAVEPOINT الحجز.
 // صفوف 41–45 اللي انكتبت ويا حجزها تنحسب بملفها؛ الباقي (حجز تاريخ، ضغطة ثانية، تقرير أقدم) أرشيف.
 
-var childFiles = map[string]int{"booking_crew": 41, "booking_stages": 42, "booking_reports": 43, "booking_photos": 44, "booking_audits": 45}
+var childFiles = map[string]int{"booking_crew": 41, "booking_stages": 42, "booking_reports": 43, "booking_photos": 44, "booking_audits": 45, "quotation_items": 39}
 
 func bookingsIndex(r *run, t *table) error {
 	for ent, num := range childFiles {
+		if num < 40 {
+			continue
+		}
 		sp := &fileSpec{Num: num, Entity: ent}
 		ct := r.pkg.tables[sp.File()]
 		if ct == nil {

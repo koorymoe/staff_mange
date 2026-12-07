@@ -537,7 +537,9 @@ func salary(r *run, c *x) (outcome, error) {
 	if a, err := c.moneyOpt("position_allowance"); err != nil {
 		return outcome{}, err
 	} else if a != nil && *a > 0 {
-		c.warn("W_ALLOWANCE_NO_HOME", "position_allowance", "علاوة منصب %d لـ%s ما إلها مكان بالجديد — ضيفها إضافة شهرية إذا لازم", *a, name)
+		if err := allowance(r, c, acc, name, *a); err != nil {
+			return outcome{}, err
+		}
 	}
 	if err := payrollProfile(r, c, acc); err != nil {
 		return outcome{}, err
@@ -566,6 +568,34 @@ func salary(r *run, c *x) (outcome, error) {
 		return outcome{}, err
 	}
 	return outcome{Kind: "created", Table: "payroll_salaries", ID: id, Created: true}, nil
+}
+
+// allowance علاوة المنصب 🔒 (بروفة 12-07: 675,000 بالشهر چانت تنترك): الجديد ما بي علاوة ثابتة بالمنصب، فتنكتب «إضافة» (bonus)
+// لكشف شهر النقل بنفس رقم القديم، ويا تنبيه إنها شهرية — المالك يقرر مكانها الدائم (سؤال ١٠). موجودة لنفس الشهر ← ما تتكرر.
+// كشف الشهر مقفول ← تنبيه بس.
+func allowance(r *run, c *x, acc, name string, amount int64) error {
+	month := r.firstOfMonth()
+	const reason = "علاوة منصب من النظام القديم (شهرية)"
+	var n int
+	if err := r.tx.QueryRowContext(r.ctx, `SELECT count(*) FROM payroll_adjustments WHERE account_id::text = $1 AND month = $2 AND reason = $3 AND voided_at IS NULL`, acc, month, reason).Scan(&n); err != nil {
+		return err
+	}
+	if n > 0 {
+		return nil
+	}
+	if _, err := r.tx.ExecContext(r.ctx, `SAVEPOINT al`); err != nil {
+		return err
+	}
+	if _, err := r.tx.ExecContext(r.ctx, `INSERT INTO payroll_adjustments (account_id, month, kind, amount, reason, created_by) VALUES ($1, $2, 'bonus', $3, $4, $5)`,
+		acc, month, amount, reason, r.by.ID); err != nil {
+		r.tx.ExecContext(r.ctx, `ROLLBACK TO SAVEPOINT al`)
+		c.warn("W_ALLOWANCE_NO_HOME", "position_allowance", "علاوة منصب %d لـ%s ما انكتبت (%s) — ضيفها إضافة شهرية من صفحة الرواتب", amount, name, dbErr(err).Error())
+		return nil
+	}
+	r.tx.ExecContext(r.ctx, `RELEASE SAVEPOINT al`)
+	c.warn("W_ALLOWANCE_MONTHLY", "position_allowance", "علاوة منصب %d لـ%s انكتبت «إضافة» بكشف %s — الجديد ما بي علاوة ثابتة؛ الأشهر الجاية تنضاف يدوياً لحد ما يتقرر مكانها", amount, name, month.Format("2006-01"))
+	r.todo("allowances_monthly", todo{OldID: c.OldID, Text: fmt.Sprintf("%s · %d د.ع بالشهر", name, amount)})
+	return nil
 }
 
 func payrollProfile(r *run, c *x, acc string) error {
