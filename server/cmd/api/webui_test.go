@@ -279,7 +279,9 @@ func TestFix_L51_DialogsKeyboard(t *testing.T) {
 			t.Errorf("TestFix_L51: useDialogKeys ناقص %q", want)
 		}
 	}
-	if d := webFile(t, "ui/dialogs.tsx"); !strings.Contains(d, `<button className="btn" autoFocus={danger}`) {
+	// زر «إلغاء» نفسه — بغض النظر عن ترتيب الخصائص (type="button" وغيره)
+	cancelFocus := regexp.MustCompile(`<button\b[^\n]*\bclassName="btn"[^\n]*\bautoFocus=\{danger\}[^\n]*>إلغاء</button>`)
+	if d := webFile(t, "ui/dialogs.tsx"); !cancelFocus.MatchString(d) {
 		t.Error("TestFix_L51: تأكيد الخطر لازم يبدي التركيز على «إلغاء»")
 	}
 	shell := webFile(t, "Shell.tsx")
