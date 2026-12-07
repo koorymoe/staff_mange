@@ -25,13 +25,19 @@ func (s *Service) Checks(ctx context.Context) ([]CheckGroup, error) {
 	checks := []struct{ key, title, sql string }{
 		{"done_no_invoice", "منجز بلا فاتورة (ورقه ما انسلّم)",
 			`SELECT b.code, 'منجز من ' || to_char(b.done_at AT TIME ZONE 'Asia/Baghdad', 'YYYY-MM-DD'), NULL::bigint, b.done_at
-			 FROM bookings b WHERE b.status = 'done' AND b.invoice_no IS NULL ORDER BY b.done_at LIMIT 100`},
+			 FROM bookings b WHERE b.status = 'done' AND b.invoice_no IS NULL
+			 UNION ALL -- C44 جولة ٣: رقم مكتوب قبل الإصلاح بلا ولا حرف أو رقم (رموز مخفية) = بلا فاتورة
+			 SELECT b.code, 'رقم الفاتورة فارغ (رموز مخفية بس)', NULL::bigint, b.done_at FROM bookings b WHERE b.invoice_no IS NOT NULL AND invoice_key(b.invoice_no) = ''
+			 UNION ALL
+			 SELECT b.code, 'رقم الفاتورة المعتمد فارغ (رموز مخفية بس)', NULL::bigint, ba.approved_at FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id
+			 WHERE ba.status = 'approved' AND ba.invoice_no IS NOT NULL AND invoice_key(ba.invoice_no) = ''
+			 ORDER BY 4 NULLS LAST LIMIT 100`},
 		// مراجعة الهجوم C44: المصدرين سوا (ورق الحجز + رقم الاعتماد)، بنفس مفتاح المقارنة invoice_key (migrations_e.go)
 		{"duplicate_invoice", "رقم فاتورة مكرر على أكثر من حجز",
 			`SELECT min(x.raw), string_agg(DISTINCT x.code, '، ' ORDER BY x.code), NULL::bigint, NULL::timestamptz FROM (
 			   SELECT btrim(b.invoice_no) AS raw, b.id, b.code FROM bookings b WHERE b.invoice_no IS NOT NULL
 			   UNION SELECT btrim(ba.invoice_no), b.id, b.code FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id WHERE ba.status = 'approved' AND ba.invoice_no IS NOT NULL
-			 ) x GROUP BY invoice_key(x.raw) HAVING count(DISTINCT x.id) > 1 LIMIT 100`},
+			 ) x WHERE invoice_key(x.raw) <> '' GROUP BY invoice_key(x.raw) HAVING count(DISTINCT x.id) > 1 LIMIT 100`},
 		{"invoice_over_received", "الفاتورة أكبر من المستلم بأكثر من 10٪ (المعتمد العادي)",
 			`SELECT b.code, 'المتوقع ' || ba.expected || ' · المستلم ' || ba.received, ba.expected - ba.received, ba.approved_at
 			 FROM booking_audits ba JOIN bookings b ON b.id = ba.booking_id

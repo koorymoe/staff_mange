@@ -388,9 +388,12 @@ func (s *Service) Approve(ctx context.Context, by core.Actor, booking, invoice s
 		if utf8.RuneCountInString(invoice) > 60 {
 			return uerr{Msg: "رقم الفاتورة طويل"}
 		}
+		if invoice != "" && InvoiceKey(invoice) == "" { // C44 جولة ٣: رموز مخفية أو فواصل بس = مو رقم
+			return uerr{Msg: "رقم الفاتورة لازم بيه حرف أو رقم"}
+		}
 		if invoice != "" {
 			// مراجعة الهجوم C44: الرقم ما يتكرر بين المصدرين (ورق الحجوزات الثانية + المعتمد) — بمفتاح القاعدة الوحيد
-			// invoice_key (حروف، فراغات، فواصل، حروف عريضة، أرقام عربية). الـtrigger يعيد الفحص بقفل (طلبين سوا).
+			// invoice_key = InvoiceKey (حروف وأرقام بس). الـtrigger يعيد الفحص بقفل (طلبين سوا).
 			var other sql.NullString
 			err := tx.QueryRowContext(ctx, `SELECT invoice_taken($1::uuid, $2)`, booking, invoice).Scan(&other)
 			if err == nil && other.Valid {

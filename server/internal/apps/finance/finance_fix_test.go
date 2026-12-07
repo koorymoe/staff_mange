@@ -332,6 +332,59 @@ func TestAttackReview(t *testing.T) {
 		t.Errorf("TestFix_C44_ChecksBothSources (inv-55 معتمد ويا INV/55 بالورق): %v", got["duplicate_invoice"])
 	}
 
+	// ── C44 جولة ٣: المفتاح حروف وأرقام بس — كل رمز مخفي أو فاصل ينشال، والرقم الفارغ ينرفض ──
+	headActor := core.Actor{ID: head, Kind: core.Staff}
+	approveErr := func(b, inv, want, why string) {
+		t.Helper()
+		if err := fs.Approve(ctx, headActor, b, inv); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s (%+q): %v", why, inv, err)
+		}
+	}
+	b3 := booking("done", "")
+	audit(accTok, b3, 200, map[string]any{"verdict": "match", "received": 100000}, "مطابق")
+	// BK بورق «inv 1001» ومعتمد «INV-1001» من فوگ — كل شكل من هذني نفس الرقم
+	for _, inv := range []string{"inv\u20601001", "inv\u061c1001", "inv\u034f1001", "inv\u180e1001", "inv\u20621001", "inv\u31641001",
+		"inv\u115f1001", "inv\u11601001", "inv\uffa01001", "inv\u206f1001", "inv\u00ad1001", "\ufeffinv1001", "inv\u202e1001\u202c", "inv\U000e00201001",
+		"inv(1001)", "inv*1001", "inv~1001", "inv'1001", "inv\u00b71001", "inv\u00ab1001\u00bb", "inv\"1001\"", "inv&1001", "inv%1001", "inv!1001", "inv\u20131001",
+		"inv\u0640\u06401001", "inv\ufe0f1001", "\u24d8\u24dd\u24e51001", "INV\u0661\u0660\u0660\u0661", "inv\u06f1\u06f0\u06f0\u06f1", "\U0001d422\U0001d427\U0001d42f\U0001d7cf\U0001d7ce\U0001d7ce\U0001d7cf", "\uff29\uff2e\uff36\uff11\uff10\uff10\uff11"} {
+		approveErr(b3, inv, "رقم الفاتورة مستعمل على الحجز", "TestFix_C44_R3_SameKeyRejected")
+	}
+	for _, inv := range []string{"\u200b", "\u061c\u2060", "\u0640\u0640\u0640", "--", "( )", "\u3164", "#", "\u034f"} {
+		approveErr(b3, inv, "رقم الفاتورة لازم بيه حرف أو رقم", "TestFix_C44_R3_EmptyKeyRejected")
+	}
+	// القاعدة بنفسها (بلا فحص Go): الاعتماد والورق
+	if _, err := e.DB.Exec(`UPDATE booking_audits SET version = version + 1, status = 'approved', invoice_no = E'\u200b', approved_by = $2, approved_at = now() WHERE booking_id = $1`, b3, owner); err == nil || !strings.Contains(err.Error(), "finance: رقم الفاتورة لازم بيه حرف أو رقم") {
+		t.Errorf("TestFix_C44_R3_EmptyKeyTriggerApproval: %v", err)
+	}
+	for inv, want := range map[string]string{"\u200b\u061c": "bookings: رقم الفاتورة لازم بيه حرف أو رقم", "inv\u061c1001": "bookings: رقم الفاتورة مستعمل على الحجز", "INV(1001)": "bookings: رقم الفاتورة مستعمل على الحجز"} {
+		if _, err := e.DB.Exec(`UPDATE bookings SET status = 'closed', invoice_no = $2, closed_by = $3 WHERE id = $1`, b3, inv, owner); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("TestFix_C44_R3_PaperworkTrigger (%+q): %v", inv, err)
+		}
+	}
+	// الشغل الصحيح يبقى: رقم جديد (حروف عربية وأرقام عربية) ينعتمد، وشكله الثاني على حجز ثاني ينرفض
+	approve(headTok, b3, 200, "ف-\u0661\u0660\u0660\u0663", "TestFix_C44_R3_ArabicInvoiceStillWorks")
+	b4 := booking("done", "")
+	audit(accTok, b4, 200, map[string]any{"verdict": "match", "received": 100000}, "مطابق")
+	approveErr(b4, "ف 1003", "رقم الفاتورة مستعمل على الحجز", "TestFix_C44_R3_ArabicSameKey")
+	approveErr(b4, "ف\u064e(1003)", "رقم الفاتورة مستعمل على الحجز", "TestFix_C44_R3_ArabicMarksIgnored")
+	approve(headTok, b4, 200, "inv 1004", "رقم جديد")
+	// بيانات قبل الإصلاح (بلا trigger): نفس الرقم برمز مخفي، ورقم فارغ — فحص الأرقام يلگاهم
+	booking("closed", "INV\u061cH1")
+	booking("closed", "\u200b")
+	got = map[string][]string{}
+	for _, g := range e.Must(O, 200, "GET", "/api/v1/finance/checks", nil)["list"].([]any) {
+		gm := g.(map[string]any)
+		for _, it := range gm["items"].([]any) {
+			got[gm["key"].(string)] = append(got[gm["key"].(string)], it.(map[string]any)["ref"].(string)+" "+it.(map[string]any)["detail"].(string))
+		}
+	}
+	if len(got["duplicate_invoice"]) != 2 {
+		t.Errorf("TestFix_C44_R3_ChecksHiddenChars (INV\u061cH1 = INV-H1): %v", got["duplicate_invoice"])
+	}
+	if n := strings.Count(strings.Join(got["done_no_invoice"], "|"), "رقم الفاتورة فارغ"); n != 1 {
+		t.Errorf("TestFix_C44_R3_ChecksBlankInvoice: %v", got["done_no_invoice"])
+	}
+
 	// مراجعة الهجوم L39: محد ماسك finance.monitor ← بلاغ «غير مطابق» يوصل المالك، ويفتحه من الصندوق (قراءة)
 	bf := booking("done", "")
 	audit(accTok, bf, 200, map[string]any{"verdict": "price_error", "received": 80000, "note": "السعر غلط بالبند"}, "خطأ بالسعر")
