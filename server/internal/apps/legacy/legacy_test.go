@@ -149,6 +149,7 @@ func basePkg() pkgB {
 				{"c2", "102", "", "زبون ثلاثي الاسم", "", "07702222222", "", "", "", "", "", "", "false", "", "", "", ""},
 				{"c3", "103", "org", "شركة النور", "أبو أحمد", "07703333333", "", "", "", "", "", "", "true", "مدير عام", "", "", ""},
 				{"c4", "104", "", "محمد علي حسن جاسم الثاني", "", "07701111111", "", "", "", "", "", "", "false", "", "", "", ""},
+				{"c5", "105", "person", "علي حسين كاظم", "", "07705555555", "", "", "", "", "", "", "false", "", "", "", ""},
 			},
 			"40_bookings.csv": {
 				{"old_id", "scope", "code", "customer_old_id", "booking_type", "urgent", "status_old", "holder_hint", "service_old_ids", "scheduled_at", "scheduled_end_at", "shift", "address", "notes", "quoted_price", "invoice_net_total", "external_invoice_no", "started_at", "completed_at", "created_by_old_id", "created_at"},
@@ -157,6 +158,7 @@ func basePkg() pkgB {
 				{"b3", "history", "RS3G", "c1", "REGULAR", "false", "COMPLETED", "bookings", "s1", "", "", "", "", "", "90000", "90000", "", "", "", "e1", "2025-06-01T09:00:00+03:00"},
 				{"b4", "live", "RS4G", "c3", "REGULAR", "false", "CONFIRMED", "bookings", "s1", at("15:00"), "", "", "", "", "70000", "", "", "", "", "", "2026-12-02T09:00:00+03:00"},
 				{"b5", "live", "RS5G", "c2", "REGULAR", "false", "PENDING", "bookings", "s1", "", "", "", "", "", "", "", "", "", "", "", "2026-12-02T09:00:00+03:00"},
+				{"b6", "live", "RS6G", "c5", "REGULAR", "false", "PENDING", "bookings", "s1", "", "", "", "", "", "", "", "", "", "", "", "2026-12-02T09:00:00+03:00"},
 			},
 			"41_booking_crew.csv": {{"old_id", "booking_old_id", "employee_old_id", "role", "is_leader_flag", "assigned_by_old_id", "created_at"},
 				{"cr1", "b1", "e1", "TECH_1", "true", "", "2026-11-30T09:30:00+03:00"}, {"cr3", "b3", "e1", "TECH_1", "true", "", "2025-06-01T09:30:00+03:00"}},
@@ -191,7 +193,8 @@ func basePkg() pkgB {
 			"32_gps_sims.csv":       {{"old_id", "sim_number", "iccid", "operator", "status"}, {"sim1", "07801234567", "8996412345678901", "ZAIN", "IN_USE"}},
 			"33_gps_devices.csv": {{"old_id", "scope", "customer_old_id", "sold_by_old_id", "purchase_type", "subscription_type", "status", "gps_number", "sim_old_id", "subscription_start", "subscription_end", "subscription_status"},
 				{"g1", "live", "c1", "e1", "DEVICE_SIM", "YEARLY", "DELIVERED", "TK-9001", "sim1", "2026-01-01T00:00:00+03:00", "2027-01-01T00:00:00+03:00", "ACTIVE"}},
-			"46_credits.csv": {{"old_id", "scope", "kind", "booking_old_id", "customer_name", "amount", "paid_total"}, {"cs1", "live", "BOOKING", "b1", "محمد علي", "100000", "40000"}},
+			"46_credits.csv": {{"old_id", "scope", "kind", "booking_old_id", "project_old_id", "customer_name", "title", "amount", "paid_total"},
+				{"cs1", "live", "BOOKING", "b1", "", "محمد علي", "", "100000", "40000"}, {"cs2", "live", "PROJECT", "", "pr1", "شركة النور", "باقي المشروع", "500000", "100000"}},
 			"51_expenses.csv": {{"old_id", "employee_old_id", "amount", "description", "status", "booking_old_id", "created_at", "details"},
 				{"x1", "e1", "25000", "بنزين", "PENDING", "", "2026-12-01T09:00:00+03:00", ""}},
 		},
@@ -278,12 +281,12 @@ func TestLegacyImport(t *testing.T) {
 		t.Error("TestLegacy_Supplier_Competitor")
 	}
 	for _, c := range []string{"E_USERNAME", "W_LINKED_EXISTING", "E_ORG_UNMAPPED", "E_ORG_NO_POSITION", "E_REF_REJECTED", "E_NAME_4", "E_SERVICE_UNMAPPED",
-		"W_DUPLICATE_PHONE", "W_STATE_DOWNGRADED", "W_DEFAULT_DURATION", "W_SALARY_TWO_VALUES", "W_ALLOWANCE_NO_HOME", "E_FILE_TYPE", "W_DEPARTED_SKIPPED", "W_ARCHIVE_ONLY", "E_MONEY_NEGATIVE"} {
+		"W_DUPLICATE_PHONE", "W_STATE_DOWNGRADED", "W_CUSTOMER_AS_ORG", "W_ORG_NO_CONTACT", "W_PROJECT_CREDIT", "W_CREDIT_NOT_AUDITED", "W_DEFAULT_DURATION", "W_SALARY_TWO_VALUES", "W_ALLOWANCE_NO_HOME", "E_FILE_TYPE", "W_DEPARTED_SKIPPED", "E_MONEY_NEGATIVE"} {
 		if cs[c] == 0 {
 			t.Errorf("TestLegacy_Check_Codes: %s ما طلع (%v)", c, cs)
 		}
 	}
-	if bk := fileRow(rep, "40_bookings.csv"); bk["create"] != 3.0 || bk["archive"] != 1.0 || bk["rejected"] != 1.0 {
+	if bk := fileRow(rep, "40_bookings.csv"); bk["create"] != 4.0 || bk["archive"] != 1.0 || bk["rejected"] != 1.0 {
 		t.Errorf("TestLegacy_Check_Bookings: %v", bk)
 	}
 	if cr := fileRow(rep, "41_booking_crew.csv"); cr["create"] != 1.0 || cr["archive"] != 1.0 {
@@ -373,6 +376,21 @@ func TestLegacyImport(t *testing.T) {
 	if count(t, e, `SELECT count(*) FROM legacy_map WHERE entity = 'customers' AND old_id = 'c4' AND NOT created`) != 1 {
 		t.Error("TestLegacy_Customer_DuplicatePhoneLinked")
 	}
+	// بروفة 12-07: الاسم المو رباعي بلا kind ← جهة باسم مسؤول «المسؤول» (چان E_NAME_4 ويجرّ حجوزاته)
+	if count(t, e, `SELECT count(*) FROM customers WHERE phone = '07702222222' AND kind = 'org' AND contact_name = 'المسؤول'`) != 1 {
+		t.Error("TestLegacy_Customer_NotFourPartIsOrg")
+	}
+	// الصف الحي المرفوض (حجز على زبون مرفوض) ينحفظ بالأرشيف — ما يختفي
+	if count(t, e, `SELECT count(*) FROM legacy_records WHERE entity = 'bookings' AND old_id = 'b6'`) != 1 {
+		t.Error("TestLegacy_RejectedLiveArchived")
+	}
+	// الآجل على حجز حي ← آجل حي بالجديد؛ آجل المشروع أرشيف بعنوان مقروء
+	if count(t, e, `SELECT count(*) FROM credits c JOIN legacy_map m ON m.new_id = c.id::text AND m.old_id = 'cs1' WHERE c.amount = 100000 AND c.status = 'open'`) != 1 {
+		t.Error("TestLegacy_Credit_Live")
+	}
+	if count(t, e, `SELECT count(*) FROM legacy_records WHERE entity = 'credits' AND old_id = 'cs2' AND title_ar LIKE '%500,000%' AND title_ar LIKE '%شركة النور%'`) != 1 {
+		t.Error("TestLegacy_Credit_ProjectArchiveTitle")
+	}
 
 	// باقي الملفات الحية: المهارات، الموردين، المخزن، السيارات، الـGPS، الشكاوى
 	if count(t, e, `SELECT count(*) FROM employee_skills es JOIN settings_items s ON s.id = es.skill_id AND s.name_ar = 'تنصيب كاميرات' WHERE es.account_id = $1 AND es.can_perform`, ali) != 1 {
@@ -452,7 +470,8 @@ func TestLegacyImport(t *testing.T) {
 		e.DB.QueryRow(`SELECT concat_ws('/', (SELECT count(*) FROM accounts), (SELECT count(*) FROM customers), (SELECT count(*) FROM bookings), (SELECT count(*) FROM booking_crew),
 			(SELECT count(*) FROM booking_stages), (SELECT count(*) FROM payroll_salaries), (SELECT count(*) FROM org_position_assignments), (SELECT count(*) FROM legacy_records), (SELECT count(*) FROM files),
 			(SELECT count(*) FROM stock_moves), (SELECT count(*) FROM complaints), (SELECT count(*) FROM complaint_events), (SELECT count(*) FROM gps_devices), (SELECT count(*) FROM employee_skills),
-			(SELECT count(*) FROM payroll_fixed_costs), (SELECT count(*) FROM payroll_downtime), (SELECT count(*) FROM remote_plans), (SELECT count(*) FROM eval_standard_times))`).Scan(&s)
+			(SELECT count(*) FROM payroll_fixed_costs), (SELECT count(*) FROM payroll_downtime), (SELECT count(*) FROM remote_plans), (SELECT count(*) FROM eval_standard_times),
+			(SELECT count(*) FROM credits), (SELECT count(*) FROM credit_payments), (SELECT count(*) FROM booking_audits))`).Scan(&s)
 		return s
 	}
 	before := snap()

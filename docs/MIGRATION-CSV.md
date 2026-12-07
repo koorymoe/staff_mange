@@ -822,6 +822,7 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 | `details` | json | ➖ | الأنظمة والبنود والمواد والتعديلات | أرشيف | — |
 
 **٦.٤٥أ:** الحجز الحي `done` بلا تدقيق (`auditVerdict` فاضي) ← **ماكو صف** (المحاسب يدققه بالجديد). مدقق ومو معتمد ← `booking_audits(status='audited')`. معتمد (للحجز المسكّر بسبب آجل) ← `status='approved'` و`verdict='match'` (القيد `booking_audits_check3`). نوع `credit` لازم `received < expected`. نسخة `booking_audit_versions(action='audit'…)` وحدة.
+**(12-07 — المستورد بعد بروفة ١):** التدقيق ينكتب **ويا الحجز** (ملف 40) من آخر صف 45 له (أو `invoice_status` بملف 40): معتمد بالقديم ← `booking_audits` معتمد (`version=2`، نسختين `audit`+`approve`) و`expected` = `bookings.total`، والحجز `done→closed` بنفس `bookings.CloseFromAudit` (برقم الفاتورة) — فما يرجع بقائمة المحاسب. عليه آجل حي (46) ← `kind='credit'` و`received = expected − amount`. `OK`/`MATCHED` ← `match`. الفاتورة معتمدة بلا رقم (`normal`) ← يبقى «مدقق» + `W_AUDIT_NO_INVOICE`. رقم الفاتورة مستعمل لو أي رفض ← يبقى «منجز» + `W_AUDIT_SKIPPED`. صف 45 نفسه يبقى أرشيف (التفاصيل). المنجز غير المدقق: شاشة التدقيق تاخذ المتوقع من `bookings.total` (المستورد بلا بنود) وتعبّي «المستلم» من `amount_collected` كاقتراح ويا تنبيه.
 
 ### 46_credits.csv — الآجل · النمط I
 `"CreditSale"`. `scope`: **live** = `settledAt` فاضي و`amount − مجموع الدفعات > 0`؛ الباقي history.
@@ -838,10 +839,10 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 | `due_date` | date | ➖ | `.dueDate` | — | الحدث |
 | `note` | text | ➖ | `.note` | `reason` | — |
 | `created_by_old_id` / `created_at` | ref:03/ts | ➖ | — | `opened_by`/`opened_at` | — |
-`status='open'`.
+`status='open'`. **(12-07 — صار حي):** `BOOKING` على حجز حي ← `credits(booking_id, customer_id = زبون الحجز, amount, opened_by, opened_at, reason = «يستحق {due_date} · {note} · من النظام القديم»)` (الجديد ما بيه عمود موعد). حجز تاريخ / `PROJECT` / غيرها (يدوي بلا حجز) ← أرشيف + قائمة «آجل مفتوح بالقديم ما إله مكان» + `W_PROJECT_CREDIT` / `W_CREDIT_NO_BOOKING` / `W_CREDIT_BOOKING_HISTORY`. الحجز مفتوح عليه آجل بالجديد ← ربط (`W_CREDIT_LINKED`). الآجل ما دخل بتدقيق معتمد بنفس المبلغ ← `W_CREDIT_NOT_AUDITED`.
 
 ### 47_credit_payments.csv · النمط I
-`"CreditPayment"` (نفس `scope` آجله) ← `credit_payments(credit_id, amount, paid_on, note, status='active', by_id, at)`. أعمدة: `old_id`، `credit_old_id` ✅، `amount` ✅ money، `paid_at` ✅ date، `note` ➖، `by_old_id` ➖، `created_at` ➖. المجموع يتجاوز مبلغ الآجل ← القاعدة ترفض (`credit_payments_cap`) ← `E_CREDIT_OVERPAID`.
+`"CreditPayment"` (نفس `scope` آجله) ← `credit_payments(credit_id, amount, paid_on, note, status='active', by_id, at)`. أعمدة: `old_id`، `credit_old_id` ✅، `amount` ✅ money، `paid_at` ✅ date، `note` ➖، `by_old_id` ➖، `created_at` ➖. المجموع يتجاوز مبلغ الآجل ← القاعدة ترفض (`credit_payments_cap`) ← `E_CREDIT_OVERPAID`. (12-07 — صار حي) آجله أرشيف ← الدفعة أرشيف. بالآخر: مجموع الدفعات ≠ `paid_total` ← `W_CREDIT_PAID_DIFFERS`؛ المسدد كامل ← `paid`.
 
 ### 48_projects.csv — المشاريع · النمط I
 `"Project"` (+ `ProjectContractValue`). `scope`: **live** = `stage NOT IN ('✅ مكتمل','❌ مرفوض')`؛ الباقي history.
@@ -1228,6 +1229,8 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 | `W_ACTOR_FALLBACK` | warning | «{n} صف بلا صاحب بالقديم — انسجلوا باسمك» |
 | `W_LINKED_EXISTING` / `W_CUSTOMER_LINKED` / `W_DUPLICATE_PHONE` | warning | (ملف 03/15) |
 | `W_STATE_DOWNGRADED` / `W_DEFAULT_DURATION` / `W_DEFAULT_DUE` | warning | (ملف 40/23) |
+| `W_AUDIT_SKIPPED` / `W_AUDIT_NO_INVOICE` / `W_CREDIT_NOT_AUDITED` / `W_CREDIT_NO_BOOKING` / `W_CREDIT_PAID_DIFFERS` | warning | (12-07، ملفات 40/45–47) — شوف ٦.٤٥أ و46–47 |
+| (12-07) أي صف حي ينرفض | — | ينحفظ بالأرشيف كمان (رسالته تنتهي «انحفظ بالأرشيف لحد ما يتصلّح») — ما يختفي؛ ولما ينقبل برفع جاي، صف الأرشيف يبقى وعنوانه يبدي «↪️ انتقل للجديد» |
 | `W_PARTIAL` | warning | (12-07، ملف 40) «الحجز {code} «شغل جزئي» بالقديم — دخل «بالشغل» ويا تقرير التوقف؛ الليدر يكمّله (أو يأجله لزيارة ثانية)» |
 | `E_SETUP` | error | (12-07) شي لازم ينسوّى بالجديد قبل الاستيراد (٧.٧) — مثل نوع الحجز: «نوع الحجز «{v}» مو موجود بقائمة «أنواع الحجز» بالجديد — ضيفه بالقوائم المرجعية برمز {code} وعيد الفحص» |
 | `W_CUSTOMER_AS_ORG` / `W_ORG_NO_CONTACT` | warning | (12-07، ملف 15) «الزبون «{name}» مو رباعي / يبين اسم جهة وعمود kind فاضي — دخل «جهة»؛ إذا شخص كمّل اسمه الرباعي واكتب person وعيد الملف» / «الجهة «{name}» بلا اسم مسؤول بالقديم — انكتب «المسؤول»، عدّله من صفحة الزبون» |

@@ -33,6 +33,16 @@ func bookingsIndex(r *run, t *table) error {
 		}
 		r.kids[ent] = m
 	}
+	// الآجل الحي (46) برقم الحجز — الحجز المعتمد بآجل يدخل تدقيق «آجل» والباقي = مبلغ الآجل
+	if ct := r.pkg.tables["46_credits.csv"]; ct != nil {
+		m := map[string][]row{}
+		for _, rw := range ct.Rows {
+			if b := rw.V["booking_old_id"]; b != "" && strings.ToLower(rw.V["scope"]) == "live" && strings.ToUpper(rw.V["kind"]) == "BOOKING" {
+				m[b] = append(m[b], rw)
+			}
+		}
+		r.kids["credits_by_booking"] = m
+	}
 	return nil
 }
 
@@ -50,9 +60,9 @@ type pending struct{ ent, oid, kind string }
 func booking(r *run, c *x) (outcome, error) {
 	st := strings.ToUpper(c.v("status_old"))
 	switch st {
-	case "PENDING", "CONFIRMED", "IN_PROGRESS", "COMPLETED":
+	case "PENDING", "WAITING", "CONFIRMED", "IN_PROGRESS", "PARTIAL", "COMPLETED":
 	default:
-		return outcome{}, rerr("E_SCOPE_MISMATCH", "status_old", "%s: الحالة «%s» ما تطابق live", c.OldID, c.v("status_old"))
+		return outcome{}, rerr("E_SCOPE_MISMATCH", "status_old", "%s: الحالة «%s» ما تطابق live (المقبول: PENDING, WAITING, CONFIRMED, IN_PROGRESS, PARTIAL, COMPLETED)", c.OldID, c.v("status_old"))
 	}
 	cust, err := c.ref("customer_old_id", "customers")
 	if err != nil {
@@ -62,14 +72,9 @@ func booking(r *run, c *x) (outcome, error) {
 			return outcome{}, err
 		}
 	}
-	kcode := map[string]string{"REGULAR": "install", "MAINTENANCE": "maint"}[strings.ToUpper(c.v("booking_type"))]
-	if kcode == "" {
-		return outcome{}, rerr("E_ENUM", "booking_type", "booking_type: «%s» مو من القيم المقبولة (REGULAR, MAINTENANCE)", c.v("booking_type"))
-	}
-	var kindID string
-	r.tx.QueryRowContext(r.ctx, `SELECT id FROM settings_items WHERE kind = 'booking_kinds' AND code = $1 AND active`, kcode).Scan(&kindID)
-	if kindID == "" {
-		return outcome{}, rerr("E_SETUP", "booking_type", "نوع الحجز «%s» مو موجود بقائمة «أنواع الحجز» بالجديد — ضيفه بالقوائم المرجعية برمز %s وعيد الفحص", kcode, kcode)
+	kindID, err := bookingKind(r, c.v("booking_type"))
+	if err != nil {
+		return outcome{}, err
 	}
 	urgent, err := parseBool("urgent", c.v("urgent"))
 	if err != nil {
@@ -204,16 +209,6 @@ func booking(r *run, c *x) (outcome, error) {
 		return outcome{}, err
 	}
 	status := "new"
-	if st == "PENDING" {
-		if w, err := c.tsOpt("waiting_since"); err != nil {
-			return outcome{}, err
-		} else if w != nil {
-			if _, err := r.tx.ExecContext(r.ctx, `UPDATE bookings SET status = 'waiting', waiting_since = $2 WHERE id = $1`, id, *w); err != nil {
-				return outcome{}, err
-			}
-			status = "waiting"
-		}
-	}
 	var pend []pending
 	downgrade := ""
 	down := func(why string) {
@@ -221,12 +216,30 @@ func booking(r *run, c *x) (outcome, error) {
 		c.warn("W_STATE_DOWNGRADED", "status_old", "الحجز %s %s بالقديم بس %s — دخل «%s»", c.v("code"), st, why, statusAr[status])
 		r.todo("bookings_downgraded", todo{OldID: c.OldID, Code: newCode, Text: why})
 	}
+	// بانتظار الزبون: القديم PENDING ويا waiting_since، أو WAITING صريح (المصدّر يطلّعه هيچ — بروفة 12-07)
+	if st == "PENDING" || st == "WAITING" {
+		if w, err := c.tsOpt("waiting_since"); err != nil {
+			return outcome{}, err
+		} else if w != nil {
+			if _, err := r.tx.ExecContext(r.ctx, `UPDATE bookings SET status = 'waiting', waiting_since = $2 WHERE id = $1`, id, *w); err != nil {
+				return outcome{}, err
+			}
+			status = "waiting"
+		} else if st == "WAITING" {
+			down("ماكو وقت بداية الانتظار")
+		}
+	}
 	// الكادر (41)
 	crew, leader, err := bookingCrew(r, c, id, &pend)
 	if err != nil {
 		return outcome{}, err
 	}
-	want := map[string]int{"PENDING": 0, "CONFIRMED": 1, "IN_PROGRESS": 2, "COMPLETED": 3}[st]
+	// PARTIAL (القديم: انشغل جزء وتوقف بتقرير «متوقف») ← «بالشغل» ويا تقرير التوقف، و«إنجاز» ما ينكتب
+	want := map[string]int{"PENDING": 0, "WAITING": 0, "CONFIRMED": 1, "IN_PROGRESS": 2, "PARTIAL": 2, "COMPLETED": 3}[st]
+	if st == "PARTIAL" {
+		c.warn("W_PARTIAL", "status_old", "الحجز %s «شغل جزئي» بالقديم — دخل «بالشغل» ويا تقرير التوقف؛ الليدر يكمّله (أو يأجله لزيارة ثانية)", c.v("code"))
+		r.todo("bookings_partial", todo{OldID: c.OldID, Code: c.v("code"), Text: "شغل جزئي — ينسّق الزيارة الجاية"})
+	}
 	if want >= 1 {
 		if leader == "" || appt == nil {
 			why := "ماكو ليدر"
@@ -242,8 +255,9 @@ func booking(r *run, c *x) (outcome, error) {
 		}
 	}
 	if status == "confirmed" {
-		maxStage := map[int]int{1: 4, 2: 5, 3: 6}[want]
-		have, err := bookingStages(r, c, id, crew, leader, maxStage, &pend)
+		// «إنجاز» (6) ما ينكتب هنا: ينكتب بس بعد التقرير وقبل «منجز» — حتى الحجز اللي نزل «بالشغل» يقدر الليدر يكمّله (بروفة 12-07 B1123)
+		maxStage := map[int]int{1: 4, 2: 5, 3: 5}[want]
+		have, err := bookingStages(r, c, id, crew, leader, 1, maxStage, &pend)
 		if err != nil {
 			return outcome{}, err
 		}
@@ -257,10 +271,22 @@ func booking(r *run, c *x) (outcome, error) {
 				status = "in_progress"
 			}
 		}
+		if st == "PARTIAL" && status == "in_progress" {
+			if _, err := bookingReport(r, c, id, &pend); err != nil {
+				return outcome{}, err
+			}
+		}
 		if want == 3 && status == "in_progress" {
 			rep, err := bookingReport(r, c, id, &pend)
 			if err != nil {
 				return outcome{}, err
+			}
+			if rep {
+				fin, err := bookingStages(r, c, id, crew, leader, 6, 6, &pend)
+				if err != nil {
+					return outcome{}, err
+				}
+				have["finished"] = fin["finished"]
 			}
 			switch {
 			case !rep:
@@ -275,14 +301,17 @@ func booking(r *run, c *x) (outcome, error) {
 					return outcome{}, err
 				}
 				status = "done"
-				if strings.ToUpper(c.v("invoice_status")) == "APPROVED" {
-					c.warn("W_AUDIT_IN_V2", "invoice_status", "الحجز %s فاتورته معتمدة بالقديم — دخل «منجز» والمحاسب يدققه ويعتمده بالجديد", c.v("code"))
-				}
 			}
 		}
 	}
 	if err := bookingPhotos(r, c, id, &pend); err != nil {
 		return outcome{}, err
+	}
+	// التدقيق من القديم: الفاتورة المعتمدة ← تدقيق معتمد والحجز يتسكّر (والآجل من 46)؛ المدقق بس ← «مدقق» ينتظر الاعتماد
+	if status == "done" {
+		if status, err = importAudit(r, c, id, total); err != nil {
+			return outcome{}, err
+		}
 	}
 	// الخدمات والسعر بالحدث (٦.٤٠ب)
 	var services []map[string]any
@@ -301,8 +330,16 @@ func booking(r *run, c *x) (outcome, error) {
 			ev[k] = v
 		}
 	}
+	if m, err := c.moneyOpt("amount_collected"); err == nil && m != nil && *m >= 0 {
+		ev["collected"] = *m // رقم مقروء — اقتراح «المستلم» بشاشة التدقيق
+	}
 	if overflow != "" {
 		ev["notes_overflow"] = overflow
+	}
+	if st == "PARTIAL" { // النسبة وشنو باقي من آخر تقرير تقدّم (ملف 43 BookingProgressReport:)
+		if p := progressOf(r, c.OldID); p != nil {
+			ev["partial_progress"] = p
+		}
 	}
 	if downgrade != "" {
 		ev["downgraded_reason"] = downgrade
@@ -311,7 +348,9 @@ func booking(r *run, c *x) (outcome, error) {
 	if _, err := r.tx.ExecContext(r.ctx, `INSERT INTO booking_events (booking_id, kind, to_status, data, reason, by_id) VALUES ($1, 'imported', $2, $3, 'من النظام القديم', $4)`, id, status, evj, r.by.ID); err != nil {
 		return outcome{}, err
 	}
-	r.todo("bookings_need_lines", todo{OldID: c.OldID, Code: newCode, Text: fmt.Sprintf("%s · %s · %d د.ع", statusAr[status], c.v("code"), total)})
+	if status != "closed" {
+		r.todo("bookings_need_lines", todo{OldID: c.OldID, Code: newCode, Text: fmt.Sprintf("%s · %s · %d د.ع", statusAr[status], c.v("code"), total)})
+	}
 	for _, p := range pend {
 		if r.preDone[p.ent] == nil {
 			r.preDone[p.ent] = map[string]string{}
@@ -321,10 +360,55 @@ func booking(r *run, c *x) (outcome, error) {
 			r.counts[(&fileSpec{Num: childFiles[p.ent], Entity: p.ent}).File()].Create++
 		}
 	}
-	return outcome{Kind: "created", Table: "bookings", ID: id, Code: c.v("code"), Created: true, Data: map[string]any{"status": status, "code": newCode}}, nil
+	return outcome{Kind: "created", Table: "bookings", ID: id, Code: c.v("code"), Created: true, Data: map[string]any{"status": status, "code": newCode, "old_status": st}}, nil
 }
 
-var statusAr = map[string]string{"new": "جديد", "waiting": "بانتظار الزبون", "confirmed": "مثبّت", "in_progress": "بالشغل", "done": "منجز"}
+// bookingKind نوع الحجز: REGULAR ← install، MAINTENANCE ← maint، وغيرها (SOLAR، SURVEY، DECOR، INTERNAL، COMPLAINT…) ← نفس الرمز بحروف صغيرة.
+// المالك يضيف النوع بالقوائم المرجعية برمزه — ماكو تخمين.
+func bookingKind(r *run, old string) (string, error) {
+	up := strings.ToUpper(strings.TrimSpace(old))
+	kcode := map[string]string{"REGULAR": "install", "MAINTENANCE": "maint"}[up]
+	if kcode == "" {
+		kcode = strings.ToLower(up)
+	}
+	if !purposeRe.MatchString(kcode) {
+		return "", rerr("E_ENUM", "booking_type", "booking_type: «%s» مو رمز نوع حجز", old)
+	}
+	var kindID string
+	r.tx.QueryRowContext(r.ctx, `SELECT id FROM settings_items WHERE kind = 'booking_kinds' AND code = $1 AND active`, kcode).Scan(&kindID)
+	if kindID == "" {
+		return "", rerr("E_SETUP", "booking_type", "نوع الحجز «%s» مو موجود بقائمة «أنواع الحجز» بالجديد — ضيفه بالقوائم المرجعية برمز %s وعيد الفحص", old, kcode)
+	}
+	return kindID, nil
+}
+
+var statusAr = map[string]string{"new": "جديد", "waiting": "بانتظار الزبون", "confirmed": "مثبّت", "in_progress": "بالشغل", "done": "منجز", "closed": "مسكّر"}
+
+// progressOf آخر تقرير تقدّم للحجز: percentDone وremainingWork من عمود sheet.
+func progressOf(r *run, bookingOld string) map[string]any {
+	var best *row
+	rows := r.kids["booking_reports"][bookingOld]
+	for i := range rows {
+		if strings.HasPrefix(rows[i].V["old_id"], "BookingProgressReport:") && (best == nil || rows[i].V["created_at"] > best.V["created_at"]) {
+			best = &rows[i]
+		}
+	}
+	if best == nil {
+		return nil
+	}
+	var sheet map[string]any
+	json.Unmarshal([]byte(best.V["sheet"]), &sheet)
+	out := map[string]any{"report": best.V["old_id"], "at": best.V["created_at"]}
+	for _, k := range []string{"percentDone", "remainingWork"} {
+		if v, ok := sheet[k]; ok {
+			out[k] = v
+		}
+	}
+	if v := best.V["notes"]; v != "" {
+		out["notes"] = cut(v, 500)
+	}
+	return out
+}
 
 // childErr خطأ بصف ابن (41–44) أثناء نقل حجزه: ينكتب بملفه والصف ينرفض، والحجز يكمل.
 func childErr(r *run, ent string, rw row, err error, pend *[]pending) {
@@ -438,14 +522,21 @@ type stageIn struct {
 	rw        *row
 }
 
-func bookingStages(r *run, c *x, bid string, crew []string, leader string, maxStage int, pend *[]pending) (map[string]bool, error) {
+// bookingStages يكتب المراحل من minStage لحد maxStage (بالترتيب). يتنادى مرتين للمنجز: 1–5 ثم «إنجاز» وحده بعد التقرير.
+func bookingStages(r *run, c *x, bid string, crew []string, leader string, minStage, maxStage int, pend *[]pending) (map[string]bool, error) {
 	got := map[string]*stageIn{}
 	rows := append([]row(nil), r.kids["booking_stages"][c.OldID]...)
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i].V["pressed_at"] < rows[j].V["pressed_at"] })
 	for i := range rows {
 		rw := rows[i]
 		stg := stageMap[strings.ToUpper(rw.V["stage"])]
+		if stg != "" && stageOrder[stg] < minStage {
+			continue // انكتبت بالنداء الأول
+		}
 		if stg == "" {
+			if minStage > 1 {
+				continue
+			}
 			childErr(r, "booking_stages", rw, rerr("E_ENUM", "stage", "stage: «%s» مو من القيم المقبولة", rw.V["stage"]), pend)
 			continue
 		}
@@ -486,7 +577,7 @@ func bookingStages(r *run, c *x, bid string, crew []string, leader string, maxSt
 		got[stg] = s
 	}
 	for _, sc := range stageCols {
-		if got[sc.stage] != nil || stageOrder[sc.stage] > maxStage {
+		if got[sc.stage] != nil || stageOrder[sc.stage] > maxStage || stageOrder[sc.stage] < minStage {
 			continue
 		}
 		if t, err := c.tsOpt(sc.col); err != nil {

@@ -45,23 +45,9 @@ func readCustomer(c *x) (custIn, error) {
 	if runeLen(in.name) < 2 || runeLen(in.name) > 160 {
 		return in, rerr("E_TYPE", "name", "اسم الزبون لازم 2–160 حرف")
 	}
-	in.kind = strings.ToLower(c.v("kind"))
-	switch in.kind {
-	case "":
-		in.kind = "person"
-	case "person", "org":
-	default:
-		return in, rerr("E_ENUM", "kind", "kind: «%s» مو من القيم المقبولة (person, org)", c.v("kind"))
-	}
-	if in.kind == "person" && len(strings.Fields(in.name)) < 4 {
-		return in, rerr("E_NAME_4", "name", "اسم الزبون «%s» مو رباعي — كمّله، أو اكتب org بعمود kind إذا شركة/جهة", in.name)
-	}
-	if in.kind == "org" {
-		in.contact = httpx.CleanName(c.v("contact_name"))
-		if runeLen(in.contact) < 2 {
-			return in, rerr("E_REQUIRED", "contact_name", "الجهة «%s» تحتاج اسم المسؤول بعمود contact_name", in.name)
-		}
-		in.contact = cut(in.contact, 120)
+	var err error
+	if in.kind, in.contact, err = customerKind(c, in.name, "name"); err != nil {
+		return in, err
 	}
 	if v := c.v("phone2"); v != "" {
 		if p2, ok := normPhone(v); ok && p2 != p {
@@ -83,7 +69,6 @@ func readCustomer(c *x) (custIn, error) {
 	if v := c.v("position"); v != "" {
 		notes = append(notes, "المنصب: "+v)
 	}
-	var err error
 	if in.vip, err = parseBool("vip", c.v("vip")); err != nil {
 		return in, err
 	}
@@ -110,6 +95,72 @@ func readCustomer(c *x) (custIn, error) {
 		c.warn("W_CUT", "", "ملاحظات الزبون أطول من 1000 حرف — انقصت")
 	}
 	return in, nil
+}
+
+// orgWords كلمات تدل على جهة (نفس قائمة المصدّر avg:migexport/sqlhelp.go — MIGRATION-CSV ٦.15): بعد شيل «ال» وتوحيد أ/إ/آ←ا وى←ي وه←ة بالآخر.
+// كلمات تصير اسم شخص (جامع، روضة، نادي…) مو بالقائمة — الغلط على شخص أسوأ.
+var orgWords = func() map[string]bool {
+	m := map[string]bool{}
+	for _, w := range strings.Fields(`شركة شركات مؤسسة مجموعة وكالة مكتب مكتبة مركز مجمع مدرسة ثانوية اعدادية متوسطة ابتدائية جامعة كلية معهد اكاديمية مطعم مطاعم
+		كافية مقهي فندق صيدلية مختبر مختبرات مستشفي مستوصف عيادة معرض محل محلات اسواق سوق ماركت سوبرماركت هايبرماركت مول مخبز افران معمل مصنع مصرف بنك وزارة مديرية
+		دائرة منظمة جمعية نقابة سفارة قنصلية مسجد حسينية كنيسة قاعة عمارة بناية مخزن مستودع ورشة كراج مولدة مزرعة صالون استوديو محطة`) {
+		m[w] = true
+	}
+	return m
+}()
+
+var arNorm = strings.NewReplacer("أ", "ا", "إ", "ا", "آ", "ا", "ى", "ي")
+
+// isOrgName بالاسم كلمة جهة.
+func isOrgName(name string) bool {
+	for _, w := range strings.Fields(name) {
+		w = arNorm.Replace(w)
+		if strings.HasPrefix(w, "ال") && len([]rune(w)) > 3 {
+			w = strings.TrimPrefix(w, "ال")
+		}
+		if strings.HasSuffix(w, "ه") {
+			w = strings.TrimSuffix(w, "ه") + "ة"
+		}
+		if orgWords[w] {
+			return true
+		}
+	}
+	return false
+}
+
+// customerKind يحدد شخص لو جهة: الفاضي ← شخص إذا الاسم رباعي وما يبدي بكلمة جهة، وإلا جهة اسم مسؤولها «المسؤول» ويا تنبيه (مو خطأ —
+// بالبيانات الحقيقية مئات الصفوف). المكتوب person صراحة ويا اسم مو رباعي ← E_NAME_4.
+func customerKind(c *x, name, col string) (kind, contact string, err error) {
+	kind = strings.ToLower(c.v("kind"))
+	words := strings.Fields(name)
+	looksOrg := isOrgName(name)
+	switch kind {
+	case "":
+		if len(words) >= 4 && !looksOrg {
+			return "person", "", nil
+		}
+		kind = "org"
+		why := "مو رباعي"
+		if looksOrg {
+			why = "يبين اسم جهة"
+		}
+		c.r.todo("customers_as_org", todo{OldID: c.OldID, Text: name + " — " + why})
+		c.warn("W_CUSTOMER_AS_ORG", "kind", "الزبون «%s» %s وعمود kind فاضي — دخل «جهة»؛ إذا شخص كمّل اسمه الرباعي واكتب person وعيد الملف", name, why)
+	case "person":
+		if len(words) < 4 {
+			return "", "", rerr("E_NAME_4", col, "اسم الزبون «%s» مو رباعي — كمّله، أو اكتب org بعمود kind إذا شركة/جهة", name)
+		}
+		return "person", "", nil
+	case "org":
+	default:
+		return "", "", rerr("E_ENUM", "kind", "kind: «%s» مو من القيم المقبولة (person, org)", c.v("kind"))
+	}
+	contact = cut(httpx.CleanName(c.v("contact_name")), 120)
+	if runeLen(contact) < 2 {
+		contact = "المسؤول"
+		c.warn("W_ORG_NO_CONTACT", "contact_name", "الجهة «%s» بلا اسم مسؤول بالقديم — انكتب «المسؤول»، عدّله من صفحة الزبون", name)
+	}
+	return kind, contact, nil
 }
 
 func customer(r *run, c *x) (outcome, error) {
@@ -170,16 +221,20 @@ func upsertCustomer(r *run, c *x, in custIn, oldCode string, data map[string]any
 // ═══ 16 زبائن الـGPS (نفس جدول الزبائن) ═══
 
 func gpsCustomer(r *run, c *x) (outcome, error) {
-	name := httpx.CleanName(strings.Join([]string{c.v("full_name"), c.v("father_name"), c.v("grandfather_name")}, " "))
+	name := gpsName(c.v("full_name"), c.v("father_name"), c.v("grandfather_name"))
 	p, ok := normPhone(c.v("phone"))
 	if !ok {
 		return outcome{}, rerr("E_PHONE", "phone", "رقم الهاتف %s مو عراقي صحيح (لازم 07 + 9 أرقام)", c.v("phone"))
 	}
-	if len(strings.Fields(name)) < 4 {
-		return outcome{}, rerr("E_NAME_4", "full_name", "اسم الزبون «%s» مو رباعي — كمّله، أو اكتب org بعمود kind إذا شركة/جهة", name)
+	if runeLen(name) < 2 {
+		return outcome{}, rerr("E_REQUIRED", "full_name", "اسم زبون الـGPS فاضي")
+	}
+	kind, contact, err := customerKind(c, name, "full_name")
+	if err != nil {
+		return outcome{}, err
 	}
 	addr := httpx.CleanName(strings.Trim(c.v("governorate")+" — "+c.v("address"), " —"))
-	in := custIn{kind: "person", name: cut(name, 160), phone: p, addr: cut(addr, 300)}
+	in := custIn{kind: kind, contact: contact, name: cut(name, 160), phone: p, addr: cut(addr, 300)}
 	data := map[string]any{}
 	for _, k := range cols("id_card_front_file_old_id id_card_back_file_old_id residence_front_file_old_id residence_back_file_old_id") {
 		if fid, err := c.fileID(k, "legacy", "id_card", false); err != nil {
@@ -189,6 +244,38 @@ func gpsCustomer(r *run, c *x) (outcome, error) {
 		}
 	}
 	return upsertCustomer(r, c, in, "", data)
+}
+
+// gpsName يجمع الاسم + الأب + الجد بلا تكرار: إذا full_name بيه الاسم الكامل (ينتهي بالأب والجد، أو بالجد بس) ما ينعاد (بروفة 12-07:
+// «حسين علي كاظم علي كاظم»). اسم الجهة (يبدي بكلمة جهة) ما ينضاف له أب وجد.
+func gpsName(full, father, grand string) string {
+	w := strings.Fields(httpx.CleanName(full))
+	f := strings.Fields(httpx.CleanName(father))
+	g := strings.Fields(httpx.CleanName(grand))
+	if isOrgName(full) {
+		return strings.Join(w, " ")
+	}
+	endsWith := func(a, b []string) bool {
+		if len(b) == 0 || len(b) > len(a) {
+			return len(b) == 0
+		}
+		for i := range b {
+			if a[len(a)-len(b)+i] != b[i] {
+				return false
+			}
+		}
+		return true
+	}
+	fg := append(append([]string{}, f...), g...)
+	switch {
+	case endsWith(w, fg):
+	case len(g) > 0 && endsWith(w, g):
+	case endsWith(w, f):
+		w = append(w, g...)
+	default:
+		w = append(w, fg...)
+	}
+	return strings.Join(w, " ")
 }
 
 // ═══ 17 الموردين ═══

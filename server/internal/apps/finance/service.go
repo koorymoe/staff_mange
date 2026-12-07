@@ -163,7 +163,13 @@ func carryOK(kind string, expected, received, paid int64) error {
 // منجز = done، أو مسكّر بالورق (برقم فاتورة) أو باعتماد الآجل/المجاني (resolution = finance، C43). المسكّر «بالتلفون» ماكو منه فلوس.
 const doneWhere = `(b.status = 'done' OR (b.status = 'closed' AND (b.invoice_no IS NOT NULL OR b.resolution = 'finance')))`
 
-const expectedSQL = `(SELECT COALESCE(sum(l.total), 0) FROM booking_lines l WHERE l.booking_id = b.id AND l.removed_at IS NULL)`
+// المتوقع = مجموع البنود. الحجز المستورد من القديم (source_ref avg:…) بلا ولا بند ← bookings.total (صافي فاتورة الليدر بالقديم):
+// بنود الجديد تحتاج سعر ساري برقمه والقديم ما بيه بنود مطابقة (MIGRATION-CSV ٦.٤٠ب). أول بند ينضاف ← يرجع للبنود.
+const expectedSQL = `(SELECT CASE WHEN b.source_ref LIKE 'avg:%' AND NOT EXISTS (SELECT 1 FROM booking_lines x WHERE x.booking_id = b.id) THEN b.total
+	ELSE COALESCE(sum(l.total), 0) END FROM booking_lines l WHERE l.booking_id = b.id AND l.removed_at IS NULL)`
+
+// oldCollectedSQL المستلم بالقديم (amount_collected) للحجز المستورد — اقتراح للمحاسب بس، ما ينكتب تدقيق.
+const oldCollectedSQL = `(SELECT (e.data->>'collected')::bigint FROM booking_events e WHERE e.booking_id = b.id AND e.kind = 'imported' AND e.data->>'collected' ~ '^[0-9]{1,15}$' ORDER BY e.id LIMIT 1)`
 
 type Row struct {
 	BookingID  string     `json:"bookingId"`
@@ -184,18 +190,19 @@ type Row struct {
 	AuditedAt  *time.Time `json:"auditedAt"`
 	AuditorID  *string    `json:"-"`
 	AuditStale bool       `json:"stale"` // الحجز انعاد فتحه بعد التدقيق
+	OldCollect *int64     `json:"oldCollected"` // مستورد: المستلم بالنظام القديم (اقتراح)
 }
 
 const rowCols = `b.id, b.code, c.name,
 	(SELECT a.display_name FROM booking_crew k JOIN accounts a ON a.id = k.account_id WHERE k.booking_id = b.id AND k.role = 'leader' AND k.removed_at IS NULL LIMIT 1),
 	b.done_at, b.invoice_no, ` + expectedSQL + `, ba.verdict, ba.kind, ba.received, ba.note, ba.status, ba.invoice_no, u.display_name, ba.audited_at, ba.audited_by,
-	(ba.booking_id IS NOT NULL AND (NOT ` + doneWhere + ` OR ba.round <> b.round))
+	(ba.booking_id IS NOT NULL AND (NOT ` + doneWhere + ` OR ba.round <> b.round)), ` + oldCollectedSQL + `
 	FROM bookings b JOIN customers c ON c.id = b.customer_id LEFT JOIN booking_audits ba ON ba.booking_id = b.id LEFT JOIN accounts u ON u.id = ba.audited_by`
 
 func scanRow(sc interface{ Scan(...any) error }) (Row, error) {
 	var r Row
 	err := sc.Scan(&r.BookingID, &r.Code, &r.Customer, &r.Leader, &r.DoneAt, &r.InvoiceNo, &r.Expected, &r.Verdict, &r.Kind, &r.Received, &r.Note, &r.Status, &r.Approved,
-		&r.AuditedBy, &r.AuditedAt, &r.AuditorID, &r.AuditStale)
+		&r.AuditedBy, &r.AuditedAt, &r.AuditorID, &r.AuditStale, &r.OldCollect)
 	if r.Verdict != nil {
 		v := VerdictAr[*r.Verdict]
 		r.VerdictAr = &v

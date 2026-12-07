@@ -149,7 +149,7 @@ func newRun(ctx context.Context, s *Service, tx *sql.Tx, batch string, by core.A
 	r := &run{ctx: ctx, tx: tx, s: s, batch: batch, by: by, apply: apply, pkg: p, asOf: s.now(),
 		counts: map[string]*fileCount{}, rejected: map[string]map[string]string{}, todos: map[string][]todo{},
 		fileIdx: map[string]fileEntry{}, saved: map[string]string{}, usedFile: map[string]bool{},
-		kids: map[string]map[string][]row{}, preDone: map[string]map[string]string{}}
+		kids: map[string]map[string][]row{}, preDone: map[string]map[string]string{}, creditAudited: map[string]int64{}}
 	if p.manifest != nil {
 		if cut, ok := p.manifest["cutover"].(map[string]any); ok {
 			if v, ok := cut["as_of"].(string); ok {
@@ -508,13 +508,15 @@ type Record struct {
 	AccountID  string         `json:"accountId,omitempty"`
 	Data       map[string]any `json:"data"`
 	Files      []string       `json:"fileIds"`
+	Live       bool           `json:"live,omitempty"` // مو أرشيف: انتقل للجداول الحية
 }
 
 func (s *Service) Records(ctx context.Context, entity, customer, account, q string) ([]Record, error) {
 	rows, err := s.DB.QueryContext(ctx, `SELECT entity, old_id, COALESCE(old_code, ''), title_ar, COALESCE(occurred_on::text, ''), COALESCE(customer_id::text, ''), COALESCE(account_id::text, ''), data, file_ids::text[]
 		FROM legacy_records
 		WHERE ($1 = '' OR entity = $1) AND ($2 = '' OR customer_id::text = $2) AND ($3 = '' OR account_id::text = $3)
-		  AND ($4 = '' OR lower(old_code) = lower($4) OR old_id = $4 OR title_ar ILIKE '%' || $5 || '%')
+		  AND ($4 = '' OR lower(old_code) = lower($4) OR old_id = $4 OR title_ar ILIKE '%' || $5 || '%'
+		       OR parent_old_id IN (SELECT m.old_id FROM legacy_map m WHERE lower(m.old_code) = lower($4)))
 		ORDER BY occurred_on DESC NULLS LAST, entity, old_id LIMIT 200`, entity, customer, account, strings.TrimSpace(q), httpx.LikeEscape(strings.TrimSpace(q)))
 	if err != nil {
 		return nil, err
@@ -532,8 +534,39 @@ func (s *Service) Records(ctx context.Context, entity, customer, account, q stri
 		rc.Files = append([]string{}, fids...)
 		out = append(out, rc)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	// بروفة 12-07: الرقم القديم لشي انتقل للحي (حجز، زبون، آجل…) يطلع هم — وين صار بالجديد
+	if q = strings.TrimSpace(q); q != "" && entity == "" && customer == "" && account == "" {
+		live, err := s.DB.QueryContext(ctx, `SELECT entity, old_id, COALESCE(old_code, ''), new_table, COALESCE(data->>'code', new_id), COALESCE(data->>'status', '') FROM legacy_map
+			WHERE (lower(old_code) = lower($1) OR old_id = $1) AND entity <> 'files' ORDER BY entity LIMIT 50`, q)
+		if err != nil {
+			return nil, err
+		}
+		defer live.Close()
+		for live.Next() {
+			var rc Record
+			var table, code, st string
+			if err := live.Scan(&rc.Entity, &rc.OldID, &rc.OldCode, &table, &code, &st); err != nil {
+				return nil, err
+			}
+			rc.Title = strings.TrimSpace("↪️ انتقل للجديد — " + liveTitleAr[table] + " " + code)
+			rc.Data = map[string]any{"بالجديد": code, "الجدول": table}
+			if st != "" {
+				rc.Data["الحالة"] = st
+			}
+			rc.Live, rc.Files = true, []string{}
+			out = append(out, rc)
+		}
+		return out, live.Err()
+	}
+	return out, nil
 }
+
+var liveTitleAr = map[string]string{"bookings": "حجز", "customers": "زبون", "credits": "آجل", "complaints": "شكوى", "gps_devices": "جهاز GPS", "quotations": "عرض سعر",
+	"projects": "مشروع", "accounts": "موظف", "fleet_vehicles": "سيارة", "stock_products": "مادة", "suppliers": "مورد", "leave_requests": "طلب إجازة", "tool_items": "عدة"}
 
 // Lookup البحث بالرقم القديم (٥.٦): وين صار بالجديد.
 type Lookup struct {

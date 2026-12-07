@@ -454,24 +454,3 @@ func stockBalance(r *run, c *x) (outcome, error) {
 	}
 	return outcome{Kind: kind, Table: "stock_products", ID: pid, Created: true, Data: map[string]any{"qty": qty}}, nil
 }
-
-// creditsAfter الآجل المفتوح بالقديم (للحين أرشيف) — قائمة للمحاسب بالمبلغ والباقي.
-func creditsAfter(r *run) error {
-	t := r.pkg.tables["46_credits.csv"]
-	if t == nil {
-		return nil
-	}
-	for _, rw := range t.Rows {
-		if strings.ToLower(rw.V["scope"]) != "live" {
-			continue
-		}
-		amt, _ := parseMoney("amount", rw.V["amount"])
-		paid, _ := parseMoney("paid_total", rw.V["paid_total"])
-		who := rw.V["customer_name"]
-		if who == "" {
-			who = rw.V["title"]
-		}
-		r.todo("credits_open_old", todo{OldID: rw.V["old_id"], Code: rw.V["booking_old_id"], Text: fmt.Sprintf("%s · المبلغ %d · الباقي %d د.ع", who, amt, amt-paid)})
-	}
-	return nil
-}

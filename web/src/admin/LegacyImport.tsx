@@ -24,7 +24,7 @@ type Report = {
 type Batch = { id: string; status: string; checkedAt: string; appliedAt?: string; uploads: { name: string }[]; totals: Record<string, number> | null }
 type Spec = { file: string; titleAr: string; mode: string; salary: boolean; live: boolean }
 type Check = { key: string; label: string; old: unknown; new: unknown; ok: boolean | null; note?: string }
-type Rec = { entity: string; oldId: string; oldCode?: string; title: string; occurredOn?: string; data: Record<string, string> }
+type Rec = { entity: string; oldId: string; oldCode?: string; title: string; occurredOn?: string; data: Record<string, string>; live?: boolean }
 
 const STATUS: Record<string, [string, string]> = {
   checked: ['🔍 مفحوصة', 'primary'], applying: ['⏳ تنطبق', 'warn'], applied: ['✅ منطبقة', 'ok'], failed: ['⛔ فشلت', 'danger'], superseded: ['قديمة', ''],
@@ -252,10 +252,10 @@ function Archive() {
         <button className="btn primary" disabled={!q.trim()}>🔎 بحث</button>
       </form>
       <ErrorBox error={d.error} />
-      {term && !d.data ? <Loading /> : term && d.data?.list.length === 0 ? <div className="card empty">ماكو شي بهالرقم بالأرشيف</div> : (
+      {term && !d.data ? <Loading /> : term && d.data?.list.length === 0 ? <div className="card empty">ماكو شي بهالرقم — لا بالأرشيف ولا بالجديد</div> : (
         d.data?.list.map((r) => (
           <details key={r.entity + r.oldId} className="card">
-            <summary><b>{r.title}</b> {r.oldCode && <code dir="ltr">{r.oldCode}</code>} <span className="hint">{r.occurredOn ?? ''} · {r.entity}</span></summary>
+            <summary>{r.live && <span className="badge ok">بالجديد</span>} <b>{r.title}</b> {r.oldCode && <code dir="ltr">{r.oldCode}</code>} <span className="hint">{r.occurredOn ?? ''} · {r.entity}</span></summary>
             <dl className="facts">{Object.entries(r.data).map(([k, v]) => <Fragment key={k}><dt dir="ltr">{k}</dt><dd>{v}</dd></Fragment>)}</dl>
           </details>
         ))

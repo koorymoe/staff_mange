@@ -80,7 +80,9 @@ var TodoAr = map[string]string{
 	"petty_outstanding":   "برقبة موظفين من الدوّار",
 	"followups_old":       "متابعات جودة معلقة على حجوزات قديمة",
 	"contracts_no_lines":  "عقود صيانة بلا بنود",
-	"credits_open_old":    "آجل مفتوح بالقديم (للحين بالأرشيف — تابعه من هنا)",
+	"credits_open_old":    "آجل مفتوح بالقديم ما إله مكان بالجديد (مشروع، بلا حجز، أو حجز تاريخ) — تابعه من هنا",
+	"bookings_partial":    "حجوزات إنجاز جزئي (بالشغل — الزيارة الجاية)",
+	"customers_as_org":    "زبائن دخلوا «جهة» (القديم ما بيه نوع — راجعهم)",
 }
 
 type run struct {
@@ -106,6 +108,7 @@ type run struct {
 	kids            map[string]map[string][]row  // ملفات 41–45 مفهرسة برقم الحجز القديم
 	preDone         map[string]map[string]string // صفوف أبناء انكتبت ويا حجزها
 	skippedDeparted int
+	creditAudited   map[string]int64 // حجز قديم ← مبلغ الآجل اللي دخل بتدقيقه المعتمد
 }
 
 type fileEntry struct {
@@ -789,7 +792,12 @@ func (r *run) runRow(sp *fileSpec, rw row) error {
 		if !errors.As(e, &re) {
 			return err // خلل داخلي
 		}
-		r.issue("error", re.Code, re.Col, re.Msg, rw.Line, oid)
+		msg := re.Msg
+		// بروفة 12-07: الصف الحي اللي ينرفض ينحفظ بالأرشيف حتى ما يختفي (يبين بالبحث بالرقم القديم وبقصة الزبون)
+		if !sp.Salary && sp.Num != 0 && r.archiveQuiet(sp, c) {
+			msg += " — انحفظ بالأرشيف لحد ما يتصلّح"
+		}
+		r.issue("error", re.Code, re.Col, msg, rw.Line, oid)
 		r.curCount.Rejected++
 		if r.rejected[sp.Entity] == nil {
 			r.rejected[sp.Entity] = map[string]string{}
@@ -833,6 +841,7 @@ func (r *run) rowBody(sp *fileSpec, c *x) (string, error) {
 		if k == "created" {
 			return "pre", nil
 		}
+		r.archiveQuiet(sp, c) // ابن انرفض ويا حجزه ← أرشيف
 		return "rejected_pre", nil
 	}
 	existing, err := r.mapGet(sp.Entity, c.OldID)
@@ -874,8 +883,26 @@ func (r *run) rowBody(sp *fileSpec, c *x) (string, error) {
 		if err := r.mapPut(sp.Entity, c.OldID, o, c.Hash); err != nil {
 			return "", err
 		}
+		// كان مرفوض ومحفوظ بالأرشيف بنقل سابق ← هسه انتقل للحي: صف الأرشيف يبقى (ماكو حذف) بس عنوانه يگول وين صار
+		if _, err := r.tx.ExecContext(r.ctx, `UPDATE legacy_records SET title_ar = left('↪️ انتقل للجديد — ' || title_ar, 300), data = data || '{"moved_live": true}', batch_id = $3, updated_at = now()
+			WHERE entity = $1 AND old_id = $2 AND NOT (data ? 'moved_live')`, sp.Entity, c.OldID, r.batch); err != nil {
+			return "", err
+		}
 	}
 	return o.Kind, nil
+}
+
+// archiveQuiet يكتب الصف بالأرشيف بـSAVEPOINT وحده — فشله ما يأثر (يرجع false).
+func (r *run) archiveQuiet(sp *fileSpec, c *x) bool {
+	if _, err := r.tx.ExecContext(r.ctx, `SAVEPOINT aq`); err != nil {
+		return false
+	}
+	if _, err := r.archive(sp, c); err != nil {
+		r.tx.ExecContext(r.ctx, `ROLLBACK TO SAVEPOINT aq`)
+		return false
+	}
+	r.tx.ExecContext(r.ctx, `RELEASE SAVEPOINT aq`)
+	return true
 }
 
 func (r *run) notLive(sp *fileSpec) {
@@ -896,7 +923,7 @@ func (r *run) archive(sp *fileSpec, c *x) (string, error) {
 			data[k] = v
 		}
 	}
-	title := sp.TitleAr + " " + c.OldID
+	title := r.autoTitle(sp, c)
 	if sp.Title != nil {
 		title = sp.Title(c)
 	}
@@ -969,12 +996,17 @@ func (r *run) archive(sp *fileSpec, c *x) (string, error) {
 		}
 	}
 	dj, _ := json.Marshal(data)
-	var prevHash string
-	err := r.tx.QueryRowContext(r.ctx, `SELECT row_hash FROM legacy_records WHERE entity = $1 AND old_id = $2`, sp.Entity, c.OldID).Scan(&prevHash)
+	var prevHash, prevTitle string
+	err := r.tx.QueryRowContext(r.ctx, `SELECT row_hash, title_ar FROM legacy_records WHERE entity = $1 AND old_id = $2`, sp.Entity, c.OldID).Scan(&prevHash, &prevTitle)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return "", err
 	}
 	if prevHash == c.Hash {
+		if t := cut(title, 300); t != prevTitle && !strings.HasPrefix(prevTitle, "↪️") {
+			if _, err := r.tx.ExecContext(r.ctx, `UPDATE legacy_records SET title_ar = $3, updated_at = now() WHERE entity = $1 AND old_id = $2`, sp.Entity, c.OldID, t); err != nil {
+				return "", err
+			}
+		}
 		return "archive_same", nil
 	}
 	_, err = r.tx.ExecContext(r.ctx, `INSERT INTO legacy_records (entity, old_id, old_code, title_ar, occurred_on, customer_id, account_id, parent_entity, parent_old_id, file_ids, data, row_hash, batch_id)
@@ -1010,4 +1042,45 @@ func (r *run) auditFiles() error {
 		}
 	}
 	return nil
+}
+
+// autoTitle عنوان مقروء لصف الأرشيف (بروفة 12-07: كانت معرّفات خام): الاسم/العنوان + الموظف + المبلغ + الرقم + السنة.
+func (r *run) autoTitle(sp *fileSpec, c *x) string {
+	parts := []string{sp.TitleAr}
+	for _, k := range []string{"name", "title", "customer_name", "product_name", "external_name", "purpose", "kind", "description", "reason", "problem_description"} {
+		if v := strings.TrimSpace(c.v(k)); v != "" {
+			parts = append(parts, cut(v, 60))
+			break
+		}
+	}
+	for _, k := range []string{"employee_old_id", "subject_old_id", "driver_old_id", "requested_by_old_id"} {
+		if v := c.v(k); v != "" {
+			if m, _ := r.mapGet("employees", v); m != nil {
+				var n string
+				r.tx.QueryRowContext(r.ctx, `SELECT display_name FROM accounts WHERE id::text = $1`, m.ID).Scan(&n)
+				if n != "" {
+					parts = append(parts, "· "+n)
+				}
+			}
+			break
+		}
+	}
+	for _, k := range []string{"amount", "balance", "net_total", "grand_total", "price", "total_price"} {
+		if v := c.v(k); v != "" {
+			if n, err := parseMoney(k, v); err == nil {
+				parts = append(parts, "· "+fmtMoney(n)+" د.ع")
+				break
+			}
+		}
+	}
+	for _, k := range []string{"code", "quotation_number", "number", "accounting_code", "subscription_type", "year"} {
+		if v := c.v(k); v != "" {
+			parts = append(parts, "· "+v)
+			break
+		}
+	}
+	if len(parts) == 1 {
+		parts = append(parts, c.OldID)
+	}
+	return strings.Join(parts, " ")
 }
