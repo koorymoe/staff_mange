@@ -72,6 +72,7 @@ type todo struct {
 // TodoAr عناوين قوائم «تحتاج شغل بعد النقل» (٧.٦).
 var TodoAr = map[string]string{
 	"staff_no_password":   "موظفين بلا كلمة سر (عيّنها من «الموظفين والحسابات»)",
+	"staff_reactivate":    "موظفين شغالين بالقديم وموقوفين بالجديد (رجّعهم بإيدك إذا لازم)",
 	"staff_no_position":   "موظفين بلا منصب",
 	"bookings_need_lines": "حجوزات تحتاج بنود",
 	"bookings_downgraded": "حجوزات نزلت حالة",
@@ -102,6 +103,7 @@ type run struct {
 	todos           map[string][]todo
 	fileIdx         map[string]fileEntry // 00_files
 	saved           map[string]string    // file old_id → files.id
+	fresh           []string             // ملفات انحفظت بالصف الحالي (ترجع من saved إذا الصف رجع لـSAVEPOINT)
 	usedFile        map[string]bool
 	cur             *fileSpec
 	curCount        *fileCount
@@ -544,6 +546,7 @@ func (r *run) saveFile(oldID, app, purpose string) (string, error) {
 		return "", rerr("E_FILE_TYPE", "", "الملف %s ما انحفظ: %s", fe.Name, err.Error())
 	}
 	r.saved[oldID] = ref.ID
+	r.fresh = append(r.fresh, oldID)
 	r.usedFile[oldID] = true
 	if err := r.mapPut("files", oldID, outcome{Table: "files", ID: ref.ID, Created: true, Data: map[string]any{"app": app, "purpose": purpose, "zip": fe.ZipPath}}, fe.SHA); err != nil {
 		return "", err
@@ -637,11 +640,17 @@ func (r *run) runAll() error {
 			if !purposeRe.MatchString(folder) {
 				folder = "other"
 			}
+			mark := len(r.fresh)
 			if _, err := r.saveFile(id, "legacy", folder); err != nil {
 				if _, e2 := r.tx.ExecContext(r.ctx, `ROLLBACK TO SAVEPOINT f`); e2 != nil {
 					return e2
 				}
-				re := dbErr(err).(rowErr)
+				r.tx.ExecContext(r.ctx, `RELEASE SAVEPOINT f`)
+				r.forgetFiles(mark)
+				var re rowErr
+				if !errors.As(dbErr(err), &re) { // خلل داخلي (مو صف غلط) — چان type assertion يطيّح السيرفر
+					return err
+				}
 				r.issueIn("00_files.csv", "error", re.Code, re.Col, re.Msg, fe.Line, id)
 				continue
 			}
@@ -784,11 +793,18 @@ func (r *run) runRow(sp *fileSpec, rw row) error {
 	if _, err := r.tx.ExecContext(r.ctx, `SAVEPOINT r`); err != nil {
 		return err
 	}
+	mark := len(r.fresh)
 	kind, err := r.rowBody(sp, c)
 	if err != nil {
+		// ROLLBACK TO يخلي الـSAVEPOINT عايش — RELEASE حتى ما تتكدس subtransactions بكل صف مرفوض
+		// (مئات الصفوف المرفوضة = مئات subxact بمعاملة وحدة ← بطء Postgres)
 		if _, e2 := r.tx.ExecContext(r.ctx, `ROLLBACK TO SAVEPOINT r`); e2 != nil {
 			return e2
 		}
+		if _, e2 := r.tx.ExecContext(r.ctx, `RELEASE SAVEPOINT r`); e2 != nil {
+			return e2
+		}
+		r.forgetFiles(mark)
 		e := dbErr(err)
 		var re rowErr
 		if !errors.As(e, &re) {
@@ -899,12 +915,25 @@ func (r *run) archiveQuiet(sp *fileSpec, c *x) bool {
 	if _, err := r.tx.ExecContext(r.ctx, `SAVEPOINT aq`); err != nil {
 		return false
 	}
+	mark := len(r.fresh)
 	if _, err := r.archive(sp, c); err != nil {
 		r.tx.ExecContext(r.ctx, `ROLLBACK TO SAVEPOINT aq`)
+		r.tx.ExecContext(r.ctx, `RELEASE SAVEPOINT aq`)
+		r.forgetFiles(mark)
 		return false
 	}
 	r.tx.ExecContext(r.ctx, `RELEASE SAVEPOINT aq`)
 	return true
+}
+
+// forgetFiles (مراجعة 12-07) الملفات اللي انحفظت بعد mark وبعدها الـSAVEPOINT رجع: صف files وlegacy_map
+// انمسحوا ويا الرجوع، فلازم تطلع من الكاش — وإلا الصف اللي بعده (أو أرشيف نفس الصف المرفوض)
+// ياخذ معرّف ملف مو موجود (file_ids بالأرشيف بلا FK = ملف ضايع ساكت).
+func (r *run) forgetFiles(mark int) {
+	for _, oid := range r.fresh[mark:] {
+		delete(r.saved, oid)
+	}
+	r.fresh = r.fresh[:mark]
 }
 
 func (r *run) notLive(sp *fileSpec) {
@@ -921,7 +950,7 @@ func (r *run) notLive(sp *fileSpec) {
 func (r *run) archive(sp *fileSpec, c *x) (string, error) {
 	data := map[string]any{}
 	for k, v := range c.row.V {
-		if v != "" {
+		if v != "" && !secretCols[k] {
 			data[k] = v
 		}
 	}
@@ -1026,6 +1055,10 @@ func (r *run) archive(sp *fileSpec, c *x) (string, error) {
 	}
 	return "archive", nil
 }
+
+// secretCols (مراجعة 12-07) أعمدة بيها كلمات سر أو مفاتيح دخول — ما تنحفظ بالأرشيف أبداً حتى لو
+// تصدير قديم طلّعها (credentials_message = يوزر/باسورد منصة التتبع مال الزبون؛ العقد ٠.٢).
+var secretCols = map[string]bool{"credentials_message": true, "password": true, "password_hash": true, "command_password": true, "token": true, "api_key": true}
 
 // record تدقيق التطبيق: سطر لكل ملف ووحد للدفعة (٧.٣ ٦).
 func (r *run) auditFiles() error {

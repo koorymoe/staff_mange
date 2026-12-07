@@ -176,6 +176,7 @@ func importAudit(r *run, c *x, bid string, total int64) (string, error) {
 		if _, e2 := r.tx.ExecContext(r.ctx, `ROLLBACK TO SAVEPOINT fa`); e2 != nil {
 			return "", e2
 		}
+		r.tx.ExecContext(r.ctx, `RELEASE SAVEPOINT fa`) // ROLLBACK TO يخليه عايش
 		if _, ok := dbErr(err).(rowErr); !ok {
 			return "", err
 		}

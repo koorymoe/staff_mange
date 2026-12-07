@@ -307,7 +307,11 @@ func updateEmployee(r *run, c *x, e empIn, data map[string]any) (outcome, error)
 		q += `, active = false, deactivated_at = $5, deactivated_by = $6, deactivation_reason = $7`
 		args = append(args, at, r.by.ID, e.reason)
 	case !wasActive && e.active:
-		q += `, active = true, deactivated_at = NULL, deactivated_by = NULL, deactivation_reason = NULL`
+		// مراجعة الأمان 12-07: إعادة النقل ما ترجّع حساب موقوف بالجديد لحاله — ممكن المالك وقفه بالجديد
+		// (فصل/ترك) وبعدها تغيّر شي ثاني بصفه بالقديم فالبصمة تتغير؛ الرجوع چان يفتح الدخول ساكت إذا عنده كلمة سر.
+		// المالك يرجّعه بإيده من «الموظفين والحسابات».
+		c.warn("W_REACTIVATE_MANUAL", "status", "%s شغال بالقديم بس حسابه موقوف بالجديد — ما رجّعناه لحاله؛ رجّعه من «الموظفين والحسابات» إذا لازم", e.name)
+		r.todo("staff_reactivate", todo{OldID: c.OldID, Text: e.name})
 	}
 	if _, err := r.tx.ExecContext(r.ctx, q+` WHERE id::text = $1`, args...); err != nil {
 		return outcome{}, err
@@ -589,6 +593,7 @@ func allowance(r *run, c *x, acc, name string, amount int64) error {
 	if _, err := r.tx.ExecContext(r.ctx, `INSERT INTO payroll_adjustments (account_id, month, kind, amount, reason, created_by) VALUES ($1, $2, 'bonus', $3, $4, $5)`,
 		acc, month, amount, reason, r.by.ID); err != nil {
 		r.tx.ExecContext(r.ctx, `ROLLBACK TO SAVEPOINT al`)
+		r.tx.ExecContext(r.ctx, `RELEASE SAVEPOINT al`) // ROLLBACK TO يخليه عايش
 		c.warn("W_ALLOWANCE_NO_HOME", "position_allowance", "علاوة منصب %d لـ%s ما انكتبت (%s) — ضيفها إضافة شهرية من صفحة الرواتب", amount, name, dbErr(err).Error())
 		return nil
 	}

@@ -622,7 +622,8 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 | `subscription_status` | enum(ACTIVE, EXPIRED, CANCELLED) | ✅ | `.subscriptionStatus` | — | `CANCELLED` ← `status='cancelled'` + `cancel_reason` = «ملغي بالنظام القديم» |
 | `notes` | text | ➖ | `.notes` | `note` | — |
 | `invoice_file_old_id` | file | ➖ | `.invoicePhotoUrl` | أرشيف | — |
-| `residence_card_number` / `credentials_message` | text | ➖ | — | أرشيف | — |
+| `residence_card_number` | text | ➖ | — | أرشيف | — |
+| `credentials_message` | text | ➖ | — | **ما ينحفظ** | (مراجعة الأمان 12-07) يوزر/باسورد منصة التتبع للزبون — كلمات السر ما تنتقل (٠.٢): المصدّر يطلّعه فاضي دايماً، والمستورد ما يكتبه بالأرشيف حتى لو تصدير قديم طلّعه |
 | `delivered_at` / `activation_date` / `created_at` | ts | ➖ | — | `created_at` | — |
 `code` = `GPS-…` جديد. `"CustomerGpsInfo"` (الجدول البسيط القديم) ← أرشيف بنفس الملف بـ`scope=history` و`old_id = CustomerGpsInfo:<id>`.
 
@@ -1236,6 +1237,7 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 | `W_CUSTOMER_AS_ORG` / `W_ORG_NO_CONTACT` | warning | (12-07، ملف 15) «الزبون «{name}» مو رباعي / يبين اسم جهة وعمود kind فاضي — دخل «جهة»؛ إذا شخص كمّل اسمه الرباعي واكتب person وعيد الملف» / «الجهة «{name}» بلا اسم مسؤول بالقديم — انكتب «المسؤول»، عدّله من صفحة الزبون» |
 | `W_LEADER_NO_POSITION` | warning | (12-07، ملف 04) «{name} ليدر بالقديم بس وحدته ما بيها منصب ليدر — ضيف منصب برمز {u}_leader وعيد الرفع، لو خليه عضو» |
 | `W_IMMUTABLE_CHANGED` / `W_CLOSED_IN_OLD` / `W_MISSING_FROM_FILE` | warning | (٧.٤) |
+| `W_REACTIVATE_MANUAL` | warning | (ملف 03، مراجعة الأمان 12-07) موظف شغال بالقديم وحسابه موقوف بالجديد: إعادة النقل **ما ترجّعه لحاله** (ممكن المالك وقفه بالجديد) — قائمة `staff_reactivate` |
 | `W_SALARY_DIFFERS` / `W_SALARY_TWO_VALUES` / `W_ALLOWANCE_MONTHLY` / `W_ALLOWANCE_NO_HOME` | warning | (ملف 05) — بتقرير المالك بس |
 | `E_AGENT_MISSING` | error | «الوكيل مو موجود — «جهّز الفريق» من صفحة الذكاء أول» (ملفات 90–93) |
 | `E_AGENT_UNKNOWN` / `E_AI_NAME` / `E_AI_MEMORY` / `E_AI_REQUEST` | error | (ملفات 90–93 — الرسالة من `agents/legacy.go` حرفياً) |
