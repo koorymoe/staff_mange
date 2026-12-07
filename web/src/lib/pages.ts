@@ -112,6 +112,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/eval-results', label: 'التقييمات', icon: '📊', section: 'admin', order: 74, group: 'eval', action: 'evaluation.view' },
   { path: '/admin/eval-weights', label: 'بنود التقييم', icon: '⚖️', section: 'admin', order: 75, group: 'eval', action: 'evaluation.weights' },
   { path: '/admin/system-map', label: 'خريطة النظام', icon: '🗺️', section: 'admin', order: 1, group: 'system', action: 'system.map' },
+  { path: '/admin/ai', label: 'الذكاء', icon: '🧠', section: 'admin', order: 2, group: 'system', action: 'agents.view' },
   { path: '/admin/legacy-import', label: 'استيراد البيانات', icon: '📥', section: 'admin', order: 90, group: 'system', action: 'legacy.import' },
   { path: '/admin/customers', label: 'الزبائن', icon: '👥', section: 'admin', order: 30, group: 'bookings', action: 'customers.view' },
   { path: '/admin/requests', label: 'طلبات الموظفين', icon: '📬', section: 'admin', order: 2, group: 'inbox', action: 'requests.inbox' },

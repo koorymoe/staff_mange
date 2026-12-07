@@ -16,6 +16,7 @@ import (
 	_ "github.com/lib/pq"
 
 	"alamani/internal/apps/accounts"
+	"alamani/internal/apps/agents"
 	"alamani/internal/apps/announcements"
 	"alamani/internal/apps/attendance"
 	"alamani/internal/apps/audit"
@@ -34,8 +35,8 @@ import (
 	"alamani/internal/apps/gps"
 	"alamani/internal/apps/ideas"
 	"alamani/internal/apps/itassets"
-	"alamani/internal/apps/legacy"
 	"alamani/internal/apps/leaves"
+	"alamani/internal/apps/legacy"
 	"alamani/internal/apps/letters"
 	"alamani/internal/apps/media"
 	"alamani/internal/apps/notifications"
@@ -208,7 +209,8 @@ func mount(rt *core.Router, app *App) {
 	finance.Mount(rt, app.Finance)
 	payroll.Mount(rt, app.Payroll)
 	evaluation.Mount(rt, app.Eval)
-	legacy.Mount(rt, legacy.New(app.Accounts.DB, app.Files)) // MIGRATION-CSV ٧: الاستيراد من القديم (المالك بس)
+	legacy.Mount(rt, legacy.New(app.Accounts.DB, app.Files))  // MIGRATION-CSV ٧: الاستيراد من القديم (المالك بس)
+	agents.Mount(rt, agents.New(app.Accounts.DB, app.Engine)) // AI-PORT م١: «🧠 الذكاء» (المالك بس) — بلا مزوّد خارجي بعد (llm.Off)
 }
 
 func main() {

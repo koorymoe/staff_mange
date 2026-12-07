@@ -152,6 +152,10 @@ func (e *Engine) Authorize(ctx context.Context, a core.Actor, code core.Action, 
 	if (a.Kind != core.Staff && a.Kind != core.Agent) || !kindAllowed(def, a.Kind) {
 		return core.Deny("kind")
 	}
+	// AI-PORT ٤.٢: الوكيل ممنوع من الفلوس والصلاحيات والعقوبات والحذف — حتى لو منحة غلط انكتبت
+	if a.Kind == core.Agent && core.AgentForbidden(def) != "" {
+		return core.Deny("agent_forbidden")
+	}
 	grants, err := e.liveGrants(ctx, a.ID, code)
 	if err != nil {
 		log.Printf("authz: %v", err)
@@ -187,6 +191,9 @@ func (e *Engine) Scope(ctx context.Context, a core.Actor, code core.Action) (Sco
 		return set, nil
 	}
 	if a.Kind != core.Staff && a.Kind != core.Agent {
+		return set, nil
+	}
+	if def, ok := core.Lookup(code); a.Kind == core.Agent && (!ok || core.AgentForbidden(def) != "") {
 		return set, nil
 	}
 	grants, err := e.Grants(ctx, a.ID, code)

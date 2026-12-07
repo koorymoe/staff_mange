@@ -1044,8 +1044,63 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 ### 68_repair_tickets.csv — صيانة الأجهزة · النمط I
 `"DeviceMaintenanceTicket"`: **live** = `deliveredAt` فاضي. ← `repair_tickets(customer_id, device = deviceTypeName, serial, problem, appointment, received_at, status: مستلم ← received وإلا new)`. أعمدة: `old_id`، `scope`، `customer_old_id` ✅، `device_type_name` ✅، `problem` ✅، `device_serial` ➖، `appointment_date` ➖، `received_at` ➖، `delivered_at` ➖، `invoice_number` ➖ (أرشيف)، `employee_old_id` ✅ (← `created_by`)، `created_at` ✅.
 
-> **ما يطلع بأي ملف (MIGRATION-PLAN ٢):** الصلاحيات (`Permission`، `EmployeePermission`، `OrgPermissionGrant`، `OwnerGrant`…)، السجلات والتشغيل (`AuditTrail`، `LoginAudit`، `DeleteLog`، `BackupRun`، `IdempotencyKey`…)، الإشعارات (`Notification`، `PushSubscription`)، الذكاء والوكلاء (`Ai*`، `Matrix*`، `Agent*`، `Secretary*`، `Assistant*`، `Voice*`)، التقييم القديم (`MatrixScore`، `KpiEvaluation`، `DisciplinePoints`…)، المحاكاة (`Sim*`)، تطبيق الزبون (`CustomerAccount`، `CustomerOtp`، `CartItem`، `WaMessage`…). تبقى بقاعدة القديم للقراءة.
-> **بعدين (ملف جديد بنسخة صيغة 1 بلا كسر):** التدريب (`Training*`)، التصميم (`Design*`)، الإعلام (`MediaBrief`، `Exhibition`)، الخطط، الأفكار والكتب والطلبات (`EmployeeIdea`، `EmployeeLetter`، `ManagerRequest`)، الشمسية (`Solar*`)، طلبات الشراء المفتوحة (`ProcurementRequest`/`ProductRequest`). الأرقام 69–99 محجوزة إلها.
+### ٦ب. الذكاء — 90 لـ93 (AI-PORT.md م١، 12-07)
+الوكلاء بـv2 حسابات `agent` بتطبيق `agents` («🧠 الذكاء»). **ما ينقل:** المحادثات، السجلات، الصرف، الدقة، الامتحانات، السلّم القديم ودرجاته (الخدمات تغيّرت — السلّم يبدي من الصفر، سؤال ١٢)، وأي شي بيه اسم زبون أو راتب. **ينقل:** اللي علّمه المالك للوكلاء، وطلبات التطوير اللي بعدها مفتوحة، والأسماء اللي سمّاهم بيها.
+> **شرط قبل الاستيراد:** «جهّز الفريق» من صفحة الذكاء (يفتح الوكلاء موقوفين). وكيل ناقص = `E_AGENT_MISSING` للسطر (مو للملف كله).
+> **كلشي ينزل «ينتظر المالك»** — ولا درس قديم يصير فعّال بلا ما يشوفه. التكرار آمن: `old_id` ← `legacy_id` فريد؛ المكرر يتحدث نصّه بس إذا بعده ينتظر، وقرار المالك (فعّل/رفض/تقاعد) ما ينمسح.
+> **الوكيل القديم ← v2** (`agents.LegacyAgent`): `MATRIX` ← `gm` (المدير العام؛ شغل ماتركس انقسم على أربعة — `target_agent` يحدد غيره: `coordinator` · `auditor` · `performance`)، `IRIS` ← `kamal`، `QUALITY` ← `quality`، `BOOKING` ← `customer_service`. غيرها = `E_AGENT_UNKNOWN`.
+> المستورد يناديها بمعاملته: `agents.ImportAgentName` · `agents.ImportMemory` · `agents.ImportDevRequest` (`server/internal/apps/agents/legacy.go`).
+
+#### 90_ai_agent_names.csv — أسماء الوكلاء · النمط U
+`"AiAgentName"` كله (4 صفوف بالأكثر). ← `agent_profiles.name_ar` + `accounts.display_name` — **بس إذا الوكيل بعده بالاسم الافتراضي** (المالك إذا سمّاه بالجديد ما ينكتب فوگه). `MATRIX` يسمّي `gm` بس.
+| المفتاح | النوع | لازم | المصدر | الهدف | التحويل |
+|---|---|---|---|---|---|
+| `old_id` | text | ✅ | `AiAgentName:<agent>` | — | — |
+| `agent` | enum | ✅ | `.agent` | الوكيل | `MATRIX`/`IRIS`/`QUALITY`/`BOOKING` |
+| `name` | text | ✅ | `.name` | `name_ar` | 2–40 حرف وإلا `E_AI_NAME` |
+| `updated_at` | ts | ➖ | `."updatedAt"` | — | أرشيف |
+
+#### 91_ai_lessons.csv — دروس الوكلاء · النمط I
+`"MatrixLesson"` اللي `active = true` (الحالتين `ACTIVE` و`PROPOSED`). ← `agent_memory(kind='lesson', source='legacy', status='proposed', legacy_id, legacy_at)`. `active = false` ← أرشيف (A).
+| المفتاح | النوع | لازم | المصدر | الهدف | التحويل |
+|---|---|---|---|---|---|
+| `old_id` | text | ✅ | `MatrixLesson:<id>` | `legacy_id` | — |
+| `agent` | enum | ✅ | `.agent` | الوكيل | الجدول فوگ |
+| `target_agent` | text | ➖ | — | الوكيل | المصدّر يتركه فاضي؛ المالك يعدّله بالملف إذا يريد وكيل ثاني |
+| `text` | text | ✅ | `.text` | `text` | 5–1000 (الأطول ينقص لـ1000 بـ«…»)؛ أقصر = `E_AI_MEMORY` |
+| `context` | text | ➖ | `.context` | `context` | ≤300 (ينقص) |
+| `old_status` | text | ➖ | `.status` | — | أرشيف بس — الكل ينزل «ينتظر» |
+| `created_by_old_id` | ref:03 | ➖ | `."createdById"` | — | أرشيف (الدرس يبين «من القديم») |
+| `created_at` | ts | ✅ | `."createdAt"` | `legacy_at` | — |
+> **الخصوصية:** المصدّر يشيل السطر اللي نصّه بيه رقم تلفون أو كلمة راتب ويا رقم (نفس فحص بوابة v2 — `agents/gateway.go`) ويكتبه بالتقرير «انشال للخصوصية» — الدرس يدخل تعليمات الوكيل، والبوابة ترفض الطلب كله لو بيه راتب.
+
+#### 92_ai_guide_rules.csv — تعليمات الشاشات · النمط I
+`"MatrixGuideRule"` اللي `enabled = true` (عدا البذور `seed-*` — v2 يكتب تعليماته). ← `agent_memory(kind='guide', route, source='legacy', status='proposed')`. `enabled = false` ← أرشيف.
+| المفتاح | النوع | لازم | المصدر | الهدف | التحويل |
+|---|---|---|---|---|---|
+| `old_id` | text | ✅ | `MatrixGuideRule:<id>` | `legacy_id` | — |
+| `agent` | enum | ✅ | `MATRIX` دائماً | الوكيل | ← `gm` إلا إذا `target_agent` |
+| `target_agent` | text | ➖ | — | الوكيل | مثل 91 |
+| `route` | text | ✅ | `.route` | `route` | يبدي بـ`/` (≤200) — **مسار القديم كما هو**؛ المالك يصحّحه للجديد قبل ما يفعّله (التقرير يعدّها «تحتاج مسار») |
+| `text` | text | ✅ | `.text` | `text` | 5–1000 |
+| `match` · `groups` · `only_if_pending` · `priority` | text | ➖ | نفس الأعمدة | `context` | ينكتبن سطر واحد `match=…؛ groups=…؛ pending=…؛ priority=…` (≤300) |
+| `created_at` | ts | ✅ | `."createdAt"` | `legacy_at` | — |
+
+#### 93_ai_dev_requests.csv — طلبات تطوير الوكلاء · النمط I
+`"AiSuggestion"`: **live** = `status IN ('NEW','ACCEPTED','VERIFYING')` ← `agent_requests(kind='dev', status='new', legacy_id)` — كلها ترجع «جديد» ينتظر المالك من جديد (قرار القديم بالأرشيف). `REJECTED`/`DONE` ← أرشيف (A).
+| المفتاح | النوع | لازم | المصدر | الهدف | التحويل |
+|---|---|---|---|---|---|
+| `old_id` | text | ✅ | `AiSuggestion:<id>` | `legacy_id` | — |
+| `scope` | enum | ✅ | — | — | `live` / `history` |
+| `agent` | enum | ✅ | `.agent` | الوكيل | الجدول فوگ |
+| `title` | text | ✅ | `.title` | `title` | 3–200 وإلا `E_AI_REQUEST` |
+| `details` | text | ➖ | `.details` | `details` | ≤3000 (ينقص) |
+| `needs_code` | bool | ✅ | `."needsCode"` | `needs_code` | — |
+| `old_status` | text | ✅ | `.status` | — | أرشيف |
+| `created_at` | ts | ✅ | `."createdAt"` | `created_at` | — |
+
+> **ما يطلع بأي ملف (MIGRATION-PLAN ٢):** الصلاحيات (`Permission`، `EmployeePermission`، `OrgPermissionGrant`، `OwnerGrant`…)، السجلات والتشغيل (`AuditTrail`، `LoginAudit`، `DeleteLog`، `BackupRun`، `IdempotencyKey`…)، الإشعارات (`Notification`، `PushSubscription`)، الذكاء والوكلاء (`Ai*`، `Matrix*`، `Agent*`، `Secretary*`، `Assistant*`، `Voice*`) **إلا** تعريفاتهم اللي تنقل بـ90–93 (الذاكرة وطلبات التطوير المفتوحة والأسماء — 12-07)، التقييم القديم (`MatrixScore`، `KpiEvaluation`، `DisciplinePoints`…)، المحاكاة (`Sim*`)، تطبيق الزبون (`CustomerAccount`، `CustomerOtp`، `CartItem`، `WaMessage`…). تبقى بقاعدة القديم للقراءة.
+> **بعدين (ملف جديد بنسخة صيغة 1 بلا كسر):** التدريب (`Training*`)، التصميم (`Design*`)، الإعلام (`MediaBrief`، `Exhibition`)، الخطط، الأفكار والكتب والطلبات (`EmployeeIdea`، `EmployeeLetter`، `ManagerRequest`)، الشمسية (`Solar*`)، طلبات الشراء المفتوحة (`ProcurementRequest`/`ProductRequest`). الأرقام 69–89 محجوزة إلها (و90–93 للذكاء — تحت).
 
 ---
 
@@ -1109,7 +1164,7 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 - الأرشيف بيه رواتب؟ لا — ملفات الرواتب ما عدها صفوف history إلا 07 (تكاليف قديمة)؛ تنحفظ بـ`legacy_records` بـ`entity='payroll_fixed_costs'` وقراءتها للمالك بس.
 
 ### ٧.٣ الترتيب والمعاملات
-1. `manifest.json` ← `00_files.csv` (الملفات تنحفظ أول) ← `01`…`68` بالرقم.
+1. `manifest.json` ← `00_files.csv` (الملفات تنحفظ أول) ← `01`…`68` بالرقم ← `90`…`93` (الذكاء — آخر شي، يحتاج الفريق جاهز).
 2. **كل كيان حي بمعاملة وحدة** (الحجز ويا كادره ومراحله وتقريره وصوره وتدقيقه؛ العرض ويا نسخته وبنوده؛ المشروع ويا دفعاته وأحداثه). يفشل ← ترجع معاملته بس، والصف ينكتب خطأ، والباقي يكمل.
 3. صف يأشر على صف **انرفض** أو **ما موجود** (لا بالحزمة ولا بالـmap من دفعة قبل) ← `E_REF_REJECTED` / `E_REF_MISSING` «{file} سطر {line}: يأشر على {ref_file} {old_id} اللي ما انقبل/ما موجود».
 4. **الفحص = نفس التطبيق بلا كتابة:** الفحص يمشي كل القواعد (بالـSQL داخل معاملة تنرجع `ROLLBACK` بالآخر، أو بالتحقق بالكود) حتى «راح ناخذ» يطابق اللي يصير فعلاً بالتطبيق. تطبيق دفعة تغيّر الجديد بعد فحصها (أكثر من ساعة، أو دفعة ثانية انطبقت) ← «عيد الفحص — البيانات بالجديد تغيّرت».
@@ -1165,6 +1220,8 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 | `W_STATE_DOWNGRADED` / `W_DEFAULT_DURATION` / `W_DEFAULT_DUE` | warning | (ملف 40/23) |
 | `W_IMMUTABLE_CHANGED` / `W_CLOSED_IN_OLD` / `W_MISSING_FROM_FILE` | warning | (٧.٤) |
 | `W_SALARY_DIFFERS` / `W_SALARY_TWO_VALUES` / `W_ALLOWANCE_NO_HOME` | warning | (ملف 05) — بتقرير المالك بس |
+| `E_AGENT_MISSING` | error | «الوكيل مو موجود — «جهّز الفريق» من صفحة الذكاء أول» (ملفات 90–93) |
+| `E_AGENT_UNKNOWN` / `E_AI_NAME` / `E_AI_MEMORY` / `E_AI_REQUEST` | error | (ملفات 90–93 — الرسالة من `agents/legacy.go` حرفياً) |
 
 ### ٧.٦ التقرير «راح ناخذ» (شاشة الفحص)
 لكل ملف بطاقة: **اسم الملف بالعربي** («👷 الموظفين»…) · «جديد {n} · تحديث {n} · بلا تغيير {n} · للأرشيف {n} · مرفوض {n}» · أول 5 أخطاء بأمثلة وزر «⬇️ كل الأخطاء (إكسل)» · وتحتها **الأشياء اللي تحتاج شغل بعد النقل** (قوائم):
@@ -1246,6 +1303,10 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 | 66 | eval_reports | `DailyWorkReport` | `eval_reports` | I | شهر التقييم |
 | 67 | it_assets | `ItAsset`، `ItAssetLog` | `it_assets`، `it_asset_logs` | U | — |
 | 68 | repair_tickets | `DeviceMaintenanceTicket` | `repair_tickets` | I | ما تسلّمت |
+| 90 | ai_agent_names | `AiAgentName` | `agent_profiles.name_ar` | U | — |
+| 91 | ai_lessons | `MatrixLesson` | `agent_memory` (lesson، ينتظر المالك) | I | الفعّالة / الباقي أرشيف |
+| 92 | ai_guide_rules | `MatrixGuideRule` | `agent_memory` (guide، ينتظر المالك) | I | المفعّلة / الباقي أرشيف |
+| 93 | ai_dev_requests | `AiSuggestion` | `agent_requests` (dev، جديد) | I | المفتوحة / المحسومة أرشيف |
 
 ---
 

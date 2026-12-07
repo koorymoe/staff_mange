@@ -77,15 +77,16 @@ func Define(d ActionDef) Action {
 		d.Kinds = []Kind{Staff, Agent}
 	}
 	// مراجعة الهجوم L2: الوكيل الذكي ممنوع من الفلوس (FINANCE.md) — فعل فلوس للوكيل = غلط بالكود
-	if IsMoney(d.Code) {
-		if d.Public || d.Authenticated {
-			panic(fmt.Sprintf("core: فعل الفلوس %q ما يكون عام أو «أي داخل»", d.Code))
-		}
+	if IsMoney(d.Code) && (d.Public || d.Authenticated) {
+		panic(fmt.Sprintf("core: فعل الفلوس %q ما يكون عام أو «أي داخل»", d.Code))
+	}
+	// AI-PORT ٤.٢ (المرحلة ١): الفلوس والصلاحيات والعقوبات والحذف ممنوعة على الوكيل بالكود، مو بالبرومبت
+	if why := AgentForbidden(d); why != "" {
 		kinds := []Kind{}
 		for _, k := range d.Kinds {
 			if k == Agent {
 				if explicit {
-					panic(fmt.Sprintf("core: فعل الفلوس %q مفتوح للوكيل", d.Code))
+					panic(fmt.Sprintf("core: الفعل %q (%s) مفتوح للوكيل", d.Code, AgentForbiddenAr[why]))
 				}
 				continue
 			}
@@ -119,6 +120,69 @@ func IsMoney(code Action) bool {
 		}
 	}
 	return false
+}
+
+// ═══ الممنوع على الوكيل الذكي (AI-PORT ٤.٢ — المرحلة ١) ═══
+// الوكيل ما ينطى هالأفعال أبداً: لا بدور ولا بمنحة ولا بموافقة. Define يشيله من أنواعها،
+// والمحرك (authz) يرفضه مرة ثانية، وتطبيق agents ما يخلي سلّمه يعبر «مطفي» عليها.
+
+// AgentForbiddenAr أسباب المنع بالعربي (للشاشة والرسائل).
+var AgentForbiddenAr = map[string]string{
+	"money":       "فلوس",
+	"permissions": "صلاحيات وحسابات ومناصب",
+	"penalty":     "غرامات وعقوبات وتقييم الناس",
+	"delete":      "حذف",
+}
+
+var (
+	// permissions: الصلاحيات والحسابات والهيكل وإدارة الوكلاء نفسهم والاستيراد
+	agentPermApps    = []string{"authz.", "accounts.", "agents.", "legacy."}
+	agentPermActions = map[Action]bool{"org.assign_position": true, "org.activate_version": true, "org.manage_structure": true}
+	// penalty: تقييم الناس والحكم عليهم يبقى بشري (القواعد بـevaluation تحسب، والوكيل يجمع الدليل بس)
+	agentPenaltyActions = map[Action]bool{"evaluation.confirm": true, "evaluation.team": true, "evaluation.monitor": true, "evaluation.weights": true}
+	agentPenaltyWords   = []string{"fine", "penalt", "punish", "deduct", "disciplin", "sanction"}
+	agentDeleteWords    = []string{"delete", "remove", "purge", "erase", "destroy"}
+)
+
+// AgentForbiddenCode سبب منع الفعل على الوكيل من رمزه بس (فاضي = مو ممنوع بالرمز).
+func AgentForbiddenCode(code Action) string {
+	if IsMoney(code) {
+		return "money"
+	}
+	c := string(code)
+	verb := c[strings.IndexByte(c, '.')+1:]
+	for _, p := range agentPermApps {
+		if strings.HasPrefix(c, p) {
+			return "permissions"
+		}
+	}
+	if agentPermActions[code] {
+		return "permissions"
+	}
+	if agentPenaltyActions[code] {
+		return "penalty"
+	}
+	for _, w := range agentPenaltyWords {
+		if strings.Contains(verb, w) {
+			return "penalty"
+		}
+	}
+	for _, w := range agentDeleteWords {
+		if strings.Contains(verb, w) {
+			return "delete"
+		}
+	}
+	return ""
+}
+
+// AgentForbidden سبب منع الفعل على الوكيل. سجلاته هو (SelfOnly: حسابه وصلاحياته وخروجه) مسموحة —
+// إلا الفلوس: ممنوعة حتى على نفسه.
+func AgentForbidden(d ActionDef) string {
+	why := AgentForbiddenCode(d.Code)
+	if why != "" && why != "money" && d.SelfOnly {
+		return ""
+	}
+	return why
 }
 
 // Lookup يرجع تعريف الفعل. ok=false = فعل مو معروف → المحرك يرفض.
