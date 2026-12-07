@@ -486,9 +486,7 @@ func (s *Service) IssuesCSV(ctx context.Context, id string, w io.Writer) error {
 			return err
 		}
 		for i, v := range rec {
-			if strings.HasPrefix(v, "=") || strings.HasPrefix(v, "+") || strings.HasPrefix(v, "-") || strings.HasPrefix(v, "@") {
-				rec[i] = "'" + v // ما ينقرا معادلة بالإكسل
-			}
+			rec[i] = csvSafe(v) // ما ينقرا معادلة بالإكسل (= + - @ Tab CR)
 		}
 		cw.Write(rec)
 	}

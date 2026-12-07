@@ -140,7 +140,37 @@ func parseCSV(name string, raw []byte) (*table, error) {
 
 func cleanCell(s string) string {
 	s = httpx.CleanText(s)
-	return strings.TrimSpace(s)
+	return strings.TrimSpace(unFormula(strings.TrimSpace(s)))
+}
+
+// formulaLead أول حرف يخلي الإكسل يقرا الخلية معادلة (=cmd|… / =HYPERLINK / @SUM…).
+func formulaLead(s string) bool {
+	t := strings.TrimLeft(s, "'")
+	if t == "" {
+		return false
+	}
+	switch t[0] {
+	case '=', '+', '-', '@', '\t', '\r':
+		return true
+	}
+	return false
+}
+
+// csvSafe (مراجعة 12-07) خلية نص للإكسل: ' قبل اللي يبدي بمعادلة — نفس المصدّر بالقديم (العقد ١).
+func csvSafe(s string) string {
+	if formulaLead(s) {
+		return "'" + s
+	}
+	return s
+}
+
+// unFormula عكس csvSafe (العقد ١): المصدّر يحط ' قبل الخلية اللي تبدي بـ= + - @ حتى الإكسل ما يشغلها
+// معادلة — نشيل ' وحدة بس إذا بعد كل الـ' اللي بالبداية يجي واحد منها، فالقيمة الأصلية ترجع حرفياً.
+func unFormula(s string) string {
+	if strings.HasPrefix(s, "'") && formulaLead(s) {
+		return s[1:]
+	}
+	return s
 }
 
 // rowHash بصمة الصف بعد التنظيف (أعمدة مرتبة) — ٧.٢.

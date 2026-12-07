@@ -185,6 +185,21 @@ func loadPkg(raws []upload, open func(upload) (*os.File, error)) (*pkg, []issue,
 		}
 		p.tables[base] = t
 	}
+	// (مراجعة 12-07) حد الـCSV: ملف أكبر من maxCSV أو مجموع أكبر من maxCSVTotal = block (مو قص ساكت:
+	// القص كان يقرا نص الملف ويكمل كأنه كامل). zip bomb بملفات صغيرة مضغوطة ينوقف هنا.
+	csvTotal := int64(0)
+	tooBig := func(name string, n int64) bool {
+		base := strings.ToLower(path.Base(name))
+		if n > maxCSV {
+			iss = append(iss, issue{File: base, Level: "block", Code: "B_TOO_BIG", Msg: fmt.Sprintf("الملف %s أكبر من %d ميغا — قسّمه أو صدّر من جديد", base, maxCSV>>20)})
+			return true
+		}
+		if csvTotal += n; csvTotal > maxCSVTotal {
+			iss = append(iss, issue{File: base, Level: "block", Code: "B_TOO_BIG", Msg: fmt.Sprintf("ملفات الـCSV سوا أكبر من %d ميغا — ارفعها على دفعات", maxCSVTotal>>20)})
+			return true
+		}
+		return false
+	}
 	var opened []*os.File
 	closeAll := func() {
 		for _, f := range opened {
@@ -204,6 +219,9 @@ func loadPkg(raws []upload, open func(upload) (*os.File, error)) (*pkg, []issue,
 				closeAll()
 				return nil, nil, nil, err
 			}
+			if u.Kind == "csv" && tooBig(u.Name, int64(len(b))) {
+				continue
+			}
 		}
 		switch u.Kind {
 		case "zip":
@@ -221,7 +239,9 @@ func loadPkg(raws []upload, open func(upload) (*os.File, error)) (*pkg, []issue,
 				low := strings.ToLower(path.Base(name))
 				switch {
 				case low == "manifest.json":
-					if m, err := readZip(f); err == nil {
+					if m, err := readZipMax(f, 16<<20); err != nil {
+						iss = append(iss, issue{File: "manifest.json", Level: "block", Code: "B_FORMAT_VERSION", Msg: "manifest.json ما ينقرا من الـZIP — صدّر من جديد"})
+					} else {
 						var man map[string]any
 						if json.Unmarshal(m, &man) != nil {
 							iss = append(iss, issue{File: "manifest.json", Level: "block", Code: "B_FORMAT_VERSION", Msg: "manifest.json مو JSON يقرا — صدّر من جديد"})
@@ -230,7 +250,13 @@ func loadPkg(raws []upload, open func(upload) (*os.File, error)) (*pkg, []issue,
 						}
 					}
 				case strings.HasSuffix(low, ".csv") && !strings.Contains(name, "files/"):
-					if m, err := readZip(f); err == nil {
+					m, err := readZipMax(f, maxCSV)
+					switch {
+					case errors.Is(err, errTooBig):
+						tooBig(low, maxCSV+1)
+					case err != nil:
+						iss = append(iss, issue{File: low, Level: "block", Code: "B_NOT_CSV", Msg: fmt.Sprintf("الملف %s ما ينقرا من الـZIP (خربان) — صدّر من جديد", low)})
+					case !tooBig(low, int64(len(m))):
 						addCSV(low, m)
 					}
 				default:
@@ -251,7 +277,30 @@ func loadPkg(raws []upload, open func(upload) (*os.File, error)) (*pkg, []issue,
 	return p, iss, closeAll, nil
 }
 
-const maxCSV = 200 << 20
+// var مو const حتى الاختبار يصغّرها.
+var (
+	maxCSV      int64 = 200 << 20 // ملف CSV واحد
+	maxCSVTotal int64 = 1 << 30   // كل الـCSV بالدفعة (بالذاكرة سوا)
+)
+
+var errTooBig = errors.New("too big")
+
+// readZipMax يقرا ملف من الـZIP لحد max — أكبر = errTooBig (مو قص ساكت؛ الحجم بالفهرس ممكن يكذب).
+func readZipMax(f *zip.File, max int64) ([]byte, error) {
+	rc, err := f.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer rc.Close()
+	b, err := io.ReadAll(io.LimitReader(rc, max+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(b)) > max {
+		return nil, errTooBig
+	}
+	return b, nil
+}
 
 func zipKey(p string) string { return strings.TrimPrefix(path.Clean("/"+p), "/") }
 
