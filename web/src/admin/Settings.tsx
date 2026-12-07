@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, PageHead } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, PageHead } from '../ui/kit'
+import { AddButton, EditButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -43,25 +44,26 @@ export default function Settings() {
     <>
       <PageHead title="القوائم المرجعية" sub="الاختيارات الثابتة اللي تستعملها التطبيقات. الرمز ما يتغير، والموقوف يبقى بالسجلات القديمة." />
       <ErrorBox error={lists.error} />
-      <div className="card" style={{ marginBottom: 16 }}>
+      <div className="filters">
         <Field label="القائمة">
           <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
             <option value="">— اختار —</option>
             {(lists.data ?? []).map((l) => <option key={l.kind} value={l.kind}>{l.label} ({l.app})</option>)}
           </select>
         </Field>
-        {lists.data && lists.data.length === 0 && <div className="hint">ماكو قوائم بعد — تنضاف ويا تطبيقاتها.</div>}
       </div>
+      {lists.data && lists.data.length === 0 && <Empty icon="📋" title="ماكو قوائم بعد" reason="كل قائمة تنضاف ويا تطبيقها." />}
+      {!kind && lists.data && lists.data.length > 0 && <Empty icon="📋" title="اختار قائمة" reason="اختار القائمة من فوگ حتى تشوف عناصرها وتضيف أو توقف." />}
       {kind && (
         <>
-          <form className="card grid2" style={{ marginBottom: 16 }} onSubmit={add}>
+          <form className="card grid2 mb-4" onSubmit={add}>
             <Field label="الرمز (ثابت)" hint="إنكليزي صغير وأرقام و_"><input className="input" dir="ltr" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
             <Field label="الاسم"><input className="input" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} /></Field>
             <Field label="الترتيب"><input className="input" type="number" min={0} max={10000} value={f.sortOrder} onChange={(e) => setF({ ...f, sortOrder: Number(e.target.value) })} /></Field>
-            <div className="actions"><button className="btn primary" disabled={!f.code || !f.nameAr}>+ إضافة</button></div>
+            <div className="actions"><AddButton type="submit" disabled={!f.code || !f.nameAr} /></div>
           </form>
           <ErrorBox error={items.error} />
-          {!items.data ? <Loading /> : items.data.length === 0 ? <div className="card empty">القائمة فاضية</div> : (
+          {!items.data ? <Loading /> : items.data.length === 0 ? <Empty title="القائمة فاضية" reason="ضيف أول عنصر من النموذج فوگ." /> : (
             <div className="table-wrap">
               <table className="table">
                 <thead><tr><th>الاسم</th><th>الرمز</th><th>الترتيب</th><th>الحالة</th><th /></tr></thead>
@@ -70,9 +72,9 @@ export default function Settings() {
                     <td>{it.nameAr}</td>
                     <td><code>{it.code}</code></td>
                     <td>{it.sortOrder}</td>
-                    <td>{it.active ? <span className="badge ok">فعال</span> : <span className="badge danger" title={it.reason ?? ''}>موقوف</span>}</td>
+                    <td>{it.active ? <Badge tone="ok">فعال</Badge> : <Badge tone="danger" title={it.reason ?? ''}>موقوف</Badge>}</td>
                     <td><div className="row">
-                      <button className="btn sm soft" onClick={() => rename(it)}>✏️ تعديل</button>
+                      <EditButton onClick={() => rename(it)} />
                       <button className={it.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle(it)}>{it.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>
                     </div></td>
                   </tr>

@@ -3,7 +3,8 @@ import { api, post, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import type { GrantableAction, Role, RoleWindow } from '../lib/types'
-import { ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
+import { AddButton, CancelButton, DetailsButton, SaveButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 import { askConfirm } from '../ui/dialogs'
 
@@ -58,35 +59,35 @@ export default function Roles() {
   return (
     <>
       <PageHead title="الأدوار" sub="الدور = مجموعة صلاحيات. ينعطى للمنصب من «صلاحيات المناصب»، أو استثناءً لشخص.">
-        {manage && <button className="btn primary" onClick={() => setCreating(true)}>+ دور</button>}
+        {manage && <AddButton what="دور" onClick={() => setCreating(true)} />}
       </PageHead>
-      {roles.data.length === 0 && <div className="card empty">ماكو أدوار بعد</div>}
+      {roles.data.length === 0 && <Empty icon="🔐" title="ماكو أدوار بعد" reason="الدور يجمع صلاحيات — «+ إضافة دور» يسوي أول واحد." />}
       <div className="stack">
         {roles.data.map((r) => (
-          <div key={r.id} className={'card' + (r.active ? '' : ' inactive')} style={{ margin: 0 }}>
+          <div key={r.id} className={'card mt-0' + (r.active ? '' : ' inactive')}>
             <div className="spread">
               <div className="row">
                 <strong>{r.nameAr}</strong> <code>{r.code}</code>
-                <span className="badge">{r.actions.length} صلاحية</span>
-                {!r.active && <span className="badge danger">موقوف</span>}
-                {r.window && <span className="badge warn" title="الدور يعطي صلاحياته بس بهالوقت (توقيت بغداد)">🕘 {windowText(r.window)}</span>}
+                <Badge>{r.actions.length} صلاحية</Badge>
+                {!r.active && <Badge tone="danger">موقوف</Badge>}
+                {r.window && <Badge tone="warn" title="الدور يعطي صلاحياته بس بهالوقت (توقيت بغداد)">🕘 {windowText(r.window)}</Badge>}
               </div>
               <div className="row">
-                <button className="btn sm" onClick={() => setOpen(open === r.id ? '' : r.id)}>{open === r.id ? 'إخفاء' : 'الصلاحيات'}</button>
-                {manage && <button className="btn sm" onClick={() => setTiming(r)}>الوقت</button>}
+                <DetailsButton open={open === r.id} onClick={() => setOpen(open === r.id ? '' : r.id)}>{open === r.id ? '👁 إخفاء الصلاحيات' : '👁 الصلاحيات'}</DetailsButton>
+                {manage && <button className="btn soft sm" onClick={() => setTiming(r)}>🕘 الوقت</button>}
                 {manage && <button className={r.active ? 'btn del' : 'btn sm soft'} onClick={() => setActive(r)}>{r.active ? '⏹ إيقاف' : '▶ تشغيل'}</button>}
               </div>
             </div>
-            {r.description && <p className="muted" style={{ margin: '6px 0 0' }}>{r.description}</p>}
+            {r.description && <p className="muted mt-2 mb-0">{r.description}</p>}
             {open === r.id && (
-              <div className="stack" style={{ marginTop: 12 }}>
+              <div className="stack mt-3">
                 {group(actions.data!).map(([app, list]) => (
                   <div key={app}>
-                    <div className="hint" style={{ marginBottom: 4 }}>{APP_LABEL[app] ?? app}</div>
+                    <div className="hint mb-2">{APP_LABEL[app] ?? app}</div>
                     {list.map((a) => (
                       <label key={a.code} className="check">
                         <input type="checkbox" disabled={!manage} checked={r.actions.includes(a.code)} onChange={(e) => toggle(r, a.code, e.target.checked)} />
-                        <span>{a.label} {a.globalOnly && <span className="badge warn">الشركة كلها بس</span>}{a.companyWide && <span className="badge warn" title={a.unscoped}>يفتح الشركة كلها مهما كان النطاق</span>}<br /><code>{a.code}</code></span>
+                        <span>{a.label} {a.globalOnly && <Badge tone="warn">الشركة كلها بس</Badge>}{a.companyWide && <Badge tone="warn" title={a.unscoped}>يفتح الشركة كلها مهما كان النطاق</Badge>}<br /><code>{a.code}</code></span>
                       </label>
                     ))}
                   </div>
@@ -130,13 +131,13 @@ function CreateRole({ actions, onClose, onDone }: { actions: GrantableAction[]; 
             {list.map((a) => (
               <label key={a.code} className="check">
                 <input type="checkbox" checked={picked.includes(a.code)} onChange={(e) => setPicked(e.target.checked ? [...picked, a.code] : picked.filter((x) => x !== a.code))} />
-                <span>{a.label} {a.globalOnly && <span className="badge warn">الشركة كلها بس</span>}{a.companyWide && <span className="badge warn" title={a.unscoped}>يفتح الشركة كلها مهما كان النطاق</span>}</span>
+                <span>{a.label} {a.globalOnly && <Badge tone="warn">الشركة كلها بس</Badge>}{a.companyWide && <Badge tone="warn" title={a.unscoped}>يفتح الشركة كلها مهما كان النطاق</Badge>}</span>
               </label>
             ))}
           </div>
         ))}
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">إضافة</button></div>
+        <div className="actions"><SaveButton>إضافة</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -190,7 +191,7 @@ function WindowEditor({ role, onClose, onDone }: { role: Role; onClose: () => vo
           </>
         )}
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">حفظ</button></div>
+        <div className="actions"><SaveButton /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

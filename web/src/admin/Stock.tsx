@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { api, post, put, upload, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDateTime } from '../ui/kit'
+import { AddButton, CancelButton, EditButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -51,36 +52,34 @@ export default function Stock() {
   return (
     <>
       <PageHead title="المخزن" sub="الرصيد من الحركات بس — ما ينكتب باليد وما ينزل تحت الصفر بأي موقع. تگدر تتحرك بمواقع وحدتك.">
-        {manage && <button className="btn primary" onClick={() => setEditing('new')}>+ منتج / مادة</button>}
+        {manage && <AddButton what="منتج / مادة" onClick={() => setEditing('new')} />}
       </PageHead>
       <ErrorBox error={prods.error ?? locs.error} />
-      <div className="row" role="tablist" style={{ marginBottom: 8 }}>
-        {(['balance', 'moves', 'locations'] as const).map((t) => (
-          <button key={t} className={'btn sm' + (tab === t ? ' primary' : '')} onClick={() => setTab(t)}>{{ balance: 'الرصيد', moves: 'الحركات', locations: 'المواقع' }[t]}</button>
-        ))}
-      </div>
+      <Tabs label="المخزن" value={tab} onChange={setTab} items={[{ key: 'balance', label: 'الرصيد' }, { key: 'moves', label: 'الحركات' }, { key: 'locations', label: 'المواقع' }]} />
 
       {tab === 'balance' && (
         <>
-          <input className="input" style={{ maxWidth: 320, marginBottom: 8 }} placeholder="بحث بالاسم أو الرمز أو الموديل" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث" />
-          {!prods.data || !locs.data ? <Loading /> : prods.data.list.length === 0 ? <div className="card empty">ماكو منتجات</div> : (
-            <table className="table">
+          <div className="filters">
+            <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 الاسم، الرمز، الموديل" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+          </div>
+          {!prods.data || !locs.data ? <Loading /> : prods.data.list.length === 0 ? <Empty icon="📦" title="ماكو منتجات" reason={q ? 'ماكو منتج يطابق البحث — امسحه وجرّب.' : manage ? '«+ إضافة منتج / مادة» يسجّل أول منتج.' : 'ما انضاف منتج للمخزن بعد.'} /> : (
+            <div className="table-wrap"><table className="table">
               <thead><tr><th>المنتج</th><th>المجموع</th>{liveLocs.map((l) => <th key={l.id}>{l.nameAr}</th>)}<th>الحد</th><th /></tr></thead>
               <tbody>{prods.data.list.map((p) => (
                 <tr key={p.id} className={p.active ? '' : 'inactive'}>
                   <td>{p.nameAr} <code>{p.code}</code>{p.model && <div className="hint">{p.model}{p.category ? ' · ' + p.category : ''}</div>}</td>
-                  <td><b>{num(p.total)}</b> {p.unitLabel} {p.belowMin && <span className="badge danger">تحت الحد</span>}</td>
+                  <td><b>{num(p.total)}</b> {p.unitLabel} {p.belowMin && <Badge tone="danger">تحت الحد</Badge>}</td>
                   {liveLocs.map((l) => <td key={l.id}>{num(p.byLocation?.[l.id] ?? 0)}</td>)}
                   <td>{p.minQty ? num(p.minQty) : '—'}</td>
                   <td><div className="row">
-                    {canMove && <button className="btn sm primary" onClick={() => setMoving(p)}>حركة</button>}
-                    <button className="btn sm ghost" onClick={() => { setHistory(p.id); setTab('moves') }}>السجل</button>
-                    {manage && <button className="btn sm soft" onClick={() => setEditing(p)}>✏️ تعديل</button>}
+                    {canMove && <button className="btn sm primary" onClick={() => setMoving(p)}>⇄ حركة</button>}
+                    <button className="btn soft sm" onClick={() => { setHistory(p.id); setTab('moves') }}>📜 السجل</button>
+                    {manage && <EditButton onClick={() => setEditing(p)} />}
                     {manage && <button className={p.active ? 'btn del' : 'btn sm soft'} onClick={active('products', p.id, p.nameAr, !p.active)}>{p.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>}
                   </div></td>
                 </tr>
               ))}</tbody>
-            </table>
+            </table></div>
           )}
         </>
       )}
@@ -98,12 +97,16 @@ function Moves({ product, products, onPick }: { product: string; products: Produ
   const m = useLoad(() => api<{ list: Move[] }>('/stock/moves?product=' + product), [product])
   return (
     <>
-      <select className="input" style={{ maxWidth: 320, marginBottom: 8 }} value={product} onChange={(e) => onPick(e.target.value)} aria-label="المنتج">
-        <option value="">كل المنتجات (آخر 300)</option>{products.map((p) => <option key={p.id} value={p.id}>{p.nameAr}</option>)}
-      </select>
+      <div className="filters">
+        <Field label="المنتج">
+          <select className="input" value={product} onChange={(e) => onPick(e.target.value)}>
+            <option value="">كل المنتجات (آخر 300)</option>{products.map((p) => <option key={p.id} value={p.id}>{p.nameAr}</option>)}
+          </select>
+        </Field>
+      </div>
       <ErrorBox error={m.error} />
-      {!m.data ? <Loading /> : m.data.list.length === 0 ? <div className="card empty">ماكو حركات</div> : (
-        <table className="table">
+      {!m.data ? <Loading /> : m.data.list.length === 0 ? <Empty icon="📜" title="ماكو حركات" reason={product ? 'هالمنتج ما تحرّك بعد.' : 'ما انسجلت أي حركة بالمخزن بعد.'} /> : (
+        <div className="table-wrap"><table className="table">
           <thead><tr><th>الوقت</th><th>المنتج</th><th>الموقع</th><th>الحركة</th><th>الكمية</th><th>لـ / المرجع</th><th>منو</th></tr></thead>
           <tbody>{m.data.list.map((x) => (
             <tr key={x.id}>
@@ -113,7 +116,7 @@ function Moves({ product, products, onPick }: { product: string; products: Produ
               <td>{x.by}</td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
     </>
   )
@@ -151,7 +154,7 @@ function MoveForm({ p, locs, onClose, onSave }: { p: Product; locs: Location[]; 
             : <Field label={f.kind === 'issue' && f.target === 'other' ? 'الجهة' : 'المرجع'} hint="فاتورة، طلب، …"><input className="input" value={f.ref} onChange={(e) => set({ ref: e.target.value })} /></Field>}
           {f.kind === 'adjust' && <Field label="السبب"><input className="input" value={f.reason} onChange={(e) => set({ reason: e.target.value })} placeholder="مثلاً: جرد آخر الشهر" /></Field>}
         </div>
-        <div className="actions"><button className="btn primary" disabled={!f.locationId || !f.qty}>تسجيل</button></div>
+        <div className="actions"><SaveButton disabled={!f.locationId || !f.qty}>تسجيل</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -180,7 +183,7 @@ function ProductForm({ p, onClose, run }: { p: Product | null; onClose: () => vo
         <Field label="المواصفات"><textarea className="input" rows={3} value={f.specs} onChange={(e) => set({ specs: e.target.value })} /></Field>
         {p && <div className="row">
           {p.imageId && <img src={'/api/v1/stock/products/' + p.id + '/image'} alt={'صورة ' + p.nameAr} style={{ maxWidth: 120, borderRadius: 8 }} />}
-          <label className="btn sm">📷 {p.imageId ? 'تغيير الصورة' : 'صورة'}
+          <label className="btn soft sm">📷 {p.imageId ? 'تغيير الصورة' : 'صورة'}
             <input type="file" accept="image/*" hidden onChange={(e) => {
               const file = e.target.files?.[0]
               if (!file) return
@@ -189,7 +192,7 @@ function ProductForm({ p, onClose, run }: { p: Product | null; onClose: () => vo
               run(upload('/stock/products/' + p.id + '/image', fd), 'انرفعت الصورة', onClose)
             }} /></label>
         </div>}
-        <div className="actions"><button className="btn primary" disabled={(!p && !f.code) || f.nameAr.trim().length < 2}>حفظ</button></div>
+        <div className="actions"><SaveButton disabled={(!p && !f.code) || f.nameAr.trim().length < 2} /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -202,28 +205,28 @@ function Locations({ list, manage, run, active }: {
   const [f, setF] = useState({ code: '', nameAr: '', unitCode: '' })
   return (
     <div className="stack">
-      {manage && <form className="card row" onSubmit={(e) => { e.preventDefault(); run(post('/stock/locations', f), 'انضاف الموقع', () => setF({ code: '', nameAr: '', unitCode: '' })) }}>
+      {manage && <form className="card row" style={{ alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); run(post('/stock/locations', f), 'انضاف الموقع', () => setF({ code: '', nameAr: '', unitCode: '' })) }}>
         <Field label="الرمز (ثابت)"><input className="input" dir="ltr" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
         <Field label="الاسم"><input className="input" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} /></Field>
         <Field label="رمز الوحدة" hint="فاضي = بس اللي نطاقه الشركة كلها"><input className="input" dir="ltr" value={f.unitCode} onChange={(e) => setF({ ...f, unitCode: e.target.value })} /></Field>
-        <button className="btn primary" disabled={!f.code || f.nameAr.trim().length < 2}>+ موقع</button>
+        <AddButton type="submit" what="موقع" disabled={!f.code || f.nameAr.trim().length < 2} />
       </form>}
-      <table className="table">
+      {list.length === 0 ? <Empty icon="📍" title="ماكو مواقع" reason="الموقع (مخزن، سيارة، فرع) لازم قبل أي حركة." /> : <div className="table-wrap"><table className="table">
         <thead><tr><th>الموقع</th><th>الوحدة</th><th /></tr></thead>
         <tbody>{list.map((l) => (
           <tr key={l.id} className={l.active ? '' : 'inactive'}>
             <td>{l.nameAr} <code>{l.code}</code></td>
-            <td>{l.unit ?? (l.unitCode ? <span className="badge warn">{l.unitCode} — مو بالهيكل الفعال</span> : 'الشركة كلها')}</td>
+            <td>{l.unit ?? (l.unitCode ? <Badge tone="warn">{l.unitCode} — مو بالهيكل الفعال</Badge> : 'الشركة كلها')}</td>
             <td>{manage && <div className="row">
-              <button className="btn sm ghost" onClick={async () => {
+              <EditButton onClick={async () => {
                 const unitCode = await askInput('وحدة «' + l.nameAr + '»', 'رمز الوحدة (فاضي = الشركة كلها)', 0)
                 if (unitCode !== null) run(put('/stock/locations/' + l.id, { nameAr: l.nameAr, unitCode: unitCode.trim() }), 'تغيّرت')
-              }}>الوحدة</button>
+              }}>✏️ الوحدة</EditButton>
               <button className={l.active ? 'btn del' : 'btn sm soft'} onClick={active('locations', l.id, l.nameAr, !l.active)}>{l.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>
             </div>}</td>
           </tr>
         ))}</tbody>
-      </table>
+      </table></div>}
     </div>
   )
 }

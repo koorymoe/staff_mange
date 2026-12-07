@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead } from '../ui/kit'
+import { DetailsButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { thisMonth, MonthNav } from '../ui/attendance'
@@ -33,20 +34,20 @@ export default function Remote() {
         <div className="row">
           <MonthNav month={month} onChange={setMonth} max={null} />
           <a className="btn sm" href={'/api/v1/remote/export?month=' + month} download>⬇ إكسل</a>
-          <button className="btn sm" onClick={saveCfg}>موعد السكّة</button>
+          <button className="btn sm" onClick={saveCfg}>⚙️ موعد السكّة</button>
         </div>
       </PageHead>
       <ErrorBox error={list.error} />
-      {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <div className="card empty">ماكو أحد بخطة أو جلسات بهالشهر — الصلاحية تنعطى من «الاستثناءات» (منحة مباشرة)</div> : (
+      {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <Empty icon="🏠" title="ماكو أحد بخطة أو جلسات بهالشهر" reason="الصلاحية تنعطى من «الاستثناءات» (منحة مباشرة) — وغيّر الشهر من فوگ للأشهر الثانية." /> : (
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>الموظف</th><th>اشتغل</th><th>المطلوب</th><th>إضافي</th><th>المستحق</th><th /></tr></thead>
             <tbody>{list.data.map((r) => (
               <tr key={r.accountId}>
-                <td>{r.name} {r.running && <span className="badge ok">شغال</span>}</td>
+                <td>{r.name} {r.running && <Badge tone="ok">شغال</Badge>}</td>
                 <td>{r.summary.worked}</td><td>{r.hasPlan ? r.summary.required : '—'}</td><td>{r.summary.overtime || '—'}</td>
                 <td>{r.hasPlan ? money(r.summary.pay) : '—'}</td>
-                <td><button className="btn sm" onClick={() => setOpen(r)}>التفاصيل</button></td>
+                <td><DetailsButton onClick={() => setOpen(r)} /></td>
               </tr>
             ))}</tbody>
           </table>
@@ -88,7 +89,7 @@ function Employee({ row, month, onClose, onChanged }: { row: Row; month: string;
     <Modal title={'ساعات البيت — ' + row.name + ' — ' + month} onClose={onClose}>
       <ErrorBox error={v.error} />
       {!v.data ? !v.error && <Loading /> : (<><RemoteSummary m={v.data} /><Sessions list={v.data.sessions} onVoid={voidIt} /></>)}
-      <form className="card stack" onSubmit={savePlan} style={{ marginTop: 12 }}>
+      <form className="card stack mt-3" onSubmit={savePlan}>
         <strong>خطة جديدة (من شهر — اللي قبلها تتسكّر)</strong>
         <div className="grid2">
           <Field label="الساعات المطلوبة بالشهر"><input className="input" type="number" min={1} value={f.requiredHours} onChange={(e) => setF({ ...f, requiredHours: Number(e.target.value) })} /></Field>
@@ -97,7 +98,7 @@ function Employee({ row, month, onClose, onChanged }: { row: Row; month: string;
           <Field label="السبب"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
         </div>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">حفظ الخطة</button></div>
+        <div className="actions"><SaveButton>حفظ الخطة</SaveButton></div>
       </form>
     </Modal>
   )

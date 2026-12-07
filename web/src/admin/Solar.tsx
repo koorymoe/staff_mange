@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, atBaghdad, fmtDateTime } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, atBaghdad, fmtDateTime } from '../ui/kit'
+import { AddButton, CancelButton, SaveButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
 
@@ -75,18 +76,18 @@ export function SolarIntake() {
   }
   return (
     <>
-      <PageHead title="☀️ استفسار طاقة شمسية" sub="اسأل الزبون بالمكالمة، والنظام يطلعلك حجم المنظومة وسعرها التقريبي." />
+      <PageHead title="استفسار طاقة شمسية" sub="اسأل الزبون بالمكالمة، والنظام يطلعلك حجم المنظومة وسعرها التقريبي." />
       <form className="stack" onSubmit={save}>
-        <section className="card" style={{ margin: 0 }}>
-          <h3 style={{ marginTop: 0 }}>👤 الزبون</h3>
+        <section className="card mt-0">
+          <h3 className="mt-0">👤 الزبون</h3>
           <div className="grid2">
             <Field label="الاسم"><input className="input" value={f.customerName} onChange={(e) => setF({ ...f, customerName: e.target.value })} /></Field>
             <Field label="الهاتف"><input className="input" dir="ltr" inputMode="tel" placeholder="07xxxxxxxxx" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
             <Field label="المنطقة"><input className="input" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })} /></Field>
           </div>
         </section>
-        <section className="card" style={{ margin: 0 }}>
-          <h3 style={{ marginTop: 0 }}>🏠 البيت والسطح</h3>
+        <section className="card mt-0">
+          <h3 className="mt-0">🏠 البيت والسطح</h3>
           <div className="grid2">
             <Field label="مساحة البيت (م²)"><input className="input" type="number" min={0} value={f.houseArea} onChange={(e) => setF({ ...f, houseArea: e.target.value })} /></Field>
             <Field label="مساحة السطح (م²)"><input className="input" type="number" min={0} value={f.roofArea} onChange={(e) => setF({ ...f, roofArea: e.target.value })} /></Field>
@@ -98,8 +99,8 @@ export function SolarIntake() {
           <label className="check"><input type="checkbox" checked={f.obstacles} onChange={(e) => setF({ ...f, obstacles: e.target.checked })} /><span>بالسطح عوائق (خزانات، ظل…)</span></label>
           {f.obstacles && <Field label="شنو العوائق"><input className="input" value={f.obstaclesNote} onChange={(e) => setF({ ...f, obstaclesNote: e.target.value })} /></Field>}
         </section>
-        <section className="card" style={{ margin: 0 }}>
-          <h3 style={{ marginTop: 0 }}>🔌 الأجهزة وعددها</h3>
+        <section className="card mt-0">
+          <h3 className="mt-0">🔌 الأجهزة وعددها</h3>
           {names.data?.list.length === 0 && <div className="hint">جدول الأجهزة فاضي — يضيفه صاحب إعدادات الطاقة الشمسية.</div>}
           <div className="checklist">{names.data?.list.map((n) => (
             <div key={n}>
@@ -112,13 +113,13 @@ export function SolarIntake() {
             </div>
           ))}</div>
         </section>
-        <section className="card is-info" style={{ margin: 0 }}>
-          <h3 style={{ marginTop: 0 }}>💡 التقدير التقريبي</h3>
+        <section className="card is-info mt-0">
+          <h3 className="mt-0">💡 التقدير التقريبي</h3>
           {est ? <EstimateBox e={est} /> : <Loading />}
-          <div className="hint" style={{ marginTop: 6 }}>تقريبي للزبون — السعر الحقيقي بعد الكشف.</div>
+          <div className="hint mt-2">تقريبي للزبون — السعر الحقيقي بعد الكشف.</div>
         </section>
-        <section className="card" style={{ margin: 0 }}>
-          <h3 style={{ marginTop: 0 }}>📞 شنو صار بالمكالمة؟</h3>
+        <section className="card mt-0">
+          <h3 className="mt-0">📞 شنو صار بالمكالمة؟</h3>
           <div className="seg" role="radiogroup" aria-label="نهاية المكالمة" style={{ width: '100%' }}>
             <button type="button" role="radio" aria-checked={f.end === 'tech'} className={f.end === 'tech' ? 'on' : ''} onClick={() => setF({ ...f, end: 'tech' })}>يحتاج تقني</button>
             <button type="button" role="radio" aria-checked={f.end === 'visit'} className={f.end === 'visit' ? 'on' : ''} onClick={() => setF({ ...f, end: 'visit' })}>يريد كشف</button>
@@ -126,13 +127,13 @@ export function SolarIntake() {
           </div>
           {f.end === 'visit' && <Field label="موعد الكشف"><input className="input" type="datetime-local" value={f.visit} onChange={(e) => setF({ ...f, visit: e.target.value })} /></Field>}
           <Field label="ملاحظة"><textarea className="input" rows={2} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
-          <div className="actions"><button className="btn primary lg block" disabled={busy || !f.customerName || !f.phone || (f.end === 'visit' && !f.visit)}>تسجيل الاستفسار</button></div>
+          <div className="actions"><SaveButton className="lg block" busy={busy} disabled={!f.customerName || !f.phone || (f.end === 'visit' && !f.visit)}>تسجيل الاستفسار</SaveButton></div>
         </section>
       </form>
       {mine.data && mine.data.list.length > 0 && <>
-        <h2 style={{ margin: '20px 0 10px' }}>استفساراتي</h2>
+        <h2 className="mt-6">استفساراتي</h2>
         <div className="items">{mine.data.list.map((x) => (
-          <div key={x.id} className={'card is-' + STAGE[x.stage][1]} style={{ margin: 0 }}>
+          <div key={x.id} className={'card mt-0 is-' + STAGE[x.stage][1]}>
             <div className="spread"><b>#{x.number} — {x.customerName}</b><span className={'badge ' + STAGE[x.stage][1]}>{STAGE[x.stage][0]}</span></div>
             <div className="hint">{fmtDateTime(x.createdAt)}{x.estMaxKw ? ' · ' + x.estMinKw + '–' + x.estMaxKw + ' kW' : ''}{x.techOutcome ? ' · التقني: ' + OUTCOME[x.techOutcome] : ''}</div>
           </div>
@@ -150,20 +151,17 @@ export function SolarAdmin({ mode }: { mode: 'tech' | 'verify' }) {
   const list = d.data?.list.filter((x) => stage === 'all' || x.stage !== 'closed') ?? []
   return (
     <>
-      <PageHead title={mode === 'tech' ? '☀️ استفسارات الطاقة الشمسية' : '⭐ تأكيد استفسارات الطاقة الشمسية'}
+      <PageHead title={mode === 'tech' ? 'استفسارات الطاقة الشمسية' : 'تأكيد استفسارات الطاقة الشمسية'}
         sub={mode === 'tech' ? 'استلم الاستفسار واتصل بالزبون خلال 24 ساعة، وسجّل شنو صار.' : 'اتصل بالزبون وتأكد: اتصل بيه التقني؟ انطوه عرض مناسب؟'} />
-      <div className="row" role="tablist">
-        <button role="tab" aria-selected={stage === 'open'} className={'btn' + (stage === 'open' ? ' primary' : '')} onClick={() => setStage('open')}>المفتوحة</button>
-        <button role="tab" aria-selected={stage === 'all'} className={'btn' + (stage === 'all' ? ' primary' : '')} onClick={() => setStage('all')}>الكل (90 يوم)</button>
-      </div>
+      <Tabs label="الاستفسارات" value={stage} onChange={setStage} items={[{ key: 'open', label: 'المفتوحة' }, { key: 'all', label: 'الكل (90 يوم)' }]} />
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : list.length === 0 ? <div className="card empty">ماكو استفسارات</div> : (
+      {!d.data ? !d.error && <Loading /> : list.length === 0 ? <Empty icon="☀️" title="ماكو استفسارات" reason={stage === 'open' ? 'كل الاستفسارات تسكّرت — الجديد يوصل هنا من «استفسار طاقة شمسية».' : 'ما انسجل استفسار آخر 90 يوم.'} /> : (
         <div className="items">{list.map((x) => (
-          <div key={x.id} className={'card is-' + (x.mismatch || x.overdue ? 'danger' : STAGE[x.stage][1])} style={{ margin: 0 }}>
-            <div className="spread"><code>#{x.number}</code><span className="row" style={{ gap: 6 }}>{x.overdue && <span className="badge danger">⏰ فاتت 24 ساعة</span>}{x.mismatch && <span className="badge danger">🚩 مفارقة</span>}<span className={'badge ' + STAGE[x.stage][1]}>{STAGE[x.stage][0]}</span></span></div>
-            <h3 style={{ margin: '8px 0 2px' }}>{x.customerName}</h3>
+          <div key={x.id} className={'card mt-0 is-' + (x.mismatch || x.overdue ? 'danger' : STAGE[x.stage][1])}>
+            <div className="spread"><code>#{x.number}</code><span className="row gap-2">{x.overdue && <Badge tone="danger">⏰ فاتت 24 ساعة</Badge>}{x.mismatch && <Badge tone="danger">🚩 مفارقة</Badge>}<span className={'badge ' + STAGE[x.stage][1]}>{STAGE[x.stage][0]}</span></span></div>
+            <h3 className="mt-2 mb-0">{x.customerName}</h3>
             <a href={'tel:' + x.phone} dir="ltr" style={{ fontWeight: 700 }}>📞 {x.phone}</a>
-            <dl className="facts" style={{ marginTop: 8 }}>
+            <dl className="facts mt-2">
               {x.area && <><dt>المنطقة</dt><dd>{x.area}</dd></>}
               {x.siteVisitAt && <><dt>كشف</dt><dd>📅 {fmtDateTime(x.siteVisitAt)}</dd></>}
               {x.answeredAt && !x.siteVisitAt && <><dt>المكالمة</dt><dd>جاوبه الموظف — بس يستفسر</dd></>}
@@ -219,7 +217,7 @@ function TechForm({ x, onClose, onDone }: { x: Inquiry; onClose: () => void; onD
         <label className="check"><input type="checkbox" checked={f.quoteGiven} onChange={(e) => setF({ ...f, quoteGiven: e.target.checked })} /><span>انطيته عرض سعر</span></label>
         {f.quoteGiven && <Field label="مبلغ العرض (د.ع)"><input className="input" type="number" min={0} value={f.quoteAmount} onChange={(e) => setF({ ...f, quoteAmount: e.target.value })} /></Field>}
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary" disabled={!f.outcome}>حفظ</button></div>
+        <div className="actions"><SaveButton disabled={!f.outcome} /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -251,7 +249,7 @@ function VerifyForm({ x, onClose, onDone }: { x: Inquiry; onClose: () => void; o
         </>}
         <Field label="ملاحظة"><textarea className="input" rows={2} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary" disabled={f.reached && (!f.techCalled || !f.intent || !f.gotQuote || !f.quoteFair)}>حفظ وتسكير</button></div>
+        <div className="actions"><SaveButton disabled={f.reached && (!f.techCalled || !f.intent || !f.gotQuote || !f.quoteFair)}>حفظ وتسكير</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -280,13 +278,13 @@ export function SolarSettings() {
   }
   return (
     <>
-      <PageHead title="⚙️ إعدادات الطاقة الشمسية" sub="منها يطلع التقدير التقريبي بالاستفسار: استهلاك كل جهاز، وسعر المنظومة لكل حجم.">
-        <button className="btn primary" onClick={save} disabled={!c}>حفظ</button>
+      <PageHead title="إعدادات الطاقة الشمسية" sub="منها يطلع التقدير التقريبي بالاستفسار: استهلاك كل جهاز، وسعر المنظومة لكل حجم.">
+        <SaveButton type="button" onClick={save} disabled={!c} />
       </PageHead>
       <ErrorBox error={d.error} />
       {!cur ? <Loading /> : <div className="stack">
-        <section className="card" style={{ margin: 0 }}>
-          <h3 style={{ marginTop: 0 }}>🔌 استهلاك الأجهزة (كيلو واط)</h3>
+        <section className="card mt-0">
+          <h3 className="mt-0">🔌 استهلاك الأجهزة (كيلو واط)</h3>
           <div className="table-wrap"><table className="table keep">
             <thead><tr><th>الجهاز</th><th>أقل</th><th>أكثر</th></tr></thead>
             <tbody>{cur.appliances.map((a, i) => (
@@ -297,10 +295,10 @@ export function SolarSettings() {
               </tr>
             ))}</tbody>
           </table></div>
-          <button className="btn sm" style={{ marginTop: 8 }} onClick={() => set({ ...cur, appliances: [...cur.appliances, { name: '', minKw: 0, maxKw: 0 }] })}>+ جهاز</button>
+          <AddButton sm what="جهاز" className="mt-2" onClick={() => set({ ...cur, appliances: [...cur.appliances, { name: '', minKw: 0, maxKw: 0 }] })} />
         </section>
-        <section className="card" style={{ margin: 0 }}>
-          <h3 style={{ marginTop: 0 }}>💰 سعر المنظومة حسب الحجم (د.ع)</h3>
+        <section className="card mt-0">
+          <h3 className="mt-0">💰 سعر المنظومة حسب الحجم (د.ع)</h3>
           <div className="table-wrap"><table className="table keep">
             <thead><tr><th>الحجم kW</th><th>اقتصادي</th><th>وسط</th><th>غالي</th></tr></thead>
             <tbody>{cur.bands.map((b, i) => (
@@ -309,7 +307,7 @@ export function SolarSettings() {
               ))}</tr>
             ))}</tbody>
           </table></div>
-          <button className="btn sm" style={{ marginTop: 8 }} onClick={() => set({ ...cur, bands: [...cur.bands, { kw: 0, economy: 0, mid: 0, high: 0 }] })}>+ حجم</button>
+          <AddButton sm what="حجم" className="mt-2" onClick={() => set({ ...cur, bands: [...cur.bands, { kw: 0, economy: 0, mid: 0, high: 0 }] })} />
         </section>
       </div>}
     </>

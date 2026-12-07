@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { AddButton, CancelButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -43,11 +44,11 @@ function NewTicket({ onClose }: { onClose: (saved: boolean) => void }) {
     <Modal title="جهاز جديد للصيانة" onClose={() => onClose(false)}>
       <form className="stack" onSubmit={save}>
         {cust ? (
-          <div className="card is-ok spread" style={{ margin: 0 }}><span><b>{cust.name}</b><br /><span className="hint">{cust.code} · {cust.phone}</span></span><button type="button" className="btn sm" onClick={() => { setCust(null); setQ('') }}>تغيير</button></div>
+          <div className="card is-ok spread mt-0"><span><b>{cust.name}</b><br /><span className="hint">{cust.code} · {cust.phone}</span></span><button type="button" className="btn soft sm" onClick={() => { setCust(null); setQ('') }}>تغيير</button></div>
         ) : (
           <Field label="الزبون" hint="الاسم أو الكود، أو رقم الهاتف كامل — الزبون الجديد ينضاف من صفحة الزبائن">
             <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 بحث" />
-            {shown.length > 0 && <div className="stack" style={{ gap: 6, marginTop: 6 }}>{shown.map((c) => <button type="button" key={c.id} className="btn" style={{ justifyContent: 'flex-start' }} onClick={() => setCust(c)}>{c.name} · {c.phone}</button>)}</div>}
+            {shown.length > 0 && <div className="stack gap-2 mt-2">{shown.map((c) => <button type="button" key={c.id} className="btn" style={{ justifyContent: 'flex-start' }} onClick={() => setCust(c)}>{c.name} · {c.phone}</button>)}</div>}
           </Field>
         )}
         <div className="grid2">
@@ -56,7 +57,7 @@ function NewTicket({ onClose }: { onClose: (saved: boolean) => void }) {
         </div>
         <Field label="المشكلة"><textarea className="input" rows={3} maxLength={1000} value={f.problem} onChange={(e) => setF({ ...f, problem: e.target.value })} /></Field>
         <Field label="موعد جلب الجهاز (اختياري)"><input className="input" type="date" min={today()} value={f.appointment} onChange={(e) => setF({ ...f, appointment: e.target.value })} /></Field>
-        <div className="actions"><button className="btn primary" disabled={busy || !cust || f.device.trim().length < 2 || f.problem.trim().length < 3}>تسجيل</button></div>
+        <div className="actions"><SaveButton busy={busy} disabled={!cust || f.device.trim().length < 2 || f.problem.trim().length < 3}>تسجيل</SaveButton><CancelButton onClick={() => onClose(false)} /></div>
       </form>
     </Modal>
   )
@@ -80,7 +81,7 @@ export function Repairs() {
   const open = d.data?.list.filter((x) => x.status === 'new' || x.status === 'received') ?? []
   const closed = d.data?.list.filter((x) => x.status === 'delivered' || x.status === 'cancelled') ?? []
   const card = (x: Ticket) => (
-    <div key={x.id} className={'card is-' + (x.late ? 'danger' : x.status === 'received' ? 'warn' : x.status === 'delivered' ? 'ok' : 'muted')} style={{ margin: 0 }}>
+    <div key={x.id} className={'card mt-0 is-' + (x.late ? 'danger' : x.status === 'received' ? 'warn' : x.status === 'delivered' ? 'ok' : 'muted')}>
       <div className="spread"><span><code>{x.code}</code> <b>{x.device}</b></span><span className={'badge ' + (x.late || x.missed ? 'danger' : STATUS[x.status][1])}>{x.late ? 'متأخر' : x.missed ? 'فات الموعد' : STATUS[x.status][0]}</span></div>
       <div className="muted" style={{ whiteSpace: 'pre-wrap' }}>{x.problem}</div>
       <div className="hint">{x.customer} · <a href={'tel:' + x.phone}>{x.phone}</a>{x.serial && ' · ' + x.serial}{x.appointment && x.status === 'new' && ' · الموعد ' + fmtDate(x.appointment)}</div>
@@ -90,22 +91,24 @@ export function Repairs() {
       {(x.status === 'new' || x.status === 'received') && (
         <div className="actions">
           {x.status === 'new' ? <button className="btn primary" onClick={() => step(x, 'receive')}>📥 استلمنا الجهاز</button> : <button className="btn primary" onClick={() => step(x, 'deliver')}>📤 تسليم للزبون</button>}
-          {x.status === 'new' && <button className="btn sm danger-soft" onClick={() => step(x, 'cancel')}>✕ إلغاء</button>}
+          {x.status === 'new' && <RejectButton sm onClick={() => step(x, 'cancel')}>✕ إلغاء التذكرة</RejectButton>}
         </div>
       )}
     </div>
   )
   return (
     <>
-      <PageHead title="🔧 صيانة الأجهزة" sub="أجهزة الزبائن بالورشة (كاميرا، إنذار، بصمة…). الجهاز اللي صار له أسبوع عندنا يطلع أحمر.">
-        <button className="btn primary" onClick={() => setAdding(true)}>+ جهاز جديد</button>
+      <PageHead title="صيانة الأجهزة" sub="أجهزة الزبائن بالورشة (كاميرا، إنذار، بصمة…). الجهاز اللي صار له أسبوع عندنا يطلع أحمر.">
+        <AddButton what="جهاز" onClick={() => setAdding(true)} />
       </PageHead>
-      <input className="input" placeholder="🔍 رقم التذكرة، الجهاز، السيريال، الزبون أو هاتفه" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 10 }} />
+      <div className="filters">
+        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 رقم التذكرة، الجهاز، السيريال، الزبون أو هاتفه" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      </div>
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : (
         <>
-          {open.length === 0 ? <div className="card empty">✅ ماكو أجهزة مفتوحة</div> : <div className="items">{open.map(card)}</div>}
-          {closed.length > 0 && <><h2 style={{ margin: '20px 0 10px' }}>المسكّرة (60 يوم)</h2><div className="items">{closed.map(card)}</div></>}
+          {open.length === 0 ? <Empty icon="✅" title="ماكو أجهزة مفتوحة" reason={term ? 'ماكو جهاز مفتوح يطابق البحث.' : 'كل الأجهزة تسلّمت — «+ إضافة جهاز» يسجّل جهاز زبون جديد.'} /> : <div className="items">{open.map(card)}</div>}
+          {closed.length > 0 && <><h2 className="mt-6">المسكّرة (60 يوم)</h2><div className="items">{closed.map(card)}</div></>}
         </>
       )}
       {adding && <NewTicket onClose={(saved) => { setAdding(false); if (saved) d.reload() }} />}

@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
-import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
+import { AddButton, CancelButton, DeleteButton, EditButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -64,25 +65,25 @@ export default function Services() {
   return (
     <>
       <PageHead title="الخدمات وأسعارها" sub="الخدمة وإعداداتها وبنود أسعارها. السعر ما يتعدل ولا يرجع للماضي — تحط سعر جديد من تاريخ ويسكّر اللي قبله.">
-        <button className="btn primary" onClick={() => setEdit('new')}>+ خدمة</button>
+        <AddButton what="خدمة" onClick={() => setEdit('new')} />
       </PageHead>
       <ErrorBox error={data.error ?? skills.error} />
-      {!data.data || !o ? <Loading /> : data.data.services.length === 0 ? <div className="card empty">ماكو خدمات بعد</div> : (
+      {!data.data || !o ? <Loading /> : data.data.services.length === 0 ? <Empty icon="🛠" title="ماكو خدمات بعد" reason="«+ إضافة خدمة» يسوي أول خدمة، وبعدين تضيف بنود أسعارها." /> : (
         <div className="stack">{data.data.services.map((sv) => (
           <div key={sv.id} className={'card' + (sv.active ? '' : ' inactive')}>
             <div className="spread">
               <button className="btn ghost" style={{ fontWeight: 600 }} onClick={() => setOpen(open === sv.id ? '' : sv.id)} aria-expanded={open === sv.id}>
-                {open === sv.id ? '▾' : '▸'} {sv.nameAr} <span className="badge">{o.categories[sv.category]}</span>
-                {!sv.active && <span className="badge danger" title={sv.reason ?? ''}>موقوفة</span>}
+                {open === sv.id ? '▾' : '▸'} {sv.nameAr} <Badge>{o.categories[sv.category]}</Badge>
+                {!sv.active && <Badge tone="danger" title={sv.reason ?? ''}>موقوفة</Badge>}
               </button>
               <div className="row">
                 <span className="hint">⏱ {sv.slaHours} ساعة · 🛠 {sv.durationMinutes} دقيقة · {sv.items.length} بند</span>
-                <button className="btn sm soft" onClick={() => setEdit(sv)}>✏️ تعديل</button>
+                <EditButton onClick={() => setEdit(sv)} />
                 <button className={sv.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle('/services/' + sv.id, sv.nameAr, sv.active)}>{sv.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>
               </div>
             </div>
             {open === sv.id && (
-              <div className="stack" style={{ marginTop: 12 }}>
+              <div className="stack mt-3">
                 <div className="hint">
                   الرمز <code>{sv.code}</code> · المسؤول: {sv.ownerPosition ?? '—'} · المهارات: {sv.skills.length ? sv.skills.map(skillName).join('، ') : '—'}
                   {' · '}{sv.requiresDevices ? 'تحتاج تفاصيل أجهزة' : 'بلا أجهزة'} · أقل صور: {sv.minPhotos}
@@ -95,21 +96,21 @@ export default function Services() {
                       <tr key={it.id} className={it.active ? '' : 'inactive'}>
                         <td>{it.nameAr} <code>{it.code}</code></td>
                         <td>{o.modes[it.mode]}{it.unitLabel ? ' (' + it.unitLabel + ')' : ''}</td>
-                        <td>{it.current ? priceText(it.mode, it.current.params, it.unitLabel) : <span className="badge warn">بلا سعر</span>}</td>
+                        <td>{it.current ? priceText(it.mode, it.current.params, it.unitLabel) : <Badge tone="warn">بلا سعر</Badge>}</td>
                         <td>{it.next ? <>من {it.next.from}: {priceText(it.mode, it.next.params, it.unitLabel)}</> : '—'}</td>
                         <td><div className="row">
-                          {canPrice && it.active && <button className="btn sm primary" onClick={() => setPricing(it)}>سعر</button>}
-                          <button className="btn sm" onClick={async () => {
+                          {canPrice && it.active && <button className="btn sm primary" onClick={() => setPricing(it)}>💲 سعر</button>}
+                          <EditButton onClick={async () => {
                             const name = await askInput('اسم البند', 'الاسم الجديد', 2)
                             if (name) run(put('/services/items/' + it.id, { nameAr: name, unitLabel: it.unitLabel ?? '', sortOrder: it.sortOrder }), 'انعدل')
-                          }}>تعديل</button>
+                          }} />
                           <button className={it.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle('/services/items/' + it.id, it.nameAr, it.active)}>{it.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>
                         </div></td>
                       </tr>
                     ))}</tbody>
                   </table>
                 </div>
-                <div><button className="btn sm" onClick={() => setNewItem(sv)}>+ بند سعر</button></div>
+                <div><AddButton sm what="بند سعر" onClick={() => setNewItem(sv)} /></div>
               </div>
             )}
           </div>
@@ -152,7 +153,7 @@ function SvcForm({ sv, opts, skills, onClose, onSave }: { sv: Svc | null; opts: 
           </Field>
           <Field label="أقل عدد صور للإنجاز"><input className="input" type="number" min={0} max={50} value={f.minPhotos} onChange={(e) => set({ minPhotos: Number(e.target.value) })} /></Field>
           <Field label="الترتيب"><input className="input" type="number" min={0} value={f.sortOrder} onChange={(e) => set({ sortOrder: Number(e.target.value) })} /></Field>
-          <label className="row"><input type="checkbox" checked={f.requiresDevices} onChange={(e) => set({ requiresDevices: e.target.checked })} /> تحتاج تفاصيل الأجهزة (نوع وسيريال)</label>
+          <label className="check"><input type="checkbox" checked={f.requiresDevices} onChange={(e) => set({ requiresDevices: e.target.checked })} /> تحتاج تفاصيل الأجهزة (نوع وسيريال)</label>
         </div>
         <Field label="المهارات المطلوبة" hint={skills.length ? undefined : 'القائمة فاضية — تنضاف من «القوائم المرجعية» ← مهارات الفنيين'}>
           <div className="row">{skills.map((k) => (
@@ -161,7 +162,7 @@ function SvcForm({ sv, opts, skills, onClose, onSave }: { sv: Svc | null; opts: 
           ))}</div>
         </Field>
         <Field label="الوصف"><textarea className="input" rows={3} value={f.description} onChange={(e) => set({ description: e.target.value })} /></Field>
-        <div className="actions"><button className="btn primary" disabled={f.nameAr.trim().length < 2 || (!sv && !f.code)}>حفظ</button></div>
+        <div className="actions"><SaveButton disabled={f.nameAr.trim().length < 2 || (!sv && !f.code)} /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -182,7 +183,7 @@ function ItemForm({ opts, onClose, onSave }: { opts: Opts; onClose: () => void; 
           </Field>
           <Field label="اسم الوحدة" hint="جهاز، متر، لوح…"><input className="input" value={f.unitLabel} onChange={(e) => setF({ ...f, unitLabel: e.target.value })} /></Field>
         </div>
-        <div className="actions"><button className="btn primary" disabled={!f.code || f.nameAr.trim().length < 2}>إضافة</button></div>
+        <div className="actions"><SaveButton disabled={!f.code || f.nameAr.trim().length < 2}>إضافة</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -217,23 +218,23 @@ function PriceForm({ item, onClose, onSave }: { item: Item; onClose: () => void;
           <div className="stack">
             <div className="hint">{({ tiers: 'كل وحدة تنحسب بسعر شريحتها.', steps: 'الكمية توقع بدرجة، وتاخذ مبلغ الدرجة كامل.', volume: 'الكمية توقع بشريحة، وكلها تنحسب بسعر وحدة الشريحة.' } as Record<string, string>)[item.mode]} آخر سطر «بلا حد» (0).</div>
             {bands.map((x, i) => (
-              <div key={i} className="row">
+              <div key={i} className="row" style={{ alignItems: 'flex-end' }}>
                 <Field label="لحد (العدد)"><input className="input" type="number" min={0} value={x.upTo} disabled={i === bands.length - 1} onChange={(e) => setBand(i, { upTo: Number(e.target.value) })} /></Field>
                 <Field label={item.mode === 'steps' ? 'مبلغ الدرجة' : 'سعر الوحدة'}><input className="input" type="number" min={0} value={x.amount} onChange={(e) => setBand(i, { amount: Number(e.target.value) })} /></Field>
-                {bands.length > 1 && <button type="button" className="btn ghost sm" aria-label="شيل السطر" onClick={() => setBands(bands.filter((_, j) => j !== i).map((y, j, a) => (j === a.length - 1 ? { ...y, upTo: 0 } : y)))}>✕</button>}
+                {bands.length > 1 && <DeleteButton label="🗑️ شيل" ok="شيل" confirm={'تشيل الشريحة ' + (i + 1) + '؟'} onConfirm={() => setBands(bands.filter((_, j) => j !== i).map((y, j, a) => (j === a.length - 1 ? { ...y, upTo: 0 } : y)))} />}
               </div>
             ))}
-            <div><button type="button" className="btn sm" onClick={() => setBands([...bands.slice(0, -1), { ...bands[bands.length - 1], upTo: (bands[bands.length - 2]?.upTo ?? 0) + 1 }, { upTo: 0, amount: 0 }])}>+ سطر</button></div>
+            <div><button type="button" className="btn soft sm" onClick={() => setBands([...bands.slice(0, -1), { ...bands[bands.length - 1], upTo: (bands[bands.length - 2]?.upTo ?? 0) + 1 }, { upTo: 0, amount: 0 }])}>+ سطر</button></div>
           </div>
         )}
         <div className="grid2">
           <Field label="يسري من" hint="اليوم أو بعده — ما يرجع للماضي"><input className="input" type="date" min={today()} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
           <Field label="السبب"><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلاً: تسعيرة 2027" /></Field>
         </div>
-        <div className="actions"><button className="btn primary" disabled={reason.trim().length < 3}>حفظ السعر</button></div>
+        <div className="actions"><SaveButton disabled={reason.trim().length < 3}>حفظ السعر</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
       <h3>السجل</h3>
-      {!history.data ? <Loading /> : history.data.length === 0 ? <div className="hint">ماكو أسعار بعد</div> : (
+      {!history.data ? <Loading /> : history.data.length === 0 ? <Empty bare icon="💲" title="ماكو أسعار بعد" reason="البند بلا سعر — ما ينحجز لحد ما تحفظ سعر من فوگ." /> : (
         <ul className="stack">{history.data.map((p) => (
           <li key={p.id}>{p.from} → {p.to ?? 'مفتوح'}: {priceText(item.mode, p.params, item.unitLabel)} <span className="hint">({p.reason})</span></li>
         ))}</ul>
