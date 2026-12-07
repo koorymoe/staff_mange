@@ -103,9 +103,30 @@ func TestFix_C10_StockMoveGated(t *testing.T) {
 		t.Fatal("مسار حركة المخزن تغيّر فعله — راجع الفحص")
 	}
 	src := webFile(t, "admin/Stock.tsx")
-	for _, want := range []string{"const canMove = s.can('stock.move')", "{canMove && <button className=\"btn sm primary\" onClick={() => setMoving(p)}>حركة</button>}", "{moving && canMove && <MoveForm"} {
+	for _, want := range []string{"const canMove = s.can('stock.move')", "{moving && canMove && <MoveForm"} {
 		if !strings.Contains(src, want) {
 			t.Errorf("TestFix_C10: ناقص %q", want)
+		}
+	}
+	// الزر يفتح الحركة بشرط canMove — بأي صنف أو نص (توحيد الواجهات يبدّل الشكل)
+	gated := regexp.MustCompile(`\{canMove && <button\b[^>]*onClick=\{\(\) => setMoving\(p\)\}[^>]*>[^<]*حركة</button>\}`)
+	opens := regexp.MustCompile(`setMoving\(p\)`)
+	if n, g := len(opens.FindAllString(src, -1)), len(gated.FindAllString(src, -1)); g == 0 || n != g {
+		t.Errorf("TestFix_C10: %d زر يفتح الحركة، منها %d بس بشرط canMove", n, g)
+	}
+}
+
+// TestFix_C10_GateCatchesUngated الفحص يمسك زر «حركة» بلا شرط ويقبل الشكل الموحّد.
+func TestFix_C10_GateCatchesUngated(t *testing.T) {
+	gated := regexp.MustCompile(`\{canMove && <button\b[^>]*onClick=\{\(\) => setMoving\(p\)\}[^>]*>[^<]*حركة</button>\}`)
+	for src, ok := range map[string]bool{
+		`{canMove && <button className="btn sm primary" onClick={() => setMoving(p)}>⇄ حركة</button>}`:     true,
+		`{canMove && <button type="button" className="btn sm" onClick={() => setMoving(p)}>حركة</button>}`: true,
+		`<button className="btn sm primary" onClick={() => setMoving(p)}>⇄ حركة</button>`:                  false,
+		`{canView && <button className="btn sm primary" onClick={() => setMoving(p)}>⇄ حركة</button>}`:     false,
+	} {
+		if gated.MatchString(src) != ok {
+			t.Errorf("TestFix_C10: %q المتوقع %v", src, ok)
 		}
 	}
 }
