@@ -206,7 +206,7 @@ function TeamExcuses() {
       {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو أعذار</div> : (
         <table className="table"><tbody>{d.data.list.map((x) => <tr key={x.id}><td>{x.name}</td><td>{x.day}</td><td>{x.reason}</td><td>{badge(EXCUSE, x.status)}{x.note && <div className="hint">{x.note}</div>}</td>
           <td className="row">{x.status === 'pending' && <><button className="btn primary sm" onClick={() => run(post('/evaluation/team/excuses/' + x.id + '/decide', { accept: true }), 'انقبل', d.reload)}>قبول</button>
-            <button className="btn sm" onClick={async () => { const n = await askInput('رفض العذر', 'السبب'); if (n) run(post('/evaluation/team/excuses/' + x.id + '/decide', { accept: false, note: n }), 'انرفض', d.reload) }}>رفض</button></>}</td></tr>)}</tbody></table>
+            <button className="btn sm danger-soft" onClick={async () => { const n = await askInput('رفض العذر', 'السبب'); if (n) run(post('/evaluation/team/excuses/' + x.id + '/decide', { accept: false, note: n }), 'انرفض', d.reload) }}>✕ رفض</button></>}</td></tr>)}</tbody></table>
       )}
     </div>
   )
@@ -249,7 +249,7 @@ export function EvalConfirm() {
           <div key={o.id} className="card spread">
             <span><b>{o.name}</b> — {o.itemAr} <span className="hint">({o.month})</span><div>{o.reason}</div></span>
             <span className="row"><button className="btn primary sm" onClick={() => run(post('/evaluation/confirm/objections/' + o.id, { accept: true }), 'انقبل — البند طلع من شهره', d.reload)}>قبول</button>
-              <button className="btn sm" onClick={async () => { const n = await askInput('رفض الاعتراض', 'السبب'); if (n) run(post('/evaluation/confirm/objections/' + o.id, { accept: false, note: n }), 'انرفض', d.reload) }}>رفض</button></span>
+              <button className="btn sm danger-soft" onClick={async () => { const n = await askInput('رفض الاعتراض', 'السبب'); if (n) run(post('/evaluation/confirm/objections/' + o.id, { accept: false, note: n }), 'انرفض', d.reload) }}>✕ رفض</button></span>
           </div>
         ))}
       </div>}

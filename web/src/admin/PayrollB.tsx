@@ -119,7 +119,7 @@ function Settings({ onChange }: { onChange: () => void }) {
         </form>
         <h3>أيام التوقف (ما يتحاسب عليها أحد)</h3>
         <ul>{dt.data?.list.map((x) => <li key={x.id} className="spread"><span style={x.stoppedAt ? { textDecoration: 'line-through' } : undefined}>{x.from} ← {x.to}: {x.reason} <span className="hint">{x.by}</span></span>
-          {!x.stoppedAt ? <button className="btn ghost sm" onClick={async () => { const r = await askInput('إيقاف فترة التوقف', 'السبب'); if (r) run(post('/payroll/downtime/' + x.id + '/stop', { reason: r }), 'توقفت', after) }}>إيقاف</button> : <span className="hint">{x.stopReason}</span>}</li>)}</ul>
+          {!x.stoppedAt ? <button className="btn del" onClick={async () => { const r = await askInput('إيقاف فترة التوقف', 'السبب'); if (r) run(post('/payroll/downtime/' + x.id + '/stop', { reason: r }), 'توقفت', after) }}>⏹ إيقاف</button> : <span className="hint">{x.stopReason}</span>}</li>)}</ul>
         <form className="row" onSubmit={(e) => { e.preventDefault(); run(post('/payroll/downtime', nd), 'انسجلت', () => { setNd({ ...nd, reason: '' }); after() }) }}>
           <input className="input" type="date" style={{ maxWidth: 160 }} value={nd.from} onChange={(e) => setNd({ ...nd, from: e.target.value })} aria-label="من" />
           <input className="input" type="date" style={{ maxWidth: 160 }} value={nd.to} onChange={(e) => setNd({ ...nd, to: e.target.value })} aria-label="لحد" />
@@ -128,7 +128,7 @@ function Settings({ onChange }: { onChange: () => void }) {
         </form>
         <h3>المصاريف الثابتة بالشهر</h3>
         <ul>{fx.data?.list.map((x) => <li key={x.id} className="spread"><span>{x.nameAr}: <b>{money(x.amount)}</b> من {x.from}{x.to ? ' لحد ' + x.to : ''} <span className="hint">{x.reason}</span></span>
-          {!x.to && <button className="btn ghost sm" onClick={async () => { const m = await askInput('إيقاف ' + x.nameAr, 'آخر شهر (مثل 2026-12)', 7); if (m) run(post('/payroll/fixed-costs/' + x.id + '/stop', { last: m }), 'توقف', after) }}>إيقاف</button>}</li>)}</ul>
+          {!x.to && <button className="btn del" onClick={async () => { const m = await askInput('إيقاف ' + x.nameAr, 'آخر شهر (مثل 2026-12)', 7); if (m) run(post('/payroll/fixed-costs/' + x.id + '/stop', { last: m }), 'توقف', after) }}>⏹ إيقاف</button>}</li>)}</ul>
         <form className="row" onSubmit={(e) => { e.preventDefault(); run(post('/payroll/fixed-costs', nf), 'انضاف', () => { setNf({ ...nf, nameAr: '', amount: 0, reason: '' }); after() }) }}>
           <input className="input" placeholder="الاسم (إيجار…)" value={nf.nameAr} onChange={(e) => setNf({ ...nf, nameAr: e.target.value })} aria-label="الاسم" />
           <input className="input" style={{ width: 130 }} type="number" min={1} placeholder="المبلغ" value={nf.amount || ''} onChange={(e) => setNf({ ...nf, amount: Number(e.target.value) })} aria-label="المبلغ" />

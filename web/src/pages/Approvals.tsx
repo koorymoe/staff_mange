@@ -157,7 +157,7 @@ export default function Approvals() {
               ) : r.status === 'pending' ? (
                 <>
                   {opened - new Date(r.createdAt).getTime() >= 48 * 3600e3 && <button className="btn" onClick={() => remind(r)}>🔔 ذكّر المدير</button>}
-                  {r.canWithdraw && <button className="btn" onClick={() => withdraw(r)}>سحب الطلب</button>}
+                  {r.canWithdraw && <button className="btn del" onClick={() => withdraw(r)}>⏹ سحب الطلب</button>}
                 </>
               ) : null}
             </Card>

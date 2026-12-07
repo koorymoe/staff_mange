@@ -86,7 +86,7 @@ export function MyLetters() {
       {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ما قدّمت كتب بعد</div> : (
         <div className="items">{d.data.list.map((x) => (
           <Card key={x.id} x={x}>
-            {x.status === 'pending' && <button className="btn" onClick={() => withdraw(x)}>سحب</button>}
+            {x.status === 'pending' && <button className="btn del" onClick={() => withdraw(x)}>⏹ سحب</button>}
             {x.status === 'approved' && <button className="btn" onClick={() => setPrinting(x)}>🖨️ طباعة</button>}
           </Card>
         ))}</div>

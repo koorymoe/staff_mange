@@ -291,10 +291,10 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
             <tbody>{b.lines?.map((l) => (
               <tr key={l.id} className={l.removed ? 'inactive' : ''}>
                 <td>{l.service} — {l.name}{l.removed && <div className="hint">منشال: {l.reason}</div>}</td><td>{l.qty}</td><td>{money(l.total)}</td>
-                <td>{manage && live && !l.removed && <button className="btn ghost sm" onClick={async () => {
+                <td>{manage && live && !l.removed && <button className="btn del" onClick={async () => {
                   const reason = await askInput('شيل «' + l.name + '»', 'السبب')
                   if (reason) run(post('/bookings/lines/' + l.id + '/remove', { reason }), 'انشال')
-                }}>شيل</button>}</td>
+                }}>🗑️ شيل</button>}</td>
               </tr>
             ))}</tbody>
             <tfoot><tr><td colSpan={2}><b>المجموع</b></td><td><b>{money(b.total)}</b></td><td>{manage && live && <button className="btn sm" onClick={() => setAdding(true)}>+ بند</button>}</td></tr></tfoot>

@@ -64,7 +64,7 @@ export function MyRequests() {
       <h2 style={{ margin: '20px 0 10px' }}>طلباتي</h2>
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ما رفعت طلبات بعد</div> : (
-        <div className="items">{d.data.list.map((r) => <Card key={r.id} r={r}>{r.status === 'open' && <button className="btn" onClick={() => withdraw(r)}>سحب الطلب</button>}</Card>)}</div>
+        <div className="items">{d.data.list.map((r) => <Card key={r.id} r={r}>{r.status === 'open' && <button className="btn del" onClick={() => withdraw(r)}>⏹ سحب الطلب</button>}</Card>)}</div>
       )}
     </>
   )

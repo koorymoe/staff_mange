@@ -65,9 +65,9 @@ export function MySalary() {
             <div className="card"><div className="hint">السلفة</div>
               {open ? <><div><b>{money(open.amount)}</b> <span className={'badge ' + ADV[open.status]}>{open.statusAr}</span></div>
                 <div className="hint">{open.installments} قسط × {money(open.installment)}{open.status === 'active' && ' · الباقي ' + money(open.remaining)}</div>
-                {open.status === 'requested' && <button className="btn ghost sm" onClick={async () => {
+                {open.status === 'requested' && <button className="btn del" onClick={async () => {
                   if (await askConfirm('تسحب طلب السلفة؟')) run(post('/me/advances/' + open.id + '/withdraw'), 'انسحب', d.reload)
-                }}>سحب الطلب</button>}</> : <div className="hint">ماكو سلفة مفتوحة</div>}
+                }}>⏹ سحب الطلب</button>}</> : <div className="hint">ماكو سلفة مفتوحة</div>}
             </div>
           </div>
           {!open && v.salary > 0 && (

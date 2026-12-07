@@ -74,7 +74,7 @@ function MyLeaves({ onChange }: { onChange: () => void }) {
             <span className={'badge ' + tone}>{label}</span>
             <span>{l.typeName} · {leaveWhen(l)} · {leaveAmount(l)}</span>
             {l.byOther && <span className="hint">(انقدّمت بالنيابة)</span>}
-            {l.status === 'pending' && <button className="btn sm" onClick={() => withdraw(l)}>سحب</button>}
+            {l.status === 'pending' && <button className="btn del" onClick={() => withdraw(l)}>⏹ سحب</button>}
           </div>
         )
       }))}

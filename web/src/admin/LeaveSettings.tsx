@@ -137,7 +137,7 @@ function Rules({ t, keys, onClose }: { t: LeaveType; keys: Record<string, string
         <div className="stack">{list.data.map((r) => (
           <div key={r.id} className={'row' + (r.to && r.to < today() ? ' inactive' : '')}>
             <b>{r.label}: {r.value}</b> <span className="hint">{r.from} ← {r.to ?? 'لهسه'} · {r.reason}</span>
-            {(!r.to || r.to >= today()) && <button className="btn sm" onClick={() => stop(r)}>إيقاف</button>}
+            {(!r.to || r.to >= today()) && <button className="btn del" onClick={() => stop(r)}>⏹ إيقاف</button>}
           </div>
         ))}</div>
       )}
