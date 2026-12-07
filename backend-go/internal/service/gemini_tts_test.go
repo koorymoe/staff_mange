@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func fakeGeminiTTS(t *testing.T, pcm []byte, calls *int32, status int) *httptest.Server {
@@ -171,5 +172,31 @@ func TestTTSChainFallback(t *testing.T) {
 	_, err = both.Speak(context.Background(), "رابع")
 	if err == nil || errors.Is(err, ErrTTSOff) || strings.Contains(err.Error(), "secret-el") || strings.Contains(err.Error(), "gk") {
 		t.Fatalf("الفشل الكامل: %v", err)
+	}
+}
+
+// (مراجعة 12-07) ElevenLabs إذا علّگ ما ياكل كل الوقت — Gemini يلحگ يحچي.
+func TestTTSChainSlowPrimary(t *testing.T) {
+	old := ttsProviderWait
+	ttsProviderWait = 100 * time.Millisecond
+	defer func() { ttsProviderWait = old }()
+	release := make(chan struct{})
+	el := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-r.Context().Done():
+		case <-release:
+		}
+	}))
+	defer el.Close()
+	defer close(release)
+	var gCalls int32
+	gs := fakeGeminiTTS(t, []byte{1, 0}, &gCalls, 0)
+	defer gs.Close()
+	chain := NewTTSChain(NewElevenLabsTTS("k", "v", "").WithBase(el.URL), NewGeminiTTS("gk", "", "", 0).WithURL(gs.URL))
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	a, err := chain.Speak(ctx, "هلا")
+	if err != nil || a.Provider != "gemini" {
+		t.Fatalf("البطيء لازم ينطفر: %+v %v", a, err)
 	}
 }

@@ -212,6 +212,9 @@ type SpeechAudio struct {
 	Provider    string
 }
 
+// ttsProviderWait أطول انتظار لمزوّد وراه احتياط.
+var ttsProviderWait = 20 * time.Second
+
 // TTSChain كل مزوّدات الصوت المربوطة بالترتيب.
 type TTSChain struct {
 	list           []namedSpeech
@@ -249,11 +252,17 @@ func (c *TTSChain) Speak(ctx context.Context, text string) (*SpeechAudio, error)
 		return nil, ErrTTSOff
 	}
 	var errs []string
-	for _, p := range c.list {
+	for i, p := range c.list {
 		if ctx.Err() != nil {
 			break
 		}
-		b, err := p.p.Speak(ctx, text)
+		// (مراجعة 12-07) الأول ما ياكل كل الوقت: إذا علّگ، الاحتياط يلحگ يحچي
+		pctx, cancel := ctx, context.CancelFunc(func() {})
+		if i < len(c.list)-1 {
+			pctx, cancel = context.WithTimeout(ctx, ttsProviderWait)
+		}
+		b, err := p.p.Speak(pctx, text)
+		cancel()
 		if err == nil && len(b) > 0 {
 			return &SpeechAudio{Data: b, ContentType: p.contentType, Provider: p.name}, nil
 		}
