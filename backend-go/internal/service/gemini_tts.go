@@ -264,3 +264,19 @@ func (c *TTSChain) Speak(ctx context.Context, text string) (*SpeechAudio, error)
 	}
 	return nil, fmt.Errorf("كل مزوّدات الصوت فشلت (%s)", strings.Join(errs, "؛ "))
 }
+
+// WithBase يوجّه ElevenLabs لعنوان ثاني (للاختبار بخادم وهمي).
+func (t *ElevenLabsTTS) WithBase(u string) *ElevenLabsTTS {
+	if t != nil {
+		t.base = u
+	}
+	return t
+}
+
+// WithURL يوجّه Gemini TTS لعنوان ثاني (للاختبار بخادم وهمي).
+func (g *GeminiTTS) WithURL(u string) *GeminiTTS {
+	if g != nil {
+		g.url = u
+	}
+	return g
+}
