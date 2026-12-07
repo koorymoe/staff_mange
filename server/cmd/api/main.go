@@ -34,6 +34,7 @@ import (
 	"alamani/internal/apps/gps"
 	"alamani/internal/apps/ideas"
 	"alamani/internal/apps/itassets"
+	"alamani/internal/apps/legacy"
 	"alamani/internal/apps/leaves"
 	"alamani/internal/apps/letters"
 	"alamani/internal/apps/media"
@@ -207,6 +208,7 @@ func mount(rt *core.Router, app *App) {
 	finance.Mount(rt, app.Finance)
 	payroll.Mount(rt, app.Payroll)
 	evaluation.Mount(rt, app.Eval)
+	legacy.Mount(rt, legacy.New(app.Accounts.DB, app.Files)) // MIGRATION-CSV ٧: الاستيراد من القديم (المالك بس)
 }
 
 func main() {
