@@ -77,7 +77,7 @@ files/<folder>/<name>                     ← الصور والإيصالات و
   "exported_by": { "old_id": "…", "name": "…" },
   "source": {
     "system": "avg",
-    "git_commit": "29c7f5b3…",          // debug.ReadBuildInfo → vcs.revision، أو متغير البيئة GIT_COMMIT/RENDER_GIT_COMMIT، وإلا "unknown"
+    "git_commit": "29c7f5b3…",          // (12-07) المطبوع بالبناء (-ldflags -X migexport.buildCommit) ← vcs.revision (+"-dirty" إذا الشجرة متعدلة) ← GIT_COMMIT ← RENDER_GIT_COMMIT، وإلا "unknown" — للعرض بس، المستورد ما يفحصه
     "schema_version": "0249_…",          // آخر version بـ"SchemaMigration"
     "db_timezone_assumed": "UTC"
   },
@@ -252,7 +252,7 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 | `old_secondary_roles` | list | ➖ | — | `.secondaryRoles` | — | للعرض بس |
 | `old_job_title` | text | ➖ | العنوان الوظيفي | `.jobTitle` | — | للعرض بس (ينحفظ بـ`legacy_map.data`) |
 | `old_department` / `old_division` | text | ➖ | القسم/الشعبة القديمة (نص) | `.department`/`.division` | — | للعرض بس — **الهيكل من ملف 04** |
-| `is_leader` | bool | ➖ | ليدر | `.isLeader` | — | للعرض؛ ينفع لمجموعات التقييم (`eval_members`) — يحددها المالك |
+| `is_leader` | bool | ➖ | ليدر | `.isLeader` | منصب الليدر (ملف 04) | (12-07) يحدد منصب الليدر بالهيكل — **٦.٤ب**؛ وينفع لمجموعات التقييم (`eval_members`) — يحددها المالك |
 | `has_driving_license` | bool | ➖ | إجازة سوق | `.hasDrivingLicense` | — | للعرض |
 
 **القواعد:**
@@ -294,6 +294,11 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 - نفس الموظف ونفس المنصب ساري ← يتربط بالـmap بلا تكرار.
 - موظف شغال ماله أي تعيين live ← تنبيه بتقرير الملف 03: `W_NO_POSITION` «{name} بلا منصب — ينطى من صفحة الهيكل (بلا منصب ما ياخذ صلاحيات)».
 - العلاوة (`allowanceIQD`) **ما تطلع هنا** (فلوس) — تطلع بملف 05.
+
+**٦.٤ب — الليدر (12-07 بروفة النقل).** القديم يميّز الليدر بعلم `Employee.isLeader` بس (مو منصب)، فبالبروفة كل الفنيين نزلوا `<u>_member` وما ينعرف منو الليدر. القاعدة (٠.٦ — المستورد ما يسوي منصب؛ مكتوبة 12-07 والمستورد يطبقها بجولته الجاية — لحدها العلم محفوظ بـ`legacy_map.data`):
+- `MEMBER` و`is_leader = true` (ملف 03) **والوحدة بالجديد بيها منصب رمزه `<u>_leader`** (المالك يضيفه بصفحة الهيكل قبل الاستيراد — ينسمح أكثر من شخص) ← التعيين ينكتب على `<u>_leader` بدل `<u>_member`.
+- ماكو `<u>_leader` ← يبقى `<u>_member` + `W_LEADER_NO_POSITION` «{name} ليدر بالقديم بس وحدته ما بيها منصب ليدر — ضيف منصب برمز {u}_leader وعيد الرفع، لو خليه عضو» + قائمة «ليدرية بلا منصب ليدر» بالتقرير.
+- التكرار: الموظف اللي انربط `<u>_member` وبعدين انضاف `<u>_leader` ← ما نلغي تعيين أحد (٠.٤)؛ تنبيه بس ويبدّله المالك.
 
 ### 05_employee_salaries.csv — الرواتب 🔒 للمالك · النمط I
 المصدر `"Employee".salary` + `"CostEmployee"` + مجموع `"OrgAssignment".allowanceIQD` الساري. صف لكل موظف.
@@ -418,9 +423,9 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 |---|---|---|---|---|---|---|
 | `old_id` | text | ✅ | — | `Customer.id` | — | — |
 | `customer_code` | int | ✅ | رقم الزبون القديم | `.customerCode` | `legacy_map.old_code` | `customers.code` ينطى جديد (`CUST-…`) — القديم ينبحث بيه (٥.٦) |
-| `kind` | enum(person, org) | ➖ | شخص لو جهة | المصدّر يخليه فاضي | `customers.kind` | فاضي ← `person` إذا الاسم 4 كلمات+، وإلا `E_NAME_4`. **المالك يكتب `org` للشركات** |
+| `kind` | enum(person, org) | ➖ | شخص لو جهة | (12-07) المصدّر **يقترح `org`** إذا بالاسم كلمة جهة (القائمة تحت)، وإلا فاضي | `customers.kind` | فاضي ← `person` إذا الاسم 4 كلمات+ وما يبدي بكلمة جهة؛ وإلا **`org`** + `W_CUSTOMER_AS_ORG` (12-07، چان `E_NAME_4`). `person` صريح ويا اسم مو رباعي ← `E_NAME_4`. المالك يبدّل للصح |
 | `name` | text | ✅ | الاسم | `.name` | `name` | ٥.٢ (2–160) |
-| `contact_name` | text | ➖ | اسم المسؤول (للجهة) | — | `contact_name` | المالك يعبيه إذا يريد |
+| `contact_name` | text | ➖ | اسم المسؤول (للجهة) | فاضي (القديم ما بيه مسؤول — ما نخترع) | `contact_name` | (12-07) `org` وهو فاضي ← «المسؤول» + `W_ORG_NO_CONTACT` (چان `E_REQUIRED`). المالك يكتب اسم الشخص بالملف لو من صفحة الزبون |
 | `phone` | phone | ✅ | — | `.phone` | `phone` | ٥.١. موجود بالجديد بزبون ثاني ← **يربط بيه** (ما يكرر) + `W_CUSTOMER_LINKED` |
 | `phone2` | phone | ➖ | — | — | `phone2` | — |
 | `location` | text | ➖ | العنوان المكتوب | `.location` | `address_text` | ≤300 (أطول ← يتقص والكامل بالملاحظات + تنبيه) |
@@ -432,6 +437,9 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 | `vip_note` | text | ➖ | — | `VipCustomer.note`/`.requestSummary` | `notes` | — |
 | `false_claim_count` | int | ➖ | ادعاءات كاذبة | `.falseClaimCount` | `notes` | >0 ← سطر بالملاحظات |
 | `created_at` | ts | ➖ | — | `.createdAt` | `created_at` | — |
+
+**اقتراح الجهة بالمصدّر (12-07 بروفة النقل — 7 من 12 زبون انرفضوا `E_NAME_4` وجرّوا وياهم 15 حجز وكادرهم ومراحلهم وتقاريرهم وصورهم وشكاويهم):** كلمة من اسم الزبون، بعد شيل «ال» وتوحيد أ/إ/آ←ا وى←ي وه←ة بالآخر، وحدة من: شركة، شركات، مؤسسة، مجموعة، وكالة، مكتب، مكتبة، مركز، مجمع، مدرسة، ثانوية، اعدادية، متوسطة، ابتدائية، جامعة، كلية، معهد، اكاديمية، مطعم، مطاعم، كافية، مقهي، فندق، صيدلية، مختبر، مختبرات، مستشفي، مستوصف، عيادة، معرض، محل، محلات، اسواق، سوق، ماركت، سوبرماركت، هايبرماركت، مول، مخبز، افران، معمل، مصنع، مصرف، بنك، وزارة، مديرية، دائرة، منظمة، جمعية، نقابة، سفارة، قنصلية، مسجد، حسينية، كنيسة، قاعة، عمارة، بناية، مخزن، مستودع، ورشة، كراج، مولدة، مزرعة، صالون، استوديو، محطة (`avg:migexport/sqlhelp.go orgWords`). كلمات تصير اسم شخص (جامع، روضة، نادي…) **مو بالقائمة** — الغلط على شخص أسوأ من جهة ما انلگت (المستورد يلحقها بالقاعدة فوگ). ملف 16 (زبائن الـGPS) أشخاص بالاسم الثلاثي — ما ينطبق عليه.
+**هاتف مو صحيح** (`E_PHONE`، مثل `078012`): بيانات — المالك يصحّحه بالإكسل ويرفع الملف مرة ثانية (القائمة ٧.٧).
 
 **القواعد:** المحافظة والقضاء (`governorate_code`…) تبقى فاضية — القديم نص حر، ما نخمن. `notes` ≤1000. **الدمج ما يصير تلقائي** (`MIGRATION-PLAN` ١): زبونين بالقديم صاروا نفس الهاتف بعد التوحيد ← الأول ينشئ والثاني ينربط بيه + `W_DUPLICATE_PHONE` بالتقرير (طلب دمج يدوي إذا لازم).
 **التحديث (U):** `name`، `kind`، `contact_name`، `phone2`، `address_text`، `notes`، `vip`، `vip_title` — للزبائن اللي سواهم الاستيراد بس (المربوط بزبون موجود ما يتغير).
@@ -682,7 +690,7 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 المصدر `"Booking"`. **أهم ملف.**
 
 **قاعدة `scope` (المصدّر يحسبها):** **live** إذا ماكو `archivedAt` ولا `cancelledAt` ولا `settledLegacyAt`، و:
-- `status IN ('PENDING','CONFIRMED','IN_PROGRESS')`، أو
+- `status IN ('PENDING','WAITING','CONFIRMED','IN_PROGRESS','PARTIAL')` (12-07: `WAITING` و`PARTIAL` حالات حقيقية بالقديم — المصدّر چان يحسبهن live والعقد ما ذاكرهن، فالمستورد رفضهن `E_SCOPE_MISMATCH`)، أو
 - `status = 'COMPLETED'` و`completedAt ≥ as_of − done_unaudited_days` (90) وفاتورته (`LeaderInvoice`) مو `APPROVED` (يعني بعده بطريق الحسابات)، أو
 - عليه آجل مفتوح (ملف 44 live)، أو مشروع live مربوط بيه (ملف 47)، أو شكوى مفتوحة (ملف 66).
 **الباقي history** (يروح أرشيف ويطلع بقصة الزبون).
@@ -693,10 +701,10 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 | `scope` | enum | ✅ | — | القاعدة فوگ | — | — |
 | `code` | text | ✅ | رقم الحجز القديم | `.code` | `bookings.code` | ينحفظ كما هو إذا `^[A-Za-z0-9-]{1,30}$` وما مستعمل؛ وإلا يبقى الافتراضي `BK-…` والقديم بـ`old_code` |
 | `customer_old_id` | ref:15 | ✅ | الزبون | `.customerId` | `customer_id` | الزبون ما انقبل ← `E_REF_REJECTED` «زبون الحجز {code} ما انقبل ({reason})» |
-| `booking_type` | enum(REGULAR, MAINTENANCE) | ✅ | — | `.bookingType` | `kind_id` | `settings_items(kind='booking_kinds')`: `REGULAR`←`install`، `MAINTENANCE`←`maint` |
+| `booking_type` | enum(REGULAR, MAINTENANCE, INTERNAL, SOLAR, SURVEY, COMPLAINT, DECOR) | ✅ | — | `.bookingType` | `kind_id` | `settings_items(kind='booking_kinds')`: `REGULAR`←`install`، `MAINTENANCE`←`maint`، والباقي (12-07 — القديم بي 7 قيم مو 2) ← نفس القيمة بحروف صغيرة (`internal`، `solar`، `survey`، `complaint`، `decor`). ما انلگى ← `E_SETUP` «نوع الحجز «{v}» مو موجود بقائمة «أنواع الحجز» بالجديد — ضيفه بالقوائم المرجعية برمز {code} وعيد الفحص» |
 | `maintenance_type` / `work_type` / `project_speed` | text | ➖ | — | — | `booking_events.data` | — |
 | `urgent` | bool | ✅ | مستعجل | `priority='URGENT' OR urgency='ASAP'` | `urgent` | — |
-| `status_old` | enum | ✅ | الحالة القديمة | `.status` | جدول ٦.٤٠أ | — |
+| `status_old` | enum(PENDING, WAITING, CONFIRMED, IN_PROGRESS, PARTIAL, COMPLETED, CANCELLED) | ✅ | الحالة القديمة **كما هي** | `.status` | جدول ٦.٤٠أ | — |
 | `waiting_since` / `waiting_kind` / `waiting_note` | ts/text/text | ➖ | بانتظار الزبون | `.waitingSince`/`.waitingKind`/`.waitingNote` | `waiting_since` | — |
 | `scheduled_at` | ts | ➖ | الموعد | `.scheduledAt` | `appointment` + `start_min` | يوم بغداد + دقائق |
 | `scheduled_end_at` | ts | ➖ | نهاية الموعد | `.scheduledEndAt` | `duration_minutes` | النهاية − البداية (15–720، نفس اليوم)؛ فاضي ← `60` + `W_DEFAULT_DURATION` «مدة الحجز {code} مو مسجلة بالقديم — انحطت ساعة، عدّلها» |
@@ -727,8 +735,10 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 |---|---|---|---|
 | `PENDING` بلا `waitingSince` | `new` | `INSERT` بس | — |
 | `PENDING` ويا `waitingSince` | `waiting` | `new→waiting` | — |
+| `WAITING` (12-07) | `waiting` | `new→waiting`، `waiting_since` من الملف | `waiting_since` فاضي (القديم يفرضه بالتحديث بس، مو بالإنشاء) ← يبقى `new` + `W_STATE_DOWNGRADED` «… ماكو وقت بداية الانتظار» — ما نخترع وقت |
 | `CONFIRMED` | `confirmed` | ليدر بـ`booking_crew` (ملف 41، `TECH_1` أو `isLeader`) + موعد كامل (`appointment`, `shift`, `start_min`, `duration_minutes`) ← `new→confirmed` | ماكو ليدر أو ماكو موعد ← يبقى `new` + `W_STATE_DOWNGRADED` «الحجز {code} مثبّت بالقديم بس ماكو ليدر/موعد — دخل جديد» |
 | `IN_PROGRESS` | `in_progress` | فوگها: مرحلة `started` (ملف 42 أو `started_at`) ← `confirmed→in_progress` | ماكو بداية ← يبقى `confirmed` + نفس التنبيه |
+| `PARTIAL` (12-07) | `in_progress` | نفس `IN_PROGRESS` (ليدر + موعد + `started`) ← `confirmed→in_progress`. آخر تقرير live بملف 43 ينكتب `booking_reports` (`STOPPED` ← `stopped` بسببه). وتنبيه `W_PARTIAL` (٧.٥). مرحلة «إنجاز» (`finished`) ما تنكتب. النسبة وشنو باقي من آخر صف `BookingProgressReport:` (ملف 43، `sheet.percentDone`/`remainingWork`) تنحط بالحدث | ماكو `started` ← يبقى `confirmed` (الزيارة الجاية) + `W_STATE_DOWNGRADED`؛ ماكو ليدر/موعد ← `new` + نفس التنبيه. الكادر والمراحل والتقرير **ما ينرفضون ويا الحجز** — ينزلون ويا الحالة اللي وصلها |
 | `COMPLETED` (live) | `done` | فوگها: تقرير (ملف 43) + مرحلة `finished` (`completed_at`) ← `in_progress→done`، `done_at = completed_at`، `invoice_no` | ماكو تقرير ← يبقى `in_progress` + `W_STATE_DOWNGRADED` «… ماكو تقرير عمل — الليدر يكمّله» |
 | `COMPLETED` + آجل مفتوح وفاتورته `APPROVED` | `closed` | فوگها: `done→closed` + `booking_audits` (ملف 44) | ماكو دليل للإنجاز ← **الحجز والآجل ينرفضون**: `E_CREDIT_NO_BOOKING` «آجل {amount} على الحجز {code} ما ينقل لأن الحجز ما عنده دليل إنجاز — يحتاج قرار» |
 
@@ -1218,6 +1228,10 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 | `W_ACTOR_FALLBACK` | warning | «{n} صف بلا صاحب بالقديم — انسجلوا باسمك» |
 | `W_LINKED_EXISTING` / `W_CUSTOMER_LINKED` / `W_DUPLICATE_PHONE` | warning | (ملف 03/15) |
 | `W_STATE_DOWNGRADED` / `W_DEFAULT_DURATION` / `W_DEFAULT_DUE` | warning | (ملف 40/23) |
+| `W_PARTIAL` | warning | (12-07، ملف 40) «الحجز {code} «شغل جزئي» بالقديم — دخل «بالشغل» ويا تقرير التوقف؛ الليدر يكمّله (أو يأجله لزيارة ثانية)» |
+| `E_SETUP` | error | (12-07) شي لازم ينسوّى بالجديد قبل الاستيراد (٧.٧) — مثل نوع الحجز: «نوع الحجز «{v}» مو موجود بقائمة «أنواع الحجز» بالجديد — ضيفه بالقوائم المرجعية برمز {code} وعيد الفحص» |
+| `W_CUSTOMER_AS_ORG` / `W_ORG_NO_CONTACT` | warning | (12-07، ملف 15) «الزبون «{name}» مو رباعي / يبين اسم جهة وعمود kind فاضي — دخل «جهة»؛ إذا شخص كمّل اسمه الرباعي واكتب person وعيد الملف» / «الجهة «{name}» بلا اسم مسؤول بالقديم — انكتب «المسؤول»، عدّله من صفحة الزبون» |
+| `W_LEADER_NO_POSITION` | warning | (12-07، ملف 04) «{name} ليدر بالقديم بس وحدته ما بيها منصب ليدر — ضيف منصب برمز {u}_leader وعيد الرفع، لو خليه عضو» |
 | `W_IMMUTABLE_CHANGED` / `W_CLOSED_IN_OLD` / `W_MISSING_FROM_FILE` | warning | (٧.٤) |
 | `W_SALARY_DIFFERS` / `W_SALARY_TWO_VALUES` / `W_ALLOWANCE_NO_HOME` | warning | (ملف 05) — بتقرير المالك بس |
 | `E_AGENT_MISSING` | error | «الوكيل مو موجود — «جهّز الفريق» من صفحة الذكاء أول» (ملفات 90–93) |
@@ -1227,6 +1241,16 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 لكل ملف بطاقة: **اسم الملف بالعربي** («👷 الموظفين»…) · «جديد {n} · تحديث {n} · بلا تغيير {n} · للأرشيف {n} · مرفوض {n}» · أول 5 أخطاء بأمثلة وزر «⬇️ كل الأخطاء (إكسل)» · وتحتها **الأشياء اللي تحتاج شغل بعد النقل** (قوائم):
 «حجوزات تحتاج بنود» · «حجوزات نزلت حالة» · «موظفين بلا منصب» · «موظفين بلا كلمة سر» (كلهم — تذكير بالتعيين) · «مصاريف معلقة يرفعوها من جديد» · «آجل ما انقبل» · «برقبة موظفين من الدوّار» · «متابعات جودة معلقة على حجوزات قديمة» · «عقود صيانة بلا بنود».
 زر «✅ طبّق» يبين بس إذا ماكو `block`، ويسأل تأكيد (`askConfirm`) بالأعداد. الأخطاء ما تمنع التطبيق — الصفوف الغلط تنترك وتنصلّح وتنرفع مرة ثانية.
+(12-07) وقوائم كمان: «حجوزات إنجاز جزئي» (`W_PARTIAL`) · «زبائن دخلوا جهة» (`W_CUSTOMER_AS_ORG`) · «ليدرية بلا منصب ليدر» (`W_LEADER_NO_POSITION`).
+
+### ٧.٧ قائمة المالك قبل الاستيراد (12-07 — من بروفة النقل ١)
+اللي يخلي الرفع الأول يمشي بلا رفض بالجملة. كلها **بالجديد** (المستورد ما يسوي هيكل ولا قوائم — ٠.٦):
+1. **الخدمات (ملف 12):** بالبروفة 19 من 27 خدمة قديمة انرفضت `E_SERVICE_UNMAPPED` (كل الديكور وغيرها). سوّيها بصفحة الخدمات، لو اكتب رمزها بعمود `v2_service_code`. فئات الخدمات بالجديد: `gps`، `dashcam`، `cctv`، `solar`، `network`، `smart_home`، `alarm`، `decor`، `other` — **الحريق ← `alarm`**؛ **البصمة والانتركم** ماكو إلهن فئة (بالبروفة نزلن `other`) — سؤال ١٠.٩.
+2. **أنواع الحجوزات (الإعدادات):** `install`، `maint`، وكمان `internal`، `solar`، `survey`، `complaint`، `decor` إذا بالقديم حجوزات منها (ملف 40 `booking_type`).
+3. **أنواع الشكاوي (الإعدادات `complaint_types`):** رمز لكل `type` قديم بحروف صغيرة (ملف 60) — وإلا الشكوى تدخل بلا نوع + تنبيه.
+4. **منصب الليدر:** بكل وحدة بيها ليدرية، منصب رمزه `<u>_leader` (أكثر من شخص) — ٦.٤ب.
+5. **الهواتف الغلط:** افتح «⬇️ كل الأخطاء» بعد أول فحص، صحّح `E_PHONE` بالإكسل (مثل `078012`) وارفع الملف مرة ثانية — التكرار آمن (٧.٤).
+6. **الزبائن الجهات:** راجع عمود `kind` بملف 15 قبل الرفع — المصدّر يقترح `org` بكلمات الجهة، والباقي اللي مو رباعي يدخل جهة بتنبيه؛ بدّل اللي غلط، واكتب `contact_name` إذا تعرف المسؤول.
 
 ---
 
@@ -1319,7 +1343,7 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 | `employees_active` | موظفين `ACTIVE` بلا إيقاف **وغير `OWNER`** (12-07) | حسابات `staff` فعالة منقولة (غير المالك) |
 | `employees_with_position` | موظفين **`ACTIVE` بلا إيقاف** عندهم تعيين ساري (12-07) | حسابات عندها تعيين ساري (من الـmap) |
 | `customers` | عدد `Customer` + `GpsCustomer` بأرقام مختلفة | زبائن بالـmap (مميزين) |
-| `bookings_open_by_status` | `{PENDING, WAITING, CONFIRMED, IN_PROGRESS, COMPLETED_UNAUDITED}` | `{new, waiting, confirmed, in_progress, done}` للمنقولة — والفرق = النازلة حالة (بالتقرير) |
+| `bookings_open_by_status` | `{PENDING, WAITING, CONFIRMED, IN_PROGRESS, COMPLETED_UNAUDITED}` — `WAITING` = الحالة `WAITING` أو `PENDING` ويا `waitingSince`؛ **`PARTIAL` ينعد ويا `IN_PROGRESS`** (12-07، لأن يدخل «بالشغل» — ٦.٤٠أ) | `{new, waiting, confirmed, in_progress, done}` للمنقولة — والفرق = النازلة حالة (بالتقرير) |
 | `credits_open_count` / `credits_open_remaining` | عدد ومجموع الباقي (دينار) | نفسها من `credits` + `credit_payments` الفعالة |
 | `projects_by_stage` | عدد لكل مرحلة (بعد ٦.٤٨أ) | `projects.stage` |
 | `project_payments_total` | مجموع الدفعات غير الملغية للمشاريع الحية | نفسها |
@@ -1347,3 +1371,5 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 6. **أرصدة الإجازات:** القديم ما بيه رصيد — اقتراحنا «إجازات الشهر × 12 − المستهلك هالسنة» كافتتاح، بس إذا فعّلت رصيد الاعتيادية بالجديد. موافق؟
 7. **سندات الصرف:** تبقى أرشيف والترقيم بالجديد يكمل من آخر رقم قديم. موافق، لو تريد سندات هالشهر تدخل حية؟
 8. **مدة الحجز** اللي ما مسجلة بالقديم ← ساعة (افتراضي الجديد) ويا تنبيه. وعهدة العُدد بلا موعد ← أسبوع. موافق؟
+9. (12-07) **فئات الخدمات:** البصمة والانتركم ماكو إلهن فئة بالجديد (الحريق ينزل «إنذار» `alarm`). نضيف فئة «دخول وبصمة» (`access`)، لو يبقن «أخرى»؟
+10. (12-07) **الإنجاز الجزئي:** الحجز `PARTIAL` بالقديم يدخل الجديد «بالشغل» ويا تقرير التوقف وتنبيه، والمنسق ينسّق الزيارة الجاية. لو تفضّل يدخل «مثبّت» ينتظر الزيارة الجاية؟
