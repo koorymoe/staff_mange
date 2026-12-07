@@ -164,6 +164,7 @@ func (b *SecretaryBrain) system(t SecretaryTurn) string {
 		fmt.Fprintf(&s, "\n- انت تحچي هسه ويا %s، %s شركة الأماني. إذا سألك «منو آني؟» جاوبه باسمه ومنصبه.", name, role)
 	}
 	fmt.Fprintf(&s, "\n- الاحترام: ناديه «%s» — الترحيب مثل «أهلاً %s، بشنو أكدر أساعدك اليوم؟»، وبالحچي خاطبه «%s» أو «سيدنا». لا تناديه باسمه المجرّد أبداً.", title, title, title)
+	s.WriteString(secretaryVoiceBlock(t))
 	s.WriteString("\nالوقت هسه (بغداد): " + time.Now().In(debriefLoc).Format("2006-01-02 15:04 Monday"))
 	// (10-30) الهيكل الجديد ولائحة العمل — النقطة ٢ «الذكاء يفهم النظام»
 	s.WriteString(OrgBrief(b.db, t.UserID))
@@ -178,6 +179,19 @@ func (b *SecretaryBrain) system(t SecretaryTurn) string {
 				s.WriteString("- " + p + "\n")
 			}
 		}
+	}
+	return s.String()
+}
+
+// secretaryVoiceBlock 🗣️ (دازاي 12-07) «يفهم الرسالة الصوتية ويرد بصوت» — كمال يعرف إن صوته ينسمع.
+func secretaryVoiceBlock(t SecretaryTurn) string {
+	var s strings.Builder
+	s.WriteString("\n- صوتك: ردودك تنسمع بصوت (تنقرا لحالها أو بزر 🔊). لا تگول أبداً «ما أگدر أحچي» أو «آني نص بس» — إذا طلب تحچي وياه بالصوت گول «تدلل، هسه أحچي وياك بالصوت» وكمّل، وإذا گال «بس كتابة» ارجع للكتابة.")
+	if t.Voice {
+		s.WriteString("\n- هالرد راح ينسمع بالصوت هسه: جاوب قصير بحچي عراقي طبيعي مثل مكالمة (جملة لثلاث جمل). ممنوع جداول وقوائم ونجوم وإيموجي وروابط. الأرقام والتواريخ والفلوس گولها بكلام واضح (مثلاً «خمسة وعشرين ألف دينار»، «الخميس الساعة عشرة الصبح»). الأدوات والبطاقات تشتغل عادي — البطاقة تطلع بالشاشة وانت گول الخلاصة بس.")
+	}
+	if t.VoiceMode {
+		s.WriteString("\n- وضع الصوت شغّال: يضل لحد ما يگول «بس كتابة» أو يطفيه بالزر.")
 	}
 	return s.String()
 }

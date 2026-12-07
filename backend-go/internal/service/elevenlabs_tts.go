@@ -28,7 +28,7 @@ const (
 	ttsCacheSize = 64
 )
 
-var ErrTTSOff = errors.New("صوت كمال مو مربوط — حط ELEVENLABS_API_KEY وELEVENLABS_VOICE_ID")
+var ErrTTSOff = errors.New("صوت كمال مو مربوط — حط ELEVENLABS_API_KEY وELEVENLABS_VOICE_ID (أو GEMINI_API_KEY للاحتياط)")
 
 type ElevenLabsTTS struct {
 	key, voice, model, base string

@@ -63,6 +63,8 @@ type SecretaryTurn struct {
 	Prefs   []string
 	// Emit بث حي (تفكير، أدوات، الجواب) — فارغ = طلب عادي (دازاي 10-28).
 	Emit func(AgentEvent)
+	// 🗣️ (12-07) Voice = هالرد راح ينسمع بالصوت (بصمة أو وضع الصوت)، VoiceMode = وضع الصوت شغّال.
+	Voice, VoiceMode bool
 }
 
 // SecretaryResult جواب العقل.

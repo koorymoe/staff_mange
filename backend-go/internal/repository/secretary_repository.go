@@ -191,6 +191,22 @@ func (r *SecretaryRepository) Prefs(empID string) []string {
 	return out
 }
 
+// VoiceMode 🗣️ (12-07) هل كمال يرد بالصوت لهذا المدير؟ ماكو سطر = لا.
+func (r *SecretaryRepository) VoiceMode(empID string) bool {
+	var on bool
+	if err := r.db.Get(&on, `SELECT "voiceMode" FROM "SecretaryVoice" WHERE "employeeId" = $1`, empID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		errlog.Err(err)
+	}
+	return on
+}
+
+// SetVoiceMode يشغّل/يطفي وضع الصوت.
+func (r *SecretaryRepository) SetVoiceMode(empID string, on bool) error {
+	_, err := r.db.Exec(`INSERT INTO "SecretaryVoice" ("employeeId", "voiceMode", "updatedAt") VALUES ($1, $2, now())
+		ON CONFLICT ("employeeId") DO UPDATE SET "voiceMode" = EXCLUDED."voiceMode", "updatedAt" = now()`, empID, on)
+	return err
+}
+
 // ── المقترحات (السجل) ──
 
 type SecretaryActionRow struct {

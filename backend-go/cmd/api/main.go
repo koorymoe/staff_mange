@@ -1431,7 +1431,9 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			"whatsapp":  map[string]any{"on": cfg.WaToken != "" && cfg.WaPhoneID != "" && cfg.WaAppSecret != ""},
 			"brains":    aiBrainsStatus(cfg.AIModel, cfg.AIModelChat),
 			"gemini":    map[string]any{"on": cfg.GeminiAPIKey != "", "dailyCap": cfg.GeminiDailyCap},
-			"whisper":   map[string]any{"on": cfg.WhisperURL != ""},
+			// 🗣️ (12-07) صوت كمال: ElevenLabs الأساسي، Gemini الاحتياط — شغّال/مطفي بس
+			"tts":     map[string]any{"elevenlabs": cfg.ElevenLabsKey != "" && cfg.ElevenVoiceID != "", "gemini": cfg.GeminiAPIKey != ""},
+			"whisper": map[string]any{"on": cfg.WhisperURL != ""},
 			// 📥 الاستقبال (دازاي 11-15): بمفتاح ابو الحجوزات. voice = فويس الزبون ينسمع (Whisper الداخلي). liveCalls = سر منصة الصوت محطوط (المكالمة الحية جاهزة تنربط).
 			"reception": map[string]any{"on": cfg.AIKeyBooking != "", "built": true, "voice": cfg.WhisperURL != "", "liveCalls": cfg.VoiceLLMSecret != ""},
 		})
@@ -3593,9 +3595,14 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		secs["secretary"].Set("POST /api/secretary/actions/{id}/cancel", "secretary.post_actions_by_id_cancel", secHandler.Cancel)
 		secs["secretary"].Set("GET /api/secretary/today", "secretary.get_today", secHandler.Today)
 		secs["secretary"].Set("GET /api/secretary/audio/{id}", "secretary.get_audio_by_id", secHandler.Audio)
-		// 🔊 (دازاي 11-17) كمال يحچي: رده المكتوب صوت عراقي (ElevenLabs)
-		secs["secretary"].Set("POST /api/secretary/speak", "secretary.post_speak",
-			handler.NewSecretarySpeakHandler(service.NewElevenLabsTTS(cfg.ElevenLabsKey, cfg.ElevenVoiceID, cfg.ElevenTTSModel)).Speak)
+		// 🔊 (دازاي 11-17) كمال يحچي: رده المكتوب صوت عراقي (ElevenLabs)،
+		// و(12-07) Gemini احتياط بنفس مفتاحه وسقفه — ووضع الصوت لكل مدير.
+		kamalTTS := service.NewTTSChain(service.NewElevenLabsTTS(cfg.ElevenLabsKey, cfg.ElevenVoiceID, cfg.ElevenTTSModel),
+			service.NewGeminiTTS(cfg.GeminiAPIKey, cfg.GeminiTTSModel, cfg.GeminiTTSVoice, cfg.GeminiDailyCap))
+		secHandler.SetTTS(kamalTTS)
+		secs["secretary"].Set("POST /api/secretary/speak", "secretary.post_speak", handler.NewSecretarySpeakHandler(kamalTTS).Speak)
+		secs["secretary"].Set("GET /api/secretary/voice-mode", "secretary.get_voice_mode", secHandler.VoiceMode)
+		secs["secretary"].Set("PUT /api/secretary/voice-mode", "secretary.put_voice_mode", secHandler.SetVoiceMode)
 		secs["secretary"].Set("GET /api/secretary/files/{id}", "secretary.get_files_by_id", secHandler.File)
 		secs["secretary"].Set("GET /api/secretary/history", "secretary.get_history", secHandler.History)
 		// 💬 محادثات ايريس المتعددة (دازاي 10-23)

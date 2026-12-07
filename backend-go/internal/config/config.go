@@ -31,6 +31,9 @@ type Config struct {
 	ElevenVoiceID  string
 	ElevenTTSModel string
 	ElevenSTTModel string
+	// (12-07) 🗣️ صوت كمال الاحتياطي بـGemini (نفس GEMINI_API_KEY)
+	GeminiTTSModel string
+	GeminiTTSVoice string
 	GeminiDailyCap int
 	// GeminiImageModel موديل توليد صور شخصية الكيان. من البيئة مو
 	// مكتوب بالكود: أسماء موديلات الصور تتبدّل، وتثبيت الاسم يعني
@@ -165,6 +168,8 @@ func load() *Config {
 		ElevenVoiceID:  getEnv("ELEVENLABS_VOICE_ID", ""),
 		ElevenTTSModel: getEnv("ELEVENLABS_TTS_MODEL", ""),
 		ElevenSTTModel: getEnv("ELEVENLABS_STT_MODEL", ""),
+		GeminiTTSModel: getEnv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts"),
+		GeminiTTSVoice: getEnv("GEMINI_TTS_VOICE", "Charon"),
 		GeminiDailyCap: getEnvInt("GEMINI_DAILY_CAP", 300),
 		// الافتراضي موديل الصور الحالي من نفس المزوّد — ويُضبط بالبيئة
 		// لو تبدّل الاسم بلا ما نعدّل كود.

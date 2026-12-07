@@ -866,6 +866,19 @@ func autoMigrations() []Migration {
 			ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS "inHouseDivision" text;
 		`,
 		},
+		{
+			// (12-07) 🗣️ كمال يحچي: وضع الصوت لكل مدير — يتشغّل بطلبه ويضل لحد «بس كتابة».
+			Version: "0557_secretary_voice_mode",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "SecretaryVoice" (
+	"employeeId" text NOT NULL,
+	"voiceMode" boolean DEFAULT false NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "SecretaryVoice" ADD CONSTRAINT "SecretaryVoice_pkey" PRIMARY KEY ("employeeId");
+			ALTER TABLE "SecretaryVoice" ADD CONSTRAINT "SecretaryVoice_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

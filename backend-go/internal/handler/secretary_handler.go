@@ -36,7 +36,12 @@ type SecretaryHandler struct {
 	sttName string
 	sttAll  []service.NamedSTT
 	polish  func(ctx context.Context, text string) string
+	// 🗣️ (12-07) مزوّدات صوت كمال — للحالة بس (الـspeak بمساره)
+	tts *service.TTSChain
 }
+
+// SetTTS سلسلة الصوت (ElevenLabs ← Gemini) حتى الواجهة تعرف شنو مربوط.
+func (h *SecretaryHandler) SetTTS(t *service.TTSChain) { h.tts = t }
 
 // voiceChain الأساسي أول، وبعده الباقي احتياط.
 func (h *SecretaryHandler) voiceChain() []service.NamedSTT {
@@ -147,6 +152,19 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 		text = string(r[:2000])
 	}
 
+	// 🗣️ (دازاي 12-07) «من اطلب منه يحچي وياي صوت يحچي»: الطلب يشغّل وضع الصوت ويضل،
+	// و«بس كتابة» يطفيه. والبصمة جوابها صوت دايماً (إلا إذا گال بيها «بس كتابة»).
+	voiceMode := h.repo.VoiceMode(me)
+	intent := service.DetectVoiceIntent(text)
+	if want := intent == service.VoiceIntentOn; intent != service.VoiceIntentNone && want != voiceMode {
+		if err := h.repo.SetVoiceMode(me, want); err != nil {
+			log.Printf("[iris-voice] وضع الصوت: %v", err)
+		} else {
+			voiceMode = want
+		}
+	}
+	speak := voiceMode || (audio != nil && intent != service.VoiceIntentOff)
+
 	// 💬 المحادثة: المحددة (لازم مالته) أو آخر وحدة (دازاي 10-23: محادثات متعددة)
 	var conv *repository.SecretaryConversation
 	var err error
@@ -194,7 +212,8 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 
 	res := &service.SecretaryResult{Reply: secretaryOff}
 	if h.brain != nil {
-		turn := service.SecretaryTurn{UserID: me, Text: text, Prefs: h.repo.Prefs(me), Summary: conv.Summary}
+		turn := service.SecretaryTurn{UserID: me, Text: text, Prefs: h.repo.Prefs(me), Summary: conv.Summary,
+			Voice: speak, VoiceMode: voiceMode}
 		if send != nil {
 			turn.Emit = func(e service.AgentEvent) { send(e) }
 		}
@@ -259,6 +278,11 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 	out := map[string]any{
 		"messageId": id, "transcript": transcript, "reply": res.Reply,
 		"cards": res.Cards, "proposal": res.Proposal, "conversationId": conv.ID,
+		"speak": speak, "voiceMode": voiceMode,
+	}
+	if speak {
+		// قطع جمل قصيرة بالترتيب — أول صوت يطلع بسرعة وما ينقص شي من الرد
+		out["speech"] = service.SplitSpeech(res.Reply, service.SpeechChunkRunes)
 	}
 	if send != nil {
 		send(map[string]any{"type": "done", "message": out})
