@@ -425,3 +425,38 @@ func TestFix_L28_BookingsSearchLiteral(t *testing.T) {
 		}
 	}
 }
+
+// TestFix_C43_R4_FinanceClosedReopens (جولة ٤ — الحجوزات ٥.٤) المسكّر باعتماد الآجل/المجاني (resolution = finance) ينعاد فتحه
+// مثل المسكّر بالفاتورة؛ المسكّر بالتلفون بس يترفض، والتفاصيل تبيّن طريقة التسكير حتى الواجهة تخفي الزر.
+func TestFix_C43_R4_FinanceClosedReopens(t *testing.T) {
+	a := attackSetup(t)
+	e := a.e
+	ctx := context.Background()
+	b := a.book()
+	tx, _ := e.DB.Begin()
+	tx.Exec(`SET LOCAL session_replication_role = replica`)
+	if _, err := tx.Exec(`UPDATE bookings SET status = 'done', appointment = current_date, shift = 'morning', start_min = 600, duration_minutes = 60, done_at = now() WHERE id = $1`, b); err != nil {
+		t.Fatal(err)
+	}
+	tx.Commit()
+	tx2, _ := e.DB.BeginTx(ctx, nil)
+	if err := bookings.CloseFromAudit(ctx, tx2, b, "", e.OwnerActor().ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx2.Commit(); err != nil {
+		t.Fatal(err)
+	}
+	if d := e.Must(e.Owner, 200, "GET", "/api/v1/bookings/"+b, nil); d["status"] != "closed" || d["resolution"] != "finance" {
+		t.Errorf("TestFix_C43_R4_DetailShowsResolution: %v %v", d["status"], d["resolution"])
+	}
+	code, out := e.Call(e.Owner, "POST", "/api/v1/bookings/"+b+"/reopen", map[string]any{"reason": "الزبون رجع اشتكى"})
+	if code != 200 {
+		t.Fatalf("TestFix_C43_R4_FinanceClosedReopens: %d %v", code, out)
+	}
+	var st, res string
+	var round int
+	e.DB.QueryRow(`SELECT status, COALESCE(resolution, ''), round FROM bookings WHERE id = $1`, b).Scan(&st, &res, &round)
+	if st != "in_progress" || res != "" || round != 2 {
+		t.Errorf("TestRule_5_4_ReopenNewRound (المسكّر بالحسابات): %s %q %d", st, res, round)
+	}
+}

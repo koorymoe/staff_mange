@@ -22,7 +22,7 @@ type Booking = {
   appointment: string | null; shift: string | null; start: string | null; duration: number | null; suggestedDuration?: number; cancelReason?: string | null; duplicateOf?: string | null; returnOf?: string | null; returnDecided: boolean
   total: number; leader: string | null; createdAt: string
   lines?: Line[]; crew?: Member[]; events?: Ev[]; possibleReturns?: Ref[]; pendingRequest?: string | null
-  field?: FieldInfo; lat?: number; lng?: number; doneAt?: string; invoiceNo?: string | null
+  field?: FieldInfo; lat?: number; lng?: number; doneAt?: string; invoiceNo?: string | null; resolution?: 'phone' | 'finance' | null
 }
 type Customer = PickedCustomer
 type Svc = { id: string; nameAr: string; requiresDevices: boolean; items: { code: string; nameAr: string; unitLabel: string | null; current: unknown }[] }
@@ -278,6 +278,8 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
             {b.cancelReason && <div className="hint">سبب الإلغاء: {b.cancelReason}</div>}
             {b.returnOf && <div className="hint">رجعة على {b.returnOf}</div>}
             {b.invoiceNo && <div className="hint">الفاتورة: {b.invoiceNo}</div>}
+            {b.status === 'closed' && b.resolution === 'phone' && <div className="hint">تسكّر بالتلفون (ما انشغل) — ما ينعاد فتحه؛ إذا يحتاج شغل سجّل حجز جديد</div>}
+            {b.status === 'closed' && b.resolution === 'finance' && <div className="hint">تسكّر باعتماد الحسابات (آجل أو مجاني — بلا رقم فاتورة)</div>}
             {b.lat != null ? <a className="hint" href={'https://maps.google.com/?q=' + b.lat + ',' + b.lng} target="_blank" rel="noreferrer">🗺️ موقع الزبون</a> : <span className="hint">بلا موقع على الخريطة</span>}
           </div>
           {manage && open && !b.returnDecided && (b.possibleReturns?.length ?? 0) > 0 && (
@@ -330,7 +332,8 @@ function Detail({ id, onClose }: { id: string; onClose: () => void }) {
               const no = await askInput('الورق كامل — ' + b.code, 'رقم الفاتورة', 1)
               if (no) run(post('/bookings/' + id + '/paperwork', { invoiceNo: no }), 'انسكّر')
             }}>الورق كامل</button>}
-            {s.can('bookings.reopen') && (b.status === 'done' || b.status === 'closed') && <button className="btn" onClick={() => withReason('إعادة فتح ' + b.code, '/reopen', 'انفتح من جديد')}>إعادة فتح</button>}
+            {/* المسكّر بالتلفون ما ينعاد فتحه (السيرفر يرفض) — فالزر ما يطلع */}
+            {s.can('bookings.reopen') && (b.status === 'done' || (b.status === 'closed' && b.resolution !== 'phone')) && <button className="btn" onClick={() => withReason('إعادة فتح ' + b.code, '/reopen', 'انفتح من جديد')}>إعادة فتح</button>}
           </div>
           {planning && <Plan booking={b} mode={planning} onClose={() => setPlanning(null)} onDone={() => { setPlanning(null); d.reload() }} />}
           {b.field && (b.field.stages.length > 0 || b.status === 'confirmed') && (<><h3>الميدان</h3><FieldView f={b.field} photoBase={'/api/v1/bookings/' + id + '/photos/'} /></>)}

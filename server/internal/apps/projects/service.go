@@ -355,7 +355,14 @@ func (s *Service) Create(ctx context.Context, by core.Actor, in CreateIn) (strin
 
 // Inbound (يتربط بـbookings.Service.ToProjects) يبلّغ المشاريع بحجز انحوّل إلهم.
 func (s *Service) Inbound(ctx context.Context, tx *sql.Tx, booking, code, reason string) error {
-	return s.notifyHeads(ctx, tx, "انحوّل للمشاريع حجز "+code+": "+reason, "/admin/projects?inbox=1", "prj-in:"+booking, s.members(ctx, tx)...)
+	// جولة ٤ (C3): الرابط صفحة المشاريع (projects.own) — فيوصل لأعضاء المشاريع بس، مو لماسك projects.all بلاها
+	for _, a := range s.members(ctx, tx) {
+		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: a, Category: "projects", Title: "انحوّل للمشاريع حجز " + code + ": " + reason,
+			Link: "/admin/projects?inbox=1", EventKey: "prj-in:" + booking}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // members أعضاء المشاريع (projects.own) — يستلمون من الصندوق.

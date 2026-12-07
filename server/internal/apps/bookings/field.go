@@ -410,11 +410,12 @@ func (s *Service) Reopen(ctx context.Context, by core.Actor, id, reason string) 
 			return uerr{Msg: "إعادة الفتح للمنجز أو المسكّر"}
 		}
 		if st == "closed" { // مراجعة 12-04: المسكّر بالتلفون (بلا شغل ولا موعد) ما ينفتح «بالشغل»
-			var inv sql.NullString
-			if err := tx.QueryRowContext(ctx, `SELECT invoice_no FROM bookings WHERE id::text = $1`, id).Scan(&inv); err != nil {
+			// جولة ٤ (C43): المسكّر بالحسابات (آجل/مجاني بلا رقم) ينفتح مثل المسكّر بالفاتورة — الاعتماد القديم يصير «جولة قديمة» بالأموال
+			var phone bool
+			if err := tx.QueryRowContext(ctx, `SELECT resolution IS NOT DISTINCT FROM 'phone' FROM bookings WHERE id::text = $1`, id).Scan(&phone); err != nil {
 				return err
 			}
-			if !inv.Valid {
+			if phone {
 				return uerr{Msg: "الحجز تسكّر بالتلفون (ما انشغل) — ما ينعاد فتحه بالشغل؛ سجّل حجز جديد"}
 			}
 		}

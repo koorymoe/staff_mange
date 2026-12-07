@@ -1357,13 +1357,15 @@ type Booking struct {
 	Lng       *float64   `json:"lng,omitempty"`
 	DoneAt    *time.Time `json:"doneAt,omitempty"`
 	InvoiceNo *string    `json:"invoiceNo,omitempty"`
+	// Resolution طريقة التسكير: phone (بالتلفون — ما ينعاد فتحه) · finance (اعتماد آجل/مجاني)
+	Resolution *string `json:"resolution,omitempty"`
 }
 
 const listSQL = `SELECT b.id, b.code, c.id, c.name, c.code, c.phone, k.name_ar, b.urgent, b.source,
 	concat_ws('، ', g.name_ar, d.name_ar, l.name_ar, b.address_text), b.notes, b.device_count, b.vehicle_type, b.status, b.holder, b.appointment, b.shift,
 	b.cancel_reason, dup.code, ret.code, b.return_decided, b.total,
 	(SELECT a.display_name FROM booking_crew bc JOIN accounts a ON a.id = bc.account_id WHERE bc.booking_id = b.id AND bc.role = 'leader' AND bc.removed_at IS NULL),
-	b.created_at, b.lat, b.lng, b.done_at, b.invoice_no, b.start_min, b.duration_minutes
+	b.created_at, b.lat, b.lng, b.done_at, b.invoice_no, b.start_min, b.duration_minutes, b.resolution
 	FROM bookings b JOIN customers c ON c.id = b.customer_id JOIN settings_items k ON k.id = b.kind_id
 	LEFT JOIN geo_divisions g ON g.code = b.governorate_code LEFT JOIN geo_divisions d ON d.code = b.district_code LEFT JOIN geo_localities l ON l.id = b.locality_id
 	LEFT JOIN bookings dup ON dup.id = b.duplicate_of LEFT JOIN bookings ret ON ret.id = b.return_of `
@@ -1373,7 +1375,7 @@ func scanBooking(sc interface{ Scan(...any) error }) (Booking, error) {
 	var appt sql.NullTime
 	var startMin sql.NullInt64
 	err := sc.Scan(&b.ID, &b.Code, &b.CustomerID, &b.Customer, &b.CustomerCode, &b.Phone, &b.Kind, &b.Urgent, &b.Source, &b.Address, &b.Notes, &b.DeviceCount, &b.VehicleType,
-		&b.Status, &b.Holder, &appt, &b.Shift, &b.CancelReason, &b.DuplicateOf, &b.ReturnOf, &b.ReturnDecided, &b.Total, &b.Leader, &b.CreatedAt, &b.Lat, &b.Lng, &b.DoneAt, &b.InvoiceNo, &startMin, &b.Duration)
+		&b.Status, &b.Holder, &appt, &b.Shift, &b.CancelReason, &b.DuplicateOf, &b.ReturnOf, &b.ReturnDecided, &b.Total, &b.Leader, &b.CreatedAt, &b.Lat, &b.Lng, &b.DoneAt, &b.InvoiceNo, &startMin, &b.Duration, &b.Resolution)
 	if appt.Valid {
 		v := clock.Format(appt.Time)
 		b.Appointment = &v
