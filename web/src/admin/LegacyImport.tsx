@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, post, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { ErrorBox, Loading, PageHead, fmtDateTime } from '../ui/kit'
@@ -191,7 +192,7 @@ function ReportView({ rep, setRep }: { rep: Report; setRep: (r: Report | null) =
               {list.length > 200 && <div className="hint">… و{num(list.length - 200)} غيرهم</div>}
             </details>
           ))}
-          <p className="hint">الموظف المنقول ما يدخل لحد ما تعيّن كلمة سره من «الموظفين والحسابات» (كلمات السر ما تنتقل)، وصلاحياته تجي من منصبه بالهيكل الجديد.</p>
+          <p className="hint">الموظف المنقول ما يدخل لحد ما تعيّن كلمة سره من <Link to="/admin/people">«الموظفين والحسابات»</Link> (كلمات السر ما تنتقل)، وصلاحياته تجي من منصبه بالهيكل الجديد (الصلاحيات القديمة ما تنتقل).</p>
         </div>
       )}
     </div>

@@ -17,6 +17,7 @@ import (
 	"alamani/internal/apps/bookings"
 	_ "alamani/internal/apps/customers"
 	_ "alamani/internal/apps/employment"
+	_ "alamani/internal/apps/evaluation"
 	"alamani/internal/apps/files"
 	_ "alamani/internal/apps/fleet"
 	_ "alamani/internal/apps/gps"
@@ -25,6 +26,7 @@ import (
 	_ "alamani/internal/apps/profile"
 	_ "alamani/internal/apps/purchasing"
 	_ "alamani/internal/apps/quality"
+	_ "alamani/internal/apps/remotehours"
 	_ "alamani/internal/apps/stock"
 	_ "alamani/internal/apps/training"
 	"alamani/internal/apps/workflow"
@@ -171,6 +173,12 @@ func basePkg() pkgB {
 				{"k2", "history", "c1", "", "LATE", "قديمة ومحلولة", "RESOLVED", "", "2025-12-01T09:00:00+03:00"}},
 			"61_complaint_events.csv": {{"old_id", "complaint_old_id", "kind", "detail", "by_old_id", "by_name", "created_at"},
 				{"ke1", "k1", "CONTACTED", "اتصلنا بيه", "e1", "", "2026-12-01T10:00:00+03:00"}, {"ke2", "k2", "RESOLVED", "انحلت", "", "", "2025-12-02T10:00:00+03:00"}},
+			"06_payroll_config.csv": {{"old_id", "margin_pct", "leader_pct", "tech_pct", "noleader_pct", "revenue_leader_pct", "revenue_tech_pct", "revenue_tech_each", "shift_targets"},
+				{"config", "25", "40", "60", "35", "", "", "", ""}},
+			"07_payroll_fixed_costs.csv": {{"old_id", "scope", "month", "kind", "amount", "note"},
+				{"fc1", "live", "2026-11", "إيجار المكتب", "1,500,000", ""}, {"fc0", "history", "2026-10", "إيجار المكتب", "1400000", ""}, {"fc2", "live", "2026-11", "كهرباء", "-5", ""}},
+			"08_payroll_downtime.csv":       {{"old_id", "start_date", "end_date", "reason", "created_by_old_id"}, {"dt1", "2026-03-01", "2026-03-05", "عطلة العيد", ""}},
+			"11_remote_plans.csv":           {{"old_id", "employee_old_id", "target_hours", "hourly_rate", "set_at"}, {"e1", "e1", "40", "5000", ""}},
 			"14_service_standard_times.csv": {{"old_id", "service_old_id", "minutes", "set_by_old_id", "set_at"}, {"s1", "s1", "90", "", ""}},
 			"09_skills.csv":                 {{"old_id", "name", "service_old_id", "category", "description"}, {"sk1", "تنصيب كاميرات", "", "", ""}},
 			"10_employee_skills.csv":        {{"old_id", "employee_old_id", "skill_old_id", "can_perform", "created_at"}, {"es1", "e1", "sk1", "true", ""}},
@@ -270,7 +278,7 @@ func TestLegacyImport(t *testing.T) {
 		t.Error("TestLegacy_Supplier_Competitor")
 	}
 	for _, c := range []string{"E_USERNAME", "W_LINKED_EXISTING", "E_ORG_UNMAPPED", "E_ORG_NO_POSITION", "E_REF_REJECTED", "E_NAME_4", "E_SERVICE_UNMAPPED",
-		"W_DUPLICATE_PHONE", "W_STATE_DOWNGRADED", "W_DEFAULT_DURATION", "W_SALARY_TWO_VALUES", "W_ALLOWANCE_NO_HOME", "E_FILE_TYPE", "W_DEPARTED_SKIPPED", "W_ARCHIVE_ONLY"} {
+		"W_DUPLICATE_PHONE", "W_STATE_DOWNGRADED", "W_DEFAULT_DURATION", "W_SALARY_TWO_VALUES", "W_ALLOWANCE_NO_HOME", "E_FILE_TYPE", "W_DEPARTED_SKIPPED", "W_ARCHIVE_ONLY", "E_MONEY_NEGATIVE"} {
 		if cs[c] == 0 {
 			t.Errorf("TestLegacy_Check_Codes: %s ما طلع (%v)", c, cs)
 		}
@@ -337,6 +345,24 @@ func TestLegacyImport(t *testing.T) {
 	}
 	if count(t, e, `SELECT count(*) FROM payroll_salaries WHERE account_id = $1 AND amount = 750000 AND extract(day FROM valid_from) = 1`, ali) != 1 {
 		t.Error("TestLegacy_Salary")
+	}
+	if count(t, e, `SELECT count(*) FROM payroll_config WHERE margin_pct = 25 AND leader_pct = 40 AND tech_pct = 60 AND noleader_pct = 35`) != 1 {
+		t.Error("TestLegacy_PayrollConfig")
+	}
+	if count(t, e, `SELECT count(*) FROM payroll_fixed_costs WHERE name_ar = 'إيجار المكتب' AND amount = 1500000 AND extract(day FROM valid_from) = 1`) != 1 || count(t, e, `SELECT count(*) FROM payroll_fixed_costs`) != 1 {
+		t.Error("TestLegacy_FixedCosts")
+	}
+	if count(t, e, `SELECT count(*) FROM legacy_records WHERE entity = 'payroll_fixed_costs' AND old_id = 'fc0'`) != 1 {
+		t.Error("TestLegacy_FixedCosts_History")
+	}
+	if count(t, e, `SELECT count(*) FROM payroll_downtime WHERE start_date = '2026-03-01' AND end_date = '2026-03-05'`) != 1 {
+		t.Error("TestLegacy_Downtime")
+	}
+	if count(t, e, `SELECT count(*) FROM remote_plans WHERE account_id = $1 AND required_hours = 40 AND hourly_rate = 5000`, ali) != 1 {
+		t.Error("TestLegacy_RemotePlan")
+	}
+	if count(t, e, `SELECT count(*) FROM eval_standard_times st JOIN services s ON s.id = st.service_id AND s.code = 'gps_install' WHERE st.minutes = 90`) != 1 {
+		t.Error("TestLegacy_StandardTime")
 	}
 	if count(t, e, `SELECT count(*) FROM customers WHERE phone = '07701111111' AND name = 'محمد علي حسن جاسم' AND notes LIKE '%https://maps.example/1%'`) != 1 {
 		t.Error("TestLegacy_Customer")
@@ -425,7 +451,8 @@ func TestLegacyImport(t *testing.T) {
 		var s string
 		e.DB.QueryRow(`SELECT concat_ws('/', (SELECT count(*) FROM accounts), (SELECT count(*) FROM customers), (SELECT count(*) FROM bookings), (SELECT count(*) FROM booking_crew),
 			(SELECT count(*) FROM booking_stages), (SELECT count(*) FROM payroll_salaries), (SELECT count(*) FROM org_position_assignments), (SELECT count(*) FROM legacy_records), (SELECT count(*) FROM files),
-			(SELECT count(*) FROM stock_moves), (SELECT count(*) FROM complaints), (SELECT count(*) FROM complaint_events), (SELECT count(*) FROM gps_devices), (SELECT count(*) FROM employee_skills))`).Scan(&s)
+			(SELECT count(*) FROM stock_moves), (SELECT count(*) FROM complaints), (SELECT count(*) FROM complaint_events), (SELECT count(*) FROM gps_devices), (SELECT count(*) FROM employee_skills),
+			(SELECT count(*) FROM payroll_fixed_costs), (SELECT count(*) FROM payroll_downtime), (SELECT count(*) FROM remote_plans), (SELECT count(*) FROM eval_standard_times))`).Scan(&s)
 		return s
 	}
 	before := snap()
