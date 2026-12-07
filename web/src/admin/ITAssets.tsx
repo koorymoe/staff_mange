@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDate, fmtDateTime, type Tone } from '../ui/kit'
+import { AddButton, CancelButton, DeleteButton, DetailsButton, EditButton, SaveButton, WarnButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -16,7 +17,7 @@ type Asset = {
 type Opt = { id: string; label: string }
 
 const KIND: Record<string, string> = { computer: '🖥️ حاسبة', laptop: '💻 لابتوب', server: '🗄️ مخدّم', network: '🌐 شبكة', printer: '🖨️ طابعة', camera: '📹 كاميرا', phone: '📱 هاتف', other: '📦 ثاني' }
-const STATUS: Record<Asset['status'], [string, string]> = { active: ['مستعمل', 'ok'], repair: ['🔧 بالتصليح', 'warn'], spare: ['احتياط', 'primary'], retired: ['متقاعد', ''] }
+const STATUS: Record<Asset['status'], [string, Tone | '']> = { active: ['مستعمل', 'ok'], repair: ['🔧 بالتصليح', 'warn'], spare: ['احتياط', 'primary'], retired: ['متقاعد', ''] }
 const LOG: Record<string, string> = { note: '📝 ملاحظة', fault: '🛠️ عطل', repair: '🔧 تصليح', maintenance: '🧰 صيانة', move: '🔁 نقل', status: '🔄 حالة' }
 const money = (n: number) => n.toLocaleString('en-US') + ' د.ع'
 
@@ -34,30 +35,33 @@ export function ITAssets() {
   return (
     <>
       <PageHead title="🖥️ أجهزة تقنية المعلومات" sub="كل جهاز ومنو ماسكه، وسجل العطل والتصليح. الموظف يبلّغ عن عطل بجهازه من «أجهزتي».">
-        <button className="btn primary" onClick={() => setEdit('new')}>+ جهاز</button>
+        <AddButton what="جهاز" onClick={() => setEdit('new')} />
       </PageHead>
-      <div className="row" role="tablist">
-        <button role="tab" aria-selected={tab === 'all'} className={'btn' + (tab === 'all' ? ' primary' : '')} onClick={() => setTab('all')}>الأجهزة ({all.filter((a) => a.status !== 'retired').length})</button>
-        <button role="tab" aria-selected={tab === 'alerts'} className={'btn' + (tab === 'alerts' ? ' primary' : '')} onClick={() => setTab('alerts')}>⚠️ تنبيهات ({alerts.length})</button>
-        <button role="tab" aria-selected={tab === 'retired'} className={'btn' + (tab === 'retired' ? ' primary' : '')} onClick={() => setTab('retired')}>المتقاعدة</button>
+      <Tabs label="الأجهزة" value={tab} onChange={setTab} items={[
+        { key: 'all', label: 'الأجهزة', count: all.filter((a) => a.status !== 'retired').length },
+        { key: 'alerts', label: '⚠️ تنبيهات', count: alerts.length },
+        { key: 'retired', label: 'المتقاعدة' },
+      ]} />
+      <div className="filters">
+        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 الرقم، الاسم، التسلسلي، الماسك، المكان، IP" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       </div>
-      <input className="input" style={{ marginBottom: 10 }} placeholder="بحث: الرقم، الاسم، التسلسلي، الماسك، المكان، IP" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث" />
       <ErrorBox error={list.error ?? staff.error} />
-      {!list.data ? !list.error && <Loading /> : shown.length === 0 ? <div className="card empty">{tab === 'alerts' ? '✅ ماكو تنبيهات' : 'ماكو أجهزة'}</div> : (
-        <table className="table">
-          <thead><tr><th>الرقم</th><th>الجهاز</th><th>النوع</th><th>الحالة</th><th>الماسك</th><th>المكان</th><th>تنبيهات</th></tr></thead>
+      {!list.data ? !list.error && <Loading /> : shown.length === 0 ? <Empty icon={tab === 'alerts' ? '✅' : undefined} title={tab === 'alerts' ? 'ماكو تنبيهات' : 'ماكو أجهزة'} reason={q ? 'ماكو جهاز يطابق البحث — امسحه وجرّب.' : tab === 'alerts' ? 'كل الأجهزة سليمة: ماكو عطل مفتوح ولا ضمان يخلص.' : tab === 'retired' ? 'ما تقاعد جهاز بعد.' : '«+ إضافة جهاز» يسجّل أول جهاز بالجرد.'} /> : (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>الرقم</th><th>الجهاز</th><th>النوع</th><th>الحالة</th><th>الماسك</th><th>المكان</th><th>تنبيهات</th><th></th></tr></thead>
           <tbody>{shown.map((a) => (
             <tr key={a.id} onClick={() => setOpen(a.id)} style={{ cursor: 'pointer' }}>
               <td><code>{a.code}</code></td>
               <td><b>{a.name}</b>{(a.brand || a.model) && <div className="hint">{[a.brand, a.model].filter(Boolean).join(' ')}</div>}</td>
               <td>{KIND[a.kind]}</td>
-              <td><span className={'badge ' + STATUS[a.status][1]}>{STATUS[a.status][0]}</span></td>
+              <td><Badge tone={STATUS[a.status][1]}>{STATUS[a.status][0]}</Badge></td>
               <td>{a.holder ?? '—'}</td>
               <td>{a.location ?? '—'}</td>
-              <td>{a.alerts.map((x) => <div key={x} className="hint" style={{ color: 'var(--warn)' }}>{x}</div>)}</td>
+              <td>{a.alerts.map((x) => <div key={x} className="hint" style={{ color: 'var(--warn-ink)' }}>{x}</div>)}</td>
+              <td><DetailsButton onClick={(e) => { e.stopPropagation(); setOpen(a.id) }} /></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       {edit && staff.data && <AssetForm a={edit === 'new' ? null : edit} staff={staff.data.list} onClose={() => setEdit(null)} onDone={() => { setEdit(null); list.reload() }} />}
       {open && <AssetView id={open} onClose={() => { setOpen(null); list.reload() }} onEdit={(a) => { setOpen(null); setEdit(a) }} />}
@@ -94,7 +98,7 @@ function AssetForm({ a, staff, onClose, onDone }: { a: Asset | null; staff: Opt[
         <Field label="IP والمكان"><div className="row"><input className="input" dir="ltr" placeholder="192.168.1.10" value={f.ip} onChange={set('ip')} /><input className="input" placeholder="المكتب الأمامي" value={f.location} onChange={set('location')} /></div></Field>
         <Field label="الشراء والضمان لغاية"><div className="row"><input className="input" type="date" value={f.purchaseDate} onChange={set('purchaseDate')} aria-label="تاريخ الشراء" /><input className="input" type="date" value={f.warrantyUntil} onChange={set('warrantyUntil')} aria-label="الضمان لغاية" /></div></Field>
         <Field label="ملاحظات"><textarea className="input" rows={2} maxLength={2000} value={f.notes} onChange={set('notes')} /></Field>
-        <div className="actions"><button className="btn primary" disabled={f.name.trim().length < 2}>حفظ</button></div>
+        <div className="actions"><SaveButton disabled={f.name.trim().length < 2} /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -114,10 +118,11 @@ function AssetView({ id, onClose, onEdit }: { id: string; onClose: () => void; o
       toast(errMsg(er), true)
     }
   }
-  const retire = async () => {
-    const reason = await askInput('تقاعد الجهاز', 'السبب (ينزل من العهدة وما يتعدل بعد)')
+  const retire = async (reason?: string) => {
     if (!reason) return
-    try { await post('/it/assets/' + id + '/retire', { reason }); toast('تقاعد'); onClose() } catch (e) { toast(errMsg(e), true) }
+    await post('/it/assets/' + id + '/retire', { reason })
+    toast('تقاعد')
+    onClose()
   }
   const a = d.data
   return (
@@ -127,7 +132,7 @@ function AssetView({ id, onClose, onEdit }: { id: string; onClose: () => void; o
         <div className="stack">
           {a.alerts.length > 0 && <div className="alert warn" style={{ display: 'block' }}>{a.alerts.map((x) => <div key={x}>{x}</div>)}</div>}
           <dl className="facts">
-            <dt>النوع</dt><dd>{KIND[a.kind]} · <span className={'badge ' + STATUS[a.status][1]}>{STATUS[a.status][0]}</span></dd>
+            <dt>النوع</dt><dd>{KIND[a.kind]} · <Badge tone={STATUS[a.status][1]}>{STATUS[a.status][0]}</Badge></dd>
             <dt>الماسك</dt><dd>{a.holder ?? '—'}</dd>
             {(a.brand || a.model) && <><dt>الموديل</dt><dd>{[a.brand, a.model].filter(Boolean).join(' ')}</dd></>}
             {a.serial && <><dt>التسلسلي</dt><dd dir="ltr">{a.serial}</dd></>}
@@ -138,19 +143,17 @@ function AssetView({ id, onClose, onEdit }: { id: string; onClose: () => void; o
             <dt>آخر 90 يوم</dt><dd>{a.repairs90} تصليح/صيانة{a.cost90 ? ' · ' + money(a.cost90) : ''}</dd>
             {a.notes && <><dt>ملاحظات</dt><dd>{a.notes}</dd></>}
           </dl>
-          {a.status !== 'retired' && <div className="actions"><button className="btn soft" onClick={() => onEdit(a)}>✏️ تعديل / نقل</button><button className="btn del" onClick={retire}>⏹ تقاعد</button></div>}
+          {a.status !== 'retired' && <div className="actions"><EditButton onClick={() => onEdit(a)}>✏️ تعديل / نقل</EditButton><DeleteButton label="⏹ تقاعد" ok="تقاعد" confirm="تقاعد الجهاز" reason="السبب (ينزل من العهدة وما يتعدل بعد)" onConfirm={retire} /></div>}
           {a.status !== 'retired' && (
-            <form className="card stack" style={{ margin: 0 }} onSubmit={add}>
-              <div className="seg" role="radiogroup" aria-label="نوع القيد" style={{ width: '100%' }}>
-                {(['repair', 'maintenance', 'note'] as const).map((k) => <button key={k} type="button" role="radio" aria-checked={lf.kind === k} className={lf.kind === k ? 'on' : ''} onClick={() => setLf({ ...lf, kind: k })}>{LOG[k]}</button>)}
-              </div>
-              <input className="input" placeholder="شنو صار؟" value={lf.note} onChange={(e) => setLf({ ...lf, note: e.target.value })} aria-label="الوصف" />
-              {lf.kind !== 'note' && <input className="input" type="number" min={0} inputMode="numeric" placeholder="الكلفة بالدينار (اختياري)" value={lf.cost} onChange={(e) => setLf({ ...lf, cost: e.target.value })} aria-label="الكلفة" />}
-              <div className="actions"><button className="btn primary" disabled={lf.note.trim().length < 3}>إضافة للسجل</button></div>
+            <form className="card stack mb-0" onSubmit={add}>
+              <Tabs label="نوع القيد" value={lf.kind} onChange={(k) => setLf({ ...lf, kind: k })} items={(['repair', 'maintenance', 'note'] as const).map((k) => ({ key: k, label: LOG[k] }))} />
+              <Field label="الوصف"><input className="input" placeholder="شنو صار؟" value={lf.note} onChange={(e) => setLf({ ...lf, note: e.target.value })} /></Field>
+              {lf.kind !== 'note' && <Field label="الكلفة بالدينار (اختياري)"><input className="input" type="number" min={0} inputMode="numeric" value={lf.cost} onChange={(e) => setLf({ ...lf, cost: e.target.value })} /></Field>}
+              <div className="actions"><SaveButton disabled={lf.note.trim().length < 3}>إضافة للسجل</SaveButton></div>
             </form>
           )}
-          <h3 style={{ margin: '6px 0 0' }}>السجل</h3>
-          {a.logs?.length === 0 ? <div className="hint">ماكو قيود</div> : (
+          <h3 className="mt-2">السجل</h3>
+          {a.logs?.length === 0 ? <Empty bare title="ماكو قيود" reason="العطل والتصليح والصيانة تنسجل هنا." /> : (
             <ul className="list-rows">{a.logs?.map((l) => (
               <li key={l.id}><b>{LOG[l.kind] ?? l.kind}</b> {l.note}{l.cost != null && <span className="hint"> · {money(l.cost)}</span>}<div className="hint">{l.by} · {fmtDateTime(l.at)}</div></li>
             ))}</ul>
@@ -172,15 +175,15 @@ export function MyDevices() {
     <>
       <PageHead title="💻 أجهزتي" sub="الأجهزة اللي بعهدتك. إذا خرب شي اضغط «بلّغ عن عطل» — يوصل لتقنية المعلومات فوراً." />
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو أجهزة بعهدتك</div> : (
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو أجهزة بعهدتك" reason="الجهاز يطلع هنا من تسجّله تقنية المعلومات باسمك." /> : (
         <div className="items">{d.data.list.map((a) => (
-          <div key={a.id} className={'card is-' + (a.openFault ? 'danger' : a.status === 'repair' ? 'warn' : 'ok')} style={{ margin: 0 }}>
-            <div className="spread"><code>{a.code}</code><span className={'badge ' + STATUS[a.status][1]}>{STATUS[a.status][0]}</span></div>
+          <div key={a.id} className={'card mb-0 is-' + (a.openFault ? 'danger' : a.status === 'repair' ? 'warn' : 'ok')}>
+            <div className="spread"><code>{a.code}</code><Badge tone={STATUS[a.status][1]}>{STATUS[a.status][0]}</Badge></div>
             <h3 style={{ margin: '8px 0 2px' }}>{KIND[a.kind]?.split(' ')[0]} {a.name}</h3>
             {(a.brand || a.model) && <div className="hint">{[a.brand, a.model].filter(Boolean).join(' ')}{a.serial && <span dir="ltr"> · {a.serial}</span>}</div>}
-            {a.openFault && <div className="alert" style={{ marginTop: 8, display: 'block' }}>بلّغت عن عطل — تقنية المعلومات تتابعه</div>}
-            {a.logs && a.logs.length > 0 && <ul className="list-rows" style={{ marginTop: 8 }}>{a.logs.slice(0, 3).map((l) => <li key={l.id} className="hint">{LOG[l.kind] ?? l.kind} {l.note} · {fmtDate(l.at)}</li>)}</ul>}
-            {!a.openFault && <div className="actions"><button className="btn warn-soft" onClick={() => fault(a)}>🛠️ بلّغ عن عطل</button></div>}
+            {a.openFault && <div className="alert mt-2" style={{ display: 'block' }}>بلّغت عن عطل — تقنية المعلومات تتابعه</div>}
+            {a.logs && a.logs.length > 0 && <ul className="list-rows mt-2">{a.logs.slice(0, 3).map((l) => <li key={l.id} className="hint">{LOG[l.kind] ?? l.kind} {l.note} · {fmtDate(l.at)}</li>)}</ul>}
+            {!a.openFault && <div className="actions"><WarnButton onClick={() => fault(a)}>🛠️ بلّغ عن عطل</WarnButton></div>}
           </div>
         ))}</div>
       )}

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate } from '../ui/kit'
-import { askConfirm, askInput } from '../ui/dialogs'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDate, type Tone } from '../ui/kit'
+import { AddButton, CancelButton, DeleteButton, EditButton, SaveButton } from '../ui/buttons'
+import { askConfirm } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
 type Opt = { code: string; label: string }
@@ -10,7 +11,7 @@ type Options = { seats: Opt[]; kinds: Opt[]; positions: Opt[]; units: Opt[]; flo
 type Step = { name: string; seat: string; kind?: string; position?: string; unit?: string }
 type Path = { id: string; flow: string; code: string; version: number; nameAr: string; steps: Step[]; status: 'draft' | 'active' | 'archived' | 'discarded'; createdAt: string; publishedAt: string | null; reason?: string | null }
 
-const STATUS: Record<Path['status'], [string, string]> = { draft: ['مسودة', 'warn'], active: ['منشور', 'ok'], archived: ['مؤرشف', ''], discarded: ['مطروح', 'danger'] }
+const STATUS: Record<Path['status'], [string, Tone | '']> = { draft: ['مسودة', 'warn'], active: ['منشور', 'ok'], archived: ['مؤرشف', ''], discarded: ['مطروح', 'danger'] }
 
 // مسارات الموافقة (مثل نظام الجامعة): خطوات بالترتيب، كل خطوة كرسي لازم يوافق.
 // مسودة ← منشور (ما يتعدل) — والتعديل = نسخة جديدة، والطلبات المفتوحة تكمل على نسختها.
@@ -41,9 +42,8 @@ export default function Paths() {
   const publish = async (p: Path) => {
     if (await askConfirm('تنشر «' + p.nameAr + '»؟ النسخة المنشورة قبلها تنأرشف، والطلبات المفتوحة تكمل على نسختها.', { ok: 'نشر' })) run(post('/workflow/paths/' + p.id + '/publish'), 'انتشر')
   }
-  const discard = async (p: Path) => {
-    const reason = await askInput('طرح المسودة', 'السبب')
-    if (reason) run(post('/workflow/paths/' + p.id + '/discard', { reason }), 'انطرحت')
+  const discard = async (p: Path, reason?: string) => {
+    if (reason) await run(post('/workflow/paths/' + p.id + '/discard', { reason }), 'انطرحت')
   }
   const list = (paths.data ?? []).filter((p) => showOld || p.status === 'draft' || p.status === 'active')
   return (
@@ -51,11 +51,11 @@ export default function Paths() {
       <PageHead title="مسارات الموافقة" sub="كل خطوة كرسي لازم يوافق، بالترتيب. الكرسي الشاغر أو اللي صاحب الطلب ماسكه يصعد للي فوگه.">
         <div className="row">
           <label className="check"><input type="checkbox" checked={showOld} onChange={(e) => setShowOld(e.target.checked)} /><span>المؤرشف والمطروح</span></label>
-          <button className="btn primary" onClick={() => setEdit('new')} disabled={!opts.data}>+ مسار</button>
+          <AddButton what="مسار" onClick={() => setEdit('new')} disabled={!opts.data} />
         </div>
       </PageHead>
       <ErrorBox error={opts.error ?? paths.error} />
-      {!paths.data ? !paths.error && <Loading /> : list.length === 0 ? <div className="card empty">ماكو مسارات — الطلبات تمشي بالسلسلة التلقائية</div> : (
+      {!paths.data ? !paths.error && <Loading /> : list.length === 0 ? <Empty title="ماكو مسارات" reason={showOld ? 'ما انرسم أي مسار بعد.' : 'الطلبات تمشي بالسلسلة التلقائية — «+ إضافة مسار» يرسم مسار خاص.'} /> : (
         <div className="stack">
           {list.map((p) => {
             const [label, tone] = STATUS[p.status]
@@ -63,20 +63,20 @@ export default function Paths() {
               <div key={p.id} className={'card' + (p.status === 'archived' || p.status === 'discarded' ? ' inactive' : '')}>
                 <div className="spread">
                   <div className="row">
-                    <span className={'badge ' + tone}>{label}</span>
+                    <Badge tone={tone}>{label}</Badge>
                     <strong>{p.nameAr}</strong>
                     <span className="hint">{flowLabel(p.flow)} · <code>{p.code}</code> · نسخة {p.version}{p.publishedAt && ' · نُشر ' + fmtDate(p.publishedAt)}</span>
                   </div>
                   {p.status === 'draft' && (
                     <div className="row">
-                      <button className="btn sm soft" onClick={() => setEdit(p)}>✏️ تعديل</button>
-                      <button className="btn sm primary" onClick={() => publish(p)}>نشر</button>
-                      <button className="btn del" onClick={() => discard(p)}>🗑️ طرح</button>
+                      <EditButton onClick={() => setEdit(p)} />
+                      <button className="btn sm primary" onClick={() => publish(p)}>🚀 نشر</button>
+                      <DeleteButton label="🗑️ طرح" ok="طرح" confirm="طرح المسودة" reason="السبب" onConfirm={(r) => discard(p, r)} />
                     </div>
                   )}
                 </div>
-                {p.steps.length === 0 ? <div className="hint">بلا خطوات بعد</div> : (
-                  <ol style={{ margin: '8px 0 0', paddingInlineStart: 20 }}>
+                {p.steps.length === 0 ? <Empty bare title="بلا خطوات بعد" reason="«✏️ تعديل» يضيف الخطوات للمسودة." /> : (
+                  <ol className="mt-2 mb-0" style={{ paddingInlineStart: 20 }}>
                     {p.steps.map((s, i) => <li key={i}><b>{s.name}</b> — <span className="hint">{seatText(s)}</span></li>)}
                   </ol>
                 )}
@@ -132,7 +132,7 @@ function Editor({ opts, path, onClose, onDone }: { opts: Options; path: Path | n
         <Field label="الاسم"><input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثلاً: الإجازة الاعتيادية" /></Field>
         <div className="hint">الخطوات بالترتيب:</div>
         {steps.map((s, i) => (
-          <div key={i} className="card" style={{ margin: 0 }}>
+          <div key={i} className="card mb-0">
             <div className="grid2">
               <Field label={'الخطوة ' + (i + 1)}><input className="input" value={s.name} onChange={(e) => set(i, { ...s, name: e.target.value })} placeholder="مثلاً: موافقة مدير الإدارة" /></Field>
               <Field label="الكرسي"><select className="input" value={s.seat} onChange={(e) => set(i, { name: s.name, seat: e.target.value })}>
@@ -160,13 +160,13 @@ function Editor({ opts, path, onClose, onDone }: { opts: Options; path: Path | n
             <div className="row">
               <button type="button" className="btn sm" onClick={() => move(i, -1)} disabled={i === 0} aria-label="فوگ">↑</button>
               <button type="button" className="btn sm" onClick={() => move(i, 1)} disabled={i === steps.length - 1} aria-label="جوه">↓</button>
-              <button type="button" className="btn del" onClick={() => setSteps(steps.filter((_, j) => j !== i))}>🗑️ شيل الخطوة</button>
+              <DeleteButton label="🗑️ شيل الخطوة" ok="شيل" confirm={'تشيل الخطوة ' + (i + 1) + '؟'} onConfirm={() => setSteps(steps.filter((_, j) => j !== i))} />
             </div>
           </div>
         ))}
-        {steps.length < 10 && <button type="button" className="btn" onClick={() => setSteps([...steps, { name: '', seat: 'division_head' }])}>+ خطوة</button>}
+        {steps.length < 10 && <button type="button" className="btn soft sm" onClick={() => setSteps([...steps, { name: '', seat: 'division_head' }])}>+ خطوة</button>}
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">حفظ المسودة</button></div>
+        <div className="actions"><SaveButton>حفظ المسودة</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

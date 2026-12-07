@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Stat, today } from '../ui/kit'
+import { CancelButton, EditButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
@@ -43,35 +44,33 @@ export function TargetsTab() {
       </div>
       <ErrorBox error={d.error} />
       {!v ? <Loading /> : <>
-        <div className="grid2">
-          <div className="card"><div className="hint">اللي يتوزع على الأهداف</div><div style={{ fontSize: 20, fontWeight: 700 }}>{money(v.pool)}</div>
-            <div className="hint">رواتب الإداريين {money(v.adminSalaries)} + مصاريف الشهر اللي فات {money(v.finance)} + الثابتة {money(v.fixed)}</div></div>
-          <div className="card"><div className="hint">الفريق: دخّل من الهدف</div><div style={{ fontSize: 20, fontWeight: 700 }}>{money(v.totalBrought)} <span className="hint">من {money(v.totalTarget)}</span></div>
-            {pctBar(v.totalTarget ? (v.totalBrought * 100) / v.totalTarget : 0)}</div>
+        <div className="stats">
+          <Stat tone="violet" icon="🧮" label="اللي يتوزع على الأهداف" value={money(v.pool)} hint={'رواتب الإداريين ' + money(v.adminSalaries) + ' + مصاريف الشهر اللي فات ' + money(v.finance) + ' + الثابتة ' + money(v.fixed)} />
+          <Stat tone={v.totalTarget && v.totalBrought >= v.totalTarget ? 'green' : 'blue'} icon="🎯" label="الفريق: دخّل من الهدف" value={money(v.totalBrought)} hint={'من ' + money(v.totalTarget) + (v.totalTarget ? ' (' + Math.round((v.totalBrought * 100) / v.totalTarget) + '٪)' : '')} />
         </div>
         <h2>اللي يدخّلون فلوس</h2>
-        {v.earners.length === 0 ? <div className="card empty">ماكو — حدد التصنيف من الجدول اللي جوه</div> : (
-          <table className="table">
+        {v.earners.length === 0 ? <Empty title="ماكو أحد يدخّل فلوس" reason="حدد تصنيف الموظفين من قائمة الإداريين اللي جوه (✏️ تعديل)." /> : (
+          <div className="table-wrap"><table className="table">
             <thead><tr><th>الموظف</th><th>أيام الشغل</th><th>الهدف</th><th>باليوم</th><th>دخّل</th><th>النسبة</th><th>يحتاج باليوم</th><th /></tr></thead>
             <tbody>{v.earners.map((t) => (
               <tr key={t.accountId}>
-                <td>{t.name}{t.shift && <span className="hint"> · {SHIFT[t.shift]}</span>}{t.suggested && <span className="badge">مقترح</span>}
+                <td>{t.name}{t.shift && <span className="hint"> · {SHIFT[t.shift]}</span>}{t.suggested && <Badge>مقترح</Badge>}
                   <div className="hint">راتب {money(t.salary)} + حصة {money(t.overhead)}{t.shiftShare ? ' + شفت ' + money(t.shiftShare) : ''}</div></td>
                 <td>{t.workDays}{t.leaveDays > 0 && <div className="hint">إجازات {t.leaveDays}</div>}</td>
-                <td><b>{money(t.target)}</b>{t.manual && <span className="badge">يدوي</span>}</td>
+                <td><b>{money(t.target)}</b>{t.manual && <Badge>يدوي</Badge>}</td>
                 <td>{money(t.daily)}<div className="hint">{money(t.hourly)}/ساعة</div></td>
                 <td>{money(t.brought)}<div className="hint">{t.jobs} حجز</div></td>
                 <td style={{ minWidth: 90 }}>{t.pct}٪{pctBar(t.pct)}</td>
-                <td>{t.remaining > 0 ? money(t.dailyNeeded) : <span className="badge ok">وصل</span>}</td>
-                <td><button className="btn sm soft" onClick={() => setEdit(t)}>✏️ تعديل</button></td>
+                <td>{t.remaining > 0 ? money(t.dailyNeeded) : <Badge tone="ok">وصل</Badge>}</td>
+                <td><EditButton onClick={() => setEdit(t)} /></td>
               </tr>
             ))}</tbody>
-          </table>
+          </table></div>
         )}
         {v.others.length > 0 && <>
           <h2>الإداريين</h2>
-          <ul>{v.others.map((p) => <li key={p.accountId} className="spread"><span>{p.name} — {KIND[p.kind]}{p.shift ? ' (' + SHIFT[p.shift] + ')' : ''} {p.suggested && <span className="badge">مقترح</span>} <span className="hint">{money(p.salary)}</span></span>
-            <button className="btn sm soft" onClick={() => setEdit(p)}>✏️ تعديل</button></li>)}</ul>
+          <ul>{v.others.map((p) => <li key={p.accountId} className="spread"><span>{p.name} — {KIND[p.kind]}{p.shift ? ' (' + SHIFT[p.shift] + ')' : ''} {p.suggested && <Badge>مقترح</Badge>} <span className="hint">{money(p.salary)}</span></span>
+            <EditButton onClick={() => setEdit(p)} /></li>)}</ul>
         </>}
         <div className="hint">الموظف بلا راتب مسجل ما يطلع هنا. «مقترح» = ما محدد بعد — من منصبه (الفني والليدر يدخّلون).</div>
       </>}
@@ -94,7 +93,7 @@ function ProfileForm({ p, onClose, onDone }: { p: Profile; all: Profile[]; onClo
           <Field label="أيام شهره"><input className="input" type="number" min={1} max={31} step={0.5} value={f.daysPerMonth} onChange={(e) => setF({ ...f, daysPerMonth: Number(e.target.value) })} /></Field>
           {f.kind === 'earner' && <Field label="هدف يومي يدوي (صفر = تلقائي)"><input className="input" type="number" min={0} value={f.dailyTarget || ''} onChange={(e) => setF({ ...f, dailyTarget: Number(e.target.value) })} /></Field>}
         </div>
-        <div className="actions"><button className="btn primary">حفظ</button></div>
+        <div className="actions"><SaveButton /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -112,29 +111,28 @@ function Settings({ onChange }: { onChange: () => void }) {
     <details className="card">
       <summary><b>إعدادات الحساب</b> — نسبة الربح، أيام التوقف، والمصاريف الثابتة</summary>
       <div className="stack">
-        <form className="row" onSubmit={(e) => { e.preventDefault(); run(put('/payroll/margin', { marginPct: margin }), 'انحفظت النسبة', after) }}>
-          <label>نسبة ربح الشركة ٪</label>
-          <input className="input" style={{ width: 100 }} type="number" min={0} max={500} value={margin ?? cfg.data?.marginPct ?? ''} onChange={(e) => setMargin(Number(e.target.value))} aria-label="نسبة الربح" />
-          <button className="btn sm" disabled={margin == null}>حفظ</button>
+        <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); run(put('/payroll/margin', { marginPct: margin }), 'انحفظت النسبة', after) }}>
+          <Field label="نسبة ربح الشركة ٪"><input className="input w-sm" type="number" min={0} max={500} value={margin ?? cfg.data?.marginPct ?? ''} onChange={(e) => setMargin(Number(e.target.value))} /></Field>
+          <SaveButton disabled={margin == null} />
         </form>
         <h3>أيام التوقف (ما يتحاسب عليها أحد)</h3>
         <ul>{dt.data?.list.map((x) => <li key={x.id} className="spread"><span style={x.stoppedAt ? { textDecoration: 'line-through' } : undefined}>{x.from} ← {x.to}: {x.reason} <span className="hint">{x.by}</span></span>
           {!x.stoppedAt ? <button className="btn del" onClick={async () => { const r = await askInput('إيقاف فترة التوقف', 'السبب'); if (r) run(post('/payroll/downtime/' + x.id + '/stop', { reason: r }), 'توقفت', after) }}>⏹ إيقاف</button> : <span className="hint">{x.stopReason}</span>}</li>)}</ul>
-        <form className="row" onSubmit={(e) => { e.preventDefault(); run(post('/payroll/downtime', nd), 'انسجلت', () => { setNd({ ...nd, reason: '' }); after() }) }}>
-          <input className="input" type="date" style={{ maxWidth: 160 }} value={nd.from} onChange={(e) => setNd({ ...nd, from: e.target.value })} aria-label="من" />
-          <input className="input" type="date" style={{ maxWidth: 160 }} value={nd.to} onChange={(e) => setNd({ ...nd, to: e.target.value })} aria-label="لحد" />
-          <input className="input" placeholder="السبب" value={nd.reason} onChange={(e) => setNd({ ...nd, reason: e.target.value })} aria-label="السبب" />
-          <button className="btn sm" disabled={nd.reason.trim().length < 3}>+ توقف</button>
+        <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); run(post('/payroll/downtime', nd), 'انسجلت', () => { setNd({ ...nd, reason: '' }); after() }) }}>
+          <Field label="من"><input className="input w-sm" type="date" value={nd.from} onChange={(e) => setNd({ ...nd, from: e.target.value })} /></Field>
+          <Field label="لحد"><input className="input w-sm" type="date" value={nd.to} onChange={(e) => setNd({ ...nd, to: e.target.value })} /></Field>
+          <Field label="السبب"><input className="input" value={nd.reason} onChange={(e) => setNd({ ...nd, reason: e.target.value })} /></Field>
+          <button className="btn soft sm" disabled={nd.reason.trim().length < 3}>+ توقف</button>
         </form>
         <h3>المصاريف الثابتة بالشهر</h3>
         <ul>{fx.data?.list.map((x) => <li key={x.id} className="spread"><span>{x.nameAr}: <b>{money(x.amount)}</b> من {x.from}{x.to ? ' لحد ' + x.to : ''} <span className="hint">{x.reason}</span></span>
           {!x.to && <button className="btn del" onClick={async () => { const m = await askInput('إيقاف ' + x.nameAr, 'آخر شهر (مثل 2026-12)', 7); if (m) run(post('/payroll/fixed-costs/' + x.id + '/stop', { last: m }), 'توقف', after) }}>⏹ إيقاف</button>}</li>)}</ul>
-        <form className="row" onSubmit={(e) => { e.preventDefault(); run(post('/payroll/fixed-costs', nf), 'انضاف', () => { setNf({ ...nf, nameAr: '', amount: 0, reason: '' }); after() }) }}>
-          <input className="input" placeholder="الاسم (إيجار…)" value={nf.nameAr} onChange={(e) => setNf({ ...nf, nameAr: e.target.value })} aria-label="الاسم" />
-          <input className="input" style={{ width: 130 }} type="number" min={1} placeholder="المبلغ" value={nf.amount || ''} onChange={(e) => setNf({ ...nf, amount: Number(e.target.value) })} aria-label="المبلغ" />
-          <input className="input" style={{ width: 160 }} type="month" value={nf.from} onChange={(e) => setNf({ ...nf, from: e.target.value })} aria-label="من شهر" />
-          <input className="input" placeholder="السبب" value={nf.reason} onChange={(e) => setNf({ ...nf, reason: e.target.value })} aria-label="السبب" />
-          <button className="btn sm" disabled={!nf.amount || nf.reason.trim().length < 3}>+ مصروف ثابت</button>
+        <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); run(post('/payroll/fixed-costs', nf), 'انضاف', () => { setNf({ ...nf, nameAr: '', amount: 0, reason: '' }); after() }) }}>
+          <Field label="الاسم"><input className="input" placeholder="إيجار…" value={nf.nameAr} onChange={(e) => setNf({ ...nf, nameAr: e.target.value })} /></Field>
+          <Field label="المبلغ"><input className="input w-sm" type="number" min={1} value={nf.amount || ''} onChange={(e) => setNf({ ...nf, amount: Number(e.target.value) })} /></Field>
+          <Field label="من شهر"><input className="input w-sm" type="month" value={nf.from} onChange={(e) => setNf({ ...nf, from: e.target.value })} /></Field>
+          <Field label="السبب"><input className="input" value={nf.reason} onChange={(e) => setNf({ ...nf, reason: e.target.value })} /></Field>
+          <button className="btn soft sm" disabled={!nf.amount || nf.reason.trim().length < 3}>+ مصروف ثابت</button>
         </form>
       </div>
     </details>
@@ -157,7 +155,7 @@ export function SplitTab() {
             <Field label="الحجز البلا ليدر: الفنيين ٪ (يتقاسموها)"><input className="input" type="number" min={0} max={100} value={cur.noLeaderPct} onChange={(e) => setF({ ...cur, noLeaderPct: Number(e.target.value) })} /></Field>
           </div>
           <div className="hint">من المستلم فعلاً بالتدقيق المعتمد ودفعات الآجل. الليدر + الفنيين ما يعبرون 100٪. {d.data?.updatedBy && 'آخر تعديل: ' + d.data.updatedBy}</div>
-          <div className="actions"><button className="btn primary" disabled={!f}>حفظ</button></div>
+          <div className="actions"><SaveButton disabled={!f} /></div>
         </form>
       )}
     </div>
@@ -180,17 +178,17 @@ export function ProfitTab() {
       <MonthNav month={month} onChange={setMonth} />
       <ErrorBox error={d.error} />
       {!p ? <Loading /> : (
-        <table className="table">
+        <div className="table-wrap"><table className="table">
           <tbody>
             <tr><td>الحجوزات المعتمدة</td><td>{money(n('bookings'))}</td></tr>
             <tr><td>دفعات الآجل</td><td>{money(n('credit'))}</td></tr>
             <tr><td>دفعات المشاريع المؤكدة</td><td>{money(n('projects'))}</td></tr>
             <tr><td><b>الإيراد (المقبوض فعلاً)</b></td><td><b>{money(n('revenue'))}</b></td></tr>
-            {lines.map(([l, k, note]) => <tr key={k}><td>− {l} {note && <span className="badge">{note}</span>}</td><td>{money(n(k))}</td></tr>)}
+            {lines.map(([l, k, note]) => <tr key={k}><td>− {l} {note && <Badge>{note}</Badge>}</td><td>{money(n(k))}</td></tr>)}
             <tr><td><b>مجموع المصاريف</b></td><td><b>{money(n('costs'))}</b></td></tr>
           </tbody>
           <tfoot><tr><td><b>صافي الربح</b></td><td><b style={{ color: n('net') < 0 ? 'var(--danger-ink)' : undefined }}>{money(n('net'))}</b></td></tr></tfoot>
-        </table>
+        </table></div>
       )}
     </div>
   )
@@ -205,16 +203,16 @@ export function MyTarget() {
     <>
       <PageHead title="هدفي والفريق" sub="الهدف مؤشّر يبيّن شكد لازم ندخّل — الراتب ثابت وما ينقص بيه." />
       <ErrorBox error={d.error} />
-      {!v ? <Loading /> : !v.earner || !t ? <div className="card empty">ما عندك هدف بهالشهر</div> : (
+      {!v ? <Loading /> : !v.earner || !t ? <Empty title="ما عندك هدف بهالشهر" reason="الهدف بس للي يدخّلون فلوس (الفني والليدر) واللي إلهم راتب مسجل." /> : (
         <div className="stack">
-          <div className="grid2">
-            <div className="card"><div className="hint">هدفي لشهر {v.month}</div><div style={{ fontSize: 22, fontWeight: 700 }}>{money(t.target)}</div><div className="hint">باليوم {money(t.daily)} · بالساعة {money(t.hourly)}</div></div>
-            <div className="card"><div className="hint">دخّلت</div><div style={{ fontSize: 22, fontWeight: 700 }}>{money(t.brought)} <span className="hint">({t.pct}٪)</span></div>{pctBar(t.pct)}
-              <div className="hint">{t.remaining > 0 ? 'باقي ' + money(t.remaining) + ' — تحتاج ' + money(t.dailyNeeded) + ' باليوم' : 'وصلت الهدف 👏'}</div></div>
+          <div className="stats mb-0">
+            <Stat tone="blue" icon="🎯" label={'هدفي لشهر ' + v.month} value={money(t.target)} hint={'باليوم ' + money(t.daily) + ' · بالساعة ' + money(t.hourly)} />
+            <Stat tone={t.remaining > 0 ? 'amber' : 'green'} icon="💵" label={'دخّلت (' + t.pct + '٪)'} value={money(t.brought)} hint={t.remaining > 0 ? 'باقي ' + money(t.remaining) + ' — تحتاج ' + money(t.dailyNeeded) + ' باليوم' : 'وصلت الهدف 👏'} />
           </div>
+          {pctBar(t.pct)}
           <div className="card">
             <div className="spread"><b>الفريق</b><span>{v.teamPct != null && <>وصل {v.teamPct}٪ · </>}ترتيبك <b>{v.rank}</b> من {v.of}</span></div>
-            <div className="row" style={{ alignItems: 'flex-end', gap: 4, height: 80, marginTop: 8 }} aria-label="نسب الفريق بلا أسماء">
+            <div className="row mt-2" style={{ alignItems: 'flex-end', gap: 4, height: 80 }} aria-label="نسب الفريق بلا أسماء">
               {v.pcts.map((p, i) => <div key={i} title={p + '٪'} style={{ flex: 1, height: Math.max(4, Math.min(100, p) * 0.8), background: i === v.rank - 1 ? 'var(--brand)' : 'var(--border)', borderRadius: 3 }} />)}
             </div>
             <div className="hint">كل عمود زميل (بلا أسماء) — الملوّن إنت.</div>
@@ -233,12 +231,12 @@ export function PayrollTotals() {
   return (
     <>
       <PageHead title="مجموع الرواتب" sub="رقم الشهر بس — بلا أسماء ولا راتب أحد." />
-      <div style={{ marginBottom: 8 }}><MonthNav month={month} onChange={setMonth} /></div>
+      <div className="mb-3"><MonthNav month={month} onChange={setMonth} /></div>
       <ErrorBox error={d.error} />
-      {!v ? <Loading /> : v.status === 'none' ? <div className="card empty">بعده ما انسحب كشف لهالشهر</div> : (
-        <div className="grid2">
-          <div className="card"><div className="hint">الإجمالي ({v.people ?? 0} موظف) {v.status === 'draft' && <span className="badge warn">مسودة</span>}</div><div style={{ fontSize: 22, fontWeight: 700 }}>{money(v.gross ?? 0)}</div></div>
-          <div className="card"><div className="hint">الصافي المدفوع (بعد أقساط السلف)</div><div style={{ fontSize: 22, fontWeight: 700 }}>{money(v.net ?? 0)}</div></div>
+      {!v ? <Loading /> : v.status === 'none' ? <Empty title="بعده ما انسحب كشف لهالشهر" reason="المالك يسحب مسودة الكشف من «الرواتب» — بعدها يطلع المجموع هنا." /> : (
+        <div className="stats">
+          <Stat tone="blue" icon="👥" label={'الإجمالي (' + (v.people ?? 0) + ' موظف)'} value={money(v.gross ?? 0)} hint={v.status === 'draft' ? 'مسودة — بعده ما انقفل' : undefined} />
+          <Stat tone="green" icon="💵" label="الصافي المدفوع (بعد أقساط السلف)" value={money(v.net ?? 0)} />
         </div>
       )}
     </>

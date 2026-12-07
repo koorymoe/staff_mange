@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import type { Division, Locality } from '../lib/types'
-import { ErrorBox, Field, Loading, PageHead } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, PageHead } from '../ui/kit'
+import { AddButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -44,7 +45,7 @@ export default function Localities() {
     <>
       <PageHead title="المناطق" sub="المحافظات والأقضية والنواحي رسمية (الجهاز المركزي للإحصاء). الأحياء تضيفها الشركة تحت القضاء أو الناحية." />
       <ErrorBox error={govs.error ?? locs.error} />
-      <div className="card grid2" style={{ marginBottom: 16 }}>
+      <div className="filters">
         <Field label="المحافظة">
           <select className="input" value={gov} onChange={(e) => { setGov(e.target.value); setDist(''); setSub('') }}>
             <option value="">اختار…</option>
@@ -66,23 +67,23 @@ export default function Localities() {
       </div>
       {div && (
         <div className="card stack">
-          <form className="row" onSubmit={add}>
-            <input className="input" style={{ maxWidth: 300 }} placeholder="اسم المنطقة (مثلاً: المنصور)" value={name} onChange={(e) => setName(e.target.value)} />
-            <button className="btn primary" disabled={name.trim().length < 2}>إضافة</button>
+          <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={add}>
+            <Field label="اسم المنطقة"><input className="input w-lg" placeholder="مثلاً: المنصور" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+            <AddButton type="submit" what="منطقة" disabled={name.trim().length < 2} />
           </form>
           {!locs.data ? <Loading /> : (
             <>
-              {active.length === 0 ? <div className="hint">ماكو مناطق فعالة هنا بعد</div> : (
-                <div className="row">{active.map((l) => (
-                  <span key={l.id} className="badge">{l.nameAr} <button className="btn ghost sm" style={{ padding: '0 4px' }} onClick={() => stop(l)} aria-label={'إيقاف ' + l.nameAr} title="إيقاف">✕</button></span>
-                ))}</div>
+              {active.length === 0 ? <Empty bare title="ماكو مناطق فعالة هنا بعد" reason="ضيف الأحياء من فوگ — تنختار بعدين بالعناوين." /> : (
+                <ul className="list-rows">{active.map((l) => (
+                  <li key={l.id}><span>{l.nameAr}</span><button className="btn del" onClick={() => stop(l)}>⏹ إيقاف</button></li>
+                ))}</ul>
               )}
               {stopped.length > 0 && (
                 <>
                   <div className="hint">موقوفة ({stopped.length})</div>
-                  <div className="row">{stopped.map((l) => (
-                    <span key={l.id} className="badge danger" title={l.reason ?? ''}>{l.nameAr} <button className="btn ghost sm" style={{ padding: '0 4px' }} onClick={() => restore(l)} aria-label={'إرجاع ' + l.nameAr} title="إرجاع">↺</button></span>
-                  ))}</div>
+                  <ul className="list-rows">{stopped.map((l) => (
+                    <li key={l.id} className="inactive"><span>{l.nameAr} <Badge tone="danger" title={l.reason ?? ''}>موقوفة</Badge>{l.reason && <span className="hint"> — {l.reason}</span>}</span><button className="btn soft sm" onClick={() => restore(l)}>▶ إرجاع</button></li>
+                  ))}</ul>
                 </>
               )}
             </>

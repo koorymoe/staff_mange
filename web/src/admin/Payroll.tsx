@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, shiftMonth, thisMonth, today } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Stat, Tabs, fmtDate, fmtDateTime, shiftMonth, thisMonth, today, type Tone } from '../ui/kit'
+import { ApproveButton, CancelButton, DeleteButton, DetailsButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askConfirm, askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
@@ -16,7 +17,7 @@ type Salary = { id: string; amount: number; from: string; to: string | null; rea
 type StaffSalary = { accountId: string; name: string; active: boolean; current: number | null; next: Salary | null }
 type MonthView = { month: string; run: Run | null; slips: Slip[]; estimate: boolean; adjustments: Adj[]; canDraft: boolean; why?: string }
 
-const ADV: Record<string, string> = { requested: 'warn', active: '', rejected: 'danger', withdrawn: '', settled: 'ok' }
+const ADV: Record<string, Tone | ''> = { requested: 'warn', active: '', rejected: 'danger', withdrawn: '', settled: 'ok' }
 const KINDS: [string, string][] = [['bonus', 'مكافأة'], ['overtime', 'دوام إضافي'], ['remote_extra', 'ساعات بيت فوگ الخطة'], ['correction', 'تصحيح شهر سابق']]
 // الشهر الفات ببغداد (مراجعة الهجوم L58: چان يقرا منتصف الليل بتوقيت الجهاز ويحوله UTC — ببغداد يطلع قبل شهرين)
 const prevMonth = () => shiftMonth(thisMonth(), -1)
@@ -60,29 +61,26 @@ export function MySalary() {
       {!v ? <Loading /> : (
         <div className="stack">
           <div className="grid2">
-            <div className="card"><div className="hint">راتبي هالشهر</div><div style={{ fontSize: 22, fontWeight: 700 }}>{v.salary ? money(v.salary) : 'ما مسجل'}</div>
-              {v.next && <div className="hint">من {v.next.from}: {money(v.next.amount)}</div>}</div>
+            <Stat tone="blue" icon="💰" label="راتبي هالشهر" value={v.salary ? money(v.salary) : 'ما مسجل'} hint={v.next ? 'من ' + v.next.from + ': ' + money(v.next.amount) : undefined} />
             <div className="card"><div className="hint">السلفة</div>
-              {open ? <><div><b>{money(open.amount)}</b> <span className={'badge ' + ADV[open.status]}>{open.statusAr}</span></div>
+              {open ? <><div><b>{money(open.amount)}</b> <Badge tone={ADV[open.status]}>{open.statusAr}</Badge></div>
                 <div className="hint">{open.installments} قسط × {money(open.installment)}{open.status === 'active' && ' · الباقي ' + money(open.remaining)}</div>
-                {open.status === 'requested' && <button className="btn del" onClick={async () => {
-                  if (await askConfirm('تسحب طلب السلفة؟')) run(post('/me/advances/' + open.id + '/withdraw'), 'انسحب', d.reload)
-                }}>⏹ سحب الطلب</button>}</> : <div className="hint">ماكو سلفة مفتوحة</div>}
+                {open.status === 'requested' && <div className="actions"><DeleteButton label="⏹ سحب الطلب" ok="سحب" confirm="تسحب طلب السلفة؟" onConfirm={() => run(post('/me/advances/' + open.id + '/withdraw'), 'انسحب', d.reload)} /></div>}</> : <div className="hint">ماكو سلفة مفتوحة</div>}
             </div>
           </div>
           {!open && v.salary > 0 && (
-            <form className="card row" onSubmit={(e) => { e.preventDefault(); run(post('/me/advances', f), 'انطلبت السلفة — تنتظر موافقة المالك', () => { setF({ amount: 0, installments: 1, note: '' }); d.reload() }) }}>
-              <input className="input" style={{ width: 150 }} type="number" min={1} placeholder="المبلغ" value={f.amount || ''} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} aria-label="مبلغ السلفة" />
-              <select className="input" style={{ width: 120 }} value={f.installments} onChange={(e) => setF({ ...f, installments: Number(e.target.value) })} aria-label="عدد الأقساط">
+            <form className="filters mb-0" onSubmit={(e) => { e.preventDefault(); run(post('/me/advances', f), 'انطلبت السلفة — تنتظر موافقة المالك', () => { setF({ amount: 0, installments: 1, note: '' }); d.reload() }) }}>
+              <Field label="مبلغ السلفة"><input className="input" type="number" min={1} value={f.amount || ''} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} /></Field>
+              <Field label="عدد الأقساط"><select className="input" value={f.installments} onChange={(e) => setF({ ...f, installments: Number(e.target.value) })}>
                 {Array.from({ length: v.maxInstallments }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} قسط</option>)}
-              </select>
-              <input className="input" placeholder="ملاحظة (اختياري)" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} aria-label="ملاحظة" />
+              </select></Field>
+              <Field label="ملاحظة (اختياري)"><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
               <button className="btn primary" disabled={f.amount <= 0 || inst * 2 > v.salary}>طلب سلفة</button>
               {inst > 0 && <span className={'hint' + (inst * 2 > v.salary ? ' danger' : '')}>القسط {money(inst)}{inst * 2 > v.salary ? ' — أكثر من نص الراتب، زيد الأقساط' : ''}</span>}
             </form>
           )}
           <h2>كشوفي</h2>
-          {v.slips.length === 0 ? <div className="card empty">ماكو كشوف مقفولة بعد</div> : v.slips.map((x) => (
+          {v.slips.length === 0 ? <Empty title="ماكو كشوف مقفولة بعد" reason="الكشف يطلع هنا بعد ما يعتمد المالك كشف الشهر." /> : v.slips.map((x) => (
             <details key={x.month} className="card">
               <summary className="spread"><b>{x.month}</b><span>{money(x.slip.net)}</span></summary>
               <SlipLines s={x.slip} />
@@ -102,9 +100,7 @@ export default function Payroll() {
   return (
     <>
       <PageHead title="الرواتب" sub="للمالك بس. الراتب ثابت، والكشف: مسودة ← اعتمادك ← مقفول. أي تصحيح بعد القفل ينزل بالشهر الجاي." />
-      <div className="row" role="tablist" style={{ marginBottom: 8 }}>
-        {[['run', 'الكشف الشهري'], ['salaries', 'الرواتب'], ['advances', 'السلف'], ['targets', 'التكاليف والأهداف'], ['split', 'توزيع الفلوس'], ['profit', 'صافي الربح']].map(([k, v]) => <button key={k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>)}
-      </div>
+      <Tabs label="الرواتب" value={tab} onChange={setTab} items={[['run', 'الكشف الشهري'], ['salaries', 'الرواتب'], ['advances', 'السلف'], ['targets', 'التكاليف والأهداف'], ['split', 'توزيع الفلوس'], ['profit', 'صافي الربح']].map(([key, label]) => ({ key, label }))} />
       {tab === 'run' && <RunTab initial={q.get('month') ?? prevMonth()} />}
       {tab === 'salaries' && <Salaries />}
       {tab === 'advances' && <Advances />}
@@ -128,39 +124,40 @@ function RunTab({ initial }: { initial: string }) {
     <div className="stack">
       <div className="row">
         <MonthNav month={month} onChange={setMonth} />
-        {v && (v.run ? <span className={'badge ' + (locked ? 'ok' : 'warn')}>{locked ? '🔒 مقفول ' + fmtDate(v.run.lockedAt) + ' — ' + v.run.lockedBy : 'مسودة — حُسبت ' + fmtDateTime(v.run.computedAt)}</span>
-          : <span className="badge">تقدير من هسه — بعده ما انسحب</span>)}
+        {v && (v.run ? <Badge tone={locked ? 'ok' : 'warn'}>{locked ? '🔒 مقفول ' + fmtDate(v.run.lockedAt) + ' — ' + v.run.lockedBy : 'مسودة — حُسبت ' + fmtDateTime(v.run.computedAt)}</Badge>
+          : <Badge>تقدير من هسه — بعده ما انسحب</Badge>)}
         {v && !locked && <button className="btn sm" disabled={!v.canDraft} title={v.why} onClick={() => run(post('/payroll/runs/' + month + '/draft'), v.run ? 'انعاد الحساب' : 'انسحبت المسودة', d.reload)}>{v.run ? 'إعادة حساب' : 'سحب المسودة'}</button>}
-        {v?.run && !locked && <button className="btn primary sm" onClick={async () => {
+        {v?.run && !locked && <ApproveButton sm onClick={async () => {
           if (await askConfirm('تعتمد كشف ' + month + '؟ بعد القفل ما يتعدل — التصحيح بكشف الشهر الجاي.', { ok: 'اعتماد وقفل' })) run(post('/payroll/runs/' + month + '/lock'), 'انقفل الكشف', d.reload)
-        }}>اعتماد وقفل</button>}
-        {v?.run && <a className="btn ghost sm" href={'/api/v1/payroll/runs/' + month + '/export'} download>⬇ إكسل</a>}
-        {!locked && <button className="btn ghost sm" onClick={() => setAdj(true)}>+ إضافة يدوية</button>}
+        }}>✓ اعتماد وقفل</ApproveButton>}
+        {v?.run && <a className="btn sm" href={'/api/v1/payroll/runs/' + month + '/export'} download>⬇ إكسل</a>}
+        {!locked && <button className="btn soft sm" onClick={() => setAdj(true)}>+ إضافة يدوية</button>}
         {v && !v.canDraft && v.why && !locked && <span className="hint">{v.why}</span>}
       </div>
       <ErrorBox error={d.error} />
-      {!v ? <Loading /> : v.slips.length === 0 ? <div className="card empty">ماكو موظفين براتب بهالشهر</div> : (
-        <table className="table">
-          <thead><tr><th>الموظف</th><th>الراتب</th><th>بلا راتب</th><th>ساعات البيت</th><th>الإضافات</th><th>السلفة</th><th>الصافي</th></tr></thead>
+      {!v ? <Loading /> : v.slips.length === 0 ? <Empty title="ماكو موظفين براتب بهالشهر" reason="سجّل راتب الموظف من تبويب «الرواتب» وبعدين اسحب المسودة." /> : (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>الموظف</th><th>الراتب</th><th>بلا راتب</th><th>ساعات البيت</th><th>الإضافات</th><th>السلفة</th><th>الصافي</th><th /></tr></thead>
           <tbody>{v.slips.map((s) => (
             <tr key={s.accountId} onClick={() => setOpen(s)} style={{ cursor: 'pointer' }}>
               <td>{s.name}</td><td>{money(s.salary)}</td>
               <td>{s.unpaid ? <>− {money(s.unpaid)} <span className="hint">({s.unpaidDays} يوم)</span></> : '—'}</td>
               <td>{s.remote ? <>{money(s.remote)} <span className="hint">({s.remoteHours} س)</span></> : '—'}</td>
               <td>{s.additions ? money(s.additions) : '—'}</td><td>{s.advance ? '− ' + money(s.advance) : '—'}</td><td><b>{money(s.net)}</b></td>
+              <td><DetailsButton onClick={(e) => { e.stopPropagation(); setOpen(s) }} /></td>
             </tr>
           ))}</tbody>
-          <tfoot><tr><td colSpan={6}><b>المجموع ({v.slips.length})</b></td><td><b>{money(total)}</b></td></tr></tfoot>
-        </table>
+          <tfoot><tr><td colSpan={6}><b>المجموع ({v.slips.length})</b></td><td><b>{money(total)}</b></td><td /></tr></tfoot>
+        </table></div>
       )}
       {v && v.adjustments.length > 0 && <>
         <h2>الإضافات اليدوية</h2>
         <ul>{v.adjustments.map((a) => (
           <li key={a.id} className="spread"><span style={a.voidedAt ? { textDecoration: 'line-through' } : undefined}>{a.name} — {a.kindAr}: <b>{money(a.amount)}</b>{a.refMonth ? ' (عن ' + a.refMonth + ')' : ''} · {a.reason} <span className="hint">{a.by}</span></span>
-            {a.voidedAt ? <span className="hint">ملغية: {a.voidReason}</span> : !locked && <button className="btn ghost sm" onClick={async () => {
+            {a.voidedAt ? <span className="hint">ملغية: {a.voidReason}</span> : !locked && <RejectButton sm onClick={async () => {
               const r = await askInput('إلغاء الإضافة', 'السبب')
               if (r) run(post('/payroll/adjustments/' + a.id + '/void', { reason: r }), 'انلغت', d.reload)
-            }}>إلغاء</button>}</li>
+            }}>✕ إلغاء الإضافة</RejectButton>}</li>
         ))}</ul>
       </>}
       {open && <Modal title={open.name + ' — ' + month} onClose={() => setOpen(null)}><SlipLines s={open} /></Modal>}
@@ -185,7 +182,7 @@ function AdjForm({ month, staff, onClose, onDone }: { month: string; staff: Staf
           <Field label="السبب (إجباري)"><input className="input" required minLength={3} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
         </div>
         <div className="hint">ماكو غرامات: الإضافة موجبة دائماً، والسالب بس تصحيح لشهر مقفول.</div>
-        <div className="actions"><button className="btn primary" disabled={!f.accountId || !f.amount}>إضافة</button></div>
+        <div className="actions"><SaveButton disabled={!f.accountId || !f.amount}>إضافة</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -197,17 +194,17 @@ function Salaries() {
   return (
     <div className="stack">
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : (
-        <table className="table">
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو موظفين" reason="الموظف يطلع هنا من ينضاف حسابه بالموظفين." /> : (
+        <div className="table-wrap"><table className="table">
           <thead><tr><th>الموظف</th><th>راتب هالشهر</th><th>المجدول</th><th /></tr></thead>
           <tbody>{d.data.list.map((s) => (
             <tr key={s.accountId}>
-              <td>{s.name} {!s.active && <span className="badge">موقوف</span>}</td><td>{s.current ? money(s.current) : <span className="hint">ما مسجل</span>}</td>
+              <td>{s.name} {!s.active && <Badge>موقوف</Badge>}</td><td>{s.current ? money(s.current) : <span className="hint">ما مسجل</span>}</td>
               <td>{s.next ? <>{money(s.next.amount)} <span className="hint">من {s.next.from}</span></> : '—'}</td>
-              <td><button className="btn sm" onClick={() => setOpen(s)}>الراتب</button></td>
+              <td><button className="btn soft sm" onClick={() => setOpen(s)}>💰 الراتب</button></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       {open && <SalaryForm s={open} onClose={() => setOpen(null)} onDone={d.reload} />}
     </div>
@@ -220,11 +217,11 @@ function SalaryForm({ s, onClose, onDone }: { s: StaffSalary; onClose: () => voi
   return (
     <Modal title={'راتب ' + s.name} onClose={onClose}>
       <ErrorBox error={h.error} />
-      <form className="row" onSubmit={(e) => { e.preventDefault(); run(post('/payroll/salaries/' + s.accountId, f), 'انحفظ الراتب', () => { h.reload(); onDone() }) }}>
-        <input className="input" style={{ width: 150 }} type="number" min={1} placeholder="الراتب" value={f.amount || ''} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} aria-label="الراتب" />
-        <input className="input" style={{ width: 160 }} type="month" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} aria-label="من شهر" />
-        <input className="input" placeholder="السبب (تعيين، زيادة…)" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} aria-label="السبب" />
-        <button className="btn primary" disabled={f.amount <= 0 || f.reason.trim().length < 3}>حفظ</button>
+      <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); run(post('/payroll/salaries/' + s.accountId, f), 'انحفظ الراتب', () => { h.reload(); onDone() }) }}>
+        <Field label="الراتب"><input className="input w-sm" type="number" min={1} value={f.amount || ''} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} /></Field>
+        <Field label="من شهر"><input className="input w-sm" type="month" value={f.from} onChange={(e) => setF({ ...f, from: e.target.value })} /></Field>
+        <Field label="السبب"><input className="input" placeholder="تعيين، زيادة…" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
+        <SaveButton disabled={f.amount <= 0 || f.reason.trim().length < 3} />
       </form>
       <div className="hint">الراتب ما يتعدل: الجديد يبدي من شهر، واللي قبله يتسكّر. الشهر المقفول ما يتغير.</div>
       {!h.data ? <Loading /> : <ul>{h.data.list.map((x) => <li key={x.id}><b>{money(x.amount)}</b> من {x.from}{x.to ? ' لحد ' + x.to : ''} — {x.reason} <span className="hint">{x.by}</span></li>)}</ul>}
@@ -245,21 +242,21 @@ function Advances() {
   }
   return (
     <div className="stack">
-      <div className="row">{[['open', 'المفتوحة'], ['settled', 'المسددة'], ['all', 'الكل']].map(([k, v]) => <button key={k} className={'btn sm' + (status === k ? ' primary' : '')} onClick={() => setStatus(k)}>{v}</button>)}</div>
+      <Tabs label="السلف" value={status} onChange={setStatus} items={[['open', 'المفتوحة'], ['settled', 'المسددة'], ['all', 'الكل']].map(([key, label]) => ({ key, label }))} />
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو سلف</div> : (
-        <table className="table">
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو سلف" reason={status === 'open' ? 'ماكو سلفة مطلوبة ولا شغّالة هسه.' : 'ماكو سلف بهالتصفية.'} /> : (
+        <div className="table-wrap"><table className="table">
           <thead><tr><th>الموظف</th><th>المبلغ</th><th>الأقساط</th><th>المدفوع</th><th>الحالة</th><th /></tr></thead>
           <tbody>{d.data.list.map((a) => (
             <tr key={a.id}>
               <td>{a.name}<div className="hint">{fmtDate(a.createdAt)}{a.note ? ' · ' + a.note : ''}</div></td><td>{money(a.amount)}</td>
               <td>{a.installments} × {money(a.installment)}{a.startMonth && <div className="hint">من {a.startMonth}</div>}</td>
               <td>{money(a.paid)}{a.status === 'active' && <div className="hint">الباقي {money(a.remaining)}</div>}</td>
-              <td><span className={'badge ' + ADV[a.status]}>{a.statusAr}</span>{a.reason && <div className="hint">{a.reason}</div>}</td>
-              <td className="row">{a.status === 'requested' && <><button className="btn success sm" onClick={() => approve(a)}>✓ موافقة</button><button className="btn sm danger-soft" onClick={() => reject(a)}>✕ رفض</button></>}</td>
+              <td><Badge tone={ADV[a.status]}>{a.statusAr}</Badge>{a.reason && <div className="hint">{a.reason}</div>}</td>
+              <td className="row">{a.status === 'requested' && <><ApproveButton sm onClick={() => approve(a)} /><RejectButton sm onClick={() => reject(a)} /></>}</td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
     </div>
   )

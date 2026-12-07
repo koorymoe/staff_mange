@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, today } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDate, today } from '../ui/kit'
+import { AddButton, ApproveButton, CancelButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askConfirm, askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
@@ -26,9 +27,7 @@ const OUTCOMES: [string, string][] = [['will_renew', 'راح يجدد'], ['will_
 
 const left = (d: Device) => d.daysLeft == null ? '—' : d.daysLeft < 0 ? <span className="badge danger">منتهي من {-d.daysLeft} يوم</span> : d.daysLeft <= 14 ? <span className="badge warn">باقي {d.daysLeft} يوم</span> : <span>باقي {d.daysLeft} يوم</span>
 
-function Tabs({ tabs, tab, setTab }: { tabs: [string, string][]; tab: string; setTab: (t: string) => void }) {
-  return <div className="row" role="tablist" style={{ marginBottom: 8 }}>{tabs.map(([k, v]) => <button key={k} className={'btn sm' + (tab === k ? ' primary' : '')} onClick={() => setTab(k)}>{v}</button>)}</div>
-}
+const items = (tabs: [string, string][]) => tabs.map(([key, label]) => ({ key, label }))
 
 // ═══ «طلبات الـGPS مالتي» — أي موظف بالصلاحية: يسجّل بيع/تجديد/صيانة باسمه ═══
 export function MyGps() {
@@ -39,19 +38,19 @@ export function MyGps() {
   return (
     <>
       <PageHead title="طلبات الـGPS مالتي" sub="البيع والتجديد والصيانة تنسجل باسمك، ومسؤول الـGPS يكمّلها.">
-        <button className="btn primary" onClick={() => setForm('device')}>+ بيع جهاز</button>
-        <button className="btn" onClick={() => setForm('renewal')}>تجديد</button>
-        <button className="btn" onClick={() => setForm('maintenance')}>صيانة</button>
+        <button className="btn" onClick={() => setForm('renewal')}>🔄 تجديد</button>
+        <button className="btn" onClick={() => setForm('maintenance')}>🔧 صيانة</button>
+        <AddButton onClick={() => setForm('device')}>+ بيع جهاز</AddButton>
       </PageHead>
-      {cur.length > 0 && <div className="hint" style={{ marginBottom: 8 }}>الأسعار اليوم: {cur.map((p) => p.planAr + ' ' + money(p.amount)).join(' · ')}</div>}
+      {cur.length > 0 && <div className="hint mb-2">الأسعار اليوم: {cur.map((p) => p.planAr + ' ' + money(p.amount)).join(' · ')}</div>}
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : <>
         <h2>الأجهزة اللي بعتها</h2>
-        {d.data.devices.length === 0 ? <div className="card empty">ماكو</div> : <DeviceTable list={d.data.devices} />}
+        {d.data.devices.length === 0 ? <Empty title="ما بعت أجهزة بعد" reason="«+ بيع جهاز» من فوگ يسجّل البيع باسمك." /> : <DeviceTable list={d.data.devices} />}
         <h2>طلبات التجديد</h2>
-        {d.data.renewals.length === 0 ? <div className="card empty">ماكو</div> : <RenewalTable list={d.data.renewals} />}
+        {d.data.renewals.length === 0 ? <Empty title="ماكو طلبات تجديد" reason="«🔄 تجديد» من فوگ لزبون اشتراكه گرب يخلص." /> : <RenewalTable list={d.data.renewals} />}
         <h2>طلبات الصيانة</h2>
-        {d.data.maintenance.length === 0 ? <div className="card empty">ماكو</div> : <MaintTable list={d.data.maintenance} />}
+        {d.data.maintenance.length === 0 ? <Empty title="ماكو طلبات صيانة" reason="«🔧 صيانة» من فوگ إذا جهاز زبون بيه مشكلة." /> : <MaintTable list={d.data.maintenance} />}
       </>}
       {form === 'device' && <DeviceForm onClose={() => setForm('')} onDone={d.reload} />}
       {(form === 'renewal' || form === 'maintenance') && <OnDeviceForm kind={form} onClose={() => setForm('')} onDone={d.reload} />}
@@ -83,7 +82,7 @@ function DeviceForm({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   return (
     <Modal title="بيع جهاز GPS" onClose={onClose}>
       <form className="stack" onSubmit={save}>
-        {cust ? <div className="row"><b>{cust.label}</b><button type="button" className="btn sm" onClick={() => setCust(null)}>تغيير</button></div> : (
+        {cust ? <div className="row"><b>{cust.label}</b><button type="button" className="btn soft sm" onClick={() => setCust(null)}>تغيير</button></div> : (
           <Field label="الزبون" hint="ابحث بالاسم أو الكود أو الهاتف">
             <input className="input" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
             {q.trim().length >= 3 && found.map((o) => <button key={o.id} type="button" className="btn ghost sm" onClick={() => setCust(o)}>{o.label}</button>)}
@@ -96,7 +95,7 @@ function DeviceForm({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         <Field label="رقم حجز التنصيب (اختياري)"><input className="input" dir="ltr" value={f.bookingCode} onChange={(e) => setF({ ...f, bookingCode: e.target.value })} /></Field>
         <Field label="ملاحظة (اختياري)"><textarea className="input" rows={2} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">تسجيل</button></div>
+        <div className="actions"><SaveButton>تسجيل</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -128,7 +127,7 @@ function OnDeviceForm({ kind, onClose, onDone }: { kind: 'renewal' | 'maintenanc
   return (
     <Modal title={kind === 'renewal' ? 'تجديد اشتراك' : 'صيانة جهاز'} onClose={onClose}>
       <form className="stack" onSubmit={save}>
-        {dev ? <div className="row"><b>{dev.code} — {dev.customer}</b> <span className="hint">ينتهي {fmtDate(dev.subEnd)}</span><button type="button" className="btn sm" onClick={() => setDev(null)}>تغيير</button></div> : (
+        {dev ? <div className="row"><b>{dev.code} — {dev.customer}</b> <span className="hint">ينتهي {fmtDate(dev.subEnd)}</span><button type="button" className="btn soft sm" onClick={() => setDev(null)}>تغيير</button></div> : (
           <Field label="الجهاز" hint="هاتف الزبون بالضبط (07xxxxxxxxx)">
             <input className="input" dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
             {found.map((o) => <button key={o.id} type="button" className="btn ghost sm" onClick={() => setDev(o)}>{o.code} — {o.customer} ({o.planAr})</button>)}
@@ -137,7 +136,7 @@ function OnDeviceForm({ kind, onClose, onDone }: { kind: 'renewal' | 'maintenanc
         {kind === 'renewal' && <Field label="الاشتراك"><select className="input" value={plan} onChange={(e) => setPlan(e.target.value)}>{PLANS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>}
         <Field label={kind === 'renewal' ? 'ملاحظة (اختياري)' : 'شنو المشكلة'}><textarea className="input" rows={3} value={text} onChange={(e) => setText(e.target.value)} /></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">تسجيل</button></div>
+        <div className="actions"><SaveButton>تسجيل</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -201,7 +200,7 @@ export default function Gps() {
   return (
     <>
       <PageHead title="الـGPS" sub="كمّل الأجهزة (فحص ← تفعيل ← تسليم)، وافق التجديد، ودير الشرائح والصيانة." />
-      <Tabs tab={tab} setTab={setTab} tabs={[['open', 'طلبات الأجهزة'], ['active', 'الشغّالة'], ['expired', 'المنتهية'], ['renewals', 'التجديد'], ['sims', 'الشرائح'], ['maintenance', 'الصيانة']]} />
+      <Tabs label="الـGPS" value={tab} onChange={setTab} items={items([['open', 'طلبات الأجهزة'], ['active', 'الشغّالة'], ['expired', 'المنتهية'], ['renewals', 'التجديد'], ['sims', 'الشرائح'], ['maintenance', 'الصيانة']])} />
       {(tab === 'open' || tab === 'active' || tab === 'expired') && <DevicesTab key={tab} which={tab} />}
       {tab === 'renewals' && <RenewalsTab />}
       {tab === 'sims' && <SimsTab />}
@@ -222,12 +221,14 @@ function DevicesTab({ which }: { which: string }) {
   const next: Record<string, [string, string]> = { new: ['checked', 'انفحص'], checked: ['activated', 'تفعيل'], activated: ['delivered', 'انسلّم'] }
   return (
     <>
-      <input className="input" placeholder="ابحث: اسم، هاتف، كود، رقم جهاز" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 8 }} aria-label="بحث" />
+      <div className="filters">
+        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 اسم، هاتف، كود، رقم جهاز" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      </div>
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> :
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو أجهزة" reason={q ? 'ماكو جهاز يطابق البحث — امسحه وجرّب.' : which === 'open' ? 'كل طلبات البيع خلصت — الجديد يوصل هنا من «طلبات الـGPS مالتي».' : which === 'active' ? 'ماكو جهاز اشتراكه شغّال هسه.' : 'ماكو اشتراك منتهي.'} /> :
         <DeviceTable list={d.data.list} actions={which !== 'open' ? undefined : (x) => <div className="row">
           {next[x.status] && <button className="btn sm primary" onClick={() => setAct(x)}>{next[x.status][1]}</button>}
-          <button className="btn sm danger-soft" onClick={() => cancel(x)}>✕ إلغاء</button>
+          <RejectButton sm onClick={() => cancel(x)}>✕ إلغاء الطلب</RejectButton>
         </div>} />}
       {act && <AdvanceForm d={act} to={next[act.status][0]} onClose={() => setAct(null)} onDone={d.reload} />}
     </>
@@ -255,7 +256,7 @@ function AdvanceForm({ d, to, onClose, onDone }: { d: Device; to: string; onClos
           </select></Field>}
         </>}
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">تأكيد</button></div>
+        <div className="actions"><SaveButton>تأكيد</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -277,12 +278,12 @@ function RenewalsTab() {
   }
   return (
     <>
-      <Tabs tab={status} setTab={setStatus} tabs={[['pending', 'ينتظر'], ['approved', 'انوافق'], ['rejected', 'انرفض']]} />
+      <Tabs label="حالة التجديد" value={status} onChange={setStatus} items={items([['pending', 'ينتظر'], ['approved', 'انوافق'], ['rejected', 'انرفض']])} />
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> :
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو طلبات تجديد" reason={status === 'pending' ? 'كل الطلبات انحسمت — الجديد يوصل من الموظفين.' : 'ماكو طلبات بهالحالة.'} /> :
         <RenewalTable list={d.data.list} actions={status !== 'pending' ? undefined : (r) => <div className="row">
-          <button className="btn sm success" onClick={() => decide(r, true)}>✓ موافقة</button>
-          <button className="btn sm danger-soft" onClick={() => decide(r, false)}>✕ رفض</button>
+          <ApproveButton sm onClick={() => decide(r, true)} />
+          <RejectButton sm onClick={() => decide(r, false)} />
         </div>} />}
     </>
   )
@@ -306,11 +307,11 @@ function SimsTab() {
   return (
     <>
       <div className="spread">
-        <Tabs tab={status} setTab={setStatus} tabs={[['', 'الكل'], ['available', 'متوفرة'], ['in_use', 'مستعملة'], ['needs_burn', 'تحتاج حرق'], ['burned', 'محروقة']]} />
-        <button className="btn primary sm" onClick={() => setAdd(true)}>+ شريحة</button>
+        <Tabs label="حالة الشريحة" value={status} onChange={setStatus} items={items([['', 'الكل'], ['available', 'متوفرة'], ['in_use', 'مستعملة'], ['needs_burn', 'تحتاج حرق'], ['burned', 'محروقة']])} />
+        <AddButton what="شريحة" className="mb-4" onClick={() => setAdd(true)} />
       </div>
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> : (
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو شرائح" reason={status ? 'ماكو شريحة بهالحالة.' : '«+ إضافة شريحة» يسجّل الشرائح اللي عندك.'} /> : (
         <div className="table-wrap"><table className="table">
           <thead><tr><th>الرقم</th><th>الشبكة</th><th>الحالة</th><th>الجهاز</th><th>الزبون</th><th></th></tr></thead>
           <tbody>{d.data.list.map((s) => (
@@ -319,7 +320,7 @@ function SimsTab() {
               <td><span className={'badge ' + SIM_AR[s.status][1]}>{SIM_AR[s.status][0]}</span></td><td>{s.device ?? '—'}</td><td>{s.customer ?? '—'}</td>
               <td className="row">
                 {s.status === 'needs_burn' && <button className="btn del" onClick={() => act(s, 'burn')}>🔥 حرق</button>}
-                {(s.status === 'in_use' || s.status === 'needs_burn') && <button className="btn sm ghost" onClick={() => act(s, 'release')}>إرجاع</button>}
+                {(s.status === 'in_use' || s.status === 'needs_burn') && <button className="btn soft sm" onClick={() => act(s, 'release')}>↩ إرجاع متوفرة</button>}
               </td>
             </tr>
           ))}</tbody>
@@ -346,7 +347,7 @@ function SimForm({ onClose, onDone }: { onClose: () => void; onDone: () => void 
           <option value="zain">زين</option><option value="asiacell">آسيا</option><option value="korek">كورك</option><option value="other">غيرها</option>
         </select></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">إضافة</button></div>
+        <div className="actions"><SaveButton>إضافة</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -366,12 +367,12 @@ function MaintTab() {
   }
   return (
     <>
-      <label className="row" style={{ marginBottom: 8 }}><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> ويا المنجزة</label>
+      <label className="row mb-3"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> ويا المنجزة</label>
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> :
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو صيانة مفتوحة" reason={all ? 'ما انطلبت صيانة بعد.' : 'كل طلبات الصيانة خلصت — «ويا المنجزة» يطلعهن.'} /> :
         <MaintTable list={d.data.list} actions={(m) => m.status === 'done' ? null : <div className="row">
-          {m.status === 'pending' && <button className="btn sm" onClick={() => set(m, 'in_progress')}>قيد العمل</button>}
-          {m.status === 'in_progress' && <button className="btn sm primary" onClick={() => set(m, 'done')}>تم</button>}
+          {m.status === 'pending' && <button className="btn soft sm" onClick={() => set(m, 'in_progress')}>🔧 قيد العمل</button>}
+          {m.status === 'in_progress' && <ApproveButton sm onClick={() => set(m, 'done')}>✓ تم</ApproveButton>}
         </div>} />}
     </>
   )
@@ -385,9 +386,9 @@ export function GpsFollowup() {
   return (
     <>
       <PageHead title="متابعة اشتراكات الـGPS المنتهية" sub="بعد 40 يوم من الانتهاء اتصل بالزبون وسجّل النتيجة. «ما يريد» ← بعد 40 يوم ثانية الشريحة تنحرق." />
-      <Tabs tab={stage} setTab={setStage} tabs={[['', 'غير المحسوم'], ['call_due', 'مستحق الاتصال'], ['waiting', 'بانتظار المهلة'], ['burn_due', 'تحتاج حرق'], ['grace', 'بالسماح'], ['all', 'الكل']]} />
+      <Tabs label="المرحلة" value={stage} onChange={setStage} items={items([['', 'غير المحسوم'], ['call_due', 'مستحق الاتصال'], ['waiting', 'بانتظار المهلة'], ['burn_due', 'تحتاج حرق'], ['grace', 'بالسماح'], ['all', 'الكل']])} />
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> : (
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو اشتراكات بهالمرحلة" reason="الاشتراك المنتهي يوصل هنا لحاله — جرّب تبويب ثاني." /> : (
         <div className="table-wrap"><table className="table">
           <thead><tr><th>الجهاز</th><th>الزبون</th><th>انتهى</th><th>المرحلة</th><th>آخر اتصال</th><th></th></tr></thead>
           <tbody>{d.data.list.map((x) => (
@@ -418,10 +419,10 @@ function CallForm({ x, onClose, onDone }: { x: Expired; onClose: () => void; onD
   return (
     <Modal title={'اتصال — ' + x.customer} onClose={onClose}>
       <form className="stack" onSubmit={save}>
-        <div className="row">{OUTCOMES.map(([k, v]) => <button key={k} type="button" className={'btn sm' + (outcome === k ? ' primary' : '')} onClick={() => setOutcome(k)}>{v}</button>)}</div>
+        <Tabs label="النتيجة" value={outcome} onChange={setOutcome} items={items(OUTCOMES)} />
         <Field label="ملاحظة (اختياري)"><textarea className="input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary" disabled={!outcome}>تسجيل</button></div>
+        <div className="actions"><SaveButton disabled={!outcome}>تسجيل</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -440,7 +441,7 @@ export function GpsPrices() {
   return (
     <>
       <PageHead title="أسعار اشتراك الـGPS" sub="السعر الجديد يبدي من تاريخ (اليوم أو بعده) ويسكّر القديم. التجديد ياخذ سعر يوم الموافقة وينثبت عليه." />
-      <form className="card stack" onSubmit={save} style={{ marginBottom: 12 }}>
+      <form className="card stack mb-4" onSubmit={save}>
         <div className="grid2">
           <Field label="الاشتراك"><select className="input" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })}>{PLANS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
           <Field label="السعر (د.ع)"><input className="input" type="number" min={1} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
@@ -448,10 +449,10 @@ export function GpsPrices() {
           <Field label="السبب"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
         </div>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">حفظ السعر</button></div>
+        <div className="actions"><SaveButton>حفظ السعر</SaveButton></div>
       </form>
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ما محدد أسعار بعد — التجديد ما ينوافق بلا سعر</div> : (
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ما محدد أسعار بعد" reason="التجديد ما ينوافق بلا سعر — حدّد السعر من فوگ." /> : (
         <div className="table-wrap"><table className="table">
           <thead><tr><th>الاشتراك</th><th>السعر</th><th>من</th><th>لحد</th><th>السبب</th></tr></thead>
           <tbody>{d.data.list.map((p) => <tr key={p.id}><td>{p.planAr}</td><td>{money(p.amount)}</td><td>{fmtDate(p.validFrom)}</td><td>{p.validTo ? fmtDate(p.validTo) : <span className="badge ok">ساري</span>}</td><td className="hint">{p.reason}</td></tr>)}</tbody>

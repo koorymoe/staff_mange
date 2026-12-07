@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDate, fmtDateTime } from '../ui/kit'
+import { CancelButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -34,18 +35,15 @@ export default function Media() {
   return (
     <>
       <PageHead title="📸 الإعلام" sub="المشاريع اللي تحوّلت للتصوير. حدد الموعد ويا المهندس، صوّر، وانشر ويا الرابط — المهندس يتبلّغ بكل خطوة." />
-      <div className="row" role="tablist">
-        <button role="tab" aria-selected={open} className={'btn' + (open ? ' primary' : '')} onClick={() => setOpen(true)}>المفتوحة ({d.data?.list.filter(isOpen).length ?? 0})</button>
-        <button role="tab" aria-selected={!open} className={'btn' + (!open ? ' primary' : '')} onClick={() => setOpen(false)}>المنشورة والملغية</button>
-      </div>
+      <Tabs label="التصوير" value={open ? 'open' : 'done'} onChange={(k) => setOpen(k === 'open')} items={[{ key: 'open', label: 'المفتوحة', count: d.data?.list.filter(isOpen).length ?? 0 }, { key: 'done', label: 'المنشورة والملغية' }]} />
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : list.length === 0 ? <div className="card empty">{open ? '✅ ماكو مشاريع تنتظر تصوير' : 'ماكو'}</div> : (
+      {!d.data ? !d.error && <Loading /> : list.length === 0 ? <Empty icon={open ? '✅' : undefined} title={open ? 'ماكو مشاريع تنتظر تصوير' : 'ماكو منشور ولا ملغي بعد'} reason={open ? 'المشروع يوصل هنا لحاله من يحوّله المهندس للتصوير.' : 'من تنشر أو تلغي تصوير يطلع هنا.'} /> : (
         <div className="items">{list.map((b) => (
-          <div key={b.id} className={'card is-' + (b.status === 'published' ? 'ok' : b.status === 'cancelled' ? 'muted' : b.status === 'new' ? 'warn' : 'info')} style={{ margin: 0 }}>
+          <div key={b.id} className={'card mb-0 is-' + (b.status === 'published' ? 'ok' : b.status === 'cancelled' ? 'muted' : b.status === 'new' ? 'warn' : 'info')}>
             <div className="spread"><code>{b.projectCode}</code><span className={'badge ' + MEDIA_STATUS[b.status][1]}>{MEDIA_STATUS[b.status][0]}</span></div>
             <h3 style={{ margin: '8px 0 2px' }}>{b.project}</h3>
             <div className="hint">{b.customer}</div>
-            <dl className="facts" style={{ marginTop: 8 }}>
+            <dl className="facts mt-2">
               <dt>المهندس</dt><dd>{b.engineer}{b.engineerPhone && <> · <a href={'tel:' + b.engineerPhone} dir="ltr">{b.engineerPhone}</a></>}</dd>
               {b.notes && <><dt>التفاصيل</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{b.notes}</dd></>}
               {b.shootAt && <><dt>التصوير</dt><dd>{fmtDateTime(b.shootAt)}{b.media && ' · ' + b.media}</dd></>}
@@ -59,7 +57,7 @@ export default function Media() {
                 {b.status !== 'shot' && <button className={'btn' + (b.status === 'new' ? ' primary' : '')} onClick={() => setScheduling(b)}>📅 {b.status === 'new' ? 'حدد موعد التصوير' : 'غيّر الموعد'}</button>}
                 {b.status === 'scheduled' && <button className="btn primary" onClick={() => step(b, { step: 'shot' }, 'انسجل — صوّرنا')}>📸 صوّرنا</button>}
                 {b.status === 'shot' && <button className="btn primary" onClick={() => publish(b)}>✅ نشرنا</button>}
-                <button className="btn sm danger-soft" onClick={() => cancel(b)}>✕ إلغاء</button>
+                <RejectButton sm onClick={() => cancel(b)}>✕ إلغاء التصوير</RejectButton>
               </div>
             )}
           </div>
@@ -81,7 +79,7 @@ function ScheduleForm({ b, onClose, onDone }: { b: Brief; onClose: () => void; o
       <form className="stack" onSubmit={save}>
         <Field label="الموعد" hint="اتفق ويا المهندس قبل"><input className="input" type="datetime-local" value={f.shootAt} onChange={(e) => setF({ ...f, shootAt: e.target.value })} /></Field>
         <Field label="ملاحظة (اختياري)"><input className="input" maxLength={2000} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
-        <div className="actions"><button className="btn primary" disabled={!f.shootAt}>حفظ</button></div>
+        <div className="actions"><SaveButton disabled={!f.shootAt} /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

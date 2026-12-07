@@ -3,7 +3,8 @@ import { api, post, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import type { Account, Profile } from '../lib/types'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
+import { Badge, ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
+import { AddButton, CancelButton, DetailsButton, EditButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -36,29 +37,31 @@ export default function People() {
   return (
     <>
       <PageHead title="الموظفين والحسابات" sub="فتح الحسابات وإيقافها. الصلاحيات ما تنعطى هنا — تجي من المنصب.">
-        <input className="input" style={{ width: 220 }} placeholder="بحث بالاسم أو الرقم" value={q} onChange={(e) => setQ(e.target.value)} />
-        {s.can('accounts.create_staff') && <button className="btn primary" onClick={() => setCreating(true)}>+ حساب موظف</button>}
+        {s.can('accounts.create_staff') && <AddButton what="حساب موظف" onClick={() => setCreating(true)} />}
       </PageHead>
+      <div className="filters">
+        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 الاسم، اسم المستخدم، الهاتف" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      </div>
       <ErrorBox error={error} />
       {!data ? <Loading /> : (
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>الموظف</th><th>اسم المستخدم</th><th>الهاتف</th><th>آخر دخول</th><th>الحالة</th><th></th></tr></thead>
             <tbody>
-              {list.length === 0 && <tr><td colSpan={6} className="empty">ماكو نتائج</td></tr>}
+              {list.length === 0 && <tr><td colSpan={6}><div className="empty has-icon"><span className="empty-icon" aria-hidden>🔍</span><span>ماكو نتائج</span><p className="empty-reason">{q ? 'ماكو موظف يطابق البحث — امسحه وجرّب.' : 'ماكو حسابات بعد.'}</p></div></td></tr>}
               {list.map((a) => (
                 <tr key={a.id} className={a.active ? '' : 'inactive'}>
-                  <td><strong>{a.displayName}</strong> {a.isOwner && <span className="badge primary">👑 المالك</span>}</td>
+                  <td><strong>{a.displayName}</strong> {a.isOwner && <Badge tone="primary">👑 المالك</Badge>}</td>
                   <td dir="ltr" style={{ textAlign: 'end' }}>{a.username}</td>
                   <td dir="ltr" style={{ textAlign: 'end' }}>{a.phone ?? '—'}</td>
                   <td>{fmtDateTime(a.lastLoginAt)}</td>
-                  <td>{a.active ? <span className="badge ok">فعّال</span> : <span className="badge danger" title={a.deactivationReason ?? ''}>موقوف</span>}</td>
+                  <td>{a.active ? <Badge tone="ok">فعّال</Badge> : <Badge tone="danger" title={a.deactivationReason ?? ''}>موقوف</Badge>}</td>
                   <td>
                     {!a.isOwner && a.id !== s.me.id && (
                       <div className="row">
-                        {s.can('profile.view') && <button className="btn sm" onClick={() => setProfileFor(a)}>الملف</button>}
-                        {s.can('accounts.edit_contact') && <button className="btn sm soft" onClick={() => setEditFor(a)}>✏️ تعديل</button>}
-                        {s.can('accounts.reset_password') && a.active && <button className="btn sm" onClick={() => setResetFor(a)}>كلمة سر</button>}
+                        {s.can('profile.view') && <DetailsButton onClick={() => setProfileFor(a)} />}
+                        {s.can('accounts.edit_contact') && <EditButton onClick={() => setEditFor(a)} />}
+                        {s.can('accounts.reset_password') && a.active && <button className="btn soft sm" onClick={() => setResetFor(a)}>🔑 كلمة سر</button>}
                         {s.can('accounts.set_active') && <button className={a.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle(a)}>{a.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>}
                       </div>
                     )}
@@ -102,7 +105,7 @@ function CreateStaff({ onClose, onDone }: { onClose: () => void; onDone: () => v
         </div>
         <Field label="كلمة سر أولية" hint="10 أحرف أو أكثر — الموظف يغيّرها بعدين"><input className="input" dir="ltr" type="password" autoComplete="new-password" value={f.password} onChange={set('password')} /></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">فتح الحساب</button></div>
+        <div className="actions"><SaveButton>فتح الحساب</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -130,7 +133,7 @@ function EditContact({ a, onClose }: { a: Account; onClose: (saved: boolean) => 
         <Field label="الإيميل" hint="اختياري"><input className="input" dir="ltr" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
         <div className="hint">اسم الدخول ({a.username}) ما يتغير.</div>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary" disabled={f.displayName.trim().length < 2}>حفظ</button></div>
+        <div className="actions"><SaveButton disabled={f.displayName.trim().length < 2} /><CancelButton onClick={() => onClose(false)} /></div>
       </form>
     </Modal>
   )
@@ -154,7 +157,7 @@ function ResetPassword({ a, onClose }: { a: Account; onClose: () => void }) {
       <form className="stack" onSubmit={save}>
         <Field label="كلمة السر الجديدة"><input className="input" dir="ltr" type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus /></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">حفظ</button></div>
+        <div className="actions"><SaveButton /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -189,7 +192,7 @@ function StaffProfile({ a, canEdit, onClose }: { a: Account; canEdit: boolean; o
           </div>
           <div className="hint">الطوارئ: {p.emergencyName ? p.emergencyName + ' — ' + p.emergencyPhone : '—'} · العنوان: {p.addressText ?? '—'}</div>
           <ErrorBox error={err} />
-          {canEdit && <div className="actions"><button className="btn primary" onClick={save} disabled={Object.keys(f).length === 0}>حفظ</button></div>}
+          {canEdit && <div className="actions"><button type="button" className="btn primary" onClick={save} disabled={Object.keys(f).length === 0}>حفظ</button><CancelButton onClick={onClose} /></div>}
         </div>
       )}
     </Modal>

@@ -3,8 +3,8 @@ import { api, post, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { SCOPE_LABEL, roleScopeNotes, type Account, type DirectGrant, type Role } from '../lib/types'
-import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
-import { askInput } from '../ui/dialogs'
+import { Badge, ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
+import { AddButton, CancelButton, DeleteButton, SaveButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 import { activeTree, flatUnits } from './orgUtil'
 
@@ -13,21 +13,16 @@ export default function Grants() {
   const manage = s.can('authz.manage')
   const list = useLoad(() => api<DirectGrant[]>('/authz/grants'), [])
   const [adding, setAdding] = useState(false)
-  const revoke = async (g: DirectGrant) => {
-    const reason = await askInput('سحب استثناء ' + g.displayName, 'السبب')
+  const revoke = async (g: DirectGrant, reason?: string) => {
     if (!reason) return
-    try {
-      await post('/authz/grants/' + g.id + '/revoke', { reason })
-      toast('انسحب')
-      list.reload()
-    } catch (e) {
-      toast(errMsg(e), true)
-    }
+    await post('/authz/grants/' + g.id + '/revoke', { reason })
+    toast('انسحب')
+    list.reload()
   }
   return (
     <>
       <PageHead title="الاستثناءات" sub="صلاحية لشخص برّا منصبه — بسبب مكتوب وتاريخ. القائمة هذي لازم تبقى قصيرة.">
-        {manage && <button className="btn primary" onClick={() => setAdding(true)}>+ استثناء</button>}
+        {manage && <AddButton what="استثناء" onClick={() => setAdding(true)} />}
       </PageHead>
       <ErrorBox error={list.error} />
       {!list.data ? <Loading /> : (
@@ -35,15 +30,15 @@ export default function Grants() {
           <table className="table">
             <thead><tr><th>الموظف</th><th>الدور</th><th>النطاق</th><th>الفترة</th><th>السبب</th><th></th></tr></thead>
             <tbody>
-              {list.data.length === 0 && <tr><td colSpan={6} className="empty">✅ ماكو استثناءات — كل الصلاحيات من المناصب</td></tr>}
+              {list.data.length === 0 && <tr><td colSpan={6}><div className="empty has-icon"><span className="empty-icon" aria-hidden>✅</span><span>ماكو استثناءات</span><p className="empty-reason">كل الصلاحيات جاية من المناصب — هذا الوضع الصح.</p></div></td></tr>}
               {list.data.map((g) => (
                 <tr key={g.id}>
                   <td><strong>{g.displayName}</strong></td>
                   <td>{g.roleName}</td>
-                  <td><span className={'badge' + (g.scope === 'global' ? ' warn' : '')}>{SCOPE_LABEL[g.scope]}{g.unitName ? ': ' + g.unitName : ''}</span></td>
-                  <td>{g.startDate} ← {g.endDate ?? <span className="badge warn">مفتوح</span>}</td>
+                  <td><Badge tone={g.scope === 'global' ? 'warn' : ''}>{SCOPE_LABEL[g.scope]}{g.unitName ? ': ' + g.unitName : ''}</Badge></td>
+                  <td>{g.startDate} ← {g.endDate ?? <Badge tone="warn">مفتوح</Badge>}</td>
                   <td className="muted">{g.reason}</td>
-                  <td>{manage && <button className="btn del" onClick={() => revoke(g)}>⏹ سحب</button>}</td>
+                  <td>{manage && <DeleteButton label="⏹ سحب" ok="سحب" confirm={'سحب استثناء ' + g.displayName} reason="السبب" onConfirm={(r) => revoke(g, r)} />}</td>
                 </tr>
               ))}
             </tbody>
@@ -111,7 +106,7 @@ function AddGrant({ onClose, onDone }: { onClose: () => void; onDone: () => void
         <Field label="السبب (إجباري)"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
         {roleScopeNotes(roles.data?.find((r) => r.id === f.roleId), f.scope, false).map((n) => <div key={n} className="alert warn">{n}</div>)}
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary" disabled={!f.accountId || !f.roleId}>إضافة</button></div>
+        <div className="actions"><SaveButton disabled={!f.accountId || !f.roleId}>إضافة</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

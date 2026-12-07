@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
+import { AddButton, CancelButton, EditButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import type { Balance, LeaveType } from '../ui/leaves'
@@ -34,11 +35,11 @@ export default function LeaveSettings() {
   return (
     <>
       <PageHead title="إعدادات الإجازات" sub="كل شي هنا يندخل من الصفحة، مو بالكود. القاعدة والرصيد ما يتعدلون: قاعدة جديدة من تاريخ، وتصحيح الرصيد بحركة تعديل.">
-        <button className="btn primary" onClick={() => setEdit('new')} disabled={!setup.data}>+ نوع</button>
+        <AddButton what="نوع إجازة" onClick={() => setEdit('new')} disabled={!setup.data} />
       </PageHead>
       <ErrorBox error={setup.error} />
       {!setup.data ? !setup.error && <Loading /> : (
-        <div className="table-wrap" style={{ marginBottom: 16 }}>
+        <div className="table-wrap mb-4">
           <table className="table">
             <thead><tr><th>النوع</th><th>الوحدة</th><th>خصائص</th><th>مسار الموافقة</th><th /></tr></thead>
             <tbody>{setup.data.types.map((t) => (
@@ -48,8 +49,8 @@ export default function LeaveSettings() {
                 <td className="hint">{[t.hasBalance && 'إله رصيد', t.unpaid && 'بلا راتب', t.allowsPast && 'يقبل أثر رجعي'].filter(Boolean).join(' · ') || '—'}</td>
                 <td>{pathName(t.pathCode)}</td>
                 <td><div className="row">
-                  <button className="btn sm soft" onClick={() => setEdit(t)}>✏️ تعديل</button>
-                  <button className="btn sm" onClick={() => setRules(t)}>القواعد</button>
+                  <EditButton onClick={() => setEdit(t)} />
+                  <button className="btn soft sm" onClick={() => setRules(t)}>📏 القواعد</button>
                   <button className={t.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle(t)}>{t.active ? '⏹ إيقاف' : '▶ تشغيل'}</button>
                 </div></td>
               </tr>
@@ -99,7 +100,7 @@ function TypeEditor({ t, paths, onClose, onDone }: { t: LeaveType | null; paths:
         {check('unpaid', 'بلا راتب')}
         {check('allowsPast', 'يقبل طلب بأثر رجعي')}
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">حفظ</button></div>
+        <div className="actions"><SaveButton /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -133,7 +134,7 @@ function Rules({ t, keys, onClose }: { t: LeaveType; keys: Record<string, string
   return (
     <Modal title={'قواعد ' + t.nameAr} onClose={onClose}>
       <ErrorBox error={list.error} />
-      {!list.data ? <Loading /> : list.data.length === 0 ? <div className="hint">ماكو قواعد — بلا حدود</div> : (
+      {!list.data ? <Loading /> : list.data.length === 0 ? <Empty bare title="ماكو قواعد" reason="هالنوع بلا حدود — ضيف قاعدة من جوّا إذا تريد حد." /> : (
         <div className="stack">{list.data.map((r) => (
           <div key={r.id} className={'row' + (r.to && r.to < today() ? ' inactive' : '')}>
             <b>{r.label}: {r.value}</b> <span className="hint">{r.from} ← {r.to ?? 'لهسه'} · {r.reason}</span>
@@ -141,7 +142,7 @@ function Rules({ t, keys, onClose }: { t: LeaveType; keys: Record<string, string
           </div>
         ))}</div>
       )}
-      <form className="card stack" onSubmit={add} style={{ marginTop: 12 }}>
+      <form className="card stack mt-3" onSubmit={add}>
         <div className="grid2">
           <Field label="البند"><select className="input" value={f.key} onChange={(e) => setF({ ...f, key: e.target.value })}>
             {Object.entries(keys).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
@@ -151,7 +152,7 @@ function Rules({ t, keys, onClose }: { t: LeaveType; keys: Record<string, string
           <Field label="السند/السبب"><input className="input" value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
         </div>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">+ قاعدة</button></div>
+        <div className="actions"><AddButton type="submit" what="قاعدة" /></div>
       </form>
     </Modal>
   )
@@ -179,9 +180,9 @@ function Balances({ types }: { types: LeaveType[] }) {
     <div className="card stack">
       <div className="spread">
         <strong>الأرصدة</strong>
-        <div className="row"><button className="btn sm" onClick={() => setYear(year - 1)}>→</button><b>{year}</b><button className="btn sm" onClick={() => setYear(year + 1)}>←</button></div>
+        <div className="row"><button className="btn sm" onClick={() => setYear(year - 1)} aria-label="السنة اللي قبل">→</button><b>{year}</b><button className="btn sm" onClick={() => setYear(year + 1)} aria-label="السنة الجاية">←</button></div>
       </div>
-      {types.length === 0 ? <div className="hint">ماكو نوع إله رصيد — فعّل «إله رصيد» بنوع أول</div> : (
+      {types.length === 0 ? <Empty bare title="ماكو نوع إله رصيد" reason="فعّل «إله رصيد» بنوع إجازة أول (✏️ تعديل بالجدول فوگ)." /> : (
         <form className="stack" onSubmit={add}>
           <div className="grid2">
             <Field label="النوع"><select className="input" value={f.typeId || types[0].id} onChange={(e) => setF({ ...f, typeId: e.target.value })}>
@@ -198,7 +199,7 @@ function Balances({ types }: { types: LeaveType[] }) {
             </select></Field>
           </div>
           <ErrorBox error={err} />
-          <div className="actions"><button className="btn primary">إضافة</button></div>
+          <div className="actions"><SaveButton>إضافة الرصيد</SaveButton></div>
         </form>
       )}
       <ErrorBox error={list.error} />
