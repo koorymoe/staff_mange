@@ -255,7 +255,9 @@ func (s *snapshot) writeSpec(ctx context.Context, w io.Writer, f fileSpec) (File
 			if r {
 				rounded++
 			}
-			if c.Kind == kText || c.Kind == kJSON {
+			// (ل) 12-07: kDate هم — عمود تاريخ مخزون نص بالقديم يطلع أول 10 حروف مثل ما هي (ممكن «=cmd|…»)؛
+			// التاريخ الصحيح يبدي برقم فما يتأثر.
+			if c.Kind == kText || c.Kind == kJSON || c.Kind == kDate {
 				v = csvSafe(v)
 			}
 			rec[i] = v

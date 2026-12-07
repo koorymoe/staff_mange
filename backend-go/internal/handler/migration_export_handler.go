@@ -131,7 +131,10 @@ func (h *MigrationExportHandler) Manifest(w http.ResponseWriter, r *http.Request
 		return
 	}
 	longWrite(w)
+	started := time.Now()
 	m, err := h.exp.Preview(r.Context(), opt)
+	// (ل) 12-07 مراجعة الأمان: المعاينة بيها مجموع الرواتب (checks.salaries_total) — تنسجل بالتدقيق مثل الحزمة
+	h.audit(r, "manifest.json", map[string]any{"salaries": opt.Salaries}, started, err)
 	if err != nil {
 		errlog.Err(err)
 		WriteError(w, http.StatusInternalServerError, "تعذر حساب الأعداد")

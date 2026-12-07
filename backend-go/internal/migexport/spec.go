@@ -355,12 +355,14 @@ var specs = []fileSpec{
 			subscription_start:ts subscription_end:ts subscription_status notes invoice_file_old_id residence_card_number credentials_message delivered_at:ts activation_date:ts created_at:ts`),
 		// status: الأعلام تغلب الحالة (المستورد: DELIVERED←delivered، ACTIVATED←activated، CHECKED←checked، PENDING/APPROVED←new).
 		// CustomerGpsInfo (الجدول البسيط القديم) ← history بنفس الملف.
+		// (ل) 12-07 مراجعة الأمان: credentials_message = يوزر وباسورد منصة التتبع مال الزبون نص صريح —
+		// كلمات السر ما تنتقل (العقد ٠.٢)، فالعمود يبقى بالعنوان (العقد ثابت) وقيمته فاضية دايماً.
 		SQL: `SELECT id, ` + scope(`status::text <> 'REJECTED'`) + `, "customerId", "employeeId", COALESCE("adminId", "assignedTechnicianId"),
 				"purchaseType"::text, "subscriptionType"::text,
 				CASE WHEN status::text = 'REJECTED' THEN 'REJECTED' WHEN "isDelivered" THEN 'DELIVERED' WHEN "isActivated" THEN 'ACTIVATED'
 					WHEN "isChecked" THEN 'CHECKED' ELSE status::text END,
 				` + nz(`"gpsNumber"`) + `, "simCardId", "subscriptionStart", "subscriptionEnd", "subscriptionStatus"::text, ` + nz(`notes`) + `,
-				` + fileRef(`"invoicePhotoUrl"`, `'GpsDeviceRequest:' || id || ':invoice'`) + `, ` + nz(`"residenceCardNumber"`) + `, ` + nz(`"credentialsMessage"`) + `,
+				` + fileRef(`"invoicePhotoUrl"`, `'GpsDeviceRequest:' || id || ':invoice'`) + `, ` + nz(`"residenceCardNumber"`) + `, NULL,
 				"deliveredAt", "activationDate", "createdAt"
 				FROM "GpsDeviceRequest"
 			UNION ALL SELECT 'CustomerGpsInfo:' || id, 'history', "customerId", NULL, NULL, NULL, NULL, NULL, ` + nz(`"gpsNumber"`) + `, NULL,
