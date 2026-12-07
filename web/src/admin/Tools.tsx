@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDateTime } from '../ui/kit'
+import { AddButton, ApproveButton, CancelButton, EditButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { PRIORITY } from '../pages/MyTools'
@@ -33,12 +34,9 @@ export default function Tools() {
       <PageHead title="العُدد" sub="العدة القياسية تنطبق فوراً على كل اللي بالمنصب وعلى الجديد. الناقص بالجرد يصير نقص بأولوية." />
       <ErrorBox error={d.error ?? sh.error} />
       <h2>النواقص</h2>
-      <div className="row" role="tablist" style={{ marginBottom: 8 }}>
-        <button className={'btn sm' + (status === 'open' ? ' primary' : '')} onClick={() => setStatus('open')}>المفتوحة</button>
-        <button className={'btn sm' + (status === 'resolved' ? ' primary' : '')} onClick={() => setStatus('resolved')}>المحلولة</button>
-      </div>
-      {!sh.data ? <Loading /> : sh.data.length === 0 ? <div className="card empty">ماكو نواقص 👌</div> : (
-        <table className="table">
+      <Tabs label="النواقص" value={status} onChange={setStatus} items={[{ key: 'open', label: 'المفتوحة' }, { key: 'resolved', label: 'المحلولة' }]} />
+      {!sh.data ? <Loading /> : sh.data.length === 0 ? <Empty icon="👌" title="ماكو نواقص" reason={status === 'open' ? 'كل العُدد كاملة — الناقص بالجرد يطلع هنا.' : 'ما انحل نقص بعد.'} /> : (
+        <div className="table-wrap"><table className="table">
           <thead><tr><th>الموظف</th><th>الأداة</th><th>الناقص</th><th>الأولوية</th><th>من</th><th /></tr></thead>
           <tbody>{sh.data.map((s) => (
             <tr key={s.id}>
@@ -48,13 +46,13 @@ export default function Tools() {
                   <option value="">تلقائي ({PRIORITY[s.priority][0]})</option>{Object.entries(PRIORITY).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
                 </select>) : (s.resolution === 'found' ? 'لگاها بالجرد' : 'تم الحل')}</td>
               <td>{fmtDateTime(s.createdAt)}</td>
-              <td>{status === 'open' && <button className="btn sm" onClick={async () => {
+              <td>{status === 'open' && <ApproveButton sm onClick={async () => {
                 const note = await askInput('تم الحل — ' + s.tool, 'شنو صار؟', 0)
                 if (note !== null) run(post('/tools/shortages/' + s.id, { resolve: true, note }), 'انحل')
-              }}>تم الحل</button>}</td>
+              }}>✓ تم الحل</ApproveButton>}</td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
 
       <h2>العدة القياسية لكل نوع منصب</h2>
@@ -62,19 +60,19 @@ export default function Tools() {
         <div className="stack">{d.data.kits.map((k) => (
           <div key={k.kindCode} className="card spread">
             <div><b>{k.kind}</b> <span className="hint">{k.lines.length ? k.lines.map((l) => l.tool + (l.qty > 1 ? ' ×' + l.qty : '')).join('، ') : 'بلا عدة'}</span></div>
-            <button className="btn sm soft" onClick={() => setKit(k)}>✏️ تعديل</button>
+            <EditButton onClick={() => setKit(k)} />
           </div>
         ))}</div>
       )}
 
       <h2>الأدوات</h2>
-      <form className="card row" onSubmit={(e) => { e.preventDefault(); run(post('/tools/items', f), 'انضافت', () => setF({ code: '', nameAr: '' })) }}>
+      <form className="card row mb-4" style={{ alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); run(post('/tools/items', f), 'انضافت', () => setF({ code: '', nameAr: '' })) }}>
         <Field label="الرمز (ثابت)"><input className="input" dir="ltr" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
         <Field label="الاسم"><input className="input" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} /></Field>
-        <button className="btn primary" disabled={!f.code || f.nameAr.trim().length < 2}>+ أداة</button>
+        <AddButton type="submit" what="أداة" disabled={!f.code || f.nameAr.trim().length < 2} />
       </form>
-      {d.data && (
-        <table className="table">
+      {d.data && (d.data.tools.length === 0 ? <Empty icon="🔧" title="ماكو أدوات بعد" reason="ضيف أول أداة من النموذج فوگ." /> :
+        <div className="table-wrap"><table className="table">
           <thead><tr><th>الأداة</th><th>بالمخزن</th><th>بالعهدة</th><th /></tr></thead>
           <tbody>{d.data.tools.map((t) => (
             <tr key={t.id} className={t.active ? '' : 'inactive'}>
@@ -87,7 +85,7 @@ export default function Tools() {
               }}>{t.active ? '⏹ إيقاف' : '▶ إرجاع'}</button></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       {kit && d.data && <KitForm kit={kit} tools={d.data.tools.filter((t) => t.active)} onClose={() => setKit(null)}
         onSave={(lines) => run(put('/tools/kits/' + kit.kindCode, { lines }), 'انحفظت العدة', () => setKit(null))} />}
@@ -105,7 +103,7 @@ function KitForm({ kit, tools, onClose, onSave }: { kit: Kit; tools: Tool[]; onC
           <div key={t.id} className="row"><span style={{ minWidth: 160 }}>{t.nameAr}</span>
             <input className="input" style={{ width: 80 }} type="number" min={0} max={100} value={qty[t.id] ?? 0} onChange={(e) => setQty({ ...qty, [t.id]: Number(e.target.value) })} aria-label={'عدد ' + t.nameAr} /></div>
         ))}
-        <div className="actions"><button className="btn primary">حفظ</button></div>
+        <div className="actions"><SaveButton /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )

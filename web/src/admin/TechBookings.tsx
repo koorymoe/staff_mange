@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Loading, PageHead, fmtDateTime } from '../ui/kit'
+import { Empty, ErrorBox, Loading, PageHead, fmtDateTime } from '../ui/kit'
+import { DetailsButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -28,19 +29,19 @@ export default function TechBookings() {
     <>
       <PageHead title="حجوزات التقنيين" sub="المرحّلة إلكم من الحجوزات بعد ما اتصلوا بالزبون. اتصل وقرر: بالتلفون، زيارة، أو طاقم. الحجز اللي انطلب له طاقم ما يتسكّر بالتلفون." />
       <ErrorBox error={list.error} />
-      {!list.data ? <Loading /> : list.data.length === 0 ? <div className="card empty">ماكو حجوزات مرحّلة</div> : (
+      {!list.data ? <Loading /> : list.data.length === 0 ? <Empty icon="📞" title="ماكو حجوزات مرحّلة" reason="الحجوزات توصل هنا من يرحّلها موظف الحجوزات للتقنيين بعد الاتصال بالزبون." /> : (
         <div className="stack">{list.data.map((r) => (
           <div key={r.id} className="card stack">
             <div className="spread">
-              <button className="btn ghost" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id}><b>{r.code}</b> — {r.customer}</button>
-              <a href={'tel:' + r.phone} dir="ltr">📞 {r.phone}</a>
+              <span><b>{r.code}</b> — {r.customer}</span>
+              <span className="row"><a href={'tel:' + r.phone} dir="ltr">📞 {r.phone}</a><DetailsButton open={open === r.id} aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} /></span>
             </div>
             <div className="hint">سبب الترحيل: {r.reason} · {r.responsible} · {fmtDateTime(r.since)}</div>
             {open === r.id && <More id={r.id} />}
             <div className="row">
-              <button className="btn sm primary" onClick={() => decide(r, 'phone')}>انحلّت بالتلفون</button>
-              <button className="btn sm" onClick={() => decide(r, 'visit')}>زيارة / كشف</button>
-              <button className="btn sm" onClick={() => decide(r, 'crew')}>يحتاج طاقم</button>
+              <button className="btn sm primary" onClick={() => decide(r, 'phone')}>📞 انحلّت بالتلفون</button>
+              <button className="btn sm" onClick={() => decide(r, 'visit')}>🏠 زيارة / كشف</button>
+              <button className="btn sm" onClick={() => decide(r, 'crew')}>👷 يحتاج طاقم</button>
             </div>
           </div>
         ))}</div>

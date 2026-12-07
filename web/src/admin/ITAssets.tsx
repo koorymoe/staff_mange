@@ -179,7 +179,7 @@ export function MyDevices() {
         <div className="items">{d.data.list.map((a) => (
           <div key={a.id} className={'card mb-0 is-' + (a.openFault ? 'danger' : a.status === 'repair' ? 'warn' : 'ok')}>
             <div className="spread"><code>{a.code}</code><Badge tone={STATUS[a.status][1]}>{STATUS[a.status][0]}</Badge></div>
-            <h3 style={{ margin: '8px 0 2px' }}>{KIND[a.kind]?.split(' ')[0]} {a.name}</h3>
+            <h3 className="mt-2 mb-0">{KIND[a.kind]?.split(' ')[0]} {a.name}</h3>
             {(a.brand || a.model) && <div className="hint">{[a.brand, a.model].filter(Boolean).join(' ')}{a.serial && <span dir="ltr"> · {a.serial}</span>}</div>}
             {a.openFault && <div className="alert mt-2" style={{ display: 'block' }}>بلّغت عن عطل — تقنية المعلومات تتابعه</div>}
             {a.logs && a.logs.length > 0 && <ul className="list-rows mt-2">{a.logs.slice(0, 3).map((l) => <li key={l.id} className="hint">{LOG[l.kind] ?? l.kind} {l.note} · {fmtDate(l.at)}</li>)}</ul>}

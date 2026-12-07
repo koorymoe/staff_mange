@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDate, fmtDateTime } from '../ui/kit'
+import { AddButton, CancelButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -37,39 +38,39 @@ export function TrainingMatching() {
   const mand = d.data?.list.filter((n) => n.kind === 'booking_issue' && (n.status === 'open' || n.status === 'in_training')).length ?? 0
   return (
     <>
-      <PageHead title="🎯 الماتشينغ" sub="منو يحتاج تدريب وعلى شنو. الإلزامي يطلع لحاله من تقييم الليدر السيئ (المأكد) أو ملاحظة «ما يعرف» — 7 أيام وما ينلغي.">
-        <button className="btn primary" onClick={() => setAdding(true)}>+ اقتراح تدريب</button>
+      <PageHead title="الماتشينغ" sub="منو يحتاج تدريب وعلى شنو. الإلزامي يطلع لحاله من تقييم الليدر السيئ (المأكد) أو ملاحظة «ما يعرف» — 7 أيام وما ينلغي.">
+        <AddButton what="اقتراح تدريب" onClick={() => setAdding(true)} />
       </PageHead>
-      <div className="row" role="tablist">
-        <button role="tab" aria-selected={tab === 'open'} className={'btn' + (tab === 'open' ? ' primary' : '')} onClick={() => setTab('open')}>المفتوح{tab === 'open' && d.data ? ' (' + d.data.list.length + ')' : ''}</button>
-        <button role="tab" aria-selected={done} className={'btn' + (done ? ' primary' : '')} onClick={() => setTab('done')}>التقارير (90 يوم)</button>
-        <button role="tab" aria-selected={tab === 'skills'} className={'btn' + (tab === 'skills' ? ' primary' : '')} onClick={() => setTab('skills')}>🧩 المهارات</button>
-      </div>
+      <Tabs label="الماتشينغ" value={tab} onChange={setTab} items={[
+        { key: 'open', label: 'المفتوح', count: tab === 'open' && d.data ? d.data.list.length : null },
+        { key: 'done', label: 'التقارير (90 يوم)' },
+        { key: 'skills', label: '🧩 المهارات' },
+      ]} />
       {tab === 'skills' ? <SkillsTab /> : <>
-      {tab === 'open' && mand > 0 && <div className="alert warn" style={{ marginBottom: 10 }}>{mand} تدريب إلزامي مفتوح — يخلص بموعده وإلا يوصل للمالك.</div>}
+      {tab === 'open' && mand > 0 && <div className="alert warn mb-3">{mand} تدريب إلزامي مفتوح — يخلص بموعده وإلا يوصل للمالك.</div>}
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">{done ? 'ماكو تقارير بعد' : '✅ ماكو أحد يحتاج تدريب هسه'}</div> : (
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty icon={done ? '📋' : '✅'} title={done ? 'ماكو تقارير بعد' : 'ماكو أحد يحتاج تدريب هسه'} reason={done ? 'التقرير ينكتب من يخلص التدريب (📋 خلص — التقرير).' : 'الإلزامي يطلع لحاله من التقييم السيئ، والاقتراح من «+ إضافة اقتراح تدريب».'} /> : (
         <div className="items">{d.data.list.map((n) => (
-          <div key={n.id} className={'card is-' + (n.status === 'done' ? 'ok' : n.status === 'dismissed' ? 'muted' : n.overdue ? 'danger' : n.kind === 'booking_issue' ? 'warn' : 'info')} style={{ margin: 0 }}>
+          <div key={n.id} className={'card mt-0 is-' + (n.status === 'done' ? 'ok' : n.status === 'dismissed' ? 'muted' : n.overdue ? 'danger' : n.kind === 'booking_issue' ? 'warn' : 'info')}>
             <div className="spread">
               <span className={'badge ' + KIND[n.kind][1]}>{KIND[n.kind][0]}</span>
-              <span className="row" style={{ gap: 6 }}>{n.overdue && <span className="badge danger">⏰ فات الموعد</span>}<span className={'badge ' + STATUS[n.status][1]}>{STATUS[n.status][0]}</span></span>
+              <span className="row gap-2">{n.overdue && <Badge tone="danger">⏰ فات الموعد</Badge>}<span className={'badge ' + STATUS[n.status][1]}>{STATUS[n.status][0]}</span></span>
             </div>
-            <h3 style={{ margin: '8px 0 2px' }}>{n.name}</h3>
+            <h3 className="mt-2 mb-0">{n.name}</h3>
             <div>يتدرب على: <b>{n.topic}</b></div>
-            <dl className="facts" style={{ marginTop: 8 }}>
+            <dl className="facts mt-2">
               {n.reason && <><dt>ليش</dt><dd>{n.reason}</dd></>}
               {n.dueAt && n.status !== 'done' && <><dt>يخلص قبل</dt><dd>{fmtDate(n.dueAt)}</dd></>}
               {n.startedAt && <><dt>بدا</dt><dd>{fmtDateTime(n.startedAt)}</dd></>}
               {n.reportScore != null && <><dt>التقييم</dt><dd style={{ color: 'var(--warn)', letterSpacing: 2 }} aria-label={n.reportScore + ' من 5'}>{stars(n.reportScore)}</dd></>}
               {n.dismissNote && <><dt>سبب الإلغاء</dt><dd>{n.dismissNote}</dd></>}
             </dl>
-            {n.reportText && <div className="alert info" style={{ marginTop: 8, display: 'block' }}><b>تقرير {n.reportedBy}:</b> {n.reportText}</div>}
+            {n.reportText && <div className="alert info mt-2" style={{ display: 'block' }}><b>تقرير {n.reportedBy}:</b> {n.reportText}</div>}
             {n.accountId !== s.me.id && (n.status === 'open' || n.status === 'in_training') && (
               <div className="actions">
                 {n.status === 'open' && <button className="btn primary" onClick={() => run(post('/training/needs/' + n.id + '/start'), 'بدا التدريب — الموظف تبلّغ')}>🎓 بدء التدريب</button>}
                 {n.status === 'in_training' && <button className="btn primary" onClick={() => setReporting(n)}>📋 خلص — التقرير</button>}
-                {n.kind !== 'booking_issue' && <button className="btn sm danger-soft" onClick={() => dismiss(n)}>✕ إلغاء</button>}
+                {n.kind !== 'booking_issue' && <RejectButton sm onClick={() => dismiss(n)}>✕ إلغاء الاقتراح</RejectButton>}
               </div>
             )}
           </div>
@@ -93,13 +94,18 @@ function SkillsTab() {
   }
   return (
     <>
-      <div className="hint" style={{ marginBottom: 10 }}>المهارات من قائمة «مهارات الفنيين» بالإعدادات، والخدمة تحدد مهاراتها. اللي يشتغل على خدمة وما عنده مهاراتها يطلعله «نقص مهارة» لحاله.</div>
-      <select className="input" value={acc} onChange={(e) => setAcc(e.target.value)} aria-label="الموظف" style={{ marginBottom: 10 }}>
-        <option value="">— اختار موظف —</option>
-        {staff.data?.list.filter((o) => o.id !== s.me.id).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-      </select>
+      <div className="hint mb-3">المهارات من قائمة «مهارات الفنيين» بالإعدادات، والخدمة تحدد مهاراتها. اللي يشتغل على خدمة وما عنده مهاراتها يطلعله «نقص مهارة» لحاله.</div>
+      <div className="filters">
+        <Field label="الموظف">
+          <select className="input" value={acc} onChange={(e) => setAcc(e.target.value)}>
+            <option value="">— اختار موظف —</option>
+            {staff.data?.list.filter((o) => o.id !== s.me.id).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </select>
+        </Field>
+      </div>
       <ErrorBox error={staff.error ?? sk.error} />
-      {acc && (!sk.data ? <Loading /> : sk.data.list.length === 0 ? <div className="card empty">ماكو مهارات بالقائمة — ضيفها من الإعدادات («مهارات الفنيين»)</div> : (
+      {!acc && <Empty icon="👤" title="اختار موظف" reason="اختار موظف من فوگ وحدد «يكدر / ما يكدر» لكل مهارة." />}
+      {acc && (!sk.data ? <Loading /> : sk.data.list.length === 0 ? <Empty icon="🧩" title="ماكو مهارات بالقائمة" reason="ضيفها من «القوائم المرجعية» ← مهارات الفنيين." /> : (
         <ul className="list-rows">{sk.data.list.map((k) => (
           <li key={k.id} className="spread">
             <span><b>{k.name}</b>{k.setBy && <div className="hint">{k.setBy} · {fmtDate(k.setAt)}{k.note && ' · ' + k.note}</div>}</span>
@@ -132,7 +138,7 @@ function SuggestForm({ onClose, onDone }: { onClose: () => void; onDone: () => v
         </Field>
         <Field label="على شنو"><input className="input" maxLength={200} placeholder="مثلاً: برمجة كاميرات IP" value={f.topic} onChange={(e) => setF({ ...f, topic: e.target.value })} /></Field>
         <Field label="ليش يحتاجه"><textarea className="input" rows={2} maxLength={1500} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></Field>
-        <div className="actions"><button className="btn primary" disabled={!f.accountId || f.topic.trim().length < 2 || f.reason.trim().length < 3}>إضافة</button></div>
+        <div className="actions"><SaveButton disabled={!f.accountId || f.topic.trim().length < 2 || f.reason.trim().length < 3}>إضافة</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -155,7 +161,7 @@ function ReportForm({ n, onClose, onDone }: { n: Need; onClose: () => void; onDo
             {[1, 2, 3, 4, 5].map((k) => <button key={k} type="button" role="radio" aria-checked={score === k} className={score === k ? 'on' : ''} onClick={() => setScore(k)}>{k} ★</button>)}
           </div>
         </Field>
-        <div className="actions"><button className="btn primary" disabled={text.trim().length < 10 || score === 0}>حفظ التقرير</button></div>
+        <div className="actions"><SaveButton disabled={text.trim().length < 10 || score === 0}>حفظ التقرير</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -167,23 +173,23 @@ export function MyTraining() {
   const mine = sk.data?.list.filter((k) => k.canPerform !== null) ?? []
   return (
     <>
-      <PageHead title="🎓 تدريبي" sub="التدريبات المطلوبة منك وتقاريرها. وحدة التدريب تتواصل وياك لموعد التدريب." />
+      <PageHead title="تدريبي" sub="التدريبات المطلوبة منك وتقاريرها. وحدة التدريب تتواصل وياك لموعد التدريب." />
       <ErrorBox error={d.error} />
-      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو تدريبات عليك هسه 👍</div> : (
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty icon="👍" title="ماكو تدريبات عليك هسه" reason="التدريب المطلوب منك يطلع هنا، ووحدة التدريب تتواصل وياك لموعده." /> : (
         <div className="items">{d.data.list.map((n) => (
-          <div key={n.id} className={'card is-' + (n.status === 'done' ? 'ok' : n.overdue ? 'danger' : 'info')} style={{ margin: 0 }}>
-            <div className="spread"><h3 style={{ margin: 0 }}>{n.topic}</h3><span className={'badge ' + STATUS[n.status][1]}>{STATUS[n.status][0]}</span></div>
-            <dl className="facts" style={{ marginTop: 8 }}>
+          <div key={n.id} className={'card mt-0 is-' + (n.status === 'done' ? 'ok' : n.overdue ? 'danger' : 'info')}>
+            <div className="spread"><h3 className="mt-0 mb-0">{n.topic}</h3><span className={'badge ' + STATUS[n.status][1]}>{STATUS[n.status][0]}</span></div>
+            <dl className="facts mt-2">
               {n.dueAt && n.status !== 'done' && <><dt>يخلص قبل</dt><dd>{fmtDate(n.dueAt)}</dd></>}
               {n.doneAt && <><dt>خلص</dt><dd>{fmtDate(n.doneAt)}</dd></>}
               {n.reportScore != null && <><dt>تقييمك</dt><dd style={{ color: 'var(--warn)', letterSpacing: 2 }} aria-label={n.reportScore + ' من 5'}>{stars(n.reportScore)}</dd></>}
             </dl>
-            {n.reportText && <div className="alert info" style={{ marginTop: 8, display: 'block' }}><b>تقرير المدرّب:</b> {n.reportText}</div>}
+            {n.reportText && <div className="alert info mt-2" style={{ display: 'block' }}><b>تقرير المدرّب:</b> {n.reportText}</div>}
           </div>
         ))}</div>
       )}
       {mine.length > 0 && <>
-        <h2 style={{ margin: '20px 0 10px' }}>مهاراتي</h2>
+        <h2 className="mt-6">مهاراتي</h2>
         <ul className="list-rows">{mine.map((k) => <li key={k.id} className="spread"><span>{k.name}</span><span className={'badge ' + (k.canPerform ? 'ok' : 'warn')}>{k.canPerform ? '✓ أكدر' : 'أحتاج تدريب'}</span></li>)}</ul>
       </>}
     </>

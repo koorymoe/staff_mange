@@ -3,7 +3,8 @@ import { api, post, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import type { Account, Assignment, Kind, Position, Unit, Version } from '../lib/types'
-import { ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, today } from '../ui/kit'
+import { CancelButton, DeleteButton, EditButton, SaveButton } from '../ui/buttons'
 import { askConfirm, askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { STATUS_LABEL } from './orgUtil'
@@ -77,17 +78,12 @@ export default function Structure() {
       toast(errMsg(e), true)
     }
   }
-  const discard = async (v: Version) => {
-    const reason = await askInput('طرح «' + v.name + '»', 'السبب (المسودة ما تنحذف — تبقى بالسجل وما تتفعل)')
+  const discard = async (v: Version, reason?: string) => {
     if (!reason) return
-    try {
-      await post('/org/versions/' + v.id + '/discard', { reason })
-      toast('انطرحت المسودة')
-      setPicked('')
-      reload()
-    } catch (e) {
-      toast(errMsg(e), true)
-    }
+    await post('/org/versions/' + v.id + '/discard', { reason })
+    toast('انطرحت المسودة')
+    setPicked('')
+    reload()
   }
   const activate = async (v: Version) => {
     if (!(await askConfirm('تفعيل «' + v.name + '» اليوم؟ الهيكل الحالي يتأرشف، وكل موظف ينتقل لمنصبه بالهيكل الجديد. المنصب اللي انشال (أو انوقف بالمسودة): تعيينه ينتهي. واللي انضاف للحالي بعد النسخ ينضاف للمسودة وياه.', { ok: 'فعّل' }))) return
@@ -112,21 +108,21 @@ export default function Structure() {
     <>
       <PageHead title="الهيكل والمناصب" sub="الوحدات، والمناصب بكل وحدة، ومنو ماسكها اليوم. الصلاحية تنعطى للمنصب — مو للشخص.">
         {versions.data.length > 0 && (
-          <select className="input" style={{ width: 240 }} value={current} onChange={(e) => setPicked(e.target.value)}>
+          <select className="input" style={{ width: 240 }} value={current} onChange={(e) => setPicked(e.target.value)} aria-label="نسخة الهيكل">
             {versions.data.map((x) => <option key={x.id} value={x.id}>{x.name} — {STATUS_LABEL[x.status]}</option>)}
           </select>
         )}
         {manage && !draft && <button className="btn primary" onClick={blueprint}>📐 مسودة من الهيكل الجديد</button>}
         {manage && !draft && <button className="btn" onClick={() => newVersion(!!active)}>{active ? '📝 نسخة من الحالي للتعديل' : '+ هيكل فاضي'}</button>}
-        {manage && v?.status === 'draft' && <button className="btn del" onClick={() => discard(v)}>🗑️ طرح المسودة</button>}
+        {manage && v?.status === 'draft' && <DeleteButton label="🗑️ طرح المسودة" ok="طرح" confirm={'طرح «' + v.name + '»'} reason="السبب (المسودة ما تنحذف — تبقى بالسجل وما تتفعل)" onConfirm={(r) => discard(v, r)} />}
         {s.can('org.activate_version') && v?.status === 'draft' && (
           <button className="btn primary" onClick={() => activate(v)} disabled={activatedToday} title={activatedToday ? 'الهيكل الحالي انفعّل اليوم — التفعيل الجاي من باچر' : undefined}>✅ تفعيل المسودة</button>
         )}
       </PageHead>
-      {versions.data.length === 0 && <div className="card empty">ماكو هيكل بعد{manage ? ' — اضغط «📐 مسودة من الهيكل الجديد»' : ''}</div>}
-      {v?.status === 'draft' && <div className="alert info" style={{ marginBottom: 12 }}>📝 هذي مسودة — تگدر تنقل وتضيف وتوقف براحتك. ما تأثر على أحد لحد التفعيل.{activatedToday && ' الهيكل الحالي انفعّل اليوم — التفعيل من باچر.'}</div>}
-      {v?.status === 'active' && draft && manage && <div className="alert warn" style={{ marginBottom: 12 }}>أكو مسودة مفتوحة («{draft.name}»). اللي تضيفه هنا (وحدة أو منصب) ينضاف للمسودة وقت التفعيل ويبقى تعيينه — إلا إذا وحدته موقوفة بالمسودة. تغيير الاسم والرتبة هنا ما يوصل للمسودة.</div>}
-      {(v?.status === 'archived' || v?.status === 'discarded') && <div className="alert info" style={{ marginBottom: 12 }}>🗄️ نسخة {STATUS_LABEL[v.status]} — للقراءة بس.</div>}
+      {versions.data.length === 0 && <Empty icon="🏛️" title="ماكو هيكل بعد" reason={manage ? 'اضغط «📐 مسودة من الهيكل الجديد» من فوگ، وراجعها قبل التفعيل.' : 'الهيكل ينبني من صاحب صلاحية إدارة الهيكل.'} />}
+      {v?.status === 'draft' && <div className="alert info mb-3">📝 هذي مسودة — تگدر تنقل وتضيف وتوقف براحتك. ما تأثر على أحد لحد التفعيل.{activatedToday && ' الهيكل الحالي انفعّل اليوم — التفعيل من باچر.'}</div>}
+      {v?.status === 'active' && draft && manage && <div className="alert warn mb-3">أكو مسودة مفتوحة («{draft.name}»). اللي تضيفه هنا (وحدة أو منصب) ينضاف للمسودة وقت التفعيل ويبقى تعيينه — إلا إذا وحدته موقوفة بالمسودة. تغيير الاسم والرتبة هنا ما يوصل للمسودة.</div>}
+      {(v?.status === 'archived' || v?.status === 'discarded') && <div className="alert info mb-3">🗄️ نسخة {STATUS_LABEL[v.status]} — للقراءة بس.</div>}
       <ErrorBox error={tree.error} />
       {ctx && tree.data && <UnitCard u={tree.data.root} ctx={ctx} />}
       {modal?.kind === 'unit' && ctx && <NewUnit parent={modal.parent} onClose={() => setModal(null)} onDone={reload} />}
@@ -142,29 +138,26 @@ function UnitCard({ u, ctx }: { u: Unit; ctx: Ctx }) {
     const name = await askInput('اسم جديد لـ' + u.nameAr, 'الاسم', 2)
     if (name) run(put('/org/units/' + u.id, { nameAr: name }), 'تغيّر الاسم', ctx.reload)
   }
-  const deactivate = async () => {
-    const reason = await askInput('إيقاف ' + u.nameAr, 'السبب (الوحدة ما تنحذف)')
-    if (reason) run(post('/org/units/' + u.id + '/active', { active: false, reason }), 'انوقفت الوحدة', ctx.reload)
-  }
+  const deactivate = (reason?: string) => reason ? run(post('/org/units/' + u.id + '/active', { active: false, reason }), 'انوقفت الوحدة', ctx.reload) : undefined
   return (
     <div className={'unit' + (u.active ? '' : ' inactive')}>
       <div className="unit-head">
         <div className="row">
-          <span className="badge">{u.typeName}</span>
+          <Badge>{u.typeName}</Badge>
           <strong>{u.nameAr}</strong>
-          {!u.active && <span className="badge danger">موقوفة</span>}
+          {!u.active && <Badge tone="danger">موقوفة</Badge>}
         </div>
         {ctx.manage && u.active && (
           <div className="row">
-            <button className="btn sm" onClick={() => ctx.open({ kind: 'unit', parent: u })}>+ وحدة</button>
-            <button className="btn sm" onClick={() => ctx.open({ kind: 'position', unit: u })}>+ منصب</button>
-            <button className="btn sm soft" onClick={rename}>✏️ تعديل</button>
-            {u.parentId && <button className="btn sm ghost" onClick={deactivate} title="إيقاف">⏸️</button>}
+            <button className="btn soft sm" onClick={() => ctx.open({ kind: 'unit', parent: u })}>+ إضافة وحدة</button>
+            <button className="btn soft sm" onClick={() => ctx.open({ kind: 'position', unit: u })}>+ إضافة منصب</button>
+            <EditButton onClick={rename} />
+            {u.parentId && <DeleteButton label="⏹ إيقاف" ok="إيقاف" confirm={'إيقاف ' + u.nameAr} reason="السبب (الوحدة ما تنحذف)" onConfirm={deactivate} />}
           </div>
         )}
       </div>
       <div className="unit-body">
-        {u.positions.length === 0 && <span className="hint">ماكو مناصب</span>}
+        {u.positions.length === 0 && <span className="hint">ماكو مناصب بهالوحدة{ctx.manage && u.active ? ' — «+ إضافة منصب» من فوگ' : ''}</span>}
         {u.positions.map((p) => <PositionRow key={p.id} p={p} ctx={ctx} />)}
         {u.children.length > 0 && <div className="children">{u.children.map((c) => <UnitCard key={c.id} u={c} ctx={ctx} />)}</div>}
       </div>
@@ -173,10 +166,7 @@ function UnitCard({ u, ctx }: { u: Unit; ctx: Ctx }) {
 }
 
 function PositionRow({ p, ctx }: { p: Position; ctx: Ctx }) {
-  const deactivate = async () => {
-    const reason = await askInput('إيقاف منصب ' + p.nameAr, 'السبب')
-    if (reason) run(post('/org/positions/' + p.id + '/active', { active: false, reason }), 'انوقف المنصب', ctx.reload)
-  }
+  const deactivate = (reason?: string) => reason ? run(post('/org/positions/' + p.id + '/active', { active: false, reason }), 'انوقف المنصب', ctx.reload) : undefined
   const endOrCancel = async (assignmentId: string, name: string) => {
     const cancel = await askConfirm(`${name}: «إنهاء» = ترك المنصب اليوم. «إلغاء» = التعيين انسجل بالغلط (يبقى بالسجل).`, { ok: 'إنهاء اليوم' })
     if (cancel) return run(post('/org/assignments/' + assignmentId + '/end', { endDate: today() }), 'انتهى التعيين', ctx.reload)
@@ -192,20 +182,22 @@ function PositionRow({ p, ctx }: { p: Position; ctx: Ctx }) {
         <span>{p.isLeadership ? '⭐' : '•'}</span>
         <strong>{p.nameAr}</strong>
         <span className="hint">{p.kindName} · رتبة {p.authorityRank}{p.allowsMultiple ? ' · أكثر من شخص' : ''}</span>
-        {!p.active && <span className="badge danger">موقوف</span>}
+        {!p.active && <Badge tone="danger">موقوف</Badge>}
       </div>
       <div className="row">
         {p.holders.map((h) => (
-          <span key={h.assignmentId} className={'badge ' + (h.inactive ? 'danger' : h.type === 'acting' ? 'warn' : 'ok')} title={h.inactive ? 'حسابه موقوف — ما يملك صلاحيات المنصب، بس الكرسي محجوز إله لحد ما تنهي تعيينه' : undefined}>
-            {h.displayName}{h.type === 'acting' ? ' (وكالة)' : ''}{h.inactive ? ' (موقوف)' : ''}
-            {ctx.assign && <button className="btn ghost sm" style={{ padding: '0 4px' }} onClick={() => endOrCancel(h.assignmentId, h.displayName)} aria-label="إنهاء">✕</button>}
+          <span key={h.assignmentId} className="row gap-1">
+            <Badge tone={h.inactive ? 'danger' : h.type === 'acting' ? 'warn' : 'ok'} title={h.inactive ? 'حسابه موقوف — ما يملك صلاحيات المنصب، بس الكرسي محجوز إله لحد ما تنهي تعيينه' : undefined}>
+              {h.displayName}{h.type === 'acting' ? ' (وكالة)' : ''}{h.inactive ? ' (موقوف)' : ''}
+            </Badge>
+            {ctx.assign && <button className="btn del" onClick={() => endOrCancel(h.assignmentId, h.displayName)} aria-label={'إنهاء تعيين ' + h.displayName}>⏹ إنهاء</button>}
           </span>
         ))}
-        {ctx.version.status === 'active' && p.holders.length === 0 && p.active && <span className="badge">شاغر</span>}
-        {ctx.version.status === 'active' && p.holders.length > 0 && live.length === 0 && p.active && <span className="badge warn" title="الماسك حسابه موقوف — أنهِ تعيينه (✕) حتى تعيّن غيره، أو عيّن وكيل">بلا ماسك فعّال</span>}
-        {ctx.assign && p.active && <button className="btn sm" onClick={() => ctx.open({ kind: 'assign', position: p })}>{canHoldMore ? '+ تعيين' : '+ وكالة'}</button>}
-        {ctx.history && <button className="btn sm ghost" onClick={() => ctx.open({ kind: 'history', position: p })} title="تاريخ المنصب">🕘</button>}
-        {ctx.manage && p.active && <button className="btn sm ghost" onClick={deactivate} title="إيقاف">⏸️</button>}
+        {ctx.version.status === 'active' && p.holders.length === 0 && p.active && <Badge>شاغر</Badge>}
+        {ctx.version.status === 'active' && p.holders.length > 0 && live.length === 0 && p.active && <Badge tone="warn" title="الماسك حسابه موقوف — أنهِ تعيينه (⏹ إنهاء) حتى تعيّن غيره، أو عيّن وكيل">بلا ماسك فعّال</Badge>}
+        {ctx.assign && p.active && <button className="btn soft sm" onClick={() => ctx.open({ kind: 'assign', position: p })}>{canHoldMore ? '+ تعيين' : '+ وكالة'}</button>}
+        {ctx.history && <button className="btn soft sm" onClick={() => ctx.open({ kind: 'history', position: p })} title="تاريخ المنصب">🕘 التاريخ</button>}
+        {ctx.manage && p.active && <DeleteButton label="⏹ إيقاف" ok="إيقاف" confirm={'إيقاف منصب ' + p.nameAr} reason="السبب" onConfirm={deactivate} />}
       </div>
     </div>
   )
@@ -236,7 +228,7 @@ function NewUnit({ parent, onClose, onDone }: { parent: Unit; onClose: () => voi
         <Field label="الاسم"><input className="input" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} autoFocus /></Field>
         <Field label="الرمز" hint="إنكليزي صغير، فريد (مثلاً: maintenance)"><input className="input" dir="ltr" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">إضافة</button></div>
+        <div className="actions"><SaveButton>إضافة</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -280,7 +272,7 @@ function NewPosition({ unit, onClose, onDone }: { unit: Unit; onClose: () => voi
         </div>
         <label className="check"><input type="checkbox" checked={f.allowsMultiple} onChange={(e) => setF({ ...f, allowsMultiple: e.target.checked })} /> يمسكه أكثر من شخص (مثل الفنيين)</label>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary">إضافة</button></div>
+        <div className="actions"><SaveButton>إضافة</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -326,7 +318,7 @@ function AssignModal({ position, onClose, onDone }: { position: Position; onClos
           <Field label="إلى (اختياري للأصلي)"><input className="input" type="date" value={f.endDate} onChange={(e) => setF({ ...f, endDate: e.target.value })} /></Field>
         </div>
         <ErrorBox error={err} />
-        <div className="actions"><button className="btn primary" disabled={!f.accountId}>تعيين</button></div>
+        <div className="actions"><SaveButton disabled={!f.accountId}>تعيين</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -337,7 +329,7 @@ function HistoryModal({ position, onClose }: { position: Position; onClose: () =
   return (
     <Modal title={'تاريخ ' + position.nameAr} onClose={onClose}>
       <ErrorBox error={error} />
-      {!data ? !error && <Loading /> : data.length === 0 ? <div className="empty">ماحد مسكه بعد</div> : (
+      {!data ? !error && <Loading /> : data.length === 0 ? <Empty bare icon="🕘" title="ماحد مسكه بعد" reason="المنصب ما انعيّن بيه أحد من انفتح." /> : (
         <div className="stack">
           {data.map((a) => (
             <div key={a.id} className={'position' + (a.active ? '' : ' inactive')}>

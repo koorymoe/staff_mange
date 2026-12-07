@@ -41,7 +41,7 @@ export default function Media() {
         <div className="items">{list.map((b) => (
           <div key={b.id} className={'card mb-0 is-' + (b.status === 'published' ? 'ok' : b.status === 'cancelled' ? 'muted' : b.status === 'new' ? 'warn' : 'info')}>
             <div className="spread"><code>{b.projectCode}</code><span className={'badge ' + MEDIA_STATUS[b.status][1]}>{MEDIA_STATUS[b.status][0]}</span></div>
-            <h3 style={{ margin: '8px 0 2px' }}>{b.project}</h3>
+            <h3 className="mt-2 mb-0">{b.project}</h3>
             <div className="hint">{b.customer}</div>
             <dl className="facts mt-2">
               <dt>المهندس</dt><dd>{b.engineer}{b.engineerPhone && <> · <a href={'tel:' + b.engineerPhone} dir="ltr">{b.engineerPhone}</a></>}</dd>

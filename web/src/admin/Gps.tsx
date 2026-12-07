@@ -85,7 +85,7 @@ function DeviceForm({ onClose, onDone }: { onClose: () => void; onDone: () => vo
         {cust ? <div className="row"><b>{cust.label}</b><button type="button" className="btn soft sm" onClick={() => setCust(null)}>تغيير</button></div> : (
           <Field label="الزبون" hint="ابحث بالاسم أو الكود أو الهاتف">
             <input className="input" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
-            {q.trim().length >= 3 && found.map((o) => <button key={o.id} type="button" className="btn ghost sm" onClick={() => setCust(o)}>{o.label}</button>)}
+            {q.trim().length >= 3 && found.map((o) => <button key={o.id} type="button" className="btn soft sm" onClick={() => setCust(o)}>{o.label}</button>)}
           </Field>
         )}
         <div className="grid2">
@@ -130,7 +130,7 @@ function OnDeviceForm({ kind, onClose, onDone }: { kind: 'renewal' | 'maintenanc
         {dev ? <div className="row"><b>{dev.code} — {dev.customer}</b> <span className="hint">ينتهي {fmtDate(dev.subEnd)}</span><button type="button" className="btn soft sm" onClick={() => setDev(null)}>تغيير</button></div> : (
           <Field label="الجهاز" hint="هاتف الزبون بالضبط (07xxxxxxxxx)">
             <input className="input" dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
-            {found.map((o) => <button key={o.id} type="button" className="btn ghost sm" onClick={() => setDev(o)}>{o.code} — {o.customer} ({o.planAr})</button>)}
+            {found.map((o) => <button key={o.id} type="button" className="btn soft sm" onClick={() => setDev(o)}>{o.code} — {o.customer} ({o.planAr})</button>)}
           </Field>
         )}
         {kind === 'renewal' && <Field label="الاشتراك"><select className="input" value={plan} onChange={(e) => setPlan(e.target.value)}>{PLANS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>}

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { AddButton, CancelButton, EditButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -39,11 +40,11 @@ function SupplierList({ kind, title }: { kind: string; title: string }) {
   return (
     <>
       <PageHead title={title} sub="المورد الجديد ما ينشرى منه لحد ما ينوافق عليه. التقييم ينسجل ويا كل «تم». ماكو حذف — إيقاف بسبب.">
-        <button className="btn primary" onClick={() => setEdit('new')}>+ مورد</button>
+        <AddButton what="مورد" onClick={() => setEdit('new')} />
       </PageHead>
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو موردين</div> : (
-        <table className="table">
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty icon="🏪" title="ماكو موردين" reason="«+ إضافة مورد» يسجّل مورد — وينتظر الموافقة قبل ما ينشرى منه." /> : (
+        <div className="table-wrap"><table className="table">
           <thead><tr><th>المورد</th><th>الحالة</th><th>التقييم</th><th>آخر شراء</th><th>آخر تواصل</th><th /></tr></thead>
           <tbody>{d.data.list.map((x) => (
             <tr key={x.id} className={x.status === 'active' ? '' : 'inactive'}>
@@ -52,8 +53,8 @@ function SupplierList({ kind, title }: { kind: string; title: string }) {
               <td>{x.rating != null ? '★ ' + x.rating + ' (' + x.ratings + ')' : '—'}</td>
               <td title={fmtDate(x.lastPurchase)}>{ago(x.lastPurchase)}</td><td title={fmtDate(x.lastContact)}>{ago(x.lastContact)}</td>
               <td><div className="row">
-                <button className="btn sm ghost" onClick={() => setContacts(x)}>التواصل</button>
-                <button className="btn sm soft" onClick={() => setEdit(x)}>✏️ تعديل</button>
+                <button className="btn soft sm" onClick={() => setContacts(x)}>📞 التواصل</button>
+                <EditButton onClick={() => setEdit(x)} />
                 {(x.status === 'active' || x.status === 'stopped') && <button className={x.status === 'active' ? 'btn del' : 'btn sm soft'} onClick={async () => {
                   if (x.status === 'stopped') return run(post(base + '/' + x.id + '/active', { active: true }), 'رجع')
                   const reason = await askInput('إيقاف «' + x.nameAr + '»', 'السبب')
@@ -62,7 +63,7 @@ function SupplierList({ kind, title }: { kind: string; title: string }) {
               </div></td>
             </tr>
           ))}</tbody>
-        </table>
+        </table></div>
       )}
       {edit && <SupplierForm s={edit === 'new' ? null : edit} onClose={() => setEdit(null)}
         onSave={(b) => run(edit === 'new' ? post(base, b) : put(base + '/' + edit.id, b), edit === 'new' ? 'انضاف — ينتظر الموافقة' : 'انحفظ', () => setEdit(null))} />}
@@ -83,7 +84,7 @@ function SupplierForm({ s, onClose, onSave }: { s: Supplier | null; onClose: () 
           <Field label="العنوان"><input className="input" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></Field>
         </div>
         <Field label="ملاحظات"><textarea className="input" rows={3} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
-        <div className="actions"><button className="btn primary" disabled={f.nameAr.trim().length < 2}>حفظ</button></div>
+        <div className="actions"><SaveButton disabled={f.nameAr.trim().length < 2} /><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
@@ -94,7 +95,7 @@ function Contacts({ base, s, onClose }: { base: string; s: Supplier; onClose: ()
   const [note, setNote] = useState('')
   return (
     <Modal title={'التواصل ويا ' + s.nameAr} onClose={onClose}>
-      <form className="row" onSubmit={async (e) => {
+      <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={async (e) => {
         e.preventDefault()
         try {
           await post(base + '/' + s.id + '/contacts', { note })
@@ -104,11 +105,11 @@ function Contacts({ base, s, onClose }: { base: string; s: Supplier; onClose: ()
           toast(errMsg(err), true)
         }
       }}>
-        <input className="input" placeholder="شنو صار بالتواصل؟" value={note} onChange={(e) => setNote(e.target.value)} aria-label="ملاحظة التواصل" />
-        <button className="btn primary" disabled={note.trim().length < 2}>سجّل</button>
+        <Field label="شنو صار بالتواصل؟"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+        <SaveButton disabled={note.trim().length < 2}>سجّل</SaveButton>
       </form>
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="hint">ماكو تواصل مسجل</div> : (
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty bare icon="📞" title="ماكو تواصل مسجل" reason="سجّل كل اتصال أو زيارة ويا المورد من فوگ." /> : (
         <ul className="stack">{d.data.list.map((c, i) => <li key={i}>{c.note} <span className="hint">— {c.by}، {fmtDateTime(c.at)}</span></li>)}</ul>
       )}
     </Modal>
