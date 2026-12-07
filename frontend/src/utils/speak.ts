@@ -100,23 +100,39 @@ async function fetchAudio(text: string): Promise<Blob | null> {
   }
 }
 
+// (مراجعة 12-07) وعد ما يعلّگ: آيفون ممكن ما يرد على resume() برّا الضغطة، وكروم أحياناً ما يطلّع onend
+function within<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const t = window.setTimeout(() => resolve(fallback), ms)
+    p.then((v) => { window.clearTimeout(t); resolve(v) }, (e) => { window.clearTimeout(t); reject(e) })
+  })
+}
+
+// decodeAudioData بالشكلين: Safari القديم (webkit) يقبل callback بس
+function decode(ctx: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
+  return new Promise((resolve, reject) => {
+    const p = ctx.decodeAudioData(data, resolve, reject) as Promise<AudioBuffer> | undefined
+    if (p && typeof p.then === 'function') p.then(resolve, reject)
+  })
+}
+
 function playBlob(blob: Blob, me: number): Promise<void> {
   return (async () => {
     try {
       const ctx = sharedAudioCtx()
-      if (ctx.state === 'suspended') await ctx.resume().catch(() => {})
+      if (ctx.state === 'suspended') await within(ctx.resume().catch(() => {}), 800, undefined)
       if (ctx.state === 'running') {
         // decodeAudioData يقرا mp3 (ElevenLabs) وwav (Gemini)
-        const buf = await ctx.decodeAudioData(await blob.arrayBuffer())
+        const buf = await decode(ctx, await blob.arrayBuffer())
         if (me !== run) return
-        await new Promise<void>((resolve) => {
+        await within(new Promise<void>((resolve) => {
           const node = ctx.createBufferSource()
           node.buffer = buf
           node.connect(ctx.destination)
           node.onended = () => { if (source === node) source = null; resolve() }
           source = node
           node.start(0)
-        })
+        }), buf.duration * 1000 + 3000, undefined)
         return
       }
     } catch { /* نجرب <audio> */ }
@@ -138,28 +154,49 @@ function playBlob(blob: Blob, me: number): Promise<void> {
   })()
 }
 
-function arabicVoice(): SpeechSynthesisVoice | null {
-  const voices = window.speechSynthesis.getVoices()
+// الأصوات بكروم توصل بعد شوية — ننتظرها مرة وحدة
+function voicesReady(): Promise<SpeechSynthesisVoice[]> {
+  const now = window.speechSynthesis.getVoices()
+  if (now.length) return Promise.resolve(now)
+  return within(new Promise((resolve) => {
+    window.speechSynthesis.addEventListener('voiceschanged', () => resolve(window.speechSynthesis.getVoices()), { once: true })
+  }), 1200, [])
+}
+
+function arabicVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  const lang = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase()
   return (
-    voices.find((v) => v.lang === 'ar-IQ') ||
-    voices.find((v) => v.lang === 'ar-SA') ||
-    voices.find((v) => v.lang.toLowerCase().startsWith('ar')) ||
+    voices.find((v) => lang(v) === 'ar-iq') ||
+    voices.find((v) => lang(v) === 'ar-sa') ||
+    voices.find((v) => lang(v).startsWith('ar')) ||
     null
   )
 }
 
-function browserSpeak(text: string, me: number): Promise<void> {
+function sayOnce(text: string, voice: SpeechSynthesisVoice | null, me: number): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (!('speechSynthesis' in window) || me !== run) return reject(new Error('no-speech'))
+    if (me !== run) return resolve()
     const u = new SpeechSynthesisUtterance(text)
-    const v = arabicVoice()
-    if (v) u.voice = v
-    u.lang = v?.lang || 'ar-SA'
+    if (voice) u.voice = voice
+    u.lang = voice?.lang || 'ar-SA'
     u.rate = 1
     u.onend = () => resolve()
     u.onerror = (e) => (e.error === 'interrupted' || e.error === 'canceled' ? resolve() : reject(new Error('speech')))
     window.speechSynthesis.speak(u)
   })
+}
+
+async function browserSpeak(text: string, me: number): Promise<void> {
+  if (!('speechSynthesis' in window) || me !== run) throw new Error('no-speech')
+  const voices = await voicesReady()
+  const voice = arabicVoice(voices)
+  // أصوات معروفة بس ولا وحدة عربية = يقرا العربي غلط أو يسكت — أحسن نگول
+  if (voices.length && !voice) throw new Error('no-arabic-voice')
+  // كروم يقطع الجملة الطويلة (~١٥ ثانية) — قطع أقصر للمتصفح
+  for (const part of splitSpeech(text, 180)) {
+    if (me !== run) return
+    await within(sayOnce(part, voice, me), [...part].length * 250 + 5000, undefined)
+  }
 }
 
 const NOTHING = 'ما گدرت أشغّل صوت كمال على هالجهاز — الرد مكتوب فوگ'
