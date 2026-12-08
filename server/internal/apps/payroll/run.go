@@ -590,7 +590,7 @@ type MySlip struct {
 }
 
 type Mine struct {
-	Salary   int64     `json:"salary"`
+	Salary   *int64    `json:"salary"` // null = ما مسجل إله راتب هالشهر (مو صفر مزيف)
 	Next     *Salary   `json:"next"`
 	Slips    []MySlip  `json:"slips"`
 	Advances []Advance `json:"advances"`
@@ -600,9 +600,12 @@ type Mine struct {
 func (s *Service) Mine(ctx context.Context, by core.Actor) (Mine, error) {
 	out := Mine{Slips: []MySlip{}, Max: MaxInstallments}
 	m := s.thisMonth()
-	var err error
-	if out.Salary, err = salaryAt(ctx, s.DB, by.ID, m); err != nil {
+	cur, err := salaryAt(ctx, s.DB, by.ID, m)
+	if err != nil {
 		return out, err
+	}
+	if cur > 0 { // payroll_salaries.amount > 0 دايماً، فالصفر = ماكو سجل
+		out.Salary = &cur
 	}
 	var n Salary
 	var from time.Time

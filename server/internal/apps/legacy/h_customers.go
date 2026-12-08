@@ -36,17 +36,24 @@ type custIn struct {
 
 func readCustomer(c *x) (custIn, error) {
 	var in custIn
+	// قبول professional: أغلاط الصف كلها مرة وحدة (الهاتف والاسم) — مو الأول بس فيصلّح ويرفع ويلگى الثاني
+	var errs []error
 	p, ok := normPhone(c.v("phone"))
 	if !ok {
-		return in, rerr("E_PHONE", "phone", "رقم الهاتف %s مو عراقي صحيح (لازم 07 + 9 أرقام)", c.v("phone"))
+		errs = append(errs, rerr("E_PHONE", "phone", "رقم الهاتف %s مو عراقي صحيح (لازم 07 + 9 أرقام)", c.v("phone")))
 	}
 	in.phone = p
 	in.name = httpx.CleanName(c.v("name"))
 	if runeLen(in.name) < 2 || runeLen(in.name) > 160 {
-		return in, rerr("E_TYPE", "name", "اسم الزبون لازم 2–160 حرف")
+		errs = append(errs, rerr("E_TYPE", "name", "اسم الزبون لازم 2–160 حرف"))
+	} else {
+		var err error
+		if in.kind, in.contact, err = customerKind(c, in.name, "name"); err != nil {
+			errs = append(errs, err)
+		}
 	}
-	var err error
-	if in.kind, in.contact, err = customerKind(c, in.name, "name"); err != nil {
+	err := joinRowErrs(errs)
+	if err != nil {
 		return in, err
 	}
 	if v := c.v("phone2"); v != "" {

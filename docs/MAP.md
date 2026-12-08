@@ -300,10 +300,10 @@
 |---|---|---|---|
 | مصاريفي | `/me/expenses` | `finance.my_expenses` | `web/src/admin/FinanceB.tsx` |
 | صندوقي الدوّار | `/me/petty` | `finance.my_petty` | `web/src/admin/FinanceB.tsx` |
-| التدقيق اليومي | `/admin/finance-audit` | `finance.audit` | `` |
-| الآجل | `/admin/credits` | `finance.audit` | `` |
-| بلاغات التدقيق | `/admin/finance-monitor` | `finance.monitor` | `` |
-| الإيراد | `/admin/revenue` | `finance.revenue` | `` |
+| التدقيق اليومي | `/admin/finance-audit` | `finance.audit` | `web/src/admin/Finance.tsx` |
+| الآجل | `/admin/credits` | `finance.audit` | `web/src/admin/Finance.tsx` |
+| بلاغات التدقيق | `/admin/finance-monitor` | `finance.monitor` | `web/src/admin/Finance.tsx` |
+| الإيراد | `/admin/revenue` | `finance.revenue` | `web/src/admin/Finance.tsx` |
 | تدقيق المصاريف | `/admin/expenses` | `finance.audit` | `web/src/admin/FinanceB.tsx` |
 | الصناديق الدوّارة | `/admin/petty` | `finance.petty` | `web/src/admin/FinanceB.tsx` |
 | سندات الصرف | `/admin/vouchers` | `finance.vouchers` | `web/src/admin/FinanceB.tsx` |
@@ -323,9 +323,9 @@
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
-| مشاويري | `/me/trips` | `fleet.use` | `` |
+| مشاويري | `/me/trips` | `fleet.use` | `web/src/admin/Fleet.tsx` |
 | غسل السيارات | `/me/wash` | `fleet.wash` | `web/src/admin/FleetB.tsx` |
-| السيارات | `/admin/fleet` | `fleet.monitor` | `` |
+| السيارات | `/admin/fleet` | `fleet.monitor` | `web/src/admin/Fleet.tsx` |
 
 ## geo
 - **المجلد:** `server/internal/apps/geo/` — القواعد بـ`README.md`
@@ -353,10 +353,10 @@
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
-| طلبات الـGPS مالتي | `/me/gps` | `gps.request` | `` |
-| الـGPS | `/admin/gps` | `gps.manage` | `` |
-| متابعة الـGPS المنتهي | `/admin/gps-followup` | `gps.followup` | `` |
-| أسعار الـGPS | `/admin/gps-prices` | `gps.prices` | `` |
+| طلبات الـGPS مالتي | `/me/gps` | `gps.request` | `web/src/admin/Gps.tsx` |
+| الـGPS | `/admin/gps` | `gps.manage` | `web/src/admin/Gps.tsx` |
+| متابعة الـGPS المنتهي | `/admin/gps-followup` | `gps.followup` | `web/src/admin/Gps.tsx` |
+| أسعار اشتراك الـGPS | `/admin/gps-prices` | `gps.prices` | `web/src/admin/Gps.tsx` |
 
 ## ideas
 - **المجلد:** `server/internal/apps/ideas/` — القواعد بـ`README.md`
@@ -483,9 +483,9 @@
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
-| راتبي | `/me/salary` | `payroll.my` | `` |
+| راتبي | `/me/salary` | `payroll.my` | `web/src/admin/Payroll.tsx` |
 | هدفي والفريق | `/me/target` | `payroll.my` | `web/src/admin/PayrollB.tsx` |
-| الرواتب | `/admin/payroll` | `payroll.manage` | `` |
+| الرواتب | `/admin/payroll` | `payroll.manage` | `web/src/admin/Payroll.tsx` |
 | مجموع الرواتب | `/admin/payroll-totals` | `payroll.totals` | `web/src/admin/PayrollB.tsx` |
 
 ## profile
@@ -546,8 +546,8 @@
 |---|---|---|---|
 | طلباتي للمواد | `/me/purchasing` | `purchasing.my` | `web/src/pages/MyPurchasing.tsx` |
 | المشتريات | `/admin/purchasing` | `purchasing.handle` | `web/src/admin/Purchasing.tsx` |
-| موردين الشركة | `/admin/suppliers` | `purchasing.suppliers_company` | `` |
-| موردين التقنيين | `/admin/tech-suppliers` | `purchasing.suppliers_tech` | `` |
+| موردين الشركة | `/admin/suppliers` | `purchasing.suppliers_company` | `web/src/admin/Suppliers.tsx` |
+| موردين التقنيين | `/admin/tech-suppliers` | `purchasing.suppliers_tech` | `web/src/admin/Suppliers.tsx` |
 | رقابة المشتريات | `/admin/purchase-monitor` | `purchasing.monitor` | `web/src/admin/PurchaseMonitor.tsx` |
 | تقرير المشتريات | `/admin/purchase-report` | `purchasing.reports` | `web/src/admin/PurchaseReport.tsx` |
 
@@ -597,7 +597,7 @@
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | لائحة العمل | `/me/regulations` | `regulations.read` | `web/src/pages/Regulations.tsx` |
-| لائحة العمل | `/admin/regulations` | `regulations.manage` | `web/src/pages/Regulations.tsx` |
+| إدارة لائحة العمل | `/admin/regulations` | `regulations.manage` | `web/src/pages/Regulations.tsx` |
 
 ## remotehours
 - **المجلد:** `server/internal/apps/remotehours/` — القواعد بـ`README.md`
@@ -680,8 +680,8 @@
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | استفسار طاقة شمسية | `/me/solar` | `solar.inquiry` | `web/src/admin/Solar.tsx` |
-| استفسارات الطاقة الشمسية | `/admin/solar` | `solar.tech` | `` |
-| تأكيد استفسارات الشمسية | `/admin/solar-verify` | `solar.verify` | `` |
+| استفسارات الطاقة الشمسية | `/admin/solar` | `solar.tech` | `web/src/admin/Solar.tsx` |
+| تأكيد استفسارات الطاقة الشمسية | `/admin/solar-verify` | `solar.verify` | `web/src/admin/Solar.tsx` |
 | إعدادات الطاقة الشمسية | `/admin/solar-settings` | `solar.settings` | `web/src/admin/Solar.tsx` |
 
 ## stock

@@ -57,10 +57,12 @@ type fileCount struct {
 	Link     int    `json:"link"`
 	Archive  int    `json:"archive"`
 	Rejected int    `json:"rejected"`
-	Errors   int    `json:"errors"`
-	Warnings int    `json:"warnings"`
-	Blocked  bool   `json:"blocked,omitempty"`
-	LiveYet  bool   `json:"liveSupported"`
+	// RejectedArchived من المرفوض: اللي انحفظ بالأرشيف لحد ما يتصلّح (مو داخل بعدد «أرشيف» لأنه مو أرشيف قصداً)
+	RejectedArchived int  `json:"rejectedArchived"`
+	Errors           int  `json:"errors"`
+	Warnings         int  `json:"warnings"`
+	Blocked          bool `json:"blocked,omitempty"`
+	LiveYet          bool `json:"liveSupported"`
 }
 
 type todo struct {
@@ -128,6 +130,25 @@ func (e rowErr) Error() string { return e.Msg }
 
 func rerr(code, col, format string, a ...any) error {
 	return rowErr{Code: code, Col: col, Msg: fmt.Sprintf(format, a...)}
+}
+
+// joinRowErrs يجمع أغلاط الصف بغلط واحد: رمز وعمود أول غلط، والرسائل كلها ويا « · ».
+func joinRowErrs(errs []error) error {
+	if len(errs) == 0 {
+		return nil
+	}
+	var first rowErr
+	if !errors.As(errs[0], &first) {
+		return errs[0]
+	}
+	for _, e := range errs[1:] {
+		var re rowErr
+		if !errors.As(e, &re) {
+			return e
+		}
+		first.Msg += " · " + re.Msg
+	}
+	return first
 }
 
 func (r *run) issue(level, code, col, msg string, line int, oldID string) {
@@ -814,6 +835,7 @@ func (r *run) runRow(sp *fileSpec, rw row) error {
 		// بروفة 12-07: الصف الحي اللي ينرفض ينحفظ بالأرشيف حتى ما يختفي (يبين بالبحث بالرقم القديم وبقصة الزبون)
 		if !sp.Salary && sp.Num != 0 && r.archiveQuiet(sp, c) {
 			msg += " — انحفظ بالأرشيف لحد ما يتصلّح"
+			r.curCount.RejectedArchived++
 		}
 		r.issue("error", re.Code, re.Col, msg, rw.Line, oid)
 		r.curCount.Rejected++

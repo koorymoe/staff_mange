@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useUrlFilters } from '../lib/useUrlFilters'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
@@ -63,8 +64,8 @@ const badge = (s: string) => <span className={'badge ' + (STATUS[s]?.[1] ?? '')}
 
 export default function Bookings() {
   const s = useSession()
-  const [status, setStatus] = useState('')
-  const [q, setQ] = useState('')
+  const [filters, setFilter] = useUrlFilters(['status', 'q'] as const)
+  const { status, q } = filters
   const [open, setOpen] = useState<string | null>(() => new URLSearchParams(location.search).get('open'))
   const [creating, setCreating] = useState(false)
   const manage = s.can('bookings.manage')
@@ -81,9 +82,9 @@ export default function Bookings() {
       <Tabs label="قوائم الحجوزات" value={tab} onChange={setTab} items={tabs.map(([k, v]) => ({ key: k, label: v }))} />
       {tab === 'leads' && manage ? <Leads onOpen={setOpen} /> : tab ? <FollowList list={tab} onOpen={setOpen} /> : (<>
       <div className="filters">
-        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 رقم الحجز، اسم الزبون، هاتفه، كوده" value={q} onChange={(e) => { setQ(e.target.value); setOffset(0) }} /></label>
+        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 رقم الحجز، اسم الزبون، هاتفه، كوده" value={q} onChange={(e) => { setFilter('q', e.target.value); setOffset(0) }} /></label>
         <Field label="الحالة">
-          <select className="input" value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0) }}>
+          <select className="input" value={status} onChange={(e) => { setFilter('status', e.target.value); setOffset(0) }}>
             <option value="">كل الحالات</option>
             {Object.entries(STATUS).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
           </select>

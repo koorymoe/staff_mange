@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, PageHead, fmtDate } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, PageHead, fmtDate } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -58,7 +58,7 @@ export default function Approvals() {
         </Field>
         <div className="actions"><button className="btn primary" disabled={!f.flow}>+ إضافة حد</button></div>
       </form>
-      {!limits.data ? !limits.error && <Loading /> : limits.data.length === 0 ? <div className="card empty">ماكو حدود — كل كرسي يقرر بلا سقف</div> : (
+      {!limits.data ? !limits.error && <Loading /> : limits.data.length === 0 ? <Empty icon="⚖️" title="ماكو حدود" reason="كل كرسي يقرر بلا سقف — ضيف حد من فوگ حتى المبلغ الأكبر يصعد لكرسي أعلى." /> : (
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>المسار</th><th>من رتبة</th><th>لحد</th><th>النوع</th><th>الحالة</th><th>من</th><th /></tr></thead>

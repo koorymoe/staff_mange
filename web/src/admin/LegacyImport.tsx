@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, post, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Loading, PageHead, fmtDateTime } from '../ui/kit'
+import { Empty, ErrorBox, Loading, PageHead, fmtDateTime } from '../ui/kit'
 import { askConfirm } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -12,7 +12,7 @@ import { toast } from '../ui/toast'
 
 type FileCount = {
   file: string; num: number; titleAr: string; mode: string; salary?: boolean; present: boolean; rows: number
-  create: number; update: number; same: number; link: number; archive: number; rejected: number; errors: number; warnings: number; blocked?: boolean; liveSupported: boolean
+  create: number; update: number; same: number; link: number; archive: number; rejected: number; rejectedArchived?: number; errors: number; warnings: number; blocked?: boolean; liveSupported: boolean
 }
 type Issue = { file: string; line?: number; oldId?: string; level: 'block' | 'error' | 'warning'; code: string; col?: string; message: string }
 type Todo = { oldId: string; code?: string; text: string }
@@ -118,7 +118,7 @@ function ReportView({ rep, setRep }: { rep: Report; setRep: (r: Report | null) =
   const apply = async () => {
     const ok = await askConfirm(
       `راح ينكتب بالنظام الجديد: ${num(t.create)} جديد · ${num(t.update)} تحديث · ${num(t.link)} ربط بموجود · ${num(t.archive)} أرشيف.\n` +
-      `${num(t.rejected)} صف غلط ينترك (تصلّحه وترفعه مرة ثانية). ماكو حذف لأي شي. نكمل؟`, { ok: '✅ طبّق' })
+      `${num(t.rejected)} صف غلط ما يدخل الحي${t.rejectedArchived ? ` (${num(t.rejectedArchived)} منها تنحفظ بالأرشيف لحد ما تتصلّح)` : ''} — تصلّحه وترفعه مرة ثانية. ماكو حذف لأي شي. نكمل؟`, { ok: '✅ طبّق' })
     if (!ok) return
     setBusy(true)
     try {
@@ -153,7 +153,7 @@ function ReportView({ rep, setRep }: { rep: Report; setRep: (r: Report | null) =
           <span className="badge">بلا تغيير {num(t.same)}</span>
           <span className="badge primary">ربط بموجود {num(t.link)}</span>
           <span className="badge">أرشيف {num(t.archive)}</span>
-          <span className="badge danger">مرفوض {num(t.rejected)}</span>
+          <span className="badge danger">مرفوض {num(t.rejected)}{t.rejectedArchived ? ' (' + num(t.rejectedArchived) + ' منها بالأرشيف لحد ما تتصلّح)' : ''}</span>
           <span className="badge warn">تنبيهات {num(t.warning)}</span>
         </div>
         {rep.blocked && <div className="alert" style={{ marginTop: 10 }}>⛔ بالفحص شي يمنع التطبيق (ملف ناقص عمود، أو نسخة تصدير غلط، أو ماكو هيكل مفعّل) — صلّحه وارفع من جديد.</div>}
@@ -168,7 +168,7 @@ function ReportView({ rep, setRep }: { rep: Report; setRep: (r: Report | null) =
             <tr key={f.file} onClick={() => setOpenFile(openFile === f.file ? null : f.file)} style={{ cursor: is.length ? 'pointer' : undefined }}>
               <td><b>{f.titleAr}</b>{f.salary && ' 🔒'}<div className="hint" dir="ltr">{f.file}</div>{!f.liveSupported && <span className="badge">أرشيف للحين</span>}</td>
               <td>{num(f.rows)}</td><td>{num(f.create)}</td><td>{num(f.update)}</td><td>{num(f.same)}</td><td>{num(f.link)}</td><td>{num(f.archive)}</td>
-              <td>{f.rejected ? <span className="badge danger">{num(f.rejected)}</span> : '0'}</td>
+              <td>{f.rejected ? <><span className="badge danger">{num(f.rejected)}</span>{f.rejectedArchived ? <div className="hint">{num(f.rejectedArchived)} منها بالأرشيف</div> : null}</> : '0'}</td>
               <td>{f.blocked && <span className="badge danger">⛔ ينرفض كله</span>} {f.errors > 0 && <span className="badge danger">{num(f.errors)} خطأ</span>} {f.warnings > 0 && <span className="badge warn">{num(f.warnings)} تنبيه</span>} {is.length > 0 && <span className="hint">{openFile === f.file ? '▲' : '▼ أمثلة'}</span>}</td>
             </tr>,
             openFile === f.file && is.length > 0 && (
@@ -203,7 +203,7 @@ function Batches({ onOpen }: { onOpen: (id: string) => void }) {
   const d = useLoad(() => api<{ list: Batch[] }>('/legacy/batches'), [])
   if (d.error) return <ErrorBox error={d.error} />
   if (!d.data) return <Loading />
-  if (d.data.list.length === 0) return <div className="card empty">ماكو دفعات للحين</div>
+  if (d.data.list.length === 0) return <Empty icon="🗂️" title="ماكو دفعات للحين" reason="الدفعة تنسجل أول ما تطبّق ملفات من «📤 رفع وفحص»." />
   return (
     <table className="table">
       <thead><tr><th>الوقت</th><th>الملفات</th><th>الحالة</th><th>جديد</th><th>تحديث</th><th>أرشيف</th><th>مرفوض</th></tr></thead>
@@ -223,7 +223,7 @@ function Reconcile() {
   const d = useLoad(() => api<{ batchId?: string; appliedAt?: string; checks: Check[]; rejected: number }>('/legacy/reconcile'), [])
   if (d.error) return <ErrorBox error={d.error} />
   if (!d.data) return <Loading />
-  if (!d.data.batchId) return <div className="card empty">ماكو دفعة منطبقة للحين — المطابقة تطلع بعد أول تطبيق</div>
+  if (!d.data.batchId) return <Empty icon="⚖️" title="ماكو دفعة منطبقة للحين" reason="المطابقة تطلع بعد أول «✅ طبّق» من «📤 رفع وفحص»." />
   return (
     <div className="stack">
       <p className="hint">القديم من ملف التصدير (manifest) لآخر دفعة منطبقة ({fmtDateTime(d.data.appliedAt)})، والجديد محسوب هسه. الفرق يتفسّر بالصفوف المرفوضة ({num(d.data.rejected)}) أو النازلة حالة بتقرير الدفعة.</p>
@@ -252,7 +252,7 @@ function Archive() {
         <button className="btn primary" disabled={!q.trim()}>🔎 بحث</button>
       </form>
       <ErrorBox error={d.error} />
-      {term && !d.data ? <Loading /> : term && d.data?.list.length === 0 ? <div className="card empty">ماكو شي بهالرقم — لا بالأرشيف ولا بالجديد</div> : (
+      {term && !d.data ? <Loading /> : term && d.data?.list.length === 0 ? <Empty icon="🔎" title="ماكو شي بهالرقم" reason="لا بالأرشيف ولا بالجديد — تأكد من الرقم القديم أو جرّب كلمة من العنوان." /> : (
         d.data?.list.map((r) => (
           <details key={r.entity + r.oldId} className="card">
             <summary>{r.live && <span className="badge ok">بالجديد</span>} <b>{r.title}</b> {r.oldCode && <code dir="ltr">{r.oldCode}</code>} <span className="hint">{r.occurredOn ?? ''} · {r.entity}</span></summary>

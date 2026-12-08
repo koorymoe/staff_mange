@@ -51,13 +51,14 @@ function SlipLines({ s }: { s: Slip }) {
 
 // «راتبي» (قواعد الأموال ٧.١): الموظف يشوف راتبه وكشوفه المقفولة هو بس، ويطلب سلفة.
 export function MySalary() {
-  const d = useLoad(() => api<{ salary: number; next: { amount: number; from: string } | null; slips: { month: string; slip: Slip; adjustments: Adj[] }[]; advances: Advance[]; maxInstallments: number }>('/me/salary'), [])
+  const d = useLoad(() => api<{ salary: number | null; next: { amount: number; from: string } | null; slips: { month: string; slip: Slip; adjustments: Adj[] }[]; advances: Advance[]; maxInstallments: number }>('/me/salary'), [])
   const [f, setF] = useState({ amount: 0, installments: 1, note: '' })
   const [printing, setPrinting] = useState<{ month: string; slip: Slip; adjustments: Adj[] } | null>(null)
   const me = useSession().me
   const v = d.data
   const open = v?.advances.find((a) => a.status === 'requested' || a.status === 'active')
   const inst = f.amount > 0 && f.installments > 0 ? Math.ceil(f.amount / f.installments) : 0
+  const salary = v?.salary ?? null
   return (
     <>
       <PageHead title="راتبي" sub="الراتب ثابت. الكشف يطلعلك بعد ما يعتمده المالك." />
@@ -65,22 +66,22 @@ export function MySalary() {
       {!v ? <Loading /> : (
         <div className="stack">
           <div className="grid2">
-            <Stat tone="blue" icon="💰" label="راتبي هالشهر" value={v.salary ? money(v.salary) : 'ما مسجل'} hint={v.next ? 'من ' + v.next.from + ': ' + money(v.next.amount) : undefined} />
+            <Stat tone="blue" icon="💰" label="راتبي هالشهر" value={v.salary != null ? money(v.salary) : 'ما مسجل'} hint={v.next ? 'من ' + v.next.from + ': ' + money(v.next.amount) : undefined} />
             <div className="card"><div className="hint">السلفة</div>
               {open ? <><div><b>{money(open.amount)}</b> <Badge tone={ADV[open.status]}>{open.statusAr}</Badge></div>
                 <div className="hint">{open.installments} قسط × {money(open.installment)}{open.status === 'active' && ' · الباقي ' + money(open.remaining)}</div>
                 {open.status === 'requested' && <div className="actions"><DeleteButton label="⏹ سحب الطلب" ok="سحب" confirm="تسحب طلب السلفة؟" onConfirm={() => run(post('/me/advances/' + open.id + '/withdraw'), 'انسحب', d.reload)} /></div>}</> : <div className="hint">ماكو سلفة مفتوحة</div>}
             </div>
           </div>
-          {!open && v.salary > 0 && (
+          {!open && salary != null && (
             <form className="filters mb-0" onSubmit={(e) => { e.preventDefault(); run(post('/me/advances', f), 'انطلبت السلفة — تنتظر موافقة المالك', () => { setF({ amount: 0, installments: 1, note: '' }); d.reload() }) }}>
               <Field label="مبلغ السلفة"><input className="input" type="number" min={1} value={f.amount || ''} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} /></Field>
               <Field label="عدد الأقساط"><select className="input" value={f.installments} onChange={(e) => setF({ ...f, installments: Number(e.target.value) })}>
                 {Array.from({ length: v.maxInstallments }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} قسط</option>)}
               </select></Field>
               <Field label="ملاحظة (اختياري)"><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
-              <button className="btn primary" disabled={f.amount <= 0 || inst * 2 > v.salary}>طلب سلفة</button>
-              {inst > 0 && <span className={'hint' + (inst * 2 > v.salary ? ' danger' : '')}>القسط {money(inst)}{inst * 2 > v.salary ? ' — أكثر من نص الراتب، زيد الأقساط' : ''}</span>}
+              <button className="btn primary" disabled={f.amount <= 0 || inst * 2 > salary}>طلب سلفة</button>
+              {inst > 0 && <span className={'hint' + (inst * 2 > salary ? ' danger' : '')}>القسط {money(inst)}{inst * 2 > salary ? ' — أكثر من نص الراتب، زيد الأقساط' : ''}</span>}
             </form>
           )}
           <h2>كشوفي</h2>

@@ -88,7 +88,7 @@ const OBJ: Record<string, [string, Tone]> = { pending: ['ينتظر المدير
 
 export function MyScore() {
   const s = useSession()
-  if (s.me.isOwner) return <><PageHead title="تقييمي" /><Empty icon="👑" title="المالك ما ينقيّم" reason="المالك ومدير النظام ما يدخلون بالتقييم — تقييمات الموظفين بـ«تقييمات الوحدة»." /></>
+  if (s.me.isOwner) return <><PageHead title="تقييمي الشهري" /><Empty icon="👑" title="المالك ما ينقيّم" reason="المالك ومدير النظام ما يدخلون بالتقييم — تقييمات الموظفين بـ«تقييمات الوحدة»." /></>
   return <MyScoreInner />
 }
 
@@ -107,7 +107,7 @@ function MyScoreInner() {
   const mine = ob.data?.list.filter((o) => o.month === month) ?? []
   return (
     <>
-      <PageHead title="تقييمي" sub="80٪ من البنود و20٪ من الملاحظات، وبعدها الدوام والفلوس والشغل الإضافي. نفس الرقم اللي يشوفه مسؤولك.">
+      <PageHead title="تقييمي الشهري" sub="80٪ من البنود و20٪ من الملاحظات، وبعدها الدوام والفلوس والشغل الإضافي. نفس الرقم اللي يشوفه مسؤولك.">
         <MonthNav month={month} onChange={setMonth} />
       </PageHead>
       {mi.data && <div className="mb-3">{mi.data.status === 'locked' ? <Badge tone="ok">🔒 الشهر مقفول — الرقم نهائي</Badge> : open ? <Badge tone="warn">✋ تگدر تعترض على أي بند لحد {fmtDateTime(mi.data.deadline)}</Badge> : mi.data.status === 'open' ? <Badge>الشهر بعده شغال — الرقم يتغير لحد ما يخلص</Badge> : <Badge>انتهت مهلة الاعتراض</Badge>}</div>}

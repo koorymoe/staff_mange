@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, PageHead, fmtDate, fmtDateTime, today } from '../ui/kit'
 import { askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -74,7 +74,7 @@ export function MyEvaluation() {
           </div>}
 
           <h2>مهامي</h2>
-          {v.tasks.length === 0 ? <div className="card empty">ماكو مهام</div> : (
+          {v.tasks.length === 0 ? <Empty icon="📋" title="ماكو مهام" reason="المهمة يكلفك بيها مسؤولك وتطلع هنا ويا موعدها." /> : (
             <table className="table"><thead><tr><th>المهمة</th><th>الموعد</th><th>الحالة</th><th /></tr></thead>
               <tbody>{v.tasks.map((t) => <tr key={t.id}>
                 <td>{t.title}<div className="hint">{t.by}{t.details ? ' · ' + t.details : ''}</div></td><td>{t.dueOn}</td>
@@ -150,7 +150,7 @@ export function EvalTeam() {
 }
 
 function RateList({ people, path }: { people: Person[]; path: string }) {
-  if (people.length === 0) return <div className="card empty">ماكو موظفين</div>
+  if (people.length === 0) return <Empty icon="👥" title="ماكو موظفين" reason="ماكو موظفين بوحداتك هسه ينتظرون تقييمك." />
   return (
     <table className="table"><tbody>{people.map((p) => <tr key={p.id}><td>{p.name}</td>
       <td><Stars label={'تقييم ' + p.name} onPick={(stars, reason) => run(post(path, { subjectId: p.id, stars, reason }), 'انسجل التقييم')} /></td></tr>)}</tbody></table>
@@ -172,7 +172,7 @@ function TeamTasks({ people }: { people: Person[] }) {
       </form>
       <div className="row">{[['claimed', 'تنتظر تأكيدك'], ['open', 'مفتوحة'], ['done', 'انأكدت'], ['all', 'الكل']].map(([k, v]) => <button key={k} className={'btn sm' + (status === k ? ' primary' : '')} onClick={() => setStatus(k)}>{v}</button>)}</div>
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو</div> : (
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty icon="📋" title="ماكو مهام بهالقائمة" reason="غيّر الحالة من فوگ، أو ضيف مهمة جديدة." /> : (
         <table className="table"><thead><tr><th>الموظف</th><th>المهمة</th><th>الموعد</th><th>الحالة</th><th /></tr></thead>
           <tbody>{d.data.list.map((t) => <tr key={t.id}><td>{t.assignee}</td><td>{t.title}{t.claimNote && <div className="hint">{t.claimNote}</div>}</td><td>{t.dueOn}</td>
             <td>{badge(TASK, t.status)}{t.claimedAt && <div className="hint">خلصها {fmtDateTime(t.claimedAt)}</div>}</td>
@@ -188,7 +188,7 @@ function TeamReports() {
   return (
     <div className="stack">
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو تقارير بآخر 14 يوم</div> : d.data.list.map((r) => (
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty icon="📝" title="ماكو تقارير بآخر 14 يوم" reason="التقرير اليومي يكتبه الموظف من «تقييماتي» ويطلع هنا." /> : d.data.list.map((r) => (
         <div key={r.id} className="card">
           <div className="spread"><b>{r.name} <span className="hint">{r.day}</span></b>{r.stars ? <span>{'★'.repeat(r.stars)}</span> : <Stars label={'تقرير ' + r.name} onPick={(stars, reason) => run(post('/evaluation/team/reports/' + r.id + '/rate', { stars, reason }), 'انقيّم', d.reload)} />}</div>
           <div style={{ whiteSpace: 'pre-wrap' }}>{r.body}</div>
@@ -203,7 +203,7 @@ function TeamExcuses() {
   return (
     <div className="stack">
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <div className="card empty">ماكو أعذار</div> : (
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty icon="⏰" title="ماكو أعذار" reason="عذر التأخير يكتبه الموظف ويطلع هنا حتى تقبله أو ترفضه." /> : (
         <table className="table"><tbody>{d.data.list.map((x) => <tr key={x.id}><td>{x.name}</td><td>{x.day}</td><td>{x.reason}</td><td>{badge(EXCUSE, x.status)}{x.note && <div className="hint">{x.note}</div>}</td>
           <td className="row">{x.status === 'pending' && <><button className="btn primary sm" onClick={() => run(post('/evaluation/team/excuses/' + x.id + '/decide', { accept: true }), 'انقبل', d.reload)}>قبول</button>
             <button className="btn sm danger-soft" onClick={async () => { const n = await askInput('رفض العذر', 'السبب'); if (n) run(post('/evaluation/team/excuses/' + x.id + '/decide', { accept: false, note: n }), 'انرفض', d.reload) }}>✕ رفض</button></>}</td></tr>)}</tbody></table>
@@ -235,7 +235,7 @@ export function EvalConfirm() {
       <ErrorBox error={d.error} />
       {!v ? <Loading /> : <div className="stack">
         <h2>تقييمات سيئة ({v.ratings.length})</h2>
-        {v.ratings.length === 0 ? <div className="card empty">ماكو 👌</div> : v.ratings.map((r) => (
+        {v.ratings.length === 0 ? <Empty icon="👌" title="ماكو تقييمات سيئة" reason="التقييم السيء من مسؤول أو زميل يطلع هنا ينتظر تأكيدك." /> : v.ratings.map((r) => (
           <div key={r.id} className="card spread">
             <span><b>{r.subject}</b> — {'★'.repeat(r.stars)} من {r.rater} <span className="hint">({r.sourceAr}{r.booking ? ' · ' + r.booking : ''})</span><div>{r.reason}</div></span>
             <span className="row"><button className="btn warn-soft sm" onClick={() => run(post('/evaluation/confirm/ratings/' + r.id, { confirm: true }), 'تأكد — ينحسب', d.reload)}>تأكيد</button>
@@ -243,9 +243,9 @@ export function EvalConfirm() {
           </div>
         ))}
         <h2>مشاكل زملاء ({v.problems.length})</h2>
-        {v.problems.length === 0 ? <div className="card empty">ماكو 👌</div> : v.problems.map((p) => <ProblemCard key={p.id} p={p} onDone={d.reload} />)}
+        {v.problems.length === 0 ? <Empty icon="👌" title="ماكو مشاكل زملاء" reason="المشكلة اللي يرفعها زميل على زميله تطلع هنا." /> : v.problems.map((p) => <ProblemCard key={p.id} p={p} onDone={d.reload} />)}
         <h2>اعتراضات على التقييم الشهري ({v.objections.length})</h2>
-        {v.objections.length === 0 ? <div className="card empty">ماكو 👌</div> : v.objections.map((o) => (
+        {v.objections.length === 0 ? <Empty icon="👌" title="ماكو اعتراضات" reason="اعتراض الموظف على تقييمه الشهري يطلع هنا." /> : v.objections.map((o) => (
           <div key={o.id} className="card spread">
             <span><b>{o.name}</b> — {o.itemAr} <span className="hint">({o.month})</span><div>{o.reason}</div></span>
             <span className="row"><button className="btn primary sm" onClick={() => run(post('/evaluation/confirm/objections/' + o.id, { accept: true }), 'انقبل — البند طلع من شهره', d.reload)}>قبول</button>

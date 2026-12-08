@@ -34,6 +34,11 @@ type Row struct {
 	Outcome    string          `json:"outcome"`
 	Reason     *string         `json:"reason"`
 	IP         *string         `json:"ip"`
+	// للعرض بالعربي (labels.go): السبب، نوع السجل ورقمه المختصر، والتعديلات حقل حقل
+	ReasonAr    string   `json:"reasonAr"`
+	TargetAr    string   `json:"targetAr"`
+	TargetShort string   `json:"targetShort"`
+	ChangesAr   []Change `json:"changesAr"`
 }
 
 type Filter struct {
@@ -67,7 +72,16 @@ func List(ctx context.Context, x *sql.DB, by core.Actor, f Filter) ([]Row, error
 		add("a.display_name ILIKE '%' || $? || '%'", v)
 	}
 	if v := strings.TrimSpace(f.Action); v != "" {
-		add("l.action ILIKE $? || '%'", v)
+		// الرمز (bookings.) أو كلمة عربية من اسم الفعل («حجز»)
+		codes := []string{}
+		for _, d := range core.Catalog() {
+			if strings.Contains(d.LabelAr, v) {
+				codes = append(codes, string(d.Code))
+			}
+		}
+		args = append(args, v, pq.Array(codes))
+		n := strconv.Itoa(len(args))
+		where = append(where, "(l.action ILIKE $"+strconv.Itoa(len(args)-1)+" || '%' OR l.action = ANY($"+n+"::text[]))")
 	}
 	if v := strings.TrimSpace(f.Target); v != "" {
 		add("(l.target_id = $? OR l.target_type = $?)", v) // نفس الرقم للاثنين
@@ -109,6 +123,16 @@ func List(ctx context.Context, x *sql.DB, by core.Actor, f Filter) ([]Row, error
 		if d, ok := core.Lookup(core.Action(r.Action)); ok {
 			r.ActionAr = d.LabelAr
 		}
+		if r.Reason != nil {
+			r.ReasonAr = ReasonAr(*r.Reason)
+		}
+		if r.TargetType != nil {
+			r.TargetAr = TargetAr(*r.TargetType)
+		}
+		if r.TargetID != nil {
+			r.TargetShort = Short(*r.TargetID)
+		}
+		r.ChangesAr = ChangesAr(ch)
 		out = append(out, r)
 	}
 	return out, rows.Err()

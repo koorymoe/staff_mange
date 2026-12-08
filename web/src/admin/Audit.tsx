@@ -3,18 +3,20 @@ import { api, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { Badge, Empty, ErrorBox, Field, Loading, PageHead, fmtDateTime, type Tone } from '../ui/kit'
 import { toast } from '../ui/toast'
+import { useUrlFilters } from '../lib/useUrlFilters'
 
 // سجل التدقيق (PLAN ٩أ): منو، شنو، إمتى، على أي سجل — والمرفوض. سطور الرواتب وأفعال المالك للمالك بس.
 
 type Row = {
   id: number; at: string; actorKind: string; actorId: string | null; actor: string | null; action: string; actionAr: string
-  targetType: string | null; targetId: string | null; changes: unknown; outcome: 'ok' | 'denied' | 'failed'; reason: string | null; ip: string | null
+  targetType: string | null; targetId: string | null; outcome: 'ok' | 'denied' | 'failed'; reason: string | null; ip: string | null
+  reasonAr: string; targetAr: string; targetShort: string; changesAr: { field: string; value: string }[]
 }
 const OUT: Record<Row['outcome'], [string, Tone]> = { ok: ['تم', 'ok'], denied: ['مرفوض', 'danger'], failed: ['فشل', 'warn'] }
 const KIND: Record<string, string> = { system: 'النظام', anonymous: 'بلا دخول', customer: 'زبون', agent: 'وكيل', partner: 'شريك' }
 
 export function Audit() {
-  const [f, setF] = useState({ who: '', action: '', target: '', outcome: '', from: '', to: '' })
+  const [f, setF] = useUrlFilters(['who', 'action', 'target', 'outcome', 'from', 'to'] as const)
   const [more, setMore] = useState<Row[]>([])
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
@@ -22,7 +24,7 @@ export function Audit() {
   const d = useLoad(() => api<{ list: Row[] }>('/audit' + (qs ? '?' + qs : '')), [qs])
   const qsRef = useRef(qs)
   useEffect(() => { qsRef.current = qs }, [qs])
-  const set = (k: keyof typeof f, v: string) => { setMore([]); setDone(false); setF({ ...f, [k]: v }) }
+  const set = (k: keyof typeof f, v: string) => { setMore([]); setDone(false); setF(k, v) }
   const rows = [...(d.data?.list ?? []), ...more]
   const loadMore = async () => {
     const last = rows[rows.length - 1]
@@ -42,8 +44,8 @@ export function Audit() {
       <PageHead title="🔎 سجل التدقيق" sub="كل كتابة وكل رفض: منو، شنو، إمتى، وعلى أي سجل. السجل يُضاف بس — ما يتعدل ولا ينحذف." />
       <div className="filters">
         <Field label="منو"><input className="input" placeholder="الاسم" value={f.who} onChange={(e) => set('who', e.target.value)} /></Field>
-        <Field label="الفعل"><input className="input" dir="ltr" placeholder="bookings." value={f.action} onChange={(e) => set('action', e.target.value)} /></Field>
-        <Field label="السجل"><input className="input" dir="ltr" placeholder="رقم السجل أو نوعه" value={f.target} onChange={(e) => set('target', e.target.value)} /></Field>
+        <Field label="الفعل"><input className="input" placeholder="كلمة من اسم الفعل: حجز، زبون…" value={f.action} onChange={(e) => set('action', e.target.value)} /></Field>
+        <Field label="السجل"><input className="input" dir="ltr" placeholder="رقم السجل الكامل" value={f.target} onChange={(e) => set('target', e.target.value)} /></Field>
         <Field label="النتيجة">
           <select className="input" value={f.outcome} onChange={(e) => set('outcome', e.target.value)}>
             <option value="">كل النتائج</option>
@@ -62,10 +64,10 @@ export function Audit() {
                 <span><b>{r.actor ?? KIND[r.actorKind] ?? r.actorKind}</b> · {r.actionAr || r.action}</span>
                 <span className="hint"><Badge tone={OUT[r.outcome][1]}>{OUT[r.outcome][0]}</Badge> {fmtDateTime(r.at)}</span>
               </summary>
-              <div className="hint mt-2" dir="ltr" style={{ textAlign: 'start' }}>{r.action}{r.targetType && ' · ' + r.targetType + ' ' + r.targetId}{r.ip && ' · ' + r.ip}</div>
-              {r.reason && <div className="muted">السبب: {r.reason}</div>}
-              {r.changes != null && JSON.stringify(r.changes) !== '{}' && (
-                <pre dir="ltr" className="mt-2 mb-0" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontSize: '.8rem' }}>{JSON.stringify(r.changes, null, 1)}</pre>
+              {r.targetAr && <div className="hint mt-2">السجل: {r.targetAr} <span dir="ltr" title={r.targetId ?? ''}>{r.targetShort}</span>{r.ip && <> · <span dir="ltr">{r.ip}</span></>}</div>}
+              {r.reasonAr && <div className="muted">السبب: {r.reasonAr}</div>}
+              {r.changesAr.length > 0 && (
+                <ul className="mt-2 mb-0">{r.changesAr.map((c, i) => <li key={i}><b>{c.field}:</b> {/^[\x20-\x7e]+$/.test(c.value) ? <span dir="ltr">{c.value}</span> : c.value}</li>)}</ul>
               )}
             </details>
           ))}

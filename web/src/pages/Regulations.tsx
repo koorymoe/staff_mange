@@ -72,7 +72,7 @@ export function RegulationsAdmin() {
   const signed = sg.data?.list.filter((x) => x.acceptedAt).length ?? 0
   return (
     <>
-      <PageHead title="لائحة العمل — الإدارة" sub="أي تعديل أو إطفاء يغيّر النص، والكل يطلب منهم موافقة جديدة. كل تعديل بسبب وبالسجل." />
+      <PageHead title="إدارة لائحة العمل" sub="أي تعديل أو إطفاء يغيّر النص، والكل يطلب منهم موافقة جديدة. كل تعديل بسبب وبالسجل." />
       <ErrorBox error={d.error ?? sg.error} />
       {sg.data && <details className="card mb-3">
         <summary><b>وافق على النص الحالي: {signed} من {sg.data.list.length}</b></summary>

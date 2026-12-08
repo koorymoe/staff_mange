@@ -43,8 +43,8 @@ func TestPayroll(t *testing.T) {
 	e.Expect(aliTok, 404, "GET", "/api/v1/payroll/salaries", nil, "TestRule_7_1_OwnerOnly")
 	e.Expect(aliTok, 404, "GET", "/api/v1/payroll/runs", nil, "TestRule_7_1_OwnerOnly (الكشوف)")
 	e.Expect(O, 400, "POST", "/api/v1/authz/roles", map[string]any{"code": "pay", "nameAr": "رواتب", "actions": []string{"payroll.manage"}}, "TestRule_7_1_OwnerOnly (ما ينعطى بدور)")
-	if v := e.Must(empTok, 200, "GET", "/api/v1/me/salary", nil); v["salary"].(float64) != 0 || len(v["slips"].([]any)) != 0 {
-		t.Errorf("بلا راتب: %v", v)
+	if v := e.Must(empTok, 200, "GET", "/api/v1/me/salary", nil); v["salary"] != nil || len(v["slips"].([]any)) != 0 {
+		t.Errorf("TestFix_NoFakeSalary بلا راتب = null مو 0: %v", v)
 	}
 
 	bare := payroll.New(e.DB, nil) // بلا ساعات بيت: شرط «الشهر خلص» لحاله

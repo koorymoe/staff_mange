@@ -38,7 +38,7 @@ export function TrainingMatching() {
   const mand = d.data?.list.filter((n) => n.kind === 'booking_issue' && (n.status === 'open' || n.status === 'in_training')).length ?? 0
   return (
     <>
-      <PageHead title="الماتشينغ" sub="منو يحتاج تدريب وعلى شنو. الإلزامي يطلع لحاله من تقييم الليدر السيئ (المأكد) أو ملاحظة «ما يعرف» — 7 أيام وما ينلغي.">
+      <PageHead title="الماتشينغ (التدريب)" sub="منو يحتاج تدريب وعلى شنو. الإلزامي يطلع لحاله من تقييم الليدر السيئ (المأكد) أو ملاحظة «ما يعرف» — 7 أيام وما ينلغي.">
         <AddButton what="اقتراح تدريب" onClick={() => setAdding(true)} />
       </PageHead>
       <Tabs label="الماتشينغ" value={tab} onChange={setTab} items={[

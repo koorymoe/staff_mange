@@ -19,6 +19,15 @@ var updateMap = flag.Bool("update", false, "يكتب docs/MAP.md من الكود
 // TestMapIsCurrent «وين أروح» (docs/MAP.md) تتولد من الكود نفسه: التطبيقات، جداولها، أفعالها، مساراتها، وصفحاتها.
 // أي تطبيق أو جدول أو فعل أو صفحة جديدة بدون تحديث الخريطة = الاختبار يطيح.
 // التحديث: cd server && go test ./cmd/api -run TestMapIsCurrent -update
+// TestMap_EveryPageHasFile كل صفحة بالخريطة إلها ملف — حتى «import X, { Y }» و«() => <X mode=… />».
+func TestMap_EveryPageHasFile(t *testing.T) {
+	for _, p := range pages(t) {
+		if p.File == "" {
+			t.Errorf("الصفحة %s (%s) بلا ملف بالخريطة", p.Path, p.Label)
+		}
+	}
+}
+
 func TestMapIsCurrent(t *testing.T) {
 	got := buildMap(t)
 	path := filepath.Join("..", "..", "..", "docs", "MAP.md")
@@ -39,8 +48,8 @@ type page struct{ Path, Label, Action, File string }
 var (
 	tableRe   = regexp.MustCompile(`(?i)CREATE TABLE (\w+)`)
 	pageRe    = regexp.MustCompile(`\{ path: '([^']+)', label: '([^']+)',.*action: '([^']+)' \}`)
-	importRe  = regexp.MustCompile(`import (?:(\w+)|\{([^}]+)\}) from '\./((?:pages|admin)/\w+)'`)
-	mappingRe = regexp.MustCompile(`'(/[^']*)': (\w+),`)
+	importRe  = regexp.MustCompile(`import (\w+)?(?:,\s*)?(?:\{([^}]+)\})? from '\./((?:pages|admin)/\w+)'`)
+	mappingRe = regexp.MustCompile(`'(/[^']*)': (?:\(\) => <)?(\w+)`)
 )
 
 // pages من سجل الواجهة (web/src/lib/pages.ts) وملف كل صفحة (web/src/App.tsx).
@@ -56,12 +65,14 @@ func pages(t *testing.T) []page {
 	}
 	fileOf := map[string]string{}
 	for _, m := range importRe.FindAllStringSubmatch(string(app), -1) {
-		names := []string{m[1]}
-		if m[2] != "" {
-			names = strings.Split(m[2], ",")
+		names := strings.Split(m[2], ",")
+		if m[1] != "" {
+			names = append(names, m[1])
 		}
 		for _, n := range names {
-			fileOf[strings.TrimSpace(n)] = "web/src/" + m[3] + ".tsx"
+			if n = strings.TrimSpace(n); n != "" {
+				fileOf[n] = "web/src/" + m[3] + ".tsx"
+			}
 		}
 	}
 	comp := map[string]string{}

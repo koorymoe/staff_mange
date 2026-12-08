@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { api, post, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { CSTATUS, EVENTS, OBJ, StatusBadge, type Complaint, type Objection } from '../ui/complaints'
@@ -51,7 +51,7 @@ export default function Complaints() {
         <label className="hint" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>لـ <input className="input" type="date" style={{ maxWidth: 160 }} value={f.to} min={f.from || undefined} onChange={(e) => setF({ ...f, to: e.target.value })} /></label>
       </div>
       <ErrorBox error={list.error} />
-      {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <div className="card empty">ماكو شكاوى</div> : (
+      {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <Empty icon="✅" title="ماكو شكاوى" reason="ماكو شكوى تطابق الفلاتر اللي فوگ — غيّرها أو شيلها حتى تشوف الكل." /> : (
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>الرقم</th><th>الزبون</th><th>النوع</th><th>الحالة</th><th>المكلّف</th><th>المهلة</th><th /></tr></thead>

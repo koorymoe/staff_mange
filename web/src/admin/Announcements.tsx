@@ -14,24 +14,31 @@ type Ann = {
 }
 type Opt = { id: string; label: string }
 
+const HOME_ANN = 2 // كم إعلان يطلع بالرئيسية قبل «باقي الإعلانات»
+
 // HomeAnnouncements شريط الإعلانات بالرئيسية — بس للي عنده الصلاحية (حتى ما ينطلب راوت مرفوض).
 export function HomeAnnouncements() {
   const s = useSession()
   const can = s.can('announcements.view')
+  const [all, setAll] = useState(false)
   const d = useLoad(() => (can ? api<{ list: Ann[] }>('/me/announcements') : Promise.resolve({ list: [] as Ann[] })), [can])
   const read = async (a: Ann) => {
     try { await post('/me/announcements/' + a.id + '/read'); d.reload() } catch (e) { toast(errMsg(e), true) }
   }
   if (!d.data || d.data.list.length === 0) return null
+  // قبول professional: الإعلانات ما تتكدّس فوگ الشغل — المهم اللي ما انقرا أول، وأول HOME_ANN بس، والباقي بزر
+  const list = [...d.data.list].sort((x, y) => Number(y.important && !y.readAt) - Number(x.important && !x.readAt))
+  const shown = all ? list : list.slice(0, HOME_ANN)
   return (
     <section className="items mb-4" aria-label="الإعلانات">
-      {d.data.list.map((a) => (
+      {shown.map((a) => (
         <div key={a.id} className={'card mt-0 is-' + (a.important && !a.readAt ? 'warn' : 'info')}>
           <div className="spread"><b>📢 {a.important ? 'إعلان مهم' : 'إعلان'}{a.unit && <span className="hint"> · {a.unit}</span>}</b><span className="hint">{a.by} · {fmtDate(a.createdAt)}</span></div>
           <div className="mt-2" style={{ whiteSpace: 'pre-wrap' }}>{a.body}</div>
           {a.important && (a.readAt ? <div className="hint mt-2">✓ قريته {fmtDateTime(a.readAt)}</div> : <div className="actions"><button className="btn primary" onClick={() => read(a)}>✓ قريت</button></div>)}
         </div>
       ))}
+      {list.length > HOME_ANN && <div className="actions"><button type="button" className="btn sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? '▴ أقل' : '📢 باقي الإعلانات (' + (list.length - HOME_ANN) + ')'}</button></div>}
     </section>
   )
 }

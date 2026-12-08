@@ -385,7 +385,7 @@ export function GpsFollowup() {
   const [call, setCall] = useState<Expired | null>(null)
   return (
     <>
-      <PageHead title="متابعة اشتراكات الـGPS المنتهية" sub="بعد 40 يوم من الانتهاء اتصل بالزبون وسجّل النتيجة. «ما يريد» ← بعد 40 يوم ثانية الشريحة تنحرق." />
+      <PageHead title="متابعة الـGPS المنتهي" sub="بعد 40 يوم من الانتهاء اتصل بالزبون وسجّل النتيجة. «ما يريد» ← بعد 40 يوم ثانية الشريحة تنحرق." />
       <Tabs label="المرحلة" value={stage} onChange={setStage} items={items([['', 'غير المحسوم'], ['call_due', 'مستحق الاتصال'], ['waiting', 'بانتظار المهلة'], ['burn_due', 'تحتاج حرق'], ['grace', 'بالسماح'], ['all', 'الكل']])} />
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو اشتراكات بهالمرحلة" reason="الاشتراك المنتهي يوصل هنا لحاله — جرّب تبويب ثاني." /> : (

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useSession } from './lib/session'
+import { api } from './lib/api'
+import { useLoad } from './lib/useLoad'
 import { adminGroups, pagesFor, SECTIONS } from './lib/pages'
 import { RadialMenu } from './ui/RadialMenu'
 import { BackButton } from './ui/back'
@@ -65,6 +67,7 @@ export default function Shell() {
             </div>
           </div>
           <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
+            {has('/me/notifications') && <Bell path={loc.pathname} />}
             {s.can('profile.update_own') && <ThemeButton />}
             <RadialMenu />
           </div>
@@ -92,6 +95,18 @@ function NavItem({ to, icon, label }: { to: string; icon: string; label: string 
     <NavLink to={to} end>
       <span className="nav-label">{label}</span>
       <span className="nav-ic" aria-hidden>{icon}</span>
+    </NavLink>
+  )
+}
+
+// جرس الإشعارات بالشريط العلوي (مثل NotificationsMenu بالجامعة): عدد غير المقروء، يتحدّث ويا كل تنقّل، ويفتح «إشعاراتي».
+function Bell({ path }: { path: string }) {
+  const d = useLoad(() => api<{ unread: number }>('/me/notifications?unread=1'), [path])
+  const n = d.data?.unread ?? 0
+  const label = n ? n + ' إشعار مو مقروء' : 'الإشعارات'
+  return (
+    <NavLink to="/me/notifications" end className="btn ghost theme-btn bell" aria-label={label} title={label}>
+      🔔{n > 0 && <span className="count">{n > 99 ? '99+' : n}</span>}
     </NavLink>
   )
 }

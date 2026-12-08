@@ -486,3 +486,89 @@ func TestFix_L23_SweepKnowsOwnerOnly(t *testing.T) {
 		t.Error("TestFix_L23: ما لگيت ولا فعل «المالك بس» بالصفحات — القراءة غلط")
 	}
 }
+
+// TestFix_Prof_MenuNameIsTitle (توحيد ٤.١٩) اسم الصفحة بالقائمة (pages.ts) نفسه عنوانها (PageHead) — الموظف يعرف وين هو.
+// المقارنة بالحروف بس (الإيموجي والرموز تنشال) مثل فحص القبول.
+func TestFix_Prof_MenuNameIsTitle(t *testing.T) {
+	strip := regexp.MustCompile(`[^\x{0600}-\x{06FF}A-Za-z ]`)
+	norm := func(s string) string { return strings.Join(strings.Fields(strip.ReplaceAllString(s, "")), " ") }
+	head := regexp.MustCompile(`<PageHead[^>]*?title=(?:"([^"]*)"|\{([^}]*)\})`)
+	lit := regexp.MustCompile(`'([^']*)'|"([^"]*)"`)
+	passed := regexp.MustCompile(`<([A-Z]\w*)[^>]*?\stitle="([^"]*)"`) // <SupplierList title="…" /> ← PageHead title={title}
+	for _, p := range pages(t) {
+		src := webFile(t, strings.TrimPrefix(p.File, "web/src/"))
+		titles := map[string]bool{}
+		for _, m := range head.FindAllStringSubmatch(src, -1) {
+			titles[norm(m[1])] = true
+			for _, l := range lit.FindAllStringSubmatch(m[2], -1) {
+				titles[norm(l[1]+l[2])] = true
+			}
+			if strings.TrimSpace(m[2]) == "title" {
+				for _, x := range passed.FindAllStringSubmatch(src, -1) {
+					if x[1] != "PageHead" && x[1] != "Modal" && x[1] != "Empty" && x[1] != "Stat" {
+						titles[norm(x[2])] = true
+					}
+				}
+			}
+		}
+		if !titles[norm(p.Label)] {
+			t.Errorf("%s: اسم القائمة «%s» ما يطلع عنوان (PageHead) بـ%s", p.Path, p.Label, p.File)
+		}
+	}
+}
+
+// TestFix_Prof_EmptyHasReason (توحيد ٤.١٨) كل فراغ بـ<Empty> ويا سبب — ماكو «card empty» خام («ماكو مهام» بلا ليش).
+func TestFix_Prof_EmptyHasReason(t *testing.T) {
+	raw := regexp.MustCompile(`className=["'][^"']*\bempty\b[^"']*["']`)
+	for rel, src := range webFiles(t) {
+		if rel == "ui/kit.tsx" {
+			continue
+		}
+		for _, line := range strings.Split(src, "\n") {
+			for _, m := range raw.FindAllString(line, -1) {
+				if !strings.Contains(m, "empty-") && !strings.Contains(line, "empty-reason") {
+					t.Errorf("%s: فراغ خام بلا سبب %s — استعمل <Empty title reason>", rel, m)
+				}
+			}
+		}
+		for i := 0; ; {
+			j := strings.Index(src[i:], "<Empty ")
+			if j < 0 {
+				break
+			}
+			i += j
+			end := strings.Index(src[i:], "/>")
+			if end < 0 || !strings.Contains(src[i:i+end], "reason=") {
+				t.Errorf("%s: <Empty> بلا reason: %.80s", rel, src[i:])
+			}
+			i += 7
+		}
+	}
+}
+
+// TestFix_Prof_SelectedTabCountSolid (توحيد ٣ الغامق) عدّاد التبويب المختار بلون صلب وتباين مضمون — مو أبيض شفاف فوگ الأزرق.
+func TestFix_Prof_SelectedTabCountSolid(t *testing.T) {
+	css := webFile(t, "index.css")
+	m := regexp.MustCompile(`\.tabs > button\[aria-selected='true'\] \.count \{([^}]*)\}`).FindStringSubmatch(css)
+	if m == nil || strings.Contains(m[1], "/ ") || strings.Contains(m[1], "rgba") || !strings.Contains(m[1], "var(--primary-text)") {
+		t.Fatalf("عدّاد التبويب المختار لازم خلفية صلبة ونص --primary-text: %v", m)
+	}
+}
+
+// TestFix_Prof_UniParity (قبول professional — مقارنة بالجامعة): جرس الإشعارات بالشريط العلوي بعدّاد (بس لماسك صفحة الإشعارات)،
+// فلاتر الحجوزات وسجل التدقيق بالرابط، والإعلانات بالرئيسية ما تتكدّس بلا حد.
+func TestFix_Prof_UniParity(t *testing.T) {
+	shell := webFile(t, "Shell.tsx")
+	top := shell[strings.Index(shell, `<header className="topbar">`):strings.Index(shell, `</header>`)]
+	if !strings.Contains(top, `{has('/me/notifications') && <Bell`) || !strings.Contains(shell, `'/me/notifications?unread=1'`) {
+		t.Error("جرس الإشعارات بالشريط العلوي (مشروط بـhas) ويا عدد غير المقروء")
+	}
+	for _, f := range []string{"admin/Bookings.tsx", "admin/Audit.tsx"} {
+		if !strings.Contains(webFile(t, f), "useUrlFilters(") {
+			t.Errorf("%s: الفلاتر لازم بالرابط (useUrlFilters)", f)
+		}
+	}
+	if ann := webFile(t, "admin/Announcements.tsx"); !strings.Contains(ann, "list.slice(0, HOME_ANN)") {
+		t.Error("الإعلانات بالرئيسية بحد (HOME_ANN) والباقي بزر")
+	}
+}

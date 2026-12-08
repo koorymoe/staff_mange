@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api, post, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { ErrorBox, Loading, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
+import { Empty, ErrorBox, Loading, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
@@ -71,7 +71,7 @@ function FollowupList({ status }: { status: 'pending' | 'done' }) {
     <>
       {status === 'pending' && <label className="check" style={{ marginBottom: 8 }}><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /><span>المكلّف بيها آني</span></label>}
       <ErrorBox error={list.error} />
-      {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <div className="card empty">{status === 'pending' ? '✅ ماكو اتصالات معلّقة' : 'ماكو متابعات محسومة بآخر ٣٠ يوم'}</div> : (
+      {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? (status === 'pending' ? <Empty icon="✅" title="ماكو اتصالات معلّقة" reason="كل حجز ينجز تطلع متابعته هنا — هسه كلها محسومة." /> : <Empty title="ماكو متابعات محسومة" reason="هنا يطلع اللي انحسم بآخر ٣٠ يوم بس." />) : (
         <div className="items">{list.data.map((f) => (
           <div key={f.id} className={'card is-' + (f.status === 'pending' ? (f.overdue ? 'danger' : 'warn') : f.status === 'problem' ? 'danger' : f.status === 'ok' ? 'ok' : 'muted')} style={{ margin: 0 }}>
             <div className="spread">
@@ -126,7 +126,7 @@ function PreventiveList() {
     <>
       <div className="hint" style={{ marginBottom: 10 }}>كل قرار يخفي الزبون: «حجز» و«ما يريد» ٦ أشهر · «ما رد» أسبوع · «أجّل» شهر. اللي عنده حجز مفتوح ما يطلع.</div>
       <ErrorBox error={list.error} />
-      {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <div className="card empty">ماكو زبائن يحتاجون اتصال صيانة هسه</div> : (
+      {!list.data ? !list.error && <Loading /> : list.data.length === 0 ? <Empty icon="✅" title="ماكو زبائن يحتاجون اتصال صيانة هسه" reason="الزبون يطلع هنا لما يحين موعد صيانته وما عنده حجز مفتوح." /> : (
         <div className="items">{list.data.map((p) => (
           <div key={p.customerId} className={'card is-' + (p.kind === 'complaints' ? 'danger' : 'info')} style={{ margin: 0 }}>
             <div className="spread"><code>{p.code}</code><span className={'badge ' + (p.kind === 'complaints' ? 'danger' : 'primary')}>{p.kind === 'complaints' ? 'شكاوى متكررة' : 'فات ' + p.months + ' شهر'}</span></div>

@@ -34,7 +34,7 @@ export default function Media() {
   const list = d.data?.list.filter((b) => isOpen(b) === open) ?? []
   return (
     <>
-      <PageHead title="📸 الإعلام" sub="المشاريع اللي تحوّلت للتصوير. حدد الموعد ويا المهندس، صوّر، وانشر ويا الرابط — المهندس يتبلّغ بكل خطوة." />
+      <PageHead title="الإعلام (التصوير)" sub="المشاريع اللي تحوّلت للتصوير. حدد الموعد ويا المهندس، صوّر، وانشر ويا الرابط — المهندس يتبلّغ بكل خطوة." />
       <Tabs label="التصوير" value={open ? 'open' : 'done'} onChange={(k) => setOpen(k === 'open')} items={[{ key: 'open', label: 'المفتوحة', count: d.data?.list.filter(isOpen).length ?? 0 }, { key: 'done', label: 'المنشورة والملغية' }]} />
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : list.length === 0 ? <Empty icon={open ? '✅' : undefined} title={open ? 'ماكو مشاريع تنتظر تصوير' : 'ماكو منشور ولا ملغي بعد'} reason={open ? 'المشروع يوصل هنا لحاله من يحوّله المهندس للتصوير.' : 'من تنشر أو تلغي تصوير يطلع هنا.'} /> : (

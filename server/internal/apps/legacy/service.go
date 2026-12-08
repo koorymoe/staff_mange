@@ -175,6 +175,7 @@ func (r *run) result() phaseResult {
 			tot["link"] += c.Link
 			tot["archive"] += c.Archive
 			tot["rejected"] += c.Rejected
+			tot["rejectedArchived"] += c.RejectedArchived
 		}
 	}
 	sort.Slice(fs, func(i, j int) bool { return fs[i].Num < fs[j].Num })
