@@ -5,6 +5,7 @@ import { Badge, Empty, ErrorBox, Loading, PageHead, Tabs, fmtDateTime } from '..
 import { ApproveButton, DeleteButton, RejectButton } from '../ui/buttons'
 import { askConfirm, askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
+import { Bidi } from '../ui/Bidi'
 
 type Step = { stepNo: number; position: string | null; event: string; actor: string | null; note: string | null; overLimit: boolean; at: string }
 type Req = {
@@ -72,7 +73,7 @@ function Card({ r, children }: { r: Req; children?: React.ReactNode }) {
         <span className="hint">{r.flowLabel} · {r.unitName}</span>
         <span className={'badge ' + tone}>{label}</span>
       </div>
-      <h3 className="mt-2 mb-0">{r.title}</h3>
+      <h3 className="mt-2 mb-0"><Bidi text={r.title} /></h3>
       <div className="hint">من {r.requester} · {fmtDateTime(r.createdAt)}</div>
       {r.amount !== null && (
         <div className="amount">

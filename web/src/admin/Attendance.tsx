@@ -16,6 +16,11 @@ export default function Attendance() {
   const [month, setMonth] = useState(thisMonth())
   const team = useLoad(() => api<Row[]>('/attendance/team?month=' + month), [month])
   const [open, setOpen] = useState<Row | null>(null)
+  // قبول 12-08: بحث بالاسم وفلتر بالوحدة (الجدول چان كل الموظفين بلا فلتر)
+  const [q, setQ] = useState('')
+  const [unit, setUnit] = useState('')
+  const units = [...new Set((team.data ?? []).flatMap((r) => r.units))].sort()
+  const rows = (team.data ?? []).filter((r) => (!unit || r.units.includes(unit)) && (!q.trim() || r.name.includes(q.trim())))
   return (
     <>
       <PageHead title="الدوام" sub="موظفين وحداتك. التأخير بعد نص ساعة ينحسب من وقت الدوام، والغياب = يوم دوام بلا حضور وبلا إجازة.">
@@ -25,11 +30,20 @@ export default function Attendance() {
         </div>
       </PageHead>
       <ErrorBox error={team.error} />
-      {!team.data ? !team.error && <Loading /> : team.data.length === 0 ? <Empty title="ماكو موظفين بنطاقك" reason="الدوام يطلع لموظفين الوحدات اللي إنت مسؤول عليها — اسأل المالك إذا لازم تشوف وحدة ثانية." /> : (
+      {!team.data ? !team.error && <Loading /> : team.data.length === 0 ? <Empty title="ماكو موظفين بنطاقك" reason="الدوام يطلع لموظفين الوحدات اللي إنت مسؤول عليها — اسأل المالك إذا لازم تشوف وحدة ثانية." /> : (<>
+        <div className="row mb-2">
+          <input className="input" type="search" placeholder="🔍 اسم الموظف" aria-label="بحث باسم الموظف" value={q} onChange={(e) => setQ(e.target.value)} />
+          {units.length > 1 && <select className="input" aria-label="الوحدة" value={unit} onChange={(e) => setUnit(e.target.value)}>
+            <option value="">كل الوحدات</option>
+            {units.map((u) => <option key={u} value={u}>{u}</option>)}
+          </select>}
+          <span className="hint">{rows.length} من {team.data.length}</span>
+        </div>
+        {rows.length === 0 ? <Empty bare icon="🔍" title="ماكو موظف يطابق البحث" reason="غيّر الاسم أو الوحدة." /> : (
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>الموظف</th><th>الوحدة</th><th>الجدول</th><th>حاضر</th><th>متأخر</th><th>غايب</th><th>إجازة</th><th /></tr></thead>
-            <tbody>{team.data.map((r) => (
+            <tbody>{rows.map((r) => (
               <tr key={r.accountId}>
                 <td>{r.name}</td>
                 <td className="hint">{r.units.join('، ') || '—'}</td>
@@ -43,7 +57,8 @@ export default function Attendance() {
             ))}</tbody>
           </table>
         </div>
-      )}
+        )}
+      </>)}
       {open && <Employee row={open} month={month} onClose={() => setOpen(null)} onChanged={team.reload} />}
     </>
   )

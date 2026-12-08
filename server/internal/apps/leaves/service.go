@@ -29,6 +29,26 @@ const Flow = "leaves.request"
 
 func init() {
 	workflow.RegisterFlow(workflow.Flow{Code: Flow, App: "leaves", LabelAr: "إجازة", AmountLabel: "يوم", OnClose: onClose})
+	workflow.RegisterAway(awayToday) // ٦.٣ النائب وقت إجازة المدير
+}
+
+// awayToday (workflow.AwayFunc) منو بإجازة معتمدة **يوم كامل** بهاليوم (الزمنية بالساعات ما تنحسب).
+func awayToday(ctx context.Context, x workflow.Querier, ids []string, day time.Time) (map[string]bool, error) {
+	rows, err := x.QueryContext(ctx, `SELECT DISTINCT account_id::text FROM leave_requests
+		WHERE status = 'approved' AND from_min IS NULL AND account_id::text = ANY($1) AND $2::date BETWEEN start_date AND end_date`, pq.Array(ids), day)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
 }
 
 type Service struct {
@@ -383,7 +403,7 @@ const balanceQ = `SELECT e.account_id, a.display_name, t.id, t.name_ar, e.year,
 	LEFT JOIN leave_requests r ON r.id = e.request_id`
 
 func (s *Service) balances(ctx context.Context, where string, args ...any) ([]Balance, error) {
-	rows, err := s.DB.QueryContext(ctx, balanceQ+` WHERE t.has_balance AND `+where+` GROUP BY e.account_id, a.display_name, t.id, t.name_ar, e.year ORDER BY a.display_name, t.name_ar`, args...)
+	rows, err := s.DB.QueryContext(ctx, balanceQ+` WHERE t.has_balance AND `+where+` GROUP BY e.account_id, a.display_name, t.id, t.name_ar, e.year ORDER BY a.display_name, e.year, t.name_ar`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -630,11 +650,13 @@ func (s *Service) Request(ctx context.Context, by core.Actor, accountID string, 
 		}
 		return "", "", err
 	}
+	left := ""
 	if t.HasBalance {
 		avail, err := available(ctx, tx, accountID, t.ID, start.Year())
 		if err != nil {
 			return "", "", err
 		}
+		left = fmtNum(avail-amount) + " " + unit
 		if avail < amount {
 			return "", "", uerr{Msg: "الرصيد ما يكفي: المتاح " + fmtNum(avail) + " " + unit + " والطلب " + fmtNum(amount)}
 		}
@@ -661,6 +683,19 @@ func (s *Service) Request(ctx context.Context, by core.Actor, accountID string, 
 		return "", "", err
 	}
 	title += " · أخذ هالسنة " + fmtNum(taken) + " " + unit
+	// قبول 12-08: الموافق يشوف الرصيد الباقي بعد هالطلب وسبب الموظف (العنوان لحد 160 حرف — السبب يتقص إذا طويل)
+	if left != "" {
+		title += " · يبقى برصيده " + left
+	}
+	if in.Reason != "" {
+		room := 160 - utf8.RuneCountInString(title) - len([]rune(" · السبب: "))
+		if r := []rune(in.Reason); room >= 8 {
+			if len(r) > room {
+				r = append(r[:room-1], '…')
+			}
+			title += " · السبب: " + string(r)
+		}
+	}
 	start2 := workflow.Start{Flow: Flow, SubjectType: "leave_request", SubjectID: id, UnitID: unitID, Title: title, Link: "/me/attendance", Amount: &days}
 	if t.PathCode != nil {
 		start2.Path = *t.PathCode
@@ -779,7 +814,8 @@ func (s *Service) Mine(ctx context.Context, accountID string) (Mine, error) {
 	if m.Requests, err = s.list(ctx, `r.account_id = $1`, accountID); err != nil {
 		return m, err
 	}
-	if m.Balances, err = s.balances(ctx, `e.account_id = $1 AND e.year = $2`, accountID, s.today().Year()); err != nil {
+	// قبول 12-08: هالسنة والجاية (إجازة كانون الثاني تنطلب بكانون الأول)
+	if m.Balances, err = s.balances(ctx, `e.account_id = $1 AND e.year >= $2`, accountID, s.today().Year()); err != nil {
 		return m, err
 	}
 	m.Types, err = s.Types(ctx, false)

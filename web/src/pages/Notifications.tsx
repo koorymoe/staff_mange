@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { Badge, Empty, ErrorBox, Loading, PageHead, fmtDate } from '../ui/kit'
+import { Bidi } from '../ui/Bidi'
 import { toast } from '../ui/toast'
 
 type Notification = {
@@ -67,10 +68,10 @@ export default function Notifications() {
                   <span className="dot" aria-label={n.readAt ? undefined : 'غير مقروء'} />
                   <div className="body">
                     <div className="spread">
-                      <b>{n.title}</b>
+                      <b><Bidi text={n.title} /></b>
                       <span className="hint" style={{ whiteSpace: 'nowrap' }}>{fmtTime(n.createdAt)}</span>
                     </div>
-                    {n.body && <div className="muted">{n.body}</div>}
+                    {n.body && <div className="muted"><Bidi text={n.body} /></div>}
                     {(n.priority === 'high' || n.link) && (
                       <div className="row mt-2">
                         {n.priority === 'high' && <Badge tone="danger">مهم</Badge>}

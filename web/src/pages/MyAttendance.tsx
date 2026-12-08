@@ -5,6 +5,8 @@ import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, today } from '
 import { AddButton, CancelButton, DeleteButton, SaveButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 import { LEAVE_STATUS, LeaveForm, leaveAmount, leaveWhen, type Balance, type Leave, type LeaveType } from '../ui/leaves'
+import { myLeavesShown } from '../lib/myLeaves'
+import { Bidi } from '../ui/Bidi'
 import { MonthGrid, MonthNav, ScheduleText, SummaryCards, type MonthView, thisMonth } from '../ui/attendance'
 
 // دوامي — نفس الحساب اللي يشوفه المدير (قواعد الدوام المعتمدة 12-02).
@@ -39,13 +41,15 @@ export default function MyAttendance() {
 function MyLeaves({ onChange }: { onChange: () => void }) {
   const m = useLoad(() => api<{ requests: Leave[]; balances: Balance[]; types: LeaveType[] }>('/me/leaves'), [])
   const [asking, setAsking] = useState(false)
+  const [all, setAll] = useState(false)
   const withdraw = async (l: Leave) => {
     await post('/me/leaves/' + l.id + '/withdraw', {})
     toast('انسحب')
     m.reload()
     onChange()
   }
-  const recent = (m.data?.requests ?? []).slice(0, 5)
+  // ٦.١ «ويتابعها»: اللي تنتظر تبين دايماً وبالأول، وبعدها آخر 5، والباقي ورا «المزيد»
+  const { shown: recent, more } = myLeavesShown(m.data?.requests ?? [], 5, all)
   return (
     <div className="card stack mb-3">
       <div className="spread">
@@ -55,8 +59,8 @@ function MyLeaves({ onChange }: { onChange: () => void }) {
       <ErrorBox error={m.error} />
       {m.data && m.data.balances.length > 0 && (
         <div className="grid2">{m.data.balances.map((b) => (
-          <div key={b.typeId} className="balance">
-            <div className="spread"><b>{b.typeName}</b><span><b>{b.available}</b> <span className="hint">متاح من {b.entitlement}</span></span></div>
+          <div key={b.typeId + b.year} className="balance">
+            <div className="spread"><b>{b.typeName}{b.year !== Number(today().slice(0, 4)) && <span className="hint"> · سنة {b.year}</span>}</b><span><b>{b.available}</b> <span className="hint">متاح من {b.entitlement}</span></span></div>
             <div className="bar"><i className="primary" style={{ width: (b.entitlement ? Math.max(0, Math.min(100, (b.available * 100) / b.entitlement)) : 0) + '%' }} /></div>
             {b.pending > 0 && <span className="hint">محجوز {b.pending} بطلبات تنتظر</span>}
           </div>
@@ -67,12 +71,15 @@ function MyLeaves({ onChange }: { onChange: () => void }) {
         return (
           <div key={l.id} className="row">
             <span className={'badge ' + tone}>{label}</span>
-            <span>{l.typeName} · {leaveWhen(l)} · {leaveAmount(l)}</span>
+            <span>{l.typeName} · <Bidi text={leaveWhen(l)} /> · {leaveAmount(l)}</span>
             {l.byOther && <span className="hint">(انقدّمت بالنيابة)</span>}
             {l.status === 'pending' && <DeleteButton label="⏹ سحب" ok="سحب" confirm={'تسحب طلب ' + l.typeName + ' (' + leaveWhen(l) + ')؟'} onConfirm={() => withdraw(l)} />}
           </div>
         )
       }))}
+      {m.data && (more > 0 || all) && (
+        <button className="btn sm soft" onClick={() => setAll(!all)}>{all ? 'أقل' : 'المزيد (' + more + ')'}</button>
+      )}
       {asking && m.data && <LeaveForm types={m.data.types} url="/me/leaves" title="طلب إجازة" onClose={() => setAsking(false)} onDone={() => { m.reload(); onChange() }} />}
     </div>
   )

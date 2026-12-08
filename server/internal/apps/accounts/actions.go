@@ -14,8 +14,8 @@ var (
 
 	// إدارة حسابات الموظفين — بالمحرك (النطاق يجي ويا authz)
 	ActList      = core.Define(core.ActionDef{Code: "accounts.list", LabelAr: "يشوف قائمة حسابات الموظفين", GlobalOnly: true})
-	ActCreate    = core.Define(core.ActionDef{Code: "accounts.create_staff", LabelAr: "يفتح حساب موظف جديد", GlobalOnly: true})
-	ActSetActive = core.Define(core.ActionDef{Code: "accounts.set_active", LabelAr: "يوقف حساب موظف أو يرجعه (بسبب، وما ينحذف)", GlobalOnly: true})
+	ActCreate    = core.Define(core.ActionDef{Code: "accounts.create_staff", LabelAr: "يفتح حساب موظف جديد (للمالك بس — STRUCTURE: ما تدخل بأي منصب أو دور)", OwnerOnly: true})
+	ActSetActive = core.Define(core.ActionDef{Code: "accounts.set_active", LabelAr: "يوقف حساب موظف أو يرجعه (بسبب، وما ينحذف) — للمالك بس", OwnerOnly: true})
 	ActContact   = core.Define(core.ActionDef{Code: "accounts.edit_contact", LabelAr: "يعدّل اسم الموظف الظاهر وهاتفه وإيميله (بالسجل — اسم الدخول ما يتغير)", GlobalOnly: true})
 	ActReset     = core.Define(core.ActionDef{Code: "accounts.reset_password", LabelAr: "يعيّن كلمة سر جديدة لموظف (تنقطع كل جلساته)", GlobalOnly: true})
 )

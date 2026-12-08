@@ -28,7 +28,8 @@
 | `accounts.logout` · `accounts.me` | موظف، زبون، وكيل | سجلاته هو |
 | `accounts.change_own_password` | موظف، زبون | سجلاته هو |
 | `accounts.change_own_email` | موظف | إيميله هو (القديم: «الموظف يضيفه بنفسه») |
-| `accounts.list` · `accounts.create_staff` · `accounts.set_active` · `accounts.reset_password` · `accounts.edit_contact` | بالمحرك (منحة عامة) | تعديل الاسم الظاهر والهاتف والإيميل بالسجل — مو نفسه ولا المالك، واسم الدخول ما يتغير |
+| `accounts.create_staff` · `accounts.set_active` | **المالك بس** (STRUCTURE: «إضافة موظف، إيقاف موظف: للمالك بس — ما تدخل بأي منصب»؛ ماكو دور يفتحها — قبول 12-08) | فتح حساب وإيقافه/إرجاعه |
+| `accounts.list` · `accounts.reset_password` · `accounts.edit_contact` | بالمحرك (منحة عامة) | تعديل الاسم الظاهر والهاتف والإيميل بالسجل — مو نفسه ولا المالك، واسم الدخول ما يتغير |
 
 ## المسارات
 `POST /api/v1/auth/login` · `POST /api/v1/auth/logout` · `GET /api/v1/me` · `POST /api/v1/me/password` ·

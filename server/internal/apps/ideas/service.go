@@ -168,7 +168,7 @@ func (s *Service) Submit(ctx context.Context, by core.Actor, in In) (string, err
 	if len(short) > 60 {
 		short = append(short[:60], '…')
 	}
-	if err := notify(ctx, tx, to, by.ID, fmt.Sprintf("💡 فكرة #%d من %s: %s — ردّ خلال 48 ساعة", number, name, string(short)), "/admin/ideas", "idea:"+id, false); err != nil {
+	if err := notify(ctx, tx, to, by.ID, fmt.Sprintf("💡 فكرة #%d من %s — ردّ خلال 48 ساعة: %s", number, name, string(short)), "/admin/ideas", "idea:"+id, false); err != nil {
 		return "", err
 	}
 	return id, tx.Commit()

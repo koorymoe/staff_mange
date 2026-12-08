@@ -164,6 +164,9 @@ function Balances({ types }: { types: LeaveType[] }) {
   const list = useLoad(() => api<Balance[]>('/leaves/balances?year=' + year), [year])
   const staff = useLoad(() => (s.can('accounts.list') ? api<{ id: string; displayName: string; kind: string }[]>('/accounts') : Promise.resolve([])), [])
   const [f, setF] = useState({ typeId: '', kind: 'opening', amount: 21, note: '', all: true, account: '' })
+  // قبول 12-08: جدول الأرصدة (كل موظف × كل نوع) چان صفحة وحدة طويلة — فلتر بالنوع والاسم
+  const [show, setShow] = useState({ type: '', q: '' })
+  const rows = (list.data ?? []).filter((b) => (!show.type || b.typeId === show.type) && (!show.q.trim() || (b.name ?? '').includes(show.q.trim())))
   const [err, setErr] = useState('')
   const add = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -204,10 +207,20 @@ function Balances({ types }: { types: LeaveType[] }) {
       )}
       <ErrorBox error={list.error} />
       {list.data && list.data.length > 0 && (
+        <div className="row">
+          <input className="input" type="search" placeholder="🔍 اسم الموظف" aria-label="بحث باسم الموظف" value={show.q} onChange={(e) => setShow({ ...show, q: e.target.value })} />
+          {types.length > 1 && <select className="input" aria-label="النوع" value={show.type} onChange={(e) => setShow({ ...show, type: e.target.value })}>
+            <option value="">كل الأنواع</option>
+            {types.map((t) => <option key={t.id} value={t.id}>{t.nameAr}</option>)}
+          </select>}
+          <span className="hint">{rows.length} من {list.data.length}</span>
+        </div>
+      )}
+      {list.data && list.data.length > 0 && (rows.length === 0 ? <Empty bare icon="🔍" title="ماكو رصيد يطابق البحث" reason="غيّر الاسم أو النوع." /> :
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>الموظف</th><th>النوع</th><th>الرصيد</th><th>المعتمد</th><th>المحجوز</th><th>المتاح</th></tr></thead>
-            <tbody>{list.data.map((b) => (
+            <tbody>{rows.map((b) => (
               <tr key={b.accountId + b.typeId}><td>{b.name}</td><td>{b.typeName}</td><td>{b.entitlement}</td><td>{b.used}</td><td>{b.pending}</td><td><b>{b.available}</b></td></tr>
             ))}</tbody>
           </table>

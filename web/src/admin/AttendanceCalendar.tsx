@@ -3,7 +3,7 @@ import { api, post, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { Badge, Empty, ErrorBox, Field, Loading, PageHead, today } from '../ui/kit'
 import { AddButton } from '../ui/buttons'
-import { askInput } from '../ui/dialogs'
+import { askConfirm, askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
 type Holiday = { id: string; day: string; nameAr: string; active: boolean; reason?: string | null }
@@ -41,7 +41,12 @@ export default function AttendanceCalendar() {
             <button className="btn sm" onClick={() => setYear(year - 1)}>→</button><b>{year}</b><button className="btn sm" onClick={() => setYear(year + 1)}>←</button>
           </div>
         </div>
-        <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={async (e) => { e.preventDefault(); if (await run(post('/attendance/holidays', h), 'انضافت', hol.reload)) setH({ day: '', nameAr: '' }) }}>
+        <form className="row" style={{ alignItems: 'flex-end' }} onSubmit={async (e) => {
+          e.preventDefault()
+          // قبول 12-08: عطلة بيوم فات تغيّر غياب الأيام اللي فاتت — نسأل قبل
+          if (h.day && h.day < today() && !(await askConfirm('«' + h.day + '» يوم فات — العطلة تشيل الغياب عن هاليوم لكل الموظفين وتتغير أرقام الدوام والتقييم اللي فاتت. تضيفها؟', { ok: 'إضافة' }))) return
+          if (await run(post('/attendance/holidays', h), 'انضافت', hol.reload)) setH({ day: '', nameAr: '' })
+        }}>
           <Field label="اليوم"><input className="input" type="date" value={h.day} onChange={(e) => setH({ ...h, day: e.target.value })} /></Field>
           <Field label="المناسبة"><input className="input w-lg" placeholder="مثلاً: عيد الفطر" value={h.nameAr} onChange={(e) => setH({ ...h, nameAr: e.target.value })} /></Field>
           <AddButton type="submit" what="عطلة" disabled={!h.day || h.nameAr.trim().length < 2} />

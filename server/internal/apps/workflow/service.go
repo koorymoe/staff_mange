@@ -229,7 +229,8 @@ func (s *Service) settle(ctx context.Context, x q, r row, cand *pos, by string, 
 			return err
 		}
 		why := ""
-		if len(without(without(hs, r.RequestedBy), r.OpenedBy)) == 0 {
+		avail := without(without(hs, r.RequestedBy), r.OpenedBy)
+		if len(avail) == 0 {
 			why = "الكرسي شاغر أو صاحب الطلب نفسه ماسكه"
 			if len(hs) == 0 {
 				why = "الكرسي شاغر"
@@ -242,7 +243,20 @@ func (s *Service) settle(ctx context.Context, x q, r row, cand *pos, by string, 
 			why = "المبلغ فوگ حد الكرسي (" + strconv.FormatInt(lim, 10) + ")"
 		}
 		if why == "" {
-			break
+			// ATTENDANCE ٦.٣ «ونائبه وقت إجازة المدير»: ماسكي الكرسي كلهم بإجازة اليوم ← نائبه (away.go)
+			d, err := s.coverFor(ctx, x, r, cand, avail)
+			if err != nil {
+				return err
+			}
+			if d == nil || seen[d.ID] {
+				break
+			}
+			no++
+			if err := step(ctx, x, r.ID, no, cand, "skipped", "", "«"+cand.Name+"» بإجازة اليوم — للنائب «"+d.Name+"»", false); err != nil {
+				return err
+			}
+			cand = d
+			continue
 		}
 		no++
 		if err := step(ctx, x, r.ID, no, cand, "skipped", "", why, false); err != nil {

@@ -66,14 +66,14 @@
 |---|---|---|---|
 | `accounts.change_own_email` | يضيف إيميله هو أو يغيّره (القديم: «الموظف يضيفه بنفسه») | سجلاته هو | `PUT /api/v1/me/email` |
 | `accounts.change_own_password` | يغيّر كلمة سره هو (يحتاج القديمة) | سجلاته هو | `POST /api/v1/me/password` |
-| `accounts.create_staff` | يفتح حساب موظف جديد | منحة الشركة كلها | `POST /api/v1/accounts` |
+| `accounts.create_staff` | يفتح حساب موظف جديد (للمالك بس — STRUCTURE: ما تدخل بأي منصب أو دور) | المالك بس | `POST /api/v1/accounts` |
 | `accounts.edit_contact` | يعدّل اسم الموظف الظاهر وهاتفه وإيميله (بالسجل — اسم الدخول ما يتغير) | منحة الشركة كلها | `PUT /api/v1/accounts/{id}/contact` |
 | `accounts.list` | يشوف قائمة حسابات الموظفين | منحة الشركة كلها | `GET /api/v1/accounts` |
 | `accounts.login` | تسجيل الدخول (عام: لازم قبل أي شي، ومحمي بحد محاولات وقفل) | عام (بلا دخول) | `POST /api/v1/auth/login` |
 | `accounts.logout` | تسجيل الخروج من جلسته | سجلاته هو | `POST /api/v1/auth/logout` |
 | `accounts.me` | يشوف حسابه هو | سجلاته هو | `GET /api/v1/me` |
 | `accounts.reset_password` | يعيّن كلمة سر جديدة لموظف (تنقطع كل جلساته) | منحة الشركة كلها | `POST /api/v1/accounts/{id}/password` |
-| `accounts.set_active` | يوقف حساب موظف أو يرجعه (بسبب، وما ينحذف) | منحة الشركة كلها | `POST /api/v1/accounts/{id}/active` |
+| `accounts.set_active` | يوقف حساب موظف أو يرجعه (بسبب، وما ينحذف) — للمالك بس | المالك بس | `POST /api/v1/accounts/{id}/active` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
