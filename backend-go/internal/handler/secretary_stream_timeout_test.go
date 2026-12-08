@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
 	"os"
 	"strings"
 	"sync"
@@ -423,5 +424,74 @@ func TestSecretaryCompareVoiceSlow_Live(t *testing.T) {
 	}
 	if len(out.Results) != 1 || out.Results[0].Text != "قارن" || out.Results[0].Error != "" {
 		t.Fatalf("نتيجة قارن: %+v", out.Results)
+	}
+}
+
+// (12-08 مراجعة) المهل الطويلة لمسار الرسالة بس: نفس الاتصال (keep-alive) بعد رسالة كمال
+// يرجع لمهل السيرفر العامة بالطلب الجاي، والمسارات الثانية تضل محمية (slow-loris).
+func TestSecretaryDeadlinesStayPerRoute_Live(t *testing.T) {
+	env := newVoiceStreamEnv(t, sleepSTT{text: "x"})
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/secretary/message", env.h.Message)
+	mux.HandleFunc("GET /api/other/slow", func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(tsWriteTimeout + 300*time.Millisecond)
+		_, _ = w.Write([]byte("late"))
+	})
+	mux.HandleFunc("POST /api/other/echo", func(w http.ResponseWriter, r *http.Request) {
+		b, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, "read", http.StatusBadRequest)
+			return
+		}
+		_, _ = w.Write(b)
+	})
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r = r.WithContext(context.WithValue(r.Context(), middleware.ContextEmployeeID, env.me))
+		mux.ServeHTTP(&wrapWriter{w}, r)
+	}))
+	srv.Config.ReadTimeout = tsReadTimeout
+	srv.Config.ReadHeaderTimeout = tsReadTimeout
+	srv.Config.WriteTimeout = tsWriteTimeout
+	srv.Config.IdleTimeout = 5 * time.Second
+	srv.Start()
+	t.Cleanup(srv.Close)
+	client := &http.Client{Transport: &http.Transport{MaxConnsPerHost: 1, MaxIdleConnsPerHost: 1}}
+
+	res := postWith(t, client, srv.URL+"/api/secretary/message", "application/json", strings.NewReader(`{"text":"هلو"}`))
+	_, _ = io.Copy(io.Discard, res.Body)
+	res.Body.Close()
+	if res.StatusCode != 200 {
+		t.Fatalf("الرسالة: %d", res.StatusCode)
+	}
+	var reused bool
+	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/api/other/slow", nil)
+	req = req.WithContext(httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{
+		GotConn: func(i httptrace.GotConnInfo) { reused = reused || i.Reused }})) // GET يتعاد على اتصال جديد بعد EOF
+	if res, err := client.Do(req); err == nil {
+		b, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if string(b) == "late" {
+			t.Fatalf("مسار ثاني عبر WriteTimeout (المهلة الطويلة تسربت؟) reused=%v", reused)
+		}
+	}
+	if !reused {
+		t.Fatalf("لازم نفس الاتصال حتى نثبت إن المهلة ترجع للعامة")
+	}
+
+	// رفع بطيء لمسار ثاني: ReadTimeout العامة تقطعه
+	pr, pw := io.Pipe()
+	go func() {
+		_, _ = pw.Write([]byte("نص"))
+		time.Sleep(tsReadTimeout + 400*time.Millisecond)
+		_, _ = pw.Write([]byte("الباقي"))
+		_ = pw.Close()
+	}()
+	req, _ = http.NewRequest(http.MethodPost, srv.URL+"/api/other/echo", pr)
+	if res, err := http.DefaultClient.Do(req); err == nil {
+		b, _ := io.ReadAll(res.Body)
+		res.Body.Close()
+		if res.StatusCode == 200 && string(b) == "نصالباقي" {
+			t.Fatalf("مسار ثاني قبل رفع أبطأ من ReadTimeout")
+		}
 	}
 }

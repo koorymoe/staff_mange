@@ -523,7 +523,8 @@ function Secretary() {
       })
       .catch((e) => {
         if (alive) {
-          setError(e.message)
+          // (12-08) بعد انقطاع البث: النت لسه راجع — رسالة «كمال يكمل» تضل، مو «Failed to fetch»
+          if (!recovering.current) setError(e.message)
           setConversationListError(e.message)
         }
       })
@@ -553,8 +554,11 @@ function Secretary() {
       })
       .catch((e) => {
         if (alive) {
-          setError(e.message)
           setHistoryLoading(false)
+          // (12-08) مراجعة السجل بعد الانقطاع فشلت (النت بعده ضعيف): الرسالة الهادية تضل
+          // والمراجعة الجاية تعيد — ما نخوّف ولا نخفي المحادثة
+          if (recovering.current) return
+          setError(e.message)
           setHistoryFailed(true)
         }
       })
@@ -967,8 +971,13 @@ function Secretary() {
               : chat,
         ),
       )
-      if (detached) recovering.current = known
-      else if (audio) setRetryAudio(audio)
+      if (detached) {
+        recovering.current = known
+        // بعد آخر مراجعة: الأخطاء الجاية ترجع تنعرض عادي
+        window.setTimeout(() => {
+          if (recovering.current === known) recovering.current = null
+        }, 210000)
+      } else if (audio) setRetryAudio(audio)
       else setInput(text)
       // (دازاي 10-29) الخادم يكمل الجواب ولو انقطع الاتصال — نراجع السجل كم مرة
       // (12-08: لحد ~٤ دقايق، الشغل بالخادم لحد ٣).
