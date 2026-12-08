@@ -481,6 +481,24 @@ func (s *Service) StartTrip(ctx context.Context, by core.Actor, in TripIn, byMan
 			in.VehicleID, in.DriverID, in.Purpose, in.Destination, in.StartKm, nz(in.Override), by.ID, rsv).Scan(&id); err != nil {
 			return err
 		}
+		// ١.٤ السوّاق المخوّل (قبول النظام): إجازة منتهية، سيارة مو مسموحة، أو تخويل مسحوب ← تنبيه للمراقب (ما يمنع)
+		issue, err := s.driverIssue(ctx, tx, in.DriverID, in.VehicleID)
+		if err != nil {
+			return err
+		}
+		if issue != "" {
+			to, err := s.holders(ctx, tx, ActMonitor)
+			if err != nil {
+				return err
+			}
+			var driver string
+			if err := tx.QueryRowContext(ctx, `SELECT display_name FROM accounts WHERE id::text = $1`, in.DriverID).Scan(&driver); err != nil {
+				return err
+			}
+			if err := notifyAll(ctx, tx, to, fmt.Sprintf("مشوار %s ويا %s: %s", name, driver, issue), "/admin/fleet?tab=trips", "fleet-trip-driver:"+id); err != nil {
+				return err
+			}
+		}
 		return record(ctx, tx, by, ActUse, "fleet_mission", id, in, in.Override)
 	})
 	return id, err

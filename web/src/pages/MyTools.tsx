@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, post, put, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { Badge, Empty, ErrorBox, Field, Loading, PageHead, atBaghdad, fmtDateTime, type Tone } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, PageHead, atBaghdad, fmtDateTime, nowLocal, today, type Tone } from '../ui/kit'
 import { DeleteButton, SaveButton } from '../ui/buttons'
 import { toast } from '../ui/toast'
 
@@ -18,11 +18,11 @@ const REQ_TONE: Record<string, string> = { pending: 'warn', approved: 'info', re
 const OPEN_REQ = new Set(['pending', 'approved', 'to_purchase'])
 
 // قبول النظام (assets): موعد الإرجاع يبدي بقيمة (ماكو «mm/dd/yyyy» الإنگليزي الفاضي) ويا اختيارات سريعة
-const pad = (n: number) => String(n).padStart(2, '0')
-const localAt = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-const dueAt = (days: number, hour: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return localAt(d) }
+// (بتوقيت بغداد — مو ساعة الجهاز: lib/time)
+const dayPlus = (n: number) => { const [y, m, d] = today().split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10) }
+const dueAt = (days: number, hour: number) => dayPlus(days) + 'T' + String(hour).padStart(2, '0') + ':00'
 const DUE_PICKS: [string, () => string][] = [['آخر الدوام اليوم', () => dueAt(0, 17)], ['باچر الصبح', () => dueAt(1, 9)], ['بعد يومين', () => dueAt(2, 17)], ['بعد أسبوع', () => dueAt(7, 17)]]
-const defaultDue = () => new Date().getHours() < 16 ? dueAt(0, 17) : dueAt(1, 17)
+const defaultDue = () => Number(nowLocal().slice(11, 13)) < 16 ? dueAt(0, 17) : dueAt(1, 17)
 
 export const PRIORITY: Record<string, [string, string]> = { urgent: ['🔴 عاجل', 'danger'], important: ['🟠 مهم', 'warn'], normal: ['⚪ عادي', ''] }
 

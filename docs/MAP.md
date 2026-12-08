@@ -28,9 +28,9 @@
 | [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
 | [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 11 |
-| [fleet](#fleet) | سيارات الشركة: السيارة وورقها، المشوار بالعداد، الوقود بوصل والزيت والصيانة، التقييم اليومي، والتنبيهات | `server/internal/apps/fleet/` | 11 | 4 | 3 |
+| [fleet](#fleet) | سيارات الشركة: السيارة وورقها، المشوار بالعداد، الوقود بوصل والزيت والصيانة، التقييم اليومي، والتنبيهات | `server/internal/apps/fleet/` | 12 | 4 | 3 |
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
-| [gps](#gps) | اشتراكات الـGPS: بيع الجهاز، الشرائح، التجديد بسعر بتاريخ، متابعة المنتهي، والصيانة | `server/internal/apps/gps/` | 6 | 4 | 4 |
+| [gps](#gps) | اشتراكات الـGPS: بيع الجهاز، الشرائح، التجديد بسعر بتاريخ، متابعة المنتهي، والصيانة | `server/internal/apps/gps/` | 7 | 4 | 4 |
 | [ideas](#ideas) | عندي فكرة: الموظف يقترح تحسين لشغله، ومسؤول وحدته يرد خلال 48 ساعة، واللي تنطبق شغل إضافي بتقييمه | `server/internal/apps/ideas/` | 1 | 2 | 2 |
 | [itassets](#itassets) | أجهزة تقنية المعلومات: الجرد ومنو ماسكه، وسجل العطل والتصليح، والموظف يبلّغ عن عطل بجهازه | `server/internal/apps/itassets/` | 2 | 2 | 2 |
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
@@ -312,12 +312,12 @@
 
 ## fleet
 - **المجلد:** `server/internal/apps/fleet/` — القواعد بـ`README.md`
-- **الجداول:** `fleet_vehicles` · `fleet_documents` · `fleet_missions` · `fleet_logs` · `fleet_ratings` · `fleet_reservations` · `fleet_trip_ratings` · `fleet_incidents` · `fleet_incident_photos` · `fleet_parts` · `fleet_washes`
+- **الجداول:** `fleet_vehicles` · `fleet_documents` · `fleet_missions` · `fleet_logs` · `fleet_ratings` · `fleet_reservations` · `fleet_trip_ratings` · `fleet_incidents` · `fleet_incident_photos` · `fleet_parts` · `fleet_washes` · `fleet_drivers`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `fleet.manage` | إداري السيارات: السيارات وورقها، الصيانة والزيت، التقييم اليومي، وبدء مشوار بسيارة صيانتها فايتة بسبب | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/drivers`<br>`POST /api/v1/fleet/incidents`<br>`POST /api/v1/fleet/incidents/{id}/resolve`<br>`POST /api/v1/fleet/logs`<br>`POST /api/v1/fleet/logs/{id}/void`<br>`POST /api/v1/fleet/parts`<br>`POST /api/v1/fleet/reservations/{id}/cancel`<br>`POST /api/v1/fleet/reservations/{id}/decide`<br>`POST /api/v1/fleet/trips`<br>`POST /api/v1/fleet/trips/{id}/cancel`<br>`POST /api/v1/fleet/trips/{id}/end`<br>`POST /api/v1/fleet/trips/{id}/rate`<br>`POST /api/v1/fleet/vehicles`<br>`POST /api/v1/fleet/vehicles/{id}/deactivate`<br>`POST /api/v1/fleet/vehicles/{id}/documents`<br>`POST /api/v1/fleet/vehicles/{id}/odometer`<br>`PUT /api/v1/fleet/ratings/{vehicle}`<br>`PUT /api/v1/fleet/vehicles/{id}` |
-| `fleet.monitor` | يشوف السيارات والمشاوير والسجل والتنبيهات (قراءة بس — المراقب) | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/incidents`<br>`GET /api/v1/fleet/incidents/{id}/photos/{file}`<br>`GET /api/v1/fleet/logs`<br>`GET /api/v1/fleet/logs/{id}/receipt`<br>`GET /api/v1/fleet/parts`<br>`GET /api/v1/fleet/ratings`<br>`GET /api/v1/fleet/reservations`<br>`GET /api/v1/fleet/trips`<br>`GET /api/v1/fleet/vehicles` |
+| `fleet.manage` | إداري السيارات: السيارات وورقها، الصيانة والزيت، التقييم اليومي، وبدء مشوار بسيارة صيانتها فايتة بسبب | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/drivers`<br>`POST /api/v1/fleet/authorized`<br>`POST /api/v1/fleet/incidents`<br>`POST /api/v1/fleet/incidents/{id}/resolve`<br>`POST /api/v1/fleet/logs`<br>`POST /api/v1/fleet/logs/{id}/void`<br>`POST /api/v1/fleet/parts`<br>`POST /api/v1/fleet/reservations/{id}/cancel`<br>`POST /api/v1/fleet/reservations/{id}/decide`<br>`POST /api/v1/fleet/trips`<br>`POST /api/v1/fleet/trips/{id}/cancel`<br>`POST /api/v1/fleet/trips/{id}/end`<br>`POST /api/v1/fleet/trips/{id}/rate`<br>`POST /api/v1/fleet/vehicles`<br>`POST /api/v1/fleet/vehicles/{id}/deactivate`<br>`POST /api/v1/fleet/vehicles/{id}/documents`<br>`POST /api/v1/fleet/vehicles/{id}/odometer`<br>`PUT /api/v1/fleet/ratings/{vehicle}`<br>`PUT /api/v1/fleet/vehicles/{id}` |
+| `fleet.monitor` | يشوف السيارات والمشاوير والسجل والتنبيهات (قراءة بس — المراقب) | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/authorized`<br>`GET /api/v1/fleet/incidents`<br>`GET /api/v1/fleet/incidents/{id}/photos/{file}`<br>`GET /api/v1/fleet/logs`<br>`GET /api/v1/fleet/logs/{id}/receipt`<br>`GET /api/v1/fleet/parts`<br>`GET /api/v1/fleet/ratings`<br>`GET /api/v1/fleet/reservations`<br>`GET /api/v1/fleet/trips`<br>`GET /api/v1/fleet/vehicles` |
 | `fleet.use` | يبدي مشواره بسيارة الشركة وينهيه، ويسجّل تعبئة الوقود بوصل | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/available`<br>`GET /api/v1/me/fleet/incidents`<br>`GET /api/v1/me/fleet/incidents/{id}/photos/{file}`<br>`GET /api/v1/me/fleet/reservations`<br>`GET /api/v1/me/fuel/{id}/receipt`<br>`GET /api/v1/me/trips`<br>`POST /api/v1/me/fleet/incidents`<br>`POST /api/v1/me/fleet/reservations`<br>`POST /api/v1/me/fleet/reservations/{id}/cancel`<br>`POST /api/v1/me/fuel`<br>`POST /api/v1/me/trips`<br>`POST /api/v1/me/trips/{id}/end` |
 | `fleet.wash` | عامل الغسل: يأشّر «تم الغسل» للسيارة مرة باليوم (والتراجع بنفس اليوم) | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/wash`<br>`POST /api/v1/fleet/wash/{vehicle}`<br>`POST /api/v1/fleet/wash/{vehicle}/undo` |
 
@@ -342,14 +342,14 @@
 
 ## gps
 - **المجلد:** `server/internal/apps/gps/` — القواعد بـ`README.md`
-- **الجداول:** `gps_prices` · `gps_sims` · `gps_devices` · `gps_renewals` · `gps_followups` · `gps_maintenance`
+- **الجداول:** `gps_prices` · `gps_sims` · `gps_devices` · `gps_renewals` · `gps_followups` · `gps_maintenance` · `gps_files`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `gps.followup` | متابعة الاشتراكات المنتهية: قائمة المستحق والاتصال بالزبون وتسجيل النتيجة (الجودة) | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/followup`<br>`POST /api/v1/gps/followup/{id}` |
-| `gps.manage` | مسؤول الـGPS: يكمّل الأجهزة (فحص، تفعيل، تسليم)، يوافق التجديد، يدير الشرائح والصيانة | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/devices`<br>`GET /api/v1/gps/devices/{id}`<br>`GET /api/v1/gps/maintenance`<br>`GET /api/v1/gps/renewals`<br>`GET /api/v1/gps/sims`<br>`POST /api/v1/gps/devices/{id}/advance`<br>`POST /api/v1/gps/devices/{id}/cancel`<br>`POST /api/v1/gps/maintenance/{id}`<br>`POST /api/v1/gps/renewals/{id}/decide`<br>`POST /api/v1/gps/sims`<br>`POST /api/v1/gps/sims/{id}/burn`<br>`POST /api/v1/gps/sims/{id}/release` |
+| `gps.manage` | مسؤول الـGPS: يكمّل الأجهزة (فحص، تفعيل، تسليم)، يوافق التجديد، يدير الشرائح والصيانة | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/devices`<br>`GET /api/v1/gps/devices/{id}`<br>`GET /api/v1/gps/devices/{id}/files/{file}`<br>`GET /api/v1/gps/maintenance`<br>`GET /api/v1/gps/renewals`<br>`GET /api/v1/gps/sims`<br>`POST /api/v1/gps/devices/{id}/advance`<br>`POST /api/v1/gps/devices/{id}/cancel`<br>`POST /api/v1/gps/devices/{id}/files`<br>`POST /api/v1/gps/maintenance/{id}`<br>`POST /api/v1/gps/renewals/{id}/decide`<br>`POST /api/v1/gps/sims`<br>`POST /api/v1/gps/sims/{id}/burn`<br>`POST /api/v1/gps/sims/{id}/release` |
 | `gps.prices` | يحدد سعر كل نوع اشتراك بتاريخ سريان | منحة الشركة كلها | `GET /api/v1/gps/prices/all`<br>`POST /api/v1/gps/prices` |
-| `gps.request` | يسجّل بيع جهاز GPS أو تجديد أو صيانة باسمه ويتابع طلباته، ويشوف أسعار الاشتراك | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/prices`<br>`GET /api/v1/gps/requests/lookup`<br>`GET /api/v1/gps/requests/mine`<br>`POST /api/v1/gps/requests/devices`<br>`POST /api/v1/gps/requests/maintenance`<br>`POST /api/v1/gps/requests/renewals` |
+| `gps.request` | يسجّل بيع جهاز GPS أو تجديد أو صيانة باسمه ويتابع طلباته، ويشوف أسعار الاشتراك | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/prices`<br>`GET /api/v1/gps/requests/lookup`<br>`GET /api/v1/gps/requests/mine`<br>`POST /api/v1/gps/requests/devices`<br>`POST /api/v1/gps/requests/devices/{id}/files`<br>`POST /api/v1/gps/requests/maintenance`<br>`POST /api/v1/gps/requests/renewals` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -535,7 +535,7 @@
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `purchasing.handle` | يشوف طلبات المواد ويسعّرها (والعروض) ويرفضها ويأشّر «تم» ويقيّم المورد | بالصلاحية (بلا وحدة) | `GET /api/v1/purchasing/locations`<br>`GET /api/v1/purchasing/my-alerts`<br>`GET /api/v1/purchasing/requests`<br>`GET /api/v1/purchasing/requests/{id}`<br>`GET /api/v1/purchasing/supplier-options`<br>`POST /api/v1/purchasing/alerts/{id}/justify`<br>`POST /api/v1/purchasing/requests/{id}/close-rest`<br>`POST /api/v1/purchasing/requests/{id}/lines/{line}/done`<br>`POST /api/v1/purchasing/requests/{id}/price`<br>`POST /api/v1/purchasing/requests/{id}/reject`<br>`POST /api/v1/purchasing/requests/{id}/reprice` |
-| `purchasing.monitor` | يشوف تنبيهات رقابة الأسعار وتبريراتها والأسعار الستاندرد | بالصلاحية (بلا وحدة) | `GET /api/v1/purchasing/alerts`<br>`GET /api/v1/purchasing/standards` |
+| `purchasing.monitor` | يشوف تنبيهات رقابة الأسعار وتبريراتها والأسعار الستاندرد | بالصلاحية (بلا وحدة) | `GET /api/v1/purchasing/alerts`<br>`GET /api/v1/purchasing/standards`<br>`GET /api/v1/purchasing/standards/{product}/history` |
 | `purchasing.my` | يطلب مواد (للزبون أو احتياج) ويتابع طلباته | سجلاته هو | `GET /api/v1/me/purchasing`<br>`GET /api/v1/me/purchasing/{id}`<br>`POST /api/v1/me/purchasing`<br>`POST /api/v1/me/purchasing/{id}/withdraw` |
 | `purchasing.reports` | يشوف تقرير المشتريات الشهري وينزّله إكسل | بالصلاحية (بلا وحدة) | `GET /api/v1/purchasing/report`<br>`GET /api/v1/purchasing/report.xlsx` |
 | `purchasing.settings` | يغيّر حد العرضين وحد الموافقة ونسب رقابة الأسعار | منحة الشركة كلها | `GET /api/v1/purchasing/settings`<br>`PUT /api/v1/purchasing/settings`<br>`PUT /api/v1/purchasing/standards/{product}` |

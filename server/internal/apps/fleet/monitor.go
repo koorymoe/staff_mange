@@ -107,6 +107,15 @@ func (s *Service) monitorChecks(ctx context.Context, tx *sql.Tx) (int, error) {
 		return 0, err
 	}
 
+	// ١.٤ / ٨ سوّاق إجازته منتهية (أو تخلص خلال 30 يوم)
+	drv, err := s.driverChecks(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+	for _, d := range drv {
+		hits = append(hits, hit{d[0], d[1], d[2]})
+	}
+
 	for _, h := range hits {
 		if err := notifyAll(ctx, tx, to, h.title, h.link, h.key); err != nil {
 			return 0, err

@@ -143,6 +143,13 @@ func Mount(rt *core.Router, s *Service) {
 		v, err := s.Drivers(r.Context())
 		reply(w, err, 200, list(v))
 	})
+	rt.Handle("POST /api/v1/fleet/authorized", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		var in DriverIn
+		if decode(w, r, &in) {
+			id, err := s.SetDriver(r.Context(), actor(r), in)
+			reply(w, err, 201, map[string]string{"id": id})
+		}
+	})
 	rt.Handle("POST /api/v1/fleet/trips/{id}/cancel", ActManage, func(w http.ResponseWriter, r *http.Request) {
 		var in reasonIn
 		if decode(w, r, &in) {
@@ -195,6 +202,10 @@ func Mount(rt *core.Router, s *Service) {
 	})
 	rt.Handle("GET /api/v1/fleet/trips", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.Trips(r.Context(), r.URL.Query().Get("open") == "1", r.URL.Query().Get("vehicle"))
+		reply(w, err, 200, list(v))
+	})
+	rt.Handle("GET /api/v1/fleet/authorized", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.AuthorizedDrivers(r.Context())
 		reply(w, err, 200, list(v))
 	})
 	rt.Handle("GET /api/v1/fleet/logs", ActMonitor, func(w http.ResponseWriter, r *http.Request) {

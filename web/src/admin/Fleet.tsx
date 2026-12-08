@@ -151,7 +151,7 @@ export default function Fleet() {
   return (
     <>
       <PageHead title="السيارات" sub="الورق والصيانة تنبّه قبل 30 يوم أو 2000 كم. التقييم اليومي لكل سيارة فعّالة." />
-      <Tabs label="السيارات" value={tab} onChange={setTab} items={tabItems([['vehicles', 'السيارات'], ['trips', 'المشاوير'], ['reservations', '📅 الحجوزات'], ['incidents', '🚨 الأعطال'], ['parts', '🛞 القطع'], ['logs', 'السجل'], ['ratings', 'تقييم اليوم']])} />
+      <Tabs label="السيارات" value={tab} onChange={setTab} items={tabItems([['vehicles', 'السيارات'], ['trips', 'المشاوير'], ['reservations', '📅 الحجوزات'], ['incidents', '🚨 الأعطال'], ['parts', '🛞 القطع'], ['logs', 'السجل'], ['ratings', 'تقييم اليوم'], ['drivers', '🪪 السوّاق']])} />
       {tab === 'vehicles' && <VehiclesTab manage={manage} />}
       {tab === 'trips' && <TripsTab manage={manage} />}
       {tab === 'reservations' && <ReservationsTab manage={manage} />}
@@ -159,6 +159,7 @@ export default function Fleet() {
       {tab === 'parts' && <PartsTab manage={manage} />}
       {tab === 'logs' && <LogsTab manage={manage} />}
       {tab === 'ratings' && <RatingsTab manage={manage} />}
+      {tab === 'drivers' && <DriversTab manage={manage} />}
     </>
   )
 }
@@ -412,6 +413,81 @@ function RateForm({ r, items, onClose, onDone }: { r: Rating; items: Item[]; onC
         <Field label="وصف العطل (إذا أكو)"><input className="input" value={fault} onChange={(e) => setFault(e.target.value)} /></Field>
         <ErrorBox error={err} />
         <div className="actions"><SaveButton /><CancelButton onClick={onClose} /></div>
+      </form>
+    </Modal>
+  )
+}
+
+// ═══ ١.٤ السوّاق المخوّل (قبول النظام — assets): الإجازة وانتهاؤها والتعهد والسيارات المسموحة ═══
+type Driver = { id: string; accountId: string; name: string; licenseNo: string; licenseExpiry: string; daysLeft: number; pledgeOn: string | null; allVehicles: boolean; vehicleIds: string[]; vehicles: string[]; active: boolean; reason: string | null; status: 'ok' | 'expiring' | 'expired' | 'revoked'; by: string; at: string }
+const DRV_STATUS: Record<Driver['status'], [string, 'ok' | 'warn' | 'danger' | '']> = { ok: ['ساري', 'ok'], expiring: ['تخلص قريب', 'warn'], expired: ['منتهية', 'danger'], revoked: ['التخويل مسحوب', ''] }
+
+function DriversTab({ manage }: { manage: boolean }) {
+  const d = useLoad(() => api<{ list: Driver[] }>('/fleet/authorized'), [])
+  const [form, setForm] = useState<'' | 'add' | Driver>('')
+  const revoke = async (x: Driver) => {
+    const reason = await askInput('سحب تخويل ' + x.name, 'السبب (ينسجل — التخويل ما ينحذف)', 3)
+    if (!reason) return
+    try {
+      await post('/fleet/authorized', { accountId: x.accountId, licenseNo: x.licenseNo, licenseExpiry: x.licenseExpiry.slice(0, 10), pledgeOn: x.pledgeOn ?? '', allVehicles: x.allVehicles, vehicleIds: x.vehicleIds, active: false, reason })
+      toast('انسحب التخويل')
+      d.reload()
+    } catch (e) { toast(errMsg(e), true) }
+  }
+  return (
+    <>
+      <div className="spread mb-3">
+        <span className="hint">مشوار بإجازة منتهية أو بسيارة مو مسموحة يوصل للمراقب كتنبيه (ما يوقف الشغل). الإجازة المنتهية واللي تخلص خلال 30 يوم تنبّه.</span>
+        {manage && <AddButton what="تخويل سوّاق" onClick={() => setForm('add')} />}
+      </div>
+      <ErrorBox error={d.error} />
+      {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty icon="🪪" title="ماكو سوّاق مخوّل مسجّل" reason={manage ? '«+ تخويل سوّاق» يسجّل إجازته وتعهده والسيارات المسموحة إله.' : 'إداري السيارات يسجّل السوّاق المخوّلين.'} /> : (
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>السوّاق</th><th>الإجازة</th><th>التعهد</th><th>السيارات المسموحة</th><th>الحالة</th>{manage && <th></th>}</tr></thead>
+          <tbody>{d.data.list.map((x) => (
+            <tr key={x.id}>
+              <td><b>{x.name}</b><div className="hint">{x.by} · {fmtDate(x.at)}</div></td>
+              <td><span dir="ltr">{x.licenseNo}</span><div className="hint">تنتهي {fmtDate(x.licenseExpiry)}{x.active && (x.daysLeft < 0 ? ' — من ' + -x.daysLeft + ' يوم' : ' — باقي ' + x.daysLeft + ' يوم')}</div></td>
+              <td>{x.pledgeOn ? <>✓ {fmtDate(x.pledgeOn)}</> : <Badge tone="warn">ما وقّع</Badge>}</td>
+              <td>{x.allVehicles ? 'كل السيارات' : x.vehicles.join('، ') || '—'}</td>
+              <td><Badge tone={DRV_STATUS[x.status][1]}>{DRV_STATUS[x.status][0]}</Badge>{x.reason && <div className="hint">{x.reason}</div>}</td>
+              {manage && <td className="row"><EditButton onClick={() => setForm(x)} />{x.active && <button className="btn del" onClick={() => revoke(x)}>⏹ سحب</button>}</td>}
+            </tr>
+          ))}</tbody>
+        </table></div>
+      )}
+      {form && <DriverForm x={form === 'add' ? null : form} onClose={() => setForm('')} onDone={d.reload} />}
+    </>
+  )
+}
+
+function DriverForm({ x, onClose, onDone }: { x: Driver | null; onClose: () => void; onDone: () => void }) {
+  const people = useLoad(() => api<{ list: { id: string; name: string }[] }>('/fleet/drivers'), [])
+  const cars = useLoad(() => api<{ list: Vehicle[] }>('/fleet/vehicles'), [])
+  const [f, setF] = useState({ accountId: x?.accountId ?? '', licenseNo: x?.licenseNo ?? '', licenseExpiry: x?.licenseExpiry.slice(0, 10) ?? '', pledgeOn: x?.pledgeOn ?? '', allVehicles: x?.allVehicles ?? false, vehicleIds: x?.vehicleIds ?? [] as string[] })
+  const [err, setErr] = useState('')
+  const toggle = (id: string) => setF({ ...f, vehicleIds: f.vehicleIds.includes(id) ? f.vehicleIds.filter((v) => v !== id) : [...f.vehicleIds, id] })
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try { await post('/fleet/authorized', f); toast('انحفظ التخويل'); onDone(); onClose() } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title={x ? 'تعديل تخويل ' + x.name : 'تخويل سوّاق'} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        {x ? <b>{x.name}</b> : <Field label="السوّاق"><select className="input" value={f.accountId} onChange={(e) => setF({ ...f, accountId: e.target.value })}>
+          <option value="">—</option>{people.data?.list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select></Field>}
+        <div className="grid2">
+          <Field label="رقم إجازة السياقة"><input className="input" dir="ltr" value={f.licenseNo} onChange={(e) => setF({ ...f, licenseNo: e.target.value })} /></Field>
+          <Field label="تنتهي"><input className="input" type="date" value={f.licenseExpiry} onChange={(e) => setF({ ...f, licenseExpiry: e.target.value })} /></Field>
+          <Field label="وقّع التعهد يوم" hint="فاضي = ما وقّع بعد"><input className="input" type="date" value={f.pledgeOn} onChange={(e) => setF({ ...f, pledgeOn: e.target.value })} /></Field>
+        </div>
+        <label className="check"><input type="checkbox" checked={f.allVehicles} onChange={(e) => setF({ ...f, allVehicles: e.target.checked })} /><span>كل السيارات</span></label>
+        {!f.allVehicles && <Field label="السيارات المسموحة"><div className="row">{cars.data?.list.map((c) => (
+          <label key={c.id} className="check"><input type="checkbox" checked={f.vehicleIds.includes(c.id)} onChange={() => toggle(c.id)} /><span>{c.name} ({c.plate})</span></label>
+        ))}</div></Field>}
+        <ErrorBox error={err} />
+        <div className="actions"><SaveButton>حفظ</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
     </Modal>
   )
