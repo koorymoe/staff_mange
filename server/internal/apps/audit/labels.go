@@ -68,6 +68,10 @@ var fieldAr = map[string]string{
 	"number": "الرقم", "important": "مهم", "priority": "الأولوية", "cloneFrom": "منسوخ من", "ended": "انتهى", "removed": "انشال",
 	"moved": "انتقل", "usernameTag": "وسم اسم المستخدم", "archived": "مؤرشف", "status": "الحالة", "device": "الجهاز", "amount": "المبلغ",
 	"title": "العنوان", "body": "النص", "price": "السعر", "stage": "المرحلة", "result": "النتيجة", "stars": "النجوم",
+	// تقرير الاستيراد (legacy.import)
+	"rows": "الصفوف", "same": "بلا تغيير", "create": "جديد", "update": "تحديث", "link": "ربط بموجود", "archive": "أرشيف",
+	"rejected": "مرفوض", "rejectedArchived": "مرفوض ومحفوظ بالأرشيف", "error": "أخطاء", "errors": "أخطاء", "warning": "تنبيهات", "warnings": "تنبيهات",
+	"block": "موانع", "blocked": "ممنوع", "batch": "الدفعة", "file": "الملف", "size": "الحجم", "sha256": "البصمة", "failed": "فشل",
 }
 
 type Change struct {

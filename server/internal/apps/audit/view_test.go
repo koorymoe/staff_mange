@@ -79,7 +79,7 @@ func TestFix_Prof_AuditReadable(t *testing.T) {
 		{"customers.view", "customer", "denied", "no_grant", `{}`},
 		{"customers.manage", "customer", "denied", "owner_only", `{}`},
 		{"accounts.login", "account", "denied", "bad_password", `{}`},
-		{"customers.manage", "account", "ok", "تجربة", `{"displayName":{"old":"أ","new":"ب"},"active":false,"unitId":"78af82c8-2dca-4dfe-9c19-65bd0442a721","zz_new_key":["x","y"]}`},
+		{"customers.manage", "account", "ok", "تجربة", `{"displayName":{"old":"أ","new":"ب"},"active":false,"unitId":"78af82c8-2dca-4dfe-9c19-65bd0442a721","zz_new_key":["x","y"],"totals":{"error":2,"warning":1,"rejectedArchived":1}}`},
 	} {
 		if _, err := e.DB.Exec(`INSERT INTO audit_log (actor_kind, actor_id, action, target_type, target_id, outcome, reason, changes) VALUES ('staff', $1, $2, $3, 'd8dff418-01e3-4ed7-a3b0-15fb25db535e', $4, $5, $6)`, acc, r.action, r.ttype, r.outcome, r.reason, r.changes); err != nil {
 			t.Fatal(err)
@@ -109,7 +109,8 @@ func TestFix_Prof_AuditReadable(t *testing.T) {
 		c := c.(map[string]any)
 		got[c["field"].(string)] = c["value"].(string)
 	}
-	if got["الاسم الظاهر"] != "من «أ» إلى «ب»" || got["فعّال"] != "لا" || got["الوحدة"] != "#78af82c8" || got["حقل آخر (zz new key)"] != "من «x» إلى «y»" {
+	if got["الاسم الظاهر"] != "من «أ» إلى «ب»" || got["فعّال"] != "لا" || got["الوحدة"] != "#78af82c8" || got["حقل آخر (zz new key)"] != "من «x» إلى «y»" ||
+		got["المجاميع"] != "أخطاء: 2، مرفوض ومحفوظ بالأرشيف: 1، تنبيهات: 1" {
 		t.Errorf("التعديلات حقل حقل بالعربي: %v", got)
 	}
 	d, known := core.Lookup("accounts.login")
