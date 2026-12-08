@@ -15,6 +15,8 @@
 		}
 		respond 404
 	}
+	# (12-08) بث كمال (SSE): Caddy يفرّغ text/event-stream فوراً، وما عنده مهلة رد
+	# افتراضية — فما يحتاج flush_interval ولا مهل. المهل بـfrontend/nginx.conf.
 	reverse_proxy frontend:80
 }
 

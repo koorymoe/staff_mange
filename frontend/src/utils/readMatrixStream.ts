@@ -1,11 +1,16 @@
 import type { MatrixChatMessage } from '../api'
 import { swallow } from './swallow'
 
+// (12-08) كمال يرسل للبصمة status («وصلت البصمة…») وtranscript (النص أول ما يجهز)،
+// ونبض «: ping» كل ١٠ث (تعليق SSE ينهمل). أي نوع ثاني ما نعرفه ينهمل بأمان.
 export type AIStreamEvent<T> =
-  | { type: 'thinking' | 'text'; text: string }
+  | { type: 'thinking' | 'text' | 'status' | 'transcript'; text: string }
   | { type: 'tool'; name: string }
   | { type: 'done'; message: T }
 export type MatrixStreamEvent = AIStreamEvent<MatrixChatMessage>
+
+// AIStreamServerError الخادم نفسه گال «فشل» (حدث error) — مو انقطاع اتصال.
+export class AIStreamServerError extends Error {}
 
 // SSE boundaries can split across byte chunks, including inside Arabic UTF-8.
 export async function readAIStream<T>(
@@ -26,14 +31,19 @@ export async function readAIStream<T>(
       .join('\n')
     if (!data) return
     const event = JSON.parse(data)
-    if (event.type === 'error') throw new Error(event.text || 'تعذر إكمال الرد')
+    if (!event || typeof event !== 'object') return
+    if (event.type === 'error')
+      throw new AIStreamServerError(event.text || 'تعذر إكمال الرد')
     if (event.type === 'done') {
       if (!validMessage(event.message))
         throw new Error('وصل جواب غير مكتمل من الخادم')
       done = true
       emit(event)
     } else if (
-      (event.type === 'thinking' || event.type === 'text') &&
+      (event.type === 'thinking' ||
+        event.type === 'text' ||
+        event.type === 'status' ||
+        event.type === 'transcript') &&
       typeof event.text === 'string'
     )
       emit(event)

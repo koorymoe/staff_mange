@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import AgentFeedback from '../components/AgentFeedback'
 import { useNavigate } from 'react-router-dom'
 import { startAgentRebrand } from '../utils/agentBrand'
+import { AIStreamServerError } from '../utils/readMatrixStream'
 import {
   api,
   apiRequest,
@@ -23,9 +24,14 @@ type IrisTrace = {
   text: string
   tools: number
   seconds: number
-  phase: 'live' | 'done' | 'error' | 'stopped'
+  // detached (12-08): الاتصال انقطع بعد ما وصلت الرسالة — كمال يكمل والرد يطلع بالسجل
+  phase: 'live' | 'done' | 'error' | 'stopped' | 'detached'
   open: boolean
+  // حالة الخادم الحية (مثل «وصلت البصمة — دا أسمعها…»)
+  status?: string
 }
+const VOICE_PENDING = 'رسالة صوتية — دا أحوّلها لنص…'
+const DETACHED_ERROR = 'الاتصال انقطع، بس كمال يكمل — الرد يطلع هنا من يخلص'
 type IrisChat = SecretaryChat & { trace?: IrisTrace }
 const streamClock = () => performance.now()
 
@@ -397,6 +403,8 @@ function Secretary() {
   const streamController = useRef<AbortController | null>(null)
   const streamStarted = useRef(0)
   const skipHistory = useRef<string | null>(null)
+  // (12-08) بعد انقطاع البث: الرسائل الي چانت قبل الإرسال — أول رد جديد بالسجل يمسح الخطأ
+  const recovering = useRef<Set<string> | null>(null)
   const viewportRoot = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -533,6 +541,14 @@ function Secretary() {
           setChats(rows)
           setHistoryLoading(false)
           setHistoryFailed(false)
+          const known = recovering.current
+          if (
+            known &&
+            rows.some((row) => row.role === 'assistant' && !known.has(row.id))
+          ) {
+            recovering.current = null
+            setError('')
+          }
         }
       })
       .catch((e) => {
@@ -748,6 +764,7 @@ function Secretary() {
   const selectConversation = (id: string | null) => {
     if (id !== conversationId) {
       skipHistory.current = null
+      recovering.current = null
       setRetryAudio(null)
       setHistoryLoading(Boolean(id))
       setHistoryFailed(false)
@@ -813,7 +830,11 @@ function Secretary() {
     setBusy(true)
     setError('')
     setRetryAudio(null)
+    recovering.current = null
     if (!audio) setInput('')
+    const known = new Set(chats.map((chat) => chat.id))
+    // البث انفتح = الخادم استلم الرسالة (البصمة كاملة) ويكمل حتى لو انقطعنا
+    let opened = false
     const pendingId = `local-${crypto.randomUUID()}`
     const liveId = `live-${crypto.randomUUID()}`
     const at = new Date().toISOString()
@@ -823,7 +844,7 @@ function Secretary() {
         id: pendingId,
         at,
         role: 'user',
-        text: audio ? 'رسالة صوتية — دا أحوّلها لنص…' : text,
+        text: audio ? VOICE_PENDING : text,
         transcript: null,
         audioUrl: audio ? URL.createObjectURL(audio) : undefined,
         cards: [],
@@ -861,9 +882,24 @@ function Secretary() {
               }, 300)
             return
           }
+          if (event.type === 'transcript') {
+            // النص يبدّل «دا أحوّلها لنص…» فوراً، قبل ما يخلص التفكير
+            setChats((rows) =>
+              rows.map((chat) =>
+                chat.id === pendingId
+                  ? { ...chat, text: event.text }
+                  : chat.id === liveId && chat.trace
+                    ? { ...chat, trace: { ...chat.trace, status: undefined } }
+                    : chat,
+              ),
+            )
+            return
+          }
           setChats((rows) =>
             rows.map((chat) => {
               if (chat.id !== liveId || !chat.trace) return chat
+              if (event.type === 'status')
+                return { ...chat, trace: { ...chat.trace, status: event.text } }
               if (event.type === 'text') return { ...chat, text: event.text }
               if (event.type === 'thinking')
                 return {
@@ -884,13 +920,24 @@ function Secretary() {
           )
         },
         abort.signal,
+        () => {
+          opened = true
+        },
       )
     } catch (e) {
       if (!mounted.current) return
+      // (12-08) انقطع الاتصال بعد ما استلم الخادم الرسالة (مو خطأ منه): كمال يكمل ويحفظ
+      // الرد — ما نخوّف ولا نعيد الإرسال (يتكرر)، والسجل يجيب الرد من يخلص.
+      const detached =
+        opened &&
+        !abort.signal.aborted &&
+        !(e instanceof AIStreamServerError)
       setError(
         abort.signal.aborted
           ? 'وقّفت الرد. السؤال ممكن محفوظ بالخادم؛ ما أعدنا إرساله.'
-          : (e as Error).message,
+          : detached
+            ? DETACHED_ERROR
+            : (e as Error).message,
       )
       setChats((rows) =>
         rows.map((chat) =>
@@ -899,23 +946,34 @@ function Secretary() {
                 ...chat,
                 trace: {
                   ...chat.trace,
-                  phase: abort.signal.aborted ? 'stopped' : 'error',
+                  phase: abort.signal.aborted
+                    ? 'stopped'
+                    : detached
+                      ? 'detached'
+                      : 'error',
                   open: false,
+                  status: undefined,
                   seconds: Math.floor(
                     (streamClock() - streamStarted.current) / 1000,
                   ),
                 },
               }
             : chat.id === pendingId && audio
-              ? { ...chat, text: 'رسالة صوتية — ما اكتمل الرد عليها' }
+              ? detached
+                ? chat.text === VOICE_PENDING
+                  ? { ...chat, text: 'رسالة صوتية — وصلت لكمال' }
+                  : chat
+                : { ...chat, text: 'رسالة صوتية — ما اكتمل الرد عليها' }
               : chat,
         ),
       )
-      if (audio) setRetryAudio(audio)
+      if (detached) recovering.current = known
+      else if (audio) setRetryAudio(audio)
       else setInput(text)
-      // (دازاي 10-29) الخادم يكمل الجواب ولو انقطع الاتصال — نراجع السجل كم مرة.
+      // (دازاي 10-29) الخادم يكمل الجواب ولو انقطع الاتصال — نراجع السجل كم مرة
+      // (12-08: لحد ~٤ دقايق، الشغل بالخادم لحد ٣).
       if (!abort.signal.aborted)
-        for (const ms of [4000, 12000, 30000, 60000])
+        for (const ms of [4000, 12000, 30000, 60000, 120000, 200000])
           window.setTimeout(() => {
             if (!mounted.current || streamController.current) return
             skipHistory.current = null
@@ -1549,8 +1607,10 @@ function Secretary() {
                           }
                         >
                           {chat.trace.phase === 'live'
-                            ? `يفكر · ${chat.trace.seconds} ثانية · ${chat.trace.tools} أدوات`
-                            : `${chat.trace.phase === 'done' ? 'فكّر' : chat.trace.phase === 'stopped' ? 'توقف بعد' : 'انقطع بعد'} ${chat.trace.seconds} ثانية · ${chat.trace.tools} أدوات`}
+                            ? `${chat.trace.status || 'يفكر'} · ${chat.trace.seconds} ثانية · ${chat.trace.tools} أدوات`
+                            : chat.trace.phase === 'detached'
+                              ? `الاتصال انقطع بعد ${chat.trace.seconds} ثانية — كمال يكمل`
+                              : `${chat.trace.phase === 'done' ? 'فكّر' : chat.trace.phase === 'stopped' ? 'توقف بعد' : 'انقطع بعد'} ${chat.trace.seconds} ثانية · ${chat.trace.tools} أدوات`}
                         </button>
                         {chat.trace.open && (
                           <pre>{chat.trace.text || 'ايريس دا يفكر…'}</pre>

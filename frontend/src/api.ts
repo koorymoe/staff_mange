@@ -261,7 +261,8 @@ export async function streamMatrixChat(id: string, text: string, image: string |
   await readMatrixStream(res.body, emit, signal)
 }
 
-export async function streamSecretaryMessage(input: { text?: string; audio?: Blob; conversationId?: string }, emit: (event: AIStreamEvent<SecretaryReply>) => void, signal: AbortSignal) {
+// onOpen: البث انفتح = الخادم استلم الرسالة كاملة (البصمة) وهو يكمل حتى لو انقطع الاتصال بعدها.
+export async function streamSecretaryMessage(input: { text?: string; audio?: Blob; conversationId?: string }, emit: (event: AIStreamEvent<SecretaryReply>) => void, signal: AbortSignal, onOpen?: () => void) {
   const token = currentToken()
   let body: FormData | string
   if (input.audio) {
@@ -279,6 +280,7 @@ export async function streamSecretaryMessage(input: { text?: string; audio?: Blo
     throw new ApiError(error.error || describeHttpStatus(res.status), res.status)
   }
   if (!res.body || !res.headers.get('Content-Type')?.includes('text/event-stream')) throw new Error('الخادم ما رجّع بث ايريس صالح')
+  onOpen?.()
   await readAIStream<SecretaryReply>(res.body, emit, signal, (message) => {
     const value = message as SecretaryReply | null
     return Boolean(value?.messageId && typeof value.reply === 'string' && Array.isArray(value.cards) && typeof value.conversationId === 'string')
