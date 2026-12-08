@@ -5,6 +5,7 @@ import { Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime,
 import { AddButton, CancelButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
+import { PrintSheet } from '../ui/printSheet'
 
 // صيانة الأجهزة (rules/REPAIRS.md — مسودة ت٧٢): جهاز الزبون بالورشة — تسجيل ← استلام ← تسليم ويا شنو انسوى.
 
@@ -67,6 +68,7 @@ export function Repairs() {
   const [q, setQ] = useState('')
   const [term, setTerm] = useState('')
   const [adding, setAdding] = useState(false)
+  const [printing, setPrinting] = useState<Ticket | null>(null)
   const d = useLoad(() => api<{ list: Ticket[] }>('/repairs' + (term ? '?q=' + encodeURIComponent(term) : '')), [term])
   useEffect(() => { const t = setTimeout(() => setTerm(q.trim()), 350); return () => clearTimeout(t) }, [q])
   const step = async (x: Ticket, s: 'receive' | 'deliver' | 'cancel') => {
@@ -88,9 +90,11 @@ export function Repairs() {
       <div className="hint">سجّله {x.by} · {fmtDateTime(x.at)}{x.receivedAt && ' · استلمنا ' + fmtDateTime(x.receivedAt)}{x.deliveredAt && ' · تسلّم ' + fmtDateTime(x.deliveredAt)}</div>
       {x.workDone && <div className="alert ok" style={{ display: 'block' }}>🔧 {x.workDone}</div>}
       {x.cancelReason && <div className="alert" style={{ display: 'block' }}>انلغى: {x.cancelReason}</div>}
-      {(x.status === 'new' || x.status === 'received') && (
+      {x.status !== 'cancelled' && (
         <div className="actions">
-          {x.status === 'new' ? <button className="btn primary" onClick={() => step(x, 'receive')}>📥 استلمنا الجهاز</button> : <button className="btn primary" onClick={() => step(x, 'deliver')}>📤 تسليم للزبون</button>}
+          {x.status === 'new' && <button className="btn primary" onClick={() => step(x, 'receive')}>📥 استلمنا الجهاز</button>}
+          {x.status === 'received' && <button className="btn primary" onClick={() => step(x, 'deliver')}>📤 تسليم للزبون</button>}
+          {x.status !== 'new' && <button className="btn soft sm" onClick={() => setPrinting(x)}>🖨️ {x.status === 'delivered' ? 'وصل التسليم' : 'وصل الاستلام'}</button>}
           {x.status === 'new' && <RejectButton sm onClick={() => step(x, 'cancel')}>✕ إلغاء التذكرة</RejectButton>}
         </div>
       )}
@@ -112,6 +116,19 @@ export function Repairs() {
         </>
       )}
       {adding && <NewTicket onClose={(saved) => { setAdding(false); if (saved) d.reload() }} />}
+      {printing && <PrintSheet title={printing.status === 'delivered' ? 'وصل تسليم جهاز' : 'وصل استلام جهاز'} number={printing.code} onClose={() => setPrinting(null)}
+        rows={[
+          ['الزبون', printing.customer + ' (' + printing.customerCode + ')'],
+          ['الهاتف', <span dir="ltr">{printing.phone}</span>],
+          ['الجهاز', printing.device],
+          ...(printing.serial ? [['السيريال', <span dir="ltr">{printing.serial}</span>] as [string, React.ReactNode]] : []),
+          ['المشكلة', printing.problem],
+          ['استلمنا الجهاز', printing.receivedAt ? fmtDateTime(printing.receivedAt) : '—'],
+          ...(printing.deliveredAt ? [['تسلّم للزبون', fmtDateTime(printing.deliveredAt)] as [string, React.ReactNode], ['شنو انسوى', printing.workDone ?? '—'] as [string, React.ReactNode]] : []),
+        ]}
+        signers={[{ role: 'الورشة' }, { role: 'الزبون', name: printing.customer }]}>
+        <p className="hint">احتفظ بهالوصل — رقمه <span dir="ltr">{printing.code}</span> تسأل بيه عن جهازك.</p>
+      </PrintSheet>}
     </>
   )
 }

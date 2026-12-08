@@ -380,8 +380,11 @@ func lockMine(ctx context.Context, tx *sql.Tx, id, actor string) (row, error) {
 	var as sql.NullString
 	var fc sql.NullTime
 	err := tx.QueryRowContext(ctx, `SELECT status, assignee_id, first_contact_at FROM complaints WHERE id::text = $1 FOR UPDATE`, id).Scan(&r.status, &as, &fc)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && (as.String != actor || r.status == "closed")) {
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && as.String != actor) {
 		return r, errNotYours
+	}
+	if err == nil && r.status == "closed" { // المكلّف يشوفها أصلاً — نگله السبب الصريح بدل «مو موجودة»
+		return r, uerr{Msg: "الشكوى مغلقة — ما يتغير عليها شي"}
 	}
 	r.assignee, r.firstContact = as.String, fc.Valid
 	return r, err
@@ -548,6 +551,47 @@ func (s *Service) Reassign(ctx context.Context, by core.Actor, id, to, reason st
 	return tx.Commit()
 }
 
+// assignOrphans (٥.٣) الشكاوى المفتوحة اللي انسجلت وماكو أحد بوحدة الجودة يستلمها (قبل الإعدادات، أو الوحدة فرغت)
+// تتوزع على الأقل حملاً أول ما يصير أكو — وينبلّغ المكلّف. بلا أحد = تبقى، والمالك يتبلّغ بالمتأخر مثل قبل.
+func (s *Service) assignOrphans(ctx context.Context, tx *sql.Tx) (int, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT id, code FROM complaints WHERE status <> 'closed' AND assignee_id IS NULL ORDER BY vip DESC, created_at FOR UPDATE`)
+	if err != nil {
+		return 0, err
+	}
+	type orphan struct{ id, code string }
+	var list []orphan
+	for rows.Next() {
+		var o orphan
+		if err := rows.Scan(&o.id, &o.code); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		list = append(list, o)
+	}
+	rows.Close()
+	n := 0
+	for _, o := range list {
+		to, err := s.pickAssignee(ctx, tx)
+		if err != nil || to == "" {
+			return n, err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE complaints SET assignee_id = $2, updated_at = now() WHERE id = $1`, o.id, to); err != nil {
+			return n, err
+		}
+		if err := event(ctx, tx, o.id, "assigned", "", "تلقائي — انسجلت وماكو أحد بوحدة الجودة، وهسه انوزعت على الأقل حملاً"); err != nil {
+			return n, err
+		}
+		if err := audit.Record(ctx, tx, audit.Entry{ActorKind: "system", Action: ActReassign, TargetType: "complaint", TargetID: o.id, Changes: map[string]any{"assignee": []string{"", to}}, Reason: "توزيع تلقائي (٥.٣)"}); err != nil {
+			return n, err
+		}
+		if err := notify(ctx, tx, []string{to}, "انكلّفت بالشكوى "+o.code, "/admin/complaints?open="+o.id, "cmp:"+o.id+":orphan", false, ""); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
+}
+
 // Sweep (٦.٥) المتأخر عن مهلته ينبلغ بيه رئيس الجودة والمكلّف — مرة وحدة لكل مهلة. يشتغل دوري من main.
 func (s *Service) Sweep(ctx context.Context) (int, error) {
 	made, lateN, err := s.followupSweep(ctx) // ٩ متابعة ما بعد الحجز
@@ -561,6 +605,11 @@ func (s *Service) Sweep(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	defer tx.Rollback()
+	given, err := s.assignOrphans(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+	n0 += given
 	rows, err := tx.QueryContext(ctx, `SELECT c.id, c.code, COALESCE(c.assignee_id::text, ''), c.vip,
 		(c.first_contact_at IS NULL AND c.status = 'new' AND c.contact_due < $1),
 		(c.status IN ('new','in_progress') AND c.resolve_due < $1)

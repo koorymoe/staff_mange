@@ -208,3 +208,25 @@ func TestDesignSets(t *testing.T) {
 		t.Error("TestRule_1_3_NoDelete")
 	}
 }
+
+// TestRule_1_2_AllFifteen: كل تخصص من الـ15 ينفتح — «منظور 3D» (view3d) بيه رقم وكان قيد القاعدة يرفضه بـ400.
+func TestRule_1_2_AllFifteen(t *testing.T) {
+	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) {
+		design.Mount(rt, design.New(e.DB, files.New(e.DB, t.TempDir())))
+	})
+	all := make([]string, 0, len(design.Disciplines))
+	for _, d := range design.Disciplines {
+		all = append(all, d.Code)
+	}
+	if len(all) != 15 {
+		t.Fatalf("التخصصات %d بدل 15", len(all))
+	}
+	set := e.Must(e.Owner, 201, "POST", "/api/v1/design/sets", map[string]any{"title": "صيت كل التخصصات", "disciplines": all})["id"].(string)
+	var n int
+	e.DB.QueryRow(`SELECT count(*) FROM design_sections WHERE set_id = $1`, set).Scan(&n)
+	if n != 15 {
+		t.Fatalf("انفتح %d تخصص بدل 15", n)
+	}
+	one := e.Must(e.Owner, 201, "POST", "/api/v1/design/sets", map[string]any{"title": "صيت معماري", "disciplines": []string{"arch"}})["id"].(string)
+	e.Must(e.Owner, 200, "POST", "/api/v1/design/sets/"+one+"/disciplines", map[string]any{"code": "view3d"})
+}

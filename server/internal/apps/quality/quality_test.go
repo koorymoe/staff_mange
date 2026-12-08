@@ -2,6 +2,8 @@ package quality_test
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -149,7 +151,11 @@ func TestComplaints(t *testing.T) {
 	act(k1, a1, 200, "reopen", "الزبون گال بعدها", "الزبون مو راضي")
 	act(k1, a1, 200, "handled", "انحلت فعلاً", "تمت مرة ثانية")
 	act(k1, a1, 200, "close", "اتصلت وتأكدت إنه راضي", "إغلاق")
-	act(k1, a1, 404, "note", "بعد الإغلاق", "المغلقة ما تتغير")
+	// المغلقة ما تتغير — والمكلّف بيها ينگله «مغلقة» صريح (400) مو «مو موجودة» (404)؛ الغريب يبقى 404
+	if code, out := e.Call(a1, "POST", "/api/v1/complaints/"+k1+"/act", map[string]string{"step": "note", "note": "بعد الإغلاق"}); code != 400 || !strings.Contains(fmt.Sprint(out["error"]), "مغلقة") {
+		t.Errorf("TestAccept_ClosedComplaintMessage: %d %v", code, out)
+	}
+	act(k1, notA1, 404, "note", "بعد الإغلاق", "غير المكلّف بالمغلقة")
 	if c := get(k1); c["status"] != "closed" || c["closeKind"] != "satisfied" || len(c["events"].([]any)) < 7 {
 		t.Errorf("بعد الإغلاق: %v", c["status"])
 	}
@@ -250,6 +256,18 @@ func TestComplaints(t *testing.T) {
 	n1, err := qs.Sweep(ctx)
 	if err != nil || n1 < 2 {
 		t.Errorf("الفاحص: %d %v", n1, err)
+	}
+	// TestAccept_OrphanAssigned (٥.٣): اللي انسجلت قبل وحدة الجودة ما تبقى «بلا مكلّف» — الشغل الدوري يوزعها ويبلّغ المكلّف
+	if c := get(early); c["assigneeId"] == nil {
+		t.Error("TestAccept_OrphanAssigned: الشكوى اللي قبل الإعدادات بقت بلا مكلّف بعد الشغل الدوري")
+	} else {
+		var nn int
+		e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND link = $2`, c["assigneeId"], "/admin/complaints?open="+early).Scan(&nn)
+		var ev int
+		e.DB.QueryRow(`SELECT count(*) FROM complaint_events WHERE complaint_id = $1 AND event = 'assigned' AND actor_id IS NULL`, early).Scan(&ev)
+		if nn == 0 || ev != 1 {
+			t.Errorf("TestAccept_OrphanAssigned: تبليغ المكلّف %d، حدث التكليف %d", nn, ev)
+		}
 	}
 	if n2, _ := qs.Sweep(ctx); n2 != 0 {
 		t.Error("المتأخر انبلغ مرتين")

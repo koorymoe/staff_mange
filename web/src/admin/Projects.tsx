@@ -2,7 +2,7 @@ import { MEDIA_STATUS, type Brief } from './Media'
 import { useState } from 'react'
 import { api, post, put, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Stat, Tabs, fmtDate, fmtDateTime, today } from '../ui/kit'
 import { AddButton, ApproveButton, CancelButton, DeleteButton, DetailsButton, EditButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
@@ -59,6 +59,12 @@ export default function Projects() {
         { key: 'open', label: 'المفتوحة' }, { key: 'done', label: 'المكتملة' }, { key: 'rejected', label: 'المرفوضة' },
         { key: 'inbox', label: 'الصندوق', count: inbox.data?.list.length || null },
       ]} />
+      {tab === 'open' && d.data && <div className="stats" aria-label="بطاقات المراحل">
+        {STAGES.slice(0, 7).map((s, i) => {
+          const n = d.data?.stages[i + 1] ?? 0
+          return <Stat key={s} label={(i + 1) + '. ' + s} value={n} tone={stage === i + 1 ? 'blue' : 'slate'} onClick={() => setStage(stage === i + 1 ? 0 : i + 1)} />
+        })}
+      </div>}
       {tab !== 'inbox' && <div className="filters">
         <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 الاسم، الرقم، الزبون" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <Field label="المرحلة">

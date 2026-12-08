@@ -77,4 +77,10 @@ CREATE TRIGGER design_files_nodel BEFORE DELETE ON design_files FOR EACH ROW EXE
 CREATE TRIGGER design_sections_guard BEFORE UPDATE ON design_sections FOR EACH ROW EXECUTE FUNCTION design_sections_guard();
 CREATE TRIGGER design_files_guard BEFORE UPDATE ON design_files FOR EACH ROW EXECUTE FUNCTION design_files_guard();
 `})
+
+	// ١.٢ رمز التخصص يقبل الأرقام — «view3d» (منظور 3D) كان القيد '^[a-z_]' يرفضه فما ينفتح أبداً.
+	db.Register(db.Migration{Version: 97, App: "design", Name: "design_discipline_digits", SQL: `
+ALTER TABLE design_sections DROP CONSTRAINT design_sections_discipline_check;
+ALTER TABLE design_sections ADD CONSTRAINT design_sections_discipline_check CHECK (discipline ~ '^[a-z][a-z0-9_]{1,19}$');
+`})
 }
