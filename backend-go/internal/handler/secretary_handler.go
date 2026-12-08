@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -81,15 +82,127 @@ var secLoc = func() *time.Location {
 
 const secretaryOff = "ايريس ما تكدر تفكر هسه (الذكاء مطفي أو خلص رصيد اليوم). ملخص اليوم و«ينتظر قرارك» يشتغلون عادي."
 
+// ═══ (12-08 لوفي) «يكمل سماع البصمة، يگلي انقطع الاتصال بعد كذا ثانية» ═══
+//
+// مهل السيرفر العامة (main.go: قراءة ١٥ث، كتابة ٣٠ث) حماية slow-loris لكل المسارات،
+// بس رسالة كمال شغلها أطول: رفع بصمة من موبايل + ffmpeg + تحويل لنص (كل مزوّد لحد
+// ٢٥–٤٠ث ويا احتياط) + تفكير لحد ٣ دقايق. فهالمسار بس يمد مهله لنفسه، والبث ينفتح
+// أول ما يوصل الجسم (قبل التحويل) ويا نبض «: ping» كل ١٠ث — حتى nginx
+// (proxy_read_timeout) والموبايل ما يسكرون الاتصال وهو ساكت.
+var (
+	secretaryReadWindow  = 2 * time.Minute // رفع البصمة على نت ضعيف
+	secretaryWorkWindow  = 3 * time.Minute // التحويل + التفكير (context الشغل)
+	secretaryWriteWindow = 4 * time.Minute // أطول من الشغل حتى done والحفظ يوصلون
+	secretaryHeartbeat   = 10 * time.Second
+)
+
+const (
+	voiceTooLongMsg  = "البصمة أطول من المسموح (٣ دقايق)"
+	voiceCutMsg      = "البصمة ما وصلت كاملة — النت ضعيف، عيد الإرسال"
+	voiceReceivedMsg = "وصلت البصمة — دا أسمعها…"
+)
+
+// extendDeadlines يمد مهل هالطلب بس (الباقي يضل على مهل السيرفر). الخطأ يتجاهل:
+// كاتب ما يدعمها (اختبار/وسيط) يكمل بالمهل العامة مثل قبل.
+func extendDeadlines(w http.ResponseWriter, read, write time.Duration) {
+	rc := http.NewResponseController(w)
+	_ = rc.SetReadDeadline(time.Now().Add(read))
+	_ = rc.SetWriteDeadline(time.Now().Add(write))
+}
+
+// multipartError رسالة صادقة: كبيرة = «أطول من المسموح»، مقطوعة/بطيئة = «ما وصلت كاملة».
+func multipartError(err error) string {
+	var tooBig *http.MaxBytesError
+	if errors.As(err, &tooBig) || errors.Is(err, multipart.ErrMessageTooLarge) {
+		return voiceTooLongMsg
+	}
+	return voiceCutMsg
+}
+
+// sseStream بث كمال: send للأحداث، ونبض بالخلفية لحد close.
+type sseStream struct {
+	w    http.ResponseWriter
+	rc   *http.ResponseController
+	mu   sync.Mutex
+	stop chan struct{}
+	done chan struct{}
+}
+
+func openSSE(w http.ResponseWriter) *sseStream {
+	s := &sseStream{w: w, rc: http.NewResponseController(w), stop: make(chan struct{}), done: make(chan struct{})}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("X-Accel-Buffering", "no")
+	w.WriteHeader(http.StatusOK)
+	_ = s.rc.Flush()
+	go func() {
+		defer close(s.done)
+		t := time.NewTicker(secretaryHeartbeat)
+		defer t.Stop()
+		for {
+			select {
+			case <-s.stop:
+				return
+			case <-t.C:
+				s.write([]byte(": ping\n\n"))
+			}
+		}
+	}()
+	return s
+}
+
+func (s *sseStream) write(b []byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	_, _ = s.w.Write(b)
+	_ = s.rc.Flush()
+}
+
+func (s *sseStream) send(v any) {
+	b, _ := json.Marshal(v)
+	s.write(append(append([]byte("data: "), b...), '\n', '\n'))
+}
+
+// close يوگف النبض وينتظره — ما نكتب على w بعد ما يرجع الـhandler.
+func (s *sseStream) close() {
+	close(s.stop)
+	<-s.done
+}
+
 // POST /api/secretary/message — JSON {text} أو multipart بحقل file.
 func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
+	extendDeadlines(w, secretaryReadWindow, secretaryWriteWindow)
 	me := middleware.EmployeeIDFromContext(r)
 	var text, convID string
 	var transcript *string
 	// (دازاي 10-29) «بس اطلع من التطبيق يوكف التفكير» — الشغل يكمل ولو انقطع الاتصال،
 	// والجواب ينحفظ بالسجل فيلگاه من يرجع.
-	ctx, cancelWork := context.WithTimeout(context.WithoutCancel(r.Context()), 3*time.Minute)
+	ctx, cancelWork := context.WithTimeout(context.WithoutCancel(r.Context()), secretaryWorkWindow)
 	defer cancelWork()
+	// 🔴 بث حي (دازاي 10-28): ?stream=1 — تفكير وأدوات والجواب أول بأول، وبالآخر done
+	// بنفس شكل الجواب العادي. docs/ai-brains-contract.md
+	// (12-08) البث ينفتح أول ما يوصل الجسم؛ بعدها كل فشل = حدث error بنفس الرسالة.
+	streaming := r.URL.Query().Get("stream") == "1"
+	var stream *sseStream
+	var send func(v any)
+	openStream := func() {
+		if streaming && stream == nil {
+			stream = openSSE(w)
+			send = stream.send
+		}
+	}
+	defer func() {
+		if stream != nil {
+			stream.close()
+		}
+	}()
+	fail := func(status int, msg string) {
+		if stream != nil {
+			send(map[string]string{"type": "error", "text": msg})
+			return
+		}
+		WriteError(w, status, msg)
+	}
 	var audio []byte
 	var audioCT string
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
@@ -99,7 +212,8 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxVoiceBytes+64<<10)
 		if err := r.ParseMultipartForm(maxVoiceBytes); err != nil {
-			WriteError(w, http.StatusBadRequest, "البصمة أطول من المسموح (٣ دقايق)")
+			log.Printf("[iris-voice] الرفع ما كمل: %v", err)
+			WriteError(w, http.StatusBadRequest, multipartError(err))
 			return
 		}
 		convID = strings.TrimSpace(r.FormValue("conversationId"))
@@ -119,6 +233,11 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 			WriteError(w, http.StatusBadRequest, "صيغة الصوت مو مدعومة")
 			return
 		}
+		// البصمة وصلت كاملة — نفتح البث ونگوله قبل ffmpeg والتحويل
+		openStream()
+		if send != nil {
+			send(map[string]string{"type": "status", "text": voiceReceivedMsg})
+		}
 		if mp3, err := service.ToMP3(ctx, data); err == nil {
 			data, ct = mp3, "audio/mpeg"
 		} else {
@@ -127,11 +246,14 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 		audio, audioCT = data, ct
 		t, err := h.transcribe(ctx, data, ct)
 		if err != nil {
-			WriteError(w, http.StatusBadGateway, "ما گدرت أفهم البصمة — عيدها أو اكتب")
+			fail(http.StatusBadGateway, "ما گدرت أفهم البصمة — عيدها أو اكتب")
 			return
 		}
 		text = strings.TrimSpace(t)
 		transcript = &text
+		if send != nil && text != "" {
+			send(map[string]string{"type": "transcript", "text": text})
+		}
 	} else {
 		var body struct {
 			Text           string `json:"text"`
@@ -143,9 +265,14 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 		}
 		text = strings.TrimSpace(body.Text)
 		convID = strings.TrimSpace(body.ConversationID)
+		if text == "" {
+			WriteError(w, http.StatusBadRequest, "الرسالة فاضية")
+			return
+		}
+		openStream()
 	}
 	if text == "" {
-		WriteError(w, http.StatusBadRequest, "الرسالة فاضية")
+		fail(http.StatusBadRequest, "الرسالة فاضية")
 		return
 	}
 	if r := []rune(text); len(r) > 2000 {
@@ -174,40 +301,19 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 		conv, err = h.repo.LatestConversation(me)
 	}
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "المحادثة مو موجودة")
+		fail(http.StatusNotFound, "المحادثة مو موجودة")
 		return
 	}
 	// 🧠 الذاكرة: ملخص المحادثة + آخر رسائل بس — الكلفة ثابتة مهما طالت
 	past, _ := h.repo.ConversationHistory(conv.ID, service.MemoryKeep)
 	userMsgID, err := h.repo.SaveMessageIn(&conv.ID, me, "user", text, transcript, nil, nil)
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, "تعذر حفظ الرسالة")
+		fail(http.StatusInternalServerError, "تعذر حفظ الرسالة")
 		return
 	}
 	// (دازاي 10-29) «البصمة تضل ظاهرة أسمعها براحتي»
 	if audio != nil {
 		h.repo.SaveAudio(userMsgID, audioCT, audio)
-	}
-	// 🔴 بث حي (دازاي 10-28): ?stream=1 — تفكير وأدوات والجواب أول بأول، وبالآخر done
-	// بنفس شكل الجواب العادي. docs/ai-brains-contract.md
-	var send func(v any)
-	if r.URL.Query().Get("stream") == "1" {
-		rc := http.NewResponseController(w)
-		_ = rc.SetWriteDeadline(time.Now().Add(150 * time.Second))
-		w.Header().Set("Content-Type", "text/event-stream")
-		w.Header().Set("Cache-Control", "no-cache")
-		w.Header().Set("X-Accel-Buffering", "no")
-		w.WriteHeader(http.StatusOK)
-		var mu sync.Mutex
-		send = func(v any) {
-			b, _ := json.Marshal(v)
-			mu.Lock()
-			defer mu.Unlock()
-			_, _ = w.Write([]byte("data: "))
-			_, _ = w.Write(b)
-			_, _ = w.Write([]byte("\n\n"))
-			_ = rc.Flush()
-		}
 	}
 
 	res := &service.SecretaryResult{Reply: secretaryOff}
@@ -266,11 +372,7 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := h.repo.SaveMessageIn(&conv.ID, me, "assistant", res.Reply, nil, res.Cards, actionID)
 	if err != nil {
-		if send != nil {
-			send(map[string]string{"type": "error", "text": "تعذر حفظ الجواب"})
-			return
-		}
-		WriteError(w, http.StatusInternalServerError, "تعذر حفظ الجواب")
+		fail(http.StatusInternalServerError, "تعذر حفظ الجواب")
 		return
 	}
 	h.repo.TitleIfNew(conv.ID, text)
@@ -876,6 +978,9 @@ func (h *SecretaryHandler) CompareVoice(w http.ResponseWriter, r *http.Request) 
 		WriteError(w, http.StatusServiceUnavailable, "ماكو مزوّد صوت مفعّل")
 		return
 	}
+	// (12-08) كل المزوّدات بالتوازي لحد ٩٠ث — أطول من مهل السيرفر العامة (كتابة ٣٠ث،
+	// وقراءة ١٥ث تلغي r.Context)، فنمدها لهالطلب بس.
+	extendDeadlines(w, 2*time.Minute, 2*time.Minute)
 	ct, data, err := h.repo.Audio(middleware.EmployeeIDFromContext(r), r.PathValue("id"))
 	if err != nil {
 		WriteError(w, http.StatusNotFound, "البصمة مو موجودة")
