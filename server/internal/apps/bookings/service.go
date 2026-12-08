@@ -1407,7 +1407,7 @@ func (s *Service) List(ctx context.Context, f Filter) ([]Booking, error) {
 		where = append(where, fmt.Sprintf("(lower(b.code) LIKE $%d OR lower(c.name) LIKE $%d OR c.phone = $%d OR lower(c.code) LIKE $%d)", len(args)-1, len(args)-1, len(args), len(args)-1))
 	}
 	args = append(args, max(f.Offset, 0))
-	rows, err := s.DB.QueryContext(ctx, listSQL+`WHERE `+strings.Join(where, " AND ")+fmt.Sprintf(` ORDER BY b.created_at DESC LIMIT 100 OFFSET $%d`, len(args)), args...)
+	rows, err := s.DB.QueryContext(ctx, listSQL+`WHERE `+strings.Join(where, " AND ")+fmt.Sprintf(` ORDER BY b.created_at DESC, b.id DESC LIMIT 100 OFFSET $%d`, len(args)), args...)
 	if err != nil {
 		return nil, err
 	}

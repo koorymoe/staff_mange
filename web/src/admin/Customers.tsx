@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api, post, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDate } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime } from '../ui/kit'
 import { AddButton, CancelButton, DetailsButton, SaveButton } from '../ui/buttons'
 import { AddressPicker, type Address } from '../ui/AddressPicker'
 import { askInput } from '../ui/dialogs'
@@ -16,7 +16,25 @@ type Customer = {
 }
 type Merge = { id: string; sourceId: string; sourceName: string; targetId: string; targetName: string; reason: string; status: string; createdAt: string; undoneAt: string | null; undoReason: string | null }
 type VipReq = { id: string; action: 'add' | 'remove'; title: string | null; reason: string; status: string; createdAt: string }
-type Detail = Customer & { mergedFrom: Customer[]; target: Customer | null; merges: Merge[]; vipRequests: VipReq[] }
+type Change = { action: string; changes: Record<string, unknown>; reason: string | null; by: string | null; at: string }
+type Detail = Customer & { mergedFrom: Customer[]; target: Customer | null; merges: Merge[]; vipRequests: VipReq[]; history: Change[] }
+
+// ٢.٥ «منو عدّل شنو» بملف الزبون: كل حقل تغيّر بقديمه وجديده (من السجل نفسه اللي بشاشة التدقيق)
+const FIELD: Record<string, string> = { name: 'الاسم', contactName: 'المسؤول', phone: 'الهاتف', phone2: 'الهاتف الثاني', address: 'العنوان', notes: 'الملاحظات' }
+const shown = (v: unknown) => {
+  const t = v && typeof v === 'object' ? String((v as { text?: string }).text ?? '') : String(v ?? '')
+  return t.trim() || '—'
+}
+function changeText(c: Change): string {
+  const ch = c.changes
+  if ('created' in ch) return 'انضاف ' + String(ch.created)
+  if ('active' in ch) return ch.active ? 'رجع فعال' : 'انوقف'
+  const parts = Object.entries(ch).filter(([k, v]) => FIELD[k] && Array.isArray(v)).map(([k, v]) => {
+    const [o, n] = v as unknown[]
+    return FIELD[k] + ': ' + shown(o) + ' ← ' + shown(n)
+  })
+  return parts.length ? parts.join(' · ') : 'تعديل'
+}
 
 const STATUS: Record<string, string> = { pending: 'بانتظار الموافقة', approved: 'انقبل', rejected: 'انرفض', withdrawn: 'انسحب' }
 const emptyAddr: Address = { governorateCode: '', districtCode: '', subdistrictCode: '', localityId: '', text: '' }
@@ -194,6 +212,16 @@ function Profile({ id, onClose, onEdit, onChanged }: { id: string; onClose: () =
           )}
           {!c.target && <CustomerBookings customerId={c.id} />}
           {!c.target && s.can('quality.view') && <Link className="btn sm" to={'/admin/complaints?customer=' + c.id}>📣 شكاوى الزبون</Link>}
+          {c.history.length > 0 && (
+            <details>
+              <summary><strong>سجل التعديلات ({c.history.length})</strong></summary>
+              <div className="stack mt-2">
+                {c.history.map((h, i) => (
+                  <div key={i} className="hint">{fmtDateTime(h.at)} · {h.by ?? '—'} — {changeText(h)}{h.reason && ' · السبب: ' + h.reason}</div>
+                ))}
+              </div>
+            </details>
+          )}
           {c.vipRequests.length > 0 && (
             <div className="stack">
               <strong>طلبات VIP</strong>

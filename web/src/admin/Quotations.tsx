@@ -61,11 +61,11 @@ export default function Quotations() {
             <thead><tr><th>العرض</th><th>الزبون</th><th>الحالة</th><th>الصافي</th><th>الصلاحية</th><th>المنشئ</th><th /></tr></thead>
             <tbody>{list.data.list.map((x) => (
               <tr key={x.id}>
-                <td><code>{x.code}</code> <span className="hint">v{x.version}</span></td>
+                <td style={{ whiteSpace: 'nowrap' }}><code>{x.code}</code> <span className="hint">v{x.version}</span></td>
                 <td>{x.customer}<div className="hint" dir="ltr">{x.phone}</div></td>
                 <td>{badge(x.status)}{x.booking && <div className="hint">حجز {x.booking}</div>}</td>
-                <td>{money(x.total)}</td>
-                <td>{x.validUntil ?? '—'}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{money(x.total)}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{x.validUntil ?? '—'}</td>
                 <td>{x.owner}</td>
                 <td><DetailsButton onClick={() => setOpen(x.id)} /></td>
               </tr>

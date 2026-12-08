@@ -311,6 +311,12 @@ func Mount(rt *core.Router, s *Service) {
 			reply(w, err, 200, list)
 		}
 	})
+	rt.Handle("GET /api/v1/partner/governorates", ActPartner, func(w http.ResponseWriter, r *http.Request) {
+		if _, ok := partner(w, r); ok {
+			list, err := s.PartnerGovernorates(r.Context())
+			reply(w, err, 200, list)
+		}
+	})
 	rt.Handle("POST /api/v1/partner/bookings", ActPartner, func(w http.ResponseWriter, r *http.Request) {
 		id, ok := partner(w, r)
 		if !ok {

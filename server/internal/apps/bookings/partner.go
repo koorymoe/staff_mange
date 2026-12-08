@@ -133,11 +133,96 @@ func (s *Service) PartnerServices(ctx context.Context) ([]PartnerService, error)
 	return out, rows.Err()
 }
 
+// PartnerGov محافظة لموقع الشريك: الرمز والاسم (٢.٦ — الشريك ياخذ القائمة بمفتاحه).
+type PartnerGov struct {
+	Code string `json:"code"`
+	Name string `json:"name"`
+}
+
+func governorates(ctx context.Context, q interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}) ([]PartnerGov, error) {
+	rows, err := q.QueryContext(ctx, `SELECT code, name_ar FROM geo_divisions WHERE parent_code IS NULL ORDER BY code`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []PartnerGov{}
+	for rows.Next() {
+		var g PartnerGov
+		if err := rows.Scan(&g.Code, &g.Name); err != nil {
+			return nil, err
+		}
+		out = append(out, g)
+	}
+	return out, rows.Err()
+}
+
+func (s *Service) PartnerGovernorates(ctx context.Context) ([]PartnerGov, error) {
+	return governorates(ctx, s.DB)
+}
+
+// govAlias أسماء ثانية يكتبها الناس للمحافظة (مركزها أو لقبها) ← اسمها بالقائمة. تنطبّع بـnormGov وقت الفحص.
+var govAlias = map[string]string{
+	"الرمادي": "الانبار", "الفلوجة": "الانبار", "الديوانية": "القادسية", "الناصرية": "ذي قار", "الموصل": "نينوى", "الحلة": "بابل",
+	"الكوت": "واسط", "العمارة": "ميسان", "السماوة": "المثنى", "تكريت": "صلاح الدين", "بعقوبة": "ديالى", "هولير": "اربيل",
+	"النجف الأشرف": "النجف", "كربلاء المقدسة": "كربلاء",
+}
+
+// normGov يطبّع اسم المحافظة: بلا «محافظة» وبلا «ال» وبلا تشكيل، أ/إ/آ = ا، ة = ه، ى = ي.
+func normGov(s string) string {
+	var b strings.Builder
+	for _, r := range strings.TrimSpace(s) {
+		switch {
+		case r >= 0x064B && r <= 0x0652, r == 0x0640: // تشكيل وتطويل
+			continue
+		case r == 'أ' || r == 'إ' || r == 'آ' || r == 'ٱ':
+			r = 'ا'
+		case r == 'ة':
+			r = 'ه'
+		case r == 'ى':
+			r = 'ي'
+		}
+		b.WriteRune(r)
+	}
+	f := strings.Fields(b.String())
+	if len(f) > 1 && (f[0] == "محافظه" || f[0] == "محافظة") {
+		f = f[1:]
+	}
+	for i, w := range f {
+		if strings.HasPrefix(w, "ال") && utf8.RuneCountInString(w) > 3 {
+			f[i] = strings.TrimPrefix(w, "ال")
+		}
+	}
+	return strings.Join(f, " ")
+}
+
+// govCode يرجّع رمز المحافظة من رمزها (IQG12 أو iqg12) أو اسمها العربي (كربلاء، محافظة كربلاء، الديوانية…) — وإلا "".
+func govCode(govs []PartnerGov, in string) string {
+	in = strings.TrimSpace(in)
+	if in == "" {
+		return ""
+	}
+	n := normGov(in)
+	for k, v := range govAlias {
+		if normGov(k) == n {
+			n = normGov(v)
+			break
+		}
+	}
+	for _, g := range govs {
+		if strings.EqualFold(g.Code, in) || normGov(g.Name) == n {
+			return g.Code
+		}
+	}
+	return ""
+}
+
 type LeadIn struct {
 	Name        string   `json:"name"`
 	Phone       string   `json:"phone"`
 	Services    []string `json:"services"`
-	Governorate string   `json:"governorate"` // رمز المحافظة
+	Governorate string   `json:"governorate"` // رمز المحافظة (IQG12) أو اسمها (كربلاء)
 	Address     string   `json:"address"`
 	Notes       string   `json:"notes"`
 	Website     string   `json:"website"` // فخ للبوتات: الإنسان ما يشوفه ولا يعبيه
@@ -171,12 +256,12 @@ func (s *Service) Intake(ctx context.Context, partner, ip string, in LeadIn) (st
 		if n != len(in.Services) {
 			return uerr{Msg: "خدمة مو موجودة أو مكررة"}
 		}
-		var gov bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM geo_divisions WHERE code = $1 AND parent_code IS NULL)`, in.Governorate).Scan(&gov); err != nil {
-			return err
+		govs, gerr := governorates(ctx, tx)
+		if gerr != nil {
+			return gerr
 		}
-		if !gov {
-			return uerr{Msg: "المحافظة مو معروفة"}
+		if in.Governorate = govCode(govs, in.Governorate); in.Governorate == "" {
+			return uerr{Msg: "المحافظة مو معروفة — اكتب اسمها (مثل «كربلاء») أو رمزها من GET /api/v1/partner/governorates"}
 		}
 		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('lead:' || $1))`, phone); err != nil {
 			return err

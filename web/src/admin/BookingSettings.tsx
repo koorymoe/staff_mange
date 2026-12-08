@@ -68,6 +68,15 @@ export default function BookingSettings() {
               <div className="actions"><button className="btn sm" onClick={() => setShown(null)}>نسخته</button></div>
             </div>
           )}
+          <details className="card mb-3">
+            <summary><strong>شلون يربط موقع الشريك (للمبرمج مالته)</strong></summary>
+            <div className="stack mt-2 hint">
+              <div>كل طلب يحمل المفتاح بالرأس <code dir="ltr">X-Partner-Key</code> — حد 10 طلبات بالدقيقة.</div>
+              <div><code dir="ltr">GET /api/v1/partner/services</code> — أسماء الخدمات ورموزها (بلا أسعار).</div>
+              <div><code dir="ltr">GET /api/v1/partner/governorates</code> — المحافظات ورموزها.</div>
+              <div><code dir="ltr">POST /api/v1/partner/bookings</code> — <span dir="ltr">{'{ name, phone, services: [id], governorate, address, notes }'}</span>: الهاتف عراقي 07، من خدمة وحدة لـ5، والمحافظة باسمها («كربلاء») أو برمزها. الرد رقم الطلب <code dir="ltr">BR-…</code>، ونفس الهاتف والخدمات خلال 24 ساعة يرجّع نفس الرقم.</div>
+            </div>
+          </details>
           {d.data.keys.length === 0 ? <Empty title="ماكو مفاتيح" reason="المفتاح يخلي موقع الشريك (البروشور) يرفع حجوزات — سوّيه بـ«إضافة مفتاح»." /> : (
             <div className="table-wrap"><table className="table">
               <thead><tr><th>الشريك</th><th>المفتاح</th><th>الطلبات</th><th>من</th><th /></tr></thead>

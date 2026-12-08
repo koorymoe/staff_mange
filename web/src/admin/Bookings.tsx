@@ -57,6 +57,7 @@ const EVENT: Record<string, string> = {
   lines_added: 'انضافت بنود', line_removed: 'انشال بند', return: 'الرجعة', duplicate_requested: 'طلب «مكرر» (بموافقة)', duplicate_rejected: 'انرفض «مكرر»',
   stage: 'مرحلة', photo: 'صورة بعد الشغل', report: 'تقرير العمل', location: 'موقع الزبون', transfer: 'تحويل للتقنيين', tech_crew: 'التقنيين: يحتاج كادر', tech_visit: 'التقنيين: زيارة تقنية',
 }
+const PAGE = 100 // نفس حد السيرفر (bookings.List)
 const money = (n: number) => n.toLocaleString('en-US') + ' د.ع'
 const badge = (s: string) => <span className={'badge ' + (STATUS[s]?.[1] ?? '')}>{STATUS[s]?.[0] ?? s}</span>
 
@@ -69,7 +70,9 @@ export default function Bookings() {
   const manage = s.can('bookings.manage')
   const tabs = manage ? [...TABS, LEADS] : TABS
   const [tab, setTab] = useState(() => (manage && new URLSearchParams(location.search).get('leads') ? 'leads' : ''))
-  const list = useLoad(() => (tab ? Promise.resolve([] as Booking[]) : api<Booking[]>('/bookings?status=' + status + '&q=' + encodeURIComponent(q))), [status, q, tab])
+  // قبول 12-08: السيرفر يرجّع 100 بالصفحة (offset) — «السابق / اللي بعده» مثل الزبائن، والأقدم ما يضيع ورا البحث
+  const [offset, setOffset] = useState(0)
+  const list = useLoad(() => (tab ? Promise.resolve([] as Booking[]) : api<Booking[]>('/bookings?status=' + status + '&q=' + encodeURIComponent(q) + '&offset=' + offset)), [status, q, tab, offset])
   return (
     <>
       <PageHead title="الحجوزات" sub="كل حجز بحالة وحدة، وكل تغيير ينكتب بقصته.">
@@ -78,16 +81,16 @@ export default function Bookings() {
       <Tabs label="قوائم الحجوزات" value={tab} onChange={setTab} items={tabs.map(([k, v]) => ({ key: k, label: v }))} />
       {tab === 'leads' && manage ? <Leads onOpen={setOpen} /> : tab ? <FollowList list={tab} onOpen={setOpen} /> : (<>
       <div className="filters">
-        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 رقم الحجز، اسم الزبون، هاتفه، كوده" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 رقم الحجز، اسم الزبون، هاتفه، كوده" value={q} onChange={(e) => { setQ(e.target.value); setOffset(0) }} /></label>
         <Field label="الحالة">
-          <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <select className="input" value={status} onChange={(e) => { setStatus(e.target.value); setOffset(0) }}>
             <option value="">كل الحالات</option>
             {Object.entries(STATUS).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </Field>
       </div>
       <ErrorBox error={list.error} />
-      {!list.data ? <Loading /> : list.data.length === 0 ? <Empty title="ماكو حجوزات" reason={q || status ? 'ماكو حجز يطابق البحث أو الحالة — امسح الفلتر.' : 'أول حجز يتسجل يطلع هنا.'} /> : (
+      {!list.data ? <Loading /> : list.data.length === 0 && offset === 0 ? <Empty title="ماكو حجوزات" reason={q || status ? 'ماكو حجز يطابق البحث أو الحالة — امسح الفلتر.' : 'أول حجز يتسجل يطلع هنا.'} /> : (<>
         <div className="table-wrap">
           <table className="table">
             <thead><tr><th>الحجز</th><th>الزبون</th><th>النوع</th><th>الحالة</th><th>الموعد</th><th>الليدر</th><th>المبلغ</th><th /></tr></thead>
@@ -97,15 +100,20 @@ export default function Bookings() {
                 <td>{b.customer}<div className="hint" dir="ltr">{b.phone}</div></td>
                 <td>{b.kind}</td>
                 <td>{badge(b.status)}</td>
-                <td>{when(b)}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{when(b)}</td>
                 <td>{b.leader ?? '—'}</td>
-                <td>{money(b.total)}</td>
+                <td style={{ whiteSpace: 'nowrap' }}>{money(b.total)}</td>
                 <td><DetailsButton open={open === b.id} onClick={(e) => { e.stopPropagation(); setOpen(b.id) }} /></td>
               </tr>
             ))}</tbody>
           </table>
         </div>
-      )}
+        <div className="row mt-2">
+          <span className="hint">{list.data.length ? 'الحجوزات ' + (offset + 1) + '–' + (offset + list.data.length) + ' (الأحدث أول)' : 'ماكو حجوزات بعد هنا'}</span>
+          <button className="btn sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - PAGE))}>السابق</button>
+          <button className="btn sm" disabled={list.data.length < PAGE} onClick={() => setOffset(offset + PAGE)}>اللي بعده</button>
+        </div>
+      </>)}
       </>)}
       {creating && <NewBooking onClose={() => setCreating(false)} onDone={(id) => { setCreating(false); list.reload(); setOpen(id) }} />}
       {open && <Detail id={open} onClose={() => { setOpen(null); list.reload() }} />}

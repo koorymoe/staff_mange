@@ -21,7 +21,8 @@ func TestEveryRouteHasAnAction(t *testing.T) {
 		}
 	}
 	// ارفعه بس ويا سبب مكتوب بوصف الفعل. 2 → 4 (12-03): واجهة شريك البروشور (bookings.partner) — بلا دخول، بس المفتاح يتفحص بالمعالج ويا حد بالدقيقة.
-	const maxPublic = 4
+	// 4 → 5 (قبول 12-08): GET /api/v1/partner/governorates — نفس واجهة الشريك ونفس المفتاح والحد، يعطي رموز المحافظات.
+	const maxPublic = 5
 	if public > maxPublic {
 		t.Errorf("مسارات عامة %d > %d", public, maxPublic)
 	}

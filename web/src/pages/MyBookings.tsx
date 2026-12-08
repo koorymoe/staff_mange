@@ -211,9 +211,11 @@ function One({ id, ver, onChange }: { id: string; ver: number; onChange: () => v
       </details>
       {leader && status === 'in_progress' && (
         <>
-          <Field label={'صور «بعد الشغل» (' + photosNow + ' من أقل شي ' + f.minPhotos + ')'}>
-            <input className="input" type="file" accept="image/*" capture="environment" multiple onChange={(e) => addPhotos(e.currentTarget)} />
-          </Field>
+          {/* قبول 12-08: زر كاميرا عربي بدل «Choose Files / No file chosen» الإنگليزي */}
+          <div className="row">
+            <span>صور «بعد الشغل»: {photosNow} من أقل شي {f.minPhotos}</span>
+            <label className="btn soft">📷 صوّر أو اختار صور<input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => addPhotos(e.currentTarget)} /></label>
+          </div>
           <form className="card flat stack mt-0" style={{ background: 'var(--surface-2)' }} onSubmit={sendReport}>
             <h3>📝 تقرير العمل</h3>
             <div className="seg" role="radiogroup" aria-label="نتيجة الشغل">

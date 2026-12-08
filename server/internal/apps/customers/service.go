@@ -5,6 +5,7 @@ package customers
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"regexp"
 	"strconv"
@@ -256,6 +257,16 @@ type Detail struct {
 	Target     *Customer  `json:"target"`     // إذا هو مدموج: بمنو
 	Merges     []Merge    `json:"merges"`
 	VIPReqs    []VIPReq   `json:"vipRequests"`
+	History    []Change   `json:"history"` // ٢.٥ «منو عدّل شنو» بملف الزبون نفسه (من السجل — القديم والجديد)
+}
+
+// Change سطر من سجل الزبون: الإضافة، التعديل ([القديم، الجديد] لكل حقل)، الإيقاف والتشغيل بسببه.
+type Change struct {
+	Action  string         `json:"action"`
+	Changes map[string]any `json:"changes"`
+	Reason  *string        `json:"reason"`
+	By      *string        `json:"by"`
+	At      time.Time      `json:"at"`
 }
 
 type Merge struct {
@@ -333,15 +344,41 @@ func (s *Service) Get(ctx context.Context, id string) (Detail, error) {
 	if err != nil {
 		return Detail{}, err
 	}
-	defer rows.Close()
 	for rows.Next() {
 		var v VIPReq
 		if err := rows.Scan(&v.ID, &v.Action, &v.Title, &v.Reason, &v.Status, &v.CreatedAt); err != nil {
+			rows.Close()
 			return Detail{}, err
 		}
 		d.VIPReqs = append(d.VIPReqs, v)
 	}
-	return d, rows.Err()
+	rows.Close()
+	d.History, err = s.history(ctx, c.ID)
+	return d, err
+}
+
+// history سجل الزبون نفسه (الأحدث أول، لحد 100): نفس أسطر شاشة التدقيق بهدف «customer»، الناجحة بس.
+func (s *Service) history(ctx context.Context, id string) ([]Change, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT l.action, l.changes, l.reason, CASE WHEN l.actor_kind = 'system' THEN 'النظام' ELSE a.display_name END, l.at
+		FROM audit_log l LEFT JOIN accounts a ON a.id = l.actor_id
+		WHERE l.target_type = 'customer' AND l.target_id = $1 AND l.outcome = 'ok' AND (l.changes <> '{}'::jsonb OR l.reason IS NOT NULL) ORDER BY l.at DESC, l.id DESC LIMIT 100`, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Change{}
+	for rows.Next() {
+		var c Change
+		var raw []byte
+		if err := rows.Scan(&c.Action, &raw, &c.Reason, &c.By, &c.At); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(raw, &c.Changes); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
 }
 
 // Family (للتطبيقات — ٣.٢) الزبون + كل المكررات المدموجة بيه: سجلاته (حجوزات، شكاوى) تنعرض للأصلي بلا ما تنتقل،
