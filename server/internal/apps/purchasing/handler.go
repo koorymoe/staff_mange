@@ -169,6 +169,10 @@ func Mount(rt *core.Router, s *Service) {
 		v, err := s.Standards(r.Context())
 		list(w, err, v)
 	})
+	rt.Handle("GET /api/v1/purchasing/standards/{product}/history", ActMonitor, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.PriceHistory(r.Context(), r.PathValue("product"))
+		reply(w, err, 200, v)
+	})
 	rt.Handle("PUT /api/v1/purchasing/standards/{product}", ActSettings, func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			Price *int64 `json:"price"`

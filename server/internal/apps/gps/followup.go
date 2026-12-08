@@ -92,7 +92,7 @@ func (s *Service) expired(ctx context.Context, x interface {
 		if err := rows.Scan(&e.ID, &e.Code, &e.CustomerID, &e.Customer, &e.Phone, &e.Plan, &end, &e.SimID, &e.Sim, &e.SimStatus, &e.LastOutcome, &e.LastAt, &e.Calls); err != nil {
 			return nil, err
 		}
-		e.SubEnd, e.PlanAr, e.Status = &end, PlanAr[e.Plan], "delivered"
+		e.SubEnd, e.PlanAr, e.Status, e.Files = &end, PlanAr[e.Plan], "delivered", []DevFile{}
 		e.DaysSince = int(today.Sub(end).Hours() / 24)
 		e.Stage, e.NextIn = stage(e.DaysSince, e.LastOutcome, e.LastAt, e.SimStatus, today)
 		e.StageAr = StageAr[e.Stage]

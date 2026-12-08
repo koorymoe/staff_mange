@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, post, errMsg } from '../lib/api'
+import { api, post, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDate, today } from '../ui/kit'
 import { AddButton, ApproveButton, CancelButton, RejectButton, SaveButton } from '../ui/buttons'
@@ -12,13 +12,15 @@ import { money } from './Finance'
 type Device = {
   id: string; code: string; customerId: string; customer: string; phone: string; booking: string | null; kind: string; plan: string; planAr: string
   soldBy: string; note: string | null; status: string; statusAr: string; deviceNo: string | null; sim: string | null
-  subStart: string | null; subEnd: string | null; daysLeft: number | null; createdAt: string
+  subStart: string | null; subEnd: string | null; daysLeft: number | null; createdAt: string; files: DevFile[]
 }
+// ١.٢–١.٣ المستمسكات و٢.٢ الفاتورة: ملفات خاصة — تنفتح لمسؤول الـGPS والمالك بس (وكل فتح ينسجل)
+type DevFile = { id: string; kind: string; kindAr: string; by: string; at: string }
 type Renewal = { id: string; deviceId: string; device: string; customer: string; plan: string; planAr: string; requestedBy: string; note: string | null; status: string; price: number | null; currentEnd: string | null; newEnd: string | null; reason: string | null; createdAt: string }
 type Maint = { id: string; device: string; customer: string; phone: string; description: string; status: string; note: string | null; requestedBy: string; createdAt: string; doneAt: string | null }
 type Sim = { id: string; number: string; iccid: string | null; operator: string; status: string; device: string | null; customer: string | null; assignedAt: string | null }
 type Expired = Device & { daysSince: number; lastOutcome: string | null; calls: number; simStatus: string | null; stage: string; stageAr: string; nextIn: number | null }
-type Price = { id: string; plan: string; planAr: string; amount: number; validFrom: string; validTo: string | null; reason: string }
+type Price = { id: string; plan: string; planAr: string; amount: number; validFrom: string; validTo: string | null; reason: string; current: boolean; upcoming: boolean }
 
 const PLANS: [string, string][] = [['m3', '3 أشهر'], ['m6', '6 أشهر'], ['y1', 'سنوي']]
 const SIM_AR: Record<string, [string, string]> = { available: ['متوفرة', 'ok'], in_use: ['مستعملة', ''], needs_burn: ['تحتاج حرق', 'danger'], burned: ['محروقة', 'warn'] }
@@ -27,6 +29,62 @@ const OUTCOMES: [string, string][] = [['will_renew', 'راح يجدد'], ['will_
 
 const left = (d: Device) => d.daysLeft == null ? '—' : d.daysLeft < 0 ? <span className="badge danger">منتهي من {-d.daysLeft} يوم</span> : d.daysLeft <= 14 ? <span className="badge warn">باقي {d.daysLeft} يوم</span> : <span>باقي {d.daysLeft} يوم</span>
 
+const ID_KINDS: [string, string][] = [['id_front', 'وجه الهوية/بطاقة السكن'], ['id_back', 'ظهرها']]
+
+// زر اختيار صورة بالعربي (بدل «Choose File» الإنگليزي)
+function FilePick({ label, file, onPick }: { label: string; file: File | null; onPick: (f: File | null) => void }) {
+  return (
+    <div className="row">
+      <label className="btn soft sm">📷 {label}<input type="file" accept="image/*,application/pdf" capture="environment" hidden onChange={(e) => onPick(e.currentTarget.files?.[0] ?? null)} /></label>
+      <span className="hint">{file ? file.name : 'ما مختار'}</span>
+    </div>
+  )
+}
+
+const sendFile = (path: string, kind: string, file: File) => {
+  const fd = new FormData()
+  fd.append('kind', kind)
+  fd.append('file', file)
+  return upload(path, fd)
+}
+
+// الملفات بالجدول: المسؤول يفتحها، والبايع يشوف إنها انرفعت بس
+function DocsCell({ d, open }: { d: Device; open: boolean }) {
+  const latest = new Map<string, DevFile>()
+  d.files.forEach((f) => { if (!latest.has(f.kind)) latest.set(f.kind, f) })
+  const hasID = latest.has('id_front') || latest.has('id_back')
+  return (
+    <div className="stack" style={{ gap: 2 }}>
+      {[...latest.values()].map((f) => open
+        ? <a key={f.id} href={'/api/v1/gps/devices/' + d.id + '/files/' + f.id} target="_blank" rel="noreferrer">📎 {f.kindAr}</a>
+        : <span key={f.id} className="hint">✓ {f.kindAr}</span>)}
+      {!hasID && <span className="badge warn">ماكو مستمسكات</span>}
+    </div>
+  )
+}
+
+function UploadDoc({ d, path, kinds, onClose, onDone }: { d: Device; path: string; kinds: [string, string][]; onClose: () => void; onDone: () => void }) {
+  const [kind, setKind] = useState(kinds[0][0])
+  const [file, setFile] = useState<File | null>(null)
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!file) return setErr('اختار الصورة')
+    try { await sendFile(path, kind, file); toast('انرفعت'); onDone(); onClose() } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title={'ملف ' + d.code + ' — ' + d.customer} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <Field label="شنو الملف"><select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>{kinds.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+        <FilePick label="صوّر أو اختار" file={file} onPick={setFile} />
+        <p className="hint">الملف خاص: يفتحه مسؤول الـGPS والمالك بس، وكل فتح ينسجل.</p>
+        <ErrorBox error={err} />
+        <div className="actions"><SaveButton>رفع</SaveButton><CancelButton onClick={onClose} /></div>
+      </form>
+    </Modal>
+  )
+}
+
 const items = (tabs: [string, string][]) => tabs.map(([key, label]) => ({ key, label }))
 
 // ═══ «طلبات الـGPS مالتي» — أي موظف بالصلاحية: يسجّل بيع/تجديد/صيانة باسمه ═══
@@ -34,7 +92,8 @@ export function MyGps() {
   const d = useLoad(() => api<{ devices: Device[]; renewals: Renewal[]; maintenance: Maint[] }>('/gps/requests/mine'), [])
   const prices = useLoad(() => api<{ list: Price[] }>('/gps/prices'), [])
   const [form, setForm] = useState<'' | 'device' | 'renewal' | 'maintenance'>('')
-  const cur = (prices.data?.list ?? []).filter((p) => new Date(p.validFrom) <= new Date() && (!p.validTo || new Date(p.validTo) >= new Date(today())))
+  const [doc, setDoc] = useState<Device | null>(null)
+  const cur = (prices.data?.list ?? []).filter((p) => p.current)
   return (
     <>
       <PageHead title="طلبات الـGPS مالتي" sub="البيع والتجديد والصيانة تنسجل باسمك، ومسؤول الـGPS يكمّلها.">
@@ -46,13 +105,14 @@ export function MyGps() {
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : <>
         <h2>الأجهزة اللي بعتها</h2>
-        {d.data.devices.length === 0 ? <Empty title="ما بعت أجهزة بعد" reason="«+ بيع جهاز» من فوگ يسجّل البيع باسمك." /> : <DeviceTable list={d.data.devices} />}
+        {d.data.devices.length === 0 ? <Empty title="ما بعت أجهزة بعد" reason="«+ بيع جهاز» من فوگ يسجّل البيع باسمك." /> : <DeviceTable list={d.data.devices} docs="seen" actions={(x) => x.status !== 'cancelled' && <button className="btn sm soft" onClick={() => setDoc(x)}>📎 المستمسك</button>} />}
         <h2>طلبات التجديد</h2>
         {d.data.renewals.length === 0 ? <Empty title="ماكو طلبات تجديد" reason="«🔄 تجديد» من فوگ لزبون اشتراكه گرب يخلص." /> : <RenewalTable list={d.data.renewals} />}
         <h2>طلبات الصيانة</h2>
         {d.data.maintenance.length === 0 ? <Empty title="ماكو طلبات صيانة" reason="«🔧 صيانة» من فوگ إذا جهاز زبون بيه مشكلة." /> : <MaintTable list={d.data.maintenance} />}
       </>}
       {form === 'device' && <DeviceForm onClose={() => setForm('')} onDone={d.reload} />}
+      {doc && <UploadDoc d={doc} path={'/gps/requests/devices/' + doc.id + '/files'} kinds={ID_KINDS} onClose={() => setDoc(null)} onDone={d.reload} />}
       {(form === 'renewal' || form === 'maintenance') && <OnDeviceForm kind={form} onClose={() => setForm('')} onDone={d.reload} />}
     </>
   )
@@ -63,6 +123,8 @@ function DeviceForm({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   const [found, setFound] = useState<{ id: string; label: string }[]>([])
   const [cust, setCust] = useState<{ id: string; label: string } | null>(null)
   const [f, setF] = useState({ kind: 'device_sim', plan: 'y1', bookingCode: '', note: '' })
+  const [front, setFront] = useState<File | null>(null)
+  const [back, setBack] = useState<File | null>(null)
   const [err, setErr] = useState('')
   useEffect(() => {
     if (q.trim().length < 3) return
@@ -73,8 +135,12 @@ function DeviceForm({ onClose, onDone }: { onClose: () => void; onDone: () => vo
     e.preventDefault()
     if (!cust) return setErr('اختار الزبون (إذا جديد سجّله بالزبائن أول)')
     try {
-      await post('/gps/requests/devices', { customerId: cust.id, ...f })
-      toast('انسجل — وصل لمسؤول الـGPS')
+      const r = await post<{ id: string }>('/gps/requests/devices', { customerId: cust.id, ...f })
+      let failed = ''
+      for (const [kind, file] of [['id_front', front], ['id_back', back]] as [string, File | null][]) {
+        if (file) await sendFile('/gps/requests/devices/' + r.id + '/files', kind, file).catch((er) => { failed = errMsg(er) })
+      }
+      toast(failed ? 'انسجل الطلب، بس صورة المستمسك ما انرفعت: ' + failed + ' — ارفعها من «📎 المستمسك»' : 'انسجل — وصل لمسؤول الـGPS', !!failed)
       onDone()
       onClose()
     } catch (er) { setErr(errMsg(er)) }
@@ -92,6 +158,10 @@ function DeviceForm({ onClose, onDone }: { onClose: () => void; onDone: () => vo
           <Field label="الشراء"><select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value })}><option value="device_sim">جهاز ويا شريحة</option><option value="device_only">جهاز بس</option></select></Field>
           <Field label="الاشتراك"><select className="input" value={f.plan} onChange={(e) => setF({ ...f, plan: e.target.value })}>{PLANS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
         </div>
+        <Field label="صور الهوية أو بطاقة السكن" hint="وجه وظهر — ملف خاص يشوفه مسؤول الـGPS والمالك بس">
+          <FilePick label="الوجه" file={front} onPick={setFront} />
+          <FilePick label="الظهر" file={back} onPick={setBack} />
+        </Field>
         <Field label="رقم حجز التنصيب (اختياري)"><input className="input" dir="ltr" value={f.bookingCode} onChange={(e) => setF({ ...f, bookingCode: e.target.value })} /></Field>
         <Field label="ملاحظة (اختياري)"><textarea className="input" rows={2} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
         <ErrorBox error={err} />
@@ -142,10 +212,10 @@ function OnDeviceForm({ kind, onClose, onDone }: { kind: 'renewal' | 'maintenanc
   )
 }
 
-function DeviceTable({ list, actions }: { list: Device[]; actions?: (d: Device) => React.ReactNode }) {
+function DeviceTable({ list, actions, docs }: { list: Device[]; actions?: (d: Device) => React.ReactNode; docs?: 'open' | 'seen' }) {
   return (
     <div className="table-wrap"><table className="table">
-      <thead><tr><th>الجهاز</th><th>الزبون</th><th>الاشتراك</th><th>الحالة</th><th>رقم الجهاز / الشريحة</th><th>ينتهي</th><th>البايع</th>{actions && <th></th>}</tr></thead>
+      <thead><tr><th>الجهاز</th><th>الزبون</th><th>الاشتراك</th><th>الحالة</th><th>رقم الجهاز / الشريحة</th><th>ينتهي</th><th>البايع</th>{docs && <th>المستمسكات والفاتورة</th>}{actions && <th></th>}</tr></thead>
       <tbody>{list.map((d) => (
         <tr key={d.id}>
           <td><code>{d.code}</code>{d.booking && <div className="hint">{d.booking}</div>}</td>
@@ -155,6 +225,7 @@ function DeviceTable({ list, actions }: { list: Device[]; actions?: (d: Device) 
           <td dir="ltr">{d.deviceNo ?? '—'}{d.sim && <div className="hint">{d.sim}</div>}</td>
           <td>{d.subEnd ? <>{fmtDate(d.subEnd)}<div>{left(d)}</div></> : '—'}</td>
           <td>{d.soldBy}</td>
+          {docs && <td><DocsCell d={d} open={docs === 'open'} /></td>}
           {actions && <td>{actions(d)}</td>}
         </tr>
       ))}</tbody>
@@ -213,6 +284,7 @@ function DevicesTab({ which }: { which: string }) {
   const [q, setQ] = useState('')
   const d = useLoad(() => api<{ list: Device[] }>('/gps/devices?list=' + which + '&q=' + encodeURIComponent(q)), [which, q])
   const [act, setAct] = useState<Device | null>(null)
+  const [doc, setDoc] = useState<Device | null>(null)
   const cancel = async (x: Device) => {
     const reason = await askInput('إلغاء ' + x.code, 'السبب')
     if (!reason) return
@@ -226,11 +298,13 @@ function DevicesTab({ which }: { which: string }) {
       </div>
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو أجهزة" reason={q ? 'ماكو جهاز يطابق البحث — امسحه وجرّب.' : which === 'open' ? 'كل طلبات البيع خلصت — الجديد يوصل هنا من «طلبات الـGPS مالتي».' : which === 'active' ? 'ماكو جهاز اشتراكه شغّال هسه.' : 'ماكو اشتراك منتهي.'} /> :
-        <DeviceTable list={d.data.list} actions={which !== 'open' ? undefined : (x) => <div className="row">
-          {next[x.status] && <button className="btn sm primary" onClick={() => setAct(x)}>{next[x.status][1]}</button>}
-          <RejectButton sm onClick={() => cancel(x)}>✕ إلغاء الطلب</RejectButton>
+        <DeviceTable list={d.data.list} docs="open" actions={(x) => <div className="row">
+          {which === 'open' && next[x.status] && <button className="btn sm primary" onClick={() => setAct(x)}>{next[x.status][1]}</button>}
+          {x.status !== 'cancelled' && <button className="btn sm soft" onClick={() => setDoc(x)}>📎 ملف</button>}
+          {which === 'open' && <RejectButton sm onClick={() => cancel(x)}>✕ إلغاء الطلب</RejectButton>}
         </div>} />}
       {act && <AdvanceForm d={act} to={next[act.status][0]} onClose={() => setAct(null)} onDone={d.reload} />}
+      {doc && <UploadDoc d={doc} path={'/gps/devices/' + doc.id + '/files'} kinds={doc.status === 'new' ? ID_KINDS : [...ID_KINDS, ['invoice', 'صورة الفاتورة']]} onClose={() => setDoc(null)} onDone={d.reload} />}
     </>
   )
 }
@@ -239,10 +313,16 @@ function AdvanceForm({ d, to, onClose, onDone }: { d: Device; to: string; onClos
   const sims = useLoad(() => to === 'activated' && d.kind === 'device_sim' ? api<{ list: Sim[] }>('/gps/sims?status=available') : Promise.resolve({ list: [] as Sim[] }), [])
   const [deviceNo, setNo] = useState('')
   const [simId, setSim] = useState('')
+  const [invoice, setInvoice] = useState<File | null>(null)
   const [err, setErr] = useState('')
+  const hasInvoice = d.files.some((f) => f.kind === 'invoice')
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
-    try { await post('/gps/devices/' + d.id + '/advance', { to, deviceNo, simId }); toast('تمام'); onDone(); onClose() } catch (er) { setErr(errMsg(er)) }
+    try {
+      // ٢.٢ صورة الفاتورة ويا التفعيل/التسليم — ترتفع قبل الخطوة
+      if (invoice) await sendFile('/gps/devices/' + d.id + '/files', 'invoice', invoice)
+      await post('/gps/devices/' + d.id + '/advance', { to, deviceNo, simId }); toast('تمام'); onDone(); onClose()
+    } catch (er) { setErr(errMsg(er)) }
   }
   return (
     <Modal title={d.code + ' — ' + d.customer} onClose={onClose}>
@@ -255,6 +335,7 @@ function AdvanceForm({ d, to, onClose, onDone }: { d: Device; to: string; onClos
             <option value="">—</option>{sims.data?.list.map((s) => <option key={s.id} value={s.id}>{s.number} ({s.operator})</option>)}
           </select></Field>}
         </>}
+        {to !== 'checked' && <Field label="صورة الفاتورة" hint={hasInvoice ? 'الفاتورة مرفوعة — الجديدة تنضاف فوگها' : 'ويا التفعيل أو التسليم'}><FilePick label="صوّر الفاتورة" file={invoice} onPick={setInvoice} /></Field>}
         <ErrorBox error={err} />
         <div className="actions"><SaveButton>تأكيد</SaveButton><CancelButton onClick={onClose} /></div>
       </form>
@@ -455,7 +536,7 @@ export function GpsPrices() {
       {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ما محدد أسعار بعد" reason="التجديد ما ينوافق بلا سعر — حدّد السعر من فوگ." /> : (
         <div className="table-wrap"><table className="table">
           <thead><tr><th>الاشتراك</th><th>السعر</th><th>من</th><th>لحد</th><th>السبب</th></tr></thead>
-          <tbody>{d.data.list.map((p) => <tr key={p.id}><td>{p.planAr}</td><td>{money(p.amount)}</td><td>{fmtDate(p.validFrom)}</td><td>{p.validTo ? fmtDate(p.validTo) : <span className="badge ok">ساري</span>}</td><td className="hint">{p.reason}</td></tr>)}</tbody>
+          <tbody>{d.data.list.map((p) => <tr key={p.id}><td>{p.planAr}</td><td>{money(p.amount)}</td><td>{fmtDate(p.validFrom)}</td><td>{p.current ? <span className="badge ok">ساري هسه</span> : p.upcoming ? <span className="badge warn">يبدي {fmtDate(p.validFrom)}</span> : fmtDate(p.validTo)}</td><td className="hint">{p.reason}</td></tr>)}</tbody>
         </table></div>
       )}
     </>

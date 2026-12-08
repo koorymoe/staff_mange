@@ -120,6 +120,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Customers = customers.New(conn, app.Workflow)
 	app.Quality = quality.New(conn)
 	app.GPS = gps.New(conn)
+	app.GPS.Files = app.Files // قبول النظام: المستمسكات والفاتورة
 	app.Solar = solar.New(conn)
 	app.Requests = requests.New(conn)
 	app.Design = design.New(conn, app.Files)

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { api, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { Badge, Empty, ErrorBox, Loading, PageHead, Stat, fmtDateTime } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Loading, Modal, PageHead, Stat, fmtDateTime } from '../ui/kit'
 import { askOptionalNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from '../pages/MyPurchasing'
@@ -14,6 +14,11 @@ export type PAlert = {
   expected: number | null; actual: number | null; diff: number; pct: number; month: string; justification: string | null; justifiedAt: string | null; createdAt: string
 }
 type Standard = { productId: string; product: string; unitLabel: string; price: number | null; manual: boolean; note: string | null; last: number | null }
+type PriceHistory = {
+  product: string; unit: string
+  purchases: { at: string; request: string; supplier: string; price: number; qty: number; buyer: string }[]
+  standards: { at: string; price: number | null; note: string | null; by: string }[]
+}
 
 // الشهر ببغداد (مراجعة الهجوم L58) — مو توقيت الجهاز
 export { thisMonth }
@@ -23,6 +28,7 @@ export default function PurchaseMonitor() {
   const s = useSession()
   const [month, setMonth] = useState(thisMonth())
   const [open, setOpen] = useState(false)
+  const [hist, setHist] = useState<Standard | null>(null)
   const a = useLoad(() => api<{ list: PAlert[] }>('/purchasing/alerts?month=' + month + (open ? '&open=1' : '')), [month, open])
   const st = useLoad(() => api<{ list: Standard[] }>('/purchasing/standards'), [])
   const setStd = async (x: Standard) => {
@@ -60,12 +66,41 @@ export default function PurchaseMonitor() {
               <td>{x.product}</td>
               <td>{money(x.price)} {x.price != null && <span className="hint">{x.manual ? 'يدوي' + (x.note ? ' — ' + x.note : '') : 'أرخص آخر 90 يوم'}</span>}</td>
               <td>{money(x.last)}</td>
-              <td>{s.can('purchasing.settings') && <button className="btn soft sm" onClick={() => setStd(x)}>✏️ يدوي</button>}</td>
+              <td><div className="row"><button className="btn soft sm" onClick={() => setHist(x)}>📈 سجل الأسعار</button>{s.can('purchasing.settings') && <button className="btn soft sm" onClick={() => setStd(x)}>✏️ يدوي</button>}</div></td>
             </tr>
           ))}</tbody>
         </table></div>
       )}
+      {hist && <HistoryModal x={hist} onClose={() => setHist(null)} />}
     </>
+  )
+}
+
+// قبول النظام (assets) — OUTPUTS: «سجل أسعار لكل مادة»: كل شراء تم بسعره الفعلي ومورده، وتغييرات الستاندرد اليدوي
+function HistoryModal({ x, onClose }: { x: Standard; onClose: () => void }) {
+  const d = useLoad(() => api<PriceHistory>('/purchasing/standards/' + x.productId + '/history'), [x.productId])
+  const h = d.data
+  return (
+    <Modal title={'سجل أسعار — ' + x.product} onClose={onClose} size="lg">
+      <ErrorBox error={d.error} />
+      {!h ? !d.error && <Loading /> : <div className="stack">
+        <h3>المشتريات ({h.purchases.length})</h3>
+        {h.purchases.length === 0 ? <Empty bare icon="🧾" title="ما انشرت بعد" reason="السعر ينسجل هنا أول ما المشتري يأشّر «تم» عليها بسعرها الفعلي." /> : (
+          <div className="table-wrap"><table className="table">
+            <thead><tr><th>التاريخ</th><th>السعر</th><th>الكمية</th><th>المورد</th><th>الطلب / المشتري</th></tr></thead>
+            <tbody>{h.purchases.map((p, i) => (
+              <tr key={i}><td>{fmtDateTime(p.at)}</td><td>{money(p.price)}</td><td>{p.qty} {h.unit}</td><td>{p.supplier}</td><td><code>{p.request}</code><div className="hint">{p.buyer}</div></td></tr>
+            ))}</tbody>
+          </table></div>
+        )}
+        <h3>الستاندرد اليدوي</h3>
+        {h.standards.length === 0 ? <div className="hint">ما انحط يدوي — الستاندرد محسوب (أرخص سعر آخر 90 يوم).</div> : (
+          <ul className="list-rows">{h.standards.map((c, i) => (
+            <li key={i}><span>{c.price == null ? 'رجع للمحسوب' : money(c.price)}{c.note && <span className="hint"> — {c.note}</span>}</span><span className="hint">{c.by} · {fmtDateTime(c.at)}</span></li>
+          ))}</ul>
+        )}
+      </div>}
+    </Modal>
   )
 }
 

@@ -28,6 +28,20 @@ func Mount(rt *core.Router, s *Service) {
 	type reasonIn struct {
 		Reason string `json:"reason"`
 	}
+	// ١.٣ / ٢.٢ رفع ملف خاص (multipart: kind + file)
+	upload := func(manager bool) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			r.Body = http.MaxBytesReader(w, r.Body, 12<<20)
+			f, hdr, err := r.FormFile("file")
+			if err != nil {
+				httpx.Error(w, 400, "اختار الصورة (file)")
+				return
+			}
+			defer f.Close()
+			id, err := s.AddFile(r.Context(), actor(r), r.PathValue("id"), r.FormValue("kind"), manager, hdr.Filename, f)
+			reply(w, err, 201, map[string]string{"id": id})
+		}
+	}
 
 	// ── الموظف (gps.request): يسجّل باسمه ويتابع طلباته ──
 	rt.Handle("POST /api/v1/gps/requests/devices", ActRequest, func(w http.ResponseWriter, r *http.Request) {
@@ -51,6 +65,7 @@ func Mount(rt *core.Router, s *Service) {
 			reply(w, err, 201, map[string]string{"id": id})
 		}
 	})
+	rt.Handle("POST /api/v1/gps/requests/devices/{id}/files", ActRequest, upload(false))
 	rt.Handle("GET /api/v1/gps/requests/mine", ActRequest, func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.Mine(r.Context(), actor(r))
 		reply(w, err, 200, v)
@@ -90,6 +105,15 @@ func Mount(rt *core.Router, s *Service) {
 		if decode(w, r, &in) {
 			reply(w, s.Advance(r.Context(), actor(r), r.PathValue("id"), in), 200, ok)
 		}
+	})
+	rt.Handle("POST /api/v1/gps/devices/{id}/files", ActManage, upload(true))
+	rt.Handle("GET /api/v1/gps/devices/{id}/files/{file}", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		id, err := s.OpenFile(r.Context(), actor(r), r.PathValue("id"), r.PathValue("file"))
+		if err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		s.Files.Serve(w, r, id, "gps")
 	})
 	rt.Handle("POST /api/v1/gps/devices/{id}/cancel", ActManage, func(w http.ResponseWriter, r *http.Request) {
 		var in reasonIn

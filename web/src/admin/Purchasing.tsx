@@ -2,12 +2,12 @@ import { useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
-import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDateTime } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Stat, Tabs, fmtDateTime } from '../ui/kit'
 import { CancelButton, DeleteButton, DetailsButton, RejectButton, SaveButton, WarnButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { STATUS_BADGE, money, type MDetail, type MLine, type MReq } from '../pages/MyPurchasing'
-import { AlertTable, type PAlert } from './PurchaseMonitor'
+import { AlertTable, thisMonth, type PAlert } from './PurchaseMonitor'
 
 type Opt = { id: string; nameAr: string; kind?: string; rating?: number | null }
 type Config = { twoQuoteLimit: number; approveLimit: number; pctOverStandard: number; pctSupplierRaise: number; pctBias: number }
@@ -34,11 +34,21 @@ export default function Purchasing() {
   }
   const [open, setOpen] = useState<string | null>(() => new URLSearchParams(location.search).get('id'))
   const [settings, setSettings] = useState(false)
+  // قبول النظام (assets) — OUTPUTS ٥: بطاقات الإحصائيات فوگ (لصاحب «تقرير المشتريات» بس — غيره ما ينادي المسار)
+  const canReport = s.can('purchasing.reports')
+  const stats = useLoad(() => canReport ? api<{ spend: number; prevSpend: number; changePct: number | null; couldSave: number; openNow: number; alerts: number; unjustified: number }>('/purchasing/report?month=' + thisMonth()) : Promise.resolve(null), [canReport])
+  const st = stats.data
   return (
     <>
       <PageHead title="المشتريات" sub="سعّر كل مادة ← الموافقة (فوگ الحد ترفع) ← اشتري ← «تم» بالسعر الفعلي. فوگ حد العرضين لازم عرض مورد ثاني.">
         {s.can('purchasing.settings') && <button className="btn" onClick={() => setSettings(true)}>⚙️ الحدود والنسب</button>}
       </PageHead>
+      {st && <div className="stats mb-3">
+        <Stat tone="blue" icon="💰" label="مصروف الشهر" value={money(st.spend)} hint={'الشهر السابق ' + money(st.prevSpend) + (st.changePct != null ? ' · ' + (st.changePct > 0 ? '+' : '') + st.changePct + '٪' : '')} to="/admin/purchase-report" />
+        <Stat tone="slate" icon="⏳" label="مفتوحة هسه" value={String(st.openNow)} hint="بانتظار التوفير أو الموافقة أو جاري" onClick={() => setTab('open')} />
+        <Stat tone="amber" icon="💡" label="چان ممكن نوفّر" value={money(st.couldSave)} hint="هالشهر — أغلى من الستاندرد + اختيار الأغلى" to="/admin/purchase-report" />
+        <Stat tone="red" icon="🔔" label="تنبيهات الرقابة" value={String(st.alerts)} hint={'بلا تبرير ' + st.unjustified} />
+      </div>}
       <ErrorBox error={d.error} />
       <Tabs label="طلبات المواد" value={tab} onChange={setTab} items={[...TABS.map(([key, label]) => ({ key, label })), { key: 'alerts', label: 'تنبيهاتي', count: mine.data?.list.length || null }]} />
       {tab === 'alerts' ? (!mine.data ? <Loading /> : mine.data.list.length === 0 ? <Empty icon="👌" title="ماكو تنبيهات تنتظر تبرير" reason="مشترياتك ضمن الستاندرد، أو كتبت تبرير لكل تنبيه." /> : <AlertTable list={mine.data.list} onJustify={justify} />)

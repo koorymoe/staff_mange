@@ -15,6 +15,15 @@ type Mine = { expected: Expected[]; checkedToday: string | null; shortages: Shor
 export const REASONS: Record<string, string> = { damaged: 'تالفة', lost: 'ضايعة', consumed: 'مستهلكة', stolen: 'مسروقة', none: 'ما عندي', extra: 'نسخة إضافية', other: 'سبب آخر' }
 export const REQ_STATUS: Record<string, string> = { pending: 'بانتظار الموافقة', approved: 'موافق — ينتظر الصرف', rejected: 'مرفوض', issued: 'انصرفت', to_purchase: 'انرفعت للشراء', withdrawn: 'مسحوب' }
 const REQ_TONE: Record<string, string> = { pending: 'warn', approved: 'info', rejected: 'danger', issued: 'ok', to_purchase: 'warn' }
+const OPEN_REQ = new Set(['pending', 'approved', 'to_purchase'])
+
+// قبول النظام (assets): موعد الإرجاع يبدي بقيمة (ماكو «mm/dd/yyyy» الإنگليزي الفاضي) ويا اختيارات سريعة
+const pad = (n: number) => String(n).padStart(2, '0')
+const localAt = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+const dueAt = (days: number, hour: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(hour, 0, 0, 0); return localAt(d) }
+const DUE_PICKS: [string, () => string][] = [['آخر الدوام اليوم', () => dueAt(0, 17)], ['باچر الصبح', () => dueAt(1, 9)], ['بعد يومين', () => dueAt(2, 17)], ['بعد أسبوع', () => dueAt(7, 17)]]
+const defaultDue = () => new Date().getHours() < 16 ? dueAt(0, 17) : dueAt(1, 17)
+
 export const PRIORITY: Record<string, [string, string]> = { urgent: ['🔴 عاجل', 'danger'], important: ['🟠 مهم', 'warn'], normal: ['⚪ عادي', ''] }
 
 // «عدتي» (قواعد المخزن ١): الجرد قبل الطلعة، النواقص، طلب أداة، والعهدة.
@@ -22,7 +31,8 @@ export default function MyTools() {
   const d = useLoad(() => api<Mine>('/me/tools'), [])
   const [present, setPresent] = useState<Record<string, number>>({})
   const [req, setReq] = useState({ toolId: '', reasonCode: 'damaged', reasonText: '', qty: 1 })
-  const [take, setTake] = useState({ toolId: '', due: '' })
+  const [take, setTake] = useState({ toolId: '', due: defaultDue() })
+  const [allClosed, setAllClosed] = useState(false)
   const run = async (p: Promise<unknown>, ok: string) => {
     try {
       await p
@@ -81,20 +91,32 @@ export default function MyTools() {
               <Field label="العدد"><input className="input" type="number" min={1} max={20} value={req.qty} onChange={(e) => setReq({ ...req, qty: Number(e.target.value) })} /></Field>
             </div>
             <div className="actions"><SaveButton disabled={!req.toolId}>اطلب</SaveButton></div>
-            {m.requests.length > 0 && <><h3 className="mt-2">طلباتي</h3><ul className="list-rows">{m.requests.map((r) => (
-              <li key={r.id}><span><b>{r.tool} × {r.qty}</b> <span className="hint">— {r.reason} · {fmtDateTime(r.createdAt)}</span></span><Badge tone={(REQ_TONE[r.status] ?? '') as Tone}>{REQ_STATUS[r.status]}</Badge></li>
-            ))}</ul></>}
+            {m.requests.length > 0 && (() => {
+              // قبول النظام (assets): المفتوحة دايماً، والمسكّرة مطوية (آخر 5 ويا «كلها»)
+              const row = (r: Request) => <li key={r.id}><span><b>{r.tool} × {r.qty}</b> <span className="hint">— {r.reason} · {fmtDateTime(r.createdAt)}</span></span><Badge tone={(REQ_TONE[r.status] ?? '') as Tone}>{REQ_STATUS[r.status]}</Badge></li>
+              const open = m.requests.filter((r) => OPEN_REQ.has(r.status)), closed = m.requests.filter((r) => !OPEN_REQ.has(r.status))
+              return <>
+                <h3 className="mt-2">طلباتي</h3>
+                {open.length === 0 ? <div className="hint">ماكو طلب مفتوح — كل طلباتك انحسمت.</div> : <ul className="list-rows">{open.map(row)}</ul>}
+                {closed.length > 0 && <details>
+                  <summary className="hint">المحسومة ({closed.length})</summary>
+                  <ul className="list-rows">{(allClosed ? closed : closed.slice(0, 5)).map(row)}</ul>
+                  {!allClosed && closed.length > 5 && <button type="button" className="btn soft sm" onClick={() => setAllClosed(true)}>اللي بعده ({closed.length - 5})</button>}
+                </details>}
+              </>
+            })()}
           </form>
 
           <div className="card stack">
             <h2>🤝 عهدتي</h2>
-            <form className="stack" onSubmit={(e) => { e.preventDefault(); run(post('/me/tools/custody', { toolId: take.toolId, due: atBaghdad(take.due) }), 'الأداة صارت بعهدتك') }}>
+            <form className="stack" onSubmit={(e) => { e.preventDefault(); run(post('/me/tools/custody', { toolId: take.toolId, due: atBaghdad(take.due) }), 'الأداة صارت بعهدتك').then((ok) => ok && setTake({ toolId: '', due: defaultDue() })) }}>
               <div className="grid2">
                 <Field label="الأداة"><select className="input" value={take.toolId} onChange={(e) => setTake({ ...take, toolId: e.target.value })}>
                   <option value="">أداة من المخزن…</option>{m.storeTools.filter((t) => t.inStore > 0).map((t) => <option key={t.id} value={t.id}>{t.nameAr} ({t.inStore})</option>)}
                 </select></Field>
-                <Field label="أرجعها إمتى"><input className="input" type="datetime-local" value={take.due} onChange={(e) => setTake({ ...take, due: e.target.value })} /></Field>
+                <Field label="أرجعها إمتى"><input className="input" type="datetime-local" lang="ar-IQ" value={take.due} onChange={(e) => setTake({ ...take, due: e.target.value })} /></Field>
               </div>
+              <div className="row">{DUE_PICKS.map(([l, f]) => <button key={l} type="button" className="btn soft sm" onClick={() => setTake({ ...take, due: f() })}>{l}</button>)}</div>
               <div className="actions mt-0"><SaveButton disabled={!take.toolId || !take.due}>آخذها</SaveButton></div>
             </form>
             {m.custody.length === 0 ? <Empty bare icon="🤝" title="ماكو أدوات بعهدتك" reason="الأداة اللي تاخذها من المخزن (فوگ) تطلع هنا لحد ما ترجعها." /> : (

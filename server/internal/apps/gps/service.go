@@ -16,14 +16,16 @@ import (
 
 	"alamani/internal/apps/audit"
 	"alamani/internal/apps/notifications"
+	"alamani/internal/apps/files"
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"
 )
 
 type Service struct {
-	DB  *sql.DB
-	Now func() time.Time
+	DB    *sql.DB
+	Files *files.Service // ١.٣ المستمسكات و٢.٢ الفاتورة (files.go)
+	Now   func() time.Time
 }
 
 func New(db *sql.DB) *Service { return &Service{DB: db, Now: time.Now} }
@@ -139,6 +141,8 @@ type Price struct {
 	ValidFrom time.Time  `json:"validFrom"`
 	ValidTo   *time.Time `json:"validTo"`
 	Reason    string     `json:"reason"`
+	Current   bool       `json:"current"`  // قبول النظام: «ساري هسه» (بيوم بغداد)
+	Upcoming  bool       `json:"upcoming"` // يبدي بعدين
 }
 
 func (s *Service) Prices(ctx context.Context) ([]Price, error) {
@@ -148,12 +152,15 @@ func (s *Service) Prices(ctx context.Context) ([]Price, error) {
 	}
 	defer rows.Close()
 	out := []Price{}
+	today := clock.Format(s.today())
 	for rows.Next() {
 		var p Price
 		if err := rows.Scan(&p.ID, &p.Plan, &p.Amount, &p.ValidFrom, &p.ValidTo, &p.Reason); err != nil {
 			return nil, err
 		}
 		p.PlanAr = PlanAr[p.Plan]
+		p.Upcoming = p.ValidFrom.Format(time.DateOnly) > today
+		p.Current = !p.Upcoming && (p.ValidTo == nil || p.ValidTo.Format(time.DateOnly) >= today)
 		out = append(out, p)
 	}
 	return out, rows.Err()
@@ -422,6 +429,7 @@ type Device struct {
 	SubEnd     *time.Time `json:"subEnd"`
 	DaysLeft   *int       `json:"daysLeft"`
 	CreatedAt  time.Time  `json:"createdAt"`
+	Files      []DevFile  `json:"files"` // المستمسكات والفاتورة (الأحدث أول) — تنفتح لمسؤول الـGPS والمالك بس
 }
 
 const deviceCols = `d.id, d.code, d.customer_id, c.name, c.phone, b.code, d.kind, d.plan, a.display_name, d.note, d.status, d.device_no, m.number, d.sub_start, d.sub_end, d.created_at
@@ -446,9 +454,14 @@ func (s *Service) devices(ctx context.Context, where string, args ...any) ([]Dev
 			n := int(d.SubEnd.Sub(today).Hours() / 24)
 			d.DaysLeft = &n
 		}
+		d.Files = []DevFile{}
 		out = append(out, d)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	return out, s.attachFiles(ctx, out)
 }
 
 // Devices للمسؤول: open = اللي بعده ما انسلّم · active · expired · all. q = اسم/هاتف/كود/رقم جهاز.

@@ -114,6 +114,15 @@ func TestPurchasingMonitor(t *testing.T) {
 	if st["price"].(float64) != 15000 || st["manual"] != true || st["last"].(float64) != 14500 {
 		t.Errorf("الستاندرد بالصفحة: %v", st)
 	}
+	// قبول النظام (assets) — OUTPUTS: سجل أسعار لكل مادة (الشراء الفعلي الأحدث أول + تغييرات الستاندرد اليدوي)
+	e.Expect(buyerTok, 404, "GET", "/api/v1/purchasing/standards/"+prod+"/history", nil, "سجل الأسعار بصلاحية المراقبة")
+	h := e.Must(monTok, 200, "GET", "/api/v1/purchasing/standards/"+prod+"/history", nil)
+	if ps := h["purchases"].([]any); len(ps) < 3 || ps[0].(map[string]any)["price"].(float64) != 14500 || ps[0].(map[string]any)["supplier"] == "" {
+		t.Errorf("TestFix_Accept_PriceHistory (المشتريات): %v", ps)
+	}
+	if ss := h["standards"].([]any); len(ss) != 1 || ss[0].(map[string]any)["price"].(float64) != 15000 {
+		t.Errorf("TestFix_Accept_PriceHistory (الستاندرد): %v", ss)
+	}
 
 	// ── ٣.٤ الميل لمورد (≥70٪ من مشتريات الشخص آخر 90 يوم، وبعد 5 مواد) ──
 	// لحد هسه: الأول 10,000 · الثاني 10,500 + 24,000 + 14,000 = 48,500 · الثالث 14,500 → الثاني 66٪
