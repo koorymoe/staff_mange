@@ -7,6 +7,7 @@ import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { money } from './Finance'
 import { MonthNav } from '../ui/attendance'
+import { PrintSheet } from '../ui/printSheet'
 
 type Expense = { id: string; code: string; account: string; type: string; amount: number; description: string; spentOn: string; status: string; reason: string | null; checkedBy: string | null; createdAt: string; decidedAt: string | null }
 type Move = { id: number; kind: string; amount: number; booking: string | null; statement: string | null; review: string | null; reviewNote: string | null; by: string; at: string }
@@ -284,8 +285,9 @@ const TARGET: Record<string, string> = { project: 'مشروع', booking: 'حجز
 export function Vouchers() {
   const [month, setMonth] = useState(today().slice(0, 7))
   const d = useLoad(() => api<{ month: string; list: Voucher[]; issued: number }>('/finance/vouchers?month=' + month), [month])
-  const blank = { target: 'project', projectCode: '', bookingCode: '', externalName: '', amount: 0, recipient: '', paidAt: nowLocal(), note: '' }
+  const blank = { target: '', projectCode: '', bookingCode: '', externalName: '', amount: 0, recipient: '', paidAt: nowLocal(), note: '' }
   const [f, setF] = useState(blank)
+  const [printing, setPrinting] = useState<Voucher | null>(null)
   const cancel = async (v: Voucher) => {
     const reason = await askInput('إلغاء السند ' + v.code, 'السبب (السند ما ينحذف)')
     if (reason) run(post('/finance/vouchers/' + v.id + '/cancel', { reason }), 'انلغى', d.reload)
@@ -295,7 +297,7 @@ export function Vouchers() {
       <PageHead title="سندات الصرف" sub="الرقم من السيستم. الصادر ما يتعدل — يتلغى بسبب ويبقى بالسجل." />
       <form className="card stack" onSubmit={(e) => { e.preventDefault(); run(post<{ code: string }>('/finance/vouchers', f), 'انسجل السند', () => { setF(blank); d.reload() }) }}>
         <div className="grid2">
-          <Field label="السند لـ"><select className="input" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })}>{Object.entries(TARGET).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+          <Field label="السند على"><select className="input" required value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })}><option value="" disabled>— اختار: مشروع، حجز، لو جهة برّا —</option>{Object.entries(TARGET).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
           {f.target === 'project' && <Field label="رقم المشروع"><input className="input" dir="ltr" required placeholder="PRJ-2026-0001" value={f.projectCode} onChange={(e) => setF({ ...f, projectCode: e.target.value })} /></Field>}
           {f.target === 'booking' && <Field label="رقم الحجز"><input className="input" dir="ltr" required value={f.bookingCode} onChange={(e) => setF({ ...f, bookingCode: e.target.value })} /></Field>}
           {f.target === 'external' && <Field label="الجهة"><input className="input" required value={f.externalName} onChange={(e) => setF({ ...f, externalName: e.target.value })} /></Field>}
@@ -304,7 +306,7 @@ export function Vouchers() {
           <Field label="وقت الصرف"><input className="input" type="datetime-local" required max={nowLocal()} value={f.paidAt} onChange={(e) => setF({ ...f, paidAt: e.target.value })} /></Field>
           <Field label="ملاحظة"><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
         </div>
-        <div className="actions"><SaveButton disabled={f.amount <= 0}>إصدار السند</SaveButton></div>
+        <div className="actions"><SaveButton disabled={!f.target || f.amount <= 0}>إصدار السند</SaveButton></div>
       </form>
       <div className="spread mt-6 mb-3">
         <h2>السندات</h2>
@@ -314,18 +316,21 @@ export function Vouchers() {
       <ErrorBox error={d.error} />
       {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو سندات بهالشهر" reason="غيّر الشهر من فوگ، أو أصدر سند من النموذج." /> : (
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>الرقم</th><th>لـ</th><th>المستلم</th><th>المبلغ</th><th>الحالة</th><th /></tr></thead>
+          <thead><tr><th>الرقم</th><th>على</th><th>المستلم</th><th>المبلغ</th><th>الحالة</th><th /></tr></thead>
           <tbody>{d.data.list.map((v) => (
             <tr key={v.id}>
               <td><code>{v.code}</code><div className="hint">{fmtDateTime(v.paidAt)} · {v.by}</div></td>
               <td>{TARGET[v.target]}: {v.target === 'external' ? v.for : <code>{v.for}</code>}</td>
               <td>{v.recipient}{v.note && <div className="hint">{v.note}</div>}</td><td>{money(v.amount)}</td>
               <td>{badge(V_STATUS, v.status)}{v.reason && <div className="hint">{v.reason}</div>}</td>
-              <td>{v.status === 'issued' && <RejectButton sm onClick={() => cancel(v)}>✕ إلغاء السند</RejectButton>}</td>
+              <td>{v.status === 'issued' && <div className="row"><button type="button" className="btn sm" onClick={() => setPrinting(v)}>🖨️ طباعة</button><RejectButton sm onClick={() => cancel(v)}>✕ إلغاء السند</RejectButton></div>}</td>
             </tr>
           ))}</tbody>
         </table></div>
       )}
+      {printing && <PrintSheet title="سند صرف" number={printing.code} onClose={() => setPrinting(null)}
+        rows={[['المبلغ', <b key="a">{money(printing.amount)}</b>], ['على', TARGET[printing.target] + ': ' + printing.for], ['المستلم', printing.recipient], ['وقت الصرف', fmtDateTime(printing.paidAt)], ['صدر', printing.issuedAt ? fmtDateTime(printing.issuedAt) : '—'], ...(printing.note ? [['ملاحظة', printing.note] as [string, string]] : [])]}
+        signers={[{ role: 'المحاسب', name: printing.by }, { role: 'رئيس الحسابات' }, { role: 'المستلم', name: printing.recipient }]} />}
     </>
   )
 }

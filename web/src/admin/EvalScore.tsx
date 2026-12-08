@@ -88,7 +88,7 @@ const OBJ: Record<string, [string, Tone]> = { pending: ['ينتظر المدير
 
 export function MyScore() {
   const s = useSession()
-  if (s.me.isOwner) return <><PageHead title="تقييمي" /><Empty icon="👑" title="المالك ما ينقيّم" reason="القواعد ٠.٩ — شوف «تقييمات الوحدة»." /></>
+  if (s.me.isOwner) return <><PageHead title="تقييمي" /><Empty icon="👑" title="المالك ما ينقيّم" reason="المالك ومدير النظام ما يدخلون بالتقييم — تقييمات الموظفين بـ«تقييمات الوحدة»." /></>
   return <MyScoreInner />
 }
 

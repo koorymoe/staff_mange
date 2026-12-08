@@ -31,6 +31,8 @@ export interface PageDef {
   order: number
   group?: AdminGroup // لازم لصفحات الإدارة
   action: string
+  // staffOnly: صفحة «أنا» للموظف بس — المالك ما إله راتب ولا ينقيّم (قاعدة ثابتة)، فما تطلع بقائمته ولا تنفتح.
+  staffOnly?: boolean
 }
 
 export const PAGES: PageDef[] = [
@@ -42,10 +44,10 @@ export const PAGES: PageDef[] = [
   { path: '/me/projects', label: 'مشاريعي', icon: '🏗️', section: 'me', order: 17, action: 'projects.assigned' },
   { path: '/me/expenses', label: 'مصاريفي', icon: '🧾', section: 'me', order: 18, action: 'finance.my_expenses' },
   { path: '/me/petty', label: 'صندوقي الدوّار', icon: '👛', section: 'me', order: 19, action: 'finance.my_petty' },
-  { path: '/me/salary', label: 'راتبي', icon: '💵', section: 'me', order: 21, action: 'payroll.my' },
-  { path: '/me/target', label: 'هدفي والفريق', icon: '🎯', section: 'me', order: 22, action: 'payroll.my' },
+  { path: '/me/salary', label: 'راتبي', icon: '💵', section: 'me', order: 21, staffOnly: true, action: 'payroll.my' },
+  { path: '/me/target', label: 'هدفي والفريق', icon: '🎯', section: 'me', order: 22, staffOnly: true, action: 'payroll.my' },
   { path: '/me/evaluation', label: 'تقييماتي', icon: '⭐', section: 'me', order: 23, action: 'evaluation.my' },
-  { path: '/me/score', label: 'تقييمي الشهري', icon: '📊', section: 'me', order: 24, action: 'evaluation.my' },
+  { path: '/me/score', label: 'تقييمي الشهري', icon: '📊', section: 'me', order: 24, staffOnly: true, action: 'evaluation.my' },
   { path: '/me/attendance', label: 'دوامي', icon: '🕘', section: 'me', order: 15, action: 'attendance.my' },
   { path: '/me/remote', label: 'ساعات البيت', icon: '🏠', section: 'me', order: 16, action: 'remotehours.track' },
   { path: '/me/notifications', label: 'إشعاراتي', icon: '🔔', section: 'me', order: 25, action: 'notifications.my_inbox' },
@@ -147,7 +149,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/remote', label: 'ساعات البيت', icon: '🏠', section: 'admin', order: 44, group: 'people', action: 'remotehours.manage' },
 ]
 
-export const pagesFor = (can: (a: string) => boolean) => PAGES.filter((p) => can(p.action))
+export const pagesFor = (can: (a: string) => boolean, isOwner = false) => PAGES.filter((p) => can(p.action) && !(isOwner && p.staffOnly))
 
 // adminGroups صفحات الإدارة المسموحة مقسّمة بأقسامها الثابتة — القسم الفاضي ما يطلع.
 export function adminGroups(list: PageDef[]): { key: AdminGroup; label: string; pages: PageDef[] }[] {

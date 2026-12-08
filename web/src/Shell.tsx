@@ -15,7 +15,7 @@ export default function Shell() {
   const s = useSession()
   const [open, setOpen] = useState(false)
   const loc = useLocation()
-  const pages = pagesFor(s.can)
+  const pages = pagesFor(s.can, s.me.isOwner)
   const [closedAt, setClosedAt] = useState(loc.pathname)
   // تغيير الصفحة يسد القائمة بالموبايل
   if (open && closedAt !== loc.pathname) {

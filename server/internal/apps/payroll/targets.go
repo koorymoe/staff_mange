@@ -681,8 +681,8 @@ func (s *Service) Profit(ctx context.Context, month string) (Profit, error) {
 
 type Totals struct {
 	Month  string `json:"month"`
-	Status string `json:"status"` // none · draft · locked
-	People *int   `json:"people"` // null بلا كشف — مو صفر (مراجعة الهجوم L1)
+	Status string `json:"status"` // none · estimate · draft · locked
+	People *int   `json:"people"` // null بلا كشف ولا رواتب — مو صفر (مراجعة الهجوم L1)
 	Gross  *int64 `json:"gross"`
 	Net    *int64 `json:"net"`
 }
@@ -698,8 +698,22 @@ func (s *Service) Totals(ctx context.Context, month string) (Totals, error) {
 	err = s.DB.QueryRowContext(ctx, `SELECT r.status, count(sl.id), COALESCE(sum(sl.net + sl.advance), 0), COALESCE(sum(sl.net), 0)
 		FROM payroll_runs r LEFT JOIN payroll_slips sl ON sl.run_id = r.id WHERE r.month = $1 GROUP BY r.status`, m).Scan(&t.Status, &people, &gross, &net)
 	if errors.Is(err, sql.ErrNoRows) {
-		return t, nil
+		// قبول النظام (٧.١٥): بلا كشف = نفس «تقدير» صافي الربح (٧.١٢) — المحاسب والمالك يشوفون نفس الرقم للشهر.
+		// ماكو رواتب بالشهر أصلاً = يبقى null (مو صفر).
+		var slips []Slip
+		if slips, err = s.compute(ctx, s.DB, m); err != nil || len(slips) == 0 {
+			return t, err
+		}
+		people = len(slips)
+		for _, x := range slips {
+			gross += x.Net + x.Advance
+			net += x.Net
+		}
+		t.Status = "estimate"
+	}
+	if err != nil {
+		return t, err
 	}
 	t.People, t.Gross, t.Net = &people, &gross, &net
-	return t, err
+	return t, nil
 }

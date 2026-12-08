@@ -197,8 +197,16 @@ func TestPayrollPhaseB(t *testing.T) {
 	}
 
 	// ── ٧.١ مجموع الرواتب للمحاسب ──
-	if v := e.Must(accTok, 200, "GET", "/api/v1/payroll/totals?month="+M, nil); v["status"] != "none" || v["people"] != nil || v["gross"] != nil || v["net"] != nil { // TestFix_L1
-		t.Errorf("قبل الكشف: %v", v)
+	// قبول النظام (finance ٧.١٥): قبل سحب الكشف المحاسب يشوف نفس «تقدير» المالك بصافي الربح — مو «ماكو»
+	est := e.Must(accTok, 200, "GET", "/api/v1/payroll/totals?month="+M, nil)
+	if est["status"] != "estimate" || len(est) != 5 {
+		t.Errorf("TestAccept_Finance_TotalsEstimate: %v", est)
+	}
+	check(est, "gross", 2450000, "TestAccept_Finance_TotalsEstimate (نفس رقم صافي الربح)")
+	check(est, "people", 6, "TestAccept_Finance_TotalsEstimate (العدد)")
+	// TestFix_L1: شهر ما بيه رواتب ولا كشف = null مو صفر
+	if v := e.Must(accTok, 200, "GET", "/api/v1/payroll/totals?month=2001-01", nil); v["status"] != "none" || v["people"] != nil || v["gross"] != nil || v["net"] != nil {
+		t.Errorf("TestFix_L1 شهر فاضي: %v", v)
 	}
 	e.Must(O, 200, "POST", "/api/v1/payroll/runs/"+M+"/draft", nil)
 	e.Must(O, 200, "POST", "/api/v1/payroll/runs/"+M+"/lock", nil)

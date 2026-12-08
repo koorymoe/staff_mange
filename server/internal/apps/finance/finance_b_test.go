@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"mime/multipart"
 	"net/http/httptest"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -146,8 +147,17 @@ func TestFinancePhaseB(t *testing.T) {
 	}
 	decide(adminTok, "approve")
 	// اللي رفع المصروف ما يدققه، وما يوافق عليه (رئيس الحسابات يرفع مصروفه)
-	ex3 := submit(acc1Tok, "10000", apptest.Day(0), true, 201)["id"].(string)
-	e.Expect(acc1Tok, 400, "POST", "/api/v1/finance/expenses/"+ex3+"/check", map[string]any{"ok": true}, "TestRule_3_2_NoSelfCheck")
+	x3 := submit(acc1Tok, "10000", apptest.Day(0), true, 201)
+	ex3 := x3["id"].(string)
+	// قبول النظام (finance): «مصروف جديد يحتاج تدقيق» ما يوصل لصاحبه — هو ما يگدر يدققه؛ باقي المدققين يوصلهم
+	newExp := func(acc string) (n int) {
+		e.DB.QueryRow(`SELECT count(*) FROM notifications WHERE account_id = $1 AND title LIKE $2`, acc, "مصروف جديد "+x3["code"].(string)+"%").Scan(&n)
+		return
+	}
+	if newExp(acc1) != 0 || newExp(acc2) != 1 || newExp(head) != 1 {
+		t.Errorf("TestAccept_Finance_NewExpenseNotSelf: صاحبه %d · المحاسب الثاني %d · الرئيس %d", newExp(acc1), newExp(acc2), newExp(head))
+	}
+	e.Expect(acc1Tok, 400,"POST", "/api/v1/finance/expenses/"+ex3+"/check", map[string]any{"ok": true}, "TestRule_3_2_NoSelfCheck")
 	ex4 := submit(headTok, "10000", apptest.Day(0), true, 201)["id"].(string)
 	e.Must(acc1Tok, 200, "POST", "/api/v1/finance/expenses/"+ex4+"/check", map[string]any{"ok": true})
 	if len(tasks(headTok)) != 0 {
@@ -254,7 +264,16 @@ func TestFinancePhaseB(t *testing.T) {
 	}
 	v3 := voucher(acc1Tok, 201, map[string]any{"target": "project", "projectCode": "PRJ-2026-0001", "amount": 50000, "recipient": "مقاول ثاني"}, "سند مشروع ٢")
 	e.Must(acc2Tok, 200, "POST", "/api/v1/finance/vouchers/"+v3["id"].(string)+"/cancel", map[string]any{"reason": "غلط بالمشروع"})
-	m, err := ps.Materials(ctx, e.OwnerActor(), proj)
+	// قبول النظام (finance): سجل السندات بترتيب الرقم (الأحدث فوگ) — حتى لو وقت الصرف المكتوب أقدم
+	e.Must(acc1Tok, 201, "POST", "/api/v1/finance/vouchers", map[string]any{"target": "external", "externalName": "محطة الوقود", "amount": 30000, "recipient": "حسين", "paidAt": now[:8] + "01T00:00"})
+	var codes []string
+	for _, x := range e.Must(acc1Tok, 200, "GET", "/api/v1/finance/vouchers", nil)["list"].([]any) {
+		codes = append(codes, x.(map[string]any)["code"].(string))
+	}
+	if len(codes) != 4 || !sort.SliceIsSorted(codes, func(i, j int) bool { return codes[i] > codes[j] }) {
+		t.Errorf("TestAccept_Finance_VouchersByNumber: %v", codes)
+	}
+	m, err :=ps.Materials(ctx, e.OwnerActor(), proj)
 	if err != nil || m.Cost != 150000 || len(m.Lines) != 1 || m.Lines[0].Source != "voucher" {
 		t.Errorf("TestRule_5_3_VoucherIntoProjectCost: %+v %v", m, err)
 	}

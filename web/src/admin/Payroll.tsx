@@ -8,6 +8,8 @@ import { toast } from '../ui/toast'
 import { money } from './Finance'
 import { ProfitTab, SplitTab, TargetsTab } from './PayrollB'
 import { MonthNav } from '../ui/attendance'
+import { PrintSheet } from '../ui/printSheet'
+import { useSession } from '../lib/session'
 
 type Slip = { accountId: string; name: string; salary: number; unpaidDays: number; unpaid: number; remoteHours: number; remoteRate: number; remote: number; additions: number; advance: number; net: number }
 type Run = { id: string; month: string; status: string; computedAt: string; lockedAt: string | null; lockedBy: string | null; people: number; total: number }
@@ -51,6 +53,8 @@ function SlipLines({ s }: { s: Slip }) {
 export function MySalary() {
   const d = useLoad(() => api<{ salary: number; next: { amount: number; from: string } | null; slips: { month: string; slip: Slip; adjustments: Adj[] }[]; advances: Advance[]; maxInstallments: number }>('/me/salary'), [])
   const [f, setF] = useState({ amount: 0, installments: 1, note: '' })
+  const [printing, setPrinting] = useState<{ month: string; slip: Slip; adjustments: Adj[] } | null>(null)
+  const me = useSession().me
   const v = d.data
   const open = v?.advances.find((a) => a.status === 'requested' || a.status === 'active')
   const inst = f.amount > 0 && f.installments > 0 ? Math.ceil(f.amount / f.installments) : 0
@@ -85,10 +89,17 @@ export function MySalary() {
               <summary className="spread"><b>{x.month}</b><span>{money(x.slip.net)}</span></summary>
               <SlipLines s={x.slip} />
               {x.adjustments.length > 0 && <ul>{x.adjustments.map((a) => <li key={a.id} className="hint">{a.kindAr}: {money(a.amount)} — {a.reason}{a.refMonth ? ' (عن ' + a.refMonth + ')' : ''}</li>)}</ul>}
+              <div className="actions"><button type="button" className="btn sm" onClick={() => setPrinting(x)}>🖨️ طباعة الكشف</button></div>
             </details>
           ))}
         </div>
       )}
+      {printing && <PrintSheet title="كشف راتب" number={printing.month} onClose={() => setPrinting(null)}
+        rows={[['الموظف', me.displayName], ['الشهر', printing.month], ['الصافي', <b key="n">{money(printing.slip.net)}</b>]]}
+        signers={[{ role: 'الموظف', name: me.displayName }, { role: 'المالك' }]}>
+        <SlipLines s={printing.slip} />
+        {printing.adjustments.length > 0 && <ul>{printing.adjustments.map((a) => <li key={a.id}>{a.kindAr}: {money(a.amount)} — {a.reason}{a.refMonth ? ' (عن ' + a.refMonth + ')' : ''}</li>)}</ul>}
+      </PrintSheet>}
     </>
   )
 }

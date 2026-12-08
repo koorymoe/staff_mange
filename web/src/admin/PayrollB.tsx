@@ -233,9 +233,9 @@ export function PayrollTotals() {
       <PageHead title="مجموع الرواتب" sub="رقم الشهر بس — بلا أسماء ولا راتب أحد." />
       <div className="mb-3"><MonthNav month={month} onChange={setMonth} /></div>
       <ErrorBox error={d.error} />
-      {!v ? <Loading /> : v.status === 'none' ? <Empty title="بعده ما انسحب كشف لهالشهر" reason="المالك يسحب مسودة الكشف من «الرواتب» — بعدها يطلع المجموع هنا." /> : (
+      {!v ? <Loading /> : v.status === 'none' ? <Empty title="ماكو رواتب لهالشهر" reason="ماكو كشف ولا رواتب مسجلة لهالشهر." /> : (
         <div className="stats">
-          <Stat tone="blue" icon="👥" label={'الإجمالي (' + (v.people ?? 0) + ' موظف)'} value={money(v.gross ?? 0)} hint={v.status === 'draft' ? 'مسودة — بعده ما انقفل' : undefined} />
+          <Stat tone="blue" icon="👥" label={'الإجمالي (' + (v.people ?? 0) + ' موظف)'} value={money(v.gross ?? 0)} hint={v.status === 'draft' ? 'مسودة — بعده ما انقفل' : v.status === 'estimate' ? 'تقدير — بعده ما انسحب الكشف' : undefined} />
           <Stat tone="green" icon="💵" label="الصافي المدفوع (بعد أقساط السلف)" value={money(v.net ?? 0)} />
         </div>
       )}

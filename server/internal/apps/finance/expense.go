@@ -90,6 +90,8 @@ func (s *Service) SubmitExpense(ctx context.Context, by core.Actor, in ExpenseIn
 		if err != nil {
 			return err
 		}
+		// قبول النظام (finance): صاحب المصروف ما يدققه (٣.٢) — فـ«يحتاج تدقيق» ما يوصله
+		to = without(to, by.ID)
 		if err := notifyAll(ctx, tx, to, fmt.Sprintf("مصروف جديد %s: %d", code, in.Amount), "/admin/expenses", "fin-exp:"+id); err != nil {
 			return err
 		}

@@ -304,7 +304,7 @@ export default function App() {
     return (<><Login onDone={() => { nav('/'); refresh() }} /><Toasts /></>)
   }
 
-  const pages = pagesFor(session.can)
+  const pages = pagesFor(session.can, session.me.isOwner)
   return (
     <SessionCtx.Provider value={session}>
       <Routes>

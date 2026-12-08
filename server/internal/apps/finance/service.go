@@ -122,6 +122,17 @@ func (s *Service) owners(ctx context.Context, tx *sql.Tx) ([]string, error) {
 	return out, rows.Err()
 }
 
+// without القائمة بلا حساب معيّن (صاحب الطلب ما يوصله «يحتاج تدقيقك» على طلبه).
+func without(ids []string, id string) []string {
+	out := ids[:0:0]
+	for _, v := range ids {
+		if v != id {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
 func notifyAll(ctx context.Context, tx *sql.Tx, to []string, title, link, key string) error {
 	for _, a := range to {
 		if err := notifications.Notify(ctx, tx, notifications.New{AccountID: a, Category: "finance", Title: title, Link: link, EventKey: key}); err != nil {

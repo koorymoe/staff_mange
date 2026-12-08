@@ -178,6 +178,7 @@ type VoucherMonth struct {
 	Issued int64     `json:"issued"` // ٥.١ مجموع الشهر (الصادر بس)
 }
 
+// Vouchers سجل سندات الشهر بترتيب الرقم التسلسلي (الأحدث فوگ) — مو بوقت الصرف المكتوب (قبول النظام).
 func (s *Service) Vouchers(ctx context.Context, month string) (VoucherMonth, error) {
 	if month == "" {
 		month = s.now().In(clock.Baghdad).Format("2006-01")
@@ -189,7 +190,7 @@ func (s *Service) Vouchers(ctx context.Context, month string) (VoucherMonth, err
 	out := VoucherMonth{Month: month, List: []Voucher{}}
 	rows, err := s.DB.QueryContext(ctx, `SELECT v.id, v.code, v.target, COALESCE(p.code, b.code, v.external_name), v.amount, v.recipient, v.paid_at, v.note, v.status, v.reason, a.display_name, v.issued_at
 		FROM vouchers v JOIN accounts a ON a.id = v.created_by LEFT JOIN projects p ON p.id = v.project_id LEFT JOIN bookings b ON b.id = v.booking_id
-		WHERE v.paid_at >= $1 AND v.paid_at < $2 ORDER BY v.paid_at DESC`, from, from.AddDate(0, 1, 0))
+		WHERE v.paid_at >= $1 AND v.paid_at < $2 ORDER BY length(v.code) DESC, v.code DESC`, from, from.AddDate(0, 1, 0))
 	if err != nil {
 		return out, err
 	}

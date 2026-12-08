@@ -34,7 +34,7 @@ function Today() {
 
 export default function Home() {
   const s = useSession()
-  const pages = pagesFor(s.can)
+  const pages = pagesFor(s.can, s.me.isOwner)
   // «→ رجوع» من صفحة انفتحت برابط مباشر يوصل هنا على قسمها (/#g-money) — ننزل إله
   const { hash } = useLocation()
   useEffect(() => {
