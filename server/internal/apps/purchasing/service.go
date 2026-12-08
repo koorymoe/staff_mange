@@ -356,9 +356,14 @@ type RequestIn struct {
 }
 
 func nextCode(ctx context.Context, tx *sql.Tx, day time.Time) (string, error) {
+	// قبول النظام (assets): العدّاد ما يرجع لرقم مستعمل — لو تأخر عن الموجود (استيراد أو ترميم) يلحگ أكبر رقم
+	// بنفس السنة، فما يطلع «رقم مكرر» لكل طلب للأبد.
 	var n int
-	err := tx.QueryRowContext(ctx, `INSERT INTO material_counters (year, last) VALUES ($1, 1)
-		ON CONFLICT (year) DO UPDATE SET last = material_counters.last + 1 RETURNING last`, day.Year()).Scan(&n)
+	err := tx.QueryRowContext(ctx, `WITH used AS (
+			SELECT COALESCE(max(substring(code from '^MR-\d{4}-(\d+)$')::int), 0) AS top
+			FROM material_requests WHERE code LIKE 'MR-' || ($1::int)::text || '-%')
+		INSERT INTO material_counters (year, last) SELECT $1::int, top + 1 FROM used
+		ON CONFLICT (year) DO UPDATE SET last = GREATEST(material_counters.last, EXCLUDED.last - 1) + 1 RETURNING last`, day.Year()).Scan(&n)
 	return fmt.Sprintf("MR-%d-%04d", day.Year(), n), err
 }
 

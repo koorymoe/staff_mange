@@ -964,12 +964,18 @@ func (s *Service) Ratings(ctx context.Context, day string) ([]Rating, error) {
 
 // ═══ الفاحص (٤.١، ١.٣، ٥.٧) ═══
 
-type SweepResult struct{ Alerts, Unrated int }
+type SweepResult struct{ Alerts, Unrated, Monitor int }
 
 // Sweep كل تنبيه «فات» أو «قرّب» يوصل لإداري السيارات مرة وحدة، والسيارات اللي ما انقيّمت تتذكّر من الساعة 2 (مرة باليوم).
 func (s *Service) Sweep(ctx context.Context) (SweepResult, error) {
 	var res SweepResult
 	err := s.tx(ctx, func(tx *sql.Tx) error {
+		// ٨ فحوصات المراقب (monitor.go) — للمراقب حتى لو ماكو إداري سيارات
+		n, err := s.monitorChecks(ctx, tx)
+		if err != nil {
+			return err
+		}
+		res.Monitor = n
 		to, err := s.holders(ctx, tx, ActManage)
 		if err != nil || len(to) == 0 {
 			return err

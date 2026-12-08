@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/netip"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -86,6 +87,12 @@ func (in *In) check() error {
 	}
 	// مراجعة 12-04: أغلاط الاستمارة 400 مو 500
 	in.Serial, in.Brand, in.Model, in.Location, in.IP = strings.TrimSpace(in.Serial), strings.TrimSpace(in.Brand), strings.TrimSpace(in.Model), strings.TrimSpace(in.Location), strings.TrimSpace(in.IP)
+	// قبول النظام (assets): IPv4 بأجزاء 0–255 (300.999.1.1 چان ينقبل لأن الفحص بالشكل بس)
+	if in.IP != "" {
+		if a, err := netip.ParseAddr(in.IP); err != nil || !a.Is4() {
+			return uerr{Msg: "عنوان IP غلط (مثلاً 192.168.1.10)"}
+		}
+	}
 	if in.Serial != "" && (utf8.RuneCountInString(in.Serial) < 2 || utf8.RuneCountInString(in.Serial) > 80) {
 		return uerr{Msg: "الرقم التسلسلي 2–80 حرف"}
 	}

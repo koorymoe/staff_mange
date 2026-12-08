@@ -33,6 +33,7 @@ func TestITAssets(t *testing.T) {
 	e.Expect(aliTok, 404, "GET", "/api/v1/it/assets", nil, "الموظف ما يشوف الجرد")
 	e.Expect(itTok, 400, "POST", "/api/v1/it/assets", map[string]any{"name": "حاسبة", "kind": "toaster"}, "TestRule_1_1_Kind")
 	e.Expect(itTok, 400, "POST", "/api/v1/it/assets", map[string]any{"name": "حاسبة", "kind": "computer", "ip": "999.1"}, "TestRule_1_1_IP")
+	e.Expect(itTok, 400, "POST", "/api/v1/it/assets", map[string]any{"name": "حاسبة", "kind": "computer", "ip": "300.999.1.1"}, "TestFix_Accept_IPRange (كل جزء 0–255)")
 	e.Expect(itTok, 400, "POST", "/api/v1/it/assets", map[string]any{"name": "حاسبة", "kind": "computer", "purchaseDate": "2026-05-01", "warrantyUntil": "2026-01-01"}, "TestRule_1_1_WarrantyAfterPurchase")
 	e.Expect(itTok, 400, "POST", "/api/v1/it/assets", map[string]any{"name": "حاسبة", "kind": "computer", "serial": "X"}, "TestRule_1_1_SerialLen")
 	pc := e.Must(itTok, 201, "POST", "/api/v1/it/assets", map[string]any{"name": "حاسبة الاستقبال", "kind": "computer", "serial": "SN-1", "holderId": ali, "warrantyUntil": clock.Format(clock.Day(now).AddDate(0, 0, 10))})["id"].(string)
