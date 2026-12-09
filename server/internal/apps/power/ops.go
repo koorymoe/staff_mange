@@ -488,15 +488,15 @@ var FuelKindAr = map[string]string{"fuel": "تعبئة وقود", "oil_change": 
 const fuelFactor = 1.3 // ٥.٣ الاستهلاك أعلى من المصنع أو من معدل المولدة بـ30٪ = تنبيه
 
 type FuelIn struct {
-	GeneratorID string  `json:"generatorId"`
-	Kind        string  `json:"kind"`
-	Liters      float64 `json:"liters"`
-	Cost        int64   `json:"cost"`
-	SupplierID  string  `json:"supplierId"`
-	ReceiptNo   string  `json:"receiptNo"`
+	GeneratorID string   `json:"generatorId"`
+	Kind        string   `json:"kind"`
+	Liters      float64  `json:"liters"`
+	Cost        int64    `json:"cost"`
+	SupplierID  string   `json:"supplierId"`
+	ReceiptNo   string   `json:"receiptNo"`
 	RunHours    *float64 `json:"runHours"`
-	OnDay       string  `json:"onDay"`
-	Note        string  `json:"note"`
+	OnDay       string   `json:"onDay"`
+	Note        string   `json:"note"`
 }
 
 func (s *Service) AddFuel(ctx context.Context, by core.Actor, act core.Action, in FuelIn) (string, string, error) {

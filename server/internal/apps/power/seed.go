@@ -28,8 +28,8 @@ type Item struct {
 
 type template struct {
 	Code, Name, Target, Kind, Ref string
-	Photos, Minutes             int
-	Items                       []Item
+	Photos, Minutes               int
+	Items                         []Item
 }
 
 func f(v float64) *float64 { return &v }

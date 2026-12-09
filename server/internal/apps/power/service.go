@@ -486,8 +486,8 @@ type Generator struct {
 	LoadPct      *int     `json:"loadPct"`
 	OilDueIn     *float64 `json:"oilDueInH"` // ساعات لتبديل الدهن (سالب = فات)
 	OpenFaults   int      `json:"openFaults"`
-	LPH30        *float64 `json:"lph30"`     // معدل الاستهلاك لتر/ساعة آخر 30 يوم
-	Health       int      `json:"health"`    // 0–100 (POWER.md ٩.٦)
+	LPH30        *float64 `json:"lph30"`  // معدل الاستهلاك لتر/ساعة آخر 30 يوم
+	Health       int      `json:"health"` // 0–100 (POWER.md ٩.٦)
 	Alerts       []Alert  `json:"alerts"`
 }
 
@@ -588,7 +588,7 @@ func (s *Service) genAlerts(g *Generator) ([]Alert, int) {
 		health -= 30
 	}
 	if g.LPH30 != nil && g.RatedLPH != nil && *g.LPH30 > *g.RatedLPH*fuelFactor {
-		out = append(out, Alert{"danger", "الاستهلاك " + fmtH(*g.LPH30) + " لتر/ساعة — أعلى من المصنع بـ" + itoa(int((*g.LPH30 / *g.RatedLPH-1)*100)) + "٪"})
+		out = append(out, Alert{"danger", "الاستهلاك " + fmtH(*g.LPH30) + " لتر/ساعة — أعلى من المصنع بـ" + itoa(int((*g.LPH30 / *g.RatedLPH - 1)*100)) + "٪"})
 		health -= 15
 	}
 	if health < 0 {

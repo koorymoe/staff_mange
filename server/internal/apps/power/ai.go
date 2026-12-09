@@ -560,12 +560,12 @@ func (s *Service) planDue(ctx context.Context, tx *sql.Tx) (int, error) {
 		return 0, err
 	}
 	type due struct {
-		id, title, cl, kind  string
-		gen, pnl, brk, on    sql.NullString
-		prio                 string
-		lead                 int
-		everyH               sql.NullInt64
-		lastH, runH          float64
+		id, title, cl, kind string
+		gen, pnl, brk, on   sql.NullString
+		prio                string
+		lead                int
+		everyH              sql.NullInt64
+		lastH, runH         float64
 	}
 	var list []due
 	for rows.Next() {

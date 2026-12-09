@@ -1,6 +1,7 @@
 # التجربة على جهازك (docs/TRY-LOCAL.md):
 #   docker compose up -d --build       ← يبني ويشغّل
 #   docker compose run --rm demo       ← بيانات تجربة (مرة وحدة)
+#   docker compose run --rm demo-power ← المولدات والكهرباء: شهر شغل محاكى
 #   افتح http://localhost:8080
 # كلمات السر هنا للتجربة على جهازك بس — مو للنشر.
 services:
@@ -38,6 +39,20 @@ services:
       OWNER_PASSWORD: Amani-try-2026
       DEMO_PASSWORD: Demo-try-123
     command: ["demo"]
+
+  # المولدات والكهرباء: 30 يوم شغل محاكى (مواقع، مولدات، قواطع، فنيين، تقارير، أعطال، توريد)
+  demo-power:
+    build: .
+    profiles: [demo]
+    depends_on: { app: { condition: service_started } }
+    environment:
+      BASE: http://app:8080
+      DATABASE_URL: postgres://alamani:try-local-only@db:5432/alamani?sslmode=disable
+      OWNER_USERNAME: owner
+      OWNER_PASSWORD: Amani-try-2026
+      DEMO_PASSWORD: Demo-try-123
+    volumes: [files:/data/files]
+    command: ["demo-power"]
 
 volumes:
   dbdata:

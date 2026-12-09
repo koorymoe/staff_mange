@@ -320,28 +320,28 @@ func (s *Service) CostReport(ctx context.Context, month string) ([]GenCost, Cost
 }
 
 type StaffCard struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Skills      []string `json:"skills"`
-	Level       *int     `json:"level"`
-	Available   bool     `json:"available"`
-	HomeSite    *string  `json:"homeSite"`
-	MaxOpen     *int     `json:"maxOpen"`
-	Open        int      `json:"openTasks"`
-	Assigned30  int      `json:"assigned30"`
-	Done30      int      `json:"done30"`
-	OnTimePct   *int     `json:"onTimePct"`
-	AvgScore    *float64 `json:"avgScore"`
-	Returned30  int      `json:"returned30"`
-	AvgAcceptM  *int     `json:"avgAcceptMin"`
-	AvgSiteM    *int     `json:"avgOnSiteMin"`
-	Overdue     int      `json:"overdueNow"`
-	Declined30  int      `json:"declined30"`
-	Faults30    int      `json:"faultsFound30"`
-	Flags30     int      `json:"flags30"`
-	LastSeen    *string  `json:"lastReportAt"`
-	Rating      string   `json:"rating"`   // ١٠.٢ ممتاز/جيد/يحتاج متابعة/ضعيف
-	RatingAr    string   `json:"ratingAr"`
+	ID         string   `json:"id"`
+	Name       string   `json:"name"`
+	Skills     []string `json:"skills"`
+	Level      *int     `json:"level"`
+	Available  bool     `json:"available"`
+	HomeSite   *string  `json:"homeSite"`
+	MaxOpen    *int     `json:"maxOpen"`
+	Open       int      `json:"openTasks"`
+	Assigned30 int      `json:"assigned30"`
+	Done30     int      `json:"done30"`
+	OnTimePct  *int     `json:"onTimePct"`
+	AvgScore   *float64 `json:"avgScore"`
+	Returned30 int      `json:"returned30"`
+	AvgAcceptM *int     `json:"avgAcceptMin"`
+	AvgSiteM   *int     `json:"avgOnSiteMin"`
+	Overdue    int      `json:"overdueNow"`
+	Declined30 int      `json:"declined30"`
+	Faults30   int      `json:"faultsFound30"`
+	Flags30    int      `json:"flags30"`
+	LastSeen   *string  `json:"lastReportAt"`
+	Rating     string   `json:"rating"` // ١٠.٢ ممتاز/جيد/يحتاج متابعة/ضعيف
+	RatingAr   string   `json:"ratingAr"`
 }
 
 // StaffBoard ١٠.٢ مراقبة الكادر: كل فني ميداني وشغله آخر 30 يوم.

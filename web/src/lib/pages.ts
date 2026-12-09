@@ -10,13 +10,14 @@ export const SECTIONS: { key: Section; label: string }[] = [
 ]
 
 // PLAN ٩ب: لوحة الإدارة بأقسام ثابتة — كل صفحة إدارة إلها قسم، والأقسام بترتيب ثابت (الصلاحية تخفي القسم الفاضي بس).
-export type AdminGroup = 'inbox' | 'bookings' | 'lines' | 'projects' | 'materials' | 'money' | 'people' | 'eval' | 'system'
+export type AdminGroup = 'inbox' | 'bookings' | 'lines' | 'projects' | 'materials' | 'power' | 'money' | 'people' | 'eval' | 'system'
 export const ADMIN_GROUPS: { key: AdminGroup; label: string }[] = [
   { key: 'inbox', label: '📥 الوارد والإعلانات' },
   { key: 'bookings', label: '📅 الحجوزات والزبائن' },
   { key: 'lines', label: '🧩 الـGPS والشمسية والتصاميم' },
   { key: 'projects', label: '🏗️ المشاريع' },
   { key: 'materials', label: '📦 المواد والسيارات والأجهزة' },
+  { key: 'power', label: '⚡ المولدات والكهرباء' },
   { key: 'money', label: '💰 الأموال والرواتب' },
   { key: 'people', label: '👥 الموظفين والدوام' },
   { key: 'eval', label: '⭐ التقييم' },
@@ -59,6 +60,7 @@ export const PAGES: PageDef[] = [
   { path: '/me/complaints', label: 'الشكاوى اللي سجلتها', icon: '📣', section: 'me', order: 35, action: 'quality.report' },
   { path: '/me/gps', label: 'طلبات الـGPS مالتي', icon: '📡', section: 'me', order: 37, action: 'gps.request' },
   { path: '/me/trips', label: 'مشاويري', icon: '🚗', section: 'me', order: 38, action: 'fleet.use' },
+  { path: '/me/power', label: 'مهامي بالمولدات', icon: '⚡', section: 'me', order: 38.7, action: 'power.field' },
   { path: '/me/wash', label: 'غسل السيارات', icon: '🧽', section: 'me', order: 38.5, action: 'fleet.wash' },
   { path: '/me/solar', label: 'استفسار طاقة شمسية', icon: '☀️', section: 'me', order: 39, action: 'solar.inquiry' },
   { path: '/me/designs', label: 'تصاميمي', icon: '✏️', section: 'me', order: 40, action: 'design.work' },
@@ -140,6 +142,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/gps-followup', label: 'متابعة الـGPS المنتهي', icon: '☎️', section: 'admin', order: 31.4, group: 'lines', action: 'gps.followup' },
   { path: '/admin/gps-prices', label: 'أسعار اشتراك الـGPS', icon: '🏷️', section: 'admin', order: 31.6, group: 'lines', action: 'gps.prices' },
   { path: '/admin/fleet', label: 'السيارات', icon: '🚗', section: 'admin', order: 33.5, group: 'materials', action: 'fleet.monitor' },
+  { path: '/admin/power', label: 'المولدات والكهرباء', icon: '⚡', section: 'admin', order: 33.7, group: 'power', action: 'power.view' },
   { path: '/admin/services', label: 'الخدمات وأسعارها', icon: '🛠️', section: 'admin', order: 32, group: 'bookings', action: 'services.manage' },
   { path: '/admin/attendance', label: 'الدوام', icon: '🕘', section: 'admin', order: 40, group: 'people', action: 'attendance.view' },
   { path: '/admin/attendance-calendar', label: 'العطل وشبكة الشركة', icon: '📅', section: 'admin', order: 41, group: 'people', action: 'attendance.manage_calendar' },
