@@ -41,6 +41,7 @@
 | [media](#media) | الإعلام: المشروع يتحوّل للتصوير من صفحته، والإعلام يحدد الموعد ويصوّر وينشر ويا الرابط | `server/internal/apps/media/` | 1 | 1 | 1 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
+| [orgdesk](#orgdesk) | مكتب الإدارة: مشاكل الإدارة ووحداتها وخطة حلها، وجدول الصلاحيات (DOA)، والفريق وخطط الشهر بمكان واحد | `server/internal/apps/orgdesk/` | 3 | 3 | 1 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 2 | 7 | 1 |
 | [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 5 |
@@ -491,6 +492,20 @@
 |---|---|---|---|
 | مناصبي | `/me/positions` | `org.my_positions` | `web/src/pages/Me.tsx` |
 | الهيكل والمناصب | `/admin/structure` | `org.view` | `web/src/admin/Structure.tsx` |
+
+## orgdesk
+- **المجلد:** `server/internal/apps/orgdesk/` — القواعد بـ`README.md`
+- **الجداول:** `org_issues` · `org_issue_comments` · `org_authority`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `orgdesk.authority` | يعدّل جدول الصلاحيات (DOA) للإدارات: شنو يقرر المدير لحاله وشنو يرفعه وسقفه | منحة الشركة كلها | `PUT /api/v1/orgdesk/units/{id}/authority` |
+| `orgdesk.manage` | مدير الإدارة: يغيّر حالة مشاكل إدارته ويكتب خطة حلها | بالصلاحية، بنطاق الوحدة | `POST /api/v1/orgdesk/issues/{id}/status` |
+| `orgdesk.view` | يفتح مكتب إدارته: المشاكل والخطط والفريق وجدول الصلاحيات، ويبلّغ عن مشكلة ويعلّق | بالصلاحية، بنطاق الوحدة | `GET /api/v1/orgdesk`<br>`GET /api/v1/orgdesk/units/{id}`<br>`POST /api/v1/orgdesk/issues`<br>`POST /api/v1/orgdesk/issues/{id}/comments`<br>`PUT /api/v1/orgdesk/issues/{id}/solution` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| مكتب الإدارة | `/admin/orgdesk` | `orgdesk.view` | `web/src/admin/OrgDesk.tsx` |
 
 ## payroll
 - **المجلد:** `server/internal/apps/payroll/` — القواعد بـ`README.md`

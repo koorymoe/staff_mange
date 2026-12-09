@@ -121,6 +121,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/requests', label: 'طلبات الموظفين', icon: '📬', section: 'admin', order: 2, group: 'inbox', action: 'requests.inbox' },
   { path: '/admin/ideas', label: 'أفكار الموظفين', icon: '💡', section: 'admin', order: 2.1, group: 'inbox', action: 'ideas.review' },
   { path: '/admin/letters', label: 'الكتب الرسمية', icon: '📄', section: 'admin', order: 2.2, group: 'inbox', action: 'letters.decide' },
+  { path: '/admin/orgdesk', label: 'مكتب الإدارة', icon: '🏛️', section: 'admin', order: 2.24, group: 'inbox', action: 'orgdesk.view' },
   { path: '/admin/devplans', label: 'تطوير الوحدة', icon: '🏛️', section: 'admin', order: 2.25, group: 'inbox', action: 'devplans.write' },
   { path: '/admin/devplans-review', label: 'اعتماد خطط الوحدات', icon: '🏛️', section: 'admin', order: 2.26, group: 'inbox', action: 'devplans.review' },
   { path: '/admin/announcements', label: 'الإعلانات', icon: '📢', section: 'admin', order: 2.3, group: 'inbox', action: 'announcements.manage' },

@@ -83,6 +83,7 @@ import { ITAssets, MyDevices } from './admin/ITAssets'
 import { LegacyImport } from './admin/LegacyImport'
 import Ai from './admin/Ai'
 import Ear from './admin/Ear'
+import OrgDesk from './admin/OrgDesk'
 import Announcements from './admin/Announcements'
 import Media from './admin/Media'
 import { MyRegulations, RegulationsAdmin } from './pages/Regulations'
@@ -197,6 +198,7 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/legacy-import': LegacyImport,
   '/admin/ai': Ai,
   '/admin/ear': Ear,
+  '/admin/orgdesk': OrgDesk,
   '/me/remote': MyRemote,
   '/me/approvals': Approvals,
 }

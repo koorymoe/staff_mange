@@ -62,7 +62,7 @@ export default function Home() {
   const { hash } = useLocation()
   const h = decodeURIComponent(hash.slice(1))
   // (دازاي 12-09) «مكتب المدير» بأقراصه قبل الأقسام — بالصلاحيات. بلا اختيار ينفتح على مكتب المدير مثل القديم.
-  const desk = deskTabs(s.can, s.me.isOwner)
+  const desk = deskTabs(s.can)
   const deskOn = desk.length ? (desk.find((t) => t.id === h && !t.to)?.id ?? (h ? null : 'd-desk')) : null
   const cur = boards.find((b) => b.id === h)
   // قسم واحد بس (أغلب الموظفين: «أنا») = نعرض شاشاته مباشرة بلا أقراص
