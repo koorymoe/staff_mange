@@ -5,12 +5,13 @@ import { useSession } from '../lib/session'
 import { pagesFor } from '../lib/pages'
 import { Empty, ErrorBox, Loading, Stat } from '../ui/kit'
 import Ai from '../admin/Ai'
+import Ear from '../admin/Ear'
 
 // ═══ «مكتب المدير» بالرئيسية — نقل AdminHome القديم (دازاي 12-09) ═══
 // «هذن الخيارات المتابعة والإجراءات وماتركس اريدهن هنانه بالرئيسية … ونخلي الناس تشوفهن عن طريق الصلاحيات».
 // نفس الأقراص ونفس البطاقات بنفس الترتيب. كل خيار يطلع بس لمن عنده فعله:
 //   المتابعة = desk.follow (الشركة كلها) · الإجراءات = profile.today · ماتركس والدردشة واقتراحات الذكاء = agents.view
-//   الهيكل التنظيمي = org.view · مكتب الإدارة وقاموس الأذن = المالك (لحد ما تنبني صلاحياتهن).
+//   الهيكل التنظيمي = org.view · قاموس الأذن = ear.manage · مكتب الإدارة = المالك (لحد ما ينبني).
 // كل قسم يجيب بياناته لحاله ويفشل لحاله — «ما وصل» بدل صفر يكذب (نفس قاعدة القديم).
 
 export type DeskTab = { id: string; icon: string; label: string; to?: string }
@@ -21,7 +22,8 @@ export function deskTabs(can: (a: string) => boolean, owner: boolean): DeskTab[]
   if (can('profile.today')) t.push({ id: 'd-actions', icon: '⚡', label: 'الإجراءات' })
   if (can('agents.view')) t.push({ id: 'd-matrix', icon: '👁️', label: 'ماتركس' }, { id: 'd-chat', icon: '💬', label: 'دردشة ماتركس' }, { id: 'ai', icon: '🧠', label: 'اقتراحات الذكاء', to: '/admin/ai' })
   if (can('org.view')) t.push({ id: 'org', icon: '🏛️', label: 'الهيكل التنظيمي', to: '/admin/structure' })
-  if (owner) t.push({ id: 'd-orgdesk', icon: '🏛️', label: 'مكتب الإدارة' }, { id: 'd-ear', icon: '👂', label: 'قاموس الأذن' })
+  if (owner) t.push({ id: 'd-orgdesk', icon: '🏛️', label: 'مكتب الإدارة' })
+  if (can('ear.manage')) t.push({ id: 'd-ear', icon: '👂', label: 'قاموس الأذن' })
   // مكتب المدير يطلع بس لمن عنده لوحة من لوحات المدير (مو «الإجراءات» وحدها — هاي شغلي اليوم لكل موظف)
   return t.some((x) => x.id === 'd-follow' || x.id === 'd-matrix') ? [{ id: 'd-desk', icon: '🏛️', label: 'مكتب المدير' }, ...t] : []
 }
@@ -39,7 +41,7 @@ export function DeskBoard({ id, tabs, pick }: { id: string; tabs: DeskTab[]; pic
   if (id === 'd-matrix') return <Ai />
   if (id === 'd-chat') return <ChatBoard />
   if (id === 'd-orgdesk') return <NotYet title="🏛️ مكتب الإدارة" what="بالقديم: مكتب لكل مدير قسم (منصبه، موظفينه، طلباتهم، ومؤشرات قسمه)." />
-  if (id === 'd-ear') return <NotYet title="👂 قاموس الأذن" what="بالقديم: الكلمات والتصحيحات اللي يتعلمها ماتركس من الرسائل الصوتية (واتساب وكمال)." />
+  if (id === 'd-ear') return <Ear />
   const has = new Set(tabs.map((t) => t.id))
   return (
     <div className="home-grid desk-grid">

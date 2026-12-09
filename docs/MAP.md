@@ -25,6 +25,7 @@
 | [design](#design) | صيت التصاميم: تصاميم المشروع بالتخصصات، مصمم وموعد لكل تخصص، يرفع ويرسل، ورئيس التصميم يعتمد أو يرجّع | `server/internal/apps/design/` | 3 | 3 | 3 |
 | [desk](#desk) | «مكتب المدير»: لوحة المتابعة بالأرقام بالرئيسية (نقل من AdminHome القديم 12-09) | `server/internal/apps/desk/` | 0 | 1 | 0 |
 | [devplans](#devplans) | تطوير الوحدة: مدير الوحدة يرفع تشخيصه وخطة تطوير وحدته الشهرية لمدير إدارته، اللي يعتمدها أو يرجّعها بملاحظة | `server/internal/apps/devplans/` | 2 | 2 | 2 |
+| [ear](#ear) | «قاموس الأذن»: كلمات الشغل واللهجة وتصحيحات الصوت (نقل من VoiceTermsPage القديم 12-09) | `server/internal/apps/ear/` | 2 | 1 | 1 |
 | [employment](#employment) | عقود الموظفين: بداية ونهاية عقد كل موظف، التجديد بلا تداخل، وتنبيه قبل الانتهاء بشهر | `server/internal/apps/employment/` | 1 | 1 | 1 |
 | [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
@@ -245,6 +246,18 @@
 |---|---|---|---|
 | تطوير الوحدة | `/admin/devplans` | `devplans.write` | `web/src/admin/DevPlans.tsx` |
 | اعتماد خطط الوحدات | `/admin/devplans-review` | `devplans.review` | `web/src/admin/DevPlans.tsx` |
+
+## ear
+- **المجلد:** `server/internal/apps/ear/` — القواعد بـ`README.md`
+- **الجداول:** `voice_terms` · `voice_fixes`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `ear.manage` | يشوف ويعلّم «قاموس الأذن»: كلمات الشغل واللهجة وتصحيحات الصوت | منحة الشركة كلها | `GET /api/v1/ear`<br>`POST /api/v1/ear/fixs/stop`<br>`POST /api/v1/ear/harvest`<br>`POST /api/v1/ear/terms`<br>`POST /api/v1/ear/terms/stop` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| قاموس الأذن | `/admin/ear` | `ear.manage` | `web/src/admin/Ear.tsx` |
 
 ## employment
 - **المجلد:** `server/internal/apps/employment/` — القواعد بـ`README.md`

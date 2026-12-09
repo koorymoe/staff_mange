@@ -27,6 +27,7 @@ import (
 	"alamani/internal/apps/design"
 	"alamani/internal/apps/desk"
 	"alamani/internal/apps/devplans"
+	"alamani/internal/apps/ear"
 	"alamani/internal/apps/employment"
 	"alamani/internal/apps/evaluation"
 	"alamani/internal/apps/files"
@@ -209,7 +210,8 @@ func mount(rt *core.Router, app *App) {
 	purchasing.Mount(rt, app.Purchasing)
 	projects.Mount(rt, app.Projects)
 	finance.Mount(rt, app.Finance)
-	desk.Mount(rt, desk.New(app.Accounts.DB, app.Bookings)) // مكتب المدير بالرئيسية: «المتابعة» بالأرقام (نقل من القديم 12-09)
+	desk.Mount(rt, desk.New(app.Accounts.DB, app.Bookings))
+	ear.Mount(rt, ear.New(app.Accounts.DB)) // قاموس الأذن (نقل من القديم 12-09) // مكتب المدير بالرئيسية: «المتابعة» بالأرقام (نقل من القديم 12-09)
 	payroll.Mount(rt, app.Payroll)
 	evaluation.Mount(rt, app.Eval)
 	legacy.Mount(rt, legacy.New(app.Accounts.DB, app.Files))  // MIGRATION-CSV ٧: الاستيراد من القديم (المالك بس)
@@ -247,6 +249,11 @@ func main() {
 		} else if made {
 			log.Printf("👑 انفتح حساب المالك: %s", u)
 		}
+	}
+
+	// قاموس الأذن: ورقة المصطلحات تدخل مرة (اللي موجود أو مشال ما ينمس)
+	if err := ear.New(conn).Seed(context.Background()); err != nil {
+		log.Printf("ear: ورقة المصطلحات ما دخلت: %v", err)
 	}
 
 	// الشغل الدوري: المتأخر عن مهلته ينبلغ (الجودة ٦.٥)
