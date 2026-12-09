@@ -96,7 +96,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/project-payments', label: 'دفعات المشاريع', icon: '💵', section: 'admin', order: 55, group: 'projects', action: 'projects.confirm_payments' },
   { path: '/admin/project-visits', label: 'كادر المشاريع', icon: '👷', section: 'admin', order: 56, group: 'projects', action: 'projects.crew' },
   { path: '/admin/project-followup', label: 'متابعة المشاريع', icon: '🔭', section: 'admin', order: 57, group: 'projects', action: 'projects.monitor' },
-  { path: '/admin/finance-audit', label: 'التدقيق اليومي', icon: '🧾', section: 'admin', order: 58, group: 'money', action: 'finance.audit' },
+  { path: '/admin/finance-audit', label: 'تدقيق الحسابات', icon: '📊', section: 'admin', order: 58, group: 'money', action: 'finance.audit' },
   { path: '/admin/credits', label: 'الآجل', icon: '⏳', section: 'admin', order: 59, group: 'money', action: 'finance.audit' },
   { path: '/admin/finance-monitor', label: 'بلاغات التدقيق', icon: '🚩', section: 'admin', order: 61, group: 'money', action: 'finance.monitor' },
   { path: '/admin/revenue', label: 'الإيراد', icon: '📈', section: 'admin', order: 62, group: 'money', action: 'finance.revenue' },

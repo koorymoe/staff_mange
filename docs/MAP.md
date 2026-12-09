@@ -322,7 +322,7 @@
 |---|---|---|---|
 | مصاريفي | `/me/expenses` | `finance.my_expenses` | `web/src/admin/FinanceB.tsx` |
 | صندوقي الدوّار | `/me/petty` | `finance.my_petty` | `web/src/admin/FinanceB.tsx` |
-| التدقيق اليومي | `/admin/finance-audit` | `finance.audit` | `web/src/admin/Finance.tsx` |
+| تدقيق الحسابات | `/admin/finance-audit` | `finance.audit` | `web/src/admin/Finance.tsx` |
 | الآجل | `/admin/credits` | `finance.audit` | `web/src/admin/Finance.tsx` |
 | بلاغات التدقيق | `/admin/finance-monitor` | `finance.monitor` | `web/src/admin/Finance.tsx` |
 | الإيراد | `/admin/revenue` | `finance.revenue` | `web/src/admin/Finance.tsx` |

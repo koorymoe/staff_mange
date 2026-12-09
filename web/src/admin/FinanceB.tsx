@@ -282,10 +282,12 @@ const V_STATUS: Record<string, [string, string]> = { issued: ['صادر', 'ok'],
 const TARGET: Record<string, string> = { project: 'مشروع', booking: 'حجز', external: 'جهة برّا' }
 
 // «سندات الصرف» (٥): رقم تسلسلي، لحد السقف ينصدر وفوگه موافقة الإدارة، والإلغاء بسبب. سند المشروع ينضاف لكلفته.
+// «🧾 سندات الصرف» بشكل VouchersPage القديم: أزرار «على شنو»، «المبلغ وين» (الكاشير أو موظف)، ومربعات المجموع.
+const CASHIER = 'الكاشير'
 export function Vouchers() {
   const [month, setMonth] = useState(today().slice(0, 7))
   const d = useLoad(() => api<{ month: string; list: Voucher[]; issued: number }>('/finance/vouchers?month=' + month), [month])
-  const blank = { target: '', projectCode: '', bookingCode: '', externalName: '', amount: 0, recipient: '', paidAt: nowLocal(), note: '' }
+  const blank = { target: 'booking', projectCode: '', bookingCode: '', externalName: '', amount: 0, recipient: CASHIER, paidAt: nowLocal(), note: '' }
   const [f, setF] = useState(blank)
   const [printing, setPrinting] = useState<Voucher | null>(null)
   const cancel = async (v: Voucher) => {
@@ -294,35 +296,58 @@ export function Vouchers() {
   }
   return (
     <>
-      <PageHead title="سندات الصرف" sub="الرقم من السيستم. الصادر ما يتعدل — يتلغى بسبب ويبقى بالسجل." />
-      <form className="card stack" onSubmit={(e) => { e.preventDefault(); run(post<{ code: string }>('/finance/vouchers', f), 'انسجل السند', () => { setF(blank); d.reload() }) }}>
-        <div className="grid2">
-          <Field label="السند على"><select className="input" required value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })}><option value="" disabled>— اختار: مشروع، حجز، لو جهة برّا —</option>{Object.entries(TARGET).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-          {f.target === 'project' && <Field label="رقم المشروع"><input className="input" dir="ltr" required placeholder="PRJ-2026-0001" value={f.projectCode} onChange={(e) => setF({ ...f, projectCode: e.target.value })} /></Field>}
-          {f.target === 'booking' && <Field label="رقم الحجز"><input className="input" dir="ltr" required value={f.bookingCode} onChange={(e) => setF({ ...f, bookingCode: e.target.value })} /></Field>}
-          {f.target === 'external' && <Field label="الجهة"><input className="input" required value={f.externalName} onChange={(e) => setF({ ...f, externalName: e.target.value })} /></Field>}
-          <Field label="المبلغ (د.ع)"><input className="input" type="number" min={1} required value={f.amount || ''} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} /></Field>
-          <Field label="المستلم"><input className="input" required value={f.recipient} onChange={(e) => setF({ ...f, recipient: e.target.value })} /></Field>
-          <Field label="وقت الصرف"><input className="input" type="datetime-local" required max={nowLocal()} value={f.paidAt} onChange={(e) => setF({ ...f, paidAt: e.target.value })} /></Field>
-          <Field label="ملاحظة"><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
-        </div>
-        <div className="actions"><SaveButton disabled={!f.target || f.amount <= 0}>إصدار السند</SaveButton></div>
-      </form>
-      <div className="spread mt-6 mb-3">
-        <h2>السندات</h2>
+      <div className="spread">
+        <PageHead title="🧾 سندات الصرف" icon={false} sub="الرقم من السيستم. الصادر ما يتعدل — يتلغى بسبب ويبقى بالسجل." />
         <MonthNav month={month} onChange={setMonth} />
       </div>
-      {d.data && <div className="stats"><Stat tone="blue" icon="🧾" label="مجموع الصادر بالشهر" value={money(d.data.issued)} /></div>}
+      <form className="card vc-form" onSubmit={(e) => { e.preventDefault(); run(post<{ code: string }>('/finance/vouchers', f), 'انسجل السند', () => { setF(blank); d.reload() }) }}>
+        <h2>➕ صرف سند جديد</h2>
+        <div className="vc-chips">
+          {([['project', '🏗️ مشروع'], ['booking', '📋 حجز'], ['external', '🌐 مشروع خارجي']] as const).map(([k, l]) => (
+            <button key={k} type="button" className={'vc-chip' + (f.target === k ? ' on' : '')} aria-pressed={f.target === k} onClick={() => setF({ ...f, target: k })}>{l}</button>
+          ))}
+        </div>
+        <div className="grid2">
+          {f.target === 'project' && <input className="input" dir="ltr" required placeholder="كود المشروع (PRJ-2026-0001)" aria-label="كود المشروع" value={f.projectCode} onChange={(e) => setF({ ...f, projectCode: e.target.value })} />}
+          {f.target === 'booking' && <input className="input" dir="ltr" required placeholder="كود الحجز (B…)" aria-label="كود الحجز" value={f.bookingCode} onChange={(e) => setF({ ...f, bookingCode: e.target.value })} />}
+          {f.target === 'external' && <input className="input" required placeholder="اسم المشروع الخارجي" aria-label="اسم المشروع الخارجي" value={f.externalName} onChange={(e) => setF({ ...f, externalName: e.target.value })} />}
+          {!f.target && <p className="hint">اختار فوگ: السند على مشروع، حجز، لو مشروع خارجي.</p>}
+          <input className="input" placeholder="السند لشنو (شراء كيبل، أجور نقل…)" aria-label="السند لشنو" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
+          <Field label="المبلغ (كلفة السند)"><input className="input" type="number" min={1} required dir="ltr" value={f.amount || ''} onChange={(e) => setF({ ...f, amount: Number(e.target.value) })} /></Field>
+          <Field label="وقت الصرف"><input className="input" type="datetime-local" required max={nowLocal()} value={f.paidAt} onChange={(e) => setF({ ...f, paidAt: e.target.value })} /></Field>
+        </div>
+        <div className="vc-chips">
+          <b>المبلغ:</b>
+          <button type="button" className={'vc-chip green' + (f.recipient === CASHIER ? ' on' : '')} aria-pressed={f.recipient === CASHIER} onClick={() => setF({ ...f, recipient: CASHIER })}>🏦 انحط بالكاشير</button>
+          <button type="button" className={'vc-chip green' + (f.recipient !== CASHIER ? ' on' : '')} aria-pressed={f.recipient !== CASHIER} onClick={() => setF({ ...f, recipient: f.recipient === CASHIER ? '' : f.recipient })}>👤 انسلّم لموظف</button>
+          {f.recipient !== CASHIER && <input className="input vc-who" required placeholder="اسم المستلم" aria-label="المستلم" value={f.recipient} onChange={(e) => setF({ ...f, recipient: e.target.value })} />}
+        </div>
+        <div className="actions"><SaveButton disabled={!f.target || f.amount <= 0 || !f.recipient.trim()}>اصرف السند</SaveButton></div>
+      </form>
+      {d.data && (() => {
+        const issued = d.data.list.filter((v) => v.status === 'issued')
+        const cash = issued.filter((v) => v.recipient === CASHIER).reduce((n, v) => n + v.amount, 0)
+        return (
+          <div className="stats">
+            <Stat tone="blue" icon="🧾" label="مجموع الشهر" value={money(d.data.issued)} />
+            <Stat tone="green" icon="🏦" label="انحط بالكاشير" value={money(cash)} />
+            <Stat tone="violet" icon="👤" label="انسلّم لموظفين" value={money(d.data.issued - cash)} />
+          </div>
+        )
+      })()}
       <ErrorBox error={d.error} />
       {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو سندات بهالشهر" reason="غيّر الشهر من فوگ، أو أصدر سند من النموذج." /> : (
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>الرقم</th><th>على</th><th>المستلم</th><th>المبلغ</th><th>الحالة</th><th /></tr></thead>
+          <thead><tr><th>#</th><th>لـ</th><th>لشنو</th><th>المبلغ</th><th>وقت الصرف</th><th>المبلغ وين</th><th>صرفه</th><th /></tr></thead>
           <tbody>{d.data.list.map((v) => (
             <tr key={v.id}>
-              <td><code>{v.code}</code><div className="hint">{fmtDateTime(v.paidAt)} · {v.by}</div></td>
-              <td>{TARGET[v.target]}: {v.target === 'external' ? v.for : <code>{v.for}</code>}</td>
-              <td>{v.recipient}{v.note && <div className="hint">{v.note}</div>}</td><td>{money(v.amount)}</td>
-              <td>{badge(V_STATUS, v.status)}{v.reason && <div className="hint">{v.reason}</div>}</td>
+              <td><code>{v.code}</code></td>
+              <td>{TARGET[v.target]} <b>{v.for}</b></td>
+              <td>{v.note ?? '—'}</td>
+              <td className={v.status === 'cancelled' ? 'strike' : ''}><b>{money(v.amount)}</b>{v.status !== 'issued' && <div>{badge(V_STATUS, v.status)}</div>}{v.reason && <div className="hint">{v.reason}</div>}</td>
+              <td className="hint">{fmtDateTime(v.paidAt)}</td>
+              <td>{v.recipient === CASHIER ? '🏦 الكاشير' : '👤 ' + v.recipient}</td>
+              <td className="hint">{v.by}</td>
               <td>{v.status === 'issued' && <div className="row"><button type="button" className="btn sm" onClick={() => setPrinting(v)}>🖨️ طباعة</button><RejectButton sm onClick={() => cancel(v)}>✕ إلغاء السند</RejectButton></div>}</td>
             </tr>
           ))}</tbody>

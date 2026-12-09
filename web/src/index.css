@@ -932,3 +932,29 @@ input.input[placeholder^='بحث'], input.input[placeholder^='ابحث'], input.
 :root[data-theme='dark'] .desk-chat-msg { background: #1e1537; color: #ddd6fe; border-color: #4c1d95; }
 .desk-chat-in { display: flex; gap: 8px; }
 .desk-chat-in input { flex: 1; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }
+
+/* ═══ تدقيق الحسابات — مربعات العدّ وشارات الحالة بشكل Finance القديم (12-09) ═══ */
+.fn-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.fn-tile { display: grid; gap: 2px; place-items: center; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font: inherit; cursor: pointer; transition: all .15s; }
+.fn-tile b { font-size: 24px; font-weight: 800; }
+.fn-tile span { font-size: 12px; color: var(--text-2); }
+.fn-tile.on { box-shadow: 0 1px 3px rgba(15,32,64,.1); }
+.fn-amber b { color: #d97706; } .fn-amber.on { border-color: #fbbf24; background: #fffbeb; }
+.fn-violet b { color: #7c3aed; } .fn-violet.on { border-color: #a78bfa; background: #f5f3ff; }
+.fn-red b { color: #dc2626; } .fn-red.on { border-color: #f87171; background: #fef2f2; }
+.fn-green b { color: #059669; } .fn-green.on { border-color: #34d399; background: #ecfdf5; }
+:root[data-theme='dark'] .fn-tile.on { background: var(--surface-2); }
+.fn-pill { display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .7rem; border-radius: 999px; border: 1px solid; font-size: .75rem; font-weight: 800; white-space: nowrap; }
+.fn-pill svg { width: 1rem; height: 1rem; }
+.fn-wait { color: #92400e; background: #fef3c7; border-color: #fcd34d; }
+.fn-ok { color: #065f46; background: #d1fae5; border-color: #6ee7b7; }
+.fn-info { color: #1e40af; background: #dbeafe; border-color: #93c5fd; }
+.fn-bad { color: #9f1239; background: #ffe4e6; border-color: #fda4af; }
+/* سندات الصرف — أزرار الاختيار بشكل القديم (12-09) */
+.vc-form { display: grid; gap: 12px; }
+.vc-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.vc-chip { border: 0; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 14px; font-weight: 700; background: var(--surface-3); color: var(--soft-text); cursor: pointer; }
+.vc-chip.on { background: var(--primary); color: var(--primary-text); }
+.vc-chip.green.on { background: #047857; color: #fff; }
+.vc-who { max-width: 260px; }
+td.strike b { text-decoration: line-through; opacity: .6; }
