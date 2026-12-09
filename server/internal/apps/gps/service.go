@@ -15,8 +15,8 @@ import (
 	"unicode/utf8"
 
 	"alamani/internal/apps/audit"
-	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/files"
+	"alamani/internal/apps/notifications"
 	"alamani/internal/core"
 	"alamani/internal/platform/clock"
 	"alamani/internal/platform/httpx"

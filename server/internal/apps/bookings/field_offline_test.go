@@ -27,7 +27,9 @@ func TestFix_L38_FieldTimesSanity(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	ago := func(min int) string { return time.Now().Add(-time.Duration(min) * time.Minute).UTC().Format(time.RFC3339) }
+	ago := func(min int) string {
+		return time.Now().Add(-time.Duration(min) * time.Minute).UTC().Format(time.RFC3339)
+	}
 	stage := func(st, at string, extra map[string]any) {
 		t.Helper()
 		body := map[string]any{"stage": st, "at": at}

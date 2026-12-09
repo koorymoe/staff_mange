@@ -41,9 +41,9 @@ func TestAccept_People_DeputyDuringManagerLeave(t *testing.T) {
 	dep := pos(ops, "deputy_division_manager", "ops_deputy", 75, false, mgr)
 	member := pos(staff, "unit_member", "ops_staff_member", 20, true, "")
 	e.Must(O, 200, "POST", "/api/v1/org/versions/"+vid+"/activate", nil)
-	sara, saraTok := e.Staff("sara", "سارة") // مدير العمليات
+	sara, saraTok := e.Staff("sara", "سارة")    // مدير العمليات
 	abbas, abbasTok := e.Staff("abbas", "عباس") // نائبه
-	zain, zainTok := e.Staff("zain", "زينب") // موظفة
+	zain, zainTok := e.Staff("zain", "زينب")    // موظفة
 	for acc, p := range map[string]string{sara: mgr, abbas: dep, zain: member} {
 		e.Must(O, 201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": acc, "positionId": p, "startDate": day(0)})
 	}
@@ -52,7 +52,9 @@ func TestAccept_People_DeputyDuringManagerLeave(t *testing.T) {
 		m := x.(map[string]any)
 		types[m["nameAr"].(string)] = m["id"].(string)
 	}
-	tasks := func(tok string) []any { return e.Must(tok, 200, "GET", "/api/v1/me/approvals/tasks", nil)["list"].([]any) }
+	tasks := func(tok string) []any {
+		return e.Must(tok, 200, "GET", "/api/v1/me/approvals/tasks", nil)["list"].([]any)
+	}
 	ask := func(tok string, body map[string]any) string {
 		t.Helper()
 		return e.Must(tok, 201, "POST", "/api/v1/me/leaves", body)["id"].(string)

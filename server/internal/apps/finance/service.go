@@ -200,7 +200,7 @@ type Row struct {
 	AuditedBy  *string    `json:"auditedBy"`
 	AuditedAt  *time.Time `json:"auditedAt"`
 	AuditorID  *string    `json:"-"`
-	AuditStale bool       `json:"stale"` // الحجز انعاد فتحه بعد التدقيق
+	AuditStale bool       `json:"stale"`        // الحجز انعاد فتحه بعد التدقيق
 	OldCollect *int64     `json:"oldCollected"` // مستورد: المستلم بالنظام القديم (اقتراح)
 }
 
