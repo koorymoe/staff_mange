@@ -42,6 +42,7 @@ import (
 	"alamani/internal/apps/notifications"
 	"alamani/internal/apps/org"
 	"alamani/internal/apps/payroll"
+	"alamani/internal/apps/power"
 	"alamani/internal/apps/profile"
 	"alamani/internal/apps/projects"
 	"alamani/internal/apps/purchasing"
@@ -107,6 +108,7 @@ type App struct {
 	Finance    *finance.Service
 	Payroll    *payroll.Service
 	Eval       *evaluation.Service
+	Power      *power.Service
 }
 
 func build(conn *sql.DB, filesDir string) *App {
@@ -146,6 +148,7 @@ func build(conn *sql.DB, filesDir string) *App {
 	app.Projects.Media = app.Media // ت٦٨ «📸 إعلام»
 	app.Finance = finance.New(conn, app.Workflow, app.Files)
 	app.Fleet = fleet.New(conn, app.Files)
+	app.Power = power.New(conn, app.Files) // المولدات والكهرباء (POWER.md)
 	app.Payroll = payroll.New(conn, app.Remote)
 	app.Eval = evaluation.New(conn, app.Engine)
 	app.Eval.Att, app.Eval.Pay = app.Attendance, app.Payroll // التقييم يقرا الدوام والهدف من دوالهم
@@ -199,6 +202,7 @@ func mount(rt *core.Router, app *App) {
 	media.Mount(rt, app.Media)
 	regulations.Mount(rt, app.Regs)
 	fleet.Mount(rt, app.Fleet)
+	power.Mount(rt, app.Power)
 	services.Mount(rt, app.Services)
 	bookings.Mount(rt, app.Bookings)
 	contracts.Mount(rt, app.Contracts)
@@ -311,6 +315,14 @@ func main() {
 					log.Printf("gps: sweep: %v", err)
 				} else if r.CallDue+r.BurnDue > 0 {
 					log.Printf("gps: %d مستحق اتصال، %d شريحة تحتاج حرق", r.CallDue, r.BurnDue)
+				}
+			})
+			// المولدات والكهرباء (POWER ٩): الذكاء يخطط ويوزّع ويذكّر ويصعّد
+			sweep("power.Sweep", func(ctx context.Context) {
+				if r, err := app.Power.Sweep(ctx); err != nil {
+					log.Printf("power: sweep: %v", err)
+				} else if r.Planned+r.Assigned+r.Reminded+r.Reassigned+r.Escalated+r.Alerts > 0 {
+					log.Printf("power: خطط %d · وزّع %d · ذكّر %d · نقل %d · صعّد %d · تنبيه %d", r.Planned, r.Assigned, r.Reminded, r.Reassigned, r.Escalated, r.Alerts)
 				}
 			})
 			// السيارات (٤.١، ١.٣، ٥.٧): الورق والصيانة، وغير المقيّم من الساعة 2
