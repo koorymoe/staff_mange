@@ -5,6 +5,7 @@ import { useSession } from '../lib/session'
 import { adminGroups, pagesFor, SECTIONS, type PageDef } from '../lib/pages'
 import { HomeAnnouncements } from '../admin/Announcements'
 import { Badge } from '../ui/kit'
+import { DeskBoard, deskTabs } from './Desk'
 
 // ═══ الرئيسية — بترتيب «مكتب المدير» بالقديم (AdminHome.tsx، دازاي 12-09) ═══
 // «هلا يا …» وتحتها أقراص الأقسام (المختار كحلي). «الكل» = بطاقة كبيرة لكل قسم بأيقونة متدرّجة و«افتح ←»؛
@@ -59,7 +60,11 @@ export default function Home() {
   }
   boards.forEach((b, i) => { b.grad = GRADS[i % GRADS.length] })
   const { hash } = useLocation()
-  const cur = boards.find((b) => b.id === decodeURIComponent(hash.slice(1)))
+  const h = decodeURIComponent(hash.slice(1))
+  // (دازاي 12-09) «مكتب المدير» بأقراصه قبل الأقسام — بالصلاحيات. بلا اختيار ينفتح على مكتب المدير مثل القديم.
+  const desk = deskTabs(s.can, s.me.isOwner)
+  const deskOn = desk.length ? (desk.find((t) => t.id === h && !t.to)?.id ?? (h ? null : 'd-desk')) : null
+  const cur = boards.find((b) => b.id === h)
   // قسم واحد بس (أغلب الموظفين: «أنا») = نعرض شاشاته مباشرة بلا أقراص
   const single = boards.length === 1 ? boards[0] : null
   const show = cur ?? single
@@ -72,16 +77,20 @@ export default function Home() {
           <h1>{'هلا يا ' + s.me.displayName}</h1>
           <p className="muted mt-1 mb-0">{s.me.isOwner ? 'كل شي بالشركة بمكان واحد — شوف وتحرك.' : 'اختار شنو تريد تسوي — تطلعلك بس الأشياء اللي تخص شغلك.'}</p>
         </div>
-        {!single && (
+        {(!single || desk.length > 0) && (
           <div className="home-tabs" role="tablist" aria-label="الأقسام">
-            <button role="tab" aria-selected={!cur} className={!cur ? 'on' : ''} onClick={() => pick(null)}>🏛️ الكل</button>
-            {boards.map((b) => (
+            {desk.map((t) => t.to
+              ? <Link key={t.id} to={t.to} className="home-tab-link">{t.icon} {t.label}</Link>
+              : <button key={t.id} role="tab" aria-selected={deskOn === t.id} className={deskOn === t.id ? 'on' : ''} onClick={() => pick(t.id)}>{t.icon} {t.label}</button>)}
+            <button role="tab" aria-selected={!cur && !deskOn} className={!cur && !deskOn ? 'on' : ''} onClick={() => pick(desk.length ? 'all' : null)}>🗂️ {desk.length ? 'كل الشاشات' : 'الكل'}</button>
+            {!deskOn && boards.map((b) => ( // أقراص الأقسام تطلع داخل «كل الشاشات» بس — مكتب المدير مثل القديم بلاها
               <button key={b.id} role="tab" aria-selected={cur?.id === b.id} className={cur?.id === b.id ? 'on' : ''} onClick={() => pick(b.id)}>{b.icon} {b.label}</button>
             ))}
           </div>
         )}
       </div>
       <HomeAnnouncements />
+      {deskOn ? <DeskBoard id={deskOn} tabs={desk} pick={pick} /> : (<>
       <Today />
       {show ? (
         <section className="tiles-section">
@@ -108,6 +117,7 @@ export default function Home() {
           ))}
         </div>
       )}
+      </>)}
     </>
   )
 }

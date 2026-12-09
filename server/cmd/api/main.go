@@ -25,6 +25,7 @@ import (
 	"alamani/internal/apps/contracts"
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/design"
+	"alamani/internal/apps/desk"
 	"alamani/internal/apps/devplans"
 	"alamani/internal/apps/employment"
 	"alamani/internal/apps/evaluation"
@@ -208,6 +209,7 @@ func mount(rt *core.Router, app *App) {
 	purchasing.Mount(rt, app.Purchasing)
 	projects.Mount(rt, app.Projects)
 	finance.Mount(rt, app.Finance)
+	desk.Mount(rt, desk.New(app.Accounts.DB, app.Bookings)) // مكتب المدير بالرئيسية: «المتابعة» بالأرقام (نقل من القديم 12-09)
 	payroll.Mount(rt, app.Payroll)
 	evaluation.Mount(rt, app.Eval)
 	legacy.Mount(rt, legacy.New(app.Accounts.DB, app.Files))  // MIGRATION-CSV ٧: الاستيراد من القديم (المالك بس)

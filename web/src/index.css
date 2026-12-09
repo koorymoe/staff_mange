@@ -912,3 +912,23 @@ input.input[placeholder^='بحث'], input.input[placeholder^='ابحث'], input.
 :root[data-theme='dark'] .ph-stage p { color: #c8d3e6; }
 :root[data-theme='dark'] .bk-search input, :root[data-theme='dark'] .bk-search select { border-color: #37506e; }
 @media (max-width: 600px) { .bk-tabs { display: grid; grid-template-columns: repeat(3, 1fr); } .bk-tab { max-width: none; min-width: 0; } }
+
+/* ═══ (12-09) مكتب المدير بالرئيسية — أقسام لوحة المتابعة والإجراءات والدردشة بشكل AdminHome القديم ═══ */
+.home-tabs .home-tab-link { border-radius: var(--radius-md); padding: 8px 16px; font-size: .875rem; font-weight: 800; background: var(--surface); color: var(--soft-text); box-shadow: inset 0 0 0 1px var(--border); text-decoration: none; }
+.home-tabs .home-tab-link:hover { background: var(--surface-2); text-decoration: none; }
+.desk-grid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.home-card .hc-icon.plain { background: var(--surface-2); box-shadow: none; }
+.desk-follow { display: grid; gap: 16px; }
+.desk-sec { border-radius: 16px; border: 1px solid var(--border); background: var(--surface); padding: 16px; box-shadow: var(--shadow-sm); }
+.desk-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.desk-sec-head h3 { margin: 0; font-size: 1rem; font-weight: 800; color: var(--title); }
+.desk-sec-head a { font-size: .8rem; font-weight: 700; color: var(--brand-ink); }
+.desk-sec .stats { margin-bottom: 0; }
+.desk-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.desk-quick a { border-radius: 12px; padding: 10px 14px; font-size: .875rem; font-weight: 700; background: var(--surface-2); color: var(--title); text-decoration: none; box-shadow: inset 0 0 0 1px var(--border); }
+.desk-quick a:hover { background: var(--primary); color: var(--primary-text); }
+.desk-chat-log { min-height: 220px; display: flex; flex-direction: column; gap: 10px; padding: 8px 0 16px; }
+.desk-chat-msg { align-self: flex-start; max-width: 80%; border-radius: 16px 16px 16px 4px; padding: 10px 14px; background: linear-gradient(to bottom right, #f5f3ff, #fdf4ff); color: #3b0764; line-height: 1.8; border: 1px solid #e9d5ff; }
+:root[data-theme='dark'] .desk-chat-msg { background: #1e1537; color: #ddd6fe; border-color: #4c1d95; }
+.desk-chat-in { display: flex; gap: 8px; }
+.desk-chat-in input { flex: 1; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; }

@@ -23,6 +23,7 @@
 | [contracts](#contracts) | عقود الصيانة الدورية | `server/internal/apps/contracts/` | 2 | 2 | 1 |
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
 | [design](#design) | صيت التصاميم: تصاميم المشروع بالتخصصات، مصمم وموعد لكل تخصص، يرفع ويرسل، ورئيس التصميم يعتمد أو يرجّع | `server/internal/apps/design/` | 3 | 3 | 3 |
+| [desk](#desk) | «مكتب المدير»: لوحة المتابعة بالأرقام بالرئيسية (نقل من AdminHome القديم 12-09) | `server/internal/apps/desk/` | 0 | 1 | 0 |
 | [devplans](#devplans) | تطوير الوحدة: مدير الوحدة يرفع تشخيصه وخطة تطوير وحدته الشهرية لمدير إدارته، اللي يعتمدها أو يرجّعها بملاحظة | `server/internal/apps/devplans/` | 2 | 2 | 2 |
 | [employment](#employment) | عقود الموظفين: بداية ونهاية عقد كل موظف، التجديد بلا تداخل، وتنبيه قبل الانتهاء بشهر | `server/internal/apps/employment/` | 1 | 1 | 1 |
 | [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
@@ -223,6 +224,13 @@
 | تصاميمي | `/me/designs` | `design.work` | `web/src/admin/Design.tsx` |
 | صيت التصاميم | `/admin/design` | `design.manage` | `web/src/admin/Design.tsx` |
 | مراجعة التصاميم | `/admin/design-review` | `design.review` | `web/src/admin/Design.tsx` |
+
+## desk
+- **المجلد:** `server/internal/apps/desk/` — القواعد بـ`README.md`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `desk.follow` | يشوف «المتابعة» بمكتب المدير: أرقام الشركة اليوم (الحجوزات، الشكاوى، الدوام، الإيراد) | منحة الشركة كلها | `GET /api/v1/desk/follow` |
 
 ## devplans
 - **المجلد:** `server/internal/apps/devplans/` — القواعد بـ`README.md`
