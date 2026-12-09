@@ -158,7 +158,8 @@ func basePkg() pkgB {
 				{"b3", "history", "RS3G", "c1", "REGULAR", "false", "COMPLETED", "bookings", "s1", "", "", "", "", "", "90000", "90000", "", "", "", "e1", "2025-06-01T09:00:00+03:00"},
 				{"b4", "live", "RS4G", "c3", "REGULAR", "false", "CONFIRMED", "bookings", "s1", at("15:00"), "", "", "", "", "70000", "", "", "", "", "", "2026-12-02T09:00:00+03:00"},
 				{"b5", "live", "RS5G", "c2", "REGULAR", "false", "PENDING", "bookings", "s1", "", "", "", "", "", "", "", "", "", "", "", "2026-12-02T09:00:00+03:00"},
-				{"b6", "live", "RS6G", "c5", "REGULAR", "false", "PENDING", "bookings", "s1", "", "", "", "", "", "", "", "", "", "", "", "2026-12-02T09:00:00+03:00"},
+				{"b6", "live", "RS6G", "c5", "REGULAR", "", "PENDING", // تجربة 12-09: urgent فاضي (urgency NULL بالقديم) = مو مستعجل، مو خطأ
+					"bookings", "s1", "", "", "", "", "", "", "", "", "", "", "", "2026-12-02T09:00:00+03:00"},
 			},
 			"41_booking_crew.csv": {{"old_id", "booking_old_id", "employee_old_id", "role", "is_leader_flag", "assigned_by_old_id", "created_at"},
 				{"cr1", "b1", "e1", "TECH_1", "true", "", "2026-11-30T09:30:00+03:00"}, {"cr3", "b3", "e1", "TECH_1", "true", "", "2025-06-01T09:30:00+03:00"}},
