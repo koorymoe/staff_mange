@@ -24,7 +24,9 @@ type Summary struct {
 	Owner      string     `json:"owner"`
 	Status     string     `json:"status"`
 	Version    int        `json:"version"`
-	Total      int64      `json:"total"` // آخر نسخة
+	Total      int64      `json:"total"`    // آخر نسخة
+	Subtotal   int64      `json:"subtotal"` // المجموع قبل الخصم (آخر نسخة) — عمود «المجموع» مثل القديم
+	Discount   int64      `json:"discount"` // الخصم بالدينار (آخر نسخة)
 	ValidUntil *string    `json:"validUntil"`
 	Booking    *string    `json:"booking"`
 	Reason     *string    `json:"reason,omitempty"`
@@ -34,15 +36,16 @@ type Summary struct {
 }
 
 const sumSQL = `SELECT q.id, q.code, c.name, c.id, c.phone, a.display_name, q.status, q.current_version,
-	(SELECT total FROM quotation_versions WHERE quotation_id = q.id AND number = q.current_version),
+	cv.total, cv.subtotal, cv.discount,
 	(SELECT valid_until FROM quotation_versions WHERE quotation_id = q.id AND state = 'issued' ORDER BY number DESC LIMIT 1),
 	b.code, q.reason, q.created_at, q.updated_at, q.decided_at
-	FROM quotations q JOIN customers c ON c.id = q.customer_id JOIN accounts a ON a.id = q.owner_id LEFT JOIN bookings b ON b.id = q.booking_id `
+	FROM quotations q JOIN customers c ON c.id = q.customer_id JOIN accounts a ON a.id = q.owner_id
+	JOIN quotation_versions cv ON cv.quotation_id = q.id AND cv.number = q.current_version LEFT JOIN bookings b ON b.id = q.booking_id `
 
 func scanSum(sc interface{ Scan(...any) error }) (Summary, error) {
 	var x Summary
 	var valid sql.NullTime
-	err := sc.Scan(&x.ID, &x.Code, &x.Customer, &x.CustomerID, &x.Phone, &x.Owner, &x.Status, &x.Version, &x.Total, &valid, &x.Booking, &x.Reason, &x.CreatedAt, &x.UpdatedAt, &x.DecidedAt)
+	err := sc.Scan(&x.ID, &x.Code, &x.Customer, &x.CustomerID, &x.Phone, &x.Owner, &x.Status, &x.Version, &x.Total, &x.Subtotal, &x.Discount, &valid, &x.Booking, &x.Reason, &x.CreatedAt, &x.UpdatedAt, &x.DecidedAt)
 	if valid.Valid {
 		v := clock.Format(valid.Time)
 		x.ValidUntil = &v
@@ -128,6 +131,7 @@ type Detail struct {
 	Level    Level     `json:"level"` // ٠ يسوي · ١ عروضه · ٢ الكل
 	Versions []Version `json:"versions"`
 	Events   []Event   `json:"events"`
+	Profile  *Profile  `json:"profile"` // بروشور العرض الأولي (nil = تلقائي)
 }
 
 func (s *Service) visible(ctx context.Context, by core.Actor, id string) (Summary, Level, error) {
@@ -216,6 +220,9 @@ func (s *Service) Get(ctx context.Context, by core.Actor, id string) (Detail, er
 	}
 	d := Detail{Summary: x, Level: lv, Events: []Event{}}
 	if d.Versions, err = s.versions(ctx, x.ID, 0); err != nil {
+		return d, err
+	}
+	if d.Profile, err = s.profile(ctx, x.ID); err != nil {
 		return d, err
 	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT e.kind, e.from_status, e.to_status, e.version, e.reason, a.display_name, e.at FROM quotation_events e

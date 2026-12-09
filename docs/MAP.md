@@ -44,7 +44,7 @@
 | [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 5 |
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
 | [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 6 | 5 | 3 |
-| [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 7 | 4 | 2 |
+| [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 8 | 4 | 2 |
 | [regulations](#regulations) | لائحة العمل: النص الرسمي بمواد وفقرات، وكل موظف يوافق على النص الحالي، وأي تعديل يطلب موافقة جديدة | `server/internal/apps/regulations/` | 3 | 2 | 2 |
 | [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
 | [repairs](#repairs) | صيانة الأجهزة: جهاز الزبون (كاميرا، إنذار، بصمة…) بالورشة — تسجيل، استلام، تسليم ويا شنو انسوى | `server/internal/apps/repairs/` | 1 | 1 | 1 |
@@ -571,12 +571,12 @@
 
 ## quotations
 - **المجلد:** `server/internal/apps/quotations/` — القواعد بـ`README.md`
-- **الجداول:** `quotations_config` · `quotation_terms` · `quotation_counters` · `quotations` · `quotation_versions` · `quotation_lines` · `quotation_events`
+- **الجداول:** `quotations_config` · `quotation_terms` · `quotation_counters` · `quotations` · `quotation_versions` · `quotation_lines` · `quotation_events` · `quotation_profiles`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `quotations.all` | كل عروض الشركة (الرئيس والنائب) | بالصلاحية (بلا وحدة) | — |
-| `quotations.create` | يسوي عرض سعر ويشوف اللي سواه بس (أساس كل درجات العروض) | بالصلاحية (بلا وحدة) | `GET /api/v1/quotations`<br>`GET /api/v1/quotations/customers`<br>`GET /api/v1/quotations/terms`<br>`GET /api/v1/quotations/{id}`<br>`GET /api/v1/quotations/{id}/print/{n}`<br>`POST /api/v1/quotations`<br>`POST /api/v1/quotations/{id}/accept`<br>`POST /api/v1/quotations/{id}/booking`<br>`POST /api/v1/quotations/{id}/issue`<br>`POST /api/v1/quotations/{id}/reject`<br>`POST /api/v1/quotations/{id}/revise`<br>`POST /api/v1/quotations/{id}/withdraw`<br>`PUT /api/v1/quotations/{id}/draft` |
+| `quotations.create` | يسوي عرض سعر ويشوف اللي سواه بس (أساس كل درجات العروض) | بالصلاحية (بلا وحدة) | `GET /api/v1/quotations`<br>`GET /api/v1/quotations/customers`<br>`GET /api/v1/quotations/terms`<br>`GET /api/v1/quotations/{id}`<br>`GET /api/v1/quotations/{id}/print/{n}`<br>`POST /api/v1/quotations`<br>`POST /api/v1/quotations/{id}/accept`<br>`POST /api/v1/quotations/{id}/booking`<br>`POST /api/v1/quotations/{id}/issue`<br>`POST /api/v1/quotations/{id}/reject`<br>`POST /api/v1/quotations/{id}/revise`<br>`POST /api/v1/quotations/{id}/withdraw`<br>`PUT /api/v1/quotations/{id}/draft`<br>`PUT /api/v1/quotations/{id}/profile` |
 | `quotations.own` | يدير عروضه: نسخ جديدة، قبول، رفض، سحب، تحويل لحجز | بالصلاحية (بلا وحدة) | — |
 | `quotations.settings` | إعدادات العروض: الصلاحية، حد الخصم، الضريبة، اسم الشركة، قوالب الشروط | بالصلاحية (بلا وحدة) | `GET /api/v1/quotations/settings`<br>`POST /api/v1/quotations/settings/terms`<br>`POST /api/v1/quotations/settings/terms/{id}/stop`<br>`PUT /api/v1/quotations/settings`<br>`PUT /api/v1/quotations/settings/terms/{id}` |
 

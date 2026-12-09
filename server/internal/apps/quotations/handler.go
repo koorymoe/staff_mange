@@ -67,6 +67,13 @@ func Mount(rt *core.Router, s *Service) {
 		reply(w, err, 200, map[string]string{"result": res})
 	})
 
+	rt.Handle("PUT /api/v1/quotations/{id}/profile", ActCreate, func(w http.ResponseWriter, r *http.Request) {
+		var in Profile
+		if decode(w, r, &in) {
+			reply(w, s.SaveProfile(r.Context(), actor(r), r.PathValue("id"), in), 200, ok)
+		}
+	})
+
 	// ── بعد الإصدار: «عروضه» أو «الكل» ──
 	rt.Handle("POST /api/v1/quotations/{id}/revise", ActCreate, func(w http.ResponseWriter, r *http.Request) {
 		n, err := s.Revise(r.Context(), actor(r), r.PathValue("id"))

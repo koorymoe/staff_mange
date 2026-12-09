@@ -3,8 +3,8 @@ import { useUrlFilters } from '../lib/useUrlFilters'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
-import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDateTime, today } from '../ui/kit'
-import { AddButton, CancelButton, DetailsButton, SaveButton } from '../ui/buttons'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime, today } from '../ui/kit'
+import { CancelButton, DetailsButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { OpenBookingsWarning } from '../ui/CustomerBookings'
@@ -35,7 +35,18 @@ export type Lead = {
   notes: string | null; status: string; createdAt: string; customerId: string | null; customerName: string | null
 }
 // قواعد الحجوزات ١.٤ و٧: القوائم تنحسب من الحالة بمكان واحد
-const TABS: [string, string][] = [['', 'الكل'], ['late', 'المتأخرات'], ['sla', 'وقت الالتزام'], ['paperwork', 'الورق الناقص'], ['waiting', 'بانتظار الزبون'], ['technicians', 'عند التقنيين'], ['projects', '↗️ مرحّل للمشاريع']]
+const TABS: [string, string][] = [['', 'الكل'], ['late', 'المتأخرات'], ['sla', 'وقت الالتزام'], ['paperwork', 'الورق الناقص'], ['waiting', 'بانتظار الزبون'], ['technicians', 'عند التقنيين'], ['projects', 'مرحّل للمشاريع']]
+// (12-09) «نفس القديم»: كل خيار بأيقونته فوگ اسمه، وتحت الخيارات عنوان المرحلة ووصفها والخطوة الجاية — مثل BookingsHub
+const HEAD: Record<string, [string, string, string]> = {
+  '': ['📋', 'كل الحجوزات', 'كل حجز بحالة وحدة، وكل تغيير ينكتب بقصته. ابحث برقم الحجز أو الزبون، أو اختار حالة.'],
+  late: ['⏰', 'المتأخرات', 'مثبّت وما طلعوله الكادر بيوم موعده، أو جديد صارله يومين وما تثبّت. الخطوة الجاية: تواصل ويا الليدر أو الزبون وثبّت.'],
+  sla: ['⏳', 'وقت الالتزام', 'حجوزات مفتوحة قرب أو فات وقت الالتزام بخدماتها. الخطوة الجاية: خلّصها قبل ما يفوت الوقت.'],
+  paperwork: ['📄', 'الورق الناقص', 'حجوزات منجزة وناقصها الورق (الفاتورة). الخطوة الجاية: المسؤول يكمّل الورق حتى تتسكّر.'],
+  waiting: ['🤔', 'بانتظار الزبون', 'حجوزات واقفة على رد الزبون، ويا سبب الانتظار. الخطوة الجاية: تابع الزبون وثبّت أو ألغِ بسبب.'],
+  technicians: ['🛠️', 'عند التقنيين', 'حجوزات محوّلة لقسم التقنيين وبعدها ما انجزت. الخطوة الجاية: التقنيين يحددون كادر أو زيارة.'],
+  projects: ['↗️', 'مرحّل للمشاريع', 'حجوزات انرحّلت لإدارة المشاريع (الأحدث أول). المشروع نفسه ينفتح من قائمة الاستلام بتطبيق المشاريع.'],
+  leads: ['📘', 'طلبات البروشور', 'طلبات وصلت من البروشور والشركاء. الخطوة الجاية: تواصل ويا الزبون وسجّل حجز.'],
+}
 // مراجعة الهجوم C8: «طلبات البروشور» (GET /bookings/leads) لحامل bookings.manage بس — الشوف وحده ما يناديها
 const LEADS: [string, string] = ['leads', 'طلبات البروشور']
 
@@ -76,19 +87,20 @@ export default function Bookings() {
   const list = useLoad(() => (tab ? Promise.resolve([] as Booking[]) : api<Booking[]>('/bookings?status=' + status + '&q=' + encodeURIComponent(q) + '&offset=' + offset)), [status, q, tab, offset])
   return (
     <>
-      <PageHead title="الحجوزات" sub="كل حجز بحالة وحدة، وكل تغيير ينكتب بقصته.">
-        {manage && <AddButton what="حجز" onClick={() => setCreating(true)} />}
-      </PageHead>
-      <Tabs label="قوائم الحجوزات" value={tab} onChange={setTab} items={tabs.map(([k, v]) => ({ key: k, label: v }))} />
+      <div className="bk-tabs" role="tablist" aria-label="قوائم الحجوزات">
+        {manage && <button type="button" className="bk-tab" onClick={() => setCreating(true)}><i>+</i>حجز جديد</button>}
+        {tabs.map(([k, v]) => (
+          <button key={k} type="button" role="tab" aria-selected={tab === k} className={'bk-tab' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}><i>{HEAD[k]?.[0]}</i>{v}</button>
+        ))}
+      </div>
+      <PageHead variant="stage" icon={HEAD[tab]?.[0] ?? false} title={tab ? HEAD[tab]?.[1] ?? '' : 'الحجوزات'} sub={HEAD[tab]?.[2]} />
       {tab === 'leads' && manage ? <Leads onOpen={setOpen} /> : tab ? <FollowList list={tab} onOpen={setOpen} /> : (<>
-      <div className="filters">
-        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 رقم الحجز، اسم الزبون، هاتفه، كوده" value={q} onChange={(e) => { setFilter('q', e.target.value); setOffset(0) }} /></label>
-        <Field label="الحالة">
-          <select className="input" value={status} onChange={(e) => { setFilter('status', e.target.value); setOffset(0) }}>
+      <div className="bk-search">
+        <input placeholder="بحث برقم الحجز، اسم الزبون، كود الزبون، أو رقم الهاتف.." aria-label="بحث" value={q} onChange={(e) => { setFilter('q', e.target.value); setOffset(0) }} />
+        <select aria-label="الحالة" value={status} onChange={(e) => { setFilter('status', e.target.value); setOffset(0) }}>
             <option value="">كل الحالات</option>
             {Object.entries(STATUS).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
           </select>
-        </Field>
       </div>
       <ErrorBox error={list.error} />
       {!list.data ? <Loading /> : list.data.length === 0 && offset === 0 ? <Empty title="ماكو حجوزات" reason={q || status ? 'ماكو حجز يطابق البحث أو الحالة — امسح الفلتر.' : 'أول حجز يتسجل يطلع هنا.'} /> : (<>
