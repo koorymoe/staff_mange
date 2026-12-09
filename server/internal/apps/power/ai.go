@@ -346,6 +346,10 @@ func (s *Service) candidates(ctx context.Context, tx *sql.Tx, site string, due t
 	if err != nil {
 		return nil, err
 	}
+	var hasLeave bool
+	if err := tx.QueryRowContext(ctx, `SELECT to_regclass('leave_requests') IS NOT NULL`).Scan(&hasLeave); err != nil {
+		return nil, err
+	}
 	var out []candidate
 	for _, id := range ids {
 		if exclude[id] {
@@ -371,10 +375,12 @@ func (s *Service) candidates(ctx context.Context, tx *sql.Tx, site string, due t
 		if avail.Valid && !avail.Bool {
 			continue // ٩.٢ غير متاح (إجازة/مريض) بإعداد المدير
 		}
-		// إجازة معتمدة اليوم = ما ينطى
+		// إجازة معتمدة اليوم = ما ينطى (إذا تطبيق الإجازات مربوط)
 		var onLeave bool
-		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM leave_requests l WHERE l.account_id = $1 AND l.status = 'approved' AND $2::date BETWEEN l.start_date AND l.end_date)`, id, s.today()).Scan(&onLeave); err != nil {
-			return nil, err
+		if hasLeave {
+			if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM leave_requests l WHERE l.account_id = $1 AND l.status = 'approved' AND $2::date BETWEEN l.start_date AND l.end_date)`, id, s.today()).Scan(&onLeave); err != nil {
+				return nil, err
+			}
 		}
 		if onLeave {
 			continue // إجازة معتمدة اليوم

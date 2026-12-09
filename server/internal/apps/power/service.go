@@ -706,6 +706,9 @@ func (s *Service) SaveBreaker(ctx context.Context, by core.Actor, id string, in 
 	if in.Curve != "" && !strings.Contains("BCDKZ", in.Curve) || len(in.Curve) > 1 {
 		return "", uerr{Msg: "المنحنى: B أو C أو D أو K أو Z"}
 	}
+	if in.TripMA == nil && (in.Kind == "rccb" || in.Kind == "rcbo") {
+		return "", uerr{Msg: "القاطع التفاضلي لازم تحدد حساسيته (mA): 10، 30، 100، 300…"}
+	}
 	if in.TripMA != nil && in.Kind != "rccb" && in.Kind != "rcbo" {
 		return "", uerr{Msg: "حساسية التسريب (ملي أمبير) للقاطع التفاضلي بس"}
 	}

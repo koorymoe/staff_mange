@@ -40,6 +40,7 @@
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
+| [power](#power) | المولدات والكهرباء: الأجهزة والإدامة والصيانة والوقود والقواطع والأعطال والتوريد، والذكاء يوزّع الشغل ويقيّم الكادر ويراقبه | `server/internal/apps/power/` | 20 | 5 | 0 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 2 | 7 | 1 |
 | [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 5 |
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
@@ -487,6 +488,18 @@
 | هدفي والفريق | `/me/target` | `payroll.my` | `web/src/admin/PayrollB.tsx` |
 | الرواتب | `/admin/payroll` | `payroll.manage` | `web/src/admin/Payroll.tsx` |
 | مجموع الرواتب | `/admin/payroll-totals` | `payroll.totals` | `web/src/admin/PayrollB.tsx` |
+
+## power
+- **المجلد:** `server/internal/apps/power/` — القواعد بـ`README.md`
+- **الجداول:** `power_sites` · `power_generators` · `power_panels` · `power_breakers` · `power_suppliers` · `power_parts` · `power_checklists` · `power_plans` · `power_staff` · `power_faults` · `power_fault_photos` · `power_tasks` · `power_reports` · `power_report_photos` · `power_readings` · `power_fuel_logs` · `power_breaker_events` · `power_orders` · `power_part_moves` · `power_ai_log`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `power.dispatch` | مشرف المولدات: يفتح المهام ويوزّعها (أو يغيّر توزيع الذكاء)، ويقبل التقارير أو يرجّعها، ويسكّر الأعطال | بالصلاحية (بلا وحدة) | `GET /api/v1/power/field-staff`<br>`POST /api/v1/power/ai/run`<br>`POST /api/v1/power/breaker-events`<br>`POST /api/v1/power/faults`<br>`POST /api/v1/power/faults/{id}/status`<br>`POST /api/v1/power/fuel`<br>`POST /api/v1/power/generators/{id}/status`<br>`POST /api/v1/power/readings`<br>`POST /api/v1/power/reports/{id}/review`<br>`POST /api/v1/power/tasks`<br>`POST /api/v1/power/tasks/{id}/assign`<br>`POST /api/v1/power/tasks/{id}/cancel`<br>`POST /api/v1/power/void/{table}/{id}` |
+| `power.field` | الفني الميداني: يستلم مهامه، يأشّر وصوله، يعبّي قائمة الفحص ويرفع التقرير بالصور، ويسجّل القراءات والوقود والأعطال وحركات القواطع | بالصلاحية (بلا وحدة) | `GET /api/v1/me/power/assets`<br>`GET /api/v1/me/power/fault-categories`<br>`GET /api/v1/me/power/faults`<br>`GET /api/v1/me/power/files/{id}`<br>`GET /api/v1/me/power/parts`<br>`GET /api/v1/me/power/score`<br>`GET /api/v1/me/power/tasks`<br>`GET /api/v1/me/power/tasks/{id}`<br>`POST /api/v1/me/power/breaker-events`<br>`POST /api/v1/me/power/faults`<br>`POST /api/v1/me/power/fuel`<br>`POST /api/v1/me/power/parts/use`<br>`POST /api/v1/me/power/readings`<br>`POST /api/v1/me/power/tasks/{id}/report`<br>`POST /api/v1/me/power/tasks/{id}/step` |
+| `power.manage` | يدير المولدات والكهرباء: المواقع والمولدات واللوحات والقواطع، قوائم الفحص، خطط الإدامة والصيانة، ومهارات الكادر | بالصلاحية (بلا وحدة) | `POST /api/v1/power/breakers`<br>`POST /api/v1/power/checklists`<br>`POST /api/v1/power/checklists/{id}/active`<br>`POST /api/v1/power/deactivate/{what}/{id}`<br>`POST /api/v1/power/generators`<br>`POST /api/v1/power/panels`<br>`POST /api/v1/power/plans`<br>`POST /api/v1/power/plans/{id}/stop`<br>`POST /api/v1/power/sites`<br>`PUT /api/v1/power/breakers/{id}`<br>`PUT /api/v1/power/generators/{id}`<br>`PUT /api/v1/power/panels/{id}`<br>`PUT /api/v1/power/sites/{id}`<br>`PUT /api/v1/power/staff/{id}` |
+| `power.supply` | سلاسل توريد المولدات: الموردين والفنيين المصلحين، طلبات القطع والوقود والشغل، ومخزن القطع | بالصلاحية (بلا وحدة) | `POST /api/v1/power/orders`<br>`POST /api/v1/power/orders/{id}/step`<br>`POST /api/v1/power/parts`<br>`POST /api/v1/power/parts/use`<br>`POST /api/v1/power/suppliers`<br>`POST /api/v1/power/suppliers/{id}/deactivate`<br>`PUT /api/v1/power/parts/{id}`<br>`PUT /api/v1/power/suppliers/{id}` |
+| `power.view` | يشوف المولدات والكهرباء: الأجهزة، المهام والتقارير، الأعطال، الوقود والكلف، ولوحة الذكاء (قراءة) | بالصلاحية (بلا وحدة) | `GET /api/v1/power/ai`<br>`GET /api/v1/power/breaker-events`<br>`GET /api/v1/power/checklists`<br>`GET /api/v1/power/costs`<br>`GET /api/v1/power/fault-categories`<br>`GET /api/v1/power/faults`<br>`GET /api/v1/power/files/{id}`<br>`GET /api/v1/power/fuel`<br>`GET /api/v1/power/generators`<br>`GET /api/v1/power/generators/{id}`<br>`GET /api/v1/power/orders`<br>`GET /api/v1/power/overview`<br>`GET /api/v1/power/panels`<br>`GET /api/v1/power/parts`<br>`GET /api/v1/power/plans`<br>`GET /api/v1/power/reports`<br>`GET /api/v1/power/sites`<br>`GET /api/v1/power/staff`<br>`GET /api/v1/power/suppliers`<br>`GET /api/v1/power/tasks` |
 
 ## profile
 - **المجلد:** `server/internal/apps/profile/` — القواعد بـ`README.md`
