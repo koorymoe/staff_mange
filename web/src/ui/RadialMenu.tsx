@@ -6,7 +6,7 @@ import { useSession } from '../lib/session'
 // كل أيقونة يسجلها السيرفر (Icon: بالتطبيقات) إلها رمز هنا — اختبار cmd/api يطيح إذا وحدة ناقصة (مراجعة الهجوم C35)
 export const ICONS: Record<string, string> = {
   user: '👤', badge: '🪪', shield: '🛡️', key: '🔑', moon: '🌙', sun: '☀️', logout: '🚪', bell: '🔔', check: '✅', clock: '🕐', home: '🏠', flag: '🚩',
-  satellite: '📡', car: '🚗', send: '📤', lightbulb: '💡', mail: '✉️', pen: '✍️', school: '🎓', laptop: '💻', book: '📖',
+  satellite: '📡', car: '🚗', send: '📤', lightbulb: '💡', mail: '✉️', pen: '✍️', school: '🎓', laptop: '💻', book: '📖', bolt: '⚡',
 }
 
 // مراجعة الهجوم C35: نص الدائرة يكفي لعدد قليل بس — فوگه قائمة مربعات (كلشي يبين وينضغط، وما يطلع برا الشاشة)

@@ -40,6 +40,7 @@
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
+| [power](#power) | المولدات والكهرباء: الأجهزة والإدامة والصيانة والوقود والقواطع والأعطال والتوريد، والذكاء يوزّع الشغل ويقيّم الكادر ويراقبه | `server/internal/apps/power/` | 0 | 0 | 0 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 2 | 7 | 1 |
 | [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 5 |
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
@@ -487,6 +488,9 @@
 | هدفي والفريق | `/me/target` | `payroll.my` | `web/src/admin/PayrollB.tsx` |
 | الرواتب | `/admin/payroll` | `payroll.manage` | `web/src/admin/Payroll.tsx` |
 | مجموع الرواتب | `/admin/payroll-totals` | `payroll.totals` | `web/src/admin/PayrollB.tsx` |
+
+## power
+- **المجلد:** `server/internal/apps/power/` — القواعد بـ`README.md`
 
 ## profile
 - **المجلد:** `server/internal/apps/profile/` — القواعد بـ`README.md`
