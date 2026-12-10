@@ -210,3 +210,12 @@
 .cpm-chain { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .cpm-chain span { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: rgb(224 36 94 / 16%); color: #fda4af; border: 1px solid rgb(224 36 94 / 40%); }
 .cpm-chain span:not(:last-child)::after { content: ' ←'; color: rgba(255, 255, 255, 0.4); }
+
+/* 📊 نبض الشركة (لوحة المشاريع) */
+.pulse-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
+.pulse-box { padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.09); }
+.pulse-box h4 { margin: 0 0 8px; font-size: .88rem; color: #67e8f9; }
+.pulse-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 3px 0; color: var(--text-2); }
+.pulse-row b { color: #fff; }
+.pulse-row.warn b { color: #f472b6; }
+.pulse-row.bad b { color: #e0245e; }

@@ -221,6 +221,7 @@ type PmPortfolio struct {
 	Totals   map[string]float64 `json:"totals"`
 	Alerts   []PmPortfolioAlert `json:"alerts"`
 	Today    string             `json:"today"`
+	Pulse    map[string]float64 `json:"pulse"` // نبض الشركة: مبيعات، عقارات، باطن، ضمانات، موقع (pm_pulse.go)
 }
 
 type PmPortfolioAlert struct {
@@ -351,6 +352,10 @@ func (s *PmService) Portfolio() (*PmPortfolio, error) {
 	}
 	// الأحمر أول
 	sortAlerts(out.Alerts)
+	var err error
+	if out.Pulse, err = s.pulse(); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 

@@ -19,7 +19,7 @@ export type Project = {
   notes: string | null; createdByName: string; createdAt: string; updatedAt: string
 }
 export type Card = Project & { metrics: Metrics }
-export type Portfolio = { projects: Card[]; totals: Record<string, number>; alerts: { projectId: string; code: string; name: string; level: 'danger' | 'warn'; text: string }[]; today: string }
+export type Portfolio = { projects: Card[]; totals: Record<string, number>; alerts: { projectId: string; code: string; name: string; level: 'danger' | 'warn'; text: string }[]; today: string; pulse: Record<string, number> }
 export type Task = { id: string; code: string; name: string; weight: number; plannedStart: string; plannedEnd: string; actualStart: string | null; actualEnd: string | null; progress: number; ownerId: string | null; ownerName: string | null; predecessorId: string | null; sortOrder: number }
 export type Boq = { id: string; code: string; section: string; description: string; unit: string; qty: number; unitCost: number; unitPrice: number; doneQty: number; taskId: string | null; spent: number }
 export type Cost = { id: string; spentOn: string; category: string; description: string; amount: number; vendor: string | null; boqItemId: string | null; createdByName: string; voidedAt: string | null; voidReason: string | null; createdAt: string }

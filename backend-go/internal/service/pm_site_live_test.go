@@ -155,4 +155,8 @@ func TestPmSiteLive(t *testing.T) {
 	if !found {
 		t.Fatal("إنذار السلامة ما وصل")
 	}
+	pf, err := s.Portfolio()
+	if err != nil || pf.Pulse["hseHigh"] < 1 || pf.Pulse["unitsSold"] < 1 {
+		t.Fatalf("نبض الشركة ما حسب السلامة/المبيعات: %v %+v", err, pf.Pulse)
+	}
 }
