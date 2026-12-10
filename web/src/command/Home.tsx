@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
+import { Empty } from '../ui/kit'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import { cmdPagesFor } from './pages'
@@ -57,7 +58,7 @@ export default function CommandHome() {
         <h1>◆ مركز المشاريع</h1>
         <p>إدارة المشاريع والمقاولات والعقارات — منفصل عن نظام الشركة، ونفس الموظفين: كل حجز ومشروع وعرض وتصميم يبين منو أخذه.</p>
       </div>
-      {pages.length === 0 && <div className="card empty">ماكو شاشة بمركز المشاريع على صلاحياتك هسه — يفتحها المالك من الصلاحيات.</div>}
+      {pages.length === 0 && <Empty title="ماكو شاشة بمركز المشاريع على صلاحياتك هسه" reason="شاشات مركز المشاريع تنفتح بالأفعال — يفتحها المالك من الصلاحيات." />}
       <div className="cmd-tiles">
         {(d.data ?? []).map((c) => (
           <Link key={c.to} to={c.to} className="cmd-tile">
