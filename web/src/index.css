@@ -799,7 +799,7 @@ input.input[placeholder^='بحث'], input.input[placeholder^='ابحث'], input.
   .home-card.sm h3 { font-size: .8rem; margin-top: 8px; }
   .home-card.sm .hc-open { display: none; }
 }
-@media (max-width: 600px) { .mx-say, .mx-panel { position: fixed; top: 62px; inset-inline: 12px; width: auto; max-width: none; } }
+@media (max-width: 860px) { .mx-say, .mx-panel { position: fixed; top: 62px; inset-inline: 12px; width: auto; max-width: none; } }
 
 /* ═══ (12-09) عروض الأسعار بشكل القديم نفسه — qt-* منقولة من index.css القديم (html.dark ← data-theme) ═══ */
 .qt-wrap { overflow-x: auto; border-radius: 1rem; background: #f6f8fc; border: 1px solid #aabcdb; }

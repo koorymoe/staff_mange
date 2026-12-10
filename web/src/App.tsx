@@ -317,6 +317,11 @@ export default function App() {
 
   if (boot === 'loading') return <Loading />
   if (!session) {
+    // (12-10) تحت الواجهة القديمة (/v2/): شاشة الدخول وحدة = شاشة القديم، ونفس الكوكي يفتح v2
+    if (import.meta.env.BASE_URL !== '/') {
+      window.location.replace('/')
+      return <Loading />
+    }
     applyTheme('system')
     return (<><Login onDone={() => { nav('/'); refresh() }} /><Toasts /></>)
   }
