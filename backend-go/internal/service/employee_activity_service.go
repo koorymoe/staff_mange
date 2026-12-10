@@ -37,7 +37,7 @@ var knownText = map[string]struct{ f, area string }{
 	"LEAVE_DECIDE":    {"قرّر على إجازة %s", "الإجازات"},
 	"SUSPEND":         {"أوقف حساب %s", "الموظفين"},
 	"BOOKING_CREATE":  {"سجّل حجز %s", "الحجوزات"},
-	"BOOKING_CONFIRM": {"ثبّت الحجز %s ويا الزبون", "الحجوزات"},
+	"BOOKING_CONFIRM": {"ثبّت الحجز %s مع الزبون", "الحجوزات"},
 	"MATERIALS_READY": {"جهّز مواد الحجز %s", "الحجوزات"},
 	"AUDIT_ISSUE":     {"رفع بلاغ تدقيق على الحجز %s", "التدقيق"},
 	"QUALITY_CONTACT": {"اتصل بزبون متابعة جودة%s", "الجودة"},
@@ -87,7 +87,7 @@ var sectionAr = map[string]string{
 
 // جمل خاصة لأفعال شايعة — أوضح من «عدّل زبون مكرر».
 var phraseAr = map[string]string{
-	"duplicate-candidates/dismiss": "قرّر إنه زبون مو مكرر", "duplicate-candidates/merge": "دمج زبونين مكررين",
+	"duplicate-candidates/dismiss": "قرّر أنه زبون غير مكرر", "duplicate-candidates/merge": "دمج زبونين مكررين",
 	"duplicate-candidates/request-delete": "طلب حذف زبون مكرر", "POST duplicate-candidates": "فحص زبائن مكررين",
 	"POST justifications": "طلب تبرير من موظف", "justifications/answer": "جاوب على طلب تبرير", "justifications/decide": "حكم على تبرير",
 	"POST staff-ratings": "قيّم موظف", "POST crew-ratings": "قيّم كادر الحجز", "monitor-reviews/decide": "دقّق بند بصندوق المراقب",
@@ -149,7 +149,7 @@ func (s *EmployeeActivityService) describe(r repository.ActivityRow) (text, area
 	noun := sectionAr[section]
 	if noun == "" {
 		// ما نعرض كلمة إنكليزية للمدير أبداً
-		noun = "شغلة بالنظام"
+		noun = "مهمة في النظام"
 	}
 	name := ""
 	if len(segs) > 1 && segs[1] == "{id}" && len(real) > 1 {

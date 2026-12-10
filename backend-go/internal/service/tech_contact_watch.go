@@ -106,7 +106,7 @@ func (w *TechContactWatch) remind() {
 			left = 1
 		}
 		_ = w.notif.Create(p.TechID, "tech_contact_reminder",
-			fmt.Sprintf("⏰ عندك اتصال لازم تسويه: %s — اتصل بالزبون واضغط «تم الاتصال» واكتب ملاحظتك. باقي %d ساعة وبعدها تنخصم نقطة كي بي آي.", refLabel(p), left))
+			fmt.Sprintf("⏰ لديك اتصال يجب إجراؤه: %s — اتصل بالزبون واضغط «تم الاتصال» واكتب ملاحظتك. بقيت %d ساعة وبعدها تُخصم نقطة KPI.", refLabel(p), left))
 	}
 }
 
@@ -142,8 +142,8 @@ func (w *TechContactWatch) deduct() {
 		if !applied {
 			continue // انخصمت قبل — ما نعيد الإشعارات
 		}
-		_ = w.notif.Create(p.TechID, "kpi_deduction", "🔻 انخصمت نقطة كي بي آي — "+reason+". اتصل بالزبون ورفع التقرير هسه.")
-		_ = w.notif.CreateForTechContactWatchers("tech_contact_kpi", fmt.Sprintf("🔻 %s: انخصمت نقطة كي بي آي — %s", p.Tech, reason), p.TechID)
+		_ = w.notif.Create(p.TechID, "kpi_deduction", "🔻 خُصمت نقطة KPI — "+reason+". اتصل بالزبون وارفع التقرير الآن.")
+		_ = w.notif.CreateForTechContactWatchers("tech_contact_kpi", fmt.Sprintf("🔻 %s: خُصمت نقطة KPI — %s", p.Tech, reason), p.TechID)
 	}
 }
 

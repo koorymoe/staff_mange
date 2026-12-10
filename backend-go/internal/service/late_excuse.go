@@ -172,9 +172,9 @@ func (s *LateExcuseService) Decide(approverID, role, id string, approve bool, no
 	}
 	x, err := s.get(id)
 	if err == nil && s.notif != nil {
-		word := "انرفض"
+		word := "رُفض"
 		if approve {
-			word = "انقبل ✅"
+			word = "قُبل ✅"
 		}
 		_ = s.notif.Create(x.EmployeeID, "LATE_EXCUSE", "⏰ عذر تأخيرك ليوم "+x.Date.Format("2006-01-02")+" "+word)
 	}
@@ -237,11 +237,11 @@ func (s *LateExcuseService) DisciplineAlerts(now time.Time, claim func(key, day 
 		var name string
 		_ = s.db.Get(&name, `SELECT name FROM "Employee" WHERE id = $1`, id)
 		mins := strconv.Itoa(d.LateMinutes)
-		_ = s.notif.Create(id, "DISCIPLINE", "⏰ تأخرت "+strconv.Itoa(d.Late)+" مرات بلا عذر هالشهر ("+mins+" دقيقة) — كل مرة تنزّل تقييمك. إذا عندك سبب قدّم عذر من صفحة الحضور.")
+		_ = s.notif.Create(id, "DISCIPLINE", "⏰ تأخرت "+strconv.Itoa(d.Late)+" مرات بلا عذر هذا الشهر ("+mins+" دقيقة) — كل مرة تُنزل تقييمك. إذا كان لديك سبب فقدّم عذراً من صفحة الحضور.")
 		mgr := []string{}
 		_ = s.db.Select(&mgr, `SELECT DISTINCT who.id FROM "Employee" who, (SELECT $1::text AS "employeeId") x
 		WHERE who.role::text NOT IN ('ADMIN','OWNER') AND `+strings.ReplaceAll(excuseApproverSQL, "$1", "who.id"), id)
-		msg := "⏰ " + name + " تأخر " + strconv.Itoa(d.Late) + " مرات بلا عذر هالشهر (" + mins + " دقيقة) — تابعه"
+		msg := "⏰ " + name + " تأخر " + strconv.Itoa(d.Late) + " مرات بلا عذر هذا الشهر (" + mins + " دقيقة) — تابعه"
 		if len(mgr) == 0 {
 			_ = s.notif.CreateForRole("ADMIN", "DISCIPLINE", msg)
 		}
