@@ -1058,3 +1058,21 @@ td.strike b { text-decoration: line-through; opacity: .6; }
 .fl-row small { color: var(--text-2); font-size: 11px; text-align: right; }
 .fl-row.on { background: var(--primary-soft); } .fl-row.inactive { opacity: .6; }
 .fl-dot { position: absolute; top: 14px; inset-inline-end: 14px; width: 9px; height: 9px; border-radius: 50%; background: #f59e0b; }
+/* المشاريع — بطاقات المراحل الملوّنة وتوزيعها (شكل «إدارة وأرشفة المشاريع» القديم، 12-10) */
+.pj-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: .6rem; margin: 1rem 0; }
+.pj-tile { display: grid; justify-items: center; gap: .25rem; padding: .8rem .4rem; border: 0; border-radius: 12px; color: #fff; font: inherit; cursor: pointer; box-shadow: 0 2px 6px rgb(0 0 0 / .12); transition: transform .15s; }
+.pj-tile:hover { transform: translateY(-2px); } .pj-tile.on { outline: 3px solid var(--text); outline-offset: 2px; }
+.pj-tile i { font-style: normal; font-size: 22px; } .pj-tile span { font-size: 12px; font-weight: 700; text-align: center; } .pj-tile b { font-size: 18px; }
+.pj-c0 { background: #1f2937; } .pj-c1 { background: #2563eb; } .pj-c2 { background: #16a34a; } .pj-c3 { background: #f59e0b; } .pj-c4 { background: #9333ea; }
+.pj-c5 { background: #f97316; } .pj-c6 { background: #dc2626; } .pj-c7 { background: #0d9488; }
+.pj-dist h3 { margin: 0 0 .8rem; font-size: 15px; }
+.pj-bar { display: grid; grid-template-columns: 150px 1fr 28px; align-items: center; gap: .6rem; margin: .35rem 0; font-size: 13px; }
+.pj-bar > div { height: 14px; border-radius: 99px; background: var(--surface-2, #eef2f7); overflow: hidden; }
+.pj-bar > div i { display: block; height: 100%; border-radius: 99px; }
+.pj-bar b { text-align: center; }
+@media (max-width: 640px) { .pj-bar { grid-template-columns: 110px 1fr 24px; } }
+/* إحصائيات المشاريع (12-10) */
+.ps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .8rem; margin: 1rem 0; }
+.ps-card { display: grid; gap: .3rem; padding: 1rem; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); border-top: 5px solid #64748b; }
+.ps-card.ok { border-top-color: #16a34a; } .ps-card.warn { border-top-color: #f59e0b; } .ps-card.blue { border-top-color: #2563eb; }
+.ps-card span { font-size: 13px; color: var(--text-2); } .ps-card b { font-size: 22px; } .ps-card small { font-size: 11px; color: var(--text-2); }

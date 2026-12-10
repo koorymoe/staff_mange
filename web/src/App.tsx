@@ -60,6 +60,7 @@ import PurchaseReport from './admin/PurchaseReport'
 import Projects from './admin/Projects'
 import MyProjects from './pages/MyProjects'
 import ProjectPayments from './admin/ProjectPayments'
+import ProjectStats from './admin/ProjectStats'
 import ProjectVisits from './admin/ProjectVisits'
 import ProjectFollowup from './admin/ProjectFollowup'
 import FinanceAudit, { Credits, FinanceMonitor, LeaderInvoices, Revenue } from './admin/Finance'
@@ -169,6 +170,7 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/projects': Projects,
   '/me/projects': MyProjects,
   '/admin/project-payments': ProjectPayments,
+  '/admin/project-stats': ProjectStats,
   '/admin/project-visits': ProjectVisits,
   '/admin/project-followup': ProjectFollowup,
   '/admin/finance-audit': FinanceAudit,

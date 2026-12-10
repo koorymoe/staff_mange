@@ -15,7 +15,7 @@ export default function MyProjects() {
     <>
       <PageHead title="مشاريعي" sub="المشاريع اللي إلك أو موجّهة إلك أو عندك بيها زيارة: صور المتابعة بأي مرحلة، وتقارير الزيارة والكشف." />
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : <ProjectTable list={d.data.list} onOpen={setOpen} />}
+      {!d.data ? <Loading /> : <ProjectTable list={d.data.list} onOpen={setOpen} empty="ماكو مشروع إلك أو موجّه إلك هسه — من ينطيك المدير مشروع أو زيارة يطلع هنا." />}
       {open && <ProjectDetail id={open} onClose={() => setOpen(null)} onChange={d.reload} all={s.can('projects.all')} />}
     </>
   )

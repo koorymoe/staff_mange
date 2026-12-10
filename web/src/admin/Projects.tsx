@@ -2,7 +2,7 @@ import { MEDIA_STATUS, type Brief } from './Media'
 import { useState } from 'react'
 import { api, post, put, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Stat, Tabs, fmtDate, fmtDateTime, today } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs, fmtDate, fmtDateTime, today } from '../ui/kit'
 import { AddButton, ApproveButton, CancelButton, DeleteButton, DetailsButton, EditButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askInput, askNumber } from '../ui/dialogs'
 import { toast } from '../ui/toast'
@@ -40,6 +40,8 @@ const BADGE: Record<string, string> = { active: '', hold: 'warn', rejected: 'dan
 export const PAY_AR: Record<string, string> = { pending: 'تنتظر التأكيد', confirmed: 'مؤكدة', cancelled: 'ملغية' }
 
 // «المشاريع» (قواعد المشاريع ١–٤): بطاقات المراحل، الصندوق (الحجوزات المحوّلة)، والمشروع: المراحل، العرض والعقد، الدفعات، الصور والتقارير.
+const STAGE_ICON = ['📞', '🔍', '💰', '📄', '📦', '🛠️', '🤝']
+
 export default function Projects() {
   const qs = new URLSearchParams(location.search)
   const [tab, setTab] = useState(qs.get('inbox') ? 'inbox' : 'open')
@@ -59,12 +61,26 @@ export default function Projects() {
         { key: 'open', label: 'المفتوحة' }, { key: 'done', label: 'المكتملة' }, { key: 'rejected', label: 'المرفوضة' },
         { key: 'inbox', label: 'الصندوق', count: inbox.data?.list.length || null },
       ]} />
-      {tab === 'open' && d.data && <div className="stats" aria-label="بطاقات المراحل">
-        {STAGES.slice(0, 7).map((s, i) => {
-          const n = d.data?.stages[i + 1] ?? 0
-          return <Stat key={s} label={(i + 1) + '. ' + s} value={n} tone={stage === i + 1 ? 'blue' : 'slate'} onClick={() => setStage(stage === i + 1 ? 0 : i + 1)} />
-        })}
-      </div>}
+      {tab === 'open' && d.data && (() => {
+        // «إدارة وأرشفة المشاريع» القديمة (12-10): بطاقات ملوّنة للمراحل، وتوزيع المشاريع عليها
+        const n = (i: number) => d.data?.stages[i + 1] ?? 0
+        const total = STAGES.slice(0, 7).reduce((a, _s, i) => a + n(i), 0)
+        const max = Math.max(1, ...STAGES.slice(0, 7).map((_s, i) => n(i)))
+        return <>
+          <div className="pj-tiles" aria-label="بطاقات المراحل">
+            <button type="button" className={'pj-tile pj-c0' + (stage === 0 ? ' on' : '')} onClick={() => setStage(0)}><i>🗂️</i><span>الكل</span><b>{total}</b></button>
+            {STAGES.slice(0, 7).map((s, i) => (
+              <button type="button" key={s} className={'pj-tile pj-c' + (i + 1) + (stage === i + 1 ? ' on' : '')} onClick={() => setStage(stage === i + 1 ? 0 : i + 1)}>
+                <i>{STAGE_ICON[i]}</i><span>{s}</span><b>{n(i)}</b></button>
+            ))}
+          </div>
+          <div className="card pj-dist"><h3>توزيع المشاريع على المراحل</h3>
+            {STAGES.slice(0, 7).map((s, i) => (
+              <div key={s} className="pj-bar"><span>{STAGE_ICON[i]} {s}</span><div><i className={'pj-c' + (i + 1)} style={{ width: (n(i) / max) * 100 + '%' }} /></div><b>{n(i)}</b></div>
+            ))}
+          </div>
+        </>
+      })()}
       {tab !== 'inbox' && <div className="filters">
         <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 الاسم، الرقم، الزبون" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         <Field label="المرحلة">
@@ -90,8 +106,8 @@ export default function Projects() {
   )
 }
 
-export function ProjectTable({ list, onOpen }: { list: Project[]; onOpen: (id: string) => void }) {
-  if (list.length === 0) return <Empty icon="🏗️" title="ماكو مشاريع" reason="ماكو مشروع بهالتبويب أو البحث — «+ إضافة مشروع» يفتح واحد جديد." />
+export function ProjectTable({ list, onOpen, empty }: { list: Project[]; onOpen: (id: string) => void; empty?: string }) {
+  if (list.length === 0) return <Empty icon="🏗️" title="ماكو مشاريع" reason={empty ?? 'ماكو مشروع بهالتبويب أو البحث — «+ إضافة مشروع» يفتح واحد جديد.'} />
   return (
     <div className="table-wrap"><table className="table">
       <thead><tr><th>المشروع</th><th>الزبون</th><th>المرحلة</th><th>صاحبه</th><th>العقد / المستلم</th><th>آخر حركة</th><th /></tr></thead>

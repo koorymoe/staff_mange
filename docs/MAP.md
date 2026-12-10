@@ -44,7 +44,7 @@
 | [orgdesk](#orgdesk) | مكتب الإدارة: مشاكل الإدارة ووحداتها وخطة حلها، وجدول الصلاحيات (DOA)، والفريق وخطط الشهر بمكان واحد | `server/internal/apps/orgdesk/` | 3 | 3 | 1 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 2 | 7 | 1 |
-| [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 5 |
+| [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 6 |
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
 | [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 6 | 5 | 3 |
 | [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 8 | 4 | 2 |
@@ -562,6 +562,7 @@
 | مشاريعي | `/me/projects` | `projects.assigned` | `web/src/pages/MyProjects.tsx` |
 | المشاريع | `/admin/projects` | `projects.own` | `web/src/admin/Projects.tsx` |
 | فلوس المشاريع | `/admin/project-payments` | `projects.confirm_payments` | `web/src/admin/ProjectPayments.tsx` |
+| إحصائيات المشاريع | `/admin/project-stats` | `projects.confirm_payments` | `web/src/admin/ProjectStats.tsx` |
 | كادر المشاريع | `/admin/project-visits` | `projects.crew` | `web/src/admin/ProjectVisits.tsx` |
 | متابعة المشاريع | `/admin/project-followup` | `projects.monitor` | `web/src/admin/ProjectFollowup.tsx` |
 
