@@ -638,11 +638,11 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `quality.handle` | يعالج الشكاوى المكلّف بيها: اتصال، ملاحظة، تمت المعالجة، الإغلاق، ربط الموظف المسبّب | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/staff`<br>`POST /api/v1/complaints/{id}/act`<br>`POST /api/v1/complaints/{id}/booking`<br>`POST /api/v1/complaints/{id}/employee`<br>`POST /api/v1/quality/followups/{id}/act`<br>`POST /api/v1/quality/preventive/{customer}/decide` |
+| `quality.handle` | يعالج الشكاوى المكلّف بيها: اتصال، ملاحظة، تمت المعالجة، الإغلاق، ربط الموظف المسبّب | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/staff`<br>`POST /api/v1/complaints/{id}/act`<br>`POST /api/v1/complaints/{id}/booking`<br>`POST /api/v1/complaints/{id}/employee`<br>`POST /api/v1/quality/followups/{id}/act`<br>`POST /api/v1/quality/preventive/{customer}/decide`<br>`PUT /api/v1/old/complaints/{id}`<br>`PUT /api/v1/old/complaints/{id}/contact`<br>`PUT /api/v1/old/complaints/{id}/no-answer`<br>`PUT /api/v1/old/complaints/{id}/no-answer-close`<br>`PUT /api/v1/old/complaints/{id}/notes`<br>`PUT /api/v1/old/complaints/{id}/resolve` |
 | `quality.manage_settings` | يحدد وحدة الجودة ومهل الشكاوى والمتابعة | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/settings`<br>`GET /api/v1/quality/units`<br>`PUT /api/v1/quality/settings` |
 | `quality.reassign` | يبدّل المكلّف بالشكوى (بسبب) — رئيس الجودة | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/assignees`<br>`POST /api/v1/complaints/{id}/assign`<br>`POST /api/v1/complaints/{id}/objections/{objection}`<br>`POST /api/v1/quality/followups/{id}/assign` |
-| `quality.report` | يسجل شكوى زبون (أي موظف) ويتابع اللي سجّلها | سجلاته هو | `GET /api/v1/me/complaints`<br>`GET /api/v1/me/complaints/customers`<br>`GET /api/v1/me/complaints/on-me`<br>`POST /api/v1/me/complaints`<br>`POST /api/v1/me/complaints/{id}/object` |
-| `quality.view` | يشوف كل الشكاوى وفلاترها والمتأخر | بالصلاحية (بلا وحدة) | `GET /api/v1/complaints`<br>`GET /api/v1/complaints-filters`<br>`GET /api/v1/complaints/{id}`<br>`GET /api/v1/quality/followups`<br>`GET /api/v1/quality/preventive` |
+| `quality.report` | يسجل شكوى زبون (أي موظف) ويتابع اللي سجّلها | سجلاته هو | `GET /api/v1/me/complaints`<br>`GET /api/v1/me/complaints/customers`<br>`GET /api/v1/me/complaints/on-me`<br>`GET /api/v1/old/complaints`<br>`POST /api/v1/me/complaints`<br>`POST /api/v1/me/complaints/{id}/object`<br>`POST /api/v1/old/complaints` |
+| `quality.view` | يشوف كل الشكاوى وفلاترها والمتأخر | بالصلاحية (بلا وحدة) | `GET /api/v1/complaints`<br>`GET /api/v1/complaints-filters`<br>`GET /api/v1/complaints/{id}`<br>`GET /api/v1/old/complaints/{id}/events`<br>`GET /api/v1/quality/followups`<br>`GET /api/v1/quality/preventive` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|

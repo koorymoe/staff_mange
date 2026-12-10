@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **60**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **836**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **69**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **827**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -38,7 +38,7 @@
 | `remote-hours` | remotehours | 0 | 13 | 0 | 0 |
 | `solar` | solar | 0 | 13 | 0 | 0 |
 | `funds` | finance | 0 | 13 | 0 | 0 |
-| `complaints` | quality | 0 | 12 | 0 | 0 |
+| `complaints` | quality | 9 | 3 | 0 | 0 |
 | `attendance` | attendance | 5 | 6 | 0 | 0 |
 | `procurement` | purchasing | 0 | 11 | 0 | 0 |
 | `owner` | desk | 0 | 10 | 0 | 0 |
@@ -487,18 +487,18 @@
 
 <details><summary><code>complaints</code> (12)</summary>
 
-- 🔧 `GET /complaints`
-- 🔧 `POST /complaints`
+- ✅ `GET /complaints`
+- ✅ `POST /complaints`
 - 🔧 `GET /complaints/stats`
-- 🔧 `PUT /complaints/{}`
+- ✅ `PUT /complaints/{}`
 - 🔧 `PUT /complaints/{}/audit`
-- 🔧 `PUT /complaints/{}/contact`
-- 🔧 `GET /complaints/{}/events`
+- ✅ `PUT /complaints/{}/contact`
+- ✅ `GET /complaints/{}/events`
 - 🔧 `PUT /complaints/{}/link-booking`
-- 🔧 `PUT /complaints/{}/no-answer`
-- 🔧 `PUT /complaints/{}/no-answer-close`
-- 🔧 `PUT /complaints/{}/notes`
-- 🔧 `PUT /complaints/{}/resolve`
+- ✅ `PUT /complaints/{}/no-answer`
+- ✅ `PUT /complaints/{}/no-answer-close`
+- ✅ `PUT /complaints/{}/notes`
+- ✅ `PUT /complaints/{}/resolve`
 
 </details>
 
