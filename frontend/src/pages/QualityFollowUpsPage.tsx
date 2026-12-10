@@ -15,7 +15,7 @@ import { BTN_WARN_SOFT } from '../ui/classes'
 const statusLabels: Record<QualityFollowUp['status'], string> = {
   PENDING: 'بانتظار التواصل',
   CONTACTED_OK: 'تم التواصل - كله تمام',
-  CONTACTED_ISSUE: 'تم التواصل - اكو مشكلة',
+  CONTACTED_ISSUE: 'تم التواصل - توجد مشكلة',
   CONVERTED: 'محوّلة لحجز صيانة — بانتظار الإنجاز',
   RECONTACT: 'الصيانة اكتملت — يحتاج اتصال ثاني',
   CLOSED: 'مغلقة',
@@ -81,7 +81,7 @@ export default function QualityFollowUpsPage({ embedded }: EmbeddedProps = {}) {
   const verdict = async (id: string, reportType: 'POSITIVE' | 'NEGATIVE' | 'STUBBORN', needsInspection = false) => {
     const notes = (notesDraft[id] || '').trim()
     if (reportType === 'NEGATIVE' && notes.length < 5) {
-      notify('اكتب شنو كالك الزبون — التقرير السلبي يخصم نقطة من الليدر')
+      notify('اكتب ما قاله لك الزبون — التقرير السلبي يخصم نقطة من الليدر')
       return
     }
     setBusy(id)
@@ -95,7 +95,7 @@ export default function QualityFollowUpsPage({ embedded }: EmbeddedProps = {}) {
 
   const inspect = async (id: string, result: 'CUSTOMER_RIGHT' | 'CUSTOMER_WRONG') => {
     const notes = (notesDraft[id] || '').trim()
-    if (notes.length < 5) { notify('اكتب شنو شفت بالكشف — هذا الي يعتمد عليه القرار'); return }
+    if (notes.length < 5) { notify('اكتب ما رأيته في الكشف — فعليه يعتمد القرار'); return }
     setBusy(id)
     try {
       setItems(await api.qualityInspect(id, { result, notes }))
@@ -123,7 +123,7 @@ export default function QualityFollowUpsPage({ embedded }: EmbeddedProps = {}) {
       {!canContact && (
         <p className="mb-3 rounded-xl border px-4 py-2.5 text-[11px] leading-relaxed"
           style={{ borderColor: 'var(--bd-line)', color: 'var(--t-muted)' }}>
-          ⓘ إنت تشوف وتدقّق كل التفاصيل — التواصل مع الزبون وتسجيل الحكم والكشف مسؤولية مهندس الجودة.
+          ⓘ أنت ترى كل التفاصيل وتدقّقها — أما التواصل مع الزبون وتسجيل الحكم والكشف فمسؤولية مهندس الجودة.
         </p>
       )}
         {!embedded && (
@@ -154,7 +154,7 @@ export default function QualityFollowUpsPage({ embedded }: EmbeddedProps = {}) {
       {!embedded && (
         <>
           <h2 className="text-2xl font-bold text-brand-900">متابعة الجودة بعد الحجوزات</h2>
-          <p className="mt-1 text-slate-500">تواصل مع الزبائن اللي اكتمل حجزهم، وتأكد ما اكو مشاكل.</p>
+          <p className="mt-1 text-slate-500">تواصل مع الزبائن الذين اكتمل حجزهم، وتأكد من عدم وجود مشكلات.</p>
         </>
       )}
 
@@ -285,7 +285,7 @@ export default function QualityFollowUpsPage({ embedded }: EmbeddedProps = {}) {
                       disabled={busy === item.id || !canContact}
                       className="rounded-lg border border-amber-400 bg-amber-50 px-4 py-2 text-sm font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
                     >
-                      🔍 سلبي — بس يحتاج كشف (بلا خصم الحين)
+                      🔍 سلبي — لكنه يحتاج كشفاً (دون خصم الآن)
                     </button>
                     {/* الزبون مارد — ما نگدر نطلّع حكم واضح، فما نغرّم
                         الليدر بتخمين ولا نبرّئه بتخمين. تنسكّر بلا خصم. */}
@@ -308,10 +308,10 @@ export default function QualityFollowUpsPage({ embedded }: EmbeddedProps = {}) {
                 <div className="mt-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-3">
                   <p className="text-sm font-bold text-amber-900">🔍 بانتظار الكشف الميداني</p>
                   <p className="mt-1 text-xs text-amber-800">
-                    الغرامة موقوفة لحد ما يطلع أحد يشوف. بعد الكشف اكتب شنو شفت واختار النتيجة:
+                    الغرامة موقوفة حتى يخرج أحد ويعاين. بعد الكشف اكتب ما رأيته واختر النتيجة:
                   </p>
                   <textarea
-                    placeholder="شنو شفت بالكشف؟ (إلزامي)"
+                    placeholder="ماذا رأيت في الكشف؟ (إلزامي)"
                     value={notesDraft[item.id] || ''}
                     onChange={(e) => setNotesDraft({ ...notesDraft, [item.id]: e.target.value })}
                     rows={2}

@@ -20,10 +20,10 @@ export const LEAVE_KINDS: { value: LeaveKind; label: string; note?: string }[] =
 export const REVIEW_RATINGS: {
   value: ReviewRating; label: string; icon: string; tone: 'emerald' | 'amber' | 'red' | 'orange'; hint: string
 }[] = [
-  { value: 'POSITIVE',       label: 'إيجابي',       icon: '👍', tone: 'emerald', hint: 'شغل زين — ينتسجّل بسجله' },
-  { value: 'NEEDS_TRAINING', label: 'يحتاج تدريب',  icon: '🎓', tone: 'amber',   hint: 'نقص مهارة — يتحوّل متدرب تلقائياً' },
+  { value: 'POSITIVE',       label: 'إيجابي',       icon: '👍', tone: 'emerald', hint: 'عمل جيد — يُسجَّل في سجله' },
+  { value: 'NEEDS_TRAINING', label: 'يحتاج تدريب',  icon: '🎓', tone: 'amber',   hint: 'نقص في المهارة — يتحوّل إلى متدرب تلقائياً' },
   { value: 'MISCONDUCT',     label: 'مخالفة سلوك',  icon: '⚠️', tone: 'red',     hint: 'أسلوب أو تصرّف — بلاغ للإدارة، وهي تقرر' },
-  { value: 'COMMITMENT',     label: 'خلل بالالتزام', icon: '⏰', tone: 'orange',  hint: 'تأخر أو غياب عن الشغلة — بلاغ للإدارة' },
+  { value: 'COMMITMENT',     label: 'خلل بالالتزام', icon: '⏰', tone: 'orange',  hint: 'تأخر أو غياب عن المهمة — بلاغ للإدارة' },
 ]
 
 export const auditVerdictLabels: Record<AuditVerdict, string> = {
@@ -33,13 +33,13 @@ export const auditVerdictLabels: Record<AuditVerdict, string> = {
 }
 
 export const eventKindLabels: Record<ComplaintEvent['kind'], string> = {
-  CREATED: 'انفتحت الشكوى',
+  CREATED: 'فُتحت الشكوى',
   CONTACTED: 'تواصل مع الزبون',
   RATED: 'سجّل تقييم الزبون',
   NOTED: 'كتب ملاحظات',
-  ASSIGNED: 'انكلّف مهندس',
+  ASSIGNED: 'كُلّف مهندس',
   AUDITED: 'تدقيق',
-  RESOLVED: 'انحلّت',
+  RESOLVED: 'حُلّت',
 }
 
 /** مهارات القيادة الخمس — نفس القائمة بالخادم (model.LeaderSkills). */
@@ -47,7 +47,7 @@ export const LEADER_SKILLS = ['القيادة', 'إدارة الفريق', 'حل
 
 export const auditCloseLabels: Record<AuditCloseAction, string> = {
   PENALIZE: 'سجّل مخالفة انضباط',
-  NO_FAULT: 'تأكدت — ماكو خطأ',
+  NO_FAULT: 'تأكدت — لا يوجد خطأ',
 }
 
 function currentToken(): string | null {
@@ -302,22 +302,22 @@ export async function streamSecretaryMessage(input: { text?: string; audio?: Blo
 function describeHttpStatus(status: number): string {
   switch (status) {
     case 413:
-      return 'الملف كبير جداً — جرّب صورة أصغر أو صوّرها بجودة أقل.'
+      return 'الملف كبير جداً — جرّب صورة أصغر أو التقطها بجودة أقل.'
     case 403:
-      return 'ما عندك صلاحية لهاي العملية — راجع المدير.'
+      return 'لا تملك صلاحية لهذه العملية — راجع المدير.'
     case 404:
-      return 'الشي الي تدور عليه مو موجود — يمكن انحذف.'
+      return 'ما تبحث عنه غير موجود — ربما حُذف.'
     case 408:
     case 504:
-      return 'الطلب طوّل أكثر من اللازم — جرّب مرة ثانية.'
+      return 'استغرق الطلب وقتاً أطول من اللازم — حاول مرة أخرى.'
     case 429:
-      return 'محاولات كثيرة بوقت قصير — استنى شوي وجرّب.'
+      return 'محاولات كثيرة في وقت قصير — انتظر قليلاً ثم حاول.'
     // (بلاغ #39، 11-15) 502/503 يصيرن غالباً وقت تحديث السيرفر (يعيد التشغيل دقيقة) — مو عطل.
     case 502:
     case 503:
-      return 'السيرفر قاعد يتحدّث — انتظر دقيقة وجرّب مرة ثانية. الي كتبته ما انحفظ، فلا تمسحه.'
+      return 'الخادم قيد التحديث — انتظر دقيقة وحاول مرة أخرى. ما كتبته لم يُحفظ، فلا تمسحه.'
     case 500:
-      return 'عطل بالسيرفر — جرّب بعد دقيقة، وإذا تكرر خبّر الدعم.'
+      return 'عطل في الخادم — حاول بعد دقيقة، وإذا تكرر فأبلغ الدعم.'
     default:
       return `تعذر تنفيذ الطلب (رمز ${status}).`
   }
@@ -457,12 +457,12 @@ export const personalToolStatusColors: Record<PersonalToolStatus, string> = {
 // نفس النصوص الموجودة بالباك إند (model/inventory.go) — أهم سببين أول القائمة
 // لأنهم الأكثر استعمالاً: الأداة تالفة أو ضايعة.
 export const toolRequestReasonLabels: Record<ToolRequestReason, string> = {
-  DAMAGED: 'الأداة الي عندي تالفة',
-  LOST: 'الأداة الي عندي ضايعة',
-  WORN: 'الأداة مستهلكة من كثر الاستعمال',
+  DAMAGED: 'الأداة التي لديّ تالفة',
+  LOST: 'الأداة التي لديّ ضائعة',
+  WORN: 'الأداة مستهلكة من كثرة الاستعمال',
   STOLEN: 'الأداة مسروقة',
-  NEVER_HAD: 'ما عندي هذي الأداة أصلاً',
-  EXTRA: 'أحتاج نسخة إضافية لطبيعة الشغل',
+  NEVER_HAD: 'لم تكن لديّ هذه الأداة أصلاً',
+  EXTRA: 'أحتاج نسخة إضافية لطبيعة العمل',
   OTHER: 'سبب آخر',
 }
 
@@ -522,7 +522,7 @@ export const api = {
     const res = await fetch(`${API_URL}/secretary/audio/${encodeURIComponent(messageId)}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
-    if (!res.ok) throw new Error('ما گدرت أجيب البصمة')
+    if (!res.ok) throw new Error('تعذّر جلب البصمة')
     return res.blob()
   },
   // 🔊 (دازاي 11-17) كمال يحچي: رده المكتوب صوت عراقي. 404 = الصوت مو مربوط بالسيرفر.
@@ -534,7 +534,7 @@ export const api = {
       body: JSON.stringify({ text }),
     })
     // status حتى المشغّل يعرف: 404 = ماكو صوت بالسيرفر → يحچي بصوت المتصفح
-    if (res.status === 404) throw Object.assign(new Error('صوت كمال مو مربوط بالسيرفر'), { status: 404 })
+    if (res.status === 404) throw Object.assign(new Error('صوت كمال غير مربوط بالخادم'), { status: 404 })
     if (!res.ok) throw Object.assign(new Error('تعذّر تحويل الرد لصوت'), { status: res.status })
     return res.blob()
   },

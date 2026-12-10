@@ -19,7 +19,7 @@ export default function DrillPage() {
 
   const { data: d, error: err } = useApi(() => api.getDrill(key), [key], { fallback: 'تعذر جلب القائمة', enabled: allowed })
 
-  if (!allowed) return <p className="py-16 text-center text-slate-500">هاي القائمة مو ضمن صلاحياتك.</p>
+  if (!allowed) return <p className="py-16 text-center text-slate-500">هذه القائمة ليست ضمن صلاحياتك.</p>
 
   if (key === 'today_scheduled' && d) return <TodayBookings d={d} />
 
@@ -46,9 +46,9 @@ export default function DrillPage() {
         {d?.extra && d.extra.total > 0 && (
           <p className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-sm">
             📈 نجاح الأسبوع: خلص <b>{d.extra.completed}</b> من أصل <b>{d.extra.total}</b> حجز = <b><PctWhy title="نجاح الأسبوع" suffix="٪" parts={{ numLabel: 'حجز خلص', num: d.extra.completed, denLabel: 'حجز بهالقائمة', den: d.extra.total }}
-              meaning={<>شكد من حجوزات هالأسبوع وصلت لحالة «مكتمل». كل ما تعلى أحسن؛ الحجز المفتوح أو الي بالانتظار ينزّلها، وتصعد أول ما يتسكّر الحجز.</>}
-              source={<>نفس الحجوزات الي بالقائمة جوة (جدول الحجوزات بنفس شرط بطاقة «نجاح الأسبوع» باللوحة)، والمكتمل منها هو الي حالته COMPLETED.</>} /></b>
-            {' '}— الباقي ({d.extra.total - d.extra.completed}) تشوف حالة كل واحد بعمود «وين واكف».
+              meaning={<>نسبة حجوزات هذا الأسبوع التي بلغت حالة «مكتمل». وكلما ارتفعت كان أفضل؛ فالحجز المفتوح أو المنتظر يخفضها، وترتفع حالما يُغلق الحجز.</>}
+              source={<>الحجوزات نفسها الظاهرة في القائمة أدناه (جدول الحجوزات بشرط بطاقة «نجاح الأسبوع» نفسه في اللوحة)، والمكتمل منها هو ما حالته COMPLETED.</>} /></b>
+            {' '}— أما البقية ({d.extra.total - d.extra.completed}) فترى حالة كل منها في عمود «أين وصل».
           </p>
         )}
       </div>
@@ -61,14 +61,14 @@ export default function DrillPage() {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث بالكود، الزبون، الهاتف، الكادر…"
             className="mb-3 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500" />
           {rows.length === 0 ? (
-            <p className="py-10 text-center text-slate-500">{d.count === 0 ? 'ماكو ولا حجز — الرقم صفر فعلاً.' : 'ماكو نتيجة للبحث.'}</p>
+            <p className="py-10 text-center text-slate-500">{d.count === 0 ? 'لا يوجد أي حجز — الرقم صفر فعلاً.' : 'لا توجد نتيجة للبحث.'}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-right text-[13px]">
                 <thead className="bg-slate-50 text-[11px] text-slate-500">
                   <tr>
                     <th className="p-2">الحجز</th><th className="p-2">الزبون</th><th className="p-2">الخدمة</th>
-                    <th className="p-2">الموعد</th><th className="p-2">وين واكف</th>
+                    <th className="p-2">الموعد</th><th className="p-2">أين وصل</th>
                     {showMissing && <th className="p-2">الناقص</th>}
                     <th className="p-2">الكادر</th><th className="p-2">المسؤول</th><th className="p-2">صارله</th>
                   </tr>

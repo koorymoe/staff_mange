@@ -109,7 +109,7 @@ export default function TodayBookings({ d }: { d: DrillResult }) {
           <button type="button" className="tb-btn sq" onClick={() => setFilterOpen((o) => !o)} aria-label="فلتر"><LineIcon n="filter" className="h-5 w-5" /></button>
           {filterOpen && (
             <div className="tb-pop">
-              <p className="mb-1 text-[12px] font-bold">وين واكف</p>
+              <p className="mb-1 text-[12px] font-bold">أين وصل</p>
               <select value={station} onChange={(e) => { setStation(e.target.value); setPage(1) }} className="tb-input w-full">
                 <option value="">الكل</option>
                 {stations.map((s) => <option key={s} value={s}>{s}</option>)}

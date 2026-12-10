@@ -39,7 +39,7 @@ export default function PeerVoicePage({ onOpenIssue }: { onOpenIssue?: (q: URLSe
     <div dir="rtl" className="space-y-4">
       <div>
         <h2 className="text-2xl font-bold text-brand-900">🗣️ صوت الموظفين</h2>
-        <p className="text-sm text-slate-500">{r.full ? 'فضفضات الموظفين الأسبوعية وتقييمهم لزملائهم ويا تحليل ماتركس. الموظف المقصود ما يشوف شي.' : 'تقارير ماتركس عن المشاكل الي حچوا عنها الموظفين (بعد ما سألهم وتعمّق).'}</p>
+        <p className="text-sm text-slate-500">{r.full ? 'فضفضات الموظفين الأسبوعية وتقييمهم لزملائهم مع تحليل ماتركس. ولا يرى الموظف المقصود أي شيء.' : 'تقارير ماتركس عن المشكلات التي تحدّث عنها الموظفون (بعد أن سألهم وتعمّق).'}</p>
       </div>
       <MatrixNote>{r.insights.join(' ')}</MatrixNote>
 
@@ -63,7 +63,7 @@ export default function PeerVoicePage({ onOpenIssue }: { onOpenIssue?: (q: URLSe
           {r.tensions.map((t) => (
             <div key={t.aId + t.bId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-2 text-sm">
               <span><b>{t.aName}</b> ⇄ <b>{t.bName}</b> <span className="text-xs text-slate-500">({t.aToB}★ و{t.bToA}★)</span></span>
-              <button type="button" onClick={() => openIssue(t.aId, t.bId, `توتر بين ${t.aName} و${t.bName}`, 'ماتركس لگى تقييم سيء متبادل بينهم بالفضفضة الأسبوعية.')}
+              <button type="button" onClick={() => openIssue(t.aId, t.bId, `توتر بين ${t.aName} و${t.bName}`, 'وجد ماتركس تقييماً سيئاً متبادلاً بينهما في الفضفضة الأسبوعية.')}
                 className="rounded-lg bg-red-600 px-3 py-1 text-xs font-bold text-white">افتح مشكلة وظيفية</button>
             </div>
           ))}
@@ -72,7 +72,7 @@ export default function PeerVoicePage({ onOpenIssue }: { onOpenIssue?: (q: URLSe
 
       {r.scores.length > 0 && (
         <div className="rounded-2xl border border-slate-200 bg-white p-3">
-          <p className="mb-2 text-xs font-extrabold text-slate-700">شكد زملاؤه راضين منه (آخر ٤ أسابيع)</p>
+          <p className="mb-2 text-xs font-extrabold text-slate-700">مدى رضا زملائه عنه (آخر ٤ أسابيع)</p>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {r.scores.map((s) => (
               <div key={s.employeeId} className="rounded-lg border border-slate-200 p-2 text-xs">
@@ -95,9 +95,9 @@ export default function PeerVoicePage({ onOpenIssue }: { onOpenIssue?: (q: URLSe
             {n.text && <p className="mt-1 text-slate-700">«{n.text}»</p>}
             {n.fWhat && (
               <div className="mt-2 space-y-0.5 rounded-lg bg-white/70 p-2 text-xs">
-                <p><b>شنو صار:</b> {n.fWhat}</p>
+                <p><b>ما الذي حدث:</b> {n.fWhat}</p>
                 {n.fWhy && <p><b>السبب برأيه:</b> {n.fWhy}</p>}
-                {n.fWish && <p><b>شلون يريد ينحل:</b> {n.fWish}</p>}
+                {n.fWish && <p><b>كيف يريد أن تُحل:</b> {n.fWish}</p>}
               </div>
             )}
             {n.suggestion && <p className="mt-2 text-xs text-violet-800">🤖 اقتراح ماتركس: {n.suggestion}</p>}
@@ -108,12 +108,12 @@ export default function PeerVoicePage({ onOpenIssue }: { onOpenIssue?: (q: URLSe
             )}
           </div>
         ))}
-        {r.notes.length === 0 && <p className="rounded-xl bg-white p-4 text-center text-xs text-slate-400">ماكو شي بهالفترة.</p>}
+        {r.notes.length === 0 && <p className="rounded-xl bg-white p-4 text-center text-xs text-slate-400">لا يوجد شيء في هذه الفترة.</p>}
       </div>
 
       {r.full && r.checkins.length > 0 && (
         <div className="space-y-2">
-          <p className="text-sm font-extrabold text-slate-700">شنو مضايقهم ومقترحاتهم</p>
+          <p className="text-sm font-extrabold text-slate-700">ما يزعجهم ومقترحاتهم</p>
           {r.checkins.map((c) => (
             <div key={c.id} className={`rounded-xl border p-3 text-sm ${c.urgent ? 'border-red-300 bg-red-50' : 'border-slate-200 bg-white'}`}>
               <p className="text-xs text-slate-500"><b className="text-slate-800">{c.name}</b> · المزاج {c.mood ?? '—'}/5 · {d(c.createdAt)} {c.urgent && '🚨'}</p>

@@ -36,7 +36,7 @@ export default function OrgOutputs({
       initialPeriod={initialPeriod}
     />
   ) : (
-    <p role="alert">المخرجات مو ضمن صلاحياتك.</p>
+    <p role="alert">المخرجات ليست ضمن صلاحياتك.</p>
   )
 }
 export function MyOutputs() {
@@ -156,7 +156,7 @@ function OutputData({
             {data.people.toLocaleString('ar-IQ')}
           </p>
         </div>
-        <small>الدرجات من الخادم، مو تقييم تخميني.</small>
+        <small>الدرجات من الخادم، وليست تقييماً تخمينياً.</small>
       </header>
       {data.weakest?.length > 0 ? (
         <section className="org-warning" aria-label="أضعف الفقرات">
@@ -169,7 +169,7 @@ function OutputData({
         </section>
       ) : (
         <p className="outputs-neutral">
-          ماكو فقرة ضعيفة ظاهرة بهالشهر، أو البيانات مو كافية.
+          لا توجد فقرة ضعيفة ظاهرة هذا الشهر، أو البيانات غير كافية.
         </p>
       )}
       {regError && (
@@ -208,7 +208,7 @@ function OutputData({
                       </div>
                       <strong className="outputs-score">
                         {row.score == null
-                          ? 'ماكو بيانات'
+                          ? 'لا توجد بيانات'
                           : <ScoreWhy row={row} />}
                       </strong>
                     </header>
@@ -256,7 +256,7 @@ function OutputData({
           </section>
         ))}
       {!data.rows?.length && (
-        <p className="org-empty">ماكو فقرات راجعة بهالفترة.</p>
+        <p className="org-empty">لا توجد فقرات راجعة في هذه الفترة.</p>
       )}
     </>
   )
@@ -264,15 +264,15 @@ function OutputData({
 
 // «كل نسبة لازم الها سبب» — نفس حسبة السيرفر (org_outputs.go) بأرقام الفقرة.
 type RowWithPts = OutputRow & { matrixEarned?: number; matrixMax?: number }
-const OUT_SRC = <>نقاط ماتركس للأشخاص المشمولين بهالفترة (حسب قاعدة كل نقطة)، والمهام الإضافية المربوطة بالفقرة، وتقييمات الـKPI المربوطة بمعيار الفقرة، والشكاوي (لفقرة جودة الخدمة بس).</>
+const OUT_SRC = <>نقاط ماتركس للأشخاص المشمولين في هذه الفترة (بحسب قاعدة كل نقطة)، والمهام الإضافية المربوطة بالفقرة، وتقييمات مؤشرات الأداء المربوطة بمعيار الفقرة، والشكاوى (لفقرة جودة الخدمة فقط).</>
 function MatrixWhy({ row }: { row: RowWithPts }) {
   return (
     <PctWhy suffix="٪" title={`ماتركس — ${row.code}`} value={row.matrixPct}
       formula={row.matrixEarned != null && row.matrixMax
-        ? <>{row.matrixEarned} نقطة مكسوبة ÷ {row.matrixMax} نقطة أقصى × ١٠٠ = <b>{row.matrixPct}٪</b></>
-        : <>النقاط المكسوبة ÷ النقاط القصوى بقواعد ماتركس الي تنتمي لهالفقرة × ١٠٠.</>}
-      meaning={<>شكد الأشخاص التزموا بقواعد ماتركس التابعة لهالفقرة. كل بند فايت أو متأخر ينزّلها.</>}
-      source={<>نقاط ماتركس (غير الملغية) للأشخاص المشمولين بهالفترة، الي قاعدتها مربوطة بفقرة «{row.title}».</>} />
+        ? <>{row.matrixEarned} نقطة مكتسبة ÷ {row.matrixMax} نقطة أقصى × ١٠٠ = <b>{row.matrixPct}٪</b></>
+        : <>النقاط المكتسبة ÷ النقاط القصوى في قواعد ماتركس التي تنتمي إلى هذه الفقرة × ١٠٠.</>}
+      meaning={<>مدى التزام الأشخاص بقواعد ماتركس التابعة لهذه الفقرة. وكل بند فائت أو متأخر يخفضها.</>}
+      source={<>نقاط ماتركس (غير الملغاة) للأشخاص المشمولين في هذه الفترة، التي ترتبط قاعدتها بفقرة «{row.title}».</>} />
   )
 }
 function ScoreWhy({ row }: { row: RowWithPts }) {
@@ -285,9 +285,9 @@ function ScoreWhy({ row }: { row: RowWithPts }) {
     <PctWhy suffix="٪" title={`درجة الفقرة ${row.code}`} value={row.score}
       formula={<>
         <p>الأساس: {hasM && taskPct != null ? <>٧٠٪ × ماتركس {row.matrixPct}٪ + ٣٠٪ × مهام بوقتها {taskPct}٪ ({row.tasksOnTime} من {n})</>
-          : hasM ? <>ماتركس {row.matrixPct}٪ (ماكو مهام مربوطة)</>
+          : hasM ? <>ماتركس {row.matrixPct}٪ (لا توجد مهام مربوطة)</>
           : taskPct != null ? <>مهام بوقتها {taskPct}٪ ({row.tasksOnTime} من {n})</>
-          : <>ماكو نقاط ولا مهام، فالأساس ١٠٠</>} = {base}</p>
+          : <>لا توجد نقاط ولا مهام، فالأساس ١٠٠</>} = {base}</p>
         <p>ناقص ١٠ لكل خصم KPI أو شكوى: ({row.kpiDeductions} + {row.complaints}) × ١٠ = {ded * 10}</p>
         <p>= <b>{row.score}٪</b> (ما تنزل تحت الصفر)</p>
       </>}

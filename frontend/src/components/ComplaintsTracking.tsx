@@ -197,7 +197,7 @@ export default function ComplaintsTracking({
         <StatTile label="تم التواصل" icon="📞" tone="success" value={contacted30}
           hint="خلال آخر ٣٠ يوم" />
         <StatTile label="الشكاوى المفتوحة" icon="💬" tone="info" value={openCount}
-          hint={onlyOpen ? '✓ معروضة بس المفتوحة — اضغط للكل' : 'اضغط حتى تشوفها بس'} onClick={() => { setOnlyOpen(!onlyOpen); setPage(1) }} />
+          hint={onlyOpen ? '✓ تُعرض المفتوحة فقط — اضغط لعرض الكل' : 'اضغط لعرضها وحدها'} onClick={() => { setOnlyOpen(!onlyOpen); setPage(1) }} />
       </div>
 
       {toolbar}
@@ -208,7 +208,7 @@ export default function ComplaintsTracking({
           className={`rounded-xl border px-4 py-2.5 text-sm font-medium ${
             onlyPending ? 'border-amber-300 bg-amber-50 text-amber-800' : ''}`}
           style={onlyPending ? undefined : { borderColor: 'var(--bd-line)', color: 'var(--t-body)' }}>
-          ⛃ {onlyPending ? 'الي ينتظرون تواصل فقط' : 'فلترة'}
+          ⛃ {onlyPending ? 'من ينتظرون التواصل فقط' : 'تصفية'}
         </button>
       </SearchBar>
 
@@ -217,10 +217,10 @@ export default function ComplaintsTracking({
         {shown.length === 0 ? (
           <EmptyState
             icon={stats.length === 0 ? '📭' : '🔍'}
-            title={stats.length === 0 ? 'ماكو شكاوى بعد' : 'ماكو زبون يطابق البحث أو الفلترة'}
+            title={stats.length === 0 ? 'لا توجد شكاوى بعد' : 'لا يوجد زبون يطابق البحث أو التصفية'}
             reason={stats.length === 0
-              ? 'الشكاوى تنسجّل من شاشة تسجيل الشكوى، وتظهر هنا بصف لكل زبون.'
-              : `اكو ${stats.length} زبون بالمجموع — امسح البحث أو الفلترة.`} />
+              ? 'تُسجَّل الشكاوى من شاشة تسجيل الشكوى، وتظهر هنا بصف لكل زبون.'
+              : `يوجد ${stats.length} زبون في المجموع — امسح البحث أو التصفية.`} />
         ) : (
           <>
             <div className="overflow-x-auto">
@@ -342,7 +342,7 @@ export default function ComplaintsTracking({
                                 مفتوحة: <b className="text-t-title">{s.openCount}</b>
                               </span>
                               <span className="text-t-muted">
-                                ما انتصل بيها: <b className={s.notContactedCount > 0 ? 'text-red-600' : 'text-emerald-600'}>
+                                لم يُتّصل بشأنها: <b className={s.notContactedCount > 0 ? 'text-red-600' : 'text-emerald-600'}>
                                   {s.notContactedCount}</b>
                               </span>
                               <span className="text-t-muted">
@@ -446,7 +446,7 @@ export default function ComplaintsTracking({
                   <p className="text-xs text-t-faint">
                     {selected.contactedAt
                       ? new Date(selected.contactedAt).toLocaleString('ar-IQ')
-                      : 'ما انتصل بيه بعد'}
+                      : 'لم يُتّصل به بعد'}
                   </p>
                   {/* (ع) 10-19: «الزبون ما رد» — يأجّل ٢٤ ساعة، والثالثة تسقط الشكوى */}
                   {!selected.contactedAt && (selected.noAnswerCount ?? 0) > 0 && (
@@ -493,7 +493,7 @@ export default function ComplaintsTracking({
                   <textarea defaultValue={selected.notes ?? ''} rows={2}
                     disabled={!canContact}
                     onBlur={(e) => onNotes(selected, e.target.value)}
-                    placeholder="شنو كال الزبون؟"
+                    placeholder="ماذا قال الزبون؟"
                     className="w-full rounded-lg border border-slate-300 px-2 py-1 text-xs disabled:bg-slate-50" />
                 </Box>
                 <Box label="ملاحظات المدقق">
@@ -514,7 +514,7 @@ export default function ComplaintsTracking({
                     </>
                   ) : (
                     <p className="text-xs text-t-muted">
-                      {selected.auditNote || '— ماكو ملاحظة تدقيق'}
+                      {selected.auditNote || '— لا توجد ملاحظة تدقيق'}
                       {selected.auditedBy && (
                         <span className="block text-[11px] text-t-faint">
                           دقّقها {selected.auditedBy.name}
@@ -574,8 +574,8 @@ export default function ComplaintsTracking({
                     // انبنى مؤخراً والشكاوى القديمة ما إلها أحداث.
                     // بلا هذا السطر يستنتج المدقق إهمالاً ما صار.
                     <p className="text-xs text-t-muted">
-                      ماكو أحداث مسجّلة لهذي الشكوى — السجل يبدي من تاريخ تفعيله،
-                      والشكاوى الأقدم منه ما إلها أحداث محفوظة.
+                      لا توجد أحداث مسجّلة لهذه الشكوى — يبدأ السجل من تاريخ تفعيله،
+                      والشكاوى الأقدم منه ليس لها أحداث محفوظة.
                     </p>
                   ) : (
                     <ol className="space-y-1.5">
