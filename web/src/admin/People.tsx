@@ -3,11 +3,12 @@ import { api, post, put, errMsg } from '../lib/api'
 import { useSession } from '../lib/session'
 import { useLoad } from '../lib/useLoad'
 import type { Account, Profile } from '../lib/types'
-import { Badge, ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime } from '../ui/kit'
+import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDateTime, today } from '../ui/kit'
 import { AddButton, CancelButton, DetailsButton, EditButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 
+// «الموظفين والحسابات» بشكل «إدارة الكوادر» القديم (12-10): قائمة بطاقات ويا العدّ بجهة، وتفاصيل المختار بالجهة الثانية.
 export default function People() {
   const s = useSession()
   const { data, error, reload } = useLoad(() => api<Account[]>('/accounts'), [])
@@ -16,6 +17,8 @@ export default function People() {
   const [editFor, setEditFor] = useState<Account | null>(null)
   const [profileFor, setProfileFor] = useState<Account | null>(null)
   const [q, setQ] = useState('')
+  const [tab, setTab] = useState<'all' | 'active' | 'off'>('all')
+  const [picked, setPicked] = useState<string | null>(null)
 
   const toggle = async (a: Account) => {
     try {
@@ -33,43 +36,73 @@ export default function People() {
     }
   }
 
-  const list = (data ?? []).filter((a) => !q || (a.displayName + ' ' + a.username + ' ' + (a.phone ?? '')).includes(q))
+  const list = (data ?? []).filter((a) => (!q || (a.displayName + ' ' + a.username + ' ' + (a.phone ?? '')).includes(q)) && (tab === 'all' || (tab === 'active' ? a.active : !a.active)))
+  const sel = (data ?? []).find((a) => a.id === picked) ?? null
+  const day = today()
+  const loggedToday = (data ?? []).filter((a) => a.lastLoginAt && new Date(a.lastLoginAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' }) === day).length
   return (
     <>
-      <PageHead title="الموظفين والحسابات" sub="فتح الحسابات وإيقافها. الصلاحيات ما تنعطى هنا — تجي من المنصب.">
-        {s.can('accounts.create_staff') && <AddButton what="حساب موظف" onClick={() => setCreating(true)} />}
-      </PageHead>
-      <div className="filters">
-        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 الاسم، اسم المستخدم، الهاتف" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      <div className="spread">
+        <PageHead title="الموظفين والحسابات" sub="إدارة بيانات الموظفين: فتح الحسابات وإيقافها. الصلاحيات ما تنعطى هنا — تجي من المنصب." />
+        <div className="row">
+          <input className="input pp-search" placeholder="🔍 ابحث عن موظف بالاسم أو الرقم" aria-label="بحث" value={q} onChange={(e) => setQ(e.target.value)} />
+          <button type="button" className={'btn sm' + (tab === 'off' ? ' primary' : '')} onClick={() => setTab(tab === 'off' ? 'all' : 'off')}>🗄️ الموقوفين</button>
+          {s.can('accounts.create_staff') && <AddButton what="حساب موظف" onClick={() => setCreating(true)} />}
+        </div>
       </div>
       <ErrorBox error={error} />
       {!data ? <Loading /> : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th>الموظف</th><th>اسم المستخدم</th><th>الهاتف</th><th>آخر دخول</th><th>الحالة</th><th></th></tr></thead>
-            <tbody>
-              {list.length === 0 && <tr><td colSpan={6}><div className="empty has-icon"><span className="empty-icon" aria-hidden>🔍</span><span>ماكو نتائج</span><p className="empty-reason">{q ? 'ماكو موظف يطابق البحث — امسحه وجرّب.' : 'ماكو حسابات بعد.'}</p></div></td></tr>}
-              {list.map((a) => (
-                <tr key={a.id} className={a.active ? '' : 'inactive'}>
-                  <td><strong>{a.displayName}</strong> {a.isOwner && <Badge tone="primary">👑 المالك</Badge>}</td>
-                  <td dir="ltr" style={{ textAlign: 'end' }}>{a.username}</td>
-                  <td dir="ltr" style={{ textAlign: 'end' }}>{a.phone ?? '—'}</td>
-                  <td>{fmtDateTime(a.lastLoginAt)}</td>
-                  <td>{a.active ? <Badge tone="ok">فعّال</Badge> : <Badge tone="danger" title={a.deactivationReason ?? ''}>موقوف</Badge>}</td>
-                  <td>
-                    {!a.isOwner && a.id !== s.me.id && (
-                      <div className="row">
-                        {s.can('profile.view') && <DetailsButton onClick={() => setProfileFor(a)} />}
-                        {s.can('accounts.edit_contact') && <EditButton onClick={() => setEditFor(a)} />}
-                        {s.can('accounts.reset_password') && a.active && <button className="btn soft sm" onClick={() => setResetFor(a)}>🔑 كلمة سر</button>}
-                        {s.can('accounts.set_active') && <button className={a.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle(a)}>{a.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>}
-                      </div>
-                    )}
-                  </td>
-                </tr>
+        <div className="pp-split">
+          <aside className="pp-side">
+            <div className="card pp-stats">
+              <div className="pp-tabs" role="tablist">
+                {([['all', 'الكل'], ['active', 'الفعّالين'], ['off', 'الموقوفين']] as const).map(([k, l]) => (
+                  <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
+                ))}
+              </div>
+              <div className="pp-nums">
+                <div><small>كل الموظفين</small><b>{data.length}</b></div>
+                <div><small>فعّالين</small><b className="ok">{data.filter((a) => a.active).length}</b></div>
+                <div><small>موقوفين</small><b className="off">{data.filter((a) => !a.active).length}</b></div>
+                <div><small>دخلوا اليوم</small><b className="in">{loggedToday}</b></div>
+              </div>
+            </div>
+            <p className="hint">{list.length} موظف</p>
+            <div className="pp-list">
+              {list.length === 0 && <Empty bare icon="🔍" title="ماكو نتائج" reason={q ? 'ماكو موظف يطابق البحث — امسحه وجرّب.' : 'ماكو حسابات بهالقائمة.'} />}
+              {list.map((a, k) => (
+                <button key={a.id} type="button" className={'pp-card' + (picked === a.id ? ' on' : '') + (a.active ? '' : ' inactive')} onClick={() => setPicked(a.id)}>
+                  <span className={'pp-av c' + (k % 5)} aria-hidden>{a.displayName.trim().charAt(0)}<i className={a.active ? 'on' : ''} /></span>
+                  <span className="pp-who"><b>{a.displayName}</b><small>{a.isOwner ? '👑 المالك' : a.username}</small></span>
+                </button>
               ))}
-            </tbody>
-          </table>
+            </div>
+          </aside>
+          <section className="card pp-detail">
+            {!sel ? <Empty icon="👤" title="اختر موظفاً لعرض التفاصيل" reason="اختار موظف من القائمة حتى تشوف ملفه وكل تفاصيله." /> : (
+              <div className="stack">
+                <div className="pp-head">
+                  <span className="pp-av big c0" aria-hidden>{sel.displayName.trim().charAt(0)}</span>
+                  <div><h2>{sel.displayName} {sel.isOwner && <Badge tone="primary">👑 المالك</Badge>}</h2>
+                    {sel.active ? <Badge tone="ok">فعّال</Badge> : <Badge tone="danger" title={sel.deactivationReason ?? ''}>موقوف</Badge>}</div>
+                </div>
+                <dl className="pp-info">
+                  <dt>اسم المستخدم</dt><dd dir="ltr">{sel.username}</dd>
+                  <dt>الهاتف</dt><dd dir="ltr">{sel.phone ?? '—'}</dd>
+                  <dt>آخر دخول</dt><dd>{fmtDateTime(sel.lastLoginAt)}</dd>
+                  {!sel.active && <><dt>سبب الإيقاف</dt><dd>{sel.deactivationReason ?? '—'}</dd></>}
+                </dl>
+                {!sel.isOwner && sel.id !== s.me.id && (
+                  <div className="row">
+                    {s.can('profile.view') && <DetailsButton onClick={() => setProfileFor(sel)} />}
+                    {s.can('accounts.edit_contact') && <EditButton onClick={() => setEditFor(sel)} />}
+                    {s.can('accounts.reset_password') && sel.active && <button className="btn soft sm" onClick={() => setResetFor(sel)}>🔑 كلمة سر</button>}
+                    {s.can('accounts.set_active') && <button className={sel.active ? 'btn del' : 'btn sm soft'} onClick={() => toggle(sel)}>{sel.active ? '⏹ إيقاف' : '▶ إرجاع'}</button>}
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
         </div>
       )}
       {creating && <CreateStaff onClose={() => setCreating(false)} onDone={() => { setCreating(false); reload() }} />}
