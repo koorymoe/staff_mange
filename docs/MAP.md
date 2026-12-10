@@ -42,7 +42,7 @@
 | [letters](#letters) | الكتب الرسمية: الموظف يقدّم كتاب لجهة بالإدارة، والإدارة توافق أو ترفض بسبب، والموافق عليه ينطبع | `server/internal/apps/letters/` | 1 | 2 | 2 |
 | [media](#media) | الإعلام: المشروع يتحوّل للتصوير من صفحته، والإعلام يحدد الموعد ويصوّر وينشر ويا الرابط | `server/internal/apps/media/` | 1 | 1 | 1 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
-| [oldui](#oldui) | الواجهة القديمة تشتغل على سيرفر v2 بنفس شكلها (طبقة توافق) | `server/internal/apps/oldui/` | 0 | 1 | 0 |
+| [oldui](#oldui) | الواجهة القديمة تشتغل على سيرفر v2 بنفس شكلها (طبقة توافق) | `server/internal/apps/oldui/` | 1 | 1 | 0 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [orgdesk](#orgdesk) | مكتب الإدارة: مشاكل الإدارة ووحداتها وخطة حلها، وجدول الصلاحيات (DOA)، والفريق وخطط الشهر بمكان واحد | `server/internal/apps/orgdesk/` | 5 | 4 | 1 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
@@ -181,7 +181,7 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `bookings.coordinate` | ينسّق: يعيّن الكادر ويثبّت الموعد ويأجل لحد 3 أيام (أكثر بموافقة) | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings/crew-options`<br>`POST /api/v1/bookings/{id}/confirm`<br>`POST /api/v1/bookings/{id}/postpone`<br>`PUT /api/v1/bookings/{id}/crew` |
+| `bookings.coordinate` | ينسّق: يعيّن الكادر ويثبّت الموعد ويأجل لحد 3 أيام (أكثر بموافقة) | بالصلاحية (بلا وحدة) | `DELETE /api/v1/old/bookings/{id}/assign`<br>`GET /api/v1/bookings/crew-options`<br>`POST /api/v1/bookings/{id}/confirm`<br>`POST /api/v1/bookings/{id}/postpone`<br>`PUT /api/v1/bookings/{id}/crew`<br>`PUT /api/v1/old/bookings/{id}/assign`<br>`PUT /api/v1/old/bookings/{id}/confirm`<br>`PUT /api/v1/old/bookings/{id}/schedule` |
 | `bookings.field` | الليدر: يسجل مراحل الميدان والصور وتقرير العمل لحجوزاته | سجلاته هو | `POST /api/v1/me/bookings/{id}/photos`<br>`POST /api/v1/me/bookings/{id}/report`<br>`POST /api/v1/me/bookings/{id}/stages`<br>`POST /api/v1/old/bookings/{id}/stage-proof`<br>`PUT /api/v1/old/bookings/{id}/accept`<br>`PUT /api/v1/old/bookings/{id}/arrived`<br>`PUT /api/v1/old/bookings/{id}/complete`<br>`PUT /api/v1/old/bookings/{id}/depart`<br>`PUT /api/v1/old/bookings/{id}/materials-ready`<br>`PUT /api/v1/old/bookings/{id}/start` |
 | `bookings.manage` | يسجل حجز ويعدّل بنوده، بانتظار الزبون، يلغي بسبب، يطلب «مكرر»، يأكد الرجعة | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings-open/{customer}`<br>`GET /api/v1/bookings/customers`<br>`GET /api/v1/bookings/leads`<br>`POST /api/v1/bookings`<br>`POST /api/v1/bookings/leads/{id}/convert`<br>`POST /api/v1/bookings/leads/{id}/dismiss`<br>`POST /api/v1/bookings/lines/{id}/remove`<br>`POST /api/v1/bookings/{id}/cancel`<br>`POST /api/v1/bookings/{id}/duplicate`<br>`POST /api/v1/bookings/{id}/lines`<br>`POST /api/v1/bookings/{id}/location`<br>`POST /api/v1/bookings/{id}/paperwork`<br>`POST /api/v1/bookings/{id}/replied`<br>`POST /api/v1/bookings/{id}/return`<br>`POST /api/v1/bookings/{id}/transfer`<br>`POST /api/v1/bookings/{id}/wait`<br>`POST /api/v1/old/bookings` |
 | `bookings.my` | يشوف الحجوزات اللي هو بكادرها | سجلاته هو | `GET /api/v1/me/bookings`<br>`GET /api/v1/me/bookings/route`<br>`GET /api/v1/me/bookings/{id}`<br>`GET /api/v1/me/bookings/{id}/photos/{file}`<br>`GET /api/v1/old/bookings` |
@@ -510,6 +510,7 @@
 
 ## oldui
 - **المجلد:** `server/internal/apps/oldui/` — القواعد بـ`README.md`
+- **الجداول:** `oldui_coord_drafts`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|

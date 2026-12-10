@@ -149,7 +149,7 @@ func oldBooking(m map[string]any) map[string]any {
 		"confirmationContactedBy": nil, "transferEmployee": nil, "projectSupervisor": nil, "expenseResponsible": nil, "expenseResponsibleId": nil,
 		"confirmedByEmployee": nil, "lastEditedBy": nil, "lastEditedAt": nil, "transferToProjects": str(m, "holder") == "projects",
 		"projectLocked": false, "confirmedByName": nil, "adminNotes": nil, "assignedVehicle": nil, "quotedPrice": m["total"],
-		"amountCollected": nil, "advancePaid": nil, "amountVerified": false, "partialJobBooking": nil, "workLocation": "ON_SITE",
+		"amountCollected": nil, "advancePaid": nil, "amountVerified": false, "partialJobBooking": nil, "workLocation": "ON_SITE", "holder": str(m, "holder"),
 	}
 }
 
@@ -188,7 +188,7 @@ func mountBookings(s *Service) {
 		}
 		cust, date := qv.Get("customerId"), qv.Get("date")
 		limit, _ := strconv.Atoi(qv.Get("limit"))
-		out := []map[string]any{}
+		raw := []map[string]any{}
 		for _, m := range list {
 			if (cust != "" && str(m, "customerId") != cust) || (date != "" && str(m, "appointment") != date) {
 				continue
@@ -203,12 +203,12 @@ func mountBookings(s *Service) {
 					m = d
 				}
 			}
-			out = append(out, oldBooking(m))
-			if limit > 0 && len(out) >= limit {
+			raw = append(raw, m)
+			if limit > 0 && len(raw) >= limit {
 				break
 			}
 		}
-		httpx.JSON(w, 200, out)
+		httpx.JSON(w, 200, s.convert(r, raw))
 	})
 
 	// مراحل الميدان: كل زر قديم = مرحلة v2 بوقت الضغطة الحقيقي (stageCtx بالواجهة) وموقعها

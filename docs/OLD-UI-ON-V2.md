@@ -13,14 +13,14 @@
 
 ## الأرقام
 
-- ✅ محوّل: **29**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **867**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **33**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **863**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
 
 | القسم (القديم) | تطبيق v2 | ✅ | 🔧 | — | ❓ |
 |---|---|---|---|---|---|
-| `bookings` | bookings | 5 | 68 | 0 | 0 |
+| `bookings` | bookings | 9 | 64 | 0 | 0 |
 | `ai` | الذكاء (ماتركس والوكلاء القدماء) | 0 | 0 | 59 | 0 |
 | `inventory` | tools/stock | 0 | 40 | 0 | 0 |
 | `vehicles` | fleet | 0 | 34 | 0 | 0 |
@@ -382,11 +382,11 @@
 - 🔧 `DELETE /bookings/{}`
 - 🔧 `PUT /bookings/{}/accept`
 - 🔧 `PUT /bookings/{}/arrived`
-- 🔧 `DELETE /bookings/{}/assign`
-- 🔧 `PUT /bookings/{}/assign`
+- ✅ `DELETE /bookings/{}/assign`
+- ✅ `PUT /bookings/{}/assign`
 - 🔧 `PUT /bookings/{}/audit`
 - 🔧 `PUT /bookings/{}/complete`
-- 🔧 `PUT /bookings/{}/confirm`
+- ✅ `PUT /bookings/{}/confirm`
 - 🔧 `PUT /bookings/{}/confirmation-contacted`
 - 🔧 `GET /bookings/{}/coordination-alerts`
 - 🔧 `POST /bookings/{}/coordination-alerts`
@@ -416,7 +416,7 @@
 - 🔧 `PUT /bookings/{}/resume-work`
 - 🔧 `PUT /bookings/{}/return-handled`
 - 🔧 `PUT /bookings/{}/return-to-crew`
-- 🔧 `PUT /bookings/{}/schedule`
+- ✅ `PUT /bookings/{}/schedule`
 - 🔧 `POST /bookings/{}/schedule-continuation`
 - 🔧 `PUT /bookings/{}/seen`
 - 🔧 `PUT /bookings/{}/send-to-survey`
