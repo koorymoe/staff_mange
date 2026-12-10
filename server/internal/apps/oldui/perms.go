@@ -136,3 +136,26 @@ func PermActions() map[string][]string {
 	}
 	return out
 }
+
+// unitMenus باب قائمة الوحدة بالقديم (model/org.go): عضو الوحدة يشوف قائمة وحدته. بـv2 = منصب ساري بالوحدة نفسها
+// (رموز وحدات v2 نفس معرّفات القديم بـ«_» بدل «.»). الباب يفتح القائمة بس — كل شاشة بيها تبقى بصلاحيتها.
+var unitMenus = map[string][]string{
+	"admin_monitoring": {"unit_monitoring"}, "admin_accounts": {"unit_finance", "unit_accounts"}, "admin_oversight": {"unit_monitoring"},
+	"ops_fleet": {"unit_fleet"}, "ops_staff": {"unit_hr"}, "bizdev_tech": {"unit_technicians", "unit_service"}, "bizdev_training": {"unit_training"},
+	"eng_projects": {"unit_projects"}, "eng_design": {"unit_design"}, "quality_followup": {"unit_quality"},
+	"supply_procurement": {"unit_procurement"}, "contracts_media": {"unit_pr"}, "it_main": {"unit_it"},
+}
+
+func unitDoors(units []string) []string {
+	seen := map[string]bool{}
+	out := []string{}
+	for _, u := range units {
+		for _, p := range unitMenus[u] {
+			if !seen[p] {
+				seen[p] = true
+				out = append(out, p)
+			}
+		}
+	}
+	return out
+}

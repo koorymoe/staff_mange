@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"github.com/lib/pq"
 	"sort"
 	"time"
 
@@ -101,11 +102,13 @@ func (s *Service) Me(ctx context.Context, a core.Actor) (*Employee, error) {
 		Division: "ENGINEERING", Language: "ar", MonthlyLeaves: 0}
 	var raw []byte
 	var pos string
+	var units []string
 	err := s.DB.QueryRowContext(ctx, `SELECT a.display_name, a.username, a.phone, a.email,
 			COALESCE((SELECT m.data FROM legacy_map m WHERE m.entity = 'employees' AND m.new_id = a.id::text ORDER BY m.updated_at DESC LIMIT 1), '{}'::jsonb),
-			COALESCE((SELECT string_agg(DISTINCT p.name_ar, '، ') FROM org_effective_assignments((now() AT TIME ZONE 'Asia/Baghdad')::date) ea JOIN org_positions p ON p.id = ea.position_id WHERE ea.account_id = a.id), '')
+			COALESCE((SELECT string_agg(DISTINCT p.name_ar, '، ') FROM org_effective_assignments((now() AT TIME ZONE 'Asia/Baghdad')::date) ea JOIN org_positions p ON p.id = ea.position_id WHERE ea.account_id = a.id), ''),
+			COALESCE((SELECT array_agg(DISTINCT u.code) FROM org_effective_assignments((now() AT TIME ZONE 'Asia/Baghdad')::date) ea JOIN org_positions p ON p.id = ea.position_id JOIN org_units u ON u.id = p.unit_id WHERE ea.account_id = a.id), '{}')
 		FROM accounts a WHERE a.id = $1 AND a.kind = 'staff' AND a.active`, a.ID).
-		Scan(&e.Name, &e.Username, &e.Phone, &e.Email, &raw, &pos)
+		Scan(&e.Name, &e.Username, &e.Phone, &e.Email, &raw, &pos, pq.Array(&units))
 	if err != nil {
 		return nil, err
 	}
@@ -135,6 +138,9 @@ func (s *Service) Me(ctx context.Context, a core.Actor) (*Employee, error) {
 		e.ActualRole, e.V2Owner = "OWNER", true
 	}
 	e.Permissions = translate(have, e.Role, a.IsOwner)
+	if !a.IsOwner {
+		e.Permissions = append(e.Permissions, unitDoors(units)...)
+	}
 	sort.Strings(e.Permissions)
 	return e, nil
 }
