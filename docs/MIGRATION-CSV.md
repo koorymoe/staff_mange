@@ -232,7 +232,7 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 |---|---|---|---|---|---|---|
 | `old_id` | text | ✅ | — | `Employee.id` | `legacy_map(entity='employee')` | — |
 | `name` | text | ✅ | الاسم | `.name` | `accounts.display_name` + `profiles.full_name` | ٥.٢؛ أطول من 80 ← `display_name` يتقص لـ80 والكامل بـ`full_name` + تنبيه |
-| `username` | text | ✅ | اسم الدخول | `.username` | `accounts.username` | حروف صغيرة؛ لازم `^[a-z0-9_.]{3,40}$` وإلا `E_USERNAME` «اسم الدخول «{v}» ما يصلح (حروف إنگليزية صغيرة وأرقام و_ و. من 3 لـ40) — صحّحه بالملف». مكرر ← `E_USERNAME_TAKEN`. **ما يتحدث بعد الإنشاء** (اسم الدخول ثابت بالجديد). |
+| `username` | text | ✅ | اسم الدخول | `.username` | `accounts.username` | حروف صغيرة؛ لازم `^[a-z0-9_.]{3,40}$`. **(12-10)** إذا ما يصلح (القديم ما چان يقيّده): يتصلّح تلقائياً — المسافة والشارحة ← نقطة، وغير الصالح ينشال، وإذا ما بقى شي ← `emp.<أول 8 من old_id>`، ومكرر ← `.2`، `.3`… — ويا تنبيه `W_USERNAME_CHANGED` بالاسم الجديد (ما ينربط بحساب موجود بالاسم المصلَّح). `E_USERNAME` بس إذا ما ينصلح أبداً. مكرر (الأصلي الصالح) ← `E_USERNAME_TAKEN`. **ما يتحدث بعد الإنشاء** (اسم الدخول ثابت بالجديد). |
 | `phone` | phone | ➖ | الهاتف | `.phone` | `accounts.phone` | ٥.١؛ مكرر بحساب موظف ثاني ← `E_PHONE_TAKEN` |
 | `email` | text | ➖ | الإيميل | `.email` | `accounts.email` | حروف صغيرة؛ غلط ← يتشال + `W_EMAIL` |
 | `status` | enum(ACTIVE, INACTIVE) | ✅ | الحالة | `.status` | `accounts.active` | INACTIVE أو `suspended_at` ← `active=false`، `deactivated_at = suspended_at` أو وقت الاستيراد، `deactivated_by` = المالك، `deactivation_reason` = `suspended_reason` أو «موقوف بالنظام القديم» |
@@ -1222,6 +1222,7 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 | `E_PHONE` | error | «رقم الهاتف {v} مو عراقي صحيح (لازم 07 + 9 أرقام)» |
 | `E_NAME_4` | error | «اسم الزبون «{name}» مو رباعي — كمّله، أو اكتب org بعمود kind إذا شركة/جهة» |
 | `E_USERNAME` / `E_USERNAME_TAKEN` | error | «اسم الدخول «{v}» ما يصلح…» / «اسم الدخول «{v}» مأخوذ بالجديد» |
+| `W_USERNAME_CHANGED` | warning | «اسم الدخول «{v}» ما يصلح بالجديد — صار «{new}»» |
 | `E_PHONE_TAKEN` | error | «الهاتف {v} لموظف ثاني بالجديد ({name})» |
 | `E_ORG_UNMAPPED` / `E_ORG_NO_POSITION` / `E_POSITION_TAKEN` | error | (القسم ٦ ملف 01/02/04) |
 | `E_SERVICE_UNMAPPED` | error | «الخدمة «{name}» ما إلها مقابل بالجديد — اكتب رمزها بعمود v2_service_code» |

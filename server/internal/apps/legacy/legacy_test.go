@@ -279,14 +279,14 @@ func TestLegacyImport(t *testing.T) {
 		}
 	}
 	emp := fileRow(rep, "03_employees.csv")
-	if emp["create"] != 2.0 || emp["link"] != 1.0 || emp["rejected"] != 1.0 {
+	if emp["create"] != 3.0 || emp["link"] != 1.0 || emp["rejected"] != 0.0 { // e3 «Bad User» ← bad.user (W_USERNAME_CHANGED)
 		t.Errorf("TestLegacy_Check_Employees: %v", emp)
 	}
 	cs := codes(e, bid)
 	if n := count(t, e, `SELECT count(*) FROM legacy_issues WHERE batch_id = $1 AND code = 'W_COMPETITOR'`, bid); n != 1 {
 		t.Error("TestLegacy_Supplier_Competitor")
 	}
-	for _, c := range []string{"E_USERNAME", "W_LINKED_EXISTING", "E_ORG_UNMAPPED", "E_ORG_NO_POSITION", "E_REF_REJECTED", "E_NAME_4", "E_SERVICE_UNMAPPED",
+	for _, c := range []string{"W_USERNAME_CHANGED", "W_LINKED_EXISTING", "E_ORG_UNMAPPED", "E_ORG_NO_POSITION", "E_REF_REJECTED", "E_NAME_4", "E_SERVICE_UNMAPPED",
 		"W_DUPLICATE_PHONE", "W_STATE_DOWNGRADED", "W_CUSTOMER_AS_ORG", "W_ORG_NO_CONTACT", "W_PROJECT_CREDIT", "W_CREDIT_NOT_AUDITED", "W_DEFAULT_DURATION", "W_SALARY_TWO_VALUES", "W_ALLOWANCE_MONTHLY", "E_FILE_TYPE", "W_DEPARTED_SKIPPED", "E_MONEY_NEGATIVE"} {
 		if cs[c] == 0 {
 			t.Errorf("TestLegacy_Check_Codes: %s ما طلع (%v)", c, cs)

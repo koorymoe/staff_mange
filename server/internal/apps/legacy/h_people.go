@@ -151,9 +151,37 @@ var (
 	emailRe    = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
 )
 
+var (
+	userSepRe  = regexp.MustCompile(`[\s\-]+`)
+	userBadRe  = regexp.MustCompile(`[^a-z0-9_.]`)
+	userDotsRe = regexp.MustCompile(`\.{2,}`)
+)
+
+// safeUsername يطلّع اسم دخول صالح من اسم القديم: المسافة والشارحة ← نقطة، والباقي غير الصالح ينشال.
+// إذا ما بقى شي (عربي مثلاً) ← emp.<أول 8 من الرقم القديم>. فارغ = ما ينصلح.
+func safeUsername(u, oldID string) string {
+	v := userDotsRe.ReplaceAllString(userBadRe.ReplaceAllString(userSepRe.ReplaceAllString(u, "."), ""), ".")
+	v = strings.Trim(v, "._")
+	if len(v) > 40 {
+		v = strings.Trim(v[:40], "._")
+	}
+	if usernameRe.MatchString(v) {
+		return v
+	}
+	id := strings.Trim(userBadRe.ReplaceAllString(strings.ToLower(oldID), ""), "._")
+	if len(id) > 8 {
+		id = id[:8]
+	}
+	if v = "emp." + id; len(id) > 0 && usernameRe.MatchString(v) {
+		return v
+	}
+	return ""
+}
+
 type empIn struct {
 	name, display, user, phone, email string
 	active                            bool
+	userFixed                         bool // اسم الدخول انصلح من القديم — ما نربط بيه، ونضمن إنه ما مكرر
 	reason                            string
 	suspendedAt                       *time.Time
 }
@@ -174,7 +202,14 @@ func readEmployee(c *x) (empIn, error) {
 	}
 	e.user = strings.ToLower(strings.TrimSpace(c.v("username")))
 	if !usernameRe.MatchString(e.user) {
-		return e, rerr("E_USERNAME", "username", "اسم الدخول «%s» ما يصلح (حروف إنگليزية صغيرة وأرقام و_ و. من 3 لـ40) — صحّحه بالملف", c.v("username"))
+		// (12-10 بروفة دازاي ببياناته الحقيقية: 46 من 51 موظف انرفضوا) القديم ما چان يقيّد اسم الدخول (مسافات، شارحة، عربي).
+		// كلمات السر أصلاً ما تنتقل (٠.٢)، فنطلّع اسم دخول صالح منه ونگول للمالك بالتنبيه — بدل ما يترفض الموظف وكل شي وراه.
+		fixed := safeUsername(e.user, c.OldID)
+		if fixed == "" {
+			return e, rerr("E_USERNAME", "username", "اسم الدخول «%s» ما يصلح (حروف إنگليزية صغيرة وأرقام و_ و. من 3 لـ40) — صحّحه بالملف", c.v("username"))
+		}
+		c.warn("W_USERNAME_CHANGED", "username", "اسم الدخول «%s» ما يصلح بالجديد — صار «%s» (يدخل بيه ويا كلمة السر الجديدة)", c.v("username"), fixed)
+		e.user, e.userFixed = fixed, true
 	}
 	if p := c.v("phone"); p != "" {
 		if n, ok := normPhone(p); ok {
@@ -234,7 +269,7 @@ func employee(r *run, c *x) (outcome, error) {
 	if e.phone != "" {
 		r.tx.QueryRowContext(r.ctx, `SELECT id, display_name FROM accounts WHERE kind = 'staff' AND phone = $1`, e.phone).Scan(&id, &nm)
 	}
-	if id == "" {
+	if id == "" && !e.userFixed {
 		r.tx.QueryRowContext(r.ctx, `SELECT id, display_name FROM accounts WHERE kind = 'staff' AND username = $1`, e.user).Scan(&id, &nm)
 	}
 	if id != "" {
@@ -243,6 +278,15 @@ func employee(r *run, c *x) (outcome, error) {
 	}
 	var taken string
 	r.tx.QueryRowContext(r.ctx, `SELECT username FROM accounts WHERE username = $1`, e.user).Scan(&taken)
+	for n := 2; taken != "" && e.userFixed && n < 100; n++ { // المصلَّح ياخذ رقم إذا الاسم مأخوذ
+		cand := fmt.Sprintf("%s.%d", strings.TrimRight(cut(e.user, 36), "._"), n)
+		taken = ""
+		r.tx.QueryRowContext(r.ctx, `SELECT username FROM accounts WHERE username = $1`, cand).Scan(&taken)
+		if taken == "" {
+			c.warn("W_USERNAME_CHANGED", "username", "اسم الدخول «%s» مأخوذ — صار «%s»", e.user, cand)
+			e.user = cand
+		}
+	}
 	if taken != "" {
 		return outcome{}, rerr("E_USERNAME_TAKEN", "username", "اسم الدخول «%s» مأخوذ بالجديد", e.user)
 	}
