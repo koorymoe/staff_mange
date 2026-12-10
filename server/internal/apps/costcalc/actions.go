@@ -10,3 +10,6 @@ var (
 	// أسعار الشبكات: إضافة وتعديل وإيقاف فقرات التسعيرة (بلا حذف).
 	ActPrices = core.Define(core.ActionDef{Code: "costcalc.prices", LabelAr: "يدير أسعار حاسبة الشبكات: يضيف فقرة ويعدّلها ويوقفها بسبب", Kinds: []core.Kind{core.Staff}, GlobalOnly: true})
 )
+
+// معادلات التسعير (طلب المالك 12-10): يكتب معادلة بأسلوب الإكسل تحوّل الكلفة لسعر الزبون، ويجرّبها، ويطفيها بسبب.
+var ActFormulas = core.Define(core.ActionDef{Code: "costcalc.formulas", LabelAr: "يكتب معادلات التسعير (الكلفة ← سعر الزبون) بأسلوب الإكسل ويجرّبها ويطفيها", Kinds: []core.Kind{core.Staff}, GlobalOnly: true})

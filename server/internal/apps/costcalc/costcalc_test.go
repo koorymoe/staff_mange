@@ -63,3 +63,66 @@ func TestCostCalc(t *testing.T) {
 		t.Errorf("TestRule_CostCalc_CameraSheet: %v", c)
 	}
 }
+
+func TestPricingFormulas(t *testing.T) {
+	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) {
+		costcalc.Mount(rt, costcalc.New(e.DB))
+	})
+	O := e.Owner
+	_, staffTok := e.Staff("pfstaff", "موظف")
+	e.Expect(staffTok, 404, "GET", "/api/v1/costcalc/formulas", nil, "TestRule_CostCalc_FormulasOwner")
+	e.Expect(staffTok, 404, "POST", "/api/v1/costcalc/formulas/try", map[string]any{"expr": "cost", "costs": []int{1}}, "TestRule_CostCalc_FormulasOwner")
+
+	// ماكو معادلة = ماكو سعر زبون
+	r := e.Must(O, 200, "POST", "/api/v1/costcalc/price", map[string]any{"cost": 9000})
+	if r["customer"] != nil {
+		t.Errorf("no formula: %v", r)
+	}
+	// التجربة ما تحفظ
+	r = e.Must(O, 200, "POST", "/api/v1/costcalc/formulas/try", map[string]any{"expr": "IF(الكلفة<=9000; 14000; IF(الكلفة<=19000; 24000; الكلفة*1.25))", "costs": []int{9000, 19000, 40000}})
+	rows := r["rows"].([]any)
+	if rows[0].(map[string]any)["price"].(float64) != 14000 || rows[1].(map[string]any)["price"].(float64) != 24000 || rows[2].(map[string]any)["price"].(float64) != 50000 {
+		t.Errorf("TestRule_CostCalc_FormulaTry: %v", rows)
+	}
+	e.Expect(O, 400, "POST", "/api/v1/costcalc/formulas/try", map[string]any{"expr": "SYSTEM(cost)", "costs": []int{1}}, "TestRule_CostCalc_FormulaUnknownFunc")
+	// الحفظ يرفض معادلة تطلع خطأ على العينات (قسمة على صفر بكلفة 0)
+	e.Expect(O, 400, "POST", "/api/v1/costcalc/formulas", map[string]any{"target": "general", "name": "غلط", "expr": "100000/cost"}, "TestRule_CostCalc_FormulaSamples")
+	e.Expect(O, 400, "POST", "/api/v1/costcalc/formulas", map[string]any{"target": "x", "name": "غلط", "expr": "cost"}, "TestRule_CostCalc_FormulaTarget")
+	g := e.Must(O, 201, "POST", "/api/v1/costcalc/formulas", map[string]any{"target": "general", "name": "شرائح المالك", "expr": "IF(الكلفة<=9000; 14000; IF(الكلفة<=19000; 24000; الكلفة*1.25))"})["id"].(string)
+	r = e.Must(O, 200, "POST", "/api/v1/costcalc/price", map[string]any{"cost": 19000})
+	if c := r["customer"].(map[string]any); c["price"].(float64) != 24000 || c["formula"] != "شرائح المالك" {
+		t.Errorf("TestRule_CostCalc_FormulaApplied: %v", r)
+	}
+	// الحاسبة الخاصة تغلب العامة، والنسخة الجديدة تطفي القديمة
+	e.Must(O, 201, "POST", "/api/v1/costcalc/formulas", map[string]any{"target": "network", "name": "شبكات", "expr": "cost*2"})
+	e.Must(O, 201, "POST", "/api/v1/costcalc/formulas", map[string]any{"target": "network", "name": "شبكات ٢", "expr": "cost*1.5"})
+	item := e.Must(O, 201, "POST", "/api/v1/costcalc/network/prices", map[string]any{"label": "نقطة", "mode": "flat", "basePrice": 10000})["id"].(string)
+	r = e.Must(O, 200, "POST", "/api/v1/costcalc/network/calc", map[string]any{"lines": []any{map[string]any{"itemId": item, "quantity": 2}}})
+	if c := r["customer"].(map[string]any); c["price"].(float64) != 30000 || c["target"] != "network" {
+		t.Errorf("TestRule_CostCalc_FormulaTargetWins: %v", r)
+	}
+	l := e.Must(O, 200, "GET", "/api/v1/costcalc/formulas", nil)["list"].([]any)
+	active := 0
+	for _, x := range l {
+		if x.(map[string]any)["active"].(bool) {
+			active++
+		}
+	}
+	if len(l) != 3 || active != 2 {
+		t.Errorf("TestRule_CostCalc_FormulaVersions: %d/%d", len(l), active)
+	}
+	// الكاميرات ما عدها خاصة ← العامة
+	e.Expect(O, 400, "POST", "/api/v1/costcalc/formulas/"+g+"/off", map[string]any{"reason": ""}, "TestRule_CostCalc_FormulaOffReason")
+	e.Must(O, 200, "POST", "/api/v1/costcalc/formulas/"+g+"/off", map[string]any{"reason": "تجربة"})
+	e.Expect(O, 404, "POST", "/api/v1/costcalc/formulas/"+g+"/off", map[string]any{"reason": "تجربة"}, "TestRule_CostCalc_FormulaOffOnce")
+	r = e.Must(O, 200, "POST", "/api/v1/costcalc/price", map[string]any{"cost": 19000})
+	if r["customer"] != nil {
+		t.Errorf("off formula still applied: %v", r)
+	}
+	if _, err := e.DB.Exec(`UPDATE cost_pricing_formulas SET expr = 'cost' WHERE id = $1`, g); err == nil {
+		t.Error("TestRule_CostCalc_FormulaFixed")
+	}
+	if _, err := e.DB.Exec(`DELETE FROM cost_pricing_formulas WHERE id = $1`, g); err == nil {
+		t.Error("TestRule_CostCalc_FormulaNoDelete")
+	}
+}

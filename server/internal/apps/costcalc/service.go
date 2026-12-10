@@ -54,10 +54,26 @@ func (s *Service) Network(ctx context.Context, lines []NetLine, discount int64) 
 	for _, it := range items {
 		m[it.ID] = it
 	}
-	return network(m, lines, discount)
+	res, err := network(m, lines, discount)
+	if err != nil {
+		return res, err
+	}
+	var count float64
+	for _, l := range lines {
+		count += l.Quantity
+	}
+	res.Customer, err = s.priceFor(ctx, "network", res.Final, count)
+	return res, err
 }
 
-func (s *Service) Camera(in CamIn) (CamResult, error) { return camera(in) }
+func (s *Service) Camera(ctx context.Context, in CamIn) (CamResult, error) {
+	res, err := camera(in)
+	if err != nil {
+		return res, err
+	}
+	res.Customer, err = s.priceFor(ctx, "camera", res.Final, float64(res.CameraCount))
+	return res, err
+}
 
 func check(in *ItemIn) error {
 	in.Label, in.Unit, in.Note, in.Mode = strings.TrimSpace(in.Label), strings.TrimSpace(in.Unit), strings.TrimSpace(in.Note), strings.TrimSpace(in.Mode)

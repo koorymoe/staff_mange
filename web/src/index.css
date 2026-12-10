@@ -1105,3 +1105,26 @@ td.strike b { text-decoration: line-through; opacity: .6; }
 .bk-warn { grid-column: 1 / -1; margin: 0; color: var(--warning, #b54708); font-size: .9rem; }
 .bk-h { margin: 1.2rem 0 .5rem; }
 .bk-note { max-width: 360px; font-size: .85rem; color: var(--muted); }
+
+/* معادلات التسعير (12-10) */
+.pf-cust { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; padding: .8rem 1rem; border-radius: 12px; background: #ecfdf3; border: 1px solid #abefc6; color: #067647; }
+.pf-cust strong { font-size: 20px; }
+.pf-cust small { flex-basis: 100%; color: var(--text-2); }
+.pf-cust.bad { background: #fef3f2; border-color: #fecdca; color: #b42318; }
+.pf-active { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: .7rem; }
+.pf-f { display: grid; gap: .35rem; padding: .8rem; border: 1px solid var(--border); border-radius: 12px; }
+.pf-f-h { display: flex; justify-content: space-between; gap: .5rem; align-items: center; }
+.pf-f code, .pf-tiers + * code, .pf-preview code { font-size: 12px; word-break: break-all; }
+.pf-f code { background: var(--surface-2, #f1f5f9); padding: .4rem .5rem; border-radius: 8px; text-align: left; }
+.pf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem; }
+.pf-mode { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pf-tiers .input { min-width: 110px; }
+.pf-tiers .row { flex-wrap: nowrap; }
+.pf-expr { font-family: ui-monospace, monospace; font-size: 14px; text-align: left; }
+.pf-help { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.pf-help b { margin-inline-start: .5rem; font-size: 13px; }
+.pf-tok { padding: .2rem .55rem; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.pf-tok:hover { border-color: var(--primary, #1d4ed8); }
+.pf-preview { display: grid; gap: .5rem; padding: .8rem; border-radius: 12px; background: var(--surface-2, #f1f5f9); }
+.pf-preview .input { max-width: 140px; } .pf-preview .pf-n { max-width: 70px; }
+.pf-hi td { background: #fffaeb; font-weight: 700; }

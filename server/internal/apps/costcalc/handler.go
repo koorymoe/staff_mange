@@ -45,7 +45,7 @@ func Mount(rt *core.Router, s *Service) {
 	rt.Handle("POST /api/v1/costcalc/camera/calc", ActUse, func(w http.ResponseWriter, r *http.Request) {
 		var in CamIn
 		if decode(w, r, &in) {
-			res, err := s.Camera(in)
+			res, err := s.Camera(r.Context(), in)
 			reply(w, err, 200, res)
 		}
 	})
@@ -74,6 +74,48 @@ func Mount(rt *core.Router, s *Service) {
 		}
 		if decode(w, r, &in) {
 			reply(w, s.SetActive(r.Context(), actor(r), r.PathValue("id"), in.Active, in.Reason), 200, ok)
+		}
+	})
+
+	// معادلات التسعير
+	rt.Handle("POST /api/v1/costcalc/price", ActUse, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Cost  int64   `json:"cost"`
+			Count float64 `json:"count"`
+		}
+		if decode(w, r, &in) {
+			cp, err := s.Price(r.Context(), in.Cost, in.Count)
+			reply(w, err, 200, map[string]any{"customer": cp})
+		}
+	})
+	rt.Handle("GET /api/v1/costcalc/formulas", ActFormulas, func(w http.ResponseWriter, r *http.Request) {
+		l, err := s.Formulas(r.Context())
+		reply(w, err, 200, map[string]any{"list": l, "targets": FormulaTargets, "vars": FormulaVars, "funcs": FormulaFuncs})
+	})
+	rt.Handle("POST /api/v1/costcalc/formulas", ActFormulas, func(w http.ResponseWriter, r *http.Request) {
+		var in FormulaIn
+		if decode(w, r, &in) {
+			id, err := s.SaveFormula(r.Context(), actor(r), in)
+			reply(w, err, 201, map[string]string{"id": id})
+		}
+	})
+	rt.Handle("POST /api/v1/costcalc/formulas/try", ActFormulas, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Expr  string  `json:"expr"`
+			Costs []int64 `json:"costs"`
+			Count float64 `json:"count"`
+		}
+		if decode(w, r, &in) {
+			rows, err := Try(in.Expr, in.Costs, in.Count)
+			reply(w, err, 200, map[string]any{"rows": rows})
+		}
+	})
+	rt.Handle("POST /api/v1/costcalc/formulas/{id}/off", ActFormulas, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Reason string `json:"reason"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.FormulaOff(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
 		}
 	})
 }

@@ -33,3 +33,37 @@ BEGIN RAISE EXCEPTION 'costcalc: ماكو حذف — الفقرة توقف بس�
 CREATE TRIGGER cost_network_items_no_delete BEFORE DELETE ON cost_network_items FOR EACH ROW EXECUTE FUNCTION costcalc_no_delete();
 `})
 }
+
+func init() {
+	db.Register(db.Migration{Version: 107, App: "costcalc", Name: "pricing_formulas", SQL: `
+-- معادلات التسعير (طلب المالك 12-10): تحوّل كلفة الشغل لسعر الزبون، بأسلوب الإكسل (IF وغيرها).
+-- التعديل = نسخة جديدة والقديمة تنطفي بسبب، حتى يبقى تاريخ كل معادلة. معادلة فعّالة وحدة لكل حاسبة.
+CREATE TABLE cost_pricing_formulas (
+	id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	target         text NOT NULL CHECK (target IN ('general','network','camera')),
+	name           text NOT NULL CHECK (length(btrim(name)) BETWEEN 2 AND 120),
+	expr           text NOT NULL CHECK (length(btrim(expr)) BETWEEN 1 AND 2000),
+	note           text CHECK (note IS NULL OR length(note) <= 500),
+	created_by     uuid NOT NULL REFERENCES accounts(id),
+	created_at     timestamptz NOT NULL DEFAULT now(),
+	active         boolean NOT NULL DEFAULT true,
+	deactivated_at timestamptz,
+	deactivated_by uuid REFERENCES accounts(id),
+	reason         text,
+	CHECK (active OR (deactivated_at IS NOT NULL AND deactivated_by IS NOT NULL AND length(btrim(reason)) >= 3))
+);
+CREATE UNIQUE INDEX cost_pricing_formulas_one ON cost_pricing_formulas (target) WHERE active;
+CREATE INDEX cost_pricing_formulas_hist ON cost_pricing_formulas (target, created_at DESC);
+CREATE TRIGGER cost_pricing_formulas_no_delete BEFORE DELETE ON cost_pricing_formulas FOR EACH ROW EXECUTE FUNCTION costcalc_no_delete();
+-- النسخة ما تتعدل: بس تنطفي (مرة وحدة)
+CREATE FUNCTION cost_pricing_formulas_fixed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+	IF NEW.target <> OLD.target OR NEW.name <> OLD.name OR NEW.expr <> OLD.expr OR NEW.note IS DISTINCT FROM OLD.note
+		OR NEW.created_by <> OLD.created_by OR NEW.created_at <> OLD.created_at OR NOT OLD.active OR NEW.active THEN
+		RAISE EXCEPTION 'costcalc: المعادلة ما تتعدل — اكتب نسخة جديدة';
+	END IF;
+	RETURN NEW;
+END $$;
+CREATE TRIGGER cost_pricing_formulas_fixed BEFORE UPDATE ON cost_pricing_formulas FOR EACH ROW EXECUTE FUNCTION cost_pricing_formulas_fixed();
+`})
+}

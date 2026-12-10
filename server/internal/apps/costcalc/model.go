@@ -57,6 +57,7 @@ type NetResult struct {
 	Subtotal int64           `json:"subtotal"`
 	Discount int64           `json:"discount"`
 	Final    int64           `json:"final"`
+	Customer *CustomerPrice  `json:"customer"` // سعر الزبون حسب معادلة التسعير (nil = ماكو معادلة)
 }
 
 type CamRow struct {
@@ -102,4 +103,5 @@ type CamResult struct {
 	Discount    int64          `json:"discount"`
 	Final       int64          `json:"final"`
 	Note        string         `json:"note"`
+	Customer    *CustomerPrice `json:"customer"`
 }

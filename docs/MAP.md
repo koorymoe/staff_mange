@@ -22,7 +22,7 @@
 | [backups](#backups) | حالة النسخ الاحتياطية للمالك وحده (نقل OwnerBackups القديم 12-10) | `server/internal/apps/backups/` | 1 | 1 | 1 |
 | [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 11 | 9 | 4 |
 | [contracts](#contracts) | عقود الصيانة الدورية | `server/internal/apps/contracts/` | 2 | 2 | 1 |
-| [costcalc](#costcalc) | حاسبات الكلفة: كلفة الشبكات وكلفة الكاميرات (نقل «حساب الكلفة» القديم 12-10) | `server/internal/apps/costcalc/` | 1 | 2 | 1 |
+| [costcalc](#costcalc) | حاسبات الكلفة: كلفة الشبكات وكلفة الكاميرات (نقل «حساب الكلفة» القديم 12-10) | `server/internal/apps/costcalc/` | 2 | 3 | 1 |
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
 | [design](#design) | صيت التصاميم: تصاميم المشروع بالتخصصات، مصمم وموعد لكل تخصص، يرفع ويرسل، ورئيس التصميم يعتمد أو يرجّع | `server/internal/apps/design/` | 3 | 3 | 3 |
 | [desk](#desk) | «مكتب المدير»: لوحة المتابعة بالأرقام بالرئيسية (نقل من AdminHome القديم 12-09) | `server/internal/apps/desk/` | 0 | 1 | 0 |
@@ -211,12 +211,13 @@
 
 ## costcalc
 - **المجلد:** `server/internal/apps/costcalc/` — القواعد بـ`README.md`
-- **الجداول:** `cost_network_items`
+- **الجداول:** `cost_network_items` · `cost_pricing_formulas`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
+| `costcalc.formulas` | يكتب معادلات التسعير (الكلفة ← سعر الزبون) بأسلوب الإكسل ويجرّبها ويطفيها | منحة الشركة كلها | `GET /api/v1/costcalc/formulas`<br>`POST /api/v1/costcalc/formulas`<br>`POST /api/v1/costcalc/formulas/try`<br>`POST /api/v1/costcalc/formulas/{id}/off` |
 | `costcalc.prices` | يدير أسعار حاسبة الشبكات: يضيف فقرة ويعدّلها ويوقفها بسبب | منحة الشركة كلها | `GET /api/v1/costcalc/network/prices`<br>`POST /api/v1/costcalc/network/prices`<br>`POST /api/v1/costcalc/network/prices/{id}/active`<br>`PUT /api/v1/costcalc/network/prices/{id}` |
-| `costcalc.use` | يستعمل حاسبات الكلفة (الشبكات والكاميرات) — رقم تقريبي، ما ينحفظ | بالصلاحية (بلا وحدة) | `GET /api/v1/costcalc/camera/options`<br>`GET /api/v1/costcalc/network/items`<br>`POST /api/v1/costcalc/camera/calc`<br>`POST /api/v1/costcalc/network/calc` |
+| `costcalc.use` | يستعمل حاسبات الكلفة (الشبكات والكاميرات) — رقم تقريبي، ما ينحفظ | بالصلاحية (بلا وحدة) | `GET /api/v1/costcalc/camera/options`<br>`GET /api/v1/costcalc/network/items`<br>`POST /api/v1/costcalc/camera/calc`<br>`POST /api/v1/costcalc/network/calc`<br>`POST /api/v1/costcalc/price` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|

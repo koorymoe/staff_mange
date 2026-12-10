@@ -1,17 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, errMsg, post, put } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { useSession } from '../lib/session'
 import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs } from '../ui/kit'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
+import { CustomerBox, Formulas, type CustomerPrice } from './PricingFormulas'
 
 // «حساب الكلفة» القديم (CostCalcPage، نقل 12-10): تبويب كلفة الشبكات وكلفة الكاميرات. الحساب بالسيرفر وما ينحفظ.
 type Bracket = { upTo: number; unitPrice: number }
 type Item = { id: string; label: string; unit: string; mode: 'flat' | 'tiered' | 'bracket'; basePrice: number; includedQty: number; extraPerUnit: number; brackets: Bracket[]; note: string | null; sortOrder: number; active: boolean; reason: string | null }
-type NetRes = { lines: { itemId: string; label: string; unit: string; quantity: number; unitPrice: number; basePart: number; extraQty: number; extraPart: number; total: number }[]; subtotal: number; discount: number; final: number }
+type NetRes = { lines: { itemId: string; label: string; unit: string; quantity: number; unitPrice: number; basePart: number; extraQty: number; extraPart: number; total: number }[]; subtotal: number; discount: number; final: number; customer: CustomerPrice | null }
 type CamRow = { normalCableMeters: string; vipCableMeters: string; heightAbove3m: boolean }
-type CamRes = { rows: { index: number; base: number; placeMult: number; systemMult: number; heightMult: number; total: number }[]; cameraCount: number; cameras: number; extras: number; discount: number; final: number; note: string }
+type CamRes = { rows: { index: number; base: number; placeMult: number; systemMult: number; heightMult: number; total: number }[]; cameraCount: number; cameras: number; extras: number; discount: number; final: number; note: string; customer: CustomerPrice | null }
 
 const num = (v: number) => v.toLocaleString('en-US')
 const describe = (it: Item) => it.mode === 'tiered' ? `لحد ${num(it.includedQty)} ${it.unit} ← ${num(it.basePrice)}، وكل ${it.unit} زايد ${num(it.extraPerUnit)}`
@@ -20,17 +21,19 @@ const describe = (it: Item) => it.mode === 'tiered' ? `لحد ${num(it.includedQ
 
 export default function CostCalc() {
   const can = useSession().can
-  const [tab, setTab] = useState<'cost' | 'network' | 'camera' | 'prices'>('cost')
+  const [tab, setTab] = useState<'cost' | 'network' | 'camera' | 'prices' | 'formulas'>('cost')
   return (
     <>
       <PageHead variant="banner" icon={false} title="🧮 حساب الكلفة" sub="اختار شنو تريد تحسب. الحساب بالسيرفر — نفس الرقم لكل واحد يفتح الاستمارة، وما ينحفظ شي." />
       <Tabs label="الحاسبات" value={tab} onChange={setTab} items={[
         { key: 'cost', label: '🧮 حساب الكلفة' }, { key: 'network', label: '🌐 كلفة الشبكات' }, { key: 'camera', label: '📷 كلفة الكاميرات' },
-        ...(can('costcalc.prices') ? [{ key: 'prices' as const, label: '⚙️ أسعار الشبكات' }] : [])]} />
+        ...(can('costcalc.prices') ? [{ key: 'prices' as const, label: '⚙️ أسعار الشبكات' }] : []),
+        ...(can('costcalc.formulas') ? [{ key: 'formulas' as const, label: '🧾 معادلات التسعير' }] : [])]} />
       {tab === 'cost' && <General />}
       {tab === 'network' && <Network />}
       {tab === 'camera' && <Camera />}
       {tab === 'prices' && <Prices />}
+      {tab === 'formulas' && <Formulas />}
     </>
   )
 }
@@ -71,6 +74,7 @@ function Network() {
             <td className="hint">{l.extraPart > 0 ? `${num(l.basePart)} مقطوعة + ${num(l.extraQty)} × ${num(l.extraPart / l.extraQty)}` : l.unitPrice > 0 ? `${num(l.quantity)} × ${num(l.unitPrice)}` : 'مقطوعة'}</td><td><b>{num(l.total)}</b></td></tr>)}</tbody>
         </table></div>
         <Totals sub={res.subtotal} discount={res.discount} final={res.final} />
+        <CustomerBox c={res.customer} />
       </div>}
     </div>
   )
@@ -143,6 +147,7 @@ function Camera() {
         </table></div>
         <div className="cc-total"><span>الكاميرات: <b>{num(res.cameras)}</b></span><span>الإضافي: <b>{num(res.extras)}</b></span>
           {res.discount > 0 && <span className="danger-text">الخصم: {num(res.discount)}</span>}<strong>المبلغ النهائي: {num(res.final)} د.ع</strong></div>
+        <CustomerBox c={res.customer} />
       </div>}
     </div>
   )
@@ -256,6 +261,8 @@ function General() {
   }
   const sub = res?.reduce((a, q) => a + q.total, 0) ?? 0
   const disc = Math.min(Math.max(Number(discount) || 0, 0), sub)
+  const final = sub - disc
+  const count = res?.reduce((a, q) => a + q.lines.reduce((b, l) => b + l.qty, 0), 0) ?? 0
   const any = picked.some((sid) => (svcs.find((x) => x.id === sid)?.items ?? []).some((i) => Number(qty[key(sid, i.code)]) > 0))
   return (
     <div className="stack">
@@ -296,9 +303,21 @@ function General() {
           <thead><tr><th>الخدمة</th><th>البند</th><th>الكمية</th><th>المبلغ</th></tr></thead>
           <tbody>{res.flatMap((q) => q.lines.map((l) => <tr key={q.serviceId + l.item}><td>{svcs.find((x) => x.id === q.serviceId)?.nameAr}</td><td>{l.name}</td><td>{num(l.qty)}</td><td><b>{num(l.total)}</b></td></tr>))}</tbody>
         </table></div>
-        <Totals sub={sub} discount={disc} final={sub - disc} />
+        <Totals sub={sub} discount={disc} final={final} />
+        <GeneralCustomer cost={final} count={count} />
         <p className="hint">رقم تقريبي بأسعار اليوم — ما ينحفظ. الحجز أو عرض السعر هو اللي يثبّت السعر.</p>
       </div>}
     </div>
   )
+}
+
+// سعر الزبون لحساب الكلفة العام: المعادلة العامة على المبلغ النهائي (يتحدّث ويا الخصم)
+function GeneralCustomer({ cost, count }: { cost: number; count: number }) {
+  const [c, setC] = useState<CustomerPrice | null>(null)
+  useEffect(() => {
+    let live = true
+    post<{ customer: CustomerPrice | null }>('/costcalc/price', { cost, count }).then((r) => { if (live) setC(r.customer) }).catch(() => { if (live) setC(null) })
+    return () => { live = false }
+  }, [cost, count])
+  return <CustomerBox c={c} />
 }
