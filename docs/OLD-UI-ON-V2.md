@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **69**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **827**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **81**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **815**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -23,7 +23,7 @@
 | `bookings` | bookings | 10 | 63 | 0 | 0 |
 | `ai` | الذكاء (ماتركس والوكلاء القدماء) | 0 | 0 | 59 | 0 |
 | `inventory` | tools/stock | 5 | 35 | 0 | 0 |
-| `vehicles` | fleet | 1 | 33 | 0 | 0 |
+| `vehicles` | fleet | 3 | 31 | 0 | 0 |
 | `employees` | accounts/employment | 3 | 27 | 0 | 0 |
 | `projects` | projects | 0 | 28 | 0 | 0 |
 | `training-center` | training | 0 | 26 | 0 | 0 |
@@ -78,7 +78,7 @@
 | `monitor-reviews` | evaluation | 0 | 5 | 0 | 0 |
 | `justifications` | evaluation | 0 | 5 | 0 | 0 |
 | `project-payments` | projects | 0 | 5 | 0 | 0 |
-| `vehicle-missions` | fleet | 0 | 5 | 0 | 0 |
+| `vehicle-missions` | fleet | 3 | 2 | 0 | 0 |
 | `work-reports` | bookings | 0 | 5 | 0 | 0 |
 | `manager-requests` | requests | 0 | 5 | 0 | 0 |
 | `employee-stats` | evaluation | 0 | 5 | 0 | 0 |
@@ -97,7 +97,7 @@
 | `design-assets` | design | 0 | 4 | 0 | 0 |
 | `supplier-relations` | purchasing | 0 | 4 | 0 | 0 |
 | `vehicle-incidents` | fleet | 0 | 4 | 0 | 0 |
-| `vehicle-bookings` | fleet | 0 | 4 | 0 | 0 |
+| `vehicle-bookings` | fleet | 4 | 0 | 0 | 0 |
 | `matrix-courier` | ماتركس | 0 | 0 | 4 | 0 |
 | `design-sections` | design | 0 | 4 | 0 | 0 |
 | `tool-custody` | tools | 4 | 0 | 0 | 0 |
@@ -108,7 +108,7 @@
 | `paperwork` | bookings | 0 | 3 | 0 | 0 |
 | `location-pings` | fleet | 0 | 3 | 0 | 0 |
 | `expenses` | finance | 0 | 3 | 0 | 0 |
-| `car-wash` | fleet | 0 | 3 | 0 | 0 |
+| `car-wash` | fleet | 3 | 0 | 0 | 0 |
 | `staff-requests` | requests | 0 | 3 | 0 | 0 |
 | `performance-reviews` | evaluation | 0 | 3 | 0 | 0 |
 | `project-work-types` | projects | 0 | 3 | 0 | 0 |
@@ -449,9 +449,9 @@
 
 <details><summary><code>car-wash</code> (3)</summary>
 
-- 🔧 `GET /car-wash`
-- 🔧 `DELETE /car-wash/{}`
-- 🔧 `POST /car-wash/{}`
+- ✅ `GET /car-wash`
+- ✅ `DELETE /car-wash/{}`
+- ✅ `POST /car-wash/{}`
 
 </details>
 
@@ -1992,10 +1992,10 @@
 
 <details><summary><code>vehicle-bookings</code> (4)</summary>
 
-- 🔧 `GET /vehicle-bookings`
-- 🔧 `POST /vehicle-bookings`
-- 🔧 `PUT /vehicle-bookings/{}/cancel`
-- 🔧 `PUT /vehicle-bookings/{}/decide`
+- ✅ `GET /vehicle-bookings`
+- ✅ `POST /vehicle-bookings`
+- ✅ `PUT /vehicle-bookings/{}/cancel`
+- ✅ `PUT /vehicle-bookings/{}/decide`
 
 </details>
 
@@ -2017,9 +2017,9 @@
 
 <details><summary><code>vehicle-missions</code> (5)</summary>
 
-- 🔧 `GET /vehicle-missions`
-- 🔧 `POST /vehicle-missions`
-- 🔧 `PUT /vehicle-missions/{}/end`
+- ✅ `GET /vehicle-missions`
+- ✅ `POST /vehicle-missions`
+- ✅ `PUT /vehicle-missions/{}/end`
 - 🔧 `POST /vehicle-missions/{}/rating`
 - 🔧 `POST /vehicle-missions/{}/tool-check`
 
@@ -2033,9 +2033,9 @@
 
 <details><summary><code>vehicles</code> (34)</summary>
 
-- 🔧 `GET /vehicles`
+- ✅ `GET /vehicles`
 - 🔧 `POST /vehicles`
-- 🔧 `GET /vehicles/alerts`
+- ✅ `GET /vehicles/alerts`
 - 🔧 `GET /vehicles/dashboard`
 - 🔧 `GET /vehicles/fuel-stats/by-employee{}`
 - ✅ `GET /vehicles/options`

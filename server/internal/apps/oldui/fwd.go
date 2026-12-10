@@ -3,6 +3,7 @@ package oldui
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -81,3 +82,26 @@ func (s *Service) handle(pattern string, act core.Action, h http.HandlerFunc) {
 }
 
 func jsonUnmarshal(b []byte, v any) error { return json.Unmarshal(b, v) }
+
+// getList مثل get بس يقبل الشكلين من v2: مصفوفة خام أو {"list": [...]}.
+func (s *Service) getList(w http.ResponseWriter, r *http.Request, path string, dst any) bool {
+	var raw json.RawMessage
+	if !s.get(w, r, "GET", path, nil, &raw) {
+		return false
+	}
+	if len(raw) > 0 && raw[0] == '{' {
+		var wrap struct {
+			List json.RawMessage `json:"list"`
+		}
+		if err := json.Unmarshal(raw, &wrap); err != nil || wrap.List == nil {
+			httpx.Fail(w, fmt.Errorf("oldui: رد %s مو قائمة", path))
+			return false
+		}
+		raw = wrap.List
+	}
+	if err := json.Unmarshal(raw, dst); err != nil {
+		httpx.Fail(w, err)
+		return false
+	}
+	return true
+}

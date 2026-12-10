@@ -43,7 +43,7 @@ func mountCoordExtra(s *Service) {
 			Plate  string `json:"plate"`
 			Active bool   `json:"active"`
 		}
-		if !s.get(w, r, "GET", "/api/v1/fleet/available", nil, &vs) {
+		if !s.getList(w, r, "/api/v1/fleet/available", &vs) {
 			return
 		}
 		out := []map[string]any{}
