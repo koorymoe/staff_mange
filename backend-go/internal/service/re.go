@@ -195,6 +195,7 @@ type ReDetail struct {
 	Events    []PmEvent   `json:"events"`
 	Statement ReStatement `json:"statement"`
 	Today     string      `json:"today"`
+	Tickets   []ReTicket  `json:"tickets"` // طلبات الصيانة (re_ticket.go)
 }
 
 // ═══ القراءة ═══
@@ -343,6 +344,16 @@ func (s *ReService) Overview() (*ReOverview, error) {
 		if v := p.Units - p.Occupied; v > 0 {
 			out.Alerts = append(out.Alerts, ReAlert{p.ID, p.Name, "info", fmt.Sprintf("%d وحدة فارغة", v)})
 		}
+		var urgent, open int
+		if err := s.db.QueryRow(`SELECT COUNT(*) FILTER (WHERE priority = 'urgent'), COUNT(*) FROM "ReTicket" WHERE "propertyId" = $1 AND status IN ('open', 'in_progress')`, p.ID).Scan(&urgent, &open); err != nil {
+			return nil, err
+		}
+		t["ticketsOpen"] += float64(open)
+		if urgent > 0 {
+			out.Alerts = append(out.Alerts, ReAlert{p.ID, p.Name, "danger", fmt.Sprintf("%d طلب صيانة مستعجل مفتوح", urgent)})
+		} else if open > 0 {
+			out.Alerts = append(out.Alerts, ReAlert{p.ID, p.Name, "warn", fmt.Sprintf("%d طلب صيانة مفتوح", open)})
+		}
 	}
 	if t["units"] > 0 {
 		t["occupancyPct"] = float64(int64(t["occupied"]/t["units"]*1000)) / 10
@@ -425,6 +436,9 @@ func (s *ReService) Get(id string) (*ReDetail, error) {
 		return nil, err
 	}
 	d.Statement = *st
+	if d.Tickets, err = s.tickets(id); err != nil {
+		return nil, err
+	}
 	return d, nil
 }
 

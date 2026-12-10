@@ -2,6 +2,7 @@ package service
 
 import (
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -29,6 +30,7 @@ func TestReLive(t *testing.T) {
 	// تنظيف بـdefer مو t.Cleanup: Cleanup يشتغل بعد defer db.Close() فكان يفشل بصمت ويخلي بقايا
 	defer func() {
 		q := `(SELECT id FROM "ReProperty" WHERE "createdById" = $1)`
+		db.Exec(`DELETE FROM "ReTicket" WHERE "propertyId" IN `+q, a)  //nolint:errcheck
 		db.Exec(`DELETE FROM "RePayment" WHERE "createdById" = $1`, a) //nolint:errcheck
 		db.Exec(`DELETE FROM "ReCharge" WHERE "createdById" = $1`, a)  //nolint:errcheck
 		db.Exec(`DELETE FROM "ReLease" WHERE "createdById" = $1`, a)   //nolint:errcheck
@@ -149,6 +151,57 @@ func TestReLive(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("overview %+v", ov.Properties)
+	}
+	// ═ طلبات الصيانة ═
+	sp := func(v string) *string { return &v }
+	if _, err := s.AddTicket(a, pid, ReTicketInput{Title: "x"}); err == nil {
+		t.Fatal("تذكرة بلا وصف مرت")
+	}
+	tk, err := s.AddTicket(a, pid, ReTicketInput{UnitID: &u1, Title: "تسريب ماء بالمطبخ", Priority: "urgent", ReportedBy: sp("المستأجر")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ov, _ = s.Overview()
+	urgent := false
+	for _, al := range ov.Alerts {
+		urgent = urgent || (al.PropertyID == pid && al.Level == "danger" && strings.Contains(al.Text, "صيانة"))
+	}
+	if !urgent {
+		t.Fatalf("إنذار الصيانة المستعجلة ما طلع %+v", ov.Alerts)
+	}
+	if err := s.CloseTicket(a, tk, ReTicketClose{Note: "تبديل الحنفية", Cost: 75_000}); err == nil {
+		t.Fatal("كلفة بلا جهة مرت")
+	}
+	if err := s.StartTicket(a, tk, sp("فني تجربة")); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CloseTicket(a, tk, ReTicketClose{Note: "تبديل الحنفية", Cost: 75_000, ChargeTo: sp("tenant")}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CancelTicket(a, tk, "تجربة"); err == nil {
+		t.Fatal("إلغاء تذكرة مسكّرة مر")
+	}
+	tk2, _ := s.AddTicket(a, pid, ReTicketInput{Title: "صبغ الدرج"})
+	if err := s.CloseTicket(a, tk2, ReTicketClose{Note: "انصبغ", Cost: 200_000, ChargeTo: sp("tenant")}); err == nil {
+		t.Fatal("كلفة على مستأجر بلا عقد مرت")
+	}
+	if err := s.CloseTicket(a, tk2, ReTicketClose{Note: "انصبغ", Cost: 200_000, ChargeTo: sp("owner"), Vendor: sp("صباغ تجربة")}); err != nil {
+		t.Fatal(err)
+	}
+	d, _ = s.Get(pid)
+	svc, exp := 0.0, 0.0
+	for _, c := range d.Charges {
+		if c.Kind == "service" && c.VoidedAt == nil && strings.Contains(*c.Note, "TKT-001") {
+			svc += c.Amount
+		}
+	}
+	for _, e := range d.Expenses {
+		if e.VoidedAt == nil && strings.Contains(e.Description, "TKT-002") {
+			exp += e.Amount
+		}
+	}
+	if svc != 75_000 || exp != 200_000 || len(d.Tickets) != 2 || d.Tickets[0].Status != "done" {
+		t.Fatalf("الصيانة: مطالبة %v مصروف %v تذاكر %+v", svc, exp, d.Tickets)
 	}
 	if err := s.ArchiveProperty(a, pid, "تجربة"); err == nil {
 		t.Fatal("أرشفة عقار بيه عقد شغّال مرت")

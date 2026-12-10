@@ -15,7 +15,7 @@ export type Expense = { id: string; unitId: string | null; unitCode: string | nu
 export type Payout = { id: string; amount: number; paidOn: string; method: string; note: string | null; createdByName: string; voidedAt: string | null; voidReason: string | null }
 export type Statement = { from: string; to: string; collected: number; feePct: number; fee: number; ownerExpenses: number; net: number; paidOut: number; balance: number; payments: Payment[]; expenses: Expense[]; payouts: Payout[] }
 export type Event = { actorName: string; action: string; detail: string; createdAt: string }
-export type Detail = { property: Property; units: Unit[]; leases: Lease[]; charges: Charge[]; expenses: Expense[]; payouts: Payout[]; events: Event[]; statement: Statement; today: string }
+export type Detail = { property: Property; units: Unit[]; leases: Lease[]; charges: Charge[]; expenses: Expense[]; payouts: Payout[]; events: Event[]; statement: Statement; today: string; tickets: Ticket[] }
 export type Overview = { properties: Property[]; totals: Record<string, number>; alerts: { propertyId: string; property: string; level: 'danger' | 'warn' | 'info'; text: string }[]; dueSoon: Charge[]; today: string }
 
 export const PROP_KIND: Record<string, string> = { residential: 'سكني', commercial: 'تجاري', mixed: 'مختلط', land: 'أرض', other: 'آخر' }
@@ -24,7 +24,16 @@ export const CYCLE: Record<number, string> = { 1: 'شهري', 3: 'كل 3 أشه�
 export const CHARGE_KIND: Record<string, string> = { rent: 'إيجار', deposit: 'تأمين', service: 'خدمات', other: 'أخرى' }
 export const METHOD: Record<string, string> = { cash: 'نقد', transfer: 'تحويل', cheque: 'صك' }
 export const EXP_CAT: Record<string, string> = { maintenance: 'صيانة', utility: 'خدمات (ماء/كهرباء)', tax: 'ضريبة ورسوم', insurance: 'تأمين', cleaning: 'تنظيف', commission: 'عمولة', other: 'أخرى' }
+export type Ticket = {
+  id: string; code: string; unitId: string | null; unitCode: string | null; leaseId: string | null; tenantName: string | null; title: string; description: string | null
+  reportedBy: string | null; priority: 'low' | 'normal' | 'urgent'; status: 'open' | 'in_progress' | 'done' | 'cancelled'; assignee: string | null
+  chargeTo: 'owner' | 'company' | 'tenant' | null; cost: number | null; closeNote: string | null; closedAt: string | null; closedByName: string | null; createdByName: string; createdAt: string; ageDays: number
+}
+export const PRIORITY: Record<string, string> = { low: 'منخفضة', normal: 'عادية', urgent: 'مستعجلة' }
+export const TICKET_ST: Record<string, string> = { open: 'مفتوحة', in_progress: 'قيد المعالجة', done: 'منجزة', cancelled: 'ملغية' }
+export const CHARGE_TO: Record<string, string> = { owner: 'على المالك', company: 'على الشركة', tenant: 'على المستأجر' }
 export const EVENT: Record<string, string> = {
+  'ticket.add': 'فتح طلب صيانة', 'ticket.start': 'بدأ معالجة طلب صيانة', 'ticket.close': 'سكّر طلب صيانة', 'ticket.cancel': 'ألغى طلب صيانة',
   'property.create': 'أضاف العقار', 'property.update': 'عدّل العقار', 'property.archive': 'أرشف العقار',
   'unit.add': 'أضاف وحدة', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة',
   'lease.add': 'سوّى عقد إيجار', 'lease.end': 'أنهى عقد إيجار', 'charge.add': 'أضاف مطالبة', 'charge.void': 'ألغى مطالبة',

@@ -520,3 +520,15 @@
 @media (prefers-reduced-motion: reduce) {
   .cmd-beam { transition: none; }
 }
+
+/* مربعات الاختيار والراديو والشريط: بدون هذا المتصفح يرسمها أزرق افتراضي،
+   وصاحب العمل يريد النظام الأحمر بألوانه بس (أسود، قرمزي، سماوي). */
+.cmd-root input[type=checkbox],
+.cmd-root input[type=radio],
+.cmd-root input[type=range],
+.cmd-root progress {
+  accent-color: var(--cmd-crimson);
+  color-scheme: dark;
+}
+.cmd-root select { color-scheme: dark; }
+.cmd-root :focus-visible { outline-color: var(--cmd-cyan); }

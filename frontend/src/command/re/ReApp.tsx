@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Badge, Bar, Empty, ErrorBox, Field, Kpi, Loading, Modal, PageHead, Tabs } from '../kit'
 import { api, askText, errMsg, fmtDate, fmtDateTime, money, post, put, short, toast, today, useLoad } from '../kitlib'
-import { CHARGE_KIND, CYCLE, EVENT, EXP_CAT, METHOD, PROP_KIND, UNIT_KIND, type Charge, type Detail, type Lease, type Overview, type Property, type Statement, type Unit } from './types'
+import { CHARGE_KIND, CHARGE_TO, CYCLE, EVENT, EXP_CAT, METHOD, PRIORITY, PROP_KIND, TICKET_ST, UNIT_KIND, type Charge, type Ticket, type Detail, type Lease, type Overview, type Property, type Statement, type Unit } from './types'
 
 // ⌂ إدارة عقارات الغير داخل مركز القيادة: لوحة كل العقارات، ومساحة لكل عقار (وحدات، عقود، تحصيل، مصاريف، كشف المالك).
 // كل رقم يحسبه الخادم من الحركات نفسها — الواجهة تعرض وتسأل بس.
@@ -137,7 +137,7 @@ function PropertyForm({ prop, onClose, onSaved }: { prop?: Property; onClose: ()
   )
 }
 
-type TabKey = 'units' | 'leases' | 'charges' | 'expenses' | 'statement' | 'events'
+type TabKey = 'units' | 'leases' | 'charges' | 'expenses' | 'tickets' | 'statement' | 'events'
 
 function PropertyWorkspace({ id, onBack }: { id: string; onBack: () => void }) {
   const d = useLoad(() => api<Detail>('/re/properties/' + id), [id])
@@ -178,12 +178,14 @@ function PropertyWorkspace({ id, onBack }: { id: string; onBack: () => void }) {
       <Tabs<TabKey> value={tab} onChange={setTab} items={[
         { key: 'units', label: 'الوحدات', count: x.units.length }, { key: 'leases', label: 'عقود الإيجار', count: x.leases.filter((l) => l.status === 'active').length },
         { key: 'charges', label: 'التحصيل', count: unpaid || null }, { key: 'expenses', label: 'المصاريف', count: x.expenses.filter((e) => !e.voidedAt).length || null },
+        { key: 'tickets', label: 'الصيانة', count: x.tickets.filter((k) => k.status === 'open' || k.status === 'in_progress').length || null },
         { key: 'statement', label: 'كشف المالك' }, { key: 'events', label: 'السجل' },
       ]} />
       {tab === 'units' && <UnitsSheet x={x} reload={d.reload} />}
       {tab === 'leases' && <LeasesSheet x={x} reload={d.reload} />}
       {tab === 'charges' && <ChargesSheet x={x} reload={d.reload} />}
       {tab === 'expenses' && <ExpensesSheet x={x} reload={d.reload} />}
+      {tab === 'tickets' && <TicketsSheet x={x} reload={d.reload} />}
       {tab === 'statement' && <StatementSheet x={x} reload={d.reload} />}
       {tab === 'events' && (
         <div className="card">
@@ -549,6 +551,107 @@ function PayoutModal({ x, balance, onClose, onSaved }: { x: Detail; balance: num
         <Field label="التاريخ"><input className="input" type="date" value={f.paidOn} onChange={(e) => set('paidOn', e.target.value)} /></Field>
         <Field label="الطريقة"><select className="input" value={f.method} onChange={(e) => set('method', e.target.value)}>{Object.entries(METHOD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
         <Field label="ملاحظة"><input className="input" value={f.note} onChange={(e) => set('note', e.target.value)} /></Field>
+      </div>
+    </Modal>
+  )
+}
+
+// ═══ طلبات الصيانة: تذكرة ← معالجة ← تسكير بكلفتها على المالك/الشركة (مصروف) أو المستأجر (مطالبة على عقده) ═══
+function TicketsSheet({ x, reload }: { x: Detail; reload: () => void }) {
+  const [adding, setAdding] = useState(false)
+  const [closing, setClosing] = useState<Ticket | null>(null)
+  const [showDone, setShowDone] = useState(false)
+  const rows = x.tickets.filter((k) => showDone || k.status === 'open' || k.status === 'in_progress')
+  const start = async (k: Ticket) => {
+    const who = await askText('منو يعالج ' + k.code + '؟', k.assignee ?? '')
+    if (who === null) return
+    try { await post('/re/tickets/' + k.id + '/start', { assignee: who || null }); toast('صارت قيد المعالجة'); reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  const cancel = async (k: Ticket) => {
+    const r = await askText('إلغاء ' + k.code + ' — السبب؟')
+    if (!r) return
+    try { await post('/re/tickets/' + k.id + '/cancel', { reason: r }); toast('انلغت'); reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  return (
+    <div className="stack">
+      <div className="spread">
+        <label className="row hint" style={{ gap: 6 }}><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> أظهر المنجز والملغي</label>
+        <button className="btn primary" onClick={() => setAdding(true)}>＋ طلب صيانة</button>
+      </div>
+      {rows.length === 0 ? <Empty icon="🔧" title={showDone ? 'ماكو طلبات صيانة' : 'ماكو طلبات مفتوحة'} reason="أي عطل يبلّغ عنه المستأجر أو المالك أو موظفنا: افتح تذكرة، وعند التسكير الكلفة تنكتب وحدها على المالك أو الشركة أو المستأجر." /> : (
+        <div className="card table-wrap" style={{ padding: 0 }}>
+          <table className="table">
+            <thead><tr><th>الطلب</th><th>الوحدة</th><th>الأولوية</th><th>المعالج</th><th>العمر</th><th>الحالة</th><th /></tr></thead>
+            <tbody>{rows.map((k) => {
+              const open = k.status === 'open' || k.status === 'in_progress'
+              return (
+                <tr key={k.id} style={{ opacity: open ? 1 : 0.7 }}>
+                  <td><b>{k.code}</b> {k.title}{k.description && <div className="hint">{k.description}</div>}
+                    <div className="hint">بلّغ {k.reportedBy ?? '—'} · فتحها {k.createdByName} {fmtDateTime(k.createdAt)}</div>
+                    {!open && <div className="hint" style={{ color: '#67e8f9' }}>{k.closeNote}{k.cost ? ' · ' + money(k.cost) + ' ' + CHARGE_TO[k.chargeTo ?? ''] : ''}{k.closedByName ? ' — ' + k.closedByName : ''}</div>}</td>
+                  <td>{k.unitCode ?? 'العقار كله'}{k.tenantName && <div className="hint">{k.tenantName}</div>}</td>
+                  <td><Badge tone={k.priority === 'urgent' ? 'danger' : k.priority === 'normal' ? 'info' : ''}>{PRIORITY[k.priority]}</Badge></td>
+                  <td>{k.assignee ?? '—'}</td>
+                  <td className="num">{open ? k.ageDays + ' يوم' : '—'}</td>
+                  <td><Badge tone={k.status === 'open' ? 'warn' : k.status === 'in_progress' ? 'info' : k.status === 'done' ? 'ok' : ''}>{TICKET_ST[k.status]}</Badge></td>
+                  <td>{open && <div className="row" style={{ gap: 4 }}>
+                    <button className="btn sm primary" onClick={() => setClosing(k)}>تسكير</button>
+                    {k.status === 'open' && <button className="btn sm" onClick={() => start(k)}>بدأنا</button>}
+                    <button className="btn sm ghost" onClick={() => cancel(k)}>إلغاء</button>
+                  </div>}</td>
+                </tr>
+              )
+            })}</tbody>
+          </table>
+        </div>
+      )}
+      {adding && <TicketModal x={x} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); reload() }} />}
+      {closing && <CloseTicketModal ticket={closing} onClose={() => setClosing(null)} onSaved={() => { setClosing(null); reload() }} />}
+    </div>
+  )
+}
+
+function TicketModal({ x, onClose, onSaved }: { x: Detail; onClose: () => void; onSaved: () => void }) {
+  const [f, setF] = useState({ unitId: '', title: '', description: '', reportedBy: '', priority: 'normal', assignee: '' })
+  const set = (k: keyof typeof f, v: string) => setF((o) => ({ ...o, [k]: v }))
+  const s = useSubmit(onSaved)
+  const save = () => s.run(() => post('/re/properties/' + x.property.id + '/tickets', {
+    unitId: nul(f.unitId), title: f.title, description: nul(f.description), reportedBy: nul(f.reportedBy), priority: f.priority, assignee: nul(f.assignee),
+  }))
+  return (
+    <Modal title="طلب صيانة جديد" onClose={onClose}
+      footer={<><button className="btn primary" disabled={s.busy} onClick={save}>افتح الطلب</button><button className="btn" onClick={onClose}>إلغاء</button></>}>
+      <ErrorBox error={s.err} />
+      <div className="form">
+        <Field label="المشكلة" wide><input className="input" value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="مثلاً: تسريب ماء بالمطبخ" /></Field>
+        <Field label="التفاصيل" wide><textarea className="input" value={f.description} onChange={(e) => set('description', e.target.value)} /></Field>
+        <Field label="الوحدة"><select className="input" value={f.unitId} onChange={(e) => set('unitId', e.target.value)}><option value="">العقار كله (درج، سطح…)</option>{x.units.map((u) => <option key={u.id} value={u.id}>{u.code}</option>)}</select></Field>
+        <Field label="الأولوية"><select className="input" value={f.priority} onChange={(e) => set('priority', e.target.value)}>{Object.entries(PRIORITY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
+        <Field label="منو بلّغ"><input className="input" value={f.reportedBy} onChange={(e) => set('reportedBy', e.target.value)} placeholder="المستأجر، المالك…" /></Field>
+        <Field label="المعالج"><input className="input" value={f.assignee} onChange={(e) => set('assignee', e.target.value)} placeholder="فني أو شركة" /></Field>
+      </div>
+    </Modal>
+  )
+}
+
+function CloseTicketModal({ ticket, onClose, onSaved }: { ticket: Ticket; onClose: () => void; onSaved: () => void }) {
+  const [f, setF] = useState({ note: '', cost: '0', chargeTo: ticket.leaseId ? 'tenant' : 'owner', vendor: ticket.assignee ?? '' })
+  const set = (k: keyof typeof f, v: string) => setF((o) => ({ ...o, [k]: v }))
+  const s = useSubmit(onSaved)
+  const cost = n(f.cost)
+  const save = () => s.run(() => post('/re/tickets/' + ticket.id + '/close', { note: f.note, cost, chargeTo: cost > 0 ? f.chargeTo : null, vendor: nul(f.vendor) }), 'تسكّرت')
+  return (
+    <Modal title={'تسكير ' + ticket.code + ' — ' + ticket.title} onClose={onClose}
+      footer={<><button className="btn primary" disabled={s.busy} onClick={save}>تسكير</button><button className="btn" onClick={onClose}>إلغاء</button></>}>
+      <ErrorBox error={s.err} />
+      <div className="form">
+        <Field label="شنو انعمل" wide><textarea className="input" value={f.note} onChange={(e) => set('note', e.target.value)} /></Field>
+        <Field label="الكلفة (د.ع)" hint="صفر إذا ماكو كلفة"><input className="input num" inputMode="numeric" value={f.cost} onChange={(e) => set('cost', e.target.value)} /></Field>
+        {cost > 0 && <Field label="الكلفة على منو" hint={f.chargeTo === 'tenant' ? 'تنكتب مطالبة «خدمات» على عقد المستأجر' : 'تنكتب مصروف صيانة بالعقار'}>
+          <select className="input" value={f.chargeTo} onChange={(e) => set('chargeTo', e.target.value)}>
+            <option value="owner">على المالك</option><option value="company">على الشركة</option>{ticket.leaseId && <option value="tenant">على المستأجر ({ticket.tenantName})</option>}
+          </select></Field>}
+        {cost > 0 && f.chargeTo !== 'tenant' && <Field label="الفني/المورد"><input className="input" value={f.vendor} onChange={(e) => set('vendor', e.target.value)} /></Field>}
       </div>
     </Modal>
   )

@@ -1770,6 +1770,51 @@ func autoMigrations() []Migration {
 			ALTER TABLE "PmSaleTransfer" ADD CONSTRAINT "PmSaleTransfer_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
 		`,
 		},
+		{
+			Version: "0568_command_re_tickets",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "ReTicket" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"propertyId" text NOT NULL,
+	"unitId" text,
+	"leaseId" text,
+	"seq" integer NOT NULL,
+	"title" text NOT NULL,
+	"description" text,
+	"reportedBy" text,
+	"priority" text DEFAULT 'normal'::text NOT NULL,
+	"status" text DEFAULT 'open'::text NOT NULL,
+	"assignee" text,
+	"chargeTo" text,
+	"cost" numeric(14,0),
+	"expenseId" text,
+	"chargeId" text,
+	"closedAt" timestamp with time zone,
+	"closedById" text,
+	"closeNote" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "ReTicket_seq_uq" ON public."ReTicket" USING btree ("propertyId", seq);
+			CREATE INDEX IF NOT EXISTS "ReTicket_open_idx" ON public."ReTicket" USING btree ("propertyId", status);
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_title_check" CHECK (((char_length(title) >= 3) AND (char_length(title) <= 200)));
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_priority_check" CHECK ((priority = ANY (ARRAY['low'::text, 'normal'::text, 'urgent'::text])));
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_status_check" CHECK ((status = ANY (ARRAY['open'::text, 'in_progress'::text, 'done'::text, 'cancelled'::text])));
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_charge_to_check" CHECK ((("chargeTo" IS NULL) OR ("chargeTo" = ANY (ARRAY['owner'::text, 'company'::text, 'tenant'::text]))));
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_cost_check" CHECK (((cost IS NULL) OR (cost >= (0)::numeric)));
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_closed_check" CHECK (((status = ANY (ARRAY['open'::text, 'in_progress'::text])) OR (("closedAt" IS NOT NULL) AND ("closedById" IS NOT NULL) AND (char_length("closeNote") >= 3))));
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_tenant_check" CHECK ((("chargeTo" IS DISTINCT FROM 'tenant'::text) OR ("leaseId" IS NOT NULL)));
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_propertyId_fkey" FOREIGN KEY ("propertyId") REFERENCES "ReProperty"(id);
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_unitId_fkey" FOREIGN KEY ("unitId") REFERENCES "ReUnit"(id);
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_leaseId_fkey" FOREIGN KEY ("leaseId") REFERENCES "ReLease"(id);
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_expenseId_fkey" FOREIGN KEY ("expenseId") REFERENCES "ReExpense"(id);
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_chargeId_fkey" FOREIGN KEY ("chargeId") REFERENCES "ReCharge"(id);
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_closedById_fkey" FOREIGN KEY ("closedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

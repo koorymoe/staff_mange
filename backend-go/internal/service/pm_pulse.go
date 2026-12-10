@@ -53,7 +53,7 @@ func (s *PmService) pulse() (map[string]float64, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, k := range []string{"properties", "units", "occupancyPct", "rentRoll", "overdue", "collectedMonth", "feesMonth", "ownerOwed"} {
+	for _, k := range []string{"properties", "units", "occupancyPct", "rentRoll", "overdue", "collectedMonth", "feesMonth", "ownerOwed", "ticketsOpen"} {
 		out["re_"+k] = re.Totals[k]
 	}
 	return out, nil
