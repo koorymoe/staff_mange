@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Modal from '../ui/Modal'
-import { api, type LeaveRequest, type LeaveStatus } from '../api'
+import { api, LEAVE_KINDS, type LeaveKind, type LeaveRequest, type LeaveStatus } from '../api'
 import { askConfirm } from '../ui/dialogs'
 
 import { notify } from '../ui/notify'
@@ -59,13 +59,18 @@ export default function LeavesPage({ embedded = false }: { embedded?: boolean } 
   // أقرب تاريخ مسموح: بعد يومين — نفس القيد الي يفرضه السيرفر.
   // يُحسب مرة وحدة عند أول رندر (مو بكل رندر) حتى ما يتغير تحت إيد المستخدم.
   const [minDate] = useState(() => iso(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)))
+  // الطارئة والمرضية بلا مهلة (نفس السيرفر) — تبدي من اليوم
+  const [today] = useState(() => iso(new Date()))
+  const [kind, setKind] = useState<LeaveKind>('REGULAR')
+  const noNotice = kind !== 'REGULAR'
+  const meta = LEAVE_KINDS.find((k) => k.value === kind)
 
   const submit = async () => {
     if (!start) { notify('اختر تاريخ الإجازة'); return }
     setBusy(true)
     try {
-      await api.createLeave({ startDate: start, endDate: end || undefined, reason: reason || null })
-      setOpen(false); setStart(''); setEnd(''); setReason('')
+      await api.createLeave({ startDate: start, endDate: end || undefined, reason: reason || null, kind })
+      setOpen(false); setStart(''); setEnd(''); setReason(''); setKind('REGULAR')
       load()
       notify('انرفع طلب الإجازة — راح يوصلك إشعار بالقرار', 'success')
     } catch (e) {
@@ -242,16 +247,24 @@ export default function LeavesPage({ embedded = false }: { embedded?: boolean } 
 
       {open && (
         <Modal title="طلب إجازة" onClose={() => setOpen(false)} size="md" bodyClassName="p-6">
-            <p className="mt-1 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-              الإجازة تُطلب قبل يومين على الأقل من تاريخها.
+            <label className="mb-1 block text-sm font-medium text-slate-600">نوع الإجازة</label>
+            <select value={kind} onChange={(e) => {
+              const k = e.target.value as LeaveKind
+              setKind(k)
+              if (k === 'REGULAR' && start && start < minDate) setStart(minDate)
+            }} className="w-full rounded-lg border border-gray-300 px-4 py-3 text-right outline-none focus:border-brand-500">
+              {LEAVE_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+            </select>
+            <p className="mt-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+              {meta?.note ?? 'الإجازة تُطلب قبل يومين على الأقل من تاريخها.'}
             </p>
 
             <label className="mt-4 mb-1 block text-sm font-medium text-slate-600">من تاريخ *</label>
-            <input type="date" min={minDate} value={start} onChange={(e) => setStart(e.target.value)}
+            <input type="date" min={noNotice ? today : minDate} value={start} onChange={(e) => setStart(e.target.value)}
               className="w-full rounded-lg border border-gray-300 px-4 py-3 text-right outline-none focus:border-brand-500" />
 
             <label className="mt-3 mb-1 block text-sm font-medium text-slate-600">إلى تاريخ (اتركه فاضي لو يوم واحد)</label>
-            <input type="date" min={start || minDate} value={end} onChange={(e) => setEnd(e.target.value)}
+            <input type="date" min={start || (noNotice ? today : minDate)} value={end} onChange={(e) => setEnd(e.target.value)}
               className="w-full rounded-lg border border-gray-300 px-4 py-3 text-right outline-none focus:border-brand-500" />
 
             <label className="mt-3 mb-1 block text-sm font-medium text-slate-600">السبب</label>
