@@ -1,4 +1,4 @@
-import { COMPANY_ADDRESS, COMPANY_LEGAL_AR, COMPANY_PHONE, COMPANY_UNITED_AR, COMPANY_UNITED_SUB } from '../company'
+import { COMPANY_ADDRESS, COMPANY_PHONE, COMPANY_UNITED_AR, COMPANY_UNITED_SUB } from '../company'
 import type { SheetExtraField, SheetSlot } from '../pages/design/planTypes'
 // ═══ 📐 سيت المخططات — ملف الـPDF (ك) 11-10 ═══
 // بطلب دازاي: «تسوي تنزيل ملف ينزل ملف PDF بالألوان الهوية البصرية مال الشركة بي كل
@@ -70,7 +70,7 @@ export type PlanPrintInput = {
   date: Date
 }
 
-const COMPANY = COMPANY_LEGAL_AR
+// (ع) 12-10: سيت المخططات كله باسم «شركة الأماني المتحدة» — الشريط والغلاف نفس الاسم
 // (ل) 11-12: ألوان دليل الهوية الي دزه دازاي — كحلي أساسي، ذهبي، أزرق ثانوي، خلفية، نص
 const NAVY = '#0B2D5B'
 const GOLD = '#D4AF37'
@@ -147,7 +147,7 @@ const n = (v: number) => Math.round(v).toLocaleString('en-US')
 const abs = (u: string) => (/^(https?:|data:|blob:)/.test(u) ? u : new URL(u, location.origin).href)
 export const isImageFile = (f: { fileType?: string | null }) => IMAGE_TYPES.includes(f.fileType ?? '')
 
-const band = `<div class="band"><img src="LOGO" alt=""><span>${COMPANY}</span></div>`
+const band = `<div class="band"><img src="LOGO" alt=""><span class="band-co"><b>${esc(COMPANY_UNITED_AR)}</b><small>${esc(COMPANY_UNITED_SUB)}</small></span></div>`
 // (ل) 11-22 دازاي: «هنا يكون عنوان الشركة والرقم… بتصميم مرتب» — شريط كحلي رفيع بأيقونات، بلا كلمات زايدة
 const PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>'
 const TEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>'
@@ -200,7 +200,7 @@ export function buildPlanSetHtml(p: PlanPrintInput, logoUrl: string): string {
     const coverName = (fs.length === 1 && (fs[0].sheetName || '').trim()) || t?.name || fs[0].title || code
     // (ل) 11-22 دازاي: سطر القسم وعدد اللوحات انحذفن من الغلاف
     const cover = `<section class="page land pcover">${WAVES}
-      <div class="pc-top"><img src="LOGO" alt=""><div><b>شركة الأماني</b><small dir="ltr">Al-Amani Company</small></div>
+      <div class="pc-top"><img src="LOGO" alt=""><div><b>${esc(COMPANY_UNITED_AR)}</b><small dir="ltr">Al-Amani United Company</small></div>
         <span class="pc-no" dir="ltr"><i></i>${String(i + 1).padStart(2, '0')} / ${String(typeOrder.length).padStart(2, '0')}</span></div>
       <div class="pc-body"><p class="pc-codeline"><i></i><span class="pc-code" dir="ltr">${esc(seq)}</span><i></i></p>
         <h2>${esc(coverName)}</h2>
@@ -252,6 +252,9 @@ export function buildPlanSetHtml(p: PlanPrintInput, logoUrl: string): string {
 body { margin: 0; font-family: 'Tajawal', sans-serif; color: #1e293b; -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #e2e8f0 }
 .page { width: 420mm; height: 297mm; padding: 16mm 20mm 26mm; break-inside: avoid; position: relative; overflow: hidden; background: #fff; page-break-after: always; margin: 0 auto; display: flex; flex-direction: column; gap: 8mm }
 .band { background: ${NAVY}; color: #fff; border-radius: 6mm; padding: 5mm 8mm; display: flex; align-items: center; gap: 6mm; font-size: 15px; font-weight: 700 }
+.band-co { display: flex; flex-direction: column; gap: 1mm }
+.band-co b { font-size: 18px }
+.band-co small { font-size: 11px; font-weight: 500; opacity: .9 }
 .band img { width: 24mm; height: 24mm; border-radius: 50%; background: #fff; object-fit: contain; padding: 1.5mm }
 .cover-body { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center }
 .cover-body small { letter-spacing: 4px; color: #94a3b8 } .cover-body h1 { color: ${NAVY}; font-size: 52px; margin: 6mm 0 }

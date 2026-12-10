@@ -32,6 +32,7 @@ import { roleLabel, roleGradient } from '../roleLabels'
 import { ensureFileToken, isStealthSession, serverLogout } from '../api'
 import Login from '../pages/Login'
 import CommandApp from '../command/CommandApp'
+import { PC_NAV, setPc, usePcMode } from '../command/pc'
 import TrainingBanner from './TrainingBanner'
 import SettingsPanel from './SettingsPanel'
 
@@ -193,6 +194,11 @@ export default function Layout() {
   }, [])
   const location = useLocation()
   const navigate = useNavigate()
+  // (12-10) ◆ مركز المشاريع — نفس الجلسة، قائمة ثانية وشكل أحمر (command/pc.tsx)
+  const pc = usePcMode()
+  useEffect(() => {
+    if (pc && employee && location.pathname === '/') navigate('/pc', { replace: true })
+  }, [pc, employee, location.pathname, navigate])
 
   // Closing the mobile nav on route change is a one-line UI reset tied to router
   // navigation, not data fetching; safe to keep as a synchronous effect.
@@ -556,7 +562,9 @@ export default function Layout() {
     : new Set((orgMemberships ?? []).flatMap((m) => m.unitId
       ? [m.unitId]
       : Object.values(orgGroupUnit).filter((u) => u.startsWith(m.divisionId + '.'))))
-  const visibleItems = organizeOrgNavigation(prune(navItems, false, new Set<string>()), orgAllowedUnits)
+  // insideUnit=true: شاشات المركز (المشاريع، العروض، السيتات) ساكنة جوه وحدات بقائمة الشركة، فما نشيلها كتكرار
+  const pcItems = prune(PC_NAV, false, new Set<string>(), 0, true)
+  const visibleItems = pc ? pcItems : organizeOrgNavigation(prune(navItems, false, new Set<string>()), orgAllowedUnits)
 
   const toggle = (label: string) => setExpandedGroups((p) => ({ ...p, [label]: !p[label] }))
 
@@ -783,7 +791,7 @@ export default function Layout() {
             <button type="button" onClick={() => setNotifFull(null)} className="mt-4 w-full rounded-xl bg-[#0f2040] py-2 font-bold text-white">تمام</button>
         </Modal>
       )}
-      <div dir="ltr" className="app-shell flex bg-[#f0f4f9]">
+      <div dir="ltr" className={`app-shell flex bg-[#f0f4f9]${pc ? ' pc-mode' : ''}`}>
 
         {/* ===== Main Area ===== */}
         <div dir="rtl" className="flex min-w-0 flex-1 flex-col">
@@ -977,8 +985,8 @@ export default function Layout() {
             </div>
             {!collapsed && (
               <div>
-                <p className="text-sm font-extrabold text-white tracking-tight">الأماني</p>
-                <p className="text-[10px] text-blue-300/75 font-medium">Management System</p>
+                <p className="text-sm font-extrabold text-white tracking-tight">{pc ? 'مركز المشاريع' : 'الأماني'}</p>
+                <p className="text-[10px] text-blue-300/75 font-medium">{pc ? 'المقاولات · المشاريع · الأملاك' : 'Management System'}</p>
               </div>
             )}
           </div>
@@ -1030,7 +1038,20 @@ export default function Layout() {
 
           {/* Nav */}
           <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-2.5 pb-3 scrollbar-thin">
+            {/* (12-10) التنقل بين نظام الشركة ومركز المشاريع — يطلع بس لمن إله شاشة بالمركز غير النظرة العامة */}
+            {(pc || pcItems.length > 1) && (
+              <button
+                type="button"
+                className={`pc-switch mb-1 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold ${collapsed ? 'justify-center' : ''}`}
+                onClick={() => { setPc(!pc); navigate(pc ? '/' : '/pc') }}
+                title={pc ? 'رجوع لنظام الشركة' : 'مركز المشاريع'}
+              >
+                <span aria-hidden>{pc ? '🏢' : '◆'}</span>{!collapsed && (pc ? 'نظام الشركة' : 'مركز المشاريع')}
+              </button>
+            )}
             {visibleItems.map(item => renderNavItem(item, 0))}
+            {/* (12-10) روابط المالك الإضافية تخص نظام الشركة — بمركز المشاريع القائمة قائمته بس */}
+            {!pc && (<>
             {employee.actualRole === 'OWNER' && (
               <NavLink
                 to="/owner-security"
@@ -1122,6 +1143,7 @@ export default function Layout() {
                 💬 محادثات المساعد الذكي
               </NavLink>
             )}
+            </>)}
           </nav>
 
           {/* سياسة الخصوصية — قراءة متاحة لكل موظف بدون أي صلاحية، ثابتة فوق
