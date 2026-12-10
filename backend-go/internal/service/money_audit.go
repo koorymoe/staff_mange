@@ -227,6 +227,8 @@ func (s *MoneyAuditService) Run(label string) (*MoneyAudit, error) {
 
 	// ── ٢ب) المرحلة ٥ (12-10): الإيراد بتعريف v2 — مقارنة فقط، لا يغيّر أي رقم ──
 	a.Sections = append(a.Sections, s.revenueV2(from, to))
+	// ── ٢ج) المرحلة ٦أ (12-11): حالات الحجز بتعريف v2 — مقارنة فقط ──
+	a.Sections = append(a.Sections, s.bookingStatesV2(from, to))
 
 	// ── ٣) إدخال الشركة والصافي ──
 	var cp repository.CompanyProfit
