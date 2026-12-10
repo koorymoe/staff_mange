@@ -264,6 +264,7 @@ type TeamRow struct {
 	Units     []string  `json:"units"`
 	Schedule  *Schedule `json:"schedule"`
 	Summary   Summary   `json:"summary"`
+	Today     *Day      `json:"today,omitempty"` // اليوم (بغداد) إذا الشهر المطلوب هو الشهر الحالي — لـ«حضور الموظفين اليوم»
 }
 
 // Team ملخص الشهر لكل الموظفين بنطاقه (ماسكين كرسي بوحداته اليوم؛ الشركة كلها = كل الموظفين الفعالين).
@@ -309,6 +310,13 @@ func (s *Service) Team(ctx context.Context, sc core.Scope, month string) ([]Team
 			return nil, err
 		}
 		out[i].Summary, out[i].Schedule = v.Summary, v.Schedule
+		today := clock.Day(s.now()).Format("2006-01-02")
+		for k := range v.Days {
+			if v.Days[k].Date == today {
+				d := v.Days[k]
+				out[i].Today = &d
+			}
+		}
 	}
 	if out == nil {
 		out = []TeamRow{}

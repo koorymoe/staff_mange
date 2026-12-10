@@ -1016,3 +1016,13 @@ td.strike b { text-decoration: line-through; opacity: .6; }
 .lv-card { padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
 .lv-card p { margin: 4px 0 0; }
 @media (max-width: 600px) { .lv-switch { grid-template-columns: 1fr; } }
+/* الدوام — كارت الأعذار و«حضور الموظفين اليوم» بشكل القديم (12-10) */
+.at-excuse { margin-bottom: 16px; } .at-excuse h3 { margin: 0 0 6px; }
+.at-rule { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: var(--info-soft); color: var(--info-ink); font-size: 12px; }
+.at-today { margin-bottom: 16px; border-radius: 18px; overflow: hidden; border: 1px solid var(--border); background: var(--surface); }
+.at-today header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 18px 22px; background: linear-gradient(135deg, #0f2040, #1d459c); color: #fff; }
+.at-today header h3 { margin: 0; color: #fff; } .at-today header p { margin: 2px 0 0; font-size: 12px; color: #cbd5e1; }
+.at-none { padding: 24px; text-align: center; color: var(--text-2); margin: 0; }
+.at-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 18px; }
+.at-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); font-size: 13px; }
+.at-chip small { color: var(--text-2); }
