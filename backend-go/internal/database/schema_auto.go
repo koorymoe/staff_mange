@@ -1713,7 +1713,7 @@ END $function$
 		`,
 		},
 		{
-			Version: "0564_public_holidays",
+			Version: "0571_public_holidays",
 			SQL: `
 			CREATE TABLE IF NOT EXISTS "PublicHoliday" (
 	"id" text DEFAULT gen_random_uuid() NOT NULL,
