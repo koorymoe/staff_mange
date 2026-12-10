@@ -156,7 +156,7 @@ export default function PartialBookings() {
       {loading && <p className="text-slate-400">جاري التحميل…</p>}
       {!loading && rows.length === 0 && (
         <p className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-bold text-emerald-800">
-          ✅ ماكو ولا حجز ناقص — كل الحجوزات إما مكتملة أو مجدولة.
+          ✅ لا يوجد أي حجز ناقص — كل الحجوزات إما مكتملة أو مجدولة.
         </p>
       )}
 
@@ -186,10 +186,10 @@ export default function PartialBookings() {
               <ProgressRing percent={r.last?.percentDone ?? 0}>
                 <PctWhy title="نسبة الإنجاز" value={r.last ? r.last.percentDone : null}
                   formula={r.last
-                    ? <>هاي النسبة مو محسوبة بالنظام — كتبها {r.last.reportedBy?.name || 'الكادر'} بتقرير اليوم {r.last.dayNumber} ({new Date(r.last.createdAt).toLocaleDateString('en-GB')}) = {r.last.percentDone}%. وهذا آخر تقرير من {r.days} تقرير للحجز.</>
-                    : <>ماكو تقرير تقدّم للحجز بعد، فماكو نسبة.</>}
-                  meaning={<>شكد خلص من شغل الحجز حسب تقدير الكادر بآخر يوم شغل. ٨٠٪ وفوگ قريب يخلص (أخضر)، أقل من ٥٠٪ بعده بعيد. تتحدث ويا كل تقرير يوم جديد.</>}
-                  source={<>تقارير التقدّم اليومية للحجز (الي يرفعها الكادر من يقفل يوم شغل والحجز ما خلص).</>}>
+                    ? <>هذه النسبة غير محسوبة في النظام — كتبها {r.last.reportedBy?.name || 'الكادر'} في تقرير اليوم {r.last.dayNumber} ({new Date(r.last.createdAt).toLocaleDateString('en-GB')}) = {r.last.percentDone}%. وهذا آخر تقرير من {r.days} تقرير للحجز.</>
+                    : <>لا يوجد تقرير تقدّم للحجز بعد، فلا توجد نسبة.</>}
+                  meaning={<>ما أُنجز من عمل الحجز حسب تقدير الكادر في آخر يوم عمل. ٨٠٪ فما فوق قريب من الاكتمال (أخضر)، وأقل من ٥٠٪ ما زال بعيداً. وتتحدّث مع كل تقرير يوم جديد.</>}
+                  source={<>تقارير التقدّم اليومية للحجز (التي يرفعها الكادر عند إغلاق يوم عمل لم يكتمل فيه الحجز).</>}>
                   {r.last && <div className="space-y-1 text-xs"><p>✅ انسوّى: {r.last.workDone || '—'}</p><p>⏳ باقي: {r.last.remainingWork || '—'}</p></div>}
                 </PctWhy>
               </ProgressRing>
@@ -199,12 +199,12 @@ export default function PartialBookings() {
                 ⚠️ بصف واحد عن قصد: الإداري يقرر «منو يكمّله ومتى» من
                 نظرة وحدة، بلا ما يفتح الحجز ولا يدوّر بتقارير. */}
             <div className="grid grid-cols-1 gap-4 border-y border-slate-100 bg-slate-50/40 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Cell icon="📍" title="وين وصل الشغل">
+              <Cell icon="📍" title="أين وصل العمل">
                 <span className="inline-block rounded-md bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-800">
                   {r.days > 1 ? `${r.days} أيام` : `اليوم ${r.days || 1}`}
                 </span>
                 <p className="mt-1 text-[12px] font-semibold leading-snug text-slate-700">
-                  {r.last?.workDone?.split(/[\n،؛]/)[0] || 'ماكو تقرير بعد'}
+                  {r.last?.workDone?.split(/[\n،؛]/)[0] || 'لا يوجد تقرير بعد'}
                 </p>
               </Cell>
 
@@ -220,9 +220,9 @@ export default function PartialBookings() {
                   : done.map((l, i) => <p key={i} className="text-[12px] leading-snug text-slate-600">{l}</p>)}
               </Cell>
 
-              <Cell icon="👷" title="الكادر المقترح (الي اشتغلوا قبل)">
+              <Cell icon="👷" title="الكادر المقترح (من عملوا سابقاً)">
                 {r.crew.length === 0 ? (
-                  <p className="text-[12px] text-slate-400">ماكو كادر مسجّل</p>
+                  <p className="text-[12px] text-slate-400">لا يوجد كادر مسجّل</p>
                 ) : (
                   <div className="flex flex-wrap gap-1.5">
                     {r.crew.map((c) => (
@@ -308,7 +308,7 @@ export default function PartialBookings() {
                     </p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-slate-400">منو كتب التقرير</p>
+                    <p className="text-[11px] text-slate-400">من كتب التقرير</p>
                     <p className="font-bold text-slate-700">{r.last?.reportedBy?.name || '—'}</p>
                   </div>
                 </div>

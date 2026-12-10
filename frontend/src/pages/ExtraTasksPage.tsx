@@ -113,7 +113,7 @@ export default function ExtraTasksPage({ embedded }: { embedded?: boolean } = {}
   }
 
   const cancel = async (t: ExtraTask) => {
-    const reason = await question.ask(`ليش تلغي «${t.title}»؟`, true)
+    const reason = await question.ask(`لماذا تلغي «${t.title}»؟`, true)
     if (!reason) return
     try {
       await api.cancelExtraTask(t.id, reason)
@@ -131,7 +131,7 @@ export default function ExtraTasksPage({ embedded }: { embedded?: boolean } = {}
         <div>
           <h2 className="text-2xl font-bold text-brand-900">📋 المهام الإضافية</h2>
           <p className="mt-1 text-sm text-slate-500">
-            وجّه شغل لموظف — شغل مو مربوط بحجز. يوصله بإشعار ويطلع بشاشته.
+            وجّه عملاً إلى موظف — عملاً غير مربوط بحجز. يصله بإشعار ويظهر في شاشته.
           </p>
         </div>
       )}
@@ -142,8 +142,8 @@ export default function ExtraTasksPage({ embedded }: { embedded?: boolean } = {}
       <div className="rounded-2xl border border-white bg-white p-5 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
         <h3 className="mb-3 font-bold text-[#0f2040]">وجّه مهمة جديدة</h3>
         <div className="mb-4 space-y-2 rounded-xl border border-violet-200 bg-violet-50/50 p-3">
-          <p className="text-xs font-bold text-violet-900">🎙️ وجّهها بالفويس — احچي المهمة واسم الموظف، وماتركس يملي الحقول وإنت تراجع وتوجّه.</p>
-          <VoiceRecorder value={voice} onChange={setVoice} note="الصوت يتحول لنص بسيرفر الشركة (ما يطلع) وما ينحفظ. لحد ٣ دقايق." />
+          <p className="text-xs font-bold text-violet-900">🎙️ وجّهها بالصوت — انطق المهمة واسم الموظف، فيملأ ماتركس الحقول وتراجع أنت وتوجّه.</p>
+          <VoiceRecorder value={voice} onChange={setVoice} note="يتحوّل الصوت إلى نص في خادم الشركة (لا يخرج منه) ولا يُحفظ. حتى ٣ دقائق." />
           {voice && (
             <button type="button" onClick={() => void fromVoice()} disabled={voiceBusy}
               className="rounded-xl bg-gradient-to-l from-violet-600 to-fuchsia-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
@@ -153,11 +153,11 @@ export default function ExtraTasksPage({ embedded }: { embedded?: boolean } = {}
           {heard && (
             <div className="space-y-1 text-xs text-slate-600">
               <p><b>سمعت:</b> «{heard.transcript}»</p>
-              {!heard.understood && <p className="font-bold text-amber-700">ماتركس ما گدر يرتّبها هسه — حطّيت النص مثل ما هو، رتّبه بيدك.</p>}
+              {!heard.understood && <p className="font-bold text-amber-700">لم يتمكن ماتركس من ترتيبها الآن — وضعتُ النص كما هو، رتّبه بنفسك.</p>}
               {heard.suggested.length === 0 && <p className="font-bold text-amber-700">ما عرفت اسم الموظف من الفويس — اختاره من القائمة.</p>}
               {heard.suggested.length > 1 && (
                 <div className="flex flex-wrap items-center gap-1">
-                  <b>أكثر من موظف بنفس الاسم — منو تقصد؟</b>
+                  <b>أكثر من موظف بالاسم نفسه — من تقصد؟</b>
                   {heard.suggested.map((id) => {
                     const e = employees.find((x) => x.id === id)
                     return e ? (
@@ -206,7 +206,7 @@ export default function ExtraTasksPage({ embedded }: { embedded?: boolean } = {}
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
               rows={2}
-              placeholder="شنو المطلوب بالضبط؟"
+              placeholder="ما المطلوب بالتحديد؟"
               className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
             />
           </div>
@@ -268,7 +268,7 @@ export default function ExtraTasksPage({ embedded }: { embedded?: boolean } = {}
 
       {loading && <p className="text-slate-400">جاري التحميل…</p>}
       {!loading && tasks.length === 0 && (
-        <p className="rounded-xl border border-white bg-white p-8 text-center text-slate-400">ماكو مهام بهذا الفلتر.</p>
+        <p className="rounded-xl border border-white bg-white p-8 text-center text-slate-400">لا توجد مهام بهذا الفلتر.</p>
       )}
 
       {clauseNotice && <p role="status" className="org-ui org-notice">{clauseNotice}</p>}

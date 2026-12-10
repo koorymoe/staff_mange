@@ -61,21 +61,21 @@ const STAGES: Record<string, {
   word: string; empty: string; tint: string
 }> = {
   ASSIGNED:        { label: 'تم الإسناد',   ink: 'var(--t-muted)',   fill: '#475569', icon: '📋',
-                     word: 'موزعة',          empty: 'ماكو إسناد',     tint: 'var(--sf-sunken)' },
+                     word: 'موزعة',          empty: 'لا يوجد إسناد',     tint: 'var(--sf-sunken)' },
   MATERIALS_PREP:  { label: 'تجهيز المواد', ink: 'var(--t-warning)', fill: '#b45309', icon: '📦',
-                     word: 'بانتظار التجهيز', empty: 'ماكو تجهيز',    tint: 'var(--tint-warning)' },
+                     word: 'بانتظار التجهيز', empty: 'لا يوجد تجهيز',    tint: 'var(--tint-warning)' },
   MATERIALS_READY: { label: 'المواد جاهزة', ink: 'var(--t-info)',    fill: '#1d4ed8', icon: '✅',
-                     word: 'جاهزة',          empty: 'ماكو جاهز',      tint: 'var(--sf-info)' },
+                     word: 'جاهزة',          empty: 'لا يوجد جاهز',      tint: 'var(--sf-info)' },
   EN_ROUTE:        { label: 'بالطريق',      ink: 'var(--t-violet)',  fill: '#6d28d9', icon: '🚗',
                      word: 'متحرّكة',        empty: 'لا توجد الآن',   tint: 'var(--sf-violet)' },
   ARRIVED:         { label: 'وصل الموقع',   ink: 'var(--t-cyan)',    fill: '#0e7490', icon: '📍',
-                     word: 'فعال',           empty: 'ماكو وصول',      tint: 'var(--sf-info)' },
+                     word: 'فعال',           empty: 'لا يوجد وصول',      tint: 'var(--sf-info)' },
   WORK_STARTED:    { label: 'جاري العمل',   ink: 'var(--t-warning)', fill: '#b45309', icon: '⚡',
-                     word: 'نشطة',           empty: 'ماكو شغل جارٍ',  tint: 'var(--tint-warning)' },
+                     word: 'نشطة',           empty: 'لا يوجد عمل جارٍ',  tint: 'var(--tint-warning)' },
   COMPLETED:       { label: 'مكتمل',        ink: 'var(--t-success)', fill: '#15803d', icon: '🏆',
-                     word: 'منجز',           empty: 'ماكو إنجاز',     tint: 'var(--sf-success)' },
+                     word: 'منجز',           empty: 'لا يوجد إنجاز',     tint: 'var(--sf-success)' },
   STOPPED:         { label: 'متوقف',        ink: 'var(--t-danger)',  fill: '#b91c1c', icon: '⏸️',
-                     word: 'متوقفة',         empty: 'ماكو متوقف',     tint: 'var(--sf-danger)' },
+                     word: 'متوقفة',         empty: 'لا يوجد متوقف',     tint: 'var(--sf-danger)' },
 }
 
 // ترتيب بطاقات الحالات: من الشغل الجاري للمنجز — الأهم أول.
@@ -149,7 +149,7 @@ function missionFindings(m: Mission, now: number): { text: string; tone: 'red' |
   }
   if (m.stage === 'WORK_STARTED' && m.workStartedAt) {
     const w = minsBetween(m.workStartedAt, now)
-    if (w > 8 * 60) out.push({ text: `يشتغل من ${durStr(w)} وما ضغط «تم الإنجاز» — إما الشغل طويل صدك أو خلص ونسى يسجّل. اتصل بيه تتأكد.`, tone: 'red' })
+    if (w > 8 * 60) out.push({ text: `يعمل منذ ${durStr(w)} ولم يضغط «تم الإنجاز» — إما أن العمل طويل فعلاً أو انتهى ونسي التسجيل. اتصل به للتأكد.`, tone: 'red' })
     else if (w > 4 * 60) out.push({ text: `يشتغل من ${durStr(w)} — أطول من المعتاد.`, tone: 'amber' })
   }
   if (m.stage === 'ARRIVED' && m.arrivedAt) {
@@ -277,8 +277,8 @@ export default function MissionsPage() {
   const doneCount = missions.filter(m => m.stage === 'COMPLETED').length
   const doneWhy = (
     <PctWhy title="نسبة الإنجاز" parts={{ numLabel: 'مهمة خلصت', num: doneCount, denLabel: 'مهمة بالقائمة', den: missions.length }}
-      meaning={<>شكد من المهام الميدانية الي بهالشاشة وصلت مرحلة «مكتملة». المهمة الموقّفة أو الي بعدها بالطريق/بالشغل ما تنحسب منجزة. نفس تعريف شاشة الإحصائيات: المنجز ÷ المسند.</>}
-      source={<>{isAdmin ? 'كل المهام الميدانية المسجلة بالنظام' : 'مهامك الميدانية المسندة إلك'} (من جدول المهام)، والمنجز هو الي مرحلته COMPLETED. هسه {activeMissions.length} شغالة و{completedMissions.length - doneCount} موقّفة.</>} />
+      meaning={<>نسبة المهام الميدانية في هذه الشاشة التي بلغت مرحلة «مكتملة». ولا تُحتسب منجزةً المهمة الموقوفة أو التي ما زالت في الطريق أو قيد العمل. التعريف نفسه في شاشة الإحصائيات: المنجز ÷ المسند.</>}
+      source={<>{isAdmin ? 'كل المهام الميدانية المسجلة بالنظام' : 'مهامك الميدانية المسندة إليك'} (من جدول المهام)، والمنجز هو ما مرحلته COMPLETED. الآن {activeMissions.length} جارية و{completedMissions.length - doneCount} موقّفة.</>} />
   )
 
   const getDelayStatus = (m: Mission) => {
@@ -384,7 +384,7 @@ export default function MissionsPage() {
             className="ms-auto rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-bold text-slate-600">
             <option value="newest">↓ أحدث المهام أولاً</option>
             <option value="oldest">↑ أقدم المهام أولاً</option>
-            <option value="late">⚠️ الي بيها ملاحظات أولاً</option>
+            <option value="late">⚠️ ذات الملاحظات أولاً</option>
           </select>
         )}
       </div>
@@ -425,7 +425,7 @@ export default function MissionsPage() {
                       {/* ⚠️ «(ليدر)» بس إذا مؤشّر تيم ليدر صدك — چان الفني يطلع للمراقب ليدر. */}
                       {m.leaderIsLeader
                         ? <span className="rounded-lg bg-blue-50 px-2 py-1 text-xs font-bold text-blue-700">👤 {m.leader?.name || '---'} (ليدر)</span>
-                        : <span className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-bold text-amber-800 ring-1 ring-amber-200" title="ماكو تيم ليدر بالكادر">⚠️ لا يدير: {m.leader?.name || '---'} (فني)</span>}
+                        : <span className="rounded-lg bg-amber-50 px-2 py-1 text-xs font-bold text-amber-800 ring-1 ring-amber-200" title="لا يوجد قائد فريق في الكادر">⚠️ لا يدير: {m.leader?.name || '---'} (فني)</span>}
                       {(m.members ?? []).filter((mem) => mem.id !== m.leaderId).map(mem => (
                         <span key={mem.id} className="rounded-lg bg-slate-50 px-2 py-1 text-xs text-slate-600">{mem.name}</span>
                       ))}
@@ -513,7 +513,7 @@ export default function MissionsPage() {
                     <p className="text-lg font-bold text-purple-700">{timeSince(m.departedAt)}</p>
                     {isAdmin && (
                       <button onClick={() => setPathMission(m)} className="mt-2 rounded-lg bg-purple-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-purple-700">
-                        🗺️ شوف المسار الحي
+                        🗺️ عرض المسار المباشر
                       </button>
                     )}
                   </div>
