@@ -190,10 +190,10 @@ export default function BookingDeleteRequestsPage({ embedded }: { embedded?: boo
           {filtered.length === 0 ? (
             <EmptyState
               icon={rows.length === 0 ? '📭' : '🔍'}
-              title={rows.length === 0 ? 'ماكو طلبات حذف بعد' : 'ماكو طلب يطابق البحث أو الفلترة'}
+              title={rows.length === 0 ? 'لا توجد طلبات حذف بعد' : 'لا يوجد طلب يطابق البحث أو التصفية'}
               reason={rows.length === 0
                 ? 'الطلبات تنسجّل من شاشة الحجوزات أو التنسيق، وتظهر هنا للبتّ فيها.'
-                : `اكو ${rows.length} طلب بالمجموع — امسح البحث أو الفلترة.`} />
+                : `يوجد ${rows.length} طلب في المجموع — امسح البحث أو التصفية.`} />
           ) : (
             <>
               <div className="divide-y border-bd-line">
@@ -284,7 +284,7 @@ export default function BookingDeleteRequestsPage({ embedded }: { embedded?: boo
                             )}
                             {infoFor === r.id && (
                               <input
-                                value={infoNote} onChange={(e) => setInfoNote(e.target.value)} placeholder="شنو المعلومة الناقصة؟"
+                                value={infoNote} onChange={(e) => setInfoNote(e.target.value)} placeholder="ما المعلومة الناقصة؟"
                                 className="w-full rounded-lg border border-amber-300 px-3 py-2 text-right text-sm outline-none focus:border-amber-500"
                               />
                             )}

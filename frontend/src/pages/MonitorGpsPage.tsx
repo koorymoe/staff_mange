@@ -66,21 +66,21 @@ export default function MonitorGpsPage({ embedded }: { embedded?: boolean } = {}
       <Section
         title={`⏳ اشتراكات قربت تنتهي — خلال ${snap.expiringWindowDays} يوم`}
         rows={snap.expiring}
-        empty="ماكو ولا اشتراك قرب ينتهي بهذي المدة"
+        empty="لا يوجد أي اشتراك قارب على الانتهاء في هذه المدة"
         renderDays={(d) => <span className="text-amber-700">باقي {d} يوم</span>}
       />
 
       <Section
         title="⛔ انتهت وما انجدّدت"
         rows={snap.expired}
-        empty="ماكو ولا اشتراك منتهي بلا تجديد"
+        empty="لا يوجد أي اشتراك منتهٍ بلا تجديد"
         renderDays={(d) => <span className="text-red-700">فاتت {Math.abs(d)} يوم</span>}
       />
 
       <div className="rounded-2xl border border-white bg-white p-5 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
         <p className="mb-3 font-bold text-slate-800">🛠️ مشاكل مفتوحة</p>
         {snap.problems.length === 0 ? (
-          <EmptyState icon="✓" title="ماكو مشاكل مفتوحة" reason="كل طلبات الصيانة منجزة" />
+          <EmptyState icon="✓" title="لا توجد مشكلات مفتوحة" reason="كل طلبات الصيانة منجزة" />
         ) : (
           <div className="space-y-2">
             {snap.problems.map((p) => (

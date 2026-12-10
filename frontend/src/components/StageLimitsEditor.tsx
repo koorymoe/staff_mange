@@ -20,12 +20,12 @@ export default function StageLimitsEditor() {
   return (
     <div dir="rtl" className="rounded-2xl border border-slate-200 bg-white p-4">
       <h3 className="text-lg font-extrabold text-[#0f2040]">⏱️ حدود مراحل المشروع</h3>
-      <p className="mb-3 text-xs text-slate-500">ماتركس يتعلّم الحد من المشاريع الي خلصت. إذا تريد تثبّت حد بإيدك اكتبه واحفظ. الي يتجاوز الحد لازم يكتب سبب، والمراقب يشوف.</p>
+      <p className="mb-3 text-xs text-slate-500">يتعلّم ماتركس الحد من المشاريع المنتهية. وإذا أردت تثبيت حد يدوياً فاكتبه واحفظ. ومن يتجاوز الحد يجب أن يكتب سبباً، ويطّلع عليه المراقب.</p>
       <div className="space-y-2">
         {rows.map((r) => (
           <div key={r.stage} className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm">
             <b className="min-w-[9rem]">{r.stage}</b>
-            <span className="text-xs text-slate-500">🤖 ماتركس: {r.learned} يوم{r.median ? ` (الوسيط ${r.median})` : r.learned === 7 ? ' (ماكو عينات بعد)' : ' (الوسيط أقل من يوم)'}</span>
+            <span className="text-xs text-slate-500">🤖 ماتركس: {r.learned} يوم{r.median ? ` (الوسيط ${r.median})` : r.learned === 7 ? ' (لا توجد عينات بعد)' : ' (الوسيط أقل من يوم)'}</span>
             <span className={`text-xs font-bold ${r.manual ? 'text-violet-700' : 'text-slate-400'}`}>المعتمد: {r.manual ?? r.learned} يوم{r.manual ? ' (يدوي)' : ''}</span>
             <span className="flex-1" />
             <input type="number" min={1} max={365} value={draft[r.stage] ?? ''} placeholder="يدوي"

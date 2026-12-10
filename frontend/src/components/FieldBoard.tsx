@@ -10,9 +10,9 @@ import { swallow } from '../utils/swallow'
 // (`bucketCondition`) — فالأرقام هنا وبلوحة المتابعة تتفق.
 
 const GROUPS: { bucket: string; title: string; tone: string; empty: string }[] = [
-  { bucket: 'in_field', title: '🚗 بالميدان هسه', tone: 'border-sky-200 bg-sky-50/60', empty: 'محد طالع لزبون هسه.' },
-  { bucket: 'stopped', title: '⏸️ متوقفة', tone: 'border-red-200 bg-red-50/60', empty: 'ماكو حجز متوقف.' },
-  { bucket: 'partial', title: '🔄 إنجاز جزئي — تحتاج موعد إكمال', tone: 'border-amber-200 bg-amber-50/60', empty: 'ماكو إنجاز جزئي.' },
+  { bucket: 'in_field', title: '🚗 في الميدان الآن', tone: 'border-sky-200 bg-sky-50/60', empty: 'لا أحد خارج إلى زبون الآن.' },
+  { bucket: 'stopped', title: '⏸️ متوقفة', tone: 'border-red-200 bg-red-50/60', empty: 'لا يوجد حجز متوقف.' },
+  { bucket: 'partial', title: '🔄 إنجاز جزئي — يحتاج موعد إكمال', tone: 'border-amber-200 bg-amber-50/60', empty: 'لا يوجد إنجاز جزئي.' },
   { bucket: 'needs_paper', title: '🧾 منجزة وناقصها فاتورة أو تقرير', tone: 'border-violet-200 bg-violet-50/60', empty: 'كل المنجز ورقه كامل ✓' },
 ]
 

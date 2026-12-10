@@ -33,7 +33,7 @@ export default function ServiceTimes() {
   return (
     <div dir="rtl" className="space-y-3">
       <p className="rounded-xl bg-sky-50 px-4 py-2 text-[12.5px] text-sky-900">
-        وقت الليدر بكل حجز ينقاس على هذا الوقت: لحد +{grace[0]} دقيقة فوگه كامل، لحد +{grace[1]} نص، أكثر صفر.
+        يُقاس وقت الليدر في كل حجز على هذا الوقت: حتى +{grace[0]} دقيقة فوقه كامل، وحتى +{grace[1]} نصف، وأكثر من ذلك صفر.
         «ماتركس» = الوسيط من الشغل الفعلي لآخر ٩٠ يوم (يحتاج ٥ حجوزات). التعديل اليدوي يغلبه.
       </p>
       {err && <p className="text-xs text-red-600">{err}</p>}
@@ -48,7 +48,7 @@ export default function ServiceTimes() {
               return (
                 <tr key={r.serviceId} className="border-t border-slate-100">
                   <td className="p-2 font-bold">{r.name}</td>
-                  <td className="p-2 text-center text-slate-600">{r.learned != null ? `${r.learned} د (${r.samples} حجز)` : <span className="text-slate-400">{r.samples ? `${r.samples} حجز — قليل` : 'ماكو بيانات'}</span>}</td>
+                  <td className="p-2 text-center text-slate-600">{r.learned != null ? `${r.learned} د (${r.samples} حجز)` : <span className="text-slate-400">{r.samples ? `${r.samples} حجز — قليل` : 'لا توجد بيانات'}</span>}</td>
                   <td className="p-2 text-center">{used != null ? <b>{used} د{r.override != null && ' ✍️'}</b> : <span className="text-slate-400">ما ينقاس</span>}</td>
                   {canEdit && <td className="p-2">
                     <div className="flex items-center justify-center gap-1">

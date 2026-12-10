@@ -41,7 +41,7 @@ export default function MatrixRoleEyes() {
       <MatrixBusiness />
       <section className="rounded-2xl bg-[#0b1220] p-4 shadow-sm">
         <h3 className="mb-1 text-base font-extrabold text-white">👁️ عيون ماتركس</h3>
-        <p className="mb-4 text-xs text-slate-400">كل عين مسؤولة عن مجموعة. لونها يتبع أسوأ حالة بموظفيها. اضغطها حتى تشوف تقريرها.</p>
+        <p className="mb-4 text-xs text-slate-400">كل عين مسؤولة عن مجموعة. ولونها يتبع أسوأ حالة بين موظفيها. اضغطها لترى تقريرها.</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {data.map((g) => {
             const grp = g.group as EyeGroup
@@ -163,8 +163,8 @@ export function GroupPerf({ group }: { group: string }) {
         </table>
       </div>
       <p className="text-[11px] text-slate-400">{d.field
-        ? 'السرعة = الوقت الفعلي ÷ المتوقع لنفس الخدمة (×١ طبيعي، أكبر = أبطأ). ↓ تراجع عن الشهر الي قبله، ↑ تحسّن.'
-        : 'كل موظف بشغل دوره المسجّل بالنظام بآخر ٣٠ يوم — مو بالحجوزات. الحضور على الجدول المسجّل بس.'}</p>
+        ? 'السرعة = الوقت الفعلي ÷ المتوقع للخدمة نفسها (×١ طبيعي، أكبر = أبطأ). ↓ تراجع عن الشهر السابق، ↑ تحسّن.'
+        : 'كل موظف بعمل دوره المسجّل في النظام في آخر ٣٠ يوماً — لا بالحجوزات. والحضور على الجدول المسجّل فقط.'}</p>
     </section>
   )
 }

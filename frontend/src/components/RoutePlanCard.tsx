@@ -41,7 +41,7 @@ export default function RoutePlanCard() {
         <button type="button" onClick={() => setP(null)} className="text-xs text-slate-500">سد</button>
       </div>
       {plan.stops.length === 0 ? (
-        <p className="text-slate-500">ماكو حجوزات بيها موقع اليوم.</p>
+        <p className="text-slate-500">لا توجد حجوزات فيها موقع اليوم.</p>
       ) : (
         <>
           <ol className="list-inside list-decimal space-y-0.5">
@@ -51,7 +51,7 @@ export default function RoutePlanCard() {
             {plan.km} كم بخط مستقيم
             {plan.savedKm > 0 ? ` — أقصر بـ${plan.savedKm} كم من ترتيب المواعيد (${plan.originalKm} كم)` : ' — ترتيب المواعيد أصلاً هو الأقصر'}
           </p>
-          <p className="text-[11px] text-amber-700">⚠️ اقتراح بالمسافة بس — إذا متفق ويا زبون على ساعة، الموعد أهم.</p>
+          <p className="text-[11px] text-amber-700">⚠️ اقتراح بحسب المسافة فقط — إذا اتفقت مع زبون على ساعة، فالموعد أهم.</p>
           {plan.mapsUrl && (
             <a href={plan.mapsUrl} target="_blank" rel="noopener noreferrer" className="inline-block rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-bold text-white">
               🗺️ افتح بخرائط Google

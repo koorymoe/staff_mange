@@ -17,7 +17,7 @@ function Section({ title, rows, pendingWord }: { title: string; rows: ProcDecisi
         <b className="text-sm text-[#0f2040]">{title}</b>
         <span className="text-xs text-slate-500">{open.length} {pendingWord} · {done.length} انحسم{avg != null && ` · معدّل الرد ${age(avg)}`}</span>
       </div>
-      {open.length === 0 ? <p className="text-xs text-emerald-700">✅ ماكو شي معلّق</p> : (
+      {open.length === 0 ? <p className="text-xs text-emerald-700">✅ لا شيء معلّق</p> : (
         <div className="space-y-1">
           {open.map((r) => {
             const h = hours(r.createdAt)
@@ -46,7 +46,7 @@ export default function ProcurementWatchPanel() {
   const fullDays = d.vehicleDays.filter((x) => x.total > 0 && x.rated >= x.total).length
   return (
     <div dir="rtl" className="space-y-3">
-      <p className="text-xs text-slate-500">البنود من {d.since} وطالع — ماتركس يقيّم أبو الكميات عليها ويذكّره، والي يتأخر +٤٨ ساعة يوصلك.</p>
+      <p className="text-xs text-slate-500">البنود من {d.since} فصاعداً — يقيّم ماتركس أبا الكميات عليها ويذكّره، وما يتأخر أكثر من ٤٨ ساعة يصلك.</p>
       <div className="grid gap-3 lg:grid-cols-2">
         <Section title="📋 طلبات المواد" rows={d.materials} pendingWord="معلّق" />
         <Section title="🧰 طلبات الأدوات" rows={d.tools} pendingWord="معلّق" />
@@ -71,7 +71,7 @@ export default function ProcurementWatchPanel() {
       </div>
       <div className="rounded-2xl border border-slate-200 bg-white p-3">
         <b className="text-sm text-[#0f2040]">🔧 صيانة ووثائق فات موعدها</b>
-        {d.fleetOverdue.length === 0 ? <p className="mt-1 text-xs text-emerald-700">✅ ماكو</p>
+        {d.fleetOverdue.length === 0 ? <p className="mt-1 text-xs text-emerald-700">✅ لا شيء</p>
           : <ul className="mt-1 space-y-0.5 text-xs text-red-700">{d.fleetOverdue.map((f) => <li key={f}>• {f}</li>)}</ul>}
       </div>
     </div>

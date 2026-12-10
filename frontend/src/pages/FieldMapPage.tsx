@@ -122,7 +122,7 @@ export default function FieldMapPage() {
 
   return (
     <div dir="rtl" className="space-y-4">
-      <PageHeader title="🗺️ خريطة الميدان" subtitle="منين طلع كل فريق · وين كل حجز · المسار والتوقفات · ضغطات الموظف مقابل حساب النظام" />
+      <PageHeader title="🗺️ خريطة الميدان" subtitle="من أين خرج كل فريق · أين كل حجز · المسار والتوقفات · ضغطات الموظف مقابل حساب النظام" />
 
       <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-3 shadow-sm">
         <label className="text-sm text-slate-500">من</label>
@@ -192,7 +192,7 @@ export default function FieldMapPage() {
                   ))}
                 </div>
               )}
-              {track && track.path.length === 0 && <p className="mt-2 text-xs text-slate-400">ماكو نقاط مسار لهذا الحجز.</p>}
+              {track && track.path.length === 0 && <p className="mt-2 text-xs text-slate-400">لا توجد نقاط مسار لهذا الحجز.</p>}
             </div>
           )}
           <div className="rounded-2xl bg-white p-3 shadow-sm">
@@ -207,7 +207,7 @@ export default function FieldMapPage() {
                   </span>
                 </button>
               ))}
-              {data && data.bookings.length === 0 && <p className="text-sm text-slate-400">ماكو حجوزات بهذي الفترة.</p>}
+              {data && data.bookings.length === 0 && <p className="text-sm text-slate-400">لا توجد حجوزات في هذه الفترة.</p>}
             </div>
           </div>
         </div>

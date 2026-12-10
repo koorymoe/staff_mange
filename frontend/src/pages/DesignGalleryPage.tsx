@@ -113,7 +113,7 @@ export default function DesignGalleryPage() {
         <StatTile label="تصاميم بالمعرض" icon="🖼️" tone="info" value={list.length} />
         <StatTile label="هذا الشهر" icon="🗓️" tone="default"
           value={thisMonth > 0 ? thisMonth : '—'}
-          hint={thisMonth > 0 ? undefined : 'ماكو تصميم انرفع هذا الشهر'} />
+          hint={thisMonth > 0 ? undefined : 'لم يُرفع أي تصميم هذا الشهر'} />
         <StatTile label="بالبحث" icon="🔍" tone="default" value={filtered.length} />
       </div>
 
@@ -158,7 +158,7 @@ export default function DesignGalleryPage() {
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-t-muted">ملاحظة (اختيارية)</label>
               <input value={notes} onChange={(e) => setNotes(e.target.value)}
-                placeholder="شنو المطلوب بالضبط، أو لأي زبون"
+                placeholder="ما المطلوب بالضبط، أو لأي زبون"
                 className="w-full rounded-lg border px-3 py-2 text-sm"
                 style={{ borderColor: 'var(--bd-line)', backgroundColor: 'var(--sf-card)', color: 'var(--t-body)' }} />
             </div>
@@ -177,10 +177,10 @@ export default function DesignGalleryPage() {
 
       {loading && <p className="text-t-faint">جاري التحميل…</p>}
       {!loading && filtered.length === 0 && (
-        <EmptyState icon="🎨" title="ماكو تصاميم"
+        <EmptyState icon="🎨" title="لا توجد تصاميم"
           reason={list.length === 0
             ? 'المعرض فاضي — ارفع أول تصميم من الزر فوق.'
-            : 'ماكو تصميم يطابق البحث أو التصنيف.'} />
+            : 'لا يوجد تصميم يطابق البحث أو التصنيف.'} />
       )}
 
       {!loading && paged.length > 0 && (

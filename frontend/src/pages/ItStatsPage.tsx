@@ -48,7 +48,7 @@ export default function ItStatsPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <section className="rounded-2xl border border-slate-200 bg-white p-4">
           <h3 className="mb-3 font-extrabold text-[#0f2040]">حسب النوع</h3>
-          {s.total === 0 ? <p className="text-sm text-slate-400">ماكو أجهزة مسجّلة.</p> : (
+          {s.total === 0 ? <p className="text-sm text-slate-400">لا توجد أجهزة مسجّلة.</p> : (
             <ul className="space-y-2">
               {Object.entries(s.byKind).sort((a, b) => b[1] - a[1]).map(([k, n]) => (
                 <li key={k}>
@@ -68,7 +68,7 @@ export default function ItStatsPage() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-4">
           <h3 className="mb-3 font-extrabold text-[#0f2040]">⚠️ يحتاج انتباه</h3>
-          {s.inRepair.length === 0 && s.warrantySoon.length === 0 ? <p className="text-sm text-slate-400">ماكو شي يحتاج انتباه ✅</p> : (
+          {s.inRepair.length === 0 && s.warrantySoon.length === 0 ? <p className="text-sm text-slate-400">لا شيء يحتاج إلى انتباه ✅</p> : (
             <ul className="space-y-1.5 text-sm">
               {s.inRepair.map((a) => (
                 <li key={`r${a.id}`} className="flex justify-between gap-2"><span>🔧 {a.name}</span><span className="text-xs text-amber-700">بالتصليح</span></li>
@@ -88,7 +88,7 @@ export default function ItStatsPage() {
 
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
         <h3 className="mb-3 font-extrabold text-[#0f2040]">آخر الأعمال</h3>
-        {s.recentLogs.length === 0 ? <p className="text-sm text-slate-400">ماكو سجل بعد.</p> : (
+        {s.recentLogs.length === 0 ? <p className="text-sm text-slate-400">لا يوجد سجل بعد.</p> : (
           <ul className="divide-y divide-slate-100">
             {s.recentLogs.map((l) => (
               <li key={l.id} className="py-2 text-sm">

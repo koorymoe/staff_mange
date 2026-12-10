@@ -83,7 +83,7 @@ function MyDirectiveList({ hideWhenEmpty }: { hideWhenEmpty: boolean }) {
           </span>
         )}
       </header>
-      <p>اقرأ التوجيه كامل، وبعدين أقرّ إنك اطّلعت وتلتزم بيه.</p>
+      <p>اقرأ التوجيه كاملاً، ثم أقرّ بأنك اطّلعت عليه وتلتزم به.</p>
       {notice && (
         <p role="status" className="org-notice">
           {notice}
@@ -99,7 +99,7 @@ function MyDirectiveList({ hideWhenEmpty }: { hideWhenEmpty: boolean }) {
       )}
       {!items && !error && <p role="status">جارٍ تحميل توجيهاتك…</p>}
       {items?.length === 0 && (
-        <p className="org-empty">ماكو توجيهات بانتظارك هسه.</p>
+        <p className="org-empty">لا توجد توجيهات بانتظارك الآن.</p>
       )}
       <div className="directive-grid">
         {items?.map((item) => (
