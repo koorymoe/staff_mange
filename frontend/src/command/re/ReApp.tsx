@@ -47,7 +47,7 @@ function OverviewPage({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: 
         <button className="btn primary" onClick={onNew}>＋ عقار</button>
         <button className="btn" onClick={d.reload}>↻ تحديث</button>
       </PageHead>
-      {o.properties.length === 0 ? <Empty icon="⌂" title="بعد ماكو عقارات" reason="ضيف أول عقار ويا مالكه ونسبة أتعاب الإدارة، وبعدها الوحدات وعقود الإيجار — الأقساط تتولّد وحدها." /> : (
+      {o.properties.length === 0 ? <Empty icon="⌂" title="لا توجد عقارات بعد" reason="أضف أول عقار مع مالكه ونسبة أتعاب الإدارة، ثم الوحدات وعقود الإيجار — وتتولّد الأقساط تلقائياً." /> : (
         <>
           <div className="pm-kpis">
             <Kpi k="العقارات" v={t.properties ?? 0} h={(t.units ?? 0) + ' وحدة'} />
@@ -61,7 +61,7 @@ function OverviewPage({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: 
             <div className="card">
               <div className="spread"><h3 style={{ margin: 0 }}>تنبيهات</h3><span className="hint">{o.alerts.length}</span></div>
               <div style={{ marginTop: 10, maxHeight: 280, overflowY: 'auto' }}>
-                {o.alerts.length === 0 ? <p className="hint">ماكو تنبيهات — التحصيل ماشي والوحدات مشغولة.</p> : o.alerts.map((a, i) => (
+                {o.alerts.length === 0 ? <p className="hint">لا توجد تنبيهات — التحصيل يسير والوحدات مشغولة.</p> : o.alerts.map((a, i) => (
                   <div key={i} className={'pm-alert ' + (a.level === 'info' ? '' : a.level)}>
                     <span>{a.level === 'danger' ? '⛔' : a.level === 'warn' ? '⚠' : '◇'}</span>
                     <span><b>{a.property}</b> — {a.text}</span>
@@ -73,7 +73,7 @@ function OverviewPage({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: 
             <div className="card">
               <div className="spread"><h3 style={{ margin: 0 }}>مستحق خلال 30 يوم</h3><span className="hint">{o.dueSoon.length}</span></div>
               <div style={{ marginTop: 10, maxHeight: 280, overflowY: 'auto' }}>
-                {o.dueSoon.length === 0 ? <p className="hint">ماكو مطالبات قريبة غير مدفوعة.</p> : (
+                {o.dueSoon.length === 0 ? <p className="hint">لا توجد مطالبات قريبة غير مدفوعة.</p> : (
                   <table className="table"><tbody>{o.dueSoon.map((c) => (
                     <tr key={c.id}>
                       <td className="num" style={{ color: c.lateDays > 0 ? '#fb7185' : undefined }}>{fmtDate(c.dueDate)}{c.lateDays > 0 && <div className="hint">متأخر {c.lateDays} يوم</div>}</td>
@@ -148,7 +148,7 @@ function PropertyWorkspace({ id, onBack }: { id: string; onBack: () => void }) {
   const x = d.data!
   const p = x.property
   const archive = async () => {
-    const r = await askText('أرشفة ' + p.code + ' — شنو السبب؟')
+    const r = await askText('أرشفة ' + p.code + ' — ما السبب؟')
     if (!r) return
     try { await post('/re/properties/' + p.id + '/archive', { reason: r }); toast('انأرشف'); onBack() } catch (e) { toast(errMsg(e), true) }
   }
@@ -189,7 +189,7 @@ function PropertyWorkspace({ id, onBack }: { id: string; onBack: () => void }) {
       {tab === 'statement' && <StatementSheet x={x} reload={d.reload} />}
       {tab === 'events' && (
         <div className="card">
-          {x.events.length === 0 ? <p className="hint">ماكو حركات بعد.</p> : (
+          {x.events.length === 0 ? <p className="hint">لا توجد حركات بعد.</p> : (
             <table className="table"><tbody>{x.events.map((e, i) => (
               <tr key={i}><td className="num muted" style={{ width: 120 }}>{fmtDateTime(e.createdAt)}</td><td><b>{e.actorName}</b> {EVENT[e.action] ?? e.action}</td><td className="muted">{e.detail}</td></tr>
             ))}</tbody></table>
@@ -212,7 +212,7 @@ function UnitsSheet({ x, reload }: { x: Detail; reload: () => void }) {
   return (
     <div className="stack">
       <div className="spread"><span className="hint">الوحدة المشغولة = عليها عقد إيجار فعّال. الفارغة تقدر تأجّرها من هنا.</span><button className="btn primary" onClick={() => setOpen('new')}>＋ وحدة</button></div>
-      {x.units.length === 0 ? <Empty icon="🚪" title="ماكو وحدات" reason="ضيف الشقق أو المحلات أو المكاتب اللي بالعقار." /> : (
+      {x.units.length === 0 ? <Empty icon="🚪" title="لا توجد وحدات" reason="أضف الشقق أو المحلات أو المكاتب التي في العقار." /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
             <thead><tr><th>الوحدة</th><th>النوع</th><th>المساحة</th><th>الحالة</th><th>الإيجار</th><th>متأخر</th><th /></tr></thead>
@@ -221,7 +221,7 @@ function UnitsSheet({ x, reload }: { x: Detail; reload: () => void }) {
                 <td><b>{u.code}</b>{u.notes && <div className="hint">{u.notes}</div>}</td>
                 <td>{UNIT_KIND[u.kind]}{u.rooms != null && <div className="hint">{u.rooms} غرف</div>}</td>
                 <td className="num">{u.area ? u.area + ' م²' : '—'}</td>
-                <td>{u.leaseId ? <><Badge tone="ok">مشغولة</Badge><div className="hint">{u.tenantName} · لحد {fmtDate(u.leaseEnd)}</div></> : <Badge tone="warn">فارغة</Badge>}</td>
+                <td>{u.leaseId ? <><Badge tone="ok">مشغولة</Badge><div className="hint">{u.tenantName} · حتى {fmtDate(u.leaseEnd)}</div></> : <Badge tone="warn">فارغة</Badge>}</td>
                 <td className="num">{u.monthlyRent ? money(u.monthlyRent, false) : <span className="muted">مطلوب {money(u.askingRent, false)}</span>}</td>
                 <td className="num" style={{ color: u.overdue > 0 ? '#fb7185' : undefined }}>{u.overdue > 0 ? money(u.overdue, false) : '—'}</td>
                 <td><div className="row" style={{ gap: 4 }}>
@@ -284,7 +284,7 @@ function LeaseModal({ unit, onClose, onSaved }: { unit: Unit; onClose: () => voi
         <Field label="النهاية (آخر يوم)"><input className="input" type="date" value={f.endDate} onChange={(e) => set('endDate', e.target.value)} /></Field>
         <Field label="الإيجار الشهري (د.ع)"><input className="input num" inputMode="numeric" value={f.monthlyRent} onChange={(e) => set('monthlyRent', e.target.value)} /></Field>
         <Field label="الدفع"><select className="input" value={f.cycleMonths} onChange={(e) => set('cycleMonths', e.target.value)}>{Object.entries(CYCLE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-        <Field label="التأمين (د.ع)" hint="ينحفظ عدنا ويرجع بنهاية العقد — مو دخل للمالك"><input className="input num" inputMode="numeric" value={f.deposit} onChange={(e) => set('deposit', e.target.value)} /></Field>
+        <Field label="التأمين (د.ع)" hint="يُحفظ لدينا ويُعاد في نهاية العقد — وليس دخلاً للمالك"><input className="input num" inputMode="numeric" value={f.deposit} onChange={(e) => set('deposit', e.target.value)} /></Field>
         <Field label="ملاحظات" wide><input className="input" value={f.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
       </div>
       <p className="hint">≈ {months} شهر · كل قسط {money(n(f.monthlyRent) * Number(f.cycleMonths))} يستحق ببداية فترته — وآخر فترة إذا ناقصة تنحسب بالأيام.</p>
@@ -298,7 +298,7 @@ function LeasesSheet({ x, reload }: { x: Detail; reload: () => void }) {
   const [extra, setExtra] = useState<Lease | null>(null)
   return (
     <div className="stack">
-      {x.leases.length === 0 ? <Empty icon="📝" title="ماكو عقود" reason="أجّر وحدة فارغة من تبويب الوحدات." /> : (
+      {x.leases.length === 0 ? <Empty icon="📝" title="لا توجد عقود" reason="أجّر وحدة فارغة من تبويب الوحدات." /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
             <thead><tr><th>العقد</th><th>المستأجر</th><th>المدة</th><th>الإيجار</th><th>المطالب / المدفوع</th><th>التأمين</th><th>الحالة</th><th /></tr></thead>
@@ -336,7 +336,7 @@ function EndLeaseModal({ lease, onClose, onSaved }: { lease: Lease; onClose: () 
         <Field label="التأمين المرجّع (د.ع)" hint={'المستلم منه ' + money(lease.depositPaid)}><input className="input num" inputMode="numeric" value={f.depositRefunded} onChange={(e) => set('depositRefunded', e.target.value)} /></Field>
         <Field label="السبب" wide><input className="input" value={f.note} onChange={(e) => set('note', e.target.value)} placeholder="مثلاً: انتهت المدة وطلع المستأجر" /></Field>
       </div>
-      <p className="hint">الأقساط اللي تبدي بعد تاريخ الإنهاء وما عليها دفعات تنلغى وحدها. المتأخر قبله يبقى مطلوب.</p>
+      <p className="hint">الأقساط التي تبدأ بعد تاريخ الإنهاء وليس عليها دفعات تُلغى تلقائياً. والمتأخر قبله يبقى مطلوباً.</p>
     </Modal>
   )
 }
@@ -353,7 +353,7 @@ function ExtraChargeModal({ lease, onClose, onSaved }: { lease: Lease; onClose: 
         <Field label="النوع"><select className="input" value={f.kind} onChange={(e) => set('kind', e.target.value)}><option value="service">خدمات</option><option value="other">أخرى</option></select></Field>
         <Field label="الاستحقاق"><input className="input" type="date" value={f.dueDate} onChange={(e) => set('dueDate', e.target.value)} /></Field>
         <Field label="المبلغ"><input className="input num" inputMode="numeric" value={f.amount} onChange={(e) => set('amount', e.target.value)} /></Field>
-        <Field label="شنو المطالبة" wide hint="مو غرامة — خدمات أو مصاريف على المستأجر حسب العقد"><input className="input" value={f.note} onChange={(e) => set('note', e.target.value)} /></Field>
+        <Field label="ما المطالبة" wide hint="ليست غرامة — خدمات أو مصاريف على المستأجر حسب العقد"><input className="input" value={f.note} onChange={(e) => set('note', e.target.value)} /></Field>
       </div>
     </Modal>
   )
@@ -392,15 +392,15 @@ function ChargesSheet({ x, reload }: { x: Detail; reload: () => void }) {
     <div className="stack">
       <div className="spread">
         <div className="pm-seg-tabs row" style={{ gap: 6 }}>
-          {([['open', 'المفتوحة (لحد 45 يوم)'], ['late', 'المتأخرة'], ['all', 'الكل']] as const).map(([k, v]) => <button key={k} className={'btn sm' + (filter === k ? ' primary' : '')} onClick={() => setFilter(k)}>{v}</button>)}
+          {([['open', 'المفتوحة (حتى 45 يوماً)'], ['late', 'المتأخرة'], ['all', 'الكل']] as const).map(([k, v]) => <button key={k} className={'btn sm' + (filter === k ? ' primary' : '')} onClick={() => setFilter(k)}>{v}</button>)}
         </div>
-        <span className="hint">التأخير تنبيه بس — ماكو غرامات تلقائية.</span>
+        <span className="hint">التأخير تنبيه فقط — لا غرامات تلقائية.</span>
       </div>
       <div className="card table-wrap" style={{ padding: 0 }}>
         <table className="table">
           <thead><tr><th>الاستحقاق</th><th>المستأجر</th><th>النوع / الفترة</th><th>المبلغ</th><th>المدفوع</th><th>الباقي</th><th /></tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={7} className="hint">ماكو مطالبات بهالفلتر.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={7} className="hint">لا توجد مطالبات بهذه التصفية.</td></tr>}
             {rows.map((c) => {
               const left = c.amount - c.paid
               return (
@@ -443,7 +443,7 @@ function ExpensesSheet({ x, reload }: { x: Detail; reload: () => void }) {
         <div className="form">
           <Field label="التاريخ"><input className="input" type="date" value={f.spentOn} onChange={(e) => set('spentOn', e.target.value)} /></Field>
           <Field label="الفئة"><select className="input" value={f.category} onChange={(e) => set('category', e.target.value)}>{Object.entries(EXP_CAT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-          <Field label="على منو" hint="مصروف المالك ينطرح من كشفه"><select className="input" value={f.chargeTo} onChange={(e) => set('chargeTo', e.target.value)}><option value="owner">على المالك</option><option value="company">على الشركة</option></select></Field>
+          <Field label="على من" hint="مصروف المالك يُطرح من كشفه"><select className="input" value={f.chargeTo} onChange={(e) => set('chargeTo', e.target.value)}><option value="owner">على المالك</option><option value="company">على الشركة</option></select></Field>
           <Field label="الوحدة"><select className="input" value={f.unitId} onChange={(e) => set('unitId', e.target.value)}><option value="">العقار كله</option>{x.units.map((u) => <option key={u.id} value={u.id}>{u.code}</option>)}</select></Field>
           <Field label="الوصف" wide><input className="input" value={f.description} onChange={(e) => set('description', e.target.value)} placeholder="مثلاً: تصليح مضخة الماء" /></Field>
           <Field label="المبلغ"><input className="input num" inputMode="numeric" value={f.amount} onChange={(e) => set('amount', e.target.value)} /></Field>
@@ -455,7 +455,7 @@ function ExpensesSheet({ x, reload }: { x: Detail; reload: () => void }) {
         <table className="table">
           <thead><tr><th>التاريخ</th><th>الوصف</th><th>الفئة</th><th>على</th><th>المبلغ</th><th /></tr></thead>
           <tbody>
-            {x.expenses.length === 0 && <tr><td colSpan={6} className="hint">ماكو مصاريف.</td></tr>}
+            {x.expenses.length === 0 && <tr><td colSpan={6} className="hint">لا توجد مصاريف.</td></tr>}
             {x.expenses.map((e) => (
               <tr key={e.id} style={{ opacity: e.voidedAt ? 0.45 : 1 }}>
                 <td className="num">{fmtDate(e.spentOn)}</td>
@@ -488,7 +488,7 @@ function StatementSheet({ x, reload }: { x: Detail; reload: () => void }) {
       <div className="spread">
         <div className="row" style={{ gap: 8 }}>
           <Field label="من"><input className="input" type="date" value={range.from} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} /></Field>
-          <Field label="لحد"><input className="input" type="date" value={range.to} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} /></Field>
+          <Field label="حتى"><input className="input" type="date" value={range.to} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} /></Field>
         </div>
         <div className="row" style={{ gap: 8 }}>
           <button className="btn" onClick={print} disabled={!s}>🖨 طباعة / PDF</button>
@@ -500,20 +500,20 @@ function StatementSheet({ x, reload }: { x: Detail; reload: () => void }) {
         <div className="print-area stack">
           <div className="card">
             <h3 style={{ marginTop: 0 }}>كشف حساب المالك — {x.property.ownerName}</h3>
-            <p className="muted">{x.property.name} ({x.property.code}) · من {fmtDate(s.from)} لحد {fmtDate(s.to)}</p>
+            <p className="muted">{x.property.name} ({x.property.code}) · من {fmtDate(s.from)} حتى {fmtDate(s.to)}</p>
             <table className="table"><tbody>
               <tr><td>المحصّل من المستأجرين (بلا التأمينات)</td><td className="num">{money(s.collected)}</td></tr>
               <tr><td>− أتعاب الإدارة ({s.feePct}%)</td><td className="num">{money(s.fee)}</td></tr>
               <tr><td>− مصاريف على المالك</td><td className="num">{money(s.ownerExpenses)}</td></tr>
               <tr><td><b>= صافي الفترة</b></td><td className="num"><b>{money(s.net)}</b></td></tr>
               <tr><td>المسلّم للمالك بالفترة</td><td className="num">{money(s.paidOut)}</td></tr>
-              <tr><td><b>رصيد المالك لحد {fmtDate(s.to)}</b></td><td className="num"><b style={{ color: '#67e8f9' }}>{money(s.balance)}</b></td></tr>
+              <tr><td><b>رصيد المالك حتى {fmtDate(s.to)}</b></td><td className="num"><b style={{ color: '#67e8f9' }}>{money(s.balance)}</b></td></tr>
             </tbody></table>
           </div>
           <div className="grid2">
             <div className="card">
               <h4 style={{ marginTop: 0 }}>الدفعات المستلمة</h4>
-              {s.payments.length === 0 ? <p className="hint">ماكو.</p> : (
+              {s.payments.length === 0 ? <p className="hint">لا شيء.</p> : (
                 <table className="table"><tbody>{s.payments.map((p) => (
                   <tr key={p.id} style={{ opacity: p.voidedAt ? 0.45 : 1 }}><td className="num">{fmtDate(p.paidOn)}</td><td>{p.tenantName}<div className="hint">{p.unitCode} · {CHARGE_KIND[p.kind]} · {METHOD[p.method]}</div></td><td className="num">{money(p.amount, false)}</td>
                     <td>{!p.voidedAt && <button className="btn sm ghost" onClick={async () => { const r = await askText('إلغاء الدفعة — السبب؟'); if (r) act('/re/payments/' + p.id + '/void', { reason: r }, 'انلغت', () => { st.reload(); reload() }) }}>إلغاء</button>}</td></tr>
@@ -526,7 +526,7 @@ function StatementSheet({ x, reload }: { x: Detail; reload: () => void }) {
                 {s.expenses.filter((e) => e.chargeTo === 'owner').map((e) => <tr key={e.id} style={{ opacity: e.voidedAt ? 0.45 : 1 }}><td className="num">{fmtDate(e.spentOn)}</td><td>{e.description}</td><td className="num">−{money(e.amount, false)}</td><td /></tr>)}
                 {s.payouts.map((o) => <tr key={o.id} style={{ opacity: o.voidedAt ? 0.45 : 1 }}><td className="num">{fmtDate(o.paidOn)}</td><td>تسليم للمالك · {METHOD[o.method]}{o.note ? ' · ' + o.note : ''}</td><td className="num">{money(o.amount, false)}</td>
                   <td>{!o.voidedAt && <button className="btn sm ghost" onClick={() => voidPayout(o.id)}>إلغاء</button>}</td></tr>)}
-                {s.expenses.length === 0 && s.payouts.length === 0 && <tr><td className="hint">ماكو.</td></tr>}
+                {s.expenses.length === 0 && s.payouts.length === 0 && <tr><td className="hint">لا شيء.</td></tr>}
               </tbody></table>
             </div>
           </div>
@@ -545,7 +545,7 @@ function PayoutModal({ x, balance, onClose, onSaved }: { x: Detail; balance: num
     <Modal title={'تسليم فلوس للمالك — ' + x.property.ownerName} onClose={onClose}
       footer={<><button className="btn primary" disabled={s.busy} onClick={() => s.run(() => post('/re/properties/' + x.property.id + '/payouts', { amount: n(f.amount), paidOn: f.paidOn, method: f.method, note: nul(f.note) }), 'انسجل التسليم')}>حفظ</button><button className="btn" onClick={onClose}>إلغاء</button></>}>
       <ErrorBox error={s.err} />
-      <p className="muted">رصيده هسه <b className="num">{money(balance)}</b> — التسليم ما يزيد عليه.</p>
+      <p className="muted">رصيده الآن <b className="num">{money(balance)}</b> — لا يتجاوزه التسليم.</p>
       <div className="form">
         <Field label="المبلغ"><input className="input num" inputMode="numeric" value={f.amount} onChange={(e) => set('amount', e.target.value)} autoFocus /></Field>
         <Field label="التاريخ"><input className="input" type="date" value={f.paidOn} onChange={(e) => set('paidOn', e.target.value)} /></Field>
@@ -563,7 +563,7 @@ function TicketsSheet({ x, reload }: { x: Detail; reload: () => void }) {
   const [showDone, setShowDone] = useState(false)
   const rows = x.tickets.filter((k) => showDone || k.status === 'open' || k.status === 'in_progress')
   const start = async (k: Ticket) => {
-    const who = await askText('منو يعالج ' + k.code + '؟', k.assignee ?? '')
+    const who = await askText('من يعالج ' + k.code + '؟', k.assignee ?? '')
     if (who === null) return
     try { await post('/re/tickets/' + k.id + '/start', { assignee: who || null }); toast('صارت قيد المعالجة'); reload() } catch (e) { toast(errMsg(e), true) }
   }
@@ -578,7 +578,7 @@ function TicketsSheet({ x, reload }: { x: Detail; reload: () => void }) {
         <label className="row hint" style={{ gap: 6 }}><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> أظهر المنجز والملغي</label>
         <button className="btn primary" onClick={() => setAdding(true)}>＋ طلب صيانة</button>
       </div>
-      {rows.length === 0 ? <Empty icon="🔧" title={showDone ? 'ماكو طلبات صيانة' : 'ماكو طلبات مفتوحة'} reason="أي عطل يبلّغ عنه المستأجر أو المالك أو موظفنا: افتح تذكرة، وعند التسكير الكلفة تنكتب وحدها على المالك أو الشركة أو المستأجر." /> : (
+      {rows.length === 0 ? <Empty icon="🔧" title={showDone ? 'لا توجد طلبات صيانة' : 'لا توجد طلبات مفتوحة'} reason="أي عطل يبلّغ عنه المستأجر أو المالك أو موظفنا: افتح تذكرة، وعند التسكير الكلفة تنكتب وحدها على المالك أو الشركة أو المستأجر." /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
             <thead><tr><th>الطلب</th><th>الوحدة</th><th>الأولوية</th><th>المعالج</th><th>العمر</th><th>الحالة</th><th /></tr></thead>
@@ -627,7 +627,7 @@ function TicketModal({ x, onClose, onSaved }: { x: Detail; onClose: () => void; 
         <Field label="التفاصيل" wide><textarea className="input" value={f.description} onChange={(e) => set('description', e.target.value)} /></Field>
         <Field label="الوحدة"><select className="input" value={f.unitId} onChange={(e) => set('unitId', e.target.value)}><option value="">العقار كله (درج، سطح…)</option>{x.units.map((u) => <option key={u.id} value={u.id}>{u.code}</option>)}</select></Field>
         <Field label="الأولوية"><select className="input" value={f.priority} onChange={(e) => set('priority', e.target.value)}>{Object.entries(PRIORITY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-        <Field label="منو بلّغ"><input className="input" value={f.reportedBy} onChange={(e) => set('reportedBy', e.target.value)} placeholder="المستأجر، المالك…" /></Field>
+        <Field label="من بلّغ"><input className="input" value={f.reportedBy} onChange={(e) => set('reportedBy', e.target.value)} placeholder="المستأجر، المالك…" /></Field>
         <Field label="المعالج"><input className="input" value={f.assignee} onChange={(e) => set('assignee', e.target.value)} placeholder="فني أو شركة" /></Field>
       </div>
     </Modal>
@@ -645,9 +645,9 @@ function CloseTicketModal({ ticket, onClose, onSaved }: { ticket: Ticket; onClos
       footer={<><button className="btn primary" disabled={s.busy} onClick={save}>تسكير</button><button className="btn" onClick={onClose}>إلغاء</button></>}>
       <ErrorBox error={s.err} />
       <div className="form">
-        <Field label="شنو انعمل" wide><textarea className="input" value={f.note} onChange={(e) => set('note', e.target.value)} /></Field>
-        <Field label="الكلفة (د.ع)" hint="صفر إذا ماكو كلفة"><input className="input num" inputMode="numeric" value={f.cost} onChange={(e) => set('cost', e.target.value)} /></Field>
-        {cost > 0 && <Field label="الكلفة على منو" hint={f.chargeTo === 'tenant' ? 'تنكتب مطالبة «خدمات» على عقد المستأجر' : 'تنكتب مصروف صيانة بالعقار'}>
+        <Field label="ما الذي نُفّذ" wide><textarea className="input" value={f.note} onChange={(e) => set('note', e.target.value)} /></Field>
+        <Field label="الكلفة (د.ع)" hint="صفر إن لم تكن هناك كلفة"><input className="input num" inputMode="numeric" value={f.cost} onChange={(e) => set('cost', e.target.value)} /></Field>
+        {cost > 0 && <Field label="الكلفة على من" hint={f.chargeTo === 'tenant' ? 'تنكتب مطالبة «خدمات» على عقد المستأجر' : 'تنكتب مصروف صيانة بالعقار'}>
           <select className="input" value={f.chargeTo} onChange={(e) => set('chargeTo', e.target.value)}>
             <option value="owner">على المالك</option><option value="company">على الشركة</option>{ticket.leaseId && <option value="tenant">على المستأجر ({ticket.tenantName})</option>}
           </select></Field>}

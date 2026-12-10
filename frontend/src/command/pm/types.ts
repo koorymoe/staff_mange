@@ -73,13 +73,13 @@ export const EVENT: Record<string, string> = {
   'cost.add': 'سجّل مصروف', 'cost.void': 'ألغى مصروف',
   'billing.add': 'أضاف دفعة', 'billing.invoice': 'فوتر دفعة', 'billing.pay': 'استلم دفعة', 'billing.void': 'ألغى دفعة',
   'change.add': 'طلب أمر تغييري', 'change.approved': 'وافق على أمر تغييري', 'change.rejected': 'رفض أمر تغييري',
-  'risk.add': 'سجّل خطر', 'risk.update': 'حدّث خطر', 'risk.close': 'سكّر خطر', 'log.save': 'كتب يومية الموقع',
+  'risk.add': 'سجّل خطر', 'risk.update': 'حدّث خطر', 'risk.close': 'أغلق خطراً', 'log.save': 'كتب يومية الموقع',
   'subcontract.add': 'سوّى عقد باطن', 'subcontract.update': 'عدّل عقد باطن', 'subcontract.archive': 'شال عقد باطن', 'subcontract.release': 'أطلق محتجز الباطن',
   'certificate.add': 'أعدّ مستخلص', 'certificate.approve': 'اعتمد مستخلص', 'certificate.pay': 'صرف مستخلص باطن', 'certificate.void': 'ألغى مستخلص',
   'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
   'unit.add': 'أضاف وحدة للبيع', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة', 'reservation.add': 'حجز وحدة', 'reservation.cancel': 'ألغى حجز',
   'baseline.save': 'جمّد خط أساس للجدول',
-  'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'سكّر بند موقع', 'site.cancel': 'ألغى بند موقع',
+  'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'أغلق بند موقع', 'site.cancel': 'ألغى بند موقع',
   'sale.commission': 'صرف عمولة وسيط', 'sale.transfer': 'سجّل تنازل عن وحدة',
   'sale.add': 'باع وحدة', 'sale.deliver': 'سلّم وحدة', 'sale.cancel': 'فسخ عقد بيع', 'receipt.add': 'قبض قسط', 'receipt.void': 'ألغى سند قبض',
 }
@@ -132,11 +132,11 @@ export type SiteItem = {
 export type SiteDetail = { items: SiteItem[]; summary: Record<SiteKind, { open: number; overdue: number; closed: number; critical: number }> }
 export const SITE_KIND: Record<SiteKind, string> = { inspection: 'طلب فحص', ncr: 'عدم مطابقة', punch: 'نواقص', hse: 'سلامة', rfi: 'استفسار' }
 export const SITE_HINT: Record<SiteKind, string> = {
-  inspection: 'قبل الصب، قبل الغلق، قبل التشغيل — يتسكر بمقبول أو مرفوض، والمرفوض يفتح عدم مطابقة لحاله',
-  ncr: 'شغل مخالف للمخطط أو المواصفة — يتسكر بالإجراء التصحيحي، ويسكّره شخص غير اللي فتحه',
-  punch: 'نقص قبل التسليم — النقص الحرج المفتوح على وحدة يمنع تسليمها. وبعد تسليم المشروع أو الوحدة، النقص ينعلّم «عيب ضمان» لحاله لحد ما تخلص فترة الضمان',
+  inspection: 'قبل الصب، قبل الغلق، قبل التشغيل — يُغلق بمقبول أو مرفوض، والمرفوض يفتح عدم مطابقة تلقائياً',
+  ncr: 'شغل مخالف للمخطط أو المواصفة — يُغلق بالإجراء التصحيحي، ويغلقه شخص غير الذي فتحه',
+  punch: 'نقص قبل التسليم — النقص الحرج المفتوح على وحدة يمنع تسليمها. وبعد تسليم المشروع أو الوحدة، يُعلَّم النقص «عيب ضمان» تلقائياً حتى تنتهي فترة الضمان',
   hse: 'حادث أو شبه حادث أو ملاحظة سلامة — تسجيل ومتابعة، بلا غرامات',
-  rfi: 'سؤال من الموقع للتصميم — يتسكر بالجواب',
+  rfi: 'سؤال من الموقع للتصميم — يُغلق بالجواب',
 }
 export const SEVERITY: Record<string, string> = { low: 'منخفضة', medium: 'متوسطة', high: 'عالية', critical: 'حرجة' }
-export const SITE_ST: Record<string, string> = { open: 'مفتوح', in_progress: 'قيد المعالجة', closed: 'مسكّر', cancelled: 'ملغي' }
+export const SITE_ST: Record<string, string> = { open: 'مفتوح', in_progress: 'قيد المعالجة', closed: 'مغلق', cancelled: 'ملغي' }

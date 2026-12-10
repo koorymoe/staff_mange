@@ -33,7 +33,7 @@ export const PRIORITY: Record<string, string> = { low: 'منخفضة', normal: '
 export const TICKET_ST: Record<string, string> = { open: 'مفتوحة', in_progress: 'قيد المعالجة', done: 'منجزة', cancelled: 'ملغية' }
 export const CHARGE_TO: Record<string, string> = { owner: 'على المالك', company: 'على الشركة', tenant: 'على المستأجر' }
 export const EVENT: Record<string, string> = {
-  'ticket.add': 'فتح طلب صيانة', 'ticket.start': 'بدأ معالجة طلب صيانة', 'ticket.close': 'سكّر طلب صيانة', 'ticket.cancel': 'ألغى طلب صيانة',
+  'ticket.add': 'فتح طلب صيانة', 'ticket.start': 'بدأ معالجة طلب صيانة', 'ticket.close': 'أغلق طلب صيانة', 'ticket.cancel': 'ألغى طلب صيانة',
   'property.create': 'أضاف العقار', 'property.update': 'عدّل العقار', 'property.archive': 'أرشف العقار',
   'unit.add': 'أضاف وحدة', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة',
   'lease.add': 'سوّى عقد إيجار', 'lease.end': 'أنهى عقد إيجار', 'charge.add': 'أضاف مطالبة', 'charge.void': 'ألغى مطالبة',

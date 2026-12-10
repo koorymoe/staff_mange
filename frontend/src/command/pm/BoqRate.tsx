@@ -36,12 +36,12 @@ export function RateModal({ item, onClose, onChanged }: { item: Boq; onClose: ()
     <Modal size="xl" title={'تحليل سعر ' + it.code + ' — ' + it.description} onClose={onClose}
       footer={<><button className="btn primary" disabled={busy || a.lines.length === 0} onClick={apply}>طبّق على البند</button><button className="btn" onClick={onClose}>إغلاق</button></>}>
       <ErrorBox error={err} />
-      <p className="hint">لوحدة وحدة من البند ({it.unit}). الكلفة = المباشر × (1 + غير المباشر)، والسعر = الكلفة × (1 + الربح). «طبّق» يكتبهن على البند، وتكدر تعدّلهن يدوياً بعدين.</p>
+      <p className="hint">لكل وحدة من البند ({it.unit}). الكلفة = المباشر × (1 + غير المباشر)، والسعر = الكلفة × (1 + الربح). «طبّق» يكتبها على البند، ويمكنك تعديلها يدوياً لاحقاً.</p>
       <div className="card table-wrap" style={{ padding: 0 }}>
         <table className="table">
           <thead><tr><th>النوع</th><th>الوصف</th><th>الكمية لكل {it.unit}</th><th>السعر</th><th>الهدر</th><th>الكلفة لكل {it.unit}</th><th /></tr></thead>
           <tbody>
-            {a.lines.length === 0 && <tr><td colSpan={7} className="hint">ماكو سطور. ضيف المواد والعمالة والمعدات اللي تدخل بوحدة البند.</td></tr>}
+            {a.lines.length === 0 && <tr><td colSpan={7} className="hint">لا توجد سطور. أضف المواد والعمالة والمعدات التي تدخل في وحدة البند.</td></tr>}
             {a.lines.map((l) => (
               <tr key={l.id}>
                 <td>{RATE_KIND[l.kind]}</td><td>{l.description}<div className="hint">ضافه {l.createdByName}</div></td>
@@ -82,8 +82,8 @@ export function RateModal({ item, onClose, onChanged }: { item: Boq; onClose: ()
           </div>
           {mk && <button className="btn sm" disabled={busy} onClick={saveMk}>احفظ النسب</button>}
           <table className="ed-vals"><tbody>
-            <tr><td>كلفة البند هسه</td><td className="num">{money(it.unitCost)}</td><td>{a.lines.length ? diff(it.unitCost, a.calc.cost) : null}</td></tr>
-            <tr><td>سعر البند هسه</td><td className="num">{money(it.unitPrice)}</td><td>{a.lines.length ? diff(it.unitPrice, a.calc.price) : null}</td></tr>
+            <tr><td>كلفة البند الآن</td><td className="num">{money(it.unitCost)}</td><td>{a.lines.length ? diff(it.unitCost, a.calc.cost) : null}</td></tr>
+            <tr><td>سعر البند الآن</td><td className="num">{money(it.unitPrice)}</td><td>{a.lines.length ? diff(it.unitPrice, a.calc.price) : null}</td></tr>
             <tr><td>الكلفة الكلية بالتحليل ({it.qty} {it.unit})</td><td className="num">{money(a.calc.cost * it.qty)}</td><td /></tr>
           </tbody></table>
         </div>

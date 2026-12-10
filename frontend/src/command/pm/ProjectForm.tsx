@@ -92,7 +92,7 @@ export default function ProjectForm({ opts, project, onClose, onSaved }: { opts:
         <Field label="الموقع" wide><input className="input" value={f.siteAddress} onChange={(e) => set('siteAddress', e.target.value)} placeholder="المحافظة، المنطقة، أقرب نقطة دالة" /></Field>
         <Field label="قيمة العقد (د.ع)"><input className="input num" inputMode="numeric" value={f.contractValue} onChange={(e) => set('contractValue', e.target.value.replace(/[^\d,]/g, ''))} /></Field>
         <Field label="المقدمة %"><input className="input num" inputMode="decimal" value={f.advancePct} onChange={(e) => set('advancePct', e.target.value)} /></Field>
-        <Field label="الضمان المستقطع %" hint="Retention — ينحجز من المستخلصات لحد التسليم"><input className="input num" inputMode="decimal" value={f.retentionPct} onChange={(e) => set('retentionPct', e.target.value)} /></Field>
+        <Field label="الضمان المستقطع %" hint="يُحتجز من المستخلصات حتى التسليم"><input className="input num" inputMode="decimal" value={f.retentionPct} onChange={(e) => set('retentionPct', e.target.value)} /></Field>
         <Field label="البداية"><input className="input" type="date" value={f.startDate} onChange={(e) => set('startDate', e.target.value)} /></Field>
         <Field label="النهاية التعاقدية"><input className="input" type="date" value={f.endDate} onChange={(e) => set('endDate', e.target.value)} /></Field>
         <Field label="ملاحظات" wide><textarea className="input" value={f.notes} onChange={(e) => set('notes', e.target.value)} /></Field>

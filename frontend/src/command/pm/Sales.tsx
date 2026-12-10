@@ -74,7 +74,7 @@ export function SalesSheet({ x }: { x: Detail }) {
         <h3 style={{ margin: 0 }}>خريطة الوحدات</h3>
         <button className="btn primary" onClick={() => setUnit('new')}>＋ وحدة</button>
       </div>
-      {s.units.length === 0 ? <Empty icon="🏘️" title="ماكو وحدات للبيع" reason="ضيف شقق/بيوت/محلات المشروع بسعرها الأساسي، وبعدها احجز وبيع بالأقساط — والأقساط تكدر تربطها بمراحل الإنشاء." /> : blocks.map((b) => (
+      {s.units.length === 0 ? <Empty icon="🏘️" title="لا توجد وحدات للبيع" reason="أضف شقق/بيوت/محلات المشروع بسعرها الأساسي، وبعدها احجز وبيع بالأقساط — والأقساط تكدر تربطها بمراحل الإنشاء." /> : blocks.map((b) => (
         <div key={b} className="stack" style={{ gap: 6 }}>
           {blocks.length > 1 && <div className="hint">{b ? 'بلوك ' + b : 'بلا بلوك'}</div>}
           <div className="sale-grid">
@@ -83,7 +83,7 @@ export function SalesSheet({ x }: { x: Detail }) {
                 <div className="spread"><b>{u.code}</b><Badge tone={UNIT_TONE[u.status]}>{UNIT_ST[u.status]}</Badge></div>
                 <div className="hint">{UNIT_KIND[u.kind]}{u.floor != null ? ' · ط' + u.floor : ''}{u.area ? ' · ' + u.area + 'م²' : ''}{u.rooms != null ? ' · ' + u.rooms + ' غرف' : ''}{u.facing ? ' · ' + u.facing : ''}</div>
                 <div className="num" style={{ fontWeight: 800 }}>{money(u.salePrice ?? u.basePrice)}</div>
-                {u.status === 'reserved' && <div className="hint">{u.resBuyer} · عربون {short(u.resDeposit)} · لحد {fmtDate(u.resExpires)}</div>}
+                {u.status === 'reserved' && <div className="hint">{u.resBuyer} · عربون {short(u.resDeposit)} · حتى {fmtDate(u.resExpires)}</div>}
                 {(u.status === 'sold' || u.status === 'delivered') && <div className="hint">{u.saleBuyer}</div>}
                 {u.openPunch > 0 && <div style={{ color: '#f472b6', fontSize: 12 }}>⚠ {u.openPunch} نقص مفتوح بسجل الموقع</div>}
                 <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
@@ -100,7 +100,7 @@ export function SalesSheet({ x }: { x: Detail }) {
       ))}
 
       <h3 style={{ margin: '8px 0 0' }}>عقود البيع</h3>
-      {s.sales.length === 0 ? <Empty icon="🤝" title="ماكو عقود بيع بعد" /> : (
+      {s.sales.length === 0 ? <Empty icon="🤝" title="لا توجد عقود بيع بعد" /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
             <thead><tr><th>العقد</th><th>المشتري</th><th>السعر</th><th>المقبوض</th><th>المتأخر</th><th>الحالة</th><th /></tr></thead>
@@ -109,7 +109,7 @@ export function SalesSheet({ x }: { x: Detail }) {
                 <tr>
                   <td><b>{sl.code}</b> · {sl.unitCode}<div className="hint">{fmtDate(sl.saleDate)}{sl.brokerName ? ' · وسيط ' + sl.brokerName + ' ' + sl.brokerPct + '%' : ''}</div>
                     {sl.commission > 0 && <div className="hint" style={{ color: sl.brokerPaidAt ? '#67e8f9' : sl.commissionDue ? '#f472b6' : undefined }}>
-                      عمولة {short(sl.commission)} · {sl.brokerPaidAt ? 'منصرفة' : sl.commissionDue ? 'مستحقة هسه' : 'تستحق عند ' + sl.brokerDuePct + '% تحصيل'}</div>}
+                      عمولة {short(sl.commission)} · {sl.brokerPaidAt ? 'منصرفة' : sl.commissionDue ? 'مستحقة الآن' : 'تستحق عند ' + sl.brokerDuePct + '% تحصيل'}</div>}
                     {sl.transfers.length > 0 && <div className="hint">تنازل {sl.transfers.length} مرة · أول مشتري {sl.transfers[0].fromName}</div>}</td>
                   <td>{sl.buyerName}{sl.buyerPhone && <div className="hint num">{sl.buyerPhone}</div>}</td>
                   <td className="num">{money(sl.price, false)}</td>
@@ -118,7 +118,7 @@ export function SalesSheet({ x }: { x: Detail }) {
                   <td>{sl.status === 'cancelled' ? <Badge tone="danger">مفسوخ</Badge> : sl.deliveredOn ? <Badge>مسلّمة {fmtDate(sl.deliveredOn)}</Badge> : <Badge tone="info">قيد السداد</Badge>}
                     {sl.cancelReason && <div className="hint">{sl.cancelReason}</div>}</td>
                   <td><div className="row" style={{ gap: 4 }}>
-                    <button className="btn sm" onClick={() => setOpenSale(openSale === sl.id ? null : sl.id)}>{openSale === sl.id ? 'سكّر' : 'الأقساط'}</button>
+                    <button className="btn sm" onClick={() => setOpenSale(openSale === sl.id ? null : sl.id)}>{openSale === sl.id ? 'إغلاق' : 'الأقساط'}</button>
                     {sl.commissionDue && <button className="btn sm primary" onClick={() => payCommission(sl)}>اصرف العمولة</button>}
                     {sl.status === 'active' && !sl.deliveredOn && <button className="btn sm success" onClick={() => deliver(sl)}>تسليم</button>}
                     {sl.status === 'active' && <button className="btn sm" onClick={() => setTransfer(sl)}>تنازل</button>}
@@ -166,7 +166,7 @@ export function SalesSheet({ x }: { x: Detail }) {
           <h3 style={{ margin: '8px 0 0' }}>سجل الحجوزات</h3>
           <div className="card table-wrap" style={{ padding: 0 }}>
             <table className="table">
-              <thead><tr><th>الوحدة</th><th>الحاجز</th><th>العربون</th><th>لحد</th><th>الحالة</th><th>سجّله</th></tr></thead>
+              <thead><tr><th>الوحدة</th><th>الحاجز</th><th>العربون</th><th>حتى</th><th>الحالة</th><th>سجّله</th></tr></thead>
               <tbody>{s.reservations.map((r) => (
                 <tr key={r.id}>
                   <td><b>{r.unitCode}</b></td><td>{r.buyerName}{r.buyerPhone && <div className="hint num">{r.buyerPhone}</div>}</td>
@@ -246,7 +246,7 @@ function ReserveModal({ unit, onClose, onSaved }: { unit: SaleUnit; onClose: () 
         <Field label="اسم الحاجز"><input className="input" value={f.buyerName} onChange={(e) => set('buyerName', e.target.value)} /></Field>
         <Field label="الهاتف"><input className="input num" inputMode="tel" value={f.buyerPhone} onChange={(e) => set('buyerPhone', e.target.value)} /></Field>
         <Field label="العربون (د.ع)" hint="لمن يتحوّل لبيع، العربون ينحسب من أول قسط تلقائياً"><input className="input num" inputMode="numeric" value={f.deposit} onChange={(e) => set('deposit', e.target.value)} /></Field>
-        <Field label="الحجز لحد" hint="بعدها يرجع متاح وحده (أطول شي 6 أشهر)"><input className="input" type="date" value={f.expiresOn} onChange={(e) => set('expiresOn', e.target.value)} /></Field>
+        <Field label="الحجز حتى" hint="بعدها يرجع متاح وحده (6 أشهر كحدّ أقصى)"><input className="input" type="date" value={f.expiresOn} onChange={(e) => set('expiresOn', e.target.value)} /></Field>
         <Field label="ملاحظة" wide><input className="input" value={f.note} onChange={(e) => set('note', e.target.value)} /></Field>
       </div>
     </Modal>
@@ -310,7 +310,7 @@ function SellModal({ x, unit, onClose, onSaved }: { x: Detail; unit: SaleUnit; o
         <Field label="سعر البيع (د.ع)" hint={'الأساسي ' + money(unit.basePrice)}><input className="input num" inputMode="numeric" value={f.price} onChange={(e) => set('price', e.target.value)} /></Field>
         <Field label="تاريخ البيع"><input className="input" type="date" value={f.saleDate} onChange={(e) => set('saleDate', e.target.value)} /></Field>
         <Field label="الوسيط"><input className="input" value={f.brokerName} onChange={(e) => set('brokerName', e.target.value)} /></Field>
-        <Field label="عمولته %" hint={n(f.brokerPct) > 0 ? '= ' + money(Math.round((price * n(f.brokerPct)) / 100)) : 'من 0 لحد 10'}><input className="input num" inputMode="decimal" value={f.brokerPct} onChange={(e) => set('brokerPct', e.target.value)} /></Field>
+        <Field label="عمولته %" hint={n(f.brokerPct) > 0 ? '= ' + money(Math.round((price * n(f.brokerPct)) / 100)) : 'من 0 إلى 10'}><input className="input num" inputMode="decimal" value={f.brokerPct} onChange={(e) => set('brokerPct', e.target.value)} /></Field>
         {n(f.brokerPct) > 0 && <Field label="تستحق عند تحصيل %" hint="العمولة ما تنصرف قبل ما المقبوض يوصل هالنسبة من السعر"><input className="input num" inputMode="decimal" value={f.brokerDuePct} onChange={(e) => set('brokerDuePct', e.target.value)} /></Field>}
       </div>
       {unit.status === 'reserved' && <p className="hint">عربون الحجز ({money(unit.resDeposit)}) ينحسب تلقائياً من أول الأقساط.</p>}
@@ -337,7 +337,7 @@ function SellModal({ x, unit, onClose, onSaved }: { x: Detail; unit: SaleUnit; o
         ))}
         <div className="row" style={{ gap: 6 }}>
           <button className="btn sm" disabled={!tasks.length} onClick={() => setMiles((o) => [...o, { taskId: '', pct: '10' }])}>＋ دفعة مربوطة بمرحلة إنشاء</button>
-          {!tasks.length && <span className="hint">(المشروع ما بيه مراحل بالجدول بعد)</span>}
+          {!tasks.length && <span className="hint">(لا توجد مراحل في جدول المشروع بعد)</span>}
           <button className="btn sm primary" onClick={generate}>ولّد الخطة</button>
         </div>
       </div>
@@ -376,7 +376,7 @@ function TransferModal({ sale, onClose, onSaved }: { sale: Sale; onClose: () => 
     <Modal title={'تنازل عن ' + sale.unitCode + ' — من ' + sale.buyerName} onClose={onClose}
       footer={<><button className="btn primary" disabled={s.busy} onClick={save}>سجّل التنازل</button><button className="btn" onClick={onClose}>إلغاء</button></>}>
       <ErrorBox error={s.err} />
-      <p className="hint">العقد والأقساط والمقبوض تبقى نفسها، بس المشتري يتبدل. السجل يحفظ منو تنازل لمنو.</p>
+      <p className="hint">العقد والأقساط والمقبوض تبقى نفسها، لكن المشتري يتبدّل. السجل يحفظ من تنازل لمن.</p>
       <div className="form">
         <Field label="المتنازَل له"><input className="input" value={f.toName} onChange={(e) => set('toName', e.target.value)} /></Field>
         <Field label="هاتفه"><input className="input num" inputMode="tel" value={f.toPhone} onChange={(e) => set('toPhone', e.target.value)} /></Field>
@@ -416,7 +416,7 @@ export function SalesOverviewPage({ onOpen }: { onOpen: (id: string) => void }) 
   if (d.loading && !d.data) return <Loading />
   return (
     <div className="edx stack">
-      <PageHead title="مبيعات وحداتنا" sub="المشاريع العقارية اللي بيها وحدات للبيع: المبيوع والمقبوض والمتأخر. البيع والأقساط من داخل المشروع ← تبويب «المبيعات»." />
+      <PageHead title="مبيعات وحداتنا" sub="المشاريع العقارية التي فيها وحدات للبيع: المبيوع والمقبوض والمتأخر. البيع والأقساط من داخل المشروع ← تبويب «المبيعات»." />
       <ErrorBox error={d.error} />
       <div className="pm-kpis">
         <Kpi k="قيمة المبيعات" v={short(tot.v)} />
@@ -424,7 +424,7 @@ export function SalesOverviewPage({ onOpen }: { onOpen: (id: string) => void }) 
         <Kpi k="المتأخر" v={short(tot.o)} tone={tot.o ? 'bad' : ''} />
         <Kpi k="يستحق خلال 30 يوم" v={short(tot.d)} tone={tot.d ? 'warn' : ''} />
       </div>
-      {(d.data ?? []).length === 0 ? <Empty icon="🏘️" title="ماكو مشاريع بيها وحدات للبيع" reason="افتح مشروع (يفضّل نوعه «عقاري») ← تبويب «المبيعات» ← ضيف الوحدات." /> : (
+      {(d.data ?? []).length === 0 ? <Empty icon="🏘️" title="لا توجد مشاريع فيها وحدات للبيع" reason="افتح مشروع (يفضّل نوعه «عقاري») ← تبويب «المبيعات» ← ضيف الوحدات." /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
             <thead><tr><th>المشروع</th><th>الوحدات</th><th>المبيوع</th><th>المحجوز</th><th>قيمة المبيعات</th><th>المقبوض</th><th>المتأخر</th><th>خلال 30 يوم</th></tr></thead>
@@ -441,7 +441,7 @@ export function SalesOverviewPage({ onOpen }: { onOpen: (id: string) => void }) 
       )}
       <h3 style={{ margin: '8px 0 0' }}>تذكير الأقساط — المتأخر والمستحق خلال 14 يوم</h3>
       <ErrorBox error={due.error} />
-      {(due.data ?? []).length === 0 ? <p className="hint">ماكو أقساط متأخرة ولا مستحقة قريباً.</p> : (
+      {(due.data ?? []).length === 0 ? <p className="hint">لا توجد أقساط متأخرة أو مستحقة قريباً.</p> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
             <thead><tr><th>يستحق</th><th>المشتري</th><th>الوحدة</th><th>القسط</th><th>الباقي</th></tr></thead>

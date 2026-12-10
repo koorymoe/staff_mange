@@ -41,7 +41,7 @@ function List({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: () => vo
         </select>
         <button className="btn primary" onClick={onNew}>＋ مشروع جديد</button>
       </PageHead>
-      {rows.length === 0 ? <Empty title={all.length ? 'ماكو نتائج' : 'بعد ماكو مشاريع'} reason={all.length ? 'غيّر البحث أو الحالة' : 'اضغط «مشروع جديد»'} /> : (
+      {rows.length === 0 ? <Empty title={all.length ? 'لا توجد نتائج' : 'لا توجد مشاريع بعد'} reason={all.length ? 'غيّر البحث أو الحالة' : 'اضغط «مشروع جديد»'} /> : (
         <div className="pm-cards">
           {rows.map((x) => (
             <button key={x.id} className="pm-card" onClick={() => onOpen(x.id)}>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Badge, Bar, ErrorBox, Field, Health, Kpi, Loading, Modal, Tabs } from '../kit'
 import { api, askText, errMsg, fmtDate, fmtDateTime, money, pct, post, short, toast, today, useLoad } from '../kitlib'
 import ProjectForm from './ProjectForm'
+import { ProjectReport } from './Report'
 import { BondsSheet, CertificatesSheet, SubcontractsSheet } from './Contracts'
 import { SalesSheet } from './Sales'
 import { SiteSheet } from './Site'
@@ -15,13 +16,14 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
   const d = useLoad(() => api<Detail>('/pm/projects/' + id), [id])
   const [tab, setTab] = useState<TabKey>(startTab ?? 'dash')
   const [edit, setEdit] = useState(false)
+  const [report, setReport] = useState(false)
   if (d.loading && !d.data) return <Loading />
   if (d.error && !d.data) return <div className="edx"><ErrorBox error={d.error} /><button className="btn" onClick={onBack}>→ رجوع</button></div>
   const x = d.data!
   const p = x.project
   const m = x.metrics
   const archive = async () => {
-    const r = await askText('أرشفة ' + p.code + ' — شنو السبب؟')
+    const r = await askText('أرشفة ' + p.code + ' — ما السبب؟')
     if (!r) return
     try { await post('/pm/projects/' + p.id + '/archive', { reason: r }); toast('انأرشف'); onBack() } catch (e) { toast(errMsg(e), true) }
   }
@@ -37,6 +39,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
           <div className="row" style={{ gap: 8, marginTop: 6 }}><Badge tone={STATUS_TONE[p.status]}>{STATUS[p.status]}</Badge><Health h={m.health} /></div>
         </div>
         <div className="row" style={{ gap: 8 }}>
+          <button className="btn" onClick={() => setReport(true)}>🖨 تقرير</button>
           <button className="btn" onClick={() => setEdit(true)}>✎ تعديل</button>
           <button className="btn" onClick={d.reload}>↻</button>
           <button className="btn danger-soft" onClick={archive}>أرشفة</button>
@@ -70,13 +73,14 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
       {tab === 'logs' && <LogsSheet x={x} reload={d.reload} />}
       {tab === 'events' && (
         <div className="card">
-          {x.events.length === 0 ? <p className="hint">ماكو حركات بعد.</p> : (
+          {x.events.length === 0 ? <p className="hint">لا توجد حركات بعد.</p> : (
             <table className="table"><tbody>{x.events.map((e, i) => (
               <tr key={i}><td className="num muted" style={{ width: 120 }}>{fmtDateTime(e.createdAt)}</td><td><b>{e.actorName}</b> {EVENT[e.action] ?? e.action}</td><td className="muted">{e.detail}</td></tr>
             ))}</tbody></table>
           )}
         </div>
       )}
+      {report && <ProjectReport x={x} onClose={() => setReport(false)} />}
       {edit && <ProjectForm opts={opts} project={p} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); d.reload() }} />}
     </div>
   )
@@ -91,7 +95,7 @@ function Dashboard({ x, reload }: { x: Detail; reload: () => void }) {
   return (
     <div className="stack">
       <div className="pm-kpis">
-        <Kpi k="الإنجاز الفعلي" v={pct(m.actualPct)} h={'المفروض لهاليوم ' + pct(m.plannedPct)} />
+        <Kpi k="الإنجاز الفعلي" v={pct(m.actualPct)} h={'المخطط حتى اليوم ' + pct(m.plannedPct)} />
         <Kpi k="مؤشر الجدول SPI" v={m.spi?.toFixed(2) ?? '—'} h={m.spi == null ? 'يحتاج مراحل بتواريخ' : m.spi >= 1 ? 'سابقين الخطة' : 'متأخرين عن الخطة'} tone={tone(m.spi) as 'good'} />
         <Kpi k="مؤشر الكلفة CPI" v={m.cpi?.toFixed(2) ?? '—'} h={m.cpi == null ? 'يحتاج جدول كميات ومصاريف' : m.cpi >= 1 ? 'صارفين أقل من المنجز' : 'صارفين أكثر من المنجز'} tone={tone(m.cpi, 1, 0.97) as 'good'} />
         <Kpi k="العقد بعد التغييرات" v={short(m.revisedContract)} h={m.changesApproved ? 'منها تغييرات ' + money(m.changesApproved) : money(m.revisedContract)} />
@@ -112,7 +116,7 @@ function Dashboard({ x, reload }: { x: Detail; reload: () => void }) {
         </div>
         <div className="card">
           <h3 style={{ marginTop: 0 }}>الإنذارات</h3>
-          {m.alerts.length === 0 ? <p className="hint">ماكو إنذارات — المشروع ماشي حسب الخطة.</p> : m.alerts.map((a, i) => <div key={i} className={'pm-alert ' + a.level}><span>{a.level === 'danger' ? '⛔' : '⚠'}</span><span>{a.text}</span></div>)}
+          {m.alerts.length === 0 ? <p className="hint">لا توجد إنذارات — المشروع يسير حسب الخطة.</p> : m.alerts.map((a, i) => <div key={i} className={'pm-alert ' + a.level}><span>{a.level === 'danger' ? '⛔' : '⚠'}</span><span>{a.text}</span></div>)}
         </div>
       </div>
 
@@ -130,8 +134,8 @@ function Dashboard({ x, reload }: { x: Detail; reload: () => void }) {
           </tbody></table>
         </div>
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>وين راحت الفلوس</h3>
-          {cats.length === 0 ? <p className="hint">ماكو مصاريف بعد.</p> : cats.map(([k, v]) => (
+          <h3 style={{ marginTop: 0 }}>أين ذهبت الأموال</h3>
+          {cats.length === 0 ? <p className="hint">لا توجد مصاريف بعد.</p> : cats.map(([k, v]) => (
             <div key={k} style={{ marginBottom: 8 }}>
               <div className="spread"><span>{COST_CAT[k] ?? k}</span><span className="num">{money(v)}</span></div>
               <div className="pm-bar"><i style={{ width: (v / catMax) * 100 + '%' }} /></div>
@@ -173,7 +177,7 @@ function HandoverCard({ x, reload }: { x: Detail; reload: () => void }) {
         <Badge tone={left < 0 ? 'ok' : left <= 30 ? 'warn' : 'info'}>{left < 0 ? 'خلصت' : 'باقي ' + left + ' يوم'}</Badge>
       </div>
       <p className="hint" style={{ margin: '6px 0 8px' }}>
-        تسلّم بـ{fmtDate(p.handoverDate)}{p.handoverByName ? ' (' + p.handoverByName + ')' : ''} · {p.dlpMonths} شهر لحد {fmtDate(p.dlpEnd)}{p.handoverNote ? ' · ' + p.handoverNote : ''}
+        تسلّم بـ{fmtDate(p.handoverDate)}{p.handoverByName ? ' (' + p.handoverByName + ')' : ''} · {p.dlpMonths} شهر حتى {fmtDate(p.dlpEnd)}{p.handoverNote ? ' · ' + p.handoverNote : ''}
       </p>
       <Bar actual={frac} />
     </div>
@@ -199,7 +203,7 @@ function HandoverModal({ x, onClose, onDone }: { x: Detail; onClose: () => void;
       <div className="form">
         <Field label="تاريخ التسليم"><input className="input" type="date" value={f.date} max={today()} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
         <Field label="فترة الضمان (شهر)"><input className="input" type="number" min={0} max={60} value={f.dlpMonths} onChange={(e) => setF({ ...f, dlpMonths: e.target.value })} /></Field>
-        <Field label="ملاحظة (محضر الاستلام، منو استلم)" wide><textarea className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+        <Field label="ملاحظة (محضر الاستلام، ومن استلم)" wide><textarea className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
       </div>
     </Modal>
   )
@@ -221,7 +225,7 @@ function SCurve({ tasks, start, end, today, actual }: { tasks: Task[]; start: st
     const tx = Math.max(0, Math.min(1, (t(today) + DAY - s) / (e + DAY - s)))
     return { out, tx, s, e }
   }, [tasks, start, end, today])
-  if (!pts) return <p className="hint">ضيف مراحل بالجدول الزمني حتى يطلع المنحنى.</p>
+  if (!pts) return <p className="hint"> أضف مراحل إلى الجدول الزمني ليظهر المنحنى.</p>
   const X = (v: number) => 30 + v * 450, Y = (v: number) => 170 - v * 150
   return (
     <svg viewBox="0 0 500 190" direction="ltr" style={{ width: '100%', height: 'auto', direction: 'ltr' }} role="img" aria-label="منحنى الإنجاز">
@@ -277,13 +281,13 @@ function Schedule({ x, opts, reload }: { x: Detail; opts: Options; reload: () =>
           <Kpi k="النهاية حسب المسار الحرج" v={fmtDate(sc.cpm.forecastFinish)} h={'المخطط ' + fmtDate(sc.cpm.plannedFinish)} tone={sc.cpm.slipDays > 0 ? 'bad' : 'good'} />
           <Kpi k="الانزلاق" v={sc.cpm.slipDays > 0 ? sc.cpm.slipDays + ' يوم' : sc.cpm.slipDays < 0 ? 'سابقين ' + -sc.cpm.slipDays + ' يوم' : 'على الموعد'} tone={sc.cpm.slipDays > 0 ? 'bad' : ''} />
           <div className="pm-kpi" style={{ gridColumn: 'span 2' }}>
-            <div className="k">المسار الحرج — أي يوم تأخير بيها يأخّر المشروع كله</div>
-            <div className="cpm-chain">{sc.cpm.criticalPath.length ? sc.cpm.criticalPath.map((n, i) => <span key={i}>{n}</span>) : <span className="hint">كل المراحل الباقية بيها فسحة</span>}</div>
+            <div className="k">المسار الحرج — أي يوم تأخير فيها يؤخّر المشروع كله</div>
+            <div className="cpm-chain">{sc.cpm.criticalPath.length ? sc.cpm.criticalPath.map((n, i) => <span key={i}>{n}</span>) : <span className="hint">كل المراحل الباقية فيها فسحة</span>}</div>
           </div>
           <div className="pm-kpi">
             <div className="k">خط الأساس</div>
             <div className="v" style={{ fontSize: 15 }}>{lastBase ? '#' + lastBase.seq + ' ' + lastBase.label : '—'}</div>
-            <div className="h">{lastBase ? lastBase.createdByName + ' · ' + fmtDateTime(lastBase.createdAt) : 'جمّده عند توقيع العقد حتى تقارن بيه'}</div>
+            <div className="h">{lastBase ? lastBase.createdByName + ' · ' + fmtDateTime(lastBase.createdAt) : 'جمّده عند توقيع العقد لتقارن به'}</div>
             <button className="btn sm" style={{ marginTop: 6 }} onClick={freeze}>📌 جمّد الجدول الحالي</button>
           </div>
         </div>
@@ -320,8 +324,8 @@ function Schedule({ x, opts, reload }: { x: Detail; opts: Options; reload: () =>
             )
           })}
         </div>
-      ) : <p className="hint">ماكو مراحل بعد — ضيف أول مرحلة (مثلاً: التوريد، التأسيس، التركيب، الفحص والتسليم).</p>}
-      {range && <p className="hint" style={{ margin: 0 }}>الشريط = المخطط · الخط تحته = التوقع من اليوم (وردي إذا متأخر) · الإطار الباهت = خط الأساس · الحدّ القرمزي = على المسار الحرج.</p>}
+      ) : <p className="hint">لا توجد مراحل بعد — أضف أول مرحلة (مثلاً: التوريد، التأسيس، التركيب، الفحص والتسليم).</p>}
+      {range && <p className="hint" style={{ margin: 0 }}>الشريط = المخطط · الخط تحته = التوقع من اليوم (وردي إذا كان متأخراً) · الإطار الباهت = خط الأساس · الحدّ القرمزي = على المسار الحرج.</p>}
 
       {tasks.length > 0 && (
         <div className="table-wrap card" style={{ padding: 0 }}>
@@ -333,7 +337,7 @@ function Schedule({ x, opts, reload }: { x: Detail; opts: Options; reload: () =>
               const vsBase = b ? Math.round((t(c?.forecastEnd ?? k.plannedEnd) - t(b.plannedEnd)) / DAY) : null
               return (
                 <tr key={k.id}>
-                  <td className="num">{k.code}</td><td>{k.name}{c?.cycle && <div style={{ color: '#f472b6', fontSize: 12 }}>⚠ سابقتها تسوي حلقة</div>}</td><td className="num">{k.weight}</td>
+                  <td className="num">{k.code}</td><td>{k.name}{c?.cycle && <div style={{ color: '#f472b6', fontSize: 12 }}>⚠ سابقتها تصنع حلقة</div>}</td><td className="num">{k.weight}</td>
                   <td className="num">{fmtDate(k.plannedStart)} ← {fmtDate(k.plannedEnd)}{b && (b.plannedEnd !== k.plannedEnd || b.plannedStart !== k.plannedStart) && <div className="hint">الأساس {fmtDate(b.plannedStart)} ← {fmtDate(b.plannedEnd)}</div>}</td>
                   <td className="num">{k.actualStart ? fmtDate(k.actualStart) : '—'} ← {k.actualEnd ? fmtDate(k.actualEnd) : '—'}</td>
                   <td className="num">{c ? fmtDate(c.forecastEnd) : '—'}{c && c.slip !== 0 && <div style={{ fontSize: 12, color: c.slip > 0 ? '#e0245e' : '#67e8f9' }}>{c.slip > 0 ? '+' + c.slip : c.slip} عن المخطط</div>}

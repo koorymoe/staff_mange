@@ -56,7 +56,7 @@ export function SiteSheet({ x }: { x: Detail }) {
       </div>
       {kind !== 'all' && <p className="hint" style={{ margin: 0 }}>{SITE_HINT[kind]}</p>}
 
-      {rows.length === 0 ? <Empty icon="🦺" title={showClosed ? 'ماكو بنود' : 'ماكو بنود مفتوحة'} reason="أي فحص أو مخالفة أو نقص أو ملاحظة سلامة أو سؤال من الموقع: سجّله هنا برقم ومسؤول وموعد، وما يتسكر إلا بنتيجته." /> : (
+      {rows.length === 0 ? <Empty icon="🦺" title={showClosed ? 'لا توجد بنود' : 'لا توجد بنود مفتوحة'} reason="أي فحص أو مخالفة أو نقص أو ملاحظة سلامة أو سؤال من الموقع: سجّله هنا برقم ومسؤول وموعد، وما يتسكر إلا بنتيجته." /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
             <thead><tr><th>البند</th><th>النوع</th><th>الخطورة</th><th>المسؤول</th><th>الموعد</th><th>الحالة</th><th /></tr></thead>
@@ -147,7 +147,7 @@ function CloseModal({ item, onClose, onSaved }: { item: SiteItem; onClose: () =>
     setBusy(true); setErr(null)
     try {
       const r = await post<{ ncrId: string }>('/pm/site/' + item.id + '/close', { result: nul(f.result), rootCause: nul(f.rootCause), action: nul(f.action), answer: nul(f.answer), note: nul(f.note) })
-      toast(r.ncrId ? 'انرفض الفحص وانفتحت عدم مطابقة' : 'تسكّر'); onSaved()
+      toast(r.ncrId ? 'رُفض الفحص وفُتحت عدم مطابقة' : 'أُغلق'); onSaved()
     } catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
   }
   const k = item.kind
@@ -167,11 +167,11 @@ function CloseModal({ item, onClose, onSaved }: { item: SiteItem; onClose: () =>
         )}
         {k === 'ncr' && <>
           <Field label="السبب الجذري" wide><textarea className="input" value={f.rootCause} onChange={(e) => set('rootCause', e.target.value)} /></Field>
-          <Field label="الإجراء التصحيحي اللي انعمل" wide hint="يسكّرها شخص غير اللي فتحها"><textarea className="input" value={f.action} onChange={(e) => set('action', e.target.value)} /></Field>
+          <Field label="الإجراء التصحيحي الذي نُفّذ" wide hint="يغلقها شخص غير الذي فتحها"><textarea className="input" value={f.action} onChange={(e) => set('action', e.target.value)} /></Field>
         </>}
         {k === 'rfi' && <Field label="الجواب" wide><textarea className="input" value={f.answer} onChange={(e) => set('answer', e.target.value)} /></Field>}
         {(k === 'punch' || k === 'hse' || k === 'inspection') && (
-          <Field label={k === 'inspection' ? (f.result === 'fail' ? 'ليش انرفض؟ (ينكتب بعدم المطابقة)' : 'ملاحظة') : 'شنو انعمل'} wide>
+          <Field label={k === 'inspection' ? (f.result === 'fail' ? 'لماذا رُفض؟ (ينكتب بعدم المطابقة)' : 'ملاحظة') : 'ما الذي نُفّذ'} wide>
             <textarea className="input" value={f.note} onChange={(e) => set('note', e.target.value)} />
           </Field>
         )}
