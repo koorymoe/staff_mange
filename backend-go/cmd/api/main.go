@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"staffmange-api/internal/apps/access"
+	"staffmange-api/internal/apps/audit"
 	"staffmange-api/internal/apps/field"
 	"staffmange-api/internal/apps/finance"
 	"staffmange-api/internal/apps/invoices"
@@ -1017,6 +1018,14 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	coreRouter := core.NewRouter(mux, requireAuth, permissionRepo, core.NewPolicies())
 	coreRouter.SetLeader(func(id string) bool { ok, err := employeeRepo.IsLeaderFreshByID(id); return err == nil && ok })
 	coreRouter.OnDeny(func(r *http.Request, id string) { middleware.RecordViolation(r, employeeRepo, notificationRepo, id) })
+	// (المرحلة ٢ — 12-10) سجل التدقيق الموحّد مثل v2: كل كتابة وكل رفض سطر ما يتعدّل
+	auditLogService := service.NewAuditLogService(db)
+	coreRouter.SetAuditor(func(ev core.AuditEvent) {
+		auditLogService.Record(service.AuditEntry{ActorID: ev.ActorID, Stealth: ev.Stealth, Action: string(ev.Action),
+			Method: ev.Method, Pattern: ev.Pattern, TargetID: ev.TargetID, Outcome: ev.Outcome, Status: ev.Status, IP: ev.IP})
+	})
+	auditApp := audit.New()
+	auditApp.Set("GET /api/audit-log", "audit.view", handler.NewAuditLogHandler(auditLogService, coreRouter.Policies()).List)
 	meApp := me.New() // «شغلي أنا»: المعالجات تنحط بمكانها، والتسجيل بالأخير
 	requestsApp := requests.New()
 	accessApp := access.New()   // الصلاحيات نفسها
@@ -3905,7 +3914,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	systemApp := system.New(system.Deps{SetSwitch: systemSwitchHandler.Set, DB: db})
 	coreRouter.SetOwnerGrants(system.GrantsFor(systemApp)) // صلاحيات المالك المنطاة لمدير النظام
 	coreRouter.Mount(
-		meApp, requestsApp, fieldApp, accessApp,
+		meApp, requestsApp, fieldApp, accessApp, auditApp,
 		systemApp,
 		peopleApp, financeApp, invoicesApp,
 	)

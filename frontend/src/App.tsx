@@ -98,6 +98,7 @@ const DeviceMaintenancePage = lazyRetry(() => import('./pages/DeviceMaintenanceP
 const TeamInventoryCheckPage = lazyRetry(() => import('./pages/TeamInventoryCheckPage'))
 const PermissionsPage = lazyRetry(() => import('./pages/PermissionsPage'))
 const AiSuggestionsPage = lazyRetry(() => import('./pages/AiSuggestionsPage'))
+const AuditLogPage = lazyRetry(() => import('./pages/AuditLogPage'))
 const VoiceTermsPage = lazyRetry(() => import('./pages/VoiceTermsPage'))
 const OrgPage = lazyRetry(() => import('./pages/OrgPage'))
 const OrgDeskPage = lazyRetry(() => import('./pages/OrgDeskPage'))
@@ -266,6 +267,7 @@ function App() {
           <Route path="secretary" element={<SecretaryPage />} />
           <Route path="ai-agents" element={<AiAgentsPage />} />
           <Route path="ai-suggestions" element={<RequireAdmin><AiSuggestionsPage /></RequireAdmin>} />
+          <Route path="audit-log" element={<RequireAdmin><AuditLogPage /></RequireAdmin>} />
           <Route path="voice-terms" element={<RequireAdmin><VoiceTermsPage /></RequireAdmin>} />
           <Route path="org" element={<RequireAdmin><OrgPage /></RequireAdmin>} />
           <Route path="org/assign" element={<RequireAdmin><OrgPage view="assign" /></RequireAdmin>} />

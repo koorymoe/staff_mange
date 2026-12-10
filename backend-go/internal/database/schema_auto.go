@@ -1091,6 +1091,44 @@ END $function$
 			CREATE CONSTRAINT TRIGGER authz_mirror AFTER INSERT OR DELETE ON public."EmployeePermission" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION authz_mirror_ep();
 		`,
 		},
+		{
+			// (12-10 — المرحلة ٢ من البناء على v2) سجل التدقيق الموحّد: سطر لكل كتابة ولكل رفض
+			// يمر على النواة. جدول جديد بس، يُضاف إليه بس.
+			Version: "0560_audit_log",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "AuditLog" (
+	"id" text DEFAULT gen_random_uuid() NOT NULL,
+	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"actorId" text,
+	"actorKind" text DEFAULT 'employee'::text NOT NULL,
+	"stealth" boolean DEFAULT false NOT NULL,
+	"action" text NOT NULL,
+	"method" text NOT NULL,
+	"pattern" text NOT NULL,
+	"targetId" text,
+	"outcome" text NOT NULL,
+	"status" integer NOT NULL,
+	"ip" text
+);
+			SET check_function_bodies = off;
+			CREATE OR REPLACE FUNCTION public.audit_log_immutable()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+	RAISE EXCEPTION 'سجل التدقيق يُضاف إليه فقط — لا يُعدَّل ولا يُحذف';
+END $function$
+;
+			RESET check_function_bodies;
+			ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "AuditLog_at" ON public."AuditLog" USING btree (at DESC);
+			CREATE INDEX IF NOT EXISTS "AuditLog_actor_at" ON public."AuditLog" USING btree ("actorId", at DESC);
+			CREATE INDEX IF NOT EXISTS "AuditLog_action_at" ON public."AuditLog" USING btree (action, at DESC);
+			ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_outcome_check" CHECK ((outcome = ANY (ARRAY['ok'::text, 'denied'::text, 'failed'::text])));
+			CREATE TRIGGER audit_log_no_change BEFORE DELETE OR UPDATE ON public."AuditLog" FOR EACH ROW EXECUTE FUNCTION audit_log_immutable();
+			CREATE TRIGGER audit_log_no_truncate BEFORE TRUNCATE ON public."AuditLog" FOR EACH STATEMENT EXECUTE FUNCTION audit_log_immutable();
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }
