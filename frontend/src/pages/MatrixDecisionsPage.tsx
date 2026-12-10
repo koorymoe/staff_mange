@@ -75,7 +75,7 @@ export default function MatrixDecisionsPage() {
   }, [day, reload])
 
   const undo = async (id: string) => {
-    if (!(await askConfirm('ماتركس ما راح يعيد هذا الفعل على نفس الشي لمدة ٣٠ يوم. متأكد؟'))) return
+    if (!(await askConfirm('لن يعيد ماتركس هذا الفعل على الشيء نفسه مدة ٣٠ يوماً. هل أنت متأكد؟'))) return
     setBusy(id)
     try {
       window.dispatchEvent(new Event('matrix-mangekyo'))
@@ -133,7 +133,7 @@ export default function MatrixDecisionsPage() {
                 </select>
               )}
             </div>
-            {waiting === 0 ? <p className="text-sm text-slate-400">ماكو شي ينتظرك ✅</p> : (
+            {waiting === 0 ? <p className="text-sm text-slate-400">لا يوجد ما ينتظرك ✅</p> : (
               <ul className="divide-y divide-slate-100 text-sm">
                 {data.paused.map((p) => (
                   <li key={`p${p.kind}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
@@ -155,7 +155,7 @@ export default function MatrixDecisionsPage() {
                 })}
                 {data.unstaffed.map((b) => (
                   <li key={`u${b.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span>👷 حجز <b>{b.code}</b> باچر {new Date(b.scheduledAt).toLocaleTimeString('ar-IQ', { timeZone: 'Asia/Baghdad', hour: '2-digit', minute: '2-digit' })} وماكو عليه كادر</span>
+                    <span>👷 حجز <b>{b.code}</b> غداً {new Date(b.scheduledAt).toLocaleTimeString('ar-IQ', { timeZone: 'Asia/Baghdad', hour: '2-digit', minute: '2-digit' })} وليس عليه كادر</span>
                     <Link to="/coordinator" className="rounded-lg bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">كلّف من التنسيق ←</Link>
                   </li>
                 ))}
@@ -179,8 +179,8 @@ export default function MatrixDecisionsPage() {
 
           <section className="rounded-2xl border border-slate-200 bg-white p-4">
             <h3 className="mb-3 font-extrabold text-[#0f2040]">✅ سوّيته لحالي <span className="text-sm text-slate-500">({data.done.length})</span></h3>
-            {!data.autopilotEnabled && <p className="mb-2 rounded-lg bg-slate-100 p-2 text-xs text-slate-600">التنفيذ التلقائي مطفي هسه.</p>}
-            {data.done.length === 0 ? <p className="text-sm text-slate-400">ماكو أفعال بهذا اليوم.</p> : (
+            {!data.autopilotEnabled && <p className="mb-2 rounded-lg bg-slate-100 p-2 text-xs text-slate-600">التنفيذ التلقائي متوقف الآن.</p>}
+            {data.done.length === 0 ? <p className="text-sm text-slate-400">لا توجد أفعال في هذا اليوم.</p> : (
               <ul className="divide-y divide-slate-100 text-sm">
                 {data.done.map((a) => {
                   const link = entityLink(a.entityType)
@@ -197,7 +197,7 @@ export default function MatrixDecisionsPage() {
                         {open === a.id && a.details && <WhyBox details={a.details} />}
                       </div>
                       {a.status === 'DONE'
-                        ? <button disabled={busy === a.id} onClick={() => undo(a.id)} className="rounded-lg border border-red-200 px-3 py-1 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-50">🚫 لا تسوي هذا</button>
+                        ? <button disabled={busy === a.id} onClick={() => undo(a.id)} className="rounded-lg border border-red-200 px-3 py-1 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-50">🚫 لا تفعل هذا</button>
                         : <span className="text-xs text-red-600">مرفوض</span>}
                     </li>
                   )
@@ -211,13 +211,13 @@ export default function MatrixDecisionsPage() {
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
               {[
                 ['كل الأفعال', String(data.accuracy.actions)],
-                ['انحلت بعد التذكير', <>{data.accuracy.resolved} (<PctWhy title="انحلت بعد التذكير" suffix="٪" parts={{ numLabel: 'فعل انحل', num: data.accuracy.resolved, denLabel: 'فعل سواه ماتركس', den: data.accuracy.actions }}
-                  meaning={<>شكد من تذكيرات ماتركس انحلت مشكلتها بعدها (انسجل إلها وقت حل). كل ما تعلى يعني تذكيراته بمحلها وتنفع.</>}
-                  source={<>جدول أفعال ماتركس (AiAction) — كل الأفعال الي سواها لحاله بآخر ٣٠ يوم.</>} />)</>],
-                ['صعدت إلك', String(data.accuracy.escalated)],
-                ['رفضتها', <>{data.accuracy.rejected} (<PctWhy title="الي رفضتها" suffix="٪" parts={{ numLabel: 'فعل رفضته («لا تسوي هذا»)', num: data.accuracy.rejected, denLabel: 'فعل سواه ماتركس', den: data.accuracy.actions }}
-                  meaning={<>شكد من أفعال ماتركس رجّعتها لأنها غلط. كل ما تنزل أحسن — يعني ماتركس يفتهم شغلك صح.</>}
-                  source={<>جدول أفعال ماتركس (AiAction) — كل الأفعال الي سواها لحاله بآخر ٣٠ يوم.</>} />)</>],
+                ['حُلّت بعد التذكير', <>{data.accuracy.resolved} (<PctWhy title="حُلّت بعد التذكير" suffix="٪" parts={{ numLabel: 'فعل حُلّ', num: data.accuracy.resolved, denLabel: 'فعل قام به ماتركس', den: data.accuracy.actions }}
+                  meaning={<>نسبة تذكيرات ماتركس التي حُلّت مشكلتها بعدها (سُجّل لها وقت حل). وكلما ارتفعت دلّ ذلك على أن تذكيراته في محلها ومفيدة.</>}
+                  source={<>جدول أفعال ماتركس (AiAction) — كل الأفعال التي قام بها بنفسه في آخر ٣٠ يوماً.</>} />)</>],
+                ['صُعّدت إليك', String(data.accuracy.escalated)],
+                ['رفضتها', <>{data.accuracy.rejected} (<PctWhy title="التي رفضتها" suffix="٪" parts={{ numLabel: 'فعل رفضته («لا تفعل هذا»)', num: data.accuracy.rejected, denLabel: 'فعل قام به ماتركس', den: data.accuracy.actions }}
+                  meaning={<>نسبة أفعال ماتركس التي تراجعت عنها لأنها خاطئة. وكلما انخفضت كان أفضل — أي إن ماتركس يفهم عملك جيداً.</>}
+                  source={<>جدول أفعال ماتركس (AiAction) — كل الأفعال التي قام بها بنفسه في آخر ٣٠ يوماً.</>} />)</>],
               ].map(([l, v], i) => (
                 <div key={i} className="rounded-xl bg-slate-50 p-3"><p className="text-xs text-slate-500">{l}</p><p className="text-lg font-extrabold tabular-nums">{v}</p></div>
               ))}
@@ -225,10 +225,10 @@ export default function MatrixDecisionsPage() {
             <p className="mt-2 text-xs text-slate-600">
               ⏱️ توقّعات التأخير: {data.accuracy.delayPredicted} توقّع
               {data.accuracy.delayChecked > 0
-                ? <> · انفحص منها {data.accuracy.delayChecked} بعد ما خلصت، وصدق {data.accuracy.delayCorrect} (<PctWhy title="صدق توقعات التأخير" suffix="٪" parts={{ numLabel: 'توقّع صدق', num: data.accuracy.delayCorrect, denLabel: 'توقّع انفحص', den: data.accuracy.delayChecked }}
-                  meaning={<>ماتركس من يحذّر إن حجز راح يتأخر، يكتب شكد دقيقة متبقية. التوقّع «صدق» إذا الشغل الفعلي (من البدء للإنجاز) طلع أطول من هالدقائق. كل ما تعلى يعني تحذيراته موثوقة.</>}
-                  source={<>تحذيرات التأخير (DELAY_WARNING) بآخر ٣٠ يوم، مربوطة بالحجوزات الي إلها وقت بدء ووقت إنجاز مسجّل.</>} />)</>
-                : <> · بعد ماكو حجوزات خلصت حتى نقيس بيها — الرقم يطلع أول ما ينجزون.</>}
+                ? <> · فُحص منها {data.accuracy.delayChecked} بعد انتهائها، وصدق {data.accuracy.delayCorrect} (<PctWhy title="صدق توقعات التأخير" suffix="٪" parts={{ numLabel: 'توقّع صدق', num: data.accuracy.delayCorrect, denLabel: 'توقّع فُحص', den: data.accuracy.delayChecked }}
+                  meaning={<>عندما يحذّر ماتركس من أن حجزاً سيتأخر، يكتب عدد الدقائق المتبقية. ويكون التوقّع «صادقاً» إذا جاء العمل الفعلي (من البدء إلى الإنجاز) أطول من هذه الدقائق. وكلما ارتفعت كانت تحذيراته موثوقة أكثر.</>}
+                  source={<>تحذيرات التأخير (DELAY_WARNING) في آخر ٣٠ يوماً، مربوطة بالحجوزات التي لها وقت بدء ووقت إنجاز مسجّلان.</>} />)</>
+                : <> · لا توجد حجوزات منتهية بعد لنقيس بها — يظهر الرقم حال إنجازها.</>}
             </p>
           </section>
 

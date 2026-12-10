@@ -91,7 +91,7 @@ export function PlanControls({
             >
               {unit ? 'ارفع لمدير الإدارة' : 'ارفع لمدير «الإدارة»'}
             </button>
-            {!plan.items?.length && <small>ضيف بنود للخطة گبل الرفع.</small>}
+            {!plan.items?.length && <small>أضف بنوداً للخطة قبل الرفع.</small>}
           </>
         )}
         {admin && plan.status === 'APPROVED' && (
@@ -150,7 +150,7 @@ export function PlanControls({
               )
             const note = field(d, 'note')
             if ((action === 'return' || action === 'reopen') && [...note].length < 5)
-              throw new Error('اكتب شنو لازم يتعدل حتى ترجّعها')
+              throw new Error('اكتب ما يجب تعديله لتُعيدها')
             if (action === 'reopen')
               return orgDeskWrite(`plans/${encodeURIComponent(plan.id)}/reopen`, { note })
             return orgDeskWrite(`plans/${encodeURIComponent(plan.id)}/review`, {
@@ -163,10 +163,10 @@ export function PlanControls({
           {action === 'ai' ? (
             <>
               <p>
-                ماتركس يقرا أرقام الوحدة الحقيقية (المشاكل المفتوحة، والمقاييس،
+                يقرأ ماتركس أرقام الوحدة الحقيقية (المشكلات المفتوحة، والمقاييس،
                 والخطط السابقة) ويكتب ٤–٧ بنود بمواعيد، ويوزعها على المدير
-                والنائب. تگدر تعدّل أو تشيل أي بند قبل الرفع، ومن تنعتمد كل بند
-                يصير مهمة بموعده.
+                والنائب. يمكنك تعديل أي بند أو حذفه قبل الرفع، وعند اعتمادها يصبح كل بند
+                مهمة بموعدها.
               </p>
               <label>
                 توجيهك لماتركس (اختياري)
@@ -179,7 +179,7 @@ export function PlanControls({
             </>
           ) : action === 'submit' ? (
             <p>
-              الرفع يرسل الخطة للمراجعة ويوقف إضافة البنود لحد ما ترجع للتعديل.
+              الرفع يرسل الخطة إلى المراجعة ويوقف إضافة البنود حتى تعود للتعديل.
             </p>
           ) : (
             <label>
@@ -239,7 +239,7 @@ export function UnitDevelopment({
                   <span className={`desk-plan-status plan-${p.status}`}>
                     {planStatusNames[p.status] ?? 'حالة غير معروفة'}
                   </span>
-                  {ups.length > 1 && <p className="desk-meta">{ups.length} خطط هالشهر — الإنجاز هنا للأولى، افتح الوحدة تشوف كلها</p>}
+                  {ups.length > 1 && <p className="desk-meta">{ups.length} خطط هذا الشهر — الإنجاز هنا للأولى، افتح الوحدة لترى جميعها</p>}
                   <p>الإنجاز: <PlanPct value={p.progress} items={p.items} title={`إنجاز خطة ${u.name}`} /></p>
                   <progress
                     max={100}
@@ -372,7 +372,7 @@ export function UnitDevelopment({
   )
 }
 
-const PLAN_SRC = <>بنود خطة الوحدة لهذي الفترة. البند المربوط بمؤشر يطلع رقمه الحالي من بيانات النظام لهذي الفترة، والباقي من النسبة اليدوية الي حطها المسؤول.</>
+const PLAN_SRC = <>بنود خطة الوحدة لهذه الفترة. البند المربوط بمؤشر يُؤخذ رقمه الحالي من بيانات النظام لهذه الفترة، والباقي من النسبة اليدوية التي وضعها المسؤول.</>
 
 // إنجاز بند وحد: يدوي، أو من المؤشر (البداية → الهدف)، أو 100 إذا انعلّم خلص.
 export function ItemPct({ item }: { item: DeskItem }) {
@@ -380,9 +380,9 @@ export function ItemPct({ item }: { item: DeskItem }) {
     ? <>البند انعلّم «خلص»، فإنجازه = <b>100٪</b> مهما جان المؤشر.</>
     : item.byMatrix && item.current != null && item.baseline != null && item.target != null
       ? <>(الحالي {number(item.current)} − البداية {number(item.baseline)}) ÷ (الهدف {number(item.target)} − البداية {number(item.baseline)}) × 100 = <b>{number(item.progress)}٪</b> (ما تنزل تحت 0 ولا تصعد فوق 100)</>
-      : <>نسبة يدوية حطها المسؤول على البند: <b>{number(item.progress)}٪</b>{item.metric ? ' — البند مربوط بمؤشر بس ماكو رقم حالي أو بداية/هدف كاملة، فناخذ اليدوي.' : '.'}</>
+      : <>نسبة يدوية وضعها المسؤول على البند: <b>{number(item.progress)}٪</b>{item.metric ? ' — البند مربوط بمؤشر لكن لا يوجد رقم حالي أو بداية/هدف كاملة، فنأخذ اليدوي.' : '.'}</>
   return <PctWhy title={`إنجاز «${item.title}»`} value={item.progress} suffix="٪" formula={formula}
-    meaning={<>شكد مشى هذا البند من الطريق للهدف. 100٪ يعني وصل الهدف أو انعلّم خلص.</>} source={PLAN_SRC} />
+    meaning={<>مقدار ما قطعه هذا البند نحو الهدف. 100٪ تعني أنه بلغ الهدف أو عُلِّم منجزاً.</>} source={PLAN_SRC} />
 }
 
 // إنجاز الخطة = معدل إنجاز بنودها.
@@ -390,8 +390,8 @@ export function PlanPct({ value, items, title = 'إنجاز الخطة' }: { val
   return <PctWhy title={title} value={value} suffix="٪"
     formula={items && items.length > 0
       ? <>معدل إنجاز {items.length} بند: ({items.map((i) => number(i.progress)).join(' + ')}) ÷ {items.length} = <b>{number(value)}٪</b></>
-      : <>معدل إنجاز كل بنود الخطة (كل البنود نفس الوزن) = <b>{number(value)}٪</b>. إذا ماكو بنود تبقى 0.</>}
-    meaning={<>شكد الوحدة مشت بخطتها لهذي الفترة. تصعد كل ما بند يتقدّم نحو هدفه أو ينعلّم خلص.</>} source={PLAN_SRC}>
+      : <>معدل إنجاز جميع بنود الخطة (البنود كلها بالوزن نفسه) = <b>{number(value)}٪</b>. وإذا لم توجد بنود تبقى 0.</>}
+    meaning={<>مقدار تقدّم الوحدة في خطتها لهذه الفترة. ترتفع كلما تقدّم بند نحو هدفه أو عُلِّم منجزاً.</>} source={PLAN_SRC}>
     {items && items.length > 0 && <ul className="space-y-0.5 text-xs">{items.map((i) => <li key={i.id}>{i.title}: {number(i.progress)}٪{i.doneAt ? ' (خلص)' : i.byMatrix ? ' (من المؤشر)' : ' (يدوي)'}</li>)}</ul>}
   </PctWhy>
 }
@@ -559,22 +559,22 @@ export function PlanCard({
         <p className="desk-meta">
           المشكلة:{' '}
           {issues.find((i) => i.id === item.issueId)?.title ??
-            'المشكلة المرتبطة مو متوفرة'}
+            'المشكلة المرتبطة غير متوفرة'}
         </p>
       )}
       {item.byMatrixDraft && (
         <p className="desk-meta">
-          🤖 كتبه ماتركس{item.reason ? ` — ليش: ${item.reason}` : ''}
+          🤖 كتبه ماتركس{item.reason ? ` — السبب: ${item.reason}` : ''}
         </p>
       )}
       {item.taskId && <TaskChip item={item} />}
       <div className="desk-item-meta">
-        <span>المسؤول: {item.ownerName || 'مو محدد'}</span>
+        <span>المسؤول: {item.ownerName || 'غير محدد'}</span>
         {item.recurring ? (
-          <span className="desk-badge">🔁 واجب يومي — يتقيّم بشغله اليومي، بلا موعد</span>
+          <span className="desk-badge">🔁 واجب يومي — يُقيَّم بالعمل اليومي، دون موعد</span>
         ) : (
           <span>
-            الموعد: <bdi>{item.dueDate || 'مو محدد'}</bdi>
+            الموعد: <bdi>{item.dueDate || 'غير محدد'}</bdi>
           </span>
         )}
         {item.overdue && <span className="desk-overdue">متأخر</span>}
@@ -616,7 +616,7 @@ export function PlanCard({
           </p>
           {item.current == null && (
             <p className="desk-meta">
-              الرقم الحالي مو متوفر لهالفترة؛ ما نعتبره صفر.
+              الرقم الحالي غير متوفر لهذه الفترة؛ ولا نعدّه صفراً.
             </p>
           )}
         </>
@@ -765,7 +765,7 @@ export function ItemEditor({
       <label>
         المسؤول
         <select name="ownerId" aria-label="المسؤول عن البند">
-          <option value="">مو محدد</option>
+          <option value="">غير محدد</option>
           {people.map((p) => (
             <option key={p.employeeId} value={p.employeeId}>
               {p.employeeName}
@@ -814,8 +814,8 @@ export function ItemEditor({
             />
           </label>
           <p className="desk-meta">
-            خط الأساس يجي من النظام؛ الهدف لازم يكون أحسن منه. إذا ماكو أرقام
-            سابقة، اختار نسبة يدوية.
+            يأتي خط الأساس من النظام؛ ويجب أن يكون الهدف أفضل منه. وإذا لم توجد أرقام
+            سابقة، فاختر نسبة يدوية.
           </p>
         </>
       )}

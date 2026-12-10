@@ -34,11 +34,11 @@ const TOOL_AR: Record<string, string> = {
   service_economics: 'ربحية الخدمات',
 }
 const SUGGEST = [
-  'شلون الشركة اليوم؟',
-  'أي خدمة أكثر ربح للساعة؟',
-  'شنو لو زدنا فني ثالث للكاميرات؟',
-  'منو الموظف الي يحتاج متابعة هالأسبوع وليش؟',
-  'شنو المشاريع المتأخرة؟',
+  'كيف حال الشركة اليوم؟',
+  'أي خدمة أكثر ربحاً في الساعة؟',
+  'ماذا لو أضفنا فنياً ثالثاً للكاميرات؟',
+  'من الموظف الذي يحتاج متابعة هذا الأسبوع ولماذا؟',
+  'ما المشاريع المتأخرة؟',
 ]
 
 // تصغير الصورة بالمتصفح: سكرين 4K يصير ~300 كيلو، والكلفة تنزل
@@ -284,7 +284,7 @@ function MatrixChatView({ admin }: { admin: boolean }) {
       {
         id: userId,
         role: 'USER',
-        text: body || 'شنو هاي الشاشة؟',
+        text: body || 'ما هذه الشاشة؟',
         steps: null,
         image: img,
         createdAt: at,
@@ -466,7 +466,7 @@ function MatrixChatView({ admin }: { admin: boolean }) {
             </div>
           ))}
           {chats.length === 0 && (
-            <p className="p-3 text-xs text-slate-400">ماكو محادثات بعد.</p>
+            <p className="p-3 text-xs text-slate-400">لا توجد محادثات بعد.</p>
           )}
         </div>
         {admin && (
@@ -549,11 +549,11 @@ function MatrixChatView({ admin }: { admin: boolean }) {
             <div className="mx-auto mt-6 max-w-lg text-center">
               <p className="text-2xl">👋</p>
               <p className="mt-2 font-bold text-[#0f2040]">
-                هلا، شتحب نحچي اليوم؟
+                أهلاً، عمّ تحب أن نتحدث اليوم؟
               </p>
               <p className="mt-1 text-xs text-slate-500">
-                تكدر تلصق سكرين من النظام (Ctrl+V) أو تسحبه هنا، وماتركس يشرحلك
-                شنو بيه وليش.
+                يمكنك لصق لقطة شاشة من النظام (Ctrl+V) أو سحبها إلى هنا، وسيشرح لك ماتركس
+                ما فيها ولماذا.
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 {SUGGEST.map((s) => (
@@ -659,7 +659,7 @@ function MatrixChatView({ admin }: { admin: boolean }) {
                         }}
                         className="font-bold text-rose-500 hover:text-rose-700"
                       >
-                        👎 غلط — صحّحه
+                        👎 خطأ — صحّحه
                       </button>
                     )}
                   </div>
@@ -671,7 +671,7 @@ function MatrixChatView({ admin }: { admin: boolean }) {
                       value={fixText}
                       onChange={(e) => setFixText(e.target.value)}
                       rows={2}
-                      placeholder="شنو الصح؟ مثلاً: الحجز بانتظار موافقة الزبون يعني الزبون رايح يرجّع خبر، مو إن الموظف مقصّر"
+                      placeholder="ما الصحيح؟ مثلاً: الحجز بانتظار موافقة الزبون يعني أن الزبون سيعود بالرد، لا أن الموظف مقصّر"
                       className="w-full rounded-lg border border-rose-200 px-2 py-1.5 text-xs outline-none focus:border-rose-400"
                     />
                     <div className="flex gap-1.5">
@@ -711,7 +711,7 @@ function MatrixChatView({ admin }: { admin: boolean }) {
           <div className="mx-3 mb-1 flex items-center gap-2 rounded-xl border border-violet-200 bg-white p-2">
             <img src={image} alt="المرفق" className="h-14 rounded-md border" />
             <span className="flex-1 text-xs text-slate-500">
-              الصورة جاهزة — اكتب سؤالك أو دزها هيچ
+              الصورة جاهزة — اكتب سؤالك أو أرسلها كما هي
             </span>
             <button
               type="button"
@@ -833,12 +833,12 @@ function MatrixChatView({ admin }: { admin: boolean }) {
       {lessons && (
         <Modal title={<>🧠 دروس ماتركس ({lessons.length})</>} onClose={() => setLessons(null)} size="md">
             <p className="mb-3 text-xs text-slate-500">
-              كل تصحيح تكتبه يصير درس، وماتركس يلتزم بيه بكل محادثة جاية. إذا
-              درس صار قديم أو غلط، طفّيه.
+              كل تصحيح تكتبه يصبح درساً، ويلتزم به ماتركس في كل محادثة قادمة. وإذا
+              أصبح درس قديماً أو خاطئاً، فأوقفه.
             </p>
             {lessons.length === 0 && (
               <p className="p-4 text-center text-sm text-slate-400">
-                ماكو دروس بعد — من يغلط ماتركس اضغط «👎 غلط — صحّحه».
+                لا توجد دروس بعد — عندما يخطئ ماتركس اضغط «👎 خطأ — صحّحه».
               </p>
             )}
             <div className="space-y-2">
