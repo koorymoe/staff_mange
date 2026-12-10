@@ -1657,6 +1657,56 @@ func autoMigrations() []Migration {
 			ALTER TABLE "PmSaleUnit" ADD CONSTRAINT "PmSaleUnit_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
 		`,
 		},
+		{
+			Version: "0563_command_site",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmSiteItem" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"kind" text NOT NULL,
+	"seq" integer NOT NULL,
+	"title" text NOT NULL,
+	"description" text,
+	"location" text,
+	"taskId" text,
+	"unitId" text,
+	"subcontractId" text,
+	"parentId" text,
+	"responsible" text,
+	"severity" text DEFAULT 'medium'::text NOT NULL,
+	"dueDate" date,
+	"status" text DEFAULT 'open'::text NOT NULL,
+	"result" text,
+	"rootCause" text,
+	"action" text,
+	"answer" text,
+	"closedAt" timestamp with time zone,
+	"closedById" text,
+	"closeNote" text,
+	"raisedById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmSiteItem_seq_uq" ON public."PmSiteItem" USING btree ("projectId", kind, seq);
+			CREATE INDEX IF NOT EXISTS "PmSiteItem_open_idx" ON public."PmSiteItem" USING btree ("projectId", status);
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_title_check" CHECK (((char_length(title) >= 3) AND (char_length(title) <= 200)));
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_kind_check" CHECK ((kind = ANY (ARRAY['inspection'::text, 'ncr'::text, 'punch'::text, 'hse'::text, 'rfi'::text])));
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_severity_check" CHECK ((severity = ANY (ARRAY['low'::text, 'medium'::text, 'high'::text, 'critical'::text])));
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_status_check" CHECK ((status = ANY (ARRAY['open'::text, 'in_progress'::text, 'closed'::text, 'cancelled'::text])));
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_result_check" CHECK (((result IS NULL) OR ((kind = 'inspection'::text) AND (result = ANY (ARRAY['pass'::text, 'fail'::text])))));
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_closed_check" CHECK (((status = ANY (ARRAY['open'::text, 'in_progress'::text])) OR (("closedAt" IS NOT NULL) AND ("closedById" IS NOT NULL))));
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_close_rules_check" CHECK (((status <> 'closed'::text) OR (((kind <> 'inspection'::text) OR (result IS NOT NULL)) AND ((kind <> 'ncr'::text) OR (char_length(action) >= 3)) AND ((kind <> 'rfi'::text) OR (char_length(answer) >= 3)))));
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_cancel_check" CHECK (((status <> 'cancelled'::text) OR (char_length("closeNote") >= 3)));
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_taskId_fkey" FOREIGN KEY ("taskId") REFERENCES "PmTask"(id);
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_unitId_fkey" FOREIGN KEY ("unitId") REFERENCES "PmSaleUnit"(id);
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_subcontractId_fkey" FOREIGN KEY ("subcontractId") REFERENCES "PmSubcontract"(id);
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_parentId_fkey" FOREIGN KEY ("parentId") REFERENCES "PmSiteItem"(id);
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_closedById_fkey" FOREIGN KEY ("closedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_raisedById_fkey" FOREIGN KEY ("raisedById") REFERENCES "Employee"(id);
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

@@ -70,6 +70,7 @@ export const EVENT: Record<string, string> = {
   'certificate.add': 'أعدّ مستخلص', 'certificate.approve': 'اعتمد مستخلص', 'certificate.pay': 'صرف مستخلص باطن', 'certificate.void': 'ألغى مستخلص',
   'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
   'unit.add': 'أضاف وحدة للبيع', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة', 'reservation.add': 'حجز وحدة', 'reservation.cancel': 'ألغى حجز',
+  'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'سكّر بند موقع', 'site.cancel': 'ألغى بند موقع',
   'sale.add': 'باع وحدة', 'sale.deliver': 'سلّم وحدة', 'sale.cancel': 'فسخ عقد بيع', 'receipt.add': 'قبض قسط', 'receipt.void': 'ألغى سند قبض',
 }
 export const TRADE: Record<string, string> = { general: 'مقاول عام', civil: 'مدني وإنشائي', electrical: 'كهرباء', solar: 'طاقة شمسية', mechanical: 'ميكانيك وتكييف', plumbing: 'صحيات', finishing: 'إكساء', steel: 'حديد وهياكل', supplier: 'مورد مواد', other: 'أخرى' }
@@ -83,7 +84,7 @@ export const riskTone = (score: number) => (score >= 15 ? '#e0245e' : score >= 8
 export type SaleUnit = {
   id: string; code: string; block: string | null; floor: number | null; kind: string; area: number | null; rooms: number | null; facing: string | null; basePrice: number; notes: string | null
   status: 'available' | 'reserved' | 'sold' | 'delivered'; resId: string | null; resBuyer: string | null; resDeposit: number | null; resExpires: string | null
-  saleId: string | null; saleBuyer: string | null; salePrice: number | null
+  saleId: string | null; saleBuyer: string | null; salePrice: number | null; openPunch: number
 }
 export type SaleReceipt = { id: string; amount: number; paidOn: string; method: string; note: string | null; createdByName: string; voidedAt: string | null; voidReason: string | null }
 export type Installment = {
@@ -101,3 +102,24 @@ export const UNIT_KIND: Record<string, string> = { apartment: 'شقة', house: '
 export const UNIT_ST: Record<string, string> = { available: 'متاحة', reserved: 'محجوزة', sold: 'مبيوعة', delivered: 'مسلّمة' }
 export const RES_ST: Record<string, string> = { active: 'فعّال', converted: 'تحوّل لبيع', expired: 'انتهى', cancelled: 'ملغي' }
 export const PAY_METHOD: Record<string, string> = { cash: 'نقد', transfer: 'تحويل', cheque: 'صك' }
+
+// ═══ سجل الموقع ═══
+export type SiteKind = 'inspection' | 'ncr' | 'punch' | 'hse' | 'rfi'
+export type SiteItem = {
+  id: string; kind: SiteKind; code: string; title: string; description: string | null; location: string | null
+  taskId: string | null; taskName: string | null; unitId: string | null; unitCode: string | null; subcontractId: string | null; subName: string | null
+  parentId: string | null; parentCode: string | null; responsible: string | null; severity: 'low' | 'medium' | 'high' | 'critical'; dueDate: string | null; lateDays: number
+  status: 'open' | 'in_progress' | 'closed' | 'cancelled'; result: 'pass' | 'fail' | null; rootCause: string | null; action: string | null; answer: string | null
+  closeNote: string | null; closedAt: string | null; closedByName: string | null; raisedById: string; raisedByName: string; createdAt: string
+}
+export type SiteDetail = { items: SiteItem[]; summary: Record<SiteKind, { open: number; overdue: number; closed: number; critical: number }> }
+export const SITE_KIND: Record<SiteKind, string> = { inspection: 'طلب فحص', ncr: 'عدم مطابقة', punch: 'نواقص', hse: 'سلامة', rfi: 'استفسار' }
+export const SITE_HINT: Record<SiteKind, string> = {
+  inspection: 'قبل الصب، قبل الغلق، قبل التشغيل — يتسكر بمقبول أو مرفوض، والمرفوض يفتح عدم مطابقة لحاله',
+  ncr: 'شغل مخالف للمخطط أو المواصفة — يتسكر بالإجراء التصحيحي، ويسكّره شخص غير اللي فتحه',
+  punch: 'نقص قبل التسليم — النقص الحرج المفتوح على وحدة يمنع تسليمها',
+  hse: 'حادث أو شبه حادث أو ملاحظة سلامة — تسجيل ومتابعة، بلا غرامات',
+  rfi: 'سؤال من الموقع للتصميم — يتسكر بالجواب',
+}
+export const SEVERITY: Record<string, string> = { low: 'منخفضة', medium: 'متوسطة', high: 'عالية', critical: 'حرجة' }
+export const SITE_ST: Record<string, string> = { open: 'مفتوح', in_progress: 'قيد المعالجة', closed: 'مسكّر', cancelled: 'ملغي' }

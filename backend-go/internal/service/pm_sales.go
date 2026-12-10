@@ -34,6 +34,7 @@ type PmSaleUnit struct {
 	SaleID     *string  `db:"saleId" json:"saleId"`
 	SaleBuyer  *string  `db:"saleBuyer" json:"saleBuyer"`
 	SalePrice  *float64 `db:"salePrice" json:"salePrice"`
+	OpenPunch  int      `db:"openPunch" json:"openPunch"` // نواقص مفتوحة على الوحدة بسجل الموقع
 }
 
 type PmSaleReceipt struct {
@@ -134,7 +135,8 @@ func (s *PmService) Sales(projectID string) (*PmSalesDetail, error) {
 			WHEN r.id IS NOT NULL AND r."expiresOn" >= $2::date THEN 'reserved' ELSE 'available' END AS status,
 		CASE WHEN r."expiresOn" >= $2::date THEN r.id END AS "resId", CASE WHEN r."expiresOn" >= $2::date THEN r."buyerName" END AS "resBuyer",
 		CASE WHEN r."expiresOn" >= $2::date THEN r.deposit::float8 END AS "resDeposit", CASE WHEN r."expiresOn" >= $2::date THEN to_char(r."expiresOn", 'YYYY-MM-DD') END AS "resExpires",
-		s.id AS "saleId", s."buyerName" AS "saleBuyer", s.price::float8 AS "salePrice"
+		s.id AS "saleId", s."buyerName" AS "saleBuyer", s.price::float8 AS "salePrice",
+		(SELECT COUNT(*) FROM "PmSiteItem" si WHERE si."unitId" = u.id AND si.kind = 'punch' AND si.status IN ('open', 'in_progress'))::int AS "openPunch"
 		FROM "PmSaleUnit" u
 		LEFT JOIN "PmReservation" r ON r."unitId" = u.id AND r.status = 'active'
 		LEFT JOIN "PmSale" s ON s."unitId" = u.id AND s.status = 'active'
@@ -672,6 +674,14 @@ func (s *PmService) DeliverSale(actor, id, on, note string) error {
 		}
 		if d.Before(sd) {
 			return PmUserErr("التسليم قبل تاريخ البيع")
+		}
+		var critical int
+		if err := tx.Get(&critical, `SELECT COUNT(*) FROM "PmSiteItem" si JOIN "PmSale" s ON s."unitId" = si."unitId"
+			WHERE s.id=$1 AND si.kind='punch' AND si.severity='critical' AND si.status IN ('open', 'in_progress')`, id); err != nil {
+			return err
+		}
+		if critical > 0 {
+			return PmUserErr(fmt.Sprintf("على الوحدة %d نقص حرج مفتوح بسجل الموقع — سكّره قبل التسليم", critical))
 		}
 		_, err := tx.Exec(`UPDATE "PmSale" SET "deliveredOn"=$2, "deliveryNote"=$3, "updatedAt"=now() WHERE id=$1`, id, d, note)
 		return err

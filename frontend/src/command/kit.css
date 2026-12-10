@@ -191,3 +191,12 @@
 .sale-unit.reserved { border-inline-start-color: #f472b6; }
 .sale-unit.sold { border-inline-start-color: #e0245e; background: rgb(224 36 94 / 6%); }
 .sale-unit.delivered { border-inline-start-color: #8b0f3a; opacity: 0.85; }
+
+/* 🦺 سجل الموقع: شرائح الأنواع (فلتر + عدّاد) */
+.site-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.site-kind { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border-radius: 12px; text-align: start; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-2); }
+.site-kind b { color: #fff; font-size: .9rem; }
+.site-kind span { font-size: .78rem; }
+.site-kind em { font-style: normal; color: #f472b6; }
+.site-kind i { font-style: normal; font-size: .72rem; color: #fda4af; background: rgb(224 36 94 / 18%); border-radius: 99px; padding: 0 7px; }
+.site-kind.on { border-color: #e0245e; background: rgb(224 36 94 / 12%); box-shadow: 0 0 0 1px rgb(224 36 94 / 35%) inset; }

@@ -83,6 +83,7 @@ export function SalesSheet({ x }: { x: Detail }) {
                 <div className="num" style={{ fontWeight: 800 }}>{money(u.salePrice ?? u.basePrice)}</div>
                 {u.status === 'reserved' && <div className="hint">{u.resBuyer} · عربون {short(u.resDeposit)} · لحد {fmtDate(u.resExpires)}</div>}
                 {(u.status === 'sold' || u.status === 'delivered') && <div className="hint">{u.saleBuyer}</div>}
+                {u.openPunch > 0 && <div style={{ color: '#f472b6', fontSize: 12 }}>⚠ {u.openPunch} نقص مفتوح بسجل الموقع</div>}
                 <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
                   {u.status === 'available' && <><button className="btn sm primary" onClick={() => setSell(u)}>بيع</button><button className="btn sm" onClick={() => setReserve(u)}>حجز</button></>}
                   {u.status === 'reserved' && <><button className="btn sm primary" onClick={() => setSell(u)}>حوّل لبيع</button><button className="btn sm ghost" onClick={() => cancelRes(u)}>إلغاء الحجز</button></>}
