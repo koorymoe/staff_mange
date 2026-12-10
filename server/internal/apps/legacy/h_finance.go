@@ -144,9 +144,10 @@ func importAudit(r *run, c *x, bid string, total int64) (string, error) {
 	if _, err := r.tx.ExecContext(r.ctx, `SAVEPOINT fa`); err != nil {
 		return "", err
 	}
+	toProjects := false
 	err := func() error {
 		var round int
-		if err := r.tx.QueryRowContext(r.ctx, `SELECT round FROM bookings WHERE id = $1`, bid).Scan(&round); err != nil {
+		if err := r.tx.QueryRowContext(r.ctx, `SELECT round, holder = 'projects' FROM bookings WHERE id = $1`, bid).Scan(&round, &toProjects); err != nil {
 			return err
 		}
 		ver := 1
@@ -170,6 +171,10 @@ func importAudit(r *run, c *x, bid string, total int64) (string, error) {
 			bid, verdict, kind, expected, received, inv, approver, approvedAt); err != nil {
 			return err
 		}
+		if toProjects {
+			// (12-10 بروفة دازاي) الحجز المرحّل للمشاريع ما يتسكّر من الحجوزات (شغله بالمشاريع) — چان يطيّح الفحص كله
+			return nil
+		}
 		return bookings.CloseFromAudit(r.ctx, r.tx, bid, invoice, approver)
 	}()
 	if err != nil {
@@ -187,7 +192,7 @@ func importAudit(r *run, c *x, bid string, total int64) (string, error) {
 	if kind == "credit" {
 		r.creditAudited[c.OldID] = creditAmt
 	}
-	if status == "approved" {
+	if status == "approved" && !toProjects {
 		return "closed", nil
 	}
 	return "done", nil
