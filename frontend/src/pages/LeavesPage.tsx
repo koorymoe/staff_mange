@@ -252,6 +252,7 @@ export default function LeavesPage({ embedded = false }: { embedded?: boolean } 
               const k = e.target.value as LeaveKind
               setKind(k)
               if (k === 'REGULAR' && start && start < minDate) setStart(minDate)
+              if (k !== 'REGULAR' && start === minDate) setStart(today)
             }} className="w-full rounded-lg border border-gray-300 px-4 py-3 text-right outline-none focus:border-brand-500">
               {LEAVE_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
             </select>
