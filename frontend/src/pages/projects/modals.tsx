@@ -170,14 +170,14 @@ export function AddModal({ onClose, onSaved }: { onClose: () => void; onSaved: (
         </Field>
         <Field label="تاريخ انتهاء المشروع التقريبي"><input type="date" className="inp" value={form.deliveryDate} onChange={e => set('deliveryDate', e.target.value)} /></Field>
         <div className="sm:col-span-2 rounded-lg border border-violet-200 bg-violet-50/50 p-3">
-          <Field label="أقترح يتوجّه المشروع إلى (اختياري — اقتراح بس)">
+          <Field label="أقترح توجيه المشروع إلى (اختياري — اقتراح فقط)">
             <select className="inp" value={suggestedDelegateId} onChange={(e) => setSuggestedDelegateId(e.target.value)}>
               <option value="">— بلا اقتراح —</option>
               {candidates.map((c) => <option key={c.id} value={c.id}>{candidateLabel(c)}</option>)}
             </select>
           </Field>
           {suggestedDelegateId && (
-            <Field label="ليش هذا الشخص؟ (اختياري)">
+            <Field label="لماذا هذا الشخص؟ (اختياري)">
               <input className="inp" maxLength={500} value={suggestedDelegateNote} onChange={(e) => setSuggestedDelegateNote(e.target.value)} />
             </Field>
           )}
@@ -344,7 +344,7 @@ export function MediaTransferModal({ project, onClose, onSaved }: { project: Pro
         <div className="rounded-lg bg-pink-50 p-3 text-center text-sm font-bold text-pink-700">
           {existing ? '📸 المشروع محوّل للإعلام — تكدر تحدّث التفاصيل' : '📸 تحويل المشروع للإعلام والعلاقات العامة'}
         </div>
-        <p className="text-xs text-gray-600">ينرسل للإعلام: اسم المشروع ونوعه، الموقع والخريطة، المهندس المشرف ورقمه، متى يبدي الشغل وشكد ياخذ ومتى يخلص — حتى يطلعون يصوّرون الشغل وينشرونه. المشروع يكمّل مراحله عادي.</p>
+        <p className="text-xs text-gray-600">يُرسَل إلى الإعلام: اسم المشروع ونوعه، والموقع والخريطة، والمهندس المشرف ورقمه، وموعد بدء العمل ومدته وموعد انتهائه — ليخرجوا لتصوير العمل ونشره. ويواصل المشروع مراحله كالمعتاد.</p>
         <Field label="المهندس المشرف">
           <select className="inp" value={engineer} onChange={e => setEngineer(e.target.value)}>
             <option value="">-- اختر المهندس --</option>
@@ -354,7 +354,7 @@ export function MediaTransferModal({ project, onClose, onSaved }: { project: Pro
         <Field label="متى يبدي الشغل *"><input type="datetime-local" className="inp" value={start} onChange={e => setStart(e.target.value)} /></Field>
         <Field label="مدة الشغل (مثلاً: ٣ أيام)"><input className="inp" value={duration} onChange={e => setDuration(e.target.value)} /></Field>
         <Field label="متى يخلص المشروع"><input type="date" className="inp" value={end} onChange={e => setEnd(e.target.value)} /></Field>
-        <Field label="ملاحظات للإعلام (شنو يصوّرون، أوقات مناسبة…)"><textarea className="inp" rows={3} value={notes} onChange={e => setNotes(e.target.value)} /></Field>
+        <Field label="ملاحظات للإعلام (ما يُصوَّر، والأوقات المناسبة…)"><textarea className="inp" rows={3} value={notes} onChange={e => setNotes(e.target.value)} /></Field>
         <button onClick={() => void save()} disabled={saving}
           className="w-full rounded-lg bg-pink-600 py-2.5 font-bold text-white hover:brightness-110 disabled:opacity-50">
           {saving ? 'جاري الإرسال…' : existing ? 'حدّث التفاصيل' : 'حوّل للإعلام 📸'}
@@ -534,7 +534,7 @@ export function MoveModal({ project, nextStage, onClose, onSaved }: {
       {!isReject && toMedia && (
         <div className="space-y-3">
           <div className="rounded-lg bg-pink-50 p-3 text-center text-sm font-bold text-pink-700">📸 تحويل المشروع للإعلام والعلاقات العامة</div>
-          <p className="text-xs text-gray-600">ينرسل للإعلام: اسم المشروع ونوعه، الموقع والخريطة، المهندس المشرف ورقمه، متى يبدي الشغل وشكد ياخذ ومتى يخلص — حتى يطلعون يصوّرون الشغل وينشرونه.</p>
+          <p className="text-xs text-gray-600">يُرسَل إلى الإعلام: اسم المشروع ونوعه، والموقع والخريطة، والمهندس المشرف ورقمه، وموعد بدء العمل ومدته وموعد انتهائه — ليخرجوا لتصوير العمل ونشره.</p>
           <Field label="المهندس المشرف">
             <select className="inp" value={mediaEngineer} onChange={e => setMediaEngineer(e.target.value)}>
               <option value="">-- اختر المهندس --</option>
@@ -544,7 +544,7 @@ export function MoveModal({ project, nextStage, onClose, onSaved }: {
           <Field label="متى يبدي الشغل *"><input type="datetime-local" className="inp" value={mediaStart} onChange={e => setMediaStart(e.target.value)} /></Field>
           <Field label="مدة الشغل (مثلاً: ٣ أيام)"><input className="inp" value={mediaDuration} onChange={e => setMediaDuration(e.target.value)} /></Field>
           <Field label="متى يخلص المشروع"><input type="date" className="inp" value={mediaEnd} onChange={e => setMediaEnd(e.target.value)} /></Field>
-          <Field label="ملاحظات للإعلام (شنو يصوّرون، أوقات مناسبة…)"><textarea className="inp" rows={3} value={notes} onChange={e => setNotes(e.target.value)} /></Field>
+          <Field label="ملاحظات للإعلام (ما يُصوَّر، والأوقات المناسبة…)"><textarea className="inp" rows={3} value={notes} onChange={e => setNotes(e.target.value)} /></Field>
         </div>
       )}
 
@@ -559,7 +559,7 @@ export function MoveModal({ project, nextStage, onClose, onSaved }: {
           {!money ? <p>🤖 ماتركس يفحص فلوس المشروع…</p> : (
             <>
               <p className="font-bold">🤖 فلوس المشروع: المدفوع {money.paid.toLocaleString('en-US')} من {money.contractValue != null ? money.contractValue.toLocaleString('en-US') : '—'} د.ع</p>
-              {moneyBlock && <p className="mt-1">{money.contractValue == null ? 'ماكو قيمة عقد مسجّلة.' : 'ماكو ولا دفعة مسجّلة.'} المشروع ما يكتمل لحد ما تنسجّل الفلوس الي انقبضت.</p>}
+              {moneyBlock && <p className="mt-1">{money.contractValue == null ? 'لا توجد قيمة عقد مسجّلة.' : 'لا توجد أي دفعة مسجّلة.'} ولا يكتمل المشروع حتى تُسجَّل المبالغ المقبوضة.</p>}
               {needNote && (
                 <Field label={`باقي ${leftToPay!.toLocaleString('en-US')} د.ع — ليش؟ *`}>
                   <input className="inp" value={unpaidNote} onChange={e => setUnpaidNote(e.target.value)} placeholder="مثلاً: الزبون يدفع الباقي بعد شهر / خصم متفق عليه" />
@@ -718,7 +718,7 @@ export function DelegateModal({ project, onClose, onSaved }: {
           <p className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800">
             💡 مقترح{project.createdByName ? <> من <b>{project.createdByName}</b></> : null}: <b>{project.suggestedDelegateName}</b>
             {project.suggestedDelegateNote && <span className="block text-xs text-sky-700">«{project.suggestedDelegateNote}»</span>}
-            <span className="block text-xs text-sky-600">اقتراح بس — الاختيار إلك.</span>
+            <span className="block text-xs text-sky-600">اقتراح فقط — والاختيار لك.</span>
           </p>
         )}
 
@@ -730,7 +730,7 @@ export function DelegateModal({ project, onClose, onSaved }: {
             className="mb-2 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
           />
           {q.trim() && shown.length === 0 && (
-            <p className="mb-2 text-xs text-red-500">ماكو موظف بهذا الاسم.</p>
+            <p className="mb-2 text-xs text-red-500">لا يوجد موظف بهذا الاسم.</p>
           )}
           <select
             value={employeeId}
@@ -753,15 +753,15 @@ export function DelegateModal({ project, onClose, onSaved }: {
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={3}
-            placeholder="شنو المطلوب منه بهذا المشروع؟"
+            placeholder="ما المطلوب منه في هذا المشروع؟"
             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
           />
         </Field>
 
         <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-700">
-          الموظف الموجّه له راح يشوف هذا المشروع بكل مراحله وتقاريره من صفحة
-          «المشاريع الموجّهة لي»، ويقدر يتابعه ويحرّكه بين المراحل ويسوي عرض سعر —
-          بس على هذا المشروع لحاله.
+          سيرى الموظف الموجَّه إليه هذا المشروع بكل مراحله وتقاريره من صفحة
+          «المشاريع الموجّهة لي»، ويمكنه متابعته ونقله بين المراحل وإعداد عرض سعر —
+          على هذا المشروع وحده فقط.
         </p>
 
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">{error}</p>}

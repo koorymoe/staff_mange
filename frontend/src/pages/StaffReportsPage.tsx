@@ -78,7 +78,7 @@ function DailyTab() {
       {data && data.missing.length > 0 && (
         <div className="sr-alert flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-red-500 text-base font-extrabold text-white">!</span>
-          <p><b className="text-base">داوموا وما كتبوا تقريرهم:</b> {data.missing.map((m) => m.employeeName).join('، ')} <span className="text-xs opacity-80">(تنقفل عليهم الشاشات لحد ما يكتبون)</span></p>
+          <p><b className="text-base">داوموا ولم يكتبوا تقاريرهم:</b> {data.missing.map((m) => m.employeeName).join('، ')} <span className="text-xs opacity-80">(تُقفل عليهم الشاشات حتى يكتبوها)</span></p>
         </div>
       )}
       <div className="space-y-3">
@@ -103,13 +103,13 @@ function DailyTab() {
             {isOwner && <>
               <div className="sr-sep hidden w-px shrink-0 md:block" />
               <div className="flex shrink-0 items-center justify-end md:px-3">
-                <DeleteButton className="sr-del" label="🗑️ حذف" confirm={`تحذف تقرير ${r.employeeName}؟ ينحذف وياه تحليل ماتركس، وما يرجع.`}
+                <DeleteButton className="sr-del" label="🗑️ حذف" confirm={`أتحذف تقرير ${r.employeeName}؟ سيُحذف معه تحليل ماتركس، ولا يمكن استرجاعه.`}
                   onConfirm={async () => { await apiRequest(`/daily-reports/${r.id}`, { method: 'DELETE' }); setReload((n) => n + 1) }} />
               </div>
             </>}
           </div>
         ))}
-        {data && data.reports.length === 0 && <p className="py-4 text-center text-sm text-slate-400">{emp ? 'ماكو تقارير إله.' : 'ماكو تقارير لهذا اليوم.'}</p>}
+        {data && data.reports.length === 0 && <p className="py-4 text-center text-sm text-slate-400">{emp ? 'لا توجد تقارير له.' : 'لا توجد تقارير لهذا اليوم.'}</p>}
       </div>
     </div>
   )
@@ -152,7 +152,7 @@ function ReportBody({ body, late }: { body: string; late?: boolean }) {
         </div>
       )}
       {shown.length > 0 && (
-        <div className={`${allDone ? 'sr-done-list' : ''} ${meta.length > 0 && rest.length > 3 ? 'cursor-pointer' : ''}`} title={meta.length > 0 && rest.length > 3 ? (full ? 'اضغط حتى تطوي التقرير' : 'اضغط حتى تشوف التقرير كامل') : undefined} onClick={() => { if (meta.length > 0 && rest.length > 3) setFull((v) => !v) }}>
+        <div className={`${allDone ? 'sr-done-list' : ''} ${meta.length > 0 && rest.length > 3 ? 'cursor-pointer' : ''}`} title={meta.length > 0 && rest.length > 3 ? (full ? 'اضغط لطيّ التقرير' : 'اضغط لعرض التقرير كاملاً') : undefined} onClick={() => { if (meta.length > 0 && rest.length > 3) setFull((v) => !v) }}>
           {shown.map((l, i) => {
             const t = l.replace(/^[-•✓*]\s*/, '')
             return allDone
@@ -199,10 +199,10 @@ function broughtCell(s: Survey) {
   const pct = sal > 0 ? Math.round((s.brought / sal) * 100) : null
   const ok = sal > 0 && s.brought >= sal * TARGET
   return (
-    <div className="space-y-1" title={sal > 0 ? `الهدف: ${num(Math.round(sal * TARGET))} (راتبه + ٣٠٪)` : 'ماكو راتب بالملف'}>
+    <div className="space-y-1" title={sal > 0 ? `الهدف: ${num(Math.round(sal * TARGET))} (راتبه + ٣٠٪)` : 'لا يوجد راتب في الملف'}>
       <div className="text-[13px] font-bold text-slate-800" dir="ltr">{num(Math.round(s.brought))}</div>
       {pct === null
-        ? <span className="text-xs text-slate-400">ماكو راتب بالملف</span>
+        ? <span className="text-xs text-slate-400">لا يوجد راتب في الملف</span>
         : <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${ok ? 'bg-emerald-50 text-emerald-700 ring-emerald-300' : 'bg-red-50 text-red-700 ring-red-200'}`}>
             {ok ? '✓' : '✗'} {pct}٪ من راتبه
           </span>}
@@ -235,7 +235,7 @@ function NoteCell({ text }: { text: string }) {
   if (words.length <= NOTE_WORDS) return <div className="mt-1 text-[11px] text-slate-500">{text}</div>
   return (
     <div ref={ref} className="relative mt-1 text-[11px] text-slate-500">
-      <button type="button" onClick={toggle} aria-expanded={open} title="شوف الكلام كامل"
+      <button type="button" onClick={toggle} aria-expanded={open} title="اعرض النص كاملاً"
         className="inline-flex max-w-full items-center gap-1 rounded-md px-1 hover:bg-slate-100">
         <span className="truncate">{words.slice(0, NOTE_WORDS).join(' ')}…</span>
         <span className={`shrink-0 text-xs font-bold text-amber-500 transition-transform ${open ? 'rotate-180' : ''}`}>▾</span>
@@ -323,7 +323,7 @@ function SurveysTab() {
           </tbody>
         </table>
       </div>
-      {data && data.surveys.length === 0 && <p className="py-4 text-center text-sm text-slate-400">بعد ماكو استمارات معبّاية.</p>}
+      {data && data.surveys.length === 0 && <p className="py-4 text-center text-sm text-slate-400">لا توجد استمارات مملوءة بعد.</p>}
     </div>
   )
 }
@@ -345,7 +345,7 @@ function NegligenceTab() {
     <div className={`${card} space-y-4`}>
       <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-700">
         <span className="shrink-0 text-blue-500"><Ico n="info" className="h-5 w-5" /></span>
-        <p>كل مقيّم فاته يقيّم الي عليه بيومه ينكتب هنا. ينزل تقييمه هو بماتركس (عوّض = نص، ما عوّض = صفر) — بلا خصم فلوس ولا نقاط انضباط.</p>
+        <p>كل مقيّم فاته تقييم ما عليه في يومه يُكتب هنا. وينخفض تقييمه هو في ماتركس (إن عوّض = النصف، وإن لم يعوّض = صفر) — دون خصم مالي ولا نقاط انضباط.</p>
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="overflow-x-auto rounded-2xl border border-slate-200" data-testid="negligence-table">
@@ -393,7 +393,7 @@ function NegligenceTab() {
           </tbody>
         </table>
       </div>
-      {data && data.length === 0 && <p className="py-4 text-center text-emerald-700">✅ ماكو إهمال مسجّل</p>}
+      {data && data.length === 0 && <p className="py-4 text-center text-emerald-700">✅ لا يوجد إهمال مسجّل</p>}
     </div>
   )
 }
@@ -404,7 +404,7 @@ type MatchDetail = { status: string; note: string; claimedCodes: string[]; missi
 const MATCH_BADGE: Record<string, [string, string]> = {
   MATCH: ['✓ يطابق الشغل المسجّل', 'bg-emerald-50 text-emerald-700 ring-emerald-400'],
   PARTIAL: ['⚠️ يطابق جزئياً', 'bg-amber-50 text-amber-700 ring-amber-400'],
-  NO_TRACE: ['❌ بلا أثر بالنظام — ما ينحسب لحد ما تحكم', 'bg-red-50 text-red-700 ring-red-200'],
+  NO_TRACE: ['❌ بلا أثر في النظام — لا يُحسب حتى تحكم', 'bg-red-50 text-red-700 ring-red-200'],
 }
 
 // ٩.٤ ماتركس يطابق التقرير ويا الشغل المسجّل — والمراقب يحكم على الفرق.
@@ -414,7 +414,7 @@ function MatchRow({ r, onDone }: { r: Report; onDone: () => void }) {
   const [err, setErr] = useState('')
   const { data } = useApi(() => apiRequest<MatchDetail>(`/daily-reports/${r.id}/match`), [r.id], { enabled: open })
   const status = data?.status ?? r.matchStatus
-  if (!status) return <button onClick={() => setOpen(true)} className="sr-match-none rounded-full px-4 py-1.5 text-sm font-bold ring-1">🔎 طابق ويا الشغل المسجّل ▾</button>
+  if (!status) return <button onClick={() => setOpen(true)} className="sr-match-none rounded-full px-4 py-1.5 text-sm font-bold ring-1">🔎 طابِق مع العمل المسجّل ▾</button>
   const [label, cls] = MATCH_BADGE[status] ?? [status, 'bg-slate-50 text-slate-600 ring-slate-200']
   const review = async (verdict: string) => {
     setErr('')
@@ -423,20 +423,20 @@ function MatchRow({ r, onDone }: { r: Report; onDone: () => void }) {
   return (
     <div className="text-xs">
       <button onClick={() => setOpen((o) => !o)} className={`rounded-full px-4 py-1.5 text-sm font-bold ring-1 ${cls}`}>{label} {open ? '▴' : '▾'}</button>
-      {r.matchVerdict && <span className={`mr-2 font-bold ${r.matchVerdict === 'JUSTIFIED' ? 'text-emerald-700' : 'text-red-700'}`}>المراقب: {r.matchVerdict === 'JUSTIFIED' ? 'مبرّر' : 'مو مبرّر'}{r.matchReview && ` — ${r.matchReview}`}</span>}
+      {r.matchVerdict && <span className={`mr-2 font-bold ${r.matchVerdict === 'JUSTIFIED' ? 'text-emerald-700' : 'text-red-700'}`}>المراقب: {r.matchVerdict === 'JUSTIFIED' ? 'مبرّر' : 'غير مبرّر'}{r.matchReview && ` — ${r.matchReview}`}</span>}
       {open && (
         <div className="mt-2 space-y-1.5 rounded-xl bg-slate-50 p-3 text-slate-700">
           <p className="font-bold">{data?.note ?? r.matchNote}</p>
           {data && data.missingCodes.length > 0 && <p>ذكرها وما لمسها: <b dir="ltr">{data.missingCodes.join('، ')}</b></p>}
           {data && data.unclaimedCodes.length > 0 && <p>اشتغل عليها وما ذكرها: <b dir="ltr">{data.unclaimedCodes.join('، ')}</b></p>}
-          {data && <div><b>المسجّل بالنظام:</b>{data.activity.length === 0 ? <span className="text-slate-400"> ماكو</span> : (
+          {data && <div><b>المسجّل في النظام:</b>{data.activity.length === 0 ? <span className="text-slate-400"> لا يوجد</span> : (
             <ul className="mt-1 list-inside list-disc">{data.activity.map((a, i) => <li key={i}><span dir="ltr" className="font-mono text-slate-400">{a.at}</span> {a.text}{a.count > 1 && ` ×${a.count}`}</li>)}</ul>
           )}</div>}
           {status !== 'MATCH' && !r.matchVerdict && (
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="ملاحظة (اختياري)" className="min-w-40 flex-1 rounded-lg border border-slate-300 px-2 py-1" />
               <button onClick={() => void review('JUSTIFIED')} className="rounded-lg bg-emerald-600 px-3 py-1 font-bold text-white">✓ مبرّر</button>
-              <button onClick={() => void review('UNJUSTIFIED')} className="rounded-lg bg-red-600 px-3 py-1 font-bold text-white">✗ مو مبرّر</button>
+              <button onClick={() => void review('UNJUSTIFIED')} className="rounded-lg bg-red-600 px-3 py-1 font-bold text-white">✗ غير مبرّر</button>
             </div>
           )}
           {err && <p className="text-red-600">{err}</p>}

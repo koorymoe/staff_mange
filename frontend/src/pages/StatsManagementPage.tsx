@@ -234,13 +234,13 @@ function SvcBars({ rows, val, total }: { rows: SvcRow[]; val: (s: SvcRow) => num
             <span style={{ fontSize: '13px', fontWeight: 'bold', width: '44px', color: PRIMARY_TEXT }}>{val(s)}</span>
             <span className="w-12 text-[11px] text-t-faint">
               <PctWhy title={`حصة ${s.name}`} parts={{ numLabel: `طلب ${s.name}`, num: val(s), denLabel: 'طلب لكل الخدمات', den: total }}
-                meaning={<>شكد من الطلبات كانت على هالخدمة بنفس الفترة.</>}
+                meaning={<>نسبة الطلبات التي كانت على هذه الخدمة في الفترة نفسها.</>}
                 source={<>الحجوزات المسجّلة (غير الملغية والمحذوفة) حسب خدمتها، بتاريخ تسجيل الحجز.</>} />
             </span>
           </div>
         </div>
       ))}
-      {rows.length === 0 && <p className="text-t-faint text-[13px]">ماكو طلبات بهالفترة بعد.</p>}
+      {rows.length === 0 && <p className="text-t-faint text-[13px]">لا توجد طلبات في هذه الفترة بعد.</p>}
     </div>
   )
 }
@@ -260,7 +260,7 @@ function ServicesTab() {
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="bg-sf-card border border-bd-line rounded-xl p-5" data-testid="svc-month">
         <h3 style={{ color: PRIMARY_TEXT, margin: '0 0 4px 0' }}>📅 هذا الشهر — {monthName}</h3>
-        <p className="text-t-faint text-[13px] mt-0 mb-4">كل خدمة شكد انطلبت من أول الشهر لهسه · المجموع <b>{monthTotal}</b> طلب{month[0] ? <> · الأكثر: <b style={{ color: GOLD_TEXT }}>{month[0].name}</b></> : null}</p>
+        <p className="text-t-faint text-[13px] mt-0 mb-4">عدد مرات طلب كل خدمة من أول الشهر حتى الآن · المجموع <b>{monthTotal}</b> طلب{month[0] ? <> · الأكثر: <b style={{ color: GOLD_TEXT }}>{month[0].name}</b></> : null}</p>
         <SvcBars rows={month} val={(s) => s.monthCount} total={monthTotal} />
       </div>
       <div className="bg-sf-card border border-bd-line rounded-xl p-5" data-testid="svc-all">
@@ -318,32 +318,32 @@ function InternalWorksTab() {
             <StatCard label="أعمال طلعت للزبون" value={rep.onSiteCount} />
             <StatCard label="نسبة الشغل الداخلي" value={<PctWhy title="نسبة الشغل الداخلي" value={share}
               parts={{ numLabel: 'شغل انخلص داخل الشركة', num: rep.inHouseCount, denLabel: 'حجز مكتمل بهذا الشهر (داخلي + عند الزبون)', den: total }}
-              meaning={<>من كل الحجوزات الي خلصت بهذا الشهر، شكد منها انشغلت بالشركة بدل ما الفريق يطلع للزبون. تصعد كل ما يجيبون أغراض أكثر يتصلحن جوه.</>}
-              source={<>جدول الحجوزات: الحجوزات المكتملة بهذا الشهر (حسب تاريخ الإنجاز)، والي مكان شغلها «داخل الشركة» مقابل الباقي.</>} />} />
+              meaning={<>من بين كل الحجوزات المنتهية هذا الشهر، كم منها نُفّذ داخل الشركة بدلاً من خروج الفريق إلى الزبون. وترتفع كلما جُلبت أغراض أكثر لتُصلَح في الداخل.</>}
+              source={<>جدول الحجوزات: الحجوزات المكتملة هذا الشهر (بحسب تاريخ الإنجاز)، والتي مكان عملها «داخل الشركة» مقابل البقية.</>} />} />
             <StatCard label="مبالغ الشغل الداخلي" value={`${fmt(rep.inHouseAmount)} د.ع`} />
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
             <div className="bg-sf-card border border-bd-line rounded-xl p-4">
-              <h4 style={{ color: PRIMARY_TEXT, margin: '0 0 12px 0', fontSize: '15px' }}>شنو انشتغل جوه</h4>
+              <h4 style={{ color: PRIMARY_TEXT, margin: '0 0 12px 0', fontSize: '15px' }}>ما الذي نُفّذ في الداخل</h4>
               {rep.services.map((s) => (
                 <div key={s.name} className="flex justify-between py-1.5 px-0 border-b border-[#f2f2f2] text-[13px]">
                   <span>{s.name}</span>
                   <span style={{ fontWeight: 'bold', color: PRIMARY_TEXT }}>{s.count} · {fmt(s.amount)} د.ع</span>
                 </div>
               ))}
-              {rep.services.length === 0 && <p className="text-t-faint text-[13px]">ماكو شغل داخلي بهذا الشهر</p>}
+              {rep.services.length === 0 && <p className="text-t-faint text-[13px]">لا يوجد عمل داخلي هذا الشهر</p>}
             </div>
 
             <div className="bg-sf-card border border-bd-line rounded-xl p-4">
-              <h4 style={{ color: PRIMARY_TEXT, margin: '0 0 12px 0', fontSize: '15px' }}>منو اشتغل جوه</h4>
+              <h4 style={{ color: PRIMARY_TEXT, margin: '0 0 12px 0', fontSize: '15px' }}>من عمل في الداخل</h4>
               {rep.crew.map((c) => (
                 <div key={c.employeeName} className="flex justify-between py-1.5 px-0 border-b border-[#f2f2f2] text-[13px]">
                   <span>{c.employeeName}</span>
                   <span style={{ fontWeight: 'bold', color: GOLD_TEXT }}>{c.count} عمل</span>
                 </div>
               ))}
-              {rep.crew.length === 0 && <p className="text-t-faint text-[13px]">ماكو كادر مسجّل</p>}
+              {rep.crew.length === 0 && <p className="text-t-faint text-[13px]">لا يوجد كادر مسجّل</p>}
             </div>
           </div>
 
@@ -368,7 +368,7 @@ function InternalWorksTab() {
                   </tr>
                 ))}
                 {rep.works.length === 0 && (
-                  <tr><td colSpan={4} className="p-[30px] text-center text-t-faint">ماكو أعمال داخلية بهذا الشهر</td></tr>
+                  <tr><td colSpan={4} className="p-[30px] text-center text-t-faint">لا توجد أعمال داخلية هذا الشهر</td></tr>
                 )}
               </tbody>
             </table>
@@ -388,7 +388,7 @@ function DecorSection({ rep }: { rep: InternalWorksReport }) {
       <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard label="أعمال ديكور انخلصت داخل الشركة" value={d.count} />
         <StatCard label="قيمتها (تقدير)" value={`${fmt(Math.round(d.amount))} د.ع`} />
-        <StatCard label="كادر اشتغل بيها" value={d.crew.length} />
+        <StatCard label="كادر عمل فيها" value={d.crew.length} />
       </div>
       <p className="mb-4 text-[12px] text-t-faint">
         شغل الديكور = محوّل «عمل داخلي للديكور» من تعديل الحجز، أو حجز ديكور، أو خدمته من شعبة الديكور. القيمة = المستلم + فاتورة «شغل داخل الشركة» —
@@ -403,7 +403,7 @@ function DecorSection({ rep }: { rep: InternalWorksReport }) {
               <span style={{ fontWeight: 'bold', color: GOLD_TEXT }}>{c.count} عمل · {fmt(Math.round(c.amount))} د.ع</span>
             </div>
           ))}
-          {d.crew.length === 0 && <p className="text-t-faint text-[13px]">ماكو كادر مسجّل</p>}
+          {d.crew.length === 0 && <p className="text-t-faint text-[13px]">لا يوجد كادر مسجّل</p>}
         </div>
         <div className="min-w-0 overflow-x-auto bg-sf-card rounded-xl border border-bd-line">
           <table className="w-full min-w-[520px] border-collapse">
@@ -418,7 +418,7 @@ function DecorSection({ rep }: { rep: InternalWorksReport }) {
                   <td className="py-[9px] px-3 text-[13px]">{fmt(Math.round(w.amount))} د.ع</td>
                 </tr>
               ))}
-              {d.works.length === 0 && <tr><td colSpan={5} className="p-[30px] text-center text-t-faint">ماكو أعمال ديكور داخلية بهذا الشهر</td></tr>}
+              {d.works.length === 0 && <tr><td colSpan={5} className="p-[30px] text-center text-t-faint">لا توجد أعمال ديكور داخلية هذا الشهر</td></tr>}
             </tbody>
           </table>
         </div>

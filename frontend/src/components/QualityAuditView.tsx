@@ -14,8 +14,8 @@ const REPORT: Record<string, { t: string; c: string }> = {
   STUBBORN: { t: '🗿 الزبون مارد', c: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' },
 }
 const STATUS: Record<string, string> = {
-  PENDING: '⏳ ينتظر التواصل', CONTACTED_OK: 'تواصل — تمام', CONTACTED_ISSUE: 'تواصل — أكو مشكلة',
-  CONVERTED: 'انحوّلت صيانة', RECONTACT: 'يعيد التواصل', CLOSED: 'مقفولة',
+  PENDING: '⏳ ينتظر التواصل', CONTACTED_OK: 'تواصل — لا مشكلة', CONTACTED_ISSUE: 'تواصل — توجد مشكلة',
+  CONVERTED: 'حُوّلت إلى صيانة', RECONTACT: 'يعيد التواصل', CLOSED: 'مغلقة',
 }
 // (ع) 10-16: شكد بين ما خلص الحجز وتواصل مهندس الجودة
 const gap = (from?: string | null, to?: string | null) => {
@@ -26,7 +26,7 @@ const gap = (from?: string | null, to?: string | null) => {
 }
 const VERDICT: Record<string, { t: string; c: string }> = {
   OK: { t: '👍 المراقب: تمام', c: 'bg-emerald-100 text-emerald-800' },
-  NOT_OK: { t: '👎 المراقب: مو تمام', c: 'bg-red-100 text-red-800' },
+  NOT_OK: { t: '👎 المراقب: غير سليم', c: 'bg-red-100 text-red-800' },
   SHORTCOMING: { t: '⚠️ تقصير مسجّل', c: 'bg-red-100 text-red-800' },
 }
 const dt = (s: string | null) => fmtDateTime(s, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) // (دازاي 11-15) من utils
@@ -60,7 +60,7 @@ export default function QualityAuditView() {
   return (
     <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4" dir="rtl">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-extrabold text-[#0f2040]">⭐ متابعة الجودة — شنو سوّى مهندس الجودة</h3>
+        <h3 className="text-lg font-extrabold text-[#0f2040]">⭐ متابعة الجودة — ما الذي أنجزه مهندس الجودة</h3>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالزبون، الهاتف، الحجز، المهندس…" className="w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
       </div>
       {err && <p className="text-sm text-red-600">{err}</p>}
@@ -70,7 +70,7 @@ export default function QualityAuditView() {
         <button onClick={() => setTab('pending')} className={`rounded-lg px-4 py-2 text-sm font-bold ${tab === 'pending' ? 'bg-amber-600 text-white' : 'border border-slate-300 text-slate-600'}`}>⏳ لسه ما تواصل ({pending.length})</button>
         {byQe.length > 0 && <span className="text-xs text-slate-500">· {byQe.map(([n, c]) => `${n}: ${c}`).join(' · ')}</span>}
       </div>
-      {list.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">ماكو شي هنا.</p> : (
+      {list.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">لا يوجد شيء هنا.</p> : (
         <div className="space-y-2">
           {list.map((i) => (
             <div key={i.id} className="rounded-xl border border-slate-200 p-3 text-sm">
@@ -91,7 +91,7 @@ export default function QualityAuditView() {
                 </>
               )}
               {i.inspectionStatus !== 'NONE' && (
-                <p className="mt-1.5 text-xs text-slate-600">🔍 الكشف: {i.inspectionStatus === 'PENDING' ? 'ينتظر' : i.inspectionResult === 'CUSTOMER_RIGHT' ? 'الزبون على حق' : 'الزبون مو على حق'}
+                <p className="mt-1.5 text-xs text-slate-600">🔍 الكشف: {i.inspectionStatus === 'PENDING' ? 'ينتظر' : i.inspectionResult === 'CUSTOMER_RIGHT' ? 'الزبون على حق' : 'الزبون ليس على حق'}
                   {i.inspectedBy ? ` · ${i.inspectedBy.name}` : ''}{i.inspectionNotes ? ` — «${i.inspectionNotes}»` : ''}</p>
               )}
               {i.penalizedEmployee && <p className="mt-1 text-xs font-bold text-red-700">📉 انخصمت نقطة من: {i.penalizedEmployee.name}</p>}
@@ -132,8 +132,8 @@ function MonitorActions({ item: i, qes, onDone }: { item: QualityFollowUp; qes: 
     const code = i.booking?.code ? ` ${i.booking.code}` : ''
     try {
       await askJustification(who, pending
-        ? `متابعة الجودة للحجز${code} (${i.customer?.name ?? ''}) — ليش لحد هسه محد تواصل ويا الزبون؟`
-        : `متابعة الجودة للحجز${code} (${i.customer?.name ?? ''}) — وضّح شغلك بهاي المتابعة`)
+        ? `متابعة الجودة للحجز${code} (${i.customer?.name ?? ''}) — لماذا لم يتواصل أحد مع الزبون حتى الآن؟`
+        : `متابعة الجودة للحجز${code} (${i.customer?.name ?? ''}) — وضّح عملك في هذه المتابعة`)
     } catch (e) { setErr(e instanceof Error ? e.message : 'تعذر') }
   }
   const took = gap(i.booking?.completedAt, i.contactedAt)
@@ -159,14 +159,14 @@ function MonitorActions({ item: i, qes, onDone }: { item: QualityFollowUp; qes: 
           )}
           {decided && <button onClick={() => setChange(true)} className="rounded border border-slate-300 bg-white px-2.5 py-1 font-bold text-slate-600">✏️ غيّر الحكم</button>}
           {!decided && !pending && <button disabled={busy} onClick={() => send('OK')} className="rounded bg-emerald-600 px-2.5 py-1 font-bold text-white disabled:opacity-50">👍 تمام</button>}
-          {!decided && !pending && <button disabled={busy} onClick={() => setMode('NOT_OK')} className="rounded bg-red-600 px-2.5 py-1 font-bold text-white disabled:opacity-50">👎 مو تمام</button>}
+          {!decided && !pending && <button disabled={busy} onClick={() => setMode('NOT_OK')} className="rounded bg-red-600 px-2.5 py-1 font-bold text-white disabled:opacity-50">👎 غير سليم</button>}
           {!decided && <button disabled={busy} onClick={ask} className="rounded bg-sky-600 px-2.5 py-1 font-bold text-white disabled:opacity-50">📝 اطلب تفسير</button>}
           {!decided && <button disabled={busy} onClick={() => setMode('SHORTCOMING')} className="rounded border border-red-300 bg-white px-2.5 py-1 font-bold text-red-700 disabled:opacity-50">⚠️ سجّل تقصير</button>}
         </span>
       </div>
       {mode && (
         <div className="mt-2 flex gap-2">
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={mode === 'SHORTCOMING' ? 'شنو التقصير؟' : 'ليش مو تمام؟'}
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={mode === 'SHORTCOMING' ? 'ما التقصير؟' : 'لماذا هو غير سليم؟'}
             className="flex-1 rounded border border-slate-300 bg-white px-2 py-1" />
           <button disabled={busy} onClick={() => send(mode)} className="rounded bg-red-600 px-3 py-1 font-bold text-white disabled:opacity-50">تأكيد</button>
           <button onClick={() => { setMode(null); setErr('') }} className="rounded border border-slate-300 bg-white px-3 py-1">إلغاء</button>

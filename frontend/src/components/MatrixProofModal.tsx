@@ -50,17 +50,17 @@ export default function MatrixProofModal({ kind, groups, onClose }: { kind: Proo
       return esc ? `تذكير ما انحل وصعد للمدير${open > 1 ? ` + ${open - 1} تذكير مفتوح ثاني` : ''}` : `${open} تذكيرات مفتوحة (٣ أو أكثر = أحمر)`
     }
     title = `〰️ استقرار النظام ${pct}%`
-    how = `${people - red.length} موظف مو بالأحمر من أصل ${people} موظف تحت المراقبة (${people} ناقص ${red.length} أحمر) = ${pct}%`
+    how = `${people - red.length} موظف ليسوا في الأحمر من أصل ${people} موظف تحت المراقبة (${people} ناقص ${red.length} في الأحمر) = ${pct}%`
     body = (
       <div className="space-y-4">
         <div className="space-y-1 rounded-lg border border-[var(--mx-border)] p-3 text-[13px]">
-          <p className="font-extrabold text-[var(--mx-title)]">شنو تعني النسبة؟</p>
-          <p>من كل الموظفين الي ماتركس يراقب شغلهم، شكد منهم <b>مو بالأحمر</b>. كل موظف بالأحمر ينزّلها تقريباً {each}%.</p>
-          <p>🔴 <b>أحمر</b> = عنده تذكير من ماتركس ما انحل وصعد للمدير، أو ٣ تذكيرات مفتوحة أو أكثر بنفس الوقت — <b>هذا الي ينزّل النسبة</b>.</p>
-          <p>🟡 <b>منتبه</b> = عنده تذكير أو تذكيرين مفتوحة — ما ينزّل النسبة، بس إذا وصل ٣ يصير أحمر.</p>
-          <p>🟢 <b>مستقر</b> = ماكو عليه تذكير مفتوح.</p>
-          <p className="text-[var(--mx-muted)]">التذكير ينفتح لمن ماتركس يلگى شغل متأخر أو ناقص بدور الموظف (مثلاً حجز ما انقفل، تقييم ما انسوّى، جرد ما انعمل)، وينسد لحاله أول ما الموظف يخلّصه. تنبيهات «للعلم» ما تنحسب. المالك والمدير ما ينحسبون.</p>
-          {red.length > 0 && <p className="font-bold text-[var(--mx-ok)]">إذا انحلّت تذكيرات الـ{red.length} الحمر، النسبة تصير ١٠٠%.</p>}
+          <p className="font-extrabold text-[var(--mx-title)]">ماذا تعني النسبة؟</p>
+          <p>من بين كل الموظفين الذين يراقب ماتركس عملهم، كم منهم <b>ليس في الأحمر</b>. وكل موظف في الأحمر يخفضها بنحو {each}%.</p>
+          <p>🔴 <b>أحمر</b> = لديه تذكير من ماتركس لم يُحل وصُعّد إلى المدير، أو ٣ تذكيرات مفتوحة أو أكثر في الوقت نفسه — <b>وهذا ما يخفض النسبة</b>.</p>
+          <p>🟡 <b>منتبه</b> = لديه تذكير أو تذكيران مفتوحان — لا يخفض النسبة، لكن إن بلغ ٣ يصبح أحمر.</p>
+          <p>🟢 <b>مستقر</b> = لا يوجد عليه تذكير مفتوح.</p>
+          <p className="text-[var(--mx-muted)]">يُفتح التذكير عندما يجد ماتركس عملاً متأخراً أو ناقصاً في دور الموظف (مثلاً حجز لم يُغلق، تقييم لم يُنجز، جرد لم يُعمل)، ويُغلق تلقائياً حالما يُنجزه الموظف. تنبيهات «للعلم» لا تُحسب، ولا يُحسب المالك والمدير.</p>
+          {red.length > 0 && <p className="font-bold text-[var(--mx-ok)]">إذا حُلّت تذكيرات الـ{red.length} الذين في الأحمر، تصبح النسبة ١٠٠%.</p>}
         </div>
         <div>
           <p className="mb-1 text-sm font-extrabold text-[var(--mx-title)]">حسب المجموعة</p>
@@ -83,13 +83,13 @@ export default function MatrixProofModal({ kind, groups, onClose }: { kind: Proo
         </div>
         <div>
           <p className="mb-1 text-sm font-extrabold text-[var(--mx-title)]">الحمر ({red.length}) وسبب كل واحد</p>
-          {red.length ? <ul className="space-y-1.5">{red.map((e) => emp(e, <><p className="mt-1 text-[12px] font-bold text-[var(--mx-bad)]">ليش أحمر: {whyRed(e)}</p>{reasons(e)}</>))}</ul> : <p>ماكو موظف أحمر ✅</p>}
+          {red.length ? <ul className="space-y-1.5">{red.map((e) => emp(e, <><p className="mt-1 text-[12px] font-bold text-[var(--mx-bad)]">لماذا أحمر: {whyRed(e)}</p>{reasons(e)}</>))}</ul> : <p>لا يوجد موظف في الأحمر ✅</p>}
         </div>
       </div>
     )
   } else if (kind === 'attention') {
     title = `⚠️ ${red.length + alert.length} حالة تحتاج انتباه`
-    how = `= الحمر (${red.length}) + المنتبه عليهم (${alert.length}). تحت كل اسم التذكيرات المفتوحة الي خلّته هيچ.`
+    how = `= من في الأحمر (${red.length}) + من عليهم تنبيه (${alert.length}). وتحت كل اسم التذكيرات المفتوحة التي جعلته كذلك.`
     body = <ul className="space-y-1.5">{[...red, ...alert].map((e) => emp(e, reasons(e)))}</ul>
   } else if (kind === 'people') {
     title = `👥 ${people} موظف تحت المراقبة`
@@ -108,8 +108,8 @@ export default function MatrixProofModal({ kind, groups, onClose }: { kind: Proo
     const withWork = all.filter((e) => e.workload.length > 0)
     const total = all.reduce((n, e) => n + e.workload.reduce((k, w) => k + w.done + w.left, 0), 0)
     title = `📦 ${total} شغلة اليوم`
-    how = 'مو «مهام» بالمعنى العادي: هو مجموع شغل اليوم لكل موظف حسب دوره (مثلاً حجوزات يدققها المراقب، فواتير يعتمدها المحاسب، ورق الليدر) = الي خلّصه + الي باقي عليه. كل سطر يودّيك لشاشته.'
-    body = withWork.length ? <ul className="space-y-1.5">{withWork.map((e) => emp(e, work(e)))}</ul> : <p>ماكو شغل محسوب اليوم.</p>
+    how = 'ليست «مهام» بالمعنى المعتاد: هي مجموع عمل اليوم لكل موظف بحسب دوره (مثلاً حجوزات يدققها المراقب، فواتير يعتمدها المحاسب، أوراق الليدر) = ما أنجزه + ما بقي عليه. وكل سطر ينقلك إلى شاشته.'
+    body = withWork.length ? <ul className="space-y-1.5">{withWork.map((e) => emp(e, work(e)))}</ul> : <p>لا يوجد عمل محسوب اليوم.</p>
   }
   return (
     <Modal title={<>{title}</>} onClose={onClose} size="xl" bodyClassName="bg-[var(--mx-bg)] p-5 text-[var(--mx-text)]">

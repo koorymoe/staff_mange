@@ -28,19 +28,19 @@ export default function DecorTodayPage() {
     <div dir="rtl" className="mx-auto max-w-lg space-y-4 pb-24">
       <MyDirectives />
       <div className="rounded-3xl bg-gradient-to-l from-amber-600 to-orange-500 p-5 text-white shadow">
-        <h1 className="text-3xl font-black">🪚 شغلي اليوم</h1>
-        <p className="mt-1 text-lg">اضغط الأزرار بالترتيب، من فوك لجوّا.</p>
+        <h1 className="text-3xl font-black">🪚 عملي اليوم</h1>
+        <p className="mt-1 text-lg">اضغط الأزرار بالترتيب، من الأعلى إلى الأسفل.</p>
       </div>
       <Link to="/decor-guide" className="block rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-center text-xl font-extrabold text-amber-900">
-        📖 شنو مطلوب مني؟
+        📖 ماذا يُطلب مني؟
       </Link>
       {err && <p className="rounded-2xl bg-red-50 p-4 text-center text-lg text-red-700">{err}</p>}
       {!jobs && !err && <p className="py-10 text-center text-xl text-slate-400">لحظة…</p>}
       {jobs && jobs.length === 0 && (
         <div className="rounded-3xl bg-white p-8 text-center shadow ring-1 ring-slate-200">
           <div className="text-6xl">☕</div>
-          <p className="mt-3 text-2xl font-extrabold text-slate-700">ماكو شغل إلك اليوم</p>
-          <p className="mt-1 text-lg text-slate-500">إذا المفروض عندك شغل، خابر مسؤولك.</p>
+          <p className="mt-3 text-2xl font-extrabold text-slate-700">لا يوجد عمل لك اليوم</p>
+          <p className="mt-1 text-lg text-slate-500">إذا كان يُفترض أن لديك عملاً، فاتصل بمسؤولك.</p>
         </div>
       )}
       {jobs?.map((b) => <JobCard key={b.id} b={b} onChange={load} />)}
@@ -82,17 +82,17 @@ function JobCard({ b, onChange }: { b: Booking; onChange: () => void }) {
 
   // الخطوات بالترتيب — كل وحدة تنفتح بعد الي قبلها.
   const steps: { key: string; icon: string; label: string; doneNow: boolean; enabled: boolean; act: () => void }[] = [
-    { key: 'depart', icon: '🚗', label: 'طلعت', doneNow: !!b.departedAt, enabled: true,
+    { key: 'depart', icon: '🚗', label: 'خرجت', doneNow: !!b.departedAt, enabled: true,
       act: () => void run('depart', () => api.departBooking(b.id)) },
     { key: 'arrive', icon: '📍', label: 'وصلت', doneNow: !!b.arrivedAt, enabled: !!b.departedAt,
       act: () => void run('arrive', () => api.markArrived(b.id)) },
-    { key: 'before', icon: '📸', label: 'صوّر المكان قبل الشغل', doneNow: hasBefore, enabled: !!b.arrivedAt,
+    { key: 'before', icon: '📸', label: 'صوّر المكان قبل العمل', doneNow: hasBefore, enabled: !!b.arrivedAt,
       act: () => pickPhoto('BEFORE') },
-    { key: 'start', icon: '▶️', label: 'بديت', doneNow: !!b.startedAt, enabled: !!b.arrivedAt && hasBefore,
+    { key: 'start', icon: '▶️', label: 'بدأت', doneNow: !!b.startedAt, enabled: !!b.arrivedAt && hasBefore,
       act: () => void run('start', () => api.startBooking(b.id)) },
-    { key: 'after', icon: '📸', label: 'صوّر الشغل بعد ما تخلص', doneNow: hasAfter, enabled: !!b.startedAt,
+    { key: 'after', icon: '📸', label: 'صوّر العمل بعد الانتهاء', doneNow: hasAfter, enabled: !!b.startedAt,
       act: () => pickPhoto('AFTER') },
-    { key: 'finish', icon: '✅', label: 'خلصت', doneNow: done, enabled: !!b.startedAt && hasAfter,
+    { key: 'finish', icon: '✅', label: 'أنهيت', doneNow: done, enabled: !!b.startedAt && hasAfter,
       act: () => void run('finish', () => api.completeBooking(b.id, {})) },
   ]
   const next = steps.find((s) => !s.doneNow)
@@ -106,11 +106,11 @@ function JobCard({ b, onChange }: { b: Booking; onChange: () => void }) {
         </div>
         {b.address && <p className="mt-1 text-lg font-bold text-slate-700">🏠 {b.address}</p>}
         {map && <a href={map} target="_blank" rel="noreferrer" className="mt-2 inline-block rounded-xl bg-sky-600 px-4 py-2 text-lg font-bold text-white">🗺️ افتح الخريطة</a>}
-        {crew && <p className="mt-2 text-base text-slate-600">👷 وياك: {crew}</p>}
+        {crew && <p className="mt-2 text-base text-slate-600">👷 معك: {crew}</p>}
         {b.crewNotes && <p className="mt-2 rounded-xl bg-amber-50 p-2 text-base text-amber-900">📝 {b.crewNotes}</p>}
       </div>
       {done ? (
-        <p className="p-5 text-center text-2xl font-black text-emerald-700">✅ خلصت هالشغلة — عاشت ايدك</p>
+        <p className="p-5 text-center text-2xl font-black text-emerald-700">✅ أنهيت هذا العمل — أحسنت</p>
       ) : (
         <div className="space-y-2 p-4">
           {steps.map((s) => {

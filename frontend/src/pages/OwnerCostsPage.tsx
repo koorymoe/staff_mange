@@ -68,13 +68,13 @@ export default function OwnerCostsPage() {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-extrabold text-[#0f2040]">💼 تكاليف الشركة والأهداف</h1>
-          <p className="text-sm text-slate-500">إدخال يدوي. النظام يحسب كل موظف يدخّل فلوس شكد لازم يدخّل حتى تتغطى الرواتب والمصاريف وزيادة.</p>
+          <p className="text-sm text-slate-500">إدخال يدوي. يحسب النظام لكل موظف يُدخل أموالاً المقدار الذي يجب أن يُدخله لتُغطّى الرواتب والمصاريف مع فائض.</p>
         </div>
         <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} className={inp} dir="ltr" />
       </header>
 
       <section className="grid gap-2 sm:grid-cols-5">
-        {([['رواتب الي يدخّلون', rep.salariesEarn], ['رواتب الإداريين', rep.salariesAdmin], ['إداريي الحجوزات (بالشفت)', Object.values(rep.salariesShift).reduce((a, b) => a + b, 0)], ['مصاريف الشهر', rep.expensesTotal], ['التكلفة الكلية', rep.totalCost]] as const).map(([k, v], i) => (
+        {([['رواتب من يُدخلون أموالاً', rep.salariesEarn], ['رواتب الإداريين', rep.salariesAdmin], ['إداريو الحجوزات (بحسب الشفت)', Object.values(rep.salariesShift).reduce((a, b) => a + b, 0)], ['مصاريف الشهر', rep.expensesTotal], ['التكلفة الكلية', rep.totalCost]] as const).map(([k, v], i) => (
           <div key={k} className={`rounded-xl p-3 shadow-sm ${i === 4 ? 'bg-[#0f2040] text-white' : 'bg-white'}`}><p className="text-xs opacity-70">{k}</p><p className="text-lg font-extrabold" dir="ltr">{iqd(v)}</p></div>
         ))}
       </section>
@@ -82,7 +82,7 @@ export default function OwnerCostsPage() {
       <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold">🎯 أهداف الموظفين — {rep.month}{rep.downtimeDays > 0 && <small className="ms-2 text-xs font-normal text-amber-700">({rep.downtimeDays} يوم توقف محسوب)</small>}</h2>
-          <label className="flex items-center gap-2 text-sm"><b>ربح الشركة فوگ التكاليف</b>
+          <label className="flex items-center gap-2 text-sm"><b>ربح الشركة فوق التكاليف</b>
             <input type="number" min={0} value={margin} onChange={(e) => setMargin(Number(e.target.value))} className={`${inp} w-20 text-center`} dir="ltr" />٪
             {margin !== rep.marginPct && <button type="button" onClick={() => void call('/owner/costs/margin', 'PUT', { marginPct: margin })} className="rounded-lg bg-[#0f2040] px-3 py-1 text-xs font-bold text-white">احفظ</button>}
           </label>
@@ -90,7 +90,7 @@ export default function OwnerCostsPage() {
         {rep.targets.length === 0 ? <p className="text-sm text-slate-500">أضف موظفين نوعهم «يدخّل فلوس» حتى تطلع أهدافهم.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[1150px] text-sm">
-              <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['#', 'الموظف', 'الشفت', 'الراتب', 'حصته من الإداريين والمصاريف', 'من إداري شفته', 'الهدف بالشهر', 'باليوم', 'بالساعة', 'دخّل لحد هسه', 'باقي', 'التوقع لآخر الشهر', 'الراتب المتوقع', 'أخطاء/تصحيح'].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
+              <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['#', 'الموظف', 'الشفت', 'الراتب', 'حصته من الإداريين والمصاريف', 'من إداري شفته', 'الهدف في الشهر', 'في اليوم', 'في الساعة', 'ما أدخله حتى الآن', 'المتبقي', 'التوقع لآخر الشهر', 'الراتب المتوقع', 'أخطاء/تصحيح'].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
               <tbody className="divide-y">
                 {rep.targets.map((t) => (
                   <tr key={t.employeeId} className="text-center">
@@ -101,7 +101,7 @@ export default function OwnerCostsPage() {
                     <td dir="ltr"><b className={t.pct >= 100 ? 'text-emerald-700' : t.pct >= 60 ? 'text-amber-700' : 'text-rose-700'}>{iqd(t.brought)}</b> <small className="text-slate-500">({t.pct}٪)</small></td>
                     <td dir="ltr">{iqd(t.remaining)}</td>
                     <td dir="ltr" className={t.forecast >= t.target ? 'text-emerald-700' : 'text-rose-700'}>{iqd(t.forecast)}</td>
-                    <td dir="ltr" title={`لحد هسه ${iqd(t.expectedNow)} · الأساسي ${iqd(t.baseSalary)}`}><b>{iqd(t.expectedSalary)}</b></td>
+                    <td dir="ltr" title={`حتى الآن ${iqd(t.expectedNow)} · الأساسي ${iqd(t.baseSalary)}`}><b>{iqd(t.expectedSalary)}</b></td>
                     <td>{t.errors > 0 ? <span className="text-rose-700">{t.errors}✗</span> : '—'} / {t.fixes > 0 ? <span className="text-emerald-700">{t.fixes}✓</span> : '—'}</td>
                   </tr>
                 ))}
@@ -110,13 +110,13 @@ export default function OwnerCostsPage() {
             </table>
           </div>
         )}
-        <p className="text-xs text-slate-400">الراتب المتوقع = الأساسي + (الراتب − الأساسي) × نسبة الوصول للهدف (على التوقع لآخر الشهر). «دخّل» = نفس «الفلوس الي دخّلها» بالتقييم (حسب نسب «توزيع الفلوس»). التوقع = على هالمنوال لآخر الشهر.</p>
+        <p className="text-xs text-slate-400">الراتب المتوقع = الأساسي + (الراتب − الأساسي) × نسبة الوصول للهدف (على التوقع لآخر الشهر). «ما أدخله» = «الأموال التي أدخلها» نفسها في التقييم (بحسب نسب «توزيع الأموال»). والتوقع = على هذا المنوال حتى آخر الشهر.</p>
       </section>
 
       <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm" data-testid="shift-targets">
         <h2 className="text-lg font-bold">📞 هدف كل شفت باليوم</h2>
-        <p className="text-xs text-slate-500">فلوس الحجز تنحسب لشفت المنسّق الي ثبّته — حتى لو الكادر طلع بعد الدوام. وإداري الحجوزات يتقيّم على وصول شفته لهدفه.</p>
-        <p className="text-xs font-bold text-emerald-700">✅ النظام يحسب هدف كل شفت لحاله = مجموع أهداف فنيين وليدرية الشفت باليوم. تكتب رقم بس إذا تريد تغيّره.</p>
+        <p className="text-xs text-slate-500">تُحسب أموال الحجز لشفت المنسّق الذي ثبّته — حتى لو خرج الكادر بعد الدوام. ويُقيَّم إداري الحجوزات على بلوغ شفته هدفه.</p>
+        <p className="text-xs font-bold text-emerald-700">✅ يحسب النظام هدف كل شفت تلقائياً = مجموع أهداف فنيي الشفت وليدريته في اليوم. اكتب رقماً فقط إذا أردت تغييره.</p>
         <div className="flex flex-wrap items-end gap-3">
           {(['MORNING', 'EVENING'] as const).map((sh) => (
             <label key={sh} className="text-sm">{SHIFT[sh]}<input type="number" min={0} value={shiftT[sh] || ''} onChange={(e) => setShiftT({ ...shiftT, [sh]: Number(e.target.value) })} placeholder="تلقائي" className={`${inp} mt-1 block w-36`} dir="ltr" /></label>
@@ -127,7 +127,7 @@ export default function OwnerCostsPage() {
           <div className="grid gap-2 sm:grid-cols-2">
             {rep.shifts.map((s) => (
               <div key={s.shift} className="rounded-xl bg-slate-50 p-3 text-sm">
-                <b>{SHIFT[s.shift]}</b> — طلّع <b dir="ltr" className={s.pct >= 100 ? 'text-emerald-700' : s.pct >= 80 ? 'text-amber-700' : 'text-rose-700'}>{iqd(s.brought)}</b> من <span dir="ltr">{iqd(s.dueNow)}</span> المفروضة لحد هسه ({s.pct}٪)
+                <b>{SHIFT[s.shift]}</b> — حقّق <b dir="ltr" className={s.pct >= 100 ? 'text-emerald-700' : s.pct >= 80 ? 'text-amber-700' : 'text-rose-700'}>{iqd(s.brought)}</b> من <span dir="ltr">{iqd(s.dueNow)}</span> المطلوبة حتى الآن ({s.pct}٪)
                 <small className="block text-xs text-slate-500">{s.bookings} حجز · هدف الشهر {iqd(s.target)} ({iqd(s.daily)} باليوم{s.auto ? ' — محسوب تلقائياً' : ' — مدخّل باليد'})</small>
               </div>
             ))}
@@ -138,7 +138,7 @@ export default function OwnerCostsPage() {
       {(rep.hours?.length ?? 0) > 0 && (
         <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm" data-testid="cost-hours">
           <h2 className="text-lg font-bold">⏱️ الساعات والإضافي</h2>
-          <p className="text-xs text-slate-500">سعر الساعة = الراتب ÷ الساعات المطلوبة بالشهر (ساعات اليوم × أيام الدوام). الإضافي = كل يوم الي اشتغله فوگ ساعات يومه (من الحضور والانصراف)، وفلوسه = الإضافي × سعر ساعته — تنحسبله.</p>
+          <p className="text-xs text-slate-500">سعر الساعة = الراتب ÷ الساعات المطلوبة في الشهر (ساعات اليوم × أيام الدوام). والإضافي = ما عمله كل يوم فوق ساعات يومه (من الحضور والانصراف)، ومبلغه = الإضافي × سعر ساعته — ويُحسب له.</p>
           <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-sm">
             <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['الموظف', 'الراتب', 'الساعات المطلوبة بالشهر', 'سعر الساعة', 'اشتغل', 'إضافي', 'فلوس الإضافي'].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
             <tbody className="divide-y">{rep.hours!.map((h) => (
@@ -203,7 +203,7 @@ export default function OwnerCostsPage() {
         </section>
         <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
           <h2 className="text-lg font-bold">⏸️ فترات التوقف</h2>
-          <p className="text-xs text-slate-500">مناسبات يتوقف بيها الشغل أو يقل — أيامها تنطرح من أيام شغل الموظف، فما يتحاسب عليها.</p>
+          <p className="text-xs text-slate-500">مناسبات يتوقف فيها العمل أو يقل — تُطرح أيامها من أيام عمل الموظف، فلا يُحاسَب عليها.</p>
           {rep.downtime.map((d) => (
             <p key={d.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><span><b>{d.reason}</b> <small dir="ltr">{d.startDate} → {d.endDate}</small></span><button type="button" onClick={() => void call(`/owner/costs/downtime/${d.id}`, 'DELETE')} className="text-rose-600" aria-label="شيل">✕</button></p>
           ))}
