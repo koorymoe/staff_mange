@@ -2,6 +2,7 @@ package pm
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"time"
 )
@@ -66,5 +67,28 @@ func TestPlannedFracBounds(t *testing.T) {
 	}
 	if money(-1234567) != "-1,234,567 د.ع" {
 		t.Fatal(money(-1234567))
+	}
+}
+
+// بعد التسليم: إنذارات الجدول (SPI والمراحل المتأخرة) تسكت، بس الفلوس تبقى تنذر.
+func TestComputeHandedOverQuietsSchedule(t *testing.T) {
+	in := Input{
+		Today: d("2026-03-01"), Status: "closing", ContractValue: 10_000_000, HandedOver: true,
+		Start: dp("2026-01-01"), End: dp("2026-02-01"),
+		Tasks:    []Task{{Name: "كله", Weight: 1, PlannedStart: d("2026-01-01"), PlannedEnd: d("2026-02-01"), Progress: 50}},
+		Billings: []Billing{{Amount: 5_000_000, Status: "invoiced", DueDate: dp("2026-02-15")}},
+	}
+	m := Compute(in)
+	for _, a := range m.Alerts {
+		if strings.Contains(a.Text, "متأخر بالجدول") || strings.Contains(a.Text, "تأخير خفيف") || strings.Contains(a.Text, "مرحلة فات موعدها") {
+			t.Fatalf("إنذار جدول بعد التسليم: %v", a.Text)
+		}
+	}
+	if m.OverdueBillings != 1 || m.Health != "red" {
+		t.Fatalf("إنذار الدفعة المتأخرة لازم يبقى %+v", m.Alerts)
+	}
+	in.HandedOver = false
+	if n := len(Compute(in).Alerts); n <= len(m.Alerts) {
+		t.Fatalf("قبل التسليم لازم إنذارات أكثر: %d مقابل %d", n, len(m.Alerts))
 	}
 }

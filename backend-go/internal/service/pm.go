@@ -243,7 +243,7 @@ type PmPortfolioAlert struct {
 // ═══ القراءة ═══
 
 func (s *PmService) metricsFor(q sqlx.Queryer, p PmProject, today time.Time) (pm.Metrics, error) {
-	in := pm.Input{Today: today, Status: p.Status, ContractValue: p.ContractValue, RetentionPct: p.RetentionPct}
+	in := pm.Input{Today: today, Status: p.Status, ContractValue: p.ContractValue, RetentionPct: p.RetentionPct, HandedOver: p.HandoverDate != nil}
 	if p.StartDate != nil {
 		t, _ := time.Parse("2006-01-02", *p.StartDate)
 		in.Start = &t

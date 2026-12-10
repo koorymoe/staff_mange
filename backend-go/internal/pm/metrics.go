@@ -61,6 +61,7 @@ type Risk struct {
 type Input struct {
 	Today         time.Time
 	Status        string
+	HandedOver    bool // المشروع انسلّم للزبون: إنذارات الجدول (SPI والمراحل المتأخرة) ما إلها معنى بعد
 	ContractValue float64
 	RetentionPct  float64
 	Start, End    *time.Time
@@ -267,7 +268,7 @@ func Compute(in Input) Metrics {
 			amber = true
 		}
 	}
-	if m.SPI != nil {
+	if m.SPI != nil && !in.HandedOver {
 		switch {
 		case *m.SPI < 0.85:
 			add("danger", fmt.Sprintf("متأخر بالجدول: المنجز %.0f%% والمفروض %.0f%% (SPI %.2f)", m.ActualPct*100, m.PlannedPct*100, *m.SPI))
@@ -286,7 +287,7 @@ func Compute(in Input) Metrics {
 	if m.RevisedContract > 0 && m.ForecastProfit < 0 {
 		add("danger", "الربح المتوقع بالسالب: "+money(m.ForecastProfit))
 	}
-	if m.OverdueTasks > 0 {
+	if m.OverdueTasks > 0 && !in.HandedOver {
 		add("warn", fmt.Sprintf("%d مرحلة فات موعدها وما خلصت", m.OverdueTasks))
 	}
 	if m.OverdueBillings > 0 {
