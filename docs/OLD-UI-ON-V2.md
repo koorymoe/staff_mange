@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **44**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **852**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **49**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **847**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -22,7 +22,7 @@
 |---|---|---|---|---|---|
 | `bookings` | bookings | 10 | 63 | 0 | 0 |
 | `ai` | الذكاء (ماتركس والوكلاء القدماء) | 0 | 0 | 59 | 0 |
-| `inventory` | tools/stock | 0 | 40 | 0 | 0 |
+| `inventory` | tools/stock | 5 | 35 | 0 | 0 |
 | `vehicles` | fleet | 1 | 33 | 0 | 0 |
 | `employees` | accounts/employment | 1 | 29 | 0 | 0 |
 | `projects` | projects | 0 | 28 | 0 | 0 |
@@ -913,18 +913,18 @@
 - 🔧 `GET /inventory/after-shortages`
 - 🔧 `POST /inventory/after-shortages/justify`
 - 🔧 `GET /inventory/booking-tool-checks`
-- 🔧 `POST /inventory/checks`
+- ✅ `POST /inventory/checks`
 - 🔧 `GET /inventory/checks/booking/{}`
 - 🔧 `GET /inventory/checks/follow`
-- 🔧 `GET /inventory/checks/mine`
+- ✅ `GET /inventory/checks/mine`
 - 🔧 `GET /inventory/checks/open`
 - 🔧 `GET /inventory/checks/today`
 - 🔧 `PUT /inventory/checks/{}/priority`
 - 🔧 `POST /inventory/checks/{}/resolve`
-- 🔧 `GET /inventory/ondemand`
+- ✅ `GET /inventory/ondemand`
 - 🔧 `POST /inventory/ondemand`
 - 🔧 `PUT /inventory/ondemand/{}`
-- 🔧 `GET /inventory/personal`
+- ✅ `GET /inventory/personal`
 - 🔧 `POST /inventory/personal`
 - 🔧 `GET /inventory/personal-template`
 - 🔧 `POST /inventory/personal-template`
@@ -932,7 +932,7 @@
 - 🔧 `DELETE /inventory/personal/{}`
 - 🔧 `PUT /inventory/personal/{}`
 - 🔧 `GET /inventory/personal{}`
-- 🔧 `POST /inventory/requests`
+- ✅ `POST /inventory/requests`
 - 🔧 `DELETE /inventory/requests/{}`
 - 🔧 `PUT /inventory/requests/{}/approve`
 - 🔧 `PUT /inventory/requests/{}/reject`

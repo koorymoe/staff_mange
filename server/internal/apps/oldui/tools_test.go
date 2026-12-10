@@ -25,6 +25,10 @@ func TestOldUIToolCustody(t *testing.T) {
 	e.Must(O, 200, "POST", "/api/v1/tools/store/"+drill+"/receive", map[string]any{"qty": 2})
 
 	tech, tok := e.Staff("oldtech", "فني تجربة")
+	u := e.Unit("field")
+	pos := e.Must(O, 201, "POST", "/api/v1/org/positions", map[string]any{"unitId": u["field"], "kindCode": "technician", "code": "tech", "nameAr": "فني", "authorityRank": 10, "allowsMultiple": true})["id"].(string)
+	e.Must(O, 200, "POST", "/api/v1/org/versions/"+u["_version"]+"/activate", nil)
+	e.Must(O, 201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": tech, "positionId": pos, "startDate": apptest.Day(0)})
 	r := e.Must(tok, 200, "GET", "/api/v1/old/tool-custody", nil)
 	if r["canManage"] != false || len(r["tools"].([]any)) != 1 || r["tools"].([]any)[0].(map[string]any)["available"].(float64) != 2 {
 		t.Fatalf("TestRule_OldUI_ToolsShape (الفني يشوف أدوات المخزن وما يدير): %v", r)
@@ -51,5 +55,26 @@ func TestOldUIToolCustody(t *testing.T) {
 	e.Must(O, 200, "POST", "/api/v1/old/tool-custody/"+id+"/verify", map[string]any{"ok": true})
 	if r = e.Must(tok, 200, "GET", "/api/v1/old/tool-custody", nil); len(r["mine"].([]any)) != 0 {
 		t.Errorf("بعد التدقيق ترجع للمخزن: %v", r)
+	}
+
+	// ── الجرد اليومي ──
+	meter := e.Must(O, 201, "POST", "/api/v1/tools/items", map[string]any{"code": "meter", "nameAr": "ملتيميتر (تجربة)"})["id"].(string)
+	e.Must(tok, 200, "PUT", "/api/v1/me/tools/personal", map[string]any{"toolId": meter, "qty": 2})
+	pt := e.Must(tok, 200, "GET", "/api/v1/old/inventory/personal?employeeId="+tech, nil)["list"].([]any)
+	if len(pt) != 1 || pt[0].(map[string]any)["name"] != "ملتيميتر (تجربة) ×2" {
+		t.Fatalf("TestRule_OldUI_PersonalFromKit: %v", pt)
+	}
+	e.Expect(tok, 404, "GET", "/api/v1/old/inventory/personal?employeeId="+e.OwnerActor().ID, nil, "TestRule_OldUI_InventorySelfOnly")
+	e.Must(tok, 201, "POST", "/api/v1/old/inventory/checks", map[string]any{"complete": false, "missingItems": "ملتيميتر (تجربة) ×2"})
+	if m := e.Must(tok, 200, "GET", "/api/v1/me/tools", nil); len(m["shortages"].([]any)) != 1 {
+		t.Fatalf("TestRule_OldUI_CheckOpensShortage (الناقص بالجرد القديم = نقص بـv2): %v", m["shortages"])
+	}
+	if c := e.Must(tok, 200, "GET", "/api/v1/old/inventory/checks/mine", nil); c["complete"] != false {
+		t.Errorf("checks/mine: %v", c)
+	}
+	e.Expect(tok, 400, "POST", "/api/v1/old/inventory/requests", map[string]any{"toolId": meter, "reason": "OTHER", "employeeId": tech}, "سبب آخر بلا شرح")
+	q := e.Must(tok, 201, "POST", "/api/v1/old/inventory/requests", map[string]any{"toolId": meter, "reason": "WORN", "employeeId": tech})
+	if q["status"] != "PENDING" || q["reason"] != "WORN" {
+		t.Errorf("TestRule_OldUI_ToolRequestToV2: %v", q)
 	}
 }
