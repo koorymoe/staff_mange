@@ -23,6 +23,16 @@ func New() *core.SetApp {
 		// (المرحلة ١أ — 12-10) صلاحيات v2 بوضع الظل: التقرير وسدّ الفجوات للمالك بس
 		"access.positions_shadow":           {OwnerOnly: true, Label: "يشوف مطابقة الصلاحيات بالمناصب والمنح المباشرة (منو يخسر شنو لو انقلب المصدر)"},
 		"access.positions_shadow_reconcile": {OwnerOnly: true, Label: "يسدّ فجوات المطابقة: منحة مباشرة لكل صلاحية حالية ما إلها مصدر"},
-		"access.audit_log":                  {OwnerOnly: true, NoDelegate: true, Label: "يشوف سجل تغييرات الصلاحيات (المالك بس — دازاي 11-22)"},
+		// (المرحلة ١ج — 12-10) الأدوار وأدوار المناصب والمنح المباشرة مثل v2: للمالك بس،
+		// حتى ماحد يوسّع صلاحياته بنفسه
+		"access.v2_roles":        {OwnerOnly: true, Label: "يشوف الأدوار ومناصبها ومنو ماسكها"},
+		"access.v2_role_save":    {OwnerOnly: true, NoDelegate: true, Label: "ينشئ دوراً أو يعدّل صلاحياته"},
+		"access.v2_role_retire":  {OwnerOnly: true, NoDelegate: true, Label: "يوقف دوراً (ما ينحذف)"},
+		"access.v2_role_attach":  {OwnerOnly: true, NoDelegate: true, Label: "يربط دوراً بمنصب"},
+		"access.v2_role_detach":  {OwnerOnly: true, NoDelegate: true, Label: "يفك دوراً عن منصب بسبب"},
+		"access.v2_grants":       {OwnerOnly: true, Label: "يشوف المنح المباشرة السارية (تقرير الاستثناءات)"},
+		"access.v2_grant":        {OwnerOnly: true, NoDelegate: true, Label: "يمنح موظفاً صلاحية مباشرة بسبب ومدة"},
+		"access.v2_grant_revoke": {OwnerOnly: true, NoDelegate: true, Label: "يسحب منحة مباشرة بسبب"},
+		"access.audit_log":       {OwnerOnly: true, NoDelegate: true, Label: "يشوف سجل تغييرات الصلاحيات (المالك بس — دازاي 11-22)"},
 	})
 }

@@ -34,12 +34,13 @@ func TestAuthzShadow_Live(t *testing.T) {
 	for _, id := range []string{a, b} {
 		db.MustExec(`INSERT INTO "Employee"(id, name, status, role) VALUES ($1, 'تجربة الظل', 'ACTIVE', 'TECHNICIAN')`, id)
 	}
-	org := NewOrgService(db)
-	if err := org.Seed(); err != nil {
-		t.Fatal(err)
-	}
+	// الكتالوج أول — وإلا حزم الوحدات تنزرع ناقصة على قاعدة جديدة (نفس ترتيب main)
 	perms := repository.NewPermissionRepository(db)
 	if err := perms.EnsureSeeded(); err != nil {
+		t.Fatal(err)
+	}
+	org := NewOrgService(db)
+	if err := org.Seed(); err != nil {
 		t.Fatal(err)
 	}
 	pid := func(name string) string {
@@ -54,7 +55,7 @@ func TestAuthzShadow_Live(t *testing.T) {
 		db.Select(&ids, `SELECT id FROM "AuthzGrant" WHERE "employeeId" = $1 AND permission = $2 AND "revokedAt" IS NULL`, emp, perm)
 		return ids
 	}
-	svc := NewAuthzShadowService(db)
+	svc := NewAuthzService(db, org)
 	row := func(emp string) ShadowEmployee {
 		rep, err := svc.Report()
 		if err != nil {

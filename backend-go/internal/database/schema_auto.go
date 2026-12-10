@@ -880,7 +880,10 @@ func autoMigrations() []Migration {
 		`,
 		},
 		{
-			Version: "0558_authz_grant_shadow",
+			// (12-10 — المرحلة ١ من البناء على v2) الصلاحيات من مصدرين: المنصب (ويا أدوار
+			// المناصب) والمنحة المباشرة. جداول جديدة بس — ولا شي موجود يتغيّر. المرآة على
+			// "EmployeePermission" تخلّي المنح تتبع الشاشات الحالية، وما توقف أي حفظ.
+			Version: "0558_authz_v2_permissions",
 			SQL: `
 			CREATE TABLE IF NOT EXISTS "AuthzGrant" (
 	"id" text DEFAULT gen_random_uuid() NOT NULL,
@@ -897,6 +900,37 @@ func autoMigrations() []Migration {
 	"revokedAt" timestamp with time zone,
 	"revokedById" text,
 	"revokeReason" text
+);
+			CREATE TABLE IF NOT EXISTS "AuthzPositionRole" (
+	"id" text DEFAULT gen_random_uuid() NOT NULL,
+	"roleId" text NOT NULL,
+	"divisionId" text,
+	"unitId" text,
+	"position" text,
+	"includeUnits" boolean DEFAULT false NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"createdById" text,
+	"endedAt" timestamp with time zone,
+	"endedById" text,
+	"endReason" text
+);
+			CREATE TABLE IF NOT EXISTS "AuthzRole" (
+	"id" text DEFAULT gen_random_uuid() NOT NULL,
+	"name" text NOT NULL,
+	"description" text DEFAULT ''::text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"createdById" text,
+	"retiredAt" timestamp with time zone,
+	"retiredById" text
+);
+			CREATE TABLE IF NOT EXISTS "AuthzRolePermission" (
+	"id" text DEFAULT gen_random_uuid() NOT NULL,
+	"roleId" text NOT NULL,
+	"permission" text NOT NULL,
+	"addedAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"addedById" text,
+	"removedAt" timestamp with time zone,
+	"removedById" text
 );
 			SET check_function_bodies = off;
 			CREATE OR REPLACE FUNCTION public.authz_grant_guard()
@@ -941,7 +975,7 @@ BEGIN
 		IF EXISTS (SELECT 1 FROM "EmployeePermission" ep WHERE ep."employeeId" = emp AND ep."permissionId" = pid) THEN
 			IF NOT EXISTS (SELECT 1 FROM "OrgPermissionGrant" g WHERE g."employeeId" = emp AND g.permission = pname)
 				AND NOT EXISTS (SELECT 1 FROM "AuthzGrant" a WHERE a."employeeId" = emp AND a.permission = pname
-					AND a."revokedAt" IS NULL AND a.source IN ('BASELINE', 'MIRROR')) THEN
+					AND a."revokedAt" IS NULL) THEN
 				INSERT INTO "AuthzGrant" ("employeeId", permission, source, reason, "createdById")
 				VALUES (emp, pname, 'MIRROR', 'مُنحت من شاشات الصلاحيات الحالية', actor)
 				ON CONFLICT DO NOTHING;
@@ -949,7 +983,7 @@ BEGIN
 		ELSE
 			UPDATE "AuthzGrant" SET "revokedAt" = now(), "revokedById" = actor,
 				"revokeReason" = 'سُحبت من شاشات الصلاحيات الحالية'
-			WHERE "employeeId" = emp AND permission = pname AND "revokedAt" IS NULL AND source IN ('BASELINE', 'MIRROR');
+			WHERE "employeeId" = emp AND permission = pname AND "revokedAt" IS NULL;
 		END IF;
 	EXCEPTION WHEN others THEN
 		RAISE WARNING 'authz_mirror_ep: %', SQLERRM;
@@ -957,15 +991,42 @@ BEGIN
 	RETURN NULL;
 END $function$
 ;
+			CREATE OR REPLACE FUNCTION public.authz_no_delete()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+	-- حذف صاحب الصف (CASCADE) بس يعبر؛ السجل غير هيچ ما ينحذف
+	IF pg_trigger_depth() > 1 THEN RETURN OLD; END IF;
+	RAISE EXCEPTION '% ما ينحذف — ينتهي بتاريخ ويبقى بالسجل', TG_TABLE_NAME;
+END $function$
+;
 			RESET check_function_bodies;
 			ALTER TABLE "AuthzGrant" ADD CONSTRAINT "AuthzGrant_pkey" PRIMARY KEY (id);
 			CREATE UNIQUE INDEX IF NOT EXISTS "AuthzGrant_live_uq" ON public."AuthzGrant" USING btree ("employeeId", permission) WHERE (("revokedAt" IS NULL) AND (source = ANY (ARRAY['BASELINE'::text, 'MIRROR'::text])));
+			ALTER TABLE "AuthzPositionRole" ADD CONSTRAINT "AuthzPositionRole_pkey" PRIMARY KEY (id);
+			ALTER TABLE "AuthzRole" ADD CONSTRAINT "AuthzRole_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "AuthzRole_name_uq" ON public."AuthzRole" USING btree (name) WHERE ("retiredAt" IS NULL);
+			ALTER TABLE "AuthzRolePermission" ADD CONSTRAINT "AuthzRolePermission_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "AuthzRolePermission_live_uq" ON public."AuthzRolePermission" USING btree ("roleId", permission) WHERE ("removedAt" IS NULL);
 			CREATE INDEX IF NOT EXISTS "AuthzGrant_emp" ON public."AuthzGrant" USING btree ("employeeId") WHERE ("revokedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "AuthzPositionRole_live" ON public."AuthzPositionRole" USING btree ("roleId") WHERE ("endedAt" IS NULL);
 			ALTER TABLE "AuthzGrant" ADD CONSTRAINT "AuthzGrant_scope_check" CHECK ((scope = ANY (ARRAY['global'::text, 'unit'::text, 'subtree'::text, 'self'::text])));
 			ALTER TABLE "AuthzGrant" ADD CONSTRAINT "AuthzGrant_source_check" CHECK ((source = ANY (ARRAY['BASELINE'::text, 'MIRROR'::text, 'MANUAL'::text])));
+			ALTER TABLE "AuthzPositionRole" ADD CONSTRAINT "AuthzPositionRole_position_check" CHECK (("position" = ANY (ARRAY['DIRECTOR'::text, 'DEPUTY'::text, 'MEMBER'::text])));
 			ALTER TABLE "AuthzGrant" ADD CONSTRAINT "AuthzGrant_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+			ALTER TABLE "AuthzPositionRole" ADD CONSTRAINT "AuthzPositionRole_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "AuthzRole"(id);
+			ALTER TABLE "AuthzPositionRole" ADD CONSTRAINT "AuthzPositionRole_divisionId_fkey" FOREIGN KEY ("divisionId") REFERENCES "OrgDivision"(id);
+			ALTER TABLE "AuthzPositionRole" ADD CONSTRAINT "AuthzPositionRole_unitId_fkey" FOREIGN KEY ("unitId") REFERENCES "OrgUnit"(id);
+			ALTER TABLE "AuthzRolePermission" ADD CONSTRAINT "AuthzRolePermission_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "AuthzRole"(id);
 			CREATE TRIGGER audit_trail_row AFTER INSERT OR DELETE OR UPDATE ON public."AuthzGrant" FOR EACH ROW EXECUTE FUNCTION audit_trail_capture();
 			CREATE TRIGGER authz_grant_guard_trg BEFORE DELETE OR UPDATE ON public."AuthzGrant" FOR EACH ROW EXECUTE FUNCTION authz_grant_guard();
+			CREATE TRIGGER audit_trail_row AFTER INSERT OR DELETE OR UPDATE ON public."AuthzPositionRole" FOR EACH ROW EXECUTE FUNCTION audit_trail_capture();
+			CREATE TRIGGER authz_no_delete_trg BEFORE DELETE ON public."AuthzPositionRole" FOR EACH ROW EXECUTE FUNCTION authz_no_delete();
+			CREATE TRIGGER audit_trail_row AFTER INSERT OR DELETE OR UPDATE ON public."AuthzRole" FOR EACH ROW EXECUTE FUNCTION audit_trail_capture();
+			CREATE TRIGGER authz_no_delete_trg BEFORE DELETE ON public."AuthzRole" FOR EACH ROW EXECUTE FUNCTION authz_no_delete();
+			CREATE TRIGGER audit_trail_row AFTER INSERT OR DELETE OR UPDATE ON public."AuthzRolePermission" FOR EACH ROW EXECUTE FUNCTION audit_trail_capture();
+			CREATE TRIGGER authz_no_delete_trg BEFORE DELETE ON public."AuthzRolePermission" FOR EACH ROW EXECUTE FUNCTION authz_no_delete();
 			CREATE CONSTRAINT TRIGGER authz_mirror AFTER INSERT OR DELETE ON public."EmployeePermission" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION authz_mirror_ep();
 		`,
 		},

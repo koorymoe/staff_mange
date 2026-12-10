@@ -496,7 +496,18 @@ func orgDesired(q orgQuerier, empID string) (map[string]bool, error) {
 		JOIN "OrgUnit" u ON u."divisionId" = a."divisionId"
 		JOIN "OrgBundle" b ON b.scope = u.id
 		WHERE a."employeeId" = $1 AND a."endedAt" IS NULL AND a."unitId" IS NULL AND a.position IN ('DIRECTOR', 'DEPUTY')
-		  AND (NOT b."headOnly" OR a.position = 'DIRECTOR')`, empID)
+		  AND (NOT b."headOnly" OR a.position = 'DIRECTOR')
+		UNION
+		-- (المرحلة ١ج — 12-10) أدوار المناصب على طريقة v2 (AuthzPositionRole)
+		SELECT DISTINCT rp.permission FROM "OrgAssignment" a
+		JOIN "AuthzPositionRole" pr ON pr."endedAt" IS NULL
+		  AND (pr.position IS NULL OR pr.position = a.position)
+		  AND (pr."unitId" = a."unitId"
+		    OR (pr."unitId" IS NULL AND pr."divisionId" = a."divisionId" AND (a."unitId" IS NULL OR pr."includeUnits"))
+		    OR (pr."unitId" IS NULL AND pr."divisionId" IS NULL))
+		JOIN "AuthzRole" r ON r.id = pr."roleId" AND r."retiredAt" IS NULL
+		JOIN "AuthzRolePermission" rp ON rp."roleId" = r.id AND rp."removedAt" IS NULL
+		WHERE a."employeeId" = $1 AND a."endedAt" IS NULL`, empID)
 	if err != nil {
 		return nil, err
 	}

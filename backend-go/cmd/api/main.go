@@ -3485,15 +3485,35 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		}
 		// (المرحلة ١أ — 12-10) صلاحيات v2 بوضع الظل: كل صلاحية حالية إلها مصدر بالنموذج
 		// الجديد (المنصب أو منحة مباشرة). الوصول الفعلي ما يتغيّر — تقرير للمالك بس.
-		authzShadow := service.NewAuthzShadowService(db)
+		authzShadow := service.NewAuthzService(db, orgService)
 		if res, err := authzShadow.Reconcile(""); err != nil {
 			log.Printf("authz shadow reconcile: %v", err)
 		} else if res.Added+res.Revoked > 0 {
 			log.Printf("🛡️ صلاحيات المناصب (ظل): +%d منحة، -%d مسحوبة", res.Added, res.Revoked)
 		}
-		authzShadowHandler := handler.NewAuthzShadowHandler(authzShadow)
+		authzShadowHandler := handler.NewAuthzHandler(authzShadow)
 		accessApp.Set("GET /api/permissions/positions-shadow", "access.positions_shadow", authzShadowHandler.Report)
 		accessApp.Set("POST /api/permissions/positions-shadow/reconcile", "access.positions_shadow_reconcile", authzShadowHandler.Reconcile)
+		accessApp.Set("GET /api/permissions/v2/roles", "access.v2_roles", authzShadowHandler.Roles)
+		accessApp.Set("POST /api/permissions/v2/roles", "access.v2_role_save", authzShadowHandler.SaveRole)
+		accessApp.Set("PUT /api/permissions/v2/roles/{id}", "access.v2_role_save", authzShadowHandler.SaveRole)
+		accessApp.Set("POST /api/permissions/v2/roles/{id}/retire", "access.v2_role_retire", authzShadowHandler.RetireRole)
+		accessApp.Set("POST /api/permissions/v2/roles/{id}/positions", "access.v2_role_attach", authzShadowHandler.Attach)
+		accessApp.Set("POST /api/permissions/v2/role-positions/{id}/end", "access.v2_role_detach", authzShadowHandler.Detach)
+		accessApp.Set("GET /api/permissions/v2/grants", "access.v2_grants", authzShadowHandler.Grants)
+		accessApp.Set("POST /api/permissions/v2/grants", "access.v2_grant", authzShadowHandler.Grant)
+		accessApp.Set("POST /api/permissions/v2/grants/{id}/revoke", "access.v2_grant_revoke", authzShadowHandler.RevokeGrant)
+		// المنح المؤقتة: تنسحب لحالها لما تخلص مدتها (كل ٥ دقايق)
+		go func() {
+			for {
+				if n, err := authzShadow.ExpireDue(); err != nil {
+					log.Printf("authz expire: %v", err)
+				} else if n > 0 {
+					log.Printf("🛡️ انسحبت %d منحة خلصت مدتها", n)
+				}
+				time.Sleep(5 * time.Minute)
+			}
+		}()
 		// (دازاي 11-06) ماتركس يكتب مسودة خطة الوحدة، والبنود المعتمدة تصير مهام
 		orgService.SetPlanDrafter(func(system, task string) (string, error) {
 			run, err := agent.Run("CHAT", system, task)

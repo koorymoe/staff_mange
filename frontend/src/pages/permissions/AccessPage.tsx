@@ -8,8 +8,10 @@ import { Dialog } from './ui'
 import { AccessEditor } from './AccessEditor'
 import { DriftPage } from './DriftPage'
 import { PositionsShadow } from './PositionsShadow'
+import { RolesPanel } from './RolesPanel'
+import { GrantsPanel } from './GrantsPanel'
 
-type Tab = 'access' | 'drift' | 'positions'
+type Tab = 'access' | 'drift' | 'positions' | 'roles' | 'grants'
 
 export function AccessPage({
   owner,
@@ -143,14 +145,32 @@ export function AccessPage({
           مطابقة الصنف
         </button>
         {owner && (
-          <button
-            role="tab"
-            aria-selected={tab === 'positions'}
-            disabled={working}
-            onClick={() => navigate({ tab: 'positions' })}
-          >
-            الصلاحيات بالمناصب
-          </button>
+          <>
+            <button
+              role="tab"
+              aria-selected={tab === 'roles'}
+              disabled={working}
+              onClick={() => navigate({ tab: 'roles' })}
+            >
+              الأدوار
+            </button>
+            <button
+              role="tab"
+              aria-selected={tab === 'grants'}
+              disabled={working}
+              onClick={() => navigate({ tab: 'grants' })}
+            >
+              المنح المباشرة
+            </button>
+            <button
+              role="tab"
+              aria-selected={tab === 'positions'}
+              disabled={working}
+              onClick={() => navigate({ tab: 'positions' })}
+            >
+              الصلاحيات بالمناصب
+            </button>
+          </>
         )}
       </div>
       {error && (
@@ -218,6 +238,16 @@ export function AccessPage({
       )}
       {groups && tab === 'drift' && (
         <DriftPage groups={groups} label={label} onWorking={onWorking} />
+      )}
+      {groups && owner && tab === 'roles' && (
+        <RolesPanel groups={groups} onWorking={onWorking} />
+      )}
+      {groups && owner && tab === 'grants' && (
+        <GrantsPanel
+          groups={groups}
+          employees={employees}
+          onWorking={onWorking}
+        />
       )}
       {owner && tab === 'positions' && (
         <PositionsShadow onWorking={onWorking} />

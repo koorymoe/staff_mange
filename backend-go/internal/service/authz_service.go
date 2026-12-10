@@ -20,9 +20,14 @@ import (
 // صلاحيات اليوم (BASELINE) ويتبع كل تغيير بالشاشات الحالية (MIRROR بـtrigger)، والتقرير يگول
 // للمالك: لو انقلب المصدر هسه، منو يخسر شنو. القلب نفسه (١ب) خطوة ثانية بموافقة المالك.
 
-type AuthzShadowService struct{ db *sqlx.DB }
+type AuthzService struct {
+	db  *sqlx.DB
+	org *OrgService // لإعادة حساب صلاحيات المناصب بعد تغيير الأدوار
+}
 
-func NewAuthzShadowService(db *sqlx.DB) *AuthzShadowService { return &AuthzShadowService{db: db} }
+func NewAuthzService(db *sqlx.DB, org *OrgService) *AuthzService {
+	return &AuthzService{db: db, org: org}
+}
 
 const baselineReason = "صلاحيات قائمة قبل اعتماد المناصب (المرحلة الأولى)"
 
@@ -36,7 +41,7 @@ type ReconcileResult struct {
 // Reconcile يخلّي النموذج الجديد يغطي كل صلاحية حالية. آمن للتكرار (عند التشغيل وبطلب
 // المالك): يضيف منحة BASELINE لكل صلاحية بـ"EmployeePermission" ما يغطيها المنصب ولا منحة
 // حية، ويسحب منح المرآة الي صلاحيتها انشالت. ما يمس المنح اليدوية (MANUAL).
-func (s *AuthzShadowService) Reconcile(actorID string) (ReconcileResult, error) {
+func (s *AuthzService) Reconcile(actorID string) (ReconcileResult, error) {
 	res := ReconcileResult{}
 	tx, err := s.db.Beginx()
 	if err != nil {
@@ -80,7 +85,7 @@ func (s *AuthzShadowService) Reconcile(actorID string) (ReconcileResult, error) 
 	out, err := tx.Exec(`
 		UPDATE "AuthzGrant" a SET "revokedAt" = now(), "revokedById" = (SELECT id FROM "Employee" WHERE id = NULLIF($1, '')),
 			"revokeReason" = 'الصلاحية ما عادت موجودة بالشاشات الحالية'
-		WHERE a."revokedAt" IS NULL AND a.source IN ('BASELINE', 'MIRROR')
+		WHERE a."revokedAt" IS NULL
 		  AND NOT EXISTS (SELECT 1 FROM "EmployeePermission" ep JOIN "Permission" p ON p.id = ep."permissionId"
 			WHERE ep."employeeId" = a."employeeId" AND p.name = a.permission)`, actorID)
 	if err != nil {
@@ -133,7 +138,7 @@ type ShadowReport struct {
 
 // Report قراءة بس: لكل موظف شغّال (غير المالك) صلاحياته اليوم، ومن وين تجيه بالنموذج الجديد،
 // والفرق. Missing لازم يكون صفر قبل أي قلب للمصدر.
-func (s *AuthzShadowService) Report() (*ShadowReport, error) {
+func (s *AuthzService) Report() (*ShadowReport, error) {
 	labels := map[string]string{}
 	lr := []struct {
 		Name  string `db:"name"`
