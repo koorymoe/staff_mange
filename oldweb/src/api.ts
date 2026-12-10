@@ -1488,6 +1488,8 @@ export const api = {
     vehicleType?: string
     /** عدد الأجهزة — إجباري للخدمات المؤشّرة requiresDeviceInfo */
     deviceCount?: number
+    /** (v2) البنود المختارة لكل خدمة بيها أكثر من بند: {serviceId: [{item, qty}]} */
+    v2Lines?: Record<string, { item: string; qty: number }[]>
     priority?: 'NORMAL' | 'URGENT'
     transferEmployeeId?: string
     address?: string

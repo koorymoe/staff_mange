@@ -85,6 +85,8 @@ export default function SalesBooking() {
   const [serviceIds, setServiceIds] = useState<string[]>([])
   // تفاصيل الأجهزة — تنطلب بس للخدمات المؤشّرة، والسيرفر يفرضها هم
   const [deviceCount, setDeviceCount] = useState('')
+  // (v2) الخدمة اللي بيها أكثر من بند سعر: يختار البند والعدد (البند الوحيد ينختار تلقائياً)
+  const [v2Pick, setV2Pick] = useState<Record<string, { item: string; qty: string }>>({})
   const [gpsVehicleType, setGpsVehicleType] = useState('')
   // الخدمة المختارة تطلب تفاصيل أجهزة؟ العلم يجي من السيرفر مو مكتوب
   // بالكود — صاحب العمل يأشّر أي خدمة ثانية بلا نشر نسخة جديدة.
@@ -373,6 +375,7 @@ export default function SalesBooking() {
         // ⚠️ Number('') = صفر مو فاضي — بلا الفحص يمشي صفر للسيرفر
         // وينرفض برسالة «عدد الأجهزة مطلوب» والموظف كاتبه فعلاً.
         deviceCount: needsDeviceInfo && deviceCount ? Number(deviceCount) : undefined,
+        v2Lines: Object.fromEntries(serviceIds.filter((id) => v2Pick[id]?.item).map((id) => [id, [{ item: v2Pick[id].item, qty: Number(v2Pick[id].qty) || 1 }]])),
         vehicleType: needsDeviceInfo && gpsVehicleType.trim() ? gpsVehicleType.trim() : undefined,
         locationUrl: locationUrl.trim() || undefined,
         transferEmployeeId: employee?.id,
@@ -818,6 +821,29 @@ export default function SalesBooking() {
               </div>
             </div>
           )}
+
+          {services.filter((s) => serviceIds.includes(s.id) && (s.v2Items?.length ?? 0) > 1).map((s) => (
+            <div key={s.id} className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:grid-cols-3">
+              <label className="text-xs font-bold text-slate-600 sm:col-span-3">بند «{s.name}» *</label>
+              <select
+                required
+                value={v2Pick[s.id]?.item ?? ''}
+                onChange={(e) => setV2Pick({ ...v2Pick, [s.id]: { item: e.target.value, qty: v2Pick[s.id]?.qty ?? '1' } })}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 sm:col-span-2"
+              >
+                <option value="">اختار البند...</option>
+                {s.v2Items!.map((it) => <option key={it.code} value={it.code}>{it.name}{it.unit ? ` (${it.unit})` : ''}</option>)}
+              </select>
+              <input
+                type="number"
+                min={1}
+                value={v2Pick[s.id]?.qty ?? '1'}
+                onChange={(e) => setV2Pick({ ...v2Pick, [s.id]: { item: v2Pick[s.id]?.item ?? '', qty: e.target.value } })}
+                aria-label="العدد"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
+              />
+            </div>
+          ))}
 
           {serviceIds.length > 1 && (
             <p className="mt-3 rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-700">

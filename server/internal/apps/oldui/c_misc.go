@@ -27,7 +27,15 @@ func mountMisc(s *Service) {
 					}
 				}
 			}
-			out = append(out, map[string]any{"id": x["id"], "name": x["nameAr"], "category": x["category"], "division": "ENGINEERING",
+			items := []map[string]any{}
+			if its, ok := x["items"].([]any); ok {
+				for _, it := range its {
+					if im, ok := it.(map[string]any); ok && im["active"] == true {
+						items = append(items, map[string]any{"code": im["code"], "name": im["nameAr"], "unit": im["unitLabel"]})
+					}
+				}
+			}
+			out = append(out, map[string]any{"id": x["id"], "name": x["nameAr"], "category": x["category"], "division": "ENGINEERING", "v2Items": items,
 				"skills": skills, "requiresDeviceInfo": x["requiresDevices"], "slaHours": x["slaHours"], "minPhotos": x["minPhotos"],
 				"serviceKind": nil, "managerHandlesPaperwork": false})
 		}

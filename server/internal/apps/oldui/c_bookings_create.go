@@ -53,8 +53,19 @@ func mountBookingCreate(s *Service) {
 		if dc, ok := in["deviceCount"].(float64); ok && dc > 0 {
 			qty = dc
 		}
+		picked, _ := in["v2Lines"].(map[string]any) // اللي اختاره الموظف لخدمة بيها أكثر من بند
 		lines := []map[string]any{}
 		for _, id := range svcIDs {
+			if pl, ok := picked[id].([]any); ok && len(pl) > 0 {
+				items := []map[string]any{}
+				for _, x := range pl {
+					if m, ok := x.(map[string]any); ok {
+						items = append(items, map[string]any{"item": m["item"], "qty": m["qty"]})
+					}
+				}
+				lines = append(lines, map[string]any{"serviceId": id, "lines": items})
+				continue
+			}
 			var items []map[string]any
 			for _, c := range catalog {
 				if c.ID != id {

@@ -66,6 +66,8 @@ export type Division = 'ENGINEERING' | 'DECOR'
 export interface Service {
   id: string
   name: string
+  /** (v2) بنود السعر الفعّالة — إذا أكثر من بند، فورم الحجز يطلب اختيار البند والعدد */
+  v2Items?: { code: string; name: string; unit: string | null }[]
   /** نوع خدمة الفاتورة اليدوية: جي بي اس أو داش كام. null = ما انتأشّرت */
   serviceKind?: 'GPS' | 'DASHCAM' | null
   category: string | null

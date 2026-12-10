@@ -44,7 +44,7 @@ func TestOldUIBookings(t *testing.T) {
 	it, _ := sv.AddItem(ctx, own, one, services.ItemIn{Code: "install", NameAr: "تنصيب", Mode: "per_unit"})
 	sv.SetPrice(ctx, own, it, services.PriceIn{Params: services.Params{Amount: 25000}, From: apptest.Day(0), Reason: "سعر الاختبار"})
 	two, _ := sv.Create(ctx, own, services.SvcIn{Code: "net", NameAr: "شبكات", Category: "gps"})
-	for _, c := range []string{"a", "b"} {
+	for _, c := range []string{"aa", "bb"} {
 		x, _ := sv.AddItem(ctx, own, two, services.ItemIn{Code: c, NameAr: "بند " + c, Mode: "per_unit"})
 		sv.SetPrice(ctx, own, x, services.PriceIn{Params: services.Params{Amount: 1000}, From: apptest.Day(0), Reason: "سعر"})
 	}
@@ -75,14 +75,30 @@ func TestOldUIBookings(t *testing.T) {
 	}
 	// خدمة بأكثر من بند: ما نختار عن المنسّق — v2 يطلب البند
 	e.Expect(tok, 400, "POST", "/api/v1/old/bookings", map[string]any{"customerId": c["id"], "serviceIds": []string{two}}, "TestRule_OldUI_NoGuessedItem")
+	// الفورم يعرض البنود (أكثر من بند) والموظف يختار — v2 يحسب السعر منه (قرار دازاي 12-10)
+	var items []any
+	for _, x := range e.Must(tok, 200, "GET", "/api/v1/old/services", nil)["list"].([]any) {
+		if x.(map[string]any)["id"] == two {
+			items = x.(map[string]any)["v2Items"].([]any)
+		}
+	}
+	if len(items) != 2 {
+		t.Fatalf("TestRule_OldUI_ServiceItemsShown: %v", items)
+	}
+	b2 := e.Must(tok, 201, "POST", "/api/v1/old/bookings", map[string]any{"customerId": c["id"], "serviceIds": []string{two}, "v2Lines": map[string]any{two: []any{map[string]any{"item": "bb", "qty": 3}}}})
+	var total int64
+	e.DB.QueryRow(`SELECT COALESCE(sum(l.total), 0) FROM booking_lines l WHERE l.booking_id = $1`, b2["id"]).Scan(&total)
+	if total != 3000 {
+		t.Errorf("TestRule_OldUI_PickedItemPriced (3 × 1000): %d", total)
+	}
 	e.Expect(techTok, 404, "POST", "/api/v1/old/bookings", map[string]any{"customerId": c["id"], "serviceIds": []string{one}}, "الفني ما يسجل حجز")
 
 	p := e.Must(tok, 200, "GET", "/api/v1/old/bookings/paged?bucket=pending", nil)
-	if p["total"].(float64) != 1 {
+	if p["total"].(float64) != 2 {
 		t.Errorf("محطة بانتظار التثبيت: %v", p)
 	}
 	cnt := e.Must(tok, 200, "GET", "/api/v1/old/bookings/station-counts", nil)
-	if cnt["pending"].(float64) != 1 || cnt["all"].(float64) != 1 {
+	if cnt["pending"].(float64) != 2 || cnt["all"].(float64) != 2 {
 		t.Errorf("العدّادات: %v", cnt)
 	}
 
