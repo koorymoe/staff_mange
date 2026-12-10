@@ -28,7 +28,25 @@ export type Change = { id: string; code: string; title: string; reason: string; 
 export type Risk = { id: string; kind: string; title: string; detail: string | null; probability: number; impact: number; ownerId: string | null; ownerName: string | null; mitigation: string | null; dueDate: string | null; status: string; closedAt: string | null; closeNote: string | null }
 export type Log = { id: string; logDate: string; workers: number; weather: string | null; summary: string; problems: string | null; createdByName: string }
 export type Event = { actorName: string; action: string; detail: string; createdAt: string }
-export type Detail = { project: Project; metrics: Metrics; tasks: Task[]; boq: Boq[]; costs: Cost[]; billings: Billing[]; changes: Change[]; risks: Risk[]; logs: Log[]; events: Event[]; costByCategory: Record<string, number>; today: string }
+export type Party = { id: string; name: string; trade: string; phone: string | null; note: string | null; contracts: number; totalValue: number; totalPaid: number; activeCount: number }
+export type Subcontract = {
+  id: string; code: string; partyId: string; partyName: string; partyTrade: string; title: string; scope: string | null; value: number; retentionPct: number; advanceAmount: number
+  startDate: string | null; endDate: string | null; status: string; certified: number; netApproved: number; paid: number; retentionHeld: number; retentionReleased: number; retentionReleasedAt: string | null
+}
+export type Certificate = {
+  id: string; subcontractId: string | null; subCode: string | null; partyName: string | null; seq: number; periodEnd: string
+  grossToDate: number; prevGross: number; thisGross: number; retention: number; advanceRecovery: number; deductions: number; net: number
+  status: string; note: string | null; approvedByName: string | null; approvedAt: string | null; billingId: string | null; billingPaid: number | null
+  paidAmount: number; paidAt: string | null; createdByName: string; createdById: string; voidedAt: string | null; voidReason: string | null; createdAt: string
+}
+export type Bond = {
+  id: string; subcontractId: string | null; subCode: string | null; direction: string; kind: string; issuer: string; number: string | null; amount: number
+  issuedOn: string | null; expiresOn: string; status: string; releasedAt: string | null; releaseNote: string | null; note: string | null; daysLeft: number
+}
+export type CertPreview = { seq: number; prevGross: number; suggested: number; suggestedFrom: string; cap: number; retentionPct: number; advanceLeft: number; openDraft: boolean
+  calc: { thisGross: number; retention: number; advanceRecovery: number; deductions: number; net: number } | null }
+export type Detail = { project: Project; metrics: Metrics; tasks: Task[]; boq: Boq[]; costs: Cost[]; billings: Billing[]; changes: Change[]; risks: Risk[]; logs: Log[]; events: Event[]
+  subcontracts: Subcontract[]; certificates: Certificate[]; bonds: Bond[]; costByCategory: Record<string, number>; today: string }
 export type Person = { id: string; name: string; role: string }
 export type Ref = { id: string; name: string; sub: string }
 export type Options = { people: Person[]; companyProjects: Ref[] }
@@ -48,5 +66,13 @@ export const EVENT: Record<string, string> = {
   'billing.add': 'أضاف دفعة', 'billing.invoice': 'فوتر دفعة', 'billing.pay': 'استلم دفعة', 'billing.void': 'ألغى دفعة',
   'change.add': 'طلب أمر تغييري', 'change.approved': 'وافق على أمر تغييري', 'change.rejected': 'رفض أمر تغييري',
   'risk.add': 'سجّل خطر', 'risk.update': 'حدّث خطر', 'risk.close': 'سكّر خطر', 'log.save': 'كتب يومية الموقع',
+  'subcontract.add': 'سوّى عقد باطن', 'subcontract.update': 'عدّل عقد باطن', 'subcontract.archive': 'شال عقد باطن', 'subcontract.release': 'أطلق محتجز الباطن',
+  'certificate.add': 'أعدّ مستخلص', 'certificate.approve': 'اعتمد مستخلص', 'certificate.pay': 'صرف مستخلص باطن', 'certificate.void': 'ألغى مستخلص',
+  'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
 }
+export const TRADE: Record<string, string> = { general: 'مقاول عام', civil: 'مدني وإنشائي', electrical: 'كهرباء', solar: 'طاقة شمسية', mechanical: 'ميكانيك وتكييف', plumbing: 'صحيات', finishing: 'إكساء', steel: 'حديد وهياكل', supplier: 'مورد مواد', other: 'أخرى' }
+export const SUB_ST: Record<string, string> = { active: 'شغّال', completed: 'منتهي', terminated: 'مفسوخ' }
+export const CERT_ST: Record<string, string> = { draft: 'مسودة', approved: 'معتمد', paid: 'مصروف' }
+export const BOND_KIND: Record<string, string> = { bid: 'دخول مناقصة', performance: 'حسن تنفيذ', advance: 'دفعة مقدمة', retention: 'محتجز', other: 'آخر' }
+export const BOND_DIR: Record<string, string> = { given: 'معطى للزبون', received: 'مستلم من مقاول' }
 export const riskTone = (score: number) => (score >= 15 ? '#e0245e' : score >= 8 ? '#8b0f3a' : '#0e7490')
