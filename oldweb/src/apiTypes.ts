@@ -977,6 +977,9 @@ export interface Expense {
    *  وتنعرض بجدول منفصل «ما تنحسب» بدل ما تنحسب غلط أو تختفي بصمت. */
   bookingId?: string | null
   bookingCode?: string
+  /** سيرفر v2: سبب الإرجاع أو الرفض */
+  reason?: string | null
+  type?: string
 }
 
 export interface Customer {

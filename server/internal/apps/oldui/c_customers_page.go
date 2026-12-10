@@ -15,6 +15,25 @@ import (
 //   - «بلاغ كاذب»: v2 ما يسجله بالزبون، فالفلتر «عنده بلاغ كاذب» يرجع فاضي و«بلا بلاغات» = الكل.
 //   - المدموج ما يطلع (مثل بحث v2).
 func (s *Service) mountCustomersPage() {
+	// نجمة VIP بقائمة الحجوزات: أرقام الزبائن المميزين الفعالين (علامة بس — بلا بيانات ثانية)
+	s.handle("GET /api/v1/old/vip-customers/ids", customers.ActView, func(w http.ResponseWriter, r *http.Request) {
+		rows, err := s.DB.QueryContext(r.Context(), `SELECT id::text FROM customers WHERE vip AND active`)
+		if err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		defer rows.Close()
+		ids := []string{}
+		for rows.Next() {
+			var id string
+			if err := rows.Scan(&id); err != nil {
+				httpx.Fail(w, err)
+				return
+			}
+			ids = append(ids, id)
+		}
+		httpx.JSON(w, 200, ids)
+	})
 	s.handle("GET /api/v1/old/customers/page", customers.ActView, func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		page, _ := strconv.Atoi(q.Get("page"))

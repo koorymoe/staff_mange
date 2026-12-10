@@ -1661,7 +1661,8 @@ export const api = {
 
   getExpenses: (employeeId?: string) =>
     request<Expense[]>(`/expenses${employeeId ? `?employeeId=${employeeId}` : ''}`),
-  createExpense: (data: { employeeId: string; amount: number; description?: string; bookingId?: string; purchase?: { techSupplierId?: string; productName: string; quantity: number; unitPrice: number } }) =>
+  getExpenseTypes: () => request<{ id: string; name: string }[]>('/expense-types'),
+  createExpense: (data: { employeeId: string; amount: number; description?: string; bookingId?: string; typeId?: string; receiptImage?: string; purchase?: { techSupplierId?: string; productName: string; quantity: number; unitPrice: number } }) =>
     request<Expense>('/expenses', { method: 'POST', body: JSON.stringify(data) }),
   updateExpenseStatus: (id: string, status: 'APPROVED' | 'REJECTED') =>
     request<Expense>(`/expenses/${id}/status`, {

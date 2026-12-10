@@ -13,8 +13,8 @@
 
 ## الأرقام
 
-- ✅ محوّل: **117**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **779**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
-- المجموع: **1032** مسار (من `oldweb/src`)
+- ✅ محوّل: **122**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **775**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- المجموع: **1033** مسار (من `oldweb/src`)
 
 ## حسب القسم
 
@@ -92,7 +92,7 @@
 | `assistant` | المساعد | 0 | 0 | 4 | 0 |
 | `dashboard` | desk | 0 | 4 | 0 | 0 |
 | `service-prices` | services | 0 | 4 | 0 | 0 |
-| `vip-customers` | customers | 0 | 4 | 0 | 0 |
+| `vip-customers` | customers | 1 | 3 | 0 | 0 |
 | `booking-delete-requests` | bookings | 0 | 4 | 0 | 0 |
 | `design-assets` | design | 0 | 4 | 0 | 0 |
 | `supplier-relations` | purchasing | 4 | 0 | 0 | 0 |
@@ -107,7 +107,7 @@
 | `security` | الأمان (الأجهزة) | 0 | 0 | 3 | 0 |
 | `paperwork` | bookings | 0 | 3 | 0 | 0 |
 | `location-pings` | fleet | 0 | 3 | 0 | 0 |
-| `expenses` | finance | 0 | 3 | 0 | 0 |
+| `expenses` | finance | 3 | 0 | 0 | 0 |
 | `car-wash` | fleet | 3 | 0 | 0 | 0 |
 | `staff-requests` | requests | 0 | 3 | 0 | 0 |
 | `performance-reviews` | evaluation | 0 | 3 | 0 | 0 |
@@ -175,6 +175,7 @@
 | `matrix-selfcheck` | ماتركس | 0 | 0 | 1 | 0 |
 | `field-map` | bookings | 0 | 1 | 0 | 0 |
 | `stats` | desk | 0 | 1 | 0 | 0 |
+| `expense-types` | ? | 1 | 0 | 0 | 0 |
 | `presence` | attendance | 0 | 1 | 0 | 0 |
 | `survey-photos` | bookings | 0 | 1 | 0 | 0 |
 | `quotation-by-project` | quotations | 0 | 1 | 0 | 0 |
@@ -770,11 +771,17 @@
 
 </details>
 
+<details><summary><code>expense-types</code> (1)</summary>
+
+- ✅ `GET /expense-types`
+
+</details>
+
 <details><summary><code>expenses</code> (3)</summary>
 
-- 🔧 `GET /expenses`
-- 🔧 `POST /expenses`
-- 🔧 `PUT /expenses/{}/status`
+- ✅ `GET /expenses`
+- ✅ `POST /expenses`
+- ✅ `PUT /expenses/{}/status`
 
 </details>
 
@@ -2074,7 +2081,7 @@
 
 - 🔧 `GET /vip-customers`
 - 🔧 `POST /vip-customers`
-- 🔧 `GET /vip-customers/ids`
+- ✅ `GET /vip-customers/ids`
 - 🔧 `DELETE /vip-customers/{}`
 
 </details>

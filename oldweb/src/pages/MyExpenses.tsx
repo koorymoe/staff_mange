@@ -4,6 +4,7 @@ import { useSession } from '../session'
 import BookingCodeChip from '../components/BookingCodeChip'
 import { loadFailed } from '../netErrors'
 import { swallow } from '../utils/swallow'
+import { notify } from '../ui/notify'
 
 const statusLabels: Record<string, string> = {
   PENDING: 'بانتظار الاعتماد',
@@ -53,6 +54,17 @@ export default function MyExpenses() {
   const [pProduct, setPProduct] = useState('')
   const [pQty, setPQty] = useState('1')
   const [pPrice, setPPrice] = useState('')
+  // سيرفر v2 (قرار دازاي): نوع المصروف وصورة الإيصال إجباريين
+  const [types, setTypes] = useState<{ id: string; name: string }[]>([])
+  const [typeId, setTypeId] = useState('')
+  const [receipt, setReceipt] = useState('')
+  useEffect(() => { api.getExpenseTypes().then(setTypes).catch(swallow) }, [])
+  const pickReceipt = (f: File | undefined) => {
+    if (!f) { setReceipt(''); return }
+    const rd = new FileReader()
+    rd.onload = () => setReceipt(typeof rd.result === 'string' ? rd.result : '')
+    rd.readAsDataURL(f)
+  }
   useEffect(() => {
     let alive = true
     // ⚠️ نسأل «مسموحلي؟» أول — نداء مرفوض (403) ينحسب مخالفة
@@ -94,13 +106,18 @@ export default function MyExpenses() {
         amount: isPurchase ? Number(pQty) * Number(pPrice) : Number(amount),
         description: (isPurchase ? `شراء ${pProduct} ×${pQty}${description ? ` — ${description}` : ''}` : description) || undefined,
         bookingId: bookingId || undefined,
+        typeId: typeId || undefined,
+        receiptImage: receipt || undefined,
         purchase: isPurchase ? { techSupplierId: pSupplier || undefined, productName: pProduct.trim(), quantity: Number(pQty), unitPrice: Number(pPrice) } : undefined,
       })
       setIsPurchase(false); setPProduct(''); setPQty('1'); setPPrice(''); setPSupplier('')
       setAmount('')
       setDescription('')
       setBookingId('')
+      setReceipt('')
       load()
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'تعذر الإرسال')
     } finally {
       setSubmitting(false)
     }
@@ -199,6 +216,17 @@ export default function MyExpenses() {
               </p>
             )}
           </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-600">نوع المصروف</label>
+            <select required value={typeId} onChange={(e) => setTypeId(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-brand-500">
+              <option value="">— اختر —</option>
+              {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          </div>
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-sm font-medium text-slate-600">صورة الإيصال</label>
+            <input required type="file" accept="image/*" onChange={(e) => pickReceipt(e.target.files?.[0])} className="w-full text-sm" />
+          </div>
           <div className="sm:col-span-3">
             <label className="mb-1 block text-sm font-medium text-slate-600">سبب الصرف</label>
             <input
@@ -235,7 +263,7 @@ export default function MyExpenses() {
             {expenses.map((e) => (
               <tr key={e.id}>
                 <td className="px-4 py-3 font-bold text-brand-800">{e.amount.toLocaleString()}</td>
-                <td className="px-4 py-3 text-slate-600">{e.description || '-'}</td>
+                <td className="px-4 py-3 text-slate-600">{e.description || '-'}{e.reason && <span className="block text-xs text-amber-700">↩ {e.reason}</span>}</td>
                 <td className="px-4 py-3 text-slate-500">
                   {new Date(e.createdAt).toLocaleDateString('ar-IQ')}
                 </td>
