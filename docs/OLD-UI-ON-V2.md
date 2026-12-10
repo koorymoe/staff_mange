@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **10**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **886**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **18**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **878**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -39,14 +39,14 @@
 | `solar` | solar | 0 | 13 | 0 | 0 |
 | `funds` | finance | 0 | 13 | 0 | 0 |
 | `complaints` | quality | 0 | 12 | 0 | 0 |
-| `attendance` | attendance | 0 | 11 | 0 | 0 |
+| `attendance` | attendance | 5 | 6 | 0 | 0 |
 | `procurement` | purchasing | 0 | 11 | 0 | 0 |
 | `owner` | desk | 0 | 10 | 0 | 0 |
 | `suppliers` | purchasing | 0 | 9 | 0 | 0 |
 | `extra-tasks` | requests | 0 | 9 | 0 | 0 |
 | `core` | authz | 1 | 8 | 0 | 0 |
 | `staff-score` | evaluation | 0 | 8 | 0 | 0 |
-| `leaves` | leaves | 0 | 8 | 0 | 0 |
+| `leaves` | leaves | 3 | 5 | 0 | 0 |
 | `quotations` | quotations | 0 | 8 | 0 | 0 |
 | `solar-inquiries` | solar | 0 | 8 | 0 | 0 |
 | `plan-sets` | design | 0 | 8 | 0 | 0 |
@@ -308,14 +308,14 @@
 
 - 🔧 `POST /attendance/auto/{}/answer`
 - 🔧 `GET /attendance/board`
-- 🔧 `POST /attendance/checkin`
-- 🔧 `POST /attendance/checkout`
+- ✅ `POST /attendance/checkin`
+- ✅ `POST /attendance/checkout`
 - 🔧 `GET /attendance/claims`
 - 🔧 `POST /attendance/claims/{}/decide`
-- 🔧 `GET /attendance/employee/{}`
-- 🔧 `GET /attendance/gate`
+- ✅ `GET /attendance/employee/{}`
+- ✅ `GET /attendance/gate`
 - 🔧 `GET /attendance/idle`
-- 🔧 `GET /attendance/open`
+- ✅ `GET /attendance/open`
 - 🔧 `GET /attendance/today-summary`
 
 </details>
@@ -1047,12 +1047,12 @@
 
 <details><summary><code>leaves</code> (8)</summary>
 
-- 🔧 `POST /leaves`
+- ✅ `POST /leaves`
 - 🔧 `GET /leaves/inbox{}`
-- 🔧 `GET /leaves/mine`
+- ✅ `GET /leaves/mine`
 - 🔧 `GET /leaves/pending-count`
 - 🔧 `GET /leaves/register`
-- 🔧 `DELETE /leaves/{}`
+- ✅ `DELETE /leaves/{}`
 - 🔧 `PUT /leaves/{}/decide`
 - 🔧 `PUT /leaves/{}/preliminary`
 

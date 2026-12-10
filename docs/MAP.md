@@ -120,10 +120,10 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `attendance.check_in` | يسجّل حضوره من شبكة الشركة (تلقائي أول ما يفتح النظام) | سجلاته هو | `POST /api/v1/me/attendance/check-in` |
+| `attendance.check_in` | يسجّل حضوره من شبكة الشركة (تلقائي أول ما يفتح النظام) | سجلاته هو | `POST /api/v1/me/attendance/check-in`<br>`POST /api/v1/old/attendance/checkin`<br>`POST /api/v1/old/attendance/checkout` |
 | `attendance.manage_calendar` | يحدد العطل الرسمية وشبكة الشركة | منحة الشركة كلها | `GET /api/v1/attendance/holidays`<br>`GET /api/v1/attendance/networks`<br>`POST /api/v1/attendance/holidays`<br>`POST /api/v1/attendance/holidays/{id}/stop`<br>`POST /api/v1/attendance/networks`<br>`POST /api/v1/attendance/networks/{id}/stop` |
 | `attendance.manage_schedules` | يحط جداول دوام الموظفين بوحداته (شفت، ساعات، أيام، أو مرن) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/attendance/accounts/{id}/schedules`<br>`POST /api/v1/attendance/accounts/{id}/schedules` |
-| `attendance.my` | يشوف دوامه هو (يوم يوم، والشهر) | سجلاته هو | `GET /api/v1/me/attendance` |
+| `attendance.my` | يشوف دوامه هو (يوم يوم، والشهر) | سجلاته هو | `GET /api/v1/me/attendance`<br>`GET /api/v1/old/attendance/employee/{id}`<br>`GET /api/v1/old/attendance/gate`<br>`GET /api/v1/old/attendance/open` |
 | `attendance.request_shift_change` | يطلب تغيير شفته ليوم معين (بموافقة) | سجلاته هو | `GET /api/v1/me/attendance/shift-changes`<br>`POST /api/v1/me/attendance/shift-changes` |
 | `attendance.view` | يشوف دوام الموظفين بوحداته (نفس أرقام الموظف) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/attendance/accounts/{id}`<br>`GET /api/v1/attendance/export`<br>`GET /api/v1/attendance/team` |
 
@@ -448,7 +448,7 @@
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `leaves.manage` | يدير الإجازات: الأنواع وقواعدها، ومسار كل نوع، والأرصدة | منحة الشركة كلها | `GET /api/v1/leaves/balances`<br>`GET /api/v1/leaves/types`<br>`GET /api/v1/leaves/types/{id}/rules`<br>`POST /api/v1/leaves/balances`<br>`POST /api/v1/leaves/rules/{id}/stop`<br>`POST /api/v1/leaves/types`<br>`POST /api/v1/leaves/types/{id}/active`<br>`POST /api/v1/leaves/types/{id}/rules`<br>`PUT /api/v1/leaves/types/{id}` |
-| `leaves.my` | يطلب إجازته ويتابعها ويسحبها، ويشوف رصيده | سجلاته هو | `GET /api/v1/me/leaves`<br>`POST /api/v1/me/leaves`<br>`POST /api/v1/me/leaves/{id}/withdraw` |
+| `leaves.my` | يطلب إجازته ويتابعها ويسحبها، ويشوف رصيده | سجلاته هو | `DELETE /api/v1/old/leaves/{id}`<br>`GET /api/v1/me/leaves`<br>`GET /api/v1/old/leaves/mine`<br>`POST /api/v1/me/leaves`<br>`POST /api/v1/me/leaves/{id}/withdraw`<br>`POST /api/v1/old/leaves` |
 | `leaves.request_for` | يقدّم إجازة بالنيابة عن موظف بوحداته (مثلاً تلفونه مطفي) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/leaves/for/types`<br>`POST /api/v1/leaves/for/{account}` |
 | `leaves.view` | يشوف إجازات الموظفين بوحداته (بلا موافقة — الموافقة من المسار) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/leaves` |
 

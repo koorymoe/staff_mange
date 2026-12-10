@@ -6,6 +6,7 @@ import (
 	_ "alamani/internal/apps/bookings" // فعل bookings.view
 	_ "alamani/internal/apps/legacy"   // جدول legacy_map (الدور القديم)
 	"alamani/internal/apps/oldui"
+	_ "alamani/internal/apps/regulations" // orgdesk يحتاج جدول البنود
 	"alamani/internal/apptest"
 	"alamani/internal/core"
 )
