@@ -186,7 +186,7 @@ function TrainingWindowEditor({ employeeId, from, to, onSaved }: { employeeId: s
     setBusy(true); setMsg('')
     try {
       await api.updateEmployee(employeeId, { trainingFrom: nf, trainingTo: nt })
-      setF(nf); setT(nt); onSaved(nf, nt); setMsg('انحفظ ✅')
+      setF(nf); setT(nt); onSaved(nf, nt); setMsg('حُفظ ✅')
     } catch (e) { setMsg(e instanceof Error ? e.message : 'تعذر الحفظ') } finally { setBusy(false) }
   }
   return (

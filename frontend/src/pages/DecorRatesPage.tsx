@@ -24,7 +24,7 @@ export default function DecorRatesPage() {
     setBusy(true)
     try {
       setRows(await api.saveDecorRate({ ...x, price: Number(x.price) }))
-      setF(empty); setMsg('انحفظ ✓')
+      setF(empty); setMsg('حُفظ ✓')
     } catch (e) { setMsg(e instanceof Error ? e.message : 'تعذر') } finally { setBusy(false) }
   }
   return (

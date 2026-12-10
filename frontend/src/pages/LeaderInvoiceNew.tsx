@@ -578,7 +578,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
   const shareResult = async (txt: string) => {
     try {
       if (navigator.share) await navigator.share({ text: txt })
-      else { await navigator.clipboard.writeText(txt); notify('انتنسخ النص — تكدر تلصقه بالواتساب', 'success') }
+      else { await navigator.clipboard.writeText(txt); notify('نُسخ النص — يمكنك لصقه في الواتساب', 'success') }
     } catch { /* الموظف ألغى المشاركة — مو خطأ */ }
   }
 
@@ -1119,7 +1119,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                     <input value={x.unitPrice} onChange={(e) => setServiceExtras((xs) => xs.map((y, j) => j === i ? { ...y, unitPrice: e.target.value.replace(/[^\d.]/g, '') } : y))}
                       dir="ltr" inputMode="decimal" placeholder="سعر الوحدة" className="col-span-4 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
                     <button type="button" onClick={() => setServiceExtras((xs) => xs.filter((_, j) => j !== i))}
-                      className="col-span-1 rounded-lg text-red-600" aria-label="شيل الإضافة">✕</button>
+                      className="col-span-1 rounded-lg text-red-600" aria-label="إزالة الإضافة">✕</button>
                   </div>
                 ))}
                 {serviceExtrasTotal > 0 && (
@@ -1146,7 +1146,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                       <input value={freeReasonNote} onChange={(e) => setFreeReasonNote(e.target.value)}
                         placeholder="وضّح أكثر *" className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
                     )}
-                    <p className="text-[11px] text-emerald-900">السعر اختياري هنا — إذا كتبته ينحفظ ككلفة، والصافي على الزبون صفر.</p>
+                    <p className="text-[11px] text-emerald-900">السعر اختياري هنا — إذا كتبته يُحفظ كلفةً، والصافي على الزبون صفر.</p>
                   </div>
                 )}
               </div>
@@ -1175,7 +1175,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                 />
               ) : (
                 <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-900">
-                  اختر الحجز الداخلي من قائمة «الحجوزات» جوّه — الفاتورة لازم تكون مربوطة بحجز.
+                  اختر الحجز الداخلي من قائمة «الحجوزات» في الأسفل — يجب أن تكون الفاتورة مربوطة بحجز.
                 </p>
               )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1451,7 +1451,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
         </button>
       </div>
       <p className="mt-2 text-[11px] text-slate-400">
-        الشبكات وكاميرات المراقبة سعرهن بالشرائح — تنحسب كل وحدة بحاسبتها الخاصة وتطلع منها الفاتورة أو استفسار الزبون.
+        الشبكات وكاميرات المراقبة سعرها بالشرائح — تُحسب كل واحدة بحاسبتها الخاصة وتصدر منها الفاتورة أو استفسار الزبون.
       </p>
       </div>
       )}
@@ -1820,7 +1820,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                 </p>
               ) : (
                 <p className="mt-2 text-[11px] text-slate-400">
-                  {previewing ? 'يحسب الكلفة...' : 'كمّل بنود التنفيذ ويطلعلك الملخّص'}
+                  {previewing ? 'يحسب الكلفة...' : 'أكمل بنود التنفيذ ليظهر لك الملخّص'}
                 </p>
               )
             )}
@@ -1847,7 +1847,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
           disabled={items.length === 0}
           className={BTN_GHOST}
         >
-          {draftSaved ? '✅ انحفظت المسودة' : '💾 حفظ كمسودة'}
+          {draftSaved ? '✅ حُفظت المسودة' : '💾 حفظ كمسودة'}
         </button>
         <button
           onClick={handleSave}

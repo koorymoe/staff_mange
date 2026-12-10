@@ -135,7 +135,7 @@ function SectionCard({ s, d, meta, tools, people, reload }: {
               </div>
               <div className="flex gap-2">
                 <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="أو الصق رابط المشاركة من الأداة (https://…)" dir="ltr" className="min-w-0 flex-1 rounded-lg border border-slate-200 p-2 text-xs" />
-                <button type="button" disabled={busy || !link.trim()} onClick={() => void addLink()} className="rounded-lg bg-slate-800 px-3 text-xs font-bold text-white disabled:opacity-50">ضيف</button>
+                <button type="button" disabled={busy || !link.trim()} onClick={() => void addLink()} className="rounded-lg bg-slate-800 px-3 text-xs font-bold text-white disabled:opacity-50">أضف</button>
               </div>
             </div>
           )}
@@ -258,7 +258,7 @@ export default function DesignSetPage() {
             {missing.length > 0 && (
               <>
                 <select value={add} onChange={(e) => setAdd(e.target.value)} className="rounded-lg border border-slate-200 p-1.5"><option value="">+ تخصص ثاني</option>{missing.map((x) => <option key={x.code} value={x.code}>{x.icon} {x.name}</option>)}</select>
-                {add && <button type="button" onClick={() => void apiRequest(`/design-sets/${d.id}/sections`, { method: 'POST', body: JSON.stringify({ discipline: add }) }).then(() => { setAdd(''); refresh() })} className="rounded-lg bg-[#0f2040] px-3 py-1.5 font-bold text-white">ضيف</button>}
+                {add && <button type="button" onClick={() => void apiRequest(`/design-sets/${d.id}/sections`, { method: 'POST', body: JSON.stringify({ discipline: add }) }).then(() => { setAdd(''); refresh() })} className="rounded-lg bg-[#0f2040] px-3 py-1.5 font-bold text-white">أضف</button>}
               </>
             )}
             <button type="button" onClick={() => void apiRequest(`/design-sets/${d.id}/archive`, { method: 'POST', body: JSON.stringify({ archived: !d.archivedAt }) }).then(refresh)} className="rounded-lg border border-slate-200 px-3 py-1.5">{d.archivedAt ? '↩️ رجّعه من الأرشيف' : '🗄️ أرشفة'}</button>

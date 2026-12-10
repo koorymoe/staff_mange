@@ -39,7 +39,7 @@ const VERDICT_TONE: Record<AuditVerdict, string> = {
 function Stars({ value }: { value: number | null }) {
   if (value == null) {
     // ⚠️ «—» مو «٠»: ماكو تقييم **مو** تقييم واطي. الصفر يظلم المهندس.
-    return <span className="text-slate-400" title="ما انسجّل تقييم">—</span>
+    return <span className="text-slate-400" title="لم يُسجّل تقييم">—</span>
   }
   const full = Math.round(value)
   return (
@@ -184,14 +184,14 @@ export default function ComplaintsTracking({
           style={{ borderColor: 'var(--bd-line)', color: 'var(--t-muted)' }}>
           {tab === 'audit'
             ? 'ⓘ عرض شكاوى الزبائن للتدقّق من تواصل مهندسي الجودة وتقييم الأداء. افتح أي شكوى لمراجعة التفاصيل والقيام بالإجراءات اللازمة.'
-            : 'ⓘ تواصل مع الزبون، سجّل تقييمه من ٥، واكتب ملاحظاته. التقييم ينحفظ مع تأشيرة التواصل بنفس الخطوة.'}
+            : 'ⓘ تواصل مع الزبون، سجّل تقييمه من ٥، واكتب ملاحظاته. يُحفظ التقييم مع تأشيرة التواصل في الخطوة نفسها.'}
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="متوسط التقييم" icon="⭐" tone="violet"
           value={overallRating == null ? '—' : `${overallRating.toFixed(1)} / 5`}
-          hint={overallRating == null ? 'ما انسجّل ولا تقييم بعد' : 'من التقييمات المسجّلة'} />
+          hint={overallRating == null ? 'لم يُسجّل أي تقييم بعد' : 'من التقييمات المسجّلة'} />
         <StatTile label="بانتظار التواصل" icon="🕐" tone="warning" value={waitingContact}
           hint="من الشكاوى المفتوحة" onClick={() => { setOnlyPending(!onlyPending); setPage(1) }} />
         <StatTile label="تم التواصل" icon="📞" tone="success" value={contacted30}
@@ -452,7 +452,7 @@ export default function ComplaintsTracking({
                   {!selected.contactedAt && (selected.noAnswerCount ?? 0) > 0 && (
                     <p className="mt-1 text-xs font-bold text-amber-700">
                       📵 ما رد {selected.noAnswerCount} من ٣
-                      {selected.droppedNoAnswerAt ? ' — الشكوى سقطت' : selected.nextCallAt ? ` · الاتصال الجاي: ${new Date(selected.nextCallAt).toLocaleString('ar-IQ')}` : ''}
+                      {selected.droppedNoAnswerAt ? ' — الشكوى سقطت' : selected.nextCallAt ? ` · الاتصال التالي: ${new Date(selected.nextCallAt).toLocaleString('ar-IQ')}` : ''}
                     </p>
                   )}
                   {canContact && onNoAnswer && !selected.contactedAt && (selected.status === 'NEW' || selected.status === 'IN_PROGRESS') && (
@@ -530,7 +530,7 @@ export default function ComplaintsTracking({
                 <p className="text-xs text-t-muted">
                   آخر إجراء:{' '}
                   <b className="text-t-body">
-                    {selected.resolvedAt ? 'انحلّت'
+                    {selected.resolvedAt ? 'حُلّت'
                       : selected.auditedAt ? `تدقيق — ${auditVerdictLabels[selected.auditVerdict as AuditVerdict] ?? ''}`
                       : selected.contactedAt ? 'تواصل مع الزبون' : 'انفتحت الشكوى'}
                   </b>
@@ -547,7 +547,7 @@ export default function ComplaintsTracking({
                   {canSeeFullDetail && selected.status !== 'RESOLVED' && (
                     <button onClick={() => onResolveClick(selected.id)}
                       className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white">
-                      ✅ انحلّت بالتواصل
+                      ✅ حُلّت بالتواصل
                     </button>
                   )}
                   {canSeeFullDetail && (

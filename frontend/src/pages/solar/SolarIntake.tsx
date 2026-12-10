@@ -260,7 +260,7 @@ export default function SolarIntake({ onSaved }: { onSaved: (msg: string) => voi
                 </div>
                 <div className="si-other">
                   <span className="si-in"><input value={other} onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addOther() } }} placeholder="أخرى: اكتب اسم الجهاز إن لم يكن موجوداً" /></span>
-                  <button type="button" className="si-add-btn" disabled={!other.trim()} onClick={addOther}><LineIcon n="plus" />ضيف</button>
+                  <button type="button" className="si-add-btn" disabled={!other.trim()} onClick={addOther}><LineIcon n="plus" />أضف</button>
                 </div>
                 {devs.map((d) => (
                   <div key={d.type} className="si-dev">

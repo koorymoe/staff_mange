@@ -107,13 +107,13 @@ export default function MatrixDecisionsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-brand-900">🤖 صندوق قرارات ماتركس</h2>
-          <p className="text-sm text-slate-500">ماتركس يرسل التذكيرات البسيطة لحاله. الفلوس والعقوبات والتكليف تبقى إلك.</p>
+          <p className="text-sm text-slate-500">يرسل ماتركس التذكيرات البسيطة تلقائياً. أما الأموال والعقوبات والتكليف فتبقى لك.</p>
         </div>
         <input type="date" value={day} onChange={(e) => setDay(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
       </div>
 
       <OwnerSwitch switchKey={SWITCH_MATRIX_STAFF_EYE} label="عين ماتركس عند الموظفين" hint="إذا انطفت، العين وتوجيهاتها تختفي من شاشات الموظفين. إنت والمدير تبقى عندكم، وماتركس يكمّل يحلّل." />
-      <OwnerSwitch switchKey={SWITCH_MATRIX_AUTOPILOT} label="ماتركس ينفّذ التذكيرات لحاله" hint="إذا انطفى، ماتركس يبقى يحلّل ويبلّغك بس، وما يرسل ولا تذكير للموظفين." />
+      <OwnerSwitch switchKey={SWITCH_MATRIX_AUTOPILOT} label="ماتركس ينفّذ التذكيرات تلقائياً" hint="إذا أُطفئ، يبقى ماتركس يحلّل ويبلّغك فقط، ولا يرسل أي تذكير للموظفين." />
 
       {err && <p className="rounded-lg bg-red-50 p-3 text-red-600">{err}</p>}
       {!data && !err && <p className="text-slate-400">جاري التحميل…</p>}
@@ -147,7 +147,7 @@ export default function MatrixDecisionsPage() {
                     <li key={`e${a.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2">
                       <div>
                         <p className="font-bold text-slate-800">⬆️ {a.summary}</p>
-                        <p className="text-xs text-slate-500">ذكّرت {a.targetLabel || '—'} يوم {new Date(a.createdAt).toLocaleDateString('ar-IQ', { timeZone: 'Asia/Baghdad' })} وبعده ما انحل</p>
+                        <p className="text-xs text-slate-500">ذكّرت {a.targetLabel || '—'} يوم {new Date(a.createdAt).toLocaleDateString('ar-IQ', { timeZone: 'Asia/Baghdad' })} ولم يُحل بعد</p>
                       </div>
                       {link && <Link to={link} className="rounded-lg bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">افتح ←</Link>}
                     </li>
@@ -190,7 +190,7 @@ export default function MatrixDecisionsPage() {
                         <p className="text-slate-800">{a.summary}{link && <> · <Link to={link} className="text-brand-700 underline">فتح</Link></>}</p>
                         <p className="text-xs text-slate-500">
                           {data.labels[a.kind] || a.kind} · إلى: {a.targetLabel || '—'} · {new Date(a.createdAt).toLocaleTimeString('ar-IQ', { timeZone: 'Asia/Baghdad', hour: '2-digit', minute: '2-digit' })}
-                          {a.resolvedAt && <span className="ms-2 rounded-full bg-emerald-50 px-2 text-emerald-700">✅ انحل</span>}
+                          {a.resolvedAt && <span className="ms-2 rounded-full bg-emerald-50 px-2 text-emerald-700">✅ حُلّ</span>}
                           {!a.resolvedAt && a.escalatedAt && <span className="ms-2 rounded-full bg-amber-50 px-2 text-amber-700">⬆️ صعد</span>}
                           {a.details && <button onClick={() => setOpen(open === a.id ? null : a.id)} className="ms-2 text-brand-700 underline">ليش؟</button>}
                         </p>

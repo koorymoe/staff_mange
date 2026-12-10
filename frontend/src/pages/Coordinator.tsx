@@ -434,7 +434,7 @@ export default function Coordinator() {
     try {
       await api.sendBookingToSurvey(surveyFor.id, surveyLeader)
       setSaveError(null)
-      notify(`الحجز ${surveyFor.code} صار «كشف» وانرسل لمهام الليدر`, 'success')
+      notify(`الحجز ${surveyFor.code} أصبح «كشفاً» وأُرسل إلى مهام الليدر`, 'success')
       setSurveyFor(null)
       setSurveyLeader('')
       load()
@@ -498,7 +498,7 @@ export default function Coordinator() {
 
   const settleLegacy = async (booking: Booking) => {
     if (!(await askConfirm(`تأشير الحجز ${booking.code} «تم الإنجاز بدون تفاصيل»؟\n\n`
-      + 'راح ينقفل منجزاً بلا كادر ولا مبالغ، وينعلّم كتسوية إدارية '
+      + 'سيُغلق منجزاً بلا كادر ولا مبالغ، ويُعلَّم تسويةً إدارية '
       + '(مستثنى من غرامات الفاتورة والتقرير).'))) return
     const note = (await askInput('ملاحظة (اختيارية) — مثلاً: حجز قديم قبل النظام')) || ''
     try {
@@ -701,7 +701,7 @@ export default function Coordinator() {
           <div>
             <p className="text-sm font-extrabold text-red-800">⚠️ {saveError}</p>
             <p className="mt-0.5 text-xs text-red-700">
-              التغيير <b>ما انحفظ</b> — جرّب مرة ثانية. إذا تكرر، دز صورة الرسالة للدعم.
+              التغيير <b>لم يُحفظ</b> — جرّب مرة أخرى. وإذا تكرر، فأرسل صورة الرسالة إلى الدعم.
             </p>
           </div>
           <button
@@ -758,7 +758,7 @@ export default function Coordinator() {
                             : 'bg-red-50 text-red-700'
                       }`}
                     >
-                      {l.active.length === 0 ? 'فاضي' : `${l.active.length} حجز شغّال`}
+                      {l.active.length === 0 ? 'متفرّغ' : `${l.active.length} حجز جارٍ`}
                     </span>
                   </div>
                   {l.active.length > 0 && (
@@ -913,7 +913,7 @@ export default function Coordinator() {
                       <span
                         className="matrix-note mr-2 !rounded-full !px-3 !py-1 text-xs font-bold"
                         title={delayRisks[booking.id].limitedBy === 'NEXT_BOOKING'
-                          ? `محسوب من ${delayRisks[booking.id].samples} حجز منجز · الحجز الجاي لنفس الليدر: ${delayRisks[booking.id].nextBookingCode ?? ''}`
+                          ? `محسوب من ${delayRisks[booking.id].samples} حجز منجز · الحجز التالي لليدر نفسه: ${delayRisks[booking.id].nextBookingCode ?? ''}`
                           : `محسوب من ${delayRisks[booking.id].samples} حجز منجز · حتى نهاية الدوام`}
                       >
                         🤖 ماتركس: متوقع ياخذ ~{fmtRiskHours(delayRisks[booking.id].expectedMinutes)} ساعة — الوقت المحجوز {fmtRiskHours(delayRisks[booking.id].availableMinutes)}
@@ -936,7 +936,7 @@ export default function Coordinator() {
                       <button
                         onClick={() => settleLegacy(booking)}
                         className="rounded-full bg-emerald-700 px-3 py-1 text-xs font-bold text-white transition-colors hover:bg-emerald-800"
-                        title="حجز قديم ما نعرف كادره ولا تكلفته — ينقفل منجزاً بلا تفاصيل، ومستثنى من الغرامات"
+                        title="حجز قديم لا نعرف كادره ولا كلفته — يُغلق منجزاً بلا تفاصيل، ومستثنى من الغرامات"
                       >
                         ✅ تم الإنجاز (بدون تفاصيل)
                       </button>
@@ -1205,8 +1205,8 @@ export default function Coordinator() {
                   <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3">
                     <p className="text-sm font-bold text-amber-900">🔒 حجز مشاريع — بانتظار إكمال الإجراءات</p>
                     <p className="mt-1 text-xs text-amber-800">
-                      عند إدارة المشاريع (اتصال، كشف، عرض سعر، عقد). أول ما يوصل مرحلة «تجهيز المنتجات»
-                      راح ينفتح هنا وتنسّقه بكادر الشد مثل أي حجز، وراح يوصلك إشعار.
+                      عند إدارة المشاريع (اتصال، كشف، عرض سعر، عقد). وحين يصل إلى مرحلة «تجهيز المنتجات»
+                      سيُفتح هنا وتنسّقه مع كادر الشد مثل أي حجز، وسيصلك إشعار.
                     </p>
                   </div>
                 ) : (
@@ -1276,7 +1276,7 @@ export default function Coordinator() {
                       return (
                         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-violet-200 bg-white px-3 py-2 text-xs">
                           {already ? (
-                            <span className="text-slate-600">{crewPick.name} مكلّف أصلاً بهالحجز.</span>
+                            <span className="text-slate-600">{crewPick.name} مكلّف أصلاً بهذا الحجز.</span>
                           ) : slot ? (
                             <>
                               <span className="text-slate-700">تكليف <b>{crewPick.name}</b> بخانة «{slot.label}»؟</span>
@@ -1496,8 +1496,8 @@ export default function Coordinator() {
       {surveyFor && (
         <Modal title={<>🔍 كشف على الموقع — حجز <BookingCodeChip code={surveyFor.code} /></>} onClose={() => setSurveyFor(null)} size="md" busy={surveyBusy}>
             <p className="mt-1 text-xs text-slate-500">
-              الحجز يصير «كشف» (بلا فاتورة ولا عُدّة) وينرسل لمهام الليدر. الليدر يكتب نتائج المعاينة ويرفق صور،
-              والمراقب والمحاسب والمدير وإداري الحجوزات يشوفونها وينزّلونها.
+              يصبح الحجز «كشفاً» (بلا فاتورة ولا عُدّة) ويُرسل إلى مهام الليدر. ويكتب الليدر نتائج المعاينة ويرفق صوراً،
+              ويطّلع عليها المراقب والمحاسب والمدير وإداري الحجوزات وينزّلونها.
             </p>
             <label className="mt-4 block text-sm font-bold text-slate-700">الليدر الذي يخرج للكشف</label>
             <select

@@ -234,7 +234,7 @@ function Schedule({ x, opts, reload }: { x: Detail; opts: Options; reload: () =>
                 <td className="num">{k.actualStart ? fmtDate(k.actualStart) : '—'} ← {k.actualEnd ? fmtDate(k.actualEnd) : '—'}</td>
                 <td style={{ minWidth: 120 }}><Bar actual={k.progress / 100} /><span className="hint">{k.progress}%</span></td>
                 <td>{k.ownerName ?? '—'}</td>
-                <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setOpen(k)}>تحديث</button><button className="btn sm ghost" onClick={() => archive(k)}>شيل</button></div></td>
+                <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setOpen(k)}>تحديث</button><button className="btn sm ghost" onClick={() => archive(k)}>إزالة</button></div></td>
               </tr>
             ))}</tbody>
           </table>

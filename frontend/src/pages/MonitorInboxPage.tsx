@@ -627,7 +627,7 @@ function BookingDetailBlock({ d }: { d: NonNullable<NonNullable<MonitorReview['d
   else if (d.status === 'COMPLETED') headline = '🏁 تم الإنجاز'
   else if (d.scheduledAt && daysTo != null) headline = `📌 ${d.station} — ${daysTo === 0 ? 'موعده اليوم' : daysTo === 1 ? 'موعده غداً' : daysTo > 1 ? `موعده بعد ${daysTo} أيام` : `فات موعده منذ ${-daysTo} يوم`}`
   const steps: [string, string | null][] = [
-    ['انسجّل', at(d.createdAt)], ['تواصل', at(d.contactedAt)], ['انثبّت', at(d.confirmedAt)],
+    ['سُجّل', at(d.createdAt)], ['تواصل', at(d.contactedAt)], ['انثبّت', at(d.confirmedAt)],
     ['الموعد', at(d.scheduledAt)], ['وصل', at(d.arrivedAt)], ['بدا', at(d.startedAt)], ['خلص', at(d.completedAt)],
   ]
   return (

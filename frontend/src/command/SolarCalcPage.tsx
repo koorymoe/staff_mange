@@ -156,7 +156,7 @@ export default function SolarCalcPage() {
                   <input className="input" style={{ width: 80 }} type="number" dir="ltr" placeholder="كمية" value={l.qty} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)))} />
                   <input className="input" style={{ width: 80 }} placeholder="الوحدة" value={l.unit} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, unit: e.target.value } : x)))} />
                   <input className="input" style={{ width: 120 }} type="number" dir="ltr" placeholder="السعر" value={l.price} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} />
-                  <button className="btn ghost sm" aria-label="شيل" onClick={() => setLines(lines.filter((_, j) => j !== i))}>✕</button>
+                  <button className="btn ghost sm" aria-label="إزالة" onClick={() => setLines(lines.filter((_, j) => j !== i))}>✕</button>
                 </div>
               ))}
               <button className="btn sm" style={{ alignSelf: 'start' }} onClick={() => setLines([...lines, { label: '', qty: '1', unit: 'متر', price: '' }])}>➕ سطر يدوي (تسليك، حديد…)</button>

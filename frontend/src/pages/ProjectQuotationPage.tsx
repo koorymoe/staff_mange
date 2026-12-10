@@ -189,14 +189,14 @@ export default function ProjectQuotationPage() {
     try {
       if (id) {
         await apiRequest(`/quotations/${id}`, { method: 'PUT', body: JSON.stringify(payload()) })
-        setMsg({ t: 'انحفظ ✅', ok: true })
+        setMsg({ t: 'حُفظ ✅', ok: true })
       } else {
         const q = await apiRequest<{ id: string; quotationNumber: string }>('/quotations', { method: 'POST', body: JSON.stringify(payload()) })
         setNumber(q.quotationNumber)
         const ps = params.get('planSet')
         if (ps) await apiRequest(`/plan-sets/${ps}`, { method: 'PUT', body: JSON.stringify({ quotationId: q.id }) }).catch(() => undefined)
         navigate(`/quotations/project/${q.id}`, { replace: true })
-        setMsg({ t: 'انحفظ ✅', ok: true })
+        setMsg({ t: 'حُفظ ✅', ok: true })
       }
     } catch (e) {
       setMsg({ t: (e as Error).message, ok: false })
@@ -245,7 +245,7 @@ export default function ProjectQuotationPage() {
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <input type="file" accept="image/*" disabled={coverBusy} onChange={(e) => void uploadCover(e.target.files?.[0])} className="text-xs" />
             {coverBusy && <span className="text-xs text-slate-500">يرفع…</span>}
-            {cover.image && <><span className="text-xs text-emerald-700">✓ انرفعت</span><button type="button" onClick={() => setCover({ ...cover, image: undefined })} className="rounded bg-rose-50 px-2 py-0.5 text-xs text-rose-700">شيلها</button></>}
+            {cover.image && <><span className="text-xs text-emerald-700">✓ انرفعت</span><button type="button" onClick={() => setCover({ ...cover, image: undefined })} className="rounded bg-rose-50 px-2 py-0.5 text-xs text-rose-700">أزِلها</button></>}
           </div>
         </div>
         <label className="text-sm md:col-span-2">الوصف<input className={input} placeholder="مثلاً: حلول الحوسبة والمختبرات، والطباعة والأرشفة، والشاشات الذكية" value={cover.subtitle ?? ''} onChange={(e) => setCover({ ...cover, subtitle: e.target.value })} /></label>
@@ -272,7 +272,7 @@ export default function ProjectQuotationPage() {
                 <div className="min-w-0 flex-1"><b className="block truncate text-sm">{n}</b>
                   <div className="flex gap-1">
                     <button type="button" disabled={picBusy || !id} onClick={() => void pickImages(true, n)} className="rounded bg-slate-100 px-2 py-0.5 text-xs">🔄 صورة غيرها</button>
-                    {img && <button type="button" onClick={() => setCover((c) => ({ ...c, chapters: { ...c.chapters, [n]: { ...c.chapters?.[n], image: undefined } } }))} className="rounded bg-rose-50 px-2 py-0.5 text-xs text-rose-700">شيلها</button>}
+                    {img && <button type="button" onClick={() => setCover((c) => ({ ...c, chapters: { ...c.chapters, [n]: { ...c.chapters?.[n], image: undefined } } }))} className="rounded bg-rose-50 px-2 py-0.5 text-xs text-rose-700">أزِلها</button>}
                   </div>
                 </div>
               </div>

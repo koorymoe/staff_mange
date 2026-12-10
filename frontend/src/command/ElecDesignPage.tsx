@@ -196,7 +196,7 @@ function Design({ id, onClose }: { id: string; onClose: () => void }) {
   }
   const save = async () => {
     setBusy(true)
-    try { const r = await put<Result>('/elec-designs/' + x.id, { inputs, overrides: ov }); setRes(r); setDirty(false); toast('انحفظ'); d.reload() } catch (e) { toast(errMsg(e), true) } finally { setBusy(false) }
+    try { const r = await put<Result>('/elec-designs/' + x.id, { inputs, overrides: ov }); setRes(r); setDirty(false); toast('حُفظ'); d.reload() } catch (e) { toast(errMsg(e), true) } finally { setBusy(false) }
   }
   const copilot = async () => {
     if (dirty) await save()
@@ -319,7 +319,7 @@ function LoadsTable({ items, ed, onChange }: { items: Appliance[]; ed: boolean; 
             <tr key={i}>
               <td><input className="name" disabled={!ed} value={a.name} onChange={(e) => set(i, 'name', e.target.value)} /></td>
               {(['watts', 'qty', 'dayHours', 'nightHours', 'surge'] as const).map((k) => <td key={k}><input type="number" dir="ltr" disabled={!ed} value={a[k]} onChange={(e) => set(i, k, e.target.value)} /></td>)}
-              <td>{ed && <button className="btn ghost sm" aria-label="شيل" onClick={() => onChange(items.filter((_, j) => j !== i))}>✕</button>}</td>
+              <td>{ed && <button className="btn ghost sm" aria-label="إزالة" onClick={() => onChange(items.filter((_, j) => j !== i))}>✕</button>}</td>
             </tr>
           ))}
           {items.length === 0 && <tr><td colSpan={7} className="hint">لا توجد أجهزة — أضف من الأسفل أو اكتب الحمل يدوياً في النتيجة</td></tr>}
@@ -348,7 +348,7 @@ function RunsTable({ runs, ed, onChange }: { runs: Run[]; ed: boolean; onChange:
             <td><select className="input" disabled={!ed} value={r.kind} onChange={(e) => set(i, 'kind', e.target.value)}><option value="dc">DC</option><option value="ac1">AC فاز</option><option value="ac3">AC 3 فاز</option></select></td>
             {(['current', 'length', 'voltage', 'maxDrop'] as const).map((k) => <td key={k}><input type="number" dir="ltr" disabled={!ed} value={r[k]} onChange={(e) => set(i, k, e.target.value)} /></td>)}
             <td><select className="input" disabled={!ed} value={r.material} onChange={(e) => set(i, 'material', e.target.value)}><option value="cu">نحاس</option><option value="al">ألمنيوم</option></select></td>
-            <td>{ed && <button className="btn ghost sm" aria-label="شيل" onClick={() => onChange(runs.filter((_, j) => j !== i))}>✕</button>}</td>
+            <td>{ed && <button className="btn ghost sm" aria-label="إزالة" onClick={() => onChange(runs.filter((_, j) => j !== i))}>✕</button>}</td>
           </tr>
         ))}</tbody>
       </table></div>}

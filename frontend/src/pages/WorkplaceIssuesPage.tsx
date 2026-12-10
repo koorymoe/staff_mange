@@ -14,7 +14,7 @@ import { swallow } from '../utils/swallow'
 const STATUS: Record<WorkplaceIssue['status'], { label: string; cls: string }> = {
   OPEN: { label: 'مفتوحة', cls: 'bg-red-100 text-red-800' },
   IN_PROGRESS: { label: 'قيد المعالجة', cls: 'bg-amber-100 text-amber-800' },
-  RESOLVED: { label: 'انحلّت', cls: 'bg-emerald-100 text-emerald-800' },
+  RESOLVED: { label: 'حُلّت', cls: 'bg-emerald-100 text-emerald-800' },
 }
 const dt = (s: string) => new Date(s).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
 const KIND: Record<string, string> = { STATEMENT: '🗣️ إفادة', NOTE: '📝 ملاحظة', DECISION: '⚖️ قرار', FOLLOWUP: '🤝 متابعة', MATRIX: '🤖 ماتركس' }

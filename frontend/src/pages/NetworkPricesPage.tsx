@@ -80,7 +80,7 @@ export default function NetworkPricesPage() {
     try {
       if (draft.id) await api.updateNetworkPrice(draft.id, payload)
       else await api.createNetworkPrice(payload)
-      setMsg('انحفظ ✓')
+      setMsg('حُفظ ✓')
       setDraft(null)
       await load()
     } catch (e) {

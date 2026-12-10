@@ -159,7 +159,7 @@ export default function ServicePriceSuggestions() {
                       type="button" disabled={busy === g.id}
                       onClick={async () => {
                         if (!(await askConfirm('أترفض هذا الاقتراح؟ لن يظهر مجدداً لهذه الخدمة.'))) return
-                        void act(g.id, () => api.decideServicePrice(g.id, false), 'انرفض ✓')
+                        void act(g.id, () => api.decideServicePrice(g.id, false), 'رُفض ✓')
                       }}
                       className={BTN_DANGER_SOFT}
                     >✖ رفض</button>

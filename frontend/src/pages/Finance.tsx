@@ -131,7 +131,7 @@ export default function Finance() {
    *  ويرفض لو ماكو حجز بهذا الكود أو لو حاول ربط الحجز بنفسه. حقل
    *  فاضي يفك الربط. */
   const setPartialLink = async (b: Booking) => {
-    const code = (await askInput('كود الحجز الأصلي لنفس الشغلة (اتركه فاضي لإزالة الربط):\nمثال: OLD-355f9a5eb1f1', b.partialJobBooking?.code || ''))
+    const code = (await askInput('رمز الحجز الأصلي للمهمة نفسها (اتركه فارغاً لإزالة الربط):\nمثال: OLD-355f9a5eb1f1', b.partialJobBooking?.code || ''))
     if (code === null) return
     setPartialLinkBusyId(b.id)
     try {
@@ -395,7 +395,7 @@ export default function Finance() {
           }`}
         >
           <p className="text-2xl font-bold text-violet-600">{partialLinkedCount}</p>
-          <p className="text-xs text-slate-500">🔗 مربوطة بشغلة أخرى</p>
+          <p className="text-xs text-slate-500">🔗 مربوطة بمهمة أخرى</p>
         </button>
         <button
           onClick={() => setFilter('survey')}
@@ -434,7 +434,7 @@ export default function Finance() {
 
       {filter === 'internal' && canBackfill && backfill.size > 0 && (
         <p className="mt-6 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm font-bold text-indigo-900">
-          ⏳ باقي {backfill.size} عمل داخلي قديم بلا سعر — افتح الحجز واضغط «💰 سعّر (قديم)»، تنسوّى فاتورته.
+          ⏳ باقي {backfill.size} عمل داخلي قديم بلا سعر — افتح الحجز واضغط «💰 سعّر (قديم)»، فتُنشأ فاتورته.
         </p>
       )}
       <div className="fn-table mt-4">
@@ -489,7 +489,7 @@ export default function Finance() {
                 <span><span className={`fn-date ${b.completedAt ? 'fn-end' : ''}`}><LineIcon n="flag" className="h-4 w-4" />{b.completedAt ? new Date(b.completedAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' }).replace(/-/g, '/') : 'لم ينتهِ بعد'}</span></span>
                 <span>
                   {isSurvey(b) ? <span className="fn-pill fn-survey">🔍 زيارة كشف — بلا فاتورة</span>
-                    : isPartialLinked(b) ? <span className="fn-pill fn-partial">🔗 ضمن شغلة {b.partialJobBooking?.code}</span>
+                    : isPartialLinked(b) ? <span className="fn-pill fn-partial">🔗 ضمن مهمة {b.partialJobBooking?.code}</span>
                       : <span className={`fn-pill ${b.amountVerified ? 'fn-ok' : 'fn-wait'}`}><LineIcon n={b.amountVerified ? 'check' : 'clock'} className="h-4 w-4" />{b.amountVerified ? 'تم التدقيق' : 'بانتظار التدقيق'}</span>}
                 </span>
                 <span className="fn-acts">
@@ -498,7 +498,7 @@ export default function Finance() {
                   </button>
                   {canLinkPartial && (
                     <button onClick={() => setPartialLink(b)} disabled={partialLinkBusyId === b.id}
-                      title="ربط بحجز آخر كإنجاز جزئي لنفس الشغلة (شغلة طوّلت أكثر من يوم)" className="fn-act fn-link">
+                      title="ربط بحجز آخر كإنجاز جزئي للمهمة نفسها (مهمة استغرقت أكثر من يوم)" className="fn-act fn-link">
                       <LineIcon n="link" className="h-4 w-4" />
                     </button>
                   )}
@@ -596,7 +596,7 @@ export default function Finance() {
                     />
                     {b.partialJobBooking && (
                       <InfoRow
-                        label={isSurvey(b) ? 'كشف لحجز حقيقي' : 'جزء من شغلة متعددة الأيام'}
+                        label={isSurvey(b) ? 'كشف لحجز حقيقي' : 'جزء من مهمة متعددة الأيام'}
                         value={
                           isSurvey(b)
                             ? `الحجز الفعلي الناتج عن المعاينة: ${b.partialJobBooking.code}`

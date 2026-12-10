@@ -72,7 +72,7 @@ export function PlanControls({
         <span className={`desk-plan-status plan-${plan.status}`}>
           {planStatusNames[plan.status] ?? 'حالة غير معروفة'}
         </span>
-        {plan.submittedAt && <small>انرفعت: {date(plan.submittedAt)}</small>}
+        {plan.submittedAt && <small>رُفعت: {date(plan.submittedAt)}</small>}
       </div>
       {plan.status === 'RETURNED' && (
         <p className="org-warning desk-review-note">
@@ -256,7 +256,7 @@ export function UnitDevelopment({
                     setCreate(true)
                   }}
                 >
-                  ابدي خطة الوحدة · {u.name}
+                  ابدأ خطة الوحدة · {u.name}
                 </button>
               ) : (
                 <p className="desk-meta">ما رفعت خطة بعد</p>
@@ -355,7 +355,7 @@ export function UnitDevelopment({
         <section className="org-panel">
           <p>ما رفعت خطة بعد</p>
           {editable && (
-            <button onClick={() => setCreate(true)}>ابدي خطة الوحدة</button>
+            <button onClick={() => setCreate(true)}>ابدأ خطة الوحدة</button>
           )}
         </section>
       )}
@@ -687,7 +687,7 @@ export function CreatePlan({
 }) {
   return (
     <DeskForm
-      title={extra ? 'خطة ثانية لهالشهر' : unit ? 'ابدي خطة الوحدة' : 'ابدي خطة هالشهر'}
+      title={extra ? 'خطة ثانية لهذا الشهر' : unit ? 'ابدأ خطة الوحدة' : 'ابدأ خطة هذا الشهر'}
       close={close}
       saved={saved}
       submit={(d) =>

@@ -26,7 +26,7 @@ export default function RemoteHoursPage() {
     <div className="space-y-4" dir="rtl">
       <div>
         <h1 className="text-2xl font-extrabold text-[#0f2040]">🏠 ساعات العمل من البيت</h1>
-        <p className="text-sm text-slate-500">شغّل العدّاد أو ضيف الساعات بيدك، والنظام يجمعها بالساعة والدقيقة والثانية.</p>
+        <p className="text-sm text-slate-500">شغّل العدّاد أو أضف الساعات يدوياً، ويجمعها النظام بالساعة والدقيقة والثانية.</p>
       </div>
       <RemotePeriodCard canEdit={isAdmin} />
       {canSelf && <MyHours meId={me?.id ?? ''} />}
@@ -75,7 +75,7 @@ function MyHours({ meId }: { meId: string }) {
     try {
       const r = await api.remoteTimer(a, note)
       apply(r.timer)
-      if (a === 'finish') { setMsg({ ok: true, t: `انضافت ${hms(r.saved ?? 0)} لساعاتك ✅` }); setConfirmFinish(false); setFinishNote(''); load() }
+      if (a === 'finish') { setMsg({ ok: true, t: `أُضيفت ${hms(r.saved ?? 0)} إلى ساعاتك ✅` }); setConfirmFinish(false); setFinishNote(''); load() }
     } catch (e) { setMsg({ ok: false, t: e instanceof Error ? e.message : 'تعذّر' }) } finally { setBusy(false) }
   }
   const addManual = async () => {
@@ -84,7 +84,7 @@ function MyHours({ meId }: { meId: string }) {
     setBusy(true); setMsg(null)
     try {
       const r = await api.addMyRemote(b)
-      setMsg({ ok: true, t: `انضافت ${hms(r.seconds)} بيوم ${form.date}` })
+      setMsg({ ok: true, t: `أُضيفت ${hms(r.seconds)} في يوم ${form.date}` })
       setForm({ ...form, h: '', m: '', s: '', note: '' }); load()
     } catch (e) { setMsg({ ok: false, t: e instanceof Error ? e.message : 'تعذّر الحفظ' }) } finally { setBusy(false) }
   }
@@ -145,7 +145,7 @@ function MyHours({ meId }: { meId: string }) {
           <div className="rounded-2xl bg-emerald-50 p-4 text-center">
             <p className="text-xs text-emerald-800">⚡ منها وقت إضافي</p>
             <p className="text-2xl font-black tabular-nums text-emerald-700" dir="ltr">{money(pay(Math.max(0, -left)))}</p>
-            <p className="text-[11px] text-emerald-800">{hms(Math.max(0, -left))} فوك المطلوب</p>
+            <p className="text-[11px] text-emerald-800">{hms(Math.max(0, -left))} فوق المطلوب</p>
           </div>
           <div className="grid grid-cols-3 gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-center sm:col-span-3">
             <div><p className="text-[11px] text-amber-800">⏱️ كل ساعة</p><p className="font-black tabular-nums text-amber-900" dir="ltr">{money(rateIQD)}</p></div>
@@ -178,7 +178,7 @@ function MyHours({ meId }: { meId: string }) {
         </div>
         {confirmFinish && (
           <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50 p-3">
-            <p className="text-sm font-extrabold text-[#0f2040]">تنهي العدّاد وتنضاف {hms(shown)} لساعاتك؟</p>
+            <p className="text-sm font-extrabold text-[#0f2040]">أتُنهي العدّاد وتُضاف {hms(shown)} إلى ساعاتك؟</p>
             <input value={finishNote} onChange={(e) => setFinishNote(e.target.value)} placeholder="ماذا عملت (اختياري)"
               className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
             <div className="mt-2 flex gap-2">
@@ -190,7 +190,7 @@ function MyHours({ meId }: { meId: string }) {
         )}
         <p className="mt-2 text-[11px] text-slate-400">«إنهاء» يضيف الوقت لجدول ساعاتك ويصفّر العدّاد. العدّاد محفوظ بالسيرفر — لو سدّيت الجهاز ما يضيع.</p>
 
-        <h3 className="mb-1 mt-4 text-sm font-extrabold text-[#0f2040]">✍️ أو ضيف بيدك</h3>
+        <h3 className="mb-1 mt-4 text-sm font-extrabold text-[#0f2040]">✍️ أو أضف يدوياً</h3>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-slate-600">اليوم<input type="date" max={today()} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={`${inp} block`} /></label>
           {([['h', 'ساعات'], ['m', 'دقائق'], ['s', 'ثواني']] as const).map(([k, l]) => (
@@ -338,7 +338,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
     setBusy(true); setMsg(null)
     try {
       const r = await api.addRemoteHours(body)
-      setMsg({ ok: true, t: `انضاف ${hms(r.seconds)} لـ${sel.name} بيوم ${form.date}` })
+      setMsg({ ok: true, t: `أُضيف ${hms(r.seconds)} لـ${sel.name} في يوم ${form.date}` })
       setForm({ ...form, h: '', m: '', s: '', note: '' })
       loadEmp(); loadSummary()
     } catch (e) { setMsg({ ok: false, t: e instanceof Error ? e.message : 'تعذّر الحفظ' }) } finally { setBusy(false) }
@@ -351,7 +351,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
     const all = summary.reduce((s, r) => s + r.seconds, 0)
     if (!(await askConfirm(`هل تصفّر ساعات كل الموظفين (${summary.length} موظف، ${hms(all)})؟\n\nنزّل ملف الإكسل أولاً. التصفير لا يحذف شيئاً — تبقى السجلات في إكسل الشهر، لكن العدّادات تبدأ من الصفر.`))) return
     if (!(await askConfirm('متأكد؟ هالخطوة ما ترجع.'))) return
-    try { const r = await api.resetRemoteHours(); notify(`تصفّرت — ${r.closed} تسجيل انقفل.`); setSel(null); setEntries([]); setTotal(0); loadSummary() } catch (e) { notify(e instanceof Error ? e.message : 'تعذّر التصفير') }
+    try { const r = await api.resetRemoteHours(); notify(`صُفّرت — أُغلق ${r.closed} تسجيل.`); setSel(null); setEntries([]); setTotal(0); loadSummary() } catch (e) { notify(e instanceof Error ? e.message : 'تعذّر التصفير') }
   }
   // (دازاي 10-26) «الزر يطلع فقط للمالك بكل وقت»
   const showReset = useSession().employee?.actualRole === 'OWNER'
@@ -404,7 +404,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
                   <p className="font-mono text-4xl font-black tabular-nums text-sky-700" dir="ltr">{hms(total)}</p>
                   <p className="text-xs text-slate-500">من آخر تصفير · {new Set(entries.map((e) => e.workDate.slice(0, 10))).size} يوم · {entries.length} تسجيل</p>
                 </div>
-                <button onClick={() => api.exportRemoteHours(month, sel.id, sel.name).catch(loadFailed)} className="rounded-lg border border-emerald-600 px-3 py-1.5 text-xs font-bold text-emerald-700">⬇️ Excel هالموظف</button>
+                <button onClick={() => api.exportRemoteHours(month, sel.id, sel.name).catch(loadFailed)} className="rounded-lg border border-emerald-600 px-3 py-1.5 text-xs font-bold text-emerald-700">⬇️ Excel لهذا الموظف</button>
               </div>
               <div className="my-3 flex flex-wrap items-end gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
                 <span className="w-full text-xs font-bold text-amber-900">🎯 المطلوب بالشهر وسعر الساعة</span>
@@ -415,7 +415,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
                   if (!(hours > 0 && hours <= 400) || !(rate >= 0)) { setPlanNote('اكتب الساعات وسعر الساعة'); return }
                   if (rate > 0 && rate < 100) { setPlanNote(`اكتب سعر الساعة بالدينار كاملاً — مثلاً ${(rate * 1000).toLocaleString('en-US')} وليس ${rate}`); return }
                   setPlanSaving(true)
-                  try { await api.setRemotePlan({ employeeId: sel.id, targetHours: hours, hourlyRateIQD: rate }); setPlanNote(`✅ انحفظ: ${rate.toLocaleString('en-US')} دينار بالساعة`) }
+                  try { await api.setRemotePlan({ employeeId: sel.id, targetHours: hours, hourlyRateIQD: rate }); setPlanNote(`✅ حُفظ: ${rate.toLocaleString('en-US')} دينار بالساعة`) }
                   catch (e) { setPlanNote(e instanceof Error ? e.message : 'تعذر الحفظ') }
                   finally { setPlanSaving(false) }
                 }}>{planSaving ? '…' : 'حفظ'}</button>

@@ -391,7 +391,7 @@ export const IT_KIND_LABELS: Record<ItAssetKind, string> = {
   PRINTER: '🖨️ طابعة', CAMERA: '📷 كاميرا', PHONE: '📱 هاتف', OTHER: '🔧 أخرى',
 }
 export const IT_STATUS_LABELS: Record<ItAssetStatus, string> = {
-  ACTIVE: 'شغّال', REPAIR: 'بالتصليح', SPARE: 'احتياط', RETIRED: 'مستبعد',
+  ACTIVE: 'يعمل', REPAIR: 'بالتصليح', SPARE: 'احتياط', RETIRED: 'مستبعد',
 }
 export const IT_LOG_LABELS: Record<string, string> = {
   NOTE: 'ملاحظة', REPAIR: 'تصليح', MAINTENANCE: 'صيانة', MOVE: 'نقل', STATUS: 'تغيير حالة',

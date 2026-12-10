@@ -154,7 +154,7 @@ export function AccessEditor({
       setDraft(value.perms.map((p) => p.name))
       setReview(false)
       setReason('')
-      setSuccess('انحفظت الصلاحيات وسجّلنا سبب التغيير.')
+      setSuccess('حُفظت الصلاحيات وسجّلنا سبب التغيير.')
       setAuditReload((n) => n + 1)
     } catch (e) {
       failure(e)
@@ -181,7 +181,7 @@ export function AccessEditor({
         })
       }
       setException(null)
-      setSuccess('انحفظ تعديل الاستثناء.')
+      setSuccess('حُفظ تعديل الاستثناء.')
       refresh()
     } catch (e) {
       failure(e)
@@ -218,8 +218,8 @@ export function AccessEditor({
           {(add.includes(name) || remove.includes(name)) && (
             <small className="access-pending">
               {add.includes(name)
-                ? 'راح تنضاف بعد الحفظ'
-                : 'راح تنشال بعد الحفظ'}
+                ? 'ستُضاف بعد الحفظ'
+                : 'ستُزال بعد الحفظ'}
             </small>
           )}
           {perm.grantable && !targetLocked && (
@@ -348,7 +348,7 @@ export function AccessEditor({
             </p>
           )}
           <label className="access-search">
-            دوّر على صلاحية
+            ابحث عن صلاحية
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -481,7 +481,7 @@ export function AccessEditor({
               <strong>
                 {add.length} إضافات · {remove.length} إزالة
               </strong>
-              <span>مسوّدة — بعد ما انحفظت</span>
+              <span>مسوّدة — لم تُحفظ بعد</span>
               <button
                 className="access-primary"
                 disabled={disabled}
@@ -533,7 +533,7 @@ export function AccessEditor({
                     : item.action === 'REMOVE'
                       ? 'إزالة'
                       : item.action === 'UNPIN'
-                        ? 'شيل تثبيت استثناء'
+                        ? 'إزالة تثبيت استثناء'
                         : 'انتهاء مؤقتة'}{' '}
                   · {label(item.permission)}
                 </strong>
@@ -552,8 +552,8 @@ export function AccessEditor({
           busy={busy}
           cancel={() => setReview(false)}
         >
-          <ChangeList title="راح تنضاف" names={add} label={label} />
-          <ChangeList title="راح تنشال" names={remove} label={label} />
+          <ChangeList title="ستُضاف" names={add} label={label} />
+          <ChangeList title="ستُزال" names={remove} label={label} />
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -643,7 +643,7 @@ export function AccessEditor({
                   />
                 </label>
                 <p>
-                  بدون موعد: استثناء مستمر. بموعد: الخادم يشيل الصلاحية كلها من
+                  بدون موعد: استثناء مستمر. بموعد: يزيل الخادم الصلاحية كلها حين
                   ينتهي وقتها.
                 </p>
               </>

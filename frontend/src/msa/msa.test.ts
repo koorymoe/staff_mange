@@ -42,6 +42,9 @@ describe('الفصحى بالواجهة', () => {
     expect(t.flatMap(dialectHits)).toEqual(['شنو', 'ماكو', 'بس'])
     expect(dialectHits('ماذا تريد؟ لا يوجد شيء فقط')).toEqual([])
     expect(dialectHits('وبس والي فشنو')).toEqual(['وبس', 'والي', 'فشنو'])
+    // (12-11) التوسعة: المجهول العامي و«هال» — والفصيح القريب منها لا يُحسب
+    expect(dialectHits('انحفظ الطلب هالشهر وتكدر تشيله')).toEqual(['انحفظ', 'هالشهر', 'وتكدر'])
+    expect(dialectHits('نحسب الكلفة وانطبع العرض وانفتح الباب هالة')).toEqual([])
   })
   it('ما تزيد العامية بأي ملف عن خط الأساس', async () => {
     const now = count()

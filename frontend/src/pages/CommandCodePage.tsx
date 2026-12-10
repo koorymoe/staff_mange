@@ -135,7 +135,7 @@ export default function CommandCodePage() {
                     api.clearCommandPassword(a.id).then(loadAccounts).catch((e) => setErr(e instanceof Error ? e.message : 'تعذر'))
                   }}
                   className="text-xs font-bold text-red-600 hover:underline"
-                >شيل</button>
+                >إزالة</button>
               </div>
             ))}
           </div>

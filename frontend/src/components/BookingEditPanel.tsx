@@ -146,7 +146,7 @@ export default function BookingEditPanel({
         updated = await api.scheduleBooking(booking.id, when)
       }
       onSaved(updated)
-      setMsg('انحفظ ✓')
+      setMsg('حُفظ ✓')
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'تعذر الحفظ')
     } finally {

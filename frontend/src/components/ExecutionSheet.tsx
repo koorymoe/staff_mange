@@ -79,7 +79,7 @@ export function ExecutionSheetForm({ value, onChange }: { value: ExecutionSheetD
             <label className="text-[11px] text-slate-500">الى<input type="date" className={inp} value={r.to} onChange={(e) => setCrew(i, { to: e.target.value })} /></label>
             <label className="text-[11px] text-slate-500">ايام<select className={inp} value={r.days} onChange={(e) => setCrew(i, { days: e.target.value })}>{DAYS.map((d) => <option key={d}>{d}</option>)}</select></label>
             <label className="text-[11px] text-slate-500">التقييم<select className={inp} value={r.rating} onChange={(e) => setCrew(i, { rating: e.target.value })}><option value="">—</option>{RATINGS.map((d) => <option key={d}>{d}</option>)}</select></label>
-            <button type="button" title="شيل" onClick={() => onChange({ ...s, crew: s.crew.filter((_, j) => j !== i) })} className="text-red-500">✕</button>
+            <button type="button" title="إزالة" onClick={() => onChange({ ...s, crew: s.crew.filter((_, j) => j !== i) })} className="text-red-500">✕</button>
           </div>
         ))}
         {s.crew.length < 7 && (

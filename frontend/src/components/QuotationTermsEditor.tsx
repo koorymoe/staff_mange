@@ -35,8 +35,8 @@ export default function QuotationTermsEditor({ onClose }: { onClose: () => void 
                 <span className="mt-2 w-6 text-center text-sm font-bold text-slate-500">{i + 1}.</span>
                 <textarea value={t} onChange={(e) => set(i, e.target.value)} rows={2} className="min-w-0 flex-1 rounded-lg border border-slate-200 p-2 text-sm" />
                 <div className="flex flex-col gap-1">
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded bg-slate-100 px-2 text-xs disabled:opacity-30" title="لفوك">▲</button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={i === terms.length - 1} className="rounded bg-slate-100 px-2 text-xs disabled:opacity-30" title="لجوّه">▼</button>
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded bg-slate-100 px-2 text-xs disabled:opacity-30" title="للأعلى">▲</button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={i === terms.length - 1} className="rounded bg-slate-100 px-2 text-xs disabled:opacity-30" title="للأسفل">▼</button>
                   <button type="button" onClick={() => void remove(i)} className="rounded bg-red-50 px-2 text-xs text-red-600" title="حذف">🗑️</button>
                 </div>
               </div>

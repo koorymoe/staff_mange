@@ -46,7 +46,7 @@ export default function ProjectForm({ opts, project, onClose, onSaved }: { opts:
       startDate: nul(f.startDate), endDate: nul(f.endDate), notes: nul(f.notes),
     }
     try {
-      if (project) { await put('/pm/projects/' + project.id, body); toast('انحفظ'); onSaved(project.id) }
+      if (project) { await put('/pm/projects/' + project.id, body); toast('حُفظ'); onSaved(project.id) }
       else { const r = await post<{ id: string }>('/pm/projects', body); toast('انفتح المشروع'); onSaved(r.id) }
     } catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
   }

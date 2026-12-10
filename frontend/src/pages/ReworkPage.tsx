@@ -105,7 +105,7 @@ export default function ReworkPage() {
   }
   const decide = async (id: string, approve: boolean) => {
     setBusy(id)
-    try { setD(await apiRequest<Resp>(`/rework/${id}/decide`, { method: 'POST', body: JSON.stringify({ approve }) })); notify(approve ? 'انوافق وانتقل المبلغ ✅' : 'انرفض', 'success') } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') } finally { setBusy('') }
+    try { setD(await apiRequest<Resp>(`/rework/${id}/decide`, { method: 'POST', body: JSON.stringify({ approve }) })); notify(approve ? 'انوافق وانتقل المبلغ ✅' : 'رُفض', 'success') } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') } finally { setBusy('') }
   }
   return (
     <div className="mx-auto max-w-5xl space-y-4" data-testid="rework">

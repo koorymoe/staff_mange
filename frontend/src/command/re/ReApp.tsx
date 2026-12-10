@@ -12,7 +12,7 @@ const nul = (s: string) => (s.trim() ? s.trim() : null)
 function useSubmit(onDone: () => void) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const run = async (fn: () => Promise<unknown>, msg = 'انحفظ') => {
+  const run = async (fn: () => Promise<unknown>, msg = 'حُفظ') => {
     setBusy(true); setErr(null)
     try { await fn(); toast(msg); onDone() } catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
   }
@@ -53,7 +53,7 @@ function OverviewPage({ onOpen, onNew }: { onOpen: (id: string) => void; onNew: 
             <Kpi k="العقارات" v={t.properties ?? 0} h={(t.units ?? 0) + ' وحدة'} />
             <Kpi k="الإشغال" v={(t.occupancyPct ?? 0) + '%'} h={(t.occupied ?? 0) + ' مشغولة من ' + (t.units ?? 0)} tone={(t.occupancyPct ?? 0) >= 85 ? 'good' : 'warn'} />
             <Kpi k="الإيجار الشهري الكلي" v={short(t.rentRoll)} h={money(t.rentRoll)} />
-            <Kpi k="المحصّل هالشهر" v={short(t.collectedMonth)} tone="good" h={'أتعابنا منه: ' + short(t.feesMonth)} />
+            <Kpi k="المحصّل هذا الشهر" v={short(t.collectedMonth)} tone="good" h={'أتعابنا منه: ' + short(t.feesMonth)} />
             <Kpi k="متأخر على المستأجرين" v={short(t.overdue)} tone={(t.overdue ?? 0) > 0 ? 'bad' : ''} />
             <Kpi k="مستحق للمالكين" v={short(t.ownerOwed)} h="صافي محصّل ما تسلّم بعد" />
           </div>
@@ -117,7 +117,7 @@ function PropertyForm({ prop, onClose, onSaved }: { prop?: Property; onClose: ()
     setBusy(true); setErr(null)
     const body = { name: f.name, kind: f.kind, ownerName: f.ownerName, ownerPhone: nul(f.ownerPhone), customerId: prop?.customerId ?? null, address: nul(f.address), mgmtFeePct: n(f.mgmtFeePct), notes: nul(f.notes) }
     try {
-      if (prop) { await put('/re/properties/' + prop.id, body); toast('انحفظ'); onSaved(prop.id) } else { const r = await post<{ id: string }>('/re/properties', body); toast('انضاف العقار'); onSaved(r.id) }
+      if (prop) { await put('/re/properties/' + prop.id, body); toast('حُفظ'); onSaved(prop.id) } else { const r = await post<{ id: string }>('/re/properties', body); toast('أُضيف العقار'); onSaved(r.id) }
     } catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
   }
   return (
@@ -127,7 +127,7 @@ function PropertyForm({ prop, onClose, onSaved }: { prop?: Property; onClose: ()
       <div className="form">
         <Field label="اسم العقار" wide><input className="input" value={f.name} onChange={(e) => set('name', e.target.value)} placeholder="مثلاً: عمارة الكرادة — شارع 62" autoFocus /></Field>
         <Field label="النوع"><select className="input" value={f.kind} onChange={(e) => set('kind', e.target.value)}>{Object.entries(PROP_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
-        <Field label="أتعاب الإدارة %" hint="تنخصم من المحصّل بكشف المالك"><input className="input num" inputMode="decimal" value={f.mgmtFeePct} onChange={(e) => set('mgmtFeePct', e.target.value)} /></Field>
+        <Field label="أتعاب الإدارة %" hint="تُخصم من المحصّل في كشف المالك"><input className="input num" inputMode="decimal" value={f.mgmtFeePct} onChange={(e) => set('mgmtFeePct', e.target.value)} /></Field>
         <Field label="اسم المالك"><input className="input" value={f.ownerName} onChange={(e) => set('ownerName', e.target.value)} /></Field>
         <Field label="هاتف المالك"><input className="input num" value={f.ownerPhone} onChange={(e) => set('ownerPhone', e.target.value)} /></Field>
         <Field label="العنوان" wide><input className="input" value={f.address} onChange={(e) => set('address', e.target.value)} /></Field>
@@ -171,7 +171,7 @@ function PropertyWorkspace({ id, onBack }: { id: string; onBack: () => void }) {
         <Kpi k="الإشغال" v={p.occupied + '/' + p.units} h={p.units ? Math.round((p.occupied / p.units) * 100) + '%' : '—'} />
         <Kpi k="الإيجار الشهري" v={short(p.rentRoll)} h={money(p.rentRoll)} />
         <Kpi k="متأخر" v={short(p.overdue)} tone={p.overdue > 0 ? 'bad' : ''} />
-        <Kpi k="محصّل هالشهر" v={short(x.statement.collected)} tone="good" h={'أتعابنا ' + short(x.statement.fee)} />
+        <Kpi k="محصّل هذا الشهر" v={short(x.statement.collected)} tone="good" h={'أتعابنا ' + short(x.statement.fee)} />
         <Kpi k="رصيد المالك" v={short(p.ownerOwed)} h="صافي ما تسلّم بعد" />
         <Kpi k="عقود تنتهي قريب" v={p.endingSoon} h="خلال 60 يوم" tone={p.endingSoon > 0 ? 'warn' : ''} />
       </div>
@@ -204,8 +204,8 @@ function UnitsSheet({ x, reload }: { x: Detail; reload: () => void }) {
   const [open, setOpen] = useState<Unit | 'new' | null>(null)
   const [lease, setLease] = useState<Unit | null>(null)
   const archive = async (u: Unit) => {
-    const r = await askText('شيل الوحدة ' + u.code + ' — السبب؟')
-    if (r) act('/re/units/' + u.id + '/archive', { reason: r }, 'انشالت', reload)
+    const r = await askText('إزالة الوحدة ' + u.code + ' — السبب؟')
+    if (r) act('/re/units/' + u.id + '/archive', { reason: r }, 'أُزيلت', reload)
   }
   return (
     <div className="stack">
@@ -225,7 +225,7 @@ function UnitsSheet({ x, reload }: { x: Detail; reload: () => void }) {
                 <td><div className="row" style={{ gap: 4 }}>
                   {!u.leaseId && <button className="btn sm success" onClick={() => setLease(u)}>تأجير</button>}
                   <button className="btn sm" onClick={() => setOpen(u)}>تعديل</button>
-                  {!u.leaseId && <button className="btn sm ghost" onClick={() => archive(u)}>شيل</button>}
+                  {!u.leaseId && <button className="btn sm ghost" onClick={() => archive(u)}>إزالة</button>}
                 </div></td>
               </tr>
             ))}</tbody>
@@ -285,7 +285,7 @@ function LeaseModal({ unit, onClose, onSaved }: { unit: Unit; onClose: () => voi
         <Field label="التأمين (د.ع)" hint="يُحفظ لدينا ويُعاد في نهاية العقد — وليس دخلاً للمالك"><input className="input num" inputMode="numeric" value={f.deposit} onChange={(e) => set('deposit', e.target.value)} /></Field>
         <Field label="ملاحظات" wide><input className="input" value={f.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
       </div>
-      <p className="hint">≈ {months} شهر · كل قسط {money(n(f.monthlyRent) * Number(f.cycleMonths))} يستحق ببداية فترته — وآخر فترة إذا ناقصة تنحسب بالأيام.</p>
+      <p className="hint">≈ {months} شهر · كل قسط {money(n(f.monthlyRent) * Number(f.cycleMonths))} يستحق في بداية فترته — وآخر فترة إذا كانت ناقصة تُحسب بالأيام.</p>
     </Modal>
   )
 }
@@ -432,7 +432,7 @@ function ExpensesSheet({ x, reload }: { x: Detail; reload: () => void }) {
   const s = useSubmit(() => { setF((o) => ({ ...o, description: '', amount: '', vendor: '' })); reload() })
   const voidIt = async (id: string) => {
     const r = await askText('إلغاء المصروف — السبب؟')
-    if (r) act('/re/expenses/' + id + '/void', { reason: r }, 'انلغى', reload)
+    if (r) act('/re/expenses/' + id + '/void', { reason: r }, 'أُلغي', reload)
   }
   return (
     <div className="stack">
@@ -478,7 +478,7 @@ function StatementSheet({ x, reload }: { x: Detail; reload: () => void }) {
   const s = st.data
   const voidPayout = async (id: string) => {
     const r = await askText('إلغاء التسليم — السبب؟')
-    if (r) act('/re/payouts/' + id + '/void', { reason: r }, 'انلغى', reload)
+    if (r) act('/re/payouts/' + id + '/void', { reason: r }, 'أُلغي', reload)
   }
   const print = () => { document.body.classList.add('edx-printing'); window.print(); document.body.classList.remove('edx-printing') }
   return (
@@ -541,7 +541,7 @@ function PayoutModal({ x, balance, onClose, onSaved }: { x: Detail; balance: num
   const s = useSubmit(onSaved)
   return (
     <Modal title={'تسليم فلوس للمالك — ' + x.property.ownerName} onClose={onClose}
-      footer={<><button className="btn primary" disabled={s.busy} onClick={() => s.run(() => post('/re/properties/' + x.property.id + '/payouts', { amount: n(f.amount), paidOn: f.paidOn, method: f.method, note: nul(f.note) }), 'انسجل التسليم')}>حفظ</button><button className="btn" onClick={onClose}>إلغاء</button></>}>
+      footer={<><button className="btn primary" disabled={s.busy} onClick={() => s.run(() => post('/re/properties/' + x.property.id + '/payouts', { amount: n(f.amount), paidOn: f.paidOn, method: f.method, note: nul(f.note) }), 'سُجّل التسليم')}>حفظ</button><button className="btn" onClick={onClose}>إلغاء</button></>}>
       <ErrorBox error={s.err} />
       <p className="muted">رصيده الآن <b className="num">{money(balance)}</b> — لا يتجاوزه التسليم.</p>
       <div className="form">

@@ -71,7 +71,7 @@ export const EVENT: Record<string, string> = {
   'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
 }
 export const TRADE: Record<string, string> = { general: 'مقاول عام', civil: 'مدني وإنشائي', electrical: 'كهرباء', solar: 'طاقة شمسية', mechanical: 'ميكانيك وتكييف', plumbing: 'صحيات', finishing: 'إكساء', steel: 'حديد وهياكل', supplier: 'مورد مواد', other: 'أخرى' }
-export const SUB_ST: Record<string, string> = { active: 'شغّال', completed: 'منتهي', terminated: 'مفسوخ' }
+export const SUB_ST: Record<string, string> = { active: 'ساري', completed: 'منتهي', terminated: 'مفسوخ' }
 export const CERT_ST: Record<string, string> = { draft: 'مسودة', approved: 'معتمد', paid: 'مصروف' }
 export const BOND_KIND: Record<string, string> = { bid: 'دخول مناقصة', performance: 'حسن تنفيذ', advance: 'دفعة مقدمة', retention: 'محتجز', other: 'آخر' }
 export const BOND_DIR: Record<string, string> = { given: 'معطى للزبون', received: 'مستلم من مقاول' }

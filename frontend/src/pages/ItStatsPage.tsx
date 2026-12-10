@@ -39,7 +39,7 @@ export default function ItStatsPage() {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Card label="كل الأجهزة" value={fmt(s.total)} tone="text-brand-700" />
-        <Card label="شغّال" value={fmt(s.byStatus.ACTIVE || 0)} tone="text-emerald-700" />
+        <Card label="يعمل" value={fmt(s.byStatus.ACTIVE || 0)} tone="text-emerald-700" />
         <Card label="بالتصليح" value={fmt(s.byStatus.REPAIR || 0)} tone={s.byStatus.REPAIR ? 'text-amber-700' : 'text-slate-800'} />
         <Card label="تصليحات آخر ٩٠ يوم" value={fmt(s.repairCount90d)} />
         <Card label="كلفة التصليح (٩٠ يوم)" value={`${fmt(Math.round(s.repairCost90d))} د.ع`} tone="text-red-700" />

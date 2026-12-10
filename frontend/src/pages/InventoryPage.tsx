@@ -584,7 +584,7 @@ export default function InventoryPage() {
                           ✓ تم التوفير{c.resolvedBy ? ` بواسطة ${c.resolvedBy.name}` : ''}
                         </span>
                       ) : (
-                        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">لسه ماتوفر</span>
+                        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-500">لم يتوفر بعد</span>
                       )}
                       {canManageInventory && !c.resolved && (
                         <button
@@ -720,7 +720,7 @@ export default function InventoryPage() {
                             <span className="rounded-full bg-brand-50 px-3 py-1 text-brand-700">
                               الاكتمال: <PctWhy title="اكتمال العدة القياسية" parts={{ numLabel: 'أداة موجودة عنده', num: templateNames.size - k.missing.length, denLabel: 'أداة بالعدة القياسية', den: templateNames.size }}
                                 meaning={<>نسبة ما يوجد فعلاً لدى الموظف من العُدّة القياسية المطلوبة منه. ١٠٠٪ تعني لا نقص؛ وكل أداة ناقصة تُنقصها، وترتفع فور صرفها له.</>}
-                                source={<>قالب العدة الشخصية القياسية بالنظام مقابل العدة الشخصية المسجلة على هالموظف (الأداة المعفى منها تنحسب موجودة).</>}>
+                                source={<>قالب العدة الشخصية القياسية بالنظام مقابل العدة الشخصية المسجلة على هذا الموظف (الأداة المعفى منها تُحسب موجودة).</>}>
                                 {k.missing.length > 0 && <p className="text-xs">الناقص: {k.missing.join('، ')}</p>}
                               </PctWhy>
                             </span>
@@ -816,7 +816,7 @@ export default function InventoryPage() {
                         <div className="mb-2 text-sm font-bold text-slate-700">
                           🚫 مستثناة من نواقصه ({k.exempt.length})
                           <span className="mr-2 text-xs font-normal text-slate-500">
-                            — انحذفت من عدته، فما تنحسب عليه. تبقى بالعدة القياسية لباقي الموظفين.
+                            — حُذفت من عدّته، فلا تُحسب عليه. وتبقى في العدة القياسية لبقية الموظفين.
                           </span>
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -1278,7 +1278,7 @@ export default function InventoryPage() {
                       }`}
                     >
                       أداة قياسية
-                      <span className="mt-0.5 block text-xs font-normal opacity-70">تنضاف لعدة كل موظف مستحق</span>
+                      <span className="mt-0.5 block text-xs font-normal opacity-70">تُضاف إلى عدة كل موظف مستحق</span>
                     </button>
                     <button
                       type="button"
@@ -1444,7 +1444,7 @@ export default function InventoryPage() {
             </select>
 
             <label className="mt-4 block text-sm font-semibold text-slate-700">
-              ملاحظة <span className="font-normal text-slate-400">(تنحفظ بسجل الحركة — مفيدة لتوثيق سبب الفقدان)</span>
+              ملاحظة <span className="font-normal text-slate-400">(تُحفظ في سجل الحركة — مفيدة لتوثيق سبب الفقدان)</span>
             </label>
             <input value={toolEditNote} onChange={(e) => setToolEditNote(e.target.value)} placeholder="مثال: ضاعت بموقع الحسينية يوم الخميس" className="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-2.5 outline-none focus:border-brand-500" />
 

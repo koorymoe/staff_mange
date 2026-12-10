@@ -313,7 +313,7 @@ function Secretary() {
       setVoiceMode((await api.secretarySetVoiceMode(next)).voiceMode)
     } catch (e) {
       setVoiceMode(!next)
-      notify((e as Error).message || 'ما انحفظ وضع الصوت')
+      notify((e as Error).message || 'لم يُحفظ وضع الصوت')
     } finally {
       setVoiceSaving(false)
     }
@@ -1091,7 +1091,7 @@ function Secretary() {
           id: `sent-${proposal.actionId}`,
           at: new Date().toISOString(),
           role: 'assistant',
-          text: 'انرسلت المهمة.',
+          text: 'أُرسلت المهمة.',
           transcript: null,
           cards: [r.card],
           action: { id: proposal.actionId, status: 'SENT', result: null },
@@ -1315,7 +1315,7 @@ function Secretary() {
             </h2>
             {conversationEdit.deleting ? (
               <p>
-                راح تنحذف «{conversationEdit.item.title}» ورسائلها نهائياً.
+                ستُحذف «{conversationEdit.item.title}» ورسائلها نهائياً.
                 متأكد؟
               </p>
             ) : (
@@ -1697,7 +1697,7 @@ function Secretary() {
                       </div>
                     ))}
                     {chat.action?.status === 'SENT' && (
-                      <small>✓ المهمة انرسلت</small>
+                      <small>✓ أُرسلت المهمة</small>
                     )}
                   </article>
                 ))}
@@ -1790,7 +1790,7 @@ function Secretary() {
                 <button type="button" onClick={() => void toggleVoiceMode()} disabled={voiceSaving} aria-pressed={voiceMode}
                   title="كمال يرد عليك بالصوت — يمكنك أن تقول له «تحدّث معي بالصوت» أو «كتابة فقط»"
                   className={`rounded-full px-3 py-1 text-xs font-bold disabled:opacity-60 ${voiceMode ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300'}`}>
-                  🗣️ يرد بالصوت: {voiceMode ? 'شغّال' : 'مطفي'}
+                  🗣️ يرد بالصوت: {voiceMode ? 'مفعّل' : 'متوقف'}
                 </button>
               </div>
               <form
@@ -2015,7 +2015,7 @@ function Secretary() {
                               {item.kind === 'mine'
                                 ? 'من جدولك'
                                 : item.kind === 'guest'
-                                  ? 'ضيف'
+                                  ? 'أضف'
                                   : 'مقابلة'}
                             </small>
                             <h3>{item.title}</h3>
@@ -2244,7 +2244,7 @@ function Secretary() {
             aria-label="تأكيد حذف المذكرة"
           >
             <h2>تحذف هذا البند؟</h2>
-            <p>الحذف نهائي وما تكدر ترجّعه.</p>
+            <p>الحذف نهائي ولا يمكنك التراجع عنه.</p>
             <div className="sec-actions">
               <button
                 className="sec-danger"
@@ -2284,7 +2284,7 @@ function Secretary() {
             <small>{selected.who}</small>
             <h2>
               {deleteConfirmed
-                ? 'متأكد؟ الحجز ينحذف'
+                ? 'هل أنت متأكد؟ سيُحذف الحجز'
                 : declining
                   ? 'رفض الطلب'
                   : selected.kind === 'meeting' || selected.kind === 'guest'

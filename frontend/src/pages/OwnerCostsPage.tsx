@@ -61,7 +61,7 @@ export default function OwnerCostsPage() {
       return true
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر'); return false }
   }
-  const saveEmp = async () => { if (edit && await call(`/owner/costs/employees/${edit.employeeId}`, 'PUT', edit)) { setEdit(null); notify('انحفظ ✅', 'success') } }
+  const saveEmp = async () => { if (edit && await call(`/owner/costs/employees/${edit.employeeId}`, 'PUT', edit)) { setEdit(null); notify('حُفظ ✅', 'success') } }
 
   return (
     <div className="mx-auto max-w-6xl space-y-4" data-testid="owner-costs">
@@ -121,7 +121,7 @@ export default function OwnerCostsPage() {
           {(['MORNING', 'EVENING'] as const).map((sh) => (
             <label key={sh} className="text-sm">{SHIFT[sh]}<input type="number" min={0} value={shiftT[sh] || ''} onChange={(e) => setShiftT({ ...shiftT, [sh]: Number(e.target.value) })} placeholder="تلقائي" className={`${inp} mt-1 block w-36`} dir="ltr" /></label>
           ))}
-          {JSON.stringify(shiftT) !== JSON.stringify(rep.shiftTargets ?? {}) && <button type="button" onClick={async () => { if (await call('/owner/costs/shift-targets', 'PUT', { shiftTargets: shiftT })) notify('انحفظ ✅', 'success') }} className="rounded-lg bg-[#0f2040] px-4 py-1.5 text-sm font-bold text-white">احفظ</button>}
+          {JSON.stringify(shiftT) !== JSON.stringify(rep.shiftTargets ?? {}) && <button type="button" onClick={async () => { if (await call('/owner/costs/shift-targets', 'PUT', { shiftTargets: shiftT })) notify('حُفظ ✅', 'success') }} className="rounded-lg bg-[#0f2040] px-4 py-1.5 text-sm font-bold text-white">احفظ</button>}
         </div>
         {rep.shifts?.length > 0 && (
           <div className="grid gap-2 sm:grid-cols-2">
@@ -192,7 +192,7 @@ export default function OwnerCostsPage() {
         <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
           <h2 className="text-lg font-bold">🧾 مصاريف {rep.month}</h2>
           {rep.expenses.map((x) => (
-            <p key={x.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><span>{EXP[x.kind] ?? x.kind}{x.note ? ` · ${x.note}` : ''}</span><span className="flex items-center gap-2"><b dir="ltr">{iqd(x.amount)}</b><button type="button" onClick={() => void call(`/owner/costs/expenses/${x.id}`, 'DELETE')} className="text-rose-600" aria-label="شيل">✕</button></span></p>
+            <p key={x.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><span>{EXP[x.kind] ?? x.kind}{x.note ? ` · ${x.note}` : ''}</span><span className="flex items-center gap-2"><b dir="ltr">{iqd(x.amount)}</b><button type="button" onClick={() => void call(`/owner/costs/expenses/${x.id}`, 'DELETE')} className="text-rose-600" aria-label="إزالة">✕</button></span></p>
           ))}
           <div className="flex flex-wrap gap-2">
             <select value={exp.kind} onChange={(e) => setExp({ ...exp, kind: e.target.value })} className={inp}>{Object.entries(EXP).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
@@ -205,7 +205,7 @@ export default function OwnerCostsPage() {
           <h2 className="text-lg font-bold">⏸️ فترات التوقف</h2>
           <p className="text-xs text-slate-500">مناسبات يتوقف فيها العمل أو يقل — تُطرح أيامها من أيام عمل الموظف، فلا يُحاسَب عليها.</p>
           {rep.downtime.map((d) => (
-            <p key={d.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><span><b>{d.reason}</b> <small dir="ltr">{d.startDate} → {d.endDate}</small></span><button type="button" onClick={() => void call(`/owner/costs/downtime/${d.id}`, 'DELETE')} className="text-rose-600" aria-label="شيل">✕</button></p>
+            <p key={d.id} className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm"><span><b>{d.reason}</b> <small dir="ltr">{d.startDate} → {d.endDate}</small></span><button type="button" onClick={() => void call(`/owner/costs/downtime/${d.id}`, 'DELETE')} className="text-rose-600" aria-label="إزالة">✕</button></p>
           ))}
           <div className="flex flex-wrap gap-2">
             <input type="date" value={dt.startDate} onChange={(e) => setDt({ ...dt, startDate: e.target.value })} className={inp} />

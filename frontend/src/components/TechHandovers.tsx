@@ -53,10 +53,10 @@ function Card({ b, onChange }: { b: Booking; onChange: (b: Booking) => void }) {
       <p className="text-[11px] text-slate-500">رحّله {b.handoverBy?.name ?? '—'} · {fmt(b.handoverAt)}</p>
       <div className="mt-2 flex flex-wrap gap-1">
         <Step n={1} title="تواصلت مع الزبون" done={!!b.techContactedAt} at={b.techContactedAt} />
-        <Step n={2} title={b.techDecision === 'PHONE' ? 'انحلّت بالتلفون' : visit ? 'تحتاج زيارة' : 'القرار'} done={!!b.techDecidedAt} at={b.techDecidedAt} />
+        <Step n={2} title={b.techDecision === 'PHONE' ? 'حُلّت بالهاتف' : visit ? 'تحتاج زيارة' : 'القرار'} done={!!b.techDecidedAt} at={b.techDecidedAt} />
         {visit && <Step n={3} title={`الزيارة ${fmt(b.techVisitAt)}`} done={!!b.techVisitedAt} at={b.techVisitedAt} />}
         {b.techDecision !== 'PHONE' && <Step n={visit ? 4 : 3} title="الكشف" done={!!b.techDiagnosedAt} at={b.techDiagnosedAt} />}
-        <Step n={visit ? 5 : 4} title="انحلّت" done={b.status === 'COMPLETED'} at={b.completedAt} />
+        <Step n={visit ? 5 : 4} title="حُلّت" done={b.status === 'COMPLETED'} at={b.completedAt} />
       </div>
       {b.techContactNote && <p className="mt-2 text-xs text-slate-600">☎️ <b>تقرير الاتصال:</b> {b.techContactNote}</p>}
       {err && <p className="mt-2 text-xs text-red-600">{err}</p>}
@@ -97,7 +97,7 @@ function Card({ b, onChange }: { b: Booking; onChange: (b: Booking) => void }) {
           <input value={contactNote} onChange={(e) => setContactNote(e.target.value)} className="min-w-[220px] flex-1 rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
             placeholder="ملاحظة الاتصال — مثلاً: اتصلت وما رد" aria-label="ملاحظة الاتصال" />
           <button disabled={busy || contactNote.trim().length < 3} onClick={() => void run('contacted', contactNote)} className="rounded-lg bg-orange-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">✅ تم الاتصال</button>
-          <span className="w-full text-[11px] text-slate-500">لازم ترفع تقرير الاتصال خلال ٢٤ ساعة من التحويل، وإلا تنخصم نقطة كي بي آي — والتقرير يوصل للمراقب ومدراء العمليات والإدارة.</span>
+          <span className="w-full text-[11px] text-slate-500">يجب أن ترفع تقرير الاتصال خلال ٢٤ ساعة من التحويل، وإلا تُخصم نقطة من مؤشرات الأداء — ويصل التقرير إلى المراقب ومديري العمليات والإدارة.</span>
         </div>
       )}
 
@@ -106,14 +106,14 @@ function Card({ b, onChange }: { b: Booking; onChange: (b: Booking) => void }) {
         <div className="mt-3 space-y-2">
           <p className="text-sm font-bold text-slate-700">بعد أن تحدثت مع الزبون، ماذا حدث؟</p>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setMode('PHONE')} className={`rounded-lg px-3 py-2 text-sm font-bold ${mode === 'PHONE' ? 'bg-emerald-600 text-white' : 'border border-emerald-300 bg-white text-emerald-800'}`}>✅ انحلّت بالتلفون</button>
+            <button onClick={() => setMode('PHONE')} className={`rounded-lg px-3 py-2 text-sm font-bold ${mode === 'PHONE' ? 'bg-emerald-600 text-white' : 'border border-emerald-300 bg-white text-emerald-800'}`}>✅ حُلّت بالهاتف</button>
             <button onClick={() => setMode('VISIT')} className={`rounded-lg px-3 py-2 text-sm font-bold ${mode === 'VISIT' ? 'bg-sky-600 text-white' : 'border border-sky-300 bg-white text-sky-800'}`}>🔍 تحتاج كشف / زيارة</button>
           </div>
           {mode === 'PHONE' && (
             <div>
               <textarea value={phoneNote} onChange={(e) => setPhoneNote(e.target.value)} rows={2} className="w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="ما المشكلة وكيف حُلّت؟" />
               <button disabled={busy || phoneNote.trim().length < 10} onClick={() => void call(() => api.techDecide(b.id, 'PHONE', phoneNote))}
-                className="mt-1 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">سكّر الحجز — انحلّت</button>
+                className="mt-1 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">أغلق الحجز — حُلّت</button>
             </div>
           )}
           {mode === 'VISIT' && visitPicker}
@@ -147,7 +147,7 @@ function Card({ b, onChange }: { b: Booking; onChange: (b: Booking) => void }) {
           <p className="rounded-lg bg-white p-2 text-sm"><b>📝 الكشف:</b> {b.techDiagnosis}</p>
           <textarea value={fix} onChange={(e) => setFix(e.target.value)} rows={2} className="w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="كيف حللتها؟ (أو ملاحظة للطاقم إن طلبت طاقماً)" />
           <div className="flex flex-wrap gap-2">
-            <button disabled={busy || !fix.trim()} onClick={() => void run('resolve', fix)} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">✅ انحلّت — سكّر الحجز</button>
+            <button disabled={busy || !fix.trim()} onClick={() => void run('resolve', fix)} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-50">✅ حُلّت — أغلق الحجز</button>
             <button disabled={busy || !!b.techCrewRequestedAt} onClick={() => void run('crew', fix)} className="rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-sm font-bold text-sky-800 disabled:opacity-50">
               {b.techCrewRequestedAt ? `👷 طلبت طاقم ${fmt(b.techCrewRequestedAt)}` : '👷 أحتاج طاقم'}
             </button>
@@ -164,7 +164,7 @@ export default function TechHandovers({ bookings, me, onChange }: { bookings: Bo
   if (mine.length === 0) return null
   return (
     <div dir="rtl" className="mb-4">
-      <h3 className="mb-1 font-bold text-orange-900">🛠️ حجوزات مرحّلة إلك ({mine.length})</h3>
+      <h3 className="mb-1 font-bold text-orange-900">🛠️ حجوزات مرحّلة إليك ({mine.length})</h3>
       <p className="mb-2 text-xs text-slate-500">أحالها الإداري إليك لأن المشكلة تحتاجك. وهي الآن في عهدتك: تواصل مع الزبون، واكتب الكشف، وعالج. ويحسب ماتركس وقت كل خطوة.</p>
       <div className="flex flex-col gap-3">{mine.map((b) => <Card key={b.id} b={b} onChange={onChange} />)}</div>
     </div>

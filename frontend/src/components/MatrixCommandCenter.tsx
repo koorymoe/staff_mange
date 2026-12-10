@@ -135,7 +135,7 @@ export default function MatrixCommandCenter() {
           <Kpi value={`${stability}%`} label="استقرار النظام" tone="text-[var(--mx-ok)]" icon="〰️" onClick={() => setProof('stability')} />
           <Kpi value={attention} label="حالات تحتاج انتباه" tone="text-[var(--mx-bad)]" icon="⚠️" onClick={() => setProof('attention')} />
           <Kpi value={people} label="موظف تحت المراقبة" tone="text-[var(--mx-accent)]" icon="👥" onClick={() => setProof('people')} />
-          <Kpi value={tasks} label="شغلة اليوم (منجز + باقي)" tone="text-[var(--mx-accent)]" icon="📦" onClick={() => setProof('tasks')} />
+          <Kpi value={tasks} label="مهمة اليوم (منجز + باقٍ)" tone="text-[var(--mx-accent)]" icon="📦" onClick={() => setProof('tasks')} />
         </div>
       </div>
 
@@ -293,7 +293,7 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
       impact: biz.forecast.insufficient ? biz.forecast.basis : `المتوقع لآخر الشهر ${fmtIQD(biz.forecast.expected)}.`,
       suggestion: ch != null && ch < 0 ? 'تابع الزبائن الذين استفسروا ولم يحجزوا، وسجّل الفواتير المعلّقة.' : 'ركّز على الحجوزات المفتوحة لتتحول إلى إيراد.',
       severity: (ch != null && ch <= -15 ? 'HIGH' : 'LOW') as 'HIGH' | 'LOW', link: '/leader-invoices',
-      evidence: { 'حجوزات الشهر': biz.mtd.bookings, 'إيراد الحجوزات': fmtIQD(bRev), 'نفس الفترة قبل': fmtIQD(bLast), 'دفعات مشاريع هالشهر': fmtIQD(biz.mtd.projectRevenue ?? 0), 'أساس التوقع': biz.forecast.basis } as Record<string, unknown>,
+      evidence: { 'حجوزات الشهر': biz.mtd.bookings, 'إيراد الحجوزات': fmtIQD(bRev), 'نفس الفترة قبل': fmtIQD(bLast), 'دفعات مشاريع هذا الشهر': fmtIQD(biz.mtd.projectRevenue ?? 0), 'أساس التوقع': biz.forecast.basis } as Record<string, unknown>,
     }
   }, [focus, late, perf, groups, biz])
 
@@ -381,8 +381,8 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
                   </>
                 ) : focus === 'profit' ? (
                   <>
-                    <h4 className="mb-2 font-extrabold">🧾 منجزة هالشهر وما عليها فاتورة</h4>
-                    <p className="mb-2 text-[11px] text-[var(--mx-muted)]">إيراد ما انحسب بعد — كل وحدة تنفتح على الحجز. (القديم OLD والكشف مستثنين.)</p>
+                    <h4 className="mb-2 font-extrabold">🧾 منجزة هذا الشهر وليس عليها فاتورة</h4>
+                    <p className="mb-2 text-[11px] text-[var(--mx-muted)]">إيراد لم يُحسب بعد — كل واحدة تُفتح على الحجز. (القديم OLD والكشف مستثنيان.)</p>
                     {(biz?.uninvoiced ?? []).length === 0 ? <p className="text-sm text-[var(--mx-muted)]">كلها مفوترة ✅</p> : (
                       <ul className="space-y-1.5 text-sm">
                         {(biz?.uninvoiced ?? []).map((b) => (
@@ -565,7 +565,7 @@ function Predictions({ biz, late, props }: { biz: MatrixBusinessData | null; lat
     <section className={`${card} p-4`}>
       <h3 className="text-sm font-extrabold text-[var(--mx-accent)]">📉 توقعات ماتركس</h3>
       <p className="mb-2 text-[11px] text-[var(--mx-muted)]">
-        كل شهر يخلص، ماتركس يقارن توقعه (يوم ١٥) بالنتيجة: ±١٠٪ = صح ✓، وأكثر = غلط ✗ — ويصحّح توقعاته الجاية من أغلاطه.
+        عند انتهاء كل شهر، يقارن ماتركس توقعه (يوم ١٥) بالنتيجة: ±١٠٪ = صحيح ✓، وأكثر = خطأ ✗ — ويصحّح توقعاته القادمة من أخطائه.
       </p>
       {fc?.insufficient && <p className="mb-2 text-[11px] text-amber-500">البيانات ما تكفي للتوقع بعد.</p>}
       <div className="space-y-2">
@@ -601,7 +601,7 @@ function Predictions({ biz, late, props }: { biz: MatrixBusinessData | null; lat
             </div>
           )
         })}
-        {proj > 0 && <p className="text-[11px] text-[var(--mx-muted)]">+ دفعات مشاريع مقبوضة هالشهر {fmtIQD(proj)} (ما تدخل بالتوقع)</p>}
+        {proj > 0 && <p className="text-[11px] text-[var(--mx-muted)]">+ دفعات مشاريع مقبوضة هذا الشهر {fmtIQD(proj)} (لا تدخل في التوقع)</p>}
       </div>
       {items.length > 0 && (
         <ul className="mt-2 space-y-2">
@@ -639,7 +639,7 @@ function Predictions({ biz, late, props }: { biz: MatrixBusinessData | null; lat
               ))}
             </div>
           ))}
-          <p className="text-[10px] text-[var(--mx-muted)]">الشهر الحالي: التوقع ينحكم عليه أول يوم بالشهر الجاي.</p>
+          <p className="text-[10px] text-[var(--mx-muted)]">الشهر الحالي: يُحكم على التوقع في أول يوم من الشهر القادم.</p>
         </div>
       )}
     </section>
