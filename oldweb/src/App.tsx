@@ -26,14 +26,12 @@ const SecretaryPage = lazyRetry(() => import('./pages/SecretaryPage'))
 import ToV2 from './components/ToV2'
 const V2ExtrasPage = lazyRetry(() => import('./pages/V2ExtrasPage'))
 const MatrixChatPage = lazyRetry(() => import('./components/MatrixChat'))
-const AiAgentsPage = lazyRetry(() => import('./pages/AiAgentsPage'))
 const WhatsAppPage = lazyRetry(() => import('./pages/WhatsAppPage'))
 const BotReportsPage = lazyRetry(() => import('./pages/BotReportsPage'))
 const WhatsAppSandboxPage = lazyRetry(() => import('./pages/WhatsAppSandboxPage'))
 const Coordinator = lazyRetry(() => import('./pages/Coordinator'))
 const SalesOpportunitiesPage = lazyRetry(() => import('./pages/SalesOpportunitiesPage'))
 const WeeklyReportPage = lazyRetry(() => import('./pages/WeeklyReportPage'))
-const MatrixDecisionsPage = lazyRetry(() => import('./pages/MatrixDecisionsPage'))
 const MatrixMissions = lazyRetry(() => import('./components/MatrixMissions'))
 const MatrixEmployeeReportPage = lazyRetry(() => import('./pages/MatrixEmployeeReportPage'))
 const BookingsArchive = lazyRetry(() => import('./pages/BookingsArchive'))
@@ -57,7 +55,6 @@ const EmployeeDossierPage = lazyRetry(() => import('./pages/EmployeeDossierPage'
 const CommandCodePage = lazyRetry(() => import('./pages/CommandCodePage'))
 // حجوزات انجز منها جزء وتحتاج يوم جديد — شاشة إداري الحجوزات
 const StageBucketsPage = lazyRetry(() => import('./pages/StageBucketsPage'))
-const AiInsightsPage = lazyRetry(() => import('./pages/AiInsightsPage'))
 const DuplicateReviewPage = lazyRetry(() => import('./pages/DuplicateReviewPage'))
 const AchievementsPage = lazyRetry(() => import('./pages/AchievementsPage'))
 const MyAchievementsPage = lazyRetry(() => import('./pages/MyAchievementsPage'))
@@ -98,7 +95,6 @@ const MyInventory = lazyRetry(() => import('./pages/MyInventory'))
 const DeviceMaintenancePage = lazyRetry(() => import('./pages/DeviceMaintenancePage'))
 const TeamInventoryCheckPage = lazyRetry(() => import('./pages/TeamInventoryCheckPage'))
 const PermissionsPage = lazyRetry(() => import('./pages/PermissionsPage'))
-const AiSuggestionsPage = lazyRetry(() => import('./pages/AiSuggestionsPage'))
 const VoiceTermsPage = lazyRetry(() => import('./pages/VoiceTermsPage'))
 const OrgPage = lazyRetry(() => import('./pages/OrgPage'))
 const OrgDeskPage = lazyRetry(() => import('./pages/OrgDeskPage'))
@@ -145,7 +141,6 @@ const ProcurementPage = lazyRetry(() => import('./pages/ProcurementPage'))
 const MapPage = lazyRetry(() => import('./pages/MapPage'))
 const FieldMapPage = lazyRetry(() => import('./pages/FieldMapPage'))
 const LateAuditPage = lazyRetry(() => import('./pages/LateAuditPage'))
-const MatrixSelfCheckPage = lazyRetry(() => import('./pages/MatrixSelfCheckPage'))
 const DrillPage = lazyRetry(() => import('./pages/DrillPage'))
 const StoreToolsPage = lazyRetry(() => import('./pages/StoreToolsPage'))
 const AccountantDeskPage = lazyRetry(() => import('./pages/AccountantDeskPage'))
@@ -237,8 +232,8 @@ function App() {
           {/* السكرتير تطبيق مستقل بلا القائمة؛ Layout يمرّر Outlet وحده بهذا المسار. */}
           <Route path="secretary" element={<SecretaryPage />} />
           <Route path="v2-extras" element={<V2ExtrasPage />} />
-          <Route path="ai-agents" element={<AiAgentsPage />} />
-          <Route path="ai-suggestions" element={<RequireAdmin><AiSuggestionsPage /></RequireAdmin>} />
+          <Route path="ai-agents" element={<ToV2 admin="admin/ai" />} />
+          <Route path="ai-suggestions" element={<RequireAdmin><ToV2 admin="admin/ai" /></RequireAdmin>} />
           <Route path="voice-terms" element={<RequireAdmin><VoiceTermsPage /></RequireAdmin>} />
           <Route path="org" element={<RequireAdmin><OrgPage /></RequireAdmin>} />
           <Route path="org/assign" element={<RequireAdmin><OrgPage view="assign" /></RequireAdmin>} />
@@ -272,7 +267,7 @@ function App() {
           <Route path="revisits" element={<RequirePermission permission="monitoring" anyOf={['auditing']} roles={['MONITOR']}><RevisitsPage /></RequirePermission>} />
           <Route path="workplace-issues" element={<RequirePermission permission="monitoring" anyOf={['auditing']} roles={['MONITOR']}><WorkplaceIssuesPage /></RequirePermission>} />
           <Route path="discipline-record" element={<RequireAdmin><DisciplineRecordPage /></RequireAdmin>} />
-          <Route path="matrix/decisions" element={<RequireAdmin><MatrixDecisionsPage /></RequireAdmin>} />
+          <Route path="matrix/decisions" element={<RequireAdmin><ToV2 admin="admin/ai" /></RequireAdmin>} />
           {/* المراقب كمان: شغله متابعة الموظف — نفس حارس GET /api/ai/employee-report. */}
           <Route path="matrix/employee/:id" element={<RequirePermission permission="monitoring" anyOf={['auditing']} roles={['MONITOR']}><MatrixEmployeeReportPage /></RequirePermission>} />
           <Route path="bookings-archive" element={<BookingsArchive />} />
@@ -288,7 +283,7 @@ function App() {
               المحفوظة ما تطلع صفحة بيضاء. */}
           <Route path="partial-bookings" element={<Navigate to="/bookings" replace />} />
           <Route path="stage-buckets" element={<StageBucketsPage />} />
-          <Route path="ai-insights" element={<AiInsightsPage />} />
+          <Route path="ai-insights" element={<ToV2 admin="admin/ai" />} />
           <Route path="duplicate-review" element={<DuplicateReviewPage />} />
           <Route path="achievements" element={<AchievementsPage />} />
           <Route path="my-achievements" element={<MyAchievementsPage />} />
@@ -400,7 +395,7 @@ function App() {
           <Route path="monitor" element={<MonitorDeskPage />} />
           <Route path="field-map" element={<FieldMapPage />} />
           <Route path="late-audit" element={<LateAuditPage />} />
-          <Route path="matrix-selfcheck" element={<MatrixSelfCheckPage />} />
+          <Route path="matrix-selfcheck" element={<ToV2 admin="admin/ai" />} />
           <Route path="drill/:key" element={<DrillPage />} />
           <Route path="store-tools" element={<StoreToolsPage />} />
           <Route path="accountant-desk" element={<AccountantDeskPage />} />

@@ -114,6 +114,7 @@ type App struct {
 	Projects   *projects.Service
 	Finance    *finance.Service
 	Payroll    *payroll.Service
+	Agents     *agents.Service // ماتركس بالكنس (12-10)
 	Eval       *evaluation.Service
 }
 
@@ -230,6 +231,7 @@ func mount(rt *core.Router, app *App) {
 	ag := agents.New(app.Accounts.DB, app.Engine)
 	ag.Provider = llm.FromEnv()
 	agents.Mount(rt, ag)
+	app.Agents = ag
 }
 
 func main() {
@@ -427,6 +429,14 @@ func main() {
 					log.Printf("projects: stall sweep: %v", err)
 				} else if st+ms > 0 {
 					log.Printf("projects: واكف %d · مهلة فاتت %d", st, ms)
+				}
+			})
+			// ماتركس (12-10): تذكيرات واقتراحات الفريق بقواعد — كلشي بالسلّم (الافتراضي مطفي)
+			sweep("agents.Matrix", func(ctx context.Context) {
+				if r, err := app.Agents.MatrixSweep(ctx); err != nil {
+					log.Printf("agents: matrix: %v", err)
+				} else if r.Reminders+r.Suggestions+r.Outcomes > 0 {
+					log.Printf("agents: ماتركس تذكير %d · اقتراح %d · نتيجة %d", r.Reminders, r.Suggestions, r.Outcomes)
 				}
 			})
 		}
