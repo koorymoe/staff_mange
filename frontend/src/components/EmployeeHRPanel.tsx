@@ -59,7 +59,7 @@ export default function EmployeeHRPanel({
       <div className={`mb-3 rounded-xl border-2 p-3 ${statusStyle}`}>
         <div className="text-sm font-black">{statusIcon} {status}</div>
         <div className="mt-1 text-[11px] opacity-80">
-          تنحسب تلقائياً من الخبرة والمستوى والتقييم — غيّر أي وحدة منهن وتتحدّث لحالها
+          تُحسب تلقائياً من الخبرة والمستوى والتقييم — غيّر أيّاً منها فتتحدّث تلقائياً
         </div>
         {status === 'يحتاج ترقية' && (
           <div className="mt-2">

@@ -45,7 +45,7 @@ export default function MatrixMissions() {
             <option value="">— اختر الموظف —</option>
             {emps.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="ليش؟ (اختياري) مثلاً: تأخيره زايد" className={input} />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="لماذا؟ (اختياري) مثلاً: تأخيره زائد" className={input} />
           <select value={days} onChange={(e) => setDays(Number(e.target.value))} className={input}>
             {[3, 7, 14, 30].map((d) => <option key={d} value={d}>{d} يوم</option>)}
           </select>
@@ -82,7 +82,7 @@ export default function MatrixMissions() {
               </div>
             )}
             <p className="mb-1 text-xs font-bold text-slate-600">اليومية</p>
-            {open.logs.length === 0 && <p className="text-xs text-slate-400">أول سطر ينكتب الليلة الساعة ٨.</p>}
+            {open.logs.length === 0 && <p className="text-xs text-slate-400">يُكتب أول سطر الليلة الساعة ٨.</p>}
             <div className="space-y-1">
               {open.logs.map((l) => <p key={l.day} className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs text-slate-700"><b>{l.day}</b> — {l.text}</p>)}
             </div>

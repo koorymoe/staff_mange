@@ -298,7 +298,7 @@ export default function QualityFollowUpsPage({ embedded }: EmbeddedProps = {}) {
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-400">
-                    التقرير السلبي يخصم نقطة «شكوى الزبائن» من الليدر فوراً. لو تشك بالزبون، اختار «يحتاج كشف».
+                    يخصم التقرير السلبي نقطة «شكوى الزبائن» من الليدر فوراً. وإن شككت في الزبون، فاختر «يحتاج كشف».
                     ولو الزبون رفض يتعاون ما تكدر تطلّع منه معلومة، اختار «مارد» — تنسكّر بلا خصم ولا تبرئة.
                   </p>
                 </div>
@@ -347,7 +347,7 @@ export default function QualityFollowUpsPage({ embedded }: EmbeddedProps = {}) {
                       : item.reportType === 'STUBBORN' ? '🗿 الزبون مارد — ما تعاون' : '⛔ تقرير سلبي'}
                   </span>
                   {item.penalizedEmployee && (
-                    <span className="text-slate-600"> — انخصمت نقطة من {item.penalizedEmployee.name}</span>
+                    <span className="text-slate-600"> — خُصمت نقطة من {item.penalizedEmployee.name}</span>
                   )}
                   {item.inspectionResult === 'CUSTOMER_WRONG' && (
                     <span className="text-orange-700"> — الكشف بيّن إن الزبون ما كان صادق، ومحد انغرم</span>
@@ -407,7 +407,7 @@ export default function QualityFollowUpsPage({ embedded }: EmbeddedProps = {}) {
                     disabled={!canContact}
                     className="mt-2 rounded-lg bg-purple-600 px-4 py-2 text-sm font-bold text-white hover:bg-purple-700 disabled:opacity-50"
                   >
-                    ✅ تم — انحل الموضوع، أغلق
+                    ✅ تم — حُلّ الموضوع، أغلق
                   </button>
                 </div>
               )}

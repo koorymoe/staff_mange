@@ -15,7 +15,7 @@ const EXAMPLES = [
   'أعطِ أكثر الموظفين تأخراً هذا الأسبوع مهمة كتابة تبرير خلال يومين',
   'راقب موظف المخزن أسبوعاً وأخبرني بما يحدث',
   'نسّق حجوزات الغد — كلّف كادراً لكل حجز بلا كادر',
-  'ثبّت الحجز B120 على أقرب وقت فاضي',
+  'ثبّت الحجز B120 على أقرب وقت متاح',
 ]
 
 const KIND: Record<MatrixOrderAction['kind'], { icon: string; label: string; tone: string }> = {
@@ -68,7 +68,7 @@ function OrderCard({ o, onChange }: { o: MatrixOrder; onChange: (o: MatrixOrder)
   }
   const cancel = async () => {
     setBusy(true)
-    try { await api.cancelMatrixOrder(o.id); onChange({ ...o, status: 'CANCELLED' }) } catch { setErr('ما انلغى') } finally { setBusy(false) }
+    try { await api.cancelMatrixOrder(o.id); onChange({ ...o, status: 'CANCELLED' }) } catch { setErr('لم يُلغَ') } finally { setBusy(false) }
   }
   return (
     <div className={`rounded-2xl border bg-white p-3 shadow-sm ${pending ? 'border-violet-300 ring-2 ring-violet-100' : 'border-slate-200'}`}>

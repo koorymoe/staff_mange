@@ -730,7 +730,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
                       <span className="mt-1 block text-center text-[10.5px] font-bold text-red-600">
                         ↩ انسحب اعتمادها {inv.revokedCount} مرة
                         {/* (دازاي 10-25) «اريد اعرف منو الي سحب الاعتماد» */}
-                        <span className="block font-semibold text-red-700">سحبه: {inv.revokedByName ?? 'ما انسجّل اسمه'}</span>
+                        <span className="block font-semibold text-red-700">سحبه: {inv.revokedByName ?? 'لم يُسجّل اسمه'}</span>
                         {inv.revokeReason && <span className="block font-normal text-red-600">السبب: {inv.revokeReason}</span>}
                       </span>
                     )}
@@ -984,7 +984,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
               placeholder="مثال: تقدير الإداري جان غلط، والمعتمد فاتورة الليدر"
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
             />
-            <p className="mt-1 text-[11px] text-slate-500">السبب ينحفظ مع الفاتورة — التعديل على مبلغ ما يمر بلا تفسير.</p>
+            <p className="mt-1 text-[11px] text-slate-500">يُحفظ السبب مع الفاتورة — لا يمرّ تعديل مبلغ بلا تفسير.</p>
 
             {adjErr && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{adjErr}</p>}
 
@@ -1040,7 +1040,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
               value={auditAmount}
               onChange={(e) => setAuditAmount(e.target.value)}
               {...onEnter(saveAudit, { disabled: busyId !== null })}
-              placeholder="اتركه فاضي إذا نفس مبلغ الفاتورة"
+              placeholder="اتركه فارغاً إذا كان مبلغ الفاتورة نفسه"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
             />
 
@@ -1155,7 +1155,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
 
             {/* قرار (ع) 10-10: المجانية ما إلها فاتورة بالنظام الثاني — تنعتمد بلا رقم */}
             {noNumberInv(approveFor) && (
-              <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{isInternalInv(approveFor) ? '🏭 شغل داخل الشركة — ينعتمد بلا رقم فاتورة محاسبية.' : approveFor.auditVerdict === 'CREDIT' ? '⏳ آجل — ينعتمد بالضغط بلا رقم فاتورة؛ الفلوس تنسجّل بسجل الآجل وقت توصل.' : '🎁 فاتورة مجانية — تنعتمد بلا رقم فاتورة محاسبية.'}</p>
+              <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{isInternalInv(approveFor) ? '🏭 عمل داخل الشركة — يُعتمد بلا رقم فاتورة محاسبية.' : approveFor.auditVerdict === 'CREDIT' ? '⏳ آجل — يُعتمد بالضغط بلا رقم فاتورة؛ وتُسجَّل الأموال في سجل الآجل حين تصل.' : '🎁 فاتورة مجانية — تُعتمد بلا رقم فاتورة محاسبية.'}</p>
             )}
             {!noNumberInv(approveFor) && <>
             <label className="mt-4 block text-sm font-medium text-slate-600">

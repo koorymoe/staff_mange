@@ -34,7 +34,7 @@ export default function BookingExecutionSummary({ exec }: { exec: BookingExecuti
       <div className="mt-2">
         <span className="text-xs text-slate-500">الكادر الذي خرج: </span>
         {exec.crew.length === 0 ? (
-          <span className="text-xs text-slate-400">ما انسجّل كادر لهذا الحجز</span>
+          <span className="text-xs text-slate-400">لم يُسجَّل كادر لهذا الحجز</span>
         ) : (
           <span className="inline-flex flex-wrap gap-1.5">
             {exec.crew.map((c) => (
@@ -53,7 +53,7 @@ export default function BookingExecutionSummary({ exec }: { exec: BookingExecuti
       </div>
       {leader && (
         <p className="mt-1 text-[11px] text-amber-800">
-          ⭐ {leader.name} هو الليدر المسؤول — التقرير السلبي ينخصم منه.
+          ⭐ {leader.name} هو الليدر المسؤول — يُخصم منه التقرير السلبي.
         </p>
       )}
 

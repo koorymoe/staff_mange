@@ -179,7 +179,7 @@ function OrgWorkspace({ view }: { view: 'chart' | 'assign' }) {
   const saved = () => {
     setSelection(null)
     setPerson(null)
-    setNotice('انحفظ التغيير.')
+    setNotice('حُفظ التغيير.')
     refresh()
   }
   const seat = (
@@ -526,7 +526,7 @@ function OrgWorkspace({ view }: { view: 'chart' | 'assign' }) {
           <p>المنصب هو الذي يفتح صلاحيات الوحدة تلقائياً.</p>
           {!data?.catalog && (
             <p role="alert">
-              تعذّر جلب الأسماء العربية. أعد تحميل الهيكل حتى تنعرض.
+              تعذّر جلب الأسماء العربية. أعد تحميل الهيكل لتظهر.
             </p>
           )}
           <ul className="org-permissions">
@@ -642,7 +642,7 @@ function AssignDialog({
         className="org-form"
       >
         <label>
-          دوّر على موظف
+          ابحث عن موظف
           <input
             value={query}
             disabled={busy}
@@ -856,7 +856,7 @@ function PersonDialog({
       </button>
       {outputsOpen && <OrgOutputs target={{ kind: 'employee', id: person.employeeId }} />}
       {!canEnd ? (
-        <p>إنهاء هالمنصب للمالك وحده.</p>
+        <p>إنهاء هذا المنصب للمالك وحده.</p>
       ) : !ending ? (
         <button className="org-danger" onClick={() => setEnding(true)}>
           إنهاء المنصب

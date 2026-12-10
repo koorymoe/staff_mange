@@ -296,7 +296,7 @@ export default function Employees({ embedded }: { embedded?: boolean } = {}) {
     if (!selectedEmployee) return
     if (field === 'name' && value === selectedEmployee.name) return
     if (!isAdmin && field !== 'name' && !canProfile) {
-      notify('ما انحفظ: تعديل الراتب والإجازات والدوام يحتاج صلاحية «تعديل ملف الموظف» — اطلبها من المالك أو مدير النظام')
+      notify('لم يُحفظ: تعديل الراتب والإجازات والدوام يحتاج صلاحية «تعديل ملف الموظف» — اطلبها من المالك أو مدير النظام')
       return
     }
     try {
@@ -631,7 +631,7 @@ export default function Employees({ embedded }: { embedded?: boolean } = {}) {
                         )}
                         {canSuspend && selectedEmployee.id !== currentUser?.id && (selectedEmployee.status === 'ACTIVE' ? (
                           <button onClick={async () => {
-                            const reason = (await askInput(`سبب إيقاف حساب ${selectedEmployee.name}؟ (مثلاً: ترك الشركة)\nالحساب ما ينحذف — سجله وحجوزاته تبقى، ودخوله ينقطع فوراً.`))
+                            const reason = (await askInput(`سبب إيقاف حساب ${selectedEmployee.name}؟ (مثلاً: ترك الشركة)\nلا يُحذف الحساب — يبقى سجله وحجوزاته، وينقطع دخوله فوراً.`))
                             if (!reason || !reason.trim()) return
                             if (await guard.run('إيقاف الحساب', () => api.suspendEmployee(selectedEmployee.id, reason.trim()))) { setSelectedId(null); load() }
                           }} className="rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-bold text-red-100 hover:bg-red-500/30">⛔ إيقاف الحساب</button>
@@ -1218,7 +1218,7 @@ export default function Employees({ embedded }: { embedded?: boolean } = {}) {
                                 هذا رأي أحد لو مجرد وضع ابتدائي. */}
                             <span className="text-[11px] text-slate-400">
                               {Object.keys(leaderSaved).length === 0
-                                ? 'ما انسجّل تقييم بعد — الأشرطة على منتصف المدى'
+                                ? 'لم يُسجَّل تقييم بعد — الأشرطة في منتصف المدى'
                                 : `محفوظ ${Object.keys(leaderSaved).length} من ${LEADER_SKILLS.length}`}
                             </span>
                             <button

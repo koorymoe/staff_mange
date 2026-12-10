@@ -97,7 +97,7 @@ export default function CoreAdminPage() {
       {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <aside className="space-y-2">
-          <input id="core-admin-filter" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="دوّر جدول…"
+          <input id="core-admin-filter" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="ابحث عن جدول…"
             className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" dir="ltr" />
           <ul className="max-h-[70vh] overflow-y-auto rounded-xl bg-white ring-1 ring-slate-200">
             {!tables && <li className="p-3 text-sm text-slate-500">جاري التحميل…</li>}
@@ -116,7 +116,7 @@ export default function CoreAdminPage() {
           {table && (
             <>
               <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setPage(1); setSearch(q) }}>
-                <input id="core-admin-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`دوّر بـ${table}…`}
+                <input id="core-admin-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`ابحث في ${table}…`}
                   className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
                 <button type="submit" className="rounded-xl bg-[#0f2040] px-4 text-sm font-bold text-white">بحث</button>
               </form>
@@ -129,7 +129,7 @@ export default function CoreAdminPage() {
                   </div>
                   {form && (
                     <div className="space-y-2 rounded-xl bg-white p-3 ring-2 ring-brand-300">
-                      <p className="text-sm font-extrabold text-slate-800">{form.row ? 'تعديل صف' : 'صف جديد'} <span className="text-xs font-normal text-slate-500">— ينسجل بسجل التعديلات</span></p>
+                      <p className="text-sm font-extrabold text-slate-800">{form.row ? 'تعديل صف' : 'صف جديد'} <span className="text-xs font-normal text-slate-500">— يُسجَّل في سجل التعديلات</span></p>
                       <div className="grid max-h-[50vh] gap-2 overflow-y-auto sm:grid-cols-2">
                         {data.columns.map((c) => {
                           const off = data.locked.includes(c.name) || (!!form.row && data.pk.includes(c.name))

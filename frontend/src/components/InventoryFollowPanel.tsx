@@ -70,7 +70,7 @@ export default function InventoryFollowPanel() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tile('today', 'جرود اليوم', lists.today.length, 'border-sky-200 bg-sky-50/60', 'سجّلوا جرد اليوم')}
         {tile('missing', 'لم يجردوا اليوم', d.notCheckedToday.length, d.notCheckedToday.length ? 'border-red-200 bg-red-50/60' : 'border-emerald-200 bg-emerald-50/50', 'عندهم شغل اليوم وما جردوا')}
-        {tile('incomplete', 'جرود ناقصة', lists.incomplete.length, lists.incomplete.length ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-white', `آخر ${d.days} يوم — نقص بعده ما انحل`)}
+        {tile('incomplete', 'جرود ناقصة', lists.incomplete.length, lists.incomplete.length ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-white', `آخر ${d.days} يوماً — نقص لم يُحل بعد`)}
         {tile('all', 'كل الجرود', lists.all.length, 'border-slate-200 bg-white', `آخر ${d.days} يوم`)}
       </div>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث بالاسم أو الأداة أو الحجز…" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
@@ -107,7 +107,7 @@ export default function InventoryFollowPanel() {
                   {!c.complete && !c.resolved && <span className="mt-0.5 block text-[11px] font-bold text-red-700">مفتوح من {ageDays(c.checkedAt, now)} يوم</span>}
                 </span>
                 <span className="flex flex-col items-end gap-1.5">
-                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${c.complete ? 'bg-emerald-50 text-emerald-700' : c.resolved ? 'bg-sky-50 text-sky-700' : 'bg-amber-100 text-amber-800'}`}>{c.complete ? '✓ مكتمل' : c.resolved ? '✓ انحل' : '⚠ ناقص'}</span>
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${c.complete ? 'bg-emerald-50 text-emerald-700' : c.resolved ? 'bg-sky-50 text-sky-700' : 'bg-amber-100 text-amber-800'}`}>{c.complete ? '✓ مكتمل' : c.resolved ? '✓ حُلّ' : '⚠ ناقص'}</span>
                   {!c.complete && !c.resolved && canResolve && (
                     <button type="button" onClick={() => void resolve(c.id)} disabled={busy === c.id}
                       className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50">

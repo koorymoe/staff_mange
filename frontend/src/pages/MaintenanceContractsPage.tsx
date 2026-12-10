@@ -72,7 +72,7 @@ export default function MaintenanceContractsPage() {
             <p className="text-sm">الزبون: <b>{form.customerLabel}</b> <button type="button" className="ms-2 text-xs text-slate-500 underline" onClick={() => setForm({ ...form, customerId: '', customerLabel: '' })}>غيّر</button></p>
           ) : (
             <div>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر الزبون بالاسم أو الهاتف أو الكود" className={inp} />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن الزبون بالاسم أو الهاتف أو الرمز" className={inp} />
               {q.trim().length >= 2 && found.length > 0 && (
                 <div className="mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-100">
                   {found.map((c) => (
@@ -105,12 +105,12 @@ export default function MaintenanceContractsPage() {
             <span className="font-bold text-slate-800">{c.customerName} <span className="text-xs font-normal text-slate-400">· {c.customerCode}</span></span>
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${c.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>{c.active ? 'فعّال' : 'موقوف'}</span>
           </div>
-          <p className="mt-1 text-slate-600">{c.serviceName} · كل {c.intervalMonths} {c.intervalMonths === 1 ? 'شهر' : 'أشهر'} · الزيارة الجاية: <b>{c.nextVisitDate}</b></p>
+          <p className="mt-1 text-slate-600">{c.serviceName} · كل {c.intervalMonths} {c.intervalMonths === 1 ? 'شهر' : 'أشهر'} · الزيارة القادمة: <b>{c.nextVisitDate}</b></p>
           {c.lastBookingCode && <p className="text-xs text-slate-500">آخر حجز انفتح: {c.lastBookingCode}</p>}
           {c.lastError && <p className="text-xs font-bold text-red-600">⚠️ تعذّر فتح الحجز في المرة الأخيرة: {c.lastError} — افتحه يدوياً.</p>}
           {c.notes && <p className="text-xs text-slate-500">{c.notes}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            <label>الزيارة الجاية <input type="date" defaultValue={c.nextVisitDate} onBlur={(e) => { if (e.target.value && e.target.value !== c.nextVisitDate) void patch(c.id, { nextVisitDate: e.target.value }) }} className="rounded-lg border border-slate-200 px-2 py-1" /></label>
+            <label>الزيارة القادمة <input type="date" defaultValue={c.nextVisitDate} onBlur={(e) => { if (e.target.value && e.target.value !== c.nextVisitDate) void patch(c.id, { nextVisitDate: e.target.value }) }} className="rounded-lg border border-slate-200 px-2 py-1" /></label>
             <button type="button" onClick={() => void patch(c.id, { active: !c.active })} className="rounded-lg border border-slate-200 px-3 py-1 font-bold">{c.active ? '⏸️ أوقف العقد' : '▶️ رجّعه'}</button>
           </div>
         </div>

@@ -44,7 +44,7 @@ export default function ServiceInvoiceOptionsPage() {
       setAll(next)
       const t = next.find((x) => x.serviceId === cur.serviceId)
       if (t) pick(t)
-      notify('انحفظت خيارات الخدمة ✅', 'success')
+      notify('حُفظت خيارات الخدمة ✅', 'success')
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر الحفظ') } finally { setBusy(false) }
   }
   const test = async () => {
@@ -86,7 +86,7 @@ export default function ServiceInvoiceOptionsPage() {
                   <input value={o.label} onChange={(e) => setO(i, { label: e.target.value })} placeholder="اسم الخانة (مثلاً: تسليك كيبل)" maxLength={80} className={inp} />
                   <input value={o.unit} onChange={(e) => setO(i, { unit: e.target.value })} placeholder="الوحدة (متر…)" maxLength={20} className={inp} />
                   <label className="flex items-center gap-1"><input type="number" min={0} value={o.unitPrice} onChange={(e) => setO(i, { unitPrice: Number(e.target.value) })} className={`${inp} w-full`} dir="ltr" /><small className="text-slate-500">د.ع</small></label>
-                  <button type="button" onClick={() => setOpts((xs) => xs.filter((_, k) => k !== i))} className="rounded-lg px-2 py-1 text-rose-600 hover:bg-rose-50" aria-label="شيل الخانة">✕</button>
+                  <button type="button" onClick={() => setOpts((xs) => xs.filter((_, k) => k !== i))} className="rounded-lg px-2 py-1 text-rose-600 hover:bg-rose-50" aria-label="إزالة الخانة">✕</button>
                 </div>
               ))}
               <button type="button" onClick={() => setOpts((xs) => [...xs, { label: '', unit: 'قطعة', unitPrice: 0 }])} className="rounded-lg border border-dashed border-slate-400 px-3 py-1.5 text-sm font-bold text-slate-700">+ أضف خانة</button>
@@ -98,7 +98,7 @@ export default function ServiceInvoiceOptionsPage() {
                     <span className="w-16 text-sm text-slate-600">درجة {i + 1}</span>
                     <input type="number" min={0} value={v || ''} onChange={(e) => setTiers((xs) => xs.map((x, k) => (k === i ? Number(e.target.value) : x)))} className={`${inp} w-36`} dir="ltr" />
                     <small className="text-slate-500">د.ع</small>
-                    <button type="button" onClick={() => setTiers((xs) => xs.filter((_, k) => k !== i))} className="rounded-lg px-2 py-1 text-rose-600 hover:bg-rose-50" aria-label="شيل الدرجة">✕</button>
+                    <button type="button" onClick={() => setTiers((xs) => xs.filter((_, k) => k !== i))} className="rounded-lg px-2 py-1 text-rose-600 hover:bg-rose-50" aria-label="إزالة الدرجة">✕</button>
                   </div>
                 ))}
                 <button type="button" onClick={() => setTiers((xs) => [...xs, 0])} className="rounded-lg border border-dashed border-slate-400 px-3 py-1.5 text-sm font-bold text-slate-700">+ أضف درجة</button>

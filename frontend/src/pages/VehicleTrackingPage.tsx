@@ -171,7 +171,7 @@ export default function VehicleTrackingPage() {
         for (const it of ITEMS) row[it.key] = d[it.key] ?? null
         return row
       }))
-      setMsg({ ok: true, t: '✅ انحفظ يوم ' + date })
+      setMsg({ ok: true, t: '✅ حُفظ يوم ' + date })
       load()
     } catch (e) { setMsg({ ok: false, t: e instanceof Error ? e.message : 'تعذر الحفظ' }) } finally { setBusy(false) }
   }
@@ -201,7 +201,7 @@ export default function VehicleTrackingPage() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold">🚗 متابعة السيارات</h1>
-            <p className="mt-1 text-sm text-blue-100">تقييم يومي للنظافة والحالة (0–4)، والإحصائيات تنحسب لحالها — الفترة من 17 لـ16.</p>
+            <p className="mt-1 text-sm text-blue-100">تقييم يومي للنظافة والحالة (0–4)، وتُحسب الإحصائيات تلقائياً — الفترة من 17 إلى 16.</p>
           </div>
           <HelpDot />
         </div>
@@ -223,7 +223,7 @@ export default function VehicleTrackingPage() {
       </div>
       {temps.length > 0 && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm">
-          <b className="text-amber-800">🔗 سيارات انضافت من الإكسل برقم مؤقت — إذا هي نفس سيارة موجودة بالنظام اختارها وادمج:</b>
+          <b className="text-amber-800">🔗 سيارات أُضيفت من الإكسل برقم مؤقت — إذا كانت هي نفسها سيارة موجودة في النظام فاخترها وادمج:</b>
           <div className="mt-2 space-y-2">
             {temps.map((t) => (
               <div key={t.id} className="flex flex-wrap items-center gap-2">

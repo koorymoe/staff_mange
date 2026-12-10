@@ -66,8 +66,8 @@ function speech(w: MatrixWatch, path: string, afterAction: boolean): string | nu
   if (w.mood === 'ANGRY' && due.length > 0) {
     const esc = due.find((i) => i.escalated) ?? due[0]
     return w.items.some((i) => i.escalated)
-      ? `ذكّرتك وما انحل: ${esc.summary}. القضية وصلت للمدير.`
-      : `عندك ${w.open} تذكيرات مفتوحة وما انحلت. أولها: ${esc.summary}.`
+      ? `ذكّرتك ولم يُحل: ${esc.summary}. وصلت القضية إلى المدير.`
+      : `عندك ${w.open} تذكيرات مفتوحة لم تُحل. أولها: ${esc.summary}.`
   }
   const here = w.workload.find((x) => onRoute(path, x.route))
   if (afterAction && here) {
@@ -349,7 +349,7 @@ export default function MatrixEye() {
             )}
             {watch && watch.items.length > 0 && (
               <div className="mt-2">
-                <p className="mb-1 text-xs font-bold text-slate-500">تذكيرات ما انحلت</p>
+                <p className="mb-1 text-xs font-bold text-slate-500">تذكيرات لم تُحل</p>
                 <ul className="max-h-52 space-y-1.5 overflow-y-auto">
                   {watch.items.map((it, i) => (
                     <li key={i} className="rounded-lg bg-slate-50 p-2">

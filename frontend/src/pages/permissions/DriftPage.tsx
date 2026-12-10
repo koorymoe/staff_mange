@@ -156,7 +156,7 @@ export function DriftPage({
                   ? '✓ مطابق'
                   : item.status === 'NO_TEMPLATE'
                     ? 'يحتاج تحديد صنفه — بلا قالب'
-                    : `${item.extra.length} زايدة · ${item.missing.length} ناقصة`}
+                    : `${item.extra.length} زائدة · ${item.missing.length} ناقصة`}
               </span>
               <small>{item.exceptions.length} استثناءات معتمدة</small>
             </div>
@@ -188,12 +188,12 @@ export function DriftPage({
               : 'هذه مقارنة قبل التنفيذ؛ لن يتغيّر شيء حتى تؤكد.'}
           </p>
           <ChangeList
-            title="راح تنضاف"
+            title="ستُضاف"
             names={selected.missing.filter(grantable)}
             label={label}
           />
           <ChangeList
-            title="راح تنشال"
+            title="ستُزال"
             names={selected.extra.filter(grantable)}
             label={label}
           />

@@ -199,7 +199,7 @@ export function DeskContent({
   }
   const saved = () => {
     setModal(null)
-    setNotice('انحفظ التغيير.')
+    setNotice('حُفظ التغيير.')
     refresh()
   }
   if (error)
@@ -424,7 +424,7 @@ export function DeskContent({
                       ))}
                   </div>
                   {!(data.plan!.items ?? []).some((i) => i.kind === kind) && (
-                    <p className="org-empty">بعد ما مضاف بند بهالقسم.</p>
+                    <p className="org-empty">لم يُضف بند إلى هذا القسم بعد.</p>
                   )}
                 </section>
               ))}
@@ -438,7 +438,7 @@ export function DeskContent({
                   className="org-primary"
                   onClick={() => setModal({ kind: 'plan' })}
                 >
-                  ابدي خطة هالشهر
+                  ابدأ خطة هذا الشهر
                 </button>
               )}
             </section>
@@ -474,7 +474,7 @@ export function DeskContent({
                 {(data.authority ?? []).map((r, i) => (
                   <tr key={`${r.decision}:${i}`}>
                     <td>{r.decision}</td>
-                    <td>{r.mode === 'DECIDE' ? 'يقرر لحاله' : 'يرفعه'}</td>
+                    <td>{r.mode === 'DECIDE' ? 'يقرر بنفسه' : 'يرفعه'}</td>
                     <td>
                       {r.limitIQD == null ? (
                         'ما محدد'

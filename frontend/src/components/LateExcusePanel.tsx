@@ -32,7 +32,7 @@ export default function LateExcusePanel() {
     setBusy(true); setMsg(null)
     try {
       await apiRequest('/late-excuses', { method: 'POST', body: JSON.stringify({ date, reason, minutes: minutes ? Number(minutes) : null }) })
-      setReason(''); setMinutes(''); setMsg({ ok: true, t: 'انرسل العذر لمسؤولك ✅' }); load()
+      setReason(''); setMinutes(''); setMsg({ ok: true, t: 'أُرسل العذر إلى مسؤولك ✅' }); load()
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }) } finally { setBusy(false) }
   }
   const decide = async (id: string, approve: boolean) => {
@@ -49,10 +49,10 @@ export default function LateExcusePanel() {
       <h2 className="text-base font-extrabold text-slate-800">⏰ أعذار التأخير والانضباط</h2>
       {mine && (
         <p className="rounded-xl bg-sky-50 p-2 text-xs text-sky-900">
-          من {mine.startsOn} التأخير بلا عذر ينحسب بالتقييم الشهري (١٥٪): كل يوم تأخير بلا عذر −٢، وكل غياب بلا إجازة −٥. إذا راح تتأخر أو تأخرت لسبب، قدّم عذر هنا ومسؤولك يوافق.
+          من {mine.startsOn} يُحسب التأخير بلا عذر في التقييم الشهري (١٥٪): كل يوم تأخير بلا عذر −٢، وكل غياب بلا إجازة −٥. وإذا كنت ستتأخر أو تأخرت لسبب، فقدّم عذراً هنا ليوافق مسؤولك.
         </p>
       )}
-      {mine?.discipline && <DisciplineBox d={mine.discipline} title="انضباطي هالشهر" />}
+      {mine?.discipline && <DisciplineBox d={mine.discipline} title="انضباطي هذا الشهر" />}
       {msg && <p role={msg.ok ? 'status' : 'alert'} className={`rounded-xl p-2 text-sm ${msg.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-700'}`}>{msg.t}</p>}
 
       <div className="grid gap-2 sm:grid-cols-[auto_auto_1fr_auto] sm:items-end">

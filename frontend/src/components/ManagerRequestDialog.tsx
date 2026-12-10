@@ -34,7 +34,7 @@ export default function ManagerRequestDialog({ onClose, withInventory }: { onClo
     try {
       await api.createManagerRequest({ title, details, priority, attachInventory: attach && withInventory })
       setTitle(''); setDetails(''); setPriority('NORMAL')
-      setMsg('✅ انرفع الطلب ووصل إشعار للمدير.')
+      setMsg('✅ رُفع الطلب ووصل إشعار إلى المدير.')
       setReload((n) => n + 1)
     } catch (e) { setMsg(e instanceof Error ? e.message : 'تعذر') }
     finally { setBusy(false) }
@@ -53,7 +53,7 @@ export default function ManagerRequestDialog({ onClose, withInventory }: { onClo
         {withInventory && (
           <div className="rounded-xl border border-slate-200 p-2">
             <label className="flex items-center gap-2 text-sm font-bold"><input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} /> أرفق أرقام المخازن</label>
-            {attach && <pre className="mt-2 whitespace-pre-wrap font-sans text-xs text-slate-600">{ctx === null ? '…' : ctx || 'تعذر جلب الأرقام — الطلب ينرفع بدونها.'}</pre>}
+            {attach && <pre className="mt-2 whitespace-pre-wrap font-sans text-xs text-slate-600">{ctx === null ? '…' : ctx || 'تعذر جلب الأرقام — سيُرفع الطلب بدونها.'}</pre>}
           </div>
         )}
         {msg && <p className="text-sm font-bold text-slate-700">{msg}</p>}

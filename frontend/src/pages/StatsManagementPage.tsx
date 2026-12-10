@@ -271,7 +271,7 @@ function ServicesTab() {
           {all.map((s, i) => (
             <p key={s.serviceId || i} className="mb-1">{s.name}: 📅 من {s.firstAt ? new Date(s.firstAt).toLocaleDateString('ar-IQ') : '—'} · 💰 دخل <b style={{ color: PRIMARY_TEXT }}>{fmt(s.revenue)}</b> · 📈 ربح <b style={{ color: GOLD_TEXT }}>{fmt(s.profit)}</b> د.ع</p>
           ))}
-          <p className="mt-2">الربح = المستلم ناقص كلفة المواد بسعر الجملة (المواد بلا سعر جملة تنحسب صفر، فالربح هو الحد الأعلى).</p>
+          <p className="mt-2">الربح = المستلم ناقص كلفة المواد بسعر الجملة (المواد بلا سعر جملة تُحسب صفراً، فالربح هو الحد الأعلى).</p>
         </div>
       </div>
     </div>
@@ -392,11 +392,11 @@ function DecorSection({ rep }: { rep: InternalWorksReport }) {
       </div>
       <p className="mb-4 text-[12px] text-t-faint">
         شغل الديكور = محوّل «عمل داخلي للديكور» من تعديل الحجز، أو حجز ديكور، أو خدمته من شعبة الديكور. القيمة = المستلم + فاتورة «شغل داخل الشركة» —
-        <b> تقدير، ما تنضاف على الإيراد ولا الأهداف</b> (المجموع فلوس حقيقية). قيمة كل عمل تنقسم على كادره بالتساوي.
+        <b> تقدير، لا يُضاف إلى الإيراد ولا الأهداف</b> (المجموع أموال حقيقية). وتُقسم قيمة كل عمل على كادره بالتساوي.
       </p>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_2fr]">
         <div className="min-w-0 bg-sf-card border border-bd-line rounded-xl p-4">
-          <h4 style={{ color: PRIMARY_TEXT, margin: '0 0 12px 0', fontSize: '15px' }}>إنتاجية كادر الديكور جوه</h4>
+          <h4 style={{ color: PRIMARY_TEXT, margin: '0 0 12px 0', fontSize: '15px' }}>إنتاجية كادر الديكور الداخلي</h4>
           {d.crew.map((c) => (
             <div key={c.employeeName} className="flex justify-between py-1.5 border-b border-[#f2f2f2] text-[13px]">
               <span>{c.employeeName}</span>

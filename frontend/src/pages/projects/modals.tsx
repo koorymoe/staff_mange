@@ -216,7 +216,7 @@ export function ContractValueField({ projectId }: { projectId: string }) {
   const save = async () => {
     if (!num) { setMsg('اكتب قيمة العقد'); return }
     setBusy(true); setMsg('')
-    try { const s = await api.setProjectContractValue(projectId, num); setState(s); setMsg('انحفظت ✅') }
+    try { const s = await api.setProjectContractValue(projectId, num); setState(s); setMsg('حُفظت ✅') }
     catch (e) { setMsg(e instanceof Error ? e.message : 'تعذر الحفظ') }
     finally { setBusy(false) }
   }
@@ -342,7 +342,7 @@ export function MediaTransferModal({ project, onClose, onSaved }: { project: Pro
     <Modal onClose={onClose} title={`📸 إعلام: ${project.name}`}>
       <div className="space-y-3">
         <div className="rounded-lg bg-pink-50 p-3 text-center text-sm font-bold text-pink-700">
-          {existing ? '📸 المشروع محوّل للإعلام — تكدر تحدّث التفاصيل' : '📸 تحويل المشروع للإعلام والعلاقات العامة'}
+          {existing ? '📸 المشروع محوّل إلى الإعلام — يمكنك تحديث التفاصيل' : '📸 تحويل المشروع للإعلام والعلاقات العامة'}
         </div>
         <p className="text-xs text-gray-600">يُرسَل إلى الإعلام: اسم المشروع ونوعه، والموقع والخريطة، والمهندس المشرف ورقمه، وموعد بدء العمل ومدته وموعد انتهائه — ليخرجوا لتصوير العمل ونشره. ويواصل المشروع مراحله كالمعتاد.</p>
         <Field label="المهندس المشرف">
@@ -526,7 +526,7 @@ export function MoveModal({ project, nextStage, onClose, onSaved }: {
       {!isReject && toContract && <div className="mb-3 grid"><ContractValueField projectId={project.id} /></div>}
       {!isReject && toContract && (
         <div className="bg-purple-50 text-purple-700 rounded-lg p-3 text-center text-sm font-bold">
-          📄 بعد الترحيل، ارفع ملف العقد (PDF) من زر "العقد" بالبطاقة — ما تكدر تترحّل لمرحلة تجهيز المنتجات قبل رفعه.
+          📄 بعد الترحيل، ارفع ملف العقد (PDF) من زر "العقد" في البطاقة — لا يمكن الترحيل إلى مرحلة تجهيز المنتجات قبل رفعه.
         </div>
       )}
 

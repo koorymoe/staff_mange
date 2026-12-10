@@ -611,7 +611,7 @@ function MonthlyView({ month, setMonth, report, employeeId, canExport, shiftStar
                       <td className="px-4 py-3 font-bold text-slate-800">{d.date.toLocaleDateString('ar-IQ', { weekday: 'long' })}</td>
                       <td className="px-4 py-3 font-mono text-slate-500" dir="ltr">{d.key.split('-').reverse().join('/')}</td>
                       <td className="px-4 py-3 text-slate-600">{d.rec ? fmtTime(d.rec.firstCheckIn) : '—'}</td>
-                      <td className="px-4 py-3 text-slate-600">{d.rec ? (d.rec.stillOpen ? <span className="font-semibold text-sky-700">لسه</span> : fmtTime(d.rec.lastCheckOut)) : '—'}</td>
+                      <td className="px-4 py-3 text-slate-600">{d.rec ? (d.rec.stillOpen ? <span className="font-semibold text-sky-700">لم ينصرف بعد</span> : fmtTime(d.rec.lastCheckOut)) : '—'}</td>
                       <td className="px-4 py-3 text-slate-600">{d.rec ? fmtHours(d.rec.totalMinutes) : '—'}</td>
                       <td className="px-4 py-3">{badge(d)}</td>
                       <td className="max-w-[16rem] truncate px-4 py-3 text-xs text-slate-500" title={d.note}>{d.note || '—'}</td>
@@ -643,7 +643,7 @@ function MonthlyView({ month, setMonth, report, employeeId, canExport, shiftStar
                 {d.rec && (
                   <button onClick={() => setOpenKey(openKey === d.key ? null : d.key)} className="mt-2 grid w-full grid-cols-3 gap-2 text-center text-xs">
                     <span className="rounded-lg bg-slate-50 py-1.5"><span className="block text-[10px] text-slate-400">حضور</span>{fmtTime(d.rec.firstCheckIn)}</span>
-                    <span className="rounded-lg bg-slate-50 py-1.5"><span className="block text-[10px] text-slate-400">انصراف</span>{d.rec.stillOpen ? 'لسه' : fmtTime(d.rec.lastCheckOut)}</span>
+                    <span className="rounded-lg bg-slate-50 py-1.5"><span className="block text-[10px] text-slate-400">انصراف</span>{d.rec.stillOpen ? 'لم ينصرف بعد' : fmtTime(d.rec.lastCheckOut)}</span>
                     <span className="rounded-lg bg-slate-50 py-1.5"><span className="block text-[10px] text-slate-400">ساعات</span>{fmtHours(d.rec.totalMinutes)}</span>
                   </button>
                 )}
@@ -842,7 +842,7 @@ function LeavePanel({ onSubmitted, leaves }: {
           </div>
 
           {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-[11px] font-bold text-red-700">{err}</p>}
-          {done && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-700">✅ انرسل الطلب — تتابع حالته تحت</p>}
+          {done && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-700">✅ أُرسل الطلب — تابع حالته في الأسفل</p>}
 
           <button
             onClick={submit} disabled={busy}

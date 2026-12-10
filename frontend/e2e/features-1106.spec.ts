@@ -41,7 +41,7 @@ test('قوالب الملحق: نسخ كقالب جديد وحفظ', async ({ pa
   const name = 'قالب e2e ' + Date.now().toString(36)
   await dlg.getByLabel('اسم القالب').fill(name)
   await dlg.getByRole('button', { name: '💾 احفظ كقالب جديد' }).click()
-  await expect(dlg).toContainText('✅ انحفظ القالب')
+  await expect(dlg).toContainText('✅ حُفظ القالب')
   await dlg.getByRole('button', { name: 'سد' }).click()
   await expect(page.locator('select option', { hasText: name })).toHaveCount(1)
   expect(problems, problems.join('\n')).toEqual([])

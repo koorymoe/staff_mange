@@ -145,7 +145,7 @@ export default function ActionsTable({ gate }: { gate?: (perm: string) => boolea
     { s: 'FOLLOW', label: 'تحتاج متابعة', hint: 'تنتظر قرارك أو متابعة', icon: '🕐', cls: 'border-amber-100 bg-amber-50/70 text-amber-700', n: count('FOLLOW') },
     { s: 'LATE', label: 'متأخرة', hint: 'فات موعدها', icon: '⚠️', cls: 'border-red-100 bg-red-50/70 text-red-700', n: count('LATE') },
     { s: 'PROGRESS', label: 'قيد التنفيذ', hint: 'ديشتغلون عليها', icon: '⚙️', cls: 'border-sky-100 bg-sky-50/70 text-sky-700', n: count('PROGRESS') },
-    { s: 'DONE', label: 'خالصة', hint: 'هالأسبوع', icon: '✅', cls: 'border-emerald-100 bg-emerald-50/70 text-emerald-700', n: count('DONE') },
+    { s: 'DONE', label: 'خالصة', hint: 'هذا الأسبوع', icon: '✅', cls: 'border-emerald-100 bg-emerald-50/70 text-emerald-700', n: count('DONE') },
   ]
   const sel = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm'
 
@@ -171,7 +171,7 @@ export default function ActionsTable({ gate }: { gate?: (perm: string) => boolea
       </div>
 
       <section className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="🔍 دوّر بالإجراءات…" className={`${sel} min-w-[200px] flex-1`} />
+        <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="🔍 ابحث في الإجراءات…" className={`${sel} min-w-[200px] flex-1`} />
         <label className="text-xs font-bold text-slate-500">القسم<br />
           <select value={dept} onChange={(e) => { setDept(e.target.value); setPage(1) }} className={sel}><option value="">الكل</option>{opts('dept').map((o) => <option key={o}>{o}</option>)}</select>
         </label>

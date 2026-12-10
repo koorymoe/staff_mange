@@ -34,7 +34,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           <span className="text-4xl">⚠️</span>
           <h2 className="text-lg font-extrabold text-red-800">حدث خطأ في هذه الشاشة</h2>
           <p className="text-sm text-red-700">
-            بقية النظام شغّال — تكدر تروح لأي شاشة ثانية من القائمة. وإذا تكرر، دز صورة لإدارة النظام.
+            بقية النظام تعمل — يمكنك الانتقال إلى أي شاشة أخرى من القائمة. وإذا تكرر، فأرسل صورة إلى إدارة النظام.
           </p>
           <button onClick={() => window.location.reload()}
             className="rounded-xl bg-red-600 px-5 py-2 text-sm font-bold text-white hover:bg-red-700">

@@ -66,7 +66,7 @@ export default function DuplicateReviewPage() {
   const dismiss = (id: string) => run(id, async () => { await api.dismissDuplicateCandidate(id); return '✓ أُشِّر «ليس تكراراً».' })
   const requestDelete = async (r: DuplicateCandidate, bookingId: string, code?: string) => {
     if (!(await askConfirm(`هل تطلب حذف الحجز ${code ?? ''} لأنه مكرر؟\nيُرسل الطلب إلى المراقب أو المدير للموافقة — ولن يُحذف الآن.`))) return
-    void run(r.id, async () => { const x = await api.requestDuplicateBookingDelete(r.id, bookingId); return `✓ انطلب حذف ${x.bookingCode} — ينتظر موافقة المراقب أو المدير.` })
+    void run(r.id, async () => { const x = await api.requestDuplicateBookingDelete(r.id, bookingId); return `✓ طُلب حذف ${x.bookingCode} — ينتظر موافقة المراقب أو المدير.` })
   }
   const openMerge = async (row: DuplicateCandidate, keepId: string) => {
     setMerge({ row, keepId, moves: null })
@@ -103,7 +103,7 @@ export default function DuplicateReviewPage() {
         <section className="rounded-2xl border border-sky-100 bg-sky-50/60 p-4">
           <h3 className="mb-2 font-extrabold text-[#0f2040]">🤖 تقرير ماتركس عن التكرار</h3>
           <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
-            {[['حجوزات مكررة معلّقة', report.pendingBookings], ['زبائن مكررين معلّقين', report.pendingCustomers], ['انكشف بآخر ٣٠ يوم', report.detected30], ['انحل بآخر ٣٠ يوم', report.resolved30]].map(([l, v]) => (
+            {[['حجوزات مكررة معلّقة', report.pendingBookings], ['زبائن مكررين معلّقين', report.pendingCustomers], ['اكتُشف في آخر ٣٠ يوماً', report.detected30], ['حُلّ في آخر ٣٠ يوماً', report.resolved30]].map(([l, v]) => (
               <div key={l as string} className="rounded-xl bg-white p-2"><b className="block text-xl text-[#0f2040]">{v}</b><span className="text-[11px] text-slate-500">{l}</span></div>
             ))}
           </div>
@@ -195,7 +195,7 @@ export default function DuplicateReviewPage() {
                   : [r.customerA, r.customerB].map((c, i) => c && (
                     <div key={i} className="space-y-2">
                       <EntityIdentity variant="full" fields={{ customerCode: custCode(c.customerCode), customerName: c.name, customerPhone: c.phone }} />
-                      <p className="text-[12px] text-slate-600">📋 {c.bookings ?? 0} حجز{c.createdAt && <> · انسجّل {new Date(c.createdAt).toLocaleDateString('ar-IQ', { timeZone: 'Asia/Baghdad' })}</>}</p>
+                      <p className="text-[12px] text-slate-600">📋 {c.bookings ?? 0} حجز{c.createdAt && <> · سُجّل {new Date(c.createdAt).toLocaleDateString('ar-IQ', { timeZone: 'Asia/Baghdad' })}</>}</p>
                       <button onClick={() => void openMerge(r, c.id)} disabled={busyId === r.id}
                         className={`${actBtn} w-full ${r.suggested?.startsWith(c.id + '|') ? 'bg-sky-700 text-white hover:bg-sky-800' : 'bg-sky-50 text-sky-800 hover:bg-sky-100'}`}>
                         🔀 اجعل {custCode(c.customerCode)} الأصلي وادمج الثاني فيه{r.suggested?.startsWith(c.id + '|') && ' (مقترح ماتركس)'}</button>
@@ -225,7 +225,7 @@ export default function DuplicateReviewPage() {
               return (
                 <>
                   <p className="text-sm">الأصلي يبقى: <b>{custCode(keep?.customerCode)} {keep?.name}</b> ({keep?.phone})</p>
-                  <p className="text-sm">ينشال: <b className="text-red-700">{custCode(drop?.customerCode)} {drop?.name}</b> ({drop?.phone})</p>
+                  <p className="text-sm">سيُزال: <b className="text-red-700">{custCode(drop?.customerCode)} {drop?.name}</b> ({drop?.phone})</p>
                   <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
                     <b>ينتقل للأصلي:</b>
                     {merge.moves == null ? <p className="text-slate-400">يحسب…</p>

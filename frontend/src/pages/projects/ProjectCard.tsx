@@ -192,7 +192,7 @@ export function ProjectCard({ p, canManage, onEdit, onMove, onReport, onDelete, 
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
           <b>⏸️ بانتظار الزبون</b>
           <span>من {new Date(p.waitingCustomerSince).toLocaleDateString('en-GB')}{p.waitingCustomerNote ? ` — ${p.waitingCustomerNote}` : ''}</span>
-          <span className="text-xs text-sky-700">(ما ينحسب تأخير عليك؛ ينشال وحده من تتغيّر المرحلة)</span>
+          <span className="text-xs text-sky-700">(لا يُحسب عليك تأخير؛ ويُزال تلقائياً حين تتغيّر المرحلة)</span>
           <button disabled={resuming} onClick={async () => {
             setResuming(true)
             try { await apiRequest(`/projects/${p.id}/waiting`, { method: 'POST', body: JSON.stringify({ waiting: false }) }); onRefresh() }
@@ -209,7 +209,7 @@ export function ProjectCard({ p, canManage, onEdit, onMove, onReport, onDelete, 
             try { await apiRequest(`/projects/${p.id}/waiting`, { method: 'POST', body: JSON.stringify({ waiting: true, note: note.trim() }) }); onRefresh() }
             catch (e) { notify(e instanceof Error ? e.message : 'تعذر الحفظ') }
           }} className="mt-2 rounded-lg border border-sky-300 px-3 py-1 text-xs font-bold text-sky-700 hover:bg-sky-50"
-            title="المشروع واكف من الزبون (العقد ما انمضى، ما رد على العرض…): ما ينحسب عليك تأخير بالتقييم">⏸️ بانتظار الزبون</button>
+            title="المشروع متوقف من جهة الزبون (لم يُوقَّع العقد، لم يرد على العرض…): لا يُحسب عليك تأخير في التقييم">⏸️ بانتظار الزبون</button>
         </>
       ))}
 

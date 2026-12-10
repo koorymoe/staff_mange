@@ -42,9 +42,9 @@ export default function MatrixBusiness() {
           </div>
           <p className="mt-1 text-xs text-slate-500">حجوزات الشهر الماضي بنفس الفترة {iqd(lastBook)}
             {delta !== null && <b className={delta >= 0 ? ' text-emerald-700' : ' text-red-700'}> ({delta >= 0 ? '+' : ''}<PctWhy title="الفرق عن الشهر الماضي (الحجوزات)" value={delta} suffix="٪"
-              formula={<>({iqd(book)} هالشهر − {iqd(lastBook)} الشهر الماضي) ÷ {iqd(lastBook)} × ١٠٠ = <b>{delta >= 0 ? '+' : ''}{delta}٪</b></>}
+              formula={<>({iqd(book)} هذا الشهر − {iqd(lastBook)} الشهر الماضي) ÷ {iqd(lastBook)} × ١٠٠ = <b>{delta >= 0 ? '+' : ''}{delta}٪</b></>}
               meaning={<>مقدار زيادة إيراد الحجوزات المنجزة هذا الشهر حتى اليوم أو نقصانه، مقارنةً بالأيام نفسها من الشهر الماضي. ولا تدخل دفعات المشاريع في المقارنة لأنها تُسجَّل دفعة واحدة. والموجب يعني أفضل.</>}
-              source={<>الحجوزات المنجزة من جدول الحجوزات حسب تاريخ إنجازها بتوقيت بغداد، ومبلغ كل حجز الصافي — هالشهر {b.mtd.bookings} حجز.</>} />)</b>}</p>
+              source={<>الحجوزات المنجزة من جدول الحجوزات حسب تاريخ إنجازها بتوقيت بغداد، ومبلغ كل حجز الصافي — هذا الشهر {b.mtd.bookings} حجز.</>} />)</b>}</p>
         </div>
         <div className="rounded-xl bg-violet-50 p-3">
           <p className="text-xs text-violet-700">🔮 توقع نهاية الشهر</p>

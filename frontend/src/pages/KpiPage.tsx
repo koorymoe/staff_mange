@@ -62,7 +62,7 @@ const BREAKDOWN_LABELS: Record<string, string> = {
 function explainKpi(key: keyof TechnicianKpi['breakdown'], b: TechnicianKpi['breakdown']): string {
   switch (key) {
     case 'completedBookings':
-      return `${b.completedBookings.count} حجز خلص بهالشهر وهو بالكادر × ١٠ = ${b.completedBookings.points} نقطة.`
+      return `${b.completedBookings.count} حجز انتهى هذا الشهر وهو ضمن الكادر × ١٠ = ${b.completedBookings.points} نقطة.`
     case 'completionSpeed': {
       const s = b.completionSpeed
       if (!s.entries) return 'لا يوجد عمل مكتمل هذا الشهر ليُحسب المعدل — صفر نقطة.'
@@ -77,7 +77,7 @@ function explainKpi(key: keyof TechnicianKpi['breakdown'], b: TechnicianKpi['bre
       if (w.count !== b.completedBookings.count && w.bookings != null) {
         const why: string[] = []
         if (w.extraVisits) why.push(`${w.extraVisits} تقرير إضافي لأن ${w.multiBookings} حجز فيه أكثر من زيارة (إنجاز جزئي — لكل زيارة تقرير)`)
-        if (w.outsideMonth) why.push(`${w.outsideMonth} تقرير على حجوزات ما خلصت بهالشهر`)
+        if (w.outsideMonth) why.push(`${w.outsideMonth} تقرير على حجوزات لم تنتهِ هذا الشهر`)
         if (w.noReport) why.push(`${w.noReport} حجز اكتمل ولا يوجد له تقرير`)
         if (why.length) lines.push(`لماذا ${w.count} تقرير مقابل ${b.completedBookings.count} حجز؟ ${why.join('، و')}.`)
       }
@@ -634,7 +634,7 @@ export function AdministrativeTab() {
                   kind="criterion" id={c.id} clause={c.clause} clauses={regulations.clauses}
                   onSaved={(clause) => {
                     setCriteria((rows) => rows.map((row) => row.id === c.id ? { ...row, clause } : row))
-                    setClauseNotice('انحفظ ربط فقرة معيار KPI.')
+                    setClauseNotice('حُفظ ربط فقرة معيار مؤشر الأداء.')
                     load()
                   }}
                 />
@@ -766,7 +766,7 @@ export function AdministrativeTab() {
                       <span className="text-sm text-amber-900">
                         <span className="font-bold">📢 انشرها بلوحة الإعلانات</span>
                         <span className="block text-xs text-amber-700">
-                          تطلع بالشريط المتحرك لكل الموظفين لمدة ٣ أيام، وبعدها تنطفي لحالها.
+                          تظهر في الشريط المتحرك لكل الموظفين مدة ٣ أيام، ثم تختفي تلقائياً.
                         </span>
                       </span>
                     </label>

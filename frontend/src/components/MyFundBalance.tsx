@@ -91,7 +91,7 @@ export default function MyFundBalance({ forEmployee, onDone }: { forEmployee?: E
       else await api.submitFundSettlement(data)
       setTarget(null)
       load()
-      notify('انرفعت التسوية — تنتظر تدقيق المحاسب', 'success')
+      notify('رُفعت التسوية — تنتظر تدقيق المحاسب', 'success')
     } catch (e) {
       notify(e instanceof Error ? e.message : 'تعذر رفع التسوية')
     } finally { setBusy(false) }
@@ -108,7 +108,7 @@ export default function MyFundBalance({ forEmployee, onDone }: { forEmployee?: E
             {settled ? (who ? `${who} ليس عليه شيء` : 'ليس عليك شيء') : who ? `مطلوب من ${who} ${money(bal.outstanding)}` : `مطلوب منك ${money(bal.outstanding)}`}
           </p>
           <p className="mt-1 text-xs text-slate-600">
-            استلمت {money(bal.totalTaken)} · سوّيت {money(bal.totalSettled)}
+            استلمت {money(bal.totalTaken)} · سدّدت {money(bal.totalSettled)}
             {bal.pendingSettlements > 0 && ` · ${bal.pendingSettlements} تسوية تنتظر تدقيق المحاسب`}
           </p>
         </div>

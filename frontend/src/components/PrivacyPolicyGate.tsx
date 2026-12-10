@@ -97,7 +97,7 @@ export default function PrivacyPolicyGate() {
         <div className="border-t border-slate-100 p-6">
           {!readAll && (
             <p className="mb-2 text-center text-xs font-bold text-amber-600">
-              انزل لآخر النقاط حتى تكدر توافق
+              انزل إلى آخر النقاط لتتمكن من الموافقة
             </p>
           )}
           <button
@@ -109,7 +109,7 @@ export default function PrivacyPolicyGate() {
           </button>
           {error && <p className="mt-2 text-center text-xs font-bold text-red-600">{error}</p>}
           <p className="mt-2 text-center text-xs text-slate-400">
-            تكدر ترجع تقراها بأي وقت من الإعدادات.
+            يمكنك العودة لقراءتها في أي وقت من الإعدادات.
           </p>
         </div>
     </Modal>

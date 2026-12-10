@@ -85,7 +85,7 @@ function Dashboard({ x }: { x: Detail }) {
   return (
     <div className="stack">
       <div className="pm-kpis">
-        <Kpi k="الإنجاز الفعلي" v={pct(m.actualPct)} h={'المفروض لهاليوم ' + pct(m.plannedPct)} />
+        <Kpi k="الإنجاز الفعلي" v={pct(m.actualPct)} h={'المفترض لهذا اليوم ' + pct(m.plannedPct)} />
         <Kpi k="مؤشر الجدول SPI" v={m.spi?.toFixed(2) ?? '—'} h={m.spi == null ? 'يحتاج مراحل بتواريخ' : m.spi >= 1 ? 'سابقين الخطة' : 'متأخرين عن الخطة'} tone={tone(m.spi) as 'good'} />
         <Kpi k="مؤشر الكلفة CPI" v={m.cpi?.toFixed(2) ?? '—'} h={m.cpi == null ? 'يحتاج جدول كميات ومصاريف' : m.cpi >= 1 ? 'صارفين أقل من المنجز' : 'صارفين أكثر من المنجز'} tone={tone(m.cpi, 1, 0.97) as 'good'} />
         <Kpi k="العقد بعد التغييرات" v={short(m.revisedContract)} h={m.changesApproved ? 'منها تغييرات ' + money(m.changesApproved) : money(m.revisedContract)} />
@@ -190,7 +190,7 @@ function Schedule({ x, opts, reload }: { x: Detail; opts: Options; reload: () =>
   }, [range])
   const todayT = t(x.today)
   const archive = async (k: Task) => {
-    const r = await askText('شيل المرحلة «' + k.name + '» — السبب؟')
+    const r = await askText('إزالة المرحلة «' + k.name + '» — السبب؟')
     if (!r) return
     try { await post('/pm/tasks/' + k.id + '/archive', { reason: r }); reload() } catch (e) { toast(errMsg(e), true) }
   }

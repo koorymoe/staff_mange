@@ -733,7 +733,7 @@ export default function VehiclesPage() {
                             }}
                             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                           />
-                          {logReceiptPhoto && <p className="mt-1 text-xs font-bold text-emerald-700">✓ انرفعت صورة الوصل</p>}
+                          {logReceiptPhoto && <p className="mt-1 text-xs font-bold text-emerald-700">✓ رُفعت صورة الوصل</p>}
                         </div>
                       </>
                     )}
@@ -1092,7 +1092,7 @@ export default function VehiclesPage() {
               {tab === 'rating' && (
                 <div className="space-y-4">
                   <form onSubmit={handleAddRating} className="space-y-4 rounded-xl border border-white bg-white p-5 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
-                    <p className="text-sm text-slate-500">قيّم كل بند من 0 (سيئ جداً) إلى 4 (ممتاز) — تكدر تترك أي بند فاضي إذا ما تكدر تقيّمه اليوم.</p>
+                    <p className="text-sm text-slate-500">قيّم كل بند من 0 (سيئ جداً) إلى 4 (ممتاز) — يمكنك ترك أي بند فارغاً إذا لم تستطع تقييمه اليوم.</p>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {RATING_FIELDS.map((f) => (
                         <div key={f.key}>
@@ -1140,7 +1140,7 @@ export default function VehiclesPage() {
                     {/* التنظيف انتقل هنا من تبويب الوقود — التقييم هو محله
                         الطبيعي لأنه مربوط بتقييم جودة الغسيل فوق. */}
                     <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-4">
-                      <p className="mb-2 text-sm font-bold text-slate-700">تكلفة التنظيف (اختياري) — تنسجل بمصاريف السيارة</p>
+                      <p className="mb-2 text-sm font-bold text-slate-700">كلفة التنظيف (اختياري) — تُسجَّل في مصاريف السيارة</p>
                       <input
                         type="number" min="0"
                         placeholder="كلفة التنظيف بالدينار"

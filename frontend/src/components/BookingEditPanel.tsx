@@ -127,7 +127,7 @@ export default function BookingEditPanel({
       serviceIds.length === originalServiceIds.length &&
       [...serviceIds].sort().join(',') === [...originalServiceIds].sort().join(',')
     if (!sameServices && serviceIds.length === 0) {
-      setMsg('ما يصير تشيل كل الخدمات — اختار خدمة وحدة على الأقل')
+      setMsg('لا يمكن إزالة كل الخدمات — اختر خدمة واحدة على الأقل')
       return
     }
     setSaving(true)
@@ -203,7 +203,7 @@ export default function BookingEditPanel({
                     className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-bold text-white disabled:opacity-50">{decorBusy ? '…' : decorOn ? 'رجّعه' : 'حوّله'}</button>
                   <button type="button" onClick={() => { setDecorForm(false); setDecorReason('') }} className="rounded-lg px-3 py-1 text-xs text-amber-800">إلغاء</button>
                 </div>
-                <p className="text-[11px] text-amber-700">ينحط «داخل الشركة» ويطلع بقسم الديكور — قيمته تقدير، ما تدخل الإيراد ولا تغيّر نوع الحجز. السبب ينكتب بسجل الحجز باسمك.</p>
+                <p className="text-[11px] text-amber-700">يوضع «داخل الشركة» ويظهر في قسم الديكور — قيمته تقديرية، لا تدخل الإيراد ولا تغيّر نوع الحجز. ويُكتب السبب في سجل الحجز باسمك.</p>
                 {!decorOn && bookingType !== 'INTERNAL' && (
                   <p className="text-[11px] font-bold text-rose-700" data-testid="decor-transfer-warn">
                     ⚠️ هذا حجز زبون: لا يُحوَّل إلا إذا اكتمل ولم يكن فيه مال زبون (لا مستلم ولا فاتورة غير «شغل داخل الشركة»). وإن كان عملاً للشركة فغيّر نوعه إلى «داخل الشركة» أولاً.
@@ -262,7 +262,7 @@ export default function BookingEditPanel({
 
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-600">
-            الموعد (النهاية تنحسب ساعة بعده تلقائياً)
+            الموعد (تُحسب النهاية بعده بساعة تلقائياً)
           </label>
           <input
             type="datetime-local"
@@ -313,7 +313,7 @@ function CustomerQuickEdit({ customer, onSaved }: { customer: { id: string; name
     setBusy(true); setMsg(null)
     try {
       await api.updateCustomer(customer.id, { name: name.trim(), phone: phone.trim() })
-      setMsg('✓ انحفظ على سجل الزبون — كل حجوزاته صارت بالاسم الجديد.')
+      setMsg('✓ حُفظ على سجل الزبون — أصبحت كل حجوزاته بالاسم الجديد.')
       onSaved(name.trim(), phone.trim())
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'تعذّر الحفظ')

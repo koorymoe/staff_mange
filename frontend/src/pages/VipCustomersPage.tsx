@@ -113,7 +113,7 @@ export default function VipCustomersPage() {
         {notFound && phone.trim().length >= 10 && (
           <div className="mt-3 rounded-xl bg-white p-4 shadow-sm">
             <p className="mb-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
-              ما مشترى من عدنا — اكتب معلوماته كاملة وراح ينحفظ بالنظام.
+              لم يشترِ منّا — اكتب معلوماته كاملة وستُحفظ في النظام.
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <input value={newName} onChange={(e) => setNewName(e.target.value)}
@@ -138,7 +138,7 @@ export default function VipCustomersPage() {
 
             <label className="mt-3 flex items-center gap-2 text-sm text-slate-700">
               <input type="checkbox" checked={boughtFromUs} onChange={(e) => setBoughtFromUs(e.target.checked)} />
-              مشترى من عدنا
+              اشترى منّا
             </label>
 
             <button onClick={addManual} disabled={adding || !newName.trim()}
@@ -170,7 +170,7 @@ export default function VipCustomersPage() {
               className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-right text-sm outline-none focus:border-amber-500" />
             <label className="mt-3 flex items-center gap-2 text-sm text-slate-700">
               <input type="checkbox" checked={boughtFromUs} onChange={(e) => setBoughtFromUs(e.target.checked)} />
-              مشترى من عدنا
+              اشترى منّا
             </label>
 
             <button onClick={addManual} disabled={adding}
@@ -197,7 +197,7 @@ export default function VipCustomersPage() {
                 <th className="px-4 py-3">الزبون</th>
                 <th className="px-4 py-3">رقم الهاتف</th>
                 <th className="px-4 py-3">المنصب</th>
-                <th className="px-4 py-3">مشترى من عدنا</th>
+                <th className="px-4 py-3">اشترى منّا</th>
                 <th className="px-4 py-3">ماذا طلب</th>
                 <th className="px-4 py-3">رمز الحجز</th>
                 <th className="px-4 py-3">علّمه</th>

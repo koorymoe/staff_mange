@@ -13,7 +13,7 @@ export function serverLogout(): void {
 }
 
 export const LEAVE_KINDS: { value: LeaveKind; label: string; note?: string }[] = [
-  { value: 'REGULAR', label: 'إجازة قبل يومين', note: 'تنطلب قبل يومين على الأقل — حتى يرتبون الشفت' },
+  { value: 'REGULAR', label: 'إجازة قبل يومين', note: 'تُطلب قبل يومين على الأقل — ليُرتَّب جدول المناوبة' },
   { value: 'URGENT',  label: 'إجازة طارئة',    note: 'بلا مهلة — الطارئ ما ينتظر' },
 ]
 
@@ -411,7 +411,7 @@ export const STAGE_BUCKETS: { key: StageBucket; label: string; icon: string }[] 
 export const AI_METRIC_LABELS: Record<string, string> = {
   STOP_RATE: 'نسبة توقف العمل',
   STOP_MINUTES_AVG: 'متوسط الوقت الضايع بالتوقف',
-  MATERIAL_MISS_RATE: 'توقف بسبب مادة ما انطلبت',
+  MATERIAL_MISS_RATE: 'توقف بسبب مادة لم تُطلب',
   SCOPE_CREEP_RATE: 'زيادة طلبات الزبون بالموقع',
   PROCUREMENT_DELAY: 'تأخر توفير المواد',
   LATE_START_RATE: 'نسبة التأخر بالخروج للزبون',

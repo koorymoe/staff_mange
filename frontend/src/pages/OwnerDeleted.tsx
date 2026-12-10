@@ -43,7 +43,7 @@ export default function OwnerDeleted() {
     <div dir="rtl" className="space-y-4">
       <div>
         <h1 className="text-2xl font-extrabold text-[#0f2040]">🗑️ المحذوفات</h1>
-        <p className="text-sm text-slate-500">أي سجل شغل ينحذف ينحفظ كامل لحظة حذفه. تكدر ترجّعه كما كان.</p>
+        <p className="text-sm text-slate-500">أي سجل عمل يُحذف يُحفظ كاملاً لحظة حذفه. ويمكنك إرجاعه كما كان.</p>
       </div>
       <div className={`${card} space-y-3`}>
         <div className="flex flex-wrap items-center gap-2">

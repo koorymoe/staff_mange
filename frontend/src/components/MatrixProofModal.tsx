@@ -47,7 +47,7 @@ export default function MatrixProofModal({ kind, groups, onClose }: { kind: Proo
     const whyRed = (e: MatrixWatch) => {
       const esc = e.items.some((it) => it.escalated)
       const open = e.items.filter((it) => !it.info).length
-      return esc ? `تذكير ما انحل وصعد للمدير${open > 1 ? ` + ${open - 1} تذكير مفتوح ثاني` : ''}` : `${open} تذكيرات مفتوحة (٣ أو أكثر = أحمر)`
+      return esc ? `تذكير لم يُحل وصُعّد إلى المدير${open > 1 ? ` + ${open - 1} تذكير مفتوح آخر` : ''}` : `${open} تذكيرات مفتوحة (٣ أو أكثر = أحمر)`
     }
     title = `〰️ استقرار النظام ${pct}%`
     how = `${people - red.length} موظف ليسوا في الأحمر من أصل ${people} موظف تحت المراقبة (${people} ناقص ${red.length} في الأحمر) = ${pct}%`
@@ -93,7 +93,7 @@ export default function MatrixProofModal({ kind, groups, onClose }: { kind: Proo
     body = <ul className="space-y-1.5">{[...red, ...alert].map((e) => emp(e, reasons(e)))}</ul>
   } else if (kind === 'people') {
     title = `👥 ${people} موظف تحت المراقبة`
-    how = 'كل موظف فعّال عنده دور يراقبه ماتركس (المالك والمدير ما ينحسبون). مجمّعين حسب المجموعة.'
+    how = 'كل موظف فعّال لديه دور يراقبه ماتركس (المالك والمدير لا يُحسبان). مجمّعون حسب المجموعة.'
     body = (
       <div className="space-y-3">
         {groups.filter((g) => g.employees.length).map((g) => (
@@ -107,7 +107,7 @@ export default function MatrixProofModal({ kind, groups, onClose }: { kind: Proo
   } else {
     const withWork = all.filter((e) => e.workload.length > 0)
     const total = all.reduce((n, e) => n + e.workload.reduce((k, w) => k + w.done + w.left, 0), 0)
-    title = `📦 ${total} شغلة اليوم`
+    title = `📦 ${total} مهمة اليوم`
     how = 'ليست «مهام» بالمعنى المعتاد: هي مجموع عمل اليوم لكل موظف بحسب دوره (مثلاً حجوزات يدققها المراقب، فواتير يعتمدها المحاسب، أوراق الليدر) = ما أنجزه + ما بقي عليه. وكل سطر ينقلك إلى شاشته.'
     body = withWork.length ? <ul className="space-y-1.5">{withWork.map((e) => emp(e, work(e)))}</ul> : <p>لا يوجد عمل محسوب اليوم.</p>
   }

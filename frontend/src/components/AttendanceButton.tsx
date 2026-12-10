@@ -14,7 +14,7 @@ export default function AttendanceButton({ onDone }: { onDone?: () => void }) {
     setBusy(true)
     try {
       if (open) await api.checkOut(); else await api.checkIn()
-      notify(open ? '✅ انسجّل انصرافك. الله وياك.' : '✅ انسجّل حضورك.', 'success')
+      notify(open ? '✅ سُجّل انصرافك. في أمان الله.' : '✅ سُجّل حضورك.', 'success')
       await load()
       onDone?.()
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') } finally { setBusy(false) }

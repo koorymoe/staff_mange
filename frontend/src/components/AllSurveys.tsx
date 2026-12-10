@@ -35,7 +35,7 @@ export default function AllSurveys() {
           className="mr-auto min-w-[12rem] flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm sm:flex-none" />
       </div>
       {rows === null && <p className="mt-4 text-sm text-slate-400">جاري التحميل…</p>}
-      {rows !== null && shown.length === 0 && <p className="mt-4 text-sm text-slate-400">لا توجد كشوفات{q || kind !== 'ALL' ? ' بهالفلتر' : ' بعد'}.</p>}
+      {rows !== null && shown.length === 0 && <p className="mt-4 text-sm text-slate-400">لا توجد كشوفات{q || kind !== 'ALL' ? ' بهذه التصفية' : ' بعد'}.</p>}
       <div className="mt-3 flex flex-col gap-2">
         {shown.map((r) => (
           <div key={`${r.kind}-${r.id}`} className="rounded-lg border border-slate-100 p-3 text-sm">
@@ -49,7 +49,7 @@ export default function AllSurveys() {
               {r.stage && <span className="rounded bg-slate-100 px-1.5 text-[11px] text-slate-600">{r.stage}</span>}
               {r.kind === 'PROJECT' && (
                 <span className={`rounded px-1.5 text-[11px] font-bold ${r.hasAnswers ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                  {r.hasAnswers ? '✅ الكشف منجز' : '⏳ بعده ما انسوّى'}
+                  {r.hasAnswers ? '✅ الكشف منجز' : '⏳ لم يُنجز بعد'}
                 </span>
               )}
               <Link to={r.kind === 'PROJECT' ? '/projects' : `/bookings?focus=${r.refId}`} className="mr-auto text-xs font-bold text-sky-700 underline">

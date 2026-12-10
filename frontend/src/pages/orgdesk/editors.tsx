@@ -387,7 +387,7 @@ export function AuthorityEditor({
                 )
               }
             >
-              <option value="DECIDE">يقرر لحاله</option>
+              <option value="DECIDE">يقرر بنفسه</option>
               <option value="ESCALATE">يرفعه</option>
             </select>
           </label>
@@ -412,7 +412,7 @@ export function AuthorityEditor({
                   ),
                 )
               }}
-              placeholder="فاضي = ما محدد"
+              placeholder="الفراغ = غير محدد"
             />
           </label>
           {r.amount.trim() &&
@@ -428,7 +428,7 @@ export function AuthorityEditor({
               setDraft((d) => d.filter((row) => row.key !== r.key))
             }
           >
-            شيل الصف {i + 1}
+            إزالة الصف {i + 1}
           </button>
         </section>
       ))}

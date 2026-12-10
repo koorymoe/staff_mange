@@ -16,8 +16,8 @@ type Filter = 'ALL' | 'WAIT' | 'DONE' | 'KPI'
 
 function state(r: TechContactReport): { t: string; cls: string; ico: 'check' | 'warn' | 'xCircle' | 'clock' } {
   if (r.contactedAt) return { t: 'رفع التقرير', cls: 'tr-ok', ico: 'check' }
-  if (r.kpiAt) return { t: 'انخصمت نقطة', cls: 'tr-bad', ico: 'warn' }
-  if (r.closed) return { t: 'انسكّر بلا تقرير', cls: 'tr-off', ico: 'xCircle' }
+  if (r.kpiAt) return { t: 'خُصمت نقطة', cls: 'tr-bad', ico: 'warn' }
+  if (r.closed) return { t: 'أُغلق بلا تقرير', cls: 'tr-off', ico: 'xCircle' }
   const hours = (Date.now() - new Date(r.since).getTime()) / 36e5
   return { t: `ينتظر · باقي ${Math.max(0, Math.ceil(24 - hours))} س`, cls: 'tr-wait', ico: 'clock' }
 }
@@ -37,10 +37,10 @@ export default function TechContactReportsPage() {
     <div dir="rtl" className="space-y-4">
       <div>
         <h1 className="tr-title"><span className="tr-title-ico"><LineIcon n="phone" className="h-5 w-5" /></span>تقارير اتصال التقنيين</h1>
-        <p className="tr-sub">كل حجز أو استفسار انحوّل لتقني آخر 30 يوم. التقني لازم يرفع تقرير الاتصال خلال 24 ساعة، وإلا تنخصم نقطة «تنفيذ المهام الموكلة إليه».</p>
+        <p className="tr-sub">كل حجز أو استفسار حُوّل إلى تقني في آخر 30 يوماً. ويجب أن يرفع التقني تقرير الاتصال خلال 24 ساعة، وإلا تُخصم نقطة «تنفيذ المهام الموكلة إليه».</p>
       </div>
       <div className="flex flex-wrap gap-3">
-        {([['ALL', 'الكل', 'layers'], ['WAIT', 'بانتظار تقرير', 'clock'], ['DONE', 'رفع التقرير', 'checkCircle'], ['KPI', 'انخصمت نقطة', 'warn']] as const).map(([k, t, i]) => (
+        {([['ALL', 'الكل', 'layers'], ['WAIT', 'بانتظار تقرير', 'clock'], ['DONE', 'رفع التقرير', 'checkCircle'], ['KPI', 'خُصمت نقطة', 'warn']] as const).map(([k, t, i]) => (
           <button key={k} type="button" onClick={() => setFilter(k)} className={`tr-tab ${filter === k ? 'tr-tab-on' : ''}`}>
             <LineIcon n={i} className="h-5 w-5" />{t} ({count(k)})
           </button>

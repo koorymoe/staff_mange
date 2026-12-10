@@ -497,7 +497,7 @@ export default function StageBucketsPage({ only }: Props = {}) {
                           ) : (
                             // ⚠️ «بلا سبب» تنعرض صريحة مو شرطة: السبب الناقص
                             // معلومة بحد ذاتها — منو أجّل بلا ما يعلّل؟
-                            <span className="sb-box sb-note">ما انكتب سبب</span>
+                            <span className="sb-box sb-note">لم يُكتب سبب</span>
                           )}
                         </td>
                         <td className="sb-td">
@@ -535,7 +535,7 @@ export default function StageBucketsPage({ only }: Props = {}) {
                               {canAskDelete && (b.contactAttempts || 0) >= 3 && (
                                 deleteAsked[b.id] ? (
                                   <span className="rounded-lg bg-slate-100 px-2 py-1 text-center text-[10px] font-bold text-slate-500">
-                                    ✓ انطلب الحذف
+                                    ✓ طُلب الحذف
                                   </span>
                                 ) : (
                                   <button

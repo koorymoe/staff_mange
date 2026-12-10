@@ -113,7 +113,7 @@ function VoiceTerms() {
       setTerm('')
       setMeaning('')
       setHeardAs('')
-      setNotice('انحفظت الكلمة. إذا الفلتر يخفيها، اختار «الكل» حتى تشوفها.')
+      setNotice('حُفظت الكلمة. وإذا أخفاها المرشح، فاختر «الكل» لتراها.')
       refresh()
       termInput.current?.focus()
     } catch (e) {
@@ -261,7 +261,7 @@ function VoiceTerms() {
           </button>
         </div>
         <label className="ear-search">
-          دوّر بالقاموس
+          ابحث في القاموس
           <input
             type="search"
             value={search}
@@ -389,10 +389,10 @@ function VoiceTerms() {
                       }}
                     >
                       <p>
-                        تشيل {isTerm ? 'الكلمة' : 'التصحيح'} «{value}»؟{' '}
+                        أتزيل {isTerm ? 'الكلمة' : 'التصحيح'} «{value}»؟{' '}
                         {isTerm
-                          ? 'هذا ما يشيل تصحيحاتها.'
-                          : 'هذا ما يشيل الكلمة الصح من القاموس.'}
+                          ? 'هذا لا يزيل تصحيحاتها.'
+                          : 'هذا لا يزيل الكلمة الصحيحة من القاموس.'}
                       </p>
                       {['SEED', 'SYSTEM'].includes(row.source) && (
                         <p className="ear-muted">

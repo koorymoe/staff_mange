@@ -190,7 +190,7 @@ export default function PartialBookings() {
                     : <>لا يوجد تقرير تقدّم للحجز بعد، فلا توجد نسبة.</>}
                   meaning={<>ما أُنجز من عمل الحجز حسب تقدير الكادر في آخر يوم عمل. ٨٠٪ فما فوق قريب من الاكتمال (أخضر)، وأقل من ٥٠٪ ما زال بعيداً. وتتحدّث مع كل تقرير يوم جديد.</>}
                   source={<>تقارير التقدّم اليومية للحجز (التي يرفعها الكادر عند إغلاق يوم عمل لم يكتمل فيه الحجز).</>}>
-                  {r.last && <div className="space-y-1 text-xs"><p>✅ انسوّى: {r.last.workDone || '—'}</p><p>⏳ باقي: {r.last.remainingWork || '—'}</p></div>}
+                  {r.last && <div className="space-y-1 text-xs"><p>✅ أُنجز: {r.last.workDone || '—'}</p><p>⏳ المتبقي: {r.last.remainingWork || '—'}</p></div>}
                 </PctWhy>
               </ProgressRing>
             </div>
@@ -210,13 +210,13 @@ export default function PartialBookings() {
 
               <Cell icon="📋" title="الباقي عليكم">
                 {rest.length === 0
-                  ? <p className="text-[12px] text-slate-400">ما انكتب</p>
+                  ? <p className="text-[12px] text-slate-400">لم يُكتب</p>
                   : rest.map((l, i) => <p key={i} className="text-[12px] leading-snug text-slate-600">{l}</p>)}
               </Cell>
 
               <Cell icon="✅" title="المنجز (الخلاصة)">
                 {done.length === 0
-                  ? <p className="text-[12px] text-slate-400">ما انكتب</p>
+                  ? <p className="text-[12px] text-slate-400">لم يُكتب</p>
                   : done.map((l, i) => <p key={i} className="text-[12px] leading-snug text-slate-600">{l}</p>)}
               </Cell>
 

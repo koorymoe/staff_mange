@@ -920,7 +920,7 @@ ${pageShell(`
               ⏳ العرض صالح لغاية
             </label>
             <input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} style={inputStyle({})} />
-            {!validUntil && <span style={{ fontSize: '11px', color: 'var(--t-muted)' }}>فاضي = ١٥ يوم من اليوم. قبل الانتهاء بيومين يوصلك تنبيه.</span>}
+            {!validUntil && <span style={{ fontSize: '11px', color: 'var(--t-muted)' }}>الفراغ = ١٥ يوماً من اليوم. وقبل الانتهاء بيومين يصلك تنبيه.</span>}
           </div>
         </div>
       </div>
@@ -1167,7 +1167,7 @@ ${pageShell(`
               style={inputStyle({ bg: '#fff', fw: 700, color: 'var(--t-danger)', ta: 'center' })} />
           </div>
           <div>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--t-body)', marginBottom: '6px' }}>نسبة الضريبة (%) — تنضاف بعد الخصم</label>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--t-body)', marginBottom: '6px' }}>نسبة الضريبة (%) — تُضاف بعد الخصم</label>
             <input type="number" min={0} max={100} step="any" value={Math.round(taxPercent * 100) / 100}
               onChange={(e) => {
                 const n = Number(e.target.value)
@@ -1335,7 +1335,7 @@ ${pageShell(`
                       {pmImage && (
                         <button type="button" onClick={(e) => { e.preventDefault(); setPmImage('') }}
                           style={{ marginInlineStart: 'auto', border: 'none', background: 'transparent', color: 'var(--t-danger)', cursor: 'pointer', fontSize: 13, fontFamily: 'inherit' }}>
-                          ✕ شيل الصورة
+                          ✕ إزالة الصورة
                         </button>
                       )}
                     </label>

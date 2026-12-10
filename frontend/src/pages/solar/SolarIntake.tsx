@@ -134,7 +134,7 @@ export default function SolarIntake({ onSaved }: { onSaved: (msg: string) => voi
     setBusy(true)
     try {
       await apiRequest('/solar-inquiries', { method: 'POST', body: JSON.stringify(payload(visit)) })
-      const t = visit ? 'انحجز الكشف بالموقع وانرسل للتقنيين ✅' : 'انسجل الاستفسار ✅'
+      const t = visit ? 'حُجز الكشف في الموقع وأُرسل إلى التقنيين ✅' : 'سُجّل الاستفسار ✅'
       setOk(t); onSaved(t)
       setF({ name: '', phone: '', houseArea: '', roofArea: '', houseType: HOUSE_TYPES[0], region: '', obstacles: false, obstaclesNote: '', usage: '', visit: '' })
       setDevs([])
@@ -271,7 +271,7 @@ export default function SolarIntake({ onSaved }: { onSaved: (msg: string) => voi
                         <button key={c} type="button" className={d.condition === c ? 'is-on' : ''} onClick={() => setDevs((ds) => ds.map((x) => (x.type === d.type ? { ...x, condition: c } : x)))}>{c === 'OLD' ? 'قديمة' : 'جديدة'}</button>
                       ))}
                     </div>
-                    <button type="button" className="si-x" aria-label={`شيل ${d.type}`} onClick={() => setDevs((ds) => ds.filter((x) => x.type !== d.type))}><LineIcon n="trash" /></button>
+                    <button type="button" className="si-x" aria-label={`إزالة ${d.type}`} onClick={() => setDevs((ds) => ds.filter((x) => x.type !== d.type))}><LineIcon n="trash" /></button>
                   </div>
                 ))}
               </div>
@@ -291,7 +291,7 @@ export default function SolarIntake({ onSaved }: { onSaved: (msg: string) => voi
             {head('visit', 'cal', 'موعد الكشف', `${f.visit ? new Date(f.visit).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'ما محدد'}`)}
             {open.visit && (
               <div className="si-sec-body si-cols-2">
-                <label>وكت الكشف<span className="si-in"><input type="datetime-local" min={minVisit} value={f.visit} onChange={(e) => set('visit', e.target.value)} /></span></label>
+                <label>وقت الكشف<span className="si-in"><input type="datetime-local" min={minVisit} value={f.visit} onChange={(e) => set('visit', e.target.value)} /></span></label>
               </div>
             )}
           </section>

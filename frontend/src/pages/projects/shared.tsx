@@ -319,13 +319,13 @@ export function useCanPurge() {
 }
 
 export async function purgeRejected(p: { id: string; name: string }, done: () => void) {
-  const reason = (await askInput(`🗑️ حذف «${p.name}» نهائياً؟ ينشال من كل الشاشات وما يرجع.\nاكتب سبب الحذف:`))
+  const reason = (await askInput(`🗑️ حذف «${p.name}» نهائياً؟ سيُزال من كل الشاشات ولن يعود.\nاكتب سبب الحذف:`))
   if (reason === null) return
   if (reason.trim().length < 3) { notify('اكتب سبب الحذف'); return }
-  if (!(await askConfirm(`متأكد؟ «${p.name}» ينحذف نهائياً.`))) return
+  if (!(await askConfirm(`هل أنت متأكد؟ سيُحذف «${p.name}» نهائياً.`))) return
   try {
     await api.purgeProject(p.id, reason.trim())
-    notify('انحذف المشروع ✅', 'success')
+    notify('حُذف المشروع ✅', 'success')
     done()
   } catch (e) { notify(e instanceof Error ? e.message : 'تعذّر الحذف') }
 }

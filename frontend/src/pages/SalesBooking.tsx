@@ -624,7 +624,7 @@ export default function SalesBooking() {
                     </button>
                   ) : (
                     <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-                      راح تنحفظ البيانات الجديدة على سجل الزبون
+                      ستُحفظ البيانات الجديدة على سجل الزبون
                     </span>
                   )}
                 </div>
@@ -770,7 +770,7 @@ export default function SalesBooking() {
         <div className="rounded-2xl border border-white bg-white p-6 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
           <SectionHeader num={4} title="الخدمات المطلوبة" />
           <p className="mb-3 text-xs text-slate-400">
-            تكدر تختار أكثر من خدمة لنفس الزبون (مثلاً منظومة صوت + كاميرات).
+            يمكنك اختيار أكثر من خدمة للزبون نفسه (مثلاً منظومة صوت + كاميرات).
           </p>
           {/* ⚠️ قائمة منسدلة بدل ٢٠+ مربّع مفتوح: القائمة المفتوحة كانت
               تاخذ نص الصفحة وتدفن باقي خانات الحجز تحتها، والإداري
@@ -833,19 +833,19 @@ export default function SalesBooking() {
             <SectionHeader num={5} title="☀️ تفاصيل المنظومة الشمسية" />
 
             <div className="mb-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
-              السعر المقدّر ينحسب تلقائياً من مكوّنات المنظومة بأسعار المخزن —
-              ما تحتاج تكتبه، ويوصل للمنسّق جاهز.
+              يُحسب السعر المقدّر تلقائياً من مكوّنات المنظومة بأسعار المخزن —
+              لا تحتاج إلى كتابته، ويصل إلى المنسّق جاهزاً.
             </div>
 
             <label className="mb-1 block text-sm font-medium text-slate-600">
-              المنظومة المتفق عليها (اختيارية — تكدر تتركها ويحددها المنسّق بعد المعاينة)
+              المنظومة المتفق عليها (اختيارية — يمكنك تركها ليحددها المنسّق بعد المعاينة)
             </label>
             <select
               value={solarSystemId}
               onChange={(e) => setSolarSystemId(e.target.value)}
               className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-amber-500"
             >
-              <option value="">— لسه ما تحددت —</option>
+              <option value="">— لم تُحدَّد بعد —</option>
               {solarSystems.map((sys) => (
                 <option key={sys.id} value={sys.id}>
                   {sys.brand} · {sys.capacity} · {sys.model} — {Math.round(sys.price.total).toLocaleString('en-US')} د.ع

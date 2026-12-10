@@ -547,7 +547,7 @@ function SystemForm({
       {suggestion && (
         <div className="mt-3 rounded-xl border-2 border-sky-200 bg-sky-50 p-3">
           <div className="mb-2 text-xs font-bold text-sky-800">
-            💡 اقتراح أسعار حسب السعة ({suggestion.num} {suggestion.unit}) — تقديري وتكدر تعدّله
+            💡 اقتراح أسعار حسب السعة ({suggestion.num} {suggestion.unit}) — تقديري ويمكنك تعديله
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <SuggestBtn label="الحدادة" value={suggestion.iron} onClick={() => setIron([{ type: SOLAR_IRON_TYPES[0], qty: 1, unit: 'مجموعة', price: suggestion.iron }])} />
@@ -722,7 +722,7 @@ function ProcessForm({ system, onClose, onDone }: { system: SolarSystem; onClose
     <div className="rounded-2xl border-2 border-emerald-300 bg-white p-5 shadow-lg">
       <h3 className="mb-1 text-base font-extrabold text-emerald-800">✅ تجهيز منظومة لزبون</h3>
       <p className="mb-4 text-xs text-slate-500">
-        {system.brand} · {system.capacity} · {system.model} — راح <b>تنخصم مكوّناتها من المخزن</b>،
+        {system.brand} · {system.capacity} · {system.model} — <b>ستُخصم مكوّناتها من المخزن</b>،
         والزبون يدخل دورة متابعة بعد ٣٠ يوم من التركيب.
       </p>
 
@@ -985,7 +985,7 @@ function Customers({ rows, canEdit, onChanged }: { rows: SolarInstallation[]; ca
         <div className="rounded-2xl bg-white p-10 text-center">
           <div className="text-4xl">👥</div>
           <p className="mt-3 text-sm font-bold text-slate-600">لا يوجد زبائن هنا</p>
-          <p className="mt-1 text-xs text-slate-400">الزبائن ينضافون تلقائياً لمن تجهّز منظومة</p>
+          <p className="mt-1 text-xs text-slate-400">يُضاف الزبائن تلقائياً حين تجهّز منظومة</p>
         </div>
       )}
 

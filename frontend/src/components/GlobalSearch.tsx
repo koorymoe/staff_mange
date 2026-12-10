@@ -128,7 +128,7 @@ export default function GlobalSearch() {
   return (
     // قرار (ع): بلا تظليل للشاشة — مستطيل ينزل تحت زر 🔍 بس، والنظام يبقى طبيعي.
     <div className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} title="دوّر بكل النظام (Ctrl+K)" aria-label="بحث"
+      <button type="button" onClick={() => setOpen((o) => !o)} title="ابحث في كل النظام (Ctrl+K)" aria-label="بحث"
         className="grid h-9 w-9 place-items-center rounded-xl text-lg text-slate-600 hover:bg-slate-100">🔍</button>
       {open && (
         <>
@@ -139,7 +139,7 @@ export default function GlobalSearch() {
               <span className="text-lg">🔍</span>
               <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && all[0]) go(all[0]) }}
-                placeholder="دوّر عن شاشة، حجز، زبون، موظف… مثلاً: الصلاحيات، ماتركس، B695"
+                placeholder="ابحث عن شاشة، حجز، زبون، موظف… مثلاً: الصلاحيات، ماتركس، B695"
                 className="flex-1 bg-transparent text-base outline-none" />
               {busy && <span className="text-xs text-slate-400">يدوّر…</span>}
             </div>

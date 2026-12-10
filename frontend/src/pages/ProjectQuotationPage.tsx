@@ -105,7 +105,7 @@ export default function ProjectQuotationPage() {
       for (const f of Array.from(files)) keys.push((await api.uploadFile(f, 'work-type-images')).url)
       await apiRequest('/work-type-images', { method: 'POST', body: JSON.stringify({ workTypeId: libType, fileKeys: keys }) })
       setWorkTypes(await apiRequest<{ workTypeId: string; name: string; images: number }[]>('/work-type-images').catch(() => workTypes))
-      setMsg({ ok: true, t: `انرفعت ${keys.length} صورة للمكتبة` })
+      setMsg({ ok: true, t: `رُفعت ${keys.length} صورة إلى المكتبة` })
     } catch (e) {
       setMsg({ ok: false, t: (e as Error).message })
     } finally {
@@ -245,7 +245,7 @@ export default function ProjectQuotationPage() {
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <input type="file" accept="image/*" disabled={coverBusy} onChange={(e) => void uploadCover(e.target.files?.[0])} className="text-xs" />
             {coverBusy && <span className="text-xs text-slate-500">يرفع…</span>}
-            {cover.image && <><span className="text-xs text-emerald-700">✓ انرفعت</span><button type="button" onClick={() => setCover({ ...cover, image: undefined })} className="rounded bg-rose-50 px-2 py-0.5 text-xs text-rose-700">أزِلها</button></>}
+            {cover.image && <><span className="text-xs text-emerald-700">✓ رُفعت</span><button type="button" onClick={() => setCover({ ...cover, image: undefined })} className="rounded bg-rose-50 px-2 py-0.5 text-xs text-rose-700">أزِلها</button></>}
           </div>
         </div>
         <label className="text-sm md:col-span-2">الوصف<input className={input} placeholder="مثلاً: حلول الحوسبة والمختبرات، والطباعة والأرشفة، والشاشات الذكية" value={cover.subtitle ?? ''} onChange={(e) => setCover({ ...cover, subtitle: e.target.value })} /></label>
@@ -305,7 +305,7 @@ export default function ProjectQuotationPage() {
       )}
 
       <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="text-base font-bold text-slate-700">المنتجات <small className="font-normal text-slate-500">— اختار من الكتالوج وتنسحب الصورة والموديل والمواصفات والفصل لحالها</small></h2>
+        <h2 className="text-base font-bold text-slate-700">المنتجات <small className="font-normal text-slate-500">— اختر من الدليل فتُسحب الصورة والطراز والمواصفات والفصل تلقائياً</small></h2>
         <datalist id="pq-products">{products.map((p) => <option key={p.id} value={p.name} />)}</datalist>
         {rows.map((r, i) => (
           <div key={r.key} className="rounded-xl border border-slate-200 p-3">
@@ -317,7 +317,7 @@ export default function ProjectQuotationPage() {
               <label className="text-xs md:col-span-2">السعر المفرد<input type="number" min={0} className={input} value={r.unitPrice} onChange={(e) => set(r.key, { unitPrice: Math.max(0, Number(e.target.value) || 0) })} /></label>
               <div className="flex gap-1 md:col-span-2">
                 <button type="button" onClick={() => setOpenSpecs(openSpecs === r.key ? null : r.key)} className="rounded-lg bg-slate-100 px-2 py-1.5 text-xs font-bold">📋 المواصفات</button>
-                <button type="button" aria-label="شيل المنتج" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : rs))} className="rounded-lg bg-rose-50 px-2 py-1.5 text-xs font-bold text-rose-700">✕</button>
+                <button type="button" aria-label="إزالة المنتج" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : rs))} className="rounded-lg bg-rose-50 px-2 py-1.5 text-xs font-bold text-rose-700">✕</button>
               </div>
             </div>
             <p className="mt-1 text-xs text-slate-500">الإجمالي: <b>{num(r.quantity * r.unitPrice)}</b> د.ع {r.imageBase64 ? '· 🖼️ بصورته' : '· بدون صورة (تطلع رسمة توضيحية)'}</p>
@@ -359,7 +359,7 @@ export default function ProjectQuotationPage() {
             {p.items.map((it, ii) => (
               <div key={ii} className="mt-2 grid gap-1">
                 <div className="flex gap-1"><input className={input} value={it.title} onChange={(e) => setAnnexItem(pi, ii, { title: e.target.value })} />
-                  <button type="button" aria-label="شيل البند" onClick={() => setAnnex((a) => a.map((x, i) => (i !== pi ? x : { ...x, items: x.items.filter((_, j) => j !== ii) })))} className="rounded-lg bg-rose-50 px-2 text-xs text-rose-700">✕</button></div>
+                  <button type="button" aria-label="إزالة البند" onClick={() => setAnnex((a) => a.map((x, i) => (i !== pi ? x : { ...x, items: x.items.filter((_, j) => j !== ii) })))} className="rounded-lg bg-rose-50 px-2 text-xs text-rose-700">✕</button></div>
                 <textarea rows={3} className={input} value={it.text} onChange={(e) => setAnnexItem(pi, ii, { text: e.target.value })} />
               </div>
             ))}

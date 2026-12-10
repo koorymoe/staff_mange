@@ -435,7 +435,7 @@ export default function MyRanking() {
               <>
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-2">
                   <RankCard
-                    icon="cal" label={evalPeriod === 'weekly' ? 'حجوزات راجعتها هالأسبوع' : 'حجوزات راجعتها هالشهر'}
+                    icon="cal" label={evalPeriod === 'weekly' ? 'حجوزات راجعتها هذا الأسبوع' : 'حجوزات راجعتها هذا الشهر'}
                     value={myEvalEntry ? String(myEvalEntry.points) : '—'}
                     tone="sky"
                     delta={myEvalEntry?.pointsDelta ?? 0}
@@ -454,7 +454,7 @@ export default function MyRanking() {
                 <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                   <div className="border-b border-slate-100 px-5 py-4">
                     <h3 className="text-sm font-extrabold text-[#0f2040]">👥 ترتيب الإداريين حسب نشاط المراجعة</h3>
-                    <p className="mt-1 text-xs text-slate-500">الرقم = كم حجز راجعته وقيّمته {evalPeriod === 'weekly' ? 'هالأسبوع' : 'هالشهر'}. الأكثر مراجعة يطلع أول.</p>
+                    <p className="mt-1 text-xs text-slate-500">الرقم = كم حجزاً راجعته وقيّمته {evalPeriod === 'weekly' ? 'هذا الأسبوع' : 'هذا الشهر'}. والأكثر مراجعةً يظهر أولاً.</p>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-right text-xs">

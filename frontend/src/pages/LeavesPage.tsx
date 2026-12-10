@@ -72,7 +72,7 @@ export default function LeavesPage({ embedded = false }: { embedded?: boolean } 
       await api.createLeave({ startDate: start, endDate: end || undefined, reason: reason || null, kind })
       setOpen(false); setStart(''); setEnd(''); setReason(''); setKind('REGULAR')
       load()
-      notify('انرفع طلب الإجازة — راح يوصلك إشعار بالقرار', 'success')
+      notify('رُفع طلب الإجازة — سيصلك إشعار بالقرار', 'success')
     } catch (e) {
       notify(e instanceof Error ? e.message : 'تعذر تقديم الطلب')
     } finally { setBusy(false) }
@@ -194,7 +194,7 @@ export default function LeavesPage({ embedded = false }: { embedded?: boolean } 
       {!embedded && <div className="flex items-center justify-between overflow-hidden rounded-2xl border border-sky-100 bg-gradient-to-l from-sky-50 to-white p-6 shadow-sm">
         <div>
           <h1 className="text-2xl font-black text-[#0f2040]">🏖️ الإجازات</h1>
-          <p className="mt-1 text-sm text-slate-500">طلب الإجازة يُقدَّم قبل يومين على الأقل، ويروح لإداري شفتك — ويوصلك إشعار بالقرار.</p>
+          <p className="mt-1 text-sm text-slate-500">يُقدَّم طلب الإجازة قبل يومين على الأقل، ويذهب إلى إداري مناوبتك — ويصلك إشعار بالقرار.</p>
         </div>
         <span className="hidden text-6xl sm:block">🌴</span>
       </div>}
@@ -264,7 +264,7 @@ export default function LeavesPage({ embedded = false }: { embedded?: boolean } 
             <input type="date" min={noNotice ? today : minDate} value={start} onChange={(e) => setStart(e.target.value)}
               className="w-full rounded-lg border border-gray-300 px-4 py-3 text-right outline-none focus:border-brand-500" />
 
-            <label className="mt-3 mb-1 block text-sm font-medium text-slate-600">إلى تاريخ (اتركه فاضي لو يوم واحد)</label>
+            <label className="mt-3 mb-1 block text-sm font-medium text-slate-600">إلى تاريخ (اتركه فارغاً إذا كانت يوماً واحداً)</label>
             <input type="date" min={start || (noNotice ? today : minDate)} value={end} onChange={(e) => setEnd(e.target.value)}
               className="w-full rounded-lg border border-gray-300 px-4 py-3 text-right outline-none focus:border-brand-500" />
 

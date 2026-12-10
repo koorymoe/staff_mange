@@ -140,7 +140,7 @@ export default function MonitorHome() {
         {/* (ع) 10-19: «استقرارية النظام ونسبة نجاح الأسبوع لازم تطلع عد المراقب» —
             نفس حساب لوحة المدير بالضبط (TodayBoard وMatrixCommandCenter). */}
         <StatCard label="نجاح الأسبوع"
-          value={board ? <PctWhy title="نجاح الأسبوع" suffix="٪" parts={{ numLabel: 'حجز مكتمل', num: board.weekCompleted, denLabel: 'حجز انسجّل بآخر ٧ أيام', den: board.weekTotal }}
+          value={board ? <PctWhy title="نجاح الأسبوع" suffix="٪" parts={{ numLabel: 'حجز مكتمل', num: board.weekCompleted, denLabel: 'حجز سُجّل في آخر ٧ أيام', den: board.weekTotal }}
             meaning={<>من بين كل الحجوزات المسجّلة في آخر ٧ أيام (اليوم و٦ أيام قبله)، كم منها أصبح «مكتملاً». ترتفع حين يُنجز الكادر الحجوزات، وتنخفض حين تُؤجَّل أو تبقى مفتوحة أو تُلغى. الحساب نفسه في لوحة المدير.</>} source={<>جدول الحجوزات: الحجوزات المسجّلة خلال آخر ٧ أيام وحالتها الآن — القائمة نفسها في «حجوزات آخر ٧ أيام».</>} /> : '…'}
           to={drillTo('week')} tone="green" icon="📈" />
         <StatCard label="استقرار النظام" to={null} value={stability == null ? '…' : `${stability}٪`} tone="blue" icon="〰️" onClick={stability == null ? undefined : () => setProof(true)} />
@@ -219,7 +219,7 @@ export default function MonitorHome() {
           <ul className="divide-y divide-slate-100 text-sm">
             <li className="flex items-center justify-between py-2.5"><span>👥 عدد الزبائن</span><b className="text-lg">{summary ? fmt(summary.customerCount) : '…'}</b></li>
             <li className="flex items-center justify-between py-2.5"><span>💵 إجمالي الإيرادات</span><b className="text-lg">{fin ? `${fmt(Math.round(fin.totalCollected))} د.ع` : '…'}</b></li>
-            <li className="flex items-center justify-between py-2.5"><span>🎯 نسبة النجاح (أسبوع)</span><b className="text-lg">{board ? <PctWhy title="نسبة النجاح (أسبوع)" parts={{ numLabel: 'حجز مكتمل', num: board.weekCompleted, denLabel: 'حجز انسجّل بآخر ٧ أيام', den: board.weekTotal }}
+            <li className="flex items-center justify-between py-2.5"><span>🎯 نسبة النجاح (أسبوع)</span><b className="text-lg">{board ? <PctWhy title="نسبة النجاح (أسبوع)" parts={{ numLabel: 'حجز مكتمل', num: board.weekCompleted, denLabel: 'حجز سُجّل في آخر ٧ أيام', den: board.weekTotal }}
               meaning={<>من بين كل الحجوزات المسجّلة في آخر ٧ أيام (اليوم و٦ أيام قبله)، كم منها أصبح «مكتملاً». ترتفع حين يُنجز الكادر الحجوزات، وتنخفض حين تُؤجَّل أو تبقى مفتوحة أو تُلغى. الحساب نفسه في لوحة المدير.</>} source={<>جدول الحجوزات: الحجوزات المسجّلة خلال آخر ٧ أيام وحالتها الآن — القائمة نفسها في «حجوزات آخر ٧ أيام».</>} /> : '—'}</b></li>
           </ul>
         </section>

@@ -86,7 +86,7 @@ function OwnerAgents() {
         method: 'PUT',
         body: JSON.stringify({ name }),
       })
-      setSaved('انحفظ الاسم.')
+      setSaved('حُفظ الاسم.')
       startAgentRebrand()
       setReload((n) => n + 1)
     } catch (e) {
@@ -121,15 +121,15 @@ function OwnerAgents() {
           🤖 وكلاء الذكاء
         </h1>
         <p className="mt-2 text-sm text-slate-500">
-          أسماء الوكلاء وحالتهم وحدود الاستخدام. المفاتيح السرية ما تنعرض هنا.
+          أسماء الوكلاء وحالتهم وحدود الاستخدام. لا تُعرض المفاتيح السرية هنا.
         </p>
       </header>
       <AiBrainCards owner onChanged={() => setReload((n) => n + 1)} />
       {tts && (
         // 🗣️ (12-07) صوت كمال: شنو مربوط بالسيرفر — وإذا ولا واحد، المتصفح يحچي بصوته
         <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-          🗣️ صوت كمال: ElevenLabs {tts.elevenlabs ? '✅ شغّال' : '⛔ مطفي'} · Gemini (احتياط){' '}
-          {tts.gemini ? '✅ شغّال' : '⛔ مطفي'}
+          🗣️ صوت كمال: ElevenLabs {tts.elevenlabs ? '✅ مفعّل' : '⛔ متوقف'} · Gemini (احتياط){' '}
+          {tts.gemini ? '✅ مفعّل' : '⛔ متوقف'}
           {!tts.elevenlabs && !tts.gemini && ' — يتحدث بصوت المتصفح فقط'}
         </p>
       )}

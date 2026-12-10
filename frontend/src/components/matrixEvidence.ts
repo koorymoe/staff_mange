@@ -4,7 +4,7 @@ import type { MatrixProposal } from '../api'
 
 export const EV_LABEL: Record<string, string> = {
   done: 'المنجز', left: 'الباقي', hoursElapsed: 'ساعات مضت', hoursRemaining: 'ساعات باقية', pace: 'الوتيرة/ساعة',
-  expected: 'المتوقع ينجز', total: 'كل التذكيرات', escalated: 'صعدت', resolved: 'انحلت', rejected: 'رفضتها',
+  expected: 'المتوقع إنجازه', total: 'كل التذكيرات', escalated: 'صُعّدت', resolved: 'حُلّت', rejected: 'رفضتها',
   kind: 'النوع', escalations30d: 'تصعيدات بشهر', group: 'المجموعة', hits: 'مرات الانطباق', lastHitAt: 'آخر انطباق',
   ratio: 'معدّل الوقت هذا الشهر (الفعلي ÷ المتوقع)', prevRatio: 'معدّل الشهر السابق', timed: 'حجوزات موقوتة هذا الشهر', prevTimed: 'حجوزات موقوتة قبله',
 }
@@ -39,7 +39,7 @@ export function evidenceCards(p: MatrixProposal): { label: string; value: string
   const e = p.evidence ?? {}
   if (isDecline(p)) {
     return [
-      { icon: '📈', label: 'معدّل الوقت هالشهر', value: ratioText(num(e.ratio), num(e.timed)) },
+      { icon: '📈', label: 'معدّل الوقت هذا الشهر', value: ratioText(num(e.ratio), num(e.timed)) },
       { icon: '🕒', label: 'الشهر السابق', value: ratioText(num(e.prevRatio), num(e.prevTimed)) },
     ]
   }

@@ -208,7 +208,7 @@ function Design({ id, onClose }: { id: string; onClose: () => void }) {
   }
   const submit = async () => {
     if (dirty) await save()
-    try { await post('/elec-designs/' + x.id + '/submit'); toast('انرسل لرئيس التصميم'); d.reload() } catch (e) { toast(errMsg(e), true) }
+    try { await post('/elec-designs/' + x.id + '/submit'); toast('أُرسل إلى رئيس التصميم'); d.reload() } catch (e) { toast(errMsg(e), true) }
   }
   const review = async (decision: 'approve' | 'return') => {
     const dangers = res.sections.reduce((a, q) => a + q.checks.filter((c) => c.level === 'danger').length, 0)
@@ -339,7 +339,7 @@ function RunsTable({ runs, ed, onChange }: { runs: Run[]; ed: boolean; onChange:
   const set = (i: number, k: keyof Run, v: string) => onChange(runs.map((a, j) => (j === i ? { ...a, [k]: ['name', 'kind', 'material'].includes(k) ? v : Number(v) || 0 } : a)))
   return (
     <>
-      <p className="hint" style={{ margin: 0 }}>{runs.length === 0 ? 'الكابلات تتولد لحالها من الألواح والبطاريات والإنفرتر — أو ضيف كابلاتك بإيدك:' : 'كابلاتك اليدوية (تبدّل المولّدة):'}</p>
+      <p className="hint" style={{ margin: 0 }}>{runs.length === 0 ? 'تتولد الكابلات تلقائياً من الألواح والبطاريات والعاكس — أو أضف كابلاتك يدوياً:' : 'كابلاتك اليدوية (تستبدل المولّدة):'}</p>
       {runs.length > 0 && <div className="table-wrap"><table className="table ed-loads">
         <thead><tr><th>الخط</th><th>النوع</th><th>التيار A</th><th>الطول m</th><th>الجهد V</th><th>الهبوط %</th><th>المادة</th><th /></tr></thead>
         <tbody>{runs.map((r, i) => (

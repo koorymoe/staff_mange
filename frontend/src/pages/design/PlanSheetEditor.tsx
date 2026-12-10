@@ -67,7 +67,7 @@ export default function PlanSheetEditor({ file, typeName, setId, projectName: pn
             <fieldset>
               <legend className="mb-1 font-bold text-slate-700">مكان الفورما</legend>
               <div className="flex gap-2">
-                {([['right', '⇥ على اليمين'], ['bottom', '⤓ جوّه (تحت)']] as const).map(([v, l]) => (
+                {([['right', '⇥ على اليمين'], ['bottom', '⤓ في الأسفل']] as const).map(([v, l]) => (
                   <button key={v} type="button" onClick={() => setPos(v)}
                     className={`flex-1 rounded-lg border px-3 py-2 font-bold ${pos === v ? 'border-amber-500 bg-amber-50 text-amber-800' : 'border-slate-200 text-slate-600'}`}>{l}</button>
                 ))}
@@ -75,7 +75,7 @@ export default function PlanSheetEditor({ file, typeName, setId, projectName: pn
             </fieldset>
             {setId && (
               <fieldset className="grid gap-2 rounded-lg border border-slate-200 p-2 sm:grid-cols-2" data-testid="sheet-project">
-                <legend className="px-1 text-xs font-bold text-slate-500">🏢 المشروع — ينكتب مرة وحدة ويطلع بكل لوحات السيت</legend>
+                <legend className="px-1 text-xs font-bold text-slate-500">🏢 المشروع — يُكتب مرة واحدة ويظهر في كل لوحات السيت</legend>
                 <label className="block"><span className="font-bold text-slate-700">اسم المشروع</span>
                   <input value={projectName} onChange={(e) => setProjectName(e.target.value)} maxLength={200} className="mt-1 w-full rounded-lg border border-slate-200 p-2" /></label>
                 <label className="block"><span className="font-bold text-slate-700">عنوان المشروع</span>
@@ -98,7 +98,7 @@ export default function PlanSheetEditor({ file, typeName, setId, projectName: pn
                       <select value={x.after} onChange={(e) => setX(i, { after: e.target.value as SheetSlot })} className="rounded border border-slate-200 p-1.5 text-xs" aria-label="مكان الخانة">
                         {SHEET_SLOTS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
                       </select>
-                      <button type="button" onClick={() => setExtra((xs) => xs.filter((_, k) => k !== i))} className="rounded px-2 text-rose-600 hover:bg-rose-50" aria-label="شيل الخانة">✕</button>
+                      <button type="button" onClick={() => setExtra((xs) => xs.filter((_, k) => k !== i))} className="rounded px-2 text-rose-600 hover:bg-rose-50" aria-label="إزالة الخانة">✕</button>
                     </div>
                     <textarea value={x.value} onChange={(e) => setX(i, { value: e.target.value })} maxLength={300} rows={2} placeholder="المعلومة" className="w-full rounded border border-slate-200 p-1.5" />
                   </div>

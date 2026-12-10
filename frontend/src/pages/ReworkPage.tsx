@@ -15,7 +15,7 @@ type Item = {
 }
 type Resp = { items: Item[]; canDecide: boolean; canReport?: boolean }
 type Bk = { code: string; customer: string; phone: string; service: string; completedAt: string | null; status: string; crew: string; complaints: number }
-const ST = { PENDING: ['⏳ ينتظر المراقب', 'bg-amber-100 text-amber-800'], APPROVED: ['✅ انوافق', 'bg-emerald-100 text-emerald-800'], REJECTED: ['🚫 انرفض', 'bg-slate-200 text-slate-600'] } as const
+const ST = { PENDING: ['⏳ ينتظر المراقب', 'bg-amber-100 text-amber-800'], APPROVED: ['✅ تمت الموافقة', 'bg-emerald-100 text-emerald-800'], REJECTED: ['🚫 رُفض', 'bg-slate-200 text-slate-600'] } as const
 const inp = 'w-full rounded-lg border border-slate-300 p-2 text-sm'
 
 /** بحث حجز: تكتب رقم الزبون أو اسمه أو كود الحجز، وتختار من القائمة. */
@@ -65,7 +65,7 @@ function LinkFix({ id, onDone }: { id: string; onDone: (r: Resp) => void }) {
   const save = async () => {
     if (!b) return
     setBusy(true)
-    try { onDone(await apiRequest<Resp>(`/rework/${id}/fix`, { method: 'POST', body: JSON.stringify({ fixCode: b.code }) })); notify('انربط حجز التصحيح ✅', 'success') }
+    try { onDone(await apiRequest<Resp>(`/rework/${id}/fix`, { method: 'POST', body: JSON.stringify({ fixCode: b.code }) })); notify('رُبط حجز التصحيح ✅', 'success') }
     catch (e) { notify(e instanceof Error ? e.message : 'تعذر') } finally { setBusy(false) }
   }
   return (
@@ -100,7 +100,7 @@ export default function ReworkPage() {
     try {
       setD(await apiRequest<Resp>('/rework', { method: 'POST', body: JSON.stringify({ origCode: orig.code, fixCode: fix?.code ?? '', note }) }))
       setOrig(null); setFix(null); setNote('')
-      notify('انسجّل — ينتظر موافقة المراقب ✅', 'success')
+      notify('سُجّل — ينتظر موافقة المراقب ✅', 'success')
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') } finally { setBusy('') }
   }
   const decide = async (id: string, approve: boolean) => {
@@ -145,7 +145,7 @@ export default function ReworkPage() {
           <div key={x.id} className="space-y-1 rounded-2xl bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <b className="text-[#0f2040]">
-                {x.fixCode ? <><bdi dir="ltr">{x.fixCode}</bdi> صلّح <bdi dir="ltr">{x.origCode}</bdi></> : <>خطأ بالحجز <bdi dir="ltr">{x.origCode}</bdi> — لسه ما انربط التصحيح</>}
+                {x.fixCode ? <><bdi dir="ltr">{x.fixCode}</bdi> صلّح <bdi dir="ltr">{x.origCode}</bdi></> : <>خطأ بالحجز <bdi dir="ltr">{x.origCode}</bdi> — لم يُربط التصحيح بعد</>}
               </b>
               <span className={`rounded-full px-3 py-0.5 text-xs font-bold ${ST[x.status][1]}`}>{ST[x.status][0]}</span>
             </div>
