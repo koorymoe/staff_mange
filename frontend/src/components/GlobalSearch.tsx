@@ -15,7 +15,7 @@ interface Hit { key: string; icon: string; title: string; path: string; to: stri
 // تبويبات داخل الشاشات المدموجة — ما إلها بند بالقائمة، فنضيفها يدوياً بطريقها.
 const TAB_HITS: { title: string; path: string; to: string; words?: string }[] = [
   { title: 'المتابعة', path: 'مكتب المدير ← المتابعة', to: '/?board=follow' },
-  { title: 'المتصلين هسه', path: 'مكتب المدير ← المتابعة ← المتصلين هسه', to: '/?board=follow', words: 'متصل نشط فاتح اونلاين' },
+  { title: 'المتصلون الآن', path: 'مكتب المدير ← المتابعة ← المتصلون الآن', to: '/?board=follow', words: 'متصل نشط فاتح اونلاين' },
   { title: 'الإجراءات', path: 'مكتب المدير ← الإجراءات', to: '/?board=actions' },
   { title: 'مركز قيادة ماتركس', path: 'مكتب المدير ← ماتركس', to: '/?board=matrix', words: 'ماتركس عين' },
   { title: 'الزبائن', path: 'العمل ← الحجوزات ← تبويب الزبائن', to: '/bookings', words: 'زبائن زبون' },
@@ -145,9 +145,9 @@ export default function GlobalSearch() {
             </div>
             <div className="max-h-[60vh] overflow-y-auto p-2">
               {!q.trim() ? (
-                <p className="p-4 text-center text-sm text-slate-400">اكتب شنو تدوّر — النتيجة تطلع ويا طريقها، واضغط عليها حتى توصلها.</p>
+                <p className="p-4 text-center text-sm text-slate-400">اكتب ما تبحث عنه — تظهر النتيجة مع طريقها، واضغط عليها لتصل إليها.</p>
               ) : all.length === 0 && !busy ? (
-                <p className="p-4 text-center text-sm text-slate-400">ما لگيت شي بهالاسم.</p>
+                <p className="p-4 text-center text-sm text-slate-400">لم أجد شيئاً بهذا الاسم.</p>
               ) : groups.map((g) => (
                 <div key={g} className="mb-2">
                   <p className="px-2 py-1 text-[11px] font-bold text-slate-400">{g}</p>

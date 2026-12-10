@@ -16,8 +16,8 @@ const LateAuditPage = lazyRetry(() => import('../pages/LateAuditPage'))
 
 type Area = 'projects' | 'bookings' | 'invoices'
 const AREAS: { key: Area; label: string; hint: string }[] = [
-  { key: 'projects', label: '🏗️ المشاريع', hint: 'منو استلم وما تواصل، وعروض أسعار متأخرة، ومراحل تجاوزت حدها' },
-  { key: 'bookings', label: '📋 الحجوزات', hint: 'حجوزات تأخرت — ذنب منو وليش' },
+  { key: 'projects', label: '🏗️ المشاريع', hint: 'من استلم ولم يتواصل، وعروض أسعار متأخرة، ومراحل تجاوزت حدها' },
+  { key: 'bookings', label: '📋 الحجوزات', hint: 'حجوزات تأخرت — على من يقع التقصير ولماذا' },
   { key: 'invoices', label: '🧾 الفواتير والمحاسب', hint: 'فواتير ما تدققت خلال ٢٤ ساعة — المحاسب متأخر عليها' },
 ]
 
@@ -41,7 +41,7 @@ export default function LateHub() {
           <div className="space-y-6">
             <ProjectQuoteWatchPanel />
             <div className="border-t-2 border-slate-200 pt-4">
-              <h3 className="mb-2 text-sm font-extrabold text-[#0f2040]">⏱️ مراحل المشاريع الي تجاوزت حدها</h3>
+              <h3 className="mb-2 text-sm font-extrabold text-[#0f2040]">⏱️ مراحل المشاريع التي تجاوزت حدها</h3>
               <ProjectDelaysPanel />
             </div>
           </div>
@@ -61,7 +61,7 @@ function LateInvoices() {
   if (err) return <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>
   if (!d) return <p className="py-10 text-center text-slate-400">جاري التحميل…</p>
   const ask = async () => {
-    if (d.accountants.length === 0) { notify('ماكو محاسب فعّال بالنظام'); return }
+    if (d.accountants.length === 0) { notify('لا يوجد محاسب فعّال في النظام'); return }
     const acc = d.accountants.length === 1 ? d.accountants[0]
       : d.accountants.find(async (a) => a.name === (await askInput(`لمنو؟ ${d.accountants.map((a) => a.name).join(' / ')}`))) 
     if (!acc) return
@@ -71,7 +71,7 @@ function LateInvoices() {
   return (
     <div className="space-y-3">
       <div className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-4 ${d.rows.length ? 'border-red-200 bg-red-50/60' : 'border-emerald-200 bg-emerald-50/50'}`}>
-        <p className="text-sm font-bold">{d.rows.length ? `🔴 ${d.rows.length} فاتورة ما تدققت من أكثر من ${d.hours} ساعة — المحاسب متأخر عليها` : `🟢 المحاسب ماشي بالوقت — ماكو فاتورة تجاوزت ${d.hours} ساعة`}</p>
+        <p className="text-sm font-bold">{d.rows.length ? `🔴 ${d.rows.length} فاتورة لم تُدقَّق منذ أكثر من ${d.hours} ساعة — المحاسب متأخر عليها` : `🟢 المحاسب ملتزم بالوقت — لا توجد فاتورة تجاوزت ${d.hours} ساعة`}</p>
         {d.rows.length > 0 && <button onClick={ask} className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white">📝 اطلب تفسير من المحاسب</button>}
       </div>
       {d.rows.length > 0 && (

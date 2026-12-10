@@ -79,7 +79,7 @@ export default function MonitorInventoryPage({ embedded }: { embedded?: boolean 
   return (
     <div dir="rtl" className="space-y-4">
       {!embedded && (
-        <PageHeader title="📦 متابعة الجرد" subtitle="منو جرد ومنو ما جرد، وشنو ناقص وليش — متابعة بلا تنفيذ" />
+        <PageHeader title="📦 متابعة الجرد" subtitle="من جرد ومن لم يجرد، وما الناقص ولماذا — متابعة دون تنفيذ" />
       )}
 
       {/* (ع 10-16) الجرد الحقيقي — من «جردي» و«مهامي» */}
@@ -105,7 +105,7 @@ export default function MonitorInventoryPage({ embedded }: { embedded?: boolean 
 
         {shown.length === 0 ? (
           <EmptyState icon="📦"
-            title={filtered.length === 0 && (checks.length > 0) ? 'ماكو نتيجة للبحث' : 'ماكو ولا جرد مسجّل'}
+            title={filtered.length === 0 && (checks.length > 0) ? 'لا توجد نتيجة للبحث' : 'لا يوجد أي جرد مسجّل'}
             reason={checks.length === 0 ? 'الجرد يسجّله الليدر من شاشة «الجرد» عنده' : undefined} />
         ) : (
           <div className="mt-3 space-y-2">
@@ -141,7 +141,7 @@ export default function MonitorInventoryPage({ embedded }: { embedded?: boolean 
                           <thead>
                             <tr className="text-xs text-slate-500">
                               <th className="py-1 font-semibold">الأداة الناقصة</th>
-                              <th className="py-1 font-semibold">عند منو</th>
+                              <th className="py-1 font-semibold">لدى من</th>
                               <th className="py-1 font-semibold">السبب</th>
                             </tr>
                           </thead>

@@ -62,7 +62,7 @@ export default function MatrixProposals({ onChange }: { onChange?: () => void })
     } catch (e) { setErr(e instanceof Error ? e.message : 'تعذر') } finally { setBusy(null) }
   }
   const reject = async (p: MatrixProposal) => {
-    const note = (await askInput('ليش ترفضه؟ (اختياري — ماتركس يتعلّم من السبب)')) ?? null
+    const note = (await askInput('لماذا ترفضه؟ (اختياري — يتعلّم ماتركس من السبب)')) ?? null
     if (note === null) return
     setBusy(p.id); setErr(null)
     try { await api.rejectMatrixProposal(p.id, note); done() } catch (e) { setErr(e instanceof Error ? e.message : 'تعذر') } finally { setBusy(null) }
@@ -72,7 +72,7 @@ export default function MatrixProposals({ onChange }: { onChange?: () => void })
     return (
       <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">
         <h3 className="font-extrabold text-[#0f2040]">💡 اقتراحات ماتركس</h3>
-        <p className="mt-1 text-xs text-slate-400">ماكو اقتراحات هسه. ماتركس يتوقع يومياً بعد ١ الظهر، ويراجع نتائجه كل أسبوع.</p>
+        <p className="mt-1 text-xs text-slate-400">لا توجد اقتراحات الآن. يتوقع ماتركس يومياً بعد الساعة ١ ظهراً، ويراجع نتائجه كل أسبوع.</p>
       </section>
     )
   }
@@ -84,7 +84,7 @@ export default function MatrixProposals({ onChange }: { onChange?: () => void })
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-xl">💡</span>
         <div>
           <h3 className="text-lg font-extrabold text-[#0f2040]">اقتراحات ماتركس</h3>
-          <p className="text-xs text-slate-500">ماتركس يحلّل من الي يشوفه، ويقترح عليك بناءً على أداء الموظفين والمهام المعلّقة. ولا شي ينفّذ بلا موافقتك.</p>
+          <p className="text-xs text-slate-500">يحلّل ماتركس ما يراه، ويقترح عليك بناءً على أداء الموظفين والمهام المعلّقة. ولا يُنفَّذ شيء دون موافقتك.</p>
         </div>
       </div>
       <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
@@ -122,11 +122,11 @@ export default function MatrixProposals({ onChange }: { onChange?: () => void })
                   {rule && (
                     <div className="mt-2 rounded-lg bg-slate-50 p-2">
                       <p className="mb-1 text-[11px] text-slate-500" dir="rtl">
-                        على <code dir="ltr">{rule.route}</code>{rule.match && <> · زر: {rule.match}</>} · {rule.groups ? GROUP_LABEL[rule.groups as EyeGroup] ?? rule.groups : 'كل الأدوار'}{rule.onlyIfPending && ' · بس إذا عنده شغل باقي'}
+                        على <code dir="ltr">{rule.route}</code>{rule.match && <> · زر: {rule.match}</>} · {rule.groups ? GROUP_LABEL[rule.groups as EyeGroup] ?? rule.groups : 'كل الأدوار'}{rule.onlyIfPending && ' · فقط إذا بقي لديه عمل'}
                       </p>
                       <textarea className="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm" rows={2}
                         value={edit[p.id] ?? rule.text ?? ''} onChange={(e) => setEdit({ ...edit, [p.id]: e.target.value })} />
-                      <p className="text-[10px] text-slate-400">تگدر تعدّل الكلام قبل الموافقة.</p>
+                      <p className="text-[10px] text-slate-400">يمكنك تعديل النص قبل الموافقة.</p>
                     </div>
                   )}
                   {why === p.id && p.evidence && (

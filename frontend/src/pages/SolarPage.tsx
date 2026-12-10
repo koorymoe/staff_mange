@@ -130,7 +130,7 @@ function Dashboard({ stats, components }: { stats: SolarStats | null; components
           <h3 className="mb-3 text-sm font-extrabold text-red-700">🔔 تنبيهات المخزن الحرجة</h3>
           {low.length === 0 ? (
             <div className="rounded-lg bg-emerald-50 p-3 text-xs font-bold text-emerald-700">
-              ✅ ماكو تنبيهات — المخزن بخير
+              ✅ لا توجد تنبيهات — المخزن بخير
             </div>
           ) : (
             <div className="max-h-72 space-y-2 overflow-y-auto">
@@ -317,7 +317,7 @@ function Systems({
       {shown.length === 0 && (
         <div className="rounded-2xl bg-white p-10 text-center">
           <div className="text-4xl">☀️</div>
-          <p className="mt-3 text-sm font-bold text-slate-600">ماكو منظومات بهذي الماركة</p>
+          <p className="mt-3 text-sm font-bold text-slate-600">لا توجد منظومات بهذه العلامة التجارية</p>
         </div>
       )}
 
@@ -340,7 +340,7 @@ function Systems({
                     ⚠️ المخزن ما يكفي:
                     {s.shortages.map((sh) => (
                       <div key={sh.componentId} className="font-normal">
-                        • {sh.name} {sh.missing ? '(مو موجود بالمخزن)' : `— مطلوب ${sh.required} والمتوفر ${sh.available}`}
+                        • {sh.name} {sh.missing ? '(غير موجود في المخزن)' : `— مطلوب ${sh.required} والمتوفر ${sh.available}`}
                       </div>
                     ))}
                   </div>
@@ -806,7 +806,7 @@ function Inventory({ components, canEdit, onChanged }: { components: SolarCompon
           </thead>
           <tbody>
             {shown.length === 0 && (
-              <tr><td colSpan={7} className="p-8 text-center text-sm text-slate-400">ماكو مواد بهذا التصنيف</td></tr>
+              <tr><td colSpan={7} className="p-8 text-center text-sm text-slate-400">لا توجد مواد في هذا التصنيف</td></tr>
             )}
             {shown.map((c) => {
               const out = c.quantity === 0
@@ -984,7 +984,7 @@ function Customers({ rows, canEdit, onChanged }: { rows: SolarInstallation[]; ca
       {shown.length === 0 && (
         <div className="rounded-2xl bg-white p-10 text-center">
           <div className="text-4xl">👥</div>
-          <p className="mt-3 text-sm font-bold text-slate-600">ماكو زبائن هنا</p>
+          <p className="mt-3 text-sm font-bold text-slate-600">لا يوجد زبائن هنا</p>
           <p className="mt-1 text-xs text-slate-400">الزبائن ينضافون تلقائياً لمن تجهّز منظومة</p>
         </div>
       )}
@@ -1033,7 +1033,7 @@ function Customers({ rows, canEdit, onChanged }: { rows: SolarInstallation[]; ca
 
             {r.contactedAt && (
               <div className="mt-2 rounded-lg bg-emerald-50 p-2 text-[11px] text-emerald-700">
-                اتصل بيه {r.contactedByName || ''} بتاريخ {fmtDate(r.contactedAt)}
+                اتصل به {r.contactedByName || ''} بتاريخ {fmtDate(r.contactedAt)}
                 {r.contactNotes ? ` — ${r.contactNotes}` : ''}
               </div>
             )}

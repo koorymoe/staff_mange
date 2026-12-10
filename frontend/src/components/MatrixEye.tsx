@@ -74,8 +74,8 @@ function speech(w: MatrixWatch, path: string, afterAction: boolean): string | nu
     if (here.left === 0) {
       const all = w.workload.every((x) => x.left === 0)
       return all
-        ? `${here.verb} ${here.done} اليوم وخلّصت كل الي عليك. مسجّل.`
-        : `خلّصت «${here.label}». باقي عليك: ${w.workload.filter((x) => x.left > 0).map((x) => `${x.left} ${x.label}`).join('، ')}.`
+        ? `${here.verb} ${here.done} اليوم وأنهيت كل ما عليك. مسجّل.`
+        : `أنهيت «${here.label}». المتبقي عليك: ${w.workload.filter((x) => x.left > 0).map((x) => `${x.left} ${x.label}`).join('، ')}.`
     }
     return here.done > 0
       ? `${here.verb} ${here.done} اليوم. باقي ${here.left} من «${here.label}». كمّلها.`
@@ -362,7 +362,7 @@ export default function MatrixEye() {
             )}
             {isBoss && <BossReport onGo={() => setOpen(false)} />}
             {!isBoss && <CourierInbox onGo={() => setOpen(false)} />}
-            {!isBoss && watch && watch.workload.length === 0 && watch.items.length === 0 && <p className="mt-1 text-xs text-slate-500">ماكو عليك شي مفتوح.</p>}
+            {!isBoss && watch && watch.workload.length === 0 && watch.items.length === 0 && <p className="mt-1 text-xs text-slate-500">لا يوجد عليك شيء مفتوح.</p>}
           </div>
         )}
       </div>
@@ -399,9 +399,9 @@ function BossReport({ onGo }: { onGo: () => void }) {
     <div className="mt-2 space-y-1.5">
       <p className="text-xs font-bold text-slate-500">📊 تقرير ماتركس الآن</p>
       {row('👥', `${r.people} موظف تحت المراقبة — ${r.attention} يحتاجون انتباه${r.red ? ` (${r.red} حمر)` : ''}`, '/?board=matrix', r.red ? 'text-red-700' : 'text-slate-800')}
-      {row('💡', r.props ? `${r.props} اقتراح ينتظر قرارك` : 'ماكو اقتراحات تنتظرك', '/matrix/decisions', r.props ? 'text-amber-700' : 'text-slate-800')}
+      {row('💡', r.props ? `${r.props} اقتراح ينتظر قرارك` : 'لا توجد اقتراحات تنتظرك', '/matrix/decisions', r.props ? 'text-amber-700' : 'text-slate-800')}
       {r.latePct != null && row('⏰', <>الحجوزات المتأخرة آخر ٧ أيام: <PctWhy title="نسبة الحجوزات المتأخرة" value={r.latePct} parts={{ numLabel: 'حجز متأخر', num: r.lateN, denLabel: 'حجز بآخر ٧ أيام', den: r.lateTotal }}
-        meaning={<>شكد من حجوزات الأسبوع تأخرت عن موعدها. كل ما تقل أحسن؛ فوق ٣٠% تطلع حمرة. {r.lateOpen ? `هسه ${r.lateOpen} حجز بعده مفتوح وموعده فات.` : ''}</>}
+        meaning={<>نسبة حجوزات الأسبوع التي تأخرت عن موعدها. وكلما قلّت كان أفضل؛ وفوق ٣٠% تظهر باللون الأحمر. {r.lateOpen ? `الآن ${r.lateOpen} حجز ما زال مفتوحاً وفات موعده.` : ''}</>}
         source={<>الحجوزات بآخر ٧ أيام من جدول الحجوزات: موعدها ووقت إنجازها — نفس رقم «الحجوزات المتأخرة» بمركز قيادة ماتركس.</>} />{r.lateOpen ? ` — ${r.lateOpen} مفتوحة وموعدها فات` : ''}</>, '/?board=matrix', r.latePct >= 30 ? 'text-red-700' : 'text-slate-800')}
       {row('👁️', 'افتح مركز قيادة ماتركس', '/?board=matrix', 'font-bold text-brand-700')}
     </div>

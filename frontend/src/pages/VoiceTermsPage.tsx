@@ -26,7 +26,7 @@ export default function VoiceTermsPage() {
   return employee && isAdminOrOwner(employee) ? (
     <VoiceTerms key={employee.id} />
   ) : (
-    <p role="alert">قاموس الأذن للمالك ومدير النظام بس.</p>
+    <p role="alert">قاموس الأذن للمالك ومدير النظام فقط.</p>
   )
 }
 
@@ -142,8 +142,8 @@ function VoiceTerms() {
       setRemoval(null)
       setNotice(
         removal.kind === 'term'
-          ? 'انشالت الكلمة. التصحيحات المرتبطة تبقى لحد ما تشيلها من تبويب التصحيحات.'
-          : 'انشال التصحيح. الكلمة تبقى بالقاموس.',
+          ? 'أُزيلت الكلمة. وتبقى التصحيحات المرتبطة حتى تزيلها من تبويب التصحيحات.'
+          : 'أُزيل التصحيح. وتبقى الكلمة في القاموس.',
       )
       refresh()
     } catch (e) {
@@ -205,7 +205,7 @@ function VoiceTerms() {
             />
           </label>
           <label>
-            انكتبت غلط هيچ (اختياري)
+            كُتبت خطأً هكذا (اختياري)
             <input
               value={heardAs}
               onChange={(e) => setHeardAs(e.target.value)}
@@ -302,9 +302,9 @@ function VoiceTerms() {
         {tab === 'terms' && (
           <p className="ear-muted ear-limit">
             {source === 'taught'
-              ? 'يعرض لحد ٥٠٠ كلمة من كل مصدر تعلّم.'
+              ? 'يعرض حتى ٥٠٠ كلمة من كل مصدر تعلّم.'
               : 'يعرض أحدث ٥٠٠ كلمة مطابقة كحد أقصى.'}{' '}
-            ضيّق البحث إذا ما لگيت كلمتك.
+            ضيّق البحث إن لم تجد كلمتك.
           </p>
         )}
         {loadError ? (
@@ -320,7 +320,7 @@ function VoiceTerms() {
             <span>🎧</span>
             <h3>
               {search || source
-                ? 'ما لگينا شي بهالبحث'
+                ? 'لم نجد شيئاً بهذا البحث'
                 : 'الأذن جاهزة تتعلم منك'}
             </h3>
             <p>

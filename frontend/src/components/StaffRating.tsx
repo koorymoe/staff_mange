@@ -10,7 +10,7 @@ import { roleLabelShort } from '../roleLabels'
 // التقييم النهائي، والـ٦٠٪ الباقية من نقاط ماتركس.
 
 const ROLE: Record<string, string> = { LEADER: 'الليدر', COORDINATOR: 'الإداري' }
-const WORD = ['', 'سيء', 'ضعيف', 'مقبول', 'زين', 'ممتاز']
+const WORD = ['', 'سيء', 'ضعيف', 'مقبول', 'جيد', 'ممتاز']
 
 export function Stars({ value, onPick, disabled }: { value: number; onPick: (n: number) => void; disabled?: boolean }) {
   return (
@@ -48,7 +48,7 @@ export function StaffRatingQueue({ kind }: { kind: Kind }) {
 
   return (
     <div dir="rtl" className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3">
-      <p className="text-sm font-extrabold text-amber-900">⭐ {kind === 'coord' ? 'قيّم الليدرية الي رجعوا من حجوزاتك' : 'قيّم الليدر والإداري للحجوزات الي خلصت'}</p>
+      <p className="text-sm font-extrabold text-amber-900">⭐ {kind === 'coord' ? 'قيّم الليدرية الذين عادوا من حجوزاتك' : 'قيّم الليدر والإداري للحجوزات المنتهية'}</p>
       <p className="mb-2 text-[11px] text-amber-800">تقييمك يدخل بالتقييم النهائي للموظف (وزنه حسب بنود كل دور).</p>
       {err && <p className="text-xs text-red-600">{err}</p>}
       <div className="space-y-1.5">
@@ -78,7 +78,7 @@ export function BookingStaffRating({ bookingId }: { bookingId: string }) {
   }
   return (
     <div dir="rtl" className="mt-3 rounded-xl border border-sky-200 bg-sky-50/60 p-2.5">
-      <p className="text-xs font-extrabold text-sky-900">⭐ بعد ما حچيت ويا الزبون: شلون شغلهم؟</p>
+      <p className="text-xs font-extrabold text-sky-900">⭐ بعد حديثك مع الزبون: كيف كان عملهم؟</p>
       {err && <p className="text-xs text-red-600">{err}</p>}
       {st.parties.map((p) => (
         <div key={p.rateeId} className="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm">
