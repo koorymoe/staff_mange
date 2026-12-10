@@ -19,7 +19,7 @@ func TestSystemMapComplete(t *testing.T) {
 		if a.Group == "أخرى" || a.What == "" {
 			t.Errorf("التطبيق %s بلا وصف بالخريطة (internal/apps/system/map.go)", a.App)
 		}
-		if a.App != "system" && a.App != "audit" && a.App != "desk" && len(a.Tables) == 0 { // desk: قراءة بس من جداول غيره
+		if a.App != "system" && a.App != "audit" && a.App != "desk" && a.App != "oldui" && len(a.Tables) == 0 { // desk وoldui: قراءة بس من جداول غيره
 			t.Errorf("التطبيق %s بلا جداول؟", a.App)
 		}
 	}

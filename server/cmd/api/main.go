@@ -44,6 +44,7 @@ import (
 	"alamani/internal/apps/letters"
 	"alamani/internal/apps/media"
 	"alamani/internal/apps/notifications"
+	"alamani/internal/apps/oldui"
 	"alamani/internal/apps/org"
 	"alamani/internal/apps/orgdesk"
 	"alamani/internal/apps/payroll"
@@ -216,6 +217,7 @@ func mount(rt *core.Router, app *App) {
 	finance.Mount(rt, app.Finance)
 	desk.Mount(rt, desk.New(app.Accounts.DB, app.Bookings))
 	orgdesk.Mount(rt, orgdesk.New(app.Accounts.DB, app.Engine))                 // مكتب الإدارة (نقل من القديم 12-09)
+	oldui.Mount(rt, oldui.New(app.Accounts.DB, app.Engine))                     // الواجهة القديمة على v2 (طلب دازاي 12-10)
 	backups.Mount(rt, backups.New(app.Accounts.DB))                             // حالة النسخ الاحتياطية للمالك (نقل من القديم 12-10)
 	whatsapp.Mount(rt, whatsapp.New(app.Accounts.DB, whatsapp.ClientFromEnv())) // محادثات الواتساب (نقل من القديم 12-10) — بلا مفاتيح Meta: يقرا بس
 	costcalc.Mount(rt, costcalc.New(app.Accounts.DB))                           // حاسبات الكلفة: الشبكات والكاميرات (نقل من القديم 12-10)
