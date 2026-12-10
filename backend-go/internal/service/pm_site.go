@@ -45,6 +45,7 @@ type PmSiteItem struct {
 	Action        *string    `db:"action" json:"action"`
 	Answer        *string    `db:"answer" json:"answer"`
 	CloseNote     *string    `db:"closeNote" json:"closeNote"`
+	Dlp           bool       `db:"dlp" json:"dlp"` // نقص انفتح بفترة الضمان = عيب ضمان
 	ClosedAt      *time.Time `db:"closedAt" json:"closedAt"`
 	ClosedByName  *string    `db:"closedByName" json:"closedByName"`
 	RaisedByID    string     `db:"raisedById" json:"raisedById"`
@@ -72,7 +73,7 @@ func (s *PmService) Site(projectID string) (*PmSiteDetail, error) {
 		si."taskId", t.name AS "taskName", si."unitId", u.code AS "unitCode", si."subcontractId", pa.name AS "subName",
 		si."parentId", `+pmSiteCode("par")+` AS "parentCode", si.responsible, si.severity, to_char(si."dueDate", 'YYYY-MM-DD') AS "dueDate",
 		CASE WHEN `+pmSiteOpen+` AND si."dueDate" < $2::date THEN ($2::date - si."dueDate") ELSE 0 END AS "lateDays",
-		si.status, si.result, si."rootCause", si.action, si.answer, si."closeNote", si."closedAt", ce.name AS "closedByName",
+		si.status, si.result, si."rootCause", si.action, si.answer, si."closeNote", si.dlp, si."closedAt", ce.name AS "closedByName",
 		si."raisedById", re.name AS "raisedByName", si."createdAt"
 		FROM "PmSiteItem" si
 		LEFT JOIN "PmTask" t ON t.id = si."taskId" LEFT JOIN "PmSaleUnit" u ON u.id = si."unitId"
@@ -162,9 +163,15 @@ func (s *PmService) insertSiteItem(tx *sqlx.Tx, actor, pid string, in PmSiteInpu
 	if err = tx.Get(&seq, `SELECT COALESCE(MAX(seq), 0) + 1 FROM "PmSiteItem" WHERE "projectId"=$1 AND kind=$2`, pid, in.Kind); err != nil {
 		return
 	}
-	err = tx.Get(&id, `INSERT INTO "PmSiteItem" ("projectId", kind, seq, title, description, location, "taskId", "unitId", "subcontractId", "parentId", responsible, severity, "dueDate", "raisedById")
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING id`,
-		pid, in.Kind, seq, in.Title, in.Description, in.Location, in.TaskID, in.UnitID, in.SubcontractID, parent, in.Responsible, in.Severity, due, actor)
+	dlp := false
+	if in.Kind == "punch" {
+		if dlp, err = inDlp(tx, pid, in.UnitID, s.Today()); err != nil {
+			return
+		}
+	}
+	err = tx.Get(&id, `INSERT INTO "PmSiteItem" ("projectId", kind, seq, title, description, location, "taskId", "unitId", "subcontractId", "parentId", responsible, severity, "dueDate", "raisedById", dlp)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
+		pid, in.Kind, seq, in.Title, in.Description, in.Location, in.TaskID, in.UnitID, in.SubcontractID, parent, in.Responsible, in.Severity, due, actor, dlp)
 	return id, fmt.Sprintf("%s-%03d", pmSitePrefix[in.Kind], seq), err
 }
 

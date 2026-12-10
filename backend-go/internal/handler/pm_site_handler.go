@@ -66,3 +66,10 @@ func (h *PmHandler) SaveBaseline(w http.ResponseWriter, r *http.Request) {
 		pmCreated(w, "pm.baseline.save", id, err)
 	}
 }
+
+// HandoverProject يسلّم المشروع للزبون ويبدي فترة الضمان.
+func (h *PmHandler) HandoverProject(w http.ResponseWriter, r *http.Request) {
+	if in, ok := pmDecode[service.PmHandoverInput](w, r); ok {
+		pmDone(w, "pm.handover", h.svc.HandoverProject(pmMe(r), r.PathValue("id"), in))
+	}
+}

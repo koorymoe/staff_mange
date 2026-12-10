@@ -66,6 +66,11 @@ type PmProject struct {
 	StartDate        *string   `db:"startDate" json:"startDate"`
 	EndDate          *string   `db:"endDate" json:"endDate"`
 	Notes            *string   `db:"notes" json:"notes"`
+	HandoverDate     *string   `db:"handoverDate" json:"handoverDate"` // تسليم المشروع للزبون (بداية فترة الضمان)
+	HandoverNote     *string   `db:"handoverNote" json:"handoverNote"`
+	HandoverByName   *string   `db:"handoverByName" json:"handoverByName"`
+	DlpMonths        int       `db:"dlpMonths" json:"dlpMonths"`
+	DlpEnd           *string   `db:"dlpEnd" json:"dlpEnd"` // نهاية فترة الضمان = التسليم + الأشهر
 	CreatedByName    string    `db:"createdByName" json:"createdByName"`
 	CreatedAt        time.Time `db:"createdAt" json:"createdAt"`
 	UpdatedAt        time.Time `db:"updatedAt" json:"updatedAt"`
@@ -75,11 +80,14 @@ const pmProjectCols = `SELECT p.id, p.code, p.name, p.kind, p.status, p."clientN
 	p."companyProjectId", cp.name AS "companyProjectName", p."siteAddress", p."managerId", m.name AS "managerName",
 	p."contractValue"::float8 AS "contractValue", p."advancePct"::float8 AS "advancePct", p."retentionPct"::float8 AS "retentionPct",
 	to_char(p."startDate", 'YYYY-MM-DD') AS "startDate", to_char(p."endDate", 'YYYY-MM-DD') AS "endDate", p.notes,
+	to_char(p."handoverDate", 'YYYY-MM-DD') AS "handoverDate", p."handoverNote", hb.name AS "handoverByName", p."dlpMonths",
+	to_char(p."handoverDate" + make_interval(months => p."dlpMonths"), 'YYYY-MM-DD') AS "dlpEnd",
 	cb.name AS "createdByName", p."createdAt", p."updatedAt"
 	FROM "PmProject" p
 	LEFT JOIN "Customer" c ON c.id = p."customerId"
 	LEFT JOIN "Project" cp ON cp.id = p."companyProjectId"
 	LEFT JOIN "Employee" m ON m.id = p."managerId"
+	LEFT JOIN "Employee" hb ON hb.id = p."handoverById"
 	JOIN "Employee" cb ON cb.id = p."createdById"`
 
 type PmTask struct {
@@ -313,6 +321,11 @@ func (s *PmService) metricsFor(q sqlx.Queryer, p PmProject, today time.Time) (pm
 		return pm.Metrics{}, err
 	}
 	m.Alerts = append(m.Alerts, site...)
+	dlp, err := dlpAlerts(q, p, today)
+	if err != nil {
+		return pm.Metrics{}, err
+	}
+	m.Alerts = append(m.Alerts, dlp...)
 	return m, nil
 }
 
@@ -612,6 +625,11 @@ func (s *PmService) UpdateProject(actor, id string, in PmProjectInput) error {
 		return err
 	}
 	return s.tx(id, actor, "project.update", in.Name+" · "+in.Status, func(tx *sqlx.Tx) error {
+		if in.Status == "closed" {
+			if err := canCloseProject(tx, id); err != nil {
+				return err
+			}
+		}
 		_, err := tx.Exec(`UPDATE "PmProject" SET name=$2, kind=$3, status=$4, "clientName"=$5, "clientPhone"=$6, "customerId"=$7, "companyProjectId"=$8, "siteAddress"=$9,
 			"managerId"=$10, "contractValue"=$11, "advancePct"=$12, "retentionPct"=$13, "startDate"=$14, "endDate"=$15, notes=$16 WHERE id=$1`,
 			id, in.Name, in.Kind, in.Status, in.ClientName, in.ClientPhone, in.CustomerID, in.CompanyProjectID, in.SiteAddress, in.ManagerID,

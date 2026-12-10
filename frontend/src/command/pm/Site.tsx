@@ -76,7 +76,7 @@ export function SiteSheet({ x }: { x: Detail }) {
                       {i.closedByName && <> — {i.closedByName} {i.closedAt && fmtDateTime(i.closedAt)}</>}
                     </div>}
                   </td>
-                  <td>{SITE_KIND[i.kind]}</td>
+                  <td>{SITE_KIND[i.kind]}{i.dlp && <div><Badge tone="danger">🛡 عيب ضمان</Badge></div>}</td>
                   <td><Badge tone={SEV_TONE[i.severity]}>{SEVERITY[i.severity]}</Badge></td>
                   <td>{i.responsible ?? '—'}{i.subName && <div className="hint">{i.subName}</div>}<div className="hint">فتحه {i.raisedByName}</div></td>
                   <td>{fmtDate(i.dueDate)}{open && i.lateDays > 0 && <div style={{ color: '#e0245e', fontSize: 12 }}>متأخر {i.lateDays} يوم</div>}</td>

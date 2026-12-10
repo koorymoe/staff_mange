@@ -143,6 +143,7 @@ function Pulse({ v }: { v: Record<string, number> }) {
         {box('الموقع والسلامة', [
           ['بنود مفتوحة', String(n('siteOpen'))], ['فات موعدها', String(n('siteOverdue')), n('siteOverdue') > 0 ? ' warn' : ''],
           ['عدم مطابقة عالية', String(n('ncrHigh')), bad(n('ncrHigh'))], ['سلامة خطيرة', String(n('hseHigh')), bad(n('hseHigh'))],
+          ['عيوب ضمان مفتوحة', String(n('dlpOpen')), n('dlpOpen') > 0 ? ' warn' : ''],
         ])}
       </div>
     </div>

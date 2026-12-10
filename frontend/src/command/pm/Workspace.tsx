@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Badge, Bar, ErrorBox, Health, Kpi, Loading, Tabs } from '../kit'
-import { api, askText, errMsg, fmtDate, fmtDateTime, money, pct, post, short, toast, useLoad } from '../kitlib'
+import { Badge, Bar, ErrorBox, Field, Health, Kpi, Loading, Modal, Tabs } from '../kit'
+import { api, askText, errMsg, fmtDate, fmtDateTime, money, pct, post, short, toast, today, useLoad } from '../kitlib'
 import ProjectForm from './ProjectForm'
 import { BondsSheet, CertificatesSheet, SubcontractsSheet } from './Contracts'
 import { SalesSheet } from './Sales'
@@ -55,7 +55,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
         { key: 'logs', label: 'يومية الموقع', count: x.logs.length }, { key: 'events', label: 'السجل' },
       ]} />
 
-      {tab === 'dash' && <Dashboard x={x} />}
+      {tab === 'dash' && <Dashboard x={x} reload={d.reload} />}
       {tab === 'plan' && <Schedule x={x} opts={opts} reload={d.reload} />}
       {tab === 'boq' && <BoqSheet x={x} reload={d.reload} />}
       {tab === 'costs' && <CostsSheet x={x} reload={d.reload} />}
@@ -82,7 +82,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
   )
 }
 
-function Dashboard({ x }: { x: Detail }) {
+function Dashboard({ x, reload }: { x: Detail; reload: () => void }) {
   const m = x.metrics
   const p = x.project
   const cats = Object.entries(x.costByCategory).sort((a, b) => b[1] - a[1])
@@ -101,6 +101,8 @@ function Dashboard({ x }: { x: Detail }) {
         <Kpi k="الصندوق (مستلم − مصروف)" v={short(m.cashPosition)} tone={m.cashPosition < 0 ? 'bad' : 'good'} />
         <Kpi k="النهاية" v={fmtDate(m.forecastEnd)} h={m.delayDays > 0 ? 'متأخر ' + m.delayDays + ' يوم عن ' + fmtDate(m.revisedEnd) : 'التعاقدية ' + fmtDate(m.revisedEnd)} tone={m.delayDays > 0 ? 'bad' : ''} />
       </div>
+
+      <HandoverCard x={x} reload={reload} />
 
       <div className="grid2">
         <div className="card">
@@ -144,6 +146,62 @@ function Dashboard({ x }: { x: Detail }) {
         </div>
       </div>
     </div>
+  )
+}
+
+// التسليم وفترة الضمان: قبل التسليم زر، وبعده شريط الفترة وكم باقي.
+function HandoverCard({ x, reload }: { x: Detail; reload: () => void }) {
+  const p = x.project
+  const [open, setOpen] = useState(false)
+  if (!p.handoverDate) {
+    if (!['contracted', 'active', 'on_hold', 'closing'].includes(p.status)) return null
+    return (
+      <div className="card spread">
+        <div><h3 style={{ margin: 0 }}>🛡 التسليم وفترة الضمان</h3><p className="hint" style={{ margin: '4px 0 0' }}>المشروع بعده ما تسلّم. التسليم يبدي فترة الضمان، وأي نقص بعده ينعلّم «عيب ضمان».</p></div>
+        <button className="btn primary" onClick={() => setOpen(true)}>تسليم المشروع</button>
+        {open && <HandoverModal x={x} onClose={() => setOpen(false)} onDone={() => { setOpen(false); reload() }} />}
+      </div>
+    )
+  }
+  const s = t(p.handoverDate), e = p.dlpEnd ? t(p.dlpEnd) : s, now = t(x.today)
+  const left = Math.round((e - now) / DAY)
+  const frac = e > s ? (now - s) / (e - s) : 1
+  return (
+    <div className="card">
+      <div className="spread">
+        <h3 style={{ margin: 0 }}>🛡 فترة الضمان</h3>
+        <Badge tone={left < 0 ? 'ok' : left <= 30 ? 'warn' : 'info'}>{left < 0 ? 'خلصت' : 'باقي ' + left + ' يوم'}</Badge>
+      </div>
+      <p className="hint" style={{ margin: '6px 0 8px' }}>
+        تسلّم بـ{fmtDate(p.handoverDate)}{p.handoverByName ? ' (' + p.handoverByName + ')' : ''} · {p.dlpMonths} شهر لحد {fmtDate(p.dlpEnd)}{p.handoverNote ? ' · ' + p.handoverNote : ''}
+      </p>
+      <Bar actual={frac} />
+    </div>
+  )
+}
+
+function HandoverModal({ x, onClose, onDone }: { x: Detail; onClose: () => void; onDone: () => void }) {
+  const [f, setF] = useState({ date: today(), dlpMonths: '12', note: '' })
+  const [err, setErr] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const save = async () => {
+    setBusy(true); setErr(null)
+    try {
+      await post('/pm/projects/' + x.project.id + '/handover', { date: f.date, dlpMonths: Number(f.dlpMonths), note: f.note.trim() || null })
+      toast('انسلّم المشروع وبدت فترة الضمان'); onDone()
+    } catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
+  }
+  return (
+    <Modal title={'تسليم ' + x.project.code + ' للزبون'} onClose={onClose}
+      footer={<><button className="btn primary" disabled={busy} onClick={save}>تسليم</button><button className="btn" onClick={onClose}>إلغاء</button></>}>
+      <ErrorBox error={err} />
+      <p className="hint">ما ينسلّم وعليه نقص حرج أو عدم مطابقة عالية مفتوحة. التسليم يصير مرة وحدة.</p>
+      <div className="form">
+        <Field label="تاريخ التسليم"><input className="input" type="date" value={f.date} max={today()} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
+        <Field label="فترة الضمان (شهر)"><input className="input" type="number" min={0} max={60} value={f.dlpMonths} onChange={(e) => setF({ ...f, dlpMonths: e.target.value })} /></Field>
+        <Field label="ملاحظة (محضر الاستلام، منو استلم)" wide><textarea className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+      </div>
+    </Modal>
   )
 }
 

@@ -17,6 +17,7 @@ export type Project = {
   siteAddress: string | null; managerId: string | null; managerName: string | null
   contractValue: number; advancePct: number; retentionPct: number; startDate: string | null; endDate: string | null
   notes: string | null; createdByName: string; createdAt: string; updatedAt: string
+  handoverDate: string | null; handoverNote: string | null; handoverByName: string | null; dlpMonths: number; dlpEnd: string | null
 }
 export type Card = Project & { metrics: Metrics }
 export type Portfolio = { projects: Card[]; totals: Record<string, number>; alerts: { projectId: string; code: string; name: string; level: 'danger' | 'warn'; text: string }[]; today: string; pulse: Record<string, number> }
@@ -65,7 +66,7 @@ export const BILL_KIND: Record<string, string> = { advance: 'مقدمة', progre
 export const BILL_ST: Record<string, string> = { planned: 'مخططة', invoiced: 'مفوترة', paid: 'مستلمة' }
 export const CHANGE_ST: Record<string, string> = { pending: 'ينتظر قرار', approved: 'موافق', rejected: 'مرفوض' }
 export const EVENT: Record<string, string> = {
-  'project.create': 'أنشأ المشروع', 'project.update': 'عدّل المشروع', 'project.archive': 'أرشف المشروع',
+  'project.create': 'أنشأ المشروع', 'project.update': 'عدّل المشروع', 'project.archive': 'أرشف المشروع', 'project.handover': 'سلّم المشروع للزبون',
   'task.add': 'أضاف مرحلة', 'task.update': 'حدّث مرحلة', 'task.archive': 'شال مرحلة',
   'boq.add': 'أضاف بند كميات', 'boq.update': 'حدّث بند', 'boq.archive': 'شال بند',
   'cost.add': 'سجّل مصروف', 'cost.void': 'ألغى مصروف',
@@ -120,6 +121,7 @@ export type SiteItem = {
   id: string; kind: SiteKind; code: string; title: string; description: string | null; location: string | null
   taskId: string | null; taskName: string | null; unitId: string | null; unitCode: string | null; subcontractId: string | null; subName: string | null
   parentId: string | null; parentCode: string | null; responsible: string | null; severity: 'low' | 'medium' | 'high' | 'critical'; dueDate: string | null; lateDays: number
+  dlp: boolean
   status: 'open' | 'in_progress' | 'closed' | 'cancelled'; result: 'pass' | 'fail' | null; rootCause: string | null; action: string | null; answer: string | null
   closeNote: string | null; closedAt: string | null; closedByName: string | null; raisedById: string; raisedByName: string; createdAt: string
 }
@@ -128,7 +130,7 @@ export const SITE_KIND: Record<SiteKind, string> = { inspection: 'طلب فحص'
 export const SITE_HINT: Record<SiteKind, string> = {
   inspection: 'قبل الصب، قبل الغلق، قبل التشغيل — يتسكر بمقبول أو مرفوض، والمرفوض يفتح عدم مطابقة لحاله',
   ncr: 'شغل مخالف للمخطط أو المواصفة — يتسكر بالإجراء التصحيحي، ويسكّره شخص غير اللي فتحه',
-  punch: 'نقص قبل التسليم — النقص الحرج المفتوح على وحدة يمنع تسليمها',
+  punch: 'نقص قبل التسليم — النقص الحرج المفتوح على وحدة يمنع تسليمها. وبعد تسليم المشروع أو الوحدة، النقص ينعلّم «عيب ضمان» لحاله لحد ما تخلص فترة الضمان',
   hse: 'حادث أو شبه حادث أو ملاحظة سلامة — تسجيل ومتابعة، بلا غرامات',
   rfi: 'سؤال من الموقع للتصميم — يتسكر بالجواب',
 }

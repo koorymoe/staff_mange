@@ -1815,6 +1815,20 @@ func autoMigrations() []Migration {
 			ALTER TABLE "ReTicket" ADD CONSTRAINT "ReTicket_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
 		`,
 		},
+		{
+			Version: "0569_command_dlp",
+			SQL: `
+			ALTER TABLE "PmProject" ADD COLUMN IF NOT EXISTS "handoverDate" date;
+			ALTER TABLE "PmProject" ADD COLUMN IF NOT EXISTS "handoverById" text;
+			ALTER TABLE "PmProject" ADD COLUMN IF NOT EXISTS "handoverNote" text;
+			ALTER TABLE "PmProject" ADD COLUMN IF NOT EXISTS "dlpMonths" integer DEFAULT 12 NOT NULL;
+			ALTER TABLE "PmSiteItem" ADD COLUMN IF NOT EXISTS "dlp" boolean DEFAULT false NOT NULL;
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_dlp_check" CHECK ((("dlpMonths" >= 0) AND ("dlpMonths" <= 60)));
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_handover_check" CHECK ((("handoverDate" IS NULL) OR (("handoverById" IS NOT NULL) AND ("handoverDate" >= "startDate"))));
+			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_dlp_check" CHECK (((NOT dlp) OR (kind = 'punch'::text)));
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_handoverById_fkey" FOREIGN KEY ("handoverById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

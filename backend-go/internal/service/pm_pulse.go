@@ -34,6 +34,7 @@ func (s *PmService) pulse() (map[string]float64, error) {
 		HseHigh       float64 `db:"hseHigh"`
 		SiteOverdue   float64 `db:"siteOverdue"`
 		SiteOpen      float64 `db:"siteOpen"`
+		DlpOpen       float64 `db:"dlpOpen"`
 	}
 	live := `(SELECT id FROM "PmProject" WHERE "archivedAt" IS NULL)`
 	if err := sqlx.Get(s.db, &c, `SELECT
@@ -44,11 +45,12 @@ func (s *PmService) pulse() (map[string]float64, error) {
 		(SELECT COUNT(*) FROM "PmSiteItem" WHERE "projectId" IN `+live+` AND kind = 'ncr' AND severity IN ('high', 'critical') AND status IN ('open', 'in_progress'))::float8 AS "ncrHigh",
 		(SELECT COUNT(*) FROM "PmSiteItem" WHERE "projectId" IN `+live+` AND kind = 'hse' AND severity IN ('high', 'critical') AND status IN ('open', 'in_progress'))::float8 AS "hseHigh",
 		(SELECT COUNT(*) FROM "PmSiteItem" WHERE "projectId" IN `+live+` AND status IN ('open', 'in_progress') AND "dueDate" < $1::date)::float8 AS "siteOverdue",
-		(SELECT COUNT(*) FROM "PmSiteItem" WHERE "projectId" IN `+live+` AND status IN ('open', 'in_progress'))::float8 AS "siteOpen"`, today); err != nil {
+		(SELECT COUNT(*) FROM "PmSiteItem" WHERE "projectId" IN `+live+` AND status IN ('open', 'in_progress'))::float8 AS "siteOpen",
+		(SELECT COUNT(*) FROM "PmSiteItem" WHERE "projectId" IN `+live+` AND dlp AND status IN ('open', 'in_progress'))::float8 AS "dlpOpen"`, today); err != nil {
 		return nil, err
 	}
 	out["subPayable"], out["certDrafts"], out["bondsExpiring"], out["bondsExpired"] = c.SubPayable, c.CertDrafts, c.BondsExpiring, c.BondsExpired
-	out["ncrHigh"], out["hseHigh"], out["siteOverdue"], out["siteOpen"] = c.NcrHigh, c.HseHigh, c.SiteOverdue, c.SiteOpen
+	out["ncrHigh"], out["hseHigh"], out["siteOverdue"], out["siteOpen"], out["dlpOpen"] = c.NcrHigh, c.HseHigh, c.SiteOverdue, c.SiteOpen, c.DlpOpen
 	re, err := (&ReService{db: s.db, now: s.now}).Overview()
 	if err != nil {
 		return nil, err
