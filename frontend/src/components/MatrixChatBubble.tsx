@@ -14,7 +14,7 @@ export default function MatrixChatBubble() {
   return (
     <>
       {open && (
-        <div dir="rtl" className="fixed bottom-24 left-4 z-50 flex h-[75vh] w-[min(440px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[var(--sf-card)] shadow-2xl">
+        <div dir="rtl" className="fixed bottom-40 left-4 z-50 lg:bottom-24 flex h-[75vh] w-[min(440px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-[var(--sf-card)] shadow-2xl">
           <div className="flex items-center justify-between bg-[#0f2040] px-4 py-2.5 text-white">
             <b className="text-sm">🤖 ماتركس</b>
             <span className="flex items-center gap-3 text-xs">
@@ -30,7 +30,7 @@ export default function MatrixChatBubble() {
         </div>
       )}
       <button type="button" onClick={() => setOpen((o) => !o)} aria-label="محادثة ماتركس" title="محادثة ماتركس"
-        className="fixed bottom-6 left-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#0f2040] text-2xl text-white shadow-xl ring-4 ring-white/70 transition hover:scale-105">
+        className="fixed bottom-20 left-4 z-50 lg:bottom-6 flex h-14 w-14 items-center justify-center rounded-full bg-[#0f2040] text-2xl text-white shadow-xl ring-4 ring-white/70 transition hover:scale-105">
         {open ? '✕' : '💬'}
       </button>
     </>

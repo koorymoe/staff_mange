@@ -130,6 +130,7 @@ function notifTarget(n: { type: string; message: string }, canOpen: (path: strin
 import AnnouncementTicker from './AnnouncementTicker'
 import { navItems, isNavVisible, isExtraForMonitor, isPathAllowed, organizeOrgNavigation, orgNavigationGroupForPath, orgGroupUnit, orgUnitLabel, type DisplayNavItem, type NavItem } from './navTree'
 import { organizeV2Navigation, v2GroupForPath } from './navV2'
+import { InstallAppButton, InstallBanner } from './InstallApp'
 import { pollVisible } from '../utils/poll'
 import { startAgentRebrand } from '../utils/agentBrand'
 import { swallow } from '../utils/swallow'
@@ -580,7 +581,20 @@ export default function Layout() {
       ? organizeV2Navigation(prune(navItems, false, new Set<string>()), navCtx, orgUnitLabel)
       : organizeOrgNavigation(prune(navItems, false, new Set<string>()), orgAllowedUnits)
 
-  const toggle = (label: string) => setExpandedGroups((p) => ({ ...p, [label]: !p[label] }))
+  const groupKeys = visibleItems.filter((i) => i.children).map((i) => i.to)
+  const soleGroup = navLayout === 'v2' && !pc && groupKeys.length === 1 ? groupKeys[0] : undefined
+  const toggle = (label: string) => setExpandedGroups((p) => ({ ...p, [label]: !(p[label] ?? label === soleGroup) }))
+
+  // (المرحلة ٤) وجهة «شغلي» بشريط الموبايل: أول شاشة شغل ظاهرة بقائمته (مثل v2)
+  const visiblePaths = new Set<string>()
+  const collectPaths = (list: DisplayNavItem[]) => list.forEach((i) => (i.children ? collectPaths(i.children) : visiblePaths.add(i.to)))
+  collectPaths(visibleItems)
+  const workTab = ([
+    { to: '/my-tasks', label: 'مهامي', icon: '🔧' },
+    { to: '/bookings', label: 'الحجوزات', icon: '📋' },
+    { to: '/projects', label: 'المشاريع', icon: '🏗️' },
+    { to: '/attendance', label: 'دوامي', icon: '🕘' },
+  ] as const).find((t) => visiblePaths.has(t.to))
 
   const gradientClass = roleGradient(employee.role)
 
@@ -624,7 +638,8 @@ export default function Layout() {
 
     if (item.children) {
       const kids = item.children
-      const open = expandedGroups[item.to || item.label]
+      // (المرحلة ٣) قائمة v2 بقسم واحد (الفني: «أنا» بس) — مفتوح من البداية
+      const open = expandedGroups[item.to || item.label] ?? (item.to === soleGroup)
       const active = hasActiveChild(item, location.pathname)
 
       if (depth === 0) {
@@ -940,6 +955,7 @@ export default function Layout() {
             </div>
           </header>
 
+          <InstallBanner />
           {/* شريط الإعلانات — يشوفه كل موظف تحت الهيدر مباشرة */}
           <AnnouncementTicker />
           <LastBookingPrompt />
@@ -948,7 +964,7 @@ export default function Layout() {
           <WorkGate />
 
           {/* Content */}
-          <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-5 lg:p-8">
+          <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 pb-24 sm:p-5 sm:pb-24 lg:p-8">
             <InspectBar />
             <MyExamBanner />
             <TrainingBanner hasMaterials={traineeHasMaterials} />
@@ -965,6 +981,32 @@ export default function Layout() {
             </GlobalBackContext.Provider>
           </main>
         </div>
+
+        {/* (المرحلة ٤ — 12-10) الموبايل مثل v2: أهم أربع وجهات تحت الإبهام، والباقي بـ«القائمة» */}
+        {!pc && (
+          <nav aria-label="التنقل السريع" dir="rtl"
+            className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+            {[
+              { to: '/', label: 'الرئيسية', icon: '🏠' },
+              ...(workTab ? [workTab] : []),
+            ].map((t) => (
+              <NavLink key={t.to} to={t.to} end
+                className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold ${isActive ? 'text-[#1e40af]' : 'text-slate-500'}`}>
+                <span className="text-lg leading-none" aria-hidden>{t.icon}</span>{t.label}
+              </NavLink>
+            ))}
+            {!workTab && <span />}
+            <button onClick={() => { window.scrollTo({ top: 0 }); setNotifOpen(true) }}
+              className="relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold text-slate-500">
+              <span className="text-lg leading-none" aria-hidden>🔔</span>الإشعارات
+              {unreadCount > 0 && <span className="absolute right-1/2 top-1 translate-x-4 rounded-full bg-red-600 px-1 text-[9px] font-bold leading-4 text-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+            </button>
+            <button onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen}
+              className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold text-slate-500">
+              <span className="text-lg leading-none" aria-hidden>☰</span>القائمة
+            </button>
+          </nav>
+        )}
 
         {/* Mobile backdrop */}
         {mobileOpen && (
@@ -1192,6 +1234,9 @@ export default function Layout() {
               </NavLink>
             </div>
           )}
+
+          {/* (المرحلة ٤ — 12-10) تثبيت التطبيق على الهاتف */}
+          {!pc && <InstallAppButton collapsed={collapsed} />}
 
           {/* (المرحلة ٣ — 12-10) التبديل بين قائمة v2 والقائمة السابقة أثناء الانتقال */}
           {!pc && !collapsed && (

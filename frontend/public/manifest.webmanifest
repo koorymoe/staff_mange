@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "نظام شركة الأماني",
+  "short_name": "الأماني",
+  "description": "نظام موظفي شركة الأماني: الحجوزات والدوام والمهام والإشعارات.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#0f2040",
+  "theme_color": "#1a3a6e",
+  "lang": "ar",
+  "dir": "rtl",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "./app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "دوامي", "short_name": "دوامي", "url": "./attendance", "icons": [{ "src": "./app-icon-192.png", "sizes": "192x192" }] },
+    { "name": "مهام الميدان", "short_name": "مهامي", "url": "./my-tasks", "icons": [{ "src": "./app-icon-192.png", "sizes": "192x192" }] }
+  ]
+}
