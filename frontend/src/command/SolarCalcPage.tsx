@@ -40,7 +40,7 @@ type In = { monthly: number; daily: number; params: Partial<Params>; kw: number;
 function solarCalc(i: In, defaults: Params): Out {
   const p: Params = { ...defaults }
   for (const [k, v] of Object.entries(i.params)) if (typeof v === 'number' && v > 0) p[k as keyof Params] = v
-  if (p.dod > 1 || p.sunHours > 12 || p.daysInMonth > 31) throw new Error('أرقام مو منطقية: عمق التفريغ لحد 1، ساعات الشمس لحد 12، أيام الشهر لحد 31')
+  if (p.dod > 1 || p.sunHours > 12 || p.daysInMonth > 31) throw new Error('أرقام غير منطقية: عمق التفريغ حتى 1، وساعات الشمس حتى 12، وأيام الشهر حتى 31')
   const notes: string[] = []
   const daily = i.daily > 0 ? i.daily : i.monthly / p.daysInMonth
   const kwCalc = daily > 0 ? Math.ceil(daily / p.sunHours) : 0
@@ -67,7 +67,7 @@ function solarCalc(i: In, defaults: Params): Out {
   add('التنصيب', 1, 'مقطوع', i.install ?? sug[2])
   add('الضمان', 1, 'مقطوع', i.warranty)
   for (const l of i.lines) {
-    if (l.qty < 0 || l.price < 0) throw new Error('ماكو كمية أو سعر بالسالب (' + l.label + ')')
+    if (l.qty < 0 || l.price < 0) throw new Error('لا كمية ولا سعر بالسالب (' + l.label + ')')
     add(l.label.trim(), l.qty, l.unit, l.price)
   }
   const subtotal = rows.reduce((a, r) => a + Math.round(r.qty * r.price), 0)
@@ -108,7 +108,7 @@ export default function SolarCalcPage() {
   const d = defaults
   return (
     <div className="edx">
-      <PageHead title="☀️ حاسبة الطاقة الشمسية" sub="نفس معادلات النظام القديم — وكل رقم يدوي: اكتب فوگ أي افتراضي، والفراغ = الافتراضي">
+      <PageHead title="☀️ حاسبة الطاقة الشمسية" sub="معادلات النظام القديم نفسها — وكل رقم يدوي: اكتب فوق أي قيمة افتراضية، والفراغ = الافتراضي">
         <button className="btn soft" onClick={() => setSettings(true)}>⚙️ الافتراضيات</button>
       </PageHead>
       <ErrorBox error={err} />
@@ -148,7 +148,7 @@ export default function SolarCalcPage() {
               <NumIn label="الضمان" unit="د.ع" value={prices.warranty} onChange={(v) => setPrices({ ...prices, warranty: v })} />
               <NumIn label="الخصم" unit="د.ع" value={prices.discount} onChange={(v) => setPrices({ ...prices, discount: v })} />
             </div>
-            <p className="hint" style={{ margin: 0 }}>الحدادة والبرمجة والتنصيب: الفراغ = الاقتراح حسب السعة (الرقم الرمادي) — اكتب رقمك فوگه.</p>
+            <p className="hint" style={{ margin: 0 }}>الحدادة والبرمجة والتنصيب: الفراغ = الاقتراح حسب السعة (الرقم الرمادي) — اكتب رقمك فوقه.</p>
             <div className="stack" style={{ gap: 6 }}>
               {lines.map((l, i) => (
                 <div key={i} className="row" style={{ gap: 6, flexWrap: 'wrap' }}>

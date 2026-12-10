@@ -43,7 +43,7 @@ test('وحدة التدريب: شجرة المنهج + الماتشينغ + تق
   const topic = `الحفر ${tag}`
   const addBox = page.locator('div', { has: page.getByRole('heading', { name: /أضف تدريب إلزامي/ }) }).last()
   await addBox.locator('select').selectOption({ label: techName })
-  await addBox.getByPlaceholder('يتدرب على شنو').fill(topic)
+  await addBox.getByPlaceholder('على ماذا يتدرب').fill(topic)
   await addBox.getByPlaceholder('السبب').fill('الليدر بلّغ إنه ما يعرف يحفر')
   await addBox.getByRole('button', { name: 'إضافة' }).click()
   const need = page.getByTestId('need-row').filter({ hasText: topic })

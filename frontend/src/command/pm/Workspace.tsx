@@ -19,7 +19,7 @@ export default function Workspace({ id, opts, onBack }: { id: string; opts: Opti
   const p = x.project
   const m = x.metrics
   const archive = async () => {
-    const r = await askText('أرشفة ' + p.code + ' — شنو السبب؟')
+    const r = await askText('أرشفة ' + p.code + ' — ما السبب؟')
     if (!r) return
     try { await post('/pm/projects/' + p.id + '/archive', { reason: r }); toast('انأرشف'); onBack() } catch (e) { toast(errMsg(e), true) }
   }
@@ -64,7 +64,7 @@ export default function Workspace({ id, opts, onBack }: { id: string; opts: Opti
       {tab === 'logs' && <LogsSheet x={x} reload={d.reload} />}
       {tab === 'events' && (
         <div className="card">
-          {x.events.length === 0 ? <p className="hint">ماكو حركات بعد.</p> : (
+          {x.events.length === 0 ? <p className="hint">لا توجد حركات بعد.</p> : (
             <table className="table"><tbody>{x.events.map((e, i) => (
               <tr key={i}><td className="num muted" style={{ width: 120 }}>{fmtDateTime(e.createdAt)}</td><td><b>{e.actorName}</b> {EVENT[e.action] ?? e.action}</td><td className="muted">{e.detail}</td></tr>
             ))}</tbody></table>
@@ -104,7 +104,7 @@ function Dashboard({ x }: { x: Detail }) {
         </div>
         <div className="card">
           <h3 style={{ marginTop: 0 }}>الإنذارات</h3>
-          {m.alerts.length === 0 ? <p className="hint">ماكو إنذارات — المشروع ماشي حسب الخطة.</p> : m.alerts.map((a, i) => <div key={i} className={'pm-alert ' + a.level}><span>{a.level === 'danger' ? '⛔' : '⚠'}</span><span>{a.text}</span></div>)}
+          {m.alerts.length === 0 ? <p className="hint">لا توجد إنذارات — المشروع يسير حسب الخطة.</p> : m.alerts.map((a, i) => <div key={i} className={'pm-alert ' + a.level}><span>{a.level === 'danger' ? '⛔' : '⚠'}</span><span>{a.text}</span></div>)}
         </div>
       </div>
 
@@ -122,8 +122,8 @@ function Dashboard({ x }: { x: Detail }) {
           </tbody></table>
         </div>
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>وين راحت الفلوس</h3>
-          {cats.length === 0 ? <p className="hint">ماكو مصاريف بعد.</p> : cats.map(([k, v]) => (
+          <h3 style={{ marginTop: 0 }}>أين ذهبت الأموال</h3>
+          {cats.length === 0 ? <p className="hint">لا توجد مصاريف بعد.</p> : cats.map(([k, v]) => (
             <div key={k} style={{ marginBottom: 8 }}>
               <div className="spread"><span>{COST_CAT[k] ?? k}</span><span className="num">{money(v)}</span></div>
               <div className="pm-bar"><i style={{ width: (v / catMax) * 100 + '%' }} /></div>
@@ -221,7 +221,7 @@ function Schedule({ x, opts, reload }: { x: Detail; opts: Options; reload: () =>
             )
           })}
         </div>
-      ) : <p className="hint">ماكو مراحل بعد — ضيف أول مرحلة (مثلاً: التوريد، التأسيس، التركيب، الفحص والتسليم).</p>}
+      ) : <p className="hint">لا توجد مراحل بعد — أضف أول مرحلة (مثلاً: التوريد، التأسيس، التركيب، الفحص والتسليم).</p>}
 
       {tasks.length > 0 && (
         <div className="table-wrap card" style={{ padding: 0 }}>

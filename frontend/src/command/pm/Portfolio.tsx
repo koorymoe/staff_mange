@@ -14,13 +14,13 @@ export default function Portfolio({ onOpen, onNew }: { onOpen: (id: string) => v
   const healthTotal = (t.green ?? 0) + (t.amber ?? 0) + (t.red ?? 0)
   return (
     <div className="edx stack">
-      <PageHead title="لوحة المشاريع" sub={'اليوم ' + p.today.split('-').reverse().join('/') + ' · الأرقام كلها من المشاريع نفسها — ماكو رقم مدخول باليد هنا'}>
+      <PageHead title="لوحة المشاريع" sub={'اليوم ' + p.today.split('-').reverse().join('/') + ' · الأرقام كلها من المشاريع نفسها — لا يوجد رقم مُدخل يدوياً هنا'}>
         <button className="btn primary" onClick={onNew}>＋ مشروع جديد</button>
         <button className="btn" onClick={d.reload}>↻ تحديث</button>
       </PageHead>
 
       {p.projects.length === 0 ? (
-        <Empty icon="◆" title="بعد ماكو مشاريع" reason="ابدي بأول مشروع: العقد، المراحل، جدول الكميات — وكل المؤشرات تنحسب لحالها." />
+        <Empty icon="◆" title="لا توجد مشاريع بعد" reason="ابدأ بأول مشروع: العقد، والمراحل، وجدول الكميات — وتُحسب كل المؤشرات تلقائياً." />
       ) : (
         <>
           <div className="pm-kpis">
@@ -52,7 +52,7 @@ export default function Portfolio({ onOpen, onNew }: { onOpen: (id: string) => v
             <div className="card">
               <div className="spread"><h3 style={{ margin: 0 }}>تحتاج قرار</h3><span className="hint">{p.alerts.length}</span></div>
               <div style={{ marginTop: 10, maxHeight: 260, overflowY: 'auto' }}>
-                {p.alerts.length === 0 ? <p className="hint">ماكو إنذارات — كل المشاريع الشغّالة ماشية حسب الخطة.</p> : p.alerts.slice(0, 30).map((a, i) => (
+                {p.alerts.length === 0 ? <p className="hint">لا توجد إنذارات — كل المشاريع الجارية تسير حسب الخطة.</p> : p.alerts.slice(0, 30).map((a, i) => (
                   <div key={i} className={'pm-alert ' + a.level}>
                     <span>{a.level === 'danger' ? '⛔' : '⚠'}</span>
                     <span><b>{a.code}</b> {a.name} — {a.text}</span>

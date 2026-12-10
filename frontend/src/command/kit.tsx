@@ -107,7 +107,7 @@ export function Bar({ actual, planned }: { actual: number; planned?: number | nu
   )
 }
 
-const HEALTH: Record<string, string> = { green: 'ماشي زين', amber: 'ينراقب', red: 'خطر', idle: 'مو شغّال' }
+const HEALTH: Record<string, string> = { green: 'يسير جيداً', amber: 'تحت المراقبة', red: 'خطر', idle: 'متوقف' }
 export function Health({ h }: { h: string }) {
   return <span className={'pm-health ' + h}>{HEALTH[h] ?? h}</span>
 }

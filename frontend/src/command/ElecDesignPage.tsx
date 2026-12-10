@@ -42,7 +42,7 @@ const FIELDS: Record<string, F[]> = {
   loads: [
     { k: 'diversity', label: 'معامل التزامن', unit: '0–1', step: 0.05 },
     { k: 'gridHours', label: 'ساعات الوطنية باليوم', unit: 'ساعة' },
-    { k: 'generator', label: 'أكو مولدة', bool: true },
+    { k: 'generator', label: 'توجد مولدة', bool: true },
     { k: 'systemType', label: 'نوع المنظومة', opts: [['auto', 'تلقائي (من الأحمال)'], ['hybrid', 'هايبرد'], ['off_grid', 'منفصلة'], ['on_grid', 'على الشبكة']] },
     { k: 'phases', label: 'الفاز', opts: [[1, 'فاز واحد'], [3, 'ثلاث فاز']] },
   ],
@@ -61,7 +61,7 @@ const FIELDS: Record<string, F[]> = {
     { k: 'maxParallel', label: 'أقصى توازي للموديل' }, { k: 'maxPvW', label: 'أقصى ألواح لكل جهاز', unit: 'W' },
   ],
   ats: [
-    { k: 'levels', label: 'البورد', opts: [[1, 'مرحلة وحدة (رئيسي بس)'], [2, 'مرحلتين (رئيسي + فرعيات)']] },
+    { k: 'levels', label: 'البورد', opts: [[1, 'مرحلة واحدة (رئيسي فقط)'], [2, 'مرحلتين (رئيسي + فرعيات)']] },
     { k: 'phases', label: 'الفاز', opts: [[1, 'فاز واحد'], [3, 'ثلاث فاز']] },
     { k: 'subBoards', label: 'عدد البوردات الفرعية' }, { k: 'feederLen', label: 'طول تغذية الفرعي', unit: 'm' },
     { k: 'spare', label: 'احتياط الفراغات', unit: '0–1', step: 0.05 }, { k: 'delaySec', label: 'تأخير التحويل (ATS)', unit: 'ثانية' },
@@ -108,7 +108,7 @@ function ElecList({ opts }: { opts: Options }) {
       {tabs.length > 1 && <div style={{ marginBottom: 12 }}><Tabs value={tab} onChange={setTab} items={tabs} /></div>}
       <ErrorBox error={d.error} />
       {d.loading && !d.data ? <Loading /> : (d.data?.length ?? 0) === 0 ? (
-        <Empty icon="⚡" title="ماكو تصاميم" reason={worker && tab === 'mine' ? 'ابدي أول تصميم من «➕ تصميم جديد» — يجيك بافتراضيات تعدّلها' : 'ماكو شي هنا هسه'} />
+        <Empty icon="⚡" title="لا توجد تصاميم" reason={worker && tab === 'mine' ? 'ابدأ أول تصميم من «➕ تصميم جديد» — يأتيك بقيم افتراضية تعدّلها' : 'لا شيء هنا الآن'} />
       ) : (
         <div className="table-wrap card" style={{ padding: 0 }}><table className="table">
           <thead><tr><th>الرقم</th><th>التصميم</th><th>المشروع</th><th>المصمم</th><th>الحالة</th><th>آخر تعديل</th></tr></thead>
@@ -214,7 +214,7 @@ function Design({ id, onClose }: { id: string; onClose: () => void }) {
     const dangers = res.sections.reduce((a, q) => a + q.checks.filter((c) => c.level === 'danger').length, 0)
     let note = ''
     if (decision === 'return' || dangers > 0) {
-      const v = await askText(decision === 'return' ? 'إرجاع للتعديل — شنو لازم يتعدل؟' : 'اعتماد ويا ' + dangers + ' فحص خطر — ليش تعتمده؟', '', { multiline: true })
+      const v = await askText(decision === 'return' ? 'إرجاع للتعديل — ما الذي يجب تعديله؟' : 'اعتماد مع ' + dangers + ' فحص خطر — لماذا تعتمده؟', '', { multiline: true })
       if (!v) return
       note = v
     }
@@ -241,7 +241,7 @@ function Design({ id, onClose }: { id: string; onClose: () => void }) {
         {(ed || x.canReview) && !x.archivedAt && <button className="btn ghost" onClick={archive}>🗄️</button>}
       </PageHead>
       {x.reviewNote && <div className={'ed-chk ' + (x.status === 'returned' ? 'danger' : 'ok')}>📝 ملاحظة {x.reviewerName ?? 'المراجع'}: {x.reviewNote}</div>}
-      {!ed && x.status !== 'approved' && <p className="hint">{x.mine ? 'التصميم ' + ST_AR[x.status] + ' — مقفول لحد قرار رئيس التصميم.' : 'عرض بس — التعديل للمصمم.'}</p>}
+      {!ed && x.status !== 'approved' && <p className="hint">{x.mine ? 'التصميم ' + ST_AR[x.status] + ' — مقفل حتى قرار رئيس التصميم.' : 'عرض فقط — التعديل للمصمم.'}</p>}
       <div className="ed-sum">
         {res.summary.map((v) => <div key={v.key}><span>{v.label}</span>{v.unit && <b>{n(v.final)} <small style={{ fontSize: '.75rem' }}>{v.unit}</small></b>}</div>)}
       </div>
@@ -322,7 +322,7 @@ function LoadsTable({ items, ed, onChange }: { items: Appliance[]; ed: boolean; 
               <td>{ed && <button className="btn ghost sm" aria-label="شيل" onClick={() => onChange(items.filter((_, j) => j !== i))}>✕</button>}</td>
             </tr>
           ))}
-          {items.length === 0 && <tr><td colSpan={7} className="hint">ماكو أجهزة — ضيف من تحت أو اكتب الحمل بإيدك بالنتيجة</td></tr>}
+          {items.length === 0 && <tr><td colSpan={7} className="hint">لا توجد أجهزة — أضف من الأسفل أو اكتب الحمل يدوياً في النتيجة</td></tr>}
         </tbody>
       </table></div>
       {ed && (
@@ -399,7 +399,7 @@ function SectionResult({ s, ov, ed, onManual }: { s: Section; ov: Record<string,
       </div>
       <div className="card">
         <h3 style={{ marginTop: 0 }}>🔎 الفحوصات</h3>
-        {s.checks.length === 0 ? <p className="hint">ماكو ملاحظات</p> : s.checks.map((c, i) => <div key={i} className={'ed-chk ' + c.level}>{LV[c.level]} {c.text}</div>)}
+        {s.checks.length === 0 ? <p className="hint">لا توجد ملاحظات</p> : s.checks.map((c, i) => <div key={i} className={'ed-chk ' + c.level}>{LV[c.level]} {c.text}</div>)}
       </div>
       {s.items.length > 0 && (
         <div className="card">
@@ -418,11 +418,11 @@ function CopilotPanel({ list, all, ed, onDecide, onRun, busy }: { list: Sug[]; a
     <div className="ed-ai">
       <div className="spread"><h3>🤖 المساعد (Co-pilot)</h3>{ed && <button className="btn sm" disabled={busy} onClick={onRun}>شغّل الفحص</button>}</div>
       <p className="hint" style={{ margin: 0 }}>يختصر الحسابات ويقترح بدائل تقلل الغلط — <b>يقترح وما يقرر</b>: «طبّق» يكتب رقمه يدوي بإيدك، والاعتماد لرئيس التصميم.{all > 0 ? ' · ' + all + ' اقتراح ينتظرك' : ''}</p>
-      {list.length === 0 && <p className="hint">ماكو اقتراحات على هالفقرة — اضغط «شغّل الفحص» بعد ما تخلص المدخلات.</p>}
+      {list.length === 0 && <p className="hint">لا توجد اقتراحات على هذه الفقرة — اضغط «شغّل الفحص» بعد إكمال المدخلات.</p>}
       {list.map((g) => (
         <div key={g.id} className={'ed-sug ' + g.level}>
           <div><b>{LV[g.level]} {g.text}</b></div>
-          <div className="why">ليش: {g.why}{g.apply ? ' · يكتب: ' + Object.entries(g.apply).map(([k, v]) => k + ' = ' + v).join('، ') : ''}</div>
+          <div className="why">السبب: {g.why}{g.apply ? ' · يكتب: ' + Object.entries(g.apply).map(([k, v]) => k + ' = ' + v).join('، ') : ''}</div>
           {g.decision === 'pending' ? (ed && <div className="row" style={{ gap: 6 }}>
             {g.apply && <button className="btn sm success" onClick={() => onDecide(g, 'accepted')}>✓ طبّق</button>}
             <button className="btn sm" onClick={() => onDecide(g, 'ignored')}>تجاهل</button>

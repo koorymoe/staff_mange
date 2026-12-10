@@ -44,7 +44,7 @@ export function SubcontractsSheet({ x, reload }: { x: Detail; reload: () => void
         </div>
         <button className="btn primary" onClick={() => setOpen('new')}>＋ عقد باطن</button>
       </div>
-      {x.subcontracts.length === 0 ? <Empty icon="📑" title="ماكو عقود باطن" reason="أي مقاول ثانوي (حداد، صباغ، كهربائي…) يشتغل على جزء من المشروع: سوّله عقد هنا، ومستخلصاته تمشي عليه وتنزل ككلفة لمن تنصرف." /> : (
+      {x.subcontracts.length === 0 ? <Empty icon="📑" title="لا توجد عقود باطن" reason="أي مقاول ثانوي (حداد، صباغ، كهربائي…) يعمل على جزء من المشروع: أنشئ له عقداً هنا، فتسير مستخلصاته عليه وتُسجَّل كلفةً حين تُصرف." /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
             <thead><tr><th>العقد</th><th>المقاول</th><th>القيمة</th><th>المصدّق</th><th>المصروف</th><th>المحتجز</th><th>الحالة</th><th /></tr></thead>
@@ -103,7 +103,7 @@ function SubModal({ x, sub, onClose, onSaved }: { x: Detail; sub?: Subcontract; 
         <Field label="العنوان" wide><input className="input" value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="مثلاً: تنفيذ الهيكل الحديدي للألواح" /></Field>
         <Field label="نطاق الشغل" wide><textarea className="input" value={f.scope} onChange={(e) => set('scope', e.target.value)} /></Field>
         <Field label="القيمة (د.ع)"><input className="input num" inputMode="numeric" value={f.value} onChange={(e) => set('value', e.target.value)} /></Field>
-        <Field label="المحتجز %" hint="ينحجز من كل مستخلص لحد ما يخلص"><input className="input num" inputMode="decimal" disabled={locked} value={f.retentionPct} onChange={(e) => set('retentionPct', e.target.value)} /></Field>
+        <Field label="المحتجز %" hint="يُحتجز من كل مستخلص حتى انتهاء العمل"><input className="input num" inputMode="decimal" disabled={locked} value={f.retentionPct} onChange={(e) => set('retentionPct', e.target.value)} /></Field>
         <Field label="المقدمة (د.ع)" hint="تنسترد من المستخلصات بنسبتها"><input className="input num" inputMode="numeric" disabled={locked} value={f.advanceAmount} onChange={(e) => set('advanceAmount', e.target.value)} /></Field>
         <Field label="البداية"><input className="input" type="date" value={f.startDate} onChange={(e) => set('startDate', e.target.value)} /></Field>
         <Field label="النهاية"><input className="input" type="date" value={f.endDate} onChange={(e) => set('endDate', e.target.value)} /></Field>
@@ -171,8 +171,8 @@ export function CertificatesSheet({ x, reload }: { x: Detail; reload: () => void
           )}
         </div>
       </div>
-      <p className="hint">المنجز التراكمي − السابق = منجز الفترة، ومنه ينحجز المحتجز وينسترد جزء المقدمة وتنطرح الخصومات. مستخلص الزبون لمن ينعتمد يصير «دفعة زبون مفوترة»، ومستخلص الباطن لمن ينصرف يصير «كلفة فعلية». اللي يعدّ المستخلص ما يعتمده بنفسه.</p>
-      {rows.length === 0 ? <Empty icon="🧮" title="ماكو مستخلصات" reason="أول مستخلص للزبون ياخذ المنجز من جدول الكميات تلقائياً (ويتعدل)." /> : (
+      <p className="hint">المنجز التراكمي − السابق = منجز الفترة، ومنه يُحتجز المحتجز ويُسترد جزء المقدمة وتُطرح الخصومات. ومستخلص الزبون حين يُعتمد يصبح «دفعة زبون مفوترة»، ومستخلص الباطن حين يُصرف يصبح «كلفة فعلية». ومن يُعدّ المستخلص لا يعتمده بنفسه.</p>
+      {rows.length === 0 ? <Empty icon="🧮" title="لا توجد مستخلصات" reason="أول مستخلص للزبون يأخذ المنجز من جدول الكميات تلقائياً (ويمكن تعديله)." /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
             <thead><tr><th>المستخلص</th><th>الفترة</th><th>التراكمي</th><th>هالفترة</th><th>المحتجز</th><th>المقدمة</th><th>خصومات</th><th>الصافي</th><th>الحالة</th><th /></tr></thead>
@@ -224,7 +224,7 @@ function CertModal({ x, sub, onClose, onSaved }: { x: Detail; sub: Subcontract |
     <Modal title={(sub ? 'مستخلص ' + sub.code + ' · ' + sub.partyName : 'مستخلص للزبون') + (pv ? ' — رقم ' + pv.seq : '')} onClose={onClose}
       footer={<><button className="btn primary" disabled={s.busy || !c || c.thisGross <= 0} onClick={() => s.run(() => post(base, body), 'انعدّ المستخلص — ينتظر اعتماد')}>حفظ كمسودة</button><button className="btn" onClick={onClose}>إلغاء</button></>}>
       <ErrorBox error={s.err ?? pvErr} />
-      {pv?.openDraft && <div className="pm-alert warn">⚠ اكو مستخلص مسودة لنفس العقد — اعتمده أو ألغيه أول.</div>}
+      {pv?.openDraft && <div className="pm-alert warn">⚠ يوجد مستخلص مسودة للعقد نفسه — اعتمده أو ألغه أولاً.</div>}
       {!pv && <Loading />}
       {pv && (
         <>
@@ -236,13 +236,13 @@ function CertModal({ x, sub, onClose, onSaved }: { x: Detail; sub: Subcontract |
           </div>
           <div className="form">
             <Field label="نهاية الفترة"><input className="input" type="date" value={f.periodEnd} onChange={(e) => set('periodEnd', e.target.value)} /></Field>
-            <Field label="المنجز التراكمي لحد هالفترة (د.ع)" hint={pv.suggested > 0 ? <>المقترح {money(pv.suggested)} — {pv.suggestedFrom} <button className="btn sm ghost" onClick={() => set('gross', String(pv.suggested))}>استعمله</button></> : sub ? 'اكتب قيمة الشغل المنجز من عقده لحد هسه' : 'ماكو منجز بجدول الكميات — اكتبه يدوي'}>
+            <Field label="المنجز التراكمي حتى هذه الفترة (د.ع)" hint={pv.suggested > 0 ? <>المقترح {money(pv.suggested)} — {pv.suggestedFrom} <button className="btn sm ghost" onClick={() => set('gross', String(pv.suggested))}>استعمله</button></> : sub ? 'اكتب قيمة العمل المنجز من عقده حتى الآن' : 'لا يوجد منجز في جدول الكميات — اكتبه يدوياً'}>
               <input className="input num" inputMode="numeric" value={f.gross} onChange={(e) => set('gross', e.target.value)} autoFocus />
             </Field>
             {sub && (
               <Field label="أو نسبة الإنجاز من العقد %"><input className="input num" inputMode="decimal" placeholder="مثلاً 40" onChange={(e) => { const p = n(e.target.value); if (p > 0) set('gross', String(Math.round((sub.value * p) / 100))) }} /></Field>
             )}
-            <Field label="خصومات (د.ع)" hint="مواد أو شغل مجهز من عدنا — ماكو غرامات"><input className="input num" inputMode="numeric" value={f.deductions} onChange={(e) => set('deductions', e.target.value)} /></Field>
+            <Field label="خصومات (د.ع)" hint="مواد أو عمل مجهَّز من عندنا — لا غرامات"><input className="input num" inputMode="numeric" value={f.deductions} onChange={(e) => set('deductions', e.target.value)} /></Field>
             <Field label="ملاحظة" wide hint={n(f.deductions) > 0 ? 'سبب الخصم إجباري' : undefined}><input className="input" value={f.note} onChange={(e) => set('note', e.target.value)} /></Field>
           </div>
           {c && (
@@ -276,7 +276,7 @@ export function BondsSheet({ x, reload }: { x: Detail; reload: () => void }) {
         <span>ضمانات معطاة فعّالة <b className="num">{money(activeGiven)}</b></span>
         <button className="btn primary" onClick={() => setOpen('new')}>＋ خطاب ضمان</button>
       </div>
-      {x.bonds.length === 0 ? <Empty icon="🛡" title="ماكو ضمانات" reason="سجّل خطابات الضمان (حسن تنفيذ، دفعة مقدمة…) حتى ينبّهك النظام قبل انتهائها بـ30 يوم." /> : (
+      {x.bonds.length === 0 ? <Empty icon="🛡" title="لا توجد ضمانات" reason="سجّل خطابات الضمان (حسن تنفيذ، دفعة مقدمة…) لينبّهك النظام قبل انتهائها بـ30 يوماً." /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
             <thead><tr><th>الضمان</th><th>الجهة</th><th>المبلغ</th><th>الانتهاء</th><th>الحالة</th><th /></tr></thead>
@@ -352,7 +352,7 @@ export function PartiesPage() {
         <input className="input" style={{ width: 220 }} placeholder="بحث بالاسم أو الهاتف" value={q} onChange={(e) => setQ(e.target.value)} />
         <button className="btn primary" onClick={() => setOpen('new')}>＋ مقاول / مورد</button>
       </PageHead>
-      {rows.length === 0 ? <Empty icon="🤝" title="الدليل فارغ" reason="ضيف المقاولين اللي تشتغل وياهم، وبعدها سوّلهم عقود باطن من داخل المشروع." /> : (
+      {rows.length === 0 ? <Empty icon="🤝" title="الدليل فارغ" reason="أضف المقاولين الذين تعمل معهم، ثم أنشئ لهم عقود باطن من داخل المشروع." /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
             <thead><tr><th>الاسم</th><th>الاختصاص</th><th>الهاتف</th><th>العقود</th><th>قيمتها</th><th>المصروف لهم</th><th /></tr></thead>

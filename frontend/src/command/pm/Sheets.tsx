@@ -82,7 +82,7 @@ function BoqModal({ x, item, onClose, onSaved }: { x: Detail; item?: Boq; onClos
         <Field label="الكمية"><input className="input num" value={f.qty} onChange={(e) => set('qty', e.target.value)} /></Field>
         <Field label="كلفة الوحدة علينا"><input className="input num" value={f.unitCost} onChange={(e) => set('unitCost', e.target.value)} /></Field>
         <Field label="سعر البيع للوحدة" hint={margin != null ? 'الهامش ' + (margin * 100).toFixed(1) + '%' : ''}><input className="input num" value={f.unitPrice} onChange={(e) => set('unitPrice', e.target.value)} /></Field>
-        <Field label="المنجز (كمية)" hint="منه ينحسب الإنجاز إذا ماكو مراحل"><input className="input num" value={f.doneQty} onChange={(e) => set('doneQty', e.target.value)} /></Field>
+        <Field label="المنجز (كمية)" hint="منه يُحسب الإنجاز إذا لم تكن هناك مراحل"><input className="input num" value={f.doneQty} onChange={(e) => set('doneQty', e.target.value)} /></Field>
         <Field label="المرحلة"><select className="input" value={f.taskId} onChange={(e) => set('taskId', e.target.value)}><option value="">—</option>{x.tasks.map((k) => <option key={k.id} value={k.id}>{k.code} {k.name}</option>)}</select></Field>
       </div>
       <p className="hint">الإجمالي: كلفة {money(n(f.qty) * n(f.unitCost))} · بيع {money(n(f.qty) * n(f.unitPrice))}</p>
@@ -113,7 +113,7 @@ export function BoqSheet({ x, reload }: { x: Detail; reload: () => void }) {
         </div>
         <button className="btn primary" onClick={() => setOpen('new')}>＋ بند</button>
       </div>
-      {x.boq.length === 0 ? <p className="hint">ماكو بنود — جدول الكميات هو أساس الميزانية (BAC) ومنه ينحسب CPI والربح المتوقع.</p> : (
+      {x.boq.length === 0 ? <p className="hint">لا توجد بنود — جدول الكميات هو أساس الميزانية (BAC) ومنه يُحسب CPI والربح المتوقع.</p> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
             <thead><tr><th>الرقم</th><th>الوصف</th><th>الكمية</th><th>كلفة الوحدة</th><th>بيع الوحدة</th><th>الكلفة الكلية</th><th>المنجز</th><th>المصروف عليه</th><th /></tr></thead>
@@ -163,7 +163,7 @@ export function CostsSheet({ x, reload }: { x: Detail; reload: () => void }) {
           <Field label="التاريخ"><input className="input" type="date" max={today()} value={f.spentOn} onChange={(e) => set('spentOn', e.target.value)} /></Field>
           <Field label="الفئة"><select className="input" value={f.category} onChange={(e) => set('category', e.target.value)}>{Object.entries(COST_CAT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
           <Field label="المبلغ (د.ع)"><input className="input num" inputMode="numeric" value={f.amount} onChange={(e) => set('amount', e.target.value.replace(/[^\d,]/g, ''))} /></Field>
-          <Field label="الوصف" wide><input className="input" value={f.description} onChange={(e) => set('description', e.target.value)} placeholder="شنو انشرى أو انصرف" /></Field>
+          <Field label="الوصف" wide><input className="input" value={f.description} onChange={(e) => set('description', e.target.value)} placeholder="ما الذي اشتُري أو صُرف" /></Field>
           <Field label="المورد / الجهة"><input className="input" value={f.vendor} onChange={(e) => set('vendor', e.target.value)} /></Field>
           <Field label="على بند"><select className="input" value={f.boqItemId} onChange={(e) => set('boqItemId', e.target.value)}><option value="">—</option>{x.boq.map((b) => <option key={b.id} value={b.id}>{b.code} {b.description}</option>)}</select></Field>
         </div>
@@ -220,7 +220,7 @@ export function BillingsSheet({ x, reload }: { x: Detail; reload: () => void }) 
         <table className="table">
           <thead><tr><th>الدفعة</th><th>النوع</th><th>المبلغ</th><th>الاستحقاق</th><th>الحالة</th><th>المستلم</th><th /></tr></thead>
           <tbody>
-            {x.billings.length === 0 && <tr><td colSpan={7} className="hint">ماكو دفعات — ضيف المقدمة والمستخلصات حسب العقد.</td></tr>}
+            {x.billings.length === 0 && <tr><td colSpan={7} className="hint">لا توجد دفعات — أضف المقدمة والمستخلصات حسب العقد.</td></tr>}
             {x.billings.map((b) => {
               const late = !b.voidedAt && b.status !== 'paid' && b.dueDate && b.dueDate < x.today
               return (
@@ -282,14 +282,14 @@ export function ChangesSheet({ x, reload }: { x: Detail; reload: () => void }) {
   return (
     <div className="stack">
       <div className="spread">
-        <p className="hint" style={{ margin: 0 }}>أي زيادة أو نقص بالشغل بعد العقد. ما تنحسب على العقد والمدة إلا بعد الموافقة — والي طلبه ما يوافق عليه بنفسه.</p>
+        <p className="hint" style={{ margin: 0 }}>أي زيادة أو نقص في العمل بعد العقد. ولا تُحسب على العقد والمدة إلا بعد الموافقة — ومن طلبها لا يوافق عليها بنفسه.</p>
         <button className="btn primary" onClick={() => setAdd(true)}>＋ أمر تغييري</button>
       </div>
       <div className="card table-wrap" style={{ padding: 0 }}>
         <table className="table">
-          <thead><tr><th>#</th><th>التغيير</th><th>المبلغ</th><th>الأيام</th><th>الحالة</th><th>منو</th><th /></tr></thead>
+          <thead><tr><th>#</th><th>التغيير</th><th>المبلغ</th><th>الأيام</th><th>الحالة</th><th>من</th><th /></tr></thead>
           <tbody>
-            {x.changes.length === 0 && <tr><td colSpan={7} className="hint">ماكو أوامر تغييرية.</td></tr>}
+            {x.changes.length === 0 && <tr><td colSpan={7} className="hint">لا توجد أوامر تغييرية.</td></tr>}
             {x.changes.map((c) => (
               <tr key={c.id}>
                 <td className="num">{c.code}</td><td><b>{c.title}</b><div className="hint">{c.reason}</div>{c.decisionNote && <div className="hint">القرار: {c.decisionNote}</div>}</td>
@@ -325,7 +325,7 @@ export function RisksSheet({ x, opts, reload }: { x: Detail; opts: Options; relo
   const openRisks = x.risks.filter((r) => r.status === 'open')
   const cell = (p: number, i: number) => openRisks.filter((r) => r.probability === p && r.impact === i).length
   const close = async (r: Risk) => {
-    const v = await askText('شلون انحل «' + r.title + '»؟', '', { multiline: true })
+    const v = await askText('كيف حُلّ «' + r.title + '»؟', '', { multiline: true })
     if (!v) return
     try { await post('/pm/risks/' + r.id + '/close', { note: v }); reload() } catch (e) { toast(errMsg(e), true) }
   }
@@ -344,7 +344,7 @@ export function RisksSheet({ x, opts, reload }: { x: Detail; opts: Options; relo
       </div>
       <div className="stack">
         <div className="spread"><h3 style={{ margin: 0 }}>المخاطر والمشاكل</h3><button className="btn primary" onClick={() => setOpen('new')}>＋ خطر / مشكلة</button></div>
-        {x.risks.length === 0 && <p className="hint">ماكو مخاطر مسجلة. سجّل أي شي ممكن يأخّر أو يكلّف: شحنة، تصريح، طقس، دفعة…</p>}
+        {x.risks.length === 0 && <p className="hint">لا توجد مخاطر مسجلة. سجّل أي شيء قد يؤخّر أو يكلّف: شحنة، تصريح، طقس، دفعة…</p>}
         {x.risks.map((r) => (
           <div key={r.id} className="card" style={{ opacity: r.status === 'closed' ? 0.5 : 1, borderColor: r.status === 'open' && r.probability * r.impact >= 15 ? '#fb7185' : undefined }}>
             <div className="spread">
@@ -409,7 +409,7 @@ export function LogsSheet({ x, reload }: { x: Detail; reload: () => void }) {
           <Field label="اليوم"><input className="input" type="date" max={today()} value={f.logDate} onChange={(e) => pick(e.target.value)} /></Field>
           <Field label="عدد العمال"><input className="input num" value={f.workers} onChange={(e) => set('workers', e.target.value.replace(/\D/g, ''))} /></Field>
           <Field label="الجو"><input className="input" value={f.weather} onChange={(e) => set('weather', e.target.value)} placeholder="مشمس، غبار، مطر…" /></Field>
-          <Field label="شنو انسوى" wide><textarea className="input" value={f.summary} onChange={(e) => set('summary', e.target.value)} /></Field>
+          <Field label="ما الذي أُنجز" wide><textarea className="input" value={f.summary} onChange={(e) => set('summary', e.target.value)} /></Field>
           <Field label="المشاكل والعوائق" wide><textarea className="input" value={f.problems} onChange={(e) => set('problems', e.target.value)} /></Field>
         </div>
         <button className="btn primary" style={{ marginTop: 10 }} disabled={s.busy}
@@ -417,7 +417,7 @@ export function LogsSheet({ x, reload }: { x: Detail; reload: () => void }) {
         <p className="hint">يومية وحدة لكل يوم — إذا رجعت لنفس اليوم تتعدّل.</p>
       </div>
       <div className="stack">
-        {x.logs.length === 0 && <p className="hint">ماكو يوميات بعد.</p>}
+        {x.logs.length === 0 && <p className="hint">لا توجد يوميات بعد.</p>}
         {x.logs.map((l) => (
           <button key={l.id} className="pm-card" onClick={() => pick(l.logDate)}>
             <div className="top"><h4>{fmtDate(l.logDate)}</h4><span className="hint">{l.workers} عامل{l.weather ? ' · ' + l.weather : ''}</span></div>

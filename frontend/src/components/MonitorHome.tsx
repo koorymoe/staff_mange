@@ -34,7 +34,7 @@ function Clock() {
 // (دازاي 11-15) صارت بطاقة مشتركة (ui/StatCard) — هنا بس نحوّل الأسماء.
 function StatCard({ label, value, to, tone, icon, onClick }: { label: string; value: ReactNode; to: string | null; tone: 'blue' | 'green' | 'amber' | 'red'; icon: string; onClick?: () => void }) {
   return <SharedStat label={label} value={value} to={to ?? undefined} tone={tone} icon={icon} onClick={onClick} big
-    cta={(to || onClick) ? (onClick ? '← منين جات النسبة؟' : '← عرض التفاصيل') : undefined} />
+    cta={(to || onClick) ? (onClick ? '← من أين جاءت النسبة؟' : '← عرض التفاصيل') : undefined} />
 }
 
 function Chart({ points }: { points: { day: string; count: number }[] }) {
