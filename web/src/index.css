@@ -1076,3 +1076,8 @@ td.strike b { text-decoration: line-through; opacity: .6; }
 .ps-card { display: grid; gap: .3rem; padding: 1rem; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); border-top: 5px solid #64748b; }
 .ps-card.ok { border-top-color: #16a34a; } .ps-card.warn { border-top-color: #f59e0b; } .ps-card.blue { border-top-color: #2563eb; }
 .ps-card span { font-size: 13px; color: var(--text-2); } .ps-card b { font-size: 22px; } .ps-card small { font-size: 11px; color: var(--text-2); }
+/* التوجيهات (12-10) */
+.od-list { display: grid; gap: .75rem; }
+.od-card { display: grid; gap: .4rem; border-inline-start: 4px solid #2563eb; }
+.od-card.muted { border-inline-start-color: var(--border); opacity: .8; }
+.od-card h3 { margin: 0; font-size: 16px; } .od-body { margin: 0; white-space: pre-wrap; line-height: 1.7; }

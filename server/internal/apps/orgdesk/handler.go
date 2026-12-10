@@ -77,4 +77,39 @@ func Mount(rt *core.Router, s *Service) {
 			reply(w, s.SetAuthority(r.Context(), actor(r), r.PathValue("id"), in.Rows), ok)
 		}
 	})
+
+	// ── التوجيهات ──
+	rt.Handle("GET /api/v1/orgdesk/directives", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		sc := core.ScopeOf(r)
+		l, err := s.Managed(r.Context(), actor(r), sc)
+		reply(w, err, map[string]any{"list": l, "company": sc.All})
+	})
+	rt.Handle("POST /api/v1/orgdesk/directives", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		sc := core.ScopeOf(r)
+		var in DirectiveIn
+		if decode(w, r, &in) {
+			id, err := s.Issue(r.Context(), actor(r), sc, in)
+			if err != nil {
+				httpx.Fail(w, err)
+				return
+			}
+			httpx.JSON(w, 201, map[string]string{"id": id})
+		}
+	})
+	rt.Handle("POST /api/v1/orgdesk/directives/{id}/archive", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		sc := core.ScopeOf(r)
+		var in struct {
+			Reason string `json:"reason"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.Archive(r.Context(), actor(r), sc, r.PathValue("id"), in.Reason), ok)
+		}
+	})
+	rt.Handle("GET /api/v1/me/directives", ActMyDirectives, func(w http.ResponseWriter, r *http.Request) {
+		l, err := s.Mine(r.Context(), actor(r).ID)
+		reply(w, err, map[string]any{"list": l})
+	})
+	rt.Handle("POST /api/v1/me/directives/{id}/ack", ActMyDirectives, func(w http.ResponseWriter, r *http.Request) {
+		reply(w, s.Ack(r.Context(), actor(r), r.PathValue("id")), ok)
+	})
 }

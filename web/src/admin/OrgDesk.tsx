@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api, errMsg, post, put } from '../lib/api'
 import { thisMonth } from '../lib/time'
 import { Empty, PageHead } from '../ui/kit'
+import { DirectiveManager, MyDirectives } from './OrgDirectives'
 import './OrgDesk.css'
 
 // ═══ «🏛️ مكتب الإدارة» — نقل OrgDeskPage القديم بنفس شكله (دازاي 12-09) ═══
@@ -168,8 +169,9 @@ function DeskContent({ id, month, tab, setTab }: { id: string; month: string; ta
         ))}
       </nav>
 
-      {tab === 'mine' && <Later what="«مكاني» بالقديم: بطاقة منصبك بالهيكل، والتوجيهات الي وصلتك. منصبك بالهيكل تلگاه هسه ب«مناصبي» بالبروفايل." />}
-      {tab === 'directives' && <Later what="التوجيهات بالقديم: المدير يصدر توجيه للشركة أو الإدارة أو الوحدة، والموظف يأكد الاستلام. بعده مو منقول." />}
+      {tab === 'mine' && <MyDirectives />}
+      {tab === 'directives' && (data.canManage ? <DirectiveManager unit={data.unit} children={data.children} clauses={data.clauses} /> : (
+        <section className="org-panel"><Empty bare icon="📌" title="التوجيهات يصدرها مدير الإدارة" reason="التوجيهات الموجهة إلك تلگاها بتبويب «مكاني» وتقرّ بيها هناك." /></section>))}
       {tab === 'outputs' && <Later what="المخرجات بالقديم: أرقام شغل الإدارة والوحدة بالشهر. بعده مو منقول." />}
 
       {tab === 'issues' && (

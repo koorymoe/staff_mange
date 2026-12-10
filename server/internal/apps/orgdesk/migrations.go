@@ -58,4 +58,33 @@ CREATE TRIGGER org_issues_no_delete BEFORE DELETE ON org_issues FOR EACH ROW EXE
 CREATE TRIGGER org_issue_comments_no_delete BEFORE DELETE ON org_issue_comments FOR EACH ROW EXECUTE FUNCTION orgdesk_no_delete();
 CREATE TRIGGER org_authority_no_delete BEFORE DELETE ON org_authority FOR EACH ROW EXECUTE FUNCTION orgdesk_no_delete();
 `})
+	db.Register(db.Migration{Version: 103, App: "orgdesk", Name: "directives", SQL: `
+-- التوجيهات (نقل من القديم OrgDirective/OrgDirectiveAck — 12-10): مدير يصدر توجيه لإدارته أو وحدة تحتها
+-- (أو المالك/الشركة كلها)، وكل واحد بالنطاق يقرّ إنه قراه. ماكو حذف: التوجيه يتأرشف بسبب.
+CREATE TABLE org_directives (
+	id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+	unit_id        uuid REFERENCES org_units(id), -- NULL = الشركة كلها
+	title          text NOT NULL CHECK (length(btrim(title)) BETWEEN 3 AND 200),
+	body           text NOT NULL CHECK (length(btrim(body)) BETWEEN 5 AND 4000),
+	clause_id      uuid REFERENCES regulation_clauses(id),
+	issued_by      uuid NOT NULL REFERENCES accounts(id),
+	issued_at      timestamptz NOT NULL DEFAULT now(),
+	active         boolean NOT NULL DEFAULT true,
+	deactivated_at timestamptz,
+	deactivated_by uuid REFERENCES accounts(id),
+	reason         text,
+	CHECK (active OR (deactivated_at IS NOT NULL AND deactivated_by IS NOT NULL AND length(btrim(reason)) >= 3))
+);
+CREATE INDEX org_directives_unit ON org_directives (unit_id) WHERE active;
+CREATE TABLE org_directive_acks (
+	directive_id uuid NOT NULL REFERENCES org_directives(id),
+	account_id   uuid NOT NULL REFERENCES accounts(id),
+	at           timestamptz NOT NULL DEFAULT now(),
+	PRIMARY KEY (directive_id, account_id)
+);
+CREATE FUNCTION org_directive_acks_fixed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN RAISE EXCEPTION 'orgdesk: الإقرار ما يتغير ولا ينحذف'; END $$;
+CREATE TRIGGER org_directives_no_delete BEFORE DELETE ON org_directives FOR EACH ROW EXECUTE FUNCTION orgdesk_no_delete();
+CREATE TRIGGER org_directive_acks_fixed BEFORE UPDATE OR DELETE ON org_directive_acks FOR EACH ROW EXECUTE FUNCTION org_directive_acks_fixed();
+`})
 }

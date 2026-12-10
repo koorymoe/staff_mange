@@ -101,4 +101,38 @@ func TestOrgDesk(t *testing.T) {
 	if n != 7 {
 		t.Errorf("TestRule_OrgDesk_Audited: %d", n)
 	}
+
+	// ── التوجيهات (12-10) ──
+	e.Expect(techTok, 404, "POST", "/api/v1/orgdesk/directives", map[string]any{"unitId": field, "title": "الطلعة ٨", "body": "الكل يطلع الساعة ٨"}, "TestRule_Directive_ManagerOnly")
+	e.Expect(bossTok, 404, "POST", "/api/v1/orgdesk/directives", map[string]any{"title": "للكل", "body": "توجيه للشركة كلها"}, "TestRule_Directive_CompanyNeedsGlobal")
+	e.Expect(bossTok, 404, "POST", "/api/v1/orgdesk/directives", map[string]any{"unitId": u["other"], "title": "مو إلك", "body": "إدارة ثانية"}, "TestRule_Directive_OtherDivision404")
+	e.Expect(bossTok, 400, "POST", "/api/v1/orgdesk/directives", map[string]any{"unitId": field, "title": "قص", "body": "قصير"}, "TestRule_Directive_Length")
+	dID := e.Must(bossTok, 201, "POST", "/api/v1/orgdesk/directives", map[string]any{"unitId": u["ops"], "title": "الطلعة الساعة ٨", "body": "كل فرق العمليات تطلع الساعة ٨ بالضبط", "clauseId": clause})["id"].(string)
+	cID := e.Must(O, 201, "POST", "/api/v1/orgdesk/directives", map[string]any{"title": "الهوية", "body": "الكل يلبس باج الشركة"})["id"].(string)
+	mine := e.Must(techTok, 200, "GET", "/api/v1/me/directives", nil)["list"].([]any)
+	if len(mine) != 2 {
+		t.Fatalf("TestRule_Directive_ReachesSubtree (الفني بوحدة تحت العمليات يشوف توجيه الإدارة والشركة): %v", mine)
+	}
+	if l := e.Must(otherTok, 200, "GET", "/api/v1/me/directives", nil)["list"].([]any); len(l) != 1 {
+		t.Errorf("TestRule_Directive_NotOtherDivision: %v", l)
+	}
+	e.Expect(otherTok, 404, "POST", "/api/v1/me/directives/"+dID+"/ack", nil, "TestRule_Directive_AckOnlyAudience")
+	e.Must(techTok, 200, "POST", "/api/v1/me/directives/"+dID+"/ack", nil)
+	e.Must(techTok, 200, "POST", "/api/v1/me/directives/"+dID+"/ack", nil)
+	man1 := e.Must(bossTok, 200, "GET", "/api/v1/orgdesk/directives", nil)
+	if l := man1["list"].([]any); len(l) != 1 || l[0].(map[string]any)["acks"].(float64) != 1 || l[0].(map[string]any)["audience"].(float64) != 2 || man1["company"] != false {
+		t.Errorf("TestRule_Directive_Managed (إدارته بس، ويا الإقرار والمعنيين): %v", man1)
+	}
+	e.Expect(bossTok, 404, "POST", "/api/v1/orgdesk/directives/"+cID+"/archive", map[string]any{"reason": "خلص وقته"}, "TestRule_Directive_ArchiveScope")
+	e.Expect(bossTok, 400, "POST", "/api/v1/orgdesk/directives/"+dID+"/archive", map[string]any{"reason": ""}, "TestRule_Directive_ArchiveReason")
+	e.Must(bossTok, 200, "POST", "/api/v1/orgdesk/directives/"+dID+"/archive", map[string]any{"reason": "صار بالتعليمات"})
+	if l := e.Must(techTok, 200, "GET", "/api/v1/me/directives", nil)["list"].([]any); len(l) != 1 {
+		t.Errorf("TestRule_Directive_ArchivedHidden: %v", l)
+	}
+	if _, err := e.DB.Exec(`DELETE FROM org_directive_acks`); err == nil {
+		t.Error("TestRule_Directive_AckFixed")
+	}
+	if _, err := e.DB.Exec(`DELETE FROM org_directives`); err == nil {
+		t.Error("TestRule_Directive_NoDelete")
+	}
 }
