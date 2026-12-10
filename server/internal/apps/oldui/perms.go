@@ -29,6 +29,7 @@ var oldPerms = map[string][]string{
 	"invoice_manual":          {"costcalc.use"},
 	"invoice_internal":        {"costcalc.use"},
 	"execution_cost":          {"costcalc.use"},
+	"owner:secretary":         {"agents.kamal_chat"}, // «ايريس» (كمال) للمالك والمدير — قرار دازاي 12-10
 	"departments_manage":      {"org.manage_structure"},
 	"leave_approve_morning":   {"leaves.manage"},
 	"leave_approve_evening":   {"leaves.manage"},

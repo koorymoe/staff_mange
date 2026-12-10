@@ -94,10 +94,10 @@ func (f *Fake) Sent() []Request {
 // حتى السقف ما ينكسر بالغلط. الأسعار من صفحة المزوّد وتتحدث هنا بس.
 func Price(model string) (in, out float64) {
 	switch model {
-	case "haiku":
-		return 1, 5
-	case "sonnet":
-		return 3, 15
+	case "haiku": // claude-haiku-5-5 (حتى 100 ألف توكن دخول)
+		return 0.10, 0.50
+	case "sonnet": // claude-sonnet-5-5
+		return 2, 10
 	case "fake":
 		return 1, 5
 	}

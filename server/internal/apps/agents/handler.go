@@ -192,6 +192,56 @@ func Mount(rt *core.Router, s *Service) {
 		v, err := s.Spend(r.Context(), days)
 		reply(w, err, 200, list(v))
 	})
+
+	// ═══ كمال (السكرتير) — صاحب agents.kamal_chat، وكل واحد محادثاته هو ═══
+	rt.Handle("GET /api/v1/kamal/today", ActKamal, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.KamalSnapshot(r.Context(), actor(r))
+		reply(w, err, 200, v)
+	})
+	rt.Handle("GET /api/v1/kamal/conversations", ActKamal, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.KamalConversations(r.Context(), actor(r))
+		reply(w, err, 200, list(v))
+	})
+	rt.Handle("POST /api/v1/kamal/conversations", ActKamal, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Title string `json:"title"`
+		}
+		if decode(w, r, &in) {
+			v, err := s.KamalNewConversation(r.Context(), actor(r), in.Title)
+			reply(w, err, 201, v)
+		}
+	})
+	rt.Handle("PATCH /api/v1/kamal/conversations/{id}", ActKamal, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Title string `json:"title"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.KamalRename(r.Context(), actor(r), r.PathValue("id"), in.Title), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/kamal/conversations/{id}/close", ActKamal, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Reason string `json:"reason"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.KamalClose(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+	rt.Handle("GET /api/v1/kamal/conversations/{id}/messages", ActKamal, func(w http.ResponseWriter, r *http.Request) {
+		limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+		v, err := s.KamalHistory(r.Context(), actor(r), r.PathValue("id"), limit)
+		reply(w, err, 200, list(v))
+	})
+	rt.Handle("POST /api/v1/kamal/message", ActKamal, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Text           string `json:"text"`
+			ConversationID string `json:"conversationId"`
+		}
+		if decode(w, r, &in) {
+			v, err := s.KamalMessage(r.Context(), actor(r), in.ConversationID, in.Text)
+			reply(w, err, 200, v)
+		}
+	})
 }
 
 func forbiddenArOr(why string) string {

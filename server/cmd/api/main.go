@@ -17,6 +17,7 @@ import (
 
 	"alamani/internal/apps/accounts"
 	"alamani/internal/apps/agents"
+	"alamani/internal/apps/agents/llm"
 	"alamani/internal/apps/announcements"
 	"alamani/internal/apps/attendance"
 	"alamani/internal/apps/audit"
@@ -224,8 +225,11 @@ func mount(rt *core.Router, app *App) {
 	ear.Mount(rt, ear.New(app.Accounts.DB))                                     // قاموس الأذن (نقل من القديم 12-09) // مكتب المدير بالرئيسية: «المتابعة» بالأرقام (نقل من القديم 12-09)
 	payroll.Mount(rt, app.Payroll)
 	evaluation.Mount(rt, app.Eval)
-	legacy.Mount(rt, legacy.New(app.Accounts.DB, app.Files))  // MIGRATION-CSV ٧: الاستيراد من القديم (المالك بس)
-	agents.Mount(rt, agents.New(app.Accounts.DB, app.Engine)) // AI-PORT م١: «🧠 الذكاء» (المالك بس) — بلا مزوّد خارجي بعد (llm.Off)
+	legacy.Mount(rt, legacy.New(app.Accounts.DB, app.Files)) // MIGRATION-CSV ٧: الاستيراد من القديم (المالك بس)
+	// AI-PORT م١+م٢: «🧠 الذكاء» (المالك بس) وكمال. المزوّد من مفتاح بـ.env المالك بس (ماكو مفتاح = llm.Off، ولا طلب يطلع).
+	ag := agents.New(app.Accounts.DB, app.Engine)
+	ag.Provider = llm.FromEnv()
+	agents.Mount(rt, ag)
 }
 
 func main() {

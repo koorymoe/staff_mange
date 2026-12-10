@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **149**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **748**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **161**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **748**  ·  — ما إله مقابل بـv2 (قرارك): **124**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1033** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -31,7 +31,7 @@
 | `leader-invoices` | finance | 7 | 14 | 0 | 0 |
 | `me` | profile | 7 | 12 | 0 | 0 |
 | `org` | org/orgdesk | 7 | 10 | 0 | 0 |
-| `secretary` | السكرتير | 0 | 0 | 17 | 0 |
+| `secretary` | السكرتير | 12 | 0 | 5 | 0 |
 | `matrix` | ماتركس | 0 | 0 | 17 | 0 |
 | `customer-app` | تطبيق الزبائن القديم (v2 إله customer/ منفصل) | 0 | 0 | 17 | 0 |
 | `permissions` | authz | 2 | 12 | 0 | 0 |
@@ -1667,21 +1667,21 @@
 
 - — `POST /secretary/actions/{}/cancel`
 - — `POST /secretary/actions/{}/confirm`
-- — `GET /secretary/agenda`
-- — `GET /secretary/conversations`
-- — `POST /secretary/conversations`
-- — `DELETE /secretary/conversations/{}`
-- — `PATCH /secretary/conversations/{}`
-- — `GET /secretary/history`
-- — `POST /secretary/message`
-- — `GET /secretary/notes`
+- ✅ `GET /secretary/agenda`
+- ✅ `GET /secretary/conversations`
+- ✅ `POST /secretary/conversations`
+- ✅ `DELETE /secretary/conversations/{}`
+- ✅ `PATCH /secretary/conversations/{}`
+- ✅ `GET /secretary/history`
+- ✅ `POST /secretary/message`
+- ✅ `GET /secretary/notes`
 - — `POST /secretary/notes`
 - — `GET /secretary/notes/{}{}`
-- — `GET /secretary/reminders`
+- ✅ `GET /secretary/reminders`
 - — `POST /secretary/reminders/{}/{}`
-- — `GET /secretary/today`
-- — `GET /secretary/voice-mode`
-- — `PUT /secretary/voice-mode`
+- ✅ `GET /secretary/today`
+- ✅ `GET /secretary/voice-mode`
+- ✅ `PUT /secretary/voice-mode`
 
 </details>
 

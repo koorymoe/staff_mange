@@ -14,7 +14,7 @@
 | التطبيق | شنو | المجلد | الجداول | الأفعال | الصفحات |
 |---|---|---|---|---|---|
 | [accounts](#accounts) | الحسابات والدخول | `server/internal/apps/accounts/` | 2 | 10 | 2 |
-| [agents](#agents) | الذكاء الداخلي: الوكلاء حسابات، سلّم التطوير، الذاكرة، طلبات التحديث، السقوف، وبوابة الخصوصية | `server/internal/apps/agents/` | 9 | 3 | 1 |
+| [agents](#agents) | الذكاء الداخلي: الوكلاء حسابات، سلّم التطوير، الذاكرة، طلبات التحديث، السقوف، وبوابة الخصوصية | `server/internal/apps/agents/` | 11 | 4 | 1 |
 | [announcements](#announcements) | الإعلانات: الإدارة تنشر للكل أو لوحدة بانتهاء، والمهم يحتاج «قريت» وتشوف منو قرا | `server/internal/apps/announcements/` | 2 | 2 | 1 |
 | [attendance](#attendance) | الدوام: الجداول، العطل الرسمية، الحضور، وحساب اليوم والشهر | `server/internal/apps/attendance/` | 5 | 6 | 3 |
 | [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 1 | 1 |
@@ -89,10 +89,11 @@
 
 ## agents
 - **المجلد:** `server/internal/apps/agents/` — القواعد بـ`README.md`
-- **الجداول:** `agent_config` · `agent_profiles` · `agent_levels` · `agent_level_history` · `agent_outcomes` · `agent_actions` · `agent_usage` · `agent_memory` · `agent_requests`
+- **الجداول:** `agent_config` · `agent_profiles` · `agent_levels` · `agent_level_history` · `agent_outcomes` · `agent_actions` · `agent_usage` · `agent_memory` · `agent_requests` · `kamal_conversations` · `kamal_messages`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
+| `agents.kamal_chat` | يحچي ويا كمال (السكرتير): يسأله عن اليوم والحجوزات والموافقات — محادثاته هو بس | بالصلاحية (بلا وحدة) | `DELETE /api/v1/old/secretary/conversations/{id}`<br>`GET /api/v1/kamal/conversations`<br>`GET /api/v1/kamal/conversations/{id}/messages`<br>`GET /api/v1/kamal/today`<br>`GET /api/v1/old/secretary/agenda`<br>`GET /api/v1/old/secretary/conversations`<br>`GET /api/v1/old/secretary/history`<br>`GET /api/v1/old/secretary/notes`<br>`GET /api/v1/old/secretary/reminders`<br>`GET /api/v1/old/secretary/today`<br>`GET /api/v1/old/secretary/voice-mode`<br>`PATCH /api/v1/kamal/conversations/{id}`<br>`PATCH /api/v1/old/secretary/conversations/{id}`<br>`POST /api/v1/kamal/conversations`<br>`POST /api/v1/kamal/conversations/{id}/close`<br>`POST /api/v1/kamal/message`<br>`POST /api/v1/old/secretary/conversations`<br>`POST /api/v1/old/secretary/message`<br>`PUT /api/v1/old/secretary/voice-mode` |
 | `agents.manage` | يدير الوكلاء: يجهّز الفريق، السقوف، الإيقاف، الذاكرة، طلبات التحديث، والتراجع عن فعل وكيل | المالك بس | `POST /api/v1/agents/actions/{id}/undo`<br>`POST /api/v1/agents/agent/{id}/stop`<br>`POST /api/v1/agents/memory`<br>`POST /api/v1/agents/memory/{id}/decide`<br>`POST /api/v1/agents/memory/{id}/retire`<br>`POST /api/v1/agents/requests/{id}/decide`<br>`POST /api/v1/agents/requests/{id}/done`<br>`POST /api/v1/agents/stop-all`<br>`POST /api/v1/agents/team`<br>`PUT /api/v1/agents/agent/{id}`<br>`PUT /api/v1/agents/config` |
 | `agents.promote` | يرقّي وكيل أو ينزّله بسلّم التطوير (يقترح ← ينفّذ لحاله) بسبب | المالك بس | `POST /api/v1/agents/agent/{id}/levels/{kind}` |
 | `agents.view` | 🧠 الذكاء: يشوف الوكلاء ودرجاتهم وآخر أفعالهم وصرفهم وطلبات تحديثهم | المالك بس | `GET /api/v1/agents/actions`<br>`GET /api/v1/agents/agent/{id}/levels`<br>`GET /api/v1/agents/memory`<br>`GET /api/v1/agents/overview`<br>`GET /api/v1/agents/requests`<br>`GET /api/v1/agents/spend` |
