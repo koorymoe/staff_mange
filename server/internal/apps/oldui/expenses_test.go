@@ -28,7 +28,7 @@ func TestOldUIExpenses(t *testing.T) {
 	fuel := e.Must(O, 201, "POST", "/api/v1/settings/manage/expense_types", map[string]any{"code": "fuel", "nameAr": "وقود"})["id"].(string)
 	acc, accTok := e.Staff("acct", "محاسب")
 	tech, techTok := e.Staff("tech", "فني")
-	r := e.Must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "acct", "nameAr": "محاسب", "actions": []string{"finance.audit"}})["id"].(string)
+	r := e.Must(O, 201, "POST", "/api/v1/authz/roles", map[string]any{"code": "acct", "nameAr": "محاسب", "actions": []string{"finance.audit", "finance.vouchers"}})["id"].(string)
 	e.Must(O, 201, "POST", "/api/v1/authz/grants", map[string]any{"accountId": acc, "roleId": r, "scope": "global", "startDate": apptest.Day(0), "reason": "اختبار"})
 
 	if l := e.Must(techTok, 200, "GET", "/api/v1/old/expense-types", nil)["list"].([]any); len(l) != 1 {
@@ -50,5 +50,26 @@ func TestOldUIExpenses(t *testing.T) {
 	m := e.Must(techTok, 200, "GET", "/api/v1/old/expenses", nil)["list"].([]any)
 	if len(m) != 1 || m[0].(map[string]any)["v2Status"] != "returned" || m[0].(map[string]any)["reason"] == nil {
 		t.Errorf("TestRule_OldUI_ExpenseReturnedWithReason: %v", m)
+	}
+
+	// سندات الصرف: نفس الرقم التسلسلي، والكاشير/الموظف، والإلغاء بسبب
+	e.Expect(techTok, 404, "GET", "/api/v1/old/vouchers", nil, "TestRule_OldUI_VouchersNeedV2")
+	v := e.Must(accTok, 201, "POST", "/api/v1/old/vouchers", map[string]any{"targetKind": "EXTERNAL", "code": "", "externalName": "معرض بغداد (تجربة)", "purpose": "إيجار جناح",
+		"amount": 250000, "paidAt": "2026-12-01T09:30:00Z", "recipientKind": "EMPLOYEE", "recipientEmployeeId": tech, "note": ""})
+	if v["number"].(float64) < 1 {
+		t.Fatalf("voucher: %v", v)
+	}
+	vm := e.Must(accTok, 200, "GET", "/api/v1/old/vouchers?month=2026-12", nil)
+	if vm["total"].(float64) != 250000 || vm["toStaff"].(float64) != 250000 || vm["items"].([]any)[0].(map[string]any)["recipientKind"] != "EMPLOYEE" {
+		t.Fatalf("TestRule_OldUI_VouchersFromV2: %v", vm)
+	}
+	e.Expect(accTok, 400, "POST", "/api/v1/old/vouchers/"+v["id"].(string)+"/cancel", map[string]any{"reason": ""}, "")
+	e.Must(accTok, 200, "POST", "/api/v1/old/vouchers/"+v["id"].(string)+"/cancel", map[string]any{"reason": "انكتب غلط"})
+	if vm := e.Must(accTok, 200, "GET", "/api/v1/old/vouchers?month=2026-12", nil); vm["total"].(float64) != 0 || vm["items"].([]any)[0].(map[string]any)["cancelledAt"] == nil {
+		t.Errorf("TestRule_OldUI_VoucherCancelKept: %v", vm)
+	}
+	e.Expect(accTok, 400, "POST", "/api/v1/old/credits", map[string]any{"amount": 1000}, "")
+	if l := e.Must(accTok, 200, "GET", "/api/v1/old/credits?status=all", nil)["list"].([]any); len(l) != 0 {
+		t.Errorf("credits: %v", l)
 	}
 }

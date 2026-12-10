@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **122**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **775**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **129**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **768**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1033** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -87,7 +87,7 @@
 | `voice` | الأوامر الصوتية | 0 | 0 | 4 | 0 |
 | `attendance-icon-requests` | attendance | 0 | 4 | 0 | 0 |
 | `discipline` | regulations | 0 | 4 | 0 | 0 |
-| `credits` | finance | 0 | 4 | 0 | 0 |
+| `credits` | finance | 4 | 0 | 0 | 0 |
 | `announcements` | announcements | 1 | 3 | 0 | 0 |
 | `assistant` | المساعد | 0 | 0 | 4 | 0 |
 | `dashboard` | desk | 0 | 4 | 0 | 0 |
@@ -123,7 +123,7 @@
 | `procurement-standards` | purchasing | 2 | 1 | 0 | 0 |
 | `action-plans` | devplans | 0 | 3 | 0 | 0 |
 | `push` | notifications | 0 | 3 | 0 | 0 |
-| `vouchers` | finance | 0 | 3 | 0 | 0 |
+| `vouchers` | finance | 3 | 0 | 0 | 0 |
 | `maintenance-contracts` | contracts | 0 | 3 | 0 | 0 |
 | `daily-reports` | bookings | 0 | 3 | 0 | 0 |
 | `integrity` | evaluation | 0 | 3 | 0 | 0 |
@@ -526,10 +526,10 @@
 
 <details><summary><code>credits</code> (4)</summary>
 
-- 🔧 `GET /credits`
-- 🔧 `POST /credits`
-- 🔧 `GET /credits/{}/payments`
-- 🔧 `POST /credits/{}/payments`
+- ✅ `GET /credits`
+- ✅ `POST /credits`
+- ✅ `GET /credits/{}/payments`
+- ✅ `POST /credits/{}/payments`
 
 </details>
 
@@ -2097,9 +2097,9 @@
 
 <details><summary><code>vouchers</code> (3)</summary>
 
-- 🔧 `GET /vouchers`
-- 🔧 `POST /vouchers`
-- 🔧 `POST /vouchers/{}/cancel`
+- ✅ `GET /vouchers`
+- ✅ `POST /vouchers`
+- ✅ `POST /vouchers/{}/cancel`
 
 </details>
 
