@@ -16,13 +16,13 @@ export default function AttendanceClaims() {
   return (
     <div dir="rtl" className="space-y-2">
       <p className="text-sm font-extrabold text-slate-800">🕓 طلبات تصحيح الانصراف</p>
-      <p className="text-[11px] text-slate-500">موظفين انسجّل انصرافهم تلقائي وگالوا «چنت أشتغل بعدها»، وماتركس ما لگى دليل كافي بالنظام. وافق إذا متأكد، أو ارفض.</p>
-      {rows.length === 0 && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">✅ ماكو طلبات تنتظر.</p>}
+      <p className="text-[11px] text-slate-500">موظفون سُجّل انصرافهم تلقائياً وذكروا «كنت أعمل بعد ذلك»، ولم يجد ماتركس دليلاً كافياً في النظام. وافق إن كنت متأكداً، أو ارفض.</p>
+      {rows.length === 0 && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">✅ لا توجد طلبات منتظرة.</p>}
       {rows.map((c) => (
         <div key={c.id} className="rounded-xl border border-amber-200 bg-amber-50/50 p-3 text-sm">
-          <p><b>{c.name}</b> · انصراف تلقائي {t(c.autoAt)} · يگول اشتغل لحد <b>{t(c.claimedUntil)}</b></p>
+          <p><b>{c.name}</b> · انصراف تلقائي {t(c.autoAt)} · يذكر أنه عمل حتى <b>{t(c.claimedUntil)}</b></p>
           {c.note && <p className="text-slate-700">«{c.note}»</p>}
-          <p className="text-xs text-violet-800">🤖 {c.evidence ? `آخر دليل بالنظام: ${c.evidence} (${t(c.evidenceAt)}) — صحّحت لحده.` : 'ما لگيت أي شغل مسجّل بالنظام بعد الانصراف التلقائي.'}</p>
+          <p className="text-xs text-violet-800">🤖 {c.evidence ? `آخر دليل في النظام: ${c.evidence} (${t(c.evidenceAt)}) — صحّحتُ الوقت حتى ذلك.` : 'لم أجد أي عمل مسجّل في النظام بعد الانصراف التلقائي.'}</p>
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => void decide(c.id, true)} className="rounded-lg bg-emerald-700 px-3 py-1 text-xs font-bold text-white">✔ وافق</button>
             <button type="button" onClick={() => void decide(c.id, false)} className={BTN_DANGER_SOFT}>✕ ارفض</button>

@@ -72,13 +72,13 @@ export default function MyFundBalance({ forEmployee, onDone }: { forEmployee?: E
     // المحاسب لازم يتصل يسأل، وبعد أسبوع الموظف ما يتذكر.
     // ⚠️ الطول بالحروف مو بالبايتات — العربي حرفه بايتين وأكثر.
     if (s > 0 && [...notes.trim()].length < 5) {
-      notify('اكتب على شنو انصرفت الفلوس — بيان مختصر يكفي')
+      notify('اكتب فيمَ صُرف المال — يكفي بيان مختصر')
       return
     }
     // ⚠️ ما نجمع أكثر من رصيد **هذا الدوار** — الخادم يرفضها هم،
     // بس نمنعها هنا حتى ما يضيع وقت الموظف بتعبئة نموذج كامل.
     if (s + r > target.outstanding + 0.001) {
-      notify(`المبلغ أكبر من الي بيدك من ${target.fundName} (${money(target.outstanding)})`)
+      notify(`المبلغ أكبر مما في عهدتك من ${target.fundName} (${money(target.outstanding)})`)
       return
     }
     setBusy(true)
@@ -105,7 +105,7 @@ export default function MyFundBalance({ forEmployee, onDone }: { forEmployee?: E
         <div>
           <p className={`text-sm font-bold ${settled ? 'text-emerald-800' : 'text-amber-900'}`}>💵 رصيد الدوار</p>
           <p className={`mt-1 text-2xl font-bold ${settled ? 'text-emerald-700' : 'text-amber-900'}`}>
-            {settled ? (who ? `${who} ما عليه شي` : 'ما عليك شي') : who ? `مطلوب من ${who} ${money(bal.outstanding)}` : `مطلوب منك ${money(bal.outstanding)}`}
+            {settled ? (who ? `${who} ليس عليه شيء` : 'ليس عليك شيء') : who ? `مطلوب من ${who} ${money(bal.outstanding)}` : `مطلوب منك ${money(bal.outstanding)}`}
           </p>
           <p className="mt-1 text-xs text-slate-600">
             استلمت {money(bal.totalTaken)} · سوّيت {money(bal.totalSettled)}
@@ -119,7 +119,7 @@ export default function MyFundBalance({ forEmployee, onDone }: { forEmployee?: E
           <div className="mt-4 space-y-2">
             {openFunds.length > 1 && (
               <p className="text-xs font-bold text-amber-900">
-                عندك رصيد من {openFunds.length} دوارات — سوّي كل دوار لحاله
+                لديك رصيد من {openFunds.length} دوارات — سوِّ كل دوار على حدة
               </p>
             )}
             {openFunds.map((f) => (
@@ -134,7 +134,7 @@ export default function MyFundBalance({ forEmployee, onDone }: { forEmployee?: E
                 </div>
                 <button onClick={() => startSettle(f)}
                   className="rounded-xl bg-amber-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-700">
-                  🧾 سوّي هذا الدوار
+                  🧾 تسوية هذا الدوار
                 </button>
               </div>
             ))}
@@ -145,16 +145,16 @@ export default function MyFundBalance({ forEmployee, onDone }: { forEmployee?: E
       {target && (
         <Modal title={<>تسوية — {target.fundName}</>} onClose={() => setTarget(null)} size="md" busy={busy}>
             <p className="mt-1 text-sm text-slate-600">
-              {who ? `الي بيد ${who} من هذا الدوار:` : 'الي بيدك من هذا الدوار:'} <span className="font-bold">{money(target.outstanding)}</span>
+              {who ? `ما في عهدة ${who} من هذا الدوار:` : 'ما في عهدتك من هذا الدوار:'} <span className="font-bold">{money(target.outstanding)}</span>
             </p>
             {who && (
               <p className="mt-2 rounded-lg bg-sky-50 p-3 text-xs font-bold text-sky-800">
-                🧾 دا تسوّي بدل {who} — التسوية تنسجّل باسمه وباسمك (منو سوّاها)، وتروح للتدقيق. انت ما تكدر تدقّقها، لازم غيرك.
+                🧾 أنت تُجري التسوية نيابةً عن {who} — تُسجَّل باسمه وباسمك (من أجراها)، وتذهب إلى التدقيق. ولا يمكنك تدقيقها، بل يدقّقها غيرك.
               </p>
             )}
             <p className="mt-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-              اكتب شكد صرفت وشكد راجع رجّعته، وارفع صورة الوصل. رصيدك ما يتصفّر إلا بعد ما المحاسب يدقّق ويوافق.
-              {' '}⚠️ هاي التسوية تخص <span className="font-bold">{target.fundName}</span> وحده — الفلوس ترجع إله هو.
+              اكتب كم صرفت وكم أعدت من المتبقي، وارفع صورة الوصل. ولا يُصفَّر رصيدك إلا بعد أن يدقّق المحاسب ويوافق.
+              {' '}⚠️ هذه التسوية تخص <span className="font-bold">{target.fundName}</span> وحده — ويعود المال إليه هو.
             </p>
 
             <label className="mt-4 mb-1 block text-sm font-medium text-slate-600">المبلغ المصروف (بالوصل)</label>
@@ -182,7 +182,7 @@ export default function MyFundBalance({ forEmployee, onDone }: { forEmployee?: E
 
                 بلا capture، المتصفح يعرض الخيارين (كامرة/استوديو). */}
             <label className="mt-3 mb-1 block text-sm font-medium text-slate-600">
-              صورة الوصل <span className="text-xs font-normal text-slate-400">— صوّرها هسه أو اختارها من الاستوديو</span>
+              صورة الوصل <span className="text-xs font-normal text-slate-400">— صوّرها الآن أو اخترها من معرض الصور</span>
             </label>
             <input type="file" accept="image/*"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) pickReceipt(f) }}
@@ -190,7 +190,7 @@ export default function MyFundBalance({ forEmployee, onDone }: { forEmployee?: E
             {receipt && <img src={fileUrl(receipt)} alt="الوصل" className="mt-2 max-h-48 w-full rounded-lg border border-slate-200 object-contain" />}
 
             <label className="mt-3 mb-1 block text-sm font-medium text-slate-600">
-              على شنو انصرفت الفلوس؟ <span className="text-red-600">*</span>
+              فيمَ صُرف المال؟ <span className="text-red-600">*</span>
             </label>
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
               placeholder="مثال: شريت كيبل ٥٠ متر وموصلات لحجز B120"

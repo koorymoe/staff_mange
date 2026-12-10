@@ -104,7 +104,7 @@ export default function AchievementsPage() {
                     disabled={busyId === a.id}
                     className="min-h-9 rounded-lg bg-emerald-100 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-200 disabled:opacity-50"
                   >
-                    ✓ زين — ابعث الرد
+                    ✓ جيد — ابعث الرد
                   </button>
                   <button
                     onClick={() => review(a, 'NEEDS_REVIEW')}

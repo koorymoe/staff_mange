@@ -42,8 +42,8 @@ export default function PartialCompleteDialog({
   })
 
   const submit = async () => {
-    if (workDone.trim().length < 3) return setError('اكتب شنو انخلص اليوم')
-    if (remaining.trim().length < 3) return setError('اكتب شنو باقي — الكادر الجاي يعتمد عليها')
+    if (workDone.trim().length < 3) return setError('اكتب ما أُنجز اليوم')
+    if (remaining.trim().length < 3) return setError('اكتب ما تبقّى — يعتمد عليه الكادر التالي')
     const miss = sheetMissing(sheet)
     if (miss) return setError(miss)
     setBusy(true); setError(null)
@@ -69,11 +69,11 @@ export default function PartialCompleteDialog({
   return (
     <Modal title={<>🔄 إنجاز جزئي — حجز <BookingCodeChip code={booking.code} /></>} onClose={onClose} size="xl" busy={busy} closeOnBackdrop={false}>
         <p className="mt-1 text-xs text-slate-500">
-          الحجز راح يرجع لإداري الحجوزات حتى ينسّق يوم جديد، وتقريرك هذا يوصل للكادر الي يكمّل.
+          سيعود الحجز إلى إداري الحجوزات لتنسيق يوم جديد، ويصل تقريرك هذا إلى الكادر الذي سيُكمل.
         </p>
 
         <label className="mt-4 block text-sm font-bold text-slate-700">
-          شنو انخلص اليوم؟ <span className="text-red-500">*</span>
+          ما الذي أُنجز اليوم؟ <span className="text-red-500">*</span>
         </label>
         <textarea
           value={workDone}
@@ -84,7 +84,7 @@ export default function PartialCompleteDialog({
         />
 
         <label className="mt-3 block text-sm font-bold text-slate-700">
-          شنو باقي؟ <span className="text-red-500">*</span>
+          ما الذي تبقّى؟ <span className="text-red-500">*</span>
         </label>
         <textarea
           value={remaining}
@@ -95,7 +95,7 @@ export default function PartialCompleteDialog({
         />
 
         <label className="mt-3 block text-sm font-bold text-slate-700">
-          شكد النسبة المنجزة؟ <span className="text-brand-700">{percent}٪</span>
+          ما النسبة المنجزة؟ <span className="text-brand-700">{percent}٪</span>
         </label>
         <input
           type="range"
@@ -106,10 +106,10 @@ export default function PartialCompleteDialog({
           className="mt-1 w-full"
         />
         <p className="text-[11px] text-slate-400">
-          ١٠٠٪ يعني خلص — بهذي الحالة استعمل «تم الإنجاز» مو الإنجاز الجزئي.
+          ١٠٠٪ يعني الاكتمال — وفي هذه الحالة استخدم «تم الإنجاز» لا الإنجاز الجزئي.
         </p>
 
-        <label className="mt-3 block text-sm font-bold text-slate-700">أكو شي عرقل الشغل؟</label>
+        <label className="mt-3 block text-sm font-bold text-slate-700">هل عرقل شيءٌ العمل؟</label>
         <input
           value={blockers}
           onChange={(e) => setBlockers(e.target.value)}
@@ -117,7 +117,7 @@ export default function PartialCompleteDialog({
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
         />
 
-        <label className="mt-3 block text-sm font-bold text-slate-700">المواد الي انستهلكت</label>
+        <label className="mt-3 block text-sm font-bold text-slate-700">المواد المستهلكة</label>
         <input
           value={materials}
           onChange={(e) => setMaterials(e.target.value)}

@@ -17,7 +17,7 @@ export default function AfterInventoryPrompt() {
   if (rows.length === 0) return null
 
   const save = async (id: string, complete: boolean) => {
-    if (!complete && !(missing[id] ?? '').trim()) { setErr('اكتب شنو الناقص.'); return }
+    if (!complete && !(missing[id] ?? '').trim()) { setErr('اكتب ما ينقص.'); return }
     setBusy(id); setErr('')
     try { await api.saveAfterInventory(id, complete, complete ? undefined : missing[id]); load() }
     catch (e) { setErr(e instanceof Error ? e.message : 'تعذر الحفظ') }
@@ -27,7 +27,7 @@ export default function AfterInventoryPrompt() {
   return (
     <div dir="rtl" className="mb-4 rounded-2xl border border-sky-200 bg-sky-50/60 p-4">
       <h3 className="mb-2 text-sm font-extrabold text-[#0f2040]">🧰 جرد عدّتك بعد الحجز</h3>
-      <MatrixNote className="mb-3">قبل ما تنسى: شوف عدّتك بعد الشغل. إذا أكو شي ناقص اكتبه، يوصل لمسؤول المخزن بنفس اللحظة.</MatrixNote>
+      <MatrixNote className="mb-3">قبل أن تنسى: راجع عُدّتك بعد العمل. وإن كان شيء ناقصاً فاكتبه، ويصل إلى مسؤول المخزن في اللحظة نفسها.</MatrixNote>
       {err && <p className="mb-2 text-xs text-red-600">{err}</p>}
       <div className="space-y-2">
         {rows.map((b) => (
@@ -36,7 +36,7 @@ export default function AfterInventoryPrompt() {
             {short[b.bookingId] ? (
               <div className="flex flex-wrap items-center gap-2">
                 <input value={missing[b.bookingId] ?? ''} onChange={(e) => setMissing((m) => ({ ...m, [b.bookingId]: e.target.value }))}
-                  placeholder="شنو الناقص؟ مثلاً: ميتر، دريل…" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-sm" />
+                  placeholder="ما الناقص؟ مثلاً: مقياس، مثقاب…" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-2 py-1.5 text-sm" />
                 <button type="button" disabled={busy === b.bookingId} onClick={() => void save(b.bookingId, false)}
                   className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">بلّغ بالنقص</button>
                 <button type="button" onClick={() => setShort((s) => ({ ...s, [b.bookingId]: false }))} className="text-xs text-slate-500">رجوع</button>
@@ -46,7 +46,7 @@ export default function AfterInventoryPrompt() {
                 <button type="button" disabled={busy === b.bookingId} onClick={() => void save(b.bookingId, true)}
                   className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">✅ عدّتي كاملة</button>
                 <button type="button" onClick={() => setShort((s) => ({ ...s, [b.bookingId]: true }))}
-                  className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-1.5 text-xs font-bold text-amber-800">⚠️ أكو شي ناقص</button>
+                  className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-1.5 text-xs font-bold text-amber-800">⚠️ يوجد نقص</button>
               </div>
             )}
           </div>

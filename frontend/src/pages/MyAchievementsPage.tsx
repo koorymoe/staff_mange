@@ -19,7 +19,7 @@ type DailyRow = { id: string; day: string; body: string; late: boolean; createdA
 const MATCH: Record<string, [string, string]> = {
   MATCH: ['✅ ماتركس: يطابق شغلك المسجّل', 'bg-emerald-50 text-emerald-700'],
   PARTIAL: ['🟡 ماتركس: يطابق جزئياً', 'bg-amber-50 text-amber-700'],
-  NO_TRACE: ['⏳ ماتركس: ما لگى أثر — ينتظر حكم المراقب', 'bg-slate-100 text-slate-600'],
+  NO_TRACE: ['⏳ ماتركس: لم يجد أثراً — بانتظار حكم المراقب', 'bg-slate-100 text-slate-600'],
 }
 const VERDICT: Record<string, string> = { JUSTIFIED: '✅ المراقب: مبرّر', UNJUSTIFIED: '❌ المراقب: غير مبرّر' }
 const timeAr = (iso: string) => new Date(iso).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baghdad' })
@@ -55,7 +55,7 @@ export default function MyAchievementsPage() {
 
   const submit = async () => {
     if (!reportText.trim() && !voice) {
-      setErr('اكتب أو سجّل فويس بشنو سويت اليوم')
+      setErr('اكتب أو سجّل رسالة صوتية بما أنجزته اليوم')
       return
     }
     setSaving(true)
@@ -67,7 +67,7 @@ export default function MyAchievementsPage() {
           const r = await api.uploadAchievementVoice(created.id, voice.blob, voice.seconds)
           created.voiceSeconds = r.seconds
         } catch (e) {
-          setErr('انرسل التقرير بس الفويس ما انرفع: ' + (e instanceof Error ? e.message : ''))
+          setErr('أُرسل التقرير لكن الرسالة الصوتية لم تُرفع: ' + (e instanceof Error ? e.message : ''))
         }
       }
       setMine((prev) => [created, ...prev])
@@ -83,7 +83,7 @@ export default function MyAchievementsPage() {
   }
 
   const statusBadge = (a: Achievement) => {
-    if (a.reviewStatus === 'GOOD') return <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">✓ زين</span>
+    if (a.reviewStatus === 'GOOD') return <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">✓ جيد</span>
     if (a.reviewStatus === 'NEEDS_REVIEW') return <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">⚠️ يحتاج مراجعة</span>
     return <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-500">بانتظار المراجعة</span>
   }
@@ -101,7 +101,7 @@ export default function MyAchievementsPage() {
       <div>
         <h2 className="text-2xl font-bold text-brand-900">📋 تقرير إنجاز اليوم</h2>
         <p className="mt-1 text-sm text-slate-500">
-          <b>إجباري كل يوم.</b> اكتب أو سجّل فويس بشنو سويت — يوصل لمديرك والمالك، وماتركس يطابقه ويا شغلك المسجّل. تگدر تضيف أكثر من مرة باليوم. الربط بحجز اختياري.
+          <b>إجباري كل يوم.</b> اكتب أو سجّل رسالة صوتية بما أنجزته — يصل إلى مديرك والمالك، ويطابقه ماتركس مع عملك المسجّل. يمكنك الإضافة أكثر من مرة في اليوم. والربط بحجز اختياري.
         </p>
       </div>
 
@@ -135,7 +135,7 @@ export default function MyAchievementsPage() {
         <h3 className="mb-2 text-sm font-bold text-slate-600">تقاريري السابقة — يوم بيوم</h3>
         {loading && <p className="text-slate-400">جاري التحميل…</p>}
         {!loading && days.length === 0 && (
-          <p className="rounded-xl border border-white bg-white p-6 text-center text-slate-400">ماكو تقارير سابقة.</p>
+          <p className="rounded-xl border border-white bg-white p-6 text-center text-slate-400">لا توجد تقارير سابقة.</p>
         )}
         <div className="space-y-3">
           {days.map((day) => {

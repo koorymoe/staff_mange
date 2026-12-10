@@ -44,7 +44,7 @@ function MyItems({ viewerId }: { viewerId: string }) {
   return (
     <section className="org-ui org-my-card" dir="rtl" aria-label="بنودي">
       <h2>📌 بنودي</h2>
-      <p>بنود الخطط الي إنت مسؤول عنها، بدون ما تحتاج تفتح مكتب الإدارة.</p>
+      <p>بنود الخطط التي أنت مسؤول عنها، دون الحاجة إلى فتح مكتب الإدارة.</p>
       {error ? (
         <p role="alert" className="org-error">
           {error} <button onClick={refresh}>أعد جلب بنودي</button>
@@ -52,7 +52,7 @@ function MyItems({ viewerId }: { viewerId: string }) {
       ) : !items ? (
         <p role="status">جارٍ تحميل بنودك…</p>
       ) : items.length === 0 ? (
-        <p className="desk-meta">ماكو بنود مكلف بيها حالياً.</p>
+        <p className="desk-meta">لا توجد بنود مكلّف بها حالياً.</p>
       ) : (
         <div className="desk-cards">
           {items.map((item) => (
@@ -113,7 +113,7 @@ function OwnItem({
             APPROVED: 'معتمدة',
             RETURNED: 'مرجعة للتعديل',
           } as Record<string, string>
-        )[item.planStatus] ?? 'حالة الخطة مو متوفرة'}
+        )[item.planStatus] ?? 'حالة الخطة غير متوفرة'}
       </span>
       <p className="desk-meta">
         {item.divisionName}
@@ -122,16 +122,16 @@ function OwnItem({
       </p>
       <div className="desk-item-meta">
         <span>
-          الموعد: <bdi>{item.dueDate || 'مو محدد'}</bdi>
+          الموعد: <bdi>{item.dueDate || 'غير محدد'}</bdi>
         </span>
         {item.overdue && <span className="desk-overdue">متأخر</span>}
       </div>
       <p>الإنجاز: <PctWhy title={`إنجاز «${item.title}»`} value={item.progress} suffix="٪"
         formula={item.doneAt
-          ? <>البند مأشر عليه «خلص» (<bdi>{item.doneAt.slice(0, 10)}</bdi>)، فنسبته <b>١٠٠٪</b> مهما چانت النسبة اليدوية.</>
-          : <>هاي نسبة الإنجاز اليدوية المحفوظة للبند: <b>{item.progress}٪</b> — يحطها مسؤول البند من الشريط تحت. ماكو حسبة ثانية فوگها بهاي الشاشة.</>}
-        meaning={<>شكد خلص من بند الخطة «{item.planTitle}» لفترة <bdi>{item.period}</bdi>. ١٠٠٪ يعني خلص.{item.overdue ? ' موعده فات وبعده ما خلص.' : ''}</>}
-        source={<>بنود خطط الأقسام (الخطة والبند) الي انت مسؤول عنها، من بيانات الهيكل التنظيمي.</>} /></p>
+          ? <>البند مؤشَّر عليه «اكتمل» (<bdi>{item.doneAt.slice(0, 10)}</bdi>)، فنسبته <b>١٠٠٪</b> مهما كانت النسبة اليدوية.</>
+          : <>هذه نسبة الإنجاز اليدوية المحفوظة للبند: <b>{item.progress}٪</b> — يضعها مسؤول البند من الشريط أدناه. ولا يوجد حساب آخر فوقها في هذه الشاشة.</>}
+        meaning={<>ما أُنجز من بند الخطة «{item.planTitle}» لفترة <bdi>{item.period}</bdi>. ١٠٠٪ يعني أنه اكتمل.{item.overdue ? ' فات موعده ولم يكتمل بعد.' : ''}</>}
+        source={<>بنود خطط الأقسام (الخطة والبند) التي أنت مسؤول عنها، من بيانات الهيكل التنظيمي.</>} /></p>
       <progress
         aria-label={`إنجاز ${item.title}`}
         max={100}
@@ -139,7 +139,7 @@ function OwnItem({
       />
       {computed ? (
         <p className="desk-meta">
-          بند مربوط بمقياس؛ ما نعدّل نسبته يدوياً. النسبة المعروضة هي الي رجعها
+          بند مربوط بمقياس؛ لا تُعدَّل نسبته يدوياً. والنسبة المعروضة هي التي أعادها
           الخادم.
         </p>
       ) : (
