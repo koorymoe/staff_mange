@@ -23,6 +23,7 @@ const SalesBooking = lazyRetry(() => import('./pages/SalesBooking'))
 const SecurityDashboardPage = lazyRetry(() => import('./pages/SecurityDashboardPage'))
 const AssistantConversationsPage = lazyRetry(() => import('./pages/AssistantConversationsPage'))
 const SecretaryPage = lazyRetry(() => import('./pages/SecretaryPage'))
+import ToV2 from './components/ToV2'
 const V2ExtrasPage = lazyRetry(() => import('./pages/V2ExtrasPage'))
 const MatrixChatPage = lazyRetry(() => import('./components/MatrixChat'))
 const AiAgentsPage = lazyRetry(() => import('./pages/AiAgentsPage'))
@@ -64,7 +65,6 @@ const ExtraTasksPage = lazyRetry(() => import('./pages/ExtraTasksPage'))
 const RolesGuidePage = lazyRetry(() => import('./pages/RolesGuidePage'))
 // الطلبات — كتاب رسمي من الموظف للإدارة، متاح لكل الموظفين
 const LettersPage = lazyRetry(() => import('./pages/LettersPage'))
-const TrainingCenterPage = lazyRetry(() => import('./pages/TrainingCenterPage'))
 const MyExamPage = lazyRetry(() => import('./pages/MyExamPage'))
 const BookingsHub = lazyRetry(() => import('./pages/BookingsHub'))
 const MyTasks = lazyRetry(() => import('./pages/MyTasks'))
@@ -104,14 +104,11 @@ const OrgPage = lazyRetry(() => import('./pages/OrgPage'))
 const OrgDeskPage = lazyRetry(() => import('./pages/OrgDeskPage'))
 const OrgPlansPage = lazyRetry(() => import('./pages/OrgPlansPage'))
 const MaintenanceContractsPage = lazyRetry(() => import('./pages/MaintenanceContractsPage'))
-const DesignSetsPage = lazyRetry(() => import('./pages/DesignSetsPage'))
-const DesignSetPage = lazyRetry(() => import('./pages/DesignSetPage'))
 const PlanSetsPage = lazyRetry(() => import('./pages/PlanSetsPage'))
 const PlanSetPage = lazyRetry(() => import('./pages/PlanSetPage'))
 const ScoreMonitorPage = lazyRetry(() => import('./pages/ScoreMonitorPage'))
 const MyOrgCard = lazyRetry(() => import('./components/MyOrgCard'))
 const DepartmentsPage = lazyRetry(() => import('./pages/DepartmentsPage'))
-const DesignGalleryPage = lazyRetry(() => import('./pages/DesignGalleryPage'))
 const QuotationsPage = lazyRetry(() => import('./pages/QuotationsPage'))
 const QuotationNew = lazyRetry(() => import('./pages/QuotationNew'))
 const QuotationProfilePage = lazyRetry(() => import('./pages/QuotationProfilePage'))
@@ -127,24 +124,6 @@ const LeaderInvoicesListPage = lazyRetry(() => import('./pages/LeaderInvoicesLis
 const ProductsPage = lazyRetry(() => import('./pages/ProductsPage'))
 const TechProductsHub = lazyRetry(() => import('./pages/TechProductsHub'))
 const TechContentHub = lazyRetry(() => import('./pages/TechContentHub'))
-const GpsDashboard = lazyRetry(() => import('./pages/gps/GpsDashboard'))
-const GpsCustomers = lazyRetry(() => import('./pages/gps/GpsCustomers'))
-const GpsDevices = lazyRetry(() => import('./pages/gps/GpsDevices'))
-const GpsSims = lazyRetry(() => import('./pages/gps/GpsSims'))
-const GpsFollowUp = lazyRetry(() => import('./pages/gps/GpsFollowUp'))
-const RevolvingFundPage = lazyRetry(() => import('./pages/RevolvingFundPage'))
-const GpsInstallCostsPage = lazyRetry(() => import('./pages/GpsInstallCostsPage'))
-const GpsRenewals = lazyRetry(() => import('./pages/gps/GpsRenewals'))
-const GpsMaintenance = lazyRetry(() => import('./pages/gps/GpsMaintenance'))
-const GpsEmployee = lazyRetry(() => import('./pages/gps/GpsEmployee'))
-const GpsPurchase = lazyRetry(() => import('./pages/gps/GpsPurchase'))
-const GpsRequestsReview = lazyRetry(() => import('./pages/gps/GpsRequestsReview'))
-const GpsRequestsHub = lazyRetry(() => import('./pages/gps/GpsRequestsHub'))
-const GpsDelivery = lazyRetry(() => import('./pages/gps/GpsDelivery'))
-const GpsRenewal = lazyRetry(() => import('./pages/gps/GpsRenewal'))
-const GpsRenewalsReview = lazyRetry(() => import('./pages/gps/GpsRenewalsReview'))
-const GpsMaintenanceRequestPage = lazyRetry(() => import('./pages/gps/GpsMaintenanceRequestPage'))
-const GpsMaintenanceReview = lazyRetry(() => import('./pages/gps/GpsMaintenanceReview'))
 const AttendancePage = lazyRetry(() => import('./pages/AttendancePage'))
 
 const WorkReportPage = lazyRetry(() => import('./pages/WorkReportPage'))
@@ -157,10 +136,6 @@ const TechShowcasePage = lazyRetry(() => import('./pages/TechShowcasePage'))
 const ExhibitionsPage = lazyRetry(() => import('./pages/ExhibitionsPage'))
 const ProductRequestsPage = lazyRetry(() => import('./pages/ProductRequestsPage'))
 const ServiceStudiesPage = lazyRetry(() => import('./pages/ServiceStudiesPage'))
-const DesignFormsListPage = lazyRetry(() => import('./pages/DesignFormsListPage'))
-const DesignFormQuickAddPage = lazyRetry(() => import('./pages/DesignFormQuickAddPage'))
-const DesignFormBuilderPage = lazyRetry(() => import('./pages/DesignFormBuilderPage'))
-const DesignFormSubmissionsPage = lazyRetry(() => import('./pages/DesignFormSubmissionsPage'))
 const PublicDesignFormPage = lazyRetry(() => import('./pages/PublicDesignFormPage'))
 const StaffRequestsPage = lazyRetry(() => import('./pages/StaffRequestsPage'))
 const ServiceManagersPage = lazyRetry(() => import('./pages/ServiceManagersPage'))
@@ -270,8 +245,8 @@ function App() {
           <Route path="org/directors-ranking" element={<RequirePermission permission="directors_ranking"><StaffScoreHub /></RequirePermission>} />
           <Route path="org/score-monitor" element={<RequireAdmin><ScoreMonitorPage /></RequireAdmin>} />
           {/* (ع) 11-08: 🏗️ صيت التصاميم — الصلاحيات بالخادم (يشوف المصمم المكلّف صيته بس) */}
-          <Route path="design-sets" element={<DesignSetsPage />} />
-          <Route path="design-sets/:id" element={<DesignSetPage />} />
+          <Route path="design-sets" element={<ToV2 admin="admin/design" me="me/designs" perm="plan_sheet_fields" />} />
+          <Route path="design-sets/:id" element={<ToV2 admin="admin/design" me="me/designs" perm="plan_sheet_fields" />} />
           {/* (ك) 11-10: 📐 سيت المخططات — الخادم يحصرها (نفس صيت التصاميم) */}
           <Route path="plan-sets" element={<PlanSetsPage />} />
           <Route path="plan-sets/:id" element={<PlanSetPage />} />
@@ -322,8 +297,8 @@ function App() {
           <Route path="letters" element={<LettersPage />} />
           <Route path="solar" element={<SolarPage />} />
           <Route path="solar-inquiries" element={<RequirePermission permission="solar_inquiry" anyOf={['solar_inquiry_tech', 'quality_control']} roles={['QUALITY_ENGINEER']}><SolarInquiriesPage /></RequirePermission>} />
-          <Route path="training-programs" element={<TrainingCenterPage />} />
-          <Route path="training-center" element={<TrainingCenterPage />} />
+          <Route path="training-programs" element={<ToV2 admin="admin/training" me="me/training" perm="training_manage" />} />
+          <Route path="training-center" element={<ToV2 admin="admin/training" me="me/training" perm="training_manage" />} />
           <Route path="my-exam" element={<MyExamPage />} />
           {/* «الحجوزات» صارت مدخل واحد بثلاثة خيارات: حجوزات اليوم ·
               تنسيق الحجوزات · حجز جديد. والمسارات القديمة باقية شغّالة
@@ -402,11 +377,11 @@ function App() {
               الخادم للمصممة، الواجهة تحجبها قبل ما يوصل النداء.
               صارت الصلاحية نفسها الي يفحصها الخادم. */}
           <Route path="unit-design" element={<Navigate to="/design-forms" replace />} />
-          <Route path="design-forms" element={<RequirePermission permission="design_forms"><DesignFormsListPage /></RequirePermission>} />
-          <Route path="design-forms/quick-add" element={<RequirePermission permission="design_forms"><DesignFormQuickAddPage /></RequirePermission>} />
-          <Route path="design-forms/:formId" element={<RequirePermission permission="design_forms"><DesignFormBuilderPage /></RequirePermission>} />
-          <Route path="design-forms/:formId/submissions" element={<RequirePermission permission="design_forms"><DesignFormSubmissionsPage /></RequirePermission>} />
-          <Route path="design-gallery" element={<RequirePermission permission="design_gallery" anyOf={['unit_design']}><DesignGalleryPage /></RequirePermission>} />
+          <Route path="design-forms" element={<ToV2 admin="admin/design" me="me/designs" perm="plan_sheet_fields" />} />
+          <Route path="design-forms/quick-add" element={<ToV2 admin="admin/design" me="me/designs" perm="plan_sheet_fields" />} />
+          <Route path="design-forms/:formId" element={<ToV2 admin="admin/design" me="me/designs" perm="plan_sheet_fields" />} />
+          <Route path="design-forms/:formId/submissions" element={<ToV2 admin="admin/design" me="me/designs" perm="plan_sheet_fields" />} />
+          <Route path="design-gallery" element={<ToV2 admin="admin/design-review" me="me/designs" perm="design_gallery" />} />
           <Route path="unit-pr" element={<Navigate to="/media" replace />} />
           <Route path="staff-requests" element={<StaffRequestsPage />} />
           <Route path="service-managers" element={<RequirePermission permission="service_managers"><ServiceManagersPage /></RequirePermission>} />
@@ -431,12 +406,12 @@ function App() {
           <Route path="accountant-desk" element={<AccountantDeskPage />} />
           <Route path="quality-desk" element={<QualityDeskPage />} />
           <Route path="supplier-relations" element={<SuppliersHub />} />
-          <Route path="gps" element={<GpsDashboard />} />
-          <Route path="gps/customers" element={<GpsCustomers />} />
-          <Route path="gps/devices" element={<GpsDevices />} />
-          <Route path="gps/sims" element={<GpsSims />} />
-          <Route path="gps/follow-up" element={<GpsFollowUp />} />
-          <Route path="revolving-fund" element={<RevolvingFundPage />} />
+          <Route path="gps" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/customers" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/devices" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/sims" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/follow-up" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="revolving-fund" element={<ToV2 admin="admin/petty" me="me/petty" perm="revolving_fund" />} />
           <Route path="leaves" element={<LeavesHub />} />
           <Route path="booking-delete-requests" element={<BookingDeleteRequestsPage />} />
           <Route path="audit-issues" element={<AuditIssuesPage />} />
@@ -446,20 +421,20 @@ function App() {
           <Route path="cost-calc" element={<CostCalcPage />} />
           <Route path="vehicle-tracking" element={<RequirePermission permission="vehicle_management"><VehicleTrackingPage /></RequirePermission>} />
           <Route path="announcements" element={<RequireAdmin><AnnouncementsPage /></RequireAdmin>} />
-          <Route path="gps-install-costs" element={<GpsInstallCostsPage />} />
-          <Route path="gps/renewals" element={<GpsRenewals />} />
-          <Route path="gps/maintenance" element={<GpsMaintenance />} />
-          <Route path="gps/employee" element={<GpsEmployee />} />
-          <Route path="gps/purchase" element={<GpsPurchase />} />
+          <Route path="gps-install-costs" element={<ToV2 admin="admin/gps-install-costs" />} />
+          <Route path="gps/renewals" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/maintenance" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/employee" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/purchase" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
           {/* ⚠️ المسارات القديمة الثلاثة تبقى شغّالة: أي رابط محفوظ أو
               مدزوز بالتلغرام ما ينكسر. الجديد يلمّهن بمدخل واحد. */}
-          <Route path="gps/requests-hub" element={<GpsRequestsHub />} />
-          <Route path="gps/requests" element={<GpsRequestsReview />} />
-          <Route path="gps/delivery" element={<GpsDelivery />} />
-          <Route path="gps/renewal" element={<GpsRenewal />} />
-          <Route path="gps/renewals-review" element={<GpsRenewalsReview />} />
-          <Route path="gps/maintenance-request" element={<GpsMaintenanceRequestPage />} />
-          <Route path="gps/maintenance-review" element={<GpsMaintenanceReview />} />
+          <Route path="gps/requests-hub" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/requests" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/delivery" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/renewal" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/renewals-review" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/maintenance-request" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
+          <Route path="gps/maintenance-review" element={<ToV2 admin="admin/gps" me="me/gps" perm="gps_system" />} />
           <Route path="training" element={<TrainingPage />} />
           <Route path="training-management" element={<RequirePermission permission="content_technician" anyOf={['unit_technicians']}><TrainingManagement /></RequirePermission>} />
           <Route path="vehicles" element={<RequirePermission permission="vehicle_management"><VehiclesPage /></RequirePermission>} />
