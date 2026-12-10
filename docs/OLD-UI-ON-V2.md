@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **36**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **860**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **40**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **856**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -100,7 +100,7 @@
 | `vehicle-bookings` | fleet | 0 | 4 | 0 | 0 |
 | `matrix-courier` | ماتركس | 0 | 0 | 4 | 0 |
 | `design-sections` | design | 0 | 4 | 0 | 0 |
-| `tool-custody` | tools | 0 | 4 | 0 | 0 |
+| `tool-custody` | tools | 4 | 0 | 0 | 0 |
 | `checklists` | bookings | 0 | 3 | 0 | 0 |
 | `tech-showcase` | media | 0 | 3 | 0 | 0 |
 | `finance` | finance | 0 | 3 | 0 | 0 |
@@ -1931,10 +1931,10 @@
 
 <details><summary><code>tool-custody</code> (4)</summary>
 
-- 🔧 `GET /tool-custody`
-- 🔧 `POST /tool-custody/take`
-- 🔧 `POST /tool-custody/{}/return`
-- 🔧 `POST /tool-custody/{}/verify`
+- ✅ `GET /tool-custody`
+- ✅ `POST /tool-custody/take`
+- ✅ `POST /tool-custody/{}/return`
+- ✅ `POST /tool-custody/{}/verify`
 
 </details>
 
