@@ -1829,6 +1829,39 @@ func autoMigrations() []Migration {
 			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_handoverById_fkey" FOREIGN KEY ("handoverById") REFERENCES "Employee"(id) ON DELETE SET NULL;
 		`,
 		},
+		{
+			Version: "0570_command_boq_rates",
+			SQL: `
+			ALTER TABLE "PmBoqItem" ADD COLUMN IF NOT EXISTS "overheadPct" numeric(5,2) DEFAULT 0 NOT NULL;
+			ALTER TABLE "PmBoqItem" ADD COLUMN IF NOT EXISTS "profitPct" numeric(5,2) DEFAULT 0 NOT NULL;
+			CREATE TABLE IF NOT EXISTS "PmBoqRate" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"boqItemId" text NOT NULL,
+	"kind" text NOT NULL,
+	"description" text NOT NULL,
+	"unit" text NOT NULL,
+	"qtyPerUnit" numeric(14,4) NOT NULL,
+	"rate" numeric(14,0) NOT NULL,
+	"wastePct" numeric(5,2) DEFAULT 0 NOT NULL,
+	"createdById" text NOT NULL,
+	"archivedAt" timestamp with time zone,
+	"archivedById" text,
+	"archiveReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "PmBoqRate_boqItemId_idx" ON public."PmBoqRate" USING btree ("boqItemId");
+			ALTER TABLE "PmBoqItem" ADD CONSTRAINT "PmBoqItem_markup_check" CHECK ((("overheadPct" >= (0)::numeric) AND ("overheadPct" <= (100)::numeric) AND ("profitPct" >= (0)::numeric) AND ("profitPct" <= (100)::numeric)));
+			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_kind_check" CHECK ((kind = ANY (ARRAY['material'::text, 'labor'::text, 'equipment'::text, 'subcontract'::text, 'other'::text])));
+			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_description_check" CHECK (((char_length(description) >= 2) AND (char_length(description) <= 200)));
+			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_unit_check" CHECK (((char_length(unit) >= 1) AND (char_length(unit) <= 20)));
+			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_num_check" CHECK ((("qtyPerUnit" > (0)::numeric) AND (rate >= (0)::numeric) AND ("wastePct" >= (0)::numeric) AND ("wastePct" <= (50)::numeric)));
+			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_archive_check" CHECK ((("archivedAt" IS NULL) OR (("archivedById" IS NOT NULL) AND (char_length("archiveReason") >= 3))));
+			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_boqItemId_fkey" FOREIGN KEY ("boqItemId") REFERENCES "PmBoqItem"(id);
+			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

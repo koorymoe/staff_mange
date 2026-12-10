@@ -118,6 +118,11 @@ type PmBoq struct {
 	DoneQty     float64 `db:"doneQty" json:"doneQty"`
 	TaskID      *string `db:"taskId" json:"taskId"`
 	Spent       float64 `db:"spent" json:"spent"`
+	OverheadPct float64 `db:"overheadPct" json:"overheadPct"`
+	ProfitPct   float64 `db:"profitPct" json:"profitPct"`
+	Rates       int     `db:"-" json:"rates"`     // سطور تحليل السعر الفعّالة (pm_boq_rate.go)
+	RateCost    float64 `db:"-" json:"rateCost"`  // الكلفة المقترحة من التحليل
+	RatePrice   float64 `db:"-" json:"ratePrice"` // السعر المقترح من التحليل
 }
 
 type PmCost struct {
@@ -403,6 +408,7 @@ func (s *PmService) Get(id string) (*PmDetail, error) {
 			to_char(t."actualStart", 'YYYY-MM-DD') AS "actualStart", to_char(t."actualEnd", 'YYYY-MM-DD') AS "actualEnd", t.progress, t."ownerId", e.name AS "ownerName", t."predecessorId", t."sortOrder"
 			FROM "PmTask" t LEFT JOIN "Employee" e ON e.id = t."ownerId" WHERE t."projectId" = $1 AND t."archivedAt" IS NULL ORDER BY t."sortOrder", t."plannedStart", t.code`},
 		{&d.Boq, `SELECT b.id, b.code, b.section, b.description, b.unit, b.qty::float8 AS qty, b."unitCost"::float8 AS "unitCost", b."unitPrice"::float8 AS "unitPrice", b."doneQty"::float8 AS "doneQty", b."taskId",
+			b."overheadPct"::float8 AS "overheadPct", b."profitPct"::float8 AS "profitPct",
 			COALESCE((SELECT SUM(c.amount) FROM "PmCost" c WHERE c."boqItemId" = b.id AND c."voidedAt" IS NULL), 0)::float8 AS spent
 			FROM "PmBoqItem" b WHERE b."projectId" = $1 AND b."archivedAt" IS NULL ORDER BY b.section, b.code`},
 		{&d.Costs, `SELECT c.id, to_char(c."spentOn", 'YYYY-MM-DD') AS "spentOn", c.category, c.description, c.amount::float8 AS amount, c.vendor, c."boqItemId", e.name AS "createdByName", c."voidedAt", c."voidReason", c."createdAt"
@@ -424,6 +430,9 @@ func (s *PmService) Get(id string) (*PmDetail, error) {
 		}
 	}
 	if err := s.contractDetail(d, today); err != nil {
+		return nil, err
+	}
+	if err := s.boqRates(d); err != nil {
 		return nil, err
 	}
 	if err := s.scheduleDetail(d, today); err != nil {

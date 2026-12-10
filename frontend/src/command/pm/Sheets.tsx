@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Badge, Bar, ErrorBox, Field, Modal } from '../kit'
 import { askText, errMsg, fmtDate, fmtDateTime, money, post, put, toast, today } from '../kitlib'
+import { RateModal } from './BoqRate'
 import { BILL_KIND, BILL_ST, CHANGE_ST, COST_CAT, riskTone, type Boq, type Detail, type Options, type Risk, type Task } from './types'
 
 // سجلات المشروع: كل ورقة تقرا من Detail وتكتب عبر الخادم وبعدها reload (المؤشرات تنحسب هناك).
@@ -92,6 +93,7 @@ function BoqModal({ x, item, onClose, onSaved }: { x: Detail; item?: Boq; onClos
 
 export function BoqSheet({ x, reload }: { x: Detail; reload: () => void }) {
   const [open, setOpen] = useState<Boq | 'new' | null>(null)
+  const [rate, setRate] = useState<Boq | null>(null)
   const groups = useMemo(() => {
     const g = new Map<string, Boq[]>()
     for (const b of x.boq) g.set(b.section || 'عام', [...(g.get(b.section || 'عام') ?? []), b])
@@ -125,10 +127,11 @@ export function BoqSheet({ x, reload }: { x: Detail; reload: () => void }) {
                   return (
                     <tr key={b.id}>
                       <td className="num">{b.code}</td><td>{b.description}</td><td className="num">{b.qty} {b.unit}</td>
-                      <td className="num">{money(b.unitCost, false)}</td><td className="num">{money(b.unitPrice, false)}</td><td className="num">{money(b.qty * b.unitCost, false)}</td>
+                      <td className="num">{money(b.unitCost, false)}{b.rates > 0 && b.rateCost !== b.unitCost && <div className="hint" style={{ color: '#fda4af' }}>التحليل {money(b.rateCost, false)}</div>}</td>
+                      <td className="num">{money(b.unitPrice, false)}{b.rates > 0 && b.ratePrice !== b.unitPrice && <div className="hint" style={{ color: '#fda4af' }}>التحليل {money(b.ratePrice, false)}</div>}</td><td className="num">{money(b.qty * b.unitCost, false)}</td>
                       <td style={{ minWidth: 110 }}><Bar actual={b.doneQty / b.qty} /><span className="hint">{b.doneQty} / {b.qty}</span></td>
                       <td className="num" style={{ color: over ? '#fda4af' : undefined }}>{money(b.spent, false)}{over && ' ⚠'}</td>
-                      <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setOpen(b)}>تعديل</button><button className="btn sm ghost" onClick={() => archive(b)}>شيل</button></div></td>
+                      <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setRate(b)}>🧮 تحليل{b.rates ? ' (' + b.rates + ')' : ''}</button><button className="btn sm" onClick={() => setOpen(b)}>تعديل</button><button className="btn sm ghost" onClick={() => archive(b)}>شيل</button></div></td>
                     </tr>
                   )
                 }),
@@ -138,6 +141,7 @@ export function BoqSheet({ x, reload }: { x: Detail; reload: () => void }) {
         </div>
       )}
       {open && <BoqModal x={x} item={open === 'new' ? undefined : open} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); reload() }} />}
+      {rate && <RateModal item={rate} onClose={() => setRate(null)} onChanged={reload} />}
     </div>
   )
 }

@@ -22,7 +22,8 @@ export type Project = {
 export type Card = Project & { metrics: Metrics }
 export type Portfolio = { projects: Card[]; totals: Record<string, number>; alerts: { projectId: string; code: string; name: string; level: 'danger' | 'warn'; text: string }[]; today: string; pulse: Record<string, number> }
 export type Task = { id: string; code: string; name: string; weight: number; plannedStart: string; plannedEnd: string; actualStart: string | null; actualEnd: string | null; progress: number; ownerId: string | null; ownerName: string | null; predecessorId: string | null; sortOrder: number }
-export type Boq = { id: string; code: string; section: string; description: string; unit: string; qty: number; unitCost: number; unitPrice: number; doneQty: number; taskId: string | null; spent: number }
+export type Boq = { id: string; code: string; section: string; description: string; unit: string; qty: number; unitCost: number; unitPrice: number; doneQty: number; taskId: string | null; spent: number
+  overheadPct: number; profitPct: number; rates: number; rateCost: number; ratePrice: number }
 export type Cost = { id: string; spentOn: string; category: string; description: string; amount: number; vendor: string | null; boqItemId: string | null; createdByName: string; voidedAt: string | null; voidReason: string | null; createdAt: string }
 export type Billing = { id: string; title: string; kind: string; amount: number; dueDate: string | null; status: string; invoicedAt: string | null; paidAt: string | null; paidAmount: number; note: string | null; voidedAt: string | null; voidReason: string | null }
 export type Change = { id: string; code: string; title: string; reason: string; amount: number; days: number; status: string; requestedByName: string; requestedById: string; decidedByName: string | null; decidedAt: string | null; decisionNote: string | null; createdAt: string }
@@ -66,7 +67,7 @@ export const BILL_KIND: Record<string, string> = { advance: 'مقدمة', progre
 export const BILL_ST: Record<string, string> = { planned: 'مخططة', invoiced: 'مفوترة', paid: 'مستلمة' }
 export const CHANGE_ST: Record<string, string> = { pending: 'ينتظر قرار', approved: 'موافق', rejected: 'مرفوض' }
 export const EVENT: Record<string, string> = {
-  'project.create': 'أنشأ المشروع', 'project.update': 'عدّل المشروع', 'project.archive': 'أرشف المشروع', 'project.handover': 'سلّم المشروع للزبون',
+  'project.create': 'أنشأ المشروع', 'project.update': 'عدّل المشروع', 'project.archive': 'أرشف المشروع', 'project.handover': 'سلّم المشروع للزبون', 'boq.rate.add': 'ضاف سطر لتحليل سعر بند', 'boq.rate.archive': 'شال سطر من تحليل السعر', 'boq.markup': 'غيّر نسب البند', 'boq.rate.apply': 'طبّق تحليل السعر على البند',
   'task.add': 'أضاف مرحلة', 'task.update': 'حدّث مرحلة', 'task.archive': 'شال مرحلة',
   'boq.add': 'أضاف بند كميات', 'boq.update': 'حدّث بند', 'boq.archive': 'شال بند',
   'cost.add': 'سجّل مصروف', 'cost.void': 'ألغى مصروف',
@@ -84,6 +85,9 @@ export const EVENT: Record<string, string> = {
 }
 export const TRADE: Record<string, string> = { general: 'مقاول عام', civil: 'مدني وإنشائي', electrical: 'كهرباء', solar: 'طاقة شمسية', mechanical: 'ميكانيك وتكييف', plumbing: 'صحيات', finishing: 'إكساء', steel: 'حديد وهياكل', supplier: 'مورد مواد', other: 'أخرى' }
 export const SUB_ST: Record<string, string> = { active: 'شغّال', completed: 'منتهي', terminated: 'مفسوخ' }
+export const RATE_KIND: Record<string, string> = { material: 'مادة', labor: 'عمالة', equipment: 'معدة', subcontract: 'باطن', other: 'أخرى' }
+export type BoqRate = { id: string; kind: string; description: string; unit: string; qtyPerUnit: number; rate: number; wastePct: number; lineCost: number; createdByName: string; createdAt: string }
+export type BoqAnalysis = { item: Boq; lines: BoqRate[]; calc: { byKind: Record<string, number>; direct: number; cost: number; price: number } }
 export const CERT_ST: Record<string, string> = { draft: 'مسودة', approved: 'معتمد', paid: 'مصروف' }
 export const BOND_KIND: Record<string, string> = { bid: 'دخول مناقصة', performance: 'حسن تنفيذ', advance: 'دفعة مقدمة', retention: 'محتجز', other: 'آخر' }
 export const BOND_DIR: Record<string, string> = { given: 'معطى للزبون', received: 'مستلم من مقاول' }
