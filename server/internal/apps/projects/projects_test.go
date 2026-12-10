@@ -142,6 +142,19 @@ func TestProjects(t *testing.T) {
 	if mine(aliTok) != 1 || mine(saraTok) != 1 || mine(headTok) != 2 {
 		t.Errorf("TestRule_2_1_Levels: علي %d سارة %d الرئيس %d", mine(aliTok), mine(saraTok), mine(headTok))
 	}
+	// أنواع الأعمال (12-10): من القائمة بس، ويتفلتر بيها، وصاحب المشروع بس يغيّره
+	var solar, cams string
+	e.DB.QueryRow(`SELECT id FROM settings_items WHERE kind = 'project_work_types' AND code = 'solar'`).Scan(&solar)
+	e.DB.QueryRow(`SELECT id FROM settings_items WHERE kind = 'project_work_types' AND code = 'cameras'`).Scan(&cams)
+	e.Expect(saraTok, 400, "POST", "/api/v1/projects/"+p2+"/work-type", map[string]any{"workTypeId": cust2}, "TestFix_WorkType_FromList")
+	e.Must(saraTok, 200, "POST", "/api/v1/projects/"+p2+"/work-type", map[string]any{"workTypeId": solar})
+	e.Expect(saraTok, 404, "POST", "/api/v1/projects/"+p1+"/work-type", map[string]any{"workTypeId": solar}, "TestFix_WorkType_OwnerOnly")
+	if l := e.Must(headTok, 200, "GET", "/api/v1/projects?work="+solar, nil)["list"].([]any); len(l) != 1 || l[0].(map[string]any)["workType"] != "طاقة شمسية" {
+		t.Errorf("TestFix_WorkType_Filter: %v", l)
+	}
+	if l := e.Must(headTok, 200, "GET", "/api/v1/projects?work="+cams, nil)["list"].([]any); len(l) != 0 {
+		t.Errorf("TestFix_WorkType_Filter (كاميرات): %v", l)
+	}
 	e.Expect(saraTok, 404, "GET", "/api/v1/me/projects/"+p1, nil, "TestRule_2_2_NotYoursIsNotFound")
 	e.Expect(saraTok, 404, "POST", "/api/v1/projects/"+p1+"/advance", map[string]any{}, "TestRule_2_2_NotYoursIsNotFound (تحريك)")
 	e.Must(aliTok, 200, "POST", "/api/v1/projects/"+p1+"/viewers", map[string]any{"accountId": eng2, "active": true})

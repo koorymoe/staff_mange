@@ -12,6 +12,7 @@ export type Project = {
   id: string; code: string; nameAr: string; customerId: string; customer: string; booking: string | null; ownerId: string; owner: string
   stage: number; stageAr: string; status: string; statusAr: string; reason: string | null; quotation: string | null; quoteStatus: string | null
   value: number | null; signed: boolean; paid: number; pending: number; lastMoveAt: string; createdAt: string; closedAt: string | null; unpaidReason?: string | null
+  workTypeId: string | null; workType: string | null
 }
 type Payment = { id: string; projectId: string; project: string; amount: number; paidOn: string; note: string | null; status: string; recordedBy: string; recordedAt: string; decidedBy: string | null; reason: string | null }
 type Detail = Project & {
@@ -40,6 +41,9 @@ const BADGE: Record<string, string> = { active: '', hold: 'warn', rejected: 'dan
 export const PAY_AR: Record<string, string> = { pending: 'تنتظر التأكيد', confirmed: 'مؤكدة', cancelled: 'ملغية' }
 
 // «المشاريع» (قواعد المشاريع ١–٤): بطاقات المراحل، الصندوق (الحجوزات المحوّلة)، والمشروع: المراحل، العرض والعقد، الدفعات، الصور والتقارير.
+// أنواع الأعمال (القائمة بالإعدادات، 12-10)
+const useWorkTypes = () => useLoad(() => api<{ id: string; nameAr: string }[]>('/settings/lists/project_work_types'), [])
+
 const STAGE_ICON = ['📞', '🔍', '💰', '📄', '📦', '🛠️', '🤝']
 
 export default function Projects() {
@@ -47,7 +51,9 @@ export default function Projects() {
   const [tab, setTab] = useState(qs.get('inbox') ? 'inbox' : 'open')
   const [stage, setStage] = useState(0)
   const [q, setQ] = useState('')
-  const d = useLoad(() => api<{ list: Project[]; stages: Record<string, number>; all: boolean }>('/projects?status=' + (tab === 'inbox' ? 'open' : tab) + (stage ? '&stage=' + stage : '') + '&q=' + encodeURIComponent(q)), [tab, stage, q])
+  const [work, setWork] = useState('')
+  const wt = useWorkTypes()
+  const d = useLoad(() => api<{ list: Project[]; stages: Record<string, number>; all: boolean }>('/projects?status=' + (tab === 'inbox' ? 'open' : tab) + (stage ? '&stage=' + stage : '') + (work ? '&work=' + work : '') + '&q=' + encodeURIComponent(q)), [tab, stage, q, work])
   const inbox = useLoad(() => api<{ list: Inbox[] }>('/projects/inbox'), [])
   const [open, setOpen] = useState<string | null>(qs.get('id'))
   const [creating, setCreating] = useState<Inbox | 'new' | null>(null)
@@ -83,6 +89,11 @@ export default function Projects() {
       })()}
       {tab !== 'inbox' && <div className="filters">
         <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 الاسم، الرقم، الزبون" value={q} onChange={(e) => setQ(e.target.value)} /></label>
+        <Field label="نوع العمل">
+          <select className="input" value={work} onChange={(e) => setWork(e.target.value)}>
+            <option value="">كل أنواع العمل</option>{wt.data?.map((w) => <option key={w.id} value={w.id}>{w.nameAr}</option>)}
+          </select>
+        </Field>
         <Field label="المرحلة">
           <select className="input" value={stage} onChange={(e) => setStage(Number(e.target.value))}>
             <option value={0}>كل المراحل</option>
@@ -113,7 +124,7 @@ export function ProjectTable({ list, onOpen, empty }: { list: Project[]; onOpen:
       <thead><tr><th>المشروع</th><th>الزبون</th><th>المرحلة</th><th>صاحبه</th><th>العقد / المستلم</th><th>آخر حركة</th><th /></tr></thead>
       <tbody>{list.map((p) => (
         <tr key={p.id}>
-          <td>{p.nameAr}<div className="hint"><code>{p.code}</code>{p.booking && ' · ' + p.booking}</div></td><td>{p.customer}</td>
+          <td>{p.nameAr}<div className="hint"><code>{p.code}</code>{p.booking && ' · ' + p.booking}{p.workType && ' · ' + p.workType}</div></td><td>{p.customer}</td>
           <td>{p.stageAr} {p.status !== 'active' && <span className={'badge ' + BADGE[p.status]}>{p.statusAr}</span>}</td><td>{p.owner}</td>
           <td>{money(p.value)}{p.signed && ' ✍️'}<div className="hint">{money(p.paid)}{p.pending ? ' (+' + money(p.pending) + ' تنتظر)' : ''}</div></td>
           <td>{fmtDate(p.lastMoveAt)}</td><td><DetailsButton onClick={() => onOpen(p.id)} /></td>
@@ -127,13 +138,14 @@ function NewProject({ from, all, onClose, onDone }: { from: Inbox | null; all: b
   const opts = useLoad(() => api<{ members: Opt[] }>('/projects/options'), [])
   const mine = useLoad(() => (from ? api<{ list: Project[] }>('/projects?status=open') : Promise.resolve({ list: [] as Project[] })), [])
   const [cust, setCust] = useState<{ id: string; name: string } | null>(from ? { id: from.customerId, name: from.customer } : null)
-  const [f, setF] = useState({ nameAr: '', notes: '', ownerId: '', projectId: '' })
+  const [f, setF] = useState({ nameAr: '', notes: '', ownerId: '', projectId: '', workTypeId: '' })
+  const wt = useWorkTypes()
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
       const r = from
         ? await post<{ id: string }>('/projects/inbox/' + from.bookingId + '/receive', { projectId: f.projectId, nameAr: f.nameAr, notes: f.notes })
-        : await post<{ id: string }>('/projects', { nameAr: f.nameAr, customerId: cust?.id, notes: f.notes, ownerId: f.ownerId })
+        : await post<{ id: string }>('/projects', { nameAr: f.nameAr, customerId: cust?.id, notes: f.notes, ownerId: f.ownerId, workTypeId: f.workTypeId })
       toast(from ? 'استلمت الحجز' : 'انفتح المشروع')
       onDone(r.id)
     } catch (err) {
@@ -151,6 +163,7 @@ function NewProject({ from, all, onClose, onDone }: { from: Inbox | null; all: b
         {!f.projectId && <>
           <Field label="اسم المشروع"><input className="input" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} /></Field>
           <Field label="ملاحظات"><textarea className="input" rows={2} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field>
+          {!from && <Field label="نوع العمل"><select className="input" value={f.workTypeId} onChange={(e) => setF({ ...f, workTypeId: e.target.value })}><option value="">— بلا —</option>{wt.data?.map((w) => <option key={w.id} value={w.id}>{w.nameAr}</option>)}</select></Field>}
           {all && !from && <Field label="يوجّه لـ"><select className="input" value={f.ownerId} onChange={(e) => setF({ ...f, ownerId: e.target.value })}><option value="">— إلي —</option>{opts.data?.members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>}
         </>}
         <div className="actions"><SaveButton disabled={!cust || (!f.projectId && f.nameAr.trim().length < 2)}>{from ? 'استلام' : 'فتح المشروع'}</SaveButton><CancelButton onClick={onClose} /></div>
@@ -164,6 +177,7 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
   const p = d.data
   // C46: العروض اللي يشوفها بس (عروضه أو عروض صاحب المشروع) — بالمشروع مو بالزبون
   const opts = useLoad(() => (p?.manage ? api<{ members: Opt[]; staff: Opt[]; quotes: Opt[] }>('/projects/options?project=' + p.id) : Promise.resolve(null)), [p?.manage, p?.id])
+  const wt = useWorkTypes()
   const [pay, setPay] = useState({ amount: 0, paidOn: today(), note: '' })
   const [rep, setRep] = useState({ kind: 'visit', body: '' })
   const run = async (x: Promise<unknown>, ok: string, after?: () => void) => {
@@ -208,6 +222,8 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
             {STAGES.map((s, i) => <span key={s} className={'badge' + (i + 1 < p.stage ? ' ok' : i + 1 === p.stage ? ' warn' : '')}>{i + 1}. {s}</span>)}
           </div>
           <div>{p.customer}{p.booking && <> · الحجز <code>{p.booking}</code></>} · صاحبه <b>{p.owner}</b> {p.status !== 'active' && <span className={'badge ' + BADGE[p.status]}>{p.statusAr}{p.status === 'done' ? (p.unpaidReason ? ' — الباقي: ' + p.unpaidReason : '') : p.reason ? ': ' + p.reason : ''}</span>}</div>
+          {p.manage && live ? <label className="row">نوع العمل: <select className="input" style={{ width: 'auto' }} value={p.workTypeId ?? ''} onChange={(e) => act('/work-type', 'انحفظ نوع العمل', { workTypeId: e.target.value })}>
+            <option value="">— بلا —</option>{wt.data?.map((w) => <option key={w.id} value={w.id}>{w.nameAr}</option>)}</select></label> : p.workType && <div>نوع العمل: <b>{p.workType}</b></div>}
           {p.notes && <div className="hint">{p.notes}</div>}
           {p.manage && live && <div className="row">
             {p.status === 'active' && <button className="btn primary" onClick={advance}>⮕ {STAGES[p.stage]}</button>}

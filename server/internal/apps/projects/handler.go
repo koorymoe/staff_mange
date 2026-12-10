@@ -32,7 +32,7 @@ func Mount(rt *core.Router, s *Service) {
 	filter := func(r *http.Request) Filter {
 		q := r.URL.Query()
 		st, _ := strconv.Atoi(q.Get("stage"))
-		return Filter{Status: q.Get("status"), Stage: st, Q: q.Get("q")}
+		return Filter{Status: q.Get("status"), Stage: st, Q: q.Get("q"), Work: q.Get("work")}
 	}
 	upload := func(w http.ResponseWriter, r *http.Request, field string, fn func(name string, f io.Reader) error) {
 		r.Body = http.MaxBytesReader(w, r.Body, 20<<20)
@@ -89,6 +89,14 @@ func Mount(rt *core.Router, s *Service) {
 		var in reasonIn
 		if decode(w, r, &in) {
 			reply(w, s.Advance(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/projects/{id}/work-type", ActOwn, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			WorkTypeID string `json:"workTypeId"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.SetWorkType(r.Context(), actor(r), r.PathValue("id"), in.WorkTypeID), 200, ok)
 		}
 	})
 	rt.Handle("POST /api/v1/projects/{id}/back", ActOwn, func(w http.ResponseWriter, r *http.Request) {

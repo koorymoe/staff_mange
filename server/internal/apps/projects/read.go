@@ -35,6 +35,8 @@ type Project struct {
 	CreatedAt    time.Time  `json:"createdAt"`
 	ClosedAt     *time.Time `json:"closedAt"`
 	UnpaidReason *string    `json:"unpaidReason,omitempty"`
+	WorkTypeID   *string    `json:"workTypeId"`
+	WorkType     *string    `json:"workType"`
 }
 
 const projCols = `p.id, p.code, p.name_ar, p.customer_id, c.name, b.code, p.owner_id, o.display_name, p.stage, p.status, p.reason, q.code, q.status,
@@ -42,14 +44,14 @@ const projCols = `p.id, p.code, p.name_ar, p.customer_id, c.name, b.code, p.owne
 	p.contract_signed_at IS NOT NULL,
 	(SELECT COALESCE(sum(amount), 0) FROM project_payments y WHERE y.project_id = p.id AND y.status = 'confirmed'),
 	(SELECT COALESCE(sum(amount), 0) FROM project_payments y WHERE y.project_id = p.id AND y.status = 'pending'),
-	p.last_move_at, p.created_at, p.closed_at, p.unpaid_reason
-	FROM projects p JOIN customers c ON c.id = p.customer_id JOIN accounts o ON o.id = p.owner_id
+	p.last_move_at, p.created_at, p.closed_at, p.unpaid_reason, p.work_type_id, wt.name_ar
+	FROM projects p JOIN customers c ON c.id = p.customer_id JOIN accounts o ON o.id = p.owner_id LEFT JOIN settings_items wt ON wt.id = p.work_type_id
 	LEFT JOIN bookings b ON b.id = p.booking_id LEFT JOIN quotations q ON q.id = p.quotation_id`
 
 func scanProject(sc interface{ Scan(...any) error }) (Project, error) {
 	var x Project
 	err := sc.Scan(&x.ID, &x.Code, &x.NameAr, &x.CustomerID, &x.Customer, &x.Booking, &x.OwnerID, &x.Owner, &x.Stage, &x.Status, &x.Reason, &x.Quotation, &x.QuoteStatus,
-		&x.Value, &x.Signed, &x.Paid, &x.Pending, &x.LastMoveAt, &x.CreatedAt, &x.ClosedAt, &x.UnpaidReason)
+		&x.Value, &x.Signed, &x.Paid, &x.Pending, &x.LastMoveAt, &x.CreatedAt, &x.ClosedAt, &x.UnpaidReason, &x.WorkTypeID, &x.WorkType)
 	x.StageAr, x.StatusAr = StageAr[x.Stage], StatusAr[x.Status]
 	return x, err
 }
@@ -58,6 +60,7 @@ type Filter struct {
 	Status string // open (الافتراضي: ماشي + بانتظار الزبون) · active · hold · done · rejected · all
 	Stage  int
 	Q      string
+	Work   string // نوع العمل (settings_items.id)
 }
 
 // List (٢.١) الكل للرئيس والنائب، ومشاريعه للعضو. mine = اللي صاحبها أو موجّهة إله (لأي موظف).
@@ -86,6 +89,9 @@ func (s *Service) List(ctx context.Context, by core.Actor, f Filter, mine bool) 
 	}
 	if f.Stage >= 1 && f.Stage <= 8 {
 		add(`p.stage = $?`, f.Stage)
+	}
+	if f.Work != "" {
+		add(`p.work_type_id::text = $?`, f.Work)
 	}
 	if q := strings.TrimSpace(f.Q); q != "" {
 		add(`(lower(p.name_ar) LIKE $? OR lower(p.code) LIKE $? OR lower(c.name) LIKE $?)`, "%"+strings.ToLower(q)+"%", "%"+strings.ToLower(q)+"%", "%"+strings.ToLower(q)+"%")
