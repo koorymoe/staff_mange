@@ -1,6 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+// بلا @types/node: نحتاج متغير البيئة بس
+declare const process: { env: Record<string, string | undefined> }
+
 // التطوير: الـAPI على 4100 ونفس الأصل (proxy) — فالكوكي يشتغل بلا CORS.
 export default defineConfig({
   plugins: [react()],
