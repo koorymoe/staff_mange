@@ -60,8 +60,8 @@ export default function ScreenshotRedactor({ src, onDone, onCancel }: {
     <Modal title="🛡️ غطِّ صور الموظفين قبل الإرسال" onClose={onCancel} size="xl" closeOnBackdrop={false} bodyClassName="flex flex-col gap-3 p-4">
         <div>
           <p className="text-xs text-slate-600">
-            السكرين يروح لنموذج خارجي، وصور الموظفين ما تطلع برّا الشركة. اسحب مستطيل على كل صورة موظف ظاهرة —
-            التغطية تصير بجهازك، والي ينرسل هي النسخة المغطّاة بس.
+            لقطة الشاشة تذهب إلى نموذج خارجي، وصور الموظفين لا تخرج من الشركة. اسحب مستطيلاً على كل صورة موظف ظاهرة —
+            تتم التغطية في جهازك، وما يُرسل هو النسخة المغطّاة فقط.
           </p>
         </div>
         <div
@@ -87,7 +87,7 @@ export default function ScreenshotRedactor({ src, onDone, onCancel }: {
         </div>
         <label className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">
           <input id="redact-confirm" type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-          تأكدت ماكو صورة موظف ظاهرة بالسكرين
+          تأكدت أنه لا توجد صورة موظف ظاهرة في لقطة الشاشة
         </label>
         {err && <p className="text-xs font-bold text-red-700">{err}</p>}
         <div className="flex justify-end gap-2">

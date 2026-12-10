@@ -40,7 +40,7 @@ export default function EmployeeRevenuePage() {
       </div>
       {err ? <p role="alert" className="text-rose-700">{err}</p>
         : !rows ? <p className="py-10 text-center text-slate-400">جاري التحميل…</p>
-        : rows.length === 0 ? <p className="text-sm text-slate-500">ماكو وارد مسجّل بهذا الشهر.</p> : (
+        : rows.length === 0 ? <p className="text-sm text-slate-500">لا يوجد وارد مسجّل في هذا الشهر.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['#', 'الموظف', 'داخل الشركة (تقدير)', 'خارج الشركة', 'الصيانة', 'المجموع', 'حجوزات'].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
@@ -64,7 +64,7 @@ export default function EmployeeRevenuePage() {
           </table>
         </div>
       )}
-      <p className="text-xs text-slate-400">الوارد = فلوس الحجوزات المنجزة بالشهر (المستلم + العربون). الحجز الي طلعوله أكثر من موظف تنقسم فلوسه عليهم بالتساوي. الصيانة = حجوزات نوعها صيانة. داخل الشركة = شغل لأقسام الشركة نفسها — مبلغ تقديري من فاتورة «شغل داخل الشركة»، ما بيه فلوس زبون فما يدخل بالمجموع (المجموع = نفس رقم التقييم).</p>
+      <p className="text-xs text-slate-400">الوارد = أموال الحجوزات المنجزة في الشهر (المستلم + العربون). والحجز الذي خرج إليه أكثر من موظف تُقسم أمواله عليهم بالتساوي. الصيانة = حجوزات نوعها صيانة. داخل الشركة = عمل لأقسام الشركة نفسها — مبلغ تقديري من فاتورة «شغل داخل الشركة»، ليس فيه مال زبون فلا يدخل في المجموع (المجموع = رقم التقييم نفسه).</p>
     </section>
   )
 }

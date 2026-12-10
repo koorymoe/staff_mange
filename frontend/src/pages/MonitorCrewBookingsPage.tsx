@@ -107,7 +107,7 @@ export default function MonitorCrewBookingsPage({ embedded }: EmbeddedProps = {}
       {!loading && !error && (
         <div className="mt-6 flex flex-col gap-3">
           {bookings.length === 0 && (
-            <EmptyState icon="📋" title="ماكو حجوزات بانتظار التثبيت حالياً"
+            <EmptyState icon="📋" title="لا توجد حجوزات بانتظار التثبيت حالياً"
               reason="الحجوزات توصل هنا لمن يوجّهها المبيعات أو غيرهم وتبقى PENDING." />
           )}
           {bookings.map((b) => {
@@ -168,7 +168,7 @@ export default function MonitorCrewBookingsPage({ embedded }: EmbeddedProps = {}
 
                   {reasonFor === b.id && (
                     <input
-                      value={reason} onChange={(e) => setReason(e.target.value)} placeholder="شنو التقصير؟"
+                      value={reason} onChange={(e) => setReason(e.target.value)} placeholder="ما التقصير؟"
                       className="mt-3 w-full rounded-lg border border-red-300 px-3 py-2 text-right text-sm outline-none focus:border-red-500"
                     />
                   )}
@@ -200,7 +200,7 @@ export default function MonitorCrewBookingsPage({ embedded }: EmbeddedProps = {}
                     {log === null ? (
                       <p className="text-xs text-slate-400">جاري التحميل…</p>
                     ) : log.length === 0 ? (
-                      <p className="text-xs text-slate-400">ماكو تنبيهات مسجّلة على هذا الحجز.</p>
+                      <p className="text-xs text-slate-400">لا توجد تنبيهات مسجّلة على هذا الحجز.</p>
                     ) : (
                       <ol className="space-y-1.5">
                         {log.map((a) => (

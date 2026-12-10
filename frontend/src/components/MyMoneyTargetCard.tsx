@@ -35,12 +35,12 @@ export default function MyMoneyTargetCard() {
       {/* (دازاي 11-28) «الفرد للكل والكل للفرد»: هدفك = راتبك + حصتك من رواتب زملائك الإداريين والمصاريف */}
       <div className="rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
         <p>
-          <b>من وين جا هدفك؟</b> راتبك <b dir="ltr">{iqd(t.salary)}</b> + حصتك من رواتب زملائك الي ما يدخّلون فلوس (الإداريين) ومصاريف الشركة <b dir="ltr">{iqd(t.overhead)}</b>
+          <b>من أين جاء هدفك؟</b> راتبك <b dir="ltr">{iqd(t.salary)}</b> + حصتك من رواتب زملائك الذين لا يُدخلون أموالاً (الإداريين) ومصاريف الشركة <b dir="ltr">{iqd(t.overhead)}</b>
           {' '}= <b dir="ltr">{iqd(t.target)}</b> بالشهر، يعني تقريباً <b dir="ltr">{iqd(t.daily)}</b> باليوم.
         </p>
         <p className="mt-1">
           {t.brought >= t.salary
-            ? '✅ غطّيت راتبك — كل دينار تدخّله هسه يغطي رواتب زملائك. هذا معنى «الفرد للكل».'
+            ? '✅ غطّيت راتبك — كل دينار تُدخله الآن يغطي رواتب زملائك. هذا معنى «الفرد للكل».'
             : `باقي ${iqd(Math.max(0, t.salary - t.brought))} حتى تغطي راتبك، وبعدها شغلك يغطي زملائك.`}
         </p>
       </div>

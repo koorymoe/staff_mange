@@ -104,7 +104,7 @@ export default function GpsFollowUp({ embedded }: { embedded?: boolean } = {}) {
             <p className={`font-bold ${st.text}`}>{row.customerName || 'زبون غير معروف'}</p>
             <p className="mt-0.5 text-sm text-slate-600" dir="ltr">{row.customerPhone || '—'}</p>
             <p className="mt-1 text-xs text-slate-500">
-              {row.simNumber ? <>الشريحة: <span dir="ltr">{row.simNumber}</span></> : 'ما اكو شريحة مربوطة'}
+              {row.simNumber ? <>الشريحة: <span dir="ltr">{row.simNumber}</span></> : 'لا توجد شريحة مربوطة'}
               {row.gpsNumber && <> · جهاز: <span dir="ltr">{row.gpsNumber}</span></>}
             </p>
             {row.lastOutcomeLabel && (
@@ -166,7 +166,7 @@ export default function GpsFollowUp({ embedded }: { embedded?: boolean } = {}) {
           </div>
         </div>
         {list.length === 0
-          ? <p className="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-400">ماكو ولا حالة هنا</p>
+          ? <p className="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-400">لا توجد أي حالة هنا</p>
           : <div className="space-y-3">{list.map((r) => <div key={r.deviceRequestId}>{renderRow(r)}</div>)}</div>}
       </section>
     )
@@ -206,7 +206,7 @@ export default function GpsFollowUp({ embedded }: { embedded?: boolean } = {}) {
       {renderSection('CALL_DUE', 'مستحق الاتصال', 'صارلهم ٤٠ يوم فما فوق — شغل مهندس الجودة')}
       {renderSection('BURN_DUE', 'شرائح تحتاج حرق', 'خلصت المهلة الثانية والزبون ما راد يجدد — شغل مسؤول الجي بي اس')}
       {renderSection('WAITING', 'بانتظار المهلة الثانية', 'اتصلنا والزبون رفض — ننتظر لين تكمل ٨٠ يوم')}
-      {renderSection('GRACE', 'بفترة السماح', 'انتهى اشتراكهم بس ما وصلوا ٤٠ يوم بعد')}
+      {renderSection('GRACE', 'بفترة السماح', 'انتهى اشتراكهم لكنهم لم يبلغوا ٤٠ يوماً بعد')}
       {renderSection('RESOLVED', 'تم الحسم', 'راح يجدد أو يحرّك')}
 
       {callTarget && (

@@ -30,7 +30,7 @@ function Lines({ lines, group }: { lines: ReportLine[]; group?: string }) {
   const [saved, setSaved] = useState<Record<string, boolean>>({})
   // «حوّلها تعليمة» = POST guide-rules (requireAdmin) — للمراقب ينخفي حتى ما ينسجل انتهاك.
   const isAdmin = useSession().employee?.role === 'ADMIN'
-  if (lines.length === 0) return <p className="text-xs text-slate-400">ماكو شي.</p>
+  if (lines.length === 0) return <p className="text-xs text-slate-400">لا شيء.</p>
   const toRule = async (fix: string) => {
     try {
       await api.createGuideRule({ route: '/', match: '', groups: group ?? '', text: fix, enabled: false, priority: 5, onlyIfPending: false })
@@ -149,7 +149,7 @@ export default function MatrixEmployeeReportPage() {
 
           {/* الحجوزات والسرعة للميدانيين بس — المحاسب والمراقب بشغل دورهم. */}
           {rep.field !== false && <Section title={`🔧 الحجوزات (${rep.jobs.length})`}>
-            {rep.jobs.length === 0 ? <p className="text-xs text-slate-400">ماكو حجوزات بهاليوم.</p> : (
+            {rep.jobs.length === 0 ? <p className="text-xs text-slate-400">لا توجد حجوزات في هذا اليوم.</p> : (
               <div className="space-y-3">
                 {rep.jobs.map((j) => (
                   <div key={j.code} className="rounded-xl border border-slate-200 p-3">

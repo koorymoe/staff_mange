@@ -117,7 +117,7 @@ const TECHNICIAN_NAV = [
 // يشوف «فواتير الليدر» (الكل)، والباقين «فواتير الخدمة مالتي».
 const leaderInvoicesLabel = (ctx: NavContext) =>
   ctx.employee?.role === 'ADMIN' || ['leader_invoices_view', 'finance', 'finance_audit', 'leader_basket'].some((p) => ctx.permissions.includes(p))
-    ? '🧾 فواتير الليدر' : '🧾 فواتير الخدمة مالتي'
+    ? '🧾 فواتير الليدر' : '🧾 فواتير خدماتي'
 
 export const navItems: NavItem[] = [
   // Access definitions (including legacy unit gates) stay unchanged. Layout
@@ -430,7 +430,7 @@ export const navItems: NavItem[] = [
           // فواتير وتقارير الخدمة جوّا «إدارة الخدمات» للتقني ومسؤول الخدمة (مو طايفة برّا).
           { to: '/leader-invoices/new?service=1', label: '🛰️ فاتورة خدمة', icon: <></>, anyPermission: ['invoice_gps', 'invoice_dashcam'], roles: TECH_ROLES },
           { to: '/work-reports', label: '📝 تقرير خدمة', icon: <></>, anyPermission: ['invoice_gps', 'invoice_dashcam'], roles: TECH_ROLES },
-          { to: '/leader-invoices', label: '🧾 فواتير الخدمة مالتي', icon: <></>, labelFor: leaderInvoicesLabel,  anyPermission: ['invoice_gps', 'invoice_dashcam'], roles: TECH_ROLES },
+          { to: '/leader-invoices', label: '🧾 فواتير خدماتي', icon: <></>, labelFor: leaderInvoicesLabel,  anyPermission: ['invoice_gps', 'invoice_dashcam'], roles: TECH_ROLES },
           // ⚠️ متابعة التجديد بند مستقل **بعد** لمهندس الجودة: هو عنده
           // `quality_control` بلا `gps_system`، فلو انشال البند يفقد
           // شغله كله — والتبويب جوّا «نظام GPS» ما يوصله.
@@ -673,7 +673,7 @@ export const navItems: NavItem[] = [
   // وفواتيره هو: بلا هذا يحفظ الفاتورة ويشوف رقمها **مرة وحدة** وخلاص.
   // ⚠️ والخادم يقصّر القائمة على فواتير صاحبها حصراً (`List` يفرض
   // معرّف الطالب لكل من ما يملك مراجعة) — فما يشوف فواتير غيره.
-  { to: '/leader-invoices', label: '🧾 فواتير الخدمة مالتي', labelFor: leaderInvoicesLabel, icon: icon('M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6'), anyPermission: ['invoice_gps', 'invoice_dashcam'], hideForRoles: TECH_ROLES },
+  { to: '/leader-invoices', label: '🧾 فواتير خدماتي', labelFor: leaderInvoicesLabel, icon: icon('M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6'), anyPermission: ['invoice_gps', 'invoice_dashcam'], hideForRoles: TECH_ROLES },
   // ═══ فاتورة الشغل داخل الشركة ═══
   //
   // «لازم الليدر يسوي فاتورة حتى للحجوزات داخل الشركة — ياما يقدرها

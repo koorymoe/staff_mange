@@ -9,7 +9,7 @@ function StagePct({ label, n, total, stats, className }: { label: string; n: num
   return (
     <PctWhy title={`نسبة ${label}`} className={className}
       parts={{ numLabel: `مشروع ${label}`, num: n, denLabel: 'مشروع بكل المراحل', den: total }}
-      meaning={<>شكد حصة «{label}» من كل المشاريع هسه. تتغير كلما مشروع ينتقل من مرحلة لمرحلة أو ينضاف مشروع جديد.</>}
+      meaning={<>كم حصة «{label}» من كل المشاريع الآن. تتغير كلما انتقل مشروع من مرحلة إلى أخرى أو أُضيف مشروع جديد.</>}
       source={PROJ_SRC}>
       <ul className="text-xs">{stats.map((r) => <li key={r.stage}>{clean(r.stage)}: {r.count}</li>)}</ul>
     </PctWhy>
@@ -133,7 +133,7 @@ export default function ProjectStatsBoard() {
             <h3 className="font-extrabold text-[#0f2040]">📈 تطور المشاريع عبر الأشهر</h3>
             <div className="flex gap-3 text-[11px]">{[['المشاريع الجديدة', '#f43f5e'], ['قيد التنفيذ', '#3b82f6'], ['المكتملة', '#22c55e']].map(([l, c]) => <span key={l} className="flex items-center gap-1"><i className="h-2 w-2 rounded-full" style={{ background: c }} />{l}</span>)}</div>
           </div>
-          {months.length > 0 ? <Lines months={months} /> : <p className="py-8 text-center text-sm text-slate-400">ماكو حركة بعد.</p>}
+          {months.length > 0 ? <Lines months={months} /> : <p className="py-8 text-center text-sm text-slate-400">لا توجد حركة بعد.</p>}
         </div>
 
         {/* ملخص سريع */}

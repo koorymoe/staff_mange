@@ -76,12 +76,12 @@ export default function ServiceInvoiceOptionsPage() {
           <section className="space-y-4">
             <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
               <h2 className="text-lg font-bold text-slate-800">{cur.serviceName}</h2>
-              {opts.length === 0 && <p className="text-sm text-slate-500">ماكو خيارات بعد — أضف أول خانة.</p>}
+              {opts.length === 0 && <p className="text-sm text-slate-500">لا توجد خيارات بعد — أضف أول خانة.</p>}
               {opts.map((o, i) => (
                 <div key={i} className="grid grid-cols-[auto_1fr_7rem_8rem_auto] items-center gap-2" data-testid="sio-row">
                   <span className="flex flex-col">
-                    <button type="button" aria-label="لفوگ" onClick={() => move(i, -1)} className="text-xs text-slate-400 hover:text-slate-700">▲</button>
-                    <button type="button" aria-label="لجوه" onClick={() => move(i, 1)} className="text-xs text-slate-400 hover:text-slate-700">▼</button>
+                    <button type="button" aria-label="للأعلى" onClick={() => move(i, -1)} className="text-xs text-slate-400 hover:text-slate-700">▲</button>
+                    <button type="button" aria-label="للأسفل" onClick={() => move(i, 1)} className="text-xs text-slate-400 hover:text-slate-700">▼</button>
                   </span>
                   <input value={o.label} onChange={(e) => setO(i, { label: e.target.value })} placeholder="اسم الخانة (مثلاً: تسليك كيبل)" maxLength={80} className={inp} />
                   <input value={o.unit} onChange={(e) => setO(i, { unit: e.target.value })} placeholder="الوحدة (متر…)" maxLength={20} className={inp} />
@@ -92,7 +92,7 @@ export default function ServiceInvoiceOptionsPage() {
               <button type="button" onClick={() => setOpts((xs) => [...xs, { label: '', unit: 'قطعة', unitPrice: 0 }])} className="rounded-lg border border-dashed border-slate-400 px-3 py-1.5 text-sm font-bold text-slate-700">+ أضف خانة</button>
               <div className="space-y-2 rounded-xl bg-[#0f2040]/5 px-4 py-3" data-testid="sio-tiers">
                 <b className="text-slate-800">أقل سعر للشغل (درجات)</b>
-                <p className="text-xs text-slate-500">الفاتورة تطلع بأصغر درجة توصل لمجموع الخانات. مثلاً 14,000 و 24,000: إذا المجموع 10,000 ← 14,000، وإذا 16,000 ← 24,000، وإذا فات آخر درجة ينحسب مثل ما هو. المواد تنضاف فوگه.</p>
+                <p className="text-xs text-slate-500">تصدر الفاتورة بأصغر درجة تبلغ مجموع الخانات. مثلاً 14,000 و 24,000: إذا كان المجموع 10,000 ← 14,000، وإذا 16,000 ← 24,000، وإذا تجاوز آخر درجة يُحسب كما هو. وتُضاف المواد فوقه.</p>
                 {tiers.map((v, i) => (
                   <div key={i} className="flex items-center gap-2">
                     <span className="w-16 text-sm text-slate-600">درجة {i + 1}</span>

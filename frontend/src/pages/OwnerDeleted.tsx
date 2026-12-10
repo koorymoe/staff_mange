@@ -30,7 +30,7 @@ export default function OwnerDeleted() {
   const [open, setOpen] = useState<number | null>(null)
   const isOwner = employee?.actualRole === 'OWNER' || employee?.role === 'OWNER'
   const { data, error } = useApi(() => apiRequest<Resp>(`/owner/deleted?entity=${entity}`), [entity, reload], { enabled: isOwner })
-  if (!isOwner) return <p className="p-6 text-center text-slate-500">هاي الصفحة للمالك بس.</p>
+  if (!isOwner) return <p className="p-6 text-center text-slate-500">هذه الصفحة للمالك فقط.</p>
   const restore = async (r: Row) => {
     setMsg(null)
     try {
@@ -70,7 +70,7 @@ export default function OwnerDeleted() {
               {open === r.id && <pre dir="ltr" className="mt-2 max-h-64 overflow-auto rounded-lg bg-slate-50 p-2 text-[11px] text-slate-600">{JSON.stringify(r.before, null, 2)}</pre>}
             </div>
           ))}
-          {data && data.rows.length === 0 && <p className="py-6 text-center text-slate-400">ماكو محذوفات.</p>}
+          {data && data.rows.length === 0 && <p className="py-6 text-center text-slate-400">لا توجد محذوفات.</p>}
         </div>
       </div>
     </div>

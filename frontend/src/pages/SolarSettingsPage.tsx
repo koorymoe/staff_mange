@@ -48,7 +48,7 @@ export default function SolarSettingsPage() {
     <div className="space-y-4" dir="rtl">
       <section className={card}>
         <h2 className="text-lg font-extrabold text-[#0f2040]">🔌 استهلاك الأجهزة</h2>
-        <p className="mb-3 text-sm text-slate-500">كم كيلو واط ياخذ كل جهاز (أقل وأكثر). منه النظام يحسب حجم المنظومة الي تناسب الزبون. الجهاز الي تخليه صفر ما ينحسب.</p>
+        <p className="mb-3 text-sm text-slate-500">كم كيلوواط يستهلك كل جهاز (الأقل والأكثر). ومنه يحسب النظام حجم المنظومة التي تناسب الزبون. والجهاز الذي تتركه صفراً لا يُحسب.</p>
         <table className="w-full text-sm">
           <thead className="text-xs text-slate-500"><tr><th className="text-right">الجهاز</th><th>أقل (كيلو واط)</th><th>أكثر (كيلو واط)</th><th /></tr></thead>
           <tbody>
@@ -67,7 +67,7 @@ export default function SolarSettingsPage() {
 
       <section className={card}>
         <h2 className="text-lg font-extrabold text-[#0f2040]">💰 أسعار المنظومات حسب الحجم</h2>
-        <p className="mb-3 text-sm text-slate-500">لكل حجم منظومة: سعر الاقتصادي والوسط والغالي (بالدينار). هاي الأسعار تطلع للموظف بالمكالمة. إذا الجدول فاضي، النظام ياخذ الأسعار من المنظومات المسجّلة بشاشة الطاقة الشمسية.</p>
+        <p className="mb-3 text-sm text-slate-500">لكل حجم منظومة: سعر الاقتصادي والمتوسط والغالي (بالدينار). وتظهر هذه الأسعار للموظف في المكالمة. وإذا كان الجدول فارغاً، يأخذ النظام الأسعار من المنظومات المسجّلة في شاشة الطاقة الشمسية.</p>
         <table className="w-full text-sm">
           <thead className="text-xs text-slate-500"><tr><th className="text-right">الحجم (كيلو واط)</th><th>🌿 اقتصادي</th><th>⭐ وسط</th><th>💎 غالي</th><th /></tr></thead>
           <tbody>

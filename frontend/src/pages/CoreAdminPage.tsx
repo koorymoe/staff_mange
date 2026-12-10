@@ -57,7 +57,7 @@ export default function CoreAdminPage() {
       const was = form.row ? asText(form.row[c.name]) : ''
       if (now !== was) changed[c.name] = now === '' ? null : now
     }
-    if (Object.keys(changed).length === 0) { setFormErr('ماكو تغيير'); return }
+    if (Object.keys(changed).length === 0) { setFormErr('لا يوجد تغيير'); return }
     setSaving(true); setFormErr('')
     const key: Record<string, unknown> = {}
     if (form.row) for (const k of data.pk) key[k] = form.row[k]
@@ -74,7 +74,7 @@ export default function CoreAdminPage() {
     <div className="space-y-4 p-4" dir="rtl">
       <header className="space-y-1">
         <h1 className="text-xl font-extrabold text-slate-900">🗄️ لوحة مدير النظام</h1>
-        <p className="text-sm text-slate-600">كل جداول قاعدة البيانات — تصفّح وبحث{canEdit ? '، وتعديل' : ''}{canCreate ? ' وإضافة' : ''}. ماكو حذف، والسجلات ما تتعدّل، وكلمات السر والتوكنات مخفية دائماً.</p>
+        <p className="text-sm text-slate-600">كل جداول قاعدة البيانات — تصفّح وبحث{canEdit ? '، وتعديل' : ''}{canCreate ? ' وإضافة' : ''}. لا يوجد حذف، والسجلات لا تُعدَّل، وكلمات السر والرموز مخفية دائماً.</p>
         {canLog && (
           <button type="button" onClick={() => (log ? setLog(null) : api.getCoreEditLog().then(setLog).catch((e: Error) => setError(e.message)))}
             className="rounded-lg px-3 py-1 text-xs ring-1 ring-slate-300">{log ? 'سكّر السجل' : '🧾 سجل التعديلات'}</button>
@@ -82,7 +82,7 @@ export default function CoreAdminPage() {
       </header>
       {log && (
         <ul className="max-h-72 space-y-1 overflow-y-auto rounded-xl bg-white p-2 text-xs ring-1 ring-slate-200">
-          {log.length === 0 && <li className="p-2 text-slate-500">ماكو تعديلات بعد.</li>}
+          {log.length === 0 && <li className="p-2 text-slate-500">لا توجد تعديلات بعد.</li>}
           {log.map((l, i) => {
             const keys = Object.keys(l.after ?? {}).filter((k) => JSON.stringify((l.before ?? {})[k]) !== JSON.stringify((l.after ?? {})[k]))
             return (

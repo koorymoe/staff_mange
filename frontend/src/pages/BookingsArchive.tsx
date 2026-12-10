@@ -59,7 +59,7 @@ export default function BookingsArchive() {
               🗄️ أرشيف الحجوزات
             </h1>
             <p className="mt-1 text-xs text-slate-500">
-              الحجوزات المحذوفة — محفوظة بكل تفاصيلها وسبب حذفها، ومو ممحية.
+              الحجوزات المحذوفة — محفوظة بكل تفاصيلها وسبب حذفها، وليست ممحوّة.
             </p>
           </div>
           <div className="flex gap-3">
@@ -90,7 +90,7 @@ export default function BookingsArchive() {
         <div className="rounded-2xl bg-white p-10 text-center">
           <div className="text-4xl">🗄️</div>
           <p className="mt-3 text-sm font-bold text-slate-600">
-            {rows.length === 0 ? 'ماكو ولا حجز بالأرشيف' : 'ماكو نتيجة تطابق البحث'}
+            {rows.length === 0 ? 'لا يوجد أي حجز في الأرشيف' : 'لا توجد نتيجة تطابق البحث'}
           </p>
         </div>
       )}

@@ -68,12 +68,12 @@ export default function OwnerMoneySplitPage() {
       </header>
 
       <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="text-lg font-bold text-slate-800">📊 الإحصائيات — شكد دخّل كل موظف</h2>
-        <p className="text-xs text-slate-500">تطلع بتقييم الموظف («الفلوس الي دخّلها») وباستبيانات الكوادر.</p>
+        <h2 className="text-lg font-bold text-slate-800">📊 الإحصائيات — كم أدخل كل موظف</h2>
+        <p className="text-xs text-slate-500">تظهر في تقييم الموظف («الأموال التي أدخلها») وفي استبيانات الكوادر.</p>
         <Pct label="الليدر" value={s.statsLeaderPct} onChange={set('statsLeaderPct')} />
         <Pct label="الفنيين" hint="يتقاسمونها بيناتهم (فنيين اثنين ← كل واحد النص)" value={s.statsTechPct} onChange={set('statsTechPct')} />
         <Pct label="الفني بحجز بلا ليدر" hint="مثل الـGPS والداش كام — يتقاسمونها إذا أكثر من فني" value={s.statsNoLeaderTechPct} onChange={set('statsNoLeaderTechPct')} />
-        <p className="rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-900">مسؤول الخدمة ما ينحسبله شي.</p>
+        <p className="rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-900">لا يُحسب لمسؤول الخدمة شيء.</p>
       </section>
 
       <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">

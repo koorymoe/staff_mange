@@ -35,7 +35,7 @@ export default function ProjectPaymentsPage() {
         <h2 className="text-2xl font-bold text-brand-900">💰 فلوس المشاريع</h2>
         <p className="text-sm text-slate-500">كل دفعة تنسجّل هنا تدخل بالإيرادات. المحاسب يأكدها.</p>
       </div>
-      <MatrixNote>{`المسجّل ${fmt(paid)} د.ع من قيم عقود ${fmt(value)} د.ع.${missing.length ? ` ⚠️ ${missing.length} مشروع بالتنفيذ أو مكتمل وماكو عليه ولا دفعة.` : ''}`}</MatrixNote>
+      <MatrixNote>{`المسجّل ${fmt(paid)} د.ع من قيم عقود ${fmt(value)} د.ع.${missing.length ? ` ⚠️ ${missing.length} مشروع في التنفيذ أو مكتمل وليس عليه أي دفعة.` : ''}`}</MatrixNote>
       {pending.length > 0 && (
         <button type="button" onClick={() => setOnly('pending')}
           className="w-full rounded-2xl border border-amber-300 bg-amber-50 p-4 text-right">
@@ -61,7 +61,7 @@ export default function ProjectPaymentsPage() {
             </button>
           )
         })}
-        {shown.length === 0 && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">✅ ماكو شي هنا.</p>}
+        {shown.length === 0 && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">✅ لا شيء هنا.</p>}
       </div>
       {open && <ProjectPaymentsModal projectId={open.projectId} title={open.name} onClose={() => { setOpen(null); load() }} />}
     </div>

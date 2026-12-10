@@ -26,7 +26,7 @@ export default function SurveyReportDialog({
   const [error, setError] = useState<string | null>(null)
 
   const submit = async () => {
-    if (customerWants.trim().length < 3) return setError('اكتب شنو يريد الزبون')
+    if (customerWants.trim().length < 3) return setError('اكتب ماذا يريد الزبون')
     setBusy(true); setError(null)
     try {
       const report = await api.submitSurveyReport(booking.id, {
@@ -46,11 +46,11 @@ export default function SurveyReportDialog({
   return (
     <Modal title={<>🔍 نتائج المعاينة — حجز <BookingCodeChip code={booking.code} /></>} onClose={onClose} size="md" busy={busy} closeOnBackdrop={false}>
         <p className="mt-1 text-xs text-slate-500">
-          هذا حجز كشف — بلا فاتورة وبلا تقرير عمل، بس نتائج المعاينة لازم توصل.
+          هذا حجز كشف — بلا فاتورة وبلا تقرير عمل، لكن يجب أن تصل نتائج المعاينة.
         </p>
 
         <label className="mt-4 block text-sm font-bold text-slate-700">
-          شنو يريد الزبون؟ <span className="text-red-500">*</span>
+          ماذا يريد الزبون؟ <span className="text-red-500">*</span>
         </label>
         <textarea
           value={customerWants}

@@ -56,11 +56,11 @@ export default function PaymentAuditModal({ onClose, onChanged }: { onClose: () 
             {people.map(([id, p]) => <option key={id} value={id}>سجّلها: {p.name} ({p.n})</option>)}
           </select>
           <label className="flex items-center gap-1">من تاريخ <input type="date" value={since} onChange={(e) => setSince(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1" /></label>
-          <label className="flex items-center gap-1 font-bold text-red-700"><input type="checkbox" checked={onlyDup} onChange={(e) => setOnlyDup(e.target.checked)} /> المكرر المحتمل بس ({dupCount})</label>
+          <label className="flex items-center gap-1 font-bold text-red-700"><input type="checkbox" checked={onlyDup} onChange={(e) => setOnlyDup(e.target.checked)} /> المكرر المحتمل فقط ({dupCount})</label>
         </div>
         {err && <p className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
         {rows === null ? <p className="py-10 text-center text-slate-400">جاري التحميل…</p>
-          : groups.length === 0 ? <p className="py-10 text-center text-slate-500">ماكو دفعات بهالفلتر.</p>
+          : groups.length === 0 ? <p className="py-10 text-center text-slate-500">لا توجد دفعات بهذه التصفية.</p>
           : (
             <div className="space-y-3">
               {groups.map((ps) => {
@@ -69,7 +69,7 @@ export default function PaymentAuditModal({ onClose, onChanged }: { onClose: () 
                   <section key={p.projectId} className="rounded-xl border border-slate-200 p-3">
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                       <p className="font-extrabold text-[#0f2040]">{p.projectName} <span className="text-xs font-normal text-slate-400">{p.projectCode}</span></p>
-                      <p className="text-sm">قيمة العقد <b>{p.contractValue != null ? money(p.contractValue) : '—'}</b> · المستلم هسه{' '}
+                      <p className="text-sm">قيمة العقد <b>{p.contractValue != null ? money(p.contractValue) : '—'}</b> · المستلم الآن{' '}
                         <b className={p.contractValue != null && p.received > p.contractValue ? 'text-red-600' : 'text-emerald-700'}>{money(p.received)}</b> د.ع
                         {p.contractValue != null && p.received > p.contractValue && <span className="ms-1 text-xs font-bold text-red-600">⚠️ أكثر من العقد</span>}
                       </p>
