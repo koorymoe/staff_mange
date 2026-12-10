@@ -266,4 +266,76 @@ func (s *Service) mountHome2() {
 		}
 		httpx.JSON(w, 200, map[string]int{"pending": n, "done": 0})
 	})
+
+	// «واجباتك اليوم» ← «شنو عليّ اليوم» بـv2 (/me/today). v2 ما يحكم على اليوم (خوش/ما سوّى)، فالحكم «للمتابعة».
+	today := func(w http.ResponseWriter, r *http.Request) ([]struct {
+		Key    string `json:"key"`
+		Label  string `json:"label"`
+		Count  int    `json:"count"`
+		Urgent bool   `json:"urgent"`
+	}, bool) {
+		var v struct {
+			List []struct {
+				Key    string `json:"key"`
+				Label  string `json:"label"`
+				Count  int    `json:"count"`
+				Urgent bool   `json:"urgent"`
+			} `json:"list"`
+		}
+		ok := s.get(w, r, "GET", "/api/v1/me/today", nil, &v)
+		return v.List, ok
+	}
+	s.handle("GET /api/v1/old/duties/me", ActMe, func(w http.ResponseWriter, r *http.Request) {
+		l, ok := today(w, r)
+		if !ok {
+			return
+		}
+		ds := []map[string]any{}
+		for _, x := range l {
+			ds = append(ds, map[string]any{"key": "v2:" + x.Key, "label": x.Label, "hint": "", "done": 0, "pending": x.Count, "status": "INFO"})
+		}
+		pos := ""
+		if a := core.ActorFrom(r.Context()); a.ID != "" {
+			_ = s.DB.QueryRowContext(r.Context(), `SELECT COALESCE(string_agg(DISTINCT p.name_ar, '، '), '') FROM org_effective_assignments((now() AT TIME ZONE 'Asia/Baghdad')::date) ea
+				JOIN org_positions p ON p.id = ea.position_id WHERE ea.account_id = $1`, a.ID).Scan(&pos)
+		}
+		httpx.JSON(w, 200, map[string]any{"employeeId": core.ActorFrom(r.Context()).ID, "position": pos, "duties": ds, "doneCount": 0, "total": len(ds), "verdict": "OFF", "verdictAr": "للمتابعة"})
+	})
+	// عين ماتركس: نفس «شنو عليّ اليوم» — المستعجل ينبّه، وغيره هادي. ماكو مراقبة شخصية بـv2.
+	s.handle("GET /api/v1/old/ai/my-watch", ActMe, func(w http.ResponseWriter, r *http.Request) {
+		l, ok := today(w, r)
+		if !ok {
+			return
+		}
+		items := []map[string]any{}
+		level, mood := "CALM", "CALM"
+		for _, x := range l {
+			items = append(items, map[string]any{"summary": x.Label, "kind": x.Key, "label": x.Label, "escalated": x.Urgent, "since": ""})
+			if x.Urgent {
+				level, mood = "ALERT", "ALERT"
+			}
+		}
+		httpx.JSON(w, 200, map[string]any{"level": level, "mood": mood, "group": "", "workload": []any{}, "open": len(items), "items": items})
+	})
+	// صوت الموظفين الأسبوعي ما إله مقابل بـv2 (الأفكار والطلبات والمشاكل لها شاشاتها) — مسكّر
+	s.handle("GET /api/v1/old/peer/me", ActMe, func(w http.ResponseWriter, r *http.Request) {
+		httpx.JSON(w, 200, map[string]any{"open": false, "week": "", "checkin": nil, "notes": []any{}, "colleagues": []any{}, "followups": []any{}})
+	})
+	// إحصاءات الـGPS بالرئيسية: لمسؤول الـGPS
+	s.handle("GET /api/v1/old/gps/stats", ActRelay, func(w http.ResponseWriter, r *http.Request) {
+		if !s.can(r.Context(), "gps.manage") {
+			httpx.Error(w, 404, "مو موجود")
+			return
+		}
+		var c, t, a, u int
+		if err := s.DB.QueryRowContext(r.Context(), `SELECT
+			(SELECT count(DISTINCT customer_id) FROM gps_devices WHERE status <> 'cancelled'),
+			(SELECT count(*) FROM gps_sims WHERE status <> 'burned'),
+			(SELECT count(*) FROM gps_sims WHERE status = 'available'),
+			(SELECT count(*) FROM gps_sims WHERE status = 'in_use')`).Scan(&c, &t, &a, &u); err != nil {
+			httpx.Fail(w, err)
+			return
+		}
+		httpx.JSON(w, 200, map[string]int{"totalCustomers": c, "totalSims": t, "availableSims": a, "inUseSims": u})
+	})
 }

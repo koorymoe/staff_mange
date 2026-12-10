@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **175**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **736**  ·  — ما إله مقابل بـv2 (قرارك): **122**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **185**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **727**  ·  — ما إله مقابل بـv2 (قرارك): **121**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1033** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -21,13 +21,13 @@
 | القسم (القديم) | تطبيق v2 | ✅ | 🔧 | — | ❓ |
 |---|---|---|---|---|---|
 | `bookings` | bookings | 20 | 53 | 0 | 0 |
-| `ai` | الذكاء (ماتركس والوكلاء القدماء) | 1 | 0 | 58 | 0 |
+| `ai` | الذكاء (ماتركس والوكلاء القدماء) | 2 | 0 | 57 | 0 |
 | `inventory` | tools/stock | 5 | 35 | 0 | 0 |
 | `vehicles` | fleet | 3 | 31 | 0 | 0 |
 | `employees` | accounts/employment | 3 | 27 | 0 | 0 |
 | `projects` | projects | 0 | 28 | 0 | 0 |
 | `training-center` | training | 1 | 25 | 0 | 0 |
-| `gps` | gps | 0 | 23 | 0 | 0 |
+| `gps` | gps | 1 | 22 | 0 | 0 |
 | `leader-invoices` | finance | 7 | 14 | 0 | 0 |
 | `me` | profile | 8 | 11 | 0 | 0 |
 | `org` | org/orgdesk | 7 | 10 | 0 | 0 |
@@ -43,7 +43,7 @@
 | `procurement` | purchasing | 8 | 3 | 0 | 0 |
 | `owner` | desk | 0 | 10 | 0 | 0 |
 | `suppliers` | purchasing | 8 | 1 | 0 | 0 |
-| `extra-tasks` | requests | 0 | 9 | 0 | 0 |
+| `extra-tasks` | requests | 6 | 3 | 0 | 0 |
 | `core` | authz | 1 | 8 | 0 | 0 |
 | `staff-score` | evaluation | 0 | 8 | 0 | 0 |
 | `leaves` | leaves | 5 | 3 | 0 | 0 |
@@ -73,7 +73,7 @@
 | `letters` | letters | 0 | 5 | 0 | 0 |
 | `training-programs` | training | 0 | 5 | 0 | 0 |
 | `achievements` | evaluation | 2 | 3 | 0 | 0 |
-| `peer` | evaluation | 0 | 5 | 0 | 0 |
+| `peer` | evaluation | 1 | 4 | 0 | 0 |
 | `staff-ratings` | evaluation | 0 | 5 | 0 | 0 |
 | `monitor-reviews` | evaluation | 0 | 5 | 0 | 0 |
 | `justifications` | evaluation | 1 | 4 | 0 | 0 |
@@ -145,7 +145,7 @@
 | `telegram-links` | بوت التلغرام | 0 | 0 | 2 | 0 |
 | `bot-reports` | بوت التلغرام | 0 | 0 | 2 | 0 |
 | `department-heads` | org | 0 | 2 | 0 | 0 |
-| `duties` | org | 0 | 2 | 0 | 0 |
+| `duties` | org | 1 | 1 | 0 | 0 |
 | `smart-kpi` | evaluation | 0 | 2 | 0 | 0 |
 | `store-tools` | tools | 0 | 2 | 0 | 0 |
 | `public` | صفحات عامة | 0 | 0 | 2 | 0 |
@@ -260,7 +260,7 @@
 - — `GET /ai/late-focus`
 - — `GET /ai/metrics`
 - — `POST /ai/metrics/recompute`
-- — `GET /ai/my-watch`
+- ✅ `GET /ai/my-watch`
 - — `GET /ai/new-employee-curves`
 - — `GET /ai/opportunities`
 - — `GET /ai/prediction-accuracy`
@@ -709,7 +709,7 @@
 
 <details><summary><code>duties</code> (2)</summary>
 
-- 🔧 `GET /duties/me`
+- ✅ `GET /duties/me`
 - 🔧 `GET /duties/{}`
 
 </details>
@@ -787,15 +787,15 @@
 
 <details><summary><code>extra-tasks</code> (9)</summary>
 
-- 🔧 `GET /extra-tasks`
-- 🔧 `POST /extra-tasks`
+- ✅ `GET /extra-tasks`
+- ✅ `POST /extra-tasks`
 - 🔧 `GET /extra-tasks/mine{}`
-- 🔧 `PUT /extra-tasks/{}/cancel`
-- 🔧 `PUT /extra-tasks/{}/complete`
+- ✅ `PUT /extra-tasks/{}/cancel`
+- ✅ `PUT /extra-tasks/{}/complete`
 - 🔧 `PUT /extra-tasks/{}/extend`
 - 🔧 `POST /extra-tasks/{}/remind`
-- 🔧 `PUT /extra-tasks/{}/seen`
-- 🔧 `PUT /extra-tasks/{}/start`
+- ✅ `PUT /extra-tasks/{}/seen`
+- ✅ `PUT /extra-tasks/{}/start`
 
 </details>
 
@@ -886,7 +886,7 @@
 - 🔧 `POST /gps/sims/{}/assign`
 - 🔧 `POST /gps/sims/{}/burn`
 - 🔧 `POST /gps/sims/{}/release`
-- 🔧 `GET /gps/stats`
+- ✅ `GET /gps/stats`
 - 🔧 `GET /gps/subscriptions/follow-up`
 
 </details>
@@ -1303,7 +1303,7 @@
 
 <details><summary><code>peer</code> (5)</summary>
 
-- 🔧 `GET /peer/me`
+- ✅ `GET /peer/me`
 - 🔧 `POST /peer/me`
 - 🔧 `POST /peer/notes/{}/accept`
 - 🔧 `POST /peer/notes/{}/followup`
