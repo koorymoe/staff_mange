@@ -26,11 +26,11 @@ export default function ReportsDeskPage() {
     <div className="space-y-4" dir="rtl">
       <div className="rounded-2xl bg-gradient-to-l from-[#0f2040] to-[#2c5aad] p-5 text-white shadow">
         <h1 className="text-2xl font-black">📑 تقارير الحجوزات والمشاريع</h1>
-        <p className="mt-1 text-sm text-blue-100">التقرير الي يرفعه الليدر بعد كل حجز، والتقرير اليومي لكل مشروع — بنفس نموذج «تقرير تنفيذ المشروع».</p>
+        <p className="mt-1 text-sm text-blue-100">التقرير الذي يرفعه الليدر بعد كل حجز، والتقرير اليومي لكل مشروع — بنموذج «تقرير تنفيذ المشروع» نفسه.</p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
-        {btn('bookings', '📋 تقارير الحجوزات', 'تقرير العمل الي يرفعه الليدر بعد ما يخلص الحجز')}
-        {btn('projects', '🏗️ تقارير المشاريع اليومية', 'كل يوم شغل بالمشروع: شنو انعمل، شكد باقي، والمعرقلات')}
+        {btn('bookings', '📋 تقارير الحجوزات', 'تقرير العمل الذي يرفعه الليدر بعد انتهاء الحجز')}
+        {btn('projects', '🏗️ تقارير المشاريع اليومية', 'كل يوم عمل في المشروع: ما أُنجز، وما تبقّى، والمعرقلات')}
       </div>
       {view === 'bookings'
         ? <Suspense fallback={<p className="py-10 text-center text-slate-400">جاري التحميل…</p>}><WorkReportsReview /></Suspense>
@@ -51,7 +51,7 @@ function ProjectReports() {
   }, [])
   if (err) return <p className="py-10 text-center text-red-600">{err}</p>
   if (!rows) return <p className="py-10 text-center text-slate-400">جاري التحميل…</p>
-  if (rows.length === 0) return <p className="rounded-2xl bg-white py-12 text-center text-slate-500 ring-1 ring-slate-200">ماكو تقارير يومية بآخر ٣٠ يوم.</p>
+  if (rows.length === 0) return <p className="rounded-2xl bg-white py-12 text-center text-slate-500 ring-1 ring-slate-200">لا توجد تقارير يومية في آخر ٣٠ يوماً.</p>
   return (
     <div className="space-y-2">
       {rows.map((r) => (
@@ -67,9 +67,9 @@ function ProjectReports() {
             <span className="rd-rep text-center font-extrabold">تقرير {r.reports}: آخرها اليوم {r.lastDay}</span>
             <span className="rd-div hidden h-6 md:block" />
             <span className="rd-pct justify-self-center rounded-full px-3 py-0.5 font-extrabold"><PctWhy title={`إنجاز ${r.bookingCode}`} value={r.lastPercent}
-              formula={<>هذي مو حسبة — هي «نسبة الإنجاز» الي كتبها الفريق بآخر تقرير يومي (اليوم {r.lastDay}) لهذا الحجز. انكتب للحجز {r.reports} تقرير لحد هسه.</>}
-              meaning={<>شكد خلص من الشغل حسب تقدير الفريق بالموقع. 100% يعني خلص، أقل يعني بعده شغّال. {r.unreviewed > 0 ? `بعد ${r.unreviewed} تقرير ما متدقّق، فالرقم ما مأكد من الإدارة.` : 'كل تقاريره متدقّقة.'}</>}
-              source={<>جدول التقارير اليومية للحجوزات: نأخذ نسبة الإنجاز من أحدث تقرير انكتب لهذا الحجز.</>} /></span>
+              formula={<>هذه ليست عملية حسابية — بل «نسبة الإنجاز» التي كتبها الفريق في آخر تقرير يومي (اليوم {r.lastDay}) لهذا الحجز. كُتب للحجز {r.reports} تقرير حتى الآن.</>}
+              meaning={<>مقدار ما أُنجز من العمل بحسب تقدير الفريق في الموقع. 100% تعني الانتهاء، وأقل منها يعني أنه ما زال جارياً. {r.unreviewed > 0 ? `ما زال ${r.unreviewed} تقرير غير مدقّق، فالرقم غير مؤكد من الإدارة.` : 'كل تقاريره مدقّقة.'}</>}
+              source={<>جدول التقارير اليومية للحجوزات: نأخذ نسبة الإنجاز من أحدث تقرير كُتب لهذا الحجز.</>} /></span>
             <span className="rd-div hidden h-6 md:block" />
             {r.unreviewed > 0
               ? <span className="rd-wait justify-self-center whitespace-nowrap rounded-full px-3 py-0.5 font-extrabold">⏳ {r.unreviewed} تنتظر التدقيق</span>

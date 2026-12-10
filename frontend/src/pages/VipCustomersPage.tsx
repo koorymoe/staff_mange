@@ -94,14 +94,14 @@ export default function VipCustomersPage() {
     <div dir="rtl">
       <h2 className="text-2xl font-bold text-brand-900">⭐ الشخصيات المهمة</h2>
       <p className="mt-1 text-slate-500">
-        الزبائن الي علّمهم الموظفون كشخصيات مهمة — مع تفاصيل الزبون وشنو طلب من عدنا ومنو الموظف الي علّمه.
+        الزبائن الذين علّمهم الموظفون شخصياتٍ مهمة — مع تفاصيل الزبون وما طلبه منا ومن الموظف الذي علّمه.
       </p>
 
       {/* إضافة يدوية — للإداري ومدير النظام (السيرفر يفرض القيد كمان) */}
       <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5">
         <h3 className="font-bold text-amber-900">➕ إضافة شخصية مهمة يدوياً</h3>
         <p className="mt-1 text-xs text-amber-700">
-          اكتب رقم الزبون بس — النظام يطلعلك اسمه ومعلوماته كاملة.
+          اكتب رقم الزبون فقط — ويُظهر لك النظام اسمه ومعلوماته كاملة.
         </p>
 
         <input
@@ -129,7 +129,7 @@ export default function VipCustomersPage() {
                 placeholder="رابط الموقع (كوكل ماب)"
                 className="rounded-lg border border-slate-300 px-3 py-2 text-right text-sm outline-none focus:border-amber-500" />
               <input value={summary} onChange={(e) => setSummary(e.target.value)}
-                placeholder="شنو يخصه / وين تعرفنا عليه"
+                placeholder="صلته / أين تعرّفنا عليه"
                 className="rounded-lg border border-slate-300 px-3 py-2 text-right text-sm outline-none focus:border-amber-500" />
               <input value={note} onChange={(e) => setNote(e.target.value)}
                 placeholder="ملاحظة (اختياري)"
@@ -163,7 +163,7 @@ export default function VipCustomersPage() {
                 placeholder="منصب الزبون (مثال: مدير شركة)"
                 className="rounded-lg border border-slate-300 px-3 py-2 text-right text-sm outline-none focus:border-amber-500" />
               <input value={summary} onChange={(e) => setSummary(e.target.value)}
-                placeholder="شنو طلب من عدنا (مثال: شد كاميرات)"
+                placeholder="ماذا طلب منا (مثال: تركيب كاميرات)"
                 className="rounded-lg border border-slate-300 px-3 py-2 text-right text-sm outline-none focus:border-amber-500" />
             </div>
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="ملاحظة (اختياري)"
@@ -186,7 +186,7 @@ export default function VipCustomersPage() {
 
       {!isAdmin && (
         <p className="mt-6 rounded-lg bg-slate-50 p-4 text-sm text-slate-500">
-          قائمة الشخصيات المهمة وتفاصيلها لمدير النظام بس — إنت تكدر تضيف فقط.
+          قائمة الشخصيات المهمة وتفاصيلها لمدير النظام فقط — ويمكنك أنت الإضافة فقط.
         </p>
       )}
       {isAdmin && !loading && !error && (
@@ -198,7 +198,7 @@ export default function VipCustomersPage() {
                 <th className="px-4 py-3">رقم الهاتف</th>
                 <th className="px-4 py-3">المنصب</th>
                 <th className="px-4 py-3">مشترى من عدنا</th>
-                <th className="px-4 py-3">شنو طلب</th>
+                <th className="px-4 py-3">ماذا طلب</th>
                 <th className="px-4 py-3">رمز الحجز</th>
                 <th className="px-4 py-3">علّمه</th>
                 <th className="px-4 py-3">التاريخ</th>
@@ -234,7 +234,7 @@ export default function VipCustomersPage() {
               {items.length === 0 && (
                 <tr>
                   <td colSpan={9} className="px-4 py-6 text-center text-slate-400">
-                    ما اكو زبائن معلّمين كشخصيات مهمة بعد.
+                    لا يوجد زبائن معلَّمون شخصياتٍ مهمة بعد.
                   </td>
                 </tr>
               )}

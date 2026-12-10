@@ -8,9 +8,9 @@ type Svc = { serviceId: string; serviceName: string; jobs: number; workers: numb
 type Person = { employeeId: string; name: string; soleFor: string[]; mainFor: string[]; onLeave: boolean }
 type Rep = { days: number; services: Svc[]; people: Person[]; score: number }
 const RISK = {
-  CRITICAL: ['🔴 حرج — شخص واحد بس', 'bg-rose-50 text-rose-800'],
-  HIGH: ['🟠 عالي — واحد يسوي ٨٠٪+', 'bg-orange-50 text-orange-800'],
-  MEDIUM: ['🟡 متوسط — اثنين بس', 'bg-amber-50 text-amber-800'],
+  CRITICAL: ['🔴 حرج — شخص واحد فقط', 'bg-rose-50 text-rose-800'],
+  HIGH: ['🟠 عالٍ — شخص واحد يؤدي ٨٠٪+', 'bg-orange-50 text-orange-800'],
+  MEDIUM: ['🟡 متوسط — شخصان فقط', 'bg-amber-50 text-amber-800'],
   OK: ['🟢 متين', 'bg-emerald-50 text-emerald-800'],
 } as const
 
@@ -27,7 +27,7 @@ export default function FragilityPage() {
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm">
         <div>
           <h2 className="text-lg font-extrabold text-[#0f2040]">🧩 مؤشر هشاشة النظام</h2>
-          <p className="text-xs text-slate-500">من الحجوزات المكتملة بآخر {d.days} يوم: كل خدمة كم موظف يشتغلها، ووين الشغل معتمد على شخص واحد.</p>
+          <p className="text-xs text-slate-500">من الحجوزات المكتملة في آخر {d.days} يوم: كم موظفاً يعمل في كل خدمة، وأين يعتمد العمل على شخص واحد.</p>
         </div>
         <div className="flex items-center gap-3">
           <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="rounded-lg border border-slate-300 p-1.5 text-sm">
@@ -42,18 +42,18 @@ export default function FragilityPage() {
           <h3 className="font-bold">👤 إذا غاب هذا الموظف…</h3>
           {d.people.map((p) => (
             <div key={p.employeeId} className="rounded-xl bg-slate-50 p-3 text-sm">
-              <b>{p.name}</b>{p.onLeave && <span className="ms-2 rounded-full bg-rose-100 px-2 text-xs font-bold text-rose-800">بإجازة هسه!</span>}
-              {p.soleFor.length > 0 && <p className="text-rose-700">ماكو غيره يسوي: {p.soleFor.join('، ')}</p>}
-              {p.mainFor.length > 0 && <p className="text-orange-700">هو يسوي أغلب: {p.mainFor.join('، ')}</p>}
+              <b>{p.name}</b>{p.onLeave && <span className="ms-2 rounded-full bg-rose-100 px-2 text-xs font-bold text-rose-800">في إجازة الآن!</span>}
+              {p.soleFor.length > 0 && <p className="text-rose-700">لا يؤديها غيره: {p.soleFor.join('، ')}</p>}
+              {p.mainFor.length > 0 && <p className="text-orange-700">يؤدي أغلب: {p.mainFor.join('، ')}</p>}
             </div>
           ))}
-          <p className="text-xs text-slate-400">الحل: درّب موظف ثاني على هاي الخدمات (من «التدريب») ووزّع حجوزاتها عليه.</p>
+          <p className="text-xs text-slate-400">الحل: درّب موظفاً آخر على هذه الخدمات (من «التدريب») ووزّع حجوزاتها عليه.</p>
         </section>
       )}
 
       <section className="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
         <table className="w-full min-w-[720px] text-sm">
-          <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['الخدمة', 'الخطر', 'الحجوزات', 'كم موظف اشتغلها', 'أكثر واحد', 'حصته', 'يگدرون حسب المهارات'].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
+          <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['الخدمة', 'الخطر', 'الحجوزات', 'كم موظفاً عمل فيها', 'الأكثر عملاً', 'حصته', 'القادرون بحسب المهارات'].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
           <tbody className="divide-y">
             {d.services.map((s) => (
               <tr key={s.serviceId} className="text-center">

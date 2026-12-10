@@ -69,10 +69,10 @@ export const DATA_ROWS: { key: DataKey; label: string; hint: string; kind: 'text
   { key: 'startDate', label: 'تاريخ البدء', hint: 'ادخل الزمن الحقيقي', kind: 'date' },
   { key: 'endDate', label: 'تاريخ الانتهاء', hint: 'يا ساعة كملت', kind: 'date' },
   { key: 'systemType', label: 'نوع المنظومة', hint: 'شوكت خلص البطل', kind: 'system' },
-  { key: 'devices', label: 'عدد الاجهزة النهائية', hint: 'كل الاجهزة الي استخدمتها', kind: 'num' },
+  { key: 'devices', label: 'عدد الاجهزة النهائية', hint: 'كل الأجهزة التي استخدمتها', kind: 'num' },
   { key: 'wiringMeters', label: 'مسافات التسليك', hint: 'الرقم التقريبي بالمتر', kind: 'num' },
   { key: 'extras', label: 'اضافات اخرى', hint: 'اي اضافة من الزبون اذكرها', kind: 'text' },
-  { key: 'obstacles', label: 'معرقلات العمل', hint: 'شنو الي اخرك و شنو تحتاج', kind: 'text' },
+  { key: 'obstacles', label: 'معرقلات العمل', hint: 'ما الذي أخّرك وما الذي تحتاجه', kind: 'text' },
   { key: 'projectStatus', label: 'حالة المشروع', hint: 'تم اكمال العمل 100%', kind: 'status' },
   { key: 'programming', label: 'برمجة الاجهزة', hint: 'كملت الاعدادات ؟', kind: 'prog' },
   { key: 'codeGiven', label: 'اعطاء الكود للزبون', hint: 'اذكر الكود الخاص بالزبون و يجب ان يكون رقم الهاتف و am', kind: 'text' },
@@ -85,8 +85,8 @@ export const DECOR_DATA_ROWS: typeof DATA_ROWS = [
   { key: 'landmark', label: 'موقع العمل اقرب نقطة دالة', hint: '', kind: 'text' },
   { key: 'startDate', label: 'تاريخ البدء', hint: '', kind: 'date' },
   { key: 'endDate', label: 'تاريخ الانتهاء', hint: '', kind: 'date' },
-  { key: 'extras', label: 'الشغل المنجز بالتفصيل', hint: 'شنو سويت بالضبط (مثلاً قاعدة حديد للداتا شو)', kind: 'text' },
-  { key: 'obstacles', label: 'معرقلات العمل', hint: 'إذا أكو شي أخّرك', kind: 'text' },
+  { key: 'extras', label: 'الشغل المنجز بالتفصيل', hint: 'ماذا أنجزت بالضبط (مثلاً قاعدة حديد لجهاز العرض)', kind: 'text' },
+  { key: 'obstacles', label: 'معرقلات العمل', hint: 'إن وُجد ما أخّرك', kind: 'text' },
   { key: 'projectStatus', label: 'حالة الشغل', hint: '', kind: 'status' },
 ]
 export const rowsFor = (s: ExecutionSheetData) => (s.kind === 'DECOR' ? DECOR_DATA_ROWS : DATA_ROWS)
@@ -133,7 +133,7 @@ export function sheetMissing(s: ExecutionSheetData): string | null {
   if (!s.time.startH || !s.time.startM) return 'اذكر وقت البدء بالعمل (الساعة والدقيقة)'
   if (!s.time.endH || !s.time.endM) return 'اذكر وقت انتهاء العمل الكلي (الساعة والدقيقة)'
   if (!s.data.projectStatus) return 'اختار حالة المشروع'
-  if (s.data.projectStatus !== PROJECT_STATUS[0] && s.data.obstacles.trim().length < 3) return 'اكتب معرقلات العمل — شنو الي أخرك وشنو تحتاج'
+  if (s.data.projectStatus !== PROJECT_STATUS[0] && s.data.obstacles.trim().length < 3) return 'اكتب معرقلات العمل — ما الذي أخّرك وما الذي تحتاجه'
   if (s.kind === 'DECOR') {
     if (s.data.extras.trim().length < 3) return 'اكتب الشغل المنجز بالتفصيل'
     if (!s.decor?.items.some((x) => x.item.trim() && x.qty.trim())) return 'اكتب بند واحد على الأقل بالقياسات والكميات'

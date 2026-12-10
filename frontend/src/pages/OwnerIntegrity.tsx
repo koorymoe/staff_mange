@@ -63,27 +63,27 @@ export default function OwnerIntegrity() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold text-[#0f2040]">🩺 سلامة البيانات</h1>
-            <p className="text-sm text-slate-500">فحص <b>قراءة بس</b> — يعد كل خلل بالبيانات وما يغيّر ولا صف. يشتغل لحاله كل يوم، ويبلّغك إذا خلل خطير زاد.</p>
+            <p className="text-sm text-slate-500">فحص <b>للقراءة فقط</b> — يعدّ كل خلل في البيانات ولا يغيّر أي صف. يعمل تلقائياً كل يوم، ويبلّغك إذا زاد خلل خطير.</p>
           </div>
           <button disabled={busy} onClick={() => void runNow()} className="rounded-xl bg-[#0f2040] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
-            {busy ? '⏳ يفحص…' : '🔄 افحص هسه'}
+            {busy ? '⏳ يفحص…' : '🔄 افحص الآن'}
           </button>
         </div>
         {(error || runErr) && <p className="mt-2 text-sm text-red-600">{error || runErr}</p>}
         {data?.run ? (
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Stat k="آخر فحص" v={new Date(data.run.startedAt).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' })} />
-            <Stat k="فحوصات بيها خلل" v={`${bad.length} من ${data.results.length}`} bad={bad.length > 0} />
+            <Stat k="فحوصات فيها خلل" v={`${bad.length} من ${data.results.length}`} bad={bad.length > 0} />
             <Stat k="صفوف خطيرة" v={num(data.run.critical)} bad={data.run.critical > 0} />
             <Stat k="فحوصات تعذّرت" v={String(data.run.failed)} bad={data.run.failed > 0} />
           </div>
-        ) : data && <p className="mt-3 text-sm text-slate-500">ماكو فحص بعد — اضغط «افحص هسه».</p>}
+        ) : data && <p className="mt-3 text-sm text-slate-500">لا يوجد فحص بعد — اضغط «افحص الآن».</p>}
       </div>
 
       {data?.run && (
         <div className={card}>
           <label className="mb-2 flex items-center gap-2 text-sm text-slate-600">
-            <input type="checkbox" checked={onlyBad} onChange={(e) => setOnlyBad(e.target.checked)} /> الي بيها خلل بس
+            <input type="checkbox" checked={onlyBad} onChange={(e) => setOnlyBad(e.target.checked)} /> ما فيه خلل فقط
           </label>
           <div className="divide-y divide-slate-100">
             {results.map((r) => {
@@ -103,8 +103,8 @@ export default function OwnerIntegrity() {
                   </button>
                   {open === r.key && (
                     <div className="mt-2 space-y-1 rounded-xl bg-slate-50 p-3 text-sm">
-                      <p><b>ليش مهم:</b> {r.why}</p>
-                      <p><b>شلون ينصلح:</b> {r.fix} <span className="text-xs text-slate-400">(ما ينصلح إلا بموافقتك)</span></p>
+                      <p><b>لماذا هو مهم:</b> {r.why}</p>
+                      <p><b>كيف يُصلَح:</b> {r.fix} <span className="text-xs text-slate-400">(لا يُصلَح إلا بموافقتك)</span></p>
                       {r.error && <p className="text-xs text-red-600">{r.error}</p>}
                       {r.count > 0 && (s === undefined ? <p className="text-xs text-slate-400">جاري جلب الأمثلة…</p>
                         : typeof s === 'string' ? <p className="text-xs text-red-600">{s}</p>
@@ -114,7 +114,7 @@ export default function OwnerIntegrity() {
                 </div>
               )
             })}
-            {results.length === 0 && <p className="py-6 text-center text-emerald-700">✅ ماكو خلل بأي فحص</p>}
+            {results.length === 0 && <p className="py-6 text-center text-emerald-700">✅ لا يوجد خلل في أي فحص</p>}
           </div>
         </div>
       )}

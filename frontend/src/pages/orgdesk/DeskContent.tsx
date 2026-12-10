@@ -110,7 +110,7 @@ export function DeskDirectory({
       )}
       {!divisionId ? (
         <section className="org-panel">
-          <h2>اختار المكتب الي تريد تراجعه</h2>
+          <h2>اختر المكتب الذي تريد مراجعته</h2>
           {admin && !chart && !error && <p role="status">جارٍ تحميل الإدارات…</p>}
           <div className="desk-directory">
             {list.map((d) => (
@@ -328,7 +328,7 @@ export function DeskContent({
                   <p className="desk-principle">
                     {regulations?.find((c) => c.no === issue.principle)
                       ? `${regulations.find((c) => c.no === issue.principle)!.code} · ${regulations.find((c) => c.no === issue.principle)!.title}`
-                      : `الفقرة رقم ${issue.principle} · ${regulations ? 'مو موجودة باللائحة الحالية' : 'اسم الفقرة مو متوفر بعد'}`}
+                      : `الفقرة رقم ${issue.principle} · ${regulations ? 'غير موجودة في اللائحة الحالية' : 'اسم الفقرة غير متوفر بعد'}`}
                   </p>
                 )}
                 <p className="desk-meta">
@@ -368,7 +368,7 @@ export function DeskContent({
           </div>
           {!issues.length && (
             <p className="org-empty">
-              ماكو مشاكل مسجلة. إذا شايف شي يحتاج تحسين، بلّغ عنه.
+              لا توجد مشكلات مسجلة. وإن رأيت ما يحتاج تحسيناً، فأبلغ عنه.
             </p>
           )}
         </>
@@ -431,7 +431,7 @@ export function DeskContent({
             </>
           ) : (
             <section className="org-panel org-empty">
-              <h2>بعد ماكو خطة لهالشهر</h2>
+              <h2>لا توجد خطة لهذا الشهر بعد</h2>
               <p>المشاكل تنحط بخطوات قابلة للقياس، والنسبة تبين من النتيجة.</p>
               {data.canEdit && (
                 <button
@@ -450,7 +450,7 @@ export function DeskContent({
           <div className="org-toolbar">
             <div>
               <h2>جدول الصلاحيات (DOA)</h2>
-              <p>شنو تقرر لحالك، وشنو ترفعه للإدارة.</p>
+              <p>ما تقرره بنفسك، وما ترفعه إلى الإدارة.</p>
             </div>
             {admin && (
               <button
@@ -494,7 +494,7 @@ export function DeskContent({
             <p className="org-empty">بعد ما محدد جدول صلاحيات لهالإدارة.</p>
           )}
           {!admin && (
-            <p className="desk-meta">تعديل الجدول للمالك ومدير النظام بس. الجدول مرجع مكتوب للمدير وماتركس وكمال: «يقرر» يحسمه المدير لحد السقف، و«يرفع» لازم يرفعه للإدارة.</p>
+            <p className="desk-meta">تعديل الجدول للمالك ومدير النظام فقط. والجدول مرجع مكتوب للمدير وماتركس وكمال: «يقرر» يحسمه المدير حتى السقف، و«يرفع» يجب أن يرفعه إلى الإدارة.</p>
           )}
         </section>
       )}

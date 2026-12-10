@@ -135,7 +135,7 @@ export default function RevolvingFundPage() {
       <div className="rounded-2xl p-6 shadow-sm bg-[#1a3a5c]">
         <h1 className="text-2xl font-bold text-white">💵 الدوار</h1>
         <p className="mt-1 text-sm text-blue-200">
-          مبلغ دوّار للعمل. الموظف ياخذ، يشتري، يرفع صورة الوصل، ويرجّع الباقي — ورصيده ما يتصفّر إلا بموافقتك.
+          مبلغ دوّار للعمل. يأخذ الموظف، ويشتري، ويرفع صورة الوصل، ويعيد الباقي — ولا يُصفَّر رصيده إلا بموافقتك.
         </p>
       </div>
 
@@ -245,11 +245,11 @@ export default function RevolvingFundPage() {
                       : <span className="text-slate-400">—</span>}</td>
                     {/* (ع) 10-16: الموظف نسى يسوّي؟ صاحب الصلاحية يسوّيها بداله */}
                     <td className="px-4 py-3">{b.outstanding > 0.001
-                      ? <button onClick={() => setSettleFor(b)} className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700">🧾 سوّي بداله</button>
+                      ? <button onClick={() => setSettleFor(b)} className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700">🧾 سوِّ بدلاً عنه</button>
                       : <span className="text-slate-400">—</span>}</td>
                   </tr>
                 ))}
-                {balances.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-slate-400">ماكو ولا موظف ساحب من الدوار</td></tr>}
+                {balances.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-slate-400">لا يوجد أي موظف سحب من الدوار</td></tr>}
               </tbody>
             </table>
           </div>
@@ -280,7 +280,7 @@ export default function RevolvingFundPage() {
                   {t.receiptImage && (
                     <button onClick={() => { setViewReceipt(t); setReviewNote('') }}
                       className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50">
-                      🧾 شوف الوصل
+                      🧾 اعرض الوصل
                     </button>
                   )}
                   <button disabled={busy} onClick={() => doReview(t, true)}
@@ -291,7 +291,7 @@ export default function RevolvingFundPage() {
               </div>
             </div>
           ))}
-          {pending.length === 0 && <p className="rounded-2xl bg-white p-8 text-center text-slate-400 shadow-sm">ماكو تسويات تنتظر التدقيق</p>}
+          {pending.length === 0 && <p className="rounded-2xl bg-white p-8 text-center text-slate-400 shadow-sm">لا توجد تسويات تنتظر التدقيق</p>}
         </div>
       )}
 
@@ -301,10 +301,10 @@ export default function RevolvingFundPage() {
       {tab === 'discharge' && (
         <div className="space-y-3">
           <div className="rounded-2xl bg-white p-4 text-sm text-slate-600 shadow-sm">
-            هاي المبالغ انصرفت فعلاً وانوافق عليها — الدوار ناقصها لحد ما
-            تخرّج المادة على النظام المحاسبي وتحدد على أي حساب انحسبت.
-            بضغطة «تم التخريج» يرجع <b>المبلغ المصروف</b> للدوار (المرتجع
-            رجع من قبل بالتدقيق).
+            هذه المبالغ صُرفت فعلاً ووُوفق عليها — وتبقى ناقصة من الدوار حتى
+            تُخرَّج المادة على النظام المحاسبي ويُحدَّد الحساب الذي حُسبت عليه.
+            وبضغطة «تم التخريج» يعود <b>المبلغ المصروف</b> إلى الدوار (أما المرتجع
+            فقد عاد سابقاً عند التدقيق).
           </div>
           {awaitingDischarge.map((t) => (
             <div key={t.id} className="rounded-2xl border-2 border-violet-300 bg-violet-50 p-5">
@@ -324,7 +324,7 @@ export default function RevolvingFundPage() {
                   {t.receiptImage && (
                     <button onClick={() => { setViewReceipt(t); setReviewNote('') }}
                       className="rounded-lg bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50">
-                      🧾 شوف الوصل
+                      🧾 اعرض الوصل
                     </button>
                   )}
                   {canDischarge ? (
@@ -342,7 +342,7 @@ export default function RevolvingFundPage() {
           ))}
           {awaitingDischarge.length === 0 && (
             <p className="rounded-2xl bg-white p-8 text-center text-slate-400 shadow-sm">
-              ماكو مادة ناطرة التخريج — الدوار مكتمل ✔
+              لا توجد مادة تنتظر التخريج — الدوار مكتمل ✔
             </p>
           )}
         </div>
@@ -419,7 +419,7 @@ export default function RevolvingFundPage() {
                     </td>
                   </tr>
                 ))}
-                {log.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-slate-400">ماكو حركات</td></tr>}
+                {log.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-slate-400">لا توجد حركات</td></tr>}
               </tbody>
             </table>
           </div>

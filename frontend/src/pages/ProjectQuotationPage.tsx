@@ -42,7 +42,7 @@ export default function ProjectQuotationPage() {
     try {
       const out = await api.suggestProductSpecs(r.productName.trim() || model, model)
       if (out.specs.trim()) set(r.key, { specs: out.specs.trim() })
-      else setMsg({ ok: false, t: 'ما لگينا مواصفات أكيدة لهذا الموديل — اكتبها يدوياً' })
+      else setMsg({ ok: false, t: 'لم نجد مواصفات مؤكدة لهذا الطراز — اكتبها يدوياً' })
     } catch (e) {
       setMsg({ ok: false, t: e instanceof Error ? e.message : 'تعذر جلب المواصفات' })
     } finally {
@@ -80,7 +80,7 @@ export default function ProjectQuotationPage() {
   const printedRef = useRef(false)
   const [ftReady, setFtReady] = useState(false)
   const pickImages = async (again: boolean, only?: string) => {
-    if (!id) return setMsg({ ok: false, t: 'احفظ العرض أول، بعدين النظام يختار الصور' })
+    if (!id) return setMsg({ ok: false, t: 'احفظ العرض أولاً، ثم يختار النظام الصور' })
     setPicBusy(true)
     try {
       const out = await apiRequest<Record<string, string>>(`/quotations/${id}/images/pick`, { method: 'POST', body: JSON.stringify({ chapters: only ? [only] : chapterNames, again }) })
@@ -90,7 +90,7 @@ export default function ProjectQuotationPage() {
         for (const [k, v] of Object.entries(out)) ch[k] = { ...ch[k], image: v }
         return { ...c, chapters: ch }
       })
-      setMsg(got ? { ok: true, t: `اختار ${got} صورة — احفظ حتى تثبت` } : { ok: false, t: 'ماكو صور بالمكتبة لهالفصول — ارفع صور لنوع العمل تحت' })
+      setMsg(got ? { ok: true, t: `اختار ${got} صورة — احفظ لتثبيتها` } : { ok: false, t: 'لا توجد صور في المكتبة لهذه الفصول — ارفع صوراً لنوع العمل أدناه' })
     } catch (e) {
       setMsg({ ok: false, t: (e as Error).message })
     } finally {
@@ -119,7 +119,7 @@ export default function ProjectQuotationPage() {
     setBusy(true) // (دازاي 11-15) قفل الحفظ المزدوج — الزر ينقفل لحد ما يرجع الجواب
     try {
       await apiRequest('/quotation-templates', { method: 'POST', body: JSON.stringify({ quotationId: id, name }) })
-      setMsg({ ok: true, t: `انحفظ كنموذج «${name}» — ماتركس يگدر يبني عليه عروض ثانية` })
+      setMsg({ ok: true, t: `حُفظ نموذجاً باسم «${name}» — ويمكن لماتركس أن يبني عليه عروضاً أخرى` })
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }) } finally { setBusy(false) }
   }
   const applyTemplate = async (tid: string) => {
@@ -206,7 +206,7 @@ export default function ProjectQuotationPage() {
   }
 
   const print = () => {
-    if (!valid.length || total <= 0) return setMsg({ t: 'ماكو بنود بأسعار حتى ينطبع', ok: false })
+    if (!valid.length || total <= 0) return setMsg({ t: 'لا توجد بنود بأسعار لتتم الطباعة', ok: false })
     printProjectQuote(buildProjectQuoteHtml({ quotationNumber: number, customerName, cover, items: valid, annex, date: new Date() }, `${import.meta.env.BASE_URL}apple-touch-icon.png`))
   }
 
@@ -229,7 +229,7 @@ export default function ProjectQuotationPage() {
         <section className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-4 text-sm shadow-sm">
           <b>📋 من نموذج:</b>
           {qTemplates.map((t) => <button key={t.id} type="button" title={t.summary} onClick={() => void applyTemplate(t.id)} className="rounded-full bg-indigo-50 px-3 py-1 text-indigo-800">{t.name}</button>)}
-          <small className="text-slate-500">(اكتب اسم الزبون أول — العرض ينبني بنفس البنود والشروط وتگدر تعدّل)</small>
+          <small className="text-slate-500">(اكتب اسم الزبون أولاً — يُبنى العرض بالبنود والشروط نفسها ويمكنك التعديل)</small>
         </section>
       )}
 
@@ -241,7 +241,7 @@ export default function ProjectQuotationPage() {
         <label className="text-sm">المدينة<input className={input} value={cover.city ?? ''} onChange={(e) => setCover({ ...cover, city: e.target.value })} /></label>
         <label className="text-sm md:col-span-2">العنوان الكبير<input className={input} placeholder="مثلاً: مشروع تجهيز وتحديث البنية التحتية الرقمية" value={cover.title ?? ''} onChange={(e) => setCover({ ...cover, title: e.target.value })} /></label>
         <div className="text-sm md:col-span-2">
-          صورة الواجهة <small className="text-slate-500">(اختياري — صورة وحدة مرتبة للغلاف، وإذا ماكو تنجمع صور المنتجات)</small>
+          صورة الواجهة <small className="text-slate-500">(اختياري — صورة واحدة مرتبة للغلاف، وإن لم توجد تُجمع صور المنتجات)</small>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <input type="file" accept="image/*" disabled={coverBusy} onChange={(e) => void uploadCover(e.target.files?.[0])} className="text-xs" />
             {coverBusy && <span className="text-xs text-slate-500">يرفع…</span>}
@@ -291,7 +291,7 @@ export default function ProjectQuotationPage() {
       </section>
       {chapterNames.length > 0 && (
         <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
-          <h2 className="text-base font-bold text-slate-700">الفصول <small className="font-normal text-slate-500">— اختياري: وسم إنگليزي ووصف قصير لكل فصل (يطلعن بالنظرة الشاملة ورأس الفصل)</small></h2>
+          <h2 className="text-base font-bold text-slate-700">الفصول <small className="font-normal text-slate-500">— اختياري: وسم إنكليزي ووصف قصير لكل فصل (يظهران في النظرة الشاملة ورأس الفصل)</small></h2>
           {chapterNames.map((name) => (
             <div key={name} className="grid gap-2 md:grid-cols-6">
               <b className="self-center text-sm text-brand-800 md:col-span-1">{name}</b>
@@ -349,7 +349,7 @@ export default function ProjectQuotationPage() {
             <option value="" disabled>اختار قالب حسب نوع المشروع…</option>
             {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <small className="text-slate-500">البنود تنسخ لهذا العرض وتگدر تعدّلها هنا بس.</small>
+          <small className="text-slate-500">تُنسخ البنود إلى هذا العرض ويمكنك تعديلها هنا فقط.</small>
           <button type="button" onClick={() => setManage(true)} className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-bold">⚙️ قوالب الملحق</button>
         </div>
         {manage && <AnnexTemplatesManager templates={templates} onClose={() => setManage(false)} onSaved={reloadTemplates} />}

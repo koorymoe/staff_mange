@@ -58,9 +58,9 @@ async function load(now: number, gate?: (perm: string) => boolean): Promise<Row[
     if (t.status === 'DONE' && (!t.doneAt || olderThan(t.doneAt, 7, now))) continue
     const status: Status = t.status === 'DONE' ? 'DONE' : t.overdue ? 'LATE' : t.status === 'IN_PROGRESS' ? 'PROGRESS' : 'FOLLOW'
     rows.push({ key: 'task' + t.id, type: 'مهمة إضافية', icon: '📋', desc: clip(t.title + (t.description ? ` — ${t.description}` : '')),
-      who: t.assignedToName ?? '—', dept: 'المهام', due: t.dueAt ?? null, status, to: '/extra-tasks', act: status === 'DONE' ? 'شوف' : 'تابع',
+      who: t.assignedToName ?? '—', dept: 'المهام', due: t.dueAt ?? null, status, to: '/extra-tasks', act: status === 'DONE' ? 'اعرض' : 'تابع',
       taskId: status === 'DONE' ? undefined : t.id,
-      hint: status === 'DONE' ? 'خلصها — شوف شنو كتب' : status === 'LATE' ? 'فات موعدها: ذكّره، أو مدّد الموعد، أو ألغها' : 'ذكّره إذا تحتاج' })
+      hint: status === 'DONE' ? 'أنجزها — اطّلع على ما كتب' : status === 'LATE' ? 'فات موعدها: ذكّره، أو مدّد الموعد، أو ألغِها' : 'ذكّره إن لزم' })
   }
   for (const l of leaves ?? []) {
     rows.push({ key: 'leave' + l.id, type: 'طلب إجازة', icon: '🌴', desc: clip(`${l.kind === 'URGENT' ? 'عاجلة · ' : ''}${fmtDate(l.startDate)} ← ${fmtDate(l.endDate)}${l.reason ? ` — ${l.reason}` : ''}`),
@@ -80,7 +80,7 @@ async function load(now: number, gate?: (perm: string) => boolean): Promise<Row[
     // الشخصية المهمة مهلتها يوم واحد (ع) 10-15
     const status: Status = olderThan(c.createdAt, c.isVip ? 1 : 3, now) ? 'LATE' : c.status === 'IN_PROGRESS' ? 'PROGRESS' : 'FOLLOW'
     rows.push({ key: 'cmp' + c.id, type: c.isVip ? 'شكوى شخصية مهمة' : 'شكوى زبون', icon: c.isVip ? '👑' : '🎧', desc: clip(`${c.customer?.name ?? ''}${c.vipNote ? ` (${c.vipNote})` : ''} — ${c.description}`),
-      who: c.assignedToEmployee?.name ?? (c.createdByEmployee?.name ? `${c.createdByEmployee.name} (سجّلها)` : '—'), dept: 'خدمة الزبائن', due: c.createdAt, status, to: `/complaints?q=${encodeURIComponent(c.customer?.phone ?? '')}`, act: 'تابع', hint: 'تأكد إن أحد متواصل ويا الزبون وإنها تنحل' })
+      who: c.assignedToEmployee?.name ?? (c.createdByEmployee?.name ? `${c.createdByEmployee.name} (سجّلها)` : '—'), dept: 'خدمة الزبائن', due: c.createdAt, status, to: `/complaints?q=${encodeURIComponent(c.customer?.phone ?? '')}`, act: 'تابع', hint: 'تأكد أن أحداً يتواصل مع الزبون وأنها تُحل' })
   }
   for (const p of procurement ?? []) {
     if (p.status !== 'PENDING' && p.status !== 'IN_PROGRESS') continue
@@ -91,7 +91,7 @@ async function load(now: number, gate?: (perm: string) => boolean): Promise<Row[
   }
   for (const m of matrix?.pending ?? []) {
     rows.push({ key: 'mx' + m.id, type: 'قرار ماتركس', icon: '🤖', desc: clip(`${m.title}${m.bookingCode ? ` (${m.bookingCode})` : ''}`),
-      who: m.employeeName ?? '—', dept: 'ماتركس', due: m.createdAt, status: olderThan(m.createdAt, 3, now) ? 'LATE' : 'FOLLOW', to: '/matrix/decisions', act: 'قرّر', hint: 'ماتركس لكى شي: وافق على اقتراحه، أو ارفضه، أو صحّحه' })
+      who: m.employeeName ?? '—', dept: 'ماتركس', due: m.createdAt, status: olderThan(m.createdAt, 3, now) ? 'LATE' : 'FOLLOW', to: '/matrix/decisions', act: 'قرّر', hint: 'وجد ماتركس أمراً: وافق على اقتراحه، أو ارفضه، أو صحّحه' })
   }
   for (const u of matrix?.unstaffed ?? []) {
     rows.push({ key: 'un' + u.id, type: 'حجز بلا كادر', icon: '📅', desc: `${u.code} — موعده قريب وما عليه كادر`,
@@ -100,12 +100,12 @@ async function load(now: number, gate?: (perm: string) => boolean): Promise<Row[
   for (const d of dups ?? []) {
     const a = d.bookingA?.code ?? d.customerA?.name ?? '', b = d.bookingB?.code ?? d.customerB?.name ?? ''
     rows.push({ key: 'dup' + d.id, type: 'تكرار مشتبه', icon: '👯', desc: clip(`${a} و${b} — ${d.matchReason}`),
-      who: d.bookingB?.createdByName ?? d.bookingA?.createdByName ?? '—', dept: 'ماتركس', due: d.detectedAt, status: 'FOLLOW', to: '/duplicate-review', act: 'دقّق', hint: 'هل هذا نفس الحجز/الزبون؟ ادمج أو علّمه مو مكرر' })
+      who: d.bookingB?.createdByName ?? d.bookingA?.createdByName ?? '—', dept: 'ماتركس', due: d.detectedAt, status: 'FOLLOW', to: '/duplicate-review', act: 'دقّق', hint: 'هل هذا الحجز/الزبون نفسه؟ ادمج أو علّمه غير مكرر' })
   }
   for (const a of achievements ?? []) {
     if (a.reviewStatus !== 'PENDING') continue
     rows.push({ key: 'ach' + a.id, type: 'إنجاز بلا تقييم', icon: '📝', desc: clip(a.reportText),
-      who: a.employeeName ?? '—', dept: 'الموظفين', due: a.createdAt, status: olderThan(a.createdAt, 2, now) ? 'LATE' : 'FOLLOW', to: '/achievements', act: 'قيّم', hint: 'قيّم تقرير الإنجاز: زين أو يحتاج مراقبة' })
+      who: a.employeeName ?? '—', dept: 'الموظفون', due: a.createdAt, status: olderThan(a.createdAt, 2, now) ? 'LATE' : 'FOLLOW', to: '/achievements', act: 'قيّم', hint: 'قيّم تقرير الإنجاز: جيد أو يحتاج مراقبة' })
   }
   const order: Record<Status, number> = { LATE: 0, FOLLOW: 1, PROGRESS: 2, DONE: 3 }
   return rows.sort((x, y) => order[x.status] - order[y.status] || (x.due ?? '').localeCompare(y.due ?? ''))
@@ -153,7 +153,7 @@ export default function ActionsTable({ gate }: { gate?: (perm: string) => boolea
     <div className="space-y-4" dir="rtl">
       <div>
         <h2 className="text-2xl font-extrabold text-[#0f2040]">⚡ الإجراءات</h2>
-        <p className="text-sm text-slate-500">كل شي ينتظر متابعة أو قرار — بمكان واحد، وكل صف يودّيك لشاشته.</p>
+        <p className="text-sm text-slate-500">كل ما ينتظر متابعة أو قراراً — في مكان واحد، وكل صف ينقلك إلى شاشته.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -192,7 +192,7 @@ export default function ActionsTable({ gate }: { gate?: (perm: string) => boolea
           <span className="text-xs text-slate-500">عدد النتائج: {filtered.length}</span>
         </div>
         {rows === null ? <p className="text-slate-400">ديجمع الإجراءات…</p> : filtered.length === 0 ? (
-          <p className="py-8 text-center text-slate-500">ماكو إجراءات بهالفلتر ✅</p>
+          <p className="py-8 text-center text-slate-500">لا توجد إجراءات بهذا المرشّح ✅</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-sm">
@@ -261,7 +261,7 @@ function TaskQuick({ id, late, onDone }: { id: string; late: boolean; onDone: ()
         }}>⏰ مدّد</button>}
       <button type="button" disabled={busy} className={`${btn} bg-red-100 text-red-800`}
         onClick={async () => {
-          const why = await askInput('ليش تلغي المهمة؟ (يوصل للموظف)')
+          const why = await askInput('لماذا تلغي المهمة؟ (يصل إلى الموظف)')
           if (why === null) return
           if (why.trim().length < 3) { notify('اكتب السبب'); return }
           await run(() => api.cancelExtraTask(id, why.trim()), '✖️ انلغت ووصله إشعار')

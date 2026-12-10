@@ -12,9 +12,9 @@ import { STATUS_LABELS } from '../statusLabels'
 const EXAMPLES = [
   'اخصم من فني الحجز B120 نقطتين لأن تأخر ساعة',
   'سويلي عرض سعر لزبون جديد: ٤ كاميرات وجهاز تسجيل',
-  'انطي أكثر واحد متأخر هالأسبوع مهمة يكتب تبرير خلال يومين',
-  'راقب موظف المخزن أسبوع وكلي شنو يصير',
-  'نسّق حجوزات باچر — كلّف كادر لكل حجز بلا كادر',
+  'أعطِ أكثر الموظفين تأخراً هذا الأسبوع مهمة كتابة تبرير خلال يومين',
+  'راقب موظف المخزن أسبوعاً وأخبرني بما يحدث',
+  'نسّق حجوزات الغد — كلّف كادراً لكل حجز بلا كادر',
   'ثبّت الحجز B120 على أقرب وقت فاضي',
 ]
 
@@ -33,7 +33,7 @@ const STATUS: Record<MatrixOrder['status'], string> = {
 }
 
 const fmtAt = (at?: string) => (at ?? '').replace('T', ' الساعة ')
-const whyText = (a: MatrixOrderAction) => (a.why?.length ? ` — ليش: ${a.why.join(' ')}` : '')
+const whyText = (a: MatrixOrderAction) => (a.why?.length ? ` — السبب: ${a.why.join(' ')}` : '')
 
 function describe(a: MatrixOrderAction): string {
   switch (a.kind) {
@@ -105,7 +105,7 @@ function OrderCard({ o, onChange }: { o: MatrixOrder; onChange: (o: MatrixOrder)
             {busy ? 'ينفّذ…' : `✅ نفّذ (${left})`}
           </button>
           <button type="button" disabled={busy} onClick={() => void cancel()} className="rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-600 ring-1 ring-slate-200">إلغاء</button>
-          <span className="text-[11px] text-slate-500">ماكو شي يتنفّذ قبل ما تضغط «نفّذ».</span>
+          <span className="text-[11px] text-slate-500">لا يُنفَّذ شيء قبل أن تضغط «نفّذ».</span>
         </div>
       )}
       {err && <p className="mt-2 text-xs font-bold text-red-700">{err}</p>}
@@ -139,7 +139,7 @@ export default function MatrixOrders() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-lg font-extrabold text-[#0f2040]">🎯 أوامر ماتركس</p>
-          <p className="text-xs text-slate-500">كله شنو يسوي بكلامك. يفهمه ويوريك بالضبط شنو راح يصير — وما ينفّذ إلا من تضغط «نفّذ». أسماء الموظفين والزبائن ما تطلع للذكاء الاصطناعي.</p>
+          <p className="text-xs text-slate-500">أخبره بما يفعل بكلامك. يفهمه ويُريك بالضبط ما سيحدث — ولا ينفّذ إلا عندما تضغط «نفّذ». ولا تخرج أسماء الموظفين والزبائن إلى الذكاء الاصطناعي.</p>
         </div>
         <button type="button" onClick={() => setShowWatch((v) => !v)} className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-violet-800 ring-1 ring-violet-200">
           👁️ المراقبة {showWatch ? '▲' : '▼'}
@@ -148,7 +148,7 @@ export default function MatrixOrders() {
       <div className="space-y-2">
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={1500}
           onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void send() }}
-          placeholder="مثلاً: اخصم من فلان نقطة لأن ما سلّم الفاتورة · سويلي عرض سعر لشركة … · كلّف كادر لحجز B120 · نسّق حجوزات باچر …"
+          placeholder="مثلاً: اخصم من فلان نقطة لأنه لم يسلّم الفاتورة · أعدّ لي عرض سعر لشركة … · كلّف كادراً لحجز B120 · نسّق حجوزات الغد …"
           className="w-full rounded-xl border border-violet-200 bg-white p-3 text-sm focus:border-violet-500 focus:outline-none" />
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" disabled={busy || !text.trim()} onClick={() => void send()}
