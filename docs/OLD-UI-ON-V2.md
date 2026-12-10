@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **40**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **856**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **44**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **852**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -29,8 +29,8 @@
 | `training-center` | training | 0 | 26 | 0 | 0 |
 | `gps` | gps | 0 | 23 | 0 | 0 |
 | `leader-invoices` | finance | 0 | 21 | 0 | 0 |
-| `me` | profile | 1 | 18 | 0 | 0 |
-| `org` | org/orgdesk | 2 | 15 | 0 | 0 |
+| `me` | profile | 2 | 17 | 0 | 0 |
+| `org` | org/orgdesk | 3 | 14 | 0 | 0 |
 | `secretary` | السكرتير | 0 | 0 | 17 | 0 |
 | `matrix` | ماتركس | 0 | 0 | 17 | 0 |
 | `customer-app` | تطبيق الزبائن القديم (v2 إله customer/ منفصل) | 0 | 0 | 17 | 0 |
@@ -46,7 +46,7 @@
 | `extra-tasks` | requests | 0 | 9 | 0 | 0 |
 | `core` | authz | 1 | 8 | 0 | 0 |
 | `staff-score` | evaluation | 0 | 8 | 0 | 0 |
-| `leaves` | leaves | 3 | 5 | 0 | 0 |
+| `leaves` | leaves | 5 | 3 | 0 | 0 |
 | `quotations` | quotations | 0 | 8 | 0 | 0 |
 | `solar-inquiries` | solar | 0 | 8 | 0 | 0 |
 | `plan-sets` | design | 0 | 8 | 0 | 0 |
@@ -1050,10 +1050,10 @@
 - ✅ `POST /leaves`
 - 🔧 `GET /leaves/inbox{}`
 - ✅ `GET /leaves/mine`
-- 🔧 `GET /leaves/pending-count`
+- ✅ `GET /leaves/pending-count`
 - 🔧 `GET /leaves/register`
 - ✅ `DELETE /leaves/{}`
-- 🔧 `PUT /leaves/{}/decide`
+- ✅ `PUT /leaves/{}/decide`
 - 🔧 `PUT /leaves/{}/preliminary`
 
 </details>
@@ -1168,7 +1168,7 @@
 - 🔧 `POST /me/ideas`
 - 🔧 `PUT /me/language`
 - 🔧 `GET /me/money-target`
-- 🔧 `GET /me/profile`
+- ✅ `GET /me/profile`
 - 🔧 `POST /me/profile-survey`
 - 🔧 `GET /me/rating-duty`
 - 🔧 `POST /me/rating-duty`
@@ -1261,7 +1261,7 @@
 - ✅ `POST /org/directives/{}/ack`
 - 🔧 `POST /org/directives/{}/archive`
 - 🔧 `GET /org/directors-ranking`
-- 🔧 `GET /org/me`
+- ✅ `GET /org/me`
 - 🔧 `GET /org/my-items`
 - 🔧 `GET /org/outputs`
 - 🔧 `GET /org/plans/overview`

@@ -32,7 +32,7 @@ func TestOldUIAttendanceLeaves(t *testing.T) {
 	mgr := e.Must(O, 201, "POST", "/api/v1/org/positions", map[string]any{"unitId": div, "kindCode": "division_manager", "code": "dm", "nameAr": "مدير الصيانة", "authorityRank": 80, "allowsMultiple": false})["id"].(string)
 	tech := e.Must(O, 201, "POST", "/api/v1/org/positions", map[string]any{"unitId": unit, "kindCode": "technician", "code": "tech", "nameAr": "فني كاميرات", "authorityRank": 10, "allowsMultiple": true})["id"].(string)
 	e.Must(O, 200, "POST", "/api/v1/org/versions/"+vid+"/activate", nil)
-	boss, _ := e.Staff("olduiboss", "مدير تجربة")
+	boss, bossTok := e.Staff("olduiboss", "مدير تجربة")
 	sid, tok := e.Staff("olduileave", "موظف تجربة")
 	e.Must(O, 201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": boss, "positionId": mgr, "startDate": apptest.Day(0)})
 	e.Must(O, 201, "POST", "/api/v1/org/assignments", map[string]any{"accountId": sid, "positionId": tech, "startDate": apptest.Day(0)})
@@ -62,6 +62,23 @@ func TestOldUIAttendanceLeaves(t *testing.T) {
 	list = e.Must(tok, 200, "GET", "/api/v1/old/leaves/mine", nil)["list"].([]any)
 	if list[0].(map[string]any)["status"] != "CANCELLED" {
 		t.Errorf("السحب = CANCELLED بالقديم: %v", list)
+	}
+	// صندوق المدير: نفس «بانتظار قراري» بالمحرك
+	if c := e.Must(tok, 200, "GET", "/api/v1/old/leaves/pending-count", nil); c["canApprove"] != false {
+		t.Errorf("الموظف ما عنده شي ينتظر قراره: %v", c)
+	}
+	lv2 := e.Must(tok, 201, "POST", "/api/v1/old/leaves", map[string]any{"startDate": apptest.Day(10), "reason": "(تجربة)", "kind": "REGULAR"})
+	if c := e.Must(bossTok, 200, "GET", "/api/v1/old/leaves/pending-count", nil); c["count"].(float64) != 1 || c["canApprove"] != true {
+		t.Fatalf("TestRule_OldUI_LeaveInboxFromEngine: %v", c)
+	}
+	inbox := e.Must(bossTok, 200, "GET", "/api/v1/old/leaves/inbox", nil)["list"].([]any)
+	if len(inbox) != 1 || inbox[0].(map[string]any)["id"] != lv2["id"] || inbox[0].(map[string]any)["startDate"] != apptest.Day(10) {
+		t.Fatalf("inbox: %v", inbox)
+	}
+	e.Expect(tok, 404, "PUT", "/api/v1/old/leaves/"+lv2["id"].(string)+"/decide", map[string]any{"approve": true}, "TestRule_OldUI_DecideOnlyMine (صاحب الطلب ما يوافق لنفسه)")
+	d := e.Must(bossTok, 200, "PUT", "/api/v1/old/leaves/"+lv2["id"].(string)+"/decide", map[string]any{"approve": true, "note": nil})
+	if d["status"] != "APPROVED" {
+		t.Errorf("TestRule_OldUI_DecideGoesToEngine: %v", d)
 	}
 	// سجل شهر غيره بلا صلاحية = 404 (من مسار v2 الأصلي)
 	e.Expect(tok, 404, "GET", "/api/v1/old/attendance/employee/"+e.OwnerActor().ID+"?month="+apptest.Day(0)[:7], nil, "TestRule_OldUI_OthersNeedV2Scope")

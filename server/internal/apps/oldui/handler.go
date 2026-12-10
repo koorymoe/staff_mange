@@ -20,6 +20,10 @@ func Mount(rt *core.Router, s *Service) {
 	mountCoordExtra(s)
 	mountMisc(s)
 	s.mountTools()
+	s.mountLeavesInbox()
+	s.mountOrgMe()
+	s.mountScore()
+	s.mountProfile()
 	me := func(r *http.Request) (*Employee, error) { return s.Me(r.Context(), core.ActorFrom(r.Context())) }
 
 	rt.Handle("GET /api/v1/old/auth/me", ActMe, func(w http.ResponseWriter, r *http.Request) {

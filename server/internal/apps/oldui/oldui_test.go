@@ -26,6 +26,14 @@ func TestOldUI(t *testing.T) {
 	if me["role"] != "SALES" || me["actualRole"] != "SALES" || me["v2Owner"] != false {
 		t.Errorf("TestRule_OldUI_NoRoleIsOffice (بلا دور قديم ولا منصب = دور مكتبي عادي): %v", me)
 	}
+	// ملفي: بلا خصومات أبداً (ماكو غرامات)، وorg/me بلا كرسي = فاضي
+	pr := e.Must(stok, 200, "GET", "/api/v1/old/me/profile", nil)
+	if pr["info"].(map[string]any)["username"] != "olduistaff" || len(pr["deductions"].([]any)) != 0 {
+		t.Errorf("TestRule_OldUI_ProfileNoFines: %v", pr)
+	}
+	if l := e.Must(stok, 200, "GET", "/api/v1/old/org/me", nil)["list"].([]any); len(l) != 0 {
+		t.Errorf("org/me: %v", l)
+	}
 	// صلاحيات غيره = 404
 	e.Expect(stok, 404, "GET", "/api/v1/old/permissions/employee/"+e.OwnerActor().ID, nil, "TestRule_OldUI_PermsSelfOnly")
 

@@ -310,7 +310,7 @@
 |---|---|---|---|
 | `evaluation.confirm` | يأكد التقييم السلبي لموظفين وحداته (أو يقبل مبرره) ويحكم بمشاكل الزملاء | بالصلاحية، بنطاق الوحدة | `GET /api/v1/evaluation/confirm`<br>`POST /api/v1/evaluation/confirm/objections/{id}`<br>`POST /api/v1/evaluation/confirm/problems/{id}`<br>`POST /api/v1/evaluation/confirm/ratings/{id}` |
 | `evaluation.monitor` | المراقب: يقيّم أي موظف (نجوم بسبب) | بالصلاحية (بلا وحدة) | `GET /api/v1/evaluation/monitor/people`<br>`POST /api/v1/evaluation/monitor/ratings` |
-| `evaluation.my` | يقيّم كادر حجوزاته بعد الإنجاز، ويتابع مهامه وتقريره اليومي وعذر تأخيره، ويسجّل مشكلة | سجلاته هو | `GET /api/v1/me/evaluation`<br>`GET /api/v1/me/evaluation/month`<br>`GET /api/v1/me/evaluation/objections`<br>`GET /api/v1/me/evaluation/people`<br>`GET /api/v1/me/evaluation/score`<br>`POST /api/v1/me/evaluation/bookings/{id}/rate`<br>`POST /api/v1/me/evaluation/excuses`<br>`POST /api/v1/me/evaluation/objections`<br>`POST /api/v1/me/evaluation/problems`<br>`POST /api/v1/me/evaluation/report`<br>`POST /api/v1/me/evaluation/tasks/{id}/claim` |
+| `evaluation.my` | يقيّم كادر حجوزاته بعد الإنجاز، ويتابع مهامه وتقريره اليومي وعذر تأخيره، ويسجّل مشكلة | سجلاته هو | `GET /api/v1/me/evaluation`<br>`GET /api/v1/me/evaluation/month`<br>`GET /api/v1/me/evaluation/objections`<br>`GET /api/v1/me/evaluation/people`<br>`GET /api/v1/me/evaluation/score`<br>`GET /api/v1/old/staff-score/me`<br>`POST /api/v1/me/evaluation/bookings/{id}/rate`<br>`POST /api/v1/me/evaluation/excuses`<br>`POST /api/v1/me/evaluation/objections`<br>`POST /api/v1/me/evaluation/problems`<br>`POST /api/v1/me/evaluation/report`<br>`POST /api/v1/me/evaluation/tasks/{id}/claim` |
 | `evaluation.standard_times` | الأوقات القياسية للخدمات: يعدّلها أو يرجّعها للمتعلَّم | المالك بس | `GET /api/v1/evaluation/standard-times`<br>`PUT /api/v1/evaluation/standard-times/{service}` |
 | `evaluation.team` | يقيّم موظفين وحداته دورياً، ويكلّفهم بمهام ويأكدها، ويقيّم تقاريرهم، ويعطي شغل إضافي، ويحسم أعذار التأخير | بالصلاحية، بنطاق الوحدة | `GET /api/v1/evaluation/team/excuses`<br>`GET /api/v1/evaluation/team/people`<br>`GET /api/v1/evaluation/team/reports`<br>`GET /api/v1/evaluation/team/tasks`<br>`POST /api/v1/evaluation/team/excuses/{id}/decide`<br>`POST /api/v1/evaluation/team/extra`<br>`POST /api/v1/evaluation/team/ratings`<br>`POST /api/v1/evaluation/team/reports/{id}/rate`<br>`POST /api/v1/evaluation/team/tasks`<br>`POST /api/v1/evaluation/team/tasks/{id}/cancel`<br>`POST /api/v1/evaluation/team/tasks/{id}/confirm` |
 | `evaluation.view` | يشوف تقييمات موظفين وحداته بالتفصيل (كل بند وحسبته ودليله) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/evaluation/results` |
@@ -514,7 +514,7 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `oldui.me` | يشوف حسابه وصلاحياته بشكل الواجهة القديمة (مترجمة من منصبه وصلاحياته اليدوية) | سجلاته هو | `GET /api/v1/old/auth/me`<br>`GET /api/v1/old/core/my-grants`<br>`GET /api/v1/old/me/view-permissions`<br>`GET /api/v1/old/permissions/employee/{id}` |
+| `oldui.me` | يشوف حسابه وصلاحياته بشكل الواجهة القديمة (مترجمة من منصبه وصلاحياته اليدوية) | سجلاته هو | `GET /api/v1/old/auth/me`<br>`GET /api/v1/old/core/my-grants`<br>`GET /api/v1/old/me/profile`<br>`GET /api/v1/old/me/view-permissions`<br>`GET /api/v1/old/permissions/employee/{id}` |
 
 ## org
 - **المجلد:** `server/internal/apps/org/` — القواعد بـ`README.md`
@@ -525,7 +525,7 @@
 | `org.activate_version` | يفعّل نسخة هيكل جديدة (القديمة تتأرشف والتعيينات تنتقل) | المالك بس | `POST /api/v1/org/versions/{id}/activate` |
 | `org.assign_position` | يعيّن موظف بمنصب أو ينهي تعيينه أو يلغيه (بسبب) — بنطاقه وبرتبة ≤ رتبته | بالصلاحية، بنطاق الوحدة | `POST /api/v1/org/assignments`<br>`POST /api/v1/org/assignments/{id}/cancel`<br>`POST /api/v1/org/assignments/{id}/end` |
 | `org.manage_structure` | يبني الهيكل: نسخ، وحدات، مناصب، أنواع مناصب (ما ينحذف شي) | المالك بس | `POST /api/v1/org/position-kinds`<br>`POST /api/v1/org/positions`<br>`POST /api/v1/org/positions/{id}/active`<br>`POST /api/v1/org/units`<br>`POST /api/v1/org/units/{id}/active`<br>`POST /api/v1/org/versions`<br>`POST /api/v1/org/versions/blueprint`<br>`POST /api/v1/org/versions/{id}/discard`<br>`PUT /api/v1/org/positions/{id}`<br>`PUT /api/v1/org/units/{id}` |
-| `org.my_positions` | يشوف مناصبه هو | سجلاته هو | `GET /api/v1/me/positions` |
+| `org.my_positions` | يشوف مناصبه هو | سجلاته هو | `GET /api/v1/me/positions`<br>`GET /api/v1/old/org/me` |
 | `org.view` | يشوف الهيكل والوحدات والمناصب ومنو ماسكها اليوم | بالصلاحية (بلا وحدة) | `GET /api/v1/org/position-kinds`<br>`GET /api/v1/org/tree`<br>`GET /api/v1/org/versions` |
 | `org.view_history` | يشوف تاريخ تعيينات منصب (بنطاقه: مناصب وحداته) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/org/positions/{id}/assignments` |
 
@@ -843,7 +843,7 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `workflow.decide` | يقرر على الطلبات اللي بانتظار كرسيه: يوافق، يرفض، أو يرفع للأعلى | سجلاته هو | `GET /api/v1/me/approvals/tasks`<br>`POST /api/v1/me/approvals/tasks/{id}/decide` |
+| `workflow.decide` | يقرر على الطلبات اللي بانتظار كرسيه: يوافق، يرفض، أو يرفع للأعلى | سجلاته هو | `GET /api/v1/me/approvals/tasks`<br>`GET /api/v1/old/leaves/inbox`<br>`GET /api/v1/old/leaves/pending-count`<br>`POST /api/v1/me/approvals/tasks/{id}/decide`<br>`PUT /api/v1/old/leaves/{id}/decide` |
 | `workflow.manage_limits` | يدير حدود القرار (DOA): منو يقرر لحد شكد بكل مسار | منحة الشركة كلها | `GET /api/v1/workflow/flows`<br>`GET /api/v1/workflow/limits`<br>`POST /api/v1/workflow/limits`<br>`POST /api/v1/workflow/limits/{id}/stop` |
 | `workflow.manage_paths` | يرسم مسارات الموافقة: خطوات بكراسي، مسودة ← منشور | منحة الشركة كلها | `GET /api/v1/workflow/paths`<br>`GET /api/v1/workflow/paths/options`<br>`POST /api/v1/workflow/paths`<br>`POST /api/v1/workflow/paths/{id}/discard`<br>`POST /api/v1/workflow/paths/{id}/publish`<br>`PUT /api/v1/workflow/paths/{id}` |
 | `workflow.monitor` | يتابع طلبات الموافقة بوحداته (قراءة بس) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/workflow/requests` |

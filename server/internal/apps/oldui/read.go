@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"sort"
+	"time"
 
 	"alamani/internal/apps/authz"
 	"alamani/internal/core"
@@ -115,7 +116,7 @@ func (s *Service) Me(ctx context.Context, a core.Actor) (*Employee, error) {
 	if f, ok := ld.MonthlyLeaves.(float64); ok {
 		e.MonthlyLeaves = int(f)
 	}
-	e.JobTitle, e.Department, e.HireDate = strPtr(ld.OldJobTitle), strPtr(ld.OldDepartment), strPtr(ld.HireDate)
+	e.JobTitle, e.Department, e.HireDate = strPtr(ld.OldJobTitle), strPtr(ld.OldDepartment), strPtr(dayOnly(ld.HireDate))
 	if ld.OldDivision == "DECOR" {
 		e.Division = "DECOR"
 	}
@@ -162,4 +163,12 @@ func RoleFor(old string, have map[string]bool, owner bool) string {
 		return "SALES"
 	}
 	return old
+}
+
+// dayOnly التاريخ بلا وقت (بتوقيت بغداد) — الاستيراد ممكن يجيب طابع وقت كامل.
+func dayOnly(v string) string {
+	if t, err := time.Parse(time.RFC3339, v); err == nil {
+		return t.In(baghdad).Format("2006-01-02")
+	}
+	return v
 }
