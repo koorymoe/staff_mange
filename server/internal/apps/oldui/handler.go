@@ -27,6 +27,8 @@ func Mount(rt *core.Router, s *Service) {
 	s.mountInventory()
 	s.mountPeople()
 	s.mountCustomersPage()
+	s.mountMyItems()
+	s.mountWork()
 	me := func(r *http.Request) (*Employee, error) { return s.Me(r.Context(), core.ActorFrom(r.Context())) }
 
 	rt.Handle("GET /api/v1/old/auth/me", ActMe, func(w http.ResponseWriter, r *http.Request) {

@@ -4,7 +4,9 @@ import (
 	"testing"
 
 	_ "alamani/internal/apps/bookings" // فعل bookings.view
-	_ "alamani/internal/apps/legacy"   // جدول legacy_map (الدور القديم)
+	_ "alamani/internal/apps/devplans" // جداول «بنودي»
+	"alamani/internal/apps/evaluation"
+	_ "alamani/internal/apps/legacy" // جدول legacy_map (الدور القديم)
 	"alamani/internal/apps/oldui"
 	_ "alamani/internal/apps/regulations" // orgdesk يحتاج جدول البنود
 	"alamani/internal/apptest"
@@ -13,6 +15,7 @@ import (
 
 func TestOldUI(t *testing.T) {
 	e := apptest.Setup(t, func(rt *core.Router, e *apptest.Env) {
+		evaluation.Mount(rt, evaluation.New(e.DB, e.Eng))
 		oldui.Mount(rt, oldui.New(e.DB, e.Eng))
 	})
 	O := e.Owner
@@ -33,6 +36,27 @@ func TestOldUI(t *testing.T) {
 	}
 	if l := e.Must(stok, 200, "GET", "/api/v1/old/org/me", nil)["list"].([]any); len(l) != 0 {
 		t.Errorf("org/me: %v", l)
+	}
+	if l := e.Must(stok, 200, "GET", "/api/v1/old/org/my-items", nil)["list"].([]any); len(l) != 0 {
+		t.Errorf("my-items: %v", l)
+	}
+	// تقرير الإنجاز: الإنجاز القديم = تقرير اليوم بـv2 (واحد باليوم)
+	if g := e.Must(stok, 200, "GET", "/api/v1/old/me/work-gate", nil); g["todayDone"] != false || g["missingDay"] != nil {
+		t.Errorf("TestRule_OldUI_GateNoLock: %v", g)
+	}
+	e.Must(stok, 201, "POST", "/api/v1/old/achievements", map[string]any{"bookingId": "BK-1", "reportText": "رتبت مخزن الكاميرات (تجربة)"})
+	if g := e.Must(stok, 200, "GET", "/api/v1/old/me/work-gate", nil); g["todayDone"] != true {
+		t.Errorf("TestRule_OldUI_ReportFromV2: %v", g)
+	}
+	if d := e.Must(stok, 200, "GET", "/api/v1/old/me/daily-reports", nil)["list"].([]any); len(d) != 1 || d[0].(map[string]any)["body"] != "[BK-1] رتبت مخزن الكاميرات (تجربة)" {
+		t.Errorf("daily-reports: %v", d)
+	}
+	c, _ := e.Call(stok, "POST", "/api/v1/old/achievements", map[string]any{"reportText": "شغلة ثانية (تجربة)"})
+	if c < 400 || c >= 500 {
+		t.Errorf("TestRule_OldUI_OneReportPerDay (تقرير ثاني بنفس اليوم يرجع رفض واضح، مو 500): %d", c)
+	}
+	if rd := e.Must(stok, 200, "GET", "/api/v1/old/me/rating-duty", nil); len(rd["items"].([]any)) != 0 {
+		t.Errorf("rating-duty: %v", rd)
 	}
 	// دليل الموظفين: الاسم للكل، والهاتف لا (موظف عادي)
 	ppl := e.Must(stok, 200, "GET", "/api/v1/old/employees", nil)["list"].([]any)

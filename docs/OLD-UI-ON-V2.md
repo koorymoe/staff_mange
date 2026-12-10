@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **52**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **844**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **60**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **836**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -29,8 +29,8 @@
 | `training-center` | training | 0 | 26 | 0 | 0 |
 | `gps` | gps | 0 | 23 | 0 | 0 |
 | `leader-invoices` | finance | 0 | 21 | 0 | 0 |
-| `me` | profile | 2 | 17 | 0 | 0 |
-| `org` | org/orgdesk | 3 | 14 | 0 | 0 |
+| `me` | profile | 7 | 12 | 0 | 0 |
+| `org` | org/orgdesk | 4 | 13 | 0 | 0 |
 | `secretary` | السكرتير | 0 | 0 | 17 | 0 |
 | `matrix` | ماتركس | 0 | 0 | 17 | 0 |
 | `customer-app` | تطبيق الزبائن القديم (v2 إله customer/ منفصل) | 0 | 0 | 17 | 0 |
@@ -72,7 +72,7 @@
 | `products` | stock | 0 | 5 | 0 | 0 |
 | `letters` | letters | 0 | 5 | 0 | 0 |
 | `training-programs` | training | 0 | 5 | 0 | 0 |
-| `achievements` | evaluation | 0 | 5 | 0 | 0 |
+| `achievements` | evaluation | 2 | 3 | 0 | 0 |
 | `peer` | evaluation | 0 | 5 | 0 | 0 |
 | `staff-ratings` | evaluation | 0 | 5 | 0 | 0 |
 | `monitor-reviews` | evaluation | 0 | 5 | 0 | 0 |
@@ -207,8 +207,8 @@
 <details><summary><code>achievements</code> (5)</summary>
 
 - 🔧 `GET /achievements`
-- 🔧 `POST /achievements`
-- 🔧 `GET /achievements/mine`
+- ✅ `POST /achievements`
+- ✅ `GET /achievements/mine`
 - 🔧 `PUT /achievements/{}/review`
 - 🔧 `GET /achievements/{}/voice/analysis`
 
@@ -1161,8 +1161,8 @@
 - 🔧 `GET /me/bot-reports`
 - 🔧 `POST /me/bot-reports`
 - 🔧 `POST /me/bot-reports/{}/clarify`
-- 🔧 `POST /me/daily-report`
-- 🔧 `GET /me/daily-reports`
+- ✅ `POST /me/daily-report`
+- ✅ `GET /me/daily-reports`
 - 🔧 `PUT /me/email`
 - 🔧 `GET /me/ideas`
 - 🔧 `POST /me/ideas`
@@ -1170,13 +1170,13 @@
 - 🔧 `GET /me/money-target`
 - ✅ `GET /me/profile`
 - 🔧 `POST /me/profile-survey`
-- 🔧 `GET /me/rating-duty`
-- 🔧 `POST /me/rating-duty`
+- ✅ `GET /me/rating-duty`
+- ✅ `POST /me/rating-duty`
 - 🔧 `POST /me/station-excuses`
 - 🔧 `GET /me/telegram`
 - 🔧 `POST /me/telegram/link`
 - ✅ `GET /me/view-permissions`
-- 🔧 `GET /me/work-gate`
+- ✅ `GET /me/work-gate`
 
 </details>
 
@@ -1262,7 +1262,7 @@
 - 🔧 `POST /org/directives/{}/archive`
 - 🔧 `GET /org/directors-ranking`
 - ✅ `GET /org/me`
-- 🔧 `GET /org/my-items`
+- ✅ `GET /org/my-items`
 - 🔧 `GET /org/outputs`
 - 🔧 `GET /org/plans/overview`
 - 🔧 `GET /org/regulations`
