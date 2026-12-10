@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/lib/pq"
 	"regexp"
 	"strconv"
 	"strings"
@@ -150,9 +151,37 @@ var (
 	emailRe    = regexp.MustCompile(`^[^@\s]+@[^@\s]+\.[^@\s]+$`)
 )
 
+var (
+	userSepRe  = regexp.MustCompile(`[\s\-]+`)
+	userBadRe  = regexp.MustCompile(`[^a-z0-9_.]`)
+	userDotsRe = regexp.MustCompile(`\.{2,}`)
+)
+
+// safeUsername يطلّع اسم دخول صالح من اسم القديم: المسافة والشارحة ← نقطة، والباقي غير الصالح ينشال.
+// إذا ما بقى شي (عربي مثلاً) ← emp.<أول 8 من الرقم القديم>. فارغ = ما ينصلح.
+func safeUsername(u, oldID string) string {
+	v := userDotsRe.ReplaceAllString(userBadRe.ReplaceAllString(userSepRe.ReplaceAllString(u, "."), ""), ".")
+	v = strings.Trim(v, "._")
+	if len(v) > 40 {
+		v = strings.Trim(v[:40], "._")
+	}
+	if usernameRe.MatchString(v) {
+		return v
+	}
+	id := strings.Trim(userBadRe.ReplaceAllString(strings.ToLower(oldID), ""), "._")
+	if len(id) > 8 {
+		id = id[:8]
+	}
+	if v = "emp." + id; len(id) > 0 && usernameRe.MatchString(v) {
+		return v
+	}
+	return ""
+}
+
 type empIn struct {
 	name, display, user, phone, email string
 	active                            bool
+	userFixed                         bool // اسم الدخول انصلح من القديم — ما نربط بيه، ونضمن إنه ما مكرر
 	reason                            string
 	suspendedAt                       *time.Time
 }
@@ -173,7 +202,14 @@ func readEmployee(c *x) (empIn, error) {
 	}
 	e.user = strings.ToLower(strings.TrimSpace(c.v("username")))
 	if !usernameRe.MatchString(e.user) {
-		return e, rerr("E_USERNAME", "username", "اسم الدخول «%s» ما يصلح (حروف إنگليزية صغيرة وأرقام و_ و. من 3 لـ40) — صحّحه بالملف", c.v("username"))
+		// (12-10 بروفة دازاي ببياناته الحقيقية: 46 من 51 موظف انرفضوا) القديم ما چان يقيّد اسم الدخول (مسافات، شارحة، عربي).
+		// كلمات السر أصلاً ما تنتقل (٠.٢)، فنطلّع اسم دخول صالح منه ونگول للمالك بالتنبيه — بدل ما يترفض الموظف وكل شي وراه.
+		fixed := safeUsername(e.user, c.OldID)
+		if fixed == "" {
+			return e, rerr("E_USERNAME", "username", "اسم الدخول «%s» ما يصلح (حروف إنگليزية صغيرة وأرقام و_ و. من 3 لـ40) — صحّحه بالملف", c.v("username"))
+		}
+		c.warn("W_USERNAME_CHANGED", "username", "اسم الدخول «%s» ما يصلح بالجديد — صار «%s» (يدخل بيه ويا كلمة السر الجديدة)", c.v("username"), fixed)
+		e.user, e.userFixed = fixed, true
 	}
 	if p := c.v("phone"); p != "" {
 		if n, ok := normPhone(p); ok {
@@ -233,7 +269,7 @@ func employee(r *run, c *x) (outcome, error) {
 	if e.phone != "" {
 		r.tx.QueryRowContext(r.ctx, `SELECT id, display_name FROM accounts WHERE kind = 'staff' AND phone = $1`, e.phone).Scan(&id, &nm)
 	}
-	if id == "" {
+	if id == "" && !e.userFixed {
 		r.tx.QueryRowContext(r.ctx, `SELECT id, display_name FROM accounts WHERE kind = 'staff' AND username = $1`, e.user).Scan(&id, &nm)
 	}
 	if id != "" {
@@ -242,6 +278,15 @@ func employee(r *run, c *x) (outcome, error) {
 	}
 	var taken string
 	r.tx.QueryRowContext(r.ctx, `SELECT username FROM accounts WHERE username = $1`, e.user).Scan(&taken)
+	for n := 2; taken != "" && e.userFixed && n < 100; n++ { // المصلَّح ياخذ رقم إذا الاسم مأخوذ
+		cand := fmt.Sprintf("%s.%d", strings.TrimRight(cut(e.user, 36), "._"), n)
+		taken = ""
+		r.tx.QueryRowContext(r.ctx, `SELECT username FROM accounts WHERE username = $1`, cand).Scan(&taken)
+		if taken == "" {
+			c.warn("W_USERNAME_CHANGED", "username", "اسم الدخول «%s» مأخوذ — صار «%s»", e.user, cand)
+			e.user = cand
+		}
+	}
 	if taken != "" {
 		return outcome{}, rerr("E_USERNAME_TAKEN", "username", "اسم الدخول «%s» مأخوذ بالجديد", e.user)
 	}
@@ -515,7 +560,79 @@ func noPositionAfter(r *run) error {
 	if n > 0 {
 		r.issue("warning", "W_NO_POSITION", "", fmt.Sprintf("%d موظف بلا منصب — ينطى من صفحة الهيكل (بلا منصب ما ياخذ صلاحيات)", n), 0, "")
 	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	rows.Close()
+	return accessCompare(r)
+}
+
+// accessCompare (طلب دازاي 12-10 «الصلاحيات تنتقل صح؟»): الصلاحيات القديمة ما تنتقل (العقد ٠.١) — تجي من المنصب.
+// حتى ما يضيع أحد صلاحية جان يحتاجها، الفحص يطلّع لكل موظف: دوره بالقديم (old_role + الثانوية) ← شنو راح ياخذ بـv2
+// (الأفعال الحية من منصبه بنفس المعاملة، مجمّعة بالتطبيق). صاحب دور إداري بالقديم وبـv2 ماكو ولا صلاحية = تنبيه W_ACCESS_LOST.
+func accessCompare(r *run) error {
+	rows, err := r.tx.QueryContext(r.ctx, `SELECT m.old_id, a.display_name, COALESCE(m.data->>'old_role', ''), COALESCE(m.data->>'old_secondary_roles', ''),
+			COALESCE((SELECT string_agg(DISTINCT p.name_ar, '، ') FROM org_effective_assignments($1::date) ea JOIN org_positions p ON p.id = ea.position_id WHERE ea.account_id = a.id), ''),
+			COALESCE((SELECT array_agg(DISTINCT g.action ORDER BY g.action) FROM authz_live_grants(a.id, $1::date) g), '{}')
+		FROM legacy_map m JOIN accounts a ON a.id::text = m.new_id
+		WHERE m.entity = 'employees' AND a.active AND NOT a.is_owner ORDER BY a.display_name`, bdDay(r.asOf))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	lost := 0
+	for rows.Next() {
+		var o, name, role, second, pos string
+		var acts []string
+		if err := rows.Scan(&o, &name, &role, &second, &pos, pq.Array(&acts)); err != nil {
+			return err
+		}
+		old := role
+		if second != "" {
+			old += " + " + second
+		}
+		if old == "" {
+			old = "—"
+		}
+		apps := map[string]int{}
+		order := []string{}
+		for _, a := range acts {
+			app := strings.SplitN(a, ".", 2)[0]
+			if apps[app] == 0 {
+				order = append(order, app)
+			}
+			apps[app]++
+		}
+		parts := make([]string, 0, len(order))
+		for _, app := range order {
+			parts = append(parts, fmt.Sprintf("%s(%d)", app, apps[app]))
+		}
+		now := "ولا صلاحية"
+		if len(acts) > 0 {
+			now = fmt.Sprintf("%d صلاحية: %s", len(acts), strings.Join(parts, " "))
+		}
+		if pos == "" {
+			pos = "بلا منصب"
+		}
+		r.todo("staff_access", todo{OldID: o, Code: role, Text: fmt.Sprintf("%s — بالقديم: %s ← بـv2 (%s): %s", name, old, pos, now)})
+		if len(acts) == 0 && adminRole(role+" "+second) {
+			lost++
+		}
+	}
+	if lost > 0 {
+		r.issue("warning", "W_ACCESS_LOST", "", fmt.Sprintf("%d موظف جان عنده دور إداري بالقديم وبـv2 ما راح ياخذ ولا صلاحية — شوف «مقارنة الصلاحيات» وانطيه منصبه أو دوره قبل التطبيق", lost), 0, "")
+	}
 	return rows.Err()
+}
+
+func adminRole(s string) bool {
+	s = strings.ToUpper(s)
+	for _, k := range []string{"ADMIN", "MANAGER", "DIRECTOR", "DEPUTY", "SUPERVISOR", "ACCOUNTANT", "HR", "QUALITY", "LEADER"} {
+		if strings.Contains(s, k) {
+			return true
+		}
+	}
+	return false
 }
 
 // ═══ 05 الرواتب 🔒 ═══

@@ -159,6 +159,10 @@ func (s *Service) Followup(ctx context.Context, by core.Actor, stalledOnly bool)
 		return nil, err
 	}
 	defer rows.Close()
+	lim, err := s.limitMap(ctx)
+	if err != nil {
+		return nil, err
+	}
 	out := []FollowRow{}
 	for rows.Next() {
 		var f FollowRow
@@ -169,9 +173,10 @@ func (s *Service) Followup(ctx context.Context, by core.Actor, stalledOnly bool)
 		if err != nil {
 			return nil, err
 		}
+		s.judgeLimit(&x, lim)
 		f.Project, f.Idle, f.Deadline, f.Watched, f.Escalated = x, idle, due, watched, esc
 		f.Stalled = x.Status == "active" && idle >= stall
-		if stalledOnly && !f.Stalled {
+		if stalledOnly && !f.Stalled && !f.OverLimit {
 			continue
 		}
 		out = append(out, f)

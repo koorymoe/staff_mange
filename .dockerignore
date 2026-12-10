@@ -1,6 +1,7 @@
 .git
 **/node_modules
 web/dist
+oldweb/dist
 server/data
 **/*.log
 docs

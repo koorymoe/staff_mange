@@ -96,7 +96,7 @@ type StageIn struct {
 	Lat      *float64 `json:"lat"`
 	Lng      *float64 `json:"lng"`
 	Accuracy *float64 `json:"accuracy"` // أمتار — الجهاز يرجعها بكسور
-	Origin   string   `json:"origin"` // للانطلاق
+	Origin   string   `json:"origin"`   // للانطلاق
 }
 
 // Stage (٤) الليدر يضغط المرحلة الجاية — تنسجل للفريق كله. «بدء» يحوّل «بالشغل»، و«إنجاز» يحتاج التقرير والصور ويحوّل «منجز».

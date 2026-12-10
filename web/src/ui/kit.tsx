@@ -11,13 +11,14 @@ const EMOJI_START = /^\p{Extended_Pictographic}/u
 // ترويسة الصفحة: [أيقونة] العنوان + سطر الشرح يمين، والأزرار يسار (الرئيسي آخرها).
 // الأيقونة تنجاب لحالها من lib/pages.ts (أيقونة الصفحة بالقائمة) إذا ما انطت ولا العنوان يبدي بأيقونة.
 // الأزرار: actions أو children (الاثنين نفس الشي).
-export function PageHead({ title, sub, icon, actions, children }: { title: string; sub?: string; icon?: string | false; actions?: ReactNode; children?: ReactNode }) {
+// variant (12-09 «نفس القديم»): banner = رأس كحلي وذهبي مثل عروض الأسعار بالقديم · stage = عنوان مرحلة ووصفها مثل الحجوزات
+export function PageHead({ title, sub, icon, actions, children, variant }: { title: string; sub?: string; icon?: string | false; actions?: ReactNode; children?: ReactNode; variant?: 'banner' | 'stage' }) {
   const loc = useLocation()
   const auto = icon === undefined && !EMOJI_START.test(title) ? PAGES.find((p) => p.path === loc.pathname)?.icon : undefined
   const ic = icon || auto
   const btns = actions ?? children
   return (
-    <div className="page-head">
+    <div className={'page-head' + (variant ? ' ph-' + variant : '')}>
       <div className="ph-title">
         {ic && <span className="ph-icon" aria-hidden>{ic}</span>}
         <div>

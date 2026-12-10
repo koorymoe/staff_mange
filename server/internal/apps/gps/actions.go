@@ -18,3 +18,6 @@ var (
 func init() {
 	profile.RegisterMenu(profile.MenuItem{Key: "gps", LabelAr: "طلبات الـGPS مالتي", Icon: "satellite", Path: "/me/gps", Order: 37, Action: ActRequest})
 }
+
+// تكاليف الشد (نقل من القديم 12-10): تقرير فلوس (شهر × كادر) — للحسابات، مو لكل مسؤول GPS.
+var ActInstallCosts = core.Define(core.ActionDef{Code: "gps.install_costs", LabelAr: "يشوف تقرير تكاليف شد أجهزة الـGPS: شهر × كادر (الحسابات)", Kinds: []core.Kind{core.Staff}, Unscoped: noUnit})

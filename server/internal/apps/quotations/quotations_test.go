@@ -265,4 +265,20 @@ func TestQuotations(t *testing.T) {
 	if r := e.Must(O, 200, "POST", "/api/v1/quotations/"+qo["id"].(string)+"/issue", nil); r["result"] != "issued" {
 		t.Errorf("TestRule_2_3_OwnerDiscountIssued: %v", r)
 	}
+
+	// ── البروشور (نقل من القديم 12-09): صاحب العرض يحفظه، وغيره «مو موجود»، والقاعدة تحمي الشكل ──
+	prof := map[string]any{"services": []string{"cctv", "network"}, "manual": true, "theme": "classic", "warranty": map[string]string{"cctv": "سنتان"}, "includes": []string{"التجهيز", "التركيب"}}
+	e.Must(omarTok, 200, "PUT", "/api/v1/quotations/"+id1+"/profile", prof)
+	e.Expect(saraTok, 404, "PUT", "/api/v1/quotations/"+id1+"/profile", prof, "TestRule_Profile_NotYours")
+	e.Expect(omarTok, 400, "PUT", "/api/v1/quotations/"+id1+"/profile", map[string]any{"theme": "x"}, "TestRule_Profile_Theme")
+	e.Expect(omarTok, 400, "PUT", "/api/v1/quotations/"+id1+"/profile", map[string]any{"includes": []string{"النقل"}}, "TestRule_Profile_Includes")
+	e.Expect(omarTok, 400, "PUT", "/api/v1/quotations/"+id1+"/profile", map[string]any{"services": []string{"cctv", "cctv"}}, "TestRule_Profile_NoDup")
+	e.Expect(omarTok, 400, "PUT", "/api/v1/quotations/"+id1+"/profile", map[string]any{"color": "red"}, "TestRule_Profile_StrictJSON")
+	if p, _ := e.Must(omarTok, 200, "GET", "/api/v1/quotations/"+id1, nil)["profile"].(map[string]any); p == nil || p["theme"] != "classic" {
+		t.Errorf("TestRule_Profile_Saved: %v", p)
+	}
+	e.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE target_type = 'quotation' AND reason = 'حفظ بروشور العرض'`).Scan(&n)
+	if n != 1 {
+		t.Errorf("TestRule_Profile_Audited: %d", n)
+	}
 }

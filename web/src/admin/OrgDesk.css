@@ -1,0 +1,622 @@
+/* ═══ «🏛️ مكتب الإدارة» — نفس CSS القديم (OrgPage.css + OrgDeskPage.css)، والمتغيرات القديمة مربوطة بمتغيرات v2 حتى الليلي يشتغل ═══ */
+.org-ui {
+  --t-body: var(--text);
+  --t-muted: var(--text-2);
+  --t-title: var(--title);
+  --t-info: var(--brand);
+  --sf-card: var(--surface);
+  --sf-sunken: var(--surface-2);
+  --sf-danger: var(--danger-soft);
+  --sf-success: var(--ok-soft);
+  --sf-info: var(--info-soft);
+  --tint-warning: var(--warn-soft);
+  --bd-line: var(--border);
+  --org-warning: var(--warn-ink);
+  --org-danger: var(--danger-ink);
+  --org-success: var(--ok-ink);
+  --desk-high: #a72035;
+  --desk-medium: #855000;
+  --desk-low: #176339;
+  color: var(--t-body);
+  direction: rtl;
+  overflow-wrap: anywhere;
+}
+:root[data-theme='dark'] .org-ui {
+  --desk-high: #ffb1c3;
+  --desk-medium: #f0ce92;
+  --desk-low: #8de3b9;
+}
+.org-ui * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.org-ui h1 {
+  color: var(--t-title, #0f2040);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+}
+.org-ui h2 {
+  color: var(--t-title, #0f2040);
+  font-size: 19px;
+  font-weight: 800;
+}
+.org-ui h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.org-ui p {
+  line-height: 1.8;
+}
+.org-ui small {
+  display: block;
+  color: var(--t-muted);
+  font-size: 12px;
+}
+.org-ui button,
+.org-ui a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 11px;
+  padding: 9px 12px;
+  border: 1px solid var(--bd-line);
+  background: var(--sf-card);
+  color: var(--brand-ink);
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 42px;
+  cursor: pointer;
+  text-align: right;
+}
+.org-ui button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.org-ui :is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--t-info);
+  outline-offset: 3px;
+}
+.org-ui .org-primary {
+  background: #1d459c;
+  color: #fff;
+  border-color: #1d459c;
+}
+.org-ui .org-danger {
+  background: var(--sf-danger);
+  color: var(--org-danger);
+  border-color: var(--org-danger);
+}
+.org-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.org-toolbar nav,
+.org-actions,
+.org-filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.org-kicker {
+  color: var(--t-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.org-panel,
+.org-my-card {
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--sf-card);
+  border: 1px solid var(--bd-line);
+  margin-bottom: 20px;
+}
+.org-ui label {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.org-ui :is(input, select, textarea) {
+  width: 100%;
+  color: var(--t-body);
+  background: var(--sf-card);
+  border: 1px solid var(--bd-line);
+  padding: 10px 12px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 16px;
+}
+.org-ui input::placeholder,
+.org-ui textarea::placeholder {
+  color: var(--t-muted);
+  opacity: 1;
+}
+.org-table-wrap {
+  border: 1px solid var(--bd-line);
+  border-radius: 18px;
+  background: var(--sf-card);
+  overflow-x: auto;
+}
+.org-ui table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+.org-ui th,
+.org-ui td {
+  padding: 16px;
+  border-bottom: 1px solid var(--bd-line);
+  vertical-align: top;
+}
+.org-ui th {
+  background: var(--sf-sunken);
+  font-size: 13px;
+}
+.org-ui td {
+  font-size: 14px;
+}
+.org-ui td ul {
+  display: grid;
+  gap: 6px;
+}
+.org-ui td li button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--t-body);
+}
+.org-unplaced {
+  display: inline-block;
+  background: var(--tint-warning);
+  color: var(--org-warning);
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-weight: 700;
+}
+.org-dialog {
+  width: min(700px, calc(100% - 28px));
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  background: var(--sf-card);
+  border: 1px solid var(--bd-line);
+  border-radius: 20px;
+  padding: 22px;
+  margin: auto;
+}
+.org-dialog::backdrop {
+  background: #070f23a8;
+}
+.org-dialog > .org-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-bottom: 12px;
+  background: var(--sf-card);
+  border-bottom: 1px solid var(--bd-line);
+}
+.org-dialog .org-actions {
+  position: sticky;
+  bottom: 0;
+  background: var(--sf-card);
+  padding: 12px 0;
+}
+.org-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.org-wide {
+  grid-column: 1 / -1;
+}
+.org-warning {
+  grid-column: 1 / -1;
+  color: var(--org-warning);
+  background: var(--tint-warning);
+  border: 1px solid var(--org-warning);
+  padding: 12px;
+  border-radius: 10px;
+}
+.org-error,
+.org-notice {
+  padding: 14px;
+  margin: 12px 0;
+  border-radius: 12px;
+  border: 1px solid var(--bd-line);
+}
+.org-error {
+  color: var(--org-danger);
+  background: var(--sf-danger);
+}
+.org-notice {
+  color: var(--org-success);
+  background: var(--sf-success);
+}
+.org-empty {
+  padding: 28px;
+  text-align: center;
+  color: var(--t-muted);
+}
+@media (max-width: 767px) {
+  .org-filters { width: 100%; }
+  .org-filters > label { width: 100%; }
+  .org-ui th, .org-ui td { padding: 12px 8px; }
+  .org-dialog { padding: 18px; }
+}
+/* ── OrgDeskPage.css ── */
+.desk-item-meta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+  font-size: 13px;
+  color: var(--t-muted);
+}
+.desk-overdue {
+  display: inline-block;
+  color: var(--org-danger);
+  background: var(--sf-danger);
+  border: 1px solid var(--org-danger);
+  border-radius: 99px;
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.desk-plan-status {
+  display: inline-block;
+  border-radius: 99px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  background: var(--sf-sunken);
+  border: 1px solid var(--bd-line);
+}
+.desk-plan-status.plan-SUBMITTED {
+  color: var(--t-info);
+  background: var(--sf-info);
+}
+.desk-plan-status.plan-APPROVED {
+  color: var(--org-success);
+  background: var(--sf-success);
+}
+.desk-plan-status.plan-RETURNED {
+  color: var(--org-warning);
+  background: var(--tint-warning);
+}
+.desk-review-note,
+.desk-solution p {
+  white-space: pre-wrap;
+}
+.desk-solution {
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--sf-info);
+  border-radius: 12px;
+}
+.desk-unit-summary {
+  display: grid;
+  gap: 14px;
+}
+.desk-unit-summary progress {
+  width: 100%;
+  accent-color: #2563eb;
+}
+.desk-directory,
+.desk-tabs {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.desk-tabs {
+  margin: 22px 0;
+  padding: 8px;
+  background: var(--sf-card);
+  border: 1px solid var(--bd-line);
+  border-radius: 15px;
+}
+.org-ui .desk-tabs button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  white-space: nowrap;
+}
+.org-ui .desk-tabs button[aria-pressed='true'] {
+  background: #1d459c;
+  color: #fff;
+}
+.desk-intro,
+.desk-plan-heading {
+  display: flex;
+  gap: 22px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.desk-intro p {
+  color: var(--t-muted);
+}
+.desk-badge {
+  display: inline-block;
+  border: 1px solid var(--bd-line);
+  background: var(--sf-sunken);
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--t-body);
+}
+.desk-badge.severity-HIGH {
+  color: var(--desk-high);
+  background: var(--sf-danger);
+}
+.desk-badge.severity-MEDIUM {
+  color: var(--desk-medium);
+  background: var(--tint-warning);
+}
+.desk-badge.severity-LOW,
+.desk-badge.status-RESOLVED {
+  color: var(--desk-low);
+  background: var(--sf-success);
+}
+.desk-badge.status-IN_PROGRESS,
+.desk-badge.matrix {
+  color: var(--t-info);
+  background: var(--sf-info);
+}
+.desk-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.desk-issue {
+  border: 1px solid var(--bd-line);
+  border-inline-start: 4px solid var(--bd-line);
+  padding: 22px;
+  border-radius: 18px;
+  background: var(--sf-card);
+}
+.desk-issue.severity-HIGH {
+  border-inline-start-color: var(--desk-high);
+}
+.desk-issue.severity-MEDIUM {
+  border-inline-start-color: var(--desk-medium);
+}
+.desk-issue.severity-LOW {
+  border-inline-start-color: var(--desk-low);
+}
+.desk-issue header {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.desk-issue h3 {
+  font-size: 20px;
+}
+.org-ui h4 {
+  font-size: 13px;
+  font-weight: 800;
+  margin-top: 14px;
+}
+.desk-issue p,
+.desk-comment p {
+  white-space: pre-wrap;
+}
+.desk-meta {
+  font-size: 12px;
+  color: var(--t-muted);
+  margin: 8px 0;
+}
+.desk-principle {
+  padding: 10px;
+  margin: 12px 0;
+  background: var(--sf-info);
+  border-radius: 12px;
+  font-size: 13px;
+}
+.desk-resolution {
+  color: var(--org-success);
+  background: var(--sf-success);
+  border-radius: 10px;
+  padding: 10px;
+  margin: 12px 0;
+}
+.desk-comments {
+  margin-top: 20px;
+  padding-top: 10px;
+  border-top: 1px solid var(--bd-line);
+}
+.desk-comments form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.desk-comments form > button {
+  justify-self: start;
+}
+.desk-comment {
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--sf-sunken);
+  margin-top: 10px;
+}
+.desk-comment strong {
+  font-size: 13px;
+}
+.desk-comment p {
+  font-size: 14px;
+}
+.desk-plan-heading {
+  justify-content: start;
+}
+.desk-ring {
+  width: 155px;
+  height: 155px;
+  position: relative;
+  flex: 0 0 155px;
+}
+.desk-ring svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 9;
+}
+.desk-ring-track {
+  stroke: var(--bd-line);
+}
+.desk-ring-value {
+  stroke: var(--t-info);
+  stroke-linecap: round;
+}
+.desk-ring > span {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  font-size: 30px;
+  font-weight: 800;
+}
+.desk-ring small {
+  font-size: 12px;
+}
+.desk-plan-section {
+  margin-bottom: 28px;
+}
+.desk-plan-section > h2 {
+  margin-bottom: 16px;
+}
+.desk-plan-card {
+  margin-bottom: 0;
+}
+.desk-plan-card progress {
+  width: 100%;
+  height: 10px;
+  display: block;
+  appearance: none;
+  border: 0;
+  border-radius: 99px;
+  background: var(--bd-line);
+  overflow: hidden;
+  accent-color: #2563eb;
+  margin-bottom: 14px;
+}
+.desk-plan-card progress::-webkit-progress-bar {
+  background: var(--bd-line);
+}
+.desk-plan-card progress::-webkit-progress-value {
+  background: #2563eb;
+  border-radius: 99px;
+}
+.desk-plan-card progress::-moz-progress-bar {
+  background: #2563eb;
+}
+.desk-measurement {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 16px 0;
+  padding: 12px;
+  background: var(--sf-sunken);
+  border-radius: 12px;
+}
+.desk-measurement > span {
+  font-size: 12px;
+}
+.desk-measurement strong {
+  display: block;
+  font-size: 15px;
+  margin-top: 5px;
+}
+.desk-manual {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+}
+.desk-manual input[type='range'] {
+  padding: 0;
+  height: 35px;
+  accent-color: #2563eb;
+}
+.desk-manual button {
+  justify-self: start;
+}
+.desk-team-position {
+  margin-top: 14px;
+  border-top: 1px solid var(--bd-line);
+  padding-top: 8px;
+}
+.desk-team-position ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.desk-team-position li {
+  background: var(--sf-sunken);
+  border-radius: 99px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+.desk-dialog fieldset {
+  display: grid;
+  gap: 15px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.desk-dialog .org-warning {
+  grid-column: auto;
+}
+.desk-authority-row {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--bd-line);
+  border-radius: 13px;
+  padding: 14px;
+  background: var(--sf-sunken);
+}
+.org-ui .desk-check {
+  display: flex;
+  gap: 9px;
+  align-items: start;
+}
+.org-ui .desk-check input {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+@media (max-width: 600px) {
+  .desk-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .desk-issue {
+    padding: 16px;
+  }
+  .desk-plan-heading {
+    justify-content: center;
+    text-align: center;
+  }
+  .org-ui > .org-toolbar .org-filters {
+    width: 100%;
+  }
+  .org-ui > .org-toolbar .org-filters > label {
+    flex: 1;
+    width: auto;
+  }
+}
+
+.org-ui .org-select { min-width: 200px; }
+.desk-plan-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.desk-plan-row progress { width: 100%; accent-color: #2563eb; }
+/* جداول الشكل الجديد داخل المكتب (المخرجات، 12-10): الرأس الملوّن يبقى مقروء */
+.org-ui .table th { background: transparent; color: #fff; }

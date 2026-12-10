@@ -60,9 +60,15 @@ import PurchaseReport from './admin/PurchaseReport'
 import Projects from './admin/Projects'
 import MyProjects from './pages/MyProjects'
 import ProjectPayments from './admin/ProjectPayments'
+import ProjectStats from './admin/ProjectStats'
+import Backups from './admin/Backups'
+import GpsInstallCosts from './admin/GpsInstallCosts'
+import ProjectSettings from './admin/ProjectSettings'
+import WhatsApp from './admin/WhatsApp'
+import CostCalc from './admin/CostCalc'
 import ProjectVisits from './admin/ProjectVisits'
 import ProjectFollowup from './admin/ProjectFollowup'
-import FinanceAudit, { Credits, FinanceMonitor, Revenue } from './admin/Finance'
+import FinanceAudit, { Credits, FinanceMonitor, LeaderInvoices, Revenue } from './admin/Finance'
 import Payroll, { MySalary } from './admin/Payroll'
 import { MyTarget, PayrollTotals } from './admin/PayrollB'
 import { EvalConfirm, EvalMonitor, EvalTeam, MyEvaluation, StandardTimes } from './admin/Evaluation'
@@ -82,6 +88,8 @@ import { Audit } from './admin/Audit'
 import { ITAssets, MyDevices } from './admin/ITAssets'
 import { LegacyImport } from './admin/LegacyImport'
 import Ai from './admin/Ai'
+import Ear from './admin/Ear'
+import OrgDesk from './admin/OrgDesk'
 import Announcements from './admin/Announcements'
 import Media from './admin/Media'
 import { MyRegulations, RegulationsAdmin } from './pages/Regulations'
@@ -167,9 +175,16 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/projects': Projects,
   '/me/projects': MyProjects,
   '/admin/project-payments': ProjectPayments,
+  '/admin/project-stats': ProjectStats,
+  '/admin/cost-calc': CostCalc,
+  '/admin/backups': Backups,
+  '/admin/whatsapp': WhatsApp,
+  '/admin/project-settings': ProjectSettings,
+  '/admin/gps-install-costs': GpsInstallCosts,
   '/admin/project-visits': ProjectVisits,
   '/admin/project-followup': ProjectFollowup,
   '/admin/finance-audit': FinanceAudit,
+  '/admin/leader-invoices': LeaderInvoices,
   '/admin/credits': Credits,
   '/admin/finance-monitor': FinanceMonitor,
   '/admin/revenue': Revenue,
@@ -195,6 +210,8 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/system-map': SystemMap,
   '/admin/legacy-import': LegacyImport,
   '/admin/ai': Ai,
+  '/admin/ear': Ear,
+  '/admin/orgdesk': OrgDesk,
   '/me/remote': MyRemote,
   '/me/approvals': Approvals,
 }
@@ -300,6 +317,11 @@ export default function App() {
 
   if (boot === 'loading') return <Loading />
   if (!session) {
+    // (12-10) تحت الواجهة القديمة (/v2/): شاشة الدخول وحدة = شاشة القديم، ونفس الكوكي يفتح v2
+    if (import.meta.env.BASE_URL !== '/') {
+      window.location.replace('/')
+      return <Loading />
+    }
     applyTheme('system')
     return (<><Login onDone={() => { nav('/'); refresh() }} /><Toasts /></>)
   }

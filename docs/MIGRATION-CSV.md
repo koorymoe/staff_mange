@@ -232,7 +232,7 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 |---|---|---|---|---|---|---|
 | `old_id` | text | ✅ | — | `Employee.id` | `legacy_map(entity='employee')` | — |
 | `name` | text | ✅ | الاسم | `.name` | `accounts.display_name` + `profiles.full_name` | ٥.٢؛ أطول من 80 ← `display_name` يتقص لـ80 والكامل بـ`full_name` + تنبيه |
-| `username` | text | ✅ | اسم الدخول | `.username` | `accounts.username` | حروف صغيرة؛ لازم `^[a-z0-9_.]{3,40}$` وإلا `E_USERNAME` «اسم الدخول «{v}» ما يصلح (حروف إنگليزية صغيرة وأرقام و_ و. من 3 لـ40) — صحّحه بالملف». مكرر ← `E_USERNAME_TAKEN`. **ما يتحدث بعد الإنشاء** (اسم الدخول ثابت بالجديد). |
+| `username` | text | ✅ | اسم الدخول | `.username` | `accounts.username` | حروف صغيرة؛ لازم `^[a-z0-9_.]{3,40}$`. **(12-10)** إذا ما يصلح (القديم ما چان يقيّده): يتصلّح تلقائياً — المسافة والشارحة ← نقطة، وغير الصالح ينشال، وإذا ما بقى شي ← `emp.<أول 8 من old_id>`، ومكرر ← `.2`، `.3`… — ويا تنبيه `W_USERNAME_CHANGED` بالاسم الجديد (ما ينربط بحساب موجود بالاسم المصلَّح). `E_USERNAME` بس إذا ما ينصلح أبداً. مكرر (الأصلي الصالح) ← `E_USERNAME_TAKEN`. **ما يتحدث بعد الإنشاء** (اسم الدخول ثابت بالجديد). |
 | `phone` | phone | ➖ | الهاتف | `.phone` | `accounts.phone` | ٥.١؛ مكرر بحساب موظف ثاني ← `E_PHONE_TAKEN` |
 | `email` | text | ➖ | الإيميل | `.email` | `accounts.email` | حروف صغيرة؛ غلط ← يتشال + `W_EMAIL` |
 | `status` | enum(ACTIVE, INACTIVE) | ✅ | الحالة | `.status` | `accounts.active` | INACTIVE أو `suspended_at` ← `active=false`، `deactivated_at = suspended_at` أو وقت الاستيراد، `deactivated_by` = المالك، `deactivation_reason` = `suspended_reason` أو «موقوف بالنظام القديم» |
@@ -399,8 +399,14 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 
 **الفحص:** يطابق بـ`v2_service_code` أول، وإلا بالاسم (الفعالة). ما طابق ← `E_SERVICE_UNMAPPED` «الخدمة «{name}» ما إلها مقابل بالجديد — اكتب رمزها بعمود v2_service_code، أو ضيفها بصفحة الخدمات وعيد الفحص». الحجوزات والعقود اللي تحتاجها تتأثر (تنبيه بيها).
 
-### 13_service_prices_old.csv — أسعار القديم · النمط A
-المصدر: `ServiceInvoiceOption`، `NetworkPriceItem`، `DecorRate`، `SystemPriceCatalog`، `StandardPrice`، `ServiceInvoiceRule`. **أرشيف بس** (مرجع للمالك بالجديد) — ما يدخل `service_prices`.
+### 13_service_prices_old.csv — أسعار القديم ← بنود الخدمات · النمط U
+المصدر: `ServiceInvoiceOption`، `NetworkPriceItem`، `DecorRate`، `SystemPriceCatalog`، `StandardPrice`، `ServiceInvoiceRule`.
+**قرار دازاي 12-10 («أسحبها من أسعار القديم»):** البند اللي إله خدمة بالجديد يصير بند سعر (`service_price_items` + `service_prices` من يوم النقل، السبب «من أسعار القديم — راجعه»):
+- `ServiceInvoiceOption` و`DecorRate`: بالوحدة، بخدمتها (`service_old_id`).
+- `SystemPriceCatalog`: بالوحدة، الخدمة من اسم المنظومة (`details.systemName`؛ «منظومة الصوت» ← «انظمة الصوت»). ما طابق ← `E_SERVICE_UNMAPPED`.
+- `NetworkPriceItem`: بخدمة الشبكات — `FLAT` بالوحدة · `TIERED` مقطوع + زيادة (`base_extra`) · `BRACKET` سعر الوحدة حسب الكمية (`volume`).
+- سعر أقل من 250 (مثل «1» بالكتالوج) = مو سعر ← أرشيف + `W_PRICE_PLACEHOLDER`. `StandardPrice` و`ServiceInvoiceRule` وغير الفعال ← أرشيف.
+- النقل الثاني ما يكتب فوگ البند (السعر صار يتدار بـv2) — إذا تغيّر بالقديم `W_PRICE_MANAGED`.
 | المفتاح | النوع | لازم | المعنى |
 |---|---|---|---|
 | `old_id` | text | ✅ | `<Table>:<id أو key>` |
@@ -1216,6 +1222,7 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 | `E_PHONE` | error | «رقم الهاتف {v} مو عراقي صحيح (لازم 07 + 9 أرقام)» |
 | `E_NAME_4` | error | «اسم الزبون «{name}» مو رباعي — كمّله، أو اكتب org بعمود kind إذا شركة/جهة» |
 | `E_USERNAME` / `E_USERNAME_TAKEN` | error | «اسم الدخول «{v}» ما يصلح…» / «اسم الدخول «{v}» مأخوذ بالجديد» |
+| `W_USERNAME_CHANGED` | warning | «اسم الدخول «{v}» ما يصلح بالجديد — صار «{new}»» |
 | `E_PHONE_TAKEN` | error | «الهاتف {v} لموظف ثاني بالجديد ({name})» |
 | `E_ORG_UNMAPPED` / `E_ORG_NO_POSITION` / `E_POSITION_TAKEN` | error | (القسم ٦ ملف 01/02/04) |
 | `E_SERVICE_UNMAPPED` | error | «الخدمة «{name}» ما إلها مقابل بالجديد — اكتب رمزها بعمود v2_service_code» |
@@ -1276,7 +1283,7 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 | 10 | employee_skills | `EmployeeSkill` | `employee_skills` | U | — |
 | 11 🔒 | remote_plans | `RemoteHoursPlan` | `remote_plans` | I | — |
 | 12 | services | `Service` | `services` | M | — |
-| 13 | service_prices_old | أسعار القديم | أرشيف | A | — |
+| 13 | service_prices_old | أسعار القديم | `service_price_items` + `service_prices` | U | — |
 | 14 | service_standard_times | `ServiceStandardTime` | `eval_standard_times` | I | — |
 | 15 | customers | `Customer`، `VipCustomer` | `customers` | U | — |
 | 16 | gps_customers | `GpsCustomer` | `customers` | U | — |

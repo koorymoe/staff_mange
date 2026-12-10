@@ -157,7 +157,7 @@ func TestFinancePhaseB(t *testing.T) {
 	if newExp(acc1) != 0 || newExp(acc2) != 1 || newExp(head) != 1 {
 		t.Errorf("TestAccept_Finance_NewExpenseNotSelf: صاحبه %d · المحاسب الثاني %d · الرئيس %d", newExp(acc1), newExp(acc2), newExp(head))
 	}
-	e.Expect(acc1Tok, 400,"POST", "/api/v1/finance/expenses/"+ex3+"/check", map[string]any{"ok": true}, "TestRule_3_2_NoSelfCheck")
+	e.Expect(acc1Tok, 400, "POST", "/api/v1/finance/expenses/"+ex3+"/check", map[string]any{"ok": true}, "TestRule_3_2_NoSelfCheck")
 	ex4 := submit(headTok, "10000", apptest.Day(0), true, 201)["id"].(string)
 	e.Must(acc1Tok, 200, "POST", "/api/v1/finance/expenses/"+ex4+"/check", map[string]any{"ok": true})
 	if len(tasks(headTok)) != 0 {
@@ -273,7 +273,7 @@ func TestFinancePhaseB(t *testing.T) {
 	if len(codes) != 4 || !sort.SliceIsSorted(codes, func(i, j int) bool { return codes[i] > codes[j] }) {
 		t.Errorf("TestAccept_Finance_VouchersByNumber: %v", codes)
 	}
-	m, err :=ps.Materials(ctx, e.OwnerActor(), proj)
+	m, err := ps.Materials(ctx, e.OwnerActor(), proj)
 	if err != nil || m.Cost != 150000 || len(m.Lines) != 1 || m.Lines[0].Source != "voucher" {
 		t.Errorf("TestRule_5_3_VoucherIntoProjectCost: %+v %v", m, err)
 	}

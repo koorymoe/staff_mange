@@ -169,6 +169,9 @@ function VehiclesTab({ manage }: { manage: boolean }) {
   const d = useLoad(() => api<{ list: Vehicle[] }>('/fleet/vehicles' + (all ? '?all=1' : '')), [all])
   const [form, setForm] = useState<'' | 'add' | Vehicle>('')
   const [doc, setDoc] = useState<Vehicle | null>(null)
+  // «إدارة المركبات» القديمة (12-10): قائمة السيارات بجهة، وتفاصيل المختارة بالجهة الثانية
+  const [pick, setPick] = useState<string | null>(null)
+  const sel = d.data?.list.find((v) => v.id === pick) ?? null
   const fixOdo = async (v: Vehicle) => {
     const val = await askNumber('تصحيح عداد ' + v.name + ' (هسه ' + v.odometer + ')', 'العداد الصحيح', { min: 0, max: 3000000 })
     if (val == null) return
@@ -189,25 +192,40 @@ function VehiclesTab({ manage }: { manage: boolean }) {
       </div>
       <ErrorBox error={d.error} />
       {!d.data ? !d.error && <Loading /> : d.data.list.length === 0 ? <Empty title="ماكو سيارات" reason={all ? 'ماكو سيارة مسجّلة بعد.' : 'ماكو سيارة فعّالة — شوف «ويا المتوقفة» أو ضيف سيارة.'} /> : (
-        <div className="table-wrap"><table className="table">
-          <thead><tr><th>السيارة</th><th>العداد</th><th>هسه</th><th>تقييم اليوم</th><th>التنبيهات</th>{manage && <th></th>}</tr></thead>
-          <tbody>{d.data.list.map((v) => (
-            <tr key={v.id}>
-              <td><b>{v.name}</b> {!v.active && <Badge>متوقفة</Badge>}<div className="hint">{v.plate}{v.model && ' · ' + v.model}{v.year && ' ' + v.year}</div></td>
-              <td dir="ltr">{km(v.odometer)}</td>
-              <td>{v.onTrip ? <Badge tone="warn">بمشوار ويا {v.onTrip}</Badge> : <Badge tone="ok">بالكراج</Badge>}</td>
-              <td>{v.ratedToday != null ? v.ratedToday + '٪' : <span className="hint">ما انقيّمت</span>}</td>
-              <td>{(v.alerts ?? []).length === 0 && !v.replaceSuggestion ? '—' : (v.alerts ?? []).map((a, i) => <div key={i} className={'badge ' + (a.level === 'danger' ? 'danger' : 'warn')}>{a.what}</div>)}
-                {v.replaceSuggestion && <div className="badge danger" title={v.replaceSuggestion}>💡 مقترح استبدالها: {v.replaceSuggestion}</div>}</td>
-              {manage && <td className="row">{v.active && <>
-                <EditButton onClick={() => setForm(v)} />
-                <button className="btn soft sm" onClick={() => setDoc(v)}>📄 ورقة</button>
-                <button className="btn soft sm" onClick={() => fixOdo(v)}>🔢 العداد</button>
-                <button className="btn del" onClick={() => stop(v)}>⏹ إيقاف</button>
-              </>}</td>}
-            </tr>
-          ))}</tbody>
-        </table></div>
+        <div className="pp-split fl-split">
+          <aside className="card fl-list">
+            <h3>السيارات ({d.data.list.length})</h3>
+            {d.data.list.map((v) => (
+              <button key={v.id} type="button" className={'fl-row' + (pick === v.id ? ' on' : '') + (v.active ? '' : ' inactive')} onClick={() => setPick(v.id)}>
+                <b>{v.name}</b>
+                <small dir="ltr">{v.plate}</small>
+                {((v.alerts ?? []).length > 0 || v.maintenanceOverdue) && <i className="fl-dot" title="بيها تنبيه" />}
+              </button>
+            ))}
+          </aside>
+          <section className="card pp-detail">
+            {!sel ? <Empty bare icon="🚗" title="اختر سيارة لعرض سجلاتها" reason="اختار سيارة من القائمة حتى تشوف عدادها وحالتها وتنبيهاتها." /> : (
+              <div className="stack">
+                <div className="spread"><h2>{sel.name} {!sel.active && <Badge>متوقفة</Badge>}</h2>{sel.onTrip ? <Badge tone="warn">بمشوار ويا {sel.onTrip}</Badge> : <Badge tone="ok">بالكراج</Badge>}</div>
+                <dl className="pp-info">
+                  <dt>الرقم</dt><dd dir="ltr">{sel.plate}</dd>
+                  <dt>الموديل</dt><dd>{sel.model ?? '—'}{sel.year ? ' ' + sel.year : ''}</dd>
+                  <dt>الوقود</dt><dd>{sel.fuel ?? '—'}</dd>
+                  <dt>العداد</dt><dd dir="ltr">{km(sel.odometer)}</dd>
+                  <dt>تقييم اليوم</dt><dd>{sel.ratedToday != null ? sel.ratedToday + '٪' : 'ما انقيّمت'}</dd>
+                </dl>
+                <div>{(sel.alerts ?? []).length === 0 && !sel.replaceSuggestion ? <span className="hint">ماكو تنبيهات.</span> : (sel.alerts ?? []).map((a, i) => <div key={i} className={'badge ' + (a.level === 'danger' ? 'danger' : 'warn')}>{a.what}</div>)}
+                  {sel.replaceSuggestion && <div className="badge danger">💡 مقترح استبدالها: {sel.replaceSuggestion}</div>}</div>
+                {manage && sel.active && <div className="row">
+                  <EditButton onClick={() => setForm(sel)} />
+                  <button className="btn soft sm" onClick={() => setDoc(sel)}>📄 ورقة</button>
+                  <button className="btn soft sm" onClick={() => fixOdo(sel)}>🔢 العداد</button>
+                  <button className="btn del" onClick={() => stop(sel)}>⏹ إيقاف</button>
+                </div>}
+              </div>
+            )}
+          </section>
+        </div>
       )}
       {form && <VehicleForm v={form === 'add' ? null : form} onClose={() => setForm('')} onDone={d.reload} />}
       {doc && <DocForm v={doc} onClose={() => setDoc(null)} onDone={d.reload} />}

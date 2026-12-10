@@ -2,14 +2,17 @@ import { useRef, useState } from 'react'
 import { api, post, put, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
 import { Empty, ErrorBox, Field, Loading, Modal, PageHead, fmtDate, fmtDateTime, useDialogKeys } from '../ui/kit'
-import { AddButton, ApproveButton, CancelButton, DeleteButton, DetailsButton, EditButton, RejectButton, SaveButton } from '../ui/buttons'
+import { ApproveButton, CancelButton, DeleteButton, EditButton, RejectButton, SaveButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
 import { CustomerPick, type PickedCustomer } from '../ui/CustomerPick'
 import { QuoteTotal } from '../ui/PriceCalc'
+import { LineIcon } from '../ui/LineIcon'
+import { useSession } from '../lib/session'
+import QuotationProfile from './QuotationProfile'
 
 type Summary = {
-  id: string; code: string; customer: string; customerId: string; phone: string; owner: string; status: string; version: number; total: number
+  id: string; code: string; customer: string; customerId: string; phone: string; owner: string; status: string; version: number; total: number; subtotal: number; discount: number
   validUntil: string | null; booking: string | null; reason?: string | null; createdAt: string; updatedAt: string
 }
 type LineIn = { kind: 'service' | 'product' | 'manual'; serviceId?: string; item?: string; qty: number; description?: string; unitLabel?: string; unitPrice?: number; productId?: string }
@@ -34,48 +37,112 @@ const STATUS: Record<string, [string, string]> = {
 const money = (n: number) => n.toLocaleString('en-US') + ' د.ع'
 const badge = (s: string) => <span className={'badge ' + (STATUS[s]?.[1] ?? '')}>{STATUS[s]?.[0] ?? s}</span>
 
+// (12-09) «نفس القديم بالضبط»: رأس كحلي وذهبي، بحث بإطار كحلي، جدول qt-* بأيقونات الخط، كبسولات الحالة،
+// والصلاحية تحت التاريخ — نفس QuotationsPage بالقديم. الإضافة: فلتر الحالة (v2 عنده حالات أكثر).
+// ماكو زر حذف (ممنوع بالنظام الجديد) — السحب بسبب من داخل العرض.
+const ST_CLS: Record<string, string> = { draft: 'qt-st-new', pending: 'qt-st-new', issued: 'qt-st-sent', accepted: 'qt-st-ok', rejected: 'qt-st-no', expired: 'qt-st-no', withdrawn: 'qt-st-no' }
+const num = (n: number) => n.toLocaleString('en-US')
+const todayBaghdad = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' })
+
+function ValidityBadge({ q }: { q: Summary }) {
+  if (!q.validUntil || q.status !== 'issued') return null
+  const day = q.validUntil.slice(0, 10)
+  const left = Math.round((new Date(day).getTime() - new Date(todayBaghdad()).getTime()) / 86400000)
+  const d = day.split('-').reverse().join('-')
+  const [txt, cls] = left < 0 ? ['⌛ منتهي', 'qt-valid-bad'] : left <= 2 ? [`⏳ ينتهي ${left === 0 ? 'اليوم' : `خلال ${left} يوم`}`, 'qt-valid-warn'] : [<>صالح لغاية:<br />{d}</>, '']
+  return <span className={`qt-valid ${cls}`}>{txt}</span>
+}
+
 export default function Quotations() {
+  const s = useSession()
   const [status, setStatus] = useState('')
   const [q, setQ] = useState('')
-  const [open, setOpen] = useState<string | null>(() => new URLSearchParams(location.search).get('open'))
+  const [page, setPage] = useState(0)
+  const params = new URLSearchParams(location.search)
+  const [open, setOpen] = useState<string | null>(() => params.get('open'))
+  const [profile, setProfile] = useState<string | null>(() => params.get('profile'))
   const [editing, setEditing] = useState<{ id?: string; customer?: Customer; v?: Version } | null>(null)
-  const list = useLoad(() => api<{ list: Summary[]; level: number }>('/quotations?status=' + status + '&q=' + encodeURIComponent(q)), [status, q])
+  const list = useLoad(() => api<{ list: Summary[]; level: number }>('/quotations?status=' + status + '&q=' + encodeURIComponent(q) + '&offset=' + page * 50), [status, q, page])
+  const showProfile = (id: string | null) => {
+    history.replaceState(null, '', id ? '?profile=' + id : location.pathname)
+    setProfile(id)
+  }
+  const edit = async (id: string) => {
+    try {
+      const d = await api<Detail>('/quotations/' + id)
+      if (d.status === 'draft') setEditing({ id: d.id, v: d.versions[0] })
+      else { toast('العرض مُصدَر — التعديل يصير بنسخة جديدة من داخل العرض'); setOpen(id) }
+    } catch (e) {
+      toast(errMsg(e), true)
+    }
+  }
+  if (profile) return <QuotationProfile id={profile} onBack={() => { showProfile(null); list.reload() }} />
+  const rows = list.data?.list ?? []
   return (
-    <>
-      <PageHead title="عروض الأسعار" sub={list.data?.level === 2 ? 'كل عروض الشركة.' : 'العروض اللي سويتها.'}>
-        <AddButton what="عرض" onClick={() => setEditing({})} />
+    <div className="qt-page">
+      <PageHead variant="banner" icon={false} title="عروض الأسعار" sub={list.data?.level === 2 ? 'إدارة ومتابعة عروض الأسعار — كل عروض الشركة' : 'إدارة ومتابعة عروض الأسعار — العروض اللي سويتها'}>
+        {s.can('quotations.settings') && <a className="qt-btn-ghost" href={`${import.meta.env.BASE_URL}admin/quotation-settings`}>⚙️ الشروط الافتراضية</a>}
+        <button type="button" className="qt-btn-gold" onClick={() => setEditing({})}>+ عرض سعر جديد</button>
       </PageHead>
-      <div className="filters">
-        <label className="field search"><span>بحث</span><input className="input" placeholder="🔍 رقم العرض، الزبون، الهاتف" value={q} onChange={(e) => setQ(e.target.value)} /></label>
-        <Field label="الحالة">
-          <select className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">كل الحالات</option>
-            {Object.entries(STATUS).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </Field>
+      <div className="qt-search">
+        <input type="text" value={q} onChange={(e) => { setQ(e.target.value); setPage(0) }} placeholder="ابحث باسم الزبون أو الهاتف أو رقم العرض..." />
+        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(0) }} aria-label="الحالة">
+          <option value="">كل الحالات</option>
+          {Object.entries(STATUS).map(([k, [v]]) => <option key={k} value={k}>{v}</option>)}
+        </select>
       </div>
       <ErrorBox error={list.error} />
-      {!list.data ? <Loading /> : list.data.list.length === 0 ? <Empty icon="🧾" title="ماكو عروض" reason={q || status ? 'ماكو عرض يطابق البحث أو الحالة — غيّرهم وجرّب.' : '«+ إضافة عرض» يسوي أول عرض سعر.'} /> : (
-        <div className="table-wrap">
-          <table className="table">
-            <thead><tr><th>العرض</th><th>الزبون</th><th>الحالة</th><th>الصافي</th><th>الصلاحية</th><th>المنشئ</th><th /></tr></thead>
-            <tbody>{list.data.list.map((x) => (
-              <tr key={x.id}>
-                <td style={{ whiteSpace: 'nowrap' }}><code>{x.code}</code> <span className="hint">v{x.version}</span></td>
-                <td>{x.customer}<div className="hint" dir="ltr">{x.phone}</div></td>
-                <td>{badge(x.status)}{x.booking && <div className="hint">حجز {x.booking}</div>}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{money(x.total)}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{x.validUntil ?? '—'}</td>
-                <td>{x.owner}</td>
-                <td><DetailsButton onClick={() => setOpen(x.id)} /></td>
+      {!list.data ? <Loading /> : (
+        <div className="qt-wrap">
+          <table className="qt-table">
+            <thead>
+              <tr className="qt-head">
+                {([['hash', 'رقم العرض'], ['user', 'اسم الزبون'], ['layers', 'المنشئ'], ['sigma', 'المجموع'], ['percent', 'الخصم'], ['db', 'الصافي'], ['pulse', 'الحالة'], ['cal', 'التاريخ'], ['gear', 'اجراءات']] as const).map(([i, h], k) => (
+                  <th key={h} className="qt-th" style={{ textAlign: k < 3 ? 'right' : 'center' }}><span className="qt-th-in"><LineIcon n={i} />{h}</span></th>
+                ))}
               </tr>
-            ))}</tbody>
+            </thead>
+            <tbody>
+              {rows.map((x) => (
+                <tr key={x.id} className="qt-row">
+                  <td className="qt-td"><span className="qt-code" dir="ltr">{x.code}</span>{x.version > 1 && <span className="qt-valid">نسخة {x.version}</span>}</td>
+                  <td className="qt-td qt-name">{x.customer}<span className="qt-valid" dir="ltr" style={{ textAlign: 'right' }}>{x.phone}</span></td>
+                  <td className="qt-td qt-proj">{x.owner}</td>
+                  <td className="qt-td qt-c"><span className="qt-money qt-tot">{num(x.subtotal)}<small>د.ع</small></span></td>
+                  <td className="qt-td qt-c"><span className="qt-disc">{num(x.discount)} د.ع</span></td>
+                  <td className="qt-td qt-c"><span className="qt-money qt-net">{num(x.total)}<small>د.ع</small></span></td>
+                  <td className="qt-td qt-c"><span className={'qt-st ' + (ST_CLS[x.status] ?? '')}><i />{STATUS[x.status]?.[0] ?? x.status}</span>{x.booking && <span className="qt-valid">حجز {x.booking}</span>}</td>
+                  <td className="qt-td qt-c">
+                    <span className="qt-date"><LineIcon n="cal" />{x.createdAt.slice(0, 10).replace(/-/g, '/')}</span>
+                    <ValidityBadge q={x} />
+                  </td>
+                  <td className="qt-td">
+                    <div className="qt-acts">
+                      <button type="button" title="معاينة" aria-label="معاينة" onClick={() => setOpen(x.id)} className="qt-act qt-eye"><LineIcon n="eye" /></button>
+                      <button type="button" title="بروشور عرض السعر الأولي" aria-label="بروشور عرض السعر الأولي" onClick={() => showProfile(x.id)} className="qt-act qt-eye"><LineIcon n="layers" /></button>
+                      <button type="button" title="النسخ القديمة" aria-label="النسخ القديمة" onClick={() => setOpen(x.id)} className="qt-act qt-hist"><LineIcon n="copy" /></button>
+                      <button type="button" title="تعديل" aria-label="تعديل" onClick={() => edit(x.id)} className="qt-act qt-pen"><LineIcon n="edit" /></button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {rows.length === 0 && (
+                <tr><td colSpan={9}><Empty icon="🧾" title={q || status ? 'لا توجد نتائج مطابقة' : 'لا توجد عروض أسعار بعد'} reason={q || status ? 'ماكو عرض يطابق البحث أو الحالة — غيّرهم وجرّب.' : '«+ عرض سعر جديد» يسوي أول عرض سعر.'} /></td></tr>
+              )}
+            </tbody>
           </table>
+          {(page > 0 || rows.length === 50) && (
+            <div className="qt-pager">
+              <button type="button" disabled={page <= 0} onClick={() => setPage(page - 1)}>→ السابقة</button>
+              <span>صفحة {page + 1} · {rows.length} عرض بهاي الصفحة</span>
+              <button type="button" disabled={rows.length < 50} onClick={() => setPage(page + 1)}>التالية ←</button>
+            </div>
+          )}
         </div>
       )}
       {editing && <Editor init={editing} onClose={() => setEditing(null)} onDone={(id) => { setEditing(null); list.reload(); setOpen(id) }} />}
-      {open && !editing && <View id={open} onClose={() => { setOpen(null); list.reload() }} onEdit={(d) => setEditing({ id: d.id, v: d.versions[0] })} />}
-    </>
+      {open && !editing && <View id={open} onClose={() => { setOpen(null); list.reload() }} onEdit={(d) => setEditing({ id: d.id, v: d.versions[0] })} onProfile={(id) => { setOpen(null); showProfile(id) }} />}
+    </div>
   )
 }
 
@@ -188,7 +255,7 @@ function Editor({ init, onClose, onDone }: { init: { id?: string; customer?: Cus
   )
 }
 
-function View({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit: (d: Detail) => void }) {
+function View({ id, onClose, onEdit, onProfile }: { id: string; onClose: () => void; onEdit: (d: Detail) => void; onProfile: (id: string) => void }) {
   const d = useLoad(() => api<Detail>('/quotations/' + id), [id])
   const [printing, setPrinting] = useState<number | null>(null)
   const [booking, setBooking] = useState(false)
@@ -217,6 +284,7 @@ function View({ id, onClose, onEdit }: { id: string; onClose: () => void; onEdit
           {x.reason && <div className="hint">السبب: {x.reason}</div>}
           <Lines v={cur} />
           <div className="row">
+            <button type="button" className="btn soft" onClick={() => onProfile(x.id)}>📘 بروشور العرض الأولي</button>
             {x.status === 'draft' && <EditButton onClick={() => onEdit(x)}>✏️ تعديل المسودة</EditButton>}
             {x.status === 'draft' && <button className="btn primary" onClick={async () => {
               try {

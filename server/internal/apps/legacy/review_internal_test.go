@@ -99,3 +99,22 @@ func TestLoadPkgLimits(t *testing.T) {
 		t.Error("الملف الكبير انقرا مقصوص")
 	}
 }
+
+// بروفة دازاي 12-10: القديم ما چان يقيّد اسم الدخول — نطلّع اسم صالح بدل ما ينرفض الموظف وكل شي وراه.
+func TestRule_Legacy_SafeUsername(t *testing.T) {
+	for in, want := range map[string]string{
+		"bad user": "bad.user", "ali-hassan": "ali.hassan", "a..b": "a.b", ".x_y.": "x_y",
+		"علي": "emp.ck9abcde", "عل ab": "ab" + "", "": "emp.ck9abcde",
+	} {
+		got := safeUsername(in, "CK9ABCDEFGH")
+		if in == "عل ab" {
+			want = "emp.ck9abcde" // «ab» أقصر من 3
+		}
+		if got != want || !usernameRe.MatchString(got) {
+			t.Errorf("safeUsername(%q) = %q، المفروض %q", in, got, want)
+		}
+	}
+	if safeUsername("علي", "علي") != "" {
+		t.Error("بلا رقم قديم لاتيني لازم يرجع فارغ (E_USERNAME)")
+	}
+}

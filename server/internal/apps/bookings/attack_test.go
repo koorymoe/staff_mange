@@ -198,7 +198,9 @@ func TestFix_L34_BadLocationDropped(t *testing.T) {
 	e := a.e
 	b := a.book()
 	e.Must(a.omarTok, 200, "POST", "/api/v1/bookings/"+b+"/confirm", map[string]any{"date": apptest.Day(1), "start": "11:00", "leader": a.t1})
-	ts := func(sec int) string { return time.Now().Add(time.Duration(sec) * time.Second).UTC().Format(time.RFC3339) }
+	ts := func(sec int) string {
+		return time.Now().Add(time.Duration(sec) * time.Second).UTC().Format(time.RFC3339)
+	}
 	e.Expect(a.t1Tok, 200, "POST", "/api/v1/me/bookings/"+b+"/stages", map[string]any{"stage": "received", "at": ts(1), "lat": 91, "lng": 44.02}, "TestFix_L34_LatOutOfRange")
 	e.Expect(a.t1Tok, 200, "POST", "/api/v1/me/bookings/"+b+"/stages", map[string]any{"stage": "materials", "at": ts(2), "lat": 32.61, "lng": 44.03, "accuracy": -5}, "TestFix_L34_NegativeAccuracy")
 	rows, err := e.DB.Query(`SELECT stage, lat, accuracy_m FROM booking_stages WHERE booking_id = $1 ORDER BY id`, b)
@@ -391,7 +393,9 @@ func TestFix_L34_HugeOrFractionalAccuracy(t *testing.T) {
 	e := a.e
 	b := a.book()
 	e.Must(a.omarTok, 200, "POST", "/api/v1/bookings/"+b+"/confirm", map[string]any{"date": apptest.Day(1), "start": "11:00", "leader": a.t1})
-	ts := func(sec int) string { return time.Now().Add(time.Duration(sec) * time.Second).UTC().Format(time.RFC3339) }
+	ts := func(sec int) string {
+		return time.Now().Add(time.Duration(sec) * time.Second).UTC().Format(time.RFC3339)
+	}
 	e.Expect(a.t1Tok, 200, "POST", "/api/v1/me/bookings/"+b+"/stages", map[string]any{"stage": "received", "at": ts(1), "lat": 32.61, "lng": 44.02, "accuracy": 3000000000}, "TestFix_L34_HugeAccuracy")
 	e.Expect(a.t1Tok, 200, "POST", "/api/v1/me/bookings/"+b+"/stages", map[string]any{"stage": "materials", "at": ts(2), "lat": 32.61, "lng": 44.03, "accuracy": 12.6}, "TestFix_L34_FractionalAccuracy")
 	got := map[string]sql.NullInt64{}

@@ -15,6 +15,7 @@ type Custody = { id: string; tool: string; account: string; takenAt: string; due
 export default function ToolStore() {
   const d = useLoad(() => api<{ tools: Tool[]; requests: Request[]; custody: Custody[] }>('/tools/store'), [])
   const [photo, setPhoto] = useState<string | null>(null)
+  const [q, setQ] = useState('')
   const run = async (p: Promise<unknown>, ok: string) => {
     try {
       await p
@@ -33,10 +34,19 @@ export default function ToolStore() {
   }
   return (
     <>
-      <PageHead title="مخزن الأدوات" sub="الرصيد من الحركات بس — ما ينكتب باليد وما ينزل تحت الصفر." />
+      <PageHead variant="banner" icon={false} title="🧰 مخزن الأدوات" sub="الرصيد من الحركات بس — ما ينكتب باليد وما ينزل تحت الصفر. من ينقص شي عند موظف انطيه من هنا، ومن يرجّعها يرجع العدد بعد التدقيق." />
       <ErrorBox error={d.error} />
       {!d.data ? <Loading /> : (
         <div className="stack">
+          {/* «أدوات المخزن التخصصية» القديمة (12-10): الرصيد أول شي ويا بحث */}
+          <input className="input" placeholder="بحث باسم الأداة..." value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث باسم الأداة" />
+          {d.data.tools.length === 0 ? <Empty icon="🔧" title="ماكو أدوات بعد" reason="الأدوات تنضاف من صفحة «العُدد»." /> : <div className="table-wrap"><table className="table">
+            <thead><tr><th>الأداة</th><th>الكل</th><th>بالمخزن هسه</th><th>عند الموظفين</th><th>إجراء</th></tr></thead>
+            <tbody>{d.data.tools.filter((t) => !q.trim() || t.nameAr.includes(q.trim())).map((t) => (
+              <tr key={t.id}><td>{t.nameAr}</td><td>{t.inStore + t.out}</td><td>{t.inStore}</td><td>{t.out}</td>
+                <td><div className="row"><button className="btn soft sm" onClick={() => qtyAsk(t, false)}>📥 استلام</button><button className="btn soft sm" onClick={() => qtyAsk(t, true)}>⚖️ تسوية</button></div></td></tr>
+            ))}</tbody>
+          </table></div>}
           <h2>طلبات الأدوات</h2>
           {d.data.requests.length === 0 ? <Empty icon="🧰" title="ماكو طلبات أدوات" reason="الطلب يوصل هنا بعد ما ينوافق عليه من «عدتي»." /> : (
             <div className="table-wrap"><table className="table">
@@ -73,14 +83,6 @@ export default function ToolStore() {
               ))}</tbody>
             </table></div>
           )}
-          <h2>الرصيد</h2>
-          {d.data.tools.length === 0 ? <Empty icon="🔧" title="ماكو أدوات بعد" reason="الأدوات تنضاف من صفحة «العُدد»." /> : <div className="table-wrap"><table className="table">
-            <thead><tr><th>الأداة</th><th>بالمخزن</th><th>بالعهدة</th><th /></tr></thead>
-            <tbody>{d.data.tools.map((t) => (
-              <tr key={t.id}><td>{t.nameAr}</td><td>{t.inStore}</td><td>{t.out}</td>
-                <td><div className="row"><button className="btn soft sm" onClick={() => qtyAsk(t, false)}>📥 استلام</button><button className="btn soft sm" onClick={() => qtyAsk(t, true)}>⚖️ تسوية</button></div></td></tr>
-            ))}</tbody>
-          </table></div>}
         </div>
       )}
     </>

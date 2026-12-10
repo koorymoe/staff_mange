@@ -79,9 +79,13 @@ func booking(r *run, c *x) (outcome, error) {
 	if err != nil {
 		return outcome{}, err
 	}
-	urgent, err := parseBool("urgent", c.v("urgent"))
-	if err != nil {
-		return outcome{}, err
+	// تجربة النقل 12-09: المصدّر يحسب urgent = (priority = URGENT OR urgency = ASAP)، وurgency فاضي بأغلب الحجوزات
+	// فالنتيجة NULL ← خانة فاضية. الفاضي هنا = «مو مستعجل» (الأولوية NORMAL)، مو خطأ يرمي الحجز للأرشيف.
+	urgent := false
+	if strings.TrimSpace(c.v("urgent")) != "" {
+		if urgent, err = parseBool("urgent", c.v("urgent")); err != nil {
+			return outcome{}, err
+		}
 	}
 	created, err := parseTS("created_at", c.v("created_at"))
 	if err != nil {

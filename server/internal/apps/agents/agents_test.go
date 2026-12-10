@@ -163,10 +163,10 @@ func TestBudgetCapStopsCalls(t *testing.T) {
 		t.Fatalf("TestRule_StoppedByDefault: %v، طلبات %d", err, len(v.fake.Sent()))
 	}
 	v.start("coordinator")
-	// سقف الوكيل اليومي سنت واحد
+	// سقف الوكيل اليومي سنت واحد (هايكو 5.5 رخيص: ~50 طلب)
 	v.Must(v.Owner, 200, "PUT", "/api/v1/agents/agent/"+co, map[string]any{"nameAr": "المنسق", "color": "#2563eb", "model": "haiku", "dailyUsd": 0.01, "monthlyUsd": 1})
 	ok, refused := 0, 0
-	for i := 0; i < 10; i++ {
+	for i := 0; i < 80; i++ {
 		_, err := v.svc.Ask(v.ctx, co, ask)
 		var be agents.ErrBudget
 		switch {

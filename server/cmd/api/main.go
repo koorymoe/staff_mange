@@ -17,15 +17,20 @@ import (
 
 	"alamani/internal/apps/accounts"
 	"alamani/internal/apps/agents"
+	"alamani/internal/apps/agents/llm"
 	"alamani/internal/apps/announcements"
 	"alamani/internal/apps/attendance"
 	"alamani/internal/apps/audit"
 	"alamani/internal/apps/authz"
+	"alamani/internal/apps/backups"
 	"alamani/internal/apps/bookings"
 	"alamani/internal/apps/contracts"
+	"alamani/internal/apps/costcalc"
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/design"
+	"alamani/internal/apps/desk"
 	"alamani/internal/apps/devplans"
+	"alamani/internal/apps/ear"
 	"alamani/internal/apps/employment"
 	"alamani/internal/apps/evaluation"
 	"alamani/internal/apps/files"
@@ -40,7 +45,9 @@ import (
 	"alamani/internal/apps/letters"
 	"alamani/internal/apps/media"
 	"alamani/internal/apps/notifications"
+	"alamani/internal/apps/oldui"
 	"alamani/internal/apps/org"
+	"alamani/internal/apps/orgdesk"
 	"alamani/internal/apps/payroll"
 	"alamani/internal/apps/profile"
 	"alamani/internal/apps/projects"
@@ -58,6 +65,7 @@ import (
 	"alamani/internal/apps/system"
 	"alamani/internal/apps/tools"
 	"alamani/internal/apps/training"
+	"alamani/internal/apps/whatsapp"
 	"alamani/internal/apps/workflow"
 	"alamani/internal/core"
 	"alamani/internal/platform/config"
@@ -106,6 +114,7 @@ type App struct {
 	Projects   *projects.Service
 	Finance    *finance.Service
 	Payroll    *payroll.Service
+	Agents     *agents.Service // ماتركس بالكنس (12-10)
 	Eval       *evaluation.Service
 }
 
@@ -208,10 +217,21 @@ func mount(rt *core.Router, app *App) {
 	purchasing.Mount(rt, app.Purchasing)
 	projects.Mount(rt, app.Projects)
 	finance.Mount(rt, app.Finance)
+	desk.Mount(rt, desk.New(app.Accounts.DB, app.Bookings))
+	orgdesk.Mount(rt, orgdesk.New(app.Accounts.DB, app.Engine))                 // مكتب الإدارة (نقل من القديم 12-09)
+	oldui.Mount(rt, oldui.New(app.Accounts.DB, app.Engine))                     // الواجهة القديمة على v2 (طلب دازاي 12-10)
+	backups.Mount(rt, backups.New(app.Accounts.DB))                             // حالة النسخ الاحتياطية للمالك (نقل من القديم 12-10)
+	whatsapp.Mount(rt, whatsapp.New(app.Accounts.DB, whatsapp.ClientFromEnv())) // محادثات الواتساب (نقل من القديم 12-10) — بلا مفاتيح Meta: يقرا بس
+	costcalc.Mount(rt, costcalc.New(app.Accounts.DB))                           // حاسبات الكلفة: الشبكات والكاميرات (نقل من القديم 12-10)
+	ear.Mount(rt, ear.New(app.Accounts.DB))                                     // قاموس الأذن (نقل من القديم 12-09) // مكتب المدير بالرئيسية: «المتابعة» بالأرقام (نقل من القديم 12-09)
 	payroll.Mount(rt, app.Payroll)
 	evaluation.Mount(rt, app.Eval)
-	legacy.Mount(rt, legacy.New(app.Accounts.DB, app.Files))  // MIGRATION-CSV ٧: الاستيراد من القديم (المالك بس)
-	agents.Mount(rt, agents.New(app.Accounts.DB, app.Engine)) // AI-PORT م١: «🧠 الذكاء» (المالك بس) — بلا مزوّد خارجي بعد (llm.Off)
+	legacy.Mount(rt, legacy.New(app.Accounts.DB, app.Files)) // MIGRATION-CSV ٧: الاستيراد من القديم (المالك بس)
+	// AI-PORT م١+م٢: «🧠 الذكاء» (المالك بس) وكمال. المزوّد من مفتاح بـ.env المالك بس (ماكو مفتاح = llm.Off، ولا طلب يطلع).
+	ag := agents.New(app.Accounts.DB, app.Engine)
+	ag.Provider = llm.FromEnv()
+	agents.Mount(rt, ag)
+	app.Agents = ag
 }
 
 func main() {
@@ -245,6 +265,11 @@ func main() {
 		} else if made {
 			log.Printf("👑 انفتح حساب المالك: %s", u)
 		}
+	}
+
+	// قاموس الأذن: ورقة المصطلحات تدخل مرة (اللي موجود أو مشال ما ينمس)
+	if err := ear.New(conn).Seed(context.Background()); err != nil {
+		log.Printf("ear: ورقة المصطلحات ما دخلت: %v", err)
 	}
 
 	// الشغل الدوري: المتأخر عن مهلته ينبلغ (الجودة ٦.٥)
@@ -406,6 +431,14 @@ func main() {
 					log.Printf("projects: واكف %d · مهلة فاتت %d", st, ms)
 				}
 			})
+			// ماتركس (12-10): تذكيرات واقتراحات الفريق بقواعد — كلشي بالسلّم (الافتراضي مطفي)
+			sweep("agents.Matrix", func(ctx context.Context) {
+				if r, err := app.Agents.MatrixSweep(ctx); err != nil {
+					log.Printf("agents: matrix: %v", err)
+				} else if r.Reminders+r.Suggestions+r.Outcomes > 0 {
+					log.Printf("agents: ماتركس تذكير %d · اقتراح %d · نتيجة %d", r.Reminders, r.Suggestions, r.Outcomes)
+				}
+			})
 		}
 	}()
 
@@ -413,6 +446,11 @@ func main() {
 	if dir := os.Getenv("WEB_DIR"); dir != "" { // التجربة/النشر بعملية وحدة: الواجهة المبنية من نفس الأصل (الكوكي بلا CORS)
 		h = withWeb(h, dir)
 		log.Printf("🌐 الواجهة من %s", dir)
+	}
+	// (12-10) الواجهة القديمة بالمكان الرئيسي (WEB_DIR=oldweb/dist) وواجهة v2 تحت /v2/ — إضافاتنا للمالك من داخل القديمة
+	if dir := os.Getenv("WEB2_DIR"); dir != "" {
+		h = withWebAt(h, "/v2/", dir)
+		log.Printf("🌐 واجهة v2 تحت /v2/ من %s", dir)
 	}
 	srv := &http.Server{Addr: ":" + cfg.Port, Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("✅ v2 شغال على :%s (%d مسار)", cfg.Port, len(rt.Routes()))
@@ -471,6 +509,33 @@ func withWeb(api http.Handler, dir string) http.Handler {
 			return
 		}
 		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
+		files.ServeHTTP(w, r)
+	})
+}
+
+// withWebAt واجهة ثانية تحت بادئة (/v2/): ملفاتها، والمسار اللي مو ملف يرجع index.html مالها. الباقي يكمل للي قبلها.
+func withWebAt(next http.Handler, prefix, dir string) http.Handler {
+	files := http.StripPrefix(strings.TrimSuffix(prefix, "/"), http.FileServer(http.Dir(dir)))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path+"/" == prefix {
+			http.Redirect(w, r, prefix, http.StatusMovedPermanently)
+			return
+		}
+		if !strings.HasPrefix(r.URL.Path, prefix) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		webHeaders(w, r)
+		p := filepath.Join(dir, filepath.Clean("/"+strings.TrimPrefix(r.URL.Path, prefix)))
+		if st, err := os.Stat(p); err != nil || st.IsDir() {
+			w.Header().Set("Cache-Control", "no-cache")
+			http.ServeFile(w, r, filepath.Join(dir, "index.html"))
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, prefix+"assets/") {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		}
 		files.ServeHTTP(w, r)

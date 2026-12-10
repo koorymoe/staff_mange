@@ -8,7 +8,10 @@ import { toast } from '../ui/toast'
 import { LeaveForm, type LeaveType } from '../ui/leaves'
 import { DAYS, MonthGrid, MonthNav, ScheduleText, SummaryCards, type MonthView, type Schedule, type Summary, thisMonth } from '../ui/attendance'
 
-type Row = { accountId: string; name: string; units: string[]; schedule: Schedule | null; summary: Summary }
+type Row = { accountId: string; name: string; units: string[]; schedule: Schedule | null; summary: Summary; today?: { status: string; checkIn: string | null; lateMin: number } }
+
+const TODAY_AR: Record<string, [string, string]> = { present: ['حاضر', 'ok'], late: ['متأخر', 'warn'], absent: ['غايب', 'danger'], pending: ['بعده ما سجّل', ''], leave: ['مجاز', 'info'], holiday: ['عطلة', ''], off: ['مو يوم دوامه', ''], no_schedule: ['بلا جدول', ''] }
+const hhmm = (s: string | null) => (s ? new Date(s).toLocaleTimeString('ar-IQ-u-nu-latn', { timeZone: 'Asia/Baghdad', hour: 'numeric', minute: '2-digit' }) : '')
 type SchedRow = Schedule & { id: string; from: string; to: string | null; reason: string }
 
 // دوام الموظفين بنطاقك — نفس الحساب ونفس الأرقام اللي يشوفها الموظف بـ«دوامي».
@@ -21,8 +24,11 @@ export default function Attendance() {
   const [unit, setUnit] = useState('')
   const units = [...new Set((team.data ?? []).flatMap((r) => r.units))].sort()
   const rows = (team.data ?? []).filter((r) => (!unit || r.units.includes(unit)) && (!q.trim() || r.name.includes(q.trim())))
+  const s = useSession()
+  const todayRows = (team.data ?? []).filter((r) => r.today && r.today.status !== 'off' && r.today.status !== 'no_schedule')
   return (
     <>
+      {s.can('evaluation.my') && <ExcuseCard />}
       <PageHead title="الدوام" sub="موظفين وحداتك. التأخير بعد نص ساعة ينحسب من وقت الدوام، والغياب = يوم دوام بلا حضور وبلا إجازة.">
         <div className="row">
           <MonthNav month={month} onChange={setMonth} />
@@ -39,6 +45,20 @@ export default function Attendance() {
           </select>}
           <span className="hint">{rows.length} من {team.data.length}</span>
         </div>
+        {month === thisMonth() && (
+          <section className="at-today">
+            <header>
+              <div><h3>حضور الموظفين اليوم</h3><p>ملخص حضور كل موظف باليوم الحالي</p></div>
+              <a className="btn sm" href={'/api/v1/attendance/export?month=' + month} download>تصدير إكسل لكل الموظفين</a>
+            </header>
+            {todayRows.length === 0 ? <p className="at-none">لا توجد سجلات حضور اليوم</p> : (
+              <div className="at-chips">{todayRows.map((r) => {
+                const [label, tone] = TODAY_AR[r.today!.status] ?? [r.today!.status, '']
+                return <span key={r.accountId} className="at-chip"><b>{r.name}</b> <span className={'badge ' + tone}>{label}</span>{r.today!.checkIn && <small> {hhmm(r.today!.checkIn)}</small>}</span>
+              })}</div>
+            )}
+          </section>
+        )}
         {rows.length === 0 ? <Empty bare icon="🔍" title="ماكو موظف يطابق البحث" reason="غيّر الاسم أو الوحدة." /> : (
         <div className="table-wrap">
           <table className="table">
@@ -127,5 +147,35 @@ function Employee({ row, month, onClose, onChanged }: { row: Row; month: string;
         </div>
       )}
     </Modal>
+  )
+}
+
+// «⏰ أعذار التأخير والانضباط» — نفس كارت القديم فوگ جدول الدوام: عذرك يروح لمسؤولك، والمقبول ما ينحسب بالتقييم.
+function ExcuseCard() {
+  const [ex, setEx] = useState({ day: today(), reason: '' })
+  const [busy, setBusy] = useState(false)
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      await post('/me/evaluation/excuses', ex)
+      toast('انرسل لمسؤولك')
+      setEx({ ...ex, reason: '' })
+    } catch (err) {
+      toast(errMsg(err), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <form className="card at-excuse" onSubmit={send}>
+      <h3>⏰ أعذار التأخير والانضباط</h3>
+      <p className="at-rule">التأخير فوگ نص ساعة بلا عذر مقبول ينقّص من الحضور بالتقييم الشهري. إذا راح تتأخر أو تأخرت لسبب، قدّم عذرك هنا ومسؤولك يوافق.</p>
+      <div className="row">
+        <Field label="اليوم"><input className="input" type="date" required max={today()} value={ex.day} onChange={(e) => setEx({ ...ex, day: e.target.value })} /></Field>
+        <Field label="السبب"><input className="input" required minLength={5} placeholder="مثلاً: مراجعة دائرة، عطل سيارة، حالة صحية" value={ex.reason} onChange={(e) => setEx({ ...ex, reason: e.target.value })} /></Field>
+        <SaveButton disabled={busy || ex.reason.trim().length < 5}>قدّم العذر</SaveButton>
+      </div>
+    </form>
   )
 }

@@ -143,6 +143,11 @@ func basePkg() pkgB {
 				{"e1", "e1", "750,000", "800000", "", "EARNER", "MORNING", "8", "26", "0", "", "50000"}},
 			"12_services.csv": {{"old_id", "name", "category", "division", "service_kind", "sla_hours", "min_photos", "requires_device_info", "v2_service_code"},
 				{"s1", "تنصيب جهاز GPS", "", "", "", "", "", "", ""}, {"s2", "خدمة منقرضة", "", "", "", "", "", "", ""}},
+			"13_service_prices_old.csv": {{"old_id", "table", "service_old_id", "label", "unit", "mode", "price", "included_qty", "extra_per_unit", "details", "active"},
+				{"ServiceInvoiceOption:o1", "ServiceInvoiceOption", "s1", "جهاز تتبع (تجربة)", "جهاز", "", "25000", "", "", "", ""},
+				{"SystemPriceCatalog:k1", "SystemPriceCatalog", "", "كيبل كهرباء", "", "wiring", "1", "", "", `{"systemName":"تنصيب جهاز  GPS","category":"wiring"}`, ""},
+				{"SystemPriceCatalog:k2", "SystemPriceCatalog", "", "تثبيت حساس", "", "install", "14000", "", "", `{"systemName":"انذار حريق","category":"install"}`, ""},
+				{"StandardPrice:p1", "StandardPrice", "", "كيبل", "", "", "300", "", "", "", ""}},
 			"15_customers.csv": {
 				{"old_id", "customer_code", "kind", "name", "contact_name", "phone", "phone2", "location", "location_url", "lat", "lng", "position", "vip", "vip_title", "vip_note", "false_claim_count", "created_at"},
 				{"c1", "101", "", "محمد علي حسن جاسم", "", "+964 770 111 1111", "", "بغداد — الكرادة", "https://maps.example/1", "", "", "", "false", "", "", "0", "2025-05-01T10:00:00+03:00"},
@@ -158,7 +163,8 @@ func basePkg() pkgB {
 				{"b3", "history", "RS3G", "c1", "REGULAR", "false", "COMPLETED", "bookings", "s1", "", "", "", "", "", "90000", "90000", "", "", "", "e1", "2025-06-01T09:00:00+03:00"},
 				{"b4", "live", "RS4G", "c3", "REGULAR", "false", "CONFIRMED", "bookings", "s1", at("15:00"), "", "", "", "", "70000", "", "", "", "", "", "2026-12-02T09:00:00+03:00"},
 				{"b5", "live", "RS5G", "c2", "REGULAR", "false", "PENDING", "bookings", "s1", "", "", "", "", "", "", "", "", "", "", "", "2026-12-02T09:00:00+03:00"},
-				{"b6", "live", "RS6G", "c5", "REGULAR", "false", "PENDING", "bookings", "s1", "", "", "", "", "", "", "", "", "", "", "", "2026-12-02T09:00:00+03:00"},
+				{"b6", "live", "RS6G", "c5", "REGULAR", "", "PENDING", // تجربة 12-09: urgent فاضي (urgency NULL بالقديم) = مو مستعجل، مو خطأ
+					"bookings", "s1", "", "", "", "", "", "", "", "", "", "", "", "2026-12-02T09:00:00+03:00"},
 			},
 			"41_booking_crew.csv": {{"old_id", "booking_old_id", "employee_old_id", "role", "is_leader_flag", "assigned_by_old_id", "created_at"},
 				{"cr1", "b1", "e1", "TECH_1", "true", "", "2026-11-30T09:30:00+03:00"}, {"cr3", "b3", "e1", "TECH_1", "true", "", "2025-06-01T09:30:00+03:00"}},
@@ -273,14 +279,14 @@ func TestLegacyImport(t *testing.T) {
 		}
 	}
 	emp := fileRow(rep, "03_employees.csv")
-	if emp["create"] != 2.0 || emp["link"] != 1.0 || emp["rejected"] != 1.0 {
+	if emp["create"] != 3.0 || emp["link"] != 1.0 || emp["rejected"] != 0.0 { // e3 «Bad User» ← bad.user (W_USERNAME_CHANGED)
 		t.Errorf("TestLegacy_Check_Employees: %v", emp)
 	}
 	cs := codes(e, bid)
 	if n := count(t, e, `SELECT count(*) FROM legacy_issues WHERE batch_id = $1 AND code = 'W_COMPETITOR'`, bid); n != 1 {
 		t.Error("TestLegacy_Supplier_Competitor")
 	}
-	for _, c := range []string{"E_USERNAME", "W_LINKED_EXISTING", "E_ORG_UNMAPPED", "E_ORG_NO_POSITION", "E_REF_REJECTED", "E_NAME_4", "E_SERVICE_UNMAPPED",
+	for _, c := range []string{"W_USERNAME_CHANGED", "W_LINKED_EXISTING", "E_ORG_UNMAPPED", "E_ORG_NO_POSITION", "E_REF_REJECTED", "E_NAME_4", "E_SERVICE_UNMAPPED",
 		"W_DUPLICATE_PHONE", "W_STATE_DOWNGRADED", "W_CUSTOMER_AS_ORG", "W_ORG_NO_CONTACT", "W_PROJECT_CREDIT", "W_CREDIT_NOT_AUDITED", "W_DEFAULT_DURATION", "W_SALARY_TWO_VALUES", "W_ALLOWANCE_MONTHLY", "E_FILE_TYPE", "W_DEPARTED_SKIPPED", "E_MONEY_NEGATIVE"} {
 		if cs[c] == 0 {
 			t.Errorf("TestLegacy_Check_Codes: %s ما طلع (%v)", c, cs)
@@ -293,10 +299,17 @@ func TestLegacyImport(t *testing.T) {
 		t.Errorf("TestLegacy_Check_Crew: %v", cr)
 	}
 	todos := rep["todos"].(map[string]any)
-	for _, k := range []string{"bookings_need_lines", "bookings_downgraded", "expenses_pending", "staff_no_password", "credits_open_old"} {
+	for _, k := range []string{"bookings_need_lines", "bookings_downgraded", "expenses_pending", "staff_no_password", "credits_open_old", "staff_access"} {
 		if todos[k] == nil {
 			t.Errorf("TestLegacy_Todos: %s فاضي (%v)", k, todos)
 		}
+	}
+	// مقارنة الصلاحيات (12-10): دوره بالقديم ← شنو ياخذ بـv2، والإداري بلا ولا صلاحية = تنبيه
+	if acc, _ := todos["staff_access"].([]any); len(acc) == 0 || !strings.Contains(fmt.Sprint(acc), "بالقديم: TECHNICIAN + LEADER | DRIVER") {
+		t.Errorf("TestLegacy_AccessCompare: %v", acc)
+	}
+	if !strings.Contains(fmt.Sprint(rep["issues"]), "W_ACCESS_LOST") {
+		t.Error("TestLegacy_AccessLost")
 	}
 	// الأخطاء كإكسل
 	req := httptest.NewRequest("GET", "/api/v1/legacy/batches/"+bid+"/issues.csv", nil)
@@ -310,6 +323,23 @@ func TestLegacyImport(t *testing.T) {
 	// ── التطبيق ──
 	e.Expect(staffTok, 404, "POST", "/api/v1/legacy/batches/"+bid+"/apply", nil, "TestLegacy_OwnerOnly_Apply")
 	ap := e.Must(O, 200, "POST", "/api/v1/legacy/batches/"+bid+"/apply", nil)
+	// ١٣ أسعار القديم ← بنود الخدمات (قرار دازاي 12-10): البند بخدمته وسعره، والسعر الوهمي (1) ما ينضاف
+	var amt int64
+	var mode string
+	if err := e.DB.QueryRow(`SELECT i.mode, (p.params->>'amount')::bigint FROM service_price_items i JOIN service_prices p ON p.item_id = i.id
+		JOIN services s ON s.id = i.service_id WHERE s.code = 'gps_install' AND i.name_ar = 'جهاز تتبع (تجربة)'`).Scan(&mode, &amt); err != nil || mode != "per_unit" || amt != 25000 {
+		t.Errorf("TestLegacy_OldPricesToItems: %v %s %d", err, mode, amt)
+	}
+	if n := count(t, e, `SELECT count(*) FROM service_price_items WHERE name_ar IN ('كيبل كهرباء', 'كيبل')`); n != 0 {
+		t.Errorf("TestLegacy_NoPlaceholderPrice (سعر 1 أو سعر شراء ما يصير بند): %d", n)
+	}
+	if count(t, e, `SELECT count(*) FROM legacy_issues WHERE batch_id = $1 AND phase = 'apply' AND code = 'W_PRICE_PLACEHOLDER'`, bid) != 0 ||
+		count(t, e, `SELECT count(*) FROM legacy_issues WHERE batch_id = $1 AND phase = 'apply' AND code = 'E_SERVICE_UNMAPPED' AND old_id = 'SystemPriceCatalog:k2'`, bid) != 1 {
+		t.Error("TestLegacy_OldPrices_Issues: معامل التسليك مو سعر وهمي، ورفض المنظومة بلا خدمة")
+	}
+	if count(t, e, `SELECT count(*) FROM legacy_records WHERE entity = 'service_prices_old' AND old_id = 'SystemPriceCatalog:k1'`) != 1 {
+		t.Error("TestLegacy_WiringMultiplierArchived: معامل التسليك بالأرشيف (فاتورة الليدر تقراه)")
+	}
 	if ap["status"] != "applied" || ap["phase"] != "apply" {
 		t.Fatalf("TestLegacy_Apply: %v", ap)
 	}

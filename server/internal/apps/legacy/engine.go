@@ -76,6 +76,7 @@ var TodoAr = map[string]string{
 	"staff_no_password":   "موظفين بلا كلمة سر (عيّنها من «الموظفين والحسابات»)",
 	"staff_reactivate":    "موظفين شغالين بالقديم وموقوفين بالجديد (رجّعهم بإيدك إذا لازم)",
 	"staff_no_position":   "موظفين بلا منصب",
+	"staff_access":        "مقارنة الصلاحيات: دوره بالقديم ← شنو ياخذ بـv2 من منصبه (راجعها قبل التطبيق)",
 	"bookings_need_lines": "حجوزات تحتاج بنود",
 	"bookings_downgraded": "حجوزات نزلت حالة",
 	"credits_rejected":    "آجل ما انقبل",

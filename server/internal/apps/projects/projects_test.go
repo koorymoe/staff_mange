@@ -142,6 +142,52 @@ func TestProjects(t *testing.T) {
 	if mine(aliTok) != 1 || mine(saraTok) != 1 || mine(headTok) != 2 {
 		t.Errorf("TestRule_2_1_Levels: علي %d سارة %d الرئيس %d", mine(aliTok), mine(saraTok), mine(headTok))
 	}
+	// أنواع الأعمال (12-10): من القائمة بس، ويتفلتر بيها، وصاحب المشروع بس يغيّره
+	var solar, cams string
+	e.DB.QueryRow(`SELECT id FROM settings_items WHERE kind = 'project_work_types' AND code = 'solar'`).Scan(&solar)
+	e.DB.QueryRow(`SELECT id FROM settings_items WHERE kind = 'project_work_types' AND code = 'cameras'`).Scan(&cams)
+	e.Expect(saraTok, 400, "POST", "/api/v1/projects/"+p2+"/work-type", map[string]any{"workTypeId": cust2}, "TestFix_WorkType_FromList")
+	e.Must(saraTok, 200, "POST", "/api/v1/projects/"+p2+"/work-type", map[string]any{"workTypeId": solar})
+	e.Expect(saraTok, 404, "POST", "/api/v1/projects/"+p1+"/work-type", map[string]any{"workTypeId": solar}, "TestFix_WorkType_OwnerOnly")
+	// حدود المراحل (12-10): بلا عينات = 7 أيام؛ المتجاوز يكتب سبب؛ الحد اليدوي يغلب؛ عرض السعر والعقد أقل شي 30
+	e.Expect(saraTok, 404, "GET", "/api/v1/projects/stage-limits", nil, "TestFix_StageLimits_Settings")
+	lims := e.Must(O, 200, "GET", "/api/v1/projects/stage-limits", nil)["list"].([]any)
+	if len(lims) != 7 || lims[0].(map[string]any)["effective"].(float64) != 7 || lims[2].(map[string]any)["effective"].(float64) != 30 {
+		t.Errorf("TestFix_StageLimits_Defaults: %v", lims)
+	}
+	e.Expect(saraTok, 400, "POST", "/api/v1/projects/"+p2+"/delay-reason", map[string]any{"reason": "الزبون مسافر"}, "TestFix_DelayReason_OnlyOver")
+	ps.Now = func() time.Time { return time.Now().AddDate(0, 0, 10) }
+	pr := e.Must(saraTok, 200, "GET", "/api/v1/me/projects/"+p2, nil)
+	if pr["overLimit"] != true || pr["stageLimit"].(float64) != 7 {
+		t.Errorf("TestFix_StageLimits_Over: %v", pr)
+	}
+	e.Expect(aliTok, 404, "POST", "/api/v1/projects/"+p2+"/delay-reason", map[string]any{"reason": "مو مشروعي"}, "TestFix_DelayReason_Owner")
+	e.Must(saraTok, 200, "POST", "/api/v1/projects/"+p2+"/delay-reason", map[string]any{"reason": "الزبون مسافر لحد الشهر الجاي"})
+	if pr := e.Must(headTok, 200, "GET", "/api/v1/me/projects/"+p2, nil); pr["delayReason"] != "الزبون مسافر لحد الشهر الجاي" {
+		t.Errorf("TestFix_DelayReason_Seen: %v", pr["delayReason"])
+	}
+	e.Expect(O, 400, "PUT", "/api/v1/projects/stage-limits", map[string]any{"stage": 1, "days": 0}, "TestFix_StageLimits_Range")
+	e.Must(O, 200, "PUT", "/api/v1/projects/stage-limits", map[string]any{"stage": 1, "days": 20})
+	e.Must(O, 200, "PUT", "/api/v1/projects/stage-limits", map[string]any{"stage": 3, "days": 5})
+	lims = e.Must(O, 200, "GET", "/api/v1/projects/stage-limits", nil)["list"].([]any)
+	if lims[0].(map[string]any)["effective"].(float64) != 20 || lims[2].(map[string]any)["effective"].(float64) != 30 {
+		t.Errorf("TestFix_StageLimits_Manual: %v", lims)
+	}
+	if pr := e.Must(saraTok, 200, "GET", "/api/v1/me/projects/"+p2, nil); pr["overLimit"] != false {
+		t.Errorf("TestFix_StageLimits_ManualWins: %v", pr)
+	}
+	e.Must(O, 200, "PUT", "/api/v1/projects/stage-limits", map[string]any{"stage": 1, "days": nil})
+	e.Must(O, 200, "PUT", "/api/v1/projects/stage-limits", map[string]any{"stage": 3, "days": nil})
+	ps.Now = nil
+	if _, err := e.DB.Exec(`DELETE FROM project_stage_limits`); err == nil {
+		t.Error("TestFix_StageLimits_NoDelete")
+	}
+	if l := e.Must(headTok, 200, "GET", "/api/v1/projects?work="+solar, nil)["list"].([]any); len(l) != 1 || l[0].(map[string]any)["workType"] != "طاقة شمسية" {
+		t.Errorf("TestFix_WorkType_Filter: %v", l)
+	}
+	if l := e.Must(headTok, 200, "GET", "/api/v1/projects?work="+cams, nil)["list"].([]any); len(l) != 0 {
+		t.Errorf("TestFix_WorkType_Filter (كاميرات): %v", l)
+	}
 	e.Expect(saraTok, 404, "GET", "/api/v1/me/projects/"+p1, nil, "TestRule_2_2_NotYoursIsNotFound")
 	e.Expect(saraTok, 404, "POST", "/api/v1/projects/"+p1+"/advance", map[string]any{}, "TestRule_2_2_NotYoursIsNotFound (تحريك)")
 	e.Must(aliTok, 200, "POST", "/api/v1/projects/"+p1+"/viewers", map[string]any{"accountId": eng2, "active": true})
@@ -269,6 +315,16 @@ func TestProjects(t *testing.T) {
 	e.Expect(O, 400, "POST", "/api/v1/projects/payments/"+own+"/confirm", nil, "TestRule_4_4_RecorderCannotConfirm")
 	e.Expect(accTok, 400, "POST", "/api/v1/projects/payments/"+own+"/cancel", map[string]any{}, "الإلغاء بسبب")
 	e.Must(accTok, 200, "POST", "/api/v1/projects/payments/"+own+"/cancel", map[string]any{"reason": "مكررة"})
+	// «فلوس المشاريع»: المؤكد بس ينحسب، والملغية ما تنعد
+	e.Expect(aliTok, 404, "GET", "/api/v1/projects/money", nil, "TestFix_ProjectMoney_AccountantOnly")
+	for _, x := range e.Must(accTok, 200, "GET", "/api/v1/projects/money", nil)["list"].([]any) {
+		if m := x.(map[string]any); m["projectId"] == p1 && (m["paid"].(float64) == 0 || m["unverified"].(float64) != 0 || m["payments"].(float64) != 1) {
+			t.Errorf("TestFix_ProjectMoney_Totals: %v", m)
+		}
+	}
+	if l := e.Must(accTok, 200, "GET", "/api/v1/projects/payments?all=1&project="+p1, nil)["list"].([]any); len(l) != 2 {
+		t.Errorf("TestFix_ProjectMoney_PaymentsOfProject: %d", len(l))
+	}
 
 	// ── ٤.٥ ما يكتمل بلا فلوسه: الباقي (700,000) يحتاج سبب ──
 	adv(aliTok, p1, 400, "", "TestRule_4_5_UnpaidNeedsReason")

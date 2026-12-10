@@ -20,16 +20,18 @@
 | ٥.١ قوالب الشروط | `quotation_terms` (واحد افتراضي). العرض الجديد ياخذ الافتراضي، والنص يتخزن ويا النسخة — تعديل القالب أو إيقافه ما يمس القديم |
 | ٥.٢ المطبوع | `Print`: المُصدَرة بس، ويا اسم الشركة الرسمي (الإعدادات) وبيانات الزبون والمبلغ بالحروف. الواجهة تطبعه (حفظ كـPDF من المتصفح) |
 
+| ٥.٣ البروشور (12-09، منقول من القديم) | `quotation_profiles` (واحد لكل عرض، `jsonb` محمي بـCHECK: كائن ≤20KB). `SaveProfile`: يقفل العرض (مو إلك = 404 + سطر)، يتحقق (الشكل من slides/brochure/classic، «السعر يشمل» من الأربعة، الخدمات بلا تكرار، النصوص ≤200)، يكتب ويسجل بالتدقيق بنفس المعاملة |
+
 **ملاحظة:** بنود المنتج واليدوي ما تروح للحجز (الحجز بنود خدمات بس)، والخصم يبقى بالعرض — يربطهن تطبيق الأموال بالفاتورة.
 
 ## الأفعال
 | الفعل | المسار |
 |---|---|
-| `quotations.create` | `GET /api/v1/quotations?status=&q=&offset=` · `GET …/{id}` · `GET …/{id}/print/{n}` · `GET /api/v1/quotations/terms` · `POST /api/v1/quotations` · `PUT …/{id}/draft` · `POST …/{id}/issue` — وبدرجة own/all: `POST …/{id}/revise` · `…/accept` · `…/reject` · `…/withdraw` · `…/booking` |
+| `quotations.create` | `GET /api/v1/quotations?status=&q=&offset=` · `GET …/{id}` · `GET …/{id}/print/{n}` · `GET /api/v1/quotations/terms` · `POST /api/v1/quotations` · `PUT …/{id}/draft` · `POST …/{id}/issue` · `PUT …/{id}/profile` (البروشور) — وبدرجة own/all: `POST …/{id}/revise` · `…/accept` · `…/reject` · `…/withdraw` · `…/booking` |
 | `quotations.settings` | `GET/PUT /api/v1/quotations/settings` · `POST /api/v1/quotations/settings/terms` · `PUT …/terms/{id}` · `POST …/terms/{id}/stop` |
 
 ## الواجهة
-«عروض الأسعار» `/admin/quotations` (`?open=<id>`): القائمة، المسودة (خدمات من الكتالوج + بنود يدوية، خصم، شروط)، الإصدار، النسخ والطباعة، القبول والرفض والسحب، التحويل لحجز · «إعدادات العروض» `/admin/quotation-settings`.
+«عروض الأسعار» `/admin/quotations` (`?open=<id>`): القائمة، المسودة (خدمات من الكتالوج + بنود يدوية، خصم، شروط)، الإصدار، النسخ والطباعة، القبول والرفض والسحب، التحويل لحجز · البروشور `?profile=<id>` (نفس صفحة القديم وصورها بـ`web/public/brochures`) · «إعدادات العروض» `/admin/quotation-settings`.
 
 ## بعدين
-البروفايل (البروشور) — مرحلة ثانية بعد ما نمشي على صفحاته (٥.٣) · ربط عرض المشروع بالمشروع (٤.٣) · بنود المنتجات من المخزن.
+خطوط البروشور (Alexandria/Noto Kufi) نستضيفها بالموقع — سياسة الأمان تمنع Google Fonts، فهسه بخط الجهاز · اسم المشروع ومدة التنفيذ بالعرض (القديم چان بيه) · ربط عرض المشروع بالمشروع (٤.٣) · بنود المنتجات من المخزن.

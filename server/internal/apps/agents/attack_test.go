@@ -269,7 +269,7 @@ func TestAttack_BudgetEstimateArabic(t *testing.T) {
 	v := setup(t)
 	co := v.ids["coordinator"]
 	v.start("coordinator")
-	v.Must(v.Owner, 200, "PUT", "/api/v1/agents/agent/"+co, map[string]any{"nameAr": "المنسق", "color": "#2563eb", "model": "haiku", "dailyUsd": 0.02, "monthlyUsd": 1})
+	v.Must(v.Owner, 200, "PUT", "/api/v1/agents/agent/"+co, map[string]any{"nameAr": "المنسق", "color": "#2563eb", "model": "sonnet", "dailyUsd": 0.05, "monthlyUsd": 1})
 	v.fake.TokensIn, v.fake.TokensOut = 10000, 100 // عربي ~ توكن لكل حرف
 	in := agents.Input{Purpose: "summary", Ask: strings.Repeat("حجز ", 2500), MaxOut: 100}
 	for i := 0; i < 4; i++ {
@@ -277,8 +277,8 @@ func TestAttack_BudgetEstimateArabic(t *testing.T) {
 	}
 	var spent float64
 	v.DB.QueryRow(`SELECT COALESCE(sum(usd), 0) FROM agent_usage WHERE agent_id = $1`, co).Scan(&spent)
-	if spent > 0.02 || len(v.fake.Sent()) != 1 {
-		t.Errorf("TestAttack_BudgetEstimateArabic: الصرف %.6f والسقف 0.02، وصل المزوّد %d", spent, len(v.fake.Sent()))
+	if spent > 0.05 || len(v.fake.Sent()) != 1 {
+		t.Errorf("TestAttack_BudgetEstimateArabic: الصرف %.6f والسقف 0.05، وصل المزوّد %d", spent, len(v.fake.Sent()))
 	}
 }
 

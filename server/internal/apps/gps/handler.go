@@ -2,6 +2,7 @@ package gps
 
 import (
 	"net/http"
+	"strconv"
 
 	"alamani/internal/core"
 	"alamani/internal/platform/httpx"
@@ -120,6 +121,22 @@ func Mount(rt *core.Router, s *Service) {
 		if decode(w, r, &in) {
 			reply(w, s.CancelDevice(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
 		}
+	})
+	// تكاليف الشد (نقل من القديم 12-10)
+	rt.Handle("GET /api/v1/gps/installers", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		l, err := s.Installers(r.Context())
+		reply(w, err, 200, map[string]any{"list": l})
+	})
+	rt.Handle("POST /api/v1/gps/devices/{id}/install", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		var in InstallIn
+		if decode(w, r, &in) {
+			reply(w, s.RecordInstall(r.Context(), actor(r), r.PathValue("id"), in), 200, ok)
+		}
+	})
+	rt.Handle("GET /api/v1/gps/install-costs", ActInstallCosts, func(w http.ResponseWriter, r *http.Request) {
+		y, _ := strconv.Atoi(r.URL.Query().Get("year"))
+		sum, err := s.InstallCosts(r.Context(), y)
+		reply(w, err, 200, sum)
 	})
 	rt.Handle("GET /api/v1/gps/sims", ActManage, func(w http.ResponseWriter, r *http.Request) {
 		v, err := s.Sims(r.Context(), r.URL.Query().Get("status"))

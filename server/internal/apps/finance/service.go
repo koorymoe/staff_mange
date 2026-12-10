@@ -200,20 +200,22 @@ type Row struct {
 	AuditedBy  *string    `json:"auditedBy"`
 	AuditedAt  *time.Time `json:"auditedAt"`
 	AuditorID  *string    `json:"-"`
-	AuditStale bool       `json:"stale"` // الحجز انعاد فتحه بعد التدقيق
+	AuditStale bool       `json:"stale"`        // الحجز انعاد فتحه بعد التدقيق
 	OldCollect *int64     `json:"oldCollected"` // مستورد: المستلم بالنظام القديم (اقتراح)
+	Systems    string     `json:"systems"`      // المنظومات (خدمات بنود الحجز) — لعمود «المنظومات» بفواتير الليدر
 }
 
 const rowCols = `b.id, b.code, c.name,
 	(SELECT a.display_name FROM booking_crew k JOIN accounts a ON a.id = k.account_id WHERE k.booking_id = b.id AND k.role = 'leader' AND k.removed_at IS NULL LIMIT 1),
 	b.done_at, b.invoice_no, ` + expectedSQL + `, ba.verdict, ba.kind, ba.received, ba.note, ba.status, ba.invoice_no, u.display_name, ba.audited_at, ba.audited_by,
-	(ba.booking_id IS NOT NULL AND (NOT ` + doneWhere + ` OR ba.round <> b.round)), ` + oldCollectedSQL + `
+	(ba.booking_id IS NOT NULL AND (NOT ` + doneWhere + ` OR ba.round <> b.round)), ` + oldCollectedSQL + `,
+	COALESCE((SELECT string_agg(DISTINCT sv.name_ar, '، ') FROM booking_lines l JOIN services sv ON sv.id = l.service_id WHERE l.booking_id = b.id AND l.removed_at IS NULL), '')
 	FROM bookings b JOIN customers c ON c.id = b.customer_id LEFT JOIN booking_audits ba ON ba.booking_id = b.id LEFT JOIN accounts u ON u.id = ba.audited_by`
 
 func scanRow(sc interface{ Scan(...any) error }) (Row, error) {
 	var r Row
 	err := sc.Scan(&r.BookingID, &r.Code, &r.Customer, &r.Leader, &r.DoneAt, &r.InvoiceNo, &r.Expected, &r.Verdict, &r.Kind, &r.Received, &r.Note, &r.Status, &r.Approved,
-		&r.AuditedBy, &r.AuditedAt, &r.AuditorID, &r.AuditStale, &r.OldCollect)
+		&r.AuditedBy, &r.AuditedAt, &r.AuditorID, &r.AuditStale, &r.OldCollect, &r.Systems)
 	if r.Verdict != nil {
 		v := VerdictAr[*r.Verdict]
 		r.VerdictAr = &v
@@ -255,6 +257,13 @@ func (s *Service) Queue(ctx context.Context, by core.Actor, which, from, to stri
 			return nil, err
 		}
 		return s.rows(ctx, `ba.status = 'approved' AND ba.approved_at >= $1 AND ba.approved_at < $2`, f, t)
+	case "all":
+		// «فواتير الليدر» (نقل من القديم 12-10): كل المنجز بفترة (يوم الإنجاز) بكل حالاته
+		f, t, err := dayRange(from, to)
+		if err != nil {
+			return nil, err
+		}
+		return s.rows(ctx, doneWhere+` AND b.done_at >= $1 AND b.done_at < $2`, f, t)
 	}
 	return nil, uerr{Msg: "قائمة مو معروفة"}
 }

@@ -32,7 +32,7 @@ func Mount(rt *core.Router, s *Service) {
 	filter := func(r *http.Request) Filter {
 		q := r.URL.Query()
 		st, _ := strconv.Atoi(q.Get("stage"))
-		return Filter{Status: q.Get("status"), Stage: st, Q: q.Get("q")}
+		return Filter{Status: q.Get("status"), Stage: st, Q: q.Get("q"), Work: q.Get("work")}
 	}
 	upload := func(w http.ResponseWriter, r *http.Request, field string, fn func(name string, f io.Reader) error) {
 		r.Body = http.MaxBytesReader(w, r.Body, 20<<20)
@@ -89,6 +89,14 @@ func Mount(rt *core.Router, s *Service) {
 		var in reasonIn
 		if decode(w, r, &in) {
 			reply(w, s.Advance(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/projects/{id}/work-type", ActOwn, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			WorkTypeID string `json:"workTypeId"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.SetWorkType(r.Context(), actor(r), r.PathValue("id"), in.WorkTypeID), 200, ok)
 		}
 	})
 	rt.Handle("POST /api/v1/projects/{id}/back", ActOwn, func(w http.ResponseWriter, r *http.Request) {
@@ -193,7 +201,12 @@ func Mount(rt *core.Router, s *Service) {
 
 	// ── ٤.٤ تأكيد الدفعات ──
 	rt.Handle("GET /api/v1/projects/payments", ActPayments, func(w http.ResponseWriter, r *http.Request) {
-		v, err := s.Payments(r.Context(), r.URL.Query().Get("all") != "1")
+		v, err := s.Payments(r.Context(), r.URL.Query().Get("all") != "1", r.URL.Query().Get("project"))
+		reply(w, err, 200, map[string]any{"list": v})
+	})
+	// «💰 فلوس المشاريع» (نقل من القديم 12-10): كل مشروع بقيمة عقده والمؤكد واللي ينتظر التأكيد
+	rt.Handle("GET /api/v1/projects/money", ActPayments, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Money(r.Context())
 		reply(w, err, 200, map[string]any{"list": v})
 	})
 	rt.Handle("POST /api/v1/projects/payments/{id}/confirm", ActPayments, func(w http.ResponseWriter, r *http.Request) {
@@ -273,6 +286,29 @@ func Mount(rt *core.Router, s *Service) {
 		}
 		if decode(w, r, &in) {
 			reply(w, s.Watch(r.Context(), actor(r), r.PathValue("id"), in.On), 200, ok)
+		}
+	})
+
+	// ── حدود المراحل وسبب التأخير ──
+	rt.Handle("GET /api/v1/projects/stage-limits", ActSettings, func(w http.ResponseWriter, r *http.Request) {
+		l, err := s.StageLimits(r.Context())
+		reply(w, err, 200, map[string]any{"list": l})
+	})
+	rt.Handle("PUT /api/v1/projects/stage-limits", ActSettings, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Stage int  `json:"stage"`
+			Days  *int `json:"days"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.SetStageLimit(r.Context(), actor(r), in.Stage, in.Days), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/projects/{id}/delay-reason", ActOwn, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Reason string `json:"reason"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.DelayReason(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
 		}
 	})
 

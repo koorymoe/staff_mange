@@ -137,6 +137,32 @@ func TestGPS(t *testing.T) {
 	adv(d3, 200, map[string]any{"to": "activated", "deviceNo": "IMEI-3"}, "جهاز بس بلا شريحة")
 	adv(d3, 200, map[string]any{"to": "delivered"}, "")
 
+	// ── تكاليف الشد (12-10): بعد التفعيل بس، موظف فعّال، كلفة مو سالبة، مو بالمستقبل؛ التصحيح يبدّل؛ التقرير شهر × كادر ──
+	inst := func(id string, want int, body map[string]any, why string) {
+		t.Helper()
+		e.Expect(adminTok, want, "POST", "/api/v1/gps/devices/"+id+"/install", body, why)
+	}
+	iday := apptest.Day(0)
+	inst(d2, 400, map[string]any{"installerId": admin, "installedOn": iday, "cost": 5000}, "TestFix_Install_AfterActivation (الملغي)")
+	inst(d1, 400, map[string]any{"installerId": admin, "installedOn": iday, "cost": -1}, "TestFix_Install_CostPositive")
+	inst(d1, 400, map[string]any{"installerId": admin, "installedOn": apptest.Day(3), "cost": 5000}, "TestFix_Install_NotFuture")
+	inst(d1, 400, map[string]any{"installerId": "00000000-0000-0000-0000-000000000000", "installedOn": iday, "cost": 5000}, "TestFix_Install_Staff")
+	e.Expect(sellerTok, 404, "POST", "/api/v1/gps/devices/"+d1+"/install", map[string]any{"installerId": admin, "installedOn": iday, "cost": 5000}, "TestFix_Install_ManageOnly")
+	inst(d1, 200, map[string]any{"installerId": admin, "installedOn": iday, "cost": 4000}, "")
+	inst(d1, 200, map[string]any{"installerId": admin, "installedOn": iday, "cost": 5000}, "تصحيح")
+	inst(d3, 200, map[string]any{"installerId": seller, "installedOn": iday, "cost": 7000, "note": "طريق بعيد"}, "")
+	if dv, _ := svc.DeviceByID(ctx, d1); dv.Install == nil || dv.Install.Cost != 5000 {
+		t.Errorf("TestFix_Install_Corrected: %+v", dv.Install)
+	}
+	e.Expect(adminTok, 404, "GET", "/api/v1/gps/install-costs", nil, "TestFix_InstallCosts_Finance")
+	sum := e.Must(e.Owner, 200, "GET", "/api/v1/gps/install-costs", nil)
+	if sum["grandTotal"].(float64) != 12000 || sum["totalInstalls"].(float64) != 2 || len(sum["byEmployee"].([]any)) != 2 || sum["monthCount"].(float64) != 1 {
+		t.Errorf("TestFix_InstallCosts_Report: %v", sum)
+	}
+	if _, err := e.DB.Exec(`DELETE FROM gps_installs`); err == nil {
+		t.Error("TestFix_Install_NoDelete")
+	}
+
 	// ── ٣.٢–٣.٣ التجديد ──
 	renew := func(tok string, want int, dev, plan, why string) string {
 		t.Helper()

@@ -14,23 +14,27 @@
 | التطبيق | شنو | المجلد | الجداول | الأفعال | الصفحات |
 |---|---|---|---|---|---|
 | [accounts](#accounts) | الحسابات والدخول | `server/internal/apps/accounts/` | 2 | 10 | 2 |
-| [agents](#agents) | الذكاء الداخلي: الوكلاء حسابات، سلّم التطوير، الذاكرة، طلبات التحديث، السقوف، وبوابة الخصوصية | `server/internal/apps/agents/` | 9 | 3 | 1 |
+| [agents](#agents) | الذكاء الداخلي: الوكلاء حسابات، سلّم التطوير، الذاكرة، طلبات التحديث، السقوف، وبوابة الخصوصية | `server/internal/apps/agents/` | 11 | 4 | 1 |
 | [announcements](#announcements) | الإعلانات: الإدارة تنشر للكل أو لوحدة بانتهاء، والمهم يحتاج «قريت» وتشوف منو قرا | `server/internal/apps/announcements/` | 2 | 2 | 1 |
 | [attendance](#attendance) | الدوام: الجداول، العطل الرسمية، الحضور، وحساب اليوم والشهر | `server/internal/apps/attendance/` | 5 | 6 | 3 |
 | [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 1 | 1 |
 | [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 5 | 3 | 5 |
+| [backups](#backups) | حالة النسخ الاحتياطية للمالك وحده (نقل OwnerBackups القديم 12-10) | `server/internal/apps/backups/` | 1 | 1 | 1 |
 | [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 11 | 9 | 4 |
 | [contracts](#contracts) | عقود الصيانة الدورية | `server/internal/apps/contracts/` | 2 | 2 | 1 |
+| [costcalc](#costcalc) | حاسبات الكلفة: كلفة الشبكات وكلفة الكاميرات (نقل «حساب الكلفة» القديم 12-10) | `server/internal/apps/costcalc/` | 2 | 3 | 1 |
 | [customers](#customers) | سجل الزبون: بلا تكرار، البحث، الدمج وفكّه، والـVIP | `server/internal/apps/customers/` | 3 | 5 | 1 |
 | [design](#design) | صيت التصاميم: تصاميم المشروع بالتخصصات، مصمم وموعد لكل تخصص، يرفع ويرسل، ورئيس التصميم يعتمد أو يرجّع | `server/internal/apps/design/` | 3 | 3 | 3 |
+| [desk](#desk) | «مكتب المدير»: لوحة المتابعة بالأرقام بالرئيسية (نقل من AdminHome القديم 12-09) | `server/internal/apps/desk/` | 0 | 1 | 0 |
 | [devplans](#devplans) | تطوير الوحدة: مدير الوحدة يرفع تشخيصه وخطة تطوير وحدته الشهرية لمدير إدارته، اللي يعتمدها أو يرجّعها بملاحظة | `server/internal/apps/devplans/` | 2 | 2 | 2 |
+| [ear](#ear) | «قاموس الأذن»: كلمات الشغل واللهجة وتصحيحات الصوت (نقل من VoiceTermsPage القديم 12-09) | `server/internal/apps/ear/` | 2 | 1 | 1 |
 | [employment](#employment) | عقود الموظفين: بداية ونهاية عقد كل موظف، التجديد بلا تداخل، وتنبيه قبل الانتهاء بشهر | `server/internal/apps/employment/` | 1 | 1 | 1 |
 | [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
-| [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 11 |
+| [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 12 |
 | [fleet](#fleet) | سيارات الشركة: السيارة وورقها، المشوار بالعداد، الوقود بوصل والزيت والصيانة، التقييم اليومي، والتنبيهات | `server/internal/apps/fleet/` | 12 | 4 | 3 |
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
-| [gps](#gps) | اشتراكات الـGPS: بيع الجهاز، الشرائح، التجديد بسعر بتاريخ، متابعة المنتهي، والصيانة | `server/internal/apps/gps/` | 7 | 4 | 4 |
+| [gps](#gps) | اشتراكات الـGPS: بيع الجهاز، الشرائح، التجديد بسعر بتاريخ، متابعة المنتهي، والصيانة | `server/internal/apps/gps/` | 8 | 5 | 5 |
 | [ideas](#ideas) | عندي فكرة: الموظف يقترح تحسين لشغله، ومسؤول وحدته يرد خلال 48 ساعة، واللي تنطبق شغل إضافي بتقييمه | `server/internal/apps/ideas/` | 1 | 2 | 2 |
 | [itassets](#itassets) | أجهزة تقنية المعلومات: الجرد ومنو ماسكه، وسجل العطل والتصليح، والموظف يبلّغ عن عطل بجهازه | `server/internal/apps/itassets/` | 2 | 2 | 2 |
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
@@ -38,13 +42,15 @@
 | [letters](#letters) | الكتب الرسمية: الموظف يقدّم كتاب لجهة بالإدارة، والإدارة توافق أو ترفض بسبب، والموافق عليه ينطبع | `server/internal/apps/letters/` | 1 | 2 | 2 |
 | [media](#media) | الإعلام: المشروع يتحوّل للتصوير من صفحته، والإعلام يحدد الموعد ويصوّر وينشر ويا الرابط | `server/internal/apps/media/` | 1 | 1 | 1 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
+| [oldui](#oldui) | الواجهة القديمة تشتغل على سيرفر v2 بنفس شكلها (طبقة توافق) | `server/internal/apps/oldui/` | 2 | 3 | 0 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
+| [orgdesk](#orgdesk) | مكتب الإدارة: مشاكل الإدارة ووحداتها وخطة حلها، وجدول الصلاحيات (DOA)، والفريق وخطط الشهر بمكان واحد | `server/internal/apps/orgdesk/` | 5 | 4 | 1 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 2 | 7 | 1 |
-| [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 5 |
+| [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 16 | 7 | 7 |
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
 | [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 6 | 5 | 3 |
-| [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 7 | 4 | 2 |
+| [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 8 | 4 | 2 |
 | [regulations](#regulations) | لائحة العمل: النص الرسمي بمواد وفقرات، وكل موظف يوافق على النص الحالي، وأي تعديل يطلب موافقة جديدة | `server/internal/apps/regulations/` | 3 | 2 | 2 |
 | [remotehours](#remotehours) | ساعات العمل من البيت: عدّاد، خطة شهرية وفلوسها، وسكّة الفترة | `server/internal/apps/remotehours/` | 3 | 2 | 2 |
 | [repairs](#repairs) | صيانة الأجهزة: جهاز الزبون (كاميرا، إنذار، بصمة…) بالورشة — تسجيل، استلام، تسليم ويا شنو انسوى | `server/internal/apps/repairs/` | 1 | 1 | 1 |
@@ -56,6 +62,7 @@
 | [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 4 | 2 |
 | [tools](#tools) | العُدد: العدة القياسية، الجرد قبل الطلعة، النواقص، طلب الأداة، مخزن الأدوات، والعهدة | `server/internal/apps/tools/` | 10 | 3 | 3 |
 | [training](#training) | الماتشينغ: منو يحتاج تدريب وعلى شنو — إلزامي من مشكلة بحجز، أو اقتراح — ووحدة التدريب تدرّب وتكتب التقرير | `server/internal/apps/training/` | 2 | 2 | 2 |
+| [whatsapp](#whatsapp) | محادثات واتساب الشركة: الوارد من Meta، والموظف يستلم ويرد ويسكّر | `server/internal/apps/whatsapp/` | 2 | 2 | 1 |
 | [workflow](#workflow) | محرك الموافقات «يقرر / يرفع» | `server/internal/apps/workflow/` | 4 | 5 | 3 |
 
 ## accounts
@@ -82,10 +89,11 @@
 
 ## agents
 - **المجلد:** `server/internal/apps/agents/` — القواعد بـ`README.md`
-- **الجداول:** `agent_config` · `agent_profiles` · `agent_levels` · `agent_level_history` · `agent_outcomes` · `agent_actions` · `agent_usage` · `agent_memory` · `agent_requests`
+- **الجداول:** `agent_config` · `agent_profiles` · `agent_levels` · `agent_level_history` · `agent_outcomes` · `agent_actions` · `agent_usage` · `agent_memory` · `agent_requests` · `kamal_conversations` · `kamal_messages`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
+| `agents.kamal_chat` | يحچي ويا كمال (السكرتير): يسأله عن اليوم والحجوزات والموافقات — محادثاته هو بس | بالصلاحية (بلا وحدة) | `DELETE /api/v1/old/secretary/conversations/{id}`<br>`GET /api/v1/kamal/conversations`<br>`GET /api/v1/kamal/conversations/{id}/messages`<br>`GET /api/v1/kamal/today`<br>`GET /api/v1/old/secretary/agenda`<br>`GET /api/v1/old/secretary/conversations`<br>`GET /api/v1/old/secretary/history`<br>`GET /api/v1/old/secretary/notes`<br>`GET /api/v1/old/secretary/reminders`<br>`GET /api/v1/old/secretary/today`<br>`GET /api/v1/old/secretary/voice-mode`<br>`PATCH /api/v1/kamal/conversations/{id}`<br>`PATCH /api/v1/old/secretary/conversations/{id}`<br>`POST /api/v1/kamal/conversations`<br>`POST /api/v1/kamal/conversations/{id}/close`<br>`POST /api/v1/kamal/message`<br>`POST /api/v1/old/secretary/conversations`<br>`POST /api/v1/old/secretary/message`<br>`PUT /api/v1/old/secretary/voice-mode` |
 | `agents.manage` | يدير الوكلاء: يجهّز الفريق، السقوف، الإيقاف، الذاكرة، طلبات التحديث، والتراجع عن فعل وكيل | المالك بس | `POST /api/v1/agents/actions/{id}/undo`<br>`POST /api/v1/agents/agent/{id}/stop`<br>`POST /api/v1/agents/memory`<br>`POST /api/v1/agents/memory/{id}/decide`<br>`POST /api/v1/agents/memory/{id}/retire`<br>`POST /api/v1/agents/requests/{id}/decide`<br>`POST /api/v1/agents/requests/{id}/done`<br>`POST /api/v1/agents/stop-all`<br>`POST /api/v1/agents/team`<br>`PUT /api/v1/agents/agent/{id}`<br>`PUT /api/v1/agents/config` |
 | `agents.promote` | يرقّي وكيل أو ينزّله بسلّم التطوير (يقترح ← ينفّذ لحاله) بسبب | المالك بس | `POST /api/v1/agents/agent/{id}/levels/{kind}` |
 | `agents.view` | 🧠 الذكاء: يشوف الوكلاء ودرجاتهم وآخر أفعالهم وصرفهم وطلبات تحديثهم | المالك بس | `GET /api/v1/agents/actions`<br>`GET /api/v1/agents/agent/{id}/levels`<br>`GET /api/v1/agents/memory`<br>`GET /api/v1/agents/overview`<br>`GET /api/v1/agents/requests`<br>`GET /api/v1/agents/spend` |
@@ -101,7 +109,7 @@
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `announcements.manage` | ينشر إعلان للكل أو لوحدة، يخفيه، ويشوف منو قرا المهم | منحة الشركة كلها | `GET /api/v1/announcements`<br>`GET /api/v1/announcements/units`<br>`GET /api/v1/announcements/{id}/readers`<br>`POST /api/v1/announcements`<br>`POST /api/v1/announcements/{id}/active` |
-| `announcements.view` | يشوف إعلانات الشركة بالرئيسية ويأشّر «قريت» على المهم | سجلاته هو | `GET /api/v1/me/announcements`<br>`POST /api/v1/me/announcements/{id}/read` |
+| `announcements.view` | يشوف إعلانات الشركة بالرئيسية ويأشّر «قريت» على المهم | سجلاته هو | `GET /api/v1/me/announcements`<br>`GET /api/v1/old/announcements`<br>`POST /api/v1/me/announcements/{id}/read` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -113,10 +121,10 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `attendance.check_in` | يسجّل حضوره من شبكة الشركة (تلقائي أول ما يفتح النظام) | سجلاته هو | `POST /api/v1/me/attendance/check-in` |
+| `attendance.check_in` | يسجّل حضوره من شبكة الشركة (تلقائي أول ما يفتح النظام) | سجلاته هو | `POST /api/v1/me/attendance/check-in`<br>`POST /api/v1/old/attendance/checkin`<br>`POST /api/v1/old/attendance/checkout` |
 | `attendance.manage_calendar` | يحدد العطل الرسمية وشبكة الشركة | منحة الشركة كلها | `GET /api/v1/attendance/holidays`<br>`GET /api/v1/attendance/networks`<br>`POST /api/v1/attendance/holidays`<br>`POST /api/v1/attendance/holidays/{id}/stop`<br>`POST /api/v1/attendance/networks`<br>`POST /api/v1/attendance/networks/{id}/stop` |
 | `attendance.manage_schedules` | يحط جداول دوام الموظفين بوحداته (شفت، ساعات، أيام، أو مرن) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/attendance/accounts/{id}/schedules`<br>`POST /api/v1/attendance/accounts/{id}/schedules` |
-| `attendance.my` | يشوف دوامه هو (يوم يوم، والشهر) | سجلاته هو | `GET /api/v1/me/attendance` |
+| `attendance.my` | يشوف دوامه هو (يوم يوم، والشهر) | سجلاته هو | `GET /api/v1/me/attendance`<br>`GET /api/v1/old/attendance/employee/{id}`<br>`GET /api/v1/old/attendance/gate`<br>`GET /api/v1/old/attendance/open` |
 | `attendance.request_shift_change` | يطلب تغيير شفته ليوم معين (بموافقة) | سجلاته هو | `GET /api/v1/me/attendance/shift-changes`<br>`POST /api/v1/me/attendance/shift-changes` |
 | `attendance.view` | يشوف دوام الموظفين بوحداته (نفس أرقام الموظف) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/attendance/accounts/{id}`<br>`GET /api/v1/attendance/export`<br>`GET /api/v1/attendance/team` |
 
@@ -144,7 +152,7 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `authz.inspect` | يشوف الأدوار والمنح، ومعاينة صلاحيات أي موظف | المالك بس | `GET /api/v1/authz/accounts/{id}/capabilities`<br>`GET /api/v1/authz/actions`<br>`GET /api/v1/authz/grants`<br>`GET /api/v1/authz/position-roles`<br>`GET /api/v1/authz/roles` |
+| `authz.inspect` | يشوف الأدوار والمنح، ومعاينة صلاحيات أي موظف | المالك بس | `GET /api/v1/authz/accounts/{id}/capabilities`<br>`GET /api/v1/authz/actions`<br>`GET /api/v1/authz/grants`<br>`GET /api/v1/authz/position-roles`<br>`GET /api/v1/authz/roles`<br>`GET /api/v1/old/permissions/catalog` |
 | `authz.manage` | يدير الأدوار وصلاحياتها، وأدوار المناصب، والمنح المباشرة | المالك بس | `POST /api/v1/authz/grants`<br>`POST /api/v1/authz/grants/{id}/revoke`<br>`POST /api/v1/authz/position-roles`<br>`POST /api/v1/authz/position-roles/{id}/withdraw`<br>`POST /api/v1/authz/roles`<br>`POST /api/v1/authz/roles/{id}/active`<br>`POST /api/v1/authz/roles/{id}/permissions`<br>`POST /api/v1/authz/roles/{id}/window` |
 | `authz.my_capabilities` | يشوف صلاحياته هو ونطاقها | سجلاته هو | `GET /api/v1/me/capabilities` |
 
@@ -156,21 +164,33 @@
 | الاستثناءات | `/admin/grants` | `authz.inspect` | `web/src/admin/Grants.tsx` |
 | معاينة صلاحيات موظف | `/admin/preview` | `authz.inspect` | `web/src/admin/Preview.tsx` |
 
+## backups
+- **المجلد:** `server/internal/apps/backups/` — القواعد بـ`README.md`
+- **الجداول:** `backup_runs`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `backups.view` | يشوف حالة النسخ الاحتياطية وسجل تشغيلها (للمالك بس) | المالك بس | `GET /api/v1/owner/backups` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| النسخ الاحتياطية | `/admin/backups` | `backups.view` | `web/src/admin/Backups.tsx` |
+
 ## bookings
 - **المجلد:** `server/internal/apps/bookings/` — القواعد بـ`README.md`
 - **الجداول:** `bookings` · `booking_lines` · `booking_crew` · `booking_events` · `booking_requests` · `booking_stages` · `booking_reports` · `booking_photos` · `bookings_config` · `partner_keys` · `booking_leads`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `bookings.coordinate` | ينسّق: يعيّن الكادر ويثبّت الموعد ويأجل لحد 3 أيام (أكثر بموافقة) | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings/crew-options`<br>`POST /api/v1/bookings/{id}/confirm`<br>`POST /api/v1/bookings/{id}/postpone`<br>`PUT /api/v1/bookings/{id}/crew` |
-| `bookings.field` | الليدر: يسجل مراحل الميدان والصور وتقرير العمل لحجوزاته | سجلاته هو | `POST /api/v1/me/bookings/{id}/photos`<br>`POST /api/v1/me/bookings/{id}/report`<br>`POST /api/v1/me/bookings/{id}/stages` |
-| `bookings.manage` | يسجل حجز ويعدّل بنوده، بانتظار الزبون، يلغي بسبب، يطلب «مكرر»، يأكد الرجعة | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings-open/{customer}`<br>`GET /api/v1/bookings/customers`<br>`GET /api/v1/bookings/leads`<br>`POST /api/v1/bookings`<br>`POST /api/v1/bookings/leads/{id}/convert`<br>`POST /api/v1/bookings/leads/{id}/dismiss`<br>`POST /api/v1/bookings/lines/{id}/remove`<br>`POST /api/v1/bookings/{id}/cancel`<br>`POST /api/v1/bookings/{id}/duplicate`<br>`POST /api/v1/bookings/{id}/lines`<br>`POST /api/v1/bookings/{id}/location`<br>`POST /api/v1/bookings/{id}/paperwork`<br>`POST /api/v1/bookings/{id}/replied`<br>`POST /api/v1/bookings/{id}/return`<br>`POST /api/v1/bookings/{id}/transfer`<br>`POST /api/v1/bookings/{id}/wait` |
-| `bookings.my` | يشوف الحجوزات اللي هو بكادرها | سجلاته هو | `GET /api/v1/me/bookings`<br>`GET /api/v1/me/bookings/route`<br>`GET /api/v1/me/bookings/{id}`<br>`GET /api/v1/me/bookings/{id}/photos/{file}` |
+| `bookings.coordinate` | ينسّق: يعيّن الكادر ويثبّت الموعد ويأجل لحد 3 أيام (أكثر بموافقة) | بالصلاحية (بلا وحدة) | `DELETE /api/v1/old/bookings/{id}/assign`<br>`GET /api/v1/bookings/crew-options`<br>`GET /api/v1/old/employees/match`<br>`POST /api/v1/bookings/{id}/confirm`<br>`POST /api/v1/bookings/{id}/postpone`<br>`PUT /api/v1/bookings/{id}/crew`<br>`PUT /api/v1/old/bookings/{id}/assign`<br>`PUT /api/v1/old/bookings/{id}/confirm`<br>`PUT /api/v1/old/bookings/{id}/postpone`<br>`PUT /api/v1/old/bookings/{id}/schedule` |
+| `bookings.field` | الليدر: يسجل مراحل الميدان والصور وتقرير العمل لحجوزاته | سجلاته هو | `GET /api/v1/old/paperwork/handover-bookings`<br>`POST /api/v1/me/bookings/{id}/photos`<br>`POST /api/v1/me/bookings/{id}/report`<br>`POST /api/v1/me/bookings/{id}/stages`<br>`POST /api/v1/old/bookings/{id}/stage-proof`<br>`POST /api/v1/old/leader-invoices`<br>`PUT /api/v1/old/bookings/{id}/accept`<br>`PUT /api/v1/old/bookings/{id}/arrived`<br>`PUT /api/v1/old/bookings/{id}/complete`<br>`PUT /api/v1/old/bookings/{id}/depart`<br>`PUT /api/v1/old/bookings/{id}/materials-ready`<br>`PUT /api/v1/old/bookings/{id}/start` |
+| `bookings.manage` | يسجل حجز ويعدّل بنوده، بانتظار الزبون، يلغي بسبب، يطلب «مكرر»، يأكد الرجعة | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings-open/{customer}`<br>`GET /api/v1/bookings/customers`<br>`GET /api/v1/bookings/leads`<br>`POST /api/v1/bookings`<br>`POST /api/v1/bookings/leads/{id}/convert`<br>`POST /api/v1/bookings/leads/{id}/dismiss`<br>`POST /api/v1/bookings/lines/{id}/remove`<br>`POST /api/v1/bookings/{id}/cancel`<br>`POST /api/v1/bookings/{id}/duplicate`<br>`POST /api/v1/bookings/{id}/lines`<br>`POST /api/v1/bookings/{id}/location`<br>`POST /api/v1/bookings/{id}/paperwork`<br>`POST /api/v1/bookings/{id}/replied`<br>`POST /api/v1/bookings/{id}/return`<br>`POST /api/v1/bookings/{id}/transfer`<br>`POST /api/v1/bookings/{id}/wait`<br>`POST /api/v1/old/bookings`<br>`POST /api/v1/old/bookings/{id}/delete-request`<br>`PUT /api/v1/old/bookings/{id}/waiting` |
+| `bookings.my` | يشوف الحجوزات اللي هو بكادرها | سجلاته هو | `GET /api/v1/me/bookings`<br>`GET /api/v1/me/bookings/route`<br>`GET /api/v1/me/bookings/{id}`<br>`GET /api/v1/me/bookings/{id}/photos/{file}`<br>`GET /api/v1/old/bookings` |
 | `bookings.partner` | واجهة الشريك (البروشور): الخدمات وطلب حجز — بلا دخول، بمفتاح X-Partner-Key يتفحص بالمعالج | عام (بلا دخول) | `GET /api/v1/partner/governorates`<br>`GET /api/v1/partner/services`<br>`POST /api/v1/partner/bookings` |
 | `bookings.reopen` | يعيد فتح حجز منجز أو مسكّر (بسبب) — وحدة التدقيق | بالصلاحية (بلا وحدة) | `POST /api/v1/bookings/{id}/reopen` |
 | `bookings.settings` | إعدادات الحجوزات: موقع الشركة ومفاتيح شركاء البروشور | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings/settings`<br>`POST /api/v1/bookings/partner-keys`<br>`POST /api/v1/bookings/partner-keys/{id}/stop`<br>`PUT /api/v1/bookings/settings` |
 | `bookings.technicians` | التقنيين: يشوف الحجوزات المرحّلة إلهم ويقرر (انحلّت بالتلفون، زيارة، يحتاج طاقم) | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings/technicians`<br>`GET /api/v1/bookings/technicians/{id}`<br>`POST /api/v1/bookings/{id}/tech` |
-| `bookings.view` | يشوف الحجوزات وقصة كل حجز | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings`<br>`GET /api/v1/bookings/follow/{list}`<br>`GET /api/v1/bookings/{id}`<br>`GET /api/v1/bookings/{id}/photos/{file}` |
+| `bookings.view` | يشوف الحجوزات وقصة كل حجز | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings`<br>`GET /api/v1/bookings/follow/{list}`<br>`GET /api/v1/bookings/{id}`<br>`GET /api/v1/bookings/{id}/photos/{file}`<br>`GET /api/v1/old/bookings/paged`<br>`GET /api/v1/old/bookings/station-counts` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -192,17 +212,31 @@
 |---|---|---|---|
 | عقود الصيانة | `/admin/contracts` | `contracts.view` | `web/src/admin/Contracts.tsx` |
 
+## costcalc
+- **المجلد:** `server/internal/apps/costcalc/` — القواعد بـ`README.md`
+- **الجداول:** `cost_network_items` · `cost_pricing_formulas`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `costcalc.formulas` | يكتب معادلات التسعير (الكلفة ← سعر الزبون) بأسلوب الإكسل ويجرّبها ويطفيها | منحة الشركة كلها | `GET /api/v1/costcalc/formulas`<br>`POST /api/v1/costcalc/formulas`<br>`POST /api/v1/costcalc/formulas/try`<br>`POST /api/v1/costcalc/formulas/{id}/off` |
+| `costcalc.prices` | يدير أسعار حاسبة الشبكات: يضيف فقرة ويعدّلها ويوقفها بسبب | منحة الشركة كلها | `GET /api/v1/costcalc/network/prices`<br>`POST /api/v1/costcalc/network/prices`<br>`POST /api/v1/costcalc/network/prices/{id}/active`<br>`PUT /api/v1/costcalc/network/prices/{id}` |
+| `costcalc.use` | يستعمل حاسبات الكلفة (الشبكات والكاميرات) — رقم تقريبي، ما ينحفظ | بالصلاحية (بلا وحدة) | `GET /api/v1/costcalc/camera/options`<br>`GET /api/v1/costcalc/network/items`<br>`POST /api/v1/costcalc/camera/calc`<br>`POST /api/v1/costcalc/network/calc`<br>`POST /api/v1/costcalc/price` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| حساب الكلفة | `/admin/cost-calc` | `costcalc.use` | `web/src/admin/CostCalc.tsx` |
+
 ## customers
 - **المجلد:** `server/internal/apps/customers/` — القواعد بـ`README.md`
 - **الجداول:** `customers` · `customer_merges` · `customer_vip_requests`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `customers.manage` | يضيف زبون ويعدّل بياناته ويوقفه (بسبب) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers`<br>`POST /api/v1/customers/{id}/active`<br>`PUT /api/v1/customers/{id}` |
+| `customers.manage` | يضيف زبون ويعدّل بياناته ويوقفه (بسبب) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers`<br>`POST /api/v1/customers/{id}/active`<br>`POST /api/v1/old/customers`<br>`PUT /api/v1/customers/{id}`<br>`PUT /api/v1/old/customers/{id}` |
 | `customers.request_merge` | يطلب دمج زبون مكرر بالأصلي (بموافقة) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/{id}/merge` |
 | `customers.request_vip` | يقترح زبون شخصية مهمة (VIP) أو يشيلها (بموافقة) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/{id}/vip` |
 | `customers.undo_merge` | يفك دمج زبونين (بسبب) — كلشي يرجع لمكانه | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/merges/{id}/undo` |
-| `customers.view` | يشوف الزبائن ويبحث (اسم، هاتف، كود) ويفتح ملف الزبون | بالصلاحية (بلا وحدة) | `GET /api/v1/customers`<br>`GET /api/v1/customers/{id}`<br>`GET /api/v1/customers/{id}/bookings` |
+| `customers.view` | يشوف الزبائن ويبحث (اسم، هاتف، كود) ويفتح ملف الزبون | بالصلاحية (بلا وحدة) | `GET /api/v1/customers`<br>`GET /api/v1/customers/{id}`<br>`GET /api/v1/customers/{id}/bookings`<br>`GET /api/v1/old/customers`<br>`GET /api/v1/old/customers/lookup`<br>`GET /api/v1/old/customers/page`<br>`GET /api/v1/old/customers/{id}`<br>`GET /api/v1/old/vip-customers/ids` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -224,6 +258,13 @@
 | صيت التصاميم | `/admin/design` | `design.manage` | `web/src/admin/Design.tsx` |
 | مراجعة التصاميم | `/admin/design-review` | `design.review` | `web/src/admin/Design.tsx` |
 
+## desk
+- **المجلد:** `server/internal/apps/desk/` — القواعد بـ`README.md`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `desk.follow` | يشوف «المتابعة» بمكتب المدير: أرقام الشركة اليوم (الحجوزات، الشكاوى، الدوام، الإيراد) | منحة الشركة كلها | `GET /api/v1/desk/follow` |
+
 ## devplans
 - **المجلد:** `server/internal/apps/devplans/` — القواعد بـ`README.md`
 - **الجداول:** `dev_plans` · `dev_plan_items`
@@ -237,6 +278,18 @@
 |---|---|---|---|
 | تطوير الوحدة | `/admin/devplans` | `devplans.write` | `web/src/admin/DevPlans.tsx` |
 | اعتماد خطط الوحدات | `/admin/devplans-review` | `devplans.review` | `web/src/admin/DevPlans.tsx` |
+
+## ear
+- **المجلد:** `server/internal/apps/ear/` — القواعد بـ`README.md`
+- **الجداول:** `voice_terms` · `voice_fixes`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `ear.manage` | يشوف ويعلّم «قاموس الأذن»: كلمات الشغل واللهجة وتصحيحات الصوت | منحة الشركة كلها | `GET /api/v1/ear`<br>`POST /api/v1/ear/fixs/stop`<br>`POST /api/v1/ear/harvest`<br>`POST /api/v1/ear/terms`<br>`POST /api/v1/ear/terms/stop` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| قاموس الأذن | `/admin/ear` | `ear.manage` | `web/src/admin/Ear.tsx` |
 
 ## employment
 - **المجلد:** `server/internal/apps/employment/` — القواعد بـ`README.md`
@@ -258,9 +311,9 @@
 |---|---|---|---|
 | `evaluation.confirm` | يأكد التقييم السلبي لموظفين وحداته (أو يقبل مبرره) ويحكم بمشاكل الزملاء | بالصلاحية، بنطاق الوحدة | `GET /api/v1/evaluation/confirm`<br>`POST /api/v1/evaluation/confirm/objections/{id}`<br>`POST /api/v1/evaluation/confirm/problems/{id}`<br>`POST /api/v1/evaluation/confirm/ratings/{id}` |
 | `evaluation.monitor` | المراقب: يقيّم أي موظف (نجوم بسبب) | بالصلاحية (بلا وحدة) | `GET /api/v1/evaluation/monitor/people`<br>`POST /api/v1/evaluation/monitor/ratings` |
-| `evaluation.my` | يقيّم كادر حجوزاته بعد الإنجاز، ويتابع مهامه وتقريره اليومي وعذر تأخيره، ويسجّل مشكلة | سجلاته هو | `GET /api/v1/me/evaluation`<br>`GET /api/v1/me/evaluation/month`<br>`GET /api/v1/me/evaluation/objections`<br>`GET /api/v1/me/evaluation/people`<br>`GET /api/v1/me/evaluation/score`<br>`POST /api/v1/me/evaluation/bookings/{id}/rate`<br>`POST /api/v1/me/evaluation/excuses`<br>`POST /api/v1/me/evaluation/objections`<br>`POST /api/v1/me/evaluation/problems`<br>`POST /api/v1/me/evaluation/report`<br>`POST /api/v1/me/evaluation/tasks/{id}/claim` |
+| `evaluation.my` | يقيّم كادر حجوزاته بعد الإنجاز، ويتابع مهامه وتقريره اليومي وعذر تأخيره، ويسجّل مشكلة | سجلاته هو | `GET /api/v1/me/evaluation`<br>`GET /api/v1/me/evaluation/month`<br>`GET /api/v1/me/evaluation/objections`<br>`GET /api/v1/me/evaluation/people`<br>`GET /api/v1/me/evaluation/score`<br>`GET /api/v1/old/achievements/mine`<br>`GET /api/v1/old/extra-tasks/mine`<br>`GET /api/v1/old/me/daily-reports`<br>`GET /api/v1/old/me/rating-duty`<br>`GET /api/v1/old/me/work-gate`<br>`GET /api/v1/old/staff-score/me`<br>`POST /api/v1/me/evaluation/bookings/{id}/rate`<br>`POST /api/v1/me/evaluation/excuses`<br>`POST /api/v1/me/evaluation/objections`<br>`POST /api/v1/me/evaluation/problems`<br>`POST /api/v1/me/evaluation/report`<br>`POST /api/v1/me/evaluation/tasks/{id}/claim`<br>`POST /api/v1/old/achievements`<br>`POST /api/v1/old/me/daily-report`<br>`POST /api/v1/old/me/rating-duty`<br>`PUT /api/v1/old/extra-tasks/{id}/complete`<br>`PUT /api/v1/old/extra-tasks/{id}/seen`<br>`PUT /api/v1/old/extra-tasks/{id}/start` |
 | `evaluation.standard_times` | الأوقات القياسية للخدمات: يعدّلها أو يرجّعها للمتعلَّم | المالك بس | `GET /api/v1/evaluation/standard-times`<br>`PUT /api/v1/evaluation/standard-times/{service}` |
-| `evaluation.team` | يقيّم موظفين وحداته دورياً، ويكلّفهم بمهام ويأكدها، ويقيّم تقاريرهم، ويعطي شغل إضافي، ويحسم أعذار التأخير | بالصلاحية، بنطاق الوحدة | `GET /api/v1/evaluation/team/excuses`<br>`GET /api/v1/evaluation/team/people`<br>`GET /api/v1/evaluation/team/reports`<br>`GET /api/v1/evaluation/team/tasks`<br>`POST /api/v1/evaluation/team/excuses/{id}/decide`<br>`POST /api/v1/evaluation/team/extra`<br>`POST /api/v1/evaluation/team/ratings`<br>`POST /api/v1/evaluation/team/reports/{id}/rate`<br>`POST /api/v1/evaluation/team/tasks`<br>`POST /api/v1/evaluation/team/tasks/{id}/cancel`<br>`POST /api/v1/evaluation/team/tasks/{id}/confirm` |
+| `evaluation.team` | يقيّم موظفين وحداته دورياً، ويكلّفهم بمهام ويأكدها، ويقيّم تقاريرهم، ويعطي شغل إضافي، ويحسم أعذار التأخير | بالصلاحية، بنطاق الوحدة | `GET /api/v1/evaluation/team/excuses`<br>`GET /api/v1/evaluation/team/people`<br>`GET /api/v1/evaluation/team/reports`<br>`GET /api/v1/evaluation/team/tasks`<br>`POST /api/v1/evaluation/team/excuses/{id}/decide`<br>`POST /api/v1/evaluation/team/extra`<br>`POST /api/v1/evaluation/team/ratings`<br>`POST /api/v1/evaluation/team/reports/{id}/rate`<br>`POST /api/v1/evaluation/team/tasks`<br>`POST /api/v1/evaluation/team/tasks/{id}/cancel`<br>`POST /api/v1/evaluation/team/tasks/{id}/confirm`<br>`POST /api/v1/old/extra-tasks`<br>`PUT /api/v1/old/extra-tasks/{id}/cancel` |
 | `evaluation.view` | يشوف تقييمات موظفين وحداته بالتفصيل (كل بند وحسبته ودليله) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/evaluation/results` |
 | `evaluation.weights` | بنود التقييم: أوزان كل مجموعة من شهر، ومجموعة كل موظف | المالك بس | `GET /api/v1/evaluation/members`<br>`GET /api/v1/evaluation/weights`<br>`POST /api/v1/evaluation/weights/{group}`<br>`PUT /api/v1/evaluation/members/{account}` |
 
@@ -285,26 +338,27 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `finance.approve` | يعتمد التدقيق المطابق (برقم الفاتورة) ويسحب الاعتماد بسبب | بالصلاحية (بلا وحدة) | `POST /api/v1/finance/audits/{booking}/approve`<br>`POST /api/v1/finance/audits/{booking}/withdraw` |
-| `finance.audit` | يدقق الحجوزات المنجزة (الحكم والمستلم)، ويتابع الآجل ودفعاته | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/audits`<br>`GET /api/v1/finance/audits/{booking}`<br>`GET /api/v1/finance/audits/{booking}/field`<br>`GET /api/v1/finance/audits/{booking}/photos/{file}`<br>`GET /api/v1/finance/credits`<br>`GET /api/v1/finance/credits/export`<br>`GET /api/v1/finance/credits/{id}`<br>`GET /api/v1/finance/expenses`<br>`GET /api/v1/finance/expenses/{id}/receipt`<br>`POST /api/v1/finance/credit-payments/{id}/cancel`<br>`POST /api/v1/finance/credits/{id}/payments`<br>`POST /api/v1/finance/expenses/{id}/check`<br>`PUT /api/v1/finance/audits/{booking}` |
+| `finance.approve` | يعتمد التدقيق المطابق (برقم الفاتورة) ويسحب الاعتماد بسبب | بالصلاحية (بلا وحدة) | `POST /api/v1/finance/audits/{booking}/approve`<br>`POST /api/v1/finance/audits/{booking}/withdraw`<br>`PUT /api/v1/old/leader-invoices/{id}/approve` |
+| `finance.audit` | يدقق الحجوزات المنجزة (الحكم والمستلم)، ويتابع الآجل ودفعاته | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/audits`<br>`GET /api/v1/finance/audits/{booking}`<br>`GET /api/v1/finance/audits/{booking}/field`<br>`GET /api/v1/finance/audits/{booking}/photos/{file}`<br>`GET /api/v1/finance/credits`<br>`GET /api/v1/finance/credits/export`<br>`GET /api/v1/finance/credits/{id}`<br>`GET /api/v1/finance/expenses`<br>`GET /api/v1/finance/expenses/{id}/receipt`<br>`GET /api/v1/old/credits`<br>`GET /api/v1/old/credits/{id}/payments`<br>`GET /api/v1/old/leader-invoices/delete-requests`<br>`GET /api/v1/old/leader-invoices/page`<br>`POST /api/v1/finance/credit-payments/{id}/cancel`<br>`POST /api/v1/finance/credits/{id}/payments`<br>`POST /api/v1/finance/expenses/{id}/check`<br>`POST /api/v1/old/credits`<br>`POST /api/v1/old/credits/{id}/payments`<br>`PUT /api/v1/finance/audits/{booking}`<br>`PUT /api/v1/old/leader-invoices/{id}/audit` |
 | `finance.checks` | فحص الأرقام: منجز بلا فاتورة، مكرر، الفاتورة أكبر من المستلم، بلا كادر، دفعات ملغية | المالك بس | `GET /api/v1/finance/checks` |
 | `finance.monitor` | صندوق بلاغات التدقيق: غير المطابق وخطأ السعر ويا اسم الليدر | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/monitor`<br>`GET /api/v1/finance/monitor/{booking}`<br>`GET /api/v1/finance/monitor/{booking}/field`<br>`GET /api/v1/finance/monitor/{booking}/photos/{file}` |
-| `finance.my_expenses` | يرفع مصروف بإيصال ويتابع مصاريفه | سجلاته هو | `GET /api/v1/me/expenses`<br>`GET /api/v1/me/expenses/{id}/receipt`<br>`POST /api/v1/me/expenses`<br>`POST /api/v1/me/expenses/{id}/resubmit` |
+| `finance.my_expenses` | يرفع مصروف بإيصال ويتابع مصاريفه | سجلاته هو | `GET /api/v1/me/expenses`<br>`GET /api/v1/me/expenses/{id}/receipt`<br>`GET /api/v1/old/expense-types`<br>`POST /api/v1/me/expenses`<br>`POST /api/v1/me/expenses/{id}/resubmit`<br>`POST /api/v1/old/expenses` |
 | `finance.my_petty` | يصرف من صندوقه الدوّار ببيان | سجلاته هو | `GET /api/v1/me/petty`<br>`POST /api/v1/me/petty/spend` |
 | `finance.petty` | الصناديق الدوّارة: فتح ومبلغ وتسوية وتعبئة وطلب تصفية (مو لصندوقه) | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/petty`<br>`GET /api/v1/finance/petty-holders`<br>`GET /api/v1/finance/petty/{id}`<br>`POST /api/v1/finance/petty`<br>`POST /api/v1/finance/petty/{id}/close`<br>`POST /api/v1/finance/petty/{id}/settle`<br>`POST /api/v1/finance/petty/{id}/topup` |
 | `finance.revenue` | يشوف الإيراد: المقبوض فعلاً من الحجوزات والآجل ودفعات المشاريع | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/revenue` |
 | `finance.settings` | إعدادات الأموال: أيام تأخر الآجل وسقف المصروف والسند | منحة الشركة كلها | `GET /api/v1/finance/settings`<br>`PUT /api/v1/finance/settings` |
-| `finance.vouchers` | يصدر سندات الصرف ويلغيها بسبب (فوگ السقف موافقة الإدارة) | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/vouchers`<br>`POST /api/v1/finance/vouchers`<br>`POST /api/v1/finance/vouchers/{id}/cancel` |
+| `finance.vouchers` | يصدر سندات الصرف ويلغيها بسبب (فوگ السقف موافقة الإدارة) | بالصلاحية (بلا وحدة) | `GET /api/v1/finance/vouchers`<br>`GET /api/v1/old/vouchers`<br>`POST /api/v1/finance/vouchers`<br>`POST /api/v1/finance/vouchers/{id}/cancel`<br>`POST /api/v1/old/vouchers`<br>`POST /api/v1/old/vouchers/{id}/cancel` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | مصاريفي | `/me/expenses` | `finance.my_expenses` | `web/src/admin/FinanceB.tsx` |
 | صندوقي الدوّار | `/me/petty` | `finance.my_petty` | `web/src/admin/FinanceB.tsx` |
-| التدقيق اليومي | `/admin/finance-audit` | `finance.audit` | `web/src/admin/Finance.tsx` |
+| تدقيق الحسابات | `/admin/finance-audit` | `finance.audit` | `web/src/admin/Finance.tsx` |
+| فواتير الليدر | `/admin/leader-invoices` | `finance.audit` | `web/src/admin/Finance.tsx` |
 | الآجل | `/admin/credits` | `finance.audit` | `web/src/admin/Finance.tsx` |
 | بلاغات التدقيق | `/admin/finance-monitor` | `finance.monitor` | `web/src/admin/Finance.tsx` |
 | الإيراد | `/admin/revenue` | `finance.revenue` | `web/src/admin/Finance.tsx` |
-| تدقيق المصاريف | `/admin/expenses` | `finance.audit` | `web/src/admin/FinanceB.tsx` |
+| إدارة المصاريف | `/admin/expenses` | `finance.audit` | `web/src/admin/FinanceB.tsx` |
 | الصناديق الدوّارة | `/admin/petty` | `finance.petty` | `web/src/admin/FinanceB.tsx` |
 | سندات الصرف | `/admin/vouchers` | `finance.vouchers` | `web/src/admin/FinanceB.tsx` |
 | فحص الأرقام | `/admin/number-checks` | `finance.checks` | `web/src/admin/FinanceB.tsx` |
@@ -316,10 +370,10 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `fleet.manage` | إداري السيارات: السيارات وورقها، الصيانة والزيت، التقييم اليومي، وبدء مشوار بسيارة صيانتها فايتة بسبب | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/drivers`<br>`POST /api/v1/fleet/authorized`<br>`POST /api/v1/fleet/incidents`<br>`POST /api/v1/fleet/incidents/{id}/resolve`<br>`POST /api/v1/fleet/logs`<br>`POST /api/v1/fleet/logs/{id}/void`<br>`POST /api/v1/fleet/parts`<br>`POST /api/v1/fleet/reservations/{id}/cancel`<br>`POST /api/v1/fleet/reservations/{id}/decide`<br>`POST /api/v1/fleet/trips`<br>`POST /api/v1/fleet/trips/{id}/cancel`<br>`POST /api/v1/fleet/trips/{id}/end`<br>`POST /api/v1/fleet/trips/{id}/rate`<br>`POST /api/v1/fleet/vehicles`<br>`POST /api/v1/fleet/vehicles/{id}/deactivate`<br>`POST /api/v1/fleet/vehicles/{id}/documents`<br>`POST /api/v1/fleet/vehicles/{id}/odometer`<br>`PUT /api/v1/fleet/ratings/{vehicle}`<br>`PUT /api/v1/fleet/vehicles/{id}` |
-| `fleet.monitor` | يشوف السيارات والمشاوير والسجل والتنبيهات (قراءة بس — المراقب) | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/authorized`<br>`GET /api/v1/fleet/incidents`<br>`GET /api/v1/fleet/incidents/{id}/photos/{file}`<br>`GET /api/v1/fleet/logs`<br>`GET /api/v1/fleet/logs/{id}/receipt`<br>`GET /api/v1/fleet/parts`<br>`GET /api/v1/fleet/ratings`<br>`GET /api/v1/fleet/reservations`<br>`GET /api/v1/fleet/trips`<br>`GET /api/v1/fleet/vehicles` |
-| `fleet.use` | يبدي مشواره بسيارة الشركة وينهيه، ويسجّل تعبئة الوقود بوصل | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/available`<br>`GET /api/v1/me/fleet/incidents`<br>`GET /api/v1/me/fleet/incidents/{id}/photos/{file}`<br>`GET /api/v1/me/fleet/reservations`<br>`GET /api/v1/me/fuel/{id}/receipt`<br>`GET /api/v1/me/trips`<br>`POST /api/v1/me/fleet/incidents`<br>`POST /api/v1/me/fleet/reservations`<br>`POST /api/v1/me/fleet/reservations/{id}/cancel`<br>`POST /api/v1/me/fuel`<br>`POST /api/v1/me/trips`<br>`POST /api/v1/me/trips/{id}/end` |
-| `fleet.wash` | عامل الغسل: يأشّر «تم الغسل» للسيارة مرة باليوم (والتراجع بنفس اليوم) | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/wash`<br>`POST /api/v1/fleet/wash/{vehicle}`<br>`POST /api/v1/fleet/wash/{vehicle}/undo` |
+| `fleet.manage` | إداري السيارات: السيارات وورقها، الصيانة والزيت، التقييم اليومي، وبدء مشوار بسيارة صيانتها فايتة بسبب | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/drivers`<br>`POST /api/v1/fleet/authorized`<br>`POST /api/v1/fleet/incidents`<br>`POST /api/v1/fleet/incidents/{id}/resolve`<br>`POST /api/v1/fleet/logs`<br>`POST /api/v1/fleet/logs/{id}/void`<br>`POST /api/v1/fleet/parts`<br>`POST /api/v1/fleet/reservations/{id}/cancel`<br>`POST /api/v1/fleet/reservations/{id}/decide`<br>`POST /api/v1/fleet/trips`<br>`POST /api/v1/fleet/trips/{id}/cancel`<br>`POST /api/v1/fleet/trips/{id}/end`<br>`POST /api/v1/fleet/trips/{id}/rate`<br>`POST /api/v1/fleet/vehicles`<br>`POST /api/v1/fleet/vehicles/{id}/deactivate`<br>`POST /api/v1/fleet/vehicles/{id}/documents`<br>`POST /api/v1/fleet/vehicles/{id}/odometer`<br>`PUT /api/v1/fleet/ratings/{vehicle}`<br>`PUT /api/v1/fleet/vehicles/{id}`<br>`PUT /api/v1/old/vehicle-bookings/{id}/decide` |
+| `fleet.monitor` | يشوف السيارات والمشاوير والسجل والتنبيهات (قراءة بس — المراقب) | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/authorized`<br>`GET /api/v1/fleet/incidents`<br>`GET /api/v1/fleet/incidents/{id}/photos/{file}`<br>`GET /api/v1/fleet/logs`<br>`GET /api/v1/fleet/logs/{id}/receipt`<br>`GET /api/v1/fleet/parts`<br>`GET /api/v1/fleet/ratings`<br>`GET /api/v1/fleet/reservations`<br>`GET /api/v1/fleet/trips`<br>`GET /api/v1/fleet/vehicles`<br>`GET /api/v1/old/vehicles/alerts` |
+| `fleet.use` | يبدي مشواره بسيارة الشركة وينهيه، ويسجّل تعبئة الوقود بوصل | بالصلاحية (بلا وحدة) | `GET /api/v1/fleet/available`<br>`GET /api/v1/me/fleet/incidents`<br>`GET /api/v1/me/fleet/incidents/{id}/photos/{file}`<br>`GET /api/v1/me/fleet/reservations`<br>`GET /api/v1/me/fuel/{id}/receipt`<br>`GET /api/v1/me/trips`<br>`GET /api/v1/old/vehicle-bookings`<br>`GET /api/v1/old/vehicle-missions`<br>`GET /api/v1/old/vehicles`<br>`GET /api/v1/old/vehicles/options`<br>`POST /api/v1/me/fleet/incidents`<br>`POST /api/v1/me/fleet/reservations`<br>`POST /api/v1/me/fleet/reservations/{id}/cancel`<br>`POST /api/v1/me/fuel`<br>`POST /api/v1/me/trips`<br>`POST /api/v1/me/trips/{id}/end`<br>`POST /api/v1/old/vehicle-bookings`<br>`POST /api/v1/old/vehicle-missions`<br>`PUT /api/v1/old/vehicle-bookings/{id}/cancel`<br>`PUT /api/v1/old/vehicle-missions/{id}/end` |
+| `fleet.wash` | عامل الغسل: يأشّر «تم الغسل» للسيارة مرة باليوم (والتراجع بنفس اليوم) | بالصلاحية (بلا وحدة) | `DELETE /api/v1/old/car-wash/{vehicle}`<br>`GET /api/v1/fleet/wash`<br>`GET /api/v1/old/car-wash`<br>`POST /api/v1/fleet/wash/{vehicle}`<br>`POST /api/v1/fleet/wash/{vehicle}/undo`<br>`POST /api/v1/old/car-wash/{vehicle}` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -342,18 +396,20 @@
 
 ## gps
 - **المجلد:** `server/internal/apps/gps/` — القواعد بـ`README.md`
-- **الجداول:** `gps_prices` · `gps_sims` · `gps_devices` · `gps_renewals` · `gps_followups` · `gps_maintenance` · `gps_files`
+- **الجداول:** `gps_prices` · `gps_sims` · `gps_devices` · `gps_renewals` · `gps_followups` · `gps_maintenance` · `gps_files` · `gps_installs`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `gps.followup` | متابعة الاشتراكات المنتهية: قائمة المستحق والاتصال بالزبون وتسجيل النتيجة (الجودة) | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/followup`<br>`POST /api/v1/gps/followup/{id}` |
-| `gps.manage` | مسؤول الـGPS: يكمّل الأجهزة (فحص، تفعيل، تسليم)، يوافق التجديد، يدير الشرائح والصيانة | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/devices`<br>`GET /api/v1/gps/devices/{id}`<br>`GET /api/v1/gps/devices/{id}/files/{file}`<br>`GET /api/v1/gps/maintenance`<br>`GET /api/v1/gps/renewals`<br>`GET /api/v1/gps/sims`<br>`POST /api/v1/gps/devices/{id}/advance`<br>`POST /api/v1/gps/devices/{id}/cancel`<br>`POST /api/v1/gps/devices/{id}/files`<br>`POST /api/v1/gps/maintenance/{id}`<br>`POST /api/v1/gps/renewals/{id}/decide`<br>`POST /api/v1/gps/sims`<br>`POST /api/v1/gps/sims/{id}/burn`<br>`POST /api/v1/gps/sims/{id}/release` |
+| `gps.install_costs` | يشوف تقرير تكاليف شد أجهزة الـGPS: شهر × كادر (الحسابات) | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/install-costs` |
+| `gps.manage` | مسؤول الـGPS: يكمّل الأجهزة (فحص، تفعيل، تسليم)، يوافق التجديد، يدير الشرائح والصيانة | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/devices`<br>`GET /api/v1/gps/devices/{id}`<br>`GET /api/v1/gps/devices/{id}/files/{file}`<br>`GET /api/v1/gps/installers`<br>`GET /api/v1/gps/maintenance`<br>`GET /api/v1/gps/renewals`<br>`GET /api/v1/gps/sims`<br>`POST /api/v1/gps/devices/{id}/advance`<br>`POST /api/v1/gps/devices/{id}/cancel`<br>`POST /api/v1/gps/devices/{id}/files`<br>`POST /api/v1/gps/devices/{id}/install`<br>`POST /api/v1/gps/maintenance/{id}`<br>`POST /api/v1/gps/renewals/{id}/decide`<br>`POST /api/v1/gps/sims`<br>`POST /api/v1/gps/sims/{id}/burn`<br>`POST /api/v1/gps/sims/{id}/release` |
 | `gps.prices` | يحدد سعر كل نوع اشتراك بتاريخ سريان | منحة الشركة كلها | `GET /api/v1/gps/prices/all`<br>`POST /api/v1/gps/prices` |
 | `gps.request` | يسجّل بيع جهاز GPS أو تجديد أو صيانة باسمه ويتابع طلباته، ويشوف أسعار الاشتراك | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/prices`<br>`GET /api/v1/gps/requests/lookup`<br>`GET /api/v1/gps/requests/mine`<br>`POST /api/v1/gps/requests/devices`<br>`POST /api/v1/gps/requests/devices/{id}/files`<br>`POST /api/v1/gps/requests/maintenance`<br>`POST /api/v1/gps/requests/renewals` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | طلبات الـGPS مالتي | `/me/gps` | `gps.request` | `web/src/admin/Gps.tsx` |
+| تكاليف الشد | `/admin/gps-install-costs` | `gps.install_costs` | `web/src/admin/GpsInstallCosts.tsx` |
 | الـGPS | `/admin/gps` | `gps.manage` | `web/src/admin/Gps.tsx` |
 | متابعة الـGPS المنتهي | `/admin/gps-followup` | `gps.followup` | `web/src/admin/Gps.tsx` |
 | أسعار اشتراك الـGPS | `/admin/gps-prices` | `gps.prices` | `web/src/admin/Gps.tsx` |
@@ -393,7 +449,7 @@
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `leaves.manage` | يدير الإجازات: الأنواع وقواعدها، ومسار كل نوع، والأرصدة | منحة الشركة كلها | `GET /api/v1/leaves/balances`<br>`GET /api/v1/leaves/types`<br>`GET /api/v1/leaves/types/{id}/rules`<br>`POST /api/v1/leaves/balances`<br>`POST /api/v1/leaves/rules/{id}/stop`<br>`POST /api/v1/leaves/types`<br>`POST /api/v1/leaves/types/{id}/active`<br>`POST /api/v1/leaves/types/{id}/rules`<br>`PUT /api/v1/leaves/types/{id}` |
-| `leaves.my` | يطلب إجازته ويتابعها ويسحبها، ويشوف رصيده | سجلاته هو | `GET /api/v1/me/leaves`<br>`POST /api/v1/me/leaves`<br>`POST /api/v1/me/leaves/{id}/withdraw` |
+| `leaves.my` | يطلب إجازته ويتابعها ويسحبها، ويشوف رصيده | سجلاته هو | `DELETE /api/v1/old/leaves/{id}`<br>`GET /api/v1/me/leaves`<br>`GET /api/v1/old/leaves/mine`<br>`POST /api/v1/me/leaves`<br>`POST /api/v1/me/leaves/{id}/withdraw`<br>`POST /api/v1/old/leaves` |
 | `leaves.request_for` | يقدّم إجازة بالنيابة عن موظف بوحداته (مثلاً تلفونه مطفي) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/leaves/for/types`<br>`POST /api/v1/leaves/for/{account}` |
 | `leaves.view` | يشوف إجازات الموظفين بوحداته (بلا موافقة — الموافقة من المسار) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/leaves` |
 
@@ -446,12 +502,22 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `notifications.my_inbox` | يشوف تبليغاته هو | سجلاته هو | `GET /api/v1/me/notifications` |
-| `notifications.read` | يأشّر تبليغاته كمقروءة | سجلاته هو | `POST /api/v1/me/notifications/read-all`<br>`POST /api/v1/me/notifications/{id}/read` |
+| `notifications.my_inbox` | يشوف تبليغاته هو | سجلاته هو | `GET /api/v1/me/notifications`<br>`GET /api/v1/old/notifications` |
+| `notifications.read` | يأشّر تبليغاته كمقروءة | سجلاته هو | `POST /api/v1/me/notifications/read-all`<br>`POST /api/v1/me/notifications/{id}/read`<br>`POST /api/v1/old/notifications/read-all`<br>`POST /api/v1/old/notifications/{id}/read` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | إشعاراتي | `/me/notifications` | `notifications.my_inbox` | `web/src/pages/Notifications.tsx` |
+
+## oldui
+- **المجلد:** `server/internal/apps/oldui/` — القواعد بـ`README.md`
+- **الجداول:** `oldui_coord_drafts` · `oldui_leader_statements`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `oldui.me` | يشوف حسابه وصلاحياته بشكل الواجهة القديمة (مترجمة من منصبه وصلاحياته اليدوية) | سجلاته هو | `GET /api/v1/old/ai/agent-names`<br>`GET /api/v1/old/ai/my-watch`<br>`GET /api/v1/old/auth/me`<br>`GET /api/v1/old/core/my-grants`<br>`GET /api/v1/old/duties/me`<br>`GET /api/v1/old/files/token`<br>`GET /api/v1/old/justifications/mine`<br>`GET /api/v1/old/matrix-courier/state`<br>`GET /api/v1/old/me/money-target`<br>`GET /api/v1/old/me/profile`<br>`GET /api/v1/old/me/view-permissions`<br>`GET /api/v1/old/org/my-items`<br>`GET /api/v1/old/peer/me`<br>`GET /api/v1/old/permissions/employee/{id}`<br>`GET /api/v1/old/privacy-policy`<br>`GET /api/v1/old/privacy-policy/status`<br>`GET /api/v1/old/system/switches`<br>`GET /api/v1/old/training-center/my-exam` |
+| `oldui.people` | دليل الموظفين بالواجهة القديمة: الاسم والدور واللقب (بيانات مرجعية للقوائم)، والهاتف لأدوار الإدارة بس | أي داخل | `GET /api/v1/old/employees`<br>`GET /api/v1/old/employees/supervisors` |
+| `oldui.relay` | مسار توافق يوزّع على أفعال v2 الأصلية (كل نداء يتفحص بفعله، والما عنده ولا واحد يطلعله 404) | أي داخل | `DELETE /api/v1/old/suppliers/{id}`<br>`DELETE /api/v1/old/tech-suppliers/{id}`<br>`GET /api/v1/old/bookings/{id}/history`<br>`GET /api/v1/old/bookings/{id}/timeline`<br>`GET /api/v1/old/dashboard/finance-summary`<br>`GET /api/v1/old/dashboard/summary`<br>`GET /api/v1/old/dashboard/today-pulse`<br>`GET /api/v1/old/expenses`<br>`GET /api/v1/old/extra-tasks`<br>`GET /api/v1/old/gps/stats`<br>`GET /api/v1/old/leader-invoices`<br>`GET /api/v1/old/procurement`<br>`GET /api/v1/old/procurement-policy`<br>`GET /api/v1/old/procurement-standards`<br>`GET /api/v1/old/procurement/alerts`<br>`GET /api/v1/old/procurement/stats`<br>`GET /api/v1/old/supplier-relations`<br>`GET /api/v1/old/supplier-relations/{kind}/{id}/timeline`<br>`GET /api/v1/old/suppliers`<br>`GET /api/v1/old/suppliers/scores`<br>`GET /api/v1/old/suppliers/specialties`<br>`GET /api/v1/old/tech-suppliers`<br>`GET /api/v1/old/tech-suppliers/can`<br>`GET /api/v1/old/tech-suppliers/mine`<br>`GET /api/v1/old/work-reports`<br>`GET /api/v1/old/work-reports/counts`<br>`POST /api/v1/old/procurement`<br>`POST /api/v1/old/procurement/{id}/remind`<br>`POST /api/v1/old/procurement/{id}/review`<br>`POST /api/v1/old/supplier-relations/{kind}/{id}/contact`<br>`POST /api/v1/old/suppliers`<br>`POST /api/v1/old/suppliers/specialties`<br>`POST /api/v1/old/suppliers/{id}/rate`<br>`POST /api/v1/old/tech-suppliers`<br>`PUT /api/v1/old/expenses/{id}/status`<br>`PUT /api/v1/old/procurement-alerts/{id}`<br>`PUT /api/v1/old/procurement-policy`<br>`PUT /api/v1/old/procurement-policy/ceiling`<br>`PUT /api/v1/old/procurement-standards`<br>`PUT /api/v1/old/procurement/{id}/fulfill`<br>`PUT /api/v1/old/procurement/{id}/status`<br>`PUT /api/v1/old/supplier-relations/policy`<br>`PUT /api/v1/old/suppliers/{id}`<br>`PUT /api/v1/old/tech-suppliers/access/{employee}` |
 
 ## org
 - **المجلد:** `server/internal/apps/org/` — القواعد بـ`README.md`
@@ -462,14 +528,29 @@
 | `org.activate_version` | يفعّل نسخة هيكل جديدة (القديمة تتأرشف والتعيينات تنتقل) | المالك بس | `POST /api/v1/org/versions/{id}/activate` |
 | `org.assign_position` | يعيّن موظف بمنصب أو ينهي تعيينه أو يلغيه (بسبب) — بنطاقه وبرتبة ≤ رتبته | بالصلاحية، بنطاق الوحدة | `POST /api/v1/org/assignments`<br>`POST /api/v1/org/assignments/{id}/cancel`<br>`POST /api/v1/org/assignments/{id}/end` |
 | `org.manage_structure` | يبني الهيكل: نسخ، وحدات، مناصب، أنواع مناصب (ما ينحذف شي) | المالك بس | `POST /api/v1/org/position-kinds`<br>`POST /api/v1/org/positions`<br>`POST /api/v1/org/positions/{id}/active`<br>`POST /api/v1/org/units`<br>`POST /api/v1/org/units/{id}/active`<br>`POST /api/v1/org/versions`<br>`POST /api/v1/org/versions/blueprint`<br>`POST /api/v1/org/versions/{id}/discard`<br>`PUT /api/v1/org/positions/{id}`<br>`PUT /api/v1/org/units/{id}` |
-| `org.my_positions` | يشوف مناصبه هو | سجلاته هو | `GET /api/v1/me/positions` |
-| `org.view` | يشوف الهيكل والوحدات والمناصب ومنو ماسكها اليوم | بالصلاحية (بلا وحدة) | `GET /api/v1/org/position-kinds`<br>`GET /api/v1/org/tree`<br>`GET /api/v1/org/versions` |
+| `org.my_positions` | يشوف مناصبه هو | سجلاته هو | `GET /api/v1/me/positions`<br>`GET /api/v1/old/org/me` |
+| `org.view` | يشوف الهيكل والوحدات والمناصب ومنو ماسكها اليوم | بالصلاحية (بلا وحدة) | `GET /api/v1/old/org/chart`<br>`GET /api/v1/org/position-kinds`<br>`GET /api/v1/org/tree`<br>`GET /api/v1/org/versions` |
 | `org.view_history` | يشوف تاريخ تعيينات منصب (بنطاقه: مناصب وحداته) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/org/positions/{id}/assignments` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | مناصبي | `/me/positions` | `org.my_positions` | `web/src/pages/Me.tsx` |
 | الهيكل والمناصب | `/admin/structure` | `org.view` | `web/src/admin/Structure.tsx` |
+
+## orgdesk
+- **المجلد:** `server/internal/apps/orgdesk/` — القواعد بـ`README.md`
+- **الجداول:** `org_issues` · `org_issue_comments` · `org_authority` · `org_directives` · `org_directive_acks`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `orgdesk.authority` | يعدّل جدول الصلاحيات (DOA) للإدارات: شنو يقرر المدير لحاله وشنو يرفعه وسقفه | منحة الشركة كلها | `PUT /api/v1/orgdesk/units/{id}/authority` |
+| `orgdesk.manage` | مدير الإدارة: يغيّر حالة مشاكل إدارته ويكتب خطة حلها | بالصلاحية، بنطاق الوحدة | `GET /api/v1/orgdesk/directives`<br>`GET /api/v1/orgdesk/units/{id}/outputs`<br>`POST /api/v1/orgdesk/directives`<br>`POST /api/v1/orgdesk/directives/{id}/archive`<br>`POST /api/v1/orgdesk/issues/{id}/status` |
+| `orgdesk.my_directives` | يشوف التوجيهات الموجهة إله (الشركة وإدارته ووحدته) ويقرّ إنه قراها | سجلاته هو | `GET /api/v1/me/directives`<br>`GET /api/v1/old/org/directives/mine`<br>`POST /api/v1/me/directives/{id}/ack`<br>`POST /api/v1/old/org/directives/{id}/ack` |
+| `orgdesk.view` | يفتح مكتب إدارته: المشاكل والخطط والفريق وجدول الصلاحيات، ويبلّغ عن مشكلة ويعلّق | بالصلاحية، بنطاق الوحدة | `GET /api/v1/old/org/desk/{id}`<br>`GET /api/v1/old/org/regulations`<br>`GET /api/v1/orgdesk`<br>`GET /api/v1/orgdesk/units/{id}`<br>`PATCH /api/v1/old/org/issues/{id}`<br>`POST /api/v1/old/org/comments`<br>`POST /api/v1/old/org/issues`<br>`POST /api/v1/orgdesk/issues`<br>`POST /api/v1/orgdesk/issues/{id}/comments`<br>`PUT /api/v1/old/org/authority/{id}`<br>`PUT /api/v1/orgdesk/issues/{id}/solution` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| مكتب الإدارة | `/admin/orgdesk` | `orgdesk.view` | `web/src/admin/OrgDesk.tsx` |
 
 ## payroll
 - **المجلد:** `server/internal/apps/payroll/` — القواعد بـ`README.md`
@@ -508,24 +589,26 @@
 
 ## projects
 - **المجلد:** `server/internal/apps/projects/` — القواعد بـ`README.md`
-- **الجداول:** `projects_config` · `project_counters` · `projects` · `project_viewers` · `project_photos` · `project_reports` · `project_payments` · `project_contract_changes` · `project_events` · `project_visits` · `project_visit_crew` · `project_deadlines` · `project_escalations` · `project_watchers`
+- **الجداول:** `projects_config` · `project_counters` · `projects` · `project_viewers` · `project_photos` · `project_reports` · `project_payments` · `project_contract_changes` · `project_events` · `project_visits` · `project_visit_crew` · `project_deadlines` · `project_escalations` · `project_watchers` · `project_stage_limits` · `project_delay_reasons`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `projects.all` | كل مشاريع الشركة، ويوجّه المشروع لعضو (الرئيس والنائب) | بالصلاحية (بلا وحدة) | `PUT /api/v1/projects/{id}/owner` |
 | `projects.assigned` | يشوف المشاريع الموجّهة إله ويرفع صور وتقارير | سجلاته هو | `GET /api/v1/me/projects`<br>`GET /api/v1/me/projects/{id}`<br>`GET /api/v1/me/projects/{id}/contract`<br>`GET /api/v1/me/projects/{id}/materials`<br>`GET /api/v1/me/projects/{id}/photos/{photo}`<br>`POST /api/v1/me/projects/{id}/photos`<br>`POST /api/v1/me/projects/{id}/reports` |
-| `projects.confirm_payments` | يأكد دفعات المشاريع أو يلغيها بسبب (المحاسب) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/payments`<br>`POST /api/v1/projects/payments/{id}/cancel`<br>`POST /api/v1/projects/payments/{id}/confirm` |
+| `projects.confirm_payments` | يأكد دفعات المشاريع أو يلغيها بسبب (المحاسب) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/money`<br>`GET /api/v1/projects/payments`<br>`POST /api/v1/projects/payments/{id}/cancel`<br>`POST /api/v1/projects/payments/{id}/confirm` |
 | `projects.crew` | يوافق على طلبات كادر المشاريع ويعيّن الفنيين (بفحص التعارض) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/visits`<br>`GET /api/v1/projects/visits/{id}/crew-options`<br>`POST /api/v1/projects/visits/{id}/decide` |
 | `projects.monitor` | يتابع المشاريع: الواكف، المهلة، التصعيد، «المراقب متابع» (بلا نقاط) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/followup`<br>`POST /api/v1/projects/{id}/deadline`<br>`POST /api/v1/projects/{id}/escalate`<br>`POST /api/v1/projects/{id}/watch` |
-| `projects.own` | يسوي مشروع ويدير مشاريعه: المراحل، العرض والعقد، الدفعات، الموجّه إلهم، واستلام الحجوزات | بالصلاحية (بلا وحدة) | `GET /api/v1/projects`<br>`GET /api/v1/projects/customers`<br>`GET /api/v1/projects/inbox`<br>`GET /api/v1/projects/options`<br>`POST /api/v1/projects`<br>`POST /api/v1/projects/inbox/{booking}/receive`<br>`POST /api/v1/projects/visits/{id}/cancel`<br>`POST /api/v1/projects/visits/{id}/done`<br>`POST /api/v1/projects/{id}/advance`<br>`POST /api/v1/projects/{id}/back`<br>`POST /api/v1/projects/{id}/contract`<br>`POST /api/v1/projects/{id}/contract-change`<br>`POST /api/v1/projects/{id}/hold`<br>`POST /api/v1/projects/{id}/media`<br>`POST /api/v1/projects/{id}/payments`<br>`POST /api/v1/projects/{id}/quotation`<br>`POST /api/v1/projects/{id}/reject`<br>`POST /api/v1/projects/{id}/resume`<br>`POST /api/v1/projects/{id}/viewers`<br>`POST /api/v1/projects/{id}/visits` |
-| `projects.settings` | إعدادات المشاريع: حد العرض والعقد وأيام الواكف | منحة الشركة كلها | `GET /api/v1/projects/settings`<br>`PUT /api/v1/projects/settings` |
+| `projects.own` | يسوي مشروع ويدير مشاريعه: المراحل، العرض والعقد، الدفعات، الموجّه إلهم، واستلام الحجوزات | بالصلاحية (بلا وحدة) | `GET /api/v1/projects`<br>`GET /api/v1/projects/customers`<br>`GET /api/v1/projects/inbox`<br>`GET /api/v1/projects/options`<br>`POST /api/v1/projects`<br>`POST /api/v1/projects/inbox/{booking}/receive`<br>`POST /api/v1/projects/visits/{id}/cancel`<br>`POST /api/v1/projects/visits/{id}/done`<br>`POST /api/v1/projects/{id}/advance`<br>`POST /api/v1/projects/{id}/back`<br>`POST /api/v1/projects/{id}/contract`<br>`POST /api/v1/projects/{id}/contract-change`<br>`POST /api/v1/projects/{id}/delay-reason`<br>`POST /api/v1/projects/{id}/hold`<br>`POST /api/v1/projects/{id}/media`<br>`POST /api/v1/projects/{id}/payments`<br>`POST /api/v1/projects/{id}/quotation`<br>`POST /api/v1/projects/{id}/reject`<br>`POST /api/v1/projects/{id}/resume`<br>`POST /api/v1/projects/{id}/viewers`<br>`POST /api/v1/projects/{id}/visits`<br>`POST /api/v1/projects/{id}/work-type` |
+| `projects.settings` | إعدادات المشاريع: حد العرض والعقد وأيام الواكف | منحة الشركة كلها | `GET /api/v1/projects/settings`<br>`GET /api/v1/projects/stage-limits`<br>`PUT /api/v1/projects/settings`<br>`PUT /api/v1/projects/stage-limits` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | مشاريعي | `/me/projects` | `projects.assigned` | `web/src/pages/MyProjects.tsx` |
 | المشاريع | `/admin/projects` | `projects.own` | `web/src/admin/Projects.tsx` |
-| دفعات المشاريع | `/admin/project-payments` | `projects.confirm_payments` | `web/src/admin/ProjectPayments.tsx` |
+| فلوس المشاريع | `/admin/project-payments` | `projects.confirm_payments` | `web/src/admin/ProjectPayments.tsx` |
+| إحصائيات المشاريع | `/admin/project-stats` | `projects.confirm_payments` | `web/src/admin/ProjectStats.tsx` |
 | كادر المشاريع | `/admin/project-visits` | `projects.crew` | `web/src/admin/ProjectVisits.tsx` |
+| إعدادات المشاريع | `/admin/project-settings` | `projects.settings` | `web/src/admin/ProjectSettings.tsx` |
 | متابعة المشاريع | `/admin/project-followup` | `projects.monitor` | `web/src/admin/ProjectFollowup.tsx` |
 
 ## purchasing
@@ -557,11 +640,11 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `quality.handle` | يعالج الشكاوى المكلّف بيها: اتصال، ملاحظة، تمت المعالجة، الإغلاق، ربط الموظف المسبّب | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/staff`<br>`POST /api/v1/complaints/{id}/act`<br>`POST /api/v1/complaints/{id}/booking`<br>`POST /api/v1/complaints/{id}/employee`<br>`POST /api/v1/quality/followups/{id}/act`<br>`POST /api/v1/quality/preventive/{customer}/decide` |
+| `quality.handle` | يعالج الشكاوى المكلّف بيها: اتصال، ملاحظة، تمت المعالجة، الإغلاق، ربط الموظف المسبّب | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/staff`<br>`POST /api/v1/complaints/{id}/act`<br>`POST /api/v1/complaints/{id}/booking`<br>`POST /api/v1/complaints/{id}/employee`<br>`POST /api/v1/quality/followups/{id}/act`<br>`POST /api/v1/quality/preventive/{customer}/decide`<br>`PUT /api/v1/old/complaints/{id}`<br>`PUT /api/v1/old/complaints/{id}/contact`<br>`PUT /api/v1/old/complaints/{id}/no-answer`<br>`PUT /api/v1/old/complaints/{id}/no-answer-close`<br>`PUT /api/v1/old/complaints/{id}/notes`<br>`PUT /api/v1/old/complaints/{id}/resolve` |
 | `quality.manage_settings` | يحدد وحدة الجودة ومهل الشكاوى والمتابعة | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/settings`<br>`GET /api/v1/quality/units`<br>`PUT /api/v1/quality/settings` |
 | `quality.reassign` | يبدّل المكلّف بالشكوى (بسبب) — رئيس الجودة | بالصلاحية (بلا وحدة) | `GET /api/v1/quality/assignees`<br>`POST /api/v1/complaints/{id}/assign`<br>`POST /api/v1/complaints/{id}/objections/{objection}`<br>`POST /api/v1/quality/followups/{id}/assign` |
-| `quality.report` | يسجل شكوى زبون (أي موظف) ويتابع اللي سجّلها | سجلاته هو | `GET /api/v1/me/complaints`<br>`GET /api/v1/me/complaints/customers`<br>`GET /api/v1/me/complaints/on-me`<br>`POST /api/v1/me/complaints`<br>`POST /api/v1/me/complaints/{id}/object` |
-| `quality.view` | يشوف كل الشكاوى وفلاترها والمتأخر | بالصلاحية (بلا وحدة) | `GET /api/v1/complaints`<br>`GET /api/v1/complaints-filters`<br>`GET /api/v1/complaints/{id}`<br>`GET /api/v1/quality/followups`<br>`GET /api/v1/quality/preventive` |
+| `quality.report` | يسجل شكوى زبون (أي موظف) ويتابع اللي سجّلها | سجلاته هو | `GET /api/v1/me/complaints`<br>`GET /api/v1/me/complaints/customers`<br>`GET /api/v1/me/complaints/on-me`<br>`GET /api/v1/old/complaints`<br>`POST /api/v1/me/complaints`<br>`POST /api/v1/me/complaints/{id}/object`<br>`POST /api/v1/old/complaints` |
+| `quality.view` | يشوف كل الشكاوى وفلاترها والمتأخر | بالصلاحية (بلا وحدة) | `GET /api/v1/complaints`<br>`GET /api/v1/complaints-filters`<br>`GET /api/v1/complaints/{id}`<br>`GET /api/v1/old/complaints/{id}/events`<br>`GET /api/v1/quality/followups`<br>`GET /api/v1/quality/preventive` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -571,12 +654,12 @@
 
 ## quotations
 - **المجلد:** `server/internal/apps/quotations/` — القواعد بـ`README.md`
-- **الجداول:** `quotations_config` · `quotation_terms` · `quotation_counters` · `quotations` · `quotation_versions` · `quotation_lines` · `quotation_events`
+- **الجداول:** `quotations_config` · `quotation_terms` · `quotation_counters` · `quotations` · `quotation_versions` · `quotation_lines` · `quotation_events` · `quotation_profiles`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `quotations.all` | كل عروض الشركة (الرئيس والنائب) | بالصلاحية (بلا وحدة) | — |
-| `quotations.create` | يسوي عرض سعر ويشوف اللي سواه بس (أساس كل درجات العروض) | بالصلاحية (بلا وحدة) | `GET /api/v1/quotations`<br>`GET /api/v1/quotations/customers`<br>`GET /api/v1/quotations/terms`<br>`GET /api/v1/quotations/{id}`<br>`GET /api/v1/quotations/{id}/print/{n}`<br>`POST /api/v1/quotations`<br>`POST /api/v1/quotations/{id}/accept`<br>`POST /api/v1/quotations/{id}/booking`<br>`POST /api/v1/quotations/{id}/issue`<br>`POST /api/v1/quotations/{id}/reject`<br>`POST /api/v1/quotations/{id}/revise`<br>`POST /api/v1/quotations/{id}/withdraw`<br>`PUT /api/v1/quotations/{id}/draft` |
+| `quotations.create` | يسوي عرض سعر ويشوف اللي سواه بس (أساس كل درجات العروض) | بالصلاحية (بلا وحدة) | `GET /api/v1/quotations`<br>`GET /api/v1/quotations/customers`<br>`GET /api/v1/quotations/terms`<br>`GET /api/v1/quotations/{id}`<br>`GET /api/v1/quotations/{id}/print/{n}`<br>`POST /api/v1/quotations`<br>`POST /api/v1/quotations/{id}/accept`<br>`POST /api/v1/quotations/{id}/booking`<br>`POST /api/v1/quotations/{id}/issue`<br>`POST /api/v1/quotations/{id}/reject`<br>`POST /api/v1/quotations/{id}/revise`<br>`POST /api/v1/quotations/{id}/withdraw`<br>`PUT /api/v1/quotations/{id}/draft`<br>`PUT /api/v1/quotations/{id}/profile` |
 | `quotations.own` | يدير عروضه: نسخ جديدة، قبول، رفض، سحب، تحويل لحجز | بالصلاحية (بلا وحدة) | — |
 | `quotations.settings` | إعدادات العروض: الصلاحية، حد الخصم، الضريبة، اسم الشركة، قوالب الشروط | بالصلاحية (بلا وحدة) | `GET /api/v1/quotations/settings`<br>`POST /api/v1/quotations/settings/terms`<br>`POST /api/v1/quotations/settings/terms/{id}/stop`<br>`PUT /api/v1/quotations/settings`<br>`PUT /api/v1/quotations/settings/terms/{id}` |
 
@@ -647,7 +730,7 @@
 |---|---|---|---|
 | `services.manage` | يضيف ويعدّل الخدمات وإعداداتها وبنود أسعارها (بلا الأسعار نفسها) | بالصلاحية (بلا وحدة) | `GET /api/v1/services/manage`<br>`POST /api/v1/services`<br>`POST /api/v1/services/items/{id}/active`<br>`POST /api/v1/services/{id}/active`<br>`POST /api/v1/services/{id}/items`<br>`PUT /api/v1/services/items/{id}`<br>`PUT /api/v1/services/{id}` |
 | `services.manage_prices` | يحط أسعار الخدمات (بتاريخ سريان) — رئيس ونائب التقنيين والخدمات | بالصلاحية (بلا وحدة) | `GET /api/v1/services/items/{id}/prices`<br>`POST /api/v1/services/items/{id}/prices` |
-| `services.view` | يشوف الخدمات وأسعارها الحالية (بيانات مرجعية) | أي داخل | `GET /api/v1/services`<br>`POST /api/v1/services/quote` |
+| `services.view` | يشوف الخدمات وأسعارها الحالية (بيانات مرجعية) | أي داخل | `GET /api/v1/old/free-work-reasons`<br>`GET /api/v1/old/services`<br>`GET /api/v1/old/system-price-catalog`<br>`GET /api/v1/services`<br>`POST /api/v1/old/leader-invoices/estimate`<br>`POST /api/v1/services/quote` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -720,9 +803,9 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `tools.kits` | يدير الأدوات والعدة القياسية لكل نوع منصب، ويتابع الجرد والنواقص | بالصلاحية (بلا وحدة) | `GET /api/v1/tools/kits`<br>`GET /api/v1/tools/shortages`<br>`POST /api/v1/tools/items`<br>`POST /api/v1/tools/items/{id}/active`<br>`POST /api/v1/tools/shortages/{id}`<br>`PUT /api/v1/tools/kits/{kind}` |
-| `tools.my` | عدته وجرده اليومي، طلب أداة، وعهدة أداة من المخزن (لنفسه) | سجلاته هو | `GET /api/v1/me/tools`<br>`GET /api/v1/me/tools/custody/{id}/photo`<br>`POST /api/v1/me/tools/check`<br>`POST /api/v1/me/tools/custody`<br>`POST /api/v1/me/tools/custody/{id}/return`<br>`POST /api/v1/me/tools/requests`<br>`PUT /api/v1/me/tools/personal` |
-| `tools.store` | مخزن الأدوات: الاستلام والتسوية، صرف الطلبات الموافَق عليها، وتدقيق إرجاع العهدة | بالصلاحية (بلا وحدة) | `GET /api/v1/tools/custody/{id}/photo`<br>`GET /api/v1/tools/store`<br>`POST /api/v1/tools/custody/{id}/verify`<br>`POST /api/v1/tools/requests/{id}/dispense`<br>`POST /api/v1/tools/store/{tool}/receive` |
+| `tools.kits` | يدير الأدوات والعدة القياسية لكل نوع منصب، ويتابع الجرد والنواقص | بالصلاحية (بلا وحدة) | `GET /api/v1/tools/kits`<br>`GET /api/v1/tools/overview`<br>`GET /api/v1/tools/shortages`<br>`POST /api/v1/tools/items`<br>`POST /api/v1/tools/items/{id}/active`<br>`POST /api/v1/tools/shortages/{id}`<br>`PUT /api/v1/tools/kits/{kind}` |
+| `tools.my` | عدته وجرده اليومي، طلب أداة، وعهدة أداة من المخزن (لنفسه) | سجلاته هو | `GET /api/v1/me/tools`<br>`GET /api/v1/me/tools/custody/{id}/photo`<br>`GET /api/v1/old/inventory/checks/mine`<br>`GET /api/v1/old/inventory/ondemand`<br>`GET /api/v1/old/inventory/personal`<br>`GET /api/v1/old/inventory/requests`<br>`GET /api/v1/old/inventory/vehicle`<br>`GET /api/v1/old/tool-custody`<br>`POST /api/v1/me/tools/check`<br>`POST /api/v1/me/tools/custody`<br>`POST /api/v1/me/tools/custody/{id}/return`<br>`POST /api/v1/me/tools/requests`<br>`POST /api/v1/old/inventory/checks`<br>`POST /api/v1/old/inventory/requests`<br>`POST /api/v1/old/tool-custody/take`<br>`POST /api/v1/old/tool-custody/{id}/return`<br>`PUT /api/v1/me/tools/personal` |
+| `tools.store` | مخزن الأدوات: الاستلام والتسوية، صرف الطلبات الموافَق عليها، وتدقيق إرجاع العهدة | بالصلاحية (بلا وحدة) | `GET /api/v1/tools/custody/{id}/photo`<br>`GET /api/v1/tools/store`<br>`POST /api/v1/old/tool-custody/{id}/verify`<br>`POST /api/v1/tools/custody/{id}/verify`<br>`POST /api/v1/tools/requests/{id}/dispense`<br>`POST /api/v1/tools/store/{tool}/receive` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -744,13 +827,26 @@
 | تدريبي | `/me/training` | `training.mine` | `web/src/admin/Training.tsx` |
 | الماتشينغ (التدريب) | `/admin/training` | `training.manage` | `web/src/admin/Training.tsx` |
 
+## whatsapp
+- **المجلد:** `server/internal/apps/whatsapp/` — القواعد بـ`README.md`
+- **الجداول:** `wa_conversations` · `wa_messages`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `whatsapp.chats` | يشوف محادثات واتساب الشركة ويستلمها ويرد على الزبون ويسكّرها | بالصلاحية (بلا وحدة) | `GET /api/v1/whatsapp/conversations`<br>`GET /api/v1/whatsapp/conversations/{id}`<br>`POST /api/v1/whatsapp/conversations/{id}/close`<br>`POST /api/v1/whatsapp/conversations/{id}/release`<br>`POST /api/v1/whatsapp/conversations/{id}/send`<br>`POST /api/v1/whatsapp/conversations/{id}/takeover` |
+| `whatsapp.webhook` | استلام رسائل الواتساب من Meta (عام: Meta تنادي بلا دخول — التوقيع X-Hub-Signature-256 يتفحص بالمعالج، وبلا سر = مرفوض) | عام (بلا دخول) | `GET /api/v1/whatsapp/webhook`<br>`POST /api/v1/whatsapp/webhook` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| محادثات الواتساب | `/admin/whatsapp` | `whatsapp.chats` | `web/src/admin/WhatsApp.tsx` |
+
 ## workflow
 - **المجلد:** `server/internal/apps/workflow/` — القواعد بـ`README.md`
 - **الجداول:** `workflow_requests` · `workflow_steps` · `workflow_limits` · `workflow_definitions`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `workflow.decide` | يقرر على الطلبات اللي بانتظار كرسيه: يوافق، يرفض، أو يرفع للأعلى | سجلاته هو | `GET /api/v1/me/approvals/tasks`<br>`POST /api/v1/me/approvals/tasks/{id}/decide` |
+| `workflow.decide` | يقرر على الطلبات اللي بانتظار كرسيه: يوافق، يرفض، أو يرفع للأعلى | سجلاته هو | `GET /api/v1/me/approvals/tasks`<br>`GET /api/v1/old/leaves/inbox`<br>`GET /api/v1/old/leaves/pending-count`<br>`POST /api/v1/me/approvals/tasks/{id}/decide`<br>`PUT /api/v1/old/leaves/{id}/decide` |
 | `workflow.manage_limits` | يدير حدود القرار (DOA): منو يقرر لحد شكد بكل مسار | منحة الشركة كلها | `GET /api/v1/workflow/flows`<br>`GET /api/v1/workflow/limits`<br>`POST /api/v1/workflow/limits`<br>`POST /api/v1/workflow/limits/{id}/stop` |
 | `workflow.manage_paths` | يرسم مسارات الموافقة: خطوات بكراسي، مسودة ← منشور | منحة الشركة كلها | `GET /api/v1/workflow/paths`<br>`GET /api/v1/workflow/paths/options`<br>`POST /api/v1/workflow/paths`<br>`POST /api/v1/workflow/paths/{id}/discard`<br>`POST /api/v1/workflow/paths/{id}/publish`<br>`PUT /api/v1/workflow/paths/{id}` |
 | `workflow.monitor` | يتابع طلبات الموافقة بوحداته (قراءة بس) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/workflow/requests` |

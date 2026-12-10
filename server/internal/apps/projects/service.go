@@ -273,7 +273,8 @@ type CreateIn struct {
 	NameAr     string `json:"nameAr"`
 	CustomerID string `json:"customerId"`
 	Notes      string `json:"notes"`
-	OwnerID    string `json:"ownerId"` // للكل بس — فاضي = اللي سواه
+	OwnerID    string `json:"ownerId"`    // للكل بس — فاضي = اللي سواه
+	WorkTypeID string `json:"workTypeId"` // نوع العمل (اختياري، من القائمة)
 }
 
 func nextCode(ctx context.Context, tx *sql.Tx, day time.Time) (string, error) {
@@ -308,13 +309,16 @@ func (s *Service) create(ctx context.Context, tx *sql.Tx, by core.Actor, in Crea
 	if err := customers.Check(ctx, tx, in.CustomerID); err != nil {
 		return "", "", err
 	}
+	if err := checkWorkType(ctx, tx, in.WorkTypeID); err != nil {
+		return "", "", err
+	}
 	code, err := nextCode(ctx, tx, s.today())
 	if err != nil {
 		return "", "", err
 	}
 	var id string
-	if err := tx.QueryRowContext(ctx, `INSERT INTO projects (code, name_ar, customer_id, booking_id, owner_id, notes, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-		code, in.NameAr, in.CustomerID, nz(booking), owner, nz(in.Notes), by.ID).Scan(&id); err != nil {
+	if err := tx.QueryRowContext(ctx, `INSERT INTO projects (code, name_ar, customer_id, booking_id, owner_id, notes, created_by, work_type_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+		code, in.NameAr, in.CustomerID, nz(booking), owner, nz(in.Notes), by.ID, nz(strings.TrimSpace(in.WorkTypeID))).Scan(&id); err != nil {
 		return "", "", err
 	}
 	if err := event(ctx, tx, id, "stage", "", "1", in.Notes, by.ID); err != nil {

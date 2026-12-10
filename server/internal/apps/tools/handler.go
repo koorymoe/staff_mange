@@ -121,6 +121,10 @@ func Mount(rt *core.Router, s *Service) {
 			reply(w, s.SetKit(r.Context(), actor(r), r.PathValue("kind"), in.Lines), 200, ok)
 		}
 	})
+	rt.Handle("GET /api/v1/tools/overview", ActKits, func(w http.ResponseWriter, r *http.Request) {
+		o, err := s.Overview(r.Context())
+		reply(w, err, 200, o)
+	})
 	rt.Handle("GET /api/v1/tools/shortages", ActKits, func(w http.ResponseWriter, r *http.Request) {
 		list, err := s.Shortages(r.Context(), r.URL.Query().Get("status"))
 		reply(w, err, 200, list)
