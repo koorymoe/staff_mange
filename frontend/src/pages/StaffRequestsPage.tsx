@@ -223,10 +223,10 @@ export default function StaffRequestsPage({ embedded }: { embedded?: boolean } =
       {!loading && shown.length === 0 && (
         <div className="rounded-2xl border" style={{ backgroundColor: 'var(--sf-card)', borderColor: 'var(--bd-line)' }}>
           <EmptyState
-            title={requests.length === 0 ? 'لا توجد طلبات كادر بعد' : 'ماكو طلب يطابق البحث أو التصفية'}
+            title={requests.length === 0 ? 'لا توجد طلبات كادر بعد' : 'لا يوجد طلب يطابق البحث أو التصفية'}
             reason={requests.length === 0
               ? 'الطلبات تجي من إدارة المشاريع لمن تحتاج فنيين لموقع.'
-              : `اكو ${requests.length} طلب بالمجموع — امسح البحث أو التصفية حتى تشوفهن.`}
+              : `يوجد ${requests.length} طلب في المجموع — امسح البحث أو التصفية لتراها.`}
           />
         </div>
       )}

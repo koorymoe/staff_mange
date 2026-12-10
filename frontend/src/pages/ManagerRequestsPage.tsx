@@ -56,11 +56,11 @@ export default function ManagerRequestsPage() {
     <div dir="rtl" className="space-y-4">
       <div>
         <h2 className="text-2xl font-bold text-brand-900">📨 طلبات للمدير</h2>
-        <p className="text-sm text-slate-500">طلبات رفعها الموظفين (من الشاشة أو عن طريق ماتركس) ويا أرقامها. {rows && `مفتوح: ${open}`}</p>
+        <p className="text-sm text-slate-500">طلبات رفعها الموظفون (من الشاشة أو عن طريق ماتركس) مع أرقامها. {rows && `مفتوح: ${open}`}</p>
       </div>
       {err && <p className="text-sm text-red-600">{err}</p>}
       {rows === null && !err && <p className="text-slate-400">جاري التحميل…</p>}
-      {rows && rows.length === 0 && <p className="rounded-xl bg-white p-8 text-center text-slate-400">ماكو طلبات.</p>}
+      {rows && rows.length === 0 && <p className="rounded-xl bg-white p-8 text-center text-slate-400">لا توجد طلبات.</p>}
       {rows?.map((m) => <Row key={m.id} m={m} onDone={() => setReload((n) => n + 1)} />)}
     </div>
   )

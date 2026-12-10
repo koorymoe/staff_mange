@@ -93,7 +93,7 @@ export default function StaffManagementDeskPage() {
 
       {shown.length === 0 && (
         <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-400">
-          ماكو شاشة بهذي الوحدة تناسب صلاحياتك الحالية.
+          لا توجد شاشة في هذه الوحدة تناسب صلاحياتك الحالية.
         </p>
       )}
 

@@ -80,7 +80,7 @@ export default function CreditsPage() {
           </thead>
           <tbody>
             {rows === null && <tr><td colSpan={10} className="p-6 text-center text-slate-400">جاري التحميل…</td></tr>}
-            {rows?.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-slate-400">ماكو آجل {status === 'open' ? 'مفتوح' : ''} — الحجز يدخل هنا من «التدقيق اليومي» بزر «⏳ الآجل».</td></tr>}
+            {rows?.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-slate-400">لا يوجد آجل {status === 'open' ? 'مفتوح' : ''} — يدخل الحجز هنا من «التدقيق اليومي» بزر «⏳ الآجل».</td></tr>}
             {rows?.map((r) => {
               const left = r.amount - r.paid
               const pct = Math.min(100, Math.round((r.paid / r.amount) * 100))
@@ -168,7 +168,7 @@ function AddModal({ onClose, onDone }: { onClose: () => void; onDone: () => void
   }
   return (
     <Modal title="+ آجل جديد" onClose={onClose} size="md" busy={busy} bodyClassName="space-y-3 p-5">
-        <p className="text-xs text-slate-500">للمشروع اكتب كوده (PRJ-…). الحجز الأفضل يدخل من «التدقيق اليومي»، بس تكدر تضيفه هنا بكوده.</p>
+        <p className="text-xs text-slate-500">للمشروع اكتب رمزه (PRJ-…). والأفضل أن يدخل الحجز من «التدقيق اليومي»، لكن يمكنك إضافته هنا برمزه.</p>
         <div className="grid grid-cols-2 gap-2">
           <input dir="ltr" placeholder="كود المشروع PRJ-0042" value={f.projectCode} onChange={set('projectCode')} className={inp} />
           <input dir="ltr" placeholder="أو كود الحجز B823" value={f.bookingCode} onChange={set('bookingCode')} className={inp} />

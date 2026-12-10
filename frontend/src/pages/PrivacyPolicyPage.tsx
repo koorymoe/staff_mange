@@ -67,7 +67,7 @@ export default function PrivacyPolicyPage() {
   }
 
   const removePoint = async (p: PrivacyPolicyPoint) => {
-    if (!(await askConfirm('حذف هذي النقطة نهائياً؟'))) return
+    if (!(await askConfirm('حذف هذه النقطة نهائياً؟'))) return
     try {
       await api.deletePrivacyPolicyPoint(p.id)
       load()
@@ -113,7 +113,7 @@ export default function PrivacyPolicyPage() {
         <p className="mt-6 text-slate-400">جاري التحميل…</p>
       ) : points.length === 0 ? (
         <div className="mt-6 rounded-xl bg-white p-10 text-center shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
-          <p className="text-slate-400">ما اكو نقاط مضافة لسياسة الخصوصية بعد</p>
+          <p className="text-slate-400">لا توجد نقاط مضافة إلى سياسة الخصوصية بعد</p>
         </div>
       ) : (
         <ol className="mt-6 space-y-3">

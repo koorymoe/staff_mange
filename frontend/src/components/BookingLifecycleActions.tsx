@@ -147,7 +147,7 @@ export default function BookingLifecycleActions({
 
           {noDate ? (
             <p className="rounded-lg bg-white px-3 py-2 text-xs text-slate-600">
-              الحجز راح ينزاح من جدول اليوم ويروح لقائمة «الحجوزات المؤجلة» حتى تحدد له موعد بعدين.
+              سيُزاح الحجز من جدول اليوم وينتقل إلى قائمة «الحجوزات المؤجلة» حتى تحدد له موعداً لاحقاً.
             </p>
           ) : (
             <>
@@ -206,8 +206,8 @@ export default function BookingLifecycleActions({
         <div className="mt-2 rounded-xl border border-red-200 bg-red-50/60 p-3">
           <h4 className="mb-1 text-sm font-bold text-red-800">🗑️ حذف الحجز</h4>
           <p className="mb-2 text-xs text-slate-600">
-            الحجز راح يختفي من الحجوزات ومن تنسيق الحجوزات، بس <b>ما ينمحي</b> — يضل
-            بالأرشيف بكل تفاصيله وتكدر ترجّعه.
+            سيختفي الحجز من الحجوزات ومن تنسيق الحجوزات، لكنه <b>لا يُمحى</b> — يبقى
+            في الأرشيف بكل تفاصيله ويمكنك إرجاعه.
           </p>
           <input
             value={reason}

@@ -45,11 +45,11 @@ export default function AnnexTemplatesManager({ templates, onClose, onSaved }: {
               className={`rounded-lg px-3 py-1 text-sm ${draft?.id === t.id ? 'bg-slate-800 text-white' : 'bg-slate-100'}`}>{t.name}</button>
           ))}
           {draft && (
-            <button type="button" disabled={busy} onClick={() => { setDraft({ id: '', name: `${draft.name} (نسخة)`, parts: clone(draft.parts) }); setMsg({ t: 'هاي نسخة جديدة — غيّر اسمها واحفظ', ok: true }) }}
+            <button type="button" disabled={busy} onClick={() => { setDraft({ id: '', name: `${draft.name} (نسخة)`, parts: clone(draft.parts) }); setMsg({ t: 'هذه نسخة جديدة — غيّر اسمها واحفظ', ok: true }) }}
               className="rounded-lg bg-amber-50 px-3 py-1 text-sm text-amber-800 disabled:opacity-50">📄 نسخ كقالب جديد</button>
           )}
         </div>
-        {!draft ? <p className="text-sm text-slate-500">ماكو قوالب.</p> : (
+        {!draft ? <p className="text-sm text-slate-500">لا توجد قوالب.</p> : (
           <>
             <label className="block text-sm">اسم القالب
               <input className={input} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />

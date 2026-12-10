@@ -40,7 +40,7 @@ export default function MyExamPage() {
   }, [started, d])
 
   if (!d) return <p className="p-8 text-center text-slate-400">جاري التحميل…</p>
-  if (!d.exam) return <p className="m-6 rounded-2xl bg-white p-8 text-center text-slate-500 shadow-sm">ماكو اختبار شهري لدورك هالشهر ✅</p>
+  if (!d.exam) return <p className="m-6 rounded-2xl bg-white p-8 text-center text-slate-500 shadow-sm">لا يوجد اختبار شهري لدورك هذا الشهر ✅</p>
   const fin = result ?? (d.attempt?.finishedAt ? { score: d.attempt.score ?? 0, total: d.attempt.total ?? 0 } : null)
   return (
     <div dir="rtl" className="mx-auto max-w-3xl space-y-4">
@@ -58,7 +58,7 @@ export default function MyExamPage() {
         </div>
       ) : !started ? (
         <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
-          <p className="text-slate-600">أول ما تبدي يمشي الوكت ({d.exam.minutes} دقيقة). جاوب بنفسك — هذا حتى نعرف شنو تحتاج تدريب.</p>
+          <p className="text-slate-600">يبدأ الوقت بمجرد أن تبدأ ({d.exam.minutes} دقيقة). أجب بنفسك — فهذا لنعرف ما الذي تحتاج إلى التدريب عليه.</p>
           <button onClick={() => api.tcStartExam().then(setD).catch(swallow)} className="mt-4 rounded-xl bg-[#0f2040] px-8 py-3 font-bold text-white">ابدي الاختبار</button>
         </div>
       ) : (

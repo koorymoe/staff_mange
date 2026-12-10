@@ -31,7 +31,7 @@ export default function DecorRatesPage() {
     <div className="space-y-4" dir="rtl">
       <div className="rounded-2xl bg-gradient-to-l from-orange-600 to-amber-500 p-5 text-white shadow">
         <h1 className="text-2xl font-black">🪚 جدول أسعار الديكور</h1>
-        <p className="mt-1 text-sm text-orange-50">لكل مهنة بنودها بسعرها. فاتورة الديكور تنحسب من هذا الجدول × القياسات الي يكتبها الليدر.</p>
+        <p className="mt-1 text-sm text-orange-50">لكل مهنة بنودها بأسعارها. تُحسب فاتورة الديكور من هذا الجدول × القياسات التي يكتبها الليدر.</p>
       </div>
       <div className="grid gap-2 rounded-2xl bg-white p-4 ring-1 ring-slate-200 sm:grid-cols-[1fr_1fr_8rem_8rem_auto]">
         <select value={f.serviceId} onChange={(e) => setF({ ...f, serviceId: e.target.value })} className="rounded-lg border border-slate-300 px-2 py-2 text-sm">
@@ -47,7 +47,7 @@ export default function DecorRatesPage() {
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-2 text-right">المهنة</th><th className="p-2 text-right">البند</th><th className="p-2">الوحدة</th><th className="p-2">السعر</th><th className="p-2">الحالة</th><th className="p-2" /></tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-400">ماكو بنود بعد — ضيف أول بند فوك.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-400">لا توجد بنود بعد — أضف أول بند في الأعلى.</td></tr>}
             {rows.map((r) => (
               <tr key={r.id} className={`border-t border-slate-100 ${r.active ? '' : 'opacity-50'}`}>
                 <td className="p-2">{r.serviceName}</td><td className="p-2 font-bold">{r.name}</td><td className="p-2 text-center">{r.unit}</td>

@@ -48,7 +48,7 @@ export default function TechContactReportsPage() {
       </div>
       {error && <p className="text-sm text-red-600">{error}</p>}
       {!rows && !error && <p className="tr-sub">جاري التحميل…</p>}
-      {rows && list.length === 0 && <p className="tr-wrap tr-sub p-4">ماكو شي هنا.</p>}
+      {rows && list.length === 0 && <p className="tr-wrap tr-sub p-4">لا شيء هنا.</p>}
       {list.length > 0 && (
         <div className="tr-wrap overflow-x-auto">
           <table className="w-full min-w-[900px] text-sm">

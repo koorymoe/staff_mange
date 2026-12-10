@@ -25,7 +25,7 @@ export default function ServiceRulesEditor({ services }: { services: Service[] }
     <section className="rounded-2xl bg-white p-4 shadow-sm" aria-label="الالتزام والصور">
       <h3 className="mb-1 text-[14px] font-bold text-brand-900">⏱ وقت الالتزام و📷 الصور قبل «تم»</h3>
       <p className="mb-2 text-[12px] text-slate-600">
-        وقت الالتزام: كم ساعة من تسجيل الحجز لازم يخلص (يبين للمنسّق، وينبّه قبل ٦ ساعات، ويصعد للمدير إذا فات).
+        وقت الالتزام: خلال كم ساعة من تسجيل الحجز يجب أن ينتهي (يظهر للمنسّق، وينبّه قبل ٦ ساعات، ويُصعَّد إلى المدير إذا تجاوزه).
         الصور: أقل عدد صور «بعد الشغل» قبل ما الفني يگدر يسوي «تم» — صفر يعني بلا شرط.
       </p>
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 دوّر على الخدمة" className="mb-2 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px]" />

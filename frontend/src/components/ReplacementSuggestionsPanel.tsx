@@ -42,7 +42,7 @@ export default function ReplacementSuggestionsPanel({ part, compact = false }: {
 
   return (
     <div className="space-y-2">
-      {empty && <p className="text-sm text-slate-500">ماكو شي يحتاج استبدال حسب القواعد ✅</p>}
+      {empty && <p className="text-sm text-slate-500">لا شيء يحتاج إلى استبدال وفق القواعد ✅</p>}
       {showIt && data.it.length > 0 && (
         <ul className="space-y-1.5">
           {data.it.slice(0, compact ? 4 : 50).map((a) => (

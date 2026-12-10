@@ -91,7 +91,7 @@ export default function LiveAlerts() {
     <button
       onClick={() => Notification.requestPermission().then(setPermission)}
       className="rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-700 hover:bg-brand-100"
-      title="خلي إشعارات النظام توصلك على الجهاز حتى لو النظام مو مفتوح قدّامك"
+      title="اجعل إشعارات النظام تصلك على الجهاز حتى لو لم يكن النظام مفتوحاً أمامك"
     >
       🔔 فعّل الإشعارات
     </button>

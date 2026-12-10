@@ -35,7 +35,7 @@ export default function DesignFormSubmissionsPage() {
       {loading && <p className="mt-6 text-slate-400">جاري التحميل…</p>}
       {!loading && submissions.length === 0 && (
         <div className="mt-6 rounded-xl border border-white bg-white p-8 text-center shadow-sm">
-          <p className="text-slate-400">ما وصل أي جواب على هذي الفورمة لحد الآن.</p>
+          <p className="text-slate-400">لم يصل أي جواب على هذه الاستمارة حتى الآن.</p>
         </div>
       )}
 

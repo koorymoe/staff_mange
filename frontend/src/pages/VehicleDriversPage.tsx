@@ -125,7 +125,7 @@ function Cards() {
         <input value={f.number} onChange={(e) => setF({ ...f, number: e.target.value })} placeholder="رقم البطاقة" className="rounded-lg border border-slate-300 px-2 py-1.5" />
         <input value={f.provider} onChange={(e) => setF({ ...f, provider: e.target.value })} placeholder="الجهة (المحطة/الشركة)" className="rounded-lg border border-slate-300 px-2 py-1.5" />
         <select value={f.vehicleId} onChange={(e) => setF({ ...f, vehicleId: e.target.value })} className="rounded-lg border border-slate-300 px-2 py-1.5"><option value="">السيارة…</option>{vehicles.map((v) => <option key={v.id} value={v.id}>{v.name} {v.plateNumber}</option>)}</select>
-        <select value={f.holderEmployeeId} onChange={(e) => setF({ ...f, holderEmployeeId: e.target.value })} className="rounded-lg border border-slate-300 px-2 py-1.5"><option value="">بيد منو…</option>{emps.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+        <select value={f.holderEmployeeId} onChange={(e) => setF({ ...f, holderEmployeeId: e.target.value })} className="rounded-lg border border-slate-300 px-2 py-1.5"><option value="">بيد من…</option>{emps.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
         <input type="number" min={0} value={f.monthlyLimit} onChange={(e) => setF({ ...f, monthlyLimit: e.target.value })} placeholder="الحد الشهري د.ع" className="rounded-lg border border-slate-300 px-2 py-1.5" />
         <button type="button" disabled={busy} onClick={() => save(f)} className="disabled:opacity-50 rounded-lg bg-emerald-600 px-3 py-1.5 font-bold text-white">{f.id ? 'حفظ' : '＋ أضف بطاقة'}</button>
       </div>
@@ -133,7 +133,7 @@ function Cards() {
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-2 text-right">البطاقة</th><th className="p-2">الجهة</th><th className="p-2">السيارة</th><th className="p-2">بيد</th><th className="p-2">الحد الشهري</th><th className="p-2">الحالة</th><th className="p-2" /></tr></thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-slate-400">ماكو بطاقات مسجّلة.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-slate-400">لا توجد بطاقات مسجّلة.</td></tr>}
             {rows.map((c) => (
               <tr key={c.id} className={`border-t border-slate-100 ${c.active ? '' : 'opacity-50'}`}>
                 <td className="p-2 font-bold" dir="ltr">{c.number}</td><td className="p-2 text-center">{c.provider || '—'}</td>

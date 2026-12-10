@@ -60,7 +60,7 @@ export default function AnnouncementsPage() {
       <div className="rounded-2xl p-6 shadow-sm bg-[#1a3a5c]">
         <h1 className="text-2xl font-bold text-white">📢 لوحة الإعلانات</h1>
         <p className="mt-1 text-sm text-blue-200">
-          الإعلان الشغّال يمر بشريط متحرك كدام كل الموظفين — وماكو زر إخفاء
+          يمرّ الإعلان النشط في شريط متحرك أمام كل الموظفين — ولا يوجد زر إخفاء
           عند الموظف، فما يوقف إلا بيدك.
         </p>
       </div>
@@ -117,7 +117,7 @@ export default function AnnouncementsPage() {
           </div>
         ))}
         {!loading && items.length === 0 && (
-          <p className="rounded-2xl bg-white p-8 text-center text-slate-400 shadow-sm">ماكو إعلانات بعد</p>
+          <p className="rounded-2xl bg-white p-8 text-center text-slate-400 shadow-sm">لا توجد إعلانات بعد</p>
         )}
       </div>
     </div>

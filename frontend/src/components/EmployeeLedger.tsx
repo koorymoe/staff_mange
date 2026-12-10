@@ -23,7 +23,7 @@ export default function EmployeeLedger({ employeeId, day }: { employeeId: string
   return (
     <section className="rounded-2xl border-2 border-violet-200 bg-white p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-extrabold text-[#0f2040]">📒 الحصيلة — شنو سوّى {period === 'day' ? 'بهاليوم' : 'بهذا الشهر'}{d ? ` (${d.total})` : ''}</h3>
+        <h3 className="text-lg font-extrabold text-[#0f2040]">📒 الحصيلة — ماذا أنجز {period === 'day' ? 'في هذا اليوم' : 'في هذا الشهر'}{d ? ` (${d.total})` : ''}</h3>
         <div className="flex gap-1">
           {(['day', 'month'] as const).map((p) => (
             <button key={p} type="button" onClick={() => setPeriod(p)}
@@ -35,7 +35,7 @@ export default function EmployeeLedger({ employeeId, day }: { employeeId: string
       </div>
       {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
       {!d && !err && <p className="mt-2 text-sm text-slate-400">جاري الحساب…</p>}
-      {d && d.sections.length === 0 && <p className="mt-3 text-sm text-slate-500">ماكو أي شغل مسجّل إله {period === 'day' ? 'بهاليوم' : 'بهذا الشهر'}.</p>}
+      {d && d.sections.length === 0 && <p className="mt-3 text-sm text-slate-500">لا يوجد أي عمل مسجّل له {period === 'day' ? 'في هذا اليوم' : 'في هذا الشهر'}.</p>}
       {d && d.sections.length > 0 && (
         <>
           <div className="mt-3 flex flex-wrap gap-2">

@@ -77,7 +77,7 @@ export default function OwnerBackups() {
           🔐 النسخ الاحتياطية
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          هذي الشاشة تخصك وحدك — ما يشوفها أي حساب ثاني بالنظام، ولا حتى مدير النظام.
+          هذه الشاشة تخصك وحدك — لا يراها أي حساب آخر في النظام، ولا حتى مدير النظام.
         </p>
         {/* (ل) 12-03 قواعد الخدمات ٣.٣: الأسعار تنطلع لمراجعة دازاي قبل ما تندخل بـv2 */}
         <button type="button" className="mt-3 rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold text-[#0f2040] hover:bg-slate-50"
@@ -126,7 +126,7 @@ export default function OwnerBackups() {
         </div>
         {data.runs.length === 0 ? (
           <p className="p-6 text-center text-sm text-slate-500">
-            ماكو تشغيلات مسجّلة. شغّل <code className="rounded bg-slate-100 px-1">./setup-backups.sh</code> على السيرفر.
+            لا توجد تشغيلات مسجّلة. شغّل <code className="rounded bg-slate-100 px-1">./setup-backups.sh</code> على الخادم.
           </p>
         ) : (
           <div className="overflow-x-auto">

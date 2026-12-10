@@ -56,7 +56,7 @@ export default function MoneyNoInvoice({
         // «—» مو رقم غلط: ماكو رقم مسجَّل فعلاً، والمحاسب لازم يعرف
         // إنه ماكو بدل ما ينسب المسؤولية لواحد غلط.
         <p className="mt-1 font-bold text-amber-800">
-          ☎ — ماكو رقم مسجَّل{leaderName ? ` لليدر ${leaderName}` : ' وماكو ليدر مسجَّل على الحجز'}
+          ☎ — لا يوجد رقم مسجَّل{leaderName ? ` لليدر ${leaderName}` : ' ولا يوجد ليدر مسجَّل على الحجز'}
         </p>
       )}
     </div>

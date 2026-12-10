@@ -32,7 +32,7 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <div dir="rtl" className="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
           <span className="text-4xl">⚠️</span>
-          <h2 className="text-lg font-extrabold text-red-800">صار خطأ بهاي الشاشة</h2>
+          <h2 className="text-lg font-extrabold text-red-800">حدث خطأ في هذه الشاشة</h2>
           <p className="text-sm text-red-700">
             بقية النظام شغّال — تكدر تروح لأي شاشة ثانية من القائمة. وإذا تكرر، دز صورة لإدارة النظام.
           </p>
@@ -53,7 +53,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           </div>
           <h1 className="text-lg font-extrabold text-slate-800">صار خطأ غير متوقع</h1>
           <p className="max-w-sm text-sm text-slate-500">
-            حدث خطأ بهذي الصفحة. جرب تحديث الصفحة، وإذا تكررت المشكلة راجع إدارة النظام.
+            حدث خطأ في هذه الصفحة. جرّب تحديث الصفحة، وإذا تكررت المشكلة فراجع إدارة النظام.
           </p>
           <button
             onClick={() => window.location.reload()}

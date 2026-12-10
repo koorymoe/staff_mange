@@ -113,11 +113,11 @@ export default function AgentActionNotice({
             <p className="text-sm text-slate-500">{selected.summary}</p>
             {selected.kind === 'CREATE_BOOKING' && (
               <p className="mt-3 text-sm text-amber-700">
-                الإلغاء يرفع طلب حذف عادي للحجز، مو حذف مباشر.
+                الإلغاء يرفع طلب حذف عادياً للحجز، لا حذفاً مباشراً.
               </p>
             )}
             <label className="mt-4 block text-sm text-slate-600">
-              ليش تريد تلغيه؟
+              لماذا تريد إلغاءه؟
               <textarea
                 required
                 className="inp mt-1 text-base"

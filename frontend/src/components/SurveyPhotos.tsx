@@ -87,7 +87,7 @@ export default function SurveyPhotos({ owner, canUpload = false, title = '📷 �
   }
 
   const remove = async (p: SurveyPhoto) => {
-    if (!(await askConfirm('حذف هاي الصورة من الكشف؟'))) return
+    if (!(await askConfirm('حذف هذه الصورة من الكشف؟'))) return
     try {
       await api.deleteSurveyPhoto(p.id)
       setReload((n) => n + 1)
@@ -127,7 +127,7 @@ export default function SurveyPhotos({ owner, canUpload = false, title = '📷 �
       {photos === null ? (
         <p className="text-xs text-slate-400">جاري التحميل…</p>
       ) : photos.length === 0 ? (
-        <p className="text-xs text-slate-400">ماكو صور مرفقة بعد.</p>
+        <p className="text-xs text-slate-400">لا توجد صور مرفقة بعد.</p>
       ) : (
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {photos.map((p) => (

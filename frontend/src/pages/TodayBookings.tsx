@@ -130,7 +130,7 @@ export default function TodayBookings({ d }: { d: DrillResult }) {
           <span className="tb-chip"><LineIcon n="cal" className="h-5 w-5" />اليوم: {today}</span>
         </div>
         {shown.length === 0 ? (
-          <p className="py-10 text-center tb-sub">{d.count === 0 ? 'ماكو ولا حجز اليوم.' : 'ماكو نتيجة للبحث.'}</p>
+          <p className="py-10 text-center tb-sub">{d.count === 0 ? 'لا يوجد أي حجز اليوم.' : 'لا توجد نتيجة للبحث.'}</p>
         ) : (
           <table className="tb-table w-full text-right">
             <thead>

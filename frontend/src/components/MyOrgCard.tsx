@@ -57,9 +57,9 @@ function MyPlace() {
         <ul>
           {items.map((p) => (
             <li key={p.id}>
-              <strong>{p.divisionName || 'اسم الإدارة مو متوفر'}</strong>
+              <strong>{p.divisionName || 'اسم الإدارة غير متوفر'}</strong>
               {p.unitId && (
-                <span> · {p.unitName || 'اسم الوحدة مو متوفر'}</span>
+                <span> · {p.unitName || 'اسم الوحدة غير متوفر'}</span>
               )}
               <p>
                 {orgPositions[p.position] ?? p.position}

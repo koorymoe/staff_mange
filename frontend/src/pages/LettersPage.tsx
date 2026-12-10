@@ -66,7 +66,7 @@ export default function LettersPage() {
   const decide = async (id: string, approve: boolean) => {
     const note = (noteDraft[id] || '').trim()
     if (!approve && note.length < 5) {
-      notify('اكتب سبب الرفض — الموظف لازم يعرف ليش')
+      notify('اكتب سبب الرفض — يجب أن يعرف الموظف السبب')
       return
     }
     try {
@@ -246,7 +246,7 @@ body { background: #fff; font-family: 'Cairo', sans-serif; direction: rtl; -webk
 
       {loading && <p className="text-slate-400">جاري التحميل…</p>}
       {!loading && list.length === 0 && (
-        <p className="rounded-2xl bg-white p-5 text-center text-sm text-slate-400">ماكو طلبات بعد.</p>
+        <p className="rounded-2xl bg-white p-5 text-center text-sm text-slate-400">لا توجد طلبات بعد.</p>
       )}
 
       {list.map((l) => (
