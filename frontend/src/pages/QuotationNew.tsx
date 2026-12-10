@@ -411,7 +411,7 @@ export default function QuotationNew() {
   const htmlOrAskZero = async (withImages: boolean, snap: Quotation | null): Promise<string | null> => {
     const html = buildPrintHtml(withImages, snap)
     if (html !== ZERO_TOTAL) return html
-    const ok = await askConfirm('المجموع الكلي صفر — يعني كل البنود بلا سعر أو بلا عدد.\n\nمتأكد تريد تطبع العرض هيچي؟ (إضغط إلغاء حتى تراجع الأسعار والأعداد)', { okLabel: 'إي، اطبع' })
+    const ok = await askConfirm('المجموع الكلي صفر — أي إن كل البنود بلا سعر أو بلا عدد.\n\nهل أنت متأكد أنك تريد طباعة العرض هكذا؟ (اضغط إلغاء لمراجعة الأسعار والأعداد)', { okLabel: 'نعم، اطبع' })
     return ok ? buildPrintHtml(withImages, snap, true) : null
   }
   const buildPrintHtmlFrom = (allowZero: boolean, withImages: boolean, customerName: string, customerPhone: string, customerAddress: string,
@@ -694,7 +694,7 @@ body { background: #fff; margin: 0; padding: 0; -webkit-print-color-adjust: exac
     const printHtml = `${docHead}
 
 
-<!-- صفحات المنتجات: عددها ومحتواها ينتحددون بالقياس، مو برقم ثابت -->
+<!-- صفحات المنتجات: عددها ومحتواها يُحدَّدان بالقياس، لا برقم ثابت -->
 ${productPagesHtml}
 
 <!-- SUMMARY PAGE -->
@@ -1198,7 +1198,7 @@ ${pageShell(`
           <span>📜 شروط وأحكام هذا العرض {ownTerms ? '' : <small style={{ color: '#64748b', fontWeight: 400 }}>(الافتراضية)</small>}</span>
           <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
             <input type="checkbox" checked={customerSignature} onChange={(e) => setCustomerSignature(e.target.checked)} />
-            ✍️ إضافة توقيع الزبون (للعروض الي تنضاف للعقود)
+            ✍️ إضافة توقيع الزبون (للعروض التي تُضاف إلى العقود)
           </label>
           <span style={{ display: 'flex', gap: '6px' }}>
             <button type="button" onClick={() => setOwnTerms([...terms, ''])} style={{ background: '#1565c0', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '8px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '12px', fontWeight: 700 }}>+ شرط</button>
@@ -1400,7 +1400,7 @@ ${pageShell(`
             background: 'var(--sf-card)', padding: '12px', borderRadius: '12px',
           }}>
             <span style={{ fontWeight: 800, color: 'var(--t-title)', alignSelf: 'center', marginLeft: 'auto' }}>
-              👁️ معاينة العرض (نسخة الطباعة){viewSnap && <span style={{ color: '#6a1b9a' }}> — نسخة {viewSnap.version} القديمة (للعرض بس)</span>}
+              👁️ معاينة العرض (نسخة الطباعة){viewSnap && <span style={{ color: '#6a1b9a' }}> — نسخة {viewSnap.version} القديمة (للعرض فقط)</span>}
             </span>
             {isEdit && id && <QuotationHistoryPicker quotationId={id} selected={viewSnap?.version ?? null} onPick={pickVersion} />}
             <button onClick={() => { setPreviewHtml(null); setViewSnap(null) }} style={{

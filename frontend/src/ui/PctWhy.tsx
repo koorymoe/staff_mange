@@ -50,7 +50,7 @@ export default function PctWhy({
       <span role="button" tabIndex={0}
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true) }}
         onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); setOpen(true) } }}
-        title="اضغط حتى تشوف منين جات النسبة" aria-label={`${title} ${shown} — منين جات؟`}
+        title="اضغط لترى من أين جاءت النسبة" aria-label={`${title} ${shown} — من أين جاءت؟`}
         className={`cursor-help underline decoration-dotted decoration-1 underline-offset-4 ${className}`}>
         {shown}
       </span>
@@ -65,11 +65,11 @@ export default function PctWhy({
                 {parts ? (
                   parts.den > 0
                     ? <p>{fmt(parts.num)} {parts.numLabel} من أصل {fmt(parts.den)} {parts.denLabel} = <b>{shown}</b></p>
-                    : <p>ماكو {parts.denLabel} بعد، فماكو نسبة تنحسب.</p>
+                    : <p>لا يوجد {parts.denLabel} بعد، فلا نسبة تُحسب.</p>
                 ) : <div>{formula}</div>}
               </div>
               <div>
-                <p className="mb-0.5 text-[11px] font-bold text-slate-500 dark:text-slate-300">💡 شنو تعني</p>
+                <p className="mb-0.5 text-[11px] font-bold text-slate-500 dark:text-slate-300">💡 ماذا تعني</p>
                 <div>{meaning}</div>
               </div>
               <div>

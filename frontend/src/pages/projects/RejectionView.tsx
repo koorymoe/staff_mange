@@ -68,8 +68,8 @@ export function RejectionView({ projects, canManage, onRefresh }: { projects: Pr
         <div className="bg-gradient-to-br from-amber-400 to-orange-500 text-white rounded-xl p-4 text-center">
           <div className="font-bold text-3xl my-1">
             <PctWhy title="نسبة الرفض" parts={{ numLabel: 'مشروع مرفوض', num: rejected.length, denLabel: 'مشروع بالقائمة (كل المراحل)', den: projects.length }}
-              meaning={<>من كل المشاريع المسجّلة، شكد منها مرحلته «مرفوض». كل ما أقل أحسن — تصعد إذا هواي زبائن يرفضون بعد الكشف أو السعر.</>}
-              source={<>قائمة المشاريع المحمّلة بهذي الصفحة: نعدّ المشاريع الي مرحلتها «مرفوض» ونقسمها على عدد كل المشاريع.</>} />
+              meaning={<>من بين كل المشاريع المسجّلة، كم منها مرحلته «مرفوض». كلما قلّت كان أفضل — وترتفع إذا رفض زبائن كثيرون بعد الكشف أو السعر.</>}
+              source={<>قائمة المشاريع المحمّلة في هذه الصفحة: نعدّ المشاريع التي مرحلتها «مرفوض» ونقسمها على عدد كل المشاريع.</>} />
           </div>
           <div className="text-xs opacity-90">نسبة الرفض</div>
         </div>

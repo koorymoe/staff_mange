@@ -65,11 +65,11 @@ export default function InventoryFollowPanel() {
   return (
     <div className="space-y-3" dir="rtl">
       <p className="rounded-xl bg-sky-50 px-4 py-2 text-[12.5px] text-sky-900">
-        الجرد الي يسوّيه الموظف من «جردي» أو قبل الطلعة من «مهامي». «ما جردوا اليوم» = فنّي أو ليدر عنده حجز موعده اليوم وما سجّل جرد اليوم.
+        الجرد الذي يجريه الموظف من «جردي» أو قبل الخروج من «مهامي». «لم يجردوا اليوم» = فني أو ليدر لديه حجز موعده اليوم ولم يسجّل جرد اليوم.
       </p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {tile('today', 'جرود اليوم', lists.today.length, 'border-sky-200 bg-sky-50/60', 'سجّلوا جرد اليوم')}
-        {tile('missing', 'ما جردوا اليوم', d.notCheckedToday.length, d.notCheckedToday.length ? 'border-red-200 bg-red-50/60' : 'border-emerald-200 bg-emerald-50/50', 'عندهم شغل اليوم وما جردوا')}
+        {tile('missing', 'لم يجردوا اليوم', d.notCheckedToday.length, d.notCheckedToday.length ? 'border-red-200 bg-red-50/60' : 'border-emerald-200 bg-emerald-50/50', 'عندهم شغل اليوم وما جردوا')}
         {tile('incomplete', 'جرود ناقصة', lists.incomplete.length, lists.incomplete.length ? 'border-amber-200 bg-amber-50/60' : 'border-slate-200 bg-white', `آخر ${d.days} يوم — نقص بعده ما انحل`)}
         {tile('all', 'كل الجرود', lists.all.length, 'border-slate-200 bg-white', `آخر ${d.days} يوم`)}
       </div>
@@ -86,7 +86,7 @@ export default function InventoryFollowPanel() {
       )}
       <div className="rounded-2xl border border-slate-200 bg-white">
         {f === 'missing' ? (
-          missing.length === 0 ? <p className="p-6 text-center text-emerald-700">كل الي عنده شغل اليوم جرد ✓</p> : (
+          missing.length === 0 ? <p className="p-6 text-center text-emerald-700">كل من لديه عمل اليوم أجرى الجرد ✓</p> : (
             <ul className="divide-y divide-slate-100">
               {missing.map((m) => (
                 <li key={m.employeeId} className="flex flex-wrap items-center justify-between gap-2 p-3">
@@ -96,7 +96,7 @@ export default function InventoryFollowPanel() {
               ))}
             </ul>
           )
-        ) : rows.length === 0 ? <p className="p-6 text-center text-slate-400">ماكو جرود</p> : (
+        ) : rows.length === 0 ? <p className="p-6 text-center text-slate-400">لا توجد عمليات جرد</p> : (
           <ul className="divide-y divide-slate-100">
             {rows.map((c) => (
               <li key={c.id} className="flex flex-wrap items-start justify-between gap-2 p-3">

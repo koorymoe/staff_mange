@@ -31,11 +31,11 @@ export default function HandoverDialog({ booking, onClose, onDone }: { booking: 
   return (
     <Modal title={<>🛠️ رحّل للتقني — حجز <BookingCodeChip code={booking.code} /></>} onClose={() => onClose()} size="md" busy={busy}>
         <p className="mt-1 text-xs text-slate-500">
-          الحجز يطلع من مسؤوليتك ويصير برقبة التقني: يتواصل ويا الزبون، يكتب الكشف، ويعالج.
+          يخرج الحجز من مسؤوليتك ويصبح من مسؤولية التقني: يتواصل مع الزبون، ويكتب الكشف، ويعالج.
           إنت تنحسب على سرعة تواصلك وسرعة الترحيل. {booking.confirmationContactedAt ? '' : '⚠️ لازم تضغط «تواصلت مع الزبون» أول.'}
         </p>
-        <label className="mt-4 block text-sm font-bold text-slate-700">شنو مشكلة الزبون؟</label>
-        <textarea value={why} onChange={(e) => setWhy(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="مثلاً: الكاميرات تنطفي بالليل والفنيين ما لگوا السبب" />
+        <label className="mt-4 block text-sm font-bold text-slate-700">ما مشكلة الزبون؟</label>
+        <textarea value={why} onChange={(e) => setWhy(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="مثلاً: الكاميرات تنطفئ ليلاً ولم يجد الفنيون السبب" />
         <label className="mt-3 block text-sm font-bold text-slate-700">التقني</label>
         <select value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
           <option value="">— اختار تقني أو مسؤول خدمة —</option>

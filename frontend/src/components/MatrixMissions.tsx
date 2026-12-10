@@ -39,7 +39,7 @@ export default function MatrixMissions() {
     <div dir="rtl" className="space-y-4">
       <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-4">
         <p className="font-extrabold text-violet-950">🎯 كلّف ماتركس يراقب موظف</p>
-        <p className="mb-3 text-xs text-violet-800">كل ليلة الساعة ٨ يكتب سطر بالي صار (حضوره، شنو خلّص، المتأخر، الفواتير)، وبآخر يوم يكتبلك خلاصة ونصيحة.</p>
+        <p className="mb-3 text-xs text-violet-800">كل ليلة في الساعة ٨ يكتب سطراً بما جرى (حضوره، وما أنجز، والمتأخر، والفواتير)، وفي آخر يوم يكتب لك خلاصة ونصيحة.</p>
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_120px_auto]">
           <select value={emp} onChange={(e) => setEmp(e.target.value)} className={input}>
             <option value="">— اختر الموظف —</option>
@@ -55,7 +55,7 @@ export default function MatrixMissions() {
       </div>
 
       <div className="space-y-2">
-        {rows.length === 0 && <p className="p-6 text-center text-sm text-slate-400">ماكو مهام مراقبة بعد.</p>}
+        {rows.length === 0 && <p className="p-6 text-center text-sm text-slate-400">لا توجد مهام مراقبة بعد.</p>}
         {rows.map((m) => (
           <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
             <div>
