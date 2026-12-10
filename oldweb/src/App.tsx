@@ -23,7 +23,7 @@ const SalesBooking = lazyRetry(() => import('./pages/SalesBooking'))
 const SecurityDashboardPage = lazyRetry(() => import('./pages/SecurityDashboardPage'))
 const AssistantConversationsPage = lazyRetry(() => import('./pages/AssistantConversationsPage'))
 const SecretaryPage = lazyRetry(() => import('./pages/SecretaryPage'))
-import ToV2 from './components/ToV2'
+import ToV2, { OwnerElseV2 } from './components/ToV2'
 const V2ExtrasPage = lazyRetry(() => import('./pages/V2ExtrasPage'))
 const MatrixChatPage = lazyRetry(() => import('./components/MatrixChat'))
 const WhatsAppPage = lazyRetry(() => import('./pages/WhatsAppPage'))
@@ -36,7 +36,6 @@ const MatrixMissions = lazyRetry(() => import('./components/MatrixMissions'))
 const MatrixEmployeeReportPage = lazyRetry(() => import('./pages/MatrixEmployeeReportPage'))
 const BookingsArchive = lazyRetry(() => import('./pages/BookingsArchive'))
 const SolarPage = lazyRetry(() => import('./pages/SolarPage'))
-const SolarInquiriesPage = lazyRetry(() => import('./pages/SolarInquiriesPage'))
 // مراقبة النسخ الاحتياطية — الصفحة نفسها تتحقق من actualRole === 'OWNER'
 // والمسار بالباك إند يرجّع 404 لأي حساب ثاني.
 const OwnerBackups = lazyRetry(() => import('./pages/OwnerBackups'))
@@ -151,14 +150,12 @@ const VehiclesPage = lazyRetry(() => import('./pages/VehiclesPage'))
 const FleetDashboardPage = lazyRetry(() => import('./pages/FleetDashboardPage'))
 const VehicleBookingsPage = lazyRetry(() => import('./pages/VehicleBookingsPage'))
 const VehicleMissionsPage = lazyRetry(() => import('./pages/VehicleMissionsPage'))
-const QualityPage = lazyRetry(() => import('./pages/QualityPage'))
 const WorkReportsReview = lazyRetry(() => import('./pages/WorkReportsReview'))
 const ReportsDeskPage = lazyRetry(() => import('./pages/ReportsDeskPage'))
 const DecorRatesPage = lazyRetry(() => import('./pages/DecorRatesPage'))
 const VehicleDriversPage = lazyRetry(() => import('./pages/VehicleDriversPage'))
 const StatsManagementPage = lazyRetry(() => import('./pages/StatsManagementPage'))
 const ActionPlansPage = lazyRetry(() => import('./pages/ActionPlansPage'))
-const CompanyTimePage = lazyRetry(() => import('./pages/CompanyTimePage'))
 const CustomerAppAdminPage = lazyRetry(() => import('./pages/CustomerAppAdminPage'))
 const CreditsPage = lazyRetry(() => import('./pages/CreditsPage'))
 const BookingDeleteRequestsPage = lazyRetry(() => import('./pages/BookingDeleteRequestsPage'))
@@ -210,7 +207,7 @@ function App() {
           <Route path="owner-settings-score" element={<OwnerSettingsHub />} />
           <Route path="owner-money-split" element={<OwnerSettingsHub />} />
           <Route path="service-invoice-options" element={<OwnerSettingsHub />} />
-          <Route path="owner-costs" element={<OwnerSettingsHub />} />
+          <Route path="owner-costs" element={<OwnerElseV2 admin="admin/payroll-totals"><OwnerSettingsHub /></OwnerElseV2>} />
           <Route path="rework" element={<ReworkPage />} />
           <Route path="tool-custody" element={<ToolCustodyPage />} />
           <Route path="vouchers" element={<VouchersPage />} />
@@ -262,7 +259,7 @@ function App() {
           <Route path="project-payments" element={<RequirePermission permission="finance" anyOf={['finance_audit', 'project_management', 'monitoring']} roles={['FINANCE', 'PROJECT_MANAGER', 'MONITOR']}><ProjectPaymentsPage /></RequirePermission>} />
           <Route path="tech-suppliers" element={<SuppliersHub />} />
           <Route path="employee-indicators" element={<RequirePermission permission="monitoring" anyOf={['auditing']} roles={['MONITOR']}><StaffScoreHub /></RequirePermission>} />
-          <Route path="staff-score" element={<RequirePermission permission="monitoring" anyOf={['auditing']} roles={['MONITOR']}><StaffScoreHub /></RequirePermission>} />
+          <Route path="staff-score" element={<RequirePermission permission="monitoring" anyOf={['auditing', 'mon_staff']} roles={['MONITOR']}><ToV2 admin="admin/eval-monitor" me="me/score" perm="mon_staff" /></RequirePermission>} />
           <Route path="peer-voice" element={<RequirePermission permission="monitoring" anyOf={['auditing']} roles={['MONITOR']}><PeerVoicePage /></RequirePermission>} />
           <Route path="revisits" element={<RequirePermission permission="monitoring" anyOf={['auditing']} roles={['MONITOR']}><RevisitsPage /></RequirePermission>} />
           <Route path="workplace-issues" element={<RequirePermission permission="monitoring" anyOf={['auditing']} roles={['MONITOR']}><WorkplaceIssuesPage /></RequirePermission>} />
@@ -291,7 +288,7 @@ function App() {
           <Route path="roles-guide" element={<RolesGuidePage />} />
           <Route path="letters" element={<LettersPage />} />
           <Route path="solar" element={<SolarPage />} />
-          <Route path="solar-inquiries" element={<RequirePermission permission="solar_inquiry" anyOf={['solar_inquiry_tech', 'quality_control']} roles={['QUALITY_ENGINEER']}><SolarInquiriesPage /></RequirePermission>} />
+          <Route path="solar-inquiries" element={<RequirePermission permission="solar_inquiry" anyOf={['solar_inquiry_tech', 'quality_control']} roles={['QUALITY_ENGINEER']}><ToV2 admin="admin/solar" me="admin/solar-verify" perm="solar_inquiry_tech" /></RequirePermission>} />
           <Route path="training-programs" element={<ToV2 admin="admin/training" me="me/training" perm="training_manage" />} />
           <Route path="training-center" element={<ToV2 admin="admin/training" me="me/training" perm="training_manage" />} />
           <Route path="my-exam" element={<MyExamPage />} />
@@ -386,7 +383,7 @@ function App() {
           <Route path="fragility" element={<RequirePermission permission="employee_stats"><StaffScoreHub /></RequirePermission>} />
           <Route path="staff-numbers" element={<RequirePermission permission="employee_stats"><StaffScoreHub /></RequirePermission>} />
           <Route path="stats-management" element={<RequirePermission permission="employee_stats"><StatsManagementPage /></RequirePermission>} />
-          <Route path="company-time" element={<RequirePermission permission="mon_attendance" anyOf={['monitoring', 'staff_management']} roles={['MONITOR', 'HR_COORDINATOR']}><CompanyTimePage /></RequirePermission>} />
+          <Route path="company-time" element={<RequirePermission permission="mon_attendance" anyOf={['monitoring', 'staff_management']} roles={['MONITOR', 'HR_COORDINATOR']}><ToV2 admin="admin/attendance" /></RequirePermission>} />
           <Route path="action-plans" element={<RequirePermission permission="action_plan"><ActionPlansPage /></RequirePermission>} />
           <Route path="performance-review" element={<PerformanceReviewPage />} />
           <Route path="missions" element={<MissionsPage />} />
@@ -437,7 +434,7 @@ function App() {
           {/* الحجز والمهمات: كل كتاباتهم ورا requireVehicleMgmt بالباك */}
           <Route path="vehicle-bookings" element={<RequirePermission permission="vehicle_management"><VehicleBookingsPage /></RequirePermission>} />
           <Route path="vehicle-missions" element={<RequirePermission permission="vehicle_management"><VehicleMissionsPage /></RequirePermission>} />
-          <Route path="quality" element={<RequirePermission permission="quality_control"><QualityPage /></RequirePermission>} />
+          <Route path="quality" element={<RequirePermission permission="quality_control"><ToV2 admin="admin/followups" /></RequirePermission>} />
           <Route path="crew-bookings-audit" element={<RequirePermission permission="crew_management"><MonitorCrewBookingsPage /></RequirePermission>} />
           <Route path="work-reports-review" element={<WorkReportsReview />} />
           <Route path="reports-desk" element={<ReportsDeskPage />} />

@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **161**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **748**  ·  — ما إله مقابل بـv2 (قرارك): **124**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **175**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **736**  ·  — ما إله مقابل بـv2 (قرارك): **122**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1033** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -21,15 +21,15 @@
 | القسم (القديم) | تطبيق v2 | ✅ | 🔧 | — | ❓ |
 |---|---|---|---|---|---|
 | `bookings` | bookings | 20 | 53 | 0 | 0 |
-| `ai` | الذكاء (ماتركس والوكلاء القدماء) | 0 | 0 | 59 | 0 |
+| `ai` | الذكاء (ماتركس والوكلاء القدماء) | 1 | 0 | 58 | 0 |
 | `inventory` | tools/stock | 5 | 35 | 0 | 0 |
 | `vehicles` | fleet | 3 | 31 | 0 | 0 |
 | `employees` | accounts/employment | 3 | 27 | 0 | 0 |
 | `projects` | projects | 0 | 28 | 0 | 0 |
-| `training-center` | training | 0 | 26 | 0 | 0 |
+| `training-center` | training | 1 | 25 | 0 | 0 |
 | `gps` | gps | 0 | 23 | 0 | 0 |
 | `leader-invoices` | finance | 7 | 14 | 0 | 0 |
-| `me` | profile | 7 | 12 | 0 | 0 |
+| `me` | profile | 8 | 11 | 0 | 0 |
 | `org` | org/orgdesk | 7 | 10 | 0 | 0 |
 | `secretary` | السكرتير | 12 | 0 | 5 | 0 |
 | `matrix` | ماتركس | 0 | 0 | 17 | 0 |
@@ -63,7 +63,7 @@
 | `tech-suppliers` | purchasing | 6 | 0 | 0 | 0 |
 | `kpi` | evaluation | 0 | 6 | 0 | 0 |
 | `training` | training | 0 | 6 | 0 | 0 |
-| `privacy-policy` | regulations | 0 | 6 | 0 | 0 |
+| `privacy-policy` | regulations | 2 | 4 | 0 | 0 |
 | `design-forms` | design | 0 | 6 | 0 | 0 |
 | `rework` | quality | 0 | 6 | 0 | 0 |
 | `design-sets` | design | 0 | 6 | 0 | 0 |
@@ -76,10 +76,10 @@
 | `peer` | evaluation | 0 | 5 | 0 | 0 |
 | `staff-ratings` | evaluation | 0 | 5 | 0 | 0 |
 | `monitor-reviews` | evaluation | 0 | 5 | 0 | 0 |
-| `justifications` | evaluation | 0 | 5 | 0 | 0 |
+| `justifications` | evaluation | 1 | 4 | 0 | 0 |
 | `project-payments` | projects | 0 | 5 | 0 | 0 |
 | `vehicle-missions` | fleet | 3 | 2 | 0 | 0 |
-| `work-reports` | bookings | 0 | 5 | 0 | 0 |
+| `work-reports` | bookings | 2 | 3 | 0 | 0 |
 | `manager-requests` | requests | 0 | 5 | 0 | 0 |
 | `employee-stats` | evaluation | 0 | 5 | 0 | 0 |
 | `wa` | whatsapp | 0 | 5 | 0 | 0 |
@@ -90,7 +90,7 @@
 | `credits` | finance | 4 | 0 | 0 | 0 |
 | `announcements` | announcements | 1 | 3 | 0 | 0 |
 | `assistant` | المساعد | 0 | 0 | 4 | 0 |
-| `dashboard` | desk | 0 | 4 | 0 | 0 |
+| `dashboard` | desk | 3 | 1 | 0 | 0 |
 | `service-prices` | services | 0 | 4 | 0 | 0 |
 | `vip-customers` | customers | 1 | 3 | 0 | 0 |
 | `booking-delete-requests` | bookings | 0 | 4 | 0 | 0 |
@@ -98,7 +98,7 @@
 | `supplier-relations` | purchasing | 4 | 0 | 0 | 0 |
 | `vehicle-incidents` | fleet | 0 | 4 | 0 | 0 |
 | `vehicle-bookings` | fleet | 4 | 0 | 0 | 0 |
-| `matrix-courier` | ماتركس | 0 | 0 | 4 | 0 |
+| `matrix-courier` | ماتركس | 1 | 0 | 3 | 0 |
 | `design-sections` | design | 0 | 4 | 0 | 0 |
 | `tool-custody` | tools | 4 | 0 | 0 | 0 |
 | `checklists` | bookings | 0 | 3 | 0 | 0 |
@@ -134,7 +134,7 @@
 | `product-procurements` | purchasing | 0 | 2 | 0 | 0 |
 | `service-managers` | services | 0 | 2 | 0 | 0 |
 | `audit-issues` | finance | 0 | 2 | 0 | 0 |
-| `system` | system | 0 | 2 | 0 | 0 |
+| `system` | system | 1 | 1 | 0 | 0 |
 | `decor-rates` | costcalc | 0 | 2 | 0 | 0 |
 | `quotation-terms` | quotations | 0 | 2 | 0 | 0 |
 | `media` | media | 0 | 2 | 0 | 0 |
@@ -160,7 +160,7 @@
 | `work-type-images` | projects | 0 | 2 | 0 | 0 |
 | `vehicle-drivers` | fleet | 0 | 2 | 0 | 0 |
 | `fuel-cards` | fleet | 0 | 2 | 0 | 0 |
-| `files` | files | 0 | 1 | 0 | 0 |
+| `files` | files | 1 | 0 | 0 | 0 |
 | `surveys` | bookings | 0 | 1 | 0 | 0 |
 | `work-schedule` | attendance | 0 | 1 | 0 | 0 |
 | `monitor` | مكتب المراقب القديم | 0 | 0 | 1 | 0 |
@@ -228,7 +228,7 @@
 - — `GET /ai/actions`
 - — `POST /ai/actions/kinds/{}/resume`
 - — `POST /ai/actions/{}/undo`
-- — `GET /ai/agent-names`
+- ✅ `GET /ai/agent-names`
 - — `GET /ai/agents`
 - — `PUT /ai/agents/{}`
 - — `PUT /ai/agents/{}/enabled`
@@ -584,10 +584,10 @@
 
 <details><summary><code>dashboard</code> (4)</summary>
 
-- 🔧 `GET /dashboard/finance-summary`
-- 🔧 `GET /dashboard/summary`
+- ✅ `GET /dashboard/finance-summary`
+- ✅ `GET /dashboard/summary`
 - 🔧 `GET /dashboard/today`
-- 🔧 `GET /dashboard/today-pulse`
+- ✅ `GET /dashboard/today-pulse`
 
 </details>
 
@@ -813,7 +813,7 @@
 
 <details><summary><code>files</code> (1)</summary>
 
-- 🔧 `GET /files/token`
+- ✅ `GET /files/token`
 
 </details>
 
@@ -979,7 +979,7 @@
 
 - 🔧 `GET /justifications`
 - 🔧 `POST /justifications/direct`
-- 🔧 `GET /justifications/mine`
+- ✅ `GET /justifications/mine`
 - 🔧 `POST /justifications/{}/answer`
 - 🔧 `POST /justifications/{}/decide`
 
@@ -1146,7 +1146,7 @@
 
 - — `GET /matrix-courier/inbox`
 - — `POST /matrix-courier/seen`
-- — `GET /matrix-courier/state`
+- ✅ `GET /matrix-courier/state`
 - — `POST /matrix-courier/{}/delivered`
 
 </details>
@@ -1174,7 +1174,7 @@
 - 🔧 `GET /me/ideas`
 - 🔧 `POST /me/ideas`
 - 🔧 `PUT /me/language`
-- 🔧 `GET /me/money-target`
+- ✅ `GET /me/money-target`
 - ✅ `GET /me/profile`
 - 🔧 `POST /me/profile-survey`
 - ✅ `GET /me/rating-duty`
@@ -1366,10 +1366,10 @@
 
 <details><summary><code>privacy-policy</code> (6)</summary>
 
-- 🔧 `GET /privacy-policy`
+- ✅ `GET /privacy-policy`
 - 🔧 `POST /privacy-policy`
 - 🔧 `POST /privacy-policy/accept`
-- 🔧 `GET /privacy-policy/status`
+- ✅ `GET /privacy-policy/status`
 - 🔧 `DELETE /privacy-policy/{}`
 - 🔧 `PUT /privacy-policy/{}`
 
@@ -1887,7 +1887,7 @@
 
 <details><summary><code>system</code> (2)</summary>
 
-- 🔧 `GET /system/switches`
+- ✅ `GET /system/switches`
 - 🔧 `PUT /system/switches/{}`
 
 </details>
@@ -1969,7 +1969,7 @@
 - 🔧 `GET /training-center/matching`
 - 🔧 `GET /training-center/mentors`
 - 🔧 `PUT /training-center/mentors/{}`
-- 🔧 `GET /training-center/my-exam`
+- ✅ `GET /training-center/my-exam`
 - 🔧 `POST /training-center/my-exam/start`
 - 🔧 `POST /training-center/my-exam/submit`
 - 🔧 `POST /training-center/needs`
@@ -2115,10 +2115,10 @@
 
 <details><summary><code>work-reports</code> (5)</summary>
 
-- 🔧 `GET /work-reports`
+- ✅ `GET /work-reports`
 - 🔧 `POST /work-reports`
 - 🔧 `GET /work-reports/by-booking`
-- 🔧 `GET /work-reports/counts`
+- ✅ `GET /work-reports/counts`
 - 🔧 `PUT /work-reports/{}/review`
 
 </details>

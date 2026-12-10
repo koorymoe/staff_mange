@@ -14,3 +14,11 @@ export default function ToV2({ admin, me, perm }: { admin: string; me?: string; 
   useEffect(() => { if (ready) window.location.replace(`/v2/${target}`) }, [ready, target])
   return <div dir="rtl" className="p-6 text-center text-sm text-slate-500">ينفتح بالنظام الجديد…</div>
 }
+
+// المالك يبقى على الشاشة القديمة، والباقي يروح لصفحة v2 (مثلاً «الرواتب والتكاليف» للمحاسب = مجموع الرواتب بـv2).
+export function OwnerElseV2({ admin, children }: { admin: string; children: React.ReactNode }) {
+  const { employee } = useSession()
+  if (!employee) return null
+  const owner = employee.actualRole === 'OWNER' || employee.role === 'OWNER'
+  return owner ? <>{children}</> : <ToV2 admin={admin} />
+}

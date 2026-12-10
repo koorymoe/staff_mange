@@ -322,7 +322,7 @@ export const navItems: NavItem[] = [
       { to: '/my-handovers', label: '🛠️ حجوزاتي المسلّمة', icon: <></>, roles: TECH_ROLES },
       // (ل) 11-24 دازاي: الخطأ الفني والتصحيح — الكادر يسجّل، المراقب يوافق
       // (دازاي 11-28) أبو الجودة يسجّل الخطأ من الاتصال أو الشكوى
-      { to: '/rework', label: '🔧 الخطأ الفني والتصحيح', icon: <></>, roles: [...TECH_ROLES, 'TECHNICIAN', 'MONITOR', 'ADMIN', 'QUALITY_ENGINEER'], hideIfAnyPermission: ['unit_quality'] },
+      // (12-10) «الخطأ الفني والتصحيح» يحوّل فلوس من الموظف للي صلّح = غرامة، ممنوعة بـv2 — ما تنعرض
       // (ع) 11-08: 🔄 عقود الصيانة الدورية — نفس حارس /api/maintenance-contracts (ADMIN أو coordinator)
       // (دازاي 11-28) انشالت من القائمة لحد ما تنحتاج — تنفتح من «⚙️ الإعدادات ← 🔄 عقود الصيانة»
       // ماتركس — فرص البيع: نفس حارس GET /api/ai/opportunities (ADMIN/OWNER أو sales_booking).
@@ -917,7 +917,7 @@ export const navItems: NavItem[] = [
     unitPermission: 'unit_quality',
     children: [
       { to: '/quality', label: '📝 مراجعة تقارير العمل', icon: <></>, permission: 'quality_control' },
-      { to: '/rework', label: '🔧 الخطأ الفني والتصحيح', icon: <></>, anyPermission: ['quality_control', 'complaints'] },
+      // (12-10) «الخطأ الفني والتصحيح» يحوّل فلوس من الموظف للي صلّح = غرامة، ممنوعة بـv2 — ما تنعرض
       { to: '/work-reports-review', label: 'مراجعة تقارير العمل', icon: <></>, anyPermission: ['monitoring', 'quality_control'] },
     ],
   },
