@@ -38,7 +38,7 @@ export default function AiAgentsPage() {
     <OwnerAgents />
   ) : (
     <p className="p-8 text-center text-slate-500">
-      هاي الشاشة لمالك النظام فقط.
+      هذه الشاشة لمالك النظام فقط.
     </p>
   )
 }
@@ -130,7 +130,7 @@ function OwnerAgents() {
         <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
           🗣️ صوت كمال: ElevenLabs {tts.elevenlabs ? '✅ شغّال' : '⛔ مطفي'} · Gemini (احتياط){' '}
           {tts.gemini ? '✅ شغّال' : '⛔ مطفي'}
-          {!tts.elevenlabs && !tts.gemini && ' — يحچي بصوت المتصفح بس'}
+          {!tts.elevenlabs && !tts.gemini && ' — يتحدث بصوت المتصفح فقط'}
         </p>
       )}
       {error && (
@@ -201,15 +201,15 @@ function OwnerAgents() {
                 <p className="mt-2 text-xs text-slate-500">
                   {agent.agent === 'QUALITY' || agent.agent === 'BOOKING'
                     ? 'هذا الاسم يطلع للزبون بالواتساب.'
-                    : 'اسم داخلي — يشوفه الكادر بالإشعارات والشاشات، والوكيل يعرّف نفسه بيه.'}
+                    : 'اسم داخلي — يراه الكادر في الإشعارات والشاشات، ويعرّف الوكيل نفسه به.'}
                   {agent.default && agent.name !== agent.default && ` (الأصلي: ${agent.default})`}
                 </p>
               ) : (
                 <p className="mt-3 text-sm text-slate-500">
                   {agent.agent === 'RECEPTION'
-                    ? 'يرد على الزبون الي يراسل أو يدز فويس أو يتصل هو، ويسجّل طلبه ويثبّت موعده. نفس اسم ومفتاح وكيل الحجوزات.'
+                    ? 'يرد على الزبون الذي يراسل أو يرسل رسالة صوتية أو يتصل، ويسجّل طلبه ويثبّت موعده. وهو باسم وكيل الحجوزات ومفتاحه نفسيهما.'
                     : agent.agent === 'VOICE'
-                      ? 'يرد على مكالمة الزبون بصوته وبالعراقي، بنفس عقل وأدوات الاستقبال. يحتاج ربط منصة الصوت، وصوت الزبون يمر بيها (خارج السيرفر).'
+                      ? 'يرد على مكالمة الزبون بصوته وباللهجة العراقية، بعقل الاستقبال وأدواته نفسها. يحتاج إلى ربط منصة الصوت، ويمر صوت الزبون عبرها (خارج الخادم).'
                       : 'الاسم ثابت.'}
                 </p>
               )}

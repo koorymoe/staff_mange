@@ -28,7 +28,7 @@ export default function OwnerGrantsPage() {
   const save = () => {
     setBusy(true); setMsg(''); setError('')
     api.setOwnerGrants(who, [...picked])
-      .then((r) => { setMsg(r.changed.length ? `انحفظ — ${r.changed.length} تغيير` : 'ماكو تغيير'); setReload((n) => n + 1) })
+      .then((r) => { setMsg(r.changed.length ? `حُفظ — ${r.changed.length} تغيير` : 'لا يوجد تغيير'); setReload((n) => n + 1) })
       .catch((e: Error) => setError(e.message))
       .finally(() => setBusy(false))
   }
@@ -39,9 +39,9 @@ export default function OwnerGrantsPage() {
     <div className="space-y-4 p-4" dir="rtl">
       <header className="space-y-1">
         <h1 className="text-xl font-extrabold text-slate-900">👑 صلاحيات المالك لمدير النظام</h1>
-        <p className="text-sm text-slate-600">هاي صلاحياتك إنت (مو صلاحيات الموظفين). تنطي منها لمدير نظام فعل فعل، وتسحبها وقت ما تريد — السحب فوري. إنطاء هالصلاحيات نفسه يبقى بيدك بس.</p>
+        <p className="text-sm text-slate-600">هذه صلاحياتك أنت (لا صلاحيات الموظفين). تمنح منها لمدير النظام فعلاً فعلاً، وتسحبها متى شئت — والسحب فوري. ويبقى منح هذه الصلاحيات نفسه بيدك وحدك.</p>
       </header>
-      {data.admins.length === 0 && <p className="rounded-xl bg-white p-4 text-sm text-slate-500 ring-1 ring-slate-200">ماكو مدير نظام فعّال حالياً.</p>}
+      {data.admins.length === 0 && <p className="rounded-xl bg-white p-4 text-sm text-slate-500 ring-1 ring-slate-200">لا يوجد مدير نظام فعّال حالياً.</p>}
       <div className="flex flex-wrap gap-2">
         {data.admins.map((a) => (
           <button key={a.id} type="button" onClick={() => choose(a.id)} aria-pressed={who === a.id}
@@ -76,7 +76,7 @@ export default function OwnerGrantsPage() {
       )}
       <section className="space-y-2">
         <h2 className="text-sm font-extrabold text-slate-700">السجل</h2>
-        {data.log.length === 0 ? <p className="text-sm text-slate-500">ماكو تغييرات بعد.</p> : (
+        {data.log.length === 0 ? <p className="text-sm text-slate-500">لا توجد تغييرات بعد.</p> : (
           <ul className="space-y-1 text-sm">
             {data.log.map((l, i) => (
               <li key={i} className="rounded-lg bg-white p-2 ring-1 ring-slate-100">

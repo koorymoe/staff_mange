@@ -123,10 +123,10 @@ export default function ProjectStatisticsPage() {
             hint={pendingProjects ? `${pendingProjects} مشروع — اضغط حتى تأكدها` : 'كلها متأكدة ✅'} />
         </Link>
         <Card label="معدّل المستلم للمشروع" value={`${money(ov.averageReceived)} د.ع`} tone="amber"
-          hint={`على ${ov.paidProjects} مشروع بيه دفعات`} />
+          hint={`على ${ov.paidProjects} مشروع فيه دفعات`} />
         <Card label="عدد المشاريع" value={ov.totalProjects.toLocaleString()} tone="brand" />
         <Card label="قيمة العقود المكتوبة" value={`${money(ov.totalValue)} د.ع`} tone="slate"
-          hint={`⚠️ بس ${ov.pricedProjects} مشروع (غير المرفوض) مكتوب سعره أو إله عرض سعر`} />
+          hint={`⚠️ فقط ${ov.pricedProjects} مشروع (غير المرفوض) مكتوب سعره أو له عرض سعر`} />
         <Card label="قيد التنفيذ" value={ov.activeCount.toLocaleString()} tone="blue"
           hint={`المستلم منها ${money(ov.inProgressValue)} د.ع`} />
         <Card label="مكتملة" value={ov.completedCount.toLocaleString()} tone="green"
@@ -309,14 +309,14 @@ export default function ProjectStatisticsPage() {
                   </tr>
                 ))}
                 {employees.length === 0 && (
-                  <tr><td colSpan={9} className="p-6 text-center text-slate-400">ما اكو موظف مرتبط بمشروع لحد الآن</td></tr>
+                  <tr><td colSpan={9} className="p-6 text-center text-slate-400">لا يوجد موظف مرتبط بمشروع حتى الآن</td></tr>
                 )}
               </tbody>
             </table>
           </div>
           <p className="mt-3 text-[11px] text-slate-400">
-            «كشوفات مملوءة» = من الكشوفات المُسندة إله، شكد واحد انملت استمارته فعلاً.
-            «قيمة مشاريعه» = مجموع أسعار المشاريع الي هو المسؤول عنها.
+            «كشوفات مملوءة» = من الكشوفات المُسندة إليه، عدد ما مُلئت استمارته فعلاً.
+            «قيمة مشاريعه» = مجموع أسعار المشاريع التي هو مسؤول عنها.
           </p>
         </div>
       )}

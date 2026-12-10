@@ -229,7 +229,7 @@ export function buildPlanSetHtml(p: PlanPrintInput, logoUrl: string): string {
   }).join('')
 
   const attach = others.length ? `<section class="page">${band}<div class="box">ملفات مرفقة (PDF / أوتوكاد)</div>
-    <p class="muted">هاي الملفات ما تنطبع جوّه الحزمة — تنفتح من النظام أو تنرسل ويا الملف.</p>
+    <p class="muted">هذه الملفات لا تُطبع داخل الحزمة — تُفتح من النظام أو تُرسل مع الملف.</p>
     <table><thead><tr><th>النوع</th><th>الاسم</th><th>الصيغة</th></tr></thead><tbody>
     ${others.map((f) => `<tr><td>${esc(f.typeCode)} ${esc(typeName.get(f.typeCode)?.name ?? '')}</td><td>${esc(f.title)}</td><td dir="ltr">${esc(f.fileType === 'application/pdf' ? 'PDF' : f.fileType === 'image/vnd.dwg' ? 'DWG' : (f.fileType ?? '—'))}</td></tr>`).join('')}
     </tbody></table>${foot(page++)}</section>` : ''
@@ -241,12 +241,16 @@ export function buildPlanSetHtml(p: PlanPrintInput, logoUrl: string): string {
       ${q.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.productName)}</td><td>${esc(it.unit)}</td><td>${n(it.quantity)}</td><td>${n(it.unitPrice)}</td><td>${n(it.totalPrice)}</td></tr>`).join('')}
       </tbody></table>
       <div class="tot"><span>المجموع: <b>${n(q.grandTotal)}</b></span>${q.discountValue ? `<span>الخصم: <b>${n(q.discountValue)}</b></span>` : ''}<span class="net">الصافي: <b>${n(q.netTotal)}</b> د.ع</span></div>`
-    : `<p class="muted">${esc(p.quoteNote || 'ماكو عرض سعر مربوط بهذا السيت.')}</p>`}
+    : `<p class="muted">${esc(p.quoteNote || 'لا يوجد عرض سعر مربوط بهذه المجموعة.')}</p>`}
     ${foot(page++)}</section>`
+// (ل) 11-12 دازاي: «الملف لازم A3 — كل الصفحات نفس الحجم». حجم واحد لكل الصفحات: بدونه
+// نافذة الطباعة تحشر الصفحات بالورقة المختارة وتطلع الأغلفة والصور مقصوصة ع النص
+// ── غلاف المخطط: كحلي غامق وذهبي ──
+// ── صفحة المخطط ويا الفورما ──
+// ⚠️ grid مو flex-column: ويا flex-column كروم يطبع صفحة الفورما-تحت بالطول (portrait) ويقص المخطط
+// (ل) 11-22 دازاي «قلل من العرض»: 64 ← 50 ملم
 
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(p.title)}</title><style>${fontsCss}
-/* (ل) 11-12 دازاي: «الملف لازم A3 — كل الصفحات نفس الحجم». حجم واحد لكل الصفحات: بدونه
-   نافذة الطباعة تحشر الصفحات بالورقة المختارة وتطلع الأغلفة والصور مقصوصة ع النص */
 @page { size: A3 landscape; margin: 0 }
 * { box-sizing: border-box }
 body { margin: 0; font-family: 'Tajawal', sans-serif; color: #1e293b; -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #e2e8f0 }
@@ -273,7 +277,6 @@ table { width: 100%; border-collapse: collapse; font-size: 15px } th { backgroun
 .foot .fi { display: flex; align-items: center; gap: 2.5mm } .foot svg { width: 5mm; height: 5mm; fill: ${GOLD} }
 .foot .fp { margin-right: auto; background: ${GOLD}; color: ${NAVY}; border-radius: 2mm; padding: 0.5mm 3mm }
 .page.land { padding: 14mm 16mm 20mm }
-/* ── غلاف المخطط: كحلي غامق وذهبي ── */
 .page.land.pcover { background: ${NAVY}; color: #fff; justify-content: space-between; padding: 18mm 24mm 18mm }
 .pc-waves { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0 }
 .pcover > *:not(.pc-waves) { position: relative; z-index: 1 }
@@ -296,13 +299,10 @@ table { width: 100%; border-collapse: collapse; font-size: 15px } th { backgroun
 .pc-foot { display: flex; justify-content: space-between; gap: 6mm; font-size: 19px; color: #fff; font-weight: 700 }
 .pc-foot span { border-inline-start: 1mm solid ${GOLD}; padding-inline-start: 4mm }
 .pcover .foot { display: none }
-/* ── صفحة المخطط ويا الفورما ── */
 .plan { gap: 4mm } .plan.sheet-right { flex-direction: row }
-/* ⚠️ grid مو flex-column: ويا flex-column كروم يطبع صفحة الفورما-تحت بالطول (portrait) ويقص المخطط */
 .plan.sheet-bottom { display: grid; grid-template-rows: minmax(0, 1fr) 36mm; gap: 4mm }
 .plan .img { flex: 1; min-width: 0 }
 .tb { display: flex; border: 0.5mm solid ${NAVY}; border-radius: 1.5mm; overflow: hidden; background: #fff; font-size: 10px; color: #1e293b }
-/* (ل) 11-22 دازاي «قلل من العرض»: 64 ← 50 ملم */
 .sheet-right .tb { flex-direction: column; width: 50mm; flex: 0 0 50mm } .sheet-bottom .tb { flex-direction: row; height: 36mm }
 .tb > * { border-color: ${NAVY} } .sheet-right .tb > * + * { border-top: 0.3mm solid ${NAVY} } .sheet-bottom .tb > * + * { border-inline-start: 0.3mm solid ${NAVY} }
 .tb-logo { display: grid; place-items: center; padding: 3mm 2mm }

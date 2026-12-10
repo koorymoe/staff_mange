@@ -94,7 +94,7 @@ export default function ProjectsPage({ mode: initialMode = 'all' }: { mode?: 'al
     // السبب إجباري — إداري الكوادر لازم يعرف ليش رجع له الحجز حتى يتصرف،
     // وإلا يرجع له بلا معلومة ويضيع.
     if (!returnNote.trim()) {
-      notify('لازم تكتب سبب الإرجاع — إداري الكوادر يحتاجه حتى يعرف شنو يسوي بالحجز')
+      notify('يجب أن تكتب سبب الإرجاع — يحتاجه إداري الكوادر ليعرف ما يفعل بالحجز')
       return
     }
     setReturning(true)
@@ -270,7 +270,7 @@ export default function ProjectsPage({ mode: initialMode = 'all' }: { mode?: 'al
           >
             📄 عرض سعر
           </button>
-          <span className="px-2 text-[11px] font-bold text-amber-800">سوّي عرض سعر للزبون</span>
+          <span className="px-2 text-[11px] font-bold text-amber-800">أعدّ عرض سعر للزبون</span>
         </div>
       )}
 
@@ -391,12 +391,12 @@ export default function ProjectsPage({ mode: initialMode = 'all' }: { mode?: 'al
             </div>
 
             <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
-              <p className="text-sm font-bold text-amber-800">مو مال مشروع؟ رجّعه لكادر الشد</p>
-              <p className="mt-0.5 text-xs text-amber-700">سبب الإرجاع إجباري — يوصل لإداري الكوادر</p>
+              <p className="text-sm font-bold text-amber-800">ليس مشروعاً؟ أعده إلى كادر التركيب</p>
+              <p className="mt-0.5 text-xs text-amber-700">سبب الإرجاع إجباري — يصل إلى إداري الكوادر</p>
               <input
                 value={returnNote}
                 onChange={(e) => setReturnNote(e.target.value)}
-                placeholder="ليش رجعته؟ مثال: شغلة شد عادية مو مشروع"
+                placeholder="لماذا أعدته؟ مثال: مهمة تركيب عادية وليست مشروعاً"
                 className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-amber-500"
               />
               <button

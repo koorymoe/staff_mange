@@ -24,9 +24,15 @@ const chunk = <T,>(xs: T[], n: number): T[][] => {
   return out.length ? out : [[]]
 }
 
+// (دازاي 12-02) «الدزاين كله يصير نفس دزاين البروشور»: خلفية فاتحة، عناوين كحلي ثگيلة وكلمة بمربع أزرق ملكي،
+// النجمة الزرقاء، بطاقات زرقاء فاتحة مدوّرة، ومربعات كحلي للأرقام — مثل سلايدات بروشور الكاميرات. صفحات 4:3.
+// سلايدات البروشور: المصممة بقياس الصفحة (full)، والقديمة العريضة ثنين ثنين (pair)
+// (دازاي 12-02) «نتيجتين خل اقارن»: التصميم الكحلي (الأول) — نفس الصفحات، ألوانه بس
+// (دازاي 12-02) النموذج الثالث «مطابق للبروشور»: كل صفحة = سلايدين بقياس البروشور (2000×707) فوگ بعض،
+// الرمادي بنقشة الكاميرات وتابها، أو الكحلي الغامق بشريطه الأبيض — والنجمة والعناوين بلون الخدمة
+// (دازاي 12-02) «نفس نوع خط البروشور»: Alexandria لكل شي بالسلايدات — العناوين والنص والأرقام
+// (دازاي 12-02) «عبارات تسويقية حسب كل خدمة»: جملة للخدمة، وكل نقطة تبدي بعبارة بارزة
 const CSS = `
-/* (دازاي 12-02) «الدزاين كله يصير نفس دزاين البروشور»: خلفية فاتحة، عناوين كحلي ثگيلة وكلمة بمربع أزرق ملكي،
-   النجمة الزرقاء، بطاقات زرقاء فاتحة مدوّرة، ومربعات كحلي للأرقام — مثل سلايدات بروشور الكاميرات. صفحات 4:3. */
 .qb{direction:rtl;font-family:'Noto Kufi Arabic','Cairo',sans-serif;color:#1d2a4d}
 .qb *{box-sizing:border-box;margin:0;padding:0}
 .qb .pg{width:338.67mm;height:254mm;position:relative;overflow:hidden;background:linear-gradient(160deg,#f7faff 0%,#e9f0fb 100%);margin:0 auto 10mm;page-break-after:always;display:flex;flex-direction:column;padding:0 17mm}
@@ -97,11 +103,9 @@ const CSS = `
 .qb .card .b{padding:6mm 7mm}
 .qb .card h3{font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-size:20pt;font-weight:900;color:#0b1a4a;margin-bottom:2mm}
 .qb .card p,.qb .card li{font-size:14pt;color:#1d2a4d;line-height:1.9}
-/* سلايدات البروشور: المصممة بقياس الصفحة (full)، والقديمة العريضة ثنين ثنين (pair) */
 .qb .pg.full,.qb .pg.pair{padding:0;background:#eef3fb;justify-content:center}
 .qb .pg.full img{width:100%;height:100%;object-fit:cover;display:block}
 .qb .pg.pair img{width:100%;height:50%;object-fit:contain;display:block}
-/* (دازاي 12-02) «نتيجتين خل اقارن»: التصميم الكحلي (الأول) — نفس الصفحات، ألوانه بس */
 .qb.nv *{box-sizing:border-box;margin:0;padding:0}
 .qb.nv .pg{width:338.67mm;height:254mm;position:relative;overflow:hidden;background:#0b1730;margin:0 auto 10mm;page-break-after:always;display:flex;flex-direction:column;padding:0 17mm}
 .qb.nv .pg:last-child{page-break-after:auto}
@@ -178,8 +182,6 @@ const CSS = `
 .qb.nv .hd{color:#f3fbf6;border-bottom:1px solid #2a4a78}
 .qb.nv .ft{border-top:1px solid #2a4a78}
 .qb.nv .contact .ln{border-top:1px solid #2a4a78}
-/* (دازاي 12-02) النموذج الثالث «مطابق للبروشور»: كل صفحة = سلايدين بقياس البروشور (2000×707) فوگ بعض،
-   الرمادي بنقشة الكاميرات وتابها، أو الكحلي الغامق بشريطه الأبيض — والنجمة والعناوين بلون الخدمة */
 .qb.sd .pg.pair,.qb.sd .pg.sl{padding:0;background:#fff;justify-content:center;align-items:center;gap:4mm}
 .qb.sd .pg.pair img{width:100%;height:auto}
 .qb.sd .s{position:relative;width:338.67mm;height:119.7mm;overflow:hidden;flex:none;background-size:100% 100%}
@@ -193,7 +195,6 @@ const CSS = `
 .qb.sd .dk .tab i{background:#fff}
 .qb.sd .tab i svg{width:4.6mm;height:4.6mm;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .qb.sd .dk .tab i svg{stroke:#0b1124}
-/* (دازاي 12-02) «نفس نوع خط البروشور»: Alexandria لكل شي بالسلايدات — العناوين والنص والأرقام */
 .qb.sd .pg.sl,.qb.sd .pg.sl *{font-family:'Alexandria',sans-serif !important}
 .qb.sd .hd2{position:absolute;right:10mm;top:10mm;width:88mm;display:flex;gap:3mm;align-items:flex-start}
 .qb.sd .hd2>svg{width:18mm;height:18mm;flex:none}
@@ -559,7 +560,7 @@ export default function QuotationProfilePage() {
     <div className="sec"><Star />03 / القيمة المقدمة</div>
     <h2>ماذا ستقدم لك <em>{total === 1 ? 'هذه المنظومة؟' : 'هذه المنظومات؟'}</em></h2>
     <div className="sub">حلول مصممة لتمنحك الأمان والراحة والقيمة لسنوات.</div>
-    {/* (دازاي 12-02) «عبارات تسويقية حسب كل خدمة»: جملة للخدمة، وكل نقطة تبدي بعبارة بارزة */}
+    {}
     {part.map((s) => <div key={s.key} className="val"><h3>{s.title}</h3>
       {s.pitch && <div className="pitch">{s.pitch}</div>}
       <ul>{(s.benefits ?? [s.value]).map((b) => { const [lead, ...rest] = b.split(' — '); return <li key={b}>{rest.length ? <><b>{lead}</b> — {rest.join(' — ')}</> : b}</li> })}</ul></div>)}
@@ -648,7 +649,7 @@ export default function QuotationProfilePage() {
           <b>السعر يشمل فعلاً:</b>
           {PRICE_INCLUDES.map((x) => <label key={x} style={{ display: 'inline-flex', gap: 4, alignItems: 'center', cursor: 'pointer' }}>
             <input type="checkbox" checked={incl.includes(x)} onChange={() => toggleIncl(x)} />{x}</label>)}
-          <span style={{ color: '#64748b' }}>— شيل الصح عن اللي مو داخل بالسعر</span>
+          <span style={{ color: '#64748b' }}>— أزل علامة الصح عمّا لا يدخل في السعر</span>
         </div>
       </div>
       <div style={{ overflowX: 'auto' }}>

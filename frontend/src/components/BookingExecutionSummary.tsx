@@ -32,7 +32,7 @@ export default function BookingExecutionSummary({ exec }: { exec: BookingExecuti
 
       {/* الكادر — والليدر مؤشّر لأنه هو الي تنزل عليه الغرامة */}
       <div className="mt-2">
-        <span className="text-xs text-slate-500">الكادر الي طلع: </span>
+        <span className="text-xs text-slate-500">الكادر الذي خرج: </span>
         {exec.crew.length === 0 ? (
           <span className="text-xs text-slate-400">ما انسجّل كادر لهذا الحجز</span>
         ) : (
@@ -87,8 +87,8 @@ export default function BookingExecutionSummary({ exec }: { exec: BookingExecuti
           {exec.progressReports.map((r) => (
             <div key={r.id} className="mt-1.5 text-xs">
               <span className="font-bold text-amber-800">اليوم {r.dayNumber} (<PctWhy title={`إنجاز اليوم ${r.dayNumber}`} value={r.percentDone} suffix="٪"
-                formula={<>ما ينحسب بالنظام — الكادر كتبه بإيده بتقرير اليوم {r.dayNumber}: <b>{r.percentDone}٪</b> من الشغل خالص لحد ذاك اليوم.</>}
-                meaning={<>تقدير الكادر شكد خلص من شغل الحجز لحد هذا اليوم. ١٠٠٪ يعني خلص؛ أقل يعني بعد باقي شغل (مكتوب بخانة «الباقي»).</>} source={<>تقرير الإنجاز اليومي الي يرفعه الكادر لهذا الحجز (تقارير أيام الحجز).</>} />): </span>
+                formula={<>لا يُحسب في النظام — كتبه الكادر بيده في تقرير اليوم {r.dayNumber}: <b>{r.percentDone}٪</b> من العمل منجز حتى ذلك اليوم.</>}
+                meaning={<>تقدير الكادر لما أُنجز من عمل الحجز حتى هذا اليوم. ١٠٠٪ تعني الانتهاء؛ وأقل منها يعني بقاء عمل (مكتوب في خانة «الباقي»).</>} source={<>تقرير الإنجاز اليومي الذي يرفعه الكادر لهذا الحجز (تقارير أيام الحجز).</>} />): </span>
               <span className="text-slate-700">{r.workDone}</span>
               {r.blockers && <span className="text-red-700"> — عرقلة: {r.blockers}</span>}
             </div>
