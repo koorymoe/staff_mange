@@ -1738,6 +1738,38 @@ func autoMigrations() []Migration {
 			ALTER TABLE "PmBaselineTask" ADD CONSTRAINT "PmBaselineTask_taskId_fkey" FOREIGN KEY ("taskId") REFERENCES "PmTask"(id);
 		`,
 		},
+		{
+			Version: "0565_command_sales_more",
+			SQL: `
+			ALTER TABLE "PmSale" ADD COLUMN IF NOT EXISTS "brokerDuePct" numeric(5,2) DEFAULT 30 NOT NULL;
+			ALTER TABLE "PmSale" ADD COLUMN IF NOT EXISTS "brokerPaidAt" timestamp with time zone;
+			ALTER TABLE "PmSale" ADD COLUMN IF NOT EXISTS "brokerPaidById" text;
+			ALTER TABLE "PmSale" ADD COLUMN IF NOT EXISTS "brokerCostId" text;
+			CREATE TABLE IF NOT EXISTS "PmSaleTransfer" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"saleId" text NOT NULL,
+	"fromName" text NOT NULL,
+	"fromPhone" text,
+	"toName" text NOT NULL,
+	"toPhone" text,
+	"fee" numeric(14,0) DEFAULT 0 NOT NULL,
+	"transferredOn" date NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "PmSaleTransfer" ADD CONSTRAINT "PmSaleTransfer_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "PmSaleTransfer_sale_idx" ON public."PmSaleTransfer" USING btree ("saleId");
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_broker_due_check" CHECK ((("brokerDuePct" >= (0)::numeric) AND ("brokerDuePct" <= (100)::numeric)));
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_broker_paid_check" CHECK ((("brokerPaidAt" IS NULL) OR (("brokerPaidById" IS NOT NULL) AND ("brokerCostId" IS NOT NULL))));
+			ALTER TABLE "PmSaleTransfer" ADD CONSTRAINT "PmSaleTransfer_toName_check" CHECK (((char_length("toName") >= 2) AND (char_length("toName") <= 200)));
+			ALTER TABLE "PmSaleTransfer" ADD CONSTRAINT "PmSaleTransfer_fee_check" CHECK ((fee >= (0)::numeric));
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_brokerPaidById_fkey" FOREIGN KEY ("brokerPaidById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_brokerCostId_fkey" FOREIGN KEY ("brokerCostId") REFERENCES "PmCost"(id);
+			ALTER TABLE "PmSaleTransfer" ADD CONSTRAINT "PmSaleTransfer_saleId_fkey" FOREIGN KEY ("saleId") REFERENCES "PmSale"(id);
+			ALTER TABLE "PmSaleTransfer" ADD CONSTRAINT "PmSaleTransfer_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

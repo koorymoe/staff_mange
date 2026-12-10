@@ -78,6 +78,7 @@ export const EVENT: Record<string, string> = {
   'unit.add': 'أضاف وحدة للبيع', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة', 'reservation.add': 'حجز وحدة', 'reservation.cancel': 'ألغى حجز',
   'baseline.save': 'جمّد خط أساس للجدول',
   'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'سكّر بند موقع', 'site.cancel': 'ألغى بند موقع',
+  'sale.commission': 'صرف عمولة وسيط', 'sale.transfer': 'سجّل تنازل عن وحدة',
   'sale.add': 'باع وحدة', 'sale.deliver': 'سلّم وحدة', 'sale.cancel': 'فسخ عقد بيع', 'receipt.add': 'قبض قسط', 'receipt.void': 'ألغى سند قبض',
 }
 export const TRADE: Record<string, string> = { general: 'مقاول عام', civil: 'مدني وإنشائي', electrical: 'كهرباء', solar: 'طاقة شمسية', mechanical: 'ميكانيك وتكييف', plumbing: 'صحيات', finishing: 'إكساء', steel: 'حديد وهياكل', supplier: 'مورد مواد', other: 'أخرى' }
@@ -101,7 +102,10 @@ export type Installment = {
 export type Sale = {
   id: string; code: string; unitId: string; unitCode: string; buyerName: string; buyerPhone: string | null; price: number; saleDate: string; brokerName: string | null; brokerPct: number
   status: 'active' | 'cancelled'; deliveredOn: string | null; deliveryNote: string | null; cancelReason: string | null; note: string | null; collected: number; overdue: number; installments: Installment[]
+  brokerDuePct: number; brokerPaidAt: string | null; commission: number; commissionDue: boolean
+  transfers: { id: string; fromName: string; toName: string; fee: number; transferredOn: string; note: string | null; createdByName: string }[]
 }
+export type DueRow = { projectId: string; projectCode: string; saleCode: string; unitCode: string; buyerName: string; buyerPhone: string | null; label: string; dueDate: string; left: number; lateDays: number }
 export type Reservation = { id: string; unitId: string; unitCode: string; buyerName: string; buyerPhone: string | null; deposit: number; expiresOn: string; status: string; closeNote: string | null; note: string | null; createdByName: string; createdOn: string }
 export type SalesDetail = { units: SaleUnit[]; sales: Sale[]; reservations: Reservation[]; totals: Record<string, number> }
 export type SalesRow = { projectId: string; code: string; name: string; units: number; sold: number; reserved: number; value: number; collected: number; overdue: number; due30: number }

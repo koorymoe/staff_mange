@@ -82,7 +82,23 @@ type PmSale struct {
 	Note         *string         `db:"note" json:"note"`
 	Collected    float64         `db:"collected" json:"collected"`
 	Overdue      float64         `db:"overdue" json:"overdue"`
+	BrokerDuePct float64         `db:"brokerDuePct" json:"brokerDuePct"`
+	BrokerPaidAt *time.Time      `db:"brokerPaidAt" json:"brokerPaidAt"`
+	Commission   float64         `db:"-" json:"commission"`
+	CommissionOK bool            `db:"-" json:"commissionDue"` // المقبوض وصل نسبة الاستحقاق والعمولة ما انصرفت
 	Installments []PmInstallment `db:"-" json:"installments"`
+	Transfers    []PmTransfer    `db:"-" json:"transfers"`
+}
+
+type PmTransfer struct {
+	ID            string  `db:"id" json:"id"`
+	SaleID        string  `db:"saleId" json:"saleId"`
+	FromName      string  `db:"fromName" json:"fromName"`
+	ToName        string  `db:"toName" json:"toName"`
+	Fee           float64 `db:"fee" json:"fee"`
+	TransferredOn string  `db:"transferredOn" json:"transferredOn"`
+	Note          *string `db:"note" json:"note"`
+	CreatedBy     string  `db:"createdByName" json:"createdByName"`
 }
 
 type PmReservation struct {
@@ -144,7 +160,7 @@ func (s *PmService) Sales(projectID string) (*PmSalesDetail, error) {
 		return nil, err
 	}
 	if err := s.db.Select(&d.Sales, `SELECT s.id, s.code, s."unitId", u.code AS "unitCode", s."buyerName", s."buyerPhone", s.price::float8 AS price, to_char(s."saleDate", 'YYYY-MM-DD') AS "saleDate",
-		s."brokerName", s."brokerPct"::float8 AS "brokerPct", s.status, to_char(s."deliveredOn", 'YYYY-MM-DD') AS "deliveredOn", s."deliveryNote", s."cancelReason", s.note,
+		s."brokerName", s."brokerPct"::float8 AS "brokerPct", s."brokerDuePct"::float8 AS "brokerDuePct", s."brokerPaidAt", s.status, to_char(s."deliveredOn", 'YYYY-MM-DD') AS "deliveredOn", s."deliveryNote", s."cancelReason", s.note,
 		0::float8 AS collected, 0::float8 AS overdue
 		FROM "PmSale" s JOIN "PmSaleUnit" u ON u.id = s."unitId" WHERE u."projectId" = $1 ORDER BY (s.status = 'active') DESC, s."saleDate" DESC`, projectID); err != nil {
 		return nil, err
@@ -165,6 +181,16 @@ func (s *PmService) Sales(projectID string) (*PmSalesDetail, error) {
 	byInst := map[string][]PmSaleReceipt{}
 	for _, r := range recs {
 		byInst[r.InstallmentID] = append(byInst[r.InstallmentID], r.PmSaleReceipt)
+	}
+	var trs []PmTransfer
+	if err := s.db.Select(&trs, `SELECT t.id, t."saleId", t."fromName", t."toName", t.fee::float8 AS fee, to_char(t."transferredOn", 'YYYY-MM-DD') AS "transferredOn", t.note, e.name AS "createdByName"
+		FROM "PmSaleTransfer" t JOIN "PmSale" s ON s.id = t."saleId" JOIN "PmSaleUnit" u ON u.id = s."unitId" JOIN "Employee" e ON e.id = t."createdById"
+		WHERE u."projectId" = $1 ORDER BY t."transferredOn", t."createdAt"`, projectID); err != nil {
+		return nil, err
+	}
+	trBySale := map[string][]PmTransfer{}
+	for _, tr := range trs {
+		trBySale[tr.SaleID] = append(trBySale[tr.SaleID], tr)
 	}
 	bySale := map[string][]PmInstallment{}
 	for _, i := range insts {
@@ -187,12 +213,21 @@ func (s *PmService) Sales(projectID string) (*PmSalesDetail, error) {
 				sl.Overdue += i.Amount - i.Paid
 			}
 		}
+		sl.Transfers = trBySale[sl.ID]
+		if sl.Transfers == nil {
+			sl.Transfers = []PmTransfer{}
+		}
+		sl.Commission = pmCommission(sl.Price, sl.BrokerPct)
+		sl.CommissionOK = sl.Status == "active" && sl.Commission > 0 && sl.BrokerPaidAt == nil && sl.Collected >= sl.Price*sl.BrokerDuePct/100
 		if sl.Status == "active" {
 			t["salesValue"] += sl.Price
 			t["collected"] += sl.Collected
 			t["overdue"] += sl.Overdue
 			t["remaining"] += sl.Price - sl.Collected
-			t["commission"] += float64(int64(sl.Price*sl.BrokerPct/100 + 0.5))
+			t["commission"] += sl.Commission
+			if sl.CommissionOK {
+				t["commissionDue"] += sl.Commission
+			}
 		}
 	}
 	for _, u := range d.Units {
@@ -429,6 +464,7 @@ type PmSaleInput struct {
 	SaleDate   string      `json:"saleDate"`
 	BrokerName *string     `json:"brokerName"`
 	BrokerPct  float64     `json:"brokerPct"`
+	BrokerDue  *float64    `json:"brokerDuePct"` // العمولة تستحق لمن المقبوض يوصل هالنسبة من السعر (افتراضي 30%)
 	Note       *string     `json:"note"`
 	Plan       []PmPlanRow `json:"plan"`
 }
@@ -454,6 +490,12 @@ func (s *PmService) CreateSale(actor, unitID string, in PmSaleInput) (string, er
 		return "", PmUserErr("اكتب اسم الوسيط")
 	case len(in.Plan) == 0 || len(in.Plan) > 240:
 		return "", PmUserErr("خطة الدفع: قسط واحد على الأقل")
+	case in.BrokerDue != nil && (*in.BrokerDue < 0 || *in.BrokerDue > 100):
+		return "", PmUserErr("نسبة استحقاق العمولة من 0 لحد 100")
+	}
+	brokerDue := 30.0
+	if in.BrokerDue != nil {
+		brokerDue = *in.BrokerDue
 	}
 	var sum float64
 	dates := make([]*time.Time, len(in.Plan))
@@ -515,9 +557,9 @@ func (s *PmService) CreateSale(actor, unitID string, in PmSaleInput) (string, er
 		if err := tx.Get(&n, `SELECT COALESCE(MAX(substring(code from 6)::int), 0) + 1 FROM "PmSale" WHERE code ~ '^SALE-[0-9]+$'`); err != nil {
 			return err
 		}
-		if err := tx.Get(&id, `INSERT INTO "PmSale" ("unitId", code, "buyerName", "buyerPhone", "customerId", price, "saleDate", "brokerName", "brokerPct", note, "createdById")
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id`,
-			unitID, fmt.Sprintf("SALE-%04d", n), in.BuyerName, in.BuyerPhone, in.CustomerID, in.Price, sd, in.BrokerName, in.BrokerPct, in.Note, actor); err != nil {
+		if err := tx.Get(&id, `INSERT INTO "PmSale" ("unitId", code, "buyerName", "buyerPhone", "customerId", price, "saleDate", "brokerName", "brokerPct", "brokerDuePct", note, "createdById")
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id`,
+			unitID, fmt.Sprintf("SALE-%04d", n), in.BuyerName, in.BuyerPhone, in.CustomerID, in.Price, sd, in.BrokerName, in.BrokerPct, brokerDue, in.Note, actor); err != nil {
 			return fkErr(err)
 		}
 		instIDs := make([]string, len(in.Plan))

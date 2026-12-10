@@ -93,3 +93,24 @@ func (h *PmHandler) CancelSale(w http.ResponseWriter, r *http.Request) {
 		pmDone(w, "pm.sale.cancel", h.svc.CancelSale(pmMe(r), r.PathValue("id"), in.Reason))
 	}
 }
+
+func (h *PmHandler) PayCommission(w http.ResponseWriter, r *http.Request) {
+	if _, ok := pmDecode[struct{}](w, r); ok {
+		pmDone(w, "pm.sale.commission", h.svc.PayCommission(pmMe(r), r.PathValue("id")))
+	}
+}
+
+func (h *PmHandler) TransferSale(w http.ResponseWriter, r *http.Request) {
+	if in, ok := pmDecode[service.PmTransferInput](w, r); ok {
+		pmDone(w, "pm.sale.transfer", h.svc.TransferSale(pmMe(r), r.PathValue("id"), in))
+	}
+}
+
+func (h *PmHandler) SalesDue(w http.ResponseWriter, r *http.Request) {
+	out, err := h.svc.SalesDue()
+	if err != nil {
+		pmFail(w, "pm.sales.due", err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, out)
+}

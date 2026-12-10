@@ -33,6 +33,9 @@ func TestPmSalesLive(t *testing.T) {
 		sales := `(SELECT id FROM "PmSale" WHERE "unitId" IN ` + units + `)`
 		db.Exec(`DELETE FROM "PmSaleReceipt" WHERE "installmentId" IN (SELECT id FROM "PmSaleInstallment" WHERE "saleId" IN `+sales+`)`, a) //nolint:errcheck
 		db.Exec(`DELETE FROM "PmSaleInstallment" WHERE "saleId" IN `+sales, a)                                                              //nolint:errcheck
+		db.Exec(`DELETE FROM "PmSaleTransfer" WHERE "saleId" IN `+sales, a)                                                                 //nolint:errcheck
+		db.Exec(`UPDATE "PmSale" SET "brokerCostId" = NULL, "brokerPaidAt" = NULL WHERE "unitId" IN `+units, a)                             //nolint:errcheck
+		db.Exec(`DELETE FROM "PmCost" WHERE "projectId" IN `+q, a)                                                                          //nolint:errcheck
 		db.Exec(`DELETE FROM "PmSale" WHERE "unitId" IN `+units, a)                                                                         //nolint:errcheck
 		db.Exec(`DELETE FROM "PmReservation" WHERE "unitId" IN `+units, a)                                                                  //nolint:errcheck
 		for _, tb := range []string{"PmSaleUnit", "PmEvent", "PmTask"} {
@@ -159,6 +162,47 @@ func TestPmSalesLive(t *testing.T) {
 	}
 	if !found {
 		t.Fatalf("overview %+v", ov)
+	}
+
+	// ═ عمولة الوسيط: تستحق لمن المقبوض يوصل 30% ═
+	if err := s.PayCommission(a, sid); err == nil {
+		t.Fatal("عمولة انصرفت قبل ما يوصل التحصيل نسبتها")
+	}
+	if _, err := s.PayInstallment(a, m.ID, PmReceiptInput{Amount: 20_000_000, PaidOn: "2026-03-11"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.PayCommission(a, sid); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.PayCommission(a, sid); err == nil {
+		t.Fatal("العمولة انصرفت مرتين")
+	}
+	var cost float64
+	db.Get(&cost, `SELECT amount::float8 FROM "PmCost" WHERE "projectId"=$1 AND category='other'`, pid) //nolint:errcheck
+	if cost != 1_200_000 {
+		t.Fatalf("كلفة العمولة %v", cost)
+	}
+	// ═ التنازل ═
+	if err := s.TransferSale(a, sid, PmTransferInput{ToName: "مشتري تجربة جديد", Fee: 1_000_000, On: "2026-03-10"}); err == nil {
+		t.Fatal("تنازل قبل تاريخ البيع مر")
+	}
+	if err := s.TransferSale(a, sid, PmTransferInput{ToName: "مشتري تجربة جديد", Fee: 1_000_000, On: "2026-03-11"}); err != nil {
+		t.Fatal(err)
+	}
+	d, _ = s.Sales(pid)
+	if d.Sales[0].BuyerName != "مشتري تجربة جديد" || len(d.Sales[0].Transfers) != 1 || d.Sales[0].Transfers[0].FromName != "حاجز ثاني" || d.Sales[0].BrokerPaidAt == nil {
+		t.Fatalf("التنازل %+v", d.Sales[0])
+	}
+	due, err := s.SalesDue()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ok := false
+	for _, r := range due {
+		ok = ok || (r.SaleCode == d.Sales[0].Code && r.Left == 30_000_000 && r.LateDays == 6)
+	}
+	if !ok {
+		t.Fatalf("قسط المرحلة المتأخر ما طلع بالتذكير %+v", due)
 	}
 
 	// ═ الفسخ والتسليم ═
