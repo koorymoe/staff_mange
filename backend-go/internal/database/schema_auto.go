@@ -1524,7 +1524,7 @@ func autoMigrations() []Migration {
 		`,
 		},
 		{
-			Version: "0562_command_sales",
+			Version: "0564_command_sales",
 			SQL: `
 			CREATE TABLE IF NOT EXISTS "PmReservation" (
 	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
@@ -1658,7 +1658,7 @@ func autoMigrations() []Migration {
 		`,
 		},
 		{
-			Version: "0563_command_site",
+			Version: "0565_command_site",
 			SQL: `
 			CREATE TABLE IF NOT EXISTS "PmSiteItem" (
 	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
@@ -1708,7 +1708,7 @@ func autoMigrations() []Migration {
 		`,
 		},
 		{
-			Version: "0564_command_baseline",
+			Version: "0566_command_baseline",
 			SQL: `
 			CREATE TABLE IF NOT EXISTS "PmBaseline" (
 	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
@@ -1739,7 +1739,7 @@ func autoMigrations() []Migration {
 		`,
 		},
 		{
-			Version: "0565_command_sales_more",
+			Version: "0567_command_sales_more",
 			SQL: `
 			ALTER TABLE "PmSale" ADD COLUMN IF NOT EXISTS "brokerDuePct" numeric(5,2) DEFAULT 30 NOT NULL;
 			ALTER TABLE "PmSale" ADD COLUMN IF NOT EXISTS "brokerPaidAt" timestamp with time zone;
