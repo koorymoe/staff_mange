@@ -191,18 +191,22 @@ type PmEvent struct {
 }
 
 type PmDetail struct {
-	Project   PmProject          `json:"project"`
-	Metrics   pm.Metrics         `json:"metrics"`
-	Tasks     []PmTask           `json:"tasks"`
-	Boq       []PmBoq            `json:"boq"`
-	Costs     []PmCost           `json:"costs"`
-	Billings  []PmBilling        `json:"billings"`
-	Changes   []PmChange         `json:"changes"`
-	Risks     []PmRisk           `json:"risks"`
-	Logs      []PmLog            `json:"logs"`
-	Events    []PmEvent          `json:"events"`
-	CostByCat map[string]float64 `json:"costByCategory"`
-	Today     string             `json:"today"`
+	Project  PmProject   `json:"project"`
+	Metrics  pm.Metrics  `json:"metrics"`
+	Tasks    []PmTask    `json:"tasks"`
+	Boq      []PmBoq     `json:"boq"`
+	Costs    []PmCost    `json:"costs"`
+	Billings []PmBilling `json:"billings"`
+	Changes  []PmChange  `json:"changes"`
+	Risks    []PmRisk    `json:"risks"`
+	Logs     []PmLog     `json:"logs"`
+	Events   []PmEvent   `json:"events"`
+	// المرحلة ج: عقود الباطن والمستخلصات والضمانات (pm_contract.go)
+	Subcontracts []PmSubcontract    `json:"subcontracts"`
+	Certificates []PmCertificate    `json:"certificates"`
+	Bonds        []PmBond           `json:"bonds"`
+	CostByCat    map[string]float64 `json:"costByCategory"`
+	Today        string             `json:"today"`
 }
 
 type PmCard struct {
@@ -295,7 +299,13 @@ func (s *PmService) metricsFor(q sqlx.Queryer, p PmProject, today time.Time) (pm
 	for _, r := range risks {
 		in.Risks = append(in.Risks, pm.Risk{Title: r.Title, Probability: r.Probability, Impact: r.Impact, Open: r.Status == "open"})
 	}
-	return pm.Compute(in), nil
+	m := pm.Compute(in)
+	extra, err := contractAlerts(q, p.ID, today)
+	if err != nil {
+		return pm.Metrics{}, err
+	}
+	m.Alerts = append(m.Alerts, extra...)
+	return m, nil
 }
 
 // Portfolio كل المشاريع غير المؤرشفة ويا مؤشراتها والمجاميع والإنذارات.
@@ -387,6 +397,9 @@ func (s *PmService) Get(id string) (*PmDetail, error) {
 		if err := s.db.Select(st.dst, st.q, id); err != nil {
 			return nil, err
 		}
+	}
+	if err := s.contractDetail(d, today); err != nil {
+		return nil, err
 	}
 	for _, c := range d.Costs {
 		if c.VoidedAt == nil {

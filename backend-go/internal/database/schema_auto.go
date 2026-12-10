@@ -1191,10 +1191,343 @@ func autoMigrations() []Migration {
 		`,
 		},
 		{
+			Version: "0560_command_contracting",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmBond" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"subcontractId" text,
+	"direction" text DEFAULT 'given'::text NOT NULL,
+	"kind" text DEFAULT 'performance'::text NOT NULL,
+	"issuer" text NOT NULL,
+	"number" text,
+	"amount" numeric(14,0) NOT NULL,
+	"issuedOn" date,
+	"expiresOn" date NOT NULL,
+	"status" text DEFAULT 'active'::text NOT NULL,
+	"releasedAt" timestamp with time zone,
+	"releasedById" text,
+	"releaseNote" text,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmCertificate" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"subcontractId" text,
+	"seq" integer NOT NULL,
+	"periodEnd" date NOT NULL,
+	"grossToDate" numeric(14,0) NOT NULL,
+	"prevGross" numeric(14,0) NOT NULL,
+	"thisGross" numeric(14,0) NOT NULL,
+	"retention" numeric(14,0) DEFAULT 0 NOT NULL,
+	"advanceRecovery" numeric(14,0) DEFAULT 0 NOT NULL,
+	"deductions" numeric(14,0) DEFAULT 0 NOT NULL,
+	"net" numeric(14,0) NOT NULL,
+	"status" text DEFAULT 'draft'::text NOT NULL,
+	"note" text,
+	"approvedAt" timestamp with time zone,
+	"approvedById" text,
+	"billingId" text,
+	"paidAmount" numeric(14,0) DEFAULT 0 NOT NULL,
+	"paidAt" timestamp with time zone,
+	"createdById" text NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmParty" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"name" text NOT NULL,
+	"trade" text DEFAULT 'general'::text NOT NULL,
+	"phone" text,
+	"note" text,
+	"createdById" text NOT NULL,
+	"archivedAt" timestamp with time zone,
+	"archivedById" text,
+	"archiveReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmSubcontract" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"partyId" text NOT NULL,
+	"code" text NOT NULL,
+	"title" text NOT NULL,
+	"scope" text,
+	"value" numeric(14,0) NOT NULL,
+	"retentionPct" numeric(5,2) DEFAULT 0 NOT NULL,
+	"advanceAmount" numeric(14,0) DEFAULT 0 NOT NULL,
+	"startDate" date,
+	"endDate" date,
+	"status" text DEFAULT 'active'::text NOT NULL,
+	"retentionReleasedAt" timestamp with time zone,
+	"retentionReleasedById" text,
+	"retentionReleased" numeric(14,0) DEFAULT 0 NOT NULL,
+	"createdById" text NOT NULL,
+	"archivedAt" timestamp with time zone,
+	"archivedById" text,
+	"archiveReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "PmBond" ADD CONSTRAINT "PmBond_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmCertificate_seq_uq" ON public."PmCertificate" USING btree ("projectId", COALESCE("subcontractId", ''::text), seq);
+			ALTER TABLE "PmParty" ADD CONSTRAINT "PmParty_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmParty_name_uq" ON public."PmParty" USING btree (lower(name)) WHERE ("archivedAt" IS NULL);
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_project_code_key" UNIQUE ("projectId", code);
+			CREATE INDEX IF NOT EXISTS "PmBond_project_idx" ON public."PmBond" USING btree ("projectId") WHERE (status = 'active'::text);
+			CREATE INDEX IF NOT EXISTS "PmCertificate_project_idx" ON public."PmCertificate" USING btree ("projectId") WHERE ("voidedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "PmSubcontract_project_idx" ON public."PmSubcontract" USING btree ("projectId") WHERE ("archivedAt" IS NULL);
+			ALTER TABLE "PmBond" ADD CONSTRAINT "PmBond_issuer_check" CHECK (((char_length(issuer) >= 2) AND (char_length(issuer) <= 200)));
+			ALTER TABLE "PmBond" ADD CONSTRAINT "PmBond_direction_check" CHECK ((direction = ANY (ARRAY['given'::text, 'received'::text])));
+			ALTER TABLE "PmBond" ADD CONSTRAINT "PmBond_kind_check" CHECK ((kind = ANY (ARRAY['bid'::text, 'performance'::text, 'advance'::text, 'retention'::text, 'other'::text])));
+			ALTER TABLE "PmBond" ADD CONSTRAINT "PmBond_status_check" CHECK ((status = ANY (ARRAY['active'::text, 'released'::text])));
+			ALTER TABLE "PmBond" ADD CONSTRAINT "PmBond_amount_check" CHECK ((amount > (0)::numeric));
+			ALTER TABLE "PmBond" ADD CONSTRAINT "PmBond_dates_check" CHECK ((("issuedOn" IS NULL) OR ("expiresOn" >= "issuedOn")));
+			ALTER TABLE "PmBond" ADD CONSTRAINT "PmBond_released_check" CHECK (((status = 'active'::text) OR (("releasedAt" IS NOT NULL) AND ("releasedById" IS NOT NULL) AND (char_length("releaseNote") >= 3))));
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_status_check" CHECK ((status = ANY (ARRAY['draft'::text, 'approved'::text, 'paid'::text])));
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_math_check" CHECK ((("thisGross" = ("grossToDate" - "prevGross")) AND ("thisGross" >= (0)::numeric) AND (retention >= (0)::numeric) AND ("advanceRecovery" >= (0)::numeric) AND (deductions >= (0)::numeric) AND (net = ((("thisGross" - retention) - "advanceRecovery") - deductions)) AND (net >= (0)::numeric)));
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_paid_check" CHECK ((("paidAmount" >= (0)::numeric) AND ("paidAmount" <= net) AND ((status <> 'paid'::text) OR ("paidAt" IS NOT NULL))));
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_approved_check" CHECK (((status = 'draft'::text) OR (("approvedAt" IS NOT NULL) AND ("approvedById" IS NOT NULL))));
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_client_bill_check" CHECK ((("subcontractId" IS NULL) OR ("billingId" IS NULL)));
+			ALTER TABLE "PmParty" ADD CONSTRAINT "PmParty_archive_check" CHECK ((("archivedAt" IS NULL) OR (("archivedById" IS NOT NULL) AND (char_length("archiveReason") >= 3))));
+			ALTER TABLE "PmParty" ADD CONSTRAINT "PmParty_name_check" CHECK (((char_length(name) >= 2) AND (char_length(name) <= 200)));
+			ALTER TABLE "PmParty" ADD CONSTRAINT "PmParty_trade_check" CHECK ((trade = ANY (ARRAY['general'::text, 'civil'::text, 'electrical'::text, 'solar'::text, 'mechanical'::text, 'plumbing'::text, 'finishing'::text, 'steel'::text, 'supplier'::text, 'other'::text])));
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_archive_check" CHECK ((("archivedAt" IS NULL) OR (("archivedById" IS NOT NULL) AND (char_length("archiveReason") >= 3))));
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_title_check" CHECK (((char_length(title) >= 2) AND (char_length(title) <= 200)));
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_status_check" CHECK ((status = ANY (ARRAY['active'::text, 'completed'::text, 'terminated'::text])));
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_money_check" CHECK (((value > (0)::numeric) AND ("advanceAmount" >= (0)::numeric) AND ("advanceAmount" <= value) AND ("retentionPct" >= (0)::numeric) AND ("retentionPct" <= (30)::numeric) AND ("retentionReleased" >= (0)::numeric)));
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_dates_check" CHECK ((("startDate" IS NULL) OR ("endDate" IS NULL) OR ("endDate" >= "startDate")));
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_release_check" CHECK ((("retentionReleasedAt" IS NULL) OR ("retentionReleasedById" IS NOT NULL)));
+			ALTER TABLE "PmBond" ADD CONSTRAINT "PmBond_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmBond" ADD CONSTRAINT "PmBond_subcontractId_fkey" FOREIGN KEY ("subcontractId") REFERENCES "PmSubcontract"(id);
+			ALTER TABLE "PmBond" ADD CONSTRAINT "PmBond_releasedById_fkey" FOREIGN KEY ("releasedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmBond" ADD CONSTRAINT "PmBond_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_subcontractId_fkey" FOREIGN KEY ("subcontractId") REFERENCES "PmSubcontract"(id);
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_billingId_fkey" FOREIGN KEY ("billingId") REFERENCES "PmBilling"(id);
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_approvedById_fkey" FOREIGN KEY ("approvedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmCertificate" ADD CONSTRAINT "PmCertificate_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmParty" ADD CONSTRAINT "PmParty_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmParty" ADD CONSTRAINT "PmParty_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "PmParty"(id);
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_retentionReleasedById_fkey" FOREIGN KEY ("retentionReleasedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSubcontract" ADD CONSTRAINT "PmSubcontract_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
+			Version: "0561_command_realestate",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "ReCharge" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"leaseId" text NOT NULL,
+	"kind" text DEFAULT 'rent'::text NOT NULL,
+	"periodFrom" date,
+	"periodTo" date,
+	"dueDate" date NOT NULL,
+	"amount" numeric(14,0) NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "ReEvent" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"propertyId" text NOT NULL,
+	"actorId" text NOT NULL,
+	"action" text NOT NULL,
+	"detail" text DEFAULT ''::text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "ReExpense" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"propertyId" text NOT NULL,
+	"unitId" text,
+	"spentOn" date NOT NULL,
+	"category" text NOT NULL,
+	"description" text NOT NULL,
+	"amount" numeric(14,0) NOT NULL,
+	"chargeTo" text DEFAULT 'owner'::text NOT NULL,
+	"vendor" text,
+	"createdById" text NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "ReLease" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"unitId" text NOT NULL,
+	"code" text NOT NULL,
+	"tenantName" text NOT NULL,
+	"tenantPhone" text,
+	"startDate" date NOT NULL,
+	"endDate" date NOT NULL,
+	"monthlyRent" numeric(14,0) NOT NULL,
+	"cycleMonths" integer DEFAULT 1 NOT NULL,
+	"deposit" numeric(14,0) DEFAULT 0 NOT NULL,
+	"depositRefunded" numeric(14,0) DEFAULT 0 NOT NULL,
+	"status" text DEFAULT 'active'::text NOT NULL,
+	"endedOn" date,
+	"endedById" text,
+	"endNote" text,
+	"notes" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "RePayment" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"chargeId" text NOT NULL,
+	"amount" numeric(14,0) NOT NULL,
+	"paidOn" date NOT NULL,
+	"method" text DEFAULT 'cash'::text NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "RePayout" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"propertyId" text NOT NULL,
+	"amount" numeric(14,0) NOT NULL,
+	"paidOn" date NOT NULL,
+	"method" text DEFAULT 'cash'::text NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "ReProperty" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"code" text NOT NULL,
+	"name" text NOT NULL,
+	"kind" text DEFAULT 'residential'::text NOT NULL,
+	"ownerName" text NOT NULL,
+	"ownerPhone" text,
+	"customerId" text,
+	"address" text,
+	"mgmtFeePct" numeric(5,2) DEFAULT 0 NOT NULL,
+	"notes" text,
+	"createdById" text NOT NULL,
+	"archivedAt" timestamp with time zone,
+	"archivedById" text,
+	"archiveReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "ReUnit" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"propertyId" text NOT NULL,
+	"code" text NOT NULL,
+	"kind" text DEFAULT 'apartment'::text NOT NULL,
+	"area" numeric(10,2),
+	"rooms" integer,
+	"askingRent" numeric(14,0) DEFAULT 0 NOT NULL,
+	"notes" text,
+	"archivedAt" timestamp with time zone,
+	"archivedById" text,
+	"archiveReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "ReCharge" ADD CONSTRAINT "ReCharge_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "ReCharge_period_uq" ON public."ReCharge" USING btree ("leaseId", "periodFrom") WHERE ((kind = 'rent'::text) AND ("voidedAt" IS NULL));
+			ALTER TABLE "ReEvent" ADD CONSTRAINT "ReEvent_pkey" PRIMARY KEY (id);
+			ALTER TABLE "ReExpense" ADD CONSTRAINT "ReExpense_pkey" PRIMARY KEY (id);
+			ALTER TABLE "ReLease" ADD CONSTRAINT "ReLease_pkey" PRIMARY KEY (id);
+			ALTER TABLE "ReLease" ADD CONSTRAINT "ReLease_code_key" UNIQUE (code);
+			CREATE UNIQUE INDEX IF NOT EXISTS "ReLease_active_uq" ON public."ReLease" USING btree ("unitId") WHERE (status = 'active'::text);
+			ALTER TABLE "RePayment" ADD CONSTRAINT "RePayment_pkey" PRIMARY KEY (id);
+			ALTER TABLE "RePayout" ADD CONSTRAINT "RePayout_pkey" PRIMARY KEY (id);
+			ALTER TABLE "ReProperty" ADD CONSTRAINT "ReProperty_pkey" PRIMARY KEY (id);
+			ALTER TABLE "ReProperty" ADD CONSTRAINT "ReProperty_code_key" UNIQUE (code);
+			ALTER TABLE "ReUnit" ADD CONSTRAINT "ReUnit_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "ReUnit_code_uq" ON public."ReUnit" USING btree ("propertyId", code) WHERE ("archivedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "ReCharge_due_idx" ON public."ReCharge" USING btree ("dueDate") WHERE ("voidedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "ReEvent_property_idx" ON public."ReEvent" USING btree ("propertyId", "createdAt" DESC);
+			CREATE INDEX IF NOT EXISTS "ReExpense_property_idx" ON public."ReExpense" USING btree ("propertyId") WHERE ("voidedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "RePayment_charge_idx" ON public."RePayment" USING btree ("chargeId") WHERE ("voidedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "RePayout_property_idx" ON public."RePayout" USING btree ("propertyId") WHERE ("voidedAt" IS NULL);
+			ALTER TABLE "ReCharge" ADD CONSTRAINT "ReCharge_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "ReCharge" ADD CONSTRAINT "ReCharge_kind_check" CHECK ((kind = ANY (ARRAY['rent'::text, 'deposit'::text, 'service'::text, 'other'::text])));
+			ALTER TABLE "ReCharge" ADD CONSTRAINT "ReCharge_amount_check" CHECK ((amount > (0)::numeric));
+			ALTER TABLE "ReCharge" ADD CONSTRAINT "ReCharge_period_check" CHECK (((kind <> 'rent'::text) OR (("periodFrom" IS NOT NULL) AND ("periodTo" IS NOT NULL) AND ("periodTo" >= "periodFrom"))));
+			ALTER TABLE "ReEvent" ADD CONSTRAINT "ReEvent_action_check" CHECK (((char_length(action) >= 2) AND (char_length(action) <= 80)));
+			ALTER TABLE "ReExpense" ADD CONSTRAINT "ReExpense_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "ReExpense" ADD CONSTRAINT "ReExpense_description_check" CHECK (((char_length(description) >= 2) AND (char_length(description) <= 300)));
+			ALTER TABLE "ReExpense" ADD CONSTRAINT "ReExpense_category_check" CHECK ((category = ANY (ARRAY['maintenance'::text, 'utility'::text, 'tax'::text, 'insurance'::text, 'cleaning'::text, 'commission'::text, 'other'::text])));
+			ALTER TABLE "ReExpense" ADD CONSTRAINT "ReExpense_charge_to_check" CHECK (("chargeTo" = ANY (ARRAY['owner'::text, 'company'::text])));
+			ALTER TABLE "ReExpense" ADD CONSTRAINT "ReExpense_amount_check" CHECK ((amount > (0)::numeric));
+			ALTER TABLE "ReLease" ADD CONSTRAINT "ReLease_tenantName_check" CHECK (((char_length("tenantName") >= 2) AND (char_length("tenantName") <= 200)));
+			ALTER TABLE "ReLease" ADD CONSTRAINT "ReLease_status_check" CHECK ((status = ANY (ARRAY['active'::text, 'ended'::text])));
+			ALTER TABLE "ReLease" ADD CONSTRAINT "ReLease_cycle_check" CHECK (("cycleMonths" = ANY (ARRAY[1, 3, 6, 12])));
+			ALTER TABLE "ReLease" ADD CONSTRAINT "ReLease_money_check" CHECK ((("monthlyRent" > (0)::numeric) AND (deposit >= (0)::numeric) AND ("depositRefunded" >= (0)::numeric) AND ("depositRefunded" <= deposit)));
+			ALTER TABLE "ReLease" ADD CONSTRAINT "ReLease_dates_check" CHECK (("endDate" > "startDate"));
+			ALTER TABLE "ReLease" ADD CONSTRAINT "ReLease_ended_check" CHECK (((status = 'active'::text) OR (("endedOn" IS NOT NULL) AND ("endedById" IS NOT NULL) AND (char_length("endNote") >= 3))));
+			ALTER TABLE "RePayment" ADD CONSTRAINT "RePayment_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "RePayment" ADD CONSTRAINT "RePayment_method_check" CHECK ((method = ANY (ARRAY['cash'::text, 'transfer'::text, 'cheque'::text])));
+			ALTER TABLE "RePayment" ADD CONSTRAINT "RePayment_amount_check" CHECK ((amount > (0)::numeric));
+			ALTER TABLE "RePayout" ADD CONSTRAINT "RePayout_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "RePayout" ADD CONSTRAINT "RePayout_method_check" CHECK ((method = ANY (ARRAY['cash'::text, 'transfer'::text, 'cheque'::text])));
+			ALTER TABLE "RePayout" ADD CONSTRAINT "RePayout_amount_check" CHECK ((amount > (0)::numeric));
+			ALTER TABLE "ReProperty" ADD CONSTRAINT "ReProperty_archive_check" CHECK ((("archivedAt" IS NULL) OR (("archivedById" IS NOT NULL) AND (char_length("archiveReason") >= 3))));
+			ALTER TABLE "ReProperty" ADD CONSTRAINT "ReProperty_name_check" CHECK (((char_length(name) >= 2) AND (char_length(name) <= 200)));
+			ALTER TABLE "ReProperty" ADD CONSTRAINT "ReProperty_ownerName_check" CHECK (((char_length("ownerName") >= 2) AND (char_length("ownerName") <= 200)));
+			ALTER TABLE "ReProperty" ADD CONSTRAINT "ReProperty_kind_check" CHECK ((kind = ANY (ARRAY['residential'::text, 'commercial'::text, 'mixed'::text, 'land'::text, 'other'::text])));
+			ALTER TABLE "ReProperty" ADD CONSTRAINT "ReProperty_fee_check" CHECK ((("mgmtFeePct" >= (0)::numeric) AND ("mgmtFeePct" <= (50)::numeric)));
+			ALTER TABLE "ReUnit" ADD CONSTRAINT "ReUnit_archive_check" CHECK ((("archivedAt" IS NULL) OR (("archivedById" IS NOT NULL) AND (char_length("archiveReason") >= 3))));
+			ALTER TABLE "ReUnit" ADD CONSTRAINT "ReUnit_code_check" CHECK (((char_length(code) >= 1) AND (char_length(code) <= 30)));
+			ALTER TABLE "ReUnit" ADD CONSTRAINT "ReUnit_kind_check" CHECK ((kind = ANY (ARRAY['apartment'::text, 'house'::text, 'shop'::text, 'office'::text, 'warehouse'::text, 'floor'::text, 'land'::text, 'other'::text])));
+			ALTER TABLE "ReUnit" ADD CONSTRAINT "ReUnit_num_check" CHECK ((("askingRent" >= (0)::numeric) AND ((area IS NULL) OR (area > (0)::numeric)) AND ((rooms IS NULL) OR ((rooms >= 0) AND (rooms <= 100)))));
+			ALTER TABLE "ReCharge" ADD CONSTRAINT "ReCharge_leaseId_fkey" FOREIGN KEY ("leaseId") REFERENCES "ReLease"(id);
+			ALTER TABLE "ReCharge" ADD CONSTRAINT "ReCharge_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "ReCharge" ADD CONSTRAINT "ReCharge_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "ReEvent" ADD CONSTRAINT "ReEvent_propertyId_fkey" FOREIGN KEY ("propertyId") REFERENCES "ReProperty"(id);
+			ALTER TABLE "ReEvent" ADD CONSTRAINT "ReEvent_actorId_fkey" FOREIGN KEY ("actorId") REFERENCES "Employee"(id);
+			ALTER TABLE "ReExpense" ADD CONSTRAINT "ReExpense_propertyId_fkey" FOREIGN KEY ("propertyId") REFERENCES "ReProperty"(id);
+			ALTER TABLE "ReExpense" ADD CONSTRAINT "ReExpense_unitId_fkey" FOREIGN KEY ("unitId") REFERENCES "ReUnit"(id);
+			ALTER TABLE "ReExpense" ADD CONSTRAINT "ReExpense_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "ReExpense" ADD CONSTRAINT "ReExpense_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "ReLease" ADD CONSTRAINT "ReLease_unitId_fkey" FOREIGN KEY ("unitId") REFERENCES "ReUnit"(id);
+			ALTER TABLE "ReLease" ADD CONSTRAINT "ReLease_endedById_fkey" FOREIGN KEY ("endedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "ReLease" ADD CONSTRAINT "ReLease_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "RePayment" ADD CONSTRAINT "RePayment_chargeId_fkey" FOREIGN KEY ("chargeId") REFERENCES "ReCharge"(id);
+			ALTER TABLE "RePayment" ADD CONSTRAINT "RePayment_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "RePayment" ADD CONSTRAINT "RePayment_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "RePayout" ADD CONSTRAINT "RePayout_propertyId_fkey" FOREIGN KEY ("propertyId") REFERENCES "ReProperty"(id);
+			ALTER TABLE "RePayout" ADD CONSTRAINT "RePayout_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "RePayout" ADD CONSTRAINT "RePayout_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "ReProperty" ADD CONSTRAINT "ReProperty_customerId_fkey" FOREIGN KEY ("customerId") REFERENCES "Customer"(id) ON DELETE SET NULL;
+			ALTER TABLE "ReProperty" ADD CONSTRAINT "ReProperty_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "ReProperty" ADD CONSTRAINT "ReProperty_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "ReUnit" ADD CONSTRAINT "ReUnit_propertyId_fkey" FOREIGN KEY ("propertyId") REFERENCES "ReProperty"(id);
+			ALTER TABLE "ReUnit" ADD CONSTRAINT "ReUnit_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
 			// (12-10 — المرحلة ١ من البناء على v2) الصلاحيات من مصدرين: المنصب (ويا أدوار
 			// المناصب) والمنحة المباشرة. جداول جديدة بس — ولا شي موجود يتغيّر. المرآة على
 			// "EmployeePermission" تخلّي المنح تتبع الشاشات الحالية، وما توقف أي حفظ.
-			Version: "0560_authz_v2_permissions",
+			Version: "0562_authz_v2_permissions",
 			SQL: `
 			CREATE TABLE IF NOT EXISTS "AuthzGrant" (
 	"id" text DEFAULT gen_random_uuid() NOT NULL,
@@ -1344,7 +1677,7 @@ END $function$
 		{
 			// (12-10 — المرحلة ٢ من البناء على v2) سجل التدقيق الموحّد: سطر لكل كتابة ولكل رفض
 			// يمر على النواة. جدول جديد بس، يُضاف إليه بس.
-			Version: "0561_audit_log",
+			Version: "0563_audit_log",
 			SQL: `
 			CREATE TABLE IF NOT EXISTS "AuditLog" (
 	"id" text DEFAULT gen_random_uuid() NOT NULL,

@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react'
 import { Badge, Bar, ErrorBox, Health, Kpi, Loading, Tabs } from '../kit'
 import { api, askText, errMsg, fmtDate, fmtDateTime, money, pct, post, short, toast, useLoad } from '../kitlib'
 import ProjectForm from './ProjectForm'
+import { BondsSheet, CertificatesSheet, SubcontractsSheet } from './Contracts'
 import { BillingsSheet, BoqSheet, ChangesSheet, CostsSheet, LogsSheet, RisksSheet, TaskModal } from './Sheets'
 import { COST_CAT, EVENT, KIND, STATUS, STATUS_TONE, type Detail, type Options, type Task } from './types'
 
-type TabKey = 'dash' | 'plan' | 'boq' | 'costs' | 'bills' | 'changes' | 'risks' | 'logs' | 'events'
+type TabKey = 'dash' | 'plan' | 'boq' | 'costs' | 'bills' | 'subs' | 'certs' | 'bonds' | 'changes' | 'risks' | 'logs' | 'events'
 
 // مساحة المشروع: لوحة المؤشرات وكل سجلاته — كل تعديل يمر على الخادم ويرجع يحسب المؤشرات.
 export default function Workspace({ id, opts, onBack }: { id: string; opts: Options; onBack: () => void }) {
@@ -43,6 +44,9 @@ export default function Workspace({ id, opts, onBack }: { id: string; opts: Opti
       <Tabs<TabKey> value={tab} onChange={setTab} items={[
         { key: 'dash', label: 'اللوحة' }, { key: 'plan', label: 'الجدول الزمني', count: x.tasks.length }, { key: 'boq', label: 'جدول الكميات', count: x.boq.length },
         { key: 'costs', label: 'الكلفة الفعلية', count: x.costs.filter((c) => !c.voidedAt).length }, { key: 'bills', label: 'دفعات الزبون', count: x.billings.filter((b) => !b.voidedAt).length },
+        { key: 'certs', label: 'المستخلصات', count: x.certificates.filter((c) => !c.voidedAt && c.status === 'draft').length || null },
+        { key: 'subs', label: 'عقود الباطن', count: x.subcontracts.length || null },
+        { key: 'bonds', label: 'الضمانات', count: x.bonds.filter((b) => b.status === 'active').length || null },
         { key: 'changes', label: 'الأوامر التغييرية', count: m.changesPending || null }, { key: 'risks', label: 'المخاطر', count: m.openRisks || null },
         { key: 'logs', label: 'يومية الموقع', count: x.logs.length }, { key: 'events', label: 'السجل' },
       ]} />
@@ -52,6 +56,9 @@ export default function Workspace({ id, opts, onBack }: { id: string; opts: Opti
       {tab === 'boq' && <BoqSheet x={x} reload={d.reload} />}
       {tab === 'costs' && <CostsSheet x={x} reload={d.reload} />}
       {tab === 'bills' && <BillingsSheet x={x} reload={d.reload} />}
+      {tab === 'certs' && <CertificatesSheet x={x} reload={d.reload} />}
+      {tab === 'subs' && <SubcontractsSheet x={x} reload={d.reload} />}
+      {tab === 'bonds' && <BondsSheet x={x} reload={d.reload} />}
       {tab === 'changes' && <ChangesSheet x={x} reload={d.reload} />}
       {tab === 'risks' && <RisksSheet x={x} opts={opts} reload={d.reload} />}
       {tab === 'logs' && <LogsSheet x={x} reload={d.reload} />}

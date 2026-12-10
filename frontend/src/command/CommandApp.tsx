@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import ElecDesignPage from './ElecDesignPage'
 import { CmdHosts } from './kit'
 import './kit.css'
+import { PartiesPage } from './pm/Contracts'
+import ReApp from './re/ReApp'
 import PmApp from './pm/Projects'
 import SolarCalcPage from './SolarCalcPage'
 import './theme.css'
@@ -24,7 +26,7 @@ import './theme.css'
 
 type Panel = { title: string; sub: string; pending: string }
 // view: شاشة حقيقية بدل اللوحات الفارغة (12-10: المشاريع والمقاولات + التصميم الكهربائي)
-type View = 'pm-dash' | 'pm-list' | 'elec' | 'solar'
+type View = 'pm-dash' | 'pm-list' | 'pm-parties' | 're' | 'elec' | 'solar'
 type Tab = { key: string; label: string; tiles?: string[]; panels: Panel[]; view?: View }
 type Section = { key: string; label: string; icon: string; tabs: Tab[] }
 
@@ -37,7 +39,15 @@ const SECTIONS: Section[] = [
     tabs: [
       { key: 'dash', label: 'اللوحة', panels: [], view: 'pm-dash' },
       { key: 'list', label: 'كل المشاريع', panels: [], view: 'pm-list' },
+      { key: 'parties', label: 'المقاولين والموردين', panels: [], view: 'pm-parties' },
     ],
+  },
+  // ═══ ⌂ إدارة عقارات الغير (12-10): نأجّر، نحصّل، نصرف، ونسلّم المالك صافيه ═══
+  {
+    key: 're',
+    label: 'العقارات',
+    icon: '⌂',
+    tabs: [{ key: 'props', label: 'العقارات المُدارة', panels: [], view: 're' }],
   },
   {
     key: 'design',
@@ -341,6 +351,8 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
             {current.view ? (
               current.view === 'elec' ? <ElecDesignPage />
                 : current.view === 'solar' ? <SolarCalcPage />
+                : current.view === 'pm-parties' ? <PartiesPage />
+                : current.view === 're' ? <ReApp openId={openProject} onOpen={setOpenProject} />
                   : <PmApp view={current.view === 'pm-dash' ? 'dash' : 'list'} openId={openProject}
                       onOpen={(id) => { setOpenProject(id); if (id && current.view === 'pm-dash') setPickedTab('list') }} />
             ) : (<>
