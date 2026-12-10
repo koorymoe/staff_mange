@@ -43,14 +43,17 @@ type Who struct {
 	ID    string
 	Role  string
 	Perms []string
+	// Command: داخل من مركز القيادة (12-10 ع: «فقط الي اسويله حساب بمركز القيادة»).
+	// يشتغل ويراجع، والإشعارات ما تروح لنظام الشركة (الموظفين ما يشوفون المركز).
+	Command bool
 }
 
 func (s *ElecDesignService) CanWork(w Who) bool {
-	return s.design.CanSeeAll(w.ID, w.Role, w.Perms)
+	return w.Command || s.design.CanSeeAll(w.ID, w.Role, w.Perms)
 }
 
 func (s *ElecDesignService) CanReview(w Who) bool {
-	return s.design.CanReview(w.ID, w.Role)
+	return w.Command || s.design.CanReview(w.ID, w.Role)
 }
 
 // يشوف الكل: المراجع ومن يدير المشاريع. الباقي تصاميمه بس.
@@ -425,7 +428,7 @@ func (s *ElecDesignService) Submit(w Who, id string) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	if s.notif != nil {
+	if s.notif != nil && !w.Command {
 		msg := "⚡ تصميم الكهرباء «" + d.Title + "» (" + d.Code + ") ينتظر اعتمادك."
 		reviewers := []string{}
 		errlog.Err(s.db.Select(&reviewers, `SELECT DISTINCT "employeeId" FROM "OrgAssignment" WHERE "endedAt" IS NULL AND position IN ('DIRECTOR', 'DEPUTY')
@@ -483,7 +486,7 @@ func (s *ElecDesignService) Review(w Who, id, action, note string) error {
 	if err := tx.Commit(); err != nil {
 		return err
 	}
-	if s.notif != nil {
+	if s.notif != nil && !w.Command {
 		msg := map[string]string{"approve": "✅ انعتمد تصميم الكهرباء «" + d.Title + "»", "return": "↩️ رجع تصميم الكهرباء «" + d.Title + "»: " + note}[action]
 		_ = s.notif.Create(d.DesignerID, "DESIGN_REVIEW", msg)
 	}

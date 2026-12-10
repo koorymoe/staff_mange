@@ -1024,6 +1024,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	financeApp := finance.New() // الفلوس
 	secs := sections.New()      // باقي الأقسام (scripts/onepiece-bulk.py)
 	designsApp := core.NewSetApp("designs", map[core.Action]core.Rule{})
+	commandApp := core.NewSetApp("command", map[core.Action]core.Rule{}) // ◆ مركز القيادة (realm=command بس)
 	trainingCenterApp := core.NewSetApp("training_center", map[core.Action]core.Rule{})
 	invoicesApp := invoices.New(invoices.Deps{IsBookingManager: paperworkGuard.IsBookingManager, IsBookingLeader: paperworkGuard.IsBookingLeader})
 	fieldApp := field.New(field.Deps{
@@ -1925,21 +1926,59 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"POST /api/plan-sets/{id}/files", planSetHandler.AddFile},
 		{"DELETE /api/plan-files/{id}", planSetHandler.RemoveFile},
 		{"PUT /api/plan-files/{id}/sheet", planSetHandler.UpdateSheet},
-		// ⚡ تصميم الكهرباء (12-10) — نفس صلاحيات صيت التصاميم (بالخدمة)
-		{"GET /api/elec-designs/options", elecDesignHandler.Options},
-		{"GET /api/elec-designs", elecDesignHandler.List},
-		{"POST /api/elec-designs", elecDesignHandler.Create},
-		{"POST /api/elec-designs/preview", elecDesignHandler.Preview},
-		{"GET /api/elec-designs/{id}", elecDesignHandler.Get},
-		{"PUT /api/elec-designs/{id}", elecDesignHandler.Save},
-		{"POST /api/elec-designs/{id}/copilot", elecDesignHandler.Copilot},
-		{"POST /api/elec-designs/{id}/submit", elecDesignHandler.Submit},
-		{"POST /api/elec-designs/{id}/review", elecDesignHandler.Review},
-		{"POST /api/elec-designs/{id}/archive", elecDesignHandler.Archive},
-		{"POST /api/elec-suggestions/{id}", elecDesignHandler.Decide},
 	} {
 		// (ون بيس 11-10) الصلاحية بالخدمة (CanSee/CanManage — ErrDesignHidden ← 404)
 		designsApp.Add(rt.pat, core.Rule{Label: rt.pat + " — الفحص بالخدمة (صيت التصاميم/المخططات)", Anyone: true}, rt.fn)
+	}
+	// ═══ ◆ مركز القيادة ← المشاريع والمقاولات + تصميم الكهرباء (12-10 ع) ═══
+	// «فقط الادمن والي اسويله حساب بمركز القيادة يكدر يشوف»: كل مسار هنا يحتاج توكن مركز القيادة
+	// (realm=command). توكن الموظف العادي ينرفض 404 حتى لو عنده صلاحيات بنظام الشركة.
+	commandOnly := func(label string) core.Rule {
+		return core.Rule{Label: label + " — حسابات مركز القيادة بس", Strict: true, Check: func(_ *core.Actor, r *http.Request) bool {
+			return middleware.RealmFromContext(r) == service.RealmCommand
+		}}
+	}
+	pmHandler := handler.NewPmHandler(service.NewPmService(db))
+	for _, rt := range []struct {
+		pat, label string
+		fn         http.HandlerFunc
+	}{
+		{"GET /api/command/pm/portfolio", "يشوف كل المشاريع ومؤشراتها", pmHandler.Portfolio},
+		{"GET /api/command/pm/options", "قائمة الموظفين ومشاريع الشركة للربط", pmHandler.Options},
+		{"GET /api/command/pm/customers", "يبحث بزبائن الشركة للربط", pmHandler.Customers},
+		{"POST /api/command/pm/projects", "ينشئ مشروع", pmHandler.CreateProject},
+		{"GET /api/command/pm/projects/{id}", "يفتح المشروع بتفاصيله", pmHandler.Get},
+		{"PUT /api/command/pm/projects/{id}", "يعدّل المشروع", pmHandler.UpdateProject},
+		{"POST /api/command/pm/projects/{id}/archive", "يؤرشف المشروع بسبب", pmHandler.ArchiveProject},
+		{"POST /api/command/pm/projects/{id}/tasks", "يضيف مرحلة للجدول", pmHandler.AddTask},
+		{"PUT /api/command/pm/tasks/{id}", "يعدّل مرحلة وإنجازها", pmHandler.UpdateTask},
+		{"POST /api/command/pm/tasks/{id}/archive", "يشيل مرحلة بسبب", pmHandler.ArchiveTask},
+		{"POST /api/command/pm/projects/{id}/boq", "يضيف بند لجدول الكميات", pmHandler.AddBoq},
+		{"PUT /api/command/pm/boq/{id}", "يعدّل بند الكميات", pmHandler.UpdateBoq},
+		{"POST /api/command/pm/boq/{id}/archive", "يشيل بند بسبب", pmHandler.ArchiveBoq},
+		{"POST /api/command/pm/projects/{id}/costs", "يسجّل مصروف على المشروع", pmHandler.AddCost},
+		{"POST /api/command/pm/costs/{id}/void", "يلغي مصروف بسبب", pmHandler.VoidCost},
+		{"POST /api/command/pm/projects/{id}/billings", "يضيف دفعة زبون", pmHandler.AddBilling},
+		{"POST /api/command/pm/billings/{id}/step", "يفوتر أو يستلم أو يلغي دفعة", pmHandler.StepBilling},
+		{"POST /api/command/pm/projects/{id}/changes", "يطلب أمر تغييري", pmHandler.AddChange},
+		{"POST /api/command/pm/changes/{id}/decide", "يوافق أو يرفض أمر تغييري", pmHandler.DecideChange},
+		{"POST /api/command/pm/projects/{id}/risks", "يسجّل خطر أو مشكلة", pmHandler.AddRisk},
+		{"PUT /api/command/pm/risks/{id}", "يعدّل خطر", pmHandler.UpdateRisk},
+		{"POST /api/command/pm/risks/{id}/close", "يسكّر خطر بملاحظة", pmHandler.CloseRisk},
+		{"POST /api/command/pm/projects/{id}/logs", "يكتب يومية الموقع", pmHandler.SaveLog},
+		{"GET /api/command/elec-designs/options", "خيارات تصميم الكهرباء", elecDesignHandler.Options},
+		{"GET /api/command/elec-designs", "قائمة تصاميم الكهرباء", elecDesignHandler.List},
+		{"POST /api/command/elec-designs", "ينشئ تصميم كهرباء", elecDesignHandler.Create},
+		{"POST /api/command/elec-designs/preview", "يحسب التصميم بلا حفظ", elecDesignHandler.Preview},
+		{"GET /api/command/elec-designs/{id}", "يفتح تصميم الكهرباء", elecDesignHandler.Get},
+		{"PUT /api/command/elec-designs/{id}", "يحفظ مدخلات التصميم", elecDesignHandler.Save},
+		{"POST /api/command/elec-designs/{id}/copilot", "يشغّل المساعد على التصميم", elecDesignHandler.Copilot},
+		{"POST /api/command/elec-designs/{id}/submit", "يرسل التصميم للاعتماد", elecDesignHandler.Submit},
+		{"POST /api/command/elec-designs/{id}/review", "يعتمد أو يرجّع التصميم", elecDesignHandler.Review},
+		{"POST /api/command/elec-designs/{id}/archive", "يؤرشف التصميم بسبب", elecDesignHandler.Archive},
+		{"POST /api/command/elec-suggestions/{id}", "يقبل أو يتجاهل اقتراح المساعد", elecDesignHandler.Decide},
+	} {
+		commandApp.Add(rt.pat, commandOnly("◆ "+rt.label), rt.fn)
 	}
 	// 📅 متابعة العقود (ع) 11-08
 	service.StartContractWatch(db, notificationRepo)
@@ -3878,7 +3917,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		systemApp,
 		peopleApp, financeApp, invoicesApp,
 	)
-	coreRouter.Mount(append(sections.Apps(secs), designsApp, trainingCenterApp)...)
+	coreRouter.Mount(append(sections.Apps(secs), designsApp, commandApp, trainingCenterApp)...)
 
 	return middleware.Chain(mux, middleware.Recovery, middleware.SecurityHeaders, middleware.Logging, middleware.Metrics, middleware.CORS(cfg.CORSOrigins), middleware.BodyLimit(middleware.MaxBodyBytes))
 }

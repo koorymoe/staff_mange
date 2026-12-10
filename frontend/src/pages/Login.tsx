@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import CommandLogin from '../command/CommandLogin'
-import { setPc } from '../command/pc'
 import '../command/theme.css'
 import { useSession } from '../session'
 
@@ -67,9 +66,7 @@ export default function Login() {
     setSubmitting(true)
     setError(null)
     try {
-      const emp = await api.login(username, password)
-      setPc(false) // الشاشة الزرقاء = نظام الشركة (12-10)
-      setEmployee(emp)
+      setEmployee(await api.login(username, password))
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'حدث خطأ غير متوقع')
     } finally { setSubmitting(false) }

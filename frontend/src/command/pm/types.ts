@@ -1,0 +1,52 @@
+// أنواع ومسميات مشاريع مركز القيادة — نفس أسماء حقول الخادم (internal/service/pm.go).
+
+export type Alert = { level: 'danger' | 'warn'; text: string }
+export type Metrics = {
+  plannedPct: number; actualPct: number; bac: number; sellBoq: number; pv: number; ev: number; ac: number
+  spi: number | null; cpi: number | null; eac: number | null
+  revisedContract: number; changesApproved: number; changesPending: number; extraDays: number
+  revisedEnd: string | null; forecastEnd: string | null; delayDays: number
+  forecastCost: number; forecastProfit: number; forecastMargin: number | null
+  billed: number; collected: number; receivable: number; unbilled: number; cashPosition: number; retention: number
+  overdueTasks: number; overdueBillings: number; openRisks: number; highRisks: number
+  health: 'green' | 'amber' | 'red' | 'idle'; alerts: Alert[]
+}
+export type Project = {
+  id: string; code: string; name: string; kind: string; status: string; clientName: string; clientPhone: string | null
+  customerId: string | null; customerName: string | null; companyProjectId: string | null; companyProjectName: string | null
+  siteAddress: string | null; managerId: string | null; managerName: string | null
+  contractValue: number; advancePct: number; retentionPct: number; startDate: string | null; endDate: string | null
+  notes: string | null; createdByName: string; createdAt: string; updatedAt: string
+}
+export type Card = Project & { metrics: Metrics }
+export type Portfolio = { projects: Card[]; totals: Record<string, number>; alerts: { projectId: string; code: string; name: string; level: 'danger' | 'warn'; text: string }[]; today: string }
+export type Task = { id: string; code: string; name: string; weight: number; plannedStart: string; plannedEnd: string; actualStart: string | null; actualEnd: string | null; progress: number; ownerId: string | null; ownerName: string | null; predecessorId: string | null; sortOrder: number }
+export type Boq = { id: string; code: string; section: string; description: string; unit: string; qty: number; unitCost: number; unitPrice: number; doneQty: number; taskId: string | null; spent: number }
+export type Cost = { id: string; spentOn: string; category: string; description: string; amount: number; vendor: string | null; boqItemId: string | null; createdByName: string; voidedAt: string | null; voidReason: string | null; createdAt: string }
+export type Billing = { id: string; title: string; kind: string; amount: number; dueDate: string | null; status: string; invoicedAt: string | null; paidAt: string | null; paidAmount: number; note: string | null; voidedAt: string | null; voidReason: string | null }
+export type Change = { id: string; code: string; title: string; reason: string; amount: number; days: number; status: string; requestedByName: string; requestedById: string; decidedByName: string | null; decidedAt: string | null; decisionNote: string | null; createdAt: string }
+export type Risk = { id: string; kind: string; title: string; detail: string | null; probability: number; impact: number; ownerId: string | null; ownerName: string | null; mitigation: string | null; dueDate: string | null; status: string; closedAt: string | null; closeNote: string | null }
+export type Log = { id: string; logDate: string; workers: number; weather: string | null; summary: string; problems: string | null; createdByName: string }
+export type Event = { actorName: string; action: string; detail: string; createdAt: string }
+export type Detail = { project: Project; metrics: Metrics; tasks: Task[]; boq: Boq[]; costs: Cost[]; billings: Billing[]; changes: Change[]; risks: Risk[]; logs: Log[]; events: Event[]; costByCategory: Record<string, number>; today: string }
+export type Person = { id: string; name: string; role: string }
+export type Ref = { id: string; name: string; sub: string }
+export type Options = { people: Person[]; companyProjects: Ref[] }
+
+export const KIND: Record<string, string> = { solar: '☀ طاقة شمسية', electrical: 'ϟ كهرباء', construction: '▦ إنشاءات', finishing: '◇ إكساء وتشطيب', maintenance: '⚙ صيانة', real_estate: '⌂ تطوير عقاري', other: '◦ أخرى' }
+export const STATUS: Record<string, string> = { lead: 'فرصة', tender: 'عرض/مناقصة', contracted: 'متعاقد', active: 'قيد التنفيذ', on_hold: 'متوقف مؤقتاً', closing: 'بالتسليم', closed: 'مسلّم ومغلق', cancelled: 'ملغى' }
+export const STATUS_TONE: Record<string, '' | 'ok' | 'warn' | 'danger' | 'info'> = { lead: '', tender: 'info', contracted: 'info', active: 'ok', on_hold: 'warn', closing: 'ok', closed: '', cancelled: 'danger' }
+export const COST_CAT: Record<string, string> = { material: 'مواد', labor: 'عمالة', equipment: 'معدات', subcontract: 'مقاول ثانوي', transport: 'نقل', overhead: 'مصاريف عامة', other: 'أخرى' }
+export const BILL_KIND: Record<string, string> = { advance: 'مقدمة', progress: 'مستخلص', final: 'نهائية', retention: 'إطلاق ضمان', variation: 'أمر تغييري' }
+export const BILL_ST: Record<string, string> = { planned: 'مخططة', invoiced: 'مفوترة', paid: 'مستلمة' }
+export const CHANGE_ST: Record<string, string> = { pending: 'ينتظر قرار', approved: 'موافق', rejected: 'مرفوض' }
+export const EVENT: Record<string, string> = {
+  'project.create': 'أنشأ المشروع', 'project.update': 'عدّل المشروع', 'project.archive': 'أرشف المشروع',
+  'task.add': 'أضاف مرحلة', 'task.update': 'حدّث مرحلة', 'task.archive': 'شال مرحلة',
+  'boq.add': 'أضاف بند كميات', 'boq.update': 'حدّث بند', 'boq.archive': 'شال بند',
+  'cost.add': 'سجّل مصروف', 'cost.void': 'ألغى مصروف',
+  'billing.add': 'أضاف دفعة', 'billing.invoice': 'فوتر دفعة', 'billing.pay': 'استلم دفعة', 'billing.void': 'ألغى دفعة',
+  'change.add': 'طلب أمر تغييري', 'change.approved': 'وافق على أمر تغييري', 'change.rejected': 'رفض أمر تغييري',
+  'risk.add': 'سجّل خطر', 'risk.update': 'حدّث خطر', 'risk.close': 'سكّر خطر', 'log.save': 'كتب يومية الموقع',
+}
+export const riskTone = (score: number) => (score >= 15 ? '#e0245e' : score >= 8 ? '#8b0f3a' : '#0e7490')
