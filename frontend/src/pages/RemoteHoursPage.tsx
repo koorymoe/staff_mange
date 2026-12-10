@@ -110,7 +110,7 @@ function MyHours({ meId }: { meId: string }) {
     const hours = Number(planForm.hours), rate = parseRate(planForm.rate)
     if (!(hours > 0 && hours <= 400) || !(rate >= 0)) { setPlanMsg('اكتب الساعات المطلوبة بالشهر وسعر الساعة'); return }
     // (ع) 11-08: سعر الساعة بالدينار كامل — 2.7 يعني 2700
-    if (rate > 0 && rate < 100) { setPlanMsg(`اكتب سعر الساعة بالدينار كامل — مثلاً ${(rate * 1000).toLocaleString('en-US')} مو ${rate}`); return }
+    if (rate > 0 && rate < 100) { setPlanMsg(`اكتب سعر الساعة بالدينار كاملاً — مثلاً ${(rate * 1000).toLocaleString('en-US')} وليس ${rate}`); return }
     if (planSaving) return
     setPlanSaving(true)
     try { const r = await api.setRemotePlan({ targetHours: hours, hourlyRateIQD: rate }); setPlan(r.plan); setPlanMsg('') }
@@ -137,7 +137,7 @@ function MyHours({ meId }: { meId: string }) {
             <p className="mt-1 text-[11px] text-slate-400">من {plan.targetHours} ساعة بالشهر</p>
           </div>
           <div className="rounded-2xl bg-slate-50 p-4 text-center">
-            <p className="text-xs text-slate-500">💰 راتبي لهسه</p>
+            <p className="text-xs text-slate-500">💰 راتبي حتى الآن</p>
             <p className="text-2xl font-black tabular-nums text-[#0f2040]" dir="ltr">{money(pay(worked))}</p>
             <p className="text-[11px] text-slate-500">{hms(worked)} × {money(rateIQD, 0)} بالساعة</p>
             <p className="mt-1 text-[11px] font-bold text-slate-600">الحد: {money(plan.targetHours * rateIQD, 0)} ({plan.targetHours} ساعة)</p>
@@ -153,9 +153,9 @@ function MyHours({ meId }: { meId: string }) {
             <div><p className="text-[11px] text-amber-800">كل ثانية</p><p className="font-black tabular-nums text-amber-900" dir="ltr">{money(rateIQD / 3600, 4)}</p></div>
           </div>
           {rateIQD > 0 && rateIQD < 100 && (
-            <p className="rounded-lg bg-red-50 p-2 text-xs font-bold text-red-700 sm:col-span-3">⚠️ سعر ساعتك مسجّل {money(rateIQD)} بس — إذا تقصد {money(rateIQD * 1000, 0)} گول لإدارة الساعات تعدّله.</p>
+            <p className="rounded-lg bg-red-50 p-2 text-xs font-bold text-red-700 sm:col-span-3">⚠️ سعر ساعتك مسجّل {money(rateIQD)} فقط — إن كنت تقصد {money(rateIQD * 1000, 0)} فاطلب من إدارة الساعات تعديله.</p>
           )}
-          <p className="text-[11px] text-slate-400 sm:col-span-3">الحساب من آخر تصفية للساعات، ويمشي ويا العدّاد لحظة بلحظة.</p>
+          <p className="text-[11px] text-slate-400 sm:col-span-3">الحساب من آخر تصفير للساعات، ويتحدّث مع العدّاد لحظة بلحظة.</p>
         </div>
       )}
     </section>
@@ -168,7 +168,7 @@ function MyHours({ meId }: { meId: string }) {
         <h2 className="mb-2 font-extrabold text-[#0f2040]">⏱️ عدّادي</h2>
         <div className="rounded-2xl bg-slate-900 p-5 text-center">
           <p className={`font-mono text-5xl font-black tabular-nums ${timer?.running ? 'text-emerald-400' : 'text-sky-300'}`} dir="ltr">{hms(shown)}</p>
-          <p className="mt-1 text-xs text-slate-400">{timer?.running ? '🟢 العدّاد شغّال' : shown > 0 ? '⏸️ واگف — كمّل أو أنهِ' : 'ابدأ لمن تبدي شغل'}</p>
+          <p className="mt-1 text-xs text-slate-400">{timer?.running ? '🟢 العدّاد يعمل' : shown > 0 ? '⏸️ متوقف — تابع أو أنهِ' : 'ابدأ عند بدء العمل'}</p>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {timer?.running
@@ -179,7 +179,7 @@ function MyHours({ meId }: { meId: string }) {
         {confirmFinish && (
           <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50 p-3">
             <p className="text-sm font-extrabold text-[#0f2040]">تنهي العدّاد وتنضاف {hms(shown)} لساعاتك؟</p>
-            <input value={finishNote} onChange={(e) => setFinishNote(e.target.value)} placeholder="شنو اشتغلت (اختياري)"
+            <input value={finishNote} onChange={(e) => setFinishNote(e.target.value)} placeholder="ماذا عملت (اختياري)"
               className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
             <div className="mt-2 flex gap-2">
               <button disabled={busy} onClick={() => act('finish')} className="flex-1 rounded-lg bg-[#0f2040] py-2 text-sm font-extrabold text-white disabled:opacity-50">{busy ? 'جاري الحفظ…' : '✅ إي، احفظ'}</button>
@@ -197,7 +197,7 @@ function MyHours({ meId }: { meId: string }) {
             <label key={k} className="text-xs text-slate-600">{l}<input type="number" min={0} max={k === 'h' ? 24 : 59} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className={`${inp} block w-16 text-center`} /></label>
           ))}
         </div>
-        <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="ملاحظة (اختياري) — شنو اشتغلت" className={`${inp} mt-2 w-full`} />
+        <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="ملاحظة (اختياري) — ماذا عملت" className={`${inp} mt-2 w-full`} />
         <button disabled={busy} onClick={addManual} className="mt-2 rounded-lg bg-slate-800 px-4 py-1.5 text-sm font-bold text-white disabled:opacity-50">➕ أضف</button>
         {msg && <p className={`mt-2 text-sm ${msg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{msg.t}</p>}
       </section>
@@ -239,7 +239,7 @@ function EntriesTable({ entries, canDelete, onDelete, onSaved, showWho }: { entr
     })
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))
   }, [entries])
-  if (entries.length === 0) return <p className="mt-2 text-sm text-slate-400">ماكو ساعات بعد.</p>
+  if (entries.length === 0) return <p className="mt-2 text-sm text-slate-400">لا توجد ساعات بعد.</p>
   const tab = (k: 'sessions' | 'days', label: string) => (
     <button type="button" onClick={() => setView(k)}
       className={`rounded-lg px-3 py-1 text-xs font-bold ${view === k ? 'bg-sky-700 text-white' : 'bg-slate-100 text-slate-600'}`}>{label}</button>
@@ -349,7 +349,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
   }
   const reset = async () => {
     const all = summary.reduce((s, r) => s + r.seconds, 0)
-    if (!(await askConfirm(`تصفّر ساعات كل الموظفين (${summary.length} موظف، ${hms(all)})؟\n\nنزّل الإكسل أول. التصفير ما يحذف — السجلات تبقى بإكسل الشهر، بس العدّادات تبدي من صفر.`))) return
+    if (!(await askConfirm(`هل تصفّر ساعات كل الموظفين (${summary.length} موظف، ${hms(all)})؟\n\nنزّل ملف الإكسل أولاً. التصفير لا يحذف شيئاً — تبقى السجلات في إكسل الشهر، لكن العدّادات تبدأ من الصفر.`))) return
     if (!(await askConfirm('متأكد؟ هالخطوة ما ترجع.'))) return
     try { const r = await api.resetRemoteHours(); notify(`تصفّرت — ${r.closed} تسجيل انقفل.`); setSel(null); setEntries([]); setTotal(0); loadSummary() } catch (e) { notify(e instanceof Error ? e.message : 'تعذّر التصفير') }
   }
@@ -388,7 +388,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
                   </label>
                 ))}
               </div>
-              <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="ملاحظة (اختياري) — شنو اشتغل" className={`${inp} w-full`} />
+              <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="ملاحظة (اختياري) — ماذا عمل" className={`${inp} w-full`} />
               <button disabled={busy} onClick={add} className="rounded-lg bg-[#0f2040] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">➕ أضف</button>
               {msg && <p className={`text-sm ${msg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{msg.t}</p>}
             </div>
@@ -396,7 +396,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
         </section>
 
         <section className={card}>
-          {!sel ? <p className="text-sm text-slate-400">اختر موظفاً حتى تشوف عدّاده.</p> : (
+          {!sel ? <p className="text-sm text-slate-400">اختر موظفاً لعرض عدّاده.</p> : (
             <>
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -413,7 +413,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
                 <button disabled={planSaving} className="rounded-lg bg-amber-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-50" onClick={async () => {
                   const hours = Number(empPlan.hours), rate = Number(empPlan.rate.replace(/[,،\s]/g, ''))
                   if (!(hours > 0 && hours <= 400) || !(rate >= 0)) { setPlanNote('اكتب الساعات وسعر الساعة'); return }
-                  if (rate > 0 && rate < 100) { setPlanNote(`اكتب سعر الساعة بالدينار كامل — مثلاً ${(rate * 1000).toLocaleString('en-US')} مو ${rate}`); return }
+                  if (rate > 0 && rate < 100) { setPlanNote(`اكتب سعر الساعة بالدينار كاملاً — مثلاً ${(rate * 1000).toLocaleString('en-US')} وليس ${rate}`); return }
                   setPlanSaving(true)
                   try { await api.setRemotePlan({ employeeId: sel.id, targetHours: hours, hourlyRateIQD: rate }); setPlanNote(`✅ انحفظ: ${rate.toLocaleString('en-US')} دينار بالساعة`) }
                   catch (e) { setPlanNote(e instanceof Error ? e.message : 'تعذر الحفظ') }
@@ -429,7 +429,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
 
       <section className={card}>
         <h2 className="mb-2 font-extrabold text-[#0f2040]">📋 ملخص الفترة الحالية (من آخر تصفير)</h2>
-        {summary.length === 0 ? <p className="text-sm text-slate-400">ماكو ساعات مسجّلة بالفترة الحالية.</p> : (
+        {summary.length === 0 ? <p className="text-sm text-slate-400">لا توجد ساعات مسجّلة في الفترة الحالية.</p> : (
           <table className="w-full text-sm">
             <thead className="text-xs text-slate-500"><tr><th className="text-right">الموظف</th><th>الأيام</th><th>المجموع</th></tr></thead>
             <tbody>
@@ -460,8 +460,8 @@ function OwnerHistory() {
   const cur = data.month ?? ''
   return (
     <div className={`${card} space-y-3`}>
-      <h2 className="text-lg font-extrabold text-[#0f2040]">📅 سجل الأشهر السابقة <span className="text-xs font-normal text-slate-400">(إلك بس)</span></h2>
-      {data.months.length === 0 ? <p className="text-sm text-slate-400">بعد ماكو دوام من البيت مسجّل.</p> : (
+      <h2 className="text-lg font-extrabold text-[#0f2040]">📅 سجل الأشهر السابقة <span className="text-xs font-normal text-slate-400">(لك فقط)</span></h2>
+      {data.months.length === 0 ? <p className="text-sm text-slate-400">لا يوجد دوام من المنزل مسجّل بعد.</p> : (
         <div className="flex flex-wrap gap-2">
           {data.months.map((m) => (
             <button key={m.month} onClick={() => { setMonth(m.month); setEmp('') }}
@@ -490,7 +490,7 @@ function OwnerHistory() {
                     <td className={`p-2 text-center font-bold ${pct === null ? '' : pct >= 100 ? 'text-emerald-700' : pct >= 70 ? 'text-amber-700' : 'text-red-700'}`}>{pct === null ? '—' : (
                       <PctWhy title={`إنجاز ساعات ${r.name}`} value={pct} suffix="٪"
                         formula={<>اشتغل {hms(r.seconds)} من البيت بـ{monthAr(cur)}، والمطلوب {r.targetHours} ساعة ({hms(target)}) → {hms(r.seconds)} ÷ {hms(target)} × 100 = <b>{pct}٪</b></>}
-                        meaning={<>شكد كمّل من الساعات المطلوبة منه بهذا الشهر. 100٪ وفوق أخضر (كمّل)، من 70٪ أصفر، أقل أحمر. المستحق ينحسب على الساعات لحد المطلوب بس.</>}
+                        meaning={<>ما أكمله من الساعات المطلوبة منه في هذا الشهر. 100٪ فما فوق أخضر (مكتمل)، ومن 70٪ أصفر، وأقل أحمر. ويُحسب المستحق على الساعات حتى المطلوب فقط.</>}
                         source={<>جلسات الدوام من البيت المسجّلة للموظف بهذا الشهر (التايمر)، والساعات المطلوبة من خطة الدوام من البيت المكتوبة إله.</>} />
                     )}</td>
                     <td className="p-2 text-center">{pay === null ? '—' : iqd(pay)}</td>
@@ -499,7 +499,7 @@ function OwnerHistory() {
               })}
             </tbody>
           </table>
-          <p className="mt-1 text-[11px] text-slate-400">اضغط على موظف تشوف أيامه. المستحق محسوب بسعر الساعة الحالي ولحد الساعات المطلوبة.</p>
+          <p className="mt-1 text-[11px] text-slate-400">اضغط على موظف لعرض أيامه. المستحق محسوب بسعر الساعة الحالي وحتى الساعات المطلوبة.</p>
         </div>
       )}
       {emp && data.entries && (

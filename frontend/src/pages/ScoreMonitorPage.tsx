@@ -37,16 +37,16 @@ export default function ScoreMonitorPage() {
     const out: { t: string; sev: 'red' | 'amber' }[] = []
     for (const r of rank?.rows ?? []) {
       const disc = r.criteria.find((c) => c.key === 'discipline')?.score
-      if (r.unreported) out.push({ sev: 'red', t: `«${r.divisionName}» ما بلّغت ولا مشكلة هالشهر، بس النظام شايف محطات فاتت (${r.criteria.find((c) => c.key === 'few')?.detail ?? ''})` })
-      if (r.weakEvidence) out.push({ sev: 'amber', t: `رقم ${r.employeeName} (${r.divisionName}) ضعيف الأدلة: ${Math.round((r.coverage ?? 0) * 100)}٪ بس من المعايير عليها بيانات` })
-      if (r.total != null && r.total >= 80 && disc != null && disc < 70) out.push({ sev: 'red', t: `${r.employeeName} درجته ${f(r.total)} بس انضباط كادره ${f(disc)}` })
+      if (r.unreported) out.push({ sev: 'red', t: `«${r.divisionName}» لم تبلّغ عن أي مشكلة هذا الشهر، لكن النظام يرصد محطات فائتة (${r.criteria.find((c) => c.key === 'few')?.detail ?? ''})` })
+      if (r.weakEvidence) out.push({ sev: 'amber', t: `رقم ${r.employeeName} (${r.divisionName}) ضعيف الأدلة: ${Math.round((r.coverage ?? 0) * 100)}٪ فقط من المعايير لها بيانات` })
+      if (r.total != null && r.total >= 80 && disc != null && disc < 70) out.push({ sev: 'red', t: `${r.employeeName} درجته ${f(r.total)} لكن انضباط كادره ${f(disc)}` })
     }
     for (const s of staff ?? []) {
       if (s.final != null && s.prevFinal != null && Math.abs(s.final - s.prevFinal) >= 15) out.push({ sev: 'amber', t: `${s.name}: قفزة ${s.final > s.prevFinal ? '⬆️' : '⬇️'} من ${f(s.prevFinal)} لـ ${f(s.final)}` })
       if (s.discipline && s.discipline.late >= 3) out.push({ sev: 'red', t: `${s.name}: ${s.discipline.late} تأخير بلا عذر (${s.discipline.lateMinutes} دقيقة) و${s.discipline.absent} غياب` })
     }
     for (const a of audit?.approvers ?? []) {
-      if (a.approved >= 5 && a.rejected === 0) out.push({ sev: 'amber', t: `${a.name} وافق على ${a.approved} عذر وما رفض ولا واحد — تأكد مو محاباة` })
+      if (a.approved >= 5 && a.rejected === 0) out.push({ sev: 'amber', t: `${a.name} وافق على ${a.approved} عذراً ولم يرفض أياً منها — تأكّد أنها ليست محاباة` })
     }
     return out
   }, [rank, staff, audit])
@@ -56,7 +56,7 @@ export default function ScoreMonitorPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-black text-[#0f2040]">🔍 مراقبة التقييم</h1>
-          <p className="text-xs text-slate-500">كل رقم بأدلته، وشكد بياناته حقيقية، والي ما يتصدّگ</p>
+          <p className="text-xs text-slate-500">كل رقم بأدلته، ومدى حقيقية بياناته، وما لا يُصدَّق</p>
         </div>
         <input id="mon-month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1 text-sm" />
       </div>
@@ -64,7 +64,7 @@ export default function ScoreMonitorPage() {
 
       <section className="space-y-1 rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="text-base font-extrabold">🚨 تنبيهات ({alerts.length})</h2>
-        {alerts.length === 0 ? <p className="text-sm text-slate-500">ماكو شي غريب هالشهر 👌</p> : alerts.map((a, i) => (
+        {alerts.length === 0 ? <p className="text-sm text-slate-500">لا يوجد ما يلفت النظر هذا الشهر 👌</p> : alerts.map((a, i) => (
           <p key={i} className={`rounded-lg p-2 text-sm ${a.sev === 'red' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'}`}>{a.t}</p>
         ))}
       </section>
@@ -82,8 +82,8 @@ export default function ScoreMonitorPage() {
                 <td className={`font-black ${tone(r.total)}`}>{f(r.total)}</td>
                 <td className={r.weakEvidence ? 'font-bold text-amber-700' : ''}><PctWhy title={`تغطية بيانات ${r.employeeName}`} suffix="٪" value={Math.round((r.coverage ?? 0) * 100)}
                   parts={{ numLabel: 'معيار عليه بيانات حقيقية', num: r.criteria.filter((c) => c.score != null).length, denLabel: 'معيار بالتقييم', den: r.criteria.length }}
-                  meaning={<>شكد من معايير رقم المدير انحسبت من بيانات فعلية. المعيار الي ماكو عليه بيانات ما يدخل بالرقم، فإذا أقل من النص من المعايير عليها بيانات ينعلّم ⚠️ «ضعيف الأدلة» — يعني الرقم ما يتصدّگ لحاله.</>}
-                  source={<>معايير تصنيف المدراء لهذا الشهر (نفس الي بصفحة «تصنيف المدراء»): كل معيار إله درجة إذا لگينا بياناته، و«—» إذا ماكو.</>}>
+                  meaning={<>نسبة معايير رقم المدير المحسوبة من بيانات فعلية. المعيار الذي لا بيانات له لا يدخل في الرقم، فإن كانت المعايير ذات البيانات أقل من النصف يُعلَّم ⚠️ «ضعيف الأدلة» — أي لا يُعتمد على الرقم وحده.</>}
+                  source={<>معايير تصنيف المدراء لهذا الشهر (نفسها في صفحة «تصنيف المدراء»): لكل معيار درجة إن وُجدت بياناته، و«—» إن لم توجد.</>}>
                   <ul className="space-y-1">{r.criteria.map((c) => <li key={c.key}>{c.score != null ? '✅' : '⬜'} {c.label}: {f(c.score)}{c.detail ? ` — ${c.detail}` : ''}</li>)}</ul>
                 </PctWhy>{r.weakEvidence && ' ⚠️'}</td>
                 {r.criteria.map((c) => <td key={c.key} title={c.detail} className={tone(c.score)}>{f(c.score)}</td>)}
@@ -91,14 +91,14 @@ export default function ScoreMonitorPage() {
             ))}
           </tbody>
         </table>
-        <p className="mt-1 text-[11px] text-slate-500">حط المؤشر على أي رقم حتى تشوف سببه. التفصيل الكامل بأدلته بصفحة «تصنيف المدراء». {leaders.length > (rank?.rows.length ?? 0) && `النواب ورؤساء الوحدات (${leaders.length - (rank?.rows.length ?? 0)}) هناك هم.`}</p>
+        <p className="mt-1 text-[11px] text-slate-500">ضع المؤشر على أي رقم لترى سببه. والتفصيل الكامل بأدلته في صفحة «تصنيف المدراء». {leaders.length > (rank?.rows.length ?? 0) && `النواب ورؤساء الوحدات (${leaders.length - (rank?.rows.length ?? 0)}) هناك هم.`}</p>
       </section>
 
       <section className="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
         <h2 className="mb-2 text-base font-extrabold">👥 الموظفين — تفصيل كل تقييم</h2>
         {/* (ك) 11-21 زينا: الخلايا چانت بلا مسافة فالعناوين والأرقام تتداخل */}
         <table className="w-full min-w-[900px] text-sm [&_td]:px-3 [&_td]:py-2.5 [&_td]:align-middle [&_th]:px-3 [&_th]:py-2 [&_th]:align-bottom [&_th]:font-bold [&_th]:leading-snug [&_tbody_td:not(:first-child):not(:nth-child(2))]:whitespace-nowrap">
-          <thead><tr className="text-right text-xs text-slate-500"><th className="p-1">الموظف</th><th>النهائي</th><th>الشهر الي فات</th><th>ماتركس</th><th>البشر</th><th>الانضباط</th><th>تأخير بلا عذر</th><th>غياب</th><th>الاعتمادية</th><th /></tr></thead>
+          <thead><tr className="text-right text-xs text-slate-500"><th className="p-1">الموظف</th><th>النهائي</th><th>الشهر الماضي</th><th>ماتركس</th><th>البشر</th><th>الانضباط</th><th>تأخير بلا عذر</th><th>غياب</th><th>الاعتمادية</th><th /></tr></thead>
           <tbody>
             {(staff ?? []).map((s) => (
               <Fragment key={s.id}>
@@ -119,12 +119,12 @@ export default function ScoreMonitorPage() {
             ))}
           </tbody>
         </table>
-        <p className="mt-1 text-[11px] text-slate-500">النهائي = بنود الدور ٨٠٪ + رأي ماتركس ٢٠٪ (وشغل برّا النظام أو «ماتركس بس» على الحسبة القديمة). ومن شهر 12: ٨٥٪ منها + الانضباط ١٥٪.</p>
+        <p className="mt-1 text-[11px] text-slate-500">النهائي = بنود الدور ٨٠٪ + رأي ماتركس ٢٠٪ (والعمل خارج النظام أو «ماتركس فقط» على الحساب السابق). ومن شهر 12: ٨٥٪ منها + الانضباط ١٥٪.</p>
       </section>
 
       <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="text-base font-extrabold">⏰ أعذار التأخير — منو وافق على شنو</h2>
-        {!audit || audit.excuses.length === 0 ? <p className="text-sm text-slate-500">ماكو أعذار هالشهر</p> : (
+        <h2 className="text-base font-extrabold">⏰ أعذار التأخير — من وافق على ماذا</h2>
+        {!audit || audit.excuses.length === 0 ? <p className="text-sm text-slate-500">لا توجد أعذار هذا الشهر</p> : (
           <>
             <div className="flex flex-wrap gap-2 text-sm">{audit.approvers.map((a) => <span key={a.name} className="rounded-full bg-slate-100 px-3 py-1">{a.name}: قبل {a.approved} · رفض {a.rejected}</span>)}</div>
             <ul className="space-y-1 text-sm">{audit.excuses.map((x) => (
