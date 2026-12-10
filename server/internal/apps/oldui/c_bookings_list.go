@@ -24,7 +24,7 @@ var bucketStatus = map[string][]string{
 // inBucket بالحجز بشكل القديم (بعد المسودة) — نفس معنى محطات القديم.
 func inBucket(bucket string, ob map[string]any) bool {
 	holder, st := str(ob, "holder"), str(ob, "status")
-	crew := len(ob["assignments"].([]map[string]any)) > 0
+	crew := len(ob["assignments"].([]map[string]any)) > 0 || ob["leaderName"] != nil
 	switch bucket {
 	case "at_projects":
 		return holder == "projects"

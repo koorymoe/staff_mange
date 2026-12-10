@@ -93,6 +93,9 @@ func oldBooking(m map[string]any) map[string]any {
 			}
 		}
 	}
+	if leaderName == nil && m["leader"] != nil { // صف القائمة: اسم الليدر بس
+		leaderName = m["leader"]
+	}
 	stageAt := map[string]any{}
 	hasReport, photos := false, 0
 	if f, ok := m["field"].(map[string]any); ok {

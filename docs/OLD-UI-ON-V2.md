@@ -13,18 +13,18 @@
 
 ## الأرقام
 
-- ✅ محوّل: **33**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **863**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **36**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **860**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
 
 | القسم (القديم) | تطبيق v2 | ✅ | 🔧 | — | ❓ |
 |---|---|---|---|---|---|
-| `bookings` | bookings | 9 | 64 | 0 | 0 |
+| `bookings` | bookings | 10 | 63 | 0 | 0 |
 | `ai` | الذكاء (ماتركس والوكلاء القدماء) | 0 | 0 | 59 | 0 |
 | `inventory` | tools/stock | 0 | 40 | 0 | 0 |
-| `vehicles` | fleet | 0 | 34 | 0 | 0 |
-| `employees` | accounts/employment | 0 | 30 | 0 | 0 |
+| `vehicles` | fleet | 1 | 33 | 0 | 0 |
+| `employees` | accounts/employment | 1 | 29 | 0 | 0 |
 | `projects` | projects | 0 | 28 | 0 | 0 |
 | `training-center` | training | 0 | 26 | 0 | 0 |
 | `gps` | gps | 0 | 23 | 0 | 0 |
@@ -434,7 +434,7 @@
 - 🔧 `PUT /bookings/{}/unstart`
 - 🔧 `PUT /bookings/{}/unverify`
 - 🔧 `GET /bookings/{}/visits`
-- 🔧 `PUT /bookings/{}/waiting`
+- ✅ `PUT /bookings/{}/waiting`
 - 🔧 `GET /bookings/{}/work-photos`
 - 🔧 `GET /bookings/{}/work-window`
 
@@ -728,7 +728,7 @@
 - 🔧 `GET /employees`
 - 🔧 `POST /employees`
 - 🔧 `GET /employees/archived`
-- 🔧 `GET /employees/match`
+- ✅ `GET /employees/match`
 - 🔧 `GET /employees/my-admin-scope`
 - 🔧 `GET /employees/supervisors`
 - 🔧 `GET /employees/suspended`
@@ -2038,7 +2038,7 @@
 - 🔧 `GET /vehicles/alerts`
 - 🔧 `GET /vehicles/dashboard`
 - 🔧 `GET /vehicles/fuel-stats/by-employee{}`
-- 🔧 `GET /vehicles/options`
+- ✅ `GET /vehicles/options`
 - 🔧 `GET /vehicles/ratings/technician-summary{}`
 - 🔧 `GET /vehicles/ratings/vehicle-summary{}`
 - 🔧 `GET /vehicles/ratings/wash-monthly`
