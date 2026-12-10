@@ -203,6 +203,22 @@ func TestReLive(t *testing.T) {
 	if svc != 75_000 || exp != 200_000 || len(d.Tickets) != 2 || d.Tickets[0].Status != "done" {
 		t.Fatalf("الصيانة: مطالبة %v مصروف %v تذاكر %+v", svc, exp, d.Tickets)
 	}
+	// طلب عادي منسي أكثر من أسبوع = إنذار أحمر
+	tk3, _ := s.AddTicket(a, pid, ReTicketInput{Title: "تنظيف الخزانات"})
+	if _, err := s.db.Exec(`UPDATE "ReTicket" SET "createdAt" = now() - interval '9 days' WHERE id = $1`, tk3); err != nil {
+		t.Fatal(err)
+	}
+	ov, _ = s.Overview()
+	stale := false
+	for _, al := range ov.Alerts {
+		stale = stale || (al.PropertyID == pid && al.Level == "danger" && strings.Contains(al.Text, "أكثر من 7 أيام"))
+	}
+	if !stale {
+		t.Fatalf("إنذار الطلب المنسي ما طلع %+v", ov.Alerts)
+	}
+	if err := s.CancelTicket(a, tk3, "تجربة"); err != nil {
+		t.Fatal(err)
+	}
 	if err := s.ArchiveProperty(a, pid, "تجربة"); err == nil {
 		t.Fatal("أرشفة عقار بيه عقد شغّال مرت")
 	}

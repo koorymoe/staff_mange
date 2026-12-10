@@ -344,13 +344,16 @@ func (s *ReService) Overview() (*ReOverview, error) {
 		if v := p.Units - p.Occupied; v > 0 {
 			out.Alerts = append(out.Alerts, ReAlert{p.ID, p.Name, "info", fmt.Sprintf("%d وحدة فارغة", v)})
 		}
-		var urgent, open int
-		if err := s.db.QueryRow(`SELECT COUNT(*) FILTER (WHERE priority = 'urgent'), COUNT(*) FROM "ReTicket" WHERE "propertyId" = $1 AND status IN ('open', 'in_progress')`, p.ID).Scan(&urgent, &open); err != nil {
+		var urgent, stale, open int
+		if err := s.db.QueryRow(`SELECT COUNT(*) FILTER (WHERE priority = 'urgent'), COUNT(*) FILTER (WHERE "createdAt" < now() - interval '7 days'), COUNT(*)
+			FROM "ReTicket" WHERE "propertyId" = $1 AND status IN ('open', 'in_progress')`, p.ID).Scan(&urgent, &stale, &open); err != nil {
 			return nil, err
 		}
 		t["ticketsOpen"] += float64(open)
 		if urgent > 0 {
 			out.Alerts = append(out.Alerts, ReAlert{p.ID, p.Name, "danger", fmt.Sprintf("%d طلب صيانة مستعجل مفتوح", urgent)})
+		} else if stale > 0 { // مفتوح أكثر من أسبوع = أحد ناسيه
+			out.Alerts = append(out.Alerts, ReAlert{p.ID, p.Name, "danger", fmt.Sprintf("%d طلب صيانة مفتوح أكثر من 7 أيام", stale)})
 		} else if open > 0 {
 			out.Alerts = append(out.Alerts, ReAlert{p.ID, p.Name, "warn", fmt.Sprintf("%d طلب صيانة مفتوح", open)})
 		}
