@@ -19,49 +19,49 @@ const srcPct = (s: StaffScore, k: string) => {
 // «كل نسبة لازم الها سبب» — شرح كل رقم بلوحة المقارنة من نفس بيانات الموظف.
 type WhyKind = 'final' | 'matrix' | 'human' | 'rel' | { src: string } | { part: string }
 const r1 = (v: number) => Math.round(v * 10) / 10
-const SCORE_SRC = <>نقاط ماتركس المسجلة للموظف بهذا الشهر (كل نقطة إلها «مكسوب» و«أقصى»)، وتقييمات البشر الي انطت إله بنفس الشهر من المقيّمين المسموحين لمجموعته.</>
+const SCORE_SRC = <>نقاط ماتركس المسجلة للموظف بهذا الشهر (لكل نقطة «مكسوب» و«أقصى»)، وتقييمات البشر التي مُنحت له في الشهر نفسه من المقيّمين المسموح لهم بمجموعته.</>
 function staffWhy(s: StaffScore, kind: WhyKind, v: number | null): { title: string; formula: ReactNode; meaning: ReactNode; source: ReactNode } {
   if (kind === 'final') return {
     title: `التقييم النهائي — ${s.name}`,
     formula: s.techParts || s.lowEvidence ? <ScoreSteps d={s} />
       : s.matrixPct != null && s.humanPct != null
       ? <>٦٠٪ × ماتركس {r1(s.matrixPct)}٪ + ٤٠٪ × البشر {r1(s.humanPct)}٪ = <b>{v != null ? r1(v) : '—'}٪</b></>
-      : s.matrixPct != null ? <>ماكو تقييم بشري بعد، فالنهائي = نسبة ماتركس لحالها ({r1(s.matrixPct)}٪).</>
-      : s.humanPct != null ? <>ماكو نقاط ماتركس، فالنهائي = تقييم البشر لحاله ({r1(s.humanPct)}٪).</> : <>ماكو بيانات.</>,
-    meaning: <>الرقم الي ينرتب عليه الموظف. ٨٠٪ وفوق زين، ٦٠–٨٠ وسط، تحت ٦٠ ضعيف. يرتفع لمن يكسب نقاط ماتركس أكثر وياخذ تقييمات بشر أعلى.</>,
+      : s.matrixPct != null ? <>لا يوجد تقييم بشري بعد، فالنهائي = نسبة ماتركس وحدها ({r1(s.matrixPct)}٪).</>
+      : s.humanPct != null ? <>لا توجد نقاط ماتركس، فالنهائي = تقييم البشر وحده ({r1(s.humanPct)}٪).</> : <>لا توجد بيانات.</>,
+    meaning: <>الرقم الذي يُرتَّب عليه الموظف. ٨٠٪ فما فوق جيد، و٦٠–٨٠ متوسط، وتحت ٦٠ ضعيف. يرتفع حين يكسب نقاط ماتركس أكثر وينال تقييمات بشرية أعلى.</>,
     source: SCORE_SRC,
   }
   if (kind === 'matrix') return {
     title: `ماتركس — ${s.name}`,
-    formula: s.max > 0 ? <>{s.earned} نقطة مكسوبة ÷ {s.max} نقطة أقصى × ١٠٠ = <b>{v != null ? r1(v) : '—'}٪</b></> : <>ماكو نقاط ماتركس بهذا الشهر.</>,
-    meaning: <>شكد التزم بالي مطلوب منه بوقته (حضور، مهام، حجوزات، مراحل…). كل بند يفوته أو يتأخر بيه ينقص من المكسوب.{s.techParts ? ' هذا رقم للعرض؛ النهائي ينحسب من بنود دوره.' : ' وزنه ٦٠٪ من النهائي إذا اكو تقييم بشري.'}</>,
+    formula: s.max > 0 ? <>{s.earned} نقطة مكسوبة ÷ {s.max} نقطة أقصى × ١٠٠ = <b>{v != null ? r1(v) : '—'}٪</b></> : <>لا توجد نقاط ماتركس في هذا الشهر.</>,
+    meaning: <>مدى التزامه بالمطلوب منه في وقته (حضور، مهام، حجوزات، مراحل…). كل بند يفوته أو يتأخر فيه يُنقص من المكسوب.{s.techParts ? ' هذا رقم للعرض؛ ويُحسب النهائي من بنود دوره.' : ' وزنه ٦٠٪ من النهائي إن وُجد تقييم بشري.'}</>,
     source: <>نقاط ماتركس المسجلة تلقائياً للموظف بهذا الشهر.</>,
   }
   if (kind === 'human') return {
     title: `تقييم البشر — ${s.name}`,
-    formula: s.humanAvg != null ? <>معدل {s.humanCount} تقييم = {r1(s.humanAvg)} من ٥ × ٢٠ = <b>{v != null ? r1(v) : '—'}٪</b></> : <>ماكو تقييم بشري بعد.</>,
-    meaning: <>رأي المسؤولين والمقيّمين بيه (كل تقييم من ١ لـ٥ نجوم).{s.techParts ? ' هذا معدل للعرض؛ وزنه حسب بنود دوره.' : ' وزنه ٤٠٪ من النهائي إذا اكو نقاط ماتركس.'}</>,
-    source: <>تقييمات البشر للموظف بهذا الشهر — بس من المقيّمين المسموحين لمجموعته.</>,
+    formula: s.humanAvg != null ? <>معدل {s.humanCount} تقييم = {r1(s.humanAvg)} من ٥ × ٢٠ = <b>{v != null ? r1(v) : '—'}٪</b></> : <>لا يوجد تقييم بشري بعد.</>,
+    meaning: <>رأي المسؤولين والمقيّمين فيه (كل تقييم من ١ إلى ٥ نجوم).{s.techParts ? ' هذا معدل للعرض؛ وزنه حسب بنود دوره.' : ' وزنه ٤٠٪ من النهائي إن وُجدت نقاط ماتركس.'}</>,
+    source: <>تقييمات البشر للموظف في هذا الشهر — من المقيّمين المسموح لهم بمجموعته فقط.</>,
   }
   if (kind === 'rel') return {
     title: `الاعتمادية — ${s.name}`,
-    formula: s.reliabilityParts.length ? <>معدل {s.reliabilityParts.length} بند: {s.reliabilityParts.map((p) => `${p.label} ${Math.round(p.pct)}٪`).join(' + ')} ÷ {s.reliabilityParts.length} = <b>{v != null ? r1(v) : '—'}٪</b></> : <>ماكو بيانات كافية.</>,
-    meaning: <>رقم منفصل ما يدخل بالنهائي: يگول شكد تكدر تعتمد عليه (حضور، جرد، ورق، مهام، شكاوى، إجازات، مشاكل، عدّة، KPI). كل شكوى تنزّل ٢٥، وكل يوم إجازة فوق اليومين بالشهر ينزّل ١٠.</>,
+    formula: s.reliabilityParts.length ? <>معدل {s.reliabilityParts.length} بند: {s.reliabilityParts.map((p) => `${p.label} ${Math.round(p.pct)}٪`).join(' + ')} ÷ {s.reliabilityParts.length} = <b>{v != null ? r1(v) : '—'}٪</b></> : <>لا توجد بيانات كافية.</>,
+    meaning: <>رقم منفصل لا يدخل في النهائي: يبيّن إلى أي حد يمكن الاعتماد عليه (حضور، جرد، أوراق، مهام، شكاوى، إجازات، مشكلات، عُدّة، KPI). كل شكوى تُنقص ٢٥، وكل يوم إجازة فوق اليومين في الشهر يُنقص ١٠.</>,
     source: <>نقاط ماتركس (الحضور، الجرد، الورق، المهام) ووقائع الشهر: الشكاوى، الإجازات، المشاكل الوظيفية، ضياع العدّة، نقاط الـKPI.</>,
   }
   if ('src' in kind) {
     const b = s.bySource?.[kind.src]
     return {
       title: `نقاط ${SRC[kind.src]} — ${s.name}`,
-      formula: b && b[1] > 0 ? <>{b[0]} مكسوبة ÷ {b[1]} أقصى × ١٠٠ = <b>{v != null ? r1(v) : '—'}٪</b></> : <>ماكو نقاط من هذا المصدر.</>,
-      meaning: <>جزء ماتركس الي جاي من {SRC[kind.src]} بس — يبين وين قوي ووين ضعيف.</>,
+      formula: b && b[1] > 0 ? <>{b[0]} مكسوبة ÷ {b[1]} أقصى × ١٠٠ = <b>{v != null ? r1(v) : '—'}٪</b></> : <>لا توجد نقاط من هذا المصدر.</>,
+      meaning: <>جزء ماتركس الآتي من {SRC[kind.src]} فقط — يبيّن مواطن قوته وضعفه.</>,
       source: <>نقاط ماتركس المسجلة للموظف بهذا الشهر من مصدر «{SRC[kind.src]}».</>,
     }
   }
   const p = s.reliabilityParts.find((x) => x.key === kind.part)
   return {
     title: `${p?.label ?? 'بند الاعتمادية'} — ${s.name}`,
-    formula: p ? <>{p.detail} ← <b>{Math.round(p.pct)}٪</b></> : <>ماكو بيانات.</>,
+    formula: p ? <>{p.detail} ← <b>{Math.round(p.pct)}٪</b></> : <>لا توجد بيانات.</>,
     meaning: <>بند من بنود الاعتمادية. بنود الحضور/الجرد/الورق/المهام = المكسوب ÷ الأقصى؛ والباقي يبدي من ١٠٠ وينقص لكل واقعة (شكوى/مشكلة/ضياع عدّة ٢٥، نقطة KPI ٢٠، يوم إجازة فوق اليومين ١٠).</>,
     source: <>نقاط ماتركس ووقائع الموظف بهذا الشهر.</>,
   }
@@ -85,7 +85,7 @@ function Bar({ v, s, kind }: { v: number | null; s: StaffScore; kind: WhyKind })
 
 // رقم ماتركس لحاله (ماكو تقييم بشري) ناقص — ينعلَّم واضح حتى ما ينقرا حكماً كاملاً.
 export function PendingHumanBadge() {
-  return <span title="الرقم من ماتركس بس — ما قيّمه أحد من البشر بعد"
+  return <span title="الرقم من ماتركس فقط — لم يقيّمه أحد من البشر بعد"
     className="mr-1 whitespace-nowrap rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900">⏳ بانتظار تقييم بشري</span>
 }
 
@@ -93,7 +93,7 @@ export function PendingHumanBadge() {
 export function GroupRanking({ staff }: { staff: StaffScore[] }) {
   const rated = staff.filter((s) => s.final != null).sort((a, b) => (b.final ?? 0) - (a.final ?? 0))
   const unrated = staff.filter((s) => s.final == null)
-  if (rated.length === 0) return <p className="p-6 text-center text-sm text-slate-400">ماكو تقييمات بهالمجموعة بعد.</p>
+  if (rated.length === 0) return <p className="p-6 text-center text-sm text-slate-400">لا توجد تقييمات في هذه المجموعة بعد.</p>
   // الأفضل والأضعف والمعدّل من الي عندهم تقييم بشري بس — رقم ماتركس لحاله ما يحكم.
   const judged = rated.filter((s) => !s.noHuman)
   const pending = rated.length - judged.length
@@ -108,9 +108,9 @@ export function GroupRanking({ staff }: { staff: StaffScore[] }) {
         {best ? <>
           الأفضل <b>{best.name}</b> (<StaffPct s={best} kind="final" v={best.final} />)
           {judged.length > 1 && <> والأضعف <b>{worst.name}</b> (<StaffPct s={worst} kind="final" v={worst.final} />) — الفرق {Math.round((best.final ?? 0) - (worst.final ?? 0))} نقطة.</>}
-          {' '}معدّل المجموعة <PctWhy title="معدّل المجموعة" value={Math.round(avg)} formula={<>مجموع التقييم النهائي لـ{judged.length} موظف عندهم تقييم بشري ({r1(judged.reduce((a, s) => a + (s.final ?? 0), 0))}) ÷ {judged.length} = <b>{r1(avg)}٪</b></>} meaning={<>المعدل الي نقارن بيه: الي فوقه «فوق المعدّل» والي تحته «تحت المعدّل». الموظفين الي بس عندهم رقم ماتركس ما دخلوا.</>} source={SCORE_SRC}><ul className="text-xs">{judged.map((s) => <li key={s.id}>{s.name}: {Math.round(s.final ?? 0)}٪</li>)}</ul></PctWhy>، و{judged.filter((s) => (s.final ?? 0) < avg).length} تحت المعدّل.
-          {weakest && judged.length > 1 && <> أكثر شي نزّل {worst.name}: «{weakest.title}» ({weakest.count} مرة) — {weakest.advice}</>}
-        </> : <>ماكو أحد بهالمجموعة قيّمه إنسان بعد، فما أحكم منو الأفضل والأضعف.</>}
+          {' '}معدّل المجموعة <PctWhy title="معدّل المجموعة" value={Math.round(avg)} formula={<>مجموع التقييم النهائي لـ{judged.length} موظف عندهم تقييم بشري ({r1(judged.reduce((a, s) => a + (s.final ?? 0), 0))}) ÷ {judged.length} = <b>{r1(avg)}٪</b></>} meaning={<>المعدل الذي نقارن به: من فوقه «فوق المعدّل» ومن تحته «تحت المعدّل». ولم يدخل فيه الموظفون الذين لديهم رقم ماتركس فقط.</>} source={SCORE_SRC}><ul className="text-xs">{judged.map((s) => <li key={s.id}>{s.name}: {Math.round(s.final ?? 0)}٪</li>)}</ul></PctWhy>، و{judged.filter((s) => (s.final ?? 0) < avg).length} تحت المعدّل.
+          {weakest && judged.length > 1 && <> أكثر ما خفّض تقييم {worst.name}: «{weakest.title}» ({weakest.count} مرة) — {weakest.advice}</>}
+        </> : <>لم يُقيَّم أحد في هذه المجموعة من البشر بعد، فلا يمكن الحكم على الأفضل والأضعف.</>}
         {pending > 0 && <> {pending} موظف بانتظار تقييم بشري — ما دخلوا بالمقارنة.</>}
       </div>
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
@@ -225,10 +225,10 @@ export function PairCompare({ a, b, peers, onPick, onClose }: {
           <div className="grid gap-2 sm:grid-cols-2">
             {[a, b].map((s) => (
               <div key={s.id} className="rounded-xl bg-slate-50 p-2">
-                <p className="mb-1 text-xs font-extrabold text-slate-700">شنو نزّل {s.name}</p>
+                <p className="mb-1 text-xs font-extrabold text-slate-700">ما خفّض تقييم {s.name}</p>
                 {s.topLosses?.length ? s.topLosses.slice(0, 3).map((l) => (
                   <p key={l.rule} className="text-[11px] text-slate-600">• {l.title} ({l.count} مرة)</p>
-                )) : <p className="text-[11px] text-slate-400">ماكو خسارات تذكر.</p>}
+                )) : <p className="text-[11px] text-slate-400">لا توجد خسائر تُذكر.</p>}
               </div>
             ))}
           </div>
