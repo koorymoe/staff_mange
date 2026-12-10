@@ -3,11 +3,13 @@ package oldui
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"time"
 
 	"alamani/internal/apps/audit"
 	"alamani/internal/apps/bookings"
+	"alamani/internal/apps/settings"
 	"alamani/internal/core"
 	"alamani/internal/platform/httpx"
 
@@ -132,4 +134,73 @@ func deref(p *string) string {
 
 func snap(d draft) map[string]any {
 	return map[string]any{"confirmedAt": d.ConfirmedAt, "scheduledAt": d.ScheduledAt, "leader": d.LeaderID, "helpers": d.HelperIDs, "note": d.Note}
+}
+
+// ═══ إفادة الليدر (فاتورة الليدر بالواجهة القديمة) ═══
+
+type statementIn struct {
+	Booking    string
+	Payload    map[string]any
+	Devices    int
+	Execution  int64
+	Materials  int64
+	Discount   int64
+	IsFree     bool
+	FreeReason string
+	FreeNote   string
+}
+
+// addStatement يحفظ إفادة الليدر: لازم هو الليدر الفعّال بحجز منجز، وإفادة فعالة وحدة لكل حجز. الحكم يبقى للمحاسب (finance).
+func (s *Service) addStatement(ctx context.Context, by core.Actor, in statementIn) (string, error) {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+	var st string
+	if err := tx.QueryRowContext(ctx, `SELECT b.status FROM bookings b JOIN booking_crew c ON c.booking_id = b.id AND c.role = 'leader' AND c.removed_at IS NULL
+		WHERE b.id::text = $1 AND c.account_id = $2 FOR UPDATE OF b`, in.Booking, by.ID).Scan(&st); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return "", httpx.NotFound{Msg: "الحجز مو موجود"}
+		}
+		return "", err
+	}
+	if st != "done" && st != "closed" {
+		return "", httpx.UserError{Msg: "الإفادة بعد ما يخلص الشغل (الحجز منجز)"}
+	}
+	var dup bool
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM oldui_leader_statements WHERE booking_id::text = $1 AND active)`, in.Booking).Scan(&dup); err != nil {
+		return "", err
+	}
+	if dup {
+		return "", httpx.UserError{Msg: "هذا الحجز إله فاتورة ليدر من قبل"}
+	}
+	net := in.Execution + in.Materials - in.Discount
+	if in.IsFree {
+		in.Discount, net = in.Execution+in.Materials, 0
+		if err := settings.Check(ctx, tx, "free_work_reasons", in.FreeReason); err != nil {
+			return "", err
+		}
+	} else {
+		in.FreeReason, in.FreeNote = "", ""
+	}
+	if in.Discount < 0 || net < 0 {
+		return "", httpx.UserError{Msg: "الخصم أكبر من المجموع"}
+	}
+	var id string
+	if err := tx.QueryRowContext(ctx, `INSERT INTO oldui_leader_statements (booking_id, account_id, payload, device_count, execution_cost, materials_total, discount, net_total, is_free, free_reason_id, free_note)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, '')::uuid, NULLIF($11, '')) RETURNING id`,
+		in.Booking, by.ID, jsonb(in.Payload), in.Devices, in.Execution, in.Materials, in.Discount, net, in.IsFree, in.FreeReason, in.FreeNote).Scan(&id); err != nil {
+		return "", err
+	}
+	if err := audit.Record(ctx, tx, audit.FromActor(by, audit.Entry{Action: bookings.ActField, TargetType: "booking", TargetID: in.Booking,
+		Changes: map[string]any{"oldui": "leader_statement", "statement": id, "execution": in.Execution, "materials": in.Materials, "discount": in.Discount, "net": net, "free": in.IsFree}})); err != nil {
+		return "", err
+	}
+	return id, tx.Commit()
+}
+
+func jsonb(v any) []byte {
+	b, _ := json.Marshal(v)
+	return b
 }

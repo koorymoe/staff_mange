@@ -333,9 +333,12 @@ func TestLegacyImport(t *testing.T) {
 	if n := count(t, e, `SELECT count(*) FROM service_price_items WHERE name_ar IN ('كيبل كهرباء', 'كيبل')`); n != 0 {
 		t.Errorf("TestLegacy_NoPlaceholderPrice (سعر 1 أو سعر شراء ما يصير بند): %d", n)
 	}
-	if count(t, e, `SELECT count(*) FROM legacy_issues WHERE batch_id = $1 AND phase = 'apply' AND code = 'W_PRICE_PLACEHOLDER'`, bid) != 1 ||
+	if count(t, e, `SELECT count(*) FROM legacy_issues WHERE batch_id = $1 AND phase = 'apply' AND code = 'W_PRICE_PLACEHOLDER'`, bid) != 0 ||
 		count(t, e, `SELECT count(*) FROM legacy_issues WHERE batch_id = $1 AND phase = 'apply' AND code = 'E_SERVICE_UNMAPPED' AND old_id = 'SystemPriceCatalog:k2'`, bid) != 1 {
-		t.Error("TestLegacy_OldPrices_Issues: تنبيه السعر الوهمي ورفض المنظومة بلا خدمة")
+		t.Error("TestLegacy_OldPrices_Issues: معامل التسليك مو سعر وهمي، ورفض المنظومة بلا خدمة")
+	}
+	if count(t, e, `SELECT count(*) FROM legacy_records WHERE entity = 'service_prices_old' AND old_id = 'SystemPriceCatalog:k1'`) != 1 {
+		t.Error("TestLegacy_WiringMultiplierArchived: معامل التسليك بالأرشيف (فاتورة الليدر تقراه)")
 	}
 	if ap["status"] != "applied" || ap["phase"] != "apply" {
 		t.Fatalf("TestLegacy_Apply: %v", ap)

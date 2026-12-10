@@ -18,6 +18,7 @@ import (
 //   - الشبكات: FLAT بالوحدة · TIERED «مقطوع + زيادة» · BRACKET «سعر الوحدة حسب الكمية» — بخدمة الشبكات.
 //   - الأسعار المرجعية للشراء (StandardPrice) وحد العمل الأدنى (ServiceInvoiceRule): أرشيف (مو سعر بند).
 //   - سعر أقل من 250 دينار (مثل «1» بالكتالوج) = مو سعر حقيقي ← أرشيف ويا تنبيه، ما نخترع سعر.
+//   - معامل التسليك بكتالوج الليدر (category=wiring: 1، 1.5…) مو سعر ← أرشيف بلا تنبيه، وoldui يقراه لمعادلة فاتورة الليدر.
 //   - النقل الثاني: البند ما يتعدل (السعر صار يتدار بـv2) — إذا تغيّر بالقديم يطلع تنبيه.
 
 // systemAlias أسماء المنظومات بكتالوج الليدر اللي تختلف عن اسم الخدمة.
@@ -53,6 +54,10 @@ func servicePriceOld(r *run, c *x) (outcome, error) {
 	if active, err := c.boolOpt("active", true); err != nil {
 		return outcome{}, err
 	} else if !active {
+		return outcome{Kind: "archive"}, nil
+	}
+	if table == "SystemPriceCatalog" && details.Category == "wiring" {
+		// معامل تسليك (1، 1.5…) مو سعر — يبقى بالأرشيف وفاتورة الليدر (oldui) تقراه منه
 		return outcome{Kind: "archive"}, nil
 	}
 	svc := ""
@@ -138,5 +143,5 @@ func servicePriceOld(r *run, c *x) (outcome, error) {
 		id, pj, clock.Format(clock.Day(time.Now())), r.by.ID); err != nil {
 		return outcome{}, dbErr(err)
 	}
-	return outcome{Kind: "created", Table: "service_price_items", ID: id, Created: true, Data: map[string]any{"service": svc, "mode": mode, "params": params}}, nil
+	return outcome{Kind: "created", Table: "service_price_items", ID: id, Created: true, Data: map[string]any{"service": svc, "mode": mode, "params": params, "category": details.Category}}, nil
 }

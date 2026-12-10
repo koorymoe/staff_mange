@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **139**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **758**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **149**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **748**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1033** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -28,7 +28,7 @@
 | `projects` | projects | 0 | 28 | 0 | 0 |
 | `training-center` | training | 0 | 26 | 0 | 0 |
 | `gps` | gps | 0 | 23 | 0 | 0 |
-| `leader-invoices` | finance | 0 | 21 | 0 | 0 |
+| `leader-invoices` | finance | 7 | 14 | 0 | 0 |
 | `me` | profile | 7 | 12 | 0 | 0 |
 | `org` | org/orgdesk | 7 | 10 | 0 | 0 |
 | `secretary` | السكرتير | 0 | 0 | 17 | 0 |
@@ -105,7 +105,7 @@
 | `tech-showcase` | media | 0 | 3 | 0 | 0 |
 | `finance` | finance | 0 | 3 | 0 | 0 |
 | `security` | الأمان (الأجهزة) | 0 | 0 | 3 | 0 |
-| `paperwork` | bookings | 0 | 3 | 0 | 0 |
+| `paperwork` | bookings | 1 | 2 | 0 | 0 |
 | `location-pings` | fleet | 0 | 3 | 0 | 0 |
 | `expenses` | finance | 3 | 0 | 0 | 0 |
 | `car-wash` | fleet | 3 | 0 | 0 | 0 |
@@ -179,8 +179,8 @@
 | `presence` | attendance | 0 | 1 | 0 | 0 |
 | `survey-photos` | bookings | 0 | 1 | 0 | 0 |
 | `quotation-by-project` | quotations | 0 | 1 | 0 | 0 |
-| `free-work-reasons` | bookings | 0 | 1 | 0 | 0 |
-| `system-price-catalog` | costcalc | 0 | 1 | 0 | 0 |
+| `free-work-reasons` | bookings | 1 | 0 | 0 | 0 |
+| `system-price-catalog` | costcalc | 1 | 0 | 0 | 0 |
 | `locate` | fleet | 0 | 1 | 0 | 0 |
 | `monitor-desk` | مكتب المراقب القديم | 0 | 0 | 1 | 0 |
 | `tech-contact` | bookings | 0 | 1 | 0 | 0 |
@@ -827,7 +827,7 @@
 
 <details><summary><code>free-work-reasons</code> (1)</summary>
 
-- 🔧 `GET /free-work-reasons`
+- ✅ `GET /free-work-reasons`
 
 </details>
 
@@ -1028,21 +1028,21 @@
 
 <details><summary><code>leader-invoices</code> (21)</summary>
 
-- 🔧 `GET /leader-invoices`
-- 🔧 `POST /leader-invoices`
+- ✅ `GET /leader-invoices`
+- ✅ `POST /leader-invoices`
 - 🔧 `POST /leader-invoices/camera-cost`
 - 🔧 `GET /leader-invoices/camera-cost/options`
-- 🔧 `GET /leader-invoices/delete-requests`
+- ✅ `GET /leader-invoices/delete-requests`
 - 🔧 `POST /leader-invoices/delete-requests/{}/decide`
-- 🔧 `POST /leader-invoices/estimate`
+- ✅ `POST /leader-invoices/estimate`
 - 🔧 `POST /leader-invoices/internal`
 - 🔧 `POST /leader-invoices/manual`
-- 🔧 `GET /leader-invoices/page`
+- ✅ `GET /leader-invoices/page`
 - 🔧 `POST /leader-invoices/service`
 - 🔧 `PUT /leader-invoices/{}/adjust`
 - 🔧 `GET /leader-invoices/{}/adjustments`
-- 🔧 `PUT /leader-invoices/{}/approve`
-- 🔧 `PUT /leader-invoices/{}/audit`
+- ✅ `PUT /leader-invoices/{}/approve`
+- ✅ `PUT /leader-invoices/{}/audit`
 - 🔧 `POST /leader-invoices/{}/delete-request`
 - 🔧 `PUT /leader-invoices/{}/external-number`
 - 🔧 `PUT /leader-invoices/{}/monitor-decide`
@@ -1297,7 +1297,7 @@
 
 - 🔧 `GET /paperwork/carryover`
 - 🔧 `GET /paperwork/carryover/bookings`
-- 🔧 `GET /paperwork/handover-bookings`
+- ✅ `GET /paperwork/handover-bookings`
 
 </details>
 
@@ -1894,7 +1894,7 @@
 
 <details><summary><code>system-price-catalog</code> (1)</summary>
 
-- 🔧 `GET /system-price-catalog`
+- ✅ `GET /system-price-catalog`
 
 </details>
 
