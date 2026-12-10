@@ -8,7 +8,7 @@ export type OrgPerson = {
   divisionId: string
   unitId: string | null
   position: OrgPosition
-  allowanceIQD: number
+  allowanceIQD: number | null
   acting: boolean
   startedAt: string
   note: string | null

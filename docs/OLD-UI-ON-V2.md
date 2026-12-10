@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **113**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **783**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **117**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **779**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -30,11 +30,11 @@
 | `gps` | gps | 0 | 23 | 0 | 0 |
 | `leader-invoices` | finance | 0 | 21 | 0 | 0 |
 | `me` | profile | 7 | 12 | 0 | 0 |
-| `org` | org/orgdesk | 4 | 13 | 0 | 0 |
+| `org` | org/orgdesk | 7 | 10 | 0 | 0 |
 | `secretary` | السكرتير | 0 | 0 | 17 | 0 |
 | `matrix` | ماتركس | 0 | 0 | 17 | 0 |
 | `customer-app` | تطبيق الزبائن القديم (v2 إله customer/ منفصل) | 0 | 0 | 17 | 0 |
-| `permissions` | authz | 1 | 13 | 0 | 0 |
+| `permissions` | authz | 2 | 12 | 0 | 0 |
 | `remote-hours` | remotehours | 0 | 13 | 0 | 0 |
 | `solar` | solar | 0 | 13 | 0 | 0 |
 | `funds` | finance | 0 | 13 | 0 | 0 |
@@ -1253,8 +1253,8 @@
 
 - 🔧 `POST /org/assign`
 - 🔧 `POST /org/assignments/{}/end`
-- 🔧 `GET /org/chart`
-- 🔧 `GET /org/desk/{}`
+- ✅ `GET /org/chart`
+- ✅ `GET /org/desk/{}`
 - 🔧 `GET /org/directives`
 - 🔧 `POST /org/directives`
 - ✅ `GET /org/directives/mine`
@@ -1265,7 +1265,7 @@
 - ✅ `GET /org/my-items`
 - 🔧 `GET /org/outputs`
 - 🔧 `GET /org/plans/overview`
-- 🔧 `GET /org/regulations`
+- ✅ `GET /org/regulations`
 - 🔧 `GET /org/{}`
 - 🔧 `PUT /org/{}/{}/clause`
 
@@ -1319,7 +1319,7 @@
 - 🔧 `GET /permissions/audit-defaults`
 - 🔧 `GET /permissions/audit-log`
 - 🔧 `GET /permissions/audit-log{}`
-- 🔧 `GET /permissions/catalog`
+- ✅ `GET /permissions/catalog`
 - ✅ `GET /permissions/employee/{}`
 - 🔧 `PUT /permissions/employee/{}`
 - 🔧 `POST /permissions/employee/{}/apply-defaults`

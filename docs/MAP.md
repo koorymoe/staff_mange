@@ -151,7 +151,7 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `authz.inspect` | يشوف الأدوار والمنح، ومعاينة صلاحيات أي موظف | المالك بس | `GET /api/v1/authz/accounts/{id}/capabilities`<br>`GET /api/v1/authz/actions`<br>`GET /api/v1/authz/grants`<br>`GET /api/v1/authz/position-roles`<br>`GET /api/v1/authz/roles` |
+| `authz.inspect` | يشوف الأدوار والمنح، ومعاينة صلاحيات أي موظف | المالك بس | `GET /api/v1/authz/accounts/{id}/capabilities`<br>`GET /api/v1/authz/actions`<br>`GET /api/v1/authz/grants`<br>`GET /api/v1/authz/position-roles`<br>`GET /api/v1/authz/roles`<br>`GET /api/v1/old/permissions/catalog` |
 | `authz.manage` | يدير الأدوار وصلاحياتها، وأدوار المناصب، والمنح المباشرة | المالك بس | `POST /api/v1/authz/grants`<br>`POST /api/v1/authz/grants/{id}/revoke`<br>`POST /api/v1/authz/position-roles`<br>`POST /api/v1/authz/position-roles/{id}/withdraw`<br>`POST /api/v1/authz/roles`<br>`POST /api/v1/authz/roles/{id}/active`<br>`POST /api/v1/authz/roles/{id}/permissions`<br>`POST /api/v1/authz/roles/{id}/window` |
 | `authz.my_capabilities` | يشوف صلاحياته هو ونطاقها | سجلاته هو | `GET /api/v1/me/capabilities` |
 
@@ -528,7 +528,7 @@
 | `org.assign_position` | يعيّن موظف بمنصب أو ينهي تعيينه أو يلغيه (بسبب) — بنطاقه وبرتبة ≤ رتبته | بالصلاحية، بنطاق الوحدة | `POST /api/v1/org/assignments`<br>`POST /api/v1/org/assignments/{id}/cancel`<br>`POST /api/v1/org/assignments/{id}/end` |
 | `org.manage_structure` | يبني الهيكل: نسخ، وحدات، مناصب، أنواع مناصب (ما ينحذف شي) | المالك بس | `POST /api/v1/org/position-kinds`<br>`POST /api/v1/org/positions`<br>`POST /api/v1/org/positions/{id}/active`<br>`POST /api/v1/org/units`<br>`POST /api/v1/org/units/{id}/active`<br>`POST /api/v1/org/versions`<br>`POST /api/v1/org/versions/blueprint`<br>`POST /api/v1/org/versions/{id}/discard`<br>`PUT /api/v1/org/positions/{id}`<br>`PUT /api/v1/org/units/{id}` |
 | `org.my_positions` | يشوف مناصبه هو | سجلاته هو | `GET /api/v1/me/positions`<br>`GET /api/v1/old/org/me` |
-| `org.view` | يشوف الهيكل والوحدات والمناصب ومنو ماسكها اليوم | بالصلاحية (بلا وحدة) | `GET /api/v1/org/position-kinds`<br>`GET /api/v1/org/tree`<br>`GET /api/v1/org/versions` |
+| `org.view` | يشوف الهيكل والوحدات والمناصب ومنو ماسكها اليوم | بالصلاحية (بلا وحدة) | `GET /api/v1/old/org/chart`<br>`GET /api/v1/org/position-kinds`<br>`GET /api/v1/org/tree`<br>`GET /api/v1/org/versions` |
 | `org.view_history` | يشوف تاريخ تعيينات منصب (بنطاقه: مناصب وحداته) | بالصلاحية، بنطاق الوحدة | `GET /api/v1/org/positions/{id}/assignments` |
 
 | الصفحة | المسار | الفعل | الملف |
@@ -545,7 +545,7 @@
 | `orgdesk.authority` | يعدّل جدول الصلاحيات (DOA) للإدارات: شنو يقرر المدير لحاله وشنو يرفعه وسقفه | منحة الشركة كلها | `PUT /api/v1/orgdesk/units/{id}/authority` |
 | `orgdesk.manage` | مدير الإدارة: يغيّر حالة مشاكل إدارته ويكتب خطة حلها | بالصلاحية، بنطاق الوحدة | `GET /api/v1/orgdesk/directives`<br>`GET /api/v1/orgdesk/units/{id}/outputs`<br>`POST /api/v1/orgdesk/directives`<br>`POST /api/v1/orgdesk/directives/{id}/archive`<br>`POST /api/v1/orgdesk/issues/{id}/status` |
 | `orgdesk.my_directives` | يشوف التوجيهات الموجهة إله (الشركة وإدارته ووحدته) ويقرّ إنه قراها | سجلاته هو | `GET /api/v1/me/directives`<br>`GET /api/v1/old/org/directives/mine`<br>`POST /api/v1/me/directives/{id}/ack`<br>`POST /api/v1/old/org/directives/{id}/ack` |
-| `orgdesk.view` | يفتح مكتب إدارته: المشاكل والخطط والفريق وجدول الصلاحيات، ويبلّغ عن مشكلة ويعلّق | بالصلاحية، بنطاق الوحدة | `GET /api/v1/orgdesk`<br>`GET /api/v1/orgdesk/units/{id}`<br>`POST /api/v1/orgdesk/issues`<br>`POST /api/v1/orgdesk/issues/{id}/comments`<br>`PUT /api/v1/orgdesk/issues/{id}/solution` |
+| `orgdesk.view` | يفتح مكتب إدارته: المشاكل والخطط والفريق وجدول الصلاحيات، ويبلّغ عن مشكلة ويعلّق | بالصلاحية، بنطاق الوحدة | `GET /api/v1/old/org/desk/{id}`<br>`GET /api/v1/old/org/regulations`<br>`GET /api/v1/orgdesk`<br>`GET /api/v1/orgdesk/units/{id}`<br>`PATCH /api/v1/old/org/issues/{id}`<br>`POST /api/v1/old/org/comments`<br>`POST /api/v1/old/org/issues`<br>`POST /api/v1/orgdesk/issues`<br>`POST /api/v1/orgdesk/issues/{id}/comments`<br>`PUT /api/v1/old/org/authority/{id}`<br>`PUT /api/v1/orgdesk/issues/{id}/solution` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|

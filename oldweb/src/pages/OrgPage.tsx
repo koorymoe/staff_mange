@@ -837,7 +837,7 @@ function PersonDialog({
         </dd>
         <dt>المخصص</dt>
         <dd>
-          <bdi>{money(person.allowanceIQD)}</bdi> د.ع
+          {person.allowanceIQD == null ? '—' : <><bdi>{money(person.allowanceIQD)}</bdi> د.ع</>}
         </dd>
         <dt>من متى</dt>
         <dd>
