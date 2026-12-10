@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **20**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **876**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **21**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **875**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -51,7 +51,7 @@
 | `solar-inquiries` | solar | 0 | 8 | 0 | 0 |
 | `plan-sets` | design | 0 | 8 | 0 | 0 |
 | `exhibitions` | media | 0 | 7 | 0 | 0 |
-| `services` | services | 0 | 7 | 0 | 0 |
+| `services` | services | 1 | 6 | 0 | 0 |
 | `customers` | customers | 0 | 7 | 0 | 0 |
 | `workplace-issues` | quality | 0 | 7 | 0 | 0 |
 | `auth` | accounts | 1 | 5 | 0 | 0 |
@@ -1722,7 +1722,7 @@
 
 <details><summary><code>services</code> (7)</summary>
 
-- 🔧 `GET /services`
+- ✅ `GET /services`
 - 🔧 `POST /services`
 - 🔧 `DELETE /services/{}`
 - 🔧 `PUT /services/{}/kind`

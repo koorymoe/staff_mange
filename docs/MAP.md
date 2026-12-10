@@ -726,7 +726,7 @@
 |---|---|---|---|
 | `services.manage` | يضيف ويعدّل الخدمات وإعداداتها وبنود أسعارها (بلا الأسعار نفسها) | بالصلاحية (بلا وحدة) | `GET /api/v1/services/manage`<br>`POST /api/v1/services`<br>`POST /api/v1/services/items/{id}/active`<br>`POST /api/v1/services/{id}/active`<br>`POST /api/v1/services/{id}/items`<br>`PUT /api/v1/services/items/{id}`<br>`PUT /api/v1/services/{id}` |
 | `services.manage_prices` | يحط أسعار الخدمات (بتاريخ سريان) — رئيس ونائب التقنيين والخدمات | بالصلاحية (بلا وحدة) | `GET /api/v1/services/items/{id}/prices`<br>`POST /api/v1/services/items/{id}/prices` |
-| `services.view` | يشوف الخدمات وأسعارها الحالية (بيانات مرجعية) | أي داخل | `GET /api/v1/services`<br>`POST /api/v1/services/quote` |
+| `services.view` | يشوف الخدمات وأسعارها الحالية (بيانات مرجعية) | أي داخل | `GET /api/v1/old/services`<br>`GET /api/v1/services`<br>`POST /api/v1/services/quote` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|

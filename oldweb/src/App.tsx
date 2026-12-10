@@ -23,6 +23,7 @@ const SalesBooking = lazyRetry(() => import('./pages/SalesBooking'))
 const SecurityDashboardPage = lazyRetry(() => import('./pages/SecurityDashboardPage'))
 const AssistantConversationsPage = lazyRetry(() => import('./pages/AssistantConversationsPage'))
 const SecretaryPage = lazyRetry(() => import('./pages/SecretaryPage'))
+const V2ExtrasPage = lazyRetry(() => import('./pages/V2ExtrasPage'))
 const MatrixChatPage = lazyRetry(() => import('./components/MatrixChat'))
 const AiAgentsPage = lazyRetry(() => import('./pages/AiAgentsPage'))
 const WhatsAppPage = lazyRetry(() => import('./pages/WhatsAppPage'))
@@ -260,6 +261,7 @@ function App() {
           <Route path="assistant-conversations" element={<AssistantConversationsPage />} />
           {/* السكرتير تطبيق مستقل بلا القائمة؛ Layout يمرّر Outlet وحده بهذا المسار. */}
           <Route path="secretary" element={<SecretaryPage />} />
+          <Route path="v2-extras" element={<V2ExtrasPage />} />
           <Route path="ai-agents" element={<AiAgentsPage />} />
           <Route path="ai-suggestions" element={<RequireAdmin><AiSuggestionsPage /></RequireAdmin>} />
           <Route path="voice-terms" element={<RequireAdmin><VoiceTermsPage /></RequireAdmin>} />

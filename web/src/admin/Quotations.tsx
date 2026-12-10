@@ -81,7 +81,7 @@ export default function Quotations() {
   return (
     <div className="qt-page">
       <PageHead variant="banner" icon={false} title="عروض الأسعار" sub={list.data?.level === 2 ? 'إدارة ومتابعة عروض الأسعار — كل عروض الشركة' : 'إدارة ومتابعة عروض الأسعار — العروض اللي سويتها'}>
-        {s.can('quotations.settings') && <a className="qt-btn-ghost" href="/admin/quotation-settings">⚙️ الشروط الافتراضية</a>}
+        {s.can('quotations.settings') && <a className="qt-btn-ghost" href={`${import.meta.env.BASE_URL}admin/quotation-settings`}>⚙️ الشروط الافتراضية</a>}
         <button type="button" className="qt-btn-gold" onClick={() => setEditing({})}>+ عرض سعر جديد</button>
       </PageHead>
       <div className="qt-search">

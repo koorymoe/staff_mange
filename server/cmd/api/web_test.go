@@ -106,3 +106,29 @@ func TestFix_L20_StuckSweepDoesNotBlockOthers(t *testing.T) {
 		t.Error("TestFix_L20_StuckSweep: بعد ما خلص ما رجع يشتغل")
 	}
 }
+
+// (12-10) واجهة v2 تحت /v2/ والقديمة بالمكان الرئيسي: كل وحدة تاخذ ملفاتها وصفحاتها، والـAPI ما يتأثر.
+func TestWebUnderPrefix(t *testing.T) {
+	old, v2 := t.TempDir(), t.TempDir()
+	os.WriteFile(filepath.Join(old, "index.html"), []byte("old"), 0o644)
+	os.WriteFile(filepath.Join(v2, "index.html"), []byte("v2"), 0o644)
+	os.MkdirAll(filepath.Join(v2, "assets"), 0o755)
+	os.WriteFile(filepath.Join(v2, "assets", "a.js"), []byte("js"), 0o644)
+	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("api")) })
+	h := withWebAt(withWeb(api, old), "/v2/", v2)
+	for path, want := range map[string]string{"/": "old", "/my-tasks": "old", "/v2/": "v2", "/v2/admin/structure": "v2", "/v2/assets/a.js": "js", "/api/v1/x": "api"} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Body.String() != want {
+			t.Errorf("%s: %q (المتوقع %q)", path, w.Body.String(), want)
+		}
+		if path != "/api/v1/x" && w.Header().Get("X-Frame-Options") != "DENY" {
+			t.Errorf("%s بلا هيدرات الأمان", path)
+		}
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/v2", nil))
+	if w.Code != http.StatusMovedPermanently {
+		t.Errorf("/v2 بلا شرطة: %d", w.Code)
+	}
+}

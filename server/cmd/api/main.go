@@ -433,6 +433,11 @@ func main() {
 		h = withWeb(h, dir)
 		log.Printf("🌐 الواجهة من %s", dir)
 	}
+	// (12-10) الواجهة القديمة بالمكان الرئيسي (WEB_DIR=oldweb/dist) وواجهة v2 تحت /v2/ — إضافاتنا للمالك من داخل القديمة
+	if dir := os.Getenv("WEB2_DIR"); dir != "" {
+		h = withWebAt(h, "/v2/", dir)
+		log.Printf("🌐 واجهة v2 تحت /v2/ من %s", dir)
+	}
 	srv := &http.Server{Addr: ":" + cfg.Port, Handler: h, ReadHeaderTimeout: 10 * time.Second}
 	log.Printf("✅ v2 شغال على :%s (%d مسار)", cfg.Port, len(rt.Routes()))
 	log.Fatal(srv.ListenAndServe())
@@ -490,6 +495,33 @@ func withWeb(api http.Handler, dir string) http.Handler {
 			return
 		}
 		if strings.HasPrefix(r.URL.Path, "/assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		}
+		files.ServeHTTP(w, r)
+	})
+}
+
+// withWebAt واجهة ثانية تحت بادئة (/v2/): ملفاتها، والمسار اللي مو ملف يرجع index.html مالها. الباقي يكمل للي قبلها.
+func withWebAt(next http.Handler, prefix, dir string) http.Handler {
+	files := http.StripPrefix(strings.TrimSuffix(prefix, "/"), http.FileServer(http.Dir(dir)))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path+"/" == prefix {
+			http.Redirect(w, r, prefix, http.StatusMovedPermanently)
+			return
+		}
+		if !strings.HasPrefix(r.URL.Path, prefix) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		webHeaders(w, r)
+		p := filepath.Join(dir, filepath.Clean("/"+strings.TrimPrefix(r.URL.Path, prefix)))
+		if st, err := os.Stat(p); err != nil || st.IsDir() {
+			w.Header().Set("Cache-Control", "no-cache")
+			http.ServeFile(w, r, filepath.Join(dir, "index.html"))
+			return
+		}
+		if strings.HasPrefix(r.URL.Path, prefix+"assets/") {
 			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		}
 		files.ServeHTTP(w, r)

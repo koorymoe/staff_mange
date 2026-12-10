@@ -132,6 +132,8 @@ export const navItems: NavItem[] = [
   // ينفتح على الثلاثة واحنا نختار.
   { to: '/?board=desk', label: '🏛️ مكتب المدير', icon: icon('M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6'), roles: ['ADMIN'] },
   // (ع) 10-23: «الرابط مال السكرتير وين؟» — تطبيق مستقل بلا قائمة، فزر يوديله للمالك بس.
+  // (v2 12-10) إضافات النظام الجديد والوحدات — للمالك بس (الموظفين ما يحسون بتغيير)
+  { ownerOnly: true, to: '/v2-extras', label: '🆕 إضافات النظام الجديد', icon: <></>, roles: ['ADMIN'] },
   { ownerOnly: true, to: '/secretary', label: '🗂️ ايريس', icon: icon('M12 3a4 4 0 100 8 4 4 0 000-8zM4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1'), roles: ['ADMIN'] },
   { ownerOnly: true, to: '/ai-agents', label: '🤖 وكلاء الذكاء', icon: <></>, roles: ['ADMIN'] },
   // 🏴‍☠️ ون بيس (11-10): تدقيق الصلاحيات ولوحة الأدمن التلقائية
