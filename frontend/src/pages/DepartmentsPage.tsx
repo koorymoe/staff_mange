@@ -81,7 +81,7 @@ export default function DepartmentsPage() {
       <SaveError message={guard.error} onClose={guard.clear} />
       <PageHeader
         title="🏢 الأقسام ومسؤوليها"
-        subtitle="سجل أقسام الشركة والأشخاص الي يكدرون يطلبون حجزاً داخلياً لكل قسم — القسم ينتخب من هنا بشاشة الحجز، ما ينكتب بالإيد."
+        subtitle="سجل أقسام الشركة والأشخاص الذين يمكنهم طلب حجز داخلي لكل قسم — ويُختار القسم من هنا في شاشة الحجز، ولا يُكتب يدوياً."
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -108,8 +108,8 @@ export default function DepartmentsPage() {
 
       {loading && <p className="text-t-faint">جاري التحميل…</p>}
       {!loading && filtered.length === 0 && (
-        <EmptyState icon="🏢" title="ماكو أقسام"
-          reason={list.length === 0 ? 'السجل فاضي — أضف قسماً من فوق.' : 'ماكو قسم يطابق البحث.'} />
+        <EmptyState icon="🏢" title="لا توجد أقسام"
+          reason={list.length === 0 ? 'السجل فارغ — أضف قسماً من الأعلى.' : 'لا يوجد قسم يطابق البحث.'} />
       )}
 
       <div className="space-y-2">
@@ -137,7 +137,7 @@ export default function DepartmentsPage() {
                 <div className="mt-3 space-y-2 border-t pt-3" style={{ borderColor: 'var(--bd-line)' }}>
                   {heads.length === 0 && (
                     <p className="text-xs text-t-faint">
-                      ماكو مسؤول مسجّل — طالب الحجز راح ينكتب اسمه ورقمه بالإيد لحد ما تسجّل واحد هنا.
+                      لا يوجد مسؤول مسجّل — سيُكتب اسم طالب الحجز ورقمه يدوياً حتى تسجّل مسؤولاً هنا.
                     </p>
                   )}
                   {heads.map((h) => (

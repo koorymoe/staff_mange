@@ -62,7 +62,7 @@ export default function TeamInventoryCheckPage({ embedded }: { embedded?: boolea
           <div className="min-w-0">
             <h1 className="text-xl font-black text-[#0f2040] sm:text-2xl">جرد أدوات فريقي</h1>
             <p className="text-[11px] text-slate-500 sm:text-xs">
-              منو من فريقك جرد عدته قبل ما تطلعون — وشنو الناقص عنده
+              من جرد عدّته من فريقك قبل خروجكم — وما الناقص لديه
             </p>
           </div>
         </div>
@@ -75,7 +75,7 @@ export default function TeamInventoryCheckPage({ embedded }: { embedded?: boolea
           <p className="text-3xl">🗓️</p>
           <p className="mt-2 text-sm font-bold text-slate-600">ما استلمت أي حجز بعد</p>
           <p className="mt-1 text-xs text-slate-400">
-            روح لـ«مهامي» واضغط «استلام» على الحجز الي طالع له — ويطلع هنا فريقك وحالة جردهم تلقائياً.
+            اذهب إلى «مهامي» واضغط «استلام» على الحجز الذي ستخرج له — فيظهر هنا فريقك وحالة جردهم تلقائياً.
           </p>
         </div>
       ) : (
@@ -84,7 +84,7 @@ export default function TeamInventoryCheckPage({ embedded }: { embedded?: boolea
           <div className="grid gap-3 lg:grid-cols-3">
           {/* ── الحجز — يطلع لحاله ── */}
           <div className="rounded-2xl border-2 border-brand-200 bg-brand-50/50 p-4 lg:col-span-2">
-            <p className="text-[11px] font-bold text-brand-700">🔧 الحجز الي استلمته</p>
+            <p className="text-[11px] font-bold text-brand-700">🔧 الحجز الذي استلمته</p>
             <p className="mt-1 font-black text-[#0f2040]">
               {booking.code && <span className="font-mono"><BookingCodeChip code={booking.code} /> · </span>}
               {booking.customer?.name || 'بدون اسم'}
@@ -182,7 +182,7 @@ export default function TeamInventoryCheckPage({ embedded }: { embedded?: boolea
           </div>
 
           <p className="rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-relaxed text-slate-500">
-            ⓘ كل واحد يجرد عدته هو من شاشة «جرد أدواتي» — وأنت تشوف النتيجة هنا.
+            ⓘ يجرد كل واحد عدّته بنفسه من شاشة «جرد أدواتي» — وأنت ترى النتيجة هنا.
             أدواتك انت جردها من نفس الشاشة مثل الباقين.
           </p>
         </>

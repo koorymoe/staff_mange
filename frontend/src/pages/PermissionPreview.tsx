@@ -105,9 +105,9 @@ export default function PermissionPreview() {
   return (
     <div dir="rtl" className="space-y-5">
       <div>
-        <h2 className="text-2xl font-bold text-brand-900">🔎 شوف النظام بعين الموظف</h2>
+        <h2 className="text-2xl font-bold text-brand-900">🔎 انظر إلى النظام بعين الموظف</h2>
         <p className="mt-1 text-slate-500">
-          اختار موظف وشوف بالضبط شنو راح تطلعله القائمة — نفس الحساب الي يشتغل بيه النظام فعلاً.
+          اختر موظفاً وانظر بالضبط إلى القائمة التي ستظهر له — بالحساب نفسه الذي يعمل به النظام فعلاً.
         </p>
       </div>
 

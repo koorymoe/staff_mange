@@ -81,7 +81,7 @@ export default function BookingTimelineView({ bookingId }: { bookingId: string }
             </div>
           </div>
         ))}
-        {tl.events.length === 0 && <p className="text-xs text-slate-400">ماكو أحداث مسجّلة.</p>}
+        {tl.events.length === 0 && <p className="text-xs text-slate-400">لا توجد أحداث مسجّلة.</p>}
       </div>
 
       {delays.length > 0 && (
@@ -108,7 +108,7 @@ export default function BookingTimelineView({ bookingId }: { bookingId: string }
             ))}
           </div>
           <p className="mt-2 text-[10.5px] text-slate-400">
-            ⚠️ عرض للمتابعة بس — ماكو غرامة تلقائية تنبني على هذي الأرقام.
+            ⚠️ عرض للمتابعة فقط — ولا تُبنى غرامة تلقائية على هذه الأرقام.
           </p>
         </>
       )}

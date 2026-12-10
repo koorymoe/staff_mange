@@ -54,7 +54,7 @@ export default function CommandCodePage() {
       return
     }
     if (code !== confirmCode) {
-      setErr('الرمزين مو نفسهم')
+      setErr('الرمزان غير متطابقين')
       return
     }
     setBusy(true)
@@ -125,7 +125,7 @@ export default function CommandCodePage() {
 
         {accounts.length > 0 && (
           <div className="mt-4 border-t border-slate-100 pt-3">
-            <p className="mb-2 text-xs font-bold text-slate-600">الحسابات الي تفتح مركز القيادة</p>
+            <p className="mb-2 text-xs font-bold text-slate-600">الحسابات التي تفتح مركز القيادة</p>
             {accounts.map((a) => (
               <div key={a.id} className="flex items-center justify-between gap-2 border-b border-slate-50 py-1.5 text-sm">
                 <span><b>{a.username}</b> · {a.name}{a.setAt && <span className="ms-2 text-[11px] text-slate-400">{new Date(a.setAt).toLocaleDateString('ar-IQ')}</span>}</span>
@@ -142,7 +142,7 @@ export default function CommandCodePage() {
         )}
 
         <p className="mt-4 border-t border-slate-100 pt-3 text-xs leading-6 text-slate-500">
-          • ماكو زر «بدّل النظام» — الفرق بالرمز بس، والي يشوف شاشة الدخول ما يعرف إن الطبقة الثانية موجودة.
+          • لا يوجد زر «بدّل النظام» — الفرق في الرمز فقط، ومن يرى شاشة الدخول لا يعرف أن الطبقة الثانية موجودة.
           <br />
           • توكن مركز القيادة ما يشتغل على مسارات نظام الشركة، والعكس صحيح.
           <br />

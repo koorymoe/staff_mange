@@ -45,7 +45,7 @@ export default function SalesOpportunitiesPage() {
   const shown = reason === 'ALL' ? rows : rows.filter((r) => r.reason === reason)
 
   if (!allowed) {
-    return <div className="p-6 text-center text-slate-500">هاي الشاشة للمبيعات والإدارة بس.</div>
+    return <div className="p-6 text-center text-slate-500">هذه الشاشة للمبيعات والإدارة فقط.</div>
   }
 
   const tabs: { key: ReasonFilter; label: string }[] = [
@@ -60,7 +60,7 @@ export default function SalesOpportunitiesPage() {
         <div>
           <h1 className="text-xl font-bold text-[#0f2040]">💡 فرص البيع</h1>
           <p className="text-sm text-slate-500">
-            زبائن ممكن نتصل بيهم: صيانة سنوية فات عليها ١١–١٣ شهر، أو خدمة تكمّل الي عندهم.
+            زبائن يمكن الاتصال بهم: صيانة سنوية مضى عليها ١١–١٣ شهراً، أو خدمة تكمّل ما لديهم.
           </p>
         </div>
         <button
@@ -87,7 +87,7 @@ export default function SalesOpportunitiesPage() {
       {loading ? (
         <div className="p-6 text-center text-slate-400">جاري الحساب…</div>
       ) : shown.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-slate-500">ماكو فرص حالياً.</div>
+        <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-slate-500">لا توجد فرص حالياً.</div>
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {shown.map((o) => (
