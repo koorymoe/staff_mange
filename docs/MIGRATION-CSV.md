@@ -399,8 +399,14 @@ files/<folder>/<name>                     ← الصور والإيصالات و
 
 **الفحص:** يطابق بـ`v2_service_code` أول، وإلا بالاسم (الفعالة). ما طابق ← `E_SERVICE_UNMAPPED` «الخدمة «{name}» ما إلها مقابل بالجديد — اكتب رمزها بعمود v2_service_code، أو ضيفها بصفحة الخدمات وعيد الفحص». الحجوزات والعقود اللي تحتاجها تتأثر (تنبيه بيها).
 
-### 13_service_prices_old.csv — أسعار القديم · النمط A
-المصدر: `ServiceInvoiceOption`، `NetworkPriceItem`، `DecorRate`، `SystemPriceCatalog`، `StandardPrice`، `ServiceInvoiceRule`. **أرشيف بس** (مرجع للمالك بالجديد) — ما يدخل `service_prices`.
+### 13_service_prices_old.csv — أسعار القديم ← بنود الخدمات · النمط U
+المصدر: `ServiceInvoiceOption`، `NetworkPriceItem`، `DecorRate`، `SystemPriceCatalog`، `StandardPrice`، `ServiceInvoiceRule`.
+**قرار دازاي 12-10 («أسحبها من أسعار القديم»):** البند اللي إله خدمة بالجديد يصير بند سعر (`service_price_items` + `service_prices` من يوم النقل، السبب «من أسعار القديم — راجعه»):
+- `ServiceInvoiceOption` و`DecorRate`: بالوحدة، بخدمتها (`service_old_id`).
+- `SystemPriceCatalog`: بالوحدة، الخدمة من اسم المنظومة (`details.systemName`؛ «منظومة الصوت» ← «انظمة الصوت»). ما طابق ← `E_SERVICE_UNMAPPED`.
+- `NetworkPriceItem`: بخدمة الشبكات — `FLAT` بالوحدة · `TIERED` مقطوع + زيادة (`base_extra`) · `BRACKET` سعر الوحدة حسب الكمية (`volume`).
+- سعر أقل من 250 (مثل «1» بالكتالوج) = مو سعر ← أرشيف + `W_PRICE_PLACEHOLDER`. `StandardPrice` و`ServiceInvoiceRule` وغير الفعال ← أرشيف.
+- النقل الثاني ما يكتب فوگ البند (السعر صار يتدار بـv2) — إذا تغيّر بالقديم `W_PRICE_MANAGED`.
 | المفتاح | النوع | لازم | المعنى |
 |---|---|---|---|
 | `old_id` | text | ✅ | `<Table>:<id أو key>` |
@@ -1276,7 +1282,7 @@ CREATE TABLE legacy_records (                           -- الأرشيف (scope
 | 10 | employee_skills | `EmployeeSkill` | `employee_skills` | U | — |
 | 11 🔒 | remote_plans | `RemoteHoursPlan` | `remote_plans` | I | — |
 | 12 | services | `Service` | `services` | M | — |
-| 13 | service_prices_old | أسعار القديم | أرشيف | A | — |
+| 13 | service_prices_old | أسعار القديم | `service_price_items` + `service_prices` | U | — |
 | 14 | service_standard_times | `ServiceStandardTime` | `eval_standard_times` | I | — |
 | 15 | customers | `Customer`، `VipCustomer` | `customers` | U | — |
 | 16 | gps_customers | `GpsCustomer` | `customers` | U | — |

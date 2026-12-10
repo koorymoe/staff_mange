@@ -143,6 +143,11 @@ func basePkg() pkgB {
 				{"e1", "e1", "750,000", "800000", "", "EARNER", "MORNING", "8", "26", "0", "", "50000"}},
 			"12_services.csv": {{"old_id", "name", "category", "division", "service_kind", "sla_hours", "min_photos", "requires_device_info", "v2_service_code"},
 				{"s1", "تنصيب جهاز GPS", "", "", "", "", "", "", ""}, {"s2", "خدمة منقرضة", "", "", "", "", "", "", ""}},
+			"13_service_prices_old.csv": {{"old_id", "table", "service_old_id", "label", "unit", "mode", "price", "included_qty", "extra_per_unit", "details", "active"},
+				{"ServiceInvoiceOption:o1", "ServiceInvoiceOption", "s1", "جهاز تتبع (تجربة)", "جهاز", "", "25000", "", "", "", ""},
+				{"SystemPriceCatalog:k1", "SystemPriceCatalog", "", "كيبل كهرباء", "", "wiring", "1", "", "", `{"systemName":"تنصيب جهاز  GPS","category":"wiring"}`, ""},
+				{"SystemPriceCatalog:k2", "SystemPriceCatalog", "", "تثبيت حساس", "", "install", "14000", "", "", `{"systemName":"انذار حريق","category":"install"}`, ""},
+				{"StandardPrice:p1", "StandardPrice", "", "كيبل", "", "", "300", "", "", "", ""}},
 			"15_customers.csv": {
 				{"old_id", "customer_code", "kind", "name", "contact_name", "phone", "phone2", "location", "location_url", "lat", "lng", "position", "vip", "vip_title", "vip_note", "false_claim_count", "created_at"},
 				{"c1", "101", "", "محمد علي حسن جاسم", "", "+964 770 111 1111", "", "بغداد — الكرادة", "https://maps.example/1", "", "", "", "false", "", "", "0", "2025-05-01T10:00:00+03:00"},
@@ -318,6 +323,20 @@ func TestLegacyImport(t *testing.T) {
 	// ── التطبيق ──
 	e.Expect(staffTok, 404, "POST", "/api/v1/legacy/batches/"+bid+"/apply", nil, "TestLegacy_OwnerOnly_Apply")
 	ap := e.Must(O, 200, "POST", "/api/v1/legacy/batches/"+bid+"/apply", nil)
+	// ١٣ أسعار القديم ← بنود الخدمات (قرار دازاي 12-10): البند بخدمته وسعره، والسعر الوهمي (1) ما ينضاف
+	var amt int64
+	var mode string
+	if err := e.DB.QueryRow(`SELECT i.mode, (p.params->>'amount')::bigint FROM service_price_items i JOIN service_prices p ON p.item_id = i.id
+		JOIN services s ON s.id = i.service_id WHERE s.code = 'gps_install' AND i.name_ar = 'جهاز تتبع (تجربة)'`).Scan(&mode, &amt); err != nil || mode != "per_unit" || amt != 25000 {
+		t.Errorf("TestLegacy_OldPricesToItems: %v %s %d", err, mode, amt)
+	}
+	if n := count(t, e, `SELECT count(*) FROM service_price_items WHERE name_ar IN ('كيبل كهرباء', 'كيبل')`); n != 0 {
+		t.Errorf("TestLegacy_NoPlaceholderPrice (سعر 1 أو سعر شراء ما يصير بند): %d", n)
+	}
+	if count(t, e, `SELECT count(*) FROM legacy_issues WHERE batch_id = $1 AND phase = 'apply' AND code = 'W_PRICE_PLACEHOLDER'`, bid) != 1 ||
+		count(t, e, `SELECT count(*) FROM legacy_issues WHERE batch_id = $1 AND phase = 'apply' AND code = 'E_SERVICE_UNMAPPED' AND old_id = 'SystemPriceCatalog:k2'`, bid) != 1 {
+		t.Error("TestLegacy_OldPrices_Issues: تنبيه السعر الوهمي ورفض المنظومة بلا خدمة")
+	}
 	if ap["status"] != "applied" || ap["phase"] != "apply" {
 		t.Fatalf("TestLegacy_Apply: %v", ap)
 	}
