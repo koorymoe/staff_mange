@@ -50,7 +50,7 @@ type projectPaymentsOut struct {
 func (h *ProjectPaymentHandler) out(w http.ResponseWriter, r *http.Request, projectID string) {
 	m, err := h.repo.Money(projectID)
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "المشروع مو موجود")
+		WriteError(w, http.StatusNotFound, "المشروع غير موجود")
 		return
 	}
 	list, err := h.repo.List(projectID)
@@ -199,7 +199,7 @@ func (h *ProjectPaymentHandler) SetAmount(w http.ResponseWriter, r *http.Request
 		Reason string  `json:"reason"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Amount < 0 {
-		WriteError(w, http.StatusBadRequest, "المبلغ مو مفهوم")
+		WriteError(w, http.StatusBadRequest, "المبلغ غير مفهوم")
 		return
 	}
 	reason := strings.TrimSpace(in.Reason)

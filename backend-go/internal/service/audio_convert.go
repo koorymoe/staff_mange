@@ -15,7 +15,7 @@ import (
 // بكل المتصفحات. هسه كل بصمة تتحول mp3 أحادي ١٦ كيلو: Gemini يقبلها، وWhisper
 // أسرع عليها، وتشتغل بأي جهاز.
 
-var ErrNoFFmpeg = errors.New("ffmpeg مو موجود")
+var ErrNoFFmpeg = errors.New("ffmpeg غير موجود")
 
 // ToMP3 يحوّل أي صوت لـmp3. ملفات مؤقتة (مو pipe) لأن m4a الآيفون فهرسه بآخر الملف.
 func ToMP3(ctx context.Context, audio []byte) ([]byte, error) {

@@ -82,11 +82,11 @@ func (h *BookingProgressHandler) PartialComplete(w http.ResponseWriter, r *http.
 	// الشرط الوحيد المتشدد بهاي الميزة، وهو سبب وجودها كله: بلا «شنو
 	// انخلص» و«شنو باقي» التقرير ما ينفع الكادر الجاي بشي.
 	if TextLen(req.WorkDone) < 3 {
-		WriteError(w, http.StatusBadRequest, "لازم تكتب شنو انخلص اليوم")
+		WriteError(w, http.StatusBadRequest, "يجب أن تكتب ما أُنجز اليوم")
 		return
 	}
 	if TextLen(req.RemainingWork) < 3 {
-		WriteError(w, http.StatusBadRequest, "لازم تكتب شنو باقي — هذا الي يعتمد عليه الكادر الجاي")
+		WriteError(w, http.StatusBadRequest, "يجب أن تكتب ما تبقّى — فعليه يعتمد الكادر التالي")
 		return
 	}
 	req.WorkDone = strings.TrimSpace(req.WorkDone)
@@ -152,7 +152,7 @@ func (h *BookingProgressHandler) ScheduleContinuation(w http.ResponseWriter, r *
 	}
 	b, err := h.bookings.FindByID(r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, "انجدول بس تعذر جلب الحجز")
+		WriteError(w, http.StatusInternalServerError, "جُدول لكن تعذر جلب الحجز")
 		return
 	}
 	WriteJSON(w, http.StatusOK, b)

@@ -40,7 +40,7 @@ func NewPaperworkGuard(db *sqlx.DB) *PaperworkGuard {
 }
 
 // ErrPaperworkNotYours الفني حاول يسوي ورق خدمة ورقها على مسؤولها.
-var ErrPaperworkNotYours = errors.New("ورق هذي الخدمة على مسؤول الخدمة — مو عليك")
+var ErrPaperworkNotYours = errors.New("أوراق هذه الخدمة على مسؤول الخدمة — لا عليك")
 
 type bookingPaperworkRow struct {
 	ServiceID   sql.NullString `db:"serviceId"`
@@ -104,7 +104,7 @@ func (g *PaperworkGuard) Check(bookingID, employeeID, role string) error {
 	// ⚠️ الرسالة تقول **منو** يسويه مو بس «ممنوع»: الفني الي يقرا
 	// «ما عندك صلاحية» يتصل بالإدارة ويضيّع وقتاً — والي يقرا «الورق
 	// على مسؤول الخدمة» يعرف شنو يسوي بالضبط.
-	return fmt.Errorf("ورق خدمة «%s» على مسؤول الخدمة — مو على الفني", row.ServiceName.String)
+	return fmt.Errorf("أوراق خدمة «%s» على مسؤول الخدمة — لا على الفني", row.ServiceName.String)
 }
 
 // IsBookingLeader هل هذا الموظف **ليدر هذا الحجز** بالتعريف الموحّد

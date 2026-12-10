@@ -155,7 +155,7 @@ func (h *SurveyPhotoHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	}
 	file, header, err := r.FormFile("file")
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "ماكو صورة بالطلب")
+		WriteError(w, http.StatusBadRequest, "لا توجد صورة في الطلب")
 		return
 	}
 	defer file.Close()
@@ -166,7 +166,7 @@ func (h *SurveyPhotoHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	}
 	contentType := storage.SniffContentType(data)
 	if !strings.HasPrefix(contentType, "image/") {
-		WriteError(w, http.StatusBadRequest, "صور بس (JPG/PNG/WEBP)")
+		WriteError(w, http.StatusBadRequest, "صور فقط (JPG/PNG/WEBP)")
 		return
 	}
 	key := storage.NewKey("surveys", contentType)

@@ -18,7 +18,7 @@ func TestSafeErrorMessage(t *testing.T) {
 			t.Errorf("تسرّب: %q → %q", m, got)
 		}
 	}
-	for _, m := range []string{"اكتب مبلغ الدفعة", "هذا الحجز عليه فاتورة اليوم أصلاً (LI-12)", "مو موجود"} {
+	for _, m := range []string{"اكتب مبلغ الدفعة", "هذا الحجز عليه فاتورة اليوم أصلاً (LI-12)", "غير موجود"} {
 		if got := SafeErrorMessage(400, m); got != m {
 			t.Errorf("غيّر رسالة مقصودة: %q → %q", m, got)
 		}

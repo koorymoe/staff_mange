@@ -155,7 +155,7 @@ func (r *PrivacyPolicyRepository) Accept(employeeID string, expectHash string) e
 	return tx.Commit()
 }
 
-var ErrPolicyChanged = errors.New("السياسة تحدّثت هسه — اقرا النسخة الجديدة ووافق عليها")
+var ErrPolicyChanged = errors.New("حُدّثت السياسة الآن — اقرأ النسخة الجديدة ووافق عليها")
 
 // CurrentHash بصمة النص الحالي (ترجع ويا الحالة حتى الواجهة ترسلها ويا الموافقة).
 func (r *PrivacyPolicyRepository) CurrentHash() (string, error) {

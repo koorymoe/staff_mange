@@ -108,7 +108,7 @@ func (g *GeminiTranscriber) call(ctx context.Context, audio []byte, mime string,
 		} `json:"candidates"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil || len(out.Candidates) == 0 {
-		return "", resp.StatusCode, errors.New("gemini: رد فاضي")
+		return "", resp.StatusCode, errors.New("gemini: رد فارغ")
 	}
 	var b strings.Builder
 	for _, p := range out.Candidates[0].Content.Parts {

@@ -98,7 +98,7 @@ func BuildDossier(db *sqlx.DB, id string) (*Dossier, error) {
 	}
 	if err := db.Get(&e, `SELECT name, role::text AS role, `+model.EffectiveRoleSQL(`id`, `role`)+` AS eff, "jobTitle", position, certificate,
 			"hireDate", "contractEndDate", COALESCE("isLeader", false) AS "isLeader" FROM "Employee" WHERE id = $1`, id); err != nil {
-		return nil, fmt.Errorf("الموظف مو موجود")
+		return nil, fmt.Errorf("الموظف غير موجود")
 	}
 	d.Name, d.Role, d.Effective, d.IsLeader = e.Name, e.Role, e.Eff, e.Leader
 	d.JobTitle = deref(e.Job, deref(e.Pos, ""))

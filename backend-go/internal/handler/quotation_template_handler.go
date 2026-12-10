@@ -18,7 +18,7 @@ func NewQuotationTemplateHandler(s *service.QuotationTemplateService) *Quotation
 
 func (h *QuotationTemplateHandler) List(w http.ResponseWriter, r *http.Request) {
 	if !h.svc.CanUse(middleware.EmployeeIDFromContext(r), middleware.RoleFromContext(r)) {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	rows, err := h.svc.List()
@@ -42,7 +42,7 @@ func (h *QuotationTemplateHandler) Save(w http.ResponseWriter, r *http.Request) 
 	}
 	id, sum, err := h.svc.Save(middleware.EmployeeIDFromContext(r), middleware.RoleFromContext(r), in.QuotationID, in.Name, in.StyleNotes)
 	if err == service.ErrDesignHidden {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	if err != nil {
@@ -61,7 +61,7 @@ func (h *QuotationTemplateHandler) Use(w http.ResponseWriter, r *http.Request) {
 	}
 	q, err := h.svc.Use(middleware.EmployeeIDFromContext(r), middleware.RoleFromContext(r), r.PathValue("id"), in)
 	if err == service.ErrDesignHidden {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	if err != nil {

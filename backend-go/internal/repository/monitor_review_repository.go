@@ -148,7 +148,7 @@ func (r *MonitorReviewRepository) Decide(id, monitorID string, req model.DecideM
 		WHERE id = $1 AND status = 'PENDING'
 		RETURNING *`, id, status, req.Note, monitorID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, errors.New("الصف مو موجود أو انبتّ بيه من قبل")
+		return nil, errors.New("الصف غير موجود أو بُتّ فيه من قبل")
 	}
 	if err != nil {
 		return nil, err

@@ -92,7 +92,7 @@ func recordInvoiceWorkMismatch(ai AiSignalRecorder, invoiceID, leaderID string) 
 func (s *AiEvidenceService) CollectForInvoiceWorkMismatch(signal model.AiSignal) (*model.AiEvidence, error) {
 	f, err := s.db.InvoiceWorkFacts(signal.EntityID)
 	if err != nil {
-		return nil, fmt.Errorf("فاتورة الليدر مو مقروءة: %w", err)
+		return nil, fmt.Errorf("فاتورة الليدر غير مقروءة: %w", err)
 	}
 	gaps := []string{}
 	ev := model.InvoiceWorkMismatchEvidence{InvoiceID: signal.EntityID, Findings: []model.InvoiceWorkFinding{}}

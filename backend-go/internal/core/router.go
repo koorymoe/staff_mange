@@ -207,5 +207,5 @@ func (rt *Router) Routes() []RouteInfo {
 func NotFound(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusNotFound)
-	_ = json.NewEncoder(w).Encode(map[string]any{"success": false, "error": "مو موجود"})
+	_ = json.NewEncoder(w).Encode(map[string]any{"success": false, "error": "غير موجود"})
 }

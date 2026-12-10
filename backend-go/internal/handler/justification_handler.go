@@ -76,7 +76,7 @@ func (h *JustificationHandler) Answer(w http.ResponseWriter, r *http.Request) {
 		WHERE id = $1 AND "employeeId" = $2 AND "answeredAt" IS NULL RETURNING "monitorId", "projectId", question`,
 		r.PathValue("id"), me, answer).Scan(&monitorID, &projectID, &question)
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "التبرير منطي قبل أو مو إلك")
+		WriteError(w, http.StatusBadRequest, "التبرير مُقدَّم من قبل أو ليس لك")
 		return
 	}
 	// (دازاي 11-01) تبرير المشروع المتأخر = سبب تأخيره بلوحة المشاريع هم
@@ -140,7 +140,7 @@ func (h *JustificationHandler) Direct(w http.ResponseWriter, r *http.Request) {
 		Question   string `json:"question"`
 	}
 	if err := DecodeJSON(r, &b); err != nil || b.EmployeeID == "" || len([]rune(strings.TrimSpace(b.Question))) < 5 {
-		WriteError(w, http.StatusBadRequest, "حدد الموظف واكتب شنو تريد يفسّر")
+		WriteError(w, http.StatusBadRequest, "حدد الموظف واكتب ما تريده أن يفسّره")
 		return
 	}
 	me := middleware.EmployeeIDFromContext(r)

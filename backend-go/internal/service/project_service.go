@@ -305,12 +305,12 @@ func (s *ProjectService) Create(req model.CreateProjectRequest, createdBy *strin
 			return nil, err
 		}
 		if !ok {
-			return nil, errors.New("الموظف المقترح مو موجود أو مو فعّال")
+			return nil, errors.New("الموظف المقترح غير موجود أو غير فعّال")
 		}
 		if req.SuggestedDelegateNote != nil {
 			if n := strings.TrimSpace(*req.SuggestedDelegateNote); n != "" {
 				if utf8.RuneCountInString(n) > 500 {
-					return nil, errors.New("ملاحظة الاقتراح طويلة (لحد 500 حرف)")
+					return nil, errors.New("ملاحظة الاقتراح طويلة (حتى 500 حرف)")
 				}
 				sugNote = &n
 			}

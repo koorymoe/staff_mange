@@ -111,7 +111,7 @@ func (h *AiBrainHandler) Decide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		WriteError(w, http.StatusNotFound, "الاقتراح مو موجود")
+		WriteError(w, http.StatusNotFound, "الاقتراح غير موجود")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"ok": true, "status": status})

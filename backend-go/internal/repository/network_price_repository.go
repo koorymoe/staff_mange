@@ -66,7 +66,7 @@ func (r *NetworkPriceRepository) Update(id string, req model.SaveNetworkPriceIte
 		id, req.Label, req.Unit, req.PricingMode, req.BasePrice, req.IncludedQty,
 		req.ExtraPerUnit, encodeBrackets(req.Brackets), derefStr(req.Note), req.SortOrder, req.Active)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, errors.New("الفقرة مو موجودة")
+		return nil, errors.New("الفقرة غير موجودة")
 	}
 	if err != nil {
 		return nil, err
@@ -83,7 +83,7 @@ func (r *NetworkPriceRepository) Deactivate(id string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("الفقرة مو موجودة")
+		return errors.New("الفقرة غير موجودة")
 	}
 	return nil
 }

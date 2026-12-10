@@ -46,7 +46,7 @@ func (s *MatrixOrderService) bookingByCode(code string) (string, error) {
 // proposeCrew يقترح كادر لحجز: الاقتراح الكامل من المحرك، أو موظف محدد إذا المدير سمّاه.
 func (s *MatrixOrderService) proposeCrew(code, employeeID, employeeName string) (OrderAction, error) {
 	if s.deps.Suggest == nil || s.deps.Bookings == nil {
-		return OrderAction{}, errors.New("تكليف الكادر مو متاح")
+		return OrderAction{}, errors.New("تكليف الكادر غير متاح")
 	}
 	id, err := s.bookingByCode(code)
 	if err != nil {
@@ -97,10 +97,10 @@ func (s *MatrixOrderService) proposeCrew(code, employeeID, employeeName string) 
 		return OrderAction{}, errors.New("الحجز " + b.Code + " بيه كادر أصلاً — إذا تريد تضيف واحد سمّيه")
 	}
 	if crew == nil || (crew.Leader == nil && !b.Solo) {
-		return OrderAction{}, errors.New("ماكو ليدر فاضي بموعد الحجز " + b.Code + " — غيّر الموعد أو سمّي الكادر")
+		return OrderAction{}, errors.New("لا يوجد ليدر متفرّغ في موعد الحجز " + b.Code + " — غيّر الموعد أو سمّي الكادر")
 	}
 	if len(crew.Techs) == 0 && b.Solo {
-		return OrderAction{}, errors.New("ماكو فني فاضي بموعد الحجز " + b.Code)
+		return OrderAction{}, errors.New("لا يوجد فني متفرّغ في موعد الحجز " + b.Code)
 	}
 	if crew.Leader != nil {
 		a.LeaderID, a.LeaderName = crew.Leader.ID, crew.Leader.Name
@@ -122,7 +122,7 @@ func (s *MatrixOrderService) proposeCrew(code, employeeID, employeeName string) 
 // proposeSchedule يقترح موعد لحجز: الي گاله المدير، أو أقرب وقت فاضي من جدول الكوادر.
 func (s *MatrixOrderService) proposeSchedule(code, at string) (OrderAction, error) {
 	if s.deps.Suggest == nil || s.deps.Bookings == nil {
-		return OrderAction{}, errors.New("تثبيت الموعد مو متاح")
+		return OrderAction{}, errors.New("تثبيت الموعد غير متاح")
 	}
 	id, err := s.bookingByCode(code)
 	if err != nil {
@@ -130,7 +130,7 @@ func (s *MatrixOrderService) proposeSchedule(code, at string) (OrderAction, erro
 	}
 	b, err := s.deps.Suggest.Repo().Booking(id)
 	if err != nil {
-		return OrderAction{}, errors.New("الحجز مو موجود")
+		return OrderAction{}, errors.New("الحجز غير موجود")
 	}
 	if b.Status == "COMPLETED" || b.Status == "CANCELLED" {
 		return OrderAction{}, errors.New("الحجز " + b.Code + " منتهي")
@@ -151,7 +151,7 @@ func (s *MatrixOrderService) proposeSchedule(code, at string) (OrderAction, erro
 	} else {
 		slots := s.deps.Suggest.FreeSlots(b.ID, 1)
 		if len(slots) == 0 {
-			return OrderAction{}, errors.New("ماكو وقت فاضي خلال ١٠ أيام للحجز " + b.Code + " — حدد الموعد إنت")
+			return OrderAction{}, errors.New("لا يوجد وقت متاح خلال ١٠ أيام للحجز " + b.Code + " — حدد الموعد إنت")
 		}
 		a.At = slots[0].At.In(baghdad).Format(orderAtLayout)
 		a.Why = append(a.Why, fmt.Sprintf("أقرب وقت بيه %d ليدر فاضي ضمن الدوام المعتاد.", slots[0].FreeLeaders))
@@ -168,7 +168,7 @@ func (s *MatrixOrderService) proposeSchedule(code, at string) (OrderAction, erro
 // يرجّع الإجراءات وملخّص للنموذج (بلا أسماء).
 func (s *MatrixOrderService) proposeCoordinate(day string) ([]OrderAction, string, error) {
 	if s.deps.Actions == nil {
-		return nil, "", errors.New("التنسيق مو متاح")
+		return nil, "", errors.New("التنسيق غير متاح")
 	}
 	d, err := time.ParseInLocation("2006-01-02", strings.TrimSpace(day), baghdad)
 	if err != nil {
@@ -242,13 +242,13 @@ func validateBooking(a OrderAction) bool {
 
 func (s *MatrixOrderService) execBooking(actor string, a OrderAction) (string, string, error) {
 	if s.deps.Bookings == nil || s.deps.Suggest == nil {
-		return "", "", errors.New("أوامر الحجوزات مو متاحة")
+		return "", "", errors.New("أوامر الحجوزات غير متاحة")
 	}
 	link := "/bookings/coordination"
 	if a.Kind == orderKindSchedule {
 		b, err := s.deps.Suggest.Repo().Booking(a.BookingID)
 		if err != nil {
-			return "", "", errors.New("الحجز مو موجود")
+			return "", "", errors.New("الحجز غير موجود")
 		}
 		t, err := time.ParseInLocation(orderAtLayout, a.At, baghdad)
 		if err != nil || t.Before(time.Now()) {
@@ -393,7 +393,7 @@ func (s *MatrixOrderService) CoordinateActions(day string) ([]OrderAction, strin
 func (s *MatrixOrderService) ProposeActions(actor, text, reply string, acts []OrderAction) (*MatrixOrder, error) {
 	acts = s.validate(acts)
 	if len(acts) == 0 {
-		return nil, errors.New("ماكو إجراء صالح للتنفيذ")
+		return nil, errors.New("لا يوجد إجراء صالح للتنفيذ")
 	}
 	raw, _ := json.Marshal(acts)
 	var id string

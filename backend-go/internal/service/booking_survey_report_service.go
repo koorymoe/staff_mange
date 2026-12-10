@@ -16,7 +16,7 @@ func NewBookingSurveyReportService(repo *repository.BookingSurveyReportRepositor
 	return &BookingSurveyReportService{repo: repo}
 }
 
-var ErrSurveyNotParty = errors.New("تقرير الكشف يسلّمه الكادر المكلّف بالحجز بس")
+var ErrSurveyNotParty = errors.New("لا يسلّم تقرير الكشف إلا الكادر المكلّف بالحجز")
 
 // Create يسجّل نتائج زيارة معاينة («كشف») — بلا حارس ورق محاسبي: هذا
 // مو فاتورة ولا تقرير عمل، أي كادر مكلّف بالحجز يقدر يسلّمه.
@@ -33,7 +33,7 @@ func (s *BookingSurveyReportService) Create(employeeID, role string, req model.C
 		}
 	}
 	if strings.TrimSpace(req.CustomerWants) == "" {
-		return nil, errors.New("اكتب شنو يريد الزبون")
+		return nil, errors.New("اكتب ماذا يريد الزبون")
 	}
 	return s.repo.Create(employeeID, req)
 }

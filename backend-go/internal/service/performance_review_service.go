@@ -192,7 +192,7 @@ func (s *PerformanceReviewService) Create(evaluatorID string, req model.CreatePe
 
 func (s *PerformanceReviewService) authorizeReview(evaluator, target *model.Employee) error {
 	if evaluator.ID == target.ID {
-		return errors.New("ما تكدر تقيّم نفسك")
+		return errors.New("لا يمكنك تقييم نفسك")
 	}
 	// ⚠️ المالك والمراقب المدقق ينضافون: الشاشة أصلاً معروضة إلهم
 	// بالقائمة، وبدون هذا تنفتح إلهم وكل أزرارها ترجّع رفضاً.
@@ -221,7 +221,7 @@ func (s *PerformanceReviewService) authorizeReview(evaluator, target *model.Empl
 				return nil
 			}
 		}
-		return errors.New("تقدر تقيّم بس الفنيين الي طلعوا وياك بحجوزاتك")
+		return errors.New("يمكنك تقييم الفنيين الذين خرجوا معك في حجوزاتك فقط")
 	}
 	return errors.New("لا تملك صلاحية تقييم الأداء")
 }

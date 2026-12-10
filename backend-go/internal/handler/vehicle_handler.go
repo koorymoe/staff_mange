@@ -91,7 +91,7 @@ func (h *VehicleHandler) Create(w http.ResponseWriter, r *http.Request) {
 	if details != (model.UpdateVehicleRequest{}) {
 		updated, err := h.service.Update(vehicle.ID, details)
 		if err != nil {
-			WriteError(w, http.StatusBadRequest, "انضافت السيارة بس التفاصيل ما انحفظت: "+err.Error())
+			WriteError(w, http.StatusBadRequest, "أُضيفت السيارة لكن لم تُحفظ التفاصيل: "+err.Error())
 			return
 		}
 		vehicle = updated

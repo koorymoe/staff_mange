@@ -252,7 +252,7 @@ func (r *GpsRepository) AssignSimToCustomer(simID, customerID string) (*model.Si
 		RETURNING *
 	`, simID, customerID)
 	if err != nil {
-		return nil, fmt.Errorf("الشريحة مو متوفرة — يمكن انربطت بزبون ثاني")
+		return nil, fmt.Errorf("الشريحة غير متوفرة — ربما رُبطت بزبون آخر")
 	}
 	s.StatusLabel = model.SimStatusLabels[s.Status]
 	return &s, nil

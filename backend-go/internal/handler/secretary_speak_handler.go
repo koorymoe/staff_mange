@@ -29,7 +29,7 @@ func (h *SecretarySpeakHandler) Speak(w http.ResponseWriter, r *http.Request) {
 		Text string `json:"text"`
 	}
 	if err := DecodeJSON(r, &in); err != nil || service.SpeakText(in.Text) == "" {
-		WriteError(w, http.StatusBadRequest, "ماكو كلام ينگال")
+		WriteError(w, http.StatusBadRequest, "لا يوجد كلام ليُقال")
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 50*time.Second)

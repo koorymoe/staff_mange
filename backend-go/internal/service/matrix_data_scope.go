@@ -101,7 +101,7 @@ func tableAllowed(t string, scope []string) bool {
 // AllowedQuery يتأكد إن الاستعلام يقرا بس من جداول المجال، وبلا أعمدة حساسة.
 func AllowedQuery(q string, scope []string) error {
 	if sqlSensitiveRe.MatchString(q) {
-		return fmt.Errorf("الاستعلام يطلب معلومة حساسة (راتب، هاتف، كلمة سر…) — مو ضمن صلاحياته")
+		return fmt.Errorf("الاستعلام يطلب معلومة حساسة (راتب، هاتف، كلمة سر…) — ليست ضمن صلاحياته")
 	}
 	if regexp.MustCompile(`(?i)information_schema|pg_`).MatchString(q) {
 		return fmt.Errorf("استعمل describe_data بدل جداول النظام")
@@ -121,11 +121,11 @@ func AllowedQuery(q string, scope []string) error {
 		}
 		found = true
 		if !tableAllowed(t, scope) {
-			return fmt.Errorf("جدول «%s» برّا مجال صلاحياته — گوله بأدب إنه مو ضمن صلاحياتك", t)
+			return fmt.Errorf("جدول «%s» خارج مجال صلاحياته — قل له بأدب إنه ليس ضمن صلاحياتك", t)
 		}
 	}
 	if !found {
-		return fmt.Errorf("ما لگيت الجدول بالاستعلام — حط اسم الجدول بين \"\"")
+		return fmt.Errorf("لم أجد الجدول في الاستعلام — ضع اسم الجدول بين \"\"")
 	}
 	return nil
 }

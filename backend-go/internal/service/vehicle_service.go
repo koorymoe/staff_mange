@@ -48,7 +48,7 @@ func (s *VehicleService) Update(id string, req model.UpdateVehicleRequest) (*mod
 		return nil, errors.New("عداد الكيلومترات لا يمكن أن يكون بالسالب")
 	}
 	if req.CurrentOdometer != nil && *req.CurrentOdometer > MaxVehicleOdometer {
-		return nil, errors.New("عداد الكيلومترات مو منطقي — تأكد من الأرقام")
+		return nil, errors.New("عداد الكيلومترات غير منطقي — تأكد من الأرقام")
 	}
 	return s.repo.Update(id, req)
 }
@@ -158,7 +158,7 @@ func nonNegativeLog(cost, liters *float64, odometer *int) error {
 		return errors.New("قراءة العداد ما تصير سالبة")
 	}
 	if odometer != nil && *odometer > MaxVehicleOdometer {
-		return errors.New("قراءة العداد مو منطقية — تأكد من الأرقام")
+		return errors.New("قراءة العداد غير منطقية — تأكد من الأرقام")
 	}
 	return nil
 }

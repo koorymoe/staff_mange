@@ -158,7 +158,7 @@ func (r *ProcurementRepository) UpdateStatus(id, status, actorID string) (*model
 		"decidedById" = CASE WHEN "decidedById" IS NULL AND $2::text <> 'PENDING' THEN NULLIF($3, '') ELSE "decidedById" END
 		WHERE id = $1 AND status <> 'FULFILLED' RETURNING *`, id, status, actorID) // (11-07) المجهّز ما يرجع معلّق/مرفوض
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, errors.New("الطلب مو موجود أو انجهّز — المصروف ما يرجع لورا")
+		return nil, errors.New("الطلب غير موجود أو جُهّز — المصروف لا يُرجع")
 	}
 	if err != nil {
 		return nil, err
@@ -179,7 +179,7 @@ func (r *ProcurementRepository) Fulfill(id string, req model.FulfillProcurementR
 
 	var status string
 	if err := tx.Get(&status, `SELECT status FROM "ProcurementRequest" WHERE id = $1 FOR UPDATE`, id); err != nil {
-		return nil, errors.New("الطلب مو موجود")
+		return nil, errors.New("الطلب غير موجود")
 	}
 	if status == "FULFILLED" || status == "REJECTED" {
 		return nil, errors.New("الطلب مجهّز أو مرفوض من قبل — ما يتجهّز")
@@ -199,7 +199,7 @@ func (r *ProcurementRepository) Fulfill(id string, req model.FulfillProcurementR
 			return nil, err
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
-			return nil, errors.New("بند مو من هذا الطلب")
+			return nil, errors.New("بند ليس من هذا الطلب")
 		}
 	}
 

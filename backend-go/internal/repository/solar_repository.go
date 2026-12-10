@@ -79,7 +79,7 @@ func (r *SolarRepository) DeleteComponent(id string) error {
 		return err
 	}
 	if used > 0 {
-		return fmt.Errorf("ما نكدر نمحيها: مستعملة بـ %d منظومة", used)
+		return fmt.Errorf("لا يمكن حذفها: مستعملة في %d منظومة", used)
 	}
 	_, err := r.db.Exec(`DELETE FROM "SolarComponent" WHERE id = $1`, id)
 	return err
@@ -328,7 +328,7 @@ func (r *SolarRepository) DeleteSystem(id string) error {
 		return err
 	}
 	if used > 0 {
-		return fmt.Errorf("ما نكدر نمحيها: مجهّزة لـ %d زبون", used)
+		return fmt.Errorf("لا يمكن حذفها: مجهّزة لـ %d زبون", used)
 	}
 	_, err := r.db.Exec(`DELETE FROM "SolarSystem" WHERE id = $1`, id)
 	return err
@@ -349,7 +349,7 @@ func (r *SolarRepository) DeleteSystem(id string) error {
 func (r *SolarRepository) ProcessSystem(systemID string, req model.ProcessSolarSystemRequest, byEmployeeID string) (*model.SolarInstallation, error) {
 	installDate, err := time.Parse("2006-01-02", req.InstallDate)
 	if err != nil {
-		return nil, errors.New("تاريخ التركيب مو صحيح")
+		return nil, errors.New("تاريخ التركيب غير صحيح")
 	}
 
 	tx, err := r.db.Beginx()
@@ -360,7 +360,7 @@ func (r *SolarRepository) ProcessSystem(systemID string, req model.ProcessSolarS
 
 	var sys model.SolarSystem
 	if err := tx.Get(&sys, `SELECT * FROM "SolarSystem" WHERE id = $1`, systemID); err != nil {
-		return nil, errors.New("المنظومة مو موجودة")
+		return nil, errors.New("المنظومة غير موجودة")
 	}
 
 	// المطلوب من كل مكوّن. البورد دائماً واحد — نفس منطق النظام القديم.

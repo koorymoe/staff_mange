@@ -56,7 +56,7 @@ func (s *KpiService) ListForEmployee(employeeID string) ([]model.KpiEvaluation, 
 // كذلك يرسل إشعارات: للموظف نفسه عند خصم نقطة، ولكل زملائه بنفس الدور إذا تغيّر
 // المتصدر بالترتيب الشهري بعد هذا التقييم — إعلام بس، بدون أي تغيير تلقائي بالراتب.
 // ErrKpiTargetNotAllowed الهدف ما موجود، أو مدير/مالك، أو المقيّم نفسه — الهاندلر يرجّع 404.
-var ErrKpiTargetNotAllowed = errors.New("الموظف مو موجود")
+var ErrKpiTargetNotAllowed = errors.New("الموظف غير موجود")
 
 func (s *KpiService) Create(req model.CreateKpiEvaluationRequest) (*model.KpiEvaluation, error) {
 	if req.EmployeeID == "" || req.EvaluatorID == "" || req.Points == nil {
@@ -191,7 +191,7 @@ func (s *KpiService) Cancel(id, cancelledByEmployeeID string) (*model.KpiEvaluat
 // بعنصر واحد = السلوك القديم بالضبط.
 func (s *KpiService) RoleLeaderboard(roles []string, scope repository.LeaderboardScope) (*model.RoleKpiLeaderboard, error) {
 	if len(roles) == 0 {
-		return nil, errors.New("ماكو دور للتصنيف")
+		return nil, errors.New("لا يوجد دور للتصنيف")
 	}
 	// ⚠️ الرفض يفحص **كل** عنصر: بلاه، عائلة فيها ADMIN تمرّر
 	// المالك من الباب الخلفي ويزاحم الي يشتغل الشغل فعلاً.

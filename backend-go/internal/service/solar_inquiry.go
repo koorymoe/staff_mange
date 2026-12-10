@@ -32,7 +32,7 @@ import (
 // الصلاحيات (ينطيها المالك لمن يريد): solar_inquiry = يسجّل؛ solar_inquiry_tech = التقني؛
 // quality_control = ابو الجودة. المدير والمالك يشوفون كلشي. الي ماله دخل = 404.
 
-var ErrInquiryHidden = errors.New("مو موجود")
+var ErrInquiryHidden = errors.New("غير موجود")
 
 const inquiryTechSLA = 24 * time.Hour
 
@@ -340,7 +340,7 @@ func (s *SolarInquiryService) Claim(emp, role, id string) (*SolarInquiry, error)
 		return nil, err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return nil, errors.New("الاستفسار ماخذه تقني ثاني أو انسجلت نتيجته")
+		return nil, errors.New("الاستفسار أخذه تقني آخر أو سُجّلت نتيجته")
 	}
 	return s.get(id)
 }
@@ -357,7 +357,7 @@ func (s *SolarInquiryService) TechContact(emp, role, id, outcome, note string, q
 		return nil, errors.New("اختار نتيجة الاتصال")
 	}
 	if outcome != "NO_ANSWER" && len([]rune(strings.TrimSpace(note))) < 5 {
-		return nil, errors.New("اكتب شنو حچيتوا (جملة وحدة على الأقل)")
+		return nil, errors.New("اكتب ما تحدثتم به (جملة واحدة على الأقل)")
 	}
 	res, err := s.db.Exec(`UPDATE "SolarInquiry" SET "techId" = COALESCE("techId", $2), "techOutcome" = $3, "techNote" = NULLIF($4,''),
 			"techContactAt" = now(), "quoteGiven" = $5, "quoteAmount" = $6

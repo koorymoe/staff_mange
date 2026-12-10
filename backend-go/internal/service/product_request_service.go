@@ -56,7 +56,7 @@ func (s *ProductRequestService) Approve(id, resolvedByID string) (*model.Product
 		}, resolvedByID); perr != nil {
 			// الاقتراح انوافق عليه فعلاً؛ فشل الإنشاء ما يلغي الموافقة،
 			// بس لازم المستخدم يدري حتى يضيفه يدوي.
-			return item, fmt.Errorf("انوافق على الطلب بس تعذر إنشاء المنتج بالكتالوج — أضفه يدوي من «إضافة منتج»")
+			return item, fmt.Errorf("وُوفق على الطلب لكن تعذر إنشاء المنتج في الدليل — أضفه يدوياً من «إضافة منتج»")
 		}
 	}
 	return item, nil

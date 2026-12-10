@@ -77,7 +77,7 @@ func (s *OrgService) IssueDirective(empID, role string, in DirectiveInput) (stri
 	case "UNIT":
 		var d string
 		if err := s.db.Get(&d, `SELECT "divisionId" FROM "OrgUnit" WHERE id = $1`, in.UnitID); err != nil {
-			return "", nil, errors.New("الوحدة مو موجودة")
+			return "", nil, errors.New("الوحدة غير موجودة")
 		}
 		if !s.UnitAccess(empID, role, d, in.UnitID) {
 			return "", nil, ErrOrgHidden
@@ -237,7 +237,7 @@ func registerDirectiveTool(a *MatrixAgent, tc *SecretaryTurnCtx) {
 				UnitID: strArg(in, "unit"), Title: strArg(in, "title"), Body: strArg(in, "body"), Clause: clause})
 			if err != nil {
 				if errors.Is(err, ErrOrgHidden) {
-					return "", errors.New("مو ضمن صلاحيته يصدر توجيه بهالنطاق")
+					return "", errors.New("ليس من صلاحيته إصدار توجيه بهذا النطاق")
 				}
 				return "", err
 			}

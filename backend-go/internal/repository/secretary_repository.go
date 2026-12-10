@@ -24,7 +24,7 @@ func NewSecretaryRepository(db *sqlx.DB) *SecretaryRepository { return &Secretar
 // DB للقراءات البسيطة بالمعالج (ملفات كمال).
 func (r *SecretaryRepository) DB() *sqlx.DB { return r.db }
 
-var ErrSecretaryActionDone = errors.New("هذا المقترح انرسل أو انلغى من قبل")
+var ErrSecretaryActionDone = errors.New("أُرسل هذا المقترح أو أُلغي من قبل")
 
 // ── المحادثة ──
 
@@ -87,7 +87,7 @@ func (r *SecretaryRepository) Conversations(empID string) ([]SecretaryConversati
 func (r *SecretaryRepository) Conversation(empID, id string) (*SecretaryConversation, error) {
 	var c SecretaryConversation
 	if err := r.db.Get(&c, `SELECT `+secConvCols+` FROM "SecretaryConversation" c WHERE c.id = $1 AND c."employeeId" = $2`, id, empID); err != nil {
-		return nil, errors.New("المحادثة مو موجودة")
+		return nil, errors.New("المحادثة غير موجودة")
 	}
 	return &c, nil
 }
@@ -599,7 +599,7 @@ func noteHit(res sql.Result, err error) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("الملاحظة مو موجودة")
+		return errors.New("الملاحظة غير موجودة")
 	}
 	return nil
 }

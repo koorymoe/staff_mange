@@ -231,12 +231,12 @@ func (j *ModelJudge) ask(sig model.AiSignal, ev model.AiEvidence) (*modelVerdict
 		}
 	}
 	if text.Len() == 0 {
-		return nil, fmt.Errorf("رد فاضي")
+		return nil, fmt.Errorf("رد فارغ")
 	}
 
 	var out modelVerdictOut
 	if err := json.Unmarshal([]byte(text.String()), &out); err != nil {
-		return nil, fmt.Errorf("رد مو مقروء: %w", err)
+		return nil, fmt.Errorf("رد غير مقروء: %w", err)
 	}
 	return &out, nil
 }

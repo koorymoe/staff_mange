@@ -68,7 +68,7 @@ func (h *InventoryHandler) BookingCrewInventory(w http.ResponseWriter, r *http.R
 	rows, err := h.service.BookingCrewInventory(r.PathValue("id"), middleware.EmployeeIDFromContext(r))
 	if err != nil {
 		// (فحص الصلاحيات 11-06) 404 عام: لا يكشف الحجز موجود لو لا، ولا نص خطأ القاعدة
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	WriteJSON(w, http.StatusOK, rows)
@@ -120,7 +120,7 @@ func (h *InventoryHandler) SetShortagePriority(w http.ResponseWriter, r *http.Re
 		return
 	}
 	if !ok {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
@@ -549,7 +549,7 @@ func (h *InventoryHandler) IssueStoreTool(w http.ResponseWriter, r *http.Request
 		if t.ID == toolID {
 			found = true
 			if t.AvailableQuantity <= 0 {
-				WriteError(w, http.StatusBadRequest, "ماكو من هاي الأداة بالمخزن — ضيف كمية أول")
+				WriteError(w, http.StatusBadRequest, "لا يوجد من هذه الأداة في المخزن — أضف كمية أولاً")
 				return
 			}
 		}

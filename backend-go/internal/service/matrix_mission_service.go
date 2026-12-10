@@ -83,7 +83,7 @@ func (s *MatrixMissionService) Create(createdBy, employeeID, note string, days i
 		FROM "Employee" e WHERE e.id = $1 AND e.status = 'ACTIVE' AND e.role NOT IN ('ADMIN', 'OWNER')
 		RETURNING id`, employeeID, createdBy, strings.TrimSpace(note), days)
 	if err != nil {
-		return nil, fmt.Errorf("الموظف مو موجود أو ما ينراقب")
+		return nil, fmt.Errorf("الموظف غير موجود أو لا يُراقَب")
 	}
 	m, _, err := s.Get(id, createdBy)
 	return m, err

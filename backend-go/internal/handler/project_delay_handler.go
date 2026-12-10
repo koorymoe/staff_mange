@@ -89,7 +89,7 @@ func (h *ProjectDelayHandler) AddReason(w http.ResponseWriter, r *http.Request) 
 		OR EXISTS (SELECT 1 FROM "Booking" b WHERE b.id = p."bookingId" AND b."projectSupervisorId" = $2)
 		OR `+model.HasPermSQL(`$2`, `= 'project_management'`)+`))`, id, me))
 	if !allowed && role != "ADMIN" && role != "OWNER" {
-		WriteError(w, http.StatusNotFound, "ما عندك علاقة بهالمشروع")
+		WriteError(w, http.StatusNotFound, "ليست لك علاقة بهذا المشروع")
 		return
 	}
 	if _, err := h.db.Exec(`INSERT INTO "ProjectDelayReason" (id, "projectId", stage, "employeeId", reason)
@@ -153,7 +153,7 @@ func (h *ProjectDelayHandler) SetWaiting(w http.ResponseWriter, r *http.Request)
 	}
 	note := strings.TrimSpace(in.Note)
 	if in.Waiting && len([]rune(note)) < 5 {
-		WriteError(w, http.StatusBadRequest, "اكتب شنو ننتظر من الزبون (مثلاً: ينتظر يوقّع العقد)")
+		WriteError(w, http.StatusBadRequest, "اكتب ما ننتظره من الزبون (مثلاً: توقيع العقد)")
 		return
 	}
 	id, me := r.PathValue("id"), middleware.EmployeeIDFromContext(r)

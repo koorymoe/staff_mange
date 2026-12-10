@@ -64,7 +64,7 @@ func (h *CoordinationAlertHandler) Add(w http.ResponseWriter, r *http.Request) {
 
 	booking, err := h.bookings.FindByID(bookingID)
 	if err != nil || booking == nil {
-		WriteError(w, http.StatusNotFound, "الحجز مو موجود")
+		WriteError(w, http.StatusNotFound, "الحجز غير موجود")
 		return
 	}
 

@@ -166,7 +166,7 @@ func registerWatchTools(a *MatrixAgent, tc *SecretaryTurnCtx) {
 		Run: func(in map[string]any, mask *nameMask) (string, error) {
 			id, _ := mask.Resolve(strArg(in, "who"))
 			if id == "" {
-				return "", fmt.Errorf("ما لگيت الموظف")
+				return "", fmt.Errorf("لم أجد الموظف")
 			}
 			card, err := OpenWatch(a.db, tc.UserID, id, "", strings.TrimSpace(strArg(in, "concern")))
 			if err != nil || card == nil {

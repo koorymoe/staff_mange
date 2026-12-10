@@ -145,7 +145,7 @@ func (h *PurchaseControlHandler) Review(w http.ResponseWriter, r *http.Request) 
 	id := r.PathValue("id")
 	var sup *string
 	if err := h.db.Get(&sup, `SELECT "supplierId" FROM "ProcurementRequest" WHERE id = $1`, id); err != nil || sup == nil {
-		WriteError(w, http.StatusBadRequest, "الطلب ما بيه مورد")
+		WriteError(w, http.StatusBadRequest, "الطلب ليس فيه مورد")
 		return
 	}
 	if _, err := h.db.Exec(`INSERT INTO "SupplierReview" (id, "supplierId", "procurementId", price, quality, speed, punctuality, dealing, note, "ratedById")
@@ -165,7 +165,7 @@ func (h *PurchaseControlHandler) Verify(w http.ResponseWriter, r *http.Request) 
 	id := r.PathValue("id")
 	var fulfilled bool
 	if err := h.db.Get(&fulfilled, `SELECT "fulfilledAt" IS NOT NULL FROM "ProcurementRequest" WHERE id = $1`, id); err != nil || !fulfilled {
-		WriteError(w, http.StatusBadRequest, "الطلب لسه ما انشترى")
+		WriteError(w, http.StatusBadRequest, "لم يُشترَ الطلب بعد")
 		return
 	}
 	if _, err := h.db.Exec(`INSERT INTO "ProcurementVerify" ("procurementId", "verifiedById", note) VALUES ($1,$2,$3)

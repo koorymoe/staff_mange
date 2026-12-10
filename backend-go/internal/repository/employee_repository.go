@@ -551,7 +551,7 @@ func (r *EmployeeRepository) SetSuspended(id string, suspend bool, reason, byID 
 		if suspend {
 			return errors.New("الحساب موقوف أصلاً أو ما ينوقف")
 		}
-		return errors.New("الحساب مو موقوف")
+		return errors.New("الحساب غير موقوف")
 	}
 	return nil
 }

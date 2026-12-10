@@ -128,7 +128,7 @@ func (s *VoiceAnalysisService) understandTask(ctx context.Context, text string) 
 		return nil, ErrAIFeatureOff
 	}
 	if s.client == nil {
-		return nil, errors.New("ماكو مفتاح هايكو")
+		return nil, errors.New("لا يوجد مفتاح هايكو")
 	}
 	s.mu.Lock()
 	today := timeutil.Today()
@@ -173,7 +173,7 @@ func parseVoiceTask(raw string) (*voiceTaskUnderstanding, error) {
 	}
 	var u voiceTaskUnderstanding
 	if err := json.Unmarshal([]byte(raw), &u); err != nil {
-		return nil, errors.New("رد هايكو مو JSON")
+		return nil, errors.New("رد هايكو ليس JSON")
 	}
 	u.Title = strings.TrimSpace(u.Title)
 	if u.Title == "" {

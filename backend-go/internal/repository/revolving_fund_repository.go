@@ -180,7 +180,7 @@ func (r *RevolvingFundRepository) submitSettlement(employeeID, createdByID strin
 	// إله. هسه الدوار إجباري، والتحقق على رصيد **ذاك الدوار** لا
 	// على المجموع.
 	if strings.TrimSpace(req.FundID) == "" {
-		return nil, fmt.Errorf("لازم تحدد من أي دوار هاي التسوية")
+		return nil, fmt.Errorf("يجب أن تحدد من أي صندوق دوّار هذه التسوية")
 	}
 	// (11-04 — ٦هـ) قفل على (الموظف، الدوار) لحد آخر المعاملة: تسويتين بنفس
 	// اللحظة چانن يعبرن الفحص سوه، لأن المعلّقة ما چانت تنحسب.
@@ -199,7 +199,7 @@ func (r *RevolvingFundRepository) submitSettlement(employeeID, createdByID strin
 	// ما نخلي الموظف يسوّي أكثر من الي بيده **من هذا الدوار** — وإلا
 	// يرجع لدوار فلوس ما طلعت منه، ويطلع رصيد الدوار الثاني بالسالب
 	if total > outstanding+0.001 {
-		return nil, fmt.Errorf("المبلغ (%.0f) أكبر من الي بيدك من هذا الدوار (%.0f)", total, outstanding)
+		return nil, fmt.Errorf("المبلغ (%.0f) أكبر مما بيدك من هذا الصندوق الدوّار (%.0f)", total, outstanding)
 	}
 	if req.SpentAmount > 0 && (req.ReceiptImage == nil || *req.ReceiptImage == "") {
 		return nil, fmt.Errorf("لازم ترفع صورة الوصل للمبلغ المصروف")
@@ -223,7 +223,7 @@ func (r *RevolvingFundRepository) submitSettlement(employeeID, createdByID strin
 		// ⚠️ العدّ بالحروف مو بالبايتات: «شريت» عربية ٥ حروف بس ١٠
 		// بايتات، وlen() چان يقبل كلمة وحدة كأنها بيان كامل.
 		if !hasBooking && utf8.RuneCountInString(note) < 5 {
-			return nil, fmt.Errorf("اكتب على شنو انصرفت الفلوس، أو اربطها بحجز")
+			return nil, fmt.Errorf("اكتب فيمَ صُرفت الأموال، أو اربطها بحجز")
 		}
 	}
 
@@ -270,7 +270,7 @@ func (r *RevolvingFundRepository) ReviewSettlement(id string, req model.ReviewSe
 	}
 	if err := tx.Get(&maker, `SELECT "createdById", "employeeId" FROM "RevolvingFundTxn" WHERE id = $1`, id); err == nil &&
 		byID != nil && maker.CreatedBy != nil && *maker.CreatedBy == *byID && *maker.CreatedBy != maker.EmployeeID {
-		return nil, fmt.Errorf("هاي التسوية انت سوّيتها بدل الموظف — لازم غيرك يدقّقها")
+		return nil, fmt.Errorf("هذه التسوية أنشأتها أنت بدلاً من الموظف — يجب أن يدقّقها غيرك")
 	}
 	// (11-07) وصاحب الفلوس نفسه ما يدقّق تسويته — محاسب بصلاحية الصناديق چان يرفع تسويته ويوافقها
 	// لحاله، فدَينه ينمسح والراجع يرجع للصندوق بلا عين ثانية.
@@ -285,12 +285,12 @@ func (r *RevolvingFundRepository) ReviewSettlement(id string, req model.ReviewSe
 		SET status = $2, "reviewedById" = $3, "reviewedAt" = now(), "reviewNote" = NULLIF($4,'')
 		WHERE id = $1 AND kind = 'SETTLEMENT' AND status = 'PENDING'
 		RETURNING *`, id, status, byID, deref(req.ReviewNote)); err != nil {
-		return nil, fmt.Errorf("التسوية مو موجودة أو انتدققت من قبل")
+		return nil, fmt.Errorf("التسوية غير موجودة أو دُقّقت من قبل")
 	}
 
 	// تسوية قديمة بمبلغ سالب (قبل فحص 10-11) ما تنقبل — ترجع بالرفض
 	if req.Approve && (t.SpentAmount < 0 || t.ReturnedAmount < 0) {
-		return nil, fmt.Errorf("التسوية بيها مبلغ سالب — ارفضها وخلي الموظف يرفعها صح")
+		return nil, fmt.Errorf("التسوية فيها مبلغ سالب — ارفضها ودع الموظف يرفعها صحيحة")
 	}
 	// (11-04 — ٦هـ) الموافقة ما تتجاوز الي بيده: المعتمد (ويا هاي) ≤ المسلَّم.
 	// نفس القفل مال الرفع، حتى موافقتين بنفس اللحظة ما يعبرن سوه.
@@ -304,7 +304,7 @@ func (r *RevolvingFundRepository) ReviewSettlement(id string, req model.ReviewSe
 		}
 		// left يشمل هاي التسوية (صارت APPROVED بنفس المعاملة) — لازم ما يصير سالب
 		if left < -0.001 {
-			return nil, fmt.Errorf("الموافقة تخلي الموظف مسدّد أكثر من الي استلمه (%.0f) — يمكن أكو تسوية ثانية لنفس الفلوس", -left)
+			return nil, fmt.Errorf("الموافقة تجعل الموظف مسدّداً أكثر مما استلمه (%.0f) — ربما توجد تسوية أخرى للأموال نفسها", -left)
 		}
 	}
 	// المبلغ المرتجع يرجع للدوار عند الموافقة بس
@@ -350,7 +350,7 @@ func (r *RevolvingFundRepository) Discharge(id, account string, note *string, by
 		WHERE id = $1 AND kind = 'SETTLEMENT' AND status = 'APPROVED'
 		  AND "spentAmount" > 0 AND "dischargedAt" IS NULL
 		RETURNING *`, id, byID, account, deref(note)); err != nil {
-		return nil, fmt.Errorf("التسوية مو جاهزة للتخريج — لازم تكون مدققة، بيها مبلغ مصروف، وما انخرجت من قبل")
+		return nil, fmt.Errorf("التسوية غير جاهزة للتخريج — يجب أن تكون مدققة، وفيها مبلغ مصروف، ولم تُخرَّج من قبل")
 	}
 
 	if _, err := tx.Exec(`UPDATE "RevolvingFund" SET balance = balance + $2, "updatedAt" = now() WHERE id = $1`,

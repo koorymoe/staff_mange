@@ -151,7 +151,7 @@ func NewAssistantService(
 }
 
 var ErrAssistantNotConfigured = errors.New("المساعد الذكي غير مفعّل حالياً — لازم تضاف مفتاح Gemini بإعدادات السيرفر")
-var ErrAssistantDailyCapReached = errors.New("وصلنا للحد الأقصى المجاني لعدد أسئلة اليوم — جرب باچر")
+var ErrAssistantDailyCapReached = errors.New("بلغنا الحد الأقصى المجاني لعدد أسئلة اليوم — جرّب غداً")
 
 func (s *AssistantService) checkAndIncrementQuota() error {
 	s.mu.Lock()

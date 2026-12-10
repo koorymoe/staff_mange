@@ -219,11 +219,11 @@ func (h *TrainingCenterHandler) AddCurriculum(w http.ResponseWriter, r *http.Req
 				UNION ALL SELECT c.id, c."parentId", c.role, up.d + 1 FROM "TrainingCurriculum" c JOIN up ON c.id = up."parentId")
 			SELECT max(d), (SELECT role FROM "TrainingCurriculum" WHERE id = $1) FROM up`, *b.ParentID).Scan(&depth, &role)
 		if err != nil || role == "" {
-			WriteError(w, http.StatusNotFound, "مو موجود")
+			WriteError(w, http.StatusNotFound, "غير موجود")
 			return
 		}
 		if depth+1 > curriculumMaxDepth {
-			WriteError(w, http.StatusBadRequest, "أقصى شي ٣ تفرعات تحت المسار")
+			WriteError(w, http.StatusBadRequest, "الحد الأقصى ٣ تفرعات تحت المسار")
 			return
 		}
 		b.Role = role
@@ -281,7 +281,7 @@ func (h *TrainingCenterHandler) SetCurriculumAudiences(w http.ResponseWriter, r 
 		if len(ids) > 0 {
 			var n int
 			if err := h.db.Get(&n, `SELECT COUNT(*) FROM "Employee" WHERE id = ANY($1) AND status = 'ACTIVE'`, ids); err != nil || n != len(ids) {
-				WriteError(w, http.StatusBadRequest, "موظف مو موجود")
+				WriteError(w, http.StatusBadRequest, "موظف غير موجود")
 				return
 			}
 		}
@@ -306,7 +306,7 @@ func (h *TrainingCenterHandler) SetCurriculumAudiences(w http.ResponseWriter, r 
 		return
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	h.Curriculum(w, r)
@@ -316,7 +316,7 @@ func (h *TrainingCenterHandler) DeleteCurriculum(w http.ResponseWriter, r *http.
 	var kids int
 	errlog.Err(h.db.Get(&kids, `SELECT count(*) FROM "TrainingCurriculum" WHERE "parentId" = $1`, r.PathValue("id")))
 	if kids > 0 {
-		WriteError(w, http.StatusConflict, "بيها تفرعات — احذفهن أول")
+		WriteError(w, http.StatusConflict, "فيها تفرعات — احذفها أولاً")
 		return
 	}
 	errlog.Exec(h.db.Exec(`DELETE FROM "TrainingCurriculum" WHERE id = $1`, r.PathValue("id")))
@@ -328,7 +328,7 @@ func (h *TrainingCenterHandler) DeleteCurriculum(w http.ResponseWriter, r *http.
 func (h *TrainingCenterHandler) needErr(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, service.ErrNeedNotFound):
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 	case errors.Is(err, service.ErrNeedMandatory), errors.Is(err, service.ErrNeedState), errors.Is(err, service.ErrNeedReport), errors.Is(err, service.ErrNeedItems):
 		WriteError(w, http.StatusBadRequest, err.Error())
 	default:
@@ -642,13 +642,13 @@ func (h *TrainingCenterHandler) SubmitExam(w http.ResponseWriter, r *http.Reques
 		Answers map[string]int `json:"answers"`
 	}
 	if err := DecodeJSON(r, &b); err != nil {
-		WriteError(w, http.StatusBadRequest, "الأجوبة مو مفهومة")
+		WriteError(w, http.StatusBadRequest, "الأجوبة غير مفهومة")
 		return
 	}
 	var x trainingExam
 	if err := h.db.Get(&x, `SELECT x.id, x."questionIds", x.minutes FROM "TrainingExam" x JOIN "Employee" e ON e.role::text = x.role
 		WHERE e.id = $1 AND x.month = $2`, me, month()); err != nil {
-		WriteError(w, http.StatusNotFound, "ماكو اختبار")
+		WriteError(w, http.StatusNotFound, "لا يوجد اختبار")
 		return
 	}
 	type key struct {

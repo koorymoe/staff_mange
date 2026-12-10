@@ -230,12 +230,12 @@ func DenyCustomer(w http.ResponseWriter, r *http.Request, res Resource, accountI
 	log.Printf("[authz] deny customer=%s %s %s res=%s", accountID, r.Method, r.URL.Path, res)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusNotFound)
-	_, _ = w.Write([]byte(`{"error":"مو موجود"}`))
+	_, _ = w.Write([]byte(`{"error":"غير موجود"}`))
 }
 
 func Deny(w http.ResponseWriter, r *http.Request, res Resource) {
 	log.Printf("[authz] deny emp=%s role=%s %s %s res=%s", middleware.EmployeeIDFromContext(r), middleware.RoleFromContext(r), r.Method, r.URL.Path, res)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusNotFound)
-	_, _ = w.Write([]byte(`{"error":"مو موجود"}`))
+	_, _ = w.Write([]byte(`{"error":"غير موجود"}`))
 }

@@ -66,7 +66,7 @@ func (h *InternalBackfillHandler) Price(w http.ResponseWriter, r *http.Request) 
 	errlog.Err(h.db.Get(&ok, `SELECT EXISTS (SELECT 1 FROM "Booking" b WHERE b.id = $1 AND `+internalNeedsInvoiceSQL+`
 		AND b."createdAt" < $2::date)`, id, internalBackfillCutoff))
 	if !ok {
-		WriteError(w, http.StatusBadRequest, "هالزر للأعمال الداخلية القديمة الي بلا فاتورة بس — الجديدة يسوي فاتورتها الإداري")
+		WriteError(w, http.StatusBadRequest, "هذا الزر للأعمال الداخلية القديمة التي بلا فاتورة فقط — أما الجديدة فينشئ الإداري فاتورتها")
 		return
 	}
 	inv, err := h.invoices.CreateInternalInvoice(middleware.EmployeeIDFromContext(r), model.CreateInternalInvoiceRequest{

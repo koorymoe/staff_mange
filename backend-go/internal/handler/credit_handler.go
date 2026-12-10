@@ -119,7 +119,7 @@ func (h *CreditHandler) Create(w http.ResponseWriter, r *http.Request) {
 			Phone *string `db:"phone"`
 		}
 		if err := h.db.Get(&p, `SELECT id, name, phone FROM "Project" WHERE code ILIKE $1`, c); err != nil {
-			WriteError(w, http.StatusBadRequest, "ما لگيت مشروع بالكود "+c)
+			WriteError(w, http.StatusBadRequest, "لم أجد مشروعاً بالرمز "+c)
 			return
 		}
 		kind, projectID = "PROJECT", &p.ID
@@ -137,7 +137,7 @@ func (h *CreditHandler) Create(w http.ResponseWriter, r *http.Request) {
 			Phone *string `db:"phone"`
 		}
 		if err := h.db.Get(&bk, `SELECT b.id, b.code, c.name, c.phone FROM "Booking" b LEFT JOIN "Customer" c ON c.id = b."customerId" WHERE b.code ILIKE $1`, c); err != nil {
-			WriteError(w, http.StatusBadRequest, "ما لگيت حجز بالكود "+c)
+			WriteError(w, http.StatusBadRequest, "لم أجد حجزاً بالرمز "+c)
 			return
 		}
 		kind, bookingID = "BOOKING", &bk.ID

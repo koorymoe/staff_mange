@@ -62,7 +62,7 @@ func (h *MeetingRequestHandler) Create(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if t.Before(time.Now().Add(-time.Hour)) {
-			WriteError(w, http.StatusBadRequest, "الوقت المناسب لازم يكون بالجاي")
+			WriteError(w, http.StatusBadRequest, "يجب أن يكون الوقت المناسب في المستقبل")
 			return
 		}
 		preferred = &t

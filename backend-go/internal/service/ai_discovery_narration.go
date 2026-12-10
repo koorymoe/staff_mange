@@ -178,11 +178,11 @@ func (n *ModelDiscoveryNarrator) ask(c DiscoveryCell) (string, error) {
 		}
 	}
 	if text.Len() == 0 {
-		return "", fmt.Errorf("رد فاضي")
+		return "", fmt.Errorf("رد فارغ")
 	}
 	var out discoveryNarrationOut
 	if err := json.Unmarshal([]byte(text.String()), &out); err != nil {
-		return "", fmt.Errorf("رد مو مقروء: %w", err)
+		return "", fmt.Errorf("رد غير مقروء: %w", err)
 	}
 	return out.Narration, nil
 }

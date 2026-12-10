@@ -121,7 +121,7 @@ func (s *ProcurementService) UpdateStatus(id string, req model.UpdateProcurement
 // انجابت المادة، والسعر يبقى بلا سند نحاسب عليه.
 func (s *ProcurementService) Fulfill(id string, req model.FulfillProcurementRequestRequest) (*model.ProcurementRequest, error) {
 	if req.SupplierID == nil || *req.SupplierID == "" {
-		return nil, errors.New("لازم تحدد المورد الي انجابت منه المادة")
+		return nil, errors.New("يجب أن تحدد المورد الذي جُلبت منه المادة")
 	}
 	saved, err := s.repo.Fulfill(id, req)
 	if err != nil {

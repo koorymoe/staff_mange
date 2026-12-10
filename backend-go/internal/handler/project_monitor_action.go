@@ -74,7 +74,7 @@ func (h *ProjectQuoteWatchHandler) WatchList(w http.ResponseWriter, r *http.Requ
 // POST /api/project-quote-watch/{id}/action {action, note, hours, points}
 func (h *ProjectQuoteWatchHandler) Act(w http.ResponseWriter, r *http.Request) {
 	if h.deps == nil {
-		WriteError(w, http.StatusServiceUnavailable, "الإجراءات مو جاهزة")
+		WriteError(w, http.StatusServiceUnavailable, "الإجراءات غير جاهزة")
 		return
 	}
 	var b struct {
@@ -100,7 +100,7 @@ func (h *ProjectQuoteWatchHandler) Act(w http.ResponseWriter, r *http.Request) {
 		COALESCE(p."delegatedToEmployeeId", p."responsibleEmployeeId") AS sup, e.role::text AS "supRole"
 		FROM "Project" p LEFT JOIN "Employee" e ON e.id = COALESCE(p."delegatedToEmployeeId", p."responsibleEmployeeId")
 		WHERE p.id = $1`, r.PathValue("id")); err != nil {
-		WriteError(w, http.StatusNotFound, "المشروع مو موجود")
+		WriteError(w, http.StatusNotFound, "المشروع غير موجود")
 		return
 	}
 	me := middleware.EmployeeIDFromContext(r)
@@ -168,7 +168,7 @@ func (h *ProjectQuoteWatchHandler) Act(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if p.SupRol != nil && model.IsAdminRole(*p.SupRol) {
-			WriteError(w, http.StatusBadRequest, "الإدارة العليا ما تنسجل عليها مخالفات")
+			WriteError(w, http.StatusBadRequest, "الإدارة العليا لا تُسجَّل عليها مخالفات")
 			return
 		}
 		if utf8.RuneCountInString(note) < 5 {
@@ -204,7 +204,7 @@ func (h *ProjectQuoteWatchHandler) Act(w http.ResponseWriter, r *http.Request) {
 // POST /api/project-monitor-actions/{id}/revoke — تراجع؛ المخالفة ترجع نقاطها.
 func (h *ProjectQuoteWatchHandler) Revoke(w http.ResponseWriter, r *http.Request) {
 	if h.deps == nil {
-		WriteError(w, http.StatusServiceUnavailable, "الإجراءات مو جاهزة")
+		WriteError(w, http.StatusServiceUnavailable, "الإجراءات غير جاهزة")
 		return
 	}
 	me := middleware.EmployeeIDFromContext(r)
@@ -217,7 +217,7 @@ func (h *ProjectQuoteWatchHandler) Revoke(w http.ResponseWriter, r *http.Request
 	if err := h.db.Get(&a, `UPDATE "ProjectMonitorAction" pa SET "revokedAt" = now(), "revokedById" = $2
 		FROM "Project" p WHERE pa.id = $1 AND pa."revokedAt" IS NULL AND p.id = pa."projectId"
 		RETURNING pa.action, pa."employeeId", pa.points, p.code`, r.PathValue("id"), me); err != nil {
-		WriteError(w, http.StatusNotFound, "الإجراء مو موجود أو متراجع عنه")
+		WriteError(w, http.StatusNotFound, "الإجراء غير موجود أو تم التراجع عنه")
 		return
 	}
 	if a.Action == "VIOLATION" && a.Emp != nil && a.Points > 0 {

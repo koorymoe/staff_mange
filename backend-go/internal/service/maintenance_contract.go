@@ -77,7 +77,7 @@ func validContract(in ContractInput, creating bool) error {
 		return errors.New("اختار الزبون والخدمة")
 	}
 	if (creating || in.IntervalMonths != 0) && (in.IntervalMonths < 1 || in.IntervalMonths > 24) {
-		return errors.New("كل كم شهر؟ من ١ لحد ٢٤")
+		return errors.New("كل كم شهراً؟ من ١ إلى ٢٤")
 	}
 	if creating || in.NextVisitDate != "" {
 		if _, err := time.Parse("2006-01-02", in.NextVisitDate); err != nil {
@@ -96,7 +96,7 @@ func (s *MaintenanceContractService) Create(by string, in ContractInput) (string
 		VALUES ($1, $2, $3, $4::date, NULLIF(btrim($5), ''), NULLIF(btrim($6), ''), NULLIF($7, '')) RETURNING id`,
 		in.CustomerID, in.ServiceID, in.IntervalMonths, in.NextVisitDate, strOr(in.Address), strOr(in.Notes), by)
 	if err != nil && strings.Contains(err.Error(), "foreign key") {
-		return "", errors.New("الزبون أو الخدمة مو موجودين")
+		return "", errors.New("الزبون أو الخدمة غير موجودين")
 	}
 	return id, err
 }
@@ -116,7 +116,7 @@ func (s *MaintenanceContractService) Update(id string, in ContractInput) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("العقد مو موجود")
+		return errors.New("العقد غير موجود")
 	}
 	return nil
 }

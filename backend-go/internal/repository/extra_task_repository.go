@@ -28,7 +28,7 @@ func (r *ExtraTaskRepository) Create(in model.CreateExtraTaskRequest, byEmployee
 		return nil, errors.New("اكتب عنوان المهمة")
 	}
 	if strings.TrimSpace(in.AssignedToID) == "" {
-		return nil, errors.New("اختار الموظف الي تريد توجّهه")
+		return nil, errors.New("اختر الموظف الذي تريد توجيهه")
 	}
 	priority := model.ExtraTaskNormal
 	if in.Priority == model.ExtraTaskUrgent {
@@ -40,10 +40,10 @@ func (r *ExtraTaskRepository) Create(in model.CreateExtraTaskRequest, byEmployee
 	}
 	t, err := time.Parse(time.RFC3339, strings.TrimSpace(*in.DueAt))
 	if err != nil {
-		return nil, errors.New("صيغة الموعد مو صحيحة")
+		return nil, errors.New("صيغة الموعد غير صحيحة")
 	}
 	if t.Before(time.Now()) {
-		return nil, errors.New("آخر موعد لازم يكون بعد هسه")
+		return nil, errors.New("يجب أن يكون آخر موعد بعد الآن")
 	}
 	due := &t
 
@@ -146,7 +146,7 @@ func (r *ExtraTaskRepository) Start(id, employeeID string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("المهمة مو إلك أو بديتها من قبل")
+		return errors.New("المهمة ليست لك أو بدأتها من قبل")
 	}
 	return nil
 }
@@ -164,7 +164,7 @@ func (r *ExtraTaskRepository) Complete(id, employeeID, doneNote string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("المهمة مو إلك أو انخلصت من قبل")
+		return errors.New("المهمة ليست لك أو أُنجزت من قبل")
 	}
 	// (دازاي 11-06) مهمة من خطة الوحدة: بندها ينحسب خالص بنفس الوقت
 	errlog.Exec(r.db.Exec(`UPDATE "OrgPlanItem" SET "doneAt" = COALESCE("doneAt", now()) WHERE "taskId" = $1`, id))

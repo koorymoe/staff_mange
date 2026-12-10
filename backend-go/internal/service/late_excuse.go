@@ -23,7 +23,7 @@ import (
 //   - مدير الإدارة نفسه، والي ماله مكان بالهيكل: المالك أو مدير النظام.
 //   - ماكو أحد يوافق على عذره هو.
 
-var ErrExcuseHidden = errors.New("مو موجود")
+var ErrExcuseHidden = errors.New("غير موجود")
 
 type LateExcuse struct {
 	ID           string     `db:"id" json:"id"`
@@ -76,7 +76,7 @@ func (s *LateExcuseService) Submit(empID, day, reason string, minutes *int) (*La
 	n := time.Now().In(debriefLoc)
 	today := time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, debriefLoc)
 	if d.Before(today.AddDate(0, 0, -3)) || d.After(today.AddDate(0, 0, 7)) {
-		return nil, errors.New("العذر يكون لليوم، أو لآخر ٣ أيام، أو لحد أسبوع قدّام")
+		return nil, errors.New("يكون العذر لليوم، أو لآخر ٣ أيام، أو حتى أسبوع قادم")
 	}
 	if minutes != nil && (*minutes <= 0 || *minutes > 600) {
 		minutes = nil

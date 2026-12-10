@@ -65,14 +65,14 @@ func (h *InvoiceDeleteHandler) Request(w http.ResponseWriter, r *http.Request) {
 	err := h.db.Get(&inv, `SELECT li.status, li."accountingCode", li."netTotal", b.code AS "bookingCode"
 		FROM "LeaderInvoice" li LEFT JOIN "Booking" b ON b.id = li."bookingId" WHERE li.id = $1`, r.PathValue("id"))
 	if errors.Is(err, sql.ErrNoRows) {
-		WriteError(w, http.StatusNotFound, "الفاتورة مو موجودة")
+		WriteError(w, http.StatusNotFound, "الفاتورة غير موجودة")
 		return
 	} else if err != nil {
 		WriteError(w, http.StatusInternalServerError, "تعذر")
 		return
 	}
 	if inv.Status == "APPROVED" {
-		WriteError(w, http.StatusBadRequest, "الفاتورة معتمدة — اسحب اعتمادها أول، وبعدين اطلب حذفها")
+		WriteError(w, http.StatusBadRequest, "الفاتورة معتمدة — اسحب اعتمادها أولاً، ثم اطلب حذفها")
 		return
 	}
 	var id string
@@ -81,7 +81,7 @@ func (h *InvoiceDeleteHandler) Request(w http.ResponseWriter, r *http.Request) {
 		r.PathValue("id"), inv.Code, inv.BCode, inv.Net, middleware.EmployeeIDFromContext(r), reason)
 	if err != nil {
 		if strings.Contains(err.Error(), "LeaderInvoiceDeleteRequest_pending") {
-			WriteError(w, http.StatusConflict, "اكو طلب حذف لهاي الفاتورة بانتظار المالك")
+			WriteError(w, http.StatusConflict, "يوجد طلب حذف لهذه الفاتورة بانتظار المالك")
 			return
 		}
 		WriteError(w, http.StatusInternalServerError, "تعذر حفظ الطلب")
@@ -132,7 +132,7 @@ func (h *InvoiceDeleteHandler) Decide(w http.ResponseWriter, r *http.Request) {
 		Status    string `db:"status"`
 	}
 	if err := tx.Get(&req, `SELECT "invoiceId", status FROM "LeaderInvoiceDeleteRequest" WHERE id = $1 FOR UPDATE`, r.PathValue("id")); err != nil {
-		WriteError(w, http.StatusNotFound, "الطلب مو موجود")
+		WriteError(w, http.StatusNotFound, "الطلب غير موجود")
 		return
 	}
 	if req.Status != "PENDING" {

@@ -313,7 +313,7 @@ const evidenceSlack = 30 * time.Minute
 func (s *AttendanceService) AnswerAuto(employeeID, attendanceID, kind string, until *time.Time, note string, now time.Time) (string, error) {
 	a, err := s.repo.AutoClosedUnanswered(employeeID)
 	if err != nil || a == nil || a.ID != attendanceID {
-		return "", errors.New("ماكو انصراف تلقائي ينتظر جوابك")
+		return "", errors.New("لا يوجد انصراف تلقائي ينتظر جوابك")
 	}
 	c := repository.AttendanceClaimIn{AttendanceID: a.ID, EmployeeID: employeeID, Kind: kind, AutoAt: a.CheckOut, Note: &note, Status: "OK"}
 	switch kind {
@@ -326,10 +326,10 @@ func (s *AttendanceService) AnswerAuto(employeeID, attendanceID, kind string, un
 		return "انسجّل رجوعك هسه — لا تنسى تسجّل انصرافك من تخلص.", s.repo.SaveClaim(c)
 	case "WORKED":
 		if until == nil || !until.After(a.CheckOut) || until.After(now) {
-			return "", errors.New("حدد لحد يمته چنت تشتغل (بعد " + clockLabel(a.CheckOut) + " ولحد هسه)")
+			return "", errors.New("حدد إلى متى كنت تعمل (بعد " + clockLabel(a.CheckOut) + " ولحد هسه)")
 		}
 		if strings.TrimSpace(note) == "" {
-			return "", errors.New("اكتب شنو چنت تشتغل")
+			return "", errors.New("اكتب ما كنت تعمل عليه")
 		}
 		c.ClaimedUntil = until
 		ev, _ := s.repo.LastEvidence(employeeID, a.CheckOut, *until)
@@ -387,7 +387,7 @@ func (s *AttendanceService) Claims(status string) ([]repository.AttendanceClaimR
 func (s *AttendanceService) DecideClaim(id, byID string, approve bool) error {
 	c, err := s.repo.Claim(id)
 	if err != nil || c.Status != "PENDING" {
-		return errors.New("الطلب مو موجود أو انحسم")
+		return errors.New("الطلب غير موجود أو حُسم")
 	}
 	// (11-07) نحسم أول (بشرط PENDING) وبعدين نمدّد الانصراف: چان يمدّد أول، فموافقة ورفض
 	// بنفس اللحظة = الساعات تنمدّ والطلب ينسجّل مرفوض.
@@ -400,7 +400,7 @@ func (s *AttendanceService) DecideClaim(id, byID string, approve bool) error {
 		return err
 	}
 	if !won {
-		return errors.New("الطلب مو موجود أو انحسم")
+		return errors.New("الطلب غير موجود أو حُسم")
 	}
 	if status == "APPROVED" {
 		return s.repo.SetCheckOut(c.AttendanceID, *c.ClaimedUntil)

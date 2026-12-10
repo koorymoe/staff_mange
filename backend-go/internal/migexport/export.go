@@ -36,7 +36,7 @@ import (
 const FormatVersion = 1
 
 // ErrUnknownFile ملف مو بالعقد.
-var ErrUnknownFile = errors.New("ملف مو معروف")
+var ErrUnknownFile = errors.New("ملف غير معروف")
 
 // ErrSalaryFile ملف رواتب بلا إذن رواتب (المعالج يرجّع 404).
 var ErrSalaryFile = errors.New("ملف رواتب")
@@ -219,7 +219,7 @@ func (s *snapshot) writeSpec(ctx context.Context, w io.Writer, f fileSpec) (File
 	defer rows.Close()
 	got, _ := rows.Columns()
 	if len(got) != len(f.Cols) {
-		return FileEntry{}, fmt.Errorf("%s: الاستعلام يرجّع %d عمود والعقد %d", f.Name(), len(got), len(f.Cols))
+		return FileEntry{}, fmt.Errorf("%s: الاستعلام يُرجع %d عموداً والعقد %d", f.Name(), len(got), len(f.Cols))
 	}
 	hc := newHashCounter(w)
 	if _, err := hc.Write(bom); err != nil {
@@ -335,7 +335,7 @@ func (e *Exporter) load(ctx context.Context, value string) (data []byte, ct, sou
 			key = key[:q]
 		}
 	} else if strings.HasPrefix(v, "http://") || strings.HasPrefix(v, "https://") {
-		return nil, "", "", errors.New("رابط خارجي — مو بتخزيننا")
+		return nil, "", "", errors.New("رابط خارجي — ليس في تخزيننا")
 	} else if len(v) > 256 && !strings.ContainsAny(v, " \n") {
 		// base64 خام بلا «data:»
 		if b, derr := base64.StdEncoding.DecodeString(v); derr == nil && len(b) > 0 {
@@ -343,7 +343,7 @@ func (e *Exporter) load(ctx context.Context, value string) (data []byte, ct, sou
 		}
 	}
 	if e.Store == nil {
-		return nil, "", "", errors.New("التخزين مو مضبوط")
+		return nil, "", "", errors.New("التخزين غير مضبوط")
 	}
 	source = "local"
 	if strings.HasPrefix(e.Store.Kind(), "R2") {
@@ -351,7 +351,7 @@ func (e *Exporter) load(ctx context.Context, value string) (data []byte, ct, sou
 	}
 	data, ct, err = e.Store.Get(ctx, key)
 	if err != nil {
-		return nil, "", source, errors.New("ما انلگى بالتخزين")
+		return nil, "", source, errors.New("لم يوجد في التخزين")
 	}
 	return data, ct, source, nil
 }
@@ -399,7 +399,7 @@ func (s *snapshot) writeFilesIndex(ctx context.Context, e *Exporter, sink binary
 		}
 		size, sum := "", ""
 		if missing {
-			reason := "ما انلگى بالتخزين"
+			reason := "لم يوجد في التخزين"
 			if lerr != nil {
 				reason = lerr.Error()
 			}

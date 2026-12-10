@@ -76,7 +76,7 @@ func labelCounts[T int | int64](m map[string]T) []map[string]any {
 func (h *DuplicateCandidateHandler) pairCustomers(id, keepID string) (*model.DuplicateCandidate, string, error) {
 	c, err := h.repo.Get(id)
 	if err != nil || c.Kind != "CUSTOMER" {
-		return nil, "", fmt.Errorf("الزوج مو موجود أو مو زبائن")
+		return nil, "", fmt.Errorf("الزوج غير موجود أو ليسا زبونين")
 	}
 	if c.Status != "PENDING" {
 		return nil, "", fmt.Errorf("هالزوج انحسم من قبل")
@@ -121,7 +121,7 @@ func (h *DuplicateCandidateHandler) Merge(w http.ResponseWriter, r *http.Request
 	moved, err := h.repo.MergeCustomers(b.KeepID, drop)
 	if err != nil {
 		log.Printf("merge customers %s→%s: %v", drop, b.KeepID, err)
-		WriteError(w, http.StatusInternalServerError, "تعذّر الدمج — ما تغيّر شي")
+		WriteError(w, http.StatusInternalServerError, "تعذّر الدمج — لم يتغيّر شيء")
 		return
 	}
 	me := middleware.EmployeeIDFromContext(r)
@@ -170,7 +170,7 @@ func (h *DuplicateCandidateHandler) RequestDelete(w http.ResponseWriter, r *http
 	}
 	c, err := h.repo.Get(r.PathValue("id"))
 	if err != nil || c.Kind != "BOOKING" || c.Status != "PENDING" {
-		WriteError(w, http.StatusBadRequest, "الزوج مو موجود أو انحسم من قبل")
+		WriteError(w, http.StatusBadRequest, "الزوج غير موجود أو حُسم من قبل")
 		return
 	}
 	other := c.BookingA

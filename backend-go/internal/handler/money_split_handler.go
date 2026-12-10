@@ -43,7 +43,7 @@ func validMoneySplit(m repository.MoneySplit) error {
 		}
 	}
 	if m.RevenueLeaderPct+m.RevenueTechPct > 100 {
-		return errors.New("نسبة الليدر والفني بالإيراد أكثر من ١٠٠٪ — ما يبقى للشركة شي")
+		return errors.New("نسبة الليدر والفني في الإيراد أكثر من ١٠٠٪ — لا يبقى للشركة شيء")
 	}
 	return nil
 }

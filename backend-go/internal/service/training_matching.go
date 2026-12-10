@@ -35,11 +35,11 @@ const (
 )
 
 var (
-	ErrNeedNotFound  = errors.New("مو موجود")
+	ErrNeedNotFound  = errors.New("غير موجود")
 	ErrNeedMandatory = errors.New("هذا تدريب إلزامي بسبب مشكلة بحجز — ما ينلغي، لازم يتدرب")
 	ErrNeedState     = errors.New("الحالة ما تسمح")
 	ErrNeedReport    = errors.New("اكتب التقرير وقيّم الموظف من ١ لـ٥")
-	ErrNeedItems     = errors.New("مفردة من المنهج مو موجودة")
+	ErrNeedItems     = errors.New("مفردة من المنهج غير موجودة")
 )
 
 // كلمات الليدر الي تعني «ما يعرف» — تقييم بيه وحدة منهن = تدريب إلزامي حتى لو النجوم عالية.

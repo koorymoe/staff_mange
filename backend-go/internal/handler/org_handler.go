@@ -121,7 +121,7 @@ func (h *OrgHandler) End(w http.ResponseWriter, r *http.Request) {
 
 func (h *OrgHandler) orgErr(w http.ResponseWriter, err error) {
 	if errors.Is(err, service.ErrOrgHidden) {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	WriteError(w, http.StatusBadRequest, err.Error())
@@ -467,7 +467,7 @@ func (h *OrgHandler) Outputs(w http.ResponseWriter, r *http.Request) {
 		period = service.OrgPeriod(time.Now())
 	}
 	if !h.svc.CanSeeOutputs(emp, role, e, u, d) {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	card, err := service.OutputsScorecard(h.svc.DB(), e, u, d, period)

@@ -175,7 +175,7 @@ func (h *MatrixChatHandler) prepare(w http.ResponseWriter, r *http.Request) *cha
 	if in.Image != "" {
 		mt, data, ok := parseChatImage(in.Image)
 		if !ok {
-			WriteError(w, http.StatusBadRequest, "الصورة لازم PNG أو JPG أو WEBP وأصغر من 4 ميگا")
+			WriteError(w, http.StatusBadRequest, "يجب أن تكون الصورة PNG أو JPG أو WEBP وأصغر من 4 ميغابايت")
 			return nil
 		}
 		img = &service.AgentImage{MediaType: mt, Data: data}
@@ -200,7 +200,7 @@ func (h *MatrixChatHandler) prepare(w http.ResponseWriter, r *http.Request) *cha
 		limit = chatStaffDailyLimit
 	}
 	if today >= limit {
-		WriteError(w, http.StatusTooManyRequests, "وصلت حد الرسائل اليوم — باچر يرجع")
+		WriteError(w, http.StatusTooManyRequests, "بلغت حد الرسائل اليوم — يعود غداً")
 		return nil
 	}
 	// 🧠 الذاكرة (دازاي 10-23): ملخص المحادثة + آخر رسائل بس — الكلفة ثابتة مهما طالت
@@ -343,7 +343,7 @@ func (h *MatrixChatHandler) Stream(w http.ResponseWriter, r *http.Request) {
 
 func chatFailMsg(err error) string {
 	if errors.Is(err, service.ErrAgentOff) {
-		return "ماتركس مطفي هسه"
+		return "ماتركس متوقف الآن"
 	}
 	if errors.Is(err, service.ErrAIBudget) {
 		return "ماتركس وصل سقف الصرف اليومي — يرجع باچر أو زيد السقف"
@@ -427,7 +427,7 @@ func (h *MatrixChatHandler) Correct(w http.ResponseWriter, r *http.Request) {
 		Correction string `json:"correction"`
 	}
 	if err := DecodeJSON(r, &in); err != nil || len([]rune(strings.TrimSpace(in.Correction))) < 5 {
-		WriteError(w, http.StatusBadRequest, "اكتب شنو الصح")
+		WriteError(w, http.StatusBadRequest, "اكتب الصحيح")
 		return
 	}
 	corr := strings.TrimSpace(in.Correction)
@@ -483,7 +483,7 @@ func (h *MatrixChatHandler) ApproveLesson(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		WriteError(w, http.StatusNotFound, "الدرس مو موجود")
+		WriteError(w, http.StatusNotFound, "الدرس غير موجود")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})

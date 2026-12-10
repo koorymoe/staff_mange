@@ -30,7 +30,7 @@ func (h *ToolCustodyHandler) isManager(r *http.Request) bool {
 
 func (h *ToolCustodyHandler) fail(w http.ResponseWriter, err error) {
 	if errors.Is(err, service.ErrDesignHidden) {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	WriteError(w, http.StatusBadRequest, err.Error())
@@ -64,7 +64,7 @@ func (h *ToolCustodyHandler) Take(w http.ResponseWriter, r *http.Request) {
 	emp := me
 	if in.EmployeeID != "" && in.EmployeeID != me {
 		if !h.isManager(r) {
-			WriteError(w, http.StatusNotFound, "مو موجود")
+			WriteError(w, http.StatusNotFound, "غير موجود")
 			return
 		}
 		emp = in.EmployeeID
@@ -93,7 +93,7 @@ func (h *ToolCustodyHandler) Return(w http.ResponseWriter, r *http.Request) {
 // POST /api/tool-custody/{id}/verify {ok, note} — المالك/المدير/إداري الكميات يدقق
 func (h *ToolCustodyHandler) Verify(w http.ResponseWriter, r *http.Request) {
 	if !h.isManager(r) {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	var in struct {

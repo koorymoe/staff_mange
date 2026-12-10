@@ -40,8 +40,8 @@ const (
 )
 
 var (
-	ErrSecretaryOff = errors.New("السكرتير مطفي — ماكو مفتاح ذكاء أو المفتاح مسدود")
-	ErrSecretaryCap = errors.New("ايريس وصلت حدها اليومي — ترجع باچر، والملخص وينتظر قرارك يشتغلون عادي")
+	ErrSecretaryOff = errors.New("السكرتير متوقف — لا يوجد مفتاح ذكاء أو المفتاح محظور")
+	ErrSecretaryCap = errors.New("بلغت إيريس حدها اليومي — تعود غداً، والملخص و«ينتظر قرارك» يعملان كالمعتاد")
 )
 
 // الأنواع المشتركة (SecretaryTurn · SecretaryCard · SecretaryProposal · SecretaryResult) بـsecretary_types.go.

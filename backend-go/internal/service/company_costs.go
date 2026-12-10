@@ -424,7 +424,7 @@ func (c *CompanyCosts) SaveEmployee(e CostEmployee) error {
 		ON CONFLICT ("employeeId") DO UPDATE SET kind = $2, shift = $3, salary = $4, "hoursPerDay" = $5, "daysPerMonth" = $6, "leaveDays" = $7, "baseSalary" = $8, "dailyTarget" = $9, "updatedAt" = now()`,
 		e.EmployeeID, e.Kind, e.Shift, e.Salary, e.HoursPerDay, e.DaysPerMonth, e.LeaveDays, e.BaseSalary, e.DailyTarget)
 	if err != nil && strings.Contains(err.Error(), "foreign key") {
-		return errors.New("الموظف مو موجود")
+		return errors.New("الموظف غير موجود")
 	}
 	return err
 }

@@ -32,7 +32,7 @@ func NewProcurementRemindHandler(db *sqlx.DB, notify func(msg string) error) *Pr
 var (
 	ErrRemindTooNew   = errors.New("الطلب بعده جديد — التذكير بعد يومين من الطلب")
 	ErrRemindTooSoon  = errors.New("انذكّر المدير بهذا الطلب خلال آخر ٢٤ ساعة")
-	ErrRemindNotOpen  = errors.New("الطلب مو معلّق")
+	ErrRemindNotOpen  = errors.New("الطلب غير معلّق")
 	ErrRemindNotFound = errors.New("غير موجود")
 )
 

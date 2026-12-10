@@ -54,7 +54,7 @@ func (a *MatrixAgent) aiRole() string {
 // aiReadTx معاملة قراءة بدور الذكاء ومهلة.
 func (a *MatrixAgent) aiReadTx(ctx context.Context, fn func(tx aiQuerier) error) error {
 	if !database.AIReadersReady {
-		return errors.New("وصول القراءة الشامل مو مفعّل بالسيرفر")
+		return errors.New("وصول القراءة الشامل غير مفعّل في الخادم")
 	}
 	tx, err := a.db.BeginTxx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
@@ -74,13 +74,13 @@ func (a *MatrixAgent) aiReadTx(ctx context.Context, fn func(tx aiQuerier) error)
 func ValidateAIQuery(q string) (string, error) {
 	q = strings.TrimRight(strings.TrimSpace(q), "; \n\t")
 	if !aiSelectRe.MatchString(q) {
-		return "", errors.New("بس SELECT أو WITH")
+		return "", errors.New("SELECT أو WITH فقط")
 	}
 	if strings.Contains(q, ";") {
-		return "", errors.New("استعلام واحد بس")
+		return "", errors.New("استعلام واحد فقط")
 	}
 	if aiForbidRe.MatchString(q) {
-		return "", errors.New("الاستعلام بيه أمر غير مسموح — قراءة بس")
+		return "", errors.New("الاستعلام فيه أمر غير مسموح — قراءة فقط")
 	}
 	return q, nil
 }

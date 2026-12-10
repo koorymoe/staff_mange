@@ -18,7 +18,7 @@ func NewSolarInquiryHandler(s *service.SolarInquiryService) *SolarInquiryHandler
 
 func (h *SolarInquiryHandler) reply(w http.ResponseWriter, x any, err error, created bool) {
 	if err == service.ErrInquiryHidden {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	if err != nil {

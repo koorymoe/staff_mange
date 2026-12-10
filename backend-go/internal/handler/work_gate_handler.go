@@ -128,7 +128,7 @@ func (h *WorkGateHandler) SubmitSurvey(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, "اكتب وظيفتك الحالية")
 		return
 	case in.CompanyRating < 1 || in.CompanyRating > 5:
-		WriteError(w, http.StatusBadRequest, "قيّم العمل ويا الأماني من ١ لـ ٥")
+		WriteError(w, http.StatusBadRequest, "قيّم العمل مع الأماني من ١ إلى ٥")
 		return
 	case in.MonthlyHours != nil && (*in.MonthlyHours < 1 || *in.MonthlyHours > 400):
 		WriteError(w, http.StatusBadRequest, "الساعات بالشهر بين ١ و٤٠٠")
@@ -197,7 +197,7 @@ func (h *WorkGateHandler) SubmitDaily(w http.ResponseWriter, r *http.Request) {
 	}
 	body := strings.TrimSpace(in.Body)
 	if len([]rune(body)) < 20 {
-		WriteError(w, http.StatusBadRequest, "اكتب شنو سويت بالتفصيل (٢٠ حرف على الأقل)")
+		WriteError(w, http.StatusBadRequest, "اكتب ما فعلته بالتفصيل (٢٠ حرفاً على الأقل)")
 		return
 	}
 	today := companyToday()
@@ -370,7 +370,7 @@ func (h *WorkGateHandler) ReviewSurvey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
@@ -438,7 +438,7 @@ func (h *WorkGateHandler) Sweep() (int, error) { return h.duty.Sweep() }
 func (h *WorkGateHandler) Dossier(w http.ResponseWriter, r *http.Request) {
 	d, err := service.BuildDossier(h.db, r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	WriteJSON(w, http.StatusOK, d)
@@ -482,13 +482,13 @@ func (h *WorkGateHandler) MatchDetail(w http.ResponseWriter, r *http.Request) {
 		Day string `db:"day"`
 	}
 	if err := h.db.Get(&rep, `SELECT "employeeId", to_char(day, 'YYYY-MM-DD') AS day FROM "DailyWorkReport" WHERE id = $1`, r.PathValue("id")); err != nil {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	m, err := h.match.Match(rep.Emp, rep.Day)
 	if err != nil || m == nil {
 		log.Printf("[report-match] %s %s: %v", rep.Emp, rep.Day, err)
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	if _, err := h.match.Save(m); err != nil {
@@ -514,7 +514,7 @@ func (h *WorkGateHandler) ReviewMatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		WriteError(w, http.StatusNotFound, "ماكو فرق ينراجع")
+		WriteError(w, http.StatusNotFound, "لا يوجد فرق للمراجعة")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
@@ -526,7 +526,7 @@ func (h *WorkGateHandler) DeleteReport(w http.ResponseWriter, r *http.Request) {
 	var emp string
 	err := h.db.Get(&emp, `DELETE FROM "DailyWorkReport" WHERE id = $1 RETURNING "employeeId"`, r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "التقرير مو موجود")
+		WriteError(w, http.StatusNotFound, "التقرير غير موجود")
 		return
 	}
 	log.Printf("[daily-report] حذف التقرير %s (الموظف %s) بيد %s", r.PathValue("id"), emp, middleware.EmployeeIDFromContext(r))

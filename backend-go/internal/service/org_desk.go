@@ -66,7 +66,7 @@ var orgSnapshot = map[string]bool{"complaints_open": true, "issues_open": true}
 // orgCumulative مقاييس تتجمع خلال الشهر — خط أساسها الشهر الي فات كامل.
 var orgCumulative = map[string]bool{"members_score": true, "late_stations": true}
 
-var ErrOrgNoData = errors.New("ماكو بيانات كافية لهالشهر")
+var ErrOrgNoData = errors.New("لا توجد بيانات كافية لهذا الشهر")
 
 // MetricValue قيمة مقياس لإدارة بفترة. ErrOrgNoData إذا ماكو أرقام (فالنسبة ترجع يدوية).
 func (s *OrgService) MetricValue(key, divisionID, period string) (float64, error) {
@@ -252,7 +252,7 @@ func (s *OrgService) Access(empID, role, divisionID string) (see, edit bool) {
 	return see, edit
 }
 
-var ErrOrgHidden = errors.New("مو موجود")
+var ErrOrgHidden = errors.New("غير موجود")
 
 // UnitAccess تعديل خطة/تشخيص وحدة: مدير أو نائب الوحدة نفسها، أو من يعدّل الإدارة.
 func (s *OrgService) UnitAccess(empID, role, divisionID, unitID string) bool {
@@ -468,7 +468,7 @@ func (s *OrgService) AddIssue(empID, role string, in OrgIssueInput) (string, err
 	if in.UnitID != "" {
 		var div string
 		if err := s.db.Get(&div, `SELECT "divisionId" FROM "OrgUnit" WHERE id = $1`, in.UnitID); err != nil || div != in.DivisionID {
-			return "", errors.New("الوحدة مو تابعة لهالإدارة")
+			return "", errors.New("الوحدة ليست تابعة لهذه الإدارة")
 		}
 		unit = in.UnitID
 	}
@@ -526,7 +526,7 @@ func (s *OrgService) UpdateIssue(empID, role, id, status, resolution string) err
 	}
 	resolution = strings.TrimSpace(resolution)
 	if status == "RESOLVED" && len([]rune(resolution)) < 5 {
-		return errors.New("اكتب شلون انحلت المشكلة")
+		return errors.New("اكتب كيف حُلّت المشكلة")
 	}
 	_, err := s.db.Exec(`UPDATE "OrgIssueReport" SET status = $2, resolution = NULLIF($3, ''),
 		"resolvedAt" = CASE WHEN $2 = 'RESOLVED' THEN COALESCE("resolvedAt", now()) ELSE NULL END WHERE id = $1`, id, status, resolution)
@@ -538,7 +538,7 @@ func (s *OrgService) CreatePlan(empID, role, divisionID, unitID, period, title s
 	if unitID != "" {
 		var div string
 		if err := s.db.Get(&div, `SELECT "divisionId" FROM "OrgUnit" WHERE id = $1`, unitID); err != nil || div != divisionID {
-			return "", errors.New("الوحدة مو تابعة لهالإدارة")
+			return "", errors.New("الوحدة ليست تابعة لهذه الإدارة")
 		}
 		if !s.UnitAccess(empID, role, divisionID, unitID) {
 			return "", ErrOrgHidden
@@ -617,7 +617,7 @@ func (s *OrgService) SubmitPlan(empID, role, planID string) ([]string, error) {
 	var n int
 	errlog.Err(s.db.Get(&n, `SELECT count(*) FROM "OrgPlanItem" WHERE "planId" = $1`, planID))
 	if n == 0 {
-		return nil, errors.New("ضيف بنود للخطة گبل ما ترفعها")
+		return nil, errors.New("أضف بنوداً إلى الخطة قبل أن ترفعها")
 	}
 	if _, err := s.db.Exec(`UPDATE "OrgPlan" SET status = 'SUBMITTED', "submittedAt" = now() WHERE id = $1`, planID); err != nil {
 		return nil, err
@@ -641,14 +641,14 @@ func (s *OrgService) ReviewPlan(empID, role, planID string, approve bool, note s
 		return "", ErrOrgHidden
 	}
 	if sc.Status != "SUBMITTED" {
-		return "", errors.New("الخطة مو مرفوعة للاعتماد")
+		return "", errors.New("الخطة غير مرفوعة للاعتماد")
 	}
 	note = strings.TrimSpace(note)
 	status := "APPROVED"
 	if !approve {
 		status = "RETURNED"
 		if len([]rune(note)) < 5 {
-			return "", errors.New("اكتب شنو لازم يتعدل حتى ترجّعها")
+			return "", errors.New("اكتب ما يجب تعديله لتُرجعها")
 		}
 	}
 	var author string
@@ -681,7 +681,7 @@ func (s *OrgService) AddPlanItem(empID, role, planID string, in OrgPlanItemInput
 	}
 	// (دازاي 11-08) المالك ومدير النظام يضيفون بأي وقت — حتى على خطة معتمدة
 	if (sc.Status == "SUBMITTED" || sc.Status == "APPROVED") && !model.IsAdminRole(role) {
-		return "", errors.New("الخطة مرفوعة/معتمدة — البنود تنضاف بس بالمسودة أو بعد الإرجاع")
+		return "", errors.New("الخطة مرفوعة/معتمدة — تُضاف البنود فقط في المسودة أو بعد الإرجاع")
 	}
 	var due, owner any
 	if in.DueDate != "" {
@@ -719,7 +719,7 @@ func (s *OrgService) AddPlanItem(empID, role, planID string, in OrgPlanItemInput
 			return "", errors.New("هدف غير منطقي")
 		}
 		if period > OrgPeriod(time.Now()) {
-			return "", errors.New("البند المربوط بمقياس ينضاف من يبدي شهره")
+			return "", errors.New("البند المربوط بمقياس يُضاف حين يبدأ شهره")
 		}
 		// خط الأساس: المقاييس المتجمّعة من الشهر الي فات كامل، واللحظية من هسه
 		basePeriod := period
@@ -729,7 +729,7 @@ func (s *OrgService) AddPlanItem(empID, role, planID string, in OrgPlanItemInput
 		}
 		base, err := s.MetricValue(in.Metric, div, basePeriod)
 		if errors.Is(err, ErrOrgNoData) {
-			return "", errors.New("ماكو أرقام سابقة لهالمقياس بهالإدارة — خلي البند بنسبة يدوية")
+			return "", errors.New("لا توجد أرقام سابقة لهذا المقياس في هذه الإدارة — اجعل البند بنسبة يدوية")
 		}
 		if err != nil {
 			return "", err
@@ -742,7 +742,7 @@ func (s *OrgService) AddPlanItem(empID, role, planID string, in OrgPlanItemInput
 	var issue any
 	if in.IssueID != "" {
 		if s.issueDivision(in.IssueID) != div {
-			return "", errors.New("المشكلة مو من هالإدارة")
+			return "", errors.New("المشكلة ليست من هذه الإدارة")
 		}
 		issue = in.IssueID
 	}
@@ -825,7 +825,7 @@ func (s *OrgService) SetAuthority(empID, divisionID string, rows []OrgAuthorityR
 	defer tx.Rollback()
 	var n int
 	if err := tx.Get(&n, `SELECT count(*) FROM "OrgDivision" WHERE id = $1`, divisionID); err != nil || n == 0 {
-		return errors.New("الإدارة مو موجودة")
+		return errors.New("الإدارة غير موجودة")
 	}
 	if _, err := tx.Exec(`DELETE FROM "OrgAuthority" WHERE "divisionId" = $1`, divisionID); err != nil {
 		return err
@@ -836,7 +836,7 @@ func (s *OrgService) SetAuthority(empID, divisionID string, rows []OrgAuthorityR
 			continue
 		}
 		if r.Mode != "DECIDE" && r.Mode != "ESCALATE" {
-			return errors.New("كل قرار: يقرر لحاله أو يرفعه")
+			return errors.New("كل قرار: يقرر بنفسه أو يرفعه")
 		}
 		if r.LimitIQD != nil {
 			if *r.LimitIQD < 0 {

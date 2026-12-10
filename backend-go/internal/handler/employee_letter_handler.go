@@ -35,7 +35,7 @@ func (h *EmployeeLetterHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if TextLen(req.Body) < 10 {
-		WriteError(w, http.StatusBadRequest, "اكتب تفاصيل الطلب — سطر واحد ما يوضّح شي للإدارة")
+		WriteError(w, http.StatusBadRequest, "اكتب تفاصيل الطلب — سطر واحد لا يوضّح شيئاً للإدارة")
 		return
 	}
 	if req.AddressedTo == "" {
@@ -89,7 +89,7 @@ func (h *EmployeeLetterHandler) Decide(w http.ResponseWriter, r *http.Request) {
 	}
 	// الرفض بلا سبب ما يعلّم الموظف شي، ويخلي نفس الطلب يتكرر.
 	if !req.Approve && TextLen(req.Note) < 5 {
-		WriteError(w, http.StatusBadRequest, "اكتب سبب الرفض — الموظف لازم يعرف ليش")
+		WriteError(w, http.StatusBadRequest, "اكتب سبب الرفض — يجب أن يعرف الموظف السبب")
 		return
 	}
 

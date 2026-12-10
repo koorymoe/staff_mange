@@ -87,7 +87,7 @@ func (s *QuotationService) Get(id, actorID, role string) (*model.Quotation, erro
 		return nil, err
 	}
 	if q == nil {
-		return nil, errors.New("عرض السعر مو موجود")
+		return nil, errors.New("عرض السعر غير موجود")
 	}
 	if model.IsAdminRole(role) {
 		return q, nil
@@ -148,7 +148,7 @@ func (s *QuotationService) Update(id, actorID, role string, req model.UpdateQuot
 		return nil, err
 	}
 	if existing == nil {
-		return nil, errors.New("عرض السعر مو موجود")
+		return nil, errors.New("عرض السعر غير موجود")
 	}
 	if role != "ADMIN" && role != "OWNER" {
 		hasManageAll, hasEditOwn, err := s.actorPerms(actorID)
@@ -157,7 +157,7 @@ func (s *QuotationService) Update(id, actorID, role string, req model.UpdateQuot
 		}
 		if !hasManageAll {
 			if !hasEditOwn || existing.CreatedByEmployeeID != actorID {
-				return nil, errors.New("تقدر تعدّل بس عروض الأسعار الي سويتها إنت")
+				return nil, errors.New("يمكنك تعديل عروض الأسعار التي أنشأتها أنت فقط")
 			}
 		}
 	}
@@ -176,7 +176,7 @@ func (s *QuotationService) SaveProfile(id, actorID, role string, profile json.Ra
 		return err
 	}
 	if existing == nil {
-		return errors.New("عرض السعر مو موجود")
+		return errors.New("عرض السعر غير موجود")
 	}
 	if role != "ADMIN" && role != "OWNER" {
 		hasManageAll, hasEditOwn, err := s.actorPerms(actorID)
@@ -184,7 +184,7 @@ func (s *QuotationService) SaveProfile(id, actorID, role string, profile json.Ra
 			return err
 		}
 		if !hasManageAll && (!hasEditOwn || existing.CreatedByEmployeeID != actorID) {
-			return errors.New("تقدر تعدّل بس عروض الأسعار الي سويتها إنت")
+			return errors.New("يمكنك تعديل عروض الأسعار التي أنشأتها أنت فقط")
 		}
 	}
 	if len(profile) > 64<<10 || !json.Valid(profile) {

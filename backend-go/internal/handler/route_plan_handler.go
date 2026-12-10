@@ -55,7 +55,7 @@ func (h *RoutePlanHandler) Plan(w http.ResponseWriter, r *http.Request) {
 	}
 	var start service.RoutePoint
 	if err := h.db.Get(&start, `SELECT 'company' AS id, 'الشركة' AS label, lat, lng FROM "CompanyLocation" WHERE id = 1`); err != nil {
-		WriteError(w, http.StatusConflict, "موقع الشركة مو محدد — حدده من إعدادات الحضور")
+		WriteError(w, http.StatusConflict, "موقع الشركة غير محدد — حدّده من إعدادات الحضور")
 		return
 	}
 	stops, noLoc := []service.RoutePoint{}, []map[string]string{}

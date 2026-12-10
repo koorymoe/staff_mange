@@ -142,7 +142,7 @@ type StaffRatingInput struct {
 }
 
 // ErrAIOnlyRatee (دازاي 11-16) الموظف تقييمه من ماتركس بس — ماكو تقييم بشري إله.
-var ErrAIOnlyRatee = errors.New("هذا الموظف ما ينقيّم")
+var ErrAIOnlyRatee = errors.New("هذا الموظف لا يُقيَّم")
 
 func (r *MatrixScoreRepository) SaveRating(in StaffRatingInput) error {
 	var aiOnly bool

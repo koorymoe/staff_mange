@@ -44,7 +44,7 @@ type techContactRow struct {
 func (h *TechContactHandler) Reports(w http.ResponseWriter, r *http.Request) {
 	var ok bool
 	if err := h.db.Get(&ok, techContactWatcherSQL, middleware.EmployeeIDFromContext(r)); err != nil || !ok {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	rows := []techContactRow{}

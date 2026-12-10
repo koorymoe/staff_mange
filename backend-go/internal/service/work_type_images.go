@@ -57,7 +57,7 @@ func (s *WorkTypeImageService) Add(emp, workTypeID string, keys []string) (int, 
 	for _, k := range keys {
 		k = strings.TrimSpace(k)
 		if !strings.HasPrefix(k, "/api/files/") {
-			return n, errors.New("الصورة لازم تنرفع للنظام أول")
+			return n, errors.New("يجب رفع الصورة إلى النظام أولاً")
 		}
 		res, err := s.db.Exec(`INSERT INTO "WorkTypeImage" ("workTypeId", "fileKey", "createdById")
 			SELECT $1, $2, NULLIF($3, '') WHERE EXISTS (SELECT 1 FROM "ProjectWorkType" WHERE id = $1)
@@ -97,7 +97,7 @@ func (s *WorkTypeImageService) Pick(quotationID string, chapters []string, again
 	out := map[string]string{}
 	var exists bool
 	if err := s.db.Get(&exists, `SELECT EXISTS (SELECT 1 FROM "Quotation" WHERE id = $1)`, quotationID); err != nil || !exists {
-		return nil, errors.New("العرض مو موجود")
+		return nil, errors.New("العرض غير موجود")
 	}
 	for _, ch := range chapters {
 		ch = strings.TrimSpace(ch)

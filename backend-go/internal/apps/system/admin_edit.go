@@ -68,7 +68,7 @@ func (a *App) adminWrite(w http.ResponseWriter, r *http.Request, create bool) {
 	name := r.PathValue("table")
 	t, ok := models.Get(name)
 	if !ok {
-		writeErr(w, http.StatusNotFound, "مو موجود")
+		writeErr(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	if ok, why := editAccess(actor, name); !ok {
@@ -113,7 +113,7 @@ func (a *App) adminWrite(w http.ResponseWriter, r *http.Request, create bool) {
 			return
 		}
 		if ownerOnlyEmployeeCol(name, k) && !actor.Owner() {
-			writeErr(w, http.StatusNotFound, "مو موجود")
+			writeErr(w, http.StatusNotFound, "غير موجود")
 			return
 		}
 		args = append(args, sqlValue(v))
@@ -159,7 +159,7 @@ func (a *App) adminWrite(w http.ResponseWriter, r *http.Request, create bool) {
 		}
 		wsql := strings.Join(where, " AND ")
 		if err := tx.Get(&before, fmt.Sprintf(`SELECT to_jsonb(t.*) FROM %s t WHERE %s FOR UPDATE`, quoteIdent(name), strings.Join(selWhere, " AND ")), keyArgs...); err != nil {
-			writeErr(w, http.StatusNotFound, "مو موجود")
+			writeErr(w, http.StatusNotFound, "غير موجود")
 			return
 		}
 		q := fmt.Sprintf(`UPDATE %s SET %s WHERE %s RETURNING to_jsonb(%s.*)`, quoteIdent(name), strings.Join(sets, ", "), wsql, quoteIdent(name))

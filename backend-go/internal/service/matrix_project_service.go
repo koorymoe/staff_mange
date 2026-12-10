@@ -317,7 +317,7 @@ type ProjectChain struct {
 func (s *MatrixProjectService) Chain(id string) (*ProjectChain, error) {
 	f, err := s.repo.One(id)
 	if err != nil {
-		return nil, fmt.Errorf("المشروع مو موجود")
+		return nil, fmt.Errorf("المشروع غير موجود")
 	}
 	lim, _ := s.limits()
 	out := &ProjectChain{Verdict: s.judge(*f, lim, time.Now()), Order: []string{}}

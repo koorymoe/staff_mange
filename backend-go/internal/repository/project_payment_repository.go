@@ -221,7 +221,7 @@ func (r *ProjectPaymentRepository) SetAmount(id, byID string, amount float64, re
 
 // ErrPaymentUnchanged (11-07): الدفعة انتدققت أو انلغت من قبل (أو مو موجودة) — ما تغيّر شي.
 // چان التدقيق والإلغاء والتعديل يرجّعون «تم» حتى لو ولا صف تغيّر، فالمحاسب يظن دقّق دفعة ملغية.
-var ErrPaymentUnchanged = errors.New("الدفعة انتدققت أو انلغت من قبل — ما تغيّر شي")
+var ErrPaymentUnchanged = errors.New("دُقّقت الدفعة أو أُلغيت من قبل — لم يتغيّر شيء")
 
 func oneRow(res sql.Result, err error) error {
 	if err != nil {

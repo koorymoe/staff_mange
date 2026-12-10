@@ -216,7 +216,7 @@ func (s *PlanSetService) Create(emp, role string, perms []string, in PlanSetInpu
 		VALUES ($1, NULLIF($2, ''), NULLIF(btrim($3), ''), $4, $5) RETURNING id`,
 		in.Title, strings.TrimSpace(in.ProjectID), in.Notes, emp, in.IsTemplate)
 	if err != nil && strings.Contains(err.Error(), "foreign key") {
-		return "", errors.New("المشروع مو موجود")
+		return "", errors.New("المشروع غير موجود")
 	}
 	return id, err
 }
@@ -272,13 +272,13 @@ func (s *PlanSetService) AddFile(emp, role string, perms []string, setID string,
 	in.FileKey, in.Title = strings.TrimSpace(in.FileKey), strings.TrimSpace(in.Title)
 	// نفس مجلد صيت التصاميم: يقبل PDF وDWG والصور لحد ٢٤ ميگا.
 	if !strings.HasPrefix(in.FileKey, "/api/files/designs/") {
-		return "", errors.New("الملف لازم ينرفع لمجلد التصاميم")
+		return "", errors.New("يجب رفع الملف إلى مجلد التصاميم")
 	}
 	if in.Title == "" {
 		in.Title = in.TypeCode
 	}
 	if len([]rune(in.Title)) > 200 {
-		return "", errors.New("الاسم طويل هواية")
+		return "", errors.New("الاسم طويل جداً")
 	}
 	var id string
 	err := s.db.Get(&id, `INSERT INTO "PlanFile" ("setId", "typeCode", title, "fileKey", "fileType", "uploadedById")
@@ -431,7 +431,7 @@ func (s *PlanSetService) Update(emp, role string, perms []string, id string, in 
 		if v != nil {
 			*v = strings.TrimSpace(*v)
 			if len([]rune(*v)) > 200 {
-				return errors.New("اسم أو عنوان المشروع طويل هواية")
+				return errors.New("اسم المشروع أو عنوانه طويل جداً")
 			}
 		}
 	}
@@ -445,7 +445,7 @@ func (s *PlanSetService) Update(emp, role string, perms []string, id string, in 
 		WHERE id = $1`, id, in.Title, in.ProjectID, in.IsTemplate, in.QuotationID, in.SheetProjectName, in.SheetProjectAddress)
 	if err != nil {
 		if strings.Contains(err.Error(), "foreign key") {
-			return errors.New("المشروع أو عرض السعر مو موجود")
+			return errors.New("المشروع أو عرض السعر غير موجود")
 		}
 		return err
 	}
@@ -468,7 +468,7 @@ func (s *PlanSetService) Copy(emp, role string, perms []string, toSetID string, 
 		return 0, ErrDesignHidden
 	}
 	if in.FromSetID == "" || in.FromSetID == toSetID {
-		return 0, errors.New("اختار السيت الي تنسخ منه")
+		return 0, errors.New("اختر السيت الذي تنسخ منه")
 	}
 	if len(in.Sections) == 0 && len(in.FileIDs) == 0 {
 		return 0, errors.New("اختار قسم أو مخطط تنسخه")
@@ -545,7 +545,7 @@ func (s *PlanSetService) UpdateSheet(emp, role string, perms []string, fileID st
 	}
 	in.Name, in.Notes, in.Scale = strings.TrimSpace(in.Name), strings.TrimSpace(in.Notes), strings.TrimSpace(in.Scale)
 	if len([]rune(in.Name)) > 120 || len([]rune(in.Notes)) > 600 || len([]rune(in.Scale)) > 40 {
-		return errors.New("النص طويل هواية")
+		return errors.New("النص طويل جداً")
 	}
 	if in.Extra != nil {
 		if !s.CanEditSheetFields(emp, role, perms) {
@@ -561,12 +561,12 @@ func (s *PlanSetService) UpdateSheet(emp, role string, perms []string, fileID st
 				f.After = "notes"
 			}
 			if len([]rune(f.Label)) > 40 || len([]rune(f.Value)) > 300 {
-				return errors.New("اسم الخانة أو معلومتها طويلة هواية")
+				return errors.New("اسم الخانة أو معلومتها طويلة جداً")
 			}
 			clean = append(clean, f)
 		}
 		if len(clean) > 8 {
-			return errors.New("أكثر شي ٨ خانات إضافية")
+			return errors.New("الحد الأقصى ٨ خانات إضافية")
 		}
 		b, _ := json.Marshal(clean)
 		if _, err := s.db.Exec(`UPDATE "PlanFile" SET "sheetExtra" = $2::jsonb WHERE id = $1`, fileID, string(b)); err != nil {

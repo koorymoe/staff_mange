@@ -75,7 +75,7 @@ func (h *ReworkHandler) Decide(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.svc.Decide(middleware.EmployeeIDFromContext(r), r.PathValue("id"), in.Approve, in.Note); err != nil {
 		if errors.Is(err, service.ErrDesignHidden) {
-			WriteError(w, http.StatusNotFound, "مو موجود")
+			WriteError(w, http.StatusNotFound, "غير موجود")
 			return
 		}
 		WriteError(w, http.StatusBadRequest, err.Error())
@@ -89,7 +89,7 @@ func (h *ReworkHandler) Search(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.svc.SearchBookings(middleware.EmployeeIDFromContext(r), r.URL.Query().Get("q"))
 	if err != nil {
 		if errors.Is(err, service.ErrDesignHidden) {
-			WriteError(w, http.StatusNotFound, "مو موجود")
+			WriteError(w, http.StatusNotFound, "غير موجود")
 			return
 		}
 		WriteError(w, http.StatusInternalServerError, "تعذر")
@@ -109,7 +109,7 @@ func (h *ReworkHandler) LinkFix(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.svc.LinkFix(middleware.EmployeeIDFromContext(r), r.PathValue("id"), in.FixCode); err != nil {
 		if errors.Is(err, service.ErrDesignHidden) {
-			WriteError(w, http.StatusNotFound, "مو موجود")
+			WriteError(w, http.StatusNotFound, "غير موجود")
 			return
 		}
 		WriteError(w, http.StatusBadRequest, err.Error())

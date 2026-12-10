@@ -198,85 +198,85 @@ func (r RulesJudge) Judge(sig model.AiSignal, ev model.AiEvidence) (*model.AiVer
 	case model.AiSignalWorkStopped:
 		var facts model.WorkStopEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeWorkStop(sig, facts)
 	case model.AiSignalLateStart:
 		var facts model.LateStartEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeLateStart(sig, facts)
 	case model.AiSignalRepeatPostpone:
 		var facts model.RepeatPostponeEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeRepeatPostpone(sig, facts)
 	case model.AiSignalInvoiceAdjusted:
 		var facts model.InvoiceAdjustedEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeInvoiceAdjusted(sig, facts)
 	case model.AiSignalRepeatPartial:
 		var facts model.RepeatPartialEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeRepeatPartial(sig, facts)
 	case model.AiSignalSelfReportMismatch:
 		var facts model.SelfReportMismatchEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeSelfReportMismatch(sig, facts)
 	case model.AiSignalFuelAnomaly:
 		var facts model.FuelAnomalyEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeFuelAnomaly(sig, facts)
 	case model.AiSignalCustomerRepeatComplaint:
 		var facts model.RepeatComplaintEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeRepeatComplaint(sig, facts)
 	case model.AiSignalMaterialOveruse, model.AiSignalMaterialUnderuse:
 		var facts model.MaterialUsageEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeMaterialUsage(sig, facts)
 	case model.AiSignalInvoiceWorkMismatch:
 		var facts model.InvoiceWorkMismatchEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeInvoiceWorkMismatch(sig, facts)
 	case model.AiSignalCustomerAtRisk:
 		var facts model.CustomerAtRiskEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeCustomerAtRisk(sig, facts)
 	case model.AiSignalPriceOutlier:
 		var facts model.PriceOutlierEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgePriceOutlier(sig, facts)
 	case model.AiSignalLatePaperwork:
 		var facts model.LatePaperworkEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeLatePaperwork(sig, facts)
 	case model.AiSignalAttendanceWorkGap:
 		var facts model.AttendanceWorkGapEvidence
 		if err := json.Unmarshal(ev.Facts, &facts); err != nil {
-			return nil, fmt.Errorf("أدلة مو مقروءة: %w", err)
+			return nil, fmt.Errorf("أدلة غير مقروءة: %w", err)
 		}
 		return r.judgeAttendanceWorkGap(sig, facts)
 	}

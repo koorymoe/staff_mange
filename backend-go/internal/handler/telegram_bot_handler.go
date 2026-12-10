@@ -474,7 +474,7 @@ func (h *TelegramBotHandler) MyLink(w http.ResponseWriter, r *http.Request) {
 // CreateLink POST /api/me/telegram/link — رابط t.me بضغطة وحدة (يصلح ١٠ دقايق، مرة وحدة).
 func (h *TelegramBotHandler) CreateLink(w http.ResponseWriter, r *http.Request) {
 	if !h.tg.Enabled() {
-		WriteError(w, http.StatusServiceUnavailable, "بوت التلغرام مو مفعّل بعد")
+		WriteError(w, http.StatusServiceUnavailable, "بوت التلغرام غير مفعّل بعد")
 		return
 	}
 	if h.tg.Username == "" {
@@ -484,7 +484,7 @@ func (h *TelegramBotHandler) CreateLink(w http.ResponseWriter, r *http.Request) 
 		}
 	}
 	if l, err := h.repo.LinkOf(middleware.EmployeeIDFromContext(r)); err == nil && l != nil {
-		WriteError(w, http.StatusConflict, "حسابك مربوط أصلاً — الربط مرة وحدة، وفكّه بس من المالك")
+		WriteError(w, http.StatusConflict, "حسابك مربوط أصلاً — الربط مرة واحدة، ولا يفكّه إلا المالك")
 		return
 	}
 	tok, err := h.repo.CreateLinkToken(middleware.EmployeeIDFromContext(r))
@@ -546,7 +546,7 @@ func (h *TelegramBotHandler) SubmitMine(w http.ResponseWriter, r *http.Request) 
 	empID := middleware.EmployeeIDFromContext(r)
 	body := strings.TrimSpace(req.Body)
 	if !botBodyClear(body) {
-		WriteError(w, http.StatusBadRequest, "اكتب شرح أوضح: بأي شاشة، وشنو جنت تسوي، وشنو طلعلك بالضبط")
+		WriteError(w, http.StatusBadRequest, "اكتب شرحاً أوضح: في أي شاشة، وماذا كنت تفعل، وما الذي ظهر لك بالضبط")
 		return
 	}
 	if utf8.RuneCountInString(body) > 4000 {
@@ -651,7 +651,7 @@ func (h *TelegramBotHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Status == "NEEDS_INFO" && req.Status != rep.Status && reply == "" {
-		WriteError(w, http.StatusBadRequest, "اكتب شنو التوضيح الي تحتاجه")
+		WriteError(w, http.StatusBadRequest, "اكتب التوضيح الذي تحتاجه")
 		return
 	}
 	var note *string
@@ -801,7 +801,7 @@ func (h *TelegramBotHandler) Clarify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !ok {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	rep, _ := h.repo.Get(r.PathValue("id"))

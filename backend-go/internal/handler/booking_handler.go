@@ -790,7 +790,7 @@ func (h *BookingHandler) Postpone(w http.ResponseWriter, r *http.Request) {
 // (للفحص وللإدارة)، نفس أسلوب كنسة الانضباط.
 func (h *BookingHandler) RunWaitingReminderSweep(w http.ResponseWriter, r *http.Request) {
 	if h.reminders == nil {
-		WriteError(w, http.StatusServiceUnavailable, "خدمة التذكير مو مربوطة")
+		WriteError(w, http.StatusServiceUnavailable, "خدمة التذكير غير مربوطة")
 		return
 	}
 	n, err := h.reminders.RunWaitingReminderSweep()
@@ -970,7 +970,7 @@ func (h *BookingHandler) Timeline(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.timeline == nil {
-		WriteError(w, http.StatusServiceUnavailable, "الخط الزمني مو مربوط")
+		WriteError(w, http.StatusServiceUnavailable, "الخط الزمني غير مربوط")
 		return
 	}
 	tl, err := h.timeline.Build(r.PathValue("id"))
@@ -1042,7 +1042,7 @@ func (h *BookingHandler) TechStep(w http.ResponseWriter, r *http.Request) {
 	case "resume":
 		b, err = h.service.TechResume(id, me)
 	default:
-		WriteError(w, http.StatusNotFound, "خطوة مو معروفة")
+		WriteError(w, http.StatusNotFound, "خطوة غير معروفة")
 		return
 	}
 	h.handoverReply(w, b, err)

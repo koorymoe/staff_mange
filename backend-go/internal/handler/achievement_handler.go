@@ -99,11 +99,11 @@ func (h *AchievementHandler) Review(w http.ResponseWriter, r *http.Request) {
 	me := middleware.EmployeeIDFromContext(r)
 	cur, err := h.service.Repo().FindByID(r.PathValue("id"))
 	if err != nil || cur == nil {
-		WriteError(w, http.StatusNotFound, "الإنجاز مو موجود")
+		WriteError(w, http.StatusNotFound, "الإنجاز غير موجود")
 		return
 	}
 	if cur.EmployeeID == me || (reviewerIsMonitor(r) && isManagementRole(cur.Role)) {
-		WriteError(w, http.StatusBadRequest, "ما تكدر تراجع هذا الإنجاز")
+		WriteError(w, http.StatusBadRequest, "لا يمكنك مراجعة هذا الإنجاز")
 		return
 	}
 	a, err := h.service.Review(cur.ID, me, req)

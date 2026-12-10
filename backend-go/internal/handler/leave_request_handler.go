@@ -73,7 +73,7 @@ func (h *LeaveRequestHandler) blockSelfDecision(w http.ResponseWriter, r *http.R
 		return false
 	}
 	if leaveOwnerID != "" && leaveOwnerID == middleware.EmployeeIDFromContext(r) {
-		WriteError(w, http.StatusNotFound, "ما تكدر تبت بطلب إجازتك إنت — لازم يوافق عليه المالك أو مخوّل ثاني")
+		WriteError(w, http.StatusNotFound, "لا يمكنك البتّ في طلب إجازتك أنت — يجب أن يوافق عليه المالك أو مخوّل آخر")
 		return true
 	}
 	return false

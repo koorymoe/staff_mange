@@ -392,7 +392,7 @@ func (s *MatrixLearningService) Approve(id, by string, override json.RawMessage)
 	case model.ProposalGuideRule:
 		var r model.MatrixGuideRule
 		if err := json.Unmarshal(payload, &r); err != nil {
-			return fmt.Errorf("التعليمة المقترحة مو مقروءة")
+			return fmt.Errorf("التعليمة المقترحة غير مقروءة")
 		}
 		if r.Priority == 0 {
 			r.Priority = 5
@@ -406,7 +406,7 @@ func (s *MatrixLearningService) Approve(id, by string, override json.RawMessage)
 			Enabled bool   `json:"enabled"`
 		}
 		if err := json.Unmarshal(payload, &t); err != nil || t.RuleID == "" {
-			return fmt.Errorf("التعديل المقترح مو مقروء")
+			return fmt.Errorf("التعديل المقترح غير مقروء")
 		}
 		if err := s.rules.SetEnabled(t.RuleID, t.Enabled); err != nil {
 			return err
@@ -417,7 +417,7 @@ func (s *MatrixLearningService) Approve(id, by string, override json.RawMessage)
 			Message    string `json:"message"`
 		}
 		if err := json.Unmarshal(payload, &pr); err != nil || pr.EmployeeID == "" {
-			return fmt.Errorf("التوقع مو مقروء")
+			return fmt.Errorf("التوقع غير مقروء")
 		}
 		emp := pr.EmployeeID
 		ok, _ := s.actions.Claim(model.AiAction{Kind: model.AiActionPredictionNudge, EntityType: "EMPLOYEE", EntityID: emp,

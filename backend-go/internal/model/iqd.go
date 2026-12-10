@@ -17,7 +17,7 @@ const MinIQD = 1000
 func CheckIQD(label string, v float64) error {
 	if v > 0 && v < MinIQD {
 		n := strconv.FormatFloat(v, 'f', -1, 64)
-		return fmt.Errorf("%s «%s» صغير كلش — المبالغ بالدينار بالآلاف. إذا تقصد %s ألف اكتبها %s",
+		return fmt.Errorf("%s «%s» صغير جداً — المبالغ بالدينار بالآلاف. إذا كنت تقصد %s ألفاً فاكتبها %s",
 			label, n, n, strconv.FormatFloat(v*1000, 'f', -1, 64))
 	}
 	return nil

@@ -38,7 +38,7 @@ func (h *MonitorActionHandler) Act(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := h.reviews.Get(r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "الصف مو موجود")
+		WriteError(w, http.StatusNotFound, "الصف غير موجود")
 		return
 	}
 	// الموظف المعني: من تفاصيل التأخر، وإلا صاحب الشغل.
@@ -65,7 +65,7 @@ func (h *MonitorActionHandler) Act(w http.ResponseWriter, r *http.Request) {
 	me := middleware.EmployeeIDFromContext(r)
 	needEmp := func() bool {
 		if empID == "" {
-			WriteError(w, http.StatusBadRequest, "ما معروف منو الموظف المعني بهذا الصف")
+			WriteError(w, http.StatusBadRequest, "غير معروف من الموظف المعني بهذا الصف")
 			return false
 		}
 		return true

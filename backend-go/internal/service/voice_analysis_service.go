@@ -124,7 +124,7 @@ func (s *VoiceAnalysisService) Analyze(id string) {
 func (s *VoiceAnalysisService) analyze(id string) error {
 	v, err := s.voices.Get(id)
 	if err != nil {
-		return errors.New("الفويس مو موجود")
+		return errors.New("التسجيل الصوتي غير موجود")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Minute)
 	defer cancel()
@@ -272,7 +272,7 @@ func (s *VoiceAnalysisService) understand(ctx context.Context, text string) (*vo
 		return nil, ErrAIFeatureOff
 	}
 	if s.client == nil {
-		return nil, errors.New("ماكو مفتاح هايكو")
+		return nil, errors.New("لا يوجد مفتاح هايكو")
 	}
 	s.mu.Lock()
 	today := timeutil.Today()
@@ -313,7 +313,7 @@ func (s *VoiceAnalysisService) understand(ctx context.Context, text string) (*vo
 	}
 	var out voiceUnderstanding
 	if err := json.Unmarshal([]byte(raw), &out); err != nil {
-		return nil, errors.New("رد هايكو مو JSON")
+		return nil, errors.New("رد هايكو ليس JSON")
 	}
 	return &out, nil
 }

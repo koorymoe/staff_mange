@@ -373,7 +373,7 @@ func (r *BookingRepository) SetPartialJobBookingID(id string, targetID *string) 
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("الحجز مو موجود")
+		return errors.New("الحجز غير موجود")
 	}
 	return nil
 }
@@ -1004,7 +1004,7 @@ func (r *BookingRepository) StartWithResponseTime(id string) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		var finished bool
 		if err := r.db.Get(&finished, `SELECT status IN ('COMPLETED','CANCELLED') FROM "Booking" WHERE id = $1`, id); err != nil {
-			return errors.New("الحجز مو موجود")
+			return errors.New("الحجز غير موجود")
 		}
 		if finished {
 			return errors.New("الحجز منجز أو ملغي — ما يبدي")
@@ -1015,7 +1015,7 @@ func (r *BookingRepository) StartWithResponseTime(id string) error {
 }
 
 // ErrBookingNoCrew: بند ٨أ — ما نبدي حجز ماكو أحد برقبته (حتى ما يصير «قيد التنفيذ» وما ينحسب لأحد).
-var ErrBookingNoCrew = errors.New("ما تكدر تبدي الشغل — الحجز بعده بلا كادر أو مسؤول. عيّن فريق أولاً")
+var ErrBookingNoCrew = errors.New("لا يمكنك بدء العمل — الحجز ما زال بلا كادر أو مسؤول. عيّن فريقاً أولاً")
 
 // bookingHasCrewSQL: الحجز بيه كادر أو ليدر أو مسؤول — أو شغل داخل الشركة (الورشة) ما يحتاج.
 const bookingHasCrewSQL = `"workLocation" = 'IN_HOUSE'
@@ -1786,7 +1786,7 @@ func (r *BookingRepository) Archive(id, byEmployeeID, reason string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("الحجز مو موجود أو مؤرشف من قبل")
+		return errors.New("الحجز غير موجود أو مؤرشف من قبل")
 	}
 	return nil
 }
@@ -1801,7 +1801,7 @@ func (r *BookingRepository) Restore(id string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("الحجز مو بالأرشيف")
+		return errors.New("الحجز ليس في الأرشيف")
 	}
 	return nil
 }
@@ -1824,7 +1824,7 @@ func (r *BookingRepository) Postpone(id, newTime, reason, byEmployeeID string) e
 
 	var old *time.Time
 	if err := tx.Get(&old, `SELECT "scheduledAt" FROM "Booking" WHERE id = $1`, id); err != nil {
-		return errors.New("الحجز مو موجود")
+		return errors.New("الحجز غير موجود")
 	}
 
 	// ⚠️ newTime فارغ = تأجيل بلا موعد. نمرّره *string مو نص فارغ:
@@ -1927,7 +1927,7 @@ func (r *BookingRepository) MarkWaiting(id, note, byEmployeeID, kind string) err
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("ما نكدر نحط هذا الحجز بالانتظار بحالته الحالية")
+		return errors.New("لا يمكن وضع هذا الحجز في الانتظار بحالته الحالية")
 	}
 	return nil
 }
@@ -1956,7 +1956,7 @@ func (r *BookingRepository) ResumeFromWaiting(id string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("الحجز مو بحالة الانتظار")
+		return errors.New("الحجز ليس في حالة الانتظار")
 	}
 	return nil
 }
@@ -2030,7 +2030,7 @@ func (r *BookingRepository) ChangeType(id, newType, byEmployeeID string) error {
 		ScheduledAt *time.Time `db:"scheduledAt"`
 	}
 	if err := tx.Get(&old, `SELECT "bookingType", "scheduledAt" FROM "Booking" WHERE id = $1`, id); err != nil {
-		return errors.New("الحجز مو موجود")
+		return errors.New("الحجز غير موجود")
 	}
 	if old.Type == newType {
 		return errors.New("الحجز أصلاً بهذا النوع")
@@ -2083,7 +2083,7 @@ const (
 )
 
 // ErrBookingNotFound الحجز مو موجود — الهاندلر يرجّعه 404.
-var ErrBookingNotFound = errors.New("الحجز مو موجود")
+var ErrBookingNotFound = errors.New("الحجز غير موجود")
 
 // DecorTransferError رفض مفهوم للمستخدم (400) — غيره خطأ داخلي.
 type DecorTransferError string
@@ -2246,7 +2246,7 @@ func (r *BookingRepository) Cancel(id, reason, byEmployeeID string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("الحجز منجز أو ملغى من قبل — ما ينلغى")
+		return errors.New("الحجز منجز أو ملغى من قبل — لا يمكن إلغاؤه")
 	}
 	return nil
 }
@@ -2280,7 +2280,7 @@ func (r *BookingRepository) ListByStageBucket(bucket string, limit int) ([]model
 	case model.StageBucketPostponed:
 		cond = `status <> 'CANCELLED' AND "waitingSince" IS NULL AND "awaitingReschedule"`
 	default:
-		return nil, errors.New("سلّة مو معروفة")
+		return nil, errors.New("سلّة غير معروفة")
 	}
 	bookings := []model.Booking{}
 	err := r.db.Select(&bookings, `

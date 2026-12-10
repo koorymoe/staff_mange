@@ -23,12 +23,12 @@ func NewVoiceTaskHandler(v *service.VoiceAnalysisService, e *repository.Employee
 func (h *VoiceTaskHandler) Draft(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxVoiceBytes+64<<10)
 	if err := r.ParseMultipartForm(maxVoiceBytes); err != nil {
-		WriteError(w, http.StatusBadRequest, "الفويس أطول من المسموح (٣ دقايق)")
+		WriteError(w, http.StatusBadRequest, "التسجيل الصوتي أطول من المسموح (٣ دقائق)")
 		return
 	}
 	file, _, err := r.FormFile("file")
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "ماكو فويس بالطلب")
+		WriteError(w, http.StatusBadRequest, "لا يوجد تسجيل صوتي في الطلب")
 		return
 	}
 	defer file.Close()
@@ -39,7 +39,7 @@ func (h *VoiceTaskHandler) Draft(w http.ResponseWriter, r *http.Request) {
 	}
 	ct := sniffAudio(data)
 	if ct == "" {
-		WriteError(w, http.StatusBadRequest, "صيغة الصوت مو مدعومة")
+		WriteError(w, http.StatusBadRequest, "صيغة الصوت غير مدعومة")
 		return
 	}
 	list, err := h.employees.List()

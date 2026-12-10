@@ -44,7 +44,7 @@ func (h *EmployeeAdminHandler) guardTarget(w http.ResponseWriter, r *http.Reques
 		return false
 	}
 	if isTop(t.Role) {
-		WriteError(w, http.StatusNotFound, "حساب المدير والمالك يعدّله المدير بس")
+		WriteError(w, http.StatusNotFound, "لا يعدّل حساب المدير والمالك إلا المدير")
 		return false
 	}
 	return true
@@ -77,16 +77,16 @@ func (h *EmployeeAdminHandler) UpdateAll(w http.ResponseWriter, r *http.Request)
 	}
 	if !isTop(middleware.RoleFromContext(r)) {
 		if req.Role != nil && isTop(*req.Role) {
-			WriteError(w, http.StatusNotFound, "منح دور المدير أو المالك للمدير بس")
+			WriteError(w, http.StatusNotFound, "منح دور المدير أو المالك للمدير فقط")
 			return
 		}
 		if req.Role != nil && id == middleware.EmployeeIDFromContext(r) {
-			WriteError(w, http.StatusNotFound, "ما تكدر تغيّر دورك إنت")
+			WriteError(w, http.StatusNotFound, "لا يمكنك تغيير دورك أنت")
 			return
 		}
 		req.SecondaryRoles = nil
 		if t, err := h.service.Get(id); err == nil && t != nil && !h.inScope(r, t.Role) {
-			WriteError(w, http.StatusNotFound, "ما مسموحلك تعدّل موظف بهذا الدور — المالك يحدد الأدوار الي تعدّلها")
+			WriteError(w, http.StatusNotFound, "غير مسموح لك بتعديل موظف بهذا الدور — يحدد المالك الأدوار التي تعدّلها")
 			return
 		}
 		if req.Role != nil && !h.inScope(r, *req.Role) {
@@ -114,7 +114,7 @@ func (h *EmployeeAdminHandler) Suspend(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if id == middleware.EmployeeIDFromContext(r) {
-		WriteError(w, http.StatusNotFound, "ما تكدر توقف حسابك إنت")
+		WriteError(w, http.StatusNotFound, "لا يمكنك إيقاف حسابك أنت")
 		return
 	}
 	if !h.guardTarget(w, r, id) {
@@ -167,7 +167,7 @@ func (h *EmployeeAdminHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	if role != "OWNER" {
 		if req.Role != nil && isTop(*req.Role) {
-			WriteError(w, http.StatusNotFound, "حساب مدير أو مالك يفتحه المالك بس")
+			WriteError(w, http.StatusNotFound, "لا يفتح حساب مدير أو مالك إلا المالك")
 			return
 		}
 		newRole := "EMPLOYEE"
@@ -175,7 +175,7 @@ func (h *EmployeeAdminHandler) Create(w http.ResponseWriter, r *http.Request) {
 			newRole = *req.Role
 		}
 		if !h.inScope(r, newRole) {
-			WriteError(w, http.StatusNotFound, "ما مسموحلك تضيف موظف بهذا الدور — المالك يحدد الأدوار الي تضيفها")
+			WriteError(w, http.StatusNotFound, "غير مسموح لك بإضافة موظف بهذا الدور — يحدد المالك الأدوار التي تضيفها")
 			return
 		}
 		req.SecondaryRoles = nil

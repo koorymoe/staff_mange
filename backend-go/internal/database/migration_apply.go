@@ -15,5 +15,5 @@ func ApplyMigrationForTest(db *sqlx.DB, version string) error {
 			return err
 		}
 	}
-	return fmt.Errorf("ترحيل %s مو موجود", version)
+	return fmt.Errorf("ترحيل %s غير موجود", version)
 }

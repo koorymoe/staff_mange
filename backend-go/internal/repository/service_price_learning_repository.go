@@ -141,7 +141,7 @@ func (r *ServicePriceLearningRepository) MarkReviewed(id, byEmployeeID, note str
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("هذا الاقتراح مو بانتظار مراجعة المحاسب")
+		return errors.New("هذا الاقتراح ليس بانتظار مراجعة المحاسب")
 	}
 	return nil
 }
@@ -169,7 +169,7 @@ func (r *ServicePriceLearningRepository) Decide(id, byEmployeeID string, approve
 		if approve {
 			return errors.New("لازم المحاسب يراجعه قبل الاعتماد")
 		}
-		return errors.New("هذا الاقتراح انبتّ بيه من قبل")
+		return errors.New("بُتّ في هذا الاقتراح من قبل")
 	}
 	return nil
 }

@@ -21,7 +21,7 @@ func reviewErr(w http.ResponseWriter, err error) bool {
 		return false
 	}
 	if errors.Is(err, service.ErrReviewHidden) {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return true
 	}
 	WriteError(w, http.StatusInternalServerError, "تعذر الحفظ")

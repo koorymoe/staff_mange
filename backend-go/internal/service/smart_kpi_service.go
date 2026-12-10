@@ -66,10 +66,10 @@ func (s *SmartKpiService) CalculateTechnicianKpi(employeeID, month string) (*mod
 
 	employee, err := s.repo.GetEmployeeForKpi(employeeID)
 	if err != nil {
-		return nil, errors.New("الموظف مو موجود")
+		return nil, errors.New("الموظف غير موجود")
 	}
 	if employee.Role != "TECHNICIAN" {
-		return nil, errors.New("الموظف مو فني")
+		return nil, errors.New("الموظف ليس فنياً")
 	}
 
 	// 1. Completed bookings via assignments

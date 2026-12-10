@@ -210,7 +210,7 @@ func (r *ItAssetRepository) Delete(id string) error {
 func (r *ItAssetRepository) AddLog(assetID, kind, note string, cost *float64, byID string) (*ItAssetLog, error) {
 	note = strings.TrimSpace(note)
 	if note == "" {
-		return nil, errors.New("اكتب شنو انسوّى")
+		return nil, errors.New("اكتب ما أُنجز")
 	}
 	if kind == "" {
 		kind = "NOTE"

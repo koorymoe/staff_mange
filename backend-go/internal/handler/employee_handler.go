@@ -108,21 +108,21 @@ func (h *EmployeeHandler) UpdateIdentity(w http.ResponseWriter, r *http.Request)
 			return
 		}
 		if model.IsAdminRole(target.Role) {
-			WriteError(w, http.StatusNotFound, "حساب المدير والمالك يعدّله المدير بس")
+			WriteError(w, http.StatusNotFound, "لا يعدّل حساب المدير والمالك إلا المدير")
 			return
 		}
 		// (ع) 10-11: نفس نطاق الأدوار الي يحدده المالك للمفوَّض
 		if !roleInAdminScope(r, target.Role) || (body.Role != nil && !roleInAdminScope(r, *body.Role)) {
-			WriteError(w, http.StatusNotFound, "ما مسموحلك تعدّل هذا الدور — المالك يحدد الأدوار الي تعدّلها")
+			WriteError(w, http.StatusNotFound, "غير مسموح لك بتعديل هذا الدور — يحدد المالك الأدوار التي تعدّلها")
 			return
 		}
 		if body.Role != nil {
 			if model.IsAdminRole(*body.Role) {
-				WriteError(w, http.StatusNotFound, "منح دور المدير أو المالك للمدير بس")
+				WriteError(w, http.StatusNotFound, "منح دور المدير أو المالك للمدير فقط")
 				return
 			}
 			if id == middleware.EmployeeIDFromContext(r) {
-				WriteError(w, http.StatusNotFound, "ما تكدر تغيّر دورك إنت")
+				WriteError(w, http.StatusNotFound, "لا يمكنك تغيير دورك أنت")
 				return
 			}
 		}
@@ -156,7 +156,7 @@ func (h *EmployeeHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) 
 			WriteError(w, http.StatusNotFound, "الموظف غير موجود")
 			return
 		} else if model.IsAdminRole(target.Role) {
-			WriteError(w, http.StatusNotFound, "ملف المدير والمالك يعدّله المدير بس")
+			WriteError(w, http.StatusNotFound, "لا يعدّل ملف المدير والمالك إلا المدير")
 			return
 		}
 	}

@@ -52,12 +52,12 @@ func (h *ProductSpecsSuggest) Suggest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.Ask == nil {
-		WriteError(w, http.StatusServiceUnavailable, "الذكاء مو مفعّل")
+		WriteError(w, http.StatusServiceUnavailable, "الذكاء غير مفعّل")
 		return
 	}
 	ans, err := h.Ask(specsSuggestSystem, "المنتج: "+in.Name+"\nالموديل: "+in.ModelName)
 	if err != nil {
-		WriteError(w, http.StatusBadGateway, "ماتركس ما رد، جرب بعدين")
+		WriteError(w, http.StatusBadGateway, "لم يرد ماتركس، جرّب لاحقاً")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]string{"specs": CleanSpecs(ans)})

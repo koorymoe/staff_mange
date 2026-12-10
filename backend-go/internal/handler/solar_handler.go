@@ -115,7 +115,7 @@ func decodeComponent(w http.ResponseWriter, r *http.Request) (model.SaveSolarCom
 	switch req.Category {
 	case model.SolarPanel, model.SolarInverter, model.SolarBattery, model.SolarBoard, model.SolarIron:
 	default:
-		WriteError(w, http.StatusBadRequest, "تصنيف المادة مو صحيح")
+		WriteError(w, http.StatusBadRequest, "تصنيف المادة غير صحيح")
 		return req, false
 	}
 	// الكمية والسعر ما يصيرون بالسالب — لا بالإدخال ولا بالتعديل
@@ -154,7 +154,7 @@ func (h *SolarHandler) ListSystems(w http.ResponseWriter, r *http.Request) {
 func (h *SolarHandler) GetSystem(w http.ResponseWriter, r *http.Request) {
 	s, err := h.repo.FindSystem(r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "المنظومة مو موجودة")
+		WriteError(w, http.StatusNotFound, "المنظومة غير موجودة")
 		return
 	}
 	h.hideCost(r, s)

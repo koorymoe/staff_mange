@@ -90,7 +90,7 @@ func (s *DisciplineService) Adjust(employeeID string, delta int, reason, byEmplo
 		return nil, err
 	}
 	if applied == 0 {
-		return nil, errors.New("الرصيد وصل الحد — ما تغيّر شي (الرصيد بين ٠ و١٠٠)")
+		return nil, errors.New("بلغ الرصيد الحد — لم يتغيّر شيء (الرصيد بين ٠ و١٠٠)")
 	}
 
 	if s.notifications != nil {

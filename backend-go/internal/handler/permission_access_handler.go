@@ -158,7 +158,7 @@ func (h *PermissionAccessHandler) state(id string) (*accessEmployee, map[string]
 func (h *PermissionAccessHandler) Access(w http.ResponseWriter, r *http.Request) {
 	e, have, exc, err := h.state(r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "الموظف مو موجود")
+		WriteError(w, http.StatusNotFound, "الموظف غير موجود")
 		return
 	}
 	tpl := templateFor(e.Role, e.SecondaryRoles)
@@ -213,7 +213,7 @@ func (h *PermissionAccessHandler) apply(r *http.Request, empID string, version i
 	defer tx.Rollback()
 	var cur int
 	if err := tx.Get(&cur, `SELECT "accessVersion" FROM "Employee" WHERE id = $1 FOR UPDATE`, empID); err != nil {
-		return http.StatusNotFound, "الموظف مو موجود"
+		return http.StatusNotFound, "الموظف غير موجود"
 	}
 	if cur != version {
 		return http.StatusConflict, "زميل عدّل صلاحيات هذا الموظف هسه — حدّث الصفحة وشوف التغيير قبل ما تحفظ"
@@ -364,7 +364,7 @@ func (h *PermissionAccessHandler) Align(w http.ResponseWriter, r *http.Request) 
 	}
 	e, have, exc, err := h.state(r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "الموظف مو موجود")
+		WriteError(w, http.StatusNotFound, "الموظف غير موجود")
 		return
 	}
 	d := h.drift(e, have, exc)

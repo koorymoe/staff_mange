@@ -577,7 +577,7 @@ func (s *MatrixScoreService) board(month string) (*StaffScoreBoard, error) {
 }
 
 // ErrNotScorable الموظف مو من الي ينقيّمون — غير فشل الحساب.
-var ErrNotScorable = errors.New("هذا الموظف ما ينقيّم (المالك ومدير النظام مستثنين)")
+var ErrNotScorable = errors.New("هذا الموظف لا يُقيَّم (المالك ومدير النظام مستثنيان)")
 
 func (s *MatrixScoreService) Detail(employeeID, month string) (*StaffScoreDetail, error) {
 	return s.DetailView(employeeID, month, "")
@@ -985,13 +985,13 @@ func (s *MatrixScoreService) RateOnBooking(stage, raterID, bookingID, rateeID st
 	// نفس شروط الطوابير: الحجز خالص، والإداري يقيّم بس ليدر حجز هو ثبّته أو سجّله.
 	done, handled, err := s.repo.BookingRateState(bookingID, raterID)
 	if err != nil {
-		return errors.New("الحجز مو موجود")
+		return errors.New("الحجز غير موجود")
 	}
 	if !done {
 		return errors.New("الحجز بعده ما خلص — التقييم بعد الإنجاز")
 	}
 	if stage == "COORD_LEADER" && !handled {
-		return errors.New("تقيّم بس ليدرية الحجوزات الي إنت ثبّتها أو سجّلتها")
+		return errors.New("تقيّم فقط ليدرية الحجوزات التي ثبّتّها أو سجّلتها أنت")
 	}
 	parties, err := s.repo.BookingParties(bookingID)
 	if err != nil {
@@ -1008,7 +1008,7 @@ func (s *MatrixScoreService) RateOnBooking(stage, raterID, bookingID, rateeID st
 			}
 		}
 	}
-	return errors.New("هذا الموظف مو طرف بهالحجز بهالمحطة")
+	return errors.New("هذا الموظف ليس طرفاً في هذا الحجز في هذه المحطة")
 }
 
 // RatePeriodic المراقب يقيّم المكاتب (المحاسب، المصممة، التقنيين…) كل نص شهر.
@@ -1037,7 +1037,7 @@ func (s *MatrixScoreService) RatePeriodic(raterID, raterRole, rateeID string, sc
 				Period: PeriodKey(time.Now()), Score: score, Note: note})
 		}
 	}
-	return errors.New("هذا الموظف ما ينقيّم")
+	return errors.New("هذا الموظف لا يُقيَّم")
 }
 
 type BookingRatingState struct {

@@ -45,7 +45,7 @@ func (s *ExpenseService) Create(req model.CreateExpenseRequest) (*model.Expense,
 				return nil, err
 			}
 			if !ok {
-				return nil, errors.New("ما تگدر تسجّل مصروفاً على حجز مو مسؤول عن مصاريفه")
+				return nil, errors.New("لا يمكنك تسجيل مصروف على حجز لست مسؤولاً عن مصاريفه")
 			}
 			bookingID = &id
 		}

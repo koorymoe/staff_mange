@@ -56,7 +56,7 @@ func (r *ManagerRequestRepository) Create(requesterID, title, details, priority,
 		return "", errors.New("اكتب عنوان للطلب")
 	}
 	if len([]rune(title)) > 200 || len([]rune(details)) > 4000 || len([]rune(context)) > 4000 {
-		return "", errors.New("الطلب طويل هواية — اختصره")
+		return "", errors.New("الطلب طويل جداً — اختصره")
 	}
 	if _, ok := managerRequestPriorities[priority]; !ok {
 		priority = "NORMAL"
@@ -112,7 +112,7 @@ func (r *ManagerRequestRepository) Handle(id, byID, status, reply string) error 
 	}
 	if err := r.db.Get(&row, `UPDATE "ManagerRequest" SET status = $2, reply = NULLIF($3, ''), "handledById" = $4, "handledAt" = now()
 		WHERE id = $1 AND status = 'OPEN' RETURNING "requesterId", title`, id, status, reply, byID); err != nil {
-		return errors.New("الطلب مو موجود أو انحسم قبل")
+		return errors.New("الطلب غير موجود أو حُسم من قبل")
 	}
 	if r.notif != nil {
 		word := "✅ انعمل"

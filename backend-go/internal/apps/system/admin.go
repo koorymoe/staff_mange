@@ -56,7 +56,7 @@ func (a *App) adminRows(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("table")
 	var ok bool
 	if err := a.deps.DB.Get(&ok, `SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = 'public' AND table_name = $1 AND table_type = 'BASE TABLE')`, name); err != nil || !ok {
-		writeErr(w, http.StatusNotFound, "مو موجود")
+		writeErr(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	cols := []column{}

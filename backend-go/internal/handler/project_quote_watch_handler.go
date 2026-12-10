@@ -43,7 +43,7 @@ func (h *ProjectQuoteWatchHandler) MarkContacted(w http.ResponseWriter, r *http.
 	}
 	note := strings.TrimSpace(req.Note)
 	if utf8.RuneCountInString(note) < 5 {
-		WriteError(w, http.StatusBadRequest, "اكتب شنو حجيت ويا الزبون — جملة قصيرة تكفي")
+		WriteError(w, http.StatusBadRequest, "اكتب ما تحدثت به مع الزبون — تكفي جملة قصيرة")
 		return
 	}
 	res, err := h.db.Exec(`UPDATE "Project" SET "customerContactedAt" = now() AT TIME ZONE 'UTC',

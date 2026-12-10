@@ -248,10 +248,10 @@ func (s *BookingService) Create(req model.CreateBookingRequest) (*model.Booking,
 		needs, err := s.repo.AnyServiceRequiresDeviceInfo(serviceIDs)
 		if err == nil && needs {
 			if b.DeviceCount == nil || *b.DeviceCount <= 0 {
-				return nil, errors.New("عدد الأجهزة مطلوب لهذي الخدمة")
+				return nil, errors.New("عدد الأجهزة مطلوب لهذه الخدمة")
 			}
 			if b.VehicleType == nil || strings.TrimSpace(*b.VehicleType) == "" {
-				return nil, errors.New("نوع المركبة مطلوب لهذي الخدمة")
+				return nil, errors.New("نوع المركبة مطلوب لهذه الخدمة")
 			}
 		}
 	}
@@ -380,7 +380,7 @@ func (s *BookingService) SetSchedule(id, changedByID, scheduledAt string) (*mode
 		return nil, err
 	}
 	if existing == nil {
-		return nil, errors.New("الحجز مو موجود")
+		return nil, errors.New("الحجز غير موجود")
 	}
 
 	var oldTime *string
@@ -429,10 +429,10 @@ func (s *BookingService) ensureNotProjectLocked(id string) error {
 		return err
 	}
 	if b == nil {
-		return errors.New("الحجز مو موجود")
+		return errors.New("الحجز غير موجود")
 	}
 	if b.TransferToProjects && b.ProjectExecutionAt == nil {
-		return errors.New("هذا الحجز عند إدارة المشاريع — ما تكدر تنسّقه لحد ما يوصل مرحلة التنفيذ")
+		return errors.New("هذا الحجز لدى إدارة المشاريع — لا يمكنك تنسيقه حتى يصل إلى مرحلة التنفيذ")
 	}
 	return nil
 }
@@ -448,7 +448,7 @@ func (s *BookingService) Unassign(id, role string) (*model.Booking, error) {
 		return nil, err
 	}
 	if role == "" {
-		return nil, errors.New("لازم تحدد خانة الكادر الي تريد تشيلها")
+		return nil, errors.New("يجب أن تحدد خانة الكادر التي تريد إزالتها")
 	}
 	if err := s.repo.RemoveAssignment(id, role); err != nil {
 		return nil, err
@@ -473,7 +473,7 @@ func (s *BookingService) Assign(id string, req model.AssignBookingRequest, edito
 		return nil, err
 	}
 	if booking == nil {
-		return nil, errors.New("الحجز مو موجود")
+		return nil, errors.New("الحجز غير موجود")
 	}
 
 	skillWarning := false
@@ -808,7 +808,7 @@ func (s *BookingService) requirePhotos(id string) error {
 	if err != nil || need == 0 || have >= need {
 		return nil // خطأ القراءة ما يوقف الشغل
 	}
-	return fmt.Errorf("📷 هالخدمة تحتاج %d صور «بعد الشغل» قبل «تم» — مرفوع %d", need, have)
+	return fmt.Errorf("📷 هذه الخدمة تحتاج %d صور «بعد العمل» قبل «تم» — المرفوع %d", need, have)
 }
 
 func (s *BookingService) Complete(id string, req model.CompleteBookingRequest) (*model.Booking, error) {
@@ -935,7 +935,7 @@ func (s *BookingService) SetPartialJobLink(id, code string) (*model.Booking, err
 		return nil, errors.New("كود الحجز \"" + code + "\" غير موجود بالنظام")
 	}
 	if target.ID == id {
-		return nil, errors.New("ما تكدر تربط الحجز بنفسه")
+		return nil, errors.New("لا يمكنك ربط الحجز بنفسه")
 	}
 	if err := s.repo.SetPartialJobBookingID(id, &target.ID); err != nil {
 		return nil, err
@@ -964,7 +964,7 @@ func (s *BookingService) MarkAsSurveyRetroactively(id, byEmployeeID, code string
 			return nil, errors.New("كود الحجز \"" + code + "\" غير موجود بالنظام")
 		}
 		if target.ID == id {
-			return nil, errors.New("ما تكدر تربط الحجز بنفسه")
+			return nil, errors.New("لا يمكنك ربط الحجز بنفسه")
 		}
 		targetID = &target.ID
 	}
@@ -1156,7 +1156,7 @@ func (s *BookingService) MarkInHouseDecor(id string, on bool, reason, byEmployee
 // وعدالة التوزيع يشتغلن بلا منطق جديد.
 func (s *BookingService) SendToSurvey(id, leaderID, byEmployeeID string) (*model.Booking, error) {
 	if leaderID == "" {
-		return nil, errors.New("اختار الليدر الي يطلع للكشف")
+		return nil, errors.New("اختر الليدر الذي يخرج للكشف")
 	}
 	if err := s.ensureNotProjectLocked(id); err != nil {
 		return nil, err
@@ -1263,14 +1263,14 @@ func (s *BookingService) RecentDuplicate(req model.CreateBookingRequest) string 
 // وموعده قبل الأب بيوم (BEFORE) أو بنفس موعده (WITH) إذا ما انطى موعد.
 func (s *BookingService) CreateDecor(parentID, serviceID, timing string, scheduledAt *string, notes *string) (*model.Booking, error) {
 	if timing != "BEFORE" && timing != "WITH" {
-		return nil, errors.New("التوقيت لازم «قبل» لو «ويا الشعبة»")
+		return nil, errors.New("التوقيت يجب أن يكون «قبل» أو «مع الشعبة»")
 	}
 	if serviceID == "" {
 		return nil, errors.New("اختار مهنة الديكور")
 	}
 	p, err := s.repo.FindByID(parentID)
 	if err != nil || p == nil {
-		return nil, errors.New("الحجز الأصلي مو موجود")
+		return nil, errors.New("الحجز الأصلي غير موجود")
 	}
 	// (11-07) الموعد الي يكتبه الموظف بتوقيت بغداد — بلا التحويل ينخزن ٣ ساعات غلط (نفس SetSchedule)
 	if scheduledAt != nil && *scheduledAt != "" {

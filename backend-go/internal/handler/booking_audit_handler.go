@@ -213,7 +213,7 @@ func (h *BookingAuditHandler) Audit(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if owed <= 0 {
-			WriteError(w, http.StatusBadRequest, "اكتب المبلغ المستحق على الزبون حتى ينسجّل بالآجل")
+			WriteError(w, http.StatusBadRequest, "اكتب المبلغ المستحق على الزبون ليُسجَّل في الآجل")
 			return
 		}
 		if err := h.repo.VerifyCredit(bookingID); err != nil {

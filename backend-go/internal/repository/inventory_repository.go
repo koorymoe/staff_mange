@@ -704,7 +704,7 @@ func (r *InventoryRepository) ApproveToolRequest(id, approvedByID string, purcha
 		WHERE id = $1 AND status = 'PENDING'
 		RETURNING *
 	`, id, approvedByID, purchasePrice, procurementRequestID); err != nil {
-		return nil, fmt.Errorf("الطلب مو معلّق — يمكن انبتّ بيه من قبل")
+		return nil, fmt.Errorf("الطلب غير معلّق — ربما بُتّ فيه من قبل")
 	}
 
 	if deductStock {
@@ -742,7 +742,7 @@ func (r *InventoryRepository) RejectToolRequest(id, actorID string) (*model.Tool
 		RETURNING *
 	`, id, actorID)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("الطلب مو معلّق — يمكن انبتّ بيه من قبل")
+		return nil, fmt.Errorf("الطلب غير معلّق — ربما بُتّ فيه من قبل")
 	}
 	if err != nil {
 		return nil, err
@@ -921,7 +921,7 @@ func (r *InventoryRepository) ReturnToolRequest(id string) (*model.ToolRequest, 
 		RETURNING *
 	`, id)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("هاي الأداة راجعة للمخزن من قبل، أو الطلب ما انصرف")
+		return nil, fmt.Errorf("هذه الأداة أُعيدت إلى المخزن من قبل، أو لم يُصرف الطلب")
 	}
 	if err != nil {
 		return nil, err

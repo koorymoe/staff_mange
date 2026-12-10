@@ -307,7 +307,7 @@ func (r *QuotationRepository) Update(id string, req model.UpdateQuotationRequest
 		return nil, err
 	}
 	if existing == nil {
-		return nil, errors.New("عرض السعر مو موجود")
+		return nil, errors.New("عرض السعر غير موجود")
 	}
 
 	discountPercent := existing.DiscountPercent

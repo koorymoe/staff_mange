@@ -65,7 +65,7 @@ func (h *IntegrityHandler) RunNow(w http.ResponseWriter, r *http.Request) {
 func (h *IntegrityHandler) Sample(w http.ResponseWriter, r *http.Request) {
 	rows, ok, err := integrity.Sample(h.db, r.PathValue("key"))
 	if !ok {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	if err != nil {

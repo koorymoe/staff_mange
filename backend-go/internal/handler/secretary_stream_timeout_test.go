@@ -323,13 +323,13 @@ func TestSecretaryVoiceStreamErrorAfterOpen_Live(t *testing.T) {
 	env2 := newVoiceStreamEnv(t, sleepSTT{text: "هلو"})
 	body, ct = voiceBody(t, "00000000-0000-0000-0000-000000000000")
 	log = readSSE(t, post(t, env2.srv.URL+"/api/secretary/message?stream=1", ct, body))
-	if e := log.find("error"); e == nil || e["text"] != "المحادثة مو موجودة" || log.find("done") != nil {
+	if e := log.find("error"); e == nil || e["text"] != "المحادثة غير موجودة" || log.find("done") != nil {
 		t.Fatalf("محادثة مو موجودة: %v", log.events)
 	}
 	// نص بمحادثة مو موجودة بالبث → error event
 	log = readSSE(t, post(t, env2.srv.URL+"/api/secretary/message?stream=1", "application/json",
 		strings.NewReader(`{"text":"هلا","conversationId":"00000000-0000-0000-0000-000000000000"}`)))
-	if e := log.find("error"); e == nil || e["text"] != "المحادثة مو موجودة" {
+	if e := log.find("error"); e == nil || e["text"] != "المحادثة غير موجودة" {
 		t.Fatalf("نص بمحادثة مو موجودة: %v", log.events)
 	}
 }
@@ -351,13 +351,13 @@ func TestSecretaryMessageJSONUnchanged_Live(t *testing.T) {
 	if code, out := call("application/json", strings.NewReader(`{"text":"شكو ماكو"}`)); code != 200 || out["reply"] != "تدلل سيدنا: شكو ماكو" || out["messageId"] == nil {
 		t.Fatalf("نص: %d %v", code, out)
 	}
-	if code, out := call("application/json", strings.NewReader(`{"text":"  "}`)); code != 400 || out["error"] != "الرسالة فاضية" {
+	if code, out := call("application/json", strings.NewReader(`{"text":"  "}`)); code != 400 || out["error"] != "الرسالة فارغة" {
 		t.Fatalf("فاضي: %d %v", code, out)
 	}
 	if code, out := call("application/json", strings.NewReader(`{bad`)); code != 400 || out["error"] != "طلب غير صالح" {
 		t.Fatalf("مو JSON: %d %v", code, out)
 	}
-	if code, out := call("application/json", strings.NewReader(`{"text":"هلا","conversationId":"00000000-0000-0000-0000-000000000000"}`)); code != 404 || out["error"] != "المحادثة مو موجودة" {
+	if code, out := call("application/json", strings.NewReader(`{"text":"هلا","conversationId":"00000000-0000-0000-0000-000000000000"}`)); code != 404 || out["error"] != "المحادثة غير موجودة" {
 		t.Fatalf("محادثة: %d %v", code, out)
 	}
 	body, ct := voiceBody(t, "")

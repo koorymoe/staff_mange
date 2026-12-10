@@ -123,7 +123,7 @@ func (g *OrgGovernor) RegisterUndo(onUndo func(kind string, f func(model.AiActio
 			}
 			if err := g.org.Restore("", id); err != nil {
 				if err == ErrOrgSeatTaken {
-					return fmt.Errorf("ما گدرت أرجّع المنصب — مكانه انشغل. أنهِ منصب البديل أول وعيد التراجع")
+					return fmt.Errorf("تعذّر إرجاع المنصب — شُغل مكانه. أنهِ منصب البديل أولاً وأعد التراجع")
 				}
 				return err
 			}

@@ -142,7 +142,7 @@ func (h *ExtraTaskHandler) Complete(w http.ResponseWriter, r *http.Request) {
 	note := strings.TrimSpace(req.DoneNote)
 	// ⚠️ العدّ بالحروف مو بالبايتات — الحرف العربي بايتين وأكثر.
 	if utf8.RuneCountInString(note) < 5 {
-		WriteError(w, http.StatusBadRequest, "اكتب شنو سويت بالضبط — «تم» ما تكفي")
+		WriteError(w, http.StatusBadRequest, "اكتب ما فعلته بالضبط — «تم» لا تكفي")
 		return
 	}
 	id := r.PathValue("id")
@@ -233,11 +233,11 @@ func (h *ExtraTaskHandler) Remind(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	task, err := h.repo.FindByID(id)
 	if err != nil || task == nil || (task.Status != "NEW" && task.Status != "IN_PROGRESS") {
-		WriteError(w, http.StatusNotFound, "المهمة مو موجودة أو خالصة")
+		WriteError(w, http.StatusNotFound, "المهمة غير موجودة أو منتهية")
 		return
 	}
 	if !canManageExtraTask(middleware.RoleFromContext(r), middleware.EmployeeIDFromContext(r), task) {
-		WriteError(w, http.StatusNotFound, "المهمة مو موجودة أو خالصة")
+		WriteError(w, http.StatusNotFound, "المهمة غير موجودة أو منتهية")
 		return
 	}
 	if h.notifications != nil {
@@ -261,7 +261,7 @@ func canManageExtraTask(role, actorID string, task *model.ExtraTask) bool {
 func (h *ExtraTaskHandler) requireAssigner(w http.ResponseWriter, r *http.Request, id string) bool {
 	task, err := h.repo.FindByID(id)
 	if err != nil || !canManageExtraTask(middleware.RoleFromContext(r), middleware.EmployeeIDFromContext(r), task) {
-		WriteError(w, http.StatusNotFound, "المهمة مو موجودة")
+		WriteError(w, http.StatusNotFound, "المهمة غير موجودة")
 		return false
 	}
 	return true

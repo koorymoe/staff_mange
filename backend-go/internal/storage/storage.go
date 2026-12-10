@@ -149,7 +149,7 @@ func ReadLimited(r io.Reader, max int64) ([]byte, error) { return readAllLimited
 // ترسل base64.
 func DecodeDataURL(s string) (data []byte, contentType string, err error) {
 	if !strings.HasPrefix(s, "data:") {
-		return nil, "", errors.New("مو data URL")
+		return nil, "", errors.New("ليس data URL")
 	}
 	comma := strings.IndexByte(s, ',')
 	if comma < 0 {
@@ -158,7 +158,7 @@ func DecodeDataURL(s string) (data []byte, contentType string, err error) {
 	meta := s[len("data:"):comma]
 	payload := s[comma+1:]
 	if !strings.HasSuffix(meta, ";base64") {
-		return nil, "", errors.New("data URL مو base64")
+		return nil, "", errors.New("data URL ليس base64")
 	}
 	contentType = strings.TrimSuffix(meta, ";base64")
 	if contentType == "" {

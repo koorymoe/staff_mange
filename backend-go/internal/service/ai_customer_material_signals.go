@@ -139,7 +139,7 @@ func (s *AiEvidenceService) CollectForRepeatComplaint(signal model.AiSignal) (*m
 	}
 	ev, err := s.db.RepeatComplaintSnapshot(signal.EntityID, *signal.EmployeeID, repeatComplaintWindowDays)
 	if err != nil {
-		return nil, fmt.Errorf("الشكوى مو موجودة: %w", err)
+		return nil, fmt.Errorf("الشكوى غير موجودة: %w", err)
 	}
 	gaps := []string{}
 	if ev.Count < 2 {
@@ -158,7 +158,7 @@ func (s *AiEvidenceService) CollectForMaterialUsage(signal model.AiSignal) (*mod
 	}
 	serviceID, lines, err := s.db.MaterialUsageBaseline(signal.EntityID)
 	if err != nil {
-		return nil, fmt.Errorf("فاتورة الليدر مو مقروءة: %w", err)
+		return nil, fmt.Errorf("فاتورة الليدر غير مقروءة: %w", err)
 	}
 	ev := model.MaterialUsageEvidence{
 		Direction: dir,

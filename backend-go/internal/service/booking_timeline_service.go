@@ -38,7 +38,7 @@ func NewBookingTimelineService(
 func (s *BookingTimelineService) Build(bookingID string) (*model.BookingTimeline, error) {
 	b, err := s.bookings.FindByID(bookingID)
 	if err != nil || b == nil {
-		return nil, fmt.Errorf("الحجز مو موجود")
+		return nil, fmt.Errorf("الحجز غير موجود")
 	}
 
 	out := &model.BookingTimeline{BookingID: b.ID, Code: b.Code}

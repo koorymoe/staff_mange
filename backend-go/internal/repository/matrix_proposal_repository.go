@@ -57,7 +57,7 @@ func (r *MatrixProposalRepository) List(status string, limit int) ([]model.Matri
 func (r *MatrixProposalRepository) Find(id string) (*model.MatrixProposal, error) {
 	var p model.MatrixProposal
 	if err := r.db.Get(&p, `SELECT * FROM "MatrixProposal" WHERE id = $1`, id); err != nil {
-		return nil, errors.New("الاقتراح مو موجود")
+		return nil, errors.New("الاقتراح غير موجود")
 	}
 	return &p, nil
 }

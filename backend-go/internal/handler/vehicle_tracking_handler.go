@@ -230,7 +230,7 @@ func (h *VehicleTrackingHandler) Merge(w http.ResponseWriter, r *http.Request) {
 	var ok bool
 	if err := tx.Get(&ok, `SELECT EXISTS(SELECT 1 FROM "Vehicle" WHERE id=$1 AND "plateNumber" LIKE 'بلا-رقم-%')
 		AND EXISTS(SELECT 1 FROM "Vehicle" WHERE id=$2 AND "isActive")`, req.FromID, req.ToID); err != nil || !ok {
-		WriteError(w, http.StatusBadRequest, "الدمج بس للسيارات المضافة من الإكسل")
+		WriteError(w, http.StatusBadRequest, "الدمج فقط للسيارات المضافة من الإكسل")
 		return
 	}
 	if _, err := tx.Exec(`UPDATE "VehicleDailyRating" r SET "vehicleId"=$2 WHERE r."vehicleId"=$1

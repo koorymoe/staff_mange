@@ -28,7 +28,7 @@ func registerReminderTools(a *MatrixAgent, tc *SecretaryTurnCtx) {
 		Run: func(in map[string]any, _ *nameMask) (string, error) {
 			text := strings.TrimSpace(strArg(in, "text"))
 			if text == "" {
-				return "", fmt.Errorf("شنو أذكّره؟")
+				return "", fmt.Errorf("بماذا أذكّره؟")
 			}
 			var due time.Time
 			if m, ok := in["in_minutes"].(float64); ok && m > 0 {

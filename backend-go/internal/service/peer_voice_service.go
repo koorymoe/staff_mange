@@ -180,10 +180,10 @@ func (s *PeerVoiceService) Submit(me string, in PeerCheckinIn) (*MyPeerState, er
 func (s *PeerVoiceService) Followup(me, noteID, what, why, wish string) (*repository.PeerNote, error) {
 	n, err := s.repo.Note(noteID)
 	if err != nil || n.AuthorID != me {
-		return nil, errors.New("هالملاحظة مو إلك")
+		return nil, errors.New("هذه الملاحظة ليست لك")
 	}
 	if strings.TrimSpace(what) == "" {
-		return nil, errors.New("گول شنو صار حتى أگدر أساعدك")
+		return nil, errors.New("قل ما الذي حدث لأتمكن من مساعدتك")
 	}
 	sev := peerSeverity(sval(n.Text), what, why, wish)
 	sugg := s.suggest(sval(n.Text), what, why, wish)
@@ -201,7 +201,7 @@ func (s *PeerVoiceService) Followup(me, noteID, what, why, wish string) (*reposi
 func (s *PeerVoiceService) Accept(me, noteID string, accepted bool, note string) (*repository.PeerNote, error) {
 	n, err := s.repo.Note(noteID)
 	if err != nil || n.AuthorID != me {
-		return nil, errors.New("هالملاحظة مو إلك")
+		return nil, errors.New("هذه الملاحظة ليست لك")
 	}
 	if err := s.repo.Accept(noteID, accepted, strp(note)); err != nil {
 		return nil, err
@@ -375,7 +375,7 @@ func (s *PeerVoiceService) Issues() ([]repository.WorkplaceIssue, error) { retur
 func (s *PeerVoiceService) Issue(id string) (*IssueDetail, error) {
 	w, err := s.repo.Issue(id)
 	if err != nil {
-		return nil, errors.New("المشكلة مو موجودة")
+		return nil, errors.New("المشكلة غير موجودة")
 	}
 	d := &IssueDetail{WorkplaceIssue: *w, Context: s.repo.Context(w.PartyAID, w.PartyBID)}
 	d.Entries, _ = s.repo.Entries(id)
@@ -537,7 +537,7 @@ func (s *PeerVoiceService) Decide(id, by, decision, status string, followUp *tim
 // PartyFollowup الطرف يجاوب «شلون صارت الأمور ويا زميلك؟» بعد موعد المتابعة.
 func (s *PeerVoiceService) PartyFollowup(id, me string, better bool, text string) error {
 	if !s.repo.IsParty(id, me) {
-		return errors.New("مو إلك هالمتابعة")
+		return errors.New("هذه المتابعة ليست لك")
 	}
 	state := "الأمور تحسّنت"
 	if !better {

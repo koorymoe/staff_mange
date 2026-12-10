@@ -19,7 +19,7 @@ import (
 //   - نقص العدّة بعد الشغل ← إداري الكميات يگول «مبرَّر» (ScoreJustify)
 // الموظف الي ماله مكان بالهيكل: المالك أو مدير النظام يأكدون.
 
-var ErrReviewHidden = errors.New("مو موجود")
+var ErrReviewHidden = errors.New("غير موجود")
 
 // deptHeadSQL: $1 مدير/نائب الإدارة (مستوى الإدارة، مو الوحدة) الي الموظف (target) بيها.
 // النائب ما يأكد على مديره.
@@ -212,7 +212,7 @@ func (s *ScoreReviewService) NotifyDaily(now time.Time, claim func(key, day stri
 // ═══ عذر المحطة (دازاي 11-19) «اريد النظام يعذر وبنفس الوقت مايعذر» ═══
 // الموظف يعتذر عن محطة خسر بيها نقاط؛ مدير/نائب إدارته يقبل (تنحسب كاملة) أو يرفض.
 
-var ErrExcuseInvalid = errors.New("هالمحطة ما خسرت بيها نقاط، أو اعتذرت عنها قبل")
+var ErrExcuseInvalid = errors.New("لم تخسر نقاطاً في هذه المحطة، أو اعتذرت عنها من قبل")
 
 // SubmitExcuse يسجّل عذر الموظف على محطة إله بيها نقاط ناقصة.
 func (s *ScoreReviewService) SubmitExcuse(me, bookingID, stationKey, reason string) error {
