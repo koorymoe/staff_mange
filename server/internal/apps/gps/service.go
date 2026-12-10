@@ -429,11 +429,14 @@ type Device struct {
 	SubEnd     *time.Time `json:"subEnd"`
 	DaysLeft   *int       `json:"daysLeft"`
 	CreatedAt  time.Time  `json:"createdAt"`
-	Files      []DevFile  `json:"files"` // المستمسكات والفاتورة (الأحدث أول) — تنفتح لمسؤول الـGPS والمالك بس
+	Install    *Install   `json:"install"` // الشد (منو، يوم، كلفة)
+	Files      []DevFile  `json:"files"`   // المستمسكات والفاتورة (الأحدث أول) — تنفتح لمسؤول الـGPS والمالك بس
 }
 
-const deviceCols = `d.id, d.code, d.customer_id, c.name, c.phone, b.code, d.kind, d.plan, a.display_name, d.note, d.status, d.device_no, m.number, d.sub_start, d.sub_end, d.created_at
+const deviceCols = `d.id, d.code, d.customer_id, c.name, c.phone, b.code, d.kind, d.plan, a.display_name, d.note, d.status, d.device_no, m.number, d.sub_start, d.sub_end, d.created_at,
+	gi.installer_id, ia.display_name, gi.installed_on, gi.cost, gi.note
 	FROM gps_devices d JOIN customers c ON c.id = d.customer_id JOIN accounts a ON a.id = d.sold_by
+	LEFT JOIN gps_installs gi ON gi.device_id = d.id LEFT JOIN accounts ia ON ia.id = gi.installer_id
 	LEFT JOIN bookings b ON b.id = d.booking_id LEFT JOIN gps_sims m ON m.id = d.sim_id`
 
 func (s *Service) devices(ctx context.Context, where string, args ...any) ([]Device, error) {
@@ -446,8 +449,15 @@ func (s *Service) devices(ctx context.Context, where string, args ...any) ([]Dev
 	today := s.today()
 	for rows.Next() {
 		var d Device
-		if err := rows.Scan(&d.ID, &d.Code, &d.CustomerID, &d.Customer, &d.Phone, &d.Booking, &d.Kind, &d.Plan, &d.SoldBy, &d.Note, &d.Status, &d.DeviceNo, &d.Sim, &d.SubStart, &d.SubEnd, &d.CreatedAt); err != nil {
+		var iid, iname, inote *string
+		var ion *time.Time
+		var icost *int64
+		if err := rows.Scan(&d.ID, &d.Code, &d.CustomerID, &d.Customer, &d.Phone, &d.Booking, &d.Kind, &d.Plan, &d.SoldBy, &d.Note, &d.Status, &d.DeviceNo, &d.Sim, &d.SubStart, &d.SubEnd, &d.CreatedAt,
+			&iid, &iname, &ion, &icost, &inote); err != nil {
 			return nil, err
+		}
+		if iid != nil {
+			d.Install = &Install{InstallerID: *iid, Installer: *iname, InstalledOn: *ion, Cost: *icost, Note: inote}
 		}
 		d.PlanAr, d.StatusAr = PlanAr[d.Plan], StatusAr[d.Status]
 		if d.SubEnd != nil {

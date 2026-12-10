@@ -13,6 +13,7 @@ type Device = {
   id: string; code: string; customerId: string; customer: string; phone: string; booking: string | null; kind: string; plan: string; planAr: string
   soldBy: string; note: string | null; status: string; statusAr: string; deviceNo: string | null; sim: string | null
   subStart: string | null; subEnd: string | null; daysLeft: number | null; createdAt: string; files: DevFile[]
+  install: { installer: string; installerId: string; installedOn: string; cost: number; note: string | null } | null
 }
 // ١.٢–١.٣ المستمسكات و٢.٢ الفاتورة: ملفات خاصة — تنفتح لمسؤول الـGPS والمالك بس (وكل فتح ينسجل)
 type DevFile = { id: string; kind: string; kindAr: string; by: string; at: string }
@@ -285,6 +286,7 @@ function DevicesTab({ which }: { which: string }) {
   const d = useLoad(() => api<{ list: Device[] }>('/gps/devices?list=' + which + '&q=' + encodeURIComponent(q)), [which, q])
   const [act, setAct] = useState<Device | null>(null)
   const [doc, setDoc] = useState<Device | null>(null)
+  const [inst, setInst] = useState<Device | null>(null)
   const cancel = async (x: Device) => {
     const reason = await askInput('إلغاء ' + x.code, 'السبب')
     if (!reason) return
@@ -301,8 +303,10 @@ function DevicesTab({ which }: { which: string }) {
         <DeviceTable list={d.data.list} docs="open" actions={(x) => <div className="row">
           {which === 'open' && next[x.status] && <button className="btn sm primary" onClick={() => setAct(x)}>{next[x.status][1]}</button>}
           {x.status !== 'cancelled' && <button className="btn sm soft" onClick={() => setDoc(x)}>📎 ملف</button>}
+          {(x.status === 'activated' || x.status === 'delivered') && <button className="btn sm soft" title={x.install ? `${x.install.installer} · ${fmtDate(x.install.installedOn)}` : 'منو شدّه وشكد كلّف'} onClick={() => setInst(x)}>🔧 {x.install ? 'الشد: ' + money(x.install.cost) : 'سجّل الشد'}</button>}
           {which === 'open' && <RejectButton sm onClick={() => cancel(x)}>✕ إلغاء الطلب</RejectButton>}
         </div>} />}
+      {inst && <InstallForm d={inst} onClose={() => setInst(null)} onDone={d.reload} />}
       {act && <AdvanceForm d={act} to={next[act.status][0]} onClose={() => setAct(null)} onDone={d.reload} />}
       {doc && <UploadDoc d={doc} path={'/gps/devices/' + doc.id + '/files'} kinds={doc.status === 'new' ? ID_KINDS : [...ID_KINDS, ['invoice', 'صورة الفاتورة']]} onClose={() => setDoc(null)} onDone={d.reload} />}
     </>
@@ -540,5 +544,32 @@ export function GpsPrices() {
         </table></div>
       )}
     </>
+  )
+}
+
+// تكاليف الشد (نقل من القديم 12-10): منو شدّ الجهاز، بيا يوم، وشكد كلّف — يتصحح بالتدقيق
+function InstallForm({ d, onClose, onDone }: { d: Device; onClose: () => void; onDone: () => void }) {
+  const people = useLoad(() => api<{ list: { id: string; name: string }[] }>('/gps/installers'), [])
+  const [f, setF] = useState({ installerId: d.install?.installerId ?? '', installedOn: d.install?.installedOn.slice(0, 10) ?? today(), cost: d.install ? String(d.install.cost) : '', note: d.install?.note ?? '' })
+  const [err, setErr] = useState('')
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    try {
+      await post('/gps/devices/' + d.id + '/install', { ...f, cost: Number(f.cost) })
+      toast('انسجل الشد'); onDone(); onClose()
+    } catch (er) { setErr(errMsg(er)) }
+  }
+  return (
+    <Modal title={'🔧 الشد — ' + d.code + ' · ' + d.customer} onClose={onClose}>
+      <form className="stack" onSubmit={save}>
+        <Field label="منو شدّ الجهاز"><select className="input" value={f.installerId} onChange={(e) => setF({ ...f, installerId: e.target.value })} autoFocus>
+          <option value="">—</option>{people.data?.list.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+        <Field label="يوم الشد"><input className="input" type="date" max={today()} value={f.installedOn} onChange={(e) => setF({ ...f, installedOn: e.target.value })} /></Field>
+        <Field label="كلفة الشد (دينار)"><input className="input" type="number" min={0} value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} /></Field>
+        <Field label="ملاحظة (اختياري)"><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+        <ErrorBox error={err} />
+        <div className="actions"><SaveButton>{d.install ? 'صحّح' : 'سجّل'}</SaveButton><CancelButton onClick={onClose} /></div>
+      </form>
+    </Modal>
   )
 }

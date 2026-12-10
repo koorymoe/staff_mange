@@ -62,6 +62,7 @@ import MyProjects from './pages/MyProjects'
 import ProjectPayments from './admin/ProjectPayments'
 import ProjectStats from './admin/ProjectStats'
 import Backups from './admin/Backups'
+import GpsInstallCosts from './admin/GpsInstallCosts'
 import ProjectSettings from './admin/ProjectSettings'
 import WhatsApp from './admin/WhatsApp'
 import CostCalc from './admin/CostCalc'
@@ -179,6 +180,7 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/backups': Backups,
   '/admin/whatsapp': WhatsApp,
   '/admin/project-settings': ProjectSettings,
+  '/admin/gps-install-costs': GpsInstallCosts,
   '/admin/project-visits': ProjectVisits,
   '/admin/project-followup': ProjectFollowup,
   '/admin/finance-audit': FinanceAudit,

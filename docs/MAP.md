@@ -34,7 +34,7 @@
 | [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 12 |
 | [fleet](#fleet) | سيارات الشركة: السيارة وورقها، المشوار بالعداد، الوقود بوصل والزيت والصيانة، التقييم اليومي، والتنبيهات | `server/internal/apps/fleet/` | 12 | 4 | 3 |
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
-| [gps](#gps) | اشتراكات الـGPS: بيع الجهاز، الشرائح، التجديد بسعر بتاريخ، متابعة المنتهي، والصيانة | `server/internal/apps/gps/` | 7 | 4 | 4 |
+| [gps](#gps) | اشتراكات الـGPS: بيع الجهاز، الشرائح، التجديد بسعر بتاريخ، متابعة المنتهي، والصيانة | `server/internal/apps/gps/` | 8 | 5 | 5 |
 | [ideas](#ideas) | عندي فكرة: الموظف يقترح تحسين لشغله، ومسؤول وحدته يرد خلال 48 ساعة، واللي تنطبق شغل إضافي بتقييمه | `server/internal/apps/ideas/` | 1 | 2 | 2 |
 | [itassets](#itassets) | أجهزة تقنية المعلومات: الجرد ومنو ماسكه، وسجل العطل والتصليح، والموظف يبلّغ عن عطل بجهازه | `server/internal/apps/itassets/` | 2 | 2 | 2 |
 | [leaves](#leaves) | الإجازات: الأنواع وقواعدها، الرصيد، والطلبات بمسار موافقة | `server/internal/apps/leaves/` | 4 | 4 | 2 |
@@ -394,18 +394,20 @@
 
 ## gps
 - **المجلد:** `server/internal/apps/gps/` — القواعد بـ`README.md`
-- **الجداول:** `gps_prices` · `gps_sims` · `gps_devices` · `gps_renewals` · `gps_followups` · `gps_maintenance` · `gps_files`
+- **الجداول:** `gps_prices` · `gps_sims` · `gps_devices` · `gps_renewals` · `gps_followups` · `gps_maintenance` · `gps_files` · `gps_installs`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `gps.followup` | متابعة الاشتراكات المنتهية: قائمة المستحق والاتصال بالزبون وتسجيل النتيجة (الجودة) | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/followup`<br>`POST /api/v1/gps/followup/{id}` |
-| `gps.manage` | مسؤول الـGPS: يكمّل الأجهزة (فحص، تفعيل، تسليم)، يوافق التجديد، يدير الشرائح والصيانة | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/devices`<br>`GET /api/v1/gps/devices/{id}`<br>`GET /api/v1/gps/devices/{id}/files/{file}`<br>`GET /api/v1/gps/maintenance`<br>`GET /api/v1/gps/renewals`<br>`GET /api/v1/gps/sims`<br>`POST /api/v1/gps/devices/{id}/advance`<br>`POST /api/v1/gps/devices/{id}/cancel`<br>`POST /api/v1/gps/devices/{id}/files`<br>`POST /api/v1/gps/maintenance/{id}`<br>`POST /api/v1/gps/renewals/{id}/decide`<br>`POST /api/v1/gps/sims`<br>`POST /api/v1/gps/sims/{id}/burn`<br>`POST /api/v1/gps/sims/{id}/release` |
+| `gps.install_costs` | يشوف تقرير تكاليف شد أجهزة الـGPS: شهر × كادر (الحسابات) | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/install-costs` |
+| `gps.manage` | مسؤول الـGPS: يكمّل الأجهزة (فحص، تفعيل، تسليم)، يوافق التجديد، يدير الشرائح والصيانة | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/devices`<br>`GET /api/v1/gps/devices/{id}`<br>`GET /api/v1/gps/devices/{id}/files/{file}`<br>`GET /api/v1/gps/installers`<br>`GET /api/v1/gps/maintenance`<br>`GET /api/v1/gps/renewals`<br>`GET /api/v1/gps/sims`<br>`POST /api/v1/gps/devices/{id}/advance`<br>`POST /api/v1/gps/devices/{id}/cancel`<br>`POST /api/v1/gps/devices/{id}/files`<br>`POST /api/v1/gps/devices/{id}/install`<br>`POST /api/v1/gps/maintenance/{id}`<br>`POST /api/v1/gps/renewals/{id}/decide`<br>`POST /api/v1/gps/sims`<br>`POST /api/v1/gps/sims/{id}/burn`<br>`POST /api/v1/gps/sims/{id}/release` |
 | `gps.prices` | يحدد سعر كل نوع اشتراك بتاريخ سريان | منحة الشركة كلها | `GET /api/v1/gps/prices/all`<br>`POST /api/v1/gps/prices` |
 | `gps.request` | يسجّل بيع جهاز GPS أو تجديد أو صيانة باسمه ويتابع طلباته، ويشوف أسعار الاشتراك | بالصلاحية (بلا وحدة) | `GET /api/v1/gps/prices`<br>`GET /api/v1/gps/requests/lookup`<br>`GET /api/v1/gps/requests/mine`<br>`POST /api/v1/gps/requests/devices`<br>`POST /api/v1/gps/requests/devices/{id}/files`<br>`POST /api/v1/gps/requests/maintenance`<br>`POST /api/v1/gps/requests/renewals` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | طلبات الـGPS مالتي | `/me/gps` | `gps.request` | `web/src/admin/Gps.tsx` |
+| تكاليف الشد | `/admin/gps-install-costs` | `gps.install_costs` | `web/src/admin/GpsInstallCosts.tsx` |
 | الـGPS | `/admin/gps` | `gps.manage` | `web/src/admin/Gps.tsx` |
 | متابعة الـGPS المنتهي | `/admin/gps-followup` | `gps.followup` | `web/src/admin/Gps.tsx` |
 | أسعار اشتراك الـGPS | `/admin/gps-prices` | `gps.prices` | `web/src/admin/Gps.tsx` |

@@ -1166,3 +1166,7 @@ td.strike b { text-decoration: line-through; opacity: .6; }
 .ps-manual { color: #6d28d9; }
 .pjs-n { width: 90px; }
 .pjs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .8rem; }
+
+/* تكاليف الشد (12-10) */
+.gic-warn { background: #fffaeb; border: 1px solid #fedf89; color: #93370d; border-radius: 12px; padding: .7rem 1rem; }
+.gic-emp { display: flex; justify-content: space-between; align-items: center; padding: .6rem .8rem; border-radius: 10px; background: var(--surface-2, #f1f5f9); }
