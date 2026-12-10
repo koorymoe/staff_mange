@@ -39,9 +39,9 @@ const CUSTOM_BOARDS: Record<string, { cols: BoardCol[]; explain: [string, string
       { label: 'المهام الإضافية', icon: '📋', get: (e) => e.extraTasksDone ?? 0 },
     ],
     explain: [
-      ['🗂️ الحجوزات المرحّلة', 'الحجوزات الي سجّلتها ورحّلتها للشعبة الهندسية بالفترة (الملغاة ما تنحسب).'],
+      ['🗂️ الحجوزات المرحّلة', 'الحجوزات التي سجّلتها ورحّلتها إلى الشعبة الهندسية خلال الفترة (لا تُحتسب الملغاة).'],
       ['🕐 الالتزام بالدوام', 'من بصمات حضورك وانصرافك — أيام الحضور من أيام العمل.'],
-      ['📋 المهام الإضافية', 'المهام الي توجّهت إلك من مسؤولك وخلّصتها.'],
+      ['📋 المهام الإضافية', 'المهام التي وجّهها إليك مسؤولك وأنجزتها.'],
     ],
     sortNote: 'الترتيب على الحجوزات المرحّلة، وبعدها المهام، وعند التساوي الالتزام بالدوام.',
   },
@@ -53,9 +53,9 @@ const CUSTOM_BOARDS: Record<string, { cols: BoardCol[]; explain: [string, string
     ],
     explain: [
       ['🔎 التدقيقات', 'شغلك اليومي: تراجع محطات الحجوزات بصندوق المراقب (توجيه الكوادر، تقييم الإداري لليدرية، اتصال الجودة، اعتماد الفواتير، شغل التقني)، وتقييمات التدقيق والدوري، وتدقيق الشكاوى.'],
-      ['🧾 تدقيق الفواتير', 'إضافي — الفواتير الي دقّقتها بنفسك. ما ينقارن بالمحاسب، كل دور لحاله.'],
+      ['🧾 تدقيق الفواتير', 'إضافي — الفواتير التي دقّقتها بنفسك. لا يُقارن بالمحاسب، فلكل دور مقياسه.'],
       ['🕐 الالتزام بالدوام', 'من بصمات حضورك وانصرافك.'],
-      ['📋 المهام الإضافية', 'المهام الي توجّهت إلك وخلّصتها.'],
+      ['📋 المهام الإضافية', 'المهام التي وُجّهت إليك وأنجزتها.'],
     ],
     sortNote: 'الترتيب على التدقيقات، وبعدها تدقيق الفواتير والمهام، وعند التساوي الالتزام بالدوام.',
   },
@@ -66,12 +66,12 @@ type LoadState = 'loading' | 'ok' | 'error'
 /** تقييم ماتركس النهائي ويا «منين جا» — نفس FinalScore بالسيرفر (matrix_score_service.go). */
 function MatrixPct({ v, s, who, className, state = 'ok' }: { v: number | null | undefined; s?: StaffScoreDetail | null; who?: string; className?: string; state?: LoadState }) {
   const r = (n: number) => Math.round(n)
-  let formula: ReactNode = <>ماكو نقاط ماتركس ولا تقييم مسؤولين بالشهر، فماكو نسبة.</>
+  let formula: ReactNode = <>لا توجد نقاط ماتركس ولا تقييم من المسؤولين هذا الشهر، فلا توجد نسبة.</>
   // (ك) 11-26: إذا السيرفر رجّع بنود الحسبة (الفني والأدوار الجديدة) نشرح منها هي — مو من حسبة ٦٠/٤٠ القديمة
   if (v != null && s?.techParts?.length) {
     const extras: string[] = []
     if (s.extraBonus) extras.push(`+ ${r(s.extraBonus)} بونص شغل برّا دورك`)
-    if (s.discipline?.score != null) extras.push(`ويا الانضباط بالدوام ${r(s.discipline.score)}% (يدخل بـ١٥٪)`)
+    if (s.discipline?.score != null) extras.push(`مع الانضباط في الدوام ${r(s.discipline.score)}% (يدخل بنسبة ١٥٪)`)
     if (s.revenueAdj) extras.push(`وتغطية الراتب ${s.revenueAdj > 0 ? '+' : ''}${r(s.revenueAdj)}`)
     formula = <>{s.techParts.map((p, i) => <span key={p.key}>{i > 0 && ' + '}{p.label} {r(p.pct)}% × {r(p.weight)}%</span>)}
       {extras.length > 0 && <> {extras.join(' ')}</>} = {r(v)}%.</>
@@ -80,19 +80,19 @@ function MatrixPct({ v, s, who, className, state = 'ok' }: { v: number | null | 
     formula = m != null && h != null
       ? <>شغلك المسجّل {r(m)}% (جمعت {r(s.earned / 2)} من {r(s.max / 2)} نقطة) وهذا ياخذ ٦٠٪ من الرقم + تقييم مسؤولك {r(h)}% (معدله {s.humanAvg?.toFixed(1)} من ٥، على {s.humanCount} تقييم) وهذا ياخذ ٤٠٪ = {r(v)}%.</>
       : m != null
-        ? <>مسؤولك بعده ما قيّمك، فالرقم من شغلك المسجّل بس: {r(s.earned / 2)} من {r(s.max / 2)} نقطة = {r(v)}%.</>
+        ? <>لم يقيّمك مسؤولك بعد، فالرقم من عملك المسجّل فقط: {r(s.earned / 2)} من {r(s.max / 2)} نقطة = {r(v)}%.</>
         : h != null
-          ? <>بعدك ما جمعت نقاط شغل، فالرقم من تقييم مسؤولك بس: معدله {s.humanAvg?.toFixed(1)} من ٥ = {r(v)}%.</>
+          ? <>لم تجمع نقاط عمل بعد، فالرقم من تقييم مسؤولك فقط: معدله {s.humanAvg?.toFixed(1)} من ٥ = {r(v)}%.</>
           : <>التقييم = {r(v)}% — محسوب من شغلك بالشهر.</>
   } else if (v != null) {
     formula = <>{who ? `تقييم ${who}` : 'التقييم'} النهائي = {r(v)}%، محسوب حسب بنود دوره. التفاصيل تطلع لصاحب التقييم ولمن عنده صلاحية.</>
   }
   if (v == null) {
-    return <span className="text-sm font-bold">{state === 'loading' ? 'جاري التحميل…' : state === 'error' ? 'تعذّر التحميل' : s?.lowEvidence ? 'بعد ماكو بيانات كافية' : 'ماكو تقييم'}</span>
+    return <span className="text-sm font-bold">{state === 'loading' ? 'جاري التحميل…' : state === 'error' ? 'تعذّر التحميل' : s?.lowEvidence ? 'لا توجد بيانات كافية بعد' : 'لا يوجد تقييم'}</span>
   }
   return (
     <PctWhy title={who ? `تقييم ${who}` : 'تقييمك'} value={v == null ? null : r(v)} className={className} formula={formula}
-      meaning={<>رقمك من ١٠٠ <b>للشهر كله</b> (حتى لو مختار «أسبوعي»). يطلع من شغلك المسجّل بالنظام (الحضور، الجرد، الورق، المهام، الحجوزات) ومن تقييم مسؤولك. كل تقصير ينسجل ينزّله، وكل شغل زين يرفعه.</>}
+      meaning={<>رقمك من ١٠٠ <b>للشهر كله</b> (حتى لو اخترت «أسبوعي»). يُحتسب من عملك المسجّل في النظام (الحضور، الجرد، الأوراق، المهام، الحجوزات) ومن تقييم مسؤولك. كل تقصير يُسجَّل يخفضه، وكل عمل جيد يرفعه.</>}
       source={<>نقاط ماتركس المسجلة بالشهر (بلا الملغية) وتقييمات المسؤولين المسموحين لكل مجموعة.</>}>
       {s && s.topLosses.length > 0 && <ul className="space-y-1 text-xs">{s.topLosses.slice(0, 5).map((l) => <li key={l.rule}>• {l.title}: {l.count} مرة</li>)}</ul>}
     </PctWhy>
@@ -104,7 +104,7 @@ function HelpDot({ lines }: { lines: string[] }) {
   const [open, setOpen] = useState(false)
   return (
     <span className="relative inline-block">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-label="شلون ينحسب؟"
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-label="كيف يُحتسب؟"
         className="flex h-5 w-5 items-center justify-center rounded-full border border-slate-300 bg-white text-[11px] font-black text-slate-500 hover:bg-slate-50">؟</button>
       {open && (
         <span className="absolute right-0 top-7 z-20 block w-72 rounded-xl border border-slate-200 bg-white p-3 text-[11px] font-normal leading-relaxed text-slate-600 shadow-lg">
@@ -132,7 +132,7 @@ function MatrixMine({ score, state, month, onMonth, onRetry }: {
       <div className="mr-card p-5">
         {picker}
         {state === 'error' ? <ScoreLoadError onRetry={onRetry} />
-          : <p className="mr-sub text-sm">{state === 'loading' ? 'جاري تحميل تقييمك…' : 'ماكو تقييم بهذا الشهر'}</p>}
+          : <p className="mr-sub text-sm">{state === 'loading' ? 'جاري تحميل تقييمك…' : 'لا يوجد تقييم في هذا الشهر'}</p>}
       </div>
     )
   }
@@ -144,12 +144,12 @@ function MatrixMine({ score, state, month, onMonth, onRetry }: {
         <span className="mr-big mr-bigbox text-3xl font-black"><MatrixPct v={score.final} s={score} /></span>
       </div>
       <p className="mr-sub mt-1 text-[11px]">
-        {score.max > 0 ? `جمعت ${Math.round(score.earned / 2)} نقطة من أصل ${Math.round(score.max / 2)} بشغلك المسجّل` : 'ماكو نقاط شغل بهذا الشهر — تجيك من تقريرك اليومي وحجوزاتك ومهامك وتقييم مسؤولك'}
+        {score.max > 0 ? `جمعت ${Math.round(score.earned / 2)} نقطة من أصل ${Math.round(score.max / 2)} من عملك المسجّل` : 'لا توجد نقاط عمل في هذا الشهر — تأتي من تقريرك اليومي وحجوزاتك ومهامك وتقييم مسؤولك'}
         {score.humanCount > 0 && ` · مسؤولك قيّمك ${score.humanCount} مرة`}
       </p>
       {score.topLosses.length > 0 && (
         <div className="mt-3 space-y-2">
-          <p className="mr-h text-[11px] font-bold">أكثر الأشياء الي نزّلت رقمك:</p>
+          <p className="mr-h text-[11px] font-bold">أكثر الأمور التي خفضت رقمك:</p>
           {score.topLosses.slice(0, 3).map((l, i) => (
             <div key={l.rule} className={`mr-loss l${i} text-[11px]`}>
               <span className="mr-tile"><LineIcon n={['cal', 'gear', 'layers'][i]} className="h-4 w-4" /></span>
@@ -297,8 +297,8 @@ export default function MyRanking() {
       { label: 'المهام الإضافية', icon: '📋', get: (e: KpiLeaderboardEntry) => e.extraTasksDone ?? 0 },
     ],
     explain: [
-      ['🎯 تقييم ماتركس', 'محسوب على شغل دورك أنت — مو على الحجوزات: الدوام، تقرير الإنجاز اليومي، مهامك بمواعيدها، ومحطات شغلك (مثلاً المصمم: أقسام التصاميم سلّمها بموعدها، الحسابات: اعتماد الفواتير، الكوادر: توجيه الكوادر)، + تقييم مسؤوليك.'] as [string, string],
-      ['📋 المهام الإضافية', 'المهام الي توجّهت إلك وخلّصتها.'] as [string, string],
+      ['🎯 تقييم ماتركس', 'محسوب على عمل دورك أنت — لا على الحجوزات: الدوام، وتقرير الإنجاز اليومي، ومهامك في مواعيدها، ومحطات عملك (مثلاً المصمم: تسليم أقسام التصاميم في موعدها، والحسابات: اعتماد الفواتير، والكوادر: توجيه الكوادر)، إضافة إلى تقييم مسؤوليك.'] as [string, string],
+      ['📋 المهام الإضافية', 'المهام التي وُجّهت إليك وأنجزتها.'] as [string, string],
       ['🕐 الالتزام بالدوام', 'من بصمات حضورك وانصرافك.'] as [string, string],
     ],
     sortNote: 'الترتيب على تقييم ماتركس لشغل دورك، وبعدها المهام، وعند التساوي الالتزام بالدوام.',
@@ -323,7 +323,7 @@ export default function MyRanking() {
   const rankReady = !usesMatrix || (peersState === 'ok' && list.some((e) => peers.get(e.employeeId) != null))
   const rankable = (e: KpiLeaderboardEntry) => !usesMatrix || peers.get(e.employeeId) != null
   const colText = (c: BoardCol, e: KpiLeaderboardEntry) =>
-    custom === matrixBoard && c === matrixBoard.cols[0] && peers.get(e.employeeId) == null ? 'ماكو تقييم' : String(c.get(e))
+    custom === matrixBoard && c === matrixBoard.cols[0] && peers.get(e.employeeId) == null ? 'لا يوجد تقييم' : String(c.get(e))
   // رقم هالشهر: من «تقييمي» إذا المختار هالشهر، وإلا من لوحة الزملاء
   const current = myScore?.month === thisPeriod() ? myScore : null
   const currentFinal = current ? current.final : employee ? peers.get(employee.id) : null
@@ -339,9 +339,9 @@ export default function MyRanking() {
     ? Math.round((myEntry.completedBookings / myEntry.assignedBookings) * 100)
     : null
   const completionWhy = myEntry && completionRate !== null ? (
-    <PctWhy title="معدل الإنجاز" parts={{ numLabel: 'حجز خلّصته', num: myEntry.completedBookings, denLabel: 'حجز انكلّفت بيه', den: myEntry.assignedBookings }}
-      meaning={<>شكد من الحجوزات الي انكلّفت بيها بالفترة خلّصتها. ٨٠٪ وفوگ زين. الحجز الي بعده مفتوح ينزّلها، والملغي ما ينحسب.</>}
-      source={<>جدول الحجوزات: المكلّف = الحجوزات الي انت بكادرها (أو ليدرها) وانسجلت بالفترة بلا الملغية والمؤرشفة؛ المنجز = الي اكتملت بالفترة.</>} />
+    <PctWhy title="معدل الإنجاز" parts={{ numLabel: 'حجز أنجزته', num: myEntry.completedBookings, denLabel: 'حجز كُلّفت به', den: myEntry.assignedBookings }}
+      meaning={<>نسبة ما أنجزته من الحجوزات التي كُلّفت بها خلال الفترة. ٨٠٪ فأكثر جيد. الحجز الذي ما زال مفتوحاً يخفضها، والملغى لا يُحتسب.</>}
+      source={<>جدول الحجوزات: المكلَّف = الحجوزات التي أنت ضمن كادرها (أو قائد فريقها) وسُجّلت خلال الفترة باستثناء الملغاة والمؤرشفة؛ المنجز = ما اكتمل خلال الفترة.</>} />
   ) : '—'
   const periodDays = period === 'weekly' ? 7 : 30
   const periodLabel = period === 'weekly' ? 'الأسبوع الماضي' : 'الشهر الماضي'
@@ -358,7 +358,7 @@ export default function MyRanking() {
           <div>
             <h2 className="mr-title text-2xl font-black">التقييم</h2>
             <p className="mr-sub text-xs">
-              {effectiveView === 'mine' ? `تقييمي وتصنيفي — مقارنة بين الي يشتغلون ${roleLabel}`
+              {effectiveView === 'mine' ? `تقييمي وتصنيفي — مقارنة بين من يعملون ${roleLabel}`
                 : effectiveView === 'team' ? 'قيّم فريقك عن كل حجز'
                 : effectiveView === 'kpi' ? 'خصم وإضافة نقاط الكي بي اي على بنودها الثمانية'
                 : 'مقارنة نشاط المراجعة بين الإداريين'}
@@ -463,7 +463,7 @@ export default function MyRanking() {
                           <th className="px-4 py-2.5 font-bold">#</th>
                           <th className="px-4 py-2.5 font-bold">الإداري</th>
                           <th className="px-4 py-2.5 font-bold">كم حجز راجع</th>
-                          <th className="px-4 py-2.5 font-bold">مقارنة بالفترة الي فاتت</th>
+                          <th className="px-4 py-2.5 font-bold">مقارنة بالفترة السابقة</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -485,7 +485,7 @@ export default function MyRanking() {
                               <td className="px-4 py-3 font-black text-slate-800">{e.points}</td>
                               <td className="px-4 py-3">
                                 {e.pointsDelta === 0 ? (
-                                  <span className="text-slate-400">نفس الفترة الي فاتت</span>
+                                  <span className="text-slate-400">مثل الفترة السابقة</span>
                                 ) : (
                                   <span className={`font-bold ${e.pointsDelta > 0 ? 'text-emerald-600' : 'text-red-500'}`}>
                                     {e.pointsDelta > 0 ? '▲ أكثر' : '▼ أقل'} بـ{Math.abs(e.pointsDelta)}
@@ -496,7 +496,7 @@ export default function MyRanking() {
                           )
                         })}
                         {evalList.length === 0 && (
-                          <tr><td colSpan={4} className="p-6 text-center text-slate-400">ماكو مراجعات مسجّلة بهذي الفترة</td></tr>
+                          <tr><td colSpan={4} className="p-6 text-center text-slate-400">لا توجد مراجعات مسجّلة في هذه الفترة</td></tr>
                         )}
                       </tbody>
                     </table>
@@ -533,7 +533,7 @@ export default function MyRanking() {
       <p className="mr-note"><LineIcon n="info" className="h-4 w-4 shrink-0" /><span>
         {activeTrack?.strictRoles?.length
           ? <>ⓘ الترتيب بين <b>{activeTrack.label}</b> فقط (عائلة أدوار محدَّدة) — بلا خلط مع أدوار ثانية عندها نفس الصلاحية.</>
-          : <>ⓘ الترتيب بين الي يشتغلون <b>نفس الشغل</b> ({roleLabel}) — مو حسب مسمّى الدور.</>}
+          : <>ⓘ الترتيب بين من يعملون <b>نفس الشغل</b> ({roleLabel}) — لا بحسب مسمّى الدور.</>}
         {' '}{usesMatrix
           ? <><span>التقييم والترتيب لشهر</span> {thisPeriod()}، <span>والحجوزات والحضور لآخر</span> {periodDays} <span>يوم.</span></>
           : <>آخر {periodDays} يوم، والمقارنة مع {periodLabel}.</>}
@@ -567,13 +567,13 @@ export default function MyRanking() {
           icon="cal" label="حجوزات منجزة"
           value={myEntry ? String(myEntry.completedBookings) : '—'}
           tone="sky"
-          note={myEntry && myEntry.assignedBookings > 0 ? `من ${myEntry.assignedBookings} مكلّف بيها` : undefined}
+          note={myEntry && myEntry.assignedBookings > 0 ? `من ${myEntry.assignedBookings} مكلَّف بها` : undefined}
         />
         <RankCard
           icon="trendUp" label="معدل الإنجاز"
           value={completionWhy}
           tone="violet"
-          note={completionRate === null ? 'ماكو حجوزات بالفترة' : undefined}
+          note={completionRate === null ? 'لا توجد حجوزات في الفترة' : undefined}
           bar={completionRate ?? undefined}
         />
         </>)}
@@ -588,7 +588,7 @@ export default function MyRanking() {
       )}
       {rankReady && top3.length === 0 && (
         <p className="mr-card mr-sub px-4 py-6 text-center text-xs">
-          ماكو تصنيف بهذي الفترة بعد — التصنيف يبني نفسه من الحجوزات المنجزة والتقييمات.
+          لا يوجد تصنيف في هذه الفترة بعد — يُبنى التصنيف من الحجوزات المنجزة والتقييمات.
         </p>
       )}
       {top3.length > 0 && (
@@ -644,8 +644,8 @@ export default function MyRanking() {
           <div className="px-5 py-4">
             <h3 className="mr-h flex items-center gap-2 text-sm font-extrabold"><LineIcon n="users" className="h-5 w-5" /> ترتيب {roleLabel}
               <HelpDot lines={custom ? custom.explain.map(([t, d]) => `${t}: ${d.split(' — ')[0]}`) : [
-                '🤖 تقييم ماتركس: يقيّم شغلك تلقائياً — شنو سوّيت بوقته، وشنو تركت، والأخطاء.',
-                '🗂️ الحجوزات المنجزة: الي انكلّفت بيها وخلصت.',
+                '🤖 تقييم ماتركس: يقيّم عملك تلقائياً — ما أنجزته في وقته، وما تركته، والأخطاء.',
+                '🗂️ الحجوزات المنجزة: التي كُلّفت بها وأُنجزت.',
                 '🕐 الالتزام: أيام حضورك من أيام الفترة.',
                 'الترتيب على تقييم ماتركس.',
               ]} />
@@ -705,7 +705,7 @@ export default function MyRanking() {
                   )
                 })}
                 {(!rankReady || list.length === 0) && (
-                  <tr><td colSpan={6} className="p-6 text-center text-slate-400">{peersState === 'loading' && !rankReady ? 'جاري التحميل…' : peersState === 'error' && !rankReady ? 'تعذّر تحميل الترتيب' : 'ماكو بيانات تقييم بعد'}</td></tr>
+                  <tr><td colSpan={6} className="p-6 text-center text-slate-400">{peersState === 'loading' && !rankReady ? 'جاري التحميل…' : peersState === 'error' && !rankReady ? 'تعذّر تحميل الترتيب' : 'لا توجد بيانات تقييم بعد'}</td></tr>
                 )}
               </tbody>
             </table>
@@ -814,8 +814,8 @@ function RankCard({ icon, label, value, tone, delta, deltaSuffix, note, bar }: {
             <p className={`text-[11px] font-bold ${delta > 0 ? 'text-emerald-600' : 'text-red-500'}`}>
               {/* (دازاي 11-27) «-103 مراجعة» ما يفهمها الموظف — جملة واضحة بدلها */}
               {deltaSuffix === 'مركز'
-                ? `${delta > 0 ? '▲ صعدت' : '▼ نزلت'} ${Math.abs(delta)} ${Math.abs(delta) === 1 ? 'مركز' : 'مراكز'} عن الفترة الي فاتت`
-                : `${delta > 0 ? '▲ أكثر' : '▼ أقل'} بـ${Math.abs(delta)} ${deltaSuffix ?? ''} عن الفترة الي فاتت`}
+                ? `${delta > 0 ? '▲ صعدت' : '▼ تراجعت'} ${Math.abs(delta)} ${Math.abs(delta) === 1 ? 'مركز' : 'مراكز'} عن الفترة السابقة`
+                : `${delta > 0 ? '▲ أكثر' : '▼ أقل'} بـ${Math.abs(delta)} ${deltaSuffix ?? ''} عن الفترة السابقة`}
             </p>
           )}
           {note && <p className="mr-h mt-0.5 text-xs">{note}</p>}

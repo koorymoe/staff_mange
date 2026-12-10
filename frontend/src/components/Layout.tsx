@@ -916,7 +916,7 @@ export default function Layout() {
                       <PushToggle />
                       <div className="max-h-96 overflow-y-auto">
                         {notifications.length === 0 && (
-                          <p className="px-4 py-6 text-center text-sm text-slate-400">ماكو إشعارات</p>
+                          <p className="px-4 py-6 text-center text-sm text-slate-400">لا توجد إشعارات</p>
                         )}
                         {notifications.map((n) => (
                           <button
@@ -1275,8 +1275,8 @@ function NoAccess() {
   return (
     <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
       <span className="text-4xl">🚫</span>
-      <p className="text-lg font-bold text-red-700">ما عندك صلاحية لهاي الشاشة</p>
-      <p className="text-sm text-red-500">إذا تحتاجها بشغلك، اطلب الصلاحية من إدارة النظام.</p>
+      <p className="text-lg font-bold text-red-700">لا تملك صلاحية الوصول إلى هذه الشاشة</p>
+      <p className="text-sm text-red-500">إذا كنت تحتاجها في عملك، فاطلب الصلاحية من إدارة النظام.</p>
     </div>
   )
 }

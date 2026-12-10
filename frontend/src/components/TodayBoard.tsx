@@ -14,7 +14,7 @@ import { swallow } from '../utils/swallow'
 // «خل نضيف ملاعيب وترتيبات وزينة للنظام».
 //
 // الإداري يفتح النظام الصبح ويسأل نفس الأسئلة كل يوم: شكد حجز اليوم؟
-// منو بالميدان هسه؟ شكد خلّصوا؟ وشنو ينتظرني أني؟ وچان لازم يفتح
+// منو في الميدان الآن؟ شكد خلّصوا؟ وشنو ينتظرني أني؟ وچان لازم يفتح
 // أربع شاشات حتى يجاوبهن.
 //
 // ⚠️ اللوحة مقسومة قسمين مقصودين:
@@ -98,8 +98,8 @@ function MiniChart({ points }: { points: { day: string; count: number }[] }) {
           <span>{trendPct >= 0 ? '↗' : '↘'}</span>
           <span>{trendPct >= 0 ? '+' : ''}<PctWhy suffix="٪" title="تغيّر الحجوزات الجديدة" value={trendPct}
             formula={<>({secondHalf} حجز بآخر {n - half} يوم − {firstHalf} حجز بأول {half} يوم) ÷ {firstHalf} × ١٠٠ = {trendPct >= 0 ? '+' : ''}{trendPct}٪</>}
-            meaning={<>هل الحجوزات الجديدة دا تزيد لو تنقص: موجب يعني النص الثاني من الـ{n} يوم انسجل بيه حجوزات أكثر من النص الأول.</>}
-            source={<>الحجوزات الي انسجلت (تاريخ الإنشاء بتوقيت بغداد) بآخر {n} يوم، بلا المؤرشفة والي تنتظر حذف.</>}>
+            meaning={<>هل الحجوزات الجديدة في زيادة أم نقصان: الموجب يعني أن النصف الثاني من الـ{n} يوم سُجّلت فيه حجوزات أكثر من النصف الأول.</>}
+            source={<>الحجوزات التي سُجّلت (تاريخ الإنشاء بتوقيت بغداد) في آخر {n} يوم، باستثناء المؤرشفة والتي تنتظر الحذف.</>}>
             <ul className="text-xs">{points.map((p) => <li key={p.day}>{p.day}: {p.count}</li>)}</ul>
           </PctWhy></span>
           <span className="font-normal text-slate-400">مقارنة بالفترة السابقة</span>
@@ -167,13 +167,13 @@ export default function TodayBoard({ finance }: { finance?: FinanceSummary | nul
     <div className="space-y-4">
       {/* ═══ شنو صاير اليوم ═══ */}
       <div>
-        <h3 className="mb-2 text-sm font-extrabold text-[#0f2040]">📅 شنو صاير اليوم</h3>
+        <h3 className="mb-2 text-sm font-extrabold text-[#0f2040]">📅 ما يجري اليوم</h3>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard icon="✨" label="حجوزات وصلت اليوم" value={d.newToday} tone="amber" hint="حجز جديد انسجّل اليوم — اضغط تشوفهن" to={dl('new_today')} />
-          <StatCard icon="🏁" label="خلّصوا اليوم" value={d.completedToday} tone="emerald" hint="تأشّرت «منجز» اليوم — اضغط تشوفهن" to={dl('completed_today')} />
+          <StatCard icon="✨" label="حجوزات وصلت اليوم" value={d.newToday} tone="amber" hint="حجز جديد سُجّل اليوم — اضغط لعرضها" to={dl('new_today')} />
+          <StatCard icon="🏁" label="أُنجزت اليوم" value={d.completedToday} tone="emerald" hint="أُشّرت «منجز» اليوم — اضغط لعرضها" to={dl('completed_today')} />
           {/* ⚠️ نفس `d.inField` (حجوزات IN_PROGRESS) — تسمية بس، البيانات ما تغيّرت */}
-          <StatCard icon="🚚" label="بالميدان هسه" value={d.inField} tone="violet" hint="الكادر انطلق أو وصل اليوم وبعده ما خلص" to={dl('in_field')} />
-          <StatCard icon="🗓️" label="حجوزات اليوم" value={d.bookingsToday} tone="blue" hint="موعدها اليوم — اضغط تشوفهن" to={dl('today_scheduled')} />
+          <StatCard icon="🚚" label="في الميدان الآن" value={d.inField} tone="violet" hint="انطلق الكادر أو وصل اليوم ولم ينتهِ بعد" to={dl('in_field')} />
+          <StatCard icon="🗓️" label="حجوزات اليوم" value={d.bookingsToday} tone="blue" hint="موعدها اليوم — اضغط لعرضها" to={dl('today_scheduled')} />
         </div>
       </div>
 
@@ -181,7 +181,7 @@ export default function TodayBoard({ finance }: { finance?: FinanceSummary | nul
       <div>
         <h3 className="mb-2 text-sm font-extrabold text-[#0f2040]">
           🎯 شغلي اليوم
-          {totalWaiting === 0 && <span className="mr-2 text-xs font-normal text-emerald-600">— ماكو شي ينتظرك ✓</span>}
+          {totalWaiting === 0 && <span className="mr-2 text-xs font-normal text-emerald-600">— لا شيء بانتظارك ✓</span>}
         </h3>
 
         {/* ⚠️ «نجاح الأسبوع»/«تدقيق الاستلام»/«مهام لسه» — أرقام تخبّر
@@ -191,27 +191,27 @@ export default function TodayBoard({ finance }: { finance?: FinanceSummary | nul
         <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           <StatCard icon="📈" label="نجاح الأسبوع"
             value={d.weekTotal > 0 ? <PctWhy suffix="٪" title="نجاح الأسبوع"
-              parts={{ numLabel: 'حجز خلص', num: d.weekCompleted, denLabel: 'حجز انسجّل آخر ٧ أيام', den: d.weekTotal }}
-              meaning={<>من الحجوزات الي انسجلت آخر ٧ أيام، شكد منها صارت «مكتملة». كل ما تعلى أحسن — الحجوزات الي بعدها مفتوحة أو تأجلت أو انلغت تنزّلها.</>}
-              source={<>جدول الحجوزات: الحجوزات الي انسجلت آخر ٧ أيام (نفس قائمة «اضغط تشوف التفاصيل»)، والي حالتها «مكتمل» منها.</>} /> : '—'}
+              parts={{ numLabel: 'حجز أُنجز', num: d.weekCompleted, denLabel: 'حجز سُجّل في آخر ٧ أيام', den: d.weekTotal }}
+              meaning={<>نسبة ما صار «مكتملاً» من الحجوزات التي سُجّلت في آخر ٧ أيام. كلما ارتفعت كان أفضل، والحجوزات التي ما زالت مفتوحة أو تأجّلت أو أُلغيت تخفضها.</>}
+              source={<>جدول الحجوزات: الحجوزات التي سُجّلت في آخر ٧ أيام (القائمة نفسها في «اضغط لعرض التفاصيل»)، وما حالته «مكتمل» منها.</>} /> : '—'}
             tone="emerald" to={dl('week')}
-            hint={d.weekTotal > 0 ? `خلص ${d.weekCompleted} من ${d.weekTotal} حجز انسجّل آخر ٧ أيام — اضغط تشوف التفاصيل` : 'ماكو حجوزات آخر ٧ أيام'} />
+            hint={d.weekTotal > 0 ? `أُنجز ${d.weekCompleted} من ${d.weekTotal} حجز سُجّل في آخر ٧ أيام — اضغط لعرض التفاصيل` : 'لا توجد حجوزات في آخر ٧ أيام'} />
           {finance != null && (
             <StatCard icon="💵" label="تدقيق استلام المبالغ"
-              value={finance.unverifiedCount} tone="amber" hint="حجوزات منجزة المحاسب بعده ما دقّق مبلغها — من كل الأيام" to={dl('unverified')} />
+              value={finance.unverifiedCount} tone="amber" hint="حجوزات منجزة لم يدقّق المحاسب مبلغها بعد — من كل الأيام" to={dl('unverified')} />
           )}
         </div>
 
         {totalWaiting > 0 && (
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <TaskCard icon="📞" label="ينتظرون تواصل وتثبيت" value={d.needsContact}
-              to={dl('needs_contact')} hint="انسجّلت وما أحد ثبّتها ويا الزبون بعد" />
+              to={dl('needs_contact')} hint="سُجّلت ولم يثبّتها أحد مع الزبون بعد" />
             <TaskCard icon="👥" label="ينتظرون كادراً وموعداً" value={d.needsCrew}
-              to={dl('needs_crew')} hint="انثبّتت ويا الزبون وما انحطلها كادر" />
+              to={dl('needs_crew')} hint="ثُبّتت مع الزبون ولم يُعيَّن لها كادر" />
             <TaskCard icon="🧾" label="منجزة وناقصها ورق" value={d.needsPaper}
-              to={dl('needs_paper')} hint="الشغل خلص وناقص فاتورة أو تقرير — هاي الي تجيب الغرامات" />
+              to={dl('needs_paper')} hint="انتهى العمل وتنقصه فاتورة أو تقرير — وهذه تُحتسب عليها المخالفات" />
             <TaskCard icon="🔄" label="تحتاج موعد إكمال" value={d.needsFinish}
-              to={dl('needs_finish')} hint="طلع الكادر وأنجز جزء — يحتاج موعد ثاني" />
+              to={dl('needs_finish')} hint="خرج الكادر وأنجز جزءاً — تحتاج موعداً آخر" />
           </div>
         )}
       </div>
@@ -231,7 +231,7 @@ export default function TodayBoard({ finance }: { finance?: FinanceSummary | nul
                   <EmployeeAvatar name={c.name} photoUrl={c.photoUrl} size="sm" />
                   <span className="flex-1 truncate text-[13px] font-bold text-[#0f2040]">{c.name}</span>
                   <span className={`text-xs font-black text-amber-700 ${NUMBERS}`}>{c.visits} طلعة</span>
-                  {c.done > 0 && <span className="text-[10px] text-emerald-600">{c.done} خلّصها</span>}
+                  {c.done > 0 && <span className="text-[10px] text-emerald-600">{c.done} أنجزها</span>}
                 </div>
               ))}
             </div>

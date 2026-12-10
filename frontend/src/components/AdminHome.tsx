@@ -83,7 +83,7 @@ function Section({ title, to, linkLabel = 'التفاصيل ←', children }: { 
 const Stat = StatCard
 
 function Missing() {
-  return <p className="text-xs text-slate-400">ما وصلت البيانات — افتح التفاصيل.</p>
+  return <p className="text-xs text-slate-400">لم تصل البيانات — افتح التفاصيل.</p>
 }
 
 function Loading() {
@@ -112,9 +112,9 @@ const CURVE_TONE: Record<NewEmployeeCurve['status'], string> = {
   INSUFFICIENT: 'bg-slate-100 text-slate-500',
 }
 const CURVE_LABEL: Record<NewEmployeeCurve['status'], string> = {
-  OK: 'ماشي طبيعي',
+  OK: 'يسير طبيعياً',
   NEEDS_FOLLOWUP: 'يحتاج متابعة',
-  INSUFFICIENT: 'ماكو بيانات كافية بعد',
+  INSUFFICIENT: 'لا توجد بيانات كافية بعد',
 }
 
 function NewEmployeeCurves() {
@@ -122,7 +122,7 @@ function NewEmployeeCurves() {
   return (
     <Section title="🌱 ماتركس — منحنى الموظفين الجدد (أول ٩٠ يوم)">
       {curves === undefined ? <Loading /> : curves === null ? <Missing /> : curves.length === 0 ? (
-        <p className="text-sm text-slate-500">ماكو فنيين أو ليدرية جدد بآخر ٩٠ يوم.</p>
+        <p className="text-sm text-slate-500">لا يوجد فنيون أو قادة فرق جدد في آخر ٩٠ يوماً.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-sm">
@@ -135,7 +135,7 @@ function NewEmployeeCurves() {
                 <th className="py-2 text-center font-bold">مؤشر الأداء (كل أسبوع)</th>
                 <th className="py-2 text-center font-bold"><i className="me-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />منجز</th>
                 <th className="py-2 text-center font-bold"><i className="me-1 inline-block h-2 w-2 rounded-full bg-amber-500" />توقف</th>
-                <th className="py-2 text-center font-bold"><i className="me-1 inline-block h-2 w-2 rounded-full bg-red-500" />شكاوي</th>
+                <th className="py-2 text-center font-bold"><i className="me-1 inline-block h-2 w-2 rounded-full bg-red-500" />شكاوى</th>
               </tr>
             </thead>
             <tbody>
@@ -147,7 +147,7 @@ function NewEmployeeCurves() {
                     <td className="py-2.5">
                       <Link to={`/matrix/employee/${c.employeeId}`} className="flex items-center gap-2 font-extrabold text-[#0f2040] hover:underline">
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sky-50 text-xs">👤</span>
-                        {c.name}{c.isLeader ? ' — ليدر' : ''}
+                        {c.name}{c.isLeader ? ' — قائد فريق' : ''}
                       </Link>
                     </td>
                     <td className="py-2.5 text-xs">
@@ -170,7 +170,7 @@ function NewEmployeeCurves() {
           </table>
         </div>
       )}
-      <p className="mt-2 text-[11px] text-slate-400">نقاط الأسبوع = منجز − ٢×توقف − ٣×شكوى. «يحتاج متابعة» = ٣ أسابيع مكتملة بلا تحسّن — للمتابعة والتدريب، مو عقوبة.</p>
+      <p className="mt-2 text-[11px] text-slate-400">نقاط الأسبوع = منجز − ٢×توقف − ٣×شكوى. «يحتاج متابعة» = ٣ أسابيع مكتملة بلا تحسّن — للمتابعة والتدريب، لا للعقوبة.</p>
     </Section>
   )
 }
@@ -191,9 +191,9 @@ function OnlineNow() {
   const live = (rows ?? []).filter((r) => mins(r.lastSeenAt) <= 5)
   const recent = (rows ?? []).filter((r) => mins(r.lastSeenAt) > 5)
   return (
-    <Section title={`🟢 المتصلين هسه (${live.length})`}>
+    <Section title={`🟢 المتصلون الآن (${live.length})`}>
       {rows === undefined ? <Loading /> : rows === null ? <Missing /> : rows.length === 0 ? (
-        <p className="text-sm text-slate-500">محد فاتح النظام هسه.</p>
+        <p className="text-sm text-slate-500">لا أحد يستخدم النظام الآن.</p>
       ) : (
         <div className="space-y-2">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
@@ -202,7 +202,7 @@ function OnlineNow() {
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-50 text-sm">👤</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-extrabold text-[#0f2040]">{r.name}</p>
-                  <p className="truncate text-[11px] text-slate-500">{roleLabel(r.role)} · {mins(r.lastSeenAt) <= 1 ? 'هسه' : `قبل ${mins(r.lastSeenAt)} د`}</p>
+                  <p className="truncate text-[11px] text-slate-500">{roleLabel(r.role)} · {mins(r.lastSeenAt) <= 1 ? 'الآن' : `قبل ${mins(r.lastSeenAt)} د`}</p>
                 </div>
                 <i className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-500" />
               </div>
@@ -210,7 +210,7 @@ function OnlineNow() {
           </div>
           {recent.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] text-slate-400">ظهروا بآخر ساعة:</span>
+              <span className="text-[11px] text-slate-400">ظهروا في آخر ساعة:</span>
               {recent.map((r) => (
                 <span key={r.id} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] text-slate-600">
                   <i className="h-1.5 w-1.5 rounded-full bg-slate-400" />{r.name} · قبل {mins(r.lastSeenAt)} د
@@ -220,7 +220,7 @@ function OnlineNow() {
           )}
         </div>
       )}
-      <p className="mt-2 text-[11px] text-slate-400">«متصل» = استخدم النظام بآخر ٥ دقايق (أي ضغطة أو فتح شاشة).</p>
+      <p className="mt-2 text-[11px] text-slate-400">«متصل» = استخدم النظام في آخر ٥ دقائق (أي ضغطة أو فتح شاشة).</p>
     </Section>
   )
 }
@@ -236,12 +236,12 @@ function StockForecastSection() {
   }, [reload])
   // جرد: الرصيد الموجود هسه — ماتركس يطرح المصروف بعده لحاله.
   const count = async (id: string, name: string, current?: number) => {
-    const v = (await askInput(`جرد «${name}»: شگد موجود هسه بالمخزن؟`, current != null ? String(Math.max(0, Math.round(current))) : ''))
+    const v = (await askInput(`جرد «${name}»: كم الموجود الآن في المخزن؟`, current != null ? String(Math.max(0, Math.round(current))) : ''))
     if (v === null || v.trim() === '' || Number.isNaN(Number(v))) return
     try { await api.setMaterialStock(id, Number(v)); setReload((x) => x + 1) } catch (e) { notify(e instanceof Error ? e.message : 'تعذّر الحفظ') }
   }
   return (
-    <Section title="📦 ماتركس — المواد قبل ما تخلص" to="/procurement" linkLabel="طلبات المواد ←">
+    <Section title="📦 ماتركس — المواد قبل نفادها" to="/procurement" linkLabel="طلبات المواد ←">
       {f === undefined ? <Loading /> : f === null ? <Missing /> : (
         <>
           <p className={`mb-2 rounded-xl px-3 py-2 text-xs ${f.stockTracked ? 'bg-slate-50 text-slate-600' : 'bg-amber-50 text-amber-800'}`}>{f.note}</p>
@@ -257,14 +257,14 @@ function StockForecastSection() {
                       </b>
                     ) : <>{m.avgDaily.toLocaleString('en-US')}/يوم · يحتاج ~{fmt(m.need14Days)} لـ{f.horizonDays} يوم</>}
                     {!m.key.startsWith('name:') && (
-                      <button onClick={() => count(m.key, m.name, m.remaining)} className="rounded border border-slate-200 px-1.5 text-[10px] text-slate-500 hover:bg-slate-50" title="سجّل الرصيد الموجود هسه">جرد</button>
+                      <button onClick={() => count(m.key, m.name, m.remaining)} className="rounded border border-slate-200 px-1.5 text-[10px] text-slate-500 hover:bg-slate-50" title="سجّل الرصيد الموجود الآن">جرد</button>
                     )}
                   </span>
                 </li>
               ))}
             </ul>
           )}
-          <p className="mt-2 text-[11px] text-slate-400">من فواتير الليدرية آخر {f.windowDays} يوم، المواد الي انصرفت {f.minUsages} مرات فأكثر.</p>
+          <p className="mt-2 text-[11px] text-slate-400">من فواتير قادة الفرق في آخر {f.windowDays} يوماً، المواد التي صُرفت {f.minUsages} مرات فأكثر.</p>
         </>
       )}
     </Section>
@@ -322,16 +322,16 @@ export function FollowBoard({ monitor = false }: { monitor?: boolean } = {}) {
   return (
     <div className="space-y-4">
       {/* تصميم (ع) 10-13: المؤشرات الرئيسية أول شي */}
-      <Section title="📊 المؤشرات الرئيسية اليوم" to="/missions" linkLabel="تتبع المهام كامل ←">
+      <Section title="📊 المؤشرات الرئيسية اليوم" to="/missions" linkLabel="تتبع المهام كاملاً ←">
         {pulse === undefined ? <Loading /> : pulse === null ? <Missing /> : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {/* 🔴 (ع) 10-16 «الرقم = القائمة»: كل بطاقة تفتح نفس الي عدّته بالضبط */}
-            <Stat big icon="📅" tone="blue" label="حجوزات اليوم" to={drillTo('today_scheduled')} value={fmt(pulse.todayBookings)} hint={`موعدها اليوم · أمس جانت ${fmt(pulse.yesterdayBookings)}`} />
-            <Stat big icon="📄" tone="blue" label="المهام المفتوحة" to={drillTo('open_missions')} value={fmt(pulse.openMissions)} hint="حجوزات عليها مهمة بعدها ما خلصت — كل الفترات" />
-            <Stat big icon="⚠️" tone={pulse.newComplaints ? 'red' : 'slate'} label="الشكاوى الجديدة" to="/complaints?status=NEW" value={fmt(pulse.newComplaints)} hint="شكاوى بعد ما أحد اشتغل عليها" />
-            <Stat big icon="⏳" tone={pulse.overdueMissions ? 'amber' : 'slate'} label="المتأخرات" to={drillTo('overdue')} value={fmt(pulse.overdueMissions)} hint="يوم الموعد خلص والكادر ما طلع · حجز جديد صارله يومين بلا تثبيت" />
-            <Stat icon="🧾" tone={pulse.paperMissing ? 'amber' : 'slate'} label="ورق ناقص" to={drillTo('paper_missing')} value={fmt(pulse.paperMissing ?? 0)} hint="خلص وناقصه فاتورة أو تقرير +٢٤ ساعة · تنفيذ طوّل" />
-            <Stat big icon="👷" tone="green" label="الكوادر بالميدان" to={monitor ? drillTo('in_field') : '/missions?tab=field'} value={fmt(pulse.crewInField)} hint="عدد الموظفين الطالعين هسه — القائمة بالحجوزات الي طالعين عليها" />
+            <Stat big icon="📅" tone="blue" label="حجوزات اليوم" to={drillTo('today_scheduled')} value={fmt(pulse.todayBookings)} hint={`موعدها اليوم · أمس كانت ${fmt(pulse.yesterdayBookings)}`} />
+            <Stat big icon="📄" tone="blue" label="المهام المفتوحة" to={drillTo('open_missions')} value={fmt(pulse.openMissions)} hint="حجوزات عليها مهمة لم تنتهِ بعد — كل الفترات" />
+            <Stat big icon="⚠️" tone={pulse.newComplaints ? 'red' : 'slate'} label="الشكاوى الجديدة" to="/complaints?status=NEW" value={fmt(pulse.newComplaints)} hint="شكاوى لم يعمل عليها أحد بعد" />
+            <Stat big icon="⏳" tone={pulse.overdueMissions ? 'amber' : 'slate'} label="المتأخرات" to={drillTo('overdue')} value={fmt(pulse.overdueMissions)} hint="انقضى يوم الموعد ولم يخرج الكادر · حجز جديد مضى عليه يومان بلا تثبيت" />
+            <Stat icon="🧾" tone={pulse.paperMissing ? 'amber' : 'slate'} label="ورق ناقص" to={drillTo('paper_missing')} value={fmt(pulse.paperMissing ?? 0)} hint="انتهى وتنقصه فاتورة أو تقرير منذ أكثر من ٢٤ ساعة · تنفيذ طال" />
+            <Stat big icon="👷" tone="green" label="الكوادر بالميدان" to={monitor ? drillTo('in_field') : '/missions?tab=field'} value={fmt(pulse.crewInField)} hint="عدد الموظفين في الميدان الآن — والقائمة بالحجوزات التي خرجوا إليها" />
           </div>
         )}
       </Section>
@@ -350,24 +350,24 @@ export function FollowBoard({ monitor = false }: { monitor?: boolean } = {}) {
                   {!monitor && <>
                   <Stat icon="💳" label="المقبوض من الحجوزات" to="/finance" value={money(booked)} hint={`نصيبها من كل المقبوض ${money(finance.totalCollected)}`} tone="green" pct={finance.totalCollected ? (booked / finance.totalCollected) * 100 : null}
                     why={{ title: 'نصيب الحجوزات من المقبوض', parts: { numLabel: 'دينار مقبوض من الحجوزات', num: Math.round(booked), denLabel: 'دينار كل المقبوض (حجوزات + مشاريع)', den: Math.round(finance.totalCollected) },
-                      meaning: <>شكد من الفلوس الي دخلت جاية من الحجوزات. الباقي جاي من دفعات المشاريع. تزيد كل ما ينقبض مبلغ حجز أكثر.</>,
+                      meaning: <>نسبة ما دخل من الأموال عن طريق الحجوزات، والباقي من دفعات المشاريع. تزيد كلما قُبض مبلغ حجز أكثر.</>,
                       source: <>مبالغ الحجوزات المقبوضة من جدول الحجوزات، ودفعات المشاريع غير الملغية من جدول دفعات المشاريع — كل الأيام.</> }} />
                   <Stat icon="🏗️" label="المقبوض من المشاريع" to="/project-payments" value={money(projects)} hint={`نصيبها من كل المقبوض ${money(finance.totalCollected)}`} tone="green" pct={finance.totalCollected ? (projects / finance.totalCollected) * 100 : null}
                     why={{ title: 'نصيب المشاريع من المقبوض', parts: { numLabel: 'دينار دفعات مشاريع', num: Math.round(projects), denLabel: 'دينار كل المقبوض (حجوزات + مشاريع)', den: Math.round(finance.totalCollected) },
-                      meaning: <>شكد من الفلوس الي دخلت جاية من دفعات المشاريع. تزيد كل ما تنسجل دفعة مشروع.</>,
+                      meaning: <>نسبة ما دخل من الأموال عن طريق دفعات المشاريع. تزيد كلما سُجّلت دفعة مشروع.</>,
                       source: <>دفعات المشاريع غير الملغية من جدول دفعات المشاريع، مقسومة على كل المقبوض (حجوزات + مشاريع) — كل الأيام.</> }} />
                   </>}
                   <Stat icon="🪙" tone="blue" label="مدقّق" to={drillTo('verified')} value={money(finance.verifiedAmount)} hint={`${fmt(finance.verifiedCount)} حجز المحاسب دقّق مبلغه · من أصل ${money(audited)} — كل الأيام`} pct={audited ? (finance.verifiedAmount / audited) * 100 : null}
                     why={{ title: 'نسبة المدقّق', parts: { numLabel: 'دينار المحاسب دقّقه', num: Math.round(finance.verifiedAmount), denLabel: 'دينار مقبوض من الحجوزات (مدقّق + بانتظار التدقيق)', den: Math.round(audited) },
-                      meaning: <>شكد من فلوس الحجوزات المقبوضة المحاسب تأكد منها. كل ما تقرب لـ100% أحسن؛ تنزل لمن تتراكم حجوزات منجزة بلا تدقيق ({fmt(finance.unverifiedCount)} حجز هسه).</>,
-                      source: <>الحجوزات المقبوضة من جدول الحجوزات: الي مأشر عليها «مدقّق» ({fmt(finance.verifiedCount)} حجز) مقابل الي بعدها — كل الأيام.</> }} />
-                  <Stat icon="⏰" label="بانتظار التدقيق" to={drillTo('unverified')} value={money(finance.unverifiedAmount)} hint={`${fmt(finance.unverifiedCount)} حجز منجز بعده ما تدقّق — كل الأيام`} tone={finance.unverifiedCount ? 'amber' : 'slate'} />
+                      meaning: <>نسبة ما تأكد منه المحاسب من أموال الحجوزات المقبوضة. كلما اقتربت من 100% كان أفضل، وتنخفض عندما تتراكم حجوزات منجزة بلا تدقيق ({fmt(finance.unverifiedCount)} حجز الآن).</>,
+                      source: <>الحجوزات المقبوضة من جدول الحجوزات: المؤشَّر عليها «مدقّق» ({fmt(finance.verifiedCount)} حجز) مقابل غير المدققة بعد — كل الأيام.</> }} />
+                  <Stat icon="⏰" label="بانتظار التدقيق" to={drillTo('unverified')} value={money(finance.unverifiedAmount)} hint={`${fmt(finance.unverifiedCount)} حجز منجز لم يُدقَّق بعد — كل الأيام`} tone={finance.unverifiedCount ? 'amber' : 'slate'} />
                 </div>
               )
             })()}
             <div className="mt-3 grid grid-cols-3 gap-2">
               {!monitor && <Stat icon="🧾" label="المصاريف" to="/expenses" value={money(finance.totalExpenseValue)} hint={`${fmt(finance.pendingExpenses)} بانتظار الموافقة`} tone="red" />}
-              <Stat icon="✅" tone="violet" label="أنجزت اليوم" to={drillTo('completed_today')} value={fmt(finance.todayCompleted)} hint={`تأشّرت منجز اليوم · وانسجّل اليوم ${fmt(finance.todayCreated)} جديد`} />
+              <Stat icon="✅" tone="violet" label="أنجزت اليوم" to={drillTo('completed_today')} value={fmt(finance.todayCompleted)} hint={`أُشّرت منجزة اليوم · وسُجّل اليوم ${fmt(finance.todayCreated)} جديد`} />
               <Stat icon="⚙️" label="قيد التنفيذ" to={drillTo('in_progress')} value={fmt(finance.inProgressCount)} hint={`مثبّتة ${fmt(finance.confirmedCount)} · معلّقة ${fmt(finance.pendingCount)}`} />
             </div>
             </>
@@ -378,9 +378,9 @@ export function FollowBoard({ monitor = false }: { monitor?: boolean } = {}) {
           {internal === undefined ? <Loading /> : internal === null ? <Missing /> : (
             <>
               <div className="grid grid-cols-3 gap-2">
-                <Stat icon="🏢" tone="blue" label="داخل الشركة" to={drillTo('inhouse_month')} value={fmt(internal.inHouseCount)} hint="حجز انخلص جوّا الشركة هذا الشهر" />
-                <Stat icon="📍" tone="blue" label="بالموقع" to={drillTo('onsite_month')} value={fmt(internal.onSiteCount)} hint="حجز انخلص عند الزبون هذا الشهر" />
-                <Stat icon="💵" label="المبلغ" to="/stats-management" value={money(internal.inHouseAmount)} tone="green" hint="مبلغ الشغل الداخلي هذا الشهر — التفصيل بالإحصائيات" />
+                <Stat icon="🏢" tone="blue" label="داخل الشركة" to={drillTo('inhouse_month')} value={fmt(internal.inHouseCount)} hint="حجز أُنجز داخل الشركة هذا الشهر" />
+                <Stat icon="📍" tone="blue" label="في الموقع" to={drillTo('onsite_month')} value={fmt(internal.onSiteCount)} hint="حجز أُنجز عند الزبون هذا الشهر" />
+                <Stat icon="💵" label="المبلغ" to="/stats-management" value={money(internal.inHouseAmount)} tone="green" hint="مبلغ العمل الداخلي هذا الشهر — التفصيل في الإحصائيات" />
               </div>
               {internal.services.length > 0 && (
                 <div className="mt-4">
@@ -410,7 +410,7 @@ export function FollowBoard({ monitor = false }: { monitor?: boolean } = {}) {
       <div className="grid gap-4 lg:grid-cols-2">
         {!monitor && <Section title="🧠 ماتركس — تقييمات الموظفين (آخر ٧ أيام)" to="/ai-insights" linkLabel="كل المؤشرات ←">
           {signals === undefined ? <Loading /> : signals === null ? <Missing /> : matrix.length === 0 ? (
-            <p className="text-sm text-slate-500">ماكو أحكام على موظفين هالأسبوع ✅</p>
+            <p className="text-sm text-slate-500">لا توجد أحكام على موظفين هذا الأسبوع ✅</p>
           ) : (
             <ul className="divide-y divide-slate-100">
               {matrix.slice(0, 8).map((m) => (
@@ -429,12 +429,12 @@ export function FollowBoard({ monitor = false }: { monitor?: boolean } = {}) {
               ))}
             </ul>
           )}
-          <p className="mt-2 text-[11px] text-slate-400">الأحكام توجيه ومراجعة — ماكو غرامة تنطلع منها تلقائياً.</p>
+          <p className="mt-2 text-[11px] text-slate-400">الأحكام للتوجيه والمراجعة — ولا تنتج عنها أي غرامة تلقائياً.</p>
         </Section>}
 
         <Section title="🏆 ترتيب الأداء (هذا الشهر)" to="/kpi">
           {kpi === undefined ? <Loading /> : kpi === null ? <Missing /> : kpi.length === 0 ? (
-            <p className="text-sm text-slate-500">ماكو نقاط محسوبة بعد.</p>
+            <p className="text-sm text-slate-500">لا توجد نقاط محسوبة بعد.</p>
           ) : (
             (() => {
               const rows = [...kpi].sort((a, b) => b.totalPoints - a.totalPoints).slice(0, 6)
@@ -466,21 +466,21 @@ export function FollowBoard({ monitor = false }: { monitor?: boolean } = {}) {
           <>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {/* (ع) 10-16: البطاقة تفلتر الأسماء جوّا بدل ما الأربعة يودّن لنفس الشاشة */}
-              <Stat big icon="👥" tone="green" label="إجمالي الحضور اليوم" onClick={() => setAttFilter('all')} active={attFilter === 'all'} value={fmt(present)} hint={summary ? `من ${fmt(summary.employeeCount)} موظف — اضغط تشوف أسماءهم جوّا` : undefined} />
-              <Stat big icon="🕘" tone="blue" label="على الدوام هسه" onClick={() => setAttFilter('active')} active={attFilter === 'active'} value={fmt(activeNow)} hint="مسجّل حضور ولسه ما طلع" />
-              <Stat big icon="🚪" tone="amber" label="انصرفوا" onClick={() => setAttFilter('left')} active={attFilter === 'left'} value={fmt(present - activeNow)} hint="سجّلوا حضور وطلعوا" />
-              {summary && <Stat big icon="❌" tone="red" label="ما سجّلوا حضور" onClick={() => setAttFilter('absent')} active={attFilter === 'absent'} value={fmt(Math.max(0, summary.employeeCount - present))} hint="من كل الموظفين (بيهم الإجازات والعطل)" />}
+              <Stat big icon="👥" tone="green" label="إجمالي الحضور اليوم" onClick={() => setAttFilter('all')} active={attFilter === 'all'} value={fmt(present)} hint={summary ? `من ${fmt(summary.employeeCount)} موظف — اضغط لعرض أسمائهم` : undefined} />
+              <Stat big icon="🕘" tone="blue" label="على الدوام الآن" onClick={() => setAttFilter('active')} active={attFilter === 'active'} value={fmt(activeNow)} hint="سجّل حضوره ولم ينصرف بعد" />
+              <Stat big icon="🚪" tone="amber" label="انصرفوا" onClick={() => setAttFilter('left')} active={attFilter === 'left'} value={fmt(present - activeNow)} hint="سجّلوا حضورهم ثم انصرفوا" />
+              {summary && <Stat big icon="❌" tone="red" label="لم يسجّلوا حضوراً" onClick={() => setAttFilter('absent')} active={attFilter === 'absent'} value={fmt(Math.max(0, summary.employeeCount - present))} hint="من كل الموظفين (بمن فيهم أصحاب الإجازات والعطل)" />}
             </div>
             {attFilter === 'absent' ? (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-bold text-slate-500">❌ ما سجّلوا حضور اليوم</span>
+                <span className="text-xs font-bold text-slate-500">❌ لم يسجّلوا حضورهم اليوم</span>
                 {absentees === null ? <span className="text-xs text-slate-400">جاري التحميل…</span>
-                  : absentees.length === 0 ? <span className="text-xs text-emerald-600">الكل سجّل ✓</span>
+                  : absentees.length === 0 ? <span className="text-xs text-emerald-600">سجّل الجميع ✓</span>
                   : absentees.map((e) => <span key={e.id} className="rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-700">{e.name}</span>)}
               </div>
             ) : present > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-bold text-slate-500">👥 {attFilter === 'active' ? 'على الدوام هسه' : attFilter === 'left' ? 'انصرفوا' : 'الموظفون اليوم'}</span>
+                <span className="text-xs font-bold text-slate-500">👥 {attFilter === 'active' ? 'على الدوام الآن' : attFilter === 'left' ? 'انصرفوا' : 'الموظفون اليوم'}</span>
                 {attendance.filter((a) => attFilter === 'all' || (attFilter === 'active' ? a.currentlyActive : !a.currentlyActive)).slice(0, 60).map((a) => (
                   <span key={a.employeeId}
                     className={`rounded-full px-3 py-1 text-xs font-bold ${a.currentlyActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}
@@ -501,10 +501,10 @@ export function FollowBoard({ monitor = false }: { monitor?: boolean } = {}) {
       <Section title="🏢 الشركة بالأرقام (عام)">
         {summary === undefined ? <Loading /> : summary === null ? <Missing /> : (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-2">
-            <Stat icon="👥" tone="violet" label="الموظفين" hint="موظف وموظفة — يفتح «إدارة الموظفين»" to="/staff-management-desk" value={fmt(summary.employeeCount)} />
+            <Stat icon="👥" tone="violet" label="الموظفون" hint="موظف وموظفة — يفتح «إدارة الموظفين»" to="/staff-management-desk" value={fmt(summary.employeeCount)} />
             <Stat icon="🤝" tone="blue" label="الزبائن" hint="زبون بالنظام" to="/customers" value={fmt(summary.customerCount)} />
             <Stat icon="📦" tone="green" label="الحجوزات" hint="حجز بالنظام" to="/bookings" value={fmt(summary.bookingCount)} />
-            <Stat icon="📡" tone="amber" label="أجهزة الجي بي اس" hint="جهاز مسجّل" to="/gps/devices" value={fmt(summary.gpsDeviceCount)} />
+            <Stat icon="📡" tone="amber" label="أجهزة الـGPS" hint="جهاز مسجّل" to="/gps/devices" value={fmt(summary.gpsDeviceCount)} />
           </div>
         )}
       </Section>
@@ -512,9 +512,9 @@ export function FollowBoard({ monitor = false }: { monitor?: boolean } = {}) {
         {pulse && (
           <Section title="🕐 تنتظر تنسيق">
             <Stat icon="🕐" label="حجوزات تنتظر تنسيق" to={drillTo('needs_coord')} value={fmt(pulse.needsCoordination)} tone={pulse.needsCoordination ? 'amber' : 'slate'}
-              hint="مثبّتة وناقصها موعد أو كادر — اضغط تشوف كل وحدة وين واكفة وليش" />
+              hint="مثبّتة وينقصها موعد أو كادر — اضغط لترى أين توقّف كلٌّ منها ولماذا" />
             <Stat icon="🏗️" label="متابعة المشاريع" to={drillTo('projects_follow')} value={fmt(pulse.projectsFollow ?? 0)} tone="slate"
-              hint="حجوزات عند إدارة المشاريع: مرحلة كل مشروع وآخر حركة إله — الواكف ٣٠ يوم يبين" />
+              hint="حجوزات لدى إدارة المشاريع: مرحلة كل مشروع وآخر حركة عليه — ويظهر المتوقف منذ ٣٠ يوماً" />
           </Section>
         )}
       </div>
@@ -540,7 +540,7 @@ function ActionsBoard() {
         <h3 className="mb-3 text-base font-extrabold text-[#0f2040]">⚡ إجراءات سريعة</h3>
         <div className="flex flex-wrap gap-2">
           {[
-            { to: '/extra-tasks', label: '➕ أعطي مهمة إضافية' },
+            { to: '/extra-tasks', label: '➕ إسناد مهمة إضافية' },
             { to: '/sales', label: '📅 حجز جديد' },
             { to: '/coordinator', label: '🗂️ تنسيق الحجوزات' },
             { to: '/weekly-report', label: '📊 التقرير الأسبوعي' },
@@ -576,8 +576,8 @@ export default function AdminHome({ name }: { name?: string }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-extrabold text-[#0f2040]">{name ? `هلا يا ${name}` : 'مدير النظام'}</h2>
-          <p className="text-sm text-slate-500">كل شي بالشركة بمكان واحد — شوف وتحرك.</p>
+          <h2 className="text-2xl font-extrabold text-[#0f2040]">{name ? `أهلاً يا ${name}` : 'مدير النظام'}</h2>
+          <p className="text-sm text-slate-500">كل ما في الشركة في مكان واحد — اطّلع وتصرّف.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {tab('desk', '🏛️ مكتب المدير')}
@@ -595,9 +595,9 @@ export default function AdminHome({ name }: { name?: string }) {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {([
             ['follow', '📊', 'المتابعة', 'الشركة بالأرقام، ومتابعة اليوم، والحسابات، والدوام، وترتيب الأداء.', 'from-sky-500 to-indigo-600'],
-            ['actions', '⚡', 'الإجراءات', 'كل شي ينتظر قرارك أو متابعة — بجدول واحد ويودّيك لشاشته.', 'from-amber-500 to-orange-600'],
-            ['matrix', '👁️', 'ماتركس', 'وجّه ماتركس بأمر («اخصم فلان نقطة»، «سويلي عرض سعر»)، وشنو اكتشف، والمراقبة، والتوقعات.', 'from-violet-500 to-fuchsia-600'],
-            ['chat', '💬', 'دردشة ماتركس', 'سولف ويا ماتركس: يفتش بالنظام بنفسه ويجاوبك مثل أي ذكاء اصطناعي.', 'from-fuchsia-500 to-pink-600'],
+            ['actions', '⚡', 'الإجراءات', 'كل ما ينتظر قرارك أو متابعتك — في جدول واحد يأخذك إلى شاشته.', 'from-amber-500 to-orange-600'],
+            ['matrix', '👁️', 'ماتركس', 'وجّه ماتركس بأمر («اخصم من فلان نقطة»، «أنشئ لي عرض سعر»)، واطّلع على ما اكتشفه، والمراقبة، والتوقعات.', 'from-violet-500 to-fuchsia-600'],
+            ['chat', '💬', 'دردشة ماتركس', 'تحدّث مع ماتركس: يبحث في النظام بنفسه ويجيبك كأي ذكاء اصطناعي.', 'from-fuchsia-500 to-pink-600'],
           ] as const).map(([b, icon, title, desc, grad]) => (
             <button key={b} type="button" onClick={() => setParams({ board: b })}
               className="group rounded-3xl border border-slate-200 bg-white p-6 text-right shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
@@ -610,7 +610,7 @@ export default function AdminHome({ name }: { name?: string }) {
           <Link to="/ai-suggestions" className="rounded-3xl border border-slate-200 bg-white p-6 text-right shadow-sm">
             <span className="mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-3xl">🧠</span>
             <h3 className="text-lg font-extrabold text-slate-800">اقتراحات الذكاء</h3>
-            <p className="mt-2 text-sm text-slate-500">راجع أفكار الوكلاء، واللي يحتاج برمجة، وسجّل قرارك.</p>
+            <p className="mt-2 text-sm text-slate-500">راجع أفكار الوكلاء، وما يحتاج إلى برمجة، وسجّل قرارك.</p>
             <p className="mt-4 text-sm font-bold text-brand-600">افتح ←</p>
           </Link>
         </div>

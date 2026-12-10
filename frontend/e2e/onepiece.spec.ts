@@ -35,7 +35,7 @@ test('الفني: الصفحتين مو موجودات والـAPI يرد 404', 
   await uiLogin(page, tech)
   await page.goto('./core-admin')
   // حارس الواجهة العام يمنعه قبل الصفحة، أو الصفحة نفسها — بالحالتين ما يشوف شي
-  await expect(page.getByText(/الصفحة غير موجودة|ما عندك صلاحية لهاي الشاشة/)).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/الصفحة غير موجودة|لا تملك صلاحية الوصول إلى هذه الشاشة/)).toBeVisible({ timeout: 15_000 })
 })
 
 test('المالك يعدّل صف من لوحة الأدمن وينسجل بالسجل', async ({ page, request }) => {

@@ -82,7 +82,7 @@ function DirectionsModal({ booking, onClose }: { booking: Booking; onClose: () =
           {lat != null && lng != null ? (
             <div ref={mapRef} className="h-64 w-full rounded-xl border" />
           ) : (
-            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-700">ما اكو إحداثيات محددة لهذا الموقع.</p>
+            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-700">لا توجد إحداثيات محددة لهذا الموقع.</p>
           )}
         </div>
         <div className="flex gap-3 border-t border-slate-100 p-4">
@@ -305,7 +305,7 @@ export default function MyTasks() {
     if (booking.scheduledAt) {
       const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' })
       const when = new Date(booking.scheduledAt)
-      if (day(when) !== day(new Date()) && !(await askConfirm(`⚠️ هذا الحجز موعده ${when.toLocaleString('ar-IQ', { timeZone: 'Asia/Baghdad', weekday: 'long', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' })} — مو اليوم.\nبدء العمل يسجّل إنك بديت هسه. متأكد؟`))) return
+      if (day(when) !== day(new Date()) && !(await askConfirm(`⚠️ هذا الحجز موعده ${when.toLocaleString('ar-IQ', { timeZone: 'Asia/Baghdad', weekday: 'long', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' })} — وليس اليوم.\nبدء العمل يسجّل أنك بدأت الآن. هل أنت متأكد؟`))) return
     }
     const r = await guard.run('بدء العمل', () => runStage(booking, 'STARTED', () => api.startBooking(bookingId, missingToolIds), { missingToolIds }))
     if (!r) return
@@ -472,7 +472,7 @@ export default function MyTasks() {
     <div dir="rtl">
       {(offline || pending > 0) && (
         <div className={`mb-3 rounded-xl px-4 py-3 text-sm font-bold ${offline ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' : 'bg-sky-50 text-sky-800 ring-1 ring-sky-200'}`}>
-          {offline ? '📴 ماكو نت — اشتغل عادي: «وصلنا / بدأنا / تم الإنجاز» تنحفظ بوقتها وموقعها وترسل وحدها من يرجع النت.' : '🔄 جاري إرسال الضغطات المحفوظة…'}
+          {offline ? '📴 لا يوجد اتصال بالإنترنت — تابع عملك كالمعتاد: «وصلنا / بدأنا / تم الإنجاز» تُحفظ بوقتها وموقعها، وتُرسل تلقائياً عند عودة الاتصال.' : '🔄 جاري إرسال الضغطات المحفوظة…'}
           {pending > 0 && <span className="mt-1 block text-xs font-normal">⏳ {pending} ضغطة محفوظة بالموبايل تنتظر الإرسال</span>}
         </div>
       )}
@@ -482,7 +482,7 @@ export default function MyTasks() {
         <div className="min-w-0">
           <h2 className="text-xl font-black text-[#0f2040] sm:text-2xl">🔧 مهام الميدان</h2>
           <p className="text-[11px] text-slate-500 sm:text-xs">
-            المهام المكلّف بيها حالياً وإجراءات التنفيذ المعتمدة
+            المهام المكلَّف بها حالياً وإجراءات التنفيذ المعتمدة
           </p>
         </div>
       </div>
@@ -715,7 +715,7 @@ export default function MyTasks() {
                         ) : !b.arrivedAt ? (
                           <>
                             <div className="rounded-lg bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700">
-                              🛰️ بالطريق من {elapsedSince(b.departedAt)} — النظام يسجّل المسار، خلّي الصفحة مفتوحة
+                              🛰️ بالطريق من {elapsedSince(b.departedAt)} — النظام يسجّل المسار، فأبقِ الصفحة مفتوحة
                             </div>
                             <button
                               onClick={() => handleArrive(b)}
@@ -750,7 +750,7 @@ export default function MyTasks() {
                               ? `📦 المواد جاهزة من ${elapsedSince(b.materialsReadyAt)} — انتظر إشارة الليدر`
                               : '⏳ بانتظار الليدر يجهّز المواد'}
                           <span className="mt-1 block text-[11px] text-slate-400">
-                            الانطلاق وبدء العمل بيد الليدر — ما تحتاج تضغط شي.
+                            الانطلاق وبدء العمل بيد قائد الفريق، فلا حاجة إلى أن تضغط شيئاً.
                           </span>
                         </div>
                         {/* ⚠️ الزر ينخفي بخدمات الجي بي اس والداش كام:
@@ -806,7 +806,7 @@ export default function MyTasks() {
                             onClick={() => setPartialFor(b)}
                             className="rounded-lg border border-amber-400 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-800 transition-all hover:bg-amber-100 sm:py-2"
                           >
-                            🔄 إنجاز جزئي (نكمل باچر)
+                            🔄 إنجاز جزئي (نكمل غداً)
                           </button>
                           {/* حجز كشف: بلا فاتورة وبلا تقرير عمل — بس نتائج
                               المعاينة لازم توصل (اختياري، ما يمنع «تم الإنجاز»). */}
@@ -958,7 +958,7 @@ export default function MyTasks() {
               value={stopReason}
               onChange={(e) => setStopReason(e.target.value)}
               rows={3}
-              placeholder="مثال: الزبون مو موجود بالموقع / المواد ناقصة / عطل بالكهرباء"
+              placeholder="مثال: الزبون غير موجود في الموقع / المواد ناقصة / عطل في الكهرباء"
               className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
             />
             <div className="mt-4 flex gap-2">
@@ -985,7 +985,7 @@ export default function MyTasks() {
         <Modal title={<>{paperwork.stopped ? '⏸ العمل توقف' : '✅ تم الإنجاز'} — حجز <BookingCodeChip code={paperwork.booking.code} /></>} onClose={() => setPaperwork(null)} size="md" closeOnBackdrop={false}>
             <p className="mt-1 text-sm text-slate-600">
               {paperwork.stopped
-                ? 'باقي عليك تقرير يوضّح شنو صار ووين وقف الشغل.'
+                ? 'بقي عليك تقرير يوضّح ما حدث وأين توقف العمل.'
                 : 'باقي عليك ورقتين حتى يطلع الحجز «منجز بشكل كامل»:'}
             </p>
             <div className="mt-4 space-y-2">
@@ -996,12 +996,12 @@ export default function MyTasks() {
                 <p className="rounded-xl border-2 border-teal-200 bg-teal-50 px-4 py-3 text-sm font-bold leading-relaxed text-teal-800">
                   🔍 هذا حجز كشف — ما يحتاج فاتورة ولا تقرير عمل.
                   <span className="mt-1 block text-[12px] font-normal text-teal-700">
-                    لا تنسى تسلّم نتائج المعاينة (شنو يريد الزبون) من زر «📝 نتائج المعاينة».
+                    لا تنسَ تسليم نتائج المعاينة (ما يريده الزبون) من زر «📝 نتائج المعاينة».
                   </span>
                 </p>
               ) : paperworkOnManager(paperwork.booking) ? (
                 <p className="rounded-xl border-2 border-sky-200 bg-sky-50 px-4 py-3 text-sm font-bold leading-relaxed text-sky-800">
-                  📋 ورق هذا الحجز على <b>مسؤول الخدمة</b> — مو عليك.
+                  📋 ورق هذا الحجز على <b>مسؤول الخدمة</b> — وليست عليك.
                   <span className="mt-1 block text-[12px] font-normal text-sky-700">
                     خلّصت شغلك. التقرير والفاتورة يسويهن مسؤول الخدمة.
                   </span>
@@ -1013,14 +1013,14 @@ export default function MyTasks() {
                   onClick={() => navigate(invoiceLinkFor(paperwork.booking))}
                   className="w-full rounded-xl bg-gradient-to-l from-brand-500 to-brand-800 px-4 py-3 text-sm font-bold text-white"
                 >
-                  🧾 سوّي فاتورة التكاليف الآن
+                  🧾 أنشئ فاتورة التكاليف الآن
                 </button>
               )}
               <button
                 onClick={() => navigate(`/work-reports?bookingId=${paperwork.booking.id}`)}
                 className="w-full rounded-xl border-2 border-brand-300 bg-brand-50 px-4 py-3 text-sm font-bold text-brand-700"
               >
-                📝 سوّي تقرير العمل الآن
+                📝 اكتب تقرير العمل الآن
               </button>
               </>
               )}
@@ -1028,7 +1028,7 @@ export default function MyTasks() {
                 onClick={() => setPaperwork(null)}
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-500"
               >
-                بعدين
+                لاحقاً
               </button>
             </div>
             <p className="mt-3 text-[11px] leading-relaxed text-amber-700">
@@ -1070,7 +1070,7 @@ export default function MyTasks() {
                       onClick={() => navigate(invoiceLinkFor(b))}
                       className="rounded-lg bg-gradient-to-l from-brand-500 to-brand-800 px-3 py-1.5 text-xs font-bold text-white"
                     >
-                      🧾 سوّي الفاتورة
+                      🧾 أنشئ الفاتورة
                     </button>
                   )}
                   {!b.hasReport && (
@@ -1078,7 +1078,7 @@ export default function MyTasks() {
                       onClick={() => navigate(`/work-reports?bookingId=${b.id}`)}
                       className="rounded-lg border border-brand-300 bg-white px-3 py-1.5 text-xs font-bold text-brand-700"
                     >
-                      📝 سوّي التقرير
+                      📝 اكتب التقرير
                     </button>
                   )}
                   {/* ⚠️ نبيّن الي خلص هم — بلاها المسؤول ما يعرف إذا

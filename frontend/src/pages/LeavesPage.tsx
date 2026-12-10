@@ -141,8 +141,8 @@ export default function LeavesPage({ embedded = false }: { embedded?: boolean } 
         <div className="mt-3">
           {l.status === 'PRELIMINARY' && (
             <p className="mb-2 rounded-lg bg-sky-50 px-3 py-2 text-xs font-medium text-sky-800">
-              ⏳ هذا الطلب انطته موافقة أولية — لسّه ناطر قرارك النهائي، وراح
-              يضل ظاهر هنا لحد ما تبت بيه.
+              ⏳ حصل هذا الطلب على موافقة أولية، وهو بانتظار قرارك النهائي، وسيبقى
+              ظاهراً هنا حتى تبتّ فيه.
             </p>
           )}
           {noteFor === l.id && (
@@ -240,7 +240,7 @@ export default function LeavesPage({ embedded = false }: { embedded?: boolean } 
         {list.map((l) => card(l, tab === 'inbox'))}
         {list.length === 0 && (
           <p className="rounded-2xl bg-white p-8 text-center text-slate-400 shadow-sm">
-            {tab === 'mine' ? 'ما قدّمت ولا طلب إجازة' : 'ماكو طلبات تنتظر قرارك'}
+            {tab === 'mine' ? 'لم تقدّم أي طلب إجازة' : 'لا توجد طلبات تنتظر قرارك'}
           </p>
         )}
       </div>
