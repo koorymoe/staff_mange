@@ -1081,3 +1081,13 @@ td.strike b { text-decoration: line-through; opacity: .6; }
 .od-card { display: grid; gap: .4rem; border-inline-start: 4px solid #2563eb; }
 .od-card.muted { border-inline-start-color: var(--border); opacity: .8; }
 .od-card h3 { margin: 0; font-size: 16px; } .od-body { margin: 0; white-space: pre-wrap; line-height: 1.7; }
+/* حساب الكلفة (12-10) */
+.cc-row { display: grid; grid-template-columns: 1fr 180px; gap: .75rem; align-items: center; padding: .7rem; border: 1px solid var(--border); border-radius: 10px; }
+.cc-row > div { display: grid; gap: .15rem; } .cc-row small { font-size: 11px; color: var(--text-2); }
+.cc-row.soft { background: var(--surface-2, #f1f5f9); }
+.cc-row .row { flex-wrap: nowrap; }
+.cc-total { display: flex; flex-wrap: wrap; gap: 1.2rem; align-items: baseline; }
+.cc-total strong { font-size: 18px; } .danger-text { color: #dc2626; }
+.cc-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .6rem; }
+@media (max-width: 640px) { .cc-row { grid-template-columns: 1fr; } }
+.cc-row .row .hint { min-width: 44px; }

@@ -23,6 +23,7 @@ import (
 	"alamani/internal/apps/authz"
 	"alamani/internal/apps/bookings"
 	"alamani/internal/apps/contracts"
+	"alamani/internal/apps/costcalc"
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/design"
 	"alamani/internal/apps/desk"
@@ -213,6 +214,7 @@ func mount(rt *core.Router, app *App) {
 	finance.Mount(rt, app.Finance)
 	desk.Mount(rt, desk.New(app.Accounts.DB, app.Bookings))
 	orgdesk.Mount(rt, orgdesk.New(app.Accounts.DB, app.Engine)) // مكتب الإدارة (نقل من القديم 12-09)
+	costcalc.Mount(rt, costcalc.New(app.Accounts.DB))           // حاسبات الكلفة: الشبكات والكاميرات (نقل من القديم 12-10)
 	ear.Mount(rt, ear.New(app.Accounts.DB))                     // قاموس الأذن (نقل من القديم 12-09) // مكتب المدير بالرئيسية: «المتابعة» بالأرقام (نقل من القديم 12-09)
 	payroll.Mount(rt, app.Payroll)
 	evaluation.Mount(rt, app.Eval)
