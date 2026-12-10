@@ -34,6 +34,16 @@ func TestOldUI(t *testing.T) {
 	if l := e.Must(stok, 200, "GET", "/api/v1/old/org/me", nil)["list"].([]any); len(l) != 0 {
 		t.Errorf("org/me: %v", l)
 	}
+	// دليل الموظفين: الاسم للكل، والهاتف لا (موظف عادي)
+	ppl := e.Must(stok, 200, "GET", "/api/v1/old/employees", nil)["list"].([]any)
+	if len(ppl) == 0 {
+		t.Fatalf("employees: %v", ppl)
+	}
+	for _, p := range ppl {
+		if m := p.(map[string]any); m["id"] != sid && (m["phone"] != nil || m["salary"] != nil || m["username"] != nil) {
+			t.Errorf("TestRule_OldUI_PeopleNoPrivate (الموظف العادي ما يشوف هاتف/راتب غيره): %v", m)
+		}
+	}
 	// صلاحيات غيره = 404
 	e.Expect(stok, 404, "GET", "/api/v1/old/permissions/employee/"+e.OwnerActor().ID, nil, "TestRule_OldUI_PermsSelfOnly")
 

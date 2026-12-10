@@ -42,7 +42,7 @@
 | [letters](#letters) | الكتب الرسمية: الموظف يقدّم كتاب لجهة بالإدارة، والإدارة توافق أو ترفض بسبب، والموافق عليه ينطبع | `server/internal/apps/letters/` | 1 | 2 | 2 |
 | [media](#media) | الإعلام: المشروع يتحوّل للتصوير من صفحته، والإعلام يحدد الموعد ويصوّر وينشر ويا الرابط | `server/internal/apps/media/` | 1 | 1 | 1 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
-| [oldui](#oldui) | الواجهة القديمة تشتغل على سيرفر v2 بنفس شكلها (طبقة توافق) | `server/internal/apps/oldui/` | 1 | 1 | 0 |
+| [oldui](#oldui) | الواجهة القديمة تشتغل على سيرفر v2 بنفس شكلها (طبقة توافق) | `server/internal/apps/oldui/` | 1 | 2 | 0 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [orgdesk](#orgdesk) | مكتب الإدارة: مشاكل الإدارة ووحداتها وخطة حلها، وجدول الصلاحيات (DOA)، والفريق وخطط الشهر بمكان واحد | `server/internal/apps/orgdesk/` | 5 | 4 | 1 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
@@ -515,6 +515,7 @@
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `oldui.me` | يشوف حسابه وصلاحياته بشكل الواجهة القديمة (مترجمة من منصبه وصلاحياته اليدوية) | سجلاته هو | `GET /api/v1/old/auth/me`<br>`GET /api/v1/old/core/my-grants`<br>`GET /api/v1/old/me/profile`<br>`GET /api/v1/old/me/view-permissions`<br>`GET /api/v1/old/permissions/employee/{id}` |
+| `oldui.people` | دليل الموظفين بالواجهة القديمة: الاسم والدور واللقب (بيانات مرجعية للقوائم)، والهاتف لأدوار الإدارة بس | أي داخل | `GET /api/v1/old/employees`<br>`GET /api/v1/old/employees/supervisors` |
 
 ## org
 - **المجلد:** `server/internal/apps/org/` — القواعد بـ`README.md`
