@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **49**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **847**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **52**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **844**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -24,7 +24,7 @@
 | `ai` | الذكاء (ماتركس والوكلاء القدماء) | 0 | 0 | 59 | 0 |
 | `inventory` | tools/stock | 5 | 35 | 0 | 0 |
 | `vehicles` | fleet | 1 | 33 | 0 | 0 |
-| `employees` | accounts/employment | 1 | 29 | 0 | 0 |
+| `employees` | accounts/employment | 3 | 27 | 0 | 0 |
 | `projects` | projects | 0 | 28 | 0 | 0 |
 | `training-center` | training | 0 | 26 | 0 | 0 |
 | `gps` | gps | 0 | 23 | 0 | 0 |
@@ -52,7 +52,7 @@
 | `plan-sets` | design | 0 | 8 | 0 | 0 |
 | `exhibitions` | media | 0 | 7 | 0 | 0 |
 | `services` | services | 1 | 6 | 0 | 0 |
-| `customers` | customers | 5 | 2 | 0 | 0 |
+| `customers` | customers | 6 | 1 | 0 | 0 |
 | `workplace-issues` | quality | 0 | 7 | 0 | 0 |
 | `auth` | accounts | 1 | 5 | 0 | 0 |
 | `stats-management` | desk | 0 | 6 | 0 | 0 |
@@ -567,7 +567,7 @@
 - ✅ `POST /customers`
 - 🔧 `GET /customers/gps`
 - ✅ `GET /customers/lookup`
-- 🔧 `GET /customers/page`
+- ✅ `GET /customers/page`
 - ✅ `GET /customers/{}`
 - ✅ `PUT /customers/{}`
 
@@ -725,12 +725,12 @@
 
 <details><summary><code>employees</code> (30)</summary>
 
-- 🔧 `GET /employees`
+- ✅ `GET /employees`
 - 🔧 `POST /employees`
 - 🔧 `GET /employees/archived`
 - ✅ `GET /employees/match`
 - 🔧 `GET /employees/my-admin-scope`
-- 🔧 `GET /employees/supervisors`
+- ✅ `GET /employees/supervisors`
 - 🔧 `GET /employees/suspended`
 - 🔧 `PUT /employees/{}`
 - 🔧 `GET /employees/{}/access`

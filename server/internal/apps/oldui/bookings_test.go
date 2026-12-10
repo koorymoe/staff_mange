@@ -7,6 +7,7 @@ import (
 	"alamani/internal/apps/bookings"
 	"alamani/internal/apps/customers"
 	"alamani/internal/apps/files"
+	_ "alamani/internal/apps/gps" // جدول الأجهزة (عدّاد GPS بصفحة الزبائن)
 	"alamani/internal/apps/oldui"
 	"alamani/internal/apps/services"
 	"alamani/internal/apps/settings"
@@ -58,6 +59,14 @@ func TestOldUIBookings(t *testing.T) {
 		t.Errorf("البحث بالهاتف: %v", l)
 	}
 	e.Expect(techTok, 404, "POST", "/api/v1/old/customers", map[string]any{"name": "أحمد علي حسين كاظم", "phone": "07801234567"}, "الفني ما يضيف زبون")
+	pg := e.Must(tok, 200, "GET", "/api/v1/old/customers/page?q=كاظم&page=1&perPage=20", nil)
+	if pg["total"].(float64) != 1 || pg["all"].(float64) < 1 || len(pg["rows"].([]any)) != 1 || pg["rows"].([]any)[0].(map[string]any)["location"] != "قرب الجسر" {
+		t.Errorf("TestRule_OldUI_CustomersPage: %v", pg)
+	}
+	if pg = e.Must(tok, 200, "GET", "/api/v1/old/customers/page?claim=false&page=1&perPage=20", nil); pg["total"].(float64) != 0 {
+		t.Errorf("TestRule_OldUI_NoFalseClaimsInV2 (ما نخترع بلاغات): %v", pg)
+	}
+	e.Expect(techTok, 404, "GET", "/api/v1/old/customers/page?page=1&perPage=20", nil, "الفني ما يشوف صفحة الزبائن")
 
 	// الحجز: الخدمة اللي إلها بند واحد تاخذه، والنص ينحفظ بالملاحظات
 	b := e.Must(tok, 201, "POST", "/api/v1/old/bookings", map[string]any{"customerId": c["id"], "serviceIds": []string{one}, "address": "بيت جده", "bookingType": "REGULAR", "priority": "URGENT"})

@@ -235,7 +235,7 @@
 | `customers.request_merge` | يطلب دمج زبون مكرر بالأصلي (بموافقة) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/{id}/merge` |
 | `customers.request_vip` | يقترح زبون شخصية مهمة (VIP) أو يشيلها (بموافقة) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/{id}/vip` |
 | `customers.undo_merge` | يفك دمج زبونين (بسبب) — كلشي يرجع لمكانه | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/merges/{id}/undo` |
-| `customers.view` | يشوف الزبائن ويبحث (اسم، هاتف، كود) ويفتح ملف الزبون | بالصلاحية (بلا وحدة) | `GET /api/v1/customers`<br>`GET /api/v1/customers/{id}`<br>`GET /api/v1/customers/{id}/bookings`<br>`GET /api/v1/old/customers`<br>`GET /api/v1/old/customers/lookup`<br>`GET /api/v1/old/customers/{id}` |
+| `customers.view` | يشوف الزبائن ويبحث (اسم، هاتف، كود) ويفتح ملف الزبون | بالصلاحية (بلا وحدة) | `GET /api/v1/customers`<br>`GET /api/v1/customers/{id}`<br>`GET /api/v1/customers/{id}/bookings`<br>`GET /api/v1/old/customers`<br>`GET /api/v1/old/customers/lookup`<br>`GET /api/v1/old/customers/page`<br>`GET /api/v1/old/customers/{id}` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
