@@ -2089,6 +2089,11 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	secs["attendance"].Set("GET /api/attendance/claims", "attendance.get_claims", attendanceHandler.Claims)
 	secs["attendance"].Set("POST /api/attendance/claims/{id}/decide", "attendance.post_claims_by_id_decide", attendanceHandler.DecideClaim)
 	secs["attendance"].Set("GET /api/attendance/gate", "attendance.get_gate", attendanceHandler.Gate)
+	// (المرحلة ٦ب — 12-11) العطل الرسمية
+	holidayHandler := handler.NewPublicHolidayHandler(service.NewPublicHolidayService(db))
+	secs["attendance"].Set("GET /api/attendance/holidays", "attendance.get_holidays", holidayHandler.List)
+	secs["attendance"].Set("POST /api/attendance/holidays", "attendance.post_holidays", holidayHandler.Add)
+	secs["attendance"].Set("POST /api/attendance/holidays/{id}/stop", "attendance.post_holidays_by_id_stop", holidayHandler.Stop)
 	secs["attendance"].Set("GET /api/attendance/mine", "attendance.get_mine", attendanceHandler.Mine)
 	secs["attendance"].Set("GET /api/attendance/open", "attendance.get_open", attendanceHandler.OpenSession)
 	secs["attendance"].Set("GET /api/attendance/today", "attendance.get_today", attendanceHandler.Today)

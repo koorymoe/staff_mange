@@ -1712,6 +1712,49 @@ END $function$
 			CREATE TRIGGER audit_log_no_truncate BEFORE TRUNCATE ON public."AuditLog" FOR EACH STATEMENT EXECUTE FUNCTION audit_log_immutable();
 		`,
 		},
+		{
+			Version: "0564_public_holidays",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PublicHoliday" (
+	"id" text DEFAULT gen_random_uuid() NOT NULL,
+	"day" date NOT NULL,
+	"name" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"createdById" text,
+	"stoppedAt" timestamp with time zone,
+	"stoppedById" text,
+	"stopReason" text
+);
+			SET check_function_bodies = off;
+			CREATE OR REPLACE FUNCTION public.public_holiday_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+	IF TG_OP = 'DELETE' THEN
+		RAISE EXCEPTION 'العطلة الرسمية لا تُحذف — تُوقف بسبب وتبقى في السجل';
+	END IF;
+	IF OLD."stoppedAt" IS NOT NULL THEN
+		RAISE EXCEPTION 'العطلة الموقوفة لا تُعدَّل';
+	END IF;
+	IF NEW.day IS DISTINCT FROM OLD.day OR NEW.name IS DISTINCT FROM OLD.name
+		OR NEW."createdAt" IS DISTINCT FROM OLD."createdAt" OR NEW."createdById" IS DISTINCT FROM OLD."createdById" THEN
+		RAISE EXCEPTION 'العطلة الرسمية لا تُعدَّل — تُوقف وتُضاف من جديد';
+	END IF;
+	IF NEW."stoppedAt" IS NOT NULL AND length(btrim(COALESCE(NEW."stopReason", ''))) < 3 THEN
+		RAISE EXCEPTION 'إيقاف العطلة يحتاج سبباً';
+	END IF;
+	RETURN NEW;
+END $function$
+;
+			RESET check_function_bodies;
+			ALTER TABLE "PublicHoliday" ADD CONSTRAINT "PublicHoliday_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PublicHoliday_day_live_uq" ON public."PublicHoliday" USING btree (day) WHERE ("stoppedAt" IS NULL);
+			ALTER TABLE "PublicHoliday" ADD CONSTRAINT "PublicHoliday_name_check" CHECK ((length(btrim(name)) >= 2));
+			CREATE TRIGGER audit_trail_row AFTER INSERT OR DELETE OR UPDATE ON public."PublicHoliday" FOR EACH ROW EXECUTE FUNCTION audit_trail_capture();
+			CREATE TRIGGER public_holiday_guard_trg BEFORE DELETE OR UPDATE ON public."PublicHoliday" FOR EACH ROW EXECUTE FUNCTION public_holiday_guard();
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

@@ -187,6 +187,16 @@ if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
   }
 }
 
+/** (المرحلة ٦ب — 12-11) عطلة رسمية: لا تُحذف ولا تُعدَّل — تُوقف بسبب. */
+export interface PublicHoliday {
+  id: string
+  day: string
+  name: string
+  createdAt: string
+  stoppedAt?: string | null
+  stopReason?: string | null
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const method = (options?.method || 'GET').toUpperCase()
   if (method !== 'GET') {
@@ -2241,6 +2251,12 @@ export const api = {
   checkIn: () => request<AttendanceRecord>('/attendance/checkin', { method: 'POST' }),
   checkOut: () => request<AttendanceRecord>('/attendance/checkout', { method: 'POST' }),
   getAttendanceGate: () => request<AttendanceGateState>('/attendance/gate'),
+  // (المرحلة ٦ب — 12-11) العطل الرسمية — v2 ATTENDANCE.md ١.٥: القراءة للجميع، والإضافة والإيقاف للمالك
+  publicHolidays: (year: number) => request<PublicHoliday[]>(`/attendance/holidays?year=${year}`),
+  addPublicHoliday: (day: string, name: string) =>
+    request<PublicHoliday>('/attendance/holidays', { method: 'POST', body: JSON.stringify({ day, name }) }),
+  stopPublicHoliday: (id: string, reason: string) =>
+    request<{ ok: boolean }>(`/attendance/holidays/${id}/stop`, { method: 'POST', body: JSON.stringify({ reason }) }),
   techSuppliersCan: () => request<{ can: boolean }>('/tech-suppliers/can'),
   getMyTechSuppliers: () => request<TechSupplier[]>('/tech-suppliers/mine'),
   // (ع) 10-15: علاقات الموردين

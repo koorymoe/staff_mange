@@ -278,6 +278,12 @@ func (s *MatrixScoreService) scoreDays(now time.Time, add func(repository.Matrix
 		if err != nil {
 			return err
 		}
+		// (المرحلة ٦ب — 12-11) v2 ATTENDANCE.md ١.٥: بيوم العطلة الرسمية ماحد ينحسب غايب،
+		// واللي يداوم ينحسب حضوره عادي.
+		holiday, err := s.repo.IsHoliday(day)
+		if err != nil {
+			return err
+		}
 		key := day.Format("2006-01-02")
 		label := "يوم " + key
 		// (11-02) تقرير الإنجاز اليومي ينحسب بالتقييم لكل من داوم — حتى موظف
@@ -314,6 +320,8 @@ func (s *MatrixScoreService) scoreDays(now time.Time, add func(repository.Matrix
 				r.Points, r.Reason = 2, label+": سجّل حضور."
 			} else if p.Flexible {
 				continue // (دازاي 11-19) دوامه مرن: اليوم الي ما داوم بيه مو غياب
+			} else if holiday {
+				continue // عطلة رسمية: الغياب ما ينحسب
 			} else {
 				r.Points, r.Reason = 0, label+": ما سجّل حضور وما عنده إجازة معتمدة."
 			}

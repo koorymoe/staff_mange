@@ -4,6 +4,7 @@ import { api, type AttendanceBoardRow, type WorkScheduleRow } from '../api'
 import { useSession, hasRole } from '../session'
 import { roleLabel } from '../roleLabels'
 import { lazyRetry } from '../utils/staleReload'
+import PublicHolidays from '../components/PublicHolidays'
 
 // ═══ جدول الدوام — كل موظف متى يبدي ومتى ينتهي، والمسؤول يحدده ═══
 // العرض: المدير/المالك/الكوادر/المراقب أو صلاحية work_schedule_manage / staff_management
@@ -184,16 +185,17 @@ function StatCards({ items }: { items: { label: string; value: string | number; 
 }
 
 export default function WorkSchedulePage() {
-  const [tab, setTab] = useState<'schedule' | 'board' | 'leaves'>('schedule')
+  const [tab, setTab] = useState<'schedule' | 'board' | 'leaves' | 'holidays'>('schedule')
   return (
     <div dir="rtl" className="w-full space-y-4">
       <div className="flex flex-wrap gap-2 rounded-2xl bg-white p-2 shadow-sm">
-        {([['schedule', '🕘 جدول الدوام'], ['board', '📋 دوام الموظفين (يوم وشهر)'], ['leaves', '🗓️ طلبات الإجازات']] as const).map(([k, l]) => (
+        {([['schedule', '🕘 جدول الدوام'], ['board', '📋 دوام الموظفين (يوم وشهر)'], ['leaves', '🗓️ طلبات الإجازات'], ['holidays', '🎌 العطل الرسمية']] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`rounded-xl px-4 py-2 text-sm font-bold ${tab === k ? 'bg-[#0f2040] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{l}</button>
         ))}
       </div>
       {tab === 'schedule' && <ScheduleTab />}
       {tab === 'board' && <AttendanceBoard />}
+      {tab === 'holidays' && <PublicHolidays />}
       {tab === 'leaves' && <Suspense fallback={<p className="text-slate-400">جاري التحميل…</p>}><LeavesPage /></Suspense>}
     </div>
   )

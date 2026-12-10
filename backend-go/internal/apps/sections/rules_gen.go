@@ -122,8 +122,12 @@ func rules() map[string]map[core.Action]core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_attendance")
 			}("يقرأ /api/attendance/export/today (المراقب)"),
 			"attendance.get_gate": func(l string) core.Rule { return any_(l) }("يقرأ /api/attendance/gate (الدخول — الفحص بالمعالج)"),
-			"attendance.get_mine": func(l string) core.Rule { return any_(l) }("يقرأ /api/attendance/mine (الدخول — الفحص بالمعالج)"),
-			"attendance.get_open": func(l string) core.Rule { return any_(l) }("يقرأ /api/attendance/open (الدخول — الفحص بالمعالج)"),
+			// (المرحلة ٦ب — 12-11) العطل الرسمية — v2 ATTENDANCE.md ١.٥: يحددها المالك
+			"attendance.get_holidays":             func(l string) core.Rule { return any_(l) }("يطّلع على العطل الرسمية (الدخول)"),
+			"attendance.post_holidays":            func(l string) core.Rule { return owner(l) }("يضيف عطلة رسمية (المالك فقط)"),
+			"attendance.post_holidays_by_id_stop": func(l string) core.Rule { return owner(l) }("يوقف عطلة رسمية بسبب (المالك فقط)"),
+			"attendance.get_mine":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/attendance/mine (الدخول — الفحص بالمعالج)"),
+			"attendance.get_open":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/attendance/open (الدخول — الفحص بالمعالج)"),
 			"attendance.get_today": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_attendance")
 			}("يقرأ /api/attendance/today (المراقب)"),

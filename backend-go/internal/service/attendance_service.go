@@ -96,10 +96,15 @@ func (s *AttendanceService) MonthlyReport(employeeID, month string) (*model.Mont
 		Month:      start.Format("2006-01"),
 	}
 	g, _ := s.repo.Gate(employeeID)
+	// (المرحلة ٦ب — 12-11) يوم العطلة الرسمية: الحضور ينحسب عادي بلا تأخير (v2 ATTENDANCE.md ١.٥)
+	holidays, _ := s.repo.HolidaysInRange(start.Format("2006-01-02"), end.Format("2006-01-02"))
 	report.Days = groupByCalendarDate(records, g != nil && g.Flexible)
 	for i := range report.Days {
 		day := &report.Days[i]
 		report.TotalMinutes += day.TotalMinutes
+		if _, off := holidays[day.Date]; off {
+			continue
+		}
 		if g != nil && !g.Flexible && (g.ShiftStart != nil || g.Shift != nil) {
 			if d, err := time.ParseInLocation("2006-01-02", day.Date, debriefLoc); err == nil {
 				from, _ := ShiftWindow(g.Shift, g.ShiftStart, g.ShiftEnd, d)
