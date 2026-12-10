@@ -1091,3 +1091,6 @@ td.strike b { text-decoration: line-through; opacity: .6; }
 .cc-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .6rem; }
 @media (max-width: 640px) { .cc-row { grid-template-columns: 1fr; } }
 .cc-row .row .hint { min-width: 44px; }
+.cc-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.cc-chip { padding: .45rem .9rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.cc-chip.on { background: var(--primary, #1d4ed8); border-color: var(--primary, #1d4ed8); color: #fff; }

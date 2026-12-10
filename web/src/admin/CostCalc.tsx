@@ -20,13 +20,14 @@ const describe = (it: Item) => it.mode === 'tiered' ? `لحد ${num(it.includedQ
 
 export default function CostCalc() {
   const can = useSession().can
-  const [tab, setTab] = useState<'network' | 'camera' | 'prices'>('network')
+  const [tab, setTab] = useState<'cost' | 'network' | 'camera' | 'prices'>('cost')
   return (
     <>
       <PageHead variant="banner" icon={false} title="🧮 حساب الكلفة" sub="اختار شنو تريد تحسب. الحساب بالسيرفر — نفس الرقم لكل واحد يفتح الاستمارة، وما ينحفظ شي." />
       <Tabs label="الحاسبات" value={tab} onChange={setTab} items={[
-        { key: 'network', label: '🌐 كلفة الشبكات' }, { key: 'camera', label: '📷 كلفة الكاميرات' },
+        { key: 'cost', label: '🧮 حساب الكلفة' }, { key: 'network', label: '🌐 كلفة الشبكات' }, { key: 'camera', label: '📷 كلفة الكاميرات' },
         ...(can('costcalc.prices') ? [{ key: 'prices' as const, label: '⚙️ أسعار الشبكات' }] : [])]} />
+      {tab === 'cost' && <General />}
       {tab === 'network' && <Network />}
       {tab === 'camera' && <Camera />}
       {tab === 'prices' && <Prices />}
@@ -220,5 +221,84 @@ function PriceForm({ item, onClose, onDone }: { item: Item | null; onClose: () =
         <div className="row"><button className="btn primary" disabled={f.label.trim().length < 2}>💾 حفظ</button><button type="button" className="btn" onClick={onClose}>إلغاء</button></div>
       </form>
     </Modal>
+  )
+}
+
+// ═══ «حساب الكلفة» العام: نفس محرك أسعار الخدمات (POST /services/quote) اللي يحسب بيه الحجز والعرض —
+// استفسار زبون، رقم تقريبي بأسعار اليوم، ما ينحفظ. ═══
+type SvcItem = { id: string; code: string; nameAr: string; unitLabel: string | null; mode: string; current: unknown | null }
+type Svc = { id: string; nameAr: string; category: string; items: SvcItem[] }
+type Quote = { serviceId: string; lines: { item: string; name: string; qty: number; total: number }[]; total: number }
+const CAT: Record<string, string> = { gps: '📍 جي بي اس', dashcam: '🎥 داش كام', cctv: '📹 كاميرات', solar: '☀️ طاقة شمسية', network: '🌐 شبكات', smart_home: '🏠 بيت ذكي', alarm: '🔥 إنذار', decor: '🎨 ديكور', other: '🔧 غيرها' }
+
+function General() {
+  const d = useLoad(() => api<Svc[]>('/services'), [])
+  const [picked, setPicked] = useState<string[]>([])
+  const [qty, setQty] = useState<Record<string, string>>({})
+  const [discount, setDiscount] = useState('')
+  const [res, setRes] = useState<Quote[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  if (d.error) return <ErrorBox error={d.error} />
+  if (!d.data) return <Loading />
+  const svcs = d.data.filter((x) => x.items.some((i) => i.current))
+  const toggle = (id: string) => { setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= 5 ? p : [...p, id])); setRes(null) }
+  const key = (sid: string, code: string) => sid + ':' + code
+  const calc = async () => {
+    setBusy(true)
+    try {
+      const groups = picked.map((sid) => ({ serviceId: sid, lines: (svcs.find((x) => x.id === sid)?.items ?? []).filter((i) => Number(qty[key(sid, i.code)]) > 0).map((i) => ({ item: i.code, qty: Number(qty[key(sid, i.code)]) })) })).filter((g) => g.lines.length)
+      setRes(await Promise.all(groups.map((g) => post<Quote>('/services/quote', g))))
+    } catch (e) {
+      toast(errMsg(e), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const sub = res?.reduce((a, q) => a + q.total, 0) ?? 0
+  const disc = Math.min(Math.max(Number(discount) || 0, 0), sub)
+  const any = picked.some((sid) => (svcs.find((x) => x.id === sid)?.items ?? []).some((i) => Number(qty[key(sid, i.code)]) > 0))
+  return (
+    <div className="stack">
+      <div className="card stack">
+        <h3>1. اختيار نوع العمل <span className="hint">(حتى ٥)</span></h3>
+        <p className="hint">اختار خدمة أو أكثر حتى تطلعلك بنودها. الأسعار نفسها اللي ينحسب بيها الحجز وعرض السعر اليوم.</p>
+        {svcs.length === 0 ? <Empty bare icon="🧾" title="ماكو خدمات بأسعار سارية" reason="الأسعار تنحط من «الخدمات وأسعارها»." /> : (
+          <div className="cc-chips">{svcs.map((x) => (
+            <button key={x.id} type="button" className={'cc-chip' + (picked.includes(x.id) ? ' on' : '')} aria-pressed={picked.includes(x.id)} onClick={() => toggle(x.id)}>
+              {(CAT[x.category] ?? '🔧').split(' ')[0]} {x.nameAr}</button>
+          ))}</div>
+        )}
+      </div>
+      {picked.length > 0 && <div className="card stack">
+        <h3>2. إضافة العناصر</h3>
+        {picked.map((sid) => {
+          const x = svcs.find((v) => v.id === sid)
+          if (!x) return null
+          return (
+            <div key={sid} className="stack">
+              <b>{x.nameAr}</b>
+              {x.items.filter((i) => i.current).map((i) => (
+                <div key={i.id} className="cc-row">
+                  <div><b>{i.nameAr}</b></div>
+                  <label className="row"><input className="input" type="number" min={0} placeholder="0" value={qty[key(sid, i.code)] ?? ''} aria-label={'كمية ' + i.nameAr}
+                    onChange={(e) => { setQty((p) => ({ ...p, [key(sid, i.code)]: e.target.value })); setRes(null) }} /><span className="hint">{i.unitLabel ?? 'قطعة'}</span></label>
+                </div>
+              ))}
+            </div>
+          )
+        })}
+        <div className="cc-row soft"><b>الخصم</b><input className="input" type="number" min={0} value={discount} onChange={(e) => setDiscount(e.target.value)} aria-label="الخصم" /></div>
+        <div><button className="btn primary" onClick={calc} disabled={!any || busy}>🧮 احسب الكلفة التقريبية</button></div>
+      </div>}
+      {res && <div className="card stack">
+        <h3>3. ملخص الكلفة التقريبية</h3>
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>الخدمة</th><th>البند</th><th>الكمية</th><th>المبلغ</th></tr></thead>
+          <tbody>{res.flatMap((q) => q.lines.map((l) => <tr key={q.serviceId + l.item}><td>{svcs.find((x) => x.id === q.serviceId)?.nameAr}</td><td>{l.name}</td><td>{num(l.qty)}</td><td><b>{num(l.total)}</b></td></tr>))}</tbody>
+        </table></div>
+        <Totals sub={sub} discount={disc} final={sub - disc} />
+        <p className="hint">رقم تقريبي بأسعار اليوم — ما ينحفظ. الحجز أو عرض السعر هو اللي يثبّت السعر.</p>
+      </div>}
+    </div>
   )
 }
