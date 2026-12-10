@@ -32,7 +32,7 @@ export default function HandoverDialog({ booking, onClose, onDone }: { booking: 
     <Modal title={<>🛠️ رحّل للتقني — حجز <BookingCodeChip code={booking.code} /></>} onClose={() => onClose()} size="md" busy={busy}>
         <p className="mt-1 text-xs text-slate-500">
           الحجز يطلع من مسؤوليتك ويصير برقبة التقني: يتواصل ويا الزبون، يكتب الكشف، ويعالج.
-          إنت تنحسب على سرعة تواصلك وسرعة الترحيل. {booking.confirmationContactedAt ? '' : '⚠️ لازم تضغط «تواصلت ويا الزبون» أول.'}
+          إنت تنحسب على سرعة تواصلك وسرعة الترحيل. {booking.confirmationContactedAt ? '' : '⚠️ لازم تضغط «تواصلت مع الزبون» أول.'}
         </p>
         <label className="mt-4 block text-sm font-bold text-slate-700">شنو مشكلة الزبون؟</label>
         <textarea value={why} onChange={(e) => setWhy(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" placeholder="مثلاً: الكاميرات تنطفي بالليل والفنيين ما لگوا السبب" />

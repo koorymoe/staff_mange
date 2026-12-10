@@ -106,7 +106,7 @@ export default function OrgPage({
   return employee && isAdminOrOwner(employee) ? (
     <OrgWorkspace key={`${employee.id}:${view}`} view={view} />
   ) : (
-    <p role="alert">الهيكل التنظيمي للمالك ومدير النظام بس.</p>
+    <p role="alert">الهيكل التنظيمي للمالك ومدير النظام فقط.</p>
   )
 }
 function OrgWorkspace({ view }: { view: 'chart' | 'assign' }) {
@@ -275,7 +275,7 @@ function OrgWorkspace({ view }: { view: 'chart' | 'assign' }) {
                   onClick={() => setPermissionUnit(u)}
                 >
                   {u.name}
-                  <small>شنو تفتح هالوحدة؟ ←</small>
+                  <small>ماذا تفتح هذه الوحدة؟ ←</small>
                 </button>
                 <div className="org-seats">
                   {seat(u.people ?? [], 'DIRECTOR', {
@@ -493,7 +493,7 @@ function OrgWorkspace({ view }: { view: 'chart' | 'assign' }) {
               </tbody>
             </table>
             {shown.length === 0 && (
-              <p className="org-empty">ماكو موظفين بهالفلتر.</p>
+              <p className="org-empty">لا يوجد موظفون بهذا المرشّح.</p>
             )}
           </div>
         </>
@@ -523,7 +523,7 @@ function OrgWorkspace({ view }: { view: 'chart' | 'assign' }) {
           busy={false}
           close={() => setPermissionUnit(null)}
         >
-          <p>المنصب هو الي يفتح صلاحيات الوحدة تلقائياً.</p>
+          <p>المنصب هو الذي يفتح صلاحيات الوحدة تلقائياً.</p>
           {!data?.catalog && (
             <p role="alert">
               تعذّر جلب الأسماء العربية. أعد تحميل الهيكل حتى تنعرض.
@@ -537,7 +537,7 @@ function OrgWorkspace({ view }: { view: 'chart' | 'assign' }) {
             ))}
           </ul>
           {!permissionUnit.permissions?.length && (
-            <p>ماكو صلاحيات مضافة لهالوحدة.</p>
+            <p>لا توجد صلاحيات مضافة لهذه الوحدة.</p>
           )}
         </Dialog>
       )}
@@ -742,7 +742,7 @@ function AssignDialog({
         </label>
         {small && (
           <p role="alert" className="org-warning">
-            كتبت {money(amount)} دينار بس. إذا تقصد ألوف، اكتب المبلغ كامل مثل
+            كتبت {money(amount)} دينار فقط. وإن كنت تقصد الآلاف، فاكتب المبلغ كاملاً مثل
             50,000. الصفر مسموح.
           </p>
         )}
@@ -842,14 +842,14 @@ function PersonDialog({
         <dt>من متى</dt>
         <dd>
           {Number.isNaN(date.getTime())
-            ? 'التاريخ مو متوفر'
+            ? 'التاريخ غير متوفر'
             : new Intl.DateTimeFormat('ar-IQ', {
                 timeZone: 'Asia/Baghdad',
                 dateStyle: 'medium',
               }).format(date)}
         </dd>
         <dt>ملاحظة</dt>
-        <dd>{person.note || 'ماكو ملاحظة'}</dd>
+        <dd>{person.note || 'لا توجد ملاحظة'}</dd>
       </dl>
       <button aria-expanded={outputsOpen} onClick={() => setOutputsOpen((v) => !v)}>
         🎯 المخرجات
@@ -869,7 +869,7 @@ function PersonDialog({
           }}
         >
           <h3>تأكيد إنهاء المنصب</h3>
-          <p>ينتهي هالمنصب فقط، مو حساب الموظف ولا مناصبه الثانية.</p>
+          <p>ينتهي هذا المنصب فقط، لا حساب الموظف ولا مناصبه الأخرى.</p>
           <label>
             سبب الإنهاء
             <textarea

@@ -50,8 +50,8 @@ export default function StoreToolsPage() {
     const total = Number(edit.total)
     const available = Number(edit.available)
     if (name.length < 2) return setEditErr('اكتب اسم الأداة')
-    if (!edit.total.trim() || !edit.available.trim() || ![total, available].every((n) => Number.isInteger(n) && n >= 0)) return setEditErr('الأعداد لازم تكون صحيحة ومو أقل من صفر')
-    if (available > total) return setEditErr('«بالمخزن هسه» ما يصير أكثر من «الكل»')
+    if (!edit.total.trim() || !edit.available.trim() || ![total, available].every((n) => Number.isInteger(n) && n >= 0)) return setEditErr('يجب أن تكون الأعداد صحيحة ولا تقل عن صفر')
+    if (available > total) return setEditErr('لا يمكن أن يكون «في المخزن الآن» أكثر من «الكل»')
     // نرسل الي تغيّر بس — حتى ما نطمس عدد تغيّر بتسليم أو ترجيع بهالأثناء
     const data: Partial<OnDemandTool> = {}
     if (name !== editFor.name) data.name = name
@@ -76,7 +76,7 @@ export default function StoreToolsPage() {
     <div className="space-y-4" dir="rtl">
       <div className="rounded-2xl bg-gradient-to-l from-[#0f2040] to-[#2c5aad] p-5 text-white shadow">
         <h1 className="text-2xl font-black">🧰 أدوات المخزن التخصصية</h1>
-        <p className="mt-1 text-sm text-blue-100">ضيف الأدوات التخصصية وعددها. من ينقص شي عند موظف، انطيه من هنا — العدد ينقص لحاله، ومن يرجّعها يرجع العدد.</p>
+        <p className="mt-1 text-sm text-blue-100">أضف الأدوات التخصصية وعددها. وعندما ينقص شيء لدى موظف، أعطه من هنا — فينقص العدد تلقائياً، وعندما يعيدها يعود العدد.</p>
       </div>
 
       {err && <p className="rounded-xl bg-red-50 px-4 py-2 text-sm text-red-700">{err}</p>}
@@ -101,7 +101,7 @@ export default function StoreToolsPage() {
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full text-right text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500">
-            <tr><th className="p-3">الأداة</th><th className="p-3">الكل</th><th className="p-3">بالمخزن هسه</th><th className="p-3">عند الموظفين</th><th className="p-3">إجراء</th></tr>
+            <tr><th className="p-3">الأداة</th><th className="p-3">الكل</th><th className="p-3">في المخزن الآن</th><th className="p-3">عند الموظفين</th><th className="p-3">إجراء</th></tr>
           </thead>
           <tbody>
             {shown.map((t) => {
@@ -123,7 +123,7 @@ export default function StoreToolsPage() {
                   <td className="p-3 sm:whitespace-nowrap">
                     <div className="flex flex-col gap-1 sm:flex-row">
                     <button disabled={busy || t.availableQuantity <= 0} onClick={() => { setGiveFor(t); setGiveTo(''); setGiveNote('') }}
-                      className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40">🤝 انطي موظف</button>
+                      className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40">🤝 أعطِ موظفاً</button>
                     <button disabled={busy} onClick={() => { setAddFor(t); setAddQty('1') }}
                       className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">➕ زيد العدد</button>
                     <button disabled={busy} onClick={() => { setEditFor(t); setEdit({ name: t.name, total: String(t.totalQuantity), available: String(t.availableQuantity) }); setEditErr('') }}
@@ -133,19 +133,19 @@ export default function StoreToolsPage() {
                 </tr>
               )
             })}
-            {shown.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-slate-400">ماكو أدوات بعد — ضيف أول أداة من فوك.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={5} className="p-8 text-center text-slate-400">لا توجد أدوات بعد — أضف أول أداة من الأعلى.</td></tr>}
           </tbody>
         </table>
       </div>
 
       {giveFor && (
-        <Modal title={<>🤝 انطي «{giveFor.name}»</>} onClose={() => setGiveFor(null)} size="md" busy={busy}>
+        <Modal title={<>🤝 أعطِ «{giveFor.name}»</>} onClose={() => setGiveFor(null)} size="md" busy={busy}>
             <p className="mt-1 text-xs text-slate-500">بالمخزن {giveFor.availableQuantity} — راح ينقص واحد.</p>
             <select value={giveTo} onChange={(e) => setGiveTo(e.target.value)} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
               <option value="">— اختر الموظف —</option>
               {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
-            <input value={giveNote} onChange={(e) => setGiveNote(e.target.value)} placeholder="ملاحظة (اختياري): ليش ناقصته…" className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input value={giveNote} onChange={(e) => setGiveNote(e.target.value)} placeholder="ملاحظة (اختياري): لماذا نقصت عنده…" className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
             <div className="mt-4 flex gap-2">
               <button disabled={busy || !giveTo} onClick={() => run(() => api.issueStoreTool(giveFor.id, giveTo, giveNote || undefined)).then(() => setGiveFor(null))}
                 className="flex-1 rounded-xl bg-[#0f2040] py-2 text-sm font-bold text-white disabled:opacity-40">سلّمه</button>
@@ -174,7 +174,7 @@ export default function StoreToolsPage() {
               <label className="block text-xs font-bold text-slate-500">الكل
                 <input type="number" min={0} value={edit.total} onChange={(e) => setEdit({ ...edit, total: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
               </label>
-              <label className="block text-xs font-bold text-slate-500">بالمخزن هسه
+              <label className="block text-xs font-bold text-slate-500">في المخزن الآن
                 <input type="number" min={0} value={edit.available} onChange={(e) => setEdit({ ...edit, available: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
               </label>
             </div>

@@ -162,7 +162,7 @@ export default function ProductRequestsPage({ embedded }: { embedded?: boolean }
         <h2 className="text-2xl font-bold text-brand-900">طلبات المنتجات</h2>
       )}
       <p className="mt-1 text-slate-500">
-        التقني يطلب منتج، وأبو الحسابات (نفسه أبو الكميات) يجهّزه من الدوار — ويبقى معلّق لحد ما المبلغ يرجع للدوار.
+        يطلب التقني منتجاً، ويجهّزه أبو الحسابات (وهو نفسه أبو الكميات) من الدوار — ويبقى معلّقاً حتى يعود المبلغ إلى الدوار.
       </p>
 
       {canAdd && (
@@ -245,12 +245,12 @@ export default function ProductRequestsPage({ embedded }: { embedded?: boolean }
         <Modal title={<>تجهيز الطلب: {fulfillFor.productName}</>} onClose={() => setFulfillFor(null)} size="lg" busy={saving} closeOnBackdrop={false} bodyClassName="p-6">
           <form onSubmit={submitFulfill}>
             <p className="text-sm text-slate-500">
-              المبلغ ينخصم من الدوار الحين، والطلب يبقى معلّق لحد ما المحاسب يرجّع المبلغ.
+              يُخصم المبلغ من الدوار الآن، ويبقى الطلب معلّقاً حتى يعيد المحاسب المبلغ.
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm text-slate-600">
-                الدوار الي انصرف منه *
+                الدوار الذي صُرف منه *
                 <select required value={ff.fundId} onChange={(e) => setFf({ ...ff, fundId: e.target.value })} className={inputCls}>
                   <option value="">— اختر الدوار —</option>
                   {funds.map((f) => (
@@ -260,7 +260,7 @@ export default function ProductRequestsPage({ embedded }: { embedded?: boolean }
               </label>
 
               <label className="flex flex-col gap-1 text-sm text-slate-600">
-                المورد الي اشتريت منه *
+                المورد الذي اشتريت منه *
                 <select required value={ff.supplierId} onChange={(e) => setFf({ ...ff, supplierId: e.target.value })} className={inputCls}>
                   <option value="">— اختر من الموردين المضافين —</option>
                   {suppliers.map((s) => (
@@ -281,7 +281,7 @@ export default function ProductRequestsPage({ embedded }: { embedded?: boolean }
 
               <label className="flex flex-col gap-1 text-sm text-slate-600 sm:col-span-2">
                 سبب الصرف *
-                <textarea required rows={3} value={ff.reason} onChange={(e) => setFf({ ...ff, reason: e.target.value })} className={inputCls} placeholder="ليش انصرف هذا المبلغ؟" />
+                <textarea required rows={3} value={ff.reason} onChange={(e) => setFf({ ...ff, reason: e.target.value })} className={inputCls} placeholder="لماذا صُرف هذا المبلغ؟" />
               </label>
 
               {/* هاي الي تحدد منو يعوّض الدوار */}
@@ -333,7 +333,7 @@ export default function ProductRequestsPage({ embedded }: { embedded?: boolean }
                   <th className="p-2 text-right">الدوار</th>
                   <th className="p-2 text-right">المبلغ المصروف</th>
                   <th className="p-2 text-right">السبب</th>
-                  <th className="p-2 text-right">لمنو</th>
+                  <th className="p-2 text-right">لمن</th>
                   <th className="p-2 text-right">الوصل</th>
                   <th className="p-2 text-right">جهّزه</th>
                   <th className="p-2 text-right">الحالة</th>
@@ -372,7 +372,7 @@ export default function ProductRequestsPage({ embedded }: { embedded?: boolean }
                   </tr>
                 ))}
                 {procurements.length === 0 && (
-                  <tr><td colSpan={10} className="p-6 text-center text-slate-400">ماكو تجهيزات بعد</td></tr>
+                  <tr><td colSpan={10} className="p-6 text-center text-slate-400">لا توجد تجهيزات بعد</td></tr>
                 )}
               </tbody>
             </table>

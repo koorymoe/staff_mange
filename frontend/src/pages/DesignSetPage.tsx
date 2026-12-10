@@ -13,10 +13,10 @@ const ModelViewer = lazy(() => import('./design/ModelViewer'))
 // لكل تخصص: أزرار أدوات التصميم (تنفتح بتبويب جديد)، طريقة إرجاع الشغل، الملفات
 // والروابط (لصق Ctrl+V، سحب، رفع، رابط مشاركة)، والمراجعة والاعتماد.
 const RETURN_STEPS = [
-  'افتح الأداة من الزر (تنفتح بتبويب جديد) وصمّم.',
-  'صدّر الشغل: PDF، أو صورة، أو DWG (أوتوكاد)، أو GLB (ثري دي ينفتح هنا).',
-  'ارجع لهالتخصص: اسحب الملف وذبّه بالمربع، أو سوّي لقطة شاشة والصقها (Ctrl+V)، أو اضغط «اختار ملف».',
-  'إذا الأداة تنطي رابط مشاركة (Share)، الصقه بخانة الرابط — يفتح التصميم الحي.',
+  'افتح الأداة من الزر (تُفتح في تبويب جديد) وصمّم.',
+  'صدّر العمل: PDF، أو صورة، أو DWG (أوتوكاد)، أو GLB (ثلاثي الأبعاد يُفتح هنا).',
+  'ارجع إلى هذا التخصص: اسحب الملف وأفلته في المربع، أو التقط لقطة شاشة والصقها (Ctrl+V)، أو اضغط «اختر ملفاً».',
+  'إذا كانت الأداة تعطي رابط مشاركة (Share)، فالصقه في خانة الرابط — فيفتح التصميم الحي.',
   'لمن تخلّص كل الملفات اضغط «📤 للمراجعة».',
 ]
 
@@ -92,11 +92,11 @@ function SectionCard({ s, d, meta, tools, people, reload }: {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-bold text-slate-600">🧰 صمّم بـ:</span>
-              {tools.length === 0 && <span className="text-xs text-slate-400">ماكو أدوات لهالتخصص بعد{d.canManage ? ' — ضيفها من «🧰 إدارة الأدوات»' : ''}</span>}
+              {tools.length === 0 && <span className="text-xs text-slate-400">لا توجد أدوات لهذا التخصص بعد{d.canManage ? ' — أضفها من «🧰 إدارة الأدوات»' : ''}</span>}
               {tools.map((t) => (
                 <a key={t.id} href={t.url} target="_blank" rel="noreferrer" title={t.howTo} className="rounded-lg bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-100">↗ {t.name}</a>
               ))}
-              <button type="button" onClick={() => setHelp(!help)} className="text-xs text-slate-500 underline">📖 شلون أرجّع الشغل هنا؟</button>
+              <button type="button" onClick={() => setHelp(!help)} className="text-xs text-slate-500 underline">📖 كيف أعيد العمل إلى هنا؟</button>
             </div>
             {help && (
               <div className="mt-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-700">
@@ -127,11 +127,11 @@ function SectionCard({ s, d, meta, tools, people, reload }: {
                 onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files.length) void upload(e.dataTransfer.files) }}
                 className="rounded-xl border-2 border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 outline-none focus:border-brand-500"
               >
-                اضغط هنا وسوّي <b>Ctrl+V</b> للصق لقطة الشاشة، أو اسحب الملفات وذبّها هنا
-                <label className="mt-2 block"><span className="cursor-pointer rounded-lg bg-slate-100 px-3 py-1 font-bold text-slate-700">📎 اختار ملف</span>
+                اضغط هنا ثم <b>Ctrl+V</b> للصق لقطة الشاشة، أو اسحب الملفات وأفلتها هنا
+                <label className="mt-2 block"><span className="cursor-pointer rounded-lg bg-slate-100 px-3 py-1 font-bold text-slate-700">📎 اختر ملفاً</span>
                   <input type="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf,.glb,.dwg" className="hidden" onChange={(e) => { if (e.target.files?.length) void upload(e.target.files) }} />
                 </label>
-                <span className="mt-1 block text-[10px] text-slate-400">صور · PDF · DWG أوتوكاد · GLB ثري دي — لحد ٢٤ ميگا</span>
+                <span className="mt-1 block text-[10px] text-slate-400">صور · PDF · DWG أوتوكاد · GLB ثلاثي الأبعاد — حتى ٢٤ ميغابايت</span>
               </div>
               <div className="flex gap-2">
                 <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="أو الصق رابط المشاركة من الأداة (https://…)" dir="ltr" className="min-w-0 flex-1 rounded-lg border border-slate-200 p-2 text-xs" />
@@ -247,7 +247,7 @@ export default function DesignSetPage() {
           </div>
           <div className="text-center"><p className="text-3xl font-black text-brand-700"><PctWhy suffix="٪" title="إنجاز السيت" value={d.sections.length ? pct : null}
             parts={{ numLabel: 'قسم معتمد', num: d.approved, denLabel: 'قسم بالسيت', den: d.sections.length }}
-            meaning={<>شكد من أقسام السيت (كل اختصاص قسم) خلص واعتمده المراجع. القسم الي بالتصميم أو ينتظر المراجعة أو رجع للتعديل ما ينحسب لحد ما ينعتمد. تصير ١٠٠٪ لمن كل الأقسام تنعتمد.</>}
+            meaning={<>نسبة أقسام المجموعة (لكل اختصاص قسم) التي أُنجزت واعتمدها المراجع. ولا يُحسب القسم الذي في التصميم أو ينتظر المراجعة أو عاد للتعديل حتى يُعتمد. وتبلغ ١٠٠٪ عند اعتماد كل الأقسام.</>}
             source={<>أقسام هذا السيت وحالة كل قسم (مثل ما بالقائمة تحت).</>}>
             <ul className="text-xs">{d.sections.map((s) => <li key={s.id}>{meta.disciplines.find((x) => x.code === s.discipline)?.name ?? s.discipline}: {SECTION_STATUS[s.status].label}</li>)}</ul>
           </PctWhy></p><p className="text-[11px] text-slate-500">{d.approved} من {d.sections.length} معتمد</p></div>

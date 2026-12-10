@@ -238,7 +238,7 @@ export function ProjectCard({ p, canManage, onEdit, onMove, onReport, onDelete, 
                 try { await apiRequest(`/projects/${p.id}/customer-contacted`, { method: 'POST', body: JSON.stringify({ note: note.trim() }) }); onRefresh() }
                 catch (e) { notify(e instanceof Error ? e.message : 'تعذر التسجيل') }
               }}
-                className="text-sm px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">📞 تواصلت ويا الزبون</button>
+                className="text-sm px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">📞 تواصلت مع الزبون</button>
             )}
             <button onClick={() => onEdit(p)}
               className="text-sm px-3 py-1.5 rounded-lg border border-blue-300 text-blue-600 hover:bg-blue-50">تعديل ✏️</button>

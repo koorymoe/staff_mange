@@ -96,7 +96,7 @@ export default function SecurityDashboardPage() {
   if (!isOwner) {
     return (
       <div className="rounded-xl border border-white bg-white p-10 text-center text-slate-400 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
-        هذي الصفحة حصرية لمالك النظام.
+        هذه الصفحة حصرية لمالك النظام.
       </div>
     )
   }
@@ -193,7 +193,7 @@ export default function SecurityDashboardPage() {
           {/* 🚦 طوابير المهام الخلفية (11-02) — الثگيلة وحدة وحدة، وتنطر الموظفين */}
           <div className="mt-4 overflow-hidden rounded-xl border border-emerald-500/30 bg-black/40">
             <h3 className="border-b border-emerald-500/20 px-4 py-3 text-xs text-emerald-300/80">
-              🚦 طوابير المهام الخلفية — طلبات شغالة هسه: <b dir="ltr">{data.requestsInFlight ?? 0}</b>
+              🚦 طوابير المهام الخلفية — طلبات جارية الآن: <b dir="ltr">{data.requestsInFlight ?? 0}</b>
               {' · '}بالطابور: <b>{(data.backgroundJobs ?? []).filter((j) => j.queued).length}</b>
               {' · '}شغالة: <b>{(data.backgroundJobs ?? []).filter((j) => j.running).length}</b>
             </h3>
@@ -204,7 +204,7 @@ export default function SecurityDashboardPage() {
                   {(data.backgroundJobs ?? []).map((j) => (
                     <tr key={j.name} className="border-t border-emerald-500/10">
                       <td className="px-3 py-1.5">{j.name}</td>
-                      <td className="text-center">{j.lane === 'heavy' ? 'ثگيل' : 'خفيف'}</td>
+                      <td className="text-center">{j.lane === 'heavy' ? 'ثقيل' : 'خفيف'}</td>
                       <td className="text-center">{j.running ? '▶️ شغالة' : j.queued ? '⏳ بالطابور' : '—'}</td>
                       <td className="text-center" dir="ltr">{(j.lastMs / 1000).toFixed(1)}s</td>
                       <td className={`text-center ${j.maxMs > 20000 ? 'text-amber-300' : ''}`} dir="ltr">{(j.maxMs / 1000).toFixed(1)}s</td>
@@ -223,7 +223,7 @@ export default function SecurityDashboardPage() {
               🔒 حسابات محظورة تلقائياً ({data.lockedEmployees?.length || 0}) — ما تنفتح إلا بيدك
             </h3>
             {(data.lockedEmployees?.length || 0) === 0 ? (
-              <p className="px-4 py-6 text-center text-xs text-emerald-200/40">ماكو حساب محظور حالياً</p>
+              <p className="px-4 py-6 text-center text-xs text-emerald-200/40">لا يوجد حساب محظور حالياً</p>
             ) : (
               <div className="divide-y divide-red-500/10">
                 {data.lockedEmployees!.map((e) => (
@@ -235,7 +235,7 @@ export default function SecurityDashboardPage() {
                         {e.lockedReason === 'FAILED_LOGINS'
                           ? `❌ ${e.failedLoginStreak} محاولات كلمة مرور خاطئة`
                           : e.lockedReason === 'AUTHZ_ABUSE'
-                            ? `🚫 ${e.lockedDetail || 'حاول يوصل لعملية مو مخوّل لها'}`
+                            ? `🚫 ${e.lockedDetail || 'حاول الوصول إلى عملية غير مخوّل لها'}`
                             : e.lockedDetail || e.lockedReason}
                         {e.lockedAt && (
                           <span className="text-emerald-200/30"> · {new Date(e.lockedAt).toLocaleString('ar-IQ')}</span>
@@ -276,7 +276,7 @@ export default function SecurityDashboardPage() {
                       <span className="font-bold text-amber-300">{e.name}</span>
                       <span className="text-emerald-200/40"> ({e.username || '—'} · {e.role})</span>
                       <div className="mt-0.5 text-emerald-200/60">
-                        ❌ {e.failedLoginStreak} محاولة كلمة مرور خاطئة — الحساب شغّال، بس راجع سجل الأحداث تحت وشوف الـIP
+                        ❌ {e.failedLoginStreak} محاولة كلمة مرور خاطئة — الحساب يعمل، لكن راجع سجل الأحداث أدناه وتحقق من عنوان IP
                       </div>
                     </div>
                     <button
@@ -306,7 +306,7 @@ export default function SecurityDashboardPage() {
             </h3>
             <div className="max-h-[420px] overflow-y-auto">
               {(data.securityEvents?.length || 0) === 0 ? (
-                <p className="px-4 py-6 text-center text-xs text-emerald-200/40">ماكو أحداث مسجّلة</p>
+                <p className="px-4 py-6 text-center text-xs text-emerald-200/40">لا توجد أحداث مسجّلة</p>
               ) : (
                 <table className="min-w-full divide-y divide-amber-500/10 text-right text-xs text-emerald-100">
                   <thead className="sticky top-0 bg-black">

@@ -75,13 +75,13 @@ export default function PlanSetPage() {
     if (!d || !meta) return
     let quote: PlanPrintQuote | null = null
     let quoteNote = ''
-    if (!d.projectId) quoteNote = 'السيت مو مربوط بمشروع، فماكو عرض سعر.'
+    if (!d.projectId) quoteNote = 'المجموعة غير مربوطة بمشروع، فلا يوجد عرض سعر.'
     else if (!canQuotes) quoteNote = 'عرض السعر يحتاج صلاحية العروض — اطلبه من الإدارة.'
     else {
       try {
         const q = await api.getQuotationByProject(d.projectId)
         if (q) quote = { quotationNumber: q.quotationNumber, customerName: q.customerName, items: q.items, grandTotal: q.grandTotal, discountValue: q.discountValue, netTotal: q.netTotal }
-        else quoteNote = 'ماكو عرض سعر لهذا المشروع بعد.'
+        else quoteNote = 'لا يوجد عرض سعر لهذا المشروع بعد.'
       } catch { quoteNote = 'تعذر جلب عرض السعر.' }
     }
     printProjectQuote(buildPlanSetHtml({
@@ -120,7 +120,7 @@ export default function PlanSetPage() {
   }
   const doCopy = () => run(async () => {
     const r = await apiRequest<{ copied: number }>(`/plan-sets/${id}/copy`, { method: 'POST', body: JSON.stringify({ fromSetId: fromTpl, sections: [...copySecs] }) })
-    setMsg(r.copied ? `انسخ ${r.copied} مخطط من النموذج` : 'كلها موجودة أصلاً — ما انسخ شي')
+    setMsg(r.copied ? `نُسخ ${r.copied} مخطط من النموذج` : 'جميعها موجودة أصلاً — لم يُنسخ شيء')
     setCopySecs(new Set())
   })
 
@@ -166,7 +166,7 @@ export default function PlanSetPage() {
           <summary className="cursor-pointer text-sm font-extrabold text-slate-800">📋 خذ من نموذج جاهز</summary>
           <div className="mt-3 space-y-2">
             <select id="ps-copy-from" value={fromTpl} onChange={(e) => chooseTpl(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm">
-              <option value="">{templates ? (templates.length ? 'اختار النموذج…' : 'ماكو نماذج جاهزة بعد') : 'يحمّل…'}</option>
+              <option value="">{templates ? (templates.length ? 'اختر النموذج…' : 'لا توجد نماذج جاهزة بعد') : 'يحمّل…'}</option>
               {templates?.map((t) => <option key={t.id} value={t.id}>⭐ {t.title} ({t.files} تصميم)</option>)}
             </select>
             {tplDetail && (
@@ -241,7 +241,7 @@ export default function PlanSetPage() {
                   <input type="file" multiple accept="image/png,image/jpeg,image/webp,application/pdf,.dwg" className="hidden" onChange={(e) => { if (e.target.files?.length) upload(e.target.files); e.target.value = '' }} />
                 </label>
               </div>
-              <p className="text-[11px] text-slate-400">اسحب الملفات هنا أو اختارها · PDF، DWG، JPG، PNG · لحد ٢٤ ميگا</p>
+              <p className="text-[11px] text-slate-400">اسحب الملفات إلى هنا أو اخترها · PDF، DWG، JPG، PNG · حتى ٢٤ ميغابايت</p>
             </div>
           )}
 
@@ -253,7 +253,7 @@ export default function PlanSetPage() {
                   <div className="flex items-center gap-2">
                     <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${fs.length ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'}`} dir="ltr">{t.code}</span>
                     <b className={`flex-1 text-sm ${fs.length ? 'text-slate-800' : 'text-slate-500'}`}>{t.name}</b>
-                    <span className="text-[11px] text-slate-400">{fs.length ? `${fs.length} ملف` : 'ماكو بعد'}</span>
+                    <span className="text-[11px] text-slate-400">{fs.length ? `${fs.length} ملف` : 'لا يوجد بعد'}</span>
                     {!locked && <button type="button" onClick={() => setType(t.code)} className="text-[11px] font-bold text-amber-600">+ رفع</button>}
                   </div>
                   {fs.length > 0 && (

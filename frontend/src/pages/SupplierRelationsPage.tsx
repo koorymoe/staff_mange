@@ -78,7 +78,7 @@ export default function SupplierRelationsPage() {
 
   return (
     <div dir="rtl" className="space-y-4">
-      <PageHeader title="🤝 علاقات الموردين" subtitle="موردين المشتريات والتقنيين — صارلنا شكد ما تواصلنا، وآخر الحركات شنو ومتى ومنو" />
+      <PageHeader title="🤝 علاقات الموردين" subtitle="موردو المشتريات والتقنيين — منذ متى لم نتواصل، وما آخر الحركات ومتى ومن قام بها" />
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
       <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-3 shadow-sm">
         {([['', 'الكل'], ['PROC', '🏬 موردين المشتريات'], ['TECH', '🏪 موردين التقنيين']] as const).map(([k, l]) => (
@@ -110,7 +110,7 @@ export default function SupplierRelationsPage() {
                   <span>
                     <span className={`sp-pill ${r.overdue || r.daysSince == null ? 'sp-pill-bad' : 'sp-pill-ok'}`}>
                       <LineIcon n={r.daysSince == null ? 'ban' : r.overdue ? 'clock' : 'checkCircle'} className="h-4 w-4 shrink-0" />
-                      <span>{r.daysSince == null ? 'ماكو ولا حركة' : r.daysSince === 0 ? 'اليوم' : `قبل ${r.daysSince} يوم`}</span>
+                      <span>{r.daysSince == null ? 'لا توجد أي حركة' : r.daysSince === 0 ? 'اليوم' : `قبل ${r.daysSince} يوم`}</span>
                     </span>
                   </span>
                   <span className="sp-cell">{r.lastContactAt ? <>{when(r.lastContactAt)} · {r.lastContact}{r.lastContactBy && <span className="sp-muted"> ({r.lastContactBy})</span>}</> : '—'}</span>
@@ -121,7 +121,7 @@ export default function SupplierRelationsPage() {
                   </span>
                 </div>
               ))}
-              {data && rows.length === 0 && <p className="sp-cell p-4 text-center">ماكو موردين بهذا الفلتر</p>}
+              {data && rows.length === 0 && <p className="sp-cell p-4 text-center">لا يوجد موردون بهذا المرشّح</p>}
             </div>
             {rows.length > 0 && <div className="mt-3"><Pager page={page} perPage={pg.n} total={rows.length} unit="مورد"
               onPage={(p) => setPg({ k: fkey, p, n: pg.n })} onPerPage={(n) => setPg({ k: fkey, p: 1, n })} /></div>}
@@ -129,7 +129,7 @@ export default function SupplierRelationsPage() {
         </div>
 
         <div className="space-y-3">
-          {!open && <p className="rounded-2xl bg-white p-4 text-sm text-slate-400 shadow-sm">اختار مورد حتى تشوف حركاته وتسجّل تواصل.</p>}
+          {!open && <p className="rounded-2xl bg-white p-4 text-sm text-slate-400 shadow-sm">اختر مورداً لترى حركاته وتسجّل تواصلاً.</p>}
           {open && (
             <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
               <div className="flex items-center justify-between"><p className="font-bold">{open.name}</p><button onClick={() => setOpen(null)} className="text-xs text-slate-400">✕</button></div>
@@ -140,12 +140,12 @@ export default function SupplierRelationsPage() {
                     <button key={k} onClick={() => setCType(k)} className={`rounded-lg px-2 py-1 text-xs font-bold ${cType === k ? 'bg-[#0f2040] text-white' : 'bg-slate-100'}`}>{l}</button>
                   ))}
                 </div>
-                <textarea value={cNote} onChange={(e) => setCNote(e.target.value)} rows={2} placeholder="شنو صار؟ (عروض جديدة، أسعار، مشكلة…)" className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+                <textarea value={cNote} onChange={(e) => setCNote(e.target.value)} rows={2} placeholder="ماذا حدث؟ (عروض جديدة، أسعار، مشكلة…)" className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
                 <button disabled={busy} onClick={save} className="w-full rounded-lg bg-[#0f2040] py-1.5 text-sm font-bold text-white disabled:opacity-50">حفظ</button>
               </div>
               <p className="text-xs font-bold text-slate-500">آخر الحركات</p>
               {!evs && <p className="text-xs text-slate-400">جاري الجلب...</p>}
-              {evs && evs.length === 0 && <p className="text-xs text-slate-400">ماكو ولا حركة مسجّلة وياه.</p>}
+              {evs && evs.length === 0 && <p className="text-xs text-slate-400">لا توجد أي حركة مسجّلة معه.</p>}
               <div className="max-h-[420px] space-y-1 overflow-auto">
                 {evs?.map((e, i) => (
                   <div key={i} className="border-r-2 border-brand-200 pr-2 text-sm">

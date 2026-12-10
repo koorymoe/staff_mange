@@ -75,7 +75,7 @@ export default function RevisitsPage() {
         <div>
           <h2 className="text-2xl font-bold text-brand-900">الرجعات</h2>
           <p className="text-sm text-slate-500">
-            حجز رجع لنفس الزبون ونفس الخدمة خلال {rep?.windowDays ?? 30} يوم من الإنجاز — يعني الشغل الأول يمكن ما انعمل صح.
+            حجز عاد للزبون نفسه والخدمة نفسها خلال {rep?.windowDays ?? 30} يوم من الإنجاز — أي ربما لم يُنجز العمل الأول بشكل صحيح.
             تنحسب على ليدر الحجز الأول. للمتابعة والتدريب، مو للخصم.
           </p>
         </div>
@@ -108,8 +108,8 @@ export default function RevisitsPage() {
               <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full" style={{ background: `conic-gradient(#facc15 ${ring * 3.6}deg, #0d9488 0)` }}>
                 <span className="rv-ring-in flex h-9 w-9 items-center justify-center rounded-full text-[10px] font-extrabold">
                   <PctWhy title="نسبة الرجعة" value={rate} suffix={dec(rate)} parts={{ numLabel: 'حجز رجع', num: rep.revisits, denLabel: 'حجز انجز', den: rep.jobs }}
-                    meaning={<>من كل 100 حجز انجز، شكد واحد رجع الزبون فتح حجز ثاني لنفس الخدمة خلال {rep.windowDays} يوم — يعني الشغل الأول يمكن ما انعمل صح. كل ما تكون أقل أحسن.</>}
-                    source={<>جدول الحجوزات: كل حجز حالته «مكتمل» انجز خلال المدة المختارة (بدون الاستيراد القديم OLD- والشغل الداخلي والمحذوف). وبعدها ندور حجز ثاني لنفس الزبون ونفس الخدمة انفتح خلال {rep.windowDays} يوم من الإنجاز ومو ملغي.</>} />
+                    meaning={<>من كل 100 حجز منجز، كم مرة عاد الزبون وفتح حجزاً آخر للخدمة نفسها خلال {rep.windowDays} يوم — أي ربما لم يُنجز العمل الأول بشكل صحيح. وكلما قلّت كان أفضل.</>}
+                    source={<>جدول الحجوزات: كل حجز حالته «مكتمل» أُنجز خلال المدة المختارة (دون الاستيراد القديم OLD- والعمل الداخلي والمحذوف). ثم نبحث عن حجز آخر للزبون نفسه والخدمة نفسها فُتح خلال {rep.windowDays} يوم من الإنجاز وغير ملغى.</>} />
                 </span>
               </span>
             </div>
@@ -160,8 +160,8 @@ export default function RevisitsPage() {
                           <div className="flex items-center gap-2" dir="ltr">
                             <span className={`w-14 shrink-0 font-extrabold tabular-nums ${lv.text}`}>
                               <PctWhy title={`نسبة رجعة ${l.leaderName}`} value={l.rate} suffix={dec(l.rate)} parts={{ numLabel: 'حجز رجع', num: l.revisits, denLabel: 'حجز انجز وهو ليدره', den: l.jobs }}
-                                meaning={<>من الحجوزات الي هذا الليدر كان ليدرها وانجزت، شكد منها رجع الزبون عليها خلال {rep.windowDays} يوم. 20٪ وفوك «يحتاج إلى متابعة»، من 10٪ لـ20٪ «متوسط»، أقل من 10٪ «جيد»، وصفر رجعة «ممتاز».</>}
-                                source={<>جدول الحجوزات: كل حجز حالته «مكتمل» انجز خلال المدة المختارة (بدون الاستيراد القديم OLD- والشغل الداخلي والمحذوف). وبعدها ندور حجز ثاني لنفس الزبون ونفس الخدمة انفتح خلال {rep.windowDays} يوم من الإنجاز ومو ملغي.</>} />
+                                meaning={<>من الحجوزات المنجزة التي كان هذا الليدر ليدرها، كم منها عاد الزبون بشأنها خلال {rep.windowDays} يوم. 20٪ فأكثر «يحتاج إلى متابعة»، ومن 10٪ إلى 20٪ «متوسط»، وأقل من 10٪ «جيد»، وصفر عودة «ممتاز».</>}
+                                source={<>جدول الحجوزات: كل حجز حالته «مكتمل» أُنجز خلال المدة المختارة (دون الاستيراد القديم OLD- والعمل الداخلي والمحذوف). ثم نبحث عن حجز آخر للزبون نفسه والخدمة نفسها فُتح خلال {rep.windowDays} يوم من الإنجاز وغير ملغى.</>} />
                             </span>
                             <span className="rv-track h-2 flex-1 overflow-hidden rounded-full bg-slate-200"><span className={`block h-full rounded-full ${lv.bar}`} style={{ width: `${Math.min(100, l.rate)}%` }} /></span>
                           </div>
@@ -175,12 +175,12 @@ export default function RevisitsPage() {
                 </tbody>
               </table>
             </div>
-            {rows.length === 0 && <p className="py-4 text-center text-slate-400">{rep.leaders.length ? 'ماكو ليدر يطابق البحث' : 'ماكو حجوزات منجزة بهالمدة'}</p>}
+            {rows.length === 0 && <p className="py-4 text-center text-slate-400">{rep.leaders.length ? 'لا يوجد ليدر يطابق البحث' : 'لا توجد حجوزات منجزة في هذه المدة'}</p>}
           </div>
 
           {rep.items.length > 0 && (
             <div className="space-y-2">
-              <p className="text-sm font-extrabold text-brand-900">الحجوزات الي رجعت</p>
+              <p className="text-sm font-extrabold text-brand-900">الحجوزات التي عادت</p>
               {rep.items.map((it) => (
                 <div key={it.firstId} className="flex flex-wrap items-center gap-2 rounded-xl bg-white p-3 text-sm shadow-sm">
                   <BookingCodeChip code={it.firstCode} />
