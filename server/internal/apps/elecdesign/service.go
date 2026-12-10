@@ -1,5 +1,5 @@
 // Package elecdesign — «تصميم الكهرباء» (rules/ELEC-DESIGN.md): المحور الهندسي التأسيسي — الأحمال واختيار
-// المنظومة، شبكة الألواح، الكابلات، الإنفرترات، الـATS، التأريض، البطاريات، وبورد الحماية — كل رقم يدوي
+// المنظومة، شبكة الألواح، الكابلات، الإنفرترات، بورد الكهرباء، التأريض، البطاريات، وبورد الحماية — كل رقم يدوي
 // والمحرك يحسب جنبه، والمساعد يقترح وما يقرر، ورئيس التصميم يعتمد. وويّاه حاسبة الطاقة الشمسية (نقل القديم).
 package elecdesign
 
@@ -128,9 +128,12 @@ func validate(in Inputs, ov Overrides) error {
 		bad(p.MpptCount >= 0 && p.MpptCount <= 12, "عدد الـMPPT لحد 12"),
 		bad(in.Inverters.UnitPhases == 0 || in.Inverters.UnitPhases == 1 || in.Inverters.UnitPhases == 3, "فاز الإنفرتر 1 أو 3"),
 		bad(in.Inverters.MaxParallel >= 0 && in.Inverters.MaxParallel <= 16, "التوازي لحد 16"),
-		bad(in.ATS.Stages == 0 || in.ATS.Stages == 1 || in.ATS.Stages == 2, "التحويل مرحلة وحدة أو مرحلتين"),
-		bad(in.ATS.Phases == 0 || in.ATS.Phases == 1 || in.ATS.Phases == 3, "فاز الـATS 1 أو 3"),
-		bad(len(in.ATS.Sources) <= 3, "المصادر لحد 3"),
+		bad(in.Dist.Levels == 0 || in.Dist.Levels == 1 || in.Dist.Levels == 2, "البورد مرحلة وحدة أو مرحلتين"),
+		bad(in.Dist.SubBoards >= 0 && in.Dist.SubBoards <= 12, "البوردات الفرعية لحد 12"),
+		bad(in.Dist.FeederLen >= 0 && in.Dist.FeederLen <= 500, "طول التغذية لحد 500 m"),
+		bad(in.Dist.Spare >= 0 && in.Dist.Spare <= 1, "الاحتياط بين 0 و1"),
+		bad(in.Dist.Phases == 0 || in.Dist.Phases == 1 || in.Dist.Phases == 3, "فاز البورد 1 أو 3"),
+		bad(len(in.Dist.Sources) <= 3, "المصادر لحد 3"),
 		bad(e.System == "" || e.System == "TT" || e.System == "TN-S" || e.System == "TN-C-S", "نظام التأريض TT أو TN-S أو TN-C-S"),
 		bad(e.Resistivity >= 0 && e.Resistivity <= 10000 && e.RodLength >= 0 && e.RodLength <= 30, "مقاومة التربة أو طول القضيب مو منطقي"),
 		bad(b.DoD >= 0 && b.DoD <= 1 && b.Efficiency >= 0 && b.Efficiency <= 1, "عمق التفريغ والكفاءة بين 0 و1"),
@@ -141,7 +144,7 @@ func validate(in Inputs, ov Overrides) error {
 			return err
 		}
 	}
-	for _, src := range in.ATS.Sources {
+	for _, src := range in.Dist.Sources {
 		if SourceAr[src] == "" {
 			return uerr{Msg: "مصدر مو معروف: " + src}
 		}

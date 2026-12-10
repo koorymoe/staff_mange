@@ -24,7 +24,7 @@ type Inputs = {
   pv: Record<string, number | boolean>
   cables: { runs: Run[]; pvLength: number; battLength: number; acLength: number }
   inverters: Record<string, number>
-  ats: { stages: number; phases: number; sources: string[]; delaySec: number }
+  ats: { levels: number; subBoards: number; feederLen: number; phases: number; sources: string[]; delaySec: number; spare: number }
   earthing: Record<string, number | string>
   battery: Record<string, number | string>
   board: Record<string, number>
@@ -63,8 +63,10 @@ const FIELDS: Record<string, F[]> = {
     { k: 'maxParallel', label: 'أقصى توازي للموديل' }, { k: 'maxPvW', label: 'أقصى ألواح لكل جهاز', unit: 'W' },
   ],
   ats: [
-    { k: 'stages', label: 'التحويل', opts: [[1, 'مرحلة وحدة (مصدرين)'], [2, 'مرحلتين (ثلاث مصادر)']] },
-    { k: 'phases', label: 'الفاز', opts: [[1, 'فاز واحد'], [3, 'ثلاث فاز']] }, { k: 'delaySec', label: 'تأخير التحويل', unit: 'ثانية' },
+    { k: 'levels', label: 'البورد', opts: [[1, 'مرحلة وحدة (رئيسي بس)'], [2, 'مرحلتين (رئيسي + فرعيات)']] },
+    { k: 'phases', label: 'الفاز', opts: [[1, 'فاز واحد'], [3, 'ثلاث فاز']] },
+    { k: 'subBoards', label: 'عدد البوردات الفرعية' }, { k: 'feederLen', label: 'طول تغذية الفرعي', unit: 'm' },
+    { k: 'spare', label: 'احتياط الفراغات', unit: '0–1', step: 0.05 }, { k: 'delaySec', label: 'تأخير التحويل (ATS)', unit: 'ثانية' },
   ],
   earthing: [
     { k: 'system', label: 'نظام التأريض', opts: [['TT', 'TT'], ['TN-S', 'TN-S'], ['TN-C-S', 'TN-C-S']] }, { k: 'resistivity', label: 'مقاومة التربة', unit: 'Ω·m' },
@@ -94,7 +96,7 @@ export default function ElecDesign() {
   const tabs = [...(worker ? [{ key: 'mine' as const, label: 'تصاميمي' }] : []), ...(reviewer ? [{ key: 'all' as const, label: 'كل التصاميم (الاعتماد)', count: d.data && tab === 'all' ? d.data.list.filter((r) => r.status === 'review').length : null }] : [])]
   return (
     <>
-      <PageHead title="⚡ تصميم الكهرباء" sub="الأحمال ← الألواح ← الكابلات ← الإنفرترات ← ATS ← التأريض ← البطاريات ← بورد الحماية · كل رقم يدوي، والمساعد يقترح وما يقرر">
+      <PageHead title="⚡ تصميم الكهرباء" sub="الأحمال ← الألواح ← الكابلات ← الإنفرترات ← بورد الكهرباء ← التأريض ← البطاريات ← بورد الحماية · كل رقم يدوي، والمساعد يقترح وما يقرر">
         {worker && <button className="btn primary" onClick={() => setCreating(true)}>➕ تصميم جديد</button>}
       </PageHead>
       <div className="row" style={{ gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
@@ -259,7 +261,7 @@ function Design({ id, viaReview, onClose }: { id: string; viaReview: boolean; on
             {sec === 'loads' && <LoadsTable items={inputs.loads.items} ed={ed} onChange={(items) => setIn('loads', 'items', items)} />}
             {sec === 'cables' && <RunsTable runs={inputs.cables.runs ?? []} ed={ed} onChange={(runs) => setIn('cables', 'runs', runs)} />}
             {sec === 'ats' && (
-              <Field label="المصادر بالأولوية" hint="أول واحد = الأولوية">
+              <Field label="مصادر الدخول بالأولوية" hint="مصدرين أو أكثر = تحويل تلقائي (ATS) بمدخل البورد · أول واحد = الأولوية">
                 <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                   {SOURCES.map(([k, l]) => {
                     const on = inputs.ats.sources?.includes(k)
@@ -356,6 +358,8 @@ function RunsTable({ runs, ed, onChange }: { runs: Run[]; ed: boolean; onChange:
 
 function SectionResult({ s, ov, ed, onManual }: { s: Section; ov: Record<string, number>; ed: boolean; onManual: (k: string, v: string) => void }) {
   const runs = (s.extra?.runs as (Run & { area: number; drop: number; amp: number; okDrop: boolean; okAmp: boolean })[] | undefined) ?? []
+  const circuits = (s.extra?.circuits as { name: string; amps: number; mcb: number; area: number; phase: string; board: number; rcd: boolean }[] | undefined) ?? []
+  const boards = (s.extra?.boards as { name: string; circuits: number; amps: number; feeder: number; area: number; dropPct: number; modules: number; ways: number }[] | undefined) ?? []
   return (
     <div className="stack">
       <div className="card">
@@ -375,6 +379,18 @@ function SectionResult({ s, ov, ed, onManual }: { s: Section; ov: Record<string,
           <div className="table-wrap" style={{ marginTop: 10 }}><table className="table">
             <thead><tr><th>الخط</th><th>التيار</th><th>المقطع</th><th>الهبوط</th><th>التحمّل</th></tr></thead>
             <tbody>{runs.map((r, i) => <tr key={i}><td>{r.name}</td><td dir="ltr">{n(r.current)} A</td><td dir="ltr"><b>{r.area} mm²</b></td><td dir="ltr">{r.okDrop ? '✅' : '⛔'} {r.drop}% / {r.maxDrop}%</td><td dir="ltr">{r.okAmp ? '✅' : '⛔'} {r.amp} A</td></tr>)}</tbody>
+          </table></div>
+        )}
+        {circuits.length > 0 && (
+          <div className="table-wrap" style={{ marginTop: 10 }}><table className="table">
+            <thead><tr><th>الدائرة</th><th>البورد</th><th>الفاز</th><th>التيار</th><th>القاطع</th><th>السلك</th><th>تسرب</th></tr></thead>
+            <tbody>{circuits.map((c, i) => <tr key={i}><td>{c.name}</td><td>{c.board === 0 ? 'الرئيسي' : 'فرعي ' + c.board}</td><td dir="ltr">{c.phase}</td><td dir="ltr">{n(c.amps)} A</td><td dir="ltr"><b>{c.mcb} A</b></td><td dir="ltr">{c.area} mm²</td><td>{c.rcd ? '30mA' : '—'}</td></tr>)}</tbody>
+          </table></div>
+        )}
+        {boards.length > 0 && (
+          <div className="table-wrap" style={{ marginTop: 10 }}><table className="table">
+            <thead><tr><th>البورد</th><th>الدوائر</th><th>التيار</th><th>القاطع/التغذية</th><th>كابل التغذية</th><th>الفراغات</th></tr></thead>
+            <tbody>{boards.map((b) => <tr key={b.name}><td><b>{b.name}</b></td><td>{b.circuits}</td><td dir="ltr">{n(b.amps)} A</td><td dir="ltr">{b.feeder} A</td><td dir="ltr">{b.area ? `${b.area} mm² · ${b.dropPct}%` : '—'}</td><td dir="ltr">{b.ways} ({n(b.modules)} مستعمل)</td></tr>)}</tbody>
           </table></div>
         )}
         {s.extra?.stages != null && <ul>{(s.extra.stages as string[]).map((t) => <li key={t}>{t}</li>)}</ul>}

@@ -23,7 +23,7 @@ type Inputs struct {
 	PV        PVIn        `json:"pv"`
 	Cables    CablesIn    `json:"cables"`
 	Inverters InvertersIn `json:"inverters"`
-	ATS       ATSIn       `json:"ats"`
+	Dist      DistIn      `json:"ats"` // المفتاح «ats» من أول نسخة (ثابت بالقاعدة) — المعنى: بورد الكهرباء
 	Earthing  EarthingIn  `json:"earthing"`
 	Battery   BatteryIn   `json:"battery"`
 	Board     BoardIn     `json:"board"`
@@ -95,12 +95,15 @@ type InvertersIn struct {
 	MaxPvW      float64 `json:"maxPvW"`      // أقصى ألواح لكل إنفرتر
 }
 
-// ── ٥ لوحة التحويل ATS ──
-type ATSIn struct {
-	Stages   int      `json:"stages"`  // 1 = مصدرين · 2 = ثلاث مصادر (مرحلتين)
-	Phases   int      `json:"phases"`  // 1 أو 3
-	Sources  []string `json:"sources"` // بالأولوية: solar · grid · generator
-	DelaySec float64  `json:"delaySec"`
+// ── ٥ بورد الكهرباء (لوحة التوزيع) — «ATS» بكلام المالك (12-10) ──
+type DistIn struct {
+	Levels    int      `json:"levels"`    // 1 = بورد رئيسي بس · 2 = رئيسي + بوردات فرعية (مرحلتين)
+	SubBoards int      `json:"subBoards"` // عدد البوردات الفرعية (طابق/جناح) بالمرحلتين
+	FeederLen float64  `json:"feederLen"` // طول كابل التغذية من الرئيسي للفرعي (m)
+	Phases    int      `json:"phases"`    // 1 أو 3
+	Sources   []string `json:"sources"`   // مصادر الدخول بالأولوية: solar · grid · generator (2+ = تحويل تلقائي)
+	DelaySec  float64  `json:"delaySec"`
+	Spare     float64  `json:"spare"` // احتياط فراغات البورد (0.2 = 20%)
 }
 
 // ── ٦ التأريض ──
@@ -140,8 +143,8 @@ func Defaults() Inputs {
 			TMin: -5, TCellMax: 70, MpptMinV: 120, MpptMaxV: 500, MaxDcV: 500, MaxIscMppt: 27, MpptCount: 2},
 		Cables:    CablesIn{PVLength: 20, BattLength: 2, ACLength: 10},
 		Inverters: InvertersIn{UnitKW: 6, SurgeFactor: 2, UnitPhases: 1, Margin: 1.25, MaxParallel: 6, MaxPvW: 8000},
-		ATS:       ATSIn{Stages: 2, Phases: 1, Sources: []string{"solar", "grid", "generator"}, DelaySec: 5},
-		Earthing:  EarthingIn{System: "TT", Resistivity: 50, RodLength: 2.4, RodDiamMM: 16, TargetOhm: 5},
+		Dist:      DistIn{Levels: 1, SubBoards: 2, FeederLen: 20, Phases: 1, Sources: []string{"solar", "grid", "generator"}, DelaySec: 5, Spare: 0.2},
+		Earthing:  EarthingIn{System: "TT", Resistivity: 50, RodLength: 2.4, RodDiamMM: 16, TargetOhm: 1}, // 1 Ω (المالك 12-10: أقل من 5)
 		Battery:   BatteryIn{SystemV: 51.2, UnitV: 51.2, UnitAh: 100, DoD: 0.9, Efficiency: 0.95, Autonomy: 1, UnitMaxA: 100, Chemistry: "lifepo4"},
 		Board:     BoardIn{ModuleMaxFuse: 25, RCDmA: 30},
 	}
@@ -211,13 +214,16 @@ func fill(in Inputs) Inputs {
 	f(&v.Margin, d.Inverters.Margin)
 	i(&v.MaxParallel, d.Inverters.MaxParallel)
 	f(&v.MaxPvW, d.Inverters.MaxPvW)
-	a := &in.ATS
-	i(&a.Stages, d.ATS.Stages)
+	a := &in.Dist
+	i(&a.Levels, d.Dist.Levels)
+	i(&a.SubBoards, d.Dist.SubBoards)
+	f(&a.FeederLen, d.Dist.FeederLen)
 	i(&a.Phases, in.Loads.Phases)
-	if len(a.Sources) == 0 {
-		a.Sources = d.ATS.Sources
+	if a.Sources == nil {
+		a.Sources = d.Dist.Sources
 	}
-	f(&a.DelaySec, d.ATS.DelaySec)
+	f(&a.DelaySec, d.Dist.DelaySec)
+	f(&a.Spare, d.Dist.Spare)
 	e := &in.Earthing
 	s(&e.System, d.Earthing.System)
 	f(&e.Resistivity, d.Earthing.Resistivity)
@@ -292,7 +298,7 @@ var SectionKeys = []struct{ Key, Title, Icon string }{
 	{"pv", "تصميم شبكة الألواح (Strings)", "☀️"},
 	{"cables", "الكابلات والأسلاك (DC و AC)", "🧵"},
 	{"inverters", "العواكس (Inverters) وربطها", "🔌"},
-	{"ats", "لوحات التحويل (ATS)", "🔀"},
+	{"ats", "بورد الكهرباء (لوحة التوزيع)", "🎛️"},
 	{"earthing", "منظومة التأريض", "⏚"},
 	{"battery", "بنك البطاريات", "🔋"},
 	{"board", "بورد الألواح والحماية", "🛡️"},
@@ -489,9 +495,9 @@ func Compute(raw Inputs, ov Overrides) Result {
 	// ═══ ٣ الكابلات ═══
 	cC := mk(2)
 	cables(cC, in, series, vmpHot, spm, battA, battV, invTotalW, invUnits)
-	// ═══ ٥ ATS · ٦ التأريض · ٨ البورد ═══
+	// ═══ ٥ بورد الكهرباء · ٦ التأريض · ٨ بورد الألواح ═══
 	cA := mk(4)
-	ats(cA, in, peakW, invTotalW)
+	dist(cA, in, peakW, invTotalW)
 	cE := mk(5)
 	earthing(cE, in)
 	cO := mk(7)
@@ -773,107 +779,384 @@ type cableRow struct {
 
 var SourceAr = map[string]string{"solar": "المنظومة (الإنفرتر)", "grid": "الوطنية", "generator": "المولدة"}
 
-func ats(c *calc, in Inputs, peakW, invTotalW float64) {
-	a := in.ATS
-	load := math.Max(peakW, invTotalW)
-	var i float64
-	if a.Phases == 3 {
-		i = load / (math.Sqrt(3) * 400 * 0.9)
+// Circuit دائرة وحدة ببورد الكهرباء — تنولّد من جدول الأحمال.
+type Circuit struct {
+	Name  string  `json:"name"`
+	Kind  string  `json:"kind"` // light · power · heavy
+	Watts float64 `json:"watts"`
+	Amps  float64 `json:"amps"`
+	MCB   float64 `json:"mcb"`
+	Area  float64 `json:"area"`  // mm² نحاس
+	Phase string  `json:"phase"` // L1 · L2 · L3
+	Board int     `json:"board"` // 0 = الرئيسي · 1.. = الفرعي
+	RCD   bool    `json:"rcd"`   // تحت قاطع تسرب 30mA
+}
+
+// BoardRow بورد (رئيسي أو فرعي) ويا تغذيته وفراغاته.
+type BoardRow struct {
+	Name     string  `json:"name"`
+	Circuits int     `json:"circuits"`
+	Amps     float64 `json:"amps"`   // أعلى فاز
+	Feeder   float64 `json:"feeder"` // قاطع التغذية (للفرعي)
+	Area     float64 `json:"area"`   // مقطع كابل التغذية
+	DropPct  float64 `json:"dropPct"`
+	Modules  float64 `json:"modules"`
+	Ways     float64 `json:"ways"`
+	RCCBs    float64 `json:"rccbs"`
+}
+
+var (
+	stdWays   = []float64{8, 12, 18, 24, 36, 48, 72, 96}
+	stdBusbar = []float64{63, 100, 125, 160, 200, 250, 400, 630}
+	stdRCCB   = []float64{25, 40, 63, 80, 100}
+)
+
+// mcbArea مقطع نحاس الدائرة حسب القاطع (IEC 60364-5-52 طريقة C، طول بيت عادي).
+func mcbArea(mcb float64) float64 {
+	switch {
+	case mcb <= 10:
+		return 1.5
+	case mcb <= 16:
+		return 2.5
+	case mcb <= 25:
+		return 4
+	case mcb <= 32:
+		return 6
+	case mcb <= 40:
+		return 10
+	case mcb <= 63:
+		return 16
+	case mcb <= 80:
+		return 25
+	default:
+		return 35
+	}
+}
+
+// Circuits يولّد دوائر البورد من الأحمال: الثقيل (≥1000W) دائرة لكل جهاز، والإنارة 10A، والباقي مجاميع 16A.
+func Circuits(items []Appliance) []Circuit {
+	out := []Circuit{}
+	for _, a := range items {
+		if a.Watts <= 0 || a.Qty <= 0 {
+			continue
+		}
+		name := strings.TrimSpace(a.Name)
+		if name == "" {
+			name = "دائرة"
+		}
+		if a.Watts >= 1000 {
+			i := a.Watts / 230 / 0.9
+			m, _ := next(stdBreaker, math.Max(i*1.25, 16))
+			for k := 0; k < int(math.Ceil(a.Qty)); k++ {
+				n := name
+				if a.Qty > 1 {
+					n = fmt.Sprintf("%s (%d)", name, k+1)
+				}
+				out = append(out, Circuit{Name: n, Kind: "heavy", Watts: a.Watts, Amps: round(i, 2), MCB: m, Area: mcbArea(m), RCD: true})
+			}
+			continue
+		}
+		kind, limit, min := "power", 16.0, 16.0
+		if a.Surge <= 1 && a.Watts <= 100 {
+			kind, limit, min = "light", 10.0, 10.0
+		}
+		total := a.Watts * a.Qty / 230 / 0.9
+		n := math.Max(1, math.Ceil(total*1.25/limit))
+		for k := 0; k < int(n); k++ {
+			i := total / n
+			m, _ := next(stdBreaker, math.Max(i*1.25, min))
+			nm := name
+			if n > 1 {
+				nm = fmt.Sprintf("%s (%d)", name, k+1)
+			}
+			out = append(out, Circuit{Name: nm, Kind: kind, Watts: round(a.Watts*a.Qty/n, 0), Amps: round(i, 2), MCB: m, Area: mcbArea(m), RCD: kind != "light"})
+		}
+	}
+	return out
+}
+
+func dist(c *calc, in Inputs, peakW, invTotalW float64) {
+	a := in.Dist
+	three := a.Phases == 3
+	cs := Circuits(in.Loads.Items)
+	// الأكبر أول — حتى التوزيع على الفازات والبوردات يطلع متوازن
+	sort.SliceStable(cs, func(i, j int) bool { return cs[i].Amps > cs[j].Amps })
+
+	nb := 1
+	if a.Levels == 2 {
+		nb = int(c.val("subBoards", "عدد البوردات الفرعية", "بورد", float64(max(a.SubBoards, 1))))
+		if nb < 1 {
+			nb = 1
+		}
+	}
+	// كل دائرة على البورد والفاز الأخف حمل
+	load := make([][3]float64, nb+1)
+	var phTot [3]float64
+	for k := range cs {
+		b := 0
+		if a.Levels == 2 {
+			b = 1
+			for j := 2; j <= nb; j++ {
+				if load[j][0]+load[j][1]+load[j][2] < load[b][0]+load[b][1]+load[b][2] {
+					b = j
+				}
+			}
+		}
+		ph := 0
+		if three { // الفاز الأخف بالبيت كله، مو بالبورد بس
+			for p := 1; p < 3; p++ {
+				if phTot[p] < phTot[ph] {
+					ph = p
+				}
+			}
+		}
+		load[b][ph] += cs[k].Amps
+		phTot[ph] += cs[k].Amps
+		cs[k].Board, cs[k].Phase = b, []string{"L1", "L2", "L3"}[ph]
+	}
+
+	// ── الرئيسي ──
+	maxD := math.Max(peakW, 0)
+	var iMain float64
+	if three {
+		iMain = maxD / (math.Sqrt(3) * 400 * 0.9)
 	} else {
-		i = load / 230
+		iMain = maxD / 230 / 0.9
 	}
-	c.info("loadA", "تيار الحمل", "A", i)
-	r, ok := next(stdBreaker, i*1.25)
-	rating := c.val("rating", "تيار الـATS المقنن", "A", r)
+	c.info("demandA", "تيار الطلب الأقصى (الحمل الأقصى المتزامن)", "A", iMain)
+	mb, ok := next(stdBreaker, math.Max(iMain*1.25, 32))
+	mainB := c.val("mainBreaker", "القاطع الرئيسي", "A", mb)
 	if !ok {
-		c.check("warn", "التيار فوگ أكبر قياسي — اختار ATS صناعي")
+		c.check("warn", "التيار فوگ أكبر قاطع قياسي — بورد صناعي (MCCB)")
 	}
-	poles := "2P (فاز + نيوترال)"
-	pn := 2.0
-	if a.Phases == 3 {
-		poles, pn = "4P (ثلاث فاز + نيوترال)", 4
+	bus, _ := next(stdBusbar, mainB)
+	c.val("busbar", "بسبار البورد", "A", bus)
+	poles, pn := "2P", 2.0
+	if three {
+		poles, pn = "4P", 4
 	}
+
+	// ── البوردات ──
+	boards := []BoardRow{}
+	rccbAll := 0.0
+	modsFor := func(list []Circuit) (mods, rccbs float64) {
+		rc := 0
+		for _, x := range list {
+			mods++
+			if x.RCD {
+				rc++
+			}
+		}
+		rccbs = math.Ceil(float64(rc) / 5) // 5 دوائر تحت كل RCCB — عطل واحد ما يطفّي البيت كله
+		mods += rccbs * pn
+		return
+	}
+	group := func(b int) []Circuit {
+		g := []Circuit{}
+		for _, x := range cs {
+			if x.Board == b {
+				g = append(g, x)
+			}
+		}
+		return g
+	}
+	mainMods := pn*2 + 1 + map[bool]float64{true: 3, false: 1}[three] // رئيسي + SPD + لمبات بيان
+	if a.Levels == 2 {
+		vf := 230.0
+		kind := "ac1"
+		if three {
+			vf, kind = 400, "ac3"
+		}
+		for b := 1; b <= nb; b++ {
+			g := group(b)
+			mods, rc := modsFor(g)
+			rccbAll += rc
+			hi := math.Max(load[b][0], math.Max(load[b][1], load[b][2]))
+			fi := hi * in.Loads.Diversity
+			fb, _ := next(stdBreaker, math.Max(fi*1.25, 16))
+			area, drop, _, okD, _ := CableSize(CableRun{Kind: kind, Current: fi, Length: a.FeederLen, Voltage: vf, MaxDrop: 2, Material: "cu"})
+			if area < mcbArea(fb) {
+				area = mcbArea(fb)
+				drop = DropPct(CableRun{Kind: kind, Current: fi, Length: a.FeederLen, Voltage: vf, MaxDrop: 2, Material: "cu"}, area)
+			}
+			if !okD {
+				c.check("warn", "هبوط جهد تغذية الفرعي %d فوگ 2%% — قرّب البورد أو كبّر الكابل", b)
+			}
+			mods += pn + 1
+			ways, _ := next(stdWays, mods*(1+a.Spare))
+			boards = append(boards, BoardRow{Name: fmt.Sprintf("فرعي %d", b), Circuits: len(g), Amps: round(hi, 2), Feeder: fb, Area: area, DropPct: round(drop, 2), Modules: mods, Ways: ways, RCCBs: rc})
+			mainMods += pn
+			c.item("بورد فرعي", fmt.Sprintf("%.0f فراغ · %s", ways, map[bool]string{true: "ثلاث فاز", false: "فاز واحد"}[three]), 1, "قطعة")
+			c.item("قاطع تغذية فرعي", fmt.Sprintf("%.0f A %s", fb, poles), 1, "قطعة")
+			c.item("كابل تغذية فرعي", fmt.Sprintf("نحاس %s×%.0f mm²", map[bool]string{true: "4", false: "2"}[three], area), math.Ceil(a.FeederLen*1.1), "متر")
+		}
+	} else {
+		g := group(0)
+		mods, rc := modsFor(g)
+		rccbAll += rc
+		mainMods += mods
+	}
+	waysMain, _ := next(stdWays, mainMods*(1+a.Spare))
+	waysMain = c.val("ways", "فراغات البورد الرئيسي (ويا الاحتياط)", "فراغ", waysMain)
+	hiMain := math.Max(load[0][0], math.Max(load[0][1], load[0][2]))
+	boards = append([]BoardRow{{Name: "الرئيسي", Circuits: len(group(0)), Amps: round(math.Max(hiMain, iMain), 2), Feeder: mainB, Modules: mainMods, Ways: waysMain, RCCBs: map[bool]float64{true: 0, false: rccbAll}[a.Levels == 2]}}, boards...)
+	rccbN := c.val("rccbs", "قواطع تسرب RCCB 30mA (5 دوائر لكل وحدة)", "قطعة", rccbAll)
+
+	// ── توازن الفازات ──
+	if three {
+		var ph [3]float64
+		for _, l := range load {
+			for p := 0; p < 3; p++ {
+				ph[p] += l[p]
+			}
+		}
+		avg := (ph[0] + ph[1] + ph[2]) / 3
+		hi := math.Max(ph[0], math.Max(ph[1], ph[2]))
+		lo := math.Min(ph[0], math.Min(ph[1], ph[2]))
+		imb := 0.0
+		if avg > 0 {
+			imb = (hi - lo) / avg * 100
+		}
+		c.info("imbalance", "عدم توازن الفازات", "%", imb)
+		c.sec.Notes = append(c.sec.Notes, fmt.Sprintf("L1 %.1f A · L2 %.1f A · L3 %.1f A", ph[0], ph[1], ph[2]))
+		if imb > 20 {
+			c.check("warn", "عدم توازن الفازات %.0f%% فوگ 20%% — وزّع الأجهزة الثقيلة على فازات مختلفة", imb)
+		} else if avg > 0 {
+			c.check("ok", "الفازات متوازنة (%.0f%%)", imb)
+		}
+	}
+
+	// ── التحويل التلقائي بمدخل البورد ──
 	src := a.Sources
-	if a.Stages == 1 && len(src) > 2 {
-		src = src[:2]
-	}
-	if a.Stages == 2 && len(src) < 3 {
-		c.check("danger", "التحويل بمرحلتين يحتاج ثلاث مصادر")
+	if len(src) > 3 {
+		src = src[:3]
 	}
 	names := make([]string, len(src))
-	for k, s := range src {
-		names[k] = SourceAr[s]
+	for k, x := range src {
+		names[k] = SourceAr[x]
 	}
 	stages := []string{}
-	if a.Stages == 2 && len(src) >= 3 {
-		stages = append(stages, fmt.Sprintf("المرحلة ١: %s ↔ %s (ATS %.0f A %s)", names[1], names[2], rating, poles))
-		stages = append(stages, fmt.Sprintf("المرحلة ٢: %s ↔ خرج المرحلة ١ (ATS %.0f A %s)", names[0], rating, poles))
-		c.item("ATS / كونتاكتر تحويل", fmt.Sprintf("%.0f A · %s", rating, poles), 2, "قطعة")
-	} else if len(src) >= 2 {
-		stages = append(stages, fmt.Sprintf("%s ↔ %s (ATS %.0f A %s)", names[0], names[1], rating, poles))
-		c.item("ATS / كونتاكتر تحويل", fmt.Sprintf("%.0f A · %s", rating, poles), 1, "قطعة")
+	if len(src) >= 2 {
+		atsA := c.val("atsRating", "تيار الـATS بمدخل البورد", "A", mainB)
+		if len(src) == 3 {
+			stages = append(stages, fmt.Sprintf("ATS ١: %s ↔ %s (%.0f A %s)", names[1], names[2], atsA, poles))
+			stages = append(stages, fmt.Sprintf("ATS ٢: %s ↔ خرج الأول (%.0f A %s)", names[0], atsA, poles))
+		} else {
+			stages = append(stages, fmt.Sprintf("ATS: %s ↔ %s (%.0f A %s)", names[0], names[1], atsA, poles))
+		}
+		c.item("ATS / كونتاكتر تحويل", fmt.Sprintf("%.0f A · %s", atsA, poles), float64(len(src)-1), "قطعة")
+		c.item("ريلي مراقبة جهد", map[bool]string{true: "ثلاث فاز", false: "فاز واحد"}[three], float64(len(src)-1), "قطعة")
+		c.item("تايمر تأخير", fmt.Sprintf("%.0f ثانية", a.DelaySec), float64(len(src)-1), "قطعة")
+		c.sec.Notes = append(c.sec.Notes, "أولوية المصادر: "+strings.Join(names, " ← "))
+		c.check("ok", "قفل ميكانيكي وكهربائي (Interlock) إجباري — مصدرين ما يلتقون أبداً")
 	}
-	c.sec.Extra = map[string]any{"stages": stages, "priority": names}
-	c.sec.Notes = append(c.sec.Notes, "الأولوية: "+strings.Join(names, " ← "))
-	c.sec.Notes = append(c.sec.Notes, fmt.Sprintf("تأخير التحويل %.0f ثانية حتى المصدر يستقر قبل ما يحمّل", a.DelaySec))
-	c.item("قاطع دخول لكل مصدر (MCB/MCCB)", fmt.Sprintf("%.0f A %s", rating, poles), float64(len(src)), "قطعة")
-	c.item("ريلي مراقبة جهد (فوگ/تحت/فقدان فاز)", map[bool]string{true: "ثلاث فاز", false: "فاز واحد"}[a.Phases == 3], float64(len(src)-1), "قطعة")
-	c.item("تايمر تأخير", "0–30 ثانية", float64(a.Stages), "قطعة")
-	c.item("لمبات بيان لكل مصدر", "230V", float64(len(src)), "قطعة")
-	c.item("مانعة صواعق AC Type 2", map[bool]string{true: "4P 275V", false: "2P 275V"}[a.Phases == 3], 1, "قطعة")
-	c.check("ok", "قفل ميكانيكي وكهربائي (Interlock) إجباري — مصدرين ما يلتقون أبداً")
-	_ = pn
+	_ = invTotalW
+
+	if len(cs) == 0 {
+		c.check("warn", "ماكو دوائر — اكتب الأجهزة بجدول الأحمال (الفقرة ١) حتى تنولّد دوائر البورد")
+	}
+	c.sec.Extra = map[string]any{"circuits": cs, "boards": boards, "stages": stages, "levels": a.Levels}
+	if a.Levels == 2 {
+		c.sec.Notes = append(c.sec.Notes, fmt.Sprintf("مرحلتين: بورد رئيسي يغذي %d بورد فرعي، والدوائر بالفرعيات", nb))
+	} else {
+		c.sec.Notes = append(c.sec.Notes, "مرحلة وحدة: كل الدوائر بالبورد الرئيسي")
+	}
+
+	// ── المواد ──
+	c.item("بورد رئيسي", fmt.Sprintf("%.0f فراغ · بسبار %.0f A", waysMain, bus), 1, "قطعة")
+	c.item("قاطع رئيسي", fmt.Sprintf("%.0f A %s", mainB, poles), 1, "قطعة")
+	c.item("قاطع تسرب RCCB", fmt.Sprintf("30 mA · %s", poles), rccbN, "قطعة")
+	c.item("مانعة صواعق AC Type 2", map[bool]string{true: "4P 275V", false: "2P 275V"}[three], 1, "قطعة")
+	c.item("لمبات بيان", map[bool]string{true: "L1/L2/L3", false: "230V"}[three], map[bool]float64{true: 3, false: 1}[three], "قطعة")
+	byMCB := map[float64]float64{}
+	for _, x := range cs {
+		byMCB[x.MCB]++
+	}
+	keys := []float64{}
+	for k := range byMCB {
+		keys = append(keys, k)
+	}
+	sort.Float64s(keys)
+	for _, k := range keys {
+		c.item("قاطع دائرة MCB 1P", fmt.Sprintf("%.0f A · منحنى C · سلك %.1f mm²", k, mcbArea(k)), byMCB[k], "قطعة")
+	}
 }
+
+// rodsFor مقاومة n قضيب بخط (BS 7430): R1 × (1 + λα) ÷ n.
+func rodsFor(r1, rho, spacing float64, n int) float64 {
+	if n <= 1 {
+		return r1
+	}
+	lam, ok := lambdaLine[n]
+	if !ok {
+		lam = lambdaLine[20]
+	}
+	return r1 * (1 + lam*rho/(2*math.Pi*r1*spacing)) / float64(n)
+}
+
+func rodR1(rho, L, d float64) float64 { return rho / (2 * math.Pi * L) * (math.Log(8*L/d) - 1) }
 
 func earthing(c *calc, in Inputs) {
 	e := in.Earthing
-	L, d := e.RodLength, e.RodDiamMM/1000
-	r1 := e.Resistivity / (2 * math.Pi * L) * (math.Log(8*L/d) - 1)
-	c.info("r1", "مقاومة قضيب واحد (ρ÷2πL × (ln(8L/d) − 1))", "Ω", r1)
-	n := 1
-	rn := r1
-	if r1 > e.TargetOhm {
-		keys := []int{}
-		for k := range lambdaLine {
-			keys = append(keys, k)
-		}
-		sort.Ints(keys)
-		rn = math.Inf(1)
-		for _, k := range keys {
-			alpha := e.Resistivity / (2 * math.Pi * r1 * e.Spacing)
-			r := r1 * (1 + lambdaLine[k]*alpha) / float64(k)
-			n, rn = k, r
+	d := e.RodDiamMM / 1000
+	keys := []int{1}
+	for k := range lambdaLine {
+		keys = append(keys, k)
+	}
+	sort.Ints(keys)
+	// يدوّر أقل أمتار قضبان توصل الهدف: طول القضيب (أو قضبان موصولة ×2 ×3 ×4 بالعمق) × العدد.
+	type opt struct {
+		sec, n int
+		r      float64
+	}
+	best := opt{sec: 4, n: 20}
+	found := false
+	for sec := 1; sec <= 4; sec++ {
+		L := e.RodLength * float64(sec)
+		sp := math.Max(e.Spacing, L)
+		r1 := rodR1(e.Resistivity, L, d)
+		for _, n := range keys {
+			r := rodsFor(r1, e.Resistivity, sp, n)
 			if r <= e.TargetOhm {
+				if !found || float64(n*sec) < float64(best.n*best.sec) || (n*sec == best.n*best.sec && n < best.n) {
+					best, found = opt{sec, n, r}, true
+				}
 				break
 			}
 		}
 	}
-	rods := c.val("rods", "عدد القضبان (بخط، BS 7430)", "قضيب", float64(n))
-	if int(rods) != n {
-		k := int(rods)
-		if k <= 1 {
-			rn = r1
-		} else {
-			lam, ok := lambdaLine[k]
-			if !ok {
-				lam = lambdaLine[20]
-			}
-			rn = r1 * (1 + lam*e.Resistivity/(2*math.Pi*r1*e.Spacing)) / float64(k)
-		}
+	if !found {
+		L := e.RodLength * 4
+		best.r = rodsFor(rodR1(e.Resistivity, L, d), e.Resistivity, math.Max(e.Spacing, L), 20)
 	}
+	c.info("r1", "مقاومة قضيب واحد (ρ÷2πL × (ln(8L/d) − 1))", "Ω", rodR1(e.Resistivity, e.RodLength, d))
+	secs := c.val("sections", "قضبان موصولة بالعمق (لكل نقطة)", "قطعة", float64(best.sec))
+	if secs < 1 {
+		secs = 1
+	}
+	depth := e.RodLength * secs
+	c.info("depth", "عمق كل نقطة", "m", depth)
+	rods := c.val("rods", "عدد النقاط (بخط، BS 7430)", "نقطة", float64(best.n))
+	sp := math.Max(e.Spacing, depth)
+	c.info("spacing", "المسافة بين النقاط (≥ العمق)", "m", sp)
+	rn := rodsFor(rodR1(e.Resistivity, depth, d), e.Resistivity, sp, int(math.Max(rods, 1)))
 	c.info("resistance", "المقاومة المتوقعة للمجموعة", "Ω", rn)
 	if rn > e.TargetOhm {
-		c.check("danger", "المقاومة المتوقعة %.1f Ω فوگ الهدف %.1f Ω — زيد قضبان، أو طوّلها، أو حسّن التربة (بنتونايت/فحم)", rn, e.TargetOhm)
+		c.check("danger", "المقاومة المتوقعة %.2f Ω فوگ الهدف %.1f Ω — زيد النقاط أو العمق، أو حسّن التربة (بنتونايت/مادة تحسين)", rn, e.TargetOhm)
 	} else {
-		c.check("ok", "المقاومة المتوقعة %.1f Ω ≤ الهدف %.1f Ω", rn, e.TargetOhm)
+		c.check("ok", "المقاومة المتوقعة %.2f Ω ≤ الهدف %.1f Ω", rn, e.TargetOhm)
 	}
 	c.check("warn", "الرقم تقدير — لازم قياس بجهاز (Earth tester) بعد التنفيذ ويتسجل بالتسليم")
+	c.sec.Notes = append(c.sec.Notes, fmt.Sprintf("الهدف %.1f Ω — 1 Ω للمنظومات الشمسية ومانعة الصواعق (يتغير من المدخلات)", e.TargetOhm))
 	if e.System == "TT" {
 		c.sec.Notes = append(c.sec.Notes, "نظام TT (الشائع بالعراق): الحماية من الصدمة بالـRCD 30mA، والتأريض محلي")
 	}
-	c.item("قضيب تأريض نحاسي", fmt.Sprintf("%.1f m · Ø%.0f mm", L, e.RodDiamMM), rods, "قضيب")
+	c.item("قضيب تأريض نحاسي", fmt.Sprintf("%.1f m · Ø%.0f mm", e.RodLength, e.RodDiamMM), rods*secs, "قضيب")
+	if secs > 1 {
+		c.item("وصلة قضبان (Coupler)", "نحاس", rods*(secs-1), "قطعة")
+	}
 	c.item("حفرة فحص (Inspection pit)", "مع غطاء", rods, "قطعة")
-	c.item("موصل تأريض رئيسي", "نحاس 16 mm² (أخضر/أصفر)", math.Ceil(e.Spacing*math.Max(rods-1, 0)+15), "متر")
+	c.item("موصل تأريض رئيسي", "نحاس 16 mm² (أخضر/أصفر)", math.Ceil(sp*math.Max(rods-1, 0)+15), "متر")
 	c.item("موصل ربط هياكل الألواح", "نحاس 6 mm² (IEC 60364-7-712)", 20, "متر")
 	c.item("بار تأريض رئيسي (MET)", "نحاس", 1, "قطعة")
 }
