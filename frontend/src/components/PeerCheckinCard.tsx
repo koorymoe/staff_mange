@@ -32,16 +32,16 @@ function Deepen({ note, onDone }: { note: PeerNote; onDone: (n: PeerNote) => voi
   if (!note.suggestion) {
     return (
       <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/60 p-3">
-        <p className="text-sm text-violet-900">🤖 گلت إنه أكو مشكلة ويا <b>{note.targetName}</b>. خلّيني أفهم حتى أگدر أساعدك:</p>
-        <label className="block text-xs font-bold text-slate-700">شنو صار بالتفصيل؟
+        <p className="text-sm text-violet-900">🤖 ذكرتَ أن هناك مشكلة مع <b>{note.targetName}</b>. دعني أفهم لأتمكن من مساعدتك:</p>
+        <label className="block text-xs font-bold text-slate-700">ماذا حدث بالتفصيل؟
           <textarea value={what} onChange={(e) => setWhat(e.target.value)} rows={2} className="mt-1 w-full rounded-lg border border-slate-200 p-2 text-sm font-normal" /></label>
-        <label className="block text-xs font-bold text-slate-700">شنو السبب برأيك؟
+        <label className="block text-xs font-bold text-slate-700">ما السبب برأيك؟
           <textarea value={why} onChange={(e) => setWhy(e.target.value)} rows={2} className="mt-1 w-full rounded-lg border border-slate-200 p-2 text-sm font-normal" /></label>
-        <label className="block text-xs font-bold text-slate-700">شلون تريد ينحل الموضوع؟
+        <label className="block text-xs font-bold text-slate-700">كيف تريد أن يُحلّ الموضوع؟
           <textarea value={wish} onChange={(e) => setWish(e.target.value)} rows={2} className="mt-1 w-full rounded-lg border border-slate-200 p-2 text-sm font-normal" /></label>
         {err && <p className="text-xs text-red-600">{err}</p>}
         <button type="button" disabled={busy || !what.trim()} onClick={() => void run(() => api.peerFollowup(note.id, what, why, wish))}
-          className="rounded-lg bg-[#0f2040] px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">{busy ? 'ماتركس يفكّر…' : 'كمّل'}</button>
+          className="rounded-lg bg-[#0f2040] px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">{busy ? 'ماتركس يفكّر…' : 'متابعة'}</button>
       </div>
     )
   }
@@ -49,17 +49,17 @@ function Deepen({ note, onDone }: { note: PeerNote; onDone: (n: PeerNote) => voi
     return (
       <div className="space-y-2 rounded-xl border border-violet-200 bg-violet-50/60 p-3">
         <p className="text-sm text-violet-900">🤖 <b>اقتراحي:</b> {note.suggestion}</p>
-        <p className="text-xs text-slate-600">يناسبك؟</p>
-        <input value={other} onChange={(e) => setOther(e.target.value)} placeholder="إذا عندك شي تضيفه (اختياري)" className="w-full rounded-lg border border-slate-200 p-2 text-xs" />
+        <p className="text-xs text-slate-600">هل يناسبك؟</p>
+        <input value={other} onChange={(e) => setOther(e.target.value)} placeholder="إن كان لديك ما تضيفه (اختياري)" className="w-full rounded-lg border border-slate-200 p-2 text-xs" />
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={busy} onClick={() => void run(() => api.peerAccept(note.id, true, other))} className="rounded-lg bg-emerald-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">👍 يناسبني</button>
-          <button type="button" disabled={busy} onClick={() => void run(() => api.peerAccept(note.id, false, other))} className="rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 disabled:opacity-50">لا، أريد المراقب يتدخل</button>
+          <button type="button" disabled={busy} onClick={() => void run(() => api.peerAccept(note.id, false, other))} className="rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 disabled:opacity-50">لا، أريد أن يتدخل المراقب</button>
         </div>
         {err && <p className="text-xs text-red-600">{err}</p>}
       </div>
     )
   }
-  return <p className="rounded-xl bg-emerald-50 p-2 text-xs text-emerald-800">✅ وصل كلامك عن {note.targetName} للمراقب والمدير ويا اقتراحي. راح أسألك بعد أسبوع شلون صارت الأمور.</p>
+  return <p className="rounded-xl bg-emerald-50 p-2 text-xs text-emerald-800">✅ وصل كلامك عن {note.targetName} إلى المراقب والمدير مع اقتراحي. سأسألك بعد أسبوع عن تطوّر الأمور.</p>
 }
 
 export default function PeerCheckinCard() {
@@ -85,7 +85,7 @@ export default function PeerCheckinCard() {
     if (st.checkin && st.open) {
       return (
         <div dir="rtl" className="rounded-2xl border border-violet-100 bg-violet-50/40 p-3 text-xs text-violet-900">
-          🤖 شكراً، فضفضة هالأسبوع وصلت. <button type="button" onClick={() => setEditing(true)} className="font-bold underline">تعديل</button>
+          🤖 شكراً، وصلت مشاركتك لهذا الأسبوع. <button type="button" onClick={() => setEditing(true)} className="font-bold underline">تعديل</button>
         </div>
       )
     }
@@ -112,12 +112,12 @@ export default function PeerCheckinCard() {
 
       {followups.map((f) => (
         <div key={f.id} className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
-          <p>🤝 بخصوص «{f.title}» — شلون صارت الأمور ويا زميلك؟</p>
-          <input value={fuText[f.id] ?? ''} onChange={(e) => setFuText((t) => ({ ...t, [f.id]: e.target.value }))} placeholder="إذا تريد تضيف شي" className="w-full rounded-lg border border-slate-200 p-2 text-xs" />
+          <p>🤝 بخصوص «{f.title}» — كيف أصبحت الأمور مع زميلك؟</p>
+          <input value={fuText[f.id] ?? ''} onChange={(e) => setFuText((t) => ({ ...t, [f.id]: e.target.value }))} placeholder="إن أردت إضافة شيء" className="w-full rounded-lg border border-slate-200 p-2 text-xs" />
           <div className="flex gap-2">
             {[true, false].map((better) => (
               <button key={String(better)} type="button" onClick={async () => { await api.issuePartyFollowup(f.id, better, fuText[f.id] ?? ''); setFuDone((d) => ({ ...d, [f.id]: true })) }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${better ? 'bg-emerald-600 text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>{better ? '👍 تحسّنت' : 'بعدها ما تحسّنت'}</button>
+                className={`rounded-lg px-3 py-1.5 text-xs font-bold ${better ? 'bg-emerald-600 text-white' : 'border border-slate-300 bg-white text-slate-700'}`}>{better ? '👍 تحسّنت' : 'لم تتحسّن بعد'}</button>
             ))}
           </div>
         </div>
@@ -127,20 +127,20 @@ export default function PeerCheckinCard() {
 
       {showForm && (
         <div className="space-y-3">
-          <p className="text-xs text-slate-500">كلامك يوصل للمالك والمدير بس (والمراقب يشوف تقرير المشاكل). <b>الزميل ما يعرف أبداً شنو كتبت عنه.</b></p>
+          <p className="text-xs text-slate-500">لا يصل كلامك إلا إلى المالك والمدير (ويطّلع المراقب على تقرير المشكلات). <b>لن يعرف زميلك أبداً ما كتبته عنه.</b></p>
           <div>
-            <p className="mb-1 text-sm font-bold">شلونك هالأسبوع؟</p>
+            <p className="mb-1 text-sm font-bold">كيف حالك هذا الأسبوع؟</p>
             <div className="flex gap-1">
               {MOODS.map((m, i) => (
                 <button key={i} type="button" onClick={() => setMood(i + 1)} className={`rounded-xl px-2 py-1 text-2xl ${mood === i + 1 ? 'bg-violet-100 ring-2 ring-violet-400' : 'opacity-60 hover:opacity-100'}`}>{m}</button>
               ))}
             </div>
           </div>
-          <textarea value={worry} onChange={(e) => setWorry(e.target.value)} rows={2} placeholder="شي مضايقك بالشغل؟ احچي براحتك (اختياري)" className="w-full rounded-lg border border-slate-200 p-2 text-sm" />
-          <textarea value={sugg} onChange={(e) => setSugg(e.target.value)} rows={2} placeholder="عندك اقتراح يحسّن الشغل؟ (اختياري)" className="w-full rounded-lg border border-slate-200 p-2 text-sm" />
+          <textarea value={worry} onChange={(e) => setWorry(e.target.value)} rows={2} placeholder="هل يزعجك شيء في العمل؟ تحدّث بحرية (اختياري)" className="w-full rounded-lg border border-slate-200 p-2 text-sm" />
+          <textarea value={sugg} onChange={(e) => setSugg(e.target.value)} rows={2} placeholder="هل لديك اقتراح لتحسين العمل؟ (اختياري)" className="w-full rounded-lg border border-slate-200 p-2 text-sm" />
 
           <div>
-            <p className="mb-1 text-sm font-bold">شلون زملاؤك وياك هالأسبوع؟ <span className="text-xs font-normal text-slate-500">(قيّم الي تريد بس)</span></p>
+            <p className="mb-1 text-sm font-bold">كيف كان زملاؤك معك هذا الأسبوع؟ <span className="text-xs font-normal text-slate-500">(قيّم من تشاء فقط)</span></p>
             <div className="space-y-2">
               {shown.map((c) => {
                 const d = drafts[c.id] ?? { score: 0, kind: 'NOTE', text: '' }
@@ -152,17 +152,17 @@ export default function PeerCheckinCard() {
                     </div>
                     {d.score > 0 && (
                       <input value={d.text} onChange={(e) => setD(c.id, { text: e.target.value })}
-                        placeholder={d.score <= 2 ? 'شنو المشكلة؟ ماتركس راح يسألك عنها أكثر' : 'كلمة عنه (اختياري)'}
+                        placeholder={d.score <= 2 ? 'ما المشكلة؟ سيسألك ماتركس عنها بتفصيل أكثر' : 'كلمة عنه (اختياري)'}
                         className="mt-1 w-full rounded-lg border border-slate-200 p-1.5 text-xs" />
                     )}
                   </div>
                 )
               })}
-              {shown.length === 0 && <p className="text-xs text-slate-400">ما لگيت زملاء اشتغلت وياهم هالأسبوع — تگدر تضيف تحت.</p>}
+              {shown.length === 0 && <p className="text-xs text-slate-400">لم أجد زملاء عملت معهم هذا الأسبوع — يمكنك الإضافة أدناه.</p>}
             </div>
             {others.length > 0 && (
               <select value="" onChange={(e) => e.target.value && setExtra((x) => [...x, e.target.value])} className="mt-2 rounded-lg border border-slate-200 px-2 py-1 text-xs">
-                <option value="">+ أضيف زميل ثاني</option>
+                <option value="">+ إضافة زميل آخر</option>
                 {others.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             )}
@@ -170,7 +170,7 @@ export default function PeerCheckinCard() {
           {err && <p className="text-xs text-red-600">{err}</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy} onClick={() => void submit(false)} className="rounded-lg bg-[#0f2040] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{busy ? '…' : 'أرسل'}</button>
-            <button type="button" disabled={busy} onClick={() => void submit(true)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-600 disabled:opacity-50">ماكو شي، كلشي زين 👍</button>
+            <button type="button" disabled={busy} onClick={() => void submit(true)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-600 disabled:opacity-50">لا شيء، كل شيء على ما يرام 👍</button>
           </div>
         </div>
       )}

@@ -143,7 +143,7 @@ func dashMoney(v *float64) interface{} {
 func invoiceStatusLabel(v *string) string {
 	switch {
 	case v == nil || *v == "":
-		return "ماكو فاتورة"
+		return "لا توجد فاتورة"
 	case *v == "APPROVED":
 		return "معتمدة"
 	default:

@@ -596,7 +596,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
       }
       const work = internalWork.trim()
       if (work.length < MANUAL_WORK_MIN) {
-        setError(`اكتب شنو انعمل بالتفصيل (${MANUAL_WORK_MIN} حرف على الأقل)`)
+        setError(`اكتب ما أُنجز بالتفصيل (${MANUAL_WORK_MIN} حرف على الأقل)`)
         return
       }
       const price = Number(internalPrice)
@@ -668,7 +668,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
     if (manualMode) {
       const work = manualWork.trim()
       if (work.length < MANUAL_WORK_MIN) {
-        setError(`اكتب شنو اشتغلت للزبون بالتفصيل (${MANUAL_WORK_MIN} حرف على الأقل)`)
+        setError(`اكتب ما أنجزته للزبون بالتفصيل (${MANUAL_WORK_MIN} حرف على الأقل)`)
         return
       }
       // (دازاي 11-05) المجانية تقبل صفر (أو فراغ)، بس سببها إجباري — نفس فاتورة الخدمة
@@ -772,7 +772,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
           <p className="text-sm text-slate-400">تكلفة التنفيذ التقريبية</p>
           <p className="mt-1 text-3xl font-bold text-brand-800">{estimateResult.executionCost.toLocaleString()} د.ع</p>
           <p className="mt-2 text-xs text-slate-400">إجمالي عدد الأجهزة: {estimateResult.totalDeviceCount}</p>
-          <p className="mt-3 text-xs text-amber-600">هذا رقم تقريبي بس للاستفسار — ما ينحفظ ولا يرتبط بأي حجز.</p>
+          <p className="mt-3 text-xs text-amber-600">هذا رقم تقريبي للاستفسار فقط — لا يُحفظ ولا يرتبط بأي حجز.</p>
 
           {/* ═══ مشاركة مع الزبون ═══
               الليدر يطلعله الرقم وهو واقف عند الزبون، والزبون يريد
@@ -792,7 +792,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
         {/* تفصيل الحساب — للمالك ومدير النظام فقط */}
         {canSeeBreakdown && estimateResult.breakdown?.length > 0 && (
           <div className="mt-4 rounded-xl border border-white bg-white p-5 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
-            <h3 className="mb-3 font-bold text-brand-800">شلون انحسب الرقم؟</h3>
+            <h3 className="mb-3 font-bold text-brand-800">كيف حُسب الرقم؟</h3>
             <div className="space-y-3">
               {estimateResult.breakdown.map((b, i) => (
                 <div key={i} className="rounded-xl border border-slate-100 bg-slate-50/60 p-4 text-sm">
@@ -954,11 +954,11 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
           لصاحب صلاحيتها حصراً. */}
       <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {([
-          { k: 'estimate', icon: '💬', title: 'استفسار زبون', desc: 'رقم تقريبي بس — ما ينحفظ ولا ينربط بحجز', show: true },
+          { k: 'estimate', icon: '💬', title: 'استفسار زبون', desc: 'رقم تقريبي فقط — لا يُحفظ ولا يُربط بحجز', show: true },
           { k: 'booking',  icon: '🔖', title: 'فاتورة لحجز',  desc: 'الحساب من جدول الكلفة، وتترحّل للمحاسب', show: canBookingInvoice || amSelectedLeader },
           { k: 'service',  icon: '🛰️', title: 'فاتورة خدمة', desc: 'جي بي اس أو داش كام — السعر تحطّه أنت', show: canServiceInvoice },
-          { k: 'manual',   icon: '✍️', title: 'كلفة يدوية',   desc: 'شغل ماكو إله بند بجدول الكلفة', show: canManualInvoice },
-          { k: 'internal', icon: '🏢', title: 'شغل داخل الشركة', desc: 'ماكو زبون — المبلغ تقدير', show: canInternalInvoice || (amSelectedLeader && !!internalBooking) },
+          { k: 'manual',   icon: '✍️', title: 'كلفة يدوية',   desc: 'عمل ليس له بند في جدول الكلفة', show: canManualInvoice },
+          { k: 'internal', icon: '🏢', title: 'شغل داخل الشركة', desc: 'لا يوجد زبون — المبلغ تقديري', show: canInternalInvoice || (amSelectedLeader && !!internalBooking) },
         ] as const).filter((o) => o.show).map((o) => (
           <button
             key={o.k}
@@ -996,12 +996,12 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
           مربّع فاضي يزحم الشاشة. التنسيق نفسه ما انتغيّر. */}
       {manualMode && (
         <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-3">
-          <p className="text-sm font-bold text-amber-900">✍️ كلفة يدوية — أكتب شنو اشتغلت وحدّد السعر</p>
+          <p className="text-sm font-bold text-amber-900">✍️ كلفة يدوية — اكتب ما أنجزته وحدّد السعر</p>
           {manualMode && (
             <div className="mt-3 grid grid-cols-1 gap-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-600">
-                  شنو اشتغلت للزبون؟ * <span className="text-slate-400">({manualWork.trim().length}/{MANUAL_WORK_MIN} حرف على الأقل)</span>
+                  ماذا أنجزت للزبون؟ * <span className="text-slate-400">({manualWork.trim().length}/{MANUAL_WORK_MIN} حرف على الأقل)</span>
                 </label>
                 <textarea value={manualWork} onChange={(e) => setManualWork(e.target.value)} rows={3}
                   placeholder="مثال: تبديل مغذي كاميرات وتمديد ٣٠ متر كيبل داخل السقف الثانوي وترتيب الكابينة"
@@ -1048,15 +1048,15 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-600">ملاحظة (اختيارية)</label>
                   <input value={manualNote} onChange={(e) => setManualNote(e.target.value)}
-                    placeholder="ليش السعر هيج"
+                    placeholder="سبب هذا السعر"
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-amber-500" />
                 </div>
               </div>
               <p className="text-[11px] leading-relaxed text-amber-900">
-                ⓘ هذا الوضع للشغل الي <b>ماكو إله بند بجدول الكلفة</b>. الوصف الي
-                تكتبه هو <b>المرجع الوحيد</b> الي يدقّق بيه المحاسب — والفاتورة
-                توسم «كلفة يدوية» وتنزل بصندوق المراقب بوصفها.
-                والمنظومات الي تختارها فوق (إن اخترت) تنحفظ <b>للتصنيف بس</b>، ما تدخل بأي حساب.
+                ⓘ هذا الوضع للعمل الذي <b>ليس له بند في جدول الكلفة</b>. الوصف الذي
+                تكتبه هو <b>المرجع الوحيد</b> الذي يدقّق به المحاسب — وتُوسَم الفاتورة
+                بـ«كلفة يدوية» وتصل إلى صندوق المراقب مع وصفها.
+                والمنظومات التي تختارها أعلاه (إن اخترت) تُحفظ <b>للتصنيف فقط</b>، ولا تدخل في أي حساب.
               </p>
             </div>
           )}
@@ -1100,7 +1100,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-600">ملاحظة (اختيارية)</label>
                 <input value={serviceNote} onChange={(e) => setServiceNote(e.target.value)}
-                  placeholder="شنو انركّب بالضبط"
+                  placeholder="ما الذي رُكّب بالتحديد"
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-sky-500" />
               </div>
               {/* بلاغ #34 (مؤمل 11-12): وقت الشغل انتقل لتقرير الخدمة (يتعبّى من الحجز) — ما يطلع هنا */}
@@ -1113,7 +1113,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                 {serviceExtras.map((x, i) => (
                   <div key={i} className="mb-2 grid grid-cols-12 gap-2">
                     <input value={x.name} onChange={(e) => setServiceExtras((xs) => xs.map((y, j) => j === i ? { ...y, name: e.target.value } : y))}
-                      placeholder="شنو الإضافة" className="col-span-5 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
+                      placeholder="ما الإضافة" className="col-span-5 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
                     <input value={x.count} onChange={(e) => setServiceExtras((xs) => xs.map((y, j) => j === i ? { ...y, count: e.target.value.replace(/[^\d]/g, '') } : y))}
                       dir="ltr" inputMode="numeric" placeholder="الكمية" className="col-span-2 rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
                     <input value={x.unitPrice} onChange={(e) => setServiceExtras((xs) => xs.map((y, j) => j === i ? { ...y, unitPrice: e.target.value.replace(/[^\d.]/g, '') } : y))}
@@ -1133,7 +1133,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                 <label className="flex cursor-pointer items-center gap-2">
                   <input type="checkbox" checked={isFree} className="h-4 w-4"
                     onChange={(e) => { setIsFree(e.target.checked); if (!e.target.checked) { setFreeReasonId(''); setFreeReasonNote('') } }} />
-                  <span className="text-sm font-bold text-[#0f2040]">🎁 مجانية — الزبون ما يدفع شي</span>
+                  <span className="text-sm font-bold text-[#0f2040]">🎁 مجانية — لا يدفع الزبون شيئاً</span>
                 </label>
                 {isFree && (
                   <div className="mt-2 space-y-2">
@@ -1151,8 +1151,8 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                 )}
               </div>
               <p className="text-[11px] leading-relaxed text-sky-800 sm:col-span-3">
-                ⓘ هذي الخدمات ما إلهن جدول كلفة — السعر تحطّه أنت، والفاتورة
-                تروح للمحاسب وتظهر بصندوق المراقب مثل أي فاتورة.
+                ⓘ هذه الخدمات ليس لها جدول كلفة — أنت من يحدّد السعر، وتذهب الفاتورة
+                إلى المحاسب وتظهر في صندوق المراقب كأي فاتورة.
               </p>
             </div>
           )}
@@ -1180,7 +1180,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
               )}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-xs font-medium text-slate-600">شنو انعمل بالتفصيل *</label>
+                  <label className="mb-1 block text-xs font-medium text-slate-600">ما الذي أُنجز بالتفصيل *</label>
                   <input value={internalWork} onChange={(e) => setInternalWork(e.target.value)}
                     placeholder="مثلاً: شد 4 كاميرات بمخزن القسم + تمديد 60 متر"
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
@@ -1194,12 +1194,12 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                 <div className="sm:col-span-3">
                   <label className="mb-1 block text-xs font-medium text-slate-600">ملاحظة (اختيارية)</label>
                   <input value={internalNote} onChange={(e) => setInternalNote(e.target.value)}
-                    placeholder="أي شي يحتاجه المحاسب"
+                    placeholder="أي شيء يحتاجه المحاسب"
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500" />
                 </div>
                 <p className="text-[11px] leading-relaxed text-indigo-800 sm:col-span-3">
-                  ⓘ ماكو زبون ولا جدول كلفة بالشغل الداخلي — المبلغ تقدير تحطّه أنت،
-                  والفاتورة تنعرض للمحاسب والمراقب بتبويب «داخل الشركة» لحاله.
+                  ⓘ لا يوجد زبون ولا جدول كلفة في العمل الداخلي — المبلغ تقدير تضعه أنت،
+                  وتُعرض الفاتورة على المحاسب والمراقب في تبويب «داخل الشركة» المستقل.
                 </p>
               </div>
             </div>
@@ -1283,7 +1283,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
       {!estimateOnly && (
         <div className="rounded-xl border border-brand-100 bg-brand-50/50 p-4">
           <label className="mb-1 block text-sm font-bold text-brand-800">
-            اختر الشغل الي راح تسويله فاتورة
+            اختر العمل الذي ستُصدر له فاتورة
           </label>
           <select
             value={selectedBookingId}
@@ -1342,13 +1342,13 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
           <p className="mt-1 text-xs text-slate-500">
             {serviceMode
               ? pickableBookings.length > 0
-                ? `${pickableBookings.length} حجز ${serviceKindLabel} منجز — لما تختار واحد تنملي معلومات الزبون تلقائياً.`
+                ? `${pickableBookings.length} حجز ${serviceKindLabel} منجز — عند اختيار أحدها تُملأ معلومات الزبون تلقائياً.`
                 : services.some((sv) => sv.serviceKind === serviceKind)
-                  ? `ماكو حجز ${serviceKindLabel} ينتظر فاتورة — يا كلهن انسوّت إلهن فواتير، يا ماكو حجز منجز لحد هسه. القائمة تعرض المنجز الي ما إله فاتورة وبس، والحجز يختفي منها أول ما تحفظ فاتورته. وتكدر تسوي فاتورة مستقلة وتكتب معلومات الزبون.`
-                  : `🔴 ماكو ولا خدمة مأشَّرة ${serviceKindLabel} بالنظام — وبلا التأشير النظام ما يعرف أي حجز هو ${serviceKindLabel}. العلاج ضغطة وحدة من الرابط الي تحت.`
+                  ? `لا يوجد حجز ${serviceKindLabel} ينتظر فاتورة — إما أن كل الحجوزات صدرت لها فواتير، أو لا يوجد حجز منجز حتى الآن. تعرض القائمة الحجوزات المنجزة التي ليس لها فاتورة فقط، ويختفي الحجز منها فور حفظ فاتورته. ويمكنك إصدار فاتورة مستقلة وكتابة معلومات الزبون.`
+                  : `🔴 لا توجد أي خدمة مؤشَّرة ${serviceKindLabel} في النظام — ومن دون التأشير لا يعرف النظام أي حجز هو ${serviceKindLabel}. الحل ضغطة واحدة من الرابط أدناه.`
               : visibleProjects.length > 0
-                ? `${visibleProjects.length} مشروع موجّه لك — لما تختار واحد تنملي معلومات الزبون تلقائياً.`
-                : 'ما اكو مشروع موجّه لك حالياً — تكدر تسوي فاتورة مستقلة وتكتب معلومات الزبون يدوياً.'}
+                ? `${visibleProjects.length} مشروع موجّه إليك — عند اختيار أحدها تُملأ معلومات الزبون تلقائياً.`
+                : 'لا يوجد مشروع موجّه إليك حالياً — يمكنك إصدار فاتورة مستقلة وكتابة معلومات الزبون يدوياً.'}
           </p>
           {/* 🔴 رابط مباشر بدل «روح لشاشة ثانية ودوّر»: (ع) وصل هنا
               مرتين والرسالة تدلّه على شاشة ثانية — والدلالة بلا طريق
@@ -1509,7 +1509,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                 </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <div className="sm:col-span-1">
-                <label className="mb-1 block text-[11px] font-bold text-slate-500">عنصر التركيب — شنو الشغلة الي راح تنعمل</label>
+                <label className="mb-1 block text-[11px] font-bold text-slate-500">عنصر التركيب — ما العمل الذي سيُنجز</label>
                 <select
                   value={it.itemName}
                   onChange={(e) => updateItem(it.key, { itemName: e.target.value })}
@@ -1579,15 +1579,15 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                     className="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm"
                   />
                   <p className="mt-0.5 text-[10px] text-amber-600">
-                    أقل من ٥م بدون زيادة · ٥م فما فوق ×٢ مباشرة (مو متدرج مثل التركيب)
+                    أقل من ٥م بلا زيادة · ٥م فما فوق ×٢ مباشرة (ليس متدرجاً كالتركيب)
                   </p>
                   </div>
                 )}
 
                 {it.wiringItemName && (
                   <div className="sm:col-span-3 rounded-lg bg-amber-50 px-3 py-2 text-[11px] text-amber-700">
-                    ⚠️ لأنك اخترت نوع تسليك لهذا البند، أجور التركيب <b>ما تنحسب</b> — تنعتمد قيمة التسليك بس
-                    (المبلغ المعتمد = الأكبر بين التسليك حسب العدد الكلي والتسليك حسب الطول). هذا شرط الاكسل.
+                    ⚠️ لأنك اخترت نوع تسليك لهذا البند، <b>لا تُحتسب</b> أجور التركيب — وتُعتمد قيمة التسليك فقط
+                    (المبلغ المعتمد = الأكبر بين التسليك حسب العدد الكلي والتسليك حسب الطول). هذا شرط ملف الإكسل.
                   </div>
                 )}
 
@@ -1723,7 +1723,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                 onChange={(e) => { setIsFree(e.target.checked); if (!e.target.checked) { setFreeReasonId(''); setFreeReasonNote('') } }}
                 className="h-4 w-4"
               />
-              <span className="text-sm font-bold text-[#0f2040]">🎁 هذا الشغل مجاني — الزبون ما يدفع شي</span>
+              <span className="text-sm font-bold text-[#0f2040]">🎁 هذا العمل مجاني — لا يدفع الزبون شيئاً</span>
             </label>
 
             {isFree && (
@@ -1756,8 +1756,8 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
                 )}
                 {/* الفرق المهم: الكلفة تبقى مسجّلة، الزبون بس ما يدفع */}
                 <p className="rounded-lg bg-white/70 px-3 py-2 text-[11px] text-emerald-900">
-                  💡 الفاتورة تنحفظ بكلفتها الحقيقية (شغل الكادر والمواد) والصافي على الزبون صفر —
-                  حتى نعرف بعدين شكد كلّفنا الشغل المجاني فعلاً، بدل ما يبين مجاني على الشركة بعد.
+                  💡 تُحفظ الفاتورة بكلفتها الحقيقية (عمل الكادر والمواد) والصافي على الزبون صفر —
+                  لنعرف لاحقاً كم كلّفنا العمل المجاني فعلاً، بدلاً من أن يبدو مجانياً على الشركة أيضاً.
                 </p>
               </div>
             )}
@@ -1816,7 +1816,7 @@ export default function LeaderInvoiceNew({ initialMode, handoverOnly = false }: 
               previewDenied ? (
                 <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-2 text-[11px] leading-relaxed text-amber-800">
                   ⚠️ حسابك ما عنده صلاحية حساب الكلفة التلقائي — راجع الإدارة.
-                  <br />تگدر تكمّل الفاتورة عادي، بس بلا ملخّص كلفة.
+                  <br />يمكنك إكمال الفاتورة كالمعتاد، لكن بلا ملخّص كلفة.
                 </p>
               ) : (
                 <p className="mt-2 text-[11px] text-slate-400">

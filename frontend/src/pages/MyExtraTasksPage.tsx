@@ -128,7 +128,7 @@ export default function MyExtraTasksPage() {
     setErr(null)
     // ⚠️ العدّ بالحروف مو بالبايتات — العربي حرفه بايتين وأكثر.
     if ([...doneNote.trim()].length < 5) {
-      setErr('اكتب شنو سويت بالضبط — «تم» ما تكفي')
+      setErr('اكتب ما أنجزته بالتحديد — كلمة «تم» لا تكفي')
       return
     }
     setBusy(doneFor.id)
@@ -217,13 +217,13 @@ export default function MyExtraTasksPage() {
       {/* ═══ الأرقام الأربعة ═══ */}
       <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         <StatCard label="مهام اليوم" value={stats.today} of={stats.active} icon="📅" tone="sky"
-          why={{ num: 'مهمة مفتوحة موعدها اليوم', den: 'مهمة مفتوحة (جديدة أو قيد التنفيذ)', meaning: 'شكد من مهامك المفتوحة لازم تخلص اليوم. إذا عالية يعني يومك مزحوم.', source: 'مهامك الإضافية المسندة إلك من جدول المهام الإضافية (بلا الملغية والمنجزة).' }} />
+          why={{ num: 'مهمة مفتوحة موعدها اليوم', den: 'مهمة مفتوحة (جديدة أو قيد التنفيذ)', meaning: 'نسبة مهامك المفتوحة التي يجب إنجازها اليوم. ارتفاعها يعني أن يومك مزدحم.', source: 'مهامك الإضافية المسندة إليك من جدول المهام الإضافية (عدا الملغاة والمنجزة).' }} />
         <StatCard label="قيد التنفيذ" value={stats.inProgress} of={stats.active} icon="🔄" tone="violet"
-          why={{ num: 'مهمة قيد التنفيذ', den: 'مهمة مفتوحة (جديدة أو قيد التنفيذ)', meaning: 'شكد من مهامك المفتوحة بديت بيها فعلاً. كل ما تعلى أحسن — تصعد أول ما تضغط «ابدأ».', source: 'مهامك الإضافية المسندة إلك، حسب حالة كل مهمة.' }} />
+          why={{ num: 'مهمة قيد التنفيذ', den: 'مهمة مفتوحة (جديدة أو قيد التنفيذ)', meaning: 'نسبة مهامك المفتوحة التي بدأتها فعلاً. كلما ارتفعت كان أفضل — ترتفع بمجرد الضغط على «ابدأ».', source: 'مهامك الإضافية المسندة إليك، حسب حالة كل مهمة.' }} />
         <StatCard label="بانتظار البدء" value={stats.waiting} of={stats.active} icon="⏱" tone="amber"
-          why={{ num: 'مهمة جديدة ما بديت بيها', den: 'مهمة مفتوحة (جديدة أو قيد التنفيذ)', meaning: 'شكد من مهامك المفتوحة بعدك ما بديت بيها. كل ما تنزل أحسن.', source: 'مهامك الإضافية المسندة إلك، حسب حالة كل مهمة.' }} />
+          why={{ num: 'مهمة جديدة لم تبدأها', den: 'مهمة مفتوحة (جديدة أو قيد التنفيذ)', meaning: 'نسبة مهامك المفتوحة التي لم تبدأها بعد. كلما انخفضت كان أفضل.', source: 'مهامك الإضافية المسندة إليك، حسب حالة كل مهمة.' }} />
         <StatCard label="مكتملة هذا الأسبوع" value={stats.doneWeek} of={stats.weekTotal} icon="✅" tone="emerald"
-          why={{ num: 'مهمة خلّصتها بآخر ٧ أيام', den: 'مهمة انطتلك بآخر ٧ أيام (بلا الملغية)', meaning: 'شكد خلّصت مقابل الي انطالك هالأسبوع. كل ما تعلى أحسن. ملاحظة: المنجز يشمل مهام قديمة خلّصتها هالأسبوع، فممكن يعبر المقام.', source: 'مهامك الإضافية: المنجز حسب وقت إنجازها، والمقام حسب وقت إنشائها.' }} />
+          why={{ num: 'مهمة أنجزتها خلال آخر ٧ أيام', den: 'مهمة أُسندت إليك خلال آخر ٧ أيام (عدا الملغاة)', meaning: 'ما أنجزته مقابل ما أُسند إليك هذا الأسبوع. كلما ارتفعت كان أفضل. ملاحظة: المنجز يشمل مهام قديمة أنجزتها هذا الأسبوع، لذا قد يتجاوز المقام.', source: 'مهامك الإضافية: المنجز حسب وقت إنجازها، والمقام حسب وقت إنشائها.' }} />
       </div>
 
       {/* ═══ التصفية ═══
@@ -281,7 +281,7 @@ export default function MyExtraTasksPage() {
           </button>
         </div>
         {filtersOn && (
-          <p className="mt-2.5 text-[11px] text-slate-500">التصفية شغّالة — {filtered.length} من {tasks.length} مهمة</p>
+          <p className="mt-2.5 text-[11px] text-slate-500">التصفية مفعّلة — {filtered.length} من {tasks.length} مهمة</p>
         )}
       </div>
 
@@ -302,8 +302,8 @@ export default function MyExtraTasksPage() {
           {!loading && filtered.length === 0 && (
             <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-3 py-10 text-center text-sm text-slate-400">
               {tasks.length === 0
-                ? 'ما انوجّهت إلك ولا مهمة إضافية بعد.'
-                : 'ماكو مهام بهذي التصفية — جرّب تمسحها.'}
+                ? 'لم تُوجَّه إليك أي مهمة إضافية بعد.'
+                : 'لا توجد مهام بهذه التصفية — جرّب إزالتها.'}
             </p>
           )}
 
@@ -431,7 +431,7 @@ export default function MyExtraTasksPage() {
               🔔 تنبيهات المهام
             </h3>
             {alerts.length === 0 ? (
-              <p className="text-[11px] text-slate-400">ماكو شي مستعجل — كلشي بموعده.</p>
+              <p className="text-[11px] text-slate-400">لا يوجد شيء مستعجل — كل شيء في موعده.</p>
             ) : (
               <div className="space-y-2.5">
                 {alerts.map((t) => (
@@ -463,9 +463,9 @@ export default function MyExtraTasksPage() {
               💡 ملاحظات هامة
             </h3>
             <ul className="space-y-2 text-[11px] leading-relaxed text-slate-500">
-              <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />حدّث حالة المهمة أول ما تبدي بيها وأول ما تخلصها.</li>
-              <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />الي تكتبه بخانة «شنو سويت» يوصل المدير مباشرة — فما يحتاج يتصل بيك يسأل.</li>
-              <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />استعمل البحث والتصفية حتى توصل لمهامك بسرعة.</li>
+              <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-sky-500" />حدّث حالة المهمة فور بدئها وفور إنجازها.</li>
+              <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />ما تكتبه في خانة «ماذا أنجزت» يصل إلى المدير مباشرة — فلا يحتاج إلى الاتصال بك للسؤال.</li>
+              <li className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />استخدم البحث والتصفية للوصول إلى مهامك بسرعة.</li>
             </ul>
           </div>
 
@@ -495,13 +495,13 @@ export default function MyExtraTasksPage() {
       {doneFor && (
         <Modal title={<>✓ إنهاء: {doneFor.title}</>} onClose={() => setDoneFor(null)} size="md" bodyClassName="p-5">
             <label className="mb-1 mt-3 block text-xs font-bold text-slate-500">
-              شنو سويت بالضبط؟ <span className="text-red-600">*</span>
+              ماذا أنجزت بالتحديد؟ <span className="text-red-600">*</span>
             </label>
             <textarea
               value={doneNote}
               onChange={(e) => setDoneNote(e.target.value)}
               rows={3}
-              placeholder="مثال: خرّجت ٤٢ فاتورة للشهر ورفعتها بالنظام المحاسبي"
+              placeholder="مثال: أصدرت ٤٢ فاتورة للشهر ورفعتها إلى النظام المحاسبي"
               className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
             />
             {err && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{err}</p>}
@@ -511,7 +511,7 @@ export default function MyExtraTasksPage() {
                 disabled={busy !== null}
                 className="flex-1 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
               >
-                {busy ? 'جاري الحفظ...' : 'خلّصتها'}
+                {busy ? 'جارٍ الحفظ...' : 'أنجزتها'}
               </button>
               <button onClick={() => setDoneFor(null)} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-600">
                 رجوع
@@ -536,8 +536,8 @@ function StatCard({ label, value, of, icon, tone, why }: {
     <SharedStat label={label} value={value} hint={`من ${of} مهمة`} icon={icon} tone={t} pct={pct}
       pctLabel={<PctWhy title={label} value={of > 0 ? pct : null} className="text-[11px] font-extrabold tabular-nums text-slate-600"
         formula={of > 0
-          ? <>{value} {why.num} ÷ {of} {why.den} × ١٠٠ = {Math.round((value / of) * 100)}%{value > of ? ' — وتنعرض ١٠٠٪ لأن الشريط ما يعبر الآخر' : ''}.</>
-          : <>ماكو {why.den} هسه، فماكو نسبة.</>}
+          ? <>{value} {why.num} ÷ {of} {why.den} × ١٠٠ = {Math.round((value / of) * 100)}%{value > of ? ' — وتُعرض ١٠٠٪ لأن الشريط لا يتجاوز نهايته' : ''}.</>
+          : <>لا توجد {why.den} الآن، فلا توجد نسبة.</>}
         meaning={why.meaning} source={why.source} />} />
   )
 }
@@ -581,14 +581,14 @@ function TaskRow({ task: t, now, busy, onStart, onComplete, onOpen, defaultOpen 
             {t.assignedByName && <span>👤 المدير: {t.assignedByName}</span>}
             <span>🕐 {whenLabel(t.dueAt, now)}</span>
             {/* «شافها» يقطع نقاش «ما وصلني» */}
-            {!t.seenAt && t.status === 'NEW' && <span>⚪ ما فتحتها بعد</span>}
+            {!t.seenAt && t.status === 'NEW' && <span>⚪ لم تفتحها بعد</span>}
           </div>
 
           {t.status === 'DONE' && t.doneNote && (
             <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-[11px] text-emerald-900">✅ {t.doneNote}</p>
           )}
           {t.status === 'CANCELLED' && (
-            <p className="mt-2 rounded-lg bg-slate-100 px-3 py-2 text-[11px] text-slate-600">✖️ انلغت — {t.cancelReason}</p>
+            <p className="mt-2 rounded-lg bg-slate-100 px-3 py-2 text-[11px] text-slate-600">✖️ أُلغيت — {t.cancelReason}</p>
           )}
 
           {open && actionable && (
@@ -599,14 +599,14 @@ function TaskRow({ task: t, now, busy, onStart, onComplete, onOpen, defaultOpen 
                   disabled={busy}
                   className="rounded-lg border border-brand-300 px-3 py-1.5 text-[11px] font-bold text-brand-700 disabled:opacity-50"
                 >
-                  ▶ بديت بيها
+                  ▶ بدأتها
                 </button>
               )}
               <button
                 onClick={onComplete}
                 className="rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white"
               >
-                ✓ خلّصتها
+                ✓ أنجزتها
               </button>
             </div>
           )}
