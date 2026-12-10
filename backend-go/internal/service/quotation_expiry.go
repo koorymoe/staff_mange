@@ -37,7 +37,7 @@ func RemindExpiringQuotations(quotes *repository.QuotationRepository, notif *rep
 		} else if day == today {
 			when = "ينتهي اليوم"
 		}
-		msg := fmt.Sprintf("⏳ عرض السعر %s (%s) %s وبعده ما انقبل — اتصل بالزبون، أو مدّد الصلاحية إذا السعر بعده نفسه.", q.QuotationNumber, q.CustomerName, when)
+		msg := fmt.Sprintf("⏳ عرض السعر %s (%s) %s ولم يُقبل بعد — اتصل بالزبون، أو مدّد الصلاحية إذا كان السعر ما زال نفسه.", q.QuotationNumber, q.CustomerName, when)
 		if notif != nil && q.CreatorID != "" {
 			_ = notif.Create(q.CreatorID, "QUOTATION_EXPIRY", msg)
 		}

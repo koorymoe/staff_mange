@@ -130,7 +130,7 @@ func decodeComponent(w http.ResponseWriter, r *http.Request) (model.SaveSolarCom
 // نص بوستكرس الإنكليزي.
 func componentError(err error) string {
 	if strings.Contains(err.Error(), "SolarComponent_name_category_key") {
-		return "هذي المادة موجودة بنفس التصنيف"
+		return "هذه المادة موجودة في التصنيف نفسه"
 	}
 	return err.Error()
 }
@@ -240,7 +240,7 @@ func (h *SolarHandler) ProcessSystem(w http.ResponseWriter, r *http.Request) {
 	inst, err := h.repo.ProcessSystem(r.PathValue("id"), req, middleware.EmployeeIDFromContext(r))
 	if err != nil {
 		// نقص المخزن مو خطأ بالطلب — حالة تعارض، والواجهة تعرضها كتحذير
-		if strings.HasPrefix(err.Error(), "ما نكدر نجهّز") {
+		if strings.HasPrefix(err.Error(), "لا يمكننا تجهيز") {
 			WriteError(w, http.StatusConflict, err.Error())
 			return
 		}

@@ -256,12 +256,12 @@ func (s *ReService) Statement(pid, fromS, toS string) (*ReStatement, error) {
 		if err != nil || f == nil {
 			return nil, PmUserErr("حدد بداية الكشف")
 		}
-		t, err := pdate(&toS, "لحد")
+		t, err := pdate(&toS, "إلى")
 		if err != nil || t == nil {
 			return nil, PmUserErr("حدد نهاية الكشف")
 		}
 		if t.Before(*f) || t.Sub(*f) > 3*366*24*time.Hour {
-			return nil, PmUserErr("الفترة غلط (أكثر شي 3 سنين)")
+			return nil, PmUserErr("الفترة خاطئة (3 سنوات كحد أقصى)")
 		}
 		from, to = *f, *t
 	}
@@ -497,7 +497,7 @@ func (in *RePropertyInput) check() error {
 	case !oneOf(in.Kind, "residential", "commercial", "mixed", "land", "other"):
 		return PmUserErr("نوع العقار")
 	case in.MgmtFeePct < 0 || in.MgmtFeePct > 50:
-		return PmUserErr("أتعاب الإدارة من 0 لحد 50%")
+		return PmUserErr("أتعاب الإدارة من 0 إلى 50%")
 	}
 	return nil
 }
@@ -630,7 +630,7 @@ func (s *ReService) ArchiveUnit(actor, id, reason string) error {
 			return err
 		}
 		if active > 0 {
-			return PmUserErr("الوحدة بيها عقد شغّال — أنهيه أول")
+			return PmUserErr("الوحدة فيها عقد ساري — أنهِه أولاً")
 		}
 		r, err := tx.Exec(`UPDATE "ReUnit" SET "archivedAt"=now(), "archivedById"=$2, "archiveReason"=$3 WHERE id=$1 AND "archivedAt" IS NULL`, id, actor, reason)
 		if err != nil {
@@ -700,7 +700,7 @@ func (s *ReService) AddLease(actor, unitID string, in ReLeaseInput) (string, err
 			return err
 		}
 		if busy > 0 {
-			return PmUserErr("الوحدة " + code + " بيها عقد شغّال — أنهيه أول")
+			return PmUserErr("الوحدة " + code + " فيها عقد ساري — أنهِه أولاً")
 		}
 		if _, err := tx.Exec(`SELECT pg_advisory_xact_lock(hashtext('ReLease.code'))`); err != nil {
 			return err
@@ -782,7 +782,7 @@ func (s *ReService) EndLease(actor, id string, in ReLeaseEnd) error {
 			return err
 		}
 		if paidAfter > 0 {
-			return PmUserErr("اكو أقساط بعد تاريخ الإنهاء مدفوعة — ألغي دفعاتها أو غيّر التاريخ")
+			return PmUserErr("توجد أقساط مدفوعة بعد تاريخ الإنهاء — ألغِ دفعاتها أو غيّر التاريخ")
 		}
 		if _, err := tx.Exec(`UPDATE "ReCharge" SET "voidedAt"=now(), "voidedById"=$3, "voidReason"='إنهاء العقد قبل الفترة'
 			WHERE "leaseId"=$1 AND kind='rent' AND "periodFrom" > $2 AND "voidedAt" IS NULL`, id, ed, actor); err != nil {
@@ -816,7 +816,7 @@ func (s *ReService) AddCharge(actor, leaseID string, in ReChargeInput) (string, 
 	case in.Amount < 1 || in.Amount > 1e12:
 		return "", PmUserErr("المبلغ")
 	case in.Note == nil:
-		return "", PmUserErr("اكتب شنو المطالبة")
+		return "", PmUserErr("اكتب ما المطالبة")
 	}
 	pid, err := s.propertyOf("ReLease", leaseID)
 	if err != nil {
@@ -909,7 +909,7 @@ func (s *ReService) PayCharge(actor, chargeID string, in RePayInput) (string, er
 			return PmUserErr("المطالبة ملغاة")
 		}
 		if in.Amount > c.Amount-c.Paid {
-			return PmUserErr(fmt.Sprintf("الباقي على المطالبة %s بس", pmMoney(c.Amount-c.Paid)))
+			return PmUserErr(fmt.Sprintf("المتبقي على المطالبة %s فقط", pmMoney(c.Amount-c.Paid)))
 		}
 		return tx.Get(&id, `INSERT INTO "RePayment" ("chargeId", amount, "paidOn", method, note, "createdById") VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
 			chargeID, in.Amount, d, in.Method, in.Note, actor)
@@ -967,14 +967,14 @@ func (s *ReService) AddExpense(actor, propertyID string, in ReExpenseInput) (str
 	case in.Amount < 1 || in.Amount > 1e12:
 		return "", PmUserErr("المبلغ")
 	case !oneOf(in.ChargeTo, "owner", "company"):
-		return "", PmUserErr("على منو: المالك أو الشركة")
+		return "", PmUserErr("على من: المالك أو الشركة")
 	}
 	var id string
 	err = s.tx(propertyID, actor, "expense.add", fmt.Sprintf("%s · %s", in.Description, pmMoney(in.Amount)), func(tx *sqlx.Tx) error {
 		if in.UnitID != nil {
 			var ok bool
 			if err := tx.Get(&ok, `SELECT true FROM "ReUnit" WHERE id=$1 AND "propertyId"=$2`, *in.UnitID, propertyID); err != nil {
-				return PmUserErr("الوحدة مو من هالعقار")
+				return PmUserErr("الوحدة ليست من هذا العقار")
 			}
 		}
 		return tx.Get(&id, `INSERT INTO "ReExpense" ("propertyId", "unitId", "spentOn", category, description, amount, "chargeTo", vendor, "createdById")
@@ -1004,7 +1004,7 @@ func (s *ReService) AddPayout(actor, propertyID string, in RePayInput) (string, 
 			return err
 		}
 		if in.Amount > bal {
-			return PmUserErr(fmt.Sprintf("رصيد المالك %s بس", pmMoney(bal)))
+			return PmUserErr(fmt.Sprintf("رصيد المالك %s فقط", pmMoney(bal)))
 		}
 		return tx.Get(&id, `INSERT INTO "RePayout" ("propertyId", amount, "paidOn", method, note, "createdById") VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
 			propertyID, in.Amount, d, in.Method, in.Note, actor)

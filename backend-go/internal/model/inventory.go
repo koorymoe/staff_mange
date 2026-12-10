@@ -124,12 +124,12 @@ const (
 )
 
 var ToolEventLabels = map[string]string{
-	ToolEventCreated:       "انضافت للعدة",
+	ToolEventCreated:       "أُضيفت إلى العدة",
 	ToolEventStatusChanged: "تغيّرت الحالة",
-	ToolEventRenamed:       "انتعدّلت البيانات",
-	ToolEventCheckedOut:    "انصرفت",
-	ToolEventReturned:      "انرجعت",
-	ToolEventDeleted:       "انحذفت من العدة",
+	ToolEventRenamed:       "عُدّلت البيانات",
+	ToolEventCheckedOut:    "صُرفت",
+	ToolEventReturned:      "أُرجعت",
+	ToolEventDeleted:       "حُذفت من العدة",
 }
 
 // PersonalToolEvent سجل حركة الأداة الشخصية — كل تغيير ينكتب هنا حتى نقدر
@@ -222,12 +222,12 @@ const (
 )
 
 var ToolRequestReasonLabels = map[string]string{
-	ToolRequestReasonDamaged:   "الأداة الي عندي تالفة",
-	ToolRequestReasonLost:      "الأداة الي عندي ضايعة",
-	ToolRequestReasonWorn:      "الأداة مستهلكة من كثر الاستعمال",
+	ToolRequestReasonDamaged:   "الأداة التي لدي تالفة",
+	ToolRequestReasonLost:      "الأداة التي لدي مفقودة",
+	ToolRequestReasonWorn:      "الأداة مستهلكة من كثرة الاستعمال",
 	ToolRequestReasonStolen:    "الأداة مسروقة",
-	ToolRequestReasonNeverHad:  "ما عندي هذي الأداة أصلاً",
-	ToolRequestReasonExtraNeed: "أحتاج نسخة إضافية لطبيعة الشغل",
+	ToolRequestReasonNeverHad:  "ليست لدي هذه الأداة أصلاً",
+	ToolRequestReasonExtraNeed: "أحتاج نسخة إضافية لطبيعة العمل",
 	ToolRequestReasonOther:     "سبب آخر",
 }
 

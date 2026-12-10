@@ -90,9 +90,9 @@ func SystemSwitchDefault(key string) bool { return !systemSwitchDefaultOff[key] 
 var SystemSwitchLabels = map[string]string{
 	SwitchEntity:                "شخصية الكائن",
 	SwitchAnnouncements:         "شريط الإعلانات",
-	SwitchMatrixAutopilot:       "ماتركس ينفّذ التذكيرات لحاله",
+	SwitchMatrixAutopilot:       "ماتركس ينفّذ التذكيرات تلقائياً",
 	SwitchMatrixStaffEye:        "عين ماتركس عند الموظفين",
-	SwitchMatrixAutoCrew:        "ماتركس يكلّف كادر حجز باچر لحاله",
+	SwitchMatrixAutoCrew:        "ماتركس يكلّف كادر حجز الغد تلقائياً",
 	SwitchMatrixMonitorEscalate: "ماتركس يصعّد بنود المراقب المتأخرة",
 	SwitchMatrixScoring:         "ماتركس يقيّم الموظفين بالنقاط",
 	SwitchOrgGovernor:           "ماتركس الحاكم: الغرامات وسحب المناصب",
@@ -110,7 +110,7 @@ var SystemSwitchLabels = map[string]string{
 	SwitchAISecretary:           "🗂️ السكرتير: محادثة وبصمات المدير",
 	SwitchAIQualityAgent:        "⭐ ابو الجودة: متابعة الزبائن عالواتساب",
 	SwitchAIBookingAgent:        "📅 ابو الحجوزات: تثبيت الحجوزات عالواتساب",
-	SwitchAIReceptionAgent:      "📥 الاستقبال: الوكيل يرد على الزبون الي يراسل أو يدز فويس أو يتصل",
+	SwitchAIReceptionAgent:      "📥 الاستقبال: الوكيل يرد على الزبون الذي يراسل أو يرسل رسالة صوتية أو يتصل",
 	SwitchAIVoiceCalls:          "📞 المكالمة الحية: الوكيل يرد على مكالمة الزبون بصوته",
 }
 

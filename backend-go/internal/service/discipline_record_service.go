@@ -135,9 +135,9 @@ func (s *DisciplineRecordService) Build(employeeID string) (*DisciplineRecord, e
 			}
 		}
 		if p.ThisMonth > p.LastMonth && p.ThisMonth >= 2 {
-			p.Insights = append(p.Insights, fmt.Sprintf("خصوماته زادت: هالشهر %d، والشهر الفات %d.", p.ThisMonth, p.LastMonth))
+			p.Insights = append(p.Insights, fmt.Sprintf("خصوماته زادت: هذا الشهر %d، والشهر الماضي %d.", p.ThisMonth, p.LastMonth))
 		} else if p.LastMonth >= 2 && p.ThisMonth == 0 {
-			p.Insights = append(p.Insights, fmt.Sprintf("تحسّن: الشهر الفات انخصم %d مرات، وهالشهر ولا مرة.", p.LastMonth))
+			p.Insights = append(p.Insights, fmt.Sprintf("تحسّن: الشهر الماضي خُصم %d مرات، وهذا الشهر ولا مرة.", p.LastMonth))
 		}
 		out.Employees = append(out.Employees, *p)
 	}
@@ -148,9 +148,9 @@ func (s *DisciplineRecordService) Build(employeeID string) (*DisciplineRecord, e
 		return out.Employees[i].Net > out.Employees[j].Net
 	})
 	if tot["count"] == 0 {
-		out.Insights = append(out.Insights, "ماكو خصومات مسجّلة بالنظام.")
+		out.Insights = append(out.Insights, "لا توجد خصومات مسجّلة في النظام.")
 	} else {
-		out.Insights = append(out.Insights, fmt.Sprintf("من بداية النظام انخصم %.0f مرة، والمجموع %.0f د.ع، رجع منها %.0f د.ع.", tot["count"], tot["amount"], tot["returned"]))
+		out.Insights = append(out.Insights, fmt.Sprintf("منذ بداية النظام خُصم %.0f مرة، والمجموع %.0f د.ع، أُعيد منها %.0f د.ع.", tot["count"], tot["amount"], tot["returned"]))
 		if r, n := top(allReasons); n >= 2 {
 			out.Insights = append(out.Insights, fmt.Sprintf("أكثر سبب خصم بالشركة: «%s» (%d مرات).", r, n))
 		}

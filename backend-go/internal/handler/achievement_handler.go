@@ -112,7 +112,7 @@ func (h *AchievementHandler) Review(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.notif != nil {
-		msg := "📝 انراجع إنجازك اليومي ✓ زين"
+		msg := "📝 رُوجع إنجازك اليومي ✓ جيد"
 		if a.ReviewStatus == model.AchievementReviewNeeds {
 			msg = "📝 انراجع إنجازك اليومي — يحتاج مراجعة"
 		}

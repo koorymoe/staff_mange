@@ -51,7 +51,7 @@ func SafeErrorMessage(status int, message string) string {
 	if status >= 500 {
 		return "صار خطأ بالسيرفر — جرّب مرة ثانية، وإذا تكرر خبّر الدعم بالرمز " + ref
 	}
-	return "ما انحفظ — تأكد من البيانات وجرّب مرة ثانية، وإذا تكرر خبّر الدعم بالرمز " + ref
+	return "لم يُحفظ — تحقق من البيانات وحاول مرة أخرى، وإذا تكرر فأبلغ الدعم بالرمز " + ref
 }
 
 func DecodeJSON(r *http.Request, dst any) error {

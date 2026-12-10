@@ -279,16 +279,16 @@ func (s *AttendanceService) AutoCheckout(now time.Time, notify func(employeeID, 
 		}
 		_, _, why := CountedEnd(r.CheckIn, nil, r.LastActivity, now)
 		if r.Flexible {
-			why = "بدون جدول محدد — انحسبتله ٨ ساعات من حضوره وانسكّر الساعة " + clockLabel(at) + "."
+			why = "بدون جدول محدد — حُسبت له ٨ ساعات من حضوره وأُغلق الساعة " + clockLabel(at) + "."
 		}
-		reason := "ما سجّل انصراف — انسكّر الساعة " + clockLabel(at) + "."
+		reason := "لم يسجّل انصرافاً — أُغلق الساعة " + clockLabel(at) + "."
 		if why != "" {
 			reason = why
 		}
 		// سد النظام بعد الحد: الانصراف بوقت آخر ضغطة إله، مو بوقت الحد.
 		if r.LastSeen != nil && r.LastSeen.After(at) && r.LastSeen.After(r.CheckIn) {
 			at = *r.LastSeen
-			reason = "ما سجّل انصراف — انسكّر بوقت آخر نشاط إله بالنظام (" + clockLabel(at) + ")."
+			reason = "لم يسجّل انصرافاً — أُغلق بوقت آخر نشاط له في النظام (" + clockLabel(at) + ")."
 		}
 		if err := s.repo.AutoClose(r.ID, r.EmployeeID, at, reason); err != nil {
 			continue
@@ -323,10 +323,10 @@ func (s *AttendanceService) AnswerAuto(employeeID, attendanceID, kind string, un
 		if _, err := s.repo.CheckIn(employeeID); err != nil {
 			return "", err
 		}
-		return "انسجّل رجوعك هسه — لا تنسى تسجّل انصرافك من تخلص.", s.repo.SaveClaim(c)
+		return "سُجّل رجوعك الآن — لا تنسَ تسجيل انصرافك عند الانتهاء.", s.repo.SaveClaim(c)
 	case "WORKED":
 		if until == nil || !until.After(a.CheckOut) || until.After(now) {
-			return "", errors.New("حدد إلى متى كنت تعمل (بعد " + clockLabel(a.CheckOut) + " ولحد هسه)")
+			return "", errors.New("حدد إلى متى كنت تعمل (بعد " + clockLabel(a.CheckOut) + " وحتى الآن)")
 		}
 		if strings.TrimSpace(note) == "" {
 			return "", errors.New("اكتب ما كنت تعمل عليه")
@@ -342,17 +342,17 @@ func (s *AttendanceService) AnswerAuto(employeeID, attendanceID, kind string, un
 			if err := s.repo.SetCheckOut(a.ID, *until); err != nil {
 				return "", err
 			}
-			return "✅ لگيت الدليل (" + ev.Label + ") — صحّحت انصرافك للساعة " + clockLabel(*until) + ".", s.repo.SaveClaim(c)
+			return "✅ وجدت الدليل (" + ev.Label + ") — صحّحت انصرافك للساعة " + clockLabel(*until) + ".", s.repo.SaveClaim(c)
 		case ev != nil:
 			// دليل لحد وقت معيّن: لحده يتصحّح، والباقي للمراقب.
 			if err := s.repo.SetCheckOut(a.ID, ev.At.Add(evidenceSlack)); err != nil {
 				return "", err
 			}
 			c.Status = "PENDING"
-			return "لگيت دليل لحد الساعة " + clockLabel(ev.At) + " (" + ev.Label + ") وصحّحت لحده. الباقي راح للمراقب يقرر.", s.repo.SaveClaim(c)
+			return "وجدت دليلاً حتى الساعة " + clockLabel(ev.At) + " (" + ev.Label + ") وصحّحت لحده. الباقي راح للمراقب يقرر.", s.repo.SaveClaim(c)
 		default:
 			c.Status = "PENDING"
-			return "ما لگيت شغل مسجّل بالنظام بعد " + clockLabel(a.CheckOut) + " — طلبك راح للمراقب يقرر.", s.repo.SaveClaim(c)
+			return "لم أجد عملاً مسجّلاً في النظام بعد " + clockLabel(a.CheckOut) + " — طلبك راح للمراقب يقرر.", s.repo.SaveClaim(c)
 		}
 	}
 	return "", errors.New("جواب غير معروف")
@@ -372,7 +372,7 @@ func (s *AttendanceService) ExtendAutoByEvidence(now time.Time) int {
 			continue
 		}
 		if err := s.repo.SetCheckOut(r.ID, ev.At); err == nil {
-			s.repo.NoteAuto(r.ID, "ما سجّل انصراف — تمدّد لحد آخر شغل بالنظام: "+ev.Label+" ("+clockLabel(ev.At)+").")
+			s.repo.NoteAuto(r.ID, "لم يسجّل انصرافاً — مُدّد حتى آخر عمل في النظام: "+ev.Label+" ("+clockLabel(ev.At)+").")
 			n++
 		}
 	}

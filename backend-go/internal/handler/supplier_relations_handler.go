@@ -204,7 +204,7 @@ func (h *SupplierRelationsHandler) RunReminders() {
 						if r.Kind == "TECH" {
 							tag = "تقنيين"
 						}
-						since := "ماكو ولا تواصل"
+						since := "لا يوجد أي تواصل"
 						if r.DaysSince != nil {
 							since = fmt.Sprintf("%d يوم", *r.DaysSince)
 						}
@@ -217,7 +217,7 @@ func (h *SupplierRelationsHandler) RunReminders() {
 						more = fmt.Sprintf(" و%d غيرهم", len(names)-8)
 						names = names[:8]
 					}
-					h.notify(fmt.Sprintf("🤝 تذكير علاقات الموردين: %d مورد صارلنا أكثر من %d يوم ما تواصلنا وياهم — %s%s",
+					h.notify(fmt.Sprintf("🤝 تذكير علاقات الموردين: %d مورد لم نتواصل معهم منذ أكثر من %d يوم — %s%s",
 						len(names), h.contactDays(), strings.Join(names, " · "), more))
 				}
 			}

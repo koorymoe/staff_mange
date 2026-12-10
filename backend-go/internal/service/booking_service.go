@@ -870,7 +870,7 @@ func (s *BookingService) Complete(id string, req model.CompleteBookingRequest) (
 					RecipientID: a.EmployeeID,
 					Payload: map[string]any{
 						"title":  "انخلص شغل حجز " + booking.Code,
-						"reason": "انسجّل الإنجاز — باقي الورق (التقرير والفاتورة) قبل ما تنزل غرامة.",
+						"reason": "سُجّل الإنجاز — بقيت الأوراق (التقرير والفاتورة) قبل أن تنزل غرامة.",
 						"link":   "/bookings",
 					},
 				})
@@ -1232,7 +1232,7 @@ func (s *BookingService) Cancel(id, reason, byEmployeeID string) (*model.Booking
 			}
 			seen[eid] = true
 			_ = s.notifications.Create(eid, "booking_cancelled",
-				fmt.Sprintf("✖️ انلغى الحجز %s — لا تطلع إله. السبب: %s", b.Code, strings.TrimSpace(reason)))
+				fmt.Sprintf("✖️ أُلغي الحجز %s — لا تخرج إليه. السبب: %s", b.Code, strings.TrimSpace(reason)))
 		}
 	}
 	return b, err

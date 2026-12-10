@@ -233,7 +233,7 @@ func (h *EmployeeHandler) Update(w http.ResponseWriter, r *http.Request) {
 			} else if req.Username != nil {
 				what = "اسم المستخدم"
 			}
-			_ = h.notif.Create(id, "CREDENTIALS_CHANGED", "🔑 "+what+" مالتك انغيّرت من "+by+". إذا مو انت طالبها، بلّغ المالك فوراً.")
+			_ = h.notif.Create(id, "CREDENTIALS_CHANGED", "🔑 "+what+" الخاصة بك تغيّرت من "+by+". إذا لم تطلبها أنت، فبلّغ المالك فوراً.")
 			_ = h.notif.CreateForRole("OWNER", "CREDENTIALS_CHANGED", "🔑 "+by+" غيّر "+what+" للموظف "+employee.Name+".")
 		}
 	}
@@ -315,7 +315,7 @@ func selfPerkEdit(r *http.Request, id string, req *model.UpdateEmployeeRequest) 
 		return ""
 	}
 	if req.Salary != nil || req.IsLeader != nil || req.JobLevel != nil || req.MonthlyLeaves != nil || req.ContractEndDate != nil {
-		return "راتبك وليدريتك ومستواك وإجازاتك وعقدك يعدّلهن غيرك — مو إنت"
+		return "راتبك وقيادتك ومستواك وإجازاتك وعقدك يعدّلها غيرك — لا أنت"
 	}
 	return ""
 }

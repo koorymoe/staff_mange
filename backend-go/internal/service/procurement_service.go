@@ -109,9 +109,9 @@ func (s *ProcurementService) UpdateStatus(id string, req model.UpdateProcurement
 	if saved != nil {
 		switch req.Status {
 		case "REJECTED":
-			s.notifyRequester(saved.RequestedByID, "procurement_decision", "❌ انرفض طلب المواد مالتك ("+saved.Code+")")
+			s.notifyRequester(saved.RequestedByID, "procurement_decision", "❌ رُفض طلب المواد الخاص بك ("+saved.Code+")")
 		case "APPROVED":
-			s.notifyRequester(saved.RequestedByID, "procurement_decision", "✅ انوافق على طلب المواد مالتك ("+saved.Code+")")
+			s.notifyRequester(saved.RequestedByID, "procurement_decision", "✅ وُوفق على طلب المواد الخاص بك ("+saved.Code+")")
 		}
 	}
 	return saved, nil
@@ -166,7 +166,7 @@ func fulfilledMessage(req *model.ProcurementRequest) string {
 		}
 	}
 	if done < len(req.Items) {
-		return fmt.Sprintf("⚠️ طلب المواد مالتك (%s): توفّر %d من %d مواد — راجع إداري الكميات عن الباقي", req.Code, done, len(req.Items))
+		return fmt.Sprintf("⚠️ طلب المواد الخاص بك (%s): توفّر %d من %d مواد — راجع إداري الكميات بشأن الباقي", req.Code, done, len(req.Items))
 	}
-	return "✅ تم توفير طلب المواد مالتك (" + req.Code + ")"
+	return "✅ تم توفير طلب المواد الخاص بك (" + req.Code + ")"
 }

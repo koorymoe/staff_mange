@@ -465,10 +465,10 @@ func Compute(raw Inputs, ov Overrides) Result {
 		}
 		c.sec.Extra = map[string]any{"systemType": sysType, "systemTypeAr": SysTypeAr[sysType]}
 		if len(in.Loads.Items) == 0 {
-			c.check("warn", "ماكو أجهزة بجدول الأحمال — اكتب أجهزة الزبون أو اكتب الأرقام بإيدك")
+			c.check("warn", "لا توجد أجهزة في جدول الأحمال — اكتب أجهزة الزبون أو اكتب الأرقام يدوياً")
 		}
 		if sysType == "on_grid" && nightWh > 0 {
-			c.check("warn", "منظومة على الشبكة بلا بطاريات وأكو استهلاك ليلي %.0f Wh — الليل يبقى على الوطنية", nightWh)
+			c.check("warn", "منظومة على الشبكة بلا بطاريات ويوجد استهلاك ليلي %.0f Wh — الليل يبقى على الوطنية", nightWh)
 		}
 	})
 
@@ -585,7 +585,7 @@ func inverters(c *calc, in Inputs, peakW, surgeW, pvW float64, invUnits, invKW, 
 	}
 }
 
-var SysTypeAr = map[string]string{"on_grid": "على الشبكة (بلا بطاريات)", "off_grid": "منفصلة (بطاريات بس)", "hybrid": "هايبرد (ألواح + بطاريات + وطنية/مولدة)"}
+var SysTypeAr = map[string]string{"on_grid": "على الشبكة (بلا بطاريات)", "off_grid": "منفصلة (بطاريات فقط)", "hybrid": "هايبرد (ألواح + بطاريات + وطنية/مولدة)"}
 
 func pvCompute(c *calc, in Inputs, sysType string, totalWh, dayWh, invUnits, invTotalW float64, panels, series, strings_, vocCold, vmpHot, arrayW, spm *float64) {
 	p := in.PV
@@ -636,9 +636,9 @@ func pvCompute(c *calc, in Inputs, sysType string, totalWh, dayWh, invUnits, inv
 	c.info("energyDay", "الإنتاج اليومي المتوقع", "kWh", *arrayW*p.SunHours*p.PR/1000)
 	switch {
 	case *series**vocCold > p.MaxDcV:
-		c.check("danger", "جهد السلسلة بالبرد %.0f V فوگ أقصى جهد الإنفرتر %.0f V — خطر على الإنفرتر (IEC 62548)", *series**vocCold, p.MaxDcV)
+		c.check("danger", "جهد السلسلة في البرد %.0f V فوق أقصى جهد للإنفرتر %.0f V — خطر على الإنفرتر (IEC 62548)", *series**vocCold, p.MaxDcV)
 	case *series**vocCold > p.MpptMaxV:
-		c.check("warn", "جهد السلسلة بالبرد %.0f V فوگ مدى الـMPPT %.0f V", *series**vocCold, p.MpptMaxV)
+		c.check("warn", "جهد السلسلة في البرد %.0f V فوق مدى الـMPPT %.0f V", *series**vocCold, p.MpptMaxV)
 	default:
 		c.check("ok", "جهد السلسلة بالبرد ضمن حدود الإنفرتر")
 	}
@@ -646,7 +646,7 @@ func pvCompute(c *calc, in Inputs, sysType string, totalWh, dayWh, invUnits, inv
 		c.check("warn", "جهد السلسلة بالحر %.0f V أقل من بداية الـMPPT %.0f V — الإنتاج يوقف بالظهر", *series**vmpHot, p.MpptMinV)
 	}
 	if *spm*p.Isc*1.25 > p.MaxIscMppt {
-		c.check("danger", "تيار %.0f سلسلة على MPPT واحد %.1f A فوگ الحد %.1f A", *spm, *spm*p.Isc*1.25, p.MaxIscMppt)
+		c.check("danger", "تيار %.0f سلسلة على MPPT واحد %.1f A فوق الحد %.1f A", *spm, *spm*p.Isc*1.25, p.MaxIscMppt)
 	}
 	if *panels < n {
 		c.check("warn", "الألواح المعتمدة %.0f أقل من المطلوب %.0f — الإنتاج ما يغطي الاستهلاك كله", *panels, n)
@@ -658,7 +658,7 @@ func pvCompute(c *calc, in Inputs, sysType string, totalWh, dayWh, invUnits, inv
 			c.check("warn", "الألواح %.0f%% من قدرة الإنفرتر — قص إنتاج بالظهر (المعتاد 100–130%%)", ratio*100)
 		}
 		if *arrayW > invUnits*in.Inverters.MaxPvW {
-			c.check("danger", "الألواح %.1f kWp فوگ أقصى ألواح يقبلها الإنفرتر %.1f kWp", *arrayW/1000, invUnits*in.Inverters.MaxPvW/1000)
+			c.check("danger", "الألواح %.1f kWp فوق أقصى ما يقبله الإنفرتر %.1f kWp", *arrayW/1000, invUnits*in.Inverters.MaxPvW/1000)
 		}
 	}
 	c.item("لوح شمسي", fmt.Sprintf("%.0f W · Voc %.1f V · Isc %.1f A", panelW, p.Voc, p.Isc), *panels, "لوح")
@@ -670,18 +670,18 @@ func battery(c *calc, in Inputs, sysType string, nightWh, peakW, invTotalW float
 	b := in.Battery
 	*battV = c.val("systemV", "جهد المنظومة", "V", b.SystemV)
 	if sysType == "on_grid" {
-		c.sec.Notes = append(c.sec.Notes, "منظومة على الشبكة — ماكو بطاريات")
+		c.sec.Notes = append(c.sec.Notes, "منظومة على الشبكة — لا توجد بطاريات")
 		return
 	}
 	energy := (nightWh + peakW*0.5*b.ExtraNightH) * b.Autonomy
 	needWh := energy / (b.DoD * b.Efficiency)
-	c.info("energyWh", "الطاقة اللي لازم تطلع من البطارية", "Wh", energy)
+	c.info("energyWh", "الطاقة التي يجب أن تخرج من البطارية", "Wh", energy)
 	c.info("requiredWh", "السعة الاسمية المطلوبة (÷ عمق التفريغ ÷ الكفاءة)", "Wh", needWh)
 	needAh := needWh / *battV
 	c.info("requiredAh", "السعة المطلوبة على جهد المنظومة", "Ah", needAh)
 	ser := *battV / b.UnitV
 	if math.Abs(ser-math.Round(ser)) > 0.01 {
-		c.check("danger", "جهد البطارية %.1f V ما يقسم جهد المنظومة %.1f V — ماكو ربط توالي صحيح", b.UnitV, *battV)
+		c.check("danger", "جهد البطارية %.1f V لا يقسم جهد المنظومة %.1f V — لا يوجد ربط توالٍ صحيح", b.UnitV, *battV)
 	}
 	s := c.val("series", "بطاريات بالتوالي (لكل سلسلة)", "بطارية", math.Max(1, math.Round(ser)))
 	p := c.val("parallel", "سلاسل بالتوازي", "سلسلة", math.Max(1, math.Ceil(needAh/b.UnitAh)))
@@ -692,7 +692,7 @@ func battery(c *calc, in Inputs, sysType string, nightWh, peakW, invTotalW float
 	c.info("maxCurrent", "أقصى تيار تفريغ (الإنفرترات بكامل قدرتها)", "A", *battA)
 	c.info("perString", "تيار كل سلسلة", "A", *battA/p)
 	if *battA/p > b.UnitMaxA {
-		c.check("danger", "تيار السلسلة %.0f A فوگ أقصى تفريغ للبطارية %.0f A — زيد سلاسل أو بطارية أكبر", *battA/p, b.UnitMaxA)
+		c.check("danger", "تيار السلسلة %.0f A فوق أقصى تفريغ للبطارية %.0f A — زد السلاسل أو استخدم بطارية أكبر", *battA/p, b.UnitMaxA)
 	} else {
 		c.check("ok", "تيار التفريغ ضمن حد البطارية")
 	}
@@ -730,7 +730,7 @@ func cables(c *calc, in Inputs, series, vmpHot, spm, battA, battV, invTotalW, in
 				runs = append(runs, CableRun{Name: "خرج الإنفرتر ← البورد", Kind: "ac1", Current: invTotalW / 230, Length: in.Cables.ACLength, Voltage: 230, MaxDrop: 3, Material: "cu", Auto: true})
 			}
 		}
-		c.sec.Notes = append(c.sec.Notes, "الكابلات انولّدت من الأقسام الثانية — تگدر تكتب كابلاتك بإيدك")
+		c.sec.Notes = append(c.sec.Notes, "وُلّدت الكابلات من الأقسام الأخرى — يمكنك كتابة كابلاتك يدوياً")
 	}
 	out := []cableRow{}
 	for i, r := range runs {
@@ -740,10 +740,10 @@ func cables(c *calc, in Inputs, series, vmpHot, spm, battA, battV, invTotalW, in
 		amp := ampacity(area, r.Material)
 		ok1, ok2 := drop <= r.MaxDrop+1e-9, amp >= r.Current*1.25 || amp == 0
 		if amp == 0 {
-			c.check("warn", "%s: المقطع %.1f mm² مو قياسي — تأكد من تحمّله بإيدك", r.Name, area)
+			c.check("warn", "%s: المقطع %.1f mm² غير قياسي — تحقق من تحمّله يدوياً", r.Name, area)
 		}
 		if !ok1 {
-			c.check("danger", "%s: هبوط الجهد %.2f%% فوگ المسموح %.1f%%", r.Name, drop, r.MaxDrop)
+			c.check("danger", "%s: هبوط الجهد %.2f%% فوق المسموح %.1f%%", r.Name, drop, r.MaxDrop)
 		}
 		if !ok2 {
 			c.check("danger", "%s: المقطع %.1f mm² يتحمّل %.0f A أقل من %.0f A (التيار × 1.25)", r.Name, area, amp, r.Current*1.25)
@@ -927,7 +927,7 @@ func dist(c *calc, in Inputs, peakW, invTotalW float64) {
 	mb, ok := next(stdBreaker, math.Max(iMain*1.25, 32))
 	mainB := c.val("mainBreaker", "القاطع الرئيسي", "A", mb)
 	if !ok {
-		c.check("warn", "التيار فوگ أكبر قاطع قياسي — بورد صناعي (MCCB)")
+		c.check("warn", "التيار فوق أكبر قاطع قياسي — بورد صناعي (MCCB)")
 	}
 	bus, _ := next(stdBusbar, mainB)
 	c.val("busbar", "بسبار البورد", "A", bus)
@@ -980,7 +980,7 @@ func dist(c *calc, in Inputs, peakW, invTotalW float64) {
 				drop = DropPct(CableRun{Kind: kind, Current: fi, Length: a.FeederLen, Voltage: vf, MaxDrop: 2, Material: "cu"}, area)
 			}
 			if !okD {
-				c.check("warn", "هبوط جهد تغذية الفرعي %d فوگ 2%% — قرّب البورد أو كبّر الكابل", b)
+				c.check("warn", "هبوط جهد تغذية الفرعي %d فوق 2%% — قرّب البورد أو كبّر الكابل", b)
 			}
 			mods += pn + 1
 			ways, _ := next(stdWays, mods*(1+a.Spare))
@@ -997,7 +997,7 @@ func dist(c *calc, in Inputs, peakW, invTotalW float64) {
 		mainMods += mods
 	}
 	waysMain, _ := next(stdWays, mainMods*(1+a.Spare))
-	waysMain = c.val("ways", "فراغات البورد الرئيسي (ويا الاحتياط)", "فراغ", waysMain)
+	waysMain = c.val("ways", "فراغات البورد الرئيسي (مع الاحتياط)", "فراغ", waysMain)
 	hiMain := math.Max(load[0][0], math.Max(load[0][1], load[0][2]))
 	boards = append([]BoardRow{{Name: "الرئيسي", Circuits: len(group(0)), Amps: round(math.Max(hiMain, iMain), 2), Feeder: mainB, Modules: mainMods, Ways: waysMain, RCCBs: map[bool]float64{true: 0, false: rccbAll}[a.Levels == 2]}}, boards...)
 	rccbN := c.val("rccbs", "قواطع تسرب RCCB 30mA (5 دوائر لكل وحدة)", "قطعة", rccbAll)
@@ -1020,7 +1020,7 @@ func dist(c *calc, in Inputs, peakW, invTotalW float64) {
 		c.info("imbalance", "عدم توازن الفازات", "%", imb)
 		c.sec.Notes = append(c.sec.Notes, fmt.Sprintf("L1 %.1f A · L2 %.1f A · L3 %.1f A", ph[0], ph[1], ph[2]))
 		if imb > 20 {
-			c.check("warn", "عدم توازن الفازات %.0f%% فوگ 20%% — وزّع الأجهزة الثقيلة على فازات مختلفة", imb)
+			c.check("warn", "عدم توازن الفازات %.0f%% فوق 20%% — وزّع الأجهزة الثقيلة على فازات مختلفة", imb)
 		} else if avg > 0 {
 			c.check("ok", "الفازات متوازنة (%.0f%%)", imb)
 		}
@@ -1053,7 +1053,7 @@ func dist(c *calc, in Inputs, peakW, invTotalW float64) {
 	_ = invTotalW
 
 	if len(cs) == 0 {
-		c.check("warn", "ماكو دوائر — اكتب الأجهزة بجدول الأحمال (الفقرة ١) حتى تنولّد دوائر البورد")
+		c.check("warn", "لا توجد دوائر — اكتب الأجهزة في جدول الأحمال (الفقرة ١) حتى تتولّد دوائر البورد")
 	}
 	c.sec.Extra = map[string]any{"circuits": cs, "boards": boards, "stages": stages, "levels": a.Levels}
 	if a.Levels == 2 {
@@ -1142,7 +1142,7 @@ func earthing(c *calc, in Inputs) {
 	rn := rodsFor(rodR1(e.Resistivity, depth, d), e.Resistivity, sp, int(math.Max(rods, 1)))
 	c.info("resistance", "المقاومة المتوقعة للمجموعة", "Ω", rn)
 	if rn > e.TargetOhm {
-		c.check("danger", "المقاومة المتوقعة %.2f Ω فوگ الهدف %.1f Ω — زيد النقاط أو العمق، أو حسّن التربة (بنتونايت/مادة تحسين)", rn, e.TargetOhm)
+		c.check("danger", "المقاومة المتوقعة %.2f Ω فوق الهدف %.1f Ω — زد النقاط أو العمق، أو حسّن التربة (بنتونايت/مادة تحسين)", rn, e.TargetOhm)
 	} else {
 		c.check("ok", "المقاومة المتوقعة %.2f Ω ≤ الهدف %.1f Ω", rn, e.TargetOhm)
 	}
@@ -1174,7 +1174,7 @@ func board(c *calc, in Inputs, series, vocCold, strings_, spm, invUnits, invKW, 
 		}
 		c.item("فيوز gPV مع حامل", fmt.Sprintf("%.0f A · %.0f V DC", fuse, math.Ceil(series*vocCold/100)*100), strings_*2, "قطعة")
 	} else {
-		c.sec.Notes = append(c.sec.Notes, fmt.Sprintf("فيوز السلسلة مو لازم: %.0f سلسلة على كل MPPT (IEC 62548-1)", spm))
+		c.sec.Notes = append(c.sec.Notes, fmt.Sprintf("فيوز السلسلة غير لازم: %.0f سلسلة على كل MPPT (IEC 62548-1)", spm))
 	}
 	isoV := series * vocCold
 	isoA := iscMax * spm
@@ -1202,5 +1202,5 @@ func board(c *calc, in Inputs, series, vocCold, strings_, spm, invUnits, invKW, 
 		c.item("قاطع DC للبطارية (MCCB DC)", fmt.Sprintf("%.0f A", bb), math.Max(invUnits, 1), "قطعة")
 	}
 	c.item("بورد ألواح (Combiner) IP65", fmt.Sprintf("%.0f مدخل", strings_), 1, "قطعة")
-	c.check("ok", "كل الأجهزة DC لازم مصنّفة DC (مو AC) — والفيوز gPV بس")
+	c.check("ok", "كل أجهزة DC يجب أن تكون مصنّفة DC (لا AC) — والفيوز gPV فقط")
 }

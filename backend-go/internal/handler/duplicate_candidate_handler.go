@@ -135,7 +135,7 @@ func (h *DuplicateCandidateHandler) Merge(w http.ResponseWriter, r *http.Request
 	for _, m := range labelCounts(moved) {
 		parts = append(parts, fmt.Sprintf("%v %v", m["count"], m["label"]))
 	}
-	what := "ماكو شي ينتقل"
+	what := "لا يوجد ما يُنقل"
 	if len(parts) > 0 {
 		what = strings.Join(parts, "، ")
 	}
@@ -191,7 +191,7 @@ func (h *DuplicateCandidateHandler) RequestDelete(w http.ResponseWriter, r *http
 		WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if err := h.repo.Resolve(c.ID, me, "DELETE_REQUESTED", "انطلب حذف "+out.BookingCode+" — "+reason+". ينتظر موافقة المراقب أو المدير."); err != nil {
+	if err := h.repo.Resolve(c.ID, me, "DELETE_REQUESTED", "طُلب حذف "+out.BookingCode+" — "+reason+". ينتظر موافقة المراقب أو المدير."); err != nil {
 		log.Printf("duplicate resolve DELETE_REQUESTED %s: %v", c.ID, err)
 	}
 	if h.notif != nil {

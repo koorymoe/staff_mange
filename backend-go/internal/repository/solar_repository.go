@@ -484,10 +484,10 @@ func sortNeeds(needs []solarNeed) {
 }
 
 func shortageError(shortages []model.SolarShortage) error {
-	msg := "ما نكدر نجهّز المنظومة، المخزن ما يكفي:"
+	msg := "لا يمكننا تجهيز المنظومة، المخزن لا يكفي:"
 	for _, s := range shortages {
 		if s.Missing {
-			msg += fmt.Sprintf("\n• %s (مو موجود بالمخزن)", s.Name)
+			msg += fmt.Sprintf("\n• %s (غير موجود في المخزن)", s.Name)
 			continue
 		}
 		msg += fmt.Sprintf("\n• %s — مطلوب %d والمتوفر %d", s.Name, s.Required, s.Available)

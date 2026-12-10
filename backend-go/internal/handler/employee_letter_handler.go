@@ -99,7 +99,7 @@ func (h *EmployeeLetterHandler) Decide(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.notify != nil {
-		verdict := "❌ انرفض طلبك: " + letter.Subject
+		verdict := "❌ رُفض طلبك: " + letter.Subject
 		if req.Approve {
 			verdict = "✅ انوافق على طلبك: " + letter.Subject
 		}

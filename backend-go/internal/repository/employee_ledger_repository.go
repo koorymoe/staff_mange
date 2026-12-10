@@ -41,7 +41,7 @@ const ledgerStageAr = `CASE p.stage WHEN 'ACCEPTED' THEN 'استلم' WHEN 'MATE
 const ledgerBookingLabel = `COALESCE(b.code, '') || ' — ' || COALESCE(c.name, 'زبون') || ' — ' || COALESCE(s.name, 'بلا خدمة محددة')`
 
 var ledgerSections = []struct{ key, title, sql string }{
-	{"field", "🚗 الحجوزات الي طلع بيها", `
+	{"field", "🚗 الحجوزات التي خرج فيها", `
 		SELECT MIN(p."pressedAt") AS at,
 		       ` + ledgerBookingLabel + ` || ' · ' || string_agg(` + ledgerStageAr + ` || ' ' || to_char(p."pressedAt" AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Baghdad', 'HH24:MI'), '، ' ORDER BY p."pressedAt") AS text,
 		       '/bookings?q=' || b.code AS link
@@ -62,7 +62,7 @@ var ledgerSections = []struct{ key, title, sql string }{
 		       COALESCE(li."accountingCode", '') || ' — ' || COALESCE(li."customerName", '') || ' — الصافي ' || to_char(li."netTotal", 'FM999,999,999') || ' د.ع'
 		       || CASE WHEN li."isFree" THEN ' (مجاني)' ELSE '' END AS text, '/leader-invoices' AS link
 		  FROM "LeaderInvoice" li WHERE li."employeeId" = $1 AND li."createdAt" >= $2 AND li."createdAt" < $3`},
-	{"reports", "📄 تقارير العمل الي رفعها", `
+	{"reports", "📄 تقارير العمل التي رفعها", `
 		SELECT w."createdAt" AS at, ` + ledgerBookingLabel + ` || CASE WHEN w."workStatus" = 'STOPPED' THEN ' · متوقف' ELSE ' · مكتمل' END AS text, '/reports-desk' AS link
 		  FROM "WorkReport" w JOIN "Booking" b ON b.id = w."bookingId"
 		  LEFT JOIN "Customer" c ON c.id = b."customerId" LEFT JOIN "Service" s ON s.id = b."serviceId"

@@ -97,11 +97,11 @@ func (s *DisciplineService) Adjust(employeeID string, delta int, reason, byEmplo
 		verb := "انزادت"
 		amount := applied
 		if applied < 0 {
-			verb = "انخصمت"
+			verb = "خُصمت"
 			amount = -applied
 		}
 		_ = s.notifications.Create(employeeID, "discipline_manual",
-			"📝 "+verb+" "+strconv.Itoa(amount)+" نقطة من رصيد الانضباط مالتك بتعديل إداري (السبب: "+
+			"📝 "+verb+" "+strconv.Itoa(amount)+" نقطة من رصيد انضباطك بتعديل إداري (السبب: "+
 				strings.TrimSpace(reason)+"). رصيدك الحالي "+strconv.Itoa(remaining)+" من ١٠٠")
 	}
 
@@ -120,7 +120,7 @@ func (s *DisciplineService) announce(body string) {
 	// حساب — فنكتبها باسم المالك. تنتهي بعد أسبوع حتى ما تتكدّس اللوحة.
 	author, err := s.repo.SystemAuthorID()
 	if err != nil || author == "" {
-		log.Printf("[discipline] ماكو حساب يصلح لنشر الإعلان: %v", err)
+		log.Printf("[discipline] لا يوجد حساب صالح لنشر الإعلان: %v", err)
 		return
 	}
 	if _, err := s.announcements.Create(body, author, 7); err != nil {
@@ -172,7 +172,7 @@ func (s *DisciplineService) penalize(employeeID, employeeName, kind, reason stri
 			RecipientID:   employeeID,
 			RecipientName: employeeName,
 			Payload: map[string]any{
-				"title":  "انخصمت منك نقطة انضباط",
+				"title":  "خُصمت منك نقطة انضباط",
 				"reason": reason,
 				"points": 1,
 				"dinar":  float64(model.DisciplineDinarPerPoint),
@@ -211,7 +211,7 @@ func (s *DisciplineService) RunLeaderPaperworkSweep() {
 		}
 		bid := r.BookingID
 		s.penalize(r.LeaderID, r.LeaderName, model.DisciplineLeaderLatePaperwork,
-			fmt.Sprintf("مرّت %d ساعة على إنجاز الحجز %s وما سوّيت %s",
+			fmt.Sprintf("مرّت %d ساعة على إنجاز الحجز %s ولم تُنجز %s",
 				model.DisciplineLeaderPaperworkHours, r.BookingCode, missing),
 			&bid)
 	}
@@ -268,7 +268,7 @@ func (s *DisciplineService) RunManagedPaperworkSweep() {
 		}
 		bid := r.BookingID
 		s.penalize(r.ManagerID, r.ManagerName, model.DisciplineLeaderLatePaperwork,
-			fmt.Sprintf("مرّت %d ساعة على إنجاز الحجز %s (%s) وما سوّيت %s — ورق هذي الخدمة عليك",
+			fmt.Sprintf("مرّت %d ساعة على إنجاز الحجز %s (%s) ولم تُنجز %s — أوراق هذه الخدمة عليك",
 				model.DisciplineLeaderPaperworkHours, r.BookingCode, r.ServiceName, missing),
 			&bid)
 	}
@@ -291,7 +291,7 @@ func (s *DisciplineService) RunAuditSweep() {
 		r := rows[i]
 		bid := r.BookingID
 		s.penalize(r.AdminID, r.AdminName, model.DisciplineLateAudit,
-			fmt.Sprintf("مرّت %d ساعة على إنجاز الحجز %s وفاتورته جاهزة، والمبلغ لسه ما انتدقّق",
+			fmt.Sprintf("مرّت %d ساعة على إنجاز الحجز %s وفاتورته جاهزة، والمبلغ لم يُدقَّق بعد",
 				model.DisciplineAuditHours, r.BookingCode),
 			&bid)
 	}
@@ -367,7 +367,7 @@ func (s *DisciplineService) CheckAssignmentBalance(adminID, assignedLeaderID, bo
 	}
 	bid := bookingID
 	s.penalize(adminID, admin.Name, model.DisciplineUnbalancedAssign,
-		fmt.Sprintf("كلّف %s بالحجز %s وعنده %d حجز شغّال، بينما %s فاضي تماماً",
+		fmt.Sprintf("كلّف %s بالحجز %s ولديه %d حجز جارٍ، بينما %s متفرّغ تماماً",
 			leaderNames[assignedLeaderID], bookingCode, chosen, freeName),
 		&bid)
 }

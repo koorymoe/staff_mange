@@ -42,7 +42,7 @@ func (s *BookingService) Handover(id, toID, reason, byID string) (*model.Booking
 	}
 	if s.notifications != nil {
 		_ = s.notifications.Create(toID, "booking_handover",
-			fmt.Sprintf("🛠️ انرحّلك الحجز %s — صار برقبتك. تواصل ويا الزبون، اكتب الكشف، وعالج. المشكلة: %s", b.Code, reason))
+			fmt.Sprintf("🛠️ رُحّل إليك الحجز %s — أصبح على عاتقك. تواصل مع الزبون، واكتب الكشف، وعالج. المشكلة: %s", b.Code, reason))
 	}
 	return s.repo.FindByID(id)
 }
@@ -209,7 +209,7 @@ func (s *BookingService) TechDecide(id, empID, decision, text, visitAt string) (
 		if err := s.repo.TechDiagnose(id, text); err != nil {
 			return nil, err
 		}
-		if err := s.repo.TechResolve(id, "انحلّت بالتلفون: "+text); err != nil {
+		if err := s.repo.TechResolve(id, "حُلّت بالهاتف: "+text); err != nil {
 			return nil, err
 		}
 		if s.qualityFollowUps != nil {

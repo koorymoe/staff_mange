@@ -102,7 +102,7 @@ func ExecutiveFacts(db *sqlx.DB, empID string) (*ExecFacts, error) {
 func (f *ExecFacts) Text() string {
 	pct := func(v *float64) string {
 		if v == nil {
-			return "ماكو بيانات"
+			return "لا توجد بيانات"
 		}
 		return fmt.Sprintf("%.1f٪", *v)
 	}

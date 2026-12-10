@@ -171,7 +171,7 @@ func (h *PurchaseControlHandler) Monthly(w http.ResponseWriter, r *http.Request)
 	sheet("الملخص", []string{"البند", "القيمة"}, [][]any{
 		{"الشهر", m.Month}, {"المصروف", m.Total}, {"عدد المشتريات", m.Requests}, {"عدد المواد", m.Count},
 		{"الشهر السابق (لنفس اليوم)", m.PrevTotal}, {"مشتريات الشهر السابق", m.PrevCount},
-		{"چان ممكن نوفّر (لو من الأرخص)", m.Saving}, {"تنبيهات ماتركس", m.Alerts}, {"ما ثبّتها المحاسب", m.Unverified},
+		{"كان يمكن أن نوفّر (لو من الأرخص)", m.Saving}, {"تنبيهات ماتركس", m.Alerts}, {"ما ثبّتها المحاسب", m.Unverified},
 	}, []float64{34, 20})
 	grp := func(g []purchaseGroup) [][]any {
 		out := [][]any{}
@@ -180,7 +180,7 @@ func (h *PurchaseControlHandler) Monthly(w http.ResponseWriter, r *http.Request)
 		}
 		return out
 	}
-	hd := []string{"الاسم", "المصروف", "مواد", "چان ممكن نوفّر"}
+	hd := []string{"الاسم", "المصروف", "مواد", "كان يمكن أن نوفّر"}
 	wd := []float64{30, 16, 10, 18}
 	sheet("حسب الصنف", hd, grp(m.ByCategory), wd)
 	sheet("حسب المورد", hd, grp(m.BySupplier), wd)

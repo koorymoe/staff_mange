@@ -61,7 +61,7 @@ func (s *OrgService) planFacts(sc orgPlanScope) string {
 	fmt.Fprintf(&b, "عدد كادر الوحدة: %d\n", people)
 	b.WriteString("المقاييس المتاحة (ينحسب الوضع الحالي منها تلقائياً):\n")
 	for _, m := range OrgMetrics {
-		cur := "ماكو بيانات"
+		cur := "لا توجد بيانات"
 		if v, err := s.MetricValue(m.Key, sc.Div, sc.Period); err == nil {
 			cur = fmt.Sprintf("%.1f %s", v, m.Unit)
 		}

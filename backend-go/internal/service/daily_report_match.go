@@ -121,12 +121,12 @@ func (m *ReportMatcher) Match(emp, day string) (*ReportMatch, error) {
 	hasTrace := out.ActivityCount > 0 || len(touchedAll) > 0
 	switch {
 	case !hasTrace:
-		out.Status, out.Note = "NO_TRACE", "كتب تقرير بس ماكو ولا شغل مسجّل باسمه بالنظام لهذا اليوم."
+		out.Status, out.Note = "NO_TRACE", "كتب تقريراً لكن لا يوجد أي عمل مسجّل باسمه في النظام لهذا اليوم."
 	case len(out.MissingCodes) > 0 || len(out.UnclaimedCodes) > 0:
 		out.Status = "PARTIAL"
 		parts := []string{}
 		if len(out.MissingCodes) > 0 {
-			parts = append(parts, "ذكر حجوزات ما إله أثر بيها: "+strings.Join(out.MissingCodes, "، "))
+			parts = append(parts, "ذكر حجوزات ليس له أثر فيها: "+strings.Join(out.MissingCodes, "، "))
 		}
 		if len(out.UnclaimedCodes) > 0 {
 			parts = append(parts, "اشتغل على حجوزات وما ذكرها: "+strings.Join(out.UnclaimedCodes, "، "))
@@ -141,9 +141,9 @@ func (m *ReportMatcher) Match(emp, day string) (*ReportMatch, error) {
 	_ = m.db.Get(&off, `SELECT "offSystemWork" FROM "Employee" WHERE id = $1`, emp)
 	if off {
 		if hits := ChangelogMatches(rep.Body, day); len(hits) > 0 {
-			out.Status, out.Note = "MATCH", "شغل الواجهات الي كتبه موجود بسجل تحديثات النظام: «"+strings.Join(hits, "» · «")+"»."
+			out.Status, out.Note = "MATCH", "عمل الواجهات الذي كتبه موجود في سجل تحديثات النظام: «"+strings.Join(hits, "» · «")+"»."
 		} else {
-			out.Status, out.Note = "NO_TRACE", "كتب إنه اشتغل على النظام، بس ما لكيت بسجل التحديثات (يومه ±يوم) شي يطابق كلامه — المراقب يتأكد."
+			out.Status, out.Note = "NO_TRACE", "كتب أنه عمل على النظام، لكن لم أجد في سجل التحديثات (يومه ±يوم) ما يطابق كلامه — يتأكد المراقب."
 		}
 	}
 	return out, nil

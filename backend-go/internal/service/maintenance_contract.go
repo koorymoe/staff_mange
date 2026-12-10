@@ -170,7 +170,7 @@ func (s *MaintenanceContractService) GenerateDue() int {
 		if k, _ := res.RowsAffected(); k == 0 {
 			continue
 		}
-		note := fmt.Sprintf("🔄 زيارة صيانة دورية حسب العقد — موعدها %s. تواصل ويا الزبون وثبّت الوقت.", c.Next)
+		note := fmt.Sprintf("🔄 زيارة صيانة دورية حسب العقد — موعدها %s. تواصل مع الزبون وثبّت الوقت.", c.Next)
 		if c.Notes != nil && *c.Notes != "" {
 			note += " ملاحظات العقد: " + *c.Notes
 		}
@@ -182,7 +182,7 @@ func (s *MaintenanceContractService) GenerateDue() int {
 			_, _ = s.db.Exec(`UPDATE "MaintenanceContract" SET "lastError" = $2 WHERE id = $1`, c.ID, msg)
 			if s.notif != nil {
 				_ = s.notif.CreateForPermission("coordinator", "MAINTENANCE_CONTRACT",
-					fmt.Sprintf("🔄 زيارة صيانة دورية مستحقة %s للزبون %s — ما گدرت أفتح الحجز لحالي (%s). افتحه من «حجز جديد».", c.Next, str(c.Customer), msg))
+					fmt.Sprintf("🔄 زيارة صيانة دورية مستحقة %s للزبون %s — لم أتمكن من فتح الحجز تلقائياً (%s). افتحه من «حجز جديد».", c.Next, str(c.Customer), msg))
 			}
 			continue
 		}

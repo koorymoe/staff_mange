@@ -135,7 +135,7 @@ func (rt *Router) Mount(apps ...App) {
 func (rt *Router) Handle(pattern string, act Action, h http.HandlerFunc, mws ...func(http.Handler) http.Handler) {
 	rule, ok := rt.policies.Rule(act)
 	if !ok {
-		panic(fmt.Sprintf("core: المسار %q يستعمل فعلاً مو مسجّل %q", pattern, act))
+		panic(fmt.Sprintf("core: المسار %q يستعمل فعلاً غير مسجّل %q", pattern, act))
 	}
 	if rt.app != "" && !strings.HasPrefix(string(act), rt.app+".") {
 		panic(fmt.Sprintf("core: التطبيق %q يستعمل فعل تطبيق ثاني %q بـ%q", rt.app, act, pattern))

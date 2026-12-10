@@ -312,7 +312,7 @@ func (s *SolarInquiryService) Create(emp, role, name, phone, area, note string, 
 	}
 	x, err := s.get(id)
 	if err == nil && s.notif != nil {
-		msg := fmt.Sprintf("☀️ استفسار طاقة شمسية جديد #%d — تواصل ويا الزبون وسجّل النتيجة (لازم خلال ٢٤ ساعة)", x.Number)
+		msg := fmt.Sprintf("☀️ استفسار طاقة شمسية جديد #%d — تواصل مع الزبون وسجّل النتيجة (خلال ٢٤ ساعة إلزاماً)", x.Number)
 		if siteVisitAt != nil {
 			msg = fmt.Sprintf("☀️ استفسار #%d: الزبون يريد كشف موقعي %s — اطبع وصف الطلب وتأكد من المعلومات بالموقع",
 				x.Number, siteVisitAt.In(debriefLoc).Format("2006-01-02 15:04"))
@@ -320,7 +320,7 @@ func (s *SolarInquiryService) Create(emp, role, name, phone, area, note string, 
 		if answered && siteVisitAt == nil {
 			// (ك 11-25) زينا: «مو الا التقني يرد» — الموظف جاوبه، فيروح لابو الجودة بس
 			_ = s.notif.CreateForPermission("quality_control", "SOLAR_INQUIRY",
-				fmt.Sprintf("⭐ استفسار #%d: الموظف جاوب الزبون بالمكالمة (بس يستفسر) — اتصل بالزبون وتأكد", x.Number))
+				fmt.Sprintf("⭐ استفسار #%d: أجاب الموظف الزبون في المكالمة (يستفسر فقط) — اتصل بالزبون وتأكد", x.Number))
 		} else {
 			_ = s.notif.CreateForPermission("solar_inquiry_tech", "SOLAR_INQUIRY", msg)
 		}
@@ -430,7 +430,7 @@ func (s *SolarInquiryService) QualityCheck(emp, role, id string, in QualityInput
 	}
 	x, err := s.get(id)
 	if err == nil && s.notif != nil && x.Mismatch {
-		_ = s.notif.CreateForRole("ADMIN", "SOLAR_INQUIRY", fmt.Sprintf("🚩 استفسار #%d: التقني %s كاتب «اتصلت» والزبون يگول ما اتصل بيه أحد",
+		_ = s.notif.CreateForRole("ADMIN", "SOLAR_INQUIRY", fmt.Sprintf("🚩 استفسار #%d: التقني %s كتب «اتصلت» والزبون يقول لم يتصل به أحد",
 			x.Number, deref(x.TechName, "—")))
 	}
 	return x, err
@@ -439,13 +439,13 @@ func (s *SolarInquiryService) QualityCheck(emp, role, id string, in QualityInput
 func inquiryOutcomeLabel(o string) string {
 	switch o {
 	case "JUST_ASKING":
-		return "بس يستفسر"
+		return "يستفسر فقط"
 	case "WANTS_INSTALL":
-		return "يريد ينصب منظومة"
+		return "يريد تنصيب منظومة"
 	case "NO_ANSWER":
-		return "ما رد"
+		return "لم يرد"
 	case "NOT_INTERESTED":
-		return "ما مهتم"
+		return "غير مهتم"
 	}
 	return o
 }

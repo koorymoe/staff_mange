@@ -117,7 +117,7 @@ func (r *ManagerRequestRepository) Handle(id, byID, status, reply string) error 
 	if r.notif != nil {
 		word := "✅ انعمل"
 		if status == "REJECTED" {
-			word = "❌ انرفض"
+			word = "❌ رُفض"
 		}
 		msg := fmt.Sprintf("%s طلبك للمدير: %s", word, row.Title)
 		if reply != "" {
@@ -163,7 +163,7 @@ func InventoryContext(db *sqlx.DB) string {
 		fmt.Fprintf(&b, "• نواقص جرد مفتوحة: %d (أقدمها %.0f يوم)\n", sh.N, sh.Oldest)
 	}
 	if u, err := s.VehiclesUnratedToday(); err == nil {
-		fmt.Fprintf(&b, "• سيارات ما انقيّمت اليوم: %d\n", len(u))
+		fmt.Fprintf(&b, "• سيارات لم تُقيَّم اليوم: %d\n", len(u))
 	}
 	if f, err := s.FleetOverdue(); err == nil && len(f) > 0 {
 		fmt.Fprintf(&b, "• صيانة/وثائق فات موعدها: %s\n", strings.Join(f, "؛ "))

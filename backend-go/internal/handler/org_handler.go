@@ -35,10 +35,10 @@ func (h *OrgHandler) guard(r *http.Request, target string) string {
 		return ""
 	}
 	if target == middleware.EmployeeIDFromContext(r) {
-		return "منصبك إنت يعيّنه المالك بس"
+		return "منصبك أنت يعيّنه المالك فقط"
 	}
 	if rl := h.svc.TargetRole(target); model.IsAdminRole(rl) {
-		return "مناصب المالك ومدير النظام يعيّنها المالك بس"
+		return "مناصب المالك ومدير النظام يعيّنها المالك فقط"
 	}
 	return ""
 }
@@ -302,9 +302,9 @@ func (h *OrgHandler) ReviewPlan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.notifications != nil && author != "" {
-		msg := "✅ خطة التطوير مالتك انعتمدت."
+		msg := "✅ اعتُمدت خطة تطويرك."
 		if !in.Approve {
-			msg = "↩️ خطة التطوير مالتك رجعت للتعديل: " + in.Note
+			msg = "↩️ أُعيدت خطة تطويرك للتعديل: " + in.Note
 		}
 		_ = h.notifications.Create(author, "ORG_PLAN_REVIEWED", msg)
 	}

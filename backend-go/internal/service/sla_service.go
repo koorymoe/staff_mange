@@ -64,7 +64,7 @@ func (a *SlaAlerter) Tick() error {
 			continue
 		}
 		kind := "SOON"
-		msg := fmt.Sprintf("⏱ الحجز %s باقيله %.0f ساعة على موعد الالتزام ويا الزبون", it.Code, it.HoursLeft)
+		msg := fmt.Sprintf("⏱ الحجز %s بقيت له %.0f ساعة على موعد الالتزام مع الزبون", it.Code, it.HoursLeft)
 		if it.HoursLeft < 0 {
 			kind = "OVERDUE"
 			msg = fmt.Sprintf("🔴 الحجز %s فات موعد الالتزام بـ%.0f ساعة", it.Code, -it.HoursLeft)

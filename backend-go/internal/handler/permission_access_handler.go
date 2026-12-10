@@ -197,7 +197,7 @@ func (h *PermissionAccessHandler) apply(r *http.Request, empID string, version i
 		var role string
 		errlog.Err(h.db.Get(&role, `SELECT role::text FROM "Employee" WHERE id = $1`, empID))
 		if model.IsAdminRole(role) {
-			return http.StatusNotFound, "صلاحيات المالك والمدير يعدّلها المالك بس"
+			return http.StatusNotFound, "صلاحيات المالك والمدير يعدّلها المالك فقط"
 		}
 	}
 	for _, n := range append(append([]string{}, add...), remove...) {
@@ -216,7 +216,7 @@ func (h *PermissionAccessHandler) apply(r *http.Request, empID string, version i
 		return http.StatusNotFound, "الموظف غير موجود"
 	}
 	if cur != version {
-		return http.StatusConflict, "زميل عدّل صلاحيات هذا الموظف هسه — حدّث الصفحة وشوف التغيير قبل ما تحفظ"
+		return http.StatusConflict, "عدّل زميلٌ صلاحيات هذا الموظف للتو — حدّث الصفحة وراجع التغيير قبل الحفظ"
 	}
 	for _, n := range add {
 		res, err := tx.Exec(`INSERT INTO "EmployeePermission" (id, "employeeId", "permissionId")
@@ -449,7 +449,7 @@ func (h *PermissionAccessHandler) RemoveException(w http.ResponseWriter, r *http
 			return err
 		}
 		if k, _ := res.RowsAffected(); k > 0 {
-			h.audit(tx, q.Get("employeeId"), actor, "UNPIN", perm, "شيل تثبيت الاستثناء — الصلاحية باقية")
+			h.audit(tx, q.Get("employeeId"), actor, "UNPIN", perm, "إزالة تثبيت الاستثناء — الصلاحية باقية")
 		}
 		return nil
 	}); code != http.StatusOK {

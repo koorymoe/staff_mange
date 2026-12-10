@@ -198,21 +198,21 @@ func (s *StaffPointsService) Month(month string) ([]StaffPoints, error) {
 		case GroupTechs, GroupLeaders, GroupDecor:
 			add("حجز منجز", booked[p.ID], pointsBooking)
 			add("صيانة مجانية", free[p.ID], pointsFree)
-			add("شغل داخل الشركة", internal[p.ID], pointsInternal)
+			add("عمل داخل الشركة", internal[p.ID], pointsInternal)
 			add("حجز بلا شكوى", clean[p.ID], pointsNoComplaint)
 			if p.IsLeader {
-				add("فاتورة وتقرير بوقتهم", paper[p.ID], pointsLeaderPaper)
-				add("تقييم الكادر بوقته", rating[p.ID], pointsLeaderRate)
+				add("فاتورة وتقرير في وقتهما", paper[p.ID], pointsLeaderPaper)
+				add("تقييم الكادر في وقته", rating[p.ID], pointsLeaderRate)
 			}
 		case GroupMonitors:
-			add("بند دقّقه بوقته", monitor[p.ID], pointsMonitor)
+			add("بند دقّقه في وقته", monitor[p.ID], pointsMonitor)
 		case GroupQuality:
-			add("اتصال جودة بوقته", quality[p.ID], pointsQuality)
+			add("اتصال جودة في وقته", quality[p.ID], pointsQuality)
 		case GroupTechnical:
 			add("حجز منجز", booked[p.ID]+internal[p.ID], pointsBooking)
-			add("شغلة بوقتها", office[p.ID], pointsOfficeStep)
+			add("مهمة في وقتها", office[p.ID], pointsOfficeStep)
 		case GroupFinance, GroupCoordinator, GroupProcurement, GroupSales:
-			add("شغلة بوقتها", office[p.ID], pointsOfficeStep)
+			add("مهمة في وقتها", office[p.ID], pointsOfficeStep)
 		}
 		add("مهمة إضافية بوقتها", tasks[p.ID], pointsExtraTask)
 		sp.Total = sp.Kpi + sp.Attendance + sp.Work

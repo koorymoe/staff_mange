@@ -74,7 +74,7 @@ func (h *TechSupplierHandler) Create(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, "تعذر الإضافة")
 		return
 	}
-	WriteJSON(w, http.StatusCreated, map[string]string{"id": id, "message": "انضاف المورّد ✓ — يطلعلك بقائمتك بعد ما المدير يختاره إلك."})
+	WriteJSON(w, http.StatusCreated, map[string]string{"id": id, "message": "أُضيف المورّد ✓ — سيظهر في قائمتك بعد أن يختاره المدير لك."})
 }
 
 // ── المدير ──

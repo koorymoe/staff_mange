@@ -22,7 +22,7 @@ func TestWarehouseDigestMessage(t *testing.T) {
 			t.Errorf("ناقص %q: %s", want, m)
 		}
 	}
-	if got := carWashText(WarehouseDigest{ActiveCars: 5, WashedToday: 2, Unrated: 1}); !strings.Contains(got, "2 سيارة من 5") || !strings.Contains(got, "باقي 3") {
+	if got := carWashText(WarehouseDigest{ActiveCars: 5, WashedToday: 2, Unrated: 1}); !strings.Contains(got, "2 سيارة من 5") || !strings.Contains(got, "بقي 3") {
 		t.Fatal(got)
 	}
 }

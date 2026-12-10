@@ -303,7 +303,7 @@ func (s *InventoryService) ApproveToolRequest(id string, req model.ApproveToolRe
 		return nil, err
 	}
 	s.notifyRequester(out.EmployeeID, "tool_request_decision",
-		"✅ انوافق على طلبك للأداة «"+tool.Name+"» — مو متوفرة بالمخزن، فانفتح طلب شراء إلها ("+pr.Code+")")
+		"✅ انوافق على طلبك للأداة «"+tool.Name+"» — غير متوفرة في المخزن، فافتُتح طلب شراء لها ("+pr.Code+")")
 	return out, nil
 }
 
@@ -312,7 +312,7 @@ func (s *InventoryService) RejectToolRequest(id, actorID string) (*model.ToolReq
 	if err != nil {
 		return nil, err
 	}
-	s.notifyRequester(out.EmployeeID, "tool_request_decision", "❌ انرفض طلب الأداة مالتك — راجع إداري الكميات لو تحتاج توضيح")
+	s.notifyRequester(out.EmployeeID, "tool_request_decision", "❌ رُفض طلب الأداة الخاص بك — راجع إداري الكميات إذا احتجت توضيحاً")
 	return out, nil
 }
 

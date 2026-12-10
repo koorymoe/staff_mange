@@ -64,7 +64,7 @@ type DirectorRankRow struct {
 	RoleNow  string           `json:"roleNow,omitempty"`
 	RoleFrom string           `json:"roleFrom,omitempty"`
 	Prev     *DirectorRankRow `json:"prev,omitempty"`
-	OwnTotal      *float64 `json:"ownTotal,omitempty"`
+	OwnTotal *float64         `json:"ownTotal,omitempty"`
 }
 
 type DirectorRanking struct {
@@ -115,7 +115,7 @@ func DirectorsRanking(db *sqlx.DB, period string, personal PersonalScoreFn) (*Di
 
 		// ١. المخرجات + ٦. الشكاوي والتأخير — من لوحة مخرجات الإدارة
 		var outputs, complaints *float64
-		outD, compD := "ماكو بيانات", "ماكو بيانات"
+		outD, compD := "لا توجد بيانات", "لا توجد بيانات"
 		outEv, compEv := []EvidenceLine{}, []EvidenceLine{}
 		if card, err := OutputsScorecard(db, "", "", h.DivisionID, period); err == nil {
 			row.People = card.People
@@ -170,7 +170,7 @@ func DirectorsRanking(db *sqlx.DB, period string, personal PersonalScoreFn) (*Di
 
 		// ٢. إنجاز الخطة
 		var plan *float64
-		planD := "ماكو خطة لهالشهر"
+		planD := "لا توجد خطة لهذا الشهر"
 		var pl struct {
 			N   int      `db:"n"`
 			Avg *float64 `db:"avg"`
@@ -201,7 +201,7 @@ func DirectorsRanking(db *sqlx.DB, period string, personal PersonalScoreFn) (*Di
 			FROM "OrgIssueReport" WHERE "divisionId" = $1`, h.DivisionID, from, to))
 		issues := issueEvidence(db, h.DivisionID, from, to)
 		var speed, few, solve *float64
-		speedD, solveD := "ما انحلت مشكلة هالشهر", "ماكو مشاكل ولا شغل فايت هالشهر"
+		speedD, solveD := "لم تُحل أي مشكلة هذا الشهر", "لا توجد مشكلات ولا عمل فائت هذا الشهر"
 		if is.AvgDays != nil {
 			// ٣ أيام أو أقل = ١٠٠، ٣٠ يوم أو أكثر = صفر
 			speed = rankPtr(100 - (*is.AvgDays-3)*100/27)
@@ -221,7 +221,7 @@ func DirectorsRanking(db *sqlx.DB, period string, personal PersonalScoreFn) (*Di
 		row.Unreported = is.Opened == 0 && sysMissed > 0
 		if sysMissed > 0 {
 			issues.opened = append([]EvidenceLine{{Label: "شافها النظام", Value: strconv.Itoa(sysMissed),
-				Note: "محطات حجوزات/مشاريع/تقارير وقتها فات وما صارت — تنحسب حتى لو الإدارة ما بلّغت"}}, issues.opened...)
+				Note: "محطات حجوزات/مشاريع/تقارير فات وقتها ولم تُنجز — تُحسب حتى لو لم تبلّغ الإدارة"}}, issues.opened...)
 		}
 		// (دازاي 11-13) الشغل الفايت الي شافه النظام يدخل بالحل هم: انسوّى بعدين (متأخر،
 		// نقطة وحدة) = انحل، وبعده ما انسوّى (صفر) = ما انحل. چان «قلة المشاكل» تعدّه و«حل
@@ -233,8 +233,8 @@ func DirectorsRanking(db *sqlx.DB, period string, personal PersonalScoreFn) (*Di
 		if total := is.Opened + sysMissed + sysLate; total > 0 {
 			done := is.Resolved + sysLate
 			solve = rankPtr(float64(done) * 100 / float64(total))
-			solveD = strconv.Itoa(done) + " من " + strconv.Itoa(total) + " انحلت (" + strconv.Itoa(is.Resolved) + " مبلّغة + " +
-				strconv.Itoa(sysLate) + " شغل فايت انسوّى بعدين؛ " + strconv.Itoa(sysMissed) + " بعده ما انسوّى)"
+			solveD = strconv.Itoa(done) + " من " + strconv.Itoa(total) + " حُلّت (" + strconv.Itoa(is.Resolved) + " مبلّغة + " +
+				strconv.Itoa(sysLate) + " عمل فائت أُنجز لاحقاً؛ " + strconv.Itoa(sysMissed) + " لم يُنجز بعد)"
 		}
 
 		// ٧. انضباط الكادر بالدوام (11-11): معدل درجات الانضباط لكل الإدارة، المدير وياهم
@@ -273,13 +273,13 @@ func DirectorsRanking(db *sqlx.DB, period string, personal PersonalScoreFn) (*Di
 
 		peopleS := strconv.Itoa(row.People)
 		row.Criteria = []DirectorCriterion{
-			{"outputs", "المخرجات", 30, outputs, outD, "معدل درجات فقرات المخرجات الي عليها بيانات (كل فقرة: نقاط ماتركس + المهام بوقتها − الخصومات والشكاوي)", outEv},
+			{"outputs", "المخرجات", 30, outputs, outD, "معدل درجات فقرات المخرجات التي عليها بيانات (كل فقرة: نقاط ماتركس + المهام في وقتها − الخصومات والشكاوى)", outEv},
 			{"plan", "إنجاز الخطة", 20, plan, planD, "معدل درجات بنود خطة الشهر: خلص بموعده = ١٠٠، متأخر = −١٠ لكل يوم، وبعده بالموعد = نسبته", planEv},
 			{"speed", "السرعة", 15, speed, speedD, "١٠٠ − (معدل أيام الحل − ٣) × ١٠٠ ÷ ٢٧ — ٣ أيام أو أقل = ١٠٠، و٣٠ يوم أو أكثر = صفر", issues.resolved},
-			{"few", "المشاكل والشغل الفايت", 10, few, fewD, "١٠٠ − ((أوزان المشاكل المبلّغة + الشغل الفايت الي شافه النظام) ÷ " + peopleS + " موظف) × ٢٥ — الوزن: عالية ٣، متوسطة ٢، واطية ١، الشغل الفايت ١. كل ما قلّت أحسن.", issues.opened},
-			{"solve", "شكد انحل منها", 15, solve, solveD, "(المشاكل المبلّغة الي انحلت + الشغل الفايت الي انسوّى بعدين) ÷ (كل المشاكل المبلّغة + كل الشغل الفايت) × ١٠٠", issues.opened},
+			{"few", "المشاكل والشغل الفايت", 10, few, fewD, "١٠٠ − ((أوزان المشكلات المبلّغة + العمل الفائت الذي رصده النظام) ÷ " + peopleS + " موظف) × ٢٥ — الوزن: عالية ٣، متوسطة ٢، واطية ١، الشغل الفايت ١. كل ما قلّت أحسن.", issues.opened},
+			{"solve", "كم حُلّ منها", 15, solve, solveD, "(المشكلات المبلّغة التي حُلّت + العمل الفائت الذي أُنجز لاحقاً) ÷ (كل المشكلات المبلّغة + كل العمل الفائت) × ١٠٠", issues.opened},
 			{"complaints", "الشكاوي والتأخير", 10, complaints, compD, "١٠٠ − (الشكاوي والمهام المتأخرة ÷ " + peopleS + " موظف) × ٢٠", compEv},
-			{"discipline", "انضباط الكادر بالدوام", 10, disc, discD, "معدل انضباط كل موظف بالإدارة (والمدير وياهم): ١٠٠ − ٢ لكل يوم تأخير بلا عذر − ٥ لكل غياب بلا إجازة", discEv},
+			{"discipline", "انضباط الكادر بالدوام", 10, disc, discD, "معدل انضباط كل موظف في الإدارة (والمدير معهم): ١٠٠ − ٢ لكل يوم تأخير بلا عذر − ٥ لكل غياب بلا إجازة", discEv},
 		}
 		sum, w := 0.0, 0.0
 		for _, c := range row.Criteria {
@@ -325,7 +325,7 @@ func DirectorsRanking(db *sqlx.DB, period string, personal PersonalScoreFn) (*Di
 }
 
 var sevAr = map[string]string{"HIGH": "عالية", "MEDIUM": "متوسطة", "LOW": "واطية"}
-var issueStatusAr = map[string]string{"RESOLVED": "انحلت", "OPEN": "مفتوحة", "IN_PROGRESS": "قيد الحل"}
+var issueStatusAr = map[string]string{"RESOLVED": "حُلّت", "OPEN": "مفتوحة", "IN_PROGRESS": "قيد الحل"}
 
 type issueEv struct{ opened, resolved []EvidenceLine }
 
@@ -442,13 +442,13 @@ func deputiesRanking(db *sqlx.DB, period string, directors []DirectorRankRow, pe
 		row := DirectorRankRow{DivisionID: d.DivisionID, DivisionName: d.DivisionName, EmployeeID: d.EmployeeID, EmployeeName: d.EmployeeName}
 		// ١. رقم الإدارة (نفس رقم المدير)
 		div := divTotal[d.DivisionID]
-		divD := "ماكو رقم للإدارة"
+		divD := "لا يوجد رقم للإدارة"
 		if div != nil {
 			divD = "نفس رقم إدارة " + d.DivisionName
 		}
 		// ٢. تقييمه الشهري
 		var pers *float64
-		persD, persEv := "ماكو تقييم شهري إله", []EvidenceLine{}
+		persD, persEv := "لا يوجد تقييم شهري له", []EvidenceLine{}
 		if personal != nil {
 			if f, lines := personal(d.EmployeeID, period); f != nil {
 				pers = rankPtr(*f)
@@ -459,7 +459,7 @@ func deputiesRanking(db *sqlx.DB, period string, directors []DirectorRankRow, pe
 		// ٣. بنود الخطة الي برقبته
 		var own *float64
 		ownEv := planEvidence(db, `i."ownerId" = $1 AND p.period = $2`, d.EmployeeID, period)
-		ownD := "ماكو بنود خطة برقبته"
+		ownD := "لا توجد بنود خطة على عاتقه"
 		if len(ownEv) > 0 {
 			var avg float64
 			errlog.Err(db.Get(&avg, `SELECT COALESCE(avg(`+planItemScoreSQL+`), 0)::float8
@@ -482,7 +482,7 @@ func deputiesRanking(db *sqlx.DB, period string, directors []DirectorRankRow, pe
 		row.Criteria = []DirectorCriterion{
 			{"division", "رقم الإدارة", 50, div, divD, "نفس الرقم النهائي لمدير الإدارة (تفاصيله تحت)", divEv},
 			{"personal", "تقييمه الشهري", 30, pers, persD, "التقييم الشهري النهائي للنائب نفسه", persEv},
-			{"ownplan", "بنوده بالخطة", 20, own, ownD, "معدل درجات بنود الخطة الي برقبته (خلص بموعده = ١٠٠، متأخر = −١٠ لكل يوم)", ownEv},
+			{"ownplan", "بنوده بالخطة", 20, own, ownD, "معدل درجات بنود الخطة التي على عاتقه (أُنجز في موعده = ١٠٠، متأخر = −١٠ لكل يوم)", ownEv},
 		}
 		sum, w := 0.0, 0.0
 		for _, c := range row.Criteria {
@@ -554,7 +554,7 @@ func unitLeadersRanking(db *sqlx.DB, period string, personal PersonalScoreFn) []
 		row := DirectorRankRow{DivisionName: p.DivisionName + " · " + p.UnitName + " (" + pos + ")", EmployeeID: p.EmployeeID, EmployeeName: p.EmployeeName, Acting: p.Acting}
 		var own, unit, pers *float64
 		ownEv := planEvidence(db, `i."ownerId" = $1 AND p.period = $2 AND p."unitId" = $3`, p.EmployeeID, period, p.UnitID)
-		ownD := "ماكو بنود برقبته بخطة الوحدة"
+		ownD := "لا توجد بنود على عاتقه في خطة الوحدة"
 		if len(ownEv) > 0 {
 			var avg float64
 			errlog.Err(db.Get(&avg, `SELECT COALESCE(avg(`+planItemScoreSQL+`), 0)::float8 FROM "OrgPlanItem" i JOIN "OrgPlan" p ON p.id = i."planId"
@@ -563,7 +563,7 @@ func unitLeadersRanking(db *sqlx.DB, period string, personal PersonalScoreFn) []
 			ownD = strconv.Itoa(len(ownEv)) + " بند برقبته"
 		}
 		unitEv := planEvidence(db, `p."unitId" = $1 AND p.period = $2`, p.UnitID, period)
-		unitD := "ماكو خطة للوحدة هالشهر"
+		unitD := "لا توجد خطة للوحدة هذا الشهر"
 		if len(unitEv) > 0 {
 			var avg float64
 			errlog.Err(db.Get(&avg, `SELECT COALESCE(avg(`+planItemScoreSQL+`), 0)::float8 FROM "OrgPlanItem" i JOIN "OrgPlan" p ON p.id = i."planId"
@@ -571,7 +571,7 @@ func unitLeadersRanking(db *sqlx.DB, period string, personal PersonalScoreFn) []
 			unit = rankPtr(avg)
 			unitD = strconv.Itoa(len(unitEv)) + " بند بخطة الوحدة"
 		}
-		persD, persEv := "ماكو تقييم شهري إله", []EvidenceLine{}
+		persD, persEv := "لا يوجد تقييم شهري له", []EvidenceLine{}
 		if personal != nil {
 			if f, lines := personal(p.EmployeeID, period); f != nil {
 				pers = rankPtr(*f)

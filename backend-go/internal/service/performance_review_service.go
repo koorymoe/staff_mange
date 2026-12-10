@@ -180,7 +180,7 @@ func (s *PerformanceReviewService) Create(evaluatorID string, req model.CreatePe
 			if by != nil {
 				byName = by.Name
 			}
-			msg := fmt.Sprintf("⚠️ بلاغ %s: %s — بلّغ عنه %s (السبب: %s). القرار إلك.",
+			msg := fmt.Sprintf("⚠️ بلاغ %s: %s — بلّغ عنه %s (السبب: %s). القرار لك.",
 				model.ReviewRatingLabels[req.Rating], name, byName, req.Reason)
 			// يروح لإداري الكوادر وللمراقب: الاثنين مخوّلين بالإجراء،
 			// وواحد بس يخلي البلاغ ينتظر لو كان بإجازة.

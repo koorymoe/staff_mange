@@ -34,9 +34,9 @@ var BotReportStatusLabel = map[string]string{
 	"NEW":         "🆕 جديد",
 	"NEEDS_INFO":  "❓ يحتاج توضيح",
 	"IN_PROGRESS": "🔧 قيد العمل",
-	"DONE":        "✅ انحل",
-	"NOT_A_BUG":   "💡 مو خلل — انشرحله",
-	"REJECTED":    "✖️ ما ينسوّى",
+	"DONE":        "✅ حُلّ",
+	"NOT_A_BUG":   "💡 ليس خللاً — شُرح له",
+	"REJECTED":    "✖️ لا يمكن تنفيذه",
 }
 
 type TelegramLink struct {

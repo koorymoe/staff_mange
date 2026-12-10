@@ -88,8 +88,8 @@ func (h *MonitorActionHandler) Act(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
-		_ = h.notif.Create(empID, "monitor_justify", "📝 المراقب يطلب تبرير: "+what+". اكتب عذرك — يطلعلك أول ما تفتح النظام."+extra)
-		done = "انطلب تبرير من الموظف — ردّه يوصلك بتبويب «التبريرات»"
+		_ = h.notif.Create(empID, "monitor_justify", "📝 المراقب يطلب تبرير: "+what+". اكتب عذرك — سيظهر لك أول ما تفتح النظام."+extra)
+		done = "طُلب تبرير من الموظف — سيصلك ردّه في تبويب «التبريرات»"
 	case "FOLLOW_UP":
 		if !needEmp() {
 			return
@@ -101,8 +101,8 @@ func (h *MonitorActionHandler) Act(w http.ResponseWriter, r *http.Request) {
 			WriteError(w, http.StatusBadRequest, "تعذر إنشاء المتابعة: "+err.Error())
 			return
 		}
-		_ = h.notif.Create(empID, "extra_task", "📌 مهمة متابعة من المراقب: "+row.Title+" — موعدها باچر.")
-		done = "انعملت مهمة متابعة للموظف (موعدها باچر)"
+		_ = h.notif.Create(empID, "extra_task", "📌 مهمة متابعة من المراقب: "+row.Title+" — موعدها غداً.")
+		done = "أُنشئت مهمة متابعة للموظف (موعدها غداً)"
 	case "ESCALATE":
 		who := what
 		if empName != "" {

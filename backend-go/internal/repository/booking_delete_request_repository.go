@@ -119,7 +119,7 @@ func (r *BookingDeleteRequestRepository) List(status string) ([]model.BookingDel
 
 // Decide الموافقة تحذف الحجز فعلياً، والرفض يخلي الحجز مكانه.
 //
-// الاثنين بمعاملة وحدة: لو الحذف فشل ما نأشر الطلب "انحذف" ونخلي
+// الاثنين بمعاملة وحدة: لو الحذف فشل ما نأشر الطلب "حُذف" ونخلي
 // المستخدم يظن إن الحجز راح وهو موجود.
 func (r *BookingDeleteRequestRepository) Decide(id string, approve bool, note *string, byID string) (*model.BookingDeleteRequest, error) {
 	tx, err := r.db.Beginx()

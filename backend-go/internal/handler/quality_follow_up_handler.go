@@ -56,7 +56,7 @@ func (h *QualityFollowUpHandler) blockMonitorWrite(w http.ResponseWriter, r *htt
 	}
 	if blocked {
 		WriteError(w, http.StatusNotFound,
-			"المراقب يشوف ويدقّق — التواصل مع الزبون وتسجيل الحكم لمهندس الجودة")
+			"المراقب يطّلع ويدقّق — التواصل مع الزبون وتسجيل الحكم لمهندس الجودة")
 		return true
 	}
 	return false
@@ -91,7 +91,7 @@ func (h *QualityFollowUpHandler) MonitorVerdict(w http.ResponseWriter, r *http.R
 		return
 	}
 	if h.notif != nil && item.MonitorTargetID != nil && req.Verdict != "OK" {
-		label := "مو تمام"
+		label := "غير سليم"
 		if req.Verdict == "SHORTCOMING" {
 			label = "تقصير"
 		}

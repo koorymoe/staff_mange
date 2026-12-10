@@ -441,7 +441,7 @@ func AiMetricLabel(key string) string {
 	case AiMetricStopMinutesAvg:
 		return "متوسط الوقت الضايع بالتوقف"
 	case AiMetricMaterialMissRate:
-		return "توقف بسبب مادة ما انطلبت"
+		return "توقف بسبب مادة لم تُطلب"
 	case AiMetricScopeCreepRate:
 		return "زيادة طلبات الزبون بالموقع"
 	case AiMetricProcurementDelay:

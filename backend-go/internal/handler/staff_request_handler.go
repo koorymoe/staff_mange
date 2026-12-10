@@ -108,9 +108,9 @@ func (h *StaffRequestHandler) UpdateStatus(w http.ResponseWriter, r *http.Reques
 	// يصير، وهو يضل يفتح الشاشة يشوف تغيّرت لو لا.
 	if h.notify != nil && current.RequesterID != "" {
 		msg := map[string]string{
-			"APPROVED":  "✅ انوافق على طلب الكادر مالتك",
-			"REJECTED":  "❌ انرفض طلب الكادر مالتك",
-			"FULFILLED": "🎉 انجهّز طلب الكادر مالتك — الكادر صار جاهز",
+			"APPROVED":  "✅ وُوفق على طلب الكادر الخاص بك",
+			"REJECTED":  "❌ رُفض طلب الكادر الخاص بك",
+			"FULFILLED": "🎉 جُهّز طلب الكادر الخاص بك — أصبح الكادر جاهزاً",
 		}[req.Status]
 		if msg != "" {
 			// فشل الإشعار ما يلغي القرار — القرار صار فعلاً

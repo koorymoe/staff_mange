@@ -127,7 +127,7 @@ func analyzeField(f *FieldTime, now time.Time) {
 		n = append(n, "ما ضغط «انطلقنا»")
 	}
 	if len(n) == 0 {
-		n = append(n, "ماكو أوقات كافية للتحليل")
+		n = append(n, "لا توجد أوقات كافية للتحليل")
 	}
 	f.Notes = n
 }
@@ -135,7 +135,7 @@ func analyzeField(f *FieldTime, now time.Time) {
 // FieldTimingText للأداة.
 func FieldTimingText(rows []FieldTime) string {
 	if len(rows) == 0 {
-		return "ماكو حجوزات بالميدان هسه."
+		return "لا توجد حجوزات في الميدان الآن."
 	}
 	t := func(x *time.Time) string {
 		if x == nil {

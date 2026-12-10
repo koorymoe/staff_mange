@@ -522,7 +522,7 @@ func (in *PmProjectInput) check() (*time.Time, *time.Time, error) {
 	in.Name, in.ClientName = strings.TrimSpace(in.Name), strings.TrimSpace(in.ClientName)
 	switch {
 	case runes(in.Name) < 3 || runes(in.Name) > 200:
-		return nil, nil, PmUserErr("اسم المشروع من 3 لحد 200 حرف")
+		return nil, nil, PmUserErr("اسم المشروع من 3 إلى 200 حرف")
 	case runes(in.ClientName) < 2 || runes(in.ClientName) > 200:
 		return nil, nil, PmUserErr("اكتب اسم الزبون أو الجهة")
 	case !oneOf(in.Kind, pmKinds...):
@@ -532,9 +532,9 @@ func (in *PmProjectInput) check() (*time.Time, *time.Time, error) {
 	case in.ContractValue < 0 || in.ContractValue > 1e13:
 		return nil, nil, PmUserErr("قيمة العقد غلط")
 	case in.AdvancePct < 0 || in.AdvancePct > 100:
-		return nil, nil, PmUserErr("نسبة المقدمة من 0 لحد 100")
+		return nil, nil, PmUserErr("نسبة المقدمة من 0 إلى 100")
 	case in.RetentionPct < 0 || in.RetentionPct > 30:
-		return nil, nil, PmUserErr("نسبة الضمان (الاستقطاع) من 0 لحد 30")
+		return nil, nil, PmUserErr("نسبة الضمان (الاستقطاع) من 0 إلى 30")
 	}
 	in.ContractValue = float64(int64(in.ContractValue))
 	sd, err := pdate(in.StartDate, "تاريخ البداية")
@@ -558,7 +558,7 @@ func (in *PmProjectInput) check() (*time.Time, *time.Time, error) {
 
 func fkErr(err error) error {
 	if err != nil && strings.Contains(err.Error(), "foreign key") {
-		return PmUserErr("واحد من الروابط (موظف/زبون/مشروع) مو موجود")
+		return PmUserErr("أحد الروابط (موظف/زبون/مشروع) غير موجود")
 	}
 	return err
 }
@@ -638,11 +638,11 @@ func (in *PmTaskInput) check() (ps, pe, as, ae *time.Time, err error) {
 	case runes(in.Code) < 1 || runes(in.Code) > 20:
 		return nil, nil, nil, nil, PmUserErr("رقم المرحلة (مثل 1 أو 2.3)")
 	case runes(in.Name) < 2 || runes(in.Name) > 200:
-		return nil, nil, nil, nil, PmUserErr("اسم المرحلة من 2 لحد 200 حرف")
+		return nil, nil, nil, nil, PmUserErr("اسم المرحلة من 2 إلى 200 حرف")
 	case in.Weight <= 0 || in.Weight > 1000:
 		return nil, nil, nil, nil, PmUserErr("وزن المرحلة أكبر من صفر")
 	case in.Progress < 0 || in.Progress > 100:
-		return nil, nil, nil, nil, PmUserErr("الإنجاز من 0 لحد 100")
+		return nil, nil, nil, nil, PmUserErr("الإنجاز من 0 إلى 100")
 	}
 	if ps, err = pdate(&in.PlannedStart, "بداية المخطط"); err != nil {
 		return
@@ -681,7 +681,7 @@ func (s *PmService) samePredecessor(tx *sqlx.Tx, projectID string, pred *string,
 	}
 	var ok bool
 	if err := tx.Get(&ok, `SELECT true FROM "PmTask" WHERE id=$1 AND "projectId"=$2 AND "archivedAt" IS NULL`, *pred, projectID); err != nil {
-		return PmUserErr("المرحلة السابقة مو من هذا المشروع")
+		return PmUserErr("المرحلة السابقة ليست من هذا المشروع")
 	}
 	return nil
 }
@@ -811,7 +811,7 @@ func (s *PmService) taskInProject(tx *sqlx.Tx, pid string, tid *string) error {
 	}
 	var ok bool
 	if err := tx.Get(&ok, `SELECT true FROM "PmTask" WHERE id=$1 AND "projectId"=$2 AND "archivedAt" IS NULL`, *tid, pid); err != nil {
-		return PmUserErr("المرحلة مو من هذا المشروع")
+		return PmUserErr("المرحلة ليست من هذا المشروع")
 	}
 	return nil
 }
@@ -892,7 +892,7 @@ func (s *PmService) AddCost(actor, projectID string, in PmCostInput) (string, er
 		if in.BoqItemID != nil {
 			var ok bool
 			if err := tx.Get(&ok, `SELECT true FROM "PmBoqItem" WHERE id=$1 AND "projectId"=$2 AND "archivedAt" IS NULL`, *in.BoqItemID, projectID); err != nil {
-				return PmUserErr("البند مو من هذا المشروع")
+				return PmUserErr("البند ليس من هذا المشروع")
 			}
 		}
 		return fkErr(tx.Get(&id, `INSERT INTO "PmCost" ("projectId", "spentOn", category, description, amount, vendor, "boqItemId", "createdById")
@@ -1001,12 +1001,12 @@ func (s *PmService) StepBilling(actor, id string, in PmBillingStep) error {
 				return PmUserErr("اكتب سبب الإلغاء")
 			}
 			if b.PaidAmount > 0 {
-				return PmUserErr("الدفعة بيها مبلغ مستلم — ما تنلغى")
+				return PmUserErr("الدفعة فيها مبلغ مستلم — لا يمكن إلغاؤها")
 			}
 			_, err := tx.Exec(`UPDATE "PmBilling" SET "voidedAt"=now(), "voidedById"=$2, "voidReason"=$3, "updatedAt"=now() WHERE id=$1`, id, actor, strings.TrimSpace(in.Reason))
 			return err
 		}
-		return PmUserErr("حركة مو معروفة")
+		return PmUserErr("حركة غير معروفة")
 	})
 }
 
@@ -1065,7 +1065,7 @@ func (s *PmService) DecideChange(actor, actorRole string, isOwner bool, id, deci
 			return PmUserErr("الأمر انقرر من قبل")
 		}
 		if req == actor && !isOwner {
-			return PmUserErr("الي طلب التغيير ما يوافق عليه بنفسه — خلّي غيره يقرر")
+			return PmUserErr("من طلب التغيير لا يوافق عليه بنفسه — دع غيره يقرر")
 		}
 		var n *string
 		if note != "" {
@@ -1097,7 +1097,7 @@ func (in *PmRiskInput) check() (*time.Time, error) {
 	case runes(in.Title) < 3 || runes(in.Title) > 200:
 		return nil, PmUserErr("عنوان الخطر")
 	case in.Probability < 1 || in.Probability > 5 || in.Impact < 1 || in.Impact > 5:
-		return nil, PmUserErr("الاحتمال والأثر من 1 لحد 5")
+		return nil, PmUserErr("الاحتمال والأثر من 1 إلى 5")
 	}
 	in.Detail, in.OwnerID, in.Mitigation = trim(in.Detail), trim(in.OwnerID), trim(in.Mitigation)
 	return pdate(in.DueDate, "موعد المعالجة")
@@ -1138,7 +1138,7 @@ func (s *PmService) UpdateRisk(actor, id string, in PmRiskInput) error {
 func (s *PmService) CloseRisk(actor, id, note string) error {
 	note = strings.TrimSpace(note)
 	if runes(note) < 3 {
-		return PmUserErr("شلون انحل؟ اكتب ملاحظة الإغلاق")
+		return PmUserErr("كيف حُلّ؟ اكتب ملاحظة الإغلاق")
 	}
 	pid, err := s.projectOf("PmRisk", id)
 	if err != nil {
@@ -1173,11 +1173,11 @@ func (s *PmService) SaveLog(actor, projectID string, in PmLogInput) error {
 	case d == nil:
 		return PmUserErr("التاريخ")
 	case d.After(s.Today()):
-		return PmUserErr("اليومية ما تنكتب للمستقبل")
+		return PmUserErr("اليومية لا تُكتب للمستقبل")
 	case in.Workers < 0 || in.Workers > 5000:
 		return PmUserErr("عدد العمال")
 	case runes(in.Summary) < 3 || runes(in.Summary) > 4000:
-		return PmUserErr("شنو انسوى اليوم؟")
+		return PmUserErr("ماذا أُنجز اليوم؟")
 	}
 	return s.tx(projectID, actor, "log.save", in.LogDate, func(tx *sqlx.Tx) error {
 		_, err := tx.Exec(`INSERT INTO "PmDailyLog" ("projectId", "logDate", workers, weather, summary, problems, "createdById") VALUES ($1,$2,$3,$4,$5,$6,$7)

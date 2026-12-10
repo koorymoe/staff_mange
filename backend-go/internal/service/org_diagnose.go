@@ -36,9 +36,9 @@ var orgActionSignals = []struct {
 	Clause, Min         int
 	Kinds               []string
 }{
-	{"supply.procurement", "طلبات مواد وعُدد معلّقة ونواقص جرد ما انحلت", "الكوادر تشتغل بنقص عُدد ومواد، والحجوزات تتأخر", 11, 3,
+	{"supply.procurement", "طلبات مواد وعُدد معلّقة ونواقص جرد لم تُحل", "الكوادر تشتغل بنقص عُدد ومواد، والحجوزات تتأخر", 11, 3,
 		[]string{model.AiActionProcPending, model.AiActionShortageOpen, model.AiActionLowStock}},
-	{"ops.fleet", "صيانة ووثائق مركبات فاتت مواعيدها وعُدد ما رجعت", "مركبات وعُدد مو جاهزة، وخطر على الشغل والسلامة", 12, 3,
+	{"ops.fleet", "صيانة ووثائق مركبات فاتت مواعيدها وعُدد ما رجعت", "مركبات وعُدد غير جاهزة، وخطر على العمل والسلامة", 12, 3,
 		[]string{model.AiActionFleetOverdue, model.AiActionVehiclesUnrated, model.AiActionToolReturn}},
 	{"eng.projects", "مشاريع متجاوزة حدود مراحلها أو واقفة", "تأخير تسليم المشاريع وزعل الزبائن", 7, 3,
 		[]string{model.AiActionProjectOverLimit, model.AiActionProjectIdleToday}},
@@ -175,7 +175,7 @@ func (s *OrgService) RunDiagnosis(switches *repository.SystemSwitchRepository, n
 		closed++
 		if notify != nil && st.Unit != "" {
 			for _, h := range s.unitHeads(st.Div, st.Unit) {
-				notify(h, "✅ ماتركس: المشكلة «"+st.Title+"» انحلت حسب الأرقام وتسكّرت.")
+				notify(h, "✅ ماتركس: المشكلة «"+st.Title+"» حُلّت حسب الأرقام وأُغلقت.")
 			}
 		}
 	}

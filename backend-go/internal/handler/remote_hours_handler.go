@@ -116,7 +116,7 @@ func (h *RemoteHoursHandler) addFrom(w http.ResponseWriter, b addBody, byID, sou
 		return
 	}
 	if already := h.repo.DaySeconds(b.EmployeeID, b.Date); already+total > 24*3600 {
-		WriteError(w, http.StatusBadRequest, fmt.Sprintf("مجموع هاليوم يصير %s — أكثر من ٢٤ ساعة. المسجّل قبل: %s", HMS(already+total), HMS(already)))
+		WriteError(w, http.StatusBadRequest, fmt.Sprintf("مجموع هذا اليوم يصبح %s — أكثر من ٢٤ ساعة. المسجّل سابقاً: %s", HMS(already+total), HMS(already)))
 		return
 	}
 	if b.Note != nil {
@@ -352,7 +352,7 @@ func (h *RemoteHoursHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	date := e.WorkDate.Format("2006-01-02")
 	if others := h.repo.DaySeconds(e.EmployeeID, date) - e.Seconds; others+total > 24*3600 {
-		WriteError(w, http.StatusBadRequest, fmt.Sprintf("مجموع هاليوم يصير %s — أكثر من ٢٤ ساعة. الباقي المسجّل: %s", HMS(others+total), HMS(others)))
+		WriteError(w, http.StatusBadRequest, fmt.Sprintf("مجموع هذا اليوم يصبح %s — أكثر من ٢٤ ساعة. الباقي المسجّل: %s", HMS(others+total), HMS(others)))
 		return
 	}
 	note := e.Note
@@ -552,7 +552,7 @@ func (h *RemoteHoursHandler) SetPlan(canManage func(r *http.Request) bool) http.
 		// (ع) 11-08: «سعر ساعتي 2.7 الف دينار بس جاي يحسب بالدينار» — انكتب بالآلاف.
 		// ماكو ساعة أقل من ١٠٠ دينار، فهذا أكيد غلط كتابة: نرفضه برسالة واضحة.
 		if b.HourlyRateIQD > 0 && b.HourlyRateIQD < 100 {
-			WriteError(w, http.StatusBadRequest, fmt.Sprintf("اكتب سعر الساعة بالدينار كامل — مثلاً %s مو %s", strconv.FormatFloat(b.HourlyRateIQD*1000, 'f', 0, 64), strconv.FormatFloat(b.HourlyRateIQD, 'f', -1, 64)))
+			WriteError(w, http.StatusBadRequest, fmt.Sprintf("اكتب سعر الساعة بالدينار كاملاً — مثلاً %s لا %s", strconv.FormatFloat(b.HourlyRateIQD*1000, 'f', 0, 64), strconv.FormatFloat(b.HourlyRateIQD, 'f', -1, 64)))
 			return
 		}
 		saved, err := h.repo.SetPlan(emp, me, repository.RemoteHoursPlan{TargetHours: b.TargetHours, HourlyRateIQD: b.HourlyRateIQD}, onlyIfNew)

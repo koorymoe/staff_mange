@@ -221,7 +221,7 @@ func (s *WeeklyReportService) RunSundayIfDue() error {
 		r.This.Complaints, r.Last.Complaints, r.This.WorkStops, r.This.LatePaperwork,
 		r.OpenDecisions.PendingLeaves, r.OpenDecisions.DeleteRequests, r.OpenDecisions.UnreviewedVerdicts)
 	if m := r.Matrix; m != nil && m.Actions > 0 {
-		msg += fmt.Sprintf(" 🤖 ماتركس بآخر ٣٠ يوم: %d تذكير، انحل منها %d، وصعد %d، ورفضت %d.", m.Actions, m.Resolved, m.Escalated, m.Rejected)
+		msg += fmt.Sprintf(" 🤖 ماتركس في آخر ٣٠ يوماً: %d تذكير، حُلّ منها %d، وصُعّد %d، ورُفض %d.", m.Actions, m.Resolved, m.Escalated, m.Rejected)
 	}
 	return notifyOwnerAndAdmin(s.notifRepo, "AI_WEEKLY_REPORT", msg)
 }

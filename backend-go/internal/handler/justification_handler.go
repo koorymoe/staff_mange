@@ -148,7 +148,7 @@ func (h *JustificationHandler) Direct(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusInternalServerError, "تعذر تسجيل الطلب")
 		return
 	}
-	if err := h.notif.Create(b.EmployeeID, "monitor_justify", "📝 المراقب يطلب تفسير: "+strings.TrimSpace(b.Question)+". اكتب عذرك — يطلعلك أول ما تفتح النظام."); err != nil {
+	if err := h.notif.Create(b.EmployeeID, "monitor_justify", "📝 المراقب يطلب تفسير: "+strings.TrimSpace(b.Question)+". اكتب عذرك — سيظهر لك أول ما تفتح النظام."); err != nil {
 		log.Printf("justify notify: %v", err)
 	}
 	WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})

@@ -53,7 +53,7 @@ func (h *ExtraTaskHandler) Create(w http.ResponseWriter, r *http.Request) {
 			urgent = "🔴 مستعجلة — "
 		}
 		_ = h.notifications.Create(task.AssignedToID, "extra_task",
-			fmt.Sprintf("📋 %sمهمة جديدة موجّهة إلك: %s", urgent, task.Title))
+			fmt.Sprintf("📋 %sمهمة جديدة موجّهة إليك: %s", urgent, task.Title))
 	}
 
 	// ⚠️ القصة **بعد** ما تنحفظ المهمة، ومرسِلها هو الموجِّه نفسه —
@@ -69,7 +69,7 @@ func (h *ExtraTaskHandler) Create(w http.ResponseWriter, r *http.Request) {
 			SenderID:    task.AssignedByID,
 			RecipientID: task.AssignedToID,
 			Payload: map[string]any{
-				"title":  "مهمة موجّهة إلك: " + task.Title,
+				"title":  "مهمة موجّهة إليك: " + task.Title,
 				"reason": reason,
 				"link":   "/my-extra-tasks",
 			},

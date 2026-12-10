@@ -78,7 +78,7 @@ func (h *PurchaseControlHandler) RefreshStandards() {
 			continue
 		}
 		if cur.Price > 0 && (m.Price > cur.Price*1.05 || m.Price < cur.Price*0.95) {
-			basis := fmt.Sprintf("أرخص سعر بالسوق هسه %s د.ع عند %s (%d شراء بآخر ٩٠ يوم)", money(m.Price), m.Supplier, m.N)
+			basis := fmt.Sprintf("أرخص سعر في السوق الآن %s د.ع عند %s (%d شراء في آخر ٩٠ يوماً)", money(m.Price), m.Supplier, m.N)
 			errlog.Exec(h.db.Exec(`INSERT INTO "StandardPriceSuggestion" (key, product, current, suggested, basis) VALUES ($1,$2,$3,$4,$5)
 				ON CONFLICT (key) DO UPDATE SET current = $3, suggested = $4, basis = $5, "createdAt" = now()`, m.Key, m.Product, cur.Price, m.Price, basis))
 		} else {
@@ -136,7 +136,7 @@ func (h *PurchaseControlHandler) AfterExpensePurchase(expenseID, employeeID stri
 	if p.TechSupplierID == nil || *p.TechSupplierID == "" {
 		who += " (مورد غير مسجّل بقائمتنا)"
 		if h.notify != nil {
-			h.notify(fmt.Sprintf("⚠️ %s اشترى «%s» من مورد مو مسجّل بقائمة موردين الفنيين", name, p.ProductName))
+			h.notify(fmt.Sprintf("⚠️ %s اشترى «%s» من مورد غير مسجّل في قائمة موردي الفنيين", name, p.ProductName))
 		}
 	}
 	h.checkStandard(nil, &expenseID, p.TechSupplierID, pricedItem{ID: "exp:" + expenseID, Name: p.ProductName, Key: key, Qty: p.Quantity, UnitPrice: &price, BuyerID: &employeeID}, who)

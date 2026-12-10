@@ -297,7 +297,7 @@ func (r *Rework) Decide(emp, id string, approve bool, note string) error {
 	}
 	dn := strings.TrimSpace(note)
 	if missing > 0 {
-		dn = strings.TrimSpace(dn + fmt.Sprintf(" (%d من الي صلّحوا بلا سعر ساعة — ما انضافلهم)", missing))
+		dn = strings.TrimSpace(dn + fmt.Sprintf(" (%d ممن أصلحوا بلا سعر ساعة — لم يُضف لهم)", missing))
 	}
 	if _, err := tx.Exec(`UPDATE "ReworkClaim" SET status = 'APPROVED', hours = $2, amount = $3, "decidedById" = $4, "decidedAt" = now(), "decisionNote" = NULLIF($5, '') WHERE id = $1`,
 		id, h, total, emp, dn); err != nil {

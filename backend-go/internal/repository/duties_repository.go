@@ -59,7 +59,7 @@ const (
 // فاتورة مكررة لفاتورة معتمدة بنفس اليوم ما تنحسب بطابور المحاسب.
 const notTwin = ` AND NOT ` + TwinApprovedSQL
 
-var dutyAttendance = dutyDef{key: "attendance", label: "سجّل حضورك", hint: "أول شي بالدوام", link: "/attendance",
+var dutyAttendance = dutyDef{key: "attendance", label: "سجّل حضورك", hint: "أول شيء في الدوام", link: "/attendance",
 	done:    `SELECT count(*) FROM "Attendance" WHERE "employeeId" = $1 AND baghdad_date("checkIn") = ` + dutyToday,
 	pending: "once"}
 
@@ -78,7 +78,7 @@ var dutiesByPosition = map[string][]dutyDef{
 			done:    `SELECT count(*) FROM "BookingProgressReport" WHERE "reviewedById" = $1 AND baghdad_date("reviewedAt") = ` + dutyToday,
 			pending: `SELECT count(*) FROM "BookingProgressReport" WHERE "reviewedAt" IS NULL`,
 			late:    `SELECT count(*) FROM "BookingProgressReport" WHERE "reviewedAt" IS NULL AND "createdAt"` + lateTZ},
-		{key: "justifications", label: "احكم على التبريرات الي وصلت", link: "/monitor-inbox",
+		{key: "justifications", label: "احكم على التبريرات التي وصلت", link: "/monitor-inbox",
 			done:    `SELECT count(*) FROM "MonitorJustification" WHERE "monitorId" = $1 AND baghdad_date("decidedAt") = ` + dutyToday,
 			pending: `SELECT count(*) FROM "MonitorJustification" WHERE "answeredAt" IS NOT NULL AND verdict IS NULL`,
 			late:    `SELECT count(*) FROM "MonitorJustification" WHERE "answeredAt" IS NOT NULL AND verdict IS NULL AND "answeredAt"` + lateNaive},
@@ -96,7 +96,7 @@ var dutiesByPosition = map[string][]dutyDef{
 	},
 	"HR_COORDINATOR": {
 		dutyAttendance,
-		{key: "contact", label: "تواصل ويا الزبائن وثبّت الحجوزات الجديدة", link: "/coordinator",
+		{key: "contact", label: "تواصل مع الزبائن وثبّت الحجوزات الجديدة", link: "/coordinator",
 			done:    `SELECT count(*) FROM "Booking" WHERE "confirmationContactedById" = $1 AND baghdad_date("confirmationContactedAt") = ` + dutyToday,
 			pending: `SELECT ` + "%needs_contact%" + ` FROM "Booking" b WHERE ` + "%base%",
 			late:    `SELECT ` + "%needs_contact_late%" + ` FROM "Booking" b WHERE ` + "%base%"},
@@ -109,7 +109,7 @@ var dutiesByPosition = map[string][]dutyDef{
 	},
 	"QUALITY_ENGINEER": {
 		dutyAttendance,
-		{key: "quality", label: "تواصل ويا زبائن متابعة الجودة", hint: "تأكد الشغل تم والزبون راضي", link: "/quality-desk",
+		{key: "quality", label: "تواصل مع زبائن متابعة الجودة", hint: "تأكد الشغل تم والزبون راضي", link: "/quality-desk",
 			done:    `SELECT count(*) FROM "QualityFollowUp" WHERE "contactedByEmployeeId" = $1 AND baghdad_date("contactedAt") = ` + dutyToday,
 			pending: `SELECT count(*) FROM "QualityFollowUp" WHERE status = 'PENDING'`,
 			late:    `SELECT count(*) FROM "QualityFollowUp" WHERE status = 'PENDING' AND "createdAt"` + lateNaive},
@@ -131,7 +131,7 @@ var dutiesByPosition = map[string][]dutyDef{
 			   AND NOT EXISTS (SELECT 1 FROM "WorkReport" w WHERE w."bookingId" = b.id)`,
 			late: `SELECT count(*) FROM "Booking" b WHERE b.status = 'COMPLETED' AND b."completedAt" > now() - interval '7 days' AND %worked%
 			   AND b."completedAt"` + lateNaive + ` AND NOT EXISTS (SELECT 1 FROM "WorkReport" w WHERE w."bookingId" = b.id)`},
-		{key: "invoices", label: "سوّي فاتورة لكل حجز خلص", link: "/leader-invoices/new",
+		{key: "invoices", label: "أنشئ فاتورة لكل حجز انتهى", link: "/leader-invoices/new",
 			done: `SELECT count(*) FROM "LeaderInvoice" WHERE "employeeId" = $1 AND baghdad_date("createdAt") = ` + dutyToday,
 			pending: `SELECT count(*) FROM "Booking" b WHERE b.status = 'COMPLETED' AND b."completedAt" > now() - interval '7 days' AND %worked%
 			   AND NOT EXISTS (SELECT 1 FROM "LeaderInvoice" li WHERE li."bookingId" = b.id)`,
@@ -143,7 +143,7 @@ var dutiesByPosition = map[string][]dutyDef{
 	// (دازاي 10-25) الديكور: حضور، وكل شغلة اليوم تبدي وتخلص، وصورة قبل وبعد.
 	"DECOR": {
 		dutyAttendance,
-		{key: "decorStart", label: "ابدي شغلك", hint: "اضغط «بديت» من توصل", link: "/decor-today",
+		{key: "decorStart", label: "ابدأ عملك", hint: "اضغط «بديت» من توصل", link: "/decor-today",
 			done: `SELECT count(*) FROM "Booking" b WHERE baghdad_date(b."scheduledAt") = ` + dutyToday + ` AND b."startedAt" IS NOT NULL AND %worked%`,
 			pending: `SELECT count(*) FROM "Booking" b WHERE baghdad_date(b."scheduledAt") = ` + dutyToday + ` AND b."startedAt" IS NULL
 			   AND b.status NOT IN ('CANCELLED', 'COMPLETED') AND %worked%`},
@@ -310,11 +310,11 @@ func (r *DutiesRepository) Today(employeeID string) DutiesReport {
 		rep.Total, rep.DoneCount = 0, 0
 		rep.Verdict, rep.VerdictAr = "OFF", map[string]string{"FRIDAY": "جمعة — عطلة", "LEAVE": "إجازة معتمدة"}[rep.Off]
 	case rep.Total == 0 || rep.DoneCount == rep.Total:
-		rep.Verdict, rep.VerdictAr = "GOOD", "خوش — خلّص واجباته"
+		rep.Verdict, rep.VerdictAr = "GOOD", "جيد — أنهى واجباته"
 	case rep.DoneCount == 0 && !anyPartial(rep.Duties):
-		rep.Verdict, rep.VerdictAr = "BAD", "ما سوّى واجباته"
+		rep.Verdict, rep.VerdictAr = "BAD", "لم يؤدِّ واجباته"
 	default:
-		rep.Verdict, rep.VerdictAr = "PARTIAL", "سوّى جزء وعاف جزء"
+		rep.Verdict, rep.VerdictAr = "PARTIAL", "أدّى جزءاً وترك جزءاً"
 	}
 	return rep
 }

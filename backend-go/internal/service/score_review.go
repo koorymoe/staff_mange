@@ -201,7 +201,7 @@ func (s *ScoreReviewService) NotifyDaily(now time.Time, claim func(key, day stri
 		}
 	}
 	for id, n := range count {
-		_ = s.notif.Create(id, "SCORE_REVIEW", fmt.Sprintf("⚖️ عندك %d تقييم سلبي ينتظر تأكيدك (تقييم ليدر سيء أو مشكلة وظيفية) — «تأكيد التقييمات». الي ما تأكده ما ينحسب.", n))
+		_ = s.notif.Create(id, "SCORE_REVIEW", fmt.Sprintf("⚖️ لديك %d تقييم سلبي ينتظر تأكيدك (تقييم ليدر سيئ أو مشكلة وظيفية) — «تأكيد التقييمات». ما لا تؤكده لا يُحسب.", n))
 	}
 	if orphans > 0 && notifyAdmins != nil {
 		notifyAdmins(fmt.Sprintf("⚖️ %d تقييم سلبي ينتظر تأكيد لموظفين ما إلهم مدير إدارة بالهيكل — «تأكيد التقييمات».", orphans))
@@ -250,7 +250,7 @@ func (s *ScoreReviewService) DecideExcuse(me, role, id string, approve bool) err
 	if s.notif != nil {
 		msg := "❌ مديرك ما قبل عذرك على المحطة."
 		if approve {
-			msg = "✅ مديرك قبل عذرك — المحطة انحسبت كاملة."
+			msg = "✅ قبل مديرك عذرك — حُسبت المحطة كاملة."
 		}
 		_ = s.notif.Create(emp, "SCORE_REVIEW", msg)
 	}

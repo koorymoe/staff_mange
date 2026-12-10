@@ -368,7 +368,7 @@ func (h *PurchaseControlHandler) checkQuotes(procurementID string) {
 		name = *q.ChosenName
 	}
 	h.alert(procurementID, it, "QUOTE", &q.BestSup, q.Best, loss,
-		fmt.Sprintf("🧾 مشتريات %s: اختار عرض %s بـ%s د.ع وعرض %s چان %s — فرق %s د.ع", q.Code, name, money(q.Chosen), q.BestName, money(q.Best), money(loss)))
+		fmt.Sprintf("🧾 مشتريات %s: اختار عرض %s بـ%s د.ع بينما كان عرض %s %s — فرق %s د.ع", q.Code, name, money(q.Chosen), q.BestName, money(q.Best), money(loss)))
 }
 
 // GET/PUT /api/procurement/policy — حد العرضين (المدير يغيّره)

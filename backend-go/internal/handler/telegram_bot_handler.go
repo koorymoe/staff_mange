@@ -129,7 +129,7 @@ const (
 // Start يجيب اسم البوت ويسجّل الـ webhook (إذا انحدد رابطه). بالخلفية — فشله ما يوقف النظام.
 func (h *TelegramBotHandler) Start(webhookURL string) {
 	if !h.tg.Enabled() {
-		log.Printf("[telegram] البوت مطفي (ماكو TELEGRAM_BOT_TOKEN)")
+		log.Printf("[telegram] البوت متوقف (لا يوجد TELEGRAM_BOT_TOKEN)")
 		return
 	}
 	go func() {
@@ -139,13 +139,13 @@ func (h *TelegramBotHandler) Start(webhookURL string) {
 			log.Printf("[telegram] البوت: @%s", name)
 		}
 		if webhookURL == "" {
-			log.Printf("[telegram] ماكو TELEGRAM_WEBHOOK_URL — الـ webhook ما انسجّل")
+			log.Printf("[telegram] لا يوجد TELEGRAM_WEBHOOK_URL — لم يُسجَّل الـ webhook")
 			return
 		}
 		if err := h.tg.SetWebhook(webhookURL, h.secret); err != nil {
 			log.Printf("[telegram] setWebhook: %v", err)
 		} else {
-			log.Printf("[telegram] الـ webhook انسجّل")
+			log.Printf("[telegram] سُجّل الـ webhook")
 		}
 	}()
 }
@@ -203,9 +203,9 @@ const botNotLinked = "هلا بيك 👋\nهذا البوت لموظفي شرك�
 func botHelp(name string) string {
 	return "هلا " + name + " 🌷\nإذا واجهتك مشكلة بالنظام، دزها هنا بهالشكل:\n\n" +
 		"١. 📷 صورة (لقطة شاشة) للمشكلة.\n" +
-		"٢. ✍️ شرح واضح: بأي شاشة، وشنو جنت تسوي، وشنو طلعلك بالضبط.\n\n" +
-		"تگدر تدز الصورة ويا الشرح كتعليق عليها، أو كل وحدة برسالة.\n\n" +
-		"الأوامر:\n/my — آخر بلاغاتي وحالتها\n/cancel — ألغي البلاغ الي ديكتب\n/help — هالشرح"
+		"٢. ✍️ شرح واضح: في أي شاشة، وماذا كنت تفعل، وماذا ظهر لك بالضبط.\n\n" +
+		"يمكنك إرسال الصورة مع الشرح كتعليق عليها، أو كل منهما في رسالة.\n\n" +
+		"الأوامر:\n/my — آخر بلاغاتي وحالتها\n/cancel — إلغاء البلاغ الجاري كتابته\n/help — هذا الشرح"
 }
 
 func (h *TelegramBotHandler) handle(ctx context.Context, m *telegram.Message) {
@@ -226,16 +226,16 @@ func (h *TelegramBotHandler) handle(ctx context.Context, m *telegram.Message) {
 			empID, err := h.repo.LinkWithToken(arg, chat, username)
 			switch {
 			case err == repository.ErrAlreadyLinked:
-				h.say(chat, "⚠️ هذا الحساب مربوط أصلاً بتلغرام ثاني.\nالربط مرة وحدة، وفكّه بس من المالك.")
+				h.say(chat, "⚠️ هذا الحساب مربوط أصلاً بتلغرام آخر.\nالربط مرة واحدة، وفكّه من المالك فقط.")
 				return
 			case err == repository.ErrChatTaken:
-				h.say(chat, "⚠️ هذا التلغرام مربوط بحساب موظف ثاني.\nالربط مرة وحدة، وفكّه بس من المالك.")
+				h.say(chat, "⚠️ هذا التلغرام مربوط بحساب موظف آخر.\nالربط مرة واحدة، وفكّه من المالك فقط.")
 				return
 			case err != nil:
 				if err != repository.ErrLinkTokenInvalid {
 					log.Printf("[telegram] link: %v", err)
 				}
-				h.say(chat, "⚠️ رابط الربط انتهى أو انستعمل.\nافتح النظام ← «⚙️ الإعدادات» ← «🔗 التلغرام» ← «اربط حسابي بالتلغرام» واضغط الزر من جديد (الرابط يصلح ١٠ دقايق).")
+				h.say(chat, "⚠️ رابط الربط انتهى أو استُعمل.\nافتح النظام ← «⚙️ الإعدادات» ← «🔗 التلغرام» ← «اربط حسابي بالتلغرام» واضغط الزر من جديد (الرابط صالح ١٠ دقائق).")
 				return
 			}
 			// تنبيه داخل النظام: لو أحد غيره ربط حسابه (رابط مسروق) يعرف فوراً ويبلّغ المالك
@@ -243,13 +243,13 @@ func (h *TelegramBotHandler) handle(ctx context.Context, m *telegram.Message) {
 			if username != "" {
 				who = "@" + username
 			}
-			h.notify(empID, "🔗 انربط حسابك ببوت التلغرام ("+who+"). إذا مو إنت، بلّغ المالك فوراً حتى يفك الربط.")
+			h.notify(empID, "🔗 رُبط حسابك ببوت التلغرام ("+who+"). إذا لم تكن أنت، فبلّغ المالك فوراً ليفك الربط.")
 			emp, err := h.repo.ByChat(chat)
 			if err != nil || emp == nil {
 				h.say(chat, "⚠️ صار خلل بالربط، جرّب مرة ثانية.")
 				return
 			}
-			h.say(chat, fmt.Sprintf("✅ انربط حسابك: %s (%s)\n\n%s", emp.Name, botRoleLabel(emp.Role), botHelp(firstName(emp.Name))))
+			h.say(chat, fmt.Sprintf("✅ رُبط حسابك: %s (%s)\n\n%s", emp.Name, botRoleLabel(emp.Role), botHelp(firstName(emp.Name))))
 			return
 		}
 	}
@@ -265,7 +265,7 @@ func (h *TelegramBotHandler) handle(ctx context.Context, m *telegram.Message) {
 	}
 	if emp.Status != "ACTIVE" {
 		_ = h.repo.Unlink(emp.EmployeeID)
-		h.say(chat, "حسابك بالنظام مو فعّال، فانفك ربطه بالبوت.")
+		h.say(chat, "حسابك في النظام غير فعّال، فَفُكّ ربطه بالبوت.")
 		return
 	}
 
@@ -275,7 +275,7 @@ func (h *TelegramBotHandler) handle(ctx context.Context, m *telegram.Message) {
 		return
 	case text == "/cancel":
 		_ = h.repo.ClearDraft(chat)
-		h.say(chat, "تمام، انلغى البلاغ الي جنت تكتبه 👍")
+		h.say(chat, "حسناً، أُلغي البلاغ الذي كنت تكتبه 👍")
 		return
 	case text == "/my":
 		h.sayMine(chat, emp.EmployeeID)
@@ -335,13 +335,13 @@ func (h *TelegramBotHandler) handle(ctx context.Context, m *telegram.Message) {
 		}
 		switch {
 		case len(draft.Photos) == 0 && clear:
-			h.say(chat, "تمام، فهمت المشكلة 👍\nبس ارفق صورة (لقطة شاشة) حتى يكمل البلاغ.")
+			h.say(chat, "حسناً، فهمت المشكلة 👍\nأرفق صورة (لقطة شاشة) فقط حتى يكتمل البلاغ.")
 		case len(draft.Photos) == 0:
-			h.say(chat, "حتى يكمل البلاغ أحتاج:\n📷 صورة للمشكلة\n✍️ وشرح أوضح: بأي شاشة، وشنو جنت تسوي، وشنو طلعلك.")
+			h.say(chat, "حتى يكتمل البلاغ أحتاج:\n📷 صورة للمشكلة\n✍️ وشرحاً أوضح: في أي شاشة، وماذا كنت تفعل، وماذا ظهر لك.")
 		case strings.TrimSpace(draft.Body) == "":
-			h.say(chat, "وصلت الصورة 📷\nهسه اكتب شنو المشكلة: بأي شاشة، وشنو جنت تسوي، وشنو طلعلك بالضبط.")
+			h.say(chat, "وصلت الصورة 📷\nالآن اكتب ما المشكلة: في أي شاشة، وماذا كنت تفعل، وماذا ظهر لك بالضبط.")
 		default:
-			h.say(chat, "الشرح قصير شوية 🙏\nاكتب أكثر: بأي شاشة صارت، وشنو جنت تسوي، وشنو طلعلك بالضبط.")
+			h.say(chat, "الشرح قصير قليلاً 🙏\nاكتب أكثر: في أي شاشة حدثت، وماذا كنت تفعل، وماذا ظهر لك بالضبط.")
 		}
 		return
 	}
@@ -358,7 +358,7 @@ func (h *TelegramBotHandler) handle(ctx context.Context, m *telegram.Message) {
 	}
 	if err := h.repo.Create(rep); err != nil {
 		log.Printf("[telegram] create: %v", err)
-		h.say(chat, "⚠️ صار خلل وما انحفظ البلاغ. جرّب بعد شوية.")
+		h.say(chat, "⚠️ حدث خلل ولم يُحفظ البلاغ. حاول بعد قليل.")
 		return
 	}
 	_ = h.repo.ClearDraft(chat)
@@ -373,7 +373,7 @@ func (h *TelegramBotHandler) savePhoto(ctx context.Context, m *telegram.Message)
 		fileID = m.Photo[len(m.Photo)-1].FileID // أكبر حجم
 	} else if m.Document != nil {
 		if !strings.HasPrefix(m.Document.MimeType, "image/") {
-			return "", "هذا الملف مو صورة 🙏 دز لقطة شاشة (صورة) للمشكلة."
+			return "", "هذا الملف ليس صورة 🙏 أرسل لقطة شاشة (صورة) للمشكلة."
 		}
 		fileID = m.Document.FileID
 	}
@@ -383,16 +383,16 @@ func (h *TelegramBotHandler) savePhoto(ctx context.Context, m *telegram.Message)
 	data, err := h.tg.DownloadFile(fileID, storage.MaxFileBytes)
 	if err != nil {
 		log.Printf("[telegram] download: %v", err)
-		return "", "ما گدرت أستلم الصورة (يمكن أكبر من ١٠ ميغا). جرّب لقطة شاشة عادية."
+		return "", "لم أتمكن من استلام الصورة (ربما أكبر من ١٠ ميغا). جرّب لقطة شاشة عادية."
 	}
 	ct := storage.SniffContentType(data)
 	if !strings.HasPrefix(ct, "image/") || !storage.AllowedContentTypes[ct] {
-		return "", "هذا الملف مو صورة 🙏 دز لقطة شاشة (صورة) للمشكلة."
+		return "", "هذا الملف ليس صورة 🙏 أرسل لقطة شاشة (صورة) للمشكلة."
 	}
 	key := storage.NewKey(botFolder, ct)
 	if err := h.store.Put(ctx, key, data, ct); err != nil {
 		log.Printf("[telegram] store: %v", err)
-		return "", "⚠️ ما گدرت أحفظ الصورة، جرّب مرة ثانية."
+		return "", "⚠️ لم أتمكن من حفظ الصورة، حاول مرة أخرى."
 	}
 	return "/api/files/" + key, ""
 }
@@ -526,7 +526,7 @@ func (h *TelegramBotHandler) OwnerUnlink(w http.ResponseWriter, r *http.Request)
 	if h.tg.Enabled() {
 		h.say(l.ChatID, "🔓 المالك فك ربط حسابك بهذا البوت.")
 	}
-	h.notify(id, "🔓 المالك فك ربط حسابك بالتلغرام. تگدر تربطه من جديد من الإعدادات.")
+	h.notify(id, "🔓 فك المالك ربط حسابك بالتلغرام. يمكنك ربطه من جديد من الإعدادات.")
 	WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
 }
 
@@ -721,7 +721,7 @@ func (h *TelegramBotHandler) PurgeOldPhotos(ctx context.Context) (int, error) {
 // clarifyHint شلون الموظف يوضّح — بالبوت لو البلاغ منه، وإلا من زر «بلّغ».
 func clarifyHint(fromBot bool) string {
 	if fromBot {
-		return "وضّح بالرد هنا مباشرة (كتابة أو صورة)، وتوضيحك ينضاف لنفس البلاغ."
+		return "وضّح بالرد هنا مباشرة (كتابة أو صورة)، ويُضاف توضيحك إلى البلاغ نفسه."
 	}
 	return "وضّح من زر «بلّغ» بالنظام ← «بلاغاتي» ← «وضّح»."
 }
@@ -754,7 +754,7 @@ func (h *TelegramBotHandler) clarifyFromBot(chat int64, emp *repository.BotLinke
 	if err != nil || !ok {
 		return false
 	}
-	h.say(chat, fmt.Sprintf("✅ انضاف توضيحك لبلاغ #%d ورجع للدراسة. شكراً %s 🌷", rep.Number, firstName(emp.Name)))
+	h.say(chat, fmt.Sprintf("✅ أُضيف توضيحك إلى البلاغ #%d وعاد للدراسة. شكراً %s 🌷", rep.Number, firstName(emp.Name)))
 	h.notifyClarified(rep, emp.Name)
 	return true
 }

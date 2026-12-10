@@ -52,7 +52,7 @@ func (s *OrgService) RunActing(notify func(empID, msg string)) {
 		if r.Deputy == nil {
 			// ماكو نائب متوفر — مرة وحدة باليوم لكل مدير
 			if ok := s.claimDaily("ACTING_NONE:"+r.AssignmentID, today); ok && notify != nil {
-				msg := fmt.Sprintf("🏛️ %s (مدير %s) بإجازة لحد %s وماكو نائب يمسك مكانه — عيّن بديل مؤقت.", r.Name, place, r.Until)
+				msg := fmt.Sprintf("🏛️ %s (مدير %s) في إجازة حتى %s ولا يوجد نائب يحل محله — عيّن بديلاً مؤقتاً.", r.Name, place, r.Until)
 				for _, id := range s.supervisors(r.Employee) {
 					notify(id, msg)
 				}
@@ -77,8 +77,8 @@ func (s *OrgService) RunActing(notify func(empID, msg string)) {
 			continue
 		}
 		if tx.Commit() == nil && notify != nil {
-			notify(*r.Deputy, fmt.Sprintf("🏛️ صرت مدير %s بالوكالة لحد %s — %s بإجازة. صلاحيات المدير انفتحتلك مؤقتاً.", place, r.Until, r.Name))
-			notify(r.Employee, fmt.Sprintf("🏛️ نائبك يمسك مكانك بالوكالة لحد %s. إجازة سعيدة.", r.Until))
+			notify(*r.Deputy, fmt.Sprintf("🏛️ أصبحت مدير %s بالوكالة حتى %s — %s في إجازة. فُتحت لك صلاحيات المدير مؤقتاً.", place, r.Until, r.Name))
+			notify(r.Employee, fmt.Sprintf("🏛️ نائبك يحل محلك بالوكالة حتى %s. إجازة سعيدة.", r.Until))
 		}
 	}
 	// إنهاء الوكالات: خلص وقتها، أو الإجازة انلغت، أو المدير الأصلي ما عاد بمنصبه

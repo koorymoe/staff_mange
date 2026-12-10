@@ -2123,17 +2123,17 @@ func (r *BookingRepository) MarkInHouseDecor(id string, on bool, reason, byEmplo
 		return DecorTransferError("الحجز أصلاً محوّل عمل داخلي للديكور")
 	}
 	if !on && !isDecor {
-		return DecorTransferError("الحجز مو محوّل للديكور")
+		return DecorTransferError("الحجز غير محوّل للديكور")
 	}
 	if on && cur.Status == "CANCELLED" {
 		return DecorTransferError("الحجز ملغي")
 	}
 	if on && cur.Type != model.BookingTypeInternal {
 		if cur.Money {
-			return DecorTransferError("هذا حجز زبون بيه فلوس زبون — فلوسه حقيقية وما تنحسب تقدير شغل داخلي. إذا هو فعلاً شغل للشركة غيّر نوعه «داخل الشركة» أول")
+			return DecorTransferError("هذا حجز زبون فيه أموال زبون — أمواله حقيقية ولا تُحسب تقديراً لعمل داخلي. إذا كان فعلاً عملاً للشركة فغيّر نوعه إلى «داخل الشركة» أولاً")
 		}
 		if cur.Status != "COMPLETED" {
-			return DecorTransferError("حجز الزبون يتحوّل بس بعد ما يخلص — الشغّال يبقى بمكانه حتى ما يفلت من فحوصات الميدان")
+			return DecorTransferError("حجز الزبون لا يتحوّل إلا بعد انتهائه — الحجز الجاري يبقى في مكانه حتى لا يفلت من فحوصات الميدان")
 		}
 	}
 	action, newLoc := AuditDecorInternal, model.WorkInHouse

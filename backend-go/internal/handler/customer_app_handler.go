@@ -614,11 +614,11 @@ func (h *CustomerAppHandler) Send(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Printf("customer matrix: %v", err)
 		if answer == "" {
-			answer = "عذراً، صار عندي ضغط هسه 🙏 تحب أحوّلك لأحد موظفينا حتى يتابع وياك؟"
+			answer = "عذراً، لديّ ضغط الآن 🙏 هل تحب أن أحوّلك إلى أحد موظفينا ليتابع معك؟"
 		}
 	}
 	if code != "" && answer == "" {
-		answer = "تم تسجيل حجزك ✅ رقم الحجز " + code + " — فريقنا راح يتواصل وياك لتثبيت الموعد."
+		answer = "تم تسجيل حجزك ✅ رقم الحجز " + code + " — سيتواصل معك فريقنا لتثبيت الموعد."
 	}
 	var bid *string
 	if code != "" {
@@ -832,7 +832,7 @@ func (h *CustomerAppHandler) AdminSuggest(w http.ResponseWriter, r *http.Request
 
 func otpSendError(err error) string {
 	if errors.Is(err, mail.ErrNotConfigured) {
-		return "إرسال رمز التأكيد متوقف مؤقتاً — حسابك انحفظ، جرّب «إعادة الإرسال» بعد شوية أو تواصل ويانا"
+		return "إرسال رمز التأكيد متوقف مؤقتاً — حُفظ حسابك، جرّب «إعادة الإرسال» بعد قليل أو تواصل معنا"
 	}
 	return "ما كدرنا نرسل الرمز للإيميل — تأكد منه وحاول مرة ثانية"
 }
@@ -858,7 +858,7 @@ func (h *CustomerAppHandler) AdminMailTest(w http.ResponseWriter, r *http.Reques
 	if err := h.mail.Send(to, "تجربة إيميل — الأماني", mail.OtpHTML("المالك", "123456", "signup")); err != nil {
 		msg := err.Error()
 		if strings.Contains(msg, "535") || strings.Contains(strings.ToLower(msg), "username and password") {
-			msg = "Gmail رفض الدخول — تأكد إن SMTP_PASS هي «كلمة سر التطبيق» (16 حرف) مو كلمة سر الإيميل، وإن التحقق بخطوتين مفعّل. (" + msg + ")"
+			msg = "Gmail رفض الدخول — تأكد أن SMTP_PASS هي «كلمة سر التطبيق» (16 حرفاً) لا كلمة سر البريد، وأن التحقق بخطوتين مفعّل. (" + msg + ")"
 		} else if strings.Contains(msg, "timeout") || strings.Contains(msg, "refused") {
 			msg = "ما كدرنا نوصل لـGmail — يمكن المنفذ 587 مسدود من الاستضافة. (" + msg + ")"
 		}

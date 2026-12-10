@@ -372,7 +372,7 @@ func (s *EmployeeService) Update(id string, req model.UpdateEmployeeRequest) (*m
 		if n, err := dropForeignRoleDefaults(s.repo.DB(), id, rolesAfter); err != nil {
 			log.Printf("تحذير: تعذر تنظيف صلاحيات الدور القديم للموظف %s: %v", id, err)
 		} else if n > 0 {
-			log.Printf("صلاحيات: انشالت %d صلاحية دور قديم من %s بعد تغيير الدور", n, id)
+			log.Printf("صلاحيات: أُزيلت %d صلاحية دور قديم من %s بعد تغيير الدور", n, id)
 		}
 	}
 	// تغيير الدور أو صفة الليدر يغيّر الاستحقاق للعدة القياسية: فني ينتقل

@@ -101,9 +101,9 @@ func SuggestAchievementReply(a model.Achievement) (status, reply string) {
 	n := utf8.RuneCountInString(text)
 	switch {
 	case n < 15 && a.VoiceSeconds != nil:
-		return model.AchievementReviewNeeds, "وصلني الفويس، شكراً 🙏 — بس اكتب ملخص قصير بالنص: شنو سويت اليوم وشنو النتيجة، حتى ينحفظ بسجلك."
+		return model.AchievementReviewNeeds, "وصلتني الرسالة الصوتية، شكراً 🙏 — لكن اكتب ملخصاً قصيراً نصاً: ماذا فعلت اليوم وما النتيجة، حتى يُحفظ في سجلك."
 	case n < 40:
-		return model.AchievementReviewNeeds, "شكراً على التقرير 🙏 بس مختصر هواي — اكتب شنو سويت بالضبط، ووكتيش، وشنو النتيجة."
+		return model.AchievementReviewNeeds, "شكراً على التقرير 🙏 لكنه مختصر جداً — اكتب ماذا فعلت بالضبط، ومتى، وما النتيجة."
 	case a.BookingCode != nil && *a.BookingCode != "":
 		return model.AchievementReviewGood, "عاشت ايدك على شغل حجز " + *a.BookingCode + " 👏 تقرير واضح — استمر."
 	default:

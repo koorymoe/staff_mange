@@ -16,8 +16,8 @@ const (
 
 var BookingDeleteStatusLabels = map[string]string{
 	BookingDeleteStatusPending:  "بانتظار الموافقة",
-	BookingDeleteStatusApproved: "انحذف",
-	BookingDeleteStatusRejected: "انرفض الطلب",
+	BookingDeleteStatusApproved: "حُذف",
+	BookingDeleteStatusRejected: "رُفض الطلب",
 }
 
 // القناة الي انطلب منها الحذف — حقل فعلي يُدخل وقت التسجيل، مو استخلاص من النص.

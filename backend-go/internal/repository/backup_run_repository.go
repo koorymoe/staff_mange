@@ -57,7 +57,7 @@ func (r *BackupRunRepository) Health() (*BackupHealth, error) {
 	var last model.BackupRun
 	err := r.db.Get(&last, `SELECT * FROM "BackupRun" ORDER BY "startedAt" DESC LIMIT 1`)
 	if errors.Is(err, sql.ErrNoRows) {
-		h.Message = "ماكو ولا نسخة مسجّلة لحد الآن — شغّل ./setup-backups.sh على السيرفر"
+		h.Message = "لا توجد أي نسخة مسجّلة حتى الآن — شغّل ./setup-backups.sh على الخادم"
 		h.Recommendations = append(h.Recommendations, "شغّل ./setup-backups.sh مرة وحدة حتى تنجدول النسخة اليومية")
 		return h, nil
 	}
@@ -111,7 +111,7 @@ func (r *BackupRunRepository) Health() (*BackupHealth, error) {
 	switch {
 	case h.LastSuccess == nil:
 		h.Status = "CRITICAL"
-		h.Message = "ماكو ولا نسخة ناجحة — النظام بلا حماية نهائياً"
+		h.Message = "لا توجد أي نسخة ناجحة — النظام بلا حماية إطلاقاً"
 	case *h.HoursSinceSuccess > 72:
 		h.Status = "CRITICAL"
 		h.Message = "آخر نسخة ناجحة من أكثر من ٣ أيام — الجدولة على الأغلب واقفة"
@@ -120,10 +120,10 @@ func (r *BackupRunRepository) Health() (*BackupHealth, error) {
 		h.Message = "فاتت نسخة يومية — آخر نجاح صار قبل أكثر من يوم"
 	case h.ConsecutiveFails > 0:
 		h.Status = "WARN"
-		h.Message = "آخر محاولة نسخ فشلت (بس اكو نسخة ناجحة قريبة)"
+		h.Message = "فشلت آخر محاولة نسخ (لكن توجد نسخة ناجحة قريبة)"
 	case !h.OffsiteOK:
 		h.Status = "WARN"
-		h.Message = "النسخ شغالة بس محفوظة على نفس السيرفر بس — لو ضاع السيرفر تروح وياه"
+		h.Message = "النسخ تعمل لكنها محفوظة على الخادم نفسه فقط — لو ضاع الخادم ضاعت معه"
 	default:
 		h.Status = "OK"
 		h.Message = "النسخ شغالة ومحفوظة خارج السيرفر"
@@ -139,7 +139,7 @@ func (r *BackupRunRepository) Health() (*BackupHealth, error) {
 	}
 	if h.ConsecutiveFails >= 2 {
 		h.Recommendations = append(h.Recommendations,
-			"فشل متكرر — ادخل السيرفر وشغّل ./backup-db.sh يدوياً وشوف الخطأ")
+			"فشل متكرر — ادخل الخادم وشغّل ./backup-db.sh يدوياً وراجع الخطأ")
 	}
 	if h.LastSuccess != nil && h.LastSuccess.TableCount > 0 && h.LastSuccess.TableCount < 100 {
 		h.Recommendations = append(h.Recommendations,

@@ -77,7 +77,7 @@ func (h *BookingDeleteRequestHandler) Decide(w http.ResponseWriter, r *http.Requ
 	// ⚠️ الإنشاء كان يشعر المراقب والمدير، والقرار ما يشعر **الطالب**
 	// — فالإداري يطلب حذف حجز وما يعرف أبداً شنو صار بطلبه.
 	if h.notify != nil && out != nil && out.RequestedByID != "" {
-		msg := "❌ انرفض طلب حذف الحجز"
+		msg := "❌ رُفض طلب حذف الحجز"
 		if req.Approve {
 			msg = "✅ انوافق على طلب حذف الحجز"
 		}

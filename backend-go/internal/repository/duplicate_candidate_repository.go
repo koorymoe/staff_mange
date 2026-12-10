@@ -356,7 +356,7 @@ func analyzeCustomers(a, b *model.DuplicateCustomerBrief) (string, string) {
 	if b.Bookings > a.Bookings || (b.Bookings == a.Bookings && b.CreatedAt.Before(a.CreatedAt)) {
 		keep, drop = b, a
 	}
-	return fmt.Sprintf("نفس رقم الهاتف انسجّل مرتين باسمين: «%s» (%d حجز، من %s) و«%s» (%d حجز، من %s). الاقتراح: خلّي «%s» الأصلي لأن عليه حجوزات أكثر أو أقدم، وادمج الثاني بيه.",
+	return fmt.Sprintf("سُجّل رقم الهاتف نفسه مرتين باسمين: «%s» (%d حجز، من %s) و«%s» (%d حجز، من %s). الاقتراح: اجعل «%s» الأصلي لأن عليه حجوزات أكثر أو أقدم، وادمج الثاني فيه.",
 		a.Name, a.Bookings, a.CreatedAt.Format("2006-01-02"), b.Name, b.Bookings, b.CreatedAt.Format("2006-01-02"), keep.Name), keep.ID + "|" + drop.ID
 }
 

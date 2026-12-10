@@ -90,8 +90,8 @@ var oldPriceSheets = []oldPriceSheet{
 			mode := opStr(v[2])
 			match := map[string]string{
 				"FLAT":    "بالوحدة",
-				"TIERED":  "⚠️ ماكو نمط يطابقه: مبلغ مقطوع لحد الكمية المشمولة + سعر لكل وحدة زيادة",
-				"BRACKET": "⚠️ ماكو نمط يطابقه: كل الكمية بسعر الشريحة اللي توقع بيها",
+				"TIERED":  "⚠️ لا يوجد نمط يطابقه: مبلغ مقطوع حتى الكمية المشمولة + سعر لكل وحدة زائدة",
+				"BRACKET": "⚠️ لا يوجد نمط يطابقه: كل الكمية بسعر الشريحة التي تقع فيها",
 			}[mode]
 			var bs []struct {
 				UpTo      float64 `json:"upTo"`
@@ -102,7 +102,7 @@ var oldPriceSheets = []oldPriceSheet{
 			for _, b := range bs {
 				lim := "وأكثر"
 				if b.UpTo > 0 {
-					lim = fmt.Sprintf("لحد %g", b.UpTo)
+					lim = fmt.Sprintf("حتى %g", b.UpTo)
 				}
 				parts = append(parts, fmt.Sprintf("%s: %g", lim, b.UnitPrice))
 			}
@@ -123,7 +123,7 @@ var oldPriceSheets = []oldPriceSheet{
 		sql:    `SELECT "systemName", "itemName", category, value FROM "SystemPriceCatalog" ORDER BY "systemName", category, "itemName"`,
 		row: func(v []any) []any {
 			kind := map[string]string{"install": "تركيب", "wiring": "تمديد", "programming": "برمجة"}[opStr(v[2])]
-			return []any{opStr(v[0]), opStr(v[1]), kind, opNum(v[3]), "من فاتورة الليدر — تأكد إنه سعر للزبون مو كلفة"}
+			return []any{opStr(v[0]), opStr(v[1]), kind, opNum(v[3]), "من فاتورة الليدر — تأكد أنه سعر للزبون لا كلفة"}
 		},
 	},
 	{

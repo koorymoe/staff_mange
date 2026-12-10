@@ -177,7 +177,7 @@ func contractAlerts(q sqlx.Queryer, pid string, today time.Time) ([]pm.Alert, er
 		return nil, err
 	}
 	if unpaid > 0 {
-		out = append(out, pm.Alert{Level: "warn", Text: fmt.Sprintf("مستحق لمقاولين الباطن %s د.ع مو مصروف", pmMoney(unpaid))})
+		out = append(out, pm.Alert{Level: "warn", Text: fmt.Sprintf("مستحق لمقاولي الباطن %s د.ع غير مصروف", pmMoney(unpaid))})
 	}
 	return out, nil
 }
@@ -266,7 +266,7 @@ func (s *PmService) ArchiveParty(actor, id, reason string) error {
 		return err
 	}
 	if active > 0 {
-		return PmUserErr("عنده عقد باطن شغّال — سكّره أول")
+		return PmUserErr("لديه عقد باطن ساري — أغلقه أولاً")
 	}
 	r, err := s.db.Exec(`UPDATE "PmParty" SET "archivedAt"=now(), "archivedById"=$2, "archiveReason"=$3 WHERE id=$1 AND "archivedAt" IS NULL`, id, actor, reason)
 	if err != nil {
@@ -303,7 +303,7 @@ func (in *PmSubcontractInput) check() (*time.Time, *time.Time, error) {
 	case in.Value < 1 || in.Value > 1e13:
 		return nil, nil, PmUserErr("قيمة العقد أكبر من صفر")
 	case in.RetentionPct < 0 || in.RetentionPct > 30:
-		return nil, nil, PmUserErr("نسبة المحتجز من 0 لحد 30")
+		return nil, nil, PmUserErr("نسبة المحتجز من 0 إلى 30")
 	case in.AdvanceAmount < 0 || in.AdvanceAmount > in.Value:
 		return nil, nil, PmUserErr("المقدمة ما تزيد على قيمة العقد")
 	case !oneOf(in.Status, "active", "completed", "terminated"):
@@ -332,7 +332,7 @@ func (s *PmService) AddSubcontract(actor, projectID string, in PmSubcontractInpu
 	err = s.tx(projectID, actor, "subcontract.add", fmt.Sprintf("%s · %s", in.Title, pmMoney(in.Value)), func(tx *sqlx.Tx) error {
 		var ok bool
 		if err := tx.Get(&ok, `SELECT true FROM "PmParty" WHERE id=$1 AND "archivedAt" IS NULL`, in.PartyID); err != nil {
-			return PmUserErr("المقاول مو موجود بالدليل")
+			return PmUserErr("المقاول غير موجود في الدليل")
 		}
 		var n int
 		if err := tx.Get(&n, `SELECT COUNT(*) + 1 FROM "PmSubcontract" WHERE "projectId"=$1`, projectID); err != nil {
@@ -387,7 +387,7 @@ func (s *PmService) ArchiveSubcontract(actor, id, reason string) error {
 		return err
 	}
 	if certs > 0 {
-		return PmUserErr("العقد عليه مستخلصات — سكّره (منتهي/مفسوخ) بدل الشيل")
+		return PmUserErr("العقد عليه مستخلصات — أغلقه (منتهي/مفسوخ) بدل الإزالة")
 	}
 	return s.archiveRow(actor, "PmSubcontract", "subcontract.archive", id, reason)
 }
@@ -416,10 +416,10 @@ func (s *PmService) ReleaseRetention(actor, id, note string) error {
 			return ErrPmNotFound
 		}
 		if sc.Status != "completed" {
-			return PmUserErr("المحتجز ينطلق بس لمن يكون العقد «منتهي»")
+			return PmUserErr("لا يُطلق المحتجز إلا حين يكون العقد «منتهي»")
 		}
 		if sc.Held <= 0 {
-			return PmUserErr("ماكو محتجز باقي")
+			return PmUserErr("لا يوجد محتجز متبقٍّ")
 		}
 		if _, err := tx.Exec(`UPDATE "PmSubcontract" SET "retentionReleased"="retentionReleased"+$2, "retentionReleasedAt"=now(), "retentionReleasedById"=$3, "updatedAt"=now() WHERE id=$1`,
 			id, sc.Held, actor); err != nil {
@@ -505,7 +505,7 @@ func (s *PmService) certBase(q sqlx.Queryer, projectID string, sub *string) (pm.
 		}
 		if err := sqlx.Get(q, &sc, `SELECT value::float8 AS value, "retentionPct"::float8 AS "retentionPct", "advanceAmount"::float8 AS "advanceAmount"
 			FROM "PmSubcontract" WHERE id=$1 AND "projectId"=$2 AND "archivedAt" IS NULL`, *sub, projectID); err != nil {
-			return in, pv, PmUserErr("عقد الباطن مو موجود بهالمشروع")
+			return in, pv, PmUserErr("عقد الباطن غير موجود في هذا المشروع")
 		}
 		in.ContractValue, in.RetentionPct, in.AdvanceAmount = sc.Value, sc.Ret, sc.Adv
 		pv.Cap = sc.Value
@@ -540,7 +540,7 @@ func (s *PmService) AddCertificate(actor, projectID string, in PmCertInput) (str
 		return "", PmUserErr("حدد نهاية فترة المستخلص")
 	}
 	if in.Deductions > 0 && in.Note == nil {
-		return "", PmUserErr("الخصم يحتاج سبب بالملاحظة (مواد أو شغل مجهز من عدنا) — ماكو غرامات")
+		return "", PmUserErr("الخصم يحتاج إلى سبب في الملاحظة (مواد أو عمل مجهّز من عندنا) — لا غرامات")
 	}
 	var id string
 	err = s.tx(projectID, actor, "certificate.add", fmt.Sprintf("تراكمي %s", pmMoney(in.GrossToDate)), func(tx *sqlx.Tx) error {
@@ -549,7 +549,7 @@ func (s *PmService) AddCertificate(actor, projectID string, in PmCertInput) (str
 			return err
 		}
 		if pv.OpenDraft {
-			return PmUserErr("اكو مستخلص مسودة لنفس العقد — اعتمده أو ألغيه أول")
+			return PmUserErr("يوجد مستخلص مسودة للعقد نفسه — اعتمده أو ألغه أولاً")
 		}
 		if pv.Cap > 0 && in.GrossToDate > pv.Cap {
 			return PmUserErr(fmt.Sprintf("المنجز التراكمي أكثر من قيمة العقد (%s) — سوّ أمر تغييري أو عدّل العقد", pmMoney(pv.Cap)))
@@ -563,7 +563,7 @@ func (s *PmService) AddCertificate(actor, projectID string, in PmCertInput) (str
 			return PmUserErr("الصافي يطلع سالب — راجع الخصومات")
 		}
 		if o.ThisGross == 0 {
-			return PmUserErr("ماكو منجز جديد بهالفترة")
+			return PmUserErr("لا يوجد منجز جديد في هذه الفترة")
 		}
 		return tx.Get(&id, `INSERT INTO "PmCertificate" ("projectId", "subcontractId", seq, "periodEnd", "grossToDate", "prevGross", "thisGross", retention, "advanceRecovery", deductions, net, note, "createdById")
 			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
@@ -609,7 +609,7 @@ func (s *PmService) ApproveCertificate(actor string, isOwner bool, id string) er
 			return PmUserErr("المستخلص معتمد من قبل")
 		}
 		if c.CreatedByID == actor && !isOwner {
-			return PmUserErr("اللي أعدّ المستخلص ما يعتمده بنفسه — خلّي غيره يراجع")
+			return PmUserErr("من أعدّ المستخلص لا يعتمده بنفسه — دع غيره يراجع")
 		}
 		var billing *string
 		if c.SubcontractID == nil && c.Net > 0 {
@@ -677,7 +677,7 @@ func (s *PmService) VoidCertificate(actor, id, reason string) error {
 			return err
 		}
 		if c.PaidAmount > 0 || (c.BillingPaid != nil && *c.BillingPaid > 0) {
-			return PmUserErr("المستخلص عليه مبلغ مصروف أو مستلم — ما ينلغى")
+			return PmUserErr("المستخلص عليه مبلغ مصروف أو مستلم — لا يمكن إلغاؤه")
 		}
 		var later int
 		if err := tx.Get(&later, `SELECT COUNT(*) FROM "PmCertificate" WHERE "projectId"=$1 AND COALESCE("subcontractId", '')=COALESCE($2, '') AND seq > $3 AND "voidedAt" IS NULL`,
@@ -685,7 +685,7 @@ func (s *PmService) VoidCertificate(actor, id, reason string) error {
 			return err
 		}
 		if later > 0 {
-			return PmUserErr("اكو مستخلص بعده — ألغي الأحدث أول")
+			return PmUserErr("يوجد مستخلص بعده — ألغِ الأحدث أولاً")
 		}
 		if c.BillingID != nil {
 			if _, err := tx.Exec(`UPDATE "PmBilling" SET "voidedAt"=now(), "voidedById"=$2, "voidReason"=$3, "updatedAt"=now() WHERE id=$1 AND "voidedAt" IS NULL`,
@@ -754,7 +754,7 @@ func (s *PmService) AddBond(actor, projectID string, in PmBondInput) (string, er
 		if in.SubcontractID != nil {
 			var ok bool
 			if err := tx.Get(&ok, `SELECT true FROM "PmSubcontract" WHERE id=$1 AND "projectId"=$2`, *in.SubcontractID, projectID); err != nil {
-				return PmUserErr("عقد الباطن مو من هالمشروع")
+				return PmUserErr("عقد الباطن ليس من هذا المشروع")
 			}
 		}
 		return tx.Get(&id, `INSERT INTO "PmBond" ("projectId", "subcontractId", direction, kind, issuer, number, amount, "issuedOn", "expiresOn", note, "createdById")

@@ -107,7 +107,7 @@ func (h *CoordinationAlertHandler) Add(w http.ResponseWriter, r *http.Request) {
 			if _, err := h.Kpi.Create(o.ID, byID, -1, label+" — "+strconv.Itoa(total)+" تقصير بتثبيت الحجوزات ("+shiftWord+") — عدم إتمام المهام", 0); err != nil {
 				log.Printf("coordination kpi: %v", err)
 			} else if h.notify != nil {
-				_ = h.notify.Create(o.ID, "coordination_kpi", "📉 انخصمت نقطة كي بي اي («"+label+"») — وصلت "+strconv.Itoa(total)+" تقصير بتثبيت الحجوزات")
+				_ = h.notify.Create(o.ID, "coordination_kpi", "📉 خُصمت نقطة KPI («"+label+"») — وصلت "+strconv.Itoa(total)+" تقصير بتثبيت الحجوزات")
 			}
 		}
 	}
@@ -134,7 +134,7 @@ func (h *CoordinationAlertHandler) announceThreshold(booking *model.Booking, coo
 	}
 	author, err := h.discipline.SystemAuthorID()
 	if err != nil || author == "" {
-		log.Printf("[coordination-alert] ماكو حساب يصلح لنشر الإعلان: %v", err)
+		log.Printf("[coordination-alert] لا يوجد حساب صالح لنشر الإعلان: %v", err)
 		return
 	}
 	body := "⚠️ تنبيه تنسيق: " + who + " وصلت تنبيهاته على الحجز " + booking.Code +

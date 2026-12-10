@@ -134,7 +134,7 @@ func (s *KpiService) Create(req model.CreateKpiEvaluationRequest) (*model.KpiEva
 			RecipientID:   req.EmployeeID,
 			RecipientName: recipientName,
 			Payload: map[string]any{
-				"title":  "انخصمت منك " + strconv.Itoa(magnitude) + " نقطة",
+				"title":  "خُصمت منك " + strconv.Itoa(magnitude) + " نقطة",
 				"reason": reason,
 				"points": magnitude,
 				"dinar":  deductionAmount,

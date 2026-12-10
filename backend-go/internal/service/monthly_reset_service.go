@@ -82,7 +82,7 @@ func (s *MonthlyResetService) RunRemoteCloseIfDue() error {
 	if err != nil {
 		return err
 	}
-	msg := fmt.Sprintf("🏠 انرفعت ساعات البيت لفترة %s (من %s إلى %s): %d تسجيل. الفترة الجديدة بدت من %s.",
+	msg := fmt.Sprintf("🏠 رُفعت ساعات البيت لفترة %s (من %s إلى %s): %d تسجيل. بدأت الفترة الجديدة من %s.",
 		prev, from.Format("2006-01-02"), to.Format("2006-01-02"), n, to.AddDate(0, 0, 1).Format("2006-01-02"))
 	return notifyOwnerAndAdmin(s.notif, "monthly_reset", msg)
 }

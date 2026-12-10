@@ -158,7 +158,7 @@ func (h *ProjectQuoteWatchHandler) Act(w http.ResponseWriter, r *http.Request) {
 		errlog.Err(h.db.Select(&heads, `SELECT DISTINCT "employeeId" FROM "OrgAssignment" WHERE "endedAt" IS NULL
 			AND position IN ('DIRECTOR', 'DEPUTY') AND "divisionId" = 'eng' AND ("unitId" IS NULL OR "unitId" = 'eng.projects')`))
 		for _, hd := range heads {
-			_ = h.deps.notif.Create(hd, "org_issue", "📌 المراقب صعّد إلك: "+what+" — "+note+". اكتب خطة الحل بمكتب الإدارة.")
+			_ = h.deps.notif.Create(hd, "org_issue", "📌 صعّد المراقب إليك: "+what+" — "+note+". اكتب خطة الحل بمكتب الإدارة.")
 		}
 		_ = h.deps.notif.CreateForRolesOrPermission([]string{"OWNER", "ADMIN"}, "", "monitor_escalation", "⬆️ تصعيد من المراقب — "+what+" — "+note)
 		done = "انصعّد: انفتحت مشكلة بمكتب الإدارة الهندسية ومديرها انبلغ، والمالك والأدمن هم"
@@ -188,8 +188,8 @@ func (h *ProjectQuoteWatchHandler) Act(w http.ResponseWriter, r *http.Request) {
 		if points < 0 {
 			points = -points
 		}
-		_ = h.deps.notif.Create(*p.Sup, "discipline", fmt.Sprintf("⚖️ انسجلت عليك مخالفة من المراقب (%d نقطة): %s — %s", points, what, note))
-		done = fmt.Sprintf("انسجلت المخالفة: %d نقطة على المشرف", points)
+		_ = h.deps.notif.Create(*p.Sup, "discipline", fmt.Sprintf("⚖️ سُجّلت عليك مخالفة من المراقب (%d نقطة): %s — %s", points, what, note))
+		done = fmt.Sprintf("سُجّلت المخالفة: %d نقطة على المشرف", points)
 	default:
 		WriteError(w, http.StatusBadRequest, "إجراء غير معروف")
 		return
