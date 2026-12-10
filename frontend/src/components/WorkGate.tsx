@@ -57,7 +57,7 @@ function Survey({ jobTitle, onDone }: { jobTitle: string; onDone: () => void }) 
   return (
     <div className="space-y-3">
       <h2 className="text-xl font-extrabold text-[#0f2040]">🧾 استمارة معلوماتك</h2>
-      <p className="text-sm text-slate-500">مرة وحدة بس. ماتركس يعتمد عليها حتى يقيّمك صح ويعرف وين قوتك. الراتب يشوفه بس إدارة الكوادر والمالك.</p>
+      <p className="text-sm text-slate-500">مرة واحدة فقط. يعتمد عليها ماتركس ليقيّمك بدقة ويعرف مواطن قوتك. لا يطّلع على الراتب إلا إدارة الكوادر والمالك.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label><span className={lbl}>تخصصك الدراسي</span><input className={inp} value={f.major} onChange={set('major')} placeholder="مثلاً: هندسة كهرباء" /></label>
         <label><span className={lbl}>شهادتك</span><input className={inp} value={f.degree} onChange={set('degree')} placeholder="مثلاً: بكالوريوس، دبلوم، إعدادية" /></label>
@@ -67,14 +67,14 @@ function Survey({ jobTitle, onDone }: { jobTitle: string; onDone: () => void }) 
         <label><span className={lbl}>تاريخ نهاية عقدك</span><input type="date" className={inp} value={f.contractEnd} onChange={set('contractEnd')} /></label>
       </div>
       <div>
-        <span className={lbl}>تقييمك للعمل ويا شركة الأماني</span>
+        <span className={lbl}>تقييمك للعمل مع شركة الأماني</span>
         <div className="flex gap-1">
           {[1, 2, 3, 4, 5].map((v) => (
             <button key={v} type="button" onClick={() => setF({ ...f, companyRating: v })}
               className={`h-10 w-10 rounded-xl text-xl ${f.companyRating >= v ? 'bg-amber-100' : 'bg-slate-100 grayscale'}`}>⭐</button>
           ))}
         </div>
-        <textarea className={`${inp} mt-2`} rows={2} value={f.companyNote} onChange={set('companyNote')} placeholder="شنو يعجبك وشنو تحب يتحسن؟ (اختياري)" />
+        <textarea className={`${inp} mt-2`} rows={2} value={f.companyNote} onChange={set('companyNote')} placeholder="ما الذي يعجبك وما الذي تودّ تحسينه؟ (اختياري)" />
       </div>
       {err && <p className="text-sm font-bold text-red-600">{err}</p>}
       <button disabled={busy} onClick={() => void save()} className="w-full rounded-xl bg-[#0f2040] py-3 font-bold text-white disabled:opacity-50">{busy ? '...' : 'حفظ'}</button>
@@ -95,9 +95,9 @@ function Daily({ day, onDone }: { day: string; onDone: () => void }) {
   return (
     <div className="space-y-3">
       <h2 className="text-xl font-extrabold text-[#0f2040]">📝 تقرير إنجاز يوم {label}</h2>
-      <p className="text-sm text-slate-500">داومت ذاك اليوم وما كتبت تقريرك. اكتب شنو سويت بالتفصيل حتى تكمل شغلك — ماتركس يطابقه ويا الشغل المسجّل بالنظام. التقرير ينحسب <b>متأخر</b>.</p>
+      <p className="text-sm text-slate-500">داومت ذلك اليوم ولم تكتب تقريرك. اكتب ما أنجزته بالتفصيل لتتابع عملك — يطابقه ماتركس مع العمل المسجّل في النظام. ويُحتسب التقرير <b>متأخر</b>.</p>
       <textarea className={inp} rows={7} value={body} onChange={(e) => setBody(e.target.value)}
-        placeholder="مثلاً: تابعت حجز B964 ويا الزبون، كملت فاتورة B958، رتبت مخزن الكاميرات…" />
+        placeholder="مثلاً: تابعت الحجز B964 مع الزبون، وأكملت الفاتورة B958، ورتّبت مخزن الكاميرات…" />
       <p className="text-left text-[11px] text-slate-400" dir="ltr">{body.trim().length}/20+</p>
       {err && <p className="text-sm font-bold text-red-600">{err}</p>}
       <button disabled={busy || body.trim().length < 20} onClick={() => void save()} className="w-full rounded-xl bg-[#0f2040] py-3 font-bold text-white disabled:opacity-50">{busy ? '...' : 'إرسال التقرير'}</button>
@@ -127,7 +127,7 @@ export function DutyForm({ duty, late, onDone }: { duty: Duty; late: boolean; on
   return (
     <div className="space-y-3">
       <h2 className="text-xl font-extrabold text-[#0f2040]">{late ? `🧾 فاتك تقييم يوم ${label}` : '⭐ تقييمات اليوم'}</h2>
-      {late && <p className="text-sm text-slate-500">ما قيّمت الي عليك بوقتها. <b>عوّض الكل واكتب السبب</b> حتى تكمل شغلك — ينكتب بسجل الإهمال وينزل تقييمك كمقيّم.</p>}
+      {late && <p className="text-sm text-slate-500">لم تُنجز التقييمات المطلوبة منك في وقتها. <b>أكملها جميعاً واكتب السبب</b> لتتابع عملك — يُسجَّل ذلك في سجل الإهمال ويُخفَّض تقييمك بصفتك مقيِّماً.</p>}
       <div className="max-h-[50vh] space-y-2 overflow-y-auto">
         {duty.items.map((i) => (
           <div key={key(i)} className="rounded-xl border border-slate-200 p-2.5">
@@ -149,7 +149,7 @@ export function DutyForm({ duty, late, onDone }: { duty: Duty; late: boolean; on
           </div>
         ))}
       </div>
-      {late && <label className="block"><span className={lbl}>شنو السبب؟ وضّح ليش ما قيّمت بوقتها</span>
+      {late && <label className="block"><span className={lbl}>ما السبب؟ وضّح لماذا لم تقيّم في الوقت المحدد</span>
         <textarea className={inp} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /></label>}
       {err && <p className="text-sm font-bold text-red-600">{err}</p>}
       <button disabled={busy || !ready} onClick={() => void save()} className="w-full rounded-xl bg-[#0f2040] py-3 font-bold text-white disabled:opacity-50">
