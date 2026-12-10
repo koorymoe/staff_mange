@@ -1158,3 +1158,11 @@ td.strike b { text-decoration: line-through; opacity: .6; }
 .wa-send { padding: .7rem 1rem; border-top: 1px solid var(--border); display: grid; gap: .35rem; }
 .wa-send .row { flex-wrap: nowrap; align-items: stretch; }
 .wa-send textarea { flex: 1; resize: none; }
+
+/* حدود مراحل المشروع (12-10) */
+.pj-limit { display: grid; gap: .3rem; padding: .6rem .8rem; border-radius: 10px; background: var(--surface-2, #f1f5f9); }
+.pj-limit.over { background: #fef3f2; border: 1px solid #fecdca; color: #912018; }
+.pj-limit small { color: var(--text-2); } .pj-limit .btn { justify-self: start; }
+.ps-manual { color: #6d28d9; }
+.pjs-n { width: 90px; }
+.pjs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .8rem; }

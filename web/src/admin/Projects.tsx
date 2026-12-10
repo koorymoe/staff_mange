@@ -13,6 +13,7 @@ export type Project = {
   stage: number; stageAr: string; status: string; statusAr: string; reason: string | null; quotation: string | null; quoteStatus: string | null
   value: number | null; signed: boolean; paid: number; pending: number; lastMoveAt: string; createdAt: string; closedAt: string | null; unpaidReason?: string | null
   workTypeId: string | null; workType: string | null
+  stageSince: string; stageDays: number; stageLimit: number; overLimit: boolean; delayReason: string | null
 }
 type Payment = { id: string; projectId: string; project: string; amount: number; paidOn: string; note: string | null; status: string; recordedBy: string; recordedAt: string; decidedBy: string | null; reason: string | null }
 type Detail = Project & {
@@ -225,6 +226,11 @@ export function ProjectDetail({ id, onClose, onChange, all }: { id: string; onCl
           {p.manage && live ? <label className="row">نوع العمل: <select className="input" style={{ width: 'auto' }} value={p.workTypeId ?? ''} onChange={(e) => act('/work-type', 'انحفظ نوع العمل', { workTypeId: e.target.value })}>
             <option value="">— بلا —</option>{wt.data?.map((w) => <option key={w.id} value={w.id}>{w.nameAr}</option>)}</select></label> : p.workType && <div>نوع العمل: <b>{p.workType}</b></div>}
           {p.notes && <div className="hint">{p.notes}</div>}
+          {p.status === 'active' && p.stage < 8 && <div className={'pj-limit' + (p.overLimit ? ' over' : '')}>
+            <span>⏱️ صارله <b>{p.stageDays}</b> يوم بمرحلة «{p.stageAr}» — الحد {p.stageLimit} يوم{p.overLimit ? ' · ⚠️ متجاوز الحد' : ''}</span>
+            {p.overLimit && (p.delayReason ? <small>سبب التأخير: {p.delayReason}</small> : <small>ماكو سبب مكتوب بعد — المراقب يشوف التأخير.</small>)}
+            {p.overLimit && p.manage && <button className="btn soft sm" onClick={() => withReason('ليش المشروع متأخر بمرحلة «' + p.stageAr + '»؟', '/delay-reason', 'انكتب السبب — المراقب يشوفه')}>✍️ {p.delayReason ? 'حدّث سبب التأخير' : 'اكتب سبب التأخير'}</button>}
+          </div>}
           {p.manage && live && <div className="row">
             {p.status === 'active' && <button className="btn primary" onClick={advance}>⮕ {STAGES[p.stage]}</button>}
             {p.status === 'active' && p.stage > 1 && <button className="btn warn-soft" onClick={() => withReason('إرجاع لـ' + STAGES[p.stage - 2], '/back', 'رجع')}>↩ إرجاع لمرحلة قبل</button>}

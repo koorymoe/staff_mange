@@ -149,6 +149,39 @@ func TestProjects(t *testing.T) {
 	e.Expect(saraTok, 400, "POST", "/api/v1/projects/"+p2+"/work-type", map[string]any{"workTypeId": cust2}, "TestFix_WorkType_FromList")
 	e.Must(saraTok, 200, "POST", "/api/v1/projects/"+p2+"/work-type", map[string]any{"workTypeId": solar})
 	e.Expect(saraTok, 404, "POST", "/api/v1/projects/"+p1+"/work-type", map[string]any{"workTypeId": solar}, "TestFix_WorkType_OwnerOnly")
+	// حدود المراحل (12-10): بلا عينات = 7 أيام؛ المتجاوز يكتب سبب؛ الحد اليدوي يغلب؛ عرض السعر والعقد أقل شي 30
+	e.Expect(saraTok, 404, "GET", "/api/v1/projects/stage-limits", nil, "TestFix_StageLimits_Settings")
+	lims := e.Must(O, 200, "GET", "/api/v1/projects/stage-limits", nil)["list"].([]any)
+	if len(lims) != 7 || lims[0].(map[string]any)["effective"].(float64) != 7 || lims[2].(map[string]any)["effective"].(float64) != 30 {
+		t.Errorf("TestFix_StageLimits_Defaults: %v", lims)
+	}
+	e.Expect(saraTok, 400, "POST", "/api/v1/projects/"+p2+"/delay-reason", map[string]any{"reason": "الزبون مسافر"}, "TestFix_DelayReason_OnlyOver")
+	ps.Now = func() time.Time { return time.Now().AddDate(0, 0, 10) }
+	pr := e.Must(saraTok, 200, "GET", "/api/v1/me/projects/"+p2, nil)
+	if pr["overLimit"] != true || pr["stageLimit"].(float64) != 7 {
+		t.Errorf("TestFix_StageLimits_Over: %v", pr)
+	}
+	e.Expect(aliTok, 404, "POST", "/api/v1/projects/"+p2+"/delay-reason", map[string]any{"reason": "مو مشروعي"}, "TestFix_DelayReason_Owner")
+	e.Must(saraTok, 200, "POST", "/api/v1/projects/"+p2+"/delay-reason", map[string]any{"reason": "الزبون مسافر لحد الشهر الجاي"})
+	if pr := e.Must(headTok, 200, "GET", "/api/v1/me/projects/"+p2, nil); pr["delayReason"] != "الزبون مسافر لحد الشهر الجاي" {
+		t.Errorf("TestFix_DelayReason_Seen: %v", pr["delayReason"])
+	}
+	e.Expect(O, 400, "PUT", "/api/v1/projects/stage-limits", map[string]any{"stage": 1, "days": 0}, "TestFix_StageLimits_Range")
+	e.Must(O, 200, "PUT", "/api/v1/projects/stage-limits", map[string]any{"stage": 1, "days": 20})
+	e.Must(O, 200, "PUT", "/api/v1/projects/stage-limits", map[string]any{"stage": 3, "days": 5})
+	lims = e.Must(O, 200, "GET", "/api/v1/projects/stage-limits", nil)["list"].([]any)
+	if lims[0].(map[string]any)["effective"].(float64) != 20 || lims[2].(map[string]any)["effective"].(float64) != 30 {
+		t.Errorf("TestFix_StageLimits_Manual: %v", lims)
+	}
+	if pr := e.Must(saraTok, 200, "GET", "/api/v1/me/projects/"+p2, nil); pr["overLimit"] != false {
+		t.Errorf("TestFix_StageLimits_ManualWins: %v", pr)
+	}
+	e.Must(O, 200, "PUT", "/api/v1/projects/stage-limits", map[string]any{"stage": 1, "days": nil})
+	e.Must(O, 200, "PUT", "/api/v1/projects/stage-limits", map[string]any{"stage": 3, "days": nil})
+	ps.Now = nil
+	if _, err := e.DB.Exec(`DELETE FROM project_stage_limits`); err == nil {
+		t.Error("TestFix_StageLimits_NoDelete")
+	}
 	if l := e.Must(headTok, 200, "GET", "/api/v1/projects?work="+solar, nil)["list"].([]any); len(l) != 1 || l[0].(map[string]any)["workType"] != "طاقة شمسية" {
 		t.Errorf("TestFix_WorkType_Filter: %v", l)
 	}

@@ -32,15 +32,17 @@ export default function ProjectFollowup() {
   return (
     <>
       <PageHead title="متابعة المشاريع" sub="«بانتظار الزبون» ما ينحسب واكف. أي حركة (مرحلة، صورة، تقرير، دفعة، زيارة) تصفّر العداد." />
-      <Tabs label="المشاريع" value={stalled ? 'stalled' : 'all'} onChange={(k) => setStalled(k === 'stalled')} items={[{ key: 'stalled', label: 'الواكفة' }, { key: 'all', label: 'كل المفتوحة' }]} />
+      <Tabs label="المشاريع" value={stalled ? 'stalled' : 'all'} onChange={(k) => setStalled(k === 'stalled')} items={[{ key: 'stalled', label: 'الواكفة والمتأخرة' }, { key: 'all', label: 'كل المفتوحة' }]} />
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty icon="👌" title={stalled ? 'ماكو مشاريع واكفة' : 'ماكو مشاريع مفتوحة'} reason={stalled ? 'كل المشاريع بيها حركة — الواكف يطلع هنا لحاله.' : 'المشروع يطلع هنا من ينفتح.'} /> : (
+      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty icon="👌" title={stalled ? 'ماكو مشاريع واكفة أو متأخرة' : 'ماكو مشاريع مفتوحة'} reason={stalled ? 'كل المشاريع بيها حركة — الواكف يطلع هنا لحاله.' : 'المشروع يطلع هنا من ينفتح.'} /> : (
         <div className="table-wrap"><table className="table">
-          <thead><tr><th>المشروع</th><th>المرحلة</th><th>صاحبه</th><th>بلا حركة</th><th>المتابعة</th><th /></tr></thead>
+          <thead><tr><th>المشروع</th><th>المرحلة</th><th>صاحبه</th><th>بالمرحلة</th><th>بلا حركة</th><th>المتابعة</th><th /></tr></thead>
           <tbody>{d.data.list.map((r) => (
             <tr key={r.id}>
               <td>{r.nameAr}<div className="hint"><code>{r.code}</code> · {r.customer} · {money(r.value)}</div></td>
               <td>{r.stageAr} {r.status === 'hold' && <Badge tone="warn">بانتظار الزبون</Badge>}</td><td>{r.owner}</td>
+              <td>{r.status === 'active' ? <>{r.stageDays} / {r.stageLimit} يوم {r.overLimit && <Badge tone="danger">⏱️ متجاوز</Badge>}</> : '—'}
+                {r.overLimit && <div className="hint">{r.delayReason ? 'السبب: ' + r.delayReason : '⚠️ بلا سبب مكتوب'}</div>}</td>
               <td>{r.idleDays} يوم {r.stalled && <Badge tone="danger">واكف</Badge>}</td>
               <td>{r.deadline && <Badge tone="warn">⏰ {fmtDate(r.deadline)}</Badge>} {r.escalations > 0 && <Badge>📌 {r.escalations}</Badge>} {r.watched && <Badge>👁️ متابع</Badge>}</td>
               <td><div className="row">

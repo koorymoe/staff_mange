@@ -289,6 +289,29 @@ func Mount(rt *core.Router, s *Service) {
 		}
 	})
 
+	// ── حدود المراحل وسبب التأخير ──
+	rt.Handle("GET /api/v1/projects/stage-limits", ActSettings, func(w http.ResponseWriter, r *http.Request) {
+		l, err := s.StageLimits(r.Context())
+		reply(w, err, 200, map[string]any{"list": l})
+	})
+	rt.Handle("PUT /api/v1/projects/stage-limits", ActSettings, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Stage int  `json:"stage"`
+			Days  *int `json:"days"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.SetStageLimit(r.Context(), actor(r), in.Stage, in.Days), 200, ok)
+		}
+	})
+	rt.Handle("POST /api/v1/projects/{id}/delay-reason", ActOwn, func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Reason string `json:"reason"`
+		}
+		if decode(w, r, &in) {
+			reply(w, s.DelayReason(r.Context(), actor(r), r.PathValue("id"), in.Reason), 200, ok)
+		}
+	})
+
 	// ── الإعدادات ──
 	rt.Handle("GET /api/v1/projects/settings", ActSettings, func(w http.ResponseWriter, r *http.Request) {
 		c, err := s.Config(r.Context())

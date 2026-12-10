@@ -46,7 +46,7 @@
 | [orgdesk](#orgdesk) | مكتب الإدارة: مشاكل الإدارة ووحداتها وخطة حلها، وجدول الصلاحيات (DOA)، والفريق وخطط الشهر بمكان واحد | `server/internal/apps/orgdesk/` | 5 | 4 | 1 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 2 | 7 | 1 |
-| [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 14 | 7 | 6 |
+| [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 16 | 7 | 7 |
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
 | [quality](#quality) | الشكاوى (ومتابعة الجودة بعدين ويا الحجوزات) | `server/internal/apps/quality/` | 6 | 5 | 3 |
 | [quotations](#quotations) | عروض الأسعار: ثلاث درجات، نسخ مُصدَرة لقطة، الخصم بالحد والموافقة، والقبول يصير حجز | `server/internal/apps/quotations/` | 8 | 4 | 2 |
@@ -575,7 +575,7 @@
 
 ## projects
 - **المجلد:** `server/internal/apps/projects/` — القواعد بـ`README.md`
-- **الجداول:** `projects_config` · `project_counters` · `projects` · `project_viewers` · `project_photos` · `project_reports` · `project_payments` · `project_contract_changes` · `project_events` · `project_visits` · `project_visit_crew` · `project_deadlines` · `project_escalations` · `project_watchers`
+- **الجداول:** `projects_config` · `project_counters` · `projects` · `project_viewers` · `project_photos` · `project_reports` · `project_payments` · `project_contract_changes` · `project_events` · `project_visits` · `project_visit_crew` · `project_deadlines` · `project_escalations` · `project_watchers` · `project_stage_limits` · `project_delay_reasons`
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
@@ -584,8 +584,8 @@
 | `projects.confirm_payments` | يأكد دفعات المشاريع أو يلغيها بسبب (المحاسب) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/money`<br>`GET /api/v1/projects/payments`<br>`POST /api/v1/projects/payments/{id}/cancel`<br>`POST /api/v1/projects/payments/{id}/confirm` |
 | `projects.crew` | يوافق على طلبات كادر المشاريع ويعيّن الفنيين (بفحص التعارض) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/visits`<br>`GET /api/v1/projects/visits/{id}/crew-options`<br>`POST /api/v1/projects/visits/{id}/decide` |
 | `projects.monitor` | يتابع المشاريع: الواكف، المهلة، التصعيد، «المراقب متابع» (بلا نقاط) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/followup`<br>`POST /api/v1/projects/{id}/deadline`<br>`POST /api/v1/projects/{id}/escalate`<br>`POST /api/v1/projects/{id}/watch` |
-| `projects.own` | يسوي مشروع ويدير مشاريعه: المراحل، العرض والعقد، الدفعات، الموجّه إلهم، واستلام الحجوزات | بالصلاحية (بلا وحدة) | `GET /api/v1/projects`<br>`GET /api/v1/projects/customers`<br>`GET /api/v1/projects/inbox`<br>`GET /api/v1/projects/options`<br>`POST /api/v1/projects`<br>`POST /api/v1/projects/inbox/{booking}/receive`<br>`POST /api/v1/projects/visits/{id}/cancel`<br>`POST /api/v1/projects/visits/{id}/done`<br>`POST /api/v1/projects/{id}/advance`<br>`POST /api/v1/projects/{id}/back`<br>`POST /api/v1/projects/{id}/contract`<br>`POST /api/v1/projects/{id}/contract-change`<br>`POST /api/v1/projects/{id}/hold`<br>`POST /api/v1/projects/{id}/media`<br>`POST /api/v1/projects/{id}/payments`<br>`POST /api/v1/projects/{id}/quotation`<br>`POST /api/v1/projects/{id}/reject`<br>`POST /api/v1/projects/{id}/resume`<br>`POST /api/v1/projects/{id}/viewers`<br>`POST /api/v1/projects/{id}/visits`<br>`POST /api/v1/projects/{id}/work-type` |
-| `projects.settings` | إعدادات المشاريع: حد العرض والعقد وأيام الواكف | منحة الشركة كلها | `GET /api/v1/projects/settings`<br>`PUT /api/v1/projects/settings` |
+| `projects.own` | يسوي مشروع ويدير مشاريعه: المراحل، العرض والعقد، الدفعات، الموجّه إلهم، واستلام الحجوزات | بالصلاحية (بلا وحدة) | `GET /api/v1/projects`<br>`GET /api/v1/projects/customers`<br>`GET /api/v1/projects/inbox`<br>`GET /api/v1/projects/options`<br>`POST /api/v1/projects`<br>`POST /api/v1/projects/inbox/{booking}/receive`<br>`POST /api/v1/projects/visits/{id}/cancel`<br>`POST /api/v1/projects/visits/{id}/done`<br>`POST /api/v1/projects/{id}/advance`<br>`POST /api/v1/projects/{id}/back`<br>`POST /api/v1/projects/{id}/contract`<br>`POST /api/v1/projects/{id}/contract-change`<br>`POST /api/v1/projects/{id}/delay-reason`<br>`POST /api/v1/projects/{id}/hold`<br>`POST /api/v1/projects/{id}/media`<br>`POST /api/v1/projects/{id}/payments`<br>`POST /api/v1/projects/{id}/quotation`<br>`POST /api/v1/projects/{id}/reject`<br>`POST /api/v1/projects/{id}/resume`<br>`POST /api/v1/projects/{id}/viewers`<br>`POST /api/v1/projects/{id}/visits`<br>`POST /api/v1/projects/{id}/work-type` |
+| `projects.settings` | إعدادات المشاريع: حد العرض والعقد وأيام الواكف | منحة الشركة كلها | `GET /api/v1/projects/settings`<br>`GET /api/v1/projects/stage-limits`<br>`PUT /api/v1/projects/settings`<br>`PUT /api/v1/projects/stage-limits` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -594,6 +594,7 @@
 | فلوس المشاريع | `/admin/project-payments` | `projects.confirm_payments` | `web/src/admin/ProjectPayments.tsx` |
 | إحصائيات المشاريع | `/admin/project-stats` | `projects.confirm_payments` | `web/src/admin/ProjectStats.tsx` |
 | كادر المشاريع | `/admin/project-visits` | `projects.crew` | `web/src/admin/ProjectVisits.tsx` |
+| إعدادات المشاريع | `/admin/project-settings` | `projects.settings` | `web/src/admin/ProjectSettings.tsx` |
 | متابعة المشاريع | `/admin/project-followup` | `projects.monitor` | `web/src/admin/ProjectFollowup.tsx` |
 
 ## purchasing

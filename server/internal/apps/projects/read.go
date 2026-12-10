@@ -37,6 +37,12 @@ type Project struct {
 	UnpaidReason *string    `json:"unpaidReason,omitempty"`
 	WorkTypeID   *string    `json:"workTypeId"`
 	WorkType     *string    `json:"workType"`
+	// حدود المراحل (نقل «حدود مراحل المشروع» القديمة 12-10)
+	StageSince  time.Time `json:"stageSince"`
+	StageDays   int       `json:"stageDays"`
+	StageLimit  int       `json:"stageLimit"`
+	OverLimit   bool      `json:"overLimit"`
+	DelayReason *string   `json:"delayReason"` // آخر سبب تأخير مكتوب لهالمرحلة
 }
 
 const projCols = `p.id, p.code, p.name_ar, p.customer_id, c.name, b.code, p.owner_id, o.display_name, p.stage, p.status, p.reason, q.code, q.status,
@@ -44,14 +50,16 @@ const projCols = `p.id, p.code, p.name_ar, p.customer_id, c.name, b.code, p.owne
 	p.contract_signed_at IS NOT NULL,
 	(SELECT COALESCE(sum(amount), 0) FROM project_payments y WHERE y.project_id = p.id AND y.status = 'confirmed'),
 	(SELECT COALESCE(sum(amount), 0) FROM project_payments y WHERE y.project_id = p.id AND y.status = 'pending'),
-	p.last_move_at, p.created_at, p.closed_at, p.unpaid_reason, p.work_type_id, wt.name_ar
+	p.last_move_at, p.created_at, p.closed_at, p.unpaid_reason, p.work_type_id, wt.name_ar,
+	COALESCE((SELECT max(e.at) FROM project_events e WHERE e.project_id = p.id AND e.kind = 'stage'), p.created_at),
+	(SELECT r.reason FROM project_delay_reasons r WHERE r.project_id = p.id AND r.stage = p.stage ORDER BY r.at DESC LIMIT 1)
 	FROM projects p JOIN customers c ON c.id = p.customer_id JOIN accounts o ON o.id = p.owner_id LEFT JOIN settings_items wt ON wt.id = p.work_type_id
 	LEFT JOIN bookings b ON b.id = p.booking_id LEFT JOIN quotations q ON q.id = p.quotation_id`
 
 func scanProject(sc interface{ Scan(...any) error }) (Project, error) {
 	var x Project
 	err := sc.Scan(&x.ID, &x.Code, &x.NameAr, &x.CustomerID, &x.Customer, &x.Booking, &x.OwnerID, &x.Owner, &x.Stage, &x.Status, &x.Reason, &x.Quotation, &x.QuoteStatus,
-		&x.Value, &x.Signed, &x.Paid, &x.Pending, &x.LastMoveAt, &x.CreatedAt, &x.ClosedAt, &x.UnpaidReason, &x.WorkTypeID, &x.WorkType)
+		&x.Value, &x.Signed, &x.Paid, &x.Pending, &x.LastMoveAt, &x.CreatedAt, &x.ClosedAt, &x.UnpaidReason, &x.WorkTypeID, &x.WorkType, &x.StageSince, &x.DelayReason)
 	x.StageAr, x.StatusAr = StageAr[x.Stage], StatusAr[x.Status]
 	return x, err
 }
@@ -105,11 +113,16 @@ func (s *Service) List(ctx context.Context, by core.Actor, f Filter, mine bool) 
 	}
 	defer rows.Close()
 	out := []Project{}
+	lim, err := s.limitMap(ctx)
+	if err != nil {
+		return nil, err
+	}
 	for rows.Next() {
 		x, err := scanProject(rows)
 		if err != nil {
 			return nil, err
 		}
+		s.judgeLimit(&x, lim)
 		out = append(out, x)
 	}
 	return out, rows.Err()
@@ -211,6 +224,11 @@ func (s *Service) Get(ctx context.Context, by core.Actor, id string) (Detail, er
 		if d.Project, err = scanProject(tx.QueryRowContext(ctx, `SELECT `+projCols+` WHERE p.id = $1`, h.id)); err != nil {
 			return err
 		}
+		lim, err := s.limitMap(ctx)
+		if err != nil {
+			return err
+		}
+		s.judgeLimit(&d.Project, lim)
 		if err := tx.QueryRowContext(ctx, `SELECT notes FROM projects WHERE id = $1`, h.id).Scan(&d.Notes); err != nil {
 			return err
 		}
