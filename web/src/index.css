@@ -967,3 +967,21 @@ td.strike b { text-decoration: line-through; opacity: .6; }
 .fn-blue b { color: #2563eb; } .fn-blue.on { border-color: #93c5fd; background: #eff6ff; }
 .inv-hint { margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); font-size: 13px; }
 .inv-sum { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); font-size: 13px; }
+/* فلوس المشاريع — بشكل ProjectPaymentsPage القديم (12-10) */
+.pm-page { display: grid; gap: 14px; }
+.pm-note { margin: 0; padding: 12px 14px; border-radius: 14px; border: 1px solid #e9d5ff; border-inline-start: 4px solid #8b5cf6; background: #faf5ff; color: var(--text); font-size: 14px; }
+.pm-note b { color: #6d28d9; }
+.pm-pending { display: grid; gap: 2px; width: 100%; padding: 14px 16px; border-radius: 16px; border: 1px solid #fcd34d; background: #fffbeb; text-align: right; font: inherit; cursor: pointer; }
+.pm-pending b { color: #78350f; font-size: 14px; } .pm-pending span { color: #92400e; font-size: 12px; }
+.vc-chip.pm-amber.on { background: #f59e0b; color: #fff; } .vc-chip.pm-red.on { background: #dc2626; color: #fff; }
+.pm-list { display: grid; gap: 6px; }
+.pm-row { display: block; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); text-align: right; font: inherit; color: var(--text); cursor: pointer; }
+.pm-row:hover { box-shadow: 0 2px 10px rgba(15,32,64,.1); }
+.pm-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-size: 14px; }
+.pm-top small { color: var(--text-2); font-size: 12px; }
+.pm-amt { font-size: 12px; } .pm-amt b { color: #047857; } .pm-amt em { font-style: normal; color: #d97706; }
+.pm-bar { margin-top: 6px; height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.pm-bar i { display: block; height: 100%; background: #10b981; }
+:root[data-theme='dark'] .pm-note { background: #1e1537; border-color: #4c1d95; }
+:root[data-theme='dark'] .pm-pending { background: #272112; border-color: #675935; }
+:root[data-theme='dark'] .pm-pending b, :root[data-theme='dark'] .pm-pending span { color: #f2e3bd; }

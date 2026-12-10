@@ -551,7 +551,7 @@
 |---|---|---|---|
 | `projects.all` | كل مشاريع الشركة، ويوجّه المشروع لعضو (الرئيس والنائب) | بالصلاحية (بلا وحدة) | `PUT /api/v1/projects/{id}/owner` |
 | `projects.assigned` | يشوف المشاريع الموجّهة إله ويرفع صور وتقارير | سجلاته هو | `GET /api/v1/me/projects`<br>`GET /api/v1/me/projects/{id}`<br>`GET /api/v1/me/projects/{id}/contract`<br>`GET /api/v1/me/projects/{id}/materials`<br>`GET /api/v1/me/projects/{id}/photos/{photo}`<br>`POST /api/v1/me/projects/{id}/photos`<br>`POST /api/v1/me/projects/{id}/reports` |
-| `projects.confirm_payments` | يأكد دفعات المشاريع أو يلغيها بسبب (المحاسب) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/payments`<br>`POST /api/v1/projects/payments/{id}/cancel`<br>`POST /api/v1/projects/payments/{id}/confirm` |
+| `projects.confirm_payments` | يأكد دفعات المشاريع أو يلغيها بسبب (المحاسب) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/money`<br>`GET /api/v1/projects/payments`<br>`POST /api/v1/projects/payments/{id}/cancel`<br>`POST /api/v1/projects/payments/{id}/confirm` |
 | `projects.crew` | يوافق على طلبات كادر المشاريع ويعيّن الفنيين (بفحص التعارض) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/visits`<br>`GET /api/v1/projects/visits/{id}/crew-options`<br>`POST /api/v1/projects/visits/{id}/decide` |
 | `projects.monitor` | يتابع المشاريع: الواكف، المهلة، التصعيد، «المراقب متابع» (بلا نقاط) | بالصلاحية (بلا وحدة) | `GET /api/v1/projects/followup`<br>`POST /api/v1/projects/{id}/deadline`<br>`POST /api/v1/projects/{id}/escalate`<br>`POST /api/v1/projects/{id}/watch` |
 | `projects.own` | يسوي مشروع ويدير مشاريعه: المراحل، العرض والعقد، الدفعات، الموجّه إلهم، واستلام الحجوزات | بالصلاحية (بلا وحدة) | `GET /api/v1/projects`<br>`GET /api/v1/projects/customers`<br>`GET /api/v1/projects/inbox`<br>`GET /api/v1/projects/options`<br>`POST /api/v1/projects`<br>`POST /api/v1/projects/inbox/{booking}/receive`<br>`POST /api/v1/projects/visits/{id}/cancel`<br>`POST /api/v1/projects/visits/{id}/done`<br>`POST /api/v1/projects/{id}/advance`<br>`POST /api/v1/projects/{id}/back`<br>`POST /api/v1/projects/{id}/contract`<br>`POST /api/v1/projects/{id}/contract-change`<br>`POST /api/v1/projects/{id}/hold`<br>`POST /api/v1/projects/{id}/media`<br>`POST /api/v1/projects/{id}/payments`<br>`POST /api/v1/projects/{id}/quotation`<br>`POST /api/v1/projects/{id}/reject`<br>`POST /api/v1/projects/{id}/resume`<br>`POST /api/v1/projects/{id}/viewers`<br>`POST /api/v1/projects/{id}/visits` |
@@ -561,7 +561,7 @@
 |---|---|---|---|
 | مشاريعي | `/me/projects` | `projects.assigned` | `web/src/pages/MyProjects.tsx` |
 | المشاريع | `/admin/projects` | `projects.own` | `web/src/admin/Projects.tsx` |
-| دفعات المشاريع | `/admin/project-payments` | `projects.confirm_payments` | `web/src/admin/ProjectPayments.tsx` |
+| فلوس المشاريع | `/admin/project-payments` | `projects.confirm_payments` | `web/src/admin/ProjectPayments.tsx` |
 | كادر المشاريع | `/admin/project-visits` | `projects.crew` | `web/src/admin/ProjectVisits.tsx` |
 | متابعة المشاريع | `/admin/project-followup` | `projects.monitor` | `web/src/admin/ProjectFollowup.tsx` |
 

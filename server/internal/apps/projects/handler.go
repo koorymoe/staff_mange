@@ -193,7 +193,12 @@ func Mount(rt *core.Router, s *Service) {
 
 	// ── ٤.٤ تأكيد الدفعات ──
 	rt.Handle("GET /api/v1/projects/payments", ActPayments, func(w http.ResponseWriter, r *http.Request) {
-		v, err := s.Payments(r.Context(), r.URL.Query().Get("all") != "1")
+		v, err := s.Payments(r.Context(), r.URL.Query().Get("all") != "1", r.URL.Query().Get("project"))
+		reply(w, err, 200, map[string]any{"list": v})
+	})
+	// «💰 فلوس المشاريع» (نقل من القديم 12-10): كل مشروع بقيمة عقده والمؤكد واللي ينتظر التأكيد
+	rt.Handle("GET /api/v1/projects/money", ActPayments, func(w http.ResponseWriter, r *http.Request) {
+		v, err := s.Money(r.Context())
 		reply(w, err, 200, map[string]any{"list": v})
 	})
 	rt.Handle("POST /api/v1/projects/payments/{id}/confirm", ActPayments, func(w http.ResponseWriter, r *http.Request) {

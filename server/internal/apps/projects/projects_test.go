@@ -269,6 +269,16 @@ func TestProjects(t *testing.T) {
 	e.Expect(O, 400, "POST", "/api/v1/projects/payments/"+own+"/confirm", nil, "TestRule_4_4_RecorderCannotConfirm")
 	e.Expect(accTok, 400, "POST", "/api/v1/projects/payments/"+own+"/cancel", map[string]any{}, "الإلغاء بسبب")
 	e.Must(accTok, 200, "POST", "/api/v1/projects/payments/"+own+"/cancel", map[string]any{"reason": "مكررة"})
+	// «فلوس المشاريع»: المؤكد بس ينحسب، والملغية ما تنعد
+	e.Expect(aliTok, 404, "GET", "/api/v1/projects/money", nil, "TestFix_ProjectMoney_AccountantOnly")
+	for _, x := range e.Must(accTok, 200, "GET", "/api/v1/projects/money", nil)["list"].([]any) {
+		if m := x.(map[string]any); m["projectId"] == p1 && (m["paid"].(float64) == 0 || m["unverified"].(float64) != 0 || m["payments"].(float64) != 1) {
+			t.Errorf("TestFix_ProjectMoney_Totals: %v", m)
+		}
+	}
+	if l := e.Must(accTok, 200, "GET", "/api/v1/projects/payments?all=1&project="+p1, nil)["list"].([]any); len(l) != 2 {
+		t.Errorf("TestFix_ProjectMoney_PaymentsOfProject: %d", len(l))
+	}
 
 	// ── ٤.٥ ما يكتمل بلا فلوسه: الباقي (700,000) يحتاج سبب ──
 	adv(aliTok, p1, 400, "", "TestRule_4_5_UnpaidNeedsReason")

@@ -389,12 +389,12 @@ func scanPayments(rows *sql.Rows) ([]Payment, error) {
 }
 
 // Payments (للمحاسب) pending = تنتظر التأكيد، أو الكل آخر 300.
-func (s *Service) Payments(ctx context.Context, pending bool) ([]Payment, error) {
-	where := `true`
+func (s *Service) Payments(ctx context.Context, pending bool, project string) ([]Payment, error) {
+	where := `($1 = '' OR y.project_id::text = $1)`
 	if pending {
-		where = `y.status = 'pending'`
+		where += ` AND y.status = 'pending'`
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+payCols+` WHERE `+where+` ORDER BY y.recorded_at DESC LIMIT 300`)
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+payCols+` WHERE `+where+` ORDER BY y.recorded_at DESC LIMIT 300`, project)
 	if err != nil {
 		return nil, err
 	}
@@ -467,4 +467,42 @@ func (s *Service) SetConfig(ctx context.Context, by core.Actor, c Config) error 
 		}
 		return record(ctx, tx, by, ActSettings, "config", c, "")
 	})
+}
+
+// ═══ «💰 فلوس المشاريع» (نقل ProjectPaymentsPage القديم 12-10) ═══
+
+type MoneyRow struct {
+	ProjectID     string `json:"projectId"`
+	Code          string `json:"code"`
+	Name          string `json:"name"`
+	Stage         int    `json:"stage"`
+	StageAr       string `json:"stageAr"`
+	Owner         string `json:"owner"`
+	ContractValue *int64 `json:"contractValue"`
+	Paid          int64  `json:"paid"`       // المؤكد بس
+	Unverified    int64  `json:"unverified"` // ينتظر تأكيد المحاسب
+	Payments      int    `json:"payments"`   // الدفعات الغير ملغية
+}
+
+// Money كل مشروع غير مرفوض: قيمة العقد، والمؤكد، واللي ينتظر التأكيد، وعدد الدفعات — للمحاسب.
+func (s *Service) Money(ctx context.Context) ([]MoneyRow, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT p.id, p.code, p.name_ar, p.stage, a.display_name, p.contract_value,
+			COALESCE(sum(y.amount) FILTER (WHERE y.status = 'confirmed'), 0), COALESCE(sum(y.amount) FILTER (WHERE y.status = 'pending'), 0),
+			count(y.id) FILTER (WHERE y.status <> 'cancelled')
+		FROM projects p JOIN accounts a ON a.id = p.owner_id LEFT JOIN project_payments y ON y.project_id = p.id
+		WHERE p.status <> 'rejected' GROUP BY p.id, a.display_name ORDER BY p.code DESC LIMIT 1000`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []MoneyRow{}
+	for rows.Next() {
+		var m MoneyRow
+		if err := rows.Scan(&m.ProjectID, &m.Code, &m.Name, &m.Stage, &m.Owner, &m.ContractValue, &m.Paid, &m.Unverified, &m.Payments); err != nil {
+			return nil, err
+		}
+		m.StageAr = StageAr[m.Stage]
+		out = append(out, m)
+	}
+	return out, rows.Err()
 }
