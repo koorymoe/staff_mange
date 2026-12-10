@@ -1523,6 +1523,140 @@ func autoMigrations() []Migration {
 			ALTER TABLE "ReUnit" ADD CONSTRAINT "ReUnit_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
 		`,
 		},
+		{
+			Version: "0562_command_sales",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmReservation" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"unitId" text NOT NULL,
+	"buyerName" text NOT NULL,
+	"buyerPhone" text,
+	"deposit" numeric(14,0) DEFAULT 0 NOT NULL,
+	"expiresOn" date NOT NULL,
+	"status" text DEFAULT 'active'::text NOT NULL,
+	"closedAt" timestamp with time zone,
+	"closedById" text,
+	"closeNote" text,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmSale" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"unitId" text NOT NULL,
+	"code" text NOT NULL,
+	"buyerName" text NOT NULL,
+	"buyerPhone" text,
+	"customerId" text,
+	"price" numeric(14,0) NOT NULL,
+	"saleDate" date NOT NULL,
+	"brokerName" text,
+	"brokerPct" numeric(5,2) DEFAULT 0 NOT NULL,
+	"status" text DEFAULT 'active'::text NOT NULL,
+	"deliveredOn" date,
+	"deliveryNote" text,
+	"cancelledAt" timestamp with time zone,
+	"cancelledById" text,
+	"cancelReason" text,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmSaleInstallment" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"saleId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"label" text NOT NULL,
+	"dueKind" text DEFAULT 'date'::text NOT NULL,
+	"dueDate" date,
+	"taskId" text,
+	"amount" numeric(14,0) NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmSaleReceipt" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"installmentId" text NOT NULL,
+	"amount" numeric(14,0) NOT NULL,
+	"paidOn" date NOT NULL,
+	"method" text DEFAULT 'cash'::text NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmSaleUnit" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"code" text NOT NULL,
+	"block" text,
+	"floor" integer,
+	"kind" text DEFAULT 'apartment'::text NOT NULL,
+	"area" numeric(10,2),
+	"rooms" integer,
+	"facing" text,
+	"basePrice" numeric(14,0) NOT NULL,
+	"notes" text,
+	"archivedAt" timestamp with time zone,
+	"archivedById" text,
+	"archiveReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "PmReservation" ADD CONSTRAINT "PmReservation_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmReservation_active_uq" ON public."PmReservation" USING btree ("unitId") WHERE (status = 'active'::text);
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_code_key" UNIQUE (code);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmSale_active_uq" ON public."PmSale" USING btree ("unitId") WHERE (status = 'active'::text);
+			ALTER TABLE "PmSaleInstallment" ADD CONSTRAINT "PmSaleInstallment_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmSaleInstallment_seq_uq" ON public."PmSaleInstallment" USING btree ("saleId", seq) WHERE ("voidedAt" IS NULL);
+			ALTER TABLE "PmSaleReceipt" ADD CONSTRAINT "PmSaleReceipt_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmSaleUnit" ADD CONSTRAINT "PmSaleUnit_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmSaleUnit_code_uq" ON public."PmSaleUnit" USING btree ("projectId", code) WHERE ("archivedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "PmSaleReceipt_inst_idx" ON public."PmSaleReceipt" USING btree ("installmentId") WHERE ("voidedAt" IS NULL);
+			ALTER TABLE "PmReservation" ADD CONSTRAINT "PmReservation_buyerName_check" CHECK (((char_length("buyerName") >= 2) AND (char_length("buyerName") <= 200)));
+			ALTER TABLE "PmReservation" ADD CONSTRAINT "PmReservation_status_check" CHECK ((status = ANY (ARRAY['active'::text, 'converted'::text, 'expired'::text, 'cancelled'::text])));
+			ALTER TABLE "PmReservation" ADD CONSTRAINT "PmReservation_deposit_check" CHECK ((deposit >= (0)::numeric));
+			ALTER TABLE "PmReservation" ADD CONSTRAINT "PmReservation_closed_check" CHECK (((status = 'active'::text) OR (("closedAt" IS NOT NULL) AND ("closedById" IS NOT NULL))));
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_buyerName_check" CHECK (((char_length("buyerName") >= 2) AND (char_length("buyerName") <= 200)));
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_status_check" CHECK ((status = ANY (ARRAY['active'::text, 'cancelled'::text])));
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_money_check" CHECK (((price > (0)::numeric) AND ("brokerPct" >= (0)::numeric) AND ("brokerPct" <= (10)::numeric)));
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_cancel_check" CHECK (((status = 'active'::text) OR (("cancelledAt" IS NOT NULL) AND ("cancelledById" IS NOT NULL) AND (char_length("cancelReason") >= 3))));
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_delivered_check" CHECK ((("deliveredOn" IS NULL) OR ("deliveredOn" >= "saleDate")));
+			ALTER TABLE "PmSaleInstallment" ADD CONSTRAINT "PmSaleInstallment_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "PmSaleInstallment" ADD CONSTRAINT "PmSaleInstallment_label_check" CHECK (((char_length(label) >= 2) AND (char_length(label) <= 120)));
+			ALTER TABLE "PmSaleInstallment" ADD CONSTRAINT "PmSaleInstallment_due_check" CHECK ((((("dueKind" = 'date'::text) AND ("dueDate" IS NOT NULL)) OR (("dueKind" = 'milestone'::text) AND ("taskId" IS NOT NULL)))));
+			ALTER TABLE "PmSaleInstallment" ADD CONSTRAINT "PmSaleInstallment_kind_check" CHECK (("dueKind" = ANY (ARRAY['date'::text, 'milestone'::text])));
+			ALTER TABLE "PmSaleInstallment" ADD CONSTRAINT "PmSaleInstallment_amount_check" CHECK ((amount > (0)::numeric));
+			ALTER TABLE "PmSaleReceipt" ADD CONSTRAINT "PmSaleReceipt_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "PmSaleReceipt" ADD CONSTRAINT "PmSaleReceipt_method_check" CHECK ((method = ANY (ARRAY['cash'::text, 'transfer'::text, 'cheque'::text])));
+			ALTER TABLE "PmSaleReceipt" ADD CONSTRAINT "PmSaleReceipt_amount_check" CHECK ((amount > (0)::numeric));
+			ALTER TABLE "PmSaleUnit" ADD CONSTRAINT "PmSaleUnit_archive_check" CHECK ((("archivedAt" IS NULL) OR (("archivedById" IS NOT NULL) AND (char_length("archiveReason") >= 3))));
+			ALTER TABLE "PmSaleUnit" ADD CONSTRAINT "PmSaleUnit_code_check" CHECK (((char_length(code) >= 1) AND (char_length(code) <= 30)));
+			ALTER TABLE "PmSaleUnit" ADD CONSTRAINT "PmSaleUnit_kind_check" CHECK ((kind = ANY (ARRAY['apartment'::text, 'house'::text, 'villa'::text, 'shop'::text, 'office'::text, 'land'::text, 'other'::text])));
+			ALTER TABLE "PmSaleUnit" ADD CONSTRAINT "PmSaleUnit_num_check" CHECK ((("basePrice" > (0)::numeric) AND ((area IS NULL) OR (area > (0)::numeric)) AND ((rooms IS NULL) OR ((rooms >= 0) AND (rooms <= 100))) AND ((floor IS NULL) OR ((floor >= '-5'::integer) AND (floor <= 200)))));
+			ALTER TABLE "PmReservation" ADD CONSTRAINT "PmReservation_unitId_fkey" FOREIGN KEY ("unitId") REFERENCES "PmSaleUnit"(id);
+			ALTER TABLE "PmReservation" ADD CONSTRAINT "PmReservation_closedById_fkey" FOREIGN KEY ("closedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmReservation" ADD CONSTRAINT "PmReservation_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_unitId_fkey" FOREIGN KEY ("unitId") REFERENCES "PmSaleUnit"(id);
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_customerId_fkey" FOREIGN KEY ("customerId") REFERENCES "Customer"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_cancelledById_fkey" FOREIGN KEY ("cancelledById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmSale" ADD CONSTRAINT "PmSale_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSaleInstallment" ADD CONSTRAINT "PmSaleInstallment_saleId_fkey" FOREIGN KEY ("saleId") REFERENCES "PmSale"(id);
+			ALTER TABLE "PmSaleInstallment" ADD CONSTRAINT "PmSaleInstallment_taskId_fkey" FOREIGN KEY ("taskId") REFERENCES "PmTask"(id);
+			ALTER TABLE "PmSaleInstallment" ADD CONSTRAINT "PmSaleInstallment_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmSaleReceipt" ADD CONSTRAINT "PmSaleReceipt_installmentId_fkey" FOREIGN KEY ("installmentId") REFERENCES "PmSaleInstallment"(id);
+			ALTER TABLE "PmSaleReceipt" ADD CONSTRAINT "PmSaleReceipt_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSaleReceipt" ADD CONSTRAINT "PmSaleReceipt_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmSaleUnit" ADD CONSTRAINT "PmSaleUnit_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmSaleUnit" ADD CONSTRAINT "PmSaleUnit_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

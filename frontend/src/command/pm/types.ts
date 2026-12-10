@@ -69,6 +69,8 @@ export const EVENT: Record<string, string> = {
   'subcontract.add': 'سوّى عقد باطن', 'subcontract.update': 'عدّل عقد باطن', 'subcontract.archive': 'شال عقد باطن', 'subcontract.release': 'أطلق محتجز الباطن',
   'certificate.add': 'أعدّ مستخلص', 'certificate.approve': 'اعتمد مستخلص', 'certificate.pay': 'صرف مستخلص باطن', 'certificate.void': 'ألغى مستخلص',
   'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
+  'unit.add': 'أضاف وحدة للبيع', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة', 'reservation.add': 'حجز وحدة', 'reservation.cancel': 'ألغى حجز',
+  'sale.add': 'باع وحدة', 'sale.deliver': 'سلّم وحدة', 'sale.cancel': 'فسخ عقد بيع', 'receipt.add': 'قبض قسط', 'receipt.void': 'ألغى سند قبض',
 }
 export const TRADE: Record<string, string> = { general: 'مقاول عام', civil: 'مدني وإنشائي', electrical: 'كهرباء', solar: 'طاقة شمسية', mechanical: 'ميكانيك وتكييف', plumbing: 'صحيات', finishing: 'إكساء', steel: 'حديد وهياكل', supplier: 'مورد مواد', other: 'أخرى' }
 export const SUB_ST: Record<string, string> = { active: 'شغّال', completed: 'منتهي', terminated: 'مفسوخ' }
@@ -76,3 +78,26 @@ export const CERT_ST: Record<string, string> = { draft: 'مسودة', approved: 
 export const BOND_KIND: Record<string, string> = { bid: 'دخول مناقصة', performance: 'حسن تنفيذ', advance: 'دفعة مقدمة', retention: 'محتجز', other: 'آخر' }
 export const BOND_DIR: Record<string, string> = { given: 'معطى للزبون', received: 'مستلم من مقاول' }
 export const riskTone = (score: number) => (score >= 15 ? '#e0245e' : score >= 8 ? '#8b0f3a' : '#0e7490')
+
+// ═══ بيع الوحدات ═══
+export type SaleUnit = {
+  id: string; code: string; block: string | null; floor: number | null; kind: string; area: number | null; rooms: number | null; facing: string | null; basePrice: number; notes: string | null
+  status: 'available' | 'reserved' | 'sold' | 'delivered'; resId: string | null; resBuyer: string | null; resDeposit: number | null; resExpires: string | null
+  saleId: string | null; saleBuyer: string | null; salePrice: number | null
+}
+export type SaleReceipt = { id: string; amount: number; paidOn: string; method: string; note: string | null; createdByName: string; voidedAt: string | null; voidReason: string | null }
+export type Installment = {
+  id: string; saleId: string; seq: number; label: string; dueKind: 'date' | 'milestone'; dueDate: string | null; taskId: string | null; taskName: string | null; taskProgress: number | null
+  amount: number; paid: number; lateDays: number; receipts: SaleReceipt[]
+}
+export type Sale = {
+  id: string; code: string; unitId: string; unitCode: string; buyerName: string; buyerPhone: string | null; price: number; saleDate: string; brokerName: string | null; brokerPct: number
+  status: 'active' | 'cancelled'; deliveredOn: string | null; deliveryNote: string | null; cancelReason: string | null; note: string | null; collected: number; overdue: number; installments: Installment[]
+}
+export type Reservation = { id: string; unitId: string; unitCode: string; buyerName: string; buyerPhone: string | null; deposit: number; expiresOn: string; status: string; closeNote: string | null; note: string | null; createdByName: string; createdOn: string }
+export type SalesDetail = { units: SaleUnit[]; sales: Sale[]; reservations: Reservation[]; totals: Record<string, number> }
+export type SalesRow = { projectId: string; code: string; name: string; units: number; sold: number; reserved: number; value: number; collected: number; overdue: number; due30: number }
+export const UNIT_KIND: Record<string, string> = { apartment: 'شقة', house: 'بيت', villa: 'فيلا', shop: 'محل', office: 'مكتب', land: 'قطعة أرض', other: 'أخرى' }
+export const UNIT_ST: Record<string, string> = { available: 'متاحة', reserved: 'محجوزة', sold: 'مبيوعة', delivered: 'مسلّمة' }
+export const RES_ST: Record<string, string> = { active: 'فعّال', converted: 'تحوّل لبيع', expired: 'انتهى', cancelled: 'ملغي' }
+export const PAY_METHOD: Record<string, string> = { cash: 'نقد', transfer: 'تحويل', cheque: 'صك' }

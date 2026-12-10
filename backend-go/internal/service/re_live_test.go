@@ -26,7 +26,8 @@ func TestReLive(t *testing.T) {
 	}
 	a := uuid.NewString()
 	db.MustExec(`INSERT INTO "Employee" (id, name, username, role, status) VALUES ($1, 'مدير أملاك', $2, 'ADMIN', 'ACTIVE')`, a, "re_"+a[:6])
-	t.Cleanup(func() {
+	// تنظيف بـdefer مو t.Cleanup: Cleanup يشتغل بعد defer db.Close() فكان يفشل بصمت ويخلي بقايا
+	defer func() {
 		q := `(SELECT id FROM "ReProperty" WHERE "createdById" = $1)`
 		db.Exec(`DELETE FROM "RePayment" WHERE "createdById" = $1`, a) //nolint:errcheck
 		db.Exec(`DELETE FROM "ReCharge" WHERE "createdById" = $1`, a)  //nolint:errcheck
@@ -36,7 +37,7 @@ func TestReLive(t *testing.T) {
 		}
 		db.Exec(`DELETE FROM "ReProperty" WHERE "createdById" = $1`, a) //nolint:errcheck
 		db.Exec(`DELETE FROM "Employee" WHERE id = $1`, a)              //nolint:errcheck
-	})
+	}()
 	s := NewReService(db)
 	s.now = func() time.Time { return time.Date(2026, 3, 20, 9, 0, 0, 0, time.UTC) }
 

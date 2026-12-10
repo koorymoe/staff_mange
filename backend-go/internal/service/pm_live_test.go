@@ -28,13 +28,14 @@ func TestPmLive(t *testing.T) {
 	a, b := uuid.NewString(), uuid.NewString()
 	db.MustExec(`INSERT INTO "Employee" (id, name, username, role, status) VALUES ($1, 'مدير مشاريع', $3, 'ADMIN', 'ACTIVE'), ($2, 'مهندس موقع', $4, 'TECHNICIAN', 'ACTIVE')`,
 		a, b, "pm_"+a[:6], "pm_"+b[:6])
-	t.Cleanup(func() {
+	// تنظيف بـdefer مو t.Cleanup: Cleanup يشتغل بعد defer db.Close() فكان يفشل بصمت ويخلي بقايا
+	defer func() {
 		for _, tb := range []string{"PmEvent", "PmDailyLog", "PmRisk", "PmChange", "PmBilling", "PmCost", "PmBoqItem", "PmTask"} {
 			db.Exec(`DELETE FROM "`+tb+`" WHERE "projectId" IN (SELECT id FROM "PmProject" WHERE "createdById" = $1)`, a) //nolint:errcheck
 		}
 		db.Exec(`DELETE FROM "PmProject" WHERE "createdById" = $1`, a) //nolint:errcheck
 		db.Exec(`DELETE FROM "Employee" WHERE id IN ($1, $2)`, a, b)   //nolint:errcheck
-	})
+	}()
 	s := NewPmService(db)
 	s.now = func() time.Time { return time.Date(2026, 2, 19, 9, 0, 0, 0, time.UTC) }
 	str := func(v string) *string { return &v }

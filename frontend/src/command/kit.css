@@ -183,3 +183,11 @@
 .pm-card .nums b { display: block; font-size: 13.5px; color: #fff; direction: ltr; text-align: right; unicode-bidi: plaintext; }
 .pm-seg { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, 0.06); }
 .pm-seg > i { display: block; height: 100%; }
+
+/* 🏘️ خريطة وحدات البيع (12-10): كل وحدة بطاقة، والحالة بحدّها — بس ألوان المركز (سماوي/وردي/قرمزي) */
+.sale-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
+.sale-unit { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-inline-start: 3px solid rgba(255, 255, 255, 0.2); }
+.sale-unit.available { border-inline-start-color: #22d3ee; }
+.sale-unit.reserved { border-inline-start-color: #f472b6; }
+.sale-unit.sold { border-inline-start-color: #e0245e; background: rgb(224 36 94 / 6%); }
+.sale-unit.delivered { border-inline-start-color: #8b0f3a; opacity: 0.85; }

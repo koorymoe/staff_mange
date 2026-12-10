@@ -3,15 +3,16 @@ import { Badge, Bar, ErrorBox, Health, Kpi, Loading, Tabs } from '../kit'
 import { api, askText, errMsg, fmtDate, fmtDateTime, money, pct, post, short, toast, useLoad } from '../kitlib'
 import ProjectForm from './ProjectForm'
 import { BondsSheet, CertificatesSheet, SubcontractsSheet } from './Contracts'
+import { SalesSheet } from './Sales'
 import { BillingsSheet, BoqSheet, ChangesSheet, CostsSheet, LogsSheet, RisksSheet, TaskModal } from './Sheets'
 import { COST_CAT, EVENT, KIND, STATUS, STATUS_TONE, type Detail, type Options, type Task } from './types'
 
-type TabKey = 'dash' | 'plan' | 'boq' | 'costs' | 'bills' | 'subs' | 'certs' | 'bonds' | 'changes' | 'risks' | 'logs' | 'events'
+type TabKey = 'dash' | 'plan' | 'boq' | 'costs' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'changes' | 'risks' | 'logs' | 'events'
 
 // مساحة المشروع: لوحة المؤشرات وكل سجلاته — كل تعديل يمر على الخادم ويرجع يحسب المؤشرات.
-export default function Workspace({ id, opts, onBack }: { id: string; opts: Options; onBack: () => void }) {
+export default function Workspace({ id, opts, onBack, startTab }: { id: string; opts: Options; onBack: () => void; startTab?: TabKey }) {
   const d = useLoad(() => api<Detail>('/pm/projects/' + id), [id])
-  const [tab, setTab] = useState<TabKey>('dash')
+  const [tab, setTab] = useState<TabKey>(startTab ?? 'dash')
   const [edit, setEdit] = useState(false)
   if (d.loading && !d.data) return <Loading />
   if (d.error && !d.data) return <div className="edx"><ErrorBox error={d.error} /><button className="btn" onClick={onBack}>→ رجوع</button></div>
@@ -47,6 +48,7 @@ export default function Workspace({ id, opts, onBack }: { id: string; opts: Opti
         { key: 'certs', label: 'المستخلصات', count: x.certificates.filter((c) => !c.voidedAt && c.status === 'draft').length || null },
         { key: 'subs', label: 'عقود الباطن', count: x.subcontracts.length || null },
         { key: 'bonds', label: 'الضمانات', count: x.bonds.filter((b) => b.status === 'active').length || null },
+        { key: 'sales', label: 'المبيعات' },
         { key: 'changes', label: 'الأوامر التغييرية', count: m.changesPending || null }, { key: 'risks', label: 'المخاطر', count: m.openRisks || null },
         { key: 'logs', label: 'يومية الموقع', count: x.logs.length }, { key: 'events', label: 'السجل' },
       ]} />
@@ -59,6 +61,7 @@ export default function Workspace({ id, opts, onBack }: { id: string; opts: Opti
       {tab === 'certs' && <CertificatesSheet x={x} reload={d.reload} />}
       {tab === 'subs' && <SubcontractsSheet x={x} reload={d.reload} />}
       {tab === 'bonds' && <BondsSheet x={x} reload={d.reload} />}
+      {tab === 'sales' && <SalesSheet x={x} />}
       {tab === 'changes' && <ChangesSheet x={x} reload={d.reload} />}
       {tab === 'risks' && <RisksSheet x={x} opts={opts} reload={d.reload} />}
       {tab === 'logs' && <LogsSheet x={x} reload={d.reload} />}
