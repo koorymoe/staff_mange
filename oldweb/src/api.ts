@@ -11,7 +11,7 @@ export const stageCtx: { pressedAt?: string; lat?: number; lng?: number; accurac
 /** ٧ي (11-04): الخروج يمسح كوكي الجلسة بالسيرفر — بلاها تضل الجلسة بالمتصفح بعد الخروج. */
 export function serverLogout(): void {
   try {
-    void fetch(`${API_URL}/auth/logout`, { method: 'POST', credentials: 'include', keepalive: true, headers: { 'X-Requested-With': 'fetch' } }).catch(() => {})
+    void fetch(`${API_URL}/auth/logout`, { method: 'POST', credentials: 'include', keepalive: true, headers: { 'X-Requested-With': 'alamani-web' } }).catch(() => {})
   } catch { /* الخروج المحلي يكمل حتى لو السيرفر ما رد */ }
 }
 
@@ -213,6 +213,8 @@ async function sendRequest<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     headers: {
       'Content-Type': 'application/json',
+      // (v2) لو بقى كوكي جلسة بالمتصفح، السيرفر يرفض الكتابة بلا هالعلامة (CSRF) — حتى الدخول نفسه
+      'X-Requested-With': 'alamani-web',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     ...options,
@@ -765,7 +767,7 @@ export const api = {
   login: async (username: string, password: string) => {
     // (v2) الدخول من مسار v2 نفسه (ما نفتح مسار عام ثاني)، وبعده «منو أنا» بشكل القديم
     const res = await fetch('/api/v1/auth/login', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'alamani-web' },
       body: JSON.stringify({ username, password }),
     })
     if (!res.ok) {

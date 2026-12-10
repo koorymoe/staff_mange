@@ -15,7 +15,6 @@ import TrainingPage from './pages/TrainingPage'
 const Dashboard = lazyRetry(() => import('./pages/Dashboard'))
 const Employees = lazyRetry(() => import('./pages/Employees'))
 const WorkSchedulePage = lazyRetry(() => import('./pages/WorkSchedulePage'))
-const RemoteHoursPage = lazyRetry(() => import('./pages/RemoteHoursPage'))
 const LeavesHub = lazyRetry(() => import('./pages/LeavesHub'))
 const Customers = lazyRetry(() => import('./pages/Customers'))
 const Services = lazyRetry(() => import('./pages/Services'))
@@ -23,10 +22,9 @@ const SalesBooking = lazyRetry(() => import('./pages/SalesBooking'))
 const SecurityDashboardPage = lazyRetry(() => import('./pages/SecurityDashboardPage'))
 const AssistantConversationsPage = lazyRetry(() => import('./pages/AssistantConversationsPage'))
 const SecretaryPage = lazyRetry(() => import('./pages/SecretaryPage'))
-import ToV2, { OwnerElseV2 } from './components/ToV2'
+import ToV2 from './components/ToV2'
 const V2ExtrasPage = lazyRetry(() => import('./pages/V2ExtrasPage'))
 const MatrixChatPage = lazyRetry(() => import('./components/MatrixChat'))
-const WhatsAppPage = lazyRetry(() => import('./pages/WhatsAppPage'))
 const BotReportsPage = lazyRetry(() => import('./pages/BotReportsPage'))
 const WhatsAppSandboxPage = lazyRetry(() => import('./pages/WhatsAppSandboxPage'))
 const Coordinator = lazyRetry(() => import('./pages/Coordinator'))
@@ -44,9 +42,6 @@ const OwnerSettingsHub = lazyRetry(() => import('./pages/OwnerSettingsHub'))
 const ReworkPage = lazyRetry(() => import('./pages/ReworkPage'))
 const ToolCustodyPage = lazyRetry(() => import('./pages/ToolCustodyPage'))
 const VouchersPage = lazyRetry(() => import('./pages/VouchersPage'))
-const CoreMatrixPage = lazyRetry(() => import('./pages/CoreMatrixPage'))
-const CoreAdminPage = lazyRetry(() => import('./pages/CoreAdminPage'))
-const OwnerGrantsPage = lazyRetry(() => import('./pages/OwnerGrantsPage'))
 const OwnerIntegrity = lazyRetry(() => import('./pages/OwnerIntegrity'))
 const OwnerDeleted = lazyRetry(() => import('./pages/OwnerDeleted'))
 const StaffReportsPage = lazyRetry(() => import('./pages/StaffReportsPage'))
@@ -94,12 +89,10 @@ const MyInventory = lazyRetry(() => import('./pages/MyInventory'))
 const DeviceMaintenancePage = lazyRetry(() => import('./pages/DeviceMaintenancePage'))
 const TeamInventoryCheckPage = lazyRetry(() => import('./pages/TeamInventoryCheckPage'))
 const PermissionsPage = lazyRetry(() => import('./pages/PermissionsPage'))
-const VoiceTermsPage = lazyRetry(() => import('./pages/VoiceTermsPage'))
 const OrgPage = lazyRetry(() => import('./pages/OrgPage'))
 const OrgDeskPage = lazyRetry(() => import('./pages/OrgDeskPage'))
 const OrgPlansPage = lazyRetry(() => import('./pages/OrgPlansPage'))
 const MaintenanceContractsPage = lazyRetry(() => import('./pages/MaintenanceContractsPage'))
-const PlanSetsPage = lazyRetry(() => import('./pages/PlanSetsPage'))
 const PlanSetPage = lazyRetry(() => import('./pages/PlanSetPage'))
 const ScoreMonitorPage = lazyRetry(() => import('./pages/ScoreMonitorPage'))
 const MyOrgCard = lazyRetry(() => import('./components/MyOrgCard'))
@@ -118,22 +111,18 @@ const ProjectStatisticsPage = lazyRetry(() => import('./pages/ProjectStatisticsP
 const LeaderInvoicesListPage = lazyRetry(() => import('./pages/LeaderInvoicesListPage'))
 const ProductsPage = lazyRetry(() => import('./pages/ProductsPage'))
 const TechProductsHub = lazyRetry(() => import('./pages/TechProductsHub'))
-const TechContentHub = lazyRetry(() => import('./pages/TechContentHub'))
 const AttendancePage = lazyRetry(() => import('./pages/AttendancePage'))
 
 const WorkReportPage = lazyRetry(() => import('./pages/WorkReportPage'))
 const ProjectsPage = lazyRetry(() => import('./pages/ProjectsPage'))
 const VipCustomersPage = lazyRetry(() => import('./pages/VipCustomersPage'))
 const PrivacyPolicyPage = lazyRetry(() => import('./pages/PrivacyPolicyPage'))
-const ProjectWorkTypesSettingsPage = lazyRetry(() => import('./pages/ProjectWorkTypesSettingsPage'))
-const ChecklistsPage = lazyRetry(() => import('./pages/ChecklistsPage'))
 const TechShowcasePage = lazyRetry(() => import('./pages/TechShowcasePage'))
 const ExhibitionsPage = lazyRetry(() => import('./pages/ExhibitionsPage'))
 const ProductRequestsPage = lazyRetry(() => import('./pages/ProductRequestsPage'))
 const ServiceStudiesPage = lazyRetry(() => import('./pages/ServiceStudiesPage'))
 const PublicDesignFormPage = lazyRetry(() => import('./pages/PublicDesignFormPage'))
 const StaffRequestsPage = lazyRetry(() => import('./pages/StaffRequestsPage'))
-const ServiceManagersPage = lazyRetry(() => import('./pages/ServiceManagersPage'))
 const PerformanceReviewPage = lazyRetry(() => import('./pages/PerformanceReviewPage'))
 const MissionsPage = lazyRetry(() => import('./pages/MissionsPage'))
 const ProcurementPage = lazyRetry(() => import('./pages/ProcurementPage'))
@@ -189,8 +178,8 @@ function App() {
           <Route path="tech-bookings" element={<RequireAdmin><TechBookingsPage /></RequireAdmin>} />
           <Route path="employees" element={<Employees />} />
           <Route path="work-schedule" element={<WorkSchedulePage />} />
-          <Route path="remote-hours" element={<RemoteHoursPage />} />
-          <Route path="staff-leaves" element={<LeavesHub />} />
+          <Route path="remote-hours" element={<ToV2 admin="admin/remote" me="me/remote" perm="remote_hours_manage" />} />
+          <Route path="staff-leaves" element={<ToV2 admin="admin/leaves" />} />
           <Route path="customers" element={<Customers />} />
           <Route path="services" element={<Services />} />
           <Route path="sales" element={<SalesBooking />} />
@@ -206,15 +195,15 @@ function App() {
           <Route path="owner-settings-solar" element={<OwnerSettingsHub />} />
           <Route path="owner-settings-score" element={<OwnerSettingsHub />} />
           <Route path="owner-money-split" element={<OwnerSettingsHub />} />
-          <Route path="service-invoice-options" element={<OwnerSettingsHub />} />
-          <Route path="owner-costs" element={<OwnerElseV2 admin="admin/payroll-totals"><OwnerSettingsHub /></OwnerElseV2>} />
+          <Route path="service-invoice-options" element={<ToV2 admin="admin/services" />} />
+          <Route path="owner-costs" element={<ToV2 admin="admin/payroll" me="admin/payroll-totals" perm="__owner_only__" />} />
           <Route path="rework" element={<ReworkPage />} />
           <Route path="tool-custody" element={<ToolCustodyPage />} />
           <Route path="vouchers" element={<VouchersPage />} />
           {/* 🏴‍☠️ ون بيس (11-10): مصفوفة الصلاحيات ولوحة الأدمن — للمالك */}
-          <Route path="core-matrix" element={<CoreMatrixPage />} />
-          <Route path="core-admin" element={<CoreAdminPage />} />
-          <Route path="owner-grants" element={<OwnerGrantsPage />} />
+          <Route path="core-matrix" element={<ToV2 admin="admin/position-roles" />} />
+          <Route path="core-admin" element={<ToV2 admin="admin/roles" />} />
+          <Route path="owner-grants" element={<ToV2 admin="admin/grants" />} />
           <Route path="owner-integrity" element={<OwnerIntegrity />} />
           <Route path="owner-deleted" element={<OwnerDeleted />} />
           <Route path="staff-reports" element={<StaffReportsPage />} />
@@ -231,22 +220,22 @@ function App() {
           <Route path="v2-extras" element={<V2ExtrasPage />} />
           <Route path="ai-agents" element={<ToV2 admin="admin/ai" />} />
           <Route path="ai-suggestions" element={<RequireAdmin><ToV2 admin="admin/ai" /></RequireAdmin>} />
-          <Route path="voice-terms" element={<RequireAdmin><VoiceTermsPage /></RequireAdmin>} />
+          <Route path="voice-terms" element={<RequireAdmin><ToV2 admin="admin/ear" /></RequireAdmin>} />
           <Route path="org" element={<RequireAdmin><OrgPage /></RequireAdmin>} />
           <Route path="org/assign" element={<RequireAdmin><OrgPage view="assign" /></RequireAdmin>} />
-          <Route path="org/directors-ranking" element={<RequirePermission permission="directors_ranking"><StaffScoreHub /></RequirePermission>} />
+          <Route path="org/directors-ranking" element={<RequirePermission permission="directors_ranking"><ToV2 admin="admin/eval-results" /></RequirePermission>} />
           <Route path="org/score-monitor" element={<RequireAdmin><ScoreMonitorPage /></RequireAdmin>} />
           {/* (ع) 11-08: 🏗️ صيت التصاميم — الصلاحيات بالخادم (يشوف المصمم المكلّف صيته بس) */}
           <Route path="design-sets" element={<ToV2 admin="admin/design" me="me/designs" perm="plan_sheet_fields" />} />
           <Route path="design-sets/:id" element={<ToV2 admin="admin/design" me="me/designs" perm="plan_sheet_fields" />} />
           {/* (ك) 11-10: 📐 سيت المخططات — الخادم يحصرها (نفس صيت التصاميم) */}
-          <Route path="plan-sets" element={<PlanSetsPage />} />
+          <Route path="plan-sets" element={<ToV2 admin="admin/design" me="me/designs" perm="plan_sheet_fields" />} />
           <Route path="plan-sets/:id" element={<PlanSetPage />} />
           <Route path="org/plans" element={<RequireAdmin><OrgPlansPage /></RequireAdmin>} />
           <Route path="org/desk" element={<OrgDeskPage />} />
           <Route path="org/desk/:divisionId" element={<OrgDeskPage />} />
           <Route path="my-org" element={<MyOrgCard />} />
-          <Route path="whatsapp-conversations" element={<WhatsAppPage />} />
+          <Route path="whatsapp-conversations" element={<ToV2 admin="admin/whatsapp" />} />
           <Route path="bot-reports" element={<BotReportsPage />} />
           <Route path="whatsapp-sandbox" element={<WhatsAppSandboxPage />} />
           <Route path="coordinator" element={<Coordinator />} />
@@ -348,7 +337,7 @@ function App() {
           {/* ⚠️ مدخلان موحّدان — والمسارات المفردة تبقى شغّالة فما ينكسر
               رابط محفوظ ولا مدزوز. */}
           <Route path="tech-products" element={<RequirePermission permission="content_technician" anyOf={['unit_technicians']}><TechProductsHub /></RequirePermission>} />
-          <Route path="tech-content" element={<RequirePermission permission="content_technician" anyOf={['unit_technicians']}><TechContentHub /></RequirePermission>} />
+          <Route path="tech-content" element={<RequirePermission permission="content_technician" anyOf={['unit_technicians']}><ToV2 admin="admin/services" /></RequirePermission>} />
           <Route path="products" element={<ProductsPage />} />
           <Route path="attendance" element={<AttendancePage />} />
           <Route path="work-reports" element={<WorkReportPage />} />
@@ -359,8 +348,8 @@ function App() {
           <Route path="vip-customers" element={<RequirePermission permission="vip_manual_add"><VipCustomersPage /></RequirePermission>} />
           {/* سياسة الخصوصية مفتوحة لكل موظف — يقراها من الإعدادات */}
           <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
-          <Route path="project-work-types" element={<ProjectWorkTypesSettingsPage />} />
-          <Route path="checklists" element={<ChecklistsPage />} />
+          <Route path="project-work-types" element={<ToV2 admin="admin/project-settings" />} />
+          <Route path="checklists" element={<ToV2 admin="admin/project-followup" />} />
           <Route path="tech-showcase" element={<TechShowcasePage />} />
           <Route path="exhibitions" element={<RequirePermission permission="content_technician" anyOf={['unit_technicians']}><ExhibitionsPage /></RequirePermission>} />
           <Route path="product-requests" element={<RequirePermission permission="content_technician" anyOf={['unit_technicians']}><ProductRequestsPage /></RequirePermission>} />
@@ -376,7 +365,7 @@ function App() {
           <Route path="design-gallery" element={<ToV2 admin="admin/design-review" me="me/designs" perm="design_gallery" />} />
           <Route path="unit-pr" element={<Navigate to="/media" replace />} />
           <Route path="staff-requests" element={<StaffRequestsPage />} />
-          <Route path="service-managers" element={<RequirePermission permission="service_managers"><ServiceManagersPage /></RequirePermission>} />
+          <Route path="service-managers" element={<RequirePermission permission="service_managers"><ToV2 admin="admin/services" /></RequirePermission>} />
           <Route path="employee-stats" element={<RequirePermission permission="employee_stats"><StaffScoreHub /></RequirePermission>} />
           <Route path="money-ranking" element={<RequirePermission permission="employee_stats"><StaffScoreHub /></RequirePermission>} />
           <Route path="employee-revenue" element={<RequirePermission permission="employee_stats"><StaffScoreHub /></RequirePermission>} />
