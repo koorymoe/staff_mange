@@ -13,6 +13,7 @@ func Mount(rt *core.Router, s *Service) {
 	mountHome(s)
 	mountAttendance(s)
 	mountBookings(s)
+	mountBookingList(s)
 	mountMisc(s)
 	me := func(r *http.Request) (*Employee, error) { return s.Me(r.Context(), core.ActorFrom(r.Context())) }
 

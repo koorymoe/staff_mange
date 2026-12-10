@@ -13,14 +13,14 @@
 
 ## الأرقام
 
-- ✅ محوّل: **21**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **875**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **23**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **873**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
 
 | القسم (القديم) | تطبيق v2 | ✅ | 🔧 | — | ❓ |
 |---|---|---|---|---|---|
-| `bookings` | bookings | 2 | 71 | 0 | 0 |
+| `bookings` | bookings | 4 | 69 | 0 | 0 |
 | `ai` | الذكاء (ماتركس والوكلاء القدماء) | 0 | 0 | 59 | 0 |
 | `inventory` | tools/stock | 0 | 40 | 0 | 0 |
 | `vehicles` | fleet | 0 | 34 | 0 | 0 |
@@ -372,13 +372,13 @@
 - 🔧 `GET /bookings/internal{}`
 - 🔧 `GET /bookings/locate`
 - 🔧 `GET /bookings/manager-paperwork`
-- 🔧 `GET /bookings/paged`
+- ✅ `GET /bookings/paged`
 - 🔧 `GET /bookings/pending-audit`
 - 🔧 `GET /bookings/returned-from-projects`
 - 🔧 `GET /bookings/service-paperwork`
 - 🔧 `GET /bookings/stage-bucket`
 - 🔧 `GET /bookings/stage-bucket-counts`
-- 🔧 `GET /bookings/station-counts`
+- ✅ `GET /bookings/station-counts`
 - 🔧 `DELETE /bookings/{}`
 - 🔧 `PUT /bookings/{}/accept`
 - 🔧 `PUT /bookings/{}/arrived`

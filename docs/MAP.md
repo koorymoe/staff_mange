@@ -189,7 +189,7 @@
 | `bookings.reopen` | يعيد فتح حجز منجز أو مسكّر (بسبب) — وحدة التدقيق | بالصلاحية (بلا وحدة) | `POST /api/v1/bookings/{id}/reopen` |
 | `bookings.settings` | إعدادات الحجوزات: موقع الشركة ومفاتيح شركاء البروشور | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings/settings`<br>`POST /api/v1/bookings/partner-keys`<br>`POST /api/v1/bookings/partner-keys/{id}/stop`<br>`PUT /api/v1/bookings/settings` |
 | `bookings.technicians` | التقنيين: يشوف الحجوزات المرحّلة إلهم ويقرر (انحلّت بالتلفون، زيارة، يحتاج طاقم) | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings/technicians`<br>`GET /api/v1/bookings/technicians/{id}`<br>`POST /api/v1/bookings/{id}/tech` |
-| `bookings.view` | يشوف الحجوزات وقصة كل حجز | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings`<br>`GET /api/v1/bookings/follow/{list}`<br>`GET /api/v1/bookings/{id}`<br>`GET /api/v1/bookings/{id}/photos/{file}` |
+| `bookings.view` | يشوف الحجوزات وقصة كل حجز | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings`<br>`GET /api/v1/bookings/follow/{list}`<br>`GET /api/v1/bookings/{id}`<br>`GET /api/v1/bookings/{id}/photos/{file}`<br>`GET /api/v1/old/bookings/paged`<br>`GET /api/v1/old/bookings/station-counts` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|

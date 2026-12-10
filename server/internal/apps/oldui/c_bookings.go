@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -115,6 +116,19 @@ func oldBooking(m map[string]any) map[string]any {
 		}
 		return nil
 	}
+	state := "CONFIRMED_ONLY"
+	switch {
+	case st == "COMPLETED" && m["invoiceNo"] != nil && hasReport:
+		state = "DONE_FULL"
+	case st == "COMPLETED" && m["invoiceNo"] != nil:
+		state = "DONE_NO_REPORT"
+	case st == "COMPLETED" && hasReport:
+		state = "DONE_NO_INVOICE"
+	case st == "COMPLETED":
+		state = "DONE_NO_BOTH"
+	case len(assignments) > 0 || m["leader"] != nil:
+		state = "ASSIGNED"
+	}
 	completed := at("finished")
 	if completed == nil {
 		completed = m["doneAt"]
@@ -126,7 +140,7 @@ func oldBooking(m map[string]any) map[string]any {
 		"mapLatitude": m["lat"], "mapLongitude": m["lng"], "mapLocation": nil, "locationUrl": nil,
 		"acceptedAt": at("received"), "materialsReadyAt": at("materials"), "materialsReadyBy": nil, "departedAt": at("departed"),
 		"arrivedAt": at("arrived"), "startedAt": at("started"), "completedAt": completed, "completionNotes": nil,
-		"hasReport": hasReport, "hasInvoice": m["invoiceNo"] != nil, "photoCount": photos, "completionState": "CONFIRMED_ONLY",
+		"hasReport": hasReport, "hasInvoice": m["invoiceNo"] != nil, "photoCount": photos, "completionState": state,
 		"assignments": assignments, "leaderName": leaderName, "leaderId": nil, "cartItems": []any{}, "scheduleLogs": []any{},
 		"createdAt": m["createdAt"], "cancelReason": m["cancelReason"], "partialCount": 0, "lastPartialAt": nil, "postponeCount": 0,
 		"awaitingReschedule": false, "lastPostponedAt": nil, "postponeReason": nil, "workStoppedAt": nil, "workStopReason": nil,
@@ -142,32 +156,57 @@ func oldBooking(m map[string]any) map[string]any {
 func mountBookings(s *Service) {
 	// قائمة حجوزاته: اللي عنده «عرض الحجوزات» بـv2 تطلعله القائمة العامة بنطاقه، والباقي حجوزاته هو (الفني)
 	s.handle("GET /api/v1/old/bookings", bookings.ActMine, func(w http.ResponseWriter, r *http.Request) {
+		qv := r.URL.Query()
 		var list []map[string]any
-		code, b := s.fwd(r, "GET", "/api/v1/bookings?"+r.URL.RawQuery, nil)
-		mine := code != 200
+		mine := qv.Get("assignedTo") == "me"
+		if !mine { // اللي ما عنده «عرض الحجوزات» بـv2 (الفني) = حجوزاته هو
+			if c, _ := s.fwd(r, "GET", "/api/v1/bookings?offset=0", nil); c != 200 {
+				mine = true
+			}
+		}
 		if mine {
 			if !s.get(w, r, "GET", "/api/v1/me/bookings", nil, &list) {
 				return
 			}
 		} else {
-			var res struct {
-				List []map[string]any `json:"list"`
+			old := map[string][]string{"PENDING": {"new"}, "WAITING": {"waiting"}, "CONFIRMED": {"confirmed"}, "IN_PROGRESS": {"in_progress"},
+				"COMPLETED": {"done", "closed"}, "CANCELLED": {"cancelled"}, "PARTIAL": {"in_progress"}}
+			sts := []string{""}
+			if v := qv.Get("status"); v != "" {
+				sts = nil
+				for _, o := range strings.Split(v, ",") {
+					sts = append(sts, old[strings.TrimSpace(o)]...)
+				}
 			}
-			if json.Unmarshal(b, &res) == nil && res.List != nil {
-				list = res.List
-			} else {
-				_ = json.Unmarshal(b, &list)
+			for _, st := range sts {
+				l, ok := s.v2List(w, r, st, "")
+				if !ok {
+					return
+				}
+				list = append(list, l...)
 			}
 		}
-		out := make([]map[string]any, 0, len(list))
+		cust, date := qv.Get("customerId"), qv.Get("date")
+		limit, _ := strconv.Atoi(qv.Get("limit"))
+		out := []map[string]any{}
 		for _, m := range list {
-			if mine { // التفاصيل (المراحل والكادر) — الفني عنده حجوزات قليلة باليوم
+			if (cust != "" && str(m, "customerId") != cust) || (date != "" && str(m, "appointment") != date) {
+				continue
+			}
+			if mine || limit > 0 && limit <= 50 { // التفاصيل (المراحل والكادر) — قوائم قليلة بس
+				path := "/api/v1/bookings/"
+				if mine {
+					path = "/api/v1/me/bookings/"
+				}
 				var d map[string]any
-				if c, db := s.fwd(r, "GET", "/api/v1/me/bookings/"+url.PathEscape(str(m, "id")), nil); c == 200 && json.Unmarshal(db, &d) == nil {
+				if c, db := s.fwd(r, "GET", path+url.PathEscape(str(m, "id")), nil); c == 200 && json.Unmarshal(db, &d) == nil {
 					m = d
 				}
 			}
 			out = append(out, oldBooking(m))
+			if limit > 0 && len(out) >= limit {
+				break
+			}
 		}
 		httpx.JSON(w, 200, out)
 	})
