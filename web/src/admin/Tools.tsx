@@ -9,12 +9,23 @@ import { PRIORITY } from '../pages/MyTools'
 
 type Tool = { id: string; code: string; nameAr: string; active: boolean; reason?: string | null; inStore: number; out: number }
 type Kit = { kindCode: string; kind: string; lines: { toolId: string; tool: string; qty: number }[] }
+type Ov = {
+  day: string
+  checks: { accountId: string; account: string; at: string; lines: number; missing: number }[]
+  personal: { accountId: string; account: string; tool: string; qty: number }[]
+  requests: { id: string; account: string; tool: string; qty: number; reason: string; reasonText: string | null; status: string; createdAt: string }[]
+  custody: { id: string; account: string; tool: string; takenAt: string; dueAt: string; status: string; overdue: boolean }[]
+}
+const REQ: Record<string, string> = { pending: 'ينتظر موافقة', approved: 'موافَق — ينتظر الصرف', issued: 'انصرف', rejected: 'مرفوض', to_purchase: 'تحوّل للشراء', withdrawn: 'سحبه' }
 type Shortage = { id: string; account: string; tool: string; missing: number; priority: string; manualPriority: boolean; status: string; resolution: string | null; createdAt: string }
 
 // «العُدد» (قواعد المخزن ١.١–١.٣): الأدوات، العدة القياسية لكل نوع منصب، ومتابعة النواقص.
 export default function Tools() {
   const d = useLoad(() => api<{ kits: Kit[]; tools: Tool[] }>('/tools/kits'), [])
-  const [status, setStatus] = useState('open')
+  // تبويبات «جرد الأدوات» القديمة (12-10)
+  const [tab, setTab] = useState('today')
+  const status = tab === 'reports' ? 'resolved' : 'open'
+  const ov = useLoad(() => api<Ov>('/tools/overview'), [])
   const sh = useLoad(() => api<Shortage[]>('/tools/shortages?status=' + status), [status])
   const [kit, setKit] = useState<Kit | null>(null)
   const [f, setF] = useState({ code: '', nameAr: '' })
@@ -24,6 +35,7 @@ export default function Tools() {
       toast(ok)
       d.reload()
       sh.reload()
+      ov.reload()
       after?.()
     } catch (e) {
       toast(errMsg(e), true)
@@ -31,11 +43,42 @@ export default function Tools() {
   }
   return (
     <>
-      <PageHead title="العُدد" sub="العدة القياسية تنطبق فوراً على كل اللي بالمنصب وعلى الجديد. الناقص بالجرد يصير نقص بأولوية." />
-      <ErrorBox error={d.error ?? sh.error} />
-      <h2>النواقص</h2>
-      <Tabs label="النواقص" value={status} onChange={setStatus} items={[{ key: 'open', label: 'المفتوحة' }, { key: 'resolved', label: 'المحلولة' }]} />
-      {!sh.data ? <Loading /> : sh.data.length === 0 ? <Empty icon="👌" title="ماكو نواقص" reason={status === 'open' ? 'كل العُدد كاملة — الناقص بالجرد يطلع هنا.' : 'ما انحل نقص بعد.'} /> : (
+      <PageHead title="العُدد" sub="تتبع الأدوات الخاصة وأدوات حسب الحاجة وطلبات الأدوات. العدة القياسية تنطبق فوراً على كل اللي بالمنصب، والناقص بالجرد يصير نقص بأولوية." />
+      <ErrorBox error={d.error ?? sh.error ?? ov.error} />
+      <Tabs label="جرد الأدوات" value={tab} onChange={setTab} items={[
+        { key: 'today', label: 'نتائج جرد اليوم' }, { key: 'open', label: 'النواقص المفتوحة' }, { key: 'personal', label: 'أدوات خاصة' },
+        { key: 'custody', label: 'أدوات حسب الحاجة' }, { key: 'requests', label: 'طلبات الأدوات' }, { key: 'kits', label: 'العدة القياسية' },
+        { key: 'tools', label: 'الأدوات' }, { key: 'reports', label: 'تقارير النواقص' }]} />
+
+      {tab === 'today' && <>
+        <p className="hint">نتائج جرد الفنيين لهذا اليوم — لمنو اكو نقص، وفرلهم البديل قبل ما يطلعون للحجز.</p>
+        {!ov.data ? <Loading /> : ov.data.checks.length === 0 ? <Empty icon="📋" title="ما جرد أحد اليوم بعد" reason="أول ما يجرد فني عدته تطلع نتيجته هنا." /> : (
+          <div className="table-wrap"><table className="table"><thead><tr><th>الموظف</th><th>وكت الجرد</th><th>الأدوات</th><th>الناقص</th></tr></thead>
+            <tbody>{ov.data.checks.map((c) => (
+              <tr key={c.accountId}><td>{c.account}</td><td>{fmtDateTime(c.at)}</td><td>{c.lines}</td>
+                <td>{c.missing > 0 ? <span className="badge danger">ناقصه {c.missing}</span> : <span className="badge ok">كاملة</span>}</td></tr>
+            ))}</tbody></table></div>
+        )}
+      </>}
+
+      {tab === 'personal' && (!ov.data ? <Loading /> : ov.data.personal.length === 0 ? <Empty icon="🧰" title="ماكو أدوات خاصة" reason="الأداة اللي يضيفها الموظف لعدته (غير القياسية) تطلع هنا." /> : (
+        <div className="table-wrap"><table className="table"><thead><tr><th>الموظف</th><th>الأداة</th><th>العدد</th></tr></thead>
+          <tbody>{ov.data.personal.map((p, i) => <tr key={i}><td>{p.account}</td><td>{p.tool}</td><td>{p.qty}</td></tr>)}</tbody></table></div>
+      ))}
+
+      {tab === 'custody' && (!ov.data ? <Loading /> : ov.data.custody.length === 0 ? <Empty icon="🔁" title="ماكو أداة طالعة" reason="الأداة اللي ياخذها الموظف من المخزن عهدة (حسب الحاجة) تطلع هنا لحد ما يرجعها." /> : (
+        <div className="table-wrap"><table className="table"><thead><tr><th>الموظف</th><th>الأداة</th><th>أخذها</th><th>يرجعها</th><th>الحالة</th></tr></thead>
+          <tbody>{ov.data.custody.map((c) => <tr key={c.id}><td>{c.account}</td><td>{c.tool}</td><td>{fmtDateTime(c.takenAt)}</td><td>{fmtDateTime(c.dueAt)}</td>
+            <td>{c.overdue ? <span className="badge danger">فات وقتها</span> : c.status === 'out' ? <span className="badge warn">عنده</span> : <span className="badge">رجعها — تنتظر تدقيق</span>}</td></tr>)}</tbody></table></div>
+      ))}
+
+      {tab === 'requests' && (!ov.data ? <Loading /> : ov.data.requests.length === 0 ? <Empty icon="📨" title="ماكو طلبات أدوات" reason="طلب الموظف لأداة (تالفة، ضايعة، ما عنده) يطلع هنا ويمشي بالموافقة." /> : (
+        <div className="table-wrap"><table className="table"><thead><tr><th>الموظف</th><th>الأداة</th><th>العدد</th><th>السبب</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+          <tbody>{ov.data.requests.map((r) => <tr key={r.id}><td>{r.account}</td><td>{r.tool}</td><td>{r.qty}</td><td>{r.reason}{r.reasonText ? ' — ' + r.reasonText : ''}</td>
+            <td>{REQ[r.status] ?? r.status}</td><td>{fmtDateTime(r.createdAt)}</td></tr>)}</tbody></table></div>
+      ))}
+
+      {(tab === 'open' || tab === 'reports') && (!sh.data ? <Loading /> : sh.data.length === 0 ? <Empty icon="👌" title="ماكو نواقص" reason={status === 'open' ? 'كل العُدد كاملة — الناقص بالجرد يطلع هنا.' : 'ما انحل نقص بعد.'} /> : (
         <div className="table-wrap"><table className="table">
           <thead><tr><th>الموظف</th><th>الأداة</th><th>الناقص</th><th>الأولوية</th><th>من</th><th /></tr></thead>
           <tbody>{sh.data.map((s) => (
@@ -53,19 +96,18 @@ export default function Tools() {
             </tr>
           ))}</tbody>
         </table></div>
-      )}
+      ))}
 
-      <h2>العدة القياسية لكل نوع منصب</h2>
-      {!d.data ? <Loading /> : (
+      {tab === 'kits' && (!d.data ? <Loading /> : (
         <div className="stack">{d.data.kits.map((k) => (
           <div key={k.kindCode} className="card spread">
             <div><b>{k.kind}</b> <span className="hint">{k.lines.length ? k.lines.map((l) => l.tool + (l.qty > 1 ? ' ×' + l.qty : '')).join('، ') : 'بلا عدة'}</span></div>
             <EditButton onClick={() => setKit(k)} />
           </div>
         ))}</div>
-      )}
+      ))}
 
-      <h2>الأدوات</h2>
+      {tab === 'tools' && <>
       <form className="card row mb-4" style={{ alignItems: 'flex-end' }} onSubmit={(e) => { e.preventDefault(); run(post('/tools/items', f), 'انضافت', () => setF({ code: '', nameAr: '' })) }}>
         <Field label="الرمز (ثابت)"><input className="input" dir="ltr" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></Field>
         <Field label="الاسم"><input className="input" value={f.nameAr} onChange={(e) => setF({ ...f, nameAr: e.target.value })} /></Field>
@@ -87,6 +129,7 @@ export default function Tools() {
           ))}</tbody>
         </table></div>
       )}
+      </>}
       {kit && d.data && <KitForm kit={kit} tools={d.data.tools.filter((t) => t.active)} onClose={() => setKit(null)}
         onSave={(lines) => run(put('/tools/kits/' + kit.kindCode, { lines }), 'انحفظت العدة', () => setKit(null))} />}
     </>

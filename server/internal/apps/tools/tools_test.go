@@ -104,6 +104,12 @@ func TestTools(t *testing.T) {
 		t.Fatalf("النقص بأولوية محسوبة (بلا شغل = عادي): %v", sh)
 	}
 	shID := sh[0].(map[string]any)["id"].(string)
+	// «جرد الأدوات» القديم: نتائج جرد اليوم — الفني الأول جرد وناقصه سلّم واحد
+	ov := e.Must(nourTok, 200, "GET", "/api/v1/tools/overview", nil)
+	if cs := ov["checks"].([]any); len(cs) < 1 || cs[0].(map[string]any)["missing"].(float64) != 1 {
+		t.Errorf("نتائج جرد اليوم: %v", ov["checks"])
+	}
+	e.Expect(t1Tok, 404, "GET", "/api/v1/tools/overview", nil, "الفني ما يشوف جرد الكل")
 	e.Expect(nourTok, 400, "POST", "/api/v1/tools/shortages/"+shID, map[string]any{"priority": "critical"}, "أولوية غلط")
 	e.Must(nourTok, 200, "POST", "/api/v1/tools/shortages/"+shID, map[string]any{"priority": "urgent", "note": "عنده شغل كبير"})
 	if p := e.Must(nourTok, 200, "GET", "/api/v1/tools/shortages", nil)["list"].([]any)[0].(map[string]any); p["priority"] != "urgent" || p["manualPriority"] != true {
