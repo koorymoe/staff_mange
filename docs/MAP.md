@@ -28,6 +28,7 @@
 | [desk](#desk) | «مكتب المدير»: لوحة المتابعة بالأرقام بالرئيسية (نقل من AdminHome القديم 12-09) | `server/internal/apps/desk/` | 0 | 1 | 0 |
 | [devplans](#devplans) | تطوير الوحدة: مدير الوحدة يرفع تشخيصه وخطة تطوير وحدته الشهرية لمدير إدارته، اللي يعتمدها أو يرجّعها بملاحظة | `server/internal/apps/devplans/` | 2 | 2 | 2 |
 | [ear](#ear) | «قاموس الأذن»: كلمات الشغل واللهجة وتصحيحات الصوت (نقل من VoiceTermsPage القديم 12-09) | `server/internal/apps/ear/` | 2 | 1 | 1 |
+| [elecdesign](#elecdesign) | تصميم الكهرباء: ثمان فقرات هندسية بإدخال يدوي ومحرك يحسب، مساعد يقترح وما يقرر، ورئيس يعتمد — وحاسبة الطاقة الشمسية | `server/internal/apps/elecdesign/` | 3 | 4 | 0 |
 | [employment](#employment) | عقود الموظفين: بداية ونهاية عقد كل موظف، التجديد بلا تداخل، وتنبيه قبل الانتهاء بشهر | `server/internal/apps/employment/` | 1 | 1 | 1 |
 | [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
@@ -46,6 +47,7 @@
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [orgdesk](#orgdesk) | مكتب الإدارة: مشاكل الإدارة ووحداتها وخطة حلها، وجدول الصلاحيات (DOA)، والفريق وخطط الشهر بمكان واحد | `server/internal/apps/orgdesk/` | 5 | 4 | 1 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
+| [plansets](#plansets) | سيت المخططات: مخططات الشغلة على أقسام الحزمة العشرة، والحزمة تنطبع بهوية الشركة ويا عرض السعر | `server/internal/apps/plansets/` | 2 | 2 | 0 |
 | [profile](#profile) | ملف الشخص والقائمة الدائرية | `server/internal/apps/profile/` | 2 | 7 | 1 |
 | [projects](#projects) | المشاريع: المراحل، الدرجات، الاستلام من الحجز، الصور والتقارير، العرض والعقد والدفعات | `server/internal/apps/projects/` | 16 | 7 | 7 |
 | [purchasing](#purchasing) | المشتريات: الموردين، طلب المواد، التسعير والموافقة قبل الشراء، و«تم» للمخزن | `server/internal/apps/purchasing/` | 11 | 7 | 6 |
@@ -290,6 +292,17 @@
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
 | قاموس الأذن | `/admin/ear` | `ear.manage` | `web/src/admin/Ear.tsx` |
+
+## elecdesign
+- **المجلد:** `server/internal/apps/elecdesign/` — القواعد بـ`README.md`
+- **الجداول:** `elec_designs` · `elec_suggestions` · `elec_settings`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `elecdesign.calc` | حاسبة الطاقة الشمسية: السعة والألواح والبطارية والكلفة — كل رقم يدوي، ما ينحفظ | بالصلاحية (بلا وحدة) | `GET /api/v1/elec/solar-calc`<br>`POST /api/v1/elec/solar-calc` |
+| `elecdesign.review` | رئيس التصميم الكهربائي: يشوف كل التصاميم ويعتمد أو يرجّع بملاحظة | بالصلاحية (بلا وحدة) | `GET /api/v1/elec/review`<br>`GET /api/v1/elec/review/{id}`<br>`POST /api/v1/elec/review/{id}`<br>`POST /api/v1/elec/review/{id}/archive` |
+| `elecdesign.settings` | يعدّل افتراضيات حاسبة الطاقة الشمسية (ساعات الشمس، اللوح، أسعار الكيلوواط…) | منحة الشركة كلها | `PUT /api/v1/elec/solar-settings` |
+| `elecdesign.work` | مصمم الكهرباء: يفتح تصميم، يكتب الأحمال والمنتجات بإيده، يشغّل المساعد ويقبل أو يرفض اقتراحاته، ويرسل للاعتماد | بالصلاحية (بلا وحدة) | `GET /api/v1/elec/designs`<br>`GET /api/v1/elec/designs/{id}`<br>`GET /api/v1/elec/options`<br>`POST /api/v1/elec/designs`<br>`POST /api/v1/elec/designs/{id}/archive`<br>`POST /api/v1/elec/designs/{id}/copilot`<br>`POST /api/v1/elec/designs/{id}/submit`<br>`POST /api/v1/elec/preview`<br>`POST /api/v1/elec/suggestions/{id}`<br>`PUT /api/v1/elec/designs/{id}` |
 
 ## employment
 - **المجلد:** `server/internal/apps/employment/` — القواعد بـ`README.md`
@@ -568,6 +581,15 @@
 | هدفي والفريق | `/me/target` | `payroll.my` | `web/src/admin/PayrollB.tsx` |
 | الرواتب | `/admin/payroll` | `payroll.manage` | `web/src/admin/Payroll.tsx` |
 | مجموع الرواتب | `/admin/payroll-totals` | `payroll.totals` | `web/src/admin/PayrollB.tsx` |
+
+## plansets
+- **المجلد:** `server/internal/apps/plansets/` — القواعد بـ`README.md`
+- **الجداول:** `plan_sets` · `plan_files`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `plansets.manage` | يفتح سيت مخططات لمشروع، يرفع المخططات بأقسامها، يشيل ملف بسبب، ويأرشف | بالصلاحية (بلا وحدة) | `GET /api/v1/plansets-options`<br>`POST /api/v1/plansets`<br>`POST /api/v1/plansets/files/{id}/remove`<br>`POST /api/v1/plansets/{id}/archive`<br>`POST /api/v1/plansets/{id}/files`<br>`PUT /api/v1/plansets/{id}` |
+| `plansets.view` | يشوف سيتات المخططات وملفاتها ويطبع الحزمة (المخططات + عرض السعر بهوية الشركة) | بالصلاحية (بلا وحدة) | `GET /api/v1/plansets`<br>`GET /api/v1/plansets/files/{id}`<br>`GET /api/v1/plansets/{id}` |
 
 ## profile
 - **المجلد:** `server/internal/apps/profile/` — القواعد بـ`README.md`

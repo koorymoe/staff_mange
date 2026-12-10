@@ -8,6 +8,7 @@ import { RadialMenu } from './ui/RadialMenu'
 import { BackButton } from './ui/back'
 import { useTableLabels } from './ui/tableLabels'
 import { MatrixEye } from './ui/matrixEye'
+import { cmdPagesFor } from './command/pages'
 
 // ═══ الإطار — بترتيب النظام القديم (Layout.tsx بالقديم، دازاي 12-09: «نفس الواجهات القديمة: الألوان والطريقة والترتيب») ═══
 // القائمة: الشعار ← بطاقة الموظف ← «التنقل الرئيسي» ← مجاميع تنطوي (المختارة تنفتح لحالها) ← تسجيل الخروج تحت.
@@ -112,6 +113,7 @@ export default function Shell() {
             <Link to="/" className="tb-title">نظام شركة الأماني</Link>
           </div>
           <div className="tb-end">
+            {cmdPagesFor(s.can).length > 0 && <Link to="/command" className="to-cmd" title="النظام الأحمر: المشاريع والمقاولات والتصاميم">◆ <span>مركز المشاريع</span></Link>}
             {has('/me/ideas') && <Link to="/me/ideas" className="tb-chip idea" title="عندي فكرة">💡<span>فكرة</span></Link>}
             <PageSearch pages={pages} />
             <MatrixEye />
