@@ -301,7 +301,7 @@ export default function ExtraTasksPage({ embedded }: { embedded?: boolean } = {}
               kind="task" id={t.id} clause={t.clause} clauses={regulations.clauses}
               onSaved={(clause) => {
                 setTasks((rows) => rows.map((row) => row.id === t.id ? { ...row, clause } : row))
-                setClauseNotice('انحفظ ربط فقرة المهمة.')
+                setClauseNotice('حُفظ ربط فقرة المهمة.')
                 setReload((n) => n + 1)
               }}
             />

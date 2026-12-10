@@ -45,7 +45,7 @@ export default function MyScoreCard() {
         <b className="text-2xl" style={{ color }}>{d.final == null ? <span className="text-sm text-slate-500">{d.lowEvidence ? 'لا توجد بيانات كافية بعد' : 'لا يوجد تقييم'}</span> : <PctWhy title="تقييمي هذا الشهر" value={Math.round(d.final)}
           formula={<ScoreSteps d={d} />}
           meaning={<>رقمك هذا الشهر. ٨٠% فما فوق أخضر، و٦٠–٧٩ برتقالي، وأقل أحمر. ترفعه حين تكسب نقاط ماتركس (عمل في وقته، أوراق كاملة…)، ويقيّمك مسؤولوك تقييماً جيداً، وتحضر في وقتك، ويُدخل عملك للشركة بقدر راتبك.{tip ? ` أكثر ما خفّضه: ${tip.title}.` : ''}{d.prevFinal != null ? ` الشهر الماضي كان ${Math.round(d.prevFinal)}%.` : ''}{d.trend != null && Math.abs(d.trend) >= 2 ? (d.trend > 0 ? ` 📈 صاعد ${Math.round(d.trend)} عن معدّلك بآخر ٣ أشهر — كمّل!` : ` 📉 نازل ${Math.round(-d.trend)} عن معدّلك بآخر ٣ أشهر.`) : ''}</>}
-          source={<>نقاط ماتركس المسجّلة عليك هالشهر من الحجوزات والحضور والمهام، وتقييمات مسؤوليك (من ١ لـ٥)، وسجل حضورك مقابل جدولك. التفصيل الكامل تفتحه بالضغط على البطاقة.</>} />}</b>
+          source={<>نقاط ماتركس المسجّلة عليك هذا الشهر من الحجوزات والحضور والمهام، وتقييمات مسؤوليك (من ١ إلى ٥)، وسجل حضورك مقابل جدولك. وتفتح التفصيل الكامل بالضغط على البطاقة.</>} />}</b>
       </button>
       {tip?.advice && !open && <p className="mt-1 text-xs text-violet-800">💡 {tip.advice}</p>}
       {open && <div className="mt-3"><ScoreBreakdown d={d} mine /></div>}

@@ -49,7 +49,7 @@ test('وحدة التدريب: شجرة المنهج + الماتشينغ + تق
   const need = page.getByTestId('need-row').filter({ hasText: topic })
   await expect(need.getByText(/إلزامي/)).toBeVisible()
   await expect(need.getByRole('button', { name: 'ما يحتاج' })).toHaveCount(0) // الإلزامي ما ينلغي
-  await need.getByRole('button', { name: '📖 بدي التدريب' }).click()
+  await need.getByRole('button', { name: '📖 ابدأ التدريب' }).click()
   await expect(need.getByText('📖 بالتدريب')).toBeVisible()
   await need.getByRole('button', { name: /خلص — اكتب التقرير/ }).click()
   await need.getByPlaceholder(/تقرير التدريب/).fill('تدرب يومين على الحفر وطبّق بحجز')

@@ -141,7 +141,7 @@ export default function AuditIssuesPage({ embedded }: EmbeddedProps = {}) {
             </div>
             <div className="rounded-xl bg-amber-400/20 px-4 py-2 text-center ring-1 ring-amber-200/40 backdrop-blur">
               <p className="text-2xl font-black leading-none text-amber-100">{open.length}</p>
-              <p className="mt-1 text-[11px] text-amber-50">لسه مفتوح</p>
+              <p className="mt-1 text-[11px] text-amber-50">ما زال مفتوحاً</p>
             </div>
           </div>
         </div>

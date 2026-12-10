@@ -66,7 +66,7 @@ export default function ReplacementSuggestionsPanel({ part, compact = false }: {
       {showVeh && (data.fleetMedian != null
         ? <p className="text-[11px] text-slate-400">وسيط كلفة الأسطول (١٢ شهر): {fmt(data.fleetMedian)} د.ع</p>
         : data.fleetNote && <p className="text-[11px] text-slate-400">{data.fleetNote}</p>)}
-      <MatrixNote className="!py-1 !text-[11px]">هذا اقتراح — القرار إلكم.</MatrixNote>
+      <MatrixNote className="!py-1 !text-[11px]">هذا اقتراح — والقرار لكم.</MatrixNote>
     </div>
   )
 }

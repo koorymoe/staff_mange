@@ -47,7 +47,7 @@ export default function CrewSuggestionChips({ bookingId, onPick }: { bookingId: 
 
   return (
     <div className="mt-2 space-y-1.5 rounded-xl border border-violet-100 bg-violet-50/40 px-3 py-2">
-      <p className="text-[11px] font-extrabold text-violet-800">🧠 مقترح ماتركس{data.serviceName ? ` لـ«${data.serviceName}»` : ''} — اضغط حتى تجهّزه، والتثبيت إلك</p>
+      <p className="text-[11px] font-extrabold text-violet-800">🧠 مقترح ماتركس{data.serviceName ? ` لـ«${data.serviceName}»` : ''} — اضغط لتجهيزه، والتثبيت لك</p>
       {row('ليدر:', data.leaders)}
       {row('فني:', data.technicians)}
     </div>

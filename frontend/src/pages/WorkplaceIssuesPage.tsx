@@ -70,7 +70,7 @@ function Detail({ id, people }: { id: string; people: { id: string; name: string
             <textarea value={decision} onChange={(e) => setDecision(e.target.value)} rows={2} placeholder="ما القرار؟" className="w-full rounded-lg border border-slate-200 p-2 text-sm" />
             <div className="flex flex-wrap items-center gap-3 text-xs">
               <label>موعد المتابعة <input type="date" value={follow} onChange={(e) => setFollow(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1" /></label>
-              <label className="flex items-center gap-1"><input type="checkbox" checked={resolved} onChange={(e) => setResolved(e.target.checked)} /> انحلّت</label>
+              <label className="flex items-center gap-1"><input type="checkbox" checked={resolved} onChange={(e) => setResolved(e.target.checked)} /> حُلّت</label>
               <button type="button" disabled={busy || !decision.trim()} onClick={() => void run(() => api.decideIssue(id, decision, resolved ? 'RESOLVED' : 'IN_PROGRESS', follow || null))} className="rounded-lg bg-emerald-700 px-3 py-1 font-bold text-white disabled:opacity-50">احفظ القرار</button>
             </div>
             <p className="text-[11px] text-slate-400">بعد موعد المتابعة، يسأل ماتركس الطرفين في فضفضتهما «كيف أصبحت الأمور مع زميلك؟».</p>

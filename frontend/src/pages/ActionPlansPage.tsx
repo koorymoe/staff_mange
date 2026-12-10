@@ -138,7 +138,7 @@ function CreateModal({ onClose, onDone }: { onClose: () => void; onDone: () => v
             {(Object.keys(PROBLEMS) as APProblem[]).map((k) => <option key={k} value={k}>{PROBLEMS[k]}</option>)}
           </select>
         </label>
-        <label>منين جاي التقرير
+        <label>مصدر التقرير
           <select value={f.source} onChange={(e) => set('source', e.target.value as APSource)}>
             {(Object.keys(SOURCES) as APSource[]).map((k) => <option key={k} value={k}>{SOURCES[k]}</option>)}
           </select>

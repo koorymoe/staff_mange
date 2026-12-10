@@ -54,7 +54,7 @@ test('مراقبة التقييم تنفتح للمالك بجداولها، و�
   await uiLogin(page, owner)
   await page.goto('./org/score-monitor')
   await expect(page.getByRole('heading', { name: '🔍 مراقبة التقييم' })).toBeVisible()
-  await expect(page.getByText('🏛️ المدراء — منين جاي الرقم')).toBeVisible()
+  await expect(page.getByText('🏛️ المديرون — من أين جاء الرقم')).toBeVisible()
   await expect(page.getByText('👥 الموظفين — تفصيل كل تقييم')).toBeVisible()
   expect(problems).toEqual([])
   const tech = await prepare(request, 'TECHNICIAN')

@@ -162,7 +162,7 @@ export default function NetworkPricesPage() {
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
               </label>
               <label className="text-xs font-bold text-slate-600">
-                سعر كل وحدة زايدة
+                سعر كل وحدة زائدة
                 <input type="number" value={draft.extraPerUnit} onChange={(e) => setDraft({ ...draft, extraPerUnit: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
               </label>

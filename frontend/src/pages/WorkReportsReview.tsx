@@ -122,7 +122,7 @@ export default function WorkReportsReview() {
           </p>
         ) : (
           <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">
-            ✅ الحجز {found.booking.code} إله {found.reports.length} تقرير عمل — آخر واحد انرسل {new Date(found.reports[0].createdAt).toLocaleString('ar-IQ')}
+            ✅ الحجز {found.booking.code} له {found.reports.length} تقرير عمل — أُرسل آخرها في {new Date(found.reports[0].createdAt).toLocaleString('ar-IQ')}
             {found.reports[0].reviewedAt ? ' (متدقّق)' : ' (ينتظر التدقيق)'}. التفاصيل تحت.
           </p>
         )

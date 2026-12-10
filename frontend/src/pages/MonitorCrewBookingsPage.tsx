@@ -145,7 +145,7 @@ export default function MonitorCrewBookingsPage({ embedded }: EmbeddedProps = {}
                     <p><span className="text-slate-400">وصل: </span>{relTime(b.createdAt)}{' '}
                       {shifts[b.id] && <b className={shifts[b.id].shift === 'MORNING' ? 'text-amber-600' : 'text-indigo-700'}>{shifts[b.id].shift === 'MORNING' ? '🌅 صباحي' : '🌙 مسائي'}</b>}</p>
                     <p><span className="text-slate-400">موظف الفترة: </span>{shifts[b.id]?.owners.length
-                      ? shifts[b.id].owners.map((o) => <span key={o.id} className="me-1 font-bold text-slate-700" title="تقصيراته نحو خصم النقطة الجاية">{o.name} ({o.strikes % 10}/10)</span>)
+                      ? shifts[b.id].owners.map((o) => <span key={o.id} className="me-1 font-bold text-slate-700" title="تقصيراته نحو خصم النقطة التالية">{o.name} ({o.strikes % 10}/10)</span>)
                       : (b.confirmedByEmployee?.name || 'غير محدد')}</p>
                     <p><span className="text-slate-400">موعد الحجز: </span>{b.scheduledAt ? relTime(b.scheduledAt) : 'غير محدد'}</p>
                     <p><span className="text-slate-400">آخر تنبيه: </span>{relTime(s.lastAlertAt)}</p>
@@ -160,7 +160,7 @@ export default function MonitorCrewBookingsPage({ embedded }: EmbeddedProps = {}
                       </div>
                     ) : (
                       <div className="rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
-                        ⏳ الإداري لسه ما تواصل مع الزبون (ما ضغط "تم")
+                        ⏳ لم يتواصل الإداري مع الزبون بعد (لم يضغط "تم")
                         {b.createdAt && <> — ⏰ صار {elapsedSince(b.createdAt)} من إنشاء الحجز</>}
                       </div>
                     )}

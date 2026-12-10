@@ -203,7 +203,7 @@ export default function ServicePriceSuggestions() {
       {/* شنو يتجمّع — حتى يعرف إن الشغل ماشي مو واقف */}
       {growing.length > 0 && (
         <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
-          <p className="text-xs font-extrabold text-slate-600">📈 خدمات لسه تجمّع عيّناتها</p>
+          <p className="text-xs font-extrabold text-slate-600">📈 خدمات ما زالت تجمع عيّناتها</p>
           <div className="mt-1.5 space-y-1">
             {growing.map((s) => (
               <p key={s.serviceId} className="text-[11px] text-slate-600">

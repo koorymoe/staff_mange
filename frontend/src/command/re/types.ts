@@ -26,8 +26,8 @@ export const METHOD: Record<string, string> = { cash: 'نقد', transfer: 'تح�
 export const EXP_CAT: Record<string, string> = { maintenance: 'صيانة', utility: 'خدمات (ماء/كهرباء)', tax: 'ضريبة ورسوم', insurance: 'تأمين', cleaning: 'تنظيف', commission: 'عمولة', other: 'أخرى' }
 export const EVENT: Record<string, string> = {
   'property.create': 'أضاف العقار', 'property.update': 'عدّل العقار', 'property.archive': 'أرشف العقار',
-  'unit.add': 'أضاف وحدة', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة',
-  'lease.add': 'سوّى عقد إيجار', 'lease.end': 'أنهى عقد إيجار', 'charge.add': 'أضاف مطالبة', 'charge.void': 'ألغى مطالبة',
+  'unit.add': 'أضاف وحدة', 'unit.update': 'عدّل وحدة', 'unit.archive': 'أزال وحدة',
+  'lease.add': 'أنشأ عقد إيجار', 'lease.end': 'أنهى عقد إيجار', 'charge.add': 'أضاف مطالبة', 'charge.void': 'ألغى مطالبة',
   'payment.add': 'استلم دفعة', 'payment.void': 'ألغى دفعة', 'expense.add': 'سجّل مصروف', 'expense.void': 'ألغى مصروف',
   'payout.add': 'سلّم المالك', 'payout.void': 'ألغى تسليم',
 }

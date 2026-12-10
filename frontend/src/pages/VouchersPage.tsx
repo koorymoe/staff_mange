@@ -39,7 +39,7 @@ export default function VouchersPage() {
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') } finally { setBusy(false) }
   }
   const doCancel = async (v: V) => {
-    try { await apiRequest(`/vouchers/${v.id}/cancel`, { method: 'POST', body: JSON.stringify({ reason: cancel[v.id] ?? '' }) }); notify('انلغى السند', 'success'); void load() } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') }
+    try { await apiRequest(`/vouchers/${v.id}/cancel`, { method: 'POST', body: JSON.stringify({ reason: cancel[v.id] ?? '' }) }); notify('أُلغي السند', 'success'); void load() } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') }
   }
 
   return (

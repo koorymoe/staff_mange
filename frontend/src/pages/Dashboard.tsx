@@ -127,7 +127,7 @@ function StaffDashboard() {
       ? `عندك ${myTasks.length} مهمة — جرد عدتك قبل ما تطلع`
       : dueWeekly
         ? (daysSinceCheck === 0 ? 'حان وقت الجرد' : `آخر جرد قبل ${daysSinceCheck} يوم`)
-        : 'جردت اليوم ✓ — تكدر تراجع عدتك'
+        : 'جردت اليوم ✓ — يمكنك مراجعة عدّتك'
   const [mapTask, setMapTask] = useState<Booking | null>(null)
   const [taskAmounts, setTaskAmounts] = useState<Record<string, string>>({})
   const [taskAdvances, setTaskAdvances] = useState<Record<string, string>>({})
@@ -311,7 +311,7 @@ function StaffDashboard() {
     // ثلاث ضغطات لكل وحدة وهو بالسيارة بيده تلفون.
     {
       title: 'حساب تكلفة التنصيب',
-      desc: 'احسب كلفة شغلة قبل ما تبدأ',
+      desc: 'احسب كلفة مهمة قبل أن تبدأ',
       gradient: 'from-sky-500 via-sky-600 to-sky-700',
       iconPath: 'M9 7h6m-6 4h6m-6 4h4M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z',
       path: '/leader-invoices/new',

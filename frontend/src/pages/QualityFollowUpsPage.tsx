@@ -294,12 +294,12 @@ export default function QualityFollowUpsPage({ embedded }: EmbeddedProps = {}) {
                       disabled={busy === item.id || !canContact}
                       className={BTN_WARN_SOFT}
                     >
-                      🗿 الزبون مارد — ما يتعاون
+                      🗿 الزبون غير متعاون
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-400">
                     يخصم التقرير السلبي نقطة «شكوى الزبائن» من الليدر فوراً. وإن شككت في الزبون، فاختر «يحتاج كشف».
-                    ولو الزبون رفض يتعاون ما تكدر تطلّع منه معلومة، اختار «مارد» — تنسكّر بلا خصم ولا تبرئة.
+                    وإذا رفض الزبون التعاون ولم تستطع الحصول منه على معلومة، فاختر «غير متعاون» — فتُغلق بلا خصم ولا تبرئة.
                   </p>
                 </div>
               )}
@@ -344,7 +344,7 @@ export default function QualityFollowUpsPage({ embedded }: EmbeddedProps = {}) {
                       : item.reportType === 'STUBBORN' ? 'text-amber-800' : 'text-red-700'
                   }`}>
                     {item.reportType === 'POSITIVE' ? '✅ تقرير إيجابي'
-                      : item.reportType === 'STUBBORN' ? '🗿 الزبون مارد — ما تعاون' : '⛔ تقرير سلبي'}
+                      : item.reportType === 'STUBBORN' ? '🗿 الزبون لم يتعاون' : '⛔ تقرير سلبي'}
                   </span>
                   {item.penalizedEmployee && (
                     <span className="text-slate-600"> — خُصمت نقطة من {item.penalizedEmployee.name}</span>

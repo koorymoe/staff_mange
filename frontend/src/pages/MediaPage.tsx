@@ -15,7 +15,7 @@ const STATUS: Record<MediaBrief['status'], { label: string; cls: string }> = {
   SCHEDULED: { label: '📅 انحدد موعد التصوير', cls: 'bg-sky-100 text-sky-800' },
   SHOT: { label: '🎬 صوّرنا', cls: 'bg-amber-100 text-amber-800' },
   PUBLISHED: { label: '✅ انتشر', cls: 'bg-emerald-100 text-emerald-800' },
-  CANCELLED: { label: '✖ انلغى', cls: 'bg-slate-100 text-slate-600' },
+  CANCELLED: { label: '✖ أُلغي', cls: 'bg-slate-100 text-slate-600' },
 }
 const dt = (s: string | null) => (s ? new Date(s).toLocaleString('ar-IQ', { weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
 const d = (s: string | null) => (s ? new Date(s).toLocaleDateString('ar-IQ') : '—')

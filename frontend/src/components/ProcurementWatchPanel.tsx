@@ -57,7 +57,7 @@ export default function ProcurementWatchPanel() {
             <span className="text-xs text-slate-500">{fullDays} من {d.vehicleDays.length} يوم كاملة</span>
           </div>
           <p className={`mb-2 rounded-lg px-2 py-1 text-xs ${d.unratedToday.length ? 'bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700'}`}>
-            {d.unratedToday.length ? `اليوم بعد ما انقيّمت: ${d.unratedToday.join('، ')}` : '✅ اليوم كل السيارات انقيّمت'}
+            {d.unratedToday.length ? `لم تُقيَّم اليوم بعد: ${d.unratedToday.join('، ')}` : '✅ قُيّمت كل السيارات اليوم'}
           </p>
           <div className="flex flex-wrap gap-1">
             {d.vehicleDays.map((x) => (

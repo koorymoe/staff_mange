@@ -169,7 +169,7 @@ export default function OwnerCostsPage() {
             <label>ساعات اليوم<input type="number" min={1} max={24} value={edit.hoursPerDay} onChange={(e) => setEdit({ ...edit, hoursPerDay: Number(e.target.value) })} className={`${inp} mt-1 w-full`} dir="ltr" /></label>
             <label>أيام الدوام بالشهر<input type="number" min={1} max={31} value={edit.daysPerMonth} onChange={(e) => setEdit({ ...edit, daysPerMonth: Number(e.target.value) })} className={`${inp} mt-1 w-full`} dir="ltr" /></label>
             <label>إجازات بالشهر<input type="number" min={0} value={edit.leaveDays} onChange={(e) => setEdit({ ...edit, leaveDays: Number(e.target.value) })} className={`${inp} mt-1 w-full`} dir="ltr" /></label>
-            {edit.kind === 'EARNER' && <label>الهدف اليومي (يدوي)<input type="number" min={0} value={edit.dailyTarget || ''} onChange={(e) => setEdit({ ...edit, dailyTarget: Number(e.target.value) })} placeholder="فارغ = يتحسب لحاله" className={`${inp} mt-1 w-full`} dir="ltr" /></label>}
+            {edit.kind === 'EARNER' && <label>الهدف اليومي (يدوي)<input type="number" min={0} value={edit.dailyTarget || ''} onChange={(e) => setEdit({ ...edit, dailyTarget: Number(e.target.value) })} placeholder="فارغ = يُحسب تلقائياً" className={`${inp} mt-1 w-full`} dir="ltr" /></label>}
             <p className="self-end text-xs text-slate-600">ساعات الشهر: <b>{edit.hoursPerDay * (edit.daysPerMonth - edit.leaveDays)}</b></p>
             <div className="flex items-end gap-2"><button type="button" onClick={() => void saveEmp()} className="rounded-lg bg-[#0f2040] px-4 py-1.5 font-bold text-white">احفظ</button><button type="button" onClick={() => setEdit(null)} className="text-slate-500">إلغاء</button></div>
           </div>
@@ -181,7 +181,7 @@ export default function OwnerCostsPage() {
               <tr key={e.employeeId} className="text-center">
                 <td className="p-2 text-start font-bold">{e.name}</td><td>{KIND[e.kind]}</td><td>{e.shift ? SHIFT[e.shift] : '—'}</td>
                 <td dir="ltr">{iqd(e.salary)}</td><td dir="ltr">{iqd(e.baseSalary)}</td><td>{e.hoursPerDay}</td><td>{e.daysPerMonth}</td><td>{e.leaveDays}</td><td dir="ltr">{e.dailyTarget > 0 ? iqd(e.dailyTarget) : '—'}</td>
-                <td className="whitespace-nowrap"><button type="button" onClick={() => setEdit({ ...e })} className="px-2 text-[#0f2040]">✏️</button><button type="button" onClick={() => void call(`/owner/costs/employees/${e.employeeId}`, 'DELETE')} className="px-2 text-rose-600" aria-label="شيل من الحساب">✕</button></td>
+                <td className="whitespace-nowrap"><button type="button" onClick={() => setEdit({ ...e })} className="px-2 text-[#0f2040]">✏️</button><button type="button" onClick={() => void call(`/owner/costs/employees/${e.employeeId}`, 'DELETE')} className="px-2 text-rose-600" aria-label="إزالة من الحساب">✕</button></td>
               </tr>
             ))}
           </tbody>

@@ -264,7 +264,7 @@ export function AccessPage({
       )}
       {navigation && (
         <Dialog
-          title="عندك تغييرات ما انحفظت"
+          title="لديك تغييرات لم تُحفظ"
           busy={false}
           cancel={() => setNavigation(null)}
         >

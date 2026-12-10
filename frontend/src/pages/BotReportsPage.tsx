@@ -103,7 +103,7 @@ function ReportCard({ r, labels, expanded, onToggle, onSaved }: {
     setSaving(true); setMsg('')
     try {
       await api.updateBotReport(r.id, { status: st, reply: reply.trim() || undefined })
-      setReply(''); setMsg('انحفظ ووصل للموظف ✅'); onSaved()
+      setReply(''); setMsg('حُفظ ووصل إلى الموظف ✅'); onSaved()
     } catch (e) { setMsg(e instanceof Error ? e.message : 'تعذر الحفظ') } finally { setSaving(false) }
   }
   // (دازاي 11-18) أزرار سريعة جنب كل بلاغ: «تم الحل» بضغطة، و«يحتاج توضيح» بسؤال يوصل للموظف

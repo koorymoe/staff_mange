@@ -144,7 +144,7 @@ export default function RolesGuidePage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-emerald-200 bg-white p-4">
-          <h3 className="mb-2 font-bold text-emerald-800">✅ يكدر يوصل ({visible.length})</h3>
+          <h3 className="mb-2 font-bold text-emerald-800">✅ يستطيع الوصول ({visible.length})</h3>
           <div className="space-y-1">
             {visible.map((i, idx) => {
               const tags = sensitiveOf(i.to || '')
@@ -164,7 +164,7 @@ export default function RolesGuidePage() {
         {/* ⚠️ «ما يكدر» تنعرض بنفس الوزن: أخطر سؤال بالصلاحيات هو
             «هل هذا الدور يوصل للفلوس؟» — ولازم ينجاوب صراحةً. */}
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
-          <h3 className="mb-2 font-bold text-slate-700">🚫 ما يكدر يوصل ({hidden.length})</h3>
+          <h3 className="mb-2 font-bold text-slate-700">🚫 لا يستطيع الوصول ({hidden.length})</h3>
           <div className="max-h-[420px] space-y-1 overflow-y-auto">
             {hidden.map((i, idx) => {
               const tags = sensitiveOf(i.to || '')

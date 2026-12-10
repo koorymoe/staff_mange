@@ -356,7 +356,7 @@ function MailStatus() {
   return (
     <div className={`rounded-2xl border p-4 text-sm ${st.configured ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-300 bg-amber-50'}`}>
       {st.configured
-        ? <p className="font-bold text-emerald-800">✅ إرسال رموز التأكيد شغّال من <span dir="ltr">{st.from}</span></p>
+        ? <p className="font-bold text-emerald-800">✅ إرسال رموز التأكيد يعمل من <span dir="ltr">{st.from}</span></p>
         : <div className="text-amber-900"><p className="font-bold">⚠️ إرسال رموز التأكيد متوقف — ناقص إعدادات Gmail بملف .env على السيرفر</p>
             <p className="mt-1 text-xs">SMTP_HOST=smtp.gmail.com · SMTP_PORT=587 · SMTP_USER · SMTP_PASS (كلمة سر التطبيق) · MAIL_FROM — بعدها: docker compose up -d backend</p></div>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -418,7 +418,7 @@ function PartnersTab() {
                   <td className="p-3" dir="ltr"><code className="text-xs">bp_{p.keyHint}</code></td>
                   <td className="p-3">{p.bookings}</td>
                   <td className="p-3 text-slate-500">{p.lastUsedAt ? new Date(p.lastUsedAt).toLocaleString('ar-IQ') : '—'}</td>
-                  <td className="p-3">{p.active ? <span className="text-emerald-700">✅ شغّال</span> : <span className="text-slate-400">⏸️ موقوف</span>}</td>
+                  <td className="p-3">{p.active ? <span className="text-emerald-700">✅ مفعّل</span> : <span className="text-slate-400">⏸️ موقوف</span>}</td>
                   <td className="p-3"><button onClick={() => toggle(p)} className={p.active ? BTN_DANGER_SOFT : 'rounded-lg border px-3 py-1 text-xs'}>{p.active ? 'إيقاف' : 'تشغيل'}</button></td>
                 </tr>
               ))}

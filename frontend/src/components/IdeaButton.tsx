@@ -32,7 +32,7 @@ function IdeaModal({ onClose }: { onClose: () => void }) {
     setBusy(true)
     try {
       await apiRequest('/me/ideas', { method: 'POST', body: JSON.stringify({ text, category: cat }) })
-      notify('انرسلت فكرتك لمدير إدارتك — يرد خلال ٤٨ ساعة', 'success')
+      notify('أُرسلت فكرتك إلى مدير إدارتك — يردّ خلال ٤٨ ساعة', 'success')
       setText(''); load()
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر الإرسال') } finally { setBusy(false) }
   }

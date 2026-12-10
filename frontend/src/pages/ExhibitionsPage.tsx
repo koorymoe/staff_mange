@@ -257,7 +257,7 @@ export default function ExhibitionsPage({ embedded }: { embedded?: boolean } = {
       {/* قائمة ترشيح الموظفين — مجمّعة بالترتيب: تقنيين ومهندسين، مصممين، الباقي */}
       {nominateFor && (
         <Modal title="ترشيح موظفين للمعرض" onClose={() => setNominateFor(null)} size="lg" bodyClassName="p-5">
-            <p className="mt-1 text-sm text-slate-500">اختر من القائمة — تكدر تختار أكثر من واحد.</p>
+            <p className="mt-1 text-sm text-slate-500">اختر من القائمة — يمكنك اختيار أكثر من واحد.</p>
 
             <div className="mt-3 max-h-80 overflow-y-auto rounded-lg border border-slate-200">
               {groupNominees(employees).map((g) => (

@@ -49,7 +49,7 @@ export default function ServiceTimes() {
                 <tr key={r.serviceId} className="border-t border-slate-100">
                   <td className="p-2 font-bold">{r.name}</td>
                   <td className="p-2 text-center text-slate-600">{r.learned != null ? `${r.learned} د (${r.samples} حجز)` : <span className="text-slate-400">{r.samples ? `${r.samples} حجز — قليل` : 'لا توجد بيانات'}</span>}</td>
-                  <td className="p-2 text-center">{used != null ? <b>{used} د{r.override != null && ' ✍️'}</b> : <span className="text-slate-400">ما ينقاس</span>}</td>
+                  <td className="p-2 text-center">{used != null ? <b>{used} د{r.override != null && ' ✍️'}</b> : <span className="text-slate-400">لا يُقاس</span>}</td>
                   {canEdit && <td className="p-2">
                     <div className="flex items-center justify-center gap-1">
                       <input type="number" min={5} max={1440} value={edit[r.serviceId] ?? ''} placeholder={used != null ? String(used) : ''}

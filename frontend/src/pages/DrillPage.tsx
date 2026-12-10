@@ -45,7 +45,7 @@ export default function DrillPage() {
         </div>
         {d?.extra && d.extra.total > 0 && (
           <p className="mt-3 rounded-xl bg-white/10 px-3 py-2 text-sm">
-            📈 نجاح الأسبوع: خلص <b>{d.extra.completed}</b> من أصل <b>{d.extra.total}</b> حجز = <b><PctWhy title="نجاح الأسبوع" suffix="٪" parts={{ numLabel: 'حجز خلص', num: d.extra.completed, denLabel: 'حجز بهالقائمة', den: d.extra.total }}
+            📈 نجاح الأسبوع: انتهى <b>{d.extra.completed}</b> من أصل <b>{d.extra.total}</b> حجز = <b><PctWhy title="نجاح الأسبوع" suffix="٪" parts={{ numLabel: 'حجز انتهى', num: d.extra.completed, denLabel: 'حجز في هذه القائمة', den: d.extra.total }}
               meaning={<>نسبة حجوزات هذا الأسبوع التي بلغت حالة «مكتمل». وكلما ارتفعت كان أفضل؛ فالحجز المفتوح أو المنتظر يخفضها، وترتفع حالما يُغلق الحجز.</>}
               source={<>الحجوزات نفسها الظاهرة في القائمة أدناه (جدول الحجوزات بشرط بطاقة «نجاح الأسبوع» نفسه في اللوحة)، والمكتمل منها هو ما حالته COMPLETED.</>} /></b>
             {' '}— أما البقية ({d.extra.total - d.extra.completed}) فترى حالة كل منها في عمود «أين وصل».

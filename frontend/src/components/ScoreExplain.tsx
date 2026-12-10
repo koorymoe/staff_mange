@@ -17,7 +17,7 @@ export default function ScoreExplain({ group }: { group: string }) {
   return (
     <div className="space-y-3" dir="rtl">
       <div className="flex flex-wrap items-center gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر على موظف…" className="min-w-[12rem] flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن موظف…" className="min-w-[12rem] flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
         <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> كل المجاميع</label>
       </div>
       {shown.length === 0 && <p className="text-sm text-slate-400">لا يوجد.</p>}

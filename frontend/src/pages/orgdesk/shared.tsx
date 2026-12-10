@@ -36,7 +36,7 @@ export const percent = (n: number) =>
 export const statuses = {
   OPEN: 'مفتوحة',
   IN_PROGRESS: 'قيد المعالجة',
-  RESOLVED: 'انحلت',
+  RESOLVED: 'حُلّت',
 }
 
 export const date = (value: string) => {

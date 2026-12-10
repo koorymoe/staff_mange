@@ -83,7 +83,7 @@ export default function FieldBoard() {
                   {d.items.map((b) => <Card key={b.id} b={b} bucket={g.bucket} ft={timing[b.id]} />)}
                 </div>
               )}
-            {d && d.total > d.items.length && <p className="mt-2 text-[11px] text-slate-500">ينعرض أول {d.items.length} من {d.total}.</p>}
+            {d && d.total > d.items.length && <p className="mt-2 text-[11px] text-slate-500">يُعرض أول {d.items.length} من {d.total}.</p>}
           </section>
         )
       })}

@@ -53,7 +53,7 @@ function Binding({
         { method: 'PUT', body: JSON.stringify({ clause: next }) },
       )
       setConfirmed(value)
-      setNotice('انحفظ ربط الفقرة.')
+      setNotice('حُفظ ربط الفقرة.')
       onSaved?.(next)
     } catch (e) {
       setError((e as Error).message)

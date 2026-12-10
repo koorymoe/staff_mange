@@ -46,7 +46,7 @@ const FACT_LABELS: Record<string, string> = {
   requestedBeforeStop: 'طلب المادة قبل ما يوقّف',
   lastRequestStatus: 'حالة آخر طلب',
   cartItemsTotal: 'مواد بسلة الزبون',
-  cartItemsAfterStart: 'مواد انضافت بعد ما بدأ الشغل',
+  cartItemsAfterStart: 'مواد أُضيفت بعد بدء العمل',
   stopsLast30Days: 'توقفاته بآخر ٣٠ يوم',
 }
 
@@ -192,7 +192,7 @@ export default function AiInsightsPage() {
         <div className="rounded-2xl border border-white bg-white p-5 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
           <h3 className="mb-1 font-bold text-[#0f2040]">🔎 الاستكشاف الأسبوعي</h3>
           <p className="mb-3 text-xs text-slate-500">
-            أنماط شاذة عن المعدل العام — النظام فحصها لحاله بلا سؤال محدد، كل اثنين.
+            أنماط شاذة عن المعدل العام — فحصها النظام تلقائياً بلا سؤال محدد، كل يوم اثنين.
           </p>
           <div className="space-y-2">
             {discoveryMetrics.map((m) => (

@@ -77,11 +77,11 @@ export default function EmployeeDossierPage() {
               {d.strong.map((r) => <p key={r.rule} className="text-sm text-emerald-700">✓ {r.title} — <PctWhy title={`قاعدة «${r.title}»`} suffix="٪" value={Math.round(r.pct)}
                 formula={<>مجموع النقاط التي نالها في هذه القاعدة ÷ مجموع أعلى نقاط ممكنة لها، على {r.n} مرة حُسبت عليه في آخر ٦٠ يوماً = {r.pct.toFixed(0)}٪.</>}
                 meaning={<>مقدار ما يحققه من هذه القاعدة. «أقوى» = ٨٠٪ أو أكثر (أعلى ٣)، و«أضعف» = أقل من ٦٠٪ (أدنى ٣). ولا تظهر هنا القاعدة التي حُسبت أقل من ٣ مرات.</>}
-                source={<>نقاط ماتركس المسجلة على هالموظف (بلا الملغية، وبلا الحضور والجرد) بآخر ٦٠ يوم.</>} /> <span className="text-xs text-slate-400">({r.n})</span></p>)}
+                source={<>نقاط ماتركس المسجلة على هذا الموظف (بلا الملغاة، وبلا الحضور والجرد) في آخر ٦٠ يوماً.</>} /> <span className="text-xs text-slate-400">({r.n})</span></p>)}
               {d.weak.map((r) => <p key={r.rule} className="text-sm text-red-700">✗ {r.title} — <PctWhy title={`قاعدة «${r.title}»`} suffix="٪" value={Math.round(r.pct)}
                 formula={<>مجموع النقاط التي نالها في هذه القاعدة ÷ مجموع أعلى نقاط ممكنة لها، على {r.n} مرة حُسبت عليه في آخر ٦٠ يوماً = {r.pct.toFixed(0)}٪.</>}
                 meaning={<>مقدار ما يحققه من هذه القاعدة. «أقوى» = ٨٠٪ أو أكثر (أعلى ٣)، و«أضعف» = أقل من ٦٠٪ (أدنى ٣). ولا تظهر هنا القاعدة التي حُسبت أقل من ٣ مرات.</>}
-                source={<>نقاط ماتركس المسجلة على هالموظف (بلا الملغية، وبلا الحضور والجرد) بآخر ٦٠ يوم.</>} /> <span className="text-xs text-slate-400">({r.n})</span></p>)}
+                source={<>نقاط ماتركس المسجلة على هذا الموظف (بلا الملغاة، وبلا الحضور والجرد) في آخر ٦٠ يوماً.</>} /> <span className="text-xs text-slate-400">({r.n})</span></p>)}
               {d.strong.length + d.weak.length === 0 && <p className="text-sm text-slate-400">لا توجد بيانات كافية بعد.</p>}
               <p className="mt-2 text-sm"><b>السرعة:</b> {d.speedRatio === null ? 'لا توجد حجوزات كافية' : `${d.speedRatio.toFixed(2)} من المعتاد على ${d.speedN} حجز ${d.speedRatio >= 1.4 ? '🐢' : d.speedRatio <= 0.7 ? '⚡' : ''}`}</p>
             </div>

@@ -28,7 +28,7 @@ export default function ServiceRulesEditor({ services }: { services: Service[] }
         وقت الالتزام: خلال كم ساعة من تسجيل الحجز يجب أن ينتهي (يظهر للمنسّق، وينبّه قبل ٦ ساعات، ويُصعَّد إلى المدير إذا تجاوزه).
         الصور: أقل عدد من صور «بعد العمل» قبل أن يتمكن الفني من الضغط على «تم» — صفر يعني بلا شرط.
       </p>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 دوّر على الخدمة" className="mb-2 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px]" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 ابحث عن الخدمة" className="mb-2 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px]" />
       <div className="space-y-1.5">
         {services
           .filter((s) => !q.trim() || s.name.toLowerCase().includes(q.trim().toLowerCase()))

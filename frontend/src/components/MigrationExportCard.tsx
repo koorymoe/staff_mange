@@ -55,7 +55,7 @@ export default function MigrationExportCard() {
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className={btn} disabled={busy !== null}
           onClick={() => run('zip', () => api.exportMigrationZip({ salaries, binaries }))}>
-          {busy === 'zip' ? '⏳ جاري التصدير… (ممكن ياخذ دقايق)' : '⬇️ تصدير كل البيانات (ZIP)'}
+          {busy === 'zip' ? '⏳ جارٍ التصدير… (قد يستغرق دقائق)' : '⬇️ تصدير كل البيانات (ZIP)'}
         </button>
         <button type="button" className={btn} disabled={busy !== null} onClick={loadCounts}>
           {busy === 'counts' ? '⏳ جاري العد…' : '🔢 الملفات وأعدادها'}

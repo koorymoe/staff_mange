@@ -588,7 +588,7 @@ export default function MyTasks() {
             {bookings.some((b) => b.handoverToId === employee?.id && b.status !== 'COMPLETED' && b.status !== 'CANCELLED') && (
               <button type="button" onClick={() => navigate('/my-handovers')}
                 className="mb-3 w-full rounded-xl border-2 border-orange-200 bg-orange-50 px-4 py-3 text-right text-sm font-bold text-orange-900">
-                🛠️ عندك حجوزات مرحّلة إلك ← افتح «الحجوزات»
+                🛠️ لديك حجوزات مرحّلة إليك ← افتح «الحجوزات»
               </button>
             )}
             <MyScoreCard />
@@ -627,7 +627,7 @@ export default function MyTasks() {
                         إنه لسه ما انثبت، فما يروح للزبون بلا موعد. */}
                     {b.status === 'PENDING' && (
                       <div className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
-                        ⏳ لسه ما انثبت — انتظر التثبيت والموعد قبل ما تتحرك
+                        ⏳ لم يُثبَّت بعد — انتظر التثبيت والموعد قبل أن تتحرك
                       </div>
                     )}
                     <div className="flex items-center justify-between">

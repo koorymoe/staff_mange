@@ -50,7 +50,7 @@ test('نسب الرئيسية: كل نسبة تنضغط وتشرح نفسها', 
     const dlg = page.getByRole('dialog', { name: /منين جات/ })
     await expect(dlg.getByTestId('pct-formula')).toBeVisible()
     await expect(dlg.getByText('💡 ماذا تعني')).toBeVisible()
-    await expect(dlg.getByText('📂 منين تجي الأرقام')).toBeVisible()
+    await expect(dlg.getByText('📂 من أين تأتي الأرقام')).toBeVisible()
     await dlg.getByRole('button', { name: 'سد' }).click()
   }
   expect(problems).toEqual([])

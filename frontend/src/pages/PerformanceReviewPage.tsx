@@ -373,7 +373,7 @@ function BookingReviewCard({ booking, onSaved }: { booking: BookingAwaitingRevie
           </div>
 
           {err && <p className="px-4 pb-2 text-[11px] font-bold text-red-600">{err}</p>}
-          {okMsg && <p className="px-4 pb-2 text-[11px] font-bold text-emerald-700">✅ انحفظ التقييم</p>}
+          {okMsg && <p className="px-4 pb-2 text-[11px] font-bold text-emerald-700">✅ حُفظ التقييم</p>}
 
           <div className="border-t border-slate-100 px-3 pb-3 pt-3 sm:px-4">
             <button
@@ -449,7 +449,7 @@ function CrewCard({ member, draft, onChange }: {
             <p className="truncate text-sm font-bold text-slate-800">{member.name}</p>
             {member.position && <p className="text-[10px] text-slate-500">{member.position}</p>}
           </div>
-          {member.rating && <span className="mr-auto shrink-0 rounded-lg bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">انقيّم</span>}
+          {member.rating && <span className="mr-auto shrink-0 rounded-lg bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">قُيّم</span>}
         </div>
       </div>
     </div>

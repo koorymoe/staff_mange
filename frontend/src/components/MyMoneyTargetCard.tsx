@@ -19,7 +19,7 @@ export default function MyMoneyTargetCard() {
   return (
     <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm" data-testid="my-money-target">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-extrabold text-[#0f2040]">🎯 هدفي هالشهر</h2>
+        <h2 className="text-lg font-extrabold text-[#0f2040]">🎯 هدفي هذا الشهر</h2>
         <span className="text-xs text-slate-500">ترتيبك #{t.rank}</span>
       </div>
       <div>

@@ -40,7 +40,7 @@ export default function BookingVisits({ bookingId }: { bookingId: string }) {
         <span className="mr-1.5 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-black text-brand-700">
           {visits.length}
         </span>
-        <span className="mr-1.5 font-normal text-slate-400">— كل طلعة تنحسب لكادرها</span>
+        <span className="mr-1.5 font-normal text-slate-400">— كل خرجة تُحسب لكادرها</span>
       </p>
 
       <div className="space-y-2">

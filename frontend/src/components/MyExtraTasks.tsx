@@ -77,7 +77,7 @@ export default function MyExtraTasks() {
     <div dir="rtl" className="mb-4 rounded-2xl border-2 border-brand-200 bg-brand-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold text-[#0f2040]">
-          📋 مهام موجّهة إلك {openTasks.length > 0 && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs text-white">{openTasks.length}</span>}
+          📋 مهام موجّهة إليك {openTasks.length > 0 && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs text-white">{openTasks.length}</span>}
         </h3>
         <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
           <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />

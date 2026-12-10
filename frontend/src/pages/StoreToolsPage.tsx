@@ -61,7 +61,7 @@ export default function StoreToolsPage() {
     setBusy(true); setEditErr('')
     try {
       await api.updateOnDemandTool(editFor.id, data)
-      setEditFor(null); load(); notify('انحفظ التعديل ✅', 'success')
+      setEditFor(null); load(); notify('حُفظ التعديل ✅', 'success')
     } catch (e) { setEditErr(e instanceof Error ? e.message : 'تعذر الحفظ') } finally { setBusy(false) }
   }
 

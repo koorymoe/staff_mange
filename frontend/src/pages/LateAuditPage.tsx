@@ -193,7 +193,7 @@ export default function LateAuditPage() {
       {/* (دازاي 11-06) بالانتظار: الموظف سجّل «زبون ما رد» أو «الزبون يقرر» — مو تأخير، بس تبين المحاولات */}
       {data?.waiting && data.waiting.length > 0 && (
         <div className="rounded-2xl bg-white p-3 shadow-sm">
-          <p className="mb-2 text-sm font-bold text-slate-700">⏸️ بالانتظار — ما تنحسب متأخرة ({data.waiting.length})</p>
+          <p className="mb-2 text-sm font-bold text-slate-700">⏸️ بالانتظار — لا تُحسب متأخرة ({data.waiting.length})</p>
           <table className="min-w-full text-right text-sm">
             <thead className="bg-slate-50 text-slate-600">
               <tr><th className="px-3 py-1.5">الحجز</th><th className="px-3 py-1.5">الموعد</th><th className="px-3 py-1.5">السبب</th><th className="px-3 py-1.5">المحاولات</th><th className="px-3 py-1.5">من</th><th className="px-3 py-1.5">ملاحظة</th></tr>

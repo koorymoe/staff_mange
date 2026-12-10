@@ -149,7 +149,7 @@ function NotesTab({ rows }: { rows: TcInsight[] | null }) {
                   <td className="tc-td tc-muted">{x.partials}</td>
                   <td className="tc-td">{x.skills}</td>
                   <td className="tc-td tc-exam">{x.lastExamPct != null ? <PctWhy title={`آخر اختبار ${x.name}`} value={x.lastExamPct}
-                    formula={<>درجته بآخر اختبار خلّصه ÷ الدرجة الكاملة لذاك الاختبار × 100 = <b>{x.lastExamPct}%</b> (الكسر ينشال).</>}
+                    formula={<>درجته في آخر اختبار أنهاه ÷ الدرجة الكاملة لذلك الاختبار × 100 = <b>{x.lastExamPct}%</b> (يُحذف الكسر).</>}
                     meaning={<>نسبة إجاباته الصحيحة في آخر اختبار تدريبي أدّاه — وكلما ارتفعت دلّت على فهم أكبر للمادة. وهذا آخر اختبار فقط، وليس معدل كل اختباراته.</>}
                     source={<>محاولات الاختبار بمركز التدريب: آخر محاولة خلّصها هذا الموظف (حسب وقت الإنهاء).</>} /> : '—'}</td>
                   <td className="tc-td text-xs tc-note">
@@ -186,7 +186,7 @@ function TracksTab() {
                     <span>💪 يتقنها: <b>{t.masters}</b></span><span>🎓 برامج: <b>{t.programs}</b></span>
                   </div>
                   {!ready && <p className="mt-2 text-[11px] font-bold text-amber-700">⚠️ البيئة ناقصة — {t.materials === 0 ? 'لا توجد مواد تدريب' : 'لا توجد مهارات معرّفة'}</p>}
-                  {t.masters === 0 && t.skills > 0 && <p className="mt-1 text-[11px] font-bold text-red-600">محد يتقن هالخدمة — أولوية تدريب</p>}
+                  {t.masters === 0 && t.skills > 0 && <p className="mt-1 text-[11px] font-bold text-red-600">لا أحد يتقن هذه الخدمة — أولوية تدريب</p>}
                 </div>
               )
             })}

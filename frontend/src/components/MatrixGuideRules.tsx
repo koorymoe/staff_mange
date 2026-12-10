@@ -48,7 +48,7 @@ export default function MatrixGuideRules() {
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-extrabold text-[#0f2040]">📚 تعليمات ماتركس</h3>
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${modelOn ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
-          {modelOn ? '🧠 هايكو شغّال — يصيغ التوجيه بنفسه' : '📏 بالتعليمات حرفياً — هايكو ينتظر المفتاح'}
+          {modelOn ? '🧠 هايكو مفعّل — يصيغ التوجيه بنفسه' : '📏 بالتعليمات حرفياً — هايكو ينتظر المفتاح'}
         </span>
       </div>
       <p className="mb-3 text-xs text-slate-500">

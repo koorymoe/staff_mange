@@ -81,7 +81,7 @@ export default function DecorPanel({ booking }: { booking: Booking }) {
             <option value="BEFORE">يطلعون قبل الشعبة (افتراضياً قبل بيوم)</option>
             <option value="WITH">يخرجون مع الشعبة في الموعد نفسه</option>
           </select>
-          <input type="datetime-local" value={form.at} onChange={(e) => setForm({ ...form, at: e.target.value })} className="rounded-lg border border-slate-300 px-2 py-1.5" title="فارغ = ينحسب من موعد الحجز" />
+          <input type="datetime-local" value={form.at} onChange={(e) => setForm({ ...form, at: e.target.value })} className="rounded-lg border border-slate-300 px-2 py-1.5" title="فارغ = يُحسب من موعد الحجز" />
           <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="ما العمل؟ (مثلاً قاعدة لجهاز العرض)" className="rounded-lg border border-slate-300 px-2 py-1.5" />
           <div className="flex gap-2 sm:col-span-2">
             <button type="button" disabled={busy} onClick={add} className="rounded-lg bg-orange-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">{busy ? '…' : 'سجّل حجز الديكور'}</button>

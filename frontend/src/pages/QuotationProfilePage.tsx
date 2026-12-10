@@ -583,7 +583,7 @@ export default function QuotationProfilePage() {
 
   const save = async () => {
     setSaving(true)
-    try { await api.saveQuotationProfile(q.id, profile); notify('انحفظ البروشور ✅', 'success') }
+    try { await api.saveQuotationProfile(q.id, profile); notify('حُفظ البروشور ✅', 'success') }
     catch (e) { notify((e as Error).message, 'error') }
     finally { setSaving(false) }
   }

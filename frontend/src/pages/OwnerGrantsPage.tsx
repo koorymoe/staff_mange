@@ -54,7 +54,7 @@ export default function OwnerGrantsPage() {
         <section className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200">
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={() => setPicked(new Set(data.delegable.map((d) => d.action)))} className="rounded-lg px-3 py-1 text-sm ring-1 ring-slate-300">اختار الكل</button>
-            <button type="button" onClick={() => setPicked(new Set())} className="rounded-lg px-3 py-1 text-sm ring-1 ring-slate-300">شيل الكل</button>
+            <button type="button" onClick={() => setPicked(new Set())} className="rounded-lg px-3 py-1 text-sm ring-1 ring-slate-300">إزالة الكل</button>
             <span className="text-xs text-slate-500">{picked.size} من {data.delegable.length}</span>
           </div>
           <ul className="grid gap-1 sm:grid-cols-2">

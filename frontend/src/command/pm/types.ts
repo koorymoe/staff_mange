@@ -60,13 +60,13 @@ export const BILL_ST: Record<string, string> = { planned: 'مخططة', invoiced
 export const CHANGE_ST: Record<string, string> = { pending: 'ينتظر قرار', approved: 'موافق', rejected: 'مرفوض' }
 export const EVENT: Record<string, string> = {
   'project.create': 'أنشأ المشروع', 'project.update': 'عدّل المشروع', 'project.archive': 'أرشف المشروع',
-  'task.add': 'أضاف مرحلة', 'task.update': 'حدّث مرحلة', 'task.archive': 'شال مرحلة',
-  'boq.add': 'أضاف بند كميات', 'boq.update': 'حدّث بند', 'boq.archive': 'شال بند',
+  'task.add': 'أضاف مرحلة', 'task.update': 'حدّث مرحلة', 'task.archive': 'أزال مرحلة',
+  'boq.add': 'أضاف بند كميات', 'boq.update': 'حدّث بند', 'boq.archive': 'أزال بند',
   'cost.add': 'سجّل مصروف', 'cost.void': 'ألغى مصروف',
   'billing.add': 'أضاف دفعة', 'billing.invoice': 'فوتر دفعة', 'billing.pay': 'استلم دفعة', 'billing.void': 'ألغى دفعة',
   'change.add': 'طلب أمر تغييري', 'change.approved': 'وافق على أمر تغييري', 'change.rejected': 'رفض أمر تغييري',
   'risk.add': 'سجّل خطر', 'risk.update': 'حدّث خطر', 'risk.close': 'سكّر خطر', 'log.save': 'كتب يومية الموقع',
-  'subcontract.add': 'سوّى عقد باطن', 'subcontract.update': 'عدّل عقد باطن', 'subcontract.archive': 'شال عقد باطن', 'subcontract.release': 'أطلق محتجز الباطن',
+  'subcontract.add': 'أنشأ عقد باطن', 'subcontract.update': 'عدّل عقد باطن', 'subcontract.archive': 'أزال عقد باطن', 'subcontract.release': 'أطلق محتجز الباطن',
   'certificate.add': 'أعدّ مستخلص', 'certificate.approve': 'اعتمد مستخلص', 'certificate.pay': 'صرف مستخلص باطن', 'certificate.void': 'ألغى مستخلص',
   'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
 }

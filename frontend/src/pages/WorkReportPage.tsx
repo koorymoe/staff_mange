@@ -328,7 +328,7 @@ export default function WorkReportPage() {
                     <p className="font-mono text-sm font-black text-emerald-900">{r.booking?.code ? <BookingCodeChip code={r.booking.code} /> : '—'}</p>
                     <p className="truncate text-xs text-emerald-700">{r.booking?.customerName} · {fmtDate(r.createdAt)}</p>
                   </div>
-                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-700">{r.workStatus === 'STOPPED' ? '⏸ تقرير توقف' : '✅ انرفع التقرير'}</span>
+                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-700">{r.workStatus === 'STOPPED' ? '⏸ تقرير توقف' : '✅ رُفع التقرير'}</span>
                 </div>
               ))}
             </div>

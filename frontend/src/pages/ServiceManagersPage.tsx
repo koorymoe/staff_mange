@@ -125,7 +125,7 @@ export default function ServiceManagersPage() {
             <input
               value={kindFilter}
               onChange={(e) => setKindFilter(e.target.value)}
-              placeholder="🔍 دوّر على الخدمة بالاسم — عربي أو إنكليزي"
+              placeholder="🔍 ابحث عن الخدمة بالاسم — عربي أو إنكليزي"
               className="mb-2 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-[12.5px] outline-none focus:border-sky-500"
             />
             <div className="space-y-2">

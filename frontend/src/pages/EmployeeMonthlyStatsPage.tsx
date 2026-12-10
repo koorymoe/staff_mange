@@ -87,7 +87,7 @@ export default function EmployeeMonthlyStatsPage() {
       <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl bg-gradient-to-l from-[#1a237e] to-[#283593] p-5 text-white shadow">
         <div>
           <h1 className="text-2xl font-extrabold">إحصائيات الموظفين الشهرية</h1>
-          <p className="mt-1 text-sm text-white/80">كل دور لحاله — الشغل، الجودة، الفلوس، ونقاط الكي بي اي لكل موظف</p>
+          <p className="mt-1 text-sm text-white/80">كل دور على حدة — العمل، والجودة، والأموال، ونقاط مؤشرات الأداء لكل موظف</p>
         </div>
         <div className="flex items-end gap-2">
           <label className="text-xs text-white/80">

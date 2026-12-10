@@ -221,7 +221,7 @@ export default function ComplaintsPage() {
 
   // «⛔ سدّها — الزبون ما يرد»: من أول مرة، بلا انتظار الثلاث محاولات — (ع) 10-23
   const closeNoAnswer = async (c: Complaint) => {
-    if (!(await askConfirm('تسدّ الشكوى هسه؟ تنحسب «تواصلنا والزبون ما يرد» وتطلع من المفتوحة.'))) return
+    if (!(await askConfirm('أتغلق الشكوى الآن؟ تُحسب «تواصلنا ولم يرد الزبون» وتخرج من المفتوحة.'))) return
     setContactBusy(c.id)
     try {
       const updated = await api.closeComplaintNoAnswer(c.id)

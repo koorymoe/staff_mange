@@ -152,7 +152,7 @@ export default function BookingLifecycleActions({
           ) : (
             <>
               <label className="mb-1 block text-xs font-medium text-slate-600">
-                الموعد الجديد (النهاية تنحسب ساعة بعده تلقائياً)
+                الموعد الجديد (تُحسب النهاية بعده بساعة تلقائياً)
               </label>
               <input
                 type="datetime-local"

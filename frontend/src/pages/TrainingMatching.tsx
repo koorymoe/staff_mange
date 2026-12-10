@@ -191,7 +191,7 @@ function ItemsPicker({ n, tree, onStart, onCancel }: { n: TcNeed; tree: TcCurric
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button disabled={list.length > 0 && picked.length === 0} onClick={() => onStart(list.map((x) => x.r.id).filter((id) => picked.includes(id)))} className={btn}>
-          📖 بدي التدريب{picked.length ? ` (${picked.length})` : ''}
+          📖 ابدأ التدريب{picked.length ? ` (${picked.length})` : ''}
         </button>
         <button onClick={onCancel} className="text-xs text-slate-500">إلغاء</button>
       </div>
@@ -222,7 +222,7 @@ function NeedRow({ n, tree, onChange }: { n: TcNeed; tree: TcCurriculum[]; onCha
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
       {mode === '' && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {n.status === 'OPEN' && <button onClick={() => setMode('start')} className={btn}>📖 بدي التدريب</button>}
+          {n.status === 'OPEN' && <button onClick={() => setMode('start')} className={btn}>📖 ابدأ التدريب</button>}
           <button onClick={() => setMode('done')} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white">✅ خلص — اكتب التقرير</button>
           {n.kind === 'SKILL_GAP' && n.status === 'OPEN' && <button onClick={() => setMode('dismiss')} className="text-xs text-slate-500">ما يحتاج</button>}
         </div>

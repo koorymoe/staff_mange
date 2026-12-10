@@ -67,7 +67,7 @@ export default function CoreMatrixPage() {
           </button>
         ))}
       </div>
-      <input id="core-matrix-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر: فعل، مسار، صلاحية، دور…"
+      <input id="core-matrix-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث: فعل، مسار، صلاحية، دور…"
         className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
       <p className="text-xs text-slate-500">{rows.length} فعل</p>
       <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200">

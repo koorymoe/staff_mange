@@ -19,7 +19,7 @@ function NetworkSetup() {
   useEffect(() => { apiRequest<Net>('/company-network').then((x) => { setN(x); setText(x.ips.join('\n')) }).catch(() => {}) }, [])
   if (!n) return null
   const save = async (ips: string[]) => {
-    try { const x = await apiRequest<Net>('/company-network', { method: 'PUT', body: JSON.stringify({ ips }) }); setN(x); setText(x.ips.join('\n')); notify('انحفظت شبكة الشركة ✅', 'success') }
+    try { const x = await apiRequest<Net>('/company-network', { method: 'PUT', body: JSON.stringify({ ips }) }); setN(x); setText(x.ips.join('\n')); notify('حُفظت شبكة الشركة ✅', 'success') }
     catch (e) { notify(e instanceof Error ? e.message : 'تعذر') }
   }
   return (
@@ -73,7 +73,7 @@ export default function CompanyTimePage() {
               </tbody>
             </table>
           )}
-          <p className="mt-2 text-xs text-slate-400">📶 = اتصل بشبكة الشركة. أحمر = ساعتين أو أكثر قبل أول شغل، برتقالي = ساعة أو أكثر. الشغل داخل الشركة ينحسب شغل.</p>
+          <p className="mt-2 text-xs text-slate-400">📶 = اتصل بشبكة الشركة. أحمر = ساعتان أو أكثر قبل أول عمل، برتقالي = ساعة أو أكثر. والعمل داخل الشركة يُحسب عملاً.</p>
         </section>
       )}
     </div>

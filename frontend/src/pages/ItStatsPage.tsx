@@ -62,7 +62,7 @@ export default function ItStatsPage() {
             {Object.entries(s.byStatus).map(([k, n]) => (
               <span key={k} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-600">{IT_STATUS_LABELS[k as ItAssetStatus] || k}: <b>{fmt(n)}</b></span>
             ))}
-            {s.unassigned > 0 && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs text-amber-800">شغّال بلا مكان ولا مستخدم: <b>{fmt(s.unassigned)}</b></span>}
+            {s.unassigned > 0 && <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs text-amber-800">يعمل بلا مكان ولا مستخدم: <b>{fmt(s.unassigned)}</b></span>}
           </div>
         </section>
 

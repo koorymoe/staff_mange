@@ -267,7 +267,7 @@ export default function SecurityDashboardPage() {
           {(data.employeesUnderAttack?.length || 0) > 0 && (
             <div className="mt-4 overflow-hidden rounded-xl border border-amber-500/40 bg-black/40">
               <h3 className="border-b border-amber-500/20 px-4 py-3 text-xs text-amber-300/90">
-                ⚠️ حسابات إدارية تحت محاولات تخمين ({data.employeesUnderAttack!.length}) — ما تنحظر تلقائياً حتى ما ينقفل عليك النظام
+                ⚠️ حسابات إدارية تحت محاولات تخمين ({data.employeesUnderAttack!.length}) — لا تُحظر تلقائياً حتى لا يُغلق النظام عليك
               </h3>
               <div className="divide-y divide-amber-500/10">
                 {data.employeesUnderAttack!.map((e) => (

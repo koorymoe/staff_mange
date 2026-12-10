@@ -16,7 +16,7 @@ export default function MatrixDialect() {
     <details dir="rtl" className="rounded-2xl border border-slate-200 bg-white p-3 text-slate-800">
       <summary className="cursor-pointer text-sm font-extrabold text-[#0f2040]">📚 لهجة ماتركس <span className="text-[11px] font-normal text-slate-500">{d.phrases.length} عبارة من {d.analyzed} فويس{d.pending ? ` · ${d.pending} ينتظر` : ''}</span></summary>
       <MatrixNote className="my-2">
-        {!d.enabled ? 'تحويل الصوت لنص بعده ما شغّال بالسيرفر — الفويسات محفوظة وتنحلّل أول ما يشتغل.'
+        {!d.enabled ? 'تحويل الصوت إلى نص لم يُفعَّل بعد في الخادم — التسجيلات الصوتية محفوظة وتُحلَّل حين يعمل.'
           : d.phrases.length === 0 ? 'بعد ما سمعت عبارات كافية. كل ما يسجّلون فويسات أكثر، أتعلّم لهجتهم أكثر.'
             : 'هذه العبارات سمعتها من التسجيلات الصوتية للموظفين، وصرت أستعملها في توجيهاتي.'}
       </MatrixNote>

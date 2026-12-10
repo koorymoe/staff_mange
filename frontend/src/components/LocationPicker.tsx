@@ -297,7 +297,7 @@ export default function LocationPicker({ value, onChange }: Props) {
       </div>
 
       <p className="text-xs text-slate-500">
-        اضغط على الخريطة لتحديد الموقع، أو دور بالاسم واختر من النتائج. بعد التحديد تكدر تسحب العلامة الحمراء لتثبيت الموقع بدقة أكثر.
+        اضغط على الخريطة لتحديد الموقع، أو ابحث بالاسم واختر من النتائج. وبعد التحديد يمكنك سحب العلامة الحمراء لتثبيت الموقع بدقة أكبر.
         {value && (
           <span className="mr-2 font-semibold text-brand-700">
             تم تحديد نقطة ✓ ({value.lat.toFixed(5)}, {value.lng.toFixed(5)})

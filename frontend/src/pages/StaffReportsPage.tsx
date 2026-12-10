@@ -253,7 +253,7 @@ function SurveysTab() {
   const [reload, setReload] = useState(0)
   const { data, error } = useApi(() => apiRequest<Surveys>('/profile-surveys'), [reload])
   const review = async (id: string) => { await apiRequest(`/profile-surveys/${id}/review`, { method: 'POST' }).catch(swallow); setReload((n) => n + 1) }
-  const heads: [string, string][] = [['', '#'], ['user', 'الموظف'], ['cap', 'التخصص / الشهادة'], ['bag', 'الوظيفة'], ['coins', 'الراتب (د.ع)'], ['chart', 'دخّل هالشهر'], ['clock', 'ساعات العقد (ساعة)'], ['cal', 'تاريخ العقد'], ['star', 'رأيه بالشركة'], ['layers', 'الحالة']]
+  const heads: [string, string][] = [['', '#'], ['user', 'الموظف'], ['cap', 'التخصص / الشهادة'], ['bag', 'الوظيفة'], ['coins', 'الراتب (د.ع)'], ['chart', 'أدخل هذا الشهر'], ['clock', 'ساعات العقد (ساعة)'], ['cal', 'تاريخ العقد'], ['star', 'رأيه بالشركة'], ['layers', 'الحالة']]
   const dash = <span className="text-slate-400">—</span>
   return (
     <div className={`${card} space-y-4`}>

@@ -217,7 +217,7 @@ function Defaults({ cur, onClose }: { cur: Params; onClose: (v?: Params) => void
     onClose(v)
   }
   return (
-    <Modal title="⚙️ افتراضيات الحاسبة (على هالجهاز)" onClose={() => onClose()} footer={<><button className="btn primary" onClick={save}>حفظ</button><button className="btn" onClick={() => onClose()}>إلغاء</button></>}>
+    <Modal title="⚙️ افتراضيات الحاسبة (على هذا الجهاز)" onClose={() => onClose()} footer={<><button className="btn primary" onClick={save}>حفظ</button><button className="btn" onClick={() => onClose()}>إلغاء</button></>}>
       <div className="stack">
         <div className="ed-form">{P_LABEL.map(([k, l, u, st]) => <Field key={k} label={l + ' (' + u + ')'}><input className="input" type="number" dir="ltr" step={st ?? 1} value={f[k]} placeholder={String(LEGACY[k])} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Field>)}</div>
         <button className="btn sm" style={{ alignSelf: 'start' }} onClick={() => setF(Object.fromEntries(P_LABEL.map(([k]) => [k, String(LEGACY[k])])))}>↺ أرقام صفحة الطاقة الشمسية</button>

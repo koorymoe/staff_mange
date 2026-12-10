@@ -4,7 +4,7 @@ import { card } from '../ui/classes'
 import PctWhy from '../ui/PctWhy'
 
 // «كل نسبة لازم الها سبب» — نسبة مرحلة = عدد مشاريعها ÷ كل المشاريع.
-const PROJ_SRC = <>كل المشاريع المسجلة بالنظام (صفحة المشاريع)، كل مشروع ينحسب بمرحلته الحالية — بلا فلتر تاريخ.</>
+const PROJ_SRC = <>كل المشاريع المسجلة في النظام (صفحة المشاريع)، ويُحسب كل مشروع بمرحلته الحالية — بلا تصفية بالتاريخ.</>
 function StagePct({ label, n, total, stats, className }: { label: string; n: number; total: number; stats: ProjectStageStats[]; className?: string }) {
   return (
     <PctWhy title={`نسبة ${label}`} className={className}

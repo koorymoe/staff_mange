@@ -38,7 +38,7 @@ async function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBReq
     let result: T
     req.onsuccess = () => { result = req.result }
     t.oncomplete = () => resolve(result)
-    t.onabort = () => reject(t.error ?? new Error('ذاكرة الموبايل ممتلئة — ما انحفظت الصورة'))
+    t.onabort = () => reject(t.error ?? new Error('ذاكرة الهاتف ممتلئة — لم تُحفظ الصورة'))
     t.onerror = () => reject(t.error)
   })
 }

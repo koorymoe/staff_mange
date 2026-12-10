@@ -73,7 +73,7 @@ function ReportModal({ onClose }: { onClose: () => void }) {
     setSending(true); setMsg(null)
     try {
       const r = await api.submitBotReport({ body: body.trim(), photos, page })
-      setMsg({ ok: true, text: `✅ وصل بلاغك رقم #${r.number}. راح يندرس ويوصلك إشعار من تتغيّر حالته. شكراً 🌷` })
+      setMsg({ ok: true, text: `✅ وصل بلاغك رقم #${r.number}. سيُدرس ويصلك إشعار حين تتغيّر حالته. شكراً 🌷` })
       setBody(''); setPhotos([]); loadMine()
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : 'تعذر الإرسال' })
@@ -85,7 +85,7 @@ function ReportModal({ onClose }: { onClose: () => void }) {
       <div className="space-y-3" onPaste={onPaste}>
         <p className="text-xs text-slate-500">اكتب في أي شاشة حدثت، وماذا كنت تفعل، وما الذي ظهر لك بالضبط — مع صورة للشاشة. تُسجَّل الشاشة الحالية تلقائياً: <bdi dir="ltr" className="font-mono">{page}</bdi></p>
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000}
-          placeholder="مثلاً: بشاشة فاتورة الليدر، من أضغط «حفظ» يطلع «خطأ» وما تنحفظ الفاتورة"
+          placeholder="مثلاً: في شاشة فاتورة الليدر، حين أضغط «حفظ» يظهر «خطأ» ولا تُحفظ الفاتورة"
           className="w-full rounded-xl border border-slate-300 p-3 text-sm outline-none focus:border-brand-500" />
         {body && !clear && <p className="text-xs text-amber-600">الشرح قصير شوية — اكتب أكثر حتى نفهم المشكلة.</p>}
         <div className="flex flex-wrap items-center gap-2">

@@ -73,7 +73,7 @@ export default function PctWhy({
                 <div>{meaning}</div>
               </div>
               <div>
-                <p className="mb-0.5 text-[11px] font-bold text-slate-500 dark:text-slate-300">📂 منين تجي الأرقام</p>
+                <p className="mb-0.5 text-[11px] font-bold text-slate-500 dark:text-slate-300">📂 من أين تأتي الأرقام</p>
                 <div>{source}</div>
               </div>
               {children && <div className="max-h-[50vh] overflow-y-auto border-t border-slate-200 pt-3 dark:border-slate-600">{children}</div>}

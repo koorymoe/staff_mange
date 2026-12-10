@@ -58,7 +58,7 @@ function MyDirectiveList({ hideWhenEmpty }: { hideWhenEmpty: boolean }) {
     setNotice('')
     try {
       await directivesApi.ack(item.id)
-      setNotice('انحفظ إقرارك.')
+      setNotice('حُفظ إقرارك.')
       refresh()
     } catch (e) {
       setError((e as Error).message)

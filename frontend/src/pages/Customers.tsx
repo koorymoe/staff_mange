@@ -191,7 +191,7 @@ export default function Customers() {
       {/* ═══ الأرقام ═══ */}
       <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
         <StatCard icon="👥" tone="sky" label="كل الزبائن" value={allCount} hint="100% من إجمالي الزبائن" />
-        <StatCard icon="🧑‍💼" tone="emerald" label="جدد هذا الشهر" value={newThisMonth} hint={<><PctWhy title="الزبائن الجدد هذا الشهر" value={pct(newThisMonth)} parts={{ numLabel: 'زبون انضاف من أول هذا الشهر', num: newThisMonth, denLabel: 'زبون بالنظام', den: allCount }}
+        <StatCard icon="🧑‍💼" tone="emerald" label="جدد هذا الشهر" value={newThisMonth} hint={<><PctWhy title="الزبائن الجدد هذا الشهر" value={pct(newThisMonth)} parts={{ numLabel: 'زبون أُضيف منذ أول هذا الشهر', num: newThisMonth, denLabel: 'زبون في النظام', den: allCount }}
           meaning={<>عدد الزبائن المضافين هذا الشهر (من اليوم ١ بتوقيت بغداد حتى الآن). يرتفع كلما سُجّل زبون جديد، ويبدأ من جديد أول كل شهر.</>}
           source={<>جدول الزبائن: تاريخ إضافة كل زبون. وعند البحث تكون الأرقام على نتائج البحث فقط — ولا تتأثر بالتبويب ولا بالمرشّحات.</>} /> من إجمالي الزبائن</>} />
         <StatCard icon="👑" tone="amber" label="شخصيات مهمة / VIP" value={vipCount} hint={<><PctWhy title="نسبة الشخصيات المهمة" value={pct(vipCount)} parts={{ numLabel: 'زبون مسجّل إله منصب', num: vipCount, denLabel: 'زبون بالنظام', den: allCount }}

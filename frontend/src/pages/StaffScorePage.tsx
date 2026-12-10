@@ -94,7 +94,7 @@ export function ScoreBreakdown({ d, admin, mine, onChange }: { d: StaffScoreDeta
     try {
       await apiRequest('/me/station-excuses', { method: 'POST', body: JSON.stringify({ bookingId: p.sourceId, stationKey: p.rule, reason }) })
       setAsked((a) => ({ ...a, [p.id]: true }))
-      notify('انرسل عذرك لمدير إدارتك', 'success')
+      notify('أُرسل عذرك إلى مدير إدارتك', 'success')
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر الإرسال') }
   }
   const cancel = async (id: string) => {
@@ -148,7 +148,7 @@ export function ScoreBreakdown({ d, admin, mine, onChange }: { d: StaffScoreDeta
       </div>
       {d.revenueKind && (
         <div className={`rounded-xl border p-2 text-xs ${d.salaryCoverage == null ? 'border-slate-200 bg-slate-50' : d.salaryCoverage >= 100 ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/60'}`} data-testid="revenue">
-          <p className="font-extrabold">💰 دخّل للشركة هالشهر: {money(d.revenue ?? 0)}
+          <p className="font-extrabold">💰 أدخل للشركة هذا الشهر: {money(d.revenue ?? 0)}
             <span className="font-normal text-slate-500"> · من {d.revenueJobs ?? 0} {d.revenueKind === 'PROJECT' ? 'مشروع' : 'حجز'} {REV_SRC[d.revenueKind]}</span></p>
           {d.salaryCoverage != null
             ? <p className="mt-0.5">يغطي راتبه: <PctWhy title="تغطية الراتب" value={Math.round(d.salaryCoverage)}

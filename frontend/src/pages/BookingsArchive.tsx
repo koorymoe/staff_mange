@@ -69,7 +69,7 @@ export default function BookingsArchive() {
             </div>
             <div className="rounded-xl border-2 border-amber-200 bg-amber-50 px-4 py-2 text-center">
               <div className="text-lg font-black text-amber-700">{thisMonth}</div>
-              <div className="text-[10px] text-amber-600">انحذفن هذا الشهر</div>
+              <div className="text-[10px] text-amber-600">حُذفت هذا الشهر</div>
             </div>
           </div>
         </div>

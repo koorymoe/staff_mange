@@ -84,7 +84,7 @@ export function MatrixLearning() {
       <MatrixNote className="my-2">ما أحط أرقام من راسي — كل حد «متأخر» تعلّمته من شغلكم الحقيقي. {l.servicesOwnLimits > 0 ? `و${l.servicesOwnLimits} خدمة صار إلها حدودها الخاصة لأن عندها عينات كافية.` : 'وكل ما تزيد الحجوزات، كل خدمة تاخذ حدودها الخاصة.'}</MatrixNote>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] text-right text-xs">
-          <thead className="bg-slate-100 text-slate-600"><tr><th className="p-2">المحطة</th><th className="p-2">عينات</th><th className="p-2">الوسيط</th><th className="p-2">حد «متأخر»</th><th className="p-2">منين</th></tr></thead>
+          <thead className="bg-slate-100 text-slate-600"><tr><th className="p-2">المحطة</th><th className="p-2">عينات</th><th className="p-2">الوسيط</th><th className="p-2">حد «متأخر»</th><th className="p-2">المصدر</th></tr></thead>
           <tbody>{l.stations.map((s) => (
             <tr key={s.key} className="border-t border-slate-100"><td className="p-2 font-bold">{s.title}</td><td className="p-2">{s.samples}</td><td className="p-2">{s.samples ? fm(s.medianMin) : '—'}</td><td className="p-2">{fm(s.limitMin)}</td><td className="p-2 text-slate-500">{s.source}</td></tr>
           ))}</tbody>

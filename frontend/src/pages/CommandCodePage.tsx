@@ -62,7 +62,7 @@ export default function CommandCodePage() {
       const who = target || employee?.id || ''
       await api.setCommandPassword(code, who)
       const name = employees.find((e) => e.id === who)?.username || employee?.username
-      setMsg(`انحفظ. اليوزر «${name}» بهذا الرمز يفتح مركز القيادة، وبرمزه العادي نظام الشركة.`)
+      setMsg(`حُفظ. المستخدم «${name}» يفتح بهذا الرمز مركز القيادة، وبرمزه العادي نظام الشركة.`)
       loadAccounts()
       setCode('')
       setConfirmCode('')

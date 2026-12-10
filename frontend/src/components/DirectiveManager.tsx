@@ -211,7 +211,7 @@ function ManagedList({
           close={() => setArchiving(null)}
           saved={() => {
             setArchiving(null)
-            setNotice('توقف التوجيه، وما انحذف سجله.')
+            setNotice('توقف التوجيه، ولم يُحذف سجله.')
             refresh()
           }}
           submit={() => directivesApi.archive(archiving.id)}

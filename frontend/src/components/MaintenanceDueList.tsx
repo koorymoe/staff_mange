@@ -39,7 +39,7 @@ export default function MaintenanceDueList() {
     try {
       await apiRequest(`/maintenance-due/${r.customerId}/decision`, { method: 'POST', body: JSON.stringify({ decision }) })
       setRows((x) => (x ?? []).filter((y) => y.customerId !== r.customerId))
-      notify('انحفظ القرار ✅', 'success')
+      notify('حُفظ القرار ✅', 'success')
     } catch (e) {
       notify(e instanceof Error ? e.message : 'تعذر الحفظ')
     } finally {

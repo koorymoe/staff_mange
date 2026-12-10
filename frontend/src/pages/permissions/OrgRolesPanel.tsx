@@ -40,7 +40,7 @@ export function OrgRolesPanel({ employeeId }: { employeeId: string }) {
             {r.revoked && <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">مشال</span>}
             <button type="button" disabled={busy === r.role} onClick={() => void set(r.role, !r.revoked)}
               className={`mr-auto rounded-lg px-3 py-1 text-xs font-bold disabled:opacity-50 ${r.revoked ? 'bg-emerald-600 text-white' : 'border border-red-300 text-red-700'}`}>
-              {r.revoked ? '↩️ رجّع الدور' : '✖️ شيل الدور'}
+              {r.revoked ? '↩️ أعِد الدور' : '✖️ إزالة الدور'}
             </button>
           </li>
         ))}

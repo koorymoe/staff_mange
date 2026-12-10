@@ -14,7 +14,7 @@ export default function WorkPhotoButton({ bookingId }: { bookingId: string }) {
     // صورة انرفضت ٣ مرات وانشالت — الفني لازم يدري حتى يصوّر غيرها (مراجعة 11-06)
     const dropped = (e: Event) => {
       const d = (e as CustomEvent<{ bookingId: string; reason: string }>).detail
-      if (d?.bookingId === bookingId) setErr(`⚠️ صورة ما انقبلت (${d.reason || 'رفض السيرفر'}) — صوّرها مرة ثانية`)
+      if (d?.bookingId === bookingId) setErr(`⚠️ صورة لم تُقبل (${d.reason || 'رفضها الخادم'}) — صوّرها مرة أخرى`)
     }
     upd()
     window.addEventListener('photo-queue', upd)
@@ -45,7 +45,7 @@ export default function WorkPhotoButton({ bookingId }: { bookingId: string }) {
         {busy ? '…' : '📸 صورة بعد الشغل'}
       </label>
       <input id={inputId} type="file" accept="image/*" capture="environment" className="hidden" disabled={busy} onChange={(e) => void onFile(e.currentTarget)} />
-      {sent > 0 && <span className="text-emerald-700">✅ انرفع {sent}</span>}
+      {sent > 0 && <span className="text-emerald-700">✅ رُفع {sent}</span>}
       {queued > 0 && <span className="text-amber-700">⏳ {queued} محفوظة بالموبايل — ترفع من يرجع النت</span>}
       {err && <span role="alert" className="text-rose-700">{err}</span>}
     </div>

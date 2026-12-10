@@ -119,7 +119,7 @@ export default function GpsFollowUp({ embedded }: { embedded?: boolean } = {}) {
               صارله {row.daysSinceExpiry} يوم
             </span>
             {row.daysUntilNextStep > 0 && (
-              <p className="mt-1 text-xs text-slate-500">باقي {row.daysUntilNextStep} يوم للمرحلة الجاية</p>
+              <p className="mt-1 text-xs text-slate-500">باقي {row.daysUntilNextStep} يوماً للمرحلة التالية</p>
             )}
           </div>
         </div>

@@ -154,7 +154,7 @@ export default function MeetingRequests() {
                   ? 'ينتظر'
                   : row.status === 'SCHEDULED'
                     ? `انحدد موعد: ${row.scheduledAt?.replace('T', ' ')}`
-                    : `انرفض: ${row.note || 'بدون ملاحظة'}`}
+                    : `رُفض: ${row.note || 'بدون ملاحظة'}`}
               </p>
               {row.status === 'SCHEDULED' && row.note && (
                 <p className="text-sm text-slate-500">{row.note}</p>

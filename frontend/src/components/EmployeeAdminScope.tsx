@@ -19,7 +19,7 @@ export default function EmployeeAdminScope({ employeeId }: { employeeId: string 
   const toggle = (r: string) => setRoles((x) => (x?.includes(r) ? x.filter((y) => y !== r) : [...(x ?? []), r]))
   const save = async () => {
     setSaving(true); setMsg('')
-    try { const r = await api.setEmployeeAdminScope(employeeId, roles); setRoles(r.roles); setMsg('✓ انحفظ') }
+    try { const r = await api.setEmployeeAdminScope(employeeId, roles); setRoles(r.roles); setMsg('✓ حُفظ') }
     catch (e) { setMsg(e instanceof Error ? e.message : 'تعذر الحفظ') } finally { setSaving(false) }
   }
   return (

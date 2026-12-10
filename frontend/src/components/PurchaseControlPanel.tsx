@@ -360,7 +360,7 @@ export default function PurchaseControlPanel({ requests, canBuy, canVerify, canW
             </div>
           )}
           <div className="flex gap-2">
-            <input value={stdQ} onChange={(e) => setStdQ(e.target.value)} placeholder="دوّر على مادة" className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input value={stdQ} onChange={(e) => setStdQ(e.target.value)} placeholder="ابحث عن مادة" className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             {canDecide && <button onClick={async () => { const p = (await askInput('اسم المادة:')); if (p?.trim()) editStd(p.trim()) }} className="rounded-lg bg-[#2c5aad] px-3 py-2 text-sm font-bold text-white">+ سعر ستاندرد</button>}
           </div>
           <table className="w-full text-sm">

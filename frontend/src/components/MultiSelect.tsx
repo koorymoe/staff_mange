@@ -101,7 +101,7 @@ export default function MultiSelect({
                 autoFocus
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="🔍 دوّر بالاسم..."
+                placeholder="🔍 ابحث بالاسم..."
                 className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-brand-500"
               />
             </div>

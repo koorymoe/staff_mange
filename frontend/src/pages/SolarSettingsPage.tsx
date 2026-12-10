@@ -37,7 +37,7 @@ export default function SolarSettingsPage() {
       const body = { appliances: c.appliances.filter((a) => a.name.trim() && a.maxKw > 0), bands: c.bands.filter((b) => b.kw > 0) }
       const x = await apiRequest<Config>('/solar-inquiries/config', { method: 'PUT', body: JSON.stringify(body) })
       setC(x)
-      notify('انحفظت إعدادات الطاقة الشمسية ✅')
+      notify('حُفظت إعدادات الطاقة الشمسية ✅')
     } catch (e) {
       notify(e instanceof Error ? e.message : 'تعذر الحفظ')
     } finally {

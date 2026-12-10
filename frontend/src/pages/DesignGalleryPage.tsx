@@ -93,7 +93,7 @@ export default function DesignGalleryPage() {
 
   const toggleArchive = async (a: DesignAsset) => {
     const archived = !!a.archivedAt
-    if (!archived && !(await askConfirm(`أرشفة «${a.title}»؟\nينزاح من المعرض ويبقى محفوظاً، وتكدر ترجّعه.`))) return
+    if (!archived && !(await askConfirm(`أرشفة «${a.title}»؟\nيُزاح من المعرض ويبقى محفوظاً، ويمكنك إرجاعه.`))) return
     const ok = await guard.run(archived ? 'إرجاع التصميم' : 'أرشفة التصميم',
       () => api.setDesignAssetArchived(a.id, !archived))
     if (ok) load()
@@ -179,7 +179,7 @@ export default function DesignGalleryPage() {
       {!loading && filtered.length === 0 && (
         <EmptyState icon="🎨" title="لا توجد تصاميم"
           reason={list.length === 0
-            ? 'المعرض فاضي — ارفع أول تصميم من الزر فوق.'
+            ? 'المعرض فارغ — ارفع أول تصميم من الزر في الأعلى.'
             : 'لا يوجد تصميم يطابق البحث أو التصنيف.'} />
       )}
 

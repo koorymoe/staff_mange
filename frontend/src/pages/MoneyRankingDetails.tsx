@@ -104,7 +104,7 @@ function InternalTable({ d }: { d: ShiftMoney }) {
               <td className={td}>{r.service}</td>
               <td className={td}>{r.crew || '—'}</td>
               <td className={td}>{r.admin}</td>
-              <td className={`${td} text-end text-slate-500`} dir="ltr">{r.invoices ? iqd(r.invoices) : '—'}{r.inTalla > 0 && <span className="ms-1 rounded bg-amber-100 px-1 text-[10px] font-bold text-amber-800" dir="rtl" title="هالفاتورة أصلاً داخلة بـ«طلّع» الشفت">بطلّع</span>}</td>
+              <td className={`${td} text-end text-slate-500`} dir="ltr">{r.invoices ? iqd(r.invoices) : '—'}{r.inTalla > 0 && <span className="ms-1 rounded bg-amber-100 px-1 text-[10px] font-bold text-amber-800" dir="rtl" title="هذه الفاتورة داخلة أصلاً في «طلّع» المناوبة">بطلّع</span>}</td>
               <td className={`${td} text-end font-bold`} dir="ltr">{iqd(r.amount)}</td>
             </tr>
           ))}
@@ -134,7 +134,7 @@ export function EmployeeMoneyList({ month, employeeId }: { month: string; employ
   if (d instanceof Error) return <p role="alert" className="text-xs text-rose-700">{d.message}</p>
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-2 text-start" data-testid="employee-money">
-      <p className="mb-1 text-xs font-bold text-[#0f2040]">💵 فلوس {d.name} هالفترة</p>
+      <p className="mb-1 text-xs font-bold text-[#0f2040]">💵 فلوس {d.name} في هذه الفترة</p>
       {d.items.length === 0 ? <p className="py-2 text-center text-xs text-slate-500">لا توجد أموال مسجّلة له في هذه الفترة.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] text-xs">

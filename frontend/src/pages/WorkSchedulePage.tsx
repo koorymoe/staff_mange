@@ -30,7 +30,7 @@ function ScheduleTab() {
     setAiBusy(r.id)
     try {
       await api.setAIOnlyRating(r.id, on)
-      setMsg(on ? `${r.name}: أصبح تقييمه من ماتركس فقط` : `${r.name}: رجع ينقيّم من البشر هم`)
+      setMsg(on ? `${r.name}: أصبح تقييمه من ماتركس فقط` : `${r.name}: عاد يُقيَّم من البشر أيضاً`)
       load()
     } catch (err) { setMsg(err instanceof Error ? err.message : 'تعذّر الحفظ') } finally { setAiBusy(null) }
   }
@@ -56,7 +56,7 @@ function ScheduleTab() {
     try {
       await api.setEmployeeSchedule(r.id, { shift: e.shift ?? r.shift, shiftStart: e.shiftStart ?? r.shiftStart, shiftEnd: e.shiftEnd ?? r.shiftEnd, flexibleHours: e.flexibleHours ?? !!r.flexibleHours, offSystemWork: e.offSystemWork ?? !!r.offSystemWork })
       setEdits((x) => { const n = { ...x }; delete n[r.id]; return n })
-      setMsg(`انحفظ جدول ${r.name}`)
+      setMsg(`حُفظ جدول ${r.name}`)
       load()
     } catch (err) { setMsg(err instanceof Error ? err.message : 'تعذّر الحفظ') } finally { setSavingId(null) }
   }

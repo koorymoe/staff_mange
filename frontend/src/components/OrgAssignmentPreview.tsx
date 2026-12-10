@@ -33,7 +33,7 @@ export default function OrgAssignmentPreview({
         <h3>🔑 الصلاحيات التي سيأخذها</h3>
         <p role="status" aria-live="polite">
           {names !== null
-            ? `${names.length.toLocaleString('ar-IQ')} صلاحية من هالمنصب`
+            ? `${names.length.toLocaleString('ar-IQ')} صلاحية من هذا المنصب`
             : 'المعاينة غير متوفرة بعد'}
         </p>
       </header>

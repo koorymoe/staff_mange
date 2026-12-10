@@ -88,7 +88,7 @@ export default function DepartmentsPage() {
         <StatTile label="أقسام فعّالة" icon="🏢" tone="info" value={activeDepts} hint={`من ${list.length} مسجّل`} />
         <StatTile label="مسؤولون مسجّلون" icon="👤" tone="default"
           value={totalHeads > 0 ? totalHeads : '—'}
-          hint={totalHeads > 0 ? 'يكدرون يطلبون حجزاً' : 'ما انسجّل ولا مسؤول بعد'} />
+          hint={totalHeads > 0 ? 'يمكنهم طلب حجز' : 'لم يُسجَّل أي مسؤول بعد'} />
         <StatTile label="بالبحث" icon="🔍" tone="default" value={filtered.length} />
       </div>
 

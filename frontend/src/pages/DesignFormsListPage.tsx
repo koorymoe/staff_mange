@@ -82,7 +82,7 @@ export default function DesignFormsListPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!(await askConfirm('حذف هذه الفورمة نهائياً؟ راح تنحذف كل أسئلتها وأجوبتها معها.'))) return
+    if (!(await askConfirm('حذف هذه الاستمارة نهائياً؟ ستُحذف كل أسئلتها وأجوبتها معها.'))) return
     if (!(await guard.run('حذف النموذج', () => api.deleteDesignForm(id)))) return
     load()
   }

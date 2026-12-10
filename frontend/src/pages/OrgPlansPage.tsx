@@ -102,7 +102,7 @@ export default function OrgPlansPage() {
             </label>
             {firstNone
               ? <Link to={link(firstNone)} title={`أول إدارة بلا خطة: ${firstNone.unitName ?? firstNone.divisionName}`} className="op-add flex items-center gap-2 rounded-xl px-5 py-2.5 text-[15px] font-bold"><LineIcon n="plus" className="h-5 w-5" />إضافة خطة</Link>
-              : <span className="op-add flex cursor-default items-center gap-2 rounded-xl px-5 py-2.5 text-[15px] font-bold opacity-50" title="كل الإدارات عدها خطة بهالشهر"><LineIcon n="plus" className="h-5 w-5" />إضافة خطة</span>}
+              : <span className="op-add flex cursor-default items-center gap-2 rounded-xl px-5 py-2.5 text-[15px] font-bold opacity-50" title="كل الإدارات لديها خطة هذا الشهر"><LineIcon n="plus" className="h-5 w-5" />إضافة خطة</span>}
           </div>
 
           <div className="op-table overflow-x-auto rounded-2xl border" data-testid="plans-table">

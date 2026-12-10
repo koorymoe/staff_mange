@@ -36,7 +36,7 @@ export default function StaffPointsBoard({ month, group }: { month: string; grou
           </button>
           {open === r.id && (
             <div className="border-t border-slate-100 px-3 py-2 text-xs text-slate-700">
-              <p>📋 <b>الكي بي اي:</b> {n(r.kpi)} نقطة{r.kpiLost.length > 0 && <span className="text-rose-600"> — انخصم من: {r.kpiLost.join('، ')}</span>}</p>
+              <p>📋 <b>مؤشرات الأداء:</b> {n(r.kpi)} نقطة{r.kpiLost.length > 0 && <span className="text-rose-600"> — خُصم من: {r.kpiLost.join('، ')}</span>}</p>
               <p>🕗 <b>الحضور:</b> {n(r.attendance)} نقطة</p>
               <p className="mt-1 font-bold">🔧 الشغل: {n(r.work)} نقطة</p>
               {r.lines.length === 0 && <p className="text-slate-400">لا يوجد عمل محسوب هذا الشهر.</p>}

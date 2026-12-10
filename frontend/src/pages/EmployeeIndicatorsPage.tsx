@@ -58,7 +58,7 @@ function Card({ s }: { s: StaffScore }) {
             <div className="flex justify-between text-xs"><span className="text-slate-600">{p.label}</span><PctWhy title={p.label} value={Math.round(p.pct)} className="font-bold tabular-nums"
               formula={<>{PART_WHY[p.key] ?? 'تُحسب في الخادم من سجلات هذا الموظف.'} الآن: {p.detail} → {Math.round(p.pct)}%.</>}
               meaning={<>جزء من نسبة الاعتمادية؛ كلما ارتفع كان أفضل، وينخفض مع كل تقصير يُحسب في هذا المؤشر.</>}
-              source={<>سجلات هالموظف بالشهر المختار (نقاط ماتركس أو الشكاوى/الإجازات/المشاكل/العدّة/الـKPI حسب المؤشر).</>} /></div>
+              source={<>سجلات هذا الموظف في الشهر المختار (نقاط ماتركس أو الشكاوى/الإجازات/المشكلات/العدّة/مؤشرات الأداء حسب المؤشر).</>} /></div>
             <div className="h-1.5 rounded-full bg-slate-100"><div className={`h-1.5 rounded-full ${bar(p.pct)}`} style={{ width: `${Math.max(2, p.pct)}%` }} /></div>
             {open && <p className="text-[11px] text-slate-400">{p.detail}</p>}
           </div>

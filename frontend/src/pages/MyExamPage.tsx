@@ -59,7 +59,7 @@ export default function MyExamPage() {
       ) : !started ? (
         <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
           <p className="text-slate-600">يبدأ الوقت بمجرد أن تبدأ ({d.exam.minutes} دقيقة). أجب بنفسك — فهذا لنعرف ما الذي تحتاج إلى التدريب عليه.</p>
-          <button onClick={() => api.tcStartExam().then(setD).catch(swallow)} className="mt-4 rounded-xl bg-[#0f2040] px-8 py-3 font-bold text-white">ابدي الاختبار</button>
+          <button onClick={() => api.tcStartExam().then(setD).catch(swallow)} className="mt-4 rounded-xl bg-[#0f2040] px-8 py-3 font-bold text-white">ابدأ الاختبار</button>
         </div>
       ) : (
         <>

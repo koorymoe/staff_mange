@@ -221,7 +221,7 @@ function CompanyEditor({ initial, onSave }: { initial: CompanyLocation | null; o
   const [radius, setRadius] = useState(initial?.radiusM ?? 300)
   return (
     <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
-      <p className="font-bold text-slate-800">🏢 موقع شركة الأماني — كل انطلاق ينقاس عليه</p>
+      <p className="font-bold text-slate-800">🏢 موقع شركة الأماني — يُقاس عليه كل انطلاق</p>
       <LocationPicker value={pt} onChange={setPt} />
       <div className="flex items-center gap-2">
         <label className="text-sm">نصف القطر (متر)</label>

@@ -83,7 +83,7 @@ export default function AgentActionNotice({
             <p className="text-sm font-bold text-sky-800">
               🤖 سواه {action.agentName}
               {action.sandbox ? ' · تجربة' : ''}
-              {action.undoneAt ? ' · انلغى الإجراء' : ''}
+              {action.undoneAt ? ' · أُلغي الإجراء' : ''}
             </p>
             {!action.undoneAt && action.undoable && (
               <button

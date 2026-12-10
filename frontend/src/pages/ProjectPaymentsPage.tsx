@@ -33,7 +33,7 @@ export default function ProjectPaymentsPage() {
     <div dir="rtl" className="space-y-4">
       <div>
         <h2 className="text-2xl font-bold text-brand-900">💰 فلوس المشاريع</h2>
-        <p className="text-sm text-slate-500">كل دفعة تنسجّل هنا تدخل بالإيرادات. المحاسب يأكدها.</p>
+        <p className="text-sm text-slate-500">كل دفعة تُسجَّل هنا تدخل في الإيرادات. ويؤكدها المحاسب.</p>
       </div>
       <MatrixNote>{`المسجّل ${fmt(paid)} د.ع من قيم عقود ${fmt(value)} د.ع.${missing.length ? ` ⚠️ ${missing.length} مشروع في التنفيذ أو مكتمل وليس عليه أي دفعة.` : ''}`}</MatrixNote>
       {pending.length > 0 && (

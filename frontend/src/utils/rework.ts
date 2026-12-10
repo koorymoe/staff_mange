@@ -18,7 +18,7 @@ export async function fileRework(r: ReworkState, fixCode: string | undefined) {
   if (!fixCode) { notify('حُفظت الفاتورة، لكن تسجيل الخطأ الفني يحتاج إلى حجز — سجّله من «الخطأ الفني والتصحيح»'); return }
   try {
     await apiRequest('/rework', { method: 'POST', body: JSON.stringify({ fixCode, origCode: r.orig.trim(), note: r.note.trim() }) })
-    notify('🔧 انسجّل خطأ فني من الكادر السابق — ينتظر موافقة المراقب', 'success')
+    notify('🔧 سُجّل خطأ فني من الكادر السابق — ينتظر موافقة المراقب', 'success')
   } catch (e) {
     notify(`حُفظت الفاتورة، لكن تسجيل الخطأ الفني لم يتم: ${e instanceof Error ? e.message : ''} — سجّله من «الخطأ الفني والتصحيح»`)
   }

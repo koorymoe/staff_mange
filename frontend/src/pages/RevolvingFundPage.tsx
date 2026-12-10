@@ -213,7 +213,7 @@ export default function RevolvingFundPage() {
                 <tr>
                   <th className="px-4 py-3 text-sm font-semibold">الموظف</th>
                   <th className="px-4 py-3 text-sm font-semibold">استلم</th>
-                  <th className="px-4 py-3 text-sm font-semibold">سوّى</th>
+                  <th className="px-4 py-3 text-sm font-semibold">المنفّذ</th>
                   <th className="px-4 py-3 text-sm font-semibold">مطلوب منه</th>
                   <th className="px-4 py-3 text-sm font-semibold">تسويات معلّقة</th>
                   <th className="px-4 py-3 text-sm font-semibold">إجراء</th>

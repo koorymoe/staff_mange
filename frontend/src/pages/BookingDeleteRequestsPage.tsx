@@ -192,7 +192,7 @@ export default function BookingDeleteRequestsPage({ embedded }: { embedded?: boo
               icon={rows.length === 0 ? '📭' : '🔍'}
               title={rows.length === 0 ? 'لا توجد طلبات حذف بعد' : 'لا يوجد طلب يطابق البحث أو التصفية'}
               reason={rows.length === 0
-                ? 'الطلبات تنسجّل من شاشة الحجوزات أو التنسيق، وتظهر هنا للبتّ فيها.'
+                ? 'تُسجَّل الطلبات من شاشة الحجوزات أو التنسيق، وتظهر هنا للبتّ فيها.'
                 : `يوجد ${rows.length} طلب في المجموع — امسح البحث أو التصفية.`} />
           ) : (
             <>

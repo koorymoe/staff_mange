@@ -11,7 +11,7 @@ import { fmtDateTime } from '../utils/date'
 const REPORT: Record<string, { t: string; c: string }> = {
   POSITIVE: { t: '✅ تقرير إيجابي', c: 'bg-emerald-100 text-emerald-800' },
   NEGATIVE: { t: '⛔ تقرير سلبي', c: 'bg-red-100 text-red-800' },
-  STUBBORN: { t: '🗿 الزبون مارد', c: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' },
+  STUBBORN: { t: '🗿 الزبون غير متعاون', c: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' },
 }
 const STATUS: Record<string, string> = {
   PENDING: '⏳ ينتظر التواصل', CONTACTED_OK: 'تواصل — لا مشكلة', CONTACTED_ISSUE: 'تواصل — توجد مشكلة',
@@ -67,7 +67,7 @@ export default function QualityAuditView() {
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={() => setTab('review')} className={`rounded-lg px-4 py-2 text-sm font-bold ${tab === 'review' ? 'bg-[#0f2040] text-white' : 'border border-slate-300 text-slate-600'}`}>🔎 تواصل وتنتظر تدقيقك ({toReview.length})</button>
         <button onClick={() => setTab('reviewed')} className={`rounded-lg px-4 py-2 text-sm font-bold ${tab === 'reviewed' ? 'bg-emerald-600 text-white' : 'border border-slate-300 text-slate-600'}`}>✅ دقّقتها ({reviewed.length})</button>
-        <button onClick={() => setTab('pending')} className={`rounded-lg px-4 py-2 text-sm font-bold ${tab === 'pending' ? 'bg-amber-600 text-white' : 'border border-slate-300 text-slate-600'}`}>⏳ لسه ما تواصل ({pending.length})</button>
+        <button onClick={() => setTab('pending')} className={`rounded-lg px-4 py-2 text-sm font-bold ${tab === 'pending' ? 'bg-amber-600 text-white' : 'border border-slate-300 text-slate-600'}`}>⏳ لم يُتواصل بعد ({pending.length})</button>
         {byQe.length > 0 && <span className="text-xs text-slate-500">· {byQe.map(([n, c]) => `${n}: ${c}`).join(' · ')}</span>}
       </div>
       {list.length === 0 ? <p className="py-6 text-center text-sm text-slate-500">لا يوجد شيء هنا.</p> : (
@@ -94,7 +94,7 @@ export default function QualityAuditView() {
                 <p className="mt-1.5 text-xs text-slate-600">🔍 الكشف: {i.inspectionStatus === 'PENDING' ? 'ينتظر' : i.inspectionResult === 'CUSTOMER_RIGHT' ? 'الزبون على حق' : 'الزبون ليس على حق'}
                   {i.inspectedBy ? ` · ${i.inspectedBy.name}` : ''}{i.inspectionNotes ? ` — «${i.inspectionNotes}»` : ''}</p>
               )}
-              {i.penalizedEmployee && <p className="mt-1 text-xs font-bold text-red-700">📉 انخصمت نقطة من: {i.penalizedEmployee.name}</p>}
+              {i.penalizedEmployee && <p className="mt-1 text-xs font-bold text-red-700">📉 خُصمت نقطة من: {i.penalizedEmployee.name}</p>}
               <MonitorActions item={i} qes={qes} onDone={replace} />
             </div>
           ))}

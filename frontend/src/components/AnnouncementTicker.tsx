@@ -74,7 +74,7 @@ export default function AnnouncementTicker() {
   // صادقاً بالحالتين.
   const newsLines: string[] = []
   if (news) {
-    if (news.penalized > 0) newsLines.push(`📉 أخبار اليوم: ${news.penalized} موظف انخصمت نقاط انضباطه`)
+    if (news.penalized > 0) newsLines.push(`📉 أخبار اليوم: ${news.penalized} موظف خُصمت نقاط انضباطه`)
     if (news.restored > 0) newsLines.push(`📈 أخبار اليوم: ${news.restored} موظف رجعتله نقاطه`)
   }
 

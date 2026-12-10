@@ -53,7 +53,7 @@ export default function ScoreWeightsPage() {
           <section key={g.group} className={card}>
             <button type="button" className="flex w-full items-center justify-between text-right" onClick={() => setOpen(isOpen ? '' : g.group)}>
               <span className="font-extrabold text-[#0f2040]">{g.label} {changed && <span className="mr-2 rounded-full bg-amber-100 px-2 text-xs text-amber-800">معدّل</span>}</span>
-              <span className="text-xs text-slate-500">{g.items.filter((i) => i.weight > 0).length} بند شغّال {isOpen ? '▲' : '▼'}</span>
+              <span className="text-xs text-slate-500">{g.items.filter((i) => i.weight > 0).length} بند مفعّل {isOpen ? '▲' : '▼'}</span>
             </button>
             {isOpen && (
               <table className="mt-3 w-full text-sm">
@@ -77,7 +77,7 @@ export default function ScoreWeightsPage() {
             {isOpen && changed && (
               <button type="button" className="mt-2 text-xs text-slate-500 underline"
                 onClick={() => setGroups(groups.map((x) => (x.group !== g.group ? x : { ...x, items: x.items.map((i) => ({ ...i, weight: i.default })) })))}>
-                ↺ رجّع الأصلي لهالمجموعة
+                ↺ أعد الأصل لهذه المجموعة
               </button>
             )}
           </section>
