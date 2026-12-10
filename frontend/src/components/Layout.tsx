@@ -128,7 +128,8 @@ function notifTarget(n: { type: string; message: string }, canOpen: (path: strin
   return null
 }
 import AnnouncementTicker from './AnnouncementTicker'
-import { navItems, isNavVisible, isExtraForMonitor, isPathAllowed, organizeOrgNavigation, orgNavigationGroupForPath, orgGroupUnit, type DisplayNavItem, type NavItem } from './navTree'
+import { navItems, isNavVisible, isExtraForMonitor, isPathAllowed, organizeOrgNavigation, orgNavigationGroupForPath, orgGroupUnit, orgUnitLabel, type DisplayNavItem, type NavItem } from './navTree'
+import { organizeV2Navigation, v2GroupForPath } from './navV2'
 import { pollVisible } from '../utils/poll'
 import { startAgentRebrand } from '../utils/agentBrand'
 import { swallow } from '../utils/swallow'
@@ -146,6 +147,9 @@ function hasActiveChild(item: NavItem, pathname: string): boolean {
   return item.children.some(c => hasActiveChild(c, pathname))
 }
 
+
+// (المرحلة ٣ — 12-10) اختيار شكل القائمة: v2 (افتراضي) أو السابقة
+const NAV_LAYOUT_KEY = 'alamani:nav-layout'
 
 // ═══ منو يشوف شنو — مصدر وحيد ═══
 //
@@ -166,6 +170,9 @@ export default function Layout() {
   // بدونها ينحبس بشاشة تدريب فارغة ما بيها شي يدرسه.
   const [traineeHasMaterials, setTraineeHasMaterials] = useState<boolean | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
+  // (المرحلة ٣ — 12-10) القائمة بترتيب v2 افتراضياً، والقائمة السابقة متاحة بزر بالأسفل
+  // أثناء الانتقال. عرض فقط: الظهور نفسه ما يتغيّر.
+  const [navLayout, setNavLayout] = useState<'v2' | 'classic'>(() => (localStorage.getItem(NAV_LAYOUT_KEY) === 'classic' ? 'classic' : 'v2'))
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notifications, setNotifications] = useState<import('../api').Notification[]>([])
@@ -389,6 +396,8 @@ export default function Layout() {
 
   useEffect(() => {
     const orgGroup = orgNavigationGroupForPath(location.pathname, { employee, permissions: employeePermissions, gpsServiceId, orgMemberships })
+    const v2Group = v2GroupForPath(location.pathname)
+    if (v2Group) queueMicrotask(() => setExpandedGroups((prev) => (prev[v2Group] ? prev : { ...prev, [v2Group]: true })))
     if (orgGroup) {
       // (11-02) بلا تغيير إذا مفتوحة أصلاً — كائن جديد بكل مرة چان يسوي حلقة رسم لا نهائية
       queueMicrotask(() => setExpandedGroups((prev) => (prev[orgGroup] ? prev : { ...prev, [orgGroup]: true })))
@@ -564,7 +573,12 @@ export default function Layout() {
       : Object.values(orgGroupUnit).filter((u) => u.startsWith(m.divisionId + '.'))))
   // insideUnit=true: شاشات المركز (المشاريع، العروض، السيتات) ساكنة جوه وحدات بقائمة الشركة، فما نشيلها كتكرار
   const pcItems = prune(PC_NAV, false, new Set<string>(), 0, true)
-  const visibleItems = pc ? pcItems : organizeOrgNavigation(prune(navItems, false, new Set<string>()), orgAllowedUnits)
+  const navCtx = { employee, permissions: employeePermissions, gpsServiceId, orgMemberships }
+  const visibleItems = pc
+    ? pcItems
+    : navLayout === 'v2'
+      ? organizeV2Navigation(prune(navItems, false, new Set<string>()), navCtx, orgUnitLabel)
+      : organizeOrgNavigation(prune(navItems, false, new Set<string>()), orgAllowedUnits)
 
   const toggle = (label: string) => setExpandedGroups((p) => ({ ...p, [label]: !p[label] }))
 
@@ -1176,6 +1190,22 @@ export default function Layout() {
               >
                 {collapsed ? '📢' : '📢 لوحة الإعلانات'}
               </NavLink>
+            </div>
+          )}
+
+          {/* (المرحلة ٣ — 12-10) التبديل بين قائمة v2 والقائمة السابقة أثناء الانتقال */}
+          {!pc && !collapsed && (
+            <div className="mx-3 mt-1">
+              <button
+                onClick={() => {
+                  const next = navLayout === 'v2' ? 'classic' : 'v2'
+                  localStorage.setItem(NAV_LAYOUT_KEY, next)
+                  setNavLayout(next)
+                }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-white/45 transition-colors hover:bg-white/5 hover:text-white"
+              >
+                {navLayout === 'v2' ? '↩️ عرض القائمة السابقة' : '✨ عرض القائمة الجديدة'}
+              </button>
             </div>
           )}
 

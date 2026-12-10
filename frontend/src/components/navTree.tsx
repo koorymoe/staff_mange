@@ -1182,6 +1182,13 @@ export function orgNavigationGroupForPath(path: string, ctx: NavContext): string
   return best?.group ? orgDisplayGroupTo(best.group) : undefined
 }
 
+/** (المرحلة ٣ — 12-10) اسم الوحدة لبند «خطة الوحدة» بقائمة v2. */
+export function orgUnitLabel(unitId: string): string | undefined {
+  const to = Object.entries(orgGroupUnit).find(([, u]) => u === unitId)?.[0]
+  const label = orgNavigationGroups.find((g) => g.to === to)?.label
+  return label ? `وحدة ${label}` : undefined
+}
+
 /** (دازاي 11-01) مجموعة الهيكل ← وحدتها بـOrgSeed: المجموعة تطلع بس لأصحاب
  * المنصب بوحدتها (أو بإدارتها)، مو لكل من عنده شاشة منها بصلاحية قديمة. */
 export const orgGroupUnit: Record<string, string> = {
