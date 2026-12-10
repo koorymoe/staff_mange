@@ -225,6 +225,9 @@ func (s *MoneyAuditService) Run(label string) (*MoneyAudit, error) {
 		Warn: booked < tot.Total-1, Value: fmt.Sprintf("المحسوب %s من %s (الفرق = فواتير حجوزها بلا منشئ)", iqd(booked), iqd(tot.Total))})
 	a.Sections = append(a.Sections, calc)
 
+	// ── ٢ب) المرحلة ٥ (12-10): الإيراد بتعريف v2 — مقارنة فقط، لا يغيّر أي رقم ──
+	a.Sections = append(a.Sections, s.revenueV2(from, to))
+
 	// ── ٣) إدخال الشركة والصافي ──
 	var cp repository.CompanyProfit
 	cp, _ = s.scores.Repo().CompanyProfit(from, to)
@@ -327,5 +330,48 @@ func (s *MoneyAuditService) scoreChecks() AuditSection {
 			sec.Checks[i].OK = true
 		}
 	}
+	return sec
+}
+
+// revenueV2 (المرحلة ٥ من البناء على v2 — 12-10) يقارن الإيراد بتعريف اليوم مع تعريف v2
+// (docs/rules/FINANCE.md ٦.١ — معتمد من (ع) 12-03): **المقبوض فعلاً** = مستلم الحجوزات
+// التي اعتمدها المحاسب (بالمبلغ الذي كتبه إن وُجد) + دفعات الآجل. المشاريع لا تتغيّر.
+// قراءة فقط: لا يبدّل التعريف المستعمل في الشاشات — التبديل قرار المالك بعد مراجعة الفرق.
+func (s *MoneyAuditService) revenueV2(from, to time.Time) AuditSection {
+	sec := AuditSection{Title: "📐 الإيراد بتعريف البناء الجديد (مقارنة فقط)"}
+	const approved = `EXISTS (SELECT 1 FROM "LeaderInvoice" li WHERE li."bookingId" = b.id AND li."revokedAt" IS NULL AND li.status = 'APPROVED')`
+	var today, audited, credit float64
+	var errs []error
+	get := func(dst *float64, q string, args ...any) { errs = append(errs, s.db.Get(dst, q, args...)) }
+	get(&today, `SELECT COALESCE(SUM(`+repository.RevenueAmountSQL("b")+`), 0)::float8 FROM "Booking" b
+		WHERE `+repository.RevenueBookingSQL("b")+` AND b."completedAt" >= $1 AND b."completedAt" < $2`, from, to)
+	get(&audited, `SELECT COALESCE(SUM(COALESCE((SELECT li."auditedAmount" FROM "LeaderInvoice" li
+			WHERE li."bookingId" = b.id AND li."revokedAt" IS NULL AND li.status = 'APPROVED' AND li."auditedAmount" IS NOT NULL
+			ORDER BY li."approvedAt" DESC NULLS LAST LIMIT 1), `+repository.RevenueAmountSQL("b")+`)), 0)::float8
+		FROM "Booking" b WHERE `+repository.RevenueBookingSQL("b")+` AND b."completedAt" >= $1 AND b."completedAt" < $2 AND `+approved, from, to)
+	get(&credit, `SELECT COALESCE(SUM(amount), 0)::float8 FROM "CreditPayment" WHERE "paidAt" >= $1::date AND "paidAt" < $2::date`, from, to)
+	v2 := audited + credit
+	cmp := AuditCheck{Key: "rev_v2_compare", Title: "الإيراد: التعريف الحالي مقابل تعريف البناء الجديد",
+		Why: "التعريف الحالي يحتسب كل حجز منجز. وتعريف البناء الجديد يحتسب المقبوض فعلاً فقط: حجوزات اعتمدها المحاسب (بالمبلغ الذي دوّنه) ودفعات الآجل. لا يتغيّر أي رقم في الشاشات قبل موافقتك.",
+		OK:  true, Warn: math.Abs(today-v2) >= 1,
+		Value: fmt.Sprintf("الحالي %s · الجديد %s (حجوزات معتمدة %s + دفعات آجل %s) · الفرق %s", iqd(today), iqd(v2), iqd(audited), iqd(credit), iqd(v2-today))}
+	for _, err := range errs {
+		if err != nil {
+			cmp.OK, cmp.Warn, cmp.Count, cmp.Value = false, false, 1, "تعذر الحساب: "+err.Error()
+			break
+		}
+	}
+	sec.Checks = append(sec.Checks, cmp)
+	c := check("rev_unapproved", "حجوزات محتسبة اليوم ولم يعتمدها المحاسب",
+		"هذه تدخل الإيراد الحالي، ولن تدخله بتعريف البناء الجديد حتى يعتمدها المحاسب.",
+		s.list(`SELECT b.code AS ref, COALESCE((SELECT CASE li.status WHEN 'DRAFT' THEN 'فاتورة مسودة' ELSE 'بانتظار الاعتماد' END
+				FROM "LeaderInvoice" li WHERE li."bookingId" = b.id AND li."revokedAt" IS NULL ORDER BY li."createdAt" DESC LIMIT 1), 'بلا فاتورة') AS label,
+				`+repository.RevenueAmountSQL("b")+`::float8 AS amount, to_char(b."completedAt", 'YYYY-MM-DD') AS date
+			FROM "Booking" b WHERE `+repository.RevenueBookingSQL("b")+` AND b."completedAt" >= $1 AND b."completedAt" < $2
+			  AND `+repository.RevenueAmountSQL("b")+` > 0 AND NOT `+approved+`
+			ORDER BY b."completedAt"`, from, to))
+	// معلومة للمقارنة، لا خطأ: الحجز المنجز ينتظر دوره عند المحاسب
+	c.Warn, c.OK = !c.OK, true
+	sec.Checks = append(sec.Checks, c)
 	return sec
 }
