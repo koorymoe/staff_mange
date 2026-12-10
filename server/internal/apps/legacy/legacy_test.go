@@ -294,10 +294,17 @@ func TestLegacyImport(t *testing.T) {
 		t.Errorf("TestLegacy_Check_Crew: %v", cr)
 	}
 	todos := rep["todos"].(map[string]any)
-	for _, k := range []string{"bookings_need_lines", "bookings_downgraded", "expenses_pending", "staff_no_password", "credits_open_old"} {
+	for _, k := range []string{"bookings_need_lines", "bookings_downgraded", "expenses_pending", "staff_no_password", "credits_open_old", "staff_access"} {
 		if todos[k] == nil {
 			t.Errorf("TestLegacy_Todos: %s فاضي (%v)", k, todos)
 		}
+	}
+	// مقارنة الصلاحيات (12-10): دوره بالقديم ← شنو ياخذ بـv2، والإداري بلا ولا صلاحية = تنبيه
+	if acc, _ := todos["staff_access"].([]any); len(acc) == 0 || !strings.Contains(fmt.Sprint(acc), "بالقديم: TECHNICIAN + LEADER | DRIVER") {
+		t.Errorf("TestLegacy_AccessCompare: %v", acc)
+	}
+	if !strings.Contains(fmt.Sprint(rep["issues"]), "W_ACCESS_LOST") {
+		t.Error("TestLegacy_AccessLost")
 	}
 	// الأخطاء كإكسل
 	req := httptest.NewRequest("GET", "/api/v1/legacy/batches/"+bid+"/issues.csv", nil)
