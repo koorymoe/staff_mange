@@ -142,7 +142,7 @@ export default function BookingsList({ bucket = 'all', focus }: { bucket?: Booki
   }
   // «بدء العمل» انضغط بالغلط (مثلاً حجز باچر) — المالك بس، نفس حارس PUT /bookings/{id}/unstart.
   const unstart = async (b: Booking) => {
-    const reason = (await askInput(`ترجّع الحجز ${b.code} «مثبّت» بموعده وتمسح بدء العمل؟\nاكتب السبب (مثلاً: الحجز باچر وانضغط «بدء العمل» بالغلط):`))
+    const reason = (await askInput(`هل تعيد الحجز ${b.code} إلى «مثبّت» بموعده وتمسح بدء العمل؟\nاكتب السبب (مثلاً: الحجز غداً وضُغط «بدء العمل» خطأً):`))
     if (reason === null) return
     if (reason.trim().length < 3) { notify('اكتب السبب'); return }
     try {
@@ -172,7 +172,7 @@ export default function BookingsList({ bucket = 'all', focus }: { bucket?: Booki
   // «الزبون يرجع خبر»: استفسر وطلب وقت يفكر. مسار منفصل عن «ما رد»
   // لأنه شغل مختلف — هذا ننتظر خبره، وذاك نلحقه بمكالمة.
   const markAwaitingCustomer = async (bookingId: string, code: string) => {
-    const note = (await askInput(`الزبون رايح يرجعلك خبر على الحجز ${code}؟ اكتب شنو استفسر عنه (اختياري)`, 'استفسر عن السعر ورايح يرجعلنا خبر'))
+    const note = (await askInput(`هل سيعود إليك الزبون بخبر عن الحجز ${code}؟ اكتب ما استفسر عنه (اختياري)`, 'استفسر عن السعر ورايح يرجعلنا خبر'))
     if (note === null) return
     try {
       await api.markBookingWaiting(bookingId, note.trim(), 'CUSTOMER_DECISION')
@@ -186,8 +186,8 @@ export default function BookingsList({ bucket = 'all', focus }: { bucket?: Booki
     // قرار (ع) 10-07: الأسئلة بنافذة من النظام مو بنافذة المتصفح وأرقام.
     const ans = await askForm(`طلب حذف الحجز ${code}`, [
       { kind: 'text', key: 'reason', label: 'سبب الطلب', placeholder: 'تجريبي، ملغى، مكرر…' },
-      { kind: 'choice', key: 'channel', label: 'من وين اجه الطلب؟', options: DELETE_CHANNEL_OPTIONS },
-      { kind: 'choice', key: 'type', label: 'شنو نوع الطلب؟', options: DELETE_TYPE_OPTIONS },
+      { kind: 'choice', key: 'channel', label: 'من أين جاء الطلب؟', options: DELETE_CHANNEL_OPTIONS },
+      { kind: 'choice', key: 'type', label: 'ما نوع الطلب؟', options: DELETE_TYPE_OPTIONS },
     ], 'ارفع الطلب')
     if (!ans) return
     const reason = ans.reason
@@ -207,7 +207,7 @@ export default function BookingsList({ bucket = 'all', focus }: { bucket?: Booki
     }
     try {
       await api.requestBookingDelete(bookingId, reason.trim(), channel, requestType)
-      notify('انرفع طلب الحذف — المراقب أو مدير النظام راح يبت بيه', 'success')
+      notify('رُفع طلب الحذف — سيبتّ فيه المراقب أو مدير النظام', 'success')
     } catch (e) {
       notify(e instanceof Error ? e.message : 'تعذر رفع الطلب')
     }
@@ -360,7 +360,7 @@ export default function BookingsList({ bucket = 'all', focus }: { bucket?: Booki
     // ثاني يفرّغ بيه الخانة من هالشاشة. هسه يفرّغها فعلاً.
     if (!employeeId) {
       if (!assignedName) return
-      if (!(await askConfirm(`إلغاء تكليف «${assignedName}» من هذا الحجز؟\nالحجز يبقى مثبّت، بس بلا كادر بهاي الخانة.`))) return
+      if (!(await askConfirm(`إلغاء تكليف «${assignedName}» من هذا الحجز؟\nيبقى الحجز مثبّتاً، لكن بلا كادر في هذه الخانة.`))) return
       setAssigning(true)
       try {
         const updated = await api.unassignTechnician(booking.id, role)
@@ -1075,7 +1075,7 @@ function StageStrip({ booking }: { booking: Booking }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3">
       <p className="mb-2.5 text-[11px] font-extrabold text-[#0f2040]">
-        📍 وين وصل الحجز — <span className="text-brand-700">{now.done(booking) ? 'انجز' : now.label}</span>
+        📍 أين وصل الحجز — <span className="text-brand-700">{now.done(booking) ? 'أُنجز' : now.label}</span>
       </p>
       {/* ⚠️ تمرير أفقي جوّا الشريط: سبع مراحل على شاشة موبايل تنضغط
           لنقاط بلا أسماء، فتصير زينة ما تفيد. */}

@@ -57,9 +57,9 @@ export default function BookingVisits({ bookingId }: { bookingId: string }) {
               </span>
               <span className={`text-[11px] font-bold ${v.outcome === 'DONE' ? 'text-emerald-700' : 'text-amber-700'}`}>
                 {v.outcome === 'DONE' ? '🏁 خلّصت الحجز' : <>⏳ إنجاز جزئي{v.percentDone != null && <> — <PctWhy title={`إنجاز الطلعة ${v.visitNumber}`} value={v.percentDone}
-                  formula={<>هاي النسبة ما ينحسبها النظام — الكادر كتبها بإيده بتقرير اليوم لمن سجّل طلعة {v.visitNumber} كإنجاز جزئي: <b>{v.percentDone}%</b> من الشغل خالص.</>}
-                  meaning={<>تقدير الكادر شكد خلص من شغل الحجز لحد هاي الطلعة. ١٠٠% يعني خلص؛ أقل يعني بعد يحتاج طلعة ثانية.</>}
-                  source={<>تقرير الإنجاز اليومي الي يكتبه الكادر للحجز (تقارير أيام الحجز)، ومنه تنسجل الطلعة.</>} /></>}</>}
+                  formula={<>هذه النسبة لا يحسبها النظام — كتبها الكادر بيده في تقرير اليوم عند تسجيل الخرجة {v.visitNumber} كإنجاز جزئي: <b>{v.percentDone}%</b> من الشغل خالص.</>}
+                  meaning={<>تقدير الكادر لما أُنجز من عمل الحجز حتى هذه الخرجة. ١٠٠% تعني الاكتمال؛ وأقل تعني الحاجة إلى خرجة أخرى.</>}
+                  source={<>تقرير الإنجاز اليومي الذي يكتبه الكادر للحجز (تقارير أيام الحجز)، ومنه تُسجَّل الخرجة.</>} /></>}</>}
               </span>
               <span className="text-[11px] text-slate-500">
                 📅 {new Date(v.occurredAt).toLocaleString('ar-IQ', {
@@ -84,7 +84,7 @@ export default function BookingVisits({ bookingId }: { bookingId: string }) {
             ) : (
               // ⚠️ ما ننكتها بصمت: طلعة بلا كادر مسجّل تعني إن أحداً
               // شغّل الحجز بلا تكليف — وهاي معلومة تنراد تنشاف.
-              <p className="mt-1.5 text-[11px] font-bold text-red-600">⚠️ ماكو كادر مسجّل بهاي الطلعة</p>
+              <p className="mt-1.5 text-[11px] font-bold text-red-600">⚠️ لا يوجد كادر مسجّل في هذه الخرجة</p>
             )}
           </div>
         ))}

@@ -28,7 +28,7 @@ export default function BookingEditPanel({
   onSaved: (b: Booking) => void
   onClose?: () => void
 }) {
-  // ── تغيير نوع الحجز (المالك ومدير النظام بس) ──
+  // ── تغيير نوع الحجز (المالك ومدير النظام فقط) ──
   //
   // النوع ينتحدد وقت الإنشاء، بس بالواقع ينغلط: شغل داخلي ينسجّل حجز
   // عادي، أو صيانة تنسجّل عادي فما تنحسب بإحصاءات الصيانة. وبدون
@@ -168,7 +168,7 @@ export default function BookingEditPanel({
       {canChangeType && (
         <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
           <label className="mb-1 block text-xs font-bold text-amber-900">
-            نوع الحجز <span className="font-normal text-amber-700">(المالك ومدير النظام بس)</span>
+            نوع الحجز <span className="font-normal text-amber-700">(المالك ومدير النظام فقط)</span>
           </label>
           <select
             value={bookingType}
@@ -191,12 +191,12 @@ export default function BookingEditPanel({
             {!decorForm ? (
               <button type="button" onClick={() => setDecorForm(true)}
                 className="mt-1 rounded-lg border border-amber-400 bg-white px-3 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100">
-                {decorOn ? '↩️ رجّعه (مو شغل ديكور داخلي)' : '🪚 حوّله عمل داخلي للديكور'}
+                {decorOn ? '↩️ أعِده (ليس عمل ديكور داخلي)' : '🪚 حوّله عمل داخلي للديكور'}
               </button>
             ) : (
               <div className="mt-1 space-y-1">
                 <textarea value={decorReason} onChange={(e) => setDecorReason(e.target.value)} rows={2} autoFocus
-                  placeholder={decorOn ? 'ليش ترجّعه؟' : 'السبب (مثلاً: قواطع جبس بورد لمكتب الاستقبال)'}
+                  placeholder={decorOn ? 'لماذا تعيده؟' : 'السبب (مثلاً: قواطع جبس بورد لمكتب الاستقبال)'}
                   className="w-full rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs outline-none focus:border-amber-500" />
                 <div className="flex gap-2">
                   <button type="button" onClick={() => void submitDecor()} disabled={decorBusy || !decorReason.trim()}
@@ -206,7 +206,7 @@ export default function BookingEditPanel({
                 <p className="text-[11px] text-amber-700">ينحط «داخل الشركة» ويطلع بقسم الديكور — قيمته تقدير، ما تدخل الإيراد ولا تغيّر نوع الحجز. السبب ينكتب بسجل الحجز باسمك.</p>
                 {!decorOn && bookingType !== 'INTERNAL' && (
                   <p className="text-[11px] font-bold text-rose-700" data-testid="decor-transfer-warn">
-                    ⚠️ هذا حجز زبون: يتحوّل بس إذا خلص وما بيه فلوس زبون (لا مستلم ولا فاتورة غير «شغل داخل الشركة»). إذا هو شغل للشركة غيّر نوعه «داخل الشركة» أول.
+                    ⚠️ هذا حجز زبون: لا يُحوَّل إلا إذا اكتمل ولم يكن فيه مال زبون (لا مستلم ولا فاتورة غير «شغل داخل الشركة»). وإن كان عملاً للشركة فغيّر نوعه إلى «داخل الشركة» أولاً.
                   </p>
                 )}
               </div>
@@ -231,7 +231,7 @@ export default function BookingEditPanel({
             selected={serviceIds}
             onChange={setServiceIds}
             placeholder="اختر الخدمات المطلوبة"
-            emptyText="ماكو خدمات"
+            emptyText="لا توجد خدمات"
           />
         </div>
 
@@ -321,7 +321,7 @@ function CustomerQuickEdit({ customer, onSaved }: { customer: { id: string; name
   }
   return (
     <div className="mb-3 rounded-lg border border-sky-200 bg-sky-50 p-3">
-      <label className="mb-1 block text-xs font-bold text-sky-900">👤 بيانات الزبون <span className="font-normal text-sky-700">(الاسم رباعي — يتعدّل هنا، لا تسوي حجز ثاني)</span></label>
+      <label className="mb-1 block text-xs font-bold text-sky-900">👤 بيانات الزبون <span className="font-normal text-sky-700">(الاسم رباعي — يُعدَّل هنا، ولا تُنشئ حجزاً آخر)</span></label>
       <div className="grid gap-2 sm:grid-cols-[1fr_160px_auto]">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم الرباعي" className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="الهاتف" dir="ltr" className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
