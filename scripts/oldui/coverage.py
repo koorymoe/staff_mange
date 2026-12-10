@@ -93,6 +93,11 @@ for f in os.listdir(OLDUI):
     if f.endswith('.go'):
         for m in re.finditer(r'"(GET|POST|PUT|DELETE|PATCH) /api/v1/old(/[^"]*)"', open(os.path.join(OLDUI, f), encoding='utf-8').read()):
             done.add((m.group(1), re.sub(r'\{[^}]*\}', '{}', m.group(2))))
+# والمسارات المسجّلة بحلقة (مثل مراحل الميدان) — من الخريطة المتولدة من الراوتر نفسه
+_map = os.path.join(ROOT, 'docs', 'MAP.md')
+if os.path.exists(_map):
+    for m in re.finditer(r'(GET|POST|PUT|DELETE|PATCH) /api/v1/old(/[^`<\s]*)', open(_map, encoding='utf-8').read()):
+        done.add((m.group(1), re.sub(r'\{[^}]*\}', '{}', m.group(2))))
 
 def first(p):
     return p.strip('/').split('/')[0].split('{')[0]

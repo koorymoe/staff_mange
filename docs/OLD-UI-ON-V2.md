@@ -13,14 +13,14 @@
 
 ## الأرقام
 
-- ✅ محوّل: **129**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **768**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **139**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **758**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1033** مسار (من `oldweb/src`)
 
 ## حسب القسم
 
 | القسم (القديم) | تطبيق v2 | ✅ | 🔧 | — | ❓ |
 |---|---|---|---|---|---|
-| `bookings` | bookings | 10 | 63 | 0 | 0 |
+| `bookings` | bookings | 20 | 53 | 0 | 0 |
 | `ai` | الذكاء (ماتركس والوكلاء القدماء) | 0 | 0 | 59 | 0 |
 | `inventory` | tools/stock | 5 | 35 | 0 | 0 |
 | `vehicles` | fleet | 3 | 31 | 0 | 0 |
@@ -381,12 +381,12 @@
 - 🔧 `GET /bookings/stage-bucket-counts`
 - ✅ `GET /bookings/station-counts`
 - 🔧 `DELETE /bookings/{}`
-- 🔧 `PUT /bookings/{}/accept`
-- 🔧 `PUT /bookings/{}/arrived`
+- ✅ `PUT /bookings/{}/accept`
+- ✅ `PUT /bookings/{}/arrived`
 - ✅ `DELETE /bookings/{}/assign`
 - ✅ `PUT /bookings/{}/assign`
 - 🔧 `PUT /bookings/{}/audit`
-- 🔧 `PUT /bookings/{}/complete`
+- ✅ `PUT /bookings/{}/complete`
 - ✅ `PUT /bookings/{}/confirm`
 - 🔧 `PUT /bookings/{}/confirmation-contacted`
 - 🔧 `GET /bookings/{}/coordination-alerts`
@@ -397,17 +397,17 @@
 - 🔧 `POST /bookings/{}/customer-signature`
 - 🔧 `GET /bookings/{}/decor`
 - 🔧 `POST /bookings/{}/decor`
-- 🔧 `POST /bookings/{}/delete-request`
-- 🔧 `PUT /bookings/{}/depart`
+- ✅ `POST /bookings/{}/delete-request`
+- ✅ `PUT /bookings/{}/depart`
 - 🔧 `PUT /bookings/{}/details`
 - 🔧 `PUT /bookings/{}/handover`
-- 🔧 `GET /bookings/{}/history`
+- ✅ `GET /bookings/{}/history`
 - 🔧 `PUT /bookings/{}/internal-decor`
 - 🔧 `PUT /bookings/{}/mark-survey`
-- 🔧 `PUT /bookings/{}/materials-ready`
+- ✅ `PUT /bookings/{}/materials-ready`
 - 🔧 `POST /bookings/{}/partial-complete`
 - 🔧 `PUT /bookings/{}/partial-job-link`
-- 🔧 `PUT /bookings/{}/postpone`
+- ✅ `PUT /bookings/{}/postpone`
 - 🔧 `GET /bookings/{}/progress`
 - 🔧 `PUT /bookings/{}/progress/review`
 - 🔧 `PUT /bookings/{}/project-notes`
@@ -423,13 +423,13 @@
 - 🔧 `PUT /bookings/{}/send-to-survey`
 - 🔧 `POST /bookings/{}/settle-legacy`
 - ✅ `POST /bookings/{}/stage-proof`
-- 🔧 `PUT /bookings/{}/start`
+- ✅ `PUT /bookings/{}/start`
 - 🔧 `PUT /bookings/{}/stop-work`
 - 🔧 `GET /bookings/{}/suggested-crew`
 - 🔧 `PUT /bookings/{}/supervisor`
 - 🔧 `PUT /bookings/{}/tech/decide`
 - 🔧 `PUT /bookings/{}/tech/{}`
-- 🔧 `GET /bookings/{}/timeline`
+- ✅ `GET /bookings/{}/timeline`
 - 🔧 `GET /bookings/{}/track`
 - 🔧 `PUT /bookings/{}/type`
 - 🔧 `PUT /bookings/{}/unstart`

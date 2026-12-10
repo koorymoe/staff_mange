@@ -177,6 +177,32 @@ func mountCoord(s *Service) {
 			reply(w, r, id)
 		}
 	})
+	// التأجيل بسبب (القديم) = تأجيل v2: لحد ٣ أيام مباشر، وأكثر يروح موافقة (v2 يقرر)
+	s.handle("PUT /api/v1/old/bookings/{id}/postpone", bookings.ActCoordinate, func(w http.ResponseWriter, r *http.Request) {
+		id, in := r.PathValue("id"), readBody(r)
+		raw, _ := in["scheduledAt"].(string)
+		at, err := time.Parse(time.RFC3339Nano, raw)
+		if err != nil {
+			if at, err = time.ParseInLocation("2006-01-02T15:04", raw, baghdad); err != nil {
+				httpx.Error(w, 400, "الموعد مو مفهوم")
+				return
+			}
+		}
+		cur, ok := v2(r, id)
+		if !ok {
+			httpx.Error(w, 404, "الحجز مو موجود")
+			return
+		}
+		if !confirmed(cur) {
+			httpx.Error(w, 400, "التأجيل للحجز المثبّت — الحجز الجديد عدّل موعده من التنسيق")
+			return
+		}
+		b := at.In(baghdad)
+		if s.get(w, r, "POST", "/api/v1/bookings/"+url.PathEscape(id)+"/postpone",
+			map[string]any{"date": b.Format("2006-01-02"), "start": b.Format("15:04"), "duration": 0, "reason": str(in, "reason")}, nil) {
+			reply(w, r, id)
+		}
+	})
 	assign := func(w http.ResponseWriter, r *http.Request, id, role, emp string) {
 		slot, ok := roleSlot[role]
 		if !ok {

@@ -135,4 +135,20 @@ func TestOldUIBookings(t *testing.T) {
 	if _, err := e.DB.Exec(`DELETE FROM oldui_coord_drafts`); err == nil {
 		t.Error("TestRule_OldUI_DraftNoDelete")
 	}
+
+	// قصة الحجز من أحداث v2، وطلب الحذف = إلغاء v2 بسبب
+	h := e.Must(tok, 200, "GET", "/api/v1/old/bookings/"+id+"/history", nil)["list"].([]any)
+	if len(h) == 0 || h[0].(map[string]any)["text"] == "" {
+		t.Errorf("TestRule_OldUI_HistoryFromEvents: %v", h)
+	}
+	if tl := e.Must(tok, 200, "GET", "/api/v1/old/bookings/"+id+"/timeline", nil); tl["code"] == "" || len(tl["events"].([]any)) == 0 {
+		t.Errorf("timeline: %v", tl)
+	}
+	e.Expect(techTok, 404, "POST", "/api/v1/old/bookings/"+b2["id"].(string)+"/delete-request", map[string]any{"reason": "الزبون ما يريد", "requestType": "CUSTOMER_CANCEL", "channel": "CALL_CENTER"}, "الفني ما يلغي")
+	e.Must(tok, 200, "POST", "/api/v1/old/bookings/"+b2["id"].(string)+"/delete-request", map[string]any{"reason": "الزبون ما يريد", "requestType": "CUSTOMER_CANCEL", "channel": "CALL_CENTER"})
+	var cr string
+	e.DB.QueryRow(`SELECT status || ':' || cancel_reason FROM bookings WHERE id = $1`, b2["id"]).Scan(&cr)
+	if cr != "cancelled:الزبون ألغى: الزبون ما يريد" {
+		t.Errorf("TestRule_OldUI_DeleteIsCancel: %q", cr)
+	}
 }
