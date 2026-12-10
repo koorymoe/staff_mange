@@ -13,7 +13,7 @@
 
 ## الأرقام
 
-- ✅ محوّل: **81**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **815**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **113**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **783**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
@@ -40,9 +40,9 @@
 | `funds` | finance | 0 | 13 | 0 | 0 |
 | `complaints` | quality | 9 | 3 | 0 | 0 |
 | `attendance` | attendance | 5 | 6 | 0 | 0 |
-| `procurement` | purchasing | 0 | 11 | 0 | 0 |
+| `procurement` | purchasing | 8 | 3 | 0 | 0 |
 | `owner` | desk | 0 | 10 | 0 | 0 |
-| `suppliers` | purchasing | 0 | 9 | 0 | 0 |
+| `suppliers` | purchasing | 8 | 1 | 0 | 0 |
 | `extra-tasks` | requests | 0 | 9 | 0 | 0 |
 | `core` | authz | 1 | 8 | 0 | 0 |
 | `staff-score` | evaluation | 0 | 8 | 0 | 0 |
@@ -60,7 +60,7 @@
 | `duplicate-candidates` | customers | 0 | 6 | 0 | 0 |
 | `it` | itassets | 0 | 6 | 0 | 0 |
 | `network-cost` | costcalc | 0 | 6 | 0 | 0 |
-| `tech-suppliers` | purchasing | 0 | 6 | 0 | 0 |
+| `tech-suppliers` | purchasing | 6 | 0 | 0 | 0 |
 | `kpi` | evaluation | 0 | 6 | 0 | 0 |
 | `training` | training | 0 | 6 | 0 | 0 |
 | `privacy-policy` | regulations | 0 | 6 | 0 | 0 |
@@ -95,7 +95,7 @@
 | `vip-customers` | customers | 0 | 4 | 0 | 0 |
 | `booking-delete-requests` | bookings | 0 | 4 | 0 | 0 |
 | `design-assets` | design | 0 | 4 | 0 | 0 |
-| `supplier-relations` | purchasing | 0 | 4 | 0 | 0 |
+| `supplier-relations` | purchasing | 4 | 0 | 0 | 0 |
 | `vehicle-incidents` | fleet | 0 | 4 | 0 | 0 |
 | `vehicle-bookings` | fleet | 4 | 0 | 0 | 0 |
 | `matrix-courier` | ماتركس | 0 | 0 | 4 | 0 |
@@ -119,8 +119,8 @@
 | `notifications` | notifications | 3 | 0 | 0 | 0 |
 | `device-maintenance` | repairs | 0 | 3 | 0 | 0 |
 | `design-form` | design | 0 | 3 | 0 | 0 |
-| `procurement-policy` | purchasing | 0 | 3 | 0 | 0 |
-| `procurement-standards` | purchasing | 0 | 3 | 0 | 0 |
+| `procurement-policy` | purchasing | 3 | 0 | 0 | 0 |
+| `procurement-standards` | purchasing | 2 | 1 | 0 | 0 |
 | `action-plans` | devplans | 0 | 3 | 0 | 0 |
 | `push` | notifications | 0 | 3 | 0 | 0 |
 | `vouchers` | finance | 0 | 3 | 0 | 0 |
@@ -188,7 +188,7 @@
 | `team-inventory` | tools | 0 | 1 | 0 | 0 |
 | `job-duration-estimate` | bookings | 0 | 1 | 0 | 0 |
 | `materials` | stock | 0 | 1 | 0 | 0 |
-| `procurement-alerts` | purchasing | 0 | 1 | 0 | 0 |
+| `procurement-alerts` | purchasing | 1 | 0 | 0 | 0 |
 | `procurement-quotes` | purchasing | 0 | 1 | 0 | 0 |
 | `procurement-bias` | purchasing | 0 | 1 | 0 | 0 |
 | `procurement-monthly` | purchasing | 0 | 1 | 0 | 0 |
@@ -1370,23 +1370,23 @@
 
 <details><summary><code>procurement</code> (11)</summary>
 
-- 🔧 `GET /procurement`
-- 🔧 `POST /procurement`
-- 🔧 `GET /procurement/alerts`
+- ✅ `GET /procurement`
+- ✅ `POST /procurement`
+- ✅ `GET /procurement/alerts`
 - 🔧 `GET /procurement/control`
 - 🔧 `GET /procurement/prices`
-- 🔧 `GET /procurement/stats`
-- 🔧 `PUT /procurement/{}/fulfill`
-- 🔧 `POST /procurement/{}/remind`
-- 🔧 `POST /procurement/{}/review`
-- 🔧 `PUT /procurement/{}/status`
+- ✅ `GET /procurement/stats`
+- ✅ `PUT /procurement/{}/fulfill`
+- ✅ `POST /procurement/{}/remind`
+- ✅ `POST /procurement/{}/review`
+- ✅ `PUT /procurement/{}/status`
 - 🔧 `PUT /procurement/{}/verify`
 
 </details>
 
 <details><summary><code>procurement-alerts</code> (1)</summary>
 
-- 🔧 `PUT /procurement-alerts/{}`
+- ✅ `PUT /procurement-alerts/{}`
 
 </details>
 
@@ -1404,9 +1404,9 @@
 
 <details><summary><code>procurement-policy</code> (3)</summary>
 
-- 🔧 `GET /procurement-policy`
-- 🔧 `PUT /procurement-policy`
-- 🔧 `PUT /procurement-policy/ceiling`
+- ✅ `GET /procurement-policy`
+- ✅ `PUT /procurement-policy`
+- ✅ `PUT /procurement-policy/ceiling`
 
 </details>
 
@@ -1418,8 +1418,8 @@
 
 <details><summary><code>procurement-standards</code> (3)</summary>
 
-- 🔧 `GET /procurement-standards`
-- 🔧 `PUT /procurement-standards`
+- ✅ `GET /procurement-standards`
+- ✅ `PUT /procurement-standards`
 - 🔧 `POST /procurement-standards/accept`
 
 </details>
@@ -1845,24 +1845,24 @@
 
 <details><summary><code>supplier-relations</code> (4)</summary>
 
-- 🔧 `GET /supplier-relations`
-- 🔧 `PUT /supplier-relations/policy`
-- 🔧 `POST /supplier-relations/{}/{}/contact`
-- 🔧 `GET /supplier-relations/{}/{}/timeline`
+- ✅ `GET /supplier-relations`
+- ✅ `PUT /supplier-relations/policy`
+- ✅ `POST /supplier-relations/{}/{}/contact`
+- ✅ `GET /supplier-relations/{}/{}/timeline`
 
 </details>
 
 <details><summary><code>suppliers</code> (9)</summary>
 
-- 🔧 `GET /suppliers`
-- 🔧 `POST /suppliers`
-- 🔧 `GET /suppliers/scores`
-- 🔧 `GET /suppliers/specialties`
-- 🔧 `POST /suppliers/specialties`
+- ✅ `GET /suppliers`
+- ✅ `POST /suppliers`
+- ✅ `GET /suppliers/scores`
+- ✅ `GET /suppliers/specialties`
+- ✅ `POST /suppliers/specialties`
 - 🔧 `DELETE /suppliers/specialties/{}`
-- 🔧 `DELETE /suppliers/{}`
-- 🔧 `PUT /suppliers/{}`
-- 🔧 `POST /suppliers/{}/rate`
+- ✅ `DELETE /suppliers/{}`
+- ✅ `PUT /suppliers/{}`
+- ✅ `POST /suppliers/{}/rate`
 
 </details>
 
@@ -1913,12 +1913,12 @@
 
 <details><summary><code>tech-suppliers</code> (6)</summary>
 
-- 🔧 `GET /tech-suppliers`
-- 🔧 `POST /tech-suppliers`
-- 🔧 `PUT /tech-suppliers/access/{}`
-- 🔧 `GET /tech-suppliers/can`
-- 🔧 `GET /tech-suppliers/mine`
-- 🔧 `DELETE /tech-suppliers/{}`
+- ✅ `GET /tech-suppliers`
+- ✅ `POST /tech-suppliers`
+- ✅ `PUT /tech-suppliers/access/{}`
+- ✅ `GET /tech-suppliers/can`
+- ✅ `GET /tech-suppliers/mine`
+- ✅ `DELETE /tech-suppliers/{}`
 
 </details>
 

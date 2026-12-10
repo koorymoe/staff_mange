@@ -42,7 +42,7 @@
 | [letters](#letters) | الكتب الرسمية: الموظف يقدّم كتاب لجهة بالإدارة، والإدارة توافق أو ترفض بسبب، والموافق عليه ينطبع | `server/internal/apps/letters/` | 1 | 2 | 2 |
 | [media](#media) | الإعلام: المشروع يتحوّل للتصوير من صفحته، والإعلام يحدد الموعد ويصوّر وينشر ويا الرابط | `server/internal/apps/media/` | 1 | 1 | 1 |
 | [notifications](#notifications) | التبليغات | `server/internal/apps/notifications/` | 1 | 2 | 1 |
-| [oldui](#oldui) | الواجهة القديمة تشتغل على سيرفر v2 بنفس شكلها (طبقة توافق) | `server/internal/apps/oldui/` | 1 | 2 | 0 |
+| [oldui](#oldui) | الواجهة القديمة تشتغل على سيرفر v2 بنفس شكلها (طبقة توافق) | `server/internal/apps/oldui/` | 1 | 3 | 0 |
 | [org](#org) | الهيكل والمناصب | `server/internal/apps/org/` | 6 | 6 | 2 |
 | [orgdesk](#orgdesk) | مكتب الإدارة: مشاكل الإدارة ووحداتها وخطة حلها، وجدول الصلاحيات (DOA)، والفريق وخطط الشهر بمكان واحد | `server/internal/apps/orgdesk/` | 5 | 4 | 1 |
 | [payroll](#payroll) | الرواتب: الراتب الثابت، السلف، الكشف الشهري، والتكاليف والأهداف وصافي الربح | `server/internal/apps/payroll/` | 9 | 3 | 4 |
@@ -516,6 +516,7 @@
 |---|---|---|---|
 | `oldui.me` | يشوف حسابه وصلاحياته بشكل الواجهة القديمة (مترجمة من منصبه وصلاحياته اليدوية) | سجلاته هو | `GET /api/v1/old/auth/me`<br>`GET /api/v1/old/core/my-grants`<br>`GET /api/v1/old/me/profile`<br>`GET /api/v1/old/me/view-permissions`<br>`GET /api/v1/old/org/my-items`<br>`GET /api/v1/old/permissions/employee/{id}` |
 | `oldui.people` | دليل الموظفين بالواجهة القديمة: الاسم والدور واللقب (بيانات مرجعية للقوائم)، والهاتف لأدوار الإدارة بس | أي داخل | `GET /api/v1/old/employees`<br>`GET /api/v1/old/employees/supervisors` |
+| `oldui.relay` | مسار توافق يوزّع على أفعال v2 الأصلية (كل نداء يتفحص بفعله، والما عنده ولا واحد يطلعله 404) | أي داخل | `DELETE /api/v1/old/suppliers/{id}`<br>`DELETE /api/v1/old/tech-suppliers/{id}`<br>`GET /api/v1/old/procurement`<br>`GET /api/v1/old/procurement-policy`<br>`GET /api/v1/old/procurement-standards`<br>`GET /api/v1/old/procurement/alerts`<br>`GET /api/v1/old/procurement/stats`<br>`GET /api/v1/old/supplier-relations`<br>`GET /api/v1/old/supplier-relations/{kind}/{id}/timeline`<br>`GET /api/v1/old/suppliers`<br>`GET /api/v1/old/suppliers/scores`<br>`GET /api/v1/old/suppliers/specialties`<br>`GET /api/v1/old/tech-suppliers`<br>`GET /api/v1/old/tech-suppliers/can`<br>`GET /api/v1/old/tech-suppliers/mine`<br>`POST /api/v1/old/procurement`<br>`POST /api/v1/old/procurement/{id}/remind`<br>`POST /api/v1/old/procurement/{id}/review`<br>`POST /api/v1/old/supplier-relations/{kind}/{id}/contact`<br>`POST /api/v1/old/suppliers`<br>`POST /api/v1/old/suppliers/specialties`<br>`POST /api/v1/old/suppliers/{id}/rate`<br>`POST /api/v1/old/tech-suppliers`<br>`PUT /api/v1/old/procurement-alerts/{id}`<br>`PUT /api/v1/old/procurement-policy`<br>`PUT /api/v1/old/procurement-policy/ceiling`<br>`PUT /api/v1/old/procurement-standards`<br>`PUT /api/v1/old/procurement/{id}/fulfill`<br>`PUT /api/v1/old/procurement/{id}/status`<br>`PUT /api/v1/old/supplier-relations/policy`<br>`PUT /api/v1/old/suppliers/{id}`<br>`PUT /api/v1/old/tech-suppliers/access/{employee}` |
 
 ## org
 - **المجلد:** `server/internal/apps/org/` — القواعد بـ`README.md`

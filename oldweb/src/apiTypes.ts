@@ -3046,6 +3046,11 @@ export interface ProcurementRequest {
   createdAt: string
   fulfilledAt: string | null
   items: ProcurementItem[]
+  /** سيرفر v2: الحالة الحقيقية (approval = بانتظار الموافقة على الشراء) */
+  v2Status?: string
+  v2StatusAr?: string
+  /** سيرفر v2: «تم التوفير» ينحفظ ويا تقييم المورد */
+  v2NeedsReview?: boolean
 }
 
 export interface ProcurementStats {

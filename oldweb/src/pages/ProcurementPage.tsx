@@ -9,6 +9,7 @@ import BookingCodeChip from '../components/BookingCodeChip'
 import { swallow } from '../utils/swallow'
 import { BTN_GHOST, BTN_SUCCESS } from '../ui/classes'
 import { STATUS_LABELS } from '../statusLabels'
+import { notify } from '../ui/notify'
 import { LineIcon } from '../components/LineIcon'
 import './ProcurementRequests.css'
 
@@ -230,7 +231,7 @@ export default function ProcurementPage() {
     setFulfilling(true)
     setError('')
     try {
-      await api.fulfillProcurementRequest(fulfillModal.id, {
+      const res = await api.fulfillProcurementRequest(fulfillModal.id, {
         fulfilledById: employee.id,
         supplierId: fulfillSupplierId,
         totalCost: fulfillCost ? parseFloat(fulfillCost) : undefined,
@@ -247,6 +248,8 @@ export default function ProcurementPage() {
       setFulfillModal(null)
       setQuotes([])
       await loadData()
+      // سيرفر v2: الطلب الجديد يتسعّر ويروح للموافقة أول (بلا تقييم)، والموافَق عليه يتأشّر «تم» ويا التقييم
+      if (res.v2Status === 'approval') { notify('انسعّر وراح للموافقة على الشراء — بعد ما تنوافق أشّر «تم التوفير»'); return }
       setReviewFor({ ...done, supplierId: fulfillSupplierId, supplier: { id: fulfillSupplierId, name: suppliers.find((x) => x.id === fulfillSupplierId)?.companyName ?? '' } })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'حدث خطأ في تنفيذ الطلب')
@@ -542,7 +545,7 @@ export default function ProcurementPage() {
                     )}
                     <td className="c">
                       <span className={`pr-status s-${req.status}`}>
-                        {req.status === 'FULFILLED' && <LineIcon n="check" className="h-4 w-4" />} {statusLabels[req.status]}
+                        {req.status === 'FULFILLED' && <LineIcon n="check" className="h-4 w-4" />} {req.v2Status === 'approval' ? 'بانتظار الموافقة' : statusLabels[req.status]}
                       </span>
                     </td>
                     <td className="c num">{fmt(req.totalCost)}</td>

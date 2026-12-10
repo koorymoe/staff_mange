@@ -31,6 +31,9 @@ func Mount(rt *core.Router, s *Service) {
 	s.mountWork()
 	s.mountComplaints()
 	s.mountFleet()
+	s.mountSuppliers()
+	s.mountProcurement()
+	s.mountProcurementControl()
 	me := func(r *http.Request) (*Employee, error) { return s.Me(r.Context(), core.ActorFrom(r.Context())) }
 
 	rt.Handle("GET /api/v1/old/auth/me", ActMe, func(w http.ResponseWriter, r *http.Request) {
