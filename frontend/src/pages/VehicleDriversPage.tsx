@@ -18,7 +18,7 @@ export default function VehicleDriversPage() {
   return (
     <div className="space-y-4" dir="rtl">
       <div className="rounded-2xl bg-gradient-to-l from-[#0f2040] to-[#2c5aad] p-5 text-white shadow">
-        <h1 className="text-2xl font-black">🪪 السواق وبطاقات البنزين</h1>
+        <h1 className="text-2xl font-black">🪪 السائقون وبطاقات الوقود</h1>
         <p className="mt-1 text-sm text-blue-100">إجازات السوق وانتهاؤها، التعهد وتخويل السياقة، وبطاقات البنزين.</p>
       </div>
       <div className="flex gap-2">

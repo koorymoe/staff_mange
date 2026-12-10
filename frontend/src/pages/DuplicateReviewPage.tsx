@@ -63,9 +63,9 @@ export default function DuplicateReviewPage() {
       setBusyId(null)
     }
   }
-  const dismiss = (id: string) => run(id, async () => { await api.dismissDuplicateCandidate(id); return '✓ انأشّر «مو تكرار».' })
+  const dismiss = (id: string) => run(id, async () => { await api.dismissDuplicateCandidate(id); return '✓ أُشِّر «ليس تكراراً».' })
   const requestDelete = async (r: DuplicateCandidate, bookingId: string, code?: string) => {
-    if (!(await askConfirm(`تطلب حذف الحجز ${code ?? ''} لأنه مكرر؟\nالطلب يروح للمراقب أو المدير يوافق عليه — ما ينحذف هسه.`))) return
+    if (!(await askConfirm(`هل تطلب حذف الحجز ${code ?? ''} لأنه مكرر؟\nيُرسل الطلب إلى المراقب أو المدير للموافقة — ولن يُحذف الآن.`))) return
     void run(r.id, async () => { const x = await api.requestDuplicateBookingDelete(r.id, bookingId); return `✓ انطلب حذف ${x.bookingCode} — ينتظر موافقة المراقب أو المدير.` })
   }
   const openMerge = async (row: DuplicateCandidate, keepId: string) => {
@@ -93,8 +93,8 @@ export default function DuplicateReviewPage() {
       <div>
         <h2 className="text-2xl font-bold text-brand-900">🤖 ماتركس — تدقيق التكرار</h2>
         <p className="mt-1 text-sm text-slate-500">
-          ماتركس يفحص كل ساعة (ويرسل تقرير يومي الصبح) ويرشّح أزواجاً مشتبه بيها — حجزين لنفس الزبون بنفس العنوان بفارق يوم، أو زبونين بنفس
-          رقم الهاتف بأسماء مختلفة. <b>القرار بيدك:</b> «مو تكرار»، أو اطلب حذف الحجز المكرر (ينتظر موافقة المراقب أو المدير)،
+          يفحص ماتركس كل ساعة (ويرسل تقريراً يومياً صباحاً) ويرشّح أزواجاً مشتبهاً بها — حجزان للزبون نفسه بالعنوان نفسه بفارق يوم، أو زبونان بالرقم
+          نفسه بأسماء مختلفة. <b>القرار بيدك:</b> «ليس تكراراً»، أو اطلب حذف الحجز المكرر (ينتظر موافقة المراقب أو المدير)،
           أو ادمج الزبونين بالأصلي.
         </p>
       </div>
@@ -109,7 +109,7 @@ export default function DuplicateReviewPage() {
           </div>
           {report.byCreator.length > 0 && (
             <div className="mt-3 text-sm">
-              <p className="mb-1 font-bold text-slate-700">منو سجّل الحجز الثاني (المكرر) بآخر ٣٠ يوم:</p>
+              <p className="mb-1 font-bold text-slate-700">من سجّل الحجز الثاني (المكرر) في آخر ٣٠ يوماً:</p>
               <ul className="space-y-0.5">
                 {report.byCreator.map((c) => (
                   <li key={c.name} className="flex justify-between gap-2 border-b border-sky-100 py-0.5">
@@ -118,7 +118,7 @@ export default function DuplicateReviewPage() {
                   </li>
                 ))}
               </ul>
-              <p className="mt-1 text-[11px] text-slate-500">للتوجيه بس — ماكو نقاط ولا غرامات.</p>
+              <p className="mt-1 text-[11px] text-slate-500">للتوجيه فقط — لا نقاط ولا غرامات.</p>
             </div>
           )}
         </section>
@@ -138,16 +138,16 @@ export default function DuplicateReviewPage() {
         ))}
       </div>
 
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 ابحث بكود الحجز، اسم الزبون، الهاتف، العنوان، أو منو سجّله…"
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 ابحث بكود الحجز، اسم الزبون، الهاتف، العنوان، أو من سجّله…"
         className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm" />
 
       {msg && <p className="rounded-lg bg-emerald-50 p-3 text-sm font-bold text-emerald-800">{msg}</p>}
       {err && <p className="rounded-lg bg-red-50 p-4 text-red-600">{err}</p>}
       {loading && <p className="text-slate-400">جاري التحميل…</p>}
-      {!loading && rows.length > 0 && shown.length === 0 && <p className="rounded-xl bg-white p-6 text-center text-slate-400">ماكو نتيجة لـ«{q}»</p>}
+      {!loading && rows.length > 0 && shown.length === 0 && <p className="rounded-xl bg-white p-6 text-center text-slate-400">لا توجد نتيجة لـ«{q}»</p>}
       {!loading && rows.length === 0 && (
         <p className="rounded-xl border border-white bg-white p-8 text-center text-slate-400">
-          {tab === 'DONE' ? 'بعد ما انحل شي.' : 'ماكو أزواج مشتبه بيها معلّقة حالياً بهذا التبويب.'}
+          {tab === 'DONE' ? 'لم يُحلّ شيء بعد.' : 'لا توجد أزواج مشتبه بها معلّقة حالياً في هذا التبويب.'}
         </p>
       )}
 
@@ -166,7 +166,7 @@ export default function DuplicateReviewPage() {
             {tab === 'DONE' ? (
               <div className="mt-2 rounded-lg bg-slate-50 p-3 text-sm">
                 <b className={r.resolution === 'MERGED' ? 'text-sky-700' : r.resolution === 'DELETE_REQUESTED' ? 'text-red-700' : 'text-slate-600'}>
-                  {r.resolution === 'MERGED' ? '🔀 اندمجوا' : r.resolution === 'DELETE_REQUESTED' ? '🗑️ انطلب حذف المكرر' : r.resolution === 'AUTO' ? '🤖 انحلّت لحالها' : '🔗 مو تكرار'}
+                  {r.resolution === 'MERGED' ? '🔀 دُمجا' : r.resolution === 'DELETE_REQUESTED' ? '🗑️ طُلب حذف المكرر' : r.resolution === 'AUTO' ? '🤖 حُلّت تلقائياً' : '🔗 ليس تكراراً'}
                 </b>
                 {r.resolutionNote && <p className="mt-1 text-slate-700">{r.resolutionNote}</p>}
                 <p className="mt-1 text-[11px] text-slate-400">{r.reviewedByName ? `${r.reviewedByName} · ` : ''}{r.reviewedAt ? new Date(r.reviewedAt).toLocaleString('en-GB') : ''}</p>
@@ -198,7 +198,7 @@ export default function DuplicateReviewPage() {
                       <p className="text-[12px] text-slate-600">📋 {c.bookings ?? 0} حجز{c.createdAt && <> · انسجّل {new Date(c.createdAt).toLocaleDateString('ar-IQ', { timeZone: 'Asia/Baghdad' })}</>}</p>
                       <button onClick={() => void openMerge(r, c.id)} disabled={busyId === r.id}
                         className={`${actBtn} w-full ${r.suggested?.startsWith(c.id + '|') ? 'bg-sky-700 text-white hover:bg-sky-800' : 'bg-sky-50 text-sky-800 hover:bg-sky-100'}`}>
-                        🔀 خلّي {custCode(c.customerCode)} الأصلي وادمج الثاني بيه{r.suggested?.startsWith(c.id + '|') && ' (مقترح ماتركس)'}</button>
+                        🔀 اجعل {custCode(c.customerCode)} الأصلي وادمج الثاني فيه{r.suggested?.startsWith(c.id + '|') && ' (مقترح ماتركس)'}</button>
                     </div>
                   ))}
               </div>
@@ -209,7 +209,7 @@ export default function DuplicateReviewPage() {
                 <p className="text-[11px] text-slate-400">{r.kind === 'BOOKING' ? 'إذا شغلتين مختلفتين لنفس الزبون:' : 'إذا شخصين مختلفين:'}</p>
                 <button onClick={() => void dismiss(r.id)} disabled={busyId === r.id}
                   className={`${actBtn} bg-slate-100 text-slate-700 hover:bg-slate-200`}>
-                  {busyId === r.id ? 'جاري الحفظ...' : '🔗 مو تكرار'}
+                  {busyId === r.id ? 'جارٍ الحفظ...' : '🔗 ليس تكراراً'}
                 </button>
               </div>
             )}
@@ -229,10 +229,10 @@ export default function DuplicateReviewPage() {
                   <div className="mt-3 rounded-lg bg-slate-50 p-3 text-sm">
                     <b>ينتقل للأصلي:</b>
                     {merge.moves == null ? <p className="text-slate-400">يحسب…</p>
-                      : merge.moves.length === 0 ? <p className="text-slate-500">ماكو شي مربوط بالمكرر.</p>
+                      : merge.moves.length === 0 ? <p className="text-slate-500">لا يوجد شيء مرتبط بالمكرر.</p>
                       : <ul className="mt-1 list-inside list-disc">{merge.moves.map((m) => <li key={m.label}>{m.count} {m.label}</li>)}</ul>}
                   </div>
-                  <p className="mt-2 text-[11px] text-slate-500">الموقع والخريطة: الأصلي ياخذها من المكرر بس إذا هو فاضي. المالك يوصله إشعار بالدمج، ويبقى أثره بتبويب «المحلولة».</p>
+                  <p className="mt-2 text-[11px] text-slate-500">الموقع والخريطة: يأخذهما الأصلي من المكرر فقط إن كانا فارغين لديه. ويصل إلى المالك إشعار بالدمج، ويبقى أثره في تبويب «المحلولة».</p>
                   <div className="mt-4 flex gap-2">
                     <button disabled={merge.moves == null} onClick={doMerge} className={`${BTN_PRIMARY} flex-1`}>تأكيد الدمج</button>
                     <button onClick={() => setMerge(null)} className={BTN_GHOST}>إلغاء</button>
