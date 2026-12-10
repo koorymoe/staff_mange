@@ -2,9 +2,9 @@
 // **محاكاة 30 يوم** بنفس خدمة power (نفس القواعد والقيود والذكاء) بساعة مقدّمة يوم بيوم:
 // الذكاء يفتح المهام من الخطط ويوزّعها، الفنيين يستلمون ويوصلون ويعبّون الفحص ويرفعون الصور،
 // المشرف يقبل أو يرجّع، القراءات والوقود والأعطال والقواطع والتوريد — وكل واحد بشخصيته (ملتزم، متأخر، مستعجل).
-// للتجربة بس (docs/TRY-LOCAL.md): الأسماء والأرقام كلها وهمية، وما يشتغل إذا البيانات موجودة.
+// نظام المولدات المستقل (docs/POWER-STANDALONE.md): الأسماء والأرقام كلها وهمية، وما يشتغل إذا البيانات موجودة.
 //
-//	BASE=http://localhost:8080 DATABASE_URL=… FILES_DIR=… OWNER_USERNAME=owner OWNER_PASSWORD=… DEMO_PASSWORD=… demo-power
+//	BASE=http://localhost:8090 DATABASE_URL=… FILES_DIR=… OWNER_USERNAME=owner OWNER_PASSWORD=… DEMO_PASSWORD=… demo-power
 package main
 
 import (
@@ -187,7 +187,7 @@ func f(v float64) *float64         { return &v }
 func ip(v int) *int                { return &v }
 
 func main() {
-	base := strings.TrimRight(env("BASE", "http://localhost:8080"), "/")
+	base := strings.TrimRight(env("BASE", "http://localhost:8090"), "/")
 	pass := env("DEMO_PASSWORD", "Demo-try-123")
 	var o *client
 	for i := 0; ; i++ {
@@ -221,9 +221,9 @@ func main() {
 	role := func(code, name string, acts ...string) string {
 		return id(o.must("POST", "/api/v1/authz/roles", map[string]any{"code": code, "nameAr": name, "actions": acts}))
 	}
-	rField := role("demo_power_field", "فني ميداني — المولدات والكهرباء", "power.field")
-	rSup := role("demo_power_sup", "مشرف المولدات والكهرباء", "power.view", "power.dispatch", "power.manage")
-	rSupply := role("demo_power_supply", "سلاسل توريد المولدات", "power.view", "power.supply")
+	rField := role("power_field", "فني ميداني", "power.field")
+	rSup := role("power_sup", "مشرف المولدات والكهرباء", "power.view", "power.dispatch", "power.manage")
+	rSupply := role("power_supply", "التوريد", "power.view", "power.supply")
 	from := clock.Format(start.AddDate(0, 0, -15))
 	person := func(user, name string, roles ...string) string {
 		a := o.must("POST", "/api/v1/accounts", map[string]any{"username": user, "displayName": name, "password": pass})
@@ -258,8 +258,9 @@ func main() {
 	}
 	fmt.Printf(`
 ✅ خلصت تجربة المولدات والكهرباء (30 يوم محاكاة بنفس القواعد).
-   افتح: %s/admin/power
-   كلمة سر كل الحسابات: %s
+   افتح: %s  (نظام المولدات المستقل — مو نظام الشركة)
+   مدير النظام: %s (كلمة سره نفس OWNER_PASSWORD)
+   كلمة سر كل حسابات التجربة: %s
      demo.pw.sup      مشرف المولدات والكهرباء (يقبل التقارير ويوزّع)
      demo.pw.supply   سلاسل التوريد
      demo.pw.ahmed    فني مولدات أول (ملتزم)
@@ -267,7 +268,7 @@ func main() {
      demo.pw.haider   كهربائي أول (ملتزم)
      demo.pw.abbas    كهربائي (يتأخر أحياناً)
      demo.pw.sajjad   فني متدرب (مستعجل — الذكاء يراقبه)
-`, env("OPEN_URL", base), pass)
+`, env("OPEN_URL", base), env("OWNER_USERNAME", "owner"), pass)
 }
 
 // ═══ الأجهزة والموردين والخطط ═══

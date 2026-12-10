@@ -12,7 +12,8 @@ import (
 	"alamani/internal/platform/httpx"
 )
 
-const CookieName = "alm_session"
+// CookieName اسم كوكي الجلسة. نظام المولدات المستقل (cmd/power) يغيّره حتى ما يتلاگى ويا نظام الشركة على نفس الجهاز.
+var CookieName = "alm_session"
 
 type sessionKey struct{}
 

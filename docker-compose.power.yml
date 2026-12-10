@@ -1,0 +1,47 @@
+# نظام المولدات والكهرباء — نظام مستقل بقاعدته وحساباته وواجهته (مو نظام الشركة).
+#   docker compose -f docker-compose.power.yml up -d --build          ← يبني ويشغّل
+#   docker compose -f docker-compose.power.yml run --rm demo-power    ← بيانات تجربة: شهر شغل (مرة وحدة)
+#   افتح http://localhost:8090
+# كلمات السر هنا للتجربة على جهازك بس — مو للنشر. (docs/POWER-STANDALONE.md)
+name: alamani-power
+services:
+  db:
+    image: mirror.gcr.io/library/postgres:16-alpine
+    environment:
+      POSTGRES_USER: power
+      POSTGRES_PASSWORD: try-local-only
+      POSTGRES_DB: power
+    volumes: [powerdb:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U power"]
+      interval: 2s
+      retries: 30
+
+  app:
+    build: { context: ., dockerfile: Dockerfile.power }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgres://power:try-local-only@db:5432/power?sslmode=disable
+      JWT_SECRET: power-try-local-only-not-a-real-secret-0123
+      OWNER_USERNAME: admin
+      OWNER_PASSWORD: Power-try-2026
+    ports: ["8090:8090"]
+    volumes: [powerfiles:/data/files]
+
+  demo-power:
+    build: { context: ., dockerfile: Dockerfile.power }
+    profiles: [demo]
+    depends_on: { app: { condition: service_started } }
+    environment:
+      BASE: http://app:8090
+      OPEN_URL: http://localhost:8090
+      DATABASE_URL: postgres://power:try-local-only@db:5432/power?sslmode=disable
+      OWNER_USERNAME: admin
+      OWNER_PASSWORD: Power-try-2026
+      DEMO_PASSWORD: Demo-try-123
+    volumes: [powerfiles:/data/files]
+    command: ["demo-power"]
+
+volumes:
+  powerdb:
+  powerfiles:

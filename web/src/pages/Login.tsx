@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { post, errMsg } from '../lib/api'
 import { Field } from '../ui/kit'
 
-export default function Login({ onDone }: { onDone: () => void }) {
+// brand: النظام المستقل (المولدات والكهرباء) يحط اسمه وشعاره بدل «نظام الأماني».
+export default function Login({ onDone, brand }: { onDone: () => void; brand?: { icon: string; title: string; sub: string } }) {
   const [u, setU] = useState('')
   const [p, setP] = useState('')
   const [err, setErr] = useState('')
@@ -25,9 +26,9 @@ export default function Login({ onDone }: { onDone: () => void }) {
     <div className="login">
       <form className="card stack login-card" onSubmit={submit}>
         <div className="login-brand">
-          <span className="logo-lg" aria-hidden>🏢</span>
-          <h1>نظام الأماني</h1>
-          <p className="muted">أهلاً بيك — سجّل دخولك حتى تكمل شغلك</p>
+          <span className="logo-lg" aria-hidden>{brand?.icon ?? '🏢'}</span>
+          <h1>{brand?.title ?? 'نظام الأماني'}</h1>
+          <p className="muted">{brand?.sub ?? 'أهلاً بيك — سجّل دخولك حتى تكمل شغلك'}</p>
         </div>
         <Field label="اسم المستخدم">
           <input className="input lg" dir="ltr" autoComplete="username" autoCapitalize="none" spellCheck={false} value={u} onChange={(e) => setU(e.target.value)} autoFocus />

@@ -16,13 +16,12 @@ RUN go mod download
 COPY server/ ./
 # timetzdata: توقيت بغداد داخل البرنامج نفسه — الصورة الأخيرة ما تحتاج تنزّل شي
 RUN CGO_ENABLED=0 go build -trimpath -tags timetzdata -ldflags="-s -w" -o /out/api ./cmd/api \
- && CGO_ENABLED=0 go build -trimpath -tags timetzdata -ldflags="-s -w" -o /out/demo ./cmd/demo \
- && CGO_ENABLED=0 go build -trimpath -tags timetzdata -ldflags="-s -w" -o /out/demo-power ./cmd/demo-power
+ && CGO_ENABLED=0 go build -trimpath -tags timetzdata -ldflags="-s -w" -o /out/demo ./cmd/demo
 
 FROM mirror.gcr.io/library/alpine:3.22
 COPY --from=api /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 RUN adduser -D -H app && mkdir -p /data/files && chown app /data/files
-COPY --from=api /out/api /out/demo /out/demo-power /usr/local/bin/
+COPY --from=api /out/api /out/demo /usr/local/bin/
 COPY --from=web /web/dist /srv/web
 USER app
 ENV PORT=8080 WEB_DIR=/srv/web FILES_DIR=/data/files TZ=Asia/Baghdad
