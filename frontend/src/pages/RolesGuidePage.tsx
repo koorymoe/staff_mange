@@ -80,19 +80,19 @@ export default function RolesGuidePage() {
   // نفس الحساب بالضبط — الملف والشاشة ما يفترقون.
   const exportMd = () => {
     const lines: string[] = ['# دليل الأدوار والصلاحيات', '',
-      '> متولّد من الكود (`navItems` + `isNavVisible`) — نفس المصدر الي',
-      '> يبني القائمة الحقيقية. أي تعديل بالصلاحيات ينعكس هنا تلقائياً.', '']
+      '> مولَّد من الشيفرة (`navItems` + `isNavVisible`) — المصدر نفسه الذي',
+      '> يبني القائمة الحقيقية. وأي تعديل في الصلاحيات ينعكس هنا تلقائياً.', '']
     for (const r of Object.keys(ROLE_LABELS) as EmployeeRole[]) {
       const c = ctxFor(r, [])
       const vis = all.filter((i) => isNavVisible(i, c))
       const hid = all.filter((i) => !isNavVisible(i, c))
       lines.push(`## ${ROLE_LABELS[r]} (\`${r}\`)`, '',
-        `**يشوف ${vis.length} شاشة** بلا أي صلاحية إضافية:`, '')
+        `**يرى ${vis.length} شاشة** دون أي صلاحية إضافية:`, '')
       for (const i of vis) {
         const tags = sensitiveOf(i.to || '')
         lines.push(`- ${i.label}${tags.length ? ` — ${tags.join(' ')}` : ''}`)
       }
-      lines.push('', `**ما يشوف (${hid.length}):** ` +
+      lines.push('', `**لا يرى (${hid.length}):** ` +
         hid.slice(0, 25).map((i) => i.label).join(' · ') + (hid.length > 25 ? ' …' : ''), '')
     }
     const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' })
@@ -109,7 +109,7 @@ export default function RolesGuidePage() {
         <div>
           <h2 className="text-2xl font-bold text-brand-900">📋 دليل الأدوار والصلاحيات</h2>
           <p className="mt-1 text-sm text-slate-500">
-            كل دور: شنو يشوف، وشنو <b>ما</b> يشوف. متولّد من الكود — مو مكتوب بالإيد.
+            كل دور: ما يراه، وما <b>لا</b> يراه. مولَّد من الشيفرة — وليس مكتوباً يدوياً.
           </p>
         </div>
         <button onClick={exportMd} className="rounded-xl bg-[#0f2040] px-4 py-2.5 text-sm font-bold text-white">
@@ -120,9 +120,9 @@ export default function RolesGuidePage() {
       {/* ⚠️ نگولها صراحة: الوثيقة تحسب بنفس دالة القائمة الحقيقية.
           بدون هذا التوضيح، القارئ ما يعرف إذا يثق بيها. */}
       <p className="rounded-xl border border-sky-200 bg-sky-50 p-4 text-xs leading-6 text-sky-900">
-        هذي الوثيقة <b>تنحسب من نفس الكود</b> الي يبني القائمة لكل موظف (<code>isNavVisible</code>) —
-        نفس مصدر «شوف بعين الموظف». يعني لو تگول إن دور يشوف شاشة، فهو <b>فعلاً</b> يشوفها.
-        الوثيقة المكتوبة بالإيد تصير كذب بعد أول تعديل.
+        هذه الوثيقة <b>تُحسب من الشيفرة نفسها</b> التي تبني القائمة لكل موظف (<code>isNavVisible</code>) —
+        المصدر نفسه لـ«انظر بعين الموظف». أي إن قالت إن دوراً يرى شاشة، فهو <b>فعلاً</b> يراها.
+        أما الوثيقة المكتوبة يدوياً فتصبح غير صحيحة بعد أول تعديل.
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -138,7 +138,7 @@ export default function RolesGuidePage() {
           وريني لو انطيته <b>كل</b> الصلاحيات
         </label>
         <span className="mr-auto text-xs text-slate-500">
-          يشوف <b className="text-emerald-700">{visible.length}</b> · ما يشوف <b className="text-slate-700">{hidden.length}</b>
+          يرى <b className="text-emerald-700">{visible.length}</b> · لا يرى <b className="text-slate-700">{hidden.length}</b>
         </span>
       </div>
 
@@ -157,7 +157,7 @@ export default function RolesGuidePage() {
                 </p>
               )
             })}
-            {visible.length === 0 && <p className="text-xs text-slate-400">ما يشوف ولا شاشة.</p>}
+            {visible.length === 0 && <p className="text-xs text-slate-400">لا يرى أي شاشة.</p>}
           </div>
         </div>
 
@@ -177,7 +177,7 @@ export default function RolesGuidePage() {
                 </p>
               )
             })}
-            {hidden.length === 0 && <p className="text-xs text-slate-400">يشوف كلشي.</p>}
+            {hidden.length === 0 && <p className="text-xs text-slate-400">يرى كل شيء.</p>}
           </div>
         </div>
       </div>

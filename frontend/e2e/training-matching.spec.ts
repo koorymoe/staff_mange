@@ -39,7 +39,7 @@ test('وحدة التدريب: شجرة المنهج + الماتشينغ + تق
 
   // ── الماتشينغ ──
   await page.getByRole('button', { name: /الماتشينغ/ }).click()
-  await expect(page.getByRole('heading', { name: /منو يحتاج تدريب/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /من يحتاج تدريباً/ })).toBeVisible()
   const topic = `الحفر ${tag}`
   const addBox = page.locator('div', { has: page.getByRole('heading', { name: /أضف تدريب إلزامي/ }) }).last()
   await addBox.locator('select').selectOption({ label: techName })

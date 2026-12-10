@@ -31,7 +31,7 @@ type IrisTrace = {
   status?: string
 }
 const VOICE_PENDING = 'رسالة صوتية — دا أحوّلها لنص…'
-const DETACHED_ERROR = 'الاتصال انقطع، بس كمال يكمل — الرد يطلع هنا من يخلص'
+const DETACHED_ERROR = 'انقطع الاتصال، لكن كمال يواصل العمل — يظهر الرد هنا عند انتهائه'
 type IrisChat = SecretaryChat & { trace?: IrisTrace }
 const streamClock = () => performance.now()
 
@@ -1061,7 +1061,7 @@ function Secretary() {
         setHoldHint(true)
       }
     } catch {
-      setError('ما گدرت أفتح المايك. اسمح بالمايك من المتصفح أو اكتبلي.')
+      setError('تعذّر فتح الميكروفون. اسمح باستخدامه من المتصفح أو اكتب لي.')
     } finally {
       setOpeningMic(false)
     }
@@ -1244,12 +1244,12 @@ function Secretary() {
   const tomorrowKey = dayKey(new Date(calendarNow + 86400000).toISOString())
   const bucket = (v: string | null) =>
     !v
-      ? 'بلا وقت'
+      ? 'دون موعد'
       : dayKey(v) <= todayKey
         ? 'اليوم'
         : dayKey(v) === tomorrowKey
-          ? 'باچر'
-          : 'بعدين'
+          ? 'غداً'
+          : 'لاحقاً'
   const displayDate = (v: string) =>
     new Date(v).toLocaleString('ar-IQ', {
       timeZone: 'Asia/Baghdad',
@@ -1408,7 +1408,7 @@ function Secretary() {
             تحديث المحادثات
           </button>
           {conversationsReady && !conversations.length && (
-            <small>ابدأ محادثة جديدة ويا ايريس.</small>
+            <small>ابدأ محادثة جديدة مع ايريس.</small>
           )}
           <div className="iris-conversation-list">
             {conversations.map((item) => (
@@ -1756,7 +1756,7 @@ function Secretary() {
               </div>
               {holdHint && !recording && !draftAudio && (
                 <div className="sec-recording" role="status">
-                  اضغط على المايك وخلّي إيدك حتى يسجّل 🎙️
+                  اضغط على الميكروفون مطوّلاً ليبدأ التسجيل 🎙️
                 </div>
               )}
               {draftAudio && !recording && (
@@ -1780,7 +1780,7 @@ function Secretary() {
               <div className="flex flex-wrap items-center justify-end gap-2 px-1 pb-1" dir="rtl">
                 {speaking && (
                   <span role="status" className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">
-                    <span className="animate-pulse">🔊</span> كمال يحچي…
+                    <span className="animate-pulse">🔊</span> كمال يتحدث…
                     <button type="button" onClick={stopSpeaking} aria-label="وقّف الصوت"
                       className="rounded-full bg-white px-2 py-0.5 text-emerald-900 shadow-sm dark:bg-slate-800 dark:text-emerald-100">
                       ⏹ وقّف
@@ -1788,7 +1788,7 @@ function Secretary() {
                   </span>
                 )}
                 <button type="button" onClick={() => void toggleVoiceMode()} disabled={voiceSaving} aria-pressed={voiceMode}
-                  title="كمال يرد عليك بالصوت — تگدر تگله «احچي وياي بالصوت» أو «بس كتابة»"
+                  title="كمال يرد عليك بالصوت — يمكنك أن تقول له «تحدّث معي بالصوت» أو «كتابة فقط»"
                   className={`rounded-full px-3 py-1 text-xs font-bold disabled:opacity-60 ${voiceMode ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300'}`}>
                   🗣️ يرد بالصوت: {voiceMode ? 'شغّال' : 'مطفي'}
                 </button>
@@ -1966,7 +1966,7 @@ function Secretary() {
                       }}
                     >
                       <label>
-                        شنو عندك بالجدول؟
+                        ما الذي في جدولك؟
                         <textarea
                           required
                           value={body}
@@ -1995,7 +1995,7 @@ function Secretary() {
                       </div>
                     </form>
                   )}
-                  {['اليوم', 'باچر', 'بعدين', 'بلا وقت'].map((label) => (
+                  {['اليوم', 'غداً', 'لاحقاً', 'دون موعد'].map((label) => (
                     <section className="sec-agenda-group" key={label}>
                       <h3>
                         {label}
@@ -2043,7 +2043,7 @@ function Secretary() {
                           </article>
                         ))}
                       {!agenda.some((x) => bucket(x.at) === label) && (
-                        <p className="sec-empty">ماكو بنود.</p>
+                        <p className="sec-empty">لا توجد بنود.</p>
                       )}
                     </section>
                   ))}
@@ -2098,7 +2098,7 @@ function Secretary() {
                           </article>
                         ))}
                       {!items.some((x) => x.kind === kind) && (
-                        <p className="sec-empty">ماكو طلبات بهذا القسم.</p>
+                        <p className="sec-empty">لا توجد طلبات في هذا القسم.</p>
                       )}
                     </section>
                   ))}
@@ -2109,7 +2109,7 @@ function Secretary() {
                   <div className="sec-heading">
                     <div>
                       <h2>مذكراتي</h2>
-                      <p>ايريس يكدر يرجعلها لمن تسأله: «شنو سويت ويا فلان؟»</p>
+                      <p>يستطيع ايريس الرجوع إليها حين تسأله: «ماذا فعلت مع فلان؟»</p>
                     </div>
                   </div>
                   <form
@@ -2120,7 +2120,7 @@ function Secretary() {
                     }}
                   >
                     <label>
-                      شنو صار اليوم؟
+                      ماذا حدث اليوم؟
                       <textarea
                         required
                         value={body}
@@ -2176,7 +2176,7 @@ function Secretary() {
                   {!diary.length && (
                     <p className="sec-empty">
                       {search
-                        ? 'ما لگيت مذكرات بهذا البحث.'
+                        ? 'لم أجد مذكرات تطابق هذا البحث.'
                         : 'بعدك ما عندك مذكرات.'}
                     </p>
                   )}
@@ -2210,7 +2210,7 @@ function Secretary() {
                 ما توفرت بيانات المهام. جرّب تحديث البيانات.
               </p>
             ) : !urgentTasks.length ? (
-              <p className="sec-empty">ماكو مهام عاجلة مفتوحة.</p>
+              <p className="sec-empty">لا توجد مهام عاجلة مفتوحة.</p>
             ) : (
               urgentTasks.map((task) => (
                 <article key={task.id} className="sec-panel">

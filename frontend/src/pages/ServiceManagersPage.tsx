@@ -66,9 +66,9 @@ export default function ServiceManagersPage() {
       <div className="mb-6 rounded-2xl border border-sky-200 bg-sky-50/60 p-5">
         <h3 className="mb-1 text-[15px] font-bold text-sky-900">📋 الورق على مسؤول الخدمة</h3>
         <p className="mb-3 text-[12.5px] leading-relaxed text-sky-800">
-          اكو خدمات ما تستدعي فريقاً كاملاً — يروح فني واحد وينصّب (الجي بي اس، الداش كام).
-          بهاي الخدمات <b>التقرير والفاتورة على مسؤول الخدمة مو على الفني</b>، والفني يشوف
-          سطراً يقوله هذا مو شغله بدل زر يفشل بيده.
+          توجد خدمات لا تستدعي فريقاً كاملاً — يذهب فني واحد ويُركّب (الجي بي اس، كاميرا السيارة).
+          في هذه الخدمات <b>يكون التقرير والفاتورة على مسؤول الخدمة لا على الفني</b>، ويرى الفني
+          سطراً يخبره بأن هذا ليس من عمله بدلاً من زر يفشل عند الضغط.
         </p>
         <div className="flex flex-wrap gap-2">
           {services.map((sv) => (
@@ -94,7 +94,7 @@ export default function ServiceManagersPage() {
           ))}
         </div>
         <p className="mt-3 text-[11.5px] text-sky-700">
-          ⚠️ الخدمات غير المؤشّرة تبقى مثل ما هي حرفياً — الفني يسوي ورقه مثل اليوم.
+          ⚠️ تبقى الخدمات غير المؤشَّرة كما هي تماماً — ويُنجز الفني أوراقه كما يفعل اليوم.
         </p>
 
         {/* ═══ نوع خدمة الفاتورة: جي بي اس ولا داش كام ═══
@@ -110,14 +110,14 @@ export default function ServiceManagersPage() {
             عنده طريق يصلّحها. صار يطلع دائماً ولكل الخدمات. */}
         {services.length > 0 && (
           <div className="mt-4 border-t border-sky-200 pt-3">
-            <h4 className="mb-1 text-[13.5px] font-bold text-sky-900">🛰️ نوع الخدمة — منو الجي بي اس ومنو الداش كام</h4>
+            <h4 className="mb-1 text-[13.5px] font-bold text-sky-900">🛰️ نوع الخدمة — أيّها جي بي اس وأيّها كاميرا سيارة</h4>
             <p className="mb-2 text-[12px] leading-relaxed text-sky-800">
-              أشّر أي خدمة هي <b>جي بي اس</b> وأيّها <b>داش كام</b> — ضغطتين
-              بس، ومرة وحدة. والتأشير يسوي شغلتين سوه:
-              <b>① الفني ما ينطلب منه فاتورة ولا تقرير</b> لمن يسوي «تم
-              الإنجاز» — الورق يروح لمسؤول الخدمة، وما ينغرَّم الفني عليه.
+              أشِّر أي خدمة هي <b>جي بي اس</b> وأيّها <b>كاميرا سيارة</b> — ضغطتان
+              فقط، ولمرة واحدة. والتأشير يؤدي أمرين معاً:
+              <b>① لا يُطلب من الفني فاتورة ولا تقرير</b> عندما يضغط «تم
+              الإنجاز» — تذهب الأوراق إلى مسؤول الخدمة، ولا يُحاسَب الفني عليها.
               <b>② وقائمة الفاتورة</b> تعرض لصاحب صلاحية «فاتورة الجي بي اس»
-              <b>حجوزات الجي بي اس وبس</b>، ونفس الشي للداش كام.
+              <b>حجوزات الجي بي اس فقط</b>، والأمر نفسه لكاميرا السيارة.
             </p>
             {/* 🔴 مربع بحث: (ع) «اكو هواي داش كام بس مكتوبه بالانلكيزي» —
                 والقائمة ٣٠ خدمة، فالتأشير انكلب من ضغطة الى تفتيش.
@@ -157,11 +157,11 @@ export default function ServiceManagersPage() {
               ))}
             </div>
             <p className="mt-2 text-[11.5px] text-sky-700">
-              ⚠️ الخدمة غير المؤشَّرة <b>ما تطلع بأي قائمة</b> — لأن «تطلع
-              بالنوعين» چان يعني قائمة الداش كام تعرض حجوزات الصباغة
-              والنجارة، وقائمة غلط أسوأ من فاضية.
-              {services.some((sv) => sv.serviceKind === 'GPS') ? '' : ' 🔴 ماكو خدمة مؤشَّرة جي بي اس.'}
-              {services.some((sv) => sv.serviceKind === 'DASHCAM') ? '' : ' 🔴 ماكو خدمة مؤشَّرة داش كام.'}
+              ⚠️ الخدمة غير المؤشَّرة <b>لا تظهر في أي قائمة</b> — لأن «ظهورها
+              في النوعين» كان يعني أن قائمة كاميرا السيارة تعرض حجوزات الصباغة
+              والنجارة، والقائمة الخاطئة أسوأ من الفارغة.
+              {services.some((sv) => sv.serviceKind === 'GPS') ? '' : ' 🔴 لا توجد خدمة مؤشَّرة جي بي اس.'}
+              {services.some((sv) => sv.serviceKind === 'DASHCAM') ? '' : ' 🔴 لا توجد خدمة مؤشَّرة كاميرا سيارة.'}
             </p>
           </div>
         )}
@@ -176,7 +176,7 @@ export default function ServiceManagersPage() {
           {/* Current assignments */}
           <div className="rounded-2xl bg-white p-6 shadow-sm">
             <h3 className="mb-4 text-lg font-bold text-brand-900">المسؤوليات الحالية</h3>
-            {grouped.length === 0 && <p className="text-sm text-slate-400">ماكو مسؤولي خدمات بعد</p>}
+            {grouped.length === 0 && <p className="text-sm text-slate-400">لا يوجد مسؤولو خدمات بعد</p>}
             <div className="flex flex-col gap-3">
               {grouped.map(g => (
                 <div key={g.employee.id} className="rounded-xl border border-slate-100 p-4">
