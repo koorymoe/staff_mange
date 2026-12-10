@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { ASK_EVT, TOAST_EVT, type AskReq, type Tone } from './kitlib'
 
 // ═══ مكونات مركز القيادة — كلها بثيم المركز (أسود + قرمزي + سماوي)، ماكو أبيض ولا أزرق ═══
@@ -51,7 +52,10 @@ export function Modal({ title, onClose, footer, size = 'md', children }: { title
     window.addEventListener('keydown', f, true)
     return () => window.removeEventListener('keydown', f, true)
   }, [onClose])
-  return (
+  // النافذة تنفتح على جذر مركز القيادة، مو داخل اللوح الزجاجي: الـblur مال اللوح يحبس أي fixed
+  // داخله، فالنافذة الطويلة چانت تنقص من فوگ. الجذر بيه متغيرات الألوان، فالشكل نفسه.
+  const host = typeof document !== 'undefined' ? document.querySelector('.cmd-root') : null
+  const node = (
     <div className="cmd-overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className={'cmd-modal' + (size === 'xl' ? ' xl' : '')} role="dialog" aria-modal="true">
         <header><h3>{title}</h3><button type="button" aria-label="إغلاق" onClick={onClose}>×</button></header>
@@ -60,6 +64,7 @@ export function Modal({ title, onClose, footer, size = 'md', children }: { title
       </div>
     </div>
   )
+  return host ? createPortal(node, host) : node
 }
 
 /** مضيف الإشعارات والأسئلة — ينحط مرة وحدة داخل .cmd-root */
