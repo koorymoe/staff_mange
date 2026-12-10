@@ -96,7 +96,7 @@ function Suggestions() {
       )
       setPending(null)
       setItems(null)
-      setSuccess('انحفظ قرارك. هذا تحديث حالة فقط، مو تنفيذ تلقائي.')
+      setSuccess('حُفظ قرارك. هذا تحديث للحالة فقط، وليس تنفيذاً تلقائياً.')
       setReload((n) => n + 1)
     } catch (e) {
       setError((e as Error).message)
@@ -162,7 +162,7 @@ function Suggestions() {
       {filter === 'actions' && <AgentActions />}
       {!extra && !items && !error && <p role="status">جارٍ تحميل اقتراحات الوكلاء…</p>}
       {!extra && items?.length === 0 && (
-        <p className="ai-brain-notice">ماكو اقتراحات بهالفلتر لحد هسه.</p>
+        <p className="ai-brain-notice">لا توجد اقتراحات بهذا المرشّح حتى الآن.</p>
       )}
       {!extra && items?.map((item) => (
         <article className="ai-suggestion-card" key={item.id}>
@@ -188,7 +188,7 @@ function Suggestions() {
             <p className="ai-brain-notice" role="note">
               {item.verifyResult === 'FOUND'
                 ? '✅ الوكيل تأكد إنه منضاف'
-                : '⚠️ الوكيل ما لگاه منضاف — رجع لحالة «مقبول»'}
+                : '⚠️ لم يجده الوكيل مُضافاً — عاد إلى حالة «مقبول»'}
               {item.verifyNote ? `: ${item.verifyNote}` : ''}
             </p>
           )}
@@ -254,7 +254,7 @@ function Suggestions() {
             <p>{pending.item.title}</p>
             <p>
               {pending.status === 'DONE'
-                ? 'الاقتراح يصير «ينتظر تأكد الوكيل»: الوكيل صاحبه يتأكد بأول فرصة إنه صدگ انضاف، ويكتب النتيجة هنا.'
+                ? 'يصبح الاقتراح «ينتظر تأكد الوكيل»: يتحقق الوكيل صاحبه في أول فرصة من أنه أُضيف فعلاً، ويكتب النتيجة هنا.'
                 : 'هذا يغيّر حالة الاقتراح فقط. ما ينفّذ برمجة أو إجراء بالنظام.'}
             </p>
             {error && <p role="alert">{error}</p>}
@@ -304,7 +304,7 @@ function ProposedLessons() {
   if (err) return <p role="alert" className="ai-brain-notice">{err}</p>
   if (!rows) return <p role="status">جارٍ تحميل الدروس…</p>
   if (rows.length === 0)
-    return <p className="ai-brain-notice">ماكو دروس تنتظر موافقتك.</p>
+    return <p className="ai-brain-notice">لا توجد دروس تنتظر موافقتك.</p>
   return (
     <>
       <p>
@@ -317,7 +317,7 @@ function ProposedLessons() {
             <span>{names[l.agent.toUpperCase()] ?? l.agent}</span>
           </div>
           <h2>{l.text}</h2>
-          {l.context && <p>ليش: {l.context}</p>}
+          {l.context && <p>السبب: {l.context}</p>}
           <div className="ai-suggestion-actions">
             <button className="accept" onClick={() => void act(l.id, true)}>
               اعتمد
@@ -380,10 +380,10 @@ function AgentHealth() {
   if (!h) return <p role="status">جارٍ تحميل صحة الوكلاء…</p>
   return (
     <>
-      <p>آخر ٧ أيام (والأسئلة الي ما انجاوبت آخر ١٤ يوم).</p>
+      <p>آخر ٧ أيام (والأسئلة التي لم تُجَب في آخر ١٤ يوماً).</p>
       <p>
         <button type="button" className="ai-suggestion-badge" onClick={() => void runEval()}>
-          🧪 امتحن ماتركس هسه
+          🧪 امتحن ماتركس الآن
         </button>{' '}
         {evalMsg && <span role="status">{evalMsg}</span>}
       </p>
@@ -408,13 +408,13 @@ function AgentHealth() {
               <>
                 <h2>
                   🧪 الامتحان: {a.evals[0].passed} من {a.evals[0].total} (
-                  <PctWhy suffix="٪" title="نتيجة آخر امتحان" parts={{ numLabel: 'سؤال نجح', num: a.evals[0].passed, denLabel: 'سؤال بالامتحان', den: a.evals[0].total }} meaning={<>شكد سؤال من أسئلة الامتحان الثابتة جاوبه الوكيل صح. كل سؤال ينجح إذا استعمل الأداة الصح، وجوابه بيه الي لازم يكون، وما بيه شي ممنوع. تنزل إذا تغيّر شي بالوكيل وخرّب جواب كان صح.</>} source={<>امتحان الوكلاء: أسئلة ثابتة تشتغل بعد كل نشر (ومرة بالأسبوع على الأقل)، ونتيجة كل جولة تنحفظ بتاريخها.</>} />)
+                  <PctWhy suffix="٪" title="نتيجة آخر امتحان" parts={{ numLabel: 'سؤال نجح', num: a.evals[0].passed, denLabel: 'سؤال في الامتحان', den: a.evals[0].total }} meaning={<>عدد أسئلة الامتحان الثابتة التي أجاب عنها الوكيل إجابة صحيحة. ينجح السؤال إذا استعمل الأداة الصحيحة، واحتوى جوابه ما يجب، وخلا من أي محظور. وتنخفض إذا تغيّر شيء في الوكيل فأفسد جواباً كان صحيحاً.</>} source={<>امتحان الوكلاء: أسئلة ثابتة تُشغَّل بعد كل نشر (ومرة في الأسبوع على الأقل)، وتُحفظ نتيجة كل جولة بتاريخها.</>} />)
                 </h2>
                 <p>
                   {a.evals.map((e, i) => (
                     <span key={e.at}>
                       {i > 0 && ' ← '}
-                      <PctWhy suffix="٪" title={`امتحان ${new Date(e.at).toLocaleDateString('ar-IQ')}`} parts={{ numLabel: 'سؤال نجح', num: e.passed, denLabel: 'سؤال بالامتحان', den: e.total }} meaning={<>شكد سؤال من أسئلة الامتحان الثابتة جاوبه الوكيل صح. كل سؤال ينجح إذا استعمل الأداة الصح، وجوابه بيه الي لازم يكون، وما بيه شي ممنوع. تنزل إذا تغيّر شي بالوكيل وخرّب جواب كان صح.</>} source={<>امتحان الوكلاء: أسئلة ثابتة تشتغل بعد كل نشر (ومرة بالأسبوع على الأقل)، ونتيجة كل جولة تنحفظ بتاريخها.</>} /> {new Date(e.at).toLocaleDateString('ar-IQ')}
+                      <PctWhy suffix="٪" title={`امتحان ${new Date(e.at).toLocaleDateString('ar-IQ')}`} parts={{ numLabel: 'سؤال نجح', num: e.passed, denLabel: 'سؤال في الامتحان', den: e.total }} meaning={<>عدد أسئلة الامتحان الثابتة التي أجاب عنها الوكيل إجابة صحيحة. ينجح السؤال إذا استعمل الأداة الصحيحة، واحتوى جوابه ما يجب، وخلا من أي محظور. وتنخفض إذا تغيّر شيء في الوكيل فأفسد جواباً كان صحيحاً.</>} source={<>امتحان الوكلاء: أسئلة ثابتة تُشغَّل بعد كل نشر (ومرة في الأسبوع على الأقل)، وتُحفظ نتيجة كل جولة بتاريخها.</>} /> {new Date(e.at).toLocaleDateString('ar-IQ')}
                     </span>
                   ))}
                 </p>
@@ -430,7 +430,7 @@ function AgentHealth() {
             )}
             <h2>أدوات تفشل</h2>
             {failing.length === 0 ? (
-              <p>ماكو فشل ✅</p>
+              <p>لا يوجد إخفاق ✅</p>
             ) : (
               failing.slice(0, 8).map((t) => (
                 <p key={t.tool}>
@@ -439,9 +439,9 @@ function AgentHealth() {
                 </p>
               ))
             )}
-            <h2>أسئلة ما گدر يجاوبها</h2>
+            <h2>أسئلة لم يستطع الإجابة عنها</h2>
             {a.gaps.length === 0 ? (
-              <p>ماكو ✅</p>
+              <p>لا يوجد ✅</p>
             ) : (
               a.gaps.slice(0, 8).map((g) => (
                 <p key={g.kind}>
@@ -451,7 +451,7 @@ function AgentHealth() {
             )}
             {a.badNotes.length > 0 && (
               <>
-                <h2>شنو ما عجب المستخدمين</h2>
+                <h2>ما لم يُعجب المستخدمين</h2>
                 {a.badNotes.map((n, i) => (
                   <p key={i}>👎 {n}</p>
                 ))}
@@ -476,7 +476,7 @@ function AgentActions() {
   }, [])
   if (err) return <p role="alert" className="ai-brain-notice">{err}</p>
   if (!rows) return <p role="status">جارٍ تحميل أفعال الوكلاء…</p>
-  if (rows.length === 0) return <p>ماكو أفعال مسجلة بعد. (أدوات القراءة ما تنسجل)</p>
+  if (rows.length === 0) return <p>لا توجد أفعال مسجلة بعد. (أدوات القراءة لا تُسجَّل)</p>
   return (
     <>
       <p>آخر ٢٠٠ فعل — الأسماء مخفية بالمدخلات والنتائج.</p>

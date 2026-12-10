@@ -4,19 +4,19 @@ import PctWhy from '../ui/PctWhy'
 
 // «كل نسبة لازم الها سبب» — شرح مؤشرات التوقف (ai_metrics_service.go).
 const METRIC_WHY: Record<string, { num: string; meaning: string }> = {
-  MATERIAL_MISS_RATE: { num: 'توقف ماكو بيه طلب مواد ولا زيادة بالسلة', meaning: 'الشغل وقف لأن مادة ناقصة ومحد طلبها قبل. كل ما تقل أحسن — تنزل لمن تنحسب المواد كاملة قبل الخروج.' },
-  SCOPE_CREEP_RATE: { num: 'توقف السلة زادت بيه بعد بدء الشغل', meaning: 'الزبون طلب شغل زيادة بالموقع وهذا وقّف الشغل. ترتفع إذا الكشف الأول ما غطّى كل طلبات الزبون.' },
-  PROCUREMENT_DELAY: { num: 'توقف انطلبت مواده قبله وما انوفّرت', meaning: 'المادة انطلبت بس إداري الكميات ما وفّرها لحد التوقف. كل ما تقل أحسن.' },
+  MATERIAL_MISS_RATE: { num: 'توقف لم يسبقه طلب مواد ولا زيادة في السلة', meaning: 'توقف العمل لنقص مادة لم يطلبها أحد مسبقاً. كلما قلّت كان أفضل — وتنخفض عندما تُحسب المواد كاملة قبل الخروج.' },
+  SCOPE_CREEP_RATE: { num: 'توقف زادت فيه السلة بعد بدء العمل', meaning: 'طلب الزبون عملاً إضافياً في الموقع فتوقف العمل. وترتفع إذا لم يغطِّ الكشف الأول كل طلبات الزبون.' },
+  PROCUREMENT_DELAY: { num: 'توقف طُلبت مواده مسبقاً ولم تُوفَّر', meaning: 'طُلبت المادة لكن إداري الكميات لم يوفّرها حتى وقت التوقف. كلما قلّت كان أفضل.' },
 }
 function MetricPct({ m }: { m: AiMetric }) {
   const d = (m.details ?? {}) as { count?: number; of?: number }
   const w = METRIC_WHY[m.metricKey]
   const label = AI_METRIC_LABELS[m.metricKey] || m.metricKey
-  const src = <>إشارات «توقف الشغل» بآخر ٣٠ يوم الي إلها أدلة محفوظة (الإشارة بلا أدلة ما تنحسب) — {m.sampleCount} حالة.</>
+  const src = <>إشارات «توقف العمل» في آخر ٣٠ يوماً التي لها أدلة محفوظة (الإشارة بلا أدلة لا تُحسب) — {m.sampleCount} حالة.</>
   return w && d.count != null && d.of != null
-    ? <PctWhy title={label} value={Math.round(m.value)} parts={{ numLabel: w.num, num: d.count, denLabel: 'توقف إله أدلة', den: d.of }} meaning={w.meaning} source={src} />
-    : <PctWhy title={label} value={Math.round(m.value)} formula={<>عدد الحالات الي ينطبق عليها المؤشر ÷ {m.sampleCount} حالة × ١٠٠.</>}
-        meaning={<>كل ما تقل النسبة أحسن. انتبه لعدد الحالات: نسبة من حالتين مو مثل نسبة من مئتين.</>} source={src} />
+    ? <PctWhy title={label} value={Math.round(m.value)} parts={{ numLabel: w.num, num: d.count, denLabel: 'توقف له أدلة', den: d.of }} meaning={w.meaning} source={src} />
+    : <PctWhy title={label} value={Math.round(m.value)} formula={<>عدد الحالات التي ينطبق عليها المؤشر ÷ {m.sampleCount} حالة × ١٠٠.</>}
+        meaning={<>كلما قلّت النسبة كان أفضل. وانتبه لعدد الحالات: النسبة من حالتين ليست كالنسبة من مئتين.</>} source={src} />
 }
 
 // ═══ إحصائيات ومؤشرات الذكاء الاصطناعي ═══
@@ -38,7 +38,7 @@ const SEVERITY: Record<string, { label: string; cls: string }> = {
 
 // تسمية عربية لكل حقيقة — المفتاح الإنجليزي ما يقراه أحد.
 const FACT_LABELS: Record<string, string> = {
-  stopReason: 'السبب الي كتبه الموظف',
+  stopReason: 'السبب الذي كتبه الموظف',
   stoppedAtHour: 'ساعة التوقف',
   minutesToShiftEnd: 'باقي على نهاية الدوام (دقيقة)',
   workedMinutes: 'اشتغل قبل التوقف (دقيقة)',
@@ -106,7 +106,7 @@ export default function AiInsightsPage() {
         <div>
           <h2 className="text-2xl font-bold text-brand-900">🧠 إحصائيات ومؤشرات الذكاء الاصطناعي</h2>
           <p className="mt-1 text-sm text-slate-500">
-            النظام يراقب الأحداث، يجمع الأدلة من كل مكان، ويطلّع تفسيراً. <b>المالك ومدير النظام بس.</b>
+            يراقب النظام الأحداث، ويجمع الأدلة من كل مكان، ويستخرج تفسيراً. <b>للمالك ومدير النظام فقط.</b>
           </p>
         </div>
         <button
@@ -129,20 +129,20 @@ export default function AiInsightsPage() {
               المحلّل الحالي: {catalog.judge}
             </span>
             <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${catalog.platformLinked ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-              {catalog.platformLinked ? 'منصّة ذكاء مربوطة' : 'ماكو منصّة — قواعد حتمية بس'}
+              {catalog.platformLinked ? 'منصّة ذكاء مربوطة' : 'لا توجد منصّة — قواعد حتمية فقط'}
             </span>
           </div>
           {/* ⚠️ نگولها صريحة: الشغّال اليوم قواعد يقينية ما تخمّن.
               لما ننشترك بمنصّة تجي فوقها، وما ينرمي شي من الي انبنى. */}
           <p className="mt-2 text-xs leading-6 text-slate-500">
-            الي يشتغل اليوم <b>قواعد حتمية</b>: النظام يجمع الحقائق من الجداول (الساعة، طلبات المواد، سلة الزبون،
-            سجل الموظف) ويفسّرها بقواعد مكتوبة — بلا اشتراك بأي منصّة. لما ننشترك، المنصّة تجي <b>فوق نفس الأدلة</b>
-            وتضيف التفسير الأعمق والصياغة. الي انبنى هسه ما ينرمي.
+            ما يعمل اليوم هو <b>قواعد حتمية</b>: يجمع النظام الحقائق من الجداول (الساعة، طلبات المواد، سلة الزبون،
+            سجل الموظف) ويفسّرها بقواعد مكتوبة — دون اشتراك في أي منصّة. وعند الاشتراك، تأتي المنصّة <b>فوق الأدلة نفسها</b>
+            وتضيف التفسير الأعمق والصياغة. وما بُني الآن لا يُهمَل.
           </p>
 
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <p className="mb-1.5 text-xs font-bold text-slate-500">الأحداث الي ينراقبها</p>
+              <p className="mb-1.5 text-xs font-bold text-slate-500">الأحداث المراقَبة</p>
               {catalog.signals.map((s) => (
                 <p key={s.key} className="text-xs text-slate-600">
                   {s.ready ? '✅' : '⏳'} <b>{s.label}</b> — {s.detail}
@@ -209,8 +209,8 @@ export default function AiInsightsPage() {
                 <p className="mt-2 text-sm leading-6 text-slate-700">
                   {m.details?.narration || <>{Math.round(m.value)}% مقابل معدل عام {(m.details?.overallAvg ?? 0).toFixed(0)}%</>}
                   {' '}<span className="text-xs text-slate-500">(<PctWhy title={`${m.details?.axisLabel ?? ''} — ${m.details?.valueLabel ?? ''}`} value={Math.round(m.value)}
-                    formula={<>نسبة هذي الخانة = الحالات الي صار بيها الحدث ÷ {m.sampleCount} حالة = {Math.round(m.value)}٪، والمعدل العام لكل الخانات بنفس المحور = {Math.round(m.details?.overallAvg ?? 0)}٪.</>}
-                    meaning={<>تنعرض بس إذا الخانة عندها عيّنات كافية وتبعد عن المعدل العام بنسبة كبيرة — يعني نمط شاذ يستاهل نشوفه، مو حكم نهائي.</>}
+                    formula={<>نسبة هذه الخانة = الحالات التي وقع فيها الحدث ÷ {m.sampleCount} حالة = {Math.round(m.value)}٪، والمعدل العام لكل الخانات في المحور نفسه = {Math.round(m.details?.overallAvg ?? 0)}٪.</>}
+                    meaning={<>تُعرض فقط إذا كان للخانة عيّنات كافية وتبتعد عن المعدل العام بنسبة كبيرة — أي نمط شاذ يستحق النظر، وليس حكماً نهائياً.</>}
                     source={<>الاستكشاف الأسبوعي (كل اثنين): يفحص كل البيانات حسب «{m.details?.axisLabel}» ويقارن كل خانة بالمعدل العام.</>} />)</span>
                 </p>
               </div>
@@ -222,7 +222,7 @@ export default function AiInsightsPage() {
       {loading && <p className="text-slate-400">جاري التحميل…</p>}
       {!loading && analyzed.length === 0 && (
         <p className="rounded-xl border border-white bg-white p-8 text-center text-slate-400">
-          ماكو تحليلات بعد — الإشارات تتراكم مع الشغل، واضغط «حلّل» حتى تطلع النتيجة.
+          لا توجد تحليلات بعد — تتراكم الإشارات مع العمل، فاضغط «حلّل» لتظهر النتيجة.
         </p>
       )}
 
@@ -244,10 +244,10 @@ export default function AiInsightsPage() {
                 {/* ⚠️ الثقة الواطية تنقال صراحة — القرار على أساس حكم
                     «مو متأكد» أسوأ من ماكو حكم أصلاً. */}
                 <span className={`mr-auto rounded-lg px-2 py-1 text-[11px] font-bold ${v.confidence >= 70 ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
-                  {v.confidence >= 70 ? 'ثقة ' : 'مو متأكد ('}<PctWhy title="ثقة الحكم" value={v.confidence}
-                    formula={<>هذا رقم يقدّره المحلل (الذكاء الاصطناعي أو قاعدة النظام) لنفسه من ٠ لـ١٠٠ — مو بسط ومقام. {v.confidence >= 70 ? 'هو ٧٠ أو أكثر، فيعتبر الحكم موثوق.' : 'هو أقل من ٧٠، فيعتبر الحكم «مو متأكد».'}</>}
-                    meaning={<>شكد الأدلة كافية حتى ينبني عليها الحكم. ترتفع لمن تكون الأدلة كاملة وواضحة، وتنزل لمن أكو فجوات بالأدلة (مكتوبة تحت). الحكم الي «مو متأكد» لا تبني عليه قرار.</>}
-                    source={<>أدلة الإشارة نفسها (الحقائق والفجوات المعروضة بهالبطاقة).</>} />{v.confidence >= 70 ? '' : ')'}
+                  {v.confidence >= 70 ? 'ثقة ' : 'غير متأكد ('}<PctWhy title="ثقة الحكم" value={v.confidence}
+                    formula={<>هذا رقم يقدّره المحلل (الذكاء الاصطناعي أو قاعدة النظام) لنفسه من ٠ إلى ١٠٠ — وليس بسطاً ومقاماً. {v.confidence >= 70 ? 'وهو ٧٠ أو أكثر، فيُعدّ الحكم موثوقاً.' : 'وهو أقل من ٧٠، فيُعدّ الحكم «غير متأكد».'}</>}
+                    meaning={<>مدى كفاية الأدلة ليُبنى عليها الحكم. ترتفع عندما تكون الأدلة كاملة وواضحة، وتنخفض عند وجود فجوات في الأدلة (مذكورة أدناه). ولا تبنِ قراراً على حكم «غير متأكد».</>}
+                    source={<>أدلة الإشارة نفسها (الحقائق والفجوات المعروضة في هذه البطاقة).</>} />{v.confidence >= 70 ? '' : ')'}
                 </span>
               </div>
 
@@ -262,7 +262,7 @@ export default function AiInsightsPage() {
               {/* الأدلة — الحقائق الي انبنى عليها الحكم */}
               <details className="mt-3">
                 <summary className="cursor-pointer text-xs font-bold text-slate-500">
-                  📋 الأدلة الي انبنى عليها الحكم ({Object.keys(facts).length})
+                  📋 الأدلة التي بُني عليها الحكم ({Object.keys(facts).length})
                 </summary>
                 <div className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 rounded-xl bg-slate-50 p-3 text-xs sm:grid-cols-2">
                   {Object.entries(facts).map(([k, val]) => (

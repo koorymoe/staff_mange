@@ -17,7 +17,7 @@ import './SolarIntake.css'
 const DEFAULT_APPLIANCES = ['ثلاجة', 'مجمدة', 'مبردة', 'مكيف', 'غسالة', 'سخان ماء', 'مضخة ماء', 'تلفزيون', 'إنارة']
 type SolarConfig = { appliances: { name: string; minKw: number; maxKw: number }[] }
 const HOUSE_TYPES = ['بيت مستقل', 'شقة', 'محل']
-const USAGE: Record<string, string> = { DAY_NIGHT: 'ليلي ونهاري', NIGHT: 'ليلي بس', DAY: 'نهاري بس' }
+const USAGE: Record<string, string> = { DAY_NIGHT: 'ليلي ونهاري', NIGHT: 'ليلي فقط', DAY: 'نهاري فقط' }
 const TIER: Record<string, { t: string; icon: string; cls: string }> = {
   ECONOMY: { t: 'اقتصادي', icon: 'leaf', cls: 'si-eco' },
   MID: { t: 'وسط', icon: 'star', cls: 'si-mid' },
@@ -107,13 +107,13 @@ export default function SolarIntake({ onSaved }: { onSaved: (msg: string) => voi
   const current = firstOpen === -1 ? 5 : firstOpen + 1
   const pct = Math.max(20, done.filter(Boolean).length * 20)
   const stepSec: Sec[] = ['house', 'usage', 'devices', 'result', 'visit']
-  const sizeText = estimate ? `من ${kw(estimate.min)} لـ ${kw(estimate.max)} كيلو واط`
-    : !cfg?.appliances.length ? 'جدول استهلاك الأجهزة فاضي — يتعبّى من الإعدادات'
-    : appliances.length === 0 ? 'اختار الأجهزة الي يشغّلها'
-    : 'جهاز مختار ماله رقم بجدول الاستهلاك'
+  const sizeText = estimate ? `من ${kw(estimate.min)} إلى ${kw(estimate.max)} كيلو واط`
+    : !cfg?.appliances.length ? 'جدول استهلاك الأجهزة فارغ — يُملأ من الإعدادات'
+    : appliances.length === 0 ? 'اختر الأجهزة التي يشغّلها'
+    : 'جهاز مختار ليس له رقم في جدول الاستهلاك'
   const phrase = estimate
-    ? `"المنظومة الي تناسبك من ${kw(estimate.min)} لـ ${kw(estimate.max)} كيلو واط، والسعر يختلف حسب الماركة والمواصفات."`
-    : '"راح نطلعلك كادر يكشف على البيت ويتأكد من المعلومات ويحدد المنظومة الي تناسبك، والسعر يختلف حسب الماركة والمواصفات."'
+    ? `"المنظومة التي تناسبك من ${kw(estimate.min)} إلى ${kw(estimate.max)} كيلو واط، ويختلف السعر بحسب العلامة التجارية والمواصفات."`
+    : '"سنرسل إليك كادراً يكشف على البيت ويتحقق من المعلومات ويحدد المنظومة التي تناسبك، ويختلف السعر بحسب العلامة التجارية والمواصفات."'
 
   const payload = (visit: boolean) => ({
     customerName: f.name, phone: f.phone, area: f.region, answered: true,
@@ -149,10 +149,10 @@ export default function SolarIntake({ onSaved }: { onSaved: (msg: string) => voi
       <h1>☀️ وصف طلب الزبون — كشف موقعي</h1><table>
       ${row('اسم الزبون', f.name)}${row('رقم الهاتف', f.phone)}${row('المنطقة', f.region)}${row('نوع البيت', f.houseType)}
       ${row('مساحة البيت تقريباً (م²)', f.houseArea)}${row('مساحة السطح الفارغة (م²)', f.roofArea)}
-      ${row('عوائق بالسطح', f.obstacles ? `إي — ${f.obstaclesNote}` : 'ماكو')}${row('شلون يريدها', USAGE[f.usage] ?? '')}
+      ${row('عوائق في السطح', f.obstacles ? `نعم — ${f.obstaclesNote}` : 'لا توجد')}${row('طريقة الاستخدام', USAGE[f.usage] ?? '')}
       ${row('الأجهزة', devSummary)}${row('التقدير التقريبي', estimate ? sizeText : '')}
-      ${row('موعد الكشف', f.visit ? new Date(f.visit).toLocaleString('en-GB', { timeZone: 'Asia/Baghdad' }) : 'ما محدد')}
-      </table><div class="n"><b>ملاحظات الكادر بعد الكشف (شنو تطابق وشنو اختلف، والمنظومة النهائية):</b></div></body></html>`)
+      ${row('موعد الكشف', f.visit ? new Date(f.visit).toLocaleString('en-GB', { timeZone: 'Asia/Baghdad' }) : 'غير محدد')}
+      </table><div class="n"><b>ملاحظات الكادر بعد الكشف (ما تطابق وما اختلف، والمنظومة النهائية):</b></div></body></html>`)
     w.document.close(); w.focus(); w.print()
   }
 
@@ -170,7 +170,7 @@ export default function SolarIntake({ onSaved }: { onSaved: (msg: string) => voi
       <header className="si-hero">
         <div className="si-hero-text">
           <h1><LineIcon n="phone" className="si-hero-icon" />استفسارات الطاقة الشمسية</h1>
-          <p>سجّل معلومات الزبون وشوف المنظومة الي تناسبه</p>
+          <p>سجّل معلومات الزبون واطّلع على المنظومة التي تناسبه</p>
         </div>
         <img className="si-banner si-banner-day" src={bannerDay} alt="" />
         <img className="si-banner si-banner-night" src={bannerNight} alt="" />
@@ -219,20 +219,20 @@ export default function SolarIntake({ onSaved }: { onSaved: (msg: string) => voi
                   <label>المنطقة<span className="si-in"><input value={f.region} onChange={(e) => set('region', e.target.value)} placeholder="اكتب المنطقة" /><LineIcon n="pin" /></span></label>
                 </div>
                 <div className="si-obst">
-                  <div><span className="si-lbl">اكو عوائق بالسطح؟</span>
+                  <div><span className="si-lbl">هل توجد عوائق في السطح؟</span>
                     <div className="si-yn">
-                      <button type="button" className={!f.obstacles ? 'is-on' : ''} onClick={() => set('obstacles', false)}>{!f.obstacles && <LineIcon n="check" />}لا ماكو</button>
-                      <button type="button" className={f.obstacles ? 'is-on' : ''} onClick={() => set('obstacles', true)}>{f.obstacles && <LineIcon n="check" />}إي اكو</button>
+                      <button type="button" className={!f.obstacles ? 'is-on' : ''} onClick={() => set('obstacles', false)}>{!f.obstacles && <LineIcon n="check" />}لا توجد</button>
+                      <button type="button" className={f.obstacles ? 'is-on' : ''} onClick={() => set('obstacles', true)}>{f.obstacles && <LineIcon n="check" />}نعم توجد</button>
                     </div>
                   </div>
-                  <label>شنو هي العوائق؟<span className="si-in"><input disabled={!f.obstacles} value={f.obstaclesNote} onChange={(e) => set('obstaclesNote', e.target.value)} placeholder="مثلاً: خزان ماي، ستلايت، مظلة…" /></span></label>
+                  <label>ما العوائق؟<span className="si-in"><input disabled={!f.obstacles} value={f.obstaclesNote} onChange={(e) => set('obstaclesNote', e.target.value)} placeholder="مثلاً: خزان ماء، طبق لاقط، مظلة…" /></span></label>
                 </div>
               </div>
             )}
           </section>
 
           <section className="si-sec si-tone-blue">
-            {head('usage', 'bolt', 'شلون يريدها', USAGE[f.usage] ?? 'اختار')}
+            {head('usage', 'bolt', 'طريقة الاستخدام', USAGE[f.usage] ?? 'اختر')}
             {open.usage && (
               <div className="si-sec-body si-yn">
                 {Object.entries(USAGE).map(([k, t]) => (
@@ -243,10 +243,10 @@ export default function SolarIntake({ onSaved }: { onSaved: (msg: string) => voi
           </section>
 
           <section className="si-sec si-tone-grey">
-            {head('devices', 'layers', 'الأجهزة الي يشغّلها', devSummary || 'ماكو أجهزة بعد')}
+            {head('devices', 'layers', 'الأجهزة التي يشغّلها', devSummary || 'لا توجد أجهزة بعد')}
             {open.devices && (
               <div className="si-sec-body si-devs">
-                <span className="si-lbl">اختار كل الأجهزة الي يشغّلها</span>
+                <span className="si-lbl">اختر كل الأجهزة التي يشغّلها</span>
                 <div className="si-chips">
                   {APPLIANCES.map((a) => {
                     const on = devs.some((d) => d.type === a)
@@ -259,7 +259,7 @@ export default function SolarIntake({ onSaved }: { onSaved: (msg: string) => voi
                   })}
                 </div>
                 <div className="si-other">
-                  <span className="si-in"><input value={other} onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addOther() } }} placeholder="أخرى: اكتب اسم الجهاز إذا مو موجود" /></span>
+                  <span className="si-in"><input value={other} onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addOther() } }} placeholder="أخرى: اكتب اسم الجهاز إن لم يكن موجوداً" /></span>
                   <button type="button" className="si-add-btn" disabled={!other.trim()} onClick={addOther}><LineIcon n="plus" />ضيف</button>
                 </div>
                 {devs.map((d) => (
@@ -282,7 +282,7 @@ export default function SolarIntake({ onSaved }: { onSaved: (msg: string) => voi
             {head('result', 'gear', 'التقدير', sizeText)}
             {open.result && (
               <div className="si-sec-body">
-                <p className="si-note">{estimate ? sizeText : 'التقدير يحتاج جدول استهلاك الأجهزة من التقنيين — لحد ما يوصل، الكادر يحدد المنظومة بالكشف.'}</p>
+                <p className="si-note">{estimate ? sizeText : 'يحتاج التقدير جدول استهلاك الأجهزة من التقنيين — وإلى أن يصل، يحدد الكادر المنظومة عند الكشف.'}</p>
               </div>
             )}
           </section>
@@ -301,27 +301,27 @@ export default function SolarIntake({ onSaved }: { onSaved: (msg: string) => voi
         <aside className="si-card si-side">
           <div className="si-side-head"><LineIcon n="bars" className="si-side-hicon" />ملخص التقدير</div>
           <div className="si-side-body">
-            <h3><LineIcon n="layers" />حجم المنظومة الي تناسبه</h3>
+            <h3><LineIcon n="layers" />حجم المنظومة التي تناسبه</h3>
             <div className="si-size">{sizeText}</div>
-            <h3><LineIcon n="tag" />الأسعار تقريباً (حسب الماركة)</h3>
+            <h3><LineIcon n="tag" />الأسعار تقريباً (بحسب العلامة التجارية)</h3>
             <div className="si-tiers">
               {(['ECONOMY', 'MID', 'HIGH'] as const).map((k) => {
                 const t = tiers?.find((x) => x.tier === k)
                 return (
                   <div key={k} className="si-tier">
                     <span className={`si-pill ${TIER[k].cls}`}><LineIcon n={TIER[k].icon} />{TIER[k].t}</span>
-                    <span className="si-range">{t ? `من ${money(t.min)} لـ ${money(t.max)}` : '—'}</span>
+                    <span className="si-range">{t ? `من ${money(t.min)} إلى ${money(t.max)}` : '—'}</span>
                   </div>
                 )
               })}
             </div>
             <div className="si-phrase-box">
-              <h3><LineIcon n="chat" />شنو تگول للزبون</h3>
+              <h3><LineIcon n="chat" />ماذا تقول للزبون</h3>
               <p className="si-phrase">{phrase}</p>
             </div>
-            <button type="button" className="si-btn si-btn-green" disabled={busy} onClick={() => void save(true)}><LineIcon n="cal" />احجز كشف بالموقع</button>
+            <button type="button" className="si-btn si-btn-green" disabled={busy} onClick={() => void save(true)}><LineIcon n="cal" />احجز كشفاً في الموقع</button>
             <button type="button" className="si-btn si-btn-yellow" onClick={print}><LineIcon n="printer" />اطبع وصف الطلب</button>
-            <button type="button" className="si-btn si-btn-out" disabled={busy} onClick={() => void save(false)}><LineIcon n="chat" />بس يستفسر</button>
+            <button type="button" className="si-btn si-btn-out" disabled={busy} onClick={() => void save(false)}><LineIcon n="chat" />يستفسر فقط</button>
             {err && <p className="si-err" role="alert">{err}</p>}
             {ok && <p className="si-ok" role="status">{ok}</p>}
           </div>
