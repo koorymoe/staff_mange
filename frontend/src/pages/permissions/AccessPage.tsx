@@ -7,6 +7,9 @@ import { defaults, message } from './shared'
 import { Dialog } from './ui'
 import { AccessEditor } from './AccessEditor'
 import { DriftPage } from './DriftPage'
+import { PositionsShadow } from './PositionsShadow'
+
+type Tab = 'access' | 'drift' | 'positions'
 
 export function AccessPage({
   owner,
@@ -18,13 +21,13 @@ export function AccessPage({
   const [groups, setGroups] = useState<AccessGroup[] | null>(null)
   const [employees, setEmployees] = useState<Employee[]>([])
   const [selected, setSelected] = useState('')
-  const [tab, setTab] = useState<'access' | 'drift'>('access')
+  const [tab, setTab] = useState<Tab>('access')
   const [search, setSearch] = useState('')
   const [dirty, setDirty] = useState(false)
   const [working, setWorking] = useState(false)
   const [navigation, setNavigation] = useState<{
     employee?: string
-    tab?: 'access' | 'drift'
+    tab?: Tab
   } | null>(null)
   const [reload, setReload] = useState(0)
   const [error, setError] = useState('')
@@ -79,7 +82,7 @@ export function AccessPage({
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
-  const navigate = (next: { employee?: string; tab?: 'access' | 'drift' }) => {
+  const navigate = (next: { employee?: string; tab?: Tab }) => {
     if (next.employee === selected || next.tab === tab) return
     if (dirty) {
       setNavigation(next)
@@ -139,6 +142,16 @@ export function AccessPage({
         >
           مطابقة الصنف
         </button>
+        {owner && (
+          <button
+            role="tab"
+            aria-selected={tab === 'positions'}
+            disabled={working}
+            onClick={() => navigate({ tab: 'positions' })}
+          >
+            الصلاحيات بالمناصب
+          </button>
+        )}
       </div>
       {error && (
         <div className="access-error" role="alert">
@@ -205,6 +218,9 @@ export function AccessPage({
       )}
       {groups && tab === 'drift' && (
         <DriftPage groups={groups} label={label} onWorking={onWorking} />
+      )}
+      {owner && tab === 'positions' && (
+        <PositionsShadow onWorking={onWorking} />
       )}
       {navigation && (
         <Dialog

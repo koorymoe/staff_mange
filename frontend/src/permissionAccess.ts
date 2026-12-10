@@ -53,6 +53,37 @@ export type AccessAgent = {
   name: string
   editable: boolean
 }
+// (المرحلة الأولى — 12-10) مطابقة الصلاحيات بالمناصب والمنح المباشرة (بناء v2)
+export type ShadowPerm = { name: string; label: string }
+export type ShadowEmployee = {
+  id: string
+  name: string
+  role: string
+  positions: string[]
+  current: number
+  fromPosition: ShadowPerm[]
+  fromGrant: ShadowPerm[]
+  missing: ShadowPerm[]
+  extra: ShadowPerm[]
+}
+export type ShadowReport = {
+  generatedAt: string
+  summary: {
+    employees: number
+    withMissing: number
+    missing: number
+    extra: number
+    current: number
+    coveredByPosition: number
+    coveredByGrant: number
+    withPosition: number
+    grantsBaseline: number
+    grantsMirror: number
+    grantsManual: number
+    grantsRevoked: number
+  }
+  employees: ShadowEmployee[]
+}
 const employeePath = (id: string) =>
   `/employees/${encodeURIComponent(id)}/access`
 export const accessApi = {
@@ -93,6 +124,13 @@ export const accessApi = {
       `/permissions/audit-log?${new URLSearchParams({ employeeId })}`,
     ),
   agents: () => apiRequest<AccessAgent[]>('/ai/agents'),
+  positionsShadow: () =>
+    apiRequest<ShadowReport>('/permissions/positions-shadow'),
+  positionsShadowReconcile: () =>
+    apiRequest<{ added: number; revoked: number }>(
+      '/permissions/positions-shadow/reconcile',
+      { method: 'POST' },
+    ),
   renameAgent: (agent: string, name: string) =>
     apiRequest(`/ai/agents/${encodeURIComponent(agent)}`, {
       method: 'PUT',

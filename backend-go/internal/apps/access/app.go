@@ -20,6 +20,9 @@ func New() *core.SetApp {
 		"access.role_drift_fix": admin("يرجّع موظف لصلاحيات دوره"),
 		"access.exception_add":  admin("يضيف استثناء صلاحية"),
 		"access.exception_del":  admin("يشيل استثناء صلاحية"),
-		"access.audit_log":      {OwnerOnly: true, NoDelegate: true, Label: "يشوف سجل تغييرات الصلاحيات (المالك بس — دازاي 11-22)"},
+		// (المرحلة ١أ — 12-10) صلاحيات v2 بوضع الظل: التقرير وسدّ الفجوات للمالك بس
+		"access.positions_shadow":           {OwnerOnly: true, Label: "يشوف مطابقة الصلاحيات بالمناصب والمنح المباشرة (منو يخسر شنو لو انقلب المصدر)"},
+		"access.positions_shadow_reconcile": {OwnerOnly: true, Label: "يسدّ فجوات المطابقة: منحة مباشرة لكل صلاحية حالية ما إلها مصدر"},
+		"access.audit_log":                  {OwnerOnly: true, NoDelegate: true, Label: "يشوف سجل تغييرات الصلاحيات (المالك بس — دازاي 11-22)"},
 	})
 }

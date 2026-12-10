@@ -3483,6 +3483,17 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		if err := orgService.Seed(); err != nil {
 			log.Printf("org seed: %v", err)
 		}
+		// (المرحلة ١أ — 12-10) صلاحيات v2 بوضع الظل: كل صلاحية حالية إلها مصدر بالنموذج
+		// الجديد (المنصب أو منحة مباشرة). الوصول الفعلي ما يتغيّر — تقرير للمالك بس.
+		authzShadow := service.NewAuthzShadowService(db)
+		if res, err := authzShadow.Reconcile(""); err != nil {
+			log.Printf("authz shadow reconcile: %v", err)
+		} else if res.Added+res.Revoked > 0 {
+			log.Printf("🛡️ صلاحيات المناصب (ظل): +%d منحة، -%d مسحوبة", res.Added, res.Revoked)
+		}
+		authzShadowHandler := handler.NewAuthzShadowHandler(authzShadow)
+		accessApp.Set("GET /api/permissions/positions-shadow", "access.positions_shadow", authzShadowHandler.Report)
+		accessApp.Set("POST /api/permissions/positions-shadow/reconcile", "access.positions_shadow_reconcile", authzShadowHandler.Reconcile)
 		// (دازاي 11-06) ماتركس يكتب مسودة خطة الوحدة، والبنود المعتمدة تصير مهام
 		orgService.SetPlanDrafter(func(system, task string) (string, error) {
 			run, err := agent.Run("CHAT", system, task)

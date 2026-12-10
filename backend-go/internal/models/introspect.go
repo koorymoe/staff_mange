@@ -29,7 +29,8 @@ func Introspect(db *sqlx.DB) ([]Table, []Enum, error) {
 	cons := []struct{ T, N, D string }{}
 	if err := db.Select(&cons, `SELECT c.relname AS t, k.conname AS n, pg_get_constraintdef(k.oid) AS d
 		FROM pg_constraint k JOIN pg_class c ON c.oid = k.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace
-		WHERE n.nspname = 'public' AND c.relkind = 'r' ORDER BY c.relname, k.conname`); err != nil {
+		WHERE n.nspname = 'public' AND c.relkind = 'r' AND k.contype <> 't' -- قيد الـtrigger (CONSTRAINT TRIGGER) ينحسب ويا الـtriggers
+		ORDER BY c.relname, k.conname`); err != nil {
 		return nil, nil, err
 	}
 	idx := []struct{ T, D string }{}
