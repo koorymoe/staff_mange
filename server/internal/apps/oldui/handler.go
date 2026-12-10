@@ -9,6 +9,8 @@ import (
 
 // Mount مسارات التوافق تحت /api/v1/old — الواجهة القديمة مبنية بـAPI_URL=/api/v1/old (docs/OLD-UI-ON-V2.md).
 func Mount(rt *core.Router, s *Service) {
+	s.rt = rt
+	mountHome(s)
 	me := func(r *http.Request) (*Employee, error) { return s.Me(r.Context(), core.ActorFrom(r.Context())) }
 
 	rt.Handle("GET /api/v1/old/auth/me", ActMe, func(w http.ResponseWriter, r *http.Request) {

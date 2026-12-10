@@ -14,6 +14,7 @@ import (
 type Service struct {
 	DB     *sql.DB
 	Engine *authz.Engine
+	rt     *core.Router // للنداء الداخلي على مسارات v2 الأصلية (fwd.go)
 }
 
 func New(db *sql.DB, e *authz.Engine) *Service { return &Service{DB: db, Engine: e} }
