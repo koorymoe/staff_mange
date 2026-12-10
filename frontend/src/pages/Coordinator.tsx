@@ -403,7 +403,7 @@ export default function Coordinator() {
   // «الزبون يرجع خبر»: استفسر وطلب وقت يفكر — طابور غير «ما رد»،
   // لأن هذا ننتظر خبره وذاك نلحقه بمكالمة.
   const markAwaitingCustomer = async (bookingId: string, code: string) => {
-    const note = (await askInput(`الزبون رايح يرجعلك خبر على الحجز ${code}؟ اكتب شنو استفسر عنه (اختياري)`, 'استفسر عن السعر ورايح يرجعلنا خبر'))
+    const note = (await askInput(`هل سيعود إليك الزبون بخبر عن الحجز ${code}؟ اكتب ما استفسر عنه (اختياري)`, 'استفسر عن السعر ورايح يرجعلنا خبر'))
     if (note === null) return
     try {
       await api.markBookingWaiting(bookingId, note.trim(), 'CUSTOMER_DECISION')
@@ -449,8 +449,8 @@ export default function Coordinator() {
     // قرار (ع) 10-07: الأسئلة بنافذة من النظام مو بنافذة المتصفح وأرقام.
     const ans = await askForm(`طلب حذف الحجز ${booking.code}`, [
       { kind: 'text', key: 'reason', label: 'سبب الطلب', placeholder: 'تجريبي، ملغى، مكرر…' },
-      { kind: 'choice', key: 'channel', label: 'من وين اجه الطلب؟', options: DELETE_CHANNEL_OPTIONS },
-      { kind: 'choice', key: 'type', label: 'شنو نوع الطلب؟', options: DELETE_TYPE_OPTIONS },
+      { kind: 'choice', key: 'channel', label: 'من أين جاء الطلب؟', options: DELETE_CHANNEL_OPTIONS },
+      { kind: 'choice', key: 'type', label: 'ما نوع الطلب؟', options: DELETE_TYPE_OPTIONS },
     ], 'ارفع الطلب')
     if (!ans) return
     const reason = ans.reason
@@ -471,7 +471,7 @@ export default function Coordinator() {
     try {
       await api.requestBookingDelete(booking.id, reason.trim(), channel, requestType)
       setSaveError(null)
-      notify('انرفع طلب الحذف — المراقب أو مدير النظام راح يبت بيه', 'success')
+      notify('رُفع طلب الحذف — سيبتّ فيه المراقب أو مدير النظام', 'success')
     } catch (e) {
       setSaveError(`تعذر رفع طلب الحذف: ${e instanceof Error ? e.message : 'خطأ غير متوقع'}`)
     }
@@ -559,7 +559,7 @@ export default function Coordinator() {
 
   // إلغاء تكليف موظف من خانة — الحجز يبقى مثبّت بلا كادر.
   const handleUnassign = async (booking: Booking, role: string, name: string) => {
-    if (!(await askConfirm(`إلغاء تكليف «${name}» من هذا الحجز؟\nالحجز يبقى مثبّت، بس بلا كادر بهاي الخانة.`))) return
+    if (!(await askConfirm(`إلغاء تكليف «${name}» من هذا الحجز؟\nيبقى الحجز مثبّتاً، لكن بلا كادر في هذه الخانة.`))) return
     await applyUpdate('إلغاء التكليف', () => api.unassignTechnician(booking.id, role))
   }
 
@@ -735,8 +735,8 @@ export default function Coordinator() {
               الإداري ما يكلّف بالحدس — يشوف كل ليدر شكد عنده حجوزات
               شغالة وأي حجوزات، والقائمة مرتبة من الأخف حملاً. */}
           <div className="mt-6 rounded-xl border border-white bg-white p-4 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
-            <h3 className="mb-3 text-sm font-bold text-[#0f2040]">👷 حمل الليدرات — منو تكدر تكلّفه</h3>
-            {leaderLoad.length === 0 && <p className="text-xs text-slate-400">ماكو ليدرات مكلّفين بحجوزات حالياً.</p>}
+            <h3 className="mb-3 text-sm font-bold text-[#0f2040]">👷 أعباء الليدرات — من يمكنك تكليفه</h3>
+            {leaderLoad.length === 0 && <p className="text-xs text-slate-400">لا يوجد ليدرات مكلّفون بحجوزات حالياً.</p>}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {leaderLoad.map((l) => (
                 <button
@@ -774,7 +774,7 @@ export default function Coordinator() {
 
           {/* ═══ متابعة الإنجاز ═══ */}
           <div className="mt-4 rounded-xl border border-white bg-white p-4 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
-            <h3 className="mb-3 text-sm font-bold text-[#0f2040]">📋 متابعة الإنجاز — منو خلّص ورقه ومنو لا</h3>
+            <h3 className="mb-3 text-sm font-bold text-[#0f2040]">📋 متابعة الإنجاز — من أكمل أوراقه ومن لم يُكملها</h3>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
@@ -801,7 +801,7 @@ export default function Coordinator() {
             {(stateFilter !== 'ALL' || leaderFilter !== 'ALL') && (
               <div className="mt-3 space-y-1.5">
                 {finishedBookings.length === 0 && (
-                  <p className="text-xs text-slate-400">ماكو حجوزات بهذي الحالة.</p>
+                  <p className="text-xs text-slate-400">لا توجد حجوزات بهذه الحالة.</p>
                 )}
                 {finishedBookings.map((b) => (
                   <div key={b.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-100 px-3 py-2">
@@ -812,7 +812,7 @@ export default function Coordinator() {
                     {/* قصة الحجز والأوقات — تنفتح بالطلب حتى ما نجيب
                         خط زمني لكل حجز بالقائمة. */}
                     <details className="w-full">
-                      <summary className="cursor-pointer text-xs font-bold text-brand-700">🕒 شوف قصة الحجز والأوقات</summary>
+                      <summary className="cursor-pointer text-xs font-bold text-brand-700">🕒 عرض سجل الحجز وأوقاته</summary>
                       <BookingTimelineView bookingId={b.id} />
                     </details>
                   </div>
@@ -858,7 +858,7 @@ export default function Coordinator() {
                 <span className="font-bold text-amber-700">
                   ⏳ {confirmedNeedingCoordination.length} تحتاج تنسيق
                 </span>
-                {' '}(بلا كادر أو بلا موعد — ما تطلع بجدول اليوم لحد ما تنسّقها)
+                {' '}(بلا كادر أو بلا موعد — لا تظهر في جدول اليوم حتى تنسّقها)
                 {confirmedDone.length > 0 && <> · <span className="font-bold text-emerald-700">✅ {confirmedDone.length} منسّقة</span></>}
               </>
             ) : (
@@ -887,14 +887,14 @@ export default function Coordinator() {
                     ليش هذا الحجز مو بجدول اليوم */}
                 {!isFullyCoordinated(booking) && (
                   <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
-                    ⏳ مثبّت بس يحتاج تنسيق — ناقص{' '}
+                    ⏳ مثبّت لكنه يحتاج إلى تنسيق — ينقصه{' '}
                     {!booking.scheduledAt && (booking.assignments?.length ?? 0) === 0
                       ? 'الموعد والكادر'
                       : !booking.scheduledAt
                         ? 'الموعد'
                         : 'الكادر'}
                     <span className="mr-1 font-normal text-amber-700">
-                      · ما راح يطلع بجدول اليوم ولا يوصل الكادر لحد ما تكمّله
+                      · لن يظهر في جدول اليوم ولن يصل إلى الكادر حتى تُكمله
                     </span>
                   </div>
                 )}
@@ -914,7 +914,7 @@ export default function Coordinator() {
                         className="matrix-note mr-2 !rounded-full !px-3 !py-1 text-xs font-bold"
                         title={delayRisks[booking.id].limitedBy === 'NEXT_BOOKING'
                           ? `محسوب من ${delayRisks[booking.id].samples} حجز منجز · الحجز الجاي لنفس الليدر: ${delayRisks[booking.id].nextBookingCode ?? ''}`
-                          : `محسوب من ${delayRisks[booking.id].samples} حجز منجز · لحد نهاية الدوام`}
+                          : `محسوب من ${delayRisks[booking.id].samples} حجز منجز · حتى نهاية الدوام`}
                       >
                         🤖 ماتركس: متوقع ياخذ ~{fmtRiskHours(delayRisks[booking.id].expectedMinutes)} ساعة — الوقت المحجوز {fmtRiskHours(delayRisks[booking.id].availableMinutes)}
                       </span>
@@ -1032,10 +1032,10 @@ export default function Coordinator() {
 
                 {autoCrew[booking.id] && (
                   <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 text-xs">
-                    <span className="font-bold text-violet-900">🤖 ماتركس كلّف كادر هذا الحجز (محد كلّفه لحد المسا)</span>
+                    <span className="font-bold text-violet-900">🤖 كلّف ماتركس كادر هذا الحجز (لم يكلّفه أحد حتى المساء)</span>
                     <button type="button" className="rounded-lg border border-rose-300 bg-white px-2 py-0.5 font-bold text-rose-700"
                       onClick={async () => {
-                        if (!(await askConfirm('تتراجع عن تكليف ماتركس؟ ينشال بس الي كلّفه هو وبعده ما تغيّر.'))) return
+                        if (!(await askConfirm('هل تتراجع عن تكليف ماتركس؟ يُزال فقط من كلّفه ماتركس ولم يتغيّر بعد.'))) return
                         try {
                           await api.undoMatrixAutoCrew(autoCrew[booking.id])
                           setSaveError(null)
@@ -1168,7 +1168,7 @@ export default function Coordinator() {
                       if (clash.length === 0) return null
                       return (
                         <p className="mt-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-bold text-amber-800">
-                          ⚠️ أكو {clash.length} حجز بنفس الوقت تقريباً:{' '}
+                          ⚠️ يوجد {clash.length} حجز بنفس الوقت تقريباً:{' '}
                           {clash.slice(0, 3).map((c) => c.code).join('، ')}
                           {clash.length > 3 && ` +${clash.length - 3}`}
                         </p>
@@ -1327,7 +1327,7 @@ export default function Coordinator() {
                                 <option value="">{assigned ? '— فرّغ الخانة' : '-- اختر فني --'}</option>
                                 {candidates.length === 0 && (
                                   <option value="" disabled>
-                                    {matches[booking.id] ? 'ماكو كادر متاح' : 'جاري تحميل الكوادر...'}
+                                    {matches[booking.id] ? 'لا يوجد كادر متاح' : 'جارٍ تحميل الكوادر...'}
                                   </option>
                                 )}
                                 {candidates.map((c) => (
@@ -1499,7 +1499,7 @@ export default function Coordinator() {
               الحجز يصير «كشف» (بلا فاتورة ولا عُدّة) وينرسل لمهام الليدر. الليدر يكتب نتائج المعاينة ويرفق صور،
               والمراقب والمحاسب والمدير وإداري الحجوزات يشوفونها وينزّلونها.
             </p>
-            <label className="mt-4 block text-sm font-bold text-slate-700">الليدر الي يطلع للكشف</label>
+            <label className="mt-4 block text-sm font-bold text-slate-700">الليدر الذي يخرج للكشف</label>
             <select
               value={surveyLeader}
               onChange={(e) => setSurveyLeader(e.target.value)}

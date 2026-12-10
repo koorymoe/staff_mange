@@ -43,7 +43,7 @@ import { money as fmtMoney } from '../utils/money'
 // صفوف نفس الفاتورة/الحجز من محطات مختلفة تنلم بكارت واحد، والقرار يشملها.
 type TabKey = 'INVOICES' | 'BOOKINGS' | 'AI'
 const TABS: { key: TabKey; label: string; hint: string; stages: MonitorStage[] }[] = [
-  { key: 'INVOICES', label: '🧾 فواتير المحاسب', hint: 'كل فاتورة بتفاصيلها — سجّل بيها خطأ لو لا', stages: ['INVOICE_BEFORE_AUDIT', 'INVOICE_AFTER_AUDIT'] },
+  { key: 'INVOICES', label: '🧾 فواتير المحاسب', hint: 'كل فاتورة بتفاصيلها — حدّد إن كان فيها خطأ أم لا', stages: ['INVOICE_BEFORE_AUDIT', 'INVOICE_AFTER_AUDIT'] },
   { key: 'BOOKINGS', label: '📋 الحجوزات', hint: 'كل حجز بقصته كاملة — سليم لو عندك ملاحظة', stages: ['BOOKING_BEFORE_CONFIRM', 'BOOKING_AFTER_CONFIRM', 'BOOKING_AFTER_COMPLETE'] },
   { key: 'AI', label: '🧠 أحكام ماتركس', hint: 'تحليل تلقائي على إشارات الحجوزات والفواتير — سليم يعني الحكم ما يثبت', stages: ['AI_VERDICT'] },
 ]
@@ -174,7 +174,7 @@ export default function MonitorInboxPage({ embedded }: EmbeddedProps = {}) {
   }, [filtered, tab, onlyToday])
   const decideGroup = async (rs: MonitorReview[], flag: boolean, key: string) => {
     const note = (notes[key] || '').trim()
-    if (flag && note.length < 5) { setPageError('اكتب الملاحظة — الموظف لازم يعرف شنو يصلّح'); return }
+    if (flag && note.length < 5) { setPageError('اكتب الملاحظة — يجب أن يعرف الموظف ما الذي يُصلحه'); return }
     setPageError(null)
     // (دازاي 10-29) «اضغط سليم يترحل مباشرة بلا تحديث» — الكارت يختفي فوراً والعدّاد ينزل،
     // والحفظ بالخلفية بالتوازي. إذا فشل يرجع الكارت ويطلع الخطأ.
@@ -267,12 +267,12 @@ export default function MonitorInboxPage({ embedded }: EmbeddedProps = {}) {
       <SearchBar value={query} onChange={(v) => { setQuery(v); setPage(1) }} placeholder="ابحث بالعنوان أو الملخص أو صاحب الشغل...">
         <label className="flex items-center gap-1.5 text-xs font-bold text-t-body">
           <input type="checkbox" checked={showDone} onChange={(e) => { setShowDone(e.target.checked); setPage(1) }} />
-          وريني الي انبتّ بيه بعد
+          أظهر ما بُتّ فيه أيضاً
         </label>
         {tab === 'BOOKINGS' && (
           <label className="flex items-center gap-1.5 text-xs font-bold text-t-body">
             <input type="checkbox" checked={onlyToday} onChange={(e) => { setOnlyToday(e.target.checked); setPage(1) }} />
-            حجوزات اليوم بس
+            حجوزات اليوم فقط
           </label>
         )}
         <select
@@ -290,10 +290,10 @@ export default function MonitorInboxPage({ embedded }: EmbeddedProps = {}) {
       {!loading && groups.length === 0 && (
         <EmptyState
           icon="✅"
-          title={rows.length === 0 ? 'ماكو شي هنا — كلها انبتّ بيها' : tab === 'BOOKINGS' && onlyToday ? 'ماكو حجوزات اليوم بانتظارك — شيل «حجوزات اليوم بس» تشوف الباقي' : 'ماكو صف يطابق البحث أو الفلترة'}
+          title={rows.length === 0 ? 'لا شيء هنا — بُتّ في الجميع' : tab === 'BOOKINGS' && onlyToday ? 'لا توجد حجوزات اليوم بانتظارك — ألغِ «حجوزات اليوم فقط» لترى البقية' : 'لا يوجد صف يطابق البحث أو التصفية'}
           reason={rows.length === 0
-            ? 'الشغل يجيك تلقائياً لهذي المحطة — لمن يصير حدث جديد يطلع هنا.'
-            : `اكو ${rows.length} صف بهذي المحطة — امسح البحث أو الفلترة.`} />
+            ? 'يصلك العمل تلقائياً في هذه المحطة — وحين يقع حدث جديد يظهر هنا.'
+            : `يوجد ${rows.length} صف في هذه المحطة — امسح البحث أو التصفية.`} />
       )}
 
       {!loading && pagedGroups.length > 0 && (
@@ -367,7 +367,7 @@ export default function MonitorInboxPage({ embedded }: EmbeddedProps = {}) {
                 {row.identity && (
                   <details className="mt-2">
                     <summary className="cursor-pointer text-xs font-bold text-brand-700">
-                      🕒 شوف قصة الحجز والأوقات
+                      🕒 عرض سجل الحجز وأوقاته
                     </summary>
                     <BookingTimelineView bookingId={row.identity.bookingId} />
                     <BookingChainView bookingId={row.identity.bookingId} />
@@ -387,14 +387,14 @@ export default function MonitorInboxPage({ embedded }: EmbeddedProps = {}) {
                       disabled={guard.busy}
                       className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
                     >
-                      {tab === 'INVOICES' ? 'ماكو خطأ ✓' : 'سليم ✓'}
+                      {tab === 'INVOICES' ? 'لا يوجد خطأ ✓' : 'سليم ✓'}
                     </button>
                     <button
                       onClick={() => decideGroup(grs, true, gk)}
                       disabled={guard.busy}
                       className="rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
                     >
-                      {tab === 'INVOICES' ? 'بيها خطأ ⚠️' : 'عندي ملاحظة ⚠️'}
+                      {tab === 'INVOICES' ? 'فيها خطأ ⚠️' : 'لديّ ملاحظة ⚠️'}
                     </button>
                     {(row.late?.employeeId || row.ownerEmployeeId || row.entityType === 'AI_VERDICT') && (
                       <ActionMenu row={row} note={notes[gk] || ''} />
@@ -424,7 +424,7 @@ const fmtDur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} س ${m % 60} د`
 const fmtAt = (s: string | null) => (s ? new Date(s).toLocaleString('ar-IQ', { timeZone: 'Asia/Baghdad', dateStyle: 'medium', timeStyle: 'short' }) : '—')
 function LateBlock({ late }: { late: NonNullable<MonitorReview['late']> }) {
   const cards: { icon: string; label: string; value: string; tone?: string }[] = [
-    { icon: '⏰', label: 'شكد تأخر', value: late.minutesLate != null ? fmtDur(late.minutesLate) : '—', tone: 'text-red-700' },
+    { icon: '⏰', label: 'مدة التأخير', value: late.minutesLate != null ? fmtDur(late.minutesLate) : '—', tone: 'text-red-700' },
     { icon: '📅', label: 'الموعد المحدد', value: fmtAt(late.scheduledAt) },
     { icon: '🚗', label: 'طلع الساعة', value: fmtAt(late.departedAt) },
     { icon: '🔁', label: 'تأخر بآخر ٣٠ يوم', value: late.count30d != null ? `${late.count30d} مرة` : '—', tone: (late.count30d ?? 0) >= 4 ? 'text-red-700' : undefined },
@@ -508,7 +508,7 @@ function JustificationsPanel() {
     try { await api.decideJustification(id, verdict, notes[id] || ''); setReload((x) => x + 1) } catch (e) { notify(e instanceof Error ? e.message : 'تعذّر') }
   }
   if (!rows) return <p className="py-8 text-center text-slate-400">جاري التحميل…</p>
-  if (rows.length === 0) return <p className="py-8 text-center text-slate-500">ماكو طلبات تبرير بعد. اطلبها من «⚡ اتخاذ إجراء ← طلب تبرير».</p>
+  if (rows.length === 0) return <p className="py-8 text-center text-slate-500">لا توجد طلبات تبرير بعد. اطلبها من «⚡ اتخاذ إجراء ← طلب تبرير».</p>
   const waiting = rows.filter((r) => r.answeredAt && !r.verdict).length
   const fmt = (s: string | null) => s ? new Date(s).toLocaleString('ar-IQ', { timeZone: 'Asia/Baghdad', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
   return (
@@ -546,7 +546,7 @@ function JustificationsPanel() {
 const ACTIONS: { key: 'NOTIFY' | 'JUSTIFY' | 'FOLLOW_UP' | 'ESCALATE'; icon: string; label: string; confirm: string }[] = [
   { key: 'NOTIFY', icon: '🔔', label: 'تنبيه الموظف', confirm: 'ترسل تنبيه للموظف؟' },
   { key: 'JUSTIFY', icon: '📝', label: 'طلب تبرير', confirm: 'تطلب من الموظف يبرّر؟' },
-  { key: 'FOLLOW_UP', icon: '📅', label: 'إنشاء متابعة', confirm: 'تسوي مهمة متابعة للموظف (موعدها باچر)؟' },
+  { key: 'FOLLOW_UP', icon: '📅', label: 'إنشاء متابعة', confirm: 'هل تُنشئ مهمة متابعة للموظف (موعدها غداً)؟' },
   { key: 'ESCALATE', icon: '👥', label: 'إحالة للمسؤول', confirm: 'تحيلها للمدير والمالك؟' },
 ]
 function ActionMenu({ row, note }: { row: MonitorReview; note: string }) {
@@ -612,7 +612,7 @@ function InvoiceDetailBlock({ d }: { d: NonNullable<NonNullable<MonitorReview['d
             </p>
           ))}
         </div>
-      ) : <p className="mt-1.5 text-emerald-700">المحاسب ما غيّر شي بالمبالغ.</p>}
+      ) : <p className="mt-1.5 text-emerald-700">لم يغيّر المحاسب شيئاً في المبالغ.</p>}
     </div>
   )
 }
@@ -623,9 +623,9 @@ function BookingDetailBlock({ d }: { d: NonNullable<NonNullable<MonitorReview['d
   const daysTo = d.scheduledAt ? Math.round((new Date(d.scheduledAt).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000) : null
   // سطر الحالة — «حجز جديد ومحد تواصل وياه»، «مثبّت ومحدد بعد يومين»…
   let headline = d.station
-  if (!d.confirmedAt && !d.contactedAt && d.status !== 'COMPLETED') headline = '🆕 حجز جديد — محد تواصل ويا الزبون لسه'
+  if (!d.confirmedAt && !d.contactedAt && d.status !== 'COMPLETED') headline = '🆕 حجز جديد — لم يتواصل أحد مع الزبون بعد'
   else if (d.status === 'COMPLETED') headline = '🏁 تم الإنجاز'
-  else if (d.scheduledAt && daysTo != null) headline = `📌 ${d.station} — ${daysTo === 0 ? 'موعده اليوم' : daysTo === 1 ? 'موعده باچر' : daysTo > 1 ? `موعده بعد ${daysTo} أيام` : `موعده فات من ${-daysTo} يوم`}`
+  else if (d.scheduledAt && daysTo != null) headline = `📌 ${d.station} — ${daysTo === 0 ? 'موعده اليوم' : daysTo === 1 ? 'موعده غداً' : daysTo > 1 ? `موعده بعد ${daysTo} أيام` : `فات موعده منذ ${-daysTo} يوم`}`
   const steps: [string, string | null][] = [
     ['انسجّل', at(d.createdAt)], ['تواصل', at(d.contactedAt)], ['انثبّت', at(d.confirmedAt)],
     ['الموعد', at(d.scheduledAt)], ['وصل', at(d.arrivedAt)], ['بدا', at(d.startedAt)], ['خلص', at(d.completedAt)],
