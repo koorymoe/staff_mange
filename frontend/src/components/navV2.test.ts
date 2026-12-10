@@ -36,7 +36,7 @@ describe('قائمة v2', () => {
     const all = new Set<string>()
     const walk = (items: NavItem[]) => items.forEach((i) => { all.add(i.to); if (i.children) walk(i.children) })
     walk(navItems)
-    for (const p of Object.keys(V2_MAP)) if (p !== '/solar-calc') expect(all.has(p), p).toBe(true)
+    for (const p of Object.keys(V2_MAP)) expect(all.has(p), p).toBe(true)
   })
   it('المدير يشوف الأقسام بترتيبها الثابت، بلا قسم «أخرى»', () => {
     const c = ctx({ role: 'ADMIN', actualRole: 'OWNER' } as Partial<Employee>)

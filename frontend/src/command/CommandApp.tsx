@@ -1,4 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import ElecDesignPage from './ElecDesignPage'
+import { CmdHosts } from './kit'
+import './kit.css'
+import PmApp from './pm/Projects'
+import SolarCalcPage from './SolarCalcPage'
 import './theme.css'
 
 // ═══ مركز القيادة — الهيكل ═══
@@ -18,10 +23,31 @@ import './theme.css'
 // تكتب بأسفلها شنو تنتظر — حتى ما تنقري «معطّلة» ولا «مكسورة».
 
 type Panel = { title: string; sub: string; pending: string }
-type Tab = { key: string; label: string; tiles?: string[]; panels: Panel[] }
+// view: شاشة حقيقية بدل اللوحات الفارغة (12-10: المشاريع والمقاولات + التصميم الكهربائي)
+type View = 'pm-dash' | 'pm-list' | 'elec' | 'solar'
+type Tab = { key: string; label: string; tiles?: string[]; panels: Panel[]; view?: View }
 type Section = { key: string; label: string; icon: string; tabs: Tab[] }
 
 const SECTIONS: Section[] = [
+  // ═══ 🏗️ المشاريع والمقاولات (12-10 ع): «نظام ادارة مشاريع ومقاولات متكامل… جديد وقوي» ═══
+  {
+    key: 'pm',
+    label: 'المشاريع',
+    icon: '▦',
+    tabs: [
+      { key: 'dash', label: 'اللوحة', panels: [], view: 'pm-dash' },
+      { key: 'list', label: 'كل المشاريع', panels: [], view: 'pm-list' },
+    ],
+  },
+  {
+    key: 'design',
+    label: 'التصميم',
+    icon: 'ϟ',
+    tabs: [
+      { key: 'elec', label: 'تصميم الكهرباء', panels: [], view: 'elec' },
+      { key: 'solar', label: 'حاسبة الطاقة الشمسية', panels: [], view: 'solar' },
+    ],
+  },
   {
     key: 'overview',
     label: 'نظرة عامة',
@@ -182,6 +208,8 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
   // الجديد فينرجع لأول تبويب لحاله. تصفيره بـeffect چان يخلّي رسمة
   // زايدة يظهر بيها القسم الجديد بتبويب القسم القديم للحظة.
   const [pickedTab, setPickedTab] = useState<string | null>(null)
+  // المشروع المفتوح (من اللوحة أو القائمة) — يبقى مفتوح لحد ما ترجع أو تبدّل القسم
+  const [openProject, setOpenProject] = useState<string | null>(null)
 
   const railRef = useRef<HTMLDivElement>(null)
   const navRef = useRef<HTMLDivElement>(null)
@@ -215,7 +243,11 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
 
   // Esc يرجّعك — مخرج واضح دائماً
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onExit() }
+    const onKey = (e: KeyboardEvent) => {
+      // (12-10) صار بيه شغل حقيقي: Esc داخل حقل كتابة ما يطلّعك (لا تضيع البيانات المكتوبة)
+      const el = document.activeElement
+      if (e.key === 'Escape' && !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement)) onExit()
+    }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onExit])
@@ -244,7 +276,7 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
                 data-key={s.key}
                 title={s.label}
                 className={`cmd-navitem cmd-railitem${active === s.key ? ' active' : ''}`}
-                onClick={() => setActive(s.key)}
+                onClick={() => { setActive(s.key); setOpenProject(null) }}
               >
                 {s.icon}
               </button>
@@ -268,7 +300,7 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
                 key={s.key}
                 data-key={s.key}
                 className={`cmd-navitem${active === s.key ? ' active' : ''}`}
-                onClick={() => setActive(s.key)}
+                onClick={() => { setActive(s.key); setOpenProject(null) }}
               >
                 <span style={{ opacity: 0.85 }}>{s.icon}</span>
                 {s.label}
@@ -296,7 +328,7 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
                 key={t.key}
                 data-tab={t.key}
                 className={`cmd-tab${tab === t.key ? ' active' : ''}`}
-                onClick={() => setPickedTab(t.key)}
+                onClick={() => { setPickedTab(t.key); setOpenProject(null) }}
               >
                 {t.label}
               </button>
@@ -306,29 +338,37 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
           {/* المفتاح يشمل القسم والتبويب: بدونه React يعيد استعمال نفس
               العقدة عند تبديل التبويب فما تنعاد حركة الدخول. */}
           <div className="cmd-page" key={`${active}/${tab}`}>
+            {current.view ? (
+              current.view === 'elec' ? <ElecDesignPage />
+                : current.view === 'solar' ? <SolarCalcPage />
+                  : <PmApp view={current.view === 'pm-dash' ? 'dash' : 'list'} openId={openProject}
+                      onOpen={(id) => { setOpenProject(id); if (id && current.view === 'pm-dash') setPickedTab('list') }} />
+            ) : (<>
             {current.tiles && (
-              <div className="cmd-tiles">
-                {current.tiles.map((k) => (
-                  <div className="cmd-tile" key={k}>
-                    <div className="k">{k}</div>
-                    {/* شرطة مو صفر: الرقم **مو موجود**، والصفر معلومة غلط */}
-                    <div className="v">—</div>
-                    <div className="h">بانتظار المصدر</div>
-                  </div>
-                ))}
+                <div className="cmd-tiles">
+                  {current.tiles.map((k) => (
+                    <div className="cmd-tile" key={k}>
+                      <div className="k">{k}</div>
+                      {/* شرطة مو صفر: الرقم **مو موجود**، والصفر معلومة غلط */}
+                      <div className="v">—</div>
+                      <div className="h">بانتظار المصدر</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+  
+              <div className="cmd-grid2">
+                {current.panels.map((p) => <PanelCard p={p} key={p.title} />)}
               </div>
-            )}
-
-            <div className="cmd-grid2">
-              {current.panels.map((p) => <PanelCard p={p} key={p.title} />)}
-            </div>
-
-            <p style={{ marginTop: 20, fontSize: 11.5, color: 'rgba(255,255,255,0.32)' }}>
-              الهيكل جاهز والشاشات فارغة عمداً — لا تنتقل أي بيانات من نظام الشركة حتى الآن، كما اتفقنا.
-            </p>
+  
+              <p style={{ marginTop: 20, fontSize: 11.5, color: 'rgba(255,255,255,0.32)' }}>
+                الهيكل جاهز والشاشات فارغة عمداً — لا تنتقل أي بيانات من نظام الشركة حتى الآن، كما اتفقنا.
+              </p>
+            </>)}
           </div>
         </main>
       </div>
+      <CmdHosts />
     </div>
   )
 }

@@ -941,10 +941,260 @@ func autoMigrations() []Migration {
 		`,
 		},
 		{
+			Version: "0559_command_pm",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmBilling" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"title" text NOT NULL,
+	"kind" text DEFAULT 'progress'::text NOT NULL,
+	"amount" numeric(14,0) NOT NULL,
+	"dueDate" date,
+	"status" text DEFAULT 'planned'::text NOT NULL,
+	"invoicedAt" timestamp with time zone,
+	"paidAt" timestamp with time zone,
+	"paidAmount" numeric(14,0) DEFAULT 0 NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmBoqItem" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"code" text NOT NULL,
+	"section" text DEFAULT ''::text NOT NULL,
+	"description" text NOT NULL,
+	"unit" text NOT NULL,
+	"qty" numeric(14,3) NOT NULL,
+	"unitCost" numeric(14,0) DEFAULT 0 NOT NULL,
+	"unitPrice" numeric(14,0) DEFAULT 0 NOT NULL,
+	"doneQty" numeric(14,3) DEFAULT 0 NOT NULL,
+	"taskId" text,
+	"archivedAt" timestamp with time zone,
+	"archivedById" text,
+	"archiveReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmChange" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"code" text NOT NULL,
+	"title" text NOT NULL,
+	"reason" text NOT NULL,
+	"amount" numeric(14,0) DEFAULT 0 NOT NULL,
+	"days" integer DEFAULT 0 NOT NULL,
+	"status" text DEFAULT 'pending'::text NOT NULL,
+	"requestedById" text NOT NULL,
+	"decidedById" text,
+	"decidedAt" timestamp with time zone,
+	"decisionNote" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmCost" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"spentOn" date NOT NULL,
+	"category" text NOT NULL,
+	"description" text NOT NULL,
+	"amount" numeric(14,0) NOT NULL,
+	"vendor" text,
+	"boqItemId" text,
+	"createdById" text NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmDailyLog" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"logDate" date NOT NULL,
+	"workers" integer DEFAULT 0 NOT NULL,
+	"weather" text,
+	"summary" text NOT NULL,
+	"problems" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmEvent" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"actorId" text NOT NULL,
+	"action" text NOT NULL,
+	"detail" text DEFAULT ''::text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmProject" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"code" text NOT NULL,
+	"name" text NOT NULL,
+	"kind" text DEFAULT 'solar'::text NOT NULL,
+	"status" text DEFAULT 'lead'::text NOT NULL,
+	"clientName" text NOT NULL,
+	"clientPhone" text,
+	"customerId" text,
+	"companyProjectId" text,
+	"siteAddress" text,
+	"managerId" text,
+	"contractValue" numeric(14,0) DEFAULT 0 NOT NULL,
+	"advancePct" numeric(5,2) DEFAULT 0 NOT NULL,
+	"retentionPct" numeric(5,2) DEFAULT 0 NOT NULL,
+	"startDate" date,
+	"endDate" date,
+	"notes" text,
+	"createdById" text NOT NULL,
+	"archivedAt" timestamp with time zone,
+	"archivedById" text,
+	"archiveReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmRisk" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"kind" text DEFAULT 'risk'::text NOT NULL,
+	"title" text NOT NULL,
+	"detail" text,
+	"probability" integer DEFAULT 3 NOT NULL,
+	"impact" integer DEFAULT 3 NOT NULL,
+	"ownerId" text,
+	"mitigation" text,
+	"dueDate" date,
+	"status" text DEFAULT 'open'::text NOT NULL,
+	"closedAt" timestamp with time zone,
+	"closedById" text,
+	"closeNote" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmTask" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"code" text NOT NULL,
+	"name" text NOT NULL,
+	"weight" numeric(8,2) DEFAULT 1 NOT NULL,
+	"plannedStart" date NOT NULL,
+	"plannedEnd" date NOT NULL,
+	"actualStart" date,
+	"actualEnd" date,
+	"progress" integer DEFAULT 0 NOT NULL,
+	"ownerId" text,
+	"predecessorId" text,
+	"sortOrder" integer DEFAULT 0 NOT NULL,
+	"archivedAt" timestamp with time zone,
+	"archivedById" text,
+	"archiveReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "PmBilling" ADD CONSTRAINT "PmBilling_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmBoqItem" ADD CONSTRAINT "PmBoqItem_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmBoqItem_code_uq" ON public."PmBoqItem" USING btree ("projectId", code) WHERE ("archivedAt" IS NULL);
+			ALTER TABLE "PmChange" ADD CONSTRAINT "PmChange_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmChange" ADD CONSTRAINT "PmChange_project_code_key" UNIQUE ("projectId", code);
+			ALTER TABLE "PmCost" ADD CONSTRAINT "PmCost_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmDailyLog" ADD CONSTRAINT "PmDailyLog_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmDailyLog" ADD CONSTRAINT "PmDailyLog_project_day_key" UNIQUE ("projectId", "logDate");
+			ALTER TABLE "PmEvent" ADD CONSTRAINT "PmEvent_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_code_key" UNIQUE (code);
+			ALTER TABLE "PmRisk" ADD CONSTRAINT "PmRisk_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "PmBilling_project_idx" ON public."PmBilling" USING btree ("projectId") WHERE ("voidedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "PmCost_project_idx" ON public."PmCost" USING btree ("projectId") WHERE ("voidedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "PmEvent_project_idx" ON public."PmEvent" USING btree ("projectId", "createdAt" DESC);
+			CREATE INDEX IF NOT EXISTS "PmProject_status_idx" ON public."PmProject" USING btree (status) WHERE ("archivedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "PmRisk_project_idx" ON public."PmRisk" USING btree ("projectId") WHERE (status = 'open'::text);
+			CREATE INDEX IF NOT EXISTS "PmTask_project_idx" ON public."PmTask" USING btree ("projectId") WHERE ("archivedAt" IS NULL);
+			ALTER TABLE "PmBilling" ADD CONSTRAINT "PmBilling_title_check" CHECK (((char_length(title) >= 2) AND (char_length(title) <= 200)));
+			ALTER TABLE "PmBilling" ADD CONSTRAINT "PmBilling_kind_check" CHECK ((kind = ANY (ARRAY['advance'::text, 'progress'::text, 'final'::text, 'retention'::text, 'variation'::text])));
+			ALTER TABLE "PmBilling" ADD CONSTRAINT "PmBilling_status_check" CHECK ((status = ANY (ARRAY['planned'::text, 'invoiced'::text, 'paid'::text])));
+			ALTER TABLE "PmBilling" ADD CONSTRAINT "PmBilling_amount_check" CHECK (((amount > (0)::numeric) AND ("paidAmount" >= (0)::numeric) AND ("paidAmount" <= amount)));
+			ALTER TABLE "PmBilling" ADD CONSTRAINT "PmBilling_paid_check" CHECK (((status <> 'paid'::text) OR (("paidAt" IS NOT NULL) AND ("paidAmount" > (0)::numeric))));
+			ALTER TABLE "PmBilling" ADD CONSTRAINT "PmBilling_invoiced_check" CHECK (((status = 'planned'::text) OR ("invoicedAt" IS NOT NULL)));
+			ALTER TABLE "PmBilling" ADD CONSTRAINT "PmBilling_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "PmBoqItem" ADD CONSTRAINT "PmBoqItem_archive_check" CHECK ((("archivedAt" IS NULL) OR (("archivedById" IS NOT NULL) AND (char_length("archiveReason") >= 3))));
+			ALTER TABLE "PmBoqItem" ADD CONSTRAINT "PmBoqItem_description_check" CHECK (((char_length(description) >= 2) AND (char_length(description) <= 500)));
+			ALTER TABLE "PmBoqItem" ADD CONSTRAINT "PmBoqItem_unit_check" CHECK (((char_length(unit) >= 1) AND (char_length(unit) <= 20)));
+			ALTER TABLE "PmBoqItem" ADD CONSTRAINT "PmBoqItem_code_check" CHECK (((char_length(code) >= 1) AND (char_length(code) <= 30)));
+			ALTER TABLE "PmBoqItem" ADD CONSTRAINT "PmBoqItem_qty_check" CHECK (((qty > (0)::numeric) AND ("doneQty" >= (0)::numeric) AND ("unitCost" >= (0)::numeric) AND ("unitPrice" >= (0)::numeric)));
+			ALTER TABLE "PmChange" ADD CONSTRAINT "PmChange_title_check" CHECK (((char_length(title) >= 2) AND (char_length(title) <= 200)));
+			ALTER TABLE "PmChange" ADD CONSTRAINT "PmChange_reason_check" CHECK (((char_length(reason) >= 3) AND (char_length(reason) <= 2000)));
+			ALTER TABLE "PmChange" ADD CONSTRAINT "PmChange_status_check" CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])));
+			ALTER TABLE "PmChange" ADD CONSTRAINT "PmChange_decided_check" CHECK (((status = 'pending'::text) = ("decidedAt" IS NULL)) AND ((status = 'pending'::text) OR ("decidedById" IS NOT NULL)));
+			ALTER TABLE "PmChange" ADD CONSTRAINT "PmChange_days_check" CHECK (((days >= '-365'::integer) AND (days <= 3650)));
+			ALTER TABLE "PmCost" ADD CONSTRAINT "PmCost_description_check" CHECK (((char_length(description) >= 2) AND (char_length(description) <= 300)));
+			ALTER TABLE "PmCost" ADD CONSTRAINT "PmCost_category_check" CHECK ((category = ANY (ARRAY['material'::text, 'labor'::text, 'equipment'::text, 'subcontract'::text, 'transport'::text, 'overhead'::text, 'other'::text])));
+			ALTER TABLE "PmCost" ADD CONSTRAINT "PmCost_amount_check" CHECK ((amount > (0)::numeric));
+			ALTER TABLE "PmCost" ADD CONSTRAINT "PmCost_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "PmDailyLog" ADD CONSTRAINT "PmDailyLog_summary_check" CHECK (((char_length(summary) >= 3) AND (char_length(summary) <= 4000)));
+			ALTER TABLE "PmDailyLog" ADD CONSTRAINT "PmDailyLog_workers_check" CHECK (((workers >= 0) AND (workers <= 5000)));
+			ALTER TABLE "PmEvent" ADD CONSTRAINT "PmEvent_action_check" CHECK (((char_length(action) >= 2) AND (char_length(action) <= 80)));
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_archive_check" CHECK ((("archivedAt" IS NULL) OR (("archivedById" IS NOT NULL) AND (char_length("archiveReason") >= 3))));
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_name_check" CHECK (((char_length(name) >= 3) AND (char_length(name) <= 200)));
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_clientName_check" CHECK (((char_length("clientName") >= 2) AND (char_length("clientName") <= 200)));
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_kind_check" CHECK ((kind = ANY (ARRAY['solar'::text, 'electrical'::text, 'construction'::text, 'finishing'::text, 'maintenance'::text, 'real_estate'::text, 'other'::text])));
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_status_check" CHECK ((status = ANY (ARRAY['lead'::text, 'tender'::text, 'contracted'::text, 'active'::text, 'on_hold'::text, 'closing'::text, 'closed'::text, 'cancelled'::text])));
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_money_check" CHECK ((("contractValue" >= (0)::numeric) AND ("advancePct" >= (0)::numeric) AND ("advancePct" <= (100)::numeric) AND ("retentionPct" >= (0)::numeric) AND ("retentionPct" <= (30)::numeric)));
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_dates_check" CHECK ((("startDate" IS NULL) OR ("endDate" IS NULL) OR ("endDate" >= "startDate")));
+			ALTER TABLE "PmRisk" ADD CONSTRAINT "PmRisk_title_check" CHECK (((char_length(title) >= 3) AND (char_length(title) <= 200)));
+			ALTER TABLE "PmRisk" ADD CONSTRAINT "PmRisk_kind_check" CHECK ((kind = ANY (ARRAY['risk'::text, 'issue'::text])));
+			ALTER TABLE "PmRisk" ADD CONSTRAINT "PmRisk_status_check" CHECK ((status = ANY (ARRAY['open'::text, 'closed'::text])));
+			ALTER TABLE "PmRisk" ADD CONSTRAINT "PmRisk_score_check" CHECK (((probability >= 1) AND (probability <= 5) AND (impact >= 1) AND (impact <= 5)));
+			ALTER TABLE "PmRisk" ADD CONSTRAINT "PmRisk_closed_check" CHECK (((status = 'open'::text) OR (("closedAt" IS NOT NULL) AND ("closedById" IS NOT NULL) AND (char_length("closeNote") >= 3))));
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_archive_check" CHECK ((("archivedAt" IS NULL) OR (("archivedById" IS NOT NULL) AND (char_length("archiveReason") >= 3))));
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_name_check" CHECK (((char_length(name) >= 2) AND (char_length(name) <= 200)));
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_code_check" CHECK (((char_length(code) >= 1) AND (char_length(code) <= 20)));
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_weight_check" CHECK ((weight > (0)::numeric));
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_progress_check" CHECK (((progress >= 0) AND (progress <= 100)));
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_planned_check" CHECK (("plannedEnd" >= "plannedStart"));
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_actual_check" CHECK ((("actualStart" IS NULL) OR ("actualEnd" IS NULL) OR ("actualEnd" >= "actualStart")));
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_done_check" CHECK (((progress < 100) OR ("actualEnd" IS NOT NULL)));
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_pred_check" CHECK ((("predecessorId" IS NULL) OR ("predecessorId" <> id)));
+			ALTER TABLE "PmBilling" ADD CONSTRAINT "PmBilling_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmBilling" ADD CONSTRAINT "PmBilling_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmBilling" ADD CONSTRAINT "PmBilling_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmBoqItem" ADD CONSTRAINT "PmBoqItem_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmBoqItem" ADD CONSTRAINT "PmBoqItem_taskId_fkey" FOREIGN KEY ("taskId") REFERENCES "PmTask"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmBoqItem" ADD CONSTRAINT "PmBoqItem_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmChange" ADD CONSTRAINT "PmChange_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmChange" ADD CONSTRAINT "PmChange_requestedById_fkey" FOREIGN KEY ("requestedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmChange" ADD CONSTRAINT "PmChange_decidedById_fkey" FOREIGN KEY ("decidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmCost" ADD CONSTRAINT "PmCost_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmCost" ADD CONSTRAINT "PmCost_boqItemId_fkey" FOREIGN KEY ("boqItemId") REFERENCES "PmBoqItem"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmCost" ADD CONSTRAINT "PmCost_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmCost" ADD CONSTRAINT "PmCost_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmDailyLog" ADD CONSTRAINT "PmDailyLog_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmDailyLog" ADD CONSTRAINT "PmDailyLog_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmEvent" ADD CONSTRAINT "PmEvent_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmEvent" ADD CONSTRAINT "PmEvent_actorId_fkey" FOREIGN KEY ("actorId") REFERENCES "Employee"(id);
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_customerId_fkey" FOREIGN KEY ("customerId") REFERENCES "Customer"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_companyProjectId_fkey" FOREIGN KEY ("companyProjectId") REFERENCES "Project"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_managerId_fkey" FOREIGN KEY ("managerId") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmRisk" ADD CONSTRAINT "PmRisk_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmRisk" ADD CONSTRAINT "PmRisk_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmRisk" ADD CONSTRAINT "PmRisk_closedById_fkey" FOREIGN KEY ("closedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmRisk" ADD CONSTRAINT "PmRisk_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_predecessorId_fkey" FOREIGN KEY ("predecessorId") REFERENCES "PmTask"(id) ON DELETE SET NULL;
+			ALTER TABLE "PmTask" ADD CONSTRAINT "PmTask_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
 			// (12-10 — المرحلة ١ من البناء على v2) الصلاحيات من مصدرين: المنصب (ويا أدوار
 			// المناصب) والمنحة المباشرة. جداول جديدة بس — ولا شي موجود يتغيّر. المرآة على
 			// "EmployeePermission" تخلّي المنح تتبع الشاشات الحالية، وما توقف أي حفظ.
-			Version: "0559_authz_v2_permissions",
+			Version: "0560_authz_v2_permissions",
 			SQL: `
 			CREATE TABLE IF NOT EXISTS "AuthzGrant" (
 	"id" text DEFAULT gen_random_uuid() NOT NULL,
@@ -1094,7 +1344,7 @@ END $function$
 		{
 			// (12-10 — المرحلة ٢ من البناء على v2) سجل التدقيق الموحّد: سطر لكل كتابة ولكل رفض
 			// يمر على النواة. جدول جديد بس، يُضاف إليه بس.
-			Version: "0560_audit_log",
+			Version: "0561_audit_log",
 			SQL: `
 			CREATE TABLE IF NOT EXISTS "AuditLog" (
 	"id" text DEFAULT gen_random_uuid() NOT NULL,

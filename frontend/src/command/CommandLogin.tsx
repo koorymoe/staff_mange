@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { useSession } from '../session'
-import { setPc } from './pc'
 
 // ═══ واجهة دخول مركز القيادة — الي ورا الستارة ═══
 //
@@ -29,10 +28,7 @@ export default function CommandLogin() {
     setSubmitting(true)
     setError(null)
     try {
-      const emp = await api.login(username, password)
-      // (12-10) الرمز العادي من ورا الستارة = ◆ مركز المشاريع (نفس الحساب). رمز القيادة يبقى يفتح مركز القيادة.
-      setPc(api.currentRealm() !== 'command')
-      setEmployee(emp)
+      setEmployee(await api.login(username, password))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'حدث خطأ')
     } finally {
@@ -43,8 +39,8 @@ export default function CommandLogin() {
   return (
     <form onSubmit={submit} className="cmdlogin-card" dir="rtl">
       <div className="cmdlogin-mark">◆</div>
-      <h1 className="cmdlogin-title">مركز المشاريع</h1>
-      <p className="cmdlogin-sub">المقاولات · المشاريع · الأملاك — نفس حسابك</p>
+      <h1 className="cmdlogin-title">مركز القيادة</h1>
+      <p className="cmdlogin-sub">الأماني</p>
 
       <label className="cmdlogin-label">اسم المستخدم</label>
       <input
@@ -58,7 +54,7 @@ export default function CommandLogin() {
         className="cmdlogin-input"
       />
 
-      <label className="cmdlogin-label">كلمة السر</label>
+      <label className="cmdlogin-label">الرمز</label>
       <input
         required
         type="password"

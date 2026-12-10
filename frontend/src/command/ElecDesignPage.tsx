@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { askInput } from '../ui/dialogs'
 import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs } from './kit'
-import { api, errMsg, fmtDateTime, post, put, toast, useLoad, type Tone } from './kitlib'
-import './pc.css'
+import { api, askText, errMsg, fmtDateTime, post, put, toast, useLoad, type Tone } from './kitlib'
+import './kit.css'
 
 // ═══ ⚡ تصميم الكهرباء — المحور الأول: «إعداد التصاميم والمخططات واختيار المنتجات» (طلب المالك 12-10) ═══
 // ثمان فقرات بنفس ترتيب المالك. **كل شي إدخال يدوي**: المدخلات بإيد المصمم، وكل رقم محسوب إله خانة
@@ -215,14 +214,14 @@ function Design({ id, onClose }: { id: string; onClose: () => void }) {
     const dangers = res.sections.reduce((a, q) => a + q.checks.filter((c) => c.level === 'danger').length, 0)
     let note = ''
     if (decision === 'return' || dangers > 0) {
-      const v = await askInput(decision === 'return' ? 'إرجاع للتعديل — شنو لازم يتعدل؟' : 'اعتماد ويا ' + dangers + ' فحص خطر — ليش تعتمده؟', '', { multiline: true })
+      const v = await askText(decision === 'return' ? 'إرجاع للتعديل — شنو لازم يتعدل؟' : 'اعتماد ويا ' + dangers + ' فحص خطر — ليش تعتمده؟', '', { multiline: true })
       if (!v) return
       note = v
     }
     try { await post('/elec-designs/' + x.id + '/review', { action: decision, note }); toast(decision === 'approve' ? 'انعتمد' : 'رجع للمصمم'); d.reload() } catch (e) { toast(errMsg(e), true) }
   }
   const archive = async () => {
-    const reason = await askInput('أرشفة ' + x.code + ' — السبب؟')
+    const reason = await askText('أرشفة ' + x.code + ' — السبب؟')
     if (!reason) return
     try { await post('/elec-designs/' + x.id + '/archive', { reason }); onClose() } catch (e) { toast(errMsg(e), true) }
   }

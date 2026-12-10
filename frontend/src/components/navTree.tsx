@@ -935,8 +935,6 @@ export const navItems: NavItem[] = [
       { to: '/design-sets', label: '🏗️ سيت التصاميم', icon: <></> },
       // (ك) 11-10: 📐 سيت المخططات بطلب دازاي — بند جديد، نفس شرط صيت التصاميم
       { to: '/plan-sets', label: '📐 سيت المخططات', icon: <></> },
-      // (12-10) ⚡ تصميم الكهرباء بجانب سيت المخططات (دازاي) — نفس الشرط، وبمركز المشاريع هم
-      { to: '/elec-design', label: '⚡ تصميم الكهرباء', icon: <></> },
       { to: '/design-forms/quick-add', label: 'إضافة سؤال', icon: <></>, roles: ['ADMIN'], unlockPermission: 'design_forms' },
       { to: '/design-forms', label: 'فورمة التصميم', icon: <></>, roles: ['ADMIN'], unlockPermission: 'design_forms' },
       { to: '/design-gallery', label: '🎨 معرض التصاميم', icon: <></>, roles: ['ADMIN'], unlockPermission: 'design_gallery' },
@@ -1327,15 +1325,7 @@ export function isNavVisible(item: NavItem, ctx: NavContext, unitGranted = false
         && (m.unitId === unit || (m.divisionId === div && !m.unitId)))
   }
   // (ع) 11-08: صيت التصاميم — نفس شرط الخادم تقريباً (والمكلّف من برّا يوصله رابط المهمة)
-  // (12-10) ◆ مركز المشاريع: تصميم الكهرباء نفس شرط صيت التصاميم (الخادم يفحص بنفس القاعدة)،
-  // والحاسبة بالمتصفح (ما تنادي السيرفر) — لنفس الناس ولصاحب صلاحية الطاقة أو العروض.
-  if (item.to === '/solar-calc') {
-    return role === 'ADMIN' || ctx.employee?.actualRole === 'OWNER' || role === 'PROJECT_MANAGER'
-      || ['project_management', 'unit_design', 'design_forms', 'design_gallery', 'solar_system', 'quotation_create', 'quotation_system'].some((p) => ctx.permissions.includes(p))
-      || !!ctx.orgMemberships?.some((m) => m.divisionId === 'eng')
-  }
-  if (item.to === '/pc') return true
-  if (item.to === '/design-sets' || item.to === '/plan-sets' || item.to === '/elec-design') {
+  if (item.to === '/design-sets' || item.to === '/plan-sets') {
     return role === 'ADMIN' || ctx.employee?.actualRole === 'OWNER' || role === 'PROJECT_MANAGER'
       || ['project_management', 'unit_design', 'design_forms', 'design_gallery'].some((p) => ctx.permissions.includes(p))
       || !!ctx.orgMemberships?.some((m) => m.divisionId === 'eng')

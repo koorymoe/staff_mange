@@ -694,6 +694,12 @@ func EmployeeIDFromContext(r *http.Request) string {
 	return id
 }
 
+// RealmFromContext الطبقة: "staff" (نظام الشركة) أو "command" (مركز القيادة).
+func RealmFromContext(r *http.Request) string {
+	realm, _ := r.Context().Value(ContextRealm).(string)
+	return realm
+}
+
 func RoleFromContext(r *http.Request) string {
 	role, _ := r.Context().Value(ContextRole).(string)
 	return role

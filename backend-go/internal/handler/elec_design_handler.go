@@ -26,7 +26,7 @@ func (h *ElecDesignHandler) who(r *http.Request) service.Who {
 	if h.perms != nil {
 		perms, _ = h.perms.Names(me)
 	}
-	return service.Who{ID: me, Role: middleware.RoleFromContext(r), Perms: perms}
+	return service.Who{ID: me, Role: middleware.RoleFromContext(r), Perms: perms, Command: middleware.RealmFromContext(r) == service.RealmCommand}
 }
 
 func (h *ElecDesignHandler) fail(w http.ResponseWriter, err error) {
