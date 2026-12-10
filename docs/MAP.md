@@ -108,7 +108,7 @@
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `announcements.manage` | ينشر إعلان للكل أو لوحدة، يخفيه، ويشوف منو قرا المهم | منحة الشركة كلها | `GET /api/v1/announcements`<br>`GET /api/v1/announcements/units`<br>`GET /api/v1/announcements/{id}/readers`<br>`POST /api/v1/announcements`<br>`POST /api/v1/announcements/{id}/active` |
-| `announcements.view` | يشوف إعلانات الشركة بالرئيسية ويأشّر «قريت» على المهم | سجلاته هو | `GET /api/v1/me/announcements`<br>`POST /api/v1/me/announcements/{id}/read` |
+| `announcements.view` | يشوف إعلانات الشركة بالرئيسية ويأشّر «قريت» على المهم | سجلاته هو | `GET /api/v1/me/announcements`<br>`GET /api/v1/old/announcements`<br>`POST /api/v1/me/announcements/{id}/read` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -501,8 +501,8 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `notifications.my_inbox` | يشوف تبليغاته هو | سجلاته هو | `GET /api/v1/me/notifications` |
-| `notifications.read` | يأشّر تبليغاته كمقروءة | سجلاته هو | `POST /api/v1/me/notifications/read-all`<br>`POST /api/v1/me/notifications/{id}/read` |
+| `notifications.my_inbox` | يشوف تبليغاته هو | سجلاته هو | `GET /api/v1/me/notifications`<br>`GET /api/v1/old/notifications` |
+| `notifications.read` | يأشّر تبليغاته كمقروءة | سجلاته هو | `POST /api/v1/me/notifications/read-all`<br>`POST /api/v1/me/notifications/{id}/read`<br>`POST /api/v1/old/notifications/read-all`<br>`POST /api/v1/old/notifications/{id}/read` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|
@@ -541,7 +541,7 @@
 |---|---|---|---|
 | `orgdesk.authority` | يعدّل جدول الصلاحيات (DOA) للإدارات: شنو يقرر المدير لحاله وشنو يرفعه وسقفه | منحة الشركة كلها | `PUT /api/v1/orgdesk/units/{id}/authority` |
 | `orgdesk.manage` | مدير الإدارة: يغيّر حالة مشاكل إدارته ويكتب خطة حلها | بالصلاحية، بنطاق الوحدة | `GET /api/v1/orgdesk/directives`<br>`GET /api/v1/orgdesk/units/{id}/outputs`<br>`POST /api/v1/orgdesk/directives`<br>`POST /api/v1/orgdesk/directives/{id}/archive`<br>`POST /api/v1/orgdesk/issues/{id}/status` |
-| `orgdesk.my_directives` | يشوف التوجيهات الموجهة إله (الشركة وإدارته ووحدته) ويقرّ إنه قراها | سجلاته هو | `GET /api/v1/me/directives`<br>`POST /api/v1/me/directives/{id}/ack` |
+| `orgdesk.my_directives` | يشوف التوجيهات الموجهة إله (الشركة وإدارته ووحدته) ويقرّ إنه قراها | سجلاته هو | `GET /api/v1/me/directives`<br>`GET /api/v1/old/org/directives/mine`<br>`POST /api/v1/me/directives/{id}/ack`<br>`POST /api/v1/old/org/directives/{id}/ack` |
 | `orgdesk.view` | يفتح مكتب إدارته: المشاكل والخطط والفريق وجدول الصلاحيات، ويبلّغ عن مشكلة ويعلّق | بالصلاحية، بنطاق الوحدة | `GET /api/v1/orgdesk`<br>`GET /api/v1/orgdesk/units/{id}`<br>`POST /api/v1/orgdesk/issues`<br>`POST /api/v1/orgdesk/issues/{id}/comments`<br>`PUT /api/v1/orgdesk/issues/{id}/solution` |
 
 | الصفحة | المسار | الفعل | الملف |
