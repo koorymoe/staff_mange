@@ -985,3 +985,19 @@ td.strike b { text-decoration: line-through; opacity: .6; }
 :root[data-theme='dark'] .pm-note { background: #1e1537; border-color: #4c1d95; }
 :root[data-theme='dark'] .pm-pending { background: #272112; border-color: #675935; }
 :root[data-theme='dark'] .pm-pending b, :root[data-theme='dark'] .pm-pending span { color: #f2e3bd; }
+/* إدارة المصاريف — بطاقات ExpensesReview القديم (12-10) */
+.ex-sums { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.ex-sum { display: grid; place-items: center; gap: 2px; padding: 12px; border-radius: 12px; border: 1px solid; }
+.ex-sum b { font-size: 20px; } .ex-sum span { font-size: 12px; }
+.ex-sum.ok { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+.ex-sum.wait { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+:root[data-theme='dark'] .ex-sum.ok { background: #122820; border-color: #1f5a43; color: #8de3b9; }
+:root[data-theme='dark'] .ex-sum.wait { background: #272112; border-color: #675935; color: #f0ce92; }
+.ex-list { display: grid; gap: 12px; }
+.ex-card { border: 1px solid var(--border); border-radius: 16px; background: var(--surface); overflow: hidden; }
+.ex-card header { display: flex; align-items: center; gap: 10px; padding: 12px 14px; flex-wrap: wrap; }
+.ex-av { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--primary-soft); color: var(--brand-ink); font-weight: 800; }
+.ex-who { display: grid; flex: 1; min-width: 140px; } .ex-who small { color: #ea580c; font-size: 11px; }
+.ex-card footer { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--surface-2); border-top: 1px solid var(--border); flex-wrap: wrap; }
+.ex-date { color: var(--text-2); font-size: 12px; } .ex-desc { flex: 1; font-size: 14px; } .ex-desc small { color: var(--text-2); }
+.ex-amt { font-size: 16px; } .ex-amt small { font-size: 11px; color: var(--text-2); }

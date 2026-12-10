@@ -327,7 +327,7 @@
 | الآجل | `/admin/credits` | `finance.audit` | `web/src/admin/Finance.tsx` |
 | بلاغات التدقيق | `/admin/finance-monitor` | `finance.monitor` | `web/src/admin/Finance.tsx` |
 | الإيراد | `/admin/revenue` | `finance.revenue` | `web/src/admin/Finance.tsx` |
-| تدقيق المصاريف | `/admin/expenses` | `finance.audit` | `web/src/admin/FinanceB.tsx` |
+| إدارة المصاريف | `/admin/expenses` | `finance.audit` | `web/src/admin/FinanceB.tsx` |
 | الصناديق الدوّارة | `/admin/petty` | `finance.petty` | `web/src/admin/FinanceB.tsx` |
 | سندات الصرف | `/admin/vouchers` | `finance.vouchers` | `web/src/admin/FinanceB.tsx` |
 | فحص الأرقام | `/admin/number-checks` | `finance.checks` | `web/src/admin/FinanceB.tsx` |

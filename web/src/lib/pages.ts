@@ -101,7 +101,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/credits', label: 'الآجل', icon: '⏳', section: 'admin', order: 59, group: 'money', action: 'finance.audit' },
   { path: '/admin/finance-monitor', label: 'بلاغات التدقيق', icon: '🚩', section: 'admin', order: 61, group: 'money', action: 'finance.monitor' },
   { path: '/admin/revenue', label: 'الإيراد', icon: '📈', section: 'admin', order: 62, group: 'money', action: 'finance.revenue' },
-  { path: '/admin/expenses', label: 'تدقيق المصاريف', icon: '🧾', section: 'admin', order: 63, group: 'money', action: 'finance.audit' },
+  { path: '/admin/expenses', label: 'إدارة المصاريف', icon: '💸', section: 'admin', order: 63, group: 'money', action: 'finance.audit' },
   { path: '/admin/petty', label: 'الصناديق الدوّارة', icon: '👛', section: 'admin', order: 64, group: 'money', action: 'finance.petty' },
   { path: '/admin/vouchers', label: 'سندات الصرف', icon: '📤', section: 'admin', order: 65, group: 'money', action: 'finance.vouchers' },
   { path: '/admin/number-checks', label: 'فحص الأرقام', icon: '🔎', section: 'admin', order: 66, group: 'money', action: 'finance.checks' },

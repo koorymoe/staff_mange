@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api, post, put, upload, errMsg } from '../lib/api'
 import { useLoad } from '../lib/useLoad'
-import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Stat, Tabs, fmtDate, fmtDateTime, nowLocal, today } from '../ui/kit'
+import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Stat, fmtDate, fmtDateTime, nowLocal, today } from '../ui/kit'
 import { AddButton, ApproveButton, CancelButton, DetailsButton, RejectButton, SaveButton, WarnButton } from '../ui/buttons'
 import { askInput } from '../ui/dialogs'
 import { toast } from '../ui/toast'
@@ -96,37 +96,58 @@ export function MyExpenses() {
 }
 
 // «تدقيق المصاريف» (٣.٢): المحاسب يطابق الإيصال — مطابق يروح للموافقة، ناقص يرجع للموظف بسبب. مصروفك ما تدققه.
+// «💸 إدارة المصاريف» بشكل ExpensesReview القديم (12-10): مربعات العدّ تفلتر، مجموع الموافق والمعلّق، وبطاقة لكل مصروف.
+// الحكم نفسه (قواعد الأموال ٣.٢): المحاسب يطابق الإيصال — «مطابق» يروح للموافقة، «ناقص» يرجع للموظف بسبب.
+const EX_TILES: [string, string, string][] = [['all', 'الكل', 'slate'], ['submitted', 'تنتظر التدقيق', 'amber'], ['approval', 'بالموافقة', 'violet'], ['approved', 'معتمدة', 'green'], ['returned', 'راجعة/مرفوضة', 'red']]
 export function ExpenseCheck() {
   const [status, setStatus] = useState('submitted')
-  const d = useLoad(() => api<{ list: Expense[] }>('/finance/expenses?status=' + status), [status])
+  const d = useLoad(() => api<{ list: Expense[] }>('/finance/expenses?status=all'), [])
   const short = async (x: Expense) => {
     const reason = await askInput('مصروف ناقص ' + x.code, 'شنو الناقص؟ (يرجع للموظف)')
     if (reason) run(post('/finance/expenses/' + x.id + '/check', { ok: false, reason }), 'رجع للموظف', d.reload)
   }
+  const all = d.data?.list ?? []
+  const of = (k: string) => (k === 'all' ? all : k === 'returned' ? all.filter((x) => x.status === 'returned' || x.status === 'rejected') : all.filter((x) => x.status === k))
+  const sum = (l: Expense[]) => l.reduce((n, x) => n + x.amount, 0)
+  const rows = of(status)
   return (
     <>
-      <PageHead title="تدقيق المصاريف" sub="طابق الإيصال ويا المبلغ. المطابق يروح للموافقة: لحد السقف رئيس الحسابات، وفوگه الإدارة بعده." />
-      <Tabs label="المصاريف" value={status} onChange={setStatus}
-        items={[['submitted', 'تنتظر التدقيق'], ['returned', 'راجعة'], ['approval', 'بالموافقة'], ['approved', 'انوافق'], ['all', 'الكل']].map(([k, v]) => ({ key: k, label: v }))} />
+      <PageHead title="إدارة المصاريف" sub="مراجعة واعتماد مصاريف الموظفين الميدانية: طابق الإيصال ويا المبلغ، والمطابق يروح للموافقة (لحد السقف رئيس الحسابات، وفوگه الإدارة)." />
+      <div className="fn-tiles">
+        {EX_TILES.map(([k, label, tone]) => (
+          <button key={k} type="button" className={'fn-tile fn-' + tone + (status === k ? ' on' : '')} aria-pressed={status === k} onClick={() => setStatus(k)}>
+            <b>{d.data ? of(k).length : '…'}</b><span>{label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="ex-sums">
+        <div className="ex-sum ok"><b>{money(sum(of('approved')))}</b><span>إجمالي المعتمد</span></div>
+        <div className="ex-sum wait"><b>{money(sum([...of('submitted'), ...of('approval')]))}</b><span>إجمالي المعلّق</span></div>
+      </div>
       <ErrorBox error={d.error} />
-      {!d.data ? <Loading /> : d.data.list.length === 0 ? <Empty icon="👌" title="ماكو مصاريف هنا" reason="ماكو مصروف بهالقائمة — الجديد يطلع أول ما موظف يرفعه." /> : (
-        <div className="table-wrap"><table className="table">
-          <thead><tr><th>الرقم</th><th>الموظف</th><th>النوع</th><th>المبلغ</th><th>الحالة</th><th /></tr></thead>
-          <tbody>{d.data.list.map((x) => (
-            <tr key={x.id}>
-              <td><code>{x.code}</code><div className="hint">{fmtDate(x.spentOn)} · {x.description}</div></td>
-              <td>{x.account}</td><td>{x.type}</td><td>{money(x.amount)}</td>
-              <td>{badge(EX_STATUS, x.status)}{x.checkedBy && <div className="hint">دققه {x.checkedBy}</div>}{x.reason && <div className="hint">{x.reason}</div>}</td>
-              <td className="row">
-                <a className="btn sm" href={'/api/v1/finance/expenses/' + x.id + '/receipt'} target="_blank" rel="noreferrer">🧾 الإيصال</a>
-                {x.status === 'submitted' && <>
-                  <ApproveButton sm onClick={() => run(post('/finance/expenses/' + x.id + '/check', { ok: true }), 'راح للموافقة', d.reload)}>✓ مطابق</ApproveButton>
-                  <WarnButton sm onClick={() => short(x)}>↩ ناقص</WarnButton>
-                </>}
-              </td>
-            </tr>
-          ))}</tbody>
-        </table></div>
+      {!d.data ? <Loading /> : rows.length === 0 ? <Empty icon="👌" title="ماكو مصاريف هنا" reason="ماكو مصروف بهالقائمة — الجديد يطلع أول ما موظف يرفعه." /> : (
+        <div className="ex-list">
+          {rows.map((x) => (
+            <article key={x.id} className="ex-card">
+              <header>
+                <span className="ex-av" aria-hidden>{x.account.trim().charAt(0)}</span>
+                <div className="ex-who"><b>{x.account}</b><small>{x.type} · <code>{x.code}</code></small></div>
+                <div className="row">
+                  <a className="btn sm" href={'/api/v1/finance/expenses/' + x.id + '/receipt'} target="_blank" rel="noreferrer">🧾 الإيصال</a>
+                  {x.status === 'submitted' ? <>
+                    <WarnButton sm onClick={() => short(x)}>↩ ناقص</WarnButton>
+                    <ApproveButton sm onClick={() => run(post('/finance/expenses/' + x.id + '/check', { ok: true }), 'راح للموافقة', d.reload)}>✓ مطابق</ApproveButton>
+                  </> : badge(EX_STATUS, x.status)}
+                </div>
+              </header>
+              <footer>
+                <span className="ex-date">{fmtDate(x.spentOn)}</span>
+                <span className="ex-desc">{x.description}{x.checkedBy && <small> · دققه {x.checkedBy}</small>}{x.reason && <small> · {x.reason}</small>}</span>
+                <b className="ex-amt">{x.amount.toLocaleString('en-US')} <small>د.ع</small></b>
+              </footer>
+            </article>
+          ))}
+        </div>
       )}
     </>
   )
