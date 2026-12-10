@@ -69,6 +69,7 @@ export const PAGES: PageDef[] = [
   { path: '/me/password', label: 'كلمة السر', icon: '🔑', section: 'me', order: 40, action: 'accounts.change_own_password' },
 
   { path: '/admin/people', label: 'الموظفين والحسابات', icon: '👥', section: 'admin', order: 10, group: 'people', action: 'accounts.list' },
+  { path: '/admin/backups', label: 'النسخ الاحتياطية', icon: '🗄️', section: 'admin', order: 95, group: 'system', action: 'backups.view' },
   { path: '/admin/structure', label: 'الهيكل والمناصب', icon: '🏛️', section: 'admin', order: 20, group: 'system', action: 'org.view' },
   { path: '/admin/roles', label: 'الأدوار', icon: '🧩', section: 'admin', order: 30, group: 'system', action: 'authz.inspect' },
   { path: '/admin/position-roles', label: 'صلاحيات المناصب', icon: '🔗', section: 'admin', order: 40, group: 'system', action: 'authz.inspect' },

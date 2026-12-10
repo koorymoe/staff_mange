@@ -19,6 +19,7 @@
 | [attendance](#attendance) | الدوام: الجداول، العطل الرسمية، الحضور، وحساب اليوم والشهر | `server/internal/apps/attendance/` | 5 | 6 | 3 |
 | [audit](#audit) | التدقيق | `server/internal/apps/audit/` | 1 | 1 | 1 |
 | [authz](#authz) | محرك الصلاحيات | `server/internal/apps/authz/` | 5 | 3 | 5 |
+| [backups](#backups) | حالة النسخ الاحتياطية للمالك وحده (نقل OwnerBackups القديم 12-10) | `server/internal/apps/backups/` | 1 | 1 | 1 |
 | [bookings](#bookings) | دورة الحجز: التسجيل، الحالة الوحدة، الكادر والتعارض، التأجيل، الإلغاء والمكرر، الرجعات | `server/internal/apps/bookings/` | 11 | 9 | 4 |
 | [contracts](#contracts) | عقود الصيانة الدورية | `server/internal/apps/contracts/` | 2 | 2 | 1 |
 | [costcalc](#costcalc) | حاسبات الكلفة: كلفة الشبكات وكلفة الكاميرات (نقل «حساب الكلفة» القديم 12-10) | `server/internal/apps/costcalc/` | 1 | 2 | 1 |
@@ -159,6 +160,18 @@
 | صلاحيات المناصب | `/admin/position-roles` | `authz.inspect` | `web/src/admin/PositionRoles.tsx` |
 | الاستثناءات | `/admin/grants` | `authz.inspect` | `web/src/admin/Grants.tsx` |
 | معاينة صلاحيات موظف | `/admin/preview` | `authz.inspect` | `web/src/admin/Preview.tsx` |
+
+## backups
+- **المجلد:** `server/internal/apps/backups/` — القواعد بـ`README.md`
+- **الجداول:** `backup_runs`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `backups.view` | يشوف حالة النسخ الاحتياطية وسجل تشغيلها (للمالك بس) | المالك بس | `GET /api/v1/owner/backups` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| النسخ الاحتياطية | `/admin/backups` | `backups.view` | `web/src/admin/Backups.tsx` |
 
 ## bookings
 - **المجلد:** `server/internal/apps/bookings/` — القواعد بـ`README.md`
