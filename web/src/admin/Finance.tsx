@@ -14,6 +14,7 @@ type Row = {
   verdict: string | null; verdictAr: string | null; kind: string | null; received: number | null; note: string | null; status: string | null
   approvedInvoice: string | null; auditedBy: string | null; auditedAt: string | null; stale: boolean
   oldCollected: number | null // مستورد من القديم: المستلم هناك (اقتراح)
+  systems?: string
 }
 type Detail = Row & {
   selfAudited: boolean
@@ -113,6 +114,96 @@ export default function FinanceAudit() {
       )}
       <ErrorBox error={d.error} />
       {!d.data ? <Loading /> : <AuditTable list={rows} filtered={!!needle} onOpen={(r) => setOpen(r.bookingId)} />}
+      {open && <AuditForm id={open} approver={approver} onClose={() => setOpen(null)} onDone={() => d.reload()} />}
+    </div>
+  )
+}
+
+// ═══ «🧾 فواتير الليدر» — نقل LeaderInvoicesListPage القديم بشكله (12-10) ═══
+// بالجديد «فاتورة الليدر» = الحجز المنجز ببنوده، وتدقيقها واعتمادها نفس «تدقيق الحسابات» — هاي نافذة ثانية على نفس السجل
+// (مو نسخة ثانية): كل المنجز بفترة، مربعات الحالات، فلتر الليدر والمنظومة، والعين تفتح نفس شاشة التدقيق.
+const INV_TILES: [string, string, string, string][] = [
+  ['all', '📚', 'الكل', 'slate'], ['approved', '✔', 'الفواتير المكتملة', 'green'], ['flag', '👁', 'بانتظار تدقيق المراقب', 'violet'],
+  ['approval', '⏳', 'بانتظار الاعتماد', 'amber'], ['todo', '🔍', 'بانتظار التدقيق', 'blue'],
+]
+const invState = (r: Row) => (r.status === 'approved' ? 'approved' : !r.verdict || r.stale ? 'todo' : r.verdict === 'match' ? 'approval' : 'flag')
+const INV_PILL: Record<string, [string, string, string]> = {
+  approved: ['fn-ok', 'check', 'مكتملة'], flag: ['fn-bad', 'eye', 'بانتظار المراقب'], approval: ['fn-info', 'clock', 'بانتظار الاعتماد'], todo: ['fn-wait', 'clock', 'بانتظار التدقيق'],
+}
+export function LeaderInvoices() {
+  const s = useSession()
+  const approver = s.can('finance.approve')
+  // القديم يفتح على كل الفواتير — هنا آخر ٩٠ يوم (التاريخ يتغيّر من «من»)
+  const [range, setRange] = useState(() => ({ from: new Date(Date.now() - 90 * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' }), to: today() }))
+  const [tile, setTile] = useState('all')
+  const [leader, setLeader] = useState('')
+  const [system, setSystem] = useState('')
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState<string | null>(null)
+  const d = useLoad(() => api<{ list: Row[] }>('/finance/audits?list=all&from=' + range.from + '&to=' + range.to), [range.from, range.to])
+  const all = d.data?.list ?? []
+  const leaders = [...new Set(all.map((r) => r.leader).filter(Boolean) as string[])].sort()
+  const systems = [...new Set(all.flatMap((r) => (r.systems ? r.systems.split('، ') : [])))].sort()
+  const needle = q.trim().toLowerCase()
+  const base = all.filter((r) => (!leader || r.leader === leader) && (!system || (r.systems ?? '').split('، ').includes(system)) &&
+    (!needle || [r.code, r.customer, r.leader ?? '', r.bookingInvoice ?? '', r.approvedInvoice ?? ''].some((v) => v.toLowerCase().includes(needle))))
+  const rows = tile === 'all' ? base : base.filter((r) => invState(r) === tile)
+  const sum = rows.reduce((n, r) => n + r.expected, 0)
+  return (
+    <div className="qt-page">
+      <PageHead variant="banner" icon={false} title="🧾 فواتير الليدر" sub="الفاتورة تجي أول لـ«بانتظار التدقيق» — تأشّر عليها مطابق أو غير مطابق أو خطأ بالسعر، فتنتقل لـ«بانتظار الاعتماد»، وهناك تقرر تعتمدها برقم الفاتورة أو تتركها." />
+      <div className="fn-tiles inv-tiles">
+        {INV_TILES.map(([k, ic, label, tone]) => (
+          <button key={k} type="button" className={'fn-tile inv-tile fn-' + tone + (tile === k ? ' on' : '')} aria-pressed={tile === k} onClick={() => setTile(k)}>
+            <i aria-hidden>{ic}</i>
+            <span>{label}</span>
+            <b>{k === 'all' ? base.length : base.filter((r) => invState(r) === k).length}</b>
+          </button>
+        ))}
+      </div>
+      <p className="inv-hint">ⓘ شغلك هنا: افتح الفاتورة، طابق بيها مبلغها، وأشّر الحكم (مطابق / غير مطابق / خطأ بالسعر). وبعد الحكم تنتقل لـ«بانتظار الاعتماد»{approver ? '، والاعتماد إلك.' : '.'}</p>
+      <div className="filters">
+        <Field label="كل الليدرز"><select className="input" value={leader} onChange={(e) => setLeader(e.target.value)}><option value="">كل الليدرز</option>{leaders.map((l) => <option key={l}>{l}</option>)}</select></Field>
+        <Field label="كل المنظومات"><select className="input" value={system} onChange={(e) => setSystem(e.target.value)}><option value="">كل المنظومات</option>{systems.map((x) => <option key={x}>{x}</option>)}</select></Field>
+        <Field label="من"><input className="input" type="date" value={range.from} onChange={(e) => e.target.value && setRange({ ...range, from: e.target.value })} /></Field>
+        <Field label="لحد"><input className="input" type="date" value={range.to} onChange={(e) => e.target.value && setRange({ ...range, to: e.target.value })} /></Field>
+      </div>
+      <p className="inv-sum">العرض: <b>{rows.length}</b> فاتورة من إجمالي {all.length} فاتورة · مجموعها: <b>{money(sum)}</b></p>
+      <div className="qt-search"><input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="بحث برقم الفاتورة، كود الحجز، الزبون، أو الليدر..." /></div>
+      <ErrorBox error={d.error} />
+      {!d.data ? <Loading /> : (
+        <div className="qt-wrap">
+          <table className="qt-table">
+            <thead>
+              <tr className="qt-head">
+                {([['hash', 'كود الحجز'], ['db', 'رقم الفاتورة'], ['layers', 'الليدر'], ['user', 'الزبون'], ['gear', 'المنظومات'], ['sigma', 'المجموع الصافي'], ['db', 'المستلم'], ['pulse', 'الحالة'], ['cal', 'التاريخ'], ['eye', 'إجراءات']] as const).map(([i, h], k) => (
+                  <th key={h} className="qt-th" style={{ textAlign: k < 5 ? 'right' : 'center' }}><span className="qt-th-in"><LineIcon n={i} />{h}</span></th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const [cls, ic, label] = INV_PILL[invState(r)]
+                return (
+                  <tr key={r.bookingId} className="qt-row">
+                    <td className="qt-td"><span className="qt-code" dir="ltr">{r.code}</span></td>
+                    <td className="qt-td" dir="ltr" style={{ textAlign: 'right' }}>{r.approvedInvoice ?? r.bookingInvoice ?? '—'}</td>
+                    <td className="qt-td qt-proj">{r.leader ?? '—'}</td>
+                    <td className="qt-td qt-name">{r.customer}</td>
+                    <td className="qt-td">{r.systems || '—'}</td>
+                    <td className="qt-td qt-c"><span className="qt-money qt-tot">{r.expected.toLocaleString('en-US')}<small>د.ع</small></span></td>
+                    <td className="qt-td qt-c">{r.received == null ? '—' : <span className="qt-money qt-net">{r.received.toLocaleString('en-US')}<small>د.ع</small></span>}</td>
+                    <td className="qt-td qt-c"><span className={'fn-pill ' + cls}><LineIcon n={ic} />{label}</span>{r.kind && r.kind !== 'normal' && <span className="qt-valid">{KIND[r.kind]}</span>}</td>
+                    <td className="qt-td qt-c">{r.doneAt ? <span className="qt-date"><LineIcon n="cal" />{fmtDate(r.doneAt)}</span> : '—'}</td>
+                    <td className="qt-td"><div className="qt-acts"><button type="button" title="افتح الفاتورة" aria-label="افتح الفاتورة" className="qt-act qt-eye" onClick={() => setOpen(r.bookingId)}><LineIcon n="eye" /></button></div></td>
+                  </tr>
+                )
+              })}
+              {rows.length === 0 && <tr><td colSpan={10}><Empty icon="🧾" title="لا توجد فواتير" reason={all.length ? 'ماكو فاتورة تطابق الفلتر — غيّره وجرّب.' : 'ماكو حجز منجز بهالفترة — غيّر «من» و«لحد».'} /></td></tr>}
+            </tbody>
+          </table>
+        </div>
+      )}
       {open && <AuditForm id={open} approver={approver} onClose={() => setOpen(null)} onDone={() => d.reload()} />}
     </div>
   )

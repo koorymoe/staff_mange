@@ -958,3 +958,12 @@ input.input[placeholder^='بحث'], input.input[placeholder^='ابحث'], input.
 .vc-chip.green.on { background: #047857; color: #fff; }
 .vc-who { max-width: 260px; }
 td.strike b { text-decoration: line-through; opacity: .6; }
+/* فواتير الليدر — مربعات بأيقونة بشكل القديم (12-10) */
+.inv-tiles { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.inv-tile { place-items: start; text-align: right; padding: 14px 16px; }
+.inv-tile i { font-style: normal; font-size: 18px; }
+.inv-tile b { font-size: 26px; }
+.fn-slate b { color: var(--title); } .fn-slate.on { border-color: #93c5fd; background: #eff6ff; }
+.fn-blue b { color: #2563eb; } .fn-blue.on { border-color: #93c5fd; background: #eff6ff; }
+.inv-hint { margin: 8px 0 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); font-size: 13px; }
+.inv-sum { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); font-size: 13px; }

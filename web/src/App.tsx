@@ -62,7 +62,7 @@ import MyProjects from './pages/MyProjects'
 import ProjectPayments from './admin/ProjectPayments'
 import ProjectVisits from './admin/ProjectVisits'
 import ProjectFollowup from './admin/ProjectFollowup'
-import FinanceAudit, { Credits, FinanceMonitor, Revenue } from './admin/Finance'
+import FinanceAudit, { Credits, FinanceMonitor, LeaderInvoices, Revenue } from './admin/Finance'
 import Payroll, { MySalary } from './admin/Payroll'
 import { MyTarget, PayrollTotals } from './admin/PayrollB'
 import { EvalConfirm, EvalMonitor, EvalTeam, MyEvaluation, StandardTimes } from './admin/Evaluation'
@@ -172,6 +172,7 @@ const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/admin/project-visits': ProjectVisits,
   '/admin/project-followup': ProjectFollowup,
   '/admin/finance-audit': FinanceAudit,
+  '/admin/leader-invoices': LeaderInvoices,
   '/admin/credits': Credits,
   '/admin/finance-monitor': FinanceMonitor,
   '/admin/revenue': Revenue,

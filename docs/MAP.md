@@ -29,7 +29,7 @@
 | [employment](#employment) | عقود الموظفين: بداية ونهاية عقد كل موظف، التجديد بلا تداخل، وتنبيه قبل الانتهاء بشهر | `server/internal/apps/employment/` | 1 | 1 | 1 |
 | [evaluation](#evaluation) | التقييم | `server/internal/apps/evaluation/` | 12 | 7 | 8 |
 | [files](#files) | الملفات (المرفقات) بخزن خاص | `server/internal/apps/files/` | 1 | 0 | 0 |
-| [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 11 |
+| [finance](#finance) | الأموال: التدقيق والآجل والإيراد، المصاريف والدوّار والسندات وفحص الأرقام | `server/internal/apps/finance/` | 12 | 10 | 12 |
 | [fleet](#fleet) | سيارات الشركة: السيارة وورقها، المشوار بالعداد، الوقود بوصل والزيت والصيانة، التقييم اليومي، والتنبيهات | `server/internal/apps/fleet/` | 12 | 4 | 3 |
 | [geo](#geo) | المحافظات والأقضية والنواحي والمناطق | `server/internal/apps/geo/` | 2 | 2 | 1 |
 | [gps](#gps) | اشتراكات الـGPS: بيع الجهاز، الشرائح، التجديد بسعر بتاريخ، متابعة المنتهي، والصيانة | `server/internal/apps/gps/` | 7 | 4 | 4 |
@@ -323,6 +323,7 @@
 | مصاريفي | `/me/expenses` | `finance.my_expenses` | `web/src/admin/FinanceB.tsx` |
 | صندوقي الدوّار | `/me/petty` | `finance.my_petty` | `web/src/admin/FinanceB.tsx` |
 | تدقيق الحسابات | `/admin/finance-audit` | `finance.audit` | `web/src/admin/Finance.tsx` |
+| فواتير الليدر | `/admin/leader-invoices` | `finance.audit` | `web/src/admin/Finance.tsx` |
 | الآجل | `/admin/credits` | `finance.audit` | `web/src/admin/Finance.tsx` |
 | بلاغات التدقيق | `/admin/finance-monitor` | `finance.monitor` | `web/src/admin/Finance.tsx` |
 | الإيراد | `/admin/revenue` | `finance.revenue` | `web/src/admin/Finance.tsx` |

@@ -230,6 +230,8 @@ func TestAttackReview(t *testing.T) {
 		t.Errorf("TestFix_C38_ReopenedNotRevenue: %v (قبل %v)", r, rev)
 	}
 	e.Expect(headTok, 200, "GET", "/api/v1/finance/audits?list=approved&from="+apptest.Day(0)+"&to="+apptest.Day(0), nil, "TestFix_C42_ApprovedListLoads")
+	e.Expect(headTok, 200, "GET", "/api/v1/finance/audits?list=all&from="+apptest.Day(-30)+"&to="+apptest.Day(0), nil, "TestFix_LeaderInvoices_AllLoads")
+	e.Expect(headTok, 400, "GET", "/api/v1/finance/audits?list=all", nil, "TestFix_LeaderInvoices_NeedsRange")
 	d := e.Must(headTok, 200, "GET", "/api/v1/finance/audits/"+bs, nil)
 	if d["doneAt"] != nil || d["stale"] != true {
 		t.Errorf("TestFix_C42_DetailOfReopened: %v %v", d["doneAt"], d["stale"])
