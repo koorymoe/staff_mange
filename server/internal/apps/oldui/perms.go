@@ -22,7 +22,7 @@ var oldPerms = map[string][]string{
 	"inventory":               {"tools.store"},
 	"inventory_follow":        {"tools.store", "stock.view"},
 	"tool_requests_approve":   {"tools.store"},
-	"tool_requests":           {"tools.my"},
+	"tool_requests":           {"tools.store"},
 	"booking_internal":        {"bookings.manage"},
 	"invoice_gps":             {"gps.manage"},
 	"invoice_dashcam":         {"bookings.manage"},
@@ -32,7 +32,7 @@ var oldPerms = map[string][]string{
 	"departments_manage":      {"org.manage_structure"},
 	"leave_approve_morning":   {"leaves.manage"},
 	"leave_approve_evening":   {"leaves.manage"},
-	"complaints":              {"quality.handle", "quality.report"},
+	"complaints":              {"quality.handle"},
 	"sales_booking":           {"bookings.manage"},
 	"manage_customers":        {"customers.manage"},
 	"view_bookings":           {"bookings.view"},
@@ -123,6 +123,15 @@ func translate(have map[string]bool, role string, owner bool) []string {
 	}
 	if !owner {
 		out = append(out, selfByRole[role]...)
+	}
+	return out
+}
+
+// PermActions نسخة من ترجمة الصلاحيات (لاختبار القواعد من cmd/api اللي يشوف كل الأفعال).
+func PermActions() map[string][]string {
+	out := map[string][]string{}
+	for k, v := range oldPerms {
+		out[k] = append([]string(nil), v...)
 	}
 	return out
 }
