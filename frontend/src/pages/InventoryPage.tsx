@@ -334,7 +334,7 @@ export default function InventoryPage() {
   const handleAddTemplateItem = async (e: React.FormEvent) => {
     e.preventDefault()
     if (addToolKind === 'private' && !addToolEmployeeId) {
-      notify('اختر الموظف الي عنده هاي الأداة الخاصة')
+      notify('اختر الموظف الذي لديه هذه الأداة الخاصة')
       return
     }
     setTemplateSubmitting(true)
@@ -421,7 +421,7 @@ export default function InventoryPage() {
   }
 
   const handleDeleteVehicleTool = async (id: string) => {
-    if (!(await askConfirm('حذف هذي الأداة من السيارة؟'))) return
+    if (!(await askConfirm('حذف هذه الأداة من السيارة؟'))) return
     try {
       await api.deleteVehicleTool(id)
       load()
@@ -469,7 +469,7 @@ export default function InventoryPage() {
     const inStock = (approveTarget.tool?.availableQuantity ?? 0) > 0
     const price = parseFloat(approvePrice)
     if (!inStock && (!approvePrice.trim() || isNaN(price) || price <= 0)) {
-      setApproveError('الأداة مو متوفرة — لازم تدخل سعر الشراء حتى يتحول الطلب للمحاسب')
+      setApproveError('الأداة غير متوفرة — يجب إدخال سعر الشراء ليتحوّل الطلب إلى المحاسب')
       return
     }
     setApproving(true)
@@ -558,7 +558,7 @@ export default function InventoryPage() {
           {activeTab === 'todaychecks' && (
             <div className="space-y-3">
               <p className="text-sm text-slate-500">
-                نتائج جرد الفنيين لهذا اليوم — لمين اكو نقص، وفرلهم البديل قبل ما يطلعون للحجز.
+                نتائج جرد الفنيين لهذا اليوم — من لديه نقص، فوفّر له البديل قبل خروجه إلى الحجز.
               </p>
               {todaysChecks.length === 0 && (
                 <div className="rounded-xl border border-white bg-white p-8 text-center text-slate-400 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
@@ -641,8 +641,8 @@ export default function InventoryPage() {
               {!selectedKitEmployeeId ? (
                 <>
                   <div className="mb-4 rounded-xl border border-brand-100 bg-brand-50/60 p-4 text-sm text-brand-800">
-                    المقارنة تنعمل تلقائياً بين عدة كل موظف والعدة القياسية ({templateItems.length} أداة).
-                    اضغط على أي موظف حتى تشوف عدته بالتفصيل وشنو ناقصه.
+                    تُجرى المقارنة تلقائياً بين عُدّة كل موظف والعُدّة القياسية ({templateItems.length} أداة).
+                    اضغط على أي موظف لترى عُدّته بالتفصيل وما ينقصه.
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {kitSummaries.map((k) => (
@@ -719,7 +719,7 @@ export default function InventoryPage() {
                             </span>
                             <span className="rounded-full bg-brand-50 px-3 py-1 text-brand-700">
                               الاكتمال: <PctWhy title="اكتمال العدة القياسية" parts={{ numLabel: 'أداة موجودة عنده', num: templateNames.size - k.missing.length, denLabel: 'أداة بالعدة القياسية', den: templateNames.size }}
-                                meaning={<>شكد من العدة القياسية الي لازم تكون عند كل موظف موجودة عنده فعلاً. ١٠٠٪ يعني ماكو نقص؛ كل أداة ناقصة تنزّلها، وتصعد أول ما تنصرفله.</>}
+                                meaning={<>نسبة ما يوجد فعلاً لدى الموظف من العُدّة القياسية المطلوبة منه. ١٠٠٪ تعني لا نقص؛ وكل أداة ناقصة تُنقصها، وترتفع فور صرفها له.</>}
                                 source={<>قالب العدة الشخصية القياسية بالنظام مقابل العدة الشخصية المسجلة على هالموظف (الأداة المعفى منها تنحسب موجودة).</>}>
                                 {k.missing.length > 0 && <p className="text-xs">الناقص: {k.missing.join('، ')}</p>}
                               </PctWhy>
@@ -779,9 +779,9 @@ export default function InventoryPage() {
                                     <td className="px-4 py-2">
                                       <button
                                         onClick={async () => {
-                                          if (!(await askConfirm(`تحذف «${m}» من نواقص ${k.employee.name}؟\n\n`
-                                            + 'ما تنحسب عليه بعدها، وتبقى بالعدة القياسية لباقي الفنيين. '
-                                            + 'وتگدر ترجّعها بضغطة من «مستثناة من نواقصه».'))) return
+                                          if (!(await askConfirm(`هل تحذف «${m}» من نواقص ${k.employee.name}؟\n\n`
+                                            + 'لن تُحتسب عليه بعد ذلك، وتبقى في العُدّة القياسية لبقية الفنيين. '
+                                            + 'ويمكنك إعادتها بضغطة من «مستثناة من نواقصه».'))) return
                                           try {
                                             await api.exemptTool(k.employee.id, m)
                                             load()
@@ -1306,7 +1306,7 @@ export default function InventoryPage() {
                     </div>
                     {addToolKind === 'private' && (
                       <div>
-                        <label className="mb-1 block text-sm font-medium text-slate-600">الموظف الي عنده هاي الأداة</label>
+                        <label className="mb-1 block text-sm font-medium text-slate-600">الموظف الذي لديه هذه الأداة</label>
                         <select
                           required
                           value={addToolEmployeeId}
@@ -1325,7 +1325,7 @@ export default function InventoryPage() {
                 </form>
               )}
               <p className="mb-4 text-sm text-slate-500">
-                العدة القياسية تخص <span className="font-semibold text-slate-700">الفنيين والليدرات</span> بس — أي أداة قياسية تُضاف هنا تنضاف فوراً لعدتهم، وأي فني أو ليدر جديد ياخذ العدة كاملة تلقائياً وقت إنشاء حسابه. المبيعات والتصميم وإدارة المشاريع وبقية الإداريين ما عندهم عدة وما يتحاسبون عليها.
+                العدة القياسية تخص <span className="font-semibold text-slate-700">الفنيين والليدرات</span> فقط — وأي أداة قياسية تُضاف هنا تُضاف فوراً إلى عُدّتهم، وكل فني أو ليدر جديد يأخذ العُدّة كاملة تلقائياً عند إنشاء حسابه. أما المبيعات والتصميم وإدارة المشاريع وبقية الإداريين فليست لديهم عُدّة ولا يُحاسبون عليها.
               </p>
               <div className="overflow-hidden rounded-xl border border-white bg-white shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
                 <div className="overflow-x-auto">
@@ -1464,7 +1464,7 @@ export default function InventoryPage() {
             {historyLoading ? (
               <p className="mt-6 text-slate-400">جاري التحميل…</p>
             ) : toolEvents.length === 0 ? (
-              <p className="mt-6 rounded-xl bg-slate-50 p-4 text-center text-slate-400">ما اكو حركات مسجلة لهذي الأداة</p>
+              <p className="mt-6 rounded-xl bg-slate-50 p-4 text-center text-slate-400">لا توجد حركات مسجلة لهذه الأداة</p>
             ) : (
               <div className="mt-5 space-y-3">
                 {toolEvents.map((ev) => {
@@ -1585,7 +1585,7 @@ export default function InventoryPage() {
               ) : (
                 <>
                   <p className="mt-4 rounded-xl bg-amber-50 p-4 text-sm font-medium text-amber-800">
-                    ⚠️ الأداة مو متوفرة بالشركة — لازم تنشترى. اكتب سعر الشراء وراح ينفتح طلب مشتريات تلقائياً يوصل للمحاسب.
+                    ⚠️ الأداة غير متوفرة في الشركة — يجب شراؤها. اكتب سعر الشراء وسيُفتح طلب مشتريات تلقائياً يصل إلى المحاسب.
                   </p>
                   <label className="mt-4 block text-sm font-semibold text-slate-700">سعر الشراء (دينار عراقي)</label>
                   <input

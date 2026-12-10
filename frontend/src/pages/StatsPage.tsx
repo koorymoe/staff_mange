@@ -182,9 +182,9 @@ export default function StatsPage() {
                   <td className="p-3">{s.thisMonth}</td>
                   <td className="p-3">
                     <span className={`font-medium ${s.totalTransferred ? (s.confirmed / s.totalTransferred > 0.5 ? 'text-green-600' : 'text-amber-600') : 'text-gray-400'}`}>
-                      {s.totalTransferred ? <PctWhy title={`نسبة نجاح ${s.name}`} parts={{ numLabel: 'حجز تأكد (مو معلّق ولا ملغي)', num: s.confirmed, denLabel: 'حجز حوّله هذا الموظف', den: s.totalTransferred }}
-                        meaning={<>من كل الحجوزات الي هذا الموظف حوّلها، شكد منها مشت (تأكدت أو انجزت) بدل ما تبقى معلّقة أو تنلغي. فوق 50% أخضر. تنزل إذا هواي حجوزات تنلغي أو تبقى معلّقة.</>}
-                        source={<>جدول الحجوزات: كل حجز مسجّل عليه إنه «محوّل من» هذا الموظف، من البداية لحد هسه (بدون المحذوف والمؤرشف).</>} /> : '-'}
+                      {s.totalTransferred ? <PctWhy title={`نسبة نجاح ${s.name}`} parts={{ numLabel: 'حجز تأكّد (غير معلّق ولا ملغى)', num: s.confirmed, denLabel: 'حجز حوّله هذا الموظف', den: s.totalTransferred }}
+                        meaning={<>من بين كل الحجوزات التي حوّلها هذا الموظف، كم منها مضى (تأكّد أو أُنجز) بدلاً من أن يبقى معلّقاً أو يُلغى. فوق 50% أخضر. وتنخفض إن أُلغيت حجوزات كثيرة أو بقيت معلّقة.</>}
+                        source={<>جدول الحجوزات: كل حجز مسجّل عليه أنه «محوّل من» هذا الموظف، من البداية حتى الآن (عدا المحذوف والمؤرشف).</>} /> : '-'}
                     </span>
                   </td>
                 </tr>
@@ -227,9 +227,9 @@ export default function StatsPage() {
                   <td className="p-3">{t.revenueHandled.toLocaleString()} د.ع</td>
                   <td className="p-3">
                     <span className={`font-medium ${t.totalAssigned ? (t.completed / t.totalAssigned > 0.5 ? 'text-green-600' : 'text-amber-600') : 'text-gray-400'}`}>
-                      {t.totalAssigned ? <PctWhy title={`نسبة إنجاز ${t.name}`} parts={{ numLabel: 'طلعة طلعها (بحجز مو ملغي)', num: t.completed, denLabel: 'حجز مربوط بيه هسه', den: t.totalAssigned }}
-                        meaning={<>مقارنة بين الطلعات الي طلعها الفني ويا الكادر والحجوزات المربوطة بيه. ⚠️ «مكتملة» تعدّ الطلعات مو الحجوزات — حجز ياخذ أربع أيام = أربع طلعات — فالنسبة ممكن تعبر 100%. فوق 50% أخضر.</>}
-                        source={<>المكتملة: سجل كادر كل طلعة (الزيارات) للحجوزات الي مو ملغية. المهام: ربط الفنيين بالحجوزات الحالي. من البداية لحد هسه.</>} /> : '-'}
+                      {t.totalAssigned ? <PctWhy title={`نسبة إنجاز ${t.name}`} parts={{ numLabel: 'خرجة خرجها (بحجز غير ملغى)', num: t.completed, denLabel: 'حجز مربوط به الآن', den: t.totalAssigned }}
+                        meaning={<>مقارنة بين الخرجات التي خرجها الفني مع الكادر والحجوزات المربوطة به. ⚠️ «مكتملة» تعدّ الخرجات لا الحجوزات — فالحجز الذي يستغرق أربعة أيام = أربع خرجات — لذا قد تتجاوز النسبة 100%. فوق 50% أخضر.</>}
+                        source={<>المكتملة: سجل كادر كل خرجة (الزيارات) للحجوزات غير الملغاة. المهام: ربط الفنيين الحالي بالحجوزات. من البداية حتى الآن.</>} /> : '-'}
                     </span>
                   </td>
                 </tr>

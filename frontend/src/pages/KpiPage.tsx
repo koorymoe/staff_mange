@@ -65,10 +65,10 @@ function explainKpi(key: keyof TechnicianKpi['breakdown'], b: TechnicianKpi['bre
       return `${b.completedBookings.count} حجز خلص بهالشهر وهو بالكادر × ١٠ = ${b.completedBookings.points} نقطة.`
     case 'completionSpeed': {
       const s = b.completionSpeed
-      if (!s.entries) return 'ماكو شغل خلص بهالشهر حتى ينحسب المعدل — صفر نقطة.'
+      if (!s.entries) return 'لا يوجد عمل مكتمل هذا الشهر ليُحسب المعدل — صفر نقطة.'
       const hrs = (s.avgMinutes / 60).toFixed(1)
-      const from = s.basis === 'MISSION' ? 'من تكليف المهمة لحد إنجازها' : 'من تسجيل الحجز لحد إنجازه'
-      return `معدل ${hrs} ساعة ${from} (${s.entries} شغلة). لحد ساعتين = ٢٠، لحد ٤ ساعات = ١٠، أكثر = ٥.`
+      const from = s.basis === 'MISSION' ? 'من تكليف المهمة حتى إنجازها' : 'من تسجيل الحجز حتى إنجازه'
+      return `معدل ${hrs} ساعة ${from} (${s.entries} عمل). حتى ساعتين = ٢٠، وحتى ٤ ساعات = ١٠، وأكثر = ٥.`
     }
     case 'workReports': {
       const w = b.workReports
@@ -76,10 +76,10 @@ function explainKpi(key: keyof TechnicianKpi['breakdown'], b: TechnicianKpi['bre
       const lines = [`${w.fullReports} تقرير كامل (نظّف وصوّر وشرح للزبون) × ١٠ + ${parts} ناقص × ٥ = ${w.points} نقطة.`]
       if (w.count !== b.completedBookings.count && w.bookings != null) {
         const why: string[] = []
-        if (w.extraVisits) why.push(`${w.extraVisits} تقرير زيادة لأن ${w.multiBookings} حجز بيه أكثر من زيارة (إنجاز جزئي — كل زيارة تقرير)`)
+        if (w.extraVisits) why.push(`${w.extraVisits} تقرير إضافي لأن ${w.multiBookings} حجز فيه أكثر من زيارة (إنجاز جزئي — لكل زيارة تقرير)`)
         if (w.outsideMonth) why.push(`${w.outsideMonth} تقرير على حجوزات ما خلصت بهالشهر`)
-        if (w.noReport) why.push(`${w.noReport} حجز خلص وماكو تقرير منه`)
-        if (why.length) lines.push(`ليش ${w.count} تقرير مقابل ${b.completedBookings.count} حجز؟ ${why.join('، و')}.`)
+        if (w.noReport) why.push(`${w.noReport} حجز اكتمل ولا يوجد له تقرير`)
+        if (why.length) lines.push(`لماذا ${w.count} تقرير مقابل ${b.completedBookings.count} حجز؟ ${why.join('، و')}.`)
       }
       return lines.join(' ')
     }
@@ -87,11 +87,11 @@ function explainKpi(key: keyof TechnicianKpi['breakdown'], b: TechnicianKpi['bre
       return `داوم ${b.attendance.daysPresent} يوم من ${b.attendance.totalDays} يوم مرّت بالشهر → النسبة × ٢٠ = ${b.attendance.points} نقطة.`
     case 'complaints':
       return b.complaints.count === 0
-        ? 'ماكو شكوى عليه بهالشهر → +١٥ نقطة.'
+        ? 'لا توجد شكوى عليه هذا الشهر → +١٥ نقطة.'
         : `${b.complaints.count} شكوى عليه × −١٠ = ${b.complaints.points} نقطة.`
     case 'manualDeductions':
       return b.manualDeductions.count === 0
-        ? 'ماكو تقييم يدوي بهالشهر.'
+        ? 'لا يوجد تقييم يدوي هذا الشهر.'
         : `${b.manualDeductions.count} تقييم يدوي من شاشة الـKPI، مجموعها ${b.manualDeductions.points} نقطة (الخصم سالب).`
   }
   return ''
@@ -290,7 +290,7 @@ export function TechnicianTab() {
                               onClick={() => setChartFor({ id: tech.employeeId, name: tech.employeeName })}
                               className="rounded-lg bg-white/20 px-4 py-1.5 text-sm font-bold text-white hover:bg-white/30"
                             >
-                              📊 شوف المخطط مفصّل
+                              📊 عرض المخطط مفصّلاً
                             </button>
                           </div>
                         </td>
@@ -504,7 +504,7 @@ export function AdministrativeTab() {
 
   // إرجاع نقطة: ما تنحذف — تضل بالسجل معلّمة "ملغاة" حتى المراقب يشوف تاريخها
   const handleCancel = async (id: string) => {
-    if (!(await question.ask('استرجاع هذي النقطة؟ راح توقف تأثيرها المالي بس تضل بالسجل.'))) return
+    if (!(await question.ask('استرجاع هذه النقطة؟ سيتوقف أثرها المالي لكنها تبقى في السجل.'))) return
     try {
       await api.cancelKpiEvaluation(id)
       load()
@@ -525,7 +525,7 @@ export function AdministrativeTab() {
   }
 
   const handleDeleteCriterion = async (id: string) => {
-    if (!(await question.ask('حذف نقطة الكي بي اي هذي نهائياً؟'))) return
+    if (!(await question.ask('حذف نقطة مؤشر الأداء هذه نهائياً؟'))) return
     try {
       await api.deleteKpiCriterion(id)
       load()
@@ -848,7 +848,7 @@ export function AdministrativeTab() {
                     <tr>
                       <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
                         {cleanWeeklyCount > 0
-                          ? 'ماكو ولا خصم هذا الأسبوع — كلهم نظاف 👌'
+                          ? 'لا يوجد أي خصم هذا الأسبوع — الجميع ملتزمون 👌'
                           : 'لا يوجد موظفون'}
                       </td>
                     </tr>
@@ -862,7 +862,7 @@ export function AdministrativeTab() {
                 className="w-full border-t border-slate-100 px-5 py-3 text-sm font-medium text-brand-700 transition-colors hover:bg-slate-50"
               >
                 {showAllWeekly
-                  ? 'اخفي الي بلا خصم'
+                  ? 'أخفِ من ليس عليهم خصم'
                   : `${cleanWeeklyCount} موظف بلا خصم هذا الأسبوع — اعرضهم`}
               </button>
             )}
@@ -891,7 +891,7 @@ export function AdministrativeTab() {
             </div>
 
             {monthlyEvals.length === 0 ? (
-              <p className="px-5 pb-6 text-sm text-slate-400">ماكو ولا مخالفة هذا الشهر — كلهم نظاف 👌</p>
+              <p className="px-5 pb-6 text-sm text-slate-400">لا توجد أي مخالفة هذا الشهر — الجميع ملتزمون 👌</p>
             ) : (
               <div className="grid grid-cols-1 gap-0 lg:grid-cols-3">
                 {/* الموظفين حسب الخصم */}
@@ -1030,7 +1030,7 @@ export function AdministrativeTab() {
                     <tr>
                       <td colSpan={7} className="px-4 py-6 text-center text-slate-400">
                         {historyQuery.trim()
-                          ? `ماكو تقييم يطابق «${historyQuery}»`
+                          ? `لا يوجد تقييم يطابق «${historyQuery}»`
                           : 'لا توجد تقييمات بعد'}
                       </td>
                     </tr>
