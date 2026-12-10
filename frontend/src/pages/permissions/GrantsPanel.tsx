@@ -44,6 +44,7 @@ export function GrantsPanel({
   const [reason, setReason] = useState("");
   const [until, setUntil] = useState("");
   const [revoke, setRevoke] = useState<AuthzGrant | null>(null);
+  const [adopting, setAdopting] = useState(false);
   const [dialogError, setDialogError] = useState("");
   useEffect(() => {
     let alive = true;
@@ -72,9 +73,10 @@ export function GrantsPanel({
     setDialogError("");
     try {
       await action();
-      setSuccess(done);
+      if (done) setSuccess(done);
       setAdding(false);
       setRevoke(null);
+      setAdopting(false);
       setReload((n) => n + 1);
     } catch (e) {
       setDialogError(message(e));
@@ -125,6 +127,18 @@ export function GrantsPanel({
           >
             منحة جديدة
           </button>
+          {count("COVERED") > 0 && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                setDialogError("");
+                setReason("");
+                setAdopting(true);
+              }}
+            >
+              اعتماد المنصب مصدراً للمنح المكررة ({num(count("COVERED"))})
+            </button>
+          )}
           <button
             disabled={busy}
             onClick={() => {
@@ -360,6 +374,59 @@ export function GrantsPanel({
                 type="button"
                 disabled={busy}
                 onClick={() => setRevoke(null)}
+              >
+                إلغاء
+              </button>
+            </div>
+          </form>
+        </Dialog>
+      )}
+      {adopting && (
+        <Dialog
+          title="اعتماد المنصب مصدراً للمنح المكررة"
+          busy={busy}
+          cancel={() => setAdopting(false)}
+        >
+          <p>
+            ستُسحب {num(count("COVERED"))} منحة يغطيها المنصب أصلاً، ويصبح
+            المنصب مصدر هذه الصلاحيات. لن يفقد أحد أي صلاحية الآن، لكن من يترك
+            منصبه لاحقاً تُزال عنه صلاحياته مع المنصب، كما في النظام الجديد.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void run(async () => {
+                const res = await accessApi.adoptCovered(reason);
+                setSuccess(`اعتُمد المنصب مصدراً لـ${num(res.adopted)} صلاحية.`);
+              }, "");
+            }}
+          >
+            <label>
+              السبب
+              <textarea
+                autoFocus
+                required
+                minLength={3}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </label>
+            {dialogError && (
+              <p role="alert" className="access-error">
+                {dialogError}
+              </p>
+            )}
+            <div className="access-actions">
+              <button
+                className="access-primary"
+                disabled={busy || reason.trim().length < 3}
+              >
+                تأكيد الاعتماد
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setAdopting(false)}
               >
                 إلغاء
               </button>

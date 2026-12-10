@@ -166,3 +166,20 @@ func (h *AuthzHandler) RevokeGrant(w http.ResponseWriter, r *http.Request) {
 	}
 	WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
+
+// POST /api/permissions/v2/grants/adopt-covered — المنح الي يغطيها المنصب: المنصب يصير مصدرها
+func (h *AuthzHandler) AdoptCovered(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Reason string `json:"reason"`
+	}
+	if err := DecodeJSON(r, &in); err != nil {
+		WriteError(w, http.StatusBadRequest, "طلب غير صالح")
+		return
+	}
+	n, err := h.svc.AdoptCovered(middleware.EmployeeIDFromContext(r), in.Reason)
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]int{"adopted": n})
+}

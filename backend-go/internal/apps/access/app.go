@@ -33,6 +33,8 @@ func New() *core.SetApp {
 		"access.v2_grants":       {OwnerOnly: true, Label: "يشوف المنح المباشرة السارية (تقرير الاستثناءات)"},
 		"access.v2_grant":        {OwnerOnly: true, NoDelegate: true, Label: "يمنح موظفاً صلاحية مباشرة بسبب ومدة"},
 		"access.v2_grant_revoke": {OwnerOnly: true, NoDelegate: true, Label: "يسحب منحة مباشرة بسبب"},
+		// (المرحلة ١ج+ — 12-10) تنظيف المنح المكررة: المنصب يصير مصدر الصلاحية
+		"access.v2_grants_adopt": {OwnerOnly: true, NoDelegate: true, Label: "يعتمد المنصب مصدراً للمنح التي يغطيها (تُسحب المنحة ويبقى الوصول)"},
 		"access.audit_log":       {OwnerOnly: true, NoDelegate: true, Label: "يشوف سجل تغييرات الصلاحيات (المالك بس — دازاي 11-22)"},
 	})
 }

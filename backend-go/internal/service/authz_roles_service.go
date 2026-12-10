@@ -360,7 +360,7 @@ func (s *AuthzService) Grants() ([]AuthzGrantView, error) {
 		FROM "AuthzGrant" g JOIN "Employee" e ON e.id = g."employeeId"
 		LEFT JOIN "Permission" p ON p.name = g.permission
 		LEFT JOIN "Employee" c ON c.id = g."createdById"
-		WHERE g."revokedAt" IS NULL AND e.status = 'ACTIVE'
+		WHERE g."revokedAt" IS NULL AND e.status = 'ACTIVE' AND e.role <> 'OWNER'
 		ORDER BY e.name, label`); err != nil {
 		return nil, err
 	}
@@ -508,6 +508,76 @@ func (s *AuthzService) revoke(actorID, id, reason, action string) error {
 		}
 	}
 	return tx.Commit()
+}
+
+// AdoptCovered (المرحلة ١ج+ — 12-10) المنح الي يغطيها المنصب أصلاً تنسحب، والمنصب يصير مصدرها
+// (علامة OrgPermissionGrant). الوصول ما يتغيّر هسه؛ بس لو ترك المنصب تنشال وياه — مثل v2:
+// المنصب هو الأساس والمنحة استثناء. يرجّع عدد المنح المسحوبة.
+func (s *AuthzService) AdoptCovered(actorID, reason string) (int, error) {
+	reason, ok := cleanName(reason, 3, 300)
+	if !ok {
+		return 0, invalid("اكتب سبب الاعتماد (ثلاثة أحرف على الأقل)")
+	}
+	grants, err := s.Grants()
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, g := range grants {
+		if !g.CoveredByPos {
+			continue
+		}
+		done, err := s.adoptOne(actorID, g.ID, reason)
+		if err != nil {
+			return n, err
+		}
+		if done {
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (s *AuthzService) adoptOne(actorID, id, reason string) (bool, error) {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	var g struct {
+		Emp  string `db:"employeeId"`
+		Perm string `db:"permission"`
+	}
+	if err := tx.Get(&g, `SELECT "employeeId", permission FROM "AuthzGrant" WHERE id = $1 AND "revokedAt" IS NULL FOR UPDATE`, id); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return false, nil
+		}
+		return false, err
+	}
+	// نعيد الفحص داخل المعاملة: لو تغيّر المنصب بالأثناء ما نلمسها
+	desired, err := orgDesired(tx, g.Emp)
+	if err != nil {
+		return false, err
+	}
+	if !desired[g.Perm] {
+		return false, nil
+	}
+	if _, err := tx.Exec(`UPDATE "AuthzGrant" SET "revokedAt" = now(), "revokeReason" = $2,
+		"revokedById" = (SELECT e.id FROM "Employee" e WHERE e.id = NULLIF($3, '')) WHERE id = $1`,
+		id, "المنصب صار مصدرها: "+reason, actorID); err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec(`INSERT INTO "OrgPermissionGrant" ("employeeId", permission) VALUES ($1, $2) ON CONFLICT DO NOTHING`, g.Emp, g.Perm); err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec(`DELETE FROM "PermissionRevoke" WHERE "employeeId" = $1 AND permission = $2`, g.Emp, g.Perm); err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec(`INSERT INTO "PermissionAuditLog" ("employeeId", "actorId", action, permission, reason)
+		VALUES ($1, NULLIF($2, ''), 'ORG_ADOPT', $3, $4)`, g.Emp, actorID, g.Perm, "المنصب صار مصدر الصلاحية: "+reason); err != nil {
+		return false, err
+	}
+	return true, tx.Commit()
 }
 
 // ExpireDue يسحب المنح الي خلصت مدتها (مهمة دورية). يرجّع عددها.

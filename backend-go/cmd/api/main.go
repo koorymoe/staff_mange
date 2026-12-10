@@ -3525,6 +3525,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		accessApp.Set("GET /api/permissions/v2/grants", "access.v2_grants", authzShadowHandler.Grants)
 		accessApp.Set("POST /api/permissions/v2/grants", "access.v2_grant", authzShadowHandler.Grant)
 		accessApp.Set("POST /api/permissions/v2/grants/{id}/revoke", "access.v2_grant_revoke", authzShadowHandler.RevokeGrant)
+		accessApp.Set("POST /api/permissions/v2/grants/adopt-covered", "access.v2_grants_adopt", authzShadowHandler.AdoptCovered)
 		// المنح المؤقتة: تنسحب لحالها لما تخلص مدتها (كل ٥ دقايق)
 		go func() {
 			for {

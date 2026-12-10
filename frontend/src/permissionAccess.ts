@@ -207,6 +207,11 @@ export const accessApi = {
     reason: string
     validUntil: string | null
   }) => apiRequest<{ id: string }>('/permissions/v2/grants', post(body)),
+  adoptCovered: (reason: string) =>
+    apiRequest<{ adopted: number }>(
+      '/permissions/v2/grants/adopt-covered',
+      post({ reason }),
+    ),
   revokeGrant: (id: string, reason: string) =>
     apiRequest(
       `/permissions/v2/grants/${encodeURIComponent(id)}/revoke`,

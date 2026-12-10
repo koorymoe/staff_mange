@@ -26,6 +26,8 @@ func TestAuthzRolesGrants_Live(t *testing.T) {
 	defer db.Close()
 	const e1, e2 = "__azr_1", "__azr_2"
 	cleanup := func() {
+		// أدوار تجربة من تشغيل فاشل سابق تبقى مربوطة بالوحدة — نوقفها حتى ما تلوّث البداية
+		db.Exec(`UPDATE "AuthzRole" SET "retiredAt" = now() WHERE name LIKE 'دور تجربة %' AND "retiredAt" IS NULL`)
 		for _, id := range []string{e1, e2} {
 			db.Exec(`DELETE FROM "OrgAssignment" WHERE "employeeId" = $1`, id)
 			db.Exec(`DELETE FROM "Employee" WHERE id = $1`, id)
@@ -174,12 +176,31 @@ func TestAuthzRolesGrants_Live(t *testing.T) {
 		}
 	}
 
+	// ٧ب) (١ج+) منحة يغطيها المنصب ← اعتماد المنصب مصدراً: المنحة تنسحب والوصول يبقى
+	g4, err := svc.Grant("", GrantInput{EmployeeID: e1, Permission: "coordinator", Reason: "منحة قديمة مكررة"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.AdoptCovered("", "x"); !errors.Is(err, ErrAuthzInvalid) {
+		t.Fatalf("الاعتماد بلا سبب لازم ينرفض: %v", err)
+	}
+	if n, err := svc.AdoptCovered("", "تنظيف المنح المكررة"); err != nil || n < 1 {
+		t.Fatalf("الاعتماد: %d %v", n, err)
+	}
+	var revoked bool
+	db.Get(&revoked, `SELECT "revokedAt" IS NOT NULL FROM "AuthzGrant" WHERE id = $1`, g4)
+	var tagged int
+	db.Get(&tagged, `SELECT count(*) FROM "OrgPermissionGrant" WHERE "employeeId" = $1 AND permission = 'coordinator'`, e1)
+	if !revoked || tagged != 1 || !has(e1, "coordinator") {
+		t.Fatalf("بعد الاعتماد: مسحوبة=%v علامة المنصب=%d عنده=%v", revoked, tagged, has(e1, "coordinator"))
+	}
+
 	// ٨) إيقاف الدور ← صلاحياته تنشال، والدور ما ينحذف
 	if err := svc.RetireRole("", role); err != nil {
 		t.Fatal(err)
 	}
 	if has(e1, "coordinator") {
-		t.Fatal("إيقاف الدور لازم يشيل صلاحياته")
+		t.Fatal("إيقاف الدور لازم يشيل صلاحياته (حتى الي اعتُمد المنصب مصدرها)")
 	}
 	if _, err := db.Exec(`DELETE FROM "AuthzRole" WHERE id = $1`, role); err == nil {
 		t.Fatal("الدور ما ينحذف")
