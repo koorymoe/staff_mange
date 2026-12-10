@@ -88,7 +88,15 @@
 @media print {
   body.edx-printing * { visibility: hidden !important; }
   body.edx-printing .print-area, body.edx-printing .print-area * { visibility: visible !important; color: #000 !important; background: #fff !important; }
+  /* أي blur أو transform فوگ الورقة يصير «حاوية» ويعصرها، فنفكهن بالطباعة */
+  body.edx-printing:has(.one-page) * { backdrop-filter: none !important; filter: none !important; transform: none !important; animation: none !important; will-change: auto !important; contain: none !important; }
   body.edx-printing .print-area { position: absolute; inset: 0; padding: 12mm; }
+  /* ورقة صفحة وحدة (المستخلص) داخل نافذة: تاخذ الصفحة كلها */
+  body.edx-printing .print-area.one-page { position: fixed; inset: 0; width: auto; max-width: none; overflow: visible; }
+  body.edx-printing:has(.one-page) .cmd-overlay, body.edx-printing:has(.one-page) .cmd-modal, body.edx-printing:has(.one-page) .cmd-modal > .body {
+    position: static !important; backdrop-filter: none !important; animation: none !important; transform: none !important;
+    max-width: none !important; max-height: none !important; overflow: visible !important; padding: 0 !important;
+  }
 }
 
 /* ═══ داخل مركز القيادة: الأسطح زجاج على الخلفية القرمزية، مو كتل رمادية ═══ */
@@ -219,3 +227,13 @@
 .pulse-row b { color: #fff; }
 .pulse-row.warn b { color: #f472b6; }
 .pulse-row.bad b { color: #e0245e; }
+
+/* ورقة المستخلص: خانات التوقيع بثلاث أعمدة، وبالطباعة خط تحت كل خانة. */
+.cmd-root .cert-sheet .cert-sign { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
+.cmd-root .cert-sheet .cert-sign > div { display: flex; flex-direction: column; gap: 4px; padding-top: 28px; border-bottom: 1px solid var(--cmd-border); padding-bottom: 6px; }
+.cmd-root .cert-sheet .cert-sign span { color: var(--cmd-muted); font-size: 12px; }
+.cmd-root .cert-sheet .cert-sign em { font-style: normal; color: var(--cmd-muted); font-size: 12px; }
+@media print {
+  body.edx-printing .cert-sheet .cert-sign > div { border-bottom: 1px solid #000 !important; }
+  body.edx-printing .cert-sheet .table td { border-bottom: 1px solid #999 !important; }
+}

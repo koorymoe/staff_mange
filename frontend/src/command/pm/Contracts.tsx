@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead } from '../kit'
 import { api, askText, errMsg, fmtDate, money, post, put, short, toast, today, useLoad } from '../kitlib'
-import { BOND_DIR, BOND_KIND, CERT_ST, SUB_ST, TRADE, type Bond, type CertPreview, type Detail, type Party, type Subcontract } from './types'
+import { BOND_DIR, BOND_KIND, CERT_ST, SUB_ST, TRADE, type Bond, type Certificate, type CertPreview, type Detail, type Party, type Subcontract } from './types'
 
 // العقود والمستخلصات والضمانات (المرحلة ج): عقود الباطن على المشروع، والمستخلصات للزبون وللباطن،
 // وخطابات الضمان. كل رقم يحسبه الخادم — الواجهة تعرض وتسأل بس.
@@ -144,6 +144,7 @@ export function PartyModal({ party, onClose, onSaved }: { party?: Party; onClose
 export function CertificatesSheet({ x, reload }: { x: Detail; reload: () => void }) {
   const [add, setAdd] = useState<'client' | Subcontract | null>(null)
   const [who, setWho] = useState('')
+  const [printing, setPrinting] = useState<Certificate | null>(null)
   const rows = x.certificates.filter((c) => !who || (who === 'client' ? !c.subcontractId : c.subcontractId === who))
   const approve = (id: string) => act('/pm/certificates/' + id + '/approve', {}, 'انعتمد', reload)
   const pay = async (id: string, left: number) => {
@@ -188,6 +189,7 @@ export function CertificatesSheet({ x, reload }: { x: Detail; reload: () => void
                   <td className="num"><b>{money(c.net, false)}</b>{paid > 0 && <div className="hint">{c.subcontractId ? 'مصروف' : 'مستلم'} {short(paid)}</div>}</td>
                   <td><Badge tone={c.status === 'draft' ? 'warn' : c.status === 'paid' ? 'ok' : 'info'}>{CERT_ST[c.status]}</Badge></td>
                   <td><div className="row" style={{ gap: 4 }}>
+                    {!c.voidedAt && <button className="btn sm ghost" title="طباعة / PDF" onClick={() => setPrinting(c)}>🖨</button>}
                     {!c.voidedAt && c.status === 'draft' && <button className="btn sm success" onClick={() => approve(c.id)}>اعتماد</button>}
                     {!c.voidedAt && c.subcontractId && c.status === 'approved' && <button className="btn sm success" onClick={() => pay(c.id, c.net - c.paidAmount)}>صرف</button>}
                     {!c.voidedAt && paid === 0 && <button className="btn sm ghost" onClick={() => voidIt(c.id)}>إلغاء</button>}
@@ -199,7 +201,60 @@ export function CertificatesSheet({ x, reload }: { x: Detail; reload: () => void
         </div>
       )}
       {add && <CertModal x={x} sub={add === 'client' ? null : add} onClose={() => setAdd(null)} onSaved={() => { setAdd(null); reload() }} />}
+      {printing && <CertPrint x={x} c={printing} onClose={() => setPrinting(null)} />}
     </div>
+  )
+}
+
+// ورقة المستخلص للطباعة: نفس أرقام الخادم بالضبط، وخانات توقيع. المسودة تنطبع مكتوب عليها «مسودة».
+function CertPrint({ x, c, onClose }: { x: Detail; c: Certificate; onClose: () => void }) {
+  const p = x.project
+  const sub = c.subcontractId ? x.subcontracts.find((s) => s.id === c.subcontractId) ?? null : null
+  const retPct = sub ? sub.retentionPct : p.retentionPct
+  const value = sub ? sub.value : x.metrics.revisedContract
+  const print = () => { document.body.classList.add('edx-printing'); window.print(); document.body.classList.remove('edx-printing') }
+  const row = (k: string, v: number, strong = false, sign = '') => (
+    <tr><td>{strong ? <b>{k}</b> : k}</td><td className="num">{strong ? <b>{sign}{money(v)}</b> : sign + money(v)}</td></tr>
+  )
+  return (
+    <Modal size="xl" title={'مستخلص رقم ' + c.seq + ' — ' + (sub ? sub.code + ' · ' + sub.partyName : 'الزبون')} onClose={onClose}
+      footer={<><button className="btn primary" onClick={print}>🖨 طباعة / PDF</button><button className="btn" onClick={onClose}>إغلاق</button></>}>
+      <div className="print-area one-page stack cert-sheet">
+        <div className="spread">
+          <div>
+            <h2 style={{ margin: 0 }}>{sub ? 'مستخلص مقاول باطن' : 'مستخلص أعمال'} رقم {c.seq}</h2>
+            <div className="muted">لغاية {fmtDate(c.periodEnd)}{c.status === 'draft' ? ' · مسودة — غير معتمد' : ''}</div>
+          </div>
+          <div style={{ textAlign: 'left' }}>
+            <b>{p.name}</b>
+            <div className="muted">{p.code}{p.siteAddress ? ' · ' + p.siteAddress : ''}</div>
+          </div>
+        </div>
+        <table className="table"><tbody>
+          {sub ? <>
+            <tr><td>المقاول</td><td>{sub.partyName} ({TRADE[sub.partyTrade] ?? sub.partyTrade})</td></tr>
+            <tr><td>العقد</td><td>{sub.code} · {sub.title}</td></tr>
+          </> : <tr><td>الزبون</td><td>{p.clientName}</td></tr>}
+          <tr><td>قيمة العقد{sub ? '' : ' بعد التغييرات'}</td><td className="num">{money(value)}</td></tr>
+        </tbody></table>
+        <table className="table"><tbody>
+          {row('المنجز التراكمي لغاية الفترة', c.grossToDate)}
+          {row('ناقص: المنجز بالمستخلصات السابقة', c.prevGross, false, '− ')}
+          {row('منجز هالفترة', c.thisGross, true)}
+          {row('ناقص: المحتجز (' + retPct + '%)', c.retention, false, '− ')}
+          {row('ناقص: استرداد الدفعة المقدمة', c.advanceRecovery, false, '− ')}
+          {row('ناقص: خصومات', c.deductions, false, '− ')}
+          {row('الصافي المستحق', c.net, true, '= ')}
+        </tbody></table>
+        {c.note && <p className="muted">ملاحظة: {c.note}</p>}
+        {sub && <p className="muted">المصدّق تراكمياً على العقد {money(sub.certified)} · المحتجز الباقي {money(sub.retentionHeld)} · المصروف {money(sub.paid)}</p>}
+        <div className="cert-sign">
+          <div><span>أعدّه</span><b>{c.createdByName}</b></div>
+          <div><span>اعتمده</span><b>{c.approvedByName ?? '—'}</b>{c.approvedAt && <em>{fmtDate(c.approvedAt)}</em>}</div>
+          <div><span>{sub ? 'استلمه المقاول' : 'وافق الزبون'}</span><b>&nbsp;</b></div>
+        </div>
+      </div>
+    </Modal>
   )
 }
 
