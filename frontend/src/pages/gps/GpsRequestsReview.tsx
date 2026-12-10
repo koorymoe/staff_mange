@@ -215,7 +215,7 @@ export default function GpsRequestsReview({ embedded }: { embedded?: boolean } =
                       <p className="mt-2 text-xs text-slate-500">
                         {availableSims.length > 0
                           ? `متوفر ${availableSims.length} شريحة`
-                          : '⚠️ ماكو شرائح متوفرة — حرّر شريحة من شاشة الشرائح أو أضف وحدة جديدة'}
+                          : '⚠️ لا توجد شرائح متوفرة — حرّر شريحة من شاشة الشرائح أو أضف واحدة جديدة'}
                       </p>
                     </>
                   )}

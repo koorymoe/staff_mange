@@ -35,7 +35,7 @@ export default function AllSurveys() {
           className="mr-auto min-w-[12rem] flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm sm:flex-none" />
       </div>
       {rows === null && <p className="mt-4 text-sm text-slate-400">جاري التحميل…</p>}
-      {rows !== null && shown.length === 0 && <p className="mt-4 text-sm text-slate-400">ماكو كشوفات{q || kind !== 'ALL' ? ' بهالفلتر' : ' بعد'}.</p>}
+      {rows !== null && shown.length === 0 && <p className="mt-4 text-sm text-slate-400">لا توجد كشوفات{q || kind !== 'ALL' ? ' بهالفلتر' : ' بعد'}.</p>}
       <div className="mt-3 flex flex-col gap-2">
         {shown.map((r) => (
           <div key={`${r.kind}-${r.id}`} className="rounded-lg border border-slate-100 p-3 text-sm">

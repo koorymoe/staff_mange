@@ -50,7 +50,7 @@ export const directivesApi = {
 export const directiveDate = (value: string) => {
   const date = new Date(value)
   return Number.isNaN(date.getTime())
-    ? 'التاريخ مو متوفر'
+    ? 'التاريخ غير متوفر'
     : new Intl.DateTimeFormat('ar-IQ', {
         timeZone: 'Asia/Baghdad',
         dateStyle: 'medium',

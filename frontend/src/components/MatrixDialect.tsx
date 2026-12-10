@@ -18,7 +18,7 @@ export default function MatrixDialect() {
       <MatrixNote className="my-2">
         {!d.enabled ? 'تحويل الصوت لنص بعده ما شغّال بالسيرفر — الفويسات محفوظة وتنحلّل أول ما يشتغل.'
           : d.phrases.length === 0 ? 'بعد ما سمعت عبارات كافية. كل ما يسجّلون فويسات أكثر، أتعلّم لهجتهم أكثر.'
-            : 'هاي العبارات سمعتها من فويسات الموظفين، وصرت أستعملها بتوجيهاتي.'}
+            : 'هذه العبارات سمعتها من التسجيلات الصوتية للموظفين، وصرت أستعملها في توجيهاتي.'}
       </MatrixNote>
       {d.phrases.length > 0 && (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

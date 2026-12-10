@@ -106,7 +106,7 @@ export function ExecutionSheetForm({ value, onChange }: { value: ExecutionSheetD
           <input type="number" min={0} className="w-full p-2 text-sm outline-none" value={s.amountReceived} onChange={(e) => onChange({ ...s, amountReceived: e.target.value })} placeholder="معلومة للمراقب — الحسابات تبقى بالفاتورة" /></label>
         {/* (دازاي 11-15) «الليدر يكتب ملاحظات إضافية ع التقرير» */}
         <label className="block rounded-lg border border-slate-300 sm:col-span-2"><span className="block bg-[#0f2040] px-2 py-1.5 text-center text-sm font-black text-white">📝 ملاحظات الليدر الإضافية</span>
-          <textarea rows={3} className="w-full p-2 text-sm outline-none" value={s.leaderNotes ?? ''} onChange={(e) => onChange({ ...s, leaderNotes: e.target.value })} placeholder="أي شي صار بالشغل تريد الإدارة تعرفه (اختياري)" /></label>
+          <textarea rows={3} className="w-full p-2 text-sm outline-none" value={s.leaderNotes ?? ''} onChange={(e) => onChange({ ...s, leaderNotes: e.target.value })} placeholder="أي شيء حدث في العمل تريد أن تعرفه الإدارة (اختياري)" /></label>
       </div>
     </div>
   )

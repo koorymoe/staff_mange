@@ -439,7 +439,7 @@ export default function SuppliersPage() {
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{list.map(renderCard)}</div>
                 </section>
               ))}
-              {filtered.length === 0 && <p className="text-slate-400">ماكو موردين</p>}
+              {filtered.length === 0 && <p className="text-slate-400">لا يوجد موردون</p>}
             </div>
           ) : (
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

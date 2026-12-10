@@ -201,7 +201,7 @@ export default function LocationPicker({ value, onChange }: Props) {
         }
         const accText = acc >= 1000 ? `${(acc / 1000).toFixed(1)} كم` : `${acc} م`
         if (acc > 500) {
-          setLocInfo({ kind: 'warn', text: `⚠️ هذا موقع تقريبي (±${accText}) — الجهاز ما بيه GPS فالمتصفح قدّره من الإنترنت. اسحب العلامة الحمراء لمكانها الصح، أو حط رابط كوكل ماب، أو حدده من الموبايل.` })
+          setLocInfo({ kind: 'warn', text: `⚠️ هذا موقع تقريبي (±${accText}) — الجهاز ليس فيه GPS فقدّره المتصفح من الإنترنت. اسحب العلامة الحمراء إلى مكانها الصحيح، أو ضع رابط خرائط Google، أو حدّده من الهاتف.` })
         } else {
           setLocInfo({ kind: 'ok', text: `✓ تم تحديد موقعك بدقة ±${accText}` })
         }

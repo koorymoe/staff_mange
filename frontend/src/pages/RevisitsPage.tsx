@@ -76,7 +76,7 @@ export default function RevisitsPage() {
           <h2 className="text-2xl font-bold text-brand-900">الرجعات</h2>
           <p className="text-sm text-slate-500">
             حجز عاد للزبون نفسه والخدمة نفسها خلال {rep?.windowDays ?? 30} يوم من الإنجاز — أي ربما لم يُنجز العمل الأول بشكل صحيح.
-            تنحسب على ليدر الحجز الأول. للمتابعة والتدريب، مو للخصم.
+            تُحسب على ليدر الحجز الأول. للمتابعة والتدريب، لا للخصم.
           </p>
         </div>
       </div>

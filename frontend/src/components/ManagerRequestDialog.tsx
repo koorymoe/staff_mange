@@ -43,7 +43,7 @@ export default function ManagerRequestDialog({ onClose, withInventory }: { onClo
   return (
     <Modal title="📨 رفع طلب للمدير" onClose={onClose} size="md" busy={busy} bodyClassName="space-y-3 p-5">
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} placeholder="العنوان (مثلاً: نحتاج موافقة على شراء دريلات)" className="w-full rounded-lg border border-slate-200 p-2 text-sm" />
-        <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={4} placeholder="شنو المطلوب بالضبط؟" className="w-full rounded-lg border border-slate-200 p-2 text-sm" />
+        <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={4} placeholder="ما المطلوب بالضبط؟" className="w-full rounded-lg border border-slate-200 p-2 text-sm" />
         <div className="flex flex-wrap gap-2">
           {(Object.keys(PRIORITY) as ManagerRequest['priority'][]).map((p) => (
             <button key={p} type="button" onClick={() => setPriority(p)}

@@ -277,7 +277,7 @@ export default function ExhibitionsPage({ embedded }: { embedded?: boolean } = {
                   ))}
                 </div>
               ))}
-              {employees.length === 0 && <p className="p-4 text-center text-sm text-slate-400">ماكو موظفين</p>}
+              {employees.length === 0 && <p className="p-4 text-center text-sm text-slate-400">لا يوجد موظفون</p>}
             </div>
 
             <div className="mt-4 flex gap-2">

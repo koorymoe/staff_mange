@@ -48,7 +48,7 @@ export default function ProjectDelaysPanel() {
             <tr><th className="p-2">المشروع</th><th className="p-2">المسؤول</th><th className="p-2">المرحلة</th><th className="p-2">الأيام / الحد</th><th className="p-2">اليوم</th><th className="p-2">سبب التأخير</th></tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {shown.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-400">ماكو مشاريع متجاوزة 👌</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-400">لا توجد مشاريع متجاوزة 👌</td></tr>}
             {shown.map((p) => (
               <tr key={p.id} className={p.overLimit && !p.delayReason ? 'bg-red-50/50' : ''}>
                 <td className="p-2"><b>{p.name}</b> <span className="text-xs text-slate-400">{p.code}</span></td>

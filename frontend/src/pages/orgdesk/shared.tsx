@@ -42,7 +42,7 @@ export const statuses = {
 export const date = (value: string) => {
   const d = new Date(value)
   return Number.isNaN(d.getTime())
-    ? 'التاريخ مو متوفر'
+    ? 'التاريخ غير متوفر'
     : new Intl.DateTimeFormat('ar-IQ', {
         timeZone: 'Asia/Baghdad',
         dateStyle: 'medium',

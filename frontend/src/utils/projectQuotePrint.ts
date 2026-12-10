@@ -335,11 +335,11 @@ table.specs th { width: 34%; color: #1e3a8a; font-weight: 700 } table.specs td {
 /* #12 #14: الشعار واسم الشركة يمين الغلاف وأوضح */
 .cover-top .hdr-co { justify-content: flex-start } .cover-top .hdr-co img { width: 58px; height: 58px } .cover-top .hdr-co div { font-size: 13px; line-height: 1.5 }
 .cover-label { margin-top: 26mm } .cover h1 { font-size: 46px; line-height: 1.35 }
-/* #13: مسرح الصور بالواجهة — الوسطى أكبر، والكل على نفس الأرضية؛ أو صورة وحدة مرفوعة */
+/* #13: مسرح الصور بالواجهة — الوسطى أكبر، والكل على نفس الأرضية؛ أو صورة واحدة مرفوعة */
 .collage { align-items: flex-end; justify-content: center; gap: 6mm; padding: 10mm 12mm 12mm }
 .col-item { width: 46mm; height: 48mm; align-items: flex-end } .col-item.main { width: 62mm; height: 64mm }
 .collage.has-hero { padding: 0; overflow: hidden } .hero-img { width: 100%; height: 100%; object-fit: cover; border-radius: 18px }
-/* #15: النص الطويل سطرين مو سطر واحد ناعم */
+/* #15: النص الطويل سطرين لا سطر واحد ناعم */
 .ov-hero h2 { max-width: 150mm; text-wrap: balance } .ov-hero p { max-width: 128mm; font-size: 13px; line-height: 1.8; text-wrap: balance }
 .stats b { font-size: 30px } .stats div { padding: 14px 10px }
 /* #16: محاور المشروع — وسم صغير، عنوان واضح، ووصف سطرين */

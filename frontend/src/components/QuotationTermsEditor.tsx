@@ -27,7 +27,7 @@ export default function QuotationTermsEditor({ onClose }: { onClose: () => void 
 
   return (
     <Modal title="⚙️ الشروط والأحكام بعرض السعر" onClose={onClose} size="lg" busy={busy} layer="z-[90]">
-        <p className="mt-1 text-xs text-slate-500">تطلع بكل عرض سعر جديد بنفس هالترتيب. العروض الي انطبعت قبل تبقى مثل ما هي.</p>
+        <p className="mt-1 text-xs text-slate-500">تظهر في كل عرض سعر جديد بهذا الترتيب نفسه. والعروض التي طُبعت سابقاً تبقى كما هي.</p>
         {terms === null ? <p className="mt-4 text-slate-400">جاري التحميل…</p> : (
           <div className="mt-4 space-y-2">
             {terms.map((t, i) => (

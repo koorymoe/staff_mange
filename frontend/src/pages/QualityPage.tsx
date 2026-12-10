@@ -76,7 +76,7 @@ export default function QualityPage() {
             <Link to="/complaints" className="rounded-lg bg-[#0f2040] px-3 py-1.5 text-xs font-bold text-white hover:brightness-110">افتح متابعة الشكاوى وعالجها ←</Link>
           </div>
           {openComplaints.length === 0 ? (
-            <p className="text-sm text-emerald-700">ماكو شكوى مفتوحة ✓</p>
+            <p className="text-sm text-emerald-700">لا توجد شكوى مفتوحة ✓</p>
           ) : (
             <div className="divide-y divide-slate-100">
               {openComplaints.slice(0, 10).map((c) => (

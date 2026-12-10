@@ -18,7 +18,7 @@ export default function TrainingBanner({ hasMaterials }: { hasMaterials: boolean
   if (!inTrainingWindow(from, to, now)) return null
   return (
     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-gradient-to-l from-[#1e3a8a] to-[#2563eb] px-4 py-3 text-white shadow">
-      <span className="text-sm font-bold">📚 {from && to ? `هسه وقت تدريبك (${from}–${to})` : 'عندك مواد تدريب'} — كمّلها، وشغلك يبقى مفتوح.</span>
+      <span className="text-sm font-bold">📚 {from && to ? `الآن وقت تدريبك (${from}–${to})` : 'عندك مواد تدريب'} — كمّلها، وشغلك يبقى مفتوح.</span>
       <Link to="/training" className="rounded-lg bg-white px-3 py-1.5 text-sm font-extrabold text-[#1e3a8a] hover:bg-blue-50">ادخل التدريب</Link>
     </div>
   )

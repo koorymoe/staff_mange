@@ -114,7 +114,7 @@ export default function PlanSheetEditor({ file, typeName, setId, projectName: pn
             </div>
           </div>
           <div>
-            <p className="mb-1 text-xs font-bold text-slate-500">معاينة — هيچ تطلع بالـPDF</p>
+            <p className="mb-1 text-xs font-bold text-slate-500">معاينة — هكذا تظهر في الـPDF</p>
             <div className={`flex aspect-[1.414/1] gap-1.5 rounded-lg border border-slate-300 bg-slate-50 p-2 ${pos === 'right' ? 'flex-row' : 'flex-col'}`}>
               {pos === 'right' && block}
               <div className="grid min-h-0 flex-1 place-items-center overflow-hidden rounded bg-white">

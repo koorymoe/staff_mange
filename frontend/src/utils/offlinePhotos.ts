@@ -60,7 +60,7 @@ export async function uploadOrQueue(bookingId: string, phase: 'BEFORE' | 'AFTER'
     try {
       await tx('readwrite', (s) => s.put({ id: crypto.randomUUID?.() ?? String(Date.now()), employeeId: currentEmployeeId(), bookingId, phase, blob, at: new Date().toISOString(), tries: 0 }))
     } catch {
-      throw new Error('ماكو نت وذاكرة الموبايل ما تشيل الصورة — فرّغ مساحة أو صوّرها من يرجع النت')
+      throw new Error('لا يوجد اتصال وذاكرة الهاتف لا تتسع للصورة — فرّغ مساحة أو صوّرها حين يعود الاتصال')
     }
     window.dispatchEvent(new Event('photo-queue'))
     return { queued: true }

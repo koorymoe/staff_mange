@@ -13,7 +13,7 @@ export default function SlaBoardCard() {
   const over = rows.filter((r) => r.hoursLeft < 0) // الترتيب من السيرفر: الأقرب للموعد أول
   return (
     <section className="rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm" aria-label="مواعيد الالتزام">
-      <b>⏱ مواعيد الالتزام ويا الزبون</b>
+      <b>⏱ مواعيد الالتزام مع الزبون</b>
       {over.length > 0 && <span className="mr-2 rounded bg-rose-600 px-2 py-0.5 text-xs font-bold text-white">{over.length} فات موعدها</span>}
       <ul className="mt-1 space-y-0.5">
         {rows.slice(0, 15).map((r) => (

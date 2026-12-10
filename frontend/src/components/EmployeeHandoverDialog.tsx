@@ -17,7 +17,7 @@ export default function EmployeeHandoverDialog({ from, employees, onClose, onDon
   const pick = employees.filter((e) => e.id !== from.id && e.status === 'ACTIVE' && e.role !== 'ADMIN')
   const lines = pre ? [
     `المنصب: ${roleLabel(pre.position)}`, `${pre.permissions} صلاحية`, `${pre.bookings} حجز مفتوح`, `${pre.missions} مهمة ميدانية`,
-    `${pre.projects} مشروع يشرف عليه`, `${pre.complaints} شكوى مكلّف بيها`, `${pre.extraTasks} مهمة إضافية`,
+    `${pre.projects} مشروع يشرف عليه`, `${pre.complaints} شكوى مكلّف بها`, `${pre.extraTasks} مهمة إضافية`,
     ...(pre.deptHead ? ['مسؤولية القسم'] : []),
   ] : []
   const go = async () => {

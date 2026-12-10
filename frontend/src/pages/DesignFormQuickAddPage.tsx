@@ -23,7 +23,7 @@ export default function DesignFormQuickAddPage() {
   if (forms.length === 0) {
     return (
       <div dir="rtl" className="rounded-xl border border-white bg-white p-8 text-center shadow-sm">
-        <p className="text-slate-500">ما عندك أي فورمة بعد — سوّي فورمة جديدة الأول من صفحة "فورمة التصميم" وبعدها تكدر تضيفلها الأسئلة.</p>
+        <p className="text-slate-500">ليست لديك أي استمارة بعد — أنشئ استمارة جديدة أولاً من صفحة "فورمة التصميم" ثم يمكنك إضافة الأسئلة إليها.</p>
         <Link to="/design-forms" className="mt-4 inline-block rounded-lg px-5 py-2 text-sm font-bold text-white" style={{ background: PRIMARY }}>
           فورمة التصميم
         </Link>
