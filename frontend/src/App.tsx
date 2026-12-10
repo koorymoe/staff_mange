@@ -107,6 +107,10 @@ const DesignSetsPage = lazyRetry(() => import('./pages/DesignSetsPage'))
 const DesignSetPage = lazyRetry(() => import('./pages/DesignSetPage'))
 const PlanSetsPage = lazyRetry(() => import('./pages/PlanSetsPage'))
 const PlanSetPage = lazyRetry(() => import('./pages/PlanSetPage'))
+// (12-10) ◆ مركز المشاريع: تصميم الكهرباء وحاسبة الطاقة والصفحة الرئيسية
+const ElecDesignPage = lazyRetry(() => import('./command/ElecDesignPage'))
+const SolarCalcPage = lazyRetry(() => import('./command/SolarCalcPage'))
+const PcHomeRoute = lazyRetry(() => import('./command/PcHomeRoute'))
 const ScoreMonitorPage = lazyRetry(() => import('./pages/ScoreMonitorPage'))
 const MyOrgCard = lazyRetry(() => import('./components/MyOrgCard'))
 const DepartmentsPage = lazyRetry(() => import('./pages/DepartmentsPage'))
@@ -273,6 +277,9 @@ function App() {
           {/* (ك) 11-10: 📐 سيت المخططات — الخادم يحصرها (نفس صيت التصاميم) */}
           <Route path="plan-sets" element={<PlanSetsPage />} />
           <Route path="plan-sets/:id" element={<PlanSetPage />} />
+          <Route path="pc" element={<PcHomeRoute />} />
+          <Route path="elec-design" element={<ElecDesignPage />} />
+          <Route path="solar-calc" element={<SolarCalcPage />} />
           <Route path="org/plans" element={<RequireAdmin><OrgPlansPage /></RequireAdmin>} />
           <Route path="org/desk" element={<OrgDeskPage />} />
           <Route path="org/desk/:divisionId" element={<OrgDeskPage />} />

@@ -879,6 +879,67 @@ func autoMigrations() []Migration {
 			ALTER TABLE "SecretaryVoice" ADD CONSTRAINT "SecretaryVoice_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
 		`,
 		},
+		{
+			Version: "0558_elec_design",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "ElecDesign" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"code" text NOT NULL,
+	"title" text NOT NULL,
+	"projectId" text,
+	"planSetId" text,
+	"designerId" text NOT NULL,
+	"inputs" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"overrides" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"snapshot" jsonb,
+	"status" text DEFAULT 'draft'::text NOT NULL,
+	"submittedAt" timestamp with time zone,
+	"reviewedById" text,
+	"reviewedAt" timestamp with time zone,
+	"reviewNote" text,
+	"archivedAt" timestamp with time zone,
+	"archivedById" text,
+	"archiveReason" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "ElecSuggestion" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"designId" text NOT NULL,
+	"section" text NOT NULL,
+	"code" text NOT NULL,
+	"level" text NOT NULL,
+	"text" text NOT NULL,
+	"why" text NOT NULL,
+	"apply" jsonb,
+	"decision" text DEFAULT 'pending'::text NOT NULL,
+	"decidedById" text,
+	"decidedAt" timestamp with time zone,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_pkey" PRIMARY KEY (id);
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_code_key" UNIQUE (code);
+			ALTER TABLE "ElecSuggestion" ADD CONSTRAINT "ElecSuggestion_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "ElecDesign_designer_idx" ON public."ElecDesign" USING btree ("designerId") WHERE ("archivedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "ElecDesign_status_idx" ON public."ElecDesign" USING btree (status) WHERE ("archivedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "ElecSuggestion_design_idx" ON public."ElecSuggestion" USING btree ("designId");
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_status_check" CHECK ((status = ANY (ARRAY['draft'::text, 'review'::text, 'approved'::text, 'returned'::text])));
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_title_check" CHECK (((char_length(title) >= 2) AND (char_length(title) <= 200)));
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_inputs_check" CHECK ((jsonb_typeof(inputs) = 'object'::text));
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_overrides_check" CHECK ((jsonb_typeof(overrides) = 'object'::text));
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_reviewer_check" CHECK ((("reviewedById" IS NULL) OR ("reviewedById" <> "designerId")));
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_archive_check" CHECK ((("archivedAt" IS NULL) OR (("archivedById" IS NOT NULL) AND (char_length("archiveReason") >= 3))));
+			ALTER TABLE "ElecSuggestion" ADD CONSTRAINT "ElecSuggestion_level_check" CHECK ((level = ANY (ARRAY['info'::text, 'warn'::text, 'danger'::text])));
+			ALTER TABLE "ElecSuggestion" ADD CONSTRAINT "ElecSuggestion_decision_check" CHECK ((decision = ANY (ARRAY['pending'::text, 'accepted'::text, 'ignored'::text, 'stale'::text])));
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project"(id) ON DELETE SET NULL;
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_planSetId_fkey" FOREIGN KEY ("planSetId") REFERENCES "PlanSet"(id) ON DELETE SET NULL;
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_designerId_fkey" FOREIGN KEY ("designerId") REFERENCES "Employee"(id);
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_reviewedById_fkey" FOREIGN KEY ("reviewedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "ElecDesign" ADD CONSTRAINT "ElecDesign_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "ElecSuggestion" ADD CONSTRAINT "ElecSuggestion_designId_fkey" FOREIGN KEY ("designId") REFERENCES "ElecDesign"(id);
+			ALTER TABLE "ElecSuggestion" ADD CONSTRAINT "ElecSuggestion_decidedById_fkey" FOREIGN KEY ("decidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

@@ -1897,6 +1897,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	designSetHandler := handler.NewDesignSetHandler(designSetService, permissionRepo)
 	// (ك) 11-10: 📐 سيت المخططات بطلب دازاي — نفس صلاحيات صيت التصاميم (بالخدمة)
 	planSetHandler := handler.NewPlanSetHandler(service.NewPlanSetService(db, designSetService), permissionRepo)
+	elecDesignHandler := handler.NewElecDesignHandler(service.NewElecDesignService(db, designSetService, notificationRepo), permissionRepo)
 	for _, rt := range []struct {
 		pat string
 		fn  http.HandlerFunc
@@ -1924,6 +1925,18 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"POST /api/plan-sets/{id}/files", planSetHandler.AddFile},
 		{"DELETE /api/plan-files/{id}", planSetHandler.RemoveFile},
 		{"PUT /api/plan-files/{id}/sheet", planSetHandler.UpdateSheet},
+		// ⚡ تصميم الكهرباء (12-10) — نفس صلاحيات صيت التصاميم (بالخدمة)
+		{"GET /api/elec-designs/options", elecDesignHandler.Options},
+		{"GET /api/elec-designs", elecDesignHandler.List},
+		{"POST /api/elec-designs", elecDesignHandler.Create},
+		{"POST /api/elec-designs/preview", elecDesignHandler.Preview},
+		{"GET /api/elec-designs/{id}", elecDesignHandler.Get},
+		{"PUT /api/elec-designs/{id}", elecDesignHandler.Save},
+		{"POST /api/elec-designs/{id}/copilot", elecDesignHandler.Copilot},
+		{"POST /api/elec-designs/{id}/submit", elecDesignHandler.Submit},
+		{"POST /api/elec-designs/{id}/review", elecDesignHandler.Review},
+		{"POST /api/elec-designs/{id}/archive", elecDesignHandler.Archive},
+		{"POST /api/elec-suggestions/{id}", elecDesignHandler.Decide},
 	} {
 		// (ون بيس 11-10) الصلاحية بالخدمة (CanSee/CanManage — ErrDesignHidden ← 404)
 		designsApp.Add(rt.pat, core.Rule{Label: rt.pat + " — الفحص بالخدمة (صيت التصاميم/المخططات)", Anyone: true}, rt.fn)
