@@ -183,7 +183,7 @@
 |---|---|---|---|
 | `bookings.coordinate` | ينسّق: يعيّن الكادر ويثبّت الموعد ويأجل لحد 3 أيام (أكثر بموافقة) | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings/crew-options`<br>`POST /api/v1/bookings/{id}/confirm`<br>`POST /api/v1/bookings/{id}/postpone`<br>`PUT /api/v1/bookings/{id}/crew` |
 | `bookings.field` | الليدر: يسجل مراحل الميدان والصور وتقرير العمل لحجوزاته | سجلاته هو | `POST /api/v1/me/bookings/{id}/photos`<br>`POST /api/v1/me/bookings/{id}/report`<br>`POST /api/v1/me/bookings/{id}/stages`<br>`POST /api/v1/old/bookings/{id}/stage-proof`<br>`PUT /api/v1/old/bookings/{id}/accept`<br>`PUT /api/v1/old/bookings/{id}/arrived`<br>`PUT /api/v1/old/bookings/{id}/complete`<br>`PUT /api/v1/old/bookings/{id}/depart`<br>`PUT /api/v1/old/bookings/{id}/materials-ready`<br>`PUT /api/v1/old/bookings/{id}/start` |
-| `bookings.manage` | يسجل حجز ويعدّل بنوده، بانتظار الزبون، يلغي بسبب، يطلب «مكرر»، يأكد الرجعة | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings-open/{customer}`<br>`GET /api/v1/bookings/customers`<br>`GET /api/v1/bookings/leads`<br>`POST /api/v1/bookings`<br>`POST /api/v1/bookings/leads/{id}/convert`<br>`POST /api/v1/bookings/leads/{id}/dismiss`<br>`POST /api/v1/bookings/lines/{id}/remove`<br>`POST /api/v1/bookings/{id}/cancel`<br>`POST /api/v1/bookings/{id}/duplicate`<br>`POST /api/v1/bookings/{id}/lines`<br>`POST /api/v1/bookings/{id}/location`<br>`POST /api/v1/bookings/{id}/paperwork`<br>`POST /api/v1/bookings/{id}/replied`<br>`POST /api/v1/bookings/{id}/return`<br>`POST /api/v1/bookings/{id}/transfer`<br>`POST /api/v1/bookings/{id}/wait` |
+| `bookings.manage` | يسجل حجز ويعدّل بنوده، بانتظار الزبون، يلغي بسبب، يطلب «مكرر»، يأكد الرجعة | بالصلاحية (بلا وحدة) | `GET /api/v1/bookings-open/{customer}`<br>`GET /api/v1/bookings/customers`<br>`GET /api/v1/bookings/leads`<br>`POST /api/v1/bookings`<br>`POST /api/v1/bookings/leads/{id}/convert`<br>`POST /api/v1/bookings/leads/{id}/dismiss`<br>`POST /api/v1/bookings/lines/{id}/remove`<br>`POST /api/v1/bookings/{id}/cancel`<br>`POST /api/v1/bookings/{id}/duplicate`<br>`POST /api/v1/bookings/{id}/lines`<br>`POST /api/v1/bookings/{id}/location`<br>`POST /api/v1/bookings/{id}/paperwork`<br>`POST /api/v1/bookings/{id}/replied`<br>`POST /api/v1/bookings/{id}/return`<br>`POST /api/v1/bookings/{id}/transfer`<br>`POST /api/v1/bookings/{id}/wait`<br>`POST /api/v1/old/bookings` |
 | `bookings.my` | يشوف الحجوزات اللي هو بكادرها | سجلاته هو | `GET /api/v1/me/bookings`<br>`GET /api/v1/me/bookings/route`<br>`GET /api/v1/me/bookings/{id}`<br>`GET /api/v1/me/bookings/{id}/photos/{file}`<br>`GET /api/v1/old/bookings` |
 | `bookings.partner` | واجهة الشريك (البروشور): الخدمات وطلب حجز — بلا دخول، بمفتاح X-Partner-Key يتفحص بالمعالج | عام (بلا دخول) | `GET /api/v1/partner/governorates`<br>`GET /api/v1/partner/services`<br>`POST /api/v1/partner/bookings` |
 | `bookings.reopen` | يعيد فتح حجز منجز أو مسكّر (بسبب) — وحدة التدقيق | بالصلاحية (بلا وحدة) | `POST /api/v1/bookings/{id}/reopen` |
@@ -231,11 +231,11 @@
 
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
-| `customers.manage` | يضيف زبون ويعدّل بياناته ويوقفه (بسبب) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers`<br>`POST /api/v1/customers/{id}/active`<br>`PUT /api/v1/customers/{id}` |
+| `customers.manage` | يضيف زبون ويعدّل بياناته ويوقفه (بسبب) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers`<br>`POST /api/v1/customers/{id}/active`<br>`POST /api/v1/old/customers`<br>`PUT /api/v1/customers/{id}`<br>`PUT /api/v1/old/customers/{id}` |
 | `customers.request_merge` | يطلب دمج زبون مكرر بالأصلي (بموافقة) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/{id}/merge` |
 | `customers.request_vip` | يقترح زبون شخصية مهمة (VIP) أو يشيلها (بموافقة) | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/{id}/vip` |
 | `customers.undo_merge` | يفك دمج زبونين (بسبب) — كلشي يرجع لمكانه | بالصلاحية (بلا وحدة) | `POST /api/v1/customers/merges/{id}/undo` |
-| `customers.view` | يشوف الزبائن ويبحث (اسم، هاتف، كود) ويفتح ملف الزبون | بالصلاحية (بلا وحدة) | `GET /api/v1/customers`<br>`GET /api/v1/customers/{id}`<br>`GET /api/v1/customers/{id}/bookings` |
+| `customers.view` | يشوف الزبائن ويبحث (اسم، هاتف، كود) ويفتح ملف الزبون | بالصلاحية (بلا وحدة) | `GET /api/v1/customers`<br>`GET /api/v1/customers/{id}`<br>`GET /api/v1/customers/{id}/bookings`<br>`GET /api/v1/old/customers`<br>`GET /api/v1/old/customers/lookup`<br>`GET /api/v1/old/customers/{id}` |
 
 | الصفحة | المسار | الفعل | الملف |
 |---|---|---|---|

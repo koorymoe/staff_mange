@@ -13,14 +13,14 @@
 
 ## الأرقام
 
-- ✅ محوّل: **23**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **873**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
+- ✅ محوّل: **29**  ·  🔧 إله تطبيق بـv2 ويحتاج محوّل: **867**  ·  — ما إله مقابل بـv2 (قرارك): **136**  ·  ❓ ما مصنّف: **0**
 - المجموع: **1032** مسار (من `oldweb/src`)
 
 ## حسب القسم
 
 | القسم (القديم) | تطبيق v2 | ✅ | 🔧 | — | ❓ |
 |---|---|---|---|---|---|
-| `bookings` | bookings | 4 | 69 | 0 | 0 |
+| `bookings` | bookings | 5 | 68 | 0 | 0 |
 | `ai` | الذكاء (ماتركس والوكلاء القدماء) | 0 | 0 | 59 | 0 |
 | `inventory` | tools/stock | 0 | 40 | 0 | 0 |
 | `vehicles` | fleet | 0 | 34 | 0 | 0 |
@@ -52,7 +52,7 @@
 | `plan-sets` | design | 0 | 8 | 0 | 0 |
 | `exhibitions` | media | 0 | 7 | 0 | 0 |
 | `services` | services | 1 | 6 | 0 | 0 |
-| `customers` | customers | 0 | 7 | 0 | 0 |
+| `customers` | customers | 5 | 2 | 0 | 0 |
 | `workplace-issues` | quality | 0 | 7 | 0 | 0 |
 | `auth` | accounts | 1 | 5 | 0 | 0 |
 | `stats-management` | desk | 0 | 6 | 0 | 0 |
@@ -365,7 +365,7 @@
 <details><summary><code>bookings</code> (73)</summary>
 
 - ✅ `GET /bookings`
-- 🔧 `POST /bookings`
+- ✅ `POST /bookings`
 - 🔧 `GET /bookings/archived{}`
 - 🔧 `GET /bookings/handover-candidates`
 - 🔧 `GET /bookings/internal-paperwork`
@@ -563,13 +563,13 @@
 
 <details><summary><code>customers</code> (7)</summary>
 
-- 🔧 `GET /customers`
-- 🔧 `POST /customers`
+- ✅ `GET /customers`
+- ✅ `POST /customers`
 - 🔧 `GET /customers/gps`
-- 🔧 `GET /customers/lookup`
+- ✅ `GET /customers/lookup`
 - 🔧 `GET /customers/page`
-- 🔧 `GET /customers/{}`
-- 🔧 `PUT /customers/{}`
+- ✅ `GET /customers/{}`
+- ✅ `PUT /customers/{}`
 
 </details>
 
