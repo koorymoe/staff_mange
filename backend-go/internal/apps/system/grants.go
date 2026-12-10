@@ -86,7 +86,7 @@ func (a *App) grantsSet(w http.ResponseWriter, r *http.Request) {
 	var isAdmin bool
 	_ = a.deps.DB.Get(&isAdmin, `SELECT EXISTS (SELECT 1 FROM "Employee" WHERE id = $1 AND role::text = 'ADMIN' AND status::text = 'ACTIVE')`, emp)
 	if !isAdmin {
-		writeErr(w, http.StatusBadRequest, "صلاحيات المالك تنعطى لمدير النظام بس")
+		writeErr(w, http.StatusBadRequest, "صلاحيات المالك تُمنح لمدير النظام فقط")
 		return
 	}
 	allowed := map[string]bool{}
@@ -96,7 +96,7 @@ func (a *App) grantsSet(w http.ResponseWriter, r *http.Request) {
 	want := map[string]bool{}
 	for _, act := range in.Actions {
 		if !allowed[act] {
-			writeErr(w, http.StatusBadRequest, "فعل ما ينعطى: "+act)
+			writeErr(w, http.StatusBadRequest, "فعل لا يُمنح: "+act)
 			return
 		}
 		want[act] = true

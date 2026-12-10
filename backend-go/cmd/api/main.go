@@ -76,7 +76,7 @@ func main() {
 	if have, haveE, err := models.Introspect(db); err == nil {
 		haveO, _ := models.IntrospectObjects(db)
 		if p := models.DiffAll(models.Tables(), models.Enums(), models.Objects(), have, haveE, haveO); !p.Empty() {
-			log.Printf("⚠️ [models] القاعدة مو مطابقة للموديلات: %d ناقص بالقاعدة، %d زايد/متغيّر — go run ./cmd/makemigration -check", len(p.Safe), len(p.NeedsApproval))
+			log.Printf("⚠️ [models] القاعدة غير مطابقة للموديلات: %d ناقص في القاعدة، %d زائد/متغيّر — go run ./cmd/makemigration -check", len(p.Safe), len(p.NeedsApproval))
 		} else {
 			log.Printf("✅ [models] القاعدة مطابقة للموديلات (%d جدول)", len(have))
 		}
@@ -303,7 +303,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			if b {
 				return "مفعّل"
 			}
-			return "مطفي"
+			return "متوقف"
 		}
 		log.Printf("🤖 ماتركس: %s · السكرتير: %s · الجودة: %s · الحجوزات: %s (%s) · Gemini: %s · Whisper: %s",
 			onOff(cfg.AIKeyMatrix != ""), onOff(cfg.AIKeySecretary != ""), onOff(cfg.AIKeyQuality != ""), onOff(cfg.AIKeyBooking != ""),
@@ -434,7 +434,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		aiBrainService.SetJudge(modelJudge)
 		log.Printf("[ai] حاكم التحليل: %s (سقف يومي %d)", cfg.AIModel, cfg.AIDailyCap)
 	} else {
-		log.Printf("[ai] ماكو ANTHROPIC_API_KEY — التحليل بمحرّك القواعد")
+		log.Printf("[ai] لا يوجد ANTHROPIC_API_KEY — التحليل بمحرّك القواعد")
 	}
 	// ⚠️ الحلقة تشتغل بأي حال: القواعد وحدها تحلل توقف العمل، والإشارات
 	// چانت تتكدس بلا حكم لأن ماكو أحد يشغّل التحليل.
@@ -472,7 +472,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			log.Printf("[duplicate] حجوزات جديدة: %d، زبائن جدد: %d", bookings, customers)
 			// ماتركس يبلّغ: المالك والمدير وصاحب صلاحية تدقيق التكرار.
 			_ = notificationRepo.CreateForRolesOrPermission([]string{"OWNER", "ADMIN"}, "duplicate_review", "DUPLICATE",
-				fmt.Sprintf("🤖 ماتركس — لگيت تكرار جديد: %d زوج حجوزات و%d زوج زبائن. شوفهن بـ«ماتركس — التكرار» واتخذ إجراء.", bookings, customers))
+				fmt.Sprintf("🤖 ماتركس — وجدت تكراراً جديداً: %d زوج حجوزات و%d زوج زبائن. راجعها في «ماتركس — التكرار» واتخذ إجراءً.", bookings, customers))
 		}
 		// تقرير ماتركس اليومي (٩ الصبح بغداد): كم تكرار بعده معلّق — حتى ما ينسى.
 		now := time.Now().In(baghdadLoc)
@@ -881,7 +881,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			if n, err := middleware.CleanupIdempotency(db); err != nil {
 				log.Printf("[idempotency] تنظيف: %v", err)
 			} else if n > 0 {
-				log.Printf("[idempotency] انمسح %d مفتاح قديم", n)
+				log.Printf("[idempotency] مُسح %d مفتاح قديم", n)
 			}
 			time.Sleep(24 * time.Hour)
 		}
@@ -1133,7 +1133,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			if n, err := tgBot.PurgeOldPhotos(context.Background()); err != nil {
 				log.Printf("[telegram] تنظيف الصور: %v", err)
 			} else if n > 0 {
-				log.Printf("[telegram] انمسحت %d صورة بلاغ أقدم من أسبوع", n)
+				log.Printf("[telegram] مُسحت %d صورة بلاغ أقدم من أسبوع", n)
 			}
 			time.Sleep(24 * time.Hour)
 		}
@@ -1193,7 +1193,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		if n, err := workGate.SweepMatches(); err != nil {
 			log.Printf("report match: %v", err)
 		} else if n > 0 {
-			log.Printf("report match: %d تقرير بيه فرق", n)
+			log.Printf("report match: %d تقرير به فرق", n)
 		}
 	})
 	secs["daily_reports"].Set("GET /api/daily-reports", "daily_reports.get_root", workGate.ListDaily)
@@ -1296,7 +1296,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	accessApp.Set("GET /api/permissions/audit-log", "access.audit_log", accessHandler.AuditLog)
 	safeguard.Loop("الصلاحيات المؤقتة", 6*time.Minute, time.Hour, func() {
 		if n := accessHandler.SweepExpired(); n > 0 {
-			log.Printf("permissions: انشالت %d صلاحية مؤقتة خلص وقتها", n)
+			log.Printf("permissions: أُزيلت %d صلاحية مؤقتة انتهى وقتها", n)
 		}
 	})
 	accessApp.Set("POST /api/permissions/apply-defaults-all", "access.reset_all", permissionHandler.ApplyDefaultsAll)
@@ -1943,7 +1943,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	// «فقط الادمن والي اسويله حساب بمركز القيادة يكدر يشوف»: كل مسار هنا يحتاج توكن مركز القيادة
 	// (realm=command). توكن الموظف العادي ينرفض 404 حتى لو عنده صلاحيات بنظام الشركة.
 	commandOnly := func(label string) core.Rule {
-		return core.Rule{Label: label + " — حسابات مركز القيادة بس", Strict: true, Check: func(_ *core.Actor, r *http.Request) bool {
+		return core.Rule{Label: label + " — حسابات مركز القيادة فقط", Strict: true, Check: func(_ *core.Actor, r *http.Request) bool {
 			return middleware.RealmFromContext(r) == service.RealmCommand
 		}}
 	}
@@ -1953,7 +1953,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		pat, label string
 		fn         http.HandlerFunc
 	}{
-		{"GET /api/command/pm/portfolio", "يشوف كل المشاريع ومؤشراتها", pmHandler.Portfolio},
+		{"GET /api/command/pm/portfolio", "يطّلع على كل المشاريع ومؤشراتها", pmHandler.Portfolio},
 		{"GET /api/command/pm/options", "قائمة الموظفين ومشاريع الشركة للربط", pmHandler.Options},
 		{"GET /api/command/pm/customers", "يبحث بزبائن الشركة للربط", pmHandler.Customers},
 		{"POST /api/command/pm/projects", "ينشئ مشروع", pmHandler.CreateProject},
@@ -1962,10 +1962,10 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"POST /api/command/pm/projects/{id}/archive", "يؤرشف المشروع بسبب", pmHandler.ArchiveProject},
 		{"POST /api/command/pm/projects/{id}/tasks", "يضيف مرحلة للجدول", pmHandler.AddTask},
 		{"PUT /api/command/pm/tasks/{id}", "يعدّل مرحلة وإنجازها", pmHandler.UpdateTask},
-		{"POST /api/command/pm/tasks/{id}/archive", "يشيل مرحلة بسبب", pmHandler.ArchiveTask},
+		{"POST /api/command/pm/tasks/{id}/archive", "يزيل مرحلة بسبب", pmHandler.ArchiveTask},
 		{"POST /api/command/pm/projects/{id}/boq", "يضيف بند لجدول الكميات", pmHandler.AddBoq},
 		{"PUT /api/command/pm/boq/{id}", "يعدّل بند الكميات", pmHandler.UpdateBoq},
-		{"POST /api/command/pm/boq/{id}/archive", "يشيل بند بسبب", pmHandler.ArchiveBoq},
+		{"POST /api/command/pm/boq/{id}/archive", "يزيل بند بسبب", pmHandler.ArchiveBoq},
 		{"POST /api/command/pm/projects/{id}/costs", "يسجّل مصروف على المشروع", pmHandler.AddCost},
 		{"POST /api/command/pm/costs/{id}/void", "يلغي مصروف بسبب", pmHandler.VoidCost},
 		{"POST /api/command/pm/projects/{id}/billings", "يضيف دفعة زبون", pmHandler.AddBilling},
@@ -1979,10 +1979,10 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"GET /api/command/pm/parties", "دليل المقاولين الثانويين والموردين", pmHandler.Parties},
 		{"POST /api/command/pm/parties", "يضيف مقاول أو مورد للدليل", pmHandler.AddParty},
 		{"PUT /api/command/pm/parties/{id}", "يعدّل مقاول أو مورد", pmHandler.UpdateParty},
-		{"POST /api/command/pm/parties/{id}/archive", "يشيل مقاول من الدليل بسبب", pmHandler.ArchiveParty},
-		{"POST /api/command/pm/projects/{id}/subcontracts", "يسوي عقد باطن", pmHandler.AddSubcontract},
+		{"POST /api/command/pm/parties/{id}/archive", "يزيل مقاول من الدليل بسبب", pmHandler.ArchiveParty},
+		{"POST /api/command/pm/projects/{id}/subcontracts", "ينشئ عقد باطن", pmHandler.AddSubcontract},
 		{"PUT /api/command/pm/subcontracts/{id}", "يعدّل عقد باطن", pmHandler.UpdateSubcontract},
-		{"POST /api/command/pm/subcontracts/{id}/archive", "يشيل عقد باطن بلا مستخلصات بسبب", pmHandler.ArchiveSubcontract},
+		{"POST /api/command/pm/subcontracts/{id}/archive", "يزيل عقد باطن بلا مستخلصات بسبب", pmHandler.ArchiveSubcontract},
 		{"POST /api/command/pm/subcontracts/{id}/release", "يطلق محتجز مقاول الباطن", pmHandler.ReleaseRetention},
 		{"POST /api/command/pm/projects/{id}/certificates/preview", "يحسب المستخلص بلا حفظ", pmHandler.PreviewCertificate},
 		{"POST /api/command/pm/projects/{id}/certificates", "يعدّ مستخلص", pmHandler.AddCertificate},
@@ -1992,7 +1992,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"POST /api/command/pm/projects/{id}/bonds", "يسجّل خطاب ضمان", pmHandler.AddBond},
 		{"PUT /api/command/pm/bonds/{id}", "يمدد أو يصحح خطاب ضمان", pmHandler.UpdateBond},
 		{"POST /api/command/pm/bonds/{id}/release", "يسترجع خطاب ضمان", pmHandler.ReleaseBond},
-		{"GET /api/command/re/overview", "يشوف كل العقارات المُدارة وتحصيلها", reHandler.Overview},
+		{"GET /api/command/re/overview", "يطّلع على كل العقارات المُدارة وتحصيلها", reHandler.Overview},
 		{"GET /api/command/re/customers", "يبحث بزبائن الشركة لربط المالك", reHandler.Customers},
 		{"POST /api/command/re/properties", "يضيف عقار يديره لمالكه", reHandler.CreateProperty},
 		{"GET /api/command/re/properties/{id}", "يفتح العقار بوحداته وعقوده وحساباته", reHandler.Get},
@@ -2001,8 +2001,8 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"POST /api/command/re/properties/{id}/archive", "يؤرشف العقار بسبب", reHandler.ArchiveProperty},
 		{"POST /api/command/re/properties/{id}/units", "يضيف وحدة للعقار", reHandler.AddUnit},
 		{"PUT /api/command/re/units/{id}", "يعدّل وحدة", reHandler.UpdateUnit},
-		{"POST /api/command/re/units/{id}/archive", "يشيل وحدة بسبب", reHandler.ArchiveUnit},
-		{"POST /api/command/re/units/{id}/leases", "يسوي عقد إيجار ويولّد أقساطه", reHandler.AddLease},
+		{"POST /api/command/re/units/{id}/archive", "يزيل وحدة بسبب", reHandler.ArchiveUnit},
+		{"POST /api/command/re/units/{id}/leases", "ينشئ عقد إيجار ويولّد أقساطه", reHandler.AddLease},
 		{"POST /api/command/re/leases/{id}/end", "ينهي عقد إيجار", reHandler.EndLease},
 		{"POST /api/command/re/leases/{id}/charges", "يضيف مطالبة على المستأجر", reHandler.AddCharge},
 		{"POST /api/command/re/charges/{id}/void", "يلغي مطالبة بسبب", reHandler.VoidCharge},
@@ -2011,7 +2011,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"POST /api/command/re/properties/{id}/expenses", "يسجّل مصروف على العقار", reHandler.AddExpense},
 		{"POST /api/command/re/expenses/{id}/void", "يلغي مصروف عقار بسبب", reHandler.VoidExpense},
 		{"POST /api/command/re/properties/{id}/payouts", "يسجّل تسليم فلوس للمالك", reHandler.AddPayout},
-		{"POST /api/command/re/payouts/{id}/void", "يلغي تسليم للمالك بسبب", reHandler.VoidPayout},
+		{"POST /api/command/re/payouts/{id}/void", "يلغي تسليم للمالك فقطبب", reHandler.VoidPayout},
 		{"GET /api/command/elec-designs/options", "خيارات تصميم الكهرباء", elecDesignHandler.Options},
 		{"GET /api/command/elec-designs", "قائمة تصاميم الكهرباء", elecDesignHandler.List},
 		{"POST /api/command/elec-designs", "ينشئ تصميم كهرباء", elecDesignHandler.Create},
@@ -2020,7 +2020,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"PUT /api/command/elec-designs/{id}", "يحفظ مدخلات التصميم", elecDesignHandler.Save},
 		{"POST /api/command/elec-designs/{id}/copilot", "يشغّل المساعد على التصميم", elecDesignHandler.Copilot},
 		{"POST /api/command/elec-designs/{id}/submit", "يرسل التصميم للاعتماد", elecDesignHandler.Submit},
-		{"POST /api/command/elec-designs/{id}/review", "يعتمد أو يرجّع التصميم", elecDesignHandler.Review},
+		{"POST /api/command/elec-designs/{id}/review", "يعتمد أو يُرجع التصميم", elecDesignHandler.Review},
 		{"POST /api/command/elec-designs/{id}/archive", "يؤرشف التصميم بسبب", elecDesignHandler.Archive},
 		{"POST /api/command/elec-suggestions/{id}", "يقبل أو يتجاهل اقتراح المساعد", elecDesignHandler.Decide},
 	} {
@@ -2754,7 +2754,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	tcRoute("GET /api/training-center/matching", trainingCenter.Matching, true)
 	// (ك) 11-18 زينا: «دُرّب على» بملف الموظف — لمسؤول التدريب ولإدارة الموظفين
 	trainingCenterApp.Add("GET /api/training-center/employees/{id}/trained",
-		core.PermRule("يشوف المفردات الي اتدرب عليها الموظف (ملفه بإدارة الموظفين)", "training_manage", "staff_management"), trainingCenter.Trained)
+		core.PermRule("يطّلع على المفردات التي تدرّب عليها الموظف (ملفه بإدارة الموظفين)", "training_manage", "staff_management"), trainingCenter.Trained)
 	tcRoute("POST /api/training-center/needs", trainingCenter.AddNeed, true)
 	tcRoute("POST /api/training-center/needs/{id}/{action}", trainingCenter.NeedAction, true)
 	tcRoute("GET /api/training-center/questions", trainingCenter.Questions, true)
@@ -3083,7 +3083,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		if n, err := bookingRepo.SettleOldImports(); err != nil {
 			log.Printf("settle OLD-: %v", err)
 		} else if n > 0 {
-			log.Printf("settle OLD-: %d حجز قديم انحسب «تم»", n)
+			log.Printf("settle OLD-: %d حجز قديم حُسب «تم»", n)
 		}
 	})
 	// 👁️ متابعة الموظفين من «مذكراتي» (دازاي 10-29)
@@ -3101,8 +3101,8 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			return
 		}
 		for _, d := range done {
-			_ = notificationRepo.Create(d.ID, "PAPERWORK_DONE", "✅ خلّصت كل فواتير وتقارير حجوزاتك القديمة — عاشت ايدك. صلاحية «إكمال الورق القديم» انشالت تلقائياً.")
-			_ = notificationRepo.CreateForRole("OWNER", "PAPERWORK_DONE", "✅ "+d.Name+" خلّص ورق حجوزاته القديمة، وانشالت منه صلاحية «إكمال الورق القديم» تلقائياً.")
+			_ = notificationRepo.Create(d.ID, "PAPERWORK_DONE", "✅ أنهيت كل فواتير وتقارير حجوزاتك القديمة — أحسنت. وأُزيلت صلاحية «إكمال الورق القديم» تلقائياً.")
+			_ = notificationRepo.CreateForRole("OWNER", "PAPERWORK_DONE", "✅ "+d.Name+" أنهى أوراق حجوزاته القديمة، وأُزيلت منه صلاحية «إكمال الورق القديم» تلقائياً.")
 		}
 	})
 	fieldApp.Set("POST /api/work-reports", "field.work_report", workReportHandler.Create)
@@ -3321,7 +3321,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		time.Sleep(time.Minute)
 		for {
 			if rows, err := permissionService.ApplyDefaultsAll(); err == nil && len(rows) > 0 {
-				log.Printf("[permissions] انضافت صلاحيات المنصب لـ%d موظف", len(rows))
+				log.Printf("[permissions] أُضيفت صلاحيات المنصب لـ%d موظف", len(rows))
 			}
 			time.Sleep(6 * time.Hour)
 		}
@@ -3391,7 +3391,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		}
 		if down > 0 {
 			_ = notificationRepo.CreateForRolesOrPermission([]string{"MONITOR"}, "monitoring", "training_followup",
-				fmt.Sprintf("🎓 ماتركس — متابعة ٣٠ يوم: %d موظف ما تحسّن بعد احتياج التدريب. شوف «المشاكل الوظيفية».", down))
+				fmt.Sprintf("🎓 ماتركس — متابعة ٣٠ يوم: %d موظف لم يتحسّن بعد احتياج التدريب. راجع «المشكلات الوظيفية».", down))
 		}
 		if up+down > 0 {
 			log.Printf("training follow-up: %d تحسّن، %d لا", up, down)
@@ -3469,7 +3469,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	secs["staff_points"].Set("GET /api/staff-points", "staff_points.get_root", staffPointsHandler.Month)
 	secs["staff_score"].Set("GET /api/staff-score/me", "staff_score.get_me", staffScoreHandler.Mine)
 	secs["staff_score"].Set("GET /api/staff-score/peers", "staff_score.get_peers", staffScoreHandler.Peers)
-	// (دازاي 11-18) «على شنو ينقيّم» — كل موظف ومجموعته وقواعده ومقيّميه وليش
+	// (دازاي 11-18) «على أي أساس يُقيَّم» — كل موظف ومجموعته وقواعده ومقيّميه وليش
 	secs["staff_score"].Set("GET /api/staff-score/explain", "staff_score.get_explain", staffScoreHandler.Explain)
 	// (دازاي 11-18 — تقييم الليدر) الوقت القياسي لكل خدمة: ماتركس يتعلّمه، والمالك/المدير يعدّل
 	secs["staff_score"].Set("GET /api/staff-score/service-times", "staff_score.get_service_times", staffScoreHandler.ServiceTimes)
@@ -3666,8 +3666,8 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			}
 			if d.RevenueAdj != 0 && d.SalaryCoverage != nil {
 				// (دازاي 11-19) «اريد رقم المبلغ الي دخله»: المبلغ نفسه + الهدف، والرقم = كم نقص/زاد من تقييمه
-				lines = append(lines, service.EvidenceLine{Label: "الفلوس الي دخّلها مقابل راتبه",
-					Value: "دخّل " + service.FmtIQD(d.Revenue) + " د.ع (" + strconv.Itoa(d.RevenueJobs) + " شغلة)",
+				lines = append(lines, service.EvidenceLine{Label: "الأموال التي أدخلها مقابل راتبه",
+					Value: "أدخل " + service.FmtIQD(d.Revenue) + " د.ع (" + strconv.Itoa(d.RevenueJobs) + " مهمة)",
 					Note: "غطّى " + strconv.FormatFloat(*d.SalaryCoverage, 'f', 0, 64) + "٪ من راتبه والهدف " + strconv.FormatFloat(d.RevenueTarget, 'f', 0, 64) +
 						"٪ — فتغيّر تقييمه " + strconv.FormatFloat(d.RevenueAdj, 'f', 1, 64) + " نقطة"})
 			}
@@ -3816,10 +3816,10 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			secs["wa"].Set("POST /api/wa/sandbox/start", "wa.post_sandbox_start", waH.SandboxStart)
 			secs["wa"].Set("POST /api/wa/sandbox/{id}/say", "wa.post_sandbox_by_id_say", waH.SandboxSay)
 			log.Printf("💬 وكلاء الواتساب: الواتساب %s · ابو الجودة %s · ابو الحجوزات %s · الاستقبال %s · فويس الزبون %s",
-				map[bool]string{true: "مربوط", false: "مو مربوط"}[waClient.On()],
-				map[bool]string{true: "شغّال", false: "مطفي"}[waSvc.Enabled(service.WaAgentQuality)],
-				map[bool]string{true: "شغّال", false: "مطفي"}[waSvc.Enabled(service.WaAgentBooking)],
-				map[bool]string{true: "شغّال", false: "مطفي"}[waSvc.Enabled(service.WaAgentReception)],
+				map[bool]string{true: "مربوط", false: "غير مربوط"}[waClient.On()],
+				map[bool]string{true: "يعمل", false: "متوقف"}[waSvc.Enabled(service.WaAgentQuality)],
+				map[bool]string{true: "يعمل", false: "متوقف"}[waSvc.Enabled(service.WaAgentBooking)],
+				map[bool]string{true: "يعمل", false: "متوقف"}[waSvc.Enabled(service.WaAgentReception)],
 				map[bool]string{true: "ينسمع", false: "بلا Whisper"}[waSvc.VoiceOn()])
 			go func() {
 				time.Sleep(2 * time.Minute)
@@ -4036,7 +4036,7 @@ func buildFileStore(cfg *config.Config) storage.Store {
 		// ⚠️ ما نطيح السيرفر. فشل تهيئة مجلد الملفات كان log.Fatalf —
 		// يعني حاوية بمجلد عمل مو قابل للكتابة توقّف النظام كله وهو
 		// شغّال تمام. الرفع والعرض بس ينعطلون، والباقي يكمل.
-		log.Printf("[storage] ⚠️ تعذر تهيئة مجلد التخزين %q: %v — الرفع والعرض معطّلين، وباقي النظام شغّال",
+		log.Printf("[storage] ⚠️ تعذر تهيئة مجلد التخزين %q: %v — الرفع والعرض معطّلان، وبقية النظام يعمل",
 			cfg.UploadsDir, err)
 		return storage.NewUnavailableStore(err.Error())
 	}

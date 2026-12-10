@@ -10,12 +10,12 @@ import (
 	"staffmange-api/internal/core"
 )
 
-const onSelf = " — على نفسه بس (المعرّف من الجلسة)"
+const onSelf = " — على نفسه فقط (المعرّف من الجلسة)"
 
 var labels = map[core.Action]string{
 	"me.telegram_link":            "يربط حسابه بالتلغرام",
 	"me.bot_report":               "يرفع بلاغ من النظام",
-	"me.bot_report_clarify":       "يوضّح بلاغه الي ينتظر توضيح",
+	"me.bot_report_clarify":       "يوضّح بلاغه الذي ينتظر توضيحاً",
 	"me.profile_survey":           "يملي استمارة ملفه",
 	"me.daily_report":             "يرفع تقريره اليومي",
 	"me.rating_duty":              "يسلّم واجب التقييم اليومي",
@@ -32,18 +32,18 @@ var labels = map[core.Action]string{
 	"me.attendance_icon_request":  "يطلب أيقونة حضور",
 	"me.leave_request":            "يقدّم طلب إجازة إله",
 	"me.leave_cancel":             "يلغي طلب إجازته",
-	"me.late_excuses":             "يشوف أعذار تأخيره وانضباطه",
+	"me.late_excuses":             "يطّلع على أعذار تأخيره وانضباطه",
 	"me.peer_note":                "يكتب رأيه بزملائه",
 	"me.achievement":              "يسجّل إنجاز إله",
 	"me.achievement_voice":        "يرفع فويس لإنجازه",
 	"me.extra_task_seen":          "يعلّم مهمة إضافية إله مشافة",
 	"me.booking_seen":             "يعلّم حجز موجّه إله مشاف (الرقم الأحمر ينقص)",
-	"me.extra_task_start":         "يبدي مهمة إضافية مكلّف بيها",
-	"me.extra_task_complete":      "يخلّص مهمة إضافية مكلّف بيها",
+	"me.extra_task_start":         "يبدأ مهمة إضافية مكلّف بها",
+	"me.extra_task_complete":      "يُنهي مهمة إضافية مكلّف بها",
 	"me.justification_answer":     "يجاوب تبرير مطلوب منه",
 	"me.peer_followup":            "يتابع ملاحظة كتبها",
 	"me.peer_accept":              "يقبل/يرفض نتيجة ملاحظة كتبها",
-	"me.workplace_party_followup": "يتابع مشكلة هو طرف بيها",
+	"me.workplace_party_followup": "يتابع مشكلة هو طرف فيها",
 	"me.story_claim":              "يفتح قصة إله",
 	"me.story_advance":            "يكمّل قصة إله",
 }
@@ -64,7 +64,7 @@ func New() *App { return &App{} }
 // Set يربط مسار بفعل معروف — فعل مو بالقائمة خطأ برمجي.
 func (a *App) Set(pattern string, act core.Action, h http.HandlerFunc) {
 	if _, ok := labels[act]; !ok {
-		panic(fmt.Sprintf("me: فعل مو معرّف %q", act))
+		panic(fmt.Sprintf("me: فعل غير معرّف %q", act))
 	}
 	a.routes = append(a.routes, route{pattern, act, h})
 }

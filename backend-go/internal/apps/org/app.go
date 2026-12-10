@@ -24,7 +24,7 @@ func New(d Deps) *App { return &App{d: d} }
 
 func (*App) Name() string { return "org" }
 
-const byPosition = " — الفحص على الشي نفسه حسب المنصب بالخدمة (ErrOrgHidden ← 404)"
+const byPosition = " — الفحص على الشيء نفسه حسب المنصب بالخدمة (ErrOrgHidden ← 404)"
 
 func (*App) Policies() map[core.Action]core.Rule {
 	rule := func(label string) core.Rule { return core.Rule{Label: label + byPosition, Anyone: true} }
@@ -36,7 +36,7 @@ func (*App) Policies() map[core.Action]core.Rule {
 		"org.plan_item_add":     rule("يضيف بند للخطة"),
 		"org.plan_item_update":  rule("يحدّث تقدّم بند"),
 		"org.plan_submit":       rule("يرفع الخطة للاعتماد"),
-		"org.plan_review":       rule("يعتمد أو يرجّع خطة"),
+		"org.plan_review":       rule("يعتمد أو يُرجع خطة"),
 		"org.plan_draft_ai":     rule("يطلب مسودة خطة من الذكاء"),
 		"org.comment_add":       rule("يعلّق على مشكلة أو خطة"),
 		"org.directive_issue":   rule("يصدر توجيه لمرؤوسيه"),

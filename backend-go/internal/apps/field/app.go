@@ -10,19 +10,19 @@ import (
 	"staffmange-api/internal/core"
 )
 
-const suffix = " — الفحص على الشي نفسه بالمعالج"
+const suffix = " — الفحص على الشيء نفسه بالمعالج"
 
 var labels = map[core.Action]string{
 	"field.booking_create":         "يسجّل حجز (الحجز الداخلي بصلاحية — authz.InternalBookingCreate)",
 	"field.booking_tech_step":      "خطوة الفني على حجزه (الخدمة تفحص إنه الفني المحوّل إله)",
-	"field.customer_signature":     "ياخذ توقيع الزبون (كادر الحجز بس — CanCollect)",
+	"field.customer_signature":     "يأخذ توقيع الزبون (كادر الحجز فقط — CanCollect)",
 	"field.survey_report":          "يرفع تقرير كشف (يفحص إنه مكلّف)",
 	"field.survey_photo_upload":    "يرفع صور كشف (يفحص الحجز)",
-	"field.survey_photo_delete":    "يحذف صورة كشف (الي رفعها أو المدير)",
+	"field.survey_photo_delete":    "يحذف صورة كشف (الذي رفعها أو المدير)",
 	"field.work_report":            "يرفع تقرير عمل (يفحص إنه بالكادر)",
-	"field.crew_rating":            "يقيّم كادر حجز اشتغل بيه",
+	"field.crew_rating":            "يقيّم كادر حجز عمل فيه",
 	"field.after_check":            "جرد بعد الحجز (يفحص إنه بالكادر)",
-	"field.leave_preliminary":      "رأي أولي بإجازة (المسؤول المباشر بس)",
+	"field.leave_preliminary":      "رأي أولي بإجازة (المسؤول المباشر فقط)",
 	"field.project_contract_value": "قيمة عقد المشروع (authz.ProjectContractValue أو مشرفه)",
 	"field.project_delay_reason":   "سبب تأخير مشروع (مشرفه أو صلاحية إدارة المشاريع)",
 	"field.project_waiting":        "⏸️ مشروع بانتظار الزبون (مشرفه أو صلاحية إدارة المشاريع)",
@@ -67,7 +67,7 @@ func New(d Deps) *App { return &App{d: d} }
 
 func (a *App) Set(pattern string, act core.Action, h http.HandlerFunc) {
 	if _, ok := labels[act]; !ok {
-		panic(fmt.Sprintf("field: فعل مو معرّف %q", act))
+		panic(fmt.Sprintf("field: فعل غير معرّف %q", act))
 	}
 	a.routes = append(a.routes, route{pattern, act, h})
 }
@@ -82,12 +82,12 @@ func (*App) Name() string { return "field" }
 func (a *App) checks() map[core.Action]core.Rule {
 	party := func(x *core.Actor, r *http.Request) bool { return a.d.BookingParty(r.PathValue("id"), x.ID) }
 	return map[core.Action]core.Rule{
-		"field.booking_tech_step":  {Label: "خطوة الفني على حجز هو طرف بيه", Check: party},
-		"field.customer_signature": {Label: "ياخذ توقيع الزبون على حجز هو طرف بيه (والمعالج: الكادر بس)", Check: party},
+		"field.booking_tech_step":  {Label: "خطوة الفني على حجز هو طرف فيه", Check: party},
+		"field.customer_signature": {Label: "يأخذ توقيع الزبون على حجز هو طرف فيه (والمعالج: الكادر فقط)", Check: party},
 		"field.crew_rating": {Label: "يقيّم فنيّي حجز هو ليدره (bookingId من الطلب)", Check: func(x *core.Actor, r *http.Request) bool {
 			return a.d.BookingLeader(core.BodyField(r, "bookingId"), x.ID)
 		}},
-		"field.after_check": {Label: "جرد بعد حجز هو مكلّف بيه (bookingId من الطلب)", Check: func(x *core.Actor, r *http.Request) bool {
+		"field.after_check": {Label: "جرد بعد حجز هو مكلّف به (bookingId من الطلب)", Check: func(x *core.Actor, r *http.Request) bool {
 			return a.d.BookingTech(core.BodyField(r, "bookingId"), x.ID)
 		}},
 		"field.survey_photo_delete": {Label: "يحذف صورة كشف هو رفعها (والمدير)", Check: func(x *core.Actor, r *http.Request) bool {
@@ -97,7 +97,7 @@ func (a *App) checks() map[core.Action]core.Rule {
 		"field.booking_create": {Label: "يسجّل حجز — الحجز الداخلي (bookingType=INTERNAL) بصلاحية الحجز الداخلي", Anyone: true, Check: func(_ *core.Actor, r *http.Request) bool {
 			return core.BodyField(r, "bookingType") != "INTERNAL" || a.d.CanCreateInternal(r)
 		}},
-		"field.leave_preliminary": {Label: "رأي أولي بإجازة — بس المسؤول عن مسار الطلب", Check: func(_ *core.Actor, r *http.Request) bool {
+		"field.leave_preliminary": {Label: "رأي أولي بإجازة — فقط المسؤول عن مسار الطلب", Check: func(_ *core.Actor, r *http.Request) bool {
 			return a.d.CanLeaveDecide(r, r.PathValue("id"))
 		}},
 		"field.project_contract_value": {Label: "قيمة عقد المشروع — المالية/مدير المشاريع (authz.ProjectContractValue)", Check: func(_ *core.Actor, r *http.Request) bool {
@@ -107,7 +107,7 @@ func (a *App) checks() map[core.Action]core.Rule {
 		"field.survey_report": {Label: "يرفع تقرير كشف — المنسّق/المراقب أو طرف بالحجز (bookingId من الطلب)", Check: func(x *core.Actor, r *http.Request) bool {
 			return x.HasRole("HR_COORDINATOR", "MONITOR") || a.d.SurveyParty(core.BodyField(r, "bookingId"), x.ID)
 		}},
-		"field.survey_photo_upload": {Label: "يرفع صور كشف — الي طلع للكشف أو فريق المشروع أو الإداري", Check: func(_ *core.Actor, r *http.Request) bool {
+		"field.survey_photo_upload": {Label: "يرفع صور كشف — الذي خرج للكشف أو فريق المشروع أو الإداري", Check: func(_ *core.Actor, r *http.Request) bool {
 			return a.d.CanUploadSurvey(r)
 		}},
 		"field.project_delay_reason": {Label: "سبب تأخير مشروع — طرف بالمشروع أو صلاحية إدارة المشاريع", Check: func(x *core.Actor, r *http.Request) bool {

@@ -28,16 +28,16 @@ func (*App) Name() string { return "system" }
 
 func (*App) Policies() map[core.Action]core.Rule {
 	return map[core.Action]core.Rule{
-		"system.matrix":       {Label: "يشوف مصفوفة الصلاحيات (كل فعل، منو يگدر عليه، ومساراته)", OwnerOnly: true},
-		"system.admin_tables": {Label: "يشوف جداول قاعدة البيانات (لوحة الأدمن — قراءة بس)", OwnerOnly: true},
-		"system.admin_rows":   {Label: "يتصفّح جدول بقاعدة البيانات (الأسرار مخفية — قراءة بس)", OwnerOnly: true},
-		"system.admin_edit":   {Label: "يعدّل صف بقاعدة البيانات من لوحة الأدمن (ينسجل — السجلات ممنوعة، والفلوس للمالك)", OwnerOnly: true},
-		"system.admin_create": {Label: "يضيف صف بقاعدة البيانات من لوحة الأدمن (ينسجل)", OwnerOnly: true},
-		"system.admin_log":    {Label: "يشوف سجل تعديلات لوحة الأدمن", OwnerOnly: true},
+		"system.matrix":       {Label: "يطّلع على مصفوفة الصلاحيات (كل فعل، ومن يقدر عليه، ومساراته)", OwnerOnly: true},
+		"system.admin_tables": {Label: "يطّلع على جداول قاعدة البيانات (لوحة الأدمن — قراءة فقط)", OwnerOnly: true},
+		"system.admin_rows":   {Label: "يتصفّح جدول بقاعدة البيانات (الأسرار مخفية — قراءة فقط)", OwnerOnly: true},
+		"system.admin_edit":   {Label: "يعدّل صف بقاعدة البيانات من لوحة الأدمن (يُسجَّل — السجلات ممنوعة، والفلوس للمالك)", OwnerOnly: true},
+		"system.admin_create": {Label: "يضيف صف بقاعدة البيانات من لوحة الأدمن (يُسجَّل)", OwnerOnly: true},
+		"system.admin_log":    {Label: "يطّلع على سجل تعديلات لوحة الأدمن", OwnerOnly: true},
 		// الإنطاء نفسه بيد المالك وحده — ما ينعطى
-		"system.my_grants":         {Label: "يشوف صلاحيات المالك المنطاة إله (للواجهة)", Anyone: true},
-		"system.owner_grants_view": {Label: "يشوف صلاحيات المالك المنطاة لمدراء النظام", OwnerOnly: true, NoDelegate: true},
-		"system.owner_grants_set":  {Label: "ينطي/يسحب صلاحيات المالك من مدير نظام", OwnerOnly: true, NoDelegate: true},
+		"system.my_grants":         {Label: "يطّلع على صلاحيات المالك الممنوحة له (للواجهة)", Anyone: true},
+		"system.owner_grants_view": {Label: "يطّلع على صلاحيات المالك الممنوحة لمديري النظام", OwnerOnly: true, NoDelegate: true},
+		"system.owner_grants_set":  {Label: "يمنح/يسحب صلاحيات المالك من مدير نظام", OwnerOnly: true, NoDelegate: true},
 		// المالك دايماً، ومدير النظام بس بالمفاتيح المسموحة له
 		"system.switch_set": {Label: "يشغّل/يطفي مفتاح بالنظام", Strict: true, Check: func(a *core.Actor, r *http.Request) bool {
 			return a.Owner() || (a.Role == "ADMIN" && model.SystemSwitchAdminAllowed(r.PathValue("key")))

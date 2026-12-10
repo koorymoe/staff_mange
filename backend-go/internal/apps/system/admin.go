@@ -129,7 +129,7 @@ func (a *App) adminRows(w http.ResponseWriter, r *http.Request) {
 		data = append(data, m)
 	}
 	// للواجهة: المفتاح الأساسي، وهل يگدر يعدّل، والأعمدة الممنوعة
-	pk, editable, why := []string{}, false, "الجدول مو بالموديلات"
+	pk, editable, why := []string{}, false, "الجدول ليس في الموديلات"
 	if t, ok := models.Get(name); ok {
 		pk = primaryKey(t)
 		editable, why = editAccess(core.ActorOf(r), name)

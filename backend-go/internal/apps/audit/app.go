@@ -7,6 +7,6 @@ import "staffmange-api/internal/core"
 func New() *core.SetApp {
 	return core.NewSetApp("audit", map[core.Action]core.Rule{
 		// أفعال المالك بس ودخول المالك بحساب موظف ما تطلع لغير المالك (بالخدمة)
-		"audit.view": core.AdminRule("يشوف سجل التدقيق الموحّد: منو سوّى شنو ومتى، وكل محاولة مرفوضة"),
+		"audit.view": core.AdminRule("يطّلع على سجل التدقيق الموحّد: من فعل ماذا ومتى، وكل محاولة مرفوضة"),
 	})
 }
