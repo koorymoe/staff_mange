@@ -45,8 +45,14 @@ export type Bond = {
 }
 export type CertPreview = { seq: number; prevGross: number; suggested: number; suggestedFrom: string; cap: number; retentionPct: number; advanceLeft: number; openDraft: boolean
   calc: { thisGross: number; retention: number; advanceRecovery: number; deductions: number; net: number } | null }
+export type CpmRow = { id: string; forecastStart: string; forecastEnd: string; float: number; critical: boolean; slip: number; done: boolean; cycle: boolean }
+export type Schedule = {
+  cpm: { rows: CpmRow[]; plannedFinish: string; forecastFinish: string; slipDays: number; criticalPath: string[] }
+  baselines: { id: string; seq: number; label: string; note: string | null; createdByName: string; createdAt: string; tasks: number }[]
+  baseline: Record<string, { taskId: string; plannedStart: string; plannedEnd: string }>
+}
 export type Detail = { project: Project; metrics: Metrics; tasks: Task[]; boq: Boq[]; costs: Cost[]; billings: Billing[]; changes: Change[]; risks: Risk[]; logs: Log[]; events: Event[]
-  subcontracts: Subcontract[]; certificates: Certificate[]; bonds: Bond[]; costByCategory: Record<string, number>; today: string }
+  subcontracts: Subcontract[]; certificates: Certificate[]; bonds: Bond[]; costByCategory: Record<string, number>; today: string; schedule: Schedule }
 export type Person = { id: string; name: string; role: string }
 export type Ref = { id: string; name: string; sub: string }
 export type Options = { people: Person[]; companyProjects: Ref[] }
@@ -70,6 +76,7 @@ export const EVENT: Record<string, string> = {
   'certificate.add': 'أعدّ مستخلص', 'certificate.approve': 'اعتمد مستخلص', 'certificate.pay': 'صرف مستخلص باطن', 'certificate.void': 'ألغى مستخلص',
   'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
   'unit.add': 'أضاف وحدة للبيع', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة', 'reservation.add': 'حجز وحدة', 'reservation.cancel': 'ألغى حجز',
+  'baseline.save': 'جمّد خط أساس للجدول',
   'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'سكّر بند موقع', 'site.cancel': 'ألغى بند موقع',
   'sale.add': 'باع وحدة', 'sale.deliver': 'سلّم وحدة', 'sale.cancel': 'فسخ عقد بيع', 'receipt.add': 'قبض قسط', 'receipt.void': 'ألغى سند قبض',
 }

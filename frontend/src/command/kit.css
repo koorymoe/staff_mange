@@ -200,3 +200,13 @@
 .site-kind em { font-style: normal; color: #f472b6; }
 .site-kind i { font-style: normal; font-size: .72rem; color: #fda4af; background: rgb(224 36 94 / 18%); border-radius: 99px; padding: 0 7px; }
 .site-kind.on { border-color: #e0245e; background: rgb(224 36 94 / 12%); box-shadow: 0 0 0 1px rgb(224 36 94 / 35%) inset; }
+
+/* 📅 المسار الحرج وخط الأساس بالـGantt (12-10) */
+.pm-gantt-row.crit .lbl b { color: #e0245e; }
+.pm-gbar.crit { border: 1.5px solid #e0245e; box-shadow: 0 0 0 1px rgb(224 36 94 / 35%), 0 0 14px rgb(224 36 94 / 35%); }
+.pm-gbase { position: absolute; top: 6px; height: 26px; border-radius: 7px; border: 1px dashed rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.03); pointer-events: none; }
+.pm-gfc { position: absolute; top: 31px; height: 3px; border-radius: 3px; background: #22d3ee; box-shadow: 0 0 6px rgb(34 211 238 / 60%); pointer-events: none; }
+.pm-gfc.slip { background: #f472b6; box-shadow: 0 0 6px rgb(244 114 182 / 60%); }
+.cpm-chain { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.cpm-chain span { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: rgb(224 36 94 / 16%); color: #fda4af; border: 1px solid rgb(224 36 94 / 40%); }
+.cpm-chain span:not(:last-child)::after { content: ' ←'; color: rgba(255, 255, 255, 0.4); }

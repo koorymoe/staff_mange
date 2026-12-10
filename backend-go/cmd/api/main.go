@@ -2001,6 +2001,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"POST /api/command/pm/site/{id}/start", "يحوّل البند لقيد المعالجة", pmHandler.StartSiteItem},
 		{"POST /api/command/pm/site/{id}/close", "يسكّر البند بنتيجته", pmHandler.CloseSiteItem},
 		{"POST /api/command/pm/site/{id}/cancel", "يلغي بند بسبب", pmHandler.CancelSiteItem},
+		{"POST /api/command/pm/projects/{id}/baselines", "يجمّد الجدول الزمني كخط أساس", pmHandler.SaveBaseline},
 		{"GET /api/command/re/overview", "يشوف كل العقارات المُدارة وتحصيلها", reHandler.Overview},
 		{"GET /api/command/re/customers", "يبحث بزبائن الشركة لربط المالك", reHandler.Customers},
 		{"POST /api/command/re/properties", "يضيف عقار يديره لمالكه", reHandler.CreateProperty},

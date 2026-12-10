@@ -1707,6 +1707,37 @@ func autoMigrations() []Migration {
 			ALTER TABLE "PmSiteItem" ADD CONSTRAINT "PmSiteItem_raisedById_fkey" FOREIGN KEY ("raisedById") REFERENCES "Employee"(id);
 		`,
 		},
+		{
+			Version: "0564_command_baseline",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmBaseline" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"label" text NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmBaselineTask" (
+	"baselineId" text NOT NULL,
+	"taskId" text NOT NULL,
+	"plannedStart" date NOT NULL,
+	"plannedEnd" date NOT NULL,
+	"weight" numeric(8,2) NOT NULL
+);
+			ALTER TABLE "PmBaseline" ADD CONSTRAINT "PmBaseline_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmBaseline_seq_uq" ON public."PmBaseline" USING btree ("projectId", seq);
+			ALTER TABLE "PmBaselineTask" ADD CONSTRAINT "PmBaselineTask_pkey" PRIMARY KEY ("baselineId", "taskId");
+			ALTER TABLE "PmBaseline" ADD CONSTRAINT "PmBaseline_label_check" CHECK (((char_length(label) >= 2) AND (char_length(label) <= 120)));
+			ALTER TABLE "PmBaseline" ADD CONSTRAINT "PmBaseline_seq_check" CHECK ((seq >= 1));
+			ALTER TABLE "PmBaselineTask" ADD CONSTRAINT "PmBaselineTask_dates_check" CHECK (("plannedEnd" >= "plannedStart"));
+			ALTER TABLE "PmBaseline" ADD CONSTRAINT "PmBaseline_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmBaseline" ADD CONSTRAINT "PmBaseline_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmBaselineTask" ADD CONSTRAINT "PmBaselineTask_baselineId_fkey" FOREIGN KEY ("baselineId") REFERENCES "PmBaseline"(id);
+			ALTER TABLE "PmBaselineTask" ADD CONSTRAINT "PmBaselineTask_taskId_fkey" FOREIGN KEY ("taskId") REFERENCES "PmTask"(id);
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

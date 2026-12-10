@@ -54,3 +54,15 @@ func (h *PmHandler) CancelSiteItem(w http.ResponseWriter, r *http.Request) {
 		pmDone(w, "pm.site.cancel", h.svc.CancelSiteItem(pmMe(r), r.PathValue("id"), in.Reason))
 	}
 }
+
+// SaveBaseline يجمّد الجدول الحالي كخط أساس (المرحلة د).
+func (h *PmHandler) SaveBaseline(w http.ResponseWriter, r *http.Request) {
+	in, ok := pmDecode[struct {
+		Label string  `json:"label"`
+		Note  *string `json:"note"`
+	}](w, r)
+	if ok {
+		id, err := h.svc.SaveBaseline(pmMe(r), r.PathValue("id"), in.Label, in.Note)
+		pmCreated(w, "pm.baseline.save", id, err)
+	}
+}

@@ -179,13 +179,18 @@ function SCurve({ tasks, start, end, today, actual }: { tasks: Task[]; start: st
 
 function Schedule({ x, opts, reload }: { x: Detail; opts: Options; reload: () => void }) {
   const [open, setOpen] = useState<Task | 'new' | null>(null)
+  const [show, setShow] = useState({ base: true, fc: true })
   const tasks = x.tasks
+  const sc = x.schedule
+  const cpm = useMemo(() => Object.fromEntries(sc.cpm.rows.map((r) => [r.id, r])), [sc])
+  const base = sc.baseline
   const range = useMemo(() => {
     if (tasks.length === 0) return null
-    const s = Math.min(...tasks.map((k) => t(k.plannedStart)))
-    const e = Math.max(...tasks.map((k) => t(k.plannedEnd))) + DAY
-    return { s, e, span: e - s }
-  }, [tasks])
+    const all = tasks.flatMap((k) => [t(k.plannedStart), t(k.plannedEnd)])
+      .concat(sc.cpm.rows.flatMap((r) => [t(r.forecastStart), t(r.forecastEnd)]))
+      .concat(Object.values(base).flatMap((b) => [t(b.plannedStart), t(b.plannedEnd)]))
+    return { s: Math.min(...all), e: Math.max(...all) + DAY, span: Math.max(...all) + DAY - Math.min(...all) }
+  }, [tasks, sc, base])
   const pos = (v: number) => (range ? ((v - range.s) / range.span) * 100 : 0)
   const months = useMemo(() => {
     if (!range) return []
@@ -195,15 +200,42 @@ function Schedule({ x, opts, reload }: { x: Detail; opts: Options; reload: () =>
     return out
   }, [range])
   const todayT = t(x.today)
+  const span = (a: string, b: string) => ({ insetInlineStart: pos(t(a)) + '%', width: Math.max(1.2, pos(t(b) + DAY) - pos(t(a))) + '%' })
   const archive = async (k: Task) => {
     const r = await askText('شيل المرحلة «' + k.name + '» — السبب؟')
     if (!r) return
     try { await post('/pm/tasks/' + k.id + '/archive', { reason: r }); reload() } catch (e) { toast(errMsg(e), true) }
   }
+  const freeze = async () => {
+    const label = await askText('تجميد الجدول الحالي كخط أساس — اسمه؟', sc.baselines.length ? 'بعد الأمر التغييري' : 'عند توقيع العقد')
+    if (!label) return
+    try { await post('/pm/projects/' + x.project.id + '/baselines', { label }); toast('انجمّد خط الأساس'); reload() } catch (e) { toast(errMsg(e), true) }
+  }
+  const lastBase = sc.baselines[0]
   return (
     <div className="stack">
+      {tasks.length > 0 && (
+        <div className="pm-kpis">
+          <Kpi k="النهاية حسب المسار الحرج" v={fmtDate(sc.cpm.forecastFinish)} h={'المخطط ' + fmtDate(sc.cpm.plannedFinish)} tone={sc.cpm.slipDays > 0 ? 'bad' : 'good'} />
+          <Kpi k="الانزلاق" v={sc.cpm.slipDays > 0 ? sc.cpm.slipDays + ' يوم' : sc.cpm.slipDays < 0 ? 'سابقين ' + -sc.cpm.slipDays + ' يوم' : 'على الموعد'} tone={sc.cpm.slipDays > 0 ? 'bad' : ''} />
+          <div className="pm-kpi" style={{ gridColumn: 'span 2' }}>
+            <div className="k">المسار الحرج — أي يوم تأخير بيها يأخّر المشروع كله</div>
+            <div className="cpm-chain">{sc.cpm.criticalPath.length ? sc.cpm.criticalPath.map((n, i) => <span key={i}>{n}</span>) : <span className="hint">كل المراحل الباقية بيها فسحة</span>}</div>
+          </div>
+          <div className="pm-kpi">
+            <div className="k">خط الأساس</div>
+            <div className="v" style={{ fontSize: 15 }}>{lastBase ? '#' + lastBase.seq + ' ' + lastBase.label : '—'}</div>
+            <div className="h">{lastBase ? lastBase.createdByName + ' · ' + fmtDateTime(lastBase.createdAt) : 'جمّده عند توقيع العقد حتى تقارن بيه'}</div>
+            <button className="btn sm" style={{ marginTop: 6 }} onClick={freeze}>📌 جمّد الجدول الحالي</button>
+          </div>
+        </div>
+      )}
       <div className="spread">
-        <p className="hint" style={{ margin: 0 }}>الوزن = أهمية المرحلة من المشروع (مثلاً كلفتها). الإنجاز الكلي = مجموع (الوزن × إنجاز المرحلة). اضغط على أي مرحلة تحدّثها.</p>
+        <div className="row" style={{ gap: 12 }}>
+          <span className="hint">الوزن = أهمية المرحلة. اضغط على أي مرحلة تحدّثها.</span>
+          <label className="row hint" style={{ gap: 4 }}><input type="checkbox" checked={show.fc} onChange={(e) => setShow((o) => ({ ...o, fc: e.target.checked }))} /> التوقع</label>
+          {lastBase && <label className="row hint" style={{ gap: 4 }}><input type="checkbox" checked={show.base} onChange={(e) => setShow((o) => ({ ...o, base: e.target.checked }))} /> خط الأساس</label>}
+        </div>
         <button className="btn primary" onClick={() => setOpen('new')}>＋ مرحلة</button>
       </div>
       {range ? (
@@ -211,38 +243,50 @@ function Schedule({ x, opts, reload }: { x: Detail; opts: Options; reload: () =>
           <div className="pm-gantt-row pm-gantt-head"><div className="lbl muted">المرحلة</div><div className="lane">{months.map((mo) => <span key={mo.at} style={{ insetInlineStart: pos(mo.at) + '%' }}>{mo.label}</span>)}</div></div>
           {tasks.map((k) => {
             const late = t(k.plannedEnd) < todayT && k.progress < 100
+            const c = cpm[k.id]
+            const b = base[k.id]
             return (
-              <div className="pm-gantt-row" key={k.id}>
-                <div className="lbl" title={k.name}><b>{k.code}</b> {k.name}<div className="hint">{k.ownerName ?? '—'} · {k.progress}%</div></div>
+              <div className={'pm-gantt-row' + (c?.critical ? ' crit' : '')} key={k.id}>
+                <div className="lbl" title={k.name}><b>{k.code}</b> {k.name}<div className="hint">{k.ownerName ?? '—'} · {k.progress}%{c?.critical ? ' · حرجة' : c && !c.done ? ' · فسحة ' + c.float + ' يوم' : ''}</div></div>
                 <div className="lane">
                   {months.map((mo) => <span key={mo.at} className="pm-grid-line" style={{ insetInlineStart: pos(mo.at) + '%' }} />)}
                   {todayT >= range.s && todayT <= range.e && <span className="pm-today" style={{ insetInlineStart: pos(todayT) + '%' }} />}
-                  <div className={'pm-gbar' + (late ? ' late' : '') + (k.progress === 100 ? ' done' : '')} onClick={() => setOpen(k)}
-                    style={{ insetInlineStart: pos(t(k.plannedStart)) + '%', width: Math.max(1.2, pos(t(k.plannedEnd) + DAY) - pos(t(k.plannedStart))) + '%' }}
-                    title={k.plannedStart + ' ← ' + k.plannedEnd}>
+                  {show.base && b && <span className="pm-gbase" style={span(b.plannedStart, b.plannedEnd)} title={'خط الأساس: ' + b.plannedStart + ' ← ' + b.plannedEnd} />}
+                  <div className={'pm-gbar' + (late ? ' late' : '') + (k.progress === 100 ? ' done' : '') + (c?.critical ? ' crit' : '')} onClick={() => setOpen(k)}
+                    style={span(k.plannedStart, k.plannedEnd)} title={k.plannedStart + ' ← ' + k.plannedEnd}>
                     <i style={{ width: k.progress + '%' }} /><em>{k.progress}%</em>
                   </div>
+                  {show.fc && c && !c.done && <span className={'pm-gfc' + (c.slip > 0 ? ' slip' : '')} style={span(c.forecastStart, c.forecastEnd)} title={'التوقع: ' + c.forecastStart + ' ← ' + c.forecastEnd} />}
                 </div>
               </div>
             )
           })}
         </div>
       ) : <p className="hint">ماكو مراحل بعد — ضيف أول مرحلة (مثلاً: التوريد، التأسيس، التركيب، الفحص والتسليم).</p>}
+      {range && <p className="hint" style={{ margin: 0 }}>الشريط = المخطط · الخط تحته = التوقع من اليوم (وردي إذا متأخر) · الإطار الباهت = خط الأساس · الحدّ القرمزي = على المسار الحرج.</p>}
 
       {tasks.length > 0 && (
         <div className="table-wrap card" style={{ padding: 0 }}>
           <table className="table">
-            <thead><tr><th>#</th><th>المرحلة</th><th>الوزن</th><th>المخطط</th><th>الفعلي</th><th>الإنجاز</th><th>المسؤول</th><th /></tr></thead>
-            <tbody>{tasks.map((k) => (
-              <tr key={k.id}>
-                <td className="num">{k.code}</td><td>{k.name}</td><td className="num">{k.weight}</td>
-                <td className="num">{fmtDate(k.plannedStart)} ← {fmtDate(k.plannedEnd)}</td>
-                <td className="num">{k.actualStart ? fmtDate(k.actualStart) : '—'} ← {k.actualEnd ? fmtDate(k.actualEnd) : '—'}</td>
-                <td style={{ minWidth: 120 }}><Bar actual={k.progress / 100} /><span className="hint">{k.progress}%</span></td>
-                <td>{k.ownerName ?? '—'}</td>
-                <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setOpen(k)}>تحديث</button><button className="btn sm ghost" onClick={() => archive(k)}>شيل</button></div></td>
-              </tr>
-            ))}</tbody>
+            <thead><tr><th>#</th><th>المرحلة</th><th>الوزن</th><th>المخطط</th><th>الفعلي</th><th>التوقع</th><th>الفسحة</th><th>الإنجاز</th><th>المسؤول</th><th /></tr></thead>
+            <tbody>{tasks.map((k) => {
+              const c = cpm[k.id]
+              const b = base[k.id]
+              const vsBase = b ? Math.round((t(c?.forecastEnd ?? k.plannedEnd) - t(b.plannedEnd)) / DAY) : null
+              return (
+                <tr key={k.id}>
+                  <td className="num">{k.code}</td><td>{k.name}{c?.cycle && <div style={{ color: '#f472b6', fontSize: 12 }}>⚠ سابقتها تسوي حلقة</div>}</td><td className="num">{k.weight}</td>
+                  <td className="num">{fmtDate(k.plannedStart)} ← {fmtDate(k.plannedEnd)}{b && (b.plannedEnd !== k.plannedEnd || b.plannedStart !== k.plannedStart) && <div className="hint">الأساس {fmtDate(b.plannedStart)} ← {fmtDate(b.plannedEnd)}</div>}</td>
+                  <td className="num">{k.actualStart ? fmtDate(k.actualStart) : '—'} ← {k.actualEnd ? fmtDate(k.actualEnd) : '—'}</td>
+                  <td className="num">{c ? fmtDate(c.forecastEnd) : '—'}{c && c.slip !== 0 && <div style={{ fontSize: 12, color: c.slip > 0 ? '#e0245e' : '#67e8f9' }}>{c.slip > 0 ? '+' + c.slip : c.slip} عن المخطط</div>}
+                    {vsBase !== null && vsBase !== 0 && <div className="hint">{vsBase > 0 ? '+' + vsBase : vsBase} عن الأساس</div>}</td>
+                  <td>{c?.done ? <span className="hint">خلصت</span> : c?.critical ? <Badge tone="danger">حرجة</Badge> : c ? <span className="num">{c.float} يوم</span> : '—'}</td>
+                  <td style={{ minWidth: 120 }}><Bar actual={k.progress / 100} /><span className="hint">{k.progress}%</span></td>
+                  <td>{k.ownerName ?? '—'}</td>
+                  <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setOpen(k)}>تحديث</button><button className="btn sm ghost" onClick={() => archive(k)}>شيل</button></div></td>
+                </tr>
+              )
+            })}</tbody>
           </table>
         </div>
       )}
