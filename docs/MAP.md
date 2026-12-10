@@ -61,6 +61,7 @@
 | [system](#system) | صحة السيرفر وكتالوج الأفعال | `server/internal/apps/system/` | 0 | 4 | 2 |
 | [tools](#tools) | العُدد: العدة القياسية، الجرد قبل الطلعة، النواقص، طلب الأداة، مخزن الأدوات، والعهدة | `server/internal/apps/tools/` | 10 | 3 | 3 |
 | [training](#training) | الماتشينغ: منو يحتاج تدريب وعلى شنو — إلزامي من مشكلة بحجز، أو اقتراح — ووحدة التدريب تدرّب وتكتب التقرير | `server/internal/apps/training/` | 2 | 2 | 2 |
+| [whatsapp](#whatsapp) | محادثات واتساب الشركة: الوارد من Meta، والموظف يستلم ويرد ويسكّر | `server/internal/apps/whatsapp/` | 2 | 2 | 1 |
 | [workflow](#workflow) | محرك الموافقات «يقرر / يرفع» | `server/internal/apps/workflow/` | 4 | 5 | 3 |
 
 ## accounts
@@ -810,6 +811,19 @@
 |---|---|---|---|
 | تدريبي | `/me/training` | `training.mine` | `web/src/admin/Training.tsx` |
 | الماتشينغ (التدريب) | `/admin/training` | `training.manage` | `web/src/admin/Training.tsx` |
+
+## whatsapp
+- **المجلد:** `server/internal/apps/whatsapp/` — القواعد بـ`README.md`
+- **الجداول:** `wa_conversations` · `wa_messages`
+
+| الفعل | شنو | منو | المسارات |
+|---|---|---|---|
+| `whatsapp.chats` | يشوف محادثات واتساب الشركة ويستلمها ويرد على الزبون ويسكّرها | بالصلاحية (بلا وحدة) | `GET /api/v1/whatsapp/conversations`<br>`GET /api/v1/whatsapp/conversations/{id}`<br>`POST /api/v1/whatsapp/conversations/{id}/close`<br>`POST /api/v1/whatsapp/conversations/{id}/release`<br>`POST /api/v1/whatsapp/conversations/{id}/send`<br>`POST /api/v1/whatsapp/conversations/{id}/takeover` |
+| `whatsapp.webhook` | استلام رسائل الواتساب من Meta (عام: Meta تنادي بلا دخول — التوقيع X-Hub-Signature-256 يتفحص بالمعالج، وبلا سر = مرفوض) | عام (بلا دخول) | `GET /api/v1/whatsapp/webhook`<br>`POST /api/v1/whatsapp/webhook` |
+
+| الصفحة | المسار | الفعل | الملف |
+|---|---|---|---|
+| محادثات الواتساب | `/admin/whatsapp` | `whatsapp.chats` | `web/src/admin/WhatsApp.tsx` |
 
 ## workflow
 - **المجلد:** `server/internal/apps/workflow/` — القواعد بـ`README.md`

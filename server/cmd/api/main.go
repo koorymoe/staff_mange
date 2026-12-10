@@ -63,6 +63,7 @@ import (
 	"alamani/internal/apps/system"
 	"alamani/internal/apps/tools"
 	"alamani/internal/apps/training"
+	"alamani/internal/apps/whatsapp"
 	"alamani/internal/apps/workflow"
 	"alamani/internal/core"
 	"alamani/internal/platform/config"
@@ -214,10 +215,11 @@ func mount(rt *core.Router, app *App) {
 	projects.Mount(rt, app.Projects)
 	finance.Mount(rt, app.Finance)
 	desk.Mount(rt, desk.New(app.Accounts.DB, app.Bookings))
-	orgdesk.Mount(rt, orgdesk.New(app.Accounts.DB, app.Engine)) // مكتب الإدارة (نقل من القديم 12-09)
-	backups.Mount(rt, backups.New(app.Accounts.DB))             // حالة النسخ الاحتياطية للمالك (نقل من القديم 12-10)
-	costcalc.Mount(rt, costcalc.New(app.Accounts.DB))           // حاسبات الكلفة: الشبكات والكاميرات (نقل من القديم 12-10)
-	ear.Mount(rt, ear.New(app.Accounts.DB))                     // قاموس الأذن (نقل من القديم 12-09) // مكتب المدير بالرئيسية: «المتابعة» بالأرقام (نقل من القديم 12-09)
+	orgdesk.Mount(rt, orgdesk.New(app.Accounts.DB, app.Engine))                 // مكتب الإدارة (نقل من القديم 12-09)
+	backups.Mount(rt, backups.New(app.Accounts.DB))                             // حالة النسخ الاحتياطية للمالك (نقل من القديم 12-10)
+	whatsapp.Mount(rt, whatsapp.New(app.Accounts.DB, whatsapp.ClientFromEnv())) // محادثات الواتساب (نقل من القديم 12-10) — بلا مفاتيح Meta: يقرا بس
+	costcalc.Mount(rt, costcalc.New(app.Accounts.DB))                           // حاسبات الكلفة: الشبكات والكاميرات (نقل من القديم 12-10)
+	ear.Mount(rt, ear.New(app.Accounts.DB))                                     // قاموس الأذن (نقل من القديم 12-09) // مكتب المدير بالرئيسية: «المتابعة» بالأرقام (نقل من القديم 12-09)
 	payroll.Mount(rt, app.Payroll)
 	evaluation.Mount(rt, app.Eval)
 	legacy.Mount(rt, legacy.New(app.Accounts.DB, app.Files))  // MIGRATION-CSV ٧: الاستيراد من القديم (المالك بس)

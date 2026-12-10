@@ -81,6 +81,7 @@ export const PAGES: PageDef[] = [
   { path: '/admin/approvals', label: 'حدود القرار', icon: '⚖️', section: 'admin', order: 85, group: 'system', action: 'workflow.manage_limits' },
   { path: '/admin/paths', label: 'مسارات الموافقة', icon: '🧭', section: 'admin', order: 86, group: 'system', action: 'workflow.manage_paths' },
   { path: '/admin/bookings', label: 'الحجوزات', icon: '📅', section: 'admin', order: 29, group: 'bookings', action: 'bookings.view' },
+  { path: '/admin/whatsapp', label: 'محادثات الواتساب', icon: '💬', section: 'admin', order: 29.7, group: 'bookings', action: 'whatsapp.chats' },
   { path: '/admin/tech-bookings', label: 'حجوزات التقنيين', icon: '🛠', section: 'admin', order: 29.5, group: 'bookings', action: 'bookings.technicians' },
   { path: '/admin/booking-settings', label: 'إعدادات الحجوزات', icon: '🗝️', section: 'admin', order: 87, group: 'bookings', action: 'bookings.settings' },
   { path: '/admin/quotations', label: 'عروض الأسعار', icon: '🧾', section: 'admin', order: 29.7, group: 'bookings', action: 'quotations.create' },
