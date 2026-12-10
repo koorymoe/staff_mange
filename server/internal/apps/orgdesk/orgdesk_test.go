@@ -4,7 +4,9 @@ import (
 	"testing"
 
 	_ "alamani/internal/apps/devplans"
+	_ "alamani/internal/apps/evaluation"
 	"alamani/internal/apps/orgdesk"
+	_ "alamani/internal/apps/quality"
 	_ "alamani/internal/apps/regulations"
 	"alamani/internal/apptest"
 	"alamani/internal/core"
@@ -134,5 +136,27 @@ func TestOrgDesk(t *testing.T) {
 	}
 	if _, err := e.DB.Exec(`DELETE FROM org_directives`); err == nil {
 		t.Error("TestRule_Directive_NoDelete")
+	}
+
+	// ── المخرجات (12-10): للمدير بنطاقه بس ──
+	e.Expect(techTok, 404, "GET", "/api/v1/orgdesk/units/"+field+"/outputs", nil, "TestRule_Outputs_ManagerOnly")
+	e.Expect(bossTok, 404, "GET", "/api/v1/orgdesk/units/"+u["other"]+"/outputs", nil, "TestRule_Outputs_OtherDivision404")
+	e.Expect(bossTok, 400, "GET", "/api/v1/orgdesk/units/"+u["ops"]+"/outputs?month=x", nil, "TestRule_Outputs_Month")
+	// مهمة للفني بوقتها وحدة متأخرة وحدة فاتت (بنفس الشهر)
+	if _, err := e.DB.Exec(`INSERT INTO eval_tasks (assignee_id, assigned_by, title, due_on, status, claimed_at, done_by, done_at) VALUES
+		($1, $2, 'مهمة بوقتها', date_trunc('month', now())::date, 'done', date_trunc('month', now()), $2, date_trunc('month', now())),
+		($1, $2, 'مهمة متأخرة', date_trunc('month', now())::date, 'done', date_trunc('month', now()) + interval '3 days', $2, date_trunc('month', now()) + interval '3 days')`, tech, boss); err != nil {
+		t.Fatal(err)
+	}
+	out := e.Must(bossTok, 200, "GET", "/api/v1/orgdesk/units/"+u["ops"]+"/outputs", nil)
+	rs := out["rows"].([]any)
+	if len(rs) != 2 {
+		t.Fatalf("TestRule_Outputs_Subtree (المدير والفني تحته): %v", rs)
+	}
+	for _, x := range rs {
+		r := x.(map[string]any)
+		if r["accountId"] == tech && (r["tasksOnTime"].(float64) != 1 || r["tasksLate"].(float64) != 1) {
+			t.Errorf("TestRule_Outputs_Tasks: %v", r)
+		}
 	}
 }

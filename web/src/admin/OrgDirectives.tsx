@@ -126,3 +126,38 @@ function IssueForm({ targets, clauses, onClose, onDone }: { targets: Unit[]; cla
     </Modal>
   )
 }
+
+// ═══ المخرجات (12-10): لكل شخص بالإدارة/الوحدة وتحتها — درجة الشهر والمهام والمشاكل والشكاوي ═══
+type OutRow = { accountId: string; name: string; unit: string; position: string; final: number | null; tasksOnTime: number; tasksLate: number; tasksOverdue: number; problems: number; complaints: number }
+type Out = { unit: Unit; month: string; rows: OutRow[]; avg: number | null }
+
+export function OfficeOutputs({ unit, children, month }: { unit: Unit; children: Unit[]; month: string }) {
+  const [target, setTarget] = useState(unit.id)
+  const d = useLoad(() => api<Out>('/orgdesk/units/' + target + '/outputs?month=' + month), [target, month])
+  const tone = (f: number | null) => (f == null ? '' : f >= 80 ? ' ok' : f >= 50 ? ' warn' : ' danger')
+  return (
+    <section className="org-panel stack">
+      <div className="spread"><h2>🎯 المخرجات · {month}</h2>
+        {children.length > 0 && <select className="input" style={{ width: 'auto' }} value={target} onChange={(e) => setTarget(e.target.value)} aria-label="وحدة المخرجات">
+          <option value={unit.id}>مخرجات الإدارة كلها</option>{children.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>}</div>
+      <p className="hint">من البيانات المسجلة بالنظام: درجة التقييم الشهرية، والمهام بالشهر (بوقتها، متأخرة، فاتت)، والمشاكل اللي ثبت غلطه بيها، والشكاوي عليه.</p>
+      <ErrorBox error={d.error} />
+      {!d.data ? <Loading /> : d.data.rows.length === 0 ? <Empty bare icon="🎯" title="ماكو ناس بهالوحدة" reason="المخرجات تنحسب للي عندهم منصب فعّال بالوحدة أو تحتها." /> : <>
+        <div className="pj-tiles">
+          <div className="pj-tile pj-c1"><span>الأشخاص</span><b>{d.data.rows.length}</b></div>
+          <div className="pj-tile pj-c2"><span>معدّل الدرجة</span><b>{d.data.avg ?? '—'}</b></div>
+          <div className="pj-tile pj-c7"><span>مهام بوقتها</span><b>{d.data.rows.reduce((a, r) => a + r.tasksOnTime, 0)}</b></div>
+          <div className="pj-tile pj-c3"><span>مهام متأخرة</span><b>{d.data.rows.reduce((a, r) => a + r.tasksLate, 0)}</b></div>
+          <div className="pj-tile pj-c6"><span>مهام فاتت</span><b>{d.data.rows.reduce((a, r) => a + r.tasksOverdue, 0)}</b></div>
+          <div className="pj-tile pj-c0"><span>شكاوي</span><b>{d.data.rows.reduce((a, r) => a + r.complaints, 0)}</b></div>
+        </div>
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th>الشخص</th><th>الوحدة</th><th>درجة الشهر</th><th>بوقتها</th><th>متأخرة</th><th>فاتت</th><th>مشاكل</th><th>شكاوي</th></tr></thead>
+          <tbody>{d.data.rows.map((r) => <tr key={r.accountId}><td>{r.name}<div className="hint">{r.position}</div></td><td>{r.unit}</td>
+            <td>{r.final == null ? <span className="hint">ما انحسبت</span> : <span className={'badge' + tone(r.final)}>{r.final}</span>}</td>
+            <td>{r.tasksOnTime}</td><td>{r.tasksLate}</td><td>{r.tasksOverdue}</td><td>{r.problems}</td><td>{r.complaints}</td></tr>)}</tbody>
+        </table></div>
+      </>}
+    </section>
+  )
+}

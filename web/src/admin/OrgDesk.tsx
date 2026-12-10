@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { api, errMsg, post, put } from '../lib/api'
 import { thisMonth } from '../lib/time'
 import { Empty, PageHead } from '../ui/kit'
-import { DirectiveManager, MyDirectives } from './OrgDirectives'
+import { DirectiveManager, MyDirectives, OfficeOutputs } from './OrgDirectives'
 import './OrgDesk.css'
 
 // ═══ «🏛️ مكتب الإدارة» — نقل OrgDeskPage القديم بنفس شكله (دازاي 12-09) ═══
@@ -172,7 +172,8 @@ function DeskContent({ id, month, tab, setTab }: { id: string; month: string; ta
       {tab === 'mine' && <MyDirectives />}
       {tab === 'directives' && (data.canManage ? <DirectiveManager unit={data.unit} children={data.children} clauses={data.clauses} /> : (
         <section className="org-panel"><Empty bare icon="📌" title="التوجيهات يصدرها مدير الإدارة" reason="التوجيهات الموجهة إلك تلگاها بتبويب «مكاني» وتقرّ بيها هناك." /></section>))}
-      {tab === 'outputs' && <Later what="المخرجات بالقديم: أرقام شغل الإدارة والوحدة بالشهر. بعده مو منقول." />}
+      {tab === 'outputs' && (data.canManage ? <OfficeOutputs unit={data.unit} children={data.children} month={data.month} /> : (
+        <section className="org-panel"><Empty bare icon="🎯" title="المخرجات لمدير الإدارة" reason="بيها درجات الناس، فتطلع للي يدير الإدارة أو الوحدة بس." /></section>))}
 
       {tab === 'issues' && (
         <>
@@ -303,13 +304,6 @@ function DeskContent({ id, month, tab, setTab }: { id: string; month: string; ta
   )
 }
 
-function Later({ what }: { what: string }) {
-  return (
-    <section className="org-panel">
-      <Empty bare icon="🚧" title="بعده مو منقول من القديم" reason={what} />
-    </section>
-  )
-}
 
 function ProgressRing({ value }: { value: number }) {
   const v = Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0))

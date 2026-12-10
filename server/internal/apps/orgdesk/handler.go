@@ -78,6 +78,13 @@ func Mount(rt *core.Router, s *Service) {
 		}
 	})
 
+	// ── المخرجات ──
+	rt.Handle("GET /api/v1/orgdesk/units/{id}/outputs", ActManage, func(w http.ResponseWriter, r *http.Request) {
+		sc := core.ScopeOf(r)
+		o, err := s.Outputs(r.Context(), sc, r.PathValue("id"), r.URL.Query().Get("month"))
+		reply(w, err, o)
+	})
+
 	// ── التوجيهات ──
 	rt.Handle("GET /api/v1/orgdesk/directives", ActManage, func(w http.ResponseWriter, r *http.Request) {
 		sc := core.ScopeOf(r)

@@ -515,7 +515,7 @@
 | الفعل | شنو | منو | المسارات |
 |---|---|---|---|
 | `orgdesk.authority` | يعدّل جدول الصلاحيات (DOA) للإدارات: شنو يقرر المدير لحاله وشنو يرفعه وسقفه | منحة الشركة كلها | `PUT /api/v1/orgdesk/units/{id}/authority` |
-| `orgdesk.manage` | مدير الإدارة: يغيّر حالة مشاكل إدارته ويكتب خطة حلها | بالصلاحية، بنطاق الوحدة | `GET /api/v1/orgdesk/directives`<br>`POST /api/v1/orgdesk/directives`<br>`POST /api/v1/orgdesk/directives/{id}/archive`<br>`POST /api/v1/orgdesk/issues/{id}/status` |
+| `orgdesk.manage` | مدير الإدارة: يغيّر حالة مشاكل إدارته ويكتب خطة حلها | بالصلاحية، بنطاق الوحدة | `GET /api/v1/orgdesk/directives`<br>`GET /api/v1/orgdesk/units/{id}/outputs`<br>`POST /api/v1/orgdesk/directives`<br>`POST /api/v1/orgdesk/directives/{id}/archive`<br>`POST /api/v1/orgdesk/issues/{id}/status` |
 | `orgdesk.my_directives` | يشوف التوجيهات الموجهة إله (الشركة وإدارته ووحدته) ويقرّ إنه قراها | سجلاته هو | `GET /api/v1/me/directives`<br>`POST /api/v1/me/directives/{id}/ack` |
 | `orgdesk.view` | يفتح مكتب إدارته: المشاكل والخطط والفريق وجدول الصلاحيات، ويبلّغ عن مشكلة ويعلّق | بالصلاحية، بنطاق الوحدة | `GET /api/v1/orgdesk`<br>`GET /api/v1/orgdesk/units/{id}`<br>`POST /api/v1/orgdesk/issues`<br>`POST /api/v1/orgdesk/issues/{id}/comments`<br>`PUT /api/v1/orgdesk/issues/{id}/solution` |
 

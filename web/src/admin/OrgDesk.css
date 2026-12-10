@@ -618,3 +618,5 @@
 .org-ui .org-select { min-width: 200px; }
 .desk-plan-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .desk-plan-row progress { width: 100%; accent-color: #2563eb; }
+/* جداول الشكل الجديد داخل المكتب (المخرجات، 12-10): الرأس الملوّن يبقى مقروء */
+.org-ui .table th { background: transparent; color: #fff; }
