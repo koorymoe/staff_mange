@@ -1,4 +1,4 @@
-import { api, type Booking } from '../api'
+import { api, stageCtx, type Booking } from '../api'
 import { swallow } from './swallow'
 
 // ═══ مراحل الحجز بلا نت — قرار (ع) 10-14 ═══
@@ -58,6 +58,11 @@ export const isNetworkError = (e: unknown) => !navigator.onLine || e instanceof 
   (e instanceof Error && /fetch|network|تعذر الاتصال|الاتصال بالخادم/i.test(e.message))
 
 function call(item: QueuedStage): Promise<unknown> {
+  // (v2) الضغطة المحفوظة تنرسل بوقتها الحقيقي وموقعها
+  Object.assign(stageCtx, { pressedAt: item.pressedAt, lat: item.lat, lng: item.lng, accuracy: item.accuracy })
+  return callStage(item).finally(() => { for (const k of Object.keys(stageCtx)) delete stageCtx[k as keyof typeof stageCtx] })
+}
+function callStage(item: QueuedStage): Promise<unknown> {
   if (item.stage === 'ACCEPTED') return api.acceptBooking(item.bookingId)
   if (item.stage === 'MATERIALS') return api.setMaterialsReady(item.bookingId)
   if (item.stage === 'DEPARTED') return api.departBooking(item.bookingId, { lat: item.lat, lng: item.lng })
@@ -81,7 +86,8 @@ export async function runStage<T>(booking: Booking, stage: Stage, fn: (pos: Stag
   }
   if (!navigator.onLine) return queue()
   try {
-    const result = await fn(pos)
+    Object.assign(stageCtx, { pressedAt, ...(pos ?? {}) })
+    const result = await fn(pos).finally(() => { for (const k of Object.keys(stageCtx)) delete stageCtx[k as keyof typeof stageCtx] })
     api.stageProof(booking.id, { stage, pressedAt, offline: false, ...(pos ?? {}) }).catch(swallow)
     return { result, queued: false }
   } catch (e) {

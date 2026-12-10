@@ -5,6 +5,8 @@ export type * from './apiTypes'
 
 // (v2) الواجهة القديمة على سيرفر v2: كل طلباتها تروح لطبقة التوافق /api/v1/old (docs/OLD-UI-ON-V2.md)
 export const API_URL = import.meta.env.VITE_API_URL || '/api/v1/old'
+// (v2) وقت الضغطة الحقيقي وموقعها يروحون ويا طلب المرحلة نفسه (بـv2 المرحلة تنسجل بوقت الجهاز) — utils/offlineStages يعبّيه
+export const stageCtx: { pressedAt?: string; lat?: number; lng?: number; accuracy?: number } = {}
 
 /** ٧ي (11-04): الخروج يمسح كوكي الجلسة بالسيرفر — بلاها تضل الجلسة بالمتصفح بعد الخروج. */
 export function serverLogout(): void {
@@ -1572,9 +1574,9 @@ export const api = {
   completeBooking: (
     id: string,
     data: { completionNotes?: string; amountCollected?: number; advancePaid?: number },
-  ) => request<Booking>(`/bookings/${id}/complete`, { method: 'PUT', body: JSON.stringify(data) }),
+  ) => request<Booking>(`/bookings/${id}/complete`, { method: 'PUT', body: JSON.stringify({ ...data, ...stageCtx }) }),
   startBooking: (id: string, missingToolIds?: string[]) =>
-    request<Booking>(`/bookings/${id}/start`, { method: 'PUT', body: JSON.stringify({ missingToolIds: missingToolIds || [] }) }),
+    request<Booking>(`/bookings/${id}/start`, { method: 'PUT', body: JSON.stringify({ missingToolIds: missingToolIds || [], ...stageCtx }) }),
   // (ع) 10-14: وقت المرحلة الحقيقي + موقعها — يشتغل حتى لو انضغطت بلا نت
   stageProof: (id: string, data: { stage: 'ACCEPTED' | 'MATERIALS' | 'DEPARTED' | 'ARRIVED' | 'STARTED' | 'COMPLETED'; pressedAt: string; offline: boolean; lat?: number; lng?: number; accuracy?: number }) =>
     request<{ ok: boolean; verdict: 'OK' | 'FAR' | 'BATCH'; distanceM: number | null }>(`/bookings/${id}/stage-proof`, { method: 'POST', body: JSON.stringify(data) }),
@@ -1613,14 +1615,14 @@ export const api = {
     return (await res.json()) as WorkPhoto
   },
   markArrived: (id: string) =>
-    request<Booking>(`/bookings/${id}/arrived`, { method: 'PUT', body: JSON.stringify({}) }),
+    request<Booking>(`/bookings/${id}/arrived`, { method: 'PUT', body: JSON.stringify({ ...stageCtx }) }),
   setMaterialsReady: (id: string) =>
-    request<Booking>(`/bookings/${id}/materials-ready`, { method: 'PUT', body: JSON.stringify({}) }),
+    request<Booking>(`/bookings/${id}/materials-ready`, { method: 'PUT', body: JSON.stringify({ ...stageCtx }) }),
   // (ع) 10-14: استلام المهمة · الانطلاق (منفصل عن الوصول) · نقاط المسار · خريطة الميدان
   acceptBooking: (id: string) =>
-    request<{ ok: boolean }>(`/bookings/${id}/accept`, { method: 'PUT', body: JSON.stringify({}) }),
+    request<{ ok: boolean }>(`/bookings/${id}/accept`, { method: 'PUT', body: JSON.stringify({ ...stageCtx }) }),
   departBooking: (id: string, pos?: { lat?: number; lng?: number }) =>
-    request<{ ok: boolean; origin: DepartOrigin }>(`/bookings/${id}/depart`, { method: 'PUT', body: JSON.stringify(pos ?? {}) }),
+    request<{ ok: boolean; origin: DepartOrigin }>(`/bookings/${id}/depart`, { method: 'PUT', body: JSON.stringify({ ...stageCtx, ...(pos ?? {}) }) }),
   pingBatch: (points: { lat: number; lng: number; accuracy?: number; at: string; bookingId?: string }[]) =>
     request<{ saved: number }>('/location-pings/batch', { method: 'POST', body: JSON.stringify({ points }) }),
   getCompanyLocation: () => request<{ company: CompanyLocation | null }>('/company-location'),
