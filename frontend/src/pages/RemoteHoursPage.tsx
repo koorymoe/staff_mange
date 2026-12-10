@@ -396,7 +396,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
         </section>
 
         <section className={card}>
-          {!sel ? <p className="text-sm text-slate-400">اختار موظف حتى تشوف عدّاده.</p> : (
+          {!sel ? <p className="text-sm text-slate-400">اختر موظفاً حتى تشوف عدّاده.</p> : (
             <>
               <div className="flex items-start justify-between gap-2">
                 <div>

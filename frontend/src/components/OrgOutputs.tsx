@@ -133,7 +133,7 @@ function OutputData({
         </button>
       </p>
     )
-  if (!data) return <p role="status">دا أجيب المخرجات…</p>
+  if (!data) return <p role="status">جارٍ تحميل المخرجات…</p>
   const groups = new Map<string, { title: string; rows: OutputCard['rows'] }>()
   for (const row of data.rows ?? []) {
     const clause = clauses?.find(
@@ -178,7 +178,7 @@ function OutputData({
           <button onClick={retry}>أعد جلب لائحة المخرجات</button>
         </p>
       )}
-      {clauses === null && !regError && <small>دا أجيب أسماء المواد…</small>}
+      {clauses === null && !regError && <small>جارٍ تحميل أسماء المواد…</small>}
       {[...groups.entries()]
         .sort(([a], [b]) =>
           a === 'unknown' ? 1 : b === 'unknown' ? -1 : Number(a) - Number(b),

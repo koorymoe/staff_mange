@@ -183,3 +183,13 @@ func (h *AuthzHandler) AdoptCovered(w http.ResponseWriter, r *http.Request) {
 	}
 	WriteJSON(w, http.StatusOK, map[string]int{"adopted": n})
 }
+
+// GET /api/permissions/v2/scope-report — (المرحلة ١د) منو راح ينحصر بوحدته لو تفعّل النطاق. قراءة بس.
+func (h *AuthzHandler) ScopeReport(w http.ResponseWriter, r *http.Request) {
+	rep, err := h.svc.ScopeReport()
+	if err != nil {
+		h.fail(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, rep)
+}

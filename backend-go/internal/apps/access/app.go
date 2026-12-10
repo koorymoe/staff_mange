@@ -35,6 +35,7 @@ func New() *core.SetApp {
 		"access.v2_grant_revoke": {OwnerOnly: true, NoDelegate: true, Label: "يسحب منحة مباشرة بسبب"},
 		// (المرحلة ١ج+ — 12-10) تنظيف المنح المكررة: المنصب يصير مصدر الصلاحية
 		"access.v2_grants_adopt": {OwnerOnly: true, NoDelegate: true, Label: "يعتمد المنصب مصدراً للمنح التي يغطيها (تُسحب المنحة ويبقى الوصول)"},
+		"access.v2_scope_report": {OwnerOnly: true, Label: "يعاين نطاق البيانات: منو تنحصر صلاحيته بوحدته لو تفعّل النطاق (قراءة فقط)"},
 		"access.audit_log":       {OwnerOnly: true, NoDelegate: true, Label: "يشوف سجل تغييرات الصلاحيات (المالك بس — دازاي 11-22)"},
 	})
 }

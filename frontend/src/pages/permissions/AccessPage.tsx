@@ -10,8 +10,9 @@ import { DriftPage } from './DriftPage'
 import { PositionsShadow } from './PositionsShadow'
 import { RolesPanel } from './RolesPanel'
 import { GrantsPanel } from './GrantsPanel'
+import { ScopePanel } from './ScopePanel'
 
-type Tab = 'access' | 'drift' | 'positions' | 'roles' | 'grants'
+type Tab = 'access' | 'drift' | 'positions' | 'roles' | 'grants' | 'scope'
 
 export function AccessPage({
   owner,
@@ -120,7 +121,7 @@ export function AccessPage({
         <header className="access-heading">
           <span>إدارة النظام / الوصول</span>
           <h2>الصلاحيات والوصول</h2>
-          <p>انطِ كل موظف اللي يحتاجه، وشوف مصدر كل صلاحية قبل ما تغيّرها.</p>
+          <p>امنح كل موظف ما يحتاجه، واطّلع على مصدر كل صلاحية قبل تغييرها.</p>
         </header>
       )}
       <div
@@ -164,6 +165,14 @@ export function AccessPage({
             </button>
             <button
               role="tab"
+              aria-selected={tab === 'scope'}
+              disabled={working}
+              onClick={() => navigate({ tab: 'scope' })}
+            >
+              نطاق البيانات
+            </button>
+            <button
+              role="tab"
               aria-selected={tab === 'positions'}
               disabled={working}
               onClick={() => navigate({ tab: 'positions' })}
@@ -179,7 +188,7 @@ export function AccessPage({
           <button onClick={() => setReload((n) => n + 1)}>أعد المحاولة</button>
         </div>
       )}
-      {!groups && !error && <p role="status">دا أجيب مجموعات الصلاحيات…</p>}
+      {!groups && !error && <p role="status">جارٍ تحميل مجموعات الصلاحيات…</p>}
       {groups && tab === 'access' && (
         <>
           <section className="access-card access-picker">
@@ -198,7 +207,7 @@ export function AccessPage({
                 disabled={working}
                 onChange={(e) => navigate({ employee: e.target.value })}
               >
-                <option value="">اختار موظف حتى تشوف صلاحياته</option>
+                <option value="">اختر موظفاً لعرض صلاحياته</option>
                 {employees
                   .filter(
                     (e) =>
@@ -215,7 +224,7 @@ export function AccessPage({
           </section>
           {!selected ? (
             <div className="access-card access-empty">
-              اختار الموظف من فوق. التغييرات ما تنحفظ إلا بعد مراجعتك وتأكيدك.
+              اختر الموظف من الأعلى. لا تُحفظ التغييرات إلا بعد مراجعتك وتأكيدك.
             </div>
           ) : (
             <AccessEditor
@@ -249,6 +258,7 @@ export function AccessPage({
           onWorking={onWorking}
         />
       )}
+      {owner && tab === 'scope' && <ScopePanel />}
       {owner && tab === 'positions' && (
         <PositionsShadow onWorking={onWorking} />
       )}
@@ -299,7 +309,7 @@ export function AccessPage({
                 onChange={(e) => setAgentName(e.target.value)}
               />
             </label>
-            <p>هذا اسم عام بالنظام، مو اسم خاص لهذا الموظف.</p>
+            <p>هذا اسم عام في النظام، وليس اسماً خاصاً بهذا الموظف.</p>
             {agentError && (
               <p role="alert" className="access-error">
                 {agentError}

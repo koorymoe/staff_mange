@@ -24,7 +24,7 @@ export default function MatrixMissions() {
   }, [])
 
   const create = async () => {
-    if (!emp) { setErr('اختار الموظف'); return }
+    if (!emp) { setErr('اختر الموظف'); return }
     setBusy(true); setErr('')
     try {
       // (ع) 10-13: إجراء ماتركس — العين تتحول مانغكيو قدّامه
@@ -42,7 +42,7 @@ export default function MatrixMissions() {
         <p className="mb-3 text-xs text-violet-800">كل ليلة الساعة ٨ يكتب سطر بالي صار (حضوره، شنو خلّص، المتأخر، الفواتير)، وبآخر يوم يكتبلك خلاصة ونصيحة.</p>
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_120px_auto]">
           <select value={emp} onChange={(e) => setEmp(e.target.value)} className={input}>
-            <option value="">— اختار الموظف —</option>
+            <option value="">— اختر الموظف —</option>
             {emps.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
           <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="ليش؟ (اختياري) مثلاً: تأخيره زايد" className={input} />

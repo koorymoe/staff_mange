@@ -532,7 +532,7 @@ function MatrixChatView({ admin }: { admin: boolean }) {
         </header>
 
         <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-          {historyLoading && <p role="status">دا أجيب المحادثة…</p>}
+          {historyLoading && <p role="status">جارٍ تحميل المحادثة…</p>}
           {historyFailed && (
             <button
               type="button"

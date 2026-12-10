@@ -109,6 +109,24 @@ export type OrgOption = {
   unitId: string | null
   unit: string | null
 }
+// (المرحلة ١د — 12-10) معاينة نطاق البيانات على طريقة v2 — قراءة فقط
+export type ScopeReport = {
+  generatedAt: string
+  employees: number
+  holdings: number
+  narrowed: number
+  legacy: number
+  perms: { permission: string; label: string; holders: number; narrowed: number }[]
+  rows: {
+    employeeId: string
+    name: string
+    permission: string
+    label: string
+    units: string[]
+    self: boolean
+    source: 'grant' | 'position'
+  }[]
+}
 export type AuthzGrant = {
   id: string
   employeeId: string
@@ -217,6 +235,7 @@ export const accessApi = {
       `/permissions/v2/grants/${encodeURIComponent(id)}/revoke`,
       post({ reason }),
     ),
+  scopeReport: () => apiRequest<ScopeReport>('/permissions/v2/scope-report'),
   positionsShadow: () =>
     apiRequest<ShadowReport>('/permissions/positions-shadow'),
   positionsShadowReconcile: () =>

@@ -160,7 +160,7 @@ function Suggestions() {
       {filter === 'lessons' && <ProposedLessons />}
       {filter === 'health' && <AgentHealth />}
       {filter === 'actions' && <AgentActions />}
-      {!extra && !items && !error && <p role="status">دا أجيب اقتراحات الوكلاء…</p>}
+      {!extra && !items && !error && <p role="status">جارٍ تحميل اقتراحات الوكلاء…</p>}
       {!extra && items?.length === 0 && (
         <p className="ai-brain-notice">ماكو اقتراحات بهالفلتر لحد هسه.</p>
       )}
@@ -302,7 +302,7 @@ function ProposedLessons() {
     }
   }
   if (err) return <p role="alert" className="ai-brain-notice">{err}</p>
-  if (!rows) return <p role="status">دا أجيب الدروس…</p>
+  if (!rows) return <p role="status">جارٍ تحميل الدروس…</p>
   if (rows.length === 0)
     return <p className="ai-brain-notice">ماكو دروس تنتظر موافقتك.</p>
   return (
@@ -377,7 +377,7 @@ function AgentHealth() {
     }
   }
   if (err) return <p role="alert" className="ai-brain-notice">{err}</p>
-  if (!h) return <p role="status">دا أجيب صحة الوكلاء…</p>
+  if (!h) return <p role="status">جارٍ تحميل صحة الوكلاء…</p>
   return (
     <>
       <p>آخر ٧ أيام (والأسئلة الي ما انجاوبت آخر ١٤ يوم).</p>
@@ -475,7 +475,7 @@ function AgentActions() {
       .catch((e) => setErr(e.message))
   }, [])
   if (err) return <p role="alert" className="ai-brain-notice">{err}</p>
-  if (!rows) return <p role="status">دا أجيب أفعال الوكلاء…</p>
+  if (!rows) return <p role="status">جارٍ تحميل أفعال الوكلاء…</p>
   if (rows.length === 0) return <p>ماكو أفعال مسجلة بعد. (أدوات القراءة ما تنسجل)</p>
   return (
     <>

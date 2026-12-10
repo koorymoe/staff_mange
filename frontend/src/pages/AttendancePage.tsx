@@ -312,7 +312,7 @@ export default function AttendancePage({ embedded }: { embedded?: boolean } = {}
           <label className="text-sm font-semibold text-gray-600">سجل الدوام الشهري للموظف:</label>
           <select value={viewedEmployeeId} onChange={(e) => setViewedEmployeeId(e.target.value)}
             className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm">
-            <option value="">— اختار موظف —</option>
+            <option value="">— اختر موظفاً —</option>
             {todaySummary.filter(s => s.employeeId !== employee.id).map(s => (
               <option key={s.employeeId} value={s.employeeId}>{s.employee?.name || s.employeeId}</option>
             ))}

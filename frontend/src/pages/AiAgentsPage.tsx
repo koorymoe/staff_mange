@@ -162,7 +162,7 @@ function OwnerAgents() {
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-bold ${s?.on ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}
                 >
-                  {s ? (s.on ? 'مفتاح متوفر' : 'مطفي') : 'دا أجيب الحالة…'}
+                  {s ? (s.on ? 'مفتاح متوفر' : 'مطفي') : 'جارٍ تحميل الحالة…'}
                 </span>
               </div>
               {agent.editable ? (

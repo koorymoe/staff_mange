@@ -134,7 +134,7 @@ export default function AiBrainCards({
                 <p className="ai-brain-muted">
                   {error
                     ? 'بيانات الدماغ غير متوفرة حالياً.'
-                    : 'دا أجيب بيانات الدماغ…'}
+                    : 'جارٍ تحميل بيانات الدماغ…'}
                 </p>
               )}
               <p className="ai-brain-model">

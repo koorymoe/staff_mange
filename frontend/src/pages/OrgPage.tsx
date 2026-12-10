@@ -659,7 +659,7 @@ function AssignDialog({
             aria-label="الموظف"
             onChange={(e) => setEmployeeId(e.target.value)}
           >
-            <option value="">اختار موظف</option>
+            <option value="">اختر موظفاً</option>
             {filtered.map((e) => (
               <option key={e.id} value={e.id}>
                 {e.name} · {roleLabel(e.role)} · {e.id.slice(-6)}

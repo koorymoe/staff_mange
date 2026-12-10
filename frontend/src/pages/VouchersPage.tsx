@@ -69,7 +69,7 @@ export default function VouchersPage() {
           ))}
           {f.recipientKind === 'EMPLOYEE' && (
             <select value={f.recipientEmployeeId} onChange={(e) => setF({ ...f, recipientEmployeeId: e.target.value })} className={inp}>
-              <option value="">اختار الموظف…</option>
+              <option value="">اختر الموظف…</option>
               {emps.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
           )}

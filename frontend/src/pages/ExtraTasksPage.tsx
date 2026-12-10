@@ -91,7 +91,7 @@ export default function ExtraTasksPage({ embedded }: { embedded?: boolean } = {}
   const assign = async () => {
     setErr(null)
     if (!title.trim()) { setErr('اكتب عنوان المهمة'); return }
-    if (!assignee) { setErr('اختار الموظف'); return }
+    if (!assignee) { setErr('اختر الموظف'); return }
     if (!dueAt) { setErr('حدد آخر موعد للإنجاز — الموظف يشتغل على هذا الوقت'); return }
     setBusy(true)
     try {
@@ -194,7 +194,7 @@ export default function ExtraTasksPage({ embedded }: { embedded?: boolean } = {}
               onChange={(e) => setAssignee(e.target.value)}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
             >
-              <option value="">— اختار الموظف —</option>
+              <option value="">— اختر الموظف —</option>
               {employees.map((e) => (
                 <option key={e.id} value={e.id}>{e.name}{e.jobTitle ? ` — ${e.jobTitle}` : ''}</option>
               ))}

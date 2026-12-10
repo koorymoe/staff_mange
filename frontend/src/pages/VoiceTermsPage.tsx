@@ -313,7 +313,7 @@ function VoiceTerms() {
           </p>
         ) : waiting ? (
           <p role="status" className="ear-empty">
-            دا أجيب القاموس…
+            جارٍ تحميل القاموس…
           </p>
         ) : rows.length === 0 ? (
           <div className="ear-empty">

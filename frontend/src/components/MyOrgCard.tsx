@@ -50,7 +50,7 @@ function MyPlace() {
           <button onClick={() => setReload((n) => n + 1)}>أعد المحاولة</button>
         </p>
       ) : !items ? (
-        <p role="status">دا أجيب مكانك…</p>
+        <p role="status">جارٍ تحميل مكانك…</p>
       ) : items.length === 0 ? (
         <p>بعدك ما انوضعت بالهيكل</p>
       ) : (

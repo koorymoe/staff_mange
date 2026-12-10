@@ -181,7 +181,7 @@ export function PairCompare({ a, b, peers, onPick, onClose }: {
         <button type="button" onClick={onClose} className="text-xs font-bold text-slate-500 hover:text-slate-800">✕ سكّر</button>
       </div>
       <select value={b?.id ?? ''} onChange={(e) => onPick(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
-        <option value="">— اختار موظف من نفس الدور —</option>
+        <option value="">— اختر موظفاً من نفس الدور —</option>
         {peers.filter((p) => p.id !== a.id).map((p) => <option key={p.id} value={p.id}>{p.name} ({pct(p.final)})</option>)}
       </select>
       {b && (

@@ -322,7 +322,7 @@ export default function StaffScorePage() {
           {cmpA && shown.some((s) => s.id === cmpA) ? (
             <PairCompare a={shown.find((s) => s.id === cmpA)!} b={shown.find((s) => s.id === cmpB) ?? null}
               peers={shown} onPick={(id) => setCmpB(id || null)} onClose={() => setCmpA(null)} />
-          ) : !sel && <p className="p-6 text-center text-sm text-slate-400">اختار موظف حتى تشوف شلون انحسب تقييمه، نقطة بنقطة — أو اضغط «⚖️ قارن» جنب اسمه.</p>}
+          ) : !sel && <p className="p-6 text-center text-sm text-slate-400">اختر موظفاً حتى تشوف شلون انحسب تقييمه، نقطة بنقطة — أو اضغط «⚖️ قارن» جنب اسمه.</p>}
           {sel && d?.id !== sel && (dErr === dKey
             ? <ScoreLoadError onRetry={() => { setDErr(''); load() }} />
             : <p className="text-sm text-slate-500">جاري التحميل…</p>)}

@@ -21,7 +21,7 @@ export default function EmployeeHandoverDialog({ from, employees, onClose, onDon
     ...(pre.deptHead ? ['مسؤولية القسم'] : []),
   ] : []
   const go = async () => {
-    if (!to) { setErr('اختار الموظف المستلم'); return }
+    if (!to) { setErr('اختر الموظف المستلم'); return }
     setBusy(true); setErr('')
     try { await api.handoverEmployee(from.id, to); onDone() } catch (e) { setErr(e instanceof Error ? e.message : 'تعذر') } finally { setBusy(false) }
   }

@@ -175,7 +175,7 @@ function Conversations({ allowed }: { allowed: WaAgent[] }) {
             <option value="BOT">ويا الوكيل</option>
             <option value="CLOSED">مغلقة</option>
           </select>
-          {loading && <p className="wa-empty">دا أجيب المحادثات…</p>}
+          {loading && <p className="wa-empty">جارٍ تحميل المحادثات…</p>}
           {rows
             .filter((x) =>
               `${x.customerName} ${x.phone} ${x.bookingCode ?? ''}`.includes(search),
@@ -214,7 +214,7 @@ function Conversations({ allowed }: { allowed: WaAgent[] }) {
           {!selected ? (
             <div className="wa-empty">اختار محادثة حتى تشوف تفاصيلها.</div>
           ) : !current ? (
-            <div className="wa-empty">دا أجيب الرسائل…</div>
+            <div className="wa-empty">جارٍ تحميل الرسائل…</div>
           ) : (
             <>
               <header>

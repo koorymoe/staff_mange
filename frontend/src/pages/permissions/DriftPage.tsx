@@ -74,7 +74,7 @@ export function DriftPage({
       setSuccess(
         value.status === 'MATCH'
           ? 'تمت المطابقة، والاستثناءات باقية.'
-          : 'انطبقت التغييرات المسموحة. بقيت فروقات مقفولة؛ راجعها بالكتالوگ.',
+          : 'طُبّقت التغييرات المسموحة. بقيت فروقات مقفلة؛ راجعها في الكتالوج.',
       )
     } catch (e) {
       setError(message(e))
@@ -136,7 +136,7 @@ export function DriftPage({
         </p>
       )}
       {!rows && !error && <p role="status">دا أقارن قوالب المناصب…</p>}
-      {rows?.length === 0 && <p>ماكو موظفين للمقارنة.</p>}
+      {rows?.length === 0 && <p>لا يوجد موظفون للمقارنة.</p>}
       {rows
         ?.filter(
           (r) =>
@@ -170,8 +170,8 @@ export function DriftPage({
               }}
             >
               {item.status === 'DIFF'
-                ? 'شوف الفرق وطابقه ويا صنفه'
-                : 'شوف التفاصيل'}
+                ? 'اعرض الفرق وطابقه مع صنفه'
+                : 'عرض التفاصيل'}
             </button>
           </article>
         ))}
@@ -185,7 +185,7 @@ export function DriftPage({
             {roleLabel(selected.role)} ·{' '}
             {selected.status === 'NO_TEMPLATE'
               ? 'هذا الموظف ما إله قالب؛ حدد صنفه أول.'
-              : 'هاي مقارنة قبل التنفيذ؛ ما تغير شي لحد تأكيدك.'}
+              : 'هذه مقارنة قبل التنفيذ؛ لن يتغيّر شيء حتى تؤكد.'}
           </p>
           <ChangeList
             title="راح تنضاف"

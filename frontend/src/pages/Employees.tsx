@@ -539,7 +539,7 @@ export default function Employees({ embedded }: { embedded?: boolean } = {}) {
               <div className="flex flex-col items-center justify-center py-20 text-slate-500">
                 <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
                 <p className="mt-4 text-base font-bold text-[#0f2040]">اختر موظفاً لعرض التفاصيل</p>
-                <p className="mt-1 text-xs text-slate-400">اختار موظف من القائمة حتى تشوف ملفه وكل تفاصيله</p>
+                <p className="mt-1 text-xs text-slate-400">اختر موظفاً من القائمة حتى تشوف ملفه وكل تفاصيله</p>
               </div>
             )}
 

@@ -118,7 +118,7 @@ export default function PermissionPreview() {
         onChange={(e) => setSelected(e.target.value)}
         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 sm:max-w-sm"
       >
-        <option value="">— اختار موظف —</option>
+        <option value="">— اختر موظفاً —</option>
         {employees.map((e) => (
           <option key={e.id} value={e.id}>{e.name} — {e.jobTitle || e.role}</option>
         ))}

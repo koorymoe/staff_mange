@@ -194,7 +194,7 @@ export function AccessEditor({
     if (!perm)
       return (
         <p className="access-muted">
-          صلاحية {title ?? name} مو معرّفة بالكتالوگ.
+          صلاحية {title ?? name} غير معرّفة في الكتالوج.
         </p>
       )
     const original = state?.perms.find((p) => p.name === name)
@@ -318,7 +318,7 @@ export function AccessEditor({
       )}
       <OrgRolesPanel employeeId={id} />
       {!state ? (
-        !error && <p role="status">دا أجيب صلاحيات الموظف…</p>
+        !error && <p role="status">جارٍ تحميل صلاحيات الموظف…</p>
       ) : (
         <>
           <section className="access-card access-employee">
@@ -336,7 +336,7 @@ export function AccessEditor({
           </section>
           {targetLocked && (
             <p className="access-notice">
-              🔒 صلاحيات المالك والمدير يعدّلها المالك بس. العرض متاح بدون
+              🔒 صلاحيات المالك والمدير لا يعدّلها إلا المالك. العرض متاح دون
               تعديل.
             </p>
           )}
@@ -357,7 +357,7 @@ export function AccessEditor({
           </label>
           {search && !shownGroups.length && (
             <p className="access-notice">
-              ما لگينا صلاحية بهذا الاسم. جرّب كلمة أقصر أو امسح البحث.
+              لم نجد صلاحية بهذا الاسم. جرّب كلمة أقصر أو امسح البحث.
             </p>
           )}
           {shownGroups.map((group) => {
@@ -399,12 +399,12 @@ export function AccessEditor({
                       }}
                     >
                       {!grantablePerms.length
-                        ? 'ماكو صلاحيات قابلة للمنح'
+                        ? 'لا توجد صلاحيات قابلة للمنح'
                         : complete
                           ? 'الحزمة مفعّلة'
                           : 'انطِ الحزمة كاملة'}
                     </button>
-                    <small>القابل للمنح فقط. ما تنحفظ لحد ما تراجع.</small>
+                    <small>القابل للمنح فقط. لا تُحفظ حتى تراجعها.</small>
                   </div>
                 )}
                 {'bundle' in group && group.bundle && (
@@ -521,9 +521,9 @@ export function AccessEditor({
                 </button>
               </p>
             )}
-            {!audit && !auditError && <p role="status">دا أجيب السجل…</p>}
+            {!audit && !auditError && <p role="status">جارٍ تحميل السجل…</p>}
             {audit?.length === 0 && (
-              <p className="access-muted">ماكو تغييرات مسجّلة لحد هسه.</p>
+              <p className="access-muted">لا توجد تغييرات مسجّلة حتى الآن.</p>
             )}
             {audit?.map((item, index) => (
               <article className="access-audit" key={item.id ?? index}>
@@ -616,8 +616,8 @@ export function AccessEditor({
           >
             {exception.removing ? (
               <p>
-                نشيل صفة الاستثناء فقط. الصلاحية تبقى ممنوحة، وممكن المطابقة
-                تشيلها لاحقاً إذا مو من قالب المنصب.
+                نزيل صفة الاستثناء فقط. تبقى الصلاحية ممنوحة، وقد تزيلها المطابقة
+                لاحقاً إن لم تكن من قالب المنصب.
               </p>
             ) : (
               <>
@@ -703,7 +703,7 @@ export function ChangeList({
           ))}
         </ul>
       ) : (
-        <p>ماكو</p>
+        <p>لا يوجد</p>
       )}
     </section>
   )

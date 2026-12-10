@@ -1393,7 +1393,7 @@ function Secretary() {
             ＋ محادثة جديدة
           </button>
           {!conversationsReady && !conversationListError && (
-            <p role="status">دا أجيب محادثاتك…</p>
+            <p role="status">جارٍ تحميل محادثاتك…</p>
           )}
           {conversationListError && (
             <p className="sec-error">
@@ -1556,7 +1556,7 @@ function Secretary() {
             </div>
             <div className="sec-chat-scroll">
               <div className="sec-chat-inner">
-                {historyLoading && <p role="status">دا أجيب رسائل المحادثة…</p>}
+                {historyLoading && <p role="status">جارٍ تحميل رسائل المحادثة…</p>}
                 {historyFailed && (
                   <button
                     className="sec-secondary"
@@ -1938,7 +1938,7 @@ function Secretary() {
                         <p key={i}>{line}</p>
                       ))
                     ) : (
-                      <p>دا أجيب ملخص اليوم…</p>
+                      <p>جارٍ تحميل ملخص اليوم…</p>
                     )}
                   </section>
                   <div className="sec-heading">
@@ -2391,7 +2391,7 @@ function Secretary() {
                     })
                 }}
               >
-                <option value="">اختار الموظف</option>
+                <option value="">اختر الموظف</option>
                 {(proposal.candidates.length
                   ? proposal.candidates
                   : [

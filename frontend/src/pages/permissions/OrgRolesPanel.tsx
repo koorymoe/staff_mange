@@ -20,18 +20,18 @@ export function OrgRolesPanel({ employeeId }: { employeeId: string }) {
   useEffect(load, [load])
   if (!rows || rows.length === 0) return null
   const set = async (role: string, remove: boolean) => {
-    const reason = await askInput(remove ? `ليش تشيل دور «${roleLabel(role)}» الجاي من المنصب؟` : 'سبب الإرجاع (اختياري)')
+    const reason = await askInput(remove ? `لماذا تزيل دور «${roleLabel(role)}» الآتي من المنصب؟` : 'سبب الإرجاع (اختياري)')
     if (reason === null) return
     setBusy(role)
     try {
       setRows(await apiRequest<OrgRole[]>(`/employees/${employeeId}/access/roles`, { method: 'POST', body: JSON.stringify({ role, remove, reason }) }))
-      notify(remove ? 'انشال الدور — الشاشات الي چان يفتحها تنسد' : 'رجع الدور', 'success')
+      notify(remove ? 'أُزيل الدور — وأُغلقت الشاشات التي كان يفتحها' : 'رجع الدور', 'success')
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') } finally { setBusy('') }
   }
   return (
     <section className="my-3 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-sm" dir="rtl">
       <p className="font-extrabold text-amber-900">🏛️ أدوار جاية من المنصب بالهيكل</p>
-      <p className="mb-2 text-xs text-amber-800">هاي الأدوار تفتح شاشات كاملة <b>بدون صلاحيات</b> — فشيل الصلاحيات تحت ما يسدّها. إذا ما تريده يشوفها، شيل الدور هنا.</p>
+      <p className="mb-2 text-xs text-amber-800">هذه الأدوار تفتح شاشات كاملة <b>دون صلاحيات</b> — فإزالة الصلاحيات أدناه لا تغلقها. إن لم ترد أن يراها، فأزل الدور من هنا.</p>
       <ul className="space-y-1.5">
         {rows.map((r) => (
           <li key={r.role + r.assignmentId} className={`flex flex-wrap items-center gap-2 rounded-lg bg-white px-3 py-2 ${r.revoked ? 'opacity-60' : ''}`}>

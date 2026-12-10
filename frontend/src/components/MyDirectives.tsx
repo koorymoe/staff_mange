@@ -97,7 +97,7 @@ function MyDirectiveList({ hideWhenEmpty }: { hideWhenEmpty: boolean }) {
           </button>
         </p>
       )}
-      {!items && !error && <p role="status">دا أجيب توجيهاتك…</p>}
+      {!items && !error && <p role="status">جارٍ تحميل توجيهاتك…</p>}
       {items?.length === 0 && (
         <p className="org-empty">ماكو توجيهات بانتظارك هسه.</p>
       )}

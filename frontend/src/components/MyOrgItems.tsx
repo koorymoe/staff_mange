@@ -50,7 +50,7 @@ function MyItems({ viewerId }: { viewerId: string }) {
           {error} <button onClick={refresh}>أعد جلب بنودي</button>
         </p>
       ) : !items ? (
-        <p role="status">دا أجيب بنودك…</p>
+        <p role="status">جارٍ تحميل بنودك…</p>
       ) : items.length === 0 ? (
         <p className="desk-meta">ماكو بنود مكلف بيها حالياً.</p>
       ) : (

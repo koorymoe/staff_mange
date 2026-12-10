@@ -137,7 +137,7 @@ function ManagedList({
           </button>
         </p>
       )}
-      {!items && !error && <p role="status">دا أجيب متابعة التوجيهات…</p>}
+      {!items && !error && <p role="status">جارٍ تحميل متابعة التوجيهات…</p>}
       {items && !error && rows.length === 0 && (
         <p className="org-empty">ماكو توجيهات ضمن متابعتك هسه.</p>
       )}

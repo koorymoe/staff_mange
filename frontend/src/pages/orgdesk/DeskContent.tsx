@@ -111,7 +111,7 @@ export function DeskDirectory({
       {!divisionId ? (
         <section className="org-panel">
           <h2>اختار المكتب الي تريد تراجعه</h2>
-          {admin && !chart && !error && <p role="status">دا أجيب الإدارات…</p>}
+          {admin && !chart && !error && <p role="status">جارٍ تحميل الإدارات…</p>}
           <div className="desk-directory">
             {list.map((d) => (
               <Link key={d.id} to={`/org/desk/${encodeURIComponent(d.id)}`}>
@@ -208,7 +208,7 @@ export function DeskContent({
         {error} <button onClick={refresh}>أعد المحاولة</button>
       </p>
     )
-  if (!data) return <p role="status">دا أجيب مكتب الإدارة…</p>
+  if (!data) return <p role="status">جارٍ تحميل مكتب الإدارة…</p>
   // (دازاي 11-01) النائب اطّلاع بس — والمدير بالوكالة يجيه تعيين DIRECTOR فيصير يقرر
   const deputyHere =
     !data.canEdit &&

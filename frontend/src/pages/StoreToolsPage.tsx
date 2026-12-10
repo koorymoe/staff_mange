@@ -142,7 +142,7 @@ export default function StoreToolsPage() {
         <Modal title={<>🤝 انطي «{giveFor.name}»</>} onClose={() => setGiveFor(null)} size="md" busy={busy}>
             <p className="mt-1 text-xs text-slate-500">بالمخزن {giveFor.availableQuantity} — راح ينقص واحد.</p>
             <select value={giveTo} onChange={(e) => setGiveTo(e.target.value)} className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-              <option value="">— اختار الموظف —</option>
+              <option value="">— اختر الموظف —</option>
               {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
             <input value={giveNote} onChange={(e) => setGiveNote(e.target.value)} placeholder="ملاحظة (اختياري): ليش ناقصته…" className="mt-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />

@@ -37,6 +37,7 @@ type Router struct {
 	leader   func(employeeID string) bool
 	grants   func(employeeID string) map[string]bool
 	audit    func(AuditEvent)
+	scoper   Scoper
 }
 
 // AuditEvent (المرحلة ٢ — 12-10) سطر بسجل التدقيق الموحّد: كل كتابة وكل رفض يمر على النواة.
@@ -144,7 +145,7 @@ func (rt *Router) Handle(pattern string, act Action, h http.HandlerFunc, mws ...
 		inner = mws[i](inner)
 	}
 	gate := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		a := resolveActor(r, rt.perms, rt.leader, rt.grants)
+		a := resolveActor(r, rt.perms, rt.leader, rt.grants, rt.scoper)
 		record := func(outcome string, status int) {
 			if rt.audit == nil {
 				return

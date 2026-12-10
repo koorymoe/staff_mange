@@ -3526,6 +3526,20 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		accessApp.Set("POST /api/permissions/v2/grants", "access.v2_grant", authzShadowHandler.Grant)
 		accessApp.Set("POST /api/permissions/v2/grants/{id}/revoke", "access.v2_grant_revoke", authzShadowHandler.RevokeGrant)
 		accessApp.Set("POST /api/permissions/v2/grants/adopt-covered", "access.v2_grants_adopt", authzShadowHandler.AdoptCovered)
+		accessApp.Set("GET /api/permissions/v2/scope-report", "access.v2_scope_report", authzShadowHandler.ScopeReport)
+		// (المرحلة ١د — 12-10) نطاق البيانات على طريقة v2: core.ScopeOf(r, perm) جاهز للمعالجات،
+		// وولا قائمة تتفلتر بيه بعد — التفعيل قائمة قائمة بقرار المالك.
+		coreRouter.SetScoper(func(empID, perm string) (core.Scope, error) {
+			info, err := authzShadow.ScopeFor(empID, perm)
+			if err != nil {
+				return core.Scope{Units: map[string]bool{}}, err
+			}
+			sc := core.Scope{All: info.All, Self: info.Self, Units: map[string]bool{}}
+			for _, u := range info.Units {
+				sc.Units[u] = true
+			}
+			return sc, nil
+		})
 		// المنح المؤقتة: تنسحب لحالها لما تخلص مدتها (كل ٥ دقايق)
 		go func() {
 			for {

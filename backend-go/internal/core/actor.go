@@ -40,6 +40,8 @@ type Actor struct {
 	leader   *bool
 	grantsFn func() map[string]bool
 	grants   map[string]bool
+	scoperFn func(permission string) (Scope, error)
+	scopes   map[string]Scope
 }
 
 // HasOwnerGrant المالك نطاه هالفعل؟ (ينقرا مرة وحدة بالطلب، ومن القاعدة — السحب فوري)
@@ -115,7 +117,7 @@ func ActorOf(r *http.Request) *Actor {
 
 // resolveActor يبني الـActor من سياق RequireAuth. خطأ بقراءة الصلاحيات = بلا
 // صلاحيات (يضيّق ما يوسّع).
-func resolveActor(r *http.Request, perms PermLister, leader func(string) bool, grants func(string) map[string]bool) *Actor {
+func resolveActor(r *http.Request, perms PermLister, leader func(string) bool, grants func(string) map[string]bool, scoper Scoper) *Actor {
 	id := middleware.EmployeeIDFromContext(r)
 	if id == "" {
 		return nil
@@ -127,6 +129,9 @@ func resolveActor(r *http.Request, perms PermLister, leader func(string) bool, g
 	}
 	if grants != nil {
 		a.grantsFn = func() map[string]bool { return grants(id) }
+	}
+	if scoper != nil {
+		a.scoperFn = func(p string) (Scope, error) { return scoper(id, p) }
 	}
 	if perms != nil {
 		if names, err := perms.Names(id); err == nil {
