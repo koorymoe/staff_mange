@@ -2683,6 +2683,93 @@ END $function$
 		`,
 		},
 		{
+			Version: "0585_command_drawings",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmDrawing" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"number" text NOT NULL,
+	"discipline" text NOT NULL,
+	"title" text NOT NULL,
+	"scale" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"retiredAt" timestamp with time zone,
+	"retiredById" text,
+	"retireReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmDrawingRev" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"drawingId" text NOT NULL,
+	"rev" text NOT NULL,
+	"ord" integer NOT NULL,
+	"purpose" text NOT NULL,
+	"issuedOn" date NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmTransmittal" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"recipient" text NOT NULL,
+	"purpose" text NOT NULL,
+	"sentOn" date NOT NULL,
+	"note" text,
+	"ackOn" date,
+	"ackBy" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmTransmittalItem" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"transmittalId" text NOT NULL,
+	"revisionId" text NOT NULL,
+	"copies" integer DEFAULT 1 NOT NULL
+);
+			ALTER TABLE "PmDrawing" ADD CONSTRAINT "PmDrawing_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmDrawing" ADD CONSTRAINT "PmDrawing_number_key" UNIQUE ("projectId", number);
+			ALTER TABLE "PmDrawingRev" ADD CONSTRAINT "PmDrawingRev_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmDrawingRev" ADD CONSTRAINT "PmDrawingRev_ord_key" UNIQUE ("drawingId", ord);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmDrawingRev_rev_uq" ON public."PmDrawingRev" USING btree ("drawingId", rev) WHERE ("voidedAt" IS NULL);
+			ALTER TABLE "PmTransmittal" ADD CONSTRAINT "PmTransmittal_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmTransmittal" ADD CONSTRAINT "PmTransmittal_seq_key" UNIQUE ("projectId", seq);
+			ALTER TABLE "PmTransmittalItem" ADD CONSTRAINT "PmTransmittalItem_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmTransmittalItem" ADD CONSTRAINT "PmTransmittalItem_rev_key" UNIQUE ("transmittalId", "revisionId");
+			CREATE INDEX IF NOT EXISTS "PmTransmittal_project_idx" ON public."PmTransmittal" USING btree ("projectId", "sentOn");
+			CREATE INDEX IF NOT EXISTS "PmTransmittalItem_rev_idx" ON public."PmTransmittalItem" USING btree ("revisionId");
+			ALTER TABLE "PmDrawing" ADD CONSTRAINT "PmDrawing_discipline_check" CHECK ((discipline = ANY (ARRAY['architectural'::text, 'structural'::text, 'electrical'::text, 'mechanical'::text, 'plumbing'::text, 'fire'::text, 'low_current'::text, 'solar'::text, 'civil'::text, 'landscape'::text, 'shop'::text, 'other'::text])));
+			ALTER TABLE "PmDrawing" ADD CONSTRAINT "PmDrawing_text_check" CHECK (((char_length(number) >= 1) AND (char_length(number) <= 40) AND (char_length(title) >= 3) AND (char_length(title) <= 200) AND ((scale IS NULL) OR (char_length(scale) <= 20))));
+			ALTER TABLE "PmDrawing" ADD CONSTRAINT "PmDrawing_retire_check" CHECK ((("retiredAt" IS NULL) OR (("retiredById" IS NOT NULL) AND (COALESCE(char_length("retireReason"), 0) >= 3))));
+			ALTER TABLE "PmDrawingRev" ADD CONSTRAINT "PmDrawingRev_purpose_check" CHECK ((purpose = ANY (ARRAY['review'::text, 'construction'::text, 'as_built'::text, 'info'::text, 'tender'::text])));
+			ALTER TABLE "PmDrawingRev" ADD CONSTRAINT "PmDrawingRev_text_check" CHECK (((ord >= 1) AND (char_length(rev) >= 1) AND (char_length(rev) <= 6) AND ((note IS NULL) OR (char_length(note) <= 500))));
+			ALTER TABLE "PmDrawingRev" ADD CONSTRAINT "PmDrawingRev_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmTransmittal" ADD CONSTRAINT "PmTransmittal_purpose_check" CHECK ((purpose = ANY (ARRAY['review'::text, 'construction'::text, 'as_built'::text, 'info'::text, 'tender'::text])));
+			ALTER TABLE "PmTransmittal" ADD CONSTRAINT "PmTransmittal_text_check" CHECK (((seq >= 1) AND (char_length(recipient) >= 2) AND (char_length(recipient) <= 160) AND ((note IS NULL) OR (char_length(note) <= 500)) AND (("ackBy" IS NULL) OR (char_length("ackBy") <= 120))));
+			ALTER TABLE "PmTransmittal" ADD CONSTRAINT "PmTransmittal_ack_check" CHECK (((("ackOn" IS NULL) OR ("ackOn" >= "sentOn")) AND (("ackBy" IS NULL) OR ("ackOn" IS NOT NULL))));
+			ALTER TABLE "PmTransmittal" ADD CONSTRAINT "PmTransmittal_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmTransmittalItem" ADD CONSTRAINT "PmTransmittalItem_copies_check" CHECK (((copies >= 1) AND (copies <= 100)));
+			ALTER TABLE "PmDrawing" ADD CONSTRAINT "PmDrawing_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmDrawing" ADD CONSTRAINT "PmDrawing_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmDrawing" ADD CONSTRAINT "PmDrawing_retiredById_fkey" FOREIGN KEY ("retiredById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmDrawingRev" ADD CONSTRAINT "PmDrawingRev_drawingId_fkey" FOREIGN KEY ("drawingId") REFERENCES "PmDrawing"(id);
+			ALTER TABLE "PmDrawingRev" ADD CONSTRAINT "PmDrawingRev_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmDrawingRev" ADD CONSTRAINT "PmDrawingRev_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTransmittal" ADD CONSTRAINT "PmTransmittal_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmTransmittal" ADD CONSTRAINT "PmTransmittal_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTransmittal" ADD CONSTRAINT "PmTransmittal_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTransmittalItem" ADD CONSTRAINT "PmTransmittalItem_transmittalId_fkey" FOREIGN KEY ("transmittalId") REFERENCES "PmTransmittal"(id);
+			ALTER TABLE "PmTransmittalItem" ADD CONSTRAINT "PmTransmittalItem_revisionId_fkey" FOREIGN KEY ("revisionId") REFERENCES "PmDrawingRev"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",

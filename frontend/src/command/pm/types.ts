@@ -83,6 +83,8 @@ export const EVENT: Record<string, string> = {
   'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'أغلق بند موقع', 'site.cancel': 'ألغى بند موقع', 'site.itp': 'ربط قائمة فحص جودة', 'site.check': 'سجّل نتائج فحص الجودة',
   'tender.save': 'سجّل بيانات المناقصة', 'tender.decide': 'قرار الدخول بالمناقصة', 'tender.submit': 'قدّم العطاء', 'tender.bid': 'سجّل سعر منافس', 'tender.bid.void': 'ألغى سعر منافس', 'tender.outcome': 'نتيجة المناقصة',
   'letter.add': 'سجّل كتاباً', 'letter.close': 'أغلق كتاباً بلا رد', 'letter.void': 'ألغى كتاباً',
+  'drawing.add': 'سجّل مخططاً', 'drawing.rev': 'أصدر مراجعة مخطط', 'drawing.retire': 'سحب مخططاً', 'drawing.rev_void': 'ألغى مراجعة مخطط',
+  'transmittal.add': 'أرسل مخططات', 'transmittal.ack': 'سجّل استلام مخططات', 'transmittal.void': 'ألغى كتاب إرسال',
   'permit.add': 'سجّل رخصة', 'permit.submit': 'قدّم طلب رخصة', 'permit.decide': 'سجّل قرار جهة رسمية', 'permit.void': 'ألغى رخصة',
   'handover_doc.add': 'أضاف بنداً لملف التسليم', 'handover_doc.starter': 'أضاف القائمة المعتادة لملف التسليم', 'handover_doc.receive': 'استلم بند تسليم',
   'handover_doc.deliver': 'سلّم بنداً للزبون', 'handover_doc.waive': 'أعفى بند تسليم', 'handover_doc.void': 'ألغى بند تسليم',
