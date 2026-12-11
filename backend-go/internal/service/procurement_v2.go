@@ -61,5 +61,18 @@ func (s *MoneyAuditService) procurementV2(from, to time.Time) AuditSection {
 			WHERE t.status = 'PENDING' AND t."requestedAt" < (now() AT TIME ZONE 'UTC') - make_interval(days => $1)
 			ORDER BY t."requestedAt"`, toolRequestStaleDaysV2)))
 
+	// ١.٥ — تسليم عهدة ينتظر تدقيق عضو المخزن أكثر من يومين (حالة الآن، بلا فترة)
+	n = check("tools_v2_return_unverified", "تسليم عُهد ينتظر التدقيق أكثر من يومين",
+		"قاعدة البناء الجديد ١.٥: الموظف يسلّم الأداة بصورة، وعضو المخزن يدقّق: صحيح فترجع للمخزن، أو غير صحيح فترجع لعهدته. هذه سُلّمت ولم تُدقَّق بعد، فتبقى بعهدة الموظف (الحالة الآن). الرقم أيام الانتظار.",
+		s.list(`SELECT e.name AS ref, COALESCE(NULLIF(btrim(t.description), ''), COALESCE(t."toolId", '—')) AS label,
+				(baghdad_today() - (t."returnRequestedAt" AT TIME ZONE 'Asia/Baghdad')::date)::float8 AS amount,
+				to_char(t."returnRequestedAt" AT TIME ZONE 'Asia/Baghdad', 'YYYY-MM-DD') AS date
+			FROM "ToolRequest" t JOIN "Employee" e ON e.id = t."employeeId"
+			WHERE t.status = 'APPROVED' AND t."returnedAt" IS NULL AND t."returnRequestedAt" IS NOT NULL
+			  AND t."returnRequestedAt" < now() - interval '2 days'
+			ORDER BY t."returnRequestedAt"`))
+	n.Warn, n.OK = !n.OK, true
+	sec.Checks = append(sec.Checks, n)
+
 	return sec
 }
