@@ -2078,6 +2078,8 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"POST /api/command/pm/handover-docs/{id}/deliver", "يسجّل تسليم البند للزبون", pmHandler.DeliverHandoverDoc},
 		{"POST /api/command/pm/handover-docs/{id}/waive", "يعفي بنداً من ملف التسليم باتفاق مع الزبون (بسبب)", pmHandler.WaiveHandoverDoc},
 		{"POST /api/command/pm/handover-docs/{id}/void", "يلغي بنداً مسجلاً غلط بملف التسليم (بسبب)", pmHandler.VoidHandoverDoc},
+		{"GET /api/command/pm/cashflow", "يفتح التدفق النقدي لكل المشاريع: الفعلي شهرياً والمتوقع والمستحق", pmHandler.CashFlow},
+		{"GET /api/command/pm/projects/{id}/cashflow", "يفتح التدفق النقدي للمشروع: الفعلي شهرياً والمتوقع والمستحق", pmHandler.CashFlow},
 		{"GET /api/command/pm/projects/{id}/meetings", "يفتح محاضر اجتماعات المشروع وقراراتها المفتوحة", pmHandler.Meetings},
 		{"POST /api/command/pm/projects/{id}/meetings", "يسجّل محضر اجتماع بقراراته", pmHandler.AddMeeting},
 		{"POST /api/command/pm/meetings/{id}/actions", "يضيف قراراً لمحضر اجتماع", pmHandler.AddMeetingAction},
