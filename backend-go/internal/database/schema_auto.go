@@ -2101,6 +2101,82 @@ END $function$
 			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_disciplines_check" CHECK ((cardinality(disciplines) <= 20));
 		`,
 		},
+		{
+			Version: "0573_command_measure",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmMeasure" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"boqItemId" text NOT NULL,
+	"measDate" date NOT NULL,
+	"location" text NOT NULL,
+	"count" numeric(14,3) DEFAULT 1 NOT NULL,
+	"length" numeric(14,3),
+	"width" numeric(14,3),
+	"height" numeric(14,3),
+	"qty" numeric(14,3) NOT NULL,
+	"note" text,
+	"status" text DEFAULT 'draft'::text NOT NULL,
+	"createdById" text NOT NULL,
+	"decidedById" text,
+	"decidedAt" timestamp with time zone,
+	"decisionNote" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "PmMeasure" ADD CONSTRAINT "PmMeasure_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "PmMeasure_item_idx" ON public."PmMeasure" USING btree ("boqItemId", status);
+			ALTER TABLE "PmMeasure" ADD CONSTRAINT "PmMeasure_location_check" CHECK (((char_length(location) >= 2) AND (char_length(location) <= 200)));
+			ALTER TABLE "PmMeasure" ADD CONSTRAINT "PmMeasure_status_check" CHECK ((status = ANY (ARRAY['draft'::text, 'approved'::text, 'rejected'::text, 'voided'::text])));
+			ALTER TABLE "PmMeasure" ADD CONSTRAINT "PmMeasure_dims_check" CHECK (((count > (0)::numeric) AND (qty > (0)::numeric) AND ((length IS NULL) OR (length > (0)::numeric)) AND ((width IS NULL) OR (width > (0)::numeric)) AND ((height IS NULL) OR (height > (0)::numeric))));
+			ALTER TABLE "PmMeasure" ADD CONSTRAINT "PmMeasure_decided_check" CHECK (((status = 'draft'::text) OR (("decidedById" IS NOT NULL) AND ("decidedAt" IS NOT NULL))));
+			ALTER TABLE "PmMeasure" ADD CONSTRAINT "PmMeasure_four_eyes_check" CHECK (((status <> 'approved'::text) OR ("decidedById" <> "createdById")));
+			ALTER TABLE "PmMeasure" ADD CONSTRAINT "PmMeasure_reason_check" CHECK (((status <> ALL (ARRAY['rejected'::text, 'voided'::text])) OR (char_length("decisionNote") >= 3)));
+			ALTER TABLE "PmMeasure" ADD CONSTRAINT "PmMeasure_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmMeasure" ADD CONSTRAINT "PmMeasure_boqItemId_fkey" FOREIGN KEY ("boqItemId") REFERENCES "PmBoqItem"(id);
+			ALTER TABLE "PmMeasure" ADD CONSTRAINT "PmMeasure_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmMeasure" ADD CONSTRAINT "PmMeasure_decidedById_fkey" FOREIGN KEY ("decidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
+			Version: "0574_command_submittals",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmSubmittal" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"revision" integer DEFAULT 0 NOT NULL,
+	"parentId" text,
+	"kind" text NOT NULL,
+	"discipline" text,
+	"title" text NOT NULL,
+	"reviewer" text,
+	"submittedOn" date NOT NULL,
+	"dueDate" date,
+	"status" text DEFAULT 'submitted'::text NOT NULL,
+	"reply" text,
+	"repliedOn" date,
+	"createdById" text NOT NULL,
+	"decidedById" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmSubmittal_seq_rev_uq" ON public."PmSubmittal" USING btree ("projectId", seq, revision);
+			CREATE INDEX IF NOT EXISTS "PmSubmittal_open_idx" ON public."PmSubmittal" USING btree ("projectId", status);
+			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_kind_check" CHECK ((kind = ANY (ARRAY['material'::text, 'shop_drawing'::text, 'method'::text, 'sample'::text, 'other'::text])));
+			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_status_check" CHECK ((status = ANY (ARRAY['submitted'::text, 'approved'::text, 'approved_noted'::text, 'rejected'::text, 'resubmit'::text, 'cancelled'::text])));
+			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_title_check" CHECK (((char_length(title) >= 3) AND (char_length(title) <= 200)));
+			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_rev_check" CHECK (((revision >= 0) AND ((revision = 0) = ("parentId" IS NULL))));
+			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_due_check" CHECK ((("dueDate" IS NULL) OR ("dueDate" >= "submittedOn")));
+			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_reply_check" CHECK (((status = 'submitted'::text) OR (("decidedById" IS NOT NULL) AND ("repliedOn" IS NOT NULL))));
+			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_reason_check" CHECK (((status <> ALL (ARRAY['approved_noted'::text, 'rejected'::text, 'resubmit'::text, 'cancelled'::text])) OR (char_length(reply) >= 3)));
+			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_parentId_fkey" FOREIGN KEY ("parentId") REFERENCES "PmSubmittal"(id);
+			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_decidedById_fkey" FOREIGN KEY ("decidedById") REFERENCES "Employee"(id);
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

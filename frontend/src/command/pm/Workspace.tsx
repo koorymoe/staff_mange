@@ -7,10 +7,11 @@ import { DisciplineChips, TemplateModal } from './Disciplines'
 import { BondsSheet, CertificatesSheet, SubcontractsSheet } from './Contracts'
 import { SalesSheet } from './Sales'
 import { SiteSheet } from './Site'
+import { SubmittalsSheet } from './Submittals'
 import { BillingsSheet, BoqSheet, ChangesSheet, CostsSheet, LogsSheet, RisksSheet, TaskModal } from './Sheets'
 import { COST_CAT, EVENT, KIND, STATUS, STATUS_TONE, type Detail, type Options, type Task } from './types'
 
-type TabKey = 'dash' | 'plan' | 'boq' | 'costs' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'site' | 'changes' | 'risks' | 'logs' | 'events'
+type TabKey = 'dash' | 'plan' | 'boq' | 'costs' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'site' | 'submittals' | 'changes' | 'risks' | 'logs' | 'events'
 
 // مساحة المشروع: لوحة المؤشرات وكل سجلاته — كل تعديل يمر على الخادم ويرجع يحسب المؤشرات.
 export default function Workspace({ id, opts, onBack, startTab }: { id: string; opts: Options; onBack: () => void; startTab?: TabKey }) {
@@ -57,6 +58,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
         { key: 'subs', label: 'عقود الباطن', count: x.subcontracts.length || null },
         { key: 'bonds', label: 'الضمانات', count: x.bonds.filter((b) => b.status === 'active').length || null },
         { key: 'site', label: 'الموقع والجودة' },
+        { key: 'submittals', label: 'التقديمات والاعتماد' },
         { key: 'sales', label: 'المبيعات' },
         { key: 'changes', label: 'الأوامر التغييرية', count: m.changesPending || null }, { key: 'risks', label: 'المخاطر', count: m.openRisks || null },
         { key: 'logs', label: 'يومية الموقع', count: x.logs.length }, { key: 'events', label: 'السجل' },
@@ -72,6 +74,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
       {tab === 'bonds' && <BondsSheet x={x} reload={d.reload} />}
       {tab === 'sales' && <SalesSheet x={x} />}
       {tab === 'site' && <SiteSheet x={x} />}
+      {tab === 'submittals' && <SubmittalsSheet x={x} reload={d.reload} />}
       {tab === 'changes' && <ChangesSheet x={x} reload={d.reload} />}
       {tab === 'risks' && <RisksSheet x={x} opts={opts} reload={d.reload} />}
       {tab === 'logs' && <LogsSheet x={x} reload={d.reload} />}
