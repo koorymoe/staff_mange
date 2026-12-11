@@ -80,7 +80,6 @@ func (s *WaAgentService) VoiceTurn(ctx context.Context, callID, phone string, n 
 	if fresh && strings.TrimSpace(greeting) != "" {
 		_, _, _ = s.repo.AddMessage(conv.ID, "OUT", "AGENT", nil, speakable(greeting), nil)
 	}
-	text = DefaultVoiceLexicon.Apply(text) // قاموس الأذن: كلمات الشغل الي تنسمع غلط
 	var metaID *string
 	if callID != "" {
 		sum := sha256.Sum256([]byte(text))

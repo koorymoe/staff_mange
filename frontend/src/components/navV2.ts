@@ -13,7 +13,8 @@ export type V2Group = 'me' | 'inbox' | 'bookings' | 'lines' | 'projects' | 'mate
 
 export const V2_GROUPS: { key: V2Group; label: string; icon: string }[] = [
   { key: 'me', label: 'أنا', icon: '👤' },
-  { key: 'inbox', label: 'الوارد والإعلانات', icon: '📥' },
+  // (دازاي 12-11) «بدل الوارد والإعلانات يصير مكتب الإدارة وبداخله التفاصيل»
+  { key: 'inbox', label: 'مكتب الإدارة', icon: '🏛️' },
   { key: 'bookings', label: 'الحجوزات والزبائن', icon: '📅' },
   { key: 'lines', label: 'الـGPS والطاقة والتصاميم', icon: '🧩' },
   { key: 'projects', label: 'المشاريع', icon: '🏗️' },
@@ -52,9 +53,10 @@ export const V2_MAP: Record<string, Entry> = {
   '/gps/employee': e('me', 37, '📍 لوحة الـGPS الخاصة بي'),
   '/car-wash': e('me', 38.5, '🧽 غسل السيارات'),
 
-  // ── الوارد والإعلانات ──
-  '/org/desk': e('inbox', 2.24, '🏛️ مكتب الإدارة'),
-  '/org/plans': e('inbox', 2.25, '📋 خطط الإدارات والوحدات'),
+  // ── مكتب الإدارة ──
+  '/org/desk': e('inbox', 2.24, '🏛️ لوحة الإدارات'),
+  // (دازاي 12-11) خيار واحد «الخطط» وبداخله تختار خطة أي إدارة
+  '/org/plans': e('inbox', 2.25, '📋 الخطط'),
   '/bot-reports': e('inbox', 2.3, '📩 بلاغات الموظفين'),
 
   // ── الحجوزات والزبائن ──
@@ -180,7 +182,6 @@ export const V2_MAP: Record<string, Entry> = {
   '/secretary': e('system', 1.5, '🗂️ إيريس'),
   '/ai-agents': e('system', 2, '🤖 وكلاء الذكاء'),
   '/ai-suggestions': e('system', 2.1, '🧠 اقتراحات الذكاء'),
-  '/voice-terms': e('system', 2.5, '👂 قاموس الأذن'),
   '/org': e('system', 20, '🏛️ الهيكل والمناصب'),
   '/core-matrix': e('system', 55, '🏴‍☠️ مصفوفة الصلاحيات'),
   '/owner-grants': e('system', 56, '👑 صلاحياتي لمدير النظام'),
@@ -223,6 +224,7 @@ export function organizeV2Navigation(
   const top: DisplayNavItem[] = []
   const buckets = new Map<V2Group, { item: DisplayNavItem; order: number }[]>()
   const seen = new Set<string>()
+  const unitPlans: { item: DisplayNavItem; name?: string }[] = []
   const put = (group: V2Group, order: number, item: DisplayNavItem) => {
     if (!buckets.has(group)) buckets.set(group, [])
     buckets.get(group)!.push({ item, order })
@@ -243,8 +245,7 @@ export function organizeV2Navigation(
         continue
       }
       if (raw.to.startsWith('/org/desk/') && raw.to.includes('unit=')) {
-        const name = unitLabel(unitOf(raw.to))
-        put('inbox', 2.26, { ...base, label: `📋 خطة ${name ?? 'الوحدة'}` })
+        unitPlans.push({ item: base, name: unitLabel(unitOf(raw.to)) })
         continue
       }
       const entry = V2_MAP[raw.to]
@@ -256,6 +257,10 @@ export function organizeV2Navigation(
     }
   }
   walk(items)
+  // (دازاي 12-11) خيار واحد «📋 الخطط»: من يرى «الخطط» (كل الإدارات) لا يرى خطط الوحدات منفردة،
+  // ومن عنده خطة وحدة واحدة فقط يراها باسم «الخطط». أكثر من خطة بلا الشاشة العامة: كل واحدة باسمها.
+  if (!seen.has('/org/plans') && unitPlans.length === 1) put('inbox', 2.25, { ...unitPlans[0].item, label: '📋 الخطط' })
+  else if (!seen.has('/org/plans')) for (const p of unitPlans) put('inbox', 2.26, { ...p.item, label: `📋 خطة ${p.name ?? 'الوحدة'}` })
   const groups: DisplayNavItem[] = V2_GROUPS.flatMap((g) => {
     const list = buckets.get(g.key)
     if (!list?.length) return []

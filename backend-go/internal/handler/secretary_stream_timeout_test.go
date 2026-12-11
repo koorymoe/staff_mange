@@ -116,7 +116,7 @@ func newVoiceStreamEnv(t *testing.T, stt sleepSTT) *voiceStreamEnv {
 	brain := &streamBrain{}
 	h.SetBrain(brain)
 	h.SetSTT(stt)
-	h.SetVoiceProviders("slow", []service.NamedSTT{{Name: "slow", P: stt, Timeout: 30 * time.Second}}, nil)
+	h.SetVoiceProviders("slow", []service.NamedSTT{{Name: "slow", P: stt, Timeout: 30 * time.Second}})
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/secretary/message", h.Message)
@@ -365,7 +365,7 @@ func TestSecretaryMessageJSONUnchanged_Live(t *testing.T) {
 		t.Fatalf("بصمة: %d %v", code, out)
 	}
 	// فشل التحويل بلا بث = 502 مثل اليوم
-	env.h.SetVoiceProviders("bad", []service.NamedSTT{{Name: "bad", P: sleepSTT{err: errors.New("x")}}}, nil)
+	env.h.SetVoiceProviders("bad", []service.NamedSTT{{Name: "bad", P: sleepSTT{err: errors.New("x")}}})
 	body, ct = voiceBody(t, "")
 	if code, out := call(ct, body); code != 502 || out["error"] != "ما گدرت أفهم البصمة — عيدها أو اكتب" {
 		t.Fatalf("فشل تحويل: %d %v", code, out)

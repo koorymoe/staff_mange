@@ -157,7 +157,6 @@ export const navItems: NavItem[] = [
   { to: '/org/plans', label: '📋 خطط الإدارات والوحدات', icon: <></>, roles: ['ADMIN'] },
   { to: '/my-org', label: '🏛️ مكاني', icon: <></> },
   { to: '/org/desk', label: '🏛️ مكتب الإدارة', icon: <></> },
-  { to: '/voice-terms', label: '👂 قاموس الأذن', icon: <></>, roles: ['ADMIN'] },
   // (دازاي 10-29) محادثة ماتركس لصاحب الصلاحية — أدواته بحدود صلاحياته بالخادم
   // (دازاي 11-28) محادثة ماتركس صارت فقاعة دردشة أسفل اليسار (MatrixChatBubble) — مو بالقائمة
   // (دازاي 11-04) صلاحية بيد المالك بس — ولا الأدمن ولا المراقب بلاها (السيرفر: authz.WhatsAppChats)
@@ -1331,7 +1330,7 @@ export function isNavVisible(item: NavItem, ctx: NavContext, unitGranted = false
       || !!ctx.orgMemberships?.some((m) => m.divisionId === 'eng')
   }
   // These APIs are admin-only even when a whole unit is granted to staff.
-  if (['/voice-terms', '/ai-suggestions', '/org', '/org/assign'].includes(item.to) && role !== 'ADMIN' && ctx.employee?.actualRole !== 'OWNER') return false
+  if (['/ai-suggestions', '/org', '/org/assign'].includes(item.to) && role !== 'ADMIN' && ctx.employee?.actualRole !== 'OWNER') return false
   const hasMonitor = role === 'MONITOR' || ctx.permissions.includes('monitoring')
   // قرار (ع) 10-08: مهندس الجودة يشوف شغله بس — صلاحية auditing ما تعامله كمراقب بالقائمة
   // (وشاشات المراقب نفسها عليها hideForRoles: QUALITY_ENGINEER).

@@ -46,7 +46,6 @@ func NewSecretaryAgent(d SecretaryDeps, tc *SecretaryTurnCtx) *MatrixAgent {
 	registerFileTools(a, tc)
 	registerReminderTools(a, tc)
 	registerWatchTools(a, tc)
-	registerVoiceTools(a, tc)
 	registerExecutiveTools(a, tc)
 	registerDirectiveTool(a, tc)
 	registerOrderTools(a, d.Orders, d.Repo, tc)

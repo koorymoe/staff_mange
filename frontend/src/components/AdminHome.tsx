@@ -28,6 +28,7 @@ import { lazyRetry } from '../utils/staleReload'
 import { notify } from '../ui/notify'
 // (11-04 — ٧ك) مركز قيادة ماتركس يتحمّل لمن تفتح لوحته بس
 const MatrixCommandCenter = lazyRetry(() => import('./MatrixCommandCenter'))
+const AiSuggestionsPage = lazyRetry(() => import('../pages/AiSuggestionsPage'))
 
 // ═══ رئيسية مدير النظام: لوحتين ═══
 //
@@ -41,7 +42,9 @@ const MatrixCommandCenter = lazyRetry(() => import('./MatrixCommandCenter'))
 // ⚠️ كل قسم يجيب بياناته لحاله ويفشل لحاله: لو مسار وحد تعطّل، باقي
 // اللوحة تبقى تشتغل، والقسم يگول «ما وصل» بدل رقم صفر يكذب.
 
-type Board = 'follow' | 'actions' | 'matrix' | 'chat'
+type Board = 'follow' | 'actions' | 'matrix'
+// (دازاي 12-11) داخل ماتركس: القيادة، والدردشة، واقتراحات الذكاء.
+type MatrixView = 'command' | 'chat' | 'ideas'
 
 // قرار (ع) 10-09: المبالغ تقريبية لأقرب ألف — بلا كسور مثل ٨٣٢
 const monthKey = thisPeriod // (11-27) فترة الشركة ٢٦ ← ٢٥
@@ -563,15 +566,24 @@ function ActionsBoard() {
 export default function AdminHome({ name }: { name?: string }) {
   const [params, setParams] = useSearchParams()
   const raw = params.get('board')
-  // «مكتب المدير»: بلا اختيار ينفتح على الثلاثة سوية، وواحنا نختار.
-  // (دازاي 11-13) «مهام ماتركس يصير وي ماتركس» — الرابط القديم ?board=missions يفتح ماتركس.
-  const board: Board | 'desk' = raw === 'missions' ? 'matrix' : raw === 'actions' || raw === 'matrix' || raw === 'follow' || raw === 'chat' ? raw : 'desk'
-  const tab = (b: Board | 'desk', label: string) => (
-    <button type="button" onClick={() => setParams({ board: b })}
-      className={`rounded-xl px-4 py-2 text-sm font-extrabold transition-colors ${board === b ? 'bg-[#0f2040] text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`}>
+  // (دازاي 12-11) الشريط العلوي: «مكتب المدير»، «الهيكل التنظيمي»، «مكتب الإدارة» فقط.
+  // داخل «مكتب المدير»: المتابعة، والإجراءات، وماتركس. وداخل ماتركس: الدردشة واقتراحات الذكاء.
+  // الروابط القديمة تبقى تعمل: ?board=missions و?board=chat يفتحان ماتركس.
+  const board: Board | 'desk' = raw === 'missions' || raw === 'chat' || raw === 'matrix' ? 'matrix' : raw === 'actions' || raw === 'follow' ? raw : 'desk'
+  const rawView = params.get('view') ?? (raw === 'chat' ? 'chat' : '')
+  const view: MatrixView = rawView === 'chat' || rawView === 'ideas' ? rawView : 'command'
+  const pill = (active: boolean) =>
+    `rounded-xl px-4 py-2 text-sm font-extrabold transition-colors ${active ? 'bg-[#0f2040] text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`
+  const sub = (b: Board, label: string) => (
+    <button type="button" onClick={() => setParams({ board: b })} className={pill(board === b)}>{label}</button>
+  )
+  const mview = (v: MatrixView, label: string) => (
+    <button type="button" onClick={() => setParams({ board: 'matrix', view: v })}
+      className={`rounded-lg px-3 py-1.5 text-sm font-bold transition-colors ${view === v ? 'bg-violet-600 text-white' : 'bg-violet-50 text-violet-700 hover:bg-violet-100'}`}>
       {label}
     </button>
   )
+  const loading = <div className="h-40 animate-pulse rounded-2xl bg-slate-100" />
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -580,24 +592,25 @@ export default function AdminHome({ name }: { name?: string }) {
           <p className="text-sm text-slate-500">كل ما في الشركة في مكان واحد — اطّلع وتصرّف.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {tab('desk', '🏛️ مكتب المدير')}
-          {tab('follow', '📊 المتابعة')}
-          {tab('actions', '⚡ الإجراءات')}
-          {tab('matrix', '👁️ ماتركس')}
-          {tab('chat', '💬 دردشة ماتركس')}
-          <Link to="/ai-suggestions" className="rounded-xl bg-white px-4 py-2 text-sm font-extrabold text-slate-600 ring-1 ring-slate-200">🧠 اقتراحات الذكاء</Link>
-          <Link to="/org" className="rounded-xl bg-white px-4 py-2 text-sm font-extrabold text-slate-600 ring-1 ring-slate-200">🏛️ الهيكل التنظيمي</Link>
-          <Link to="/org/desk" className="rounded-xl bg-white px-4 py-2 text-sm font-extrabold text-slate-600 ring-1 ring-slate-200">🏛️ مكتب الإدارة</Link>
-          <Link to="/voice-terms" className="rounded-xl bg-white px-4 py-2 text-sm font-extrabold text-slate-600 ring-1 ring-slate-200">👂 قاموس الأذن</Link>
+          <button type="button" onClick={() => setParams({})} className={pill(true)}>🏛️ مكتب المدير</button>
+          <Link to="/org" className={pill(false)}>🏛️ الهيكل التنظيمي</Link>
+          <Link to="/org/desk" className={pill(false)}>🏛️ مكتب الإدارة</Link>
         </div>
       </div>
+      {board !== 'desk' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setParams({})} className="rounded-xl px-3 py-2 text-sm font-bold text-slate-500 hover:bg-slate-100">→ مكتب المدير</button>
+          {sub('follow', '📊 المتابعة')}
+          {sub('actions', '⚡ الإجراءات')}
+          {sub('matrix', '👁️ ماتركس')}
+        </div>
+      )}
       {board === 'desk' ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-3">
           {([
             ['follow', '📊', 'المتابعة', 'الشركة بالأرقام، ومتابعة اليوم، والحسابات، والدوام، وترتيب الأداء.', 'from-sky-500 to-indigo-600'],
             ['actions', '⚡', 'الإجراءات', 'كل ما ينتظر قرارك أو متابعتك — في جدول واحد يأخذك إلى شاشته.', 'from-amber-500 to-orange-600'],
-            ['matrix', '👁️', 'ماتركس', 'وجّه ماتركس بأمر («اخصم من فلان نقطة»، «أنشئ لي عرض سعر»)، واطّلع على ما اكتشفه، والمراقبة، والتوقعات.', 'from-violet-500 to-fuchsia-600'],
-            ['chat', '💬', 'دردشة ماتركس', 'تحدّث مع ماتركس: يبحث في النظام بنفسه ويجيبك كأي ذكاء اصطناعي.', 'from-fuchsia-500 to-pink-600'],
+            ['matrix', '👁️', 'ماتركس', 'وجّه ماتركس بأمر، وتحدّث معه، وراجع اقتراحات الذكاء، واطّلع على ما اكتشفه والمراقبة والتوقعات.', 'from-violet-500 to-fuchsia-600'],
           ] as const).map(([b, icon, title, desc, grad]) => (
             <button key={b} type="button" onClick={() => setParams({ board: b })}
               className="group rounded-3xl border border-slate-200 bg-white p-6 text-right shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
@@ -607,14 +620,19 @@ export default function AdminHome({ name }: { name?: string }) {
               <p className="mt-4 text-sm font-bold text-brand-600 group-hover:underline">افتح ←</p>
             </button>
           ))}
-          <Link to="/ai-suggestions" className="rounded-3xl border border-slate-200 bg-white p-6 text-right shadow-sm">
-            <span className="mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-slate-100 text-3xl">🧠</span>
-            <h3 className="text-lg font-extrabold text-slate-800">اقتراحات الذكاء</h3>
-            <p className="mt-2 text-sm text-slate-500">راجع أفكار الوكلاء، وما يحتاج إلى برمجة، وسجّل قرارك.</p>
-            <p className="mt-4 text-sm font-bold text-brand-600">افتح ←</p>
-          </Link>
         </div>
-      ) : board === 'follow' ? <FollowBoard /> : board === 'actions' ? <ActionsBoard /> : board === 'chat' ? <MatrixChat /> : <div className="space-y-4"><MatrixOrders /><Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-slate-100" />}><MatrixCommandCenter /></Suspense></div>}
+      ) : board === 'follow' ? <FollowBoard /> : board === 'actions' ? <ActionsBoard /> : (
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {mview('command', '👁️ القيادة')}
+            {mview('chat', '💬 الدردشة')}
+            {mview('ideas', '🧠 اقتراحات الذكاء')}
+          </div>
+          {view === 'chat' ? <MatrixChat /> : view === 'ideas' ? <Suspense fallback={loading}><AiSuggestionsPage /></Suspense> : (
+            <div className="space-y-4"><MatrixOrders /><Suspense fallback={loading}><MatrixCommandCenter /></Suspense></div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

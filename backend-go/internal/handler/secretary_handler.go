@@ -36,7 +36,6 @@ type SecretaryHandler struct {
 	}
 	sttName string
 	sttAll  []service.NamedSTT
-	polish  func(ctx context.Context, text string) string
 	// 🗣️ (12-07) مزوّدات صوت كمال — للحالة بس (الـspeak بمساره)
 	tts *service.TTSChain
 }
@@ -60,9 +59,9 @@ func (h *SecretaryHandler) voiceChain() []service.NamedSTT {
 	return out
 }
 
-// SetVoiceProviders كل المزوّدات المفعّلة (لزر «قارن») + تصحيح القاموس (nil = بلا).
-func (h *SecretaryHandler) SetVoiceProviders(primary string, all []service.NamedSTT, polish func(ctx context.Context, text string) string) {
-	h.sttName, h.sttAll, h.polish = primary, all, polish
+// SetVoiceProviders كل المزوّدات المفعّلة (لزر «قارن»).
+func (h *SecretaryHandler) SetVoiceProviders(primary string, all []service.NamedSTT) {
+	h.sttName, h.sttAll = primary, all
 }
 
 func NewSecretaryHandler(repo *repository.SecretaryRepository, e *repository.EmployeeRepository,
@@ -847,17 +846,13 @@ func (h *SecretaryHandler) transcribe(ctx context.Context, data []byte, ct strin
 		if name != h.sttName {
 			log.Printf("[iris-voice] الأساسي %s ما نجح — نجح الاحتياط %s", h.sttName, name)
 		}
-		t = service.DefaultVoiceLexicon.Apply(t)
-		if h.polish != nil {
-			t = h.polish(ctx, t)
-		}
 		return t, nil
 	}
 	if h.voice == nil || !h.voice.Enabled() {
 		return "", errors.New("تحويل الصوت غير متوفر")
 	}
 	t, err := h.voice.Transcribe(ctx, data, ct)
-	return service.DefaultVoiceLexicon.Apply(t), err
+	return t, err
 }
 
 // updateMemory يدمج الرسائل القديمة بملخص المحادثة إذا تجمّعن (بالخلفية، ما يأخّر الرد).
@@ -989,15 +984,5 @@ func (h *SecretaryHandler) CompareVoice(w http.ResponseWriter, r *http.Request) 
 	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
 	defer cancel()
 	res := service.CompareSTT(ctx, h.sttAll, data, ct)
-	if h.polish != nil {
-		for _, x := range res {
-			if x.Name == h.sttName && x.Error == "" {
-				start := time.Now()
-				p := h.polish(ctx, x.Text)
-				res = append(res, service.STTResult{Name: x.Name + " + تصحيح القاموس", Text: p,
-					Seconds: x.Seconds + time.Since(start).Round(100*time.Millisecond).Seconds()})
-			}
-		}
-	}
 	WriteJSON(w, http.StatusOK, map[string]any{"primary": h.sttName, "results": res})
 }

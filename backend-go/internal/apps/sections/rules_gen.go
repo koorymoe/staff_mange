@@ -1491,10 +1491,7 @@ func rules() map[string]map[core.Action]core.Rule {
 			"vip_customers.post_root":            func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "vip_manual_add") }("ينفّذ /api/vip-customers (دور/صلاحية)"),
 		},
 		"voice": {
-			"voice.delete_terms":       func(l string) core.Rule { return admin(l) }("يزيل /api/voice/terms (مدير النظام)"),
-			"voice.get_terms":          func(l string) core.Rule { return admin(l) }("يقرأ /api/voice/terms (مدير النظام)"),
 			"voice.post_compare_by_id": func(l string) core.Rule { return admin(l) }("ينفّذ /api/voice/compare/{id} (مدير النظام)"),
-			"voice.post_terms":         func(l string) core.Rule { return admin(l) }("ينفّذ /api/voice/terms (مدير النظام)"),
 		},
 		"wa": {
 			"wa.get_actions":                       func(l string) core.Rule { return any_(l) }("يقرأ /api/wa/actions (الدخول — الفحص بالمعالج + طبقة: requireWa)"),

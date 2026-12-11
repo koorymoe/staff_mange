@@ -555,7 +555,8 @@ func (r *MatrixWatchRepository) Integrity() ([]IntegrityRow, error) {
 	-- حضور مفتوح أكثر من ٢٤ ساعة، أو انصراف قبل الدخول
 	SELECT 'ATTENDANCE_BAD', a.id, e.name, EXTRACT(EPOCH FROM (COALESCE(a."checkOut", now()::timestamp) - a."checkIn"))/3600, NULL, e.name, e.id
 	FROM "Attendance" a JOIN "Employee" e ON e.id = a."employeeId"
-	WHERE (a."checkOut" IS NULL AND a."checkIn" < now() - interval '24 hours') OR a."checkOut" < a."checkIn"
+	WHERE ((a."checkOut" IS NULL AND a."checkIn" < now() - interval '24 hours') OR a."checkOut" < a."checkIn")
+	  AND e.role::text <> 'OWNER' -- (دازاي 12-11) المالك ما ينحسب
 	UNION ALL
 	-- دفعة مشروع أكبر من قيمة العقد بكثير (صفر زايد؟)
 	SELECT 'PAYMENT_OVER', p.id, p.name, pp.paid::float8, COALESCE(cv.amount, NULLIF(regexp_replace(COALESCE(p.price,''), '\D', '', 'g'), '')::numeric)::float8, NULL, NULL

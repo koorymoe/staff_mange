@@ -99,7 +99,7 @@ func TestSecretaryVoiceMode_Live(t *testing.T) {
 	h.SetTTS(service.NewTTSChain(nil, service.NewGeminiTTS("gk", "", "", 0)))
 	stt := &fakeSTT{}
 	h.SetSTT(stt)
-	h.SetVoiceProviders("fake", []service.NamedSTT{{Name: "fake", P: stt}}, nil)
+	h.SetVoiceProviders("fake", []service.NamedSTT{{Name: "fake", P: stt}})
 	as := func(r *http.Request) *http.Request {
 		return r.WithContext(context.WithValue(r.Context(), middleware.ContextEmployeeID, me))
 	}

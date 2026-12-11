@@ -106,7 +106,6 @@ const GROUPS: { title: string; cards: Card[] }[] = [
   ] },
   { title: '📋 ثانية', cards: [
     { to: '/vip-customers', title: '⭐ الشخصيات المهمة', enter: 'الزبائن المهمين.', affects: 'تنبيهات وأولوية حجوزاتهم.' },
-    { to: '/voice-terms', title: '👂 قاموس الأذن', enter: 'كلمات ومصطلحات الشركة.', affects: 'دقة تفريغ الصوت.' },
     { to: '/privacy-policy', title: '🔒 سياسة الخصوصية', enter: 'بنود السياسة.', affects: 'موافقة الموظفين.' },
   ] },
 ]
