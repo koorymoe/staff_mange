@@ -2585,6 +2585,48 @@ END $function$
 		`,
 		},
 		{
+			Version: "0583_command_handover_docs",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmHandoverDoc" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"kind" text NOT NULL,
+	"title" text NOT NULL,
+	"required" boolean DEFAULT true NOT NULL,
+	"source" text,
+	"status" text DEFAULT 'pending'::text NOT NULL,
+	"receivedOn" date,
+	"deliveredOn" date,
+	"deliveredTo" text,
+	"waiveNote" text,
+	"serials" text,
+	"warrantyFrom" date,
+	"warrantyUntil" date,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmHandoverDoc" ADD CONSTRAINT "PmHandoverDoc_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmHandoverDoc" ADD CONSTRAINT "PmHandoverDoc_seq_key" UNIQUE ("projectId", seq);
+			CREATE INDEX IF NOT EXISTS "PmHandoverDoc_project_idx" ON public."PmHandoverDoc" USING btree ("projectId", status);
+			CREATE INDEX IF NOT EXISTS "PmHandoverDoc_warranty_idx" ON public."PmHandoverDoc" USING btree ("warrantyUntil") WHERE (kind = 'warranty'::text);
+			ALTER TABLE "PmHandoverDoc" ADD CONSTRAINT "PmHandoverDoc_kind_check" CHECK ((kind = ANY (ARRAY['as_built'::text, 'om_manual'::text, 'test_report'::text, 'warranty'::text, 'certificate'::text, 'training'::text, 'keys'::text, 'spares'::text, 'other'::text])));
+			ALTER TABLE "PmHandoverDoc" ADD CONSTRAINT "PmHandoverDoc_status_check" CHECK ((status = ANY (ARRAY['pending'::text, 'received'::text, 'delivered'::text, 'waived'::text])));
+			ALTER TABLE "PmHandoverDoc" ADD CONSTRAINT "PmHandoverDoc_text_check" CHECK (((seq >= 1) AND (char_length(title) >= 3) AND (char_length(title) <= 200) AND ((source IS NULL) OR (char_length(source) <= 160))));
+			ALTER TABLE "PmHandoverDoc" ADD CONSTRAINT "PmHandoverDoc_flow_check" CHECK ((((status = 'received'::text) <= ("receivedOn" IS NOT NULL)) AND ((status = 'delivered'::text) = ("deliveredOn" IS NOT NULL)) AND ((status <> 'delivered'::text) OR (COALESCE(char_length("deliveredTo"), 0) >= 2)) AND ((status <> 'pending'::text) OR (("receivedOn" IS NULL) AND ("deliveredOn" IS NULL))) AND (("deliveredOn" IS NULL) OR ("receivedOn" IS NULL) OR ("deliveredOn" >= "receivedOn"))));
+			ALTER TABLE "PmHandoverDoc" ADD CONSTRAINT "PmHandoverDoc_waive_check" CHECK (((status <> 'waived'::text) OR (COALESCE(char_length("waiveNote"), 0) >= 3)));
+			ALTER TABLE "PmHandoverDoc" ADD CONSTRAINT "PmHandoverDoc_warranty_check" CHECK ((((kind = 'warranty'::text) OR (("warrantyFrom" IS NULL) AND ("warrantyUntil" IS NULL))) AND (("warrantyUntil" IS NULL) OR ("warrantyFrom" IS NULL) OR ("warrantyUntil" > "warrantyFrom"))));
+			ALTER TABLE "PmHandoverDoc" ADD CONSTRAINT "PmHandoverDoc_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmHandoverDoc" ADD CONSTRAINT "PmHandoverDoc_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmHandoverDoc" ADD CONSTRAINT "PmHandoverDoc_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmHandoverDoc" ADD CONSTRAINT "PmHandoverDoc_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",
