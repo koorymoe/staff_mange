@@ -2212,6 +2212,42 @@ END $function$
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
 		`,
 		},
+		{
+			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
+			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
+			Version: "0600_data_me_menu_permissions",
+			SQL: `
+			INSERT INTO "Permission" (id, name, label) VALUES
+				(gen_random_uuid()::text, 'me_field_tasks', 'أنا: مهام الميدان'),
+				(gen_random_uuid()::text, 'me_handovers', 'أنا: حجوزاتي المسلَّمة'),
+				(gen_random_uuid()::text, 'me_handover_invoices', 'أنا: فواتير حجوزاتي المرحَّلة'),
+				(gen_random_uuid()::text, 'me_paperwork', 'أنا: أوراق حجوزاتي السابقة'),
+				(gen_random_uuid()::text, 'me_service_invoice', 'أنا: فاتورة خدمة'),
+				(gen_random_uuid()::text, 'me_my_work', 'أنا: مهامي وإنجازاتي'),
+				(gen_random_uuid()::text, 'me_service_report', 'أنا: تقرير خدمة'),
+				(gen_random_uuid()::text, 'me_tool_custody', 'أنا: عهدة الأدوات'),
+				(gen_random_uuid()::text, 'me_my_inventory', 'أنا: جرد عهدتي'),
+				(gen_random_uuid()::text, 'me_attendance', 'أنا: دوامي'),
+				(gen_random_uuid()::text, 'me_leaves', 'أنا: الإجازات'),
+				(gen_random_uuid()::text, 'me_remote_hours', 'أنا: ساعات العمل من المنزل'),
+				(gen_random_uuid()::text, 'me_assigned_projects', 'أنا: المشاريع الموجَّهة إليّ'),
+				(gen_random_uuid()::text, 'me_tech_projects', 'أنا: مشاريعي'),
+				(gen_random_uuid()::text, 'me_expenses', 'أنا: مصاريفي'),
+				(gen_random_uuid()::text, 'me_my_position', 'أنا: منصبي'),
+				(gen_random_uuid()::text, 'me_my_rating', 'أنا: تقييمي'),
+				(gen_random_uuid()::text, 'me_manager_requests', 'أنا: طلب إلى المدير'),
+				(gen_random_uuid()::text, 'me_gps_board', 'أنا: لوحة الـGPS الخاصة بي'),
+				(gen_random_uuid()::text, 'me_car_wash', 'أنا: غسل السيارات')
+			ON CONFLICT (name) DO NOTHING;
+			INSERT INTO "EmployeePermission" (id, "employeeId", "permissionId")
+			SELECT gen_random_uuid()::text, e.id, p.id
+			FROM "Employee" e CROSS JOIN "Permission" p
+			WHERE e.role::text <> 'OWNER' AND p.name IN ('me_field_tasks', 'me_handovers', 'me_handover_invoices', 'me_paperwork', 'me_service_invoice', 'me_my_work', 'me_service_report', 'me_tool_custody', 'me_my_inventory', 'me_attendance', 'me_leaves', 'me_remote_hours', 'me_assigned_projects', 'me_tech_projects', 'me_expenses', 'me_my_position', 'me_my_rating', 'me_manager_requests', 'me_gps_board', 'me_car_wash')
+			  -- «دوامي» و«تقييمي» بالقائمة للمدير والمراقب فقط (للباقين بالملف الشخصي منذ 11-28) — model.MeMenuDefaults
+			  AND (p.name NOT IN ('me_attendance', 'me_my_rating') OR e.role::text IN ('ADMIN', 'MONITOR'))
+			  AND NOT EXISTS (SELECT 1 FROM "EmployeePermission" x WHERE x."employeeId" = e.id AND x."permissionId" = p.id);
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }
