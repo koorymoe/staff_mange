@@ -2662,6 +2662,115 @@ END $function$
 			  AND NOT EXISTS (SELECT 1 FROM "EmployeePermission" x WHERE x."employeeId" = e.id AND x."permissionId" = p.id);
 		`,
 		},
+		{
+			Version: "0601_stock_balance",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "StockLocation" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"name" text NOT NULL,
+	"active" boolean DEFAULT true NOT NULL,
+	"reason" text,
+	"createdById" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "StockMinimum" (
+	"productId" text NOT NULL,
+	"minQty" numeric(14,2) DEFAULT 0 NOT NULL,
+	"notifiedOn" date,
+	"setById" text,
+	"setAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "StockMove" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"productId" text NOT NULL,
+	"locationId" text NOT NULL,
+	"qty" numeric(14,2) NOT NULL,
+	"kind" text NOT NULL,
+	"target" text,
+	"bookingId" text,
+	"employeeId" text,
+	"ref" text,
+	"transferId" text,
+	"unitCost" bigint,
+	"reason" text,
+	"byId" text NOT NULL,
+	"at" timestamp with time zone DEFAULT now() NOT NULL
+);
+			SET check_function_bodies = off;
+			CREATE OR REPLACE FUNCTION public.stock_location_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+	IF TG_OP = 'DELETE' THEN
+		RAISE EXCEPTION 'الموقع لا يُحذف — أوقفه بسبب';
+	END IF;
+	IF OLD.active AND NOT NEW.active AND EXISTS (
+		SELECT 1 FROM "StockMove" WHERE "locationId" = NEW.id GROUP BY "productId" HAVING sum(qty) <> 0) THEN
+		RAISE EXCEPTION 'في هذا الموقع رصيد — انقله أولاً ثم أوقفه';
+	END IF;
+	RETURN NEW;
+END $function$
+;
+			CREATE OR REPLACE FUNCTION public.stock_move_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE bal numeric;
+BEGIN
+	IF TG_OP <> 'INSERT' THEN
+		RAISE EXCEPTION 'حركة المخزن لا تُعدَّل ولا تُحذف — سجّل تسوية بسبب';
+	END IF;
+	PERFORM 1 FROM "Product" WHERE id = NEW."productId" FOR UPDATE;
+	SELECT COALESCE(sum(qty), 0) + NEW.qty INTO bal FROM "StockMove"
+		WHERE "productId" = NEW."productId" AND "locationId" = NEW."locationId";
+	IF bal < 0 THEN
+		RAISE EXCEPTION 'الرصيد في هذا الموقع لا يكفي';
+	END IF;
+	RETURN NEW;
+END $function$
+;
+			RESET check_function_bodies;
+			ALTER TABLE "StockLocation" ADD CONSTRAINT "StockLocation_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "StockLocation_name_active" ON public."StockLocation" USING btree (name) WHERE active;
+			ALTER TABLE "StockMinimum" ADD CONSTRAINT "StockMinimum_pkey" PRIMARY KEY ("productId");
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "StockMove_balance_idx" ON public."StockMove" USING btree ("productId", "locationId");
+			CREATE INDEX IF NOT EXISTS "StockMove_at_idx" ON public."StockMove" USING btree (at DESC);
+			ALTER TABLE "StockLocation" ADD CONSTRAINT "StockLocation_name_check" CHECK (((length(btrim(name)) >= 2) AND (length(btrim(name)) <= 80)));
+			ALTER TABLE "StockLocation" ADD CONSTRAINT "StockLocation_reason_check" CHECK ((active OR (length(btrim(COALESCE(reason, ''::text))) >= 3)));
+			ALTER TABLE "StockMinimum" ADD CONSTRAINT "StockMinimum_minQty_check" CHECK (("minQty" >= (0)::numeric));
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_qty_check" CHECK ((qty <> (0)::numeric));
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_kind_check" CHECK ((kind = ANY (ARRAY['receive'::text, 'issue'::text, 'return'::text, 'transfer_out'::text, 'transfer_in'::text, 'adjust'::text])));
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_target_check" CHECK ((target = ANY (ARRAY['booking'::text, 'project'::text, 'employee'::text, 'other'::text])));
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_sign_check" CHECK ((((kind = ANY (ARRAY['receive'::text, 'return'::text, 'transfer_in'::text])) AND (qty > (0)::numeric)) OR ((kind = ANY (ARRAY['issue'::text, 'transfer_out'::text])) AND (qty < (0)::numeric)) OR (kind = 'adjust'::text)));
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_adjust_reason_check" CHECK (((kind <> 'adjust'::text) OR (length(btrim(COALESCE(reason, ''::text))) >= 3)));
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_transfer_check" CHECK (((kind = ANY (ARRAY['transfer_out'::text, 'transfer_in'::text])) = ("transferId" IS NOT NULL)));
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_issue_target_check" CHECK (((kind = 'issue'::text) = (target IS NOT NULL)));
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_booking_check" CHECK (((target IS DISTINCT FROM 'booking'::text) OR ("bookingId" IS NOT NULL)));
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_employee_check" CHECK (((target IS DISTINCT FROM 'employee'::text) OR ("employeeId" IS NOT NULL)));
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_ref_check" CHECK (((target IS NULL) OR (target = ANY (ARRAY['booking'::text, 'employee'::text])) OR (length(btrim(COALESCE(ref, ''::text))) >= 2)));
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_unitCost_check" CHECK ((("unitCost" IS NULL) OR ("unitCost" >= 0)));
+			ALTER TABLE "StockLocation" ADD CONSTRAINT "StockLocation_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "StockMinimum" ADD CONSTRAINT "StockMinimum_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product"(id) ON DELETE CASCADE;
+			ALTER TABLE "StockMinimum" ADD CONSTRAINT "StockMinimum_setById_fkey" FOREIGN KEY ("setById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product"(id);
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_locationId_fkey" FOREIGN KEY ("locationId") REFERENCES "StockLocation"(id);
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_bookingId_fkey" FOREIGN KEY ("bookingId") REFERENCES "Booking"(id);
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id);
+			ALTER TABLE "StockMove" ADD CONSTRAINT "StockMove_byId_fkey" FOREIGN KEY ("byId") REFERENCES "Employee"(id);
+			CREATE TRIGGER stock_location_guard BEFORE DELETE OR UPDATE ON public."StockLocation" FOR EACH ROW EXECUTE FUNCTION stock_location_guard();
+			CREATE TRIGGER stock_move_guard BEFORE INSERT OR DELETE OR UPDATE ON public."StockMove" FOR EACH ROW EXECUTE FUNCTION stock_move_guard();
+		`,
+		},
+		{
+			// (المرحلة ٧ — 12-11) المخزن بالرصيد: الموقع الرئيسي يبدأ موجوداً (INVENTORY ٢.٣ بـv2).
+			Version: "0602_data_stock_main_location",
+			SQL: `
+			INSERT INTO "StockLocation" (name)
+			SELECT 'المخزن الرئيسي' WHERE NOT EXISTS (SELECT 1 FROM "StockLocation");
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

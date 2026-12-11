@@ -1032,6 +1032,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	designsApp := core.NewSetApp("designs", map[core.Action]core.Rule{})
 	commandApp := core.NewSetApp("command", map[core.Action]core.Rule{}) // ◆ مركز القيادة (realm=command بس)
 	trainingCenterApp := core.NewSetApp("training_center", map[core.Action]core.Rule{})
+	stockApp := core.NewSetApp("stock", map[core.Action]core.Rule{}) // 📦 المخزن بالرصيد (المرحلة ٧ — 12-11)
 	invoicesApp := invoices.New(invoices.Deps{IsBookingManager: paperworkGuard.IsBookingManager, IsBookingLeader: paperworkGuard.IsBookingLeader})
 	fieldApp := field.New(field.Deps{
 		BookingParty:        func(b, e string) bool { ok, err := bookingRepo.IsAssignedTo(b, e); return err == nil && ok },
@@ -3239,6 +3240,20 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	itAssetHandler := handler.NewItAssetHandler(repository.NewItAssetRepository(db))
 	// (ون بيس 11-10) requireItAssets انتقل لقاعدة بالنواة (internal/apps/sections)
 	// (ون بيس 11-10) requireItStats انتقل لقاعدة بالنواة (internal/apps/sections)
+	// 📦 المخزن بالرصيد (المرحلة ٧ — 12-11، INVENTORY ٢ بـv2): مواقع، حركات، ورصيد منها بس.
+	stockHandler := handler.NewStockHandler(db, service.NewStockService(db, notificationRepo))
+	stockSee := core.PermRule("يرى رصيد المخزن والحركات والمواقع", service.StockPermView, service.StockPermMove, service.StockPermManage)
+	stockApp.Add("GET /api/stock/locations", stockSee, stockHandler.Locations)
+	stockApp.Add("GET /api/stock/balances", stockSee, stockHandler.Balances)
+	stockApp.Add("GET /api/stock/moves", stockSee, stockHandler.Moves)
+	stockApp.Add("GET /api/stock/products", core.PermRule("يختار مادة لحركة أو حد أدنى", service.StockPermMove, service.StockPermManage), stockHandler.Products)
+	stockApp.Add("GET /api/stock/people", core.PermRule("يختار موظفاً يُصرف له", service.StockPermMove), stockHandler.People)
+	stockApp.Add("POST /api/stock/moves", core.PermRule("يسجّل حركة مخزن (استلام، صرف، إرجاع، نقل، تسوية)", service.StockPermMove), stockHandler.Move, idem)
+	stockApp.Add("POST /api/stock/locations", core.PermRule("يضيف موقع مخزن", service.StockPermManage), stockHandler.CreateLocation)
+	stockApp.Add("PUT /api/stock/locations/{id}", core.PermRule("يعدّل اسم موقع مخزن", service.StockPermManage), stockHandler.RenameLocation)
+	stockApp.Add("POST /api/stock/locations/{id}/active", core.PermRule("يوقف موقع مخزن بسبب أو يعيده", service.StockPermManage), stockHandler.SetLocationActive)
+	stockApp.Add("PUT /api/stock/minimums/{productId}", core.PermRule("يحدد الحد الأدنى لمادة", service.StockPermManage), stockHandler.SetMinimum)
+
 	secs["it"].Set("GET /api/it/assets", "it.get_assets", itAssetHandler.List)
 	secs["it"].Set("POST /api/it/assets", "it.post_assets", itAssetHandler.Create)
 	secs["it"].Set("PUT /api/it/assets/{id}", "it.put_assets_by_id", itAssetHandler.Update)
@@ -4006,7 +4021,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		systemApp,
 		peopleApp, financeApp, invoicesApp,
 	)
-	coreRouter.Mount(append(sections.Apps(secs), designsApp, commandApp, trainingCenterApp)...)
+	coreRouter.Mount(append(sections.Apps(secs), designsApp, commandApp, trainingCenterApp, stockApp)...)
 
 	return middleware.Chain(mux, middleware.Recovery, middleware.SecurityHeaders, middleware.Logging, middleware.Metrics, middleware.CORS(cfg.CORSOrigins), middleware.BodyLimit(middleware.MaxBodyBytes))
 }

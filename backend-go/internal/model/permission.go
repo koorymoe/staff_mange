@@ -167,6 +167,10 @@ var DefaultPermissions = []Permission{
 	{Name: "procurement", Label: "المشتريات"},
 	{Name: "procurement_personal", Label: "طلب احتياجات شخصية"},
 	{Name: "procurement_customer", Label: "طلب منتج للزبون"},
+	// (المرحلة ٧ — 12-11) المخزن بالرصيد على قواعد v2 (INVENTORY ٢): الرصيد من الحركات بس.
+	{Name: "stock_view", Label: "المخزن: رؤية الرصيد بكل المواقع والحركات"},
+	{Name: "stock_move", Label: "المخزن: تسجيل الحركات (استلام، صرف، إرجاع، نقل، تسوية)"},
+	{Name: "stock_manage", Label: "المخزن: إدارة المواقع والحد الأدنى للمواد"},
 	{Name: "monitoring", Label: "مراقبة (متابعة المهام والحجوزات والموظفين)"},
 	{Name: "auditing", Label: "تدقيق (التحقق من جودة العمل والتقارير والحسابات)"},
 	{Name: "content_technician", Label: "صلاحية التقني (إدارة المحتوى التدريبي والخدمات والمواد)"},

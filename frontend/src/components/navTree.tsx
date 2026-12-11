@@ -519,6 +519,7 @@ export const navItems: NavItem[] = [
           // (ع) 10-16: أبو الكميات — يضيف الأدوات التخصصية وعددها وينطي منها (نفس حارس الخادم: ADMIN/PROCUREMENT_ADMIN)
           { to: '/store-tools', label: '🧰 أدوات المخزن', icon: <></>, roles: ['ADMIN', 'PROCUREMENT_ADMIN'], strict: true },
           { to: '/suppliers', label: 'الموردون', icon: <></>, anyPermission: ['suppliers_management'] },
+          { to: '/stock', label: '📦 المخزن', icon: <></>, anyPermission: ['stock_view', 'stock_move', 'stock_manage'] },
         ],
       },
       {
@@ -864,6 +865,8 @@ export const navItems: NavItem[] = [
     children: [
       { to: '/procurement', label: 'طلبات المواد', icon: <></>, roles: ['ADMIN', 'MONITOR', 'PROJECT_MANAGER', 'TECHNICIAN', 'PROCUREMENT_ADMIN'], permission: 'procurement' },
       { to: '/suppliers', label: 'الموردون', icon: <></>, anyPermission: ['suppliers_management'] },
+      // (المرحلة ٧ — 12-11) المخزن بالرصيد: مواقع وحركات، والرصيد منها فقط
+      { to: '/stock', label: '📦 المخزن', icon: <></>, anyPermission: ['stock_view', 'stock_move', 'stock_manage'] },
       // (دازاي 11-28) الجرد وأدوات المخزن هنا لصاحب الوحدة الي ما عنده «وحدة العدد»
       { to: '/inventory', label: 'جرد الأدوات', icon: <></>, roles: ['ADMIN', 'HR_COORDINATOR', 'MONITOR', 'PROCUREMENT_ADMIN'], permission: 'inventory', hideForRoles: ['MONITOR'], hideIfAnyPermission: ['unit_fleet'] },
       { to: '/store-tools', label: '🧰 أدوات المخزن', icon: <></>, roles: ['ADMIN', 'PROCUREMENT_ADMIN'], strict: true, hideIfAnyPermission: ['unit_fleet'] },
@@ -1122,7 +1125,7 @@ const orgNavigationGroups = [
     to: '/unit-procurement',
     label: 'المشتريات والمخزن',
     legacy: ['/unit-procurement'],
-    paths: ['/procurement', '/suppliers'],
+    paths: ['/procurement', '/suppliers', '/stock'],
   },
   {
     to: '/unit-pr',
