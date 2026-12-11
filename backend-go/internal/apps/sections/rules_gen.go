@@ -91,7 +91,6 @@ func rules() map[string]map[core.Action]core.Rule {
 			"ai.post_proposals_by_id_reject":       func(l string) core.Rule { return admin(l) }("ينفّذ /api/ai/proposals/{id}/reject (مدير النظام)"),
 			"ai.post_suggestions_by_id_decide":     func(l string) core.Rule { return admin(l) }("ينفّذ /api/ai/suggestions/{id}/decide (مدير النظام)"),
 			"ai.put_agents_by_agent":               func(l string) core.Rule { return owner(l) }("يعدّل /api/ai/agents/{agent} (المالك فقط)"),
-			"ai.put_agents_by_agent_enabled":       func(l string) core.Rule { return owner(l) }("يعدّل /api/ai/agents/{agent}/enabled (المالك فقط)"),
 			"ai.put_budgets_by_brain":              func(l string) core.Rule { return owner(l) }("يعدّل /api/ai/budgets/{brain} (المالك فقط)"),
 			"ai.put_guide_rules_by_id":             func(l string) core.Rule { return admin(l) }("يعدّل /api/ai/guide-rules/{id} (مدير النظام)"),
 			"ai.put_work_window":                   func(l string) core.Rule { return admin(l) }("يعدّل /api/ai/work-window (مدير النظام)"),
@@ -1492,20 +1491,6 @@ func rules() map[string]map[core.Action]core.Rule {
 		},
 		"voice": {
 			"voice.post_compare_by_id": func(l string) core.Rule { return admin(l) }("ينفّذ /api/voice/compare/{id} (مدير النظام)"),
-		},
-		"wa": {
-			"wa.get_actions":                       func(l string) core.Rule { return any_(l) }("يقرأ /api/wa/actions (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
-			"wa.get_conversations":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/wa/conversations (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
-			"wa.get_conversations_by_id":           func(l string) core.Rule { return any_(l) }("يقرأ /api/wa/conversations/{id} (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
-			"wa.post_actions_by_id_undo":           func(l string) core.Rule { return any_(l) }("ينفّذ /api/wa/actions/{id}/undo (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
-			"wa.post_conversations_by_id_close":    func(l string) core.Rule { return any_(l) }("ينفّذ /api/wa/conversations/{id}/close (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
-			"wa.post_conversations_by_id_release":  func(l string) core.Rule { return any_(l) }("ينفّذ /api/wa/conversations/{id}/release (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
-			"wa.post_conversations_by_id_send":     func(l string) core.Rule { return any_(l) }("ينفّذ /api/wa/conversations/{id}/send (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
-			"wa.post_conversations_by_id_takeover": func(l string) core.Rule { return any_(l) }("ينفّذ /api/wa/conversations/{id}/takeover (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
-			"wa.post_sandbox_by_id_say":            func(l string) core.Rule { return owner(l) }("ينفّذ /api/wa/sandbox/{id}/say (المالك فقط)"),
-			"wa.post_sandbox_start":                func(l string) core.Rule { return owner(l) }("ينفّذ /api/wa/sandbox/start (المالك فقط)"),
-			// (دازاي 11-15) عقل المكالمة الحية: تناديه منصة الصوت مو موظف — عام، والحماية بسر VOICE_LLM_SECRET بالمعالج.
-			"wa.post_voice_chat_completions": core.Rule{Label: "عقل المكالمة الحية — تناديه منصة الصوت بسر مشترك (بلا دخول موظف)", Public: true},
 		},
 		"work_reports": {
 			"work_reports.get_by_booking": func(l string) core.Rule { return any_(l) }("يقرأ /api/work-reports/by-booking (الدخول — الفحص بالمعالج)"),

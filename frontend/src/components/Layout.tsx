@@ -99,7 +99,6 @@ const notifTargets: Record<string, string> = {
   it_assets: '/it-assets',
   vehicle_management: '/vehicles',
   employee_letter: '/letters',
-  wa_handoff: '/whatsapp-conversations',
 }
 
 /** (دازاي 10-26) وجهة الإشعار: كود حجز بالنص يفتح الحجز نفسه، وبعدها النوع، وبعدها
