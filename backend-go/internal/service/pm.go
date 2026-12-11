@@ -338,6 +338,16 @@ func (s *PmService) metricsFor(q sqlx.Queryer, p PmProject, today time.Time) (pm
 		return pm.Metrics{}, err
 	}
 	m.Alerts = append(m.Alerts, subs...)
+	tender, err := tenderAlerts(q, p.ID, today)
+	if err != nil {
+		return pm.Metrics{}, err
+	}
+	m.Alerts = append(m.Alerts, tender...)
+	letters, err := letterAlerts(q, p.ID, today)
+	if err != nil {
+		return pm.Metrics{}, err
+	}
+	m.Alerts = append(m.Alerts, letters...)
 	return m, nil
 }
 
@@ -972,6 +982,14 @@ func (s *PmService) VoidCost(actor, id, reason string) error {
 		return err
 	}
 	return s.tx(pid, actor, "cost.void", reason, func(tx *sqlx.Tx) error {
+		// (12-11) مصروف تشغيل معدة ينلغي من سجل المعدات، حتى يبقى التشغيل ومصروفه متطابقين
+		var linked bool
+		if err := tx.Get(&linked, `SELECT EXISTS (SELECT 1 FROM "PmEquipmentUse" WHERE "costId"=$1 AND "voidedAt" IS NULL)`, id); err != nil {
+			return err
+		}
+		if linked {
+			return PmUserErr("هذا مصروف تشغيل معدة: ألغِ التشغيل من تبويب المعدات")
+		}
 		r, err := tx.Exec(`UPDATE "PmCost" SET "voidedAt"=now(), "voidedById"=$2, "voidReason"=$3 WHERE id=$1 AND "voidedAt" IS NULL`, id, actor, reason)
 		if err != nil {
 			return err

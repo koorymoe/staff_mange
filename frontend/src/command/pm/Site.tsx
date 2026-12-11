@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Badge, Empty, ErrorBox, Field, Loading, Modal } from '../kit'
 import { api, askText, errMsg, fmtDate, fmtDateTime, post, put, toast, useLoad } from '../kitlib'
+import { ChecklistSelect, ChecksModal, QualityPanel } from './Quality'
 import { SEVERITY, SITE_HINT, SITE_KIND, SITE_ST, SUB_ST, type Detail, type SaleUnit, type SiteDetail, type SiteItem, type SiteKind } from './types'
 
 // سجل الموقع (المرحلة هـ): الفحص، عدم المطابقة، النواقص، السلامة، والاستفسارات — بسجل واحد بأرقام بنوعها.
@@ -16,10 +17,12 @@ export function SiteSheet({ x }: { x: Detail }) {
   const [showClosed, setShowClosed] = useState(false)
   const [edit, setEdit] = useState<SiteItem | SiteKind | null>(null)
   const [closing, setClosing] = useState<SiteItem | null>(null)
+  const [checking, setChecking] = useState<SiteItem | null>(null)
+  const [stamp, setStamp] = useState(0)
   if (d.loading && !d.data) return <Loading />
   if (!d.data) return <ErrorBox error={d.error} />
   const s = d.data
-  const reload = d.reload
+  const reload = () => { d.reload(); setStamp((n) => n + 1) }
   const rows = s.items.filter((i) => (kind === 'all' || i.kind === kind) && (showClosed || i.status === 'open' || i.status === 'in_progress'))
   const start = async (i: SiteItem) => {
     try { await post('/pm/site/' + i.id + '/start', {}); toast('صار قيد المعالجة'); reload() } catch (e) { toast(errMsg(e), true) }
@@ -55,6 +58,7 @@ export function SiteSheet({ x }: { x: Detail }) {
         </div>
       </div>
       {kind !== 'all' && <p className="hint" style={{ margin: 0 }}>{SITE_HINT[kind]}</p>}
+      {(kind === 'inspection' || kind === 'ncr') && <QualityPanel projectId={x.project.id} stamp={stamp} />}
 
       {rows.length === 0 ? <Empty icon="🦺" title={showClosed ? 'لا توجد بنود' : 'لا توجد بنود مفتوحة'} reason="أي فحص أو مخالفة أو نقص أو ملاحظة سلامة أو سؤال من الموقع: سجّله هنا برقم ومسؤول وموعد، وما يتسكر إلا بنتيجته." /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
@@ -69,7 +73,12 @@ export function SiteSheet({ x }: { x: Detail }) {
                     <div className="hint">
                       {[i.location, i.taskName && 'مرحلة: ' + i.taskName, i.unitCode && 'وحدة ' + i.unitCode, i.parentCode && 'من ' + i.parentCode].filter(Boolean).join(' · ')}
                     </div>
-                    {i.description && <div className="hint">{i.description}</div>}
+                    {i.description && <div className="hint" style={{ whiteSpace: 'pre-line' }}>{i.description}</div>}
+                    {i.kind === 'inspection' && (i.checksTotal > 0 || open) && (
+                      <button className="btn sm ghost" style={{ marginTop: 4 }} onClick={() => setChecking(i)}>
+                        {i.checksTotal > 0 ? <>✅ بنود الفحص {i.checksDone}/{i.checksTotal}{i.checksFail > 0 && <span style={{ color: '#e0245e' }}> · {i.checksFail} غير مطابق</span>}</> : '✅ ربط قائمة فحص'}
+                      </button>
+                    )}
                     {!open && <div className="hint" style={{ color: '#67e8f9' }}>
                       {i.result === 'pass' ? '✓ مقبول' : i.result === 'fail' ? '✕ مرفوض' : ''} {i.answer && 'الجواب: ' + i.answer}
                       {i.action && 'الإجراء: ' + i.action}{i.rootCause && ' · السبب: ' + i.rootCause} {i.closeNote && (i.answer || i.action ? ' · ' : '') + i.closeNote}
@@ -94,6 +103,7 @@ export function SiteSheet({ x }: { x: Detail }) {
         </div>
       )}
       {edit && <ItemModal x={x} item={typeof edit === 'string' ? undefined : edit} kind={typeof edit === 'string' ? edit : edit.kind} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload() }} />}
+      {checking && <ChecksModal item={checking} onClose={() => setChecking(null)} onSaved={reload} />}
       {closing && <CloseModal item={closing} onClose={() => setClosing(null)} onSaved={() => { setClosing(null); reload() }} />}
     </div>
   )
@@ -104,6 +114,7 @@ function ItemModal({ x, item, kind, onClose, onSaved }: { x: Detail; item?: Site
   const [f, setF] = useState({
     title: item?.title ?? '', description: item?.description ?? '', location: item?.location ?? '', taskId: item?.taskId ?? '', unitId: item?.unitId ?? '',
     subcontractId: item?.subcontractId ?? '', responsible: item?.responsible ?? '', severity: item?.severity ?? (kind === 'hse' ? 'high' : 'medium'), dueDate: item?.dueDate ?? '',
+    checklistId: '',
   })
   const set = (k: keyof typeof f, v: string) => setF((o) => ({ ...o, [k]: v }))
   const [busy, setBusy] = useState(false)
@@ -111,7 +122,7 @@ function ItemModal({ x, item, kind, onClose, onSaved }: { x: Detail; item?: Site
   const save = async () => {
     setBusy(true); setErr(null)
     const body = { kind, title: f.title, description: nul(f.description), location: nul(f.location), taskId: nul(f.taskId), unitId: nul(f.unitId), subcontractId: nul(f.subcontractId),
-      responsible: nul(f.responsible), severity: f.severity, dueDate: nul(f.dueDate) }
+      responsible: nul(f.responsible), severity: f.severity, dueDate: nul(f.dueDate), checklistId: !item && kind === 'inspection' ? nul(f.checklistId) : null }
     try {
       if (item) await put('/pm/site/' + item.id, body)
       else await post('/pm/projects/' + x.project.id + '/site', body)
@@ -133,6 +144,11 @@ function ItemModal({ x, item, kind, onClose, onSaved }: { x: Detail; item?: Site
         <Field label="مقاول الباطن المسؤول"><select className="input" value={f.subcontractId} onChange={(e) => set('subcontractId', e.target.value)}><option value="">—</option>{x.subcontracts.map((s) => <option key={s.id} value={s.id}>{s.code} {s.partyName} ({SUB_ST[s.status]})</option>)}</select></Field>
         <Field label="المسؤول"><input className="input" value={f.responsible} onChange={(e) => set('responsible', e.target.value)} placeholder="اسم أو جهة" /></Field>
         <Field label="الموعد"><input className="input" type="date" value={f.dueDate} onChange={(e) => set('dueDate', e.target.value)} /></Field>
+        {!item && kind === 'inspection' && (
+          <Field label="قائمة فحص الجودة" wide hint="تُنسخ بنودها لهذا الطلب، ولا يُقبل الطلب إلا بعد فحصها كلها">
+            <ChecklistSelect value={f.checklistId} onChange={(v) => set('checklistId', v)} />
+          </Field>
+        )}
       </div>
     </Modal>
   )

@@ -74,13 +74,15 @@ export const EVENT: Record<string, string> = {
   'cost.add': 'سجّل مصروف', 'cost.void': 'ألغى مصروف',
   'billing.add': 'أضاف دفعة', 'billing.invoice': 'فوتر دفعة', 'billing.pay': 'استلم دفعة', 'billing.void': 'ألغى دفعة',
   'change.add': 'طلب أمر تغييري', 'change.approved': 'وافق على أمر تغييري', 'change.rejected': 'رفض أمر تغييري',
-  'risk.add': 'سجّل خطر', 'risk.update': 'حدّث خطر', 'risk.close': 'أغلق خطراً', 'log.save': 'كتب يومية الموقع',
+  'risk.add': 'سجّل خطر', 'risk.update': 'حدّث خطر', 'risk.close': 'أغلق خطراً', 'log.save': 'كتب يومية الموقع', 'log.line': 'أضاف سطراً لليومية', 'log.line.void': 'ألغى سطراً من اليومية', 'equipment.use': 'سجّل تشغيل معدة', 'equipment.use.void': 'ألغى تشغيل معدة',
   'subcontract.add': 'أنشأ عقد باطن', 'subcontract.update': 'عدّل عقد باطن', 'subcontract.archive': 'شال عقد باطن', 'subcontract.release': 'أطلق محتجز الباطن',
   'certificate.add': 'أعدّ مستخلص', 'certificate.approve': 'اعتمد مستخلص', 'certificate.pay': 'صرف مستخلص باطن', 'certificate.void': 'ألغى مستخلص',
   'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
   'unit.add': 'أضاف وحدة للبيع', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة', 'reservation.add': 'حجز وحدة', 'reservation.cancel': 'ألغى حجز',
   'baseline.save': 'جمّد خط أساس للجدول',
-  'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'أغلق بند موقع', 'site.cancel': 'ألغى بند موقع',
+  'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'أغلق بند موقع', 'site.cancel': 'ألغى بند موقع', 'site.itp': 'ربط قائمة فحص جودة', 'site.check': 'سجّل نتائج فحص الجودة',
+  'tender.save': 'سجّل بيانات المناقصة', 'tender.decide': 'قرار الدخول بالمناقصة', 'tender.submit': 'قدّم العطاء', 'tender.bid': 'سجّل سعر منافس', 'tender.bid.void': 'ألغى سعر منافس', 'tender.outcome': 'نتيجة المناقصة',
+  'letter.add': 'سجّل كتاباً', 'letter.close': 'أغلق كتاباً بلا رد', 'letter.void': 'ألغى كتاباً',
   'sale.commission': 'صرف عمولة وسيط', 'sale.transfer': 'سجّل تنازل عن وحدة',
   'sale.add': 'باع وحدة', 'sale.deliver': 'سلّم وحدة', 'sale.cancel': 'فسخ عقد بيع', 'receipt.add': 'قبض قسط', 'receipt.void': 'ألغى سند قبض',
 }
@@ -129,6 +131,7 @@ export type SiteItem = {
   dlp: boolean
   status: 'open' | 'in_progress' | 'closed' | 'cancelled'; result: 'pass' | 'fail' | null; rootCause: string | null; action: string | null; answer: string | null
   closeNote: string | null; closedAt: string | null; closedByName: string | null; raisedById: string; raisedByName: string; createdAt: string
+  checksTotal: number; checksDone: number; checksFail: number
 }
 export type SiteDetail = { items: SiteItem[]; summary: Record<SiteKind, { open: number; overdue: number; closed: number; critical: number }> }
 export const SITE_KIND: Record<SiteKind, string> = { inspection: 'طلب فحص', ncr: 'عدم مطابقة', punch: 'نواقص', hse: 'سلامة', rfi: 'استفسار' }
@@ -156,3 +159,55 @@ export const MEASURE_ST: Record<string, string> = { draft: 'مسودة — با�
 export type Submittal = { id: string; seq: number; revision: number; parentId: string | null; kind: string; discipline: string | null; title: string; reviewer: string | null; submittedOn: string; dueDate: string | null; status: string; reply: string | null; repliedOn: string | null; createdByName: string; decidedByName: string | null; superseded: boolean; overdue: boolean }
 export const SUB_KIND: Record<string, string> = { material: 'مادة', shop_drawing: 'مخطط ورشي', method: 'طريقة عمل', sample: 'نموذج', other: 'أخرى' }
 export const SUBM_ST: Record<string, string> = { submitted: 'بانتظار الرد', approved: 'معتمد', approved_noted: 'معتمد بملاحظات', rejected: 'مرفوض', resubmit: 'إعادة تقديم', cancelled: 'ملغى' }
+
+// ═══ 📋 التقرير اليومي الكامل (الموجة الثانية ١٦) ═══
+export type LogLine = {
+  id: string; logId: string; logDate: string; kind: 'crew' | 'equipment' | 'stoppage'; category: string; label: string
+  partyId: string | null; partyName: string | null; qty: number | null; hours: number; note: string | null; createdByName: string
+}
+export type DailyDay = { date: string; logId: string | null; workers: number; headcount: number; manHours: number; equipHours: number; stopHours: number; byTrade: Record<string, number> }
+export type DailyAgg = { label: string; hours: number; count: number }
+export type DailyReport = {
+  from: string; to: string; lines: LogLine[]; days: DailyDay[]; trades: DailyAgg[]; equipment: DailyAgg[]; stoppages: DailyAgg[]
+  totals: { manHours: number; equipHours: number; stopHours: number; peakCrew: number; logDays: number }
+}
+export const LOG_KIND: Record<LogLine['kind'], string> = { crew: 'عمالة', equipment: 'معدات', stoppage: 'توقفات' }
+export const LOG_CAT: Record<LogLine['kind'], Record<string, string>> = {
+  crew: { own: 'كادرنا', sub: 'مقاول باطن' },
+  equipment: { owned: 'مملوكة', rented: 'مؤجرة' },
+  stoppage: {
+    weather: 'الطقس', materials: 'نقص مواد', design: 'تصميم أو مخططات', client: 'الزبون أو الاستشاري', permits: 'موافقات وتصاريح',
+    safety: 'سلامة', equipment: 'عطل معدات', labour: 'نقص عمالة', power: 'انقطاع كهرباء', other: 'أخرى',
+  },
+}
+export const daysAgo = (n: number) => new Date(Date.now() + 3 * 3600_000 - n * 86400_000).toISOString().slice(0, 10)
+
+// ═══ 🚜 سجل المعدات والآليات (الموجة الثانية ١٧) ═══
+export type Equipment = {
+  id: string; code: string; name: string; kind: string; ownership: 'owned' | 'rented'; partyId: string | null; partyName: string | null
+  serial: string | null; hourlyCost: number; note: string | null; retiredAt: string | null; retireReason: string | null
+  hoursMonth: number; costMonth: number; hoursTotal: number; costTotal: number; lastUse: string | null; lastProject: string | null
+}
+export type EquipmentUse = {
+  id: string; equipmentId: string; code: string; name: string; projectId: string; projectName: string
+  useDate: string; hours: number; rate: number; amount: number; note: string | null; createdByName: string
+}
+export const OWNERSHIP: Record<Equipment['ownership'], string> = { owned: 'مملوكة', rented: 'مؤجرة' }
+
+// ═══ قوائم فحص الجودة ITP (الموجة الثانية ١٨) ═══
+export type ChecklistItem = { id: string; seq: number; text: string; holdPoint: boolean; fails: number; checked: number; retired: boolean; retireReason: string | null }
+export type Checklist = {
+  id: string; code: string; trade: string; title: string; note: string | null; retiredAt: string | null; retireReason: string | null
+  uses: number; passed: number; failed: number; items: ChecklistItem[]
+}
+export type CheckResult = 'pass' | 'fail' | 'na'
+export type InspectionCheck = {
+  id: string; checklistId: string; listCode: string; listTitle: string; trade: string; seq: number; text: string; holdPoint: boolean
+  result: CheckResult | null; note: string | null; checkedByName: string | null; checkedAt: string | null
+}
+export type Quality = {
+  trades: { trade: string; total: number; open: number; passed: number; failed: number }[]
+  topFail: { text: string; list: string; count: number; last: string }[]
+  ncrOpen: number
+}
+export const CHECK_RESULT: Record<CheckResult, string> = { pass: 'مطابق', fail: 'غير مطابق', na: 'لا ينطبق' }
