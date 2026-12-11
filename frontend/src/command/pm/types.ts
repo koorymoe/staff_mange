@@ -74,7 +74,7 @@ export const EVENT: Record<string, string> = {
   'cost.add': 'سجّل مصروف', 'cost.void': 'ألغى مصروف',
   'billing.add': 'أضاف دفعة', 'billing.invoice': 'فوتر دفعة', 'billing.pay': 'استلم دفعة', 'billing.void': 'ألغى دفعة',
   'change.add': 'طلب أمر تغييري', 'change.approved': 'وافق على أمر تغييري', 'change.rejected': 'رفض أمر تغييري',
-  'risk.add': 'سجّل خطر', 'risk.update': 'حدّث خطر', 'risk.close': 'أغلق خطراً', 'log.save': 'كتب يومية الموقع', 'log.line': 'أضاف سطراً لليومية', 'log.line.void': 'ألغى سطراً من اليومية',
+  'risk.add': 'سجّل خطر', 'risk.update': 'حدّث خطر', 'risk.close': 'أغلق خطراً', 'log.save': 'كتب يومية الموقع', 'log.line': 'أضاف سطراً لليومية', 'log.line.void': 'ألغى سطراً من اليومية', 'equipment.use': 'سجّل تشغيل معدة', 'equipment.use.void': 'ألغى تشغيل معدة',
   'subcontract.add': 'أنشأ عقد باطن', 'subcontract.update': 'عدّل عقد باطن', 'subcontract.archive': 'شال عقد باطن', 'subcontract.release': 'أطلق محتجز الباطن',
   'certificate.add': 'أعدّ مستخلص', 'certificate.approve': 'اعتمد مستخلص', 'certificate.pay': 'صرف مستخلص باطن', 'certificate.void': 'ألغى مستخلص',
   'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
@@ -178,3 +178,15 @@ export const LOG_CAT: Record<LogLine['kind'], Record<string, string>> = {
   },
 }
 export const daysAgo = (n: number) => new Date(Date.now() + 3 * 3600_000 - n * 86400_000).toISOString().slice(0, 10)
+
+// ═══ 🚜 سجل المعدات والآليات (الموجة الثانية ١٧) ═══
+export type Equipment = {
+  id: string; code: string; name: string; kind: string; ownership: 'owned' | 'rented'; partyId: string | null; partyName: string | null
+  serial: string | null; hourlyCost: number; note: string | null; retiredAt: string | null; retireReason: string | null
+  hoursMonth: number; costMonth: number; hoursTotal: number; costTotal: number; lastUse: string | null; lastProject: string | null
+}
+export type EquipmentUse = {
+  id: string; equipmentId: string; code: string; name: string; projectId: string; projectName: string
+  useDate: string; hours: number; rate: number; amount: number; note: string | null; createdByName: string
+}
+export const OWNERSHIP: Record<Equipment['ownership'], string> = { owned: 'مملوكة', rented: 'مؤجرة' }

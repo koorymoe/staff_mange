@@ -2213,6 +2213,65 @@ END $function$
 		`,
 		},
 		{
+			Version: "0576_command_equipment",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmEquipment" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"code" text NOT NULL,
+	"name" text NOT NULL,
+	"kind" text NOT NULL,
+	"ownership" text NOT NULL,
+	"partyId" text,
+	"serial" text,
+	"hourlyCost" numeric(14,0) DEFAULT 0 NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"retiredAt" timestamp with time zone,
+	"retiredById" text,
+	"retireReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmEquipmentUse" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"equipmentId" text NOT NULL,
+	"projectId" text NOT NULL,
+	"useDate" date NOT NULL,
+	"hours" numeric(4,1) NOT NULL,
+	"rate" numeric(14,0) NOT NULL,
+	"amount" numeric(14,0) NOT NULL,
+	"costId" text,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_code_key" UNIQUE (code);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_costId_key" UNIQUE ("costId");
+			CREATE INDEX IF NOT EXISTS "PmEquipmentUse_equip_idx" ON public."PmEquipmentUse" USING btree ("equipmentId", "useDate");
+			CREATE INDEX IF NOT EXISTS "PmEquipmentUse_project_idx" ON public."PmEquipmentUse" USING btree ("projectId", "useDate");
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_name_check" CHECK (((char_length(name) >= 2) AND (char_length(name) <= 120) AND (char_length(kind) >= 2) AND (char_length(kind) <= 60)));
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_ownership_check" CHECK (((ownership = ANY (ARRAY['owned'::text, 'rented'::text])) AND (("partyId" IS NULL) OR (ownership = 'rented'::text))));
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_cost_check" CHECK (("hourlyCost" >= (0)::numeric));
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_retire_check" CHECK ((("retiredAt" IS NULL) OR (("retiredById" IS NOT NULL) AND (char_length("retireReason") >= 3))));
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_hours_check" CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric)));
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_amount_check" CHECK (((rate >= (0)::numeric) AND (amount >= (0)::numeric) AND ((amount = (0)::numeric) = ("costId" IS NULL))));
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "PmParty"(id);
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_retiredById_fkey" FOREIGN KEY ("retiredById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_equipmentId_fkey" FOREIGN KEY ("equipmentId") REFERENCES "PmEquipment"(id);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_costId_fkey" FOREIGN KEY ("costId") REFERENCES "PmCost"(id);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",

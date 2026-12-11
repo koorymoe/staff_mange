@@ -1,3 +1,4 @@
+import { EquipmentSheet } from './Equipment'
 import { useMemo, useState } from 'react'
 import { Badge, Bar, ErrorBox, Field, Health, Kpi, Loading, Modal, Tabs } from '../kit'
 import { api, askText, errMsg, fmtDate, fmtDateTime, money, pct, post, short, toast, today, useLoad } from '../kitlib'
@@ -11,7 +12,7 @@ import { SubmittalsSheet } from './Submittals'
 import { BillingsSheet, BoqSheet, ChangesSheet, CostsSheet, LogsSheet, RisksSheet, TaskModal } from './Sheets'
 import { COST_CAT, EVENT, KIND, STATUS, STATUS_TONE, type Detail, type Options, type Task } from './types'
 
-type TabKey = 'dash' | 'plan' | 'boq' | 'costs' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'site' | 'submittals' | 'changes' | 'risks' | 'logs' | 'events'
+type TabKey = 'dash' | 'plan' | 'boq' | 'costs' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'site' | 'submittals' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
 
 // مساحة المشروع: لوحة المؤشرات وكل سجلاته — كل تعديل يمر على الخادم ويرجع يحسب المؤشرات.
 export default function Workspace({ id, opts, onBack, startTab }: { id: string; opts: Options; onBack: () => void; startTab?: TabKey }) {
@@ -61,7 +62,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
         { key: 'submittals', label: 'التقديمات والاعتماد' },
         { key: 'sales', label: 'المبيعات' },
         { key: 'changes', label: 'الأوامر التغييرية', count: m.changesPending || null }, { key: 'risks', label: 'المخاطر', count: m.openRisks || null },
-        { key: 'logs', label: 'يومية الموقع', count: x.logs.length }, { key: 'events', label: 'السجل' },
+        { key: 'logs', label: 'يومية الموقع', count: x.logs.length }, { key: 'equipment', label: 'المعدات' }, { key: 'events', label: 'السجل' },
       ]} />
 
       {tab === 'dash' && <Dashboard x={x} reload={d.reload} />}
@@ -78,6 +79,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
       {tab === 'changes' && <ChangesSheet x={x} reload={d.reload} />}
       {tab === 'risks' && <RisksSheet x={x} opts={opts} reload={d.reload} />}
       {tab === 'logs' && <LogsSheet x={x} reload={d.reload} />}
+      {tab === 'equipment' && <EquipmentSheet x={x} reload={d.reload} />}
       {tab === 'events' && (
         <div className="card">
           {x.events.length === 0 ? <p className="hint">لا توجد حركات بعد.</p> : (
