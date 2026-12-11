@@ -1947,6 +1947,8 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	}
 	pmHandler := handler.NewPmHandler(service.NewPmService(db))
 	reHandler := handler.NewReHandler(service.NewReService(db))
+	// (12-11 ع) «كلهن يشتغلن وي النظام الجديد»: نظرة عامة والأوامر والمعلومات والأقسام والتقارير والأمان
+	cmdCenterHandler := handler.NewCmdCenterHandler(service.NewCmdCenterService(db), service.NewOrgService(db), notificationRepo)
 	for _, rt := range []struct {
 		pat, label string
 		fn         http.HandlerFunc
@@ -2020,7 +2022,30 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"GET /api/command/pm/disciplines", "يعرض الاختصاصات ومكتبة قوالبها", pmHandler.Disciplines},
 		{"PUT /api/command/pm/projects/{id}/disciplines", "يبدّل اختصاصات المشروع", pmHandler.SetDisciplines},
 		{"POST /api/command/pm/projects/{id}/apply-template", "يضيف مراحل وبنوداً من قالب اختصاص", pmHandler.ApplyTemplate},
+		{"GET /api/command/pm/boq/{id}/measures", "يفتح كشف ذرعة البند", pmHandler.MeasureSheet},
+		{"POST /api/command/pm/boq/{id}/measures", "يضيف قياساً لكشف الذرعة", pmHandler.AddMeasure},
+		{"POST /api/command/pm/measures/{id}/decide", "يعتمد قياساً أو يرفضه (غير القائس)", pmHandler.DecideMeasure},
+		{"POST /api/command/pm/measures/{id}/void", "يلغي قياساً معتمداً بسبب", pmHandler.VoidMeasure},
+		{"GET /api/command/pm/projects/{id}/submittals", "يعرض سجل التقديمات واعتماد المواد", pmHandler.Submittals},
+		{"POST /api/command/pm/projects/{id}/submittals", "يسجّل تقديماً للاستشاري", pmHandler.AddSubmittal},
+		{"POST /api/command/pm/submittals/{id}/reply", "يسجّل رد الاستشاري على التقديم", pmHandler.ReplySubmittal},
+		{"POST /api/command/pm/submittals/{id}/resubmit", "يعيد تقديم المرفوض بمراجعة جديدة", pmHandler.ResubmitSubmittal},
+		{"POST /api/command/pm/submittals/{id}/cancel", "يلغي تقديماً ينتظر الرد بسبب", pmHandler.CancelSubmittal},
 		{"POST /api/command/pm/projects/{id}/baselines", "يجمّد الجدول الزمني كخط أساس", pmHandler.SaveBaseline},
+		{"GET /api/command/center/overview", "يشوف الوضع الحالي: الحجوزات والميدان والأوامر والتنبيهات وخريطة الحركة وآخر الأحداث", cmdCenterHandler.Overview},
+		{"GET /api/command/center/pulse", "يشوف نبض الشركة: الإنجاز والتأخير والإنتاجية ونقاط الاختناق", cmdCenterHandler.Pulse},
+		{"GET /api/command/center/alerts", "يشوف الإنذارات الحمراء والانتباهات", cmdCenterHandler.Alerts},
+		{"GET /api/command/center/ops", "يشوف التشغيل: الحجوزات المفتوحة والكوادر", cmdCenterHandler.Ops},
+		{"GET /api/command/center/money", "يشوف الحركة المالية المجمّعة لشهر", cmdCenterHandler.Money},
+		{"GET /api/command/center/customers", "يشوف قاعدة الزبائن مجمّعة", cmdCenterHandler.Customers},
+		{"GET /api/command/center/field", "يشوف أقسام الميدان والإدارات", cmdCenterHandler.Field},
+		{"GET /api/command/center/support", "يشوف الإسناد: المخزن والأسطول والحسابات", cmdCenterHandler.Support},
+		{"GET /api/command/center/report", "يطلع تقرير مؤشرات النظام لمدة", cmdCenterHandler.Report},
+		{"GET /api/command/center/sessions", "يشوف من بالنظام الآن وآخر الدخولات", cmdCenterHandler.Sessions},
+		{"GET /api/command/center/audit", "يشوف سجل التدقيق والأحداث الأمنية", cmdCenterHandler.Audit},
+		{"GET /api/command/center/orders", "يشوف الأوامر (التوجيهات) الي أصدرها ومن أقرّ بيها", cmdCenterHandler.Orders},
+		{"POST /api/command/center/orders", "يصدر أمراً (توجيهاً) للشركة أو إدارة أو وحدة", cmdCenterHandler.IssueOrder},
+		{"POST /api/command/center/orders/{id}/archive", "يوقف أمراً (توجيهاً) بلا حذف", cmdCenterHandler.ArchiveOrder},
 		{"GET /api/command/re/overview", "يشوف كل العقارات المُدارة وتحصيلها", reHandler.Overview},
 		{"GET /api/command/re/customers", "يبحث بزبائن الشركة لربط المالك", reHandler.Customers},
 		{"POST /api/command/re/properties", "يضيف عقار يديره لمالكه", reHandler.CreateProperty},

@@ -68,7 +68,7 @@ export const BILL_KIND: Record<string, string> = { advance: 'مقدمة', progre
 export const BILL_ST: Record<string, string> = { planned: 'مخططة', invoiced: 'مفوترة', paid: 'مستلمة' }
 export const CHANGE_ST: Record<string, string> = { pending: 'ينتظر قرار', approved: 'موافق', rejected: 'مرفوض' }
 export const EVENT: Record<string, string> = {
-  'project.create': 'أنشأ المشروع', 'project.update': 'عدّل المشروع', 'project.archive': 'أرشف المشروع', 'project.handover': 'سلّم المشروع للزبون', 'project.disciplines': 'حدّث اختصاصات المشروع', 'template.apply': 'أضاف من قالب اختصاص', 'boq.rate.add': 'ضاف سطر لتحليل سعر بند', 'boq.rate.archive': 'شال سطر من تحليل السعر', 'boq.markup': 'غيّر نسب البند', 'boq.rate.apply': 'طبّق تحليل السعر على البند',
+  'project.create': 'أنشأ المشروع', 'project.update': 'عدّل المشروع', 'project.archive': 'أرشف المشروع', 'project.handover': 'سلّم المشروع للزبون', 'project.disciplines': 'حدّث اختصاصات المشروع', 'template.apply': 'أضاف من قالب اختصاص', 'measure.add': 'أضاف قياساً لكشف الذرعة', 'measure.approve': 'اعتمد قياساً', 'measure.reject': 'رفض قياساً', 'measure.void': 'ألغى قياساً معتمداً', 'submittal.add': 'سجّل تقديماً للاستشاري', 'submittal.reply': 'سجّل رد الاستشاري', 'submittal.resubmit': 'أعاد التقديم بمراجعة جديدة', 'submittal.cancel': 'ألغى تقديماً', 'boq.rate.add': 'ضاف سطر لتحليل سعر بند', 'boq.rate.archive': 'شال سطر من تحليل السعر', 'boq.markup': 'غيّر نسب البند', 'boq.rate.apply': 'طبّق تحليل السعر على البند',
   'task.add': 'أضاف مرحلة', 'task.update': 'حدّث مرحلة', 'task.archive': 'شال مرحلة',
   'boq.add': 'أضاف بند كميات', 'boq.update': 'حدّث بند', 'boq.archive': 'شال بند',
   'cost.add': 'سجّل مصروف', 'cost.void': 'ألغى مصروف',
@@ -146,3 +146,13 @@ export const SITE_ST: Record<string, string> = { open: 'مفتوح', in_progress
 export type TplPhase = { code: string; name: string }
 export type TplItem = { code: string; section: string; description: string; unit: string }
 export type Discipline = { key: string; name: string; icon: string; prefix: string; phases: TplPhase[]; items: TplItem[] }
+
+// ═══ كشوف الذرعة (الوحدة ١٤) ═══
+export type Measure = { id: string; boqItemId: string; measDate: string; location: string; count: number; length: number | null; width: number | null; height: number | null; qty: number; note: string | null; status: 'draft' | 'approved' | 'rejected' | 'voided'; createdById: string; createdByName: string; decidedByName: string | null; decidedAt: string | null; decisionNote: string | null }
+export type MeasureSheet = { item: Boq; measures: Measure[]; approved: number; pending: number }
+export const MEASURE_ST: Record<string, string> = { draft: 'مسودة — بانتظار الاعتماد', approved: 'معتمد', rejected: 'مرفوض', voided: 'ملغى' }
+
+// ═══ التقديمات واعتماد المواد (الوحدة ١٥) ═══
+export type Submittal = { id: string; seq: number; revision: number; parentId: string | null; kind: string; discipline: string | null; title: string; reviewer: string | null; submittedOn: string; dueDate: string | null; status: string; reply: string | null; repliedOn: string | null; createdByName: string; decidedByName: string | null; superseded: boolean; overdue: boolean }
+export const SUB_KIND: Record<string, string> = { material: 'مادة', shop_drawing: 'مخطط ورشي', method: 'طريقة عمل', sample: 'نموذج', other: 'أخرى' }
+export const SUBM_ST: Record<string, string> = { submitted: 'بانتظار الرد', approved: 'معتمد', approved_noted: 'معتمد بملاحظات', rejected: 'مرفوض', resubmit: 'إعادة تقديم', cancelled: 'ملغى' }
