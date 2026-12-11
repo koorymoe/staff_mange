@@ -26,7 +26,9 @@ describe('قائمة v2', () => {
   it('نفس البنود الظاهرة لكل دور — لا يختفي بند ولا يظهر بند جديد', () => {
     for (const role of ROLES) for (const perms of [[], ['finance', 'monitoring', 'unit_fleet']]) {
       const c = ctx({ role }, perms)
-      const before = new Set(leaves(visible(c)))
+      // (دازاي 12-11) خطط الوحدات تنطوي داخل «📋 الخطط» لمن يرى /org/plans
+      const raw = leaves(visible(c))
+      const before = new Set(raw.includes('/org/plans') ? raw.filter((p) => !(p.startsWith('/org/desk/') && p.includes('unit='))) : raw)
       const after = leaves(organizeV2Navigation(visible(c), c, orgUnitLabel))
       expect(new Set(after), `${role} ${perms}`).toEqual(before)
       expect(after.length, `${role}: بند مكرر`).toBe(new Set(after).size)
@@ -44,6 +46,14 @@ describe('قائمة v2', () => {
     const groups = out.filter((i) => i.children).map((i) => i.to)
     expect(groups).not.toContain('/v2-nav/other')
     expect(groups.indexOf('/v2-nav/bookings')).toBeLessThan(groups.indexOf('/v2-nav/system'))
+  })
+  it('المالك: خيار واحد «الخطط» وقسم «مكتب الإدارة»', () => {
+    const c = ctx({ role: 'ADMIN', actualRole: 'OWNER' } as Partial<Employee>)
+    const out = organizeV2Navigation(visible(c), c, orgUnitLabel)
+    const desk = out.find((i) => i.to === '/v2-nav/inbox')
+    expect(desk?.label).toContain('مكتب الإدارة')
+    const kids = (desk?.children ?? []).map((i) => i.label)
+    expect(kids.filter((l) => l.includes('📋'))).toEqual(['📋 الخطط'])
   })
   it('القسم الي بيه الصفحة الحالية', () => {
     expect(v2GroupForPath('/bookings/123')).toBe('/v2-nav/bookings')
