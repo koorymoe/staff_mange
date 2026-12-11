@@ -148,4 +148,10 @@ func TestPmEquipmentLive(t *testing.T) {
 	if _, err := db.Exec(`INSERT INTO "PmEquipmentUse" ("equipmentId","projectId","useDate",hours,rate,amount,"createdById") VALUES ($1,$2,$3,1,100,100,$4)`, e1, p1, day, a); err == nil {
 		t.Fatal("القاعدة قبلت مبلغاً بلا مصروف")
 	}
+	if _, err := db.Exec(`UPDATE "PmEquipment" SET "retiredAt"=now(), "retiredById"=$2 WHERE id=$1 AND "retiredAt" IS NULL`, e1, a); err == nil {
+		t.Fatal("القاعدة قبلت إيقاف معدة بلا سبب")
+	}
+	if _, err := db.Exec(`UPDATE "PmEquipmentUse" SET "voidedAt"=now(), "voidedById"=$2 WHERE "projectId"=$1 AND "voidedAt" IS NULL`, p1, a); err == nil {
+		t.Fatal("القاعدة قبلت إلغاء تشغيل بلا سبب")
+	}
 }

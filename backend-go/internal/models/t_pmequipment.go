@@ -34,7 +34,7 @@ func init() {
 			{Name: "PmEquipment_name_check", Def: "CHECK (((char_length(name) >= 2) AND (char_length(name) <= 120) AND (char_length(kind) >= 2) AND (char_length(kind) <= 60)))"},
 			{Name: "PmEquipment_ownership_check", Def: "CHECK (((ownership = ANY (ARRAY['owned'::text, 'rented'::text])) AND ((\"partyId\" IS NULL) OR (ownership = 'rented'::text))))"},
 			{Name: "PmEquipment_cost_check", Def: "CHECK ((\"hourlyCost\" >= (0)::numeric))"},
-			{Name: "PmEquipment_retire_check", Def: "CHECK (((\"retiredAt\" IS NULL) OR ((\"retiredById\" IS NOT NULL) AND (char_length(\"retireReason\") >= 3))))"},
+			{Name: "PmEquipment_retire_check", Def: "CHECK (((\"retiredAt\" IS NULL) OR ((\"retiredById\" IS NOT NULL) AND (COALESCE(char_length(\"retireReason\"), 0) >= 3))))"},
 		},
 	})
 }

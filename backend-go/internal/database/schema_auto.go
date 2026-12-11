@@ -2204,7 +2204,7 @@ END $function$
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_hours_check" CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric)));
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_label_check" CHECK (((char_length(label) >= 2) AND (char_length(label) <= 120)));
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_party_check" CHECK ((("partyId" IS NULL) OR (category = ANY (ARRAY['sub'::text, 'rented'::text]))));
-			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_logId_fkey" FOREIGN KEY ("logId") REFERENCES "PmDailyLog"(id);
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "PmParty"(id);
@@ -2257,10 +2257,10 @@ END $function$
 			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_name_check" CHECK (((char_length(name) >= 2) AND (char_length(name) <= 120) AND (char_length(kind) >= 2) AND (char_length(kind) <= 60)));
 			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_ownership_check" CHECK (((ownership = ANY (ARRAY['owned'::text, 'rented'::text])) AND (("partyId" IS NULL) OR (ownership = 'rented'::text))));
 			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_cost_check" CHECK (("hourlyCost" >= (0)::numeric));
-			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_retire_check" CHECK ((("retiredAt" IS NULL) OR (("retiredById" IS NOT NULL) AND (char_length("retireReason") >= 3))));
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_retire_check" CHECK ((("retiredAt" IS NULL) OR (("retiredById" IS NOT NULL) AND (COALESCE(char_length("retireReason"), 0) >= 3))));
 			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_hours_check" CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric)));
 			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_amount_check" CHECK (((rate >= (0)::numeric) AND (amount >= (0)::numeric) AND ((amount = (0)::numeric) = ("costId" IS NULL))));
-			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
 			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "PmParty"(id);
 			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
 			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_retiredById_fkey" FOREIGN KEY ("retiredById") REFERENCES "Employee"(id);

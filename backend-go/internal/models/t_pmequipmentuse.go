@@ -34,7 +34,7 @@ func init() {
 			{Name: "PmEquipmentUse_voidedById_fkey", Def: "FOREIGN KEY (\"voidedById\") REFERENCES \"Employee\"(id)"},
 			{Name: "PmEquipmentUse_hours_check", Def: "CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric)))"},
 			{Name: "PmEquipmentUse_amount_check", Def: "CHECK (((rate >= (0)::numeric) AND (amount >= (0)::numeric) AND ((amount = (0)::numeric) = (\"costId\" IS NULL))))"},
-			{Name: "PmEquipmentUse_void_check", Def: "CHECK (((\"voidedAt\" IS NULL) OR ((\"voidedById\" IS NOT NULL) AND (char_length(\"voidReason\") >= 3))))"},
+			{Name: "PmEquipmentUse_void_check", Def: "CHECK (((\"voidedAt\" IS NULL) OR ((\"voidedById\" IS NOT NULL) AND (COALESCE(char_length(\"voidReason\"), 0) >= 3))))"},
 		},
 		Indexes: []string{
 			"CREATE INDEX \"PmEquipmentUse_equip_idx\" ON public.\"PmEquipmentUse\" USING btree (\"equipmentId\", \"useDate\")",
