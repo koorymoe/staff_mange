@@ -12,6 +12,30 @@ type SetPermissionsRequest struct {
 
 // DefaultPermissions هي القائمة الثابتة لكل الصلاحيات المتاحة بالنظام
 var DefaultPermissions = []Permission{
+	// ═══ 👤 «أنا» (دازاي 12-11) ═══ «اني انطي صلاحية دوامي ومن انطي ساعتها يطلعله «أنا» ويشوف دوامي بداخلها».
+	// البند يظهر بقائمة «أنا» إذا انمنحت صلاحيته وكانت شاشته مسموحة لدوره (والمالك يرى الكل).
+	// «دوامي» و«تقييمي» تتجاوز قرار 11-28 (صارتا بالملف الشخصي): المنح يرجّعهما للقائمة.
+	// الافتراضي (MeMenuDefaults) = ما يظهر اليوم بالضبط، فالرفع لا يربّح أحداً ولا يخسّره شيئاً.
+	{Name: "me_field_tasks", Label: "أنا: مهام الميدان"},
+	{Name: "me_handovers", Label: "أنا: حجوزاتي المسلَّمة"},
+	{Name: "me_handover_invoices", Label: "أنا: فواتير حجوزاتي المرحَّلة"},
+	{Name: "me_paperwork", Label: "أنا: أوراق حجوزاتي السابقة"},
+	{Name: "me_service_invoice", Label: "أنا: فاتورة خدمة"},
+	{Name: "me_my_work", Label: "أنا: مهامي وإنجازاتي"},
+	{Name: "me_service_report", Label: "أنا: تقرير خدمة"},
+	{Name: "me_tool_custody", Label: "أنا: عهدة الأدوات"},
+	{Name: "me_my_inventory", Label: "أنا: جرد عهدتي"},
+	{Name: "me_attendance", Label: "أنا: دوامي"},
+	{Name: "me_leaves", Label: "أنا: الإجازات"},
+	{Name: "me_remote_hours", Label: "أنا: ساعات العمل من المنزل"},
+	{Name: "me_assigned_projects", Label: "أنا: المشاريع الموجَّهة إليّ"},
+	{Name: "me_tech_projects", Label: "أنا: مشاريعي"},
+	{Name: "me_expenses", Label: "أنا: مصاريفي"},
+	{Name: "me_my_position", Label: "أنا: منصبي"},
+	{Name: "me_my_rating", Label: "أنا: تقييمي"},
+	{Name: "me_manager_requests", Label: "أنا: طلب إلى المدير"},
+	{Name: "me_gps_board", Label: "أنا: لوحة الـGPS الخاصة بي"},
+	{Name: "me_car_wash", Label: "أنا: غسل السيارات"},
 	{Name: "staff_management", Label: "إدارة الكوادر"},
 	{Name: "edit_employee_profile", Label: "تعديل ملف الموظف (الراتب/الدوام/الإجازات)"},
 	// (ع): «اريد اعدل دور الموظف او اسمه — هاي اريدها صلاحية». تنمنح
@@ -242,6 +266,31 @@ var DefaultPermissions = []Permission{
 // MonitorSubPermissions الصلاحيات الي تكوّن حزمة «المراقبة» — صاحب «monitoring»
 // عنده كلهن ضمناً.
 var MonitorSubPermissions = []string{"mon_inbox", "mon_reports", "mon_justifications", "mon_attendance", "mon_staff", "mon_matrix", "mon_field"}
+
+// MeMenuPermissions صلاحيات بنود «أنا» بترتيب القائمة.
+var MeMenuPermissions = []string{
+	"me_field_tasks", "me_handovers", "me_handover_invoices", "me_paperwork", "me_service_invoice",
+	"me_my_work", "me_service_report", "me_tool_custody", "me_my_inventory", "me_attendance",
+	"me_leaves", "me_remote_hours", "me_assigned_projects", "me_tech_projects", "me_expenses",
+	"me_my_position", "me_my_rating", "me_manager_requests", "me_gps_board", "me_car_wash",
+}
+
+// MeMenuDefaults (دازاي 12-11) بنود «أنا» الممنوحة افتراضياً لموظف بهذا الدور — نفس زرع الترحيل 0600:
+// الكل (والشاشة نفسها تبقى مقيدة بدورها)، عدا «دوامي» و«تقييمي» فهما للمدير والمراقب فقط
+// (للباقين بالملف الشخصي منذ 11-28). المالك لا يحتاج شيئاً: يرى الكل.
+func MeMenuDefaults(role string) []string {
+	if role == "OWNER" {
+		return nil
+	}
+	out := make([]string, 0, len(MeMenuPermissions))
+	for _, n := range MeMenuPermissions {
+		if (n == "me_attendance" || n == "me_my_rating") && role != "ADMIN" && role != "MONITOR" {
+			continue
+		}
+		out = append(out, n)
+	}
+	return out
+}
 
 // RoleDefaultPermissions هي الصلاحيات الافتراضية لكل دور وظيفي
 var RoleDefaultPermissions = map[string][]string{

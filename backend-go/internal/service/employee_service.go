@@ -139,6 +139,10 @@ func (s *EmployeeService) Create(req model.CreateEmployeeRequest) (*model.Employ
 	if err := s.repo.Create(employee); err != nil {
 		return nil, err
 	}
+	// (دازاي 12-11) بنود «أنا» الافتراضية لدوره — بلاها قائمته تطلع فاضية
+	if err := s.repo.GrantMeMenuDefaults(employee.ID, employee.Role); err != nil {
+		log.Printf("تحذير: تعذر منح بنود «أنا» للموظف الجديد %s: %v", employee.ID, err)
+	}
 	// موظف جديد ياخذ العدة القياسية (PersonalToolTemplateItem) كاملة تلقائياً —
 	// بدون أي خطوة يدوية من الإداري بعدها. فشل هالخطوة ما يوقف إنشاء الموظف
 	// نفسه (تسجيل الموظف أهم)، بس نسجّل الخطأ بالسجلات.

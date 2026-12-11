@@ -663,3 +663,19 @@ func (r *EmployeeRepository) DB() *sqlx.DB { return r.db }
 func (r *EmployeeRepository) HasOrgRole(employeeID string, roles ...string) bool {
 	return HasOrgRole(r.db, employeeID, roles...)
 }
+
+// GrantMeMenuDefaults (دازاي 12-11) يمنح موظفاً جديداً بنود «أنا» الافتراضية لدوره (model.MeMenuDefaults)،
+// حتى يرى قائمته مثل زملائه من أول دخول. المالك يغيّرها بعدها من شاشة الصلاحيات.
+func (r *EmployeeRepository) GrantMeMenuDefaults(employeeID, role string) error {
+	names := model.MeMenuDefaults(role)
+	if len(names) == 0 {
+		return nil
+	}
+	_, err := r.db.Exec(`
+		INSERT INTO "EmployeePermission" (id, "employeeId", "permissionId")
+		SELECT gen_random_uuid()::text, $1, p.id FROM "Permission" p
+		WHERE p.name = ANY($2)
+		  AND NOT EXISTS (SELECT 1 FROM "EmployeePermission" x WHERE x."employeeId" = $1 AND x."permissionId" = p.id)`,
+		employeeID, pq.Array(names))
+	return err
+}

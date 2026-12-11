@@ -134,6 +134,7 @@ import { pollVisible } from '../utils/poll'
 import { startAgentRebrand } from '../utils/agentBrand'
 import { swallow } from '../utils/swallow'
 import PushToggle from './PushToggle'
+import { meMenuGrant } from './meMenu'
 
 
 const loadStoredEmployee = (): Employee | null => {
@@ -465,9 +466,13 @@ export default function Layout() {
   // (دازاي 11-28) الأشياء الشخصية (دوامي، تقييمي) صارت بـ«ملفي الشخصي» — تنشال من القائمة للموظف.
   // الرابط يبقى شغّال (الحارس ما يتغيّر)، والمدير يبقى يشوفها لأنها عنده شاشات الكل.
   const personalOnly = !isAdminOrOwner(employee) && role !== 'MONITOR'
-  const isVisible = (item: NavItem, unitGranted = false): boolean =>
-    !(personalOnly && (item.to === '/attendance' || item.to === '/my-ranking')) &&
-    isNavVisible(item, { employee, permissions: employeePermissions, gpsServiceId, orgMemberships }, unitGranted)
+  // (دازاي 12-11) بنود «أنا» بالصلاحية: غير الممنوح ينشال من القائمة، والممنوح يتجاوز إخفاء «ملفي الشخصي»
+  const isVisible = (item: NavItem, unitGranted = false): boolean => {
+    const me = meMenuGrant(item.to, employee?.actualRole, employeePermissions)
+    if (me === false) return false
+    if (me !== true && personalOnly && (item.to === '/attendance' || item.to === '/my-ranking')) return false
+    return isNavVisible(item, { employee, permissions: employeePermissions, gpsServiceId, orgMemberships }, unitGranted)
+  }
   // ⚠️ عزل شغل المراقب: عنصر ظاهر بصلاحية ممنوحة زيادة عن دوره، مو
   // من صميم شغله (الإشراف). يُشار له بشارة صغيرة بس — بلا نقل ولا
   // إخفاء، حتى ما تفترق القائمة عن الوصول الفعلي.
