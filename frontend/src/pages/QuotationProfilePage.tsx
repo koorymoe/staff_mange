@@ -297,8 +297,9 @@ const TAB_ICONS: Record<string, ReactNode> = {
 }
 const TabIcon = ({ k }: { k: string }) => <svg viewBox="0 0 24 24" aria-hidden="true">{TAB_ICONS[k] ?? TAB_ICONS.value}</svg>
 
+// (دازاي 12-11) bg-grey-v3: نفس الخلفية بلا الخط الأبيض الي چان يقص كيرف أسفل التاب — صار مثل تاب صفحات البروشور
 // سلايد بقياس البروشور (النموذج الثالث): التاب الجانبي باسم القسم، والعنوان بالنجمة يمين، والمحتوى يسار
-const Slide = ({ tone, icon, tab, t1, t2, children }: { tone: string; icon: string; tab: string; t1: string; t2?: string; children: ReactNode }) => <div className={tone}><div className="s" style={tone.startsWith('gy') ? { backgroundImage: `url(${brochureAsset('v2/bg-grey.jpg')})` } : undefined}>
+const Slide = ({ tone, icon, tab, t1, t2, children }: { tone: string; icon: string; tab: string; t1: string; t2?: string; children: ReactNode }) => <div className={tone}><div className="s" style={tone.startsWith('gy') ? { backgroundImage: `url(${brochureAsset('v2/bg-grey-v3.jpg')})` } : undefined}>
   <div className="tab"><span><em>{tab}</em></span><i><TabIcon k={icon} /></i></div>
   <div className="hd2"><Star /><div><b>{t1}</b>{t2 && <b>{t2}</b>}</div></div>
   <div className="bd">{children}</div>
