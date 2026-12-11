@@ -11,10 +11,11 @@ import { SiteSheet } from './Site'
 import { SubmittalsSheet } from './Submittals'
 import { TenderSheet } from './Tenders'
 import { LettersSheet } from './Letters'
+import { MeetingsSheet } from './Meetings'
 import { BillingsSheet, BoqSheet, ChangesSheet, CostsSheet, LogsSheet, RisksSheet, TaskModal } from './Sheets'
 import { COST_CAT, EVENT, KIND, STATUS, STATUS_TONE, type Detail, type Options, type Task } from './types'
 
-export type TabKey = 'dash' | 'plan' | 'boq' | 'tender' | 'costs' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'site' | 'submittals' | 'letters' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
+export type TabKey = 'dash' | 'plan' | 'boq' | 'tender' | 'costs' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'site' | 'submittals' | 'letters' | 'meetings' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
 
 // مساحة المشروع: لوحة المؤشرات وكل سجلاته — كل تعديل يمر على الخادم ويرجع يحسب المؤشرات.
 export default function Workspace({ id, opts, onBack, startTab }: { id: string; opts: Options; onBack: () => void; startTab?: TabKey }) {
@@ -63,6 +64,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
         { key: 'site', label: 'الموقع والجودة' },
         { key: 'submittals', label: 'التقديمات والاعتماد' },
         { key: 'letters', label: 'المراسلات' },
+        { key: 'meetings', label: 'الاجتماعات' },
         { key: 'sales', label: 'المبيعات' },
         { key: 'changes', label: 'الأوامر التغييرية', count: m.changesPending || null }, { key: 'risks', label: 'المخاطر', count: m.openRisks || null },
         { key: 'logs', label: 'يومية الموقع', count: x.logs.length }, { key: 'equipment', label: 'المعدات' }, { key: 'events', label: 'السجل' },
@@ -73,6 +75,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
       {tab === 'boq' && <BoqSheet x={x} reload={d.reload} />}
       {tab === 'tender' && <TenderSheet x={x} reload={d.reload} />}
       {tab === 'letters' && <LettersSheet x={x} reload={d.reload} />}
+      {tab === 'meetings' && <MeetingsSheet x={x} reload={d.reload} />}
       {tab === 'costs' && <CostsSheet x={x} reload={d.reload} />}
       {tab === 'bills' && <BillingsSheet x={x} reload={d.reload} />}
       {tab === 'certs' && <CertificatesSheet x={x} reload={d.reload} />}

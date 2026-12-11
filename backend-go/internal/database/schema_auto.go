@@ -2459,6 +2459,55 @@ END $function$
 		`,
 		},
 		{
+			Version: "0580_command_meetings",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmMeeting" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"kind" text NOT NULL,
+	"meetingDate" date NOT NULL,
+	"title" text NOT NULL,
+	"location" text,
+	"attendees" text,
+	"summary" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmMeetingAction" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"meetingId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"text" text NOT NULL,
+	"owner" text NOT NULL,
+	"dueDate" date,
+	"status" text DEFAULT 'open'::text NOT NULL,
+	"closedAt" timestamp with time zone,
+	"closedById" text,
+	"closeNote" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "PmMeeting" ADD CONSTRAINT "PmMeeting_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmMeeting" ADD CONSTRAINT "PmMeeting_seq_key" UNIQUE ("projectId", seq);
+			ALTER TABLE "PmMeetingAction" ADD CONSTRAINT "PmMeetingAction_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmMeetingAction" ADD CONSTRAINT "PmMeetingAction_seq_key" UNIQUE ("meetingId", seq);
+			CREATE INDEX IF NOT EXISTS "PmMeetingAction_open_idx" ON public."PmMeetingAction" USING btree (status, "dueDate");
+			ALTER TABLE "PmMeeting" ADD CONSTRAINT "PmMeeting_kind_check" CHECK ((kind = ANY (ARRAY['progress'::text, 'coordination'::text, 'site'::text, 'client'::text, 'safety'::text, 'handover'::text, 'other'::text])));
+			ALTER TABLE "PmMeeting" ADD CONSTRAINT "PmMeeting_text_check" CHECK (((seq >= 1) AND (char_length(title) >= 3) AND (char_length(title) <= 200)));
+			ALTER TABLE "PmMeeting" ADD CONSTRAINT "PmMeeting_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmMeetingAction" ADD CONSTRAINT "PmMeetingAction_text_check" CHECK (((seq >= 1) AND (char_length(text) >= 3) AND (char_length(text) <= 300) AND (char_length(owner) >= 2) AND (char_length(owner) <= 120)));
+			ALTER TABLE "PmMeetingAction" ADD CONSTRAINT "PmMeetingAction_status_check" CHECK (((status = ANY (ARRAY['open'::text, 'done'::text, 'dropped'::text])) AND ((status = 'open'::text) = ("closedAt" IS NULL)) AND (("closedAt" IS NULL) = ("closedById" IS NULL)) AND ((status <> 'dropped'::text) OR (COALESCE(char_length("closeNote"), 0) >= 3))));
+			ALTER TABLE "PmMeeting" ADD CONSTRAINT "PmMeeting_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmMeeting" ADD CONSTRAINT "PmMeeting_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmMeeting" ADD CONSTRAINT "PmMeeting_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmMeetingAction" ADD CONSTRAINT "PmMeetingAction_meetingId_fkey" FOREIGN KEY ("meetingId") REFERENCES "PmMeeting"(id);
+			ALTER TABLE "PmMeetingAction" ADD CONSTRAINT "PmMeetingAction_closedById_fkey" FOREIGN KEY ("closedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",
