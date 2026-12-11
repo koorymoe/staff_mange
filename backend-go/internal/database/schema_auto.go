@@ -2415,6 +2415,50 @@ END $function$
 		`,
 		},
 		{
+			Version: "0579_command_letters",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmLetter" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"direction" text NOT NULL,
+	"seq" integer NOT NULL,
+	"letterDate" date NOT NULL,
+	"party" text NOT NULL,
+	"ourRef" text,
+	"theirRef" text,
+	"subject" text NOT NULL,
+	"summary" text,
+	"category" text DEFAULT 'general'::text NOT NULL,
+	"needsReply" boolean DEFAULT false NOT NULL,
+	"replyDue" date,
+	"replyToId" text,
+	"closedAt" timestamp with time zone,
+	"closedById" text,
+	"closeNote" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_seq_key" UNIQUE ("projectId", direction, seq);
+			CREATE INDEX IF NOT EXISTS "PmLetter_project_idx" ON public."PmLetter" USING btree ("projectId", "letterDate");
+			CREATE INDEX IF NOT EXISTS "PmLetter_replyTo_idx" ON public."PmLetter" USING btree ("replyToId");
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_direction_check" CHECK ((direction = ANY (ARRAY['in'::text, 'out'::text])));
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_category_check" CHECK ((category = ANY (ARRAY['general'::text, 'instruction'::text, 'approval'::text, 'payment'::text, 'variation'::text, 'delay'::text, 'claim'::text, 'notice'::text, 'handover'::text, 'other'::text])));
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_text_check" CHECK (((seq >= 1) AND (char_length(party) >= 2) AND (char_length(party) <= 160) AND (char_length(subject) >= 3) AND (char_length(subject) <= 200)));
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_reply_check" CHECK (((("replyDue" IS NULL) OR "needsReply") AND (("replyToId" IS NULL) OR ("replyToId" <> id))));
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_closed_check" CHECK (((("closedAt" IS NULL) = ("closedById" IS NULL)) AND (("closedAt" IS NULL) OR "needsReply")));
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_replyToId_fkey" FOREIGN KEY ("replyToId") REFERENCES "PmLetter"(id);
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_closedById_fkey" FOREIGN KEY ("closedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",
