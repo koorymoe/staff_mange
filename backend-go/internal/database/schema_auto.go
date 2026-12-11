@@ -2343,6 +2343,78 @@ END $function$
 		`,
 		},
 		{
+			Version: "0578_command_tenders",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmTender" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"reference" text,
+	"issuer" text NOT NULL,
+	"method" text NOT NULL,
+	"issuedDate" date,
+	"questionsDeadline" date,
+	"siteVisitDate" date,
+	"submissionDeadline" date NOT NULL,
+	"bidBond" numeric(14,0) DEFAULT 0 NOT NULL,
+	"validityDays" integer,
+	"note" text,
+	"decision" text DEFAULT 'pending'::text NOT NULL,
+	"decisionNote" text,
+	"decidedById" text,
+	"decidedAt" timestamp with time zone,
+	"submittedAt" timestamp with time zone,
+	"submittedById" text,
+	"submittedPrice" numeric(14,0),
+	"boqCost" numeric(14,0),
+	"boqPrice" numeric(14,0),
+	"outcome" text DEFAULT 'pending'::text NOT NULL,
+	"outcomeDate" date,
+	"outcomeNote" text,
+	"outcomeById" text,
+	"winnerName" text,
+	"winnerPrice" numeric(14,0),
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmTenderBid" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"tenderId" text NOT NULL,
+	"bidder" text NOT NULL,
+	"price" numeric(14,0) NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_projectId_key" UNIQUE ("projectId");
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmTenderBid_bidder_uq" ON public."PmTenderBid" USING btree ("tenderId", bidder) WHERE ("voidedAt" IS NULL);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_issuer_check" CHECK (((char_length(issuer) >= 2) AND (char_length(issuer) <= 160)));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_method_check" CHECK ((method = ANY (ARRAY['public'::text, 'limited'::text, 'direct'::text, 'private'::text])));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_money_check" CHECK ((("bidBond" >= (0)::numeric) AND (("validityDays" IS NULL) OR (("validityDays" >= 1) AND ("validityDays" <= 365)))));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_dates_check" CHECK (((("issuedDate" IS NULL) OR ("issuedDate" <= "submissionDeadline")) AND (("questionsDeadline" IS NULL) OR ("questionsDeadline" <= "submissionDeadline"))));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_decision_check" CHECK (((decision = ANY (ARRAY['pending'::text, 'go'::text, 'no_go'::text])) AND ((decision = 'pending'::text) = ("decidedAt" IS NULL)) AND (("decidedAt" IS NULL) = ("decidedById" IS NULL)) AND ((decision <> 'no_go'::text) OR (COALESCE(char_length("decisionNote"), 0) >= 3))));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_submit_check" CHECK (((("submittedAt" IS NULL) = ("submittedById" IS NULL)) AND (("submittedAt" IS NULL) = ("submittedPrice" IS NULL)) AND (("submittedAt" IS NULL) = ("boqCost" IS NULL)) AND (("submittedAt" IS NULL) = ("boqPrice" IS NULL)) AND (("submittedAt" IS NULL) OR (decision = 'go'::text)) AND (COALESCE("submittedPrice", (1)::numeric) > (0)::numeric) AND (COALESCE("boqCost", (0)::numeric) >= (0)::numeric) AND (COALESCE("boqPrice", (0)::numeric) >= (0)::numeric)));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_outcome_check" CHECK (((outcome = ANY (ARRAY['pending'::text, 'won'::text, 'lost'::text, 'cancelled'::text, 'withdrawn'::text])) AND ((outcome = 'pending'::text) = ("outcomeDate" IS NULL)) AND (("outcomeDate" IS NULL) = ("outcomeById" IS NULL)) AND ((outcome <> ALL (ARRAY['won'::text, 'lost'::text])) OR ("submittedAt" IS NOT NULL)) AND ((outcome <> ALL (ARRAY['cancelled'::text, 'withdrawn'::text])) OR (COALESCE(char_length("outcomeNote"), 0) >= 3)) AND ((outcome = 'pending'::text) OR (decision <> 'no_go'::text))));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_winner_check" CHECK (((("winnerName" IS NULL) AND ("winnerPrice" IS NULL)) OR ((outcome = 'lost'::text) AND (COALESCE(char_length("winnerName"), 0) >= 2) AND (COALESCE("winnerPrice", (1)::numeric) > (0)::numeric))));
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_bidder_check" CHECK (((char_length(bidder) >= 2) AND (char_length(bidder) <= 120)));
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_price_check" CHECK ((price > (0)::numeric));
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_decidedById_fkey" FOREIGN KEY ("decidedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_submittedById_fkey" FOREIGN KEY ("submittedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_outcomeById_fkey" FOREIGN KEY ("outcomeById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_tenderId_fkey" FOREIGN KEY ("tenderId") REFERENCES "PmTender"(id);
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",

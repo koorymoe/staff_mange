@@ -9,10 +9,11 @@ import { BondsSheet, CertificatesSheet, SubcontractsSheet } from './Contracts'
 import { SalesSheet } from './Sales'
 import { SiteSheet } from './Site'
 import { SubmittalsSheet } from './Submittals'
+import { TenderSheet } from './Tenders'
 import { BillingsSheet, BoqSheet, ChangesSheet, CostsSheet, LogsSheet, RisksSheet, TaskModal } from './Sheets'
 import { COST_CAT, EVENT, KIND, STATUS, STATUS_TONE, type Detail, type Options, type Task } from './types'
 
-type TabKey = 'dash' | 'plan' | 'boq' | 'costs' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'site' | 'submittals' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
+export type TabKey = 'dash' | 'plan' | 'boq' | 'tender' | 'costs' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'site' | 'submittals' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
 
 // مساحة المشروع: لوحة المؤشرات وكل سجلاته — كل تعديل يمر على الخادم ويرجع يحسب المؤشرات.
 export default function Workspace({ id, opts, onBack, startTab }: { id: string; opts: Options; onBack: () => void; startTab?: TabKey }) {
@@ -53,7 +54,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
       </div>
 
       <Tabs<TabKey> value={tab} onChange={setTab} items={[
-        { key: 'dash', label: 'اللوحة' }, { key: 'plan', label: 'الجدول الزمني', count: x.tasks.length }, { key: 'boq', label: 'جدول الكميات', count: x.boq.length },
+        { key: 'dash', label: 'اللوحة' }, { key: 'plan', label: 'الجدول الزمني', count: x.tasks.length }, { key: 'boq', label: 'جدول الكميات', count: x.boq.length }, { key: 'tender', label: 'المناقصة' },
         { key: 'costs', label: 'الكلفة الفعلية', count: x.costs.filter((c) => !c.voidedAt).length }, { key: 'bills', label: 'دفعات الزبون', count: x.billings.filter((b) => !b.voidedAt).length },
         { key: 'certs', label: 'المستخلصات', count: x.certificates.filter((c) => !c.voidedAt && c.status === 'draft').length || null },
         { key: 'subs', label: 'عقود الباطن', count: x.subcontracts.length || null },
@@ -68,6 +69,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
       {tab === 'dash' && <Dashboard x={x} reload={d.reload} />}
       {tab === 'plan' && <Schedule x={x} opts={opts} reload={d.reload} />}
       {tab === 'boq' && <BoqSheet x={x} reload={d.reload} />}
+      {tab === 'tender' && <TenderSheet x={x} reload={d.reload} />}
       {tab === 'costs' && <CostsSheet x={x} reload={d.reload} />}
       {tab === 'bills' && <BillingsSheet x={x} reload={d.reload} />}
       {tab === 'certs' && <CertificatesSheet x={x} reload={d.reload} />}

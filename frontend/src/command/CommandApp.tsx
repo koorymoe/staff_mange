@@ -11,6 +11,7 @@ import './kit.css'
 import { PartiesPage } from './pm/Contracts'
 import { EquipmentPage } from './pm/Equipment'
 import { ChecklistsPage } from './pm/Quality'
+import { TendersPage } from './pm/Tenders'
 import { SalesOverviewPage } from './pm/Sales'
 import ReApp from './re/ReApp'
 import PmApp from './pm/Projects'
@@ -32,7 +33,7 @@ import './theme.css'
 //
 
 // view: كل تبويب شاشة حقيقية (12-10: المشاريع والعقارات والتصميم · 12-11: الأقسام العامة كلها)
-type View = 'pm-dash' | 'pm-list' | 'pm-parties' | 'pm-equipment' | 'pm-qc' | 're' | 're-sales' | 'elec' | 'solar'
+type View = 'pm-dash' | 'pm-list' | 'pm-parties' | 'pm-equipment' | 'pm-qc' | 'pm-tenders' | 're' | 're-sales' | 'elec' | 'solar'
   | 'ov-now' | 'ov-pulse' | 'ov-alerts' | 'or-issue' | 'or-live' | 'or-log' | 'in-ops' | 'in-money' | 'in-customers'
   | 'un-field' | 'un-support' | 'rp-daily' | 'rp-monthly' | 'rp-custom' | 'sc-sessions' | 'sc-audit'
 type Tab = { key: string; label: string; view: View }
@@ -59,6 +60,7 @@ const SECTIONS: Section[] = [
     tabs: [
       { key: 'dash', label: 'اللوحة', view: 'pm-dash' },
       { key: 'list', label: 'كل المشاريع', view: 'pm-list' },
+      { key: 'tenders', label: 'المناقصات', view: 'pm-tenders' },
       { key: 'parties', label: 'المقاولين والموردين', view: 'pm-parties' },
       { key: 'equipment', label: 'المعدات والآليات', view: 'pm-equipment' },
       { key: 'qc', label: 'قوائم فحص الجودة', view: 'pm-qc' },
@@ -287,6 +289,7 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
                 : current.view === 'pm-parties' ? <PartiesPage />
                 : current.view === 'pm-equipment' ? <EquipmentPage />
                 : current.view === 'pm-qc' ? <ChecklistsPage />
+                : current.view === 'pm-tenders' ? (openProject ? <PmApp view="list" openId={openProject} onOpen={setOpenProject} startTab="tender" /> : <TendersPage onOpen={setOpenProject} />)
                 : current.view === 're' ? <ReApp openId={openProject} onOpen={setOpenProject} />
                 : current.view === 're-sales' ? (openProject ? <PmApp view="list" openId={openProject} onOpen={setOpenProject} startTab="sales" /> : <SalesOverviewPage onOpen={setOpenProject} />)
                   : <PmApp view={current.view === 'pm-dash' ? 'dash' : 'list'} openId={openProject}
