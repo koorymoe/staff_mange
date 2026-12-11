@@ -233,6 +233,7 @@ func (s *MoneyAuditService) Run(label string) (*MoneyAudit, error) {
 	a.Sections = append(a.Sections, s.attendanceV2(from, to))
 	a.Sections = append(a.Sections, s.evaluationV2(from, to))
 	a.Sections = append(a.Sections, s.procurementV2(from, to))
+	a.Sections = append(a.Sections, s.fleetV2(from, to))
 
 	// ── ٣) إدخال الشركة والصافي ──
 	var cp repository.CompanyProfit
