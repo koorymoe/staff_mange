@@ -32,8 +32,8 @@ const chunk = <T,>(xs: T[], n: number): T[][] => {
 // الرمادي بنقشة الكاميرات وتابها، أو الكحلي الغامق بشريطه الأبيض — والنجمة والعناوين بلون الخدمة
 // (دازاي 12-02) «نفس نوع خط البروشور»: Alexandria لكل شي بالسلايدات — العناوين والنص والأرقام
 // (دازاي 12-02) «عبارات تسويقية حسب كل خدمة»: جملة للخدمة، وكل نقطة تبدي بعبارة بارزة
-// (دازاي 12-11) اسم التاب الجانبي: نص أفقي مدوَّر ٩٠° (مو writing-mode) — writing-mode مع العربي ينقلب
-// اتجاهه بين تاب وتاب على بعض الأجهزة والطباعة، والتدوير يطلع نفس الاتجاه (من فوق لجوه) بكل مكان.
+// (دازاي 12-11) اسم التاب الجانبي: نص أفقي مدوَّر −٩٠° (عكس عقارب الساعة) — مثل تابات صفحات البروشور
+// المصوَّرة بالضبط: يبدأ من فوق وينزل لجوه، ورأس الحروف لليسار. (writing-mode و+٩٠° يبدآن من جوه.)
 const CSS = `
 .qb{direction:rtl;font-family:'Noto Kufi Arabic','Cairo',sans-serif;color:#1d2a4d}
 .qb *{box-sizing:border-box;margin:0;padding:0}
@@ -191,7 +191,7 @@ const CSS = `
 .qb.sd .dk .s:before{content:'';position:absolute;left:0;top:0;bottom:0;width:11.2mm;background:#fff}
 .qb.sd .tab{position:absolute;left:0;top:0;width:11.2mm;height:44mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4mm 0 3mm;z-index:1}
 .qb.sd .dk .tab{background:#0b1124;border-radius:0 0 0 4mm;height:35mm}
-.qb.sd .tab span{position:relative;display:block;width:100%;height:28mm;flex:0 0 auto}.qb.sd .tab span em{position:absolute;left:50%;top:50%;width:28mm;height:9.4mm;transform:translate(-50%,-50%) rotate(90deg);display:flex;align-items:center;justify-content:flex-end;overflow:hidden;font-style:normal;font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-weight:700;font-size:10pt;line-height:1.15;color:#142a8c;text-align:center;writing-mode:horizontal-tb}
+.qb.sd .tab span{position:relative;display:block;width:100%;height:28mm;flex:0 0 auto}.qb.sd .tab span em{position:absolute;left:50%;top:50%;width:28mm;height:9.4mm;transform:translate(-50%,-50%) rotate(-90deg);display:flex;align-items:center;justify-content:flex-start;overflow:hidden;font-style:normal;font-family:'Alexandria','Noto Kufi Arabic',sans-serif;font-weight:700;font-size:10pt;line-height:1.15;color:#142a8c;text-align:right;writing-mode:horizontal-tb}
 .qb.sd .dk .tab span{height:19mm}.qb.sd .dk .tab span em{color:#fff;width:19mm}
 .qb.sd .tab i{width:7.5mm;height:7.5mm;border-radius:50%;background:#142a8c;display:flex;align-items:center;justify-content:center}
 .qb.sd .dk .tab i{background:#fff}
