@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Badge, Empty, ErrorBox, Field, Loading, Modal, PageHead } from '../kit'
 import { api, askText, errMsg, fmtDate, money, post, put, short, toast, today, useLoad } from '../kitlib'
+import { PartyRatingsModal, Stars } from './Ratings'
 import { BOND_DIR, BOND_KIND, CERT_ST, SUB_ST, TRADE, type Bond, type Certificate, type CertPreview, type Detail, type Party, type Subcontract } from './types'
 
 // العقود والمستخلصات والضمانات (المرحلة ج): عقود الباطن على المشروع، والمستخلصات للزبون وللباطن،
@@ -392,6 +393,7 @@ function BondModal({ x, bond, onClose, onSaved }: { x: Detail; bond?: Bond; onCl
 export function PartiesPage() {
   const d = useLoad(() => api<Party[]>('/pm/parties'), [])
   const [open, setOpen] = useState<Party | 'new' | null>(null)
+  const [rate, setRate] = useState<Party | null>(null)
   const [q, setQ] = useState('')
   if (d.loading && !d.data) return <Loading />
   if (d.error && !d.data) return <ErrorBox error={d.error} />
@@ -410,19 +412,21 @@ export function PartiesPage() {
       {rows.length === 0 ? <Empty icon="🤝" title="الدليل فارغ" reason="أضف المقاولين الذين تعمل معهم، ثم أنشئ لهم عقود باطن من داخل المشروع." /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
-            <thead><tr><th>الاسم</th><th>الاختصاص</th><th>الهاتف</th><th>العقود</th><th>قيمتها</th><th>المصروف لهم</th><th /></tr></thead>
+            <thead><tr><th>الاسم</th><th>الاختصاص</th><th>الهاتف</th><th>التقييم</th><th>العقود</th><th>قيمتها</th><th>المصروف لهم</th><th /></tr></thead>
             <tbody>{rows.map((p) => (
               <tr key={p.id}>
                 <td><b>{p.name}</b>{p.note && <div className="hint">{p.note}</div>}</td><td>{TRADE[p.trade]}</td><td className="num">{p.phone ?? '—'}</td>
+                <td><Stars v={p.ratingAvg} />{p.ratingCount > 0 && <div className="hint">{p.ratingCount} تقييم</div>}</td>
                 <td className="num">{p.contracts}{p.activeCount > 0 && <div className="hint">{p.activeCount} سارٍ</div>}</td>
                 <td className="num">{money(p.totalValue, false)}</td><td className="num">{money(p.totalPaid, false)}</td>
-                <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setOpen(p)}>تعديل</button>{p.activeCount === 0 && <button className="btn sm ghost" onClick={() => archive(p)}>إزالة</button>}</div></td>
+                <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setRate(p)}>التقييم</button><button className="btn sm ghost" onClick={() => setOpen(p)}>تعديل</button>{p.activeCount === 0 && <button className="btn sm ghost" onClick={() => archive(p)}>إزالة</button>}</div></td>
               </tr>
             ))}</tbody>
           </table>
         </div>
       )}
       {open && <PartyModal party={open === 'new' ? undefined : open} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); d.reload() }} />}
+      {rate && <PartyRatingsModal party={rate} onClose={() => setRate(null)} onChanged={d.reload} />}
     </div>
   )
 }

@@ -2508,6 +2508,39 @@ END $function$
 		`,
 		},
 		{
+			Version: "0581_command_party_ratings",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmPartyRating" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"partyId" text NOT NULL,
+	"projectId" text,
+	"subcontractId" text,
+	"ratedOn" date NOT NULL,
+	"quality" integer NOT NULL,
+	"schedule" integer NOT NULL,
+	"safety" integer,
+	"cooperation" integer NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmPartyRating" ADD CONSTRAINT "PmPartyRating_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "PmPartyRating_party_idx" ON public."PmPartyRating" USING btree ("partyId", "ratedOn");
+			ALTER TABLE "PmPartyRating" ADD CONSTRAINT "PmPartyRating_scores_check" CHECK (((quality >= 1) AND (quality <= 5) AND ((schedule >= 1) AND (schedule <= 5)) AND ((cooperation >= 1) AND (cooperation <= 5)) AND ((safety IS NULL) OR ((safety >= 1) AND (safety <= 5)))));
+			ALTER TABLE "PmPartyRating" ADD CONSTRAINT "PmPartyRating_low_note_check" CHECK (((LEAST(quality, schedule, cooperation, COALESCE(safety, 5)) > 2) OR (COALESCE(char_length(note), 0) >= 3)));
+			ALTER TABLE "PmPartyRating" ADD CONSTRAINT "PmPartyRating_sub_check" CHECK ((("subcontractId" IS NULL) OR ("projectId" IS NOT NULL)));
+			ALTER TABLE "PmPartyRating" ADD CONSTRAINT "PmPartyRating_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmPartyRating" ADD CONSTRAINT "PmPartyRating_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "PmParty"(id);
+			ALTER TABLE "PmPartyRating" ADD CONSTRAINT "PmPartyRating_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmPartyRating" ADD CONSTRAINT "PmPartyRating_subcontractId_fkey" FOREIGN KEY ("subcontractId") REFERENCES "PmSubcontract"(id);
+			ALTER TABLE "PmPartyRating" ADD CONSTRAINT "PmPartyRating_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmPartyRating" ADD CONSTRAINT "PmPartyRating_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",

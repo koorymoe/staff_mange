@@ -26,15 +26,17 @@ import (
 // ═══ الأنواع ═══
 
 type PmParty struct {
-	ID          string  `db:"id" json:"id"`
-	Name        string  `db:"name" json:"name"`
-	Trade       string  `db:"trade" json:"trade"`
-	Phone       *string `db:"phone" json:"phone"`
-	Note        *string `db:"note" json:"note"`
-	Contracts   int     `db:"contracts" json:"contracts"`
-	TotalValue  float64 `db:"totalValue" json:"totalValue"`
-	TotalPaid   float64 `db:"totalPaid" json:"totalPaid"`
-	ActiveCount int     `db:"activeCount" json:"activeCount"`
+	ID          string   `db:"id" json:"id"`
+	Name        string   `db:"name" json:"name"`
+	Trade       string   `db:"trade" json:"trade"`
+	Phone       *string  `db:"phone" json:"phone"`
+	Note        *string  `db:"note" json:"note"`
+	Contracts   int      `db:"contracts" json:"contracts"`
+	TotalValue  float64  `db:"totalValue" json:"totalValue"`
+	TotalPaid   float64  `db:"totalPaid" json:"totalPaid"`
+	ActiveCount int      `db:"activeCount" json:"activeCount"`
+	RatingAvg   *float64 `db:"ratingAvg" json:"ratingAvg"` // متوسط تقييماته (الموجة الثانية ٢٢)
+	RatingCount int      `db:"ratingCount" json:"ratingCount"`
 }
 
 type PmSubcontract struct {
@@ -230,7 +232,9 @@ func (s *PmService) Parties() ([]PmParty, error) {
 		COUNT(sc.id)::int AS contracts, COALESCE(SUM(sc.value), 0)::float8 AS "totalValue",
 		COUNT(sc.id) FILTER (WHERE sc.status = 'active')::int AS "activeCount",
 		COALESCE((SELECT SUM(c."paidAmount") FROM "PmCertificate" c JOIN "PmSubcontract" x ON x.id = c."subcontractId"
-			WHERE x."partyId" = p.id AND c."voidedAt" IS NULL), 0)::float8 AS "totalPaid"
+			WHERE x."partyId" = p.id AND c."voidedAt" IS NULL), 0)::float8 AS "totalPaid",
+		(SELECT round(avg(`+pmRatingOverall+`), 2)::float8 FROM "PmPartyRating" r WHERE r."partyId" = p.id AND r."voidedAt" IS NULL) AS "ratingAvg",
+		(SELECT count(*) FROM "PmPartyRating" r WHERE r."partyId" = p.id AND r."voidedAt" IS NULL)::int AS "ratingCount"
 		FROM "PmParty" p LEFT JOIN "PmSubcontract" sc ON sc."partyId" = p.id AND sc."archivedAt" IS NULL
 		WHERE p."archivedAt" IS NULL GROUP BY p.id ORDER BY p.name`)
 	return out, err
