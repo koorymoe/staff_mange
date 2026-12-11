@@ -36,7 +36,7 @@ func init() {
 			{Name: "PmLogLine_hours_check", Def: "CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric)))"},
 			{Name: "PmLogLine_label_check", Def: "CHECK (((char_length(label) >= 2) AND (char_length(label) <= 120)))"},
 			{Name: "PmLogLine_party_check", Def: "CHECK (((\"partyId\" IS NULL) OR (category = ANY (ARRAY['sub'::text, 'rented'::text]))))"},
-			{Name: "PmLogLine_void_check", Def: "CHECK (((\"voidedAt\" IS NULL) OR ((\"voidedById\" IS NOT NULL) AND (char_length(\"voidReason\") >= 3))))"},
+			{Name: "PmLogLine_void_check", Def: "CHECK (((\"voidedAt\" IS NULL) OR ((\"voidedById\" IS NOT NULL) AND (COALESCE(char_length(\"voidReason\"), 0) >= 3))))"},
 		},
 		Indexes: []string{
 			"CREATE INDEX \"PmLogLine_log_idx\" ON public.\"PmLogLine\" USING btree (\"logId\")",

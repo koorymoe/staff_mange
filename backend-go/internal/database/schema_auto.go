@@ -2204,7 +2204,7 @@ END $function$
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_hours_check" CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric)));
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_label_check" CHECK (((char_length(label) >= 2) AND (char_length(label) <= 120)));
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_party_check" CHECK ((("partyId" IS NULL) OR (category = ANY (ARRAY['sub'::text, 'rented'::text]))));
-			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_logId_fkey" FOREIGN KEY ("logId") REFERENCES "PmDailyLog"(id);
 			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "PmParty"(id);

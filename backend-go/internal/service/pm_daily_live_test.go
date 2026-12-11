@@ -126,4 +126,7 @@ func TestPmDailyLive(t *testing.T) {
 	if _, err := db.Exec(`INSERT INTO "PmLogLine" ("projectId","logId",kind,category,label,qty,hours,"createdById") VALUES ($1,$2,'equipment','owned','حفارة',NULL,3,$3)`, pid, l1, a); err == nil {
 		t.Fatal("القاعدة قبلت معدة بلا عدد")
 	}
+	if _, err := db.Exec(`UPDATE "PmLogLine" SET "voidedAt"=now(), "voidedById"=$2 WHERE "logId"=$1 AND "voidedAt" IS NULL`, l1, a); err == nil {
+		t.Fatal("القاعدة قبلت إلغاء بلا سبب")
+	}
 }
