@@ -59,6 +59,10 @@ func TestProcurementV2Live(t *testing.T) {
 	db.MustExec(`INSERT INTO "ToolRequest" (id, "employeeId", "toolId", reason, "requestedAt") VALUES
 		('pv2_t1', 'pv2_b', 'pv2_tool', 'تالفة', now() AT TIME ZONE 'UTC' - interval '5 days'),
 		('pv2_t2', 'pv2_b', 'pv2_tool', 'ضائعة', now() AT TIME ZONE 'UTC' - interval '1 day')`)
+	// t3 عهدة سُلّمت قبل ٣ أيام وتنتظر التدقيق · t4 سُلّمت اليوم (ما تطلع)
+	db.MustExec(`INSERT INTO "ToolRequest" (id, "employeeId", "toolId", reason, status, "requestedAt", "approvedAt", "returnRequestedAt") VALUES
+		('pv2_t3', 'pv2_b', 'pv2_tool', 'عهدة', 'APPROVED', now() AT TIME ZONE 'UTC' - interval '9 days', now() AT TIME ZONE 'UTC' - interval '9 days', now() - interval '3 days'),
+		('pv2_t4', 'pv2_b', 'pv2_tool', 'عهدة', 'APPROVED', now() AT TIME ZONE 'UTC' - interval '9 days', now() AT TIME ZONE 'UTC' - interval '9 days', now() - interval '2 hours')`)
 
 	s := &MoneyAuditService{db: db}
 	sec := s.procurementV2(time.Now().AddDate(0, 0, -30), time.Now().AddDate(0, 0, 1))
@@ -71,10 +75,11 @@ func TestProcurementV2Live(t *testing.T) {
 		}
 	}
 	want := map[string][]string{
-		"pur_v2_two_quotes":        {"PV2-1"},
-		"pur_v2_no_prior_approval": {"PV2-3"},
-		"pur_v2_no_supplier":       {"PV2-3"},
-		"tools_v2_stale_requests":  {"pv2_b"},
+		"pur_v2_two_quotes":          {"PV2-1"},
+		"pur_v2_no_prior_approval":   {"PV2-3"},
+		"pur_v2_no_supplier":         {"PV2-3"},
+		"tools_v2_stale_requests":    {"pv2_b"},
+		"tools_v2_return_unverified": {"pv2_b"},
 	}
 	for k, w := range want {
 		if len(got[k]) != len(w) || got[k][0] != w[0] {
