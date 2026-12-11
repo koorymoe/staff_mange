@@ -1,15 +1,22 @@
 import { useState } from 'react'
 import { Modal } from '../kit'
-import { fmtDate, money, pct } from '../kitlib'
+import { api, fmtDate, money, pct, useLoad } from '../kitlib'
 import { COST_CAT, KIND, STATUS, type Detail } from './types'
 
 // تقرير المشروع بورقة A4: نسخة داخلية (بيها الكلفة والربح) ونسخة للزبون (بلاها).
 // كل رقم من الخادم (المؤشرات وجدول المسار الحرج) — الورقة تعرض بس.
+// النسخة الداخلية بيها كذلك «الأسابيع الثلاثة القادمة» (المهام والمواعيد) للاجتماع الأسبوعي.
+
+type Look = {
+  tasks: { code: string; name: string; plannedEnd: string; progress: number; lateDays: number; startLate: number; blocked: boolean; predCode: string | null }[]
+  due: { date: string; label: string; owner: string | null; lateDays: number }[]
+}
 
 const HEALTH: Record<string, string> = { green: 'يسير جيداً', amber: 'ينراقب', red: 'خطر', idle: '—' }
 
 export function ProjectReport({ x, onClose }: { x: Detail; onClose: () => void }) {
   const [client, setClient] = useState(false)
+  const look = useLoad(() => api<Look>('/pm/projects/' + x.project.id + '/lookahead'), [x.project.id])
   const p = x.project, m = x.metrics
   const cpm = new Map(x.schedule?.cpm.rows.map((r) => [r.id, r]) ?? [])
   const tasks = x.tasks.slice(0, 14)
@@ -63,6 +70,19 @@ export function ProjectReport({ x, onClose }: { x: Detail; onClose: () => void }
         )}
         {x.tasks.length > tasks.length && <p className="muted">و{x.tasks.length - tasks.length} مرحلة ثانية بالجدول الزمني. ◆ = على المسار الحرج.</p>}
         {!client && cats.length > 0 && <p className="muted">الكلفة حسب النوع: {cats.map(([k, v]) => (COST_CAT[k] ?? k) + ' ' + money(v, false)).join(' · ')}</p>}
+        {!client && look.data && (look.data.tasks.length > 0 || look.data.due.length > 0) && (
+          <div>
+            <b>الأسابيع الثلاثة القادمة</b>
+            <ul style={{ margin: '4px 0 0' }}>
+              {look.data.tasks.slice(0, 8).map((t) => (
+                <li key={t.code}>{t.code} {t.name} — {t.progress}%{t.lateDays > 0 ? ' · متأخرة ' + t.lateDays + ' يوماً' : t.startLate > 0 ? ' · لم تبدأ في موعدها' : t.blocked ? ' · تنتظر ' + t.predCode : ' · تنتهي ' + fmtDate(t.plannedEnd)}</li>
+              ))}
+              {look.data.due.slice(0, 8).map((d, i) => (
+                <li key={'d' + i}>{fmtDate(d.date)}: {d.label}{d.owner ? ' (' + d.owner + ')' : ''}{d.lateDays > 0 ? ' · فات ' + d.lateDays + ' يوماً' : ''}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         {!client && m.alerts.length > 0 && (
           <div>
             <b>يحتاج انتباه</b>
