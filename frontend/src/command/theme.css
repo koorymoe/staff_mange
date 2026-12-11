@@ -409,6 +409,9 @@
   scrollbar-width: none;
 }
 .cmd-tabs::-webkit-scrollbar { display: none; }
+/* قسم بتبويبات كثيرة (المشاريع): مسافة أصغر حتى تبقى كلها ظاهرة */
+.cmd-tabs.dense { gap: 16px; }
+.cmd-tabs.dense .cmd-tab { font-size: 12.5px; }
 
 .cmd-tab {
   position: relative;

@@ -15,10 +15,11 @@ import { MeetingsSheet } from './Meetings'
 import { PermitsSheet } from './Permits'
 import { HandoverSheet } from './Handover'
 import { CashFlowSheet } from './CashFlow'
+import { LookaheadSheet } from './Lookahead'
 import { BillingsSheet, BoqSheet, ChangesSheet, CostsSheet, LogsSheet, RisksSheet, TaskModal } from './Sheets'
 import { COST_CAT, EVENT, KIND, STATUS, STATUS_TONE, type Detail, type Options, type Task } from './types'
 
-export type TabKey = 'dash' | 'plan' | 'boq' | 'tender' | 'costs' | 'cash' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'site' | 'submittals' | 'letters' | 'meetings' | 'permits' | 'handover' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
+export type TabKey = 'dash' | 'plan' | 'look' | 'boq' | 'tender' | 'costs' | 'cash' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'site' | 'submittals' | 'letters' | 'meetings' | 'permits' | 'handover' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
 
 // مساحة المشروع: لوحة المؤشرات وكل سجلاته — كل تعديل يمر على الخادم ويرجع يحسب المؤشرات.
 export default function Workspace({ id, opts, onBack, startTab }: { id: string; opts: Options; onBack: () => void; startTab?: TabKey }) {
@@ -59,7 +60,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
       </div>
 
       <Tabs<TabKey> value={tab} onChange={setTab} items={[
-        { key: 'dash', label: 'اللوحة' }, { key: 'plan', label: 'الجدول الزمني', count: x.tasks.length }, { key: 'boq', label: 'جدول الكميات', count: x.boq.length }, { key: 'tender', label: 'المناقصة' },
+        { key: 'dash', label: 'اللوحة' }, { key: 'plan', label: 'الجدول الزمني', count: x.tasks.length }, { key: 'look', label: 'الأسابيع القادمة' }, { key: 'boq', label: 'جدول الكميات', count: x.boq.length }, { key: 'tender', label: 'المناقصة' },
         { key: 'costs', label: 'الكلفة الفعلية', count: x.costs.filter((c) => !c.voidedAt).length }, { key: 'bills', label: 'دفعات الزبون', count: x.billings.filter((b) => !b.voidedAt).length },
         { key: 'cash', label: 'التدفق النقدي' },
         { key: 'certs', label: 'المستخلصات', count: x.certificates.filter((c) => !c.voidedAt && c.status === 'draft').length || null },
@@ -86,6 +87,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
       {tab === 'handover' && <HandoverSheet x={x} reload={d.reload} />}
       {tab === 'costs' && <CostsSheet x={x} reload={d.reload} />}
       {tab === 'cash' && <CashFlowSheet pid={x.project.id} />}
+      {tab === 'look' && <LookaheadSheet pid={x.project.id} />}
       {tab === 'bills' && <BillingsSheet x={x} reload={d.reload} />}
       {tab === 'certs' && <CertificatesSheet x={x} reload={d.reload} />}
       {tab === 'subs' && <SubcontractsSheet x={x} reload={d.reload} />}

@@ -2082,6 +2082,8 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"GET /api/command/pm/cashflow", "يفتح التدفق النقدي لكل المشاريع: الفعلي شهرياً والمتوقع والمستحق", pmHandler.CashFlow},
 		{"GET /api/command/pm/projects/{id}/cashflow", "يفتح التدفق النقدي للمشروع: الفعلي شهرياً والمتوقع والمستحق", pmHandler.CashFlow},
 		{"GET /api/command/pm/aftercare", "يفتح ما بعد التسليم: فترات الضمان وعيوبها والمحتجز وضمانات المصنّع لكل المشاريع المسلَّمة", pmHandler.Aftercare},
+		{"GET /api/command/pm/lookahead", "يفتح خطة الأسابيع الثلاثة القادمة لكل المشاريع الجارية: المهام والمواعيد", pmHandler.Lookahead},
+		{"GET /api/command/pm/projects/{id}/lookahead", "يفتح خطة الأسابيع الثلاثة القادمة للمشروع: المهام والمواعيد", pmHandler.Lookahead},
 		{"GET /api/command/pm/projects/{id}/meetings", "يفتح محاضر اجتماعات المشروع وقراراتها المفتوحة", pmHandler.Meetings},
 		{"POST /api/command/pm/projects/{id}/meetings", "يسجّل محضر اجتماع بقراراته", pmHandler.AddMeeting},
 		{"POST /api/command/pm/meetings/{id}/actions", "يضيف قراراً لمحضر اجتماع", pmHandler.AddMeetingAction},
