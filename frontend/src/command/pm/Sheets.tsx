@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Badge, Bar, ErrorBox, Field, Modal } from '../kit'
-import { askText, errMsg, fmtDate, fmtDateTime, money, post, put, toast, today } from '../kitlib'
+import { api, askText, errMsg, fmtDate, fmtDateTime, money, post, put, toast, today, useLoad } from '../kitlib'
+import { DayLines, ResourceChart } from './Daily'
 import { RateModal } from './BoqRate'
 import { MeasureModal } from './Measure'
-import { BILL_KIND, BILL_ST, CHANGE_ST, COST_CAT, riskTone, type Boq, type Detail, type Options, type Risk, type Task } from './types'
+import { BILL_KIND, BILL_ST, CHANGE_ST, COST_CAT, daysAgo, riskTone, type Boq, type DailyReport, type Detail, type Options, type Risk, type Task } from './types'
 
 // سجلات المشروع: كل ورقة تقرا من Detail وتكتب عبر الخادم وبعدها reload (المؤشرات تنحسب هناك).
 
@@ -398,41 +399,75 @@ function RiskModal({ x, opts, risk, onClose, onSaved }: { x: Detail; opts: Optio
   )
 }
 
-// ═══ يومية الموقع ═══
+// ═══ يومية الموقع + التقرير اليومي الكامل (الموجة الثانية ١٦) ═══
 export function LogsSheet({ x, reload }: { x: Detail; reload: () => void }) {
   const [f, setF] = useState({ logDate: today(), workers: '', weather: '', summary: '', problems: '' })
   const set = (k: keyof typeof f, v: string) => setF((o) => ({ ...o, [k]: v }))
-  const s = useSubmit(() => { setF((o) => ({ ...o, summary: '', problems: '' })); reload() })
+  const [range, setRange] = useState(() => ({ from: daysAgo(13), to: today() }))
+  const [tick, setTick] = useState(0)
+  const daily = useLoad(() => api<DailyReport>(`/pm/projects/${x.project.id}/daily?from=${range.from}&to=${range.to}`), [x.project.id, range.from, range.to, tick])
+  const s = useSubmit(() => { setTick((t) => t + 1); reload() })
   const pick = (d: string) => {
     const l = x.logs.find((g) => g.logDate === d)
     setF(l ? { logDate: d, workers: String(l.workers), weather: l.weather ?? '', summary: l.summary, problems: l.problems ?? '' } : { logDate: d, workers: '', weather: '', summary: '', problems: '' })
   }
+  const cur = x.logs.find((g) => g.logDate === f.logDate)
+  // سطور اليوم المختار: من التقرير إذا اليوم داخل المدة، وإلا نوسّع المدة لتشمله
+  const inRange = f.logDate >= range.from && f.logDate <= range.to
   return (
-    <div className="grid2">
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>يومية {fmtDate(f.logDate)}</h3>
-        <ErrorBox error={s.err} />
-        <div className="form">
-          <Field label="اليوم"><input className="input" type="date" max={today()} value={f.logDate} onChange={(e) => pick(e.target.value)} /></Field>
-          <Field label="عدد العمال"><input className="input num" value={f.workers} onChange={(e) => set('workers', e.target.value.replace(/\D/g, ''))} /></Field>
-          <Field label="الجو"><input className="input" value={f.weather} onChange={(e) => set('weather', e.target.value)} placeholder="مشمس، غبار، مطر…" /></Field>
-          <Field label="ما الذي أُنجز" wide><textarea className="input" value={f.summary} onChange={(e) => set('summary', e.target.value)} /></Field>
-          <Field label="المشاكل والعوائق" wide><textarea className="input" value={f.problems} onChange={(e) => set('problems', e.target.value)} /></Field>
+    <div className="stack">
+      <div className="grid2">
+        <div className="card">
+          <h3 style={{ marginTop: 0 }}>يومية {fmtDate(f.logDate)}</h3>
+          <ErrorBox error={s.err} />
+          <div className="form">
+            <Field label="اليوم"><input className="input" type="date" max={today()} value={f.logDate} onChange={(e) => pick(e.target.value)} /></Field>
+            <Field label="عدد العمال"><input className="input num" value={f.workers} onChange={(e) => set('workers', e.target.value.replace(/\D/g, ''))} /></Field>
+            <Field label="الجو"><input className="input" value={f.weather} onChange={(e) => set('weather', e.target.value)} placeholder="مشمس، غبار، مطر…" /></Field>
+            <Field label="ما الذي أُنجز" wide><textarea className="input" value={f.summary} onChange={(e) => set('summary', e.target.value)} /></Field>
+            <Field label="المشاكل والعوائق" wide><textarea className="input" value={f.problems} onChange={(e) => set('problems', e.target.value)} /></Field>
+          </div>
+          <button className="btn primary" style={{ marginTop: 10 }} disabled={s.busy}
+            onClick={() => s.run(() => post('/pm/projects/' + x.project.id + '/logs', { logDate: f.logDate, workers: n(f.workers), weather: nul(f.weather), summary: f.summary, problems: nul(f.problems) }), 'حُفظت اليومية')}>حفظ اليومية</button>
+          <p className="hint">يومية وحدة لكل يوم — إذا رجعت لنفس اليوم تتعدّل.</p>
         </div>
-        <button className="btn primary" style={{ marginTop: 10 }} disabled={s.busy}
-          onClick={() => s.run(() => post('/pm/projects/' + x.project.id + '/logs', { logDate: f.logDate, workers: n(f.workers), weather: nul(f.weather), summary: f.summary, problems: nul(f.problems) }), 'حُفظت اليومية')}>حفظ اليومية</button>
-        <p className="hint">يومية وحدة لكل يوم — إذا رجعت لنفس اليوم تتعدّل.</p>
+        <div className="card">
+          <h3 style={{ marginTop: 0 }}>العمالة والمعدات والتوقفات · {fmtDate(f.logDate)}</h3>
+          {!inRange && cur ? (
+            <button className="btn soft" onClick={() => setRange({ from: f.logDate, to: f.logDate > range.to ? f.logDate : range.to })}>اعرض سطور هذا اليوم</button>
+          ) : (
+            <DayLines logId={cur?.id ?? null} date={f.logDate} lines={daily.data?.lines ?? []} onChange={() => { setTick((t) => t + 1); reload() }} />
+          )}
+        </div>
       </div>
-      <div className="stack">
-        {x.logs.length === 0 && <p className="hint">لا توجد يوميات بعد.</p>}
-        {x.logs.map((l) => (
-          <button key={l.id} className="pm-card" onClick={() => pick(l.logDate)}>
-            <div className="top"><h4>{fmtDate(l.logDate)}</h4><span className="hint">{l.workers} عامل{l.weather ? ' · ' + l.weather : ''}</span></div>
-            <div>{l.summary}</div>
-            {l.problems && <div style={{ color: '#fda4af', fontSize: 13 }}>⚠ {l.problems}</div>}
-            <div className="meta">{l.createdByName}</div>
-          </button>
-        ))}
+      <div className="card stack">
+        <div className="spread" style={{ flexWrap: 'wrap' }}>
+          <h3 style={{ margin: 0 }}>مخطط الموارد</h3>
+          <div className="row" style={{ gap: 8 }}>
+            <input className="input" type="date" style={{ width: 160 }} value={range.from} max={range.to} onChange={(e) => e.target.value && setRange({ ...range, from: e.target.value })} />
+            <span className="hint">إلى</span>
+            <input className="input" type="date" style={{ width: 160 }} value={range.to} min={range.from} max={today()} onChange={(e) => e.target.value && setRange({ ...range, to: e.target.value })} />
+          </div>
+        </div>
+        <ErrorBox error={daily.error} />
+        {daily.data && <ResourceChart r={daily.data} />}
+      </div>
+      {x.logs.length === 0 && <p className="hint">لا توجد يوميات بعد.</p>}
+      <div className="pm-cards">
+        {x.logs.map((l) => {
+          const dd = daily.data?.days.find((d) => d.date === l.logDate)
+          return (
+            <button key={l.id} className="pm-card" onClick={() => pick(l.logDate)}>
+              <div className="top"><h4>{fmtDate(l.logDate)}</h4><span className="hint">{l.workers} عامل{l.weather ? ' · ' + l.weather : ''}</span></div>
+              <div>{l.summary}</div>
+              {l.problems && <div style={{ color: '#fda4af', fontSize: 13 }}>⚠ {l.problems}</div>}
+              {dd && (dd.manHours > 0 || dd.stopHours > 0) && (
+                <div className="meta">{dd.manHours ? dd.manHours + ' رجل·ساعة' : ''}{dd.equipHours ? ' · ' + dd.equipHours + ' معدة·ساعة' : ''}{dd.stopHours ? ' · توقف ' + dd.stopHours + ' س' : ''}</div>
+              )}
+              <div className="meta">{l.createdByName}</div>
+            </button>
+          )
+        })}
       </div>
     </div>
   )

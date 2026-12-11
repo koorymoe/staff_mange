@@ -2178,6 +2178,287 @@ END $function$
 		`,
 		},
 		{
+			Version: "0575_command_daily_report",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmLogLine" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"logId" text NOT NULL,
+	"kind" text NOT NULL,
+	"category" text NOT NULL,
+	"label" text NOT NULL,
+	"partyId" text,
+	"qty" integer,
+	"hours" numeric(4,1) NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "PmLogLine_log_idx" ON public."PmLogLine" USING btree ("logId");
+			CREATE INDEX IF NOT EXISTS "PmLogLine_project_idx" ON public."PmLogLine" USING btree ("projectId", kind);
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_kind_check" CHECK ((((kind = 'crew'::text) AND (category = ANY (ARRAY['own'::text, 'sub'::text])) AND (COALESCE(qty, 0) >= 1) AND (qty <= 2000)) OR ((kind = 'equipment'::text) AND (category = ANY (ARRAY['owned'::text, 'rented'::text])) AND (COALESCE(qty, 0) >= 1) AND (qty <= 500)) OR ((kind = 'stoppage'::text) AND (category = ANY (ARRAY['weather'::text, 'materials'::text, 'design'::text, 'client'::text, 'permits'::text, 'safety'::text, 'equipment'::text, 'labour'::text, 'power'::text, 'other'::text])) AND (qty IS NULL))));
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_hours_check" CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric)));
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_label_check" CHECK (((char_length(label) >= 2) AND (char_length(label) <= 120)));
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_party_check" CHECK ((("partyId" IS NULL) OR (category = ANY (ARRAY['sub'::text, 'rented'::text]))));
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_logId_fkey" FOREIGN KEY ("logId") REFERENCES "PmDailyLog"(id);
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "PmParty"(id);
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
+			Version: "0576_command_equipment",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmEquipment" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"code" text NOT NULL,
+	"name" text NOT NULL,
+	"kind" text NOT NULL,
+	"ownership" text NOT NULL,
+	"partyId" text,
+	"serial" text,
+	"hourlyCost" numeric(14,0) DEFAULT 0 NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"retiredAt" timestamp with time zone,
+	"retiredById" text,
+	"retireReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmEquipmentUse" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"equipmentId" text NOT NULL,
+	"projectId" text NOT NULL,
+	"useDate" date NOT NULL,
+	"hours" numeric(4,1) NOT NULL,
+	"rate" numeric(14,0) NOT NULL,
+	"amount" numeric(14,0) NOT NULL,
+	"costId" text,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_code_key" UNIQUE (code);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_costId_key" UNIQUE ("costId");
+			CREATE INDEX IF NOT EXISTS "PmEquipmentUse_equip_idx" ON public."PmEquipmentUse" USING btree ("equipmentId", "useDate");
+			CREATE INDEX IF NOT EXISTS "PmEquipmentUse_project_idx" ON public."PmEquipmentUse" USING btree ("projectId", "useDate");
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_name_check" CHECK (((char_length(name) >= 2) AND (char_length(name) <= 120) AND (char_length(kind) >= 2) AND (char_length(kind) <= 60)));
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_ownership_check" CHECK (((ownership = ANY (ARRAY['owned'::text, 'rented'::text])) AND (("partyId" IS NULL) OR (ownership = 'rented'::text))));
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_cost_check" CHECK (("hourlyCost" >= (0)::numeric));
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_retire_check" CHECK ((("retiredAt" IS NULL) OR (("retiredById" IS NOT NULL) AND (COALESCE(char_length("retireReason"), 0) >= 3))));
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_hours_check" CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric)));
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_amount_check" CHECK (((rate >= (0)::numeric) AND (amount >= (0)::numeric) AND ((amount = (0)::numeric) = ("costId" IS NULL))));
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "PmParty"(id);
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmEquipment" ADD CONSTRAINT "PmEquipment_retiredById_fkey" FOREIGN KEY ("retiredById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_equipmentId_fkey" FOREIGN KEY ("equipmentId") REFERENCES "PmEquipment"(id);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_costId_fkey" FOREIGN KEY ("costId") REFERENCES "PmCost"(id);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmEquipmentUse" ADD CONSTRAINT "PmEquipmentUse_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
+			Version: "0577_command_itp",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmChecklist" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"code" text NOT NULL,
+	"trade" text NOT NULL,
+	"title" text NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"retiredAt" timestamp with time zone,
+	"retiredById" text,
+	"retireReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmChecklistItem" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"checklistId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"text" text NOT NULL,
+	"holdPoint" boolean DEFAULT false NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"retiredAt" timestamp with time zone,
+	"retiredById" text,
+	"retireReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmInspectionCheck" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"siteItemId" text NOT NULL,
+	"checklistId" text NOT NULL,
+	"checklistItemId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"text" text NOT NULL,
+	"holdPoint" boolean NOT NULL,
+	"result" text,
+	"note" text,
+	"checkedById" text,
+	"checkedAt" timestamp with time zone,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_code_key" UNIQUE (code);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmChecklist_title_uq" ON public."PmChecklist" USING btree (trade, title) WHERE ("retiredAt" IS NULL);
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_seq_key" UNIQUE ("checklistId", seq);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_seq_key" UNIQUE ("siteItemId", seq);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_item_key" UNIQUE ("siteItemId", "checklistItemId");
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_trade_check" CHECK ((trade = ANY (ARRAY['general'::text, 'civil'::text, 'electrical'::text, 'solar'::text, 'mechanical'::text, 'plumbing'::text, 'finishing'::text, 'steel'::text, 'supplier'::text, 'other'::text])));
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_title_check" CHECK (((char_length(title) >= 3) AND (char_length(title) <= 160)));
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_retire_check" CHECK ((("retiredAt" IS NULL) OR (("retiredById" IS NOT NULL) AND (COALESCE(char_length("retireReason"), 0) >= 3))));
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_seq_check" CHECK ((seq >= 1));
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_text_check" CHECK (((char_length(text) >= 3) AND (char_length(text) <= 300)));
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_retire_check" CHECK ((("retiredAt" IS NULL) OR (("retiredById" IS NOT NULL) AND (COALESCE(char_length("retireReason"), 0) >= 3))));
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_seq_check" CHECK ((seq >= 1));
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_text_check" CHECK (((char_length(text) >= 3) AND (char_length(text) <= 300)));
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_result_check" CHECK (((result IS NULL) OR (result = ANY (ARRAY['pass'::text, 'fail'::text, 'na'::text]))));
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_checked_check" CHECK ((((result IS NULL) = ("checkedAt" IS NULL)) AND ((result IS NULL) = ("checkedById" IS NULL))));
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_hold_check" CHECK (((result IS NULL) OR (result <> 'na'::text) OR (NOT "holdPoint")));
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_fail_note_check" CHECK (((result IS NULL) OR (result <> 'fail'::text) OR (COALESCE(char_length(note), 0) >= 3)));
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_retiredById_fkey" FOREIGN KEY ("retiredById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_checklistId_fkey" FOREIGN KEY ("checklistId") REFERENCES "PmChecklist"(id);
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_retiredById_fkey" FOREIGN KEY ("retiredById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_siteItemId_fkey" FOREIGN KEY ("siteItemId") REFERENCES "PmSiteItem"(id);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_checklistId_fkey" FOREIGN KEY ("checklistId") REFERENCES "PmChecklist"(id);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_checklistItemId_fkey" FOREIGN KEY ("checklistItemId") REFERENCES "PmChecklistItem"(id);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_checkedById_fkey" FOREIGN KEY ("checkedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
+			Version: "0578_command_tenders",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmTender" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"reference" text,
+	"issuer" text NOT NULL,
+	"method" text NOT NULL,
+	"issuedDate" date,
+	"questionsDeadline" date,
+	"siteVisitDate" date,
+	"submissionDeadline" date NOT NULL,
+	"bidBond" numeric(14,0) DEFAULT 0 NOT NULL,
+	"validityDays" integer,
+	"note" text,
+	"decision" text DEFAULT 'pending'::text NOT NULL,
+	"decisionNote" text,
+	"decidedById" text,
+	"decidedAt" timestamp with time zone,
+	"submittedAt" timestamp with time zone,
+	"submittedById" text,
+	"submittedPrice" numeric(14,0),
+	"boqCost" numeric(14,0),
+	"boqPrice" numeric(14,0),
+	"outcome" text DEFAULT 'pending'::text NOT NULL,
+	"outcomeDate" date,
+	"outcomeNote" text,
+	"outcomeById" text,
+	"winnerName" text,
+	"winnerPrice" numeric(14,0),
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmTenderBid" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"tenderId" text NOT NULL,
+	"bidder" text NOT NULL,
+	"price" numeric(14,0) NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_projectId_key" UNIQUE ("projectId");
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmTenderBid_bidder_uq" ON public."PmTenderBid" USING btree ("tenderId", bidder) WHERE ("voidedAt" IS NULL);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_issuer_check" CHECK (((char_length(issuer) >= 2) AND (char_length(issuer) <= 160)));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_method_check" CHECK ((method = ANY (ARRAY['public'::text, 'limited'::text, 'direct'::text, 'private'::text])));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_money_check" CHECK ((("bidBond" >= (0)::numeric) AND (("validityDays" IS NULL) OR (("validityDays" >= 1) AND ("validityDays" <= 365)))));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_dates_check" CHECK (((("issuedDate" IS NULL) OR ("issuedDate" <= "submissionDeadline")) AND (("questionsDeadline" IS NULL) OR ("questionsDeadline" <= "submissionDeadline"))));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_decision_check" CHECK (((decision = ANY (ARRAY['pending'::text, 'go'::text, 'no_go'::text])) AND ((decision = 'pending'::text) = ("decidedAt" IS NULL)) AND (("decidedAt" IS NULL) = ("decidedById" IS NULL)) AND ((decision <> 'no_go'::text) OR (COALESCE(char_length("decisionNote"), 0) >= 3))));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_submit_check" CHECK (((("submittedAt" IS NULL) = ("submittedById" IS NULL)) AND (("submittedAt" IS NULL) = ("submittedPrice" IS NULL)) AND (("submittedAt" IS NULL) = ("boqCost" IS NULL)) AND (("submittedAt" IS NULL) = ("boqPrice" IS NULL)) AND (("submittedAt" IS NULL) OR (decision = 'go'::text)) AND (COALESCE("submittedPrice", (1)::numeric) > (0)::numeric) AND (COALESCE("boqCost", (0)::numeric) >= (0)::numeric) AND (COALESCE("boqPrice", (0)::numeric) >= (0)::numeric)));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_outcome_check" CHECK (((outcome = ANY (ARRAY['pending'::text, 'won'::text, 'lost'::text, 'cancelled'::text, 'withdrawn'::text])) AND ((outcome = 'pending'::text) = ("outcomeDate" IS NULL)) AND (("outcomeDate" IS NULL) = ("outcomeById" IS NULL)) AND ((outcome <> ALL (ARRAY['won'::text, 'lost'::text])) OR ("submittedAt" IS NOT NULL)) AND ((outcome <> ALL (ARRAY['cancelled'::text, 'withdrawn'::text])) OR (COALESCE(char_length("outcomeNote"), 0) >= 3)) AND ((outcome = 'pending'::text) OR (decision <> 'no_go'::text))));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_winner_check" CHECK (((("winnerName" IS NULL) AND ("winnerPrice" IS NULL)) OR ((outcome = 'lost'::text) AND (COALESCE(char_length("winnerName"), 0) >= 2) AND (COALESCE("winnerPrice", (1)::numeric) > (0)::numeric))));
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_bidder_check" CHECK (((char_length(bidder) >= 2) AND (char_length(bidder) <= 120)));
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_price_check" CHECK ((price > (0)::numeric));
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_decidedById_fkey" FOREIGN KEY ("decidedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_submittedById_fkey" FOREIGN KEY ("submittedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTender" ADD CONSTRAINT "PmTender_outcomeById_fkey" FOREIGN KEY ("outcomeById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_tenderId_fkey" FOREIGN KEY ("tenderId") REFERENCES "PmTender"(id);
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTenderBid" ADD CONSTRAINT "PmTenderBid_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
+			Version: "0579_command_letters",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmLetter" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"direction" text NOT NULL,
+	"seq" integer NOT NULL,
+	"letterDate" date NOT NULL,
+	"party" text NOT NULL,
+	"ourRef" text,
+	"theirRef" text,
+	"subject" text NOT NULL,
+	"summary" text,
+	"category" text DEFAULT 'general'::text NOT NULL,
+	"needsReply" boolean DEFAULT false NOT NULL,
+	"replyDue" date,
+	"replyToId" text,
+	"closedAt" timestamp with time zone,
+	"closedById" text,
+	"closeNote" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_seq_key" UNIQUE ("projectId", direction, seq);
+			CREATE INDEX IF NOT EXISTS "PmLetter_project_idx" ON public."PmLetter" USING btree ("projectId", "letterDate");
+			CREATE INDEX IF NOT EXISTS "PmLetter_replyTo_idx" ON public."PmLetter" USING btree ("replyToId");
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_direction_check" CHECK ((direction = ANY (ARRAY['in'::text, 'out'::text])));
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_category_check" CHECK ((category = ANY (ARRAY['general'::text, 'instruction'::text, 'approval'::text, 'payment'::text, 'variation'::text, 'delay'::text, 'claim'::text, 'notice'::text, 'handover'::text, 'other'::text])));
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_text_check" CHECK (((seq >= 1) AND (char_length(party) >= 2) AND (char_length(party) <= 160) AND (char_length(subject) >= 3) AND (char_length(subject) <= 200)));
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_reply_check" CHECK (((("replyDue" IS NULL) OR "needsReply") AND (("replyToId" IS NULL) OR ("replyToId" <> id))));
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_closed_check" CHECK (((("closedAt" IS NULL) = ("closedById" IS NULL)) AND (("closedAt" IS NULL) OR "needsReply")));
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_replyToId_fkey" FOREIGN KEY ("replyToId") REFERENCES "PmLetter"(id);
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_closedById_fkey" FOREIGN KEY ("closedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmLetter" ADD CONSTRAINT "PmLetter_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",

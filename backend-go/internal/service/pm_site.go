@@ -51,6 +51,9 @@ type PmSiteItem struct {
 	RaisedByID    string     `db:"raisedById" json:"raisedById"`
 	RaisedByName  string     `db:"raisedByName" json:"raisedByName"`
 	CreatedAt     time.Time  `db:"createdAt" json:"createdAt"`
+	ChecksTotal   int        `db:"checksTotal" json:"checksTotal"` // بنود قائمة الفحص (ITP) المربوطة
+	ChecksDone    int        `db:"checksDone" json:"checksDone"`
+	ChecksFail    int        `db:"checksFail" json:"checksFail"`
 }
 
 type PmSiteDetail struct {
@@ -74,8 +77,11 @@ func (s *PmService) Site(projectID string) (*PmSiteDetail, error) {
 		si."parentId", `+pmSiteCode("par")+` AS "parentCode", si.responsible, si.severity, to_char(si."dueDate", 'YYYY-MM-DD') AS "dueDate",
 		CASE WHEN `+pmSiteOpen+` AND si."dueDate" < $2::date THEN ($2::date - si."dueDate") ELSE 0 END AS "lateDays",
 		si.status, si.result, si."rootCause", si.action, si.answer, si."closeNote", si.dlp, si."closedAt", ce.name AS "closedByName",
-		si."raisedById", re.name AS "raisedByName", si."createdAt"
+		si."raisedById", re.name AS "raisedByName", si."createdAt",
+		COALESCE(ck.total, 0) AS "checksTotal", COALESCE(ck.done, 0) AS "checksDone", COALESCE(ck.fail, 0) AS "checksFail"
 		FROM "PmSiteItem" si
+		LEFT JOIN (SELECT "siteItemId", count(*)::int AS total, count(result)::int AS done, count(*) FILTER (WHERE result='fail')::int AS fail
+			FROM "PmInspectionCheck" GROUP BY "siteItemId") ck ON ck."siteItemId" = si.id
 		LEFT JOIN "PmTask" t ON t.id = si."taskId" LEFT JOIN "PmSaleUnit" u ON u.id = si."unitId"
 		LEFT JOIN "PmSubcontract" sc ON sc.id = si."subcontractId" LEFT JOIN "PmParty" pa ON pa.id = sc."partyId"
 		LEFT JOIN "PmSiteItem" par ON par.id = si."parentId"
@@ -122,11 +128,12 @@ type PmSiteInput struct {
 	Responsible   *string `json:"responsible"`
 	Severity      string  `json:"severity"`
 	DueDate       *string `json:"dueDate"`
+	ChecklistID   *string `json:"checklistId"` // عند فتح طلب فحص: قائمة فحص الجودة (ITP) تنربط وياه
 }
 
 func (in *PmSiteInput) check() (*time.Time, error) {
 	in.Title, in.Description, in.Location, in.Responsible = strings.TrimSpace(in.Title), trim(in.Description), trim(in.Location), trim(in.Responsible)
-	in.TaskID, in.UnitID, in.SubcontractID = trim(in.TaskID), trim(in.UnitID), trim(in.SubcontractID)
+	in.TaskID, in.UnitID, in.SubcontractID, in.ChecklistID = trim(in.TaskID), trim(in.UnitID), trim(in.SubcontractID), trim(in.ChecklistID)
 	if in.Severity == "" {
 		in.Severity = "medium"
 	}
@@ -135,6 +142,8 @@ func (in *PmSiteInput) check() (*time.Time, error) {
 		return nil, PmUserErr("نوع البند")
 	case runes(in.Title) < 3 || runes(in.Title) > 200:
 		return nil, PmUserErr("العنوان من 3 إلى 200 حرف")
+	case in.ChecklistID != nil && *in.ChecklistID != "" && in.Kind != "inspection":
+		return nil, PmUserErr("قوائم الفحص لطلبات الفحص فقط")
 	case !oneOf(in.Severity, "low", "medium", "high", "critical"):
 		return nil, PmUserErr("الخطورة")
 	}
@@ -185,7 +194,12 @@ func (s *PmService) AddSiteItem(actor, projectID string, in PmSiteInput) (string
 		if err := sameProjectRefs(tx, projectID, &in); err != nil {
 			return err
 		}
-		id, _, err = s.insertSiteItem(tx, actor, projectID, in, due, nil)
+		if id, _, err = s.insertSiteItem(tx, actor, projectID, in, due, nil); err != nil {
+			return err
+		}
+		if in.ChecklistID != nil {
+			_, err = applyChecklist(tx, id, *in.ChecklistID)
+		}
 		return err
 	})
 	return id, err
@@ -254,7 +268,7 @@ func (s *PmService) CloseSiteItem(actor string, owner bool, id string, in PmSite
 	if err != nil {
 		return "", err
 	}
-	var ncrID string
+	var ncrID, failed string
 	err = s.tx(pid, actor, "site.close", "", func(tx *sqlx.Tx) error {
 		var it struct {
 			PmSiteInput
@@ -280,6 +294,14 @@ func (s *PmService) CloseSiteItem(actor string, owner bool, id string, in PmSite
 		case "inspection":
 			if in.Result == nil || !oneOf(*in.Result, "pass", "fail") {
 				return PmUserErr("نتيجة الفحص: مقبول أو مرفوض")
+			}
+			var err error
+			if failed, err = inspectionGate(tx, id, *in.Result == "pass"); err != nil {
+				return err
+			}
+			if *in.Result == "fail" && failed != "" && (in.Note == nil || runes(*in.Note) < 3) {
+				note := failed // البنود غير المطابقة هي سبب الرفض
+				in.Note, failed = &note, ""
 			}
 			if *in.Result == "fail" {
 				if err := short(in.Note, 3, "اكتب سبب رفض الفحص"); err != nil {
@@ -310,7 +332,11 @@ func (s *PmService) CloseSiteItem(actor string, owner bool, id string, in PmSite
 			return err
 		}
 		if it.Kind == "inspection" && *in.Result == "fail" {
-			n := PmSiteInput{Kind: "ncr", Title: "رفض فحص " + it.Code + ": " + it.Title, Description: in.Note, Location: it.Location,
+			desc := *in.Note
+			if failed != "" {
+				desc += "\n" + failed
+			}
+			n := PmSiteInput{Kind: "ncr", Title: "رفض فحص " + it.Code + ": " + it.Title, Description: &desc, Location: it.Location,
 				TaskID: it.TaskID, UnitID: it.UnitID, SubcontractID: it.SubcontractID, Responsible: it.Responsible, Severity: "high"}
 			if runes(n.Title) > 200 {
 				n.Title = string([]rune(n.Title)[:200])
