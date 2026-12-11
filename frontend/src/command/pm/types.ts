@@ -74,7 +74,7 @@ export const EVENT: Record<string, string> = {
   'cost.add': 'سجّل مصروف', 'cost.void': 'ألغى مصروف',
   'billing.add': 'أضاف دفعة', 'billing.invoice': 'فوتر دفعة', 'billing.pay': 'استلم دفعة', 'billing.void': 'ألغى دفعة',
   'change.add': 'طلب أمر تغييري', 'change.approved': 'وافق على أمر تغييري', 'change.rejected': 'رفض أمر تغييري',
-  'risk.add': 'سجّل خطر', 'risk.update': 'حدّث خطر', 'risk.close': 'أغلق خطراً', 'log.save': 'كتب يومية الموقع',
+  'risk.add': 'سجّل خطر', 'risk.update': 'حدّث خطر', 'risk.close': 'أغلق خطراً', 'log.save': 'كتب يومية الموقع', 'log.line': 'أضاف سطراً لليومية', 'log.line.void': 'ألغى سطراً من اليومية',
   'subcontract.add': 'أنشأ عقد باطن', 'subcontract.update': 'عدّل عقد باطن', 'subcontract.archive': 'شال عقد باطن', 'subcontract.release': 'أطلق محتجز الباطن',
   'certificate.add': 'أعدّ مستخلص', 'certificate.approve': 'اعتمد مستخلص', 'certificate.pay': 'صرف مستخلص باطن', 'certificate.void': 'ألغى مستخلص',
   'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
@@ -156,3 +156,25 @@ export const MEASURE_ST: Record<string, string> = { draft: 'مسودة — با�
 export type Submittal = { id: string; seq: number; revision: number; parentId: string | null; kind: string; discipline: string | null; title: string; reviewer: string | null; submittedOn: string; dueDate: string | null; status: string; reply: string | null; repliedOn: string | null; createdByName: string; decidedByName: string | null; superseded: boolean; overdue: boolean }
 export const SUB_KIND: Record<string, string> = { material: 'مادة', shop_drawing: 'مخطط ورشي', method: 'طريقة عمل', sample: 'نموذج', other: 'أخرى' }
 export const SUBM_ST: Record<string, string> = { submitted: 'بانتظار الرد', approved: 'معتمد', approved_noted: 'معتمد بملاحظات', rejected: 'مرفوض', resubmit: 'إعادة تقديم', cancelled: 'ملغى' }
+
+// ═══ 📋 التقرير اليومي الكامل (الموجة الثانية ١٦) ═══
+export type LogLine = {
+  id: string; logId: string; logDate: string; kind: 'crew' | 'equipment' | 'stoppage'; category: string; label: string
+  partyId: string | null; partyName: string | null; qty: number | null; hours: number; note: string | null; createdByName: string
+}
+export type DailyDay = { date: string; logId: string | null; workers: number; headcount: number; manHours: number; equipHours: number; stopHours: number; byTrade: Record<string, number> }
+export type DailyAgg = { label: string; hours: number; count: number }
+export type DailyReport = {
+  from: string; to: string; lines: LogLine[]; days: DailyDay[]; trades: DailyAgg[]; equipment: DailyAgg[]; stoppages: DailyAgg[]
+  totals: { manHours: number; equipHours: number; stopHours: number; peakCrew: number; logDays: number }
+}
+export const LOG_KIND: Record<LogLine['kind'], string> = { crew: 'عمالة', equipment: 'معدات', stoppage: 'توقفات' }
+export const LOG_CAT: Record<LogLine['kind'], Record<string, string>> = {
+  crew: { own: 'كادرنا', sub: 'مقاول باطن' },
+  equipment: { owned: 'مملوكة', rented: 'مؤجرة' },
+  stoppage: {
+    weather: 'الطقس', materials: 'نقص مواد', design: 'تصميم أو مخططات', client: 'الزبون أو الاستشاري', permits: 'موافقات وتصاريح',
+    safety: 'سلامة', equipment: 'عطل معدات', labour: 'نقص عمالة', power: 'انقطاع كهرباء', other: 'أخرى',
+  },
+}
+export const daysAgo = (n: number) => new Date(Date.now() + 3 * 3600_000 - n * 86400_000).toISOString().slice(0, 10)

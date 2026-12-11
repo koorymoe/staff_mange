@@ -2177,6 +2177,41 @@ END $function$
 			ALTER TABLE "PmSubmittal" ADD CONSTRAINT "PmSubmittal_decidedById_fkey" FOREIGN KEY ("decidedById") REFERENCES "Employee"(id);
 		`,
 		},
+		{
+			Version: "0575_command_daily_report",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmLogLine" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"logId" text NOT NULL,
+	"kind" text NOT NULL,
+	"category" text NOT NULL,
+	"label" text NOT NULL,
+	"partyId" text,
+	"qty" integer,
+	"hours" numeric(4,1) NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "PmLogLine_log_idx" ON public."PmLogLine" USING btree ("logId");
+			CREATE INDEX IF NOT EXISTS "PmLogLine_project_idx" ON public."PmLogLine" USING btree ("projectId", kind);
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_kind_check" CHECK ((((kind = 'crew'::text) AND (category = ANY (ARRAY['own'::text, 'sub'::text])) AND (COALESCE(qty, 0) >= 1) AND (qty <= 2000)) OR ((kind = 'equipment'::text) AND (category = ANY (ARRAY['owned'::text, 'rented'::text])) AND (COALESCE(qty, 0) >= 1) AND (qty <= 500)) OR ((kind = 'stoppage'::text) AND (category = ANY (ARRAY['weather'::text, 'materials'::text, 'design'::text, 'client'::text, 'permits'::text, 'safety'::text, 'equipment'::text, 'labour'::text, 'power'::text, 'other'::text])) AND (qty IS NULL))));
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_hours_check" CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric)));
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_label_check" CHECK (((char_length(label) >= 2) AND (char_length(label) <= 120)));
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_party_check" CHECK ((("partyId" IS NULL) OR (category = ANY (ARRAY['sub'::text, 'rented'::text]))));
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (char_length("voidReason") >= 3))));
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_logId_fkey" FOREIGN KEY ("logId") REFERENCES "PmDailyLog"(id);
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "PmParty"(id);
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmLogLine" ADD CONSTRAINT "PmLogLine_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }
