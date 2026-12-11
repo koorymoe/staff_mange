@@ -80,7 +80,7 @@ export const EVENT: Record<string, string> = {
   'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
   'unit.add': 'أضاف وحدة للبيع', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة', 'reservation.add': 'حجز وحدة', 'reservation.cancel': 'ألغى حجز',
   'baseline.save': 'جمّد خط أساس للجدول',
-  'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'أغلق بند موقع', 'site.cancel': 'ألغى بند موقع',
+  'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'أغلق بند موقع', 'site.cancel': 'ألغى بند موقع', 'site.itp': 'ربط قائمة فحص جودة', 'site.check': 'سجّل نتائج فحص الجودة',
   'sale.commission': 'صرف عمولة وسيط', 'sale.transfer': 'سجّل تنازل عن وحدة',
   'sale.add': 'باع وحدة', 'sale.deliver': 'سلّم وحدة', 'sale.cancel': 'فسخ عقد بيع', 'receipt.add': 'قبض قسط', 'receipt.void': 'ألغى سند قبض',
 }
@@ -129,6 +129,7 @@ export type SiteItem = {
   dlp: boolean
   status: 'open' | 'in_progress' | 'closed' | 'cancelled'; result: 'pass' | 'fail' | null; rootCause: string | null; action: string | null; answer: string | null
   closeNote: string | null; closedAt: string | null; closedByName: string | null; raisedById: string; raisedByName: string; createdAt: string
+  checksTotal: number; checksDone: number; checksFail: number
 }
 export type SiteDetail = { items: SiteItem[]; summary: Record<SiteKind, { open: number; overdue: number; closed: number; critical: number }> }
 export const SITE_KIND: Record<SiteKind, string> = { inspection: 'طلب فحص', ncr: 'عدم مطابقة', punch: 'نواقص', hse: 'سلامة', rfi: 'استفسار' }
@@ -190,3 +191,21 @@ export type EquipmentUse = {
   useDate: string; hours: number; rate: number; amount: number; note: string | null; createdByName: string
 }
 export const OWNERSHIP: Record<Equipment['ownership'], string> = { owned: 'مملوكة', rented: 'مؤجرة' }
+
+// ═══ قوائم فحص الجودة ITP (الموجة الثانية ١٨) ═══
+export type ChecklistItem = { id: string; seq: number; text: string; holdPoint: boolean; fails: number; checked: number; retired: boolean; retireReason: string | null }
+export type Checklist = {
+  id: string; code: string; trade: string; title: string; note: string | null; retiredAt: string | null; retireReason: string | null
+  uses: number; passed: number; failed: number; items: ChecklistItem[]
+}
+export type CheckResult = 'pass' | 'fail' | 'na'
+export type InspectionCheck = {
+  id: string; checklistId: string; listCode: string; listTitle: string; trade: string; seq: number; text: string; holdPoint: boolean
+  result: CheckResult | null; note: string | null; checkedByName: string | null; checkedAt: string | null
+}
+export type Quality = {
+  trades: { trade: string; total: number; open: number; passed: number; failed: number }[]
+  topFail: { text: string; list: string; count: number; last: string }[]
+  ncrOpen: number
+}
+export const CHECK_RESULT: Record<CheckResult, string> = { pass: 'مطابق', fail: 'غير مطابق', na: 'لا ينطبق' }

@@ -2272,6 +2272,77 @@ END $function$
 		`,
 		},
 		{
+			Version: "0577_command_itp",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmChecklist" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"code" text NOT NULL,
+	"trade" text NOT NULL,
+	"title" text NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"retiredAt" timestamp with time zone,
+	"retiredById" text,
+	"retireReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmChecklistItem" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"checklistId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"text" text NOT NULL,
+	"holdPoint" boolean DEFAULT false NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"retiredAt" timestamp with time zone,
+	"retiredById" text,
+	"retireReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmInspectionCheck" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"siteItemId" text NOT NULL,
+	"checklistId" text NOT NULL,
+	"checklistItemId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"text" text NOT NULL,
+	"holdPoint" boolean NOT NULL,
+	"result" text,
+	"note" text,
+	"checkedById" text,
+	"checkedAt" timestamp with time zone,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_code_key" UNIQUE (code);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmChecklist_title_uq" ON public."PmChecklist" USING btree (trade, title) WHERE ("retiredAt" IS NULL);
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_seq_key" UNIQUE ("checklistId", seq);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_seq_key" UNIQUE ("siteItemId", seq);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_item_key" UNIQUE ("siteItemId", "checklistItemId");
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_trade_check" CHECK ((trade = ANY (ARRAY['general'::text, 'civil'::text, 'electrical'::text, 'solar'::text, 'mechanical'::text, 'plumbing'::text, 'finishing'::text, 'steel'::text, 'supplier'::text, 'other'::text])));
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_title_check" CHECK (((char_length(title) >= 3) AND (char_length(title) <= 160)));
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_retire_check" CHECK ((("retiredAt" IS NULL) OR (("retiredById" IS NOT NULL) AND (COALESCE(char_length("retireReason"), 0) >= 3))));
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_seq_check" CHECK ((seq >= 1));
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_text_check" CHECK (((char_length(text) >= 3) AND (char_length(text) <= 300)));
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_retire_check" CHECK ((("retiredAt" IS NULL) OR (("retiredById" IS NOT NULL) AND (COALESCE(char_length("retireReason"), 0) >= 3))));
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_seq_check" CHECK ((seq >= 1));
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_text_check" CHECK (((char_length(text) >= 3) AND (char_length(text) <= 300)));
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_result_check" CHECK (((result IS NULL) OR (result = ANY (ARRAY['pass'::text, 'fail'::text, 'na'::text]))));
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_checked_check" CHECK ((((result IS NULL) = ("checkedAt" IS NULL)) AND ((result IS NULL) = ("checkedById" IS NULL))));
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_hold_check" CHECK (((result IS NULL) OR (result <> 'na'::text) OR (NOT "holdPoint")));
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_fail_note_check" CHECK (((result IS NULL) OR (result <> 'fail'::text) OR (COALESCE(char_length(note), 0) >= 3)));
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmChecklist" ADD CONSTRAINT "PmChecklist_retiredById_fkey" FOREIGN KEY ("retiredById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_checklistId_fkey" FOREIGN KEY ("checklistId") REFERENCES "PmChecklist"(id);
+			ALTER TABLE "PmChecklistItem" ADD CONSTRAINT "PmChecklistItem_retiredById_fkey" FOREIGN KEY ("retiredById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_siteItemId_fkey" FOREIGN KEY ("siteItemId") REFERENCES "PmSiteItem"(id);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_checklistId_fkey" FOREIGN KEY ("checklistId") REFERENCES "PmChecklist"(id);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_checklistItemId_fkey" FOREIGN KEY ("checklistItemId") REFERENCES "PmChecklistItem"(id);
+			ALTER TABLE "PmInspectionCheck" ADD CONSTRAINT "PmInspectionCheck_checkedById_fkey" FOREIGN KEY ("checkedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",
