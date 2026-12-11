@@ -19,7 +19,7 @@ export type Project = {
   notes: string | null; createdByName: string; createdAt: string; updatedAt: string
 }
 export type Card = Project & { metrics: Metrics }
-export type Portfolio = { projects: Card[]; totals: Record<string, number>; alerts: { projectId: string; code: string; name: string; level: 'danger' | 'warn'; text: string }[]; today: string }
+export type Portfolio = { projects: Card[]; totals: Record<string, number>; alerts: { projectId: string; code: string; name: string; level: 'danger' | 'warn'; text: string }[]; today: string; pulse: Record<string, number> }
 export type Task = { id: string; code: string; name: string; weight: number; plannedStart: string; plannedEnd: string; actualStart: string | null; actualEnd: string | null; progress: number; ownerId: string | null; ownerName: string | null; predecessorId: string | null; sortOrder: number }
 export type Boq = { id: string; code: string; section: string; description: string; unit: string; qty: number; unitCost: number; unitPrice: number; doneQty: number; taskId: string | null; spent: number }
 export type Cost = { id: string; spentOn: string; category: string; description: string; amount: number; vendor: string | null; boqItemId: string | null; createdByName: string; voidedAt: string | null; voidReason: string | null; createdAt: string }
@@ -45,8 +45,14 @@ export type Bond = {
 }
 export type CertPreview = { seq: number; prevGross: number; suggested: number; suggestedFrom: string; cap: number; retentionPct: number; advanceLeft: number; openDraft: boolean
   calc: { thisGross: number; retention: number; advanceRecovery: number; deductions: number; net: number } | null }
+export type CpmRow = { id: string; forecastStart: string; forecastEnd: string; float: number; critical: boolean; slip: number; done: boolean; cycle: boolean }
+export type Schedule = {
+  cpm: { rows: CpmRow[]; plannedFinish: string; forecastFinish: string; slipDays: number; criticalPath: string[] }
+  baselines: { id: string; seq: number; label: string; note: string | null; createdByName: string; createdAt: string; tasks: number }[]
+  baseline: Record<string, { taskId: string; plannedStart: string; plannedEnd: string }>
+}
 export type Detail = { project: Project; metrics: Metrics; tasks: Task[]; boq: Boq[]; costs: Cost[]; billings: Billing[]; changes: Change[]; risks: Risk[]; logs: Log[]; events: Event[]
-  subcontracts: Subcontract[]; certificates: Certificate[]; bonds: Bond[]; costByCategory: Record<string, number>; today: string }
+  subcontracts: Subcontract[]; certificates: Certificate[]; bonds: Bond[]; costByCategory: Record<string, number>; today: string; schedule: Schedule }
 export type Person = { id: string; name: string; role: string }
 export type Ref = { id: string; name: string; sub: string }
 export type Options = { people: Person[]; companyProjects: Ref[] }
@@ -69,6 +75,11 @@ export const EVENT: Record<string, string> = {
   'subcontract.add': 'أنشأ عقد باطن', 'subcontract.update': 'عدّل عقد باطن', 'subcontract.archive': 'أزال عقد باطن', 'subcontract.release': 'أطلق محتجز الباطن',
   'certificate.add': 'أعدّ مستخلص', 'certificate.approve': 'اعتمد مستخلص', 'certificate.pay': 'صرف مستخلص باطن', 'certificate.void': 'ألغى مستخلص',
   'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
+  'unit.add': 'أضاف وحدة للبيع', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة', 'reservation.add': 'حجز وحدة', 'reservation.cancel': 'ألغى حجز',
+  'baseline.save': 'جمّد خط أساس للجدول',
+  'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'سكّر بند موقع', 'site.cancel': 'ألغى بند موقع',
+  'sale.commission': 'صرف عمولة وسيط', 'sale.transfer': 'سجّل تنازل عن وحدة',
+  'sale.add': 'باع وحدة', 'sale.deliver': 'سلّم وحدة', 'sale.cancel': 'فسخ عقد بيع', 'receipt.add': 'قبض قسط', 'receipt.void': 'ألغى سند قبض',
 }
 export const TRADE: Record<string, string> = { general: 'مقاول عام', civil: 'مدني وإنشائي', electrical: 'كهرباء', solar: 'طاقة شمسية', mechanical: 'ميكانيك وتكييف', plumbing: 'صحيات', finishing: 'إكساء', steel: 'حديد وهياكل', supplier: 'مورد مواد', other: 'أخرى' }
 export const SUB_ST: Record<string, string> = { active: 'ساري', completed: 'منتهي', terminated: 'مفسوخ' }
@@ -76,3 +87,50 @@ export const CERT_ST: Record<string, string> = { draft: 'مسودة', approved: 
 export const BOND_KIND: Record<string, string> = { bid: 'دخول مناقصة', performance: 'حسن تنفيذ', advance: 'دفعة مقدمة', retention: 'محتجز', other: 'آخر' }
 export const BOND_DIR: Record<string, string> = { given: 'معطى للزبون', received: 'مستلم من مقاول' }
 export const riskTone = (score: number) => (score >= 15 ? '#e0245e' : score >= 8 ? '#8b0f3a' : '#0e7490')
+
+// ═══ بيع الوحدات ═══
+export type SaleUnit = {
+  id: string; code: string; block: string | null; floor: number | null; kind: string; area: number | null; rooms: number | null; facing: string | null; basePrice: number; notes: string | null
+  status: 'available' | 'reserved' | 'sold' | 'delivered'; resId: string | null; resBuyer: string | null; resDeposit: number | null; resExpires: string | null
+  saleId: string | null; saleBuyer: string | null; salePrice: number | null; openPunch: number
+}
+export type SaleReceipt = { id: string; amount: number; paidOn: string; method: string; note: string | null; createdByName: string; voidedAt: string | null; voidReason: string | null }
+export type Installment = {
+  id: string; saleId: string; seq: number; label: string; dueKind: 'date' | 'milestone'; dueDate: string | null; taskId: string | null; taskName: string | null; taskProgress: number | null
+  amount: number; paid: number; lateDays: number; receipts: SaleReceipt[]
+}
+export type Sale = {
+  id: string; code: string; unitId: string; unitCode: string; buyerName: string; buyerPhone: string | null; price: number; saleDate: string; brokerName: string | null; brokerPct: number
+  status: 'active' | 'cancelled'; deliveredOn: string | null; deliveryNote: string | null; cancelReason: string | null; note: string | null; collected: number; overdue: number; installments: Installment[]
+  brokerDuePct: number; brokerPaidAt: string | null; commission: number; commissionDue: boolean
+  transfers: { id: string; fromName: string; toName: string; fee: number; transferredOn: string; note: string | null; createdByName: string }[]
+}
+export type DueRow = { projectId: string; projectCode: string; saleCode: string; unitCode: string; buyerName: string; buyerPhone: string | null; label: string; dueDate: string; left: number; lateDays: number }
+export type Reservation = { id: string; unitId: string; unitCode: string; buyerName: string; buyerPhone: string | null; deposit: number; expiresOn: string; status: string; closeNote: string | null; note: string | null; createdByName: string; createdOn: string }
+export type SalesDetail = { units: SaleUnit[]; sales: Sale[]; reservations: Reservation[]; totals: Record<string, number> }
+export type SalesRow = { projectId: string; code: string; name: string; units: number; sold: number; reserved: number; value: number; collected: number; overdue: number; due30: number }
+export const UNIT_KIND: Record<string, string> = { apartment: 'شقة', house: 'بيت', villa: 'فيلا', shop: 'محل', office: 'مكتب', land: 'قطعة أرض', other: 'أخرى' }
+export const UNIT_ST: Record<string, string> = { available: 'متاحة', reserved: 'محجوزة', sold: 'مبيوعة', delivered: 'مسلّمة' }
+export const RES_ST: Record<string, string> = { active: 'فعّال', converted: 'تحوّل لبيع', expired: 'انتهى', cancelled: 'ملغي' }
+export const PAY_METHOD: Record<string, string> = { cash: 'نقد', transfer: 'تحويل', cheque: 'صك' }
+
+// ═══ سجل الموقع ═══
+export type SiteKind = 'inspection' | 'ncr' | 'punch' | 'hse' | 'rfi'
+export type SiteItem = {
+  id: string; kind: SiteKind; code: string; title: string; description: string | null; location: string | null
+  taskId: string | null; taskName: string | null; unitId: string | null; unitCode: string | null; subcontractId: string | null; subName: string | null
+  parentId: string | null; parentCode: string | null; responsible: string | null; severity: 'low' | 'medium' | 'high' | 'critical'; dueDate: string | null; lateDays: number
+  status: 'open' | 'in_progress' | 'closed' | 'cancelled'; result: 'pass' | 'fail' | null; rootCause: string | null; action: string | null; answer: string | null
+  closeNote: string | null; closedAt: string | null; closedByName: string | null; raisedById: string; raisedByName: string; createdAt: string
+}
+export type SiteDetail = { items: SiteItem[]; summary: Record<SiteKind, { open: number; overdue: number; closed: number; critical: number }> }
+export const SITE_KIND: Record<SiteKind, string> = { inspection: 'طلب فحص', ncr: 'عدم مطابقة', punch: 'نواقص', hse: 'سلامة', rfi: 'استفسار' }
+export const SITE_HINT: Record<SiteKind, string> = {
+  inspection: 'قبل الصب، قبل الغلق، قبل التشغيل — يُغلق بنتيجة مقبول أو مرفوض، والمرفوض يفتح حالة عدم مطابقة تلقائياً',
+  ncr: 'عمل مخالف للمخطط أو المواصفة — يُغلق بالإجراء التصحيحي، ويغلقه شخص غير الذي فتحه',
+  punch: 'نقص قبل التسليم — النقص الحرج المفتوح على وحدة يمنع تسليمها',
+  hse: 'حادث أو شبه حادث أو ملاحظة سلامة — تسجيل ومتابعة، بلا غرامات',
+  rfi: 'سؤال من الموقع للتصميم — يُغلق بالجواب',
+}
+export const SEVERITY: Record<string, string> = { low: 'منخفضة', medium: 'متوسطة', high: 'عالية', critical: 'حرجة' }
+export const SITE_ST: Record<string, string> = { open: 'مفتوح', in_progress: 'قيد المعالجة', closed: 'مسكّر', cancelled: 'ملغي' }

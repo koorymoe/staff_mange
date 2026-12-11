@@ -27,14 +27,15 @@ func TestPmContractLive(t *testing.T) {
 	a, b := uuid.NewString(), uuid.NewString()
 	db.MustExec(`INSERT INTO "Employee" (id, name, username, role, status) VALUES ($1, 'مدير مشاريع', $3, 'ADMIN', 'ACTIVE'), ($2, 'محاسب مشاريع', $4, 'ADMIN', 'ACTIVE')`,
 		a, b, "pc_"+a[:6], "pc_"+b[:6])
-	t.Cleanup(func() {
+	// تنظيف بـdefer مو t.Cleanup: Cleanup يشتغل بعد defer db.Close() فكان يفشل بصمت ويخلي بقايا
+	defer func() {
 		for _, tb := range []string{"PmBond", "PmCertificate", "PmSubcontract", "PmEvent", "PmCost", "PmBilling", "PmBoqItem", "PmChange"} {
 			db.Exec(`DELETE FROM "`+tb+`" WHERE "projectId" IN (SELECT id FROM "PmProject" WHERE "createdById" = $1)`, a) //nolint:errcheck
 		}
 		db.Exec(`DELETE FROM "PmProject" WHERE "createdById" = $1`, a) //nolint:errcheck
 		db.Exec(`DELETE FROM "PmParty" WHERE "createdById" = $1`, a)   //nolint:errcheck
 		db.Exec(`DELETE FROM "Employee" WHERE id IN ($1, $2)`, a, b)   //nolint:errcheck
-	})
+	}()
 	s := NewPmService(db)
 	s.now = func() time.Time { return time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC) }
 	str := func(v string) *string { return &v }
@@ -109,11 +110,11 @@ func TestPmContractLive(t *testing.T) {
 	}
 
 	// ═ الباطن ═
-	party, err := s.AddParty(a, PmPartyInput{Name: "مقاول تجربة للهياكل", Trade: "steel"})
+	party, err := s.AddParty(a, PmPartyInput{Name: "مقاول تجربة " + a[:6], Trade: "steel"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.AddParty(a, PmPartyInput{Name: "مقاول تجربة للهياكل", Trade: "civil"}); err == nil {
+	if _, err := s.AddParty(a, PmPartyInput{Name: "مقاول تجربة " + a[:6], Trade: "civil"}); err == nil {
 		t.Fatal("اسم مكرر بالدليل مر")
 	}
 	sc, err := s.AddSubcontract(a, pid, PmSubcontractInput{PartyID: party, Title: "الهيكل الحديدي", Value: 20_000_000, RetentionPct: 10, AdvanceAmount: 2_000_000})

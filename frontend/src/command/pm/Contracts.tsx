@@ -104,7 +104,7 @@ function SubModal({ x, sub, onClose, onSaved }: { x: Detail; sub?: Subcontract; 
         <Field label="نطاق الشغل" wide><textarea className="input" value={f.scope} onChange={(e) => set('scope', e.target.value)} /></Field>
         <Field label="القيمة (د.ع)"><input className="input num" inputMode="numeric" value={f.value} onChange={(e) => set('value', e.target.value)} /></Field>
         <Field label="المحتجز %" hint="يُحتجز من كل مستخلص حتى انتهاء العمل"><input className="input num" inputMode="decimal" disabled={locked} value={f.retentionPct} onChange={(e) => set('retentionPct', e.target.value)} /></Field>
-        <Field label="المقدمة (د.ع)" hint="تنسترد من المستخلصات بنسبتها"><input className="input num" inputMode="numeric" disabled={locked} value={f.advanceAmount} onChange={(e) => set('advanceAmount', e.target.value)} /></Field>
+        <Field label="المقدمة (د.ع)" hint="تُسترد من المستخلصات بنسبتها"><input className="input num" inputMode="numeric" disabled={locked} value={f.advanceAmount} onChange={(e) => set('advanceAmount', e.target.value)} /></Field>
         <Field label="البداية"><input className="input" type="date" value={f.startDate} onChange={(e) => set('startDate', e.target.value)} /></Field>
         <Field label="النهاية"><input className="input" type="date" value={f.endDate} onChange={(e) => set('endDate', e.target.value)} /></Field>
         <Field label="الحالة"><select className="input" value={f.status} onChange={(e) => set('status', e.target.value)}>{Object.entries(SUB_ST).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></Field>
@@ -222,7 +222,7 @@ function CertModal({ x, sub, onClose, onSaved }: { x: Detail; sub: Subcontract |
   const c = pv?.calc
   return (
     <Modal title={(sub ? 'مستخلص ' + sub.code + ' · ' + sub.partyName : 'مستخلص للزبون') + (pv ? ' — رقم ' + pv.seq : '')} onClose={onClose}
-      footer={<><button className="btn primary" disabled={s.busy || !c || c.thisGross <= 0} onClick={() => s.run(() => post(base, body), 'انعدّ المستخلص — ينتظر اعتماد')}>حفظ كمسودة</button><button className="btn" onClick={onClose}>إلغاء</button></>}>
+      footer={<><button className="btn primary" disabled={s.busy || !c || c.thisGross <= 0} onClick={() => s.run(() => post(base, body), 'أُعدّ المستخلص — ينتظر اعتماد')}>حفظ كمسودة</button><button className="btn" onClick={onClose}>إلغاء</button></>}>
       <ErrorBox error={s.err ?? pvErr} />
       {pv?.openDraft && <div className="pm-alert warn">⚠ يوجد مستخلص مسودة للعقد نفسه — اعتمده أو ألغه أولاً.</div>}
       {!pv && <Loading />}

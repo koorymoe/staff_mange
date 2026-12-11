@@ -207,6 +207,8 @@ type PmDetail struct {
 	Bonds        []PmBond           `json:"bonds"`
 	CostByCat    map[string]float64 `json:"costByCategory"`
 	Today        string             `json:"today"`
+	// المرحلة د: المسار الحرج وخط الأساس (pm_schedule.go)
+	Schedule PmScheduleInfo `json:"schedule"`
 }
 
 type PmCard struct {
@@ -219,6 +221,7 @@ type PmPortfolio struct {
 	Totals   map[string]float64 `json:"totals"`
 	Alerts   []PmPortfolioAlert `json:"alerts"`
 	Today    string             `json:"today"`
+	Pulse    map[string]float64 `json:"pulse"` // نبض الشركة: مبيعات، عقارات، باطن، ضمانات، موقع (pm_pulse.go)
 }
 
 type PmPortfolioAlert struct {
@@ -305,6 +308,11 @@ func (s *PmService) metricsFor(q sqlx.Queryer, p PmProject, today time.Time) (pm
 		return pm.Metrics{}, err
 	}
 	m.Alerts = append(m.Alerts, extra...)
+	site, err := siteAlerts(q, p.ID, today)
+	if err != nil {
+		return pm.Metrics{}, err
+	}
+	m.Alerts = append(m.Alerts, site...)
 	return m, nil
 }
 
@@ -344,6 +352,10 @@ func (s *PmService) Portfolio() (*PmPortfolio, error) {
 	}
 	// الأحمر أول
 	sortAlerts(out.Alerts)
+	var err error
+	if out.Pulse, err = s.pulse(); err != nil {
+		return nil, err
+	}
 	return out, nil
 }
 
@@ -399,6 +411,9 @@ func (s *PmService) Get(id string) (*PmDetail, error) {
 		}
 	}
 	if err := s.contractDetail(d, today); err != nil {
+		return nil, err
+	}
+	if err := s.scheduleDetail(d, today); err != nil {
 		return nil, err
 	}
 	for _, c := range d.Costs {
@@ -682,6 +697,18 @@ func (s *PmService) samePredecessor(tx *sqlx.Tx, projectID string, pred *string,
 	var ok bool
 	if err := tx.Get(&ok, `SELECT true FROM "PmTask" WHERE id=$1 AND "projectId"=$2 AND "archivedAt" IS NULL`, *pred, projectID); err != nil {
 		return PmUserErr("المرحلة السابقة ليست من هذا المشروع")
+	}
+	// ماكو حلقات: سلسلة السوابق من السابقة الجديدة ما توصل للمرحلة نفسها (12-10، المسار الحرج).
+	if self != "" {
+		var loop bool
+		if err := tx.Get(&loop, `WITH RECURSIVE ch(id, depth) AS (SELECT $1::text, 0 UNION ALL
+			SELECT t."predecessorId", ch.depth + 1 FROM "PmTask" t JOIN ch ON t.id = ch.id WHERE t."predecessorId" IS NOT NULL AND ch.depth < 500)
+			SELECT EXISTS (SELECT 1 FROM ch WHERE id = $2)`, *pred, self); err != nil {
+			return err
+		}
+		if loop {
+			return PmUserErr("هذه السابقة تُحدث حلقة (المرحلة تعود لتسبق نفسها)")
+		}
 	}
 	return nil
 }

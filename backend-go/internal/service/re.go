@@ -577,7 +577,7 @@ func (in *ReUnitInput) check() error {
 	case in.AskingRent < 0 || in.AskingRent > 1e12:
 		return PmUserErr("الإيجار المطلوب")
 	case in.Area != nil && (*in.Area <= 0 || *in.Area > 1e7):
-		return PmUserErr("المساحة غلط")
+		return PmUserErr("المساحة غير صحيحة")
 	case in.Rooms != nil && (*in.Rooms < 0 || *in.Rooms > 100):
 		return PmUserErr("عدد الغرف غلط")
 	}

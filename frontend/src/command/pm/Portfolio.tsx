@@ -33,6 +33,8 @@ export default function Portfolio({ onOpen, onNew }: { onOpen: (id: string) => v
             <Kpi k="قيمة الفرص" v={short(t.pipelineValue)} h="عروض ومناقصات" />
           </div>
 
+          <Pulse v={p.pulse} />
+
           <div className="grid2">
             <div className="card stack">
               <div className="spread"><h3 style={{ margin: 0 }}>صحة المشاريع الشغّالة</h3><span className="hint">{healthTotal} مشروع</span></div>
@@ -105,6 +107,43 @@ export default function Portfolio({ onOpen, onNew }: { onOpen: (id: string) => v
           )}
         </>
       )}
+    </div>
+  )
+}
+
+// نبض الشركة: رقم من كل وحدة بالنظام — كلها محسوبة من السجلات.
+function Pulse({ v }: { v: Record<string, number> }) {
+  const n = (k: string) => v[k] ?? 0
+  const bad = (x: number) => (x > 0 ? ' bad' : '')
+  const box = (title: string, rows: [string, string, string?][]) => (
+    <div className="pulse-box">
+      <h4>{title}</h4>
+      {rows.map(([k, val, cls]) => <div key={k} className={'pulse-row' + (cls ?? '')}><span>{k}</span><b className="num">{val}</b></div>)}
+    </div>
+  )
+  return (
+    <div className="card">
+      <div className="spread"><h3 style={{ margin: 0 }}>نبض الشركة</h3><span className="hint">مبيعات · عقارات · باطن · ضمانات · موقع</span></div>
+      <div className="pulse-grid">
+        {box('بيع وحداتنا', [
+          ['مبيوعة / الكل', n('unitsSold') + ' / ' + n('unitsTotal')], ['محجوزة', String(n('unitsReserved'))],
+          ['المقبوض', short(n('salesCollected'))], ['أقساط متأخرة', short(n('salesOverdue')), bad(n('salesOverdue'))], ['تستحق خلال 30 يوم', short(n('salesDue30'))],
+        ])}
+        {box('العقارات المُدارة', [
+          ['العقارات / الوحدات', n('re_properties') + ' / ' + n('re_units')], ['الإشغال', n('re_occupancyPct') + '%'],
+          ['المحصّل هذا الشهر', short(n('re_collectedMonth'))], ['إيجارات متأخرة', short(n('re_overdue')), bad(n('re_overdue'))], ['أتعابنا هذا الشهر', short(n('re_feesMonth'))],
+        ])}
+        {box('مقاولي الباطن', [
+          ['مستحق لهم غير مصروف', short(n('subPayable')), n('subPayable') > 0 ? ' warn' : ''], ['مستخلصات تنتظر اعتماد', String(n('certDrafts')), n('certDrafts') > 0 ? ' warn' : ''],
+        ])}
+        {box('الضمانات', [
+          ['تنتهي خلال 30 يوم', String(n('bondsExpiring')), n('bondsExpiring') > 0 ? ' warn' : ''], ['منتهية وبعدها فعّالة', String(n('bondsExpired')), bad(n('bondsExpired'))],
+        ])}
+        {box('الموقع والسلامة', [
+          ['بنود مفتوحة', String(n('siteOpen'))], ['فات موعدها', String(n('siteOverdue')), n('siteOverdue') > 0 ? ' warn' : ''],
+          ['عدم مطابقة عالية', String(n('ncrHigh')), bad(n('ncrHigh'))], ['سلامة خطيرة', String(n('hseHigh')), bad(n('hseHigh'))],
+        ])}
+      </div>
     </div>
   )
 }

@@ -7,7 +7,7 @@ import { KIND, STATUS, type Options, type Portfolio as P } from './types'
 import Workspace from './Workspace'
 
 // ◆ المشاريع داخل مركز القيادة: اللوحة أو القائمة، ومساحة المشروع إذا انفتح واحد.
-export default function PmApp({ view, openId, onOpen }: { view: 'dash' | 'list'; openId: string | null; onOpen: (id: string | null) => void }) {
+export default function PmApp({ view, openId, onOpen, startTab }: { view: 'dash' | 'list'; openId: string | null; onOpen: (id: string | null) => void; startTab?: 'sales' }) {
   const o = useLoad(() => api<Options>('/pm/options'), [])
   const [creating, setCreating] = useState(false)
   if (o.loading && !o.data) return <Loading />
@@ -15,7 +15,7 @@ export default function PmApp({ view, openId, onOpen }: { view: 'dash' | 'list';
   const opts = o.data!
   return (
     <>
-      {openId ? <Workspace key={openId} id={openId} opts={opts} onBack={() => onOpen(null)} />
+      {openId ? <Workspace key={openId} id={openId} opts={opts} startTab={startTab} onBack={() => onOpen(null)} />
         : view === 'dash' ? <Portfolio onOpen={onOpen} onNew={() => setCreating(true)} />
           : <List onOpen={onOpen} onNew={() => setCreating(true)} />}
       {creating && <ProjectForm opts={opts} onClose={() => setCreating(false)} onSaved={(id) => { setCreating(false); onOpen(id) }} />}

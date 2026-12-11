@@ -183,3 +183,39 @@
 .pm-card .nums b { display: block; font-size: 13.5px; color: #fff; direction: ltr; text-align: right; unicode-bidi: plaintext; }
 .pm-seg { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, 0.06); }
 .pm-seg > i { display: block; height: 100%; }
+
+/* 🏘️ خريطة وحدات البيع (12-10): كل وحدة بطاقة، والحالة بحدّها — بس ألوان المركز (سماوي/وردي/قرمزي) */
+.sale-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
+.sale-unit { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-inline-start: 3px solid rgba(255, 255, 255, 0.2); }
+.sale-unit.available { border-inline-start-color: #22d3ee; }
+.sale-unit.reserved { border-inline-start-color: #f472b6; }
+.sale-unit.sold { border-inline-start-color: #e0245e; background: rgb(224 36 94 / 6%); }
+.sale-unit.delivered { border-inline-start-color: #8b0f3a; opacity: 0.85; }
+
+/* 🦺 سجل الموقع: شرائح الأنواع (فلتر + عدّاد) */
+.site-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.site-kind { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; border-radius: 12px; text-align: start; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--text-2); }
+.site-kind b { color: #fff; font-size: .9rem; }
+.site-kind span { font-size: .78rem; }
+.site-kind em { font-style: normal; color: #f472b6; }
+.site-kind i { font-style: normal; font-size: .72rem; color: #fda4af; background: rgb(224 36 94 / 18%); border-radius: 99px; padding: 0 7px; }
+.site-kind.on { border-color: #e0245e; background: rgb(224 36 94 / 12%); box-shadow: 0 0 0 1px rgb(224 36 94 / 35%) inset; }
+
+/* 📅 المسار الحرج وخط الأساس بالـGantt (12-10) */
+.pm-gantt-row.crit .lbl b { color: #e0245e; }
+.pm-gbar.crit { border: 1.5px solid #e0245e; box-shadow: 0 0 0 1px rgb(224 36 94 / 35%), 0 0 14px rgb(224 36 94 / 35%); }
+.pm-gbase { position: absolute; top: 6px; height: 26px; border-radius: 7px; border: 1px dashed rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.03); pointer-events: none; }
+.pm-gfc { position: absolute; top: 31px; height: 3px; border-radius: 3px; background: #22d3ee; box-shadow: 0 0 6px rgb(34 211 238 / 60%); pointer-events: none; }
+.pm-gfc.slip { background: #f472b6; box-shadow: 0 0 6px rgb(244 114 182 / 60%); }
+.cpm-chain { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.cpm-chain span { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: rgb(224 36 94 / 16%); color: #fda4af; border: 1px solid rgb(224 36 94 / 40%); }
+.cpm-chain span:not(:last-child)::after { content: ' ←'; color: rgba(255, 255, 255, 0.4); }
+
+/* 📊 نبض الشركة (لوحة المشاريع) */
+.pulse-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 12px; }
+.pulse-box { padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.09); }
+.pulse-box h4 { margin: 0 0 8px; font-size: .88rem; color: #67e8f9; }
+.pulse-row { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 3px 0; color: var(--text-2); }
+.pulse-row b { color: #fff; }
+.pulse-row.warn b { color: #f472b6; }
+.pulse-row.bad b { color: #e0245e; }

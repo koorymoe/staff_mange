@@ -3,6 +3,7 @@ import ElecDesignPage from './ElecDesignPage'
 import { CmdHosts } from './kit'
 import './kit.css'
 import { PartiesPage } from './pm/Contracts'
+import { SalesOverviewPage } from './pm/Sales'
 import ReApp from './re/ReApp'
 import PmApp from './pm/Projects'
 import SolarCalcPage from './SolarCalcPage'
@@ -26,7 +27,7 @@ import './theme.css'
 
 type Panel = { title: string; sub: string; pending: string }
 // view: شاشة حقيقية بدل اللوحات الفارغة (12-10: المشاريع والمقاولات + التصميم الكهربائي)
-type View = 'pm-dash' | 'pm-list' | 'pm-parties' | 're' | 'elec' | 'solar'
+type View = 'pm-dash' | 'pm-list' | 'pm-parties' | 're' | 're-sales' | 'elec' | 'solar'
 type Tab = { key: string; label: string; tiles?: string[]; panels: Panel[]; view?: View }
 type Section = { key: string; label: string; icon: string; tabs: Tab[] }
 
@@ -47,7 +48,10 @@ const SECTIONS: Section[] = [
     key: 're',
     label: 'العقارات',
     icon: '⌂',
-    tabs: [{ key: 'props', label: 'العقارات المُدارة', panels: [], view: 're' }],
+    tabs: [
+      { key: 'props', label: 'العقارات المُدارة', panels: [], view: 're' },
+      { key: 'sales', label: 'مبيعات وحداتنا', panels: [], view: 're-sales' },
+    ],
   },
   {
     key: 'design',
@@ -100,7 +104,7 @@ const SECTIONS: Section[] = [
         key: 'issue',
         label: 'إصدار أمر',
         panels: [
-          { title: 'أمر جديد', sub: 'لمنو، شنو، وشوقت', pending: 'ينتظر: قناة الأوامر' },
+          { title: 'أمر جديد', sub: 'لمن، وماذا، ومتى', pending: 'ينتظر: قناة الأوامر' },
           { title: 'قوالب جاهزة', sub: 'أوامر تتكرر', pending: 'ينتظر: قناة الأوامر' },
         ],
       },
@@ -353,6 +357,7 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
                 : current.view === 'solar' ? <SolarCalcPage />
                 : current.view === 'pm-parties' ? <PartiesPage />
                 : current.view === 're' ? <ReApp openId={openProject} onOpen={setOpenProject} />
+                : current.view === 're-sales' ? (openProject ? <PmApp view="list" openId={openProject} onOpen={setOpenProject} startTab="sales" /> : <SalesOverviewPage onOpen={setOpenProject} />)
                   : <PmApp view={current.view === 'pm-dash' ? 'dash' : 'list'} openId={openProject}
                       onOpen={(id) => { setOpenProject(id); if (id && current.view === 'pm-dash') setPickedTab('list') }} />
             ) : (<>
