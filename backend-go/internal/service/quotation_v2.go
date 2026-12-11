@@ -34,7 +34,7 @@ func (s *MoneyAuditService) quotationV2(from, to time.Time) AuditSection {
 
 	// ٢.٢ — بند بكمية صفر أو سالبة، أو بسعر سالب
 	sec.Checks = append(sec.Checks, check("quot_v2_bad_item", "بنود بكمية أو سعر غير صحيح",
-		"قاعدة البناء الجديد ٢.٢: الكمية وسعر الوحدة لا يكونان سالبين، والكمية صفر بند فارغ. الرقم سعر الوحدة.",
+		"قاعدة البناء الجديد ٢.٢: الكمية وسعر الوحدة لا يكونان سالبين، والكمية صفر تعني بنداً فارغاً. الرقم سعر الوحدة.",
 		s.list(`SELECT q."quotationNumber" AS ref,
 				it."productName" || ' · الكمية ' || it.quantity::text AS label,
 				it."unitPrice"::float8 AS amount, to_char(q."createdAt", 'YYYY-MM-DD') AS date
@@ -46,7 +46,7 @@ func (s *MoneyAuditService) quotationV2(from, to time.Time) AuditSection {
 
 	// ٢.٥ — كسور دينار في المبالغ
 	n := check("quot_v2_fractions", "عروض بمبالغ فيها كسور دينار",
-		"قاعدة البناء الجديد ٢.٥: المبالغ بالدينار كاملاً بلا كسور. النظام الحالي يحسب الخصم والضريبة بالنسبة فتطلع كسور. الرقم هو الصافي كما هو محفوظ.",
+		"قاعدة البناء الجديد ٢.٥: المبالغ بالدينار كاملاً بلا كسور. النظام الحالي يحسب الخصم والضريبة بالنسبة فتنتج كسور. الرقم هو الصافي كما هو محفوظ.",
 		s.list(`SELECT q."quotationNumber" AS ref, q."customerName" AS label,
 				q."netTotal"::float8 AS amount, to_char(q."createdAt", 'YYYY-MM-DD') AS date
 			FROM "Quotation" q
