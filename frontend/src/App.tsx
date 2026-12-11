@@ -81,6 +81,7 @@ const KpiPage = lazyRetry(() => import('./pages/KpiPage'))
 const ComplaintsPage = lazyRetry(() => import('./pages/ComplaintsPage'))
 const InventoryPage = lazyRetry(() => import('./pages/InventoryPage'))
 const ItAssetsPage = lazyRetry(() => import('./pages/ItAssetsPage'))
+const StockPage = lazyRetry(() => import('./pages/StockPage'))
 const MediaPage = lazyRetry(() => import('./pages/MediaPage'))
 const DisciplineRecordPage = lazyRetry(() => import('./pages/DisciplineRecordPage'))
 const PeerVoicePage = lazyRetry(() => import('./pages/PeerVoicePage'))
@@ -343,6 +344,7 @@ function App() {
               رابطها بيده — نفس القيد المطبّق بالسيرفر. */}
           <Route path="inventory" element={<RequirePermission permission="inventory"><InventoryPage /></RequirePermission>} />
           <Route path="it-assets" element={<RequirePermission permission="it_assets"><ItAssetsPage /></RequirePermission>} />
+          <Route path="stock" element={<RequirePermission permission="stock_view" anyOf={['stock_move', 'stock_manage']}><StockPage /></RequirePermission>} />
           <Route path="media" element={<RequirePermission permission="media" anyOf={['project_management']} roles={['MEDIA', 'PUBLIC_RELATIONS']}><MediaPage /></RequirePermission>} />
           <Route path="it-stats" element={<RequirePermission permission="it_stats" anyOf={['it_assets']}><ItStatsPage /></RequirePermission>} />
           <Route path="my-inventory" element={<MyInventory />} />

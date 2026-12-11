@@ -124,6 +124,7 @@ export const V2_MAP: Record<string, Entry> = {
   '/store-tools': e('materials', 46, '🏬 أدوات المخزن'),
   '/procurement': e('materials', 48, '🛒 طلبات المواد'),
   '/suppliers': e('materials', 49, '🏭 الموردون'),
+  '/stock': e('materials', 49.5, '📦 المخزن'),
   '/tech-suppliers': e('materials', 51, '🛠️ موردو التقنيين'),
   '/supplier-relations': e('materials', 51.5, '🤝 العلاقات مع الموردين'),
   '/vehicles': e('materials', 55, '🚗 إدارة المركبات'),

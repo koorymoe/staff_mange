@@ -34,7 +34,7 @@ var PermissionGroups = []PermissionGroup{
 		Perms: []string{"project_management", "project_create_only", "my_projects", "quotation_create", "quotation_edit_own", "quotation_manage_all",
 			"quotation_system", "network_prices", "solar_system", "gps_system", "gps_requests", "content_technician", "service_managers", "manage_services", "service_prices"}},
 	{Key: "stores", Title: "📦 المخزن والمشتريات",
-		Perms: []string{"inventory", "inventory_follow", "tool_requests", "tool_requests_approve", "procurement", "procurement_personal", "procurement_customer",
+		Perms: []string{"inventory", "inventory_follow", "tool_requests", "tool_requests_approve", "procurement", "procurement_personal", "procurement_customer", "stock_view", "stock_move", "stock_manage",
 			"procurement_manual", "suppliers_management", "supplier_relations", "tech_suppliers", "leader_basket", "device_maintenance"}},
 	{Key: "vehicles", Title: "🚗 المركبات", Perms: []string{"vehicle_management", "vehicle_admin"}},
 	{Key: "me", Title: "👤 أنا (بنود القائمة)", Perms: []string{"me_field_tasks", "me_handovers", "me_handover_invoices", "me_paperwork", "me_service_invoice", "me_my_work", "me_service_report", "me_tool_custody", "me_my_inventory", "me_attendance", "me_leaves", "me_remote_hours", "me_assigned_projects", "me_tech_projects", "me_expenses", "me_my_position", "me_my_rating", "me_manager_requests", "me_gps_board", "me_car_wash"}},
