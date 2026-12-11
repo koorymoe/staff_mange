@@ -76,6 +76,13 @@ func main() {
 		haveO, _ := models.IntrospectObjects(db)
 		if p := models.DiffAll(models.Tables(), models.Enums(), models.Objects(), have, haveE, haveO); !p.Empty() {
 			log.Printf("⚠️ [models] القاعدة مو مطابقة للموديلات: %d ناقص بالقاعدة، %d زايد/متغيّر — go run ./cmd/makemigration -check", len(p.Safe), len(p.NeedsApproval))
+			// (12-11) الفرق نفسه بالسجل — على السيرفر ماكو Go حتى نشغّل -check، فنطبعه هنا.
+			for _, d := range p.Safe {
+				log.Printf("   ＋ ناقص بالقاعدة: %s", strings.ReplaceAll(d, "\n", " "))
+			}
+			for _, d := range p.NeedsApproval {
+				log.Printf("   ⚠️ زايد/متغيّر: %s", d)
+			}
 		} else {
 			log.Printf("✅ [models] القاعدة مطابقة للموديلات (%d جدول)", len(have))
 		}
