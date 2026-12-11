@@ -3,6 +3,7 @@ import { Badge, Bar, ErrorBox, Field, Health, Kpi, Loading, Modal, Tabs } from '
 import { api, askText, errMsg, fmtDate, fmtDateTime, money, pct, post, short, toast, today, useLoad } from '../kitlib'
 import ProjectForm from './ProjectForm'
 import { ProjectReport } from './Report'
+import { DisciplineChips, TemplateModal } from './Disciplines'
 import { BondsSheet, CertificatesSheet, SubcontractsSheet } from './Contracts'
 import { SalesSheet } from './Sales'
 import { SiteSheet } from './Site'
@@ -17,6 +18,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
   const [tab, setTab] = useState<TabKey>(startTab ?? 'dash')
   const [edit, setEdit] = useState(false)
   const [report, setReport] = useState(false)
+  const [tpl, setTpl] = useState(false)
   if (d.loading && !d.data) return <Loading />
   if (d.error && !d.data) return <div className="edx"><ErrorBox error={d.error} /><button className="btn" onClick={onBack}>→ رجوع</button></div>
   const x = d.data!
@@ -37,8 +39,10 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
             <b>{p.code}</b> · {KIND[p.kind]} · {p.clientName}{p.managerName ? ' · مدير المشروع: ' + p.managerName : ''} · فتحه {p.createdByName}
           </p>
           <div className="row" style={{ gap: 8, marginTop: 6 }}><Badge tone={STATUS_TONE[p.status]}>{STATUS[p.status]}</Badge><Health h={m.health} /></div>
+          <DisciplineChips project={p} onSaved={d.reload} />
         </div>
         <div className="row" style={{ gap: 8 }}>
+          <button className="btn" onClick={() => setTpl(true)}>📚 من القوالب</button>
           <button className="btn" onClick={() => setReport(true)}>🖨 تقرير</button>
           <button className="btn" onClick={() => setEdit(true)}>✎ تعديل</button>
           <button className="btn" onClick={d.reload}>↻</button>
@@ -81,6 +85,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
         </div>
       )}
       {report && <ProjectReport x={x} onClose={() => setReport(false)} />}
+      {tpl && <TemplateModal project={p} onClose={() => setTpl(false)} onSaved={d.reload} />}
       {edit && <ProjectForm opts={opts} project={p} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); d.reload() }} />}
     </div>
   )

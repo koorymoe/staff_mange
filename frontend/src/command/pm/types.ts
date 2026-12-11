@@ -18,6 +18,7 @@ export type Project = {
   contractValue: number; advancePct: number; retentionPct: number; startDate: string | null; endDate: string | null
   notes: string | null; createdByName: string; createdAt: string; updatedAt: string
   handoverDate: string | null; handoverNote: string | null; handoverByName: string | null; dlpMonths: number; dlpEnd: string | null
+  disciplines: string[] | null
 }
 export type Card = Project & { metrics: Metrics }
 export type Portfolio = { projects: Card[]; totals: Record<string, number>; alerts: { projectId: string; code: string; name: string; level: 'danger' | 'warn'; text: string }[]; today: string; pulse: Record<string, number> }
@@ -67,7 +68,7 @@ export const BILL_KIND: Record<string, string> = { advance: 'مقدمة', progre
 export const BILL_ST: Record<string, string> = { planned: 'مخططة', invoiced: 'مفوترة', paid: 'مستلمة' }
 export const CHANGE_ST: Record<string, string> = { pending: 'ينتظر قرار', approved: 'موافق', rejected: 'مرفوض' }
 export const EVENT: Record<string, string> = {
-  'project.create': 'أنشأ المشروع', 'project.update': 'عدّل المشروع', 'project.archive': 'أرشف المشروع', 'project.handover': 'سلّم المشروع للزبون', 'boq.rate.add': 'ضاف سطر لتحليل سعر بند', 'boq.rate.archive': 'شال سطر من تحليل السعر', 'boq.markup': 'غيّر نسب البند', 'boq.rate.apply': 'طبّق تحليل السعر على البند',
+  'project.create': 'أنشأ المشروع', 'project.update': 'عدّل المشروع', 'project.archive': 'أرشف المشروع', 'project.handover': 'سلّم المشروع للزبون', 'project.disciplines': 'حدّث اختصاصات المشروع', 'template.apply': 'أضاف من قالب اختصاص', 'boq.rate.add': 'ضاف سطر لتحليل سعر بند', 'boq.rate.archive': 'شال سطر من تحليل السعر', 'boq.markup': 'غيّر نسب البند', 'boq.rate.apply': 'طبّق تحليل السعر على البند',
   'task.add': 'أضاف مرحلة', 'task.update': 'حدّث مرحلة', 'task.archive': 'شال مرحلة',
   'boq.add': 'أضاف بند كميات', 'boq.update': 'حدّث بند', 'boq.archive': 'شال بند',
   'cost.add': 'سجّل مصروف', 'cost.void': 'ألغى مصروف',
@@ -140,3 +141,8 @@ export const SITE_HINT: Record<SiteKind, string> = {
 }
 export const SEVERITY: Record<string, string> = { low: 'منخفضة', medium: 'متوسطة', high: 'عالية', critical: 'حرجة' }
 export const SITE_ST: Record<string, string> = { open: 'مفتوح', in_progress: 'قيد المعالجة', closed: 'مغلق', cancelled: 'ملغي' }
+
+// ═══ الاختصاصات ومكتبة القوالب (الوحدة ١٣) — المكتبة تأتي من الخادم ═══
+export type TplPhase = { code: string; name: string }
+export type TplItem = { code: string; section: string; description: string; unit: string }
+export type Discipline = { key: string; name: string; icon: string; prefix: string; phases: TplPhase[]; items: TplItem[] }

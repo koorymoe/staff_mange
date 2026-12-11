@@ -1862,6 +1862,13 @@ func autoMigrations() []Migration {
 			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
 		`,
 		},
+		{
+			Version: "0572_command_disciplines",
+			SQL: `
+			ALTER TABLE "PmProject" ADD COLUMN IF NOT EXISTS "disciplines" text[] DEFAULT '{}'::text[] NOT NULL;
+			ALTER TABLE "PmProject" ADD CONSTRAINT "PmProject_disciplines_check" CHECK ((cardinality(disciplines) <= 20));
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

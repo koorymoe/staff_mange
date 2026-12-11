@@ -28,6 +28,7 @@ func init() {
 			{Name: "handoverById", Type: "text"},
 			{Name: "handoverNote", Type: "text"},
 			{Name: "dlpMonths", Type: "integer", NotNull: true, Default: "12"},
+			{Name: "disciplines", Type: "text[]", NotNull: true, Default: "'{}'::text[]"},
 			{Name: "createdById", Type: "text", NotNull: true},
 			{Name: "archivedAt", Type: "timestamp with time zone"},
 			{Name: "archivedById", Type: "text"},
@@ -36,6 +37,7 @@ func init() {
 			{Name: "updatedAt", Type: "timestamp with time zone", NotNull: true, Default: "now()"},
 		},
 		Constraints: []Constraint{
+			{Name: "PmProject_disciplines_check", Def: "CHECK ((cardinality(disciplines) <= 20))"},
 			{Name: "PmProject_pkey", Def: "PRIMARY KEY (id)"},
 			{Name: "PmProject_code_key", Def: "UNIQUE (code)"},
 			{Name: "PmProject_customerId_fkey", Def: "FOREIGN KEY (\"customerId\") REFERENCES \"Customer\"(id) ON DELETE SET NULL"},

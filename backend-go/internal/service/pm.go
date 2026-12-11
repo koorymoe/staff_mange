@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
 
 	"staffmange-api/internal/pm"
 )
@@ -46,34 +47,35 @@ func (s *PmService) Today() time.Time {
 // ═══ الأنواع ═══
 
 type PmProject struct {
-	ID               string    `db:"id" json:"id"`
-	Code             string    `db:"code" json:"code"`
-	Name             string    `db:"name" json:"name"`
-	Kind             string    `db:"kind" json:"kind"`
-	Status           string    `db:"status" json:"status"`
-	ClientName       string    `db:"clientName" json:"clientName"`
-	ClientPhone      *string   `db:"clientPhone" json:"clientPhone"`
-	CustomerID       *string   `db:"customerId" json:"customerId"`
-	CustomerName     *string   `db:"customerName" json:"customerName"`
-	CompanyProjectID *string   `db:"companyProjectId" json:"companyProjectId"`
-	CompanyProject   *string   `db:"companyProjectName" json:"companyProjectName"`
-	SiteAddress      *string   `db:"siteAddress" json:"siteAddress"`
-	ManagerID        *string   `db:"managerId" json:"managerId"`
-	ManagerName      *string   `db:"managerName" json:"managerName"`
-	ContractValue    float64   `db:"contractValue" json:"contractValue"`
-	AdvancePct       float64   `db:"advancePct" json:"advancePct"`
-	RetentionPct     float64   `db:"retentionPct" json:"retentionPct"`
-	StartDate        *string   `db:"startDate" json:"startDate"`
-	EndDate          *string   `db:"endDate" json:"endDate"`
-	Notes            *string   `db:"notes" json:"notes"`
-	HandoverDate     *string   `db:"handoverDate" json:"handoverDate"` // تسليم المشروع للزبون (بداية فترة الضمان)
-	HandoverNote     *string   `db:"handoverNote" json:"handoverNote"`
-	HandoverByName   *string   `db:"handoverByName" json:"handoverByName"`
-	DlpMonths        int       `db:"dlpMonths" json:"dlpMonths"`
-	DlpEnd           *string   `db:"dlpEnd" json:"dlpEnd"` // نهاية فترة الضمان = التسليم + الأشهر
-	CreatedByName    string    `db:"createdByName" json:"createdByName"`
-	CreatedAt        time.Time `db:"createdAt" json:"createdAt"`
-	UpdatedAt        time.Time `db:"updatedAt" json:"updatedAt"`
+	ID               string         `db:"id" json:"id"`
+	Code             string         `db:"code" json:"code"`
+	Name             string         `db:"name" json:"name"`
+	Kind             string         `db:"kind" json:"kind"`
+	Status           string         `db:"status" json:"status"`
+	ClientName       string         `db:"clientName" json:"clientName"`
+	ClientPhone      *string        `db:"clientPhone" json:"clientPhone"`
+	CustomerID       *string        `db:"customerId" json:"customerId"`
+	CustomerName     *string        `db:"customerName" json:"customerName"`
+	CompanyProjectID *string        `db:"companyProjectId" json:"companyProjectId"`
+	CompanyProject   *string        `db:"companyProjectName" json:"companyProjectName"`
+	SiteAddress      *string        `db:"siteAddress" json:"siteAddress"`
+	ManagerID        *string        `db:"managerId" json:"managerId"`
+	ManagerName      *string        `db:"managerName" json:"managerName"`
+	ContractValue    float64        `db:"contractValue" json:"contractValue"`
+	AdvancePct       float64        `db:"advancePct" json:"advancePct"`
+	RetentionPct     float64        `db:"retentionPct" json:"retentionPct"`
+	StartDate        *string        `db:"startDate" json:"startDate"`
+	EndDate          *string        `db:"endDate" json:"endDate"`
+	Notes            *string        `db:"notes" json:"notes"`
+	HandoverDate     *string        `db:"handoverDate" json:"handoverDate"` // تسليم المشروع للزبون (بداية فترة الضمان)
+	HandoverNote     *string        `db:"handoverNote" json:"handoverNote"`
+	HandoverByName   *string        `db:"handoverByName" json:"handoverByName"`
+	DlpMonths        int            `db:"dlpMonths" json:"dlpMonths"`
+	DlpEnd           *string        `db:"dlpEnd" json:"dlpEnd"`           // نهاية فترة الضمان = التسليم + الأشهر
+	Disciplines      pq.StringArray `db:"disciplines" json:"disciplines"` // اختصاصات المشروع (pm.Disciplines)
+	CreatedByName    string         `db:"createdByName" json:"createdByName"`
+	CreatedAt        time.Time      `db:"createdAt" json:"createdAt"`
+	UpdatedAt        time.Time      `db:"updatedAt" json:"updatedAt"`
 }
 
 const pmProjectCols = `SELECT p.id, p.code, p.name, p.kind, p.status, p."clientName", p."clientPhone", p."customerId", c.name AS "customerName",
@@ -81,7 +83,7 @@ const pmProjectCols = `SELECT p.id, p.code, p.name, p.kind, p.status, p."clientN
 	p."contractValue"::float8 AS "contractValue", p."advancePct"::float8 AS "advancePct", p."retentionPct"::float8 AS "retentionPct",
 	to_char(p."startDate", 'YYYY-MM-DD') AS "startDate", to_char(p."endDate", 'YYYY-MM-DD') AS "endDate", p.notes,
 	to_char(p."handoverDate", 'YYYY-MM-DD') AS "handoverDate", p."handoverNote", hb.name AS "handoverByName", p."dlpMonths",
-	to_char(p."handoverDate" + make_interval(months => p."dlpMonths"), 'YYYY-MM-DD') AS "dlpEnd",
+	to_char(p."handoverDate" + make_interval(months => p."dlpMonths"), 'YYYY-MM-DD') AS "dlpEnd", p.disciplines,
 	cb.name AS "createdByName", p."createdAt", p."updatedAt"
 	FROM "PmProject" p
 	LEFT JOIN "Customer" c ON c.id = p."customerId"
