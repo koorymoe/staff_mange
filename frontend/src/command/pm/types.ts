@@ -31,7 +31,7 @@ export type Change = { id: string; code: string; title: string; reason: string; 
 export type Risk = { id: string; kind: string; title: string; detail: string | null; probability: number; impact: number; ownerId: string | null; ownerName: string | null; mitigation: string | null; dueDate: string | null; status: string; closedAt: string | null; closeNote: string | null }
 export type Log = { id: string; logDate: string; workers: number; weather: string | null; summary: string; problems: string | null; createdByName: string }
 export type Event = { actorName: string; action: string; detail: string; createdAt: string }
-export type Party = { id: string; name: string; trade: string; phone: string | null; note: string | null; contracts: number; totalValue: number; totalPaid: number; activeCount: number }
+export type Party = { id: string; name: string; trade: string; phone: string | null; note: string | null; contracts: number; totalValue: number; totalPaid: number; activeCount: number; ratingAvg: number | null; ratingCount: number }
 export type Subcontract = {
   id: string; code: string; partyId: string; partyName: string; partyTrade: string; title: string; scope: string | null; value: number; retentionPct: number; advanceAmount: number
   startDate: string | null; endDate: string | null; status: string; certified: number; netApproved: number; paid: number; retentionHeld: number; retentionReleased: number; retentionReleasedAt: string | null
@@ -83,6 +83,9 @@ export const EVENT: Record<string, string> = {
   'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'أغلق بند موقع', 'site.cancel': 'ألغى بند موقع', 'site.itp': 'ربط قائمة فحص جودة', 'site.check': 'سجّل نتائج فحص الجودة',
   'tender.save': 'سجّل بيانات المناقصة', 'tender.decide': 'قرار الدخول بالمناقصة', 'tender.submit': 'قدّم العطاء', 'tender.bid': 'سجّل سعر منافس', 'tender.bid.void': 'ألغى سعر منافس', 'tender.outcome': 'نتيجة المناقصة',
   'letter.add': 'سجّل كتاباً', 'letter.close': 'أغلق كتاباً بلا رد', 'letter.void': 'ألغى كتاباً',
+  'permit.add': 'سجّل رخصة', 'permit.submit': 'قدّم طلب رخصة', 'permit.decide': 'سجّل قرار جهة رسمية', 'permit.void': 'ألغى رخصة',
+  'meeting.add': 'سجّل محضر اجتماع', 'meeting.action': 'أضاف قرار اجتماع', 'meeting.action.close': 'أغلق قرار اجتماع', 'meeting.void': 'ألغى محضر اجتماع',
+  'party.rate': 'قيّم مقاولاً أو مورداً', 'party.rate.void': 'ألغى تقييماً',
   'sale.commission': 'صرف عمولة وسيط', 'sale.transfer': 'سجّل تنازل عن وحدة',
   'sale.add': 'باع وحدة', 'sale.deliver': 'سلّم وحدة', 'sale.cancel': 'فسخ عقد بيع', 'receipt.add': 'قبض قسط', 'receipt.void': 'ألغى سند قبض',
 }
