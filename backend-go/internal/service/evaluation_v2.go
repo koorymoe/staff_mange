@@ -37,6 +37,7 @@ func (s *MoneyAuditService) evaluationV2(from, to time.Time) AuditSection {
 				SELECT "technicianId", "leaderId", score, note, "createdAt" FROM "CrewRating"
 			) x JOIN "Employee" e ON e.id = x.ratee JOIN "Employee" r ON r.id = x.rater
 			WHERE x.score <= 2 AND btrim(COALESCE(x.note, '')) = '' AND x."createdAt" >= $1 AND x."createdAt" < $2
+			  AND e.role::text NOT IN ('ADMIN', 'OWNER')
 			ORDER BY x."createdAt"`, from, to)))
 
 	// ٠.٥ — التقييم الدوري السيء يُحتسب اليوم مباشرة، وفي v2 ينتظر تأكيد المسؤول
@@ -45,7 +46,7 @@ func (s *MoneyAuditService) evaluationV2(from, to time.Time) AuditSection {
 		s.list(`SELECT e.name AS ref, 'قيّمه ' || r.name || ' بـ' || x.score || ' من 5' AS label, x.score::float8 AS amount,
 				to_char(x."createdAt", 'YYYY-MM-DD') AS date
 			FROM "StaffRating" x JOIN "Employee" e ON e.id = x."rateeId" JOIN "Employee" r ON r.id = x."raterId"
-			WHERE x.score <= 2 AND x."createdAt" >= $1 AND x."createdAt" < $2
+			WHERE x.score <= 2 AND x."createdAt" >= $1 AND x."createdAt" < $2 AND e.role::text NOT IN ('ADMIN', 'OWNER')
 			ORDER BY x."createdAt"`, from, to))
 	n.Warn, n.OK = !n.OK, true
 	sec.Checks = append(sec.Checks, n)
@@ -76,7 +77,7 @@ func (s *MoneyAuditService) evaluationV2(from, to time.Time) AuditSection {
 				to_char(t."doneAt", 'YYYY-MM-DD') AS date
 			FROM "ExtraTask" t JOIN "Employee" e ON e.id = t."assignedToId"
 			WHERE t."cancelledAt" IS NULL AND t."doneAt" IS NOT NULL AND t."dueAt" IS NOT NULL AND t."doneAt" > t."dueAt"
-			  AND t."doneAt" >= $1 AND t."doneAt" < $2
+			  AND t."doneAt" >= $1 AND t."doneAt" < $2 AND e.role::text NOT IN ('ADMIN', 'OWNER')
 			ORDER BY t."doneAt"`, from, to))
 	n.Warn, n.OK = !n.OK, true
 	sec.Checks = append(sec.Checks, n)

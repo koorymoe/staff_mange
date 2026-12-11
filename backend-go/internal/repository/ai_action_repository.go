@@ -508,7 +508,7 @@ func (r *AiActionRepository) Subject(id string) (*WatchSubject, error) {
 // ActiveSubjects كل الموظفين الفعّالين — لتقرير المدير.
 func (r *AiActionRepository) ActiveSubjects() ([]WatchSubject, error) {
 	rows := []WatchSubject{}
-	if err := r.db.Select(&rows, `SELECT id, name, `+model.EffectiveRoleSQL(`"Employee".id`, `"Employee".role`)+` AS role, "isLeader", EXISTS (SELECT 1 FROM "ServiceManager" sm WHERE sm."employeeId" = "Employee".id) AS "isServiceManager" FROM "Employee" WHERE status = 'ACTIVE' ORDER BY name`); err != nil {
+	if err := r.db.Select(&rows, `SELECT id, name, `+model.EffectiveRoleSQL(`"Employee".id`, `"Employee".role`)+` AS role, "isLeader", EXISTS (SELECT 1 FROM "ServiceManager" sm WHERE sm."employeeId" = "Employee".id) AS "isServiceManager" FROM "Employee" WHERE status = 'ACTIVE' AND role::text <> 'OWNER' ORDER BY name` /* (دازاي 12-11) المالك ما ينحسب ولا ينراقب */); err != nil {
 		return nil, err
 	}
 	type pr struct {
