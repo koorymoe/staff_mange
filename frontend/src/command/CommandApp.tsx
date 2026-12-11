@@ -1,4 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { CustomersPage, MoneyPage, OpsPage } from './center/Intel'
+import { IssuePage, LivePage, LogPage } from './center/Orders'
+import { AlertsPage, NowPage, PulsePage } from './center/Overview'
+import { ReportPage } from './center/Reports'
+import { AuditPage, SessionsPage } from './center/Security'
+import { FieldPage, SupportPage } from './center/Units'
 import ElecDesignPage from './ElecDesignPage'
 import { CmdHosts } from './kit'
 import './kit.css'
@@ -14,33 +20,44 @@ import './theme.css'
 // طبقة عليا منفصلة عن نظام إدارة الشركة. الفكرة مأخوذة من PPSK
 // بالشبكات: **نفس اليوزر**، والباسورد هو الي يحدد أي نظام ينفتح.
 //
-// بهذي المرحلة: الشكل والهيكل بس — ماكو أي بيانات ولا أوامر تنتقل
-// بين الطبقتين. صاحب العمل طلبها هيج بالضبط: «كلشي ماريد منك حاليا
-// ترسل للنظام الكبير لا معلومات ولا شي، فقط تهيكله».
+// (12-11) تبدّل الاتفاق: «من نضره عامه وانت نازل لازم كلهن يشتغلن وي النظام
+// الجديد». الأقسام كلها تقرأ من نظام الشركة (قراءة فقط)، والأوامر تصدر
+// كتوجيهات الهيكل نفسها فتصل للموظفين بنظامهم الأزرق.
 //
 // ⚠️ ما يشارك النظام الحالي ولا مكوّن ولا لون. الطبقتين لازم يبقن
 // منفصلات بصرياً حتى المستخدم يعرف وين هو — الخلط خطير بطبقة
 // شغلها إنها تنطي أوامر.
 //
-// ⚠️ الشاشات فارغة **قصداً ومعلنة**، مو ناقصة بالخفية. كل لوحة
-// تكتب بأسفلها شنو تنتظر — حتى ما تنقري «معطّلة» ولا «مكسورة».
 
-type Panel = { title: string; sub: string; pending: string }
-// view: شاشة حقيقية بدل اللوحات الفارغة (12-10: المشاريع والمقاولات + التصميم الكهربائي)
+// view: كل تبويب شاشة حقيقية (12-10: المشاريع والعقارات والتصميم · 12-11: الأقسام العامة كلها)
 type View = 'pm-dash' | 'pm-list' | 'pm-parties' | 're' | 're-sales' | 'elec' | 'solar'
-type Tab = { key: string; label: string; tiles?: string[]; panels: Panel[]; view?: View }
+  | 'ov-now' | 'ov-pulse' | 'ov-alerts' | 'or-issue' | 'or-live' | 'or-log' | 'in-ops' | 'in-money' | 'in-customers'
+  | 'un-field' | 'un-support' | 'rp-daily' | 'rp-monthly' | 'rp-custom' | 'sc-sessions' | 'sc-audit'
+type Tab = { key: string; label: string; view: View }
 type Section = { key: string; label: string; icon: string; tabs: Tab[] }
 
 const SECTIONS: Section[] = [
+  // ═══ ◆ الأقسام العامة (12-11 ع): «من نضره عامه وانت نازل لازم كلهن يشتغلن وي النظام الجديد» ═══
+  // كانت هيكلاً فارغاً بانتظار المصدر، وصارت تقرأ من نظام الشركة الحقيقي (center/*).
+  {
+    key: 'overview',
+    label: 'نظرة عامة',
+    icon: '◆',
+    tabs: [
+      { key: 'now', label: 'الوضع الحالي', view: 'ov-now' },
+      { key: 'pulse', label: 'النبض', view: 'ov-pulse' },
+      { key: 'alerts', label: 'الإنذارات', view: 'ov-alerts' },
+    ],
+  },
   // ═══ 🏗️ المشاريع والمقاولات (12-10 ع): «نظام ادارة مشاريع ومقاولات متكامل… جديد وقوي» ═══
   {
     key: 'pm',
     label: 'المشاريع',
     icon: '▦',
     tabs: [
-      { key: 'dash', label: 'اللوحة', panels: [], view: 'pm-dash' },
-      { key: 'list', label: 'كل المشاريع', panels: [], view: 'pm-list' },
-      { key: 'parties', label: 'المقاولين والموردين', panels: [], view: 'pm-parties' },
+      { key: 'dash', label: 'اللوحة', view: 'pm-dash' },
+      { key: 'list', label: 'كل المشاريع', view: 'pm-list' },
+      { key: 'parties', label: 'المقاولين والموردين', view: 'pm-parties' },
     ],
   },
   // ═══ ⌂ إدارة عقارات الغير (12-10): نأجّر، نحصّل، نصرف، ونسلّم المالك صافيه ═══
@@ -49,8 +66,8 @@ const SECTIONS: Section[] = [
     label: 'العقارات',
     icon: '⌂',
     tabs: [
-      { key: 'props', label: 'العقارات المُدارة', panels: [], view: 're' },
-      { key: 'sales', label: 'مبيعات وحداتنا', panels: [], view: 're-sales' },
+      { key: 'props', label: 'العقارات المُدارة', view: 're' },
+      { key: 'sales', label: 'مبيعات وحداتنا', view: 're-sales' },
     ],
   },
   {
@@ -58,41 +75,8 @@ const SECTIONS: Section[] = [
     label: 'التصميم',
     icon: 'ϟ',
     tabs: [
-      { key: 'elec', label: 'تصميم الكهرباء', panels: [], view: 'elec' },
-      { key: 'solar', label: 'حاسبة الطاقة الشمسية', panels: [], view: 'solar' },
-    ],
-  },
-  {
-    key: 'overview',
-    label: 'نظرة عامة',
-    icon: '◆',
-    tabs: [
-      {
-        key: 'now',
-        label: 'الوضع الحالي',
-        tiles: ['حجوزات اليوم', 'كوادر بالميدان', 'أوامر معلّقة', 'تنبيهات'],
-        panels: [
-          { title: 'خريطة الحركة', sub: 'أين الكوادر الآن', pending: 'ينتظر: ربط تتبّع المواقع' },
-          { title: 'آخر الأحداث', sub: 'كل ما جرى في آخر ساعة', pending: 'ينتظر: مجرى أحداث موحّد' },
-        ],
-      },
-      {
-        key: 'pulse',
-        label: 'النبض',
-        tiles: ['معدّل الإنجاز', 'متوسط التأخير', 'إنتاجية الكادر'],
-        panels: [
-          { title: 'الاتجاه الأسبوعي', sub: 'صعود ولا نزول', pending: 'ينتظر: تجميع تاريخي' },
-          { title: 'نقاط الاختناق', sub: 'أين يتعطّل العمل', pending: 'ينتظر: قياسات التأخير' },
-        ],
-      },
-      {
-        key: 'alerts',
-        label: 'الإنذارات',
-        panels: [
-          { title: 'إنذارات حمراء', sub: 'تحتاج قراراً الآن', pending: 'ينتظر: قواعد الإنذار' },
-          { title: 'انتباهات', sub: 'غير مستعجلة لكنها مهمة', pending: 'ينتظر: قواعد الإنذار' },
-        ],
-      },
+      { key: 'elec', label: 'تصميم الكهرباء', view: 'elec' },
+      { key: 'solar', label: 'حاسبة الطاقة الشمسية', view: 'solar' },
     ],
   },
   {
@@ -100,25 +84,9 @@ const SECTIONS: Section[] = [
     label: 'الأوامر',
     icon: '▶',
     tabs: [
-      {
-        key: 'issue',
-        label: 'إصدار أمر',
-        panels: [
-          { title: 'أمر جديد', sub: 'لمنو، شنو، وشوقت', pending: 'ينتظر: قناة الأوامر' },
-          { title: 'قوالب جاهزة', sub: 'أوامر تتكرر', pending: 'ينتظر: قناة الأوامر' },
-        ],
-      },
-      {
-        key: 'live',
-        label: 'قيد التنفيذ',
-        tiles: ['منفَّذة اليوم', 'قيد التنفيذ', 'متأخرة'],
-        panels: [{ title: 'الأوامر الشغّالة', sub: 'أين وصل كل أمر', pending: 'ينتظر: قناة الأوامر' }],
-      },
-      {
-        key: 'log',
-        label: 'السجل',
-        panels: [{ title: 'كل أمر انصدر', sub: 'من أصدره ومن نفّذه ومتى', pending: 'ينتظر: سجل الأوامر' }],
-      },
+      { key: 'issue', label: 'إصدار أمر', view: 'or-issue' },
+      { key: 'live', label: 'قيد التنفيذ', view: 'or-live' },
+      { key: 'log', label: 'السجل', view: 'or-log' },
     ],
   },
   {
@@ -126,25 +94,9 @@ const SECTIONS: Section[] = [
     label: 'المعلومات',
     icon: '◈',
     tabs: [
-      {
-        key: 'ops',
-        label: 'التشغيل',
-        panels: [
-          { title: 'الحجوزات', sub: 'نظرة عليا بلا تفاصيل', pending: 'ينتظر: قرارك بشأن ما ينتقل' },
-          { title: 'الكوادر', sub: 'التوزيع والحمل', pending: 'ينتظر: قرارك بشأن ما ينتقل' },
-        ],
-      },
-      {
-        key: 'money',
-        label: 'المال',
-        tiles: ['واردات', 'مصاريف', 'صافي'],
-        panels: [{ title: 'الحركة المالية', sub: 'أرقام مجمّعة', pending: 'ينتظر: قرارك بشأن ما ينتقل' }],
-      },
-      {
-        key: 'customers',
-        label: 'الزبائن',
-        panels: [{ title: 'قاعدة الزبائن', sub: 'مجمّعة لا تفصيلية', pending: 'ينتظر: قرارك بشأن ما ينتقل' }],
-      },
+      { key: 'ops', label: 'التشغيل', view: 'in-ops' },
+      { key: 'money', label: 'المال', view: 'in-money' },
+      { key: 'customers', label: 'الزبائن', view: 'in-customers' },
     ],
   },
   {
@@ -152,25 +104,8 @@ const SECTIONS: Section[] = [
     label: 'الأقسام',
     icon: '⬢',
     tabs: [
-      {
-        key: 'field',
-        label: 'الميدان',
-        panels: [
-          { title: 'الشد والتنفيذ', sub: '', pending: 'ينتظر: ربط القسم' },
-          { title: 'الجي بي اس', sub: '', pending: 'ينتظر: ربط القسم' },
-          { title: 'الشبكات', sub: '', pending: 'ينتظر: ربط القسم' },
-          { title: 'الطاقة الشمسية', sub: '', pending: 'ينتظر: ربط القسم' },
-        ],
-      },
-      {
-        key: 'support',
-        label: 'الإسناد',
-        panels: [
-          { title: 'المخزن والكميات', sub: '', pending: 'ينتظر: ربط القسم' },
-          { title: 'الأسطول', sub: '', pending: 'ينتظر: ربط القسم' },
-          { title: 'الحسابات', sub: '', pending: 'ينتظر: ربط القسم' },
-        ],
-      },
+      { key: 'field', label: 'الميدان', view: 'un-field' },
+      { key: 'support', label: 'الإسناد', view: 'un-support' },
     ],
   },
   {
@@ -178,9 +113,9 @@ const SECTIONS: Section[] = [
     label: 'التقارير',
     icon: '▤',
     tabs: [
-      { key: 'daily', label: 'يومي', panels: [{ title: 'تقرير اليوم', sub: '', pending: 'ينتظر: مصدر البيانات' }] },
-      { key: 'monthly', label: 'شهري', panels: [{ title: 'تقرير الشهر', sub: '', pending: 'ينتظر: مصدر البيانات' }] },
-      { key: 'custom', label: 'مخصص', panels: [{ title: 'ابنِ تقريرك', sub: 'تختار الحقول والمدة', pending: 'ينتظر: مصدر البيانات' }] },
+      { key: 'daily', label: 'يومي', view: 'rp-daily' },
+      { key: 'monthly', label: 'شهري', view: 'rp-monthly' },
+      { key: 'custom', label: 'مخصص', view: 'rp-custom' },
     ],
   },
   {
@@ -188,30 +123,20 @@ const SECTIONS: Section[] = [
     label: 'الأمان',
     icon: '⛨',
     tabs: [
-      {
-        key: 'sessions',
-        label: 'الجلسات',
-        panels: [{ title: 'من في النظام الآن', sub: 'الجهاز والوقت', pending: 'ينتظر: سجل الجلسات' }],
-      },
-      {
-        key: 'audit',
-        label: 'سجل التدقيق',
-        panels: [{ title: 'كل حركة حسّاسة', sub: 'من أجراها ومتى', pending: 'ينتظر: سجل التدقيق' }],
-      },
+      { key: 'sessions', label: 'الجلسات', view: 'sc-sessions' },
+      { key: 'audit', label: 'سجل التدقيق', view: 'sc-audit' },
     ],
   },
 ]
 
-/** لوحة فارغة مبنية بالكامل — البيانات بس ناقصة. */
-function PanelCard({ p }: { p: Panel }) {
-  return (
-    <div className="cmd-panel">
-      <h3>{p.title}</h3>
-      {p.sub && <p className="sub">{p.sub}</p>}
-      <div><div className="cmd-ghost" /><div className="cmd-ghost" /><div className="cmd-ghost" /></div>
-      <p className="cmd-pending">{p.pending}</p>
-    </div>
-  )
+// الأقسام العامة: كل شاشة تقرأ بنفسها، فلا تحتاج حالة من الإطار
+const CENTER: Partial<Record<View, ReactNode>> = {
+  'ov-now': <NowPage />, 'ov-pulse': <PulsePage />, 'ov-alerts': <AlertsPage />,
+  'or-issue': <IssuePage />, 'or-live': <LivePage />, 'or-log': <LogPage />,
+  'in-ops': <OpsPage />, 'in-money': <MoneyPage />, 'in-customers': <CustomersPage />,
+  'un-field': <FieldPage />, 'un-support': <SupportPage />,
+  'rp-daily': <ReportPage mode="daily" />, 'rp-monthly': <ReportPage mode="monthly" />, 'rp-custom': <ReportPage mode="custom" />,
+  'sc-sessions': <SessionsPage />, 'sc-audit': <AuditPage />,
 }
 
 export default function CommandApp({ onExit }: { onExit: () => void }) {
@@ -352,7 +277,7 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
           {/* المفتاح يشمل القسم والتبويب: بدونه React يعيد استعمال نفس
               العقدة عند تبديل التبويب فما تنعاد حركة الدخول. */}
           <div className="cmd-page" key={`${active}/${tab}`}>
-            {current.view ? (
+            {CENTER[current.view] ?? (
               current.view === 'elec' ? <ElecDesignPage />
                 : current.view === 'solar' ? <SolarCalcPage />
                 : current.view === 'pm-parties' ? <PartiesPage />
@@ -360,28 +285,7 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
                 : current.view === 're-sales' ? (openProject ? <PmApp view="list" openId={openProject} onOpen={setOpenProject} startTab="sales" /> : <SalesOverviewPage onOpen={setOpenProject} />)
                   : <PmApp view={current.view === 'pm-dash' ? 'dash' : 'list'} openId={openProject}
                       onOpen={(id) => { setOpenProject(id); if (id && current.view === 'pm-dash') setPickedTab('list') }} />
-            ) : (<>
-            {current.tiles && (
-                <div className="cmd-tiles">
-                  {current.tiles.map((k) => (
-                    <div className="cmd-tile" key={k}>
-                      <div className="k">{k}</div>
-                      {/* شرطة مو صفر: الرقم **مو موجود**، والصفر معلومة غلط */}
-                      <div className="v">—</div>
-                      <div className="h">بانتظار المصدر</div>
-                    </div>
-                  ))}
-                </div>
-              )}
-  
-              <div className="cmd-grid2">
-                {current.panels.map((p) => <PanelCard p={p} key={p.title} />)}
-              </div>
-  
-              <p style={{ marginTop: 20, fontSize: 11.5, color: 'rgba(255,255,255,0.32)' }}>
-                الهيكل جاهز والشاشات فارغة قصداً — لا تنتقل أي بيانات من نظام الشركة حتى الآن، كما اتفقنا.
-              </p>
-            </>)}
+            )}
           </div>
         </main>
       </div>

@@ -237,3 +237,43 @@
   body.edx-printing .cert-sheet .cert-sign > div { border-bottom: 1px solid #000 !important; }
   body.edx-printing .cert-sheet .table td { border-bottom: 1px solid #999 !important; }
 }
+
+/* ═══ ◆ شاشات المركز العامة (12-11): رسوم وخريطة وأحداث — قرمزي وسماوي على أسود ═══ */
+.cc-map { height: 360px; border-radius: 14px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1); background: #0b0508; }
+.cc-map .leaflet-container, .cc-map.leaflet-container { background: #0b0508; }
+/* بلاط الخريطة أبيض بالأصل: نقلبه معتماً ونميله للقرمزي حتى يبقى المركز بلا أبيض */
+.cc-map .cc-tiles { filter: invert(1) hue-rotate(160deg) brightness(0.62) saturate(0.5) contrast(1.1); }
+.cc-map .leaflet-tooltip { background: #1a0a12; color: #f4f4f6; border: 1px solid rgba(224, 36, 94, 0.5); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6); }
+.cc-map .leaflet-tooltip::before { display: none; }
+.cc-map .leaflet-control-zoom a { background: #1a0a12; color: #f4f4f6; border-color: rgba(255, 255, 255, 0.12); }
+.cc-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-inline-end: 4px; vertical-align: middle; }
+.cc-feed { max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.cc-ev { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: start; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.07); font-size: 13px; }
+.cc-ev .ic { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: rgb(224 36 94 / 16%); color: #fb7185; font-weight: 800; }
+.cc-ev.done .ic, .cc-ev.order .ic { background: rgb(34 211 238 / 14%); color: #67e8f9; }
+.cc-ev p { margin: 2px 0 0; color: rgba(255, 255, 255, 0.5); font-size: 12px; }
+.cc-ev time { font-size: 11px; color: rgba(255, 255, 255, 0.45); }
+.cc-bars { display: flex; flex-direction: column; gap: 8px; }
+.cc-legend { display: flex; gap: 14px; font-size: 12px; color: rgba(255, 255, 255, 0.6); }
+.cc-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-inline-end: 5px; vertical-align: middle; }
+.cc-plot { display: grid; gap: 4px; height: 170px; align-items: end; direction: ltr; }
+.cc-col { display: flex; flex-direction: column; align-items: center; height: 100%; gap: 4px; }
+.cc-stack { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.cc-stack i { display: block; flex: 1; max-width: 14px; min-height: 1px; border-radius: 4px 4px 0 0; }
+.cc-col span { font-size: 10px; color: rgba(255, 255, 255, 0.4); height: 12px; }
+.cc-hbars { display: flex; flex-direction: column; gap: 8px; }
+.cc-hbar { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto auto; gap: 10px; align-items: center; font-size: 13px; }
+.cc-hbar .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-hbar .track { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.07); overflow: hidden; }
+.cc-hbar .track i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #22d3ee, #e0245e); }
+.cc-hbar em { font-style: normal; font-size: 11.5px; color: rgba(255, 255, 255, 0.5); }
+.cc-alert { display: block; }
+.cc-alert summary { display: flex; gap: 8px; align-items: center; cursor: pointer; list-style: none; }
+.cc-alert summary::-webkit-details-marker { display: none; }
+.cc-alert .cc-count { margin-inline-start: auto; padding: 1px 9px; border-radius: 99px; background: rgba(0, 0, 0, 0.3); }
+.cc-alert ul { margin: 8px 0 0; padding-inline-start: 22px; font-size: 12.5px; color: rgba(255, 255, 255, 0.75); display: flex; flex-direction: column; gap: 3px; }
+.cc-tpl { width: 100%; text-align: start; color: inherit; cursor: pointer; font: inherit; }
+.cc-tpl:hover { border-color: rgba(224, 36, 94, 0.6); }
+.cc-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 99px; font-size: 12.5px; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.7); }
+.cc-chip.on { border-color: rgba(224, 36, 94, 0.7); background: rgb(224 36 94 / 14%); color: #fff; }
+.cc-chip input { accent-color: #e0245e; }

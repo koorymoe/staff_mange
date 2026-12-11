@@ -1947,6 +1947,8 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	}
 	pmHandler := handler.NewPmHandler(service.NewPmService(db))
 	reHandler := handler.NewReHandler(service.NewReService(db))
+	// (12-11 ع) «كلهن يشتغلن وي النظام الجديد»: نظرة عامة والأوامر والمعلومات والأقسام والتقارير والأمان
+	cmdCenterHandler := handler.NewCmdCenterHandler(service.NewCmdCenterService(db), service.NewOrgService(db), notificationRepo)
 	for _, rt := range []struct {
 		pat, label string
 		fn         http.HandlerFunc
@@ -2030,6 +2032,20 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"POST /api/command/pm/submittals/{id}/resubmit", "يعيد تقديم المرفوض بمراجعة جديدة", pmHandler.ResubmitSubmittal},
 		{"POST /api/command/pm/submittals/{id}/cancel", "يلغي تقديماً ينتظر الرد بسبب", pmHandler.CancelSubmittal},
 		{"POST /api/command/pm/projects/{id}/baselines", "يجمّد الجدول الزمني كخط أساس", pmHandler.SaveBaseline},
+		{"GET /api/command/center/overview", "يشوف الوضع الحالي: الحجوزات والميدان والأوامر والتنبيهات وخريطة الحركة وآخر الأحداث", cmdCenterHandler.Overview},
+		{"GET /api/command/center/pulse", "يشوف نبض الشركة: الإنجاز والتأخير والإنتاجية ونقاط الاختناق", cmdCenterHandler.Pulse},
+		{"GET /api/command/center/alerts", "يشوف الإنذارات الحمراء والانتباهات", cmdCenterHandler.Alerts},
+		{"GET /api/command/center/ops", "يشوف التشغيل: الحجوزات المفتوحة والكوادر", cmdCenterHandler.Ops},
+		{"GET /api/command/center/money", "يشوف الحركة المالية المجمّعة لشهر", cmdCenterHandler.Money},
+		{"GET /api/command/center/customers", "يشوف قاعدة الزبائن مجمّعة", cmdCenterHandler.Customers},
+		{"GET /api/command/center/field", "يشوف أقسام الميدان والإدارات", cmdCenterHandler.Field},
+		{"GET /api/command/center/support", "يشوف الإسناد: المخزن والأسطول والحسابات", cmdCenterHandler.Support},
+		{"GET /api/command/center/report", "يطلع تقرير مؤشرات النظام لمدة", cmdCenterHandler.Report},
+		{"GET /api/command/center/sessions", "يشوف من بالنظام الآن وآخر الدخولات", cmdCenterHandler.Sessions},
+		{"GET /api/command/center/audit", "يشوف سجل التدقيق والأحداث الأمنية", cmdCenterHandler.Audit},
+		{"GET /api/command/center/orders", "يشوف الأوامر (التوجيهات) الي أصدرها ومن أقرّ بيها", cmdCenterHandler.Orders},
+		{"POST /api/command/center/orders", "يصدر أمراً (توجيهاً) للشركة أو إدارة أو وحدة", cmdCenterHandler.IssueOrder},
+		{"POST /api/command/center/orders/{id}/archive", "يوقف أمراً (توجيهاً) بلا حذف", cmdCenterHandler.ArchiveOrder},
 		{"GET /api/command/re/overview", "يشوف كل العقارات المُدارة وتحصيلها", reHandler.Overview},
 		{"GET /api/command/re/customers", "يبحث بزبائن الشركة لربط المالك", reHandler.Customers},
 		{"POST /api/command/re/properties", "يضيف عقار يديره لمالكه", reHandler.CreateProperty},
