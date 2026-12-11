@@ -73,7 +73,7 @@ func (h *LeaveRequestHandler) blockSelfDecision(w http.ResponseWriter, r *http.R
 		return false
 	}
 	if leaveOwnerID != "" && leaveOwnerID == middleware.EmployeeIDFromContext(r) {
-		WriteError(w, http.StatusNotFound, "ما تكدر تبت بطلب إجازتك إنت — لازم يوافق عليه المالك أو مخوّل ثاني")
+		WriteError(w, http.StatusNotFound, "لا يمكنك البتّ في طلب إجازتك أنت — يجب أن يوافق عليه المالك أو مخوّل آخر")
 		return true
 	}
 	return false
@@ -209,7 +209,7 @@ func (h *LeaveRequestHandler) Preliminary(w http.ResponseWriter, r *http.Request
 	}
 	if h.notify != nil {
 		msg := "🔎 اجت موافقة أولية على طلب إجازتك بتاريخ " + leave.StartDate.Format("2006-01-02") +
-			" — لسّه بحالة المراجعة، القرار النهائي راح يوصلك"
+			" — ما زال قيد المراجعة، وسيصلك القرار النهائي"
 		if leave.PreliminaryNote != nil && *leave.PreliminaryNote != "" {
 			msg += " — ملاحظة: " + *leave.PreliminaryNote
 		}
@@ -256,9 +256,9 @@ func (h *LeaveRequestHandler) Decide(w http.ResponseWriter, r *http.Request) {
 
 	// يرجع تقرير للموظف — هذا الي طلبته: يعرف إن طلبه انقبل أو انرفض
 	if h.notify != nil {
-		verdict := "❌ انرفض طلب إجازتك بتاريخ " + leave.StartDate.Format("2006-01-02")
+		verdict := "❌ رُفض طلب إجازتك بتاريخ " + leave.StartDate.Format("2006-01-02")
 		if req.Approve {
-			verdict = "✅ انقبل طلب إجازتك بتاريخ " + leave.StartDate.Format("2006-01-02")
+			verdict = "✅ قُبل طلب إجازتك بتاريخ " + leave.StartDate.Format("2006-01-02")
 		}
 		if leave.DecisionNote != nil && *leave.DecisionNote != "" {
 			verdict += " — " + *leave.DecisionNote

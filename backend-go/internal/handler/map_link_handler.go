@@ -137,7 +137,7 @@ func (h *MapLinkHandler) Resolve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !isAllowedMapHost(parsed.Host) {
-		WriteError(w, http.StatusBadRequest, "هذا الرابط مو من مواقع الخرائط المعروفة — الصق رابط من كوكل ماب")
+		WriteError(w, http.StatusBadRequest, "هذا الرابط ليس من مواقع الخرائط المعروفة — الصق رابطاً من خرائط Google")
 		return
 	}
 

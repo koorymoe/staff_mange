@@ -78,7 +78,7 @@ func (s *SolarInquiryService) SaveConfig(emp, role string, c SolarIntakeConfig) 
 			continue
 		}
 		if b.Kw <= 0 || kws[b.Kw] || b.Economy < 0 || b.Mid < 0 || b.High < 0 {
-			return nil, errors.New("كل حجم لازم يكون رقم موجب وما مكرر، والأسعار ما بيها سالب")
+			return nil, errors.New("يجب أن يكون كل حجم رقماً موجباً غير مكرر، ولا تكون الأسعار سالبة")
 		}
 		kws[b.Kw] = true
 		bands = append(bands, b)

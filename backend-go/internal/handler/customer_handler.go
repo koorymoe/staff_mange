@@ -72,7 +72,7 @@ func (h *CustomerHandler) List(w http.ResponseWriter, r *http.Request) {
 func (h *CustomerHandler) Get(w http.ResponseWriter, r *http.Request) {
 	c, err := h.service.Get(r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "الزبون مو موجود")
+		WriteError(w, http.StatusNotFound, "الزبون غير موجود")
 		return
 	}
 	WriteJSON(w, http.StatusOK, c)

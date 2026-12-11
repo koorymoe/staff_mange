@@ -47,14 +47,14 @@ func (h *QuotationTermsHandler) Save(w http.ResponseWriter, r *http.Request) {
 	for _, t := range body.Terms {
 		if t = strings.TrimSpace(t); t != "" {
 			if len([]rune(t)) > 500 {
-				WriteError(w, http.StatusBadRequest, "الشرط طويل هواية — أقصى شي 500 حرف")
+				WriteError(w, http.StatusBadRequest, "الشرط طويل جداً — الحد الأقصى 500 حرف")
 				return
 			}
 			clean = append(clean, t)
 		}
 	}
 	if len(clean) > 30 {
-		WriteError(w, http.StatusBadRequest, "أقصى شي 30 شرط")
+		WriteError(w, http.StatusBadRequest, "الحد الأقصى 30 شرطاً")
 		return
 	}
 	me := middleware.EmployeeIDFromContext(r)

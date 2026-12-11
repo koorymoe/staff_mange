@@ -44,7 +44,7 @@ type techContactRow struct {
 func (h *TechContactHandler) Reports(w http.ResponseWriter, r *http.Request) {
 	var ok bool
 	if err := h.db.Get(&ok, techContactWatcherSQL, middleware.EmployeeIDFromContext(r)); err != nil || !ok {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	rows := []techContactRow{}
@@ -61,8 +61,8 @@ func (h *TechContactHandler) Reports(w http.ResponseWriter, r *http.Request) {
 		UNION ALL
 		SELECT 'solar', '#' || q.number::text, q."customerName", t.name, cb.name,
 			q."techClaimedAt", q."techContactAt",
-			concat_ws(' — ', CASE q."techOutcome" WHEN 'JUST_ASKING' THEN 'بس يستفسر' WHEN 'WANTS_INSTALL' THEN 'يريد ينصب منظومة'
-				WHEN 'NO_ANSWER' THEN 'ما رد' WHEN 'NOT_INTERESTED' THEN 'ما مهتم' END, q."techNote"),
+			concat_ws(' — ', CASE q."techOutcome" WHEN 'JUST_ASKING' THEN 'يستفسر فقط' WHEN 'WANTS_INSTALL' THEN 'يريد تنصيب منظومة'
+				WHEN 'NO_ANSWER' THEN 'لم يرد' WHEN 'NOT_INTERESTED' THEN 'غير مهتم' END, q."techNote"),
 			q."techContactKpiAt", (q."qualityAt" IS NOT NULL)
 		FROM "SolarInquiry" q JOIN "Employee" t ON t.id = q."techId"
 		LEFT JOIN "Employee" cb ON cb.id = q."createdById"

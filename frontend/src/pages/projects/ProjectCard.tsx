@@ -192,7 +192,7 @@ export function ProjectCard({ p, canManage, onEdit, onMove, onReport, onDelete, 
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
           <b>⏸️ بانتظار الزبون</b>
           <span>من {new Date(p.waitingCustomerSince).toLocaleDateString('en-GB')}{p.waitingCustomerNote ? ` — ${p.waitingCustomerNote}` : ''}</span>
-          <span className="text-xs text-sky-700">(ما ينحسب تأخير عليك؛ ينشال وحده من تتغيّر المرحلة)</span>
+          <span className="text-xs text-sky-700">(لا يُحسب عليك تأخير؛ ويُزال تلقائياً حين تتغيّر المرحلة)</span>
           <button disabled={resuming} onClick={async () => {
             setResuming(true)
             try { await apiRequest(`/projects/${p.id}/waiting`, { method: 'POST', body: JSON.stringify({ waiting: false }) }); onRefresh() }
@@ -204,12 +204,12 @@ export function ProjectCard({ p, canManage, onEdit, onMove, onReport, onDelete, 
         <>
           <ProjectDelayBanner projectId={p.id} />
           <button onClick={async () => {
-            const note = await askInput('شنو ننتظر من الزبون؟ (مثلاً: ينتظر يوقّع العقد، يرد على عرض السعر)')
+            const note = await askInput('ماذا ننتظر من الزبون؟ (مثلاً: توقيع العقد، الرد على عرض السعر)')
             if (!note || note.trim().length < 5) { if (note !== null) notify('اكتب جملة قصيرة على الأقل'); return }
             try { await apiRequest(`/projects/${p.id}/waiting`, { method: 'POST', body: JSON.stringify({ waiting: true, note: note.trim() }) }); onRefresh() }
             catch (e) { notify(e instanceof Error ? e.message : 'تعذر الحفظ') }
           }} className="mt-2 rounded-lg border border-sky-300 px-3 py-1 text-xs font-bold text-sky-700 hover:bg-sky-50"
-            title="المشروع واكف من الزبون (العقد ما انمضى، ما رد على العرض…): ما ينحسب عليك تأخير بالتقييم">⏸️ بانتظار الزبون</button>
+            title="المشروع متوقف من جهة الزبون (لم يُوقَّع العقد، لم يرد على العرض…): لا يُحسب عليك تأخير في التقييم">⏸️ بانتظار الزبون</button>
         </>
       ))}
 
@@ -223,7 +223,7 @@ export function ProjectCard({ p, canManage, onEdit, onMove, onReport, onDelete, 
         <Info icon="🧑‍💼" value={p.createdByName ? `أضافه: ${p.createdByName}` : 'أضافه: غير محدد'} />
         {p.delegatedToName && <Info icon="📤" value={`موجّه إلى: ${p.delegatedToName}`} />}
         {p.customerContactedAt && (
-          <Info icon="📞" value={`تواصل ويا الزبون: ${new Date(p.customerContactedAt.endsWith('Z') ? p.customerContactedAt : p.customerContactedAt + 'Z').toLocaleString('ar-IQ', { timeZone: 'Asia/Baghdad', dateStyle: 'short', timeStyle: 'short' })}${p.customerContactNote ? ` — ${p.customerContactNote}` : ''}`} />
+          <Info icon="📞" value={`تواصل مع الزبون: ${new Date(p.customerContactedAt.endsWith('Z') ? p.customerContactedAt : p.customerContactedAt + 'Z').toLocaleString('ar-IQ', { timeZone: 'Asia/Baghdad', dateStyle: 'short', timeStyle: 'short' })}${p.customerContactNote ? ` — ${p.customerContactNote}` : ''}`} />
         )}
       </div>
 
@@ -233,12 +233,12 @@ export function ProjectCard({ p, canManage, onEdit, onMove, onReport, onDelete, 
             {/* (ع 10-16) المراقب يشوف شوكت تواصل المشرف — قبل عرض السعر */}
             {!p.customerContactedAt && !isRejected && !isCompleted && (
               <button onClick={async () => {
-                const note = (await askInput('شنو حجيت ويا الزبون؟ (جملة قصيرة)'))
+                const note = (await askInput('عمّ تحدثت مع الزبون؟ (جملة قصيرة)'))
                 if (!note || note.trim().length < 5) { if (note !== null) notify('اكتب جملة قصيرة على الأقل'); return }
                 try { await apiRequest(`/projects/${p.id}/customer-contacted`, { method: 'POST', body: JSON.stringify({ note: note.trim() }) }); onRefresh() }
                 catch (e) { notify(e instanceof Error ? e.message : 'تعذر التسجيل') }
               }}
-                className="text-sm px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">📞 تواصلت ويا الزبون</button>
+                className="text-sm px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">📞 تواصلت مع الزبون</button>
             )}
             <button onClick={() => onEdit(p)}
               className="text-sm px-3 py-1.5 rounded-lg border border-blue-300 text-blue-600 hover:bg-blue-50">تعديل ✏️</button>
@@ -340,7 +340,7 @@ export function ProjectCard({ p, canManage, onEdit, onMove, onReport, onDelete, 
       )}
       {watch && (
         <p className="mt-2 rounded-lg bg-indigo-50 py-1.5 text-center text-xs font-bold text-indigo-900">
-          👁️ المراقب متابع — {WATCH_LABEL[watch.action]}{watch.dueAt ? ` لحد ${new Date(watch.dueAt).toLocaleString('ar-IQ', { timeZone: 'Asia/Baghdad', dateStyle: 'short', timeStyle: 'short' })}` : ''}
+          👁️ المراقب متابع — {WATCH_LABEL[watch.action]}{watch.dueAt ? ` حتى ${new Date(watch.dueAt).toLocaleString('ar-IQ', { timeZone: 'Asia/Baghdad', dateStyle: 'short', timeStyle: 'short' })}` : ''}
         </p>
       )}
       <div className="mt-3 text-center text-xs text-gray-500 bg-gray-50 rounded-lg py-2">🕐 تاريخ الإضافة: {addedDate}</div>

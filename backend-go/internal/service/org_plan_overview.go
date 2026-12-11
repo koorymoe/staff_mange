@@ -77,7 +77,7 @@ func (s *OrgService) ReopenPlan(empID, role, planID, note string) (string, error
 	}
 	note = strings.TrimSpace(note)
 	if len([]rune(note)) < 5 {
-		return "", errors.New("اكتب شنو لازم يتعدل حتى ترجّعها")
+		return "", errors.New("اكتب ما يجب تعديله لتُرجعها")
 	}
 	var author string
 	errlog.Err(s.db.Get(&author, `SELECT COALESCE("createdById", '') FROM "OrgPlan" WHERE id = $1`, planID))

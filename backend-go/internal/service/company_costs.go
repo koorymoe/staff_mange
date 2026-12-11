@@ -424,7 +424,7 @@ func (c *CompanyCosts) SaveEmployee(e CostEmployee) error {
 		ON CONFLICT ("employeeId") DO UPDATE SET kind = $2, shift = $3, salary = $4, "hoursPerDay" = $5, "daysPerMonth" = $6, "leaveDays" = $7, "baseSalary" = $8, "dailyTarget" = $9, "updatedAt" = now()`,
 		e.EmployeeID, e.Kind, e.Shift, e.Salary, e.HoursPerDay, e.DaysPerMonth, e.LeaveDays, e.BaseSalary, e.DailyTarget)
 	if err != nil && strings.Contains(err.Error(), "foreign key") {
-		return errors.New("الموظف مو موجود")
+		return errors.New("الموظف غير موجود")
 	}
 	return err
 }
@@ -487,7 +487,7 @@ func (c *CompanyCosts) SetMargin(p float64) error {
 
 // TargetMessage رسالة الموظف.
 func TargetMessage(t EmployeeTarget) string {
-	msg := fmt.Sprintf("🎯 ماتركس: دخّلت هالشهر %s من هدفك %s (%d٪).", FmtIQD(t.Brought), FmtIQD(t.Target), int(t.Pct))
+	msg := fmt.Sprintf("🎯 ماتركس: أدخلت هذا الشهر %s من هدفك %s (%d٪).", FmtIQD(t.Brought), FmtIQD(t.Target), int(t.Pct))
 	if t.Remaining > 0 && t.DailyNeeded > 0 {
 		msg += fmt.Sprintf(" حتى توصل تحتاج %s باليوم بباقي الشهر.", FmtIQD(t.DailyNeeded))
 	} else if t.Remaining <= 0 {
@@ -627,7 +627,7 @@ func (c *CompanyCosts) MoneyFacts(from time.Time, now time.Time) map[string]Mone
 			continue
 		}
 		out[t.EmployeeID] = MoneyFact{Pct: math.Min(100, t.Brought/due*100),
-			Detail: fmt.Sprintf("دخّل %s من %s المفروضة لحد هسه (هدفه %s باليوم)", k(t.Brought), k(due), k(t.Daily))}
+			Detail: fmt.Sprintf("أدخل %s من %s المفترضة حتى الآن (هدفه %s في اليوم)", k(t.Brought), k(due), k(t.Daily))}
 	}
 	byShift := map[string]ShiftProgress{}
 	for _, s := range rep.Shifts {
@@ -643,7 +643,7 @@ func (c *CompanyCosts) MoneyFacts(from time.Time, now time.Time) map[string]Mone
 			continue
 		}
 		out[e.EmployeeID] = MoneyFact{Pct: math.Min(100, s.Pct),
-			Detail: fmt.Sprintf("الشفت %s طلّع %s من %s المفروضة لحد هسه (%d حجز ثبّته منسّقيه)", label[s.Shift], k(s.Brought), k(s.DueNow), s.Bookings)}
+			Detail: fmt.Sprintf("الشفت %s حقق %s من %s المفترضة حتى الآن (%d حجز ثبّته منسّقوه)", label[s.Shift], k(s.Brought), k(s.DueNow), s.Bookings)}
 	}
 	// (دازاي 11-29) «المنسق الي هو مدير العمليات والنائب مالته يتأثرون»: مدير ونائب إدارة العمليات
 	// يتحاسبون على الشفتين سوة — إذا الكوادر ما دخّلوا الفلوس اللازمة، ينحسب عليهم.
@@ -660,7 +660,7 @@ func (c *CompanyCosts) MoneyFacts(from time.Time, now time.Time) map[string]Mone
 			AND "divisionId" = 'ops' AND "unitId" IS NULL AND position IN ('DIRECTOR', 'DEPUTY')`)
 		for _, id := range leads {
 			out[id] = MoneyFact{Pct: math.Min(100, got/due*100),
-				Detail: fmt.Sprintf("الشفتين طلّعوا %s من %s المفروضة لحد هسه (%d حجز) — كوادر العمليات كلها", k(got), k(due), n)}
+				Detail: fmt.Sprintf("الشفتان حققا %s من %s المفترضة حتى الآن (%d حجز) — كوادر العمليات كلها", k(got), k(due), n)}
 		}
 	}
 	return out

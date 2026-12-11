@@ -42,7 +42,7 @@ export default function ProjectQuotationPage() {
     try {
       const out = await api.suggestProductSpecs(r.productName.trim() || model, model)
       if (out.specs.trim()) set(r.key, { specs: out.specs.trim() })
-      else setMsg({ ok: false, t: 'ما لگينا مواصفات أكيدة لهذا الموديل — اكتبها يدوياً' })
+      else setMsg({ ok: false, t: 'لم نجد مواصفات مؤكدة لهذا الطراز — اكتبها يدوياً' })
     } catch (e) {
       setMsg({ ok: false, t: e instanceof Error ? e.message : 'تعذر جلب المواصفات' })
     } finally {
@@ -80,7 +80,7 @@ export default function ProjectQuotationPage() {
   const printedRef = useRef(false)
   const [ftReady, setFtReady] = useState(false)
   const pickImages = async (again: boolean, only?: string) => {
-    if (!id) return setMsg({ ok: false, t: 'احفظ العرض أول، بعدين النظام يختار الصور' })
+    if (!id) return setMsg({ ok: false, t: 'احفظ العرض أولاً، ثم يختار النظام الصور' })
     setPicBusy(true)
     try {
       const out = await apiRequest<Record<string, string>>(`/quotations/${id}/images/pick`, { method: 'POST', body: JSON.stringify({ chapters: only ? [only] : chapterNames, again }) })
@@ -90,7 +90,7 @@ export default function ProjectQuotationPage() {
         for (const [k, v] of Object.entries(out)) ch[k] = { ...ch[k], image: v }
         return { ...c, chapters: ch }
       })
-      setMsg(got ? { ok: true, t: `اختار ${got} صورة — احفظ حتى تثبت` } : { ok: false, t: 'ماكو صور بالمكتبة لهالفصول — ارفع صور لنوع العمل تحت' })
+      setMsg(got ? { ok: true, t: `اختار ${got} صورة — احفظ لتثبيتها` } : { ok: false, t: 'لا توجد صور في المكتبة لهذه الفصول — ارفع صوراً لنوع العمل أدناه' })
     } catch (e) {
       setMsg({ ok: false, t: (e as Error).message })
     } finally {
@@ -105,7 +105,7 @@ export default function ProjectQuotationPage() {
       for (const f of Array.from(files)) keys.push((await api.uploadFile(f, 'work-type-images')).url)
       await apiRequest('/work-type-images', { method: 'POST', body: JSON.stringify({ workTypeId: libType, fileKeys: keys }) })
       setWorkTypes(await apiRequest<{ workTypeId: string; name: string; images: number }[]>('/work-type-images').catch(() => workTypes))
-      setMsg({ ok: true, t: `انرفعت ${keys.length} صورة للمكتبة` })
+      setMsg({ ok: true, t: `رُفعت ${keys.length} صورة إلى المكتبة` })
     } catch (e) {
       setMsg({ ok: false, t: (e as Error).message })
     } finally {
@@ -119,7 +119,7 @@ export default function ProjectQuotationPage() {
     setBusy(true) // (دازاي 11-15) قفل الحفظ المزدوج — الزر ينقفل لحد ما يرجع الجواب
     try {
       await apiRequest('/quotation-templates', { method: 'POST', body: JSON.stringify({ quotationId: id, name }) })
-      setMsg({ ok: true, t: `انحفظ كنموذج «${name}» — ماتركس يگدر يبني عليه عروض ثانية` })
+      setMsg({ ok: true, t: `حُفظ نموذجاً باسم «${name}» — ويمكن لماتركس أن يبني عليه عروضاً أخرى` })
     } catch (e) { setMsg({ ok: false, t: (e as Error).message }) } finally { setBusy(false) }
   }
   const applyTemplate = async (tid: string) => {
@@ -189,14 +189,14 @@ export default function ProjectQuotationPage() {
     try {
       if (id) {
         await apiRequest(`/quotations/${id}`, { method: 'PUT', body: JSON.stringify(payload()) })
-        setMsg({ t: 'انحفظ ✅', ok: true })
+        setMsg({ t: 'حُفظ ✅', ok: true })
       } else {
         const q = await apiRequest<{ id: string; quotationNumber: string }>('/quotations', { method: 'POST', body: JSON.stringify(payload()) })
         setNumber(q.quotationNumber)
         const ps = params.get('planSet')
         if (ps) await apiRequest(`/plan-sets/${ps}`, { method: 'PUT', body: JSON.stringify({ quotationId: q.id }) }).catch(() => undefined)
         navigate(`/quotations/project/${q.id}`, { replace: true })
-        setMsg({ t: 'انحفظ ✅', ok: true })
+        setMsg({ t: 'حُفظ ✅', ok: true })
       }
     } catch (e) {
       setMsg({ t: (e as Error).message, ok: false })
@@ -206,7 +206,7 @@ export default function ProjectQuotationPage() {
   }
 
   const print = () => {
-    if (!valid.length || total <= 0) return setMsg({ t: 'ماكو بنود بأسعار حتى ينطبع', ok: false })
+    if (!valid.length || total <= 0) return setMsg({ t: 'لا توجد بنود بأسعار لتتم الطباعة', ok: false })
     printProjectQuote(buildProjectQuoteHtml({ quotationNumber: number, customerName, cover, items: valid, annex, date: new Date() }, `${import.meta.env.BASE_URL}apple-touch-icon.png`))
   }
 
@@ -229,7 +229,7 @@ export default function ProjectQuotationPage() {
         <section className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-4 text-sm shadow-sm">
           <b>📋 من نموذج:</b>
           {qTemplates.map((t) => <button key={t.id} type="button" title={t.summary} onClick={() => void applyTemplate(t.id)} className="rounded-full bg-indigo-50 px-3 py-1 text-indigo-800">{t.name}</button>)}
-          <small className="text-slate-500">(اكتب اسم الزبون أول — العرض ينبني بنفس البنود والشروط وتگدر تعدّل)</small>
+          <small className="text-slate-500">(اكتب اسم الزبون أولاً — يُبنى العرض بالبنود والشروط نفسها ويمكنك التعديل)</small>
         </section>
       )}
 
@@ -241,11 +241,11 @@ export default function ProjectQuotationPage() {
         <label className="text-sm">المدينة<input className={input} value={cover.city ?? ''} onChange={(e) => setCover({ ...cover, city: e.target.value })} /></label>
         <label className="text-sm md:col-span-2">العنوان الكبير<input className={input} placeholder="مثلاً: مشروع تجهيز وتحديث البنية التحتية الرقمية" value={cover.title ?? ''} onChange={(e) => setCover({ ...cover, title: e.target.value })} /></label>
         <div className="text-sm md:col-span-2">
-          صورة الواجهة <small className="text-slate-500">(اختياري — صورة وحدة مرتبة للغلاف، وإذا ماكو تنجمع صور المنتجات)</small>
+          صورة الواجهة <small className="text-slate-500">(اختياري — صورة واحدة مرتبة للغلاف، وإن لم توجد تُجمع صور المنتجات)</small>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <input type="file" accept="image/*" disabled={coverBusy} onChange={(e) => void uploadCover(e.target.files?.[0])} className="text-xs" />
             {coverBusy && <span className="text-xs text-slate-500">يرفع…</span>}
-            {cover.image && <><span className="text-xs text-emerald-700">✓ انرفعت</span><button type="button" onClick={() => setCover({ ...cover, image: undefined })} className="rounded bg-rose-50 px-2 py-0.5 text-xs text-rose-700">شيلها</button></>}
+            {cover.image && <><span className="text-xs text-emerald-700">✓ رُفعت</span><button type="button" onClick={() => setCover({ ...cover, image: undefined })} className="rounded bg-rose-50 px-2 py-0.5 text-xs text-rose-700">أزِلها</button></>}
           </div>
         </div>
         <label className="text-sm md:col-span-2">الوصف<input className={input} placeholder="مثلاً: حلول الحوسبة والمختبرات، والطباعة والأرشفة، والشاشات الذكية" value={cover.subtitle ?? ''} onChange={(e) => setCover({ ...cover, subtitle: e.target.value })} /></label>
@@ -272,7 +272,7 @@ export default function ProjectQuotationPage() {
                 <div className="min-w-0 flex-1"><b className="block truncate text-sm">{n}</b>
                   <div className="flex gap-1">
                     <button type="button" disabled={picBusy || !id} onClick={() => void pickImages(true, n)} className="rounded bg-slate-100 px-2 py-0.5 text-xs">🔄 صورة غيرها</button>
-                    {img && <button type="button" onClick={() => setCover((c) => ({ ...c, chapters: { ...c.chapters, [n]: { ...c.chapters?.[n], image: undefined } } }))} className="rounded bg-rose-50 px-2 py-0.5 text-xs text-rose-700">شيلها</button>}
+                    {img && <button type="button" onClick={() => setCover((c) => ({ ...c, chapters: { ...c.chapters, [n]: { ...c.chapters?.[n], image: undefined } } }))} className="rounded bg-rose-50 px-2 py-0.5 text-xs text-rose-700">أزِلها</button>}
                   </div>
                 </div>
               </div>
@@ -291,7 +291,7 @@ export default function ProjectQuotationPage() {
       </section>
       {chapterNames.length > 0 && (
         <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
-          <h2 className="text-base font-bold text-slate-700">الفصول <small className="font-normal text-slate-500">— اختياري: وسم إنگليزي ووصف قصير لكل فصل (يطلعن بالنظرة الشاملة ورأس الفصل)</small></h2>
+          <h2 className="text-base font-bold text-slate-700">الفصول <small className="font-normal text-slate-500">— اختياري: وسم إنكليزي ووصف قصير لكل فصل (يظهران في النظرة الشاملة ورأس الفصل)</small></h2>
           {chapterNames.map((name) => (
             <div key={name} className="grid gap-2 md:grid-cols-6">
               <b className="self-center text-sm text-brand-800 md:col-span-1">{name}</b>
@@ -305,7 +305,7 @@ export default function ProjectQuotationPage() {
       )}
 
       <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="text-base font-bold text-slate-700">المنتجات <small className="font-normal text-slate-500">— اختار من الكتالوج وتنسحب الصورة والموديل والمواصفات والفصل لحالها</small></h2>
+        <h2 className="text-base font-bold text-slate-700">المنتجات <small className="font-normal text-slate-500">— اختر من الدليل فتُسحب الصورة والطراز والمواصفات والفصل تلقائياً</small></h2>
         <datalist id="pq-products">{products.map((p) => <option key={p.id} value={p.name} />)}</datalist>
         {rows.map((r, i) => (
           <div key={r.key} className="rounded-xl border border-slate-200 p-3">
@@ -317,7 +317,7 @@ export default function ProjectQuotationPage() {
               <label className="text-xs md:col-span-2">السعر المفرد<input type="number" min={0} className={input} value={r.unitPrice} onChange={(e) => set(r.key, { unitPrice: Math.max(0, Number(e.target.value) || 0) })} /></label>
               <div className="flex gap-1 md:col-span-2">
                 <button type="button" onClick={() => setOpenSpecs(openSpecs === r.key ? null : r.key)} className="rounded-lg bg-slate-100 px-2 py-1.5 text-xs font-bold">📋 المواصفات</button>
-                <button type="button" aria-label="شيل المنتج" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : rs))} className="rounded-lg bg-rose-50 px-2 py-1.5 text-xs font-bold text-rose-700">✕</button>
+                <button type="button" aria-label="إزالة المنتج" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : rs))} className="rounded-lg bg-rose-50 px-2 py-1.5 text-xs font-bold text-rose-700">✕</button>
               </div>
             </div>
             <p className="mt-1 text-xs text-slate-500">الإجمالي: <b>{num(r.quantity * r.unitPrice)}</b> د.ع {r.imageBase64 ? '· 🖼️ بصورته' : '· بدون صورة (تطلع رسمة توضيحية)'}</p>
@@ -349,7 +349,7 @@ export default function ProjectQuotationPage() {
             <option value="" disabled>اختار قالب حسب نوع المشروع…</option>
             {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <small className="text-slate-500">البنود تنسخ لهذا العرض وتگدر تعدّلها هنا بس.</small>
+          <small className="text-slate-500">تُنسخ البنود إلى هذا العرض ويمكنك تعديلها هنا فقط.</small>
           <button type="button" onClick={() => setManage(true)} className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-bold">⚙️ قوالب الملحق</button>
         </div>
         {manage && <AnnexTemplatesManager templates={templates} onClose={() => setManage(false)} onSaved={reloadTemplates} />}
@@ -359,7 +359,7 @@ export default function ProjectQuotationPage() {
             {p.items.map((it, ii) => (
               <div key={ii} className="mt-2 grid gap-1">
                 <div className="flex gap-1"><input className={input} value={it.title} onChange={(e) => setAnnexItem(pi, ii, { title: e.target.value })} />
-                  <button type="button" aria-label="شيل البند" onClick={() => setAnnex((a) => a.map((x, i) => (i !== pi ? x : { ...x, items: x.items.filter((_, j) => j !== ii) })))} className="rounded-lg bg-rose-50 px-2 text-xs text-rose-700">✕</button></div>
+                  <button type="button" aria-label="إزالة البند" onClick={() => setAnnex((a) => a.map((x, i) => (i !== pi ? x : { ...x, items: x.items.filter((_, j) => j !== ii) })))} className="rounded-lg bg-rose-50 px-2 text-xs text-rose-700">✕</button></div>
                 <textarea rows={3} className={input} value={it.text} onChange={(e) => setAnnexItem(pi, ii, { text: e.target.value })} />
               </div>
             ))}

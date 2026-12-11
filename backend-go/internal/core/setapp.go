@@ -25,7 +25,7 @@ func NewSetApp(name string, rules map[Action]Rule) *SetApp {
 
 func (a *SetApp) Set(pattern string, act Action, h http.HandlerFunc, mws ...func(http.Handler) http.Handler) {
 	if _, ok := a.rules[act]; !ok {
-		panic(fmt.Sprintf("%s: فعل مو معرّف %q", a.name, act))
+		panic(fmt.Sprintf("%s: فعل غير معرّف %q", a.name, act))
 	}
 	a.routes = append(a.routes, struct {
 		pattern string

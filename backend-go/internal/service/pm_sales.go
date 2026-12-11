@@ -306,11 +306,11 @@ func (in *PmSaleUnitInput) check() error {
 	case in.BasePrice < 1 || in.BasePrice > 1e13:
 		return PmUserErr("السعر الأساسي")
 	case in.Area != nil && (*in.Area <= 0 || *in.Area > 1e7):
-		return PmUserErr("المساحة غلط")
+		return PmUserErr("المساحة غير صحيحة")
 	case in.Rooms != nil && (*in.Rooms < 0 || *in.Rooms > 100):
-		return PmUserErr("الغرف غلط")
+		return PmUserErr("عدد الغرف غير صحيح")
 	case in.Floor != nil && (*in.Floor < -5 || *in.Floor > 200):
-		return PmUserErr("الطابق غلط")
+		return PmUserErr("الطابق غير صحيح")
 	}
 	return nil
 }
@@ -323,7 +323,7 @@ func (s *PmService) AddSaleUnit(actor, projectID string, in PmSaleUnitInput) (st
 	err := s.tx(projectID, actor, "unit.add", in.Code+" · "+pmMoney(in.BasePrice), func(tx *sqlx.Tx) error {
 		err := tx.Get(&id, `INSERT INTO "PmSaleUnit" ("projectId", code, block, floor, kind, area, rooms, facing, "basePrice", notes) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
 			projectID, in.Code, in.Block, in.Floor, in.Kind, in.Area, in.Rooms, in.Facing, in.BasePrice, in.Notes)
-		return dupErr(err, "رقم الوحدة موجود بالمشروع")
+		return dupErr(err, "رقم الوحدة موجود في المشروع")
 	})
 	return id, err
 }
@@ -340,7 +340,7 @@ func (s *PmService) UpdateSaleUnit(actor, id string, in PmSaleUnitInput) error {
 		r, err := tx.Exec(`UPDATE "PmSaleUnit" SET code=$2, block=$3, floor=$4, kind=$5, area=$6, rooms=$7, facing=$8, "basePrice"=$9, notes=$10, "updatedAt"=now() WHERE id=$1 AND "archivedAt" IS NULL`,
 			id, in.Code, in.Block, in.Floor, in.Kind, in.Area, in.Rooms, in.Facing, in.BasePrice, in.Notes)
 		if err != nil {
-			return dupErr(err, "رقم الوحدة موجود بالمشروع")
+			return dupErr(err, "رقم الوحدة موجود في المشروع")
 		}
 		return mustOne(r)
 	})
@@ -353,7 +353,7 @@ func (s *PmService) ArchiveSaleUnit(actor, id, reason string) error {
 		return err
 	}
 	if busy > 0 {
-		return PmUserErr("الوحدة محجوزة أو مبيوعة — ما تنشال")
+		return PmUserErr("الوحدة محجوزة أو مبيعة — لا يمكن إزالتها")
 	}
 	return s.archiveRow(actor, "PmSaleUnit", "unit.archive", id, reason)
 }
@@ -380,7 +380,7 @@ func (s *PmService) unitLock(tx *sqlx.Tx, unitID string, today time.Time, actor 
 		return
 	}
 	if sold > 0 {
-		return "", PmUserErr("الوحدة " + code + " مبيوعة")
+		return "", PmUserErr("الوحدة " + code + " مبيعة")
 	}
 	return code, nil
 }
@@ -394,7 +394,7 @@ func (s *PmService) Reserve(actor, unitID string, in PmReserveInput) (string, er
 	case err != nil:
 		return "", err
 	case ex == nil || ex.Before(today):
-		return "", PmUserErr("نهاية الحجز لازم اليوم أو بعده")
+		return "", PmUserErr("يجب أن تكون نهاية الحجز اليوم أو بعده")
 	case ex.Sub(today) > 180*24*time.Hour:
 		return "", PmUserErr("أطول حجز 6 أشهر")
 	case runes(in.BuyerName) < 2 || runes(in.BuyerName) > 200:
@@ -407,7 +407,7 @@ func (s *PmService) Reserve(actor, unitID string, in PmReserveInput) (string, er
 		return "", err
 	}
 	var id string
-	err = s.tx(pid, actor, "reservation.add", fmt.Sprintf("%s · عربون %s لحد %s", in.BuyerName, pmMoney(in.Deposit), in.ExpiresOn), func(tx *sqlx.Tx) error {
+	err = s.tx(pid, actor, "reservation.add", fmt.Sprintf("%s · عربون %s حتى %s", in.BuyerName, pmMoney(in.Deposit), in.ExpiresOn), func(tx *sqlx.Tx) error {
 		code, err := s.unitLock(tx, unitID, today, actor)
 		if err != nil {
 			return err
@@ -428,7 +428,7 @@ func (s *PmService) Reserve(actor, unitID string, in PmReserveInput) (string, er
 func (s *PmService) CancelReservation(actor, id, note string) error {
 	note = strings.TrimSpace(note)
 	if runes(note) < 3 {
-		return PmUserErr("اكتب سبب إلغاء الحجز (والعربون شصار بيه)")
+		return PmUserErr("اكتب سبب إلغاء الحجز (وما حصل للعربون)")
 	}
 	var pid string
 	if err := s.db.Get(&pid, `SELECT u."projectId" FROM "PmReservation" r JOIN "PmSaleUnit" u ON u.id = r."unitId" WHERE r.id=$1`, id); err != nil {
@@ -440,7 +440,7 @@ func (s *PmService) CancelReservation(actor, id, note string) error {
 			return err
 		}
 		if n, _ := r.RowsAffected(); n != 1 {
-			return PmUserErr("الحجز مو فعّال")
+			return PmUserErr("الحجز غير فعّال")
 		}
 		return nil
 	})
@@ -485,13 +485,13 @@ func (s *PmService) CreateSale(actor, unitID string, in PmSaleInput) (string, er
 	case in.Price < 1 || in.Price > 1e13:
 		return "", PmUserErr("سعر البيع")
 	case in.BrokerPct < 0 || in.BrokerPct > 10:
-		return "", PmUserErr("عمولة الوسيط من 0 لحد 10%")
+		return "", PmUserErr("عمولة الوسيط من 0 إلى 10%")
 	case in.BrokerPct > 0 && in.BrokerName == nil:
 		return "", PmUserErr("اكتب اسم الوسيط")
 	case len(in.Plan) == 0 || len(in.Plan) > 240:
 		return "", PmUserErr("خطة الدفع: قسط واحد على الأقل")
 	case in.BrokerDue != nil && (*in.BrokerDue < 0 || *in.BrokerDue > 100):
-		return "", PmUserErr("نسبة استحقاق العمولة من 0 لحد 100")
+		return "", PmUserErr("نسبة استحقاق العمولة من 0 إلى 100")
 	}
 	brokerDue := 30.0
 	if in.BrokerDue != nil {
@@ -509,7 +509,7 @@ func (s *PmService) CreateSale(actor, unitID string, in PmSaleInput) (string, er
 			return "", PmUserErr("اسم القسط طويل")
 		}
 		if p.Amount < 1 {
-			return "", PmUserErr(fmt.Sprintf("مبلغ «%s» لازم أكبر من صفر", p.Label))
+			return "", PmUserErr(fmt.Sprintf("يجب أن يكون مبلغ «%s» أكبر من صفر", p.Label))
 		}
 		switch p.DueKind {
 		case "date":
@@ -531,7 +531,7 @@ func (s *PmService) CreateSale(actor, unitID string, in PmSaleInput) (string, er
 		sum += p.Amount
 	}
 	if sum != in.Price {
-		return "", PmUserErr(fmt.Sprintf("مجموع الأقساط %s لازم يساوي السعر %s", pmMoney(sum), pmMoney(in.Price)))
+		return "", PmUserErr(fmt.Sprintf("يجب أن يساوي مجموع الأقساط %s السعر %s", pmMoney(sum), pmMoney(in.Price)))
 	}
 	pid, err := s.projectOf("PmSaleUnit", unitID)
 	if err != nil {
@@ -546,7 +546,7 @@ func (s *PmService) CreateSale(actor, unitID string, in PmSaleInput) (string, er
 			if p.TaskID != nil {
 				var ok bool
 				if err := tx.Get(&ok, `SELECT true FROM "PmTask" WHERE id=$1 AND "projectId"=$2 AND "archivedAt" IS NULL`, *p.TaskID, pid); err != nil {
-					return PmUserErr("المرحلة مو من جدول هالمشروع")
+					return PmUserErr("المرحلة ليست من جدول هذا المشروع")
 				}
 			}
 		}
@@ -659,7 +659,7 @@ func (s *PmService) PayInstallment(actor, instID string, in PmReceiptInput) (str
 			return PmUserErr("عقد البيع مفسوخ")
 		}
 		if in.Amount > i.Amount-i.Paid {
-			return PmUserErr(fmt.Sprintf("الباقي من «%s» %s بس", i.Label, pmMoney(i.Amount-i.Paid)))
+			return PmUserErr(fmt.Sprintf("الباقي من «%s» %s فقط", i.Label, pmMoney(i.Amount-i.Paid)))
 		}
 		return tx.Get(&id, `INSERT INTO "PmSaleReceipt" ("installmentId", amount, "paidOn", method, note, "createdById") VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
 			instID, in.Amount, d, in.Method, in.Note, actor)
@@ -723,7 +723,7 @@ func (s *PmService) DeliverSale(actor, id, on, note string) error {
 			return err
 		}
 		if critical > 0 {
-			return PmUserErr(fmt.Sprintf("على الوحدة %d نقص حرج مفتوح بسجل الموقع — سكّره قبل التسليم", critical))
+			return PmUserErr(fmt.Sprintf("على الوحدة %d نقص حرج مفتوح في سجل الموقع — أغلقه قبل التسليم", critical))
 		}
 		_, err := tx.Exec(`UPDATE "PmSale" SET "deliveredOn"=$2, "deliveryNote"=$3, "updatedAt"=now() WHERE id=$1`, id, d, note)
 		return err

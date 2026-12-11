@@ -494,3 +494,18 @@ func (r *AttendanceRepository) ExtendableAuto() ([]struct {
 func (r *AttendanceRepository) NoteAuto(id, reason string) {
 	errlog.Exec(r.db.Exec(`UPDATE "AttendanceAuto" SET reason = $2 WHERE "attendanceId" = $1`, id, reason))
 }
+
+// HolidaysInRange (المرحلة ٦ب — 12-11) أيام العطل الرسمية السارية بين تاريخين (YYYY-MM-DD) — [from, to).
+func (r *AttendanceRepository) HolidaysInRange(from, to string) (map[string]string, error) {
+	rows := []struct {
+		Day  string `db:"day"`
+		Name string `db:"name"`
+	}{}
+	err := r.db.Select(&rows, `SELECT to_char(day, 'YYYY-MM-DD') AS day, name FROM "PublicHoliday"
+		WHERE "stoppedAt" IS NULL AND day >= $1::date AND day < $2::date`, from, to)
+	out := map[string]string{}
+	for _, x := range rows {
+		out[x.Day] = x.Name
+	}
+	return out, err
+}

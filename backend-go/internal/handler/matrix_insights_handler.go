@@ -31,7 +31,7 @@ func (h *MatrixInsightsHandler) CrewRecommendation(w http.ResponseWriter, r *htt
 	}
 	out, err := h.insights.CrewRecommendation(id)
 	if errors.Is(err, sql.ErrNoRows) {
-		WriteError(w, http.StatusNotFound, "الحجز مو موجود")
+		WriteError(w, http.StatusNotFound, "الحجز غير موجود")
 		return
 	}
 	if err != nil {
@@ -116,7 +116,7 @@ func (h *MatrixInsightsHandler) SetMaterialStock(w http.ResponseWriter, r *http.
 	}
 	if err := h.insights.SetMaterialStock(r.PathValue("id"), *body.Quantity, middleware.EmployeeIDFromContext(r)); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			WriteError(w, http.StatusNotFound, "المادة مو موجودة")
+			WriteError(w, http.StatusNotFound, "المادة غير موجودة")
 			return
 		}
 		WriteError(w, http.StatusBadRequest, err.Error())

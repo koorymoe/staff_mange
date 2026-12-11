@@ -113,7 +113,7 @@ func (h *ActionPlanHandler) Create(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, "اختار نوع المشكلة")
 		return
 	case !actionPlanSources[in.Source]:
-		WriteError(w, http.StatusBadRequest, "اختار منين جاي التقرير")
+		WriteError(w, http.StatusBadRequest, "اختر مصدر التقرير")
 		return
 	case in.Target == "":
 		WriteError(w, http.StatusBadRequest, "اكتب الهدف المطلوب")
@@ -132,7 +132,7 @@ func (h *ActionPlanHandler) Create(w http.ResponseWriter, r *http.Request) {
 		RETURNING id`, in.EmployeeID, in.Problem, strings.TrimSpace(in.Details), in.Source, in.Target, strings.TrimSpace(in.Steps),
 		due.Format("2006-01-02"), middleware.EmployeeIDFromContext(r))
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "ما انحفظت: المدة لازم تنتهي اليوم أو بعده، والموظف فعّال (المدير والمالك ما تنفتحلهم خطط)")
+		WriteError(w, http.StatusBadRequest, "لم تُحفظ: يجب أن تنتهي المدة اليوم أو بعده، وأن يكون الموظف فعّالاً (لا تُفتح خطط للمدير والمالك)")
 		return
 	}
 	WriteJSON(w, http.StatusCreated, map[string]string{"id": id})
@@ -156,7 +156,7 @@ func (h *ActionPlanHandler) AddNote(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		WriteError(w, http.StatusNotFound, "الخطة مو موجودة")
+		WriteError(w, http.StatusNotFound, "الخطة غير موجودة")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})
@@ -210,7 +210,7 @@ func (h *ActionPlanHandler) Close(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.TrimSpace(in.Outcome) == "" {
-		WriteError(w, http.StatusBadRequest, "اكتب شنو صار")
+		WriteError(w, http.StatusBadRequest, "اكتب ما حدث")
 		return
 	}
 	if in.Status == "NOT_RESOLVED" && strings.TrimSpace(in.NextAction) == "" {

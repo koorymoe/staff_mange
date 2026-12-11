@@ -18,11 +18,11 @@ export default function BookingHistory({ bookingId }: { bookingId: string }) {
   return (
     <div className="mt-3 rounded-xl border border-slate-200 bg-white p-3" dir="rtl">
       <button type="button" onClick={toggle} aria-expanded={open}
-        className="text-[11px] font-extrabold text-[#0f2040]">🕓 منو سوّى شنو بهذا الحجز {open ? '▲' : '▼'}</button>
+        className="text-[11px] font-extrabold text-[#0f2040]">🕓 من فعل ماذا في هذا الحجز {open ? '▲' : '▼'}</button>
       {open && (error
         ? <p role="alert" className="mt-2 text-xs font-bold text-red-700">{error}</p>
         : !lines ? <p className="mt-2 text-xs text-slate-500">جاري التحميل…</p>
-        : lines.length === 0 ? <p className="mt-2 text-xs text-slate-500">ماكو تعديل مسجّل (السجل يبدي من تشغيل سجل النشاط)</p>
+        : lines.length === 0 ? <p className="mt-2 text-xs text-slate-500">لا يوجد تعديل مسجّل (يبدأ السجل منذ تشغيل سجل النشاط)</p>
         : (
           <ul className="mt-2 max-h-60 space-y-1 overflow-y-auto text-xs">
             {lines.map((l, i) => (

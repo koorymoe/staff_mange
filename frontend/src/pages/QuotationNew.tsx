@@ -411,7 +411,7 @@ export default function QuotationNew() {
   const htmlOrAskZero = async (withImages: boolean, snap: Quotation | null): Promise<string | null> => {
     const html = buildPrintHtml(withImages, snap)
     if (html !== ZERO_TOTAL) return html
-    const ok = await askConfirm('المجموع الكلي صفر — يعني كل البنود بلا سعر أو بلا عدد.\n\nمتأكد تريد تطبع العرض هيچي؟ (إضغط إلغاء حتى تراجع الأسعار والأعداد)', { okLabel: 'إي، اطبع' })
+    const ok = await askConfirm('المجموع الكلي صفر — أي إن كل البنود بلا سعر أو بلا عدد.\n\nهل أنت متأكد أنك تريد طباعة العرض هكذا؟ (اضغط إلغاء لمراجعة الأسعار والأعداد)', { okLabel: 'نعم، اطبع' })
     return ok ? buildPrintHtml(withImages, snap, true) : null
   }
   const buildPrintHtmlFrom = (allowZero: boolean, withImages: boolean, customerName: string, customerPhone: string, customerAddress: string,
@@ -694,7 +694,7 @@ body { background: #fff; margin: 0; padding: 0; -webkit-print-color-adjust: exac
     const printHtml = `${docHead}
 
 
-<!-- صفحات المنتجات: عددها ومحتواها ينتحددون بالقياس، مو برقم ثابت -->
+<!-- صفحات المنتجات: عددها ومحتواها يُحدَّدان بالقياس، لا برقم ثابت -->
 ${productPagesHtml}
 
 <!-- SUMMARY PAGE -->
@@ -920,7 +920,7 @@ ${pageShell(`
               ⏳ العرض صالح لغاية
             </label>
             <input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} style={inputStyle({})} />
-            {!validUntil && <span style={{ fontSize: '11px', color: 'var(--t-muted)' }}>فاضي = ١٥ يوم من اليوم. قبل الانتهاء بيومين يوصلك تنبيه.</span>}
+            {!validUntil && <span style={{ fontSize: '11px', color: 'var(--t-muted)' }}>الفراغ = ١٥ يوماً من اليوم. وقبل الانتهاء بيومين يصلك تنبيه.</span>}
           </div>
         </div>
       </div>
@@ -1167,7 +1167,7 @@ ${pageShell(`
               style={inputStyle({ bg: '#fff', fw: 700, color: 'var(--t-danger)', ta: 'center' })} />
           </div>
           <div>
-            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--t-body)', marginBottom: '6px' }}>نسبة الضريبة (%) — تنضاف بعد الخصم</label>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--t-body)', marginBottom: '6px' }}>نسبة الضريبة (%) — تُضاف بعد الخصم</label>
             <input type="number" min={0} max={100} step="any" value={Math.round(taxPercent * 100) / 100}
               onChange={(e) => {
                 const n = Number(e.target.value)
@@ -1198,7 +1198,7 @@ ${pageShell(`
           <span>📜 شروط وأحكام هذا العرض {ownTerms ? '' : <small style={{ color: '#64748b', fontWeight: 400 }}>(الافتراضية)</small>}</span>
           <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
             <input type="checkbox" checked={customerSignature} onChange={(e) => setCustomerSignature(e.target.checked)} />
-            ✍️ إضافة توقيع الزبون (للعروض الي تنضاف للعقود)
+            ✍️ إضافة توقيع الزبون (للعروض التي تُضاف إلى العقود)
           </label>
           <span style={{ display: 'flex', gap: '6px' }}>
             <button type="button" onClick={() => setOwnTerms([...terms, ''])} style={{ background: '#1565c0', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '8px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '12px', fontWeight: 700 }}>+ شرط</button>
@@ -1335,7 +1335,7 @@ ${pageShell(`
                       {pmImage && (
                         <button type="button" onClick={(e) => { e.preventDefault(); setPmImage('') }}
                           style={{ marginInlineStart: 'auto', border: 'none', background: 'transparent', color: 'var(--t-danger)', cursor: 'pointer', fontSize: 13, fontFamily: 'inherit' }}>
-                          ✕ شيل الصورة
+                          ✕ إزالة الصورة
                         </button>
                       )}
                     </label>
@@ -1400,7 +1400,7 @@ ${pageShell(`
             background: 'var(--sf-card)', padding: '12px', borderRadius: '12px',
           }}>
             <span style={{ fontWeight: 800, color: 'var(--t-title)', alignSelf: 'center', marginLeft: 'auto' }}>
-              👁️ معاينة العرض (نسخة الطباعة){viewSnap && <span style={{ color: '#6a1b9a' }}> — نسخة {viewSnap.version} القديمة (للعرض بس)</span>}
+              👁️ معاينة العرض (نسخة الطباعة){viewSnap && <span style={{ color: '#6a1b9a' }}> — نسخة {viewSnap.version} القديمة (للعرض فقط)</span>}
             </span>
             {isEdit && id && <QuotationHistoryPicker quotationId={id} selected={viewSnap?.version ?? null} onPick={pickVersion} />}
             <button onClick={() => { setPreviewHtml(null); setViewSnap(null) }} style={{

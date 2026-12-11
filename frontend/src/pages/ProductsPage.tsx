@@ -152,7 +152,7 @@ export default function ProductsPage({ embedded }: { embedded?: boolean } = {}) 
       }}>
         <h1 className="m-0 text-[24px]">إضافة منتج</h1>
         <span style={{ color: GOLD_TEXT, fontSize: '14px' }}>
-          المنتجات الي يضيفها التقنيين — وتظهر تلقائياً بعرض السعر
+          المنتجات التي يضيفها التقنيون — وتظهر تلقائياً في عرض السعر
         </span>
       </div>
       )}
@@ -351,7 +351,7 @@ export default function ProductsPage({ embedded }: { embedded?: boolean } = {}) 
           ))}
           {products.length === 0 && (
             <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '40px', color: 'var(--t-faint)' }}>
-              ماكو منتجات مضافة بعد — أضف أول منتج من الفورم فوك
+              لا توجد منتجات مضافة بعد — أضف أول منتج من النموذج في الأعلى
             </div>
           )}
         </div>

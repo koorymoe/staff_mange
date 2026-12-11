@@ -22,7 +22,7 @@ func (s *UnavailableStore) Kind() string {
 }
 
 func (s *UnavailableStore) err() error {
-	return errors.New("تخزين الملفات مو مهيّأ: " + s.reason)
+	return errors.New("تخزين الملفات غير مهيّأ: " + s.reason)
 }
 
 func (s *UnavailableStore) Put(context.Context, string, []byte, string) error { return s.err() }

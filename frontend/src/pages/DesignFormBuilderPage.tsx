@@ -128,7 +128,7 @@ export default function DesignFormBuilderPage() {
         {currentForm ? `أسئلة فورمة: ${currentForm.name}` : 'جاري التحميل…'}
       </h2>
       <p className="mt-1 text-slate-500">
-        أضف الأسئلة الي تريدها بنفسك (نص، رقم، تاريخ، اختيارات...) ورتّبها — هذي الأسئلة خاصة بهذي الفورمة بس، وما تنعرض بأي فورمة ثانية.
+        أضف الأسئلة التي تريدها بنفسك (نص، رقم، تاريخ، اختيارات...) ورتّبها — هذه الأسئلة خاصة بهذه الاستمارة فقط، ولا تُعرض في أي استمارة أخرى.
       </p>
 
       <div className="mt-4">
@@ -180,7 +180,7 @@ export default function DesignFormBuilderPage() {
       {loading && <p className="mt-6 text-slate-400">جاري التحميل…</p>}
       {!loading && questions.length === 0 && (
         <div className="mt-6 rounded-xl border border-white bg-white p-8 text-center shadow-sm">
-          <p className="text-slate-400">ما أضفت أي أسئلة بهذي الفورمة بعد — اضغط "+ إضافة سؤال جديد" وابدأ ببناء الاستمارة.</p>
+          <p className="text-slate-400">لم تضف أي أسئلة إلى هذه الاستمارة بعد — اضغط "+ إضافة سؤال جديد" وابدأ ببناء الاستمارة.</p>
         </div>
       )}
 

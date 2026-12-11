@@ -114,7 +114,7 @@ export default function GpsRenewalsReview({ embedded }: { embedded?: boolean } =
                   <td className="px-4 py-3 text-slate-600">{r.customer.phone}</td>
                   <td className="px-4 py-3 text-slate-600">{r.deviceRequest.subscriptionEnd ? new Date(r.deviceRequest.subscriptionEnd).toLocaleDateString('ar-IQ') : '-'}</td>
                   <td className="px-4 py-3 text-slate-600">{subLabel(r.subscriptionType)}</td>
-                  <td className="px-4 py-3 font-bold text-slate-700">{r.price != null ? `${r.price.toLocaleString('en-US')} د.ع` : <span className="text-xs font-normal text-amber-600">ماكو سعر للنوع</span>}</td>
+                  <td className="px-4 py-3 font-bold text-slate-700">{r.price != null ? `${r.price.toLocaleString('en-US')} د.ع` : <span className="text-xs font-normal text-amber-600">لا يوجد سعر للنوع</span>}</td>
                   <td className="px-4 py-3"><button onClick={() => setSelected(r)} className="rounded-lg bg-brand-500 px-4 py-1.5 text-xs font-bold text-white hover:bg-[#1a3a6c]">موافقة ومعالجة ←</button></td>
                 </tr>
               ))}
@@ -131,7 +131,7 @@ export default function GpsRenewalsReview({ embedded }: { embedded?: boolean } =
                 <p><span className="text-slate-500">الاسم: </span><b>{selected.customer.fullName} {selected.customer.fatherName} {selected.customer.grandfatherName}</b></p>
                 <p><span className="text-slate-500">الهاتف: </span><b>{selected.customer.phone}</b></p>
                 <p><span className="text-slate-500">الاشتراك المطلوب: </span><b>{subLabel(selected.subscriptionType)}</b></p>
-                <p><span className="text-slate-500">المبلغ: </span><b>{selected.price != null ? `${selected.price.toLocaleString('en-US')} د.ع` : 'ماكو سعر للنوع — حدده فوق'}</b></p>
+                <p><span className="text-slate-500">المبلغ: </span><b>{selected.price != null ? `${selected.price.toLocaleString('en-US')} د.ع` : 'لا يوجد سعر للنوع — حدّده في الأعلى'}</b></p>
                 <p><span className="text-slate-500">الانتهاء الحالي: </span><b className="text-red-600">{selected.deviceRequest.subscriptionEnd ? new Date(selected.deviceRequest.subscriptionEnd).toLocaleDateString('ar-IQ') : '-'}</b></p>
               </div>
               <div className="rounded-xl bg-emerald-50 p-4 text-emerald-800">سيتم تجديد الاشتراك تلقائياً وطباعة الفاتورة عند الموافقة</div>

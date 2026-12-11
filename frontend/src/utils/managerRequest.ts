@@ -9,5 +9,5 @@ export const PRIORITY: Record<ManagerRequest['priority'], { label: string; cls: 
 export const STATUS: Record<ManagerRequest['status'], { label: string; cls: string }> = {
   OPEN: { label: 'ينتظر المدير', cls: 'bg-sky-100 text-sky-800' },
   DONE: { label: '✅ انعمل', cls: 'bg-emerald-100 text-emerald-800' },
-  REJECTED: { label: '❌ انرفض', cls: 'bg-red-100 text-red-700' },
+  REJECTED: { label: '❌ رُفض', cls: 'bg-red-100 text-red-700' },
 }

@@ -288,7 +288,7 @@ func (h *LeaderInvoiceHandler) FindByExternalNumber(w http.ResponseWriter, r *ht
 		return
 	}
 	if inv == nil {
-		WriteError(w, http.StatusNotFound, "ماكو فاتورة بهذا الرقم")
+		WriteError(w, http.StatusNotFound, "لا توجد فاتورة بهذا الرقم")
 		return
 	}
 	WriteJSON(w, http.StatusOK, inv)

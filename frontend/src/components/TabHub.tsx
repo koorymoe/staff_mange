@@ -27,7 +27,7 @@ export default function TabHub({ title, subtitle, icon, tabs }: { title: string;
         ))}
       </div>
       <Suspense fallback={<p className="text-sm text-slate-400">جاري التحميل…</p>}>
-        {cur ? cur.render() : <p className="rounded-xl bg-white p-6 text-center text-sm text-slate-400">ماكو شي مسموح إلك هنا.</p>}
+        {cur ? cur.render() : <p className="rounded-xl bg-white p-6 text-center text-sm text-slate-400">لا شيء مسموح لك هنا.</p>}
       </Suspense>
     </div>
   )

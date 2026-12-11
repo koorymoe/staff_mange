@@ -26,7 +26,7 @@ export default function RemoteHoursPage() {
     <div className="space-y-4" dir="rtl">
       <div>
         <h1 className="text-2xl font-extrabold text-[#0f2040]">🏠 ساعات العمل من البيت</h1>
-        <p className="text-sm text-slate-500">شغّل العدّاد أو ضيف الساعات بيدك، والنظام يجمعها بالساعة والدقيقة والثانية.</p>
+        <p className="text-sm text-slate-500">شغّل العدّاد أو أضف الساعات يدوياً، ويجمعها النظام بالساعة والدقيقة والثانية.</p>
       </div>
       <RemotePeriodCard canEdit={isAdmin} />
       {canSelf && <MyHours meId={me?.id ?? ''} />}
@@ -75,7 +75,7 @@ function MyHours({ meId }: { meId: string }) {
     try {
       const r = await api.remoteTimer(a, note)
       apply(r.timer)
-      if (a === 'finish') { setMsg({ ok: true, t: `انضافت ${hms(r.saved ?? 0)} لساعاتك ✅` }); setConfirmFinish(false); setFinishNote(''); load() }
+      if (a === 'finish') { setMsg({ ok: true, t: `أُضيفت ${hms(r.saved ?? 0)} إلى ساعاتك ✅` }); setConfirmFinish(false); setFinishNote(''); load() }
     } catch (e) { setMsg({ ok: false, t: e instanceof Error ? e.message : 'تعذّر' }) } finally { setBusy(false) }
   }
   const addManual = async () => {
@@ -84,7 +84,7 @@ function MyHours({ meId }: { meId: string }) {
     setBusy(true); setMsg(null)
     try {
       const r = await api.addMyRemote(b)
-      setMsg({ ok: true, t: `انضافت ${hms(r.seconds)} بيوم ${form.date}` })
+      setMsg({ ok: true, t: `أُضيفت ${hms(r.seconds)} في يوم ${form.date}` })
       setForm({ ...form, h: '', m: '', s: '', note: '' }); load()
     } catch (e) { setMsg({ ok: false, t: e instanceof Error ? e.message : 'تعذّر الحفظ' }) } finally { setBusy(false) }
   }
@@ -110,7 +110,7 @@ function MyHours({ meId }: { meId: string }) {
     const hours = Number(planForm.hours), rate = parseRate(planForm.rate)
     if (!(hours > 0 && hours <= 400) || !(rate >= 0)) { setPlanMsg('اكتب الساعات المطلوبة بالشهر وسعر الساعة'); return }
     // (ع) 11-08: سعر الساعة بالدينار كامل — 2.7 يعني 2700
-    if (rate > 0 && rate < 100) { setPlanMsg(`اكتب سعر الساعة بالدينار كامل — مثلاً ${(rate * 1000).toLocaleString('en-US')} مو ${rate}`); return }
+    if (rate > 0 && rate < 100) { setPlanMsg(`اكتب سعر الساعة بالدينار كاملاً — مثلاً ${(rate * 1000).toLocaleString('en-US')} وليس ${rate}`); return }
     if (planSaving) return
     setPlanSaving(true)
     try { const r = await api.setRemotePlan({ targetHours: hours, hourlyRateIQD: rate }); setPlan(r.plan); setPlanMsg('') }
@@ -137,7 +137,7 @@ function MyHours({ meId }: { meId: string }) {
             <p className="mt-1 text-[11px] text-slate-400">من {plan.targetHours} ساعة بالشهر</p>
           </div>
           <div className="rounded-2xl bg-slate-50 p-4 text-center">
-            <p className="text-xs text-slate-500">💰 راتبي لهسه</p>
+            <p className="text-xs text-slate-500">💰 راتبي حتى الآن</p>
             <p className="text-2xl font-black tabular-nums text-[#0f2040]" dir="ltr">{money(pay(worked))}</p>
             <p className="text-[11px] text-slate-500">{hms(worked)} × {money(rateIQD, 0)} بالساعة</p>
             <p className="mt-1 text-[11px] font-bold text-slate-600">الحد: {money(plan.targetHours * rateIQD, 0)} ({plan.targetHours} ساعة)</p>
@@ -145,7 +145,7 @@ function MyHours({ meId }: { meId: string }) {
           <div className="rounded-2xl bg-emerald-50 p-4 text-center">
             <p className="text-xs text-emerald-800">⚡ منها وقت إضافي</p>
             <p className="text-2xl font-black tabular-nums text-emerald-700" dir="ltr">{money(pay(Math.max(0, -left)))}</p>
-            <p className="text-[11px] text-emerald-800">{hms(Math.max(0, -left))} فوك المطلوب</p>
+            <p className="text-[11px] text-emerald-800">{hms(Math.max(0, -left))} فوق المطلوب</p>
           </div>
           <div className="grid grid-cols-3 gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-center sm:col-span-3">
             <div><p className="text-[11px] text-amber-800">⏱️ كل ساعة</p><p className="font-black tabular-nums text-amber-900" dir="ltr">{money(rateIQD)}</p></div>
@@ -153,9 +153,9 @@ function MyHours({ meId }: { meId: string }) {
             <div><p className="text-[11px] text-amber-800">كل ثانية</p><p className="font-black tabular-nums text-amber-900" dir="ltr">{money(rateIQD / 3600, 4)}</p></div>
           </div>
           {rateIQD > 0 && rateIQD < 100 && (
-            <p className="rounded-lg bg-red-50 p-2 text-xs font-bold text-red-700 sm:col-span-3">⚠️ سعر ساعتك مسجّل {money(rateIQD)} بس — إذا تقصد {money(rateIQD * 1000, 0)} گول لإدارة الساعات تعدّله.</p>
+            <p className="rounded-lg bg-red-50 p-2 text-xs font-bold text-red-700 sm:col-span-3">⚠️ سعر ساعتك مسجّل {money(rateIQD)} فقط — إن كنت تقصد {money(rateIQD * 1000, 0)} فاطلب من إدارة الساعات تعديله.</p>
           )}
-          <p className="text-[11px] text-slate-400 sm:col-span-3">الحساب من آخر تصفية للساعات، ويمشي ويا العدّاد لحظة بلحظة.</p>
+          <p className="text-[11px] text-slate-400 sm:col-span-3">الحساب من آخر تصفير للساعات، ويتحدّث مع العدّاد لحظة بلحظة.</p>
         </div>
       )}
     </section>
@@ -168,7 +168,7 @@ function MyHours({ meId }: { meId: string }) {
         <h2 className="mb-2 font-extrabold text-[#0f2040]">⏱️ عدّادي</h2>
         <div className="rounded-2xl bg-slate-900 p-5 text-center">
           <p className={`font-mono text-5xl font-black tabular-nums ${timer?.running ? 'text-emerald-400' : 'text-sky-300'}`} dir="ltr">{hms(shown)}</p>
-          <p className="mt-1 text-xs text-slate-400">{timer?.running ? '🟢 العدّاد شغّال' : shown > 0 ? '⏸️ واگف — كمّل أو أنهِ' : 'ابدأ لمن تبدي شغل'}</p>
+          <p className="mt-1 text-xs text-slate-400">{timer?.running ? '🟢 العدّاد يعمل' : shown > 0 ? '⏸️ متوقف — تابع أو أنهِ' : 'ابدأ عند بدء العمل'}</p>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {timer?.running
@@ -178,8 +178,8 @@ function MyHours({ meId }: { meId: string }) {
         </div>
         {confirmFinish && (
           <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50 p-3">
-            <p className="text-sm font-extrabold text-[#0f2040]">تنهي العدّاد وتنضاف {hms(shown)} لساعاتك؟</p>
-            <input value={finishNote} onChange={(e) => setFinishNote(e.target.value)} placeholder="شنو اشتغلت (اختياري)"
+            <p className="text-sm font-extrabold text-[#0f2040]">أتُنهي العدّاد وتُضاف {hms(shown)} إلى ساعاتك؟</p>
+            <input value={finishNote} onChange={(e) => setFinishNote(e.target.value)} placeholder="ماذا عملت (اختياري)"
               className="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
             <div className="mt-2 flex gap-2">
               <button disabled={busy} onClick={() => act('finish')} className="flex-1 rounded-lg bg-[#0f2040] py-2 text-sm font-extrabold text-white disabled:opacity-50">{busy ? 'جاري الحفظ…' : '✅ إي، احفظ'}</button>
@@ -190,14 +190,14 @@ function MyHours({ meId }: { meId: string }) {
         )}
         <p className="mt-2 text-[11px] text-slate-400">«إنهاء» يضيف الوقت لجدول ساعاتك ويصفّر العدّاد. العدّاد محفوظ بالسيرفر — لو سدّيت الجهاز ما يضيع.</p>
 
-        <h3 className="mb-1 mt-4 text-sm font-extrabold text-[#0f2040]">✍️ أو ضيف بيدك</h3>
+        <h3 className="mb-1 mt-4 text-sm font-extrabold text-[#0f2040]">✍️ أو أضف يدوياً</h3>
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-slate-600">اليوم<input type="date" max={today()} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={`${inp} block`} /></label>
           {([['h', 'ساعات'], ['m', 'دقائق'], ['s', 'ثواني']] as const).map(([k, l]) => (
             <label key={k} className="text-xs text-slate-600">{l}<input type="number" min={0} max={k === 'h' ? 24 : 59} value={form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.value })} className={`${inp} block w-16 text-center`} /></label>
           ))}
         </div>
-        <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="ملاحظة (اختياري) — شنو اشتغلت" className={`${inp} mt-2 w-full`} />
+        <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="ملاحظة (اختياري) — ماذا عملت" className={`${inp} mt-2 w-full`} />
         <button disabled={busy} onClick={addManual} className="mt-2 rounded-lg bg-slate-800 px-4 py-1.5 text-sm font-bold text-white disabled:opacity-50">➕ أضف</button>
         {msg && <p className={`mt-2 text-sm ${msg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{msg.t}</p>}
       </section>
@@ -239,7 +239,7 @@ function EntriesTable({ entries, canDelete, onDelete, onSaved, showWho }: { entr
     })
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))
   }, [entries])
-  if (entries.length === 0) return <p className="mt-2 text-sm text-slate-400">ماكو ساعات بعد.</p>
+  if (entries.length === 0) return <p className="mt-2 text-sm text-slate-400">لا توجد ساعات بعد.</p>
   const tab = (k: 'sessions' | 'days', label: string) => (
     <button type="button" onClick={() => setView(k)}
       className={`rounded-lg px-3 py-1 text-xs font-bold ${view === k ? 'bg-sky-700 text-white' : 'bg-slate-100 text-slate-600'}`}>{label}</button>
@@ -338,7 +338,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
     setBusy(true); setMsg(null)
     try {
       const r = await api.addRemoteHours(body)
-      setMsg({ ok: true, t: `انضاف ${hms(r.seconds)} لـ${sel.name} بيوم ${form.date}` })
+      setMsg({ ok: true, t: `أُضيف ${hms(r.seconds)} لـ${sel.name} في يوم ${form.date}` })
       setForm({ ...form, h: '', m: '', s: '', note: '' })
       loadEmp(); loadSummary()
     } catch (e) { setMsg({ ok: false, t: e instanceof Error ? e.message : 'تعذّر الحفظ' }) } finally { setBusy(false) }
@@ -349,9 +349,9 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
   }
   const reset = async () => {
     const all = summary.reduce((s, r) => s + r.seconds, 0)
-    if (!(await askConfirm(`تصفّر ساعات كل الموظفين (${summary.length} موظف، ${hms(all)})؟\n\nنزّل الإكسل أول. التصفير ما يحذف — السجلات تبقى بإكسل الشهر، بس العدّادات تبدي من صفر.`))) return
+    if (!(await askConfirm(`هل تصفّر ساعات كل الموظفين (${summary.length} موظف، ${hms(all)})؟\n\nنزّل ملف الإكسل أولاً. التصفير لا يحذف شيئاً — تبقى السجلات في إكسل الشهر، لكن العدّادات تبدأ من الصفر.`))) return
     if (!(await askConfirm('متأكد؟ هالخطوة ما ترجع.'))) return
-    try { const r = await api.resetRemoteHours(); notify(`تصفّرت — ${r.closed} تسجيل انقفل.`); setSel(null); setEntries([]); setTotal(0); loadSummary() } catch (e) { notify(e instanceof Error ? e.message : 'تعذّر التصفير') }
+    try { const r = await api.resetRemoteHours(); notify(`صُفّرت — أُغلق ${r.closed} تسجيل.`); setSel(null); setEntries([]); setTotal(0); loadSummary() } catch (e) { notify(e instanceof Error ? e.message : 'تعذّر التصفير') }
   }
   // (دازاي 10-26) «الزر يطلع فقط للمالك بكل وقت»
   const showReset = useSession().employee?.actualRole === 'OWNER'
@@ -388,7 +388,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
                   </label>
                 ))}
               </div>
-              <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="ملاحظة (اختياري) — شنو اشتغل" className={`${inp} w-full`} />
+              <input value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="ملاحظة (اختياري) — ماذا عمل" className={`${inp} w-full`} />
               <button disabled={busy} onClick={add} className="rounded-lg bg-[#0f2040] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">➕ أضف</button>
               {msg && <p className={`text-sm ${msg.ok ? 'text-emerald-700' : 'text-red-600'}`}>{msg.t}</p>}
             </div>
@@ -396,7 +396,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
         </section>
 
         <section className={card}>
-          {!sel ? <p className="text-sm text-slate-400">اختار موظف حتى تشوف عدّاده.</p> : (
+          {!sel ? <p className="text-sm text-slate-400">اختر موظفاً لعرض عدّاده.</p> : (
             <>
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -404,7 +404,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
                   <p className="font-mono text-4xl font-black tabular-nums text-sky-700" dir="ltr">{hms(total)}</p>
                   <p className="text-xs text-slate-500">من آخر تصفير · {new Set(entries.map((e) => e.workDate.slice(0, 10))).size} يوم · {entries.length} تسجيل</p>
                 </div>
-                <button onClick={() => api.exportRemoteHours(month, sel.id, sel.name).catch(loadFailed)} className="rounded-lg border border-emerald-600 px-3 py-1.5 text-xs font-bold text-emerald-700">⬇️ Excel هالموظف</button>
+                <button onClick={() => api.exportRemoteHours(month, sel.id, sel.name).catch(loadFailed)} className="rounded-lg border border-emerald-600 px-3 py-1.5 text-xs font-bold text-emerald-700">⬇️ Excel لهذا الموظف</button>
               </div>
               <div className="my-3 flex flex-wrap items-end gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
                 <span className="w-full text-xs font-bold text-amber-900">🎯 المطلوب بالشهر وسعر الساعة</span>
@@ -413,9 +413,9 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
                 <button disabled={planSaving} className="rounded-lg bg-amber-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-50" onClick={async () => {
                   const hours = Number(empPlan.hours), rate = Number(empPlan.rate.replace(/[,،\s]/g, ''))
                   if (!(hours > 0 && hours <= 400) || !(rate >= 0)) { setPlanNote('اكتب الساعات وسعر الساعة'); return }
-                  if (rate > 0 && rate < 100) { setPlanNote(`اكتب سعر الساعة بالدينار كامل — مثلاً ${(rate * 1000).toLocaleString('en-US')} مو ${rate}`); return }
+                  if (rate > 0 && rate < 100) { setPlanNote(`اكتب سعر الساعة بالدينار كاملاً — مثلاً ${(rate * 1000).toLocaleString('en-US')} وليس ${rate}`); return }
                   setPlanSaving(true)
-                  try { await api.setRemotePlan({ employeeId: sel.id, targetHours: hours, hourlyRateIQD: rate }); setPlanNote(`✅ انحفظ: ${rate.toLocaleString('en-US')} دينار بالساعة`) }
+                  try { await api.setRemotePlan({ employeeId: sel.id, targetHours: hours, hourlyRateIQD: rate }); setPlanNote(`✅ حُفظ: ${rate.toLocaleString('en-US')} دينار بالساعة`) }
                   catch (e) { setPlanNote(e instanceof Error ? e.message : 'تعذر الحفظ') }
                   finally { setPlanSaving(false) }
                 }}>{planSaving ? '…' : 'حفظ'}</button>
@@ -429,7 +429,7 @@ function ManageHours({ meId, isAdmin }: { meId: string; isAdmin: boolean }) {
 
       <section className={card}>
         <h2 className="mb-2 font-extrabold text-[#0f2040]">📋 ملخص الفترة الحالية (من آخر تصفير)</h2>
-        {summary.length === 0 ? <p className="text-sm text-slate-400">ماكو ساعات مسجّلة بالفترة الحالية.</p> : (
+        {summary.length === 0 ? <p className="text-sm text-slate-400">لا توجد ساعات مسجّلة في الفترة الحالية.</p> : (
           <table className="w-full text-sm">
             <thead className="text-xs text-slate-500"><tr><th className="text-right">الموظف</th><th>الأيام</th><th>المجموع</th></tr></thead>
             <tbody>
@@ -460,8 +460,8 @@ function OwnerHistory() {
   const cur = data.month ?? ''
   return (
     <div className={`${card} space-y-3`}>
-      <h2 className="text-lg font-extrabold text-[#0f2040]">📅 سجل الأشهر السابقة <span className="text-xs font-normal text-slate-400">(إلك بس)</span></h2>
-      {data.months.length === 0 ? <p className="text-sm text-slate-400">بعد ماكو دوام من البيت مسجّل.</p> : (
+      <h2 className="text-lg font-extrabold text-[#0f2040]">📅 سجل الأشهر السابقة <span className="text-xs font-normal text-slate-400">(لك فقط)</span></h2>
+      {data.months.length === 0 ? <p className="text-sm text-slate-400">لا يوجد دوام من المنزل مسجّل بعد.</p> : (
         <div className="flex flex-wrap gap-2">
           {data.months.map((m) => (
             <button key={m.month} onClick={() => { setMonth(m.month); setEmp('') }}
@@ -490,7 +490,7 @@ function OwnerHistory() {
                     <td className={`p-2 text-center font-bold ${pct === null ? '' : pct >= 100 ? 'text-emerald-700' : pct >= 70 ? 'text-amber-700' : 'text-red-700'}`}>{pct === null ? '—' : (
                       <PctWhy title={`إنجاز ساعات ${r.name}`} value={pct} suffix="٪"
                         formula={<>اشتغل {hms(r.seconds)} من البيت بـ{monthAr(cur)}، والمطلوب {r.targetHours} ساعة ({hms(target)}) → {hms(r.seconds)} ÷ {hms(target)} × 100 = <b>{pct}٪</b></>}
-                        meaning={<>شكد كمّل من الساعات المطلوبة منه بهذا الشهر. 100٪ وفوق أخضر (كمّل)، من 70٪ أصفر، أقل أحمر. المستحق ينحسب على الساعات لحد المطلوب بس.</>}
+                        meaning={<>ما أكمله من الساعات المطلوبة منه في هذا الشهر. 100٪ فما فوق أخضر (مكتمل)، ومن 70٪ أصفر، وأقل أحمر. ويُحسب المستحق على الساعات حتى المطلوب فقط.</>}
                         source={<>جلسات الدوام من البيت المسجّلة للموظف بهذا الشهر (التايمر)، والساعات المطلوبة من خطة الدوام من البيت المكتوبة إله.</>} />
                     )}</td>
                     <td className="p-2 text-center">{pay === null ? '—' : iqd(pay)}</td>
@@ -499,7 +499,7 @@ function OwnerHistory() {
               })}
             </tbody>
           </table>
-          <p className="mt-1 text-[11px] text-slate-400">اضغط على موظف تشوف أيامه. المستحق محسوب بسعر الساعة الحالي ولحد الساعات المطلوبة.</p>
+          <p className="mt-1 text-[11px] text-slate-400">اضغط على موظف لعرض أيامه. المستحق محسوب بسعر الساعة الحالي وحتى الساعات المطلوبة.</p>
         </div>
       )}
       {emp && data.entries && (

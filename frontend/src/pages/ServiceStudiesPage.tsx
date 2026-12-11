@@ -76,7 +76,7 @@ export default function ServiceStudiesPage({ embedded }: { embedded?: boolean } 
 
   const handleArchive = async (id: string) => {
     // الأرشفة تشيل الدراسة من القائمة الفعّالة — نسأل قبل (دازاي 11-15)
-    if (!(await askConfirm('تأرشف هذي الدراسة؟ تختفي من الدراسات الفعّالة.', { okLabel: 'أرشفة' }))) return
+    if (!(await askConfirm('أتؤرشف هذه الدراسة؟ ستختفي من الدراسات الفعّالة.', { okLabel: 'أرشفة' }))) return
     setBusyId(id)
     try {
       await api.archiveServiceStudy(id)

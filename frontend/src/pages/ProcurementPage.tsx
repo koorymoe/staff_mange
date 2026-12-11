@@ -224,7 +224,7 @@ export default function ProcurementPage() {
     // بدون مورد ما نعرف من وين انجابت المادة — الباك إند يرفض أصلاً،
     // بس نوقفها هنا حتى ما يضيع شغل المستخدم بطلب فاشل.
     if (!fulfillSupplierId) {
-      setError('لازم تحدد المورد الي انجابت منه المادة')
+      setError('يجب أن تحدد المورد الذي جُلبت منه المادة')
       return
     }
     setFulfilling(true)
@@ -552,7 +552,7 @@ export default function ProcurementPage() {
                         <button type="button" className="pr-dots" aria-label="إجراءات" onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMenuPos(r.bottom + 220 > window.innerHeight ? { bottom: window.innerHeight - r.top + 6, left: r.left } : { top: r.bottom + 6, left: r.left }); setMenuFor(m => m === req.id ? null : req.id) }}>•••</button>
                         {menuFor === req.id && (
                           <div className="pr-menu float" style={menuPos} onMouseLeave={() => setMenuFor(null)}>
-                            <button type="button" onClick={() => { toggleRow(req.id); setMenuFor(null) }}>{expandedRows.has(req.id) ? 'اخفي المواد' : 'شوف المواد'}</button>
+                            <button type="button" onClick={() => { toggleRow(req.id); setMenuFor(null) }}>{expandedRows.has(req.id) ? 'أخفِ المواد' : 'اعرض المواد'}</button>
                             {canManageProcurement ? (<>
                               {req.status === 'PENDING' && (<>
                                 <button type="button" onClick={() => { setMenuFor(null); handleStatusUpdate(req.id, 'IN_PROGRESS') }}>جاري التوفير</button>
@@ -673,13 +673,13 @@ export default function ProcurementPage() {
                 onChange={e => setFulfillSupplierId(e.target.value)}
                 className="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2c5aad]"
               >
-                <option value="">اختر المورد الي انجابت منه المادة</option>
+                <option value="">اختر المورد الذي جُلبت منه المادة</option>
                 {suppliers.map(sp => (
                   <option key={sp.id} value={sp.id}>{sp.companyName}{sp.ownerName ? ` — ${sp.ownerName}` : ''}</option>
                 ))}
               </select>
               {suppliers.length === 0 && (
-                <p className="mt-1 text-xs text-amber-600">ما اكو موردين مضافين — ضيفهم من شاشة الموردين أول.</p>
+                <p className="mt-1 text-xs text-amber-600">لا يوجد موردون مضافون — أضفهم من شاشة الموردين أولاً.</p>
               )}
             </div>
 

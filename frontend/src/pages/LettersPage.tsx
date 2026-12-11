@@ -55,7 +55,7 @@ export default function LettersPage() {
     setBusy(true); setMsg(null)
     try {
       await api.createLetter({ addressedTo, subject: subject.trim(), body: body.trim() })
-      setMsg({ ok: true, text: 'انرسل الطلب — الإدارة انبلغت' })
+      setMsg({ ok: true, text: 'أُرسل الطلب — وأُبلغت الإدارة' })
       setSubject(''); setBody(''); setShowForm(false)
       load()
     } catch (e) {
@@ -66,7 +66,7 @@ export default function LettersPage() {
   const decide = async (id: string, approve: boolean) => {
     const note = (noteDraft[id] || '').trim()
     if (!approve && note.length < 5) {
-      notify('اكتب سبب الرفض — الموظف لازم يعرف ليش')
+      notify('اكتب سبب الرفض — يجب أن يعرف الموظف السبب')
       return
     }
     try {
@@ -173,7 +173,7 @@ body { background: #fff; font-family: 'Cairo', sans-serif; direction: rtl; -webk
           <div>
             <h1 className="text-xl font-extrabold text-[#0f2040]">📄 الطلبات</h1>
             <p className="mt-1 text-sm text-slate-500">
-              كتاب رسمي للإدارة — تكتبه هنا، يوصلهم فوراً، وتكدر تطبعه بورقة الشركة.
+              كتاب رسمي للإدارة — تكتبه هنا، فيصلها فوراً، ويمكنك طباعته على ورقة الشركة.
             </p>
           </div>
           <button
@@ -246,7 +246,7 @@ body { background: #fff; font-family: 'Cairo', sans-serif; direction: rtl; -webk
 
       {loading && <p className="text-slate-400">جاري التحميل…</p>}
       {!loading && list.length === 0 && (
-        <p className="rounded-2xl bg-white p-5 text-center text-sm text-slate-400">ماكو طلبات بعد.</p>
+        <p className="rounded-2xl bg-white p-5 text-center text-sm text-slate-400">لا توجد طلبات بعد.</p>
       )}
 
       {list.map((l) => (

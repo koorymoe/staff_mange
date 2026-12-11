@@ -9,12 +9,12 @@ import { useSession } from '../session'
 
 function who(r: CoreMatrixRow): { text: string; tone: string } {
   if (r.public) return { text: 'عام (بلا دخول)', tone: 'bg-red-100 text-red-800' }
-  if (r.ownerOnly) return { text: 'المالك بس', tone: 'bg-purple-100 text-purple-800' }
+  if (r.ownerOnly) return { text: 'المالك فقط', tone: 'bg-purple-100 text-purple-800' }
   const parts: string[] = []
   if (r.roles?.length) parts.push('دور: ' + r.roles.join('، '))
   if (r.perms?.length) parts.push('صلاحية: ' + r.perms.join('، '))
   if (r.leader) parts.push('الليدر')
-  if (r.hasCheck) parts.push('فحص على الشي نفسه')
+  if (r.hasCheck) parts.push('فحص على الشيء نفسه')
   if (r.anyone && !parts.length) return { text: 'أي موظف', tone: 'bg-slate-100 text-slate-700' }
   if (r.anyone) parts.unshift('أي موظف +')
   const t = parts.join(' · ') + (r.strict ? ' (حتى المدير)' : '')
@@ -55,11 +55,11 @@ export default function CoreMatrixPage() {
     <div className="space-y-4 p-4" dir="rtl">
       <header className="space-y-1">
         <h1 className="text-xl font-extrabold text-slate-900">🏴‍☠️ مصفوفة الصلاحيات</h1>
-        <p className="text-sm text-slate-600">كل فعل بالنظام ومنو يگدر عليه — نفس الي يطبّقه السيرفر بالضبط. الرفض دائماً «مو موجود»، والمحاولة تنحسب مخالفة.</p>
+        <p className="text-sm text-slate-600">كل فعل في النظام ومن يستطيع القيام به — وهو ما يطبّقه الخادم بالضبط. الرفض دائماً «غير موجود»، وتُحسب المحاولة مخالفة.</p>
       </header>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         {([['all', 'كل الأفعال', a.length], ['rule', 'بقاعدة', count((r) => !r.ownerOnly && !(r.anyone && !r.roles?.length && !r.perms?.length))],
-          ['anyone', 'أي موظف', count((r) => !!r.anyone && !r.roles?.length && !r.perms?.length)], ['owner', 'المالك بس', count((r) => !!r.ownerOnly)],
+          ['anyone', 'أي موظف', count((r) => !!r.anyone && !r.roles?.length && !r.perms?.length)], ['owner', 'المالك فقط', count((r) => !!r.ownerOnly)],
           ['unused', 'بلا مسار', count((r) => !!r.unused)]] as const).map(([k, l, n]) => (
           <button key={k} type="button" onClick={() => setKind(k)} aria-pressed={kind === k}
             className={`rounded-xl p-3 text-start ring-1 ${kind === k ? 'bg-[#0f2040] text-white ring-brand-700' : 'bg-white text-slate-800 ring-slate-200'}`}>
@@ -67,12 +67,12 @@ export default function CoreMatrixPage() {
           </button>
         ))}
       </div>
-      <input id="core-matrix-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر: فعل، مسار، صلاحية، دور…"
+      <input id="core-matrix-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث: فعل، مسار، صلاحية، دور…"
         className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm" />
       <p className="text-xs text-slate-500">{rows.length} فعل</p>
       <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-2 text-start">الفعل</th><th className="p-2 text-start">منو يگدر</th><th className="p-2 text-start">المسار</th></tr></thead>
+          <thead className="bg-slate-50 text-xs text-slate-500"><tr><th className="p-2 text-start">الفعل</th><th className="p-2 text-start">من يستطيع</th><th className="p-2 text-start">المسار</th></tr></thead>
           <tbody>
             {rows.slice(0, 400).map((r) => {
               const w = who(r)

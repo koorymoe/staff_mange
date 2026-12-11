@@ -42,7 +42,7 @@ func (h *WaHandler) conv(w http.ResponseWriter, r *http.Request) *repository.WaC
 		return nil
 	}
 	if !h.canAgent(r, c.Agent) || (c.Sandbox && !middleware.IsOwner(r)) {
-		WriteError(w, http.StatusNotFound, "المحادثة مو موجودة")
+		WriteError(w, http.StatusNotFound, "المحادثة غير موجودة")
 		return nil
 	}
 	return c
@@ -117,7 +117,7 @@ func readText(w http.ResponseWriter, r *http.Request, field string) (string, boo
 	s, _ := in[field].(string)
 	s = strings.TrimSpace(s)
 	if s == "" || len([]rune(s)) > 2000 {
-		WriteError(w, http.StatusBadRequest, "اكتب نص (لحد ٢٠٠٠ حرف)")
+		WriteError(w, http.StatusBadRequest, "اكتب نصاً (حتى ٢٠٠٠ حرف)")
 		return "", false
 	}
 	return s, true
@@ -164,7 +164,7 @@ func (h *WaHandler) Actions(w http.ResponseWriter, r *http.Request) {
 func (h *WaHandler) Undo(w http.ResponseWriter, r *http.Request) {
 	a, err := h.svc.Repo().Action(r.PathValue("id"))
 	if err != nil || !h.canAgent(r, a.Agent) {
-		WriteError(w, http.StatusNotFound, "الإجراء مو موجود")
+		WriteError(w, http.StatusNotFound, "الإجراء غير موجود")
 		return
 	}
 	reason, ok := readText(w, r, "reason")
@@ -230,7 +230,7 @@ func (h *WaHandler) SandboxStart(w http.ResponseWriter, r *http.Request) {
 func (h *WaHandler) SandboxSay(w http.ResponseWriter, r *http.Request) {
 	c, err := h.svc.Repo().Conversation(r.PathValue("id"))
 	if err != nil || !c.Sandbox {
-		WriteError(w, http.StatusNotFound, "محادثة التجربة مو موجودة")
+		WriteError(w, http.StatusNotFound, "محادثة التجربة غير موجودة")
 		return
 	}
 	text, ok := readText(w, r, "text")

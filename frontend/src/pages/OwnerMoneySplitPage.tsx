@@ -56,7 +56,7 @@ export default function OwnerMoneySplitPage() {
       const saved = await apiRequest<Split>('/owner/money-split', { method: 'PUT', body: JSON.stringify(s) })
       setS(saved)
       setData(await apiRequest<Resp>(`/owner/money-split?month=${month}`))
-      notify('انحفظت النسب ✅', 'success')
+      notify('حُفظت النسب ✅', 'success')
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر الحفظ') } finally { setBusy(false) }
   }
   const p = data.profit
@@ -64,16 +64,16 @@ export default function OwnerMoneySplitPage() {
     <div className="mx-auto max-w-4xl space-y-4" data-testid="money-split">
       <header>
         <h1 className="text-2xl font-extrabold text-[#0f2040]">💰 توزيع الفلوس</h1>
-        <p className="text-sm text-slate-500">النسب تتطبق على كل فواتير الحجوزات (الصافي). المسودة والملغية ما تنحسب.</p>
+        <p className="text-sm text-slate-500">تُطبَّق النسب على كل فواتير الحجوزات (الصافي). ولا تُحسب المسودة والملغاة.</p>
       </header>
 
       <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">
-        <h2 className="text-lg font-bold text-slate-800">📊 الإحصائيات — شكد دخّل كل موظف</h2>
-        <p className="text-xs text-slate-500">تطلع بتقييم الموظف («الفلوس الي دخّلها») وباستبيانات الكوادر.</p>
+        <h2 className="text-lg font-bold text-slate-800">📊 الإحصائيات — كم أدخل كل موظف</h2>
+        <p className="text-xs text-slate-500">تظهر في تقييم الموظف («الأموال التي أدخلها») وفي استبيانات الكوادر.</p>
         <Pct label="الليدر" value={s.statsLeaderPct} onChange={set('statsLeaderPct')} />
         <Pct label="الفنيين" hint="يتقاسمونها بيناتهم (فنيين اثنين ← كل واحد النص)" value={s.statsTechPct} onChange={set('statsTechPct')} />
         <Pct label="الفني بحجز بلا ليدر" hint="مثل الـGPS والداش كام — يتقاسمونها إذا أكثر من فني" value={s.statsNoLeaderTechPct} onChange={set('statsNoLeaderTechPct')} />
-        <p className="rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-900">مسؤول الخدمة ما ينحسبله شي.</p>
+        <p className="rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-900">لا يُحسب لمسؤول الخدمة شيء.</p>
       </section>
 
       <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm">

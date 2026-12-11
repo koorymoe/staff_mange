@@ -40,11 +40,11 @@ func (s *QualityFollowUpService) Verdict(id, byEmployeeID string, req model.Qual
 	// هنا نقطة انخصمت بيها نقطة من موظف بناءً على كلام زبون، وهاي
 	// بالضبط الي لازم عين ثانية عليها.
 	if s.monitor != nil && req.ReportType == "NEGATIVE" {
-		state := "انخصمت نقطة من الليدر"
+		state := "خُصمت نقطة من الليدر"
 		if req.NeedsInspection {
 			state = "موقوف — يحتاج كشف ميداني"
 		} else if penalized == "" {
-			state = "ماكو ليدر مكلّف — بلا خصم"
+			state = "لا يوجد ليدر مكلّف — بلا خصم"
 		}
 		s.monitor.Stage(model.MonitorStageQualityVerdict, "QUALITY_FOLLOW_UP", id,
 			"حكم جودة على شكوى زبون",
@@ -71,7 +71,7 @@ func (s *QualityFollowUpService) notifyUnattributed(notes string) {
 	if s.notifications == nil {
 		return
 	}
-	msg := "⚠️ شكوى زبون مثبتة بس الحجز ما بيه ليدر مكلّف — ما انخصمت نقطة من أحد. حدد المسؤول: " +
+	msg := "⚠️ شكوى زبون مثبتة لكن الحجز ليس فيه ليدر مكلّف — لم تُخصم نقطة من أحد. حدد المسؤول: " +
 		strings.TrimSpace(notes)
 	_ = s.notifications.CreateForRoles([]string{"ADMIN", "OWNER"}, "quality_unattributed", msg)
 }
@@ -81,7 +81,7 @@ func (s *QualityFollowUpService) notifyPenalty(employeeID, headline, notes strin
 		return
 	}
 	_ = s.notifications.Create(employeeID, "quality_penalty",
-		"⚠️ انخصمت نقطة «"+model.QualityKpiCriterion+"» — "+headline+": "+strings.TrimSpace(notes))
+		"⚠️ خُصمت نقطة «"+model.QualityKpiCriterion+"» — "+headline+": "+strings.TrimSpace(notes))
 }
 
 func (s *QualityFollowUpService) List() ([]model.QualityFollowUp, error) {

@@ -51,7 +51,7 @@ export default function OpenShortagesPanel({ canResolve }: { canResolve: boolean
   return (
     <div className="space-y-3">
       <p className="text-sm text-slate-500">
-        كل نقص بالجرد بعده ما انحل — العاجل أول (الفني عنده شغل اليوم أو باچر)، بعده المهم (+٧ أيام)، وبكل مستوى الأقدم أول. إذا الموظف سوّى جرد أحدث وطلعت أدواته موجودة، النقص ينسكّر لحاله.
+        كل نقص في الجرد لم يُحل بعد — العاجل أولاً (لدى الفني عمل اليوم أو غداً)، ثم المهم (+٧ أيام)، وفي كل مستوى الأقدم أولاً. وإذا أجرى الموظف جرداً أحدث وظهرت أدواته موجودة، يُغلق النقص تلقائياً.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {AGES.map((a) => (
@@ -72,7 +72,7 @@ export default function OpenShortagesPanel({ canResolve }: { canResolve: boolean
       {err && <p className="text-sm text-red-600">{err}</p>}
       {rows === null && !err && <p className="text-slate-400">جاري التحميل…</p>}
       {rows && shown.length === 0 && (
-        <div className="rounded-xl bg-white p-8 text-center text-slate-400 shadow-sm">ماكو نواقص مفتوحة {minAge ? 'بهالعمر' : ''} 👌</div>
+        <div className="rounded-xl bg-white p-8 text-center text-slate-400 shadow-sm">لا توجد نواقص مفتوحة {minAge ? 'بهذا العمر' : ''} 👌</div>
       )}
       {shown.map((c) => {
         const d = daysOld(c.checkedAt)
@@ -82,7 +82,7 @@ export default function OpenShortagesPanel({ canResolve }: { canResolve: boolean
               <span className="flex flex-wrap items-center gap-2">
                 <span className="font-bold text-slate-800">{c.employee?.name || '-'}</span>
                 {c.priority && <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${PRI[c.priority].cls}`}>{PRI[c.priority].label}{c.manualPriority ? ' · يدوي' : ''}</span>}
-                {c.nextBookingAt && <span className="text-xs text-red-700">عنده حجز {new Date(c.nextBookingAt).toDateString() === new Date().toDateString() ? 'اليوم' : 'باچر'}</span>}
+                {c.nextBookingAt && <span className="text-xs text-red-700">لديه حجز {new Date(c.nextBookingAt).toDateString() === new Date().toDateString() ? 'اليوم' : 'غداً'}</span>}
               </span>
               <span className={`rounded-full px-3 py-1 text-xs font-bold ${d >= 30 ? 'bg-red-100 text-red-700' : d >= 7 ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}`}>
                 {d === 0 ? 'اليوم' : `من ${d} يوم`} · {new Date(c.checkedAt).toLocaleDateString('en-GB')}

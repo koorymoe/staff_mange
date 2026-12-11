@@ -100,6 +100,7 @@ func Disciplines(db *sqlx.DB, ids []string, from, to, now time.Time) (map[string
 		         AND x.date = baghdad_date(s."at") AND x.status = 'APPROVED') AS excused
 		FROM "MatrixScore" s JOIN "Employee" e ON e.id = s."employeeId"
 		WHERE s.rule = 'ATTENDANCE' AND s."cancelledAt" IS NULL
+		  AND NOT `+HolidaySQL(`baghdad_date(s."at")`)+` -- (٦ب) يوم العطلة: لا تأخير ولا غياب
 		  AND s."at" >= $1 AND s."at" < $2 AND e.role::text NOT IN ('ADMIN','OWNER')
 		  AND (cardinality($3::text[]) = 0 OR s."employeeId" = ANY($3))
 		ORDER BY 2`, start.UTC(), end.UTC(), pq.Array(ids))

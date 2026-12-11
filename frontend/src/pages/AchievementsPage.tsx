@@ -35,7 +35,7 @@ export default function AchievementsPage() {
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const review = async (a: Achievement, status: 'GOOD' | 'NEEDS_REVIEW') => {
     const note = (drafts[a.id] ?? a.suggestedReply ?? '').trim()
-    if (status === 'NEEDS_REVIEW' && !note) { setErr('اكتب ملاحظتك للموظف — شنو يحتاج يصلّح'); return }
+    if (status === 'NEEDS_REVIEW' && !note) { setErr('اكتب ملاحظتك للموظف — ما الذي يحتاج إلى إصلاح'); return }
     setBusyId(a.id)
     setErr(null)
     try {
@@ -70,7 +70,7 @@ export default function AchievementsPage() {
       {err && <p className="rounded-lg bg-red-50 p-4 text-red-600">{err}</p>}
       {loading && <p className="text-slate-400">جاري التحميل…</p>}
       {!loading && rows.length === 0 && (
-        <p className="rounded-xl border border-white bg-white p-8 text-center text-slate-400">ماكو تقارير بهذا اليوم.</p>
+        <p className="rounded-xl border border-white bg-white p-8 text-center text-slate-400">لا توجد تقارير في هذا اليوم.</p>
       )}
 
       <div className="space-y-3">
@@ -90,7 +90,7 @@ export default function AchievementsPage() {
             {a.reviewStatus === 'PENDING' ? (
               <div className="mt-3 rounded-xl border border-violet-100 bg-violet-50/60 p-3">
                 <label className="mb-1 block text-xs font-bold text-violet-800">
-                  🤖 رد ماتركس المقترح {a.suggestedStatus === 'NEEDS_REVIEW' ? '(يقترح «يحتاج مراجعة»)' : '(يقترح «زين»)'} — عدّله براحتك
+                  🤖 رد ماتركس المقترح {a.suggestedStatus === 'NEEDS_REVIEW' ? '(يقترح «يحتاج مراجعة»)' : '(يقترح «جيد»)'} — عدّله كما تشاء
                 </label>
                 <textarea
                   value={drafts[a.id] ?? a.suggestedReply ?? ''}
@@ -104,7 +104,7 @@ export default function AchievementsPage() {
                     disabled={busyId === a.id}
                     className="min-h-9 rounded-lg bg-emerald-100 px-3 text-xs font-bold text-emerald-800 hover:bg-emerald-200 disabled:opacity-50"
                   >
-                    ✓ زين — ابعث الرد
+                    ✓ جيد — ابعث الرد
                   </button>
                   <button
                     onClick={() => review(a, 'NEEDS_REVIEW')}
@@ -118,7 +118,7 @@ export default function AchievementsPage() {
             ) : (
               <div className="mt-3 flex items-center justify-end gap-2 text-[12px]">
                 {a.reviewStatus === 'GOOD' ? (
-                  <span className="font-bold text-emerald-700">✓ تمت المراجعة — زين{a.reviewNote ? ` · ${a.reviewNote}` : ''}</span>
+                  <span className="font-bold text-emerald-700">✓ تمت المراجعة — جيد{a.reviewNote ? ` · ${a.reviewNote}` : ''}</span>
                 ) : (
                   <span className="font-bold text-amber-700">⚠️ {a.reviewNote}</span>
                 )}

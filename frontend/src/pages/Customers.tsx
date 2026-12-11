@@ -191,12 +191,12 @@ export default function Customers() {
       {/* ═══ الأرقام ═══ */}
       <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
         <StatCard icon="👥" tone="sky" label="كل الزبائن" value={allCount} hint="100% من إجمالي الزبائن" />
-        <StatCard icon="🧑‍💼" tone="emerald" label="جدد هذا الشهر" value={newThisMonth} hint={<><PctWhy title="الزبائن الجدد هذا الشهر" value={pct(newThisMonth)} parts={{ numLabel: 'زبون انضاف من أول هذا الشهر', num: newThisMonth, denLabel: 'زبون بالنظام', den: allCount }}
-          meaning={<>شكد من الزبائن انضافوا هذا الشهر (من يوم ١ بتوقيت بغداد لهسه). ترتفع كلما ينسجل زبون جديد، وتبدي من جديد أول كل شهر.</>}
-          source={<>جدول الزبائن: تاريخ إضافة كل زبون. وقت البحث، الأرقام على نتائج البحث بس — وما تتأثر بالتبويب ولا بالمرشّحات.</>} /> من إجمالي الزبائن</>} />
+        <StatCard icon="🧑‍💼" tone="emerald" label="جدد هذا الشهر" value={newThisMonth} hint={<><PctWhy title="الزبائن الجدد هذا الشهر" value={pct(newThisMonth)} parts={{ numLabel: 'زبون أُضيف منذ أول هذا الشهر', num: newThisMonth, denLabel: 'زبون في النظام', den: allCount }}
+          meaning={<>عدد الزبائن المضافين هذا الشهر (من اليوم ١ بتوقيت بغداد حتى الآن). يرتفع كلما سُجّل زبون جديد، ويبدأ من جديد أول كل شهر.</>}
+          source={<>جدول الزبائن: تاريخ إضافة كل زبون. وعند البحث تكون الأرقام على نتائج البحث فقط — ولا تتأثر بالتبويب ولا بالمرشّحات.</>} /> من إجمالي الزبائن</>} />
         <StatCard icon="👑" tone="amber" label="شخصيات مهمة / VIP" value={vipCount} hint={<><PctWhy title="نسبة الشخصيات المهمة" value={pct(vipCount)} parts={{ numLabel: 'زبون مسجّل إله منصب', num: vipCount, denLabel: 'زبون بالنظام', den: allCount }}
-          meaning={<>الزبون ينحسب VIP إذا حقل «المنصب» بملفه مو فارغ. ترتفع كلما ينكتب منصب لزبون.</>}
-          source={<>جدول الزبائن: حقل المنصب. وقت البحث، الأرقام على نتائج البحث بس — وما تتأثر بالتبويب ولا بالمرشّحات.</>} /> من إجمالي الزبائن</>} />
+          meaning={<>يُعدّ الزبون VIP إن لم يكن حقل «المنصب» في ملفه فارغاً. ويرتفع العدد كلما كُتب منصب لزبون.</>}
+          source={<>جدول الزبائن: حقل المنصب. وعند البحث تكون الأرقام على نتائج البحث فقط — ولا تتأثر بالتبويب ولا بالمرشّحات.</>} /> من إجمالي الزبائن</>} />
       </div>
 
       {/* ═══ إضافة زبون ═══
@@ -589,7 +589,7 @@ function CustomerDetails({ customer, history, loading }: {
             )}
           </>
         ) : (
-          <p className="text-emerald-700">ماكو بلاغات غير صحيحة على هذا الزبون.</p>
+          <p className="text-emerald-700">لا توجد بلاغات غير صحيحة على هذا الزبون.</p>
         )}
       </DetailBox>
 
@@ -604,7 +604,7 @@ function CustomerDetails({ customer, history, loading }: {
               </p>
             )}
           </>
-        ) : <p className="text-slate-400">ماكو حجوزات بعد.</p>}
+        ) : <p className="text-slate-400">لا توجد حجوزات بعد.</p>}
       </DetailBox>
 
       <DetailBox icon="👥" title="الكادر المكلّف">
@@ -620,7 +620,7 @@ function CustomerDetails({ customer, history, loading }: {
           <ul className="space-y-0.5">
             {services.map((n, i) => <li key={`${n}-${i}`}>• {n}</li>)}
           </ul>
-        ) : <p className="text-slate-400">ماكو خدمات مسجّلة.</p>}
+        ) : <p className="text-slate-400">لا توجد خدمات مسجّلة.</p>}
       </DetailBox>
 
       {/* ── سجل الحجوزات ── */}
@@ -631,7 +631,7 @@ function CustomerDetails({ customer, history, loading }: {
         {loading && <p className="text-xs text-slate-400">جاري التحميل…</p>}
         {!loading && history.length === 0 && (
           <p className="rounded-xl border border-dashed border-slate-200 bg-white px-3 py-4 text-center text-xs text-slate-400">
-            ماكو حجوزات لهذا الزبون.
+            لا توجد حجوزات لهذا الزبون.
           </p>
         )}
         {/* ⚠️ تمرير أفقي جوّا الصندوق: بلا سقف، الحجوزات الكثيرة

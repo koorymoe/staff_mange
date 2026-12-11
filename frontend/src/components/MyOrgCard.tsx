@@ -50,16 +50,16 @@ function MyPlace() {
           <button onClick={() => setReload((n) => n + 1)}>أعد المحاولة</button>
         </p>
       ) : !items ? (
-        <p role="status">دا أجيب مكانك…</p>
+        <p role="status">جارٍ تحميل مكانك…</p>
       ) : items.length === 0 ? (
         <p>بعدك ما انوضعت بالهيكل</p>
       ) : (
         <ul>
           {items.map((p) => (
             <li key={p.id}>
-              <strong>{p.divisionName || 'اسم الإدارة مو متوفر'}</strong>
+              <strong>{p.divisionName || 'اسم الإدارة غير متوفر'}</strong>
               {p.unitId && (
-                <span> · {p.unitName || 'اسم الوحدة مو متوفر'}</span>
+                <span> · {p.unitName || 'اسم الوحدة غير متوفر'}</span>
               )}
               <p>
                 {orgPositions[p.position] ?? p.position}

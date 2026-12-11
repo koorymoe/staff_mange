@@ -17,7 +17,7 @@ export const TOAST_EVT = 'cmd-toast'
 export const ASK_EVT = 'cmd-ask'
 export const toast = (m: string, bad = false) => window.dispatchEvent(new CustomEvent(TOAST_EVT, { detail: { m, bad } }))
 export type AskReq = { message: string; initial: string; multiline: boolean; resolve: (v: string | null) => void }
-/** سؤال نصي بنافذة المركز — يرجّع null إذا انلغى. (بديل window.prompt الممنوع) */
+/** سؤال نصي بنافذة المركز — يرجّع null إذا أُلغي. (بديل window.prompt الممنوع) */
 export const askText = (message: string, initial = '', opts: { multiline?: boolean } = {}) =>
   new Promise<string | null>((resolve) => {
     window.dispatchEvent(new CustomEvent<AskReq>(ASK_EVT, { detail: { message, initial, multiline: !!opts.multiline, resolve } }))

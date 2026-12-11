@@ -45,8 +45,8 @@ export function ShiftLists({ month, shift, view, admin, onClearAdmin }: {
       {admin && (
         <p className="mb-1.5 text-xs">
           <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2 py-0.5 font-bold text-indigo-800">
-            📌 بس الي ثبّتها: {admin.name}
-            <button type="button" onClick={onClearAdmin} aria-label="شيل الفلتر" className="ms-1 rounded-full px-1 text-indigo-600 hover:bg-indigo-200">✕</button>
+            📌 ما ثبّته فقط: {admin.name}
+            <button type="button" onClick={onClearAdmin} aria-label="أزل المرشّح" className="ms-1 rounded-full px-1 text-indigo-600 hover:bg-indigo-200">✕</button>
           </span>
         </p>
       )}
@@ -59,7 +59,7 @@ export function ShiftLists({ month, shift, view, admin, onClearAdmin }: {
 }
 
 function BookingsTable({ d, filtered }: { d: ShiftMoney; filtered: boolean }) {
-  if (d.bookings.length === 0) return <p className="py-2 text-center text-xs text-slate-500">ماكو حجوزات طلّعت فلوس بهالفترة{filtered ? ' لهالمنسّق' : ''}.</p>
+  if (d.bookings.length === 0) return <p className="py-2 text-center text-xs text-slate-500">لا توجد حجوزات حقّقت أموالاً في هذه الفترة{filtered ? ' لهذا المنسّق' : ''}.</p>
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-xs">
@@ -91,7 +91,7 @@ function BookingsTable({ d, filtered }: { d: ShiftMoney; filtered: boolean }) {
 }
 
 function InternalTable({ d }: { d: ShiftMoney }) {
-  if (d.internal.length === 0) return <p className="py-2 text-center text-xs text-slate-500">ماكو شغل داخل الشركة خلص بهالفترة لحجوزات هالشفت.</p>
+  if (d.internal.length === 0) return <p className="py-2 text-center text-xs text-slate-500">لا يوجد عمل داخل الشركة انتهى في هذه الفترة لحجوزات هذا الشفت.</p>
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[600px] text-xs">
@@ -104,21 +104,21 @@ function InternalTable({ d }: { d: ShiftMoney }) {
               <td className={td}>{r.service}</td>
               <td className={td}>{r.crew || '—'}</td>
               <td className={td}>{r.admin}</td>
-              <td className={`${td} text-end text-slate-500`} dir="ltr">{r.invoices ? iqd(r.invoices) : '—'}{r.inTalla > 0 && <span className="ms-1 rounded bg-amber-100 px-1 text-[10px] font-bold text-amber-800" dir="rtl" title="هالفاتورة أصلاً داخلة بـ«طلّع» الشفت">بطلّع</span>}</td>
+              <td className={`${td} text-end text-slate-500`} dir="ltr">{r.invoices ? iqd(r.invoices) : '—'}{r.inTalla > 0 && <span className="ms-1 rounded bg-amber-100 px-1 text-[10px] font-bold text-amber-800" dir="rtl" title="هذه الفاتورة داخلة أصلاً في «طلّع» المناوبة">بطلّع</span>}</td>
               <td className={`${td} text-end font-bold`} dir="ltr">{iqd(r.amount)}</td>
             </tr>
           ))}
         </tbody>
         <tfoot>
           <tr className="border-t-2 border-slate-300 bg-white">
-            <td className={`${td} font-bold`} colSpan={6}>شكد طلّع منها (تقدير) — {d.internal.length} عمل</td>
+            <td className={`${td} font-bold`} colSpan={6}>ما حقّقه منها (تقدير) — {d.internal.length} عمل</td>
             <td className={`${td} text-end font-extrabold text-[#0f2040]`} dir="ltr">{iqd(d.internalTotal)}</td>
           </tr>
           {/* (مراجعة 12-06) نفس الفلوس لا تنشاف بمجموعين بلا ما ننبّه */}
           {d.internalInTalla > 0 && (
             <tr data-testid="internal-in-talla"><td className={`${td} text-[11px] font-bold text-amber-800`} colSpan={7}>منها <b dir="ltr">{iqd(d.internalInTalla)}</b> فواتير «شغل داخل الشركة» داخلة أصلاً بـ«طلّع» (جزء «شغل داخلي» بالكارت) — لا تجمعها مرتين.</td></tr>
           )}
-          <tr><td className={`${td} text-[11px] text-slate-500`} colSpan={7}>القيمة = المستلم + فاتورة «شغل داخل الشركة» (نفس تقرير «الأعمال داخل الشركة»). تقدير — الباقي (غير الفواتير الي بطلّع) ما ينضاف على «طلّع» ولا يغيّر النسبة.</td></tr>
+          <tr><td className={`${td} text-[11px] text-slate-500`} colSpan={7}>القيمة = المستلم + فاتورة «عمل داخل الشركة» (تقرير «الأعمال داخل الشركة» نفسه). تقدير — والباقي (غير الفواتير المحقّقة) لا يُضاف إلى «ما حقّقه» ولا يغيّر النسبة.</td></tr>
         </tfoot>
       </table>
     </div>
@@ -134,11 +134,11 @@ export function EmployeeMoneyList({ month, employeeId }: { month: string; employ
   if (d instanceof Error) return <p role="alert" className="text-xs text-rose-700">{d.message}</p>
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-2 text-start" data-testid="employee-money">
-      <p className="mb-1 text-xs font-bold text-[#0f2040]">💵 فلوس {d.name} هالفترة</p>
-      {d.items.length === 0 ? <p className="py-2 text-center text-xs text-slate-500">ماكو فلوس مسجّلة إله بهالفترة.</p> : (
+      <p className="mb-1 text-xs font-bold text-[#0f2040]">💵 فلوس {d.name} في هذه الفترة</p>
+      {d.items.length === 0 ? <p className="py-2 text-center text-xs text-slate-500">لا توجد أموال مسجّلة له في هذه الفترة.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px] text-xs">
-            <thead className="text-slate-500"><tr><th className={th}>التاريخ</th><th className={th}>شنو</th><th className={th}>الحجز</th><th className={th}>الزبون</th><th className={th}>دوره</th><th className={`${th} text-end`}>الفاتورة كاملة</th><th className={`${th} text-end`}>حصته</th></tr></thead>
+            <thead className="text-slate-500"><tr><th className={th}>التاريخ</th><th className={th}>البند</th><th className={th}>الحجز</th><th className={th}>الزبون</th><th className={th}>دوره</th><th className={`${th} text-end`}>الفاتورة كاملة</th><th className={`${th} text-end`}>حصته</th></tr></thead>
             <tbody>
               {d.items.map((r, i) => (
                 <tr key={i} className="border-t border-slate-200">
@@ -154,14 +154,14 @@ export function EmployeeMoneyList({ month, employeeId }: { month: string; employ
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-slate-300 bg-white">
-                <td className={`${td} font-bold`} colSpan={6}>المجموع <small className="font-normal text-slate-500">= «دخّل لحد هسه»</small></td>
+                <td className={`${td} font-bold`} colSpan={6}>المجموع <small className="font-normal text-slate-500">= «ما أدخله حتى الآن»</small></td>
                 <td className={`${td} text-end font-extrabold text-[#0f2040]`} dir="ltr">{iqd(d.total)}</td>
               </tr>
             </tfoot>
           </table>
         </div>
       )}
-      <p className="mt-1 text-[11px] text-slate-400">حصته من كل فاتورة حسب نسب «توزيع الفلوس» (الليدر نسبته، والفنيين يتقاسمون نسبتهم)، ويا تصحيحات الأخطاء الفنية وتجديدات الـGPS.</p>
+      <p className="mt-1 text-[11px] text-slate-400">حصته من كل فاتورة بحسب نسب «توزيع الأموال» (لليدر نسبته، والفنيون يتقاسمون نسبتهم)، مع تصحيحات الأخطاء الفنية وتجديدات الـGPS.</p>
     </div>
   )
 }

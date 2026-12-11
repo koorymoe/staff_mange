@@ -86,7 +86,7 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	}
 	file, _, err := r.FormFile("file")
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "ماكو ملف بالطلب")
+		WriteError(w, http.StatusBadRequest, "لا يوجد ملف في الطلب")
 		return
 	}
 	defer file.Close()
@@ -101,10 +101,10 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	contentType := storage.SniffContentType(data)
 	if !storage.AllowedContentTypes[contentType] && !(folder == "designs" && storage.DesignOnlyContentTypes[contentType]) {
 		if folder == "designs" {
-			WriteError(w, http.StatusBadRequest, "نوع الملف مو مسموح — صور، PDF، مجسّم ثري دي (GLB) أو رسم أوتوكاد (DWG)")
+			WriteError(w, http.StatusBadRequest, "نوع الملف غير مسموح — صور، PDF، مجسّم ثلاثي الأبعاد (GLB) أو رسم أوتوكاد (DWG)")
 			return
 		}
-		WriteError(w, http.StatusBadRequest, "نوع الملف مو مسموح — صور (JPG/PNG/WEBP) أو PDF")
+		WriteError(w, http.StatusBadRequest, "نوع الملف غير مسموح — صور (JPG/PNG/WEBP) أو PDF")
 		return
 	}
 
@@ -149,7 +149,7 @@ func (h *FileHandler) Serve(w http.ResponseWriter, r *http.Request) {
 	// صور الكشف لها مسارها المحمي بالأدوار (/api/survey-photos/{id}/file)
 	// — المسار العام ما يفتحها إلا للمدير، حتى ما ينلف عليها حارسها.
 	if strings.HasPrefix(key, "surveys/") && role != "ADMIN" && role != "OWNER" {
-		WriteError(w, http.StatusNotFound, "هذا الملف يفتح من شاشته بس")
+		WriteError(w, http.StatusNotFound, "هذا الملف يُفتح من شاشته فقط")
 		return
 	}
 	// 🖼️ (11-12) ?w=… = نسخة مصغّرة للعرض (تنحفظ مرة وحدة). أي خلل = الأصلية.

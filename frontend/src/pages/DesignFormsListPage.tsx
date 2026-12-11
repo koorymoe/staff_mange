@@ -82,7 +82,7 @@ export default function DesignFormsListPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!(await askConfirm('حذف هذه الفورمة نهائياً؟ راح تنحذف كل أسئلتها وأجوبتها معها.'))) return
+    if (!(await askConfirm('حذف هذه الاستمارة نهائياً؟ ستُحذف كل أسئلتها وأجوبتها معها.'))) return
     if (!(await guard.run('حذف النموذج', () => api.deleteDesignForm(id)))) return
     load()
   }
@@ -99,7 +99,7 @@ export default function DesignFormsListPage() {
     <div dir="rtl">
       <h2 className="text-2xl font-bold" style={{ color: PRIMARY_TEXT }}>فورمة التصميم</h2>
       <p className="mt-1 text-slate-500">
-        كل فورمة مستقلة بأسئلتها الخاصة ورابطها العام — كلهن بنفس الهوية البصرية لشركة الأماني، وترسلها للزبون مباشرة بدون ما يشوف أي شي ثاني من النظام.
+        كل استمارة مستقلة بأسئلتها الخاصة ورابطها العام — وكلها بالهوية البصرية نفسها لشركة الأماني، وترسلها إلى الزبون مباشرة دون أن يرى أي شيء آخر من النظام.
       </p>
 
       <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[280px_1fr]">
@@ -124,7 +124,7 @@ export default function DesignFormsListPage() {
       {loading && <p className="mt-6 text-slate-400">جاري التحميل…</p>}
       {!loading && forms.length === 0 && (
         <div className="mt-6 rounded-xl border border-white bg-white p-8 text-center shadow-sm">
-          <p className="text-slate-400">ما عندك أي فورمة بعد — سوّي فورمة جديدة وابدأ تضيفلها الأسئلة.</p>
+          <p className="text-slate-400">ليست لديك أي استمارة بعد — أنشئ استمارة جديدة وابدأ بإضافة الأسئلة إليها.</p>
         </div>
       )}
 

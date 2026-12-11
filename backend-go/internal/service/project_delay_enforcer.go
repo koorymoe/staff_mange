@@ -21,7 +21,7 @@ func StartProjectDelayEnforcer(db *sqlx.DB, report func() (*ProjectsReport, erro
 		time.Sleep(2 * time.Minute)
 		for {
 			if n := enforceProjectDelays(db, report, notif); n > 0 {
-				log.Printf("[project-delay] انطلب تفسير تأخير من %d مشروع", n)
+				log.Printf("[project-delay] طُلب تفسير تأخير من %d مشروع", n)
 			}
 			time.Sleep(2 * time.Hour)
 		}
@@ -47,7 +47,7 @@ func enforceProjectDelays(db *sqlx.DB, report func() (*ProjectsReport, error), n
 		if skip {
 			continue
 		}
-		q := fmt.Sprintf("مشروع %s (%s) متأخر بمرحلة «%s» — %d يوم والحد %d. اكتب ليش تأخر، وشلون راح تعوّض التأخير.",
+		q := fmt.Sprintf("مشروع %s (%s) متأخر في مرحلة «%s» — %d يوم والحد %d. اكتب سبب التأخر، وكيف ستعوّضه.",
 			p.Code, p.Name, p.Stage, p.DaysInStage, p.StageLimit)
 		if _, err := db.Exec(`INSERT INTO "MonitorJustification" (id, "employeeId", question, "projectId", "createdAt") VALUES ($1, $2, $3, $4, now())`,
 			uuid.NewString(), p.OwnerID, q, p.ID); err != nil {

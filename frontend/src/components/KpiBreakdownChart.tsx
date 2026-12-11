@@ -37,10 +37,10 @@ export default function KpiBreakdownChart({
   const bars = data
     ? [
         { label: 'الحجوزات المكتملة', points: data.breakdown.completedBookings.points, detail: `${data.breakdown.completedBookings.count} حجز` },
-        { label: 'سرعة الإنجاز', points: data.breakdown.completionSpeed.points, detail: data.breakdown.completionSpeed.avgMinutes ? `متوسط ${Math.round(data.breakdown.completionSpeed.avgMinutes)} دقيقة` : 'ماكو بيانات' },
+        { label: 'سرعة الإنجاز', points: data.breakdown.completionSpeed.points, detail: data.breakdown.completionSpeed.avgMinutes ? `متوسط ${Math.round(data.breakdown.completionSpeed.avgMinutes)} دقيقة` : 'لا توجد بيانات' },
         { label: 'تقارير العمل', points: data.breakdown.workReports.points, detail: `${data.breakdown.workReports.fullReports} كامل من ${data.breakdown.workReports.count}` },
         { label: 'الحضور', points: data.breakdown.attendance.points, detail: `${data.breakdown.attendance.daysPresent} من ${data.breakdown.attendance.totalDays} يوم` },
-        { label: 'شكاوى الزبائن', points: data.breakdown.complaints.points, detail: data.breakdown.complaints.count > 0 ? `${data.breakdown.complaints.count} شكوى` : 'ماكو شكاوى' },
+        { label: 'شكاوى الزبائن', points: data.breakdown.complaints.points, detail: data.breakdown.complaints.count > 0 ? `${data.breakdown.complaints.count} شكوى` : 'لا توجد شكاوى' },
         { label: 'خصومات يدوية', points: data.breakdown.manualDeductions.points, detail: `${data.breakdown.manualDeductions.count} خصم` },
       ]
     : []
@@ -100,7 +100,7 @@ export default function KpiBreakdownChart({
             {/* الي يحتاج انتباه */}
             {bars.some((b) => b.points < 0) && (
               <p className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-800">
-                ⚠️ الأعمدة الحمر تنقص من المجموع — هذي الي تحتاج شغل عليها.
+                ⚠️ الأعمدة الحمراء تنقص من المجموع — وهي التي تحتاج إلى عمل.
               </p>
             )}
           </>

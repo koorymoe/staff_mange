@@ -124,7 +124,7 @@ func dayLoad(busy map[string][]repository.Busy, id string, day time.Time) int {
 func (s *MatrixSuggestService) Suggest(bookingID string) (*BookingSuggestion, error) {
 	b, err := s.repo.Booking(bookingID)
 	if err != nil {
-		return nil, fmt.Errorf("الحجز مو موجود")
+		return nil, fmt.Errorf("الحجز غير موجود")
 	}
 	out := &BookingSuggestion{BookingID: b.ID, Code: b.Code, ScheduleWhy: []string{}, CrewWhy: []string{}}
 	if b.Status == "COMPLETED" || b.Status == "CANCELLED" || b.Status == "PARTIAL" {
@@ -600,7 +600,7 @@ func (s *MatrixSuggestService) Accuracy(days int) (*SuggestAccuracy, error) {
 func (s *MatrixSuggestService) CrewFor(bookingID string) (*repository.SuggestBooking, *SuggestedCrew, []string, error) {
 	b, err := s.repo.Booking(bookingID)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("الحجز مو موجود")
+		return nil, nil, nil, fmt.Errorf("الحجز غير موجود")
 	}
 	if b.ScheduledAt == nil {
 		return b, nil, nil, fmt.Errorf("الحجز بلا موعد")

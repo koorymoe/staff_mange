@@ -123,7 +123,7 @@ func (g *OrgGovernor) RegisterUndo(onUndo func(kind string, f func(model.AiActio
 			}
 			if err := g.org.Restore("", id); err != nil {
 				if err == ErrOrgSeatTaken {
-					return fmt.Errorf("ما گدرت أرجّع المنصب — مكانه انشغل. أنهِ منصب البديل أول وعيد التراجع")
+					return fmt.Errorf("تعذّر إرجاع المنصب — شُغل مكانه. أنهِ منصب البديل أولاً وأعد التراجع")
 				}
 				return err
 			}
@@ -132,7 +132,7 @@ func (g *OrgGovernor) RegisterUndo(onUndo func(kind string, f func(model.AiActio
 			return err
 		}
 		if a.TargetEmployeeID != nil {
-			g.say(*a.TargetEmployeeID, "ORG_RESTORE", "↩️ رجع منصبك ومخصصه — انلغى قرار ماتركس بالسحب.")
+			g.say(*a.TargetEmployeeID, "ORG_RESTORE", "↩️ أُعيد إليك منصبك ومخصصه — أُلغي قرار ماتركس بالسحب.")
 		}
 		return nil
 	})
@@ -182,7 +182,7 @@ func FinePoints(unresolved48 bool, priorOnEmployee, priorFromCustomer int) (int,
 	why := []string{"شكوى زبون على حجزه"}
 	if unresolved48 {
 		pts += 2
-		why = append(why, "ما انحلت خلال ٤٨ ساعة")
+		why = append(why, "لم تُحل خلال ٤٨ ساعة")
 	}
 	if priorOnEmployee > 0 {
 		add := int(math.Min(float64(priorOnEmployee*2), 4))
@@ -191,7 +191,7 @@ func FinePoints(unresolved48 bool, priorOnEmployee, priorFromCustomer int) (int,
 	}
 	if priorFromCustomer > 0 {
 		pts++
-		why = append(why, "نفس الزبون اشتكى گبل")
+		why = append(why, "الزبون نفسه اشتكى من قبل")
 	}
 	if pts > orgFineMaxPoints {
 		pts = orgFineMaxPoints
@@ -302,7 +302,7 @@ func (g *OrgGovernor) RunFines() {
 				extra := int(c.Resolved.Sub(deadline).Hours() / 24)
 				if extra > 0 {
 					pts += extra
-					why = []string{fmt.Sprintf("شكوى انحلت بعد %d ساعة (المهلة ٤٨)", int(c.Resolved.Sub(c.CreatedAt).Hours()))}
+					why = []string{fmt.Sprintf("شكوى حُلّت بعد %d ساعة (المهلة ٤٨)", int(c.Resolved.Sub(c.CreatedAt).Hours()))}
 				}
 			}
 			if pts > orgFineMaxPoints {
@@ -528,7 +528,7 @@ func (g *OrgGovernor) EvaluateMonth(period string) error {
 		}
 	}
 	if len(decisions) > 0 {
-		msg := fmt.Sprintf("🏛️ ماتركس قيّم أصحاب المناصب لشهر %s: %d سليم، %d تنبيه، %d سحب منصب، %d بلا بيانات. التفاصيل بصفحة قرارات ماتركس (وتگدر تتراجع).",
+		msg := fmt.Sprintf("🏛️ قيّم ماتركس أصحاب المناصب لشهر %s: %d سليم، %d تنبيه، %d سحب منصب، %d بلا بيانات. التفاصيل في صفحة قرارات ماتركس (ويمكنك التراجع).",
 			period, decisions["OK"], decisions["WARN"], decisions["REVOKE"], decisions["NODATA"])
 		owners := []string{}
 		errlog.Err(g.db.Select(&owners, `SELECT id FROM "Employee" WHERE role = 'OWNER' AND status = 'ACTIVE'`))
@@ -588,7 +588,7 @@ func (g *OrgGovernor) revoke(emp, period string, score float64, comp []byte) boo
 		details, _ = json.Marshal(map[string]any{"assignmentIds": ended, "evaluation": json.RawMessage(comp)})
 		errlog.Exec(g.db.Exec(`UPDATE "AiAction" SET details = $3 WHERE kind = $1 AND "entityId" = $2 AND period = $4`, model.AiActionOrgRevoke, orgEvalEntity(emp, period), details, period))
 	}
-	g.say(emp, "ORG_REVOKE", "🏛️ "+reason+" — انسحب منصبك ومخصصه وصلاحياته. تگدر تراجع مديرك.")
+	g.say(emp, "ORG_REVOKE", "🏛️ "+reason+" — سُحب منصبك ومخصصه وصلاحياته. يمكنك مراجعة مديرك.")
 	g.reportToDirector(emp, "🏛️ ماتركس سحب منصب "+name+": "+reason)
 	return true
 }

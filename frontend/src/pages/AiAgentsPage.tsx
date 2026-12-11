@@ -38,7 +38,7 @@ export default function AiAgentsPage() {
     <OwnerAgents />
   ) : (
     <p className="p-8 text-center text-slate-500">
-      هاي الشاشة لمالك النظام فقط.
+      هذه الشاشة لمالك النظام فقط.
     </p>
   )
 }
@@ -86,7 +86,7 @@ function OwnerAgents() {
         method: 'PUT',
         body: JSON.stringify({ name }),
       })
-      setSaved('انحفظ الاسم.')
+      setSaved('حُفظ الاسم.')
       startAgentRebrand()
       setReload((n) => n + 1)
     } catch (e) {
@@ -121,16 +121,16 @@ function OwnerAgents() {
           🤖 وكلاء الذكاء
         </h1>
         <p className="mt-2 text-sm text-slate-500">
-          أسماء الوكلاء وحالتهم وحدود الاستخدام. المفاتيح السرية ما تنعرض هنا.
+          أسماء الوكلاء وحالتهم وحدود الاستخدام. لا تُعرض المفاتيح السرية هنا.
         </p>
       </header>
       <AiBrainCards owner onChanged={() => setReload((n) => n + 1)} />
       {tts && (
         // 🗣️ (12-07) صوت كمال: شنو مربوط بالسيرفر — وإذا ولا واحد، المتصفح يحچي بصوته
         <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-          🗣️ صوت كمال: ElevenLabs {tts.elevenlabs ? '✅ شغّال' : '⛔ مطفي'} · Gemini (احتياط){' '}
-          {tts.gemini ? '✅ شغّال' : '⛔ مطفي'}
-          {!tts.elevenlabs && !tts.gemini && ' — يحچي بصوت المتصفح بس'}
+          🗣️ صوت كمال: ElevenLabs {tts.elevenlabs ? '✅ مفعّل' : '⛔ متوقف'} · Gemini (احتياط){' '}
+          {tts.gemini ? '✅ مفعّل' : '⛔ متوقف'}
+          {!tts.elevenlabs && !tts.gemini && ' — يتحدث بصوت المتصفح فقط'}
         </p>
       )}
       {error && (
@@ -162,7 +162,7 @@ function OwnerAgents() {
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-bold ${s?.on ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}
                 >
-                  {s ? (s.on ? 'مفتاح متوفر' : 'مطفي') : 'دا أجيب الحالة…'}
+                  {s ? (s.on ? 'مفتاح متوفر' : 'مطفي') : 'جارٍ تحميل الحالة…'}
                 </span>
               </div>
               {agent.editable ? (
@@ -201,15 +201,15 @@ function OwnerAgents() {
                 <p className="mt-2 text-xs text-slate-500">
                   {agent.agent === 'QUALITY' || agent.agent === 'BOOKING'
                     ? 'هذا الاسم يطلع للزبون بالواتساب.'
-                    : 'اسم داخلي — يشوفه الكادر بالإشعارات والشاشات، والوكيل يعرّف نفسه بيه.'}
+                    : 'اسم داخلي — يراه الكادر في الإشعارات والشاشات، ويعرّف الوكيل نفسه به.'}
                   {agent.default && agent.name !== agent.default && ` (الأصلي: ${agent.default})`}
                 </p>
               ) : (
                 <p className="mt-3 text-sm text-slate-500">
                   {agent.agent === 'RECEPTION'
-                    ? 'يرد على الزبون الي يراسل أو يدز فويس أو يتصل هو، ويسجّل طلبه ويثبّت موعده. نفس اسم ومفتاح وكيل الحجوزات.'
+                    ? 'يرد على الزبون الذي يراسل أو يرسل رسالة صوتية أو يتصل، ويسجّل طلبه ويثبّت موعده. وهو باسم وكيل الحجوزات ومفتاحه نفسيهما.'
                     : agent.agent === 'VOICE'
-                      ? 'يرد على مكالمة الزبون بصوته وبالعراقي، بنفس عقل وأدوات الاستقبال. يحتاج ربط منصة الصوت، وصوت الزبون يمر بيها (خارج السيرفر).'
+                      ? 'يرد على مكالمة الزبون بصوته وباللهجة العراقية، بعقل الاستقبال وأدواته نفسها. يحتاج إلى ربط منصة الصوت، ويمر صوت الزبون عبرها (خارج الخادم).'
                       : 'الاسم ثابت.'}
                 </p>
               )}

@@ -48,7 +48,7 @@ export default function AttendanceGate({ children }: { children: ReactNode }) {
       load()
     } catch (e) { setErr(e instanceof Error ? e.message : 'تعذر') } finally { setBusy(false) }
   }
-  // برّا وقت دوامه (قرار (ع) 10-07): «اليوم متغيّر شفت دوامك؟» — نعم يسجّل
+  // برّا وقت دوامه (قرار (ع) 10-07): «هل تغيّرت نوبة دوامك اليوم؟» — نعم يسجّل
   // حضور، ولا يشوف جدول دوامه بس (كل الصفحات الثانية تنقفل).
   if (!gate.required) {
     if (skipped) {
@@ -56,10 +56,10 @@ export default function AttendanceGate({ children }: { children: ReactNode }) {
         <div dir="rtl" className="flex min-h-[60vh] items-center justify-center p-4">
           <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl">
             <div className="text-5xl">🤖</div>
-            <p className="mt-2 text-lg font-extrabold text-[#0f2040]">هسه مو وقت دوامك</p>
-            <p className="mt-1 text-sm text-slate-600">دوامك {span}. تكدر تشوف جدول دوامك بس.</p>
+            <p className="mt-2 text-lg font-extrabold text-[#0f2040]">ليس هذا وقت دوامك</p>
+            <p className="mt-1 text-sm text-slate-600">دوامك {span}. يمكنك الاطلاع على جدول دوامك فقط.</p>
             <Link to="/attendance" className="mt-4 block w-full rounded-2xl bg-[#0f2040] py-3 font-extrabold text-white">🗓️ جدول دوامي</Link>
-            <button type="button" onClick={unskip} className="mt-2 text-xs text-violet-700 underline">لا، شفتي اليوم متغيّر — أريد أسجّل حضور</button>
+            <button type="button" onClick={unskip} className="mt-2 text-xs text-violet-700 underline">لا، نوبتي اليوم مختلفة — أريد تسجيل الحضور</button>
           </div>
         </div>
       )
@@ -68,15 +68,15 @@ export default function AttendanceGate({ children }: { children: ReactNode }) {
       <div dir="rtl" className="flex min-h-[70vh] items-center justify-center p-4">
         <div className="w-full max-w-md rounded-3xl border border-violet-200 bg-white p-6 text-center shadow-xl">
           <div className="text-5xl">🤖</div>
-          <p className="mt-2 text-lg font-extrabold text-[#0f2040]">هسه مو وقت دوامك</p>
+          <p className="mt-2 text-lg font-extrabold text-[#0f2040]">ليس هذا وقت دوامك</p>
           <p className="mt-1 text-sm text-slate-600">دوامك {span}.</p>
-          <p className="mt-3 text-base font-bold text-violet-900">اليوم متغيّر شفت دوامك؟</p>
+          <p className="mt-3 text-base font-bold text-violet-900">هل تغيّرت نوبة دوامك اليوم؟</p>
           {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
           <button type="button" disabled={busy} onClick={() => void checkIn()}
             className="mt-4 w-full rounded-2xl bg-gradient-to-l from-emerald-600 to-emerald-700 py-3 text-lg font-extrabold text-white shadow disabled:opacity-60">
-            {busy ? '…' : '✅ إي، سجّل حضوري'}
+            {busy ? '…' : '✅ نعم، سجّل حضوري'}
           </button>
-          <button type="button" onClick={skip} className="mt-2 w-full rounded-2xl border border-slate-300 py-2.5 font-bold text-slate-600">لا — بس أشوف جدول دوامي</button>
+          <button type="button" onClick={skip} className="mt-2 w-full rounded-2xl border border-slate-300 py-2.5 font-bold text-slate-600">لا، أريد الاطلاع على جدول دوامي فقط</button>
         </div>
       </div>
     )
@@ -88,8 +88,8 @@ export default function AttendanceGate({ children }: { children: ReactNode }) {
       <div className="w-full max-w-md rounded-3xl border border-violet-200 bg-white p-6 text-center shadow-xl">
         <div className="text-5xl">🤖</div>
         <p className="mt-2 text-xl font-extrabold text-[#0f2040]">{hello} يا {greetingTitle(employee, orgMine)}</p>
-        <p className="mt-1 text-sm text-slate-600">قبل ما تبدي، سجّل حضورك. ماتركس ما يخليك تعبر بدونه.</p>
-        <p className="mt-1 text-xs text-slate-400">هسه وقت دوامك — دوامك {span}.</p>
+        <p className="mt-1 text-sm text-slate-600">قبل أن تبدأ، سجّل حضورك؛ فلا يمكن المتابعة من دونه.</p>
+        <p className="mt-1 text-xs text-slate-400">هذا وقت دوامك، ودوامك {span}.</p>
         {err && <p className="mt-2 text-sm text-red-600">{err}</p>}
         <button type="button" disabled={busy} onClick={() => void checkIn()}
           className="mt-5 w-full rounded-2xl bg-gradient-to-l from-emerald-600 to-emerald-700 py-3 text-lg font-extrabold text-white shadow disabled:opacity-60">

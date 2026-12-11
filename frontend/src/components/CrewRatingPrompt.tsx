@@ -29,8 +29,8 @@ export default function CrewRatingPrompt() {
 
   return (
     <div dir="rtl" className="mb-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
-      <h3 className="mb-2 text-sm font-extrabold text-[#0f2040]">⭐ قيّم الفنيين الي طلعوا وياك</h3>
-      <MatrixNote className="mb-3">تقييمك يبين بتقرير الفني بس، وما يصير بيه نقاط ولا غرامة. اكتب ملاحظة إذا أكو شي لازم ينعرف. إذا الفني يحتاج تدريب اكتب على شنو — يروح لوحدة التدريب تدريب إلزامي (وكذلك تقييم نجمة أو نجمتين).</MatrixNote>
+      <h3 className="mb-2 text-sm font-extrabold text-[#0f2040]">⭐ قيّم الفنيين الذين خرجوا معك</h3>
+      <MatrixNote className="mb-3">يظهر تقييمك في تقرير الفني فقط، ولا تترتب عليه نقاط ولا غرامة. اكتب ملاحظة إن وُجد ما يجب أن يُعرف. وإذا احتاج الفني تدريباً فاكتب على ماذا — فيذهب إلى وحدة التدريب تدريباً إلزامياً (وكذلك تقييم نجمة أو نجمتين).</MatrixNote>
       {err && <p className="mb-2 text-xs text-red-600">{err}</p>}
       <div className="space-y-3">
         {rows.map((b) => (

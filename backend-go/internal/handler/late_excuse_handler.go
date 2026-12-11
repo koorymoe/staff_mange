@@ -73,7 +73,7 @@ func (h *LateExcuseHandler) Decide(w http.ResponseWriter, r *http.Request) {
 	}
 	x, err := h.svc.Decide(middleware.EmployeeIDFromContext(r), middleware.RoleFromContext(r), r.PathValue("id"), in.Approve, in.Note)
 	if err == service.ErrExcuseHidden {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	if err != nil {

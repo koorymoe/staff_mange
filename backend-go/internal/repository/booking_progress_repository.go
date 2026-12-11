@@ -306,10 +306,10 @@ func (r *BookingProgressRepository) ScheduleContinuation(bookingID, scheduledAt,
 
 	var status string
 	if err := tx.Get(&status, `SELECT status::text FROM "Booking" WHERE id = $1`, bookingID); err != nil {
-		return errors.New("الحجز مو موجود")
+		return errors.New("الحجز غير موجود")
 	}
 	if status != "PARTIAL" {
-		return errors.New("هذا الحجز مو بحالة إنجاز جزئي")
+		return errors.New("هذا الحجز ليس في حالة إنجاز جزئي")
 	}
 
 	if _, err := tx.Exec(`

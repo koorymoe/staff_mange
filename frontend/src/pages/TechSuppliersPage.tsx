@@ -26,7 +26,7 @@ function AddForm({ onDone }: { onDone: (msg: string) => void }) {
         <input value={f.companyName} onChange={set('companyName')} placeholder="اسم المورّد / المحل *" className="rounded-lg border border-slate-300 p-2 text-sm" />
         <input value={f.phone} onChange={set('phone')} placeholder="رقم الهاتف *" inputMode="tel" className="rounded-lg border border-slate-300 p-2 text-sm" />
         <input value={f.ownerName} onChange={set('ownerName')} placeholder="اسم صاحبه" className="rounded-lg border border-slate-300 p-2 text-sm" />
-        <input value={f.specialty} onChange={set('specialty')} placeholder="شنو يبيع (مثلاً: كيبلات، كاميرات، سويچات)" className="rounded-lg border border-slate-300 p-2 text-sm" />
+        <input value={f.specialty} onChange={set('specialty')} placeholder="ماذا يبيع (مثلاً: كابلات، كاميرات، مبدّلات شبكة)" className="rounded-lg border border-slate-300 p-2 text-sm" />
         <input value={f.address} onChange={set('address')} placeholder="العنوان" className="rounded-lg border border-slate-300 p-2 text-sm" />
         <input value={f.locationUrl} onChange={set('locationUrl')} placeholder="رابط الموقع على الخريطة" className="rounded-lg border border-slate-300 p-2 text-sm" />
       </div>
@@ -92,13 +92,13 @@ function AdminView() {
     if (saving) return
     setSaving(true)
     try { await api.setTechSupplierAccess(who, [...picked]) } finally { setSaving(false) }
-    setSaved('✅ انحفظ — هالموردين يطلعون لهالتقني هسه.'); load()
+    setSaved('✅ حُفظ — يظهر هؤلاء الموردون لهذا التقني الآن.'); load()
   }
   const del = async (id: string) => { await api.deleteTechSupplier(id); load() }
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-4">
-        <p className="text-sm font-extrabold text-violet-900">اختار تقني أو مسؤول خدمة، وأشّر الموردين الي يطلعوله</p>
+        <p className="text-sm font-extrabold text-violet-900">اختر تقنياً أو مسؤول خدمة، وأشّر على الموردين الذين يظهرون له</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {d.people.map((p) => (
             <button key={p.id} type="button" onClick={() => pick(p.id)}
@@ -106,7 +106,7 @@ function AdminView() {
               {p.name} <span className="text-[11px] opacity-70">· {p.kind}</span>
             </button>
           ))}
-          {d.people.length === 0 && <p className="text-sm text-slate-500">ماكو تقنيين أو مسؤولي خدمات.</p>}
+          {d.people.length === 0 && <p className="text-sm text-slate-500">لا يوجد تقنيون أو مسؤولو خدمات.</p>}
         </div>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -148,7 +148,7 @@ export default function TechSuppliersPage() {
     <div dir="rtl" className="space-y-4">
       <div>
         <h2 className="text-2xl font-bold text-brand-900">🏪 موردين التقنيين</h2>
-        <p className="text-sm text-slate-500">{admin ? 'التقنيين ومسؤولي الخدمات يضيفون موردين، وإنت تختار لكل واحد شنو يطلعله.' : 'الموردين الي اختارهم المدير إلك. وإذا عندك مورّد جديد ضيفه، ويطلعلك بعد ما المدير يختاره.'}</p>
+        <p className="text-sm text-slate-500">{admin ? 'يضيف التقنيون ومسؤولو الخدمات موردين، وأنت تختار لكل منهم ما يظهر له.' : 'الموردون الذين اختارهم المدير لك. وإن كان لديك مورّد جديد فأضفه، ويظهر لك بعد أن يختاره المدير.'}</p>
       </div>
       {admin ? <AdminView /> : <TechView />}
     </div>

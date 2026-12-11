@@ -131,7 +131,7 @@ func (b badApp) Routes(r *Router)          { b.routes(r) }
 func TestStartupRefusesUnsafeApps(t *testing.T) {
 	noop := func(http.ResponseWriter, *http.Request) {}
 	newRT := func() *Router { return NewRouter(http.NewServeMux(), fakeAuth, nil, NewPolicies()) }
-	mustPanic(t, "مو مسجّل", func() {
+	mustPanic(t, "غير مسجّل", func() {
 		newRT().Mount(badApp{pol: map[Action]Rule{}, routes: func(r *Router) { r.Handle("GET /x", "bad.x", noop) }})
 	})
 	mustPanic(t, "بلا قاعدة", func() {

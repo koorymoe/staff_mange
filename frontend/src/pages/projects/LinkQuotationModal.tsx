@@ -47,12 +47,12 @@ export default function LinkQuotationModal({ project, onClose, onLinked }: { pro
             <p className="text-sm bg-green-50 text-green-800 rounded-lg p-3">هذا المشروع مربوط بعرض <b>{linked.quotationNumber}</b>. ما يحتاج ربط.</p>
           ) : (
             <>
-              <p className="text-xs text-gray-500">تطلع عروض نفس الزبون (الرقم أو الاسم) الي بعدها مو مربوطة بمشروع. تگدر تبحث برقم العرض أو الاسم.</p>
+              <p className="text-xs text-gray-500">تظهر عروض الزبون نفسه (بالرقم أو الاسم) التي لم تُربط بمشروع بعد. يمكنك البحث برقم العرض أو الاسم.</p>
               <input value={q} onChange={e => setQ(e.target.value)} placeholder="رقم العرض أو اسم الزبون"
                 className="w-full border rounded-lg px-3 py-2 text-sm" />
               {err && <p className="text-sm text-red-600">{err}</p>}
               {rows === null ? <p className="text-sm text-gray-400">جاري التحميل…</p> : rows.length === 0 ? (
-                <p className="text-sm text-gray-500">ماكو عرض مطابق. ابحث برقم العرض.</p>
+                <p className="text-sm text-gray-500">لا يوجد عرض مطابق. ابحث برقم العرض.</p>
               ) : rows.map(r => (
                 <div key={r.id} className="border rounded-lg p-3 flex items-center gap-3">
                   <div className="flex-1 min-w-0 text-sm">

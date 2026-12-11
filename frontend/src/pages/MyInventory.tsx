@@ -256,7 +256,7 @@ export default function MyInventory() {
               {/* ═══ الحجز الي تجرد له — يطلع لحاله ═══ */}
               {activeBooking ? (
                 <div className="mb-4 rounded-xl border-2 border-brand-200 bg-brand-50/50 p-4">
-                  <p className="text-[11px] font-bold text-brand-700">🔧 الحجز الي استلمته — تجرد عدتك إله</p>
+                  <p className="text-[11px] font-bold text-brand-700">🔧 الحجز الذي استلمته — تجرد عُدّتك له</p>
                   <p className="mt-1 font-black text-[#0f2040]">
                     {activeBooking.code && <span className="font-mono"><BookingCodeChip code={activeBooking.code} /> · </span>}
                     {activeBooking.customer?.name || 'بدون اسم'}
@@ -297,8 +297,8 @@ export default function MyInventory() {
                 </div>
               ) : (
                 <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] leading-relaxed text-amber-900">
-                  ⓘ ما استلمت أي حجز بعد — روح لـ«مهامي» واضغط «استلام» على الحجز الي طالع له، ويطلع هنا لحاله.
-                  الجرد الي تسويه هسه ينحفظ كجرد عام لعدتك مو مربوط بحجز.
+                  ⓘ لم تستلم أي حجز بعد — اذهب إلى «مهامي» واضغط «استلام» على الحجز الذي تخرج إليه، وسيظهر هنا تلقائياً.
+                  الجرد الذي تُجريه الآن يُحفظ جرداً عاماً لعُدّتك غير مربوط بحجز.
                 </p>
               )}
 
@@ -316,7 +316,7 @@ export default function MyInventory() {
                   </span>
                   {crew.some((c) => c.checkedAt && !c.complete) && (
                     <span className="rounded-full bg-red-100 px-2 py-0.5 font-bold text-red-700">
-                      اكو نقص عند {crew.filter((c) => c.checkedAt && !c.complete).length}
+                      يوجد نقص لدى {crew.filter((c) => c.checkedAt && !c.complete).length}
                     </span>
                   )}
                   <span className="mr-auto font-bold text-brand-700">التفاصيل ←</span>
@@ -495,7 +495,7 @@ export default function MyInventory() {
                                 : 'border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100'
                             }`}
                           >
-                            {available ? '📋 طلب هذه الأداة' : '🛒 مو متوفرة — اطلب شراءها'}
+                            {available ? '📋 طلب هذه الأداة' : '🛒 غير متوفرة — اطلب شراءها'}
                           </button>
                         )}
                       </div>
@@ -551,10 +551,10 @@ export default function MyInventory() {
             <p className="mt-1 text-sm text-slate-500">
               {reasonTool.availableQuantity > 0
                 ? 'الأداة متوفرة بالمخزن. وضّح سبب الطلب حتى إداري الكميات يوافق.'
-                : 'الأداة مو متوفرة بالمخزن — إذا انوافق عليها راح تنشترى وينفتح طلب مشتريات للمحاسب.'}
+                : 'الأداة غير متوفرة في المخزن — إن وُوفق عليها فستُشترى ويُفتح طلب مشتريات للمحاسب.'}
             </p>
 
-            <label className="mt-5 block text-sm font-semibold text-slate-700">شنو السبب؟</label>
+            <label className="mt-5 block text-sm font-semibold text-slate-700">ما السبب؟</label>
             <select
               value={reason}
               onChange={(e) => { setReason(e.target.value as ToolRequestReason); setReasonError('') }}

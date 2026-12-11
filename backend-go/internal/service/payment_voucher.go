@@ -60,7 +60,7 @@ const voucherCols = `SELECT v.id, v.number, v."targetKind",
 func (s *Vouchers) Create(by string, in VoucherInput, now time.Time) (*PaymentVoucher, error) {
 	in.Purpose = strings.TrimSpace(in.Purpose)
 	if len([]rune(in.Purpose)) < 3 {
-		return nil, errors.New("اكتب السند لشنو (مثلاً: شراء كيبل، أجور نقل)")
+		return nil, errors.New("اكتب الغرض من السند (مثلاً: شراء كيبل، أجور نقل)")
 	}
 	if in.Amount <= 0 || math.IsNaN(in.Amount) || in.Amount > 1e11 {
 		return nil, errors.New("المبلغ غلط")
@@ -81,13 +81,13 @@ func (s *Vouchers) Create(by string, in VoucherInput, now time.Time) (*PaymentVo
 	case "PROJECT":
 		var id string
 		if err := s.db.Get(&id, `SELECT id FROM "Project" WHERE upper(code) = upper(btrim($1))`, in.Code); err != nil {
-			return nil, errors.New("المشروع مو موجود — اكتب كوده")
+			return nil, errors.New("المشروع غير موجود — اكتب رمزه")
 		}
 		projectID = &id
 	case "BOOKING":
 		var id string
 		if err := s.db.Get(&id, `SELECT id FROM "Booking" WHERE upper(code) = upper(btrim($1))`, in.Code); err != nil {
-			return nil, errors.New("الحجز مو موجود — اكتب كوده")
+			return nil, errors.New("الحجز غير موجود — اكتب رمزه")
 		}
 		bookingID = &id
 	case "EXTERNAL":
@@ -103,7 +103,7 @@ func (s *Vouchers) Create(by string, in VoucherInput, now time.Time) (*PaymentVo
 	switch in.RecipientKind {
 	case "EMPLOYEE":
 		if in.RecipientEmployeeID == "" {
-			return nil, errors.New("اختار الموظف الي استلم المبلغ")
+			return nil, errors.New("اختر الموظف الذي استلم المبلغ")
 		}
 		rec = &in.RecipientEmployeeID
 	case "CASHIER":
@@ -125,7 +125,7 @@ func (s *Vouchers) Create(by string, in VoucherInput, now time.Time) (*PaymentVo
 		RETURNING id`, in.TargetKind, projectID, bookingID, ext, in.Purpose, in.Amount, paid, in.RecipientKind, rec, in.Note, by)
 	if err != nil {
 		if strings.Contains(err.Error(), "recipientEmployeeId_fkey") {
-			return nil, errors.New("الموظف مو موجود")
+			return nil, errors.New("الموظف غير موجود")
 		}
 		return nil, err
 	}

@@ -38,7 +38,7 @@ func NewBookingTimelineService(
 func (s *BookingTimelineService) Build(bookingID string) (*model.BookingTimeline, error) {
 	b, err := s.bookings.FindByID(bookingID)
 	if err != nil || b == nil {
-		return nil, fmt.Errorf("الحجز مو موجود")
+		return nil, fmt.Errorf("الحجز غير موجود")
 	}
 
 	out := &model.BookingTimeline{BookingID: b.ID, Code: b.Code}
@@ -61,7 +61,7 @@ func (s *BookingTimelineService) Build(bookingID string) (*model.BookingTimeline
 
 	// ═══ أحداث الحجز نفسه ═══
 	created := b.CreatedAt
-	add(&created, model.TimelineCreated, "انسجّل الحجز", "", name(b.CreatedByName))
+	add(&created, model.TimelineCreated, "سُجّل الحجز", "", name(b.CreatedByName))
 	add(b.ConfirmationContactedAt, model.TimelineContacted, "تواصل مع الزبون", "", "")
 	add(b.ConfirmedAt, model.TimelineConfirmed, "انثبّت الحجز", "", name(b.ConfirmedByName))
 	add(b.StartedAt, model.TimelineStarted, "بدأ الشغل", "", "")
@@ -70,7 +70,7 @@ func (s *BookingTimelineService) Build(bookingID string) (*model.BookingTimeline
 	}
 	add(b.CompletedAt, model.TimelineCompleted, "انجز الحجز", name(b.CompletionNotes), "")
 	if b.CancelledAt != nil {
-		add(b.CancelledAt, model.TimelineCancelled, "انلغى الحجز", name(b.CancelReason), name(b.CancelledByName))
+		add(b.CancelledAt, model.TimelineCancelled, "أُلغي الحجز", name(b.CancelReason), name(b.CancelledByName))
 	}
 	if b.LastPostponedAt != nil {
 		add(b.LastPostponedAt, model.TimelinePostponed,

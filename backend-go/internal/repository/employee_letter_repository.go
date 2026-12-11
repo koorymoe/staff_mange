@@ -76,7 +76,7 @@ func (r *EmployeeLetterRepository) Decide(id, byEmployeeID string, req model.Dec
 		WHERE id = $1 AND status = 'PENDING'
 		RETURNING *`, id, status, req.Note, byEmployeeID)
 	if err != nil {
-		return nil, errors.New("الطلب مو موجود أو انبتّ بيه من قبل")
+		return nil, errors.New("الطلب غير موجود أو بُتّ فيه من قبل")
 	}
 	r.hydrateOne(&l)
 	return &l, nil

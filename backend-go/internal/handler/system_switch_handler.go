@@ -63,7 +63,7 @@ func (h *SystemSwitchHandler) Set(w http.ResponseWriter, r *http.Request) {
 	}
 	switches, err := h.repo.All()
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, "انحفظ بس تعذر جلب الحالة")
+		WriteError(w, http.StatusInternalServerError, "حُفظ لكن تعذر جلب الحالة")
 		return
 	}
 	WriteJSON(w, http.StatusOK, switches)

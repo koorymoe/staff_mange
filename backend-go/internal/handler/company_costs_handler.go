@@ -213,7 +213,7 @@ func (h *CompanyCostsHandler) EmployeeMoney(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if d == nil {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	WriteJSON(w, http.StatusOK, d)

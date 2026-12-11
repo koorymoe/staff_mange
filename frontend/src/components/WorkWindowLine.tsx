@@ -19,7 +19,7 @@ export default function WorkWindowLine({ bookingId }: { bookingId: string }) {
   const mins = w.startAt && w.endAt ? Math.round((new Date(w.endAt).getTime() - new Date(w.startAt).getTime()) / 60000) : null
   return (
     <p className="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs text-indigo-900">
-      ⏱️ وقت العمل الي يعتمده ماتركس: من <b>{hm(w.startAt)}</b> ({SRC[w.startSrc ?? ''] ?? '—'}) لـ <b>{hm(w.endAt)}</b> ({SRC[w.endSrc ?? ''] ?? '—'})
+      ⏱️ وقت العمل الذي يعتمده ماتركس: من <b>{hm(w.startAt)}</b> ({SRC[w.startSrc ?? ''] ?? '—'}) لـ <b>{hm(w.endAt)}</b> ({SRC[w.endSrc ?? ''] ?? '—'})
       {mins != null && mins > 0 && <> · <b>{Math.floor(mins / 60)}س {mins % 60}د</b></>}
     </p>
   )

@@ -95,15 +95,15 @@ func (h *RemoteHoursHandler) add(w http.ResponseWriter, r *http.Request, b addBo
 func (h *RemoteHoursHandler) addFrom(w http.ResponseWriter, b addBody, byID, source string) {
 	day, err := time.ParseInLocation("2006-01-02", b.Date, baghdad)
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "التاريخ مو صحيح")
+		WriteError(w, http.StatusBadRequest, "التاريخ غير صحيح")
 		return
 	}
 	if day.After(time.Now().In(baghdad)) {
-		WriteError(w, http.StatusBadRequest, "ما تكدر تسجّل ساعات ليوم بعده ما جا")
+		WriteError(w, http.StatusBadRequest, "لا يمكنك تسجيل ساعات ليوم لم يأتِ بعد")
 		return
 	}
 	if b.Hours < 0 || b.Minutes < 0 || b.Seconds < 0 || b.Minutes > 59 || b.Seconds > 59 {
-		WriteError(w, http.StatusBadRequest, "الدقائق والثواني من 0 لـ59، وماكو أرقام سالبة")
+		WriteError(w, http.StatusBadRequest, "الدقائق والثواني من 0 إلى 59، ولا أرقام سالبة")
 		return
 	}
 	total := b.Hours*3600 + b.Minutes*60 + b.Seconds
@@ -112,11 +112,11 @@ func (h *RemoteHoursHandler) addFrom(w http.ResponseWriter, b addBody, byID, sou
 		return
 	}
 	if !h.repo.EmployeeActive(b.EmployeeID) {
-		WriteError(w, http.StatusBadRequest, "الموظف مو موجود أو حسابه موقوف")
+		WriteError(w, http.StatusBadRequest, "الموظف غير موجود أو حسابه موقوف")
 		return
 	}
 	if already := h.repo.DaySeconds(b.EmployeeID, b.Date); already+total > 24*3600 {
-		WriteError(w, http.StatusBadRequest, fmt.Sprintf("مجموع هاليوم يصير %s — أكثر من ٢٤ ساعة. المسجّل قبل: %s", HMS(already+total), HMS(already)))
+		WriteError(w, http.StatusBadRequest, fmt.Sprintf("مجموع هذا اليوم يصبح %s — أكثر من ٢٤ ساعة. المسجّل سابقاً: %s", HMS(already+total), HMS(already)))
 		return
 	}
 	if b.Note != nil {
@@ -218,7 +218,7 @@ func (h *RemoteHoursHandler) TimerAction(w http.ResponseWriter, r *http.Request)
 			total += int(now.Sub(*t.StartedAt).Seconds())
 		}
 		if total <= 0 {
-			WriteError(w, http.StatusBadRequest, "العدّاد صفر — ماكو شي ينحفظ")
+			WriteError(w, http.StatusBadRequest, "العدّاد صفر — لا يوجد ما يُحفظ")
 			return
 		}
 		date := now.In(baghdad).Format("2006-01-02")
@@ -253,7 +253,7 @@ func (h *RemoteHoursHandler) TimerAction(w http.ResponseWriter, r *http.Request)
 func (h *RemoteHoursHandler) Reset(w http.ResponseWriter, r *http.Request) {
 	// (دازاي 10-26) التصفير للمالك وحده، وبأي يوم
 	if middleware.RoleFromContext(r) != "OWNER" {
-		WriteError(w, http.StatusNotFound, "تصفير الساعات للمالك بس")
+		WriteError(w, http.StatusNotFound, "تصفير الساعات للمالك فقط")
 		return
 	}
 	n, err := h.repo.CloseAll(middleware.EmployeeIDFromContext(r))
@@ -309,12 +309,12 @@ func (h *RemoteHoursHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	by, ok := h.repo.AddedBy(id)
 	if !ok {
-		WriteError(w, http.StatusNotFound, "السجل مو موجود")
+		WriteError(w, http.StatusNotFound, "السجل غير موجود")
 		return
 	}
 	role := middleware.RoleFromContext(r)
 	if role != "ADMIN" && role != "OWNER" && by != middleware.EmployeeIDFromContext(r) {
-		WriteError(w, http.StatusNotFound, "تحذف بس الساعات الي إنت سجّلتها")
+		WriteError(w, http.StatusNotFound, "تحذف فقط الساعات التي سجّلتها أنت")
 		return
 	}
 	if err := h.repo.Delete(id); err != nil {
@@ -328,12 +328,12 @@ func (h *RemoteHoursHandler) Delete(w http.ResponseWriter, r *http.Request) {
 func (h *RemoteHoursHandler) Update(w http.ResponseWriter, r *http.Request) {
 	e, err := h.repo.Entry(r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "السجل مو موجود")
+		WriteError(w, http.StatusNotFound, "السجل غير موجود")
 		return
 	}
 	role := middleware.RoleFromContext(r)
 	if role != "ADMIN" && role != "OWNER" && (e.AddedByID == nil || *e.AddedByID != middleware.EmployeeIDFromContext(r)) {
-		WriteError(w, http.StatusNotFound, "تعدّل بس الساعات الي إنت سجّلتها")
+		WriteError(w, http.StatusNotFound, "تعدّل فقط الساعات التي سجّلتها أنت")
 		return
 	}
 	var b addBody
@@ -342,7 +342,7 @@ func (h *RemoteHoursHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if b.Hours < 0 || b.Minutes < 0 || b.Seconds < 0 || b.Minutes > 59 || b.Seconds > 59 {
-		WriteError(w, http.StatusBadRequest, "الدقائق والثواني من 0 لـ59، وماكو أرقام سالبة")
+		WriteError(w, http.StatusBadRequest, "الدقائق والثواني من 0 إلى 59، ولا أرقام سالبة")
 		return
 	}
 	total := b.Hours*3600 + b.Minutes*60 + b.Seconds
@@ -352,7 +352,7 @@ func (h *RemoteHoursHandler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 	date := e.WorkDate.Format("2006-01-02")
 	if others := h.repo.DaySeconds(e.EmployeeID, date) - e.Seconds; others+total > 24*3600 {
-		WriteError(w, http.StatusBadRequest, fmt.Sprintf("مجموع هاليوم يصير %s — أكثر من ٢٤ ساعة. الباقي المسجّل: %s", HMS(others+total), HMS(others)))
+		WriteError(w, http.StatusBadRequest, fmt.Sprintf("مجموع هذا اليوم يصبح %s — أكثر من ٢٤ ساعة. الباقي المسجّل: %s", HMS(others+total), HMS(others)))
 		return
 	}
 	note := e.Note
@@ -546,13 +546,13 @@ func (h *RemoteHoursHandler) SetPlan(canManage func(r *http.Request) bool) http.
 				emp = b.EmployeeID
 			}
 		} else if b.EmployeeID != "" && b.EmployeeID != me {
-			WriteError(w, http.StatusNotFound, "مو موجود")
+			WriteError(w, http.StatusNotFound, "غير موجود")
 			return
 		}
 		// (ع) 11-08: «سعر ساعتي 2.7 الف دينار بس جاي يحسب بالدينار» — انكتب بالآلاف.
 		// ماكو ساعة أقل من ١٠٠ دينار، فهذا أكيد غلط كتابة: نرفضه برسالة واضحة.
 		if b.HourlyRateIQD > 0 && b.HourlyRateIQD < 100 {
-			WriteError(w, http.StatusBadRequest, fmt.Sprintf("اكتب سعر الساعة بالدينار كامل — مثلاً %s مو %s", strconv.FormatFloat(b.HourlyRateIQD*1000, 'f', 0, 64), strconv.FormatFloat(b.HourlyRateIQD, 'f', -1, 64)))
+			WriteError(w, http.StatusBadRequest, fmt.Sprintf("اكتب سعر الساعة بالدينار كاملاً — مثلاً %s لا %s", strconv.FormatFloat(b.HourlyRateIQD*1000, 'f', 0, 64), strconv.FormatFloat(b.HourlyRateIQD, 'f', -1, 64)))
 			return
 		}
 		saved, err := h.repo.SetPlan(emp, me, repository.RemoteHoursPlan{TargetHours: b.TargetHours, HourlyRateIQD: b.HourlyRateIQD}, onlyIfNew)

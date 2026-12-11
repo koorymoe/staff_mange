@@ -39,24 +39,24 @@ export function SalesSheet({ x }: { x: Detail }) {
 
   const cancelRes = async (u: SaleUnit) => {
     const r = await askText('إلغاء حجز ' + u.code + ' (' + u.resBuyer + ') — السبب، وشصار بالعربون؟')
-    if (r) act('/pm/reservations/' + u.resId + '/cancel', { reason: r }, 'انلغى الحجز', reload)
+    if (r) act('/pm/reservations/' + u.resId + '/cancel', { reason: r }, 'أُلغي الحجز', reload)
   }
   const archive = async (u: SaleUnit) => {
-    const r = await askText('شيل الوحدة ' + u.code + ' من البيع — السبب؟')
-    if (r) act('/pm/units/' + u.id + '/archive', { reason: r }, 'انشالت', reload)
+    const r = await askText('إزالة الوحدة ' + u.code + ' من البيع — السبب؟')
+    if (r) act('/pm/units/' + u.id + '/archive', { reason: r }, 'أُزيلت', reload)
   }
   const deliver = async (sl: Sale) => {
     const r = await askText('تسليم ' + sl.unitCode + ' إلى ' + sl.buyerName + ' اليوم — ملاحظة الاستلام (النواقص إن وجدت):', 'استلم بلا ملاحظات', { multiline: true })
-    if (r) act('/pm/sales/' + sl.id + '/deliver', { on: today(), note: r }, 'انسجل التسليم', reload)
+    if (r) act('/pm/sales/' + sl.id + '/deliver', { on: today(), note: r }, 'سُجّل التسليم', reload)
   }
   const cancelSale = async (sl: Sale) => {
     const r = await askText('فسخ عقد ' + sl.code + ' — السبب؟ (السندات تبقى بالسجل، والإرجاع للمشتري يتسجل بالحسابات)')
     if (r) act('/pm/sales/' + sl.id + '/cancel', { reason: r }, 'انفسخ العقد والوحدة رجعت متاحة', reload)
   }
-  const payCommission = (sl: Sale) => act('/pm/sales/' + sl.id + '/commission', {}, 'انصرفت العمولة وانسجلت كلفة', reload)
+  const payCommission = (sl: Sale) => act('/pm/sales/' + sl.id + '/commission', {}, 'صُرفت العمولة وسُجّلت كلفةً', reload)
   const voidReceipt = async (id: string) => {
     const r = await askText('إلغاء سند القبض — السبب؟')
-    if (r) act('/pm/receipts/' + id + '/void', { reason: r }, 'انلغى السند', reload)
+    if (r) act('/pm/receipts/' + id + '/void', { reason: r }, 'أُلغي السند', reload)
   }
 
   return (
@@ -74,7 +74,7 @@ export function SalesSheet({ x }: { x: Detail }) {
         <h3 style={{ margin: 0 }}>خريطة الوحدات</h3>
         <button className="btn primary" onClick={() => setUnit('new')}>＋ وحدة</button>
       </div>
-      {s.units.length === 0 ? <Empty icon="🏘️" title="لا توجد وحدات للبيع" reason="أضف شقق/بيوت/محلات المشروع بسعرها الأساسي، وبعدها احجز وبيع بالأقساط — والأقساط تكدر تربطها بمراحل الإنشاء." /> : blocks.map((b) => (
+      {s.units.length === 0 ? <Empty icon="🏘️" title="لا توجد وحدات للبيع" reason="أضف شقق/بيوت/محلات المشروع بسعرها الأساسي، وبعدها احجز وبيع بالأقساط — ويمكن ربط الأقساط بمراحل الإنشاء." /> : blocks.map((b) => (
         <div key={b} className="stack" style={{ gap: 6 }}>
           {blocks.length > 1 && <div className="hint">{b ? 'بلوك ' + b : 'بلا بلوك'}</div>}
           <div className="sale-grid">
@@ -91,7 +91,7 @@ export function SalesSheet({ x }: { x: Detail }) {
                   {u.status === 'reserved' && <><button className="btn sm primary" onClick={() => setSell(u)}>حوّل لبيع</button><button className="btn sm ghost" onClick={() => cancelRes(u)}>إلغاء الحجز</button></>}
                   {(u.status === 'sold' || u.status === 'delivered') && <button className="btn sm" onClick={() => setOpenSale(u.saleId)}>العقد</button>}
                   <button className="btn sm ghost" onClick={() => setUnit(u)}>تعديل</button>
-                  {u.status === 'available' && <button className="btn sm ghost" onClick={() => archive(u)}>شيل</button>}
+                  {u.status === 'available' && <button className="btn sm ghost" onClick={() => archive(u)}>إزالة</button>}
                 </div>
               </div>
             ))}
@@ -197,7 +197,7 @@ function useForm<T extends Record<string, string>>(init: T) {
 function useSubmit(onDone: () => void) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const run = async (fn: () => Promise<unknown>, msg = 'انحفظ') => {
+  const run = async (fn: () => Promise<unknown>, msg = 'حُفظ') => {
     setBusy(true); setErr(null)
     try { await fn(); toast(msg); onDone() } catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
   }
@@ -237,7 +237,7 @@ function UnitModal({ pid, unit, onClose, onSaved }: { pid: string; unit?: SaleUn
 function ReserveModal({ unit, onClose, onSaved }: { unit: SaleUnit; onClose: () => void; onSaved: () => void }) {
   const [f, set] = useForm({ buyerName: '', buyerPhone: '', deposit: '', expiresOn: new Date(Date.parse(today()) + 7 * 86400_000).toISOString().slice(0, 10), note: '' })
   const s = useSubmit(onSaved)
-  const save = () => s.run(() => post('/pm/units/' + unit.id + '/reserve', { buyerName: f.buyerName, buyerPhone: nul(f.buyerPhone), deposit: n(f.deposit), expiresOn: f.expiresOn, note: nul(f.note) }), 'انحجزت')
+  const save = () => s.run(() => post('/pm/units/' + unit.id + '/reserve', { buyerName: f.buyerName, buyerPhone: nul(f.buyerPhone), deposit: n(f.deposit), expiresOn: f.expiresOn, note: nul(f.note) }), 'حُجزت')
   return (
     <Modal title={'حجز الوحدة ' + unit.code} onClose={onClose}
       footer={<><button className="btn primary" disabled={s.busy} onClick={save}>احجز</button><button className="btn" onClick={onClose}>إلغاء</button></>}>
@@ -245,7 +245,7 @@ function ReserveModal({ unit, onClose, onSaved }: { unit: SaleUnit; onClose: () 
       <div className="form">
         <Field label="اسم الحاجز"><input className="input" value={f.buyerName} onChange={(e) => set('buyerName', e.target.value)} /></Field>
         <Field label="الهاتف"><input className="input num" inputMode="tel" value={f.buyerPhone} onChange={(e) => set('buyerPhone', e.target.value)} /></Field>
-        <Field label="العربون (د.ع)" hint="لمن يتحوّل لبيع، العربون ينحسب من أول قسط تلقائياً"><input className="input num" inputMode="numeric" value={f.deposit} onChange={(e) => set('deposit', e.target.value)} /></Field>
+        <Field label="العربون (د.ع)" hint="لمن يتحوّل لبيع، العربون يُحتسب من أول قسط تلقائياً"><input className="input num" inputMode="numeric" value={f.deposit} onChange={(e) => set('deposit', e.target.value)} /></Field>
         <Field label="الحجز حتى" hint="بعدها يرجع متاح وحده (6 أشهر كحدّ أقصى)"><input className="input" type="date" value={f.expiresOn} onChange={(e) => set('expiresOn', e.target.value)} /></Field>
         <Field label="ملاحظة" wide><input className="input" value={f.note} onChange={(e) => set('note', e.target.value)} /></Field>
       </div>
@@ -313,7 +313,7 @@ function SellModal({ x, unit, onClose, onSaved }: { x: Detail; unit: SaleUnit; o
         <Field label="عمولته %" hint={n(f.brokerPct) > 0 ? '= ' + money(Math.round((price * n(f.brokerPct)) / 100)) : 'من 0 إلى 10'}><input className="input num" inputMode="decimal" value={f.brokerPct} onChange={(e) => set('brokerPct', e.target.value)} /></Field>
         {n(f.brokerPct) > 0 && <Field label="تستحق عند تحصيل %" hint="العمولة ما تنصرف قبل ما المقبوض يوصل هالنسبة من السعر"><input className="input num" inputMode="decimal" value={f.brokerDuePct} onChange={(e) => set('brokerDuePct', e.target.value)} /></Field>}
       </div>
-      {unit.status === 'reserved' && <p className="hint">عربون الحجز ({money(unit.resDeposit)}) ينحسب تلقائياً من أول الأقساط.</p>}
+      {unit.status === 'reserved' && <p className="hint">عربون الحجز ({money(unit.resDeposit)}) يُحتسب تلقائياً من أول الأقساط.</p>}
 
       <div className="card stack" style={{ marginTop: 10 }}>
         <b>مولّد خطة الدفع</b>
@@ -371,7 +371,7 @@ function SellModal({ x, unit, onClose, onSaved }: { x: Detail; unit: SaleUnit; o
 function TransferModal({ sale, onClose, onSaved }: { sale: Sale; onClose: () => void; onSaved: () => void }) {
   const [f, set] = useForm({ toName: '', toPhone: '', fee: '0', on: today(), note: '' })
   const s = useSubmit(onSaved)
-  const save = () => s.run(() => post('/pm/sales/' + sale.id + '/transfer', { toName: f.toName, toPhone: nul(f.toPhone), fee: n(f.fee), on: f.on, note: nul(f.note) }), 'انسجل التنازل')
+  const save = () => s.run(() => post('/pm/sales/' + sale.id + '/transfer', { toName: f.toName, toPhone: nul(f.toPhone), fee: n(f.fee), on: f.on, note: nul(f.note) }), 'سُجّل التنازل')
   return (
     <Modal title={'تنازل عن ' + sale.unitCode + ' — من ' + sale.buyerName} onClose={onClose}
       footer={<><button className="btn primary" disabled={s.busy} onClick={save}>سجّل التنازل</button><button className="btn" onClick={onClose}>إلغاء</button></>}>

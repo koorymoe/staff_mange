@@ -110,8 +110,8 @@ export function DeskDirectory({
       )}
       {!divisionId ? (
         <section className="org-panel">
-          <h2>اختار المكتب الي تريد تراجعه</h2>
-          {admin && !chart && !error && <p role="status">دا أجيب الإدارات…</p>}
+          <h2>اختر المكتب الذي تريد مراجعته</h2>
+          {admin && !chart && !error && <p role="status">جارٍ تحميل الإدارات…</p>}
           <div className="desk-directory">
             {list.map((d) => (
               <Link key={d.id} to={`/org/desk/${encodeURIComponent(d.id)}`}>
@@ -199,7 +199,7 @@ export function DeskContent({
   }
   const saved = () => {
     setModal(null)
-    setNotice('انحفظ التغيير.')
+    setNotice('حُفظ التغيير.')
     refresh()
   }
   if (error)
@@ -208,7 +208,7 @@ export function DeskContent({
         {error} <button onClick={refresh}>أعد المحاولة</button>
       </p>
     )
-  if (!data) return <p role="status">دا أجيب مكتب الإدارة…</p>
+  if (!data) return <p role="status">جارٍ تحميل مكتب الإدارة…</p>
   // (دازاي 11-01) النائب اطّلاع بس — والمدير بالوكالة يجيه تعيين DIRECTOR فيصير يقرر
   const deputyHere =
     !data.canEdit &&
@@ -328,7 +328,7 @@ export function DeskContent({
                   <p className="desk-principle">
                     {regulations?.find((c) => c.no === issue.principle)
                       ? `${regulations.find((c) => c.no === issue.principle)!.code} · ${regulations.find((c) => c.no === issue.principle)!.title}`
-                      : `الفقرة رقم ${issue.principle} · ${regulations ? 'مو موجودة باللائحة الحالية' : 'اسم الفقرة مو متوفر بعد'}`}
+                      : `الفقرة رقم ${issue.principle} · ${regulations ? 'غير موجودة في اللائحة الحالية' : 'اسم الفقرة غير متوفر بعد'}`}
                   </p>
                 )}
                 <p className="desk-meta">
@@ -368,7 +368,7 @@ export function DeskContent({
           </div>
           {!issues.length && (
             <p className="org-empty">
-              ماكو مشاكل مسجلة. إذا شايف شي يحتاج تحسين، بلّغ عنه.
+              لا توجد مشكلات مسجلة. وإن رأيت ما يحتاج تحسيناً، فأبلغ عنه.
             </p>
           )}
         </>
@@ -424,21 +424,21 @@ export function DeskContent({
                       ))}
                   </div>
                   {!(data.plan!.items ?? []).some((i) => i.kind === kind) && (
-                    <p className="org-empty">بعد ما مضاف بند بهالقسم.</p>
+                    <p className="org-empty">لم يُضف بند إلى هذا القسم بعد.</p>
                   )}
                 </section>
               ))}
             </>
           ) : (
             <section className="org-panel org-empty">
-              <h2>بعد ماكو خطة لهالشهر</h2>
+              <h2>لا توجد خطة لهذا الشهر بعد</h2>
               <p>المشاكل تنحط بخطوات قابلة للقياس، والنسبة تبين من النتيجة.</p>
               {data.canEdit && (
                 <button
                   className="org-primary"
                   onClick={() => setModal({ kind: 'plan' })}
                 >
-                  ابدي خطة هالشهر
+                  ابدأ خطة هذا الشهر
                 </button>
               )}
             </section>
@@ -450,7 +450,7 @@ export function DeskContent({
           <div className="org-toolbar">
             <div>
               <h2>جدول الصلاحيات (DOA)</h2>
-              <p>شنو تقرر لحالك، وشنو ترفعه للإدارة.</p>
+              <p>ما تقرره بنفسك، وما ترفعه إلى الإدارة.</p>
             </div>
             {admin && (
               <button
@@ -474,7 +474,7 @@ export function DeskContent({
                 {(data.authority ?? []).map((r, i) => (
                   <tr key={`${r.decision}:${i}`}>
                     <td>{r.decision}</td>
-                    <td>{r.mode === 'DECIDE' ? 'يقرر لحاله' : 'يرفعه'}</td>
+                    <td>{r.mode === 'DECIDE' ? 'يقرر بنفسه' : 'يرفعه'}</td>
                     <td>
                       {r.limitIQD == null ? (
                         'ما محدد'
@@ -494,7 +494,7 @@ export function DeskContent({
             <p className="org-empty">بعد ما محدد جدول صلاحيات لهالإدارة.</p>
           )}
           {!admin && (
-            <p className="desk-meta">تعديل الجدول للمالك ومدير النظام بس. الجدول مرجع مكتوب للمدير وماتركس وكمال: «يقرر» يحسمه المدير لحد السقف، و«يرفع» لازم يرفعه للإدارة.</p>
+            <p className="desk-meta">تعديل الجدول للمالك ومدير النظام فقط. والجدول مرجع مكتوب للمدير وماتركس وكمال: «يقرر» يحسمه المدير حتى السقف، و«يرفع» يجب أن يرفعه إلى الإدارة.</p>
           )}
         </section>
       )}

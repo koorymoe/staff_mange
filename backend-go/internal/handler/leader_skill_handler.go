@@ -46,7 +46,7 @@ func (h *LeaderSkillHandler) Set(w http.ResponseWriter, r *http.Request) {
 	target := r.PathValue("id")
 	// ⚠️ ما يقيّم نفسه: التقييم الذاتي يفرّغ التقييم من معناه.
 	if target == middleware.EmployeeIDFromContext(r) {
-		WriteError(w, http.StatusNotFound, "ما تكدر تقيّم نفسك")
+		WriteError(w, http.StatusNotFound, "لا يمكنك تقييم نفسك")
 		return
 	}
 	if err := h.repo.SetRatings(target, req.Scores, middleware.EmployeeIDFromContext(r)); err != nil {
@@ -56,7 +56,7 @@ func (h *LeaderSkillHandler) Set(w http.ResponseWriter, r *http.Request) {
 	}
 	rows, err := h.repo.ListForEmployee(target)
 	if err != nil {
-		WriteError(w, http.StatusInternalServerError, "انحفظ بس تعذر جلب النتيجة")
+		WriteError(w, http.StatusInternalServerError, "حُفظ لكن تعذر جلب النتيجة")
 		return
 	}
 	WriteJSON(w, http.StatusOK, rows)

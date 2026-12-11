@@ -22,7 +22,7 @@ type LeaderInvoiceRepository struct {
 }
 
 // ErrInvoiceSameDay الحجز عليه فاتورة اليوم.
-var ErrInvoiceSameDay = errors.New("هذا الحجز عليه فاتورة اليوم — إذا رجعتوله يوم ثاني تكدر تسوي فاتورة")
+var ErrInvoiceSameDay = errors.New("على هذا الحجز فاتورة اليوم — وإذا عدتم إليه في يوم آخر يمكنك إنشاء فاتورة")
 
 func NewLeaderInvoiceRepository(db *sqlx.DB) *LeaderInvoiceRepository {
 	return &LeaderInvoiceRepository{db: db}
@@ -810,7 +810,7 @@ func (r *LeaderInvoiceRepository) DecideMonitorReview(id, verdict, note, byEmplo
 		return nil, err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return nil, errors.New("الفاتورة مو عند المراقب — أو انبتّ بيها من قبل")
+		return nil, errors.New("الفاتورة ليست عند المراقب — أو بُتّ فيها من قبل")
 	}
 	return r.GetByID(id)
 }
@@ -1085,7 +1085,7 @@ func (r *LeaderInvoiceRepository) RevokeApproval(id, reason, byEmployeeID string
 		return nil, err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return nil, errors.New("الفاتورة مو معتمدة أصلاً")
+		return nil, errors.New("الفاتورة غير معتمدة أصلاً")
 	}
 	return r.GetByID(id)
 }

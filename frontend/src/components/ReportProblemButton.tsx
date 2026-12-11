@@ -73,7 +73,7 @@ function ReportModal({ onClose }: { onClose: () => void }) {
     setSending(true); setMsg(null)
     try {
       const r = await api.submitBotReport({ body: body.trim(), photos, page })
-      setMsg({ ok: true, text: `✅ وصل بلاغك رقم #${r.number}. راح يندرس ويوصلك إشعار من تتغيّر حالته. شكراً 🌷` })
+      setMsg({ ok: true, text: `✅ وصل بلاغك رقم #${r.number}. سيُدرس ويصلك إشعار حين تتغيّر حالته. شكراً 🌷` })
       setBody(''); setPhotos([]); loadMine()
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : 'تعذر الإرسال' })
@@ -83,9 +83,9 @@ function ReportModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title={<>🆘 بلّغ عن مشكلة بالنظام</>} onClose={onClose} size="md" busy={sending}>
       <div className="space-y-3" onPaste={onPaste}>
-        <p className="text-xs text-slate-500">اكتب بأي شاشة صارت، وشنو جنت تسوي، وشنو طلعلك بالضبط — ويا صورة للشاشة. الشاشة الحالية تنسجّل لحالها: <bdi dir="ltr" className="font-mono">{page}</bdi></p>
+        <p className="text-xs text-slate-500">اكتب في أي شاشة حدثت، وماذا كنت تفعل، وما الذي ظهر لك بالضبط — مع صورة للشاشة. تُسجَّل الشاشة الحالية تلقائياً: <bdi dir="ltr" className="font-mono">{page}</bdi></p>
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={4000}
-          placeholder="مثلاً: بشاشة فاتورة الليدر، من أضغط «حفظ» يطلع «خطأ» وما تنحفظ الفاتورة"
+          placeholder="مثلاً: في شاشة فاتورة الليدر، حين أضغط «حفظ» يظهر «خطأ» ولا تُحفظ الفاتورة"
           className="w-full rounded-xl border border-slate-300 p-3 text-sm outline-none focus:border-brand-500" />
         {body && !clear && <p className="text-xs text-amber-600">الشرح قصير شوية — اكتب أكثر حتى نفهم المشكلة.</p>}
         <div className="flex flex-wrap items-center gap-2">
@@ -102,7 +102,7 @@ function ReportModal({ onClose }: { onClose: () => void }) {
             </label>
           )}
         </div>
-        <p className="text-[11px] text-slate-400">تگدر تلصق لقطة الشاشة (Ctrl+V). غطّي أسماء الزبائن بالصورة إذا ما يحتاجها البلاغ.</p>
+        <p className="text-[11px] text-slate-400">يمكنك لصق لقطة الشاشة (Ctrl+V). غطِّ أسماء الزبائن في الصورة إذا لم يحتجها البلاغ.</p>
         {msg && <p className={`rounded-lg p-2 text-sm ${msg.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{msg.text}</p>}
         <button onClick={send} disabled={sending || uploading || !clear || photos.length === 0}
           className="w-full rounded-xl bg-[#0f2040] py-2.5 font-bold text-white disabled:opacity-40">

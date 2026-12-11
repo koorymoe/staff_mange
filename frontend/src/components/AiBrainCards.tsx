@@ -68,7 +68,7 @@ export default function AiBrainCards({
         body: JSON.stringify({ dailyUSD }),
       })
       setBrains((old) => ({ ...old, [brain]: { ...old[brain], ...value } }))
-      setSuccess('انحفظ السقف اليومي.')
+      setSuccess('حُفظ السقف اليومي.')
       setReload((n) => n + 1)
       onChanged?.()
     } catch (e) {
@@ -134,7 +134,7 @@ export default function AiBrainCards({
                 <p className="ai-brain-muted">
                   {error
                     ? 'بيانات الدماغ غير متوفرة حالياً.'
-                    : 'دا أجيب بيانات الدماغ…'}
+                    : 'جارٍ تحميل بيانات الدماغ…'}
                 </p>
               )}
               <p className="ai-brain-model">

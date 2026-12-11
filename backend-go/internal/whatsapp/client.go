@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-var ErrOff = errors.New("الواتساب مو مربوط بعد — شغّل وضع التجربة")
+var ErrOff = errors.New("الواتساب غير مربوط بعد — شغّل وضع التجربة")
 
 const graphBase = "https://graph.facebook.com/v20.0"
 

@@ -47,7 +47,7 @@ export default function ProjectDelayBanner({ projectId }: { projectId: string })
         </p>
       ) : (
         <div className="mt-2 flex flex-wrap gap-2">
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="ليش متأخر؟ (مثلاً: الزبون مسافر، ننتظر مواد، …)"
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="لماذا تأخر؟ (مثلاً: الزبون مسافر، ننتظر مواد، …)"
             className="min-w-[14rem] flex-1 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm" />
           <button type="button" disabled={busy || text.trim().length < 5} onClick={() => void save()}
             className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-40">احفظ السبب</button>

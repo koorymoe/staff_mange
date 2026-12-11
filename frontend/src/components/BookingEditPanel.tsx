@@ -28,7 +28,7 @@ export default function BookingEditPanel({
   onSaved: (b: Booking) => void
   onClose?: () => void
 }) {
-  // ── تغيير نوع الحجز (المالك ومدير النظام بس) ──
+  // ── تغيير نوع الحجز (المالك ومدير النظام فقط) ──
   //
   // النوع ينتحدد وقت الإنشاء، بس بالواقع ينغلط: شغل داخلي ينسجّل حجز
   // عادي، أو صيانة تنسجّل عادي فما تنحسب بإحصاءات الصيانة. وبدون
@@ -127,7 +127,7 @@ export default function BookingEditPanel({
       serviceIds.length === originalServiceIds.length &&
       [...serviceIds].sort().join(',') === [...originalServiceIds].sort().join(',')
     if (!sameServices && serviceIds.length === 0) {
-      setMsg('ما يصير تشيل كل الخدمات — اختار خدمة وحدة على الأقل')
+      setMsg('لا يمكن إزالة كل الخدمات — اختر خدمة واحدة على الأقل')
       return
     }
     setSaving(true)
@@ -146,7 +146,7 @@ export default function BookingEditPanel({
         updated = await api.scheduleBooking(booking.id, when)
       }
       onSaved(updated)
-      setMsg('انحفظ ✓')
+      setMsg('حُفظ ✓')
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'تعذر الحفظ')
     } finally {
@@ -168,7 +168,7 @@ export default function BookingEditPanel({
       {canChangeType && (
         <div className="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3">
           <label className="mb-1 block text-xs font-bold text-amber-900">
-            نوع الحجز <span className="font-normal text-amber-700">(المالك ومدير النظام بس)</span>
+            نوع الحجز <span className="font-normal text-amber-700">(المالك ومدير النظام فقط)</span>
           </label>
           <select
             value={bookingType}
@@ -191,22 +191,22 @@ export default function BookingEditPanel({
             {!decorForm ? (
               <button type="button" onClick={() => setDecorForm(true)}
                 className="mt-1 rounded-lg border border-amber-400 bg-white px-3 py-1 text-xs font-bold text-amber-900 hover:bg-amber-100">
-                {decorOn ? '↩️ رجّعه (مو شغل ديكور داخلي)' : '🪚 حوّله عمل داخلي للديكور'}
+                {decorOn ? '↩️ أعِده (ليس عمل ديكور داخلي)' : '🪚 حوّله عمل داخلي للديكور'}
               </button>
             ) : (
               <div className="mt-1 space-y-1">
                 <textarea value={decorReason} onChange={(e) => setDecorReason(e.target.value)} rows={2} autoFocus
-                  placeholder={decorOn ? 'ليش ترجّعه؟' : 'السبب (مثلاً: قواطع جبس بورد لمكتب الاستقبال)'}
+                  placeholder={decorOn ? 'لماذا تعيده؟' : 'السبب (مثلاً: قواطع جبس بورد لمكتب الاستقبال)'}
                   className="w-full rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs outline-none focus:border-amber-500" />
                 <div className="flex gap-2">
                   <button type="button" onClick={() => void submitDecor()} disabled={decorBusy || !decorReason.trim()}
                     className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-bold text-white disabled:opacity-50">{decorBusy ? '…' : decorOn ? 'رجّعه' : 'حوّله'}</button>
                   <button type="button" onClick={() => { setDecorForm(false); setDecorReason('') }} className="rounded-lg px-3 py-1 text-xs text-amber-800">إلغاء</button>
                 </div>
-                <p className="text-[11px] text-amber-700">ينحط «داخل الشركة» ويطلع بقسم الديكور — قيمته تقدير، ما تدخل الإيراد ولا تغيّر نوع الحجز. السبب ينكتب بسجل الحجز باسمك.</p>
+                <p className="text-[11px] text-amber-700">يوضع «داخل الشركة» ويظهر في قسم الديكور — قيمته تقديرية، لا تدخل الإيراد ولا تغيّر نوع الحجز. ويُكتب السبب في سجل الحجز باسمك.</p>
                 {!decorOn && bookingType !== 'INTERNAL' && (
                   <p className="text-[11px] font-bold text-rose-700" data-testid="decor-transfer-warn">
-                    ⚠️ هذا حجز زبون: يتحوّل بس إذا خلص وما بيه فلوس زبون (لا مستلم ولا فاتورة غير «شغل داخل الشركة»). إذا هو شغل للشركة غيّر نوعه «داخل الشركة» أول.
+                    ⚠️ هذا حجز زبون: لا يُحوَّل إلا إذا اكتمل ولم يكن فيه مال زبون (لا مستلم ولا فاتورة غير «شغل داخل الشركة»). وإن كان عملاً للشركة فغيّر نوعه إلى «داخل الشركة» أولاً.
                   </p>
                 )}
               </div>
@@ -231,7 +231,7 @@ export default function BookingEditPanel({
             selected={serviceIds}
             onChange={setServiceIds}
             placeholder="اختر الخدمات المطلوبة"
-            emptyText="ماكو خدمات"
+            emptyText="لا توجد خدمات"
           />
         </div>
 
@@ -262,7 +262,7 @@ export default function BookingEditPanel({
 
         <div>
           <label className="mb-1 block text-xs font-medium text-slate-600">
-            الموعد (النهاية تنحسب ساعة بعده تلقائياً)
+            الموعد (تُحسب النهاية بعده بساعة تلقائياً)
           </label>
           <input
             type="datetime-local"
@@ -313,7 +313,7 @@ function CustomerQuickEdit({ customer, onSaved }: { customer: { id: string; name
     setBusy(true); setMsg(null)
     try {
       await api.updateCustomer(customer.id, { name: name.trim(), phone: phone.trim() })
-      setMsg('✓ انحفظ على سجل الزبون — كل حجوزاته صارت بالاسم الجديد.')
+      setMsg('✓ حُفظ على سجل الزبون — أصبحت كل حجوزاته بالاسم الجديد.')
       onSaved(name.trim(), phone.trim())
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'تعذّر الحفظ')
@@ -321,7 +321,7 @@ function CustomerQuickEdit({ customer, onSaved }: { customer: { id: string; name
   }
   return (
     <div className="mb-3 rounded-lg border border-sky-200 bg-sky-50 p-3">
-      <label className="mb-1 block text-xs font-bold text-sky-900">👤 بيانات الزبون <span className="font-normal text-sky-700">(الاسم رباعي — يتعدّل هنا، لا تسوي حجز ثاني)</span></label>
+      <label className="mb-1 block text-xs font-bold text-sky-900">👤 بيانات الزبون <span className="font-normal text-sky-700">(الاسم رباعي — يُعدَّل هنا، ولا تُنشئ حجزاً آخر)</span></label>
       <div className="grid gap-2 sm:grid-cols-[1fr_160px_auto]">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="الاسم الرباعي" className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
         <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="الهاتف" dir="ltr" className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />

@@ -34,11 +34,11 @@ function Clock() {
 // (دازاي 11-15) صارت بطاقة مشتركة (ui/StatCard) — هنا بس نحوّل الأسماء.
 function StatCard({ label, value, to, tone, icon, onClick }: { label: string; value: ReactNode; to: string | null; tone: 'blue' | 'green' | 'amber' | 'red'; icon: string; onClick?: () => void }) {
   return <SharedStat label={label} value={value} to={to ?? undefined} tone={tone} icon={icon} onClick={onClick} big
-    cta={(to || onClick) ? (onClick ? '← منين جات النسبة؟' : '← عرض التفاصيل') : undefined} />
+    cta={(to || onClick) ? (onClick ? '← من أين جاءت النسبة؟' : '← عرض التفاصيل') : undefined} />
 }
 
 function Chart({ points }: { points: { day: string; count: number }[] }) {
-  if (points.length < 2) return <p className="text-sm text-slate-400">ماكو بيانات كافية.</p>
+  if (points.length < 2) return <p className="text-sm text-slate-400">لا توجد بيانات كافية.</p>
   const W = 600, H = 170, P = 24
   const max = Math.max(1, ...points.map((p) => p.count))
   const x = (i: number) => P + (i * (W - 2 * P)) / (points.length - 1)
@@ -135,13 +135,13 @@ export default function MonitorHome() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatCard label="حجوزات اليوم" value={board ? fmt(board.bookingsToday) : '…'} to={drillTo('today_scheduled')} tone="blue" icon="📅" />
         <StatCard label="مكتملة اليوم" value={board ? fmt(board.completedToday) : '…'} to={drillTo('completed_today')} tone="green" icon="✅" />
-        <StatCard label="بالميدان هسه" value={board ? fmt(board.inField) : '…'} to={drillTo('in_field')} tone="amber" icon="⏳" />
+        <StatCard label="في الميدان الآن" value={board ? fmt(board.inField) : '…'} to={drillTo('in_field')} tone="amber" icon="⏳" />
         <StatCard label="تحتاج متابعة" value={pending ?? '…'} to={linkIf('/monitor-inbox')} tone="red" icon="❗" />
         {/* (ع) 10-19: «استقرارية النظام ونسبة نجاح الأسبوع لازم تطلع عد المراقب» —
             نفس حساب لوحة المدير بالضبط (TodayBoard وMatrixCommandCenter). */}
         <StatCard label="نجاح الأسبوع"
-          value={board ? <PctWhy title="نجاح الأسبوع" suffix="٪" parts={{ numLabel: 'حجز مكتمل', num: board.weekCompleted, denLabel: 'حجز انسجّل بآخر ٧ أيام', den: board.weekTotal }}
-            meaning={<>من كل الحجوزات الي انسجّلت بآخر ٧ أيام (اليوم و٦ أيام قبله)، شكد منها صار «مكتمل». تعلى لمن الكادر يخلّص الحجوزات؛ تنزل لمن تتأجل أو تبقى مفتوحة أو تنلغي. نفس حسبة لوحة المدير.</>} source={<>جدول الحجوزات: الحجوزات المنسجّلة خلال آخر ٧ أيام وحالتها هسه — نفس قائمة «حجوزات آخر ٧ أيام».</>} /> : '…'}
+          value={board ? <PctWhy title="نجاح الأسبوع" suffix="٪" parts={{ numLabel: 'حجز مكتمل', num: board.weekCompleted, denLabel: 'حجز سُجّل في آخر ٧ أيام', den: board.weekTotal }}
+            meaning={<>من بين كل الحجوزات المسجّلة في آخر ٧ أيام (اليوم و٦ أيام قبله)، كم منها أصبح «مكتملاً». ترتفع حين يُنجز الكادر الحجوزات، وتنخفض حين تُؤجَّل أو تبقى مفتوحة أو تُلغى. الحساب نفسه في لوحة المدير.</>} source={<>جدول الحجوزات: الحجوزات المسجّلة خلال آخر ٧ أيام وحالتها الآن — القائمة نفسها في «حجوزات آخر ٧ أيام».</>} /> : '…'}
           to={drillTo('week')} tone="green" icon="📈" />
         <StatCard label="استقرار النظام" to={null} value={stability == null ? '…' : `${stability}٪`} tone="blue" icon="〰️" onClick={stability == null ? undefined : () => setProof(true)} />
       </div>
@@ -152,8 +152,8 @@ export default function MonitorHome() {
             <h3 className="font-extrabold text-[#0f2040]">حركة الحجوزات — آخر ١٤ يوم</h3>
             {change != null && <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${change >= 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{change >= 0 ? '↗' : '↘'} <PctWhy title="حركة الحجوزات" value={Math.abs(change)}
               formula={(() => { const p = board?.last14 ?? []; const a = p.slice(0, 7).reduce((x, d) => x + d.count, 0), b = p.slice(7).reduce((x, d) => x + d.count, 0)
-                return <>حجوزات انسجّلت بآخر ٧ أيام {b}، وبالـ٧ أيام الي قبلها {a}. ({b} − {a}) ÷ {a} × ١٠٠ = <b>{change >= 0 ? '+' : '−'}{Math.abs(change)}%</b></> })()}
-              meaning={<>{change >= 0 ? 'زيادة' : 'نقص'} بعدد الحجوزات الجديدة المنسجّلة هالأسبوع مقارنة بالأسبوع الي قبله — يعني شكد الطلب على الشغل. ما تقيس الإنجاز.</>}
+                return <>حجوزات سُجّلت في آخر ٧ أيام {b}، وفي الأيام السبعة التي قبلها {a}. ({b} − {a}) ÷ {a} × ١٠٠ = <b>{change >= 0 ? '+' : '−'}{Math.abs(change)}%</b></> })()}
+              meaning={<>{change >= 0 ? 'زيادة' : 'نقص'} في عدد الحجوزات الجديدة المسجّلة هذا الأسبوع مقارنة بالأسبوع الذي قبله — أي مقدار الطلب على العمل. ولا تقيس الإنجاز.</>}
               source={<>جدول الحجوزات: عدد الحجوزات المنسجّلة بكل يوم من آخر ١٤ يوم (بتوقيت بغداد) — نفس المخطط تحت.</>} /> مقارنة بالأسبوع السابق</span>}
           </div>
           <Chart points={board?.last14 ?? []} />
@@ -161,7 +161,7 @@ export default function MonitorHome() {
 
         <section className={`${card} lg:col-span-2`}>
           <h3 className="mb-3 font-extrabold text-[#0f2040]">⚠️ أهم الملاحظات والتنبيهات</h3>
-          {alerts.length === 0 ? <p className="text-sm text-slate-400">ماكو تنبيهات معلّقة ✅</p> : (
+          {alerts.length === 0 ? <p className="text-sm text-slate-400">لا توجد تنبيهات معلّقة ✅</p> : (
             <ul className="divide-y divide-slate-100">
               {alerts.map((a) => (
                 <li key={a.id} className="flex items-center justify-between gap-2 py-2.5">
@@ -184,7 +184,7 @@ export default function MonitorHome() {
       <div className="grid gap-4 lg:grid-cols-3">
         <section className={card}>
           <h3 className="mb-3 font-extrabold text-[#0f2040]">🏆 أفضل الموظفين هذا الشهر</h3>
-          {(board?.topCrew ?? []).length === 0 ? <p className="text-sm text-slate-400">ماكو بيانات بعد.</p> : (
+          {(board?.topCrew ?? []).length === 0 ? <p className="text-sm text-slate-400">لا توجد بيانات بعد.</p> : (
             <ul className="space-y-3">
               {(board?.topCrew ?? []).slice(0, 3).map((c, i) => {
                 const pct = c.visits > 0 ? Math.round((c.done / c.visits) * 100) : 0
@@ -193,9 +193,9 @@ export default function MonitorHome() {
                     <span className="text-lg">{['🥇', '🥈', '🥉'][i]}</span>
                     <Link to={`/matrix/employee/${c.employeeId}`} className="w-28 truncate text-sm font-bold text-slate-800 hover:underline">{c.name}</Link>
                     <div className="h-2 flex-1 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-gradient-to-l from-emerald-500 to-sky-500" style={{ width: `${pct}%` }} /></div>
-                    <span className="w-16 text-left text-xs text-slate-500"><b className="text-slate-800">{c.visits}</b> حجز · <PctWhy title={`طلعات ${c.name} المخلّصة`} parts={{ numLabel: 'طلعة خلّص بيها الحجز', num: c.done, denLabel: 'طلعة طلعها هالشهر', den: c.visits }}
-                      meaning={<>من كل طلعات هالشهر الي هو بكادرها، شكد منها خلّص الحجز بنفس الطلعة (مو إنجاز جزئي). الترتيب هنا حسب عدد الطلعات أول شي.</>}
-                      source={<>طلعات الحجوزات المسجّلة هالشهر (بتوقيت بغداد) ويا كادر كل طلعة — للموظفين الفعّالين.</>} /></span>
+                    <span className="w-16 text-left text-xs text-slate-500"><b className="text-slate-800">{c.visits}</b> حجز · <PctWhy title={`خرجات ${c.name} المنجزة`} parts={{ numLabel: 'خرجة أُنجز فيها الحجز', num: c.done, denLabel: 'خرجة خرجها هذا الشهر', den: c.visits }}
+                      meaning={<>من بين كل خرجات هذا الشهر التي كان ضمن كادرها، كم منها أُنجز فيها الحجز في الخرجة نفسها (لا إنجازاً جزئياً). والترتيب هنا حسب عدد الخرجات أولاً.</>}
+                      source={<>خرجات الحجوزات المسجّلة هذا الشهر (بتوقيت بغداد) مع كادر كل خرجة — للموظفين الفعّالين.</>} /></span>
                   </li>
                 )
               })}
@@ -219,8 +219,8 @@ export default function MonitorHome() {
           <ul className="divide-y divide-slate-100 text-sm">
             <li className="flex items-center justify-between py-2.5"><span>👥 عدد الزبائن</span><b className="text-lg">{summary ? fmt(summary.customerCount) : '…'}</b></li>
             <li className="flex items-center justify-between py-2.5"><span>💵 إجمالي الإيرادات</span><b className="text-lg">{fin ? `${fmt(Math.round(fin.totalCollected))} د.ع` : '…'}</b></li>
-            <li className="flex items-center justify-between py-2.5"><span>🎯 نسبة النجاح (أسبوع)</span><b className="text-lg">{board ? <PctWhy title="نسبة النجاح (أسبوع)" parts={{ numLabel: 'حجز مكتمل', num: board.weekCompleted, denLabel: 'حجز انسجّل بآخر ٧ أيام', den: board.weekTotal }}
-              meaning={<>من كل الحجوزات الي انسجّلت بآخر ٧ أيام (اليوم و٦ أيام قبله)، شكد منها صار «مكتمل». تعلى لمن الكادر يخلّص الحجوزات؛ تنزل لمن تتأجل أو تبقى مفتوحة أو تنلغي. نفس حسبة لوحة المدير.</>} source={<>جدول الحجوزات: الحجوزات المنسجّلة خلال آخر ٧ أيام وحالتها هسه — نفس قائمة «حجوزات آخر ٧ أيام».</>} /> : '—'}</b></li>
+            <li className="flex items-center justify-between py-2.5"><span>🎯 نسبة النجاح (أسبوع)</span><b className="text-lg">{board ? <PctWhy title="نسبة النجاح (أسبوع)" parts={{ numLabel: 'حجز مكتمل', num: board.weekCompleted, denLabel: 'حجز سُجّل في آخر ٧ أيام', den: board.weekTotal }}
+              meaning={<>من بين كل الحجوزات المسجّلة في آخر ٧ أيام (اليوم و٦ أيام قبله)، كم منها أصبح «مكتملاً». ترتفع حين يُنجز الكادر الحجوزات، وتنخفض حين تُؤجَّل أو تبقى مفتوحة أو تُلغى. الحساب نفسه في لوحة المدير.</>} source={<>جدول الحجوزات: الحجوزات المسجّلة خلال آخر ٧ أيام وحالتها الآن — القائمة نفسها في «حجوزات آخر ٧ أيام».</>} /> : '—'}</b></li>
           </ul>
         </section>
       </div>

@@ -27,7 +27,7 @@ type Tab = 'info' | 'money' | 'rating' | 'time' | 'deductions'
 
 const money = (n: number) => `${Math.round(n).toLocaleString('en-US')} د.ع`
 const time = (s: string | null) => (s ? new Date(s).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baghdad' }) : '—')
-const dur = (m: number | null) => (m == null ? 'بعده ما طلع' : `${Math.floor(m / 60)} ساعة و${m % 60} دقيقة`)
+const dur = (m: number | null) => (m == null ? 'لم ينصرف بعد' : `${Math.floor(m / 60)} ساعة و${m % 60} دقيقة`)
 const SHIFT: Record<string, string> = { MORNING: 'صباحي', EVENING: 'مسائي' }
 const SRC: Record<Ded['source'], string> = { KPI: '💸 خصم', POINTS: '📉 نقاط انضباط', LEDGER: '🧾 تسوية عهدة' }
 
@@ -49,15 +49,15 @@ function EmailRow({ value, onSaved }: { value: string | null; onSaved: (e: strin
     setBusy(true)
     try {
       const r = await apiRequest<{ email: string }>('/me/email', { method: 'PUT', body: JSON.stringify({ email: v }) })
-      onSaved(r.email || null); setEdit(false); notify('انحفظ الإيميل ✅')
+      onSaved(r.email || null); setEdit(false); notify('حُفظ البريد الإلكتروني ✅')
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر الحفظ') } finally { setBusy(false) }
   }
   if (!edit) {
     return (
       <div className="flex justify-between gap-3 border-b border-slate-100 py-2 text-sm">
-        <span className="text-slate-500">الإيميل</span>
+        <span className="text-slate-500">البريد الإلكتروني</span>
         <span className="flex items-center gap-2"><b className="text-slate-800" dir="ltr">{value || '—'}</b>
-          <button type="button" className="text-xs text-[#2c5aad] underline" onClick={() => { setV(value ?? ''); setEdit(true) }}>{value ? 'غيّر' : 'أضف'}</button></span>
+          <button type="button" className="text-xs text-[#2c5aad] underline" onClick={() => { setV(value ?? ''); setEdit(true) }}>{value ? 'تغيير' : 'إضافة'}</button></span>
       </div>
     )
   }
@@ -116,17 +116,17 @@ export default function ProfilePage() {
             <Row k="الدور" v={roleLabel(i.role)} />
             <Row k="المنصب" v={greetingTitle(employee, orgMine)} />
             <Row k="الشهادة" v={i.certificate} />
-            <Row k="سنين الخبرة" v={i.experienceYears != null ? String(i.experienceYears) : null} />
-            <Row k="إجازة سوق" v={i.hasDrivingLicense ? 'إي' : 'لا'} />
+            <Row k="سنوات الخبرة" v={i.experienceYears != null ? String(i.experienceYears) : null} />
+            <Row k="إجازة القيادة" v={i.hasDrivingLicense ? 'نعم' : 'لا'} />
           </section>
           <section className={card}>
             <h2 className="mb-2 font-extrabold text-[#0f2040]">عملي</h2>
-            <Row k="الراتب (يشوفه إنت بس — تفاصيله بتبويب راتبي وهدفي)" v={i.salary ? money(i.salary) : null} />
+            <Row k="الراتب (لا يراه غيرك — التفاصيل في تبويب «راتبي وهدفي»)" v={i.salary ? money(i.salary) : null} />
             <Row k="تاريخ التعيين" v={i.hireDate ?? i.createdAt} />
             <Row k="نهاية العقد" v={i.contractEnd} />
-            <Row k="الشفت" v={i.shift ? SHIFT[i.shift] ?? i.shift : null} />
+            <Row k="النوبة" v={i.shift ? SHIFT[i.shift] ?? i.shift : null} />
             <Row k="وقت الدوام" v={i.shiftStart && i.shiftEnd ? `${i.shiftStart} ← ${i.shiftEnd}` : null} />
-            <p className="mt-3 text-xs text-slate-500">إذا معلومة غلط، كلّم الإدارة حتى يصححوها.</p>
+            <p className="mt-3 text-xs text-slate-500">إذا كانت أي معلومة خاطئة، فتواصل مع الإدارة لتصحيحها.</p>
           </section>
         </div>
       )}
@@ -135,13 +135,13 @@ export default function ProfilePage() {
         <div className="space-y-3">
           <MyMoneyTargetCard />
           <section className={card}>
-            <h2 className="mb-1 font-extrabold text-[#0f2040]">💰 شلون ينحسب راتبي؟</h2>
+            <h2 className="mb-1 font-extrabold text-[#0f2040]">💰 كيف يُحتسب راتبي؟</h2>
             <p className="text-sm leading-relaxed text-slate-600">
-              راتبك الكامل <b>{i.salary ? money(i.salary) : '—'}</b>. تاخذ الأساسي مضمون، والباقي حسب شكد توصل من هدفك الشهري:
-              إذا وصلت الهدف تاخذ راتبك كامل، وإذا وصلت نصه تاخذ الأساسي ونص الباقي. هدفك يشمل راتبك وحصتك من رواتب زملائك الي ما يدخّلون فلوس،
-              فلمن تعبر راتبك شغلك يشيل زملائك — وشغلهم يشيلك.
+              راتبك الكامل <b>{i.salary ? money(i.salary) : '—'}</b>. تحصل على الأساسي مضموناً، والباقي بحسب ما تحققه من هدفك الشهري:
+              إذا بلغت الهدف تحصل على راتبك كاملاً، وإذا بلغت نصفه تحصل على الأساسي ونصف الباقي. يشمل هدفك راتبك وحصتك من رواتب زملائك الذين لا يُدخلون أموالاً،
+              فعندما تتجاوز راتبك يحمل عملك زملاءك — ويحملك عملهم.
             </p>
-            <p className="mt-2 text-xs text-slate-400">إذا الكارت فوگ ما طلع، يعني بعدك مو بحساب «يدخّل فلوس» بتكاليف الشركة.</p>
+            <p className="mt-2 text-xs text-slate-400">إذا لم تظهر البطاقة أعلاه، فأنت لست بعد ضمن حساب «يُدخل أموالاً» في تكاليف الشركة.</p>
           </section>
         </div>
       )}
@@ -157,7 +157,7 @@ export default function ProfilePage() {
         // (دازاي 12-01/02) طلب الإجازة ومتابعته بأول «دوامي» — مو تحت جدول ٤٥ يوم
         <section className={card}>
           <h2 className="mb-1 font-extrabold text-[#0f2040]">🏖️ إجازاتي</h2>
-          <p className="mb-3 text-sm text-slate-500">قدّم طلب إجازة قبل يومين على الأقل، وتابع حالته هنا — ويوصلك إشعار بالقرار.</p>
+          <p className="mb-3 text-sm text-slate-500">قدّم طلب إجازة قبل يومين على الأقل، وتابع حالته هنا — ويصلك إشعار بالقرار.</p>
           <Suspense fallback={<p className="py-6 text-center text-slate-400">جاري التحميل…</p>}><LeavesPage embedded /></Suspense>
         </section>
       )}
@@ -167,9 +167,9 @@ export default function ProfilePage() {
           <h2 className="mb-1 font-extrabold text-[#0f2040]">🕘 دوامي وحضوري</h2>
           <AttendanceButton />
           <p className="mb-3 text-sm text-slate-500">
-            دوامك: {i.shiftStart && i.shiftEnd ? `${i.shiftStart} ← ${i.shiftEnd}` : 'ما محدد'}{i.shift ? ` · ${SHIFT[i.shift] ?? i.shift}` : ''}. هذا سجل حضورك وانصرافك لآخر ٤٥ يوم.
+            دوامك: {i.shiftStart && i.shiftEnd ? `${i.shiftStart} ← ${i.shiftEnd}` : 'غير محدد'}{i.shift ? ` · ${SHIFT[i.shift] ?? i.shift}` : ''}. هذا سجل حضورك وانصرافك في آخر ٤٥ يوماً.
           </p>
-          {p.attendance.length === 0 ? <p className="text-sm text-slate-400">ماكو تسجيلات حضور.</p> : (
+          {p.attendance.length === 0 ? <p className="text-sm text-slate-400">لا توجد تسجيلات حضور.</p> : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="text-xs text-slate-500"><tr><th className="text-right">اليوم</th><th>الحضور</th><th>الانصراف</th><th>المدة</th></tr></thead>
@@ -189,12 +189,12 @@ export default function ProfilePage() {
 
       {tab === 'deductions' && (
         <section className={card}>
-          <h2 className="mb-1 font-extrabold text-[#0f2040]">💸 خصوماتي وغراماتي</h2>
-          <p className="mb-3 text-sm text-slate-500">كل خصم عليك: شكد، ليش، منو خصمه، ومتى. الي «انرجع» ما ينحسب عليك.</p>
-          {p.deductions.length === 0 ? <p className="text-sm text-emerald-600">✅ ماكو عليك أي خصم.</p> : (
+          <h2 className="mb-1 font-extrabold text-[#0f2040]">💸 خصوماتي</h2>
+          <p className="mb-3 text-sm text-slate-500">كل خصم عليك: مقداره، وسببه، ومن خصمه، ومتى. ما «أُعيد» لا يُحتسب عليك.</p>
+          {p.deductions.length === 0 ? <p className="text-sm text-emerald-600">✅ لا يوجد عليك أي خصم.</p> : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-xs text-slate-500"><tr><th className="text-right">النوع</th><th className="text-right">السبب</th><th>المبلغ</th><th>النقاط</th><th>منو خصمه</th><th>متى</th><th>الحالة</th></tr></thead>
+                <thead className="text-xs text-slate-500"><tr><th className="text-right">النوع</th><th className="text-right">السبب</th><th>المبلغ</th><th>النقاط</th><th>من خصمه</th><th>متى</th><th>الحالة</th></tr></thead>
                 <tbody>
                   {p.deductions.map((d) => (
                     <tr key={d.source + d.id} className={`border-t border-slate-100 ${d.returned ? 'opacity-50' : ''}`}>
@@ -204,7 +204,7 @@ export default function ProfilePage() {
                       <td className="text-center">{d.points || '—'}</td>
                       <td className="text-center">{d.byName || 'النظام'}</td>
                       <td className="text-center" dir="ltr">{new Date(d.at).toLocaleDateString('en-GB')}</td>
-                      <td className="text-center">{d.returned ? '↩️ انرجع' : 'فعّال'}</td>
+                      <td className="text-center">{d.returned ? '↩️ أُعيد' : 'فعّال'}</td>
                     </tr>
                   ))}
                 </tbody>

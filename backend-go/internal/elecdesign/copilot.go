@@ -63,13 +63,13 @@ func Suggest(in Inputs, ov Overrides, r Result) []Suggestion {
 		st := math.Ceil(fv(r, "pv.panels") / maxS)
 		ap := map[string]float64{"pv.series": maxS, "pv.strings": st}
 		if !worse(ap, "pv") {
-			add(Suggestion{"pv", "series_over", "danger", fmt.Sprintf("خلّي كل سلسلة %.0f ألواح و%.0f سلاسل", maxS, st),
-				fmt.Sprintf("%.0f × %.1f V = %.0f V بأبرد صبح، فوگ حد الإنفرتر", series, vocCold, series*vocCold), ap})
+			add(Suggestion{"pv", "series_over", "danger", fmt.Sprintf("اجعل كل سلسلة %.0f ألواح و%.0f سلاسل", maxS, st),
+				fmt.Sprintf("%.0f × %.1f V = %.0f V في أبرد صباح، فوق حد الإنفرتر", series, vocCold, series*vocCold), ap})
 		}
 	}
 	if series < minS && minS <= maxS {
 		st := math.Ceil(fv(r, "pv.panels") / minS)
-		add(Suggestion{"pv", "series_under", "warn", fmt.Sprintf("خلّي كل سلسلة %.0f ألواح (%.0f سلاسل)", minS, st),
+		add(Suggestion{"pv", "series_under", "warn", fmt.Sprintf("اجعل كل سلسلة %.0f ألواح (%.0f سلاسل)", minS, st),
 			fmt.Sprintf("بالحر جهد السلسلة %.0f V أقل من بداية الـMPPT", series*vmpHot), map[string]float64{"pv.series": minS, "pv.strings": st}})
 	}
 	// ── الإنفرتر: قدرة وعدد ──
@@ -87,9 +87,9 @@ func Suggest(in Inputs, ov Overrides, r Result) []Suggestion {
 		}
 	}
 	if ratio := fv(r, "pv.dcAcRatio"); ratio > 1.35 && units > 0 {
-		add(Suggestion{"pv", "dcac", "warn", fmt.Sprintf("قلّل الألواح أو كبّر الإنفرتر — النسبة %.0f%%", ratio*100), "فوگ 130% الإنفرتر يقص الإنتاج بالظهر", nil})
+		add(Suggestion{"pv", "dcac", "warn", fmt.Sprintf("قلّل الألواح أو كبّر الإنفرتر — النسبة %.0f%%", ratio*100), "فوق 130% يقص الإنفرتر الإنتاج وقت الظهر", nil})
 	} else if ratio > 0 && ratio < 0.8 {
-		add(Suggestion{"pv", "dcac_low", "info", fmt.Sprintf("الإنفرتر يتحمّل ألواح أكثر (النسبة %.0f%%)", ratio*100), "تگدر تزيد ألواح مستقبلاً بلا تبديل الإنفرتر", nil})
+		add(Suggestion{"pv", "dcac_low", "info", fmt.Sprintf("الإنفرتر يتحمّل ألواح أكثر (النسبة %.0f%%)", ratio*100), "يمكنك زيادة الألواح مستقبلاً بلا تبديل الإنفرتر", nil})
 	}
 	// ── الكابلات ──
 	for _, s := range r.Sections {
@@ -123,16 +123,16 @@ func Suggest(in Inputs, ov Overrides, r Result) []Suggestion {
 	}
 	if per, max := fv(r, "battery.perString"), f.Battery.UnitMaxA; per > max && max > 0 {
 		p := math.Ceil(fv(r, "battery.maxCurrent") / max)
-		add(Suggestion{"battery", "current", "danger", fmt.Sprintf("زيد السلاسل لـ%.0f", p), fmt.Sprintf("تيار كل سلسلة %.0f A فوگ حد التفريغ %.0f A", per, max), map[string]float64{"battery.parallel": p}})
+		add(Suggestion{"battery", "current", "danger", fmt.Sprintf("زيد السلاسل لـ%.0f", p), fmt.Sprintf("تيار كل سلسلة %.0f A فوق حد التفريغ %.0f A", per, max), map[string]float64{"battery.parallel": p}})
 	}
 	// ── التأريض ──
 	if res, tgt := fv(r, "earthing.resistance"), f.Earthing.TargetOhm; res > tgt {
 		rods := fv(r, "earthing.rods")
-		add(Suggestion{"earthing", "rods", "danger", fmt.Sprintf("زيد القضبان لـ%.0f أو استعمل قضبان أطول (3 m)", rods+2), fmt.Sprintf("المقاومة %.1f Ω فوگ الهدف %.1f Ω", res, tgt), map[string]float64{"earthing.rods": rods + 2}})
+		add(Suggestion{"earthing", "rods", "danger", fmt.Sprintf("زيد القضبان لـ%.0f أو استعمل قضبان أطول (3 m)", rods+2), fmt.Sprintf("المقاومة %.1f Ω فوق الهدف %.1f Ω", res, tgt), map[string]float64{"earthing.rods": rods + 2}})
 	}
 	// ── الأحمال: نوع المنظومة ──
 	if f.Loads.SystemType == "on_grid" && fv(r, "loads.nightWh") > 0 {
-		add(Suggestion{"loads", "hybrid", "warn", "فكّر بهايبرد", "أكو استهلاك ليلي والوطنية تنقطع — منظومة على الشبكة تطفي ويا انقطاعها", nil})
+		add(Suggestion{"loads", "hybrid", "warn", "فكّر بهايبرد", "يوجد استهلاك ليلي والوطنية تنقطع — منظومة الربط بالشبكة تتوقف مع انقطاعها", nil})
 	}
 	return out
 }

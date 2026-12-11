@@ -35,16 +35,16 @@ const STAGE: Record<string, string> = { LEADER_CREW: 'الليدر', COORD_LEADE
 // (دازاي 11-15) أسماء الأدوار من roleLabels.ts — جانت خريطة محلية
 
 const GROUP_ORDER = ['LEADERS', 'TECHS', 'DECOR', 'COORDINATORS', 'SALES', 'TECHNICAL', 'FINANCE', 'PROCUREMENT', 'MONITORS', 'QUALITY', 'DESIGN', 'IT', 'PROJECTS', 'OTHERS']
-const REV_SRC: Record<string, string> = { BOOKED: 'الي سجّلها', WORK: 'الي اشتغلها (حصته من الكادر)', PROJECT: 'دفعات المشاريع الي هو مسؤولها' }
+const REV_SRC: Record<string, string> = { BOOKED: 'ما سجّله', WORK: 'ما عمل فيه (حصته من الكادر)', PROJECT: 'دفعات المشاريع التي يتولّاها' }
 
 const RATERS: Record<string, string> = {
-  TECHS: 'الليدر مالتهم بعد كل حجز', LEADERS: 'المراقب + الإداري + الجودة', COORDINATORS: 'المراقب + الجودة',
+  TECHS: 'ليدرهم بعد كل حجز', LEADERS: 'المراقب + الإداري + الجودة', COORDINATORS: 'المراقب + الجودة',
   SALES: 'المراقب (كل نص شهر)', TECHNICAL: 'المراقب (كل نص شهر)', FINANCE: 'المراقب (كل نص شهر)',
   PROCUREMENT: 'المراقب (كل نص شهر) + ماتركس على الطلبات والسيارات والجرد',
   MONITORS: 'المدير والمالك (كل نص شهر) + ماتركس على سرعة التدقيق', OTHERS: 'المراقب (كل نص شهر)',
   QUALITY: 'المراقب (كل نص شهر)', DESIGN: 'المراقب (كل نص شهر)', IT: 'المراقب (كل نص شهر)',
   PROJECTS: 'المراقب (كل نص شهر) + ماتركس على متابعة المشاريع',
-  DECOR: 'الليدر مالتهم بعد كل حجز (والليدر: المراقب + الإداري + الجودة)',
+  DECOR: 'ليدرهم بعد كل حجز (والليدر: المراقب + الإداري + الجودة)',
 }
 
 function ScoreBadge({ v, big }: { v: number | null; big?: boolean }) {
@@ -52,13 +52,13 @@ function ScoreBadge({ v, big }: { v: number | null; big?: boolean }) {
 }
 
 const r1 = (v: number | null | undefined) => (v == null ? '—' : Math.round(v * 10) / 10)
-const SCORE_SRC = <>نقاط ماتركس للموظف بهذا الشهر (كل حجز ويوم دوام ومهمة ومشروع وطلب مخزن — كل نقطة وياها سببها بالقائمة تحت)، وتقييمات البشر بالنجوم (الليدر، الإداري، المراقب، الجودة).</>
+const SCORE_SRC = <>نقاط ماتركس للموظف بهذا الشهر (كل حجز ويوم دوام ومهمة ومشروع وطلب مخزن — ولكل نقطة سببها في القائمة أدناه)، وتقييمات البشر بالنجوم (الليدر، الإداري، المراقب، الجودة).</>
 
 // نفس شكل ScoreBadge بس الرقم ينضغط ويطلّع منين جا.
 function WhyBadge({ d, kind, big }: { d: StaffScoreDetail; kind: 'final' | 'matrix' | 'human' | 'reliability'; big?: boolean }) {
   const v = kind === 'final' ? d.final : kind === 'matrix' ? d.matrixPct : kind === 'human' ? d.humanPct : d.reliability
   const cls = big ? 'text-3xl' : 'text-lg'
-  if (v == null && kind === 'final') return <b className="block text-sm text-slate-500">{d.lowEvidence ? 'بعد ماكو بيانات كافية' : 'ماكو تقييم'}</b>
+  if (v == null && kind === 'final') return <b className="block text-sm text-slate-500">{d.lowEvidence ? 'لا توجد بيانات كافية بعد' : 'لا يوجد تقييم'}</b>
   if (v == null) return <ScoreBadge v={null} big={big} />
   let formula: ReactNode
   let meaning: ReactNode
@@ -66,15 +66,15 @@ function WhyBadge({ d, kind, big }: { d: StaffScoreDetail; kind: 'final' | 'matr
   if (kind === 'matrix') {
     title = 'رقم ماتركس'
     formula = <>أخذ {d.earned} نقطة من أصل {d.max} نقطة ممكنة → {d.earned} ÷ {d.max} × 100 = <b>{pct(v)}</b></>
-    meaning = <>شكد أخذ من النقاط الي جان يگدر ياخذها من شغله الفعلي. كل قاعدة ما التزم بيها تنزّل النقاط (شوف «أكثر شي نزّل تقييمه»). {d.techParts ? 'هذا رقم للعرض؛ النهائي من بنود دوره.' : 'وزنه ٦٠٪ من النهائي إذا اكو تقييم بشري.'}</>
+    meaning = <>نسبة ما حصل عليه من النقاط الممكنة في عمله الفعلي. كل قاعدة لم يلتزم بها تُنقص النقاط (انظر «أكثر ما خفّض تقييمه»). {d.techParts ? 'هذا رقم للعرض؛ النهائي من بنود دوره.' : 'وزنه ٦٠٪ من النهائي إن وُجد تقييم بشري.'}</>
   } else if (kind === 'human') {
     title = 'رقم البشر'
     formula = <>معدل نجومه {r1(d.humanAvg)}★ من {d.humanCount} تقييم، والنجمة = 20 → {r1(d.humanAvg)} × 20 = <b>{pct(v)}</b></>
-    meaning = <>شلون يشوفوه الي يقيّموه (من 5 نجوم). 5★ = 100. {d.techParts ? 'وزنه حسب بنود دوره.' : 'وزنه ٤٠٪ من النهائي إذا اكو نقاط ماتركس.'}</>
+    meaning = <>كيف يراه مقيّموه (من 5 نجوم). 5★ = 100. {d.techParts ? 'وزنه حسب بنود دوره.' : 'وزنه ٤٠٪ من النهائي إن وُجدت نقاط ماتركس.'}</>
   } else if (kind === 'reliability') {
     title = 'الاعتمادية'
     formula = <>معدل {d.reliabilityParts.length} أجزاء (كل جزء من 100): {d.reliabilityParts.map((p) => `${p.label} ${Math.round(p.pct)}`).join(' + ')} ÷ {d.reliabilityParts.length} = <b>{pct(v)}</b></>
-    meaning = <>رقم منفصل عن التقييم: هل تعتمد عليه؟ الحضور والجرد والورق والمهام نسبة من نقاط ماتركس، والشكاوى تنزّل 25 لكل شكوى، والإجازات 10 لكل يوم فوق يومين، والمشاكل ويا الزملاء وضياع العدّة 25 لكل وحدة، ونقاط الـKPI 20 لكل نقطة.</>
+    meaning = <>رقم منفصل عن التقييم: هل تعتمد عليه؟ الحضور والجرد والورق والمهام نسبة من نقاط ماتركس، والشكاوى تنزّل 25 لكل شكوى، والإجازات 10 لكل يوم فوق يومين، والمشكلات مع الزملاء وضياع العدّة 25 لكل وحدة، ونقاط الـKPI 20 لكل نقطة.</>
   } else {
     title = 'التقييم النهائي'
     formula = <ScoreSteps d={d} />
@@ -89,16 +89,16 @@ export function ScoreBreakdown({ d, admin, mine, onChange }: { d: StaffScoreDeta
   const [asked, setAsked] = useState<Record<string, boolean>>({})
   // (دازاي 11-19) «النظام يعذر»: الموظف يعتذر عن محطة حجز خسر بيها، ومدير إدارته يقرر
   const excuse = async (p: StaffScoreDetail['points'][number]) => {
-    const reason = await askInput('شنو عذرك؟ (مدير إدارتك يشوفه ويقرر)')
+    const reason = await askInput('ما عذرك؟ (يطّلع عليه مدير إدارتك ويقرر)')
     if (!reason) return
     try {
       await apiRequest('/me/station-excuses', { method: 'POST', body: JSON.stringify({ bookingId: p.sourceId, stationKey: p.rule, reason }) })
       setAsked((a) => ({ ...a, [p.id]: true }))
-      notify('انرسل عذرك لمدير إدارتك', 'success')
+      notify('أُرسل عذرك إلى مدير إدارتك', 'success')
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر الإرسال') }
   }
   const cancel = async (id: string) => {
-    const note = (await askInput('ليش تلغي هالنقطة؟'))
+    const note = (await askInput('لماذا تلغي هذه النقطة؟'))
     if (!note) return
     await api.cancelMatrixScore(id, note)
     onChange?.()
@@ -112,10 +112,10 @@ export function ScoreBreakdown({ d, admin, mine, onChange }: { d: StaffScoreDeta
         {d.techParts ? <>
           {/* (دازاي 11-18) الفني: بنود بأوزان + رأي ماتركس ٢٠٪ */}
           <div className="rounded-xl bg-amber-50 p-2"><p className="text-[11px] text-slate-500">البنود (٨٠٪)</p><p className="text-lg font-black">{Math.round(d.techParts.filter((p) => p.key !== 'MATRIX').reduce((s, p) => s + p.pct * p.weight / 100, 0) * 100 / 80)}%</p><p className="text-[11px] text-slate-500">حسب دوره</p></div>
-          <div className="rounded-xl bg-violet-50 p-2"><p className="text-[11px] text-slate-500">رأي ماتركس (٢٠٪)</p><p className="text-lg font-black">{Math.round(d.techParts.find((p) => p.key === 'MATRIX')?.pct ?? 0)}%</p><p className="text-[11px] text-slate-500">{d.matrixNotes?.length ? d.matrixNotes.join(' · ') : 'ماكو ملاحظات'}</p></div>
+          <div className="rounded-xl bg-violet-50 p-2"><p className="text-[11px] text-slate-500">رأي ماتركس (٢٠٪)</p><p className="text-lg font-black">{Math.round(d.techParts.find((p) => p.key === 'MATRIX')?.pct ?? 0)}%</p><p className="text-[11px] text-slate-500">{d.matrixNotes?.length ? d.matrixNotes.join(' · ') : 'لا توجد ملاحظات'}</p></div>
         </> : <>
         <div className="rounded-xl bg-violet-50 p-2"><p className="text-[11px] text-slate-500">ماتركس (٦٠٪)</p><WhyBadge d={d} kind="matrix" /><p className="text-[11px] text-slate-500">{d.earned} من {d.max} نقطة</p></div>
-        <div className="rounded-xl bg-amber-50 p-2"><p className="text-[11px] text-slate-500">البشر (٤٠٪)</p><WhyBadge d={d} kind="human" /><p className="text-[11px] text-slate-500">{d.aiOnly ? 'ماتركس بس — ما ينحسب' : d.humanCount ? `${d.humanAvg?.toFixed(1)}★ من ${d.humanCount} تقييم` : 'محد قيّمه بعد'}</p></div>
+        <div className="rounded-xl bg-amber-50 p-2"><p className="text-[11px] text-slate-500">البشر (٤٠٪)</p><WhyBadge d={d} kind="human" /><p className="text-[11px] text-slate-500">{d.aiOnly ? 'ماتركس فقط — لا يُحتسب' : d.humanCount ? `${d.humanAvg?.toFixed(1)}★ من ${d.humanCount} تقييم` : 'لم يقيّمه أحد بعد'}</p></div>
         </>}
       </div>
       {d.techParts && (() => {
@@ -134,8 +134,8 @@ export function ScoreBreakdown({ d, admin, mine, onChange }: { d: StaffScoreDeta
               <p key={p.key} className="flex items-center justify-between gap-2 rounded-lg bg-white px-2 py-1 text-xs">
                 <span>{p.label} <span className="text-slate-400">· {p.detail}</span></span><b style={{ color: tone(p.pct) }}><PctWhy title={p.label} value={Math.round(p.pct)}
                   formula={<>{p.detail} → <b>{Math.round(p.pct)}%</b></>}
-                  meaning={<>جزء من الاعتمادية (من 100). {p.key === 'COMPLAINTS' ? 'كل شكوى زبون تنزّل 25.' : p.key === 'LEAVES' ? 'يومين إجازة بالشهر طبيعي، وكل يوم فوقهن ينزّل 10.' : p.key === 'PEERS' || p.key === 'TOOLS' ? 'كل وحدة تنزّل 25.' : p.key === 'KPI' ? 'كل نقطة KPI عليه تنزّل 20.' : 'النقاط الي أخذها من النقاط الممكنة بهذا البند.'}</>}
-                  source={<>{p.key === 'COMPLAINTS' ? 'شكاوى الزبائن المسجّلة عليه بهذا الشهر.' : p.key === 'LEAVES' ? 'الإجازات والغيابات المسجّلة إله بهذا الشهر.' : p.key === 'PEERS' ? 'المشاكل الوظيفية المسجّلة عليه.' : p.key === 'TOOLS' ? 'سجل العدّة الي ضاعت أو تلفت.' : p.key === 'KPI' ? 'نقاط الـKPI المسجّلة عليه.' : 'نقاط ماتركس لهذا البند بهذا الشهر.'}</>} /></b>
+                  meaning={<>جزء من الاعتمادية (من 100). {p.key === 'COMPLAINTS' ? 'كل شكوى زبون تنزّل 25.' : p.key === 'LEAVES' ? 'يومين إجازة بالشهر طبيعي، وكل يوم فوقهن ينزّل 10.' : p.key === 'PEERS' || p.key === 'TOOLS' ? 'كل وحدة تنزّل 25.' : p.key === 'KPI' ? 'كل نقطة KPI عليه تنزّل 20.' : 'النقاط التي حصل عليها من النقاط الممكنة في هذا البند.'}</>}
+                  source={<>{p.key === 'COMPLAINTS' ? 'شكاوى الزبائن المسجّلة عليه بهذا الشهر.' : p.key === 'LEAVES' ? 'الإجازات والغيابات المسجّلة إله بهذا الشهر.' : p.key === 'PEERS' ? 'المشاكل الوظيفية المسجّلة عليه.' : p.key === 'TOOLS' ? 'سجل العُدّة التي فُقدت أو تلفت.' : p.key === 'KPI' ? 'نقاط الـKPI المسجّلة عليه.' : 'نقاط ماتركس لهذا البند بهذا الشهر.'}</>} /></b>
               </p>
             ))}
           </div>
@@ -148,33 +148,33 @@ export function ScoreBreakdown({ d, admin, mine, onChange }: { d: StaffScoreDeta
       </div>
       {d.revenueKind && (
         <div className={`rounded-xl border p-2 text-xs ${d.salaryCoverage == null ? 'border-slate-200 bg-slate-50' : d.salaryCoverage >= 100 ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-200 bg-amber-50/60'}`} data-testid="revenue">
-          <p className="font-extrabold">💰 دخّل للشركة هالشهر: {money(d.revenue ?? 0)}
+          <p className="font-extrabold">💰 أدخل للشركة هذا الشهر: {money(d.revenue ?? 0)}
             <span className="font-normal text-slate-500"> · من {d.revenueJobs ?? 0} {d.revenueKind === 'PROJECT' ? 'مشروع' : 'حجز'} {REV_SRC[d.revenueKind]}</span></p>
           {d.salaryCoverage != null
             ? <p className="mt-0.5">يغطي راتبه: <PctWhy title="تغطية الراتب" value={Math.round(d.salaryCoverage)}
-                formula={<>الي دخّله {money(d.revenue ?? 0)} ÷ راتب الأيام الي مرّت من الفترة × 100 = <b>{Math.round(d.salaryCoverage)}٪</b></>}
-                meaning={<>كل موظف لازم يدخّل أكثر من راتبه. تحت ١٠٠٪ نهائيه ينزل بنسبة النقص (الي ما دخّل شي ينزل للنص)، وفوك ١٠٠٪ ياخذ زيادة لحد ١٠ نقاط.</>}
+                formula={<>ما أدخله {money(d.revenue ?? 0)} ÷ راتب الأيام التي مضت من الفترة × 100 = <b>{Math.round(d.salaryCoverage)}٪</b></>}
+                meaning={<>يجب أن يُدخل كل موظف أكثر من راتبه. تحت ١٠٠٪ ينخفض تقييمه النهائي بنسبة النقص (ومن لم يُدخل شيئاً ينخفض إلى النصف)، وفوق ١٠٠٪ يحصل على زيادة حتى ١٠ نقاط.</>}
                 source={<>فواتير الحجوزات (غير المسودة والملغية) {REV_SRC[d.revenueKind]}، والراتب من ملف الموظف.</>} /></p>
-            : <p className="mt-0.5 text-slate-500">ماكو راتب مسجّل، فما تنحسب التغطية.</p>}
+            : <p className="mt-0.5 text-slate-500">لا يوجد راتب مسجّل، فلا تُحتسب التغطية.</p>}
         </div>
       )}
       {!!d.extraJobs && (
         <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-2 text-xs" data-testid="extra-work">
           <p className="mb-1 font-extrabold text-emerald-800">➕ شغل إضافي برّا دوره: {d.extraJobs} (+{r1(d.extraBonus)} نقطة)</p>
-          <p className="mb-1 text-slate-600">ما يتقيّم عليه مثل أهل هالشغل — ينكتب هنا ويزيد تقييمه بس.</p>
+          <p className="mb-1 text-slate-600">لا يُقيَّم عليه كأصحاب هذا العمل — يُسجَّل هنا ويرفع تقييمه فقط.</p>
           {(d.extraList ?? []).slice(0, 10).map((x) => <p key={x}>• {x}</p>)}
         </div>
       )}
       {d.topLosses.length > 0 && (
         <div className="rounded-xl border border-red-100 bg-red-50/50 p-2 text-xs">
-          <p className="mb-1 font-extrabold text-red-800">أكثر شي نزّل تقييمه</p>
+          <p className="mb-1 font-extrabold text-red-800">أكثر ما خفّض تقييمه</p>
           {d.topLosses.map((l) => <p key={l.rule}>• <b>{l.title}</b>: خسر {l.lost} نقطة ({l.count} مرة).{l.advice && <span className="text-slate-600"> 💡 {l.advice}</span>}</p>)}
         </div>
       )}
       <div>
         <div className="mb-1 flex items-center justify-between">
-          <p className="text-xs font-extrabold text-slate-700">{all ? 'كل نقاط ماتركس' : 'وين خسر نقاط'}</p>
-          <button type="button" onClick={() => setAll(!all)} className="text-xs text-sky-700 underline">{all ? 'بس الي خسرها' : `شوف الكل (${d.points.length})`}</button>
+          <p className="text-xs font-extrabold text-slate-700">{all ? 'كل نقاط ماتركس' : 'أين خسر النقاط'}</p>
+          <button type="button" onClick={() => setAll(!all)} className="text-xs text-sky-700 underline">{all ? 'ما خسره فقط' : `عرض الكل (${d.points.length})`}</button>
         </div>
         <div className="max-h-80 space-y-1 overflow-y-auto">
           {shown.map((p) => (
@@ -188,10 +188,10 @@ export function ScoreBreakdown({ d, admin, mine, onChange }: { d: StaffScoreDeta
               </span>
             </div>
           ))}
-          {shown.length === 0 && <p className="text-xs text-slate-400">ماكو.</p>}
+          {shown.length === 0 && <p className="text-xs text-slate-400">لا يوجد.</p>}
         </div>
       </div>
-      {d.aiOnly && <p className="rounded-lg bg-indigo-50 px-2 py-1.5 text-xs font-bold text-indigo-700">🤖 تقييمه من ماتركس بس: يقرا تقاريره ويحللها. تقييمات البشر ما تنحسب، ولا ينطلب من أحد يقيّمه.</p>}
+      {d.aiOnly && <p className="rounded-lg bg-indigo-50 px-2 py-1.5 text-xs font-bold text-indigo-700">🤖 تقييمه من ماتركس فقط: يقرأ تقاريره ويحللها. لا تُحتسب تقييمات البشر، ولا يُطلب من أحد تقييمه.</p>}
       {d.human.length > 0 && !d.aiOnly && (
         <div>
           <p className="mb-1 text-xs font-extrabold text-slate-700">تقييمات البشر</p>
@@ -265,15 +265,15 @@ export default function StaffScorePage() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-2xl font-bold text-brand-900">🏅 تقييم الموظفين</h2>
-          <p className="text-sm text-slate-500">النهائي = بنود كل دور ٨٠٪ + رأي ماتركس ٢٠٪. الي شغله برّا النظام أو «ماتركس بس» على الحسبة القديمة. «الاعتمادية» رقم منفصل، مو التقييم النهائي.</p>
+          <p className="text-sm text-slate-500">النهائي = بنود كل دور ٨٠٪ + رأي ماتركس ٢٠٪. ومن يعمل خارج النظام أو «ماتركس فقط» يبقى على الحساب السابق. و«الاعتمادية» رقم منفصل، وليست التقييم النهائي.</p>
         </div>
         <div className="flex items-center gap-2">
           <input type="month" value={month || b.month} onChange={(e) => { if (!e.target.value) return; setB(null); setD(null); setMonth(e.target.value) }} className="rounded-lg border border-slate-200 px-2 py-1 text-sm" />
           {b.from && <span className="text-xs text-slate-500" dir="ltr">{b.from.slice(5).replace('-', '/')} ← {b.to?.slice(5).replace('-', '/')}</span>}
-          {admin && <button type="button" disabled={busy} onClick={() => void run()} className="rounded-lg bg-[#0f2040] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">🔄 احسب هسه</button>}
+          {admin && <button type="button" disabled={busy} onClick={() => void run()} className="rounded-lg bg-[#0f2040] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50">🔄 احسب الآن</button>}
         </div>
       </div>
-      {admin && <OwnerSwitch switchKey={SWITCH_MATRIX_SCORING} label="ماتركس يقيّم الموظفين بالنقاط لحاله" hint="شغّال = يحسب كل ساعة. مطفي = ما يحسب لحاله (تقدر تحسب يدوي بزر «احسب هسه» حتى تجرّب)." />}
+      {admin && <OwnerSwitch switchKey={SWITCH_MATRIX_SCORING} label="ماتركس يقيّم الموظفين بالنقاط تلقائياً" hint="مفعّل = يحسب كل ساعة. متوقف = لا يحسب تلقائياً (يمكنك الحساب يدوياً بزر «احسب الآن» للتجربة)." />}
       {!b.on && <p className="rounded-xl bg-amber-50 p-2 text-xs text-amber-900">⏸️ الحساب التلقائي مطفي. الأرقام هنا من آخر حساب يدوي.</p>}
       <MatrixNote>{b.insights.join(' ')}</MatrixNote>
       <div className="flex flex-wrap gap-1.5">
@@ -285,7 +285,7 @@ export default function StaffScorePage() {
         ))}
       </div>
       <div className="flex gap-1.5">
-        {([['points', '🏅 رصيد النقاط'], ['list', '📋 التقييم'], ['compare', '⚖️ المقارنة'], ['explain', '❓ على شنو ينقيّم'], ['times', '⏱️ الأوقات القياسية'], ['beforeAfter', '🔁 قبل/بعد']] as const).map(([k, l]) => (
+        {([['points', '🏅 رصيد النقاط'], ['list', '📋 التقييم'], ['compare', '⚖️ المقارنة'], ['explain', '❓ على أي أساس يُقيَّم'], ['times', '⏱️ الأوقات القياسية'], ['beforeAfter', '🔁 قبل/بعد']] as const).map(([k, l]) => (
           <button key={k} type="button" onClick={() => setView(k)}
             className={`rounded-lg px-3 py-1.5 text-sm font-bold ${view === k ? 'bg-[#0f2040] text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}>{l}</button>
         ))}
@@ -295,7 +295,7 @@ export default function StaffScorePage() {
       {view === 'times' && <ServiceTimes />}
       {view === 'beforeAfter' && <ScoreBeforeAfter staff={b.staff} />}
       {view === 'points' && g && <StaffPointsBoard month={month || b.month} group={g} />}
-      {g && view !== 'points' && view !== 'explain' && view !== 'times' && view !== 'beforeAfter' && <p className="text-xs text-slate-500">👥 منو يقيّم {b.staff.find((s) => s.group === g)?.groupLabel}: {RATERS[g]}</p>}
+      {g && view !== 'points' && view !== 'explain' && view !== 'times' && view !== 'beforeAfter' && <p className="text-xs text-slate-500">👥 من يقيّم {b.staff.find((s) => s.group === g)?.groupLabel}: {RATERS[g]}</p>}
       {view === 'list' && <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <div className="space-y-1.5">
           {shown.map((s, i) => (
@@ -310,7 +310,7 @@ export default function StaffScorePage() {
               <span className="flex items-center gap-3 text-xs">
                 <span className="hidden text-slate-500 sm:inline">ماتركس {pct(s.matrixPct)} · بشر {pct(s.humanPct)}</span>
                 <span title="الاعتمادية" className="rounded-full px-2 py-0.5 font-bold" style={{ color: tone(s.reliability), background: 'var(--sf-sunken, #f1f5f9)' }}>🛡️ {pct(s.reliability)}</span>
-                <span className="w-14 text-left">{s.final == null ? <span className="text-xs font-bold text-slate-500">{s.lowEvidence ? 'بعد ماكو بيانات كافية' : 'ماكو تقييم'}</span> : <ScoreBadge v={s.final} />}{trend(s)}</span>
+                <span className="w-14 text-left">{s.final == null ? <span className="text-xs font-bold text-slate-500">{s.lowEvidence ? 'لا توجد بيانات كافية بعد' : 'لا يوجد تقييم'}</span> : <ScoreBadge v={s.final} />}{trend(s)}</span>
               </span>
             </button>
             <button type="button" title="قارن بموظف آخر" onClick={() => { setSel(null); setCmpA(s.id); setCmpB(null) }}
@@ -322,14 +322,14 @@ export default function StaffScorePage() {
           {cmpA && shown.some((s) => s.id === cmpA) ? (
             <PairCompare a={shown.find((s) => s.id === cmpA)!} b={shown.find((s) => s.id === cmpB) ?? null}
               peers={shown} onPick={(id) => setCmpB(id || null)} onClose={() => setCmpA(null)} />
-          ) : !sel && <p className="p-6 text-center text-sm text-slate-400">اختار موظف حتى تشوف شلون انحسب تقييمه، نقطة بنقطة — أو اضغط «⚖️ قارن» جنب اسمه.</p>}
+          ) : !sel && <p className="p-6 text-center text-sm text-slate-400">اختر موظفاً لترى كيف حُسب تقييمه نقطةً بنقطة — أو اضغط «⚖️ قارن» بجانب اسمه.</p>}
           {sel && d?.id !== sel && (dErr === dKey
             ? <ScoreLoadError onRetry={() => { setDErr(''); load() }} />
             : <p className="text-sm text-slate-500">جاري التحميل…</p>)}
           {!cmpA && d && d.id === sel && <><p className="mb-2 text-base font-extrabold">{d.name}</p>
             {d.roleViews && d.roleViews.length > 1 && (
               <div className="mb-3 rounded-xl bg-sky-50 p-3 text-xs">
-                <p className="mb-2 font-bold text-sky-900">🔁 تغيّر دوره هالشهر — تريد تشوف تقييمه كـ:</p>
+                <p className="mb-2 font-bold text-sky-900">🔁 تغيّر دوره هذا الشهر — هل تريد عرض تقييمه بصفته:</p>
                 <div className="flex flex-wrap gap-2">
                   {d.roleViews.map((v) => (
                     <button key={v.key} type="button" onClick={() => setRoleView(v.key === 'prev' ? 'prev' : '')}
@@ -338,7 +338,7 @@ export default function StaffScorePage() {
                     </button>
                   ))}
                 </div>
-                <p className="mt-2 text-sky-800">كل دور ينحسب على فترته بس: نقاطه، وتقييماته، والفلوس الي دخّلها، وراتبه حسب الأيام. لوحة الترتيب تحسبه بدوره الحالي.</p>
+                <p className="mt-2 text-sky-800">يُحسب كل دور على فترته فقط: نقاطه، وتقييماته، والمال الذي أدخله، وراتبه حسب الأيام. وتحسبه لوحة الترتيب بدوره الحالي.</p>
               </div>
             )}
             <ScoreBreakdown d={d} admin={admin} onChange={reloadDetail} /></>}

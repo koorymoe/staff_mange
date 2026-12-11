@@ -151,7 +151,7 @@ func TestTelegramBotFlow(t *testing.T) {
 		t.Fatalf("الربط: %q", fake.last(empChat))
 	}
 	send(good, empChat+1, "private", map[string]any{"text": "/start " + tok}) // نفس الرمز مرة ثانية
-	if !strings.Contains(fake.last(empChat+1), "انتهى أو انستعمل") {
+	if !strings.Contains(fake.last(empChat+1), "انتهى أو استُعمل") {
 		t.Fatalf("الرمز انستعمل مرتين: %q", fake.last(empChat+1))
 	}
 	otok, _ := repo.CreateLinkToken(owner)
@@ -167,7 +167,7 @@ func TestTelegramBotFlow(t *testing.T) {
 	db.Exec(`DELETE FROM "TelegramLink" WHERE "employeeId" = $1`, owner) //nolint:errcheck
 	otok2, _ := repo.CreateLinkToken(owner)
 	send(good, empChat, "private", map[string]any{"text": "/start " + otok2})
-	if !strings.Contains(fake.last(empChat), "مربوط بحساب موظف ثاني") {
+	if !strings.Contains(fake.last(empChat), "مربوط بحساب موظف آخر") {
 		t.Fatalf("تلغرام مربوط ياخذ حساب ثاني: %q", fake.last(empChat))
 	}
 	if who, _ := repo.ByChat(empChat); who == nil || who.EmployeeID != emp {
@@ -184,7 +184,7 @@ func TestTelegramBotFlow(t *testing.T) {
 	}
 	// (٥) نص بلا صورة = ينتظر الصورة، وما ينخلق بلاغ
 	send(good, empChat, "private", map[string]any{"text": "شاشة الفواتير تعلّك من أضغط حفظ وما يصير شي"})
-	if !strings.Contains(fake.last(empChat), "ارفق صورة") {
+	if !strings.Contains(fake.last(empChat), "أرفق صورة") {
 		t.Fatalf("بلا صورة: %q", fake.last(empChat))
 	}
 	// (٦) الصورة تكمّل البلاغ + إشعار المالك
@@ -277,7 +277,7 @@ func TestTelegramBotFlow(t *testing.T) {
 	// (١٢) الحساب الموقوف ينفك ربطه
 	db.Exec(`UPDATE "Employee" SET status = 'ARCHIVED' WHERE id = $1`, emp) //nolint:errcheck
 	send(good, empChat, "private", map[string]any{"text": "هلا"})
-	if l, _ := repo.LinkOf(emp); l != nil || !strings.Contains(fake.last(empChat), "مو فعّال") {
+	if l, _ := repo.LinkOf(emp); l != nil || !strings.Contains(fake.last(empChat), "غير فعّال") {
 		t.Fatalf("الموقوف: %+v %q", l, fake.last(empChat))
 	}
 }

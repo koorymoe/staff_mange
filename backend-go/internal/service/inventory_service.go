@@ -74,7 +74,7 @@ func (s *InventoryService) BookingCrewInventory(bookingID, viewerID string) ([]m
 			return rows, nil
 		}
 	}
-	return nil, errors.New("هذا الحجز مو من حجوزاتك")
+	return nil, errors.New("هذا الحجز ليس من حجوزاتك")
 }
 
 func (s *InventoryService) LastInventoryCheck(employeeID string) (*model.InventoryCheck, error) {
@@ -116,7 +116,7 @@ func (s *InventoryService) UpdatePersonalTool(id string, req model.UpdatePersona
 	if req.Name != nil {
 		trimmed := strings.TrimSpace(*req.Name)
 		if trimmed == "" {
-			return nil, errors.New("اسم الأداة ما يصير فاضي")
+			return nil, errors.New("لا يمكن أن يكون اسم الأداة فارغاً")
 		}
 		req.Name = &trimmed
 	}
@@ -240,7 +240,7 @@ func (s *InventoryService) DeleteToolRequest(id string) error {
 
 func (s *InventoryService) ApproveToolRequest(id string, req model.ApproveToolRequestRequest) (*model.ToolRequest, error) {
 	if req.ApprovedByID == "" {
-		return nil, errors.New("لازم يكون أكو موافق على الطلب")
+		return nil, errors.New("يجب أن يكون هناك موافق على الطلب")
 	}
 	existing, err := s.repo.GetToolRequest(id)
 	if err != nil {
@@ -269,7 +269,7 @@ func (s *InventoryService) ApproveToolRequest(id string, req model.ApproveToolRe
 	}
 
 	if req.PurchasePrice == nil || *req.PurchasePrice <= 0 {
-		return nil, errors.New("الأداة مو متوفرة بالمخزن — لازم تدخل سعر الشراء حتى تنحول للمحاسب")
+		return nil, errors.New("الأداة غير متوفرة في المخزن — يجب إدخال سعر الشراء لتُحوَّل إلى المحاسب")
 	}
 	if s.procurement == nil {
 		return nil, errors.New("تعذر إنشاء طلب المشتريات")
@@ -303,7 +303,7 @@ func (s *InventoryService) ApproveToolRequest(id string, req model.ApproveToolRe
 		return nil, err
 	}
 	s.notifyRequester(out.EmployeeID, "tool_request_decision",
-		"✅ انوافق على طلبك للأداة «"+tool.Name+"» — مو متوفرة بالمخزن، فانفتح طلب شراء إلها ("+pr.Code+")")
+		"✅ انوافق على طلبك للأداة «"+tool.Name+"» — غير متوفرة في المخزن، فافتُتح طلب شراء لها ("+pr.Code+")")
 	return out, nil
 }
 
@@ -312,7 +312,7 @@ func (s *InventoryService) RejectToolRequest(id, actorID string) (*model.ToolReq
 	if err != nil {
 		return nil, err
 	}
-	s.notifyRequester(out.EmployeeID, "tool_request_decision", "❌ انرفض طلب الأداة مالتك — راجع إداري الكميات لو تحتاج توضيح")
+	s.notifyRequester(out.EmployeeID, "tool_request_decision", "❌ رُفض طلب الأداة الخاص بك — راجع إداري الكميات إذا احتجت توضيحاً")
 	return out, nil
 }
 

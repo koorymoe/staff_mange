@@ -190,7 +190,7 @@ export default function VehicleBookingsPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {bookings === null && <tr><td colSpan={6} className="p-4 text-center text-slate-400">جاري التحميل…</td></tr>}
-              {bookings?.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-slate-400">ماكو حجوزات</td></tr>}
+              {bookings?.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-slate-400">لا توجد حجوزات</td></tr>}
               {bookings?.map((b) => {
                 const st = STATUS_LABELS[b.status]
                 return (

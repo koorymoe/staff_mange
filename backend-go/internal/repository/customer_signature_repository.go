@@ -41,13 +41,13 @@ func (r *CustomerSignatureRepository) CanCollect(bookingID, employeeID string) b
 func (r *CustomerSignatureRepository) Save(bookingID, employeeID, signerName, image string) error {
 	signerName = strings.TrimSpace(signerName)
 	if len([]rune(signerName)) < 2 || len([]rune(signerName)) > 120 {
-		return errors.New("اكتب اسم الي وقّع")
+		return errors.New("اكتب اسم من وقّع")
 	}
 	if !strings.HasPrefix(image, "data:image/png;base64,") || len(image) < 200 {
-		return errors.New("التوقيع فاضي")
+		return errors.New("التوقيع فارغ")
 	}
 	if len(image) > maxSignatureBytes {
-		return errors.New("التوقيع كبير هواية")
+		return errors.New("التوقيع كبير جداً")
 	}
 	_, err := r.db.Exec(`INSERT INTO "CustomerSignature" ("bookingId", "signerName", "signatureImage", "collectedById")
 		VALUES ($1, $2, $3, $4)

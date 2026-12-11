@@ -96,10 +96,15 @@ func (s *AttendanceService) MonthlyReport(employeeID, month string) (*model.Mont
 		Month:      start.Format("2006-01"),
 	}
 	g, _ := s.repo.Gate(employeeID)
+	// (المرحلة ٦ب — 12-11) يوم العطلة الرسمية: الحضور ينحسب عادي بلا تأخير (v2 ATTENDANCE.md ١.٥)
+	holidays, _ := s.repo.HolidaysInRange(start.Format("2006-01-02"), end.Format("2006-01-02"))
 	report.Days = groupByCalendarDate(records, g != nil && g.Flexible)
 	for i := range report.Days {
 		day := &report.Days[i]
 		report.TotalMinutes += day.TotalMinutes
+		if _, off := holidays[day.Date]; off {
+			continue
+		}
 		if g != nil && !g.Flexible && (g.ShiftStart != nil || g.Shift != nil) {
 			if d, err := time.ParseInLocation("2006-01-02", day.Date, debriefLoc); err == nil {
 				from, _ := ShiftWindow(g.Shift, g.ShiftStart, g.ShiftEnd, d)
@@ -279,16 +284,16 @@ func (s *AttendanceService) AutoCheckout(now time.Time, notify func(employeeID, 
 		}
 		_, _, why := CountedEnd(r.CheckIn, nil, r.LastActivity, now)
 		if r.Flexible {
-			why = "بدون جدول محدد — انحسبتله ٨ ساعات من حضوره وانسكّر الساعة " + clockLabel(at) + "."
+			why = "بدون جدول محدد — حُسبت له ٨ ساعات من حضوره وأُغلق الساعة " + clockLabel(at) + "."
 		}
-		reason := "ما سجّل انصراف — انسكّر الساعة " + clockLabel(at) + "."
+		reason := "لم يسجّل انصرافاً — أُغلق الساعة " + clockLabel(at) + "."
 		if why != "" {
 			reason = why
 		}
 		// سد النظام بعد الحد: الانصراف بوقت آخر ضغطة إله، مو بوقت الحد.
 		if r.LastSeen != nil && r.LastSeen.After(at) && r.LastSeen.After(r.CheckIn) {
 			at = *r.LastSeen
-			reason = "ما سجّل انصراف — انسكّر بوقت آخر نشاط إله بالنظام (" + clockLabel(at) + ")."
+			reason = "لم يسجّل انصرافاً — أُغلق بوقت آخر نشاط له في النظام (" + clockLabel(at) + ")."
 		}
 		if err := s.repo.AutoClose(r.ID, r.EmployeeID, at, reason); err != nil {
 			continue
@@ -313,7 +318,7 @@ const evidenceSlack = 30 * time.Minute
 func (s *AttendanceService) AnswerAuto(employeeID, attendanceID, kind string, until *time.Time, note string, now time.Time) (string, error) {
 	a, err := s.repo.AutoClosedUnanswered(employeeID)
 	if err != nil || a == nil || a.ID != attendanceID {
-		return "", errors.New("ماكو انصراف تلقائي ينتظر جوابك")
+		return "", errors.New("لا يوجد انصراف تلقائي ينتظر جوابك")
 	}
 	c := repository.AttendanceClaimIn{AttendanceID: a.ID, EmployeeID: employeeID, Kind: kind, AutoAt: a.CheckOut, Note: &note, Status: "OK"}
 	switch kind {
@@ -323,13 +328,13 @@ func (s *AttendanceService) AnswerAuto(employeeID, attendanceID, kind string, un
 		if _, err := s.repo.CheckIn(employeeID); err != nil {
 			return "", err
 		}
-		return "انسجّل رجوعك هسه — لا تنسى تسجّل انصرافك من تخلص.", s.repo.SaveClaim(c)
+		return "سُجّل رجوعك الآن — لا تنسَ تسجيل انصرافك عند الانتهاء.", s.repo.SaveClaim(c)
 	case "WORKED":
 		if until == nil || !until.After(a.CheckOut) || until.After(now) {
-			return "", errors.New("حدد لحد يمته چنت تشتغل (بعد " + clockLabel(a.CheckOut) + " ولحد هسه)")
+			return "", errors.New("حدد إلى متى كنت تعمل (بعد " + clockLabel(a.CheckOut) + " وحتى الآن)")
 		}
 		if strings.TrimSpace(note) == "" {
-			return "", errors.New("اكتب شنو چنت تشتغل")
+			return "", errors.New("اكتب ما كنت تعمل عليه")
 		}
 		c.ClaimedUntil = until
 		ev, _ := s.repo.LastEvidence(employeeID, a.CheckOut, *until)
@@ -342,17 +347,17 @@ func (s *AttendanceService) AnswerAuto(employeeID, attendanceID, kind string, un
 			if err := s.repo.SetCheckOut(a.ID, *until); err != nil {
 				return "", err
 			}
-			return "✅ لگيت الدليل (" + ev.Label + ") — صحّحت انصرافك للساعة " + clockLabel(*until) + ".", s.repo.SaveClaim(c)
+			return "✅ وجدت الدليل (" + ev.Label + ") — صحّحت انصرافك للساعة " + clockLabel(*until) + ".", s.repo.SaveClaim(c)
 		case ev != nil:
 			// دليل لحد وقت معيّن: لحده يتصحّح، والباقي للمراقب.
 			if err := s.repo.SetCheckOut(a.ID, ev.At.Add(evidenceSlack)); err != nil {
 				return "", err
 			}
 			c.Status = "PENDING"
-			return "لگيت دليل لحد الساعة " + clockLabel(ev.At) + " (" + ev.Label + ") وصحّحت لحده. الباقي راح للمراقب يقرر.", s.repo.SaveClaim(c)
+			return "وجدت دليلاً حتى الساعة " + clockLabel(ev.At) + " (" + ev.Label + ") وصحّحت لحده. الباقي راح للمراقب يقرر.", s.repo.SaveClaim(c)
 		default:
 			c.Status = "PENDING"
-			return "ما لگيت شغل مسجّل بالنظام بعد " + clockLabel(a.CheckOut) + " — طلبك راح للمراقب يقرر.", s.repo.SaveClaim(c)
+			return "لم أجد عملاً مسجّلاً في النظام بعد " + clockLabel(a.CheckOut) + " — طلبك راح للمراقب يقرر.", s.repo.SaveClaim(c)
 		}
 	}
 	return "", errors.New("جواب غير معروف")
@@ -372,7 +377,7 @@ func (s *AttendanceService) ExtendAutoByEvidence(now time.Time) int {
 			continue
 		}
 		if err := s.repo.SetCheckOut(r.ID, ev.At); err == nil {
-			s.repo.NoteAuto(r.ID, "ما سجّل انصراف — تمدّد لحد آخر شغل بالنظام: "+ev.Label+" ("+clockLabel(ev.At)+").")
+			s.repo.NoteAuto(r.ID, "لم يسجّل انصرافاً — مُدّد حتى آخر عمل في النظام: "+ev.Label+" ("+clockLabel(ev.At)+").")
 			n++
 		}
 	}
@@ -387,7 +392,7 @@ func (s *AttendanceService) Claims(status string) ([]repository.AttendanceClaimR
 func (s *AttendanceService) DecideClaim(id, byID string, approve bool) error {
 	c, err := s.repo.Claim(id)
 	if err != nil || c.Status != "PENDING" {
-		return errors.New("الطلب مو موجود أو انحسم")
+		return errors.New("الطلب غير موجود أو حُسم")
 	}
 	// (11-07) نحسم أول (بشرط PENDING) وبعدين نمدّد الانصراف: چان يمدّد أول، فموافقة ورفض
 	// بنفس اللحظة = الساعات تنمدّ والطلب ينسجّل مرفوض.
@@ -400,7 +405,7 @@ func (s *AttendanceService) DecideClaim(id, byID string, approve bool) error {
 		return err
 	}
 	if !won {
-		return errors.New("الطلب مو موجود أو انحسم")
+		return errors.New("الطلب غير موجود أو حُسم")
 	}
 	if status == "APPROVED" {
 		return s.repo.SetCheckOut(c.AttendanceID, *c.ClaimedUntil)

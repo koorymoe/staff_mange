@@ -79,7 +79,7 @@ export function ExecutionSheetForm({ value, onChange }: { value: ExecutionSheetD
             <label className="text-[11px] text-slate-500">الى<input type="date" className={inp} value={r.to} onChange={(e) => setCrew(i, { to: e.target.value })} /></label>
             <label className="text-[11px] text-slate-500">ايام<select className={inp} value={r.days} onChange={(e) => setCrew(i, { days: e.target.value })}>{DAYS.map((d) => <option key={d}>{d}</option>)}</select></label>
             <label className="text-[11px] text-slate-500">التقييم<select className={inp} value={r.rating} onChange={(e) => setCrew(i, { rating: e.target.value })}><option value="">—</option>{RATINGS.map((d) => <option key={d}>{d}</option>)}</select></label>
-            <button type="button" title="شيل" onClick={() => onChange({ ...s, crew: s.crew.filter((_, j) => j !== i) })} className="text-red-500">✕</button>
+            <button type="button" title="إزالة" onClick={() => onChange({ ...s, crew: s.crew.filter((_, j) => j !== i) })} className="text-red-500">✕</button>
           </div>
         ))}
         {s.crew.length < 7 && (
@@ -106,7 +106,7 @@ export function ExecutionSheetForm({ value, onChange }: { value: ExecutionSheetD
           <input type="number" min={0} className="w-full p-2 text-sm outline-none" value={s.amountReceived} onChange={(e) => onChange({ ...s, amountReceived: e.target.value })} placeholder="معلومة للمراقب — الحسابات تبقى بالفاتورة" /></label>
         {/* (دازاي 11-15) «الليدر يكتب ملاحظات إضافية ع التقرير» */}
         <label className="block rounded-lg border border-slate-300 sm:col-span-2"><span className="block bg-[#0f2040] px-2 py-1.5 text-center text-sm font-black text-white">📝 ملاحظات الليدر الإضافية</span>
-          <textarea rows={3} className="w-full p-2 text-sm outline-none" value={s.leaderNotes ?? ''} onChange={(e) => onChange({ ...s, leaderNotes: e.target.value })} placeholder="أي شي صار بالشغل تريد الإدارة تعرفه (اختياري)" /></label>
+          <textarea rows={3} className="w-full p-2 text-sm outline-none" value={s.leaderNotes ?? ''} onChange={(e) => onChange({ ...s, leaderNotes: e.target.value })} placeholder="أي شيء حدث في العمل تريد أن تعرفه الإدارة (اختياري)" /></label>
       </div>
     </div>
   )

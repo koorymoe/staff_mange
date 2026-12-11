@@ -46,7 +46,7 @@ export default function MoneyRankingPage() {
         return (
           <div className="grid gap-2 sm:grid-cols-4" data-testid="money-summary">
             <div className={box}><small className="text-slate-500">المفروض يدخّلون بالشهر (الكل)</small><p className="text-lg font-extrabold text-[#0f2040]" dir="ltr">{iqd(target)}</p></div>
-            <div className={box}><small className="text-slate-500">دخّلوا لحد هسه</small><p className="text-lg font-extrabold" dir="ltr">{iqd(brought)} <small className="text-xs text-slate-500">({target > 0 ? Math.round(brought / target * 100) : 0}٪)</small></p></div>
+            <div className={box}><small className="text-slate-500">ما أدخلوه حتى الآن</small><p className="text-lg font-extrabold" dir="ltr">{iqd(brought)} <small className="text-xs text-slate-500">({target > 0 ? Math.round(brought / target * 100) : 0}٪)</small></p></div>
             <div className={box}><small className="text-slate-500">الفرق (الباقي)</small><p className={`text-lg font-extrabold ${diff >= 0 ? 'text-emerald-700' : 'text-rose-700'}`} dir="ltr">{diff >= 0 ? '+' : '−'}{iqd(Math.abs(diff))}</p></div>
             <div className={box}><small className="text-slate-500">التوقع لآخر الشهر</small><p className={`text-lg font-extrabold ${forecast >= target ? 'text-emerald-700' : 'text-rose-700'}`} dir="ltr">{iqd(forecast)}</p></div>
           </div>
@@ -56,17 +56,17 @@ export default function MoneyRankingPage() {
       {(d.shifts?.length ?? 0) > 0 && (
         <div className="space-y-2" data-testid="money-shifts">
           <h3 className="font-extrabold text-[#0f2040]">📞 الشفتات وإدارييها</h3>
-          <p className="text-xs text-slate-500">فلوس الحجز تنحسب لشفت المنسّق الي ثبّته. تقييم إداري الحجوزات بيه بند «الفلوس مقابل الهدف» = نسبة شفته هنا، ومدير العمليات ونائبه = الشفتين سوة.</p>
+          <p className="text-xs text-slate-500">يُحتسب مال الحجز لشفت المنسّق الذي ثبّته. وفي تقييم إداري الحجوزات بند «المال مقابل الهدف» = نسبة شفته هنا، ولمدير العمليات ونائبه = الشفتان معاً.</p>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {d.shifts!.map((x) => {
               const ok = x.pct >= 100
               return (
                 <div key={x.shift} className={`min-w-0 rounded-xl border border-slate-200 p-3 ${open[x.shift] ? 'md:col-span-2' : ''}`}>
                   <div className="flex items-center justify-between"><b className="text-[#0f2040]">{x.shift === 'MORNING' ? '☀️ الشفت الصباحي' : '🌙 الشفت المسائي'}</b>
-                    <span className={`rounded-full px-2 text-xs font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : x.pct >= 80 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}`}>{x.pct}٪ من المفروض لحد هسه</span></div>
+                    <span className={`rounded-full px-2 text-xs font-bold ${ok ? 'bg-emerald-100 text-emerald-800' : x.pct >= 80 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}`}>{x.pct}٪ من المطلوب حتى الآن</span></div>
                   <div className="mt-2 grid grid-cols-3 gap-2 text-center text-sm">
                     <div><small className="block text-slate-500">المفروض بالشهر</small><b dir="ltr">{iqd(x.target)}</b><small className="block text-[10px] text-slate-400">{iqd(x.daily)} باليوم</small></div>
-                    <div><small className="block text-slate-500">المفروض لحد هسه</small><b dir="ltr">{iqd(x.dueNow)}</b></div>
+                    <div><small className="block text-slate-500">المطلوب حتى الآن</small><b dir="ltr">{iqd(x.dueNow)}</b></div>
                     <div><small className="block text-slate-500">طلّع</small><b dir="ltr" className={ok ? 'text-emerald-700' : 'text-rose-700'}>{iqd(x.brought)}</b><small className="block text-[10px] text-slate-400">{x.bookings} حجز</small></div>
                   </div>
                   <p className="mt-2 text-xs text-slate-600">الفرق: <b dir="ltr" className={x.brought >= x.dueNow ? 'text-emerald-700' : 'text-rose-700'}>{x.brought >= x.dueNow ? '+' : '−'}{iqd(Math.abs(x.brought - x.dueNow))}</b>
@@ -83,7 +83,7 @@ export default function MoneyRankingPage() {
                     ))}
                   </div>
                   {x.admins.length > 0 && (
-                    <table className="mt-2 w-full text-xs"><thead className="text-slate-500"><tr><th className="text-start">الإداري <small className="font-normal">(اضغط تشوف حجوزاته)</small></th><th>حجوزات ثبّتها</th><th>فواتيرها</th></tr></thead>
+                    <table className="mt-2 w-full text-xs"><thead className="text-slate-500"><tr><th className="text-start">الإداري <small className="font-normal">(اضغط لعرض حجوزاته)</small></th><th>حجوزات ثبّتها</th><th>فواتيرها</th></tr></thead>
                       <tbody>{x.admins.map((a) => {
                         const on = adminOf[x.shift]?.id === a.employeeId
                         return (
@@ -94,7 +94,7 @@ export default function MoneyRankingPage() {
                                   setAdminOf((m) => ({ ...m, [x.shift]: on ? null : { id: a.employeeId, name: a.name } }))
                                   if (!on && !open[x.shift]) setOpen((o) => ({ ...o, [x.shift]: 'bookings' }))
                                 }}>{a.name}</button>
-                              {a.other && <small className="ms-1 font-normal text-slate-500" title="ثبّت حجز وهو مو إداري حجوزات — فواتيره داخلة بـ«طلّع» شفته">(مو إداري حجوزات)</small>}
+                              {a.other && <small className="ms-1 font-normal text-slate-500" title="ثبّت حجزاً وهو ليس إداري حجوزات — فواتيره داخلة في «حصيلة» شفته">(ليس إداري حجوزات)</small>}
                             </td>
                             <td>{a.bookings}</td><td dir="ltr">{iqd(a.brought)}</td>
                           </tr>
@@ -111,10 +111,10 @@ export default function MoneyRankingPage() {
           </div>
         </div>
       )}
-      {d.rows.length === 0 ? <p className="text-sm text-slate-500">ماكو أهداف بعد — المالك يحدد الموظفين ورواتبهم بـ«تكاليف الشركة والأهداف».</p> : (
+      {d.rows.length === 0 ? <p className="text-sm text-slate-500">لا توجد أهداف بعد — يحدد المالك الموظفين ورواتبهم في «تكاليف الشركة والأهداف».</p> : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['#', 'الموظف', 'المفروض يدخّل بالشهر', 'دخّل لحد هسه', 'الفرق (باقيله)', 'لازم باليوم', 'التوقع لآخر الشهر', 'أخطاء فنية', 'صلّح لغيره'].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
+            <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['#', 'الموظف', 'المطلوب إدخاله في الشهر', 'ما أدخله حتى الآن', 'الفرق (المتبقي عليه)', 'المطلوب يومياً', 'التوقع لآخر الشهر', 'أخطاء فنية', 'أصلح لغيره'].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
             <tbody className="divide-y">
               {d.rows.map((r) => (
                 <Fragment key={r.rank}>
@@ -143,7 +143,7 @@ export default function MoneyRankingPage() {
           </table>
         </div>
       )}
-      <p className="text-xs text-slate-400">«المفروض يدخّل بالشهر» = راتبه + حصته من رواتب الإداريين والمصاريف (+ ربح الشركة إذا محدد)، يتحسب لحاله من «الرواتب والتكاليف والأهداف». «دخّل» = حصته من فواتير حجوزاته حسب نسب «توزيع الفلوس» (مو الفاتورة كاملة)، ويا تصحيحات الأخطاء الفنية. الترتيب حسب نسبة الوصول. اضغط اسم الموظف تشوف فلوسه سطر سطر.</p>
+      <p className="text-xs text-slate-400">«المطلوب إدخاله في الشهر» = راتبه + حصته من رواتب الإداريين والمصاريف (+ ربح الشركة إن حُدّد)، ويُحسب تلقائياً من «الرواتب والتكاليف والأهداف». و«ما أدخله» = حصته من فواتير حجوزاته حسب نسب «توزيع المال» (لا الفاتورة كاملة)، مع تصحيحات الأخطاء الفنية. والترتيب حسب نسبة الوصول. اضغط اسم الموظف لترى ماله سطراً سطراً.</p>
     </section>
   )
 }

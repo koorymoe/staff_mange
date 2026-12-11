@@ -32,7 +32,7 @@ func (h *DesignSetHandler) who(r *http.Request) (string, string, []string) {
 
 func (h *DesignSetHandler) fail(w http.ResponseWriter, err error) {
 	if errors.Is(err, service.ErrDesignHidden) {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	WriteError(w, http.StatusBadRequest, err.Error())

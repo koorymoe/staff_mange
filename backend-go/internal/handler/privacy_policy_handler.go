@@ -88,7 +88,7 @@ func (h *PrivacyPolicyHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	req.Content = strings.TrimSpace(req.Content)
 	if req.Content == "" {
-		WriteError(w, http.StatusBadRequest, "نص النقطة ما يصير فاضي")
+		WriteError(w, http.StatusBadRequest, "لا يمكن أن يكون نص النقطة فارغاً")
 		return
 	}
 	order := 0
@@ -139,7 +139,7 @@ func (h *PrivacyPolicyHandler) Acceptances(w http.ResponseWriter, r *http.Reques
 	id := r.PathValue("employeeId")
 	role := middleware.RoleFromContext(r)
 	if id != middleware.EmployeeIDFromContext(r) && role != "OWNER" && role != "ADMIN" {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	out, err := h.repo.History(id)

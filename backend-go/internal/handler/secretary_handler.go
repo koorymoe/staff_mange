@@ -207,7 +207,7 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 	var audioCT string
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/") {
 		if h.stt == nil && (h.voice == nil || !h.voice.Enabled()) {
-			WriteError(w, http.StatusServiceUnavailable, "تحويل الصوت مو مشغّل على السيرفر — اكتب بدلها")
+			WriteError(w, http.StatusServiceUnavailable, "تحويل الصوت غير مشغّل على الخادم — اكتب بدلاً منه")
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxVoiceBytes+64<<10)
@@ -219,7 +219,7 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 		convID = strings.TrimSpace(r.FormValue("conversationId"))
 		file, _, err := r.FormFile("file")
 		if err != nil {
-			WriteError(w, http.StatusBadRequest, "ماكو بصمة بالطلب")
+			WriteError(w, http.StatusBadRequest, "لا توجد بصمة في الطلب")
 			return
 		}
 		defer file.Close()
@@ -230,7 +230,7 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 		}
 		ct := sniffAudio(data)
 		if ct == "" {
-			WriteError(w, http.StatusBadRequest, "صيغة الصوت مو مدعومة")
+			WriteError(w, http.StatusBadRequest, "صيغة الصوت غير مدعومة")
 			return
 		}
 		// البصمة وصلت كاملة — نفتح البث ونگوله قبل ffmpeg والتحويل
@@ -266,13 +266,13 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 		text = strings.TrimSpace(body.Text)
 		convID = strings.TrimSpace(body.ConversationID)
 		if text == "" {
-			WriteError(w, http.StatusBadRequest, "الرسالة فاضية")
+			WriteError(w, http.StatusBadRequest, "الرسالة فارغة")
 			return
 		}
 		openStream()
 	}
 	if text == "" {
-		fail(http.StatusBadRequest, "الرسالة فاضية")
+		fail(http.StatusBadRequest, "الرسالة فارغة")
 		return
 	}
 	if r := []rune(text); len(r) > 2000 {
@@ -301,7 +301,7 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 		conv, err = h.repo.LatestConversation(me)
 	}
 	if err != nil {
-		fail(http.StatusNotFound, "المحادثة مو موجودة")
+		fail(http.StatusNotFound, "المحادثة غير موجودة")
 		return
 	}
 	// 🧠 الذاكرة: ملخص المحادثة + آخر رسائل بس — الكلفة ثابتة مهما طالت
@@ -398,7 +398,7 @@ func (h *SecretaryHandler) Confirm(w http.ResponseWriter, r *http.Request) {
 	me := middleware.EmployeeIDFromContext(r)
 	a, err := h.repo.Action(r.PathValue("id"), me)
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "المقترح مو موجود")
+		WriteError(w, http.StatusNotFound, "المقترح غير موجود")
 		return
 	}
 	if a.Status != "PROPOSED" {
@@ -406,7 +406,7 @@ func (h *SecretaryHandler) Confirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.Kind != "task" {
-		WriteError(w, http.StatusBadRequest, "نوع مقترح مو مدعوم")
+		WriteError(w, http.StatusBadRequest, "نوع مقترح غير مدعوم")
 		return
 	}
 	var f service.SecretaryTaskFields
@@ -435,7 +435,7 @@ func (h *SecretaryHandler) Confirm(w http.ResponseWriter, r *http.Request) {
 func (h *SecretaryHandler) Cancel(w http.ResponseWriter, r *http.Request) {
 	me := middleware.EmployeeIDFromContext(r)
 	if _, err := h.repo.Action(r.PathValue("id"), me); err != nil {
-		WriteError(w, http.StatusNotFound, "المقترح مو موجود")
+		WriteError(w, http.StatusNotFound, "المقترح غير موجود")
 		return
 	}
 	if err := h.repo.Decide(r.PathValue("id"), me, "CANCELLED", "انلغى", nil); err != nil {
@@ -503,7 +503,7 @@ func (h *SecretaryHandler) History(w http.ResponseWriter, r *http.Request) {
 		conv, err = h.repo.LatestConversation(me)
 	}
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "المحادثة مو موجودة")
+		WriteError(w, http.StatusNotFound, "المحادثة غير موجودة")
 		return
 	}
 	rows, err := h.repo.ConversationHistory(conv.ID, limit)
@@ -603,7 +603,7 @@ func (h *SecretaryHandler) Schedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if at.Before(time.Now().Add(-5 * time.Minute)) {
-		WriteError(w, http.StatusBadRequest, "الموعد لازم يكون بالجاي")
+		WriteError(w, http.StatusBadRequest, "يجب أن يكون الموعد في المستقبل")
 		return
 	}
 	note := strings.TrimSpace(in.Note)
@@ -647,12 +647,12 @@ func (h *SecretaryHandler) Decline(w http.ResponseWriter, r *http.Request) {
 
 func (h *SecretaryHandler) decideMeeting(w http.ResponseWriter, r *http.Request, status string, at *time.Time, note string) *repository.MeetingRequest {
 	if h.meetings == nil {
-		WriteError(w, http.StatusNotFound, "الطلب مو موجود")
+		WriteError(w, http.StatusNotFound, "الطلب غير موجود")
 		return nil
 	}
 	m, err := h.meetings.Get(r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "هذا مو طلب مقابلة — الحذف والإجازات تنحسم من شاشتها")
+		WriteError(w, http.StatusNotFound, "هذا ليس طلب مقابلة — الحذف والإجازات تُحسم من شاشاتها")
 		return nil
 	}
 	if err := h.meetings.Decide(m.ID, middleware.EmployeeIDFromContext(r), status, at, note); err != nil {
@@ -692,7 +692,7 @@ func (h *SecretaryHandler) AddNote(w http.ResponseWriter, r *http.Request) {
 	}
 	body := strings.TrimSpace(in.Body)
 	if body == "" {
-		WriteError(w, http.StatusBadRequest, "اكتب شي أول")
+		WriteError(w, http.StatusBadRequest, "اكتب شيئاً أولاً")
 		return
 	}
 	if rs := []rune(body); len(rs) > 5000 {
@@ -770,7 +770,7 @@ func (h *SecretaryHandler) Agenda(w http.ResponseWriter, r *http.Request) {
 func (h *SecretaryHandler) sendTask(me, actionID string, f service.SecretaryTaskFields) (*service.SecretaryCard, int, error) {
 	f.Title = strings.TrimSpace(f.Title)
 	if f.Title == "" {
-		return nil, http.StatusBadRequest, errors.New("عنوان المهمة فاضي")
+		return nil, http.StatusBadRequest, errors.New("عنوان المهمة فارغ")
 	}
 	if r := []rune(f.Title); len(r) > 120 {
 		f.Title = string(r[:120])
@@ -783,7 +783,7 @@ func (h *SecretaryHandler) sendTask(me, actionID string, f service.SecretaryTask
 		return nil, http.StatusBadRequest, errors.New("اختار الموظف أول")
 	}
 	if emp.ID == me {
-		return nil, http.StatusBadRequest, errors.New("ما تكدر توجّه مهمة لنفسك")
+		return nil, http.StatusBadRequest, errors.New("لا يمكنك توجيه مهمة لنفسك")
 	}
 	f.EmployeeName = emp.Name
 	req := model.CreateExtraTaskRequest{Title: f.Title, AssignedToID: emp.ID, Priority: f.Priority}
@@ -854,7 +854,7 @@ func (h *SecretaryHandler) transcribe(ctx context.Context, data []byte, ct strin
 		return t, nil
 	}
 	if h.voice == nil || !h.voice.Enabled() {
-		return "", errors.New("تحويل الصوت مو متوفر")
+		return "", errors.New("تحويل الصوت غير متوفر")
 	}
 	t, err := h.voice.Transcribe(ctx, data, ct)
 	return service.DefaultVoiceLexicon.Apply(t), err
@@ -929,7 +929,7 @@ func (h *SecretaryHandler) RenameConversation(w http.ResponseWriter, r *http.Req
 		return
 	}
 	if err := h.repo.RenameConversation(middleware.EmployeeIDFromContext(r), r.PathValue("id"), t); err != nil {
-		WriteError(w, http.StatusNotFound, "المحادثة مو موجودة")
+		WriteError(w, http.StatusNotFound, "المحادثة غير موجودة")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -938,7 +938,7 @@ func (h *SecretaryHandler) RenameConversation(w http.ResponseWriter, r *http.Req
 // DELETE /api/secretary/conversations/{id} — محادثته هو بس.
 func (h *SecretaryHandler) DeleteConversation(w http.ResponseWriter, r *http.Request) {
 	if err := h.repo.DeleteConversation(middleware.EmployeeIDFromContext(r), r.PathValue("id")); err != nil {
-		WriteError(w, http.StatusNotFound, "المحادثة مو موجودة")
+		WriteError(w, http.StatusNotFound, "المحادثة غير موجودة")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
@@ -952,7 +952,7 @@ func (h *SecretaryHandler) File(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.repo.DB().Get(&f, `SELECT name, data FROM "AiFile" WHERE id = $1 AND "employeeId" = $2`,
 		r.PathValue("id"), middleware.EmployeeIDFromContext(r)); err != nil {
-		WriteError(w, http.StatusNotFound, "الملف مو موجود أو انتهى (تنحفظ ٧ أيام)")
+		WriteError(w, http.StatusNotFound, "الملف غير موجود أو انتهت مدته (يُحفظ ٧ أيام)")
 		return
 	}
 	w.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
@@ -964,7 +964,7 @@ func (h *SecretaryHandler) File(w http.ResponseWriter, r *http.Request) {
 func (h *SecretaryHandler) Audio(w http.ResponseWriter, r *http.Request) {
 	ct, data, err := h.repo.Audio(middleware.EmployeeIDFromContext(r), r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "البصمة مو موجودة")
+		WriteError(w, http.StatusNotFound, "البصمة غير موجودة")
 		return
 	}
 	w.Header().Set("Content-Type", ct)
@@ -975,7 +975,7 @@ func (h *SecretaryHandler) Audio(w http.ResponseWriter, r *http.Request) {
 // POST /api/voice/compare/{id} — نفس البصمة لكل المزوّدات، ويا الوقت (المالك/المدير، بصمته هو بس)
 func (h *SecretaryHandler) CompareVoice(w http.ResponseWriter, r *http.Request) {
 	if len(h.sttAll) == 0 {
-		WriteError(w, http.StatusServiceUnavailable, "ماكو مزوّد صوت مفعّل")
+		WriteError(w, http.StatusServiceUnavailable, "لا يوجد مزوّد صوت مفعّل")
 		return
 	}
 	// (12-08) كل المزوّدات بالتوازي لحد ٩٠ث — أطول من مهل السيرفر العامة (كتابة ٣٠ث،
@@ -983,7 +983,7 @@ func (h *SecretaryHandler) CompareVoice(w http.ResponseWriter, r *http.Request) 
 	extendDeadlines(w, 2*time.Minute, 2*time.Minute)
 	ct, data, err := h.repo.Audio(middleware.EmployeeIDFromContext(r), r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "البصمة مو موجودة")
+		WriteError(w, http.StatusNotFound, "البصمة غير موجودة")
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)

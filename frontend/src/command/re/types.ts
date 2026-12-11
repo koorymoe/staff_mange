@@ -35,8 +35,8 @@ export const CHARGE_TO: Record<string, string> = { owner: 'على المالك',
 export const EVENT: Record<string, string> = {
   'ticket.add': 'فتح طلب صيانة', 'ticket.start': 'بدأ معالجة طلب صيانة', 'ticket.close': 'أغلق طلب صيانة', 'ticket.cancel': 'ألغى طلب صيانة',
   'property.create': 'أضاف العقار', 'property.update': 'عدّل العقار', 'property.archive': 'أرشف العقار',
-  'unit.add': 'أضاف وحدة', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة',
-  'lease.add': 'سوّى عقد إيجار', 'lease.end': 'أنهى عقد إيجار', 'charge.add': 'أضاف مطالبة', 'charge.void': 'ألغى مطالبة',
+  'unit.add': 'أضاف وحدة', 'unit.update': 'عدّل وحدة', 'unit.archive': 'أزال وحدة',
+  'lease.add': 'أنشأ عقد إيجار', 'lease.end': 'أنهى عقد إيجار', 'charge.add': 'أضاف مطالبة', 'charge.void': 'ألغى مطالبة',
   'payment.add': 'استلم دفعة', 'payment.void': 'ألغى دفعة', 'expense.add': 'سجّل مصروف', 'expense.void': 'ألغى مصروف',
   'payout.add': 'سلّم المالك', 'payout.void': 'ألغى تسليم',
 }

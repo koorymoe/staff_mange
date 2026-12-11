@@ -215,19 +215,19 @@ export default function PerformanceReviewPage({ embedded }: { embedded?: boolean
             icon={bookings.length === 0 ? '🗂️' : '🎉'}
             title={
               bookings.length === 0
-                ? 'ماكو حجوزات منجزة بهذي الفترة'
+                ? 'لا توجد حجوزات منجزة في هذه الفترة'
                 : filter === 'pending'
-                  ? 'ماكو حجز ينتظر تقييم — كلشي مغطّى'
-                  : 'ماكو حجز يطابق البحث أو التصفية'
+                  ? 'لا يوجد حجز ينتظر التقييم — كل شيء مغطّى'
+                  : 'لا يوجد حجز يطابق البحث أو التصفية'
             }
             reason={
               bookings.length === 0
                 ? (fromDate || toDate
-                    ? 'جرّب توسّع «تاريخ الإنجاز» — الفترة المختارة ماكو بيها حجز منجز.'
+                    ? 'جرّب توسيع «تاريخ الإنجاز» — لا يوجد حجز منجز في الفترة المختارة.'
                     : seesAll
-                      ? 'تُعرض الحجوزات المنجزة بآخر ٣٠ يوم افتراضياً. وسّع «تاريخ الإنجاز» حتى تشوف أقدم.'
-                      : 'تظهر هنا حجوزاتك المنجزة بآخر ٣٠ يوم الي طلع وياك بيها غيرك. إذا ما كنت مكلّف بحجز منجز، الصفحة تبقى فارغة.')
-                : 'المرشّحات فوك هي الي تخفي الباقي — صفّرها حتى تشوف الكل.'
+                      ? 'تُعرض الحجوزات المنجزة في آخر ٣٠ يوماً افتراضياً. وسّع «تاريخ الإنجاز» لترى الأقدم.'
+                      : 'تظهر هنا حجوزاتك المنجزة في آخر ٣٠ يوماً التي خرج معك فيها غيرك. وإذا لم تكن مكلّفاً بحجز منجز، تبقى الصفحة فارغة.')
+                : 'المرشّحات في الأعلى هي التي تخفي البقية — صفّرها لترى الكل.'
             }
           />
         </div>
@@ -281,7 +281,7 @@ function BookingReviewCard({ booking, onSaved }: { booking: BookingAwaitingRevie
       const d = drafts[c.employeeId]
       const needsReason = d.rating === 'MISCONDUCT' || d.rating === 'COMMITMENT'
       if (needsReason && [...d.note.trim()].length < 5) {
-        setErr(`«${c.name}»: اكتب شنو صار بالضبط — البلاغ يروح للإدارة ولازم يفهمونه`)
+        setErr(`«${c.name}»: اكتب ما حدث بالضبط — يذهب البلاغ إلى الإدارة ويجب أن يكون مفهوماً`)
         return
       }
     }
@@ -373,7 +373,7 @@ function BookingReviewCard({ booking, onSaved }: { booking: BookingAwaitingRevie
           </div>
 
           {err && <p className="px-4 pb-2 text-[11px] font-bold text-red-600">{err}</p>}
-          {okMsg && <p className="px-4 pb-2 text-[11px] font-bold text-emerald-700">✅ انحفظ التقييم</p>}
+          {okMsg && <p className="px-4 pb-2 text-[11px] font-bold text-emerald-700">✅ حُفظ التقييم</p>}
 
           <div className="border-t border-slate-100 px-3 pb-3 pt-3 sm:px-4">
             <button
@@ -449,7 +449,7 @@ function CrewCard({ member, draft, onChange }: {
             <p className="truncate text-sm font-bold text-slate-800">{member.name}</p>
             {member.position && <p className="text-[10px] text-slate-500">{member.position}</p>}
           </div>
-          {member.rating && <span className="mr-auto shrink-0 rounded-lg bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">انقيّم</span>}
+          {member.rating && <span className="mr-auto shrink-0 rounded-lg bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">قُيّم</span>}
         </div>
       </div>
     </div>

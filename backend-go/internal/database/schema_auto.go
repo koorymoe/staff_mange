@@ -1524,6 +1524,195 @@ func autoMigrations() []Migration {
 		`,
 		},
 		{
+			// (12-10 — المرحلة ١ من البناء على v2) الصلاحيات من مصدرين: المنصب (ويا أدوار
+			// المناصب) والمنحة المباشرة. جداول جديدة بس — ولا شي موجود يتغيّر. المرآة على
+			// "EmployeePermission" تخلّي المنح تتبع الشاشات الحالية، وما توقف أي حفظ.
+			Version: "0562_authz_v2_permissions",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "AuthzGrant" (
+	"id" text DEFAULT gen_random_uuid() NOT NULL,
+	"employeeId" text NOT NULL,
+	"permission" text NOT NULL,
+	"scope" text DEFAULT 'global'::text NOT NULL,
+	"unitId" text,
+	"source" text NOT NULL,
+	"reason" text NOT NULL,
+	"validFrom" timestamp with time zone DEFAULT now() NOT NULL,
+	"validUntil" timestamp with time zone,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"createdById" text,
+	"revokedAt" timestamp with time zone,
+	"revokedById" text,
+	"revokeReason" text
+);
+			CREATE TABLE IF NOT EXISTS "AuthzPositionRole" (
+	"id" text DEFAULT gen_random_uuid() NOT NULL,
+	"roleId" text NOT NULL,
+	"divisionId" text,
+	"unitId" text,
+	"position" text,
+	"includeUnits" boolean DEFAULT false NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"createdById" text,
+	"endedAt" timestamp with time zone,
+	"endedById" text,
+	"endReason" text
+);
+			CREATE TABLE IF NOT EXISTS "AuthzRole" (
+	"id" text DEFAULT gen_random_uuid() NOT NULL,
+	"name" text NOT NULL,
+	"description" text DEFAULT ''::text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"createdById" text,
+	"retiredAt" timestamp with time zone,
+	"retiredById" text
+);
+			CREATE TABLE IF NOT EXISTS "AuthzRolePermission" (
+	"id" text DEFAULT gen_random_uuid() NOT NULL,
+	"roleId" text NOT NULL,
+	"permission" text NOT NULL,
+	"addedAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"addedById" text,
+	"removedAt" timestamp with time zone,
+	"removedById" text
+);
+			SET check_function_bodies = off;
+			CREATE OR REPLACE FUNCTION public.authz_grant_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+	IF TG_OP = 'DELETE' THEN
+		-- حذف الموظف نفسه (CASCADE) بس يعبر؛ غيره ممنوع
+		IF pg_trigger_depth() > 1 THEN RETURN OLD; END IF;
+		RAISE EXCEPTION 'المنحة ما تنحذف — تنسحب بتاريخ وسبب';
+	END IF;
+	IF OLD."revokedAt" IS NOT NULL THEN
+		RAISE EXCEPTION 'منحة مسحوبة ما تتعدّل';
+	END IF;
+	IF NEW."employeeId" IS DISTINCT FROM OLD."employeeId" OR NEW.permission IS DISTINCT FROM OLD.permission
+		OR NEW.scope IS DISTINCT FROM OLD.scope OR NEW."unitId" IS DISTINCT FROM OLD."unitId"
+		OR NEW.source IS DISTINCT FROM OLD.source OR NEW.reason IS DISTINCT FROM OLD.reason
+		OR NEW."validFrom" IS DISTINCT FROM OLD."validFrom" OR NEW."createdAt" IS DISTINCT FROM OLD."createdAt"
+		OR NEW."createdById" IS DISTINCT FROM OLD."createdById" THEN
+		RAISE EXCEPTION 'المنحة ما تتعدّل — تنسحب وتنعطى جديدة';
+	END IF;
+	RETURN NEW;
+END $function$
+;
+			CREATE OR REPLACE FUNCTION public.authz_mirror_ep()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+DECLARE
+	emp TEXT := COALESCE(NEW."employeeId", OLD."employeeId");
+	pid TEXT := COALESCE(NEW."permissionId", OLD."permissionId");
+	pname TEXT;
+	actor TEXT;
+BEGIN
+	-- (المرحلة ١أ) المرآة تشتغل وقت الحفظ (مؤجلة)، فالشاشة القديمة الي تمسح وترجع
+	-- الصلاحيات بنفس الحفظ ما تخلّي حركات وهمية. وأي خطأ هنا ما يوقف الحفظ الأصلي.
+	BEGIN
+		SELECT name INTO pname FROM "Permission" WHERE id = pid;
+		IF pname IS NULL OR NOT EXISTS (SELECT 1 FROM "Employee" WHERE id = emp) THEN RETURN NULL; END IF;
+		SELECT id INTO actor FROM "Employee" WHERE id = NULLIF(current_setting('app.actor', true), '');
+		IF EXISTS (SELECT 1 FROM "EmployeePermission" ep WHERE ep."employeeId" = emp AND ep."permissionId" = pid) THEN
+			IF NOT EXISTS (SELECT 1 FROM "OrgPermissionGrant" g WHERE g."employeeId" = emp AND g.permission = pname)
+				AND NOT EXISTS (SELECT 1 FROM "AuthzGrant" a WHERE a."employeeId" = emp AND a.permission = pname
+					AND a."revokedAt" IS NULL) THEN
+				INSERT INTO "AuthzGrant" ("employeeId", permission, source, reason, "createdById")
+				VALUES (emp, pname, 'MIRROR', 'مُنحت من شاشات الصلاحيات الحالية', actor)
+				ON CONFLICT DO NOTHING;
+			END IF;
+		ELSE
+			UPDATE "AuthzGrant" SET "revokedAt" = now(), "revokedById" = actor,
+				"revokeReason" = 'سُحبت من شاشات الصلاحيات الحالية'
+			WHERE "employeeId" = emp AND permission = pname AND "revokedAt" IS NULL;
+		END IF;
+	EXCEPTION WHEN others THEN
+		RAISE WARNING 'authz_mirror_ep: %', SQLERRM;
+	END;
+	RETURN NULL;
+END $function$
+;
+			CREATE OR REPLACE FUNCTION public.authz_no_delete()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+	-- حذف صاحب الصف (CASCADE) بس يعبر؛ السجل غير هيچ ما ينحذف
+	IF pg_trigger_depth() > 1 THEN RETURN OLD; END IF;
+	RAISE EXCEPTION '% ما ينحذف — ينتهي بتاريخ ويبقى بالسجل', TG_TABLE_NAME;
+END $function$
+;
+			RESET check_function_bodies;
+			ALTER TABLE "AuthzGrant" ADD CONSTRAINT "AuthzGrant_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "AuthzGrant_live_uq" ON public."AuthzGrant" USING btree ("employeeId", permission) WHERE (("revokedAt" IS NULL) AND (source = ANY (ARRAY['BASELINE'::text, 'MIRROR'::text])));
+			ALTER TABLE "AuthzPositionRole" ADD CONSTRAINT "AuthzPositionRole_pkey" PRIMARY KEY (id);
+			ALTER TABLE "AuthzRole" ADD CONSTRAINT "AuthzRole_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "AuthzRole_name_uq" ON public."AuthzRole" USING btree (name) WHERE ("retiredAt" IS NULL);
+			ALTER TABLE "AuthzRolePermission" ADD CONSTRAINT "AuthzRolePermission_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "AuthzRolePermission_live_uq" ON public."AuthzRolePermission" USING btree ("roleId", permission) WHERE ("removedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "AuthzGrant_emp" ON public."AuthzGrant" USING btree ("employeeId") WHERE ("revokedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "AuthzPositionRole_live" ON public."AuthzPositionRole" USING btree ("roleId") WHERE ("endedAt" IS NULL);
+			ALTER TABLE "AuthzGrant" ADD CONSTRAINT "AuthzGrant_scope_check" CHECK ((scope = ANY (ARRAY['global'::text, 'unit'::text, 'subtree'::text, 'self'::text])));
+			ALTER TABLE "AuthzGrant" ADD CONSTRAINT "AuthzGrant_source_check" CHECK ((source = ANY (ARRAY['BASELINE'::text, 'MIRROR'::text, 'MANUAL'::text])));
+			ALTER TABLE "AuthzPositionRole" ADD CONSTRAINT "AuthzPositionRole_position_check" CHECK (("position" = ANY (ARRAY['DIRECTOR'::text, 'DEPUTY'::text, 'MEMBER'::text])));
+			ALTER TABLE "AuthzGrant" ADD CONSTRAINT "AuthzGrant_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+			ALTER TABLE "AuthzPositionRole" ADD CONSTRAINT "AuthzPositionRole_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "AuthzRole"(id);
+			ALTER TABLE "AuthzPositionRole" ADD CONSTRAINT "AuthzPositionRole_divisionId_fkey" FOREIGN KEY ("divisionId") REFERENCES "OrgDivision"(id);
+			ALTER TABLE "AuthzPositionRole" ADD CONSTRAINT "AuthzPositionRole_unitId_fkey" FOREIGN KEY ("unitId") REFERENCES "OrgUnit"(id);
+			ALTER TABLE "AuthzRolePermission" ADD CONSTRAINT "AuthzRolePermission_roleId_fkey" FOREIGN KEY ("roleId") REFERENCES "AuthzRole"(id);
+			CREATE TRIGGER audit_trail_row AFTER INSERT OR DELETE OR UPDATE ON public."AuthzGrant" FOR EACH ROW EXECUTE FUNCTION audit_trail_capture();
+			CREATE TRIGGER authz_grant_guard_trg BEFORE DELETE OR UPDATE ON public."AuthzGrant" FOR EACH ROW EXECUTE FUNCTION authz_grant_guard();
+			CREATE TRIGGER audit_trail_row AFTER INSERT OR DELETE OR UPDATE ON public."AuthzPositionRole" FOR EACH ROW EXECUTE FUNCTION audit_trail_capture();
+			CREATE TRIGGER authz_no_delete_trg BEFORE DELETE ON public."AuthzPositionRole" FOR EACH ROW EXECUTE FUNCTION authz_no_delete();
+			CREATE TRIGGER audit_trail_row AFTER INSERT OR DELETE OR UPDATE ON public."AuthzRole" FOR EACH ROW EXECUTE FUNCTION audit_trail_capture();
+			CREATE TRIGGER authz_no_delete_trg BEFORE DELETE ON public."AuthzRole" FOR EACH ROW EXECUTE FUNCTION authz_no_delete();
+			CREATE TRIGGER audit_trail_row AFTER INSERT OR DELETE OR UPDATE ON public."AuthzRolePermission" FOR EACH ROW EXECUTE FUNCTION audit_trail_capture();
+			CREATE TRIGGER authz_no_delete_trg BEFORE DELETE ON public."AuthzRolePermission" FOR EACH ROW EXECUTE FUNCTION authz_no_delete();
+			CREATE CONSTRAINT TRIGGER authz_mirror AFTER INSERT OR DELETE ON public."EmployeePermission" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION authz_mirror_ep();
+		`,
+		},
+		{
+			// (12-10 — المرحلة ٢ من البناء على v2) سجل التدقيق الموحّد: سطر لكل كتابة ولكل رفض
+			// يمر على النواة. جدول جديد بس، يُضاف إليه بس.
+			Version: "0563_audit_log",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "AuditLog" (
+	"id" text DEFAULT gen_random_uuid() NOT NULL,
+	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"actorId" text,
+	"actorKind" text DEFAULT 'employee'::text NOT NULL,
+	"stealth" boolean DEFAULT false NOT NULL,
+	"action" text NOT NULL,
+	"method" text NOT NULL,
+	"pattern" text NOT NULL,
+	"targetId" text,
+	"outcome" text NOT NULL,
+	"status" integer NOT NULL,
+	"ip" text
+);
+			SET check_function_bodies = off;
+			CREATE OR REPLACE FUNCTION public.audit_log_immutable()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+	RAISE EXCEPTION 'سجل التدقيق يُضاف إليه فقط — لا يُعدَّل ولا يُحذف';
+END $function$
+;
+			RESET check_function_bodies;
+			ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "AuditLog_at" ON public."AuditLog" USING btree (at DESC);
+			CREATE INDEX IF NOT EXISTS "AuditLog_actor_at" ON public."AuditLog" USING btree ("actorId", at DESC);
+			CREATE INDEX IF NOT EXISTS "AuditLog_action_at" ON public."AuditLog" USING btree (action, at DESC);
+			ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_outcome_check" CHECK ((outcome = ANY (ARRAY['ok'::text, 'denied'::text, 'failed'::text])));
+			CREATE TRIGGER audit_log_no_change BEFORE DELETE OR UPDATE ON public."AuditLog" FOR EACH ROW EXECUTE FUNCTION audit_log_immutable();
+			CREATE TRIGGER audit_log_no_truncate BEFORE TRUNCATE ON public."AuditLog" FOR EACH STATEMENT EXECUTE FUNCTION audit_log_immutable();
+		`,
+		},
+		{
 			Version: "0564_command_sales",
 			SQL: `
 			CREATE TABLE IF NOT EXISTS "PmReservation" (
@@ -1860,6 +2049,49 @@ func autoMigrations() []Migration {
 			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_boqItemId_fkey" FOREIGN KEY ("boqItemId") REFERENCES "PmBoqItem"(id);
 			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
 			ALTER TABLE "PmBoqRate" ADD CONSTRAINT "PmBoqRate_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
+			Version: "0571_public_holidays",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PublicHoliday" (
+	"id" text DEFAULT gen_random_uuid() NOT NULL,
+	"day" date NOT NULL,
+	"name" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"createdById" text,
+	"stoppedAt" timestamp with time zone,
+	"stoppedById" text,
+	"stopReason" text
+);
+			SET check_function_bodies = off;
+			CREATE OR REPLACE FUNCTION public.public_holiday_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+	IF TG_OP = 'DELETE' THEN
+		RAISE EXCEPTION 'العطلة الرسمية لا تُحذف — تُوقف بسبب وتبقى في السجل';
+	END IF;
+	IF OLD."stoppedAt" IS NOT NULL THEN
+		RAISE EXCEPTION 'العطلة الموقوفة لا تُعدَّل';
+	END IF;
+	IF NEW.day IS DISTINCT FROM OLD.day OR NEW.name IS DISTINCT FROM OLD.name
+		OR NEW."createdAt" IS DISTINCT FROM OLD."createdAt" OR NEW."createdById" IS DISTINCT FROM OLD."createdById" THEN
+		RAISE EXCEPTION 'العطلة الرسمية لا تُعدَّل — تُوقف وتُضاف من جديد';
+	END IF;
+	IF NEW."stoppedAt" IS NOT NULL AND length(btrim(COALESCE(NEW."stopReason", ''))) < 3 THEN
+		RAISE EXCEPTION 'إيقاف العطلة يحتاج سبباً';
+	END IF;
+	RETURN NEW;
+END $function$
+;
+			RESET check_function_bodies;
+			ALTER TABLE "PublicHoliday" ADD CONSTRAINT "PublicHoliday_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PublicHoliday_day_live_uq" ON public."PublicHoliday" USING btree (day) WHERE ("stoppedAt" IS NULL);
+			ALTER TABLE "PublicHoliday" ADD CONSTRAINT "PublicHoliday_name_check" CHECK ((length(btrim(name)) >= 2));
+			CREATE TRIGGER audit_trail_row AFTER INSERT OR DELETE OR UPDATE ON public."PublicHoliday" FOR EACH ROW EXECUTE FUNCTION audit_trail_capture();
+			CREATE TRIGGER public_holiday_guard_trg BEFORE DELETE OR UPDATE ON public."PublicHoliday" FOR EACH ROW EXECUTE FUNCTION public_holiday_guard();
 		`,
 		},
 		{

@@ -25,7 +25,7 @@ func NewInternalBookingExportHandler(reports *repository.InternalBookingReportRe
 
 var internalExportHeaders = []string{
 	"التاريخ", "رقم الحجز", "القسم", "صاحب الطلب", "رقمه", "الخدمات",
-	"عدد الأجهزة", "الي سوّى الفاتورة", "رقم الفاتورة", "وصف الشغل",
+	"عدد الأجهزة", "من أنشأ الفاتورة", "رقم الفاتورة", "وصف الشغل",
 	"المبلغ", "حالة الفاتورة", "الرقم المحاسبي", "ملاحظة الكوادر",
 }
 
@@ -143,7 +143,7 @@ func dashMoney(v *float64) interface{} {
 func invoiceStatusLabel(v *string) string {
 	switch {
 	case v == nil || *v == "":
-		return "ماكو فاتورة"
+		return "لا توجد فاتورة"
 	case *v == "APPROVED":
 		return "معتمدة"
 	default:

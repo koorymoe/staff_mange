@@ -95,8 +95,8 @@ export default function Services() {
           </label>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {([
-              { v: 'ENGINEERING' as const, t: '🔧 الشعبة الهندسية (الشد)', d: 'كاميرات، شبكات، GPS، أقفال... — مهاراتها تطلع لكادر الشد بس' },
-              { v: 'DECOR' as const, t: '🎨 شعبة الديكور', d: 'حدادة، نجارة، صباغة، سيراميك... — مهاراتها تطلع لكادر الديكور بس' },
+              { v: 'ENGINEERING' as const, t: '🔧 الشعبة الهندسية (الشد)', d: 'كاميرات، شبكات، GPS، أقفال... — تظهر مهاراتها لكادر الشد فقط' },
+              { v: 'DECOR' as const, t: '🎨 شعبة الديكور', d: 'حدادة، نجارة، صباغة، سيراميك... — تظهر مهاراتها لكادر الديكور فقط' },
             ]).map((o) => (
               <button
                 key={o.v}
@@ -189,7 +189,7 @@ export default function Services() {
 
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {service.skills.length === 0 && (
-                  <span className="text-xs text-slate-400">لا توجد مهارات محددة لهذي الخدمة بعد</span>
+                  <span className="text-xs text-slate-400">لا توجد مهارات محددة لهذه الخدمة بعد</span>
                 )}
                 {service.skills.map((sk) => (
                   <span key={sk.id} className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">

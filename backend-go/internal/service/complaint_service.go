@@ -66,9 +66,9 @@ func (s *ComplaintService) Create(req model.CreateComplaintRequest) (*model.Comp
 		if c.Customer != nil {
 			who = c.Customer.Name
 		}
-		to := "ما أكو مهندس جودة فعّال — كلّف أحد"
+		to := "لا يوجد مهندس جودة فعّال — كلّف أحداً"
 		if c.AssignedToEmployee != nil {
-			to = "انكلّف بيها " + c.AssignedToEmployee.Name
+			to = "كُلّف بها " + c.AssignedToEmployee.Name
 		}
 		s.notifyNew(c.AssignedToEmployeeID, "🎧 شكوى جديدة: "+who+" — "+model.ComplaintTypeLabels[c.Type]+" · "+to+" · تواصل ويّا الزبون")
 	}
@@ -176,7 +176,7 @@ func (s *ComplaintService) LinkBooking(id, bookingID, byID string) (*model.Compl
 	if err != nil {
 		return nil, errors.New("تعذر ربط الحجز — لازم يكون حجز لنفس زبون الشكوى")
 	}
-	d := "انسجل حجز شكوى " + code
+	d := "سُجّل حجز شكوى " + code
 	s.repo.AddEvent(id, model.EventBooked, &d, byID)
 	return s.repo.Find(id)
 }

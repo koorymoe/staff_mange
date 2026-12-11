@@ -36,7 +36,7 @@ export function MatrixProjectsEye() {
         <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> اعرض المكتملة والمرفوضة</label>
       </div>
       <MatrixNote>{rep.insights.join(' ')}</MatrixNote>
-      {rep.people.length > 0 && <p className="text-xs font-extrabold text-slate-700">👷 منو استلم مشاريع (الماشية والي خلصت)</p>}
+      {rep.people.length > 0 && <p className="text-xs font-extrabold text-slate-700">👷 من استلم مشاريع (الجارية والمنتهية)</p>}
       {rep.people.length > 0 && (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {rep.people.map((p) => (
@@ -60,15 +60,15 @@ export function MatrixProjectsEye() {
               <p className="mt-1 text-xs text-slate-700">{p.verdict}</p>
               {open === p.id && (chain?.id !== p.id ? <p className="text-xs text-slate-400">…</p> : chain.c && (
                 <div className="mt-2 space-y-2 rounded-lg bg-white/70 p-2 text-xs">
-                  <div><b>📈 ترتيب العمل:</b>{chain.c.order.length ? chain.c.order.map((o, i) => <p key={i}>{i + 1}. {o}</p>) : <p className="text-slate-500">ماكو تغيير مراحل مسجّل بعد (السجل بدا من هسه).</p>}</div>
+                  <div><b>📈 ترتيب العمل:</b>{chain.c.order.length ? chain.c.order.map((o, i) => <p key={i}>{i + 1}. {o}</p>) : <p className="text-slate-500">لا يوجد تغيير مراحل مسجّل بعد (بدأ السجل من الآن).</p>}</div>
                   {chain.c.delegations.length > 0 && <div><b>📨 التوجيه:</b>{chain.c.delegations.map((d, i) => <p key={i}>{dt(d.at)} — {d.action === 'REVOKE' ? 'انسحب من' : 'توجّه لـ'} {d.name}{d.by ? ` (بيد ${d.by})` : ''}</p>)}</div>}
-                  <div><b>👥 منو اشتغل عليه:</b>{chain.c.touchers.length ? chain.c.touchers.map((x) => <p key={x.employeeId}>{x.name} — أول مرة {dt(x.firstAt)}، آخر مرة {dt(x.lastAt)} · {x.actions} حفظ</p>) : <p className="text-slate-500">ماكو أحد حفظ عليه شي من بدا سجل النشاط.</p>}</div>
+                  <div><b>👥 من عمل عليه:</b>{chain.c.touchers.length ? chain.c.touchers.map((x) => <p key={x.employeeId}>{x.name} — أول مرة {dt(x.firstAt)}، آخر مرة {dt(x.lastAt)} · {x.actions} حفظ</p>) : <p className="text-slate-500">لم يحفظ أحد عليه شيئاً منذ بدء سجل النشاط.</p>}</div>
                 </div>
               ))}
             </div>
           )
         })}
-        {list.length === 0 && <p className="text-center text-xs text-slate-400">ماكو مشاريع مفتوحة.</p>}
+        {list.length === 0 && <p className="text-center text-xs text-slate-400">لا توجد مشاريع مفتوحة.</p>}
       </div>
     </div>
   )
@@ -80,11 +80,11 @@ export function MatrixLearning() {
   if (!l) return null
   return (
     <details dir="rtl" className="rounded-2xl border border-slate-200 bg-white p-3 text-slate-800">
-      <summary className="cursor-pointer text-sm font-extrabold text-[#0f2040]">🧠 شنو تعلّم ماتركس من شغل الشركة <span className="text-[11px] font-normal text-slate-500">الحدود يحسبها لحاله كل ساعة من آخر ٩٠ يوم</span></summary>
+      <summary className="cursor-pointer text-sm font-extrabold text-[#0f2040]">🧠 ما تعلّمه ماتركس من عمل الشركة <span className="text-[11px] font-normal text-slate-500">يحسب الحدود تلقائياً كل ساعة من آخر ٩٠ يوماً</span></summary>
       <MatrixNote className="my-2">ما أحط أرقام من راسي — كل حد «متأخر» تعلّمته من شغلكم الحقيقي. {l.servicesOwnLimits > 0 ? `و${l.servicesOwnLimits} خدمة صار إلها حدودها الخاصة لأن عندها عينات كافية.` : 'وكل ما تزيد الحجوزات، كل خدمة تاخذ حدودها الخاصة.'}</MatrixNote>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] text-right text-xs">
-          <thead className="bg-slate-100 text-slate-600"><tr><th className="p-2">المحطة</th><th className="p-2">عينات</th><th className="p-2">الوسيط</th><th className="p-2">حد «متأخر»</th><th className="p-2">منين</th></tr></thead>
+          <thead className="bg-slate-100 text-slate-600"><tr><th className="p-2">المحطة</th><th className="p-2">عينات</th><th className="p-2">الوسيط</th><th className="p-2">حد «متأخر»</th><th className="p-2">المصدر</th></tr></thead>
           <tbody>{l.stations.map((s) => (
             <tr key={s.key} className="border-t border-slate-100"><td className="p-2 font-bold">{s.title}</td><td className="p-2">{s.samples}</td><td className="p-2">{s.samples ? fm(s.medianMin) : '—'}</td><td className="p-2">{fm(s.limitMin)}</td><td className="p-2 text-slate-500">{s.source}</td></tr>
           ))}</tbody>

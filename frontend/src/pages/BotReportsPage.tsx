@@ -27,7 +27,7 @@ export default function BotReportsPage() {
     <div dir="rtl" className="mx-auto max-w-5xl space-y-4">
       <div className="rounded-2xl bg-gradient-to-l from-[#0f2040] to-[#2c5aad] p-5 text-white shadow">
         <h1 className="text-2xl font-black">📩 بلاغات الموظفين</h1>
-        <p className="mt-1 text-sm text-blue-100">مشاكل النظام الي دزها الموظفين لبوت التلغرام (صورة + شرح). أي حالة أو رد تحطه يوصل للموظف بالبوت.</p>
+        <p className="mt-1 text-sm text-blue-100">مشكلات النظام التي أرسلها الموظفون إلى بوت التلغرام (صورة + شرح). وأي حالة أو رد تضعه يصل إلى الموظف عبر البوت.</p>
       </div>
       {isOwner && (
         <div className="flex gap-2">
@@ -48,7 +48,7 @@ export default function BotReportsPage() {
       </div>
       {err && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>}
       {!data && !err && <p className="py-10 text-center text-slate-400">جاري التحميل…</p>}
-      {data && data.items.length === 0 && <p className="py-10 text-center text-slate-400">ماكو بلاغات بهالحالة.</p>}
+      {data && data.items.length === 0 && <p className="py-10 text-center text-slate-400">لا توجد بلاغات بهذه الحالة.</p>}
       <div className="space-y-3">
         {data?.items.map((r) => (
           <ReportCard key={r.id} r={r} labels={labels} expanded={open === r.id}
@@ -67,12 +67,12 @@ function LinksView() {
   const load = useCallback(() => { api.getTelegramLinks().then((r) => { setErr(''); setRows(r) }).catch((e) => setErr(e instanceof Error ? e.message : 'تعذر الجلب')) }, [])
   useEffect(() => { load() }, [load])
   const unlink = async (id: string, name: string) => {
-    if (!(await askConfirm(`تفك ربط ${name} بالتلغرام؟ يوصله إشعار، ويگدر يربط من جديد.`))) return
+    if (!(await askConfirm(`أتفك ربط ${name} بالتلغرام؟ سيصله إشعار، ويمكنه الربط من جديد.`))) return
     try { await api.ownerUnlinkTelegram(id); load() } catch (e) { setErr(e instanceof Error ? e.message : 'تعذر فك الربط') }
   }
   if (err) return <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</p>
   if (!rows) return <p className="py-10 text-center text-slate-400">جاري التحميل…</p>
-  if (!rows.length) return <p className="py-10 text-center text-slate-400">ماكو أحد رابط حسابه بعد.</p>
+  if (!rows.length) return <p className="py-10 text-center text-slate-400">لم يربط أحد حسابه بعد.</p>
   return (
     <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
       <table className="w-full text-sm">
@@ -80,7 +80,7 @@ function LinksView() {
         <tbody>
           {rows.map((r) => (
             <tr key={r.employeeId} className="border-t border-slate-100">
-              <td className="p-3 font-bold">{r.name} <span className="text-xs font-normal text-slate-500">({roleLabel(r.role) || r.role}){r.status !== 'ACTIVE' ? ' · مو فعّال' : ''}</span></td>
+              <td className="p-3 font-bold">{r.name} <span className="text-xs font-normal text-slate-500">({roleLabel(r.role) || r.role}){r.status !== 'ACTIVE' ? ' · غير فعّال' : ''}</span></td>
               <td className="p-3" dir="ltr">{r.tgUsername ? `@${r.tgUsername}` : '—'}</td>
               <td className="p-3 text-xs text-slate-500">{new Date(r.linkedAt).toLocaleDateString('ar-IQ', { timeZone: 'Asia/Baghdad' })}</td>
               <td className="p-3 text-left"><button onClick={() => unlink(r.employeeId, r.name)} className="text-xs font-bold text-red-600 hover:underline">فك الربط</button></td>
@@ -103,7 +103,7 @@ function ReportCard({ r, labels, expanded, onToggle, onSaved }: {
     setSaving(true); setMsg('')
     try {
       await api.updateBotReport(r.id, { status: st, reply: reply.trim() || undefined })
-      setReply(''); setMsg('انحفظ ووصل للموظف ✅'); onSaved()
+      setReply(''); setMsg('حُفظ ووصل إلى الموظف ✅'); onSaved()
     } catch (e) { setMsg(e instanceof Error ? e.message : 'تعذر الحفظ') } finally { setSaving(false) }
   }
   // (دازاي 11-18) أزرار سريعة جنب كل بلاغ: «تم الحل» بضغطة، و«يحتاج توضيح» بسؤال يوصل للموظف
@@ -139,7 +139,7 @@ function ReportCard({ r, labels, expanded, onToggle, onSaved }: {
       {ask && (
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
           <input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={2000} autoFocus
-            placeholder="شنو تحتاج يوضّح؟ (يوصله بالبوت وبالإشعار)" className="flex-1 rounded-lg border border-amber-300 px-3 py-2 text-sm" />
+            placeholder="ما الذي تحتاج أن يوضّحه؟ (يصله عبر البوت والإشعار)" className="flex-1 rounded-lg border border-amber-300 px-3 py-2 text-sm" />
           <button type="button" onClick={() => void quick('NEEDS_INFO', question.trim())} disabled={saving || !question.trim()}
             className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-40">{saving ? 'لحظة…' : 'إرسال للموظف'}</button>
         </div>
@@ -147,7 +147,7 @@ function ReportCard({ r, labels, expanded, onToggle, onSaved }: {
       {!expanded && msg && <p className="mt-1 text-xs text-red-600">{msg}</p>}
       {expanded && (
         <div className="mt-3 space-y-3">
-          {r.photosPurgedAt && <p className="text-xs text-slate-400">🗑️ الصور انمسحت من السيرفر بعد أسبوع (حتى ما يثگل).</p>}
+          {r.photosPurgedAt && <p className="text-xs text-slate-400">🗑️ حُذفت الصور من الخادم بعد أسبوع (لتخفيف الحمل).</p>}
           <div className="flex flex-wrap gap-2">
             {r.photos.map((p, i) => (
               <a key={i} href={fileUrl(p)} target="_blank" rel="noreferrer">

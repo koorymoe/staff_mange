@@ -72,22 +72,22 @@ export default function EmployeeMonthlyStatsPage() {
     <div dir="rtl" className="space-y-4">
       {/* (بلاغ #27 — أمير 11-09: «ذني التقييمات على شنو يعتمدن؟») */}
       <details className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 text-sm text-slate-700">
-        <summary className="cursor-pointer font-bold text-indigo-900">📖 شنو تعني هاي الأرقام؟</summary>
+        <summary className="cursor-pointer font-bold text-indigo-900">📖 ماذا تعني هذه الأرقام؟</summary>
         <ul className="mt-3 list-disc space-y-1.5 pr-5 leading-7">
           <li><b>نقاط KPI:</b> النقاط الكاملة للشهر من ستة عناصر — الحجوزات، سرعة العمل، التقارير اليومية، الحضور، الشكاوى، والتقييم اليدوي. ١٠٠ فما فوق أخضر، ٥٠–٩٩ أصفر، أقل من ٥٠ أحمر.</li>
-          <li><b>الحجوزات المكتملة «س من ص»:</b> الي خلصها من الي انكلّف بيها بالشهر.</li>
-          <li><b>سرعة العمل:</b> زمن الكل ÷ زمنه بنفس المنظومة ونوع الشغل (معدّل على حجم الكادر). فوق ١ أسرع من المعدل، تحت ١ أبطأ. الرقم بين القوسين عدد الشغلات الي انبنى عليها — قليل = لا تعتمد عليه. الشغل الي «خلص» بأقل من ٥ دقايق ما ينحسب.</li>
-          <li><b>نظافة السيارة:</b> معدل تقييم السائقين بعد المهمة. «—» يعني ما ساق بالشهر، مو تقييم سيء.</li>
-          <li><b>الشكاوى:</b> الشكاوى المربوطة بيه بالشهر.</li>
-          <li><b>المبالغ الي دخّلها:</b> صافي فواتير الليدر الي رفعها هو. <b>تغطية الراتب</b> = المبالغ ÷ الراتب × ١٠٠ — ١٠٠٪ تكفي، و«—» إذا ماكو راتب مكتوب.</li>
+          <li><b>الحجوزات المكتملة «س من ص»:</b> ما أنجزه مما كُلّف به خلال الشهر.</li>
+          <li><b>سرعة العمل:</b> زمن الجميع ÷ زمنه في المنظومة ونوع العمل نفسيهما (معدّل حسب حجم الكادر). فوق ١ أسرع من المعدل، وتحت ١ أبطأ. الرقم بين القوسين عدد الأعمال التي بُني عليها — إن كان قليلاً فلا تعتمد عليه. والعمل الذي «انتهى» في أقل من ٥ دقائق لا يُحتسب.</li>
+          <li><b>نظافة السيارة:</b> معدل تقييم السائقين بعد المهمة. «—» تعني أنه لم يقُد خلال الشهر، لا أن تقييمه سيئ.</li>
+          <li><b>الشكاوى:</b> الشكاوى المرتبطة به خلال الشهر.</li>
+          <li><b>المبالغ التي أدخلها:</b> صافي فواتير الليدر التي رفعها هو. <b>تغطية الراتب</b> = المبالغ ÷ الراتب × ١٠٠ — ١٠٠٪ كافية، و«—» إن لم يُسجَّل راتب.</li>
           <li><b>التقييم اليدوي وقيمته:</b> خصومات ومكافآت المدير — كل نقطة = ١٠,٠٠٠ دينار.</li>
-          <li><b>العمولة:</b> الي ياخذها الموظف من فواتيره، مو الي يدخّله للشركة.</li>
+          <li><b>العمولة:</b> ما يتقاضاه الموظف من فواتيره، لا ما يُدخله للشركة.</li>
         </ul>
       </details>
       <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl bg-gradient-to-l from-[#1a237e] to-[#283593] p-5 text-white shadow">
         <div>
           <h1 className="text-2xl font-extrabold">إحصائيات الموظفين الشهرية</h1>
-          <p className="mt-1 text-sm text-white/80">كل دور لحاله — الشغل، الجودة، الفلوس، ونقاط الكي بي اي لكل موظف</p>
+          <p className="mt-1 text-sm text-white/80">كل دور على حدة — العمل، والجودة، والأموال، ونقاط مؤشرات الأداء لكل موظف</p>
         </div>
         <div className="flex items-end gap-2">
           <label className="text-xs text-white/80">
@@ -127,11 +127,11 @@ export default function EmployeeMonthlyStatsPage() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             <Summary label="عدد الموظفين" value={String(shown.length)} />
             <Summary label="متوسط نقاط الكي بي اي" value={String(avgKpi)} tone={avgKpi >= 100 ? 'good' : avgKpi >= 50 ? 'mid' : 'bad'} />
-            <Summary label="المبالغ الي دخّلوها" value={shown.length && shown.every(noRevenue) ? 'مو من دورهم' : `${fmt(sum((r) => r.revenueBrought))} د.ع`} />
+            <Summary label="المبالغ التي أدخلوها" value={shown.length && shown.every(noRevenue) ? 'ليست من دورهم' : `${fmt(sum((r) => r.revenueBrought))} د.ع`} />
             <Summary label="تغطية رواتبهم" value={<PctWhy title="تغطية رواتبهم" value={coverage === null ? null : Math.round(coverage)}
-              formula={coverage === null ? <>ماكو راتب مسجّل لموظفين هالدور، فماكو نسبة.</> : <>المبالغ الي دخّلها أصحاب الرواتب {fmt(revenueOfSalaried)} د.ع ÷ مجموع رواتبهم {fmt(salarySum)} د.ع × ١٠٠ = {coverage.toFixed(0)}%.</>}
-              meaning={<>هل الي دخّلوه هالدور يغطي رواتبهم. ١٠٠٪ أو أكثر يعني غطّوا رواتبهم (أخضر)، أقل يعني بعد ما غطّوها. الموظف الي ما مسجّل إله راتب ما يدخل لا بالبسط ولا بالمقام.</>}
-              source={<>صافي فواتير الليدر الي رفعها كل موظف بهالشهر، ورواتبهم المسجلة بملفاتهم.</>} />} tone={coverage === null ? undefined : coverage >= 100 ? 'good' : 'bad'} />
+              formula={coverage === null ? <>لا يوجد راتب مسجّل لموظفي هذا الدور، فلا توجد نسبة.</> : <>المبالغ التي أدخلها أصحاب الرواتب {fmt(revenueOfSalaried)} د.ع ÷ مجموع رواتبهم {fmt(salarySum)} د.ع × ١٠٠ = {coverage.toFixed(0)}%.</>}
+              meaning={<>هل يغطي ما أدخله هذا الدور رواتبهم؟ ١٠٠٪ أو أكثر يعني أنهم غطّوا رواتبهم (أخضر)، وأقل يعني أنهم لم يغطّوها بعد. والموظف الذي ليس له راتب مسجّل لا يدخل في البسط ولا في المقام.</>}
+              source={<>صافي فواتير الليدر التي رفعها كل موظف هذا الشهر، ورواتبهم المسجلة في ملفاتهم.</>} />} tone={coverage === null ? undefined : coverage >= 100 ? 'good' : 'bad'} />
             <Summary label="العمولات" value={`${fmt(sum((r) => r.totalCommission))} د.ع`} />
           </div>
 
@@ -187,9 +187,9 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 // (دازاي 11-13) «كلمن يتقيم حسب دوره» — كل دور فلوسه من مصدر شغله.
 const REVENUE_HINT: Record<string, string> = {
-  BOOKED: 'صافي فواتير الحجوزات الي هو سجّلها، بهذا الشهر',
-  WORK: 'حصته من صافي فواتير الحجوزات الي اشتغلها (الفاتورة تنقسم على الكادر)، بهذا الشهر',
-  PROJECT: 'دفعات المشاريع الي هو مسؤولها، بهذا الشهر',
+  BOOKED: 'صافي فواتير الحجوزات التي سجّلها، في هذا الشهر',
+  WORK: 'حصته من صافي فواتير الحجوزات التي عمل فيها (تُقسَّم الفاتورة على الكادر)، في هذا الشهر',
+  PROJECT: 'دفعات المشاريع التي يتولّاها، في هذا الشهر',
 }
 const noRevenue = (r: EmployeeMonthlyStats) => r.revenueSource === ''
 
@@ -203,7 +203,7 @@ function EmployeeCard({ r, onKpi, onCurve }: { r: EmployeeMonthlyStats; onKpi: (
           <p className="truncate text-base font-extrabold text-slate-800">{r.employeeName}</p>
           <p className="text-xs text-slate-500">{roleLabel(r.role)} · يعرف {r.servicesKnownCount} خدمة</p>
         </div>
-        <button type="button" onClick={onKpi} title="اضغط تشوف النقاط مفصّلة"
+        <button type="button" onClick={onKpi} title="اضغط لعرض النقاط مفصّلة"
           className={`shrink-0 rounded-xl px-3 py-1.5 text-center ${kpiTone}`}>
           <span className="block text-xl font-extrabold leading-none tabular-nums">{r.smartKpiPoints}</span>
           <span className="text-[10px] font-bold">نقاط KPI 📊</span>
@@ -228,13 +228,13 @@ function EmployeeCard({ r, onKpi, onCurve }: { r: EmployeeMonthlyStats; onKpi: (
 
       <Group title="الفلوس">
         {noRevenue(r)
-          ? <Metric label="المبالغ الي دخّلها" value="مو من دوره" hint="دوره ما يدخّل فلوس مباشرة (تنسيق/إدارة) — ينقيّم بشغل دوره، مو بالمبالغ" />
-          : <Metric label="المبالغ الي دخّلها" value={`${fmt(r.revenueBrought)} د.ع`} hint={REVENUE_HINT[r.revenueSource ?? ''] ?? 'صافي فواتير الليدر الي رفعها هو بهذا الشهر'} />}
+          ? <Metric label="المبالغ التي أدخلها" value="ليست من دوره" hint="دوره لا يُدخل مالاً مباشرة (تنسيق/إدارة) — يُقيَّم بعمل دوره، لا بالمبالغ" />
+          : <Metric label="المبالغ التي أدخلها" value={`${fmt(r.revenueBrought)} د.ع`} hint={REVENUE_HINT[r.revenueSource ?? ''] ?? 'صافي فواتير الليدر التي رفعها هو في هذا الشهر'} />}
         <Metric label="راتبه" value={r.salary === null ? '—' : `${fmt(r.salary)} د.ع`} />
         <Metric label="تغطية الراتب" value={<PctWhy title="تغطية الراتب" value={cov === null ? null : Math.round(cov)}
-          formula={cov === null ? <>{noRevenue(r) ? 'دوره ما يدخّل فلوس مباشرة، فماكو تغطية راتب.' : 'ماكو راتب مسجّل إله، فماكو نسبة.'}</> : <>المبالغ الي دخّلها {fmt(r.revenueBrought)} د.ع ÷ راتبه {fmt(r.salary ?? 0)} د.ع × ١٠٠ = {cov.toFixed(0)}%.</>}
-          meaning={<>هل الي دخّله يغطي راتبه. المطلوب يعبر ١٠٠٪؛ تعلى كل ما يرفع فواتير أكثر بهالشهر.</>}
-          source={<>{REVENUE_HINT[r.revenueSource ?? ''] ?? 'صافي فواتير الليدر الي رفعها هو بهذا الشهر'}، وراتبه المسجّل بملفه.</>} />} hint="الإيراد ÷ الراتب — والمطلوب يعبر ١٠٠٪" tone={cov === null ? undefined : cov >= 100 ? 'good' : 'bad'} />
+          formula={cov === null ? <>{noRevenue(r) ? 'دوره لا يُدخل مالاً مباشرة، فلا توجد تغطية راتب.' : 'لا يوجد راتب مسجّل له، فلا توجد نسبة.'}</> : <>المبالغ التي أدخلها {fmt(r.revenueBrought)} د.ع ÷ راتبه {fmt(r.salary ?? 0)} د.ع × ١٠٠ = {cov.toFixed(0)}%.</>}
+          meaning={<>هل يغطي ما أدخله راتبه؟ المطلوب تجاوز ١٠٠٪، وترتفع كلما رفع فواتير أكثر هذا الشهر.</>}
+          source={<>{REVENUE_HINT[r.revenueSource ?? ''] ?? 'صافي فواتير الليدر التي رفعها هو في هذا الشهر'}، وراتبه المسجّل بملفه.</>} />} hint="الإيراد ÷ الراتب — والمطلوب يعبر ١٠٠٪" tone={cov === null ? undefined : cov >= 100 ? 'good' : 'bad'} />
         <Metric label="العمولة" value={`${fmt(r.totalCommission)} د.ع`} />
         <Metric label="تقييم يدوي" value={r.kpiPoints > 0 ? `+${r.kpiPoints}` : r.kpiPoints} tone={r.kpiPoints > 0 ? 'good' : r.kpiPoints < 0 ? 'bad' : undefined} />
         <Metric label="قيمة النقاط اليدوية" value={`${fmt(r.kpiPointsValue)} د.ع`} />

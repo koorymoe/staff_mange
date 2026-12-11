@@ -20,13 +20,13 @@ export default function RemotePeriodCard({ canEdit }: { canEdit: boolean }) {
     api.getRemoteConfig().then((x) => { setSt(x); setC(x.config) }).catch(() => {})
   }, [])
   if (!st || !c) return null
-  const endDay = c.periodStartDay <= 1 ? 'آخر الشهر' : `يوم ${c.periodStartDay - 1} بالشهر الجاي`
+  const endDay = c.periodStartDay <= 1 ? 'آخر الشهر' : `يوم ${c.periodStartDay - 1} من الشهر القادم`
   const save = async () => {
     setBusy(true)
     try {
       const x = await api.saveRemoteConfig(c)
       setSt(x); setC(x.config)
-      notify('انحفظت فترة ساعات البيت.')
+      notify('حُفظت فترة ساعات البيت.')
     } catch (e) {
       notify(e instanceof Error ? e.message : 'تعذّر الحفظ')
     } finally {
@@ -47,7 +47,7 @@ export default function RemotePeriodCard({ canEdit }: { canEdit: boolean }) {
           </label>
           <span className="pb-2 text-xs text-slate-500">وينتهي {endDay}</span>
           <label className="flex flex-col gap-1">
-            <span className="text-xs text-slate-500">ينرفعن يوم</span>
+            <span className="text-xs text-slate-500">تُرفع يوم</span>
             <input type="number" min={1} max={28} className={inp} value={c.closeDay} onChange={(e) => setC({ ...c, closeDay: day(e.target.value) })} />
           </label>
           <label className="flex flex-col gap-1">

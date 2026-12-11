@@ -35,10 +35,10 @@ func (h *OrgHandler) guard(r *http.Request, target string) string {
 		return ""
 	}
 	if target == middleware.EmployeeIDFromContext(r) {
-		return "منصبك إنت يعيّنه المالك بس"
+		return "منصبك أنت يعيّنه المالك فقط"
 	}
 	if rl := h.svc.TargetRole(target); model.IsAdminRole(rl) {
-		return "مناصب المالك ومدير النظام يعيّنها المالك بس"
+		return "مناصب المالك ومدير النظام يعيّنها المالك فقط"
 	}
 	return ""
 }
@@ -121,7 +121,7 @@ func (h *OrgHandler) End(w http.ResponseWriter, r *http.Request) {
 
 func (h *OrgHandler) orgErr(w http.ResponseWriter, err error) {
 	if errors.Is(err, service.ErrOrgHidden) {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	WriteError(w, http.StatusBadRequest, err.Error())
@@ -302,9 +302,9 @@ func (h *OrgHandler) ReviewPlan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if h.notifications != nil && author != "" {
-		msg := "✅ خطة التطوير مالتك انعتمدت."
+		msg := "✅ اعتُمدت خطة تطويرك."
 		if !in.Approve {
-			msg = "↩️ خطة التطوير مالتك رجعت للتعديل: " + in.Note
+			msg = "↩️ أُعيدت خطة تطويرك للتعديل: " + in.Note
 		}
 		_ = h.notifications.Create(author, "ORG_PLAN_REVIEWED", msg)
 	}
@@ -467,7 +467,7 @@ func (h *OrgHandler) Outputs(w http.ResponseWriter, r *http.Request) {
 		period = service.OrgPeriod(time.Now())
 	}
 	if !h.svc.CanSeeOutputs(emp, role, e, u, d) {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	card, err := service.OutputsScorecard(h.svc.DB(), e, u, d, period)

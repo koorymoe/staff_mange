@@ -14,7 +14,7 @@ const money = (n: number) => `${fmtMoney(Math.round(n))} د.ع` // (دازاي 1
 const date = (s: string) => new Date(s).toLocaleDateString('en-GB')
 
 function csv(rows: DisciplineEntry[]) {
-  const head = ['الموظف', 'النوع', 'التاريخ', 'المبلغ', 'النقاط', 'السبب', 'منو', 'الحجز', 'انرجع']
+  const head = ['الموظف', 'النوع', 'التاريخ', 'المبلغ', 'النقاط', 'السبب', 'من سجّله', 'الحجز', 'أُلغي']
   const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
   const lines = rows.map((r) => [r.employeeName, SRC[r.source], date(r.at), r.amount, r.points, r.reason, r.byName, r.bookingCode, r.returned ? 'نعم' : 'لا'].map(esc).join(','))
   const blob = new Blob(['﻿' + [head.join(','), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' })
@@ -97,9 +97,9 @@ export default function DisciplineRecordPage() {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-extrabold text-[#0f2040]">👥 الأكثر تكراراً في السجل</h3>
-            <p className="text-[11px] text-slate-500">الموظفين الي عدهم أكبر عدد من تسجيلات الانضباط — اضغط على وحد حتى تشوف سجله</p>
+            <p className="text-[11px] text-slate-500">الموظفون الذين لديهم أكبر عدد من تسجيلات الانضباط — اضغط على أحدهم لترى سجله</p>
           </div>
-          {top.length > 5 && <button onClick={() => setAllEmps(!allEmps)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-[#2c5aad]">{allEmps ? 'أعلى ٥ بس' : `عرض جميع الموظفين (${top.length}) ‹`}</button>}
+          {top.length > 5 && <button onClick={() => setAllEmps(!allEmps)} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-[#2c5aad]">{allEmps ? 'أعلى ٥ فقط' : `عرض جميع الموظفين (${top.length}) ‹`}</button>}
         </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {shown.map((e, i) => (
@@ -119,7 +119,7 @@ export default function DisciplineRecordPage() {
               </div>
             </button>
           ))}
-          {top.length === 0 && <p className="text-sm text-slate-400">ماكو خصومات مسجّلة.</p>}
+          {top.length === 0 && <p className="text-sm text-slate-400">لا توجد خصومات مسجّلة.</p>}
         </div>
       </div>
 
@@ -143,7 +143,7 @@ export default function DisciplineRecordPage() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[900px] text-right text-xs">
             <thead className="bg-slate-50 text-slate-600">
-              <tr>{['التاريخ', 'الموظف', 'النوع', 'المبلغ', 'النقاط', 'السبب', 'منو', 'الحجز', 'الحالة', ''].map((h) => <th key={h} className="p-2.5 font-bold">{h}</th>)}</tr>
+              <tr>{['التاريخ', 'الموظف', 'النوع', 'المبلغ', 'النقاط', 'السبب', 'من سجّله', 'الحجز', 'الحالة', ''].map((h) => <th key={h} className="p-2.5 font-bold">{h}</th>)}</tr>
             </thead>
             <tbody>
               {entries.map((e, i) => {
@@ -163,7 +163,7 @@ export default function DisciplineRecordPage() {
                   </tr>
                 )
               })}
-              {entries.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-slate-400">ماكو شي بهالفلترة.</td></tr>}
+              {entries.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-slate-400">لا يوجد شيء بهذه التصفية.</td></tr>}
             </tbody>
           </table>
         </div>

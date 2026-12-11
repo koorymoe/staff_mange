@@ -109,7 +109,7 @@ export default function TodayBookings({ d }: { d: DrillResult }) {
           <button type="button" className="tb-btn sq" onClick={() => setFilterOpen((o) => !o)} aria-label="فلتر"><LineIcon n="filter" className="h-5 w-5" /></button>
           {filterOpen && (
             <div className="tb-pop">
-              <p className="mb-1 text-[12px] font-bold">وين واكف</p>
+              <p className="mb-1 text-[12px] font-bold">أين وصل</p>
               <select value={station} onChange={(e) => { setStation(e.target.value); setPage(1) }} className="tb-input w-full">
                 <option value="">الكل</option>
                 {stations.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -130,7 +130,7 @@ export default function TodayBookings({ d }: { d: DrillResult }) {
           <span className="tb-chip"><LineIcon n="cal" className="h-5 w-5" />اليوم: {today}</span>
         </div>
         {shown.length === 0 ? (
-          <p className="py-10 text-center tb-sub">{d.count === 0 ? 'ماكو ولا حجز اليوم.' : 'ماكو نتيجة للبحث.'}</p>
+          <p className="py-10 text-center tb-sub">{d.count === 0 ? 'لا يوجد أي حجز اليوم.' : 'لا توجد نتيجة للبحث.'}</p>
         ) : (
           <table className="tb-table w-full text-right">
             <thead>

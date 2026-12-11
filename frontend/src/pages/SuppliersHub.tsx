@@ -11,8 +11,8 @@ export default function SuppliersHub() {
   return (
     <TabbedHub tabs={[
       { path: '/suppliers', label: '🏭 موردين الشركة', hint: 'موردين المشتريات', render: () => <SuppliersPage /> },
-      { path: '/tech-suppliers', label: '🏪 موردين التقنيين', hint: 'القائمة الي يختار منها المدير لكل تقني', render: () => <TechSuppliersPage /> },
-      { path: '/supplier-relations', label: '🤝 العلاقات', hint: 'شكد صارلنا ما تواصلنا ويا كل مورد', render: () => <SupplierRelationsPage /> },
+      { path: '/tech-suppliers', label: '🏪 موردين التقنيين', hint: 'القائمة التي يختار منها المدير لكل تقني', render: () => <TechSuppliersPage /> },
+      { path: '/supplier-relations', label: '🤝 العلاقات', hint: 'كم مضى على آخر تواصل لنا مع كل مورد', render: () => <SupplierRelationsPage /> },
     ]} />
   )
 }

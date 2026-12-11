@@ -27,7 +27,7 @@ export function RequestInvoiceDelete({ invoiceId, code, onDone, className }: { i
           className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50">🗑️ اطلب حذف</button>}
       {open && (
         <Modal title={<>🗑️ طلب حذف الفاتورة {code}</>} onClose={() => setOpen(false)} size="md" busy={busy}>
-            <p className="mt-1 text-xs text-slate-500">الطلب يروح للمالك، وما تنحذف إلا بموافقته. اكتب السبب بوضوح.</p>
+            <p className="mt-1 text-xs text-slate-500">يذهب الطلب إلى المالك، ولا تُحذف إلا بموافقته. اكتب السبب بوضوح.</p>
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} autoFocus
               placeholder="مثلاً: فاتورة مكررة لنفس الحجز بنفس اليوم"
               className="mt-3 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500" />

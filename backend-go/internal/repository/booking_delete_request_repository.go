@@ -61,7 +61,7 @@ func (r *BookingDeleteRequestRepository) Create(bookingID, requestedByID, reason
 		RETURNING id`, bookingID, requestedByID, reason, channel, requestType)
 	if err != nil {
 		// الفهرس الفريد يمنع طلبين معلقين لنفس الحجز
-		return nil, fmt.Errorf("أكو طلب حذف معلّق على هذا الحجز أصلاً")
+		return nil, fmt.Errorf("يوجد طلب حذف معلّق على هذا الحجز أصلاً")
 	}
 	return r.Get(id)
 }
@@ -75,7 +75,7 @@ func (r *BookingDeleteRequestRepository) SetNeedsInfo(id, note, byID string) (*m
 		SET "needsInfo" = true, "needsInfoNote" = $2, "needsInfoAt" = now(), "needsInfoById" = $3
 		WHERE id = $1 AND status = 'PENDING'
 		RETURNING "bookingId"`, id, note, byID); err != nil {
-		return nil, fmt.Errorf("الطلب مو موجود أو انبتّ بيه من قبل")
+		return nil, fmt.Errorf("الطلب غير موجود أو بُتّ فيه من قبل")
 	}
 	return r.Get(id)
 }
@@ -119,7 +119,7 @@ func (r *BookingDeleteRequestRepository) List(status string) ([]model.BookingDel
 
 // Decide الموافقة تحذف الحجز فعلياً، والرفض يخلي الحجز مكانه.
 //
-// الاثنين بمعاملة وحدة: لو الحذف فشل ما نأشر الطلب "انحذف" ونخلي
+// الاثنين بمعاملة وحدة: لو الحذف فشل ما نأشر الطلب "حُذف" ونخلي
 // المستخدم يظن إن الحجز راح وهو موجود.
 func (r *BookingDeleteRequestRepository) Decide(id string, approve bool, note *string, byID string) (*model.BookingDeleteRequest, error) {
 	tx, err := r.db.Beginx()
@@ -140,7 +140,7 @@ func (r *BookingDeleteRequestRepository) Decide(id string, approve bool, note *s
 		SET status = $2, "decidedById" = $3, "decidedAt" = now(), "decisionNote" = NULLIF($4,'')
 		WHERE id = $1 AND status = 'PENDING'
 		RETURNING "bookingId"`, id, status, byID, derefStr(note)); err != nil {
-		return nil, fmt.Errorf("الطلب مو موجود أو انبتّ بيه من قبل")
+		return nil, fmt.Errorf("الطلب غير موجود أو بُتّ فيه من قبل")
 	}
 
 	if approve {

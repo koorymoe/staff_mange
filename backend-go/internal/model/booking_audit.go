@@ -133,7 +133,7 @@ const (
 
 var AuditActionLabels = map[string]string{
 	AuditActionPenalize: "سُجّلت مخالفة انضباط",
-	AuditActionNoFault:  "تأكد المراقب — ماكو خطأ",
+	AuditActionNoFault:  "تأكد المراقب — لا يوجد خطأ",
 }
 
 // ResolveAuditIssueRequest طلب إغلاق بلاغ.

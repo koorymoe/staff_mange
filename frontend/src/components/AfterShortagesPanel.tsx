@@ -30,7 +30,7 @@ export default function AfterShortagesPanel() {
   return (
     <div dir="rtl" className="rounded-2xl border border-slate-200 bg-white p-4">
       <p className="font-extrabold text-[#0f2040]">🧰 نواقص العدّة بعد الشغل {open > 0 && <span className="text-amber-700">({open} تنتظر)</span>}</p>
-      <p className="mb-2 text-xs text-slate-500">النقص ينحسب على الفني بالتقييم. إذا عنده مبرر (زميل أخذها، أو انصرفت بالشغل) اضغط «مبرَّر» فما ينحسب.</p>
+      <p className="mb-2 text-xs text-slate-500">يُحسب النقص على الفني في التقييم. وإذا كان لديه مبرر (أخذها زميل، أو استُهلكت في العمل) فاضغط «مبرَّر» فلا يُحسب.</p>
       {err && <p className="mb-2 text-xs text-red-600">{err}</p>}
       <ul className="divide-y divide-slate-100">
         {rows.map((r) => (
@@ -43,7 +43,7 @@ export default function AfterShortagesPanel() {
             {r.justifiedAt
               ? <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-bold text-sky-700">✓ مبرَّر</span>
               : <button type="button" disabled={busy === r.bookingId + r.employeeId} onClick={() => void justify(r)}
-                  className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50">مبرَّر — ما ينحسب</button>}
+                  className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50">مبرَّر — لا يُحسب</button>}
           </li>
         ))}
       </ul>

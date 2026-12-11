@@ -24,13 +24,13 @@ export function RateModal({ item, onClose, onChanged }: { item: Boq; onClose: ()
   const a = d.data
   const it = a.item
   const m = mk ?? { overheadPct: String(it.overheadPct), profitPct: String(it.profitPct) }
-  const add = () => run(() => post('/pm/boq/' + it.id + '/rates', { kind: f.kind, description: f.description, unit: f.unit, qtyPerUnit: n(f.qtyPerUnit), rate: n(f.rate), wastePct: n(f.wastePct) }), 'انضاف السطر', () => setF({ ...blank, kind: f.kind }))
+  const add = () => run(() => post('/pm/boq/' + it.id + '/rates', { kind: f.kind, description: f.description, unit: f.unit, qtyPerUnit: n(f.qtyPerUnit), rate: n(f.rate), wastePct: n(f.wastePct) }), 'أُضيف السطر', () => setF({ ...blank, kind: f.kind }))
   const archive = async (id: string) => {
-    const r = await askText('شيل السطر — السبب؟')
-    if (r) run(() => post('/pm/boq-rates/' + id + '/archive', { reason: r }), 'انشال')
+    const r = await askText('إزالة السطر — السبب؟')
+    if (r) run(() => post('/pm/boq-rates/' + id + '/archive', { reason: r }), 'أُزيل')
   }
-  const saveMk = () => run(() => put('/pm/boq/' + it.id + '/markup', { overheadPct: n(m.overheadPct), profitPct: n(m.profitPct) }), 'انحفظت النسب', () => setMk(null))
-  const apply = () => run(() => post('/pm/boq/' + it.id + '/apply-analysis'), 'انكتبت الكلفة والسعر على البند')
+  const saveMk = () => run(() => put('/pm/boq/' + it.id + '/markup', { overheadPct: n(m.overheadPct), profitPct: n(m.profitPct) }), 'حُفظت النسب', () => setMk(null))
+  const apply = () => run(() => post('/pm/boq/' + it.id + '/apply-analysis'), 'كُتبت الكلفة والسعر على البند')
   const diff = (now: number, sug: number) => (now === sug ? <span className="hint">مطابق</span> : <span style={{ color: '#fda4af' }}>{sug > now ? '+' : '−'}{money(Math.abs(sug - now), false)}</span>)
   return (
     <Modal size="xl" title={'تحليل سعر ' + it.code + ' — ' + it.description} onClose={onClose}
@@ -47,7 +47,7 @@ export function RateModal({ item, onClose, onChanged }: { item: Boq; onClose: ()
                 <td>{RATE_KIND[l.kind]}</td><td>{l.description}<div className="hint">ضافه {l.createdByName}</div></td>
                 <td className="num">{l.qtyPerUnit} {l.unit}</td><td className="num">{money(l.rate, false)}</td><td className="num">{l.wastePct ? l.wastePct + '%' : '—'}</td>
                 <td className="num"><b>{money(l.lineCost, false)}</b></td>
-                <td><button className="btn sm ghost" onClick={() => archive(l.id)}>شيل</button></td>
+                <td><button className="btn sm ghost" onClick={() => archive(l.id)}>إزالة</button></td>
               </tr>
             ))}
             <tr>

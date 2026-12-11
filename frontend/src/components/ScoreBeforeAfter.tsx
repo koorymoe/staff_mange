@@ -13,12 +13,12 @@ export default function ScoreBeforeAfter({ staff }: { staff: StaffScore[] }) {
       return { s, now, old: s.legacyBase ?? null, diff: s.legacyBase != null ? now - s.legacyBase : null }
     })
     .sort((a, b) => Math.abs(b.diff ?? 0) - Math.abs(a.diff ?? 0))
-  if (rows.length === 0) return <p className="py-6 text-center text-slate-400">ماكو فنيين أو ليدرية محسوبين بالحسبة الجديدة هالشهر.</p>
+  if (rows.length === 0) return <p className="py-6 text-center text-slate-400">لا يوجد فنيون أو ليدرية محسوبون بالحساب الجديد هذا الشهر.</p>
   const up = rows.filter((x) => (x.diff ?? 0) > 5).length, down = rows.filter((x) => (x.diff ?? 0) < -5).length
   return (
     <div dir="rtl" className="space-y-3">
       <p className="rounded-xl bg-sky-50 px-4 py-2 text-[12.5px] text-sky-900">
-        الرقم قبل الفلوس والانضباط. <b>{up}</b> طلعوا أعلى بأكثر من ٥ نقاط، و<b>{down}</b> نزلوا. الفرق الكبير يستاهل تفتح تفاصيله وتشوف ليش.
+        الرقم قبل الفلوس والانضباط. <b>{up}</b> ارتفعوا بأكثر من ٥ نقاط، و<b>{down}</b> انخفضوا. والفرق الكبير يستحق أن تفتح تفاصيله لترى السبب.
       </p>
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full text-sm">

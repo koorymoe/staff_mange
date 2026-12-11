@@ -81,7 +81,7 @@ export function CurriculumTree() {
             const on = (eff.get(n.id) ?? []).includes(a.id)
             return (
               <button key={a.id} type="button" onClick={() => toggleAud(n, a.id)} aria-pressed={on}
-                title={n.audiences === null && on ? 'ماخذ من الي فوكه — اضغط حتى تحدد لهذا السطر' : ''}
+                title={n.audiences === null && on ? 'يأخذ من السطر الذي فوقه — اضغط لتحدد لهذا السطر' : ''}
                 className={`w-14 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${on ? (n.audiences === null ? 'bg-[#2c5aad]/50 text-white' : 'bg-[#2c5aad] text-white shadow-sm') : 'bg-slate-100 text-slate-400'}`}>
                 {a.label}
               </button>
@@ -100,7 +100,7 @@ export function CurriculumTree() {
         <span className="flex w-32 shrink-0 items-center justify-start gap-2 whitespace-nowrap">
           <span className="w-[4.5rem]">{depth < 3 && <button onClick={() => { setAddUnder(n.id); setChild('') }} className="text-xs font-bold text-[#2c5aad]">+ {LEVEL[depth + 1]}</button>}</span>
           <button onClick={async () => {
-            if (kids.has(n.id)) { setError(`«${n.title}» بيه تفرعات — احذفهن أول`); return }
+            if (kids.has(n.id)) { setError(`«${n.title}» فيه تفرعات — احذفها أولاً`); return }
             if (await askConfirm(`حذف «${n.title}»؟`, { danger: true, okLabel: 'حذف' })) run(api.tcDeleteCurriculum(n.id))
           }} className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">حذف</button>
         </span>
@@ -121,10 +121,10 @@ export function CurriculumTree() {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h3 className="font-extrabold text-[#0f2040]">📚 مفردات المنهج</h3>
       </div>
-      <p className="mb-2 text-xs text-slate-500">المسار (مثلاً داش كام) ← تفرع أول ← تفرع ثاني ← تفرع ثالث. اربط المسار بخدمته حتى الماتشينغ يعرف منين يدرّب. وبعد ما تبني، أشّر على كل سطر لمنو: فني، ليدر، مهندس (تگدر أكثر من وحدة) أو «الكل». السطر الي ما تأشّر عليه ياخذ من الي فوكه.</p>
+      <p className="mb-2 text-xs text-slate-500">المسار (مثلاً كاميرا السيارة) ← تفرع أول ← تفرع ثانٍ ← تفرع ثالث. اربط المسار بخدمته ليعرف الماتشينغ من أين يدرّب. وبعد البناء، أشِّر على كل سطر لمن هو: فني، ليدر، مهندس (يمكنك اختيار أكثر من واحد) أو «الكل». والسطر الذي لا تؤشّر عليه يأخذ من السطر الذي فوقه.</p>
       {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
       <ul>{tracks.map((t) => node(t, 0))}</ul>
-      {tracks.length === 0 && <p className="text-sm text-slate-500">ماكو مسارات بعد.</p>}
+      {tracks.length === 0 && <p className="text-sm text-slate-500">لا توجد مسارات بعد.</p>}
       <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="عنوان المسار (مثلاً: داش كام)" className={`${input} flex-1`} />
         <select value={svc} onChange={(e) => setSvc(e.target.value)} className={input}>
@@ -171,7 +171,7 @@ function ItemsPicker({ n, tree, onStart, onCancel }: { n: TcNeed; tree: TcCurric
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   return (
     <div className="mt-2 space-y-2 rounded-lg bg-blue-50 p-2" data-testid="items-picker">
-      <p className="text-xs font-bold text-[#0f2040]">📚 اختار شنو راح يتدرب عليه من المنهج:</p>
+      <p className="text-xs font-bold text-[#0f2040]">📚 اختر ما سيتدرب عليه من المنهج:</p>
       {tracks.length > 1 && (
         <div className="flex flex-wrap gap-1">
           {tracks.map((t) => (
@@ -187,11 +187,11 @@ function ItemsPicker({ n, tree, onStart, onCancel }: { n: TcNeed; tree: TcCurric
             <span className={depth === 0 ? 'font-bold' : ''}>{r.title}</span>
           </label>
         ))}
-        {list.length === 0 && <p className="text-xs text-slate-500">ماكو مفردات بهالمسار لفئته — ضيفها من «مفردات المنهج».</p>}
+        {list.length === 0 && <p className="text-xs text-slate-500">لا توجد مفردات في هذا المسار لفئته — أضفها من «مفردات المنهج».</p>}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button disabled={list.length > 0 && picked.length === 0} onClick={() => onStart(list.map((x) => x.r.id).filter((id) => picked.includes(id)))} className={btn}>
-          📖 بدي التدريب{picked.length ? ` (${picked.length})` : ''}
+          📖 ابدأ التدريب{picked.length ? ` (${picked.length})` : ''}
         </button>
         <button onClick={onCancel} className="text-xs text-slate-500">إلغاء</button>
       </div>
@@ -222,7 +222,7 @@ function NeedRow({ n, tree, onChange }: { n: TcNeed; tree: TcCurriculum[]; onCha
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
       {mode === '' && (
         <div className="mt-2 flex flex-wrap gap-2">
-          {n.status === 'OPEN' && <button onClick={() => setMode('start')} className={btn}>📖 بدي التدريب</button>}
+          {n.status === 'OPEN' && <button onClick={() => setMode('start')} className={btn}>📖 ابدأ التدريب</button>}
           <button onClick={() => setMode('done')} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white">✅ خلص — اكتب التقرير</button>
           {n.kind === 'SKILL_GAP' && n.status === 'OPEN' && <button onClick={() => setMode('dismiss')} className="text-xs text-slate-500">ما يحتاج</button>}
         </div>
@@ -230,7 +230,7 @@ function NeedRow({ n, tree, onChange }: { n: TcNeed; tree: TcCurriculum[]; onCha
       {mode === 'start' && <ItemsPicker n={n} tree={tree} onStart={(items) => void act('start', { items })} onCancel={() => setMode('')} />}
       {mode === 'done' && (
         <div className="mt-2 space-y-2 rounded-lg bg-emerald-50 p-2">
-          <textarea value={report} onChange={(e) => setReport(e.target.value)} rows={3} placeholder="تقرير التدريب: شنو تدرب، شكد، وشلون صار أداؤه" className={`${input} w-full`} />
+          <textarea value={report} onChange={(e) => setReport(e.target.value)} rows={3} placeholder="تقرير التدريب: على ماذا تدرب، وكم، وكيف كان أداؤه" className={`${input} w-full`} />
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold">تقييمك للموظف:</span>
             {[1, 2, 3, 4, 5].map((s) => (
@@ -243,7 +243,7 @@ function NeedRow({ n, tree, onChange }: { n: TcNeed; tree: TcCurriculum[]; onCha
       )}
       {mode === 'dismiss' && (
         <div className="mt-2 flex gap-2">
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="ليش ما يحتاج؟" className={`${input} flex-1`} />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="لماذا لا يحتاج؟" className={`${input} flex-1`} />
           <button disabled={!note.trim()} onClick={() => void act('dismiss', { note })} className={btn}>تأكيد</button>
           <button onClick={() => setMode('')} className="text-xs text-slate-500">إلغاء</button>
         </div>
@@ -274,16 +274,16 @@ export function MatchingTab({ emps }: { emps: Employee[] }) {
   return (
     <div className="space-y-3">
       <div className={`${card} flex flex-wrap items-center gap-3`}>
-        <h3 className="font-extrabold text-[#0f2040]">🎯 الماتشينغ — منو يحتاج تدريب وعلى شنو</h3>
+        <h3 className="font-extrabold text-[#0f2040]">🎯 الماتشينغ — من يحتاج تدريباً وعلى ماذا</h3>
         <span className="text-sm">إلزامي: <b className="text-red-600">{mandatory}</b> · اقتراح: <b className="text-amber-700">{(rows?.length ?? 0) - mandatory}</b></span>
-        <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={onlyMandatory} onChange={(e) => setOnlyMandatory(e.target.checked)} /> الإلزامي بس</label>
+        <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={onlyMandatory} onChange={(e) => setOnlyMandatory(e.target.checked)} /> الإلزامي فقط</label>
         <button disabled={busy} onClick={() => load(true)} className={`${btn} ms-auto`}>{busy ? 'يحدّث…' : '🔄 حدّث'}</button>
       </div>
-      <p className="text-xs text-slate-500">ماتركس يقرا تقييمات الليدرية بعد الحجوزات (تقييم ١–٢، أو «ما يعرف»، أو «يحتاج تدريب على…») = <b>إلزامي</b> بموعد ٧ أيام وما ينلغي. ويقرا مهارات الموظف بالنظام مقابل الخدمات الي يشتغل عليها = <b>اقتراح</b>.</p>
-      {rows && groups.length === 0 && <p className={`${card} text-center text-slate-500`}>ماكو أحد يحتاج تدريب هسه ✅</p>}
+      <p className="text-xs text-slate-500">يقرأ ماتركس تقييمات الليدرية بعد الحجوزات (تقييم ١–٢، أو «لا يعرف»، أو «يحتاج تدريباً على…») = <b>إلزامي</b> بمهلة ٧ أيام ولا يُلغى. ويقرأ مهارات الموظف في النظام مقابل الخدمات التي يعمل عليها = <b>اقتراح</b>.</p>
+      {rows && groups.length === 0 && <p className={`${card} text-center text-slate-500`}>لا أحد يحتاج تدريباً الآن ✅</p>}
       {groups.map((g) => (
         <div key={g[0].employeeId} className={card} data-testid="need-employee">
-          <h4 className="mb-2 font-extrabold">{g[0].employeeName} <span className="text-xs font-normal text-slate-500">{roleLabel(g[0].employeeRole)} · {g.length} شي</span></h4>
+          <h4 className="mb-2 font-extrabold">{g[0].employeeName} <span className="text-xs font-normal text-slate-500">{roleLabel(g[0].employeeRole)} · {g.length} بند</span></h4>
           <ul className="space-y-2">{g.map((n) => <NeedRow key={n.id} n={n} tree={tree} onChange={() => load()} />)}</ul>
         </div>
       ))}
@@ -295,7 +295,7 @@ export function MatchingTab({ emps }: { emps: Employee[] }) {
             <option value="">— الموظف —</option>
             {emps.filter((e) => e.role !== 'ADMIN' && e.role !== 'OWNER').map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
-          <input value={add.topic} onChange={(e) => setAdd({ ...add, topic: e.target.value })} placeholder="يتدرب على شنو" className={`${input} flex-1`} />
+          <input value={add.topic} onChange={(e) => setAdd({ ...add, topic: e.target.value })} placeholder="على ماذا يتدرب" className={`${input} flex-1`} />
           <input value={add.reason} onChange={(e) => setAdd({ ...add, reason: e.target.value })} placeholder="السبب" className={`${input} flex-1`} />
           <button disabled={!add.employeeId || !add.topic.trim()} className={btn}
             onClick={() => api.tcAddNeed(add).then(() => { setAdd({ employeeId: '', topic: '', reason: '' }); setError(''); load() }).catch((e) => setError(msg(e)))}>إضافة</button>
@@ -311,7 +311,7 @@ export function TrainingReportsTab() {
   useEffect(() => { api.tcMatching('done').then(setRows).catch(() => setRows([])) }, [])
   return (
     <div className="space-y-3">
-      {rows && rows.length === 0 && <p className={`${card} text-center text-slate-500`}>بعد ماكو تدريب مكتمل.</p>}
+      {rows && rows.length === 0 && <p className={`${card} text-center text-slate-500`}>لا يوجد تدريب مكتمل بعد.</p>}
       {(rows ?? []).map((n) => (
         <div key={n.id} className={card} data-testid="training-report">
           <div className="flex flex-wrap items-center gap-2">

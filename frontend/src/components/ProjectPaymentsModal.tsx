@@ -70,10 +70,10 @@ export default function ProjectPaymentsModal({ projectId, title, onClose }: { pr
                 </select>
                 <input value={receipt} onChange={(e) => setReceipt(e.target.value)} placeholder="رقم الوصل" className="rounded-lg border border-slate-300 p-2 text-sm" />
               </div>
-              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="ملاحظة (مثلاً: الدفعة الأولى، منو استلم)" className="w-full rounded-lg border border-slate-300 p-2 text-sm" />
+              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="ملاحظة (مثلاً: الدفعة الأولى، من استلم)" className="w-full rounded-lg border border-slate-300 p-2 text-sm" />
               {num(amount) > 0 && <p className="text-xs text-slate-600">المبلغ: <b>{fmt(num(amount))}</b></p>}
               <button type="button" disabled={busy} onClick={() => void add()} className="w-full rounded-lg bg-emerald-700 py-2 text-sm font-bold text-white disabled:opacity-50">سجّل الدفعة</button>
-              {!st.canVerify && <p className="text-[11px] text-slate-500">الدفعة تنتظر تأكيد المحاسب، بس تدخل بالإحصائيات من هسه.</p>}
+              {!st.canVerify && <p className="text-[11px] text-slate-500">الدفعة تنتظر تأكيد المحاسب، لكنها تدخل في الإحصائيات من الآن.</p>}
             </div>
 
             <div className="space-y-1.5">
@@ -91,7 +91,7 @@ export default function ProjectPaymentsModal({ projectId, title, onClose }: { pr
                   <p className="text-[11px] text-slate-500">سجّلها {p.createdBy ?? '—'}{p.note && ` · ${p.note}`}</p>
                 </div>
               ))}
-              {st.payments.length === 0 && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">🤖 ماتركس: ماكو ولا دفعة مسجّلة على هالمشروع.</p>}
+              {st.payments.length === 0 && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">🤖 ماتركس: لا توجد أي دفعة مسجّلة على هذا المشروع.</p>}
             </div>
           </div>
         )}

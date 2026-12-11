@@ -136,7 +136,7 @@ func registerQuoteTools(a *MatrixAgent, quotes *QuotationService, tc *SecretaryT
 				total += qty * price
 			}
 			if len(req.Items) == 0 {
-				return "", fmt.Errorf("ماكو بنود بالعرض")
+				return "", fmt.Errorf("لا توجد بنود في العرض")
 			}
 			q, err := quotes.Create(req, req.CreatedByEmployeeID, "OWNER") // ايريس للمالك بس
 			if err != nil {

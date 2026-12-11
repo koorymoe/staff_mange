@@ -74,12 +74,12 @@ export default function PushToggle() {
       {state === 'denied' && <p className="text-slate-500">🔕 الإشعارات مقفولة من إعدادات المتصفح — فعّلها من هناك.</p>}
       {(state === 'off' || state === 'busy') && (
         <button type="button" disabled={state === 'busy'} onClick={() => void enable()} className="w-full rounded-lg bg-[#0f2040] px-3 py-1.5 font-bold text-white disabled:opacity-50">
-          🔔 فعّل الإشعارات على هالجهاز
+          🔔 فعّل الإشعارات على هذا الجهاز
         </button>
       )}
       {state === 'on' && (
         <div className="flex items-center justify-between">
-          <span className="font-bold text-emerald-700">🔔 الإشعارات مفعّلة على هالجهاز</span>
+          <span className="font-bold text-emerald-700">🔔 الإشعارات مفعّلة على هذا الجهاز</span>
           <button type="button" onClick={() => void disable()} className="text-slate-500 underline">طفّيها</button>
         </div>
       )}

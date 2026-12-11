@@ -10,7 +10,7 @@ export default function CustomerSignatureView({ bookingId }: { bookingId: string
     return () => { alive = false }
   }, [bookingId])
   if (s === undefined) return null
-  if (!s) return <p className="text-xs text-slate-400">✍️ ماكو توقيع زبون على هذا الحجز</p>
+  if (!s) return <p className="text-xs text-slate-400">✍️ لا يوجد توقيع زبون على هذا الحجز</p>
   return (
     <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-2">
       <p className="text-xs font-bold text-emerald-800">

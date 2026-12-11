@@ -23,8 +23,8 @@ export default function AgentFeedback({ path }: { path: string }) {
     return <span className="text-[10px] font-bold text-slate-400">{good ? '👍 شكراً' : '👎 وصل — راح يتعلم منه'}</span>
   return (
     <span className="inline-flex flex-wrap items-center gap-1 text-[10px]">
-      <button type="button" aria-label="جواب زين" title="جواب زين" disabled={busy} onClick={() => void save(true)} className="rounded px-1 hover:bg-emerald-50">👍</button>
-      <button type="button" aria-label="جواب مو زين" title="جواب مو زين" onClick={() => setState('note')} className="rounded px-1 hover:bg-rose-50">👎</button>
+      <button type="button" aria-label="جواب جيد" title="جواب جيد" disabled={busy} onClick={() => void save(true)} className="rounded px-1 hover:bg-emerald-50">👍</button>
+      <button type="button" aria-label="جواب غير جيد" title="جواب غير جيد" onClick={() => setState('note')} className="rounded px-1 hover:bg-rose-50">👎</button>
       {state === 'error' && <span className="text-rose-500">تعذر الحفظ</span>}
       {state === 'note' && (
         <span className="inline-flex items-center gap-1">
@@ -33,7 +33,7 @@ export default function AgentFeedback({ path }: { path: string }) {
             value={note}
             onChange={(e) => setNote(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') void save(false, note) }}
-            placeholder="شنو الغلط؟ (اختياري)"
+            placeholder="ما الخطأ؟ (اختياري)"
             className="w-40 rounded border border-rose-200 px-1.5 py-0.5 text-[11px] text-slate-700 outline-none"
           />
           <button type="button" disabled={busy} onClick={() => void save(false, note)} className="disabled:opacity-50 rounded bg-rose-600 px-2 py-0.5 font-bold text-white">إرسال</button>

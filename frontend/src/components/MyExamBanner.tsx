@@ -16,7 +16,7 @@ export default function MyExamBanner() {
   if (!title || loc.pathname === '/my-exam') return null
   return (
     <Link to="/my-exam" dir="rtl" className="mb-3 flex items-center justify-between rounded-xl bg-gradient-to-l from-[#0f2040] to-[#2c5aad] px-4 py-2.5 text-sm font-bold text-white shadow">
-      <span>📝 عندك {title} — سوّيه من هنا</span><span>←</span>
+      <span>📝 لديك {title} — أدِّه من هنا</span><span>←</span>
     </Link>
   )
 }

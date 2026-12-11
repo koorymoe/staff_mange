@@ -19,7 +19,7 @@ import (
 //   - نقص العدّة بعد الشغل ← إداري الكميات يگول «مبرَّر» (ScoreJustify)
 // الموظف الي ماله مكان بالهيكل: المالك أو مدير النظام يأكدون.
 
-var ErrReviewHidden = errors.New("مو موجود")
+var ErrReviewHidden = errors.New("غير موجود")
 
 // deptHeadSQL: $1 مدير/نائب الإدارة (مستوى الإدارة، مو الوحدة) الي الموظف (target) بيها.
 // النائب ما يأكد على مديره.
@@ -201,7 +201,7 @@ func (s *ScoreReviewService) NotifyDaily(now time.Time, claim func(key, day stri
 		}
 	}
 	for id, n := range count {
-		_ = s.notif.Create(id, "SCORE_REVIEW", fmt.Sprintf("⚖️ عندك %d تقييم سلبي ينتظر تأكيدك (تقييم ليدر سيء أو مشكلة وظيفية) — «تأكيد التقييمات». الي ما تأكده ما ينحسب.", n))
+		_ = s.notif.Create(id, "SCORE_REVIEW", fmt.Sprintf("⚖️ لديك %d تقييم سلبي ينتظر تأكيدك (تقييم ليدر سيئ أو مشكلة وظيفية) — «تأكيد التقييمات». ما لا تؤكده لا يُحسب.", n))
 	}
 	if orphans > 0 && notifyAdmins != nil {
 		notifyAdmins(fmt.Sprintf("⚖️ %d تقييم سلبي ينتظر تأكيد لموظفين ما إلهم مدير إدارة بالهيكل — «تأكيد التقييمات».", orphans))
@@ -212,7 +212,7 @@ func (s *ScoreReviewService) NotifyDaily(now time.Time, claim func(key, day stri
 // ═══ عذر المحطة (دازاي 11-19) «اريد النظام يعذر وبنفس الوقت مايعذر» ═══
 // الموظف يعتذر عن محطة خسر بيها نقاط؛ مدير/نائب إدارته يقبل (تنحسب كاملة) أو يرفض.
 
-var ErrExcuseInvalid = errors.New("هالمحطة ما خسرت بيها نقاط، أو اعتذرت عنها قبل")
+var ErrExcuseInvalid = errors.New("لم تخسر نقاطاً في هذه المحطة، أو اعتذرت عنها من قبل")
 
 // SubmitExcuse يسجّل عذر الموظف على محطة إله بيها نقاط ناقصة.
 func (s *ScoreReviewService) SubmitExcuse(me, bookingID, stationKey, reason string) error {
@@ -250,7 +250,7 @@ func (s *ScoreReviewService) DecideExcuse(me, role, id string, approve bool) err
 	if s.notif != nil {
 		msg := "❌ مديرك ما قبل عذرك على المحطة."
 		if approve {
-			msg = "✅ مديرك قبل عذرك — المحطة انحسبت كاملة."
+			msg = "✅ قبل مديرك عذرك — حُسبت المحطة كاملة."
 		}
 		_ = s.notif.Create(emp, "SCORE_REVIEW", msg)
 	}

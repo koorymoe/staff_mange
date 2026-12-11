@@ -75,7 +75,7 @@ export default function CustomerAppAdminPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-100 bg-gradient-to-l from-sky-50 to-white p-5 shadow-sm">
         <div>
           <h1 className="text-2xl font-black text-[#0f2040]">📱 تطبيق الزبائن</h1>
-          <p className="text-sm text-slate-500">الي يشوفه الزبون بالتطبيق: العروض وصور أعمالنا — وماتركس هو الي يرد عليه ويسجّل حجوزاته.</p>
+          <p className="text-sm text-slate-500">ما يراه الزبون في التطبيق: العروض وصور أعمالنا — وماتركس هو الذي يرد عليه ويسجّل حجوزاته.</p>
         </div>
         <div className="flex gap-2 text-center text-xs">
           <span className="rounded-xl bg-emerald-50 px-3 py-2 text-emerald-700"><b className="block text-lg">{live}</b>منشور</span>
@@ -100,7 +100,7 @@ export default function CustomerAppAdminPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {promos === null && <div className="h-40 animate-pulse rounded-2xl bg-slate-100" />}
-            {promos?.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-slate-400 shadow-sm sm:col-span-2 xl:col-span-3">ماكو محتوى بعد — ضيف أول عرض، أو خلي ماتركس يقترح.</p>}
+            {promos?.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-slate-400 shadow-sm sm:col-span-2 xl:col-span-3">لا يوجد محتوى بعد — أضف أول عرض، أو دع ماتركس يقترح.</p>}
             {promos?.map((p) => (
               <article key={p.id} className={`overflow-hidden rounded-2xl border bg-white shadow-sm ${p.active ? 'border-emerald-200' : 'border-amber-200'}`}>
                 {p.hasImage ? <img src={api.customerPromoImageUrl(p.id)} alt="" className="h-36 w-full object-cover" /> : <div className="grid h-24 place-items-center bg-slate-50 text-3xl">{p.kind === 'work' ? '🏗️' : '🎁'}</div>}
@@ -136,7 +136,7 @@ export default function CustomerAppAdminPage() {
             <thead className="bg-slate-50 text-xs text-slate-500"><tr>{['الزبون', 'اسم المستخدم', 'الهاتف', 'الإيميل', 'رسائل', 'حجوزات من التطبيق', 'سجّل', ''].map((h, i) => <th key={i} className="p-3 text-right">{h}</th>)}</tr></thead>
             <tbody>
               {accounts === null && <tr><td colSpan={8} className="p-6 text-center text-slate-400">جاري التحميل…</td></tr>}
-              {accounts?.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-slate-400">ماكو زبون سجّل بالتطبيق بعد.</td></tr>}
+              {accounts?.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-slate-400">لم يسجّل أي زبون في التطبيق بعد.</td></tr>}
               {accounts?.map((a) => (
                 <tr key={a.id} className="border-t border-slate-100">
                   <td className="p-3 font-bold text-[#0f2040]">{a.name}{!a.verified && <span className="mr-1 text-[10px] text-amber-600">(ما أكّد إيميله)</span>}</td>
@@ -226,7 +226,7 @@ function ServicesTab() {
   }
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-500">كل خدمة تطلع بالتطبيق بصورتها ووصفها ومميزاتها. «يبدأ من» يطلع بس إذا كتبته. التقييم يجي من تقييمات الزبائن الحقيقية.</p>
+      <p className="text-sm text-slate-500">تظهر كل خدمة في التطبيق بصورتها ووصفها ومميزاتها. ولا يظهر «يبدأ من» إلا إذا كتبته. ويأتي التقييم من تقييمات الزبائن الحقيقية.</p>
       {msg && <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{msg}</p>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {rows === null && <div className="h-40 animate-pulse rounded-2xl bg-slate-100" />}
@@ -290,7 +290,7 @@ function BranchesTab() {
       <button onClick={() => setEdit({})} className="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white">+ فرع</button>
       {msg && <p className="text-sm text-rose-700">{msg}</p>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {rows?.length === 0 && <p className="text-sm text-slate-400">ماكو فروع — ضيفها حتى تطلع للزبون بـ«فروعنا».</p>}
+        {rows?.length === 0 && <p className="text-sm text-slate-400">لا توجد فروع — أضفها لتظهر للزبون في «فروعنا».</p>}
         {rows?.map((b) => (
           <div key={b.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <p className="font-extrabold text-[#0f2040]">📍 {b.name}</p>
@@ -325,7 +325,7 @@ function RatingsTab() {
         <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500"><tr>{['الحجز', 'الزبون', 'الخدمة', 'الفني', 'التقييم', 'الملاحظة', 'التاريخ'].map((h) => <th key={h} className="p-3 text-right">{h}</th>)}</tr></thead>
           <tbody>
-            {rows?.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-slate-400">ماكو تقييمات بعد — الزبون يقيّم بعد ما يخلص حجزه.</td></tr>}
+            {rows?.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-slate-400">لا توجد تقييمات بعد — يقيّم الزبون بعد انتهاء حجزه.</td></tr>}
             {rows?.map((r) => (
               <tr key={r.code + r.createdAt} className="border-t border-slate-100">
                 <td className="p-3 font-mono text-xs">{r.code}</td><td className="p-3 font-bold">{r.customer}</td><td className="p-3 text-xs">{r.service}</td>
@@ -349,14 +349,14 @@ function MailStatus() {
   useEffect(() => { apiRequest<{ configured: boolean; from: string }>('/customer-app/mail-status').then(setSt).catch(swallow) }, [])
   const test = async () => {
     setBusy(true); setRes(null)
-    try { await apiRequest('/customer-app/mail-test', { method: 'POST', body: JSON.stringify({ to }) }); setRes({ ok: true, msg: `انرسل ✓ — شوف وارد ${to} (أو الـSpam)` }) }
+    try { await apiRequest('/customer-app/mail-test', { method: 'POST', body: JSON.stringify({ to }) }); setRes({ ok: true, msg: `أُرسل ✓ — راجع بريد ${to} الوارد (أو مجلد الرسائل غير المرغوبة)` }) }
     catch (e) { setRes({ ok: false, msg: e instanceof Error ? e.message : 'فشل' }) } finally { setBusy(false) }
   }
   if (!st) return null
   return (
     <div className={`rounded-2xl border p-4 text-sm ${st.configured ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-300 bg-amber-50'}`}>
       {st.configured
-        ? <p className="font-bold text-emerald-800">✅ إرسال رموز التأكيد شغّال من <span dir="ltr">{st.from}</span></p>
+        ? <p className="font-bold text-emerald-800">✅ إرسال رموز التأكيد يعمل من <span dir="ltr">{st.from}</span></p>
         : <div className="text-amber-900"><p className="font-bold">⚠️ إرسال رموز التأكيد متوقف — ناقص إعدادات Gmail بملف .env على السيرفر</p>
             <p className="mt-1 text-xs">SMTP_HOST=smtp.gmail.com · SMTP_PORT=587 · SMTP_USER · SMTP_PASS (كلمة سر التطبيق) · MAIL_FROM — بعدها: docker compose up -d backend</p></div>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -385,14 +385,14 @@ function PartnersTab() {
     } catch (e) { setMsg(e instanceof Error ? e.message : 'خطأ') }
   }
   const toggle = async (p: Partner) => {
-    if (p.active && !(await askConfirm(`توقف مفتاح «${p.name}»؟ البروشور مالته يبطل يرسل حجوزات (تكدر ترجعه).`))) return
+    if (p.active && !(await askConfirm(`أتوقف مفتاح «${p.name}»؟ سيتوقف البروشور الخاص به عن إرسال الحجوزات (ويمكنك إعادته).`))) return
     await apiRequest(`/customer-app/partners/${p.id}`, { method: 'PUT', body: JSON.stringify({ active: !p.active }) }).catch((e) => setMsg(e.message))
     load()
   }
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <p className="text-sm text-slate-600">كل شريك ياخذ مفتاح. البروشور مالته يرسل الحجز وينزل عدنا بـ«بانتظار التثبيت» باسم المصدر «📰 بروشور». المفتاح ما يقرا أي بيانات من النظام — بس يسجّل حجز ويشوف أسماء الخدمات. الشرح الكامل للمبرمج بملف docs/partner-booking-api.md.</p>
+        <p className="text-sm text-slate-600">يأخذ كل شريك مفتاحاً. يرسل البروشور الخاص به الحجز فيصلنا في «بانتظار التثبيت» باسم المصدر «📰 بروشور». ولا يقرأ المفتاح أي بيانات من النظام — بل يسجّل الحجز ويرى أسماء الخدمات فقط. والشرح الكامل للمبرمج في الملف docs/partner-booking-api.md.</p>
         <div className="mt-3 flex gap-2">
           <input className={inp} placeholder="اسم الشريك (مثلاً: بروشور أحمد)" value={name} onChange={(e) => setName(e.target.value)} />
           <button onClick={create} className="shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white">+ مفتاح جديد</button>
@@ -400,7 +400,7 @@ function PartnersTab() {
         {msg && <p className="mt-2 text-sm text-rose-600">{msg}</p>}
         {newKey && (
           <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">
-            <p className="font-bold text-amber-800">⚠️ انسخ المفتاح هسه — ما راح ينعرض مرة ثانية:</p>
+            <p className="font-bold text-amber-800">⚠️ انسخ المفتاح الآن — لن يُعرض مرة أخرى:</p>
             <code dir="ltr" className="mt-2 block break-all rounded bg-white p-2 text-xs">{newKey}</code>
             <button onClick={() => { navigator.clipboard.writeText(newKey).catch(swallow) }} className="mt-2 rounded-lg border border-amber-400 px-3 py-1 text-xs font-bold">📋 نسخ</button>
           </div>
@@ -411,14 +411,14 @@ function PartnersTab() {
           <thead className="bg-slate-50 text-xs text-slate-500"><tr>{['الشريك', 'المفتاح', 'حجوزات', 'آخر استعمال', 'الحالة', ''].map((h, i) => <th key={i} className="p-3 text-right">{h}</th>)}</tr></thead>
           <tbody>
             {rows === null ? <tr><td colSpan={6} className="p-4 text-center text-slate-400">جاري التحميل…</td></tr>
-              : rows.length === 0 ? <tr><td colSpan={6} className="p-4 text-center text-slate-400">ماكو شركاء بعد</td></tr>
+              : rows.length === 0 ? <tr><td colSpan={6} className="p-4 text-center text-slate-400">لا يوجد شركاء بعد</td></tr>
               : rows.map((p) => (
                 <tr key={p.id} className="border-t border-slate-100">
                   <td className="p-3 font-bold">{p.name}</td>
                   <td className="p-3" dir="ltr"><code className="text-xs">bp_{p.keyHint}</code></td>
                   <td className="p-3">{p.bookings}</td>
                   <td className="p-3 text-slate-500">{p.lastUsedAt ? new Date(p.lastUsedAt).toLocaleString('ar-IQ') : '—'}</td>
-                  <td className="p-3">{p.active ? <span className="text-emerald-700">✅ شغّال</span> : <span className="text-slate-400">⏸️ موقوف</span>}</td>
+                  <td className="p-3">{p.active ? <span className="text-emerald-700">✅ مفعّل</span> : <span className="text-slate-400">⏸️ موقوف</span>}</td>
                   <td className="p-3"><button onClick={() => toggle(p)} className={p.active ? BTN_DANGER_SOFT : 'rounded-lg border px-3 py-1 text-xs'}>{p.active ? 'إيقاف' : 'تشغيل'}</button></td>
                 </tr>
               ))}

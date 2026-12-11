@@ -199,7 +199,7 @@ async function browserSpeak(text: string, me: number): Promise<void> {
   }
 }
 
-const NOTHING = 'ما گدرت أشغّل صوت كمال على هالجهاز — الرد مكتوب فوگ'
+const NOTHING = 'تعذّر تشغيل صوت كمال على هذا الجهاز — الرد مكتوب في الأعلى'
 
 /** يحچي القطع بالترتيب: السيرفر أول، وإذا ما گدر صوت المتصفح. يرمي خطأ بس إذا ولا شي حچى. */
 export async function speakChunks(chunks: string[]): Promise<void> {

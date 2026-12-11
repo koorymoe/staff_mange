@@ -18,7 +18,7 @@ func TestExplainOne(t *testing.T) {
 		t.Fatalf("الإداري ما تنحسب عليه فلوس: %+v", coord)
 	}
 	ai := ExplainOne(repository.Scorable{ID: "a", Role: "IT_SUPPORT", AIOnly: true})
-	if len(ai.Raters) != 1 || !strings.Contains(ai.Raters[0], "ماتركس بس") {
+	if len(ai.Raters) != 1 || !strings.Contains(ai.Raters[0], "ماتركس فقط") {
 		t.Fatalf("ماتركس بس: %+v", ai.Raters)
 	}
 	off := ExplainOne(repository.Scorable{ID: "o", Role: "IT_SUPPORT", OffSystem: true})

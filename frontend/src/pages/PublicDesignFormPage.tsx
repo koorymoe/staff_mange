@@ -111,7 +111,7 @@ export default function PublicDesignFormPage() {
           ) : (
             <form onSubmit={handleSubmit} style={{ padding: '28px 30px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
               {questions.length === 0 && (
-                <p className="text-[#9aa0c2] text-center">ما اكو أسئلة بهذي الفورمة بعد.</p>
+                <p className="text-[#9aa0c2] text-center">لا توجد أسئلة في هذه الاستمارة بعد.</p>
               )}
               {questions.map((q) => (
                 <div key={q.id}>

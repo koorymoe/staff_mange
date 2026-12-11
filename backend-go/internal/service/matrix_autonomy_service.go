@@ -332,7 +332,7 @@ func (s *MatrixAutonomyService) ActiveAutoCrew() []map[string]string {
 func (s *MatrixAutonomyService) UndoAutoCrew(actionID, by string) error {
 	a, err := s.actions.Find(actionID)
 	if err != nil || a.Kind != model.AiActionAutoCrew {
-		return fmt.Errorf("مو تكليف من ماتركس")
+		return fmt.Errorf("ليس تكليفاً من ماتركس")
 	}
 	return s.auto.Undo(actionID, by)
 }

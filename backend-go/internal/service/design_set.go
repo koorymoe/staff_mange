@@ -125,7 +125,7 @@ func NewDesignSetService(db *sqlx.DB, tasks *repository.ExtraTaskRepository, not
 	return &DesignSetService{db: db, tasks: tasks, notif: notif}
 }
 
-var ErrDesignHidden = errors.New("مو موجود")
+var ErrDesignHidden = errors.New("غير موجود")
 
 // ── الصلاحيات ──
 // يدير (ينشئ صيت، يوزّع، يعدّل الأدوات): المالك/مدير النظام، مدير/نائب الهندسة،
@@ -288,7 +288,7 @@ func (s *DesignSetService) Create(emp, role string, perms []string, in DesignSet
 		VALUES ($1, NULLIF($2, ''), NULLIF($3, ''), NULLIF(btrim($4), ''), $5) RETURNING id`,
 		in.Title, in.ProjectID, in.CustomerID, in.Notes, emp); err != nil {
 		if strings.Contains(err.Error(), "foreign key") {
-			return "", errors.New("المشروع أو الزبون مو موجود")
+			return "", errors.New("المشروع أو الزبون غير موجود")
 		}
 		return "", err
 	}
@@ -461,13 +461,13 @@ func (s *DesignSetService) AddFile(emp, role string, perms []string, sectionID s
 		return "", errors.New("الرابط لازم يبدي بـ https://")
 	}
 	if in.FileKey != "" && !strings.HasPrefix(in.FileKey, "/api/files/designs/") {
-		return "", errors.New("الملف لازم ينرفع لمجلد التصاميم")
+		return "", errors.New("يجب رفع الملف إلى مجلد التصاميم")
 	}
 	if in.Title == "" {
 		in.Title = disciplineName(sc.Discipline)
 	}
 	if len([]rune(in.Title)) > 200 || len(in.URL) > 2000 {
-		return "", errors.New("الاسم أو الرابط طويل هواية")
+		return "", errors.New("الاسم أو الرابط طويل جداً")
 	}
 	var id string
 	err = s.db.Get(&id, `INSERT INTO "DesignFile" ("sectionId", title, "fileKey", "fileType", url, "toolName", "uploadedById")
@@ -546,10 +546,10 @@ func (s *DesignSetService) Review(emp, role, sectionID string, approve bool, not
 	if !approve {
 		status = "RETURNED"
 		if len([]rune(note)) < 5 {
-			return errors.New("اكتب شنو لازم يتعدل حتى ترجّعه")
+			return errors.New("اكتب ما يجب تعديله لتُرجعه")
 		}
 	} else if sc.Status != "REVIEW" {
-		return errors.New("التخصص مو مرفوع للمراجعة")
+		return errors.New("التخصص غير مرفوع للمراجعة")
 	}
 	if _, err := s.db.Exec(`UPDATE "DesignSection" SET status = $2, "reviewNote" = NULLIF($3, ''), "reviewedById" = $4, "reviewedAt" = now() WHERE id = $1`,
 		sectionID, status, note, emp); err != nil {

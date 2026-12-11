@@ -14,7 +14,7 @@ export default function CostCalcPage() {
   const top = isAdminOrOwner(employee)
   const has = (...p: string[]) => top || p.some((x) => permissions.includes(x))
   return (
-    <TabHub title="حساب الكلفة" icon="🧮" subtitle="اختار شنو تريد تحسب"
+    <TabHub title="حساب الكلفة" icon="🧮" subtitle="اختر ما تريد حسابه"
       tabs={[
         { id: 'cost', label: 'حساب الكلفة', icon: '🧮', show: has('execution_cost'), render: () => <LeaderInvoiceNew /> },
         { id: 'install', label: 'تكاليف الشد', icon: '🔧', show: top || employee?.role === 'FINANCE' || has('gps_install_costs'), render: () => <GpsInstallCostsPage /> },

@@ -68,7 +68,7 @@ func RequireAuth(auth *service.AuthService, employees *repository.EmployeeReposi
 			// (دازاي 11-29) مفتاح المراجعة — قراءة بس بعين المالك
 			if ctx, ok, denied := agentReader(r); ok { // (بالتجربة: AGENT_KEY_WRITE يفتح الكتابة)
 				if denied {
-					writeError(w, http.StatusForbidden, "🔑 مفتاح المراجعة — قراءة بس")
+					writeError(w, http.StatusForbidden, "🔑 مفتاح المراجعة — قراءة فقط")
 					return
 				}
 				next.ServeHTTP(w, r.WithContext(ctx))
@@ -152,7 +152,7 @@ func RequireAuth(auth *service.AuthService, employees *repository.EmployeeReposi
 					if stealthRecorder != nil {
 						go stealthRecorder(claims.StealthBy, claims.EmployeeID, r.Method, r.URL.Path, http.StatusForbidden)
 					}
-					writeError(w, http.StatusForbidden, "🔍 وضع الفحص — قراءة بس، ما ينحفظ شي باسم الموظف")
+					writeError(w, http.StatusForbidden, "🔍 وضع الفحص — قراءة فقط، لا يُحفظ شيء باسم الموظف")
 					return
 				}
 				next.ServeHTTP(w, r.WithContext(ctx))
@@ -234,7 +234,7 @@ func registerAuthzViolation(employeeID string, now time.Time) int {
 func recordViolationAndBlock(w http.ResponseWriter, r *http.Request, employees *repository.EmployeeRepository, notifications *repository.NotificationRepository, employeeID string) {
 	// 🕶️ المالك بالدخول المتخفي: الرفض ما ينحسب مخالفة على الموظف ولا يقرّبه من الحظر
 	if r != nil && IsStealth(r) {
-		writeError(w, http.StatusForbidden, "🔍 وضع الفحص — هذا مو مسموح لدور هذا الموظف (ما انحسبت مخالفة)")
+		writeError(w, http.StatusForbidden, "🔍 وضع الفحص — هذا غير مسموح لدور هذا الموظف (لم تُحسب مخالفة)")
 		return
 	}
 	RecordViolation(r, employees, notifications, employeeID)
@@ -269,7 +269,7 @@ func RecordViolation(r *http.Request, employees *repository.EmployeeRepository, 
 
 				if recent >= authzLockThreshold {
 					locked, _ := lockoutRepo.Lock(employeeID, repository.LockReasonAuthzAbuse,
-						fmt.Sprintf("حاول %d مرات يوصل لعمليات مو مخوّل لها خلال %s", recent, authzLockWindow))
+						fmt.Sprintf("حاول %d مرات الوصول إلى عمليات غير مخوّل بها خلال %s", recent, authzLockWindow))
 					if locked {
 						_ = lockoutRepo.LogEvent(&employeeID, name, "ACCOUNT_LOCKED",
 							"انحظر تلقائياً بعد تكرار محاولات وصول غير مخوّلة", "", "")
@@ -282,7 +282,7 @@ func RecordViolation(r *http.Request, employees *repository.EmployeeRepository, 
 			}
 			if violations > 0 && violations%authzViolationNotifyThreshold == 0 && notifications != nil {
 				_ = notifications.CreateForRole("ADMIN", "authz_violation",
-					fmt.Sprintf("⚠️ الموظف %s حاول %d مرة يوصل لعملية مو مخوّل لها — راجع صلاحياته/دوره", name, violations))
+					fmt.Sprintf("⚠️ الموظف %s حاول %d مرة الوصول إلى عملية غير مخوّل بها — راجع صلاحياته/دوره", name, violations))
 			}
 		}
 	}

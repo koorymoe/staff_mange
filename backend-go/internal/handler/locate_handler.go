@@ -90,10 +90,10 @@ func (h *LocateHandler) Locate(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case row.Archived != nil:
 		res.Where, res.Route = "أرشيف الحجوزات", "/bookings-archive"
-		res.Hint = "الحجز انأرشف — تلگاه بالأرشيف مو بالحجوزات."
+		res.Hint = "أُرشف الحجز — تجده في الأرشيف لا في الحجوزات."
 	case row.Cancelled != nil || row.Status == "CANCELLED":
 		res.Where, res.Route = "الحجوزات الملغاة", "/bookings"
-		res.Hint = "الحجز انلغى — يظهر بالحجوزات بحالة «ملغى»."
+		res.Hint = "أُلغي الحجز — يظهر في الحجوزات بحالة «ملغى»."
 	case row.Status == "COMPLETED":
 		res.Where, res.Route = "الحجوزات المنجزة", "/bookings"
 		res.Hint = "الحجز انخلص — رشّح الحجوزات على «منجز»."

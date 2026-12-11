@@ -123,9 +123,9 @@ func (r *ComplaintRepository) NoAnswer(id string) (*model.Complaint, error) {
 		var next *time.Time
 		errlog.Err(r.db.Get(&next, `SELECT "nextCallAt" FROM "Complaint" WHERE id = $1 AND "nextCallAt" > now()`, id))
 		if next != nil {
-			return nil, errors.New("المحاولة الجاية بعد " + next.In(timeutil.CompanyLocation()).Format("2006-01-02 15:04") + " — اتصل بالزبون وكتها")
+			return nil, errors.New("المحاولة التالية بعد " + next.In(timeutil.CompanyLocation()).Format("2006-01-02 15:04") + " — اتصل بالزبون وكتها")
 		}
-		return nil, errors.New("الشكوى مغلقة أو انتصل بالزبون — ما تنسجّل «ما رد»")
+		return nil, errors.New("الشكوى مغلقة أو اتُّصل بالزبون — لا يُسجَّل «لم يرد»")
 	}
 	return r.Find(id)
 }

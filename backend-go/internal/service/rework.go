@@ -56,7 +56,7 @@ func (r *Rework) CanDecide(emp string) bool {
 func (r *Rework) bookingID(code string) (string, error) {
 	var id string
 	if err := r.db.Get(&id, `SELECT id FROM "Booking" WHERE upper(code) = upper(btrim($1))`, code); err != nil {
-		return "", fmt.Errorf("الحجز %s مو موجود", strings.TrimSpace(code))
+		return "", fmt.Errorf("الحجز %s غير موجود", strings.TrimSpace(code))
 	}
 	return id, nil
 }
@@ -78,7 +78,7 @@ func (r *Rework) CanReport(emp string) bool {
 func (r *Rework) Submit(emp, fixCode, origCode, note string) error {
 	note = strings.TrimSpace(note)
 	if len([]rune(note)) < 5 {
-		return errors.New("اكتب شنو چان الخطأ الفني")
+		return errors.New("اكتب ما كان الخطأ الفني")
 	}
 	orig, err := r.bookingID(origCode)
 	if err != nil {
@@ -98,12 +98,12 @@ func (r *Rework) Submit(emp, fixCode, origCode, note string) error {
 	}
 	if !reporter {
 		if fix == nil {
-			return errors.New("اختار حجز التصحيح الي اشتغلتوه")
+			return errors.New("اختر حجز التصحيح الذي عملتم عليه")
 		}
 		var inCrew bool
 		_ = r.db.Get(&inCrew, `SELECT EXISTS (SELECT 1 FROM "BookingAssignment" WHERE "bookingId" = $1 AND "employeeId" = $2) OR booking_leader_id($1) = $2`, *fix, emp)
 		if !inCrew {
-			return errors.New("بس الكادر الي اشتغل حجز التصحيح يسجّله")
+			return errors.New("لا يسجّله إلا الكادر الذي عمل على حجز التصحيح")
 		}
 	}
 	if _, err := r.db.Exec(`INSERT INTO "ReworkClaim" ("fixBookingId", "originalBookingId", note, "createdById") VALUES ($1, $2, $3, $4)`, fix, orig, note, emp); err != nil {
@@ -236,7 +236,7 @@ func (r *Rework) Decide(emp, id string, approve bool, note string) error {
 	if c.FixP != nil {
 		c.Fix = *c.FixP
 	} else if approve {
-		return errors.New("اربط حجز التصحيح أول — منه تنحسب ساعات التصليح")
+		return errors.New("اربط حجز التصحيح أولاً — منه تُحسب ساعات الإصلاح")
 	}
 	if !approve {
 		_, err := tx.Exec(`UPDATE "ReworkClaim" SET status = 'REJECTED', "decidedById" = $2, "decidedAt" = now(), "decisionNote" = NULLIF(btrim($3), '') WHERE id = $1`, id, emp, note)
@@ -249,7 +249,7 @@ func (r *Rework) Decide(emp, id string, approve bool, note string) error {
 	_ = tx.Get(&hours, `SELECT (extract(epoch FROM ("completedAt" - COALESCE("startedAt", "arrivedAt"))) / 3600)::float8
 		FROM "Booking" WHERE id = $1 AND "completedAt" IS NOT NULL AND COALESCE("startedAt", "arrivedAt") IS NOT NULL`, c.Fix)
 	if hours == nil || *hours <= 0 {
-		return errors.New("حجز التصحيح ما بيه وقت وصول أو بداية وإنهاء — لازم ينكمل الحجز حتى تنحسب الساعات")
+		return errors.New("حجز التصحيح ليس فيه وقت وصول أو بداية وإنهاء — يجب أن يكتمل الحجز لتُحسب الساعات")
 	}
 	h := math.Min(*hours, reworkMaxHours)
 	h = math.Round(h*100) / 100
@@ -263,7 +263,7 @@ func (r *Rework) Decide(emp, id string, approve bool, note string) error {
 		return err
 	}
 	if len(fixCrew) == 0 || len(origCrew) == 0 {
-		return errors.New("لازم الحجزين بيهن كادر مسجّل (وكادر الأصلي مو نفس الي صلّح)")
+		return errors.New("يجب أن يكون في الحجزين كادر مسجّل (وكادر الأصلي غير الذي أصلح)")
 	}
 	rep, err := r.costs.Report(timeutil.ThisPeriod(), time.Now())
 	if err != nil {
@@ -287,7 +287,7 @@ func (r *Rework) Decide(emp, id string, approve bool, note string) error {
 		}
 	}
 	if total <= 0 {
-		return errors.New("الي صلّحوا ما إلهم سعر ساعة — سجّلهم بـ«تكاليف الشركة والأهداف» أول")
+		return errors.New("من أصلحوا ليس لهم سعر ساعة — سجّلهم في «تكاليف الشركة والأهداف» أولاً")
 	}
 	share := math.Round(total / float64(len(origCrew)))
 	for _, e := range origCrew {
@@ -297,7 +297,7 @@ func (r *Rework) Decide(emp, id string, approve bool, note string) error {
 	}
 	dn := strings.TrimSpace(note)
 	if missing > 0 {
-		dn = strings.TrimSpace(dn + fmt.Sprintf(" (%d من الي صلّحوا بلا سعر ساعة — ما انضافلهم)", missing))
+		dn = strings.TrimSpace(dn + fmt.Sprintf(" (%d ممن أصلحوا بلا سعر ساعة — لم يُضف لهم)", missing))
 	}
 	if _, err := tx.Exec(`UPDATE "ReworkClaim" SET status = 'APPROVED', hours = $2, amount = $3, "decidedById" = $4, "decidedAt" = now(), "decisionNote" = NULLIF($5, '') WHERE id = $1`,
 		id, h, total, emp, dn); err != nil {

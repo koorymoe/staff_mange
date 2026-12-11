@@ -123,7 +123,7 @@ export default function WorkReportPage() {
       setSheets((p) => { const n = { ...p }; delete n[b.id]; return n })
       setReportedBookingIds((prev) => new Set(prev).add(b.id))
       load()
-      notify(sigErr ? `تم إرسال التقرير ✓ بس التوقيع ما انحفظ: ${sigErr}` : 'تم إرسال التقرير بنجاح ✓', 'success')
+      notify(sigErr ? `تم إرسال التقرير ✓ لكن التوقيع لم يُحفظ: ${sigErr}` : 'تم إرسال التقرير بنجاح ✓', 'success')
     } catch (e) {
       notify(e instanceof Error ? e.message : 'تعذر إرسال التقرير')
     } finally {
@@ -207,11 +207,11 @@ export default function WorkReportPage() {
                   {/* (ع) 11-07: ✍️ توقيع الزبون — «استلمت الشغل ومنظومتي تشتغل» */}
                   <div className="mt-5 space-y-2 rounded-2xl border border-slate-200 p-4">
                     <p className="text-sm font-extrabold text-brand-900">✍️ توقيع الزبون عند التسليم <span className="font-normal text-slate-400">(اختياري)</span></p>
-                    <p className="text-xs text-slate-500">خلّي الزبون يوقّع: «استلمت الشغل ومنظومتي تشتغل». يحميك إذا صار أي خلاف بعدين.</p>
+                    <p className="text-xs text-slate-500">اطلب من الزبون التوقيع: «استلمت العمل ومنظومتي تعمل». يحميك ذلك إن وقع أي خلاف لاحقاً.</p>
                     <input
                       value={sigs[booking.id]?.name ?? ''}
                       onChange={(e) => setSigs((p) => ({ ...p, [booking.id]: { name: e.target.value, png: p[booking.id]?.png ?? null } }))}
-                      placeholder={`اسم الي يوقّع${booking.customer?.name ? ` (مثلاً ${booking.customer.name})` : ''}`}
+                      placeholder={`اسم الموقّع${booking.customer?.name ? ` (مثلاً ${booking.customer.name})` : ''}`}
                       className="w-full rounded-lg border border-slate-200 p-2 text-sm"
                     />
                     <SignaturePad onChange={(png) => setSigs((p) => ({ ...p, [booking.id]: { name: p[booking.id]?.name ?? '', png } }))} />
@@ -262,7 +262,7 @@ export default function WorkReportPage() {
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-lg sm:h-11 sm:w-11 sm:text-xl">📄</span>
           <div className="min-w-0">
             <h2 className="text-xl font-black text-[#0f2040] sm:text-2xl">📝 تقرير خدمة</h2>
-            <p className="text-[11px] text-slate-500 sm:text-xs">ارفع تقرير الحجوزات المنجزة وتابع الي بانتظار الرفع</p>
+            <p className="text-[11px] text-slate-500 sm:text-xs">ارفع تقرير الحجوزات المنجزة وتابع ما ينتظر الرفع</p>
           </div>
         </div>
         <p className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-[10px] leading-relaxed text-sky-800 sm:text-[11px]">
@@ -314,13 +314,13 @@ export default function WorkReportPage() {
 
       {tab === 'running' && (
         runningList.length === 0
-          ? <EmptyBox text="ماكو حجوزات جارية مسندة إلك حالياً" icon="🚧" />
+          ? <EmptyBox text="لا توجد حجوزات جارية مسندة إليك حالياً" icon="🚧" />
           : <div className="space-y-3">{runningList.map(renderCard)}</div>
       )}
 
       {tab === 'done' && (
         doneList.length === 0
-          ? <EmptyBox text="ماكو تقارير مرفوعة بعد" icon="📄" />
+          ? <EmptyBox text="لا توجد تقارير مرفوعة بعد" icon="📄" />
           : <div className="space-y-2">
               {doneList.map((r) => (
                 <div key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
@@ -328,7 +328,7 @@ export default function WorkReportPage() {
                     <p className="font-mono text-sm font-black text-emerald-900">{r.booking?.code ? <BookingCodeChip code={r.booking.code} /> : '—'}</p>
                     <p className="truncate text-xs text-emerald-700">{r.booking?.customerName} · {fmtDate(r.createdAt)}</p>
                   </div>
-                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-700">{r.workStatus === 'STOPPED' ? '⏸ تقرير توقف' : '✅ انرفع التقرير'}</span>
+                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-700">{r.workStatus === 'STOPPED' ? '⏸ تقرير توقف' : '✅ رُفع التقرير'}</span>
                 </div>
               ))}
             </div>

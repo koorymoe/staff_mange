@@ -105,9 +105,9 @@ export default function PermissionPreview() {
   return (
     <div dir="rtl" className="space-y-5">
       <div>
-        <h2 className="text-2xl font-bold text-brand-900">🔎 شوف النظام بعين الموظف</h2>
+        <h2 className="text-2xl font-bold text-brand-900">🔎 انظر إلى النظام بعين الموظف</h2>
         <p className="mt-1 text-slate-500">
-          اختار موظف وشوف بالضبط شنو راح تطلعله القائمة — نفس الحساب الي يشتغل بيه النظام فعلاً.
+          اختر موظفاً وانظر بالضبط إلى القائمة التي ستظهر له — بالحساب نفسه الذي يعمل به النظام فعلاً.
         </p>
       </div>
 
@@ -118,7 +118,7 @@ export default function PermissionPreview() {
         onChange={(e) => setSelected(e.target.value)}
         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 sm:max-w-sm"
       >
-        <option value="">— اختار موظف —</option>
+        <option value="">— اختر موظفاً —</option>
         {employees.map((e) => (
           <option key={e.id} value={e.id}>{e.name} — {e.jobTitle || e.role}</option>
         ))}

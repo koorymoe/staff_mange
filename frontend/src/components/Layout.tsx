@@ -127,7 +127,9 @@ function notifTarget(n: { type: string; message: string }, canOpen: (path: strin
   return null
 }
 import AnnouncementTicker from './AnnouncementTicker'
-import { navItems, isNavVisible, isExtraForMonitor, isPathAllowed, organizeOrgNavigation, orgNavigationGroupForPath, orgGroupUnit, type DisplayNavItem, type NavItem } from './navTree'
+import { navItems, isNavVisible, isExtraForMonitor, isPathAllowed, organizeOrgNavigation, orgNavigationGroupForPath, orgGroupUnit, orgUnitLabel, type DisplayNavItem, type NavItem } from './navTree'
+import { organizeV2Navigation, v2GroupForPath } from './navV2'
+import { InstallAppButton, InstallBanner } from './InstallApp'
 import { pollVisible } from '../utils/poll'
 import { startAgentRebrand } from '../utils/agentBrand'
 import { swallow } from '../utils/swallow'
@@ -145,6 +147,9 @@ function hasActiveChild(item: NavItem, pathname: string): boolean {
   return item.children.some(c => hasActiveChild(c, pathname))
 }
 
+
+// (المرحلة ٣ — 12-10) اختيار شكل القائمة: v2 (افتراضي) أو السابقة
+const NAV_LAYOUT_KEY = 'alamani:nav-layout'
 
 // ═══ منو يشوف شنو — مصدر وحيد ═══
 //
@@ -165,6 +170,9 @@ export default function Layout() {
   // بدونها ينحبس بشاشة تدريب فارغة ما بيها شي يدرسه.
   const [traineeHasMaterials, setTraineeHasMaterials] = useState<boolean | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
+  // (المرحلة ٣ — 12-10) القائمة بترتيب v2 افتراضياً، والقائمة السابقة متاحة بزر بالأسفل
+  // أثناء الانتقال. عرض فقط: الظهور نفسه ما يتغيّر.
+  const [navLayout, setNavLayout] = useState<'v2' | 'classic'>(() => (localStorage.getItem(NAV_LAYOUT_KEY) === 'classic' ? 'classic' : 'v2'))
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notifications, setNotifications] = useState<import('../api').Notification[]>([])
@@ -383,6 +391,8 @@ export default function Layout() {
 
   useEffect(() => {
     const orgGroup = orgNavigationGroupForPath(location.pathname, { employee, permissions: employeePermissions, gpsServiceId, orgMemberships })
+    const v2Group = v2GroupForPath(location.pathname)
+    if (v2Group) queueMicrotask(() => setExpandedGroups((prev) => (prev[v2Group] ? prev : { ...prev, [v2Group]: true })))
     if (orgGroup) {
       // (11-02) بلا تغيير إذا مفتوحة أصلاً — كائن جديد بكل مرة چان يسوي حلقة رسم لا نهائية
       queueMicrotask(() => setExpandedGroups((prev) => (prev[orgGroup] ? prev : { ...prev, [orgGroup]: true })))
@@ -556,9 +566,25 @@ export default function Layout() {
     : new Set((orgMemberships ?? []).flatMap((m) => m.unitId
       ? [m.unitId]
       : Object.values(orgGroupUnit).filter((u) => u.startsWith(m.divisionId + '.'))))
-  const visibleItems = organizeOrgNavigation(prune(navItems, false, new Set<string>()), orgAllowedUnits)
+  const navCtx = { employee, permissions: employeePermissions, gpsServiceId, orgMemberships }
+  const visibleItems = navLayout === 'v2'
+    ? organizeV2Navigation(prune(navItems, false, new Set<string>()), navCtx, orgUnitLabel)
+    : organizeOrgNavigation(prune(navItems, false, new Set<string>()), orgAllowedUnits)
 
-  const toggle = (label: string) => setExpandedGroups((p) => ({ ...p, [label]: !p[label] }))
+  const groupKeys = visibleItems.filter((i) => i.children).map((i) => i.to)
+  const soleGroup = navLayout === 'v2' && groupKeys.length === 1 ? groupKeys[0] : undefined
+  const toggle = (label: string) => setExpandedGroups((p) => ({ ...p, [label]: !(p[label] ?? label === soleGroup) }))
+
+  // (المرحلة ٤) وجهة «شغلي» بشريط الموبايل: أول شاشة شغل ظاهرة بقائمته (مثل v2)
+  const visiblePaths = new Set<string>()
+  const collectPaths = (list: DisplayNavItem[]) => list.forEach((i) => (i.children ? collectPaths(i.children) : visiblePaths.add(i.to)))
+  collectPaths(visibleItems)
+  const workTab = ([
+    { to: '/my-tasks', label: 'مهامي', icon: '🔧' },
+    { to: '/bookings', label: 'الحجوزات', icon: '📋' },
+    { to: '/projects', label: 'المشاريع', icon: '🏗️' },
+    { to: '/attendance', label: 'دوامي', icon: '🕘' },
+  ] as const).find((t) => visiblePaths.has(t.to))
 
   const gradientClass = roleGradient(employee.role)
 
@@ -602,7 +628,8 @@ export default function Layout() {
 
     if (item.children) {
       const kids = item.children
-      const open = expandedGroups[item.to || item.label]
+      // (المرحلة ٣) قائمة v2 بقسم واحد (الفني: «أنا» بس) — مفتوح من البداية
+      const open = expandedGroups[item.to || item.label] ?? (item.to === soleGroup)
       const active = hasActiveChild(item, location.pathname)
 
       if (depth === 0) {
@@ -879,7 +906,7 @@ export default function Layout() {
                       <PushToggle />
                       <div className="max-h-96 overflow-y-auto">
                         {notifications.length === 0 && (
-                          <p className="px-4 py-6 text-center text-sm text-slate-400">ماكو إشعارات</p>
+                          <p className="px-4 py-6 text-center text-sm text-slate-400">لا توجد إشعارات</p>
                         )}
                         {notifications.map((n) => (
                           <button
@@ -918,6 +945,7 @@ export default function Layout() {
             </div>
           </header>
 
+          <InstallBanner />
           {/* شريط الإعلانات — يشوفه كل موظف تحت الهيدر مباشرة */}
           <AnnouncementTicker />
           <LastBookingPrompt />
@@ -926,7 +954,7 @@ export default function Layout() {
           <WorkGate />
 
           {/* Content */}
-          <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 sm:p-5 lg:p-8">
+          <main className="min-w-0 flex-1 overflow-x-hidden overflow-y-auto p-3 pb-24 sm:p-5 sm:pb-24 lg:p-8">
             <InspectBar />
             <MyExamBanner />
             <TrainingBanner hasMaterials={traineeHasMaterials} />
@@ -943,6 +971,30 @@ export default function Layout() {
             </GlobalBackContext.Provider>
           </main>
         </div>
+
+        {/* (المرحلة ٤ — 12-10) الموبايل مثل v2: أهم أربع وجهات تحت الإبهام، والباقي بـ«القائمة» */}
+          <nav aria-label="التنقل السريع" dir="rtl"
+            className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+            {[
+              { to: '/', label: 'الرئيسية', icon: '🏠' },
+              ...(workTab ? [workTab] : []),
+            ].map((t) => (
+              <NavLink key={t.to} to={t.to} end
+                className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold ${isActive ? 'text-[#1e40af]' : 'text-slate-500'}`}>
+                <span className="text-lg leading-none" aria-hidden>{t.icon}</span>{t.label}
+              </NavLink>
+            ))}
+            {!workTab && <span />}
+            <button onClick={() => { window.scrollTo({ top: 0 }); setNotifOpen(true) }}
+              className="relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold text-slate-500">
+              <span className="text-lg leading-none" aria-hidden>🔔</span>الإشعارات
+              {unreadCount > 0 && <span className="absolute right-1/2 top-1 translate-x-4 rounded-full bg-red-600 px-1 text-[9px] font-bold leading-4 text-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+            </button>
+            <button onClick={() => setMobileOpen(true)} aria-expanded={mobileOpen}
+              className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold text-slate-500">
+              <span className="text-lg leading-none" aria-hidden>☰</span>القائمة
+            </button>
+          </nav>
 
         {/* Mobile backdrop */}
         {mobileOpen && (
@@ -1157,6 +1209,25 @@ export default function Layout() {
             </div>
           )}
 
+          {/* (المرحلة ٤ — 12-10) تثبيت التطبيق على الهاتف */}
+          <InstallAppButton collapsed={collapsed} />
+
+          {/* (المرحلة ٣ — 12-10) التبديل بين قائمة v2 والقائمة السابقة أثناء الانتقال */}
+          {!collapsed && (
+            <div className="mx-3 mt-1">
+              <button
+                onClick={() => {
+                  const next = navLayout === 'v2' ? 'classic' : 'v2'
+                  localStorage.setItem(NAV_LAYOUT_KEY, next)
+                  setNavLayout(next)
+                }}
+                className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-white/45 transition-colors hover:bg-white/5 hover:text-white"
+              >
+                {navLayout === 'v2' ? '↩️ عرض القائمة السابقة' : '✨ عرض القائمة الجديدة'}
+              </button>
+            </div>
+          )}
+
           {/* Logout */}
           <div className="mx-3 mb-3 mt-1">
             <div className="h-px bg-gradient-to-l from-transparent via-white/10 to-transparent mb-3"/>
@@ -1178,8 +1249,8 @@ function NoAccess() {
   return (
     <div className="mx-auto mt-10 flex max-w-md flex-col items-center gap-3 rounded-2xl border border-red-200 bg-red-50 p-8 text-center">
       <span className="text-4xl">🚫</span>
-      <p className="text-lg font-bold text-red-700">ما عندك صلاحية لهاي الشاشة</p>
-      <p className="text-sm text-red-500">إذا تحتاجها بشغلك، اطلب الصلاحية من إدارة النظام.</p>
+      <p className="text-lg font-bold text-red-700">لا تملك صلاحية الوصول إلى هذه الشاشة</p>
+      <p className="text-sm text-red-500">إذا كنت تحتاجها في عملك، فاطلب الصلاحية من إدارة النظام.</p>
     </div>
   )
 }

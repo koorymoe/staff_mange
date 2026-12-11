@@ -31,7 +31,7 @@ func (h *ElecDesignHandler) who(r *http.Request) service.Who {
 
 func (h *ElecDesignHandler) fail(w http.ResponseWriter, err error) {
 	if errors.Is(err, service.ErrDesignHidden) {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	WriteError(w, http.StatusBadRequest, err.Error())

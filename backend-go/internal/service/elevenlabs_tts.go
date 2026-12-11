@@ -28,7 +28,7 @@ const (
 	ttsCacheSize = 64
 )
 
-var ErrTTSOff = errors.New("صوت كمال مو مربوط — حط ELEVENLABS_API_KEY وELEVENLABS_VOICE_ID (أو GEMINI_API_KEY للاحتياط)")
+var ErrTTSOff = errors.New("صوت كمال غير مربوط — ضع ELEVENLABS_API_KEY وELEVENLABS_VOICE_ID (أو GEMINI_API_KEY للاحتياط)")
 
 type ElevenLabsTTS struct {
 	key, voice, model, base string
@@ -65,7 +65,7 @@ func (t *ElevenLabsTTS) Speak(ctx context.Context, text string) ([]byte, error) 
 	}
 	text = SpeakText(text)
 	if text == "" {
-		return nil, errors.New("ماكو كلام ينگال")
+		return nil, errors.New("لا يوجد كلام ليُقال")
 	}
 	sum := sha256.Sum256([]byte(t.voice + "|" + t.model + "|" + text))
 	key := hex.EncodeToString(sum[:])

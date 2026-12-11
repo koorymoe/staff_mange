@@ -81,7 +81,7 @@ func ScoreWeightsView(db *sqlx.DB) []ScoreWeightGroup {
 	return out
 }
 
-var ErrScoreWeights = errors.New("الأوزان من 0 لـ100، ولازم يبقى بند واحد شغّال على الأقل بكل مجموعة")
+var ErrScoreWeights = errors.New("الأوزان من 0 إلى 100، ويجب أن يبقى بند واحد مفعّل على الأقل في كل مجموعة")
 
 // SaveScoreWeights يحفظ الي يخالف الأصل بس، ويمسح لوحات الترتيب المحفوظة.
 func SaveScoreWeights(db *sqlx.DB, by string, in ScoreWeights) error {

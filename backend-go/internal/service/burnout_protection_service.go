@@ -75,7 +75,7 @@ func (s *BurnoutProtectionService) RunWeeklyIfDue() error {
 		return nil
 	}
 	msg := fmt.Sprintf(
-		"🛡️ ماتركس — احتمال إرهاق: %s. يمكن هذا تعب مو تقصير — يستاهلون يوم راحة قبل ما يتصاعد.",
+		"🛡️ ماتركس — احتمال إرهاق: %s. ربما هذا تعب لا تقصير — يستحقون يوم راحة قبل أن يتصاعد.",
 		joinArabicAnd(atRisk))
 	return notifyOwnerAndAdmin(s.notifRepo, "AI_BURNOUT_RISK", msg)
 }

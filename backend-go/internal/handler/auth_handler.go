@@ -152,7 +152,7 @@ func (h *AuthHandler) CommandAccounts(w http.ResponseWriter, r *http.Request) {
 // DELETE /api/auth/command-password/{employeeId} — يسكّر مركز القيادة عن حساب
 func (h *AuthHandler) ClearCommandPassword(w http.ResponseWriter, r *http.Request) {
 	if err := h.auth.ClearCommandPassword(r.PathValue("employeeId")); err != nil {
-		WriteError(w, http.StatusInternalServerError, "تعذر الشيل")
+		WriteError(w, http.StatusInternalServerError, "تعذرت الإزالة")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})

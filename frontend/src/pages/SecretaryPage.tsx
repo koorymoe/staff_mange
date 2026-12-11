@@ -31,7 +31,7 @@ type IrisTrace = {
   status?: string
 }
 const VOICE_PENDING = 'رسالة صوتية — دا أحوّلها لنص…'
-const DETACHED_ERROR = 'الاتصال انقطع، بس كمال يكمل — الرد يطلع هنا من يخلص'
+const DETACHED_ERROR = 'انقطع الاتصال، لكن كمال يواصل العمل — يظهر الرد هنا عند انتهائه'
 type IrisChat = SecretaryChat & { trace?: IrisTrace }
 const streamClock = () => performance.now()
 
@@ -313,7 +313,7 @@ function Secretary() {
       setVoiceMode((await api.secretarySetVoiceMode(next)).voiceMode)
     } catch (e) {
       setVoiceMode(!next)
-      notify((e as Error).message || 'ما انحفظ وضع الصوت')
+      notify((e as Error).message || 'لم يُحفظ وضع الصوت')
     } finally {
       setVoiceSaving(false)
     }
@@ -1061,7 +1061,7 @@ function Secretary() {
         setHoldHint(true)
       }
     } catch {
-      setError('ما گدرت أفتح المايك. اسمح بالمايك من المتصفح أو اكتبلي.')
+      setError('تعذّر فتح الميكروفون. اسمح باستخدامه من المتصفح أو اكتب لي.')
     } finally {
       setOpeningMic(false)
     }
@@ -1091,7 +1091,7 @@ function Secretary() {
           id: `sent-${proposal.actionId}`,
           at: new Date().toISOString(),
           role: 'assistant',
-          text: 'انرسلت المهمة.',
+          text: 'أُرسلت المهمة.',
           transcript: null,
           cards: [r.card],
           action: { id: proposal.actionId, status: 'SENT', result: null },
@@ -1244,12 +1244,12 @@ function Secretary() {
   const tomorrowKey = dayKey(new Date(calendarNow + 86400000).toISOString())
   const bucket = (v: string | null) =>
     !v
-      ? 'بلا وقت'
+      ? 'دون موعد'
       : dayKey(v) <= todayKey
         ? 'اليوم'
         : dayKey(v) === tomorrowKey
-          ? 'باچر'
-          : 'بعدين'
+          ? 'غداً'
+          : 'لاحقاً'
   const displayDate = (v: string) =>
     new Date(v).toLocaleString('ar-IQ', {
       timeZone: 'Asia/Baghdad',
@@ -1315,7 +1315,7 @@ function Secretary() {
             </h2>
             {conversationEdit.deleting ? (
               <p>
-                راح تنحذف «{conversationEdit.item.title}» ورسائلها نهائياً.
+                ستُحذف «{conversationEdit.item.title}» ورسائلها نهائياً.
                 متأكد؟
               </p>
             ) : (
@@ -1393,7 +1393,7 @@ function Secretary() {
             ＋ محادثة جديدة
           </button>
           {!conversationsReady && !conversationListError && (
-            <p role="status">دا أجيب محادثاتك…</p>
+            <p role="status">جارٍ تحميل محادثاتك…</p>
           )}
           {conversationListError && (
             <p className="sec-error">
@@ -1408,7 +1408,7 @@ function Secretary() {
             تحديث المحادثات
           </button>
           {conversationsReady && !conversations.length && (
-            <small>ابدأ محادثة جديدة ويا ايريس.</small>
+            <small>ابدأ محادثة جديدة مع ايريس.</small>
           )}
           <div className="iris-conversation-list">
             {conversations.map((item) => (
@@ -1556,7 +1556,7 @@ function Secretary() {
             </div>
             <div className="sec-chat-scroll">
               <div className="sec-chat-inner">
-                {historyLoading && <p role="status">دا أجيب رسائل المحادثة…</p>}
+                {historyLoading && <p role="status">جارٍ تحميل رسائل المحادثة…</p>}
                 {historyFailed && (
                   <button
                     className="sec-secondary"
@@ -1697,7 +1697,7 @@ function Secretary() {
                       </div>
                     ))}
                     {chat.action?.status === 'SENT' && (
-                      <small>✓ المهمة انرسلت</small>
+                      <small>✓ أُرسلت المهمة</small>
                     )}
                   </article>
                 ))}
@@ -1756,7 +1756,7 @@ function Secretary() {
               </div>
               {holdHint && !recording && !draftAudio && (
                 <div className="sec-recording" role="status">
-                  اضغط على المايك وخلّي إيدك حتى يسجّل 🎙️
+                  اضغط على الميكروفون مطوّلاً ليبدأ التسجيل 🎙️
                 </div>
               )}
               {draftAudio && !recording && (
@@ -1780,7 +1780,7 @@ function Secretary() {
               <div className="flex flex-wrap items-center justify-end gap-2 px-1 pb-1" dir="rtl">
                 {speaking && (
                   <span role="status" className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">
-                    <span className="animate-pulse">🔊</span> كمال يحچي…
+                    <span className="animate-pulse">🔊</span> كمال يتحدث…
                     <button type="button" onClick={stopSpeaking} aria-label="وقّف الصوت"
                       className="rounded-full bg-white px-2 py-0.5 text-emerald-900 shadow-sm dark:bg-slate-800 dark:text-emerald-100">
                       ⏹ وقّف
@@ -1788,9 +1788,9 @@ function Secretary() {
                   </span>
                 )}
                 <button type="button" onClick={() => void toggleVoiceMode()} disabled={voiceSaving} aria-pressed={voiceMode}
-                  title="كمال يرد عليك بالصوت — تگدر تگله «احچي وياي بالصوت» أو «بس كتابة»"
+                  title="كمال يرد عليك بالصوت — يمكنك أن تقول له «تحدّث معي بالصوت» أو «كتابة فقط»"
                   className={`rounded-full px-3 py-1 text-xs font-bold disabled:opacity-60 ${voiceMode ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300'}`}>
-                  🗣️ يرد بالصوت: {voiceMode ? 'شغّال' : 'مطفي'}
+                  🗣️ يرد بالصوت: {voiceMode ? 'مفعّل' : 'متوقف'}
                 </button>
               </div>
               <form
@@ -1938,7 +1938,7 @@ function Secretary() {
                         <p key={i}>{line}</p>
                       ))
                     ) : (
-                      <p>دا أجيب ملخص اليوم…</p>
+                      <p>جارٍ تحميل ملخص اليوم…</p>
                     )}
                   </section>
                   <div className="sec-heading">
@@ -1966,7 +1966,7 @@ function Secretary() {
                       }}
                     >
                       <label>
-                        شنو عندك بالجدول؟
+                        ما الذي في جدولك؟
                         <textarea
                           required
                           value={body}
@@ -1995,7 +1995,7 @@ function Secretary() {
                       </div>
                     </form>
                   )}
-                  {['اليوم', 'باچر', 'بعدين', 'بلا وقت'].map((label) => (
+                  {['اليوم', 'غداً', 'لاحقاً', 'دون موعد'].map((label) => (
                     <section className="sec-agenda-group" key={label}>
                       <h3>
                         {label}
@@ -2015,7 +2015,7 @@ function Secretary() {
                               {item.kind === 'mine'
                                 ? 'من جدولك'
                                 : item.kind === 'guest'
-                                  ? 'ضيف'
+                                  ? 'أضف'
                                   : 'مقابلة'}
                             </small>
                             <h3>{item.title}</h3>
@@ -2043,7 +2043,7 @@ function Secretary() {
                           </article>
                         ))}
                       {!agenda.some((x) => bucket(x.at) === label) && (
-                        <p className="sec-empty">ماكو بنود.</p>
+                        <p className="sec-empty">لا توجد بنود.</p>
                       )}
                     </section>
                   ))}
@@ -2098,7 +2098,7 @@ function Secretary() {
                           </article>
                         ))}
                       {!items.some((x) => x.kind === kind) && (
-                        <p className="sec-empty">ماكو طلبات بهذا القسم.</p>
+                        <p className="sec-empty">لا توجد طلبات في هذا القسم.</p>
                       )}
                     </section>
                   ))}
@@ -2109,7 +2109,7 @@ function Secretary() {
                   <div className="sec-heading">
                     <div>
                       <h2>مذكراتي</h2>
-                      <p>ايريس يكدر يرجعلها لمن تسأله: «شنو سويت ويا فلان؟»</p>
+                      <p>يستطيع ايريس الرجوع إليها حين تسأله: «ماذا فعلت مع فلان؟»</p>
                     </div>
                   </div>
                   <form
@@ -2120,7 +2120,7 @@ function Secretary() {
                     }}
                   >
                     <label>
-                      شنو صار اليوم؟
+                      ماذا حدث اليوم؟
                       <textarea
                         required
                         value={body}
@@ -2176,7 +2176,7 @@ function Secretary() {
                   {!diary.length && (
                     <p className="sec-empty">
                       {search
-                        ? 'ما لگيت مذكرات بهذا البحث.'
+                        ? 'لم أجد مذكرات تطابق هذا البحث.'
                         : 'بعدك ما عندك مذكرات.'}
                     </p>
                   )}
@@ -2210,7 +2210,7 @@ function Secretary() {
                 ما توفرت بيانات المهام. جرّب تحديث البيانات.
               </p>
             ) : !urgentTasks.length ? (
-              <p className="sec-empty">ماكو مهام عاجلة مفتوحة.</p>
+              <p className="sec-empty">لا توجد مهام عاجلة مفتوحة.</p>
             ) : (
               urgentTasks.map((task) => (
                 <article key={task.id} className="sec-panel">
@@ -2244,7 +2244,7 @@ function Secretary() {
             aria-label="تأكيد حذف المذكرة"
           >
             <h2>تحذف هذا البند؟</h2>
-            <p>الحذف نهائي وما تكدر ترجّعه.</p>
+            <p>الحذف نهائي ولا يمكنك التراجع عنه.</p>
             <div className="sec-actions">
               <button
                 className="sec-danger"
@@ -2284,7 +2284,7 @@ function Secretary() {
             <small>{selected.who}</small>
             <h2>
               {deleteConfirmed
-                ? 'متأكد؟ الحجز ينحذف'
+                ? 'هل أنت متأكد؟ سيُحذف الحجز'
                 : declining
                   ? 'رفض الطلب'
                   : selected.kind === 'meeting' || selected.kind === 'guest'
@@ -2391,7 +2391,7 @@ function Secretary() {
                     })
                 }}
               >
-                <option value="">اختار الموظف</option>
+                <option value="">اختر الموظف</option>
                 {(proposal.candidates.length
                   ? proposal.candidates
                   : [

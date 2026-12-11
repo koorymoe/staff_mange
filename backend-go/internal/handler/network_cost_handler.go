@@ -60,7 +60,7 @@ func validateNetworkPrice(req *model.SaveNetworkPriceItemRequest) string {
 			return "الكمية المشمولة لازم تكون أكبر من صفر"
 		}
 		if req.ExtraPerUnit < 0 {
-			return "سعر الوحدة الزايدة ما يصير بالسالب"
+			return "سعر الوحدة الزائدة لا يكون بالسالب"
 		}
 	case model.NetworkPricingBracket:
 		if len(req.Brackets) == 0 {

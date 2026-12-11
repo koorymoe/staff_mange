@@ -30,32 +30,32 @@ const PAGE_SIZE = 10
 /** شنو تعني كل سلّة، وشنو عنوان آخر عمودين بيها. */
 const BUCKET_META: Record<StageBucket, { note: string; reasonHead: string; whenHead: string }> = {
   POSTPONED_AFTER_CONFIRM: {
-    note: 'هذي الحجوزات انأجّلت بعد ما انثبّتت — ينتظرن موعداً جديداً من الإداري.',
+    note: 'هذه الحجوزات أُجّلت بعد تثبيتها — وتنتظر موعداً جديداً من الإداري.',
     reasonHead: 'سبب التأجيل',
     whenHead: 'تاريخ التأجيل',
   },
   AWAITING_CUSTOMER_DECISION: {
-    note: 'الزبون استفسر ورايح يرجعلنا خبر — ننتظر قراره. مو إنه ما رد: هو رد وتكلّم وطلب وقت يفكر.',
-    reasonHead: 'شنو استفسر عنه',
+    note: 'استفسر الزبون وسيعود إلينا بالرد — ننتظر قراره. وهذا لا يعني أنه لم يرد: بل ردّ وتحدّث وطلب وقتاً للتفكير.',
+    reasonHead: 'ما الذي استفسر عنه',
     whenHead: 'ينتظر قراره من',
   },
   NO_ANSWER_BEFORE_CONFIRM: {
-    note: 'اتصلنا بالزبون قبل التثبيت وما رد — الحجز ما كلّفنا شي لحد الآن.',
+    note: 'اتصلنا بالزبون قبل التثبيت ولم يرد — ولم يكلّفنا الحجز شيئاً حتى الآن.',
     reasonHead: 'ملاحظة الانتظار',
     whenHead: 'بالانتظار من',
   },
   NO_ANSWER_AFTER_CONFIRM: {
-    note: 'حجز مثبّت والزبون ما يرد — هذا الي يكلّف: يومه محجوز وكادره منتظر.',
+    note: 'حجز مثبّت والزبون لا يرد — وهذا ما يكلّفنا: يومه محجوز وكادره ينتظر.',
     reasonHead: 'ملاحظة الانتظار',
     whenHead: 'بالانتظار من',
   },
   CANCELLED_BEFORE_CONFIRM: {
-    note: 'انلغى قبل التثبيت — ما حضّرنا إله كادر ولا حجزنا يوم.',
+    note: 'أُلغي قبل التثبيت — لم نجهّز له كادراً ولم نحجز له يوماً.',
     reasonHead: 'سبب الإلغاء',
     whenHead: 'تاريخ الإلغاء',
   },
   CANCELLED_AFTER_CONFIRM: {
-    note: 'انلغى بعد ما وعدنا الزبون وحضّرنا كادر وحجزنا يومه — هذي خسارة فعلية.',
+    note: 'أُلغي بعد أن وعدنا الزبون وجهّزنا كادراً وحجزنا يومه — وهذه خسارة فعلية.',
     reasonHead: 'سبب الإلغاء',
     whenHead: 'تاريخ الإلغاء',
   },
@@ -221,9 +221,9 @@ export default function StageBucketsPage({ only }: Props = {}) {
    * والمراقب/المدير هو الي يبت. نفس المسار الموجود.
    */
   const askDelete = async (id: string, name: string, attempts: number) => {
-    const reason = `الزبون ما رد بعد ${attempts} محاولات اتصال مسجّلة`
-    if (!(await askConfirm(`تطلب حذف حجز «${name}»؟\n\nالسبب المسجّل: ${reason}\n\n`
-      + 'الطلب يروح لطابور «بانتظار قرار الحذف» — المراقب أو المدير هو الي يحذف، مو انت.'))) return
+    const reason = `لم يرد الزبون بعد ${attempts} محاولات اتصال مسجّلة`
+    if (!(await askConfirm(`أتطلب حذف حجز «${name}»؟\n\nالسبب المسجّل: ${reason}\n\n`
+      + 'يذهب الطلب إلى قائمة «بانتظار قرار الحذف» — والمراقب أو المدير هو من يحذف، لا أنت.'))) return
     setBusyId(id)
     setActionError(null)
     try {
@@ -301,15 +301,15 @@ export default function StageBucketsPage({ only }: Props = {}) {
         <>
           <h2 className="text-xl font-extrabold text-[#0f2040]">🤔 بانتظار موافقة الزبون</h2>
           <p className="mt-1 text-sm text-slate-500">
-            الزبون استفسر ورايح يرجعلنا خبر. <b>ننتظر قراره</b> — مو إنه ما رد.
-            أول ما يوافق اضغط <b>«الزبون رد»</b> فيرجع للطابور بتاريخ محاولاته.
+            استفسر الزبون وسيعود إلينا بالرد. <b>ننتظر قراره</b> — وهذا لا يعني أنه لم يرد.
+            حالما يوافق اضغط <b>«الزبون رد»</b> فيعود إلى القائمة بتاريخ محاولاته.
           </p>
         </>
       ) : (
         <>
-          <h2 className="text-xl font-extrabold text-[#0f2040]">🗂️ حجوزات ما وصلت للتنفيذ</h2>
+          <h2 className="text-xl font-extrabold text-[#0f2040]">🗂️ حجوزات لم تصل إلى التنفيذ</h2>
           <p className="mt-1 text-sm text-slate-500">
-            المؤجّل والي ما رد والملغى — الإلغاء وعدم الرد مفروزين: صار <b>قبل</b> التثبيت لو <b>بعده</b>.
+            المؤجّل ومن لم يرد والملغى — والإلغاء وعدم الرد مفروزان: هل حدث <b>قبل</b> التثبيت أم <b>بعده</b>.
           </p>
         </>
       )}
@@ -379,7 +379,7 @@ export default function StageBucketsPage({ only }: Props = {}) {
         {loading && <p className="px-5 py-10 text-center text-slate-400">جاري التحميل…</p>}
 
         {!loading && rows.length === 0 && (
-          <p className="px-5 py-12 text-center text-slate-400">ماكو حجوزات بـ«{group.label}{group.buckets.length > 1 ? ` — ${subLabel}` : ''}» ✓</p>
+          <p className="px-5 py-12 text-center text-slate-400">لا توجد حجوزات في «{group.label}{group.buckets.length > 1 ? ` — ${subLabel}` : ''}» ✓</p>
         )}
 
         {!loading && rows.length > 0 && (
@@ -497,7 +497,7 @@ export default function StageBucketsPage({ only }: Props = {}) {
                           ) : (
                             // ⚠️ «بلا سبب» تنعرض صريحة مو شرطة: السبب الناقص
                             // معلومة بحد ذاتها — منو أجّل بلا ما يعلّل؟
-                            <span className="sb-box sb-note">ما انكتب سبب</span>
+                            <span className="sb-box sb-note">لم يُكتب سبب</span>
                           )}
                         </td>
                         <td className="sb-td">
@@ -535,7 +535,7 @@ export default function StageBucketsPage({ only }: Props = {}) {
                               {canAskDelete && (b.contactAttempts || 0) >= 3 && (
                                 deleteAsked[b.id] ? (
                                   <span className="rounded-lg bg-slate-100 px-2 py-1 text-center text-[10px] font-bold text-slate-500">
-                                    ✓ انطلب الحذف
+                                    ✓ طُلب الحذف
                                   </span>
                                 ) : (
                                   <button

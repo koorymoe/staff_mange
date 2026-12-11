@@ -18,7 +18,7 @@ export default function ScoreSteps({ d }: { d: StaffScore }) {
   if (d.final == null) {
     return (
       <div className="space-y-1">
-        <p>{d.lowEvidence ? 'بعد ماكو بيانات كافية حتى يطلع التقييم النهائي.' : 'ماكو تقييم نهائي بهذا الشهر.'}</p>
+        <p>{d.lowEvidence ? 'لا توجد بيانات كافية بعد لإصدار التقييم النهائي.' : 'لا يوجد تقييم نهائي لهذا الشهر.'}</p>
         {d.techParts?.map((p) => <p key={p.key}>{p.label}: {r(p.pct)}%{p.detail ? ` (${p.detail})` : ''}</p>)}
       </div>
     )
@@ -31,15 +31,15 @@ export default function ScoreSteps({ d }: { d: StaffScore }) {
         المجموع = <b>{r(base)}%</b>
       </li> : <li>{m != null && h != null
         ? <>ماتركس {r(m)}% ({d.earned} من {d.max} نقطة) × ٦٠٪ + تقييم البشر {r(h)}% (معدّل {d.humanAvg?.toFixed(1)} من ٥ بـ{d.humanCount} تقييم) × ٤٠٪ = <b>{r(base)}%</b></>
-        : m != null ? <>ماتركس بس: {r(m)}% ({d.earned} من {d.max} نقطة){d.aiOnly ? ' — تقييمه من ماتركس بس' : ' — ماكو تقييم بشر هالشهر'} = <b>{r(base)}%</b></>
-        : <>تقييم البشر بس: {r(h ?? 0)}% = <b>{r(base)}%</b></>}</li>}
+        : m != null ? <>ماتركس فقط: {r(m)}% ({d.earned} من {d.max} نقطة){d.aiOnly ? ' — تقييمه من ماتركس فقط' : ' — لا يوجد تقييم بشري هذا الشهر'} = <b>{r(base)}%</b></>
+        : <>تقييم البشر فقط: {r(h ?? 0)}% = <b>{r(base)}%</b></>}</li>}
       {!!d.absenceAdj && <li>− {r(Math.abs(d.absenceAdj))} بسبب الغياب الطويل = <b>{r(afterAbsence)}%</b></li>}
-      {!!d.extraBonus && <li>+ {r(d.extraBonus)} نقطة شغل إضافي برّا دوره ({d.extraJobs} شغلة، نقطة لكل وحدة لحد ٥) = <b>{r(afterExtra)}%</b></li>}
+      {!!d.extraBonus && <li>+ {r(d.extraBonus)} نقطة عمل إضافي خارج دوره ({d.extraJobs} مهمة، نقطة لكل واحدة حتى ٥) = <b>{r(afterExtra)}%</b></li>}
       {!!d.revenueAdj && <li>{d.revenueAdj > 0
-        ? <>+ {r(d.revenueAdj)} لأن دخّل للشركة أكثر من راتبه (تغطية {r(d.salaryCoverage ?? 0)}٪)</>
-        : <>× تغطية الراتب: دخّل للشركة {r(d.salaryCoverage ?? 0)}٪ من راتبه{d.revenueTarget && d.revenueTarget !== 100 ? ` والهدف ${r(d.revenueTarget)}٪` : ''}، فالرقم ينزل بنسبة النقص (لحد النص) → − {r(Math.abs(d.revenueAdj))}</>} = <b>{r(afterRevenue)}%</b></li>}
-      {d.revenueGrace && <li>تغطية الراتب {r(d.salaryCoverage ?? 0)}٪ — بأول أسبوع من الفترة ما تنقّص الرقم (بعده ما لحق يشتغل ويدخّل)</li>}
-      {ds != null && <li>الانضباط بالدوام: {r(afterRevenue)}% × ٨٥٪ + انضباطه {r(ds)}% × ١٥٪ = <b>{r(d.final ?? 0)}%</b></li>}
+        ? <>+ {r(d.revenueAdj)} لأنه أدخل للشركة أكثر من راتبه (تغطية {r(d.salaryCoverage ?? 0)}٪)</>
+        : <>× تغطية الراتب: أدخل للشركة {r(d.salaryCoverage ?? 0)}٪ من راتبه{d.revenueTarget && d.revenueTarget !== 100 ? ` والهدف ${r(d.revenueTarget)}٪` : ''}، فينخفض الرقم بنسبة النقص (حتى النصف) → − {r(Math.abs(d.revenueAdj))}</>} = <b>{r(afterRevenue)}%</b></li>}
+      {d.revenueGrace && <li>تغطية الراتب {r(d.salaryCoverage ?? 0)}٪ — في أول أسبوع من الفترة لا تُنقص الرقم (لم يتسنَّ له بعد أن يعمل ويُدخل)</li>}
+      {ds != null && <li>الانضباط في الدوام: {r(afterRevenue)}% × ٨٥٪ + انضباطه {r(ds)}% × ١٥٪ = <b>{r(d.final ?? 0)}%</b></li>}
     </ol>
   )
 }

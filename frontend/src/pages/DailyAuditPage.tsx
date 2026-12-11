@@ -186,8 +186,8 @@ export default function DailyAuditPage() {
     let note: string | undefined
     if (action !== 'VERIFY') {
       const answer = (await askInput(action === 'MISMATCH'
-        ? 'شنو الفرق بالضبط؟ (يروح للرقابة والجودة)'
-        : 'شنو الغلط بالسعر؟ (يروح للرقابة والإداري)'))
+        ? 'ما الفرق بالتحديد؟ (يُحال إلى الرقابة والجودة)'
+        : 'ما الخطأ في السعر؟ (يُحال إلى الرقابة والإداري)'))
       if (answer === null) return
       note = answer.trim() || undefined
     }
@@ -220,8 +220,8 @@ export default function DailyAuditPage() {
           <div>
             <h1 className="text-2xl font-black text-white">📅 التدقيق اليومي</h1>
             <p className="mt-1 max-w-xl text-sm text-blue-100">
-              حجوزات اليوم <b className="text-white">المنجزة</b> بمبالغها — شنو انجمع، شنو باقي،
-              وشكد المفروض يجي.
+              حجوزات اليوم <b className="text-white">المنجزة</b> بمبالغها — ما جُمع، وما تبقّى،
+              وكم يُفترض أن يصل.
             </p>
           </div>
           {rep && (
@@ -299,7 +299,7 @@ export default function DailyAuditPage() {
             <Tile label="٢) المدقق منه" value={money(rep.verifiedTotal)}
               hint={`الباقي بانتظار قرارك: ${money(rep.notVerifiedTotal)}`} color="#1a3a5c" ink="var(--t-title)" tint="var(--sf-info)" icon="✔" />
             <Tile label="٣) بانتظار التدقيق" value={money(rep.notVerifiedTotal)}
-              hint="لسه ما انتّخذ بيه قرار" color="#b45309" ink="var(--t-warning)" tint="var(--tint-warning)" icon="⏳" />
+              hint="لم يُتخذ فيه قرار بعد" color="#b45309" ink="var(--t-warning)" tint="var(--tint-warning)" icon="⏳" />
             <Tile label="٤) الإجمالي المتوقع لليوم" value={money(rep.expectedTotal)}
               hint="من فواتير الليدرز وتقديرات الإداري" color="#a67c2e" ink="var(--gold-ink)" tint="var(--tint-warning)" icon="🎯" />
           </div>
@@ -329,8 +329,8 @@ export default function DailyAuditPage() {
                 <span>
                   <PctWhy title="نسبة المدقق" value={Math.min(100, Math.round((rep.verifiedTotal / rep.expectedTotal) * 100))}
                     formula={<>{money(rep.verifiedTotal)} مدقق ÷ {money(rep.expectedTotal)} الإجمالي المتوقع لليوم × ١٠٠ (ما تعبر ١٠٠٪)</>}
-                    meaning={<>شكد واصل المحاسب بتدقيق مبالغ اليوم. تزيد كل ما يدقق حجز، و١٠٠٪ يعني كل المتوقع انستلم وتدقق. إذا المستلم صار أكثر من المتوقع تبقى ١٠٠٪.</>}
-                    source={<>حجوزات اليوم المكتملة: المبلغ المستلم من الحجوزات الي المحاسب دققها، مقابل المبلغ المتوقع من فواتير الليدرز وتقديرات الإداري.</>} /> مدقق
+                    meaning={<>إلى أين وصل المحاسب في تدقيق مبالغ اليوم. تزيد كلما دقّق حجزاً، و١٠٠٪ تعني أن كل المتوقع استُلم ودُقّق. وإن تجاوز المستلم المتوقع تبقى ١٠٠٪.</>}
+                    source={<>حجوزات اليوم المكتملة: المبلغ المستلم من الحجوزات التي دقّقها المحاسب، مقابل المبلغ المتوقع من فواتير الليدرز وتقديرات الإداري.</>} /> مدقق
                 </span>
                 <span>
                   باقي: <b className="text-amber-700">{money(Math.max(0, rep.expectedTotal - rep.verifiedTotal))}</b>
@@ -385,7 +385,7 @@ export default function DailyAuditPage() {
                       المستلم: <b>{money(row.collected)}</b>
                       {row.invoiceTotal != null
                         ? <> · فاتورة الليدر: <b>{money(row.invoiceTotal)}</b> <span className="text-xs text-slate-400">({row.invoiceCode})</span></>
-                        : <> · <span className="text-amber-700">ماكو فاتورة ليدر — المعتمد تقدير الإداري: <b>{money(row.quotedPrice)}</b></span></>}
+                        : <> · <span className="text-amber-700">لا توجد فاتورة ليدر — المعتمد تقدير الإداري: <b>{money(row.quotedPrice)}</b></span></>}
                     </p>
                     {/* رقم الفاتورة المحاسبية الي ثبّته المحاسب — المراقب
                         يدقّق وراه، وبدون الرقم ما يكدر يطابق فاتورتنا
@@ -460,9 +460,9 @@ export default function DailyAuditPage() {
                 {!row.amountVerified && !canDecide && (
                   <p className="mt-3 rounded-xl border px-3 py-2 text-[11px]"
                     style={{ borderColor: 'var(--bd-line)', color: 'var(--t-muted)' }}>
-                    ⓘ إنت تشوف وتراجع — قرار التدقيق (مطابق / صيانة مجانية / غير مطابق / خطأ بالسعر)
-                    للمحاسب، <b>إلا إذا المالك نطاك صلاحية «تدقيق ومطابقة الحسابات (بدل المحاسب)»</b> —
-                    وقتها تطلعلك نفس أزرار المحاسب هنا.
+                    ⓘ أنت تطّلع وتراجع — وقرار التدقيق (مطابق / صيانة مجانية / غير مطابق / خطأ في السعر)
+                    للمحاسب، <b>إلا إذا منحك المالك صلاحية «تدقيق ومطابقة الحسابات (بدل المحاسب)»</b> —
+                    فتظهر لك حينها أزرار المحاسب نفسها هنا.
                   </p>
                 )}
 
@@ -474,7 +474,7 @@ export default function DailyAuditPage() {
                     {row.invoiceIsFree ? (
                       <p className="mb-2 text-[11px] font-bold text-emerald-800">
                         🎁 فاتورة هذا الحجز مؤشَّرة مجانية
-                        {row.invoiceFreeReason ? ` — ${row.invoiceFreeReason}` : ''} · ماكو مبلغ يُكتب.
+                        {row.invoiceFreeReason ? ` — ${row.invoiceFreeReason}` : ''} · لا يوجد مبلغ يُكتب.
                       </p>
                     ) : (
                       <input
@@ -528,17 +528,17 @@ export default function DailyAuditPage() {
               </div>
             ))}
             {rep.rows.length > 0 && rep.rows.filter((row) => matches([row.code, row.customerName, row.customerPhone], search)).length === 0 && (
-              <EmptyState icon="🔍" title="ماكو نتيجة" reason="ماكو حجز اليوم يطابق البحث برقم الحجز أو اسم الزبون أو هاتفه" />
+              <EmptyState icon="🔍" title="لا توجد نتيجة" reason="لا يوجد حجز اليوم يطابق البحث برقم الحجز أو اسم الزبون أو هاتفه" />
             )}
             {rep.rows.length === 0 && (
               /* الفراغ لازم يفسّر نفسه: القائمة منجزة بس، فـ«ماكو حجوزات»
                  لحاله يخلي المحاسب يظن إنه النظام ما جاب البيانات. */
               <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center shadow-sm">
                 <p className="text-4xl">🗓️</p>
-                <p className="mt-3 font-bold text-slate-600">ماكو حجز منجز بهذا اليوم</p>
+                <p className="mt-3 font-bold text-slate-600">لا يوجد حجز منجز في هذا اليوم</p>
                 <p className="mx-auto mt-1 max-w-sm text-sm text-slate-400">
-                  القائمة تعرض الحجوزات <b>المنجزة</b> بس — هيّه الي عدها مبلغ مستلم ينتدقق.
-                  الحجوزات الي لسه بالتنفيذ تطلع هنا يوم ما تنجز.
+                  القائمة تعرض الحجوزات <b>المنجزة</b> فقط — فهي التي لها مبلغ مستلم يُدقَّق.
+                  والحجوزات التي ما زالت قيد التنفيذ تظهر هنا يوم إنجازها.
                 </p>
               </div>
             )}

@@ -52,9 +52,9 @@ export default function Finance() {
   }, [canBackfill])
   const priceOld = async (b: Booking) => {
     const ans = await askForm(`سعّر العمل الداخلي ${b.code} (قديم)`, [
-      { kind: 'text', key: 'work', label: 'شنو انعمل؟', placeholder: 'مثلاً: نصب كاميرتين بالمخزن وسحب كيبل' },
+      { kind: 'text', key: 'work', label: 'ما الذي أُنجز؟', placeholder: 'مثلاً: تركيب كاميرتين في المخزن ومدّ كيبل' },
       { kind: 'text', key: 'price', label: 'السعر (دينار)', placeholder: '50000' },
-    ], 'سوّي الفاتورة')
+    ], 'أنشئ الفاتورة')
     if (!ans) return
     const price = Number(String(ans.price).replace(/[^0-9.]/g, ''))
     if (!price || price <= 0) { notify('اكتب سعر صحيح أكبر من صفر'); return }
@@ -131,7 +131,7 @@ export default function Finance() {
    *  ويرفض لو ماكو حجز بهذا الكود أو لو حاول ربط الحجز بنفسه. حقل
    *  فاضي يفك الربط. */
   const setPartialLink = async (b: Booking) => {
-    const code = (await askInput('كود الحجز الأصلي لنفس الشغلة (اتركه فاضي لإزالة الربط):\nمثال: OLD-355f9a5eb1f1', b.partialJobBooking?.code || ''))
+    const code = (await askInput('رمز الحجز الأصلي للمهمة نفسها (اتركه فارغاً لإزالة الربط):\nمثال: OLD-355f9a5eb1f1', b.partialJobBooking?.code || ''))
     if (code === null) return
     setPartialLinkBusyId(b.id)
     try {
@@ -150,7 +150,7 @@ export default function Finance() {
    *  موجود). لو الحجز أصلاً كشف، نعدّل الربط بس (نفس مسار الإنجاز
    *  الجزئي) لأن الخادم يرفض تأشير نوع مكرر. */
   const markAsSurvey = async (b: Booking) => {
-    const code = (await askInput('كشف لأي حجز بالضبط؟ (كود الحجز الحقيقي الي نتج عن هذي المعاينة — اتركه فاضي لو ما صار عمل بعد):', b.partialJobBooking?.code || ''))
+    const code = (await askInput('كشف لأي حجز بالتحديد؟ (رمز الحجز الفعلي الناتج عن هذه المعاينة — اتركه فارغاً إن لم يُنفَّذ عمل بعد):', b.partialJobBooking?.code || ''))
     if (code === null) return
     setSurveyMarkBusyId(b.id)
     try {
@@ -195,8 +195,8 @@ export default function Finance() {
     let note: string | undefined
     if (action !== 'VERIFY') {
       const answer = (await askInput(action === 'MISMATCH'
-        ? 'شنو الفرق بالضبط؟ (يروح للرقابة والجودة)'
-        : 'شنو الغلط بالسعر؟ (يروح للرقابة والإداري)'))
+        ? 'ما الفرق بالتحديد؟ (يُحال إلى الرقابة والجودة)'
+        : 'ما الخطأ في السعر؟ (يُحال إلى الرقابة والإداري)'))
       if (answer === null) return
       note = answer.trim() || undefined
     }
@@ -205,7 +205,7 @@ export default function Finance() {
     try {
       await api.auditBooking(b.id, { action, amountCollected: amount, note })
       if (action !== 'VERIFY') {
-        notify('انسجّل البلاغ وانوجّه للمعني — الحجز يبقى غير مدقق لحد ما ينحسم', 'success')
+        notify('سُجّل البلاغ ووُجّه إلى المعني — ويبقى الحجز غير مدقق حتى يُحسم', 'success')
       }
       setInvoiceAmounts((prev) => ({ ...prev, [b.id]: '' }))
       // ⚠️ **إعادة تحميل مو ترقيع محلي**: الترقيع يحدّث الحجز بس،
@@ -395,7 +395,7 @@ export default function Finance() {
           }`}
         >
           <p className="text-2xl font-bold text-violet-600">{partialLinkedCount}</p>
-          <p className="text-xs text-slate-500">🔗 مربوطة بشغلة أخرى</p>
+          <p className="text-xs text-slate-500">🔗 مربوطة بمهمة أخرى</p>
         </button>
         <button
           onClick={() => setFilter('survey')}
@@ -434,7 +434,7 @@ export default function Finance() {
 
       {filter === 'internal' && canBackfill && backfill.size > 0 && (
         <p className="mt-6 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm font-bold text-indigo-900">
-          ⏳ باقي {backfill.size} عمل داخلي قديم بلا سعر — افتح الحجز واضغط «💰 سعّر (قديم)»، تنسوّى فاتورته.
+          ⏳ باقي {backfill.size} عمل داخلي قديم بلا سعر — افتح الحجز واضغط «💰 سعّر (قديم)»، فتُنشأ فاتورته.
         </p>
       )}
       <div className="fn-table mt-4">
@@ -444,7 +444,7 @@ export default function Finance() {
           ))}
           <span className="fn-th fn-th-act"><LineIcon n="gear" className="h-5 w-5" />الإجراءات</span>
         </div>
-        {filtered.length === 0 && !loading && <p className="fn-empty">ماكو حجوزات</p>}
+        {filtered.length === 0 && !loading && <p className="fn-empty">لا توجد حجوزات</p>}
         {filtered.map((b) => {
           const isOpen = expanded[b.id] ?? false
           const cartTotal = (b.cartItems ?? []).reduce(
@@ -489,7 +489,7 @@ export default function Finance() {
                 <span><span className={`fn-date ${b.completedAt ? 'fn-end' : ''}`}><LineIcon n="flag" className="h-4 w-4" />{b.completedAt ? new Date(b.completedAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Baghdad' }).replace(/-/g, '/') : 'لم ينتهِ بعد'}</span></span>
                 <span>
                   {isSurvey(b) ? <span className="fn-pill fn-survey">🔍 زيارة كشف — بلا فاتورة</span>
-                    : isPartialLinked(b) ? <span className="fn-pill fn-partial">🔗 ضمن شغلة {b.partialJobBooking?.code}</span>
+                    : isPartialLinked(b) ? <span className="fn-pill fn-partial">🔗 ضمن مهمة {b.partialJobBooking?.code}</span>
                       : <span className={`fn-pill ${b.amountVerified ? 'fn-ok' : 'fn-wait'}`}><LineIcon n={b.amountVerified ? 'check' : 'clock'} className="h-4 w-4" />{b.amountVerified ? 'تم التدقيق' : 'بانتظار التدقيق'}</span>}
                 </span>
                 <span className="fn-acts">
@@ -498,13 +498,13 @@ export default function Finance() {
                   </button>
                   {canLinkPartial && (
                     <button onClick={() => setPartialLink(b)} disabled={partialLinkBusyId === b.id}
-                      title="ربط بحجز آخر كإنجاز جزئي لنفس الشغلة (شغلة طوّلت أكثر من يوم)" className="fn-act fn-link">
+                      title="ربط بحجز آخر كإنجاز جزئي للمهمة نفسها (مهمة استغرقت أكثر من يوم)" className="fn-act fn-link">
                       <LineIcon n="link" className="h-4 w-4" />
                     </button>
                   )}
                   {canLinkPartial && (
                     <button onClick={() => markAsSurvey(b)} disabled={surveyMarkBusyId === b.id}
-                      title="تأشير ككشف بأثر رجعي + ربطه بالحجز الحقيقي الي نتج عنه" className="fn-act fn-srch">
+                      title="تأشير ككشف بأثر رجعي + ربطه بالحجز الفعلي الناتج عنه" className="fn-act fn-srch">
                       <LineIcon n="search" className="h-4 w-4" />
                     </button>
                   )}
@@ -539,7 +539,7 @@ export default function Finance() {
                   {isInternal(b) && (looksLikeCustomer(b) || backfill.has(b.id) || isOwner) && (
                     <div className="mb-3 flex flex-wrap items-center gap-2">
                       {looksLikeCustomer(b) && (
-                        <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800" title="ماكو قسم مسجّل، أو عليه مبلغ مستلم من زبون">⚠️ يمكن حجز زبون مو داخل الشركة</span>
+                        <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800" title="لا يوجد قسم مسجّل، أو عليه مبلغ مستلم من زبون">⚠️ قد يكون حجز زبون وليس عملاً داخل الشركة</span>
                       )}
                       {canBackfill && backfill.has(b.id) && (
                         <button type="button" onClick={() => void priceOld(b)}
@@ -596,10 +596,10 @@ export default function Finance() {
                     />
                     {b.partialJobBooking && (
                       <InfoRow
-                        label={isSurvey(b) ? 'كشف لحجز حقيقي' : 'جزء من شغلة متعددة الأيام'}
+                        label={isSurvey(b) ? 'كشف لحجز حقيقي' : 'جزء من مهمة متعددة الأيام'}
                         value={
                           isSurvey(b)
-                            ? `الحجز الحقيقي الي نتج عن المعاينة: ${b.partialJobBooking.code}`
+                            ? `الحجز الفعلي الناتج عن المعاينة: ${b.partialJobBooking.code}`
                             : `اليوم الأول (أو الحجز الأصلي): ${b.partialJobBooking.code}`
                         }
                       />
@@ -730,8 +730,8 @@ export default function Finance() {
                         ⚠️ مصاريف قديمة بلا حجز ({legacyRows.length})
                       </h4>
                       <p className="mt-0.5 text-xs leading-relaxed text-amber-800">
-                        مسجّلة قبل ما يصير المصروف مربوطاً بحجزه — <b>ما تنحسب بالإجمالي</b>،
-                        لأن ماكو دليل إنها تخص هذا الحجز بالذات. تحتاج ربطاً يدوياً.
+                        مسجّلة قبل أن يصبح المصروف مربوطاً بحجزه — <b>لا تُحتسب في الإجمالي</b>،
+                        لعدم وجود دليل على أنها تخص هذا الحجز بالذات. تحتاج إلى ربط يدوي.
                       </p>
                       <div className="mt-2 space-y-1">
                         {legacyRows.map((exp) => (
@@ -813,7 +813,7 @@ export default function Finance() {
                   {isSurvey(b) ? (
                     <p className="mt-4 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-[11px] text-teal-700">
                       🔍 هذا حجز كشف (زيارة معاينة) — بلا فاتورة ولا عُدّة ولا تقرير عمل،
-                      فما يطالبك بتدقيق أو فاتورة هنا. نتائج المعاينة (شنو يريد الزبون
+                      فلا يُطلب منك تدقيق أو فاتورة هنا. نتائج المعاينة (ما يريده الزبون
                       وتفاصيل الموقع) تُسلَّم من شاشة مهامي.
                       {b.partialJobBooking && <> نتج عنه الحجز الحقيقي {b.partialJobBooking.code}.</>}
                     </p>
@@ -821,9 +821,9 @@ export default function Finance() {
                   {isSurvey(b) && <SurveyPhotos owner={{ bookingId: b.id }} />}
                   {isSurvey(b) ? null : isPartialLinked(b) ? (
                     <p className="mt-4 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-[11px] text-violet-700">
-                      🔗 هذا يوم إضافي بشغلة متعددة الأيام — فلوسه مو منفصلة (كلها بفاتورة
-                      الحجز الأصلي {b.partialJobBooking?.code})، فما يطالبك بتدقيق أو فاتورة
-                      أو تقرير مستقل. الإعفاء هنا بس بشاشة تدقيق الحسابات.
+                      🔗 هذا يوم إضافي في عمل متعدد الأيام — ماله غير منفصل (كله في فاتورة
+                      الحجز الأصلي {b.partialJobBooking?.code})، فلا يُطلب منك تدقيق أو فاتورة
+                      أو تقرير مستقل. والإعفاء هنا في شاشة تدقيق الحسابات فقط.
                     </p>
                   ) : (
                     <>
@@ -850,7 +850,7 @@ export default function Finance() {
                           />
                           {(b.amountCollected ?? 0) === 0 && (
                             <p className="mt-1 text-xs text-amber-700">
-                              ⚠️ هذا الحجز بلا مبلغ (مستورد من النظام القديم) — اكتب المبلغ بالخانة فوگ واضغط «مطابق — أكّد التدقيق» مباشرة.
+                              ⚠️ هذا الحجز بلا مبلغ (مستورد من النظام القديم) — اكتب المبلغ في الخانة أعلاه واضغط «مطابق — أكّد التدقيق» مباشرة.
                             </p>
                           )}
 
@@ -903,10 +903,10 @@ export default function Finance() {
           <p className="text-slate-400">{bookings.length === 0
               ? 'لا توجد حجوزات منجزة بعد.'
               : search.trim()
-                ? `ماكو نتيجة لـ«${search}» بهذا الترشيح.`
-                : filter === 'pending' ? '✅ ماكو حجز بانتظار التدقيق — كلها مدققة.'
-                  : filter === 'verified' ? 'ماكو حجز مدقق بعد.'
-                    : 'ماكو حجوزات.'}</p>
+                ? `لا توجد نتيجة لـ«${search}» بهذا الترشيح.`
+                : filter === 'pending' ? '✅ لا يوجد حجز بانتظار التدقيق — جميعها مدققة.'
+                  : filter === 'verified' ? 'لا يوجد حجز مدقق بعد.'
+                    : 'لا توجد حجوزات.'}</p>
         )}
       </div>
     </div>

@@ -29,7 +29,7 @@ export default function ScoreWeightsPage() {
       for (const g of groups) weights[g.group] = Object.fromEntries(g.items.map((i) => [i.key, i.weight]))
       const x = await apiRequest<{ groups: Group[] }>('/owner/score-weights', { method: 'PUT', body: JSON.stringify({ weights }) })
       setGroups(x.groups)
-      notify('انحفظت أوزان التقييم ✅ — التقييم ينحسب بيها من هسه')
+      notify('حُفظت أوزان التقييم ✅ — يُحسب التقييم بها من الآن')
     } catch (e) {
       notify(e instanceof Error ? e.message : 'تعذر الحفظ')
     } finally {
@@ -41,8 +41,8 @@ export default function ScoreWeightsPage() {
       <div className={card}>
         <h2 className="text-lg font-extrabold text-[#0f2040]">⚖️ بنود التقييم وأوزانها</h2>
         <p className="mt-1 text-sm text-slate-500">
-          كل مجموعة موظفين إلها بنود. الرقم = شكد البند مهم مقارنة بالباقي (النظام يحوّلها لنسبة). خلّي البند <b>صفر</b> حتى تطفّيه ووزنه يتوزع على الباقي.
-          البند الي ماله بيانات لموظف معيّن (مثلاً ماعنده مشاريع) وزنه يتوزع هم. وفوگها «رأي ماتركس» ثابت.
+          لكل مجموعة موظفين بنود. الرقم = مدى أهمية البند مقارنةً بالبقية (ويحوّلها النظام إلى نسبة). اجعل البند <b>صفراً</b> لتعطيله، فيتوزع وزنه على البقية.
+          والبند الذي لا بيانات له لموظف معيّن (مثلاً ليست لديه مشاريع) يتوزع وزنه أيضاً. وفوقها «رأي ماتركس» ثابت.
         </p>
       </div>
       {groups.map((g) => {
@@ -53,7 +53,7 @@ export default function ScoreWeightsPage() {
           <section key={g.group} className={card}>
             <button type="button" className="flex w-full items-center justify-between text-right" onClick={() => setOpen(isOpen ? '' : g.group)}>
               <span className="font-extrabold text-[#0f2040]">{g.label} {changed && <span className="mr-2 rounded-full bg-amber-100 px-2 text-xs text-amber-800">معدّل</span>}</span>
-              <span className="text-xs text-slate-500">{g.items.filter((i) => i.weight > 0).length} بند شغّال {isOpen ? '▲' : '▼'}</span>
+              <span className="text-xs text-slate-500">{g.items.filter((i) => i.weight > 0).length} بند مفعّل {isOpen ? '▲' : '▼'}</span>
             </button>
             {isOpen && (
               <table className="mt-3 w-full text-sm">
@@ -77,7 +77,7 @@ export default function ScoreWeightsPage() {
             {isOpen && changed && (
               <button type="button" className="mt-2 text-xs text-slate-500 underline"
                 onClick={() => setGroups(groups.map((x) => (x.group !== g.group ? x : { ...x, items: x.items.map((i) => ({ ...i, weight: i.default })) })))}>
-                ↺ رجّع الأصلي لهالمجموعة
+                ↺ أعد الأصل لهذه المجموعة
               </button>
             )}
           </section>

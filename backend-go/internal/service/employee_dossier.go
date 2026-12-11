@@ -98,7 +98,7 @@ func BuildDossier(db *sqlx.DB, id string) (*Dossier, error) {
 	}
 	if err := db.Get(&e, `SELECT name, role::text AS role, `+model.EffectiveRoleSQL(`id`, `role`)+` AS eff, "jobTitle", position, certificate,
 			"hireDate", "contractEndDate", COALESCE("isLeader", false) AS "isLeader" FROM "Employee" WHERE id = $1`, id); err != nil {
-		return nil, fmt.Errorf("الموظف مو موجود")
+		return nil, fmt.Errorf("الموظف غير موجود")
 	}
 	d.Name, d.Role, d.Effective, d.IsLeader = e.Name, e.Role, e.Eff, e.Leader
 	d.JobTitle = deref(e.Job, deref(e.Pos, ""))
@@ -237,7 +237,7 @@ func trendOf(ms []DossierMonth) (string, string) {
 		}
 	}
 	if len(vals) < 2 {
-		return "UNKNOWN", "بعد ماكو أشهر كافية للمقارنة."
+		return "UNKNOWN", "لا توجد بعد أشهر كافية للمقارنة."
 	}
 	last := vals[len(vals)-1]
 	prev := vals[max(0, len(vals)-3) : len(vals)-1]
@@ -259,13 +259,13 @@ func trendOf(ms []DossierMonth) (string, string) {
 func dossierFlags(d *Dossier) []string {
 	f := []string{}
 	if d.ReportMatchN >= 3 && d.ReportMatchPct < 60 {
-		f = append(f, fmt.Sprintf("🧾 تقارير إنجازه ما تطابق شغله المسجّل إلا %d٪ (%d تقرير) — يكتب غير الي يسويه؟", d.ReportMatchPct, d.ReportMatchN))
+		f = append(f, fmt.Sprintf("🧾 تقارير إنجازه لا تطابق عمله المسجّل إلا بنسبة %d٪ (%d تقرير) — هل يكتب غير ما يفعله؟", d.ReportMatchPct, d.ReportMatchN))
 	}
 	if d.Trend == "DOWN" {
 		f = append(f, "📉 "+d.TrendNote)
 	}
 	if d.SpeedRatio != nil && *d.SpeedRatio >= 1.4 {
-		f = append(f, fmt.Sprintf("🐢 أبطأ من المعتاد %.1f مرة على %d حجز — يستاهل نشوف ليش (تدريب؟ أدوات؟).", *d.SpeedRatio, d.SpeedN))
+		f = append(f, fmt.Sprintf("🐢 أبطأ من المعتاد %.1f مرة على %d حجز — يستحق أن نعرف السبب (تدريب؟ أدوات؟).", *d.SpeedRatio, d.SpeedN))
 	}
 	if d.SpeedRatio != nil && *d.SpeedRatio <= 0.7 {
 		f = append(f, fmt.Sprintf("⚡ أسرع من المعتاد (%.1f) — تأكد الجودة ما نازلة.", *d.SpeedRatio))
@@ -277,10 +277,10 @@ func dossierFlags(d *Dossier) []string {
 		f = append(f, fmt.Sprintf("📝 %d تقرير إنجاز متأخر بـ٣٠ يوم.", d.ReportsLate30))
 	}
 	if d.JustifRejected >= 2 {
-		f = append(f, fmt.Sprintf("⚠️ %d تبرير انرفض من المراقب.", d.JustifRejected))
+		f = append(f, fmt.Sprintf("⚠️ %d تبرير رفضه المراقب.", d.JustifRejected))
 	}
 	if d.Complaints90 > 0 {
-		f = append(f, fmt.Sprintf("😠 %d شكوى زبون مرتبطة بيه.", d.Complaints90))
+		f = append(f, fmt.Sprintf("😠 %d شكوى زبون مرتبطة به.", d.Complaints90))
 	}
 	if d.Issues90 > 0 {
 		f = append(f, fmt.Sprintf("🤝 طرف بـ%d مشكلة وظيفية.", d.Issues90))
@@ -298,7 +298,7 @@ func dossierFlags(d *Dossier) []string {
 		for _, r := range d.Weak {
 			w = append(w, fmt.Sprintf("%s %.0f٪", r.Title, r.Pct))
 		}
-		f = append(f, "🔻 أضعف شي: "+strings.Join(w, "، "))
+		f = append(f, "🔻 أضعف جانب: "+strings.Join(w, "، "))
 	}
 	return f
 }
@@ -343,12 +343,12 @@ func (d *Dossier) Text() string {
 		}
 		return orList(x)
 	}
-	w("أقوى شي: %s", sr(d.Strong))
-	w("أضعف شي: %s", sr(d.Weak))
+	w("أقوى جانب: %s", sr(d.Strong))
+	w("أضعف جانب: %s", sr(d.Weak))
 	if d.SpeedRatio != nil {
 		w("السرعة: مدته %.2f من المعتاد على %d حجز (١ = طبيعي)", *d.SpeedRatio, d.SpeedN)
 	} else {
-		w("السرعة: ماكو حجوزات كافية")
+		w("السرعة: لا توجد حجوزات كافية")
 	}
 	w("آخر ٣٠ يوم: دوام %d يوم، تقارير إنجاز %d (متأخرة %d)", d.Attendance30, d.Reports30, d.ReportsLate30)
 	if d.ReportMatchN > 0 {

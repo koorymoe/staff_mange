@@ -35,7 +35,7 @@ export default function EmployeeDossierPage() {
     <div dir="rtl" className="space-y-4">
       <div className={card}>
         <h1 className="text-2xl font-extrabold text-[#0f2040]">📂 ملف الموظف</h1>
-        <p className="text-sm text-slate-500">نفس الملف الي يقراه ماتركس قبل ما يحكم على أي موظف. بلا راتب.</p>
+        <p className="text-sm text-slate-500">الملف نفسه الذي يقرؤه ماتركس قبل أن يحكم على أي موظف. دون الراتب.</p>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 ابحث عن موظف" className="mt-2 w-full max-w-sm rounded-xl border border-slate-300 px-3 py-2 text-sm" />
         {q.trim() && <div className="mt-1 flex flex-wrap gap-1">{list.map((e) => (
           <button key={e.id} onClick={() => { setSp({ id: e.id }); setQ('') }} className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-bold hover:bg-sky-100">{e.name}</button>
@@ -75,15 +75,15 @@ export default function EmployeeDossierPage() {
             <div className={card}>
               <h3 className="mb-2 font-bold text-[#0f2040]">💪 أقوى / 🔻 أضعف (٦٠ يوم)</h3>
               {d.strong.map((r) => <p key={r.rule} className="text-sm text-emerald-700">✓ {r.title} — <PctWhy title={`قاعدة «${r.title}»`} suffix="٪" value={Math.round(r.pct)}
-                formula={<>مجموع النقاط الي أخذها بهالقاعدة ÷ مجموع أعلى نقاط ممكنة إلها، على {r.n} مرة انحسبت عليه بآخر ٦٠ يوم = {r.pct.toFixed(0)}٪.</>}
-                meaning={<>شكد يجيب من حق هالقاعدة. «أقوى» = ٨٠٪ أو أكثر (أعلى ٣)، «أضعف» = أقل من ٦٠٪ (أوطى ٣). القاعدة الي انحسبت أقل من ٣ مرات ما تطلع هنا.</>}
-                source={<>نقاط ماتركس المسجلة على هالموظف (بلا الملغية، وبلا الحضور والجرد) بآخر ٦٠ يوم.</>} /> <span className="text-xs text-slate-400">({r.n})</span></p>)}
+                formula={<>مجموع النقاط التي نالها في هذه القاعدة ÷ مجموع أعلى نقاط ممكنة لها، على {r.n} مرة حُسبت عليه في آخر ٦٠ يوماً = {r.pct.toFixed(0)}٪.</>}
+                meaning={<>مقدار ما يحققه من هذه القاعدة. «أقوى» = ٨٠٪ أو أكثر (أعلى ٣)، و«أضعف» = أقل من ٦٠٪ (أدنى ٣). ولا تظهر هنا القاعدة التي حُسبت أقل من ٣ مرات.</>}
+                source={<>نقاط ماتركس المسجلة على هذا الموظف (بلا الملغاة، وبلا الحضور والجرد) في آخر ٦٠ يوماً.</>} /> <span className="text-xs text-slate-400">({r.n})</span></p>)}
               {d.weak.map((r) => <p key={r.rule} className="text-sm text-red-700">✗ {r.title} — <PctWhy title={`قاعدة «${r.title}»`} suffix="٪" value={Math.round(r.pct)}
-                formula={<>مجموع النقاط الي أخذها بهالقاعدة ÷ مجموع أعلى نقاط ممكنة إلها، على {r.n} مرة انحسبت عليه بآخر ٦٠ يوم = {r.pct.toFixed(0)}٪.</>}
-                meaning={<>شكد يجيب من حق هالقاعدة. «أقوى» = ٨٠٪ أو أكثر (أعلى ٣)، «أضعف» = أقل من ٦٠٪ (أوطى ٣). القاعدة الي انحسبت أقل من ٣ مرات ما تطلع هنا.</>}
-                source={<>نقاط ماتركس المسجلة على هالموظف (بلا الملغية، وبلا الحضور والجرد) بآخر ٦٠ يوم.</>} /> <span className="text-xs text-slate-400">({r.n})</span></p>)}
-              {d.strong.length + d.weak.length === 0 && <p className="text-sm text-slate-400">بعد ماكو بيانات كافية.</p>}
-              <p className="mt-2 text-sm"><b>السرعة:</b> {d.speedRatio === null ? 'ماكو حجوزات كافية' : `${d.speedRatio.toFixed(2)} من المعتاد على ${d.speedN} حجز ${d.speedRatio >= 1.4 ? '🐢' : d.speedRatio <= 0.7 ? '⚡' : ''}`}</p>
+                formula={<>مجموع النقاط التي نالها في هذه القاعدة ÷ مجموع أعلى نقاط ممكنة لها، على {r.n} مرة حُسبت عليه في آخر ٦٠ يوماً = {r.pct.toFixed(0)}٪.</>}
+                meaning={<>مقدار ما يحققه من هذه القاعدة. «أقوى» = ٨٠٪ أو أكثر (أعلى ٣)، و«أضعف» = أقل من ٦٠٪ (أدنى ٣). ولا تظهر هنا القاعدة التي حُسبت أقل من ٣ مرات.</>}
+                source={<>نقاط ماتركس المسجلة على هذا الموظف (بلا الملغاة، وبلا الحضور والجرد) في آخر ٦٠ يوماً.</>} /> <span className="text-xs text-slate-400">({r.n})</span></p>)}
+              {d.strong.length + d.weak.length === 0 && <p className="text-sm text-slate-400">لا توجد بيانات كافية بعد.</p>}
+              <p className="mt-2 text-sm"><b>السرعة:</b> {d.speedRatio === null ? 'لا توجد حجوزات كافية' : `${d.speedRatio.toFixed(2)} من المعتاد على ${d.speedN} حجز ${d.speedRatio >= 1.4 ? '🐢' : d.speedRatio <= 0.7 ? '⚡' : ''}`}</p>
             </div>
           </div>
 

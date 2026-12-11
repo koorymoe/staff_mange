@@ -104,7 +104,7 @@ func (h *StaffScoreHandler) Cancel(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = json.NewDecoder(r.Body).Decode(&in)
 	if len([]rune(in.Note)) < 3 {
-		WriteError(w, http.StatusBadRequest, "اكتب ليش تلغيها")
+		WriteError(w, http.StatusBadRequest, "اكتب لماذا تلغيها")
 		return
 	}
 	defer service.InvalidateBoard()
@@ -240,11 +240,11 @@ func (h *StaffScoreHandler) SetServiceTime(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if in.Minutes != nil && (*in.Minutes < 5 || *in.Minutes > 1440) {
-		WriteError(w, http.StatusBadRequest, "الوقت بين ٥ دقايق و٢٤ ساعة")
+		WriteError(w, http.StatusBadRequest, "الوقت بين ٥ دقائق و٢٤ ساعة")
 		return
 	}
 	if err := h.svc.Repo().SetServiceStandard(r.PathValue("id"), in.Minutes, middleware.EmployeeIDFromContext(r)); err != nil {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	service.InvalidateBoard()

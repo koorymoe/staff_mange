@@ -13,7 +13,7 @@ export default function IdeasReviewPanel() {
   const load = useCallback(() => { apiRequest<Idea[]>('/ideas').then(setItems).catch(() => setItems([])) }, [])
   useEffect(() => { load() }, [load])
   const decide = async (x: Idea, status: string) => {
-    const reply = status === 'REJECTED' ? await askInput('ليش لا؟ (الموظف يشوف ردك)') : (await askInput('رد للموظف (اختياري)')) ?? ''
+    const reply = status === 'REJECTED' ? await askInput('لماذا لا؟ (سيرى الموظف ردك)') : (await askInput('رد للموظف (اختياري)')) ?? ''
     if (status === 'REJECTED' && !reply) return
     setBusy(x.id)
     try { await apiRequest(`/ideas/${x.id}/decide`, { method: 'POST', body: JSON.stringify({ status, reply }) }); load() }
@@ -25,7 +25,7 @@ export default function IdeasReviewPanel() {
   return (
     <div dir="rtl" className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
       <p className="font-extrabold text-amber-900">💡 أفكار الموظفين ({open.length} تنتظر رد)</p>
-      <p className="mb-3 text-xs text-amber-800">رد خلال ٤٨ ساعة وإلا تروح للمالك. الي «نطبقها» تنحسب لصاحبها شغل إضافي بتقييمه.</p>
+      <p className="mb-3 text-xs text-amber-800">ردّ خلال ٤٨ ساعة وإلا تذهب إلى المالك. وما يُعلَّم «نطبقها» يُحسب لصاحبه عملاً إضافياً في تقييمه.</p>
       <ul className="space-y-2">
         {items.map((x) => (
           <li key={x.id} className="rounded-xl bg-white p-3 ring-1 ring-amber-100">

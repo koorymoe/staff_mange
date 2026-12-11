@@ -217,7 +217,7 @@ export function IssueEditor({
           disabled={regulations === null}
         >
           <option value="">
-            {regulations === null ? 'اللائحة مو متوفرة بعد' : 'مو محددة'}
+            {regulations === null ? 'اللائحة غير متوفرة بعد' : 'غير محددة'}
           </option>
           {[
             ...new Map(
@@ -267,7 +267,7 @@ export function StatusEditor({
       saved={saved}
       submit={async (d) => {
         if (status === 'RESOLVED' && !field(d, 'resolution'))
-          throw new Error('اشرح شلون انحلت المشكلة.')
+          throw new Error('اشرح كيف حُلّت المشكلة.')
         return orgDeskWrite(
           `issues/${encodeURIComponent(issue.id)}`,
           { status, resolution: field(d, 'resolution') },
@@ -352,7 +352,7 @@ export function AuthorityEditor({
       }}
     >
       <p className="org-warning">
-        الحفظ يبدّل الجدول كله. الصف الي تشيله هنا ينشال من الجدول عند الحفظ.
+        الحفظ يستبدل الجدول كله. والصف الذي تحذفه هنا يُحذف من الجدول عند الحفظ.
       </p>
       {draft.map((r, i) => (
         <section className="desk-authority-row" key={r.key}>
@@ -387,7 +387,7 @@ export function AuthorityEditor({
                 )
               }
             >
-              <option value="DECIDE">يقرر لحاله</option>
+              <option value="DECIDE">يقرر بنفسه</option>
               <option value="ESCALATE">يرفعه</option>
             </select>
           </label>
@@ -412,7 +412,7 @@ export function AuthorityEditor({
                   ),
                 )
               }}
-              placeholder="فاضي = ما محدد"
+              placeholder="الفراغ = غير محدد"
             />
           </label>
           {r.amount.trim() &&
@@ -428,7 +428,7 @@ export function AuthorityEditor({
               setDraft((d) => d.filter((row) => row.key !== r.key))
             }
           >
-            شيل الصف {i + 1}
+            إزالة الصف {i + 1}
           </button>
         </section>
       ))}

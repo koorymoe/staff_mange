@@ -41,7 +41,7 @@ function CheckRow({ c }: { c: Check }) {
       {open && hasItems && (
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-xs text-slate-500"><tr><th className="text-right">الحجز / الموظف</th><th className="text-right">شنو</th><th>المبلغ</th><th>التاريخ</th></tr></thead>
+            <thead className="text-xs text-slate-500"><tr><th className="text-right">الحجز / الموظف</th><th className="text-right">البند</th><th>المبلغ</th><th>التاريخ</th></tr></thead>
             <tbody>
               {c.items!.map((x, i) => (
                 <tr key={i} className="border-t border-white/70">
@@ -78,7 +78,7 @@ export default function MoneyAuditPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-xl font-extrabold text-[#0f2040]">🔎 فحص الأرقام</h1>
-            <p className="text-sm text-slate-500">يفحص الفواتير والمبالغ والصافي والتقييم من بيانات النظام الحقيقية. قراءة بس، ما يغيّر شي.</p>
+            <p className="text-sm text-slate-500">يفحص الفواتير والمبالغ والصافي والتقييم من بيانات النظام الحقيقية. قراءة فقط، ولا يغيّر شيئاً.</p>
           </div>
           {a && (
             <div className="flex items-center gap-2 text-sm">
@@ -90,7 +90,7 @@ export default function MoneyAuditPage() {
         </div>
         {a && (
           <p className={`mt-3 rounded-lg p-2 text-center font-bold ${a.problems ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`}>
-            {a.problems ? `❌ ${a.problems} فحص بيه مشكلة — افتح التفاصيل` : '✅ كل الفحوصات سليمة'}
+            {a.problems ? `❌ ${a.problems} فحص فيه مشكلة — افتح التفاصيل` : '✅ كل الفحوصات سليمة'}
           </p>
         )}
       </div>
@@ -110,7 +110,7 @@ export default function MoneyAuditPage() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-2 text-xs text-slate-500">ما داخل بالحساب هسه: أي فلوس برّا الفواتير ودفعات المشاريع وتجديد الـGPS (مثل بيع جهاز GPS بلا فاتورة).</p>
+            <p className="mt-2 text-xs text-slate-500">غير داخل في الحساب الآن: أي أموال خارج الفواتير ودفعات المشاريع وتجديد الـGPS (مثل بيع جهاز GPS بلا فاتورة).</p>
           </section>
           {a.sections.map((s) => (
             <section key={s.title} className={card}>

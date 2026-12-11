@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+
+	"staffmange-api/internal/middleware"
 )
 
 // App تطبيق مستقل (مثل جانغو): يعرّف أفعاله وقواعدها، وبعدين مساراته.
@@ -34,6 +36,57 @@ type Router struct {
 	onDeny   func(r *http.Request, employeeID string)
 	leader   func(employeeID string) bool
 	grants   func(employeeID string) map[string]bool
+	audit    func(AuditEvent)
+	scoper   Scoper
+}
+
+// AuditEvent (المرحلة ٢ — 12-10) سطر بسجل التدقيق الموحّد: كل كتابة وكل رفض يمر على النواة.
+type AuditEvent struct {
+	ActorID  string
+	Stealth  bool
+	Action   Action
+	Method   string
+	Pattern  string
+	TargetID string
+	Outcome  string // ok · denied · failed
+	Status   int
+	IP       string
+}
+
+// SetAuditor يربط سجل التدقيق. القراءة (GET/HEAD) ما تنسجل إلا إذا انرفضت.
+func (rt *Router) SetAuditor(f func(AuditEvent)) { rt.audit = f }
+
+// statusWriter يحفظ رمز الرد حتى نعرف النتيجة.
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *statusWriter) WriteHeader(code int) {
+	if w.status == 0 {
+		w.status = code
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *statusWriter) Write(b []byte) (int, error) {
+	if w.status == 0 {
+		w.status = http.StatusOK
+	}
+	return w.ResponseWriter.Write(b)
+}
+
+// Flush للبث (SSE) — بلاه الردود المتدفقة تتعطل.
+func (w *statusWriter) Flush() {
+	if f, ok := w.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
+
+func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
+
+func isRead(m string) bool {
+	return m == http.MethodGet || m == http.MethodHead || m == http.MethodOptions
 }
 
 // SetOwnerGrants يربط «صلاحيات المالك الي نطاها لمدير النظام» (جدول OwnerGrant).
@@ -82,7 +135,7 @@ func (rt *Router) Mount(apps ...App) {
 func (rt *Router) Handle(pattern string, act Action, h http.HandlerFunc, mws ...func(http.Handler) http.Handler) {
 	rule, ok := rt.policies.Rule(act)
 	if !ok {
-		panic(fmt.Sprintf("core: المسار %q يستعمل فعلاً مو مسجّل %q", pattern, act))
+		panic(fmt.Sprintf("core: المسار %q يستعمل فعلاً غير مسجّل %q", pattern, act))
 	}
 	if rt.app != "" && !strings.HasPrefix(string(act), rt.app+".") {
 		panic(fmt.Sprintf("core: التطبيق %q يستعمل فعل تطبيق ثاني %q بـ%q", rt.app, act, pattern))
@@ -92,8 +145,20 @@ func (rt *Router) Handle(pattern string, act Action, h http.HandlerFunc, mws ...
 		inner = mws[i](inner)
 	}
 	gate := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		a := resolveActor(r, rt.perms, rt.leader, rt.grants)
+		a := resolveActor(r, rt.perms, rt.leader, rt.grants, rt.scoper)
+		record := func(outcome string, status int) {
+			if rt.audit == nil {
+				return
+			}
+			ev := AuditEvent{Action: act, Method: r.Method, Pattern: pattern, TargetID: r.PathValue("id"),
+				Outcome: outcome, Status: status, IP: middleware.ClientIP(r)}
+			if a != nil {
+				ev.ActorID, ev.Stealth = a.ID, a.Stealth
+			}
+			rt.audit(ev)
+		}
 		if !rt.policies.Allowed(a, act, r) {
+			record("denied", http.StatusNotFound)
 			// المالك-بس ما ينحسب مخالفة (مثل RequireOwner القديم): المدير يفتح صفحة المالك بالغلط مو اعتداء
 			if rt.onDeny != nil && a != nil && !rule.OwnerOnly {
 				rt.onDeny(r, a.ID)
@@ -101,7 +166,27 @@ func (rt *Router) Handle(pattern string, act Action, h http.HandlerFunc, mws ...
 			NotFound(w)
 			return
 		}
-		inner.ServeHTTP(w, withActor(r, a))
+		if rt.audit == nil || isRead(r.Method) {
+			inner.ServeHTTP(w, withActor(r, a))
+			return
+		}
+		sw := &statusWriter{ResponseWriter: w}
+		defer func() {
+			st := sw.status
+			if st == 0 {
+				st = http.StatusOK
+			}
+			if rec := recover(); rec != nil {
+				record("failed", http.StatusInternalServerError)
+				panic(rec)
+			}
+			if st < 400 {
+				record("ok", st)
+			} else {
+				record("failed", st)
+			}
+		}()
+		inner.ServeHTTP(sw, withActor(r, a))
 	})
 	var final http.Handler = gate
 	if !rule.Public {
@@ -122,5 +207,5 @@ func (rt *Router) Routes() []RouteInfo {
 func NotFound(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusNotFound)
-	_ = json.NewEncoder(w).Encode(map[string]any{"success": false, "error": "مو موجود"})
+	_ = json.NewEncoder(w).Encode(map[string]any{"success": false, "error": "غير موجود"})
 }

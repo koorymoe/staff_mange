@@ -38,7 +38,7 @@ export default function DecorPanel({ booking }: { booking: Booking }) {
   if (isDecor) {
     return booking.parentBookingId ? (
       <p className="mt-3 rounded-lg bg-orange-50 px-3 py-2 text-xs font-bold text-orange-900">
-        🪚 حجز ديكور — تابع لحجز الشعبة الهندسية {booking.parentBookingId.slice(0, 8)} · {booking.decorTiming === 'BEFORE' ? 'يطلعون قبلهم' : 'ويا الشعبة'}
+        🪚 حجز ديكور — تابع لحجز الشعبة الهندسية {booking.parentBookingId.slice(0, 8)} · {booking.decorTiming === 'BEFORE' ? 'يخرجون قبلهم' : 'مع الشعبة'}
       </p>
     ) : null
   }
@@ -66,7 +66,7 @@ export default function DecorPanel({ booking }: { booking: Booking }) {
         const notDone = d.status !== 'COMPLETED' && d.status !== 'CANCELLED'
         return (
           <p key={d.id} className="mt-1.5 text-xs text-slate-700">
-            <b>{d.code}</b> · {d.decorTiming === 'BEFORE' ? 'قبل الشعبة' : 'ويا الشعبة'} · {fmt(d.scheduledAt)} · {bookingStatusLabel(d.status)}
+            <b>{d.code}</b> · {d.decorTiming === 'BEFORE' ? 'قبل الشعبة' : 'مع الشعبة'} · {fmt(d.scheduledAt)} · {bookingStatusLabel(d.status)}
             {notDone && d.decorTiming === 'BEFORE' && <span className="ms-1 font-bold text-red-700">⚠️ الديكور بعدهم ما خلصوا</span>}
           </p>
         )
@@ -79,10 +79,10 @@ export default function DecorPanel({ booking }: { booking: Booking }) {
           </select>
           <select value={form.timing} onChange={(e) => setForm({ ...form, timing: e.target.value as 'BEFORE' | 'WITH' })} className="rounded-lg border border-slate-300 px-2 py-1.5">
             <option value="BEFORE">يطلعون قبل الشعبة (افتراضياً قبل بيوم)</option>
-            <option value="WITH">يطلعون ويا الشعبة نفس الموعد</option>
+            <option value="WITH">يخرجون مع الشعبة في الموعد نفسه</option>
           </select>
-          <input type="datetime-local" value={form.at} onChange={(e) => setForm({ ...form, at: e.target.value })} className="rounded-lg border border-slate-300 px-2 py-1.5" title="فارغ = ينحسب من موعد الحجز" />
-          <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="شنو الشغل؟ (مثلاً قاعدة للداتا شو)" className="rounded-lg border border-slate-300 px-2 py-1.5" />
+          <input type="datetime-local" value={form.at} onChange={(e) => setForm({ ...form, at: e.target.value })} className="rounded-lg border border-slate-300 px-2 py-1.5" title="فارغ = يُحسب من موعد الحجز" />
+          <input value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="ما العمل؟ (مثلاً قاعدة لجهاز العرض)" className="rounded-lg border border-slate-300 px-2 py-1.5" />
           <div className="flex gap-2 sm:col-span-2">
             <button type="button" disabled={busy} onClick={add} className="rounded-lg bg-orange-600 px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">{busy ? '…' : 'سجّل حجز الديكور'}</button>
             <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs">إلغاء</button>

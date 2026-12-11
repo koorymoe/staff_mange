@@ -28,7 +28,7 @@ export default function MatrixBusiness() {
       <h3 className="mb-3 font-extrabold text-[#0f2040]">💰 أرقام الشركة بعين ماتركس</h3>
       <div className="grid gap-3 md:grid-cols-3">
         <div className="rounded-xl bg-slate-50 p-3">
-          <p className="text-xs text-slate-500">هالشهر لحد اليوم</p>
+          <p className="text-xs text-slate-500">هذا الشهر حتى اليوم</p>
           <p className="text-xl font-extrabold tabular-nums">{iqd(b.mtd.revenue)}</p>
           <div className="mt-1 grid grid-cols-2 gap-2">
             <div className="rounded-lg bg-white p-2 ring-1 ring-slate-200">
@@ -42,9 +42,9 @@ export default function MatrixBusiness() {
           </div>
           <p className="mt-1 text-xs text-slate-500">حجوزات الشهر الماضي بنفس الفترة {iqd(lastBook)}
             {delta !== null && <b className={delta >= 0 ? ' text-emerald-700' : ' text-red-700'}> ({delta >= 0 ? '+' : ''}<PctWhy title="الفرق عن الشهر الماضي (الحجوزات)" value={delta} suffix="٪"
-              formula={<>({iqd(book)} هالشهر − {iqd(lastBook)} الشهر الماضي) ÷ {iqd(lastBook)} × ١٠٠ = <b>{delta >= 0 ? '+' : ''}{delta}٪</b></>}
-              meaning={<>شكد زاد أو نقص إيراد الحجوزات المنجزة هالشهر لحد اليوم، مقارنة بنفس الأيام من الشهر الماضي. دفعات المشاريع ما داخلة بالمقارنة لأنها تنسجّل بالجملة. موجب يعني أحسن.</>}
-              source={<>الحجوزات المنجزة من جدول الحجوزات حسب تاريخ إنجازها بتوقيت بغداد، ومبلغ كل حجز الصافي — هالشهر {b.mtd.bookings} حجز.</>} />)</b>}</p>
+              formula={<>({iqd(book)} هذا الشهر − {iqd(lastBook)} الشهر الماضي) ÷ {iqd(lastBook)} × ١٠٠ = <b>{delta >= 0 ? '+' : ''}{delta}٪</b></>}
+              meaning={<>مقدار زيادة إيراد الحجوزات المنجزة هذا الشهر حتى اليوم أو نقصانه، مقارنةً بالأيام نفسها من الشهر الماضي. ولا تدخل دفعات المشاريع في المقارنة لأنها تُسجَّل دفعة واحدة. والموجب يعني أفضل.</>}
+              source={<>الحجوزات المنجزة من جدول الحجوزات حسب تاريخ إنجازها بتوقيت بغداد، ومبلغ كل حجز الصافي — هذا الشهر {b.mtd.bookings} حجز.</>} />)</b>}</p>
         </div>
         <div className="rounded-xl bg-violet-50 p-3">
           <p className="text-xs text-violet-700">🔮 توقع نهاية الشهر</p>
@@ -57,10 +57,10 @@ export default function MatrixBusiness() {
         </div>
         <div className="rounded-xl bg-slate-50 p-3">
           <p className="text-xs text-slate-500">الزبائن</p>
-          <p className="text-sm"><b className="text-emerald-700">{c.actual}</b> فعلي (نفّذ) · <b className="text-amber-700">{c.inquiry}</b> استفسار بس · <b>{c.openOnly}</b> حجزه مفتوح</p>
-          {totalCust > 0 && <p className="text-xs text-slate-500">نسبة الفعلي <PctWhy title="نسبة الزبائن الفعليين" parts={{ numLabel: 'زبون نفّذ حجز واحد على الأقل', num: c.actual, denLabel: 'زبون (فعلي + استفسار بس + حجزه مفتوح)', den: totalCust }} suffix="٪"
-            meaning={<>من كل الزبائن الي عندهم حجز بالنظام، شكد منهم فعلاً نفّذوا شغل. الباقين: {c.inquiry} استفسروا بس (حجزهم انأرشف بلا تنفيذ) و{c.openOnly} حجزهم بعده مفتوح. تعلى لمن الاستفسارات تتحول لحجوزات منجزة.</>}
-            source={<>جدول الزبائن ويا حجوزاتهم: منجزة، مؤرشفة، أو مفتوحة.</>} /> · <b className="text-red-700">{c.repeat}</b> مستفسر متكرر</p>}
+          <p className="text-sm"><b className="text-emerald-700">{c.actual}</b> فعلي (نفّذ) · <b className="text-amber-700">{c.inquiry}</b> استفسار فقط · <b>{c.openOnly}</b> حجزه مفتوح</p>
+          {totalCust > 0 && <p className="text-xs text-slate-500">نسبة الفعلي <PctWhy title="نسبة الزبائن الفعليين" parts={{ numLabel: 'زبون نفّذ حجز واحد على الأقل', num: c.actual, denLabel: 'زبون (فعلي + استفسار فقط + حجزه مفتوح)', den: totalCust }} suffix="٪"
+            meaning={<>من بين كل الزبائن الذين لهم حجز في النظام، كم منهم نفّذ عملاً فعلاً. والبقية: {c.inquiry} استفسروا فقط (أُرشف حجزهم دون تنفيذ) و{c.openOnly} ما زال حجزهم مفتوحاً. وترتفع عندما تتحول الاستفسارات إلى حجوزات منجزة.</>}
+            source={<>جدول الزبائن مع حجوزاتهم: منجزة، أو مؤرشفة، أو مفتوحة.</>} /> · <b className="text-red-700">{c.repeat}</b> مستفسر متكرر</p>}
         </div>
       </div>
       <div className="mt-4">
@@ -76,7 +76,7 @@ export default function MatrixBusiness() {
               <span className="w-64 text-left tabular-nums">🧾 {iqd(m.revenue - (m.projectRevenue ?? 0))} ({m.bookings} حجز{m.invoiced < m.bookings ? `، ${m.bookings - m.invoiced} بلا فاتورة` : ''}) · 🏗️ {iqd(m.projectRevenue ?? 0)}</span>
             </div>
           ))}
-          {b.months.length === 0 && <p className="text-xs text-slate-400">ماكو حجوزات منجزة بآخر ٦ أشهر.</p>}
+          {b.months.length === 0 && <p className="text-xs text-slate-400">لا توجد حجوزات منجزة في آخر ٦ أشهر.</p>}
         </div>
       </div>
       {b.inquirers.length > 0 && (

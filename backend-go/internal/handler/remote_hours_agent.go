@@ -60,7 +60,7 @@ func (h *RemoteHoursHandler) AgentAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	day, err := time.ParseInLocation("2006-01-02", b.Date, baghdad)
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "التاريخ مو صحيح")
+		WriteError(w, http.StatusBadRequest, "التاريخ غير صحيح")
 		return
 	}
 	today, _ := time.ParseInLocation("2006-01-02", time.Now().In(baghdad).Format("2006-01-02"), baghdad)
@@ -70,7 +70,7 @@ func (h *RemoteHoursHandler) AgentAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	note := strings.TrimSpace(b.Note)
 	if note == "" {
-		WriteError(w, http.StatusBadRequest, "الملاحظة إجبارية: شنو الشغل")
+		WriteError(w, http.StatusBadRequest, "الملاحظة إلزامية: ما العمل")
 		return
 	}
 	if rs := []rune(note); len(rs) > 300 {

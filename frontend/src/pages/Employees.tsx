@@ -222,7 +222,7 @@ export default function Employees({ embedded }: { embedded?: boolean } = {}) {
     try {
       const result = await api.linkHistoricalRecords(selectedEmployee.id)
       if (result.bookingsLinked === 0 && result.complaintsLinked === 0) {
-        notify('ماكو سجلات تاريخية بنفس اسم هذا الموظف بالضبط')
+        notify('لا توجد سجلات تاريخية باسم هذا الموظف نفسه بالضبط')
       } else {
         notify(`تم ربط ${result.bookingsLinked} حجز و ${result.complaintsLinked} شكوى بحساب هذا الموظف`, 'success')
       }
@@ -296,7 +296,7 @@ export default function Employees({ embedded }: { embedded?: boolean } = {}) {
     if (!selectedEmployee) return
     if (field === 'name' && value === selectedEmployee.name) return
     if (!isAdmin && field !== 'name' && !canProfile) {
-      notify('ما انحفظ: تعديل الراتب والإجازات والدوام يحتاج صلاحية «تعديل ملف الموظف» — اطلبها من المالك أو مدير النظام')
+      notify('لم يُحفظ: تعديل الراتب والإجازات والدوام يحتاج صلاحية «تعديل ملف الموظف» — اطلبها من المالك أو مدير النظام')
       return
     }
     try {
@@ -539,7 +539,7 @@ export default function Employees({ embedded }: { embedded?: boolean } = {}) {
               <div className="flex flex-col items-center justify-center py-20 text-slate-500">
                 <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
                 <p className="mt-4 text-base font-bold text-[#0f2040]">اختر موظفاً لعرض التفاصيل</p>
-                <p className="mt-1 text-xs text-slate-400">اختار موظف من القائمة حتى تشوف ملفه وكل تفاصيله</p>
+                <p className="mt-1 text-xs text-slate-400">اختر موظفاً من القائمة لترى ملفه وكل تفاصيله</p>
               </div>
             )}
 
@@ -631,7 +631,7 @@ export default function Employees({ embedded }: { embedded?: boolean } = {}) {
                         )}
                         {canSuspend && selectedEmployee.id !== currentUser?.id && (selectedEmployee.status === 'ACTIVE' ? (
                           <button onClick={async () => {
-                            const reason = (await askInput(`سبب إيقاف حساب ${selectedEmployee.name}؟ (مثلاً: ترك الشركة)\nالحساب ما ينحذف — سجله وحجوزاته تبقى، ودخوله ينقطع فوراً.`))
+                            const reason = (await askInput(`سبب إيقاف حساب ${selectedEmployee.name}؟ (مثلاً: ترك الشركة)\nلا يُحذف الحساب — يبقى سجله وحجوزاته، وينقطع دخوله فوراً.`))
                             if (!reason || !reason.trim()) return
                             if (await guard.run('إيقاف الحساب', () => api.suspendEmployee(selectedEmployee.id, reason.trim()))) { setSelectedId(null); load() }
                           }} className="rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-bold text-red-100 hover:bg-red-500/30">⛔ إيقاف الحساب</button>
@@ -1218,7 +1218,7 @@ export default function Employees({ embedded }: { embedded?: boolean } = {}) {
                                 هذا رأي أحد لو مجرد وضع ابتدائي. */}
                             <span className="text-[11px] text-slate-400">
                               {Object.keys(leaderSaved).length === 0
-                                ? 'ما انسجّل تقييم بعد — الأشرطة على منتصف المدى'
+                                ? 'لم يُسجَّل تقييم بعد — الأشرطة في منتصف المدى'
                                 : `محفوظ ${Object.keys(leaderSaved).length} من ${LEADER_SKILLS.length}`}
                             </span>
                             <button
@@ -1245,7 +1245,7 @@ export default function Employees({ embedded }: { embedded?: boolean } = {}) {
                           </div>
                         ) : (
                           <p className="text-[11px] text-slate-400">
-                            التقييم للمالك والمدير وإداري الكوادر — إنت تشوف بس.
+                            التقييم للمالك والمدير وإداري الكوادر — أنت تطّلع فقط.
                           </p>
                         )}
                       </div>

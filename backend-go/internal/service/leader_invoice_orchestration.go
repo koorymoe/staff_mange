@@ -110,12 +110,12 @@ func (s *LeaderInvoiceService) Create(employeeID string, req model.CreateLeaderI
 		unlock := invoiceBookingLock(*req.BookingID)
 		defer unlock()
 		if code := s.invoices.SameDayInvoice(*req.BookingID); code != "" {
-			return nil, fmt.Errorf("هذا الحجز عليه فاتورة اليوم أصلاً (%s) — ما تنرفع فاتورة ثانية لنفس الحجز بنفس اليوم. إذا بيها غلط، كلم المحاسب يعدّلها", code)
+			return nil, fmt.Errorf("على هذا الحجز فاتورة اليوم أصلاً (%s) — لا تُرفع فاتورة ثانية للحجز نفسه في اليوم نفسه. وإذا كان فيها خطأ، فكلّم المحاسب ليعدّلها", code)
 		}
 	}
 	if isDecor {
 		if s.decorRates == nil {
-			return nil, fmt.Errorf("جدول أسعار الديكور مو مربوط")
+			return nil, fmt.Errorf("جدول أسعار الديكور غير مربوط")
 		}
 		ids := make([]string, 0, len(req.DecorLines))
 		for _, l := range req.DecorLines {
@@ -131,7 +131,7 @@ func (s *LeaderInvoiceService) Create(employeeID string, req model.CreateLeaderI
 		for _, l := range req.DecorLines {
 			rt, ok := rates[l.RateID]
 			if !ok {
-				return nil, fmt.Errorf("بند ديكور مو موجود بالجدول")
+				return nil, fmt.Errorf("بند ديكور غير موجود في الجدول")
 			}
 			if l.Qty <= 0 {
 				return nil, fmt.Errorf("كمية «%s» لازم أكبر من صفر", rt.Name)
@@ -488,7 +488,7 @@ func (s *LeaderInvoiceService) Approve(id, approverEmployeeID, externalNumber st
 	}
 	// قرار (ع) 10-22: فاتورة وحدة للحجز باليوم — المكررة ما تنعتمد.
 	if current.Status != "APPROVED" && s.invoices.HasApprovedTwin(id) {
-		msg := "هذي فاتورة مكررة — الحجز عليه فاتورة معتمدة بنفس اليوم"
+		msg := "هذه فاتورة مكررة — على الحجز فاتورة معتمدة في اليوم نفسه"
 		if t := s.invoices.ApprovedTwin(id); t != nil {
 			msg += fmt.Sprintf(": حجز %s · المبلغ %s", t.BookingCode, fmtIQD(t.NetTotal))
 			if t.ExternalNumber != nil && *t.ExternalNumber != "" {
@@ -589,7 +589,7 @@ func (s *LeaderInvoiceService) DecideMonitorReview(id, verdict, note, byEmployee
 	// ⚠️ الملاحظة إجبارية بالتأشير — نفس قاعدة صندوق المراقب. «عندي
 	// ملاحظة» بلا نص يوگف الفاتورة بلا ما يعرف المحاسب شنو يصلّح.
 	if verdict == "FLAGGED" && utf8.RuneCountInString(note) < 5 {
-		return nil, fmt.Errorf("اكتب ملاحظتك — المحاسب لازم يعرف شنو يصلّح")
+		return nil, fmt.Errorf("اكتب ملاحظتك — يجب أن يعرف المحاسب ما الذي يصلحه")
 	}
 	inv, err := s.invoices.DecideMonitorReview(id, verdict, note, byEmployeeID)
 	if err != nil {
@@ -621,7 +621,7 @@ func (s *LeaderInvoiceService) ReturnToAccountant(id, byEmployeeID, reason strin
 	// ⚠️ السبب إجباري: الفاتورة راح ترجع للمحاسب وهو ما يعرف ليش —
 	// فيعيد نفس الشغل بنفس الطريقة، وترجع له مرة ثانية.
 	if utf8.RuneCountInString(reason) < 5 {
-		return nil, fmt.Errorf("اكتب سبب الإرجاع — المحاسب لازم يعرف شنو يرتّب")
+		return nil, fmt.Errorf("اكتب سبب الإرجاع — يجب أن يعرف المحاسب ما الذي يرتّبه")
 	}
 	inv, err := s.invoices.ReturnToAccountant(id, byEmployeeID, reason)
 	if err != nil {
@@ -935,7 +935,7 @@ func (s *LeaderInvoiceService) CreateManualInvoice(employeeID string, req model.
 	// يقدر المحاسب يدقّق بيه سعراً ما جا من جدول. كلمة «صيانة»
 	// ما تنفع مرجعاً بعد شهر.
 	if utf8.RuneCountInString(work) < model.ManualWorkMinRunes {
-		return nil, fmt.Errorf("اكتب شنو اشتغلت للزبون بالتفصيل (%d حرف على الأقل)", model.ManualWorkMinRunes)
+		return nil, fmt.Errorf("اكتب ما عملته للزبون بالتفصيل (%d حرفاً على الأقل)", model.ManualWorkMinRunes)
 	}
 	// ⚠️ السعر حر بس مو سالباً. صفر بس للمجانية وبسببها المكتوب (دازاي 11-05،
 	// نفس فاتورة الخدمة) — المجانية بلا سبب تخفي كلفة الضمان.
@@ -1088,7 +1088,7 @@ func (s *LeaderInvoiceService) CreateInternalInvoice(employeeID string, req mode
 	}
 	// 🔴 **هنا العزل**: صاحب `invoice_internal` ما يفوتر شغل زبون.
 	if booking.BookingType != model.BookingTypeInternal {
-		return nil, fmt.Errorf("هاي الصلاحية للحجوزات داخل الشركة بس — هذا الحجز مو داخلي")
+		return nil, fmt.Errorf("هذه الصلاحية للحجوزات داخل الشركة فقط — وهذا الحجز ليس داخلياً")
 	}
 
 	// «الزبون» = القسم وصاحب الطلب. نعرضهن بالفاتورة حتى يعرف
@@ -1134,7 +1134,7 @@ func (s *LeaderInvoiceService) checkFreeReason(id, note *string) error {
 	}
 	reason, err := s.invoices.FreeReason(*id)
 	if err != nil || reason == nil {
-		return fmt.Errorf("سبب المجانية مو معروف")
+		return fmt.Errorf("سبب المجانية غير معروف")
 	}
 	if reason.NeedsNote && utf8.RuneCountInString(strings.TrimSpace(derefString(note))) < 5 {
 		return fmt.Errorf("سبب «%s» يحتاج توضيح مكتوب", reason.Label)

@@ -67,12 +67,12 @@ export default function WorkReportsReview() {
     <div dir="rtl" className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold text-brand-900">تقارير العمل — مراجعة</h2>
-        <p className="mt-1 text-slate-500">كل التقارير اللي يرسلها الفنيون عن الحجوزات اللي اشتغلوا عليها</p>
+        <p className="mt-1 text-slate-500">كل التقارير التي يرسلها الفنيون عن الحجوزات التي عملوا عليها</p>
       </div>
       {/* (بلاغ #24 — أمير 11-08: «اكو وقت لنزول التقييم؟ ليش يحسب تأخير؟») */}
       <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm leading-7 text-amber-900">
-        ⏰ <b>موعد التقييم:</b> كل كادر يتقيّم <b>بنفس يوم إنجاز حجزه</b> (لحد ١٢ الليل بتوقيت بغداد). الي يفوت يطلع باچر كـ«واجب فايت»:
-        تنقفل الشاشات لحد ما تكتب السبب وتعوّض، وينسجّل تأخير. التقييم نفسه بأي ترتيب — المهم يخلص باليوم.
+        ⏰ <b>موعد التقييم:</b> يُقيَّم كل كادر <b>في يوم إنجاز حجزه نفسه</b> (حتى ١٢ ليلاً بتوقيت بغداد). وما يفوت يظهر غداً «واجباً فائتاً»:
+        تُقفل الشاشات حتى تكتب السبب وتعوّض، ويُسجَّل تأخير. والتقييم نفسه بأي ترتيب — المهم أن يكتمل في اليوم.
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -113,16 +113,16 @@ export default function WorkReportsReview() {
       </form>
       {found && (
         !found.booking ? (
-          <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm font-bold text-slate-700">ماكو حجز بهذا الكود.</p>
+          <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm font-bold text-slate-700">لا يوجد حجز بهذا الرمز.</p>
         ) : found.reports.length === 0 ? (
           <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-800">
-            ❌ الحجز {found.booking.code} ما انرسل إله تقرير عمل لهسه
+            ❌ الحجز {found.booking.code} لم يُرسَل له تقرير عمل حتى الآن
             {found.booking.leaderName ? ` — المسؤول عن ورقه: ${found.booking.leaderName}` : ''}
             {found.booking.completedAt ? ` · انجز ${new Date(found.booking.completedAt).toLocaleString('ar-IQ')}` : ' · الحجز بعده ما مكتمل'}
           </p>
         ) : (
           <p className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">
-            ✅ الحجز {found.booking.code} إله {found.reports.length} تقرير عمل — آخر واحد انرسل {new Date(found.reports[0].createdAt).toLocaleString('ar-IQ')}
+            ✅ الحجز {found.booking.code} له {found.reports.length} تقرير عمل — أُرسل آخرها في {new Date(found.reports[0].createdAt).toLocaleString('ar-IQ')}
             {found.reports[0].reviewedAt ? ' (متدقّق)' : ' (ينتظر التدقيق)'}. التفاصيل تحت.
           </p>
         )
@@ -130,10 +130,10 @@ export default function WorkReportsReview() {
       {loading && !found && <p className="text-slate-400">جاري التحميل…</p>}
       {review === 'PENDING' && counts && counts.pending > shownPending && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 px-4 py-2 text-sm text-amber-900">
-          <span>يعرض {shownPending} من {counts.pending} — الأقدم أول. من تدققهم تطلع الي بعدها.</span>
+          <span>يعرض {shownPending} من {counts.pending} — الأقدم أولاً. وعند تدقيقها تظهر التالية.</span>
           {shownPending === 0 && (
             <button type="button" onClick={() => { setLoading(true); setReload((n) => n + 1) }}
-              className="rounded-lg bg-amber-600 px-3 py-1 font-bold text-white">جيب الي بعدها</button>
+              className="rounded-lg bg-amber-600 px-3 py-1 font-bold text-white">اعرض التالية</button>
           )}
         </div>
       )}

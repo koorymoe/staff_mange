@@ -28,7 +28,7 @@ export default function MaintenanceDueList() {
   }, [])
   if (err) return <p role="alert" className="text-rose-700">{err}</p>
   if (!rows) return <p className="py-10 text-center text-slate-400">جاري التحميل…</p>
-  if (rows.length === 0) return <p className="rounded-2xl bg-white p-6 text-center text-slate-500">ماكو زبون يستاهل اتصال صيانة هسه ✅</p>
+  if (rows.length === 0) return <p className="rounded-2xl bg-white p-6 text-center text-slate-500">لا يوجد زبون يستحق اتصال صيانة الآن ✅</p>
   const late = rows.filter((r) => r.kind === 'LATE').length
   const list = tab === 'ALL' ? rows : rows.filter((r) => r.kind === tab)
   const pages = Math.max(1, Math.ceil(list.length / PAGE))
@@ -39,7 +39,7 @@ export default function MaintenanceDueList() {
     try {
       await apiRequest(`/maintenance-due/${r.customerId}/decision`, { method: 'POST', body: JSON.stringify({ decision }) })
       setRows((x) => (x ?? []).filter((y) => y.customerId !== r.customerId))
-      notify('انحفظ القرار ✅', 'success')
+      notify('حُفظ القرار ✅', 'success')
     } catch (e) {
       notify(e instanceof Error ? e.message : 'تعذر الحفظ')
     } finally {
@@ -53,7 +53,7 @@ export default function MaintenanceDueList() {
   return (
     <section className="space-y-2 rounded-2xl bg-white p-4 shadow-sm" aria-label="صيانة وقائية">
       <p className="text-sm text-slate-600">
-        <b>{rows.length}</b> زبون يستاهل اتصال: <b>{late}</b> متأخر صيانة (فات ٦ أشهر) و<b>{rows.length - late}</b> بس شكاوى متكررة.
+        <b>{rows.length}</b> زبوناً يستحق الاتصال: <b>{late}</b> متأخر صيانة (مضت ٦ أشهر) و<b>{rows.length - late}</b> شكاوى متكررة فقط.
         اتصل وسجّل القرار — الزبون يختفي من القائمة (ما رد: أسبوع، أجّل: شهر، حجز أو ما يريد: ٦ أشهر).
       </p>
       <div className="flex flex-wrap gap-2">

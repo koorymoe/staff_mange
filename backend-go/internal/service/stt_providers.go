@@ -54,7 +54,7 @@ func (n NamedSTT) run(ctx context.Context, audio []byte, ct string) (string, err
 // (دازاي 10-29) «يگلي عيدها وبعد فترة يطلع» — فما نگول «عيدها» إلا إذا كلهم فشلوا.
 func TranscribeChain(ctx context.Context, chain []NamedSTT, audio []byte, ct string) (text, name string, err error) {
 	if len(chain) == 0 {
-		return "", "", errors.New("ماكو مزوّد صوت")
+		return "", "", errors.New("لا يوجد مزوّد صوت")
 	}
 	var errs []string
 	for _, p := range chain {
@@ -63,7 +63,7 @@ func TranscribeChain(ctx context.Context, chain []NamedSTT, audio []byte, ct str
 			return t, p.Name, nil
 		}
 		if e == nil {
-			e = errors.New("نص فاضي")
+			e = errors.New("نص فارغ")
 		}
 		errs = append(errs, p.Name+": "+e.Error())
 		if ctx.Err() != nil {
@@ -160,7 +160,7 @@ func (d *DeepgramSTT) Transcribe(ctx context.Context, audio []byte, ct string) (
 		} `json:"results"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil || len(out.Results.Channels) == 0 || len(out.Results.Channels[0].Alternatives) == 0 {
-		return "", errors.New("deepgram: رد فاضي")
+		return "", errors.New("deepgram: رد فارغ")
 	}
 	t := strings.TrimSpace(out.Results.Channels[0].Alternatives[0].Transcript)
 	if t == "" {

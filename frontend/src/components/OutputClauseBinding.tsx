@@ -53,7 +53,7 @@ function Binding({
         { method: 'PUT', body: JSON.stringify({ clause: next }) },
       )
       setConfirmed(value)
-      setNotice('انحفظ ربط الفقرة.')
+      setNotice('حُفظ ربط الفقرة.')
       onSaved?.(next)
     } catch (e) {
       setError((e as Error).message)
@@ -73,11 +73,11 @@ function Binding({
           onChange={(e) => setValue(e.target.value)}
         >
           <option value="">
-            {clauses === null ? 'اللائحة مو متوفرة بعد' : 'بلا ربط'}
+            {clauses === null ? 'اللائحة غير متوفرة بعد' : 'بلا ربط'}
           </option>
           {clause != null && !clauses?.some((c) => c.no === clause) && (
             <option value={clause}>
-              فقرة {clause} (مو فعّالة باللائحة الحالية)
+              فقرة {clause} (غير فعّالة في اللائحة الحالية)
             </option>
           )}
           {[

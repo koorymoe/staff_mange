@@ -417,7 +417,7 @@ func str(p *string) string {
 func (s *MatrixChainService) Build(bookingID string) (*BookingChain, error) {
 	f, err := s.repo.ForBooking(bookingID)
 	if err != nil {
-		return nil, fmt.Errorf("الحجز مو موجود")
+		return nil, fmt.Errorf("الحجز غير موجود")
 	}
 	ch := s.chainOf(f, time.Now())
 	if r, err := s.repo.RatingsByBooking(bookingID); err == nil {

@@ -67,7 +67,7 @@ func (r *MatrixGuideRepository) Update(id string, in model.MatrixGuideRule) (*mo
 	err = r.db.Get(&out, `UPDATE "MatrixGuideRule" SET route=$2, match=$3, groups=$4, text=$5, "onlyIfPending"=$6, priority=$7, enabled=$8
 		WHERE id=$1 RETURNING *`, id, in.Route, in.Match, in.Groups, in.Text, in.OnlyIfPending, in.Priority, in.Enabled)
 	if err != nil {
-		return nil, errors.New("التعليمة مو موجودة")
+		return nil, errors.New("التعليمة غير موجودة")
 	}
 	return &out, nil
 }

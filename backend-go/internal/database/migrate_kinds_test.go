@@ -18,10 +18,13 @@ var (
 	migDDL = regexp.MustCompile(`(?i)\b(CREATE|ALTER|DROP)\s+(TABLE|INDEX|UNIQUE|TYPE|EXTENSION|FUNCTION|TRIGGER|OR|CONSTRAINT|VIEW|SEQUENCE)`)
 	migDML = regexp.MustCompile(`(?i)\b(UPDATE\s+"|DELETE\s+FROM|INSERT\s+INTO)`)
 	migNum = regexp.MustCompile(`^(\d{4})[a-z]?_(.*)$`)
+	// جسم الدالة ($function$…$function$) مخطط: الـINSERT/UPDATE جوّاه ينفّذ بعدين، مو بالترحيل
+	migFnBody = regexp.MustCompile(`(?s)\$function\$.*?\$function\$`)
 )
 
 // MigrationKind يصنّف ترحيل: schema أو data أو mixed.
 func MigrationKind(sql string) string {
+	sql = migFnBody.ReplaceAllString(sql, "$$function$$ $$function$$")
 	a, b := migDDL.MatchString(sql), migDML.MatchString(sql)
 	switch {
 	case a && b:
@@ -57,6 +60,7 @@ func TestMigrationKindClassifier(t *testing.T) {
 		`ALTER TABLE "X" ADD COLUMN IF NOT EXISTS y TEXT`:                        "schema",
 		`UPDATE "X" SET y = 1 WHERE y IS NULL`:                                   "data",
 		`CREATE TABLE IF NOT EXISTS "Y" (id TEXT); INSERT INTO "Y" VALUES ('a')`: "mixed",
+		"CREATE OR REPLACE FUNCTION f() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN INSERT INTO \"Y\" VALUES ('a'); RETURN NULL; END $function$": "schema",
 	}
 	for sql, want := range cases {
 		if got := MigrationKind(sql); got != want {

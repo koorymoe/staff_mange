@@ -12,7 +12,7 @@ const nul = (s: string) => (s.trim() ? s.trim() : null)
 function useSubmit(onDone: () => void) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const run = async (fn: () => Promise<unknown>, msg = 'انحفظ') => {
+  const run = async (fn: () => Promise<unknown>, msg = 'حُفظ') => {
     setBusy(true); setErr(null)
     try { await fn(); toast(msg); onDone() } catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
   }
@@ -29,11 +29,11 @@ export function SubcontractsSheet({ x, reload }: { x: Detail; reload: () => void
   const tot = x.subcontracts.reduce((a, s) => ({ v: a.v + s.value, c: a.c + s.certified, p: a.p + s.paid, r: a.r + s.retentionHeld }), { v: 0, c: 0, p: 0, r: 0 })
   const release = async (s: Subcontract) => {
     const r = await askText('إطلاق محتجز ' + s.code + ' (' + money(s.retentionHeld) + ') — ملاحظة؟', 'انتهت فترة الضمان بلا عيوب')
-    if (r) act('/pm/subcontracts/' + s.id + '/release', { reason: r }, 'انطلق المحتجز وانسجل ككلفة', reload)
+    if (r) act('/pm/subcontracts/' + s.id + '/release', { reason: r }, 'أُطلق المحتجز وسُجّل كلفةً', reload)
   }
   const archive = async (s: Subcontract) => {
-    const r = await askText('شيل ' + s.code + ' — السبب؟')
-    if (r) act('/pm/subcontracts/' + s.id + '/archive', { reason: r }, 'انشال', reload)
+    const r = await askText('إزالة ' + s.code + ' — السبب؟')
+    if (r) act('/pm/subcontracts/' + s.id + '/archive', { reason: r }, 'أُزيل', reload)
   }
   return (
     <div className="stack">
@@ -60,7 +60,7 @@ export function SubcontractsSheet({ x, reload }: { x: Detail; reload: () => void
                 <td><div className="row" style={{ gap: 4 }}>
                   <button className="btn sm" onClick={() => setOpen(s)}>تعديل</button>
                   {s.status === 'completed' && s.retentionHeld > 0 && <button className="btn sm success" onClick={() => release(s)}>إطلاق المحتجز</button>}
-                  {s.certified === 0 && <button className="btn sm ghost" onClick={() => archive(s)}>شيل</button>}
+                  {s.certified === 0 && <button className="btn sm ghost" onClick={() => archive(s)}>إزالة</button>}
                 </div></td>
               </tr>
             ))}</tbody>
@@ -123,7 +123,7 @@ export function PartyModal({ party, onClose, onSaved }: { party?: Party; onClose
     setBusy(true); setErr(null)
     const body = { name: f.name, trade: f.trade, phone: nul(f.phone), note: nul(f.note) }
     try {
-      if (party) { await put('/pm/parties/' + party.id, body); toast('انحفظ'); onSaved(party.id) } else { const r = await post<{ id: string }>('/pm/parties', body); toast('انضاف للدليل'); onSaved(r.id) }
+      if (party) { await put('/pm/parties/' + party.id, body); toast('حُفظ'); onSaved(party.id) } else { const r = await post<{ id: string }>('/pm/parties', body); toast('أُضيف إلى الدليل'); onSaved(r.id) }
     } catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
   }
   return (
@@ -149,11 +149,11 @@ export function CertificatesSheet({ x, reload }: { x: Detail; reload: () => void
   const approve = (id: string) => act('/pm/certificates/' + id + '/approve', {}, 'انعتمد', reload)
   const pay = async (id: string, left: number) => {
     const v = await askText('المبلغ المصروف للمقاول (الباقي ' + money(left) + ')', String(left))
-    if (v) act('/pm/certificates/' + id + '/pay', { amount: n(v) }, 'انصرف وانسجل ككلفة', reload)
+    if (v) act('/pm/certificates/' + id + '/pay', { amount: n(v) }, 'صُرف وسُجّل كلفةً', reload)
   }
   const voidIt = async (id: string) => {
     const r = await askText('إلغاء المستخلص — السبب؟')
-    if (r) act('/pm/certificates/' + id + '/void', { reason: r }, 'انلغى', reload)
+    if (r) act('/pm/certificates/' + id + '/void', { reason: r }, 'أُلغي', reload)
   }
   const active = x.subcontracts.filter((s) => s.status === 'active')
   return (
@@ -176,7 +176,7 @@ export function CertificatesSheet({ x, reload }: { x: Detail; reload: () => void
       {rows.length === 0 ? <Empty icon="🧮" title="لا توجد مستخلصات" reason="أول مستخلص للزبون يأخذ المنجز من جدول الكميات تلقائياً (ويمكن تعديله)." /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           <table className="table">
-            <thead><tr><th>المستخلص</th><th>الفترة</th><th>التراكمي</th><th>هالفترة</th><th>المحتجز</th><th>المقدمة</th><th>خصومات</th><th>الصافي</th><th>الحالة</th><th /></tr></thead>
+            <thead><tr><th>المستخلص</th><th>الفترة</th><th>التراكمي</th><th>هذه الفترة</th><th>المحتجز</th><th>المقدمة</th><th>خصومات</th><th>الصافي</th><th>الحالة</th><th /></tr></thead>
             <tbody>{rows.map((c) => {
               const paid = c.subcontractId ? c.paidAmount : (c.billingPaid ?? 0)
               return (
@@ -240,7 +240,7 @@ function CertPrint({ x, c, onClose }: { x: Detail; c: Certificate; onClose: () =
         <table className="table"><tbody>
           {row('المنجز التراكمي لغاية الفترة', c.grossToDate)}
           {row('ناقص: المنجز بالمستخلصات السابقة', c.prevGross, false, '− ')}
-          {row('منجز هالفترة', c.thisGross, true)}
+          {row('منجز هذه الفترة', c.thisGross, true)}
           {row('ناقص: المحتجز (' + retPct + '%)', c.retention, false, '− ')}
           {row('ناقص: استرداد الدفعة المقدمة', c.advanceRecovery, false, '− ')}
           {row('ناقص: خصومات', c.deductions, false, '− ')}
@@ -303,7 +303,7 @@ function CertModal({ x, sub, onClose, onSaved }: { x: Detail; sub: Subcontract |
           {c && (
             <div className="card" style={{ marginTop: 12 }}>
               <table className="table"><tbody>
-                <tr><td>منجز هالفترة</td><td className="num">{money(c.thisGross)}</td></tr>
+                <tr><td>منجز هذه الفترة</td><td className="num">{money(c.thisGross)}</td></tr>
                 <tr><td>− المحتجز ({pv.retentionPct}%)</td><td className="num">{money(c.retention)}</td></tr>
                 <tr><td>− استرداد المقدمة</td><td className="num">{money(c.advanceRecovery)}</td></tr>
                 <tr><td>− الخصومات</td><td className="num">{money(c.deductions)}</td></tr>
@@ -322,7 +322,7 @@ export function BondsSheet({ x, reload }: { x: Detail; reload: () => void }) {
   const [open, setOpen] = useState<Bond | 'new' | null>(null)
   const release = async (b: Bond) => {
     const r = await askText('استرجاع ضمان ' + b.issuer + ' — ملاحظة؟')
-    if (r) act('/pm/bonds/' + b.id + '/release', { reason: r }, 'انسجل الاسترجاع', reload)
+    if (r) act('/pm/bonds/' + b.id + '/release', { reason: r }, 'سُجّل الاسترجاع', reload)
   }
   const activeGiven = x.bonds.filter((b) => b.status === 'active' && b.direction === 'given').reduce((a, b) => a + b.amount, 0)
   return (
@@ -398,8 +398,8 @@ export function PartiesPage() {
   const ql = q.trim().toLowerCase()
   const rows = d.data!.filter((p) => !ql || (p.name + ' ' + (p.phone ?? '') + ' ' + TRADE[p.trade]).toLowerCase().includes(ql))
   const archive = async (p: Party) => {
-    const r = await askText('شيل ' + p.name + ' من الدليل — السبب؟')
-    if (r) act('/pm/parties/' + p.id + '/archive', { reason: r }, 'انشال', d.reload)
+    const r = await askText('إزالة ' + p.name + ' من الدليل — السبب؟')
+    if (r) act('/pm/parties/' + p.id + '/archive', { reason: r }, 'أُزيل', d.reload)
   }
   return (
     <div className="edx stack">
@@ -414,9 +414,9 @@ export function PartiesPage() {
             <tbody>{rows.map((p) => (
               <tr key={p.id}>
                 <td><b>{p.name}</b>{p.note && <div className="hint">{p.note}</div>}</td><td>{TRADE[p.trade]}</td><td className="num">{p.phone ?? '—'}</td>
-                <td className="num">{p.contracts}{p.activeCount > 0 && <div className="hint">{p.activeCount} شغّال</div>}</td>
+                <td className="num">{p.contracts}{p.activeCount > 0 && <div className="hint">{p.activeCount} سارٍ</div>}</td>
                 <td className="num">{money(p.totalValue, false)}</td><td className="num">{money(p.totalPaid, false)}</td>
-                <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setOpen(p)}>تعديل</button>{p.activeCount === 0 && <button className="btn sm ghost" onClick={() => archive(p)}>شيل</button>}</div></td>
+                <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setOpen(p)}>تعديل</button>{p.activeCount === 0 && <button className="btn sm ghost" onClick={() => archive(p)}>إزالة</button>}</div></td>
               </tr>
             ))}</tbody>
           </table>

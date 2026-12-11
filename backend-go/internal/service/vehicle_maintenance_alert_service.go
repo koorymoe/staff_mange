@@ -47,7 +47,7 @@ func (s *VehicleMaintenanceAlertService) RunWeeklyIfDue() error {
 		lines = append(lines, fmt.Sprintf("%s (%s)", r.VehicleName, r.PlateNumber))
 	}
 	msg := fmt.Sprintf(
-		"🔧 ماتركس — صيانة متأخرة وبعدها بالخدمة: %s. صيانتها المجدولة فاتت وهي لسه تُرسل بمهام/حجوزات.",
+		"🔧 ماتركس — صيانة متأخرة وما زالت في الخدمة: %s. فات موعد صيانتها المجدولة وما زالت تُرسل في مهام/حجوزات.",
 		joinArabicAnd(lines))
 	return notifyOwnerAndAdmin(s.notifRepo, "AI_VEHICLE_MAINTENANCE_OVERDUE", msg)
 }

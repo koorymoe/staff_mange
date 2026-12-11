@@ -55,7 +55,7 @@ func NewCustomerMatrix(db *sqlx.DB, client *anthropic.Client, model string) *Cus
 func (m *CustomerMatrix) Enabled() bool { return m != nil && m.llm != nil }
 
 // ErrCustomerMatrixOff ماكو مفتاح للنموذج.
-var ErrCustomerMatrixOff = errors.New("ماتركس مو متوفر هسه")
+var ErrCustomerMatrixOff = errors.New("ماتركس غير متوفر الآن")
 
 func customerMatrixSystem(name string) string {
 	return `أنت «ماتركس»، المساعد الذكي لشركة الأماني بالعراق، وتحچي ويّا زبون بتطبيق الشركة.

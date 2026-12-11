@@ -40,7 +40,7 @@ export default function ProjectWorkTypesSettingsPage() {
   }
 
   const handleDelete = async (id: string) => {
-    if (!(await askConfirm('حذف نوع العمل هذا؟ المشاريع الي مستخدمينه بيهه ما تتأثر، بس النوع ما يضل يظهر بالقائمة عند إنشاء مشروع جديد.'))) return
+    if (!(await askConfirm('حذف نوع العمل هذا؟ لن تتأثر المشاريع التي تستخدمه، لكن النوع لن يظهر بعد الآن في القائمة عند إنشاء مشروع جديد.'))) return
     if (!(await guard.run('حذف نوع العمل', () => api.deleteProjectWorkType(id)))) return
     load()
   }
@@ -85,7 +85,7 @@ export default function ProjectWorkTypesSettingsPage() {
               </button>
             </div>
           ))}
-          {types.length === 0 && <p className="text-slate-400">ما اكو أنواع أعمال مضافة بعد.</p>}
+          {types.length === 0 && <p className="text-slate-400">لا توجد أنواع أعمال مضافة بعد.</p>}
         </div>
       )}
       {/* قرار (ع) 10-10: حدود المراحل — للمدير والمالك بس (المسار requireAdmin) */}

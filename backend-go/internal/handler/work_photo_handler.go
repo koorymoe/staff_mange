@@ -46,7 +46,7 @@ func (h *WorkPhotoHandler) List(w http.ResponseWriter, r *http.Request) {
 // POST /api/bookings/{id}/work-photos — multipart: file + phase (BEFORE|AFTER)
 func (h *WorkPhotoHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseMultipartForm(storage.MaxFileBytes); err != nil {
-		WriteError(w, http.StatusBadRequest, "الصورة كبيرة هواية — جرّب صورة ثانية")
+		WriteError(w, http.StatusBadRequest, "الصورة كبيرة جداً — جرّب صورة أخرى")
 		return
 	}
 	phase := strings.ToUpper(strings.TrimSpace(r.FormValue("phase")))
@@ -56,7 +56,7 @@ func (h *WorkPhotoHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	}
 	file, _, err := r.FormFile("file")
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "ماكو صورة")
+		WriteError(w, http.StatusBadRequest, "لا توجد صورة")
 		return
 	}
 	defer file.Close()
@@ -67,7 +67,7 @@ func (h *WorkPhotoHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	}
 	ct := storage.SniffContentType(data)
 	if !strings.HasPrefix(ct, "image/") {
-		WriteError(w, http.StatusBadRequest, "صور بس")
+		WriteError(w, http.StatusBadRequest, "صور فقط")
 		return
 	}
 	key := storage.NewKey("work-photos", ct)
@@ -92,7 +92,7 @@ func (h *WorkPhotoHandler) File(w http.ResponseWriter, r *http.Request) {
 	var p workPhoto
 	if err := h.db.Get(&p, `SELECT id, phase, "employeeId", "fileKey", "contentType", "createdAt"
 		FROM "WorkPhoto" WHERE id = $1 AND "bookingId" = $2`, r.PathValue("photoId"), r.PathValue("id")); err != nil {
-		WriteError(w, http.StatusNotFound, "الصورة مو موجودة")
+		WriteError(w, http.StatusNotFound, "الصورة غير موجودة")
 		return
 	}
 	data, ct, err := h.store.Get(r.Context(), p.FileKey)

@@ -57,7 +57,7 @@ export default function StaffLeavesPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-[#0f2040]">🗓️ إجازات الموظفين</h1>
-          <p className="text-sm text-slate-500">منو مجاز اليوم، وكل طلبات الشهر. القرار من «طلبات الإجازات».</p>
+          <p className="text-sm text-slate-500">من المجاز اليوم، وكل طلبات الشهر. والقرار من «طلبات الإجازات».</p>
         </div>
         <label className="text-sm font-bold text-slate-600">الشهر
           <input type="month" value={month} onChange={(e) => setMonth(e.target.value || thisMonth())}
@@ -68,11 +68,11 @@ export default function StaffLeavesPage() {
 
       <section className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
         <h2 className="font-extrabold text-slate-800">🏖️ مجازين اليوم ({data?.onLeaveToday.length ?? 0})</h2>
-        {data && data.onLeaveToday.length === 0 && <p className="mt-2 text-sm text-slate-500">ماكو أحد مجاز اليوم.</p>}
+        {data && data.onLeaveToday.length === 0 && <p className="mt-2 text-sm text-slate-500">لا أحد مجاز اليوم.</p>}
         <ul className="mt-2 flex flex-wrap gap-2">
           {data?.onLeaveToday.map((l) => (
             <li key={l.id} className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-800 ring-1 ring-emerald-200">
-              {l.employeeName} <span className="font-normal text-emerald-700">لحد {d(l.endDate)}</span>
+              {l.employeeName} <span className="font-normal text-emerald-700">حتى {d(l.endDate)}</span>
             </li>
           ))}
         </ul>
@@ -97,7 +97,7 @@ export default function StaffLeavesPage() {
           <ul className="space-y-2">{g.rows.map(card)}</ul>
         </section>
       ))}
-      {data && data.items.length === 0 && <p className="rounded-xl bg-white p-6 text-center text-sm text-slate-500 ring-1 ring-slate-200">ماكو طلبات إجازة بهالشهر.</p>}
+      {data && data.items.length === 0 && <p className="rounded-xl bg-white p-6 text-center text-sm text-slate-500 ring-1 ring-slate-200">لا توجد طلبات إجازة هذا الشهر.</p>}
     </div>
   )
 }

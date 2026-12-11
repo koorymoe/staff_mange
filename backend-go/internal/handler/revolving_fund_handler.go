@@ -128,7 +128,7 @@ func (h *RevolvingFundHandler) Txns(w http.ResponseWriter, r *http.Request) {
 func (h *RevolvingFundHandler) Receipt(w http.ResponseWriter, r *http.Request) {
 	img, err := h.repo.TxnReceipt(r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "ماكو وصل")
+		WriteError(w, http.StatusNotFound, "لا يوجد وصل")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]string{"receiptImage": img})

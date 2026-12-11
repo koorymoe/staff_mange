@@ -122,12 +122,12 @@ function StaffDashboard() {
   const dueBeforeTask = myTasks.length > 0 && !checkedToday
   const inventoryDue = fieldOnly && (dueWeekly || dueBeforeTask)
   const inventoryHint = daysSinceCheck === null
-    ? 'ما سويت جرد بعد — راجع عدتك وأشّر الموجود'
+    ? 'لم تُجرِ الجرد بعد — راجع عُدّتك وحدّد الموجود'
     : dueBeforeTask && !dueWeekly
       ? `عندك ${myTasks.length} مهمة — جرد عدتك قبل ما تطلع`
       : dueWeekly
         ? (daysSinceCheck === 0 ? 'حان وقت الجرد' : `آخر جرد قبل ${daysSinceCheck} يوم`)
-        : 'جردت اليوم ✓ — تكدر تراجع عدتك'
+        : 'جردت اليوم ✓ — يمكنك مراجعة عدّتك'
   const [mapTask, setMapTask] = useState<Booking | null>(null)
   const [taskAmounts, setTaskAmounts] = useState<Record<string, string>>({})
   const [taskAdvances, setTaskAdvances] = useState<Record<string, string>>({})
@@ -311,7 +311,7 @@ function StaffDashboard() {
     // ثلاث ضغطات لكل وحدة وهو بالسيارة بيده تلفون.
     {
       title: 'حساب تكلفة التنصيب',
-      desc: 'احسب كلفة شغلة قبل ما تبدأ',
+      desc: 'احسب كلفة مهمة قبل أن تبدأ',
       gradient: 'from-sky-500 via-sky-600 to-sky-700',
       iconPath: 'M9 7h6m-6 4h6m-6 4h4M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z',
       path: '/leader-invoices/new',
@@ -897,7 +897,7 @@ function StaffDashboard() {
               صلاحيات إضافية مخوّلة لك
             </h3>
             <p className="mb-3 text-xs text-amber-700/80">
-              هذي شاشات ما من صلب شغلك كمراقب — مسموحلك تسويها لأنه انمنحت لك زيادة.
+              هذه شاشات ليست من صلب عملك مراقباً — مسموح لك بها لأنها مُنحت لك إضافةً.
             </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {extraLinks.map((item) => (
@@ -968,7 +968,7 @@ function StaffDashboard() {
                   )}
                 </div>
                 {dailyAudit.rows.length === 0 && (
-                  <p className="mt-3 text-xs text-slate-500">ماكو حجز منجز اليوم — ماكو شي ينتدقق.</p>
+                  <p className="mt-3 text-xs text-slate-500">لا يوجد حجز منجز اليوم — لا شيء للتدقيق.</p>
                 )}
               </button>
             )}
@@ -1541,8 +1541,8 @@ function PulseCard({
           {delta.up ? '▲' : '▼'}{' '}
           <PctWhy suffix="٪" title={`${label} مقارنة بـ${compareLabel}`} value={delta.pct}
             formula={<>({value} {label} − {compare} {compareLabel}) ÷ {compare} × ١٠٠ = {delta.up ? '+' : '−'}{delta.pct}٪</>}
-            meaning={<>شكد زاد أو نقص الرقم عن {compareLabel}. ▲ يعني أكثر، ▼ يعني أقل. ما تنعرض إذا {compareLabel} كان صفر أو الرقمين متساويين.</>}
-            source={<>{hint ?? `نفس عدّاد «${label}»`} — نفس العدّ بس ليوم {compareLabel} (المواعيد بتوقيت بغداد).</>} />
+            meaning={<>مقدار زيادة الرقم أو نقصه عن {compareLabel}. ▲ تعني أكثر، و▼ تعني أقل. ولا تُعرض إن كان {compareLabel} صفراً أو كان الرقمان متساويين.</>}
+            source={<>{hint ?? `عدّاد «${label}» نفسه`} — العدّ نفسه لكن ليوم {compareLabel} (المواعيد بتوقيت بغداد).</>} />
           {' '}عن {compareLabel}
         </p>
       )}

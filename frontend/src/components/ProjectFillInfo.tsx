@@ -36,16 +36,16 @@ export default function ProjectFillInfo({ p, onClose, onSaved }: { p: FillTarget
     setBusy(true)
     setErr(null)
     try {
-      if (amount.trim() && amt <= 0) throw new Error('مبلغ الدفعة مو مفهوم — اكتبه أرقام')
+      if (amount.trim() && amt <= 0) throw new Error('مبلغ الدفعة غير مفهوم — اكتبه أرقاماً')
       // السعر ينحفظ بأرقام إنگليزية حتى الإحصائيات تقراه («١٥٠٠٠٠٠٠» كان يطلع غير مُسعّر)
       const priceNum = parseAmount(price)
-      if (price.trim() && priceNum <= 0) throw new Error('السعر مو مفهوم — اكتبه أرقام')
+      if (price.trim() && priceNum <= 0) throw new Error('السعر غير مفهوم — اكتبه أرقاماً')
       const priceOut = priceNum > 0 ? priceNum.toLocaleString('en-US') : ''
       if (priceOut !== (p.priceRaw ?? '') || resp !== (p.responsibleId ?? '')) {
         await api.fillProjectInfo(p.id, { price: priceOut, responsibleId: resp })
       }
       // (ع) 10-13: المدير كتب المستلم الكلي مرة ثانية فصار ضعف — نحذّر قبل الحفظ
-      if (amt > 0 && p.paidAmount > 0 && amt >= p.paidAmount && !(await askConfirm(`⚠️ المسجّل مستلم هسه ${p.paidAmount.toLocaleString('en-US')} د.ع.\nالي تكتبه هنا يتجمع فوقه (يصير ${(p.paidAmount + amt).toLocaleString('en-US')}).\nمتأكد هاي دفعة جديدة مو نفس المبلغ القديم؟`))) throw new Error('ما انحفظت الدفعة — اكتب بس الدفعة الجديدة')
+      if (amt > 0 && p.paidAmount > 0 && amt >= p.paidAmount && !(await askConfirm(`⚠️ المستلم المسجّل الآن ${p.paidAmount.toLocaleString('en-US')} د.ع.\nوما تكتبه هنا يُضاف إليه (فيصبح ${(p.paidAmount + amt).toLocaleString('en-US')}).\nهل أنت متأكد أن هذه دفعة جديدة وليست المبلغ القديم نفسه؟`))) throw new Error('لم تُحفظ الدفعة — اكتب الدفعة الجديدة فقط')
       if (amt > 0) await api.addProjectPayment(p.id, { amount: amt, paidAt, method })
       onSaved()
     } catch (e) {
@@ -66,7 +66,7 @@ export default function ProjectFillInfo({ p, onClose, onSaved }: { p: FillTarget
           </select>
         </label>
         <div className="rounded-xl bg-slate-50 p-3">
-          <p className="mb-2 text-xs font-bold text-slate-600">💰 دفعة مستلمة {p.paidAmount > 0 && <span className="font-normal text-slate-400">(المسجّل هسه {p.paidAmount.toLocaleString('en-US')} د.ع — اكتب بس الدفعة الجديدة)</span>}</p>
+          <p className="mb-2 text-xs font-bold text-slate-600">💰 دفعة مستلمة {p.paidAmount > 0 && <span className="font-normal text-slate-400">(المسجّل الآن {p.paidAmount.toLocaleString('en-US')} د.ع — اكتب الدفعة الجديدة فقط)</span>}</p>
           <div className="grid grid-cols-2 gap-2">
             <input value={amount} onChange={(e) => setAmount(e.target.value)} inputMode="numeric" placeholder="المبلغ" className={input} />
             <input type="date" value={paidAt} onChange={(e) => setPaidAt(e.target.value)} className={input} />

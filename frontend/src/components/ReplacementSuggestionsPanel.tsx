@@ -42,7 +42,7 @@ export default function ReplacementSuggestionsPanel({ part, compact = false }: {
 
   return (
     <div className="space-y-2">
-      {empty && <p className="text-sm text-slate-500">ماكو شي يحتاج استبدال حسب القواعد ✅</p>}
+      {empty && <p className="text-sm text-slate-500">لا شيء يحتاج إلى استبدال وفق القواعد ✅</p>}
       {showIt && data.it.length > 0 && (
         <ul className="space-y-1.5">
           {data.it.slice(0, compact ? 4 : 50).map((a) => (
@@ -66,7 +66,7 @@ export default function ReplacementSuggestionsPanel({ part, compact = false }: {
       {showVeh && (data.fleetMedian != null
         ? <p className="text-[11px] text-slate-400">وسيط كلفة الأسطول (١٢ شهر): {fmt(data.fleetMedian)} د.ع</p>
         : data.fleetNote && <p className="text-[11px] text-slate-400">{data.fleetNote}</p>)}
-      <MatrixNote className="!py-1 !text-[11px]">هذا اقتراح — القرار إلكم.</MatrixNote>
+      <MatrixNote className="!py-1 !text-[11px]">هذا اقتراح — والقرار لكم.</MatrixNote>
     </div>
   )
 }

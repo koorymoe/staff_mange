@@ -36,26 +36,26 @@ export default function MigrationExportCard() {
     <div className="rounded-2xl bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.06)]">
       <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#0f2040]">📦 نقل البيانات للنظام الجديد</h2>
       <p className="mt-1 text-sm text-slate-500">
-        كل البيانات بملفات CSV (تنفتح بالإكسل) — ملف لكل شي: الموظفين، الحجوزات وتفاصيلها وتقاريرها، الزبائن، المخزن، السيارات…
-        ترفعها بالنظام الجديد من «📥 استيراد من النظام القديم» وهو يفحصها قبل لا ياخذ شي.
-        كلمات السر والصلاحيات ما تطلع.
+        كل البيانات في ملفات CSV (تُفتح بالإكسل) — ملف لكل شيء: الموظفون، والحجوزات وتفاصيلها وتقاريرها، والزبائن، والمخزن، والسيارات…
+        ترفعها في النظام الجديد من «📥 استيراد من النظام القديم» فيفحصها قبل أن يأخذ شيئاً.
+        ولا تخرج كلمات السر والصلاحيات.
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-4 text-sm text-slate-700">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={salaries} onChange={(e) => { setSalaries(e.target.checked); setManifest(null) }} />
-          🔒 ويا الرواتب والتكاليف
+          🔒 مع الرواتب والتكاليف
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={binaries} onChange={(e) => setBinaries(e.target.checked)} />
-          🖼️ ويا الصور والعقود والإيصالات
+          🖼️ مع الصور والعقود والإيصالات
         </label>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
         <button type="button" className={btn} disabled={busy !== null}
           onClick={() => run('zip', () => api.exportMigrationZip({ salaries, binaries }))}>
-          {busy === 'zip' ? '⏳ جاري التصدير… (ممكن ياخذ دقايق)' : '⬇️ تصدير كل البيانات (ZIP)'}
+          {busy === 'zip' ? '⏳ جارٍ التصدير… (قد يستغرق دقائق)' : '⬇️ تصدير كل البيانات (ZIP)'}
         </button>
         <button type="button" className={btn} disabled={busy !== null} onClick={loadCounts}>
           {busy === 'counts' ? '⏳ جاري العد…' : '🔢 الملفات وأعدادها'}

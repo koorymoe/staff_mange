@@ -39,7 +39,7 @@ var genericParts = map[string][]partDef{
 	// والحجز الي تحول لمشروع ينحسب الهم».
 	GroupSales: append([]partDef{
 		{Key: "CREATE", Label: "تسجيل الحجوزات كاملة وبوقتها", Weight: 30, Rules: []string{"CREATE"}},
-		{Key: "CONVERSION", Label: "حجوزاته الي تمت (أو صارت مشروع) مو انلغت", Weight: 25, Fact: "CONVERSION"},
+		{Key: "CONVERSION", Label: "حجوزاته التي تمت (أو أصبحت مشروعاً) لا التي أُلغيت", Weight: 25, Fact: "CONVERSION"},
 		{Key: "COMPLAINT_LOG", Label: "تسجيل الشكاوى كاملة (مربوطة بالحجز وشرح واضح)", Weight: 10, Rules: []string{"COMPLAINT_LOG"}},
 		{Key: "SUPERVISOR", Label: "تقييم المراقب", Weight: 8, Stages: monitorStages},
 	}, common(5, 1, 1)...),
@@ -146,9 +146,9 @@ func genericPct(defs []partDef, s *StaffScore, stars func(string, ...string) (fl
 		case d.Fact == "CONVERSION":
 			if f, ok := cf[s.ID]; ok {
 				if v, ok := ConversionPct(f.Completed+f.Projects, f.Cancelled); ok {
-					d := fmt.Sprintf("%d تم، %d انلغى", f.Completed, f.Cancelled)
+					d := fmt.Sprintf("%d تم، %d أُلغي", f.Completed, f.Cancelled)
 					if f.Projects > 0 {
-						d = fmt.Sprintf("%d تم، %d صار مشروع، %d انلغى", f.Completed, f.Projects, f.Cancelled)
+						d = fmt.Sprintf("%d تم، %d أصبح مشروعاً، %d أُلغي", f.Completed, f.Projects, f.Cancelled)
 					}
 					set("CONVERSION", v, d)
 				}

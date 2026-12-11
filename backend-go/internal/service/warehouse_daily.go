@@ -58,10 +58,10 @@ func (d WarehouseDigest) Message() string {
 		parts = append(parts, fmt.Sprintf("⏳ %d طلب أدوات معلّق أكثر من ٣ أيام (الأقدم %d يوم)", d.StaleRequests, d.OldestDays))
 	}
 	if d.UrgentShort > 0 {
-		parts = append(parts, fmt.Sprintf("🔴 عاجل: %d نقص جرد لفنيين عندهم شغل اليوم أو باچر", d.UrgentShort))
+		parts = append(parts, fmt.Sprintf("🔴 عاجل: %d نقص جرد لفنيين لديهم عمل اليوم أو غداً", d.UrgentShort))
 	}
 	if d.Unrated > 0 {
-		p := fmt.Sprintf("🚗 %d سيارة من %d ما انقيّمت اليوم", d.Unrated, d.ActiveCars)
+		p := fmt.Sprintf("🚗 %d سيارة من %d لم تُقيَّم اليوم", d.Unrated, d.ActiveCars)
 		if len(d.UnratedNames) > 0 {
 			p += ": " + strings.Join(d.UnratedNames, "، ")
 			if d.Unrated > len(d.UnratedNames) {
@@ -124,9 +124,9 @@ func (w *WarehouseDaily) RunIfDue(now time.Time) error {
 // carWashText لأداة ماتركس — أرقام بس.
 func carWashText(d WarehouseDigest) string {
 	if d.ActiveCars == 0 {
-		return "ماكو سيارات فعّالة مسجلة."
+		return "لا توجد سيارات فعّالة مسجلة."
 	}
-	return fmt.Sprintf("اليوم انغسلت %d سيارة من %d فعّالة (باقي %d). وما انقيّمت %d سيارة اليوم.",
+	return fmt.Sprintf("اليوم غُسلت %d سيارة من %d فعّالة (بقي %d). ولم تُقيَّم %d سيارة اليوم.",
 		d.WashedToday, d.ActiveCars, d.ActiveCars-d.WashedToday, d.Unrated) + urgentText(d.UrgentShort)
 }
 
@@ -134,5 +134,5 @@ func urgentText(n int) string {
 	if n == 0 {
 		return ""
 	}
-	return fmt.Sprintf(" ونواقص جرد عاجلة (فنيين عندهم شغل اليوم أو باچر): %d.", n)
+	return fmt.Sprintf(" ونواقص جرد عاجلة (فنيون لديهم عمل اليوم أو غداً): %d.", n)
 }

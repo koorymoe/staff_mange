@@ -44,7 +44,7 @@ export default function InternalPaperworkQueue() {
   return (
     <div dir="rtl" className="ip-wrap">
       <p className="ip-title">🏢 أعمال داخل الشركة تنتظر ورقك ({rows.length})</p>
-      <p className="ip-sub">الفني خلّص الشغل — عليك الفاتورة (تكتب شنو انعمل وتحدد السعر) والتقرير.</p>
+      <p className="ip-sub">أنهى الفني العمل — وعليك الفاتورة (تكتب ما أُنجز وتحدد السعر) والتقرير.</p>
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <label className="ip-search">
           <LineIcon n="search" className="h-5 w-5 ip-gold" />
@@ -74,15 +74,15 @@ export default function InternalPaperworkQueue() {
               <span className="ms-auto flex gap-3">
                 <span className="ip-slot">{r.hasInvoice
                   ? <span className="ip-btn ip-done">✓ الفاتورة</span>
-                  : <button type="button" onClick={() => setOpen(r)} className="ip-btn ip-blue"><LineIcon n="calc" className="h-4 w-4" />سوي الحساب</button>}</span>
+                  : <button type="button" onClick={() => setOpen(r)} className="ip-btn ip-blue"><LineIcon n="calc" className="h-4 w-4" />أعدّ الحساب</button>}</span>
                 <span className="ip-slot">{r.hasReport
                   ? <span className="ip-btn ip-done">✓ التقرير</span>
-                  : <Link to={`/work-reports?bookingId=${r.id}`} className="ip-btn ip-purple"><LineIcon n="file" className="h-4 w-4" />سوي التقرير</Link>}</span>
+                  : <Link to={`/work-reports?bookingId=${r.id}`} className="ip-btn ip-purple"><LineIcon n="file" className="h-4 w-4" />أعدّ التقرير</Link>}</span>
               </span>
             </div>
           )
         })}
-        {list.length === 0 && <p className="ip-sub py-3 text-center">ماكو نتائج</p>}
+        {list.length === 0 && <p className="ip-sub py-3 text-center">لا توجد نتائج</p>}
       </div>
       {open && <QuickCost row={open} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); setTick((t) => t + 1) }} />}
     </div>
@@ -97,7 +97,7 @@ function QuickCost({ row, onClose, onSaved }: { row: Row; onClose: () => void; o
   const [err, setErr] = useState<string | null>(null)
   const save = async () => {
     const amount = parseAmount(price)
-    if (work.trim().length < 10) { setErr('اكتب شنو انعمل بالتفصيل (10 أحرف على الأقل)'); return }
+    if (work.trim().length < 10) { setErr('اكتب ما أُنجز بالتفصيل (10 أحرف على الأقل)'); return }
     if (!(amount > 0)) { setErr('اكتب السعر المقدّر'); return }
     setBusy(true)
     setErr(null)
@@ -111,7 +111,7 @@ function QuickCost({ row, onClose, onSaved }: { row: Row; onClose: () => void; o
   const input = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-indigo-500'
   return (
     <Modal title={<>🧾 حساب الكلفة — {row.code}{row.department && <span className="text-sm font-bold text-slate-500"> · {row.department}</span>}</>} onClose={onClose} size="md" busy={busy} bodyClassName="space-y-3 p-5">
-        <label className="block text-xs font-bold text-slate-600">شنو انعمل بالتفصيل *
+        <label className="block text-xs font-bold text-slate-600">ما أُنجز بالتفصيل *
           <textarea value={work} onChange={(e) => setWork(e.target.value)} rows={3} placeholder="مثلاً: شد 4 كاميرات بمخزن القسم + تمديد 60 متر" className={`mt-1 ${input}`} />
         </label>
         <label className="block text-xs font-bold text-slate-600">السعر المقدّر (د.ع) *

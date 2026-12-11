@@ -21,7 +21,7 @@ export default function CrewSuggestionChips({ bookingId, onPick }: { bookingId: 
 
   if (data === undefined || data === null) return null
   if (data.insufficient) {
-    return <MatrixNote className="mt-2 !text-[11px]">مقترحي: {data.note || 'ماكو بيانات كافية'}</MatrixNote>
+    return <MatrixNote className="mt-2 !text-[11px]">مقترحي: {data.note || 'لا توجد بيانات كافية'}</MatrixNote>
   }
 
   const row = (label: string, list: CrewSuggestion[]) => list.length > 0 && (
@@ -35,10 +35,10 @@ export default function CrewSuggestionChips({ bookingId, onPick }: { bookingId: 
           <span className="mr-1 font-normal text-violet-500">
             {s.doneCount > 0 ? `${s.doneCount} منجز` : 'بلا خبرة مسجّلة'}
             {s.problemRatePct != null && <> · مشاكل <PctWhy title={`نسبة مشاكل ${s.name}`} value={s.problemRatePct} suffix="٪"
-              formula={<>من أصل {s.doneCount} حجز منجز من نفس الخدمة بآخر سنة (وهو بكادرها)، الي عليها إشارة توقف شغل أو شكوى ÷ {s.doneCount} = <b>{s.problemRatePct}٪</b>. التفصيل: {s.reasons.find((x) => x.startsWith('توقف/شكوى')) ?? '—'}</>}
-              meaning={<>كل ما تقل أحسن — تعني شغله نادراً يتوقف أو ينشكى عليه. هاي النسبة تنزّل نقاطه بالاقتراح. ما تنحسب إلا إذا عنده ٥ حجوزات منجزة أو أكثر من هالخدمة.</>}
-              source={<>الحجوزات المنجزة من جدول الحجوزات لنفس الخدمة بآخر ٣٦٥ يوم الي هو ضمن كادرها، والي منها عليها توقف شغل أو شكوى زبون.</>} /></>}
-            {` · ${s.dayLoad ? `${s.dayLoad} حجز باليوم` : 'فاضي'}`}
+              formula={<>من أصل {s.doneCount} حجز منجز من الخدمة نفسها في آخر سنة (وهو ضمن كادرها)، ما عليه إشارة توقف عمل أو شكوى ÷ {s.doneCount} = <b>{s.problemRatePct}٪</b>. التفصيل: {s.reasons.find((x) => x.startsWith('توقف/شكوى')) ?? '—'}</>}
+              meaning={<>كلما قلّت كان أفضل — أي إن عمله نادراً ما يتوقف أو يُشتكى منه. وهذه النسبة تخفض نقاطه في الاقتراح. ولا تُحسب إلا إذا كان لديه ٥ حجوزات منجزة أو أكثر من هذه الخدمة.</>}
+              source={<>الحجوزات المنجزة من جدول الحجوزات للخدمة نفسها في آخر ٣٦٥ يوماً التي هو ضمن كادرها، وما عليه منها توقف عمل أو شكوى زبون.</>} /></>}
+            {` · ${s.dayLoad ? `${s.dayLoad} حجز باليوم` : 'متفرّغ'}`}
           </span>
         </button>
       ))}
@@ -47,7 +47,7 @@ export default function CrewSuggestionChips({ bookingId, onPick }: { bookingId: 
 
   return (
     <div className="mt-2 space-y-1.5 rounded-xl border border-violet-100 bg-violet-50/40 px-3 py-2">
-      <p className="text-[11px] font-extrabold text-violet-800">🧠 مقترح ماتركس{data.serviceName ? ` لـ«${data.serviceName}»` : ''} — اضغط حتى تجهّزه، والتثبيت إلك</p>
+      <p className="text-[11px] font-extrabold text-violet-800">🧠 مقترح ماتركس{data.serviceName ? ` لـ«${data.serviceName}»` : ''} — اضغط لتجهيزه، والتثبيت لك</p>
       {row('ليدر:', data.leaders)}
       {row('فني:', data.technicians)}
     </div>

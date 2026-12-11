@@ -94,14 +94,14 @@ func (s *QuotationTemplateService) Save(emp, role, quotationRef, name, notes str
 	}
 	if err := s.db.Get(&q, `SELECT id, "createdByEmployeeId", layout, cover, annex, terms, duration, notes, "discountPercent"
 		FROM "Quotation" WHERE id = $1 OR "quotationNumber" = $1 LIMIT 1`, strings.TrimSpace(quotationRef)); err != nil {
-		return "", "", errors.New("العرض مو موجود")
+		return "", "", errors.New("العرض غير موجود")
 	}
 	if q.Creator != emp && !model.IsAdminRole(role) {
 		var all bool
 		_ = s.db.Get(&all, `SELECT EXISTS (SELECT 1 FROM "EmployeePermission" ep JOIN "Permission" p ON p.id = ep."permissionId"
 			WHERE ep."employeeId" = $1 AND p.name = $2)`, emp, QuotationPermManageAll)
 		if !all {
-			return "", "", errors.New("العرض مو موجود")
+			return "", "", errors.New("العرض غير موجود")
 		}
 	}
 	items := []struct {
@@ -226,7 +226,7 @@ func (s *QuotationTemplateService) Use(emp, role, templateRef string, in Templat
 	var raw []byte
 	if err := s.db.Get(&raw, `SELECT data FROM "QuotationTemplate" WHERE (id = $1 OR name = $1) AND "archivedAt" IS NULL
 		ORDER BY "createdAt" DESC LIMIT 1`, strings.TrimSpace(templateRef)); err != nil {
-		return nil, errors.New("النموذج مو موجود")
+		return nil, errors.New("النموذج غير موجود")
 	}
 	var d templateData
 	if err := json.Unmarshal(raw, &d); err != nil {

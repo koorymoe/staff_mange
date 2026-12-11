@@ -90,7 +90,7 @@ func (h *MatrixChainHandler) Rate(w http.ResponseWriter, r *http.Request) {
 	}
 	repo := h.svc.Repo()
 	if !repo.IsBookingLeader(in.BookingID, me) {
-		WriteError(w, http.StatusNotFound, "تگدر تقيّم بس فنيّي حجز إنت ليدره")
+		WriteError(w, http.StatusNotFound, "يمكنك تقييم فنيّي حجز أنت ليدره فقط")
 		return
 	}
 	for _, x := range in.Ratings {
@@ -180,7 +180,7 @@ func (h *MatrixChainHandler) AfterSave(w http.ResponseWriter, r *http.Request) {
 	}
 	repo := h.svc.Repo()
 	if !repo.IsBookingTech(in.BookingID, me) {
-		WriteError(w, http.StatusNotFound, "تگدر تجرد بس بعد حجز إنت مكلّف بيه")
+		WriteError(w, http.StatusNotFound, "يمكنك الجرد فقط بعد حجز أنت مكلّف به")
 		return
 	}
 	var missing *string
@@ -190,7 +190,7 @@ func (h *MatrixChainHandler) AfterSave(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if !in.Complete && missing == nil {
-		WriteError(w, http.StatusBadRequest, "اكتب شنو الناقص")
+		WriteError(w, http.StatusBadRequest, "اكتب الناقص")
 		return
 	}
 	if err := repo.SaveAfterInventory(in.BookingID, me, in.Complete, missing); err != nil {

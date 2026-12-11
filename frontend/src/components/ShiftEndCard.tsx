@@ -10,7 +10,7 @@ export default function ShiftEndCard() {
   const [done, setDone] = useState(false)
   useEffect(() => { void api.getAttendanceGate().then((g) => { if (g.afterShift && g.open) setShow(g.endLabel) }).catch(swallow) }, [])
   if (!show) return null
-  if (done) return <p dir="rtl" className="rounded-2xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800">✅ انسجّل انصرافك. الله وياك.</p>
+  if (done) return <p dir="rtl" className="rounded-2xl bg-emerald-50 p-3 text-sm font-bold text-emerald-800">✅ سُجّل انصرافك. في أمان الله.</p>
   const out = async () => { setBusy(true); try { await api.checkOut(); setDone(true) } catch { /* يبقى الزر */ } finally { setBusy(false) } }
   return (
     <div dir="rtl" className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-3">

@@ -201,7 +201,7 @@ export default function LocationPicker({ value, onChange }: Props) {
         }
         const accText = acc >= 1000 ? `${(acc / 1000).toFixed(1)} كم` : `${acc} م`
         if (acc > 500) {
-          setLocInfo({ kind: 'warn', text: `⚠️ هذا موقع تقريبي (±${accText}) — الجهاز ما بيه GPS فالمتصفح قدّره من الإنترنت. اسحب العلامة الحمراء لمكانها الصح، أو حط رابط كوكل ماب، أو حدده من الموبايل.` })
+          setLocInfo({ kind: 'warn', text: `⚠️ هذا موقع تقريبي (±${accText}) — الجهاز ليس فيه GPS فقدّره المتصفح من الإنترنت. اسحب العلامة الحمراء إلى مكانها الصحيح، أو ضع رابط خرائط Google، أو حدّده من الهاتف.` })
         } else {
           setLocInfo({ kind: 'ok', text: `✓ تم تحديد موقعك بدقة ±${accText}` })
         }
@@ -297,7 +297,7 @@ export default function LocationPicker({ value, onChange }: Props) {
       </div>
 
       <p className="text-xs text-slate-500">
-        اضغط على الخريطة لتحديد الموقع، أو دور بالاسم واختر من النتائج. بعد التحديد تكدر تسحب العلامة الحمراء لتثبيت الموقع بدقة أكثر.
+        اضغط على الخريطة لتحديد الموقع، أو ابحث بالاسم واختر من النتائج. وبعد التحديد يمكنك سحب العلامة الحمراء لتثبيت الموقع بدقة أكبر.
         {value && (
           <span className="mr-2 font-semibold text-brand-700">
             تم تحديد نقطة ✓ ({value.lat.toFixed(5)}, {value.lng.toFixed(5)})

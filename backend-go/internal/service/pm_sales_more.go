@@ -39,11 +39,11 @@ func (s *PmService) PayCommission(actor, saleID string) error {
 		case sl.Status != "active":
 			return PmUserErr("العقد مفسوخ")
 		case sl.Broker == nil || amt <= 0:
-			return PmUserErr("هالبيع بلا وسيط")
+			return PmUserErr("هذا البيع بلا وسيط")
 		case sl.PaidAt != nil:
-			return PmUserErr("العمولة منصرفة من قبل")
+			return PmUserErr("العمولة مصروفة مسبقاً")
 		case sl.Collected < sl.Price*sl.DuePct/100:
-			return PmUserErr(fmt.Sprintf("العمولة تستحق لمن المقبوض يوصل %.0f%% من السعر — هسه %.0f%%", sl.DuePct, sl.Collected/sl.Price*100))
+			return PmUserErr(fmt.Sprintf("تستحق العمولة عندما يبلغ المقبوض %.0f%% من السعر — الآن %.0f%%", sl.DuePct, sl.Collected/sl.Price*100))
 		}
 		var costID string
 		if err := tx.Get(&costID, `INSERT INTO "PmCost" ("projectId", "spentOn", category, description, amount, vendor, "createdById") VALUES ($1, $2, 'other', $3, $4, $5, $6) RETURNING id`,

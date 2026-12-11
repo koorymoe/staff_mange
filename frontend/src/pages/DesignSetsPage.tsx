@@ -69,7 +69,7 @@ export default function DesignSetsPage() {
         <button type="button" onClick={() => setArchived(true)} className={`rounded-full px-3 py-1 font-bold ${archived ? 'bg-[#0f2040] text-white' : 'bg-slate-100 text-slate-600'}`}>المؤرشفة</button>
       </div>
       {!rows && !err && <p className="text-slate-400">جاري التحميل…</p>}
-      {rows && shown.length === 0 && <p className="rounded-xl bg-white p-8 text-center text-slate-400">ماكو سيتات {archived ? 'مؤرشفة' : 'بعد'}.</p>}
+      {rows && shown.length === 0 && <p className="rounded-xl bg-white p-8 text-center text-slate-400">لا توجد مجموعات {archived ? 'مؤرشفة' : 'بعد'}.</p>}
       <div className="grid gap-3 md:grid-cols-2">
         {shown.map((r) => {
           const pct = r.sections ? Math.round((100 * r.approved) / r.sections) : 0
@@ -79,8 +79,8 @@ export default function DesignSetsPage() {
                 <p className="font-extrabold text-[#0f2040]">{r.title}</p>
                 <PctWhy title={`اعتماد سيت «${r.title}»`} suffix="٪" className="text-sm font-black tabular-nums text-brand-700"
                   parts={{ numLabel: 'قسم معتمد', num: r.approved, denLabel: 'قسم بالسيت', den: r.sections }}
-                  meaning={<>شكد من أقسام هالسيت (بناء، هيكل… لحد الطاقة) صار تصميمه معتمد. ١٠٠٪ يعني كل الأقسام اعتمدت؛ القسم الي بعده بالمراجعة{r.inReview > 0 ? ` (هسه ${r.inReview})` : ''} أو ما انرفع ما ينحسب لحد ما يعتمد.</>}
-                  source={<>أقسام سيت التصاميم المسجلة لهالمشروع بالنظام، والمعتمد منها هو الي حالته «معتمد».</>} />
+                  meaning={<>نسبة أقسام هذه المجموعة (بناء، هيكل… حتى الطاقة) التي اعتُمد تصميمها. ١٠٠٪ تعني اعتماد كل الأقسام؛ ولا يُحسب القسم الذي ما زال في المراجعة{r.inReview > 0 ? ` (الآن ${r.inReview})` : ''} أو لم يُرفع حتى يُعتمد.</>}
+                  source={<>أقسام مجموعة التصاميم المسجلة لهذا المشروع في النظام، والمعتمد منها هو ما حالته «معتمد».</>} />
               </div>
               <p className="text-xs text-slate-500">{r.projectCode ? `مشروع ${r.projectCode} · ` : ''}{new Date(r.createdAt).toLocaleDateString('en-GB')}</p>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} /></div>

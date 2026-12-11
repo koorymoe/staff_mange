@@ -24,7 +24,7 @@ export default function MatrixSelfCheckPage() {
         <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
           <p className="text-2xl font-black text-[#0f2040]">{okN} / {checks.length} <span className="text-base font-bold text-slate-500">فحص سليم</span></p>
           {errN > 0 ? <span className="rounded-full bg-red-100 px-3 py-1 text-sm font-bold text-red-700">✗ {errN} حساب غلط يحتاج تصحيح</span>
-            : <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-700">✓ ماكو حساب غلط</span>}
+            : <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-700">✓ لا يوجد حساب خاطئ</span>}
           <button onClick={() => setReload((n) => n + 1)} className="mr-auto rounded-lg bg-slate-100 px-3 py-1.5 text-sm">↻ إعادة الفحص</button>
         </div>
       )}

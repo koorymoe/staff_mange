@@ -39,11 +39,11 @@ export default function QualityDeskPage() {
     <div className="space-y-4" dir="rtl">
       <div className="rounded-2xl bg-gradient-to-l from-[#0f2040] to-[#2c5aad] p-5 text-white shadow">
         <h1 className="text-2xl font-black">⭐ مكتب الجودة</h1>
-        <p className="mt-1 text-sm text-blue-100">متابعة رضا الزبون بعد الشغل، والشكاوى الي لازم مهندس الجودة يخلصها.</p>
+        <p className="mt-1 text-sm text-blue-100">متابعة رضا الزبون بعد العمل، والشكاوى التي يجب أن ينهيها مهندس الجودة.</p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
-        {canQuality && btn('quality', '⭐ متابعة الجودة', 'مهندس الجودة تواصل ويا الزبون وتأكد الشغل تم وهو راضي')}
-        {canComplaints && btn('complaints', '⚠️ الشكاوى', 'الشكاوى المفتوحة — هل مهندس الجودة تابعها؟ وشنو صار بيها')}
+        {canQuality && btn('quality', '⭐ متابعة الجودة', 'تواصل مهندس الجودة مع الزبون وتأكد أن العمل تمّ وأنه راضٍ')}
+        {canComplaints && btn('complaints', '⚠️ الشكاوى', 'الشكاوى المفتوحة — هل تابعها مهندس الجودة؟ وماذا جرى فيها')}
         {canMaint && btn('maintenance', '🛠️ صيانة وقائية', 'زبائن فات ٦ أشهر على شغلهم أو عندهم شكاوى — اتصل واعرض صيانة')}
       </div>
       <Suspense fallback={<p className="py-10 text-center text-slate-400">جاري التحميل…</p>}>

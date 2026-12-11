@@ -11,74 +11,74 @@ import (
 func rules() map[string]map[core.Action]core.Rule {
 	return map[string]map[core.Action]core.Rule{
 		"achievements": {
-			"achievements.get_by_id_voice":          func(l string) core.Rule { return any_(l) }("يقرا /api/achievements/{id}/voice (الدخول — الفحص بالمعالج)"),
-			"achievements.get_by_id_voice_analysis": func(l string) core.Rule { return any_(l) }("يقرا /api/achievements/{id}/voice/analysis (الدخول — الفحص بالمعالج)"),
-			"achievements.get_mine":                 func(l string) core.Rule { return any_(l) }("يقرا /api/achievements/mine (الدخول — الفحص بالمعالج)"),
+			"achievements.get_by_id_voice":          func(l string) core.Rule { return any_(l) }("يقرأ /api/achievements/{id}/voice (الدخول — الفحص بالمعالج)"),
+			"achievements.get_by_id_voice_analysis": func(l string) core.Rule { return any_(l) }("يقرأ /api/achievements/{id}/voice/analysis (الدخول — الفحص بالمعالج)"),
+			"achievements.get_mine":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/achievements/mine (الدخول — الفحص بالمعالج)"),
 			"achievements.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_attendance")
-			}("يقرا /api/achievements (المراقب)"),
+			}("يقرأ /api/achievements (المراقب)"),
 			"achievements.put_by_id_review": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_attendance")
 			}("يعدّل /api/achievements/{id}/review (المراقب)"),
 		},
 		"ai": {
-			"ai.get_prediction_accuracy":  func(l string) core.Rule { return admin(l) }("يقرا /api/ai/prediction-accuracy (مدير النظام)"),
-			"ai.delete_guide_rules_by_id": func(l string) core.Rule { return admin(l) }("يشيل /api/ai/guide-rules/{id} (مدير النظام)"),
-			"ai.get_actions":              func(l string) core.Rule { return admin(l) }("يقرا /api/ai/actions (مدير النظام)"),
-			"ai.get_agent_names":          func(l string) core.Rule { return any_(l) }("يقرا /api/ai/agent-names (الدخول — الفحص بالمعالج)"),
-			"ai.get_agents":               func(l string) core.Rule { return admin(l) }("يقرا /api/ai/agents (مدير النظام)"),
-			"ai.get_autonomy":             func(l string) core.Rule { return admin(l) }("يقرا /api/ai/autonomy (مدير النظام)"),
-			"ai.get_autonomy_crew":        func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرا /api/ai/autonomy/crew (صلاحية)"),
-			"ai.get_business":             func(l string) core.Rule { return admin(l) }("يقرا /api/ai/business (مدير النظام)"),
-			"ai.get_catalog":              func(l string) core.Rule { return admin(l) }("يقرا /api/ai/catalog (مدير النظام)"),
+			"ai.get_prediction_accuracy":  func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/prediction-accuracy (مدير النظام)"),
+			"ai.delete_guide_rules_by_id": func(l string) core.Rule { return admin(l) }("يزيل /api/ai/guide-rules/{id} (مدير النظام)"),
+			"ai.get_actions":              func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/actions (مدير النظام)"),
+			"ai.get_agent_names":          func(l string) core.Rule { return any_(l) }("يقرأ /api/ai/agent-names (الدخول — الفحص بالمعالج)"),
+			"ai.get_agents":               func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/agents (مدير النظام)"),
+			"ai.get_autonomy":             func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/autonomy (مدير النظام)"),
+			"ai.get_autonomy_crew":        func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرأ /api/ai/autonomy/crew (صلاحية)"),
+			"ai.get_business":             func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/business (مدير النظام)"),
+			"ai.get_catalog":              func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/catalog (مدير النظام)"),
 			"ai.get_chain_by_bookingid": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_matrix")
-			}("يقرا /api/ai/chain/{bookingId} (المراقب)"),
-			"ai.get_chain_learning":      func(l string) core.Rule { return admin(l) }("يقرا /api/ai/chain-learning (مدير النظام)"),
-			"ai.get_crew_recommendation": func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرا /api/ai/crew-recommendation (صلاحية)"),
-			"ai.get_daily_trend":         func(l string) core.Rule { return admin(l) }("يقرا /api/ai/daily-trend (مدير النظام)"),
-			"ai.get_decisions":           func(l string) core.Rule { return admin(l) }("يقرا /api/ai/decisions (مدير النظام)"),
+			}("يقرأ /api/ai/chain/{bookingId} (المراقب)"),
+			"ai.get_chain_learning":      func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/chain-learning (مدير النظام)"),
+			"ai.get_crew_recommendation": func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرأ /api/ai/crew-recommendation (صلاحية)"),
+			"ai.get_daily_trend":         func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/daily-trend (مدير النظام)"),
+			"ai.get_decisions":           func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/decisions (مدير النظام)"),
 			"ai.get_delay_risks": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR"}, "coordinator")
-			}("يقرا /api/ai/delay-risks (دور/صلاحية)"),
-			"ai.get_dialect": func(l string) core.Rule { return admin(l) }("يقرا /api/ai/dialect (مدير النظام)"),
+			}("يقرأ /api/ai/delay-risks (دور/صلاحية)"),
+			"ai.get_dialect": func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/dialect (مدير النظام)"),
 			"ai.get_employee_ledger": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/ai/employee-ledger (المراقب)"),
+			}("يقرأ /api/ai/employee-ledger (المراقب)"),
 			"ai.get_employee_report": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/ai/employee-report (المراقب)"),
-			"ai.get_feed":                    func(l string) core.Rule { return admin(l) }("يقرا /api/ai/feed (مدير النظام)"),
-			"ai.get_group_performance":       func(l string) core.Rule { return admin(l) }("يقرا /api/ai/group-performance (مدير النظام)"),
-			"ai.get_guide":                   func(l string) core.Rule { return any_(l) }("يقرا /api/ai/guide (الدخول — الفحص بالمعالج)"),
-			"ai.get_guide_rules":             func(l string) core.Rule { return admin(l) }("يقرا /api/ai/guide-rules (مدير النظام)"),
-			"ai.get_health":                  func(l string) core.Rule { return admin(l) }("يقرا /api/ai/health (مدير النظام)"),
-			"ai.get_late_focus":              func(l string) core.Rule { return admin(l) }("يقرا /api/ai/late-focus (مدير النظام)"),
-			"ai.get_metrics":                 func(l string) core.Rule { return admin(l) }("يقرا /api/ai/metrics (مدير النظام)"),
-			"ai.get_my_watch":                func(l string) core.Rule { return any_(l) }("يقرا /api/ai/my-watch (الدخول — الفحص بالمعالج)"),
-			"ai.get_new_employee_curves":     func(l string) core.Rule { return admin(l) }("يقرا /api/ai/new-employee-curves (مدير النظام)"),
-			"ai.get_opportunities":           func(l string) core.Rule { return perm(l, "sales_booking") }("يقرا /api/ai/opportunities (صلاحية)"),
-			"ai.get_projects":                func(l string) core.Rule { return admin(l) }("يقرا /api/ai/projects (مدير النظام)"),
-			"ai.get_projects_by_id":          func(l string) core.Rule { return admin(l) }("يقرا /api/ai/projects/{id} (مدير النظام)"),
-			"ai.get_proposals":               func(l string) core.Rule { return admin(l) }("يقرا /api/ai/proposals (مدير النظام)"),
-			"ai.get_replacement_suggestions": func(l string) core.Rule { return perm(l, "it_assets", "vehicle_management") }("يقرا /api/ai/replacement-suggestions (صلاحية)"),
-			"ai.get_role_chain":              func(l string) core.Rule { return admin(l) }("يقرا /api/ai/role-chain (مدير النظام)"),
-			"ai.get_role_chain_roles":        func(l string) core.Rule { return admin(l) }("يقرا /api/ai/role-chain/roles (مدير النظام)"),
+			}("يقرأ /api/ai/employee-report (المراقب)"),
+			"ai.get_feed":                    func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/feed (مدير النظام)"),
+			"ai.get_group_performance":       func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/group-performance (مدير النظام)"),
+			"ai.get_guide":                   func(l string) core.Rule { return any_(l) }("يقرأ /api/ai/guide (الدخول — الفحص بالمعالج)"),
+			"ai.get_guide_rules":             func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/guide-rules (مدير النظام)"),
+			"ai.get_health":                  func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/health (مدير النظام)"),
+			"ai.get_late_focus":              func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/late-focus (مدير النظام)"),
+			"ai.get_metrics":                 func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/metrics (مدير النظام)"),
+			"ai.get_my_watch":                func(l string) core.Rule { return any_(l) }("يقرأ /api/ai/my-watch (الدخول — الفحص بالمعالج)"),
+			"ai.get_new_employee_curves":     func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/new-employee-curves (مدير النظام)"),
+			"ai.get_opportunities":           func(l string) core.Rule { return perm(l, "sales_booking") }("يقرأ /api/ai/opportunities (صلاحية)"),
+			"ai.get_projects":                func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/projects (مدير النظام)"),
+			"ai.get_projects_by_id":          func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/projects/{id} (مدير النظام)"),
+			"ai.get_proposals":               func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/proposals (مدير النظام)"),
+			"ai.get_replacement_suggestions": func(l string) core.Rule { return perm(l, "it_assets", "vehicle_management") }("يقرأ /api/ai/replacement-suggestions (صلاحية)"),
+			"ai.get_role_chain":              func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/role-chain (مدير النظام)"),
+			"ai.get_role_chain_roles":        func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/role-chain/roles (مدير النظام)"),
 			"ai.get_role_watch": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/ai/role-watch (المراقب)"),
-			"ai.get_signals":              func(l string) core.Rule { return admin(l) }("يقرا /api/ai/signals (مدير النظام)"),
-			"ai.get_status":               func(l string) core.Rule { return owner(l) }("يقرا /api/ai/status (المالك بس)"),
-			"ai.get_stock_forecast":       func(l string) core.Rule { return perm(l, "inventory") }("يقرا /api/ai/stock-forecast (صلاحية)"),
-			"ai.get_suggest_accuracy":     func(l string) core.Rule { return admin(l) }("يقرا /api/ai/suggest-accuracy (مدير النظام)"),
-			"ai.get_suggest_by_bookingid": func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرا /api/ai/suggest/{bookingId} (صلاحية)"),
-			"ai.get_suggestions":          func(l string) core.Rule { return admin(l) }("يقرا /api/ai/suggestions (مدير النظام)"),
-			"ai.get_usage":                func(l string) core.Rule { return admin(l) }("يقرا /api/ai/usage (مدير النظام)"),
+			}("يقرأ /api/ai/role-watch (المراقب)"),
+			"ai.get_signals":              func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/signals (مدير النظام)"),
+			"ai.get_status":               func(l string) core.Rule { return owner(l) }("يقرأ /api/ai/status (المالك فقط)"),
+			"ai.get_stock_forecast":       func(l string) core.Rule { return perm(l, "inventory") }("يقرأ /api/ai/stock-forecast (صلاحية)"),
+			"ai.get_suggest_accuracy":     func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/suggest-accuracy (مدير النظام)"),
+			"ai.get_suggest_by_bookingid": func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرأ /api/ai/suggest/{bookingId} (صلاحية)"),
+			"ai.get_suggestions":          func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/suggestions (مدير النظام)"),
+			"ai.get_usage":                func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/usage (مدير النظام)"),
 			"ai.get_watch": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_matrix")
-			}("يقرا /api/ai/watch (المراقب)"),
-			"ai.get_weekly_report":                 func(l string) core.Rule { return admin(l) }("يقرا /api/ai/weekly-report (مدير النظام)"),
-			"ai.get_work_window":                   func(l string) core.Rule { return admin(l) }("يقرا /api/ai/work-window (مدير النظام)"),
+			}("يقرأ /api/ai/watch (المراقب)"),
+			"ai.get_weekly_report":                 func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/weekly-report (مدير النظام)"),
+			"ai.get_work_window":                   func(l string) core.Rule { return admin(l) }("يقرأ /api/ai/work-window (مدير النظام)"),
 			"ai.post_actions_by_id_undo":           func(l string) core.Rule { return admin(l) }("ينفّذ /api/ai/actions/{id}/undo (مدير النظام)"),
 			"ai.post_actions_kinds_by_kind_resume": func(l string) core.Rule { return admin(l) }("ينفّذ /api/ai/actions/kinds/{kind}/resume (مدير النظام)"),
 			"ai.post_ask":                          func(l string) core.Rule { return admin(l) }("ينفّذ /api/ai/ask (مدير النظام)"),
@@ -90,21 +90,21 @@ func rules() map[string]map[core.Action]core.Rule {
 			"ai.post_proposals_by_id_approve":      func(l string) core.Rule { return admin(l) }("ينفّذ /api/ai/proposals/{id}/approve (مدير النظام)"),
 			"ai.post_proposals_by_id_reject":       func(l string) core.Rule { return admin(l) }("ينفّذ /api/ai/proposals/{id}/reject (مدير النظام)"),
 			"ai.post_suggestions_by_id_decide":     func(l string) core.Rule { return admin(l) }("ينفّذ /api/ai/suggestions/{id}/decide (مدير النظام)"),
-			"ai.put_agents_by_agent":               func(l string) core.Rule { return owner(l) }("يعدّل /api/ai/agents/{agent} (المالك بس)"),
-			"ai.put_agents_by_agent_enabled":       func(l string) core.Rule { return owner(l) }("يعدّل /api/ai/agents/{agent}/enabled (المالك بس)"),
-			"ai.put_budgets_by_brain":              func(l string) core.Rule { return owner(l) }("يعدّل /api/ai/budgets/{brain} (المالك بس)"),
+			"ai.put_agents_by_agent":               func(l string) core.Rule { return owner(l) }("يعدّل /api/ai/agents/{agent} (المالك فقط)"),
+			"ai.put_agents_by_agent_enabled":       func(l string) core.Rule { return owner(l) }("يعدّل /api/ai/agents/{agent}/enabled (المالك فقط)"),
+			"ai.put_budgets_by_brain":              func(l string) core.Rule { return owner(l) }("يعدّل /api/ai/budgets/{brain} (المالك فقط)"),
 			"ai.put_guide_rules_by_id":             func(l string) core.Rule { return admin(l) }("يعدّل /api/ai/guide-rules/{id} (مدير النظام)"),
 			"ai.put_work_window":                   func(l string) core.Rule { return admin(l) }("يعدّل /api/ai/work-window (مدير النظام)"),
 		},
 		"announcements": {
-			"announcements.delete_by_id":     func(l string) core.Rule { return admin(l) }("يشيل /api/announcements/{id} (مدير النظام)"),
-			"announcements.get_root":         func(l string) core.Rule { return any_(l) }("يقرا /api/announcements (الدخول — الفحص بالمعالج)"),
+			"announcements.delete_by_id":     func(l string) core.Rule { return admin(l) }("يزيل /api/announcements/{id} (مدير النظام)"),
+			"announcements.get_root":         func(l string) core.Rule { return any_(l) }("يقرأ /api/announcements (الدخول — الفحص بالمعالج)"),
 			"announcements.post_root":        func(l string) core.Rule { return admin(l) }("ينفّذ /api/announcements (مدير النظام)"),
 			"announcements.put_by_id_active": func(l string) core.Rule { return admin(l) }("يعدّل /api/announcements/{id}/active (مدير النظام)"),
 		},
 		"assistant": {
-			"assistant.get_conversations":           func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرا /api/assistant/conversations (دور (بلا المدير))"),
-			"assistant.get_conversations_employees": func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرا /api/assistant/conversations/employees (دور (بلا المدير))"),
+			"assistant.get_conversations":           func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرأ /api/assistant/conversations (دور (بلا المدير))"),
+			"assistant.get_conversations_employees": func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرأ /api/assistant/conversations/employees (دور (بلا المدير))"),
 			"assistant.post_manager_chat": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_matrix")
 			}("ينفّذ /api/assistant/manager-chat (المراقب)"),
@@ -112,24 +112,28 @@ func rules() map[string]map[core.Action]core.Rule {
 		"attendance": {
 			"attendance.get_board": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_attendance")
-			}("يقرا /api/attendance/board (المراقب)"),
+			}("يقرأ /api/attendance/board (المراقب)"),
 			"attendance.get_claims": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_attendance")
-			}("يقرا /api/attendance/claims (المراقب)"),
-			"attendance.get_employee_by_id":        func(l string) core.Rule { return any_(l) }("يقرا /api/attendance/employee/{id} (الدخول — الفحص بالمعالج)"),
-			"attendance.get_export_employee_by_id": func(l string) core.Rule { return any_(l) }("يقرا /api/attendance/export/employee/{id} (الدخول — الفحص بالمعالج)"),
+			}("يقرأ /api/attendance/claims (المراقب)"),
+			"attendance.get_employee_by_id":        func(l string) core.Rule { return any_(l) }("يقرأ /api/attendance/employee/{id} (الدخول — الفحص بالمعالج)"),
+			"attendance.get_export_employee_by_id": func(l string) core.Rule { return any_(l) }("يقرأ /api/attendance/export/employee/{id} (الدخول — الفحص بالمعالج)"),
 			"attendance.get_export_today": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_attendance")
-			}("يقرا /api/attendance/export/today (المراقب)"),
-			"attendance.get_gate": func(l string) core.Rule { return any_(l) }("يقرا /api/attendance/gate (الدخول — الفحص بالمعالج)"),
-			"attendance.get_mine": func(l string) core.Rule { return any_(l) }("يقرا /api/attendance/mine (الدخول — الفحص بالمعالج)"),
-			"attendance.get_open": func(l string) core.Rule { return any_(l) }("يقرا /api/attendance/open (الدخول — الفحص بالمعالج)"),
+			}("يقرأ /api/attendance/export/today (المراقب)"),
+			"attendance.get_gate": func(l string) core.Rule { return any_(l) }("يقرأ /api/attendance/gate (الدخول — الفحص بالمعالج)"),
+			// (المرحلة ٦ب — 12-11) العطل الرسمية — v2 ATTENDANCE.md ١.٥: يحددها المالك
+			"attendance.get_holidays":             func(l string) core.Rule { return any_(l) }("يطّلع على العطل الرسمية (الدخول)"),
+			"attendance.post_holidays":            func(l string) core.Rule { return owner(l) }("يضيف عطلة رسمية (المالك فقط)"),
+			"attendance.post_holidays_by_id_stop": func(l string) core.Rule { return owner(l) }("يوقف عطلة رسمية بسبب (المالك فقط)"),
+			"attendance.get_mine":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/attendance/mine (الدخول — الفحص بالمعالج)"),
+			"attendance.get_open":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/attendance/open (الدخول — الفحص بالمعالج)"),
 			"attendance.get_today": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_attendance")
-			}("يقرا /api/attendance/today (المراقب)"),
+			}("يقرأ /api/attendance/today (المراقب)"),
 			"attendance.get_today_summary": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_attendance")
-			}("يقرا /api/attendance/today-summary (المراقب)"),
+			}("يقرأ /api/attendance/today-summary (المراقب)"),
 			"attendance.post_claims_by_id_decide": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_attendance")
 			}("ينفّذ /api/attendance/claims/{id}/decide (المراقب)"),
@@ -138,33 +142,33 @@ func rules() map[string]map[core.Action]core.Rule {
 			}("يعدّل /api/attendance/{id} (المراقب)"),
 		},
 		"attendance_icon_requests": {
-			"attendance_icon_requests.get_root":          func(l string) core.Rule { return admin(l) }("يقرا /api/attendance-icon-requests (مدير النظام)"),
+			"attendance_icon_requests.get_root":          func(l string) core.Rule { return admin(l) }("يقرأ /api/attendance-icon-requests (مدير النظام)"),
 			"attendance_icon_requests.put_by_id_approve": func(l string) core.Rule { return admin(l) }("يعدّل /api/attendance-icon-requests/{id}/approve (مدير النظام)"),
 			"attendance_icon_requests.put_by_id_reject":  func(l string) core.Rule { return admin(l) }("يعدّل /api/attendance-icon-requests/{id}/reject (مدير النظام)"),
 		},
 		"audit_issues": {
 			"audit_issues.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR", "QUALITY_ENGINEER", "HR_COORDINATOR", "FINANCE"}, "monitoring", "auditing", "audit_issues", "finance_audit")
-			}("يقرا /api/audit-issues (دور/صلاحية)"),
+			}("يقرأ /api/audit-issues (دور/صلاحية)"),
 			"audit_issues.put_by_id_resolve": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR", "QUALITY_ENGINEER", "HR_COORDINATOR", "FINANCE"}, "monitoring", "auditing", "finance_audit", "audit_issues")
 			}("يعدّل /api/audit-issues/{id}/resolve (دور/صلاحية)"),
 		},
 		"auth": {
-			"auth.delete_command_password_by_employeeid": func(l string) core.Rule { return owner(l) }("يشيل /api/auth/command-password/{employeeId} (المالك بس)"),
-			"auth.get_command_accounts":                  func(l string) core.Rule { return owner(l) }("يقرا /api/auth/command-accounts (المالك بس)"),
-			"auth.get_me":                                func(l string) core.Rule { return any_(l) }("يقرا /api/auth/me (الدخول — الفحص بالمعالج)"),
-			"auth.post_stealth":                          func(l string) core.Rule { return owner(l) }("ينفّذ /api/auth/stealth (المالك بس)"),
+			"auth.delete_command_password_by_employeeid": func(l string) core.Rule { return owner(l) }("يزيل /api/auth/command-password/{employeeId} (المالك فقط)"),
+			"auth.get_command_accounts":                  func(l string) core.Rule { return owner(l) }("يقرأ /api/auth/command-accounts (المالك فقط)"),
+			"auth.get_me":                                func(l string) core.Rule { return any_(l) }("يقرأ /api/auth/me (الدخول — الفحص بالمعالج)"),
+			"auth.post_stealth":                          func(l string) core.Rule { return owner(l) }("ينفّذ /api/auth/stealth (المالك فقط)"),
 			"auth.put_change_password":                   func(l string) core.Rule { return roles(l, "ADMIN", "OWNER") }("يعدّل /api/auth/change-password (دور)"),
-			"auth.put_command_password":                  func(l string) core.Rule { return owner(l) }("يعدّل /api/auth/command-password (المالك بس)"),
+			"auth.put_command_password":                  func(l string) core.Rule { return owner(l) }("يعدّل /api/auth/command-password (المالك فقط)"),
 		},
 		"booking_delete_requests": {
 			"booking_delete_requests.get_counts": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR"}, "booking_delete_approve")
-			}("يقرا /api/booking-delete-requests/counts (دور/صلاحية)"),
+			}("يقرأ /api/booking-delete-requests/counts (دور/صلاحية)"),
 			"booking_delete_requests.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR"}, "booking_delete_approve")
-			}("يقرا /api/booking-delete-requests (دور/صلاحية)"),
+			}("يقرأ /api/booking-delete-requests (دور/صلاحية)"),
 			"booking_delete_requests.put_by_id_decide": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR"}, "booking_delete_approve")
 			}("يعدّل /api/booking-delete-requests/{id}/decide (دور/صلاحية)"),
@@ -173,55 +177,55 @@ func rules() map[string]map[core.Action]core.Rule {
 			}("يعدّل /api/booking-delete-requests/{id}/needs-info (دور/صلاحية)"),
 		},
 		"booking_survey_reports": {
-			"booking_survey_reports.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/booking-survey-reports (الدخول — الفحص بالمعالج)"),
+			"booking_survey_reports.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/booking-survey-reports (الدخول — الفحص بالمعالج)"),
 		},
 		"bookings": {
-			"bookings.get_me_money_target":           func(l string) core.Rule { return any_(l) }("يقرا هدفه هو من الفلوس (لنفسه بس)"),
-			"bookings.get_rework":                    func(l string) core.Rule { return any_(l) }("يقرا تصحيحات الأخطاء الفنية (الفحص بالخدمة)"),
-			"bookings.get_rework_scans":              func(l string) core.Rule { return any_(l) }("يقرا أحكام ماتركس على الأخطاء الفنية (المراقب — الفحص بالمعالج)"),
+			"bookings.get_me_money_target":           func(l string) core.Rule { return any_(l) }("يقرأ هدفه هو من الفلوس (لنفسه فقط)"),
+			"bookings.get_rework":                    func(l string) core.Rule { return any_(l) }("يقرأ تصحيحات الأخطاء الفنية (الفحص بالخدمة)"),
+			"bookings.get_rework_scans":              func(l string) core.Rule { return any_(l) }("يقرأ أحكام ماتركس على الأخطاء الفنية (المراقب — الفحص بالمعالج)"),
 			"bookings.post_rework":                   func(l string) core.Rule { return any_(l) }("يسجّل تصحيح خطأ فني (كادر حجز التصحيح — الفحص بالخدمة)"),
 			"bookings.post_rework_decide":            func(l string) core.Rule { return any_(l) }("يوافق/يرفض تصحيح خطأ فني (المراقب — الفحص بالخدمة)"),
 			"bookings.get_rework_bookings":           func(l string) core.Rule { return any_(l) }("يبحث حجز للخطأ الفني (الفحص بالخدمة)"),
 			"bookings.post_rework_fix":               func(l string) core.Rule { return any_(l) }("يربط حجز التصحيح (الفحص بالخدمة)"),
-			"bookings.delete_by_id":                  func(l string) core.Rule { return admin(l) }("يشيل /api/bookings/{id} (مدير النظام)"),
-			"bookings.delete_by_id_assign":           func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يشيل /api/bookings/{id}/assign (صلاحية)"),
-			"bookings.get_archived":                  func(l string) core.Rule { return perm(l, "bookings_archive") }("يقرا /api/bookings/archived (صلاحية)"),
-			"bookings.get_by_id_coordination_alerts": func(l string) core.Rule { return perm(l, "crew_management") }("يقرا /api/bookings/{id}/coordination-alerts (صلاحية)"),
-			"bookings.get_by_id_customer_signature":  func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/{id}/customer-signature (الدخول — الفحص بالمعالج)"),
-			"bookings.get_by_id_decor":               func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/{id}/decor (الدخول — الفحص بالمعالج)"),
-			"bookings.get_by_id_history":             func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرا /api/bookings/{id}/history (صلاحية)"),
-			"bookings.get_by_id_progress":            func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/{id}/progress (الدخول — الفحص بالمعالج)"),
-			"bookings.get_by_id_schedule_log":        func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/{id}/schedule-log (الدخول — الفحص بالمعالج)"),
-			"bookings.get_by_id_suggested_crew":      func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/{id}/suggested-crew (الدخول — الفحص بالمعالج)"),
-			"bookings.get_by_id_timeline":            func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/{id}/timeline (الدخول — الفحص بالمعالج)"),
-			"bookings.get_by_id_tool_checks":         func(l string) core.Rule { return perm(l, "coordinator") }("يقرا /api/bookings/{id}/tool-checks (صلاحية)"),
+			"bookings.delete_by_id":                  func(l string) core.Rule { return admin(l) }("يزيل /api/bookings/{id} (مدير النظام)"),
+			"bookings.delete_by_id_assign":           func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يزيل /api/bookings/{id}/assign (صلاحية)"),
+			"bookings.get_archived":                  func(l string) core.Rule { return perm(l, "bookings_archive") }("يقرأ /api/bookings/archived (صلاحية)"),
+			"bookings.get_by_id_coordination_alerts": func(l string) core.Rule { return perm(l, "crew_management") }("يقرأ /api/bookings/{id}/coordination-alerts (صلاحية)"),
+			"bookings.get_by_id_customer_signature":  func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/{id}/customer-signature (الدخول — الفحص بالمعالج)"),
+			"bookings.get_by_id_decor":               func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/{id}/decor (الدخول — الفحص بالمعالج)"),
+			"bookings.get_by_id_history":             func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرأ /api/bookings/{id}/history (صلاحية)"),
+			"bookings.get_by_id_progress":            func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/{id}/progress (الدخول — الفحص بالمعالج)"),
+			"bookings.get_by_id_schedule_log":        func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/{id}/schedule-log (الدخول — الفحص بالمعالج)"),
+			"bookings.get_by_id_suggested_crew":      func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/{id}/suggested-crew (الدخول — الفحص بالمعالج)"),
+			"bookings.get_by_id_timeline":            func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/{id}/timeline (الدخول — الفحص بالمعالج)"),
+			"bookings.get_by_id_tool_checks":         func(l string) core.Rule { return perm(l, "coordinator") }("يقرأ /api/bookings/{id}/tool-checks (صلاحية)"),
 			"bookings.get_by_id_track": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR", "PROJECT_MANAGER"}, "monitoring", "auditing")
-			}("يقرا /api/bookings/{id}/track (دور/صلاحية)"),
-			"bookings.get_by_id_visits":                      func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/{id}/visits (الدخول — الفحص بالمعالج)"),
-			"bookings.get_by_id_work_photos":                 func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/{id}/work-photos (الدخول — الفحص بالمعالج + طبقة: requireBookingParty)"),
-			"bookings.get_by_id_work_photos_by_photoid_file": func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/{id}/work-photos/{photoId}/file (الدخول — الفحص بالمعالج + طبقة: requireBookingParty)"),
-			"bookings.get_by_id_work_window":                 func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/{id}/work-window (الدخول — الفحص بالمعالج)"),
-			"bookings.get_handover_candidates":               func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرا /api/bookings/handover-candidates (صلاحية)"),
+			}("يقرأ /api/bookings/{id}/track (دور/صلاحية)"),
+			"bookings.get_by_id_visits":                      func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/{id}/visits (الدخول — الفحص بالمعالج)"),
+			"bookings.get_by_id_work_photos":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/{id}/work-photos (الدخول — الفحص بالمعالج + طبقة: requireBookingParty)"),
+			"bookings.get_by_id_work_photos_by_photoid_file": func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/{id}/work-photos/{photoId}/file (الدخول — الفحص بالمعالج + طبقة: requireBookingParty)"),
+			"bookings.get_by_id_work_window":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/{id}/work-window (الدخول — الفحص بالمعالج)"),
+			"bookings.get_handover_candidates":               func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرأ /api/bookings/handover-candidates (صلاحية)"),
 			"bookings.get_internal": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "FINANCE", "MONITOR", "HR_COORDINATOR"}, "invoice_internal", "finance", "finance_audit", "monitoring", "auditing")
-			}("يقرا /api/bookings/internal (دور/صلاحية)"),
+			}("يقرأ /api/bookings/internal (دور/صلاحية)"),
 			"bookings.get_internal_paperwork": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "coordinator", "invoice_internal")
-			}("يقرا /api/bookings/internal-paperwork (دور/صلاحية)"),
-			"bookings.get_locate":                 func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/locate (الدخول — الفحص بالمعالج)"),
-			"bookings.get_manager_paperwork":      func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/manager-paperwork (الدخول — الفحص بالمعالج)"),
-			"bookings.get_paged":                  func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/paged (الدخول — الفحص بالمعالج)"),
-			"bookings.get_pending_audit":          func(l string) core.Rule { return perm(l, "crew_management") }("يقرا /api/bookings/pending-audit (صلاحية)"),
-			"bookings.get_postponed":              func(l string) core.Rule { return perm(l, "coordinator") }("يقرا /api/bookings/postponed (صلاحية)"),
-			"bookings.get_returned_from_projects": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "coordinator") }("يقرا /api/bookings/returned-from-projects (دور/صلاحية)"),
-			"bookings.get_root":                   func(l string) core.Rule { return any_(l) }("يقرا /api/bookings (الدخول — الفحص بالمعالج)"),
+			}("يقرأ /api/bookings/internal-paperwork (دور/صلاحية)"),
+			"bookings.get_locate":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/locate (الدخول — الفحص بالمعالج)"),
+			"bookings.get_manager_paperwork":      func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/manager-paperwork (الدخول — الفحص بالمعالج)"),
+			"bookings.get_paged":                  func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/paged (الدخول — الفحص بالمعالج)"),
+			"bookings.get_pending_audit":          func(l string) core.Rule { return perm(l, "crew_management") }("يقرأ /api/bookings/pending-audit (صلاحية)"),
+			"bookings.get_postponed":              func(l string) core.Rule { return perm(l, "coordinator") }("يقرأ /api/bookings/postponed (صلاحية)"),
+			"bookings.get_returned_from_projects": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "coordinator") }("يقرأ /api/bookings/returned-from-projects (دور/صلاحية)"),
+			"bookings.get_root":                   func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings (الدخول — الفحص بالمعالج)"),
 			"bookings.get_service_paperwork": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER"}, "invoice_gps", "invoice_dashcam")
-			}("يقرا /api/bookings/service-paperwork (دور/صلاحية)"),
-			"bookings.get_stage_bucket":               func(l string) core.Rule { return perm(l, "coordinator") }("يقرا /api/bookings/stage-bucket (صلاحية)"),
-			"bookings.get_stage_bucket_counts":        func(l string) core.Rule { return perm(l, "coordinator") }("يقرا /api/bookings/stage-bucket-counts (صلاحية)"),
-			"bookings.get_station_counts":             func(l string) core.Rule { return any_(l) }("يقرا /api/bookings/station-counts (الدخول — الفحص بالمعالج)"),
+			}("يقرأ /api/bookings/service-paperwork (دور/صلاحية)"),
+			"bookings.get_stage_bucket":               func(l string) core.Rule { return perm(l, "coordinator") }("يقرأ /api/bookings/stage-bucket (صلاحية)"),
+			"bookings.get_stage_bucket_counts":        func(l string) core.Rule { return perm(l, "coordinator") }("يقرأ /api/bookings/stage-bucket-counts (صلاحية)"),
+			"bookings.get_station_counts":             func(l string) core.Rule { return any_(l) }("يقرأ /api/bookings/station-counts (الدخول — الفحص بالمعالج)"),
 			"bookings.post_by_id_coordination_alerts": func(l string) core.Rule { return perm(l, "crew_management") }("ينفّذ /api/bookings/{id}/coordination-alerts (صلاحية)"),
 			"bookings.post_by_id_decor": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR"}, "coordinator")
@@ -270,30 +274,30 @@ func rules() map[string]map[core.Action]core.Rule {
 			"bookings.put_by_id_stop_work":      func(l string) core.Rule { return any_(l) }("يعدّل /api/bookings/{id}/stop-work (الدخول — الفحص بالمعالج + طبقة: requireBookingParty)"),
 			"bookings.put_by_id_supervisor":     func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يعدّل /api/bookings/{id}/supervisor (صلاحية)"),
 			"bookings.put_by_id_type":           func(l string) core.Rule { return admin(l) }("يعدّل /api/bookings/{id}/type (مدير النظام)"),
-			"bookings.put_by_id_internal_decor": func(l string) core.Rule { return admin(l) }("يحوّل الحجز عمل داخلي للديكور ويا السبب (مدير النظام) — بلاغ #73"),
+			"bookings.put_by_id_internal_decor": func(l string) core.Rule { return admin(l) }("يحوّل الحجز عملاً داخلياً للديكور مع السبب (مدير النظام) — بلاغ #73"),
 			"bookings.put_by_id_unstart":        func(l string) core.Rule { return strictRoles(l, "OWNER") }("يعدّل /api/bookings/{id}/unstart (دور (بلا المدير))"),
 			"bookings.put_by_id_unverify":       func(l string) core.Rule { return admin(l) }("يعدّل /api/bookings/{id}/unverify (مدير النظام)"),
 			"bookings.put_by_id_verify":         func(l string) core.Rule { return fromAuthz(l, authz.Credits) }("يعدّل /api/bookings/{id}/verify (محرك الصلاحيات)"),
 			"bookings.put_by_id_waiting":        func(l string) core.Rule { return perm(l, "coordinator") }("يعدّل /api/bookings/{id}/waiting (صلاحية)"),
 		},
 		"bot_reports": {
-			"bot_reports.get_root":    func(l string) core.Rule { return any_(l) }("يقرا /api/bot-reports (الدخول — الفحص بالمعالج + طبقة: requireBotReports)"),
+			"bot_reports.get_root":    func(l string) core.Rule { return any_(l) }("يقرأ /api/bot-reports (الدخول — الفحص بالمعالج + طبقة: requireBotReports)"),
 			"bot_reports.patch_by_id": func(l string) core.Rule { return any_(l) }("يعدّل /api/bot-reports/{id} (الدخول — الفحص بالمعالج + طبقة: requireBotReports)"),
 		},
 		"car_wash": {
-			"car_wash.delete_by_vehicleid": func(l string) core.Rule { return rolePerm(l, []string{"CAR_WASHER"}, "vehicle_management") }("يشيل /api/car-wash/{vehicleId} (دور/صلاحية)"),
-			"car_wash.get_root":            func(l string) core.Rule { return rolePerm(l, []string{"CAR_WASHER"}, "vehicle_management") }("يقرا /api/car-wash (دور/صلاحية)"),
+			"car_wash.delete_by_vehicleid": func(l string) core.Rule { return rolePerm(l, []string{"CAR_WASHER"}, "vehicle_management") }("يزيل /api/car-wash/{vehicleId} (دور/صلاحية)"),
+			"car_wash.get_root":            func(l string) core.Rule { return rolePerm(l, []string{"CAR_WASHER"}, "vehicle_management") }("يقرأ /api/car-wash (دور/صلاحية)"),
 			"car_wash.post_by_vehicleid":   func(l string) core.Rule { return rolePerm(l, []string{"CAR_WASHER"}, "vehicle_management") }("ينفّذ /api/car-wash/{vehicleId} (دور/صلاحية)"),
 		},
 		"cart": {
-			"cart.delete_by_id":              func(l string) core.Rule { return any_(l) }("يشيل /api/cart/{id} (الدخول — الفحص بالمعالج + طبقة: requireCartItemParty)"),
-			"cart.get_booking_by_bookingid":  func(l string) core.Rule { return any_(l) }("يقرا /api/cart/booking/{bookingId} (الدخول — الفحص بالمعالج + طبقة: requireCartBookingParty)"),
+			"cart.delete_by_id":              func(l string) core.Rule { return any_(l) }("يزيل /api/cart/{id} (الدخول — الفحص بالمعالج + طبقة: requireCartItemParty)"),
+			"cart.get_booking_by_bookingid":  func(l string) core.Rule { return any_(l) }("يقرأ /api/cart/booking/{bookingId} (الدخول — الفحص بالمعالج + طبقة: requireCartBookingParty)"),
 			"cart.post_booking_by_bookingid": func(l string) core.Rule { return any_(l) }("ينفّذ /api/cart/booking/{bookingId} (الدخول — الفحص بالمعالج + طبقة: requireCartBookingParty)"),
 			"cart.put_by_id":                 func(l string) core.Rule { return any_(l) }("يعدّل /api/cart/{id} (الدخول — الفحص بالمعالج + طبقة: requireCartItemParty)"),
 		},
 		"checklists": {
-			"checklists.get_root":    func(l string) core.Rule { return any_(l) }("يقرا /api/checklists (الدخول — الفحص بالمعالج)"),
-			"checklists.get_surveys": func(l string) core.Rule { return any_(l) }("يقرا /api/surveys (الدخول — الإدارة تشوف الكل، غيرها الي يخصه بس)"),
+			"checklists.get_root":    func(l string) core.Rule { return any_(l) }("يقرأ /api/checklists (الدخول — الفحص بالمعالج)"),
+			"checklists.get_surveys": func(l string) core.Rule { return any_(l) }("يقرأ /api/surveys (الدخول — الإدارة ترى الكل، وغيرها ما يخصه فقط)"),
 			"checklists.post_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "PROJECT_MANAGER"}, "project_management")
 			}("ينفّذ /api/checklists (دور/صلاحية)"),
@@ -302,13 +306,13 @@ func rules() map[string]map[core.Action]core.Rule {
 			}("يعدّل /api/checklists/{id}/photos (دور/صلاحية)"),
 		},
 		"company_location": {
-			"company_location.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/company-location (الدخول — الفحص بالمعالج)"),
+			"company_location.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/company-location (الدخول — الفحص بالمعالج)"),
 			"company_location.put_root": func(l string) core.Rule { return admin(l) }("يعدّل /api/company-location (مدير النظام)"),
 		},
 		"complaints": {
-			"complaints.get_by_id_events": func(l string) core.Rule { return any_(l) }("يقرا /api/complaints/{id}/events (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
-			"complaints.get_root":         func(l string) core.Rule { return any_(l) }("يقرا /api/complaints (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
-			"complaints.get_stats":        func(l string) core.Rule { return any_(l) }("يقرا /api/complaints/stats (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
+			"complaints.get_by_id_events": func(l string) core.Rule { return any_(l) }("يقرأ /api/complaints/{id}/events (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
+			"complaints.get_root":         func(l string) core.Rule { return any_(l) }("يقرأ /api/complaints (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
+			"complaints.get_stats":        func(l string) core.Rule { return any_(l) }("يقرأ /api/complaints/stats (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
 			"complaints.post_root":        func(l string) core.Rule { return any_(l) }("ينفّذ /api/complaints (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
 			"complaints.put_by_id":        func(l string) core.Rule { return rolePerm(l, []string{"QUALITY_ENGINEER"}, "quality_control") }("يعدّل /api/complaints/{id} (دور/صلاحية)"),
 			"complaints.put_by_id_audit": func(l string) core.Rule {
@@ -332,27 +336,27 @@ func rules() map[string]map[core.Action]core.Rule {
 			"complaints.put_by_id_resolve": func(l string) core.Rule { return rolePerm(l, []string{"QUALITY_ENGINEER"}, "quality_control") }("يعدّل /api/complaints/{id}/resolve (دور/صلاحية)"),
 		},
 		"coordination_alerts": {
-			"coordination_alerts.get_shifts":    func(l string) core.Rule { return perm(l, "crew_management") }("يقرا /api/coordination-alerts/shifts (صلاحية)"),
-			"coordination_alerts.get_summaries": func(l string) core.Rule { return perm(l, "crew_management") }("يقرا /api/coordination-alerts/summaries (صلاحية)"),
+			"coordination_alerts.get_shifts":    func(l string) core.Rule { return perm(l, "crew_management") }("يقرأ /api/coordination-alerts/shifts (صلاحية)"),
+			"coordination_alerts.get_summaries": func(l string) core.Rule { return perm(l, "crew_management") }("يقرأ /api/coordination-alerts/summaries (صلاحية)"),
 		},
 		"crew_ratings": {
-			"crew_ratings.get_pending": func(l string) core.Rule { return any_(l) }("يقرا /api/crew-ratings/pending (الدخول — الفحص بالمعالج)"),
+			"crew_ratings.get_pending": func(l string) core.Rule { return any_(l) }("يقرأ /api/crew-ratings/pending (الدخول — الفحص بالمعالج)"),
 		},
 		"customer_app": {
-			"customer_app.delete_branches_by_id":     func(l string) core.Rule { return admin(l) }("يشيل /api/customer-app/branches/{id} (مدير النظام)"),
-			"customer_app.delete_promos_by_id":       func(l string) core.Rule { return admin(l) }("يشيل /api/customer-app/promos/{id} (مدير النظام)"),
-			"customer_app.get_accounts":              func(l string) core.Rule { return admin(l) }("يقرا /api/customer-app/accounts (مدير النظام)"),
-			"customer_app.get_accounts_by_id_chat":   func(l string) core.Rule { return admin(l) }("يقرا /api/customer-app/accounts/{id}/chat (مدير النظام)"),
-			"customer_app.get_branches":              func(l string) core.Rule { return admin(l) }("يقرا /api/customer-app/branches (مدير النظام)"),
-			"customer_app.get_mail_status":           func(l string) core.Rule { return admin(l) }("يقرا /api/customer-app/mail-status (مدير النظام)"),
+			"customer_app.delete_branches_by_id":     func(l string) core.Rule { return admin(l) }("يزيل /api/customer-app/branches/{id} (مدير النظام)"),
+			"customer_app.delete_promos_by_id":       func(l string) core.Rule { return admin(l) }("يزيل /api/customer-app/promos/{id} (مدير النظام)"),
+			"customer_app.get_accounts":              func(l string) core.Rule { return admin(l) }("يقرأ /api/customer-app/accounts (مدير النظام)"),
+			"customer_app.get_accounts_by_id_chat":   func(l string) core.Rule { return admin(l) }("يقرأ /api/customer-app/accounts/{id}/chat (مدير النظام)"),
+			"customer_app.get_branches":              func(l string) core.Rule { return admin(l) }("يقرأ /api/customer-app/branches (مدير النظام)"),
+			"customer_app.get_mail_status":           func(l string) core.Rule { return admin(l) }("يقرأ /api/customer-app/mail-status (مدير النظام)"),
 			"customer_app.public_partner_services":   core.Rule{Label: "بروشور الشريك: أسماء الخدمات بمفتاح X-Partner-Key (بلا دخول موظف)", Public: true},
 			"customer_app.public_partner_bookings":   core.Rule{Label: "بروشور الشريك: حجز PENDING بمفتاح X-Partner-Key (بلا دخول موظف)", Public: true},
-			"customer_app.get_partners":              func(l string) core.Rule { return admin(l) }("يقرا /api/customer-app/partners (مدير النظام)"),
+			"customer_app.get_partners":              func(l string) core.Rule { return admin(l) }("يقرأ /api/customer-app/partners (مدير النظام)"),
 			"customer_app.post_partners":             func(l string) core.Rule { return admin(l) }("ينفّذ /api/customer-app/partners (مدير النظام)"),
 			"customer_app.put_partners_by_id":        func(l string) core.Rule { return admin(l) }("يعدّل /api/customer-app/partners/{id} (مدير النظام)"),
-			"customer_app.get_promos":                func(l string) core.Rule { return admin(l) }("يقرا /api/customer-app/promos (مدير النظام)"),
-			"customer_app.get_ratings":               func(l string) core.Rule { return admin(l) }("يقرا /api/customer-app/ratings (مدير النظام)"),
-			"customer_app.get_services":              func(l string) core.Rule { return admin(l) }("يقرا /api/customer-app/services (مدير النظام)"),
+			"customer_app.get_promos":                func(l string) core.Rule { return admin(l) }("يقرأ /api/customer-app/promos (مدير النظام)"),
+			"customer_app.get_ratings":               func(l string) core.Rule { return admin(l) }("يقرأ /api/customer-app/ratings (مدير النظام)"),
+			"customer_app.get_services":              func(l string) core.Rule { return admin(l) }("يقرأ /api/customer-app/services (مدير النظام)"),
 			"customer_app.post_branches":             func(l string) core.Rule { return admin(l) }("ينفّذ /api/customer-app/branches (مدير النظام)"),
 			"customer_app.post_mail_test":            func(l string) core.Rule { return admin(l) }("ينفّذ /api/customer-app/mail-test (مدير النظام)"),
 			"customer_app.post_promos":               func(l string) core.Rule { return admin(l) }("ينفّذ /api/customer-app/promos (مدير النظام)"),
@@ -364,40 +368,40 @@ func rules() map[string]map[core.Action]core.Rule {
 			"customer_app.put_services_by_id":        func(l string) core.Rule { return admin(l) }("يعدّل /api/customer-app/services/{id} (مدير النظام)"),
 		},
 		"customers": {
-			"customers.get_by_id":  func(l string) core.Rule { return any_(l) }("يقرا /api/customers/{id} (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
-			"customers.get_gps":    func(l string) core.Rule { return any_(l) }("يقرا /api/customers/gps (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
-			"customers.get_lookup": func(l string) core.Rule { return any_(l) }("يقرا /api/customers/lookup (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
-			"customers.get_page":   func(l string) core.Rule { return any_(l) }("يقرا /api/customers/page (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
-			"customers.get_root":   func(l string) core.Rule { return any_(l) }("يقرا /api/customers (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
+			"customers.get_by_id":  func(l string) core.Rule { return any_(l) }("يقرأ /api/customers/{id} (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
+			"customers.get_gps":    func(l string) core.Rule { return any_(l) }("يقرأ /api/customers/gps (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
+			"customers.get_lookup": func(l string) core.Rule { return any_(l) }("يقرأ /api/customers/lookup (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
+			"customers.get_page":   func(l string) core.Rule { return any_(l) }("يقرأ /api/customers/page (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
+			"customers.get_root":   func(l string) core.Rule { return any_(l) }("يقرأ /api/customers (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
 			"customers.post_root":  func(l string) core.Rule { return perm(l, "manage_customers", "sales_booking", "coordinator") }("ينفّذ /api/customers (صلاحية)"),
 			"customers.put_by_id":  func(l string) core.Rule { return perm(l, "manage_customers", "sales_booking", "coordinator") }("يعدّل /api/customers/{id} (صلاحية)"),
 		},
 		"daily_reports": {
 			"daily_reports.get_by_id_match": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR", "HR_COORDINATOR"}, "monitoring", "mon_staff", "staff_management")
-			}("يقرا /api/daily-reports/{id}/match (دور/صلاحية)"),
+			}("يقرأ /api/daily-reports/{id}/match (دور/صلاحية)"),
 			"daily_reports.get_by_id_analysis": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR", "HR_COORDINATOR"}, "monitoring", "mon_staff", "staff_management")
-			}("يقرا /api/daily-reports/{id}/analysis (دور/صلاحية)"),
+			}("يقرأ /api/daily-reports/{id}/analysis (دور/صلاحية)"),
 			"daily_reports.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR", "HR_COORDINATOR"}, "monitoring", "mon_staff", "staff_management")
-			}("يقرا /api/daily-reports (دور/صلاحية)"),
+			}("يقرأ /api/daily-reports (دور/صلاحية)"),
 			"daily_reports.post_by_id_match_review": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR", "HR_COORDINATOR"}, "monitoring", "mon_staff", "staff_management")
 			}("ينفّذ /api/daily-reports/{id}/match-review (دور/صلاحية)"),
 			// (ك) 11-21 زينا: حذف تقرير يومي — للمالك بس
-			"daily_reports.delete_by_id": core.Rule{OwnerOnly: true, NoDelegate: true, Label: "يحذف تقرير إنجاز يومي (المالك بس)"},
+			"daily_reports.delete_by_id": core.Rule{OwnerOnly: true, NoDelegate: true, Label: "يحذف تقرير إنجاز يومي (المالك فقط)"},
 		},
 		"dashboard": {
 			"dashboard.get_finance_summary": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "FINANCE", "MONITOR"}, "finance", "monitoring")
-			}("يقرا /api/dashboard/finance-summary (دور/صلاحية)"),
-			"dashboard.get_summary":     func(l string) core.Rule { return any_(l) }("يقرا /api/dashboard/summary (الدخول — الفحص بالمعالج)"),
-			"dashboard.get_today":       func(l string) core.Rule { return any_(l) }("يقرا /api/dashboard/today (الدخول — الفحص بالمعالج)"),
-			"dashboard.get_today_pulse": func(l string) core.Rule { return any_(l) }("يقرا /api/dashboard/today-pulse (الدخول — الفحص بالمعالج)"),
+			}("يقرأ /api/dashboard/finance-summary (دور/صلاحية)"),
+			"dashboard.get_summary":     func(l string) core.Rule { return any_(l) }("يقرأ /api/dashboard/summary (الدخول — الفحص بالمعالج)"),
+			"dashboard.get_today":       func(l string) core.Rule { return any_(l) }("يقرأ /api/dashboard/today (الدخول — الفحص بالمعالج)"),
+			"dashboard.get_today_pulse": func(l string) core.Rule { return any_(l) }("يقرأ /api/dashboard/today-pulse (الدخول — الفحص بالمعالج)"),
 		},
 		"decor_rates": {
-			"decor_rates.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/decor-rates (الدخول — الفحص بالمعالج)"),
+			"decor_rates.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/decor-rates (الدخول — الفحص بالمعالج)"),
 			"decor_rates.put_root": func(l string) core.Rule { return admin(l) }("يعدّل /api/decor-rates (مدير النظام)"),
 		},
 		"department_heads": {
@@ -405,52 +409,52 @@ func rules() map[string]map[core.Action]core.Rule {
 			"department_heads.put_by_id": func(l string) core.Rule { return any_(l) }("يعدّل /api/department-heads/{id} (الدخول — الفحص بالمعالج + طبقة: requireDepartmentsManage)"),
 		},
 		"departments": {
-			"departments.get_root":  func(l string) core.Rule { return any_(l) }("يقرا /api/departments (الدخول — الفحص بالمعالج)"),
+			"departments.get_root":  func(l string) core.Rule { return any_(l) }("يقرأ /api/departments (الدخول — الفحص بالمعالج)"),
 			"departments.post_root": func(l string) core.Rule { return any_(l) }("ينفّذ /api/departments (الدخول — الفحص بالمعالج + طبقة: requireDepartmentsManage)"),
 			"departments.put_by_id": func(l string) core.Rule { return any_(l) }("يعدّل /api/departments/{id} (الدخول — الفحص بالمعالج + طبقة: requireDepartmentsManage)"),
 		},
 		"design_assets": {
-			"design_assets.get_categories":    func(l string) core.Rule { return any_(l) }("يقرا /api/design-assets/categories (الدخول — الفحص بالمعالج + طبقة: requireDesignGallery)"),
-			"design_assets.get_root":          func(l string) core.Rule { return any_(l) }("يقرا /api/design-assets (الدخول — الفحص بالمعالج + طبقة: requireDesignGallery)"),
+			"design_assets.get_categories":    func(l string) core.Rule { return any_(l) }("يقرأ /api/design-assets/categories (الدخول — الفحص بالمعالج + طبقة: requireDesignGallery)"),
+			"design_assets.get_root":          func(l string) core.Rule { return any_(l) }("يقرأ /api/design-assets (الدخول — الفحص بالمعالج + طبقة: requireDesignGallery)"),
 			"design_assets.post_root":         func(l string) core.Rule { return any_(l) }("ينفّذ /api/design-assets (الدخول — الفحص بالمعالج + طبقة: requireDesignGallery)"),
 			"design_assets.put_by_id_archive": func(l string) core.Rule { return any_(l) }("يعدّل /api/design-assets/{id}/archive (الدخول — الفحص بالمعالج + طبقة: requireDesignGallery)"),
 		},
 		"design_form": {
-			"design_form.delete_questions_by_id": func(l string) core.Rule { return any_(l) }("يشيل /api/design-form/questions/{id} (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
+			"design_form.delete_questions_by_id": func(l string) core.Rule { return any_(l) }("يزيل /api/design-form/questions/{id} (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
 			"design_form.put_questions_by_id":    func(l string) core.Rule { return any_(l) }("يعدّل /api/design-form/questions/{id} (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
 			"design_form.put_questions_reorder":  func(l string) core.Rule { return any_(l) }("يعدّل /api/design-form/questions/reorder (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
 		},
 		"design_forms": {
-			"design_forms.delete_by_id":              func(l string) core.Rule { return any_(l) }("يشيل /api/design-forms/{id} (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
-			"design_forms.get_by_formid_questions":   func(l string) core.Rule { return any_(l) }("يقرا /api/design-forms/{formId}/questions (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
-			"design_forms.get_by_formid_submissions": func(l string) core.Rule { return any_(l) }("يقرا /api/design-forms/{formId}/submissions (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
-			"design_forms.get_root":                  func(l string) core.Rule { return any_(l) }("يقرا /api/design-forms (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
+			"design_forms.delete_by_id":              func(l string) core.Rule { return any_(l) }("يزيل /api/design-forms/{id} (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
+			"design_forms.get_by_formid_questions":   func(l string) core.Rule { return any_(l) }("يقرأ /api/design-forms/{formId}/questions (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
+			"design_forms.get_by_formid_submissions": func(l string) core.Rule { return any_(l) }("يقرأ /api/design-forms/{formId}/submissions (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
+			"design_forms.get_root":                  func(l string) core.Rule { return any_(l) }("يقرأ /api/design-forms (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
 			"design_forms.post_by_formid_questions":  func(l string) core.Rule { return any_(l) }("ينفّذ /api/design-forms/{formId}/questions (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
 			"design_forms.post_root":                 func(l string) core.Rule { return any_(l) }("ينفّذ /api/design-forms (الدخول — الفحص بالمعالج + طبقة: requireDesignForms)"),
 		},
 		"device_maintenance": {
-			"device_maintenance.get_root":  func(l string) core.Rule { return leaderPerm(l, "device_maintenance") }("يقرا /api/device-maintenance (ليدر/صلاحية)"),
+			"device_maintenance.get_root":  func(l string) core.Rule { return leaderPerm(l, "device_maintenance") }("يقرأ /api/device-maintenance (ليدر/صلاحية)"),
 			"device_maintenance.post_root": func(l string) core.Rule { return leaderPerm(l, "device_maintenance") }("ينفّذ /api/device-maintenance (ليدر/صلاحية)"),
 			"device_maintenance.put_by_id": func(l string) core.Rule { return leaderPerm(l, "device_maintenance") }("يعدّل /api/device-maintenance/{id} (ليدر/صلاحية)"),
 		},
 		"discipline": {
-			"discipline.get_events":         func(l string) core.Rule { return admin(l) }("يقرا /api/discipline/events (مدير النظام)"),
-			"discipline.get_root":           func(l string) core.Rule { return admin(l) }("يقرا /api/discipline (مدير النظام)"),
-			"discipline.get_today_headline": func(l string) core.Rule { return any_(l) }("يقرا /api/discipline/today-headline (الدخول — الفحص بالمعالج)"),
+			"discipline.get_events":         func(l string) core.Rule { return admin(l) }("يقرأ /api/discipline/events (مدير النظام)"),
+			"discipline.get_root":           func(l string) core.Rule { return admin(l) }("يقرأ /api/discipline (مدير النظام)"),
+			"discipline.get_today_headline": func(l string) core.Rule { return any_(l) }("يقرأ /api/discipline/today-headline (الدخول — الفحص بالمعالج)"),
 			"discipline.post_adjust":        func(l string) core.Rule { return admin(l) }("ينفّذ /api/discipline/adjust (مدير النظام)"),
 		},
 		"discipline_record": {
-			"discipline_record.get_root": func(l string) core.Rule { return admin(l) }("يقرا /api/discipline-record (مدير النظام)"),
+			"discipline_record.get_root": func(l string) core.Rule { return admin(l) }("يقرأ /api/discipline-record (مدير النظام)"),
 		},
 		"drill": {
 			"drill.get_by_key": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR", "HR_COORDINATOR"}, "coordinator", "view_bookings", "monitoring")
-			}("يقرا /api/drill/{key} (دور/صلاحية)"),
+			}("يقرأ /api/drill/{key} (دور/صلاحية)"),
 		},
 		"duplicate_candidates": {
-			"duplicate_candidates.get_by_id_merge_preview":   func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "duplicate_review") }("يقرا /api/duplicate-candidates/{id}/merge-preview (دور/صلاحية)"),
-			"duplicate_candidates.get_report":                func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "duplicate_review") }("يقرا /api/duplicate-candidates/report (دور/صلاحية)"),
-			"duplicate_candidates.get_root":                  func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "duplicate_review") }("يقرا /api/duplicate-candidates (دور/صلاحية)"),
+			"duplicate_candidates.get_by_id_merge_preview":   func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "duplicate_review") }("يقرأ /api/duplicate-candidates/{id}/merge-preview (دور/صلاحية)"),
+			"duplicate_candidates.get_report":                func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "duplicate_review") }("يقرأ /api/duplicate-candidates/report (دور/صلاحية)"),
+			"duplicate_candidates.get_root":                  func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "duplicate_review") }("يقرأ /api/duplicate-candidates (دور/صلاحية)"),
 			"duplicate_candidates.post_by_id_merge":          func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "duplicate_review") }("ينفّذ /api/duplicate-candidates/{id}/merge (دور/صلاحية)"),
 			"duplicate_candidates.post_by_id_request_delete": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "duplicate_review") }("ينفّذ /api/duplicate-candidates/{id}/request-delete (دور/صلاحية)"),
 			"duplicate_candidates.put_by_id_dismiss":         func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "duplicate_review") }("يعدّل /api/duplicate-candidates/{id}/dismiss (دور/صلاحية)"),
@@ -458,26 +462,26 @@ func rules() map[string]map[core.Action]core.Rule {
 		"duties": {
 			"duties.get_by_employeeid": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/duties/{employeeId} (المراقب)"),
+			}("يقرأ /api/duties/{employeeId} (المراقب)"),
 			"duties.get_history_by_employeeid": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/duties/history/{employeeId} (المراقب)"),
-			"duties.get_me": func(l string) core.Rule { return any_(l) }("يقرا /api/duties/me (الدخول — الفحص بالمعالج)"),
+			}("يقرأ /api/duties/history/{employeeId} (المراقب)"),
+			"duties.get_me": func(l string) core.Rule { return any_(l) }("يقرأ /api/duties/me (الدخول — الفحص بالمعالج)"),
 		},
 		"employee_stats": {
-			"employee_stats.get_curve_by_employeeid": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/curve/{employeeId} (دور/صلاحية)"),
-			"employee_stats.get_fragility":           func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا مؤشر هشاشة النظام"),
-			"employee_stats.get_revenue":             func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا وارد كل موظف بالشهر (داخل الشركة وخارجها والصيانة)"),
-			"employee_stats.get_money_ranking":       func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا ترتيب الفلوس والأهداف (بلا رواتب)"),
+			"employee_stats.get_curve_by_employeeid": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ /api/employee-stats/curve/{employeeId} (دور/صلاحية)"),
+			"employee_stats.get_fragility":           func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ مؤشر هشاشة النظام"),
+			"employee_stats.get_revenue":             func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ وارد كل موظف بالشهر (داخل الشركة وخارجها والصيانة)"),
+			"employee_stats.get_money_ranking":       func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ ترتيب الفلوس والأهداف (بلا رواتب)"),
 			// (دازاي 12-06) نفس قاعدة الترتيب بالضبط
-			"employee_stats.get_money_ranking_shift_details":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا تفاصيل الشفت: حجوزاته وشغله الداخلي (بلا رواتب)"),
-			"employee_stats.get_money_ranking_employee_details": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا فلوس موظف بالترتيب سطر سطر (بلا رواتب)"),
-			"employee_stats.get_monthly":                        func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/monthly (دور/صلاحية)"),
-			"employee_stats.get_monthly_export":                 func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/monthly/export (دور/صلاحية)"),
-			"employee_stats.get_range":                          func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/employee-stats/range (دور/صلاحية)"),
+			"employee_stats.get_money_ranking_shift_details":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ تفاصيل الشفت: حجوزاته وشغله الداخلي (بلا رواتب)"),
+			"employee_stats.get_money_ranking_employee_details": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ فلوس موظف بالترتيب سطر سطر (بلا رواتب)"),
+			"employee_stats.get_monthly":                        func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ /api/employee-stats/monthly (دور/صلاحية)"),
+			"employee_stats.get_monthly_export":                 func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ /api/employee-stats/monthly/export (دور/صلاحية)"),
+			"employee_stats.get_range":                          func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ /api/employee-stats/range (دور/صلاحية)"),
 		},
 		"exhibitions": {
-			"exhibitions.get_root":           func(l string) core.Rule { return perm(l, "unit_technicians") }("يقرا /api/exhibitions (صلاحية)"),
+			"exhibitions.get_root":           func(l string) core.Rule { return perm(l, "unit_technicians") }("يقرأ /api/exhibitions (صلاحية)"),
 			"exhibitions.post_by_id_report":  func(l string) core.Rule { return perm(l, "unit_technicians") }("ينفّذ /api/exhibitions/{id}/report (صلاحية)"),
 			"exhibitions.post_root":          func(l string) core.Rule { return perm(l, "unit_technicians") }("ينفّذ /api/exhibitions (صلاحية)"),
 			"exhibitions.put_by_id_archive":  func(l string) core.Rule { return admin(l) }("يعدّل /api/exhibitions/{id}/archive (مدير النظام)"),
@@ -486,9 +490,9 @@ func rules() map[string]map[core.Action]core.Rule {
 			"exhibitions.put_by_id_photos":   func(l string) core.Rule { return perm(l, "unit_technicians") }("يعدّل /api/exhibitions/{id}/photos (صلاحية)"),
 		},
 		"extra_tasks": {
-			"extra_tasks.get_mine":          func(l string) core.Rule { return any_(l) }("يقرا /api/extra-tasks/mine (الدخول — الفحص بالمعالج)"),
-			"extra_tasks.get_mine_count":    func(l string) core.Rule { return any_(l) }("يقرا /api/extra-tasks/mine/count (الدخول — الفحص بالمعالج)"),
-			"extra_tasks.get_root":          func(l string) core.Rule { return perm(l, "extra_tasks_assign") }("يقرا /api/extra-tasks (صلاحية)"),
+			"extra_tasks.get_mine":          func(l string) core.Rule { return any_(l) }("يقرأ /api/extra-tasks/mine (الدخول — الفحص بالمعالج)"),
+			"extra_tasks.get_mine_count":    func(l string) core.Rule { return any_(l) }("يقرأ /api/extra-tasks/mine/count (الدخول — الفحص بالمعالج)"),
+			"extra_tasks.get_root":          func(l string) core.Rule { return perm(l, "extra_tasks_assign") }("يقرأ /api/extra-tasks (صلاحية)"),
 			"extra_tasks.post_root":         func(l string) core.Rule { return perm(l, "extra_tasks_assign") }("ينفّذ /api/extra-tasks (صلاحية + طبقة: courier.Wrap('extra_task'))"),
 			"extra_tasks.post_voice_draft":  func(l string) core.Rule { return perm(l, "extra_tasks_assign") }("ينفّذ /api/extra-tasks/voice-draft (صلاحية)"),
 			"extra_tasks.put_by_id_cancel":  func(l string) core.Rule { return perm(l, "extra_tasks_assign") }("يعدّل /api/extra-tasks/{id}/cancel (صلاحية)"),
@@ -498,39 +502,39 @@ func rules() map[string]map[core.Action]core.Rule {
 		"field_map": {
 			"field_map.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR", "PROJECT_MANAGER"}, "monitoring", "auditing")
-			}("يقرا /api/field-map (دور/صلاحية)"),
+			}("يقرأ /api/field-map (دور/صلاحية)"),
 		},
 		"field_timing": {
-			"field_timing.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/field-timing (الدخول — الفحص بالمعالج)"),
+			"field_timing.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/field-timing (الدخول — الفحص بالمعالج)"),
 		},
 		"files": {
-			"files.get_token": func(l string) core.Rule { return any_(l) }("يقرا /api/files/token (الدخول — الفحص بالمعالج)"),
+			"files.get_token": func(l string) core.Rule { return any_(l) }("يقرأ /api/files/token (الدخول — الفحص بالمعالج)"),
 		},
 		"free_work_reasons": {
-			"free_work_reasons.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/free-work-reasons (الدخول — الفحص بالمعالج)"),
+			"free_work_reasons.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/free-work-reasons (الدخول — الفحص بالمعالج)"),
 		},
 		"fuel_cards": {
-			"fuel_cards.get_root": func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/fuel-cards (صلاحية)"),
+			"fuel_cards.get_root": func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/fuel-cards (صلاحية)"),
 			"fuel_cards.put_root": func(l string) core.Rule { return perm(l, "vehicle_management") }("يعدّل /api/fuel-cards (صلاحية)"),
 		},
 		"geo": {
-			"geo.get_resolve_map_link": func(l string) core.Rule { return any_(l) }("يقرا /api/geo/resolve-map-link (الدخول — الفحص بالمعالج)"),
-			"geo.get_search":           func(l string) core.Rule { return any_(l) }("يقرا /api/geo/search (الدخول — الفحص بالمعالج)"),
+			"geo.get_resolve_map_link": func(l string) core.Rule { return any_(l) }("يقرأ /api/geo/resolve-map-link (الدخول — الفحص بالمعالج)"),
+			"geo.get_search":           func(l string) core.Rule { return any_(l) }("يقرأ /api/geo/search (الدخول — الفحص بالمعالج)"),
 		},
 		"gps": {
-			"gps.get_customers":               func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER", "SALES"}, "gps_system") }("يقرا /api/gps/customers (دور/صلاحية)"),
-			"gps.get_devices":                 func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER", "SALES"}, "gps_system") }("يقرا /api/gps/devices (دور/صلاحية)"),
-			"gps.get_devices_by_id_follow_up": func(l string) core.Rule { return perm(l, "gps_system", "quality_control") }("يقرا /api/gps/devices/{id}/follow-up (صلاحية)"),
-			"gps.get_maintenance":             func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER", "SALES"}, "gps_system") }("يقرا /api/gps/maintenance (دور/صلاحية)"),
+			"gps.get_customers":               func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER", "SALES"}, "gps_system") }("يقرأ /api/gps/customers (دور/صلاحية)"),
+			"gps.get_devices":                 func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER", "SALES"}, "gps_system") }("يقرأ /api/gps/devices (دور/صلاحية)"),
+			"gps.get_devices_by_id_follow_up": func(l string) core.Rule { return perm(l, "gps_system", "quality_control") }("يقرأ /api/gps/devices/{id}/follow-up (صلاحية)"),
+			"gps.get_maintenance":             func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER", "SALES"}, "gps_system") }("يقرأ /api/gps/maintenance (دور/صلاحية)"),
 			"gps.get_monitor_snapshot": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_field")
-			}("يقرا /api/gps/monitor-snapshot (المراقب)"),
-			"gps.get_renewals":                func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER", "SALES"}, "gps_system") }("يقرا /api/gps/renewals (دور/صلاحية)"),
-			"gps.get_settings":                func(l string) core.Rule { return any_(l) }("يقرا /api/gps/settings (الدخول — الفحص بالمعالج)"),
-			"gps.get_sims":                    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER", "SALES"}, "gps_system") }("يقرا /api/gps/sims (دور/صلاحية)"),
-			"gps.get_sims_available":          func(l string) core.Rule { return perm(l, "gps_system") }("يقرا /api/gps/sims/available (صلاحية)"),
-			"gps.get_stats":                   func(l string) core.Rule { return any_(l) }("يقرا /api/gps/stats (الدخول — الفحص بالمعالج)"),
-			"gps.get_subscriptions_follow_up": func(l string) core.Rule { return perm(l, "gps_system", "quality_control") }("يقرا /api/gps/subscriptions/follow-up (صلاحية)"),
+			}("يقرأ /api/gps/monitor-snapshot (المراقب)"),
+			"gps.get_renewals":                func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER", "SALES"}, "gps_system") }("يقرأ /api/gps/renewals (دور/صلاحية)"),
+			"gps.get_settings":                func(l string) core.Rule { return any_(l) }("يقرأ /api/gps/settings (الدخول — الفحص بالمعالج)"),
+			"gps.get_sims":                    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER", "SALES"}, "gps_system") }("يقرأ /api/gps/sims (دور/صلاحية)"),
+			"gps.get_sims_available":          func(l string) core.Rule { return perm(l, "gps_system") }("يقرأ /api/gps/sims/available (صلاحية)"),
+			"gps.get_stats":                   func(l string) core.Rule { return any_(l) }("يقرأ /api/gps/stats (الدخول — الفحص بالمعالج)"),
+			"gps.get_subscriptions_follow_up": func(l string) core.Rule { return perm(l, "gps_system", "quality_control") }("يقرأ /api/gps/subscriptions/follow-up (صلاحية)"),
 			"gps.post_customers": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "SALES"}, "gps_system", "gps_requests")
 			}("ينفّذ /api/gps/customers (دور/صلاحية)"),
@@ -558,14 +562,14 @@ func rules() map[string]map[core.Action]core.Rule {
 			"gps.put_sims_by_id":        func(l string) core.Rule { return perm(l, "gps_system") }("يعدّل /api/gps/sims/{id} (صلاحية)"),
 		},
 		"integrity": {
-			"integrity.get_by_key_sample": func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرا /api/integrity/{key}/sample (دور (بلا المدير))"),
-			"integrity.get_root":          func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرا /api/integrity (دور (بلا المدير))"),
+			"integrity.get_by_key_sample": func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرأ /api/integrity/{key}/sample (دور (بلا المدير))"),
+			"integrity.get_root":          func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرأ /api/integrity (دور (بلا المدير))"),
 			"integrity.post_run":          func(l string) core.Rule { return strictRoles(l, "OWNER") }("ينفّذ /api/integrity/run (دور (بلا المدير))"),
 		},
 		"internal_backfill": {
 			"internal_backfill.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "FINANCE", "MONITOR"}, "finance", "finance_audit", "monitoring")
-			}("يقرا /api/internal-backfill (دور/صلاحية)"),
+			}("يقرأ /api/internal-backfill (دور/صلاحية)"),
 			"internal_backfill.post_by_id": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "FINANCE", "MONITOR"}, "finance", "finance_audit", "monitoring")
 			}("ينفّذ /api/internal-backfill/{id} (دور/صلاحية)"),
@@ -573,46 +577,46 @@ func rules() map[string]map[core.Action]core.Rule {
 		"internal_bookings": {
 			"internal_bookings.get_export": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "FINANCE", "MONITOR"}, "finance", "finance_audit", "monitoring", "auditing")
-			}("يقرا /api/internal-bookings/export (دور/صلاحية)"),
+			}("يقرأ /api/internal-bookings/export (دور/صلاحية)"),
 		},
 		"inventory": {
-			"inventory.get_tool_custody":         func(l string) core.Rule { return any_(l) }("يقرا عهدته من الأدوات (والمدير وإداري الكميات الكل — الفحص بالمعالج)"),
-			"inventory.post_tool_custody_take":   func(l string) core.Rule { return any_(l) }("ياخذ أداة بعهدته (المدير وإداري الكميات عن غيره — الفحص بالمعالج)"),
+			"inventory.get_tool_custody":         func(l string) core.Rule { return any_(l) }("يقرأ عهدته من الأدوات (والمدير وإداري الكميات الكل — الفحص بالمعالج)"),
+			"inventory.post_tool_custody_take":   func(l string) core.Rule { return any_(l) }("يأخذ أداة بعهدته (المدير وإداري الكميات عن غيره — الفحص بالمعالج)"),
 			"inventory.post_tool_custody_return": func(l string) core.Rule { return any_(l) }("يسلّم أداة بصورة (صاحب العهدة — الفحص بالخدمة)"),
 			"inventory.post_tool_custody_verify": func(l string) core.Rule { return roles(l, "ADMIN", "PROCUREMENT_ADMIN") }("يدقق تسليم الأداة (المالك ومدير النظام وإداري الكميات)"),
 			// (ل) 11-11 أولوية نواقص الجرد — نفس قاعدة «تم الحل» (requireInventoryManage)
 			"inventory.put_checks_by_id_priority": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "PROCUREMENT_ADMIN"}, "inventory")
 			}("يعدّل /api/inventory/checks/{id}/priority (دور/صلاحية)"),
-			"inventory.delete_personal_by_id":          func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "inventory") }("يشيل /api/inventory/personal/{id} (دور/صلاحية)"),
-			"inventory.delete_personal_template_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "inventory") }("يشيل /api/inventory/personal-template/{id} (دور/صلاحية)"),
-			"inventory.delete_requests_by_id":          func(l string) core.Rule { return admin(l) }("يشيل /api/inventory/requests/{id} (مدير النظام)"),
-			"inventory.delete_tool_exemptions":         func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "inventory") }("يشيل /api/inventory/tool-exemptions (دور/صلاحية)"),
-			"inventory.delete_vehicle_by_id":           func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "inventory") }("يشيل /api/inventory/vehicle/{id} (دور/صلاحية)"),
-			"inventory.get_after_checks_pending":       func(l string) core.Rule { return any_(l) }("يقرا /api/inventory/after-checks/pending (الدخول — الفحص بالمعالج)"),
-			"inventory.get_booking_tool_checks":        func(l string) core.Rule { return any_(l) }("يقرا /api/inventory/booking-tool-checks (الدخول — الفحص بالمعالج)"),
-			"inventory.get_checks_booking_by_id":       func(l string) core.Rule { return any_(l) }("يقرا /api/inventory/checks/booking/{id} (الدخول — الفحص بالمعالج)"),
-			"inventory.get_checks_follow":              func(l string) core.Rule { return any_(l) }("يقرا /api/inventory/checks/follow (الدخول — الفحص بالمعالج + طبقة: requireInventoryFollow)"),
-			"inventory.get_checks_mine":                func(l string) core.Rule { return any_(l) }("يقرا /api/inventory/checks/mine (الدخول — الفحص بالمعالج)"),
+			"inventory.delete_personal_by_id":          func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "inventory") }("يزيل /api/inventory/personal/{id} (دور/صلاحية)"),
+			"inventory.delete_personal_template_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "inventory") }("يزيل /api/inventory/personal-template/{id} (دور/صلاحية)"),
+			"inventory.delete_requests_by_id":          func(l string) core.Rule { return admin(l) }("يزيل /api/inventory/requests/{id} (مدير النظام)"),
+			"inventory.delete_tool_exemptions":         func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "inventory") }("يزيل /api/inventory/tool-exemptions (دور/صلاحية)"),
+			"inventory.delete_vehicle_by_id":           func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "inventory") }("يزيل /api/inventory/vehicle/{id} (دور/صلاحية)"),
+			"inventory.get_after_checks_pending":       func(l string) core.Rule { return any_(l) }("يقرأ /api/inventory/after-checks/pending (الدخول — الفحص بالمعالج)"),
+			"inventory.get_booking_tool_checks":        func(l string) core.Rule { return any_(l) }("يقرأ /api/inventory/booking-tool-checks (الدخول — الفحص بالمعالج)"),
+			"inventory.get_checks_booking_by_id":       func(l string) core.Rule { return any_(l) }("يقرأ /api/inventory/checks/booking/{id} (الدخول — الفحص بالمعالج)"),
+			"inventory.get_checks_follow":              func(l string) core.Rule { return any_(l) }("يقرأ /api/inventory/checks/follow (الدخول — الفحص بالمعالج + طبقة: requireInventoryFollow)"),
+			"inventory.get_checks_mine":                func(l string) core.Rule { return any_(l) }("يقرأ /api/inventory/checks/mine (الدخول — الفحص بالمعالج)"),
 			"inventory.get_checks_open": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "PROCUREMENT_ADMIN"}, "inventory")
-			}("يقرا /api/inventory/checks/open (دور/صلاحية)"),
-			"inventory.get_checks_today":        func(l string) core.Rule { return perm(l, "inventory") }("يقرا /api/inventory/checks/today (صلاحية)"),
-			"inventory.get_ondemand":            func(l string) core.Rule { return any_(l) }("يقرا /api/inventory/ondemand (الدخول — الفحص بالمعالج)"),
-			"inventory.get_personal":            func(l string) core.Rule { return any_(l) }("يقرا /api/inventory/personal (الدخول — الفحص بالمعالج)"),
-			"inventory.get_personal_template":   func(l string) core.Rule { return any_(l) }("يقرا /api/inventory/personal-template (الدخول — الفحص بالمعالج)"),
-			"inventory.get_requests":            func(l string) core.Rule { return any_(l) }("يقرا /api/inventory/requests (الدخول — الفحص بالمعالج)"),
-			"inventory.get_stock_intake":        func(l string) core.Rule { return roles(l, "ADMIN", "PROCUREMENT_ADMIN") }("يقرا /api/inventory/stock-intake (دور)"),
-			"inventory.get_tool_events":         func(l string) core.Rule { return any_(l) }("يقرا /api/inventory/tool-events (الدخول — الفحص بالمعالج)"),
-			"inventory.get_tool_exemptions":     func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "inventory") }("يقرا /api/inventory/tool-exemptions (دور/صلاحية)"),
-			"inventory.get_vehicle":             func(l string) core.Rule { return any_(l) }("يقرا /api/inventory/vehicle (الدخول — الفحص بالمعالج)"),
-			"inventory.get_vehicle_tool_checks": func(l string) core.Rule { return any_(l) }("يقرا /api/inventory/vehicle-tool-checks (الدخول — الفحص بالمعالج)"),
+			}("يقرأ /api/inventory/checks/open (دور/صلاحية)"),
+			"inventory.get_checks_today":        func(l string) core.Rule { return perm(l, "inventory") }("يقرأ /api/inventory/checks/today (صلاحية)"),
+			"inventory.get_ondemand":            func(l string) core.Rule { return any_(l) }("يقرأ /api/inventory/ondemand (الدخول — الفحص بالمعالج)"),
+			"inventory.get_personal":            func(l string) core.Rule { return any_(l) }("يقرأ /api/inventory/personal (الدخول — الفحص بالمعالج)"),
+			"inventory.get_personal_template":   func(l string) core.Rule { return any_(l) }("يقرأ /api/inventory/personal-template (الدخول — الفحص بالمعالج)"),
+			"inventory.get_requests":            func(l string) core.Rule { return any_(l) }("يقرأ /api/inventory/requests (الدخول — الفحص بالمعالج)"),
+			"inventory.get_stock_intake":        func(l string) core.Rule { return roles(l, "ADMIN", "PROCUREMENT_ADMIN") }("يقرأ /api/inventory/stock-intake (دور)"),
+			"inventory.get_tool_events":         func(l string) core.Rule { return any_(l) }("يقرأ /api/inventory/tool-events (الدخول — الفحص بالمعالج)"),
+			"inventory.get_tool_exemptions":     func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "inventory") }("يقرأ /api/inventory/tool-exemptions (دور/صلاحية)"),
+			"inventory.get_vehicle":             func(l string) core.Rule { return any_(l) }("يقرأ /api/inventory/vehicle (الدخول — الفحص بالمعالج)"),
+			"inventory.get_vehicle_tool_checks": func(l string) core.Rule { return any_(l) }("يقرأ /api/inventory/vehicle-tool-checks (الدخول — الفحص بالمعالج)"),
 			"inventory.get_after_shortages": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "PROCUREMENT_ADMIN"}, "inventory")
-			}("يقرا نواقص العدّة بعد الحجوزات (إداري الكميات)"),
+			}("يقرأ نواقص العدّة بعد الحجوزات (إداري الكميات)"),
 			"inventory.post_after_shortages_justify": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "PROCUREMENT_ADMIN"}, "inventory")
-			}("«مبرَّر»: نقص العدّة بعد الشغل ما ينحسب على الفني (إداري الكميات)"),
+			}("«مبرَّر»: نقص العدّة بعد العمل لا يُحسب على الفني (إداري الكميات)"),
 			"inventory.post_checks_by_id_resolve": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "PROCUREMENT_ADMIN"}, "inventory")
 			}("ينفّذ /api/inventory/checks/{id}/resolve (دور/صلاحية)"),
@@ -637,22 +641,22 @@ func rules() map[string]map[core.Action]core.Rule {
 			"inventory.put_vehicle_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "inventory") }("يعدّل /api/inventory/vehicle/{id} (دور/صلاحية)"),
 		},
 		"it": {
-			"it.delete_assets_by_id":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "it_assets") }("يشيل /api/it/assets/{id} (دور/صلاحية)"),
-			"it.get_assets":             func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "it_assets") }("يقرا /api/it/assets (دور/صلاحية)"),
-			"it.get_assets_by_id_logs":  func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "it_assets") }("يقرا /api/it/assets/{id}/logs (دور/صلاحية)"),
-			"it.get_stats":              func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "it_stats", "it_assets") }("يقرا /api/it/stats (دور/صلاحية)"),
+			"it.delete_assets_by_id":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "it_assets") }("يزيل /api/it/assets/{id} (دور/صلاحية)"),
+			"it.get_assets":             func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "it_assets") }("يقرأ /api/it/assets (دور/صلاحية)"),
+			"it.get_assets_by_id_logs":  func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "it_assets") }("يقرأ /api/it/assets/{id}/logs (دور/صلاحية)"),
+			"it.get_stats":              func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "it_stats", "it_assets") }("يقرأ /api/it/stats (دور/صلاحية)"),
 			"it.post_assets":            func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "it_assets") }("ينفّذ /api/it/assets (دور/صلاحية)"),
 			"it.post_assets_by_id_logs": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "it_assets") }("ينفّذ /api/it/assets/{id}/logs (دور/صلاحية)"),
 			"it.put_assets_by_id":       func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "it_assets") }("يعدّل /api/it/assets/{id} (دور/صلاحية)"),
 		},
 		"job_duration_estimate": {
-			"job_duration_estimate.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/job-duration-estimate (الدخول — الفحص بالمعالج)"),
+			"job_duration_estimate.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/job-duration-estimate (الدخول — الفحص بالمعالج)"),
 		},
 		"justifications": {
-			"justifications.get_mine": func(l string) core.Rule { return any_(l) }("يقرا /api/justifications/mine (الدخول — الفحص بالمعالج)"),
+			"justifications.get_mine": func(l string) core.Rule { return any_(l) }("يقرأ /api/justifications/mine (الدخول — الفحص بالمعالج)"),
 			"justifications.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_justifications", "mon_inbox")
-			}("يقرا /api/justifications (دور/صلاحية)"),
+			}("يقرأ /api/justifications (دور/صلاحية)"),
 			"justifications.post_by_id_decide": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_justifications", "mon_inbox")
 			}("ينفّذ /api/justifications/{id}/decide (دور/صلاحية)"),
@@ -661,75 +665,75 @@ func rules() map[string]map[core.Action]core.Rule {
 			}("ينفّذ /api/justifications/direct (دور/صلاحية)"),
 		},
 		"kpi": {
-			"kpi.delete_by_id":                                func(l string) core.Rule { return admin(l) }("يشيل /api/kpi/{id} (مدير النظام)"),
-			"kpi.get_employee_by_employeeid":                  func(l string) core.Rule { return any_(l) }("يقرا /api/kpi/employee/{employeeId} (الدخول — الفحص بالمعالج)"),
-			"kpi.get_leaderboard_by_permission_by_permission": func(l string) core.Rule { return any_(l) }("يقرا /api/kpi/leaderboard-by-permission/{permission} (الدخول — الفحص بالمعالج)"),
-			"kpi.get_leaderboard_by_role":                     func(l string) core.Rule { return any_(l) }("يقرا /api/kpi/leaderboard/{role} (الدخول — الفحص بالمعالج)"),
-			"kpi.get_root":                                    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR"}, "kpi_management") }("يقرا /api/kpi (دور/صلاحية)"),
+			"kpi.delete_by_id":                                func(l string) core.Rule { return admin(l) }("يزيل /api/kpi/{id} (مدير النظام)"),
+			"kpi.get_employee_by_employeeid":                  func(l string) core.Rule { return any_(l) }("يقرأ /api/kpi/employee/{employeeId} (الدخول — الفحص بالمعالج)"),
+			"kpi.get_leaderboard_by_permission_by_permission": func(l string) core.Rule { return any_(l) }("يقرأ /api/kpi/leaderboard-by-permission/{permission} (الدخول — الفحص بالمعالج)"),
+			"kpi.get_leaderboard_by_role":                     func(l string) core.Rule { return any_(l) }("يقرأ /api/kpi/leaderboard/{role} (الدخول — الفحص بالمعالج)"),
+			"kpi.get_root":                                    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR"}, "kpi_management") }("يقرأ /api/kpi (دور/صلاحية)"),
 			"kpi.post_root":                                   func(l string) core.Rule { return perm(l, "kpi_management") }("ينفّذ /api/kpi (صلاحية)"),
 			"kpi.put_by_id_cancel":                            func(l string) core.Rule { return perm(l, "kpi_management") }("يعدّل /api/kpi/{id}/cancel (صلاحية)"),
 		},
 		"kpi_criteria": {
-			"kpi_criteria.delete_by_id": func(l string) core.Rule { return perm(l, "kpi_criteria_management") }("يشيل /api/kpi-criteria/{id} (صلاحية)"),
-			"kpi_criteria.get_root":     func(l string) core.Rule { return any_(l) }("يقرا /api/kpi-criteria (الدخول — الفحص بالمعالج)"),
+			"kpi_criteria.delete_by_id": func(l string) core.Rule { return perm(l, "kpi_criteria_management") }("يزيل /api/kpi-criteria/{id} (صلاحية)"),
+			"kpi_criteria.get_root":     func(l string) core.Rule { return any_(l) }("يقرأ /api/kpi-criteria (الدخول — الفحص بالمعالج)"),
 			"kpi_criteria.post_root":    func(l string) core.Rule { return perm(l, "kpi_criteria_management") }("ينفّذ /api/kpi-criteria (صلاحية)"),
 		},
 		"late_audit": {
 			"late_audit.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR", "PROJECT_MANAGER"}, "monitoring", "auditing")
-			}("يقرا /api/late-audit (دور/صلاحية)"),
+			}("يقرأ /api/late-audit (دور/صلاحية)"),
 		},
 		"leaves": {
-			"leaves.get_inbox":         func(l string) core.Rule { return any_(l) }("يقرا /api/leaves/inbox (الدخول — الفحص بالمعالج)"),
-			"leaves.get_mine":          func(l string) core.Rule { return any_(l) }("يقرا /api/leaves/mine (الدخول — الفحص بالمعالج)"),
-			"leaves.get_pending_count": func(l string) core.Rule { return any_(l) }("يقرا /api/leaves/pending-count (الدخول — الفحص بالمعالج)"),
+			"leaves.get_inbox":         func(l string) core.Rule { return any_(l) }("يقرأ /api/leaves/inbox (الدخول — الفحص بالمعالج)"),
+			"leaves.get_mine":          func(l string) core.Rule { return any_(l) }("يقرأ /api/leaves/mine (الدخول — الفحص بالمعالج)"),
+			"leaves.get_pending_count": func(l string) core.Rule { return any_(l) }("يقرأ /api/leaves/pending-count (الدخول — الفحص بالمعالج)"),
 			"leaves.get_register": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "staff_management", "monitoring", "leave_approve_morning", "leave_approve_evening")
-			}("يقرا /api/leaves/register (دور/صلاحية)"),
+			}("يقرأ /api/leaves/register (دور/صلاحية)"),
 			"leaves.put_by_id_decide": func(l string) core.Rule { return any_(l) }("يعدّل /api/leaves/{id}/decide (الدخول — الفحص بالمعالج + طبقة: courier.Wrap('leave'))"),
 		},
 		"letters": {
-			"letters.get_addressees":    func(l string) core.Rule { return any_(l) }("يقرا /api/letters/addressees (الدخول — الفحص بالمعالج)"),
-			"letters.get_mine":          func(l string) core.Rule { return any_(l) }("يقرا /api/letters/mine (الدخول — الفحص بالمعالج)"),
-			"letters.get_pending_count": func(l string) core.Rule { return admin(l) }("يقرا /api/letters/pending-count (مدير النظام)"),
-			"letters.get_root":          func(l string) core.Rule { return admin(l) }("يقرا /api/letters (مدير النظام)"),
+			"letters.get_addressees":    func(l string) core.Rule { return any_(l) }("يقرأ /api/letters/addressees (الدخول — الفحص بالمعالج)"),
+			"letters.get_mine":          func(l string) core.Rule { return any_(l) }("يقرأ /api/letters/mine (الدخول — الفحص بالمعالج)"),
+			"letters.get_pending_count": func(l string) core.Rule { return admin(l) }("يقرأ /api/letters/pending-count (مدير النظام)"),
+			"letters.get_root":          func(l string) core.Rule { return admin(l) }("يقرأ /api/letters (مدير النظام)"),
 			"letters.put_by_id_decide":  func(l string) core.Rule { return admin(l) }("يعدّل /api/letters/{id}/decide (مدير النظام)"),
 		},
 		"locate": {
-			"locate.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/locate (الدخول — الفحص بالمعالج)"),
+			"locate.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/locate (الدخول — الفحص بالمعالج)"),
 		},
 		"location_pings": {
 			"location_pings.get_latest": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR", "PROJECT_MANAGER"}, "monitoring", "auditing")
-			}("يقرا /api/location-pings/latest (دور/صلاحية)"),
+			}("يقرأ /api/location-pings/latest (دور/صلاحية)"),
 			"location_pings.get_path": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR", "PROJECT_MANAGER"}, "monitoring", "auditing")
-			}("يقرا /api/location-pings/path (دور/صلاحية)"),
+			}("يقرأ /api/location-pings/path (دور/صلاحية)"),
 			"location_pings.post_batch": func(l string) core.Rule { return any_(l) }("ينفّذ /api/location-pings/batch (الدخول — الفحص بالمعالج + طبقة: middleware.SkipInStealth())"),
 			"location_pings.post_root":  func(l string) core.Rule { return any_(l) }("ينفّذ /api/location-pings (الدخول — الفحص بالمعالج + طبقة: middleware.SkipInStealth())"),
 		},
 		"maintenance_contracts": {
-			"maintenance_contracts.get_root":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "coordinator") }("يقرا /api/maintenance-contracts (دور/صلاحية)"),
+			"maintenance_contracts.get_root":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "coordinator") }("يقرأ /api/maintenance-contracts (دور/صلاحية)"),
 			"maintenance_contracts.patch_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "coordinator") }("يعدّل /api/maintenance-contracts/{id} (دور/صلاحية)"),
 			"maintenance_contracts.post_root":   func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "coordinator") }("ينفّذ /api/maintenance-contracts (دور/صلاحية)"),
 		},
 		"maintenance_due": {
-			"maintenance_due.post_decision": func(l string) core.Rule { return any_(l) }("يسجّل قرار الجودة على زبون الصيانة الوقائية (طبقة: requireCustomerRead — نفس الي يشوف القائمة)"),
-			"maintenance_due.get_root":      func(l string) core.Rule { return any_(l) }("يقرا /api/maintenance-due (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
+			"maintenance_due.post_decision": func(l string) core.Rule { return any_(l) }("يسجّل قرار الجودة على زبون الصيانة الوقائية (طبقة: requireCustomerRead — نفس من يطّلع على القائمة)"),
+			"maintenance_due.get_root":      func(l string) core.Rule { return any_(l) }("يقرأ /api/maintenance-due (الدخول — الفحص بالمعالج + طبقة: requireCustomerRead)"),
 		},
 		// (ك) 11-28 زينا: «معالجة الحالات الحرجة» — الإدارة (صلاحية action_plan) والمالك ومدير النظام بس
 		// (دازاي 11-29) شبكة الشركة ووقت الموظفين بالشركة
 		"company_network": {
-			"company_network.get_root": func(l string) core.Rule { return any_(l) }("يشوف عناوين شبكة الشركة وعنوانه هسه"),
+			"company_network.get_root": func(l string) core.Rule { return any_(l) }("يطّلع على عناوين شبكة الشركة وعنوانه الحالي"),
 			"company_network.put_root": func(l string) core.Rule { return owner(l) }("يحدد عناوين شبكة الشركة (المالك)"),
 			"company_network.get_idle": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR", "HR_COORDINATOR"}, "monitoring", "mon_attendance", "staff_management")
-			}("يشوف وقت كل موظف بالشركة: وصل، أول شغل، والوقت الضايع"),
+			}("يطّلع على وقت كل موظف بالشركة: وصل، أول شغل، والوقت الضايع"),
 		},
 		"action_plans": {
-			"action_plans.get_employees":     func(l string) core.Rule { return perm(l, "action_plan") }("يشوف أسماء الموظفين لخطة المعالجة"),
-			"action_plans.get_root":          func(l string) core.Rule { return perm(l, "action_plan") }("يشوف خطط معالجة الحالات الحرجة"),
-			"action_plans.get_by_id_notes":   func(l string) core.Rule { return perm(l, "action_plan") }("يشوف متابعات خطة المعالجة"),
+			"action_plans.get_employees":     func(l string) core.Rule { return perm(l, "action_plan") }("يطّلع على أسماء الموظفين لخطة المعالجة"),
+			"action_plans.get_root":          func(l string) core.Rule { return perm(l, "action_plan") }("يطّلع على خطط معالجة الحالات الحرجة"),
+			"action_plans.get_by_id_notes":   func(l string) core.Rule { return perm(l, "action_plan") }("يطّلع على متابعات خطة المعالجة"),
 			"action_plans.post_root":         func(l string) core.Rule { return perm(l, "action_plan") }("يفتح خطة معالجة لموظف"),
 			"action_plans.post_by_id_notes":  func(l string) core.Rule { return perm(l, "action_plan") }("يضيف متابعة لخطة المعالجة"),
 			"action_plans.post_by_id_extend": func(l string) core.Rule { return perm(l, "action_plan") }("يمدّد مدة خطة المعالجة"),
@@ -738,35 +742,35 @@ func rules() map[string]map[core.Action]core.Rule {
 		"manager_requests": {
 			"manager_requests.get_inventory_context": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "PROCUREMENT_ADMIN"}, "inventory")
-			}("يقرا /api/manager-requests/inventory-context (دور/صلاحية)"),
-			"manager_requests.get_mine":          func(l string) core.Rule { return any_(l) }("يقرا /api/manager-requests/mine (الدخول — الفحص بالمعالج)"),
-			"manager_requests.get_root":          func(l string) core.Rule { return admin(l) }("يقرا /api/manager-requests (مدير النظام)"),
+			}("يقرأ /api/manager-requests/inventory-context (دور/صلاحية)"),
+			"manager_requests.get_mine":          func(l string) core.Rule { return any_(l) }("يقرأ /api/manager-requests/mine (الدخول — الفحص بالمعالج)"),
+			"manager_requests.get_root":          func(l string) core.Rule { return admin(l) }("يقرأ /api/manager-requests (مدير النظام)"),
 			"manager_requests.post_by_id_handle": func(l string) core.Rule { return admin(l) }("ينفّذ /api/manager-requests/{id}/handle (مدير النظام)"),
 		},
 		"materials": {
-			"materials.get_root":        func(l string) core.Rule { return any_(l) }("يقرا /api/materials (الدخول — الفحص بالمعالج)"),
+			"materials.get_root":        func(l string) core.Rule { return any_(l) }("يقرأ /api/materials (الدخول — الفحص بالمعالج)"),
 			"materials.put_by_id_stock": func(l string) core.Rule { return perm(l, "inventory") }("يعدّل /api/materials/{id}/stock (صلاحية)"),
 		},
 		"matrix": {
-			"matrix.delete_chats_by_id":   func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يشيل /api/matrix/chats/{id} (دور/صلاحية)"),
-			"matrix.delete_lessons_by_id": func(l string) core.Rule { return admin(l) }("يشيل /api/matrix/lessons/{id} (مدير النظام)"),
+			"matrix.delete_chats_by_id":   func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يزيل /api/matrix/chats/{id} (دور/صلاحية)"),
+			"matrix.delete_lessons_by_id": func(l string) core.Rule { return admin(l) }("يزيل /api/matrix/lessons/{id} (مدير النظام)"),
 			"matrix.delete_missions_by_id": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_matrix")
-			}("يشيل /api/matrix/missions/{id} (المراقب)"),
-			"matrix.get_chats":       func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يقرا /api/matrix/chats (دور/صلاحية)"),
-			"matrix.get_chats_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يقرا /api/matrix/chats/{id} (دور/صلاحية)"),
-			"matrix.get_lessons":     func(l string) core.Rule { return admin(l) }("يقرا /api/matrix/lessons (مدير النظام)"),
+			}("يزيل /api/matrix/missions/{id} (المراقب)"),
+			"matrix.get_chats":       func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يقرأ /api/matrix/chats (دور/صلاحية)"),
+			"matrix.get_chats_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يقرأ /api/matrix/chats/{id} (دور/صلاحية)"),
+			"matrix.get_lessons":     func(l string) core.Rule { return admin(l) }("يقرأ /api/matrix/lessons (مدير النظام)"),
 			// 🎯 أوامر ماتركس (دازاي 11-13) — المالك والمدير بس
-			"matrix.get_orders":               func(l string) core.Rule { return admin(l) }("يقرا /api/matrix/orders (مدير النظام)"),
+			"matrix.get_orders":               func(l string) core.Rule { return admin(l) }("يقرأ /api/matrix/orders (مدير النظام)"),
 			"matrix.post_orders":              func(l string) core.Rule { return admin(l) }("ينفّذ /api/matrix/orders (مدير النظام)"),
 			"matrix.post_orders_by_id_run":    func(l string) core.Rule { return admin(l) }("ينفّذ /api/matrix/orders/{id}/run (مدير النظام)"),
 			"matrix.post_orders_by_id_cancel": func(l string) core.Rule { return admin(l) }("ينفّذ /api/matrix/orders/{id}/cancel (مدير النظام)"),
 			"matrix.get_missions": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_matrix")
-			}("يقرا /api/matrix/missions (المراقب)"),
+			}("يقرأ /api/matrix/missions (المراقب)"),
 			"matrix.get_missions_by_id": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_matrix")
-			}("يقرا /api/matrix/missions/{id} (المراقب)"),
+			}("يقرأ /api/matrix/missions/{id} (المراقب)"),
 			"matrix.post_chats":                                  func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("ينفّذ /api/matrix/chats (دور/صلاحية)"),
 			"matrix.post_chats_by_id_messages":                   func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("ينفّذ /api/matrix/chats/{id}/messages (دور/صلاحية)"),
 			"matrix.post_chats_by_id_messages_by_msgid_correct":  func(l string) core.Rule { return admin(l) }("ينفّذ /api/matrix/chats/{id}/messages/{msgId}/correct (مدير النظام)"),
@@ -778,51 +782,51 @@ func rules() map[string]map[core.Action]core.Rule {
 			}("ينفّذ /api/matrix/missions (المراقب)"),
 		},
 		"matrix_courier": {
-			"matrix_courier.get_inbox": func(l string) core.Rule { return any_(l) }("يقرا /api/matrix-courier/inbox (الدخول — الفحص بالمعالج)"),
-			"matrix_courier.get_state": func(l string) core.Rule { return any_(l) }("يقرا /api/matrix-courier/state (الدخول — الفحص بالمعالج)"),
+			"matrix_courier.get_inbox": func(l string) core.Rule { return any_(l) }("يقرأ /api/matrix-courier/inbox (الدخول — الفحص بالمعالج)"),
+			"matrix_courier.get_state": func(l string) core.Rule { return any_(l) }("يقرأ /api/matrix-courier/state (الدخول — الفحص بالمعالج)"),
 		},
 		"matrix_score": {
 			"matrix_score.post_by_id_cancel": func(l string) core.Rule { return admin(l) }("ينفّذ /api/matrix-score/{id}/cancel (مدير النظام)"),
 		},
 		"matrix_selfcheck": {
-			"matrix_selfcheck.get_root": func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرا /api/matrix-selfcheck (دور (بلا المدير))"),
+			"matrix_selfcheck.get_root": func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرأ /api/matrix-selfcheck (دور (بلا المدير))"),
 		},
 		"me_x": {
-			"me_x.get_view_permissions":             func(l string) core.Rule { return any_(l) }("يقرا صلاحيات المشاهدة من منصبه (لنفسه بس)"),
-			"me_x.get_bot_reports":                  func(l string) core.Rule { return any_(l) }("يقرا /api/me/bot-reports (الدخول — الفحص بالمعالج)"),
-			"me_x.get_daily_reports":                func(l string) core.Rule { return any_(l) }("يقرا /api/me/daily-reports (الدخول — الفحص بالمعالج)"),
-			"me_x.get_daily_reports_by_id_analysis": func(l string) core.Rule { return any_(l) }("يقرا /api/me/daily-reports/{id}/analysis (الدخول — الفحص بالمعالج)"),
-			"me_x.get_rating_duty":                  func(l string) core.Rule { return any_(l) }("يقرا /api/me/rating-duty (الدخول — الفحص بالمعالج)"),
-			"me_x.get_telegram":                     func(l string) core.Rule { return any_(l) }("يقرا /api/me/telegram (الدخول — الفحص بالمعالج)"),
-			"me_x.get_work_gate":                    func(l string) core.Rule { return any_(l) }("يقرا /api/me/work-gate (الدخول — الفحص بالمعالج)"),
-			"me_x.post_station_excuse":              func(l string) core.Rule { return any_(l) }("يعتذر عن محطة خسر بيها (الخدمة: بس محطة إله بيها نقاط ناقصة)"),
-			"me_x.post_idea":                        func(l string) core.Rule { return any_(l) }("يرسل فكرة تحسين (الخدمة: باسمه هو بس)"),
-			"me_x.get_ideas":                        func(l string) core.Rule { return any_(l) }("يقرا أفكاره هو وردودها"),
-			"me_x.get_profile":                      func(l string) core.Rule { return any_(l) }("ملفي الشخصي — الموظف عن نفسه بس"),
-			"me_x.put_email":                        func(l string) core.Rule { return any_(l) }("يكتب إيميله هو بس"),
+			"me_x.get_view_permissions":             func(l string) core.Rule { return any_(l) }("يقرأ صلاحيات المشاهدة من منصبه (لنفسه فقط)"),
+			"me_x.get_bot_reports":                  func(l string) core.Rule { return any_(l) }("يقرأ /api/me/bot-reports (الدخول — الفحص بالمعالج)"),
+			"me_x.get_daily_reports":                func(l string) core.Rule { return any_(l) }("يقرأ /api/me/daily-reports (الدخول — الفحص بالمعالج)"),
+			"me_x.get_daily_reports_by_id_analysis": func(l string) core.Rule { return any_(l) }("يقرأ /api/me/daily-reports/{id}/analysis (الدخول — الفحص بالمعالج)"),
+			"me_x.get_rating_duty":                  func(l string) core.Rule { return any_(l) }("يقرأ /api/me/rating-duty (الدخول — الفحص بالمعالج)"),
+			"me_x.get_telegram":                     func(l string) core.Rule { return any_(l) }("يقرأ /api/me/telegram (الدخول — الفحص بالمعالج)"),
+			"me_x.get_work_gate":                    func(l string) core.Rule { return any_(l) }("يقرأ /api/me/work-gate (الدخول — الفحص بالمعالج)"),
+			"me_x.post_station_excuse":              func(l string) core.Rule { return any_(l) }("يعتذر عن محطة خسر فيها (الخدمة: فقط محطة له فيها نقاط ناقصة)"),
+			"me_x.post_idea":                        func(l string) core.Rule { return any_(l) }("يرسل فكرة تحسين (الخدمة: باسمه هو فقط)"),
+			"me_x.get_ideas":                        func(l string) core.Rule { return any_(l) }("يقرأ أفكاره هو وردودها"),
+			"me_x.get_profile":                      func(l string) core.Rule { return any_(l) }("ملفي الشخصي — الموظف عن نفسه فقط"),
+			"me_x.put_email":                        func(l string) core.Rule { return any_(l) }("يكتب بريده الإلكتروني فقط"),
 			"me_x.put_language":                     func(l string) core.Rule { return any_(l) }("يعدّل /api/me/language (الدخول — الفحص بالمعالج)"),
 		},
 		"media": {
 			"media.get_briefs": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MEDIA", "PUBLIC_RELATIONS"}, "media", "project_management")
-			}("يقرا /api/media/briefs (دور/صلاحية)"),
+			}("يقرأ /api/media/briefs (دور/صلاحية)"),
 			"media.put_briefs_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "MEDIA", "PUBLIC_RELATIONS"}, "media") }("يعدّل /api/media/briefs/{id} (دور/صلاحية)"),
 		},
 		"meeting_requests": {
-			"meeting_requests.get_mine": func(l string) core.Rule { return any_(l) }("يقرا /api/meeting-requests/mine (الدخول — الفحص بالمعالج)"),
+			"meeting_requests.get_mine": func(l string) core.Rule { return any_(l) }("يقرأ /api/meeting-requests/mine (الدخول — الفحص بالمعالج)"),
 		},
 		"missions": {
-			"missions.get_by_id": func(l string) core.Rule { return any_(l) }("يقرا /api/missions/{id} (الدخول — الفحص بالمعالج)"),
+			"missions.get_by_id": func(l string) core.Rule { return any_(l) }("يقرأ /api/missions/{id} (الدخول — الفحص بالمعالج)"),
 			"missions.get_monitor_live": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR"}, "monitoring", "mission_tracking")
-			}("يقرا /api/missions/monitor/live (دور/صلاحية)"),
-			"missions.get_my_by_employeeid": func(l string) core.Rule { return any_(l) }("يقرا /api/missions/my/{employeeId} (الدخول — الفحص بالمعالج)"),
+			}("يقرأ /api/missions/monitor/live (دور/صلاحية)"),
+			"missions.get_my_by_employeeid": func(l string) core.Rule { return any_(l) }("يقرأ /api/missions/my/{employeeId} (الدخول — الفحص بالمعالج)"),
 			"missions.get_reports_performance": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR"}, "monitoring", "mission_tracking")
-			}("يقرا /api/missions/reports/performance (دور/صلاحية)"),
+			}("يقرأ /api/missions/reports/performance (دور/صلاحية)"),
 			"missions.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR"}, "monitoring", "mission_tracking")
-			}("يقرا /api/missions (دور/صلاحية)"),
+			}("يقرأ /api/missions (دور/صلاحية)"),
 			"missions.post_root": func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("ينفّذ /api/missions (صلاحية)"),
 			"missions.put_by_id_stage": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR", "PROJECT_MANAGER"}, "monitoring", "auditing")
@@ -831,23 +835,23 @@ func rules() map[string]map[core.Action]core.Rule {
 		"monitor": {
 			"monitor.get_procurement_watch": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_field")
-			}("يقرا /api/monitor/procurement-watch (المراقب)"),
+			}("يقرأ /api/monitor/procurement-watch (المراقب)"),
 		},
 		"monitor_desk": {
 			"monitor_desk.get_counts": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_inbox")
-			}("يقرا /api/monitor-desk/counts (المراقب)"),
+			}("يقرأ /api/monitor-desk/counts (المراقب)"),
 		},
 		"monitor_reviews": {
 			"monitor_reviews.get_cards": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_inbox")
-			}("يقرا /api/monitor-reviews/cards (المراقب)"),
+			}("يقرأ /api/monitor-reviews/cards (المراقب)"),
 			"monitor_reviews.get_counts": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_inbox")
-			}("يقرا /api/monitor-reviews/counts (المراقب)"),
+			}("يقرأ /api/monitor-reviews/counts (المراقب)"),
 			"monitor_reviews.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_inbox")
-			}("يقرا /api/monitor-reviews (المراقب)"),
+			}("يقرأ /api/monitor-reviews (المراقب)"),
 			"monitor_reviews.post_by_id_action": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_inbox")
 			}("ينفّذ /api/monitor-reviews/{id}/action (المراقب)"),
@@ -858,31 +862,31 @@ func rules() map[string]map[core.Action]core.Rule {
 		"negligence": {
 			"negligence.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR", "HR_COORDINATOR"}, "monitoring", "mon_staff", "staff_management")
-			}("يقرا /api/negligence (دور/صلاحية)"),
+			}("يقرأ /api/negligence (دور/صلاحية)"),
 		},
 		"network_cost": {
-			"network_cost.delete_prices_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "network_prices") }("يشيل /api/network-cost/prices/{id} (دور/صلاحية)"),
-			"network_cost.get_items":           func(l string) core.Rule { return leaderPerm(l, "execution_cost") }("يقرا /api/network-cost/items (ليدر/صلاحية)"),
-			"network_cost.get_prices":          func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "network_prices") }("يقرا /api/network-cost/prices (دور/صلاحية)"),
+			"network_cost.delete_prices_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "network_prices") }("يزيل /api/network-cost/prices/{id} (دور/صلاحية)"),
+			"network_cost.get_items":           func(l string) core.Rule { return leaderPerm(l, "execution_cost") }("يقرأ /api/network-cost/items (ليدر/صلاحية)"),
+			"network_cost.get_prices":          func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "network_prices") }("يقرأ /api/network-cost/prices (دور/صلاحية)"),
 			"network_cost.post_calculate":      func(l string) core.Rule { return leaderPerm(l, "execution_cost") }("ينفّذ /api/network-cost/calculate (ليدر/صلاحية)"),
 			"network_cost.post_prices":         func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "network_prices") }("ينفّذ /api/network-cost/prices (دور/صلاحية)"),
 			"network_cost.put_prices_by_id":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "network_prices") }("يعدّل /api/network-cost/prices/{id} (دور/صلاحية)"),
 		},
 		"notifications": {
-			"notifications.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/notifications (الدخول — الفحص بالمعالج)"),
+			"notifications.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/notifications (الدخول — الفحص بالمعالج)"),
 		},
 		"org_x": {
-			"org_x.get_chart":                     func(l string) core.Rule { return admin(l) }("يقرا /api/org/chart (مدير النظام)"),
-			"org_x.get_desk_by_division":          func(l string) core.Rule { return any_(l) }("يقرا /api/org/desk/{division} (الدخول — الفحص بالمعالج)"),
-			"org_x.get_directives":                func(l string) core.Rule { return any_(l) }("يقرا /api/org/directives (الدخول — الفحص بالمعالج)"),
-			"org_x.get_directives_mine":           func(l string) core.Rule { return any_(l) }("يقرا /api/org/directives/mine (الدخول — الفحص بالمعالج)"),
-			"org_x.get_directors_ranking":         func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "directors_ranking") }("يقرا تصنيف القيادة (المدير والمالك وصلاحية تصنيف القيادة)"),
-			"org_x.get_me":                        func(l string) core.Rule { return any_(l) }("يقرا /api/org/me (الدخول — الفحص بالمعالج)"),
-			"org_x.get_my_items":                  func(l string) core.Rule { return any_(l) }("يقرا /api/org/my-items (الدخول — الفحص بالمعالج)"),
-			"org_x.get_outputs":                   func(l string) core.Rule { return any_(l) }("يقرا /api/org/outputs (الدخول — الفحص بالمعالج)"),
-			"org_x.get_people_by_id_executive":    func(l string) core.Rule { return admin(l) }("يقرا /api/org/people/{id}/executive (مدير النظام)"),
-			"org_x.get_plans_overview":            func(l string) core.Rule { return admin(l) }("يقرا /api/org/plans/overview (مدير النظام)"),
-			"org_x.get_regulations":               func(l string) core.Rule { return any_(l) }("يقرا /api/org/regulations (الدخول — الفحص بالمعالج)"),
+			"org_x.get_chart":                     func(l string) core.Rule { return admin(l) }("يقرأ /api/org/chart (مدير النظام)"),
+			"org_x.get_desk_by_division":          func(l string) core.Rule { return any_(l) }("يقرأ /api/org/desk/{division} (الدخول — الفحص بالمعالج)"),
+			"org_x.get_directives":                func(l string) core.Rule { return any_(l) }("يقرأ /api/org/directives (الدخول — الفحص بالمعالج)"),
+			"org_x.get_directives_mine":           func(l string) core.Rule { return any_(l) }("يقرأ /api/org/directives/mine (الدخول — الفحص بالمعالج)"),
+			"org_x.get_directors_ranking":         func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "directors_ranking") }("يقرأ تصنيف القيادة (المدير والمالك وصلاحية تصنيف القيادة)"),
+			"org_x.get_me":                        func(l string) core.Rule { return any_(l) }("يقرأ /api/org/me (الدخول — الفحص بالمعالج)"),
+			"org_x.get_my_items":                  func(l string) core.Rule { return any_(l) }("يقرأ /api/org/my-items (الدخول — الفحص بالمعالج)"),
+			"org_x.get_outputs":                   func(l string) core.Rule { return any_(l) }("يقرأ /api/org/outputs (الدخول — الفحص بالمعالج)"),
+			"org_x.get_people_by_id_executive":    func(l string) core.Rule { return admin(l) }("يقرأ /api/org/people/{id}/executive (مدير النظام)"),
+			"org_x.get_plans_overview":            func(l string) core.Rule { return admin(l) }("يقرأ /api/org/plans/overview (مدير النظام)"),
+			"org_x.get_regulations":               func(l string) core.Rule { return any_(l) }("يقرأ /api/org/regulations (الدخول — الفحص بالمعالج)"),
 			"org_x.post_assign":                   func(l string) core.Rule { return admin(l) }("ينفّذ /api/org/assign (مدير النظام)"),
 			"org_x.post_assignments_by_id_end":    func(l string) core.Rule { return admin(l) }("ينفّذ /api/org/assignments/{id}/end (مدير النظام)"),
 			"org_x.post_plans_by_id_reopen":       func(l string) core.Rule { return admin(l) }("ينفّذ /api/org/plans/{id}/reopen (مدير النظام)"),
@@ -891,52 +895,52 @@ func rules() map[string]map[core.Action]core.Rule {
 			"org_x.put_tasks_by_id_clause":        func(l string) core.Rule { return admin(l) }("يعدّل /api/org/tasks/{id}/clause (مدير النظام)"),
 		},
 		"owner": {
-			"owner.get_backups":                func(l string) core.Rule { return owner(l) }("يقرا /api/owner/backups (المالك بس)"),
-			"owner.get_old_prices":             func(l string) core.Rule { return owner(l) }("ينزّل إكسل أسعار النظام لمراجعتها قبل v2 (المالك بس)"),
-			"owner.get_migration_export":       func(l string) core.Rule { return owner(l) }("ينزّل كل البيانات CSV (ZIP) للنقل للنظام الجديد (المالك بس)"),
-			"owner.get_migration_manifest":     func(l string) core.Rule { return owner(l) }("يشوف أعداد ملفات النقل للنظام الجديد (المالك بس)"),
-			"owner.get_migration_file":         func(l string) core.Rule { return owner(l) }("ينزّل ملف CSV واحد للنقل للنظام الجديد (المالك بس)"),
-			"owner.get_score_weights":          func(l string) core.Rule { return owner(l) }("يقرا بنود التقييم وأوزانها (المالك بس)"),
-			"owner.put_score_weights":          func(l string) core.Rule { return owner(l) }("يعدّل بنود التقييم وأوزانها (المالك بس)"),
-			"owner.get_money_audit":            func(l string) core.Rule { return owner(l) }("يقرا فحص الأرقام (المالك بس)"),
-			"owner.get_costs":                  func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يقرا تكاليف الشركة والأهداف (المالك أو صلاحية الرواتب)"),
+			"owner.get_backups":                func(l string) core.Rule { return owner(l) }("يقرأ /api/owner/backups (المالك فقط)"),
+			"owner.get_old_prices":             func(l string) core.Rule { return owner(l) }("ينزّل إكسل أسعار النظام لمراجعتها قبل v2 (المالك فقط)"),
+			"owner.get_migration_export":       func(l string) core.Rule { return owner(l) }("ينزّل كل البيانات CSV (ZIP) للنقل للنظام الجديد (المالك فقط)"),
+			"owner.get_migration_manifest":     func(l string) core.Rule { return owner(l) }("يطّلع على أعداد ملفات النقل للنظام الجديد (المالك فقط)"),
+			"owner.get_migration_file":         func(l string) core.Rule { return owner(l) }("ينزّل ملف CSV واحد للنقل للنظام الجديد (المالك فقط)"),
+			"owner.get_score_weights":          func(l string) core.Rule { return owner(l) }("يقرأ بنود التقييم وأوزانها (المالك فقط)"),
+			"owner.put_score_weights":          func(l string) core.Rule { return owner(l) }("يعدّل بنود التقييم وأوزانها (المالك فقط)"),
+			"owner.get_money_audit":            func(l string) core.Rule { return owner(l) }("يقرأ فحص الأرقام (المالك فقط)"),
+			"owner.get_costs":                  func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يقرأ تكاليف الشركة والأهداف (المالك أو صلاحية الرواتب)"),
 			"owner.put_costs_employee":         func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يعدّل تكلفة موظف (المالك أو صلاحية الرواتب)"),
-			"owner.delete_costs_employee":      func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يشيل موظف من التكاليف (المالك أو صلاحية الرواتب)"),
+			"owner.delete_costs_employee":      func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يزيل موظف من التكاليف (المالك أو صلاحية الرواتب)"),
 			"owner.post_costs_expense":         func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يضيف مصروف (المالك أو صلاحية الرواتب)"),
-			"owner.delete_costs_expense":       func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يشيل مصروف (المالك أو صلاحية الرواتب)"),
+			"owner.delete_costs_expense":       func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يزيل مصروف (المالك أو صلاحية الرواتب)"),
 			"owner.post_costs_downtime":        func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يضيف فترة توقف (المالك أو صلاحية الرواتب)"),
-			"owner.delete_costs_downtime":      func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يشيل فترة توقف (المالك أو صلاحية الرواتب)"),
+			"owner.delete_costs_downtime":      func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يزيل فترة توقف (المالك أو صلاحية الرواتب)"),
 			"owner.put_costs_shift_targets":    func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يعدّل هدف كل شفت باليوم (المالك أو صلاحية الرواتب)"),
 			"owner.put_costs_margin":           func(l string) core.Rule { return ownerPerm(l, "company_costs") }("يعدّل نسبة ربح الشركة (المالك أو صلاحية الرواتب)"),
-			"owner.get_vouchers":               func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "finance") }("يقرا سندات الصرف (المالية)"),
+			"owner.get_vouchers":               func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "finance") }("يقرأ سندات الصرف (المالية)"),
 			"owner.post_vouchers":              func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "finance") }("يصرف سند (المالية)"),
 			"owner.post_vouchers_cancel":       func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "finance") }("يلغي سند صرف بسبب (المالية)"),
-			"owner.get_money_split":            func(l string) core.Rule { return owner(l) }("يقرا توزيع الفلوس وربح الشركة (المالك بس)"),
-			"owner.put_money_split":            func(l string) core.Rule { return owner(l) }("يعدّل توزيع الفلوس (المالك بس)"),
-			"owner.get_deleted":                func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرا /api/owner/deleted (دور (بلا المدير))"),
+			"owner.get_money_split":            func(l string) core.Rule { return owner(l) }("يقرأ توزيع الفلوس وربح الشركة (المالك فقط)"),
+			"owner.put_money_split":            func(l string) core.Rule { return owner(l) }("يعدّل توزيع الفلوس (المالك فقط)"),
+			"owner.get_deleted":                func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرأ /api/owner/deleted (دور (بلا المدير))"),
 			"owner.post_deleted_by_id_restore": func(l string) core.Rule { return strictRoles(l, "OWNER") }("ينفّذ /api/owner/deleted/{id}/restore (دور (بلا المدير))"),
 		},
 		"paperwork": {
-			"paperwork.get_carryover":          func(l string) core.Rule { return any_(l) }("يقرا /api/paperwork/carryover (الدخول — الفحص بالمعالج)"),
-			"paperwork.get_carryover_bookings": func(l string) core.Rule { return any_(l) }("يقرا /api/paperwork/carryover/bookings (الدخول — الفحص بالمعالج)"),
-			"paperwork.get_handover_bookings":  func(l string) core.Rule { return any_(l) }("يقرا /api/paperwork/handover-bookings (الدخول — الفحص بالمعالج)"),
+			"paperwork.get_carryover":          func(l string) core.Rule { return any_(l) }("يقرأ /api/paperwork/carryover (الدخول — الفحص بالمعالج)"),
+			"paperwork.get_carryover_bookings": func(l string) core.Rule { return any_(l) }("يقرأ /api/paperwork/carryover/bookings (الدخول — الفحص بالمعالج)"),
+			"paperwork.get_handover_bookings":  func(l string) core.Rule { return any_(l) }("يقرأ /api/paperwork/handover-bookings (الدخول — الفحص بالمعالج)"),
 		},
 		"peer": {
-			"peer.get_me": func(l string) core.Rule { return any_(l) }("يقرا /api/peer/me (الدخول — الفحص بالمعالج)"),
+			"peer.get_me": func(l string) core.Rule { return any_(l) }("يقرأ /api/peer/me (الدخول — الفحص بالمعالج)"),
 			"peer.get_voice": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/peer/voice (المراقب)"),
+			}("يقرأ /api/peer/voice (المراقب)"),
 		},
 		"performance_reviews": {
-			"performance_reviews.get_employee_by_employeeid": func(l string) core.Rule { return any_(l) }("يقرا /api/performance-reviews/employee/{employeeId} (الدخول — الفحص بالمعالج)"),
+			"performance_reviews.get_employee_by_employeeid": func(l string) core.Rule { return any_(l) }("يقرأ /api/performance-reviews/employee/{employeeId} (الدخول — الفحص بالمعالج)"),
 			"performance_reviews.get_evaluator_leaderboard": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR"}, "monitoring", "auditing")
-			}("يقرا /api/performance-reviews/evaluator-leaderboard (دور/صلاحية)"),
-			"performance_reviews.get_my_bookings": func(l string) core.Rule { return any_(l) }("يقرا /api/performance-reviews/my-bookings (الدخول — الفحص بالمعالج)"),
-			"performance_reviews.get_ratable":     func(l string) core.Rule { return any_(l) }("يقرا /api/performance-reviews/ratable (الدخول — الفحص بالمعالج)"),
+			}("يقرأ /api/performance-reviews/evaluator-leaderboard (دور/صلاحية)"),
+			"performance_reviews.get_my_bookings": func(l string) core.Rule { return any_(l) }("يقرأ /api/performance-reviews/my-bookings (الدخول — الفحص بالمعالج)"),
+			"performance_reviews.get_ratable":     func(l string) core.Rule { return any_(l) }("يقرأ /api/performance-reviews/ratable (الدخول — الفحص بالمعالج)"),
 			"performance_reviews.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR", "HR_COORDINATOR"}, "performance_review", "kpi_management", "staff_management")
-			}("يقرا /api/performance-reviews (دور/صلاحية)"),
+			}("يقرأ /api/performance-reviews (دور/صلاحية)"),
 			"performance_reviews.post_root": func(l string) core.Rule {
 				return leaderRolePerm(l, []string{"MONITOR", "HR_COORDINATOR"}, "kpi_management", "performance_review", "monitoring", "auditing")
 			}("ينفّذ /api/performance-reviews (ليدر/دور/صلاحية)"),
@@ -944,24 +948,24 @@ func rules() map[string]map[core.Action]core.Rule {
 		"presence": {
 			"presence.get_online": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_inbox")
-			}("يقرا /api/presence/online (المراقب)"),
+			}("يقرأ /api/presence/online (المراقب)"),
 		},
 		"privacy_policy": {
-			"privacy_policy.delete_by_id":                  func(l string) core.Rule { return perm(l, "privacy_policy_manage") }("يشيل /api/privacy-policy/{id} (صلاحية)"),
-			"privacy_policy.get_acceptances_by_employeeid": func(l string) core.Rule { return any_(l) }("يقرا /api/privacy-policy/acceptances/{employeeId} (الدخول — الفحص بالمعالج)"),
-			"privacy_policy.get_root":                      func(l string) core.Rule { return any_(l) }("يقرا /api/privacy-policy (الدخول — الفحص بالمعالج)"),
-			"privacy_policy.get_status":                    func(l string) core.Rule { return any_(l) }("يقرا /api/privacy-policy/status (الدخول — الفحص بالمعالج)"),
+			"privacy_policy.delete_by_id":                  func(l string) core.Rule { return perm(l, "privacy_policy_manage") }("يزيل /api/privacy-policy/{id} (صلاحية)"),
+			"privacy_policy.get_acceptances_by_employeeid": func(l string) core.Rule { return any_(l) }("يقرأ /api/privacy-policy/acceptances/{employeeId} (الدخول — الفحص بالمعالج)"),
+			"privacy_policy.get_root":                      func(l string) core.Rule { return any_(l) }("يقرأ /api/privacy-policy (الدخول — الفحص بالمعالج)"),
+			"privacy_policy.get_status":                    func(l string) core.Rule { return any_(l) }("يقرأ /api/privacy-policy/status (الدخول — الفحص بالمعالج)"),
 			"privacy_policy.post_root":                     func(l string) core.Rule { return perm(l, "privacy_policy_manage") }("ينفّذ /api/privacy-policy (صلاحية)"),
 			"privacy_policy.put_by_id":                     func(l string) core.Rule { return perm(l, "privacy_policy_manage") }("يعدّل /api/privacy-policy/{id} (صلاحية)"),
 		},
 		"procurement": {
 			"procurement.get_alerts": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR", "FINANCE"}, "monitoring", "finance_audit")
-			}("يقرا /api/procurement/alerts (دور/صلاحية)"),
-			"procurement.get_control":       func(l string) core.Rule { return any_(l) }("يقرا /api/procurement/control (الدخول — الفحص بالمعالج)"),
-			"procurement.get_prices":        func(l string) core.Rule { return any_(l) }("يقرا /api/procurement/prices (الدخول — الفحص بالمعالج)"),
-			"procurement.get_root":          func(l string) core.Rule { return perm(l, "procurement") }("يقرا /api/procurement (صلاحية)"),
-			"procurement.get_stats":         func(l string) core.Rule { return perm(l, "procurement") }("يقرا /api/procurement/stats (صلاحية)"),
+			}("يقرأ /api/procurement/alerts (دور/صلاحية)"),
+			"procurement.get_control":       func(l string) core.Rule { return any_(l) }("يقرأ /api/procurement/control (الدخول — الفحص بالمعالج)"),
+			"procurement.get_prices":        func(l string) core.Rule { return any_(l) }("يقرأ /api/procurement/prices (الدخول — الفحص بالمعالج)"),
+			"procurement.get_root":          func(l string) core.Rule { return perm(l, "procurement") }("يقرأ /api/procurement (صلاحية)"),
+			"procurement.get_stats":         func(l string) core.Rule { return perm(l, "procurement") }("يقرأ /api/procurement/stats (صلاحية)"),
 			"procurement.post_by_id_review": func(l string) core.Rule { return roles(l, "ADMIN", "PROCUREMENT_ADMIN") }("ينفّذ /api/procurement/{id}/review (دور)"),
 			"procurement.put_by_id_fulfill": func(l string) core.Rule { return roles(l, "ADMIN", "PROCUREMENT_ADMIN") }("يعدّل /api/procurement/{id}/fulfill (دور)"),
 			"procurement.put_by_id_status":  func(l string) core.Rule { return roles(l, "ADMIN", "PROCUREMENT_ADMIN") }("يعدّل /api/procurement/{id}/status (دور)"),
@@ -974,15 +978,15 @@ func rules() map[string]map[core.Action]core.Rule {
 		"procurement_bias": {
 			"procurement_bias.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR", "FINANCE"}, "monitoring", "finance_audit")
-			}("يقرا /api/procurement-bias (دور/صلاحية)"),
+			}("يقرأ /api/procurement-bias (دور/صلاحية)"),
 		},
 		"procurement_monthly": {
 			"procurement_monthly.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR", "FINANCE"}, "monitoring", "finance_audit")
-			}("يقرا /api/procurement-monthly (دور/صلاحية)"),
+			}("يقرأ /api/procurement-monthly (دور/صلاحية)"),
 		},
 		"procurement_policy": {
-			"procurement_policy.get_root":    func(l string) core.Rule { return any_(l) }("يقرا /api/procurement-policy (الدخول — الفحص بالمعالج)"),
+			"procurement_policy.get_root":    func(l string) core.Rule { return any_(l) }("يقرأ /api/procurement-policy (الدخول — الفحص بالمعالج)"),
 			"procurement_policy.put_ceiling": func(l string) core.Rule { return admin(l) }("يعدّل /api/procurement-policy/ceiling (مدير النظام)"),
 			"procurement_policy.put_root":    func(l string) core.Rule { return admin(l) }("يعدّل /api/procurement-policy (مدير النظام)"),
 		},
@@ -990,23 +994,23 @@ func rules() map[string]map[core.Action]core.Rule {
 			"procurement_quotes.get_by_id": func(l string) core.Rule {
 				// (11-29، فحص الأمان) أسعار الموردين: المشتريات والحسابات والرقابة بس — قبل أي موظف
 				return rolePerm(l, []string{"ADMIN", "OWNER", "PROCUREMENT_ADMIN", "FINANCE", "MONITOR"}, "finance_audit", "monitoring", "inventory")
-			}("يقرا عروض أسعار الموردين لطلب شراء (المشتريات والحسابات والرقابة)"),
+			}("يقرأ عروض أسعار الموردين لطلب شراء (المشتريات والحسابات والرقابة)"),
 		},
 		"procurement_standards": {
 			"procurement_standards.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR", "FINANCE"}, "monitoring", "finance_audit")
-			}("يقرا /api/procurement-standards (دور/صلاحية)"),
+			}("يقرأ /api/procurement-standards (دور/صلاحية)"),
 			"procurement_standards.post_accept": func(l string) core.Rule { return admin(l) }("ينفّذ /api/procurement-standards/accept (مدير النظام)"),
 			"procurement_standards.put_root":    func(l string) core.Rule { return admin(l) }("يعدّل /api/procurement-standards (مدير النظام)"),
 		},
 		"product_procurements": {
-			"product_procurements.get_root":         func(l string) core.Rule { return fromAuthz(l, authz.Funds) }("يقرا /api/product-procurements (محرك الصلاحيات)"),
+			"product_procurements.get_root":         func(l string) core.Rule { return fromAuthz(l, authz.Funds) }("يقرأ /api/product-procurements (محرك الصلاحيات)"),
 			"product_procurements.put_by_id_settle": func(l string) core.Rule { return fromAuthz(l, authz.Funds) }("يعدّل /api/product-procurements/{id}/settle (محرك الصلاحيات)"),
 		},
 		"product_requests": {
 			"product_requests.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"PROCUREMENT_ADMIN", "SERVICE_DEVELOPER"}, "unit_technicians")
-			}("يقرا /api/product-requests (دور/صلاحية)"),
+			}("يقرأ /api/product-requests (دور/صلاحية)"),
 			"product_requests.post_by_id_fulfill": func(l string) core.Rule { return fromAuthz(l, authz.Funds) }("ينفّذ /api/product-requests/{id}/fulfill (محرك الصلاحيات)"),
 			"product_requests.post_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"PROCUREMENT_ADMIN", "SERVICE_DEVELOPER"}, "unit_technicians")
@@ -1015,23 +1019,23 @@ func rules() map[string]map[core.Action]core.Rule {
 			"product_requests.put_by_id_reject":  func(l string) core.Rule { return admin(l) }("يعدّل /api/product-requests/{id}/reject (مدير النظام)"),
 		},
 		"products": {
-			"products.delete_by_id":       func(l string) core.Rule { return admin(l) }("يشيل /api/products/{id} (مدير النظام)"),
-			"products.get_root":           func(l string) core.Rule { return any_(l) }("يقرا /api/products (الدخول — الفحص بالمعالج)"),
+			"products.delete_by_id":       func(l string) core.Rule { return admin(l) }("يزيل /api/products/{id} (مدير النظام)"),
+			"products.get_root":           func(l string) core.Rule { return any_(l) }("يقرأ /api/products (الدخول — الفحص بالمعالج)"),
 			"products.post_root":          func(l string) core.Rule { return perm(l, "content_technician") }("ينفّذ /api/products (صلاحية)"),
 			"products.post_specs_suggest": func(l string) core.Rule { return any_(l) }("ينفّذ /api/products/specs-suggest (الدخول — الفحص بالمعالج + طبقة: guards.AnyPermission('content_technician)"),
 			"products.put_by_id":          func(l string) core.Rule { return perm(l, "content_technician") }("يعدّل /api/products/{id} (صلاحية)"),
 		},
 		"profile_surveys": {
-			"profile_surveys.get_root":          func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "staff_management") }("يقرا /api/profile-surveys (دور/صلاحية)"),
+			"profile_surveys.get_root":          func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "staff_management") }("يقرأ /api/profile-surveys (دور/صلاحية)"),
 			"profile_surveys.post_by_id_review": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "staff_management") }("ينفّذ /api/profile-surveys/{id}/review (دور/صلاحية)"),
 		},
 		"progress_reports": {
 			"progress_reports.get_recent": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "mon_reports")
-			}("يقرا /api/progress-reports/recent (دور/صلاحية)"),
+			}("يقرأ /api/progress-reports/recent (دور/صلاحية)"),
 		},
 		"project_candidates": {
-			"project_candidates.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/project-candidates (الدخول — الفحص بالمعالج)"),
+			"project_candidates.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/project-candidates (الدخول — الفحص بالمعالج)"),
 		},
 		"project_monitor_actions": {
 			"project_monitor_actions.post_by_id_revoke": func(l string) core.Rule {
@@ -1041,7 +1045,7 @@ func rules() map[string]map[core.Action]core.Rule {
 		"project_quote_watch": {
 			"project_quote_watch.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR", "PROJECT_MANAGER"}, "monitoring", "auditing")
-			}("يقرا /api/project-quote-watch (دور/صلاحية)"),
+			}("يقرأ /api/project-quote-watch (دور/صلاحية)"),
 			"project_quote_watch.post_by_id_action": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR", "PROJECT_MANAGER"}, "monitoring", "auditing")
 			}("ينفّذ /api/project-quote-watch/{id}/action (دور/صلاحية)"),
@@ -1049,37 +1053,37 @@ func rules() map[string]map[core.Action]core.Rule {
 		"project_work_types": {
 			"project_work_types.delete_by_id": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "PROJECT_MANAGER"}, "project_management")
-			}("يشيل /api/project-work-types/{id} (دور/صلاحية)"),
-			"project_work_types.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/project-work-types (الدخول — الفحص بالمعالج)"),
+			}("يزيل /api/project-work-types/{id} (دور/صلاحية)"),
+			"project_work_types.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/project-work-types (الدخول — الفحص بالمعالج)"),
 			"project_work_types.post_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "PROJECT_MANAGER"}, "project_management")
 			}("ينفّذ /api/project-work-types (دور/صلاحية)"),
 		},
 		"projects": {
-			"projects.get_by_projectid_quotation_candidates": func(l string) core.Rule { return any_(l) }("يقرا /api/projects/{projectId}/quotation-candidates (الدخول — الفحص بالمعالج)"),
+			"projects.get_by_projectid_quotation_candidates": func(l string) core.Rule { return any_(l) }("يقرأ /api/projects/{projectId}/quotation-candidates (الدخول — الفحص بالمعالج)"),
 			"projects.post_by_projectid_link_quotation":      func(l string) core.Rule { return any_(l) }("ينفّذ /api/projects/{projectId}/link-quotation (الدخول — الفحص بالمعالج)"),
-			"projects.delete_by_id":                          func(l string) core.Rule { return roles(l, "ADMIN", "PROJECT_MANAGER") }("يشيل /api/projects/{id} (دور)"),
-			"projects.delete_by_id_contract":                 func(l string) core.Rule { return admin(l) }("يشيل /api/projects/{id}/contract (مدير النظام)"),
-			"projects.delete_by_id_purge":                    func(l string) core.Rule { return roles(l, "ADMIN", "PROJECT_MANAGER") }("يشيل /api/projects/{id}/purge (دور)"),
-			"projects.get_by_id":                             func(l string) core.Rule { return any_(l) }("يقرا /api/projects/{id} (الدخول — الفحص بالمعالج)"),
-			"projects.get_by_id_delegation_log":              func(l string) core.Rule { return roles(l, "ADMIN", "PROJECT_MANAGER") }("يقرا /api/projects/{id}/delegation-log (دور)"),
+			"projects.delete_by_id":                          func(l string) core.Rule { return roles(l, "ADMIN", "PROJECT_MANAGER") }("يزيل /api/projects/{id} (دور)"),
+			"projects.delete_by_id_contract":                 func(l string) core.Rule { return admin(l) }("يزيل /api/projects/{id}/contract (مدير النظام)"),
+			"projects.delete_by_id_purge":                    func(l string) core.Rule { return roles(l, "ADMIN", "PROJECT_MANAGER") }("يزيل /api/projects/{id}/purge (دور)"),
+			"projects.get_by_id":                             func(l string) core.Rule { return any_(l) }("يقرأ /api/projects/{id} (الدخول — الفحص بالمعالج)"),
+			"projects.get_by_id_delegation_log":              func(l string) core.Rule { return roles(l, "ADMIN", "PROJECT_MANAGER") }("يقرأ /api/projects/{id}/delegation-log (دور)"),
 			"projects.get_by_id_media": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "PROJECT_MANAGER"}, "project_management")
-			}("يقرا /api/projects/{id}/media (دور/صلاحية)"),
+			}("يقرأ /api/projects/{id}/media (دور/صلاحية)"),
 			"projects.get_delays": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_field")
-			}("يقرا /api/projects/delays (المراقب)"),
-			"projects.get_delegated_to_me": func(l string) core.Rule { return any_(l) }("يقرا /api/projects/delegated-to-me (الدخول — الفحص بالمعالج)"),
+			}("يقرأ /api/projects/delays (المراقب)"),
+			"projects.get_delegated_to_me": func(l string) core.Rule { return any_(l) }("يقرأ /api/projects/delegated-to-me (الدخول — الفحص بالمعالج)"),
 			"projects.get_media_open": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "PROJECT_MANAGER"}, "project_management")
-			}("يقرا /api/projects/media/open (دور/صلاحية)"),
-			"projects.get_monitor_watch": func(l string) core.Rule { return any_(l) }("يقرا /api/projects/monitor-watch (الدخول — الفحص بالمعالج)"),
-			"projects.get_my_delays":     func(l string) core.Rule { return any_(l) }("يقرا /api/projects/my-delays (الدخول — الفحص بالمعالج)"),
-			"projects.get_root":          func(l string) core.Rule { return any_(l) }("يقرا /api/projects (الدخول — الفحص بالمعالج)"),
-			"projects.get_stage_limits":  func(l string) core.Rule { return admin(l) }("يقرا /api/projects/stage-limits (مدير النظام)"),
+			}("يقرأ /api/projects/media/open (دور/صلاحية)"),
+			"projects.get_monitor_watch": func(l string) core.Rule { return any_(l) }("يقرأ /api/projects/monitor-watch (الدخول — الفحص بالمعالج)"),
+			"projects.get_my_delays":     func(l string) core.Rule { return any_(l) }("يقرأ /api/projects/my-delays (الدخول — الفحص بالمعالج)"),
+			"projects.get_root":          func(l string) core.Rule { return any_(l) }("يقرأ /api/projects (الدخول — الفحص بالمعالج)"),
+			"projects.get_stage_limits":  func(l string) core.Rule { return admin(l) }("يقرأ /api/projects/stage-limits (مدير النظام)"),
 			"projects.get_statistics": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "PROJECT_MANAGER"}, "project_management")
-			}("يقرا /api/projects/statistics (دور/صلاحية)"),
+			}("يقرأ /api/projects/statistics (دور/صلاحية)"),
 			"projects.post_by_id_customer_contacted": func(l string) core.Rule { return any_(l) }("ينفّذ /api/projects/{id}/customer-contacted (الدخول — الفحص بالمعالج + طبقة: allowManagerOrDelegate)"),
 			"projects.post_by_id_media": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "PROJECT_MANAGER"}, "project_management")
@@ -1096,17 +1100,17 @@ func rules() map[string]map[core.Action]core.Rule {
 			"projects.put_stage_limits":  func(l string) core.Rule { return admin(l) }("يعدّل /api/projects/stage-limits (مدير النظام)"),
 		},
 		"push": {
-			"push.get_key": func(l string) core.Rule { return any_(l) }("يقرا /api/push/key (الدخول — الفحص بالمعالج)"),
+			"push.get_key": func(l string) core.Rule { return any_(l) }("يقرأ /api/push/key (الدخول — الفحص بالمعالج)"),
 		},
 		"quality": {
-			"quality.get_issues":       func(l string) core.Rule { return rolePerm(l, []string{"QUALITY_ENGINEER"}, "quality_control") }("يقرا /api/quality/issues (دور/صلاحية)"),
+			"quality.get_issues":       func(l string) core.Rule { return rolePerm(l, []string{"QUALITY_ENGINEER"}, "quality_control") }("يقرأ /api/quality/issues (دور/صلاحية)"),
 			"quality.post_issues":      func(l string) core.Rule { return rolePerm(l, []string{"QUALITY_ENGINEER"}, "quality_control") }("ينفّذ /api/quality/issues (دور/صلاحية)"),
 			"quality.put_issues_by_id": func(l string) core.Rule { return rolePerm(l, []string{"QUALITY_ENGINEER"}, "quality_control") }("يعدّل /api/quality/issues/{id} (دور/صلاحية)"),
 		},
 		"quality_follow_ups": {
 			"quality_follow_ups.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR", "QUALITY_ENGINEER"}, "quality_control")
-			}("يقرا /api/quality-follow-ups (دور/صلاحية)"),
+			}("يقرأ /api/quality-follow-ups (دور/صلاحية)"),
 			"quality_follow_ups.post_by_id_inspect":     func(l string) core.Rule { return rolePerm(l, []string{"QUALITY_ENGINEER"}, "quality_control") }("ينفّذ /api/quality-follow-ups/{id}/inspect (دور/صلاحية)"),
 			"quality_follow_ups.post_by_id_verdict":     func(l string) core.Rule { return rolePerm(l, []string{"QUALITY_ENGINEER"}, "quality_control") }("ينفّذ /api/quality-follow-ups/{id}/verdict (دور/صلاحية)"),
 			"quality_follow_ups.put_by_id":              func(l string) core.Rule { return rolePerm(l, []string{"QUALITY_ENGINEER"}, "quality_control") }("يعدّل /api/quality-follow-ups/{id} (دور/صلاحية)"),
@@ -1116,22 +1120,22 @@ func rules() map[string]map[core.Action]core.Rule {
 			}("يعدّل /api/quality-follow-ups/{id}/monitor-verdict (المراقب)"),
 		},
 		"quotation_annex_templates": {
-			"quotation_annex_templates.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/quotation-annex-templates (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
+			"quotation_annex_templates.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/quotation-annex-templates (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
 			"quotation_annex_templates.put_root": func(l string) core.Rule { return any_(l) }("يعدّل /api/quotation-annex-templates (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
 		},
 		"quotation_by_project": {
-			"quotation_by_project.get_by_projectid": func(l string) core.Rule { return any_(l) }("يقرا /api/quotation-by-project/{projectId} (الدخول — الفحص بالمعالج)"),
+			"quotation_by_project.get_by_projectid": func(l string) core.Rule { return any_(l) }("يقرأ /api/quotation-by-project/{projectId} (الدخول — الفحص بالمعالج)"),
 		},
 		"quotation_terms": {
-			"quotation_terms.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/quotation-terms (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
+			"quotation_terms.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/quotation-terms (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
 			"quotation_terms.put_root": func(l string) core.Rule { return any_(l) }("يعدّل /api/quotation-terms (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
 		},
 		"quotations": {
 			"quotations.post_by_id_images_pick": func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotations/{id}/images/pick (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
-			"quotations.delete_by_id":           func(l string) core.Rule { return admin(l) }("يشيل /api/quotations/{id} (مدير النظام)"),
-			"quotations.get_by_id":              func(l string) core.Rule { return any_(l) }("يقرا /api/quotations/{id} (الدخول — الفحص بالمعالج)"),
-			"quotations.get_by_id_versions":     func(l string) core.Rule { return any_(l) }("يقرا /api/quotations/{id}/versions (الدخول — الفحص بالمعالج)"),
-			"quotations.get_root":               func(l string) core.Rule { return any_(l) }("يقرا /api/quotations (الدخول — الفحص بالمعالج)"),
+			"quotations.delete_by_id":           func(l string) core.Rule { return admin(l) }("يزيل /api/quotations/{id} (مدير النظام)"),
+			"quotations.get_by_id":              func(l string) core.Rule { return any_(l) }("يقرأ /api/quotations/{id} (الدخول — الفحص بالمعالج)"),
+			"quotations.get_by_id_versions":     func(l string) core.Rule { return any_(l) }("يقرأ /api/quotations/{id}/versions (الدخول — الفحص بالمعالج)"),
+			"quotations.get_root":               func(l string) core.Rule { return any_(l) }("يقرأ /api/quotations (الدخول — الفحص بالمعالج)"),
 			"quotations.post_root":              func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotations (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
 			"quotations.put_by_id_profile":      func(l string) core.Rule { return any_(l) }("يحفظ بروشور العرض الأولي /api/quotations/{id}/profile (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
 			"quotations.put_by_id":              func(l string) core.Rule { return any_(l) }("يعدّل /api/quotations/{id} (الدخول — الفحص بالمعالج + طبقة: requireQuotationAccess)"),
@@ -1139,18 +1143,18 @@ func rules() map[string]map[core.Action]core.Rule {
 		"remote_hours": {
 			"remote_hours.delete_by_id": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER"}, "remote_hours_self", "remote_hours_manage")
-			}("يشيل /api/remote-hours/{id} (دور/صلاحية)"),
-			"remote_hours.get_export": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "remote_hours_manage") }("يقرا /api/remote-hours/export (دور/صلاحية)"),
+			}("يزيل /api/remote-hours/{id} (دور/صلاحية)"),
+			"remote_hours.get_export": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "remote_hours_manage") }("يقرأ /api/remote-hours/export (دور/صلاحية)"),
 			"remote_hours.get_config": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER"}, "remote_hours_self", "remote_hours_manage")
-			}("يقرا /api/remote-hours/config — فترة الشهر وموعد الرفع (دور/صلاحية)"),
+			}("يقرأ /api/remote-hours/config — فترة الشهر وموعد الرفع (دور/صلاحية)"),
 			"remote_hours.put_config":  func(l string) core.Rule { return roles(l, "ADMIN", "OWNER") }("يعدّل /api/remote-hours/config (الأدمن والمالك)"),
-			"remote_hours.get_history": func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرا /api/remote-hours/history (دور (بلا المدير))"),
+			"remote_hours.get_history": func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرأ /api/remote-hours/history (دور (بلا المدير))"),
 			"remote_hours.get_mine": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER"}, "remote_hours_self", "remote_hours_manage")
-			}("يقرا /api/remote-hours/mine (دور/صلاحية)"),
-			"remote_hours.get_root":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "remote_hours_manage") }("يقرا /api/remote-hours (دور/صلاحية)"),
-			"remote_hours.get_summary": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "remote_hours_manage") }("يقرا /api/remote-hours/summary (دور/صلاحية)"),
+			}("يقرأ /api/remote-hours/mine (دور/صلاحية)"),
+			"remote_hours.get_root":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "remote_hours_manage") }("يقرأ /api/remote-hours (دور/صلاحية)"),
+			"remote_hours.get_summary": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "remote_hours_manage") }("يقرأ /api/remote-hours/summary (دور/صلاحية)"),
 			"remote_hours.post_mine": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER"}, "remote_hours_self", "remote_hours_manage")
 			}("ينفّذ /api/remote-hours/mine (دور/صلاحية)"),
@@ -1167,29 +1171,29 @@ func rules() map[string]map[core.Action]core.Rule {
 			}("يعدّل /api/remote-hours/plan (دور/صلاحية)"),
 		},
 		"revisits": {
-			"revisits.get_root": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing") }("يقرا /api/revisits (دور/صلاحية)"),
+			"revisits.get_root": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing") }("يقرأ /api/revisits (دور/صلاحية)"),
 		},
 		"route_plan": {
-			"route_plan.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/route-plan (الدخول — الفحص بالمعالج)"),
+			"route_plan.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/route-plan (الدخول — الفحص بالمعالج)"),
 		},
 		"secretary": {
-			"secretary.delete_conversations_by_id":      func(l string) core.Rule { return admin(l) }("يشيل /api/secretary/conversations/{id} (مدير النظام)"),
-			"secretary.delete_notes_by_id":              func(l string) core.Rule { return admin(l) }("يشيل /api/secretary/notes/{id} (مدير النظام)"),
-			"secretary.get_agenda":                      func(l string) core.Rule { return admin(l) }("يقرا /api/secretary/agenda (مدير النظام)"),
-			"secretary.get_audio_by_id":                 func(l string) core.Rule { return admin(l) }("يقرا /api/secretary/audio/{id} (مدير النظام)"),
-			"secretary.get_conversations":               func(l string) core.Rule { return admin(l) }("يقرا /api/secretary/conversations (مدير النظام)"),
-			"secretary.get_files_by_id":                 func(l string) core.Rule { return admin(l) }("يقرا /api/secretary/files/{id} (مدير النظام)"),
-			"secretary.get_history":                     func(l string) core.Rule { return admin(l) }("يقرا /api/secretary/history (مدير النظام)"),
-			"secretary.get_notes":                       func(l string) core.Rule { return admin(l) }("يقرا /api/secretary/notes (مدير النظام)"),
-			"secretary.get_reminders":                   func(l string) core.Rule { return admin(l) }("يقرا /api/secretary/reminders (مدير النظام)"),
-			"secretary.get_today":                       func(l string) core.Rule { return admin(l) }("يقرا /api/secretary/today (مدير النظام)"),
+			"secretary.delete_conversations_by_id":      func(l string) core.Rule { return admin(l) }("يزيل /api/secretary/conversations/{id} (مدير النظام)"),
+			"secretary.delete_notes_by_id":              func(l string) core.Rule { return admin(l) }("يزيل /api/secretary/notes/{id} (مدير النظام)"),
+			"secretary.get_agenda":                      func(l string) core.Rule { return admin(l) }("يقرأ /api/secretary/agenda (مدير النظام)"),
+			"secretary.get_audio_by_id":                 func(l string) core.Rule { return admin(l) }("يقرأ /api/secretary/audio/{id} (مدير النظام)"),
+			"secretary.get_conversations":               func(l string) core.Rule { return admin(l) }("يقرأ /api/secretary/conversations (مدير النظام)"),
+			"secretary.get_files_by_id":                 func(l string) core.Rule { return admin(l) }("يقرأ /api/secretary/files/{id} (مدير النظام)"),
+			"secretary.get_history":                     func(l string) core.Rule { return admin(l) }("يقرأ /api/secretary/history (مدير النظام)"),
+			"secretary.get_notes":                       func(l string) core.Rule { return admin(l) }("يقرأ /api/secretary/notes (مدير النظام)"),
+			"secretary.get_reminders":                   func(l string) core.Rule { return admin(l) }("يقرأ /api/secretary/reminders (مدير النظام)"),
+			"secretary.get_today":                       func(l string) core.Rule { return admin(l) }("يقرأ /api/secretary/today (مدير النظام)"),
 			"secretary.patch_conversations_by_id":       func(l string) core.Rule { return admin(l) }("يعدّل /api/secretary/conversations/{id} (مدير النظام)"),
 			"secretary.post_actions_by_id_cancel":       func(l string) core.Rule { return admin(l) }("ينفّذ /api/secretary/actions/{id}/cancel (مدير النظام)"),
 			"secretary.post_actions_by_id_confirm":      func(l string) core.Rule { return admin(l) }("ينفّذ /api/secretary/actions/{id}/confirm (مدير النظام)"),
 			"secretary.post_conversations":              func(l string) core.Rule { return admin(l) }("ينفّذ /api/secretary/conversations (مدير النظام)"),
 			"secretary.post_message":                    func(l string) core.Rule { return admin(l) }("ينفّذ /api/secretary/message (مدير النظام)"),
 			"secretary.post_speak":                      func(l string) core.Rule { return admin(l) }("يسمع رد كمال بصوت (مدير النظام — 11-17)"),
-			"secretary.get_voice_mode":                  func(l string) core.Rule { return admin(l) }("يقرا وضع صوت كمال (مدير النظام — 12-07)"),
+			"secretary.get_voice_mode":                  func(l string) core.Rule { return admin(l) }("يقرأ وضع صوت كمال (مدير النظام — 12-07)"),
 			"secretary.put_voice_mode":                  func(l string) core.Rule { return admin(l) }("يشغّل/يطفي رد كمال بالصوت (مدير النظام — 12-07)"),
 			"secretary.post_messages_by_msgid_feedback": func(l string) core.Rule { return admin(l) }("ينفّذ /api/secretary/messages/{msgId}/feedback (مدير النظام)"),
 			"secretary.post_notes":                      func(l string) core.Rule { return admin(l) }("ينفّذ /api/secretary/notes (مدير النظام)"),
@@ -1198,27 +1202,27 @@ func rules() map[string]map[core.Action]core.Rule {
 			"secretary.put_notes_by_id_done":            func(l string) core.Rule { return admin(l) }("يعدّل /api/secretary/notes/{id}/done (مدير النظام)"),
 		},
 		"security": {
-			"security.get_dashboard":             func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرا /api/security/dashboard (دور (بلا المدير))"),
+			"security.get_dashboard":             func(l string) core.Rule { return strictRoles(l, "OWNER") }("يقرأ /api/security/dashboard (دور (بلا المدير))"),
 			"security.post_free_memory":          func(l string) core.Rule { return strictRoles(l, "OWNER") }("ينفّذ /api/security/free-memory (دور (بلا المدير))"),
 			"security.post_reset_attempts_by_id": func(l string) core.Rule { return strictRoles(l, "OWNER") }("ينفّذ /api/security/reset-attempts/{id} (دور (بلا المدير))"),
 			"security.post_unlock_by_id":         func(l string) core.Rule { return strictRoles(l, "OWNER") }("ينفّذ /api/security/unlock/{id} (دور (بلا المدير))"),
 		},
 		"service_managers": {
-			"service_managers.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/service-managers (الدخول — الفحص بالمعالج)"),
+			"service_managers.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/service-managers (الدخول — الفحص بالمعالج)"),
 			"service_managers.put_root": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "service_managers") }("يعدّل /api/service-managers (دور/صلاحية)"),
 		},
 		"service_prices": {
 			"service_prices.get_samples": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "FINANCE", "MONITOR"}, "finance", "finance_audit")
-			}("يقرا /api/service-prices/samples (دور/صلاحية)"),
+			}("يقرأ /api/service-prices/samples (دور/صلاحية)"),
 			"service_prices.get_suggestions": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "FINANCE", "MONITOR"}, "finance", "finance_audit")
-			}("يقرا /api/service-prices/suggestions (دور/صلاحية)"),
+			}("يقرأ /api/service-prices/suggestions (دور/صلاحية)"),
 			"service_prices.put_suggestions_by_id_decide": func(l string) core.Rule { return admin(l) }("يعدّل /api/service-prices/suggestions/{id}/decide (مدير النظام)"),
 			"service_prices.put_suggestions_by_id_review": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "FINANCE"}, "finance_audit") }("يعدّل /api/service-prices/suggestions/{id}/review (دور/صلاحية)"),
 		},
 		"service_studies": {
-			"service_studies.get_root": func(l string) core.Rule { return rolePerm(l, []string{"SERVICE_DEVELOPER"}, "unit_technicians") }("يقرا /api/service-studies (دور/صلاحية)"),
+			"service_studies.get_root": func(l string) core.Rule { return rolePerm(l, []string{"SERVICE_DEVELOPER"}, "unit_technicians") }("يقرأ /api/service-studies (دور/صلاحية)"),
 			"service_studies.post_by_id_reports": func(l string) core.Rule {
 				return rolePerm(l, []string{"PROCUREMENT_ADMIN", "SERVICE_DEVELOPER"}, "unit_technicians")
 			}("ينفّذ /api/service-studies/{id}/reports (دور/صلاحية)"),
@@ -1227,11 +1231,11 @@ func rules() map[string]map[core.Action]core.Rule {
 			"service_studies.put_by_id_assign":  func(l string) core.Rule { return admin(l) }("يعدّل /api/service-studies/{id}/assign (مدير النظام)"),
 		},
 		"services": {
-			"services.delete_by_id":                func(l string) core.Rule { return admin(l) }("يشيل /api/services/{id} (مدير النظام)"),
-			"services.get_invoice_options":         func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "service_prices") }("يقرا خيارات الفاتورة لكل خدمة (المدير والمالك وصاحب صلاحية تفاصيل الفاتورة)"),
+			"services.delete_by_id":                func(l string) core.Rule { return admin(l) }("يزيل /api/services/{id} (مدير النظام)"),
+			"services.get_invoice_options":         func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "service_prices") }("يقرأ خيارات الفاتورة لكل خدمة (المدير والمالك وصاحب صلاحية تفاصيل الفاتورة)"),
 			"services.put_invoice_options":         func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "service_prices") }("يعدّل خيارات الفاتورة لكل خدمة (المدير والمالك وصاحب صلاحية تفاصيل الفاتورة)"),
 			"services.post_invoice_options_quote":  func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "service_prices") }("يجرّب حساب فاتورة الخدمة (المدير والمالك وصاحب صلاحية تفاصيل الفاتورة)"),
-			"services.get_root":                    func(l string) core.Rule { return any_(l) }("يقرا /api/services (الدخول — الفحص بالمعالج)"),
+			"services.get_root":                    func(l string) core.Rule { return any_(l) }("يقرأ /api/services (الدخول — الفحص بالمعالج)"),
 			"services.post_by_id_skills":           func(l string) core.Rule { return perm(l, "content_technician") }("ينفّذ /api/services/{id}/skills (صلاحية)"),
 			"services.post_root":                   func(l string) core.Rule { return perm(l, "content_technician") }("ينفّذ /api/services (صلاحية)"),
 			"services.put_by_id_kind":              func(l string) core.Rule { return admin(l) }("يعدّل /api/services/{id}/kind (مدير النظام)"),
@@ -1239,32 +1243,32 @@ func rules() map[string]map[core.Action]core.Rule {
 			"services.put_by_id_rules":             func(l string) core.Rule { return admin(l) }("يعدّل /api/services/{id}/rules (مدير النظام)"),
 		},
 		"skills": {
-			"skills.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/skills (الدخول — الفحص بالمعالج)"),
+			"skills.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/skills (الدخول — الفحص بالمعالج)"),
 		},
 		"sla": {
-			"sla.get_board": func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرا /api/sla/board (صلاحية)"),
+			"sla.get_board": func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرأ /api/sla/board (صلاحية)"),
 		},
 		"smart_kpi": {
-			"smart_kpi.get_leaderboard":              func(l string) core.Rule { return any_(l) }("يقرا /api/smart-kpi/leaderboard (الدخول — الفحص بالمعالج)"),
-			"smart_kpi.get_technician_by_employeeid": func(l string) core.Rule { return any_(l) }("يقرا /api/smart-kpi/technician/{employeeId} (الدخول — الفحص بالمعالج)"),
+			"smart_kpi.get_leaderboard":              func(l string) core.Rule { return any_(l) }("يقرأ /api/smart-kpi/leaderboard (الدخول — الفحص بالمعالج)"),
+			"smart_kpi.get_technician_by_employeeid": func(l string) core.Rule { return any_(l) }("يقرأ /api/smart-kpi/technician/{employeeId} (الدخول — الفحص بالمعالج)"),
 		},
 		"solar": {
-			"solar.delete_components_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "solar_system") }("يشيل /api/solar/components/{id} (دور/صلاحية)"),
-			"solar.delete_systems_by_id":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "solar_system") }("يشيل /api/solar/systems/{id} (دور/صلاحية)"),
+			"solar.delete_components_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "solar_system") }("يزيل /api/solar/components/{id} (دور/صلاحية)"),
+			"solar.delete_systems_by_id":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "solar_system") }("يزيل /api/solar/systems/{id} (دور/صلاحية)"),
 			"solar.get_components": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR", "TECHNICIAN", "SERVICE_MANAGER"}, "solar_system")
-			}("يقرا /api/solar/components (دور/صلاحية)"),
+			}("يقرأ /api/solar/components (دور/صلاحية)"),
 			"solar.get_installations": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR", "TECHNICIAN", "SERVICE_MANAGER"}, "solar_system")
-			}("يقرا /api/solar/installations (دور/صلاحية)"),
+			}("يقرأ /api/solar/installations (دور/صلاحية)"),
 			"solar.get_low_stock": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR", "TECHNICIAN", "SERVICE_MANAGER"}, "solar_system")
-			}("يقرا /api/solar/low-stock (دور/صلاحية)"),
+			}("يقرأ /api/solar/low-stock (دور/صلاحية)"),
 			"solar.get_stats": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "OWNER", "MONITOR", "TECHNICIAN", "SERVICE_MANAGER"}, "solar_system")
-			}("يقرا /api/solar/stats (دور/صلاحية)"),
-			"solar.get_systems":                       func(l string) core.Rule { return any_(l) }("يقرا /api/solar/systems (الدخول — الفحص بالمعالج)"),
-			"solar.get_systems_by_id":                 func(l string) core.Rule { return any_(l) }("يقرا /api/solar/systems/{id} (الدخول — الفحص بالمعالج)"),
+			}("يقرأ /api/solar/stats (دور/صلاحية)"),
+			"solar.get_systems":                       func(l string) core.Rule { return any_(l) }("يقرأ /api/solar/systems (الدخول — الفحص بالمعالج)"),
+			"solar.get_systems_by_id":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/solar/systems/{id} (الدخول — الفحص بالمعالج)"),
 			"solar.post_components":                   func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "solar_system") }("ينفّذ /api/solar/components (دور/صلاحية)"),
 			"solar.post_systems":                      func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "solar_system") }("ينفّذ /api/solar/systems (دور/صلاحية)"),
 			"solar.post_systems_by_id_process":        func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "solar_system") }("ينفّذ /api/solar/systems/{id}/process (دور/صلاحية)"),
@@ -1275,19 +1279,19 @@ func rules() map[string]map[core.Action]core.Rule {
 		"staff_points": {
 			"staff_points.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/staff-points (المراقب)"),
+			}("يقرأ /api/staff-points (المراقب)"),
 		},
 		"staff_ratings": {
 			"staff_ratings.get_audit_pending": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/staff-ratings/audit-pending (المراقب)"),
+			}("يقرأ /api/staff-ratings/audit-pending (المراقب)"),
 			"staff_ratings.get_booking_by_id": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "quality_control", "coordinator", "crew_management")
-			}("يقرا /api/staff-ratings/booking/{id} (دور/صلاحية)"),
-			"staff_ratings.get_coord_pending": func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرا /api/staff-ratings/coord-pending (صلاحية)"),
+			}("يقرأ /api/staff-ratings/booking/{id} (دور/صلاحية)"),
+			"staff_ratings.get_coord_pending": func(l string) core.Rule { return perm(l, "coordinator", "crew_management") }("يقرأ /api/staff-ratings/coord-pending (صلاحية)"),
 			"staff_ratings.get_periodic": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/staff-ratings/periodic (المراقب)"),
+			}("يقرأ /api/staff-ratings/periodic (المراقب)"),
 			"staff_ratings.post_audit": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
 			}("ينفّذ /api/staff-ratings/audit (المراقب)"),
@@ -1298,138 +1302,138 @@ func rules() map[string]map[core.Action]core.Rule {
 			"staff_ratings.post_quality": func(l string) core.Rule { return rolePerm(l, []string{"QUALITY_ENGINEER"}, "quality_control") }("ينفّذ /api/staff-ratings/quality (دور/صلاحية)"),
 		},
 		"staff_requests": {
-			"staff_requests.get_root":         func(l string) core.Rule { return any_(l) }("يقرا /api/staff-requests (الدخول — الفحص بالمعالج)"),
+			"staff_requests.get_root":         func(l string) core.Rule { return any_(l) }("يقرأ /api/staff-requests (الدخول — الفحص بالمعالج)"),
 			"staff_requests.post_root":        func(l string) core.Rule { return perm(l, "project_management") }("ينفّذ /api/staff-requests (صلاحية)"),
 			"staff_requests.put_by_id_status": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR"}, "staff_requests") }("يعدّل /api/staff-requests/{id}/status (دور/صلاحية)"),
 		},
 		"staff_score": {
 			"staff_score.get_by_id": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/staff-score/{id} (المراقب)"),
+			}("يقرأ /api/staff-score/{id} (المراقب)"),
 			"staff_score.get_service_times": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا الوقت القياسي لكل خدمة (المراقب — 11-18)"),
+			}("يقرأ الوقت القياسي لكل خدمة (المراقب — 11-18)"),
 			"staff_score.put_service_time": func(l string) core.Rule { return admin(l) }("يعدّل الوقت القياسي لخدمة (المالك ومدير النظام — 11-18)"),
 			"staff_score.get_explain": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا «على شنو ينقيّم» كل موظف (المراقب — 11-18)"),
-			"staff_score.get_me":    func(l string) core.Rule { return any_(l) }("يقرا /api/staff-score/me (الدخول — الفحص بالمعالج)"),
-			"staff_score.get_peers": func(l string) core.Rule { return any_(l) }("يقرا /api/staff-score/peers (الدخول — الفحص بالمعالج)"),
+			}("يقرأ «على أي أساس يُقيَّم» كل موظف (المراقب — 11-18)"),
+			"staff_score.get_me":    func(l string) core.Rule { return any_(l) }("يقرأ /api/staff-score/me (الدخول — الفحص بالمعالج)"),
+			"staff_score.get_peers": func(l string) core.Rule { return any_(l) }("يقرأ /api/staff-score/peers (الدخول — الفحص بالمعالج)"),
 			"staff_score.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/staff-score (المراقب)"),
+			}("يقرأ /api/staff-score (المراقب)"),
 			"staff_score.post_run": func(l string) core.Rule { return admin(l) }("ينفّذ /api/staff-score/run (مدير النظام)"),
 		},
 		"stats": {
-			"stats.get_root": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/stats (دور/صلاحية)"),
+			"stats.get_root": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ /api/stats (دور/صلاحية)"),
 		},
 		"stats_management": {
-			"stats_management.get_daily":            func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/stats-management/daily (دور/صلاحية)"),
-			"stats_management.get_internal_works":   func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/stats-management/internal-works (دور/صلاحية)"),
-			"stats_management.get_month_compare":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/stats-management/month-compare (دور/صلاحية)"),
-			"stats_management.get_projects":         func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/stats-management/projects (دور/صلاحية)"),
-			"stats_management.get_projects_monthly": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/stats-management/projects/monthly (دور/صلاحية)"),
-			"stats_management.get_weekly":           func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرا /api/stats-management/weekly (دور/صلاحية)"),
+			"stats_management.get_daily":            func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ /api/stats-management/daily (دور/صلاحية)"),
+			"stats_management.get_internal_works":   func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ /api/stats-management/internal-works (دور/صلاحية)"),
+			"stats_management.get_month_compare":    func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ /api/stats-management/month-compare (دور/صلاحية)"),
+			"stats_management.get_projects":         func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ /api/stats-management/projects (دور/صلاحية)"),
+			"stats_management.get_projects_monthly": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ /api/stats-management/projects/monthly (دور/صلاحية)"),
+			"stats_management.get_weekly":           func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "employee_stats") }("يقرأ /api/stats-management/weekly (دور/صلاحية)"),
 		},
 		"store_tools": {
 			"store_tools.post_by_id_issue":         func(l string) core.Rule { return roles(l, "ADMIN", "PROCUREMENT_ADMIN") }("ينفّذ /api/store-tools/{id}/issue (دور)"),
 			"store_tools.post_issued_by_id_return": func(l string) core.Rule { return roles(l, "ADMIN", "PROCUREMENT_ADMIN") }("ينفّذ /api/store-tools/issued/{id}/return (دور)"),
 		},
 		"stories": {
-			"stories.get_mine": func(l string) core.Rule { return any_(l) }("يقرا /api/stories/mine (الدخول — الفحص بالمعالج)"),
-			"stories.get_next": func(l string) core.Rule { return any_(l) }("يقرا /api/stories/next (الدخول — الفحص بالمعالج)"),
+			"stories.get_mine": func(l string) core.Rule { return any_(l) }("يقرأ /api/stories/mine (الدخول — الفحص بالمعالج)"),
+			"stories.get_next": func(l string) core.Rule { return any_(l) }("يقرأ /api/stories/next (الدخول — الفحص بالمعالج)"),
 		},
 		"supplier_relations": {
 			"supplier_relations.get_by_kind_by_id_timeline": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "PUBLIC_RELATIONS", "MONITOR"}, "supplier_relations", "suppliers_management", "tech_suppliers", "unit_technicians")
-			}("يقرا /api/supplier-relations/{kind}/{id}/timeline (دور/صلاحية)"),
+			}("يقرأ /api/supplier-relations/{kind}/{id}/timeline (دور/صلاحية)"),
 			"supplier_relations.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "PUBLIC_RELATIONS", "MONITOR"}, "supplier_relations", "suppliers_management", "tech_suppliers", "unit_technicians")
-			}("يقرا /api/supplier-relations (دور/صلاحية)"),
+			}("يقرأ /api/supplier-relations (دور/صلاحية)"),
 			"supplier_relations.post_by_kind_by_id_contact": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "PUBLIC_RELATIONS", "MONITOR"}, "supplier_relations", "suppliers_management", "tech_suppliers", "unit_technicians")
 			}("ينفّذ /api/supplier-relations/{kind}/{id}/contact (دور/صلاحية)"),
 			"supplier_relations.put_policy": func(l string) core.Rule { return admin(l) }("يعدّل /api/supplier-relations/policy (مدير النظام)"),
 		},
 		"suppliers": {
-			"suppliers.delete_by_id":             func(l string) core.Rule { return perm(l, "suppliers_management") }("يشيل /api/suppliers/{id} (صلاحية)"),
-			"suppliers.delete_specialties_by_id": func(l string) core.Rule { return admin(l) }("يشيل /api/suppliers/specialties/{id} (مدير النظام)"),
-			"suppliers.get_root":                 func(l string) core.Rule { return any_(l) }("يقرا /api/suppliers (الدخول — الفحص بالمعالج)"),
-			"suppliers.get_scores":               func(l string) core.Rule { return any_(l) }("يقرا /api/suppliers/scores (الدخول — الفحص بالمعالج)"),
-			"suppliers.get_specialties":          func(l string) core.Rule { return any_(l) }("يقرا /api/suppliers/specialties (الدخول — الفحص بالمعالج)"),
+			"suppliers.delete_by_id":             func(l string) core.Rule { return perm(l, "suppliers_management") }("يزيل /api/suppliers/{id} (صلاحية)"),
+			"suppliers.delete_specialties_by_id": func(l string) core.Rule { return admin(l) }("يزيل /api/suppliers/specialties/{id} (مدير النظام)"),
+			"suppliers.get_root":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/suppliers (الدخول — الفحص بالمعالج)"),
+			"suppliers.get_scores":               func(l string) core.Rule { return any_(l) }("يقرأ /api/suppliers/scores (الدخول — الفحص بالمعالج)"),
+			"suppliers.get_specialties":          func(l string) core.Rule { return any_(l) }("يقرأ /api/suppliers/specialties (الدخول — الفحص بالمعالج)"),
 			"suppliers.post_by_id_rate":          func(l string) core.Rule { return perm(l, "suppliers_management") }("ينفّذ /api/suppliers/{id}/rate (صلاحية)"),
 			"suppliers.post_root":                func(l string) core.Rule { return perm(l, "suppliers_management") }("ينفّذ /api/suppliers (صلاحية)"),
 			"suppliers.post_specialties":         func(l string) core.Rule { return perm(l, "suppliers_management") }("ينفّذ /api/suppliers/specialties (صلاحية)"),
 			"suppliers.put_by_id":                func(l string) core.Rule { return perm(l, "suppliers_management") }("يعدّل /api/suppliers/{id} (صلاحية)"),
 		},
 		"survey_photos": {
-			"survey_photos.get_by_id_file": func(l string) core.Rule { return any_(l) }("يقرا /api/survey-photos/{id}/file (الدخول — الفحص بالمعالج)"),
-			"survey_photos.get_root":       func(l string) core.Rule { return any_(l) }("يقرا /api/survey-photos (الدخول — الفحص بالمعالج)"),
+			"survey_photos.get_by_id_file": func(l string) core.Rule { return any_(l) }("يقرأ /api/survey-photos/{id}/file (الدخول — الفحص بالمعالج)"),
+			"survey_photos.get_root":       func(l string) core.Rule { return any_(l) }("يقرأ /api/survey-photos (الدخول — الفحص بالمعالج)"),
 		},
 		"system_price_catalog": {
-			"system_price_catalog.get_root": func(l string) core.Rule { return any_(l) }("يقرا /api/system-price-catalog (الدخول — الفحص بالمعالج)"),
+			"system_price_catalog.get_root": func(l string) core.Rule { return any_(l) }("يقرأ /api/system-price-catalog (الدخول — الفحص بالمعالج)"),
 		},
 		"system_x": {
-			"system_x.get_switches": func(l string) core.Rule { return any_(l) }("يقرا /api/system/switches (الدخول — الفحص بالمعالج)"),
+			"system_x.get_switches": func(l string) core.Rule { return any_(l) }("يقرأ /api/system/switches (الدخول — الفحص بالمعالج)"),
 		},
 		"team_inventory": {
-			"team_inventory.get_checks":  func(l string) core.Rule { return any_(l) }("يقرا /api/team-inventory/checks (الدخول — الفحص بالمعالج + طبقة: requireInventoryFollow)"),
-			"team_inventory.get_tools":   func(l string) core.Rule { return any_(l) }("يقرا /api/team-inventory/tools (الدخول — الفحص بالمعالج + طبقة: requireInventoryFollow)"),
+			"team_inventory.get_checks":  func(l string) core.Rule { return any_(l) }("يقرأ /api/team-inventory/checks (الدخول — الفحص بالمعالج + طبقة: requireInventoryFollow)"),
+			"team_inventory.get_tools":   func(l string) core.Rule { return any_(l) }("يقرأ /api/team-inventory/tools (الدخول — الفحص بالمعالج + طبقة: requireInventoryFollow)"),
 			"team_inventory.post_checks": func(l string) core.Rule { return any_(l) }("ينفّذ /api/team-inventory/checks (الدخول — الفحص بالمعالج + طبقة: requireLeader)"),
 			"team_inventory.post_tools":  func(l string) core.Rule { return any_(l) }("ينفّذ /api/team-inventory/tools (الدخول — الفحص بالمعالج + طبقة: requireLeader)"),
 		},
 		"tech_showcase": {
-			"tech_showcase.get_root":        func(l string) core.Rule { return any_(l) }("يقرا /api/tech-showcase (الدخول — الفحص بالمعالج)"),
+			"tech_showcase.get_root":        func(l string) core.Rule { return any_(l) }("يقرأ /api/tech-showcase (الدخول — الفحص بالمعالج)"),
 			"tech_showcase.post_root":       func(l string) core.Rule { return perm(l, "content_technician") }("ينفّذ /api/tech-showcase (صلاحية)"),
 			"tech_showcase.put_by_id_media": func(l string) core.Rule { return perm(l, "content_technician") }("يعدّل /api/tech-showcase/{id}/media (صلاحية)"),
 		},
 		"tech_suppliers": {
-			"tech_suppliers.delete_by_id":             func(l string) core.Rule { return admin(l) }("يشيل /api/tech-suppliers/{id} (مدير النظام)"),
-			"tech_suppliers.get_can":                  func(l string) core.Rule { return any_(l) }("يقرا /api/tech-suppliers/can (الدخول — الفحص بالمعالج)"),
-			"tech_suppliers.get_mine":                 func(l string) core.Rule { return any_(l) }("يقرا /api/tech-suppliers/mine (الدخول — الفحص بالمعالج)"),
-			"tech_suppliers.get_root":                 func(l string) core.Rule { return admin(l) }("يقرا /api/tech-suppliers (مدير النظام)"),
+			"tech_suppliers.delete_by_id":             func(l string) core.Rule { return admin(l) }("يزيل /api/tech-suppliers/{id} (مدير النظام)"),
+			"tech_suppliers.get_can":                  func(l string) core.Rule { return any_(l) }("يقرأ /api/tech-suppliers/can (الدخول — الفحص بالمعالج)"),
+			"tech_suppliers.get_mine":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/tech-suppliers/mine (الدخول — الفحص بالمعالج)"),
+			"tech_suppliers.get_root":                 func(l string) core.Rule { return admin(l) }("يقرأ /api/tech-suppliers (مدير النظام)"),
 			"tech_suppliers.put_access_by_employeeid": func(l string) core.Rule { return admin(l) }("يعدّل /api/tech-suppliers/access/{employeeId} (مدير النظام)"),
 			"tech_suppliers.put_by_id":                func(l string) core.Rule { return admin(l) }("يعدّل /api/tech-suppliers/{id} (مدير النظام)"),
 		},
 		"telegram_links": {
-			"telegram_links.delete_by_employeeid": func(l string) core.Rule { return any_(l) }("يشيل /api/telegram-links/{employeeId} (الدخول — الفحص بالمعالج + طبقة: requireTgOwner)"),
-			"telegram_links.get_root":             func(l string) core.Rule { return any_(l) }("يقرا /api/telegram-links (الدخول — الفحص بالمعالج + طبقة: requireTgOwner)"),
+			"telegram_links.delete_by_employeeid": func(l string) core.Rule { return any_(l) }("يزيل /api/telegram-links/{employeeId} (الدخول — الفحص بالمعالج + طبقة: requireTgOwner)"),
+			"telegram_links.get_root":             func(l string) core.Rule { return any_(l) }("يقرأ /api/telegram-links (الدخول — الفحص بالمعالج + طبقة: requireTgOwner)"),
 		},
 		"training": {
-			"training.delete_materials_by_id":        func(l string) core.Rule { return perm(l, "content_technician") }("يشيل /api/training/materials/{id} (صلاحية)"),
-			"training.get_assignments_by_employeeid": func(l string) core.Rule { return any_(l) }("يقرا /api/training/assignments/{employeeId} (الدخول — الفحص بالمعالج)"),
-			"training.get_materials":                 func(l string) core.Rule { return any_(l) }("يقرا /api/training/materials (الدخول — الفحص بالمعالج)"),
-			"training.get_materials_mine":            func(l string) core.Rule { return any_(l) }("يقرا /api/training/materials/mine (الدخول — الفحص بالمعالج)"),
+			"training.delete_materials_by_id":        func(l string) core.Rule { return perm(l, "content_technician") }("يزيل /api/training/materials/{id} (صلاحية)"),
+			"training.get_assignments_by_employeeid": func(l string) core.Rule { return any_(l) }("يقرأ /api/training/assignments/{employeeId} (الدخول — الفحص بالمعالج)"),
+			"training.get_materials":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/training/materials (الدخول — الفحص بالمعالج)"),
+			"training.get_materials_mine":            func(l string) core.Rule { return any_(l) }("يقرأ /api/training/materials/mine (الدخول — الفحص بالمعالج)"),
 			"training.post_materials":                func(l string) core.Rule { return perm(l, "content_technician") }("ينفّذ /api/training/materials (صلاحية)"),
 			"training.put_assignments_by_employeeid": func(l string) core.Rule { return perm(l, "content_technician") }("يعدّل /api/training/assignments/{employeeId} (صلاحية)"),
 			"training.put_materials_by_id":           func(l string) core.Rule { return perm(l, "content_technician") }("يعدّل /api/training/materials/{id} (صلاحية)"),
 		},
 		"training_programs": {
-			"training_programs.delete_by_id":       func(l string) core.Rule { return perm(l, "training_manage") }("يشيل /api/training-programs/{id} (صلاحية)"),
-			"training_programs.get_root":           func(l string) core.Rule { return any_(l) }("يقرا /api/training-programs (الدخول — الفحص بالمعالج)"),
+			"training_programs.delete_by_id":       func(l string) core.Rule { return perm(l, "training_manage") }("يزيل /api/training-programs/{id} (صلاحية)"),
+			"training_programs.get_root":           func(l string) core.Rule { return any_(l) }("يقرأ /api/training-programs (الدخول — الفحص بالمعالج)"),
 			"training_programs.post_root":          func(l string) core.Rule { return perm(l, "training_manage") }("ينفّذ /api/training-programs (صلاحية)"),
 			"training_programs.put_by_id":          func(l string) core.Rule { return perm(l, "training_manage") }("يعدّل /api/training-programs/{id} (صلاحية)"),
 			"training_programs.put_by_id_complete": func(l string) core.Rule { return perm(l, "training_manage") }("يعدّل /api/training-programs/{id}/complete (صلاحية)"),
 		},
 		"vehicle_bookings": {
-			"vehicle_bookings.get_root":         func(l string) core.Rule { return any_(l) }("يقرا /api/vehicle-bookings (الدخول — الفحص بالمعالج)"),
+			"vehicle_bookings.get_root":         func(l string) core.Rule { return any_(l) }("يقرأ /api/vehicle-bookings (الدخول — الفحص بالمعالج)"),
 			"vehicle_bookings.post_root":        func(l string) core.Rule { return perm(l, "vehicle_management") }("ينفّذ /api/vehicle-bookings (صلاحية)"),
 			"vehicle_bookings.put_by_id_cancel": func(l string) core.Rule { return perm(l, "vehicle_management") }("يعدّل /api/vehicle-bookings/{id}/cancel (صلاحية)"),
 			"vehicle_bookings.put_by_id_decide": func(l string) core.Rule { return perm(l, "vehicle_management") }("يعدّل /api/vehicle-bookings/{id}/decide (صلاحية)"),
 		},
 		"vehicle_drivers": {
-			"vehicle_drivers.get_root":          func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicle-drivers (صلاحية)"),
+			"vehicle_drivers.get_root":          func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicle-drivers (صلاحية)"),
 			"vehicle_drivers.put_by_employeeid": func(l string) core.Rule { return perm(l, "vehicle_management") }("يعدّل /api/vehicle-drivers/{employeeId} (صلاحية)"),
 		},
 		"vehicle_incidents": {
-			"vehicle_incidents.delete_by_id_attachments_by_attachmentid": func(l string) core.Rule { return perm(l, "vehicle_management") }("يشيل /api/vehicle-incidents/{id}/attachments/{attachmentId} (صلاحية)"),
-			"vehicle_incidents.get_by_id_attachments":                    func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicle-incidents/{id}/attachments (صلاحية)"),
+			"vehicle_incidents.delete_by_id_attachments_by_attachmentid": func(l string) core.Rule { return perm(l, "vehicle_management") }("يزيل /api/vehicle-incidents/{id}/attachments/{attachmentId} (صلاحية)"),
+			"vehicle_incidents.get_by_id_attachments":                    func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicle-incidents/{id}/attachments (صلاحية)"),
 			"vehicle_incidents.post_by_id_attachments":                   func(l string) core.Rule { return perm(l, "vehicle_management") }("ينفّذ /api/vehicle-incidents/{id}/attachments (صلاحية)"),
 			"vehicle_incidents.put_by_id":                                func(l string) core.Rule { return perm(l, "vehicle_management") }("يعدّل /api/vehicle-incidents/{id} (صلاحية)"),
 		},
 		"vehicle_missions": {
-			"vehicle_missions.get_by_id":             func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicle-missions/{id} (صلاحية)"),
-			"vehicle_missions.get_root":              func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicle-missions (صلاحية)"),
+			"vehicle_missions.get_by_id":             func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicle-missions/{id} (صلاحية)"),
+			"vehicle_missions.get_root":              func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicle-missions (صلاحية)"),
 			"vehicle_missions.post_by_id_rating":     func(l string) core.Rule { return perm(l, "vehicle_management") }("ينفّذ /api/vehicle-missions/{id}/rating (صلاحية)"),
 			"vehicle_missions.post_by_id_tool_check": func(l string) core.Rule { return any_(l) }("ينفّذ /api/vehicle-missions/{id}/tool-check (الدخول — الفحص بالمعالج + طبقة: requireLeader)"),
 			"vehicle_missions.post_root":             func(l string) core.Rule { return perm(l, "vehicle_management") }("ينفّذ /api/vehicle-missions (صلاحية)"),
@@ -1439,34 +1443,34 @@ func rules() map[string]map[core.Action]core.Rule {
 			"vehicle_parts.put_by_id_replace": func(l string) core.Rule { return perm(l, "vehicle_management") }("يعدّل /api/vehicle-parts/{id}/replace (صلاحية)"),
 		},
 		"vehicles": {
-			"vehicles.delete_by_id":                          rolePerm("يشيل /api/vehicles/{id} (المدير أو صلاحية vehicle_admin — 11-16)", []string{"ADMIN"}, "vehicle_admin"),
-			"vehicles.delete_by_id_documents_by_docid":       func(l string) core.Rule { return perm(l, "vehicle_management") }("يشيل /api/vehicles/{id}/documents/{docId} (صلاحية)"),
-			"vehicles.delete_by_id_logs_by_logid":            func(l string) core.Rule { return perm(l, "vehicle_management") }("يشيل /api/vehicles/{id}/logs/{logId} (صلاحية)"),
-			"vehicles.delete_by_id_photos_by_photoid":        func(l string) core.Rule { return perm(l, "vehicle_management") }("يشيل /api/vehicles/{id}/photos/{photoId} (صلاحية)"),
-			"vehicles.get_alerts":                            func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/alerts (صلاحية)"),
-			"vehicles.get_by_id_documents":                   func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/{id}/documents (صلاحية)"),
-			"vehicles.get_by_id_expense_summary":             func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/{id}/expense-summary (صلاحية)"),
-			"vehicles.get_by_id_incidents":                   func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/{id}/incidents (صلاحية)"),
-			"vehicles.get_by_id_logs":                        func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/{id}/logs (صلاحية)"),
-			"vehicles.get_by_id_logs_by_logid_receipt_photo": func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/{id}/logs/{logId}/receipt-photo (صلاحية)"),
-			"vehicles.get_by_id_monthly_status":              func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/{id}/monthly-status (صلاحية)"),
-			"vehicles.get_by_id_parts":                       func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/{id}/parts (صلاحية)"),
-			"vehicles.get_by_id_photos":                      func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/{id}/photos (صلاحية)"),
-			"vehicles.get_by_id_ratings":                     func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/{id}/ratings (صلاحية)"),
-			"vehicles.get_dashboard":                         func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/dashboard (صلاحية)"),
-			"vehicles.get_fuel_stats_by_employee":            func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/fuel-stats/by-employee (صلاحية)"),
-			"vehicles.get_options":                           func(l string) core.Rule { return any_(l) }("يقرا /api/vehicles/options (الدخول — الفحص بالمعالج)"),
+			"vehicles.delete_by_id":                          rolePerm("يزيل /api/vehicles/{id} (المدير أو صلاحية vehicle_admin — 11-16)", []string{"ADMIN"}, "vehicle_admin"),
+			"vehicles.delete_by_id_documents_by_docid":       func(l string) core.Rule { return perm(l, "vehicle_management") }("يزيل /api/vehicles/{id}/documents/{docId} (صلاحية)"),
+			"vehicles.delete_by_id_logs_by_logid":            func(l string) core.Rule { return perm(l, "vehicle_management") }("يزيل /api/vehicles/{id}/logs/{logId} (صلاحية)"),
+			"vehicles.delete_by_id_photos_by_photoid":        func(l string) core.Rule { return perm(l, "vehicle_management") }("يزيل /api/vehicles/{id}/photos/{photoId} (صلاحية)"),
+			"vehicles.get_alerts":                            func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/alerts (صلاحية)"),
+			"vehicles.get_by_id_documents":                   func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/{id}/documents (صلاحية)"),
+			"vehicles.get_by_id_expense_summary":             func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/{id}/expense-summary (صلاحية)"),
+			"vehicles.get_by_id_incidents":                   func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/{id}/incidents (صلاحية)"),
+			"vehicles.get_by_id_logs":                        func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/{id}/logs (صلاحية)"),
+			"vehicles.get_by_id_logs_by_logid_receipt_photo": func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/{id}/logs/{logId}/receipt-photo (صلاحية)"),
+			"vehicles.get_by_id_monthly_status":              func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/{id}/monthly-status (صلاحية)"),
+			"vehicles.get_by_id_parts":                       func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/{id}/parts (صلاحية)"),
+			"vehicles.get_by_id_photos":                      func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/{id}/photos (صلاحية)"),
+			"vehicles.get_by_id_ratings":                     func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/{id}/ratings (صلاحية)"),
+			"vehicles.get_dashboard":                         func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/dashboard (صلاحية)"),
+			"vehicles.get_fuel_stats_by_employee":            func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/fuel-stats/by-employee (صلاحية)"),
+			"vehicles.get_options":                           func(l string) core.Rule { return any_(l) }("يقرأ /api/vehicles/options (الدخول — الفحص بالمعالج)"),
 			"vehicles.get_ratings_technician_summary": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_field")
-			}("يقرا /api/vehicles/ratings/technician-summary (المراقب)"),
+			}("يقرأ /api/vehicles/ratings/technician-summary (المراقب)"),
 			"vehicles.get_ratings_vehicle_summary": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_field")
-			}("يقرا /api/vehicles/ratings/vehicle-summary (المراقب)"),
-			"vehicles.get_ratings_wash_monthly":        func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/ratings/wash-monthly (صلاحية)"),
-			"vehicles.get_ratings_wash_monthly_export": func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/ratings/wash-monthly/export (صلاحية)"),
-			"vehicles.get_root":                        func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles (صلاحية)"),
-			"vehicles.get_tracking":                    func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/tracking (صلاحية)"),
-			"vehicles.get_tracking_export":             func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرا /api/vehicles/tracking/export (صلاحية)"),
+			}("يقرأ /api/vehicles/ratings/vehicle-summary (المراقب)"),
+			"vehicles.get_ratings_wash_monthly":        func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/ratings/wash-monthly (صلاحية)"),
+			"vehicles.get_ratings_wash_monthly_export": func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/ratings/wash-monthly/export (صلاحية)"),
+			"vehicles.get_root":                        func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles (صلاحية)"),
+			"vehicles.get_tracking":                    func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/tracking (صلاحية)"),
+			"vehicles.get_tracking_export":             func(l string) core.Rule { return perm(l, "vehicle_management") }("يقرأ /api/vehicles/tracking/export (صلاحية)"),
 			"vehicles.post_by_id_documents":            func(l string) core.Rule { return perm(l, "vehicle_management") }("ينفّذ /api/vehicles/{id}/documents (صلاحية)"),
 			"vehicles.post_by_id_incidents":            func(l string) core.Rule { return perm(l, "vehicle_management") }("ينفّذ /api/vehicles/{id}/incidents (صلاحية)"),
 			"vehicles.post_by_id_logs":                 func(l string) core.Rule { return perm(l, "vehicle_management") }("ينفّذ /api/vehicles/{id}/logs (صلاحية)"),
@@ -1481,35 +1485,35 @@ func rules() map[string]map[core.Action]core.Rule {
 			"vehicles.put_tracking_day":                func(l string) core.Rule { return perm(l, "vehicle_management") }("يعدّل /api/vehicles/tracking/day (صلاحية)"),
 		},
 		"vip_customers": {
-			"vip_customers.delete_by_customerid": func(l string) core.Rule { return admin(l) }("يشيل /api/vip-customers/{customerId} (مدير النظام)"),
-			"vip_customers.get_ids":              func(l string) core.Rule { return any_(l) }("يقرا /api/vip-customers/ids (الدخول — الفحص بالمعالج)"),
-			"vip_customers.get_root":             func(l string) core.Rule { return admin(l) }("يقرا /api/vip-customers (مدير النظام)"),
+			"vip_customers.delete_by_customerid": func(l string) core.Rule { return admin(l) }("يزيل /api/vip-customers/{customerId} (مدير النظام)"),
+			"vip_customers.get_ids":              func(l string) core.Rule { return any_(l) }("يقرأ /api/vip-customers/ids (الدخول — الفحص بالمعالج)"),
+			"vip_customers.get_root":             func(l string) core.Rule { return admin(l) }("يقرأ /api/vip-customers (مدير النظام)"),
 			"vip_customers.post_root":            func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "vip_manual_add") }("ينفّذ /api/vip-customers (دور/صلاحية)"),
 		},
 		"voice": {
-			"voice.delete_terms":       func(l string) core.Rule { return admin(l) }("يشيل /api/voice/terms (مدير النظام)"),
-			"voice.get_terms":          func(l string) core.Rule { return admin(l) }("يقرا /api/voice/terms (مدير النظام)"),
+			"voice.delete_terms":       func(l string) core.Rule { return admin(l) }("يزيل /api/voice/terms (مدير النظام)"),
+			"voice.get_terms":          func(l string) core.Rule { return admin(l) }("يقرأ /api/voice/terms (مدير النظام)"),
 			"voice.post_compare_by_id": func(l string) core.Rule { return admin(l) }("ينفّذ /api/voice/compare/{id} (مدير النظام)"),
 			"voice.post_terms":         func(l string) core.Rule { return admin(l) }("ينفّذ /api/voice/terms (مدير النظام)"),
 		},
 		"wa": {
-			"wa.get_actions":                       func(l string) core.Rule { return any_(l) }("يقرا /api/wa/actions (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
-			"wa.get_conversations":                 func(l string) core.Rule { return any_(l) }("يقرا /api/wa/conversations (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
-			"wa.get_conversations_by_id":           func(l string) core.Rule { return any_(l) }("يقرا /api/wa/conversations/{id} (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
+			"wa.get_actions":                       func(l string) core.Rule { return any_(l) }("يقرأ /api/wa/actions (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
+			"wa.get_conversations":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/wa/conversations (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
+			"wa.get_conversations_by_id":           func(l string) core.Rule { return any_(l) }("يقرأ /api/wa/conversations/{id} (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
 			"wa.post_actions_by_id_undo":           func(l string) core.Rule { return any_(l) }("ينفّذ /api/wa/actions/{id}/undo (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
 			"wa.post_conversations_by_id_close":    func(l string) core.Rule { return any_(l) }("ينفّذ /api/wa/conversations/{id}/close (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
 			"wa.post_conversations_by_id_release":  func(l string) core.Rule { return any_(l) }("ينفّذ /api/wa/conversations/{id}/release (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
 			"wa.post_conversations_by_id_send":     func(l string) core.Rule { return any_(l) }("ينفّذ /api/wa/conversations/{id}/send (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
 			"wa.post_conversations_by_id_takeover": func(l string) core.Rule { return any_(l) }("ينفّذ /api/wa/conversations/{id}/takeover (الدخول — الفحص بالمعالج + طبقة: requireWa)"),
-			"wa.post_sandbox_by_id_say":            func(l string) core.Rule { return owner(l) }("ينفّذ /api/wa/sandbox/{id}/say (المالك بس)"),
-			"wa.post_sandbox_start":                func(l string) core.Rule { return owner(l) }("ينفّذ /api/wa/sandbox/start (المالك بس)"),
+			"wa.post_sandbox_by_id_say":            func(l string) core.Rule { return owner(l) }("ينفّذ /api/wa/sandbox/{id}/say (المالك فقط)"),
+			"wa.post_sandbox_start":                func(l string) core.Rule { return owner(l) }("ينفّذ /api/wa/sandbox/start (المالك فقط)"),
 			// (دازاي 11-15) عقل المكالمة الحية: تناديه منصة الصوت مو موظف — عام، والحماية بسر VOICE_LLM_SECRET بالمعالج.
 			"wa.post_voice_chat_completions": core.Rule{Label: "عقل المكالمة الحية — تناديه منصة الصوت بسر مشترك (بلا دخول موظف)", Public: true},
 		},
 		"work_reports": {
-			"work_reports.get_by_booking": func(l string) core.Rule { return any_(l) }("يقرا /api/work-reports/by-booking (الدخول — الفحص بالمعالج)"),
-			"work_reports.get_counts":     func(l string) core.Rule { return any_(l) }("يقرا /api/work-reports/counts (الدخول — الفحص بالمعالج)"),
-			"work_reports.get_root":       func(l string) core.Rule { return any_(l) }("يقرا /api/work-reports (الدخول — الفحص بالمعالج)"),
+			"work_reports.get_by_booking": func(l string) core.Rule { return any_(l) }("يقرأ /api/work-reports/by-booking (الدخول — الفحص بالمعالج)"),
+			"work_reports.get_counts":     func(l string) core.Rule { return any_(l) }("يقرأ /api/work-reports/counts (الدخول — الفحص بالمعالج)"),
+			"work_reports.get_root":       func(l string) core.Rule { return any_(l) }("يقرأ /api/work-reports (الدخول — الفحص بالمعالج)"),
 			"work_reports.put_by_id_review": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_reports")
 			}("يعدّل /api/work-reports/{id}/review (المراقب)"),
@@ -1517,15 +1521,15 @@ func rules() map[string]map[core.Action]core.Rule {
 		"work_schedule": {
 			"work_schedule.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "HR_COORDINATOR", "MONITOR"}, "work_schedule_manage", "staff_management")
-			}("يقرا /api/work-schedule (دور/صلاحية)"),
+			}("يقرأ /api/work-schedule (دور/صلاحية)"),
 		},
 		"workplace_issues": {
 			"workplace_issues.get_by_id": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/workplace-issues/{id} (المراقب)"),
+			}("يقرأ /api/workplace-issues/{id} (المراقب)"),
 			"workplace_issues.get_root": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
-			}("يقرا /api/workplace-issues (المراقب)"),
+			}("يقرأ /api/workplace-issues (المراقب)"),
 			"workplace_issues.post_by_id_analyze": func(l string) core.Rule {
 				return rolePerm(l, []string{"ADMIN", "MONITOR"}, "monitoring", "auditing", "mon_staff")
 			}("ينفّذ /api/workplace-issues/{id}/analyze (المراقب)"),
@@ -1540,37 +1544,37 @@ func rules() map[string]map[core.Action]core.Rule {
 			}("ينفّذ /api/workplace-issues (المراقب)"),
 		},
 		"work_type_images": {
-			"work_type_images.get_root":     func(l string) core.Rule { return any_(l) }("يقرا /api/work-type-images (الدخول + طبقة: requireQuotationAccess)"),
+			"work_type_images.get_root":     func(l string) core.Rule { return any_(l) }("يقرأ /api/work-type-images (الدخول + طبقة: requireQuotationAccess)"),
 			"work_type_images.post_root":    func(l string) core.Rule { return any_(l) }("ينفّذ /api/work-type-images (الدخول + طبقة: requireQuotationAccess)"),
-			"work_type_images.delete_by_id": func(l string) core.Rule { return any_(l) }("يشيل /api/work-type-images/{id} (الدخول + طبقة: requireQuotationAccess)"),
+			"work_type_images.delete_by_id": func(l string) core.Rule { return any_(l) }("يزيل /api/work-type-images/{id} (الدخول + طبقة: requireQuotationAccess)"),
 		},
 		"quotation_templates": {
-			"quotation_templates.get_root":       func(l string) core.Rule { return any_(l) }("يقرا /api/quotation-templates (الدخول + طبقة: requireQuotationAccess)"),
+			"quotation_templates.get_root":       func(l string) core.Rule { return any_(l) }("يقرأ /api/quotation-templates (الدخول + طبقة: requireQuotationAccess)"),
 			"quotation_templates.post_root":      func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotation-templates (الدخول + طبقة: requireQuotationAccess)"),
 			"quotation_templates.post_by_id_use": func(l string) core.Rule { return any_(l) }("ينفّذ /api/quotation-templates/{id}/use (الدخول + طبقة: requireQuotationAccess)"),
 		},
 		"solar_inquiries": {
-			"solar_inquiries.get_root":                 func(l string) core.Rule { return any_(l) }("يقرا /api/solar-inquiries (الدخول — الفحص بالمعالج)"),
+			"solar_inquiries.get_root":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/solar-inquiries (الدخول — الفحص بالمعالج)"),
 			"solar_inquiries.post_root":                func(l string) core.Rule { return any_(l) }("ينفّذ /api/solar-inquiries (الدخول — الفحص بالمعالج)"),
-			"solar_inquiries.get_config":               func(l string) core.Rule { return any_(l) }("يقرا إعدادات الاستفسار (الفحص بالخدمة)"),
+			"solar_inquiries.get_config":               func(l string) core.Rule { return any_(l) }("يقرأ إعدادات الاستفسار (الفحص بالخدمة)"),
 			"solar_inquiries.put_config":               func(l string) core.Rule { return rolePerm(l, []string{"ADMIN", "OWNER"}, "solar_prices") }("يعدّل استهلاك الأجهزة وأسعار الأحجام (المدير والمالك وصلاحية أسعار الطاقة)"),
-			"solar_inquiries.get_price_ranges":         func(l string) core.Rule { return any_(l) }("يشوف مدى أسعار المنظومات للاستفسار (الدخول — الفحص بالخدمة)"),
+			"solar_inquiries.get_price_ranges":         func(l string) core.Rule { return any_(l) }("يطّلع على مدى أسعار المنظومات للاستفسار (الدخول — الفحص بالخدمة)"),
 			"solar_inquiries.post_by_id_claim":         func(l string) core.Rule { return any_(l) }("ينفّذ /api/solar-inquiries/{id}/claim (الدخول — الفحص بالمعالج)"),
 			"solar_inquiries.post_by_id_contact":       func(l string) core.Rule { return any_(l) }("ينفّذ /api/solar-inquiries/{id}/contact (الدخول — الفحص بالمعالج)"),
 			"solar_inquiries.post_by_id_quality":       func(l string) core.Rule { return any_(l) }("ينفّذ /api/solar-inquiries/{id}/quality (الدخول — الفحص بالمعالج)"),
-			"solar_inquiries.get_tech_contact_reports": func(l string) core.Rule { return any_(l) }("يقرا تقارير اتصال التقنيين (المراقب ومدراء العمليات والإدارة ونوابهم — الفحص بالمعالج)"),
+			"solar_inquiries.get_tech_contact_reports": func(l string) core.Rule { return any_(l) }("يقرأ تقارير اتصال التقنيين (المراقب ومدراء العمليات والإدارة ونوابهم — الفحص بالمعالج)"),
 		},
 		"late_excuses": {
 			"late_excuses.post_root":                 func(l string) core.Rule { return any_(l) }("ينفّذ /api/late-excuses (أي موظف يقدّم عذر إله)"),
-			"late_excuses.get_inbox":                 func(l string) core.Rule { return any_(l) }("يقرا /api/late-excuses/inbox (الدخول — الخدمة ترجع الي هو مسؤول عنهم بالهيكل بس)"),
-			"late_excuses.get_audit":                 func(l string) core.Rule { return admin(l) }("يقرا /api/late-excuses/audit (مدير النظام)"),
+			"late_excuses.get_inbox":                 func(l string) core.Rule { return any_(l) }("يقرأ /api/late-excuses/inbox (الدخول — الخدمة تُرجع من هو مسؤول عنهم في الهيكل فقط)"),
+			"late_excuses.get_audit":                 func(l string) core.Rule { return admin(l) }("يقرأ /api/late-excuses/audit (مدير النظام)"),
 			"late_excuses.post_by_id_decide":         func(l string) core.Rule { return any_(l) }("ينفّذ /api/late-excuses/{id}/decide (الدخول — الخدمة: المسؤول المباشر بس، والغريب 404)"),
-			"late_excuses.get_score_reviews":         func(l string) core.Rule { return any_(l) }("يقرا /api/score-reviews (الدخول — الخدمة: مدير/نائب الإدارة لمنتسبيها بس)"),
+			"late_excuses.get_score_reviews":         func(l string) core.Rule { return any_(l) }("يقرأ /api/score-reviews (الدخول — الخدمة: مدير/نائب الإدارة لمنتسبيها فقط)"),
 			"late_excuses.post_score_reviews_rating": func(l string) core.Rule { return any_(l) }("يأكد/يرفض تقييم ليدر سيء (الخدمة: مدير/نائب إدارة الفني بس، والغريب 404)"),
-			"late_excuses.get_ideas":                 func(l string) core.Rule { return any_(l) }("يقرا أفكار منتسبي إدارته (الخدمة: مدير/نائب الإدارة بس، المالك/المدير الكل)"),
-			"late_excuses.post_idea_decide":          func(l string) core.Rule { return any_(l) }("يرد على فكرة موظف (الخدمة: مدير/نائب الإدارة بس، والغريب 404)"),
-			"late_excuses.post_score_reviews_excuse": func(l string) core.Rule { return any_(l) }("يقبل/يرفض عذر محطة (الخدمة: مدير/نائب الإدارة بس، والغريب 404)"),
-			"late_excuses.post_score_reviews_issue":  func(l string) core.Rule { return any_(l) }("يحدد منو الغلطان بمشكلة وظيفية (الخدمة: مدير/نائب الإدارة بس، والغريب 404)"),
+			"late_excuses.get_ideas":                 func(l string) core.Rule { return any_(l) }("يقرأ أفكار منتسبي إدارته (الخدمة: مدير/نائب الإدارة بس، المالك/المدير الكل)"),
+			"late_excuses.post_idea_decide":          func(l string) core.Rule { return any_(l) }("يرد على فكرة موظف (الخدمة: مدير/نائب الإدارة فقط، وغيرهما 404)"),
+			"late_excuses.post_score_reviews_excuse": func(l string) core.Rule { return any_(l) }("يقبل/يرفض عذر محطة (الخدمة: مدير/نائب الإدارة فقط، وغيرهما 404)"),
+			"late_excuses.post_score_reviews_issue":  func(l string) core.Rule { return any_(l) }("يحدد المخطئ بمشكلة وظيفية (الخدمة: مدير/نائب الإدارة فقط، وغيرهما 404)"),
 		},
 	}
 }

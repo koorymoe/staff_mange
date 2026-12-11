@@ -80,10 +80,10 @@ export default function ServicePriceSuggestions() {
   return (
     <div dir="rtl" className="space-y-4">
       <p className="rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-[12px] leading-relaxed text-slate-600">
-        ⓘ النظام يجمع أسعار الفواتير اليدوية لكل خدمة، وبعد <b>٥ عيّنات</b> يطلّع
-        <b> معدّلاً مقترحاً</b> — مو سعراً. المحاسب يراجعه، والمالك يعتمده.
-        <br />والاقتراح <b>مرة وحدة لكل خدمة</b>: بعد ما تبتّ بيه ما يرجع يزعجك،
-        والعيّنات تستمر تتجمّع وتبان تحت.
+        ⓘ يجمع النظام أسعار الفواتير اليدوية لكل خدمة، وبعد <b>٥ عيّنات</b> يستخرج
+        <b> معدّلاً مقترحاً</b> — وليس سعراً. يراجعه المحاسب، ويعتمده المالك.
+        <br />والاقتراح <b>مرة واحدة لكل خدمة</b>: بعد أن تبتّ فيه لا يعود لإزعاجك،
+        وتستمر العيّنات في التجمّع وتظهر أدناه.
       </p>
 
       {msg && (
@@ -91,7 +91,7 @@ export default function ServicePriceSuggestions() {
       )}
 
       {rows.length === 0 ? (
-        <p className="text-sm text-slate-500">ماكو اقتراحات — لسه ماكو خدمة وصلت ٥ عيّنات.</p>
+        <p className="text-sm text-slate-500">لا توجد اقتراحات — لم تبلغ أي خدمة ٥ عيّنات بعد.</p>
       ) : (
         <div className="space-y-2">
           {rows.map((g) => {
@@ -116,7 +116,7 @@ export default function ServicePriceSuggestions() {
                 </p>
                 {spread >= 0.5 && (
                   <p className="mt-1 text-[11px] font-bold text-amber-800">
-                    ⚠️ الأسعار متفرقة هواي (الأعلى أكثر من ضعف الأقل) — المعدّل ممكن ما يمثّل الخدمة
+                    ⚠️ الأسعار متفاوتة كثيراً (الأعلى أكثر من ضعف الأقل) — وقد لا يمثّل المعدّل الخدمة
                   </p>
                 )}
 
@@ -128,7 +128,7 @@ export default function ServicePriceSuggestions() {
                 )}
                 {g.decidedName && (
                   <p className="mt-0.5 text-[11px] text-slate-500">
-                    بتّ بيه <b className="text-[#0f2040]">{g.decidedName}</b>
+                    بتّ فيه <b className="text-[#0f2040]">{g.decidedName}</b>
                   </p>
                 )}
 
@@ -158,8 +158,8 @@ export default function ServicePriceSuggestions() {
                     <button
                       type="button" disabled={busy === g.id}
                       onClick={async () => {
-                        if (!(await askConfirm('رفض هذا الاقتراح؟ ما يرجع يطلع لهاي الخدمة.'))) return
-                        void act(g.id, () => api.decideServicePrice(g.id, false), 'انرفض ✓')
+                        if (!(await askConfirm('أترفض هذا الاقتراح؟ لن يظهر مجدداً لهذه الخدمة.'))) return
+                        void act(g.id, () => api.decideServicePrice(g.id, false), 'رُفض ✓')
                       }}
                       className={BTN_DANGER_SOFT}
                     >✖ رفض</button>
@@ -180,7 +180,7 @@ export default function ServicePriceSuggestions() {
       {/* الي انبتّ بيه — ما يختفي */}
       {decided.length > 0 && (
         <div className="rounded-xl border border-slate-200 bg-white p-3">
-          <p className="text-xs font-extrabold text-slate-600">📘 أسعار انبتّ بيها</p>
+          <p className="text-xs font-extrabold text-slate-600">📘 أسعار بُتّ فيها</p>
           <div className="mt-1.5 space-y-1">
             {decided.map((g) => (
               <p key={g.id} className="text-[11px] text-slate-600">
@@ -189,13 +189,13 @@ export default function ServicePriceSuggestions() {
                   ? <span className="font-bold text-emerald-700">✔ معتمد {fmt(g.avgAmount)} د.ع</span>
                   : <span className="font-bold text-red-700">✖ مرفوض ({fmt(g.avgAmount)} د.ع)</span>}
                 {' '}· من {g.sampleCount} عيّنة
-                {g.decidedName ? ` · بتّ بيه ${g.decidedName}` : ''}
+                {g.decidedName ? ` · بتّ فيه ${g.decidedName}` : ''}
                 {g.decidedAt ? ` · ${new Date(g.decidedAt).toLocaleDateString('ar-IQ')}` : ''}
               </p>
             ))}
           </div>
           <p className="mt-1.5 text-[10px] text-slate-400">
-            ⓘ هذولا ما يرجعون يطلعون اقتراحاً — العيّنات تستمر تتجمّع وتبان تحت.
+            ⓘ هذه لا تعود للظهور اقتراحاً — وتستمر العيّنات في التجمّع وتظهر أدناه.
           </p>
         </div>
       )}
@@ -203,7 +203,7 @@ export default function ServicePriceSuggestions() {
       {/* شنو يتجمّع — حتى يعرف إن الشغل ماشي مو واقف */}
       {growing.length > 0 && (
         <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
-          <p className="text-xs font-extrabold text-slate-600">📈 خدمات لسه تجمّع عيّناتها</p>
+          <p className="text-xs font-extrabold text-slate-600">📈 خدمات ما زالت تجمع عيّناتها</p>
           <div className="mt-1.5 space-y-1">
             {growing.map((s) => (
               <p key={s.serviceId} className="text-[11px] text-slate-600">

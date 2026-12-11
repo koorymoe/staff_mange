@@ -33,7 +33,7 @@ func (h *MissionHandler) List(w http.ResponseWriter, r *http.Request) {
 func (h *MissionHandler) Get(w http.ResponseWriter, r *http.Request) {
 	mission, err := h.service.Get(r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	// (فحص الصلاحيات 11-06) كان أي موظف يقرا أي مهمة: عنوان الزبون وإحداثياته والكادر.
@@ -43,7 +43,7 @@ func (h *MissionHandler) Get(w http.ResponseWriter, r *http.Request) {
 		mine = mine || id == me
 	}
 	if !mine && (h.Supervisor == nil || !h.Supervisor(r)) {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	WriteJSON(w, http.StatusOK, mission)

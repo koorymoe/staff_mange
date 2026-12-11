@@ -263,7 +263,7 @@ func (s *AiEvidenceService) saveFacts(signalID string, ev any, gaps []string) (*
 func (s *AiEvidenceService) CollectForCustomerAtRisk(signal model.AiSignal) (*model.AiEvidence, error) {
 	row, err := s.db.CustomerRiskRowFor(signal.EntityID)
 	if err != nil {
-		return nil, fmt.Errorf("أرقام الزبون مو مقروءة: %w", err)
+		return nil, fmt.Errorf("أرقام الزبون غير مقروءة: %w", err)
 	}
 	ev := model.CustomerAtRiskEvidence{Factors: []model.CustomerRiskFactor{}}
 	gaps := []string{}
@@ -284,7 +284,7 @@ func (s *AiEvidenceService) CollectForCustomerAtRisk(signal model.AiSignal) (*mo
 func (s *AiEvidenceService) CollectForPriceOutlier(signal model.AiSignal) (*model.AiEvidence, error) {
 	f, err := s.db.PriceOutlierBaseline(signal.EntityID)
 	if err != nil {
-		return nil, fmt.Errorf("فاتورة الليدر مو مقروءة: %w", err)
+		return nil, fmt.Errorf("فاتورة الليدر غير مقروءة: %w", err)
 	}
 	ev := model.PriceOutlierEvidence{InvoiceID: signal.EntityID}
 	gaps := []string{}

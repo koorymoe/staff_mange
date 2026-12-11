@@ -51,7 +51,7 @@ func (s *EmployeeService) Get(id string) (*model.Employee, error) {
 // ماكو راتب شهري أقل من ١٠,٠٠٠ دينار، فنرفضه برسالة واضحة بدل ما يخرب المطابقة والحسابات.
 func ValidSalary(v *float64) error {
 	if v != nil && *v > 0 && *v < 10000 {
-		return fmt.Errorf("اكتب الراتب بالدينار كامل — مثلاً %s مو %s",
+		return fmt.Errorf("اكتب الراتب بالدينار كاملاً — مثلاً %s لا %s",
 			strconv.FormatFloat(*v*1000, 'f', 0, 64), strconv.FormatFloat(*v, 'f', -1, 64))
 	}
 	return nil
@@ -178,7 +178,7 @@ func (s *EmployeeService) Update(id string, req model.UpdateEmployeeRequest) (*m
 			if e == "" {
 				employee.Email = nil
 			} else if a, err := mail.ParseAddress(e); err != nil || a.Address != e || len(e) > 120 {
-				return errors.New("الإيميل مو صحيح")
+				return errors.New("البريد الإلكتروني غير صحيح")
 			} else {
 				employee.Email = &e
 			}
@@ -198,7 +198,7 @@ func (s *EmployeeService) Update(id string, req model.UpdateEmployeeRequest) (*m
 		// تمرّ من هنا، وحارس بمعالج واحد ينفلت منه الثاني.
 		isOwnerTarget := employee.Role == "OWNER"
 		if isOwnerTarget && req.Status != nil && *req.Status != employee.Status {
-			return errors.New("حساب المالك ما ينوقف — هو الي يفتح الحسابات كلها")
+			return errors.New("لا يمكن إيقاف حساب المالك — فهو الذي يفتح الحسابات كلها")
 		}
 		if isOwnerTarget && req.Role != nil && *req.Role != "OWNER" {
 			return errors.New("دور المالك ما ينزّل من الواجهة")
@@ -372,7 +372,7 @@ func (s *EmployeeService) Update(id string, req model.UpdateEmployeeRequest) (*m
 		if n, err := dropForeignRoleDefaults(s.repo.DB(), id, rolesAfter); err != nil {
 			log.Printf("تحذير: تعذر تنظيف صلاحيات الدور القديم للموظف %s: %v", id, err)
 		} else if n > 0 {
-			log.Printf("صلاحيات: انشالت %d صلاحية دور قديم من %s بعد تغيير الدور", n, id)
+			log.Printf("صلاحيات: أُزيلت %d صلاحية دور قديم من %s بعد تغيير الدور", n, id)
 		}
 	}
 	// تغيير الدور أو صفة الليدر يغيّر الاستحقاق للعدة القياسية: فني ينتقل

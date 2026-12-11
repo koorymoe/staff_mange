@@ -41,7 +41,7 @@ func (h *ServiceInvoiceOptionsHandler) Save(w http.ResponseWriter, r *http.Reque
 	}
 	if err := h.svc.Save(r.PathValue("serviceId"), middleware.EmployeeIDFromContext(r), in.MinWork, in.MinTiers, in.Options); err != nil {
 		if errors.Is(err, service.ErrDesignHidden) {
-			WriteError(w, http.StatusNotFound, "الخدمة مو موجودة")
+			WriteError(w, http.StatusNotFound, "الخدمة غير موجودة")
 			return
 		}
 		WriteError(w, http.StatusBadRequest, err.Error())
@@ -62,7 +62,7 @@ func (h *ServiceInvoiceOptionsHandler) Quote(w http.ResponseWriter, r *http.Requ
 	}
 	q, err := h.svc.Quote(r.PathValue("serviceId"), in.Qty, in.Materials)
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "الخدمة مو موجودة")
+		WriteError(w, http.StatusNotFound, "الخدمة غير موجودة")
 		return
 	}
 	WriteJSON(w, http.StatusOK, q)

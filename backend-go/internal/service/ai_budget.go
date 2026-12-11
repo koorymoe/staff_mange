@@ -24,7 +24,7 @@ const (
 )
 
 // ErrAIBudget الوكيل خلّص حده اليومي.
-var ErrAIBudget = errors.New("الوكيل وصل حده اليومي بالدولار — يرجع باچر")
+var ErrAIBudget = errors.New("بلغ الوكيل حده اليومي بالدولار — يعود غداً")
 
 var (
 	aiBudgetMu    sync.Mutex

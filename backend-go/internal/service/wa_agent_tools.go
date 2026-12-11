@@ -80,7 +80,7 @@ func (t *waTurnCtx) tools() []agentTool {
 				}, Req: []string{"outcome", "notes"},
 				Run: func(in map[string]any, _ *nameMask) (string, error) {
 					if t.conv.FollowUpID == nil {
-						return "", errors.New("ماكو متابعة جودة لهذا الحجز")
+						return "", errors.New("لا توجد متابعة جودة لهذا الحجز")
 					}
 					ok := strArg(in, "outcome") != "ISSUE"
 					cr, kr, notes := intArg(in, "customerRating"), intArg(in, "crewRating"), strArg(in, "notes")
@@ -160,13 +160,13 @@ func (t *waTurnCtx) bookingTools() []agentTool {
 		}
 		return s
 	}
-	errNoBooking := errors.New("ماكو حجز محدد بهالمحادثة — سوّي حجز بـcreate_booking أو اختار واحد بـselect_booking أول")
+	errNoBooking := errors.New("لا يوجد حجز محدد في هذه المحادثة — أنشئ حجزاً بـcreate_booking أو اختر واحداً بـselect_booking أولاً")
 	return []agentTool{
 		{Name: "free_slots",
 			Desc: "الأوقات الفاضية الجاية للحجز (من جدول الكوادر الحقيقي). اقترح منها على الزبون — لا تخترع وقت.",
 			Run: func(map[string]any, *nameMask) (string, error) {
 				if t.svc.slots == nil {
-					return "", errors.New("جدول الأوقات مو متوفر — حوّل لموظف يحدد الموعد")
+					return "", errors.New("جدول الأوقات غير متوفر — حوّل إلى موظف يحدد الموعد")
 				}
 				id := ""
 				if t.booking != nil {
@@ -220,7 +220,7 @@ func (t *waTurnCtx) bookingTools() []agentTool {
 				}
 				// (حجز التجربة الوهمي بلا معرّف — ماكو شي ينفحص عليه)
 				if t.svc.slots != nil && b.BookingID != "" && !t.svc.slots.SlotFree(b.BookingID, at) {
-					return "", errors.New("هالوقت مو فاضي بعد (انحجز أو برّا الدوام) — جيب الأوقات بـfree_slots واقترح غيره")
+					return "", errors.New("هذا الوقت غير متاح (حُجز أو خارج الدوام) — اجلب الأوقات بـfree_slots واقترح غيره")
 				}
 				if !t.conv.Sandbox {
 					if err := t.svc.repo.MarkContactedByAgent(b.BookingID); err != nil {

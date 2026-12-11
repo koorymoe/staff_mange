@@ -20,7 +20,7 @@ export default function DailyReportBox({ onWrite }: { onWrite?: () => void }) {
     const at = data.todayAt ? new Date(data.todayAt).toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Baghdad' }) : ''
     return (
       <p className="rounded-xl bg-emerald-50 p-3 text-sm font-bold text-emerald-700">
-        ✅ كتبت تقرير إنجاز اليوم{at && ` — الساعة ${at}`}. تگدر تضيف عليه من «إنجازاتي اليوم».
+        ✅ كتبت تقرير إنجاز اليوم{at && ` — الساعة ${at}`}. يمكنك الإضافة إليه من «إنجازاتي اليوم».
       </p>
     )
   }
@@ -28,7 +28,7 @@ export default function DailyReportBox({ onWrite }: { onWrite?: () => void }) {
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4">
       <div>
         <p className="font-bold text-amber-900">📝 بعدك ما كتبت تقرير إنجاز اليوم</p>
-        <p className="text-xs text-amber-800">إجباري — اكتبه (أو سجّله فويس) قبل ما تطلع. إذا ما كتبته، باچر النظام ما يفتحلك إلا بعد ما تكتبه.</p>
+        <p className="text-xs text-amber-800">إلزامي — اكتبه (أو سجّله صوتياً) قبل أن تغادر. وإذا لم تكتبه، فلن يفتح لك النظام غداً إلا بعد أن تكتبه.</p>
       </div>
       {onWrite && (
         <button onClick={onWrite} className="rounded-xl bg-amber-600 px-4 py-2 text-sm font-bold text-white">اكتب التقرير ←</button>

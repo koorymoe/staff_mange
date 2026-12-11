@@ -176,7 +176,7 @@ export default function MonitorDashboard() {
                    >👥</span>
                   <div>
                     <h3 className="text-lg font-bold text-brand-900">حالة الموظفين</h3>
-                    <p className="text-[11px] text-slate-400">منو بالدوام الآن، حسب القسم</p>
+                    <p className="text-[11px] text-slate-400">من في الدوام الآن، حسب القسم</p>
                   </div>
                 </div>
                 <div className="space-y-4">
@@ -274,7 +274,7 @@ export default function MonitorDashboard() {
 
                 {filteredCrew.length === 0 ? (
                   <EmptyState icon="🚐" title="لا توجد حجوزات نشطة"
-                    reason={activeBookings.length === 0 ? 'ماكو حجز مثبّت أو جاري التنفيذ حالياً' : 'ماكو نتيجة تطابق البحث'} />
+                    reason={activeBookings.length === 0 ? 'لا يوجد حجز مثبّت أو قيد التنفيذ حالياً' : 'لا توجد نتيجة تطابق البحث'} />
                 ) : (
                   <div className="space-y-3">
                     {pagedCrew.map(b => (
@@ -491,7 +491,7 @@ export default function MonitorDashboard() {
 
                 {filteredTechAudit.length === 0 ? (
                   <EmptyState icon="🧾" title="لا توجد حجوزات"
-                    reason={completedBookings.length === 0 ? 'ماكو حجز مكتمل بعد' : 'ماكو نتيجة تطابق البحث'} />
+                    reason={completedBookings.length === 0 ? 'لا يوجد حجز مكتمل بعد' : 'لا توجد نتيجة تطابق البحث'} />
                 ) : (
                   <div className="space-y-2">
                     {pagedTechAudit.map(b => (
@@ -607,7 +607,7 @@ export default function MonitorDashboard() {
                 </div>
                 {filteredFinance.length === 0 ? (
                   <EmptyState icon="💵" title="لا توجد حجوزات"
-                    reason={completedBookings.length === 0 ? 'ماكو حجز مكتمل بعد' : 'ماكو نتيجة تطابق البحث'} />
+                    reason={completedBookings.length === 0 ? 'لا يوجد حجز مكتمل بعد' : 'لا توجد نتيجة تطابق البحث'} />
                 ) : (
                   <>
                     <div className="overflow-x-auto">
@@ -653,7 +653,7 @@ export default function MonitorDashboard() {
           {tab === 'vehicles' && (
             <div className="space-y-6">
               <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                ⚠️ هذا تذكير فقط لآخر 30 يوم — النتائج والرواتب المقترحة هنا معلوماتية بس، ماكو أي تعديل تلقائي براتب أي موظف. لو تريد تزيد راتب فني، سوّيها يدوياً من صفحة إدارة الكوادر.
+                ⚠️ هذا تذكير لآخر 30 يوماً فقط — النتائج والرواتب المقترحة هنا للاطلاع فقط، ولا يوجد أي تعديل تلقائي على راتب أي موظف. وإن أردت زيادة راتب فني فافعل ذلك يدوياً من صفحة إدارة الكوادر.
               </div>
 
               <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.06)]">
@@ -679,13 +679,13 @@ export default function MonitorDashboard() {
                               v.averageScore >= 0.5 ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'
                             }`}><PctWhy title={`نتيجة ${v.vehicleName}`} value={Math.round(v.averageScore * 100)}
                               formula={<>معدل نتائج {v.ratingsCount} تقييم يومي للسيارة بآخر ٣٠ يوم = {Math.round(v.averageScore * 100)}%. نتيجة كل يوم = مجموع (درجة كل بند من ٤ × وزنه) ÷ مجموع (٤ × وزن البنود المقيّمة).</>}
-                              meaning={<>شكد السيارة نظيفة وسليمة حسب تقييم المراقب اليومي (البرّا، الإطارات، الزجاج، الأضوية، الأعطال، الداخل، المقاعد، الريحة…). ٨٥٪ وفوگ ممتاز، أقل من ٥٠٪ سيئة. الغسل ما يدخل بنتيجة اليوم.</>}
+                              meaning={<>مدى نظافة السيارة وسلامتها حسب تقييم المراقب اليومي (الخارج، الإطارات، الزجاج، الأضواء، الأعطال، الداخل، المقاعد، الرائحة…). ٨٥٪ فما فوق ممتاز، وأقل من ٥٠٪ سيئ. ولا يدخل الغسل في نتيجة اليوم.</>}
                               source={<>التقييمات اليومية للسيارات المسجلة بالنظام (من شاشة تقييم السيارة) من آخر ٣٠ يوم.</>} /></span>
                           </td>
                         </tr>
                       ))}
                       {vehicleScores.length === 0 && (
-                        <tr><td colSpan={3}><EmptyState icon="🚗" title="لا توجد تقييمات" reason="ماكو تقييم سيارة مسجّل آخر ٣٠ يوم" /></td></tr>
+                        <tr><td colSpan={3}><EmptyState icon="🚗" title="لا توجد تقييمات" reason="لا يوجد تقييم سيارة مسجّل في آخر ٣٠ يوماً" /></td></tr>
                       )}
                     </tbody>
                   </table>
@@ -717,7 +717,7 @@ export default function MonitorDashboard() {
                         </tr>
                       ))}
                       {techWashSummaries.length === 0 && (
-                        <tr><td colSpan={4}><EmptyState icon="🧽" title="لا توجد تقييمات" reason="ماكو تقييم غسيل مسجّل آخر ٣٠ يوم" /></td></tr>
+                        <tr><td colSpan={4}><EmptyState icon="🧽" title="لا توجد تقييمات" reason="لا يوجد تقييم غسيل مسجّل في آخر ٣٠ يوماً" /></td></tr>
                       )}
                     </tbody>
                   </table>

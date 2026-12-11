@@ -29,10 +29,10 @@ function Delta({ cur, prev, higherIsBetter, label, money }: { cur: number; prev:
   const good = up === higherIsBetter
   const p = prev > 0 ? Math.round(((cur - prev) / prev) * 100) : null
   const u = money ? ' د.ع' : ''
-  return <span className={`text-xs font-bold ${good ? 'text-emerald-600' : 'text-red-600'}`}>{up ? '▲' : '▼'} {fmt(Math.abs(cur - prev))}{p != null && <> ({up ? '+' : ''}<PctWhy title={`تغيّر «${label}» عن الأسبوع الي فات`} value={p} suffix="٪"
-    formula={<>(هذا الأسبوع {fmt(cur)}{u} − الأسبوع الي فات {fmt(prev)}{u}) ÷ {fmt(prev)}{u} × 100 = <b>{up ? '+' : ''}{p}٪</b></>}
-    meaning={<>شكد «{label}» زاد أو نقص مقارنة بالأسبوع الي قبله. {higherIsBetter ? 'هنا الزيادة زينة (خضرة) والنقصان مو زين (أحمر).' : 'هنا النقصان هو الزين (أخضر) والزيادة مو زينة (حمرة).'}</>}
-    source={<>نفس أرقام هذا التقرير: مجموع «{label}» لهذا الأسبوع ومجموعه للأسبوع الي قبله.</>} />)</>}</span>
+  return <span className={`text-xs font-bold ${good ? 'text-emerald-600' : 'text-red-600'}`}>{up ? '▲' : '▼'} {fmt(Math.abs(cur - prev))}{p != null && <> ({up ? '+' : ''}<PctWhy title={`تغيّر «${label}» عن الأسبوع الماضي`} value={p} suffix="٪"
+    formula={<>(هذا الأسبوع {fmt(cur)}{u} − الأسبوع الماضي {fmt(prev)}{u}) ÷ {fmt(prev)}{u} × 100 = <b>{up ? '+' : ''}{p}٪</b></>}
+    meaning={<>مقدار زيادة «{label}» أو نقصانه مقارنةً بالأسبوع السابق. {higherIsBetter ? 'هنا الزيادة جيدة (أخضر) والنقصان غير جيد (أحمر).' : 'هنا النقصان هو الجيد (أخضر) والزيادة غير جيدة (أحمر).'}</>}
+    source={<>أرقام هذا التقرير نفسها: مجموع «{label}» لهذا الأسبوع ومجموعه للأسبوع السابق.</>} />)</>}</span>
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
@@ -82,7 +82,7 @@ export default function WeeklyReportPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-extrabold text-[#0f2040]">📊 التقرير الأسبوعي</h2>
-          <p className="text-sm text-slate-500">هذا الأسبوع مقابل الي قبله — أرقام من النظام نفسه، بلا تقدير.</p>
+          <p className="text-sm text-slate-500">هذا الأسبوع مقابل الذي قبله — أرقام من النظام نفسه، دون تقدير.</p>
         </div>
         {data && (
           <select value={data.week} onChange={(e) => setParams({ week: e.target.value })}
@@ -114,24 +114,24 @@ export default function WeeklyReportPage() {
 
           <div className="grid gap-4 lg:grid-cols-3">
             <Card title="📈 أكثر تحسّن">
-              <Movers rows={data.improving} empty="ماكو تحسّن واضح هالأسبوع." />
+              <Movers rows={data.improving} empty="لا يوجد تحسّن واضح هذا الأسبوع." />
             </Card>
             <Card title="📉 أكثر تراجع">
-              <Movers rows={data.declining} empty="ماكو تراجع واضح هالأسبوع ✅" />
+              <Movers rows={data.declining} empty="لا يوجد تراجع واضح هذا الأسبوع ✅" />
             </Card>
-            <Card title="⏳ قرارات تنتظرك (هسه)">
+            <Card title="⏳ قرارات تنتظرك (الآن)">
               <ul className="space-y-1.5 text-sm text-slate-700">
                 <li className="flex justify-between"><span>طلبات إجازة</span><b className="tabular-nums">{fmt(data.openDecisions.pendingLeaves)}</b></li>
                 <li className="flex justify-between"><span>طلبات حذف حجوزات</span><b className="tabular-nums">{fmt(data.openDecisions.deleteRequests)}</b></li>
                 <li className="flex justify-between"><span>أحكام ماتركس بلا مراجعة</span><b className="tabular-nums">{fmt(data.openDecisions.unreviewedVerdicts)}</b></li>
                 {data.matrix && data.matrix.actions > 0 && (
-                  <li className="border-t border-slate-100 pt-1 text-xs text-slate-600">🤖 ماتركس (٣٠ يوم): {fmt(data.matrix.actions)} تذكير · انحل {fmt(data.matrix.resolved)} · صعد {fmt(data.matrix.escalated)} · رفضت {fmt(data.matrix.rejected)}</li>
+                  <li className="border-t border-slate-100 pt-1 text-xs text-slate-600">🤖 ماتركس (٣٠ يوم): {fmt(data.matrix.actions)} تذكير · حُلّ {fmt(data.matrix.resolved)} · صُعّد {fmt(data.matrix.escalated)} · رُفض {fmt(data.matrix.rejected)}</li>
                 )}
               </ul>
             </Card>
           </div>
           <p className="text-[11px] text-slate-400">
-            نقاط الموظف = منجز − ٢×توقف − ٣×شكوى لكل أسبوع. توجيه للمتابعة — ماكو غرامة ولا نقاط تنطلع منها.
+            نقاط الموظف = منجز − ٢×توقف − ٣×شكوى لكل أسبوع. توجيه للمتابعة — لا تنتج عنه غرامة ولا نقاط.
           </p>
         </>
       )}

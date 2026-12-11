@@ -129,7 +129,7 @@ func staffRow(db *sqlx.DB, period string, from, to time.Time, id, name, div, mgr
 
 	// ١. المخرجات
 	var outputs *float64
-	outD, outEv := "ماكو تقييم شهري إله", []EvidenceLine{}
+	outD, outEv := "لا يوجد تقييم شهري له", []EvidenceLine{}
 	if personal != nil {
 		if f, lines := personal(id, period, view...); f != nil {
 			outputs = rankPtr(*f)
@@ -139,7 +139,7 @@ func staffRow(db *sqlx.DB, period string, from, to time.Time, id, name, div, mgr
 
 	// ٢. اتباع الخطة والتعليمات: بنود الخطة الي برقبته + المهام الي انطوه إياها
 	var follow *float64
-	followD := "ماكو خطة ولا تعليمات إله هالشهر"
+	followD := "لا توجد خطة ولا تعليمات له هذا الشهر"
 	followEv := planEvidence(db, `i."ownerId" = $1 AND p.period = $2`, id, period)
 	var fl struct {
 		N   int     `db:"n"`
@@ -194,7 +194,7 @@ func staffRow(db *sqlx.DB, period string, from, to time.Time, id, name, div, mgr
 		FROM "MatrixScore" s WHERE s."employeeId" = $1 AND s.source IN ('BOOKING','PROJECT','REPORT')
 		  AND s."cancelledAt" IS NULL AND s."at" >= $2 AND s."at" < $3`, id, from, to))
 	var speed, few, solve *float64
-	speedD, solveD := "ماكو محطات خلصت هالشهر", "ماكو شغل فايت هالشهر"
+	speedD, solveD := "لا توجد محطات انتهت هذا الشهر", "لا يوجد عمل فائت هذا الشهر"
 	if d := st.OnTime + st.Late; d > 0 {
 		speed = rankPtr(float64(st.OnTime) * 100 / float64(d))
 		speedD = strconv.Itoa(st.OnTime) + " من " + strconv.Itoa(d) + " محطة خلصت بوقتها"
@@ -238,7 +238,7 @@ func staffRow(db *sqlx.DB, period string, from, to time.Time, id, name, div, mgr
 	}
 	stEv := []EvidenceLine{
 		{Label: "بوقتها", Value: strconv.Itoa(st.OnTime)},
-		{Label: "متأخرة بس انسوّت", Value: strconv.Itoa(st.Late), More: lateMore},
+		{Label: "متأخرة لكنها أُنجزت", Value: strconv.Itoa(st.Late), More: lateMore},
 		{Label: "فاتت وما انسوّت", Value: strconv.Itoa(st.Missed), More: missedMore},
 	}
 
@@ -299,10 +299,10 @@ func staffRow(db *sqlx.DB, period string, from, to time.Time, id, name, div, mgr
 
 	row.Criteria = []DirectorCriterion{
 		{"outputs", "المخرجات", 30, outputs, outD, "تقييمه الشهري النهائي من ماتركس (شغل دوره)", outEv},
-		{"follow", "اتباع الخطة والتعليمات", 20, follow, followD, "معدل درجات بنود الخطة الي برقبته والمهام الي انطاها إياه مديره: بموعدها = ١٠٠، متأخرة = −١٠ لكل يوم، فات موعدها وما خلصت = ٦٠ − ١٠ لكل يوم", followEv},
-		{"speed", "السرعة", 15, speed, speedD, "محطات شغله الي خلصت بوقتها ÷ كل الي خلصت × ١٠٠", stEv},
-		{"few", "المشاكل والشغل الفايت", 10, few, fewD, "١٠٠ × (١ − المحطات الي فاتت ÷ كل محطاته) — المحطة تنحسب فايتة بس بعد المعتاد + يوم، والحجز الي خلص بخطوة ما انسجّلت نص نقاط مو فايتة، والي إلها عذر مقبول ما تنحسب", stEv},
-		{"solve", "شكد انحل منها", 15, solve, solveD, "المحطات المتأخرة الي رجع سوّاها ÷ (المتأخرة + الي فاتت) × ١٠٠", stEv},
+		{"follow", "اتباع الخطة والتعليمات", 20, follow, followD, "معدل درجات بنود الخطة التي على عاتقه والمهام التي أعطاه إياها مديره: في موعدها = ١٠٠، متأخرة = −١٠ لكل يوم، فات موعدها ولم تنتهِ = ٦٠ − ١٠ لكل يوم", followEv},
+		{"speed", "السرعة", 15, speed, speedD, "محطات عمله التي انتهت في وقتها ÷ كل ما انتهى × ١٠٠", stEv},
+		{"few", "المشاكل والشغل الفايت", 10, few, fewD, "١٠٠ × (١ − المحطات الفائتة ÷ كل محطاته) — المحطة لا تُحسب فائتة إلا بعد المعتاد + يوم، والحجز الذي انتهى بخطوة لم تُسجَّل نصف نقاط لا فائتة، وما له عذر مقبول لا يُحسب", stEv},
+		{"solve", "كم حُلّ منها", 15, solve, solveD, "المحطات المتأخرة التي عاد وأنجزها ÷ (المتأخرة + الفائتة) × ١٠٠", stEv},
 		{"complaints", "الشكاوي والتأخير", 10, complaints, compD, "١٠٠ − (الشكاوي عليه + مهامه المتأخرة) × ٢٠", compEv},
 		{"discipline", "الانضباط بالدوام", 10, disc, discD, "١٠٠ − ٢ لكل يوم تأخير بلا عذر − ٥ لكل غياب بلا إجازة", discEv},
 	}

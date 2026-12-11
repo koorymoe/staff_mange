@@ -184,7 +184,7 @@ export default function VehicleMissionsPage() {
           {active === null ? (
             <p className="text-sm text-slate-400">جاري التحميل…</p>
           ) : active.length === 0 ? (
-            <p className="text-sm text-slate-400">ماكو مهمة جارية</p>
+            <p className="text-sm text-slate-400">لا توجد مهمة جارية</p>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {active.map((m) => (
@@ -308,7 +308,7 @@ export default function VehicleMissionsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {history === null && <tr><td colSpan={6} className="p-4 text-center text-slate-400">جاري التحميل…</td></tr>}
-                {history?.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-slate-400">ماكو مهمات</td></tr>}
+                {history?.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-slate-400">لا توجد مهمات</td></tr>}
                 {history?.map((m) => (
                   <tr key={m.id}>
                     <td className="px-4 py-2 font-medium">{m.vehicle?.name ?? '-'}<div className="text-xs text-slate-400">{m.vehicle?.plateNumber}</div></td>
@@ -384,12 +384,12 @@ export default function VehicleMissionsPage() {
 
         {toolCheck && canToolCheck && (
           <Modal title={<>🧰 فحص أدوات {toolCheck.vehicle?.name}</>} onClose={() => setToolCheck(null)} size="md" busy={guard.busy} closeOnBackdrop={false}>
-              <p className="mt-1 text-sm text-slate-500">أشّر الأدوات الناقصة — إذا كلشي موجود احفظ بلا تأشير</p>
+              <p className="mt-1 text-sm text-slate-500">أشّر على الأدوات الناقصة — وإذا كان كل شيء موجوداً فاحفظ دون تأشير</p>
               <div className="mt-4 max-h-72 space-y-1 overflow-auto">
                 {tools === null ? (
                   <p className="text-sm text-slate-400">جاري التحميل…</p>
                 ) : tools.length === 0 ? (
-                  <p className="text-sm text-slate-400">ماكو أدوات مسجلة لهاي السيارة</p>
+                  <p className="text-sm text-slate-400">لا توجد أدوات مسجلة لهذه السيارة</p>
                 ) : tools.map((t) => (
                   <label key={t.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50">
                     <input
@@ -404,7 +404,7 @@ export default function VehicleMissionsPage() {
               </div>
               <div className="mt-4 flex gap-3">
                 <button onClick={submitToolCheck} disabled={guard.busy || tools === null} className="flex-1 rounded-xl bg-gradient-to-l from-brand-500 to-brand-800 py-2.5 font-bold text-white disabled:opacity-50">
-                  {missing.length ? `حفظ (${missing.length} ناقصة)` : 'حفظ — كلشي موجود'}
+                  {missing.length ? `حفظ (${missing.length} ناقصة)` : 'حفظ — كل شيء موجود'}
                 </button>
                 <button onClick={() => setToolCheck(null)} className="rounded-xl border border-slate-300 px-6 py-2.5 font-medium text-slate-600">لاحقاً</button>
               </div>

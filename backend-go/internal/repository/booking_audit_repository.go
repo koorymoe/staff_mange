@@ -54,7 +54,7 @@ func (r *BookingAuditRepository) Verify(bookingID string, amount, advance *float
 		  AND COALESCE($2, "amountCollected", 0) > 0
 		RETURNING id`, bookingID, amount, advance)
 	if err != nil {
-		return fmt.Errorf("ما تكدر تدقق حجز بلا مبلغ — اكتب المبلغ من الفاتورة أو أشّر خطأ")
+		return fmt.Errorf("لا يمكنك تدقيق حجز بلا مبلغ — اكتب المبلغ من الفاتورة أو أشّر خطأ")
 	}
 	return nil
 }
@@ -92,7 +92,7 @@ func (r *BookingAuditRepository) VerifyCredit(bookingID string) error {
 	var got string
 	err := r.db.Get(&got, `UPDATE "Booking" SET "amountVerified" = true WHERE id = $1 AND status = 'COMPLETED' RETURNING id`, bookingID)
 	if err != nil {
-		return fmt.Errorf("الآجل بس للحجز المنجز")
+		return fmt.Errorf("الآجل للحجز المنجز فقط")
 	}
 	return nil
 }

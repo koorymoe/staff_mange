@@ -40,7 +40,7 @@ var errAPI = errors.New("telegram api")
 // call ينادي دالة من الـ API. الخطأ ما بيه الرابط (بيه الرمز).
 func (c *Client) call(method string, payload any, out any) error {
 	if !c.Enabled() {
-		return errors.New("telegram: البوت مطفي (ماكو رمز)")
+		return errors.New("telegram: البوت متوقف (لا يوجد رمز)")
 	}
 	body, _ := json.Marshal(payload)
 	resp, err := c.http.Post(c.base+"/bot"+c.token+"/"+method, "application/json", bytes.NewReader(body))
@@ -82,7 +82,7 @@ func (c *Client) SendMessage(chatID int64, text string) error {
 // SendPhoto يدز صورة (بايتات من مخزن الملفات) ويا تعليق قصير.
 func (c *Client) SendPhoto(chatID int64, data []byte, caption string) error {
 	if !c.Enabled() {
-		return errors.New("telegram: البوت مطفي (ماكو رمز)")
+		return errors.New("telegram: البوت متوقف (لا يوجد رمز)")
 	}
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)

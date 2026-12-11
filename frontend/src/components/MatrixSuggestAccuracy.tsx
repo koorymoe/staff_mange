@@ -31,18 +31,18 @@ export default function MatrixSuggestAccuracyPanel() {
         {a.kinds.map((k) => (
           <div key={k.kind} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
             <b className="text-sm">{k.title}</b>
-            <p className="mt-1 text-2xl font-black text-violet-700">{k.decided ? <PctWhy title={`قبول ${k.title}`} value={k.acceptPct} parts={{ numLabel: 'اقتراح اعتمده المنسق كامل', num: k.accepted, denLabel: 'اقتراح انحسم', den: k.decided }}
-              meaning={<>شكد مرة المنسق مشى على {k.title} بدون تغيير بآخر {a.days} يوم. «اعتمد جزء منه» ({k.partial}) و«غيّره» ({k.changed}) ما ينحسبن قبول. كل ما تعلى يعني اقتراحاته صايبة أكثر.</>}
-              source={<>اقتراحات ماتركس المسجّلة على الحجوزات وقرار المنسق عليها، بآخر {a.days} يوم.</>} /> : <span className="text-sm font-bold text-slate-400">بعد ماكو قرارات</span>}</p>
+            <p className="mt-1 text-2xl font-black text-violet-700">{k.decided ? <PctWhy title={`قبول ${k.title}`} value={k.acceptPct} parts={{ numLabel: 'اقتراح اعتمده المنسق كامل', num: k.accepted, denLabel: 'اقتراح حُسم', den: k.decided }}
+              meaning={<>عدد المرات التي اعتمد فيها المنسق {k.title} دون تغيير في آخر {a.days} يوم. لا يُحسب «اعتمد جزءاً منه» ({k.partial}) ولا «غيّره» ({k.changed}) قبولاً. وكلما ارتفعت كانت اقتراحاته أصوب.</>}
+              source={<>اقتراحات ماتركس المسجّلة على الحجوزات وقرار المنسق بشأنها، في آخر {a.days} يوم.</>} /> : <span className="text-sm font-bold text-slate-400">لا توجد قرارات بعد</span>}</p>
             <p>✅ اعتمده {k.accepted} · 🟡 اعتمد جزء منه {k.partial} · ✏️ غيّره {k.changed}</p>
             {(k.onTimeAccepted != null || k.onTimeChanged != null) && (
-              <p className="mt-1 text-slate-600">طلع بوقته: لمن اعتمدوه <PctWhy title="طلع بوقته لمن اعتمدوا الاقتراح" value={k.onTimeAccepted ?? null}
-                formula={<>من {k.sampleAccepted} حجز اعتمدوا بيه {k.title} وعنده وقت بداية مسجّل، الي بدا خلال ٣٠ دقيقة من موعده ÷ {k.sampleAccepted} = <b>{k.onTimeAccepted ?? '—'}%</b>.</>}
-                meaning={<>إذا هاي أعلى من نسبة «لمن انغيّر» ({k.onTimeChanged ?? '—'}%) يعني المشي على اقتراح ماتركس يطلّع الشغل بوقته أكثر.</>}
-                source={<>الحجوزات الي انحسم اقتراحها «اعتمده» بآخر {a.days} يوم: موعدها المحدد ووقت ما بدا الكادر الشغل فعلاً.</>} /> ({k.sampleAccepted}) · لمن انغيّر <PctWhy title="طلع بوقته لمن انغيّر الاقتراح" value={k.onTimeChanged ?? null}
-                formula={<>من {k.sampleChanged} حجز غيّروا بيه {k.title} وعنده وقت بداية مسجّل، الي بدا خلال ٣٠ دقيقة من موعده ÷ {k.sampleChanged} = <b>{k.onTimeChanged ?? '—'}%</b>.</>}
-                meaning={<>نقارنها ويا «لمن اعتمدوه» ({k.onTimeAccepted ?? '—'}%): إذا هاي أعلى، يعني تغيير المنسق چان أحسن من اقتراح ماتركس.</>}
-                source={<>الحجوزات الي انحسم اقتراحها «غيّره» بآخر {a.days} يوم: موعدها ووقت بداية الشغل الفعلي.</>} /> ({k.sampleChanged})</p>
+              <p className="mt-1 text-slate-600">بدأ في وقته: عند الاعتماد <PctWhy title="بدأ في وقته عند اعتماد الاقتراح" value={k.onTimeAccepted ?? null}
+                formula={<>من {k.sampleAccepted} حجز اعتُمد فيه {k.title} وله وقت بداية مسجّل، ما بدأ خلال ٣٠ دقيقة من موعده ÷ {k.sampleAccepted} = <b>{k.onTimeAccepted ?? '—'}%</b>.</>}
+                meaning={<>إذا كانت هذه أعلى من نسبة «عند التغيير» ({k.onTimeChanged ?? '—'}%) فهذا يعني أن اتباع اقتراح ماتركس يجعل العمل يبدأ في وقته أكثر.</>}
+                source={<>الحجوزات التي حُسم اقتراحها بـ«اعتمده» في آخر {a.days} يوم: موعدها المحدد والوقت الذي بدأ فيه الكادر العمل فعلاً.</>} /> ({k.sampleAccepted}) · عند التغيير <PctWhy title="بدأ في وقته عند تغيير الاقتراح" value={k.onTimeChanged ?? null}
+                formula={<>من {k.sampleChanged} حجز غُيّر فيه {k.title} وله وقت بداية مسجّل، ما بدأ خلال ٣٠ دقيقة من موعده ÷ {k.sampleChanged} = <b>{k.onTimeChanged ?? '—'}%</b>.</>}
+                meaning={<>نقارنها بـ«عند الاعتماد» ({k.onTimeAccepted ?? '—'}%): إذا كانت هذه أعلى، فتغيير المنسق كان أفضل من اقتراح ماتركس.</>}
+                source={<>الحجوزات التي حُسم اقتراحها بـ«غيّره» في آخر {a.days} يوم: موعدها ووقت بدء العمل الفعلي.</>} /> ({k.sampleChanged})</p>
             )}
           </div>
         ))}

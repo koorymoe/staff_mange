@@ -53,7 +53,7 @@ export default function ActionPlansPage() {
           <span className="ap-logo"><LineIcon n="shield" className="h-6 w-6" /></span>
           <div>
             <h1 className="ap-title">معالجة الحالات الحرجة</h1>
-            <p className="ap-sub">خطة لكل موظف عنده مشكلة بالشغل: الهدف، والمدة، والمتابعة، وشنو الإجراء التالي. داخلية — الموظف ما يشوفها.</p>
+            <p className="ap-sub">خطة لكل موظف لديه مشكلة في العمل: الهدف، والمدة، والمتابعة، والإجراء التالي. وهي داخلية — لا يراها الموظف.</p>
           </div>
         </div>
         <button type="button" className="ap-btn primary" onClick={() => setCreating(true)}><LineIcon n="plus" />خطة جديدة</button>
@@ -75,7 +75,7 @@ export default function ActionPlansPage() {
         </div>
         {loadErr && <p className="ap-err">{loadErr}</p>}
         {!plans && !loadErr && <p className="ap-sub py-8 text-center">جاري التحميل…</p>}
-        {plans && rows.length === 0 && <p className="ap-sub py-8 text-center">ماكو خطط هنا.</p>}
+        {plans && rows.length === 0 && <p className="ap-sub py-8 text-center">لا توجد خطط هنا.</p>}
         {rows.length > 0 && (
           <table className="ap-table w-full text-right">
             <thead><tr><th>الموظف</th><th>المشكلة</th><th>الهدف</th><th>المدة</th><th>الحالة</th><th>متابعات</th><th></th></tr></thead>
@@ -138,15 +138,15 @@ function CreateModal({ onClose, onDone }: { onClose: () => void; onDone: () => v
             {(Object.keys(PROBLEMS) as APProblem[]).map((k) => <option key={k} value={k}>{PROBLEMS[k]}</option>)}
           </select>
         </label>
-        <label>منين جاي التقرير
+        <label>مصدر التقرير
           <select value={f.source} onChange={(e) => set('source', e.target.value as APSource)}>
             {(Object.keys(SOURCES) as APSource[]).map((k) => <option key={k} value={k}>{SOURCES[k]}</option>)}
           </select>
         </label>
       </div>
-      <label>شنو المشكلة بالتفصيل<textarea rows={2} value={f.details} onChange={(e) => set('details', e.target.value)} placeholder="مثلاً: تقارير الحجوزات تتأخر يومين" /></label>
-      <label>الهدف (التارگت) *<textarea rows={2} value={f.target} onChange={(e) => set('target', e.target.value)} placeholder="مثلاً: كل تقرير ينرفع بنفس يوم الحجز" /></label>
-      <label>الخطوات المطلوبة<textarea rows={2} value={f.steps} onChange={(e) => set('steps', e.target.value)} placeholder="شنو لازم يسوي حتى يوصل للهدف" /></label>
+      <label>ما المشكلة بالتفصيل<textarea rows={2} value={f.details} onChange={(e) => set('details', e.target.value)} placeholder="مثلاً: تتأخر تقارير الحجوزات يومين" /></label>
+      <label>الهدف *<textarea rows={2} value={f.target} onChange={(e) => set('target', e.target.value)} placeholder="مثلاً: يُرفع كل تقرير في يوم الحجز نفسه" /></label>
+      <label>الخطوات المطلوبة<textarea rows={2} value={f.steps} onChange={(e) => set('steps', e.target.value)} placeholder="ما الذي يجب أن يفعله ليبلغ الهدف" /></label>
       <label>نهاية المدة *
         <input type="date" value={f.dueDate} onChange={(e) => set('dueDate', e.target.value)} />
         <span className="ap-quick">{[7, 14, 30].map((n) => <button key={n} type="button" onClick={() => set('dueDate', plusDays(n))}>{n} يوم</button>)}</span>
@@ -199,12 +199,12 @@ function PlanModal({ p, onClose, onChanged }: { p: ActionPlan; onClose: () => vo
 
       <div>
         <p className="ap-h">المتابعات</p>
-        {!notes ? <p className="ap-sub">…</p> : notes.length === 0 ? <p className="ap-sub">ماكو متابعات بعد.</p> : (
+        {!notes ? <p className="ap-sub">…</p> : notes.length === 0 ? <p className="ap-sub">لا توجد متابعات بعد.</p> : (
           <ul className="ap-notes">{notes.map((n) => <li key={n.id}><p>{n.note}</p><span>{n.by} · {new Date(n.createdAt).toLocaleString('en-GB', { timeZone: 'Asia/Baghdad', dateStyle: 'short', timeStyle: 'short' })}</span></li>)}</ul>
         )}
         {isOpen && (
           <div className="mt-2 flex gap-2">
-            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="اكتب متابعة (شنو تحسّن، شنو بعده…)" />
+            <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="اكتب متابعة (ما الذي تحسّن، وما الذي بقي…)" />
             <button type="button" className="ap-btn" disabled={busy || !note.trim()} onClick={() => run(() => actionPlansApi.addNote(p.id, note.trim()), () => setNote(''))}>إضافة</button>
           </div>
         )}
@@ -232,8 +232,8 @@ function PlanModal({ p, onClose, onChanged }: { p: ActionPlan; onClose: () => vo
             <button type="button" className={`ap-btn ${cl.status === 'RESOLVED' ? 'ok' : ''}`} onClick={() => setCl({ ...cl, status: 'RESOLVED' })}>✓ تعالجت</button>
             <button type="button" className={`ap-btn ${cl.status === 'NOT_RESOLVED' ? 'bad' : ''}`} onClick={() => setCl({ ...cl, status: 'NOT_RESOLVED' })}>✕ ما تعالجت</button>
           </div>
-          <label>شنو صار *<textarea rows={2} value={cl.outcome} onChange={(e) => setCl({ ...cl, outcome: e.target.value })} /></label>
-          <label>الإجراء التالي {cl.status === 'NOT_RESOLVED' ? '*' : '(اختياري)'}<textarea rows={2} value={cl.nextAction} onChange={(e) => setCl({ ...cl, nextAction: e.target.value })} placeholder="مثلاً: تدريب أسبوع ويا الليدر، نقل لوحدة ثانية، إنذار مكتوب…" /></label>
+          <label>ما الذي حدث *<textarea rows={2} value={cl.outcome} onChange={(e) => setCl({ ...cl, outcome: e.target.value })} /></label>
+          <label>الإجراء التالي {cl.status === 'NOT_RESOLVED' ? '*' : '(اختياري)'}<textarea rows={2} value={cl.nextAction} onChange={(e) => setCl({ ...cl, nextAction: e.target.value })} placeholder="مثلاً: تدريب أسبوع مع الليدر، نقل إلى وحدة أخرى، إنذار مكتوب…" /></label>
           <div className="flex justify-end gap-2">
             <button type="button" className="ap-btn" onClick={() => setMode('')}>رجوع</button>
             <button type="button" className="ap-btn primary" disabled={busy || !cl.outcome.trim() || (cl.status === 'NOT_RESOLVED' && !cl.nextAction.trim())}

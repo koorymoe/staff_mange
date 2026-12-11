@@ -32,7 +32,7 @@ func (h *BookingDeleteRequestHandler) Create(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if _, ok := model.BookingDeleteChannelLabels[req.Channel]; !ok {
-		WriteError(w, http.StatusBadRequest, "اختر القناة الي جاء منها الطلب")
+		WriteError(w, http.StatusBadRequest, "اختر القناة التي جاء منها الطلب")
 		return
 	}
 	if _, ok := model.BookingDeleteTypeLabels[req.RequestType]; !ok {
@@ -77,7 +77,7 @@ func (h *BookingDeleteRequestHandler) Decide(w http.ResponseWriter, r *http.Requ
 	// ⚠️ الإنشاء كان يشعر المراقب والمدير، والقرار ما يشعر **الطالب**
 	// — فالإداري يطلب حذف حجز وما يعرف أبداً شنو صار بطلبه.
 	if h.notify != nil && out != nil && out.RequestedByID != "" {
-		msg := "❌ انرفض طلب حذف الحجز"
+		msg := "❌ رُفض طلب حذف الحجز"
 		if req.Approve {
 			msg = "✅ انوافق على طلب حذف الحجز"
 		}
@@ -98,7 +98,7 @@ func (h *BookingDeleteRequestHandler) NeedsInfo(w http.ResponseWriter, r *http.R
 	}
 	// الملاحظة إجبارية — «معلقة بلا سبب» ما يفرق عن التجاهل
 	if strings.TrimSpace(req.Note) == "" {
-		WriteError(w, http.StatusBadRequest, "اكتب شنو المعلومة الناقصة")
+		WriteError(w, http.StatusBadRequest, "اكتب المعلومة الناقصة")
 		return
 	}
 	out, err := h.repo.SetNeedsInfo(r.PathValue("id"), strings.TrimSpace(req.Note), middleware.EmployeeIDFromContext(r))

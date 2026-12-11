@@ -15,7 +15,7 @@ type Item = {
 }
 type Resp = { items: Item[]; canDecide: boolean; canReport?: boolean }
 type Bk = { code: string; customer: string; phone: string; service: string; completedAt: string | null; status: string; crew: string; complaints: number }
-const ST = { PENDING: ['⏳ ينتظر المراقب', 'bg-amber-100 text-amber-800'], APPROVED: ['✅ انوافق', 'bg-emerald-100 text-emerald-800'], REJECTED: ['🚫 انرفض', 'bg-slate-200 text-slate-600'] } as const
+const ST = { PENDING: ['⏳ ينتظر المراقب', 'bg-amber-100 text-amber-800'], APPROVED: ['✅ تمت الموافقة', 'bg-emerald-100 text-emerald-800'], REJECTED: ['🚫 رُفض', 'bg-slate-200 text-slate-600'] } as const
 const inp = 'w-full rounded-lg border border-slate-300 p-2 text-sm'
 
 /** بحث حجز: تكتب رقم الزبون أو اسمه أو كود الحجز، وتختار من القائمة. */
@@ -65,12 +65,12 @@ function LinkFix({ id, onDone }: { id: string; onDone: (r: Resp) => void }) {
   const save = async () => {
     if (!b) return
     setBusy(true)
-    try { onDone(await apiRequest<Resp>(`/rework/${id}/fix`, { method: 'POST', body: JSON.stringify({ fixCode: b.code }) })); notify('انربط حجز التصحيح ✅', 'success') }
+    try { onDone(await apiRequest<Resp>(`/rework/${id}/fix`, { method: 'POST', body: JSON.stringify({ fixCode: b.code }) })); notify('رُبط حجز التصحيح ✅', 'success') }
     catch (e) { notify(e instanceof Error ? e.message : 'تعذر') } finally { setBusy(false) }
   }
   return (
     <div className="mt-2 space-y-2 rounded-xl bg-slate-50 p-3">
-      <BookingPicker label="حجز التصحيح (الي رجعوا بيه للزبون)" value={b} onPick={setB} />
+      <BookingPicker label="حجز التصحيح (الذي عادوا به إلى الزبون)" value={b} onPick={setB} />
       {b && <button type="button" disabled={busy} onClick={() => void save()} className="rounded-lg bg-[#0f2040] px-4 py-1.5 text-sm font-bold text-white disabled:opacity-50">اربط</button>}
     </div>
   )
@@ -100,12 +100,12 @@ export default function ReworkPage() {
     try {
       setD(await apiRequest<Resp>('/rework', { method: 'POST', body: JSON.stringify({ origCode: orig.code, fixCode: fix?.code ?? '', note }) }))
       setOrig(null); setFix(null); setNote('')
-      notify('انسجّل — ينتظر موافقة المراقب ✅', 'success')
+      notify('سُجّل — ينتظر موافقة المراقب ✅', 'success')
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') } finally { setBusy('') }
   }
   const decide = async (id: string, approve: boolean) => {
     setBusy(id)
-    try { setD(await apiRequest<Resp>(`/rework/${id}/decide`, { method: 'POST', body: JSON.stringify({ approve }) })); notify(approve ? 'انوافق وانتقل المبلغ ✅' : 'انرفض', 'success') } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') } finally { setBusy('') }
+    try { setD(await apiRequest<Resp>(`/rework/${id}/decide`, { method: 'POST', body: JSON.stringify({ approve }) })); notify(approve ? 'انوافق وانتقل المبلغ ✅' : 'رُفض', 'success') } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') } finally { setBusy('') }
   }
   return (
     <div className="mx-auto max-w-5xl space-y-4" data-testid="rework">
@@ -113,22 +113,22 @@ export default function ReworkPage() {
         <h1 className="text-2xl font-extrabold text-[#0f2040]">🔧 الخطأ الفني والتصحيح</h1>
         <p className="text-sm text-slate-500">
           {reporter
-            ? 'لمن تكتشف خطأ فني بالاتصال أو الشكوى: ابحث الحجز برقم الزبون أو اسمه، ومعلوماته تطلع لحالها. حجز التصحيح تربطه هسه أو بعدين لمن يرجعون للزبون.'
-            : 'إذا رجعتوا لزبون تصلّحون غلط كادر سابق: اختاروا الحجزين واكتبوا الخطأ.'}
-          {' '}المراقب يوافق، ووقت التصحيح × سعر ساعة الي صلّح ينضاف إله وينخصم من الكادر الأول.
+            ? 'عندما تكتشف خطأً فنياً من الاتصال أو الشكوى: ابحث عن الحجز برقم الزبون أو اسمه، فتظهر معلوماته تلقائياً. ويمكنك ربط حجز التصحيح الآن أو لاحقاً حين يعودون إلى الزبون.'
+            : 'إذا عدتم إلى زبون لإصلاح خطأ كادر سابق: اختاروا الحجزين واكتبوا الخطأ.'}
+          {' '}يوافق المراقب، ثم يُضاف وقت التصحيح × سعر ساعة من أصلح إليه ويُخصم من الكادر الأول.
         </p>
       </header>
       <section className="space-y-3 rounded-2xl bg-white p-4 shadow-sm">
         <div className="grid gap-3 md:grid-cols-2">
-          <BookingPicker label="الحجز الي بيه الخطأ" value={orig} onPick={setOrig} />
-          <BookingPicker label={reporter ? 'حجز التصحيح (اختياري — تكدر تربطه بعدين)' : 'حجز التصحيح'} value={fix} onPick={setFix} />
+          <BookingPicker label="الحجز الذي فيه الخطأ" value={orig} onPick={setOrig} />
+          <BookingPicker label={reporter ? 'حجز التصحيح (اختياري — يمكنك ربطه لاحقاً)' : 'حجز التصحيح'} value={fix} onPick={setFix} />
         </div>
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="شنو چان الخطأ الفني (وشلون انكشف: اتصال، شكوى…)" className={inp} />
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder="ما الخطأ الفني (وكيف اكتُشف: اتصال، شكوى…)" className={inp} />
         <button type="button" disabled={busy === 'new' || !orig || (!reporter && !fix) || note.trim().length < 5} onClick={() => void submit()}
           className="rounded-lg bg-[#0f2040] px-6 py-2 text-sm font-bold text-white disabled:opacity-40">سجّل</button>
       </section>
       <section className="space-y-2">
-        {d.items.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-slate-500">ماكو أخطاء مسجّلة بعد.</p>}
+        {d.items.length === 0 && <p className="rounded-2xl bg-white p-6 text-center text-slate-500">لا توجد أخطاء مسجّلة بعد.</p>}
         {d.canDecide && scans.length > 0 && (
           <div className="rounded-2xl border border-violet-200 bg-violet-50 p-3 text-sm">
             <button type="button" className="w-full text-right font-bold text-violet-900" onClick={() => setShowScans(!showScans)}>
@@ -136,7 +136,7 @@ export default function ReworkPage() {
             </button>
             {showScans && <ul className="mt-2 space-y-1">{scans.map((x) => (
               <li key={x.fixCode} className="rounded-lg bg-white px-2 py-1 text-xs">
-                <bdi dir="ltr">{x.fixCode}</bdi> ← <bdi dir="ltr">{x.origCode}</bdi>: <b>{({ PREV_CREW: '🔴 خطأ الكادر الأول', NOT_CREW: '🟢 مو خطأ الكادر', UNKNOWN: '⚪ ما يكفي للحكم', SAME_CREW: '⚪ نفس الكادر' } as Record<string, string>)[x.verdict] ?? x.verdict}</b>
+                <bdi dir="ltr">{x.fixCode}</bdi> ← <bdi dir="ltr">{x.origCode}</bdi>: <b>{({ PREV_CREW: '🔴 خطأ الكادر الأول', NOT_CREW: '🟢 ليس خطأ الكادر', UNKNOWN: '⚪ لا يكفي للحكم', SAME_CREW: '⚪ الكادر نفسه' } as Record<string, string>)[x.verdict] ?? x.verdict}</b>
                 {x.reason && <> — {x.reason}</>}
               </li>))}</ul>}
           </div>
@@ -145,12 +145,12 @@ export default function ReworkPage() {
           <div key={x.id} className="space-y-1 rounded-2xl bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <b className="text-[#0f2040]">
-                {x.fixCode ? <><bdi dir="ltr">{x.fixCode}</bdi> صلّح <bdi dir="ltr">{x.origCode}</bdi></> : <>خطأ بالحجز <bdi dir="ltr">{x.origCode}</bdi> — لسه ما انربط التصحيح</>}
+                {x.fixCode ? <><bdi dir="ltr">{x.fixCode}</bdi> صلّح <bdi dir="ltr">{x.origCode}</bdi></> : <>خطأ بالحجز <bdi dir="ltr">{x.origCode}</bdi> — لم يُربط التصحيح بعد</>}
               </b>
               <span className={`rounded-full px-3 py-0.5 text-xs font-bold ${ST[x.status][1]}`}>{ST[x.status][0]}</span>
             </div>
             <p className="text-sm text-slate-700">{x.note}</p>
-            <p className="text-xs text-slate-500">الي صلّحوا: {x.fixCrew || '—'} · الكادر الأول: {x.origCrew || '—'} · سجّله {x.by} · {fmtDateTime(x.createdAt)}</p>
+            <p className="text-xs text-slate-500">من أصلحوا: {x.fixCrew || '—'} · الكادر الأول: {x.origCrew || '—'} · سجّله {x.by} · {fmtDateTime(x.createdAt)}</p>
             {x.status === 'APPROVED' && <p className="text-sm">⏱️ {x.hours} ساعة · 💰 <b dir="ltr">{Math.round(x.amount ?? 0).toLocaleString('en-US')}</b> د.ع انتقلت{x.decidedBy ? ` — وافق ${x.decidedBy}` : ''}</p>}
             {x.decisionNote && <p className="text-xs text-slate-500">ملاحظة: {x.decisionNote}</p>}
             {x.status === 'PENDING' && !x.fixCode && <LinkFix id={x.id} onDone={setD} />}

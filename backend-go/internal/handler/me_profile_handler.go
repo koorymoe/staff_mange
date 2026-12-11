@@ -61,7 +61,7 @@ func (h *MeProfileHandler) Get(w http.ResponseWriter, r *http.Request) {
 		"experienceYears", COALESCE("hasDrivingLicense", false) AS "hasDrivingLicense", COALESCE("isLeader", false) AS "isLeader",
 		"createdAt"::date::text AS "createdAt"
 		FROM "Employee" WHERE id = $1`, me); err != nil {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	att := []meAttendance{}
@@ -88,7 +88,7 @@ func (h *MeProfileHandler) SetEmail(w http.ResponseWriter, r *http.Request) {
 	e := strings.TrimSpace(in.Email)
 	if e != "" {
 		if a, err := mail.ParseAddress(e); err != nil || a.Address != e || len(e) > 120 {
-			WriteError(w, http.StatusBadRequest, "الإيميل مو صحيح")
+			WriteError(w, http.StatusBadRequest, "البريد الإلكتروني غير صحيح")
 			return
 		}
 	}

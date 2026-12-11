@@ -39,17 +39,17 @@ test('وحدة التدريب: شجرة المنهج + الماتشينغ + تق
 
   // ── الماتشينغ ──
   await page.getByRole('button', { name: /الماتشينغ/ }).click()
-  await expect(page.getByRole('heading', { name: /منو يحتاج تدريب/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /من يحتاج تدريباً/ })).toBeVisible()
   const topic = `الحفر ${tag}`
   const addBox = page.locator('div', { has: page.getByRole('heading', { name: /أضف تدريب إلزامي/ }) }).last()
   await addBox.locator('select').selectOption({ label: techName })
-  await addBox.getByPlaceholder('يتدرب على شنو').fill(topic)
+  await addBox.getByPlaceholder('على ماذا يتدرب').fill(topic)
   await addBox.getByPlaceholder('السبب').fill('الليدر بلّغ إنه ما يعرف يحفر')
   await addBox.getByRole('button', { name: 'إضافة' }).click()
   const need = page.getByTestId('need-row').filter({ hasText: topic })
   await expect(need.getByText(/إلزامي/)).toBeVisible()
   await expect(need.getByRole('button', { name: 'ما يحتاج' })).toHaveCount(0) // الإلزامي ما ينلغي
-  await need.getByRole('button', { name: '📖 بدي التدريب' }).click()
+  await need.getByRole('button', { name: '📖 ابدأ التدريب' }).click()
   await expect(need.getByText('📖 بالتدريب')).toBeVisible()
   await need.getByRole('button', { name: /خلص — اكتب التقرير/ }).click()
   await need.getByPlaceholder(/تقرير التدريب/).fill('تدرب يومين على الحفر وطبّق بحجز')

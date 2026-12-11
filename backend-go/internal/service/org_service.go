@@ -340,7 +340,7 @@ type OrgAssignInput struct {
 	Note         string  `json:"note"`
 }
 
-var ErrOrgSeatTaken = errors.New("هالمكان بي مدير/نائب هسه — أنهِ منصبه أول أو عيّن بمكان ثاني")
+var ErrOrgSeatTaken = errors.New("في هذا المكان مدير/نائب الآن — أنهِ منصبه أولاً أو عيّن في مكان آخر")
 
 // Assign يعيّن موظف بمنصب ويمنحه حزمة مكانه.
 func (s *OrgService) Assign(actorID string, in OrgAssignInput) (*model.OrgAssignment, error) {
@@ -358,19 +358,19 @@ func (s *OrgService) Assign(actorID string, in OrgAssignInput) (*model.OrgAssign
 	if in.UnitID != "" {
 		var div string
 		if err := s.db.Get(&div, `SELECT "divisionId" FROM "OrgUnit" WHERE id = $1`, in.UnitID); err != nil {
-			return nil, errors.New("الوحدة مو موجودة")
+			return nil, errors.New("الوحدة غير موجودة")
 		}
 		if in.DivisionID == "" {
 			in.DivisionID = div
 		}
 		if div != in.DivisionID {
-			return nil, errors.New("الوحدة مو تابعة لهالإدارة")
+			return nil, errors.New("الوحدة ليست تابعة لهذه الإدارة")
 		}
 		unit = in.UnitID
 	} else {
 		var n int
 		if err := s.db.Get(&n, `SELECT count(*) FROM "OrgDivision" WHERE id = $1`, in.DivisionID); err != nil || n == 0 {
-			return nil, errors.New("الإدارة مو موجودة")
+			return nil, errors.New("الإدارة غير موجودة")
 		}
 	}
 	tx, err := s.db.Beginx()
@@ -381,10 +381,10 @@ func (s *OrgService) Assign(actorID string, in OrgAssignInput) (*model.OrgAssign
 	// قفل الموظف أول — تعيينين بنفس الوكت لنفس الموظف ما يتسابقون على الصلاحيات
 	var active string
 	if err := tx.Get(&active, `SELECT status FROM "Employee" WHERE id = $1 FOR UPDATE`, in.EmployeeID); err != nil {
-		return nil, errors.New("الموظف مو موجود")
+		return nil, errors.New("الموظف غير موجود")
 	}
 	if active != "ACTIVE" {
-		return nil, errors.New("الموظف مو فعّال")
+		return nil, errors.New("الموظف غير فعّال")
 	}
 	var id string
 	err = tx.Get(&id, `INSERT INTO "OrgAssignment" ("employeeId", "divisionId", "unitId", position, "allowanceIQD", note, "createdById")
@@ -423,7 +423,7 @@ func (s *OrgService) End(actorID, id, reason string) (*model.OrgAssignment, erro
 	err = tx.Get(&emp, `UPDATE "OrgAssignment" SET "endedAt" = now(), "endedById" = NULLIF($2, ''), "endReason" = $3
 		WHERE id = $1 AND "endedAt" IS NULL RETURNING "employeeId"`, id, actorID, reason)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, errors.New("المنصب مو موجود أو منتهي")
+		return nil, errors.New("المنصب غير موجود أو منتهٍ")
 	}
 	if err != nil {
 		return nil, err
@@ -496,7 +496,18 @@ func orgDesired(q orgQuerier, empID string) (map[string]bool, error) {
 		JOIN "OrgUnit" u ON u."divisionId" = a."divisionId"
 		JOIN "OrgBundle" b ON b.scope = u.id
 		WHERE a."employeeId" = $1 AND a."endedAt" IS NULL AND a."unitId" IS NULL AND a.position IN ('DIRECTOR', 'DEPUTY')
-		  AND (NOT b."headOnly" OR a.position = 'DIRECTOR')`, empID)
+		  AND (NOT b."headOnly" OR a.position = 'DIRECTOR')
+		UNION
+		-- (المرحلة ١ج — 12-10) أدوار المناصب على طريقة v2 (AuthzPositionRole)
+		SELECT DISTINCT rp.permission FROM "OrgAssignment" a
+		JOIN "AuthzPositionRole" pr ON pr."endedAt" IS NULL
+		  AND (pr.position IS NULL OR pr.position = a.position)
+		  AND (pr."unitId" = a."unitId"
+		    OR (pr."unitId" IS NULL AND pr."divisionId" = a."divisionId" AND (a."unitId" IS NULL OR pr."includeUnits"))
+		    OR (pr."unitId" IS NULL AND pr."divisionId" IS NULL))
+		JOIN "AuthzRole" r ON r.id = pr."roleId" AND r."retiredAt" IS NULL
+		JOIN "AuthzRolePermission" rp ON rp."roleId" = r.id AND rp."removedAt" IS NULL
+		WHERE a."employeeId" = $1 AND a."endedAt" IS NULL`, empID)
 	if err != nil {
 		return nil, err
 	}

@@ -148,7 +148,7 @@ func (s *MonitorReviewService) InvoiceStage(stage, invoiceID, title, summary, ow
 // شنو يصلّح. فالنص إجباري بالتأشير، وبالحروف مو البايتات.
 func (s *MonitorReviewService) Decide(id, monitorID string, req model.DecideMonitorReviewRequest) (*model.MonitorReview, error) {
 	if req.Flag && utf8.RuneCountInString(strings.TrimSpace(req.Note)) < 5 {
-		return nil, fmt.Errorf("اكتب الملاحظة — الموظف لازم يعرف شنو يصلّح")
+		return nil, fmt.Errorf("اكتب الملاحظة — يجب أن يعرف الموظف ما الذي يصلحه")
 	}
 	row, err := s.repo.Decide(id, monitorID, req)
 	if err != nil {

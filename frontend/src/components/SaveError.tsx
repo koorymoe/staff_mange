@@ -19,7 +19,7 @@ export default function SaveError({ message, onClose }: {
       <div className="min-w-0">
         <p className="text-sm font-extrabold text-red-800">⚠️ {message}</p>
         <p className="mt-0.5 text-xs text-red-700">
-          التغيير <b>ما انحفظ</b> — جرّب مرة ثانية. إذا تكرر، دز صورة الرسالة للدعم.
+          التغيير <b>لم يُحفظ</b> — جرّب مرة أخرى. وإذا تكرر، فأرسل صورة الرسالة إلى الدعم.
         </p>
       </div>
       <button

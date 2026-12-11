@@ -260,10 +260,10 @@ export default function AddEmployeeWizard({ onClose, onCreated, limited = false 
                 <>
                   <label className="text-xs font-bold text-slate-500">الدور الوظيفي بالنظام</label>
                   {limited && scope !== null && scope.length === 0 && (
-                    <p className="rounded-lg bg-amber-50 p-2 text-xs font-bold text-amber-800">المالك ما حدد إلك أدوار تضيفها بعد — اطلب منه يحددها من شاشة الصلاحيات.</p>
+                    <p className="rounded-lg bg-amber-50 p-2 text-xs font-bold text-amber-800">لم يحدد المالك لك أدواراً تضيفها بعد — اطلب منه تحديدها من شاشة الصلاحيات.</p>
                   )}
                   {limited && !roleChoices.includes(role) && roleChoices.length > 0 && (
-                    <p className="text-xs text-amber-700">اختار دور من المسموحة إلك.</p>
+                    <p className="text-xs text-amber-700">اختر دوراً من الأدوار المسموحة لك.</p>
                   )}
                   <div className="grid grid-cols-2 gap-2">
                     {roleChoices.map(key => {

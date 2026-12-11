@@ -51,7 +51,7 @@ func (h *VoucherHandler) Cancel(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.svc.Cancel(middleware.EmployeeIDFromContext(r), r.PathValue("id"), in.Reason); err != nil {
 		if errors.Is(err, service.ErrDesignHidden) {
-			WriteError(w, http.StatusNotFound, "مو موجود أو ملغي")
+			WriteError(w, http.StatusNotFound, "غير موجود أو ملغى")
 			return
 		}
 		WriteError(w, http.StatusBadRequest, err.Error())

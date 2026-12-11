@@ -91,7 +91,7 @@ func (h *VehicleHandler) Create(w http.ResponseWriter, r *http.Request) {
 	if details != (model.UpdateVehicleRequest{}) {
 		updated, err := h.service.Update(vehicle.ID, details)
 		if err != nil {
-			WriteError(w, http.StatusBadRequest, "انضافت السيارة بس التفاصيل ما انحفظت: "+err.Error())
+			WriteError(w, http.StatusBadRequest, "أُضيفت السيارة لكن لم تُحفظ التفاصيل: "+err.Error())
 			return
 		}
 		vehicle = updated
@@ -401,7 +401,7 @@ func (h *VehicleHandler) ExportVehicleWashMonthly(w http.ResponseWriter, r *http
 	f := excelize.NewFile()
 	sheet := "إحصائيات الغسل"
 	f.SetSheetName("Sheet1", sheet)
-	headers := []string{"السيارة", "رقم اللوحة", "الشهر", "عدد الغسلات", "متوسط الجودة (٠–٤)", "منو غسلها (وكم مرة)", "مجموع النقاط"}
+	headers := []string{"السيارة", "رقم اللوحة", "الشهر", "عدد الغسلات", "متوسط الجودة (٠–٤)", "من غسلها (وكم مرة)", "مجموع النقاط"}
 	for i, head := range headers {
 		cell, _ := excelize.CoordinatesToCellName(i+1, 1)
 		_ = f.SetCellValue(sheet, cell, head)

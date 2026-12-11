@@ -35,17 +35,17 @@ export default function MyScoreCard() {
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-3 text-right">
         <span>
           <b className="text-sm text-slate-800">🏅 تقييمي النهائي — شهر {d.month}</b>
-          <span className="block text-[11px] text-slate-500">{d.techParts ? 'البنود ٨٠٪ + رأي ماتركس ٢٠٪' : '٦٠٪ من شغلك المسجّل + ٤٠٪ من تقييم مسؤولك'}{d.reliability != null && <> · 🛡️ الالتزام (رقم منفصل، مو التقييم النهائي) <b><PctWhy title="الالتزام" value={Math.round(d.reliability)}
+          <span className="block text-[11px] text-slate-500">{d.techParts ? 'البنود ٨٠٪ + رأي ماتركس ٢٠٪' : '٦٠٪ من عملك المسجّل + ٤٠٪ من تقييم مسؤولك'}{d.reliability != null && <> · 🛡️ الالتزام (رقم منفصل، وليس التقييم النهائي) <b><PctWhy title="الالتزام" value={Math.round(d.reliability)}
             formula={<>معدّل {d.reliabilityParts.length} جزء: ({d.reliabilityParts.map((p) => `${Math.round(p.pct)}`).join(' + ')}) ÷ {d.reliabilityParts.length} = <b>{Math.round(d.reliability)}%</b></>}
-            meaning={<>شكد نگدر نعتمد عليك بالأشياء الأساسية: الحضور، الجرد، الورق، المهام، الشكاوى، الإجازات، المشاكل ويا الزملاء، العدّة والـKPI. كل جزء يبدي من ١٠٠ وينزل بقدر الي عليك.</>}
-            source={<>سجلات هالشهر: الحضور، جرد العدّة، أوراق الحجوزات، المهام، شكاوى الزبائن، الإجازات، والملاحظات الوظيفية.</>}>
+            meaning={<>إلى أي حد يمكن الاعتماد عليك في الأساسيات: الحضور، والجرد، والأوراق، والمهام، والشكاوى، والإجازات، والمشكلات مع الزملاء، والعُدّة، والـKPI. يبدأ كل جزء من ١٠٠ وينخفض بقدر ما عليك.</>}
+            source={<>سجلات هذا الشهر: الحضور، جرد العدّة، أوراق الحجوزات، المهام، شكاوى الزبائن، الإجازات، والملاحظات الوظيفية.</>}>
             <ul className="space-y-0.5 text-xs">{d.reliabilityParts.map((p) => <li key={p.key}>• {p.label}: <b>{Math.round(p.pct)}%</b> — {p.detail}</li>)}</ul>
-          </PctWhy></b></>}{tip && <> · أكثر شي نزّله: <b>{tip.title}</b></>}</span>
+          </PctWhy></b></>}{tip && <> · أكثر ما خفّضه: <b>{tip.title}</b></>}</span>
         </span>
-        <b className="text-2xl" style={{ color }}>{d.final == null ? <span className="text-sm text-slate-500">{d.lowEvidence ? 'بعد ماكو بيانات كافية' : 'ماكو تقييم'}</span> : <PctWhy title="تقييمي هالشهر" value={Math.round(d.final)}
+        <b className="text-2xl" style={{ color }}>{d.final == null ? <span className="text-sm text-slate-500">{d.lowEvidence ? 'لا توجد بيانات كافية بعد' : 'لا يوجد تقييم'}</span> : <PctWhy title="تقييمي هذا الشهر" value={Math.round(d.final)}
           formula={<ScoreSteps d={d} />}
-          meaning={<>رقمك هالشهر. ٨٠% فما فوق أخضر، ٦٠–٧٩ برتقالي، أقل أحمر. ترفعه لمن تكسب نقاط ماتركس (شغل بوقته، ورق كامل…)، ومسؤوليك يقيّموك زين، وتحضر بوقتك، وشغلك يدخّل للشركة قد راتبك.{tip ? ` أكثر شي نزّله: ${tip.title}.` : ''}{d.prevFinal != null ? ` الشهر الماضي چان ${Math.round(d.prevFinal)}%.` : ''}{d.trend != null && Math.abs(d.trend) >= 2 ? (d.trend > 0 ? ` 📈 صاعد ${Math.round(d.trend)} عن معدّلك بآخر ٣ أشهر — كمّل!` : ` 📉 نازل ${Math.round(-d.trend)} عن معدّلك بآخر ٣ أشهر.`) : ''}</>}
-          source={<>نقاط ماتركس المسجّلة عليك هالشهر من الحجوزات والحضور والمهام، وتقييمات مسؤوليك (من ١ لـ٥)، وسجل حضورك مقابل جدولك. التفصيل الكامل تفتحه بالضغط على البطاقة.</>} />}</b>
+          meaning={<>رقمك هذا الشهر. ٨٠% فما فوق أخضر، و٦٠–٧٩ برتقالي، وأقل أحمر. ترفعه حين تكسب نقاط ماتركس (عمل في وقته، أوراق كاملة…)، ويقيّمك مسؤولوك تقييماً جيداً، وتحضر في وقتك، ويُدخل عملك للشركة بقدر راتبك.{tip ? ` أكثر ما خفّضه: ${tip.title}.` : ''}{d.prevFinal != null ? ` الشهر الماضي كان ${Math.round(d.prevFinal)}%.` : ''}{d.trend != null && Math.abs(d.trend) >= 2 ? (d.trend > 0 ? ` 📈 صاعد ${Math.round(d.trend)} عن معدّلك بآخر ٣ أشهر — كمّل!` : ` 📉 نازل ${Math.round(-d.trend)} عن معدّلك بآخر ٣ أشهر.`) : ''}</>}
+          source={<>نقاط ماتركس المسجّلة عليك هذا الشهر من الحجوزات والحضور والمهام، وتقييمات مسؤوليك (من ١ إلى ٥)، وسجل حضورك مقابل جدولك. وتفتح التفصيل الكامل بالضغط على البطاقة.</>} />}</b>
       </button>
       {tip?.advice && !open && <p className="mt-1 text-xs text-violet-800">💡 {tip.advice}</p>}
       {open && <div className="mt-3"><ScoreBreakdown d={d} mine /></div>}

@@ -34,7 +34,7 @@ export default function GpsInstallCostsPage() {
   const cell = (month: string, name: string) =>
     rows.find((r) => r.month === month && r.employeeName === name)
 
-  // ماكو بيانات شد بعد — نوضح السبب بدل شاشة فاضية أو كراش
+  // لا توجد بيانات تركيب بعد — نوضح السبب بدل شاشة فاضية أو كراش
   if (rows.length === 0) {
     return (
       <div dir="rtl" className="space-y-6">
@@ -43,14 +43,14 @@ export default function GpsInstallCostsPage() {
           <p className="mt-1 text-sm text-blue-200">تكاليف شد أجهزة الجي بي اس — تفصيلي لكل الكوادر</p>
         </div>
         <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
-          <p className="text-lg font-bold text-slate-700">ماكو بيانات شد بعد</p>
+          <p className="text-lg font-bold text-slate-700">لا توجد بيانات تركيب بعد</p>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-slate-500">
-            هذي الشاشة تحسب تكاليف <b>شد أجهزة الجي بي اس</b> من سجلات الشد نفسها (منفّذ الشد
-            وتكلفته). تبقى فاضية لحد ما تنستورد بيانات الجي بي اس القديمة أو تنسجّل عمليات شد
-            جديدة بالنظام.
+            تحسب هذه الشاشة تكاليف <b>تركيب أجهزة الجي بي اس</b> من سجلات التركيب نفسها (منفّذ التركيب
+            وتكلفته). وتبقى فارغة حتى تُستورد بيانات الجي بي اس القديمة أو تُسجَّل عمليات تركيب
+            جديدة في النظام.
             <br /><br />
-            هي <b>غير</b> «حساب تكلفة التنصيب للتنفيذ» — ذيچ حاسبة تحسبلك كلفة تنفيذ شغلة قبل
-            ما تسويها، وهذي تقرير يجمعلك شكد كلّفتنا عمليات الشد الي خلصت فعلاً.
+            وهي <b>غير</b> «حساب تكلفة التنصيب للتنفيذ» — فتلك حاسبة تحسب لك كلفة تنفيذ مهمة قبل
+            تنفيذها، وهذه تقرير يجمع لك ما كلّفتنا عمليات التركيب المنتهية فعلاً.
           </p>
         </div>
       </div>
@@ -88,7 +88,7 @@ export default function GpsInstallCostsPage() {
               <span className="font-bold text-t-title">{money(e.total)}</span>
             </div>
           ))}
-          {data.byEmployee.length === 0 && <p className="p-6 text-center text-slate-400">ماكو بيانات شد</p>}
+          {data.byEmployee.length === 0 && <p className="p-6 text-center text-slate-400">لا توجد بيانات تركيب</p>}
         </div>
       </section>
 
@@ -122,7 +122,7 @@ export default function GpsInstallCostsPage() {
                 )
               })}
               {months.length === 0 && (
-                <tr><td colSpan={people.length + 2} className="p-8 text-center text-slate-400">ماكو بيانات</td></tr>
+                <tr><td colSpan={people.length + 2} className="p-8 text-center text-slate-400">لا توجد بيانات</td></tr>
               )}
             </tbody>
           </table>

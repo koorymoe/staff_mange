@@ -14,16 +14,16 @@ import (
 // الحجز لتقني أو مسؤول خدمة. من هنا الحجز برقبة التقني: يتواصل ويا الزبون
 // مرة ثانية، يكتب الكشف، ويعالج بنفسه — أو يطلب طاقم من الإداريين.
 
-var ErrNotHandoverOwner = errors.New("هذا الحجز مو مرحّل إلك")
+var ErrNotHandoverOwner = errors.New("هذا الحجز ليس مرحّلاً إليك")
 
 func (s *BookingService) Handover(id, toID, reason, byID string) (*model.Booking, error) {
 	reason = strings.TrimSpace(reason)
 	if reason == "" {
-		return nil, errors.New("اكتب شنو مشكلة الزبون وليش ترحّله للتقني")
+		return nil, errors.New("اكتب مشكلة الزبون ولماذا ترحّله إلى التقني")
 	}
 	b, err := s.repo.FindByID(id)
 	if err != nil || b == nil {
-		return nil, errors.New("الحجز مو موجود")
+		return nil, errors.New("الحجز غير موجود")
 	}
 	if b.Status == "COMPLETED" || b.Status == "CANCELLED" {
 		return nil, errors.New("الحجز مخلّص أو ملغي — ما ينرحّل")
@@ -32,17 +32,17 @@ func (s *BookingService) Handover(id, toID, reason, byID string) (*model.Booking
 		return nil, err
 	}
 	if b.ConfirmationContactedAt == nil {
-		return nil, errors.New("تواصل ويا الزبون أول واضغط «تواصلت ويا الزبون»، بعدين رحّله")
+		return nil, errors.New("تواصل مع الزبون أولاً واضغط «تواصلت مع الزبون»، ثم رحّله")
 	}
 	if !s.employees.IsHandoverTarget(toID) {
-		return nil, errors.New("اختار تقني أو مسؤول خدمة (مو فني ميداني)")
+		return nil, errors.New("اختر تقنياً أو مسؤول خدمة (لا فنياً ميدانياً)")
 	}
 	if err := s.repo.Handover(id, toID, byID, reason); err != nil {
 		return nil, err
 	}
 	if s.notifications != nil {
 		_ = s.notifications.Create(toID, "booking_handover",
-			fmt.Sprintf("🛠️ انرحّلك الحجز %s — صار برقبتك. تواصل ويا الزبون، اكتب الكشف، وعالج. المشكلة: %s", b.Code, reason))
+			fmt.Sprintf("🛠️ رُحّل إليك الحجز %s — أصبح على عاتقك. تواصل مع الزبون، واكتب الكشف، وعالج. المشكلة: %s", b.Code, reason))
 	}
 	return s.repo.FindByID(id)
 }
@@ -51,7 +51,7 @@ func (s *BookingService) Handover(id, toID, reason, byID string) (*model.Booking
 func (s *BookingService) handoverOwned(id, empID string) (*model.Booking, error) {
 	b, err := s.repo.FindByID(id)
 	if err != nil || b == nil {
-		return nil, errors.New("الحجز مو موجود")
+		return nil, errors.New("الحجز غير موجود")
 	}
 	if b.HandoverToID == nil || *b.HandoverToID != empID {
 		return nil, ErrNotHandoverOwner
@@ -107,17 +107,17 @@ func (s *BookingService) markContactAttempt(b *model.Booking, empID, note string
 func (s *BookingService) TechDiagnose(id, empID, diagnosis string) (*model.Booking, error) {
 	diagnosis = strings.TrimSpace(diagnosis)
 	if len([]rune(diagnosis)) < 10 {
-		return nil, errors.New("اكتب الكشف بالتفصيل: شنو المشكلة وشنو الحل")
+		return nil, errors.New("اكتب الكشف بالتفصيل: ما المشكلة وما الحل")
 	}
 	b, err := s.handoverOwned(id, empID)
 	if err != nil {
 		return nil, err
 	}
 	if b.TechDecision == nil || *b.TechDecision != "VISIT" {
-		return nil, errors.New("حدد أول: انحلّت بالتلفون لو تحتاج زيارة")
+		return nil, errors.New("حدد أولاً: حُلّت بالهاتف أم تحتاج زيارة")
 	}
 	if b.TechVisitedAt == nil {
-		return nil, errors.New("سجّل وصولك للزبون أول، بعدين اكتب الكشف")
+		return nil, errors.New("سجّل وصولك إلى الزبون أولاً، ثم اكتب الكشف")
 	}
 	if err := s.repo.TechDiagnose(id, diagnosis); err != nil {
 		return nil, err
@@ -131,7 +131,7 @@ func (s *BookingService) TechRequestCrew(id, empID, note string) (*model.Booking
 		return nil, err
 	}
 	if b.TechDiagnosedAt == nil {
-		return nil, errors.New("اكتب الكشف أول حتى الطاقم يعرف شنو المشكلة")
+		return nil, errors.New("اكتب الكشف أولاً ليعرف الطاقم ما المشكلة")
 	}
 	if err := s.repo.TechRequestCrew(id); err != nil {
 		return nil, err
@@ -149,7 +149,7 @@ func (s *BookingService) TechRequestCrew(id, empID, note string) (*model.Booking
 func (s *BookingService) TechResolve(id, empID, notes string) (*model.Booking, error) {
 	notes = strings.TrimSpace(notes)
 	if notes == "" {
-		return nil, errors.New("اكتب شلون انحلّت المشكلة")
+		return nil, errors.New("اكتب كيف حُلّت المشكلة")
 	}
 	b, err := s.handoverOwned(id, empID)
 	if err != nil {
@@ -161,7 +161,7 @@ func (s *BookingService) TechResolve(id, empID, notes string) (*model.Booking, e
 	// (11-13) طلب كادر وانعيّن = الحجز صار بطريق الكادر؛ التقني ما يسكّره من
 	// يمّه — چان ينغلق «منجز» والكادر المعيّن ما يگدر يبدي.
 	if b.TechCrewRequestedAt != nil && len(b.Assignments) > 0 {
-		return nil, errors.New("هذا الحجز انطلب له كادر وانعيّن — يخلص من الكادر")
+		return nil, errors.New("طُلب لهذا الحجز كادر وعُيّن — يُنجَز من الكادر")
 	}
 	if err := s.requirePhotos(id); err != nil {
 		return nil, err
@@ -195,13 +195,13 @@ func (s *BookingService) TechDecide(id, empID, decision, text, visitAt string) (
 		return nil, err
 	}
 	if b.TechContactedAt == nil {
-		return nil, errors.New("تواصل ويا الزبون أول")
+		return nil, errors.New("تواصل مع الزبون أولاً")
 	}
 	text = strings.TrimSpace(text)
 	switch decision {
 	case "PHONE":
 		if len([]rune(text)) < 10 {
-			return nil, errors.New("اكتب شلون انحلّت بالتلفون (شنو المشكلة وشنو سوّيت)")
+			return nil, errors.New("اكتب كيف حُلّت بالهاتف (ما المشكلة وماذا فعلت)")
 		}
 		if err := s.repo.TechDecide(id, "PHONE", nil); err != nil {
 			return nil, err
@@ -209,7 +209,7 @@ func (s *BookingService) TechDecide(id, empID, decision, text, visitAt string) (
 		if err := s.repo.TechDiagnose(id, text); err != nil {
 			return nil, err
 		}
-		if err := s.repo.TechResolve(id, "انحلّت بالتلفون: "+text); err != nil {
+		if err := s.repo.TechResolve(id, "حُلّت بالهاتف: "+text); err != nil {
 			return nil, err
 		}
 		if s.qualityFollowUps != nil {
@@ -222,7 +222,7 @@ func (s *BookingService) TechDecide(id, empID, decision, text, visitAt string) (
 			return nil, err
 		}
 		if at.Before(time.Now().Add(-time.Hour)) {
-			return nil, errors.New("الموعد لازم يكون من هسه وطالع")
+			return nil, errors.New("يجب أن يكون الموعد من الآن فصاعداً")
 		}
 		if err := s.repo.TechDecide(id, "VISIT", &at); err != nil {
 			return nil, err
@@ -233,7 +233,7 @@ func (s *BookingService) TechDecide(id, empID, decision, text, visitAt string) (
 		}
 		return s.repo.FindByID(id)
 	}
-	return nil, errors.New("اختار: انحلّت بالتلفون لو تحتاج زيارة")
+	return nil, errors.New("اختر: حُلّت بالهاتف أم تحتاج زيارة")
 }
 
 func parseVisitAt(v string) (time.Time, error) {
@@ -254,7 +254,7 @@ func (s *BookingService) TechVisited(id, empID string) (*model.Booking, error) {
 		return nil, err
 	}
 	if b.TechDecision == nil || *b.TechDecision != "VISIT" {
-		return nil, errors.New("ماكو زيارة محددة لهالحجز")
+		return nil, errors.New("لا توجد زيارة محددة لهذا الحجز")
 	}
 	if err := s.repo.TechVisited(id); err != nil {
 		return nil, err

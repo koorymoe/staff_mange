@@ -56,7 +56,7 @@ func (h *QualityFollowUpHandler) blockMonitorWrite(w http.ResponseWriter, r *htt
 	}
 	if blocked {
 		WriteError(w, http.StatusNotFound,
-			"المراقب يشوف ويدقّق — التواصل مع الزبون وتسجيل الحكم لمهندس الجودة")
+			"المراقب يطّلع ويدقّق — التواصل مع الزبون وتسجيل الحكم لمهندس الجودة")
 		return true
 	}
 	return false
@@ -91,7 +91,7 @@ func (h *QualityFollowUpHandler) MonitorVerdict(w http.ResponseWriter, r *http.R
 		return
 	}
 	if h.notif != nil && item.MonitorTargetID != nil && req.Verdict != "OK" {
-		label := "مو تمام"
+		label := "غير سليم"
 		if req.Verdict == "SHORTCOMING" {
 			label = "تقصير"
 		}
@@ -164,7 +164,7 @@ func (h *QualityFollowUpHandler) Verdict(w http.ResponseWriter, r *http.Request)
 	// التقرير السلبي يخصم من موظف فعلياً — ما يصير ينزل بلا سبب مكتوب.
 	// الإيجابي ما يحتاج، لأنه ما يترتب عليه شي.
 	if req.ReportType == "NEGATIVE" && TextLen(req.Notes) < 5 {
-		WriteError(w, http.StatusBadRequest, "اكتب شنو كالك الزبون — التقرير السلبي يخصم نقطة من الليدر")
+		WriteError(w, http.StatusBadRequest, "اكتب ما قاله لك الزبون — التقرير السلبي يخصم نقطة من الليدر")
 		return
 	}
 	items, err := h.service.Verdict(r.PathValue("id"), middleware.EmployeeIDFromContext(r), req)
@@ -190,7 +190,7 @@ func (h *QualityFollowUpHandler) Inspect(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if TextLen(req.Notes) < 5 {
-		WriteError(w, http.StatusBadRequest, "اكتب شنو شفت بالكشف — هذا الي يعتمد عليه القرار")
+		WriteError(w, http.StatusBadRequest, "اكتب ما رأيته في الكشف — فعليه يعتمد القرار")
 		return
 	}
 	items, err := h.service.Inspect(r.PathValue("id"), middleware.EmployeeIDFromContext(r), req)

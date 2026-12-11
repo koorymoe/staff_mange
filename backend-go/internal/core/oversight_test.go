@@ -22,15 +22,15 @@ func TestOversightViewReadOnly(t *testing.T) {
 		return r.WithContext(ctx)
 	}
 	rule := Rule{Label: "x", Roles: []string{"MONITOR"}, Perms: []string{"monitoring"}}
-	get := resolveActor(req(http.MethodGet), fixedPerms{"oversight_view"}, nil, nil)
+	get := resolveActor(req(http.MethodGet), fixedPerms{"oversight_view"}, nil, nil, nil)
 	if !decide("a.x", rule, get, nil, false) || !get.Can("finance_audit", "audit_issues") {
 		t.Fatal("القراءة لازم تنفتح بالصلاحية")
 	}
-	post := resolveActor(req(http.MethodPost), fixedPerms{"oversight_view"}, nil, nil)
+	post := resolveActor(req(http.MethodPost), fixedPerms{"oversight_view"}, nil, nil, nil)
 	if decide("a.x", rule, post, nil, false) {
 		t.Fatal("التعديل لازم يبقى مسدود")
 	}
-	none := resolveActor(req(http.MethodGet), fixedPerms{}, nil, nil)
+	none := resolveActor(req(http.MethodGet), fixedPerms{}, nil, nil, nil)
 	if decide("a.x", rule, none, nil, false) {
 		t.Fatal("بلا صلاحية ما ينفتح")
 	}

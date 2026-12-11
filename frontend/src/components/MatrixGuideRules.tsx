@@ -38,7 +38,7 @@ export default function MatrixGuideRules() {
     try { await api.updateGuideRule(r.id, { ...r, enabled: !r.enabled }); setReload((n) => n + 1) } catch (e) { setErr(e instanceof Error ? e.message : 'تعذر') }
   }
   const del = async (r: MatrixGuideRule) => {
-    if (!(await askConfirm('تحذف هاي التعليمة؟'))) return
+    if (!(await askConfirm('أتحذف هذه التعليمة؟'))) return
     try { await api.deleteGuideRule(r.id); setReload((n) => n + 1) } catch (e) { setErr(e instanceof Error ? e.message : 'تعذر') }
   }
 
@@ -48,11 +48,11 @@ export default function MatrixGuideRules() {
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-extrabold text-[#0f2040]">📚 تعليمات ماتركس</h3>
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${modelOn ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
-          {modelOn ? '🧠 هايكو شغّال — يصيغ التوجيه بنفسه' : '📏 بالتعليمات حرفياً — هايكو ينتظر المفتاح'}
+          {modelOn ? '🧠 هايكو مفعّل — يصيغ التوجيه بنفسه' : '📏 بالتعليمات حرفياً — هايكو ينتظر المفتاح'}
         </span>
       </div>
       <p className="mb-3 text-xs text-slate-500">
-        لكل شاشة وزر: شنو يگول ماتركس للموظف. <code>{'{left}'}</code> = عدد الشغل الباقي، <code>{'{work}'}</code> = تفاصيله. «بس إذا عنده شغل باقي» = ما يطلع إلا لو متأخر.
+        لكل شاشة وزر: ما يقوله ماتركس للموظف. <code>{'{left}'}</code> = عدد الأعمال المتبقية، <code>{'{work}'}</code> = تفاصيلها. «فقط إذا بقي لديه عمل» = لا يظهر إلا إذا كان متأخراً.
       </p>
       {err && <p className="mb-2 rounded-lg bg-red-50 p-2 text-red-600">{err}</p>}
 
@@ -66,8 +66,8 @@ export default function MatrixGuideRules() {
           </select>
         </label>
         <label className="text-xs">الأولوية<input type="number" className={inp} value={form.priority ?? 5} onChange={(e) => setForm({ ...form, priority: Number(e.target.value) })} /></label>
-        <label className="text-xs md:col-span-4">التوجيه<textarea className={inp} rows={2} value={form.text ?? ''} onChange={(e) => setForm({ ...form, text: e.target.value })} placeholder="تواصل ويا الزبون أول، وإذا توصلت اضغط «تم»." /></label>
-        <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!form.onlyIfPending} onChange={(e) => setForm({ ...form, onlyIfPending: e.target.checked })} /> بس إذا عنده شغل باقي</label>
+        <label className="text-xs md:col-span-4">التوجيه<textarea className={inp} rows={2} value={form.text ?? ''} onChange={(e) => setForm({ ...form, text: e.target.value })} placeholder="تواصل مع الزبون أولاً، وإذا تواصلت فاضغط «تم»." /></label>
+        <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!form.onlyIfPending} onChange={(e) => setForm({ ...form, onlyIfPending: e.target.checked })} /> فقط إذا بقي لديه عمل</label>
         <div className="flex gap-2 md:col-span-3 md:justify-end">
           {editId && <button onClick={() => { setForm(EMPTY); setEditId(null) }} className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs">إلغاء</button>}
           <button onClick={save} disabled={busy} className="rounded-lg bg-[#0f2040] px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50">{editId ? 'حفظ التعديل' : '➕ إضافة تعليمة'}</button>
@@ -81,7 +81,7 @@ export default function MatrixGuideRules() {
               <div className="min-w-0 flex-1">
                 <p className="text-slate-800">«{r.text}»</p>
                 <p className="text-[11px] text-slate-500" dir="rtl">
-                  <code dir="ltr">{r.route}</code>{r.match && <> · زر: {r.match}</>} · {r.groups ? GROUP_LABEL[r.groups as EyeGroup] ?? r.groups : 'كل الأدوار'}{r.onlyIfPending && ' · بس إذا متأخر'} · أولوية {r.priority} · انطبقت {r.hits ?? 0} مرة{r.source === 'MATRIX' && ' · 🤖 من اقتراح ماتركس'}
+                  <code dir="ltr">{r.route}</code>{r.match && <> · زر: {r.match}</>} · {r.groups ? GROUP_LABEL[r.groups as EyeGroup] ?? r.groups : 'كل الأدوار'}{r.onlyIfPending && ' · فقط إذا كان متأخراً'} · أولوية {r.priority} · طُبّقت {r.hits ?? 0} مرة{r.source === 'MATRIX' && ' · 🤖 من اقتراح ماتركس'}
                 </p>
               </div>
               <div className="flex gap-1">

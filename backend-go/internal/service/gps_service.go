@@ -76,7 +76,7 @@ func (s *GpsService) UpdateDevice(id string, req model.UpsertGpsDeviceRequest) (
 				return nil, errors.New("ما نعرف الزبون حتى نربطله الشريحة")
 			}
 			if _, err := s.repo.AssignSimToCustomer(*req.SimCardID, customerID); err != nil {
-				return nil, errors.New("الشريحة مو متوفرة — يمكن انربطت لزبون ثاني قبل شوي، اختر وحدة غيرها")
+				return nil, errors.New("الشريحة غير متوفرة — ربما رُبطت بزبون آخر قبل قليل، اختر غيرها")
 			}
 		}
 	}

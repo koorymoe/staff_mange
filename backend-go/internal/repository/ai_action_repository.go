@@ -98,7 +98,7 @@ func (r *AiActionRepository) Undo(id, byEmployeeID string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("الفعل مرفوض من قبل أو مو موجود")
+		return errors.New("الفعل مرفوض من قبل أو غير موجود")
 	}
 	return nil
 }
@@ -293,7 +293,7 @@ func (r *AiActionRepository) Resume(kind string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("هذا النوع مو موقوف")
+		return errors.New("هذا النوع غير موقوف")
 	}
 	return nil
 }

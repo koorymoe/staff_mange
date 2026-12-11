@@ -17,11 +17,11 @@ export default function EmployeeHandoverDialog({ from, employees, onClose, onDon
   const pick = employees.filter((e) => e.id !== from.id && e.status === 'ACTIVE' && e.role !== 'ADMIN')
   const lines = pre ? [
     `المنصب: ${roleLabel(pre.position)}`, `${pre.permissions} صلاحية`, `${pre.bookings} حجز مفتوح`, `${pre.missions} مهمة ميدانية`,
-    `${pre.projects} مشروع يشرف عليه`, `${pre.complaints} شكوى مكلّف بيها`, `${pre.extraTasks} مهمة إضافية`,
+    `${pre.projects} مشروع يشرف عليه`, `${pre.complaints} شكوى مكلّف بها`, `${pre.extraTasks} مهمة إضافية`,
     ...(pre.deptHead ? ['مسؤولية القسم'] : []),
   ] : []
   const go = async () => {
-    if (!to) { setErr('اختار الموظف المستلم'); return }
+    if (!to) { setErr('اختر الموظف المستلم'); return }
     setBusy(true); setErr('')
     try { await api.handoverEmployee(from.id, to); onDone() } catch (e) { setErr(e instanceof Error ? e.message : 'تعذر') } finally { setBusy(false) }
   }

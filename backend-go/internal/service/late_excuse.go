@@ -23,7 +23,7 @@ import (
 //   - مدير الإدارة نفسه، والي ماله مكان بالهيكل: المالك أو مدير النظام.
 //   - ماكو أحد يوافق على عذره هو.
 
-var ErrExcuseHidden = errors.New("مو موجود")
+var ErrExcuseHidden = errors.New("غير موجود")
 
 type LateExcuse struct {
 	ID           string     `db:"id" json:"id"`
@@ -76,7 +76,7 @@ func (s *LateExcuseService) Submit(empID, day, reason string, minutes *int) (*La
 	n := time.Now().In(debriefLoc)
 	today := time.Date(n.Year(), n.Month(), n.Day(), 0, 0, 0, 0, debriefLoc)
 	if d.Before(today.AddDate(0, 0, -3)) || d.After(today.AddDate(0, 0, 7)) {
-		return nil, errors.New("العذر يكون لليوم، أو لآخر ٣ أيام، أو لحد أسبوع قدّام")
+		return nil, errors.New("يكون العذر لليوم، أو لآخر ٣ أيام، أو حتى أسبوع قادم")
 	}
 	if minutes != nil && (*minutes <= 0 || *minutes > 600) {
 		minutes = nil
@@ -172,9 +172,9 @@ func (s *LateExcuseService) Decide(approverID, role, id string, approve bool, no
 	}
 	x, err := s.get(id)
 	if err == nil && s.notif != nil {
-		word := "انرفض"
+		word := "رُفض"
 		if approve {
-			word = "انقبل ✅"
+			word = "قُبل ✅"
 		}
 		_ = s.notif.Create(x.EmployeeID, "LATE_EXCUSE", "⏰ عذر تأخيرك ليوم "+x.Date.Format("2006-01-02")+" "+word)
 	}
@@ -237,11 +237,11 @@ func (s *LateExcuseService) DisciplineAlerts(now time.Time, claim func(key, day 
 		var name string
 		_ = s.db.Get(&name, `SELECT name FROM "Employee" WHERE id = $1`, id)
 		mins := strconv.Itoa(d.LateMinutes)
-		_ = s.notif.Create(id, "DISCIPLINE", "⏰ تأخرت "+strconv.Itoa(d.Late)+" مرات بلا عذر هالشهر ("+mins+" دقيقة) — كل مرة تنزّل تقييمك. إذا عندك سبب قدّم عذر من صفحة الحضور.")
+		_ = s.notif.Create(id, "DISCIPLINE", "⏰ تأخرت "+strconv.Itoa(d.Late)+" مرات بلا عذر هذا الشهر ("+mins+" دقيقة) — كل مرة تُنزل تقييمك. إذا كان لديك سبب فقدّم عذراً من صفحة الحضور.")
 		mgr := []string{}
 		_ = s.db.Select(&mgr, `SELECT DISTINCT who.id FROM "Employee" who, (SELECT $1::text AS "employeeId") x
 		WHERE who.role::text NOT IN ('ADMIN','OWNER') AND `+strings.ReplaceAll(excuseApproverSQL, "$1", "who.id"), id)
-		msg := "⏰ " + name + " تأخر " + strconv.Itoa(d.Late) + " مرات بلا عذر هالشهر (" + mins + " دقيقة) — تابعه"
+		msg := "⏰ " + name + " تأخر " + strconv.Itoa(d.Late) + " مرات بلا عذر هذا الشهر (" + mins + " دقيقة) — تابعه"
 		if len(mgr) == 0 {
 			_ = s.notif.CreateForRole("ADMIN", "DISCIPLINE", msg)
 		}

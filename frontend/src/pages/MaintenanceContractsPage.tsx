@@ -61,7 +61,7 @@ export default function MaintenanceContractsPage() {
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
           <h2 className="text-2xl font-bold text-brand-900">🔄 عقود الصيانة الدورية</h2>
-          <p className="text-sm text-slate-500">قبل موعد كل زيارة بأسبوع، النظام يفتح الحجز لحاله ويوصلك إشعار حتى تثبّته ويا الزبون.</p>
+          <p className="text-sm text-slate-500">قبل موعد كل زيارة بأسبوع، يفتح النظام الحجز تلقائياً ويصلك إشعار لتثبّته مع الزبون.</p>
         </div>
         <button type="button" onClick={() => setShow(!show)} className="rounded-xl bg-[#0f2040] px-4 py-2 text-sm font-bold text-white">+ عقد جديد</button>
       </div>
@@ -72,7 +72,7 @@ export default function MaintenanceContractsPage() {
             <p className="text-sm">الزبون: <b>{form.customerLabel}</b> <button type="button" className="ms-2 text-xs text-slate-500 underline" onClick={() => setForm({ ...form, customerId: '', customerLabel: '' })}>غيّر</button></p>
           ) : (
             <div>
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر الزبون بالاسم أو الهاتف أو الكود" className={inp} />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن الزبون بالاسم أو الهاتف أو الرمز" className={inp} />
               {q.trim().length >= 2 && found.length > 0 && (
                 <div className="mt-1 max-h-48 overflow-y-auto rounded-lg border border-slate-100">
                   {found.map((c) => (
@@ -93,24 +93,24 @@ export default function MaintenanceContractsPage() {
             <label className="text-xs text-slate-500">موعد أول زيارة<input type="date" value={form.nextVisitDate} onChange={(e) => setForm({ ...form, nextVisitDate: e.target.value })} className={inp} /></label>
           </div>
           <input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} placeholder="العنوان (اختياري)" className={inp} />
-          <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} placeholder="ملاحظات العقد (شنو تشمل الزيارة…)" className={inp} />
+          <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} rows={2} placeholder="ملاحظات العقد (ماذا تشمل الزيارة…)" className={inp} />
           <button type="button" disabled={busy || !form.customerId || !form.serviceId || !form.nextVisitDate} onClick={() => void create()} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">احفظ العقد</button>
         </div>
       )}
       {!rows && !err && <p className="text-slate-400">جاري التحميل…</p>}
-      {rows && rows.length === 0 && <p className="rounded-xl bg-white p-8 text-center text-slate-400">ماكو عقود بعد.</p>}
+      {rows && rows.length === 0 && <p className="rounded-xl bg-white p-8 text-center text-slate-400">لا توجد عقود بعد.</p>}
       {rows?.map((c) => (
         <div key={c.id} className={`rounded-2xl border bg-white p-4 text-sm ${c.active ? 'border-slate-200' : 'border-slate-100 opacity-60'}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-bold text-slate-800">{c.customerName} <span className="text-xs font-normal text-slate-400">· {c.customerCode}</span></span>
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${c.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>{c.active ? 'فعّال' : 'موقوف'}</span>
           </div>
-          <p className="mt-1 text-slate-600">{c.serviceName} · كل {c.intervalMonths} {c.intervalMonths === 1 ? 'شهر' : 'أشهر'} · الزيارة الجاية: <b>{c.nextVisitDate}</b></p>
+          <p className="mt-1 text-slate-600">{c.serviceName} · كل {c.intervalMonths} {c.intervalMonths === 1 ? 'شهر' : 'أشهر'} · الزيارة القادمة: <b>{c.nextVisitDate}</b></p>
           {c.lastBookingCode && <p className="text-xs text-slate-500">آخر حجز انفتح: {c.lastBookingCode}</p>}
-          {c.lastError && <p className="text-xs font-bold text-red-600">⚠️ آخر مرة ما گدر يفتح الحجز: {c.lastError} — افتحه بإيدك.</p>}
+          {c.lastError && <p className="text-xs font-bold text-red-600">⚠️ تعذّر فتح الحجز في المرة الأخيرة: {c.lastError} — افتحه يدوياً.</p>}
           {c.notes && <p className="text-xs text-slate-500">{c.notes}</p>}
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            <label>الزيارة الجاية <input type="date" defaultValue={c.nextVisitDate} onBlur={(e) => { if (e.target.value && e.target.value !== c.nextVisitDate) void patch(c.id, { nextVisitDate: e.target.value }) }} className="rounded-lg border border-slate-200 px-2 py-1" /></label>
+            <label>الزيارة القادمة <input type="date" defaultValue={c.nextVisitDate} onBlur={(e) => { if (e.target.value && e.target.value !== c.nextVisitDate) void patch(c.id, { nextVisitDate: e.target.value }) }} className="rounded-lg border border-slate-200 px-2 py-1" /></label>
             <button type="button" onClick={() => void patch(c.id, { active: !c.active })} className="rounded-lg border border-slate-200 px-3 py-1 font-bold">{c.active ? '⏸️ أوقف العقد' : '▶️ رجّعه'}</button>
           </div>
         </div>

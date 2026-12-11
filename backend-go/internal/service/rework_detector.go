@@ -167,7 +167,7 @@ type reworkVerdict struct {
 func parseReworkVerdict(text string) (*reworkVerdict, error) {
 	i, j := strings.Index(text, "{"), strings.LastIndex(text, "}")
 	if i < 0 || j <= i {
-		return nil, errors.New("ماكو JSON بجواب ماتركس")
+		return nil, errors.New("لا يوجد JSON في جواب ماتركس")
 	}
 	v := &reworkVerdict{}
 	if err := json.Unmarshal([]byte(text[i:j+1]), v); err != nil {

@@ -61,7 +61,7 @@ func (s *OrgService) planFacts(sc orgPlanScope) string {
 	fmt.Fprintf(&b, "عدد كادر الوحدة: %d\n", people)
 	b.WriteString("المقاييس المتاحة (ينحسب الوضع الحالي منها تلقائياً):\n")
 	for _, m := range OrgMetrics {
-		cur := "ماكو بيانات"
+		cur := "لا توجد بيانات"
 		if v, err := s.MetricValue(m.Key, sc.Div, sc.Period); err == nil {
 			cur = fmt.Sprintf("%.1f %s", v, m.Unit)
 		}
@@ -109,14 +109,14 @@ func (s *OrgService) planFacts(sc orgPlanScope) string {
 // DraftPlanByMatrix ماتركس يكتب بنود المسودة. يرجّع عدد البنود الي انضافت.
 func (s *OrgService) DraftPlanByMatrix(empID, role, planID, guidance string) (int, error) {
 	if s.planDrafter == nil {
-		return 0, errors.New("ماتركس مطفي هسه")
+		return 0, errors.New("ماتركس متوقف الآن")
 	}
 	sc := s.planScope(planID)
 	if !s.planEdit(empID, role, sc) {
 		return 0, ErrOrgHidden
 	}
 	if sc.Status != "DRAFT" && sc.Status != "RETURNED" {
-		return 0, errors.New("المسودة تنكتب بس للخطة الي بعدها مسودة أو راجعة للتعديل")
+		return 0, errors.New("تُكتب المسودة فقط للخطة التي ما زالت مسودة أو أُرجعت للتعديل")
 	}
 	start, end, _ := periodRange(sc.Period)
 	system := "إنت ماتركس، مستشار تطوير الوحدات بشركة الأماني. تكتب خطة تحسين قوية ومدروسة لوحدة وحدة، من أرقامها الحقيقية بس، وبنودها قابلة للقياس والتنفيذ خلال الشهر. ممنوع تخترع أرقام."
@@ -176,7 +176,7 @@ func (s *OrgService) DraftPlanByMatrix(empID, role, planID, guidance string) (in
 		n++
 	}
 	if n == 0 {
-		return 0, errors.New("ما انضاف ولا بند — جرّب مرة ثانية")
+		return 0, errors.New("لم يُضف أي بند — جرّب مرة أخرى")
 	}
 	return n, nil
 }

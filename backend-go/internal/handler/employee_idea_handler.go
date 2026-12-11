@@ -66,7 +66,7 @@ func (h *IdeaHandler) Decide(w http.ResponseWriter, r *http.Request) {
 	}
 	err := h.svc.Decide(middleware.EmployeeIDFromContext(r), middleware.RoleFromContext(r), r.PathValue("id"), in.Status, in.Reply)
 	if errors.Is(err, service.ErrReviewHidden) {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	if err != nil {

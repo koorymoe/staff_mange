@@ -15,8 +15,8 @@ export function InspectBar() {
   try { name = sessionStorage.getItem('inspectName') || '' } catch { /* */ }
   return (
     <div className="sticky top-0 z-[80] mb-3 flex flex-wrap items-center justify-center gap-3 rounded-xl bg-slate-900 px-4 py-2 text-sm text-white" dir="rtl">
-      <span className="font-bold">🔍 وضع الفحص — تشوف حساب {name || 'الموظف'} مثل ما يشوفه</span>
-      <span className="text-xs text-slate-300">قراءة بس · أي تعديل ما ينحفظ ولا ينحسب عليه</span>
+      <span className="font-bold">🔍 وضع الفحص — ترى حساب {name || 'الموظف'} كما يراه</span>
+      <span className="text-xs text-slate-300">قراءة فقط · لا يُحفظ أي تعديل ولا يُحسب عليه</span>
       <button type="button" onClick={() => api.inspectExit()}
         className="min-h-9 rounded-lg bg-amber-400 px-4 text-sm font-extrabold text-slate-900">⏏️ رجوع لحسابي</button>
     </div>
@@ -33,7 +33,7 @@ export function InspectButton({ employeeId, name }: { employeeId: string; name?:
     try { await api.inspectEnter(employeeId) } catch (e) { notify(e instanceof Error ? e.message : 'تعذّر الفتح'); setBusy(false) }
   }
   return (
-    <button type="button" disabled={busy} onClick={() => void go()} title={name ? `تشوف حساب ${name} مثل ما يشوفه — قراءة بس` : undefined}
+    <button type="button" disabled={busy} onClick={() => void go()} title={name ? `ترى حساب ${name} كما يراه — قراءة فقط` : undefined}
       className="min-h-10 rounded-xl bg-slate-900 px-4 text-sm font-extrabold text-white disabled:opacity-50">
       {busy ? '…' : '🔍 افحص حسابه'}
     </button>

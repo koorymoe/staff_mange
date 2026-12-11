@@ -4,6 +4,7 @@ import { api, type AttendanceBoardRow, type WorkScheduleRow } from '../api'
 import { useSession, hasRole } from '../session'
 import { roleLabel } from '../roleLabels'
 import { lazyRetry } from '../utils/staleReload'
+import PublicHolidays from '../components/PublicHolidays'
 
 // ═══ جدول الدوام — كل موظف متى يبدي ومتى ينتهي، والمسؤول يحدده ═══
 // العرض: المدير/المالك/الكوادر/المراقب أو صلاحية work_schedule_manage / staff_management
@@ -30,7 +31,7 @@ function ScheduleTab() {
     setAiBusy(r.id)
     try {
       await api.setAIOnlyRating(r.id, on)
-      setMsg(on ? `${r.name}: تقييمه صار من ماتركس بس` : `${r.name}: رجع ينقيّم من البشر هم`)
+      setMsg(on ? `${r.name}: أصبح تقييمه من ماتركس فقط` : `${r.name}: عاد يُقيَّم من البشر أيضاً`)
       load()
     } catch (err) { setMsg(err instanceof Error ? err.message : 'تعذّر الحفظ') } finally { setAiBusy(null) }
   }
@@ -56,7 +57,7 @@ function ScheduleTab() {
     try {
       await api.setEmployeeSchedule(r.id, { shift: e.shift ?? r.shift, shiftStart: e.shiftStart ?? r.shiftStart, shiftEnd: e.shiftEnd ?? r.shiftEnd, flexibleHours: e.flexibleHours ?? !!r.flexibleHours, offSystemWork: e.offSystemWork ?? !!r.offSystemWork })
       setEdits((x) => { const n = { ...x }; delete n[r.id]; return n })
-      setMsg(`انحفظ جدول ${r.name}`)
+      setMsg(`حُفظ جدول ${r.name}`)
       load()
     } catch (err) { setMsg(err instanceof Error ? err.message : 'تعذّر الحفظ') } finally { setSavingId(null) }
   }
@@ -98,7 +99,7 @@ function ScheduleTab() {
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
         <table className="w-full min-w-[860px] text-sm">
           <thead className="bg-slate-50 text-xs text-slate-500">
-            <tr><th className="p-3 text-right">الموظف</th><th className="p-3 text-right">الدور الوظيفي</th><th className="p-3">الوجبة</th><th className="p-3">يبدأ</th><th className="p-3">ينتهي</th><th className="p-3" title="بدون جدول محدد: يسجّل شوكت ما يبدي، تنحسبله ٨ ساعات وبعدها انصراف تلقائي — إلا إذا بعده يشتغل بالنظام. ما عليه تأخير.">⏱️ بدون جدول</th><th className="p-3" title="شغله مو بالنظام (برمجة، تطوير…): ما يتقيّم على الحجوزات ولا حركة النظام — بس على تقرير إنجازه اليومي وحضوره والمهام الموجّهة إله. وماتركس ما يحسبه «حاضر وما سوّى شي».">💻 شغله برّا النظام</th>{isOwner && <th className="p-3" title="تقييمه من ماتركس بس: يقرا تقاريره ويحللها ويقيّمه. البشر ما يقيّمونه ولا ينطلب منهم، والتقييمات القديمة ما تنحسب.">🤖 تقييم ماتركس بس</th>}<th className="p-3">حالة اليوم</th>{canEdit && <th className="p-3">إجراءات</th>}</tr>
+            <tr><th className="p-3 text-right">الموظف</th><th className="p-3 text-right">الدور الوظيفي</th><th className="p-3">الوجبة</th><th className="p-3">يبدأ</th><th className="p-3">ينتهي</th><th className="p-3" title="بلا جدول محدد: يسجّل متى بدأ، وتُحتسب له ٨ ساعات ثم انصراف تلقائي — إلا إن كان لا يزال يعمل في النظام. ولا يُحتسب عليه تأخير.">⏱️ بدون جدول</th><th className="p-3" title="عمله خارج النظام (برمجة، تطوير…): لا يُقيَّم على الحجوزات ولا على حركة النظام — بل على تقرير إنجازه اليومي وحضوره والمهام الموجّهة إليه فقط. ولا يعدّه ماتركس «حاضراً دون عمل».">💻 شغله برّا النظام</th>{isOwner && <th className="p-3" title="تقييمه من ماتركس فقط: يقرأ تقاريره ويحللها ويقيّمه. لا يقيّمه البشر ولا يُطلب منهم ذلك، ولا تُحتسب التقييمات السابقة.">🤖 تقييم ماتركس فقط</th>}<th className="p-3">حالة اليوم</th>{canEdit && <th className="p-3">إجراءات</th>}</tr>
           </thead>
           <tbody>
             {shown.map((r) => {
@@ -132,8 +133,8 @@ function ScheduleTab() {
                   {isOwner && (
                     <td className="p-2.5 text-center">
                       <label className="inline-flex cursor-pointer items-center gap-1 text-xs">
-                        <input type="checkbox" disabled={aiBusy === r.id} checked={!!r.aiOnlyRating} onChange={(ev) => toggleAIOnly(r, ev.target.checked)} aria-label={`${r.name} تقييمه من ماتركس بس`} />
-                        {r.aiOnlyRating && <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-bold text-indigo-700">ماتركس بس</span>}
+                        <input type="checkbox" disabled={aiBusy === r.id} checked={!!r.aiOnlyRating} onChange={(ev) => toggleAIOnly(r, ev.target.checked)} aria-label={`${r.name} تقييمه من ماتركس فقط`} />
+                        {r.aiOnlyRating && <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-bold text-indigo-700">ماتركس فقط</span>}
                       </label>
                     </td>
                   )}
@@ -184,16 +185,17 @@ function StatCards({ items }: { items: { label: string; value: string | number; 
 }
 
 export default function WorkSchedulePage() {
-  const [tab, setTab] = useState<'schedule' | 'board' | 'leaves'>('schedule')
+  const [tab, setTab] = useState<'schedule' | 'board' | 'leaves' | 'holidays'>('schedule')
   return (
     <div dir="rtl" className="w-full space-y-4">
       <div className="flex flex-wrap gap-2 rounded-2xl bg-white p-2 shadow-sm">
-        {([['schedule', '🕘 جدول الدوام'], ['board', '📋 دوام الموظفين (يوم وشهر)'], ['leaves', '🗓️ طلبات الإجازات']] as const).map(([k, l]) => (
+        {([['schedule', '🕘 جدول الدوام'], ['board', '📋 دوام الموظفين (يوم وشهر)'], ['leaves', '🗓️ طلبات الإجازات'], ['holidays', '🎌 العطل الرسمية']] as const).map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} className={`rounded-xl px-4 py-2 text-sm font-bold ${tab === k ? 'bg-[#0f2040] text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{l}</button>
         ))}
       </div>
       {tab === 'schedule' && <ScheduleTab />}
       {tab === 'board' && <AttendanceBoard />}
+      {tab === 'holidays' && <PublicHolidays />}
       {tab === 'leaves' && <Suspense fallback={<p className="text-slate-400">جاري التحميل…</p>}><LeavesPage /></Suspense>}
     </div>
   )
@@ -257,7 +259,7 @@ function AttendanceBoard() {
                   <td className="px-3 text-xs text-slate-500">{roleLabel(r.role)}</td>
                   <td className="px-3 text-xs tabular-nums">{r.shiftStart && r.shiftEnd ? `${r.shiftStart} – ${r.shiftEnd}` : r.shift === 'EVENING' ? 'مسائي' : 'صباحي'}</td>
                   <td className="px-3 font-bold tabular-nums">{hm(r.firstIn)}</td>
-                  <td className="px-3 tabular-nums">{r.open ? <span className="text-emerald-600">بالدوام هسه</span> : hm(r.lastOut)}</td>
+                  <td className="px-3 tabular-nums">{r.open ? <span className="text-emerald-600">في الدوام الآن</span> : hm(r.lastOut)}</td>
                   <td className="px-3 tabular-nums">{r.minutes ? dur(r.minutes) : '—'}</td>
                   <td className="px-3"><span className={`rounded-xl px-3 py-1 text-xs font-bold ${PILL[k][1]}`}>{PILL[k][0]}</span></td>
                   <td className="px-3"><button onClick={() => setOpen(r)} className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold text-[#2c5aad]">📅 جدول الشهر</button></td>
@@ -281,7 +283,7 @@ function MonthModal({ emp, onClose }: { emp: AttendanceBoardRow; onClose: () => 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1 text-sm" />
-            <button onClick={() => void api.exportEmployeeAttendance(emp.id, month)} className="rounded-lg bg-[#0f2040] px-3 py-1.5 text-xs font-bold text-white">⬇️ Excel (بيه أيام الإجازة)</button>
+            <button onClick={() => void api.exportEmployeeAttendance(emp.id, month)} className="rounded-lg bg-[#0f2040] px-3 py-1.5 text-xs font-bold text-white">⬇️ Excel (يشمل أيام الإجازة)</button>
             <button onClick={onClose} className="text-2xl text-slate-400">×</button>
           </div>
         </div>

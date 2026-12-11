@@ -30,7 +30,7 @@ func (h *WorkGateHandler) writeAnalysis(w http.ResponseWriter, reportID string) 
 func (h *WorkGateHandler) ReportAnalysis(w http.ResponseWriter, r *http.Request) {
 	var ok bool
 	if err := h.db.Get(&ok, `SELECT true FROM "DailyWorkReport" WHERE id = $1`, r.PathValue("id")); err != nil {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	h.writeAnalysis(w, r.PathValue("id"))
@@ -41,7 +41,7 @@ func (h *WorkGateHandler) MyReportAnalysis(w http.ResponseWriter, r *http.Reques
 	var ok bool
 	if err := h.db.Get(&ok, `SELECT true FROM "DailyWorkReport" WHERE id = $1 AND "employeeId" = $2`,
 		r.PathValue("id"), middleware.EmployeeIDFromContext(r)); err != nil {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	h.writeAnalysis(w, r.PathValue("id"))

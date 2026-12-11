@@ -7,6 +7,12 @@ import { defaults, message } from './shared'
 import { Dialog } from './ui'
 import { AccessEditor } from './AccessEditor'
 import { DriftPage } from './DriftPage'
+import { PositionsShadow } from './PositionsShadow'
+import { RolesPanel } from './RolesPanel'
+import { GrantsPanel } from './GrantsPanel'
+import { ScopePanel } from './ScopePanel'
+
+type Tab = 'access' | 'drift' | 'positions' | 'roles' | 'grants' | 'scope'
 
 export function AccessPage({
   owner,
@@ -18,13 +24,13 @@ export function AccessPage({
   const [groups, setGroups] = useState<AccessGroup[] | null>(null)
   const [employees, setEmployees] = useState<Employee[]>([])
   const [selected, setSelected] = useState('')
-  const [tab, setTab] = useState<'access' | 'drift'>('access')
+  const [tab, setTab] = useState<Tab>('access')
   const [search, setSearch] = useState('')
   const [dirty, setDirty] = useState(false)
   const [working, setWorking] = useState(false)
   const [navigation, setNavigation] = useState<{
     employee?: string
-    tab?: 'access' | 'drift'
+    tab?: Tab
   } | null>(null)
   const [reload, setReload] = useState(0)
   const [error, setError] = useState('')
@@ -79,7 +85,7 @@ export function AccessPage({
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
-  const navigate = (next: { employee?: string; tab?: 'access' | 'drift' }) => {
+  const navigate = (next: { employee?: string; tab?: Tab }) => {
     if (next.employee === selected || next.tab === tab) return
     if (dirty) {
       setNavigation(next)
@@ -115,7 +121,7 @@ export function AccessPage({
         <header className="access-heading">
           <span>إدارة النظام / الوصول</span>
           <h2>الصلاحيات والوصول</h2>
-          <p>انطِ كل موظف اللي يحتاجه، وشوف مصدر كل صلاحية قبل ما تغيّرها.</p>
+          <p>امنح كل موظف ما يحتاجه، واطّلع على مصدر كل صلاحية قبل تغييرها.</p>
         </header>
       )}
       <div
@@ -139,6 +145,42 @@ export function AccessPage({
         >
           مطابقة الصنف
         </button>
+        {owner && (
+          <>
+            <button
+              role="tab"
+              aria-selected={tab === 'roles'}
+              disabled={working}
+              onClick={() => navigate({ tab: 'roles' })}
+            >
+              الأدوار
+            </button>
+            <button
+              role="tab"
+              aria-selected={tab === 'grants'}
+              disabled={working}
+              onClick={() => navigate({ tab: 'grants' })}
+            >
+              المنح المباشرة
+            </button>
+            <button
+              role="tab"
+              aria-selected={tab === 'scope'}
+              disabled={working}
+              onClick={() => navigate({ tab: 'scope' })}
+            >
+              نطاق البيانات
+            </button>
+            <button
+              role="tab"
+              aria-selected={tab === 'positions'}
+              disabled={working}
+              onClick={() => navigate({ tab: 'positions' })}
+            >
+              الصلاحيات بالمناصب
+            </button>
+          </>
+        )}
       </div>
       {error && (
         <div className="access-error" role="alert">
@@ -146,7 +188,7 @@ export function AccessPage({
           <button onClick={() => setReload((n) => n + 1)}>أعد المحاولة</button>
         </div>
       )}
-      {!groups && !error && <p role="status">دا أجيب مجموعات الصلاحيات…</p>}
+      {!groups && !error && <p role="status">جارٍ تحميل مجموعات الصلاحيات…</p>}
       {groups && tab === 'access' && (
         <>
           <section className="access-card access-picker">
@@ -165,7 +207,7 @@ export function AccessPage({
                 disabled={working}
                 onChange={(e) => navigate({ employee: e.target.value })}
               >
-                <option value="">اختار موظف حتى تشوف صلاحياته</option>
+                <option value="">اختر موظفاً لعرض صلاحياته</option>
                 {employees
                   .filter(
                     (e) =>
@@ -182,7 +224,7 @@ export function AccessPage({
           </section>
           {!selected ? (
             <div className="access-card access-empty">
-              اختار الموظف من فوق. التغييرات ما تنحفظ إلا بعد مراجعتك وتأكيدك.
+              اختر الموظف من الأعلى. لا تُحفظ التغييرات إلا بعد مراجعتك وتأكيدك.
             </div>
           ) : (
             <AccessEditor
@@ -206,9 +248,23 @@ export function AccessPage({
       {groups && tab === 'drift' && (
         <DriftPage groups={groups} label={label} onWorking={onWorking} />
       )}
+      {groups && owner && tab === 'roles' && (
+        <RolesPanel groups={groups} onWorking={onWorking} />
+      )}
+      {groups && owner && tab === 'grants' && (
+        <GrantsPanel
+          groups={groups}
+          employees={employees}
+          onWorking={onWorking}
+        />
+      )}
+      {owner && tab === 'scope' && <ScopePanel />}
+      {owner && tab === 'positions' && (
+        <PositionsShadow onWorking={onWorking} />
+      )}
       {navigation && (
         <Dialog
-          title="عندك تغييرات ما انحفظت"
+          title="لديك تغييرات لم تُحفظ"
           busy={false}
           cancel={() => setNavigation(null)}
         >
@@ -253,7 +309,7 @@ export function AccessPage({
                 onChange={(e) => setAgentName(e.target.value)}
               />
             </label>
-            <p>هذا اسم عام بالنظام، مو اسم خاص لهذا الموظف.</p>
+            <p>هذا اسم عام في النظام، وليس اسماً خاصاً بهذا الموظف.</p>
             {agentError && (
               <p role="alert" className="access-error">
                 {agentError}

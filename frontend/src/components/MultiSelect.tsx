@@ -19,7 +19,7 @@ export interface MultiSelectOption {
 }
 
 export default function MultiSelect({
-  options, selected, onChange, placeholder = 'اختر من القائمة', searchable = true, emptyText = 'ماكو خيارات',
+  options, selected, onChange, placeholder = 'اختر من القائمة', searchable = true, emptyText = 'لا توجد خيارات',
 }: {
   options: MultiSelectOption[]
   selected: string[]
@@ -101,7 +101,7 @@ export default function MultiSelect({
                 autoFocus
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="🔍 دوّر بالاسم..."
+                placeholder="🔍 ابحث بالاسم..."
                 className="w-full rounded-lg border border-slate-200 px-3 py-1.5 text-xs outline-none focus:border-brand-500"
               />
             </div>
@@ -112,7 +112,7 @@ export default function MultiSelect({
           <div className="max-h-64 overflow-y-auto p-1">
             {shown.length === 0 && (
               <p className="px-3 py-6 text-center text-xs text-slate-400">
-                {q ? 'ماكو نتيجة بهذا البحث' : emptyText}
+                {q ? 'لا توجد نتيجة لهذا البحث' : emptyText}
               </p>
             )}
             {shown.map((o) => {

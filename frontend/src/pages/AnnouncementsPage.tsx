@@ -60,7 +60,7 @@ export default function AnnouncementsPage() {
       <div className="rounded-2xl p-6 shadow-sm bg-[#1a3a5c]">
         <h1 className="text-2xl font-bold text-white">📢 لوحة الإعلانات</h1>
         <p className="mt-1 text-sm text-blue-200">
-          الإعلان الشغّال يمر بشريط متحرك كدام كل الموظفين — وماكو زر إخفاء
+          يمرّ الإعلان النشط في شريط متحرك أمام كل الموظفين — ولا يوجد زر إخفاء
           عند الموظف، فما يوقف إلا بيدك.
         </p>
       </div>
@@ -70,7 +70,7 @@ export default function AnnouncementsPage() {
       <OwnerSwitch
         switchKey={SWITCH_ANNOUNCEMENTS}
         label="شريط الإعلانات"
-        hint="لمّا ينطفي: الشريط الفوك يختفي عن كل الموظفين — الإعلانات وأخبار اليوم سوا. والإعلانات تبقى محفوظة، ولمّا تشغّله ترجع مثل ما كانت."
+        hint="حين يُطفأ: يختفي الشريط العلوي عن كل الموظفين — الإعلانات وأخبار اليوم معاً. وتبقى الإعلانات محفوظة، وحين تشغّله تعود كما كانت."
       />
 
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -107,7 +107,7 @@ export default function AnnouncementsPage() {
                 className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
                   a.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'
                 }`}>
-                {a.active ? '✔ شغّال' : 'موقّف'}
+                {a.active ? '✔ مفعّل' : 'متوقف'}
               </button>
               <button onClick={() => remove(a)}
                 className="rounded-lg bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100">
@@ -117,7 +117,7 @@ export default function AnnouncementsPage() {
           </div>
         ))}
         {!loading && items.length === 0 && (
-          <p className="rounded-2xl bg-white p-8 text-center text-slate-400 shadow-sm">ماكو إعلانات بعد</p>
+          <p className="rounded-2xl bg-white p-8 text-center text-slate-400 shadow-sm">لا توجد إعلانات بعد</p>
         )}
       </div>
     </div>

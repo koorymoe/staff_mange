@@ -74,7 +74,7 @@ func (h *ProjectQuoteWatchHandler) WatchList(w http.ResponseWriter, r *http.Requ
 // POST /api/project-quote-watch/{id}/action {action, note, hours, points}
 func (h *ProjectQuoteWatchHandler) Act(w http.ResponseWriter, r *http.Request) {
 	if h.deps == nil {
-		WriteError(w, http.StatusServiceUnavailable, "الإجراءات مو جاهزة")
+		WriteError(w, http.StatusServiceUnavailable, "الإجراءات غير جاهزة")
 		return
 	}
 	var b struct {
@@ -100,7 +100,7 @@ func (h *ProjectQuoteWatchHandler) Act(w http.ResponseWriter, r *http.Request) {
 		COALESCE(p."delegatedToEmployeeId", p."responsibleEmployeeId") AS sup, e.role::text AS "supRole"
 		FROM "Project" p LEFT JOIN "Employee" e ON e.id = COALESCE(p."delegatedToEmployeeId", p."responsibleEmployeeId")
 		WHERE p.id = $1`, r.PathValue("id")); err != nil {
-		WriteError(w, http.StatusNotFound, "المشروع مو موجود")
+		WriteError(w, http.StatusNotFound, "المشروع غير موجود")
 		return
 	}
 	me := middleware.EmployeeIDFromContext(r)
@@ -158,7 +158,7 @@ func (h *ProjectQuoteWatchHandler) Act(w http.ResponseWriter, r *http.Request) {
 		errlog.Err(h.db.Select(&heads, `SELECT DISTINCT "employeeId" FROM "OrgAssignment" WHERE "endedAt" IS NULL
 			AND position IN ('DIRECTOR', 'DEPUTY') AND "divisionId" = 'eng' AND ("unitId" IS NULL OR "unitId" = 'eng.projects')`))
 		for _, hd := range heads {
-			_ = h.deps.notif.Create(hd, "org_issue", "📌 المراقب صعّد إلك: "+what+" — "+note+". اكتب خطة الحل بمكتب الإدارة.")
+			_ = h.deps.notif.Create(hd, "org_issue", "📌 صعّد المراقب إليك: "+what+" — "+note+". اكتب خطة الحل بمكتب الإدارة.")
 		}
 		_ = h.deps.notif.CreateForRolesOrPermission([]string{"OWNER", "ADMIN"}, "", "monitor_escalation", "⬆️ تصعيد من المراقب — "+what+" — "+note)
 		done = "انصعّد: انفتحت مشكلة بمكتب الإدارة الهندسية ومديرها انبلغ، والمالك والأدمن هم"
@@ -168,7 +168,7 @@ func (h *ProjectQuoteWatchHandler) Act(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if p.SupRol != nil && model.IsAdminRole(*p.SupRol) {
-			WriteError(w, http.StatusBadRequest, "الإدارة العليا ما تنسجل عليها مخالفات")
+			WriteError(w, http.StatusBadRequest, "الإدارة العليا لا تُسجَّل عليها مخالفات")
 			return
 		}
 		if utf8.RuneCountInString(note) < 5 {
@@ -188,8 +188,8 @@ func (h *ProjectQuoteWatchHandler) Act(w http.ResponseWriter, r *http.Request) {
 		if points < 0 {
 			points = -points
 		}
-		_ = h.deps.notif.Create(*p.Sup, "discipline", fmt.Sprintf("⚖️ انسجلت عليك مخالفة من المراقب (%d نقطة): %s — %s", points, what, note))
-		done = fmt.Sprintf("انسجلت المخالفة: %d نقطة على المشرف", points)
+		_ = h.deps.notif.Create(*p.Sup, "discipline", fmt.Sprintf("⚖️ سُجّلت عليك مخالفة من المراقب (%d نقطة): %s — %s", points, what, note))
+		done = fmt.Sprintf("سُجّلت المخالفة: %d نقطة على المشرف", points)
 	default:
 		WriteError(w, http.StatusBadRequest, "إجراء غير معروف")
 		return
@@ -204,7 +204,7 @@ func (h *ProjectQuoteWatchHandler) Act(w http.ResponseWriter, r *http.Request) {
 // POST /api/project-monitor-actions/{id}/revoke — تراجع؛ المخالفة ترجع نقاطها.
 func (h *ProjectQuoteWatchHandler) Revoke(w http.ResponseWriter, r *http.Request) {
 	if h.deps == nil {
-		WriteError(w, http.StatusServiceUnavailable, "الإجراءات مو جاهزة")
+		WriteError(w, http.StatusServiceUnavailable, "الإجراءات غير جاهزة")
 		return
 	}
 	me := middleware.EmployeeIDFromContext(r)
@@ -217,7 +217,7 @@ func (h *ProjectQuoteWatchHandler) Revoke(w http.ResponseWriter, r *http.Request
 	if err := h.db.Get(&a, `UPDATE "ProjectMonitorAction" pa SET "revokedAt" = now(), "revokedById" = $2
 		FROM "Project" p WHERE pa.id = $1 AND pa."revokedAt" IS NULL AND p.id = pa."projectId"
 		RETURNING pa.action, pa."employeeId", pa.points, p.code`, r.PathValue("id"), me); err != nil {
-		WriteError(w, http.StatusNotFound, "الإجراء مو موجود أو متراجع عنه")
+		WriteError(w, http.StatusNotFound, "الإجراء غير موجود أو تم التراجع عنه")
 		return
 	}
 	if a.Action == "VIOLATION" && a.Emp != nil && a.Points > 0 {

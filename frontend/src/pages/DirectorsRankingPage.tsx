@@ -71,15 +71,15 @@ function EvidencePanel({ c }: { c: Criterion }) {
   const [openRow, setOpenRow] = useState<number | null>(null)
   return (
     <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50/40 p-4">
-      <div className="text-sm font-bold text-slate-800">على شنو اعتمد «{c.label}»</div>
+      <div className="text-sm font-bold text-slate-800">علامَ اعتمد «{c.label}»</div>
       <div className="mt-1 text-xs text-slate-600">
         <b>المعادلة:</b> {c.formula}
       </div>
       {c.score === null && (
-        <div className="mt-2 text-xs text-slate-500">ماكو بيانات لهالمعيار هالشهر، فما انحسب عليه (ما ينظلم بصفر).</div>
+        <div className="mt-2 text-xs text-slate-500">لا توجد بيانات لهذا المعيار هذا الشهر، فلم يُحتسب عليه (حتى لا يُظلم بصفر).</div>
       )}
       {c.evidence.length === 0 ? (
-        <div className="mt-3 text-sm text-slate-500">ماكو سطور تفصيلية — {c.detail}.</div>
+        <div className="mt-3 text-sm text-slate-500">لا توجد سطور تفصيلية — {c.detail}.</div>
       ) : (
         <table className="mt-3 w-full text-sm">
           <thead>
@@ -100,7 +100,7 @@ function EvidencePanel({ c }: { c: Criterion }) {
                 </tr>
                 {openRow === i && e.more && (
                   <tr><td colSpan={3} className="pb-2">
-                    <p className="mb-1 text-[11px] font-bold text-slate-500">الشغلات الي نقّصت الرقم (آخر ٨ لكل نوع):</p>
+                    <p className="mb-1 text-[11px] font-bold text-slate-500">الأعمال التي أنقصت الرقم (آخر ٨ لكل نوع):</p>
                     <ul className="space-y-0.5 rounded-lg bg-white p-2 text-xs text-slate-600">
                       {e.more.map((m, k) => <li key={k}>• {m}</li>)}
                     </ul>
@@ -137,14 +137,14 @@ function PersonCard({ r: cur, deputy, unit, staff }: { r: Row; deputy: boolean; 
             <b className={tone(r.ownTotal)}>{r.ownTotal ?? '—'}</b>
           </div>
         )}
-        <span className={`text-3xl font-bold ${tone(r.total)}`}>{r.total === null ? 'ماكو بيانات' : r.total}</span>
+        <span className={`text-3xl font-bold ${tone(r.total)}`}>{r.total === null ? 'لا توجد بيانات' : r.total}</span>
       </div>
       {cur.prev && (
         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
           <span className="font-bold text-slate-500">🔁 تغيّر دوره بالشهر:</span>
           <button type="button" onClick={() => { setShowPrev(false); setOpen(null) }}
             className={`rounded-lg px-3 py-1 font-bold ${!showPrev ? 'bg-[#0f2040] text-white' : 'bg-slate-100 text-slate-600'}`}>
-            دوره هسه: {cur.roleNow} (من {cur.roleFrom})
+            دوره الآن: {cur.roleNow} (من {cur.roleFrom})
           </button>
           <button type="button" onClick={() => { setShowPrev(true); setOpen(null) }}
             className={`rounded-lg px-3 py-1 font-bold ${showPrev ? 'bg-[#0f2040] text-white' : 'bg-slate-100 text-slate-600'}`}>
@@ -228,13 +228,13 @@ export default function DirectorsRankingPage() {
       <p className="mt-2 text-sm font-semibold text-slate-700">هذا رقم «تصنيف القيادة» لشهر {period}، وهو غير التقييم الشهري النهائي.</p>
       <p className="mt-2 text-sm text-slate-500">
         {tab === 'directors'
-          ? 'مدير كل إدارة مقابل الباقين، حسب: المخرجات ٣٠٪ · إنجاز الخطة ٢٠٪ · السرعة ١٥٪ · شكد انحل منها ١٥٪ · المشاكل والشغل الفايت ١٠٪ · الشكاوي والتأخير ١٠٪ · انضباط الكادر ١٠٪. المجموع ١١٠، والرقم ينقسم على أوزان المعايير الي إلها بيانات.'
+          ? 'مدير كل إدارة مقارنة بالبقية، حسب: المخرجات ٣٠٪ · إنجاز الخطة ٢٠٪ · السرعة ١٥٪ · نسبة ما حُلّ منها ١٥٪ · المشكلات والأعمال الفائتة ١٠٪ · الشكاوى والتأخير ١٠٪ · انضباط الكادر ١٠٪. المجموع ١١٠، ويُقسم الرقم على أوزان المعايير التي لها بيانات.'
           : tab === 'deputies'
-            ? 'النائب: نص الرقم من إدارته (٥٠٪)، ونصه من شغله هو: تقييمه الشهري ٣٠٪ وبنود الخطة الي برقبته ٢٠٪.'
+            ? 'النائب: نصف الرقم من إدارته (٥٠٪)، ونصفه من عمله هو: تقييمه الشهري ٣٠٪ وبنود الخطة المسندة إليه ٢٠٪.'
             : tab === 'staff'
-              ? 'كل موظف بنفس طريقة المدراء، على شغله هو: المخرجات (تقييمه الشهري) ٣٠٪ · اتباع الخطة والتعليمات (بنوده بالخطة + المهام الي انطاها إياه مديره) ٢٠٪ · السرعة ١٥٪ · شكد انحل منها ١٥٪ · المشاكل والشغل الفايت ١٠٪ · الشكاوي والتأخير ١٠٪ · الانضباط ١٠٪. المجموع ١١٠، والرقم ينقسم على أوزان المعايير الي إلها بيانات.'
+              ? 'كل موظف بطريقة المدراء نفسها، على عمله هو: المخرجات (تقييمه الشهري) ٣٠٪ · اتباع الخطة والتعليمات (بنوده في الخطة + المهام التي أسندها إليه مديره) ٢٠٪ · السرعة ١٥٪ · نسبة ما حُلّ منها ١٥٪ · المشكلات والأعمال الفائتة ١٠٪ · الشكاوى والتأخير ١٠٪ · الانضباط ١٠٪. المجموع ١١٠، ويُقسم الرقم على أوزان المعايير التي لها بيانات.'
               : 'مدير ونائب كل وحدة على خطة تحسين وحدتهم: بنوده بالخطة ٥٠٪ (خلص بموعده = ١٠٠، متأخر = −١٠ لكل يوم) · الخطة كاملة ٢٠٪ · تقييمه الشهري ٣٠٪.'}{' '}
-        المعيار الي ماله بيانات ما ينحسب عليه. الأدمن والمالك ما ينقيّمون. <b>اضغط على أي معيار حتى تشوف على شنو اعتمد.</b>
+        المعيار الذي لا بيانات له لا يُحتسب عليه. ولا يُقيَّم مدير النظام ولا المالك. <b>اضغط على أي معيار لترى علامَ اعتمد.</b>
       </p>
       {tab === 'staff' && staffGroups.length > 1 && (
         <div className="mt-3 flex flex-wrap gap-2">
@@ -249,7 +249,7 @@ export default function DirectorsRankingPage() {
       {error && <div className="mt-4"><ScoreLoadError onRetry={() => { setError(''); setReload((n) => n + 1) }} /></div>}
       {!data && !error && <div className="mt-4 text-slate-400">جاري التحميل…</div>}
       {data && rows.length === 0 && (
-        <div className="mt-4 text-slate-500">{tab === 'directors' ? 'ماكو مدراء إدارات معيّنين بالهيكل بعد.' : tab === 'deputies' ? 'ماكو نواب إدارات معيّنين بالهيكل بعد.' : tab === 'staff' ? 'ماكو موظفين.' : 'ماكو مدراء أو نواب وحدات معيّنين بالهيكل بعد.'}</div>
+        <div className="mt-4 text-slate-500">{tab === 'directors' ? 'لا يوجد مدراء إدارات معيّنون في الهيكل بعد.' : tab === 'deputies' ? 'لا يوجد نواب إدارات معيّنون في الهيكل بعد.' : tab === 'staff' ? 'لا يوجد موظفون.' : 'لا يوجد مدراء أو نواب وحدات معيّنون في الهيكل بعد.'}</div>
       )}
       <div className="mt-4 grid gap-3">
         {rows.map((r) => (

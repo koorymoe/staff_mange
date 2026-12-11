@@ -84,7 +84,7 @@ export default function MatrixSuggestBox({ bookingId, onSchedule, onLeader, onTe
           )}
         </div>
       ) : s.crewWhy.length > 0 && <p className="text-xs text-slate-600">👷 {s.crewWhy.join(' ')}</p>}
-      <p className="text-[11px] text-slate-400">القرار إلك. ماتركس يسجّل إذا مشيت على اقتراحه لو غيّرته، حتى تنقاس دقته.</p>
+      <p className="text-[11px] text-slate-400">القرار لك. يسجّل ماتركس هل اتبعت اقتراحه أم غيّرته، لتُقاس دقته.</p>
     </div>
   )
 }

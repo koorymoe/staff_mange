@@ -109,7 +109,7 @@ export default function ChecklistsPage() {
       {loading && <p className="mt-6 text-slate-400">جاري التحميل…</p>}
 
       <div className="mt-6 flex flex-col gap-3">
-        {!loading && checklists.length === 0 && <p className="text-slate-400">ماكو فورمات ورقية بعد.</p>}
+        {!loading && checklists.length === 0 && <p className="text-slate-400">لا توجد استمارات ورقية بعد.</p>}
         {checklists.map((c) => (
           <div key={c.id} className="rounded-xl border border-white bg-white p-4 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -29,7 +29,7 @@ export default function ScoreReviewPanel() {
   return (
     <div dir="rtl" className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
       <p className="font-extrabold text-amber-900">⚖️ تقييمات سلبية تنتظر تأكيدك ({items.length})</p>
-      <p className="mb-3 text-xs text-amber-800">الي ما تأكده ما ينحسب على الموظف. تأكد إنه صدگ غلطان قبل ما توافق.</p>
+      <p className="mb-3 text-xs text-amber-800">ما لا تؤكده لا يُحسب على الموظف. تأكد من أنه مخطئ فعلاً قبل أن توافق.</p>
       {err && <p className="mb-2 text-xs text-red-600">{err}</p>}
       <ul className="space-y-2">
         {items.map((x) => (
@@ -41,9 +41,9 @@ export default function ScoreReviewPanel() {
                 <p className="text-[11px] text-slate-400">{fmtDateTime(x.createdAt)}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button type="button" disabled={busy === x.id} onClick={() => void act(x.id, `/score-reviews/excuses/${x.id}`, { approve: true })}
-                    className={`${btn} bg-emerald-600 text-white hover:bg-emerald-700`}>عذره مقبول — تنحسب كاملة</button>
+                    className={`${btn} bg-emerald-600 text-white hover:bg-emerald-700`}>عذره مقبول — تُحسب كاملة</button>
                   <button type="button" disabled={busy === x.id} onClick={() => void act(x.id, `/score-reviews/excuses/${x.id}`, { approve: false })}
-                    className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`}>مو مقبول</button>
+                    className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`}>غير مقبول</button>
                 </div>
               </>
             ) : x.kind === 'LEADER_RATING' ? (
@@ -53,9 +53,9 @@ export default function ScoreReviewPanel() {
                 <p className="text-[11px] text-slate-400">{fmtDateTime(x.createdAt)}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <button type="button" disabled={busy === x.id} onClick={() => void act(x.id, `/score-reviews/ratings/${x.id}`, { confirm: true })}
-                    className={`${btn} bg-red-600 text-white hover:bg-red-700`}>صحيح — ينحسب عليه</button>
+                    className={`${btn} bg-red-600 text-white hover:bg-red-700`}>صحيح — يُحسب عليه</button>
                   <button type="button" disabled={busy === x.id} onClick={() => void act(x.id, `/score-reviews/ratings/${x.id}`, { confirm: false })}
-                    className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`}>مو صحيح — ما ينحسب</button>
+                    className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`}>غير صحيح — لا يُحسب</button>
                 </div>
               </>
             ) : (
@@ -64,13 +64,13 @@ export default function ScoreReviewPanel() {
                 {x.note && <p className="mt-1 line-clamp-3 text-xs text-slate-600">{x.note}</p>}
                 <p className="text-[11px] text-slate-400">{fmtDateTime(x.createdAt)}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-bold text-slate-600">منو الغلطان؟</span>
+                  <span className="text-xs font-bold text-slate-600">من المخطئ؟</span>
                   <button type="button" disabled={busy === x.id} onClick={() => void act(x.id, `/score-reviews/issues/${x.id}`, { faultEmployeeId: x.empId })}
                     className={`${btn} bg-red-50 text-red-700 hover:bg-red-100`}>{x.employee}</button>
                   {x.otherId && <button type="button" disabled={busy === x.id} onClick={() => void act(x.id, `/score-reviews/issues/${x.id}`, { faultEmployeeId: x.otherId })}
                     className={`${btn} bg-red-50 text-red-700 hover:bg-red-100`}>{x.other}</button>}
                   <button type="button" disabled={busy === x.id} onClick={() => void act(x.id, `/score-reviews/issues/${x.id}`, { faultEmployeeId: '' })}
-                    className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`}>ماكو غلطان</button>
+                    className={`${btn} bg-slate-100 text-slate-700 hover:bg-slate-200`}>لا يوجد مخطئ</button>
                 </div>
               </>
             )}

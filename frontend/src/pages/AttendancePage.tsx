@@ -178,7 +178,7 @@ export default function AttendancePage({ embedded }: { embedded?: boolean } = {}
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-xl">🕐</span>
             <div>
               <h1 className="text-2xl font-black text-[#0f2040]">{isTop ? 'جدول دوام الموظفين' : 'جدول دوامي'}</h1>
-              <p className="text-xs text-slate-500">{isTop ? 'حضور الموظفين اليوم، واختار موظف حتى تشوف سجله الشهري' : 'متابعة حضورك وانصرافك وطلبات الإجازة من مكان واحد'}</p>
+              <p className="text-xs text-slate-500">{isTop ? 'حضور الموظفين اليوم، واختر موظفاً للاطلاع على سجله الشهري' : 'متابعة حضورك وانصرافك وطلبات الإجازة من مكان واحد'}</p>
             </div>
           </div>
           <span className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-slate-600 shadow-sm">
@@ -251,7 +251,7 @@ export default function AttendancePage({ embedded }: { embedded?: boolean } = {}
                 <div className="mt-4 inline-block rounded-xl border border-slate-200 bg-slate-50 px-5 py-3">
                   <p className="text-[11px] text-slate-500">وقت الحضور</p>
                   <p className="text-lg font-black text-emerald-700">{fmtTime(today.checkIn)}</p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">هاي الجلسة: {elapsed}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">هذه الجلسة: {elapsed}</p>
                 </div>
               )}
 
@@ -294,7 +294,7 @@ export default function AttendancePage({ embedded }: { embedded?: boolean } = {}
               <SummaryRow icon="🕐" label="إجمالي ساعات اليوم" value={fmtHours(todayMinutes)} />
               <SummaryRow
                 icon="⏱️" label="الجلسة الحالية"
-                value={today ? `${fmtTime(today.checkIn)} — الآن` : 'ماكو جلسة مفتوحة'}
+                value={today ? `${fmtTime(today.checkIn)} — الآن` : 'لا توجد جلسة مفتوحة'}
               />
               <SummaryRow icon="🔁" label="عدد جلسات اليوم" value={todayRecord ? `${todayRecord.sessions.length}` : '0'} />
             </div>
@@ -312,7 +312,7 @@ export default function AttendancePage({ embedded }: { embedded?: boolean } = {}
           <label className="text-sm font-semibold text-gray-600">سجل الدوام الشهري للموظف:</label>
           <select value={viewedEmployeeId} onChange={(e) => setViewedEmployeeId(e.target.value)}
             className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm">
-            <option value="">— اختار موظف —</option>
+            <option value="">— اختر موظفاً —</option>
             {todaySummary.filter(s => s.employeeId !== employee.id).map(s => (
               <option key={s.employeeId} value={s.employeeId}>{s.employee?.name || s.employeeId}</option>
             ))}
@@ -412,7 +412,7 @@ function MovementsPanel({ movements, expanded, onToggle }: {
       <h2 className="mb-4 flex items-center gap-2 text-sm font-extrabold text-[#0f2040]">🕓 آخر الحركات</h2>
 
       {shown.length === 0 ? (
-        <p className="py-6 text-center text-xs text-slate-400">ماكو حركات اليوم</p>
+        <p className="py-6 text-center text-xs text-slate-400">لا توجد حركات اليوم</p>
       ) : (
         <div className="space-y-2.5">
           {shown.map((m, i) => (
@@ -572,7 +572,7 @@ function MonthlyView({ month, setMonth, report, employeeId, canExport, shiftStar
           <MiniStat icon="📅" label="أيام الحضور" value={`${report.daysPresent} أيام`} tone="text-emerald-700" />
           <MiniStat
             icon="⏰" label="أيام التأخير"
-            value={shiftStart ? `${lateDays} يوم` : 'ماكو دوام محدد'}
+            value={shiftStart ? `${lateDays} يوم` : 'لا يوجد دوام محدد'}
             tone={lateDays > 0 ? 'text-amber-700' : 'text-slate-600'}
             hint={shiftStart ? `الدوام ${shiftStart}` : 'حدد وقت الدوام بملف الموظف'}
           />
@@ -586,7 +586,7 @@ function MonthlyView({ month, setMonth, report, employeeId, canExport, shiftStar
       )}
 
       {shown.length === 0 ? (
-        <p className="p-8 text-center text-gray-400">ماكو أيام بهالتصفية</p>
+        <p className="p-8 text-center text-gray-400">لا توجد أيام ضمن هذه التصفية</p>
       ) : (
         <>
           {/* الحاسبة: جدول */}
@@ -611,7 +611,7 @@ function MonthlyView({ month, setMonth, report, employeeId, canExport, shiftStar
                       <td className="px-4 py-3 font-bold text-slate-800">{d.date.toLocaleDateString('ar-IQ', { weekday: 'long' })}</td>
                       <td className="px-4 py-3 font-mono text-slate-500" dir="ltr">{d.key.split('-').reverse().join('/')}</td>
                       <td className="px-4 py-3 text-slate-600">{d.rec ? fmtTime(d.rec.firstCheckIn) : '—'}</td>
-                      <td className="px-4 py-3 text-slate-600">{d.rec ? (d.rec.stillOpen ? <span className="font-semibold text-sky-700">لسه</span> : fmtTime(d.rec.lastCheckOut)) : '—'}</td>
+                      <td className="px-4 py-3 text-slate-600">{d.rec ? (d.rec.stillOpen ? <span className="font-semibold text-sky-700">لم ينصرف بعد</span> : fmtTime(d.rec.lastCheckOut)) : '—'}</td>
                       <td className="px-4 py-3 text-slate-600">{d.rec ? fmtHours(d.rec.totalMinutes) : '—'}</td>
                       <td className="px-4 py-3">{badge(d)}</td>
                       <td className="max-w-[16rem] truncate px-4 py-3 text-xs text-slate-500" title={d.note}>{d.note || '—'}</td>
@@ -643,7 +643,7 @@ function MonthlyView({ month, setMonth, report, employeeId, canExport, shiftStar
                 {d.rec && (
                   <button onClick={() => setOpenKey(openKey === d.key ? null : d.key)} className="mt-2 grid w-full grid-cols-3 gap-2 text-center text-xs">
                     <span className="rounded-lg bg-slate-50 py-1.5"><span className="block text-[10px] text-slate-400">حضور</span>{fmtTime(d.rec.firstCheckIn)}</span>
-                    <span className="rounded-lg bg-slate-50 py-1.5"><span className="block text-[10px] text-slate-400">انصراف</span>{d.rec.stillOpen ? 'لسه' : fmtTime(d.rec.lastCheckOut)}</span>
+                    <span className="rounded-lg bg-slate-50 py-1.5"><span className="block text-[10px] text-slate-400">انصراف</span>{d.rec.stillOpen ? 'لم ينصرف بعد' : fmtTime(d.rec.lastCheckOut)}</span>
                     <span className="rounded-lg bg-slate-50 py-1.5"><span className="block text-[10px] text-slate-400">ساعات</span>{fmtHours(d.rec.totalMinutes)}</span>
                   </button>
                 )}
@@ -842,7 +842,7 @@ function LeavePanel({ onSubmitted, leaves }: {
           </div>
 
           {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-[11px] font-bold text-red-700">{err}</p>}
-          {done && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-700">✅ انرسل الطلب — تتابع حالته تحت</p>}
+          {done && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-[11px] font-bold text-emerald-700">✅ أُرسل الطلب — تابع حالته في الأسفل</p>}
 
           <button
             onClick={submit} disabled={busy}
@@ -857,7 +857,7 @@ function LeavePanel({ onSubmitted, leaves }: {
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="mb-3 text-sm font-extrabold text-[#0f2040]">📋 طلبات الإجازة الأخيرة</h2>
         {leaves.length === 0 ? (
-          <p className="py-4 text-center text-[11px] text-slate-400">ماكو طلبات بعد</p>
+          <p className="py-4 text-center text-[11px] text-slate-400">لا توجد طلبات حتى الآن</p>
         ) : (
           <div className="space-y-2">
             {leaves.slice(0, 4).map((l) => (

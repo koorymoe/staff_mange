@@ -27,7 +27,7 @@ export function SiteSheet({ x }: { x: Detail }) {
   const cancel = async (i: SiteItem) => {
     const r = await askText('إلغاء ' + i.code + ' — السبب؟')
     if (!r) return
-    try { await post('/pm/site/' + i.id + '/cancel', { reason: r }); toast('انلغى'); reload() } catch (e) { toast(errMsg(e), true) }
+    try { await post('/pm/site/' + i.id + '/cancel', { reason: r }); toast('أُلغي'); reload() } catch (e) { toast(errMsg(e), true) }
   }
 
   return (
@@ -115,7 +115,7 @@ function ItemModal({ x, item, kind, onClose, onSaved }: { x: Detail; item?: Site
     try {
       if (item) await put('/pm/site/' + item.id, body)
       else await post('/pm/projects/' + x.project.id + '/site', body)
-      toast('انحفظ'); onSaved()
+      toast('حُفظ'); onSaved()
     } catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
   }
   return (
@@ -171,7 +171,7 @@ function CloseModal({ item, onClose, onSaved }: { item: SiteItem; onClose: () =>
         </>}
         {k === 'rfi' && <Field label="الجواب" wide><textarea className="input" value={f.answer} onChange={(e) => set('answer', e.target.value)} /></Field>}
         {(k === 'punch' || k === 'hse' || k === 'inspection') && (
-          <Field label={k === 'inspection' ? (f.result === 'fail' ? 'لماذا رُفض؟ (ينكتب بعدم المطابقة)' : 'ملاحظة') : 'ما الذي نُفّذ'} wide>
+          <Field label={k === 'inspection' ? (f.result === 'fail' ? 'لماذا رُفض؟ (يُكتب في عدم المطابقة)' : 'ملاحظة') : 'ما الذي نُفّذ'} wide>
             <textarea className="input" value={f.note} onChange={(e) => set('note', e.target.value)} />
           </Field>
         )}

@@ -58,7 +58,7 @@ func DailyImpactMessage(x DailyImpact) string {
 		if len(w) > 90 {
 			w = append(w[:90], '…')
 		}
-		msg += ". أكثر شي نزّلك: " + string(w) + " — إذا عندك عذر اعتذر من «تقييمي»."
+		msg += ". أكثر ما أنزل درجتك: " + string(w) + " — إذا عندك عذر اعتذر من «تقييمي»."
 	} else {
 		msg += ". يوم كامل، عاشت إيدك 👏"
 	}

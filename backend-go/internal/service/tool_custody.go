@@ -66,7 +66,7 @@ func parseTakenAt(s string, now time.Time) (time.Time, error) {
 		}
 	}
 	if t.After(now.Add(10*time.Minute)) || t.Before(now.AddDate(0, 0, -7)) {
-		return time.Time{}, errors.New("وقت الأخذ لازم مو بالمستقبل ولا أقدم من أسبوع")
+		return time.Time{}, errors.New("يجب ألا يكون وقت الأخذ في المستقبل ولا أقدم من أسبوع")
 	}
 	return t, nil
 }
@@ -82,7 +82,7 @@ func (c *ToolCustody) Take(by, emp, toolID, takenAt, note string, now time.Time)
 		return nil, errors.New("الأداة غير موجودة")
 	}
 	if avail <= 0 {
-		return nil, errors.New("ماكو من هاي الأداة بالمخزن هسه — كلها بعهدة غيرك")
+		return nil, errors.New("لا يوجد من هذه الأداة في المخزن الآن — كلها في عهدة غيرك")
 	}
 	kind := model.ToolRequestKindSpecialized
 	n := strings.TrimSpace(note)
@@ -151,11 +151,11 @@ func (c *ToolCustody) Verify(by, id string, ok bool, note string) error {
 		return ErrDesignHidden
 	}
 	if ok && !pending {
-		return errors.New("الموظف بعده ما سلّم (ماكو صورة) — ينتظر تسليمه")
+		return errors.New("لم يسلّم الموظف بعد (لا توجد صورة) — ينتظر تسليمه")
 	}
 	if !ok {
 		if strings.TrimSpace(note) == "" {
-			return errors.New("اكتب ليش التسليم مو صحيح حتى يعرف الموظف")
+			return errors.New("اكتب لماذا التسليم غير صحيح ليعرف الموظف")
 		}
 		_, err := c.db.Exec(`UPDATE "ToolRequest" SET "returnRequestedAt" = NULL, "verifyNote" = btrim($2) WHERE id = $1`, id, note)
 		return err

@@ -107,7 +107,7 @@ func NewMatrixOrderService(db *sqlx.DB, agent *MatrixAgent, deps OrderDeps) *Mat
 	return s
 }
 
-var ErrOrderNotFound = errors.New("الأمر مو موجود")
+var ErrOrderNotFound = errors.New("الأمر غير موجود")
 
 const orderSelect = `SELECT id, text, status, actions, reply, "createdAt", "doneAt" FROM "MatrixOrder"`
 
@@ -329,12 +329,12 @@ func (s *MatrixOrderService) exec(actor, role string, a OrderAction) (string, st
 		return s.execBooking(actor, a)
 	}
 	if a.Kind != "quotation" && !s.scorableActive(a.EmployeeID) {
-		return "", "", errors.New("الموظف مو فعّال")
+		return "", "", errors.New("الموظف غير فعّال")
 	}
 	switch a.Kind {
 	case "points":
 		if s.deps.Kpi == nil {
-			return "", "", errors.New("الخصم مو متاح")
+			return "", "", errors.New("الخصم غير متاح")
 		}
 		p := a.Points
 		if _, err := s.deps.Kpi.Create(model.CreateKpiEvaluationRequest{EmployeeID: a.EmployeeID, EvaluatorID: actor, Points: &p, Reason: "🎯 أمر ماتركس: " + a.Reason}); err != nil {
@@ -354,7 +354,7 @@ func (s *MatrixOrderService) exec(actor, role string, a OrderAction) (string, st
 		return "وصل التنبيه لـ" + a.EmployeeName, "", nil
 	case "watch":
 		if s.deps.Missions == nil {
-			return "", "", errors.New("المراقبة مو متاحة")
+			return "", "", errors.New("المراقبة غير متاحة")
 		}
 		if _, err := s.deps.Missions.Create(actor, a.EmployeeID, a.Reason, a.Days); err != nil {
 			return "", "", err
@@ -363,7 +363,7 @@ func (s *MatrixOrderService) exec(actor, role string, a OrderAction) (string, st
 	case "quotation":
 		return s.execQuotation(actor, role, a)
 	}
-	return "", "", errors.New("نوع مو معروف")
+	return "", "", errors.New("نوع غير معروف")
 }
 
 func (s *MatrixOrderService) execQuotation(actor, role string, a OrderAction) (string, string, error) {
@@ -462,7 +462,7 @@ func (s *MatrixOrderService) proposeAI(actor, text string) (string, []OrderActio
 	emp := func(in map[string]any, names *nameMask) (string, string, error) {
 		id, name := names.Resolve(str(in, "employee"))
 		if id == "" {
-			return "", "", errors.New("ما لكيت هالموظف — استعمل رمز موظف#n من أدوات القراءة")
+			return "", "", errors.New("لم أجد هذا الموظف — استعمل رمز موظف#n من أدوات القراءة")
 		}
 		return id, name, nil
 	}

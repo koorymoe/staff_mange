@@ -39,7 +39,7 @@ function SplitBar({ ok, issue, late, missed }: { ok: number; issue: number; late
   if (!total) return <div className="h-2 rounded-full bg-slate-100" />
   const okClean = Math.max(ok - issue, 0)
   const parts = [
-    { n: okClean, c: CHAIN_BAR.ok, t: 'بوقتها' }, { n: issue, c: CHAIN_BAR.issue, t: 'بوقتها بس بيها نقص' },
+    { n: okClean, c: CHAIN_BAR.ok, t: 'في وقتها' }, { n: issue, c: CHAIN_BAR.issue, t: 'في وقتها لكن فيها نقص' },
     { n: late, c: CHAIN_BAR.late, t: 'متأخرة' }, { n: missed, c: CHAIN_BAR.missed, t: 'ما صارت' },
   ]
   return (
@@ -53,7 +53,7 @@ function Legend({ s }: { s: { ok: number; issue: number; late: number; missed: n
   return (
     <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-slate-600">
       <span><i className="me-1 inline-block h-2 w-2 rounded-full" style={{ background: CHAIN_BAR.ok }} />بوقتها {Math.max(s.ok - s.issue, 0)}</span>
-      {s.issue > 0 && <span><i className="me-1 inline-block h-2 w-2 rounded-full" style={{ background: CHAIN_BAR.issue }} />بيها نقص {s.issue}</span>}
+      {s.issue > 0 && <span><i className="me-1 inline-block h-2 w-2 rounded-full" style={{ background: CHAIN_BAR.issue }} />فيها نقص {s.issue}</span>}
       <span><i className="me-1 inline-block h-2 w-2 rounded-full" style={{ background: CHAIN_BAR.late }} />متأخرة {s.late}</span>
       <span><i className="me-1 inline-block h-2 w-2 rounded-full" style={{ background: CHAIN_BAR.missed }} />ما صارت {s.missed}</span>
     </div>
@@ -119,7 +119,7 @@ function Broken({ bad }: { bad: NonNullable<ChainEmployeeReport['bad']> }) {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-[11.5px]">
                 <thead><tr className="bg-slate-50 text-right text-[10.5px] text-slate-500">
-                  <th className="p-2">الحجز</th><th className="p-2">شنو صار</th><th className="p-2">سجّله</th><th className="p-2">تواصل ويا الزبون</th><th className="p-2">ثبّته</th><th className="p-2">الليدر</th><th className="p-2">حالته هسه</th><th className="p-2"></th>
+                  <th className="p-2">الحجز</th><th className="p-2">ماذا حدث</th><th className="p-2">سجّله</th><th className="p-2">تواصل مع الزبون</th><th className="p-2">ثبّته</th><th className="p-2">الليدر</th><th className="p-2">حالته الآن</th><th className="p-2"></th>
                 </tr></thead>
                 <tbody>
                   {shown.map((b, i) => {
@@ -150,13 +150,13 @@ function Broken({ bad }: { bad: NonNullable<ChainEmployeeReport['bad']> }) {
             </div>
             {rows.length > 8 && !all[station] && (
               <button type="button" onClick={() => setAll((a) => ({ ...a, [station]: true }))} className="m-2 rounded-full px-2 py-0.5 text-[11px] font-bold text-sky-700 hover:underline">
-                شوف الـ{rows.length - 8} الباقية
+                اعرض الـ{rows.length - 8} المتبقية
               </button>
             )}
           </div>
         )
       })}
-      <p className="text-[11px] text-slate-400">«السلسلة» تفتح كل خطوات الحجز الـ١٤ ومنو سوّى كل وحدة ووقتها.</p>
+      <p className="text-[11px] text-slate-400">«السلسلة» تعرض خطوات الحجز الأربع عشرة كلها، ومن أنجز كل خطوة ووقتها.</p>
     </div>
   )
 }
@@ -170,17 +170,17 @@ function EmployeeCard({ e, open, onToggle }: { e: ChainEmployeeReport; open: boo
       <button type="button" onClick={onToggle} className="flex w-full items-center gap-3 p-3 text-right">
         <Ring pct={e.total ? e.onTimePct : null} size={56} label="بوقتها"
           why={<PctWhy title={`خطوات ${unknown ? 'ما معروف مسؤولها' : e.name} بوقتها`} value={e.onTimePct}
-            parts={{ numLabel: 'خطوة صارت بوقتها (منها بيها نقص)', num: sum.ok, denLabel: 'خطوة عليه بالفترة (بوقتها + متأخرة + ما صارت)', den: sum.ok + sum.late + sum.missed }}
-            meaning={<>شكد من خطوات دوره بسلسلة الحجز سوّاها بوقتها. التفصيل: بوقتها نظيفة {Math.max(sum.ok - sum.issue, 0)} · بوقتها بس بيها نقص {sum.issue} · متأخرة {sum.late} · ما صارت {sum.missed}. تنزل كل ما خطوة تتأخر أو ما تصير.{e.prevPct != null ? ` الفترة الفاتت چانت ${e.prevPct}%.` : ''}</>}
-            source={<>خطوات «سلسلة الحجز» المسجّلة على الحجوزات (منو سوّى كل خطوة ووكتها مقابل الوقت المطلوب) بالفترة المختارة.</>} />} />
+            parts={{ numLabel: 'خطوة تمت في وقتها (بما فيها ما فيه نقص)', num: sum.ok, denLabel: 'خطوة عليه في الفترة (في وقتها + متأخرة + لم تتم)', den: sum.ok + sum.late + sum.missed }}
+            meaning={<>نسبة خطوات دوره في سلسلة الحجز التي أنجزها في وقتها. التفصيل: في وقتها دون نقص {Math.max(sum.ok - sum.issue, 0)} · في وقتها لكن فيها نقص {sum.issue} · متأخرة {sum.late} · لم تتم {sum.missed}. تنخفض كلما تأخرت خطوة أو لم تتم.{e.prevPct != null ? ` الفترة السابقة كانت ${e.prevPct}%.` : ''}</>}
+            source={<>خطوات «سلسلة الحجز» المسجّلة على الحجوزات (من أنجز كل خطوة ووقتها مقابل الوقت المطلوب) في الفترة المختارة.</>} />} />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-extrabold text-slate-800">{unknown ? 'خطوات ما معروف منو مسؤولها' : e.name}</p>
+          <p className="truncate text-sm font-extrabold text-slate-800">{unknown ? 'خطوات لا يُعرف المسؤول عنها' : e.name}</p>
           <p className="text-[11px] text-slate-500">
             {e.total} خطوة
-            {diff != null && <> · الفترة الفاتت <PctWhy title="بوقتها بالفترة الفاتت" value={e.prevPct}
-              formula={<>نفس الحسبة (خطوات بوقتها ÷ كل خطواته) بس على الفترة الي قبل هاي وبنفس الطول. الفرق هسه {e.onTimePct}% − {e.prevPct}% = {diff >= 0 ? '+' : ''}{diff}.</>}
-              meaning={<>حتى تعرف إذا تحسّن (▲) أو تراجع (▼) عن قبل.</>}
-              source={<>خطوات سلسلة الحجز المسجّلة بالفترة الي قبل الفترة المختارة.</>} /> <b style={{ color: diff >= 0 ? '#059669' : '#dc2626' }}>{diff >= 0 ? `▲${diff}` : `▼${-diff}`}</b></>}
+            {diff != null && <> · الفترة السابقة <PctWhy title="في وقتها خلال الفترة السابقة" value={e.prevPct}
+              formula={<>الحساب نفسه (الخطوات في وقتها ÷ كل خطواته) لكن على الفترة التي قبل هذه وبالطول نفسه. الفرق الآن {e.onTimePct}% − {e.prevPct}% = {diff >= 0 ? '+' : ''}{diff}.</>}
+              meaning={<>لتعرف إن كان قد تحسّن (▲) أو تراجع (▼) عمّا سبق.</>}
+              source={<>خطوات سلسلة الحجز المسجّلة في الفترة التي تسبق الفترة المختارة.</>} /> <b style={{ color: diff >= 0 ? '#059669' : '#dc2626' }}>{diff >= 0 ? `▲${diff}` : `▼${-diff}`}</b></>}
             {e.ratingAvg != null && <> · تقييم الليدرية {e.ratingAvg}/5</>}
           </p>
           {e.worst && <p className="text-[11px] text-slate-600">يتعثّر أكثر بـ: <b>{e.worst}</b></p>}
@@ -190,7 +190,7 @@ function EmployeeCard({ e, open, onToggle }: { e: ChainEmployeeReport; open: boo
       </button>
       {open && (
         <div className="space-y-3 border-t border-slate-100 p-3">
-          {unknown && <MatrixNote>هاي خطوات بالحجوزات ما انسجّل منو سوّاها، لأن الخطوة نفسها ما انسجّلت بالنظام (مثلاً محد ضغط «تواصلت»). يعني المشكلة بالتسجيل قبل ما تكون بالشخص.</MatrixNote>}
+          {unknown && <MatrixNote>هذه خطوات في الحجوزات لم يُسجَّل من أنجزها، لأن الخطوة نفسها لم تُسجَّل في النظام (مثلاً لم يضغط أحد «تواصلت»). أي إن المشكلة في التسجيل قبل أن تكون في الشخص.</MatrixNote>}
           {e.insights.length > 0 && (
             <div className="matrix-note">
               🤖 <b className="mx-tag">ماتركس:</b>
@@ -208,7 +208,7 @@ function EmployeeCard({ e, open, onToggle }: { e: ChainEmployeeReport; open: boo
           )}
           {e.bad && e.bad.length > 0 && (
             <div>
-              <p className="mb-1.5 text-xs font-extrabold text-slate-700">وين تعثّر:</p>
+              <p className="mb-1.5 text-xs font-extrabold text-slate-700">أين تعثّر:</p>
               <Broken bad={e.bad} />
             </div>
           )}
@@ -243,7 +243,7 @@ export default function MatrixRoleChains() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-base font-extrabold text-[#0f2040]">🔗 سلسلة الحجز — تقارير الأدوار</p>
-          <p className="text-[11px] text-slate-500">كل دور يتحاسب على خطواته هو بس</p>
+          <p className="text-[11px] text-slate-500">كل دور يُحاسَب على خطواته هو فقط</p>
         </div>
         <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs">
           {[7, 30, 60, 90].map((d) => <option key={d} value={d}>آخر {d} يوم</option>)}
@@ -257,24 +257,24 @@ export default function MatrixRoleChains() {
         ))}
       </div>
 
-      {loading ? <p className="text-xs text-slate-400">ماتركس يحلّل…</p> : !r ? <p className="text-xs text-red-600">ما گدرت أجيب التقرير</p> : (
+      {loading ? <p className="text-xs text-slate-400">ماتركس يحلّل…</p> : !r ? <p className="text-xs text-red-600">تعذّر جلب التقرير</p> : (
         <>
           <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
             <Ring pct={r.stations.length ? r.teamPct : null} size={88} label="بوقتها"
               why={(() => {
                 const t = r.stations.reduce((a, s) => ({ ok: a.ok + s.ok, issue: a.issue + s.issue, late: a.late + s.late, missed: a.missed + s.missed }), { ok: 0, issue: 0, late: 0, missed: 0 })
                 return <PctWhy title={`${r.title}: الخطوات بوقتها`} value={r.teamPct}
-                  parts={{ numLabel: 'خطوة صارت بوقتها (منها بيها نقص)', num: t.ok, denLabel: 'خطوة لهذا الدور (بوقتها + متأخرة + ما صارت)', den: t.ok + t.late + t.missed }}
-                  meaning={<>شكد من خطوات هذا الدور بكل الحجوزات ({r.bookings} حجز بآخر {r.days} يوم) صارت بوقتها. التفصيل: بيها نقص {t.issue} · متأخرة {t.late} · ما صارت {t.missed}. فوق ٨٠% أخضر، ٦٠–٧٩ برتقالي، أقل أحمر.</>}
-                  source={<>خطوات «سلسلة الحجز» المسجّلة على الحجوزات لهذا الدور بالفترة المختارة — نفس الأرقام الي بالبطاقات تحت.</>} />
+                  parts={{ numLabel: 'خطوة تمت في وقتها (بما فيها ما فيه نقص)', num: t.ok, denLabel: 'خطوة لهذا الدور (في وقتها + متأخرة + لم تتم)', den: t.ok + t.late + t.missed }}
+                  meaning={<>نسبة خطوات هذا الدور في كل الحجوزات ({r.bookings} حجز في آخر {r.days} يوم) التي تمت في وقتها. التفصيل: فيها نقص {t.issue} · متأخرة {t.late} · لم تتم {t.missed}. فوق ٨٠% أخضر، ٦٠–٧٩ برتقالي، وما دون ذلك أحمر.</>}
+                  source={<>خطوات «سلسلة الحجز» المسجّلة على الحجوزات لهذا الدور في الفترة المختارة — وهي الأرقام نفسها الظاهرة في البطاقات أدناه.</>} />
               })()} />
             <div className="min-w-[14rem] flex-1">
               <p className="text-lg font-black text-slate-800">{r.title}</p>
-              <p className="text-xs text-slate-500">{r.bookings} حجز بآخر {r.days} يوم
-                {teamDiff != null && <> · الفترة الفاتت <PctWhy title="بوقتها بالفترة الفاتت" value={r.prevPct}
-                  formula={<>نفس الحسبة على الـ{r.days} يوم الي قبل هاي الفترة. الفرق هسه {r.teamPct}% − {r.prevPct}% = {teamDiff >= 0 ? '+' : ''}{teamDiff}.</>}
-                  meaning={<>حتى تعرف الدور تحسّن (▲) لو تراجع (▼).</>}
-                  source={<>خطوات سلسلة الحجز المسجّلة بالفترة الي قبل الفترة المختارة.</>} /> <b style={{ color: teamDiff >= 0 ? '#059669' : '#dc2626' }}>{teamDiff >= 0 ? `▲${teamDiff}` : `▼${-teamDiff}`}</b></>}
+              <p className="text-xs text-slate-500">{r.bookings} حجز في آخر {r.days} يوم
+                {teamDiff != null && <> · الفترة السابقة <PctWhy title="في وقتها خلال الفترة السابقة" value={r.prevPct}
+                  formula={<>الحساب نفسه على الـ{r.days} يوم التي تسبق هذه الفترة. الفرق الآن {r.teamPct}% − {r.prevPct}% = {teamDiff >= 0 ? '+' : ''}{teamDiff}.</>}
+                  meaning={<>لتعرف إن كان الدور قد تحسّن (▲) أو تراجع (▼).</>}
+                  source={<>خطوات سلسلة الحجز المسجّلة في الفترة التي تسبق الفترة المختارة.</>} /> <b style={{ color: teamDiff >= 0 ? '#059669' : '#dc2626' }}>{teamDiff >= 0 ? `▲${teamDiff}` : `▼${-teamDiff}`}</b></>}
               </p>
               <MatrixNote className="mt-2">{r.insights.join(' ')}</MatrixNote>
             </div>
@@ -285,12 +285,12 @@ export default function MatrixRoleChains() {
           )}
 
           <div className="space-y-2">
-            <p className="text-xs font-extrabold text-slate-600">الموظفين — الأضعف أول (اضغط على أي واحد حتى تشوف تفاصيله)</p>
+            <p className="text-xs font-extrabold text-slate-600">الموظفون — الأضعف أولاً (اضغط على أي منهم لترى تفاصيله)</p>
             {people.map((e) => (
               <EmployeeCard key={e.id || 'unknown'} e={e} open={open === (e.id || 'unknown')}
                 onToggle={() => setOpen(open === (e.id || 'unknown') ? null : (e.id || 'unknown'))} />
             ))}
-            {people.length === 0 && <p className="rounded-xl bg-white p-4 text-center text-xs text-slate-400">ماكو شغل لهذا الدور بهالفترة.</p>}
+            {people.length === 0 && <p className="rounded-xl bg-white p-4 text-center text-xs text-slate-400">لا يوجد عمل لهذا الدور في هذه الفترة.</p>}
           </div>
         </>
       )}

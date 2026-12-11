@@ -216,7 +216,7 @@ func (s *ElecDesignService) Create(w Who, in ElecDesignInput) (string, error) {
 	}
 	in.Title = strings.TrimSpace(in.Title)
 	if n := utf8.RuneCountInString(in.Title); n < 2 || n > 200 {
-		return "", errors.New("العنوان من 2 لحد 200 حرف")
+		return "", errors.New("العنوان من 2 إلى 200 حرف")
 	}
 	inputs, _ := json.Marshal(elecdesign.Defaults())
 	tx, err := s.db.Beginx()
@@ -238,7 +238,7 @@ func (s *ElecDesignService) Create(w Who, in ElecDesignInput) (string, error) {
 		fmt.Sprintf("ED-%04d", n), in.Title, in.ProjectID, in.PlanSetID, w.ID, inputs)
 	if err != nil {
 		if strings.Contains(err.Error(), "foreign key") {
-			return "", errors.New("المشروع أو سيت المخططات مو موجود")
+			return "", errors.New("المشروع أو سيت المخططات غير موجود")
 		}
 		return "", err
 	}
@@ -270,13 +270,13 @@ func (s *ElecDesignService) Save(w Who, id string, in ElecSaveInput) (elecdesign
 		return elecdesign.Result{}, err
 	}
 	if !d.editable(w) {
-		return elecdesign.Result{}, errors.New("التصميم مو قابل للتعديل (مرسل أو معتمد، أو مو إلك)")
+		return elecdesign.Result{}, errors.New("التصميم غير قابل للتعديل (مرسل أو معتمد، أو ليس لك)")
 	}
 	title := d.Title
 	if in.Title != nil {
 		title = strings.TrimSpace(*in.Title)
 		if n := utf8.RuneCountInString(title); n < 2 || n > 200 {
-			return elecdesign.Result{}, errors.New("العنوان من 2 لحد 200 حرف")
+			return elecdesign.Result{}, errors.New("العنوان من 2 إلى 200 حرف")
 		}
 	}
 	ib, _ := json.Marshal(in.Inputs)
@@ -314,7 +314,7 @@ func (s *ElecDesignService) Copilot(w Who, id string) (int, error) {
 		return 0, err
 	}
 	if !d.editable(w) {
-		return 0, errors.New("المساعد يشتغل على المسودة بس")
+		return 0, errors.New("يعمل المساعد على المسودة فقط")
 	}
 	in, ov := decode(d)
 	list := elecdesign.Suggest(in, ov, elecdesign.Compute(in, ov))
@@ -361,7 +361,7 @@ func (s *ElecDesignService) Decide(w Who, sugID, decision string) error {
 		return err
 	}
 	if !d.editable(w) {
-		return errors.New("التصميم مو قابل للتعديل")
+		return errors.New("التصميم غير قابل للتعديل")
 	}
 	if g.Decision != "pending" {
 		return errors.New("الاقتراح محسوم أو قديم — شغّل المساعد من جديد")
@@ -369,7 +369,7 @@ func (s *ElecDesignService) Decide(w Who, sugID, decision string) error {
 	if decision == "accepted" {
 		apply := map[string]float64{}
 		if len(g.Apply) == 0 || string(g.Apply) == "null" || json.Unmarshal(g.Apply, &apply) != nil || len(apply) == 0 {
-			return errors.New("هذا الاقتراح معلومة بس — ماكو رقم ينطبق")
+			return errors.New("هذا الاقتراح معلومة فقط — لا يوجد رقم يُطبَّق")
 		}
 		in, ov := decode(d)
 		for k, v := range apply {
@@ -462,14 +462,14 @@ func (s *ElecDesignService) Review(w Who, id, action, note string) error {
 		return errors.New("ما تعتمد تصميمك — يعتمده غيرك")
 	}
 	if d.Status != "review" && !(action == "return" && d.Status == "approved") {
-		return errors.New("التصميم مو بانتظار الاعتماد")
+		return errors.New("التصميم ليس بانتظار الاعتماد")
 	}
 	switch action {
 	case "approve":
 		var r elecdesign.Result
 		errlog.Err(json.Unmarshal(d.Snapshot, &r))
 		if dangerCount(r) > 0 && utf8.RuneCountInString(note) < 5 {
-			return errors.New("بالتصميم خطر — اكتب ملاحظة الاعتماد (ليش مقبول)")
+			return errors.New("في التصميم خطر — اكتب ملاحظة الاعتماد (لماذا هو مقبول)")
 		}
 		_, err = tx.Exec(`UPDATE "ElecDesign" SET status = 'approved', "reviewedById" = $2, "reviewedAt" = now(), "reviewNote" = NULLIF($3, ''), "updatedAt" = now() WHERE id = $1`, id, w.ID, note)
 	case "return":

@@ -12,7 +12,7 @@ import (
 // قبل الرفض (من ProjectStageLog)، والسبب ومنو رجّعه بـ"ProjectRestoreLog".
 const projectRestoreFallbackStage = "1. اتصال بالزبون"
 
-var ErrProjectNotRejected = errors.New("المشروع مو مرفوض — ماكو شي نرجّعه")
+var ErrProjectNotRejected = errors.New("المشروع غير مرفوض — لا يوجد ما نُرجعه")
 
 func (r *ProjectRepository) Restore(id, byID, reason string) (string, error) {
 	tx, err := r.db.Beginx()
@@ -23,7 +23,7 @@ func (r *ProjectRepository) Restore(id, byID, reason string) (string, error) {
 	var stage string
 	if err := tx.Get(&stage, `SELECT stage FROM "Project" WHERE id = $1 FOR UPDATE`, id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return "", errors.New("المشروع مو موجود")
+			return "", errors.New("المشروع غير موجود")
 		}
 		return "", err
 	}
@@ -63,12 +63,12 @@ func (r *ProjectRepository) PurgeRejected(id, byID, reason string) (string, erro
 	}
 	if err := tx.Get(&p, `SELECT COALESCE(code, '') AS code, COALESCE(name, '') AS name, stage FROM "Project" WHERE id = $1 FOR UPDATE`, id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return "", errors.New("المشروع مو موجود")
+			return "", errors.New("المشروع غير موجود")
 		}
 		return "", err
 	}
 	if !strings.Contains(p.Stage, "مرفوض") {
-		return "", errors.New("الحذف النهائي للمشروع المرفوض بس — ارفضه أول")
+		return "", errors.New("الحذف النهائي للمشروع المرفوض فقط — ارفضه أولاً")
 	}
 	if _, err := tx.Exec(`INSERT INTO "DeletedProject" ("projectId", code, name, snapshot, reason, "deletedById", "deletedByName")
 		SELECT p.id, p.code, p.name, to_jsonb(p), $2, NULLIF($3, ''), (SELECT name FROM "Employee" WHERE id = $3)

@@ -30,7 +30,7 @@ func pmFail(w http.ResponseWriter, where string, err error) {
 	var ue service.PmUserErr
 	switch {
 	case errors.Is(err, service.ErrPmNotFound):
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 	case errors.As(err, &ue):
 		WriteError(w, http.StatusBadRequest, ue.Error())
 	default:

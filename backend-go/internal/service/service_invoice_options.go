@@ -91,7 +91,7 @@ func (s *ServiceInvoiceOptions) Save(serviceID, by string, minWork float64, tier
 		}
 	}
 	if len(clean) > 20 {
-		return errors.New("أكثر شي ٢٠ درجة")
+		return errors.New("الحد الأقصى ٢٠ درجة")
 	}
 	sort.Float64s(clean)
 	minWork = 0
@@ -100,12 +100,12 @@ func (s *ServiceInvoiceOptions) Save(serviceID, by string, minWork float64, tier
 	}
 	tiersJSON, _ := json.Marshal(clean)
 	if len(opts) > 40 {
-		return errors.New("أكثر شي ٤٠ خيار للخدمة")
+		return errors.New("الحد الأقصى ٤٠ خياراً للخدمة")
 	}
 	for i := range opts {
 		opts[i].Label, opts[i].Unit = strings.TrimSpace(opts[i].Label), strings.TrimSpace(opts[i].Unit)
 		if opts[i].Label == "" || len([]rune(opts[i].Label)) > 80 {
-			return errors.New("كل خيار لازم إله اسم (لحد ٨٠ حرف)")
+			return errors.New("يجب أن يكون لكل خيار اسم (حتى ٨٠ حرفاً)")
 		}
 		if opts[i].Unit == "" {
 			opts[i].Unit = "قطعة"

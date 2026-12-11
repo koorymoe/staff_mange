@@ -79,13 +79,13 @@ func (s *PmService) scheduleDetail(d *PmDetail, today time.Time) error {
 			if f, _ := time.Parse("2006-01-02", info.Cpm.ForecastFinish); f.After(end) {
 				late := int(f.Sub(end).Hours() / 24)
 				d.Metrics.Alerts = append(d.Metrics.Alerts, pm.Alert{Level: "warn",
-					Text: fmt.Sprintf("حسب المسار الحرج المشروع يخلص %s — بعد موعد العقد بـ%d يوم", info.Cpm.ForecastFinish, late)})
+					Text: fmt.Sprintf("حسب المسار الحرج ينتهي المشروع في %s — بعد موعد العقد بـ%d يوم", info.Cpm.ForecastFinish, late)})
 			}
 		}
 	}
 	for _, r := range info.Cpm.Rows {
 		if r.Cycle {
-			d.Metrics.Alerts = append(d.Metrics.Alerts, pm.Alert{Level: "warn", Text: "بالجدول مراحل تسبق بعضها بحلقة — صحّح «المرحلة السابقة»"})
+			d.Metrics.Alerts = append(d.Metrics.Alerts, pm.Alert{Level: "warn", Text: "في الجدول مراحل تسبق بعضها بحلقة — صحّح «المرحلة السابقة»"})
 			break
 		}
 	}
@@ -106,7 +106,7 @@ func (s *PmService) SaveBaseline(actor, projectID, label string, note *string) (
 			return err
 		}
 		if n == 0 {
-			return PmUserErr("الجدول فارغ — ضيف المراحل أول")
+			return PmUserErr("الجدول فارغ — أضف المراحل أولاً")
 		}
 		if err := tx.Get(&id, `INSERT INTO "PmBaseline" ("projectId", seq, label, note, "createdById")
 			VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM "PmBaseline" WHERE "projectId" = $1), $2, $3, $4) RETURNING id`, projectID, label, note, actor); err != nil {

@@ -181,7 +181,7 @@ func (z *ReportAnalyzer) notify(n int, day string) {
 	if n == 0 || z.Notify == nil {
 		return
 	}
-	z.Notify(fmt.Sprintf("🧠 ماتركس لگه %d تقرير إنجاز يناقض الشغل المسجّل (%s) — راجع «تحليل ماتركس» بتقارير الموظفين.", n, day))
+	z.Notify(fmt.Sprintf("🧠 وجد ماتركس %d تقرير إنجاز يناقض العمل المسجّل (%s) — راجع «تحليل ماتركس» في تقارير الموظفين.", n, day))
 }
 
 // GetReportAnalysis التحليل المخزّن (nil إذا ما انحلل بعد).

@@ -79,10 +79,10 @@ func (r *ProductProcurementRepository) Fulfill(requestID string, req model.Fulfi
 		return nil, fmt.Errorf("لازم ترفع صورة الوصل")
 	}
 	if req.SupplierID == "" {
-		return nil, fmt.Errorf("لازم تحدد المورد الي اشتريت منه")
+		return nil, fmt.Errorf("يجب أن تحدد المورد الذي اشتريت منه")
 	}
 	if req.FundID == "" {
-		return nil, fmt.Errorf("لازم تحدد الدوار الي انصرف منه")
+		return nil, fmt.Errorf("يجب أن تحدد الصندوق الدوّار الذي صُرف منه")
 	}
 	if !model.ValidPayerKind(req.PayerKind) {
 		return nil, fmt.Errorf("لازم تحدد المنتج للشركة لو للزبون")
@@ -99,7 +99,7 @@ func (r *ProductProcurementRepository) Fulfill(requestID string, req model.Fulfi
 	if err := tx.Get(&productName, `
 		SELECT "productName" FROM "ProductRequest"
 		WHERE id = $1 AND status = 'PENDING'`, requestID); err != nil {
-		return nil, fmt.Errorf("الطلب مو موجود أو انبتّ بيه من قبل")
+		return nil, fmt.Errorf("الطلب غير موجود أو بُتّ فيه من قبل")
 	}
 
 	// شرط balance >= المبلغ داخل التحديث نفسه — يمنع الصرف الزائد حتى
@@ -149,7 +149,7 @@ func (r *ProductProcurementRepository) Settle(id string, note *string, byID stri
 		SET status = 'SETTLED', "settledById" = $2, "settledAt" = now(), "settleNote" = NULLIF($3,'')
 		WHERE id = $1 AND status = 'PENDING'
 		RETURNING *`, id, byID, derefStr(note)); err != nil {
-		return nil, fmt.Errorf("الطلب مو معلّق — يمكن انرجع المبلغ من قبل")
+		return nil, fmt.Errorf("الطلب غير معلّق — ربما أُرجع المبلغ من قبل")
 	}
 
 	if _, err := tx.Exec(`

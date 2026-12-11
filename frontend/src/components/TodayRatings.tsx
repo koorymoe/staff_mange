@@ -13,7 +13,7 @@ export default function TodayRatings() {
   if (!data || data.items.length === 0) return null
   return (
     <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4">
-      <p className="mb-2 text-xs text-sky-800">عليك {data.items.length} تقييم اليوم — إذا ما خلصتهن، باچر النظام يوقفك لحد ما تعوّض وتبرّر.</p>
+      <p className="mb-2 text-xs text-sky-800">عليك {data.items.length} تقييماً اليوم — إذا لم تنهها، يوقفك النظام غداً حتى تعوّض وتبرّر.</p>
       <DutyForm duty={data} late={false} onDone={() => setReload((n) => n + 1)} />
     </div>
   )

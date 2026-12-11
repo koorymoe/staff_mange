@@ -301,7 +301,7 @@ func (t *waTurnCtx) receptionTools() []agentTool {
 			Props: map[string]any{"code": map[string]any{"type": "string", "description": "كود الحجز مثل B123"}}, Req: []string{"code"},
 			Run: func(in map[string]any, _ *nameMask) (string, error) {
 				if t.conv.CustomerID == nil {
-					return "", errors.New("رقم جديد — ماكو إله حجوزات")
+					return "", errors.New("رقم جديد — ليست له حجوزات")
 				}
 				code := strings.ToUpper(strings.TrimSpace(strArg(in, "code")))
 				rows, err := t.svc.repo.OpenBookings(*t.conv.CustomerID)
@@ -322,7 +322,7 @@ func (t *waTurnCtx) receptionTools() []agentTool {
 					t.conv.BookingID, t.booking = &r.ID, bc
 					return "انحدد الحجز: " + t.svc.contextText(bc), nil
 				}
-				return "", errors.New("هالكود مو من حجوزات هذا الزبون المفتوحة")
+				return "", errors.New("هذا الرمز ليس من حجوزات هذا الزبون المفتوحة")
 			}},
 		{Name: "create_booking",
 			Desc: "سوّي حجز جديد لهذا الزبون — بعد ما يوافق صراحة على ملخص كتبته إله. kind: NEW طلب شغل جديد (لازم service باسمه من أداة services)، MAINTENANCE صيانة لشغل سابق، COMPLAINT شكوى. للرقم الجديد customerName إجباري (اسأله اسمه).",
@@ -376,10 +376,10 @@ func (t *waTurnCtx) receptionCreate(in map[string]any, sandboxNote func(string) 
 		return "", errors.New("نوع الحجز غلط")
 	}
 	if details == "" {
-		return "", errors.New("اكتب شنو يريد الزبون بـdetails")
+		return "", errors.New("اكتب ماذا يريد الزبون في details")
 	}
 	if t.booking != nil {
-		return "", errors.New("هالمحادثة بيها حجز " + t.booking.Code + " أصلاً — كمّل عليه، أو حوّل لموظف إذا يريد حجز ثاني")
+		return "", errors.New("في هذه المحادثة حجز " + t.booking.Code + " أصلاً — كمّل عليه، أو حوّل لموظف إذا يريد حجز ثاني")
 	}
 	var serviceID *string
 	if name := strings.TrimSpace(strArg(in, "service")); name != "" {
@@ -423,7 +423,7 @@ func (t *waTurnCtx) receptionCreate(in map[string]any, sandboxNote func(string) 
 		}
 		req.CustomerID = custID
 		if dup := t.svc.bookings.RecentDuplicate(req); dup != "" {
-			return "", errors.New("اكو حجز مشابه انسوى تواً لنفس الزبون — لا تكرره، شوفه بـmy_bookings وكمّل عليه بـselect_booking")
+			return "", errors.New("يوجد حجز مشابه أُنشئ للتو للزبون نفسه — لا تكرره، اعرضه بـmy_bookings وأكمل عليه بـselect_booking")
 		}
 		nb, err := t.svc.bookings.Create(req)
 		if err != nil {
@@ -450,7 +450,7 @@ func (t *waTurnCtx) receptionCustomer(name string) (string, error) {
 		return *t.conv.CustomerID, nil
 	}
 	if t.svc.customers == nil {
-		return "", errors.New("سجل الزبائن مو متوفر — حوّل لموظف")
+		return "", errors.New("سجل الزبائن غير متوفر — حوّل إلى موظف")
 	}
 	phone := model.LocalPhone(t.conv.Phone)
 	if c, err := t.svc.customers.FindByPhone(phone); err == nil && c != nil {

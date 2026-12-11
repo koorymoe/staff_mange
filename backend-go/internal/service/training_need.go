@@ -77,10 +77,10 @@ func StudyTraining(db *sqlx.DB, empID string) (*TrainingNeed, error) {
 		}
 	case len(d.Months) > 0 && d.Months[len(d.Months)-1].MatrixPct != nil:
 		n.Verdict = "NO_NEED"
-		ev = append(ev, "ماكو ضعف واضح بالأرقام — الكلام ما يطابق بياناته، يمكن المشكلة بالتعامل مو بالمهارة")
+		ev = append(ev, "لا يوجد ضعف واضح في الأرقام — الكلام لا يطابق بياناته، ربما المشكلة في التعامل لا في المهارة")
 	default:
 		n.Verdict = "UNKNOWN"
-		ev = append(ev, "ماكو بيانات كافية عنه بعد — يتابَع شهر ويرجع ينحسم")
+		ev = append(ev, "لا توجد بيانات كافية عنه بعد — يُتابَع شهراً ثم يُحسم")
 	}
 	if cnt > 0 {
 		b := sum / float64(cnt)
@@ -139,10 +139,10 @@ func FollowUpTraining(db *sqlx.DB) (improved, notImproved int, err error) {
 			}
 			continue
 		case *cur >= 80 || (n.BaselinePct != nil && *cur >= *n.BaselinePct+10):
-			status, note = "IMPROVED", fmt.Sprintf("تحسّن: %.0f٪ هسه", *cur)
+			status, note = "IMPROVED", fmt.Sprintf("تحسّن: %.0f٪ الآن", *cur)
 			improved++
 		default:
-			status, note = "NOT_IMPROVED", fmt.Sprintf("ما تحسّن: %.0f٪ هسه", *cur)
+			status, note = "NOT_IMPROVED", fmt.Sprintf("لم يتحسّن: %.0f٪ الآن", *cur)
 			notImproved++
 		}
 		if n.BaselinePct != nil {

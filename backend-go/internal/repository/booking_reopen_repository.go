@@ -17,7 +17,7 @@ func NewBookingReopenRepository(db *sqlx.DB) *BookingReopenRepository {
 	return &BookingReopenRepository{db: db}
 }
 
-var ErrNotCompleted = errors.New("الحجز مو منجز — الإرجاع بس للحجز الي انضغط عليه «تم الإنجاز»")
+var ErrNotCompleted = errors.New("الحجز غير منجز — الإرجاع فقط للحجز الذي ضُغط عليه «تم الإنجاز»")
 
 type ReopenResult struct {
 	Code       string
@@ -37,7 +37,7 @@ func (r *BookingReopenRepository) Reopen(bookingID, byName, reason string) (*Reo
 	}
 	if err := tx.Get(&b, `SELECT code, status::text AS status FROM "Booking" WHERE id = $1 FOR UPDATE`, bookingID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, errors.New("الحجز مو موجود")
+			return nil, errors.New("الحجز غير موجود")
 		}
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func (r *BookingReopenRepository) Reopen(bookingID, byName, reason string) (*Reo
 // «موظف مرحلين إله حجز باچر وسوّه بالغلط بدأ العمل اليوم». الحجز يرجع
 // «مثبّت» بموعده، وأوقات البدء والانطلاق والوصول تنمسح حتى ما تحسب
 // عليه تأخير ولا تطلع بتقرير اليوم. المنجز ما يتراجع (عنده «إرجاع»).
-var ErrNotStarted = errors.New("الحجز مو «قيد العمل» — ماكو بدء عمل نتراجع عنه")
+var ErrNotStarted = errors.New("الحجز ليس «قيد العمل» — لا يوجد بدء عمل نتراجع عنه")
 
 func (r *BookingReopenRepository) Unstart(bookingID, byName, reason string) (*ReopenResult, error) {
 	tx, err := r.db.Beginx()
@@ -80,7 +80,7 @@ func (r *BookingReopenRepository) Unstart(bookingID, byName, reason string) (*Re
 	}
 	if err := tx.Get(&b, `SELECT code, status::text AS status FROM "Booking" WHERE id = $1 FOR UPDATE`, bookingID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, errors.New("الحجز مو موجود")
+			return nil, errors.New("الحجز غير موجود")
 		}
 		return nil, err
 	}

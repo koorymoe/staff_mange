@@ -43,7 +43,7 @@ export default function CreditsPage() {
       <div className="cr-head space-y-4 rounded-2xl border p-5">
         <div>
           <h1 className="text-2xl font-black text-[#0f2040]">⏳ الآجل</h1>
-          <p className="cr-sub text-sm">شغل خلص والفلوس مؤجلة — دفعات أو مبلغ كامل. كل دفعة تنسجّل هنا وتنضاف لمستلم الحجز.</p>
+          <p className="cr-sub text-sm">عمل انتهى والأموال مؤجلة — دفعات أو مبلغ كامل. تُسجَّل كل دفعة هنا وتُضاف إلى مستلم الحجز.</p>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <span className="cr-owed flex items-center gap-4 rounded-2xl border px-6 py-2.5">
@@ -80,7 +80,7 @@ export default function CreditsPage() {
           </thead>
           <tbody>
             {rows === null && <tr><td colSpan={10} className="p-6 text-center text-slate-400">جاري التحميل…</td></tr>}
-            {rows?.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-slate-400">ماكو آجل {status === 'open' ? 'مفتوح' : ''} — الحجز يدخل هنا من «التدقيق اليومي» بزر «⏳ الآجل».</td></tr>}
+            {rows?.length === 0 && <tr><td colSpan={10} className="p-6 text-center text-slate-400">لا يوجد آجل {status === 'open' ? 'مفتوح' : ''} — يدخل الحجز هنا من «التدقيق اليومي» بزر «⏳ الآجل».</td></tr>}
             {rows?.map((r) => {
               const left = r.amount - r.paid
               const pct = Math.min(100, Math.round((r.paid / r.amount) * 100))
@@ -168,12 +168,12 @@ function AddModal({ onClose, onDone }: { onClose: () => void; onDone: () => void
   }
   return (
     <Modal title="+ آجل جديد" onClose={onClose} size="md" busy={busy} bodyClassName="space-y-3 p-5">
-        <p className="text-xs text-slate-500">للمشروع اكتب كوده (PRJ-…). الحجز الأفضل يدخل من «التدقيق اليومي»، بس تكدر تضيفه هنا بكوده.</p>
+        <p className="text-xs text-slate-500">للمشروع اكتب رمزه (PRJ-…). والأفضل أن يدخل الحجز من «التدقيق اليومي»، لكن يمكنك إضافته هنا برمزه.</p>
         <div className="grid grid-cols-2 gap-2">
           <input dir="ltr" placeholder="كود المشروع PRJ-0042" value={f.projectCode} onChange={set('projectCode')} className={inp} />
           <input dir="ltr" placeholder="أو كود الحجز B823" value={f.bookingCode} onChange={set('bookingCode')} className={inp} />
         </div>
-        <input placeholder="العنوان (اختياري — ينكتب تلقائي من الكود)" value={f.title} onChange={set('title')} className={inp} />
+        <input placeholder="العنوان (اختياري — يُكتب تلقائياً من الرمز)" value={f.title} onChange={set('title')} className={inp} />
         <div className="grid grid-cols-2 gap-2">
           <input placeholder="اسم الزبون" value={f.customerName} onChange={set('customerName')} className={inp} />
           <input dir="ltr" placeholder="الهاتف" value={f.phone} onChange={set('phone')} className={inp} />

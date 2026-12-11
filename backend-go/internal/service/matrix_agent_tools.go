@@ -151,7 +151,7 @@ func (a *MatrixAgent) RegisterReadTools(d AgentDeps) {
 	a.AddTool(agentTool{Name: "late_bookings", Desc: "التأخير بالحجوزات آخر ٧ أيام مقابل الـ٧ الي قبلها، والحجوزات المتأخرة نفسها (الكود والموعد والحالة). المتأخر = عدّى يومين أو أكثر على يوم موعده؛ «زبون ما رد» و«الزبون يقرر» مو تأخير.",
 		Run: func(map[string]any, *nameMask) (string, error) {
 			if d.Command == nil {
-				return "", fmt.Errorf("المصدر مو مربوط")
+				return "", fmt.Errorf("المصدر غير مربوط")
 			}
 			lf, err := d.Command.LateFocus()
 			if err != nil {
@@ -186,7 +186,7 @@ func (a *MatrixAgent) RegisterReadTools(d AgentDeps) {
 	a.AddTool(agentTool{Name: "late_paperwork", Desc: "الورق المتأخر: حجوزات منجزة من أكثر من ٤٨ ساعة وناقصها فاتورة أو تقرير — لكل حجز الليدر المسؤول وشنو الناقص وكم ساعة صارله.",
 		Run: func(map[string]any, *nameMask) (string, error) {
 			if a.db == nil {
-				return "", fmt.Errorf("المصدر مو مربوط")
+				return "", fmt.Errorf("المصدر غير مربوط")
 			}
 			rows, err := repository.NewAiRepository(a.db).LatePaperworkRows("")
 			if err != nil {
@@ -224,7 +224,7 @@ func (a *MatrixAgent) RegisterReadTools(d AgentDeps) {
 	a.AddTool(agentTool{Name: "team_performance", Desc: "أداء كل مجموعات الموظفين (٣٠ يوم): لكل موظف حجوزاته/شغل دوره، المنجز، المفتوح، الحضور والتأخير اليوم.",
 		Run: func(map[string]any, *nameMask) (string, error) {
 			if d.Command == nil {
-				return "", fmt.Errorf("المصدر مو مربوط")
+				return "", fmt.Errorf("المصدر غير مربوط")
 			}
 			c := d.Command.buildContext()
 			return strings.Join(c.lines, "\n"), nil
@@ -237,7 +237,7 @@ func (a *MatrixAgent) RegisterReadTools(d AgentDeps) {
 		Run: func(in map[string]any, mask *nameMask) (string, error) {
 			id, _ := mask.Resolve(strArg(in, "who"))
 			if id == "" {
-				return "", fmt.Errorf("ما لگيت الموظف")
+				return "", fmt.Errorf("لم أجد الموظف")
 			}
 			d, err := BuildDossier(a.db, id)
 			if err != nil {
@@ -252,7 +252,7 @@ func (a *MatrixAgent) RegisterReadTools(d AgentDeps) {
 		Run: func(in map[string]any, mask *nameMask) (string, error) {
 			id, _ := mask.Resolve(strArg(in, "who"))
 			if id == "" {
-				return "", fmt.Errorf("ما لگيت الموظف")
+				return "", fmt.Errorf("لم أجد الموظف")
 			}
 			n, err := StudyTraining(a.db, id)
 			if err != nil {
@@ -284,7 +284,7 @@ func (a *MatrixAgent) RegisterReadTools(d AgentDeps) {
 		Run: func(in map[string]any, mask *nameMask) (string, error) {
 			id, _ := mask.Resolve(strArg(in, "who"))
 			if id == "" {
-				return "", fmt.Errorf("ما لگيت الموظف")
+				return "", fmt.Errorf("لم أجد الموظف")
 			}
 			day := strArg(in, "day")
 			if _, err := time.Parse("2006-01-02", day); err != nil {
@@ -311,7 +311,7 @@ func (a *MatrixAgent) RegisterReadTools(d AgentDeps) {
 		Run: func(in map[string]any, mask *nameMask) (string, error) {
 			id, name := mask.Resolve(strArg(in, "who"))
 			if id == "" {
-				return "", fmt.Errorf("ما لگيت الموظف")
+				return "", fmt.Errorf("لم أجد الموظف")
 			}
 			var role string
 			errlog.Err(a.db.Get(&role, `SELECT role::text FROM "Employee" WHERE id = $1`, id))
@@ -399,7 +399,7 @@ func (a *MatrixAgent) RegisterReadTools(d AgentDeps) {
 	a.AddTool(agentTool{Name: "project_delays", Desc: "المشاريع المفتوحة: المسؤول، المرحلة، أيامها مقابل حدها، اشتغل عليها أحد اليوم، وسبب التأخير المكتوب.",
 		Run: func(map[string]any, *nameMask) (string, error) {
 			if d.Projects == nil {
-				return "", fmt.Errorf("المصدر مو مربوط")
+				return "", fmt.Errorf("المصدر غير مربوط")
 			}
 			rep, err := d.Projects()
 			if err != nil {
@@ -426,7 +426,7 @@ func (a *MatrixAgent) RegisterReadTools(d AgentDeps) {
 	a.AddTool(agentTool{Name: "procurement_watch", Desc: "شغل المخازن (إداري الكميات): طلبات المواد والأدوات المعلّقة وأعمارها، نواقص الجرد المفتوحة، السيارات الي ما انقيّمت اليوم، الصيانة الي فات موعدها، وغسيل السيارات اليوم (كم انغسلت زين، الضعيف، وغسل كل فني).",
 		Run: func(map[string]any, *nameMask) (string, error) {
 			if d.ScoreRepo == nil {
-				return "", fmt.Errorf("المصدر مو مربوط")
+				return "", fmt.Errorf("المصدر غير مربوط")
 			}
 			var b strings.Builder
 			list := func(title string, rows []repository.ProcDecision) {
@@ -479,7 +479,7 @@ func (a *MatrixAgent) RegisterReadTools(d AgentDeps) {
 		Props: monthProp,
 		Run: func(in map[string]any, _ *nameMask) (string, error) {
 			if d.Scores == nil {
-				return "", fmt.Errorf("المصدر مو مربوط")
+				return "", fmt.Errorf("المصدر غير مربوط")
 			}
 			board, err := d.Scores(strArg(in, "month"))
 			if err != nil {

@@ -120,7 +120,7 @@ export default function PlanSetsPage() {
           </div>
           {shown.length === 0 ? (
             <p className="rounded-xl bg-slate-50 p-6 text-center text-sm text-slate-500">
-              {tab === 'templates' ? 'ماكو نماذج جاهزة بعد — سوّي سيت وأشّر «نموذج جاهز».' : 'ماكو سيتات مشاريع بعد.'}
+              {tab === 'templates' ? 'لا توجد نماذج جاهزة بعد — أنشئ سيتاً وأشّر «نموذج جاهز».' : 'لا توجد سيتات مشاريع بعد.'}
             </p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -165,7 +165,7 @@ export default function PlanSetsPage() {
                 className="w-full rounded-xl bg-indigo-700 py-2 text-sm font-bold text-white disabled:opacity-50">كمّل للرفع</button>
             </div>
           )}
-          {live.length === 0 && <p className="text-xs text-slate-400">سوّي سيت أول</p>}
+          {live.length === 0 && <p className="text-xs text-slate-400">أنشئ سيتاً أولاً</p>}
         </aside>
       </div>
     </div>

@@ -199,7 +199,7 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
 
           {tab === 'approvals' && isAdmin && (
             <div className="flex flex-col gap-2">
-              {pendingRequests.length === 0 && <p className="py-6 text-center text-sm text-slate-400">ماكو طلبات معلّقة</p>}
+              {pendingRequests.length === 0 && <p className="py-6 text-center text-sm text-slate-400">لا توجد طلبات معلّقة</p>}
               {pendingRequests.map((r) => (
                 <div key={r.id} className="flex items-center justify-between rounded-lg border border-slate-200 p-2">
                   <div className="flex items-center gap-2">

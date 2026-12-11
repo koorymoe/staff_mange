@@ -40,9 +40,9 @@ func New(d Deps) *core.SetApp {
 		return core.Rule{Label: l + " — القرار بالمعالج (authz.ProjectPayments…)", Anyone: true}
 	}
 	return core.NewSetApp("invoices", map[core.Action]core.Rule{
-		"invoices.list":      basket("يشوف فواتير الليدرية"),
-		"invoices.page":      basket("يشوف صفحة فواتير"),
-		"invoices.view":      basket("يشوف فاتورة"),
+		"invoices.list":      basket("يطّلع على فواتير الليدرية"),
+		"invoices.page":      basket("يطّلع على صفحة فواتير"),
+		"invoices.view":      basket("يطّلع على فاتورة"),
 		"invoices.by_number": basket("يدوّر فاتورة برقمها"),
 		"invoices.create": {Label: "يسجّل فاتورة حجز — الليدر أو ليدر هذا الحجز أو مسؤول خدمة الحجز (bookingId من الطلب)", Check: func(a *core.Actor, r *http.Request) bool {
 			if a.IsLeader() || d.bookingLeader(a, r) {
@@ -58,31 +58,31 @@ func New(d Deps) *core.SetApp {
 			return a.HasRole("ADMIN", "HR_COORDINATOR") || a.Can("coordinator", "invoice_internal") || d.bookingLeader(a, r)
 		}},
 		// الحساب قبل الحفظ: ليدر هذا الحجز يحسب فاتورته (الشاشة ترسل bookingId ويا البنود)
-		"invoices.estimate": {Label: "يحسب كلفة تقديرية (ويا شرط التسليم الناقص) — الليدر أو صاحب الصلاحية أو ليدر هذا الحجز", Check: func(a *core.Actor, r *http.Request) bool {
+		"invoices.estimate": {Label: "يحسب كلفة تقديرية (مع شرط التسليم الناقص) — الليدر أو صاحب الصلاحية أو ليدر هذا الحجز", Check: func(a *core.Actor, r *http.Request) bool {
 			return a.IsLeader() || a.Can("execution_cost") || d.bookingLeader(a, r)
 		}},
 		"invoices.camera_cost":          cost("يحسب كلفة كاميرات"),
-		"invoices.camera_options":       cost("يشوف خيارات كلفة الكاميرات"),
-		"invoices.late":                 monInbox("يشوف الفواتير المتأخرة"),
+		"invoices.camera_options":       cost("يطّلع على خيارات كلفة الكاميرات"),
+		"invoices.late":                 monInbox("يطّلع على الفواتير المتأخرة"),
 		"invoices.monitor_decide":       monInbox("يقرّر على فاتورة بصندوق المراقب"),
 		"invoices.approve":              finance("يعتمد فاتورة"),
 		"invoices.audit":                finance("يدقق فاتورة"),
 		"invoices.monitor_request":      finance("يحوّل فاتورة للمراقب"),
 		"invoices.revoke":               finance("يسحب اعتماد فاتورة"),
 		"invoices.delete_request":       finance("يطلب حذف فاتورة"),
-		"invoices.delete_requests":      finance("يشوف طلبات حذف الفواتير"),
-		"invoices.no_number":            finance("يشوف المعتمدة بلا رقم"),
+		"invoices.delete_requests":      finance("يطّلع على طلبات حذف الفواتير"),
+		"invoices.no_number":            finance("يطّلع على المعتمدة بلا رقم"),
 		"invoices.set_number":           finance("يحط رقم الفاتورة الخارجي"),
 		"invoices.adjust":               finance("يعدّل مبلغ فاتورة"),
-		"invoices.adjustments":          core.RolePermRule("يشوف تعديلات فاتورة", []string{"ADMIN", "OWNER", "FINANCE", "MONITOR"}, "leader_invoices_view", "finance", "monitoring", "auditing"),
-		"invoices.return":               {Label: "يرجّع فاتورة للمحاسب", OwnerOnly: true},
+		"invoices.adjustments":          core.RolePermRule("يطّلع على تعديلات فاتورة", []string{"ADMIN", "OWNER", "FINANCE", "MONITOR"}, "leader_invoices_view", "finance", "monitoring", "auditing"),
+		"invoices.return":               {Label: "يُرجع فاتورة للمحاسب", OwnerOnly: true},
 		"invoices.delete_decide":        {Label: "يقرّر على طلب حذف فاتورة", OwnerOnly: true},
-		"invoices.project_payments":     byHandler("يشوف دفعات مشروع"),
+		"invoices.project_payments":     byHandler("يطّلع على دفعات مشروع"),
 		"invoices.project_payment_add":  byHandler("يسجّل دفعة مشروع"),
 		"invoices.project_payment_ok":   byHandler("يأكد دفعة"),
 		"invoices.project_payment_void": byHandler("يلغي دفعة"),
-		"invoices.payments_overview":    byHandler("يشوف فلوس كل المشاريع"),
-		"invoices.payments_audit":       byHandler("يشوف سجل الدفعات (المالك)"),
+		"invoices.payments_overview":    byHandler("يطّلع على فلوس كل المشاريع"),
+		"invoices.payments_audit":       byHandler("يطّلع على سجل الدفعات (المالك)"),
 		"invoices.payment_amount":       byHandler("يصحّح مبلغ دفعة (المالك)"),
 	})
 }

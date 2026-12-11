@@ -66,7 +66,7 @@ func Remember(ctx context.Context, llm agentLLM, model, feature, prev string, tu
 	}
 	s := strings.TrimSpace(out.String())
 	if s == "" {
-		return "", errors.New("ملخص فاضي")
+		return "", errors.New("ملخص فارغ")
 	}
 	return s, nil
 }

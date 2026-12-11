@@ -311,7 +311,7 @@ export default function SalesBooking() {
       // مسؤول، الاسم والرقم ينكتبان يدوياً مثل ما چانوا.
       const hasHeads = selectedDeptHeads.length > 0
       if (hasHeads && !intHeadId) {
-        setMessage('اختر مسؤول القسم الي طلب الحجز')
+        setMessage('اختر مسؤول القسم الذي طلب الحجز')
         return
       }
       if (!hasHeads) {
@@ -336,7 +336,7 @@ export default function SalesBooking() {
 
     // الزبون عنده حجز مفتوح؟ أكثر سبب للتكرار — نسأل قبل ما يصير حجز ثاني.
     const open = existingCustomer?.openBookings ?? []
-    if (open.length > 0 && !(await askConfirm(`⚠️ هذا الزبون عنده ${open.length} حجز مفتوح (${open.map((b) => b.code).join('، ')}).\nإذا تريد تصحّح الاسم أو التفاصيل، عدّل على الحجز الموجود — مو حجز جديد.\n\nمتأكد تريد تسوي حجز ثاني؟`))) return
+    if (open.length > 0 && !(await askConfirm(`⚠️ لدى هذا الزبون ${open.length} حجز مفتوح (${open.map((b) => b.code).join('، ')}).\nإن أردت تصحيح الاسم أو التفاصيل، فعدّل الحجز الموجود — لا تُنشئ حجزاً جديداً.\n\nهل أنت متأكد أنك تريد إنشاء حجز آخر؟`))) return
     submitLock.current = true
     setSubmitting(true)
     try {
@@ -400,7 +400,7 @@ export default function SalesBooking() {
       }
       if (complaintId) {
         await api.linkComplaintBooking(complaintId, booking.id)
-          .catch(() => setMessage('الحجز انسجل بس ما انربط بالشكوى — بلّغ المراقب'))
+          .catch(() => setMessage('سُجّل الحجز لكنه لم يُربط بالشكوى — أبلغ المراقب'))
       }
       setSuccess({ customerCode: customer.code, bookingCode: booking.code })
       setFirstName('')
@@ -444,7 +444,7 @@ export default function SalesBooking() {
 
       {complaintId && (
         <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800">
-          ⚠️ حجز شكوى — ينسجل مربوط بالشكوى (نوعه «حجز شكوى» مو حجز عادي)، والشكوى تبقى عند مهندس الجودة لحد ما يتأكد ويا الزبون.
+          ⚠️ حجز شكوى — يُسجَّل مربوطاً بالشكوى (نوعه «حجز شكوى» لا حجز عادي)، وتبقى الشكوى لدى مهندس الجودة حتى يتأكد مع الزبون.
         </div>
       )}
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -598,7 +598,7 @@ export default function SalesBooking() {
                   </span>
                   {(existingCustomer.openBookings ?? []).length > 0 && (
                     <div className="w-full rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-800">
-                      <b>⚠️ عنده حجز مفتوح — لا تسوي حجز ثاني لنفس الشغلة:</b>
+                      <b>⚠️ لديه حجز مفتوح — لا تُنشئ حجزاً آخر للعمل نفسه:</b>
                       <ul className="mt-1 space-y-0.5">
                         {(existingCustomer.openBookings ?? []).map((b) => (
                           <li key={b.id}>
@@ -624,7 +624,7 @@ export default function SalesBooking() {
                     </button>
                   ) : (
                     <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-                      راح تنحفظ البيانات الجديدة على سجل الزبون
+                      ستُحفظ البيانات الجديدة على سجل الزبون
                     </span>
                   )}
                 </div>
@@ -659,7 +659,7 @@ export default function SalesBooking() {
                 </select>
                 {departments.length === 0 && (
                   <p className="mt-1 text-[11px] text-amber-600">
-                    ماكو أقسام بالسجل — تنضاف من شاشة «الأقسام ومسؤوليها».
+                    لا توجد أقسام في السجل — تُضاف من شاشة «الأقسام ومسؤوليها».
                   </p>
                 )}
               </div>
@@ -669,7 +669,7 @@ export default function SalesBooking() {
                   يدوياً مثل ما چانوا (ما ننكسر أي حجز شغّال اليوم). */}
               {selectedDeptHeads.length > 0 ? (
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block text-sm font-medium text-slate-600">الشخص الي طلب الحجز *</label>
+                  <label className="mb-1 block text-sm font-medium text-slate-600">الشخص الذي طلب الحجز *</label>
                   <select
                     value={intHeadId}
                     onChange={(e) => setIntHeadId(e.target.value)}
@@ -770,7 +770,7 @@ export default function SalesBooking() {
         <div className="rounded-2xl border border-white bg-white p-6 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
           <SectionHeader num={4} title="الخدمات المطلوبة" />
           <p className="mb-3 text-xs text-slate-400">
-            تكدر تختار أكثر من خدمة لنفس الزبون (مثلاً منظومة صوت + كاميرات).
+            يمكنك اختيار أكثر من خدمة للزبون نفسه (مثلاً منظومة صوت + كاميرات).
           </p>
           {/* ⚠️ قائمة منسدلة بدل ٢٠+ مربّع مفتوح: القائمة المفتوحة كانت
               تاخذ نص الصفحة وتدفن باقي خانات الحجز تحتها، والإداري
@@ -780,7 +780,7 @@ export default function SalesBooking() {
             selected={serviceIds}
             onChange={setServiceIds}
             placeholder="اضغط لاختيار الخدمات..."
-            emptyText="ماكو خدمات مسجّلة بالنظام"
+            emptyText="لا توجد خدمات مسجّلة في النظام"
           />
           {/* ═══ حقول إجبارية حسب الخدمة ═══
               الخدمة المؤشّرة requiresDeviceInfo (جي بي اس) تطلب عدد
@@ -790,7 +790,7 @@ export default function SalesBooking() {
           {needsDeviceInfo && (
             <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
               <p className="mb-3 text-sm font-bold text-amber-900">
-                📡 هذي الخدمة تطلب تفاصيل الأجهزة — إجبارية
+                📡 هذه الخدمة تتطلب تفاصيل الأجهزة — إلزامية
               </p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
@@ -833,19 +833,19 @@ export default function SalesBooking() {
             <SectionHeader num={5} title="☀️ تفاصيل المنظومة الشمسية" />
 
             <div className="mb-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">
-              السعر المقدّر ينحسب تلقائياً من مكوّنات المنظومة بأسعار المخزن —
-              ما تحتاج تكتبه، ويوصل للمنسّق جاهز.
+              يُحسب السعر المقدّر تلقائياً من مكوّنات المنظومة بأسعار المخزن —
+              لا تحتاج إلى كتابته، ويصل إلى المنسّق جاهزاً.
             </div>
 
             <label className="mb-1 block text-sm font-medium text-slate-600">
-              المنظومة المتفق عليها (اختيارية — تكدر تتركها ويحددها المنسّق بعد المعاينة)
+              المنظومة المتفق عليها (اختيارية — يمكنك تركها ليحددها المنسّق بعد المعاينة)
             </label>
             <select
               value={solarSystemId}
               onChange={(e) => setSolarSystemId(e.target.value)}
               className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:border-amber-500"
             >
-              <option value="">— لسه ما تحددت —</option>
+              <option value="">— لم تُحدَّد بعد —</option>
               {solarSystems.map((sys) => (
                 <option key={sys.id} value={sys.id}>
                   {sys.brand} · {sys.capacity} · {sys.model} — {Math.round(sys.price.total).toLocaleString('en-US')} د.ع
@@ -866,8 +866,8 @@ export default function SalesBooking() {
                   </div>
                   {sys.shortages.length > 0 && (
                     <div className="mt-2 rounded-lg bg-red-100 p-2 font-bold text-red-700">
-                      ⚠️ انتبه: مكوّنات هذي المنظومة ما متوفرة كاملة بالمخزن حالياً —
-                      لا توعد الزبون بموعد قريب قبل ما تتأكد من الإداري.
+                      ⚠️ انتبه: مكوّنات هذه المنظومة غير متوفرة كاملةً في المخزن حالياً —
+                      لا تَعِد الزبون بموعد قريب قبل التأكد من الإداري.
                     </div>
                   )}
                 </div>

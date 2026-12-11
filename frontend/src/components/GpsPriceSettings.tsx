@@ -30,7 +30,7 @@ export default function GpsPriceSettings() {
     const v = Number(prices[key])
     if (!Number.isFinite(v) || v < 0) { notify('اكتب سعر صحيح'); return }
     setSaving(key)
-    try { await api.setGpsPrice(key, v); notify('انحفظ السعر', 'success') } catch (e) { notify(e instanceof Error ? e.message : 'تعذّر الحفظ') } finally { setSaving(null) }
+    try { await api.setGpsPrice(key, v); notify('حُفظ السعر', 'success') } catch (e) { notify(e instanceof Error ? e.message : 'تعذّر الحفظ') } finally { setSaving(null) }
   }
   return (
     <div className="mb-4 rounded-2xl bg-white p-4 shadow-sm">

@@ -13,17 +13,17 @@ export function serverLogout(): void {
 }
 
 export const LEAVE_KINDS: { value: LeaveKind; label: string; note?: string }[] = [
-  { value: 'REGULAR', label: 'إجازة قبل يومين', note: 'تنطلب قبل يومين على الأقل — حتى يرتبون الشفت' },
+  { value: 'REGULAR', label: 'إجازة قبل يومين', note: 'تُطلب قبل يومين على الأقل — ليُرتَّب جدول المناوبة' },
   { value: 'URGENT',  label: 'إجازة طارئة',    note: 'بلا مهلة — الطارئ ما ينتظر' },
 ]
 
 export const REVIEW_RATINGS: {
   value: ReviewRating; label: string; icon: string; tone: 'emerald' | 'amber' | 'red' | 'orange'; hint: string
 }[] = [
-  { value: 'POSITIVE',       label: 'إيجابي',       icon: '👍', tone: 'emerald', hint: 'شغل زين — ينتسجّل بسجله' },
-  { value: 'NEEDS_TRAINING', label: 'يحتاج تدريب',  icon: '🎓', tone: 'amber',   hint: 'نقص مهارة — يتحوّل متدرب تلقائياً' },
+  { value: 'POSITIVE',       label: 'إيجابي',       icon: '👍', tone: 'emerald', hint: 'عمل جيد — يُسجَّل في سجله' },
+  { value: 'NEEDS_TRAINING', label: 'يحتاج تدريب',  icon: '🎓', tone: 'amber',   hint: 'نقص في المهارة — يتحوّل إلى متدرب تلقائياً' },
   { value: 'MISCONDUCT',     label: 'مخالفة سلوك',  icon: '⚠️', tone: 'red',     hint: 'أسلوب أو تصرّف — بلاغ للإدارة، وهي تقرر' },
-  { value: 'COMMITMENT',     label: 'خلل بالالتزام', icon: '⏰', tone: 'orange',  hint: 'تأخر أو غياب عن الشغلة — بلاغ للإدارة' },
+  { value: 'COMMITMENT',     label: 'خلل بالالتزام', icon: '⏰', tone: 'orange',  hint: 'تأخر أو غياب عن المهمة — بلاغ للإدارة' },
 ]
 
 export const auditVerdictLabels: Record<AuditVerdict, string> = {
@@ -33,13 +33,13 @@ export const auditVerdictLabels: Record<AuditVerdict, string> = {
 }
 
 export const eventKindLabels: Record<ComplaintEvent['kind'], string> = {
-  CREATED: 'انفتحت الشكوى',
+  CREATED: 'فُتحت الشكوى',
   CONTACTED: 'تواصل مع الزبون',
   RATED: 'سجّل تقييم الزبون',
   NOTED: 'كتب ملاحظات',
-  ASSIGNED: 'انكلّف مهندس',
+  ASSIGNED: 'كُلّف مهندس',
   AUDITED: 'تدقيق',
-  RESOLVED: 'انحلّت',
+  RESOLVED: 'حُلّت',
 }
 
 /** مهارات القيادة الخمس — نفس القائمة بالخادم (model.LeaderSkills). */
@@ -47,7 +47,7 @@ export const LEADER_SKILLS = ['القيادة', 'إدارة الفريق', 'حل
 
 export const auditCloseLabels: Record<AuditCloseAction, string> = {
   PENALIZE: 'سجّل مخالفة انضباط',
-  NO_FAULT: 'تأكدت — ماكو خطأ',
+  NO_FAULT: 'تأكدت — لا يوجد خطأ',
 }
 
 function currentToken(): string | null {
@@ -187,6 +187,16 @@ if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
   }
 }
 
+/** (المرحلة ٦ب — 12-11) عطلة رسمية: لا تُحذف ولا تُعدَّل — تُوقف بسبب. */
+export interface PublicHoliday {
+  id: string
+  day: string
+  name: string
+  createdAt: string
+  stoppedAt?: string | null
+  stopReason?: string | null
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const method = (options?.method || 'GET').toUpperCase()
   if (method !== 'GET') {
@@ -302,22 +312,22 @@ export async function streamSecretaryMessage(input: { text?: string; audio?: Blo
 function describeHttpStatus(status: number): string {
   switch (status) {
     case 413:
-      return 'الملف كبير جداً — جرّب صورة أصغر أو صوّرها بجودة أقل.'
+      return 'الملف كبير جداً — جرّب صورة أصغر أو التقطها بجودة أقل.'
     case 403:
-      return 'ما عندك صلاحية لهاي العملية — راجع المدير.'
+      return 'لا تملك صلاحية لهذه العملية — راجع المدير.'
     case 404:
-      return 'الشي الي تدور عليه مو موجود — يمكن انحذف.'
+      return 'ما تبحث عنه غير موجود — ربما حُذف.'
     case 408:
     case 504:
-      return 'الطلب طوّل أكثر من اللازم — جرّب مرة ثانية.'
+      return 'استغرق الطلب وقتاً أطول من اللازم — حاول مرة أخرى.'
     case 429:
-      return 'محاولات كثيرة بوقت قصير — استنى شوي وجرّب.'
+      return 'محاولات كثيرة في وقت قصير — انتظر قليلاً ثم حاول.'
     // (بلاغ #39، 11-15) 502/503 يصيرن غالباً وقت تحديث السيرفر (يعيد التشغيل دقيقة) — مو عطل.
     case 502:
     case 503:
-      return 'السيرفر قاعد يتحدّث — انتظر دقيقة وجرّب مرة ثانية. الي كتبته ما انحفظ، فلا تمسحه.'
+      return 'الخادم قيد التحديث — انتظر دقيقة وحاول مرة أخرى. ما كتبته لم يُحفظ، فلا تمسحه.'
     case 500:
-      return 'عطل بالسيرفر — جرّب بعد دقيقة، وإذا تكرر خبّر الدعم.'
+      return 'عطل في الخادم — حاول بعد دقيقة، وإذا تكرر فأبلغ الدعم.'
     default:
       return `تعذر تنفيذ الطلب (رمز ${status}).`
   }
@@ -391,7 +401,7 @@ export const IT_KIND_LABELS: Record<ItAssetKind, string> = {
   PRINTER: '🖨️ طابعة', CAMERA: '📷 كاميرا', PHONE: '📱 هاتف', OTHER: '🔧 أخرى',
 }
 export const IT_STATUS_LABELS: Record<ItAssetStatus, string> = {
-  ACTIVE: 'شغّال', REPAIR: 'بالتصليح', SPARE: 'احتياط', RETIRED: 'مستبعد',
+  ACTIVE: 'يعمل', REPAIR: 'بالتصليح', SPARE: 'احتياط', RETIRED: 'مستبعد',
 }
 export const IT_LOG_LABELS: Record<string, string> = {
   NOTE: 'ملاحظة', REPAIR: 'تصليح', MAINTENANCE: 'صيانة', MOVE: 'نقل', STATUS: 'تغيير حالة',
@@ -411,7 +421,7 @@ export const STAGE_BUCKETS: { key: StageBucket; label: string; icon: string }[] 
 export const AI_METRIC_LABELS: Record<string, string> = {
   STOP_RATE: 'نسبة توقف العمل',
   STOP_MINUTES_AVG: 'متوسط الوقت الضايع بالتوقف',
-  MATERIAL_MISS_RATE: 'توقف بسبب مادة ما انطلبت',
+  MATERIAL_MISS_RATE: 'توقف بسبب مادة لم تُطلب',
   SCOPE_CREEP_RATE: 'زيادة طلبات الزبون بالموقع',
   PROCUREMENT_DELAY: 'تأخر توفير المواد',
   LATE_START_RATE: 'نسبة التأخر بالخروج للزبون',
@@ -457,12 +467,12 @@ export const personalToolStatusColors: Record<PersonalToolStatus, string> = {
 // نفس النصوص الموجودة بالباك إند (model/inventory.go) — أهم سببين أول القائمة
 // لأنهم الأكثر استعمالاً: الأداة تالفة أو ضايعة.
 export const toolRequestReasonLabels: Record<ToolRequestReason, string> = {
-  DAMAGED: 'الأداة الي عندي تالفة',
-  LOST: 'الأداة الي عندي ضايعة',
-  WORN: 'الأداة مستهلكة من كثر الاستعمال',
+  DAMAGED: 'الأداة التي لديّ تالفة',
+  LOST: 'الأداة التي لديّ ضائعة',
+  WORN: 'الأداة مستهلكة من كثرة الاستعمال',
   STOLEN: 'الأداة مسروقة',
-  NEVER_HAD: 'ما عندي هذي الأداة أصلاً',
-  EXTRA: 'أحتاج نسخة إضافية لطبيعة الشغل',
+  NEVER_HAD: 'لم تكن لديّ هذه الأداة أصلاً',
+  EXTRA: 'أحتاج نسخة إضافية لطبيعة العمل',
   OTHER: 'سبب آخر',
 }
 
@@ -522,7 +532,7 @@ export const api = {
     const res = await fetch(`${API_URL}/secretary/audio/${encodeURIComponent(messageId)}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
-    if (!res.ok) throw new Error('ما گدرت أجيب البصمة')
+    if (!res.ok) throw new Error('تعذّر جلب البصمة')
     return res.blob()
   },
   // 🔊 (دازاي 11-17) كمال يحچي: رده المكتوب صوت عراقي. 404 = الصوت مو مربوط بالسيرفر.
@@ -534,7 +544,7 @@ export const api = {
       body: JSON.stringify({ text }),
     })
     // status حتى المشغّل يعرف: 404 = ماكو صوت بالسيرفر → يحچي بصوت المتصفح
-    if (res.status === 404) throw Object.assign(new Error('صوت كمال مو مربوط بالسيرفر'), { status: 404 })
+    if (res.status === 404) throw Object.assign(new Error('صوت كمال غير مربوط بالخادم'), { status: 404 })
     if (!res.ok) throw Object.assign(new Error('تعذّر تحويل الرد لصوت'), { status: res.status })
     return res.blob()
   },
@@ -2241,6 +2251,12 @@ export const api = {
   checkIn: () => request<AttendanceRecord>('/attendance/checkin', { method: 'POST' }),
   checkOut: () => request<AttendanceRecord>('/attendance/checkout', { method: 'POST' }),
   getAttendanceGate: () => request<AttendanceGateState>('/attendance/gate'),
+  // (المرحلة ٦ب — 12-11) العطل الرسمية — v2 ATTENDANCE.md ١.٥: القراءة للجميع، والإضافة والإيقاف للمالك
+  publicHolidays: (year: number) => request<PublicHoliday[]>(`/attendance/holidays?year=${year}`),
+  addPublicHoliday: (day: string, name: string) =>
+    request<PublicHoliday>('/attendance/holidays', { method: 'POST', body: JSON.stringify({ day, name }) }),
+  stopPublicHoliday: (id: string, reason: string) =>
+    request<{ ok: boolean }>(`/attendance/holidays/${id}/stop`, { method: 'POST', body: JSON.stringify({ reason }) }),
   techSuppliersCan: () => request<{ can: boolean }>('/tech-suppliers/can'),
   getMyTechSuppliers: () => request<TechSupplier[]>('/tech-suppliers/mine'),
   // (ع) 10-15: علاقات الموردين

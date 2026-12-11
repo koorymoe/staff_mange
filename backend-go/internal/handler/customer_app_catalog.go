@@ -153,7 +153,7 @@ func (h *CustomerAppHandler) CreateBooking(w http.ResponseWriter, r *http.Reques
 	}
 	files := r.MultipartForm.File["photos"]
 	if len(files) > 4 {
-		WriteError(w, http.StatusBadRequest, "أقصى شي 4 صور")
+		WriteError(w, http.StatusBadRequest, "الحد الأقصى 4 صور")
 		return
 	}
 	// نقرا الصور ونتأكد منها قبل ما نسجّل الحجز
@@ -439,7 +439,7 @@ func (h *CustomerAppHandler) readImage(r *http.Request) (string, error) {
 	}
 	f, _, err := r.FormFile("file")
 	if err != nil {
-		return "", errors.New("ماكو صورة")
+		return "", errors.New("لا توجد صورة")
 	}
 	defer f.Close()
 	data, err := storage.ReadLimited(f, storage.MaxFileBytes)

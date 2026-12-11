@@ -186,7 +186,7 @@ function TrainingWindowEditor({ employeeId, from, to, onSaved }: { employeeId: s
     setBusy(true); setMsg('')
     try {
       await api.updateEmployee(employeeId, { trainingFrom: nf, trainingTo: nt })
-      setF(nf); setT(nt); onSaved(nf, nt); setMsg('انحفظ ✅')
+      setF(nf); setT(nt); onSaved(nf, nt); setMsg('حُفظ ✅')
     } catch (e) { setMsg(e instanceof Error ? e.message : 'تعذر الحفظ') } finally { setBusy(false) }
   }
   return (
@@ -198,7 +198,7 @@ function TrainingWindowEditor({ employeeId, from, to, onSaved }: { employeeId: s
         <button type="button" onClick={() => void save(f, t)} disabled={busy || !f || !t}
           className="rounded-lg bg-brand-500 px-3 py-1 text-xs font-bold text-white disabled:opacity-40">حفظ الوقت</button>
         {(from || to) && <button type="button" onClick={() => void save('', '')} disabled={busy}
-          className="rounded-lg px-2 py-1 text-xs font-bold text-red-600 hover:bg-red-50">شيل الوقت</button>}
+          className="rounded-lg px-2 py-1 text-xs font-bold text-red-600 hover:bg-red-50">إزالة الوقت</button>}
       </div>
       {msg && <p className="mt-1 text-xs text-slate-600">{msg}</p>}
     </div>

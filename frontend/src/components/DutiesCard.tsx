@@ -47,7 +47,7 @@ export default function DutiesCard({ employeeId }: { employeeId?: string }) {
             <>
               <span>{ICON[d.status]}</span>
               <span className="font-bold text-slate-800">{d.label}</span>
-              <span className="text-xs text-slate-500">سوّى {d.done}</span>
+              <span className="text-xs text-slate-500">أنجز {d.done}</span>
               {d.pending != null && d.pending > 0 && (
                 <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">⏳ {d.pending} ينتظر</span>
               )}

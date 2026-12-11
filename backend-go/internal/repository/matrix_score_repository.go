@@ -87,6 +87,13 @@ func (r *MatrixScoreRepository) Scorables() ([]Scorable, error) {
 }
 
 // DayFacts حضور يوم + الإجازات المعتمدة بيه.
+// IsHoliday (المرحلة ٦ب — 12-11) اليوم عطلة رسمية سارية؟ (v2 ATTENDANCE.md ١.٥)
+func (r *MatrixScoreRepository) IsHoliday(day time.Time) (bool, error) {
+	var ok bool
+	err := r.db.Get(&ok, `SELECT EXISTS (SELECT 1 FROM "PublicHoliday" WHERE day = $1::date AND "stoppedAt" IS NULL)`, day.Format("2006-01-02"))
+	return ok, err
+}
+
 func (r *MatrixScoreRepository) DayFacts(day time.Time) (present map[string]time.Time, onLeave map[string]bool, err error) {
 	present, onLeave = map[string]time.Time{}, map[string]bool{}
 	type att struct {
@@ -142,7 +149,7 @@ type StaffRatingInput struct {
 }
 
 // ErrAIOnlyRatee (دازاي 11-16) الموظف تقييمه من ماتركس بس — ماكو تقييم بشري إله.
-var ErrAIOnlyRatee = errors.New("هذا الموظف ما ينقيّم")
+var ErrAIOnlyRatee = errors.New("هذا الموظف لا يُقيَّم")
 
 func (r *MatrixScoreRepository) SaveRating(in StaffRatingInput) error {
 	var aiOnly bool

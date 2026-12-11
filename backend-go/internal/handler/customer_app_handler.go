@@ -153,7 +153,7 @@ func (h *CustomerAppHandler) checkOtp(accountID, purpose, code string) error {
 	err := h.db.Get(&o, `SELECT id, "codeHash", attempts, "expiresAt" FROM "CustomerOtp"
 		WHERE "accountId" = $1 AND purpose = $2 AND "usedAt" IS NULL ORDER BY "createdAt" DESC LIMIT 1`, accountID, purpose)
 	if err != nil {
-		return errors.New("ماكو رمز فعّال — اطلب رمز جديد")
+		return errors.New("لا يوجد رمز فعّال — اطلب رمزاً جديداً")
 	}
 	if time.Now().After(o.ExpiresAt) {
 		return errors.New("الرمز انتهت صلاحيته — اطلب رمز جديد")
@@ -380,7 +380,7 @@ func (h *CustomerAppHandler) Forgot(w http.ResponseWriter, r *http.Request) {
 	_ = DecodeJSON(r, &b)
 	a, err := h.account("username = $1", strings.ToLower(strings.TrimSpace(b.Username)))
 	if err != nil || a.EmailVerifiedAt == nil {
-		WriteError(w, http.StatusBadRequest, "ما لگينا حساب متأكد بهذا الاسم")
+		WriteError(w, http.StatusBadRequest, "لم نجد حساباً مؤكَّداً بهذا الاسم")
 		return
 	}
 	if err := h.sendOtp(a, "reset"); err != nil && !errors.Is(err, errTooSoon) {
@@ -598,7 +598,7 @@ func (h *CustomerAppHandler) Send(w http.ResponseWriter, r *http.Request) {
 	var today int
 	errlog.Err(h.db.Get(&today, `SELECT count(*) FROM "CustomerChatMessage" WHERE "accountId" = $1 AND role = 'user' AND "createdAt" > now() - interval '24 hours'`, a.ID))
 	if today >= customerDailyChats {
-		WriteError(w, http.StatusTooManyRequests, "وصلت حد الرسائل لليوم — فريقنا راح يتواصل وياك، أو ارجعلنا باچر 🌙")
+		WriteError(w, http.StatusTooManyRequests, "بلغت حد الرسائل لهذا اليوم — سيتواصل فريقنا معك، أو عُد إلينا غداً 🌙")
 		return
 	}
 	history := []service.AgentTurn{}
@@ -614,11 +614,11 @@ func (h *CustomerAppHandler) Send(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Printf("customer matrix: %v", err)
 		if answer == "" {
-			answer = "عذراً، صار عندي ضغط هسه 🙏 تحب أحوّلك لأحد موظفينا حتى يتابع وياك؟"
+			answer = "عذراً، لديّ ضغط الآن 🙏 هل تحب أن أحوّلك إلى أحد موظفينا ليتابع معك؟"
 		}
 	}
 	if code != "" && answer == "" {
-		answer = "تم تسجيل حجزك ✅ رقم الحجز " + code + " — فريقنا راح يتواصل وياك لتثبيت الموعد."
+		answer = "تم تسجيل حجزك ✅ رقم الحجز " + code + " — سيتواصل معك فريقنا لتثبيت الموعد."
 	}
 	var bid *string
 	if code != "" {
@@ -645,7 +645,7 @@ func (h *CustomerAppHandler) createBookingFromMatrix(accountID string, d service
 	var open int
 	errlog.Err(h.db.Get(&open, `SELECT count(*) FROM "Booking" WHERE "customerAccountId" = $1 AND status = 'PENDING' AND "archivedAt" IS NULL`, accountID))
 	if open >= 3 {
-		return "", errors.New("عندك 3 طلبات بانتظار التثبيت — فريقنا راح يتواصل وياك عليهن أول")
+		return "", errors.New("لديك 3 طلبات بانتظار التثبيت — سيتواصل فريقنا معك بشأنها أولاً")
 	}
 	if a.CustomerID == nil {
 		h.linkCustomer(a)
@@ -764,7 +764,7 @@ func (h *CustomerAppHandler) AdminPromoImage(w http.ResponseWriter, r *http.Requ
 	}
 	f, _, err := r.FormFile("file")
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "ماكو صورة")
+		WriteError(w, http.StatusBadRequest, "لا توجد صورة")
 		return
 	}
 	defer f.Close()
@@ -822,7 +822,7 @@ func (h *CustomerAppHandler) AdminSuggest(w http.ResponseWriter, r *http.Request
 	}
 	title, body, err := h.matrix.SuggestPromo()
 	if err != nil {
-		WriteError(w, http.StatusBadGateway, "ماتركس ما كدر يقترح هسه")
+		WriteError(w, http.StatusBadGateway, "لم يستطع ماتركس الاقتراح الآن")
 		return
 	}
 	id := uuid.NewString()
@@ -832,7 +832,7 @@ func (h *CustomerAppHandler) AdminSuggest(w http.ResponseWriter, r *http.Request
 
 func otpSendError(err error) string {
 	if errors.Is(err, mail.ErrNotConfigured) {
-		return "إرسال رمز التأكيد متوقف مؤقتاً — حسابك انحفظ، جرّب «إعادة الإرسال» بعد شوية أو تواصل ويانا"
+		return "إرسال رمز التأكيد متوقف مؤقتاً — حُفظ حسابك، جرّب «إعادة الإرسال» بعد قليل أو تواصل معنا"
 	}
 	return "ما كدرنا نرسل الرمز للإيميل — تأكد منه وحاول مرة ثانية"
 }
@@ -858,7 +858,7 @@ func (h *CustomerAppHandler) AdminMailTest(w http.ResponseWriter, r *http.Reques
 	if err := h.mail.Send(to, "تجربة إيميل — الأماني", mail.OtpHTML("المالك", "123456", "signup")); err != nil {
 		msg := err.Error()
 		if strings.Contains(msg, "535") || strings.Contains(strings.ToLower(msg), "username and password") {
-			msg = "Gmail رفض الدخول — تأكد إن SMTP_PASS هي «كلمة سر التطبيق» (16 حرف) مو كلمة سر الإيميل، وإن التحقق بخطوتين مفعّل. (" + msg + ")"
+			msg = "Gmail رفض الدخول — تأكد أن SMTP_PASS هي «كلمة سر التطبيق» (16 حرفاً) لا كلمة سر البريد، وأن التحقق بخطوتين مفعّل. (" + msg + ")"
 		} else if strings.Contains(msg, "timeout") || strings.Contains(msg, "refused") {
 			msg = "ما كدرنا نوصل لـGmail — يمكن المنفذ 587 مسدود من الاستضافة. (" + msg + ")"
 		}

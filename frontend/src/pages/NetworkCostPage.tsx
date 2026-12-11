@@ -65,11 +65,11 @@ export default function NetworkCostPage() {
   // شرح التسعيرة بسطر واحد تحت كل فقرة — الفني لازم يعرف ليش طلع الرقم
   const describe = (it: NetworkPriceItem) => {
     if (it.pricingMode === 'TIERED') {
-      return `لحد ${num(it.includedQty)} ${it.unit} → ${num(it.basePrice)}، وكل ${it.unit} زايد ${num(it.extraPerUnit)}`
+      return `حتى ${num(it.includedQty)} ${it.unit} → ${num(it.basePrice)}، وكل ${it.unit} زائد ${num(it.extraPerUnit)}`
     }
     if (it.pricingMode === 'BRACKET') {
       return it.brackets
-        .map((b) => (b.upTo > 0 ? `لحد ${num(b.upTo)}` : 'وأكثر') + ` → ${num(b.unitPrice)} لل${it.unit}`)
+        .map((b) => (b.upTo > 0 ? `حتى ${num(b.upTo)}` : 'وأكثر') + ` → ${num(b.unitPrice)} لل${it.unit}`)
         .join(' • ')
     }
     return `${num(it.basePrice)} لل${it.unit} الواحد`
@@ -80,14 +80,14 @@ export default function NetworkCostPage() {
       <div>
         <h2 className="text-2xl font-bold text-brand-900">حساب كلفة الشبكات</h2>
         <p className="mt-1 text-slate-500">
-          دخّل الكميات وبس. الأسعار محفوظة بالنظام والحساب يصير بالسيرفر — نفس الرقم لكل واحد يفتح الاستمارة.
+          أدخل الكميات فقط. الأسعار محفوظة في النظام والحساب يتم في الخادم — الرقم نفسه لكل من يفتح الاستمارة.
         </p>
       </div>
 
       {error && <p className="rounded-lg bg-red-50 p-4 text-red-600">{error}</p>}
 
       <div className="space-y-3 rounded-xl border border-white bg-white p-6 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
-        {items.length === 0 && !error && <p className="text-slate-400">ماكو فقرات تسعيرة مفعّلة.</p>}
+        {items.length === 0 && !error && <p className="text-slate-400">لا توجد فقرات تسعير مفعّلة.</p>}
 
         {items.map((it) => (
           <div key={it.id} className="grid items-center gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_160px]">
@@ -171,7 +171,7 @@ export default function NetworkCostPage() {
 
       {isAdmin && (
         <p className="text-xs text-slate-500">
-          تعديل الأسعار من صفحة <a href="network-prices" className="font-bold text-brand-700 underline">تعديل أسعار الشبكات</a> — المالك ومدير النظام بس.
+          تعديل الأسعار من صفحة <a href="network-prices" className="font-bold text-brand-700 underline">تعديل أسعار الشبكات</a> — للمالك ومدير النظام فقط.
         </p>
       )}
     </div>

@@ -126,25 +126,25 @@ func (s *MoneyAuditService) Run(label string) (*MoneyAudit, error) {
 	// ── ١) الفواتير والليدر ──
 	inv := AuditSection{Title: "🧾 الفواتير والليدر"}
 	inv.Checks = append(inv.Checks, check("no_leader", "فواتير بلا ليدر",
-		"الفاتورة البلا ليدر حصة الليدر ما تروح لأحد وتنحسب للشركة، والفنيين ياخذون نسبة «بلا ليدر».",
+		"في الفاتورة بلا ليدر لا تذهب حصة الليدر لأحد وتُحسب للشركة، ويأخذ الفنيون نسبة «بلا ليدر».",
 		s.list(auditInv+`,`+auditCrew+`
 			SELECT COALESCE(b.code, inv."accountingCode") AS ref, 'الكادر بلا ليدر' AS label, inv.n AS amount, to_char(inv."createdAt", 'YYYY-MM-DD') AS date
 			FROM inv LEFT JOIN cnt ON cnt.inv = inv.id LEFT JOIN "Booking" b ON b.id = inv."bookingId"
 			WHERE NOT COALESCE(cnt.has_lead, false) AND COALESCE(cnt.techs, 0) > 0 ORDER BY inv."createdAt"`, from, to)))
 	inv.Checks = append(inv.Checks, check("no_crew", "فواتير بلا كادر أبد",
-		"فلوسها ما تنحسب لأي فني بالإحصائيات (إلا إذا الي فوترها ليدر).",
+		"أموالها لا تُحسب لأي فني في الإحصائيات (إلا إذا كان من فوترها ليدراً).",
 		s.list(auditInv+`,`+auditCrew+`
 			SELECT COALESCE(b.code, inv."accountingCode") AS ref, 'ماكو عمولات ولا تكليف' AS label, inv.n AS amount, to_char(inv."createdAt", 'YYYY-MM-DD') AS date
 			FROM inv LEFT JOIN cnt ON cnt.inv = inv.id LEFT JOIN "Booking" b ON b.id = inv."bookingId"
 			WHERE cnt.inv IS NULL ORDER BY inv."createdAt"`, from, to)))
 	inv.Checks = append(inv.Checks, check("dup_invoice", "أكثر من فاتورة لنفس الحجز",
-		"ممكن تنحسب الفلوس مرتين.",
+		"قد تُحسب الأموال مرتين.",
 		s.list(auditInv+`
 			SELECT COALESCE(b.code, '?') AS ref, count(*)::text || ' فواتير' AS label, sum(inv.n) AS amount, to_char(min(inv."createdAt"), 'YYYY-MM-DD') AS date
 			FROM inv LEFT JOIN "Booking" b ON b.id = inv."bookingId" WHERE inv."bookingId" IS NOT NULL
 			GROUP BY b.code, inv."bookingId" HAVING count(*) > 1 ORDER BY 4`, from, to)))
 	inv.Checks = append(inv.Checks, check("done_no_invoice", "حجوزات مكتملة بلا فاتورة",
-		"شغل خلص بس فلوسه ما داخلة بأي حساب.",
+		"عمل انتهى لكن أمواله غير داخلة في أي حساب.",
 		s.list(`SELECT b.code AS ref, COALESCE(s.name, 'بلا خدمة') || CASE WHEN b."bookingType"::text = 'INTERNAL' THEN ' (داخلي)' ELSE '' END AS label,
 				COALESCE(b."amountCollected", 0) AS amount, to_char(b."completedAt", 'YYYY-MM-DD') AS date
 			FROM "Booking" b LEFT JOIN "Service" s ON s.id = b."serviceId"
@@ -152,12 +152,12 @@ func (s *MoneyAuditService) Run(label string) (*MoneyAudit, error) {
 			  AND NOT EXISTS (SELECT 1 FROM "LeaderInvoice" li WHERE li."bookingId" = b.id AND li."revokedAt" IS NULL AND li.status <> 'DRAFT')
 			ORDER BY b."completedAt"`, from, to)))
 	inv.Checks = append(inv.Checks, check("drafts", "فواتير مسودة (ما منحسبة)",
-		"المسودة ما تدخل بأي رقم لحد ما تنعتمد.",
+		"المسودة لا تدخل في أي رقم حتى تُعتمد.",
 		s.list(`SELECT COALESCE(b.code, li."accountingCode") AS ref, 'مسودة' AS label, li."netTotal"::float8 AS amount, to_char(li."createdAt", 'YYYY-MM-DD') AS date
 			FROM "LeaderInvoice" li LEFT JOIN "Booking" b ON b.id = li."bookingId"
 			WHERE li.status = 'DRAFT' AND li."revokedAt" IS NULL AND li."createdAt" >= $1 AND li."createdAt" < $2 ORDER BY li."createdAt"`, from, to)))
-	inv.Checks = append(inv.Checks, check("zero_invoice", "فواتير مبلغها صفر (مو مجانية)",
-		"فاتورة بلا مبلغ وهي مو مأشّرة مجانية = نسيان إدخال.",
+	inv.Checks = append(inv.Checks, check("zero_invoice", "فواتير مبلغها صفر (ليست مجانية)",
+		"فاتورة بلا مبلغ وغير مؤشّرة مجانية = نسيان إدخال.",
 		s.list(auditInv+`
 			SELECT COALESCE(b.code, inv."accountingCode") AS ref, 'المبلغ صفر' AS label, inv.n AS amount, to_char(inv."createdAt", 'YYYY-MM-DD') AS date
 			FROM inv LEFT JOIN "Booking" b ON b.id = inv."bookingId" WHERE inv.n <= 0 AND NOT inv."isFree" ORDER BY inv."createdAt"`, from, to)))
@@ -166,14 +166,14 @@ func (s *MoneyAuditService) Run(label string) (*MoneyAudit, error) {
 	// ── ٢) هل النظام حسب كل المبالغ؟ ──
 	calc := AuditSection{Title: "🧮 هل المبالغ محسوبة صح؟"}
 	calc.Checks = append(calc.Checks, check("collected_mismatch", "المستلم بالحجز يختلف عن مبلغ الفاتورة",
-		"المبلغ الي انكتب «انستلم» بالحجز مو نفس صافي الفاتورة (فرق أكثر من 1,000 د.ع).",
+		"المبلغ المكتوب «مستلم» في الحجز لا يساوي صافي الفاتورة (فرق أكثر من 1,000 د.ع).",
 		s.list(auditInv+`
 			SELECT b.code AS ref, 'المستلم ' || to_char(b."amountCollected", 'FM999,999,999,990') || ' · الفاتورة ' || to_char(inv.n, 'FM999,999,999,990') AS label,
 				(b."amountCollected" - inv.n) AS amount, to_char(inv."createdAt", 'YYYY-MM-DD') AS date
 			FROM inv JOIN "Booking" b ON b.id = inv."bookingId"
 			WHERE b."amountCollected" IS NOT NULL AND abs(b."amountCollected" - inv.n) > 1000 ORDER BY abs(b."amountCollected" - inv.n) DESC`, from, to)))
 	calc.Checks = append(calc.Checks, check("not_collected", "فواتير بلا مبلغ مستلم بالحجز",
-		"الفاتورة موجودة بس ما مكتوب بالحجز شكد انستلم فعلاً.",
+		"الفاتورة موجودة لكن لم يُكتب في الحجز كم استُلم فعلاً.",
 		s.list(auditInv+`
 			SELECT b.code AS ref, 'ما مسجّل مستلم' AS label, inv.n AS amount, to_char(inv."createdAt", 'YYYY-MM-DD') AS date
 			FROM inv JOIN "Booking" b ON b.id = inv."bookingId"
@@ -220,10 +220,19 @@ func (s *MoneyAuditService) Run(label string) (*MoneyAudit, error) {
 		c.Count = 1
 	}
 	calc.Checks = append(calc.Checks, c)
-	calc.Checks = append(calc.Checks, AuditCheck{Key: "booked_match", Title: "«الحجوزات الي سجّلها» = مجموع الفواتير",
-		Why: "كل فاتورة تنحسب مرة وحدة للي سجّل الحجز.", OK: math.Abs(booked-tot.Total) < 1 || booked <= tot.Total,
+	calc.Checks = append(calc.Checks, AuditCheck{Key: "booked_match", Title: "«الحجوزات التي سجّلها» = مجموع الفواتير",
+		Why: "كل فاتورة تُحسب مرة واحدة لمن سجّل الحجز.", OK: math.Abs(booked-tot.Total) < 1 || booked <= tot.Total,
 		Warn: booked < tot.Total-1, Value: fmt.Sprintf("المحسوب %s من %s (الفرق = فواتير حجوزها بلا منشئ)", iqd(booked), iqd(tot.Total))})
 	a.Sections = append(a.Sections, calc)
+
+	// ── ٢ب) المرحلة ٥ (12-10): الإيراد بتعريف v2 — مقارنة فقط، لا يغيّر أي رقم ──
+	a.Sections = append(a.Sections, s.revenueV2(from, to))
+	// ── ٢ج) المرحلة ٦أ (12-11): حالات الحجز بتعريف v2 — مقارنة فقط ──
+	a.Sections = append(a.Sections, s.bookingStatesV2(from, to))
+	a.Sections = append(a.Sections, s.customersV2(from, to))
+	a.Sections = append(a.Sections, s.attendanceV2(from, to))
+	a.Sections = append(a.Sections, s.evaluationV2(from, to))
+	a.Sections = append(a.Sections, s.procurementV2(from, to))
 
 	// ── ٣) إدخال الشركة والصافي ──
 	var cp repository.CompanyProfit
@@ -247,9 +256,9 @@ func (s *MoneyAuditService) Run(label string) (*MoneyAudit, error) {
 	}
 	money := AuditSection{Title: "💰 الصافي"}
 	money.Checks = append(money.Checks, AuditCheck{Key: "split_sum", Title: "الليادر + الفنيين + الشركة = مجموع الفواتير",
-		Why: "إذا ما يتساوون اكو فلوس ضايعة بالحسبة.", OK: math.Abs(cp.Leaders+cp.Techs+cp.Company-cp.Total) < 1,
+		Why: "إذا لم يتساويا فهناك أموال ضائعة في الحساب.", OK: math.Abs(cp.Leaders+cp.Techs+cp.Company-cp.Total) < 1,
 		Value: fmt.Sprintf("%s + %s + %s = %s", iqd(cp.Leaders), iqd(cp.Techs), iqd(cp.Company), iqd(cp.Total))})
-	money.Checks = append(money.Checks, AuditCheck{Key: "company_negative", Title: "حصة الشركة مو بالسالب",
+	money.Checks = append(money.Checks, AuditCheck{Key: "company_negative", Title: "حصة الشركة ليست بالسالب",
 		Why: "إذا نسب الفنيين «لكل فني» والكادر كبير، ممكن حصتهم تعبر الفاتورة.", OK: cp.Company >= 0, Value: iqd(cp.Company)})
 	money.Checks = append(money.Checks, AuditCheck{Key: "costs_entered", Title: "الرواتب والمصاريف مدخّلة",
 		Why: "بدونها الصافي والأهداف يطلعن غلط.", OK: costPeople > 0 && expenses > 0, Warn: costPeople > 0 && expenses == 0,
@@ -301,7 +310,7 @@ func (s *MoneyAuditService) scoreChecks() AuditSection {
 			out = append(out, AuditItem{Ref: p.Name, Label: fmt.Sprintf("النتيجة %.1f", *p.Final), Amount: *p.Final})
 		}
 		if p.Max == 0 && p.Final != nil {
-			noMax = append(noMax, AuditItem{Ref: p.Name, Label: "ماكو ولا نقطة ماتركس"})
+			noMax = append(noMax, AuditItem{Ref: p.Name, Label: "لا توجد أي نقطة ماتركس"})
 		}
 		if !p.RoleWork && p.Final != nil {
 			noRole = append(noRole, AuditItem{Ref: p.Name, Label: p.GroupLabel + " — نقاطه كلها دوام وتقارير"})
@@ -315,11 +324,11 @@ func (s *MoneyAuditService) scoreChecks() AuditSection {
 		AuditCheck{Key: "score_period", Title: "فترة التقييم", OK: true,
 			Why:   "التقييم والفلوس وساعات البيت كلها بنفس فترة الشركة (من 26 لـ25)، والتصفير يوم 25 الساعة 11 بالليل.",
 			Value: "فترة " + b.Month},
-		check("no_score", "موظفين فعّالين بلا تقييم", "ماكو بيانات كافية تطلعله رقم.", noScore),
-		check("no_role_work", "تقييمه ما بيه شغل دوره", "كل نقاطه من الدوام والتقارير — ماتركس ما يقرا شغل دوره الحقيقي.", noRole),
-		check("no_matrix", "ماكو نقاط ماتركس أبد", "نتيجته من تقييم البشر بس.", noMax),
+		check("no_score", "موظفين فعّالين بلا تقييم", "لا توجد بيانات كافية لإخراج رقم له.", noScore),
+		check("no_role_work", "تقييمه لا يتضمن عمل دوره", "كل نقاطه من الدوام والتقارير — ماتركس ما يقرا شغل دوره الحقيقي.", noRole),
+		check("no_matrix", "لا توجد نقاط ماتركس إطلاقاً", "نتيجته من تقييم البشر فقط.", noMax),
 		check("out_of_range", "نتيجة برّا 0–100", "خطأ حسبة أكيد.", out),
-		check("big_drop", "نزل 25 نقطة أو أكثر عن الشهر الي فات", "مو خطأ أكيد — بس يستاهل تشوف السبب.", bigDrop),
+		check("big_drop", "نزل 25 نقطة أو أكثر عن الشهر الماضي", "ليس خطأً مؤكداً — لكنه يستحق أن تراجع السبب.", bigDrop),
 	)
 	for i := range sec.Checks {
 		if sec.Checks[i].Key == "big_drop" || sec.Checks[i].Key == "no_role_work" {
@@ -327,5 +336,48 @@ func (s *MoneyAuditService) scoreChecks() AuditSection {
 			sec.Checks[i].OK = true
 		}
 	}
+	return sec
+}
+
+// revenueV2 (المرحلة ٥ من البناء على v2 — 12-10) يقارن الإيراد بتعريف اليوم مع تعريف v2
+// (docs/rules/FINANCE.md ٦.١ — معتمد من (ع) 12-03): **المقبوض فعلاً** = مستلم الحجوزات
+// التي اعتمدها المحاسب (بالمبلغ الذي كتبه إن وُجد) + دفعات الآجل. المشاريع لا تتغيّر.
+// قراءة فقط: لا يبدّل التعريف المستعمل في الشاشات — التبديل قرار المالك بعد مراجعة الفرق.
+func (s *MoneyAuditService) revenueV2(from, to time.Time) AuditSection {
+	sec := AuditSection{Title: "📐 الإيراد بتعريف البناء الجديد (مقارنة فقط)"}
+	const approved = `EXISTS (SELECT 1 FROM "LeaderInvoice" li WHERE li."bookingId" = b.id AND li."revokedAt" IS NULL AND li.status = 'APPROVED')`
+	var today, audited, credit float64
+	var errs []error
+	get := func(dst *float64, q string, args ...any) { errs = append(errs, s.db.Get(dst, q, args...)) }
+	get(&today, `SELECT COALESCE(SUM(`+repository.RevenueAmountSQL("b")+`), 0)::float8 FROM "Booking" b
+		WHERE `+repository.RevenueBookingSQL("b")+` AND b."completedAt" >= $1 AND b."completedAt" < $2`, from, to)
+	get(&audited, `SELECT COALESCE(SUM(COALESCE((SELECT li."auditedAmount" FROM "LeaderInvoice" li
+			WHERE li."bookingId" = b.id AND li."revokedAt" IS NULL AND li.status = 'APPROVED' AND li."auditedAmount" IS NOT NULL
+			ORDER BY li."approvedAt" DESC NULLS LAST LIMIT 1), `+repository.RevenueAmountSQL("b")+`)), 0)::float8
+		FROM "Booking" b WHERE `+repository.RevenueBookingSQL("b")+` AND b."completedAt" >= $1 AND b."completedAt" < $2 AND `+approved, from, to)
+	get(&credit, `SELECT COALESCE(SUM(amount), 0)::float8 FROM "CreditPayment" WHERE "paidAt" >= $1::date AND "paidAt" < $2::date`, from, to)
+	v2 := audited + credit
+	cmp := AuditCheck{Key: "rev_v2_compare", Title: "الإيراد: التعريف الحالي مقابل تعريف البناء الجديد",
+		Why: "التعريف الحالي يحتسب كل حجز منجز. وتعريف البناء الجديد يحتسب المقبوض فعلاً فقط: حجوزات اعتمدها المحاسب (بالمبلغ الذي دوّنه) ودفعات الآجل. لا يتغيّر أي رقم في الشاشات قبل موافقتك.",
+		OK:  true, Warn: math.Abs(today-v2) >= 1,
+		Value: fmt.Sprintf("الحالي %s · الجديد %s (حجوزات معتمدة %s + دفعات آجل %s) · الفرق %s", iqd(today), iqd(v2), iqd(audited), iqd(credit), iqd(v2-today))}
+	for _, err := range errs {
+		if err != nil {
+			cmp.OK, cmp.Warn, cmp.Count, cmp.Value = false, false, 1, "تعذر الحساب: "+err.Error()
+			break
+		}
+	}
+	sec.Checks = append(sec.Checks, cmp)
+	c := check("rev_unapproved", "حجوزات محتسبة اليوم ولم يعتمدها المحاسب",
+		"هذه تدخل الإيراد الحالي، ولن تدخله بتعريف البناء الجديد حتى يعتمدها المحاسب.",
+		s.list(`SELECT b.code AS ref, COALESCE((SELECT CASE li.status WHEN 'DRAFT' THEN 'فاتورة مسودة' ELSE 'بانتظار الاعتماد' END
+				FROM "LeaderInvoice" li WHERE li."bookingId" = b.id AND li."revokedAt" IS NULL ORDER BY li."createdAt" DESC LIMIT 1), 'بلا فاتورة') AS label,
+				`+repository.RevenueAmountSQL("b")+`::float8 AS amount, to_char(b."completedAt", 'YYYY-MM-DD') AS date
+			FROM "Booking" b WHERE `+repository.RevenueBookingSQL("b")+` AND b."completedAt" >= $1 AND b."completedAt" < $2
+			  AND `+repository.RevenueAmountSQL("b")+` > 0 AND NOT `+approved+`
+			ORDER BY b."completedAt"`, from, to))
+	// معلومة للمقارنة، لا خطأ: الحجز المنجز ينتظر دوره عند المحاسب
+	c.Warn, c.OK = !c.OK, true
+	sec.Checks = append(sec.Checks, c)
 	return sec
 }

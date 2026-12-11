@@ -32,7 +32,7 @@ function Sandbox() {
       )
       if (!r.conversation.sandbox)
         throw new Error(
-          'الخادم رجّع محادثة مو تجريبية. ما راح نستخدمها بوضع التجربة.',
+          'أعاد الخادم محادثة غير تجريبية. لن نستخدمها في وضع التجربة.',
         )
       setDetail({ ...r, actions: [] })
     } catch (e) {
@@ -72,7 +72,7 @@ function Sandbox() {
         </div>
       </header>
       <div className="wa-preview-banner">
-        <strong>تجربة معزولة · ماكو واتساب حقيقي</strong>
+        <strong>تجربة معزولة · لا يوجد واتساب حقيقي</strong>
         <p>
           إجراءات التجربة ما تنفّذ على نظام الشركة. استخدم حجز وبيانات اختبار.
         </p>
@@ -91,7 +91,7 @@ function Sandbox() {
           }}
         >
           <label>
-            جرّب ويا
+            جرّب مع
             <select
               disabled={busy || !!detail}
               value={agent}
@@ -139,7 +139,7 @@ function Sandbox() {
           )}
           {detail && detail.messages.length === 0 && (
             <div className="wa-empty">
-              اكتب أول رسالة — مثلاً «اريد كاميرات للبيت».
+              اكتب أول رسالة — مثلاً «أريد كاميرات للبيت».
             </div>
           )}
           {detail?.messages.map((m) => (

@@ -222,7 +222,7 @@ export default function CameraCostPage() {
             )}
           </div>
 
-          <h4 className="mt-5 mb-2 text-sm font-bold text-brand-800">شلون انحسبت كل كاميرا؟</h4>
+          <h4 className="mt-5 mb-2 text-sm font-bold text-brand-800">كيف حُسبت كل كاميرا؟</h4>
           <div className="space-y-2">
             {result.rows.map((r) => (
               <div key={r.index} className="rounded-lg border border-slate-100 bg-slate-50/60 p-3 text-xs text-slate-600">

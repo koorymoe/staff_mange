@@ -4,7 +4,7 @@ import './kit.css'
 
 // ═══ ☀️ حاسبة الطاقة الشمسية — نفس معادلات «حاسبة الطاقة السريعة» و«اقتراح الأسعار» بصفحة الطاقة الشمسية ═══
 // (12-10 طلب دازاي: «لكلشي ادخال يدوي»): ساعات الشمس، اللوح، جهد البطارية، عمق التفريغ، أيام الشهر، وأسعار
-// الكيلوواط والأمبير — كلها تنكتب فوگ الافتراضي، والسعة والألواح والبطارية تنكتب فوگ المحسوب.
+// الكيلوواط والأمبير — كلها تُسجَّل فوگ الافتراضي، والسعة والألواح والبطارية تُسجَّل فوگ المحسوب.
 // الحساب بالمتصفح (ما ينحفظ شي ولا ينادي السيرفر)، والافتراضيات المعدّلة تنحفظ على هالجهاز بس.
 
 type Params = { sunHours: number; panelW: number; batteryV: number; dod: number; daysInMonth: number; ironPerKW: number; programPerKW: number; installPerKW: number; ironPerAmp: number; programPerAmp: number; installPerAmp: number }
@@ -156,7 +156,7 @@ export default function SolarCalcPage() {
                   <input className="input" style={{ width: 80 }} type="number" dir="ltr" placeholder="كمية" value={l.qty} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)))} />
                   <input className="input" style={{ width: 80 }} placeholder="الوحدة" value={l.unit} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, unit: e.target.value } : x)))} />
                   <input className="input" style={{ width: 120 }} type="number" dir="ltr" placeholder="السعر" value={l.price} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} />
-                  <button className="btn ghost sm" aria-label="شيل" onClick={() => setLines(lines.filter((_, j) => j !== i))}>✕</button>
+                  <button className="btn ghost sm" aria-label="إزالة" onClick={() => setLines(lines.filter((_, j) => j !== i))}>✕</button>
                 </div>
               ))}
               <button className="btn sm" style={{ alignSelf: 'start' }} onClick={() => setLines([...lines, { label: '', qty: '1', unit: 'متر', price: '' }])}>➕ سطر يدوي (تسليك، حديد…)</button>
@@ -217,7 +217,7 @@ function Defaults({ cur, onClose }: { cur: Params; onClose: (v?: Params) => void
     onClose(v)
   }
   return (
-    <Modal title="⚙️ افتراضيات الحاسبة (على هالجهاز)" onClose={() => onClose()} footer={<><button className="btn primary" onClick={save}>حفظ</button><button className="btn" onClick={() => onClose()}>إلغاء</button></>}>
+    <Modal title="⚙️ افتراضيات الحاسبة (على هذا الجهاز)" onClose={() => onClose()} footer={<><button className="btn primary" onClick={save}>حفظ</button><button className="btn" onClick={() => onClose()}>إلغاء</button></>}>
       <div className="stack">
         <div className="ed-form">{P_LABEL.map(([k, l, u, st]) => <Field key={k} label={l + ' (' + u + ')'}><input className="input" type="number" dir="ltr" step={st ?? 1} value={f[k]} placeholder={String(LEGACY[k])} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Field>)}</div>
         <button className="btn sm" style={{ alignSelf: 'start' }} onClick={() => setF(Object.fromEntries(P_LABEL.map(([k]) => [k, String(LEGACY[k])])))}>↺ أرقام صفحة الطاقة الشمسية</button>

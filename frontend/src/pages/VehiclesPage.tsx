@@ -320,7 +320,7 @@ export default function VehiclesPage() {
     if (!result) return
     if (result.fuelAnomaly?.isAnomaly) {
       setFuelAnomalyWarning(
-        `⚠️ هذا المبلغ أعلى من المعدل المعتاد لهذي السيارة بـ ${Math.round(result.fuelAnomaly.percentAboveAvg)}% — المبلغ ${Math.round(result.fuelAnomaly.newCost).toLocaleString('en-US')} د.ع، ومعدل آخر تعبئات وقودها (لحد 5) ${Math.round(result.fuelAnomaly.averageCost).toLocaleString('en-US')} د.ع، والفرق ÷ المعدل × 100`
+        `⚠️ هذا المبلغ أعلى من المعدل المعتاد لهذه السيارة بـ ${Math.round(result.fuelAnomaly.percentAboveAvg)}% — المبلغ ${Math.round(result.fuelAnomaly.newCost).toLocaleString('en-US')} د.ع، ومعدل آخر تعبئات وقودها (حتى 5) ${Math.round(result.fuelAnomaly.averageCost).toLocaleString('en-US')} د.ع، والفرق ÷ المعدل × 100`
       )
     }
     setLogOdometer(''); setLogCost(''); setLogNextDue(''); setLogNextDueOdometer(''); setLogNotes('')
@@ -385,7 +385,7 @@ export default function VehiclesPage() {
     try {
       const res = await api.getVehicleLogReceiptPhoto(selectedId, l.id)
       if (res.receiptPhotoBase64) setReceiptPhotoView(res.receiptPhotoBase64)
-      else notify('ما اكو صورة وصل لهذا السجل')
+      else notify('لا توجد صورة وصل لهذا السجل')
     } catch {
       notify('تعذر جلب صورة الوصل')
     }
@@ -709,7 +709,7 @@ export default function VehiclesPage() {
                           <input type="number" step="0.01" min="0" placeholder="مثال: 45.5" value={logLiters} onChange={(e) => setLogLiters(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs text-slate-500">منو عبّأ؟</label>
+                          <label className="mb-1 block text-xs text-slate-500">من عبّأ؟</label>
                           <select value={logFilledBy} onChange={(e) => setLogFilledBy(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                             <option value="">-- اختر الموظف --</option>
                             {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
@@ -733,7 +733,7 @@ export default function VehiclesPage() {
                             }}
                             className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                           />
-                          {logReceiptPhoto && <p className="mt-1 text-xs font-bold text-emerald-700">✓ انرفعت صورة الوصل</p>}
+                          {logReceiptPhoto && <p className="mt-1 text-xs font-bold text-emerald-700">✓ رُفعت صورة الوصل</p>}
                         </div>
                       </>
                     )}
@@ -758,7 +758,7 @@ export default function VehiclesPage() {
                         <div className="rounded-lg bg-slate-50 p-3"><p className="text-xs text-slate-500">تنظيف</p><p className="font-bold text-slate-800">{expenseSummary.cleaningCost.toLocaleString()}</p></div>
                         <div className="rounded-lg bg-brand-50 p-3"><p className="text-xs text-brand-700">الإجمالي</p><p className="font-bold text-brand-800">{expenseSummary.totalCost.toLocaleString()}</p></div>
                         {expenseSummary.avgCostPerKm != null && (
-                          <div className="rounded-lg bg-slate-50 p-3 sm:col-span-3"><p className="text-xs text-slate-500">متوسط التكلفة لكل كم ({expenseSummary.distanceKm} كم بهذي الفترة)</p><p className="font-bold text-slate-800">{expenseSummary.avgCostPerKm.toFixed(1)}</p></div>
+                          <div className="rounded-lg bg-slate-50 p-3 sm:col-span-3"><p className="text-xs text-slate-500">متوسط التكلفة لكل كم ({expenseSummary.distanceKm} كم في هذه الفترة)</p><p className="font-bold text-slate-800">{expenseSummary.avgCostPerKm.toFixed(1)}</p></div>
                         )}
                       </div>
                     ) : (
@@ -771,7 +771,7 @@ export default function VehiclesPage() {
                     <div className="rounded-xl border border-white bg-white p-5 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
                       <h4 className="mb-3 font-bold text-slate-700">تعبئة الوقود حسب الموظف ({expenseMonth})</h4>
                       {fuelStats.length === 0 ? (
-                        <p className="text-sm text-slate-400">ما اكو تعبئة مسجلة بهذا الشهر</p>
+                        <p className="text-sm text-slate-400">لا توجد تعبئة مسجلة في هذا الشهر</p>
                       ) : (
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                           {fuelStats.map((s) => (
@@ -801,7 +801,7 @@ export default function VehiclesPage() {
                           {tab === 'logs' ? (
                             <>
                               <th className="px-4 py-2">اللترات</th>
-                              <th className="px-4 py-2">منو عبّأ</th>
+                              <th className="px-4 py-2">من عبّأ</th>
                               <th className="px-4 py-2">الوصل / المحطة</th>
                             </>
                           ) : (
@@ -829,7 +829,7 @@ export default function VehiclesPage() {
                                   {l.stationName && <div className="text-xs text-slate-400">{l.stationName}</div>}
                                   {l.hasReceiptPhoto && (
                                     <button onClick={() => viewReceiptPhoto(l)} className="mt-0.5 text-xs font-bold text-brand-600 hover:underline">
-                                      📷 شوف صورة الوصل
+                                      📷 عرض صورة الوصل
                                     </button>
                                   )}
                                   {!l.receiptNumber && !l.stationName && !l.hasReceiptPhoto && '-'}
@@ -1014,9 +1014,9 @@ export default function VehiclesPage() {
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white bg-white p-5 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
                     <div>
-                      <p className="text-sm font-bold text-slate-700">🧽 كم مرة انغسلت كل سيارة — ومنو غسلها</p>
+                      <p className="text-sm font-bold text-slate-700">🧽 كم مرة غُسلت كل سيارة — ومن غسلها</p>
                       <p className="mt-1 text-xs text-slate-500">
-                        «انغسلت» تعني اكو موظف مسمّى غسلها بذاك اليوم. درجة الجودة (٠–٤) تنعرض جنبها.
+                        «غُسلت» تعني أن موظفاً محدداً غسلها في ذلك اليوم. وتُعرض درجة الجودة (٠–٤) بجانبها.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3">
@@ -1050,9 +1050,9 @@ export default function VehiclesPage() {
                   ) : washStats.length === 0 ? (
                     <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
                       <div className="text-3xl">🧽</div>
-                      <p className="mt-2 font-bold text-slate-600">ماكو ولا غسلة مسجّلة بهذا الشهر</p>
+                      <p className="mt-2 font-bold text-slate-600">لا توجد أي غسلة مسجّلة في هذا الشهر</p>
                       <p className="mt-1 text-xs text-slate-500">
-                        الغسلة تنسجّل من تبويب «التقييم اليومي والتنظيف» لمن يتحدد منو غسل السيارة.
+                        تُسجَّل الغسلة من تبويب «التقييم اليومي والتنظيف» عند تحديد من غسل السيارة.
                       </p>
                     </div>
                   ) : (
@@ -1092,7 +1092,7 @@ export default function VehiclesPage() {
               {tab === 'rating' && (
                 <div className="space-y-4">
                   <form onSubmit={handleAddRating} className="space-y-4 rounded-xl border border-white bg-white p-5 shadow-[0_4px_20px_rgba(15,32,64,0.06)]">
-                    <p className="text-sm text-slate-500">قيّم كل بند من 0 (سيئ جداً) إلى 4 (ممتاز) — تكدر تترك أي بند فاضي إذا ما تكدر تقيّمه اليوم.</p>
+                    <p className="text-sm text-slate-500">قيّم كل بند من 0 (سيئ جداً) إلى 4 (ممتاز) — يمكنك ترك أي بند فارغاً إذا لم تستطع تقييمه اليوم.</p>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                       {RATING_FIELDS.map((f) => (
                         <div key={f.key}>
@@ -1108,7 +1108,7 @@ export default function VehiclesPage() {
                         </div>
                       ))}
                     </div>
-                    <input placeholder="وصف العطل (إذا اكو عطل فني)" value={faultDesc} onChange={(e) => setFaultDesc(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                    <input placeholder="وصف العطل (إن وُجد عطل فني)" value={faultDesc} onChange={(e) => setFaultDesc(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
                     <input placeholder="ملاحظات إضافية" value={ratingNotes} onChange={(e) => setRatingNotes(e.target.value)} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
 
                     <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-4">
@@ -1140,7 +1140,7 @@ export default function VehiclesPage() {
                     {/* التنظيف انتقل هنا من تبويب الوقود — التقييم هو محله
                         الطبيعي لأنه مربوط بتقييم جودة الغسيل فوق. */}
                     <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-4">
-                      <p className="mb-2 text-sm font-bold text-slate-700">تكلفة التنظيف (اختياري) — تنسجل بمصاريف السيارة</p>
+                      <p className="mb-2 text-sm font-bold text-slate-700">كلفة التنظيف (اختياري) — تُسجَّل في مصاريف السيارة</p>
                       <input
                         type="number" min="0"
                         placeholder="كلفة التنظيف بالدينار"
@@ -1165,8 +1165,8 @@ export default function VehiclesPage() {
                             {grade && (
                               <span className={`rounded-full px-3 py-1 text-xs font-bold ${grade.color}`}>
                                 {grade.label} — <PctWhy title="تقييم السيارة لهذا اليوم" value={Math.round(r.weightedScore! * 100)}
-                                  formula={<>كل بند (عدا الغسل) درجته من 0 لـ4 × وزنه، ونقسم المجموع على (4 × مجموع أوزان البنود الي انعطت درجة) = <b>{Math.round(r.weightedScore! * 100)}%</b></>}
-                                  meaning={<>شكد حالة السيارة زينة بهذا اليوم. الأعطال الفنية أثقل بند (25%)، والبند الي ما انعطى درجة ما ينحسب. الغسل ما يدخل بنسبة اليوم.</>}
+                                  formula={<>درجة كل بند (عدا الغسل) من 0 إلى 4 × وزنه، ويُقسم المجموع على (4 × مجموع أوزان البنود التي أُعطيت درجة) = <b>{Math.round(r.weightedScore! * 100)}%</b></>}
+                                  meaning={<>مدى جودة حالة السيارة في هذا اليوم. الأعطال الفنية أثقل بند (25%)، والبند الذي لم يُعطَ درجة لا يُحتسب. ولا يدخل الغسل في نسبة اليوم.</>}
                                   source={<>تقييم السيارة اليومي المحفوظ بهذا التاريخ: درجات البنود (الهيكل، الإطارات، الزجاج، اللايتات، الأعطال، النظافة الداخلية، الكراسي، الأوساخ، الرائحة).</>} />
                               </span>
                             )}
@@ -1185,7 +1185,7 @@ export default function VehiclesPage() {
                         </div>
                       )
                     })}
-                    {dailyRatings.length === 0 && <p className="p-4 text-center text-slate-400">لا توجد تقييمات مسجلة لهذي السيارة</p>}
+                    {dailyRatings.length === 0 && <p className="p-4 text-center text-slate-400">لا توجد تقييمات مسجلة لهذه السيارة</p>}
                   </div>
                 </div>
               )}
@@ -1215,7 +1215,7 @@ export default function VehiclesPage() {
                     <input type="number" step="0.01" value={editForm.liters} onChange={(e) => setEditForm({ ...editForm, liters: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2" />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs text-slate-500">منو عبّأ</label>
+                    <label className="mb-1 block text-xs text-slate-500">من عبّأ</label>
                     <select value={editForm.filledBy} onChange={(e) => setEditForm({ ...editForm, filledBy: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2">
                       <option value="">-- اختر الموظف --</option>
                       {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
@@ -1368,7 +1368,7 @@ function VehicleDocumentsTab({ vehicleId, guard }: { vehicleId: string; guard: S
           </thead>
           <tbody className="divide-y divide-slate-100">
             {docs === null && <tr><td colSpan={6} className="p-4 text-center text-slate-400">جاري التحميل…</td></tr>}
-            {docs?.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-slate-400">ماكو مستمسكات مسجلة</td></tr>}
+            {docs?.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-slate-400">لا توجد مستمسكات مسجلة</td></tr>}
             {docs?.map((d) => {
               const expired = d.daysLeft != null && d.daysLeft < 0
               const soon = d.daysLeft != null && d.daysLeft >= 0 && d.daysLeft <= 30
@@ -1482,7 +1482,7 @@ function VehiclePartsTab({ vehicle, guard }: { vehicle: Vehicle; guard: SaveGuar
           </thead>
           <tbody className="divide-y divide-slate-100">
             {parts === null && <tr><td colSpan={6} className="p-4 text-center text-slate-400">جاري التحميل…</td></tr>}
-            {parts !== null && visible.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-slate-400">ماكو قطع مسجلة</td></tr>}
+            {parts !== null && visible.length === 0 && <tr><td colSpan={6} className="p-4 text-center text-slate-400">لا توجد قطع مسجلة</td></tr>}
             {visible.map((p) => (
               <tr key={p.id} className={p.replacedAt ? 'text-slate-400' : p.dueSoon ? 'bg-amber-50' : ''}>
                 <td className="px-4 py-2 font-medium">{PART_TYPE_LABELS[p.partType]}{p.notes && <div className="text-xs text-slate-400">{p.notes}</div>}</td>
@@ -1545,7 +1545,7 @@ function VehiclePhotosTab({ vehicleId, guard }: { vehicleId: string; guard: Save
   }
 
   const remove = async (p: VehiclePhoto) => {
-    if (!(await askConfirm('حذف هاي الصورة؟'))) return
+    if (!(await askConfirm('حذف هذه الصورة؟'))) return
     if (await guard.run('حذف الصورة', () => api.deleteVehiclePhoto(vehicleId, p.id))) {
       setView(null)
       setReload((n) => n + 1)
@@ -1566,7 +1566,7 @@ function VehiclePhotosTab({ vehicleId, guard }: { vehicleId: string; guard: Save
         {photos === null ? (
           <p className="text-center text-sm text-slate-400">جاري التحميل…</p>
         ) : photos.length === 0 ? (
-          <p className="text-center text-sm text-slate-400">ماكو صور لهاي السيارة</p>
+          <p className="text-center text-sm text-slate-400">لا توجد صور لهذه السيارة</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {photos.map((p) => (

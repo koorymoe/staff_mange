@@ -78,8 +78,8 @@ export default function AuditIssuesPage({ embedded }: EmbeddedProps = {}) {
         <Modal title={<>{auditCloseLabels[closing.action]} — بلاغ {closing.issue.bookingCode}</>} onClose={() => setClosing(null)} size="md" busy={busy === closing.issue.id}>
             <p className="mt-1 text-xs text-t-muted">
               {closing.action === 'PENALIZE'
-                ? `المخالفة تنسجّل على ${closing.issue.leaderName || 'ليدر الحجز'}، وتنعرض بلوحة الإعلانات، وتنحط بسجله الانضباطي.`
-                : 'يعني راجعت وتأكدت إن ماكو خطأ فعلاً — والسبب ينحفظ بالبلاغ.'}
+                ? `تُسجَّل المخالفة على ${closing.issue.leaderName || 'ليدر الحجز'}، وتُعرض في لوحة الإعلانات، وتُضاف إلى سجله الانضباطي.`
+                : 'أي إنك راجعت وتأكدت من عدم وجود خطأ فعلاً — ويُحفظ السبب في البلاغ.'}
             </p>
 
             {closing.action === 'PENALIZE' && (
@@ -98,8 +98,8 @@ export default function AuditIssuesPage({ embedded }: EmbeddedProps = {}) {
               السبب (إجباري)
               <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3}
                 placeholder={closing.action === 'PENALIZE'
-                  ? 'شنو التقصير بالضبط؟'
-                  : 'شنو راجعت وشلون تأكدت؟'}
+                  ? 'ما التقصير بالضبط؟'
+                  : 'ماذا راجعت وكيف تأكدت؟'}
                 className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             </label>
 
@@ -131,17 +131,17 @@ export default function AuditIssuesPage({ embedded }: EmbeddedProps = {}) {
           <div className="relative flex flex-wrap items-end justify-between gap-4">
             <div>
               <h1 className="text-2xl font-black text-white">
-                {asAccountant ? '💸 أخطاء الفواتير الي أشّرتها' : '💸 بلاغات أخطاء التدقيق'}
+                {asAccountant ? '💸 أخطاء الفواتير التي أشّرت عليها' : '💸 بلاغات أخطاء التدقيق'}
               </h1>
               <p className="mt-1 max-w-xl text-sm text-blue-100">
                 {asAccountant
-                  ? 'هاي البلاغات الي أرسلتها إنت وأنت تدقق — تابع شنو صار بيها.'
-                  : 'أشّرها المحاسب وهو يدقق الحجوزات — تدقّق بيها على الليدر.'}
+                  ? 'هذه البلاغات التي أرسلتها أثناء التدقيق — تابع ما حدث بشأنها.'
+                  : 'أشّر عليها المحاسب أثناء تدقيق الحجوزات — تحقّق منها مع الليدر.'}
               </p>
             </div>
             <div className="rounded-xl bg-amber-400/20 px-4 py-2 text-center ring-1 ring-amber-200/40 backdrop-blur">
               <p className="text-2xl font-black leading-none text-amber-100">{open.length}</p>
-              <p className="mt-1 text-[11px] text-amber-50">لسه مفتوح</p>
+              <p className="mt-1 text-[11px] text-amber-50">ما زال مفتوحاً</p>
             </div>
           </div>
         </div>
@@ -231,11 +231,11 @@ export default function AuditIssuesPage({ embedded }: EmbeddedProps = {}) {
         {!loading && items.length === 0 && (
           <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-10 text-center shadow-sm">
             <p className="text-4xl">✅</p>
-            <p className="mt-3 font-bold text-slate-600">ماكو بلاغات</p>
+            <p className="mt-3 font-bold text-slate-600">لا توجد بلاغات</p>
             <p className="mx-auto mt-1 max-w-sm text-sm text-slate-400">
               {asAccountant
-                ? 'ما أشّرت أي خطأ لحد هسه — البلاغ ينسجّل لمن تختار «غير مطابق» أو «خطأ بالسعر» بالتدقيق اليومي.'
-                : 'ماكو خطأ أشّره المحاسب — لمن يأشّر واحد يوصلك هنا باسم الليدر صاحب الفاتورة.'}
+                ? 'لم تؤشّر على أي خطأ حتى الآن — يُسجَّل البلاغ عندما تختار «غير مطابق» أو «خطأ بالسعر» في التدقيق اليومي.'
+                : 'لا يوجد خطأ أشّر عليه المحاسب — وعندما يؤشّر على أحدها يصلك هنا باسم الليدر صاحب الفاتورة.'}
             </p>
           </div>
         )}

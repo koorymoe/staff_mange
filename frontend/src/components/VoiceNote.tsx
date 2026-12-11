@@ -48,7 +48,7 @@ export function VoiceRecorder({ value, onChange, note }: { value: { blob: Blob; 
         if (s >= MAX_SECONDS) { r.stop(); window.clearInterval(timer.current) }
       }, 500)
     } catch {
-      setErr('ما گدرنا نفتح المايك — اسمح للمتصفح يستعمله.')
+      setErr('تعذّر فتح الميكروفون — اسمح للمتصفح باستخدامه.')
     }
   }
 
@@ -70,7 +70,7 @@ export function VoiceRecorder({ value, onChange, note }: { value: { blob: Blob; 
         </>
       )}
       {err && <span className="text-xs text-red-600">{err}</span>}
-      <span className="w-full text-[11px] text-slate-400">{note ?? 'الفويس يبقى بسيرفر الشركة (ما يطلع)، يسمعه المدير بس، وماتركس يحوّله لنص ويحسب شغلك منه (لحد ٣ دقايق).'}</span>
+      <span className="w-full text-[11px] text-slate-400">{note ?? 'يبقى التسجيل الصوتي في خادم الشركة (لا يخرج منه)، ويسمعه المدير فقط، ويحوّله ماتركس إلى نص ويحسب عملك منه (حتى ٣ دقائق).'}</span>
     </div>
   )
 }
@@ -102,14 +102,14 @@ function VoiceAnalysisView({ achievementId }: { achievementId: string }) {
   if (!res || !res.enabled) return null
   const a = res.a
   if (a.status === 'PENDING') return <p className="mt-1 text-[11px] text-slate-400">⏳ ماتركس يسمع الفويس ويحلّله…</p>
-  if (a.status === 'FAILED') return <p className="mt-1 text-[11px] text-red-500">❌ ما گدر يحلّل الفويس{a.error ? `: ${a.error}` : ''}</p>
+  if (a.status === 'FAILED') return <p className="mt-1 text-[11px] text-red-500">❌ تعذّر تحليل التسجيل الصوتي{a.error ? `: ${a.error}` : ''}</p>
   return (
     <div className="mt-2 space-y-1 text-xs">
       {a.summary && <MatrixNote>{a.summary}</MatrixNote>}
       {a.tasks.length > 0 && <p className="font-bold text-slate-700">🧮 ماتركس حسب: {a.tasks.map((t) => `${t.count} ${t.what}`).join('، ')}</p>}
       {a.style && <p className="text-slate-600">🗣️ طريقة الكلام: {a.style}</p>}
       {a.transcript && (
-        <details><summary className="cursor-pointer text-slate-500">📝 النص كما انحچى</summary><p className="mt-1 whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-slate-700">{a.transcript}</p></details>
+        <details><summary className="cursor-pointer text-slate-500">📝 النص كما قيل</summary><p className="mt-1 whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-slate-700">{a.transcript}</p></details>
       )}
     </div>
   )

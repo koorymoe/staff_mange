@@ -55,9 +55,9 @@ var leaderWeights = []roleWeight{
 // (دازاي 11-19) المنسّق — شغل الحجز: التواصل والتثبيت 25 · الكادر قبل الموعد 20 · التأجيلات 10 ·
 // تقييم مسؤوله 15 · حضور 5 · مهام 3 · زملاء 2. ومدير/نائب الإدارة ياخذون ويا هذا خطتهم (coordShares).
 var coordWeights = []roleWeight{
-	{"CONFIRM", "التواصل ويا الزبون والتثبيت بوقته", 25},
+	{"CONFIRM", "التواصل مع الزبون والتثبيت في وقته", 25},
 	{"CREW", "الكادر يتحدد قبل الموعد", 20},
-	{"POSTPONE", "التأجيلات (كل تأجيل ينحسب)", 10},
+	{"POSTPONE", "التأجيلات (كل تأجيل يُحسب)", 10},
 	{"SUPERVISOR", "تقييم مسؤوله", 15},
 	{"ATTENDANCE", "الحضور", 5},
 	{"TASK_DUE", "المهام الإضافية", 3},
@@ -118,7 +118,7 @@ var techOpinion = []opinionRule{
 
 var leaderOpinion = []opinionRule{
 	{"MONEY", 80, 25, "ما دخّل الفلوس المطلوبة منه — أقل من هدفه"},
-	{"TIME", 70, 30, "يحتاج يضبط وقت الشغل — حجوزاته تطوّل فوگ الوقت القياسي"},
+	{"TIME", 70, 30, "يحتاج إلى ضبط وقت العمل — حجوزاته تطول فوق الوقت القياسي"},
 	{"PAPER", 80, 25, "تقاريره وفواتيره تحتاج دقة ووقت"},
 	{"SUPERVISOR", 70, 25, "يحتاج تدريب — تقييم مسؤوله واطي"},
 	{"CREW", 80, 10, "لازم يقيّم فنيينه بعد كل حجز"},
@@ -129,7 +129,7 @@ var coordOpinion = []opinionRule{
 	{"MONEY", 80, 25, "شفته ما طلّع الفلوس المطلوبة — أقل من هدف الشفت"},
 	{"CONFIRM", 70, 30, "يحتاج يتواصل ويثبّت أسرع"},
 	{"CREW", 80, 25, "الكادر يتحدد متأخر — لازم قبل الموعد"},
-	{"POSTPONE", 80, 20, "تأجيلات هواية — يحتاج يضبط المواعيد"},
+	{"POSTPONE", 80, 20, "تأجيلات كثيرة — يحتاج إلى ضبط المواعيد"},
 	{"PLAN", 70, 25, "خطة الإدارة متأخرة"},
 	{"ATTENDANCE", 90, 10, "يحتاج يجي بوقته"},
 }
@@ -312,7 +312,7 @@ func applyRoleScoresR(rows []StaffScore, hum []repository.HumanRow, times map[st
 			if t := times[s.ID]; t[1] > 0 {
 				d := fmt.Sprintf("%d حجز", t[1]/2)
 				if t[2] > 0 {
-					d += fmt.Sprintf("، %d طوّل أكثر من ساعة فوگ القياسي", t[2])
+					d += fmt.Sprintf("، %d طال أكثر من ساعة فوق القياسي", t[2])
 				}
 				set("TIME", float64(t[0])*100/float64(t[1]), d)
 			}
@@ -439,7 +439,7 @@ func applyRoleScoresR(rows []StaffScore, hum []repository.HumanRow, times map[st
 			factor := AbsenceFloor + (1-AbsenceFloor)*presence/AbsenceThreshold
 			s.AbsenceAdj = f*factor - f
 			f *= factor
-			s.MatrixNotes = append(s.MatrixNotes, fmt.Sprintf("داوم %.0f٪ من الأيام بس — التقييم نزل %.0f نقطة", presence*100, -s.AbsenceAdj))
+			s.MatrixNotes = append(s.MatrixNotes, fmt.Sprintf("داوم %.0f٪ من الأيام فقط — نزل التقييم %.0f نقطة", presence*100, -s.AbsenceAdj))
 		}
 		if s.ExtraBonus > 0 {
 			f = math.Min(100, f+s.ExtraBonus)

@@ -96,7 +96,7 @@ const waConvSelect = `SELECT c.id, c.agent, c."customerId", COALESCE(cu.name, ''
 	LEFT JOIN "Customer" cu ON cu.id = c."customerId"
 	LEFT JOIN "Booking" b ON b.id = c."bookingId"`
 
-var ErrWaNotFound = errors.New("المحادثة مو موجودة")
+var ErrWaNotFound = errors.New("المحادثة غير موجودة")
 
 func (r *WaRepository) CreateConversation(agent string, customerID *string, phone string, bookingID, followUpID *string, sandbox bool) (*WaConversation, error) {
 	id := uuid.NewString()
@@ -290,7 +290,7 @@ const actionSelect = `SELECT a.id, a.agent, a."conversationId", a.kind, a.summar
 func (r *WaRepository) Action(id string) (*AiAgentAction, error) {
 	var a AiAgentAction
 	if err := r.db.Get(&a, actionSelect+` WHERE a.id = $1`, id); err != nil {
-		return nil, errors.New("الإجراء مو موجود")
+		return nil, errors.New("الإجراء غير موجود")
 	}
 	return &a, nil
 }
@@ -309,7 +309,7 @@ func (r *WaRepository) MarkUndone(id, byID, reason string) error {
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("الإجراء انلغى من قبل")
+		return errors.New("أُلغي الإجراء من قبل")
 	}
 	return nil
 }
@@ -389,7 +389,7 @@ func (r *WaRepository) RecordContactByAgent(followUpID, agent string, ok bool, c
 		return err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return errors.New("المتابعة انسجّلت من قبل")
+		return errors.New("سُجّلت المتابعة من قبل")
 	}
 	return nil
 }

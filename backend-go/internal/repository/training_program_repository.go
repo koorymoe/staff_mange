@@ -243,7 +243,7 @@ func (r *TrainingProgramRepository) Complete(id string) (*model.TrainingProgram,
 		return nil, err
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
-		return nil, errors.New("البرنامج مكتمل من قبل أو مو موجود")
+		return nil, errors.New("البرنامج مكتمل من قبل أو غير موجود")
 	}
 
 	if _, err := tx.Exec(`

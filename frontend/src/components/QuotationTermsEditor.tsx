@@ -27,7 +27,7 @@ export default function QuotationTermsEditor({ onClose }: { onClose: () => void 
 
   return (
     <Modal title="⚙️ الشروط والأحكام بعرض السعر" onClose={onClose} size="lg" busy={busy} layer="z-[90]">
-        <p className="mt-1 text-xs text-slate-500">تطلع بكل عرض سعر جديد بنفس هالترتيب. العروض الي انطبعت قبل تبقى مثل ما هي.</p>
+        <p className="mt-1 text-xs text-slate-500">تظهر في كل عرض سعر جديد بهذا الترتيب نفسه. والعروض التي طُبعت سابقاً تبقى كما هي.</p>
         {terms === null ? <p className="mt-4 text-slate-400">جاري التحميل…</p> : (
           <div className="mt-4 space-y-2">
             {terms.map((t, i) => (
@@ -35,8 +35,8 @@ export default function QuotationTermsEditor({ onClose }: { onClose: () => void 
                 <span className="mt-2 w-6 text-center text-sm font-bold text-slate-500">{i + 1}.</span>
                 <textarea value={t} onChange={(e) => set(i, e.target.value)} rows={2} className="min-w-0 flex-1 rounded-lg border border-slate-200 p-2 text-sm" />
                 <div className="flex flex-col gap-1">
-                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded bg-slate-100 px-2 text-xs disabled:opacity-30" title="لفوك">▲</button>
-                  <button type="button" onClick={() => move(i, 1)} disabled={i === terms.length - 1} className="rounded bg-slate-100 px-2 text-xs disabled:opacity-30" title="لجوّه">▼</button>
+                  <button type="button" onClick={() => move(i, -1)} disabled={i === 0} className="rounded bg-slate-100 px-2 text-xs disabled:opacity-30" title="للأعلى">▲</button>
+                  <button type="button" onClick={() => move(i, 1)} disabled={i === terms.length - 1} className="rounded bg-slate-100 px-2 text-xs disabled:opacity-30" title="للأسفل">▼</button>
                   <button type="button" onClick={() => void remove(i)} className="rounded bg-red-50 px-2 text-xs text-red-600" title="حذف">🗑️</button>
                 </div>
               </div>

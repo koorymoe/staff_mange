@@ -24,7 +24,7 @@ func (h *MatrixReportHandler) Employee(w http.ResponseWriter, r *http.Request) {
 	}
 	rep, err := h.reports.Report(id, r.URL.Query().Get("day"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "الموظف مو موجود")
+		WriteError(w, http.StatusNotFound, "الموظف غير موجود")
 		return
 	}
 	WriteJSON(w, http.StatusOK, rep)

@@ -15,7 +15,7 @@ const STATUS: Record<MediaBrief['status'], { label: string; cls: string }> = {
   SCHEDULED: { label: '📅 انحدد موعد التصوير', cls: 'bg-sky-100 text-sky-800' },
   SHOT: { label: '🎬 صوّرنا', cls: 'bg-amber-100 text-amber-800' },
   PUBLISHED: { label: '✅ انتشر', cls: 'bg-emerald-100 text-emerald-800' },
-  CANCELLED: { label: '✖ انلغى', cls: 'bg-slate-100 text-slate-600' },
+  CANCELLED: { label: '✖ أُلغي', cls: 'bg-slate-100 text-slate-600' },
 }
 const dt = (s: string | null) => (s ? new Date(s).toLocaleString('ar-IQ', { weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—')
 const d = (s: string | null) => (s ? new Date(s).toLocaleDateString('ar-IQ') : '—')
@@ -54,7 +54,7 @@ function BriefCard({ b, canEdit, onSaved }: { b: MediaBrief; canEdit: boolean; o
         <p>🏁 <b>يخلص تقريباً:</b> {b.expectedEndAt ? d(b.expectedEndAt) : (b.deliveryDate ?? '—')}</p>
         <p>🙋 <b>ممثل الزبون:</b> {b.customerRep ?? '—'}
           {b.customerPhone && <> · <a href={`tel:${b.customerPhone}`} className="font-bold text-sky-700 underline" dir="ltr">{b.customerPhone}</a></>}</p>
-        <p>📌 <b>مرحلة المشروع هسه:</b> {b.stage}</p>
+        <p>📌 <b>مرحلة المشروع الآن:</b> {b.stage}</p>
       </div>
       {(b.notes || b.projectTask) && (
         <p className="mt-2 rounded-lg bg-slate-50 p-2 text-xs text-slate-700">📝 {b.notes ?? b.projectTask}</p>
@@ -104,8 +104,8 @@ export default function MediaPage() {
     <div dir="rtl" className="space-y-4">
       <div className="rounded-2xl bg-gradient-to-l from-pink-600 to-fuchsia-700 p-5 text-white shadow">
         <h2 className="text-2xl font-extrabold">📸 مشاريع للتصوير</h2>
-        <p className="mt-1 text-sm text-pink-50">المشاريع المرحّلة إلكم بكل تفاصيلها — احجزوا موعد التصوير، وبعدها «صوّرنا»، وبالأخير «نشرنا» ويا الرابط.</p>
-        <p className="mt-1 text-xs text-pink-100">ℹ️ الترحيل إلكم فرع من المشروع: صاحب المشروع يكمل للتنفيذ عادي، وانتم تنسّقون موعدكم وياه.</p>
+        <p className="mt-1 text-sm text-pink-50">المشاريع المرحّلة إليكم بكل تفاصيلها — احجزوا موعد التصوير، ثم «صوّرنا»، وأخيراً «نشرنا» مع الرابط.</p>
+        <p className="mt-1 text-xs text-pink-100">ℹ️ الترحيل إليكم فرع من المشروع: يكمل صاحب المشروع إلى التنفيذ كالمعتاد، وأنتم تنسّقون موعدكم معه.</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {(Object.keys(STATUS) as MediaBrief['status'][]).map((st) => (
@@ -119,7 +119,7 @@ export default function MediaPage() {
       {rows === null && !err ? <p className="text-slate-400">جاري التحميل…</p> : (
         <div className="grid gap-3 lg:grid-cols-2">
           {list.map((b) => <BriefCard key={b.id} b={b} canEdit={canEdit} onSaved={(n) => setRows((r) => (r ?? []).map((x) => (x.id === n.id ? n : x)))} />)}
-          {list.length === 0 && <p className="rounded-xl bg-white p-6 text-center text-sm text-slate-400">ماكو مشاريع بهالتبويب.</p>}
+          {list.length === 0 && <p className="rounded-xl bg-white p-6 text-center text-sm text-slate-400">لا توجد مشاريع في هذا التبويب.</p>}
         </div>
       )}
     </div>

@@ -73,7 +73,7 @@ func (s *AiEvidenceService) CollectForWorkStop(signal model.AiSignal) (*model.Ai
 
 	booking, err := s.bookings.FindByID(signal.EntityID)
 	if err != nil || booking == nil {
-		return nil, fmt.Errorf("الحجز مو موجود")
+		return nil, fmt.Errorf("الحجز غير موجود")
 	}
 
 	if booking.WorkStopReason != nil {
@@ -184,7 +184,7 @@ func (s *AiEvidenceService) CollectForSelfReportMismatch(signal model.AiSignal) 
 
 	a, err := s.achievements.FindByID(signal.EntityID)
 	if err != nil || a == nil || a.BookingID == nil {
-		return nil, fmt.Errorf("الإنجاز أو ربطه بالحجز مو موجود")
+		return nil, fmt.Errorf("الإنجاز أو ربطه بالحجز غير موجود")
 	}
 	ev.ReportText = a.ReportText
 	ev.ClaimPhrase = detectSoloClaim(a.ReportText)
@@ -212,7 +212,7 @@ func (s *AiEvidenceService) CollectForSelfReportMismatch(signal model.AiSignal) 
 func (s *AiEvidenceService) CollectForFuelAnomaly(signal model.AiSignal) (*model.AiEvidence, error) {
 	ev, err := s.db.FuelAnomalySnapshot(signal.EntityID)
 	if err != nil {
-		return nil, fmt.Errorf("سجل تعبئة الوقود مو موجود: %w", err)
+		return nil, fmt.Errorf("سجل تعبئة الوقود غير موجود: %w", err)
 	}
 	gaps := []string{}
 	if ev.AverageCost == 0 {
@@ -256,7 +256,7 @@ func (s *AiEvidenceService) CollectFor(signal model.AiSignal) (*model.AiEvidence
 	case model.AiSignalAttendanceWorkGap:
 		return s.CollectForAttendanceWorkGap(signal)
 	}
-	return nil, fmt.Errorf("ماكو جامع أدلة لصنف %q", signal.Kind)
+	return nil, fmt.Errorf("لا يوجد جامع أدلة للصنف %q", signal.Kind)
 }
 
 // CollectForLateStart أدلة تأخر الخروج للحجز.
@@ -269,7 +269,7 @@ func (s *AiEvidenceService) CollectForLateStart(signal model.AiSignal) (*model.A
 
 	booking, err := s.bookings.FindByID(signal.EntityID)
 	if err != nil || booking == nil {
-		return nil, fmt.Errorf("الحجز مو موجود")
+		return nil, fmt.Errorf("الحجز غير موجود")
 	}
 
 	if booking.ScheduledAt != nil && booking.StartedAt != nil {
@@ -314,7 +314,7 @@ func (s *AiEvidenceService) CollectForRepeatPostpone(signal model.AiSignal) (*mo
 
 	booking, err := s.bookings.FindByID(signal.EntityID)
 	if err != nil || booking == nil {
-		return nil, fmt.Errorf("الحجز مو موجود")
+		return nil, fmt.Errorf("الحجز غير موجود")
 	}
 	ev.PostponeCount = booking.PostponeCount
 	ev.AwaitingReschedule = booking.AwaitingReschedule
@@ -340,7 +340,7 @@ func (s *AiEvidenceService) CollectForInvoiceAdjusted(signal model.AiSignal) (*m
 
 	adjustments, err := s.invoices.Adjustments(signal.EntityID)
 	if err != nil || len(adjustments) == 0 {
-		return nil, fmt.Errorf("سجل تعديل الفاتورة مو موجود")
+		return nil, fmt.Errorf("سجل تعديل الفاتورة غير موجود")
 	}
 	last := adjustments[0] // الأحدث أول (ORDER BY createdAt DESC)
 	ev.OldNetTotal = last.OldNetTotal
@@ -376,7 +376,7 @@ func (s *AiEvidenceService) CollectForRepeatPartial(signal model.AiSignal) (*mod
 
 	booking, err := s.bookings.FindByID(signal.EntityID)
 	if err != nil || booking == nil {
-		return nil, fmt.Errorf("الحجز مو موجود")
+		return nil, fmt.Errorf("الحجز غير موجود")
 	}
 	ev.PartialCount = booking.PartialCount
 

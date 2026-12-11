@@ -154,7 +154,7 @@ export function AccessEditor({
       setDraft(value.perms.map((p) => p.name))
       setReview(false)
       setReason('')
-      setSuccess('انحفظت الصلاحيات وسجّلنا سبب التغيير.')
+      setSuccess('حُفظت الصلاحيات وسجّلنا سبب التغيير.')
       setAuditReload((n) => n + 1)
     } catch (e) {
       failure(e)
@@ -181,7 +181,7 @@ export function AccessEditor({
         })
       }
       setException(null)
-      setSuccess('انحفظ تعديل الاستثناء.')
+      setSuccess('حُفظ تعديل الاستثناء.')
       refresh()
     } catch (e) {
       failure(e)
@@ -194,7 +194,7 @@ export function AccessEditor({
     if (!perm)
       return (
         <p className="access-muted">
-          صلاحية {title ?? name} مو معرّفة بالكتالوگ.
+          صلاحية {title ?? name} غير معرّفة في الكتالوج.
         </p>
       )
     const original = state?.perms.find((p) => p.name === name)
@@ -218,8 +218,8 @@ export function AccessEditor({
           {(add.includes(name) || remove.includes(name)) && (
             <small className="access-pending">
               {add.includes(name)
-                ? 'راح تنضاف بعد الحفظ'
-                : 'راح تنشال بعد الحفظ'}
+                ? 'ستُضاف بعد الحفظ'
+                : 'ستُزال بعد الحفظ'}
             </small>
           )}
           {perm.grantable && !targetLocked && (
@@ -318,7 +318,7 @@ export function AccessEditor({
       )}
       <OrgRolesPanel employeeId={id} />
       {!state ? (
-        !error && <p role="status">دا أجيب صلاحيات الموظف…</p>
+        !error && <p role="status">جارٍ تحميل صلاحيات الموظف…</p>
       ) : (
         <>
           <section className="access-card access-employee">
@@ -336,7 +336,7 @@ export function AccessEditor({
           </section>
           {targetLocked && (
             <p className="access-notice">
-              🔒 صلاحيات المالك والمدير يعدّلها المالك بس. العرض متاح بدون
+              🔒 صلاحيات المالك والمدير لا يعدّلها إلا المالك. العرض متاح دون
               تعديل.
             </p>
           )}
@@ -348,7 +348,7 @@ export function AccessEditor({
             </p>
           )}
           <label className="access-search">
-            دوّر على صلاحية
+            ابحث عن صلاحية
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -357,7 +357,7 @@ export function AccessEditor({
           </label>
           {search && !shownGroups.length && (
             <p className="access-notice">
-              ما لگينا صلاحية بهذا الاسم. جرّب كلمة أقصر أو امسح البحث.
+              لم نجد صلاحية بهذا الاسم. جرّب كلمة أقصر أو امسح البحث.
             </p>
           )}
           {shownGroups.map((group) => {
@@ -399,12 +399,12 @@ export function AccessEditor({
                       }}
                     >
                       {!grantablePerms.length
-                        ? 'ماكو صلاحيات قابلة للمنح'
+                        ? 'لا توجد صلاحيات قابلة للمنح'
                         : complete
                           ? 'الحزمة مفعّلة'
                           : 'انطِ الحزمة كاملة'}
                     </button>
-                    <small>القابل للمنح فقط. ما تنحفظ لحد ما تراجع.</small>
+                    <small>القابل للمنح فقط. لا تُحفظ حتى تراجعها.</small>
                   </div>
                 )}
                 {'bundle' in group && group.bundle && (
@@ -481,7 +481,7 @@ export function AccessEditor({
               <strong>
                 {add.length} إضافات · {remove.length} إزالة
               </strong>
-              <span>مسوّدة — بعد ما انحفظت</span>
+              <span>مسوّدة — لم تُحفظ بعد</span>
               <button
                 className="access-primary"
                 disabled={disabled}
@@ -521,9 +521,9 @@ export function AccessEditor({
                 </button>
               </p>
             )}
-            {!audit && !auditError && <p role="status">دا أجيب السجل…</p>}
+            {!audit && !auditError && <p role="status">جارٍ تحميل السجل…</p>}
             {audit?.length === 0 && (
-              <p className="access-muted">ماكو تغييرات مسجّلة لحد هسه.</p>
+              <p className="access-muted">لا توجد تغييرات مسجّلة حتى الآن.</p>
             )}
             {audit?.map((item, index) => (
               <article className="access-audit" key={item.id ?? index}>
@@ -533,7 +533,7 @@ export function AccessEditor({
                     : item.action === 'REMOVE'
                       ? 'إزالة'
                       : item.action === 'UNPIN'
-                        ? 'شيل تثبيت استثناء'
+                        ? 'إزالة تثبيت استثناء'
                         : 'انتهاء مؤقتة'}{' '}
                   · {label(item.permission)}
                 </strong>
@@ -552,8 +552,8 @@ export function AccessEditor({
           busy={busy}
           cancel={() => setReview(false)}
         >
-          <ChangeList title="راح تنضاف" names={add} label={label} />
-          <ChangeList title="راح تنشال" names={remove} label={label} />
+          <ChangeList title="ستُضاف" names={add} label={label} />
+          <ChangeList title="ستُزال" names={remove} label={label} />
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -616,8 +616,8 @@ export function AccessEditor({
           >
             {exception.removing ? (
               <p>
-                نشيل صفة الاستثناء فقط. الصلاحية تبقى ممنوحة، وممكن المطابقة
-                تشيلها لاحقاً إذا مو من قالب المنصب.
+                نزيل صفة الاستثناء فقط. تبقى الصلاحية ممنوحة، وقد تزيلها المطابقة
+                لاحقاً إن لم تكن من قالب المنصب.
               </p>
             ) : (
               <>
@@ -643,7 +643,7 @@ export function AccessEditor({
                   />
                 </label>
                 <p>
-                  بدون موعد: استثناء مستمر. بموعد: الخادم يشيل الصلاحية كلها من
+                  بدون موعد: استثناء مستمر. بموعد: يزيل الخادم الصلاحية كلها حين
                   ينتهي وقتها.
                 </p>
               </>
@@ -703,7 +703,7 @@ export function ChangeList({
           ))}
         </ul>
       ) : (
-        <p>ماكو</p>
+        <p>لا يوجد</p>
       )}
     </section>
   )

@@ -86,8 +86,8 @@ export default function OwnerSwitch({ switchKey, label, hint }: Props) {
           وهاي تنكتب صراحةً حتى (ع) ما يتفاجأ إن موظفاً بعده يشوفها
           بتبويب مفتوح من قبل التبديل. */}
       <p className="mt-1.5 text-[11px] text-t-faint">
-        القرار يسري على كل الموظفين — والي عنده النظام مفتوح الآن يشوف
-        التغيير بأول تحديث للصفحة.
+        يسري القرار على كل الموظفين — ومن لديه النظام مفتوحاً الآن يرى
+        التغيير عند أول تحديث للصفحة.
       </p>
       {error && <p className="mt-1 text-xs font-bold text-rose-600">{error}</p>}
     </div>

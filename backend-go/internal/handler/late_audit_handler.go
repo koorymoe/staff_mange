@@ -128,7 +128,7 @@ func classifyLate(r *lateRow, loc *time.Location) {
 		r.DataIssues = append(r.DataIssues, "الإنجاز مسجّل قبل البدء")
 	}
 	if r.Status == "COMPLETED" && r.StartedAt == nil && r.ArrivedAt == nil {
-		r.DataIssues = append(r.DataIssues, "انسجّل منجز بلا ولا مرحلة (وصول/بدء)")
+		r.DataIssues = append(r.DataIssues, "سُجّل منجزاً بلا أي مرحلة (وصول/بدء)")
 	}
 	if r.Reschedules > 0 && r.Postpones == 0 && r.DaysLate > 0 && r.CompletedAt != nil && r.LastChangeAt != nil && r.LastChangeAt.Before(r.ScheduledAt) {
 		r.DataIssues = append(r.DataIssues, "انعاد جدولته — تأكد إن الموعد الأخير هو المعتمد")
@@ -138,7 +138,7 @@ func classifyLate(r *lateRow, loc *time.Location) {
 var lateCauseLabels = map[string]string{
 	"POSTPONED": "🚫 الزبون أجّل", "NO_CREW": "👥 بلا كادر", "NOT_CONFIRMED": "📞 ما انثبّت ويّا الزبون",
 	"MATERIALS": "📦 نقص مواد", "WORK_STOPPED": "⛔ توقف العمل", "MULTI_DAY": "🧩 شغل على أيام",
-	"LATE_START": "🐢 انطلق متأخر", "NOT_STARTED": "⏳ ما انطلق", "UNKNOWN": "❔ ماكو تفاصيل — اطلب تفسير",
+	"LATE_START": "🐢 انطلق متأخر", "NOT_STARTED": "⏳ ما انطلق", "UNKNOWN": "❔ لا توجد تفاصيل — اطلب تفسيراً",
 }
 
 // GET /api/late-audit?from=YYYY-MM-DD&to=YYYY-MM-DD[&format=xlsx]

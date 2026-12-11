@@ -333,7 +333,7 @@ func (r *QualityFollowUpRepository) LinkToBooking(id, bookingID string) (*model.
 		RETURNING *
 	`, id, bookingID)
 	if err != nil {
-		return nil, errors.New("المتابعة مو بحالة تسمح بالتحويل — يمكن انسكّرت أو انربطت من قبل")
+		return nil, errors.New("المتابعة ليست في حالة تسمح بالتحويل — ربما أُغلقت أو رُبطت من قبل")
 	}
 	r.hydrate(&q)
 	return &q, nil
@@ -500,14 +500,14 @@ func (r *QualityFollowUpRepository) Verdict(id, byEmployeeID string, req model.Q
 		ReportType *string `db:"reportType"`
 	}
 	if err = tx.Get(&cur, `SELECT "bookingId", "reportType" FROM "QualityFollowUp" WHERE id = $1 FOR UPDATE`, id); err != nil {
-		return "", errors.New("متابعة الجودة مو موجودة")
+		return "", errors.New("متابعة الجودة غير موجودة")
 	}
 	// (11-07) FOR UPDATE فوگ: بلا القفل طلبين بنفس اللحظة يقرون reportType فاضي سوه ويخصمون مرتين.
 	// ⚠️ الحكم ينكتب مرة وحدة. بدون هذا الفحص، ضغطتين على «تقرير سلبي»
 	// تخصمن نقطتين من الليدر — ولا وحدة منهن غلط بنظر النظام. انكشفت
 	// بفحص حي (انخصمت -٢ بدل -١).
 	if cur.ReportType != nil && *cur.ReportType != "" {
-		return "", errors.New("انبتّ بهاي المتابعة من قبل — ما تنعاد")
+		return "", errors.New("بُتّ في هذه المتابعة من قبل — لا تُعاد")
 	}
 	bookingID := cur.BookingID
 
@@ -585,10 +585,10 @@ func (r *QualityFollowUpRepository) Inspect(id, byEmployeeID string, req model.Q
 	if err = tx.Get(&row, `
 		SELECT "bookingId", "customerId", "inspectionStatus"
 		FROM "QualityFollowUp" WHERE id = $1 FOR UPDATE`, id); err != nil {
-		return "", errors.New("متابعة الجودة مو موجودة")
+		return "", errors.New("متابعة الجودة غير موجودة")
 	}
 	if row.Inspection != "PENDING" {
-		return "", errors.New("هذي المتابعة ما تنتظر كشف")
+		return "", errors.New("هذه المتابعة لا تنتظر كشفاً")
 	}
 
 	var kpiID *string

@@ -23,7 +23,7 @@ export default function WhatsAppPage() {
     <Conversations key={allowed.join(',')} allowed={allowed} />
   ) : (
     <p className="p-8 text-slate-500">
-      هاي الشاشة للإدارة ومسؤولي الجودة والحجوزات المخولين.
+      هذه الشاشة للإدارة ومسؤولي الجودة والحجوزات المخوّلين.
     </p>
   )
 }
@@ -118,7 +118,7 @@ function Conversations({ allowed }: { allowed: WaAgent[] }) {
       <header className="wa-page-heading">
         <div>
           <h1>محادثات الواتساب</h1>
-          <p>راجع الحديث، واعرف منو يتابع الزبون.</p>
+          <p>راجع الحديث، واعرف من يتابع الزبون.</p>
         </div>
         {employee?.actualRole === 'OWNER' && (
           <Link to="/whatsapp-sandbox">وضع التجربة ←</Link>
@@ -172,10 +172,10 @@ function Conversations({ allowed }: { allowed: WaAgent[] }) {
           >
             <option value="">كل الحالات</option>
             <option value="HUMAN">تحتاج إنسان</option>
-            <option value="BOT">ويا الوكيل</option>
+            <option value="BOT">مع الوكيل</option>
             <option value="CLOSED">مغلقة</option>
           </select>
-          {loading && <p className="wa-empty">دا أجيب المحادثات…</p>}
+          {loading && <p className="wa-empty">جارٍ تحميل المحادثات…</p>}
           {rows
             .filter((x) =>
               `${x.customerName} ${x.phone} ${x.bookingCode ?? ''}`.includes(search),
@@ -207,14 +207,14 @@ function Conversations({ allowed }: { allowed: WaAgent[] }) {
               </button>
             ))}
           {!loading && !rows.length && (
-            <p className="wa-empty">ماكو محادثات بهالفلتر.</p>
+            <p className="wa-empty">لا توجد محادثات بهذا المرشّح.</p>
           )}
         </aside>
         <section className="wa-conversation">
           {!selected ? (
-            <div className="wa-empty">اختار محادثة حتى تشوف تفاصيلها.</div>
+            <div className="wa-empty">اختر محادثة لترى تفاصيلها.</div>
           ) : !current ? (
-            <div className="wa-empty">دا أجيب الرسائل…</div>
+            <div className="wa-empty">جارٍ تحميل الرسائل…</div>
           ) : (
             <>
               <header>
@@ -297,7 +297,7 @@ function Conversations({ allowed }: { allowed: WaAgent[] }) {
                   placeholder={
                     current.status === 'HUMAN'
                       ? 'اكتب ردك للزبون…'
-                      : 'استلم المحادثة حتى تگدر ترد'
+                      : 'استلم المحادثة لتتمكن من الرد'
                   }
                 />
                 <button

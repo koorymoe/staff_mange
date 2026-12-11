@@ -290,7 +290,7 @@ func SetTaskClause(db *sqlx.DB, taskID string, clause *int) error {
 	}
 	res, err := db.Exec(`UPDATE "ExtraTask" SET clause = $2 WHERE id = $1`, taskID, clause)
 	if n, _ := res.RowsAffected(); err == nil && n == 0 {
-		return errors.New("المهمة مو موجودة")
+		return errors.New("المهمة غير موجودة")
 	}
 	return err
 }
@@ -301,7 +301,7 @@ func SetCriterionClause(db *sqlx.DB, criterionID string, clause *int) error {
 	}
 	res, err := db.Exec(`UPDATE "KpiCriterion" SET clause = $2 WHERE id = $1`, criterionID, clause)
 	if n, _ := res.RowsAffected(); err == nil && n == 0 {
-		return errors.New("المعيار مو موجود")
+		return errors.New("المعيار غير موجود")
 	}
 	return err
 }
@@ -322,7 +322,7 @@ func (a *MatrixAgent) registerOutputsTool() {
 			if w := strings.TrimSpace(strArg(in, "who")); w != "" {
 				id, _ := mask.Resolve(w)
 				if id == "" {
-					return "", errors.New("ما لگيت الموظف")
+					return "", errors.New("لم أجد الموظف")
 				}
 				emp = id
 			}

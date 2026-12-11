@@ -62,7 +62,7 @@ export default function LateAuditPage() {
 
   return (
     <div dir="rtl" className="space-y-4">
-      <PageHeader title="🔍 فحص المتأخرات" subtitle={`المتأخر = عدّى ${data?.minDays ?? 2} يوم أو أكثر على يوم موعده (يوم واحد مو تأخير). الي حاطينه «زبون ما رد» أو «الزبون يقرر» بقسم منفصل تحت.`} />
+      <PageHeader title="🔍 فحص المتأخرات" subtitle={`المتأخر = مضى ${data?.minDays ?? 2} يوم أو أكثر على يوم موعده (اليوم الواحد ليس تأخيراً). وما وُضع في «زبون لم يرد» أو «الزبون يقرر» يظهر في قسم منفصل أدناه.`} />
       <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-3 shadow-sm">
         <span className="text-sm text-slate-500">موعدها من</span>
         <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1 text-sm" />
@@ -78,11 +78,11 @@ export default function LateAuditPage() {
             <p className="text-sm text-slate-500">المتأخرات</p>
             <p className="text-3xl font-black text-red-600">{all.length}<span className="text-base font-bold text-slate-400"> من {data.total}</span></p>
             <p className="text-xs text-slate-500"><PctWhy title="نسبة المتأخرات" suffix="٪" parts={{ numLabel: 'حجز متأخر', num: all.length, denLabel: 'حجز موعده بالفترة', den: data.total }}
-              meaning={<>شكد من حجوزات الفترة تأخرت. المتأخر = خلص بعد موعده بيومين أو أكثر، أو بعده مفتوح وعدّى على موعده يومين أو أكثر. كل ما تنزل أحسن. الحجوزات الي بالانتظار (الزبون ما رد / يقرر) ما تنحسب متأخرة.</>}
+              meaning={<>نسبة حجوزات الفترة التي تأخرت. المتأخر = انتهى بعد موعده بيومين أو أكثر، أو ما زال مفتوحاً ومضى على موعده يومان أو أكثر. وكلما انخفضت كان أفضل. ولا تُحسب الحجوزات المنتظرة (الزبون لم يرد / يقرر) متأخرة.</>}
               source={<>جدول الحجوزات: كل حجز موعده بين {from} و{to}، بلا الملغية والمؤرشفة والداخلية. معدل التأخير {avg} يوم = مجموع أيام التأخير ÷ عدد المتأخرات.</>} /> من حجوزات الفترة · معدل التأخير {avg} يوم</p>
           </div>
           <div className="rounded-2xl bg-white p-4 shadow-sm lg:col-span-2">
-            <p className="mb-1 text-sm font-bold text-slate-600">ليش تأخرت؟</p>
+            <p className="mb-1 text-sm font-bold text-slate-600">لماذا تأخرت؟</p>
             <div className="flex flex-wrap gap-1">
               {byCause.map(([k, n]) => (
                 <button key={k} onClick={() => setCause(cause === k ? '' : k)} className={`rounded-lg px-2 py-1 text-xs font-bold ${cause === k ? 'bg-[#0f2040] text-white' : 'bg-slate-100 text-slate-700'}`}>{data.causes[k] ?? k}: {n}</button>
@@ -167,7 +167,7 @@ export default function LateAuditPage() {
                     </tr>
                   )
                 })}
-                {data && rows.length === 0 && <tr><td colSpan={7} className="p-4 text-center opacity-70">ماكو حجوزات متأخرة بهذا الفلتر ✓</td></tr>}
+                {data && rows.length === 0 && <tr><td colSpan={7} className="p-4 text-center opacity-70">لا توجد حجوزات متأخرة بهذا المرشّح ✓</td></tr>}
               </tbody>
             </table>
           </div>
@@ -185,7 +185,7 @@ export default function LateAuditPage() {
                 {r.dataIssues.map((d) => <span key={d} className="la-note flex items-start gap-1.5 rounded-lg border px-2 py-1 text-xs font-bold"><LineIcon n="warn" className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />{d}</span>)}
               </Link>
             ))}
-            {data && rows.length === 0 && <p className="p-4 text-center opacity-70">ماكو حجوزات متأخرة بهذا الفلتر ✓</p>}
+            {data && rows.length === 0 && <p className="p-4 text-center opacity-70">لا توجد حجوزات متأخرة بهذا المرشّح ✓</p>}
           </div>
         )}
       </div>
@@ -193,7 +193,7 @@ export default function LateAuditPage() {
       {/* (دازاي 11-06) بالانتظار: الموظف سجّل «زبون ما رد» أو «الزبون يقرر» — مو تأخير، بس تبين المحاولات */}
       {data?.waiting && data.waiting.length > 0 && (
         <div className="rounded-2xl bg-white p-3 shadow-sm">
-          <p className="mb-2 text-sm font-bold text-slate-700">⏸️ بالانتظار — ما تنحسب متأخرة ({data.waiting.length})</p>
+          <p className="mb-2 text-sm font-bold text-slate-700">⏸️ بالانتظار — لا تُحسب متأخرة ({data.waiting.length})</p>
           <table className="min-w-full text-right text-sm">
             <thead className="bg-slate-50 text-slate-600">
               <tr><th className="px-3 py-1.5">الحجز</th><th className="px-3 py-1.5">الموعد</th><th className="px-3 py-1.5">السبب</th><th className="px-3 py-1.5">المحاولات</th><th className="px-3 py-1.5">من</th><th className="px-3 py-1.5">ملاحظة</th></tr>

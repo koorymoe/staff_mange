@@ -11,9 +11,9 @@ type Out = { enabled: boolean; analysis: Analysis | null }
 
 const VERDICT: Record<string, [string, string]> = {
   CONSISTENT: ['✅ التقرير يطابق المسجّل', 'bg-emerald-50 text-emerald-700 ring-emerald-200'],
-  GAPS: ['⚠️ بيه نواقص أو كلام بلا دليل', 'bg-amber-50 text-amber-700 ring-amber-200'],
+  GAPS: ['⚠️ فيه نواقص أو كلام بلا دليل', 'bg-amber-50 text-amber-700 ring-amber-200'],
   CONTRADICTS: ['❌ يناقض المسجّل بالنظام', 'bg-red-50 text-red-700 ring-red-200'],
-  NO_EVIDENCE: ['➖ النظام ما مسجّل شي ينقارن بيه', 'bg-slate-50 text-slate-600 ring-slate-200'],
+  NO_EVIDENCE: ['➖ لم يسجّل النظام ما يُقارن به', 'bg-slate-50 text-slate-600 ring-slate-200'],
 }
 const CLAIM: Record<Claim['status'], [string, string]> = {
   confirmed: ['✓ ثابت', 'text-emerald-700'],
@@ -37,7 +37,7 @@ export function ReportAnalysisBox({ reportId, own = false }: { reportId: string;
         <div className="mt-2 space-y-1.5 rounded-xl bg-slate-50 p-3 text-slate-700">
           {error && <p className="text-red-600">{error}</p>}
           {!data && !error && <p className="text-slate-400">جاري التحميل…</p>}
-          {data && !a && <p className="text-slate-500">{data.enabled ? 'ماتركس بعده ما حلّل هالتقرير — ينحلّل تلقائياً خلال دقايق أو بجولة الليل.' : 'تحليل ماتركس مطفي هسه (مفتاح الذكاء).'}</p>}
+          {data && !a && <p className="text-slate-500">{data.enabled ? 'لم يحلّل ماتركس هذا التقرير بعد — يُحلَّل تلقائياً خلال دقائق أو في جولة الليل.' : 'تحليل ماتركس متوقف الآن (مفتاح الذكاء).'}</p>}
           {a && badge && (
             <>
               <p className={`inline-block rounded-full px-2 py-0.5 font-bold ring-1 ${badge[1]}`}>{badge[0]}</p>
@@ -52,7 +52,7 @@ export function ReportAnalysisBox({ reportId, own = false }: { reportId: string;
               )}
               {(a.missing ?? []).length > 0 && <div><b>سجّله النظام وما ذكره:</b><ul className="mt-1 list-inside list-disc">{(a.missing ?? []).map((m, i) => <li key={i}>{m}</li>)}</ul></div>}
               {a.notes && !own && <p className="text-slate-600">ملاحظة للمراقب: {a.notes}</p>}
-              <p className="text-[11px] text-slate-400">استشاري بس — ما يغيّر التقييم.</p>
+              <p className="text-[11px] text-slate-400">استشاري فقط — لا يغيّر التقييم.</p>
             </>
           )}
         </div>

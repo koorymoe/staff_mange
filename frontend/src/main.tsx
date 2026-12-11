@@ -15,6 +15,7 @@ import { installStaleChunkReload } from './utils/staleReload.ts'
 import { DialogHost } from './ui/DialogHost'
 import { NotifyHost } from './ui/NotifyHost'
 import { swallow } from './utils/swallow'
+import { startInstallCapture } from './pwa'
 
 // قبل الرندر: أي طلب يفشل بلا معالجة بالشاشة يوصل الموظف برسالة
 // مفهومة بدل ما ينبلع بصمت.
@@ -49,5 +50,6 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => { navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(swallow) })
 }
 startStageSync()
+startInstallCapture() // (المرحلة ٤) زر «تثبيت التطبيق» يحتاج الحدث من أول التحميل
 startUrduIfNeeded() // بلاغ #11: شاشات الفني بالأوردو
 startFieldTracker()

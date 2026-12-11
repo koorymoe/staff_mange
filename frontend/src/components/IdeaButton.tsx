@@ -32,14 +32,14 @@ function IdeaModal({ onClose }: { onClose: () => void }) {
     setBusy(true)
     try {
       await apiRequest('/me/ideas', { method: 'POST', body: JSON.stringify({ text, category: cat }) })
-      notify('انرسلت فكرتك لمدير إدارتك — يرد خلال ٤٨ ساعة', 'success')
+      notify('أُرسلت فكرتك إلى مدير إدارتك — يردّ خلال ٤٨ ساعة', 'success')
       setText(''); load()
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر الإرسال') } finally { setBusy(false) }
   }
   return (
     <Modal title={<>💡 عندي فكرة</>} onClose={onClose} size="md" busy={busy}>
       <div className="space-y-3">
-        <p className="text-xs text-slate-500">شي صغير يخلّي شغلك أسرع، أرخص، أحسن، أو أأمن. مدير إدارتك يرد خلال ٤٨ ساعة، والفكرة الي تنطبق تنحسبلك بتقييمك.</p>
+        <p className="text-xs text-slate-500">شيء صغير يجعل عملك أسرع أو أرخص أو أفضل أو أكثر أماناً. يردّ مدير إدارتك خلال ٤٨ ساعة، والفكرة التي تُطبَّق تُحسب لك في تقييمك.</p>
         <div className="flex flex-wrap gap-1">
           {Object.entries(IDEA_CATEGORIES).map(([k, v]) => (
             <button key={k} type="button" onClick={() => setCat(k)}

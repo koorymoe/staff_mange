@@ -77,21 +77,21 @@ func (h *AchievementHandler) UploadVoice(w http.ResponseWriter, r *http.Request)
 	me := middleware.EmployeeIDFromContext(r)
 	a, err := h.service.Repo().FindByID(id)
 	if err != nil || a == nil {
-		WriteError(w, http.StatusNotFound, "الإنجاز مو موجود")
+		WriteError(w, http.StatusNotFound, "الإنجاز غير موجود")
 		return
 	}
 	if a.EmployeeID != me {
-		WriteError(w, http.StatusNotFound, "تگدر ترفق فويس لإنجازك إنت بس")
+		WriteError(w, http.StatusNotFound, "يمكنك إرفاق تسجيل صوتي لإنجازك أنت فقط")
 		return
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, maxVoiceBytes+64<<10)
 	if err := r.ParseMultipartForm(maxVoiceBytes); err != nil {
-		WriteError(w, http.StatusBadRequest, "الفويس أطول من المسموح (٣ دقايق)")
+		WriteError(w, http.StatusBadRequest, "التسجيل الصوتي أطول من المسموح (٣ دقائق)")
 		return
 	}
 	file, _, err := r.FormFile("file")
 	if err != nil {
-		WriteError(w, http.StatusBadRequest, "ماكو فويس بالطلب")
+		WriteError(w, http.StatusBadRequest, "لا يوجد تسجيل صوتي في الطلب")
 		return
 	}
 	defer file.Close()
@@ -102,7 +102,7 @@ func (h *AchievementHandler) UploadVoice(w http.ResponseWriter, r *http.Request)
 	}
 	ct := sniffAudio(data)
 	if ct == "" {
-		WriteError(w, http.StatusBadRequest, "صيغة الصوت مو مدعومة")
+		WriteError(w, http.StatusBadRequest, "صيغة الصوت غير مدعومة")
 		return
 	}
 	secs, _ := strconv.Atoi(r.FormValue("seconds"))
@@ -131,7 +131,7 @@ func (h *AchievementHandler) Voice(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	a, err := h.service.Repo().FindByID(id)
 	if err != nil || a == nil {
-		WriteError(w, http.StatusNotFound, "الإنجاز مو موجود")
+		WriteError(w, http.StatusNotFound, "الإنجاز غير موجود")
 		return
 	}
 	if a.EmployeeID != middleware.EmployeeIDFromContext(r) && middleware.RoleFromContext(r) != "ADMIN" && middleware.RoleFromContext(r) != "OWNER" {
@@ -140,12 +140,12 @@ func (h *AchievementHandler) Voice(w http.ResponseWriter, r *http.Request) {
 	}
 	v, err := h.voices.Get(id)
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "ماكو فويس")
+		WriteError(w, http.StatusNotFound, "لا يوجد تسجيل صوتي")
 		return
 	}
 	data, ct, err := h.store.Get(r.Context(), v.FileKey)
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "الفويس مو موجود بالتخزين")
+		WriteError(w, http.StatusNotFound, "التسجيل الصوتي غير موجود في التخزين")
 		return
 	}
 	w.Header().Set("Content-Type", ct)
@@ -158,7 +158,7 @@ func (h *AchievementHandler) VoiceAnalysis(w http.ResponseWriter, r *http.Reques
 	id := r.PathValue("id")
 	a, err := h.service.Repo().FindByID(id)
 	if err != nil || a == nil {
-		WriteError(w, http.StatusNotFound, "الإنجاز مو موجود")
+		WriteError(w, http.StatusNotFound, "الإنجاز غير موجود")
 		return
 	}
 	role := middleware.RoleFromContext(r)
@@ -168,7 +168,7 @@ func (h *AchievementHandler) VoiceAnalysis(w http.ResponseWriter, r *http.Reques
 	}
 	v, err := h.voices.Analysis(id)
 	if err != nil {
-		WriteError(w, http.StatusNotFound, "ماكو فويس")
+		WriteError(w, http.StatusNotFound, "لا يوجد تسجيل صوتي")
 		return
 	}
 	enabled := h.analyzer != nil && h.analyzer.Enabled()

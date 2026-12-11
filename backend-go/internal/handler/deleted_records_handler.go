@@ -108,7 +108,7 @@ func (h *DeletedRecordsHandler) Restore(w http.ResponseWriter, r *http.Request) 
 		Before   json.RawMessage `db:"before"`
 	}
 	if err := h.db.Get(&a, `SELECT entity, "entityId", before FROM "AuditTrail" WHERE id = $1 AND action = 'DELETE'`, id); err != nil {
-		WriteError(w, http.StatusNotFound, "مو موجود")
+		WriteError(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	if _, ok := RestorableEntities[a.Entity]; !ok || a.EntityID == nil {
@@ -130,7 +130,7 @@ func (h *DeletedRecordsHandler) Restore(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if _, err := tx.Exec(`INSERT INTO "`+a.Entity+`" SELECT * FROM jsonb_populate_record(NULL::"`+a.Entity+`", $1::jsonb)`, string(a.Before)); err != nil {
-		WriteError(w, http.StatusBadRequest, "ما رجع — يمكن شي مربوط بيه انحذف هم (مثل المشروع الأب): "+err.Error())
+		WriteError(w, http.StatusBadRequest, "لم يُرجع — ربما حُذف أيضاً شيء مربوط به (مثل المشروع الأب): "+err.Error())
 		return
 	}
 	if err := tx.Commit(); err != nil {

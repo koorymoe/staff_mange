@@ -12,7 +12,7 @@ export default function TechProductsHub() {
   return (
     <TabsShell
       title="📦 المنتجات والمعارض"
-      subtitle="كتالوگ المنتجات وطلباتها والمعارض"
+      subtitle="دليل المنتجات وطلباتها والمعارض"
       tabs={[
         { key: 'products', label: 'المنتجات', icon: '📦', render: () => <ProductsPage embedded /> },
         { key: 'requests', label: 'طلبات المنتجات', icon: '📝', render: () => <ProductRequestsPage embedded /> },

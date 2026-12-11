@@ -9,8 +9,8 @@ const StaffLeavesPage = lazyRetry(() => import('./StaffLeavesPage'))
 export default function LeavesHub() {
   return (
     <TabbedHub tabs={[
-      { path: '/leaves', label: '🏖️ الطلبات', hint: 'طلباتي، والطلبات الي تنتظر قرارك', render: () => <LeavesPage /> },
-      { path: '/staff-leaves', label: '🗓️ سجل إجازات الموظفين', hint: 'منو مجاز اليوم، وكل طلبات الشهر', render: () => <StaffLeavesPage /> },
+      { path: '/leaves', label: '🏖️ الطلبات', hint: 'طلباتي، والطلبات التي تنتظر قرارك', render: () => <LeavesPage /> },
+      { path: '/staff-leaves', label: '🗓️ سجل إجازات الموظفين', hint: 'من في إجازة اليوم، وكل طلبات الشهر', render: () => <StaffLeavesPage /> },
     ]} />
   )
 }

@@ -81,7 +81,7 @@ func (g *GeminiTTS) Speak(ctx context.Context, text string) ([]byte, error) {
 	}
 	text = SpeakText(text)
 	if text == "" {
-		return nil, errors.New("ماكو كلام ينگال")
+		return nil, errors.New("لا يوجد كلام ليُقال")
 	}
 	sum := sha256.Sum256([]byte(g.voice + "|" + g.model + "|" + text))
 	key := hex.EncodeToString(sum[:])
@@ -133,7 +133,7 @@ func (g *GeminiTTS) Speak(ctx context.Context, text string) ([]byte, error) {
 		} `json:"candidates"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil || len(out.Candidates) == 0 {
-		return nil, errors.New("gemini tts: رد فاضي")
+		return nil, errors.New("gemini tts: رد فارغ")
 	}
 	var pcm []byte
 	rate := 24000
@@ -153,7 +153,7 @@ func (g *GeminiTTS) Speak(ctx context.Context, text string) ([]byte, error) {
 		pcm = append(pcm, b...)
 	}
 	if len(pcm) == 0 {
-		return nil, errors.New("gemini tts: ماكو صوت")
+		return nil, errors.New("gemini tts: لا يوجد صوت")
 	}
 	wav := PCMToWAV(pcm, rate, 1, 16)
 	g.mu.Lock()
@@ -267,7 +267,7 @@ func (c *TTSChain) Speak(ctx context.Context, text string) (*SpeechAudio, error)
 			return &SpeechAudio{Data: b, ContentType: p.contentType, Provider: p.name}, nil
 		}
 		if err == nil {
-			err = errors.New("صوت فاضي")
+			err = errors.New("صوت فارغ")
 		}
 		errs = append(errs, p.name+": "+err.Error())
 	}

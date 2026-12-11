@@ -110,7 +110,7 @@ func (h *BookingPartnerHandler) CreateBooking(w http.ResponseWriter, r *http.Req
 	}
 	var in partnerBookingInput
 	if err := DecodeJSON(r, &in); err != nil {
-		WriteError(w, http.StatusBadRequest, "البيانات مو JSON صحيح")
+		WriteError(w, http.StatusBadRequest, "البيانات ليست JSON صحيحاً")
 		return
 	}
 	if in.Website != "" { // بوت — نرد نجاح وهمي حتى ما يتعلم
@@ -242,7 +242,7 @@ func (h *BookingPartnerHandler) SetActive(w http.ResponseWriter, r *http.Request
 	}
 	res, err := h.db.Exec(`UPDATE "BookingPartner" SET active = $2 WHERE id = $1`, r.PathValue("id"), in.Active)
 	if n, _ := res.RowsAffected(); err != nil || n == 0 {
-		WriteError(w, http.StatusNotFound, "الشريك مو موجود")
+		WriteError(w, http.StatusNotFound, "الشريك غير موجود")
 		return
 	}
 	WriteJSON(w, http.StatusOK, map[string]bool{"ok": true})

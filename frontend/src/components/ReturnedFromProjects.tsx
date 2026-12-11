@@ -44,7 +44,7 @@ export default function ReturnedFromProjects({ onChanged }: { onChanged?: () => 
   }
   if (error) return <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>
   if (!rows) return <p className="p-4 text-sm text-slate-500">جاري التحميل…</p>
-  if (rows.length === 0) return <p className="rounded-xl bg-white p-6 text-center text-sm text-slate-500 ring-1 ring-slate-200">ماكو حجز راجع من إدارة أخرى ينتظرك ✅</p>
+  if (rows.length === 0) return <p className="rounded-xl bg-white p-6 text-center text-sm text-slate-500 ring-1 ring-slate-200">لا يوجد حجز عائد من إدارة أخرى ينتظرك ✅</p>
   return (
     <ul className="space-y-2" dir="rtl">
       {rows.map((b) => (

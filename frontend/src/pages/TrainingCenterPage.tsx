@@ -56,7 +56,7 @@ export default function TrainingCenterPage() {
       <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#0f2040] to-[#1a3a6c] p-6 text-white">
         <span aria-hidden className="pointer-events-none absolute -left-4 top-1/2 -translate-y-1/2 text-[120px] opacity-10">🎓</span>
         <h1 className="text-2xl font-extrabold">🧠 مركز التدريب</h1>
-        <p className="mt-1 text-sm text-blue-200/80">ماتركس يحدد منو يحتاج تدريب من شغله الحقيقي — والخطة والتفتيش والاختبارات بمكان واحد</p>
+        <p className="mt-1 text-sm text-blue-200/80">يحدد ماتركس من يحتاج تدريباً من عمله الحقيقي — والخطة والتفتيش والاختبارات في مكان واحد</p>
         <div className="mt-4 flex flex-wrap gap-3">
           {[
             ['🎯', 'يحتاجون تدريب', need.length],
@@ -101,7 +101,7 @@ function Priority({ score }: { score: number }) {
 
 function NeedTab({ rows, loading }: { rows: TcInsight[]; loading: boolean }) {
   if (loading) return <p className="py-8 text-center text-slate-400">ماتركس يحسب…</p>
-  if (rows.length === 0) return <p className={`${card} text-center text-slate-500`}>ماكو أحد يحتاج تدريب حسب شغل آخر ١٥ يوم ✅</p>
+  if (rows.length === 0) return <p className={`${card} text-center text-slate-500`}>لا أحد يحتاج تدريباً بحسب عمل آخر ١٥ يوماً ✅</p>
   return (
     <div className="space-y-2">
       <p className="text-xs text-slate-500">🧮 النقاط من آخر ١٥ يوم: شكوى ×٣ · توقف ×٢ · خصم كي بي اي ×٢ · أبطأ من زملائه ٤٠٪+ = ٣ · مهارات أقل من ٣ = ٢ · رسوب بالاختبار = ٣ · جديد = ١. كل سبب مكتوب تحت اسمه.</p>
@@ -126,7 +126,7 @@ function NotesTab({ rows }: { rows: TcInsight[] | null }) {
   const heads: [string, string][] = [['user', 'الموظف'], ['shield', 'الدور'], ['cal', 'حجوزات'], ['clock', 'مدته'], ['pulse', 'معدل الفريق'], ['warn', 'شكاوى'], ['xCircle', 'توقف'], ['layers', 'جزئي'], ['award', 'مهارات'], ['check', 'آخر اختبار'], ['file', 'ملاحظة ماتركس']]
   return (
     <div className="tc-wrap">
-      <p className="tc-info"><span className="tc-info-ico">i</span>مدة الشغلة = من بدء العمل لحد الإنجاز (آخر ١٥ يوم)، ومعدل الفريق = نفس الخدمات الي اشتغلها.</p>
+      <p className="tc-info"><span className="tc-info-ico">i</span>مدة المهمة = من بدء العمل حتى الإنجاز (آخر ١٥ يوماً)، ومعدل الفريق = الخدمات نفسها التي عمل عليها.</p>
       <div className="tc-table overflow-x-auto">
         <table className="w-full min-w-[760px] text-xs">
           <thead><tr>
@@ -149,8 +149,8 @@ function NotesTab({ rows }: { rows: TcInsight[] | null }) {
                   <td className="tc-td tc-muted">{x.partials}</td>
                   <td className="tc-td">{x.skills}</td>
                   <td className="tc-td tc-exam">{x.lastExamPct != null ? <PctWhy title={`آخر اختبار ${x.name}`} value={x.lastExamPct}
-                    formula={<>درجته بآخر اختبار خلّصه ÷ الدرجة الكاملة لذاك الاختبار × 100 = <b>{x.lastExamPct}%</b> (الكسر ينشال).</>}
-                    meaning={<>شكد جاوب صح بآخر اختبار تدريبي سواه — كل ما أعلى يعني فاهم المادة أكثر. هذا آخر اختبار بس، مو معدل كل اختباراته.</>}
+                    formula={<>درجته في آخر اختبار أنهاه ÷ الدرجة الكاملة لذلك الاختبار × 100 = <b>{x.lastExamPct}%</b> (يُحذف الكسر).</>}
+                    meaning={<>نسبة إجاباته الصحيحة في آخر اختبار تدريبي أدّاه — وكلما ارتفعت دلّت على فهم أكبر للمادة. وهذا آخر اختبار فقط، وليس معدل كل اختباراته.</>}
                     source={<>محاولات الاختبار بمركز التدريب: آخر محاولة خلّصها هذا الموظف (حسب وقت الإنهاء).</>} /> : '—'}</td>
                   <td className="tc-td text-xs tc-note">
                     {x.strengths.length === 0 && x.reasons.length === 0 ? <span className="tc-ok">✅ مستقر</span>
@@ -185,15 +185,15 @@ function TracksTab() {
                     <span>📚 مواد: <b>{t.materials}</b></span><span>🧩 مهارات: <b>{t.skills}</b></span>
                     <span>💪 يتقنها: <b>{t.masters}</b></span><span>🎓 برامج: <b>{t.programs}</b></span>
                   </div>
-                  {!ready && <p className="mt-2 text-[11px] font-bold text-amber-700">⚠️ البيئة ناقصة — {t.materials === 0 ? 'ماكو مواد تدريب' : 'ماكو مهارات معرّفة'}</p>}
-                  {t.masters === 0 && t.skills > 0 && <p className="mt-1 text-[11px] font-bold text-red-600">محد يتقن هالخدمة — أولوية تدريب</p>}
+                  {!ready && <p className="mt-2 text-[11px] font-bold text-amber-700">⚠️ البيئة ناقصة — {t.materials === 0 ? 'لا توجد مواد تدريب' : 'لا توجد مهارات معرّفة'}</p>}
+                  {t.masters === 0 && t.skills > 0 && <p className="mt-1 text-[11px] font-bold text-red-600">لا أحد يتقن هذه الخدمة — أولوية تدريب</p>}
                 </div>
               )
             })}
           </div>
         </div>
       ))}
-      <p className="text-xs text-slate-500">المواد والمهارات تنضاف من «إدارة الخدمات»، والبرنامج من تبويب «البرامج التدريبية» ويا مهاراته.</p>
+      <p className="text-xs text-slate-500">تُضاف المواد والمهارات من «إدارة الخدمات»، والبرنامج من تبويب «البرامج التدريبية» مع مهاراته.</p>
     </div>
   )
 }
@@ -227,7 +227,7 @@ function PlanTab({ emps, need }: { emps: Employee[]; need: TcInsight[] }) {
             <option value="">المدرب…</option>{emps.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
         </div>
-        <p className="mt-3 text-xs font-bold text-slate-600">المتدربين ({f.employeeIds.length}) — <button onClick={() => setF((x) => ({ ...x, employeeIds: need.filter((n) => !x.role || n.role === x.role).map((n) => n.id) }))} className="text-[#2c5aad] underline">🎯 ضيف الي ماتركس يرشحهم</button></p>
+        <p className="mt-3 text-xs font-bold text-slate-600">المتدربون ({f.employeeIds.length}) — <button onClick={() => setF((x) => ({ ...x, employeeIds: need.filter((n) => !x.role || n.role === x.role).map((n) => n.id) }))} className="text-[#2c5aad] underline">🎯 أضف من يرشّحهم ماتركس</button></p>
         <div className="mt-1 flex max-h-32 flex-wrap gap-1 overflow-y-auto">
           {pool.map((e) => (
             <button key={e.id} onClick={() => toggle(e.id)} className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${f.employeeIds.includes(e.id) ? 'bg-[#2c5aad] text-white' : 'bg-slate-100 text-slate-600'}`}>{e.name}</button>
@@ -235,7 +235,7 @@ function PlanTab({ emps, need }: { emps: Employee[]; need: TcInsight[] }) {
         </div>
         <button disabled={!f.title.trim()} onClick={() => void add()} className={`${btn} mt-3`}>حفظ بالخطة</button>
       </div>
-      {rows.length === 0 ? <p className={`${card} text-center text-slate-500`}>ماكو تدريب بخطة {month}.</p> : rows.map((p) => (
+      {rows.length === 0 ? <p className={`${card} text-center text-slate-500`}>لا يوجد تدريب في خطة {month}.</p> : rows.map((p) => (
         <div key={p.id} className={card}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-extrabold text-[#0f2040]">{p.title} {p.role && <span className="text-xs font-normal text-slate-500">· {roleLabel(p.role)}</span>}</p>
@@ -269,7 +269,7 @@ function NewTab({ rows, emps }: { rows: TcInsight[]; emps: Employee[] }) {
   const [savingId, setSavingId] = useState<string | null>(null)
   const [draft, setDraft] = useState<Record<string, { mentorId: string; notes: string }>>({})
   useEffect(() => { api.tcMentors().then((r) => setMentors(Object.fromEntries(r.map((m) => [m.employeeId, m])))).catch(swallow) }, [])
-  if (rows.length === 0) return <p className={`${card} text-center text-slate-500`}>ماكو موظفين جدد (آخر ٩٠ يوم).</p>
+  if (rows.length === 0) return <p className={`${card} text-center text-slate-500`}>لا يوجد موظفون جدد (آخر ٩٠ يوماً).</p>
   return (
     <div className="space-y-2">
       <p className="text-xs text-slate-500">كل موظف جديد إله مشرف تدريب يتابعه أول ٩٠ يوم. المنحنى الأسبوعي بلوحة المتابعة ← «منحنى الموظفين الجدد».</p>

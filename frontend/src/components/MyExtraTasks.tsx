@@ -54,7 +54,7 @@ export default function MyExtraTasks() {
     setErr(null)
     // ⚠️ العدّ بالحروف مو بالبايتات — العربي حرفه بايتين وأكثر.
     if ([...doneNote.trim()].length < 5) {
-      setErr('اكتب شنو سويت بالضبط — «تم» ما تكفي')
+      setErr('اكتب ما أنجزته بالتحديد — كلمة «تم» لا تكفي')
       return
     }
     setBusy(doneFor.id)
@@ -77,15 +77,15 @@ export default function MyExtraTasks() {
     <div dir="rtl" className="mb-4 rounded-2xl border-2 border-brand-200 bg-brand-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-bold text-[#0f2040]">
-          📋 مهام موجّهة إلك {openTasks.length > 0 && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs text-white">{openTasks.length}</span>}
+          📋 مهام موجّهة إليك {openTasks.length > 0 && <span className="rounded-full bg-brand-600 px-2 py-0.5 text-xs text-white">{openTasks.length}</span>}
         </h3>
         <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
           <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} />
-          وريني المنجزة بعد
+          أظهر المنجزة أيضاً
         </label>
       </div>
 
-      {shown.length === 0 && <p className="mt-2 text-sm text-slate-400">ماكو مهام مفتوحة — أشّر «وريني المنجزة» حتى تشوف الي خلّصته.</p>}
+      {shown.length === 0 && <p className="mt-2 text-sm text-slate-400">لا توجد مهام مفتوحة — حدّد «أظهر المنجزة» لترى ما أنجزته.</p>}
 
       <div className="mt-3 space-y-2">
         {shown.map((t) => (
@@ -118,7 +118,7 @@ export default function MyExtraTasks() {
                     disabled={busy === t.id}
                     className="rounded-lg border border-brand-300 px-3 py-1.5 text-xs font-bold text-brand-700 disabled:opacity-50"
                   >
-                    ▶ بديت بيها
+                    ▶ بدأتها
                   </button>
                 )}
                 <button
@@ -138,7 +138,7 @@ export default function MyExtraTasks() {
       {doneFor && (
         <Modal title={<>✓ إنهاء: {doneFor.title}</>} onClose={() => setDoneFor(null)} size="md" busy={busy !== null}>
             <label className="mb-1 mt-3 block text-xs font-bold text-slate-500">
-              شنو سويت بالضبط؟ <span className="text-red-600">*</span>
+              ماذا أنجزت بالتحديد؟ <span className="text-red-600">*</span>
             </label>
             <textarea
               value={doneNote}

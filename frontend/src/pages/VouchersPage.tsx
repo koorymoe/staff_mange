@@ -39,7 +39,7 @@ export default function VouchersPage() {
     } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') } finally { setBusy(false) }
   }
   const doCancel = async (v: V) => {
-    try { await apiRequest(`/vouchers/${v.id}/cancel`, { method: 'POST', body: JSON.stringify({ reason: cancel[v.id] ?? '' }) }); notify('انلغى السند', 'success'); void load() } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') }
+    try { await apiRequest(`/vouchers/${v.id}/cancel`, { method: 'POST', body: JSON.stringify({ reason: cancel[v.id] ?? '' }) }); notify('أُلغي السند', 'success'); void load() } catch (e) { notify(e instanceof Error ? e.message : 'تعذر') }
   }
 
   return (
@@ -59,7 +59,7 @@ export default function VouchersPage() {
         {f.targetKind === 'EXTERNAL'
           ? <input value={f.externalName} onChange={(e) => setF({ ...f, externalName: e.target.value })} placeholder="اسم المشروع الخارجي" className={inp} />
           : <input value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} placeholder={f.targetKind === 'PROJECT' ? 'كود المشروع' : 'كود الحجز (B…)'} className={inp} dir="ltr" />}
-        <input value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} placeholder="السند لشنو (شراء كيبل، أجور نقل…)" className={inp} />
+        <input value={f.purpose} onChange={(e) => setF({ ...f, purpose: e.target.value })} placeholder="الغرض من السند (شراء كيبل، أجور نقل…)" className={inp} />
         <label className="text-xs text-slate-600">المبلغ (كلفة السند)<input type="number" min={0} value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} className={`${inp} mt-1 w-full`} dir="ltr" /></label>
         <label className="text-xs text-slate-600">وقت الصرف<input type="datetime-local" value={f.paidAt} onChange={(e) => setF({ ...f, paidAt: e.target.value })} className={`${inp} mt-1 w-full`} /></label>
         <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
@@ -69,7 +69,7 @@ export default function VouchersPage() {
           ))}
           {f.recipientKind === 'EMPLOYEE' && (
             <select value={f.recipientEmployeeId} onChange={(e) => setF({ ...f, recipientEmployeeId: e.target.value })} className={inp}>
-              <option value="">اختار الموظف…</option>
+              <option value="">اختر الموظف…</option>
               {emps.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
           )}
@@ -86,9 +86,9 @@ export default function VouchersPage() {
 
       <section className="overflow-x-auto rounded-2xl bg-white p-4 shadow-sm">
         <table className="w-full min-w-[820px] text-sm">
-          <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['#', 'لـ', 'لشنو', 'المبلغ', 'وقت الصرف', 'المبلغ وين', 'صرفه', ''].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
+          <thead className="bg-slate-50 text-xs text-slate-600"><tr>{['#', 'لـ', 'الغرض', 'المبلغ', 'وقت الصرف', 'مكان المبلغ', 'صرفه', ''].map((h) => <th key={h} className="p-2 text-center">{h}</th>)}</tr></thead>
           <tbody className="divide-y">
-            {d.items.length === 0 && <tr><td colSpan={8} className="p-4 text-center text-slate-500">ماكو سندات بهالشهر.</td></tr>}
+            {d.items.length === 0 && <tr><td colSpan={8} className="p-4 text-center text-slate-500">لا توجد سندات هذا الشهر.</td></tr>}
             {d.items.map((v) => (
               <tr key={v.id} className={`text-center ${v.cancelledAt ? 'opacity-50' : ''}`}>
                 <td className="p-2 font-bold">{v.number}</td>

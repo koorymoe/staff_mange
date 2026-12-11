@@ -149,13 +149,13 @@ export default function MyExpenses() {
             {isPurchase && (
               <div className="mt-2 grid grid-cols-1 gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 sm:grid-cols-4">
                 <select value={pSupplier} onChange={(e) => setPSupplier(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm">
-                  <option value="">— مورد مو بالقائمة —</option>
+                  <option value="">— مورد ليس في القائمة —</option>
                   {techSuppliers.map((t) => <option key={t.id} value={t.id}>{t.companyName}</option>)}
                 </select>
                 <input required value={pProduct} onChange={(e) => setPProduct(e.target.value)} placeholder="المادة" className="rounded-lg border border-slate-300 px-2 py-2 text-sm" />
                 <input required type="number" min={1} value={pQty} onChange={(e) => setPQty(e.target.value)} placeholder="الكمية" className="rounded-lg border border-slate-300 px-2 py-2 text-sm" />
                 <input required type="number" min={1} value={pPrice} onChange={(e) => setPPrice(e.target.value)} placeholder="سعر الوحدة" className="rounded-lg border border-slate-300 px-2 py-2 text-sm" />
-                <p className="text-xs text-amber-800 sm:col-span-4">السعر ينقارن بالسعر الستاندرد للمادة — والمورد المو مسجّل ينبّه المدير.</p>
+                <p className="text-xs text-amber-800 sm:col-span-4">يُقارن السعر بالسعر القياسي للمادة — والمورد غير المسجّل يُنبَّه عليه المدير.</p>
               </div>
             )}
           </div>
@@ -195,7 +195,7 @@ export default function MyExpenses() {
             </select>
             {responsibleBookings.length === 0 && (
               <p className="mt-1 text-[11px] text-amber-700">
-                ماكو حجز نشط إنت مسؤول عن مصاريفه — تگدر تسجّل مصروفاً عاماً.
+                لا يوجد حجز نشط أنت مسؤول عن مصاريفه — يمكنك تسجيل مصروف عام.
               </p>
             )}
           </div>

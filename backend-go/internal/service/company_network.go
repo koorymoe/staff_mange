@@ -74,7 +74,7 @@ func (c *CompanyNetwork) SetIPs(ips []string, by string) error {
 		clean = append(clean, ip)
 	}
 	if len(clean) > 10 {
-		return errors.New("أكثر شي ١٠ عناوين")
+		return errors.New("الحد الأقصى ١٠ عناوين")
 	}
 	b, _ := json.Marshal(clean)
 	_, err := c.db.Exec(`INSERT INTO "CompanyNetwork" (id, ips, "updatedById", "updatedAt") VALUES (1, $1::jsonb, NULLIF($2, ''), now())

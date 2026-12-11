@@ -210,7 +210,7 @@ func (s *WaAgentService) StartSandbox(agent, bookingID string) (*repository.WaCo
 	bookingID = s.repo.ResolveBookingRef(bookingID)
 	c, err := s.repo.BookingContext(bookingID)
 	if err != nil {
-		return nil, nil, errors.New("الحجز مو موجود — اكتب كوده مثل B1206")
+		return nil, nil, errors.New("الحجز غير موجود — اكتب رمزه مثل B1206")
 	}
 	var fu *string
 	if agent == WaAgentQuality {
@@ -393,7 +393,7 @@ func (s *WaAgentService) Undo(actionID, by, reason string) (*repository.AiAgentA
 		return nil, err
 	}
 	if a.UndoneAt != nil {
-		return nil, errors.New("الإجراء انلغى من قبل")
+		return nil, errors.New("أُلغي الإجراء من قبل")
 	}
 	if !a.Sandbox && a.TargetID != nil {
 		switch a.Kind {
@@ -408,7 +408,7 @@ func (s *WaAgentService) Undo(actionID, by, reason string) (*repository.AiAgentA
 				return nil, err
 			}
 		default:
-			return nil, errors.New("هذا الإجراء ما ينلغى من هنا — عدّله من شاشته")
+			return nil, errors.New("لا يُلغى هذا الإجراء من هنا — عدّله من شاشته")
 		}
 	}
 	if err := s.repo.MarkUndone(a.ID, by, reason); err != nil {

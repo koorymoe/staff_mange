@@ -30,7 +30,7 @@ function Lines({ lines, group }: { lines: ReportLine[]; group?: string }) {
   const [saved, setSaved] = useState<Record<string, boolean>>({})
   // «حوّلها تعليمة» = POST guide-rules (requireAdmin) — للمراقب ينخفي حتى ما ينسجل انتهاك.
   const isAdmin = useSession().employee?.role === 'ADMIN'
-  if (lines.length === 0) return <p className="text-xs text-slate-400">ماكو شي.</p>
+  if (lines.length === 0) return <p className="text-xs text-slate-400">لا شيء.</p>
   const toRule = async (fix: string) => {
     try {
       await api.createGuideRule({ route: '/', match: '', groups: group ?? '', text: fix, enabled: false, priority: 5, onlyIfPending: false })
@@ -52,7 +52,7 @@ function Lines({ lines, group }: { lines: ReportLine[]; group?: string }) {
                 <div key={f} className="flex items-center justify-between gap-2 text-xs">
                   <span>• {f}</span>
                   {saved[f]
-                    ? <span className="shrink-0 text-[10px] text-emerald-700">انحفظت معطّلة ✓</span>
+                    ? <span className="shrink-0 text-[10px] text-emerald-700">حُفظت معطّلة ✓</span>
                     : isAdmin && <button onClick={() => toRule(f)} className="shrink-0 rounded border border-current/20 px-1.5 py-0.5 text-[10px] opacity-70 hover:opacity-100">🔁 حوّلها تعليمة</button>}
                 </div>
               ))}
@@ -116,9 +116,9 @@ export default function MatrixEmployeeReportPage() {
             {rep.summary} <span className="text-[11px] opacity-60">{rep.summaryBy === 'MODEL' ? '(🧠 هايكو)' : '(📏 القواعد)'}</span>
           </MatrixNote>
 
-          <Section title={`📝 حركاته بالنظام ${rep.day === todayBaghdad() ? 'اليوم' : 'بهاليوم'} — ${(rep.activity ?? []).reduce((n, a) => n + a.count, 0)} حركة`}>
+          <Section title={`📝 حركاته بالنظام ${rep.day === todayBaghdad() ? 'اليوم' : 'في هذا اليوم'} — ${(rep.activity ?? []).reduce((n, a) => n + a.count, 0)} حركة`}>
             {(rep.activity ?? []).length === 0 ? (
-              <p className="text-xs text-slate-400">ما سجّل ولا فعل بالنظام هاليوم (حفظ، قرار، إضافة، تعديل).</p>
+              <p className="text-xs text-slate-400">لم يسجّل أي فعل في النظام هذا اليوم (حفظ، قرار، إضافة، تعديل).</p>
             ) : (
               <>
                 <div className="mb-2 flex flex-wrap gap-1.5">
@@ -149,7 +149,7 @@ export default function MatrixEmployeeReportPage() {
 
           {/* الحجوزات والسرعة للميدانيين بس — المحاسب والمراقب بشغل دورهم. */}
           {rep.field !== false && <Section title={`🔧 الحجوزات (${rep.jobs.length})`}>
-            {rep.jobs.length === 0 ? <p className="text-xs text-slate-400">ماكو حجوزات بهاليوم.</p> : (
+            {rep.jobs.length === 0 ? <p className="text-xs text-slate-400">لا توجد حجوزات في هذا اليوم.</p> : (
               <div className="space-y-3">
                 {rep.jobs.map((j) => (
                   <div key={j.code} className="rounded-xl border border-slate-200 p-3">

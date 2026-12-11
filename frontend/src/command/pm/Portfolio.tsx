@@ -131,7 +131,7 @@ function Pulse({ v }: { v: Record<string, number> }) {
         ])}
         {box('العقارات المُدارة', [
           ['العقارات / الوحدات', n('re_properties') + ' / ' + n('re_units')], ['الإشغال', n('re_occupancyPct') + '%'],
-          ['محصّل هالشهر', short(n('re_collectedMonth'))], ['إيجارات متأخرة', short(n('re_overdue')), bad(n('re_overdue'))], ['أتعابنا هالشهر', short(n('re_feesMonth'))],
+          ['محصّل هذا الشهر', short(n('re_collectedMonth'))], ['إيجارات متأخرة', short(n('re_overdue')), bad(n('re_overdue'))], ['أتعابنا هذا الشهر', short(n('re_feesMonth'))],
           ['طلبات صيانة مفتوحة', String(n('re_ticketsOpen')), n('re_ticketsOpen') > 0 ? ' warn' : ''],
         ])}
         {box('مقاولي الباطن', [

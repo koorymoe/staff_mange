@@ -28,7 +28,7 @@ func (h *WorkReportHandler) SetSignatures(s *repository.CustomerSignatureReposit
 // POST /api/bookings/{id}/customer-signature — كادر الحجز بس.
 func (h *WorkReportHandler) SaveSignature(w http.ResponseWriter, r *http.Request) {
 	if h.signatures == nil {
-		WriteError(w, http.StatusServiceUnavailable, "التوقيع مو مفعّل")
+		WriteError(w, http.StatusServiceUnavailable, "التوقيع غير مفعّل")
 		return
 	}
 	id, me := r.PathValue("id"), middleware.EmployeeIDFromContext(r)
@@ -59,7 +59,7 @@ func (h *WorkReportHandler) GetSignature(w http.ResponseWriter, r *http.Request)
 	}
 	id := r.PathValue("id")
 	if !h.canReviewReports(r) && !h.signatures.CanCollect(id, middleware.EmployeeIDFromContext(r)) {
-		WriteError(w, http.StatusNotFound, "مو مسموح")
+		WriteError(w, http.StatusNotFound, "غير مسموح")
 		return
 	}
 	s, err := h.signatures.Get(id)

@@ -75,7 +75,7 @@ export const EVENT: Record<string, string> = {
   'billing.add': 'أضاف دفعة', 'billing.invoice': 'فوتر دفعة', 'billing.pay': 'استلم دفعة', 'billing.void': 'ألغى دفعة',
   'change.add': 'طلب أمر تغييري', 'change.approved': 'وافق على أمر تغييري', 'change.rejected': 'رفض أمر تغييري',
   'risk.add': 'سجّل خطر', 'risk.update': 'حدّث خطر', 'risk.close': 'أغلق خطراً', 'log.save': 'كتب يومية الموقع',
-  'subcontract.add': 'سوّى عقد باطن', 'subcontract.update': 'عدّل عقد باطن', 'subcontract.archive': 'شال عقد باطن', 'subcontract.release': 'أطلق محتجز الباطن',
+  'subcontract.add': 'أنشأ عقد باطن', 'subcontract.update': 'عدّل عقد باطن', 'subcontract.archive': 'شال عقد باطن', 'subcontract.release': 'أطلق محتجز الباطن',
   'certificate.add': 'أعدّ مستخلص', 'certificate.approve': 'اعتمد مستخلص', 'certificate.pay': 'صرف مستخلص باطن', 'certificate.void': 'ألغى مستخلص',
   'bond.add': 'سجّل خطاب ضمان', 'bond.update': 'مدّد/صحّح ضمان', 'bond.release': 'استرجع ضمان',
   'unit.add': 'أضاف وحدة للبيع', 'unit.update': 'عدّل وحدة', 'unit.archive': 'شال وحدة', 'reservation.add': 'حجز وحدة', 'reservation.cancel': 'ألغى حجز',
@@ -85,7 +85,7 @@ export const EVENT: Record<string, string> = {
   'sale.add': 'باع وحدة', 'sale.deliver': 'سلّم وحدة', 'sale.cancel': 'فسخ عقد بيع', 'receipt.add': 'قبض قسط', 'receipt.void': 'ألغى سند قبض',
 }
 export const TRADE: Record<string, string> = { general: 'مقاول عام', civil: 'مدني وإنشائي', electrical: 'كهرباء', solar: 'طاقة شمسية', mechanical: 'ميكانيك وتكييف', plumbing: 'صحيات', finishing: 'إكساء', steel: 'حديد وهياكل', supplier: 'مورد مواد', other: 'أخرى' }
-export const SUB_ST: Record<string, string> = { active: 'شغّال', completed: 'منتهي', terminated: 'مفسوخ' }
+export const SUB_ST: Record<string, string> = { active: 'سارٍ', completed: 'منتهي', terminated: 'مفسوخ' }
 export const RATE_KIND: Record<string, string> = { material: 'مادة', labor: 'عمالة', equipment: 'معدة', subcontract: 'باطن', other: 'أخرى' }
 export type BoqRate = { id: string; kind: string; description: string; unit: string; qtyPerUnit: number; rate: number; wastePct: number; lineCost: number; createdByName: string; createdAt: string }
 export type BoqAnalysis = { item: Boq; lines: BoqRate[]; calc: { byKind: Record<string, number>; direct: number; cost: number; price: number } }

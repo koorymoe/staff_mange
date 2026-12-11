@@ -22,10 +22,10 @@ function stage(b: Booking): string {
   if (b.status === 'COMPLETED') return '✅ خلص'
   if (b.techVisitedAt) return '🚗 زار الزبون'
   if (b.techVisitAt) return `📅 زيارة ${d(b.techVisitAt)}`
-  if (b.techDecision) return b.techDecision === 'PHONE' ? '📞 قرر: بالتلفون' : '🚗 قرر: زيارة'
+  if (b.techDecision) return b.techDecision === 'PHONE' ? '📞 قرر: بالهاتف' : '🚗 قرر: زيارة'
   if (b.techDiagnosedAt) return '📝 كتب الكشف'
-  if (b.techContactedAt) return `☎️ تواصل ويا الزبون${b.techContactNote ? ` — ${b.techContactNote}` : ''}`
-  return b.techContactKpiAt ? '🔻 ما رفع تقرير الاتصال (انخصمت نقطة)' : '⏳ ما بدأ'
+  if (b.techContactedAt) return `☎️ تواصل مع الزبون${b.techContactNote ? ` — ${b.techContactNote}` : ''}`
+  return b.techContactKpiAt ? '🔻 لم يرفع تقرير الاتصال (خُصمت نقطة)' : '⏳ لم يبدأ'
 }
 
 // قرار (ع) 10-09: «نفس ترتيب الحجوزات العادية» — طلب حذف، تفاصيل، تواصل ويا
@@ -77,7 +77,7 @@ function TechFollow() {
     <div dir="rtl" className="space-y-4">
       <div className="rounded-2xl bg-gradient-to-l from-[#0f2040] to-[#2c5aad] p-5 text-white shadow">
         <h1 className="text-2xl font-extrabold">🛠️ حجوزات التقنيين</h1>
-        <p className="mt-1 text-sm text-blue-100">كل حجز رحّله الإداري لتقني (آخر ٩٠ يوم) — وين وصل بيه.</p>
+        <p className="mt-1 text-sm text-blue-100">كل حجز رحّله الإداري إلى تقني (آخر ٩٠ يوماً) — وإلى أين وصل به.</p>
       </div>
       {err && <p className="rounded-xl bg-red-50 px-4 py-2 text-sm font-bold text-red-700">{err}</p>}
       {!rows && !err && <p className="text-slate-400">جاري التحميل…</p>}
@@ -93,7 +93,7 @@ function TechFollow() {
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            {([['open', 'المفتوحة'], ['done', 'الي خلصت'], ['all', 'الكل']] as const).map(([k, l]) => (
+            {([['open', 'المفتوحة'], ['done', 'المنتهية'], ['all', 'الكل']] as const).map(([k, l]) => (
               <button key={k} onClick={() => setOpen(k)}
                 className={`rounded-xl border px-4 py-2 text-sm font-bold ${open === k ? 'border-[#2c5aad] bg-[#2c5aad] text-white' : 'border-slate-200 bg-white text-slate-600'}`}>{l}</button>
             ))}
@@ -103,11 +103,11 @@ function TechFollow() {
               <thead className="bg-slate-50 text-xs text-slate-500">
                 <tr>
                   <th className="px-3 py-2.5">الحجز</th><th className="px-3 py-2.5">الزبون</th><th className="px-3 py-2.5">التقني</th>
-                  <th className="px-3 py-2.5">رحّله</th><th className="px-3 py-2.5">وين وصل</th><th className="px-3 py-2.5">الحالة</th><th className="px-3 py-2.5">الكشف</th>
+                  <th className="px-3 py-2.5">رحّله</th><th className="px-3 py-2.5">أين وصل</th><th className="px-3 py-2.5">الحالة</th><th className="px-3 py-2.5">الكشف</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {shown.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-slate-400">ماكو حجوزات.</td></tr>}
+                {shown.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-slate-400">لا توجد حجوزات.</td></tr>}
                 {shown.map((b) => {
                   const [label, cls] = STATUS[b.status] ?? [b.status, 'bg-slate-100']
                   return (

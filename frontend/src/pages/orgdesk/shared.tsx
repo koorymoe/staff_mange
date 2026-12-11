@@ -36,13 +36,13 @@ export const percent = (n: number) =>
 export const statuses = {
   OPEN: 'مفتوحة',
   IN_PROGRESS: 'قيد المعالجة',
-  RESOLVED: 'انحلت',
+  RESOLVED: 'حُلّت',
 }
 
 export const date = (value: string) => {
   const d = new Date(value)
   return Number.isNaN(d.getTime())
-    ? 'التاريخ مو متوفر'
+    ? 'التاريخ غير متوفر'
     : new Intl.DateTimeFormat('ar-IQ', {
         timeZone: 'Asia/Baghdad',
         dateStyle: 'medium',

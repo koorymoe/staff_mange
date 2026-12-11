@@ -134,7 +134,7 @@ func (in *PmSiteInput) check() (*time.Time, error) {
 	case pmSitePrefix[in.Kind] == "":
 		return nil, PmUserErr("نوع البند")
 	case runes(in.Title) < 3 || runes(in.Title) > 200:
-		return nil, PmUserErr("العنوان من 3 لحد 200 حرف")
+		return nil, PmUserErr("العنوان من 3 إلى 200 حرف")
 	case !oneOf(in.Severity, "low", "medium", "high", "critical"):
 		return nil, PmUserErr("الخطورة")
 	}
@@ -152,7 +152,7 @@ func sameProjectRefs(tx *sqlx.Tx, pid string, in *PmSiteInput) error {
 		}
 		var ok bool
 		if err := tx.Get(&ok, `SELECT true FROM "`+r.table+`" WHERE id=$1 AND "projectId"=$2`, *r.id, pid); err != nil {
-			return PmUserErr(r.msg + " مو من هالمشروع")
+			return PmUserErr(r.msg + " ليس من هذا المشروع")
 		}
 	}
 	return nil
@@ -215,7 +215,7 @@ func (s *PmService) UpdateSiteItem(actor, id string, in PmSiteInput) error {
 			return err
 		}
 		if n, _ := r.RowsAffected(); n != 1 {
-			return PmUserErr("البند مسكّر — ما يتعدل")
+			return PmUserErr("البند مغلق — لا يمكن تعديله")
 		}
 		return nil
 	})
@@ -233,7 +233,7 @@ func (s *PmService) StartSiteItem(actor, id string) error {
 			return err
 		}
 		if n, _ := r.RowsAffected(); n != 1 {
-			return PmUserErr("البند مو مفتوح")
+			return PmUserErr("البند غير مفتوح")
 		}
 		return nil
 	})
@@ -268,7 +268,7 @@ func (s *PmService) CloseSiteItem(actor string, owner bool, id string, in PmSite
 			return ErrPmNotFound
 		}
 		if it.Status != "open" && it.Status != "in_progress" {
-			return PmUserErr("البند مسكّر من قبل")
+			return PmUserErr("البند مغلق مسبقاً")
 		}
 		short := func(p *string, n int, msg string) error {
 			if p == nil || runes(*p) < n {
@@ -282,23 +282,23 @@ func (s *PmService) CloseSiteItem(actor string, owner bool, id string, in PmSite
 				return PmUserErr("نتيجة الفحص: مقبول أو مرفوض")
 			}
 			if *in.Result == "fail" {
-				if err := short(in.Note, 3, "اكتب ليش انرفض الفحص"); err != nil {
+				if err := short(in.Note, 3, "اكتب سبب رفض الفحص"); err != nil {
 					return err
 				}
 			}
 		case "ncr":
-			if err := short(in.Action, 3, "اكتب الإجراء التصحيحي اللي انعمل"); err != nil {
+			if err := short(in.Action, 3, "اكتب الإجراء التصحيحي المنفَّذ"); err != nil {
 				return err
 			}
 			if it.RaisedBy == actor && !owner {
-				return PmUserErr("عدم المطابقة يسكّرها شخص غير اللي فتحها (تحقق مستقل)")
+				return PmUserErr("يغلق عدم المطابقة شخص غير الذي فتحها (تحقق مستقل)")
 			}
 		case "rfi":
 			if err := short(in.Answer, 3, "اكتب جواب الاستفسار"); err != nil {
 				return err
 			}
 		default:
-			if err := short(in.Note, 3, "اكتب شنو انعمل"); err != nil {
+			if err := short(in.Note, 3, "اكتب ما نُفِّذ"); err != nil {
 				return err
 			}
 		}
@@ -345,7 +345,7 @@ func (s *PmService) CancelSiteItem(actor, id, reason string) error {
 			return err
 		}
 		if n, _ := r.RowsAffected(); n != 1 {
-			return PmUserErr("البند مسكّر من قبل")
+			return PmUserErr("البند مغلق مسبقاً")
 		}
 		return nil
 	})
@@ -375,7 +375,7 @@ func siteAlerts(q sqlx.Queryer, pid string, today time.Time) ([]pm.Alert, error)
 		out = append(out, pm.Alert{Level: "danger", Text: fmt.Sprintf("%d عدم مطابقة عالية الخطورة مفتوحة", c.NcrHigh)})
 	}
 	if c.Overdue > 0 {
-		out = append(out, pm.Alert{Level: "warn", Text: fmt.Sprintf("%d بند بسجل الموقع فات موعده", c.Overdue)})
+		out = append(out, pm.Alert{Level: "warn", Text: fmt.Sprintf("%d بند في سجل الموقع فات موعده", c.Overdue)})
 	}
 	if c.InspOpen > 0 {
 		out = append(out, pm.Alert{Level: "warn", Text: fmt.Sprintf("%d طلب فحص ينتظر", c.InspOpen)})

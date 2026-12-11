@@ -80,7 +80,7 @@ export default function NetworkPricesPage() {
     try {
       if (draft.id) await api.updateNetworkPrice(draft.id, payload)
       else await api.createNetworkPrice(payload)
-      setMsg('انحفظ ✓')
+      setMsg('حُفظ ✓')
       setDraft(null)
       await load()
     } catch (e) {
@@ -89,7 +89,7 @@ export default function NetworkPricesPage() {
   }
 
   const deactivate = async (it: NetworkPriceItem) => {
-    if (!(await askConfirm(`تعطيل «${it.label}»؟\n\nما ينمحي — يختفي من الاستمارة بس والفواتير القديمة تبقى مفهومة.`))) return
+    if (!(await askConfirm(`أتعطّل «${it.label}»؟\n\nلن يُحذف — بل يختفي من الاستمارة فقط، وتبقى الفواتير القديمة مفهومة.`))) return
     try { await api.deactivateNetworkPrice(it.id); await load() }
     catch (e) { setErr(e instanceof Error ? e.message : 'تعذر التعطيل') }
   }
@@ -101,7 +101,7 @@ export default function NetworkPricesPage() {
       <div>
         <h2 className="text-2xl font-bold text-brand-900">أسعار الشبكات</h2>
         <p className="mt-1 text-slate-500">
-          التغيير هنا ينطبق على كل حساب جاي مباشرة. المالك ومدير النظام بس.
+          ينطبق التغيير هنا على كل حساب قادم مباشرة. للمالك ومدير النظام فقط.
         </p>
       </div>
 
@@ -157,12 +157,12 @@ export default function NetworkPricesPage() {
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
               </label>
               <label className="text-xs font-bold text-slate-600">
-                الكمية المشمولة بيه
+                الكمية المشمولة فيه
                 <input type="number" value={draft.includedQty} onChange={(e) => setDraft({ ...draft, includedQty: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
               </label>
               <label className="text-xs font-bold text-slate-600">
-                سعر كل وحدة زايدة
+                سعر كل وحدة زائدة
                 <input type="number" value={draft.extraPerUnit} onChange={(e) => setDraft({ ...draft, extraPerUnit: e.target.value })}
                   className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
               </label>
@@ -172,11 +172,11 @@ export default function NetworkPricesPage() {
           {draft.pricingMode === 'BRACKET' && (
             <div className="space-y-2">
               <p className="text-xs text-slate-500">
-                كل شريحة: «لحد كم وحدة» و«سعر الوحدة». خلي آخر شريحة بـ«لحد» = ٠ يعني «وأكثر».
+                لكل شريحة: «حتى كم وحدة» و«سعر الوحدة». واجعل آخر شريحة بـ«حتى» = ٠ أي «وأكثر».
               </p>
               {draft.brackets.map((b, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <input type="number" placeholder="لحد (٠ = وأكثر)" value={b.upTo}
+                  <input type="number" placeholder="حتى (٠ = وأكثر)" value={b.upTo}
                     onChange={(e) => setDraft({ ...draft, brackets: draft.brackets.map((x, j) => j === i ? { ...x, upTo: e.target.value } : x) })}
                     className="w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
                   <input type="number" placeholder="سعر الوحدة" value={b.unitPrice}
@@ -217,9 +217,9 @@ export default function NetworkPricesPage() {
                 {it.label} {!it.active && <span className="text-xs font-normal text-slate-500">(معطّلة)</span>}
               </p>
               <p className="text-xs text-slate-500">
-                {it.pricingMode === 'TIERED' && `لحد ${num(it.includedQty)} ${it.unit} → ${num(it.basePrice)}، وكل ${it.unit} زايد ${num(it.extraPerUnit)}`}
+                {it.pricingMode === 'TIERED' && `حتى ${num(it.includedQty)} ${it.unit} → ${num(it.basePrice)}، وكل ${it.unit} زائد ${num(it.extraPerUnit)}`}
                 {it.pricingMode === 'FLAT' && `${num(it.basePrice)} لل${it.unit}`}
-                {it.pricingMode === 'BRACKET' && it.brackets.map((b) => (b.upTo > 0 ? `لحد ${num(b.upTo)}` : 'وأكثر') + ` → ${num(b.unitPrice)}`).join(' • ')}
+                {it.pricingMode === 'BRACKET' && it.brackets.map((b) => (b.upTo > 0 ? `حتى ${num(b.upTo)}` : 'وأكثر') + ` → ${num(b.unitPrice)}`).join(' • ')}
               </p>
             </div>
             <div className="flex gap-2">

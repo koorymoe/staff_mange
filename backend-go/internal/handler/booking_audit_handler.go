@@ -137,7 +137,7 @@ func (h *BookingAuditHandler) Audit(w http.ResponseWriter, r *http.Request) {
 	// 🔴 والافتراضي يبقى الرفض: المراقب بلا مفتاح **يشوف ولا يقرّر**.
 	if middleware.RoleFromContext(r) == "MONITOR" && !h.hasAuditKey(empID) {
 		WriteError(w, http.StatusNotFound,
-			"المراقب يراجع قرارات التدقيق ولا يصدرها — القرار للمحاسب، إلا إذا المالك نطاه صلاحية «تدقيق ومطابقة الحسابات»")
+			"المراقب يراجع قرارات التدقيق ولا يصدرها — القرار للمحاسب، إلا إذا منحه المالك صلاحية «تدقيق ومطابقة الحسابات»")
 		return
 	}
 
@@ -213,7 +213,7 @@ func (h *BookingAuditHandler) Audit(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if owed <= 0 {
-			WriteError(w, http.StatusBadRequest, "اكتب المبلغ المستحق على الزبون حتى ينسجّل بالآجل")
+			WriteError(w, http.StatusBadRequest, "اكتب المبلغ المستحق على الزبون ليُسجَّل في الآجل")
 			return
 		}
 		if err := h.repo.VerifyCredit(bookingID); err != nil {
@@ -351,7 +351,7 @@ func (h *BookingAuditHandler) ResolveIssue(w http.ResponseWriter, r *http.Reques
 	}
 	if _, ok := model.AuditActionLabels[req.Action]; !ok {
 		WriteError(w, http.StatusBadRequest,
-			"لازم تختار إجراء: مخالفة انضباط، أو تأكيد إنه ماكو خطأ")
+			"يجب أن تختار إجراءً: مخالفة انضباط، أو تأكيد عدم وجود خطأ")
 		return
 	}
 	// ⚠️ السبب إجباري بالحالتين: بدونه «تأكدت ماكو خطأ» تصير باباً

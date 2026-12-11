@@ -50,11 +50,11 @@ func asFloat(v any) (float64, bool, error) {
 		}
 		f, err := strconv.ParseFloat(s, 64)
 		if err != nil {
-			return 0, false, fmt.Errorf("رقم مو مقروء %q", s)
+			return 0, false, fmt.Errorf("رقم غير مقروء %q", s)
 		}
 		return f, true, nil
 	}
-	return 0, false, fmt.Errorf("نوع مو متوقع %T", v)
+	return 0, false, fmt.Errorf("نوع غير متوقع %T", v)
 }
 
 // roundDinar أقرب دينار (النص يطلع لفوگ — بعيد عن الصفر).
@@ -93,11 +93,11 @@ func formatValue(k kind, v any) (out string, rounded bool, err error) {
 		if s, ok := asString(v); ok {
 			b, err := strconv.ParseBool(strings.TrimSpace(s))
 			if err != nil {
-				return "", false, fmt.Errorf("منطقي مو مقروء %q", s)
+				return "", false, fmt.Errorf("منطقي غير مقروء %q", s)
 			}
 			return strconv.FormatBool(b), false, nil
 		}
-		return "", false, fmt.Errorf("منطقي: نوع مو متوقع %T", v)
+		return "", false, fmt.Errorf("منطقي: نوع غير متوقع %T", v)
 	case kDate:
 		if t, ok := v.(time.Time); ok {
 			// قيمة date تجي منتصف الليل بموقعها — ما نحوّلها (يتغير اليوم)
@@ -110,13 +110,13 @@ func formatValue(k kind, v any) (out string, rounded bool, err error) {
 			}
 			return s, false, nil
 		}
-		return "", false, fmt.Errorf("تاريخ: نوع مو متوقع %T", v)
+		return "", false, fmt.Errorf("تاريخ: نوع غير متوقع %T", v)
 	case kTS:
 		if t, ok := v.(time.Time); ok {
 			// timestamp بلا منطقة = UTC بالقديم؛ timestamptz = لحظة. الاثنين ← بغداد.
 			return t.In(baghdad).Format(tsLayout), false, nil
 		}
-		return "", false, fmt.Errorf("وقت: نوع مو متوقع %T", v)
+		return "", false, fmt.Errorf("وقت: نوع غير متوقع %T", v)
 	case kJSON:
 		s, ok := asString(v)
 		if !ok {

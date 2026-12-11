@@ -72,9 +72,9 @@ export default function ProjectQuoteWatchPanel() {
   return (
     <div className="space-y-4" dir="rtl">
       <p className="rounded-xl bg-sky-50 px-4 py-2 text-[12.5px] text-sky-900">
-        لكل مشروع: <b>شوكت استلمه المشرف</b> ← <b>شوكت تواصل ويا الزبون</b> (لازم خلال {d.contactHours} ساعة) ← <b>شوكت سوّى عرض السعر</b> (لازم خلال {d.quoteHours / 24} أيام من الاستلام).
-        التواصل يسجّله المشرف بزر «📞 تواصلت ويا الزبون» بشاشة المشاريع. المشروع الي عبر المرحلة ما ينحسب متأخر عليها، والمكتمل ما يطلع.
-        وعلى المتأخر: <b>اطلب تفسير</b>، أو <b>⏰ مهلة</b> (مهمة للمشرف بموعد)، أو <b>📌 تصعيد</b> (مشكلة بمكتب الإدارة الهندسية لمديرها)، أو <b>⚖️ مخالفة</b> (نقاط انضباط تنرجع بالتراجع).
+        لكل مشروع: <b>متى استلمه المشرف</b> ← <b>متى تواصل مع الزبون</b> (يجب خلال {d.contactHours} ساعة) ← <b>متى أعدّ عرض السعر</b> (يجب خلال {d.quoteHours / 24} أيام من الاستلام).
+        يسجّل المشرف التواصل بزر «📞 تواصلت مع الزبون» في شاشة المشاريع. والمشروع الذي تجاوز المرحلة لا يُحسب متأخراً عليها، والمكتمل لا يظهر.
+        وعلى المتأخر: <b>اطلب تفسيراً</b>، أو <b>⏰ مهلة</b> (مهمة للمشرف بموعد)، أو <b>📌 تصعيد</b> (مشكلة في مكتب الإدارة الهندسية لمديرها)، أو <b>⚖️ مخالفة</b> (نقاط انضباط تُسترد عند التراجع).
       </p>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -88,7 +88,7 @@ export default function ProjectQuoteWatchPanel() {
       </div>
 
       <label className="flex items-center gap-2 text-sm font-bold text-slate-600">
-        <input type="checkbox" checked={onlyLate} onChange={(e) => setOnlyLate(e.target.checked)} /> المتأخرة بس ({d.rows.filter((r) => r.late).length} من {d.rows.length})
+        <input type="checkbox" checked={onlyLate} onChange={(e) => setOnlyLate(e.target.checked)} /> المتأخرة فقط ({d.rows.filter((r) => r.late).length} من {d.rows.length})
       </label>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
@@ -102,11 +102,11 @@ export default function ProjectQuoteWatchPanel() {
                 <td className="p-2"><b>{r.code}</b><span className="block text-[11px] text-slate-500">{r.name} · {r.stage}</span></td>
                 <td className="p-2 font-bold">{r.supervisorName ?? 'بلا مشرف'}</td>
                 <td className="p-2 tabular-nums">{fmt(r.receivedAt)}</td>
-                <td className="p-2">{r.contactedAt ? <>{fmt(r.contactedAt)}<span className="block text-[11px] text-slate-500">بعد {hrs(r.contactHours)}{r.contactNote ? ` — ${r.contactNote}` : ''}</span></> : (r.stage.startsWith('1.') ? <span className="text-red-700">لهسه ما تواصل</span> : <span className="text-slate-500">عبر المرحلة (ما مسجّل بالنظام)</span>)}</td>
-                <td className="p-2">{r.quotedAt ? <>{fmt(r.quotedAt)}<span className="block text-[11px] text-slate-500">بعد {hrs(r.quoteHours)} من الاستلام</span></> : (/^[45]\.|الإعلام/.test(r.stage) ? <span className="text-slate-500">عبر المرحلة (برّا النظام)</span> : <span className="text-amber-700">ماكو عرض سعر · صارله {hrs(r.waitingHours)}</span>)}</td>
+                <td className="p-2">{r.contactedAt ? <>{fmt(r.contactedAt)}<span className="block text-[11px] text-slate-500">بعد {hrs(r.contactHours)}{r.contactNote ? ` — ${r.contactNote}` : ''}</span></> : (r.stage.startsWith('1.') ? <span className="text-red-700">لم يتواصل حتى الآن</span> : <span className="text-slate-500">تجاوز المرحلة (غير مسجّل في النظام)</span>)}</td>
+                <td className="p-2">{r.quotedAt ? <>{fmt(r.quotedAt)}<span className="block text-[11px] text-slate-500">بعد {hrs(r.quoteHours)} من الاستلام</span></> : (/^[45]\.|الإعلام/.test(r.stage) ? <span className="text-slate-500">تجاوز المرحلة (خارج النظام)</span> : <span className="text-amber-700">لا يوجد عرض سعر · منذ {hrs(r.waitingHours)}</span>)}</td>
                 <td className="p-2">{r.late && r.supervisorId && (
                   <button onClick={() => askJustification(r.supervisorId!, `مشروع ${r.code} (${r.name}): ${r.lateWhy} — صارله ${hrs(r.waitingHours)} من استلمته. ليش؟`).catch((e) => notify(e instanceof Error ? e.message : 'تعذر'))}
-                    className="mb-1 block rounded-lg bg-red-600 px-2 py-1 text-[11px] font-bold text-white">📝 اطلب تفسير</button>
+                    className="mb-1 block rounded-lg bg-red-600 px-2 py-1 text-[11px] font-bold text-white">📝 اطلب تفسيراً</button>
                 )}
                 {r.late && (
                   <div className="mb-1 flex flex-wrap gap-1">
@@ -143,7 +143,7 @@ export default function ProjectQuoteWatchPanel() {
                     <b>👁️ المراقب متابع</b>
                     {r.watch.map((a) => (
                       <span key={a.id} className="block">
-                        {ACT_LABEL[a.action]}{a.action === 'VIOLATION' ? ` ${a.points} نقطة` : ''}{a.dueAt ? ` · لحد ${fmt(a.dueAt)}${new Date(a.dueAt) < new Date() ? ' ⚠️ فاتت' : ''}` : ''} · {fmt(a.createdAt)}{a.byName ? ` · ${a.byName}` : ''}
+                        {ACT_LABEL[a.action]}{a.action === 'VIOLATION' ? ` ${a.points} نقطة` : ''}{a.dueAt ? ` · حتى ${fmt(a.dueAt)}${new Date(a.dueAt) < new Date() ? ' ⚠️ فات موعدها' : ''}` : ''} · {fmt(a.createdAt)}{a.byName ? ` · ${a.byName}` : ''}
                         {' '}<button type="button" onClick={() => revoke(r.projectId, a.id)} className="text-[10px] text-red-700 underline">تراجع</button>
                       </span>
                     ))}
@@ -152,7 +152,7 @@ export default function ProjectQuoteWatchPanel() {
                   {r.offSystem && <span className="mt-1 block rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-bold text-violet-800">🤖 ماتركس: مشى بالمشروع بلا ما يسجّل تواصل — ما ماشي بالنظام</span>}</td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-slate-400">{onlyLate ? 'ماكو مشروع متأخر ✓' : 'ماكو مشاريع'}</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={6} className="p-8 text-center text-slate-400">{onlyLate ? 'لا يوجد مشروع متأخر ✓' : 'لا توجد مشاريع'}</td></tr>}
           </tbody>
         </table>
       </div>

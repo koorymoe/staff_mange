@@ -23,7 +23,7 @@ export interface Stage {
 }
 
 export const BOOKING_STAGES: Stage[] = [
-  { key: 'created', label: 'انسجّل', icon: '📝', done: () => true, at: (b) => b.createdAt },
+  { key: 'created', label: 'سُجّل', icon: '📝', done: () => true, at: (b) => b.createdAt },
   { key: 'contacted', label: 'تواصلنا وية الزبون', icon: '📞', done: (b) => !!b.confirmationContactedAt, at: (b) => b.confirmationContactedAt },
   { key: 'confirmed', label: 'انثبّت', icon: '✅', done: (b) => !!b.confirmedAt, at: (b) => b.confirmedAt },
   { key: 'scheduled', label: 'انحدد الموعد', icon: '📅', done: (b) => !!b.scheduledAt, at: (b) => b.scheduledAt },

@@ -269,7 +269,7 @@ function Schedule({ x, opts, reload }: { x: Detail; opts: Options; reload: () =>
   const todayT = t(x.today)
   const span = (a: string, b: string) => ({ insetInlineStart: pos(t(a)) + '%', width: Math.max(1.2, pos(t(b) + DAY) - pos(t(a))) + '%' })
   const archive = async (k: Task) => {
-    const r = await askText('شيل المرحلة «' + k.name + '» — السبب؟')
+    const r = await askText('إزالة المرحلة «' + k.name + '» — السبب؟')
     if (!r) return
     try { await post('/pm/tasks/' + k.id + '/archive', { reason: r }); reload() } catch (e) { toast(errMsg(e), true) }
   }
@@ -350,7 +350,7 @@ function Schedule({ x, opts, reload }: { x: Detail; opts: Options; reload: () =>
                   <td>{c?.done ? <span className="hint">خلصت</span> : c?.critical ? <Badge tone="danger">حرجة</Badge> : c ? <span className="num">{c.float} يوم</span> : '—'}</td>
                   <td style={{ minWidth: 120 }}><Bar actual={k.progress / 100} /><span className="hint">{k.progress}%</span></td>
                   <td>{k.ownerName ?? '—'}</td>
-                  <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setOpen(k)}>تحديث</button><button className="btn sm ghost" onClick={() => archive(k)}>شيل</button></div></td>
+                  <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setOpen(k)}>تحديث</button><button className="btn sm ghost" onClick={() => archive(k)}>إزالة</button></div></td>
                 </tr>
               )
             })}</tbody>

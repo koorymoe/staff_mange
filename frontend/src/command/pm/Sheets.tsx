@@ -12,7 +12,7 @@ const nul = (s: string) => (s.trim() ? s.trim() : null)
 function useSubmit(onDone: () => void) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const run = async (fn: () => Promise<unknown>, msg = 'انحفظ') => {
+  const run = async (fn: () => Promise<unknown>, msg = 'حُفظ') => {
     setBusy(true); setErr(null)
     try { await fn(); toast(msg); onDone() } catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
   }
@@ -101,7 +101,7 @@ export function BoqSheet({ x, reload }: { x: Detail; reload: () => void }) {
   }, [x.boq])
   const tot = x.boq.reduce((a, b) => ({ cost: a.cost + b.qty * b.unitCost, sell: a.sell + b.qty * b.unitPrice, spent: a.spent + b.spent }), { cost: 0, sell: 0, spent: 0 })
   const archive = async (b: Boq) => {
-    const r = await why('شيل البند ' + b.code + ' — السبب؟')
+    const r = await why('إزالة البند ' + b.code + ' — السبب؟')
     if (!r) return
     try { await post('/pm/boq/' + b.id + '/archive', { reason: r }); reload() } catch (e) { toast(errMsg(e), true) }
   }
@@ -131,7 +131,7 @@ export function BoqSheet({ x, reload }: { x: Detail; reload: () => void }) {
                       <td className="num">{money(b.unitPrice, false)}{b.rates > 0 && b.ratePrice !== b.unitPrice && <div className="hint" style={{ color: '#fda4af' }}>التحليل {money(b.ratePrice, false)}</div>}</td><td className="num">{money(b.qty * b.unitCost, false)}</td>
                       <td style={{ minWidth: 110 }}><Bar actual={b.doneQty / b.qty} /><span className="hint">{b.doneQty} / {b.qty}</span></td>
                       <td className="num" style={{ color: over ? '#fda4af' : undefined }}>{money(b.spent, false)}{over && ' ⚠'}</td>
-                      <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setRate(b)}>🧮 تحليل{b.rates ? ' (' + b.rates + ')' : ''}</button><button className="btn sm" onClick={() => setOpen(b)}>تعديل</button><button className="btn sm ghost" onClick={() => archive(b)}>شيل</button></div></td>
+                      <td><div className="row" style={{ gap: 4 }}><button className="btn sm" onClick={() => setRate(b)}>🧮 تحليل{b.rates ? ' (' + b.rates + ')' : ''}</button><button className="btn sm" onClick={() => setOpen(b)}>تعديل</button><button className="btn sm ghost" onClick={() => archive(b)}>إزالة</button></div></td>
                     </tr>
                   )
                 }),
@@ -151,7 +151,7 @@ export function CostsSheet({ x, reload }: { x: Detail; reload: () => void }) {
   const [f, setF] = useState({ spentOn: today(), category: 'material', description: '', amount: '', vendor: '', boqItemId: '' })
   const set = (k: keyof typeof f, v: string) => setF((o) => ({ ...o, [k]: v }))
   const s = useSubmit(() => { setF((o) => ({ ...o, description: '', amount: '', vendor: '' })); reload() })
-  const add = () => s.run(() => post('/pm/projects/' + x.project.id + '/costs', { spentOn: f.spentOn, category: f.category, description: f.description, amount: n(f.amount), vendor: nul(f.vendor), boqItemId: nul(f.boqItemId) }), 'انسجل المصروف')
+  const add = () => s.run(() => post('/pm/projects/' + x.project.id + '/costs', { spentOn: f.spentOn, category: f.category, description: f.description, amount: n(f.amount), vendor: nul(f.vendor), boqItemId: nul(f.boqItemId) }), 'سُجّل المصروف')
   const voidIt = async (id: string) => {
     const r = await why('إلغاء المصروف — السبب؟')
     if (!r) return
@@ -280,7 +280,7 @@ export function ChangesSheet({ x, reload }: { x: Detail; reload: () => void }) {
   const decide = async (id: string, decision: 'approved' | 'rejected') => {
     let note = ''
     if (decision === 'rejected') { const r = await why('سبب الرفض؟'); if (!r) return; note = r }
-    try { await post('/pm/changes/' + id + '/decide', { decision, note }); toast(decision === 'approved' ? 'انوافق — العقد والمدة تحدّثن' : 'انرفض'); reload() } catch (e) { toast(errMsg(e), true) }
+    try { await post('/pm/changes/' + id + '/decide', { decision, note }); toast(decision === 'approved' ? 'انوافق — العقد والمدة تحدّثن' : 'رُفض'); reload() } catch (e) { toast(errMsg(e), true) }
   }
   const signed = (v: string) => Number(v.replace(/[^\d-]/g, '')) || 0
   return (
@@ -309,7 +309,7 @@ export function ChangesSheet({ x, reload }: { x: Detail; reload: () => void }) {
       </div>
       {add && (
         <Modal title="أمر تغييري" onClose={() => setAdd(false)}
-          footer={<><button className="btn primary" disabled={s.busy} onClick={() => s.run(() => post('/pm/projects/' + x.project.id + '/changes', { title: f.title, reason: f.reason, amount: signed(f.amount), days: signed(f.days) }), 'انطلب — ينتظر قرار')}>اطلب</button><button className="btn" onClick={() => setAdd(false)}>إلغاء</button></>}>
+          footer={<><button className="btn primary" disabled={s.busy} onClick={() => s.run(() => post('/pm/projects/' + x.project.id + '/changes', { title: f.title, reason: f.reason, amount: signed(f.amount), days: signed(f.days) }), 'طُلب — ينتظر قراراً')}>اطلب</button><button className="btn" onClick={() => setAdd(false)}>إلغاء</button></>}>
           <ErrorBox error={s.err} />
           <div className="form">
             <Field label="العنوان" wide><input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} autoFocus /></Field>
@@ -358,7 +358,7 @@ export function RisksSheet({ x, opts, reload }: { x: Detail; opts: Options; relo
             {r.detail && <p className="hint" style={{ margin: '4px 0' }}>{r.detail}</p>}
             <div className="hint">المعالجة: {r.mitigation ?? '—'} · المسؤول: {r.ownerName ?? '—'} · الموعد: {fmtDate(r.dueDate)}</div>
             {r.status === 'closed' ? <div className="hint">✓ أُغلق: {r.closeNote}</div> : (
-              <div className="row" style={{ gap: 6, marginTop: 8 }}><button className="btn sm" onClick={() => setOpen(r)}>تعديل</button><button className="btn sm success" onClick={() => close(r)}>انحل</button></div>
+              <div className="row" style={{ gap: 6, marginTop: 8 }}><button className="btn sm" onClick={() => setOpen(r)}>تعديل</button><button className="btn sm success" onClick={() => close(r)}>حُلّ</button></div>
             )}
           </div>
         ))}
@@ -417,7 +417,7 @@ export function LogsSheet({ x, reload }: { x: Detail; reload: () => void }) {
           <Field label="المشاكل والعوائق" wide><textarea className="input" value={f.problems} onChange={(e) => set('problems', e.target.value)} /></Field>
         </div>
         <button className="btn primary" style={{ marginTop: 10 }} disabled={s.busy}
-          onClick={() => s.run(() => post('/pm/projects/' + x.project.id + '/logs', { logDate: f.logDate, workers: n(f.workers), weather: nul(f.weather), summary: f.summary, problems: nul(f.problems) }), 'انحفظت اليومية')}>حفظ اليومية</button>
+          onClick={() => s.run(() => post('/pm/projects/' + x.project.id + '/logs', { logDate: f.logDate, workers: n(f.workers), weather: nul(f.weather), summary: f.summary, problems: nul(f.problems) }), 'حُفظت اليومية')}>حفظ اليومية</button>
         <p className="hint">يومية وحدة لكل يوم — إذا رجعت لنفس اليوم تتعدّل.</p>
       </div>
       <div className="stack">

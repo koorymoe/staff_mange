@@ -17,10 +17,10 @@ export default function ScoreExplain({ group }: { group: string }) {
   return (
     <div className="space-y-3" dir="rtl">
       <div className="flex flex-wrap items-center gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="دوّر على موظف…" className="min-w-[12rem] flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث عن موظف…" className="min-w-[12rem] flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm" />
         <label className="flex items-center gap-1 text-xs text-slate-600"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> كل المجاميع</label>
       </div>
-      {shown.length === 0 && <p className="text-sm text-slate-400">ماكو.</p>}
+      {shown.length === 0 && <p className="text-sm text-slate-400">لا يوجد.</p>}
       <div className="grid gap-3 lg:grid-cols-2">
         {shown.map((r) => {
           const [prevRole, since] = r.roleChange?.split('|') ?? []
@@ -31,16 +31,16 @@ export default function ScoreExplain({ group }: { group: string }) {
                 <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">{r.groupLabel}</span>
               </div>
               <p className="text-xs text-slate-500">{roleLabel(r.role)}{r.isLeader ? ' · ليدر' : ''}
-                {r.aiOnly && <span className="mr-1 rounded-full bg-indigo-50 px-2 text-indigo-700">🤖 ماتركس بس</span>}
+                {r.aiOnly && <span className="mr-1 rounded-full bg-indigo-50 px-2 text-indigo-700">🤖 ماتركس فقط</span>}
                 {r.offSystem && <span className="mr-1 rounded-full bg-violet-50 px-2 text-violet-700">💻 شغله برّا النظام</span>}
-                {prevRole && <span className="mr-1 rounded-full bg-sky-50 px-2 text-sky-700">🔁 چان {roleLabel(prevRole)} لحد {since}</span>}
+                {prevRole && <span className="mr-1 rounded-full bg-sky-50 px-2 text-sky-700">🔁 كان {roleLabel(prevRole)} حتى {since}</span>}
               </p>
-              <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-xs text-amber-900">💡 ليش: {r.why}</p>
-              <p className="mt-2 text-xs font-bold text-slate-700">🤖 على شنو ينقيّم:</p>
+              <p className="mt-2 rounded-lg bg-amber-50 px-2 py-1.5 text-xs text-amber-900">💡 السبب: {r.why}</p>
+              <p className="mt-2 text-xs font-bold text-slate-700">🤖 على ماذا يُقيَّم:</p>
               <ul className="mr-4 list-disc text-xs text-slate-600">{r.rules.map((x) => <li key={x}>{x}</li>)}</ul>
-              <p className="mt-2 text-xs font-bold text-slate-700">👥 منو يقيّمه من البشر:</p>
-              <p className="text-xs text-slate-600">{r.raters.length ? r.raters.join(' · ') : 'ماكو — ينحسب ماتركس بس'}</p>
-              <p className="mt-2 text-xs text-slate-600">💰 تغطية الراتب: {r.revenue ? `تنحسب من ${r.revenue}` : 'ما تنحسب عليه (شغله مو مصدر فلوس)'}</p>
+              <p className="mt-2 text-xs font-bold text-slate-700">👥 من يقيّمه من البشر:</p>
+              <p className="text-xs text-slate-600">{r.raters.length ? r.raters.join(' · ') : 'لا أحد — يُحسب بماتركس فقط'}</p>
+              <p className="mt-2 text-xs text-slate-600">💰 تغطية الراتب: {r.revenue ? `تُحسب من ${r.revenue}` : 'لا تُحسب عليه (عمله ليس مصدر دخل)'}</p>
             </div>
           )
         })}

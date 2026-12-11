@@ -123,7 +123,7 @@ func (r *LeaveRequestRepository) Decide(id string, approve bool, note *string, b
 		SET status = $2, "decidedById" = $3, "decidedAt" = now(), "decisionNote" = NULLIF($4,'')
 		WHERE id = $1 AND status IN ('PENDING', 'PRELIMINARY')
 		RETURNING id`, id, status, byID, derefStr(note)); err != nil {
-		return nil, fmt.Errorf("الطلب مو موجود أو انبتّ بيه من قبل")
+		return nil, fmt.Errorf("الطلب غير موجود أو بُتّ فيه من قبل")
 	}
 	return r.Get(updated)
 }
@@ -140,7 +140,7 @@ func (r *LeaveRequestRepository) Preliminary(id string, note *string, byID strin
 			"preliminaryNote" = NULLIF($3,'')
 		WHERE id = $1 AND status = 'PENDING'
 		RETURNING id`, id, byID, derefStr(note)); err != nil {
-		return nil, fmt.Errorf("الطلب مو بانتظار الموافقة — يمكن انبتّ بيه من قبل")
+		return nil, fmt.Errorf("الطلب ليس بانتظار الموافقة — ربما بُتّ فيه من قبل")
 	}
 	return r.Get(updated)
 }
@@ -153,7 +153,7 @@ func (r *LeaveRequestRepository) Cancel(id, employeeID string) error {
 		WHERE id = $1 AND "employeeId" = $2 AND status = 'PENDING'
 		RETURNING id`, id, employeeID)
 	if err != nil {
-		return fmt.Errorf("ما تكدر تلغي هذا الطلب")
+		return fmt.Errorf("لا يمكنك إلغاء هذا الطلب")
 	}
 	return nil
 }

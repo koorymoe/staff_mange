@@ -80,9 +80,9 @@ func ProjectCompletionBlock(value *float64, paid float64, payments int, unpaidNo
 	case value == nil || *value <= 0:
 		return "سجّل قيمة العقد من «💰 الدفعات» قبل ما يكتمل المشروع."
 	case payments == 0:
-		return "ماكو ولا دفعة مسجّلة على هالمشروع — سجّل الفلوس الي انقبضت من «💰 الدفعات» قبل ما يكتمل."
+		return "لا توجد أي دفعة مسجّلة على هذا المشروع — سجّل المبالغ المقبوضة من «💰 الدفعات» قبل اكتماله."
 	case paid < *value && strings.TrimSpace(unpaidNote) == "":
-		return fmt.Sprintf("باقي %s ما انسجّل — سجّل الدفعة، أو اكتب ليش أكو باقي.", fmtIQD(*value-paid))
+		return fmt.Sprintf("متبقٍّ %s لم يُسجَّل — سجّل الدفعة، أو اكتب سبب وجود المتبقي.", fmtIQD(*value-paid))
 	}
 	return ""
 }
@@ -305,12 +305,12 @@ func (s *ProjectService) Create(req model.CreateProjectRequest, createdBy *strin
 			return nil, err
 		}
 		if !ok {
-			return nil, errors.New("الموظف المقترح مو موجود أو مو فعّال")
+			return nil, errors.New("الموظف المقترح غير موجود أو غير فعّال")
 		}
 		if req.SuggestedDelegateNote != nil {
 			if n := strings.TrimSpace(*req.SuggestedDelegateNote); n != "" {
 				if utf8.RuneCountInString(n) > 500 {
-					return nil, errors.New("ملاحظة الاقتراح طويلة (لحد 500 حرف)")
+					return nil, errors.New("ملاحظة الاقتراح طويلة (حتى 500 حرف)")
 				}
 				sugNote = &n
 			}

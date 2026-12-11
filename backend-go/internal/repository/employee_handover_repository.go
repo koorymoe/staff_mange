@@ -37,7 +37,7 @@ func (r *EmployeeHandoverRepository) Preview(fromID string) (HandoverSummary, er
 	var s HandoverSummary
 	err := r.db.Get(&s.Position, `SELECT role::text FROM "Employee" WHERE id = $1`, fromID)
 	if err != nil {
-		return s, errors.New("الموظف مو موجود")
+		return s, errors.New("الموظف غير موجود")
 	}
 	q := func(dst *int64, sql string) { _ = r.db.Get(dst, sql, fromID) }
 	q(&s.Permissions, `SELECT count(*) FROM "EmployeePermission" WHERE "employeeId" = $1`)
@@ -64,7 +64,7 @@ func (r *EmployeeHandoverRepository) Handover(fromID, toID, byID string) (Handov
 
 	var role string
 	if err := tx.Get(&role, `SELECT role::text FROM "Employee" WHERE id = $1 AND role::text NOT IN ('ADMIN','OWNER')`, fromID); err != nil {
-		return s, errors.New("الموظف مو موجود، أو حساب المدير/المالك ما يتسلّم")
+		return s, errors.New("الموظف غير موجود، أو حساب المدير/المالك لا يُسلَّم")
 	}
 	s.Position = role
 	var ok bool

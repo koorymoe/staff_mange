@@ -51,7 +51,7 @@ export default function MonthCompare() {
       <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-4 shadow-sm">
         <span className="text-sm font-bold text-slate-600">قارن</span>
         <input type="month" value={a} onChange={(e) => e.target.value && setA(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
-        <span className="text-sm font-bold text-slate-600">ويا</span>
+        <span className="text-sm font-bold text-slate-600">مقابل</span>
         <input type="month" value={b} onChange={(e) => e.target.value && setB(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" />
       </div>
       {err && <p className="text-sm font-bold text-red-600">{err}</p>}
@@ -63,9 +63,9 @@ export default function MonthCompare() {
             {' '}أما {AR_MONTH(b)} فبي {fmt(B.projectsCreated)} مشروع و{fmt(B.bookingsCreated)} حجز وفلوس {money(totalB)}
             {totalA > 0 && <> — الفلوس {totalB >= totalA ? 'زادت' : 'نزلت'} <PctWhy title="فرق الفلوس بين الشهرين" value={Math.abs(Math.round(((totalB - totalA) / totalA) * 100))}
               formula={<>({money(totalB)} {AR_MONTH(b)} − {money(totalA)} {AR_MONTH(a)}) ÷ {money(totalA)} × ١٠٠. وكل شهر = فلوس الحجوزات + فلوس المشاريع.</>}
-              meaning={<>شكد الفلوس الداخلة {totalB >= totalA ? 'زادت' : 'نزلت'} بـ{AR_MONTH(b)} مقارنة بـ{AR_MONTH(a)}.{b === now ? ' الشهر الحالي بعده ما خلص، فالمقارنة ممكن تتغير.' : ''} المصاريف ما تنطرح منها.</>}
+              meaning={<>مقدار {totalB >= totalA ? 'زيادة' : 'انخفاض'} الأموال الداخلة في {AR_MONTH(b)} مقارنةً بـ{AR_MONTH(a)}.{b === now ? ' الشهر الحالي لم ينتهِ بعد، فقد تتغير المقارنة.' : ''} ولا تُطرح المصاريف منها.</>}
               source={<>نفس أرقام الجدول تحت («فلوس الحجوزات» و«فلوس المشاريع») من الخادم، بنفس تعريفها بباقي النظام.</>} /></>}.
-            {b === now && <span className="block text-xs text-violet-700">⏳ {AR_MONTH(b)} بعده ما خلص، فأرقامه لحد اليوم.</span>}
+            {b === now && <span className="block text-xs text-violet-700">⏳ {AR_MONTH(b)} لم ينتهِ بعد، فأرقامه حتى اليوم.</span>}
           </div>
           <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full min-w-[560px] text-right text-sm">
@@ -88,7 +88,7 @@ export default function MonthCompare() {
                       <td className={`p-3 text-xs font-extrabold ${better == null ? 'text-slate-400' : better ? 'text-emerald-700' : 'text-red-600'}`}>
                         {diff === 0 ? 'نفسه' : <>{up ? '▲' : '▼'} {r.money ? money(Math.abs(diff)) : fmt(Math.abs(diff))}{pctV != null && <> ({up ? '+' : ''}<PctWhy title={`فرق «${r.label}»`} value={pctV}
                           formula={<>({r.money ? money(vb) : fmt(vb)} − {r.money ? money(va) : fmt(va)}) ÷ {r.money ? money(va) : fmt(va)} × ١٠٠ = <b>{pctV}%</b></>}
-                          meaning={<>شكد تغيّر هذا البند بـ{AR_MONTH(b)} نسبةً لـ{AR_MONTH(a)}. {r.good ? 'زيادته شي زين (أخضر).' : 'زيادته مو زينة (حمرة) — نقصانه أحسن.'}</>}
+                          meaning={<>مقدار تغيّر هذا البند في {AR_MONTH(b)} نسبةً إلى {AR_MONTH(a)}. {r.good ? 'زيادته أمر جيد (أخضر).' : 'زيادته غير جيدة (أحمر) — ونقصانه أفضل.'}</>}
                           source={<>أرقام الشهرين من الخادم لهذا البند، بنفس تعريفه بباقي النظام.</>} />)</>}</>}
                       </td>
                     </tr>

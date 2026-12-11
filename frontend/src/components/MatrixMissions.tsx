@@ -24,7 +24,7 @@ export default function MatrixMissions() {
   }, [])
 
   const create = async () => {
-    if (!emp) { setErr('اختار الموظف'); return }
+    if (!emp) { setErr('اختر الموظف'); return }
     setBusy(true); setErr('')
     try {
       // (ع) 10-13: إجراء ماتركس — العين تتحول مانغكيو قدّامه
@@ -39,13 +39,13 @@ export default function MatrixMissions() {
     <div dir="rtl" className="space-y-4">
       <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-4">
         <p className="font-extrabold text-violet-950">🎯 كلّف ماتركس يراقب موظف</p>
-        <p className="mb-3 text-xs text-violet-800">كل ليلة الساعة ٨ يكتب سطر بالي صار (حضوره، شنو خلّص، المتأخر، الفواتير)، وبآخر يوم يكتبلك خلاصة ونصيحة.</p>
+        <p className="mb-3 text-xs text-violet-800">كل ليلة في الساعة ٨ يكتب سطراً بما جرى (حضوره، وما أنجز، والمتأخر، والفواتير)، وفي آخر يوم يكتب لك خلاصة ونصيحة.</p>
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_120px_auto]">
           <select value={emp} onChange={(e) => setEmp(e.target.value)} className={input}>
-            <option value="">— اختار الموظف —</option>
+            <option value="">— اختر الموظف —</option>
             {emps.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="ليش؟ (اختياري) مثلاً: تأخيره زايد" className={input} />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="لماذا؟ (اختياري) مثلاً: تأخيره زائد" className={input} />
           <select value={days} onChange={(e) => setDays(Number(e.target.value))} className={input}>
             {[3, 7, 14, 30].map((d) => <option key={d} value={d}>{d} يوم</option>)}
           </select>
@@ -55,7 +55,7 @@ export default function MatrixMissions() {
       </div>
 
       <div className="space-y-2">
-        {rows.length === 0 && <p className="p-6 text-center text-sm text-slate-400">ماكو مهام مراقبة بعد.</p>}
+        {rows.length === 0 && <p className="p-6 text-center text-sm text-slate-400">لا توجد مهام مراقبة بعد.</p>}
         {rows.map((m) => (
           <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
             <div>
@@ -82,7 +82,7 @@ export default function MatrixMissions() {
               </div>
             )}
             <p className="mb-1 text-xs font-bold text-slate-600">اليومية</p>
-            {open.logs.length === 0 && <p className="text-xs text-slate-400">أول سطر ينكتب الليلة الساعة ٨.</p>}
+            {open.logs.length === 0 && <p className="text-xs text-slate-400">يُكتب أول سطر الليلة الساعة ٨.</p>}
             <div className="space-y-1">
               {open.logs.map((l) => <p key={l.day} className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs text-slate-700"><b>{l.day}</b> — {l.text}</p>)}
             </div>

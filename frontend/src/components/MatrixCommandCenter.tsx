@@ -135,7 +135,7 @@ export default function MatrixCommandCenter() {
           <Kpi value={`${stability}%`} label="استقرار النظام" tone="text-[var(--mx-ok)]" icon="〰️" onClick={() => setProof('stability')} />
           <Kpi value={attention} label="حالات تحتاج انتباه" tone="text-[var(--mx-bad)]" icon="⚠️" onClick={() => setProof('attention')} />
           <Kpi value={people} label="موظف تحت المراقبة" tone="text-[var(--mx-accent)]" icon="👥" onClick={() => setProof('people')} />
-          <Kpi value={tasks} label="شغلة اليوم (منجز + باقي)" tone="text-[var(--mx-accent)]" icon="📦" onClick={() => setProof('tasks')} />
+          <Kpi value={tasks} label="مهمة اليوم (منجز + باقٍ)" tone="text-[var(--mx-accent)]" icon="📦" onClick={() => setProof('tasks')} />
         </div>
       </div>
 
@@ -229,7 +229,7 @@ export default function MatrixCommandCenter() {
 
 function Kpi({ value, label, tone, icon, onClick }: { value: string | number; label: string; tone: string; icon: string; onClick?: () => void }) {
   return (
-    <button type="button" onClick={onClick} title="اضغط حتى تشوف منين جا الرقم"
+    <button type="button" onClick={onClick} title="اضغط لترى مصدر الرقم"
       className={`${card} min-w-[120px] p-3 text-right transition hover:-translate-y-0.5 hover:border-[var(--mx-accent)]`}>
       <div className="flex items-start justify-between"><b className={`text-2xl ${tone}`}>{value}</b><span>{icon}</span></div>
       <p className="mt-1 text-[11px] text-[var(--mx-muted)]">{label} ‹</p>
@@ -259,9 +259,9 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
       if (!late) return null
       const ch = late.changePct
       return {
-        title: late.recent.late === 0 ? 'ماكو حجوزات متأخرة بآخر ٧ أيام ✅'
-          : ch != null && ch > 0 ? `زيادة ملحوظة في الحجوزات المتأخرة خلال ٧ أيام الأخيرة` : `${late.recent.late} حجز متأخر بآخر ٧ أيام`,
-        sub: `تأخّر ${late.recent.late} من ${late.recent.total} حجز (${late.recentPct}%)` + (ch != null ? ` — ${ch > 0 ? 'ارتفاع' : 'انخفاض'} ${Math.abs(ch)}% مقارنة بالـ٧ أيام الي قبلها (${late.prevPct}%).` : '.'),
+        title: late.recent.late === 0 ? 'لا توجد حجوزات متأخرة في آخر ٧ أيام ✅'
+          : ch != null && ch > 0 ? `زيادة ملحوظة في الحجوزات المتأخرة خلال الأيام السبعة الأخيرة` : `${late.recent.late} حجز متأخر في آخر ٧ أيام`,
+        sub: `تأخّر ${late.recent.late} من ${late.recent.total} حجز (${late.recentPct}%)` + (ch != null ? ` — ${ch > 0 ? 'ارتفاع' : 'انخفاض'} ${Math.abs(ch)}% مقارنةً بالأيام السبعة التي قبلها (${late.prevPct}%).` : '.'),
         cause: late.cause, impact: late.impact, suggestion: late.suggestion, severity: late.severity, link: '/bookings',
         evidence: { 'حجوزات آخر ٧ أيام': late.recent.total, 'متأخرة': late.recent.late, 'مفتوحة وموعدها فات': late.recent.openNow, 'بلا كادر': late.recent.unstaffed, 'جزئية': late.recent.partial, 'نسبة التأخير قبلها': `${late.prevPct}%` } as Record<string, unknown>,
       }
@@ -270,7 +270,7 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
       const p = perf.flatMap((g) => g.problems.map((x) => ({ ...x, group: g.group })))[0]
       const members = perf.flatMap((g) => g.members)
       const slow = members.filter((m) => m.speed != null && m.speed >= 1.4).length
-      if (!p) return { title: 'أداء الكادر مستقر ✅', sub: `${members.length} موظف — ماكو مشكلة بارزة هسه.`, cause: '—', impact: '—', suggestion: 'كمّلوا بنفس الوتيرة.', severity: 'LOW' as const, link: '', evidence: { 'موظفين': members.length } }
+      if (!p) return { title: 'أداء الكادر مستقر ✅', sub: `${members.length} موظف — لا توجد مشكلة بارزة الآن.`, cause: '—', impact: '—', suggestion: 'استمروا بالوتيرة نفسها.', severity: 'LOW' as const, link: '', evidence: { 'موظفين': members.length } }
       return {
         title: p.text, sub: `بمجموعة ${GROUP_LABEL[p.group as EyeGroup] ?? p.group}. ${slow ? `${slow} موظف يطوّلون أكثر من المتوقع بـ٤٠٪+.` : ''}`,
         cause: perf.find((g) => g.group === p.group)?.field === false
@@ -287,13 +287,13 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
     const bLast = biz.mtd.lastRevenue - (biz.mtd.lastProjectRevenue ?? 0)
     const ch = bLast > 0 ? Math.round(((bRev - bLast) / bLast) * 100) : null
     return {
-      title: ch == null ? `إيراد الحجوزات لحد اليوم ${fmtIQD(bRev)}` : `إيراد الحجوزات ${ch >= 0 ? 'أعلى' : 'أقل'} بـ${Math.abs(ch)}% من نفس الفترة الشهر الماضي`,
-      sub: `${biz.mtd.bookings} حجز منجز هالشهر مقابل ${biz.mtd.lastBookings} — ${fmtIQD(bRev)} مقابل ${fmtIQD(bLast)}. ودفعات مشاريع انسجّلت هالشهر ${fmtIQD(biz.mtd.projectRevenue ?? 0)}.`,
-      cause: ch != null && ch < 0 ? 'حجوزات منجزة أقل، أو فواتير ما انسجّلت بعد.' : 'وتيرة الإنجاز والفوترة.',
+      title: ch == null ? `إيراد الحجوزات حتى اليوم ${fmtIQD(bRev)}` : `إيراد الحجوزات ${ch >= 0 ? 'أعلى' : 'أقل'} بـ${Math.abs(ch)}% من الفترة نفسها في الشهر الماضي`,
+      sub: `${biz.mtd.bookings} حجز منجز هذا الشهر مقابل ${biz.mtd.lastBookings} — ${fmtIQD(bRev)} مقابل ${fmtIQD(bLast)}. ودفعات مشاريع سُجّلت هذا الشهر ${fmtIQD(biz.mtd.projectRevenue ?? 0)}.`,
+      cause: ch != null && ch < 0 ? 'حجوزات منجزة أقل، أو فواتير لم تُسجَّل بعد.' : 'وتيرة الإنجاز والفوترة.',
       impact: biz.forecast.insufficient ? biz.forecast.basis : `المتوقع لآخر الشهر ${fmtIQD(biz.forecast.expected)}.`,
-      suggestion: ch != null && ch < 0 ? 'تابع الزبائن الي استفسروا وما حجزوا، وسجّل الفواتير المعلّقة.' : 'ركّز على الحجوزات المفتوحة حتى تتحول لإيراد.',
+      suggestion: ch != null && ch < 0 ? 'تابع الزبائن الذين استفسروا ولم يحجزوا، وسجّل الفواتير المعلّقة.' : 'ركّز على الحجوزات المفتوحة لتتحول إلى إيراد.',
       severity: (ch != null && ch <= -15 ? 'HIGH' : 'LOW') as 'HIGH' | 'LOW', link: '/leader-invoices',
-      evidence: { 'حجوزات الشهر': biz.mtd.bookings, 'إيراد الحجوزات': fmtIQD(bRev), 'نفس الفترة قبل': fmtIQD(bLast), 'دفعات مشاريع هالشهر': fmtIQD(biz.mtd.projectRevenue ?? 0), 'أساس التوقع': biz.forecast.basis } as Record<string, unknown>,
+      evidence: { 'حجوزات الشهر': biz.mtd.bookings, 'إيراد الحجوزات': fmtIQD(bRev), 'نفس الفترة قبل': fmtIQD(bLast), 'دفعات مشاريع هذا الشهر': fmtIQD(biz.mtd.projectRevenue ?? 0), 'أساس التوقع': biz.forecast.basis } as Record<string, unknown>,
     }
   }, [focus, late, perf, groups, biz])
 
@@ -301,7 +301,7 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
   const weak = useMemo(() => perf.flatMap((g) => g.members.map((m) => {
     const field = g.field !== false
     const why: string[] = []
-    if (m.absent) why.push('ما سجّل حضور اليوم (عنده جدول، ومو بإجازة)')
+    if (m.absent) why.push('لم يسجّل حضور اليوم (لديه جدول، وليس في إجازة)')
     else if (m.late > 0) why.push(`تأخّر اليوم ${m.late} دقيقة عن جدوله`)
     if (field) {
       const stuck = m.open - (m.unstarted ?? 0)
@@ -310,7 +310,7 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
       if (m.speed != null && m.speed >= 1.4) why.push(`يطوّل ×${m.speed.toFixed(1)} عن المتوقع لنفس الخدمة`)
     } else {
       const done = (m.metrics ?? []).filter((x) => x.label !== 'عمليات بالنظام').reduce((a, x) => a + x.value, 0)
-      if ((m.metrics ?? []).length > 1 && done === 0) why.push('النظام ما لگى شغل مسجّل إله بآخر ٣٠ يوم (شغله برّا النظام؟)')
+      if ((m.metrics ?? []).length > 1 && done === 0) why.push('لم يجد النظام عملاً مسجّلاً له في آخر ٣٠ يوماً (هل يعمل خارج النظام؟)')
     }
     return { ...m, group: g.group, idx: perfIndex(m, field), field, why }
   })).filter((m) => m.idx < 75 && m.why.length > 0).sort((a, b) => a.idx - b.idx), [perf])
@@ -344,9 +344,9 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
               <button disabled={busy} onClick={approve} className="rounded-xl bg-gradient-to-l from-blue-500 to-blue-700 py-2.5 font-extrabold text-white shadow-[0_0_20px_rgba(59,130,246,0.5)] disabled:opacity-50">🚀 تنفيذ</button>
             ) : view.link ? (
               <Link to={view.link} className="rounded-xl bg-gradient-to-l from-blue-500 to-blue-700 py-2.5 text-center font-extrabold text-white">ودّيني ←</Link>
-            ) : <span className="rounded-xl bg-[var(--mx-sunken)] py-2.5 text-center text-sm text-[var(--mx-muted)]">ماكو شي يحتاج قرار</span>}
+            ) : <span className="rounded-xl bg-[var(--mx-sunken)] py-2.5 text-center text-sm text-[var(--mx-muted)]">لا يوجد ما يحتاج قراراً</span>}
             <button onClick={() => setModal('details')} className="rounded-xl border border-[var(--mx-border)] py-2.5 font-bold text-[var(--mx-accent)]">
-              {focus === 'late' ? `📋 الحجوزات (${late?.items?.length ?? 0})` : focus === 'perf' ? `👥 منو؟ (${weak.length})` : `📋 وين الإيراد (${biz?.uninvoiced?.length ?? 0})`}
+              {focus === 'late' ? `📋 الحجوزات (${late?.items?.length ?? 0})` : focus === 'perf' ? `👥 من هم؟ (${weak.length})` : `📋 أين الإيراد (${biz?.uninvoiced?.length ?? 0})`}
             </button>
             {proposal && <button onClick={() => setModal('sim')} className="rounded-xl border border-[var(--mx-border)] py-2.5 font-bold text-[var(--mx-accent)]">📊 محاكاة</button>}
             <button onClick={() => setModal('evidence')} className="rounded-xl border border-[var(--mx-border)] py-2.5 font-bold text-[var(--mx-accent)]">📄 عرض الأدلة</button>
@@ -360,7 +360,7 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
                 {focus === 'late' ? (
                   <>
                     <h4 className="mb-3 font-extrabold">📋 الحجوزات المتأخرة (آخر ٧ أيام)</h4>
-                    {(late?.items ?? []).length === 0 ? <p className="text-sm text-[var(--mx-muted)]">ماكو ✅</p> : (
+                    {(late?.items ?? []).length === 0 ? <p className="text-sm text-[var(--mx-muted)]">لا يوجد ✅</p> : (
                       <ul className="space-y-2 text-sm">
                         {(late?.items ?? []).map((b) => (
                           <li key={b.id} className="rounded-lg bg-[var(--mx-sunken)] p-2">
@@ -373,7 +373,7 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
                               {' · '}{b.unstaffed ? <b className="text-[var(--mx-warn)]">بلا كادر</b> : <>👷 {b.leader ?? 'بلا ليدر'}</>}
                               {b.partial && <b className="text-[var(--mx-warn)]"> · جزئي</b>}
                             </p>
-                            <p className="mt-0.5 text-xs">💬 {b.reason ?? <span className="text-[var(--mx-muted)]">ماكو سبب مكتوب</span>}</p>
+                            <p className="mt-0.5 text-xs">💬 {b.reason ?? <span className="text-[var(--mx-muted)]">لا يوجد سبب مكتوب</span>}</p>
                           </li>
                         ))}
                       </ul>
@@ -381,8 +381,8 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
                   </>
                 ) : focus === 'profit' ? (
                   <>
-                    <h4 className="mb-2 font-extrabold">🧾 منجزة هالشهر وما عليها فاتورة</h4>
-                    <p className="mb-2 text-[11px] text-[var(--mx-muted)]">إيراد ما انحسب بعد — كل وحدة تنفتح على الحجز. (القديم OLD والكشف مستثنين.)</p>
+                    <h4 className="mb-2 font-extrabold">🧾 منجزة هذا الشهر وليس عليها فاتورة</h4>
+                    <p className="mb-2 text-[11px] text-[var(--mx-muted)]">إيراد لم يُحسب بعد — كل واحدة تُفتح على الحجز. (القديم OLD والكشف مستثنيان.)</p>
                     {(biz?.uninvoiced ?? []).length === 0 ? <p className="text-sm text-[var(--mx-muted)]">كلها مفوترة ✅</p> : (
                       <ul className="space-y-1.5 text-sm">
                         {(biz?.uninvoiced ?? []).map((b) => (
@@ -409,8 +409,8 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
                   </>
                 ) : (
                   <>
-                    <h4 className="mb-3 font-extrabold">👥 الموظفين الي يحتاجون متابعة، ووين</h4>
-                    {weak.length === 0 ? <p className="text-sm text-[var(--mx-muted)]">ماكو أحد يحتاج متابعة هسه ✅</p> : (
+                    <h4 className="mb-3 font-extrabold">👥 الموظفون الذين يحتاجون متابعة، وفي أي جانب</h4>
+                    {weak.length === 0 ? <p className="text-sm text-[var(--mx-muted)]">لا أحد يحتاج متابعة الآن ✅</p> : (
                       <ul className="space-y-2 text-sm">
                         {weak.map((m) => (
                           <li key={m.id} className="rounded-lg bg-[var(--mx-sunken)] p-2">
@@ -418,14 +418,14 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
                               <Link to={`/matrix/employee/${m.id}`} className="font-extrabold text-[var(--mx-accent)] hover:underline">👤 {m.name} — تقريره ←</Link>
                               <span className="text-xs text-[var(--mx-muted)]">{GROUP_LABEL[m.group as EyeGroup] ?? m.group} · مؤشر <PctWhy title={`مؤشر أداء ${m.name}`} value={m.idx}
                                 formula={m.field ? (
-                                  <>({m.completed} حجز خلص + نص {m.partial} جزئي) ÷ {m.jobs - (m.unstarted ?? 0)} حجز انقاس (من أصل {m.jobs}، ناقص {m.unstarted ?? 0} ما بدا بيها أحد) × ١٠٠
-                                    {m.absent ? ' − ١٥ لأنه غايب اليوم' : m.late > 0 ? ` − ${Math.round(Math.min(20, m.late / 3))} عن تأخيره اليوم ${m.late} دقيقة (الدقايق ÷ ٣، أكثر شي ٢٠)` : ''}
-                                    {m.speed != null && m.speed > 1.15 ? ` − ${Math.round(Math.min(25, (m.speed - 1) * 40))} لأنه أبطأ من المتوقع (×${m.speed.toFixed(2)})` : ''} = <b>{m.idx}%</b>. إذا ماكو ولا حجز انقاس نبدي من ٩٠.</>
+                                  <>({m.completed} حجز مكتمل + نصف {m.partial} جزئي) ÷ {m.jobs - (m.unstarted ?? 0)} حجز مَقيس (من أصل {m.jobs}، ناقص {m.unstarted ?? 0} لم يبدأ بها أحد) × ١٠٠
+                                    {m.absent ? ' − ١٥ لأنه غائب اليوم' : m.late > 0 ? ` − ${Math.round(Math.min(20, m.late / 3))} عن تأخيره اليوم ${m.late} دقيقة (الدقائق ÷ ٣، وبحد أقصى ٢٠)` : ''}
+                                    {m.speed != null && m.speed > 1.15 ? ` − ${Math.round(Math.min(25, (m.speed - 1) * 40))} لأنه أبطأ من المتوقع (×${m.speed.toFixed(2)})` : ''} = <b>{m.idx}%</b>. وإذا لم يُقَس أي حجز نبدأ من ٩٠.</>
                                 ) : (
-                                  <>هذا موظف مو ميداني: يبدي من ٩٠ إذا عنده شغل دور مسجّل بآخر ٣٠ يوم ({(m.metrics ?? []).reduce((a, x) => a + x.value, 0)} شغلة)، ومن ٥٥ إذا ماكو
-                                    {m.absent ? '، − ١٥ لأنه غايب اليوم' : m.late > 0 ? `، − ${Math.round(Math.min(20, m.late / 3))} عن تأخيره اليوم ${m.late} دقيقة` : ''} = <b>{m.idx}%</b>.</>
+                                  <>هذا موظف غير ميداني: يبدأ من ٩٠ إذا كان لديه عمل دور مسجّل في آخر ٣٠ يوماً ({(m.metrics ?? []).reduce((a, x) => a + x.value, 0)} مهمة)، ومن ٥٥ إذا لم يوجد
+                                    {m.absent ? '، − ١٥ لأنه غائب اليوم' : m.late > 0 ? `، − ${Math.round(Math.min(20, m.late / 3))} عن تأخيره اليوم ${m.late} دقيقة` : ''} = <b>{m.idx}%</b>.</>
                                 )}
-                                meaning={<>رقم للعرض بس حتى نعرف منو يحتاج متابعة — مو نقاط ولا تقييم رسمي ولا غرامة. الي تحت ٧٥% وعنده سبب واضح يطلع بهاي القائمة. يعلى لمن يخلّص حجوزاته ويحضر بوقته.</>}
+                                meaning={<>رقم للعرض فقط لنعرف من يحتاج متابعة — ليس نقاطاً ولا تقييماً رسمياً ولا غرامة. من هو دون ٧٥% ولديه سبب واضح يظهر في هذه القائمة. ويرتفع عندما يُنجز حجوزاته ويحضر في وقته.</>}
                                 source={<>حجوزات الموظف وتقارير إنجازها، وحضوره اليوم مقابل جدوله، وسرعته مقارنة بالوقت المتوقع لنفس الخدمة — من شاشة أداء المجموعة.</>} /></span>
                             </div>
                             <ul className="mt-1 list-inside list-disc text-xs">{m.why.map((w) => <li key={w}>{w}</li>)}</ul>
@@ -433,7 +433,7 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
                         ))}
                       </ul>
                     )}
-                    <p className="mt-2 text-[11px] text-[var(--mx-muted)]">الأسباب أرقام من النظام — التفاصيل والسبب الي كتبه الموظف بتقريره. ماكو نقاط ولا غرامات.</p>
+                    <p className="mt-2 text-[11px] text-[var(--mx-muted)]">الأسباب أرقام من النظام — التفاصيل والسبب الذي كتبه الموظف في تقريره. لا نقاط ولا غرامات.</p>
                   </>
                 )}
               </div>
@@ -463,14 +463,14 @@ function Discovery({ focus, late, perf, groups, biz, proposal, onDone }: {
               </>
             ) : proposal && (
               <>
-                <h4 className="mb-2 font-extrabold">📊 محاكاة — شنو راح يصير لو وافقت</h4>
+                <h4 className="mb-2 font-extrabold">📊 محاكاة — ماذا سيحدث لو وافقت</h4>
                 <p className="mb-2 text-sm text-[var(--mx-text)]">{proposal.title}</p>
                 <div className="rounded-lg bg-[var(--mx-sunken)] p-3 text-sm">
-                  {proposal.kind === 'PREDICTION' && <>ترسل هالرسالة للموظف (بس هو يشوفها):<br /><b>{String(proposal.payload?.message ?? '')}</b></>}
-                  {proposal.kind === 'GUIDE_RULE' && <>تنضاف تعليمة لماتركس على شاشة <b dir="ltr">{String(proposal.payload?.route ?? '')}</b>:<br /><b>{String(proposal.payload?.text ?? '')}</b></>}
+                  {proposal.kind === 'PREDICTION' && <>تُرسل هذه الرسالة إلى الموظف (يراها هو فقط):<br /><b>{String(proposal.payload?.message ?? '')}</b></>}
+                  {proposal.kind === 'GUIDE_RULE' && <>تُضاف تعليمة لماتركس على شاشة <b dir="ltr">{String(proposal.payload?.route ?? '')}</b>:<br /><b>{String(proposal.payload?.text ?? '')}</b></>}
                   {proposal.kind === 'RULE_TUNE' && <>{proposal.payload?.enabled ? 'تتفعّل' : 'تتعطّل'} تعليمة موجودة.</>}
                 </div>
-                <p className="mt-2 text-[11px] text-[var(--mx-muted)]">ماكو غرامات ولا نقاط — والمحاكاة ما غيّرت ولا شي.</p>
+                <p className="mt-2 text-[11px] text-[var(--mx-muted)]">لا غرامات ولا نقاط — والمحاكاة لم تغيّر شيئاً.</p>
               </>
             )}
             <button onClick={() => setModal(null)} className="mt-4 rounded-lg border border-[var(--mx-border)] px-4 py-1.5 text-sm">سكّر</button>
@@ -502,7 +502,7 @@ function Feed({ items }: { items: MatrixFeedItem[] }) {
     <section className={`${card} p-4`}>
       <h3 className="text-lg font-extrabold text-[var(--mx-accent)]">📡 البث المباشر لماتركس</h3>
       <p className="mb-3 text-[11px] text-[var(--mx-muted)]">مراقبة لحظية لأهم الأحداث في النظام</p>
-      {items.length === 0 ? <p className="text-sm text-[var(--mx-muted)]">ماكو أحداث بآخر ٣ أيام.</p> : (
+      {items.length === 0 ? <p className="text-sm text-[var(--mx-muted)]">لا توجد أحداث في آخر ٣ أيام.</p> : (
         <ul className="max-h-[330px] space-y-2 overflow-y-auto">
           {items.map((it, i) => {
             const [icon, cls, to] = FEED_ICON[it.kind]
@@ -532,15 +532,15 @@ function Predictions({ biz, late, props }: { biz: MatrixBusinessData | null; lat
   useEffect(() => { api.getPredictionAccuracy().then(setAcc).catch(swallow) }, [])
   const items: { text: string; change: number | null; conf: number | null; changeWhy?: ReactNode; confWhy: ReactNode; confMeaning?: ReactNode; confSource?: ReactNode; confProof?: ReactNode }[] = []
   if (late) items.push({ text: `الحجوزات المتأخرة: ${late.recentPct}% من آخر ٧ أيام (${late.recent.late} من ${late.recent.total})`, change: late.changePct == null ? null : -late.changePct, conf: confidence(late.recent.total),
-    changeWhy: <>نسبة التأخير هسه {late.recentPct}% ({late.recent.late} من {late.recent.total}) وقبلها بأسبوع {late.prevPct}% ({late.previous.late} من {late.previous.total}). التغيّر = ({late.recentPct} − {late.prevPct}) ÷ {late.prevPct} × ١٠٠ = {late.changePct}%، ونقلب إشارته هنا حتى الموجب (الأخضر) يعني التأخير قلّ.</>,
-    confWhy: <>تنحسب من عدد حجوزات آخر ٧ أيام ({late.recent.total}): ٢٠ أو أكثر = ٨٧%، من ٨ لـ١٩ = ٧٢%، أقل من ٨ = ٥٠%. يعني كل ما البيانات أكثر الثقة أعلى — مو حكم على صحة توقع سابق.</> })
+    changeWhy: <>نسبة التأخير الآن {late.recentPct}% ({late.recent.late} من {late.recent.total}) وقبلها بأسبوع {late.prevPct}% ({late.previous.late} من {late.previous.total}). التغيّر = ({late.recentPct} − {late.prevPct}) ÷ {late.prevPct} × ١٠٠ = {late.changePct}%، ونعكس إشارته هنا ليعني الموجب (الأخضر) أن التأخير قلّ.</>,
+    confWhy: <>تُحسب من عدد حجوزات آخر ٧ أيام ({late.recent.total}): ٢٠ أو أكثر = ٨٧%، من ٨ إلى ١٩ = ٧٢%، أقل من ٨ = ٥٠%. أي كلما زادت البيانات ارتفعت الثقة — وليست حكماً على صحة توقع سابق.</> })
   const pred = props.filter((p) => p.kind === 'PREDICTION').length
-  if (pred) items.push({ text: `${pred} توقّع ينتظر قرارك (موظفين ما يلحگون شغل اليوم)`, change: null, conf: acc?.pct ?? null,
+  if (pred) items.push({ text: `${pred} توقّع ينتظر قرارك (موظفون لن يُنجزوا عمل اليوم)`, change: null, conf: acc?.pct ?? null,
     confWhy: acc && acc.judged > 0
-      ? <>بآخر {acc.days} يوم ماتركس توقّع {acc.judged} مرة إن موظف ما راح يخلّص شغله. طلع صح بـ<b>{acc.correct}</b> منهن (بنهاية الدوام فعلاً بقى عليه شغل) = {acc.correct} ÷ {acc.judged} = <b>{acc.pct}%</b>.</>
-      : <>بعد ماكو توقع انحكم عليه — أول حكم يصير بنهاية دوام اليوم (الساعة ٥)، وبعدها الثقة تنحسب.</>,
-    confMeaning: <>شكد توقعات ماتركس من هالنوع تطلع صح. كل توقع ينحكم بنهاية الدوام: نشوف نفس الشغلة عند نفس الموظف — إذا بعد باقي عليه منها = <b>صح</b>، إذا خلّصها = <b>غلط</b>. ⚠️ إذا وافقت على التوقع وانرسل للموظف تذكير وخلّص بسببه، ينحسب «غلط» — يعني الثقة الحقيقية ممكن تكون أعلى شوية.</>,
-    confSource: <>اقتراحات «توقع» بصندوق القرارات بآخر ٣٠ يوم، ويا حكم كل واحد بنهاية يومه (حتى الي انرفضت أو انتهت).</>,
+      ? <>في آخر {acc.days} يوماً توقّع ماتركس {acc.judged} مرة أن موظفاً لن يُنجز عمله. وصحّ التوقع في <b>{acc.correct}</b> منها (بقي عليه عمل فعلاً عند نهاية الدوام) = {acc.correct} ÷ {acc.judged} = <b>{acc.pct}%</b>.</>
+      : <>لم يُحكم على أي توقع بعد — أول حكم يكون عند نهاية دوام اليوم (الساعة ٥)، وبعدها تُحسب الثقة.</>,
+    confMeaning: <>نسبة توقعات ماتركس الصحيحة من هذا النوع. يُحكم على كل توقع عند نهاية الدوام: ننظر إلى المهمة نفسها عند الموظف نفسه — إن بقي عليه منها = <b>صحيح</b>، وإن أنجزها = <b>خطأ</b>. ⚠️ إذا وافقت على التوقع وأُرسل تذكير للموظف فأنجز بسببه، يُحسب «خطأ» — أي قد تكون الثقة الحقيقية أعلى قليلاً.</>,
+    confSource: <>اقتراحات «توقع» في صندوق القرارات خلال آخر ٣٠ يوماً، مع الحكم على كل منها في نهاية يومه (حتى المرفوضة أو المنتهية).</>,
     confProof: acc && acc.recent.length > 0 && (
       <ul className="space-y-1 text-[12px]">
         {acc.recent.map((r, i) => (
@@ -565,7 +565,7 @@ function Predictions({ biz, late, props }: { biz: MatrixBusinessData | null; lat
     <section className={`${card} p-4`}>
       <h3 className="text-sm font-extrabold text-[var(--mx-accent)]">📉 توقعات ماتركس</h3>
       <p className="mb-2 text-[11px] text-[var(--mx-muted)]">
-        كل شهر يخلص، ماتركس يقارن توقعه (يوم ١٥) بالنتيجة: ±١٠٪ = صح ✓، وأكثر = غلط ✗ — ويصحّح توقعاته الجاية من أغلاطه.
+        عند انتهاء كل شهر، يقارن ماتركس توقعه (يوم ١٥) بالنتيجة: ±١٠٪ = صحيح ✓، وأكثر = خطأ ✗ — ويصحّح توقعاته القادمة من أخطائه.
       </p>
       {fc?.insufficient && <p className="mb-2 text-[11px] text-amber-500">البيانات ما تكفي للتوقع بعد.</p>}
       <div className="space-y-2">
@@ -577,31 +577,31 @@ function Predictions({ biz, late, props }: { biz: MatrixBusinessData | null; lat
                 <span className="text-[12px] font-bold text-[var(--mx-text)]">{r.title}</span>
                 <span className={`rounded-lg px-1.5 py-0.5 text-[10px] font-bold ${ch == null ? 'text-[var(--mx-muted)]' : ch >= 0 ? 'bg-emerald-500/15 text-[var(--mx-ok)]' : 'bg-red-500/15 text-[var(--mx-bad)]'}`}>
                   {ch == null ? '—' : <>{ch >= 0 ? '↗ +' : '↘ '}<PctWhy title={`${r.title}: الفرق عن الشهر السابق`} value={ch}
-                    formula={<>({r.now} لحد اليوم − {r.last} الشهر السابق لنفس اليوم) ÷ {r.last} × ١٠٠ = <b>{ch}%</b></>}
-                    meaning={<>شكد هالشهر لحد اليوم أعلى أو أقل من نفس الأيام بالشهر الماضي. موجب = أحسن. دفعات المشاريع مطروحة من الإيراد لأنها تنسجّل بالجملة وتخرّب المقارنة.</>}
+                    formula={<>({r.now} حتى اليوم − {r.last} الشهر السابق لنفس اليوم) ÷ {r.last} × ١٠٠ = <b>{ch}%</b></>}
+                    meaning={<>مقدار ارتفاع هذا الشهر حتى اليوم أو انخفاضه عن الأيام نفسها من الشهر الماضي. الموجب = أفضل. دفعات المشاريع مطروحة من الإيراد لأنها تُسجَّل دفعة واحدة فتُفسد المقارنة.</>}
                     source={<>الحجوزات المنجزة من جدول الحجوزات حسب تاريخ إنجازها (بتوقيت بغداد) ومبلغها الصافي.</>} /> عن الشهر السابق</>}
                 </span>
-                <span className="mr-auto rounded-full border border-[var(--mx-border)] px-1.5 py-0.5 text-[10px] text-[var(--mx-accent)]" title="نسبة توقعات ماتركس الصح بآخر ٦ أشهر محكومة">
-                  {r.conf == null ? 'ثقة: جديد — لسه يتعلّم' : <>ثقة حقيقية <PctWhy title={`ثقة توقع ${r.title}`} value={r.conf}
-                    formula={<>من آخر الأشهر المحكومة (لحد ٦ أشهر) لهذا التوقع: عدد الأشهر الي طلع توقعه «صح» ÷ عدد الأشهر المحكومة × ١٠٠ = <b>{r.conf}%</b>. سجل الدقة تحت يبين كل شهر.</>}
-                    meaning={<>«صح» يعني توقع يوم ١٥ طلع ضمن ±١٠٪ من النتيجة الحقيقية آخر الشهر. كل ما تعلى يعني توقعاته تنصدق أكثر. تحتاج شهرين محكومين على الأقل وإلا تطلع «جديد».</>}
-                    source={<>سجل أحكام التوقعات الي ماتركس يحفظه أول كل شهر (التوقع مقابل الحجوزات المنجزة فعلاً).</>} /></>}
+                <span className="mr-auto rounded-full border border-[var(--mx-border)] px-1.5 py-0.5 text-[10px] text-[var(--mx-accent)]" title="نسبة توقعات ماتركس الصحيحة في آخر ٦ أشهر محكومة">
+                  {r.conf == null ? 'ثقة: جديد — ما زال يتعلّم' : <>ثقة حقيقية <PctWhy title={`ثقة توقع ${r.title}`} value={r.conf}
+                    formula={<>من آخر الأشهر المحكومة (حتى ٦ أشهر) لهذا التوقع: عدد الأشهر التي كان توقعها «صحيحاً» ÷ عدد الأشهر المحكومة × ١٠٠ = <b>{r.conf}%</b>. ويبيّن سجل الدقة أدناه كل شهر.</>}
+                    meaning={<>«صحيح» يعني أن توقع يوم ١٥ جاء ضمن ±١٠٪ من النتيجة الحقيقية آخر الشهر. وكلما ارتفعت صدقت توقعاته أكثر. وتحتاج شهرين محكومين على الأقل، وإلا تظهر «جديد».</>}
+                    source={<>سجل أحكام التوقعات الذي يحفظه ماتركس أول كل شهر (التوقع مقابل الحجوزات المنجزة فعلاً).</>} /></>}
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-1 text-center">
-                <div className="rounded-lg bg-[var(--mx-card)] p-1"><p className="text-[10px] text-[var(--mx-muted)]">لحد اليوم</p><p className="text-[13px] font-bold text-[var(--mx-text)]">{r.now}</p></div>
+                <div className="rounded-lg bg-[var(--mx-card)] p-1"><p className="text-[10px] text-[var(--mx-muted)]">حتى اليوم</p><p className="text-[13px] font-bold text-[var(--mx-text)]">{r.now}</p></div>
                 <div className="rounded-lg bg-[var(--mx-card)] p-1"><p className="text-[10px] text-[var(--mx-muted)]">الشهر السابق لنفس اليوم</p><p className="text-[13px] font-bold text-[var(--mx-text)]">{r.last}</p></div>
                 <div className="rounded-lg bg-[var(--mx-card)] p-1 ring-1 ring-[var(--mx-accent)]"><p className="text-[10px] text-[var(--mx-muted)]">المتوقع لآخر الشهر</p><p className="text-[13px] font-bold text-[var(--mx-accent)]">{r.exp}</p>
                   {r.range && <p className="text-[9px] text-[var(--mx-muted)]">{r.range}</p>}</div>
               </div>
-              {r.calib !== 0 && <p className="mt-1 text-[10px] text-[var(--mx-muted)]">🧠 مصحّح حسب أخطائه السابقة ({r.calib > 0 ? 'چان يبالغ ' : 'چان يقلّل '}<PctWhy title="تصحيح التوقع" value={Math.round(Math.abs(r.calib))} suffix="٪"
-                formula={<>معدّل خطأ آخر ٣ أحكام لنفس التوقع (يحتاج حكمين على الأقل)، وكل خطأ = (التوقع − الحقيقي) ÷ الحقيقي × ١٠٠. المعدّل هسه {Math.round(r.calib)}٪ (محصور بين −٣٠ و+٣٠).</>}
-                meaning={<>إذا موجب يعني چان يتوقع أكثر من الي يصير فينزّل توقعه، وإذا سالب يعلّيه. التصحيح ينطبق على الجزء الي بعده ما صار من الشهر بس — المنجز لحد اليوم ثابت.</>}
+              {r.calib !== 0 && <p className="mt-1 text-[10px] text-[var(--mx-muted)]">🧠 مصحّح حسب أخطائه السابقة ({r.calib > 0 ? 'كان يبالغ ' : 'كان يقلّل '}<PctWhy title="تصحيح التوقع" value={Math.round(Math.abs(r.calib))} suffix="٪"
+                formula={<>معدّل خطأ آخر ٣ أحكام لنفس التوقع (يحتاج حكمين على الأقل)، وكل خطأ = (التوقع − الحقيقي) ÷ الحقيقي × ١٠٠. المعدّل الآن {Math.round(r.calib)}٪ (محصور بين −٣٠ و+٣٠).</>}
+                meaning={<>الموجب يعني أنه كان يتوقع أكثر مما يحدث فيخفض توقعه، والسالب يرفعه. ويُطبَّق التصحيح على الجزء الذي لم يحدث بعد من الشهر فقط — أما المنجز حتى اليوم فثابت.</>}
                 source={<>سجل أحكام التوقعات الشهرية (سجل دقة ماتركس تحت).</>} />)</p>}
             </div>
           )
         })}
-        {proj > 0 && <p className="text-[11px] text-[var(--mx-muted)]">+ دفعات مشاريع مقبوضة هالشهر {fmtIQD(proj)} (ما تدخل بالتوقع)</p>}
+        {proj > 0 && <p className="text-[11px] text-[var(--mx-muted)]">+ دفعات مشاريع مقبوضة هذا الشهر {fmtIQD(proj)} (لا تدخل في التوقع)</p>}
       </div>
       {items.length > 0 && (
         <ul className="mt-2 space-y-2">
@@ -609,13 +609,13 @@ function Predictions({ biz, late, props }: { biz: MatrixBusinessData | null; lat
             <li key={i} className="flex items-center gap-2 rounded-xl border border-[var(--mx-border)] bg-[var(--mx-sunken)] p-2">
               <span className={`min-w-[60px] rounded-lg px-2 py-1 text-center text-xs font-bold ${it.change == null ? 'bg-slate-600/30 text-[var(--mx-text)]' : it.change >= 0 ? 'bg-emerald-500/15 text-[var(--mx-ok)]' : 'bg-red-500/15 text-[var(--mx-bad)]'}`}>
                 {it.change == null ? '—' : <>{it.change >= 0 ? '↗ +' : '↘ '}<PctWhy title="تغيّر التأخير" value={it.change} formula={it.changeWhy}
-                  meaning={<>مقارنة آخر ٧ أيام بالـ٧ أيام الي قبلها. أخضر موجب = التأخير نزل، أحمر = زاد. ما تنحسب إلا إذا الأسبوع الي قبله بيه ٣ حجوزات أو أكثر ونسبة تأخير فوق الصفر.</>}
-                  source={<>الحجوزات بآخر ١٤ يوم من جدول الحجوزات: موعدها ووقت إنجازها.</>} /></>}
+                  meaning={<>مقارنة آخر ٧ أيام بالأيام السبعة التي قبلها. الأخضر الموجب = انخفض التأخير، والأحمر = زاد. ولا تُحسب إلا إذا كان في الأسبوع السابق ٣ حجوزات أو أكثر ونسبة تأخير أعلى من الصفر.</>}
+                  source={<>الحجوزات في آخر ١٤ يوماً من جدول الحجوزات: موعدها ووقت إنجازها.</>} /></>}
               </span>
               <span className="flex-1 text-[12px] text-[var(--mx-text)]">{it.text}</span>
               <span className="rounded-full border border-[var(--mx-border)] px-1.5 py-0.5 text-[10px] text-[var(--mx-accent)]" title="الثقة حسب كمية البيانات"><PctWhy title="الثقة" value={it.conf} formula={it.confWhy}
-                meaning={it.confMeaning ?? <>شكد نعتمد على هذا الرقم. ٥٠% أو أقل = بيانات قليلة، خذه بحذر.</>}
-                source={it.confSource ?? <>عدد السجلات الي انبنى عليها الرقم بالنظام.</>}>{it.confProof}</PctWhy>{it.conf != null && it.conf <= 50 && ' · بيانات قليلة'}</span>
+                meaning={it.confMeaning ?? <>مدى الاعتماد على هذا الرقم. ٥٠% أو أقل = بيانات قليلة، فخذه بحذر.</>}
+                source={it.confSource ?? <>عدد السجلات التي بُني عليها الرقم في النظام.</>}>{it.confProof}</PctWhy>{it.conf != null && it.conf <= 50 && ' · بيانات قليلة'}</span>
             </li>
           ))}
         </ul>
@@ -625,7 +625,7 @@ function Predictions({ biz, late, props }: { biz: MatrixBusinessData | null; lat
       </button>
       {showHist && (
         <div className="mt-1 space-y-1">
-          {months.length === 0 && <p className="text-[11px] text-[var(--mx-muted)]">لسه ماكو شهر محكوم — أول حكم يصير أول يوم بالشهر الجاي.</p>}
+          {months.length === 0 && <p className="text-[11px] text-[var(--mx-muted)]">لا يوجد شهر محكوم بعد — أول حكم يكون في أول يوم من الشهر القادم.</p>}
           {months.map((m) => (
             <div key={m} className="rounded-lg border border-[var(--mx-border)] p-1.5 text-[11px] text-[var(--mx-text)]">
               <b>{m}</b>
@@ -633,13 +633,13 @@ function Predictions({ biz, late, props }: { biz: MatrixBusinessData | null; lat
                 <p key={h.kind} className={h.verdict === 'CORRECT' ? 'text-[var(--mx-ok)]' : 'text-[var(--mx-bad)]'}>
                   {h.verdict === 'CORRECT' ? '✓ صح' : '✗ غلط'} · {h.kind === 'JOBS' ? 'الحجوزات' : 'الإيراد'}: توقّع {h.kind === 'JOBS' ? Math.round(h.forecast) : fmtIQD(h.forecast)} — طلع {h.kind === 'JOBS' ? Math.round(h.actual) : fmtIQD(h.actual)} ({h.errorPct > 0 ? '+' : ''}<PctWhy title={`خطأ توقع ${h.month}`} value={Math.round(h.errorPct)} suffix="٪"
                     formula={<>({h.kind === 'JOBS' ? Math.round(h.forecast) : fmtIQD(h.forecast)} توقّع − {h.kind === 'JOBS' ? Math.round(h.actual) : fmtIQD(h.actual)} طلع) ÷ {h.kind === 'JOBS' ? Math.round(h.actual) : fmtIQD(h.actual)} × ١٠٠ = <b>{Math.round(h.errorPct)}٪</b></>}
-                    meaning={<>موجب = توقع أكثر من الي صار، سالب = أقل. ضمن ±١٠٪ ينحسب «صح». إذا الشهر ما بيه شي منجز وتوقع شي، ينحسب خطأ ١٠٠٪.</>}
+                    meaning={<>الموجب = توقّع أكثر مما حدث، والسالب = أقل. ضمن ±١٠٪ يُحسب «صحيحاً». وإذا لم يكن في الشهر أي منجز وكان قد توقع شيئاً، يُحسب خطأ ١٠٠٪.</>}
                     source={<>توقع يوم ١٥ المحفوظ لهذا الشهر، مقابل الحجوزات المنجزة فعلاً بنفس الشهر من جدول الحجوزات.</>} />)
                 </p>
               ))}
             </div>
           ))}
-          <p className="text-[10px] text-[var(--mx-muted)]">الشهر الحالي: التوقع ينحكم عليه أول يوم بالشهر الجاي.</p>
+          <p className="text-[10px] text-[var(--mx-muted)]">الشهر الحالي: يُحكم على التوقع في أول يوم من الشهر القادم.</p>
         </div>
       )}
     </section>
@@ -659,7 +659,7 @@ function perfEvidence(group: string, perf: GroupPerformance[], groups: GroupRep[
   for (const e of (groups.find((g) => g.group === group)?.employees ?? []).slice(0, 8)) {
     const work = e.workload.length
       ? e.workload.map((w) => `${w.label}: ${w.done ? `${w.verb} ${w.done}، ` : ''}${w.left ? `باقي ${w.left}` : 'خالص ✓'}`).join(' · ')
-      : 'ماكو شغل مسجّل عليه اليوم'
+      : 'لا يوجد عمل مسجّل عليه اليوم'
     out[`${e.name ?? '—'}|${e.id ?? ''}`] = work + (e.open ? ` · ${e.open} تذكير مفتوح` : '')
   }
   return out

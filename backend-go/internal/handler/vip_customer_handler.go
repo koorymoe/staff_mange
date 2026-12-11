@@ -79,7 +79,7 @@ func (h *VipCustomerHandler) Mark(w http.ResponseWriter, r *http.Request) {
 				})
 			}
 		} else {
-			WriteError(w, http.StatusNotFound, "ماكو زبون بهذا الرقم — اكتب اسمه حتى نضيفه كشخصية مهمة جديدة")
+			WriteError(w, http.StatusNotFound, "لا يوجد زبون بهذا الرقم — اكتب اسمه لنضيفه شخصيةً مهمة جديدة")
 			return
 		}
 	}

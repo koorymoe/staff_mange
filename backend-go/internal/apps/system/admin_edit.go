@@ -40,7 +40,7 @@ func editAccess(a *core.Actor, table string) (bool, string) {
 		return false, "هذا سجل تدقيق — ما يتعدّل من اللوحة أبداً"
 	}
 	if ownerOnlyData.MatchString(table) && !a.Owner() {
-		return false, "جدول فلوس/صلاحيات — تعديله للمالك بس"
+		return false, "جدول فلوس/صلاحيات — تعديله للمالك فقط"
 	}
 	return true, ""
 }
@@ -68,7 +68,7 @@ func (a *App) adminWrite(w http.ResponseWriter, r *http.Request, create bool) {
 	name := r.PathValue("table")
 	t, ok := models.Get(name)
 	if !ok {
-		writeErr(w, http.StatusNotFound, "مو موجود")
+		writeErr(w, http.StatusNotFound, "غير موجود")
 		return
 	}
 	if ok, why := editAccess(actor, name); !ok {
@@ -77,7 +77,7 @@ func (a *App) adminWrite(w http.ResponseWriter, r *http.Request, create bool) {
 	}
 	var in editIn
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || len(in.Values) == 0 {
-		writeErr(w, http.StatusBadRequest, "ماكو تغيير")
+		writeErr(w, http.StatusBadRequest, "لا يوجد تغيير")
 		return
 	}
 	cols := map[string]models.Column{}
@@ -86,7 +86,7 @@ func (a *App) adminWrite(w http.ResponseWriter, r *http.Request, create bool) {
 	}
 	pk := primaryKey(t)
 	if len(pk) == 0 {
-		writeErr(w, http.StatusBadRequest, "الجدول بلا مفتاح أساسي — ما ينعدّل من اللوحة")
+		writeErr(w, http.StatusBadRequest, "الجدول بلا مفتاح أساسي — لا يُعدَّل من اللوحة")
 		return
 	}
 	isPK := map[string]bool{}
@@ -97,11 +97,11 @@ func (a *App) adminWrite(w http.ResponseWriter, r *http.Request, create bool) {
 	for k, v := range in.Values {
 		c, ok := cols[k]
 		if !ok {
-			writeErr(w, http.StatusBadRequest, "عمود مو موجود: "+k)
+			writeErr(w, http.StatusBadRequest, "عمود غير موجود: "+k)
 			return
 		}
 		if secretCol.MatchString(k) {
-			writeErr(w, http.StatusNotFound, "عمود سري — ما ينعدّل من اللوحة: "+k)
+			writeErr(w, http.StatusNotFound, "عمود سري — لا يُعدَّل من اللوحة: "+k)
 			return
 		}
 		if !create && isPK[k] {
@@ -109,11 +109,11 @@ func (a *App) adminWrite(w http.ResponseWriter, r *http.Request, create bool) {
 			return
 		}
 		if ownerOnlyCol(k) && !actor.Owner() {
-			writeErr(w, http.StatusNotFound, "عمود فلوس — تعديله للمالك بس: "+k)
+			writeErr(w, http.StatusNotFound, "عمود فلوس — تعديله للمالك فقط: "+k)
 			return
 		}
 		if ownerOnlyEmployeeCol(name, k) && !actor.Owner() {
-			writeErr(w, http.StatusNotFound, "مو موجود")
+			writeErr(w, http.StatusNotFound, "غير موجود")
 			return
 		}
 		args = append(args, sqlValue(v))
@@ -135,7 +135,7 @@ func (a *App) adminWrite(w http.ResponseWriter, r *http.Request, create bool) {
 		}
 		q := fmt.Sprintf(`INSERT INTO %s (%s) VALUES (%s) RETURNING to_jsonb(%s.*)`, quoteIdent(name), strings.Join(names, ", "), strings.Join(ph, ", "), quoteIdent(name))
 		if err := tx.Get(&after, q, args...); err != nil {
-			writeErr(w, http.StatusBadRequest, "ما انضاف: "+pgMsg(err))
+			writeErr(w, http.StatusBadRequest, "لم يُضف: "+pgMsg(err))
 			return
 		}
 		var row map[string]any
@@ -159,12 +159,12 @@ func (a *App) adminWrite(w http.ResponseWriter, r *http.Request, create bool) {
 		}
 		wsql := strings.Join(where, " AND ")
 		if err := tx.Get(&before, fmt.Sprintf(`SELECT to_jsonb(t.*) FROM %s t WHERE %s FOR UPDATE`, quoteIdent(name), strings.Join(selWhere, " AND ")), keyArgs...); err != nil {
-			writeErr(w, http.StatusNotFound, "مو موجود")
+			writeErr(w, http.StatusNotFound, "غير موجود")
 			return
 		}
 		q := fmt.Sprintf(`UPDATE %s SET %s WHERE %s RETURNING to_jsonb(%s.*)`, quoteIdent(name), strings.Join(sets, ", "), wsql, quoteIdent(name))
 		if err := tx.Get(&after, q, args...); err != nil {
-			writeErr(w, http.StatusBadRequest, "ما انحفظ: "+pgMsg(err))
+			writeErr(w, http.StatusBadRequest, "لم يُحفظ: "+pgMsg(err))
 			return
 		}
 	}
@@ -175,7 +175,7 @@ func (a *App) adminWrite(w http.ResponseWriter, r *http.Request, create bool) {
 	}
 	if _, err := tx.Exec(`INSERT INTO "AdminEditLog" ("tableName", action, "rowKey", before, after, "byId") VALUES ($1, $2, $3, $4, $5, $6)`,
 		name, action, kj, nullJSON(redact(before)), nullJSON(redact(after)), middleware.EmployeeIDFromContext(r)); err != nil {
-		writeErr(w, http.StatusInternalServerError, "تعذر تسجيل التغيير — ما انحفظ شي")
+		writeErr(w, http.StatusInternalServerError, "تعذر تسجيل التغيير — لم يُحفظ شيء")
 		return
 	}
 	if err := tx.Commit(); err != nil {

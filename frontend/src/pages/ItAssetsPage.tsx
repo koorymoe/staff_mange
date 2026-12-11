@@ -79,7 +79,7 @@ function AssetForm({ initial, employees, onSaved, onClose }: {
           <label className="text-sm font-bold text-slate-700">المكان<input className={inp} placeholder="مثال: غرفة الحسابات" {...txt('location')} /></label>
           <label className="text-sm font-bold text-slate-700">يستعمله
             <select className={inp} value={f.assignedEmployeeId ?? ''} onChange={(e) => set('assignedEmployeeId', e.target.value || null)}>
-              <option value="">— ماكو —</option>
+              <option value="">— لا يوجد —</option>
               {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
             </select>
           </label>
@@ -130,14 +130,14 @@ function AssetLogs({ asset, onClose }: { asset: ItAsset; onClose: () => void }) 
             {['REPAIR', 'MAINTENANCE', 'NOTE'].map((k) => <option key={k} value={k}>{IT_LOG_LABELS[k]}</option>)}
           </select>
           <input className={`${inp} col-span-2`} type="number" placeholder="الكلفة (اختياري)" value={cost} onChange={(e) => setCost(e.target.value)} />
-          <textarea className={`${inp} col-span-3`} rows={2} placeholder="شنو انسوّى؟ مثال: تبديل هارد SSD" value={note} onChange={(e) => setNote(e.target.value)} />
+          <textarea className={`${inp} col-span-3`} rows={2} placeholder="ما الذي أُنجز؟ مثال: استبدال قرص SSD" value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
         <button onClick={add} disabled={busy || !note.trim()} className="mt-2 w-full rounded-lg bg-[#0f2040] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
           {busy ? 'جاري الحفظ…' : '➕ أضف للسجل'}
         </button>
         <div className="mt-4 space-y-2">
           {logs === null ? <p className="text-sm text-slate-400">جاري التحميل…</p>
-            : logs.length === 0 ? <p className="text-sm text-slate-400">ماكو سجل بعد.</p>
+            : logs.length === 0 ? <p className="text-sm text-slate-400">لا يوجد سجل بعد.</p>
               : logs.map((l) => (
                 <div key={l.id} className="rounded-xl bg-slate-50 px-3 py-2">
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
@@ -183,7 +183,7 @@ export default function ItAssetsPage() {
   ), [assets, kind, status, search])
 
   const remove = async (a: ItAsset) => {
-    if (!(await askConfirm(`حذف «${a.name}» وكل سجله؟ إذا الجهاز بس انستبعد، الأفضل تغيّر حالته لـ«مستبعد».`))) return
+    if (!(await askConfirm(`أتحذف «${a.name}» وكل سجله؟ إذا كان الجهاز قد استُبعد فقط، فالأفضل تغيير حالته إلى «مستبعد».`))) return
     try { await api.deleteItAsset(a.id); setReload((n) => n + 1) } catch (e) { notify(e instanceof Error ? e.message : 'تعذر الحذف') }
   }
 
@@ -192,7 +192,7 @@ export default function ItAssetsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold text-brand-900">🖥️ جرد الأجهزة</h2>
-          <p className="text-sm text-slate-500">كل جهاز بالشركة: وين هو، منو يستعمله، حالته، ضمانه، وسجل تصليحه.</p>
+          <p className="text-sm text-slate-500">كل جهاز في الشركة: أين هو، ومن يستعمله، وحالته، وضمانه، وسجل إصلاحه.</p>
         </div>
         <button onClick={() => setEditing('new')} className="rounded-xl bg-[#0f2040] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#1a3a6c]">➕ جهاز جديد</button>
       </div>
@@ -212,7 +212,7 @@ export default function ItAssetsPage() {
       {error && <p className="rounded-lg bg-red-50 p-4 text-red-600">{error}</p>}
       {assets === null && !error ? <p className="text-slate-400">جاري التحميل…</p> : shown.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
-          {assets?.length ? 'ماكو جهاز يطابق البحث.' : 'ماكو أجهزة بعد — ابدأ بإضافة أول جهاز.'}
+          {assets?.length ? 'لا يوجد جهاز يطابق البحث.' : 'لا توجد أجهزة بعد — ابدأ بإضافة أول جهاز.'}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">

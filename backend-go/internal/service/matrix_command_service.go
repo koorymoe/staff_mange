@@ -25,7 +25,7 @@ import (
 
 const askDailyLimit = 30
 
-var ErrAskLimit = errors.New("وصلت حد الأسئلة اليوم (٣٠) — باچر يرجع")
+var ErrAskLimit = errors.New("بلغت حد الأسئلة اليوم (٣٠) — يعود غداً")
 
 type MatrixCommandService struct {
 	repo     *repository.MatrixCommandRepository

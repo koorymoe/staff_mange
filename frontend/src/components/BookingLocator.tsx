@@ -49,7 +49,7 @@ export default function BookingLocator({ term, currentStation }: {
   if (found.length === 0) {
     return (
       <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
-        <p className="font-bold text-slate-700">ماكو حجز بهذا البحث — لا هنا ولا بأي محطة ثانية.</p>
+        <p className="font-bold text-slate-700">لا يوجد حجز بهذا البحث — لا هنا ولا في أي محطة أخرى.</p>
         <p className="mt-0.5 text-xs text-slate-500">
           تأكد من الكود أو رقم الهاتف. وإذا الحجز قديم، يمكن يكون بالأرشيف.
         </p>
@@ -60,10 +60,10 @@ export default function BookingLocator({ term, currentStation }: {
   return (
     <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
       <p className="text-sm font-extrabold text-amber-900">
-        🔎 لگيناه — بس مو بهاي المحطة
+        🔎 وجدناه — لكن ليس في هذه المحطة
       </p>
       <p className="mt-0.5 text-xs text-amber-800">
-        انت تدوّر بـ«{currentStation}»، وهذا وين هو فعلاً:
+        أنت تبحث في «{currentStation}»، وهذا موضعه الفعلي:
       </p>
       <div className="mt-2 space-y-1.5">
         {found.map((f) => (
@@ -79,7 +79,7 @@ export default function BookingLocator({ term, currentStation }: {
       </div>
       {err && <p className="mt-2 text-xs font-bold text-red-700">{err}</p>}
       <p className="mt-2 text-[11px] text-amber-700">
-        افتح المحطة المذكورة من الخيارات فوق — الحجز بيها.
+        افتح المحطة المذكورة من الخيارات أعلاه — الحجز فيها.
       </p>
     </div>
   )

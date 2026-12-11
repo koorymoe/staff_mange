@@ -86,7 +86,7 @@ func (s *IdeaService) Decide(me, role, id, status, reply string) error {
 	}
 	reply = strings.TrimSpace(reply)
 	if status == "REJECTED" && reply == "" {
-		return errors.New("اكتب ليش لا — الموظف لازم يعرف السبب")
+		return errors.New("اكتب لماذا لا — يجب أن يعرف الموظف السبب")
 	}
 	var replyArg any
 	if reply != "" {

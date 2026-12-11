@@ -37,7 +37,7 @@ export default function TelegramLinkCard() {
   }
 
   if (!st) return <p className="text-xs text-slate-400">جاري التحميل…</p>
-  if (!st.enabled) return <p className="text-sm text-slate-500">بوت التلغرام مو مفعّل بعد.</p>
+  if (!st.enabled) return <p className="text-sm text-slate-500">بوت التلغرام غير مفعّل بعد.</p>
   if (st.linked) {
     return (
       <div className="space-y-2 text-sm">
@@ -49,13 +49,13 @@ export default function TelegramLinkCard() {
   }
   return (
     <div className="space-y-2 text-sm">
-      <p className="text-slate-600">اربط حسابك ببوت التلغرام حتى تگدر تبلّغ عن أي مشكلة بالنظام: صورة + شرح، ويوصلك ردّنا هناك.</p>
+      <p className="text-slate-600">اربط حسابك ببوت التلغرام لتتمكن من الإبلاغ عن أي مشكلة في النظام: صورة + شرح، ويصلك ردّنا هناك.</p>
       <button onClick={start} disabled={busy} className="w-full rounded-lg bg-sky-500 py-2 font-bold text-white hover:bg-sky-600 disabled:opacity-50">
         {busy ? 'لحظة…' : '🔗 اربط حسابي بالتلغرام'}
       </button>
       {link && (
         <p className="text-xs text-slate-500">
-          إذا ما انفتح التلغرام، <a href={link} target="_blank" rel="noreferrer" className="font-bold text-sky-600 underline">اضغط هنا</a>، وبعدين «ابدأ». الرابط يصلح ١٠ دقايق ولمرة وحدة.
+          إذا لم يُفتح التلغرام، <a href={link} target="_blank" rel="noreferrer" className="font-bold text-sky-600 underline">اضغط هنا</a>، ثم «ابدأ». الرابط صالح ١٠ دقائق ولمرة واحدة.
         </p>
       )}
       {err && <p className="text-xs text-red-600">{err}</p>}

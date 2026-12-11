@@ -80,7 +80,7 @@ func (a *MatrixAgent) registerSignalsTool() {
 			if w := strings.TrimSpace(strArg(in, "who")); w != "" {
 				id, _ := mask.Resolve(w)
 				if id == "" {
-					return "", fmt.Errorf("ما لگيت الموظف")
+					return "", fmt.Errorf("لم أجد الموظف")
 				}
 				onlyID = id
 			}

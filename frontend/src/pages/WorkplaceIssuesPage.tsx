@@ -14,7 +14,7 @@ import { swallow } from '../utils/swallow'
 const STATUS: Record<WorkplaceIssue['status'], { label: string; cls: string }> = {
   OPEN: { label: 'مفتوحة', cls: 'bg-red-100 text-red-800' },
   IN_PROGRESS: { label: 'قيد المعالجة', cls: 'bg-amber-100 text-amber-800' },
-  RESOLVED: { label: 'انحلّت', cls: 'bg-emerald-100 text-emerald-800' },
+  RESOLVED: { label: 'حُلّت', cls: 'bg-emerald-100 text-emerald-800' },
 }
 const dt = (s: string) => new Date(s).toLocaleString('en-GB', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
 const KIND: Record<string, string> = { STATEMENT: '🗣️ إفادة', NOTE: '📝 ملاحظة', DECISION: '⚖️ قرار', FOLLOWUP: '🤝 متابعة', MATRIX: '🤖 ماتركس' }
@@ -50,7 +50,7 @@ function Detail({ id, people }: { id: string; people: { id: string; name: string
           </div>
         )
       })}
-      <button type="button" disabled={busy} onClick={() => void run(() => api.analyzeIssue(id))} className="text-xs font-bold text-violet-700 underline">🔄 خلّي ماتركس يعيد التحليل</button>
+      <button type="button" disabled={busy} onClick={() => void run(() => api.analyzeIssue(id))} className="text-xs font-bold text-violet-700 underline">🔄 دع ماتركس يعيد التحليل</button>
       <div className="space-y-1">
         {d.entries.map((e) => (
           <div key={e.id} className="rounded-lg bg-slate-50 p-2 text-xs"><b>{KIND[e.kind] ?? e.kind}</b> · {e.authorName ?? 'النظام'} · <span className="text-slate-400">{dt(e.createdAt)}</span><p className="mt-0.5 text-sm text-slate-700">{e.text}</p></div>
@@ -67,13 +67,13 @@ function Detail({ id, people }: { id: string; people: { id: string; name: string
           </div>
           <div className="space-y-2 rounded-xl border border-slate-200 p-2">
             <p className="text-xs font-bold">⚖️ القرار</p>
-            <textarea value={decision} onChange={(e) => setDecision(e.target.value)} rows={2} placeholder="شنو القرار؟" className="w-full rounded-lg border border-slate-200 p-2 text-sm" />
+            <textarea value={decision} onChange={(e) => setDecision(e.target.value)} rows={2} placeholder="ما القرار؟" className="w-full rounded-lg border border-slate-200 p-2 text-sm" />
             <div className="flex flex-wrap items-center gap-3 text-xs">
               <label>موعد المتابعة <input type="date" value={follow} onChange={(e) => setFollow(e.target.value)} className="rounded-lg border border-slate-200 px-2 py-1" /></label>
-              <label className="flex items-center gap-1"><input type="checkbox" checked={resolved} onChange={(e) => setResolved(e.target.checked)} /> انحلّت</label>
+              <label className="flex items-center gap-1"><input type="checkbox" checked={resolved} onChange={(e) => setResolved(e.target.checked)} /> حُلّت</label>
               <button type="button" disabled={busy || !decision.trim()} onClick={() => void run(() => api.decideIssue(id, decision, resolved ? 'RESOLVED' : 'IN_PROGRESS', follow || null))} className="rounded-lg bg-emerald-700 px-3 py-1 font-bold text-white disabled:opacity-50">احفظ القرار</button>
             </div>
-            <p className="text-[11px] text-slate-400">بعد موعد المتابعة، ماتركس يسأل الطرفين بفضفضتهم «شلون صارت الأمور ويا زميلك؟».</p>
+            <p className="text-[11px] text-slate-400">بعد موعد المتابعة، يسأل ماتركس الطرفين في فضفضتهما «كيف أصبحت الأمور مع زميلك؟».</p>
           </div>
         </>
       )}
@@ -127,19 +127,19 @@ export default function WorkplaceIssuesPage() {
               <option value="">الطرف الأول</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
             <select value={form.b} onChange={(e) => setForm({ ...form, b: e.target.value })} className="rounded-lg border border-slate-200 p-2 text-sm">
-              <option value="">الطرف الثاني (إذا أكو)</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              <option value="">الطرف الثاني (إن وُجد)</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
             <select value={form.severity} onChange={(e) => setForm({ ...form, severity: e.target.value })} className="rounded-lg border border-slate-200 p-2 text-sm">
               <option value="NORMAL">عادية</option><option value="ATTENTION">تحتاج انتباه</option><option value="URGENT">🚨 عاجلة</option>
             </select>
           </div>
-          <textarea value={form.desc} onChange={(e) => setForm({ ...form, desc: e.target.value })} rows={3} placeholder="شنو صار؟" className="w-full rounded-lg border border-slate-200 p-2 text-sm" />
+          <textarea value={form.desc} onChange={(e) => setForm({ ...form, desc: e.target.value })} rows={3} placeholder="ماذا حدث؟" className="w-full rounded-lg border border-slate-200 p-2 text-sm" />
           <button type="button" disabled={!form.title.trim() || !form.a || !form.desc.trim()} onClick={() => void create()} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">افتح</button>
         </div>
       )}
       {rows === null ? <p className="text-slate-400">جاري التحميل…</p> : (
         <div className="space-y-2">
-          {rows.length === 0 && <MatrixNote>ماكو مشاكل وظيفية مسجّلة.</MatrixNote>}
+          {rows.length === 0 && <MatrixNote>لا توجد مشكلات وظيفية مسجّلة.</MatrixNote>}
           {rows.map((w) => (
             <div key={w.id} className={`rounded-2xl border bg-white ${w.severity === 'URGENT' ? 'border-red-300' : 'border-slate-200'}`}>
               <button type="button" onClick={() => setOpen(open === w.id ? null : w.id)} className="flex w-full flex-wrap items-center justify-between gap-2 p-3 text-right">

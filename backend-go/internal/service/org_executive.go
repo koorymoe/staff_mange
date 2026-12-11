@@ -58,7 +58,7 @@ func monthPct(db *sqlx.DB, empID string, from, to time.Time) (*float64, int) {
 func ExecutiveFacts(db *sqlx.DB, empID string) (*ExecFacts, error) {
 	f := &ExecFacts{EmployeeID: empID, Positions: []string{}}
 	if err := db.Get(&f.Name, `SELECT name FROM "Employee" WHERE id = $1`, empID); err != nil {
-		return nil, errors.New("الموظف مو موجود")
+		return nil, errors.New("الموظف غير موجود")
 	}
 	pos := []struct {
 		Pos  string  `db:"position"`
@@ -102,7 +102,7 @@ func ExecutiveFacts(db *sqlx.DB, empID string) (*ExecFacts, error) {
 func (f *ExecFacts) Text() string {
 	pct := func(v *float64) string {
 		if v == nil {
-			return "ماكو بيانات"
+			return "لا توجد بيانات"
 		}
 		return fmt.Sprintf("%.1f٪", *v)
 	}
@@ -178,7 +178,7 @@ func registerExecutiveTools(a *MatrixAgent, tc *SecretaryTurnCtx) {
 			} else {
 				id, _ := mask.Resolve(strArg(in, "who"))
 				if id == "" {
-					return "", errors.New("ما لگيت الموظف — اكتب اسمه مثل ما بالنظام")
+					return "", errors.New("لم أجد الموظف — اكتب اسمه كما هو في النظام")
 				}
 				ids = append(ids, id)
 			}
@@ -210,7 +210,7 @@ func registerExecutiveTools(a *MatrixAgent, tc *SecretaryTurnCtx) {
 		Run: func(in map[string]any, mask *nameMask) (string, error) {
 			id, name := mask.Resolve(strArg(in, "who"))
 			if id == "" {
-				return "", errors.New("ما لگيت الموظف")
+				return "", errors.New("لم أجد الموظف")
 			}
 			rating := 0
 			if v, ok := in["rating"].(float64); ok {

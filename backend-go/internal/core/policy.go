@@ -66,6 +66,19 @@ func (p *Policies) Rule(act Action) (Rule, bool) {
 	return r, ok
 }
 
+// OwnerOnlyActions أفعال المالك بس — سطورها بسجل التدقيق ما تطلع لغيره.
+func (p *Policies) OwnerOnlyActions() []string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	out := []string{}
+	for act, r := range p.rules {
+		if r.OwnerOnly {
+			out = append(out, string(act))
+		}
+	}
+	return out
+}
+
 // Allowed القرار. فعل مو مسجّل = لا.
 func (p *Policies) Allowed(a *Actor, act Action, r *http.Request) bool {
 	rule, ok := p.Rule(act)

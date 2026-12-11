@@ -114,7 +114,7 @@ export default function TrainingPrograms({ embedded = false }: { embedded?: bool
       {!loading && shown.length === 0 && (
         <div className="rounded-2xl bg-white p-10 text-center">
           <div className="text-4xl">🎓</div>
-          <p className="mt-3 text-sm font-bold text-slate-600">ماكو برامج تدريبية</p>
+          <p className="mt-3 text-sm font-bold text-slate-600">لا توجد برامج تدريبية</p>
         </div>
       )}
 
@@ -143,10 +143,10 @@ export default function TrainingPrograms({ embedded = false }: { embedded?: bool
               </div>
 
               <div className="mb-3">
-                <div className="mb-1 text-[11px] font-bold text-slate-500">المهارات الي راح ينالها المتدرّب:</div>
+                <div className="mb-1 text-[11px] font-bold text-slate-500">المهارات التي سينالها المتدرّب:</div>
                 <div className="flex flex-wrap gap-1">
                   {p.skills.length === 0
-                    ? <span className="text-[11px] text-slate-400">ماكو مهارات مرتبطة</span>
+                    ? <span className="text-[11px] text-slate-400">لا توجد مهارات مرتبطة</span>
                     : p.skills.map((s) => (
                       <span key={s.skillId} className="rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-700">
                         {s.name}

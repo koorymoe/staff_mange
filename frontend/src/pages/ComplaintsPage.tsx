@@ -206,7 +206,7 @@ export default function ComplaintsPage() {
   // «الزبون ما رد»: ٣ محاولات بينهن ٢٤ ساعة، والثالثة تسقط الشكوى — (ع) 10-19
   const noAnswer = async (c: Complaint) => {
     const left = 3 - (c.noAnswerCount ?? 0)
-    if (!(await askConfirm(left <= 1 ? 'هاي ثالث مرة الزبون ما يرد — الشكوى راح تسقط وتنحسب «تواصلنا والزبون ما رد». متأكد؟' : `تسجّل «الزبون ما رد»؟ الشكوى تتأجل ٢٤ ساعة وترجعلك تتصل مرة ثانية (باقي ${left - 1} محاولة قبل ما تسقط).`))) return
+    if (!(await askConfirm(left <= 1 ? 'هذه ثالث مرة لا يرد فيها الزبون — ستسقط الشكوى وتُحسب «تواصلنا ولم يرد الزبون». هل أنت متأكد؟' : `أتسجّل «الزبون لم يرد»؟ تتأجل الشكوى ٢٤ ساعة وتعود إليك لتتصل مرة أخرى (بقيت ${left - 1} محاولة قبل أن تسقط).`))) return
     setContactBusy(c.id)
     try {
       const updated = await api.complaintNoAnswer(c.id)
@@ -221,7 +221,7 @@ export default function ComplaintsPage() {
 
   // «⛔ سدّها — الزبون ما يرد»: من أول مرة، بلا انتظار الثلاث محاولات — (ع) 10-23
   const closeNoAnswer = async (c: Complaint) => {
-    if (!(await askConfirm('تسدّ الشكوى هسه؟ تنحسب «تواصلنا والزبون ما يرد» وتطلع من المفتوحة.'))) return
+    if (!(await askConfirm('أتغلق الشكوى الآن؟ تُحسب «تواصلنا ولم يرد الزبون» وتخرج من المفتوحة.'))) return
     setContactBusy(c.id)
     try {
       const updated = await api.closeComplaintNoAnswer(c.id)
@@ -468,7 +468,7 @@ export default function ComplaintsPage() {
           </select>
           <select value={fl.vip} onChange={(e) => setFl('vip', e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
             <option value="">كل الزبائن</option>
-            <option value="1">👑 شخصيات مهمة بس</option>
+            <option value="1">👑 شخصيات مهمة فقط</option>
             <option value="0">الزبائن العاديين</option>
           </select>
           <select value={fl.status} onChange={(e) => setFl('status', e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm">
@@ -494,7 +494,7 @@ export default function ComplaintsPage() {
           <button onClick={() => setFl('late', fl.late ? '' : '1')} className={`rounded-lg px-3 py-1.5 text-sm font-bold ${fl.late ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700'}`}>⏰ المتأخرة ({lateCount})</button>
           <button onClick={() => setFl('vip', fl.vip === '1' ? '' : '1')} className={`rounded-lg px-3 py-1.5 text-sm font-bold ${fl.vip === '1' ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-800'}`}>👑 مفتوحة لشخصيات مهمة ({vipCount})</button>
           {anyFilter && <button onClick={() => setParams({}, { replace: true })} className="text-sm text-slate-500 underline">مسح الفلاتر</button>}
-          <span className="rounded-lg bg-amber-50 text-amber-800 ring-1 ring-amber-200 px-3 py-1.5 text-xs font-bold" title="الزبون ما رد — تنتظر الاتصال الجاي (مو عاجلة)">📵 تنتظر إعادة اتصال ({complaints.filter((c) => !c.contactedAt && !c.droppedNoAnswerAt && c.nextCallAt && new Date(c.nextCallAt) > new Date()).length})</span>
+          <span className="rounded-lg bg-amber-50 text-amber-800 ring-1 ring-amber-200 px-3 py-1.5 text-xs font-bold" title="لم يرد الزبون — تنتظر الاتصال التالي (غير عاجلة)">📵 تنتظر إعادة اتصال ({complaints.filter((c) => !c.contactedAt && !c.droppedNoAnswerAt && c.nextCallAt && new Date(c.nextCallAt) > new Date()).length})</span>
           <span className="rounded-lg bg-amber-50 text-amber-800 ring-1 ring-amber-200 px-3 py-1.5 text-xs font-bold" title="تواصلنا ٣ مرات والزبون ما رد — الشكوى سقطت">🔕 سقطت لأن الزبون ما رد ({complaints.filter((c) => c.droppedNoAnswerAt).length})</span>
           <span className="mr-auto text-xs text-slate-500">{filtered.length} من {complaints.length} شكوى</span>
         </div>

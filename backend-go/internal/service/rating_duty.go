@@ -196,14 +196,14 @@ func (d *RatingDuty) Compensate(rater, day, reason string, ratings []DutyRating)
 	reason = strings.TrimSpace(reason)
 	late := day < companyDay(0)
 	if late && len([]rune(reason)) < 10 {
-		return errors.New("اكتب السبب بوضوح: ليش ما قيّمت بوقتها؟")
+		return errors.New("اكتب السبب بوضوح: لماذا لم تقيّم في وقتها؟")
 	}
 	owed, err := d.Owed(rater, day)
 	if err != nil {
 		return err
 	}
 	if len(owed) == 0 {
-		return errors.New("ماكو تقييمات فايتة لهذا اليوم")
+		return errors.New("لا توجد تقييمات فائتة لهذا اليوم")
 	}
 	key := func(s, b, r string) string { return s + "|" + b + "|" + r }
 	want := map[string]DutyItem{}
@@ -214,7 +214,7 @@ func (d *RatingDuty) Compensate(rater, day, reason string, ratings []DutyRating)
 	for _, r := range ratings {
 		k := key(r.Stage, r.BookingID, r.RateeID)
 		if _, ok := want[k]; !ok {
-			return errors.New("تقييم مو من ضمن الي فاتك")
+			return errors.New("تقييم ليس ضمن ما فاتك")
 		}
 		if r.Score < 1 || r.Score > 5 {
 			return errors.New("كل تقييم من ١ لـ ٥")
@@ -225,7 +225,7 @@ func (d *RatingDuty) Compensate(rater, day, reason string, ratings []DutyRating)
 		return fmt.Errorf("لازم تعوّض الكل: باقي %d", len(want)-len(got))
 	}
 	if len(got) == 0 {
-		return errors.New("ماكو تقييم")
+		return errors.New("لا يوجد تقييم")
 	}
 	tx, err := d.db.Beginx()
 	if err != nil {

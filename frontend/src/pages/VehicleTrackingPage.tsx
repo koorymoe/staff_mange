@@ -46,7 +46,7 @@ function dailyScore(d: Draft): number | null {
 const pct = (v: number | null | undefined) => (v == null ? '—' : `${v.toFixed(1)}%`)
 const p1 = (v: number) => Number(v.toFixed(1))
 const SRC_DAILY = <>جدول متابعة السيارات اليومي: كل يوم أبو الكميات يعطي كل بند درجة من 0 لـ4 (0 = سيئ جداً، 4 = ممتاز).</>
-const SRC_PERIOD = <>كل تقييمات هذي السيارة اليومية بالفترة الشهرية المختارة (من ١٧ لـ١٦) بجدول متابعة السيارات.</>
+const SRC_PERIOD = <>كل التقييمات اليومية لهذه السيارة في الفترة الشهرية المختارة (من ١٧ إلى ١٦) في جدول متابعة السيارات.</>
 type TrackStat = VehicleTracking['stats'][number]
 
 // نسبة اليوم الموزونة لسيارة وحدة — من الدرجات الي انعطت.
@@ -55,8 +55,8 @@ function DailyWhy({ d, s, title, className }: { d: Draft; s: number | null; titl
   const used = ITEMS.filter((it) => typeof d[it.key] === 'number')
   return (
     <PctWhy title={title} value={p1(s)} className={className}
-      formula={<>كل بند: (درجته ÷ 4) × وزنه، ونجمعهن ونقسم على مجموع أوزان البنود الي انعطت درجة ({Math.round(used.reduce((a, it) => a + it.w, 0) * 100)}%) = <b>{pct(s)}</b></>}
-      meaning={<>شكد حالة السيارة زينة بهذا اليوم. الأعطال الفنية أثقل بند (25%). 80 وفوق أخضر، 60–80 أصفر، أقل أحمر. الغسل ما يدخل بنسبة اليوم.</>}
+      formula={<>كل بند: (درجته ÷ 4) × وزنه، ثم نجمعها ونقسم على مجموع أوزان البنود التي أُعطيت درجة ({Math.round(used.reduce((a, it) => a + it.w, 0) * 100)}%) = <b>{pct(s)}</b></>}
+      meaning={<>مدى جودة حالة السيارة في هذا اليوم. الأعطال الفنية أثقل بند (25%). 80 فأكثر أخضر، 60–80 أصفر، وما دون ذلك أحمر. ولا يدخل الغسل في نسبة اليوم.</>}
       source={SRC_DAILY}>
       <ul className="space-y-0.5 text-xs">{used.map((it) => <li key={it.key}>{it.label}: {d[it.key] as number} من 4 × وزن {Math.round(it.w * 100)}%</li>)}</ul>
     </PctWhy>
@@ -70,13 +70,13 @@ function StatWhy({ s, kind, item }: { s: TrackStat; kind: 'raw' | 'wash' | 'item
     parts={{ numLabel: 'نقطة أخذتها', num: s.rawSum, denLabel: 'نقطة ممكنة (كل درجة من 4)', den: s.rawMax }}
     meaning={<>مجموع درجات كل البنود العشرة بكل الأيام بالفترة، بدون أوزان — كل بند إله نفس القيمة.</>} source={SRC_PERIOD} />
   if (kind === 'wash') return <PctWhy title={`الغسل — ${s.vehicleName}`} value={p1(v)}
-    formula={<>معدل درجة الغسل ÷ 4 بكل يوم انسجل بيه الغسل ({s.washDone + s.washNot} يوم: {s.washDone} تم، {s.washNot} لم يتم) = <b>{pct(v)}</b></>}
-    meaning={<>شكد السيارة انغسلت بالأيام الي انسجلت. يدخل بالنتيجة الموزونة الشهرية بوزن 8%.</>} source={SRC_PERIOD} />
+    formula={<>معدل درجة الغسل ÷ 4 في كل يوم سُجّل فيه الغسل ({s.washDone + s.washNot} يوم: {s.washDone} تم، {s.washNot} لم يتم) = <b>{pct(v)}</b></>}
+    meaning={<>مدى غسل السيارة في الأيام المسجّلة. ويدخل في النتيجة الموزونة الشهرية بوزن 8%.</>} source={SRC_PERIOD} />
   if (kind === 'item') return <PctWhy title={`${item!.label} — ${s.vehicleName}`} value={p1(v)}
-    formula={<>مجموع درجات «{item!.label}» بالفترة ÷ (عدد الأيام الي انعطى بيها × 4) = <b>{pct(v)}</b></>}
+    formula={<>مجموع درجات «{item!.label}» في الفترة ÷ (عدد الأيام التي أُعطي فيها × 4) = <b>{pct(v)}</b></>}
     meaning={<>معدل هذا البند لوحده بالفترة. وزنه بالنتيجة الموزونة {Math.round(item!.w * 100)}%. 80 وفوق أخضر، أقل من 60 أحمر.</>} source={SRC_PERIOD} />
   return <PctWhy title={`النتيجة الموزونة — ${s.vehicleName}`} value={p1(v)}
-    formula={<>كل بند نسبته × وزنه، والغسل × 8%، ونجمعهن ونقسم على مجموع أوزان الي إلها بيانات = <b>{pct(v)}</b></>}
+    formula={<>كل بند نسبته × وزنه، والغسل × 8%، ثم نجمعها ونقسم على مجموع أوزان ما له بيانات = <b>{pct(v)}</b></>}
     meaning={<>الرقم الرئيسي للسيارة بالفترة، ومنه يطلع التقدير: ممتاز 90+ · جيد جداً 80+ · جيد 70+ · مقبول 60+ · ضعيف.</>} source={SRC_PERIOD}>
     <ul className="space-y-0.5 text-xs">
       {s.washPct != null && <li>الغسل: {pct(s.washPct)} × 8%</li>}
@@ -106,7 +106,7 @@ function HelpDot() {
   const [open, setOpen] = useState(false)
   return (
     <span className="relative inline-block">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-label="شلون ينحسب؟"
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-label="كيف يُحسب؟"
         className="flex h-6 w-6 items-center justify-center rounded-full border border-white/50 text-xs font-black">؟</button>
       {open && (
         <span className="absolute left-0 top-8 z-30 block w-80 rounded-xl border border-slate-200 bg-white p-3 text-[11px] leading-relaxed text-slate-600 shadow-lg">
@@ -171,7 +171,7 @@ export default function VehicleTrackingPage() {
         for (const it of ITEMS) row[it.key] = d[it.key] ?? null
         return row
       }))
-      setMsg({ ok: true, t: '✅ انحفظ يوم ' + date })
+      setMsg({ ok: true, t: '✅ حُفظ يوم ' + date })
       load()
     } catch (e) { setMsg({ ok: false, t: e instanceof Error ? e.message : 'تعذر الحفظ' }) } finally { setBusy(false) }
   }
@@ -201,7 +201,7 @@ export default function VehicleTrackingPage() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold">🚗 متابعة السيارات</h1>
-            <p className="mt-1 text-sm text-blue-100">تقييم يومي للنظافة والحالة (0–4)، والإحصائيات تنحسب لحالها — الفترة من 17 لـ16.</p>
+            <p className="mt-1 text-sm text-blue-100">تقييم يومي للنظافة والحالة (0–4)، وتُحسب الإحصائيات تلقائياً — الفترة من 17 إلى 16.</p>
           </div>
           <HelpDot />
         </div>
@@ -223,7 +223,7 @@ export default function VehicleTrackingPage() {
       </div>
       {temps.length > 0 && (
         <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm">
-          <b className="text-amber-800">🔗 سيارات انضافت من الإكسل برقم مؤقت — إذا هي نفس سيارة موجودة بالنظام اختارها وادمج:</b>
+          <b className="text-amber-800">🔗 سيارات أُضيفت من الإكسل برقم مؤقت — إذا كانت هي نفسها سيارة موجودة في النظام فاخترها وادمج:</b>
           <div className="mt-2 space-y-2">
             {temps.map((t) => (
               <div key={t.id} className="flex flex-wrap items-center gap-2">
@@ -239,7 +239,7 @@ export default function VehicleTrackingPage() {
               </div>
             ))}
           </div>
-          <p className="mt-2 text-xs text-amber-700">السيارة المؤقتة ما تنمسح — بس تنطفي، وتقييماتها تنتقل.</p>
+          <p className="mt-2 text-xs text-amber-700">لا تُحذف السيارة المؤقتة — بل تُعطَّل، وتنتقل تقييماتها.</p>
         </div>
       )}
       {msg && <p className={`rounded-xl px-4 py-2 text-sm font-bold ${msg.ok ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}`}>{msg.t}</p>}
@@ -281,7 +281,7 @@ export default function VehicleTrackingPage() {
                     ))}
                   </div>
                   <input value={(d.faultDescription as string) ?? ''} onChange={(e) => set(v.id, 'faultDescription', e.target.value)}
-                    placeholder="وصف العطل (إذا أكو)" className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
+                    placeholder="وصف العطل (إن وُجد)" className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
                 </div>
               )
             })}
@@ -324,7 +324,7 @@ export default function VehicleTrackingPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {days.length === 0 && <p className="rounded-xl bg-white p-6 text-center text-sm text-slate-400">ماكو تقييمات بهالفترة.</p>}
+          {days.length === 0 && <p className="rounded-xl bg-white p-6 text-center text-sm text-slate-400">لا توجد تقييمات في هذه الفترة.</p>}
           {days.map((day) => (
             <div key={day} className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">

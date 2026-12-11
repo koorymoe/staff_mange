@@ -35,7 +35,7 @@ func New() *App { return &App{} }
 
 func (a *App) Set(pattern string, act core.Action, h http.HandlerFunc) {
 	if _, ok := labels[act]; !ok {
-		panic(fmt.Sprintf("requests: فعل مو معرّف %q", act))
+		panic(fmt.Sprintf("requests: فعل غير معرّف %q", act))
 	}
 	a.routes = append(a.routes, route{pattern, act, h})
 }

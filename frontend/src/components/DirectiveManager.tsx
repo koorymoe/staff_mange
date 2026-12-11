@@ -137,9 +137,9 @@ function ManagedList({
           </button>
         </p>
       )}
-      {!items && !error && <p role="status">دا أجيب متابعة التوجيهات…</p>}
+      {!items && !error && <p role="status">جارٍ تحميل متابعة التوجيهات…</p>}
       {items && !error && rows.length === 0 && (
-        <p className="org-empty">ماكو توجيهات ضمن متابعتك هسه.</p>
+        <p className="org-empty">لا توجد توجيهات ضمن متابعتك الآن.</p>
       )}
       <div className="directive-grid">
         {rows.map((d) => {
@@ -179,7 +179,7 @@ function ManagedList({
                 aria-label={`إقرارات ${d.title}`}
               />
               {d.audience === 0 && (
-                <small>ماكو جمهور فعّال بهالنطاق حالياً.</small>
+                <small>لا يوجد جمهور فعّال في هذا النطاق حالياً.</small>
               )}
               {d.archivedAt ? (
                 <small>توقف: {directiveDate(d.archivedAt)}</small>
@@ -211,13 +211,13 @@ function ManagedList({
           close={() => setArchiving(null)}
           saved={() => {
             setArchiving(null)
-            setNotice('توقف التوجيه، وما انحذف سجله.')
+            setNotice('توقف التوجيه، ولم يُحذف سجله.')
             refresh()
           }}
           submit={() => directivesApi.archive(archiving.id)}
         >
           <h3>{archiving.title}</h3>
-          <p>توقف التوجيه عن الجمهور. هذا إيقاف، مو حذف للسجل أو الإقرارات.</p>
+          <p>يتوقف التوجيه عن الجمهور. وهذا إيقاف، لا حذف للسجل أو الإقرارات.</p>
         </DirectiveDialog>
       )}
     </section>
@@ -415,7 +415,7 @@ function IssueDirective({
           disabled={clauses === null}
         >
           <option value="">
-            {clauses === null ? 'اللائحة مو متوفرة بعد' : 'بلا فقرة مرتبطة'}
+            {clauses === null ? 'اللائحة غير متوفرة بعد' : 'بلا فقرة مرتبطة'}
           </option>
           {[
             ...new Map(
@@ -437,7 +437,7 @@ function IssueDirective({
         </select>
       </label>
       <p className="directive-meta">
-        الإرسال يصدر التوجيه على النطاق المحدد ويطلب إقرار العاملين بيه.
+        يُصدر الإرسال التوجيه على النطاق المحدد ويطلب إقرار العاملين به.
       </p>
     </DirectiveDialog>
   )

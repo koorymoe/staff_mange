@@ -102,11 +102,11 @@ function printInvoice(inv: LeaderInvoice, adjustments: LeaderInvoiceAdjustment[]
   <h1>فاتورة ليدر</h1>
   <p class="code">${esc(inv.accountingCode)}${inv.externalInvoiceNumber ? ` · محاسبياً: ${esc(inv.externalInvoiceNumber)}` : ''}
     · ${esc(new Date(inv.createdAt).toLocaleString('ar-IQ'))}</p>
-  ${inv.serviceStartAt || inv.serviceEndAt ? `<p>🕘 وقت الشغل: البداية ${esc(inv.serviceStartAt ? new Date(inv.serviceStartAt).toLocaleString('ar-IQ') : '—')} ← النهاية ${esc(inv.serviceEndAt ? new Date(inv.serviceEndAt).toLocaleString('ar-IQ') : '—')}</p>` : ''}
+  ${inv.serviceStartAt || inv.serviceEndAt ? `<p>🕘 وقت العمل: البداية ${esc(inv.serviceStartAt ? new Date(inv.serviceStartAt).toLocaleString('ar-IQ') : '—')} ← النهاية ${esc(inv.serviceEndAt ? new Date(inv.serviceEndAt).toLocaleString('ar-IQ') : '—')}</p>` : ''}
   ${identity}
   <h2>بنود التنفيذ — ${esc(inv.systems.join('، ') || '—')} · ${esc(inv.totalDeviceCount)} جهاز</h2>
   <table><thead><tr><th>البند</th><th>العدد</th><th>تفاصيل</th></tr></thead>
-    <tbody>${itemRows || '<tr><td colspan="3"><small>ماكو بنود</small></td></tr>'}</tbody></table>
+    <tbody>${itemRows || '<tr><td colspan="3"><small>لا توجد بنود</small></td></tr>'}</tbody></table>
   ${materialRows ? `<h2>المواد</h2><table><thead><tr><th>المادة</th><th>الكمية</th><th>المجموع</th></tr></thead><tbody>${materialRows}</tbody></table>` : ''}
   <div class="tot">
     <div><span>تكاليف التنفيذ</span><b>${esc(money(inv.executionCost))}</b></div>
@@ -114,7 +114,7 @@ function printInvoice(inv: LeaderInvoice, adjustments: LeaderInvoiceAdjustment[]
     <div><span>الخصم</span><b>${esc(money(inv.discountValue))}</b></div>
     <div class="net"><span>المجموع الصافي</span><span>${esc(money(inv.netTotal))}</span></div>
   </div>
-  ${inv.isFree ? `<p><b>🎁 شغل مجاني — ${esc(inv.freeReasonLabel || 'بلا سبب مسجَّل')}</b>${inv.freeReasonNote ? ` · ${esc(inv.freeReasonNote)}` : ''}</p>` : ''}
+  ${inv.isFree ? `<p><b>🎁 عمل مجاني — ${esc(inv.freeReasonLabel || 'بلا سبب مسجَّل')}</b>${inv.freeReasonNote ? ` · ${esc(inv.freeReasonNote)}` : ''}</p>` : ''}
   ${adjRows ? `<h2>تعديلات المحاسب</h2>${adjRows}` : ''}
 </body></html>`
 
@@ -365,7 +365,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
   }
 
   const revoke = async (inv: LeaderInvoice) => {
-    const reason = (await askInput(`ليش تسحب اعتماد الفاتورة ${inv.accountingCode}؟\n(السبب إجباري — المراقب والمدير راح يقرونه)`))
+    const reason = (await askInput(`لماذا تسحب اعتماد الفاتورة ${inv.accountingCode}؟\n(السبب إلزامي — سيقرؤه المراقب والمدير)`))
     if (!reason) return
     setBusyId(inv.id)
     try {
@@ -472,7 +472,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
           { k: 'AUDIT' as const, t: '🔍 بانتظار التدقيق', c: counts.AUDIT },
           { k: 'PENDING' as const, t: '⏳ بانتظار الاعتماد', c: counts.PENDING },
           { k: 'MONITOR' as const, t: '👁️ بانتظار تدقيق المراقب', c: counts.MONITOR },
-          { k: 'REVIEWED' as const, t: '✅ الي دقّقها المراقب', c: counts.REVIEWED },
+          { k: 'REVIEWED' as const, t: '✅ ما دقّقه المراقب', c: counts.REVIEWED },
           { k: 'APPROVED' as const, t: '✔ الفواتير المكتملة', c: counts.APPROVED },
           { k: 'NO_NUMBER' as const, t: '🔗 معتمدة بلا رقم فاتورة', c: counts.NO_NUMBER },
           { k: 'ALL' as const, t: 'الكل', c: counts.ALL },
@@ -509,22 +509,22 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
       <p className="mt-3 rounded-xl border px-3 py-2 text-[12px] font-bold leading-relaxed"
         style={{ borderColor: 'var(--bd-line)', color: 'var(--t-body)' }}>
         {tab === 'AUDIT' && (monitorSeat
-          ? 'ⓘ هاي كومة المحاسب قبل التدقيق — مو شغلك. شغلك بتبويب «بانتظار تدقيق المراقب».'
-          : 'ⓘ شغلك هنا: افتح الفاتورة، طابق مبلغها، وأشّر الحكم (مطابق / غير مطابق / خطأ بالسعر). وبعد الحكم تنتقل لـ«بانتظار الاعتماد».')}
+          ? 'ⓘ هذه فواتير المحاسب قبل التدقيق — ليست من مهامك. مهامك في تبويب «بانتظار تدقيق المراقب».'
+          : 'ⓘ مهمتك هنا: افتح الفاتورة، وطابق مبلغها، وحدّد الحكم (مطابق / غير مطابق / خطأ في السعر). وبعد الحكم تنتقل إلى «بانتظار الاعتماد».')}
         {tab === 'PENDING' && (monitorSeat
-          ? 'ⓘ هاي رجعت للمحاسب حتى يعتمدها — دورك خلص بيها.'
-          : 'ⓘ هاي انحكم عليها وتنتظر اعتمادك. تكدر تعتمدها برقم الفاتورة المحاسبية، أو تدزّها للمراقب لو تريد عين ثانية.')}
+          ? 'ⓘ عادت هذه إلى المحاسب ليعتمدها — انتهى دورك فيها.'
+          : 'ⓘ صدر الحكم على هذه وتنتظر اعتمادك. يمكنك اعتمادها برقم الفاتورة المحاسبية، أو إرسالها إلى المراقب إن أردت مراجعة ثانية.')}
         {tab === 'MONITOR' && (monitorSeat
-          ? 'ⓘ هاي شغلك: المحاسب دزّها إلك. افتح الفاتورة، اقرا حكمه ومبالغها، وأشّر «سليم» أو «ملاحظة» بسببها. وبعد ما تأشّر تلگاها بتبويب «الي دقّقها المراقب».'
-          : 'ⓘ هاي دزّيتها للمراقب وتنتظر بتّه. لمّا يبتّ ترجعلك بـ«بانتظار الاعتماد» بحكمه ظاهراً.')}
+          ? 'ⓘ هذه من مهامك: أرسلها المحاسب إليك. افتح الفاتورة، واقرأ حكمه ومبالغها، وحدّد «سليم» أو «ملاحظة» مع السبب. وبعد التحديد تجدها في تبويب «ما دقّقه المراقب».'
+          : 'ⓘ أرسلت هذه إلى المراقب وتنتظر قراره. وعندما يبتّ فيها تعود إليك في «بانتظار الاعتماد» مع حكمه.')}
         {tab === 'REVIEWED' && (monitorSeat
-          ? 'ⓘ هاي الي دقّقتها إنت — للاطلاع والرجعة، وحكمك وملاحظتك مكتوبين بكل صف.'
-          : 'ⓘ هاي بتّ بيها المراقب فعلاً — حكمه وملاحظته ظاهرين بالصف.')}
-        {tab === 'APPROVED' && 'ⓘ هاي خلصت: انعتمدت وطلع إلها رقم محاسبي. للاطلاع بس — ولو انعتمدت بالغلط، سحب الاعتماد يرجّعها للطابور.'}
-        {tab === 'NO_NUMBER' && 'ⓘ معتمدة بس ماكو إلها رقم فاتورة محاسبية — اربط الرقم حتى تخلص ورقتها. (المجانية والشغل داخل الشركة ما تحتاج رقم.)'}
-        {tab === 'ALL' && 'ⓘ كل الفواتير بكل مراحلها (ما عدا الشغل داخل الشركة — إله تبويبه).'}
-        {tab === 'INTERNAL' && 'ⓘ الشغل داخل الشركة معزول هنا: ماكو زبون، والمبلغ تقدير. ومنه تنزّل إكسل الشهر.'}
-        {tab === 'PRICES' && 'ⓘ هاي مو فواتير: أسعار يقترحها النظام من معدّل الفواتير اليدوية. راجعها إذا إنت المحاسب، وبعدها المالك يعتمدها.'}
+          ? 'ⓘ هذه ما دقّقته أنت — للاطلاع والرجوع إليها، وحكمك وملاحظتك مكتوبان في كل صف.'
+          : 'ⓘ بتّ المراقب في هذه فعلاً — حكمه وملاحظته ظاهران في الصف.')}
+        {tab === 'APPROVED' && 'ⓘ اكتملت هذه: اعتُمدت وصدر لها رقم محاسبي. للاطلاع فقط — وإن اعتُمدت خطأً، فسحب الاعتماد يعيدها إلى قائمة الانتظار.'}
+        {tab === 'NO_NUMBER' && 'ⓘ معتمدة لكن ليس لها رقم فاتورة محاسبية — اربط الرقم لتكتمل أوراقها. (المجانية والعمل داخل الشركة لا تحتاج رقماً.)'}
+        {tab === 'ALL' && 'ⓘ كل الفواتير بجميع مراحلها (عدا العمل داخل الشركة — فله تبويبه).'}
+        {tab === 'INTERNAL' && 'ⓘ العمل داخل الشركة مفصول هنا: لا يوجد زبون، والمبلغ تقديري. ومن هنا تنزّل ملف إكسل الشهر.'}
+        {tab === 'PRICES' && 'ⓘ هذه ليست فواتير: أسعار يقترحها النظام من معدّل الفواتير اليدوية. راجعها إن كنت المحاسب، ثم يعتمدها المالك.'}
       </p>
 
       {/* ═══ إكسل الشهر — شغل داخل الشركة ═══
@@ -552,7 +552,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
             {expBusy ? 'جاري التحضير…' : '⬇ تنزيل إكسل الشهر'}
           </button>
           <p className="text-[11px] text-indigo-800">
-            الملف يشمل الحجوزات الداخلية **بلا فاتورة** بعد — تطلع بخانة «ماكو فاتورة».
+            يشمل الملف الحجوزات الداخلية التي **ليس لها فاتورة** بعد — وتظهر في خانة «لا توجد فاتورة».
           </p>
           {expErr && <p className="w-full text-[11px] font-bold text-red-600">{expErr}</p>}
         </div>
@@ -598,7 +598,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
         مجموعها: <b className="text-brand-800">{sumShown.toLocaleString()} د.ع</b>
         {counts.NO_NUMBER > 0 && tab !== 'NO_NUMBER' && (
           <span className="mr-3 text-amber-700">
-            ⚠ أكو {counts.NO_NUMBER} فاتورة معتمدة بلا رقم فاتورة محاسبية
+            ⚠ توجد {counts.NO_NUMBER} فاتورة معتمدة بلا رقم فاتورة محاسبية
           </span>
         )}
       </div>
@@ -730,7 +730,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
                       <span className="mt-1 block text-center text-[10.5px] font-bold text-red-600">
                         ↩ انسحب اعتمادها {inv.revokedCount} مرة
                         {/* (دازاي 10-25) «اريد اعرف منو الي سحب الاعتماد» */}
-                        <span className="block font-semibold text-red-700">سحبه: {inv.revokedByName ?? 'ما انسجّل اسمه'}</span>
+                        <span className="block font-semibold text-red-700">سحبه: {inv.revokedByName ?? 'لم يُسجّل اسمه'}</span>
                         {inv.revokeReason && <span className="block font-normal text-red-600">السبب: {inv.revokeReason}</span>}
                       </span>
                     )}
@@ -905,7 +905,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
       {linkFor && (
         <Modal title="🔗 ربط رقم الفاتورة المحاسبية" onClose={() => setLinkFor(null)} size="md" busy={busyId === linkFor.id} closeOnBackdrop={false}>
             <p className="mt-1 text-xs text-slate-500">
-              هاي فاتورة انعتمدت قبل ما يصير الرقم إجبارياً — اربطها برقمها حتى يكتمل الأرشيف.
+              هذه فاتورة اعتُمدت قبل أن يصبح الرقم إلزامياً — اربطها برقمها ليكتمل الأرشيف.
               <br />كود المحاسبة: <span className="font-mono font-bold text-brand-700">{linkFor.accountingCode}</span>
               {' · '}المجموع: <b>{linkFor.netTotal.toLocaleString()} د.ع</b>
             </p>
@@ -984,7 +984,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
               placeholder="مثال: تقدير الإداري جان غلط، والمعتمد فاتورة الليدر"
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
             />
-            <p className="mt-1 text-[11px] text-slate-500">السبب ينحفظ مع الفاتورة — التعديل على مبلغ ما يمر بلا تفسير.</p>
+            <p className="mt-1 text-[11px] text-slate-500">يُحفظ السبب مع الفاتورة — لا يمرّ تعديل مبلغ بلا تفسير.</p>
 
             {adjErr && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{adjErr}</p>}
 
@@ -1034,13 +1034,13 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
               ))}
             </div>
 
-            <label className="mb-1 mt-3 block text-xs font-bold text-slate-500">المبلغ الي دخل فعلاً (اختياري)</label>
+            <label className="mb-1 mt-3 block text-xs font-bold text-slate-500">المبلغ الذي دخل فعلاً (اختياري)</label>
             <input
               inputMode="numeric"
               value={auditAmount}
               onChange={(e) => setAuditAmount(e.target.value)}
               {...onEnter(saveAudit, { disabled: busyId !== null })}
-              placeholder="اتركه فاضي إذا نفس مبلغ الفاتورة"
+              placeholder="اتركه فارغاً إذا كان مبلغ الفاتورة نفسه"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
             />
 
@@ -1054,7 +1054,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
               placeholder="مثال: الموظف أخذ ١٢٠ ألف والفاتورة ١٠٠ ألف"
               className="w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
             />
-            <p className="mt-1 text-[11px] text-slate-400">👁️ المراقب والمدير راح يقرون هذي الملاحظة.</p>
+            <p className="mt-1 text-[11px] text-slate-400">👁️ سيقرأ المراقب والمدير هذه الملاحظة.</p>
 
             {auditErr && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{auditErr}</p>}
 
@@ -1080,7 +1080,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
               الفاتورة راح تنتقل لطابور المراقب حتى يراجعها ويدققها، وترجعلك بحكمه.
               حكمك ({AUDIT_VERDICTS.find((v) => v.key === monitorFor.auditVerdict)?.label ?? '—'}) يبقى محفوظاً.
             </p>
-            <label className="mt-4 block text-sm font-medium text-slate-600">شنو تريد المراقب ينتبهله؟</label>
+            <label className="mt-4 block text-sm font-medium text-slate-600">ما الذي تريد أن ينتبه له المراقب؟</label>
             <textarea
               value={monitorNote}
               onChange={(e) => setMonitorNote(e.target.value)}
@@ -1128,7 +1128,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
               value={decideNote}
               onChange={(e) => setDecideNote(e.target.value)}
               rows={3}
-              placeholder={decideVerdict === 'FLAGGED' ? 'المحاسب لازم يعرف شنو يصلّح' : 'اختيارية'}
+              placeholder={decideVerdict === 'FLAGGED' ? 'يجب أن يعرف المحاسب ما الذي يُصلحه' : 'اختيارية'}
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
             />
             {decideErr && <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700">{decideErr}</p>}
@@ -1155,7 +1155,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
 
             {/* قرار (ع) 10-10: المجانية ما إلها فاتورة بالنظام الثاني — تنعتمد بلا رقم */}
             {noNumberInv(approveFor) && (
-              <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{isInternalInv(approveFor) ? '🏭 شغل داخل الشركة — ينعتمد بلا رقم فاتورة محاسبية.' : approveFor.auditVerdict === 'CREDIT' ? '⏳ آجل — ينعتمد بالضغط بلا رقم فاتورة؛ الفلوس تنسجّل بسجل الآجل وقت توصل.' : '🎁 فاتورة مجانية — تنعتمد بلا رقم فاتورة محاسبية.'}</p>
+              <p className="mt-4 rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-800">{isInternalInv(approveFor) ? '🏭 عمل داخل الشركة — يُعتمد بلا رقم فاتورة محاسبية.' : approveFor.auditVerdict === 'CREDIT' ? '⏳ آجل — يُعتمد بالضغط بلا رقم فاتورة؛ وتُسجَّل الأموال في سجل الآجل حين تصل.' : '🎁 فاتورة مجانية — تُعتمد بلا رقم فاتورة محاسبية.'}</p>
             )}
             {!noNumberInv(approveFor) && <>
             <label className="mt-4 block text-sm font-medium text-slate-600">
@@ -1173,8 +1173,8 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-brand-500"
             />
             <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">
-              الرقم ينحفظ ويتأرشف مع الفاتورة، وتكدر تدوّر بيه بعدين من خانة البحث فوق.
-              وما ينعاد على فاتورة ثانية.
+              يُحفظ الرقم ويُؤرشف مع الفاتورة، ويمكنك البحث به لاحقاً من خانة البحث أعلاه.
+              ولا يُكرَّر على فاتورة أخرى.
             </p>
             </>}
 
@@ -1227,14 +1227,14 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
             </div>
 
             <section className="mt-4 rounded-xl bg-slate-50 p-4">
-              <h4 className="mb-2 text-sm font-bold text-slate-700">منو رفعها</h4>
+              <h4 className="mb-2 text-sm font-bold text-slate-700">من رفعها</h4>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <p>الليدر: <b>{details.employeeName || '—'}</b></p>
                 <p>الدور: {details.employeeRole || '—'}</p>
                 <p dir="ltr" className="text-right">الهاتف: {details.employeePhone || '—'}</p>
                 <p>التاريخ: {new Date(details.createdAt).toLocaleString('ar-IQ')}</p>
                 {(details.serviceStartAt || details.serviceEndAt) && (
-                  <p>🕘 وقت الشغل: البداية {details.serviceStartAt ? new Date(details.serviceStartAt).toLocaleString('ar-IQ') : '—'} ← النهاية {details.serviceEndAt ? new Date(details.serviceEndAt).toLocaleString('ar-IQ') : '—'}</p>
+                  <p>🕘 وقت العمل: البداية {details.serviceStartAt ? new Date(details.serviceStartAt).toLocaleString('ar-IQ') : '—'} ← النهاية {details.serviceEndAt ? new Date(details.serviceEndAt).toLocaleString('ar-IQ') : '—'}</p>
                 )}
                 <p>الحالة: {details.status === 'APPROVED' ? '✔ مكتملة (معتمدة)'
                   : atMonitor(details) ? '👁️ بانتظار تدقيق المراقب'
@@ -1344,7 +1344,7 @@ export default function LeaderInvoicesListPage({ embedded }: EmbeddedProps = {})
                       </td>
                     </tr>
                   ))}
-                  {details.items.length === 0 && <tr><td colSpan={3} className="py-2 text-slate-400">ماكو بنود</td></tr>}
+                  {details.items.length === 0 && <tr><td colSpan={3} className="py-2 text-slate-400">لا توجد بنود</td></tr>}
                 </tbody>
               </table>
             </section>
