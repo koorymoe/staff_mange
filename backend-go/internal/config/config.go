@@ -25,7 +25,6 @@ type Config struct {
 	DeepgramModel  string
 	SonioxKey      string
 	SonioxModel    string
-	VoicePolish    bool
 	ElevenLabsKey  string
 	// (11-17) 🔊 صوت كمال
 	ElevenVoiceID  string
@@ -163,7 +162,6 @@ func load() *Config {
 		DeepgramModel:  getEnv("DEEPGRAM_MODEL", "nova-3"),
 		SonioxKey:      getEnv("SONIOX_API_KEY", ""),
 		SonioxModel:    getEnv("SONIOX_MODEL", ""),
-		VoicePolish:    getEnv("AI_VOICE_POLISH", "1") == "1",
 		ElevenLabsKey:  getEnv("ELEVENLABS_API_KEY", ""),
 		ElevenVoiceID:  getEnv("ELEVENLABS_VOICE_ID", ""),
 		ElevenTTSModel: getEnv("ELEVENLABS_TTS_MODEL", ""),

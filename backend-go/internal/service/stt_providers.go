@@ -13,7 +13,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go"
 )
 
 // ═══ 👂 أذن قابلة للتبديل (دازاي 10-29) ═══
@@ -93,7 +92,7 @@ func CompareSTT(ctx context.Context, all []NamedSTT, audio []byte, ct string) []
 				p.Timeout = 40 * time.Second
 			}
 			t, err := p.run(ctx, audio, ct)
-			r := STTResult{Name: p.Name, Text: DefaultVoiceLexicon.Apply(t), Seconds: time.Since(start).Round(100 * time.Millisecond).Seconds()}
+			r := STTResult{Name: p.Name, Text: t, Seconds: time.Since(start).Round(100 * time.Millisecond).Seconds()}
 			if err != nil {
 				r.Error = err.Error()
 			}
@@ -130,11 +129,6 @@ func NewDeepgramSTT(key, model string) *DeepgramSTT {
 
 func (d *DeepgramSTT) Transcribe(ctx context.Context, audio []byte, ct string) (string, error) {
 	url := "https://api.deepgram.com/v1/listen?language=ar&smart_format=true&model=" + d.model
-	if terms := DefaultVoiceLexicon.TopTerms(80); len(terms) > 0 && strings.HasPrefix(d.model, "nova-3") {
-		for _, t := range terms {
-			url += "&keyterm=" + urlEscape(t)
-		}
-	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(audio))
 	if err != nil {
 		return "", err
@@ -226,7 +220,6 @@ func (s *SonioxSTT) Transcribe(ctx context.Context, audio []byte, ct string) (st
 	defer func() { _ = s.do(context.Background(), http.MethodDelete, "/files/"+file.ID, nil, "", nil) }()
 	body, _ := json.Marshal(map[string]any{
 		"model": s.model, "file_id": file.ID, "language_hints": []string{"ar"},
-		"context": strings.Join(DefaultVoiceLexicon.TopTerms(150), ", "),
 	})
 	var tr struct {
 		ID     string `json:"id"`
@@ -260,43 +253,6 @@ func (s *SonioxSTT) Transcribe(ctx context.Context, audio []byte, ct string) (st
 		return t, nil
 	}
 	return "", errors.New("soniox: ما فهم الصوت")
-}
-
-// ── تصحيح بالقاموس بعد التحويل (Haiku) ──
-
-const voicePolishPrompt = `هذا نص محوّل من بصمة صوت عراقية. صلّح بس الكلمات الي واضح إنها انكتبت غلط وهي من القائمة (أسماء وكلمات شغل).
-لا تغيّر المعنى ولا اللهجة ولا ترتيب الكلام، ولا تضيف ولا تشيل شي. إذا ماكو غلط رجّع النص نفسه. رجّع النص بس.
-القائمة: `
-
-// PolishTranscript يمرّر النص على Haiku ويا القاموس. يرجّع الأصلي إذا صار أي خلل.
-func PolishTranscript(ctx context.Context, client *anthropic.Client, model, text string) string {
-	if client == nil || DefaultVoiceLexicon == nil || strings.TrimSpace(text) == "" {
-		return text
-	}
-	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
-	defer cancel()
-	llm := anthropicLLM{c: client}
-	resp, err := llm.New(ctx, anthropic.MessageNewParams{
-		Model: anthropic.Model(model), MaxTokens: 600,
-		System:   []anthropic.TextBlockParam{{Text: voicePolishPrompt + strings.Join(DefaultVoiceLexicon.TopTerms(400), "، ")}},
-		Messages: []anthropic.MessageParam{anthropic.NewUserMessage(anthropic.NewTextBlock(text))},
-	})
-	if err != nil {
-		return text
-	}
-	RecordAIUsage("VOICE_POLISH", model, resp.Usage)
-	var b strings.Builder
-	for _, blk := range resp.Content {
-		if t, ok := blk.AsAny().(anthropic.TextBlock); ok {
-			b.WriteString(t.Text)
-		}
-	}
-	out := strings.TrimSpace(b.String())
-	// حارس: إذا تغيّر الطول هواي فهو مو تصحيح
-	if out == "" || len([]rune(out)) > len([]rune(text))*3/2+10 || len([]rune(out)) < len([]rune(text))/2 {
-		return text
-	}
-	return out
 }
 
 func short(b []byte) string {

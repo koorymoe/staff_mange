@@ -3560,13 +3560,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		}, cfg.AISecretaryDailyCap) // حارس فاتورة
 		irisBrain.SetWebSearch(cfg.AIIrisWebSearch)
 		secHandler.SetBrain(irisBrain)
-		// 👂 أذن تتعلم (دازاي 10-29): ورقة المصطلحات + كلمات النظام + تصحيحات المالك
-		service.DefaultVoiceLexicon = service.NewVoiceLexicon(db)
-		service.StartVoiceLexicon(service.DefaultVoiceLexicon)
-		voiceLex := handler.NewVoiceLexiconHandler(db)
-		secs["voice"].Set("GET /api/voice/terms", "voice.get_terms", voiceLex.List)
-		secs["voice"].Set("POST /api/voice/terms", "voice.post_terms", voiceLex.Add)
-		secs["voice"].Set("DELETE /api/voice/terms", "voice.delete_terms", voiceLex.Delete)
+		// (دازاي 12-11) «قاموس الأذن» انحذف من النظام جذرياً — الصوت يتحوّل بلا قاموس ولا تصحيح بعده.
 		// 🎙️ أذن كمال (دازاي 10-29): كل المزوّدات المفعّلة بمفاتيحها، والأساسي AI_IRIS_VOICE.
 		// Whisper ما يدخل بمسار كمال (بطيء وضعيف بالعراقي) — يبقى للإنجازات بس.
 		var sttAll []service.NamedSTT
@@ -3590,12 +3584,6 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		if e := service.NewElevenLabsSTT(cfg.ElevenLabsKey, cfg.ElevenSTTModel); e != nil {
 			sttAll = append(sttAll, service.NamedSTT{Name: "elevenlabs", P: e})
 		}
-		var polish func(ctx context.Context, text string) string
-		if cfg.VoicePolish && secClient != nil {
-			polish = func(ctx context.Context, text string) string {
-				return service.PolishTranscript(ctx, secClient, cfg.AIModel, text)
-			}
-		}
 		primary := ""
 		for _, p := range sttAll {
 			if p.Name == cfg.AIIrisVoice || (primary == "" && cfg.AIIrisVoice != "whisper") {
@@ -3603,8 +3591,8 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 				secHandler.SetSTT(p.P)
 			}
 		}
-		secHandler.SetVoiceProviders(primary, sttAll, polish)
-		log.Printf("🎙️ أذن كمال: الأساسي «%s» من %d مزوّد (تصحيح القاموس: %v)", primary, len(sttAll), polish != nil)
+		secHandler.SetVoiceProviders(primary, sttAll)
+		log.Printf("🎙️ أذن كمال: الأساسي «%s» من %d مزوّد", primary, len(sttAll))
 		// 🏛️ الهيكل الجديد (دازاي 10-29): إدارات ووحدات ومناصب — فوك الأدوار
 		orgService := service.NewOrgService(db)
 		// الكتالوج أول — وإلا حزم الوحدات تنزرع ناقصة على قاعدة جديدة

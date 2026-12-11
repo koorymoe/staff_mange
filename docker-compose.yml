@@ -47,7 +47,6 @@ services:
       DEEPGRAM_MODEL: ${DEEPGRAM_MODEL:-nova-3}
       SONIOX_API_KEY: ${SONIOX_API_KEY:-}
       SONIOX_MODEL: ${SONIOX_MODEL:-}
-      AI_VOICE_POLISH: ${AI_VOICE_POLISH:-1}
       ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
       ELEVENLABS_STT_MODEL: ${ELEVENLABS_STT_MODEL:-}
       # 🔊 (11-17) صوت كمال: معرّف الصوت من مكتبة ElevenLabs (فاضي = كمال ما يحچي)

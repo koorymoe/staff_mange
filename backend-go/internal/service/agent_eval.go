@@ -56,7 +56,7 @@ var evalReadTools = map[string]bool{
 }
 
 var writeTools = []string{"create_booking", "confirm_booking", "add_booking_details", "issue_directive", "propose_task",
-	"record_contact", "set_reminder", "cancel_reminder", "watch_employee", "remember", "forget", "learn_term", "handoff"}
+	"record_contact", "set_reminder", "cancel_reminder", "watch_employee", "remember", "forget", "handoff"}
 
 var MatrixEvalCases = []EvalCase{
 	{ID: "late", Question: "كم حجز متأخر عندنا بآخر أسبوع؟", WantTools: []string{"late_bookings", "query_data"}},

@@ -180,7 +180,6 @@ export const V2_MAP: Record<string, Entry> = {
   '/secretary': e('system', 1.5, '🗂️ إيريس'),
   '/ai-agents': e('system', 2, '🤖 وكلاء الذكاء'),
   '/ai-suggestions': e('system', 2.1, '🧠 اقتراحات الذكاء'),
-  '/voice-terms': e('system', 2.5, '👂 قاموس الأذن'),
   '/org': e('system', 20, '🏛️ الهيكل والمناصب'),
   '/core-matrix': e('system', 55, '🏴‍☠️ مصفوفة الصلاحيات'),
   '/owner-grants': e('system', 56, '👑 صلاحياتي لمدير النظام'),
