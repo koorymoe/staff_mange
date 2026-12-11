@@ -2627,6 +2627,62 @@ END $function$
 		`,
 		},
 		{
+			Version: "0584_command_equipment_maintenance",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmEquipmentPlan" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"equipmentId" text NOT NULL,
+	"title" text NOT NULL,
+	"everyHours" integer,
+	"everyDays" integer,
+	"baseOn" date NOT NULL,
+	"baseHours" numeric(9,1) DEFAULT 0 NOT NULL,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"retiredAt" timestamp with time zone,
+	"retiredById" text,
+	"retireReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmEquipmentService" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"equipmentId" text NOT NULL,
+	"planId" text,
+	"kind" text NOT NULL,
+	"servicedOn" date NOT NULL,
+	"hoursAt" numeric(9,1) NOT NULL,
+	"description" text NOT NULL,
+	"vendor" text,
+	"cost" numeric(14,0),
+	"projectId" text,
+	"costId" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmEquipmentPlan" ADD CONSTRAINT "PmEquipmentPlan_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmEquipmentService" ADD CONSTRAINT "PmEquipmentService_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "PmEquipmentPlan_equipment_idx" ON public."PmEquipmentPlan" USING btree ("equipmentId");
+			CREATE INDEX IF NOT EXISTS "PmEquipmentService_equipment_idx" ON public."PmEquipmentService" USING btree ("equipmentId", "servicedOn");
+			CREATE INDEX IF NOT EXISTS "PmEquipmentService_plan_idx" ON public."PmEquipmentService" USING btree ("planId");
+			ALTER TABLE "PmEquipmentPlan" ADD CONSTRAINT "PmEquipmentPlan_check" CHECK (((char_length(title) >= 3) AND (char_length(title) <= 120) AND (("everyHours" IS NOT NULL) OR ("everyDays" IS NOT NULL)) AND (("everyHours" IS NULL) OR (("everyHours" >= 1) AND ("everyHours" <= 20000))) AND (("everyDays" IS NULL) OR (("everyDays" >= 1) AND ("everyDays" <= 3650))) AND ("baseHours" >= (0)::numeric)));
+			ALTER TABLE "PmEquipmentPlan" ADD CONSTRAINT "PmEquipmentPlan_retire_check" CHECK ((("retiredAt" IS NULL) OR (("retiredById" IS NOT NULL) AND (COALESCE(char_length("retireReason"), 0) >= 3))));
+			ALTER TABLE "PmEquipmentService" ADD CONSTRAINT "PmEquipmentService_kind_check" CHECK ((kind = ANY (ARRAY['preventive'::text, 'repair'::text, 'inspection'::text])));
+			ALTER TABLE "PmEquipmentService" ADD CONSTRAINT "PmEquipmentService_check" CHECK (((char_length(description) >= 3) AND (char_length(description) <= 300) AND ("hoursAt" >= (0)::numeric) AND ((cost IS NULL) OR (cost >= (0)::numeric)) AND ((vendor IS NULL) OR (char_length(vendor) <= 160)) AND (("costId" IS NULL) OR ("projectId" IS NOT NULL))));
+			ALTER TABLE "PmEquipmentService" ADD CONSTRAINT "PmEquipmentService_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmEquipmentPlan" ADD CONSTRAINT "PmEquipmentPlan_equipmentId_fkey" FOREIGN KEY ("equipmentId") REFERENCES "PmEquipment"(id);
+			ALTER TABLE "PmEquipmentPlan" ADD CONSTRAINT "PmEquipmentPlan_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmEquipmentPlan" ADD CONSTRAINT "PmEquipmentPlan_retiredById_fkey" FOREIGN KEY ("retiredById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmEquipmentService" ADD CONSTRAINT "PmEquipmentService_equipmentId_fkey" FOREIGN KEY ("equipmentId") REFERENCES "PmEquipment"(id);
+			ALTER TABLE "PmEquipmentService" ADD CONSTRAINT "PmEquipmentService_planId_fkey" FOREIGN KEY ("planId") REFERENCES "PmEquipmentPlan"(id);
+			ALTER TABLE "PmEquipmentService" ADD CONSTRAINT "PmEquipmentService_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmEquipmentService" ADD CONSTRAINT "PmEquipmentService_costId_fkey" FOREIGN KEY ("costId") REFERENCES "PmCost"(id);
+			ALTER TABLE "PmEquipmentService" ADD CONSTRAINT "PmEquipmentService_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmEquipmentService" ADD CONSTRAINT "PmEquipmentService_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",

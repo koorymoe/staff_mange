@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Badge, Empty, ErrorBox, Field, Kpi, Loading, Modal, PageHead } from '../kit'
 import { api, askText, errMsg, fmtDate, money, post, put, toast, today, useLoad } from '../kitlib'
 import { OWNERSHIP, type Detail, type Equipment, type EquipmentUse, type Party } from './types'
+import { MaintenancePanel } from './Maintenance'
 
 // ═══ 🚜 سجل المعدات والآليات (الموجة الثانية ١٧) ═══
 // المعدة برمز وكلفة ساعة؛ تشغيلها على مشروع يكتب كلفته مصروفاً على المشروع تلقائياً.
@@ -89,7 +90,7 @@ export function EquipmentPage() {
   }
   return (
     <div className="edx stack">
-      <PageHead title="المعدات والآليات" sub="كل معدة برمز وكلفة ساعة — تشغيلها على مشروع يُكتب مصروفاً عليه تلقائياً">
+      <PageHead title="المعدات والآليات" sub="كل معدة برمز وكلفة ساعة — تشغيلها على مشروع يُكتب مصروفاً عليه تلقائياً، وخطة صيانتها تُحسب من ساعات التشغيل">
         <button className="btn primary" onClick={() => setOpen('new')}>＋ معدة</button>
         <button className="btn" onClick={d.reload}>↻ تحديث</button>
       </PageHead>
@@ -121,6 +122,7 @@ export function EquipmentPage() {
           </table>
         </div>
       )}
+      <MaintenancePanel eqs={live} onChanged={d.reload} />
       {open && <EquipmentModal eq={open === 'new' ? undefined : open} onClose={() => setOpen(null)} onSaved={() => { setOpen(null); d.reload() }} />}
       {hist && <HistoryModal eq={hist} onClose={() => setHist(null)} />}
     </div>
