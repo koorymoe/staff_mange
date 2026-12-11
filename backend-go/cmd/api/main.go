@@ -43,7 +43,6 @@ import (
 	"staffmange-api/internal/service"
 	"staffmange-api/internal/storage"
 	"staffmange-api/internal/telegram"
-	"staffmange-api/internal/whatsapp"
 )
 
 func main() {
@@ -3803,69 +3802,9 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		secs["secretary"].Set("POST /api/secretary/notes", "secretary.post_notes", secHandler.AddNote)
 		secs["secretary"].Set("PUT /api/secretary/notes/{id}/done", "secretary.put_notes_by_id_done", secHandler.NoteDone)
 		secs["secretary"].Set("DELETE /api/secretary/notes/{id}", "secretary.delete_notes_by_id", secHandler.DeleteNote)
-		// 💬 وكيلي الواتساب: الجودة والحجوزات (دازاي 10-23 — docs/ai-quality-booking-plan.md).
-		// مطفيين لحد ما المالك يشغّلهم والواتساب ينربط؛ وضع التجربة للمالك يشتغل هسه.
-		{
-			service.SetAIBudget(service.WaAgentQuality, cfg.AIQualityDailyUSD)
-			service.SetAIBudget(service.WaAgentBooking, cfg.AIBookingDailyUSD)
-			waClient := whatsapp.New(cfg.WaToken, cfg.WaPhoneID, cfg.WaAppSecret, cfg.WaVerifyToken)
-			waSvc := service.NewWaAgentService(db, repository.NewWaRepository(db), waClient, bookingService,
-				qualityFollowUpRepo, repository.NewMatrixProposalRepository(db), bookingDeleteRepo,
-				repository.NewSystemSwitchRepository(db), notificationRepo, aiAgentNames.AgentName)
-			waSvc.DailyNew, waSvc.TemplateLang = cfg.WaDailyNew, cfg.WaTemplateLng
-			waSvc.Templates = map[string]string{service.WaAgentQuality: cfg.WaTemplateQuality, service.WaAgentBooking: cfg.WaTemplateBooking}
-			waSvc.PrivacyApproved = cfg.WaPrivacyApproved
-			waSvc.SetBrain(service.WaAgentQuality, service.NewLuffyWaBrain(service.WaAgentQuality,
-				service.NewAnthropicClientFor(service.WaAgentQuality, cfg.AIKeyQuality), cfg.AIModel, 200))
-			waSvc.SetBrain(service.WaAgentBooking, service.NewLuffyWaBrain(service.WaAgentBooking,
-				service.NewAnthropicClientFor(service.WaAgentBooking, cfg.AIKeyBooking), cfg.AIModel, 200))
-			// 📥 الاستقبال (دازاي 11-15): الزبون يراسل/يدز فويس/يتصل والوكيل يرد. بمفتاح وميزانية ابو الحجوزات.
-			waSvc.SetBrain(service.WaAgentReception, service.NewLuffyWaBrain(service.WaAgentReception,
-				service.NewAnthropicClientFor(service.WaAgentBooking, cfg.AIKeyBooking), cfg.AIModel, 300))
-			waSvc.SetCustomers(customerRepo)
-			waSvc.SetSlots(matrixSuggestService)
-			if cfg.WhisperURL != "" {
-				// فويس الزبون يتحوّل لنص بـWhisper الداخلي — ما يطلع من السيرفر (قرار 10-05).
-				waSvc.SetTranscriber(voiceAnalysisService.Transcribe)
-			}
-			aiAgentNames.SetEnabled(waSvc.Enabled)
-			waH := handler.NewWaHandler(waSvc, waClient, permissionRepo)
-			requireWa := authz.Strict(permissionRepo, authz.WhatsAppChats) // (دازاي 11-04) صلاحية بيد المالك
-			mux.Handle("GET /api/wa/webhook", http.HandlerFunc(waH.Verify))
-			mux.Handle("POST /api/wa/webhook", http.HandlerFunc(waH.Receive))
-			secs["wa"].Set("GET /api/wa/conversations", "wa.get_conversations", waH.List, requireWa)
-			secs["wa"].Set("GET /api/wa/conversations/{id}", "wa.get_conversations_by_id", waH.Get, requireWa)
-			secs["wa"].Set("POST /api/wa/conversations/{id}/takeover", "wa.post_conversations_by_id_takeover", waH.Takeover, requireWa)
-			secs["wa"].Set("POST /api/wa/conversations/{id}/release", "wa.post_conversations_by_id_release", waH.Release, requireWa)
-			secs["wa"].Set("POST /api/wa/conversations/{id}/send", "wa.post_conversations_by_id_send", waH.Send, requireWa)
-			secs["wa"].Set("POST /api/wa/conversations/{id}/close", "wa.post_conversations_by_id_close", waH.Close, requireWa)
-			secs["wa"].Set("GET /api/wa/actions", "wa.get_actions", waH.Actions, requireWa)
-			secs["wa"].Set("POST /api/wa/actions/{id}/undo", "wa.post_actions_by_id_undo", waH.Undo, requireWa)
-			secs["ai"].Set("PUT /api/ai/agents/{agent}/enabled", "ai.put_agents_by_agent_enabled", waH.SetEnabled)
-			// 📞 المكالمة الحية (دازاي 11-15): منصة الصوت تنادي عقل الوكيل هنا بكل جملة. عام بسر مشترك.
-			waSvc.VoiceReady = cfg.VoiceLLMSecret != ""
-			voiceH := handler.NewVoiceLLMHandler(waSvc, cfg.VoiceLLMSecret)
-			voiceH.TestPhone = cfg.VoiceTestPhone
-			secs["wa"].Set("POST /api/voice/v1/chat/completions", "wa.post_voice_chat_completions", voiceH.ChatCompletions,
-				middleware.RateLimit(300, time.Minute))
-			secs["wa"].Set("POST /api/wa/sandbox/start", "wa.post_sandbox_start", waH.SandboxStart)
-			secs["wa"].Set("POST /api/wa/sandbox/{id}/say", "wa.post_sandbox_by_id_say", waH.SandboxSay)
-			log.Printf("💬 وكلاء الواتساب: الواتساب %s · ابو الجودة %s · ابو الحجوزات %s · الاستقبال %s · فويس الزبون %s",
-				map[bool]string{true: "مربوط", false: "مو مربوط"}[waClient.On()],
-				map[bool]string{true: "شغّال", false: "مطفي"}[waSvc.Enabled(service.WaAgentQuality)],
-				map[bool]string{true: "شغّال", false: "مطفي"}[waSvc.Enabled(service.WaAgentBooking)],
-				map[bool]string{true: "شغّال", false: "مطفي"}[waSvc.Enabled(service.WaAgentReception)],
-				map[bool]string{true: "ينسمع", false: "بلا Whisper"}[waSvc.VoiceOn()])
-			go func() {
-				time.Sleep(2 * time.Minute)
-				for {
-					ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-					waSvc.Scan(ctx)
-					cancel()
-					time.Sleep(10 * time.Minute)
-				}
-			}()
-		}
+		// 💬 وكلاء الواتساب ومحادثاته ووضع تجربته انشالوا (دازاي 12-11): «الغيها نهائيا من النظام، من نكمل
+		// الموظف الرد الآلي عود نسويها». ماكو webhook ولا مسح دوري ولا مكالمة حية ولا شاشة؛ كود الخدمة
+		// (service/wa_*.go وinternal/whatsapp) باقي بلا ربط حتى ينبني عليه، والجداول وبياناتها باقية.
 		secs["secretary"].Set("GET /api/secretary/agenda", "secretary.get_agenda", secHandler.Agenda)
 		// ☀️ رسالة الصبح (٨ص) + 🏆 إشادة الأسبوع (الخميس) — قرار (ع) 10-11
 		morningService := service.NewMatrixMorningService(db, aiRepo, notificationRepo, announcementRepo, agent)

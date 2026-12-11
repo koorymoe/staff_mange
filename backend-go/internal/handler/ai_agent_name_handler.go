@@ -17,14 +17,8 @@ import (
 // اسمهم يطلع للزبون، فلازم يعرّف نفسه بأول رسالة إنه مساعد ذكي.
 
 type AiAgentNameHandler struct {
-	db      *sqlx.DB
-	enabled func(agent string) bool
+	db *sqlx.DB
 }
-
-// SetEnabled مصدر حالة مفتاح تشغيل وكيلي الواتساب.
-func (h *AiAgentNameHandler) SetEnabled(f func(agent string) bool) { h.enabled = f }
-
-func (h *AiAgentNameHandler) on(agent string) bool { return h.enabled != nil && h.enabled(agent) }
 
 func NewAiAgentNameHandler(db *sqlx.DB) *AiAgentNameHandler {
 	h := &AiAgentNameHandler{db: db}
@@ -53,12 +47,7 @@ func (h *AiAgentNameHandler) List(w http.ResponseWriter, _ *http.Request) {
 	WriteJSON(w, http.StatusOK, []map[string]any{
 		{"agent": "MATRIX", "name": h.AgentName("MATRIX"), "editable": true, "default": model.AgentDefaultNames["MATRIX"]},
 		{"agent": "IRIS", "name": h.AgentName("IRIS"), "editable": true, "default": model.AgentDefaultNames["IRIS"]},
-		{"agent": "QUALITY", "name": h.AgentName("QUALITY"), "editable": true, "enabled": h.on("QUALITY"), "built": true, "default": model.AgentDefaultNames["QUALITY"]},
-		{"agent": "BOOKING", "name": h.AgentName("BOOKING"), "editable": true, "enabled": h.on("BOOKING"), "built": true, "default": model.AgentDefaultNames["BOOKING"]},
-		// الاستقبال (دازاي 11-15): نفس وكيل الحجوزات لمّا الزبون هو الي يراسل/يدز فويس/يتصل — اسمه من BOOKING، ومفتاحه لحاله.
-		{"agent": "RECEPTION", "name": h.AgentName("BOOKING"), "editable": false, "enabled": h.on("RECEPTION"), "built": true, "default": model.AgentDefaultNames["BOOKING"]},
-		// المكالمة الحية (دازاي 11-15): نفس الوكيل يرد على مكالمة الزبون بصوته — عبر منصة صوت، بمفتاح لحاله.
-		{"agent": "VOICE", "name": h.AgentName("BOOKING"), "editable": false, "enabled": h.on("VOICE"), "built": true, "default": model.AgentDefaultNames["BOOKING"]},
+		// (دازاي 12-11) وكلاء الواتساب (الجودة، الحجوزات، الاستقبال، المكالمة) انشالوا ويا محادثات الواتساب.
 	})
 }
 

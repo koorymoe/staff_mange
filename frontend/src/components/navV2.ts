@@ -15,13 +15,15 @@ export const V2_GROUPS: { key: V2Group; label: string; icon: string }[] = [
   { key: 'me', label: 'أنا', icon: '👤' },
   // (دازاي 12-11) «بدل الوارد والإعلانات يصير مكتب الإدارة وبداخله التفاصيل»
   { key: 'inbox', label: 'مكتب الإدارة', icon: '🏛️' },
-  { key: 'bookings', label: 'الحجوزات والزبائن', icon: '📅' },
-  { key: 'lines', label: 'الـGPS والطاقة والتصاميم', icon: '🧩' },
-  { key: 'projects', label: 'المشاريع', icon: '🏗️' },
-  { key: 'materials', label: 'المواد والمركبات والأجهزة', icon: '📦' },
-  { key: 'money', label: 'الأموال والرواتب', icon: '💰' },
-  { key: 'people', label: 'الموظفون والدوام', icon: '👥' },
-  { key: 'eval', label: 'التقييم والرقابة', icon: '⭐' },
+  // (دازاي 12-11) «نفس الترتيب بالضبط… بس أسماء الخيارات تصير أسماء الوحدات القديمة»: كل قسم باسم
+  // الوحدة القديمة الي أغلب بنوده منها. «النظام والصلاحيات» ما إله وحدة قديمة، فبقى باسمه.
+  { key: 'bookings', label: 'الحجوزات والتنسيق', icon: '📅' },
+  { key: 'lines', label: 'التقنيين والخدمات', icon: '🧩' },
+  { key: 'projects', label: 'إدارة المشاريع', icon: '🏗️' },
+  { key: 'materials', label: 'العُدد والمركبات', icon: '📦' },
+  { key: 'money', label: 'الحسابات', icon: '💰' },
+  { key: 'people', label: 'إدارة الكوادر', icon: '👥' },
+  { key: 'eval', label: 'مراقبة الوحدات', icon: '⭐' },
   { key: 'system', label: 'النظام والصلاحيات', icon: '⚙️' },
   { key: 'other', label: 'أخرى', icon: '📁' },
 ]
@@ -62,8 +64,6 @@ export const V2_MAP: Record<string, Entry> = {
   // ── الحجوزات والزبائن ──
   '/bookings': e('bookings', 29, '📋 الحجوزات'),
   '/tech-bookings': e('bookings', 29.5, '🛠️ حجوزات التقنيين'),
-  '/whatsapp-conversations': e('bookings', 29.7, '💬 محادثات الواتساب'),
-  '/whatsapp-sandbox': e('bookings', 29.71, '🧪 وضع تجربة الواتساب'),
   '/quotations': e('bookings', 29.75, '🧾 عروض الأسعار'),
   '/customers': e('bookings', 30, '👥 الزبائن'),
   '/vip-customers': e('bookings', 30.1, '⭐ كبار الشخصيات'),
