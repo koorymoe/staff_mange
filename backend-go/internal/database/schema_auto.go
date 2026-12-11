@@ -2541,6 +2541,50 @@ END $function$
 		`,
 		},
 		{
+			Version: "0582_command_permits",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmPermit" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"kind" text NOT NULL,
+	"authority" text NOT NULL,
+	"title" text NOT NULL,
+	"status" text DEFAULT 'preparing'::text NOT NULL,
+	"refNo" text,
+	"neededBy" date,
+	"submittedOn" date,
+	"decidedOn" date,
+	"expiresOn" date,
+	"fee" numeric(14,0),
+	"note" text,
+	"decisionNote" text,
+	"renewsId" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_seq_key" UNIQUE ("projectId", seq);
+			CREATE INDEX IF NOT EXISTS "PmPermit_project_idx" ON public."PmPermit" USING btree ("projectId", status);
+			CREATE INDEX IF NOT EXISTS "PmPermit_renews_idx" ON public."PmPermit" USING btree ("renewsId");
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_kind_check" CHECK ((kind = ANY (ARRAY['building'::text, 'excavation'::text, 'road'::text, 'power'::text, 'solar_grid'::text, 'water'::text, 'civil_defense'::text, 'environment'::text, 'municipality'::text, 'safety'::text, 'other'::text])));
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_status_check" CHECK ((status = ANY (ARRAY['preparing'::text, 'submitted'::text, 'approved'::text, 'rejected'::text])));
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_text_check" CHECK (((seq >= 1) AND (char_length(authority) >= 2) AND (char_length(authority) <= 160) AND (char_length(title) >= 3) AND (char_length(title) <= 200) AND ((fee IS NULL) OR (fee >= (0)::numeric))));
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_flow_check" CHECK ((((status = 'preparing'::text) = ("submittedOn" IS NULL)) AND ((status = ANY (ARRAY['approved'::text, 'rejected'::text])) = ("decidedOn" IS NOT NULL)) AND (("decidedOn" IS NULL) OR ("decidedOn" >= "submittedOn"))));
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_expiry_check" CHECK ((("expiresOn" IS NULL) OR ((status = 'approved'::text) AND ("expiresOn" > "decidedOn"))));
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_reject_check" CHECK (((status <> 'rejected'::text) OR (COALESCE(char_length("decisionNote"), 0) >= 3)));
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_renews_check" CHECK ((("renewsId" IS NULL) OR ("renewsId" <> id)));
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_renewsId_fkey" FOREIGN KEY ("renewsId") REFERENCES "PmPermit"(id);
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmPermit" ADD CONSTRAINT "PmPermit_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",

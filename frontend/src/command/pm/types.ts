@@ -83,6 +83,7 @@ export const EVENT: Record<string, string> = {
   'site.add': 'فتح بند بسجل الموقع', 'site.update': 'عدّل بند موقع', 'site.start': 'بدأ معالجة بند', 'site.close': 'أغلق بند موقع', 'site.cancel': 'ألغى بند موقع', 'site.itp': 'ربط قائمة فحص جودة', 'site.check': 'سجّل نتائج فحص الجودة',
   'tender.save': 'سجّل بيانات المناقصة', 'tender.decide': 'قرار الدخول بالمناقصة', 'tender.submit': 'قدّم العطاء', 'tender.bid': 'سجّل سعر منافس', 'tender.bid.void': 'ألغى سعر منافس', 'tender.outcome': 'نتيجة المناقصة',
   'letter.add': 'سجّل كتاباً', 'letter.close': 'أغلق كتاباً بلا رد', 'letter.void': 'ألغى كتاباً',
+  'permit.add': 'سجّل رخصة', 'permit.submit': 'قدّم طلب رخصة', 'permit.decide': 'سجّل قرار جهة رسمية', 'permit.void': 'ألغى رخصة',
   'meeting.add': 'سجّل محضر اجتماع', 'meeting.action': 'أضاف قرار اجتماع', 'meeting.action.close': 'أغلق قرار اجتماع', 'meeting.void': 'ألغى محضر اجتماع',
   'party.rate': 'قيّم مقاولاً أو مورداً', 'party.rate.void': 'ألغى تقييماً',
   'sale.commission': 'صرف عمولة وسيط', 'sale.transfer': 'سجّل تنازل عن وحدة',
