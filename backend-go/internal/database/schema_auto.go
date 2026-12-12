@@ -3000,6 +3000,89 @@ END $function$
 			ALTER TABLE "PmMaterialRequestLine" ADD CONSTRAINT "PmMaterialRequestLine_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product"(id);
 		`,
 		},
+		{
+			Version: "0604_command_purchase_orders",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmPurchaseOrder" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"seq" integer NOT NULL,
+	"partyId" text NOT NULL,
+	"projectId" text,
+	"requestId" text,
+	"locationId" text NOT NULL,
+	"orderedOn" date NOT NULL,
+	"expectedOn" date,
+	"note" text,
+	"status" text DEFAULT 'ordered'::text NOT NULL,
+	"closedAt" timestamp with time zone,
+	"closedById" text,
+	"closeNote" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmPurchaseOrderLine" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"orderId" text NOT NULL,
+	"productId" text NOT NULL,
+	"qty" numeric(14,2) NOT NULL,
+	"unitPrice" numeric(14,0) NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmPurchaseReceipt" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"orderId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"locationId" text NOT NULL,
+	"receivedOn" date NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmPurchaseReceiptLine" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"receiptId" text NOT NULL,
+	"lineId" text NOT NULL,
+	"qty" numeric(14,2) NOT NULL,
+	"moveId" text NOT NULL,
+	"reverseMoveId" text
+);
+			ALTER TABLE "PmPurchaseOrder" ADD CONSTRAINT "PmPurchaseOrder_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmPurchaseOrder" ADD CONSTRAINT "PmPurchaseOrder_seq_key" UNIQUE (seq);
+			ALTER TABLE "PmPurchaseOrderLine" ADD CONSTRAINT "PmPurchaseOrderLine_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmPurchaseOrderLine" ADD CONSTRAINT "PmPurchaseOrderLine_product_key" UNIQUE ("orderId", "productId");
+			ALTER TABLE "PmPurchaseReceipt" ADD CONSTRAINT "PmPurchaseReceipt_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmPurchaseReceipt" ADD CONSTRAINT "PmPurchaseReceipt_seq_key" UNIQUE ("orderId", seq);
+			ALTER TABLE "PmPurchaseReceiptLine" ADD CONSTRAINT "PmPurchaseReceiptLine_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmPurchaseReceiptLine" ADD CONSTRAINT "PmPurchaseReceiptLine_line_key" UNIQUE ("receiptId", "lineId");
+			CREATE INDEX IF NOT EXISTS "PmPurchaseOrder_open_idx" ON public."PmPurchaseOrder" USING btree (status, "expectedOn");
+			CREATE INDEX IF NOT EXISTS "PmPurchaseOrder_project_idx" ON public."PmPurchaseOrder" USING btree ("projectId");
+			ALTER TABLE "PmPurchaseOrder" ADD CONSTRAINT "PmPurchaseOrder_status_check" CHECK ((status = ANY (ARRAY['ordered'::text, 'closed'::text, 'cancelled'::text])));
+			ALTER TABLE "PmPurchaseOrder" ADD CONSTRAINT "PmPurchaseOrder_text_check" CHECK (((seq >= 1) AND ((note IS NULL) OR (char_length(note) <= 500)) AND (("closeNote" IS NULL) OR (char_length("closeNote") <= 500)) AND (("expectedOn" IS NULL) OR ("expectedOn" >= "orderedOn")) AND (("requestId" IS NULL) OR ("projectId" IS NOT NULL))));
+			ALTER TABLE "PmPurchaseOrder" ADD CONSTRAINT "PmPurchaseOrder_close_check" CHECK ((((status = 'ordered'::text) = ("closedAt" IS NULL)) AND (("closedAt" IS NULL) = ("closedById" IS NULL)) AND ((status <> 'cancelled'::text) OR (COALESCE(char_length("closeNote"), 0) >= 3))));
+			ALTER TABLE "PmPurchaseOrderLine" ADD CONSTRAINT "PmPurchaseOrderLine_qty_check" CHECK (((qty > (0)::numeric) AND ("unitPrice" >= (0)::numeric)));
+			ALTER TABLE "PmPurchaseReceipt" ADD CONSTRAINT "PmPurchaseReceipt_text_check" CHECK (((seq >= 1) AND ((note IS NULL) OR (char_length(note) <= 500))));
+			ALTER TABLE "PmPurchaseReceipt" ADD CONSTRAINT "PmPurchaseReceipt_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmPurchaseReceiptLine" ADD CONSTRAINT "PmPurchaseReceiptLine_qty_check" CHECK ((qty > (0)::numeric));
+			ALTER TABLE "PmPurchaseOrder" ADD CONSTRAINT "PmPurchaseOrder_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "PmParty"(id);
+			ALTER TABLE "PmPurchaseOrder" ADD CONSTRAINT "PmPurchaseOrder_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmPurchaseOrder" ADD CONSTRAINT "PmPurchaseOrder_requestId_fkey" FOREIGN KEY ("requestId") REFERENCES "PmMaterialRequest"(id);
+			ALTER TABLE "PmPurchaseOrder" ADD CONSTRAINT "PmPurchaseOrder_locationId_fkey" FOREIGN KEY ("locationId") REFERENCES "StockLocation"(id);
+			ALTER TABLE "PmPurchaseOrder" ADD CONSTRAINT "PmPurchaseOrder_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmPurchaseOrder" ADD CONSTRAINT "PmPurchaseOrder_closedById_fkey" FOREIGN KEY ("closedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmPurchaseOrderLine" ADD CONSTRAINT "PmPurchaseOrderLine_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "PmPurchaseOrder"(id);
+			ALTER TABLE "PmPurchaseOrderLine" ADD CONSTRAINT "PmPurchaseOrderLine_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product"(id);
+			ALTER TABLE "PmPurchaseReceipt" ADD CONSTRAINT "PmPurchaseReceipt_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "PmPurchaseOrder"(id);
+			ALTER TABLE "PmPurchaseReceipt" ADD CONSTRAINT "PmPurchaseReceipt_locationId_fkey" FOREIGN KEY ("locationId") REFERENCES "StockLocation"(id);
+			ALTER TABLE "PmPurchaseReceipt" ADD CONSTRAINT "PmPurchaseReceipt_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmPurchaseReceipt" ADD CONSTRAINT "PmPurchaseReceipt_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmPurchaseReceiptLine" ADD CONSTRAINT "PmPurchaseReceiptLine_receiptId_fkey" FOREIGN KEY ("receiptId") REFERENCES "PmPurchaseReceipt"(id);
+			ALTER TABLE "PmPurchaseReceiptLine" ADD CONSTRAINT "PmPurchaseReceiptLine_lineId_fkey" FOREIGN KEY ("lineId") REFERENCES "PmPurchaseOrderLine"(id);
+			ALTER TABLE "PmPurchaseReceiptLine" ADD CONSTRAINT "PmPurchaseReceiptLine_moveId_fkey" FOREIGN KEY ("moveId") REFERENCES "StockMove"(id);
+			ALTER TABLE "PmPurchaseReceiptLine" ADD CONSTRAINT "PmPurchaseReceiptLine_reverseMoveId_fkey" FOREIGN KEY ("reverseMoveId") REFERENCES "StockMove"(id);
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

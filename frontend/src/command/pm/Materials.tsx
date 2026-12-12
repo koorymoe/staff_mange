@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Badge, Empty, ErrorBox, Field, Kpi, Loading, Modal, PageHead } from '../kit'
 import { api, askText, errMsg, fmtDate, money, post, toast, today, useLoad, type Tone } from '../kitlib'
 import type { Detail } from './types'
+import { PurchaseModal } from './Purchases'
 
 // ═══ 📦 طلبات المواد من الموقع للمخزن (الموجة الثانية ٣١) ═══
 // الموقع يطلب من كتالوج المخزن بكمية وموعد، والمخزن يوافق سطراً سطراً أو يرفض، ثم يصرف على دفعات من
@@ -24,8 +25,8 @@ type Req = {
 }
 type Summary = { submitted: number; toIssue: number; late: number; shortage: number; unreceived: number; cost: number }
 type Data = { requests: Req[]; summary: Summary }
-type Product = { id: string; name: string; model: string | null; unit: string | null; stock: number; byLocation: Record<string, number> }
-type Catalog = { products: Product[]; locations: { id: string; name: string }[] }
+export type Product = { id: string; name: string; model: string | null; unit: string | null; stock: number; byLocation: Record<string, number> }
+export type Catalog = { products: Product[]; locations: { id: string; name: string }[] }
 
 const q = (v: number) => (Math.round(v * 100) / 100).toLocaleString('en-US')
 const nul = (s: string) => (s.trim() ? s.trim() : null)
@@ -196,7 +197,7 @@ function Kpis({ s }: { s: Summary }) {
   )
 }
 
-type Act = { k: 'decide' | 'issue'; r: Req } | { k: 'receive'; i: Issue } | { k: 'new' }
+type Act = { k: 'decide' | 'issue' | 'buy'; r: Req } | { k: 'receive'; i: Issue } | { k: 'new' }
 
 function Requests({ list, cat, withProject, onAct, onDone, onOpen }: {
   list: Req[]; cat: Catalog | null; withProject?: boolean; onAct: (a: Act) => void; onDone: () => void; onOpen?: (id: string) => void
@@ -225,6 +226,7 @@ function Requests({ list, cat, withProject, onAct, onDone, onOpen }: {
               {withProject && onOpen && <button className="btn sm ghost" onClick={() => onOpen(r.projectId)}>افتح المشروع</button>}
               {r.status === 'submitted' && <button className="btn sm primary" onClick={() => onAct({ k: 'decide', r })}>قرار المخزن</button>}
               {r.status === 'approved' && r.remaining > 0 && cat && <button className="btn sm primary" onClick={() => onAct({ k: 'issue', r })}>صرف دفعة</button>}
+              {r.status === 'approved' && r.shortage && cat && <button className="btn sm" onClick={() => onAct({ k: 'buy', r })}>أمر شراء للنقص</button>}
               {live && !issued && <button className="btn sm ghost" onClick={() => reasoned('/pm/materials/' + r.id + '/cancel', 'إلغاء ' + r.code + ' — السبب؟', 'أُلغي الطلب')}>إلغاء</button>}
               {r.status === 'approved' && issued && <button className="btn sm ghost" onClick={() => reasoned('/pm/materials/' + r.id + '/close', 'إغلاق ' + r.code + ' والباقي لن يُصرف — السبب؟', 'أُغلق الطلب')}>إغلاق</button>}
             </div>
@@ -279,6 +281,10 @@ function Modals({ act, cat, pid, onClose, onDone }: { act: Act | null; cat: Cata
   if (act.k === 'decide') return <DecideModal r={act.r} onClose={onClose} onSaved={onDone} />
   if (act.k === 'issue' && cat) return <IssueModal r={act.r} cat={cat} onClose={onClose} onSaved={onDone} />
   if (act.k === 'receive') return <ReceiveModal i={act.i} onClose={onClose} onSaved={onDone} />
+  if (act.k === 'buy' && cat) {
+    const lines = act.r.lines.map((l) => ({ productId: l.productId, qty: Math.ceil((left(l) - l.stock) * 100) / 100 })).filter((l) => l.qty > 0)
+    return <PurchaseModal cat={cat} seed={{ projectId: act.r.projectId, requestId: act.r.id, title: 'نقص ' + act.r.code, lines }} onClose={onClose} onSaved={onDone} />
+  }
   return null
 }
 
