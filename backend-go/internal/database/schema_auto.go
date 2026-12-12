@@ -2904,6 +2904,60 @@ END $function$
 		`,
 		},
 		{
+			// 👷 (12-12) مركز القيادة ← الفرق وتوزيعها اليومي على المواقع؛ الفرقة ما تنحجز بموقعين بنفس اليوم.
+			Version: "0588_command_crews",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmCrew" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"name" text NOT NULL,
+	"kind" text NOT NULL,
+	"partyId" text,
+	"discipline" text,
+	"leader" text,
+	"size" integer NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"retiredAt" timestamp with time zone,
+	"retiredById" text,
+	"retireReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmCrewAssignment" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"crewId" text NOT NULL,
+	"projectId" text NOT NULL,
+	"workDate" date NOT NULL,
+	"headcount" integer NOT NULL,
+	"taskId" text,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"cancelledAt" timestamp with time zone,
+	"cancelledById" text,
+	"cancelReason" text
+);
+			ALTER TABLE "PmCrew" ADD CONSTRAINT "PmCrew_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmCrew_name_active_key" ON public."PmCrew" USING btree (name) WHERE ("retiredAt" IS NULL);
+			ALTER TABLE "PmCrewAssignment" ADD CONSTRAINT "PmCrewAssignment_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmCrewAssignment_crew_day_key" ON public."PmCrewAssignment" USING btree ("crewId", "workDate") WHERE ("cancelledAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "PmCrewAssignment_project_idx" ON public."PmCrewAssignment" USING btree ("projectId", "workDate");
+			ALTER TABLE "PmCrew" ADD CONSTRAINT "PmCrew_kind_check" CHECK ((kind = ANY (ARRAY['internal'::text, 'subcontractor'::text])));
+			ALTER TABLE "PmCrew" ADD CONSTRAINT "PmCrew_party_check" CHECK (((kind = 'subcontractor'::text) = ("partyId" IS NOT NULL)));
+			ALTER TABLE "PmCrew" ADD CONSTRAINT "PmCrew_text_check" CHECK (((char_length(name) >= 2) AND (char_length(name) <= 80) AND (size >= 1) AND (size <= 200) AND ((leader IS NULL) OR (char_length(leader) <= 120))));
+			ALTER TABLE "PmCrew" ADD CONSTRAINT "PmCrew_retire_check" CHECK ((("retiredAt" IS NULL) OR (("retiredById" IS NOT NULL) AND (COALESCE(char_length("retireReason"), 0) >= 3))));
+			ALTER TABLE "PmCrewAssignment" ADD CONSTRAINT "PmCrewAssignment_text_check" CHECK ((((headcount >= 1) AND (headcount <= 200)) AND ((note IS NULL) OR (char_length(note) <= 300))));
+			ALTER TABLE "PmCrewAssignment" ADD CONSTRAINT "PmCrewAssignment_cancel_check" CHECK ((("cancelledAt" IS NULL) OR (("cancelledById" IS NOT NULL) AND (COALESCE(char_length("cancelReason"), 0) >= 3))));
+			ALTER TABLE "PmCrew" ADD CONSTRAINT "PmCrew_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "PmParty"(id);
+			ALTER TABLE "PmCrew" ADD CONSTRAINT "PmCrew_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmCrew" ADD CONSTRAINT "PmCrew_retiredById_fkey" FOREIGN KEY ("retiredById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmCrewAssignment" ADD CONSTRAINT "PmCrewAssignment_crewId_fkey" FOREIGN KEY ("crewId") REFERENCES "PmCrew"(id);
+			ALTER TABLE "PmCrewAssignment" ADD CONSTRAINT "PmCrewAssignment_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmCrewAssignment" ADD CONSTRAINT "PmCrewAssignment_taskId_fkey" FOREIGN KEY ("taskId") REFERENCES "PmTask"(id);
+			ALTER TABLE "PmCrewAssignment" ADD CONSTRAINT "PmCrewAssignment_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmCrewAssignment" ADD CONSTRAINT "PmCrewAssignment_cancelledById_fkey" FOREIGN KEY ("cancelledById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",

@@ -388,6 +388,11 @@ func (s *PmService) metricsFor(q sqlx.Queryer, p PmProject, today time.Time) (pm
 		return pm.Metrics{}, err
 	}
 	m.Alerts = append(m.Alerts, tst...)
+	crw, err := crewAlerts(q, p.ID, p.Status, today)
+	if err != nil {
+		return pm.Metrics{}, err
+	}
+	m.Alerts = append(m.Alerts, crw...)
 	return m, nil
 }
 
