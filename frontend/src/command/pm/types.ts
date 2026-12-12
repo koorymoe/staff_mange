@@ -91,6 +91,7 @@ export const EVENT: Record<string, string> = {
   'purchase.cancel': 'ألغى أمر شراء', 'purchase.close': 'أغلق أمر شراء',
   'safety.event': 'سجّل حادث سلامة', 'safety.action': 'أضاف إجراء سلامة', 'safety.action_done': 'نفّذ إجراء سلامة', 'safety.action_void': 'ألغى إجراء سلامة',
   'safety.close': 'أغلق حادث سلامة', 'safety.void': 'ألغى حادث سلامة', 'safety.talk': 'سجّل حديث توعية', 'safety.talk_void': 'ألغى حديث توعية',
+  'test.add': 'سجّل قياسات', 'test.void': 'ألغى قياساً',
   'permit.add': 'سجّل رخصة', 'permit.submit': 'قدّم طلب رخصة', 'permit.decide': 'سجّل قرار جهة رسمية', 'permit.void': 'ألغى رخصة',
   'handover_doc.add': 'أضاف بنداً لملف التسليم', 'handover_doc.starter': 'أضاف القائمة المعتادة لملف التسليم', 'handover_doc.receive': 'استلم بند تسليم',
   'handover_doc.deliver': 'سلّم بنداً للزبون', 'handover_doc.waive': 'أعفى بند تسليم', 'handover_doc.void': 'ألغى بند تسليم',

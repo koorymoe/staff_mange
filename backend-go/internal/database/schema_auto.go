@@ -2859,6 +2859,51 @@ END $function$
 		`,
 		},
 		{
+			// 🔬 (12-12) مركز القيادة ← سجل الاختبارات والقياسات: القراءة مقابل الحدود، ومعايرة الجهاز، وإعادة الفاشل.
+			Version: "0587_command_tests",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmTest" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"kind" text NOT NULL,
+	"subject" text NOT NULL,
+	"unit" text,
+	"minValue" numeric(14,3),
+	"maxValue" numeric(14,3),
+	"measured" numeric(14,3),
+	"passed" boolean NOT NULL,
+	"testedOn" date NOT NULL,
+	"testedBy" text NOT NULL,
+	"witness" text,
+	"instrument" text,
+	"calibratedUntil" date,
+	"retestOf" text,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_seq_key" UNIQUE ("projectId", seq);
+			CREATE INDEX IF NOT EXISTS "PmTest_project_idx" ON public."PmTest" USING btree ("projectId", "testedOn");
+			CREATE INDEX IF NOT EXISTS "PmTest_retest_idx" ON public."PmTest" USING btree ("retestOf");
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_kind_check" CHECK ((kind = ANY (ARRAY['insulation'::text, 'earth'::text, 'voc'::text, 'isc'::text, 'rcd'::text, 'continuity'::text, 'polarity'::text, 'concrete'::text, 'pressure'::text, 'other'::text])));
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_text_check" CHECK (((seq >= 1) AND (char_length(subject) >= 2) AND (char_length(subject) <= 160) AND (char_length("testedBy") >= 2) AND (char_length("testedBy") <= 120) AND ((unit IS NULL) OR (char_length(unit) <= 16))));
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_limits_check" CHECK (((("minValue" IS NULL) OR ("maxValue" IS NULL) OR ("minValue" <= "maxValue")) AND ((measured IS NULL) = (("minValue" IS NULL) AND ("maxValue" IS NULL)))));
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_result_check" CHECK (((measured IS NULL) OR (passed = ((("minValue" IS NULL) OR (measured >= "minValue")) AND (("maxValue" IS NULL) OR (measured <= "maxValue"))))));
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_calibration_check" CHECK ((("calibratedUntil" IS NULL) OR ("calibratedUntil" >= "testedOn")));
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_retest_check" CHECK ((("retestOf" IS NULL) OR ("retestOf" <> id)));
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_retestOf_fkey" FOREIGN KEY ("retestOf") REFERENCES "PmTest"(id);
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmTest" ADD CONSTRAINT "PmTest_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",
