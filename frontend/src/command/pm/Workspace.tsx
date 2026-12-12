@@ -22,6 +22,7 @@ import { ReadinessSheet } from './Readiness'
 import { CrewsSheet } from './Crews'
 import { WeeklySheet } from './Weekly'
 import { PayablesView } from './Payables'
+import { ImportModal } from './Import'
 import { CashFlowSheet } from './CashFlow'
 import { LookaheadSheet } from './Lookahead'
 import { BillingsSheet, BoqSheet, ChangesSheet, CostsSheet, LogsSheet, RisksSheet, TaskModal } from './Sheets'
@@ -36,6 +37,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
   const [edit, setEdit] = useState(false)
   const [report, setReport] = useState(false)
   const [tpl, setTpl] = useState(false)
+  const [imp, setImp] = useState(false)
   if (d.loading && !d.data) return <Loading />
   if (d.error && !d.data) return <div className="edx"><ErrorBox error={d.error} /><button className="btn" onClick={onBack}>→ رجوع</button></div>
   const x = d.data!
@@ -60,6 +62,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
         </div>
         <div className="row" style={{ gap: 8 }}>
           <button className="btn" onClick={() => setTpl(true)}>📚 من القوالب</button>
+          <button className="btn" onClick={() => setImp(true)}>📥 استيراد من Excel</button>
           <button className="btn" onClick={() => setReport(true)}>🖨 تقرير</button>
           <button className="btn" onClick={() => setEdit(true)}>✎ تعديل</button>
           <button className="btn" onClick={d.reload}>↻</button>
@@ -134,6 +137,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
       )}
       {report && <ProjectReport x={x} onClose={() => setReport(false)} />}
       {tpl && <TemplateModal project={p} onClose={() => setTpl(false)} onSaved={d.reload} />}
+      {imp && <ImportModal pid={p.id} onClose={() => setImp(false)} onSaved={d.reload} />}
       {edit && <ProjectForm opts={opts} project={p} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); d.reload() }} />}
     </div>
   )

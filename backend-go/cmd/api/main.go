@@ -2137,6 +2137,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"POST /api/command/pm/supplier-invoices/{id}/void", "يلغي فاتورة مورد بلا دفعات (بسبب)", pmHandler.VoidSupplierInvoice},
 		{"POST /api/command/pm/supplier-payments/{id}/void", "يلغي دفعة لمورد (بسبب) ويلغي كلفتها على المشروع", pmHandler.VoidSupplierPayment},
 		{"GET /api/command/pm/parties/{id}/statement", "يفتح كشف حساب المورد: فواتيره ودفعاته برصيد جارٍ", pmHandler.Statement},
+		{"POST /api/command/pm/projects/{id}/import", "يستورد مراحل الجدول الزمني وبنود الكميات من ملف (معاينة ثم حفظ كله أو لا شي)", pmHandler.ImportProject},
 		{"GET /api/command/pm/projects/{id}/handover-docs", "يفتح ملف تسليم المشروع: المخططات والأدلة والفحوص وضمانات المصنّع", pmHandler.HandoverDocs},
 		{"POST /api/command/pm/projects/{id}/handover-docs", "يضيف بنداً لملف تسليم المشروع", pmHandler.AddHandoverDoc},
 		{"POST /api/command/pm/projects/{id}/handover-docs/starter", "يضيف البنود المعتادة لملف التسليم حسب نوع المشروع", pmHandler.AddHandoverStarter},
