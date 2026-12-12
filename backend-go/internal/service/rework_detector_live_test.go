@@ -31,6 +31,7 @@ func TestReworkDetectorLive(t *testing.T) {
 		db.Exec(`DELETE FROM "Booking" WHERE id LIKE 'rd-%'`)
 		db.Exec(`DELETE FROM "Customer" WHERE id LIKE 'rd-%'`)
 		db.Exec(`DELETE FROM "Employee" WHERE id LIKE 'rd-%'`)
+		db.Exec(`DELETE FROM "Service" WHERE id LIKE 'rd-%'`)
 	}
 	clean()
 	t.Cleanup(clean)
@@ -44,6 +45,15 @@ func TestReworkDetectorLive(t *testing.T) {
 		('rd-f2', 'RD-F2', 'rd-c2', 'COMPLETED', now() - interval '1 day', now() - interval '2 days', 'الزبون كسر الكاميرا بالغلط وبدلناها', 'MAINTENANCE'),
 		('rd-o3', 'RD-O3', 'rd-c3', 'COMPLETED', now() - interval '9 days', now() - interval '10 days', 'تم', 'REGULAR'),
 		('rd-f3', 'RD-F3', 'rd-c3', 'COMPLETED', now() - interval '1 day', now() - interval '2 days', 'رجعنا', 'MAINTENANCE')`)
+	// (دازاي 12-12) رجعة بحجز عادي لنفس الزبون ونفس الخدمة — تنفحص هي هم. f5 خدمة ثانية (مو رجعة).
+	db.MustExec(`INSERT INTO "Service"(id, name) VALUES ('rd-s', 'rd كاميرات'), ('rd-s2', 'rd GPS')`)
+	db.MustExec(`INSERT INTO "Customer"(id, name, phone) VALUES ('rd-c4', 'زبون الرجعة', '07700004444')`)
+	db.MustExec(`INSERT INTO "Booking"(id, code, "customerId", "serviceId", status, "completedAt", "createdAt", "completionNotes", "bookingType") VALUES
+		('rd-o4', 'RD-O4', 'rd-c4', 'rd-s', 'COMPLETED', now() - interval '9 days', now() - interval '10 days', 'تم', 'REGULAR'),
+		('rd-f4', 'RD-F4', 'rd-c4', 'rd-s', 'COMPLETED', now() - interval '1 day', now() - interval '2 days', 'الزبون طلب اضافة كاميرتين جديدات', 'REGULAR'),
+		('rd-f5', 'RD-F5', 'rd-c4', 'rd-s2', 'COMPLETED', now() - interval '1 day', now() - interval '2 days', 'نصب جهاز GPS', 'REGULAR')`)
+	db.MustExec(`INSERT INTO "BookingAssignment"(id, "bookingId", "employeeId", role) VALUES
+		('rd-8', 'rd-o4', 'rd-a', 'TECH_1'), ('rd-9', 'rd-f4', 'rd-b', 'TECH_1'), ('rd-10', 'rd-f5', 'rd-b', 'TECH_1')`)
 	db.MustExec(`INSERT INTO "Complaint"(id, "customerId", "bookingId", description, "createdByEmployeeId") VALUES ('rd-cmp', 'rd-c1', 'rd-o1', 'الكاميرا الثالثة ما تطلع بالشاشة', 'rd-a')`)
 	db.MustExec(`UPDATE "Booking" SET "complaintId" = 'rd-cmp' WHERE id = 'rd-f1'`)
 	db.MustExec(`INSERT INTO "BookingAssignment"(id, "bookingId", "employeeId", role) VALUES
@@ -57,7 +67,7 @@ func TestReworkDetectorLive(t *testing.T) {
 	d.enabled = func() bool { return true }
 	d.judge = func(_, user string) (string, error) {
 		asked = append(asked, user)
-		if strings.Contains(user, "كسر") {
+		if strings.Contains(user, "كسر") || strings.Contains(user, "اضافة") {
 			return `{"verdict":"NOT_CREW","reason":"الزبون كسرها"}`, nil
 		}
 		return "```json\n{\"verdict\":\"PREV_CREW\",\"reason\":\"الكيبل ما چان مربوط والتقرير الأول يگول كلشي شغال\"}\n```", nil
@@ -70,8 +80,8 @@ func TestReworkDetectorLive(t *testing.T) {
 			t.Fatalf("اسم أو تلفون الزبون طلع للنموذج: %s", u)
 		}
 	}
-	if len(asked) != 2 {
-		t.Fatalf("لازم ينسأل ماتركس مرتين (نفس الكادر ما ينسأل): %d", len(asked))
+	if len(asked) != 3 {
+		t.Fatalf("لازم ينسأل ماتركس ٣ مرات (الشكوى والصيانة والرجعة؛ نفس الكادر والخدمة الثانية ما ينسألون): %d", len(asked))
 	}
 	var claims []struct {
 		Fix, Orig, By, Note, Status string
@@ -88,7 +98,7 @@ func TestReworkDetectorLive(t *testing.T) {
 	for _, r := range rows {
 		verdicts[r.F] = r.V
 	}
-	if verdicts["rd-f1"] != "PREV_CREW" || verdicts["rd-f2"] != "NOT_CREW" || verdicts["rd-f3"] != "SAME_CREW" {
+	if verdicts["rd-f1"] != "PREV_CREW" || verdicts["rd-f2"] != "NOT_CREW" || verdicts["rd-f3"] != "SAME_CREW" || verdicts["rd-f4"] != "NOT_CREW" || verdicts["rd-f5"] != "" {
 		t.Fatalf("الأحكام: %v", verdicts)
 	}
 	if len(notes) != 1 {
