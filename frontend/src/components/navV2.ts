@@ -163,6 +163,7 @@ export const V2_MAP: Record<string, Entry> = {
   '/staff-leaves': e('people', 42, '🏖️ إجازات الموظفين'),
   '/company-time': e('people', 43, '⏳ وقت الموظفين في الشركة'),
   '/discipline-record': e('people', 44, '📒 سجل الانضباط الوظيفي'),
+  '/deductions': e('people', 44.5, '📏 قواعد الخصم'),
   '/workplace-issues': e('people', 45, '🤝 المشكلات الوظيفية'),
   '/peer-voice': e('people', 46, '🗣️ صوت الموظفين'),
   '/action-plans': e('people', 47, '🛡️ معالجة الحالات الحرجة'),

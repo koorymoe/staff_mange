@@ -159,6 +159,8 @@ export const navItems: NavItem[] = [
   { to: '/org/desk', label: '🏛️ مكتب الإدارة', icon: <></> },
   // (المرحلة ٧ب — 12-12) محرّك الموافقات: للمالك والمدير بس لحد ما المالك يربط أول نوع طلب بيه (قراره 12-12)
   { to: '/approvals', label: '✅ موافقاتي', icon: <></>, roles: ['ADMIN'] },
+  // (دازاي 12-12) قواعد الخصم — المالك والمدير والمراقب، ومدير الوحدة أو الإدارة (يوافق على خصم موظفيه)
+  { to: '/deductions', label: '📏 قواعد الخصم', icon: <></> },
   // (دازاي 10-29) محادثة ماتركس لصاحب الصلاحية — أدواته بحدود صلاحياته بالخادم
   // (دازاي 11-28) محادثة ماتركس صارت فقاعة دردشة أسفل اليسار (MatrixChatBubble) — مو بالقائمة
   // (دازاي 12-11) «محادثات الواتساب» و«وضع تجربة الواتساب» انشالن — يرجعن ويا الموظف الرد الآلي
@@ -1313,6 +1315,8 @@ export function isNavVisible(item: NavItem, ctx: NavContext, unitGranted = false
   // (دازاي 11-01) صاحب مكتب الإدارة يشوف «مكاني» جوّا المكتب — خيار واحد بالقائمة
   if (item.to === '/my-org') return !!ctx.employee && !!ctx.orgMemberships?.length && !orgDeskAllowed(ctx.employee, ctx.orgMemberships)
   if (item.to === '/org/desk') return orgDeskAllowed(ctx.employee, ctx.orgMemberships)
+  if (item.to === '/deductions') return isAdminOrOwner(ctx.employee) || role === 'MONITOR' || ctx.permissions.includes('monitoring')
+    || !!ctx.orgMemberships?.some((m) => m.position === 'DIRECTOR')
   if (item.to === '/tech-contact-reports') {
     if (item.hideIfAnyPermission?.some((p) => ctx.permissions.includes(p))) return false
     return role === 'ADMIN' || ctx.employee?.actualRole === 'OWNER' || role === 'MONITOR' || ctx.permissions.includes('monitoring')

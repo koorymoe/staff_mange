@@ -1034,6 +1034,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	trainingCenterApp := core.NewSetApp("training_center", map[core.Action]core.Rule{})
 	stockApp := core.NewSetApp("stock", map[core.Action]core.Rule{}) // 📦 المخزن بالرصيد (المرحلة ٧ — 12-11)
 	approvalsApp := core.NewSetApp("approvals", map[core.Action]core.Rule{}) // ✅ محرّك الموافقات (المرحلة ٧ب — 12-12)
+	deductionsApp := core.NewSetApp("deductions", map[core.Action]core.Rule{}) // 📏 قواعد الخصم المرتّب (12-12)
 	invoicesApp := invoices.New(invoices.Deps{IsBookingManager: paperworkGuard.IsBookingManager, IsBookingLeader: paperworkGuard.IsBookingLeader})
 	fieldApp := field.New(field.Deps{
 		BookingParty:        func(b, e string) bool { ok, err := bookingRepo.IsAssignedTo(b, e); return err == nil && ok },
@@ -3318,6 +3319,31 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	approvalsApp.Add("GET /api/approvals", core.AdminRule("يرى كل طلبات الموافقة وسلاسلها"), approvalsHandler.All)
 	approvalsApp.Add("POST /api/approvals/{id}/decide", core.Rule{Anyone: true, Label: "يوافق أو يرفض (بسبب) أو يرفع طلباً بانتظاره — الخدمة تتأكد إنه ماسك الكرسي أو المالك"}, approvalsHandler.Decide, idem)
 	approvalsApp.Add("POST /api/approvals/{id}/withdraw", core.Rule{Anyone: true, Label: "يسحب طلبه المفتوح — الخدمة تتأكد إنه صاحبه"}, approvalsHandler.Withdraw, idem)
+	// 📏 قواعد الخصم المرتّب (دازاي 12-12 «ابنيها، والقواعد مطفية لحد ما أفعّلها»): القاعدة والتفعيل
+	// والإعدادات وحسم الاعتراض للمالك بس (وما تنعطى لمدير النظام)، والمراقب يتابع ويسجّل اليدوي، والقرار
+	// على كل خصم (الموافق حسب القاعدة) والاعتراض (صاحب الخصم) يتفحصون بالخدمة.
+	deductionSvc := service.NewDeductionService(db, notificationRepo)
+	service.StartDeductionWatch(deductionSvc)
+	deductionsHandler := handler.NewDeductionsHandler(deductionSvc)
+	dedOwner := func(l string) core.Rule { return core.Rule{OwnerOnly: true, NoDelegate: true, Label: l} }
+	dedWatch := func(l string) core.Rule { return core.RolePermRule(l, []string{"MONITOR"}, "monitoring") }
+	deductionsApp.Add("GET /api/deductions/triggers", dedWatch("يرى أسباب الخصم المتاحة"), deductionsHandler.Triggers)
+	deductionsApp.Add("GET /api/deductions/rules", dedWatch("يرى قواعد الخصم"), deductionsHandler.Rules)
+	deductionsApp.Add("GET /api/deductions/settings", dedWatch("يرى السقف الشهري ومدة الاعتراض"), deductionsHandler.Settings)
+	deductionsApp.Add("GET /api/deductions/people", dedWatch("يختار موظفاً لخصم يدوي"), deductionsHandler.People)
+	deductionsApp.Add("POST /api/deductions", dedWatch("يسجّل خصماً يدوياً بدليل (بقاعدة مفعّلة)"), deductionsHandler.CreateManual, idem)
+	deductionsApp.Add("POST /api/deductions/run", dedWatch("يكشف القواعد المفعّلة الآن"), deductionsHandler.Run, idem)
+	deductionsApp.Add("POST /api/deductions/rules", dedOwner("يضيف قاعدة خصم (تبدأ مطفأة)"), deductionsHandler.CreateRule)
+	deductionsApp.Add("PUT /api/deductions/rules/{id}", dedOwner("يعدّل قاعدة خصم"), deductionsHandler.UpdateRule)
+	deductionsApp.Add("POST /api/deductions/rules/{id}/active", dedOwner("يفعّل قاعدة خصم أو يطفئها"), deductionsHandler.SetRuleActive)
+	deductionsApp.Add("PUT /api/deductions/settings", dedOwner("يعدّل السقف الشهري ومدة الاعتراض"), deductionsHandler.SaveSettings)
+	deductionsApp.Add("GET /api/deductions/sheet", core.AdminRule("يرى كشف الخصومات الشهري"), deductionsHandler.Sheet)
+	deductionsApp.Add("POST /api/deductions/{id}/objection-decide", dedOwner("يحسم اعتراض موظف على خصم"), deductionsHandler.DecideObjection, idem)
+	deductionsApp.Add("POST /api/deductions/{id}/cancel", dedOwner("يلغي خصماً مفتوحاً بسبب"), deductionsHandler.Cancel, idem)
+	deductionsApp.Add("GET /api/deductions", core.Rule{Anyone: true, Label: "يرى الخصومات — الكل للمالك والمدير والمراقب، وماسك الكرسي الي بانتظاره بس (الفحص بالخدمة)"}, deductionsHandler.List)
+	deductionsApp.Add("POST /api/deductions/{id}/decide", core.Rule{Anyone: true, Label: "يوافق على خصم أو يرفضه بسبب — الخدمة تتأكد إنه الموافق حسب القاعدة"}, deductionsHandler.Decide, idem)
+	deductionsApp.Add("GET /api/deductions/mine", core.Rule{Anyone: true, Label: "يرى خصوماته هو بدليلها"}, deductionsHandler.Mine)
+	deductionsApp.Add("POST /api/deductions/{id}/object", core.Rule{Anyone: true, Label: "يعترض على خصمه خلال المدة — الخدمة تتأكد إنه صاحبه"}, deductionsHandler.Object, idem)
 
 	secs["it"].Set("GET /api/it/assets", "it.get_assets", itAssetHandler.List)
 	secs["it"].Set("POST /api/it/assets", "it.post_assets", itAssetHandler.Create)
@@ -4086,7 +4112,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		systemApp,
 		peopleApp, financeApp, invoicesApp,
 	)
-	coreRouter.Mount(append(sections.Apps(secs), designsApp, commandApp, trainingCenterApp, stockApp, approvalsApp)...)
+	coreRouter.Mount(append(sections.Apps(secs), designsApp, commandApp, trainingCenterApp, stockApp, approvalsApp, deductionsApp)...)
 
 	return middleware.Chain(mux, middleware.Recovery, middleware.SecurityHeaders, middleware.Logging, middleware.Metrics, middleware.CORS(cfg.CORSOrigins), middleware.BodyLimit(middleware.MaxBodyBytes))
 }

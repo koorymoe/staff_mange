@@ -49,6 +49,10 @@ const notifTargets: Record<string, string> = {
   booking_returned_to_crew: '/bookings',
   audit_issue: '/audit-issues',
   kpi_deduction: '/kpi',
+  // (12-12) الموافقات وقواعد الخصم
+  APPROVAL: '/approvals',
+  DEDUCTION_REVIEW: '/deductions',
+  DEDUCTION_NOTICE: '/my-deductions',
   kpi_leaderboard: '/kpi',
   authz_violation: '/owner-security',
   job_duration_overrun: '/missions',

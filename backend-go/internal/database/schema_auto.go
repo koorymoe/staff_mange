@@ -3351,6 +3351,125 @@ END $function$
 			CREATE TRIGGER approval_step_append_only BEFORE DELETE OR UPDATE ON public."ApprovalStep" FOR EACH ROW EXECUTE FUNCTION approval_step_append_only();
 		`,
 		},
+		{
+			Version: "0606_deduction_rules",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "Deduction" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"ruleId" text NOT NULL,
+	"employeeId" text NOT NULL,
+	"month" date NOT NULL,
+	"amount" bigint NOT NULL,
+	"reason" text NOT NULL,
+	"evidence" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"evidenceKey" text NOT NULL,
+	"status" text DEFAULT 'pending'::text NOT NULL,
+	"approver" text NOT NULL,
+	"decidedById" text,
+	"decidedAt" timestamp with time zone,
+	"decisionNote" text,
+	"objectionUntil" timestamp with time zone,
+	"objectionText" text,
+	"objectedAt" timestamp with time zone,
+	"objectionDecidedById" text,
+	"objectionDecidedAt" timestamp with time zone,
+	"objectionNote" text,
+	"finalAt" timestamp with time zone,
+	"createdById" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "DeductionRule" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"title" text NOT NULL,
+	"trigger" text NOT NULL,
+	"threshold" integer,
+	"amountKind" text DEFAULT 'fixed'::text NOT NULL,
+	"amount" numeric(14,2) NOT NULL,
+	"approver" text DEFAULT 'monitor'::text NOT NULL,
+	"active" boolean DEFAULT false NOT NULL,
+	"activatedAt" timestamp with time zone,
+	"note" text,
+	"createdById" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "DeductionSettings" (
+	"id" integer DEFAULT 1 NOT NULL,
+	"monthlyCapPct" numeric(5,2) DEFAULT 10 NOT NULL,
+	"monthlyCapIQD" bigint DEFAULT 100000 NOT NULL,
+	"objectionDays" integer DEFAULT 7 NOT NULL,
+	"updatedById" text,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			SET check_function_bodies = off;
+			CREATE OR REPLACE FUNCTION public.deduction_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+	IF TG_OP = 'DELETE' THEN
+		RAISE EXCEPTION 'الخصم لا يُحذف — يُلغى بسبب';
+	END IF;
+	IF OLD.status IN ('final', 'rejected', 'cancelled') THEN
+		RAISE EXCEPTION 'الخصم مُغلق ولا يتغيّر';
+	END IF;
+	IF (NEW."ruleId", NEW."employeeId", NEW.month, NEW.amount, NEW.reason, NEW.evidence, NEW."evidenceKey", NEW.approver, NEW."createdById", NEW."createdAt")
+		IS DISTINCT FROM (OLD."ruleId", OLD."employeeId", OLD.month, OLD.amount, OLD.reason, OLD.evidence, OLD."evidenceKey", OLD.approver, OLD."createdById", OLD."createdAt") THEN
+		RAISE EXCEPTION 'تفاصيل الخصم (المبلغ والسبب والدليل) لا تُعدَّل';
+	END IF;
+	IF NEW.status <> OLD.status AND NOT (
+		(OLD.status = 'pending' AND NEW.status IN ('notified', 'rejected', 'cancelled'))
+		OR (OLD.status = 'notified' AND NEW.status IN ('objected', 'final', 'cancelled'))
+		OR (OLD.status = 'objected' AND NEW.status IN ('final', 'cancelled'))) THEN
+		RAISE EXCEPTION 'انتقال غير مسموح لحالة الخصم: % ← %', OLD.status, NEW.status;
+	END IF;
+	RETURN NEW;
+END $function$
+;
+			CREATE OR REPLACE FUNCTION public.deduction_rule_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+	RAISE EXCEPTION 'قاعدة الخصم لا تُحذف — أطفئها';
+END $function$
+;
+			RESET check_function_bodies;
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "Deduction_once" ON public."Deduction" USING btree ("ruleId", "employeeId", "evidenceKey");
+			ALTER TABLE "DeductionRule" ADD CONSTRAINT "DeductionRule_pkey" PRIMARY KEY (id);
+			ALTER TABLE "DeductionSettings" ADD CONSTRAINT "DeductionSettings_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "Deduction_emp_month" ON public."Deduction" USING btree ("employeeId", month);
+			CREATE INDEX IF NOT EXISTS "Deduction_open" ON public."Deduction" USING btree (status) WHERE (status = ANY (ARRAY['pending'::text, 'notified'::text, 'objected'::text]));
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_amount_check" CHECK ((amount > 0));
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_reason_check" CHECK (((length(btrim(reason)) >= 3) AND (length(reason) <= 1000)));
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_evidence_check" CHECK ((jsonb_typeof(evidence) = 'array'::text));
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_month_check" CHECK ((month = (date_trunc('month'::text, (month)::timestamp with time zone))::date));
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_status_check" CHECK ((status = ANY (ARRAY['pending'::text, 'notified'::text, 'objected'::text, 'final'::text, 'rejected'::text, 'cancelled'::text])));
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_approver_check" CHECK ((approver = ANY (ARRAY['monitor'::text, 'chain'::text, 'owner'::text])));
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_note_check" CHECK (((status <> ALL (ARRAY['rejected'::text, 'cancelled'::text])) OR (length(btrim(COALESCE("decisionNote", ''::text))) >= 3) OR (length(btrim(COALESCE("objectionNote", ''::text))) >= 3)));
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_objection_check" CHECK (((status <> 'notified'::text) OR ("objectionUntil" IS NOT NULL)));
+			ALTER TABLE "DeductionRule" ADD CONSTRAINT "DeductionRule_title_check" CHECK (((length(btrim(title)) >= 3) AND (length(btrim(title)) <= 120)));
+			ALTER TABLE "DeductionRule" ADD CONSTRAINT "DeductionRule_trigger_check" CHECK ((trigger = ANY (ARRAY['kpi_points'::text, 'late_unexcused'::text, 'absent_unexcused'::text, 'complaint_proven'::text, 'discipline_below'::text, 'manual'::text])));
+			ALTER TABLE "DeductionRule" ADD CONSTRAINT "DeductionRule_threshold_check" CHECK (((threshold IS NULL) OR (threshold >= 0)));
+			ALTER TABLE "DeductionRule" ADD CONSTRAINT "DeductionRule_amountKind_check" CHECK (("amountKind" = ANY (ARRAY['fixed'::text, 'salary_pct'::text])));
+			ALTER TABLE "DeductionRule" ADD CONSTRAINT "DeductionRule_amount_check" CHECK (((amount > (0)::numeric) AND (("amountKind" <> 'salary_pct'::text) OR (amount <= (100)::numeric))));
+			ALTER TABLE "DeductionRule" ADD CONSTRAINT "DeductionRule_approver_check" CHECK ((approver = ANY (ARRAY['monitor'::text, 'chain'::text, 'owner'::text])));
+			ALTER TABLE "DeductionRule" ADD CONSTRAINT "DeductionRule_active_check" CHECK (((NOT active) OR ("activatedAt" IS NOT NULL)));
+			ALTER TABLE "DeductionSettings" ADD CONSTRAINT "DeductionSettings_single_row" CHECK ((id = 1));
+			ALTER TABLE "DeductionSettings" ADD CONSTRAINT "DeductionSettings_cap_check" CHECK ((("monthlyCapPct" >= (0)::numeric) AND ("monthlyCapPct" <= (50)::numeric) AND ("monthlyCapIQD" >= 0)));
+			ALTER TABLE "DeductionSettings" ADD CONSTRAINT "DeductionSettings_days_check" CHECK ((("objectionDays" >= 1) AND ("objectionDays" <= 30)));
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_ruleId_fkey" FOREIGN KEY ("ruleId") REFERENCES "DeductionRule"(id);
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id);
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_decidedById_fkey" FOREIGN KEY ("decidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_objectionDecidedById_fkey" FOREIGN KEY ("objectionDecidedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "Deduction" ADD CONSTRAINT "Deduction_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "DeductionRule" ADD CONSTRAINT "DeductionRule_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "DeductionSettings" ADD CONSTRAINT "DeductionSettings_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			CREATE TRIGGER deduction_guard BEFORE DELETE OR UPDATE ON public."Deduction" FOR EACH ROW EXECUTE FUNCTION deduction_guard();
+			CREATE TRIGGER deduction_rule_guard BEFORE DELETE ON public."DeductionRule" FOR EACH ROW EXECUTE FUNCTION deduction_rule_guard();
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }
