@@ -85,6 +85,8 @@ export const EVENT: Record<string, string> = {
   'letter.add': 'سجّل كتاباً', 'letter.close': 'أغلق كتاباً بلا رد', 'letter.void': 'ألغى كتاباً',
   'drawing.add': 'سجّل مخططاً', 'drawing.rev': 'أصدر مراجعة مخطط', 'drawing.retire': 'سحب مخططاً', 'drawing.rev_void': 'ألغى مراجعة مخطط',
   'transmittal.add': 'أرسل مخططات', 'transmittal.ack': 'سجّل استلام مخططات', 'transmittal.void': 'ألغى كتاب إرسال',
+  'material.request': 'طلب مواد من المخزن', 'material.decide': 'سجّل قرار المخزن على طلب مواد', 'material.issue': 'صرف مواد للمشروع',
+  'material.receive': 'أكد استلام مواد بالموقع', 'material.issue_void': 'ألغى دفعة مواد', 'material.cancel': 'ألغى طلب مواد', 'material.close': 'أغلق طلب مواد',
   'permit.add': 'سجّل رخصة', 'permit.submit': 'قدّم طلب رخصة', 'permit.decide': 'سجّل قرار جهة رسمية', 'permit.void': 'ألغى رخصة',
   'handover_doc.add': 'أضاف بنداً لملف التسليم', 'handover_doc.starter': 'أضاف القائمة المعتادة لملف التسليم', 'handover_doc.receive': 'استلم بند تسليم',
   'handover_doc.deliver': 'سلّم بنداً للزبون', 'handover_doc.waive': 'أعفى بند تسليم', 'handover_doc.void': 'ألغى بند تسليم',

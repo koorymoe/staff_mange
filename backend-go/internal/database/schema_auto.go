@@ -2914,6 +2914,92 @@ END $function$
 			SELECT 'المخزن الرئيسي' WHERE NOT EXISTS (SELECT 1 FROM "StockLocation");
 		`,
 		},
+		{
+			Version: "0603_command_material_requests",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmMaterialIssue" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"requestId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"locationId" text NOT NULL,
+	"issuedOn" date NOT NULL,
+	"costId" text,
+	"receivedOn" date,
+	"receivedBy" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmMaterialIssueLine" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"issueId" text NOT NULL,
+	"lineId" text NOT NULL,
+	"qty" numeric(14,2) NOT NULL,
+	"unitCost" numeric(14,0),
+	"moveId" text NOT NULL,
+	"returnMoveId" text
+);
+			CREATE TABLE IF NOT EXISTS "PmMaterialRequest" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"neededBy" date NOT NULL,
+	"note" text,
+	"status" text DEFAULT 'submitted'::text NOT NULL,
+	"decidedById" text,
+	"decidedOn" date,
+	"decisionNote" text,
+	"closedAt" timestamp with time zone,
+	"closedById" text,
+	"closeNote" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			CREATE TABLE IF NOT EXISTS "PmMaterialRequestLine" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"requestId" text NOT NULL,
+	"productId" text NOT NULL,
+	"qty" numeric(14,2) NOT NULL,
+	"approvedQty" numeric(14,2),
+	"note" text
+);
+			ALTER TABLE "PmMaterialIssue" ADD CONSTRAINT "PmMaterialIssue_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmMaterialIssue" ADD CONSTRAINT "PmMaterialIssue_seq_key" UNIQUE ("requestId", seq);
+			ALTER TABLE "PmMaterialIssueLine" ADD CONSTRAINT "PmMaterialIssueLine_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmMaterialIssueLine" ADD CONSTRAINT "PmMaterialIssueLine_line_key" UNIQUE ("issueId", "lineId");
+			ALTER TABLE "PmMaterialRequest" ADD CONSTRAINT "PmMaterialRequest_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmMaterialRequest" ADD CONSTRAINT "PmMaterialRequest_seq_key" UNIQUE ("projectId", seq);
+			ALTER TABLE "PmMaterialRequestLine" ADD CONSTRAINT "PmMaterialRequestLine_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmMaterialRequestLine" ADD CONSTRAINT "PmMaterialRequestLine_product_key" UNIQUE ("requestId", "productId");
+			CREATE INDEX IF NOT EXISTS "PmMaterialRequest_open_idx" ON public."PmMaterialRequest" USING btree (status, "neededBy");
+			ALTER TABLE "PmMaterialIssue" ADD CONSTRAINT "PmMaterialIssue_receive_check" CHECK (((("receivedOn" IS NULL) OR ("receivedOn" >= "issuedOn")) AND (("receivedBy" IS NULL) OR (("receivedOn" IS NOT NULL) AND (char_length("receivedBy") <= 120)))));
+			ALTER TABLE "PmMaterialIssue" ADD CONSTRAINT "PmMaterialIssue_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND ("receivedOn" IS NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmMaterialIssueLine" ADD CONSTRAINT "PmMaterialIssueLine_qty_check" CHECK (((qty > (0)::numeric) AND (("unitCost" IS NULL) OR ("unitCost" >= (0)::numeric))));
+			ALTER TABLE "PmMaterialRequest" ADD CONSTRAINT "PmMaterialRequest_status_check" CHECK ((status = ANY (ARRAY['submitted'::text, 'approved'::text, 'rejected'::text, 'cancelled'::text, 'closed'::text])));
+			ALTER TABLE "PmMaterialRequest" ADD CONSTRAINT "PmMaterialRequest_text_check" CHECK (((seq >= 1) AND ((note IS NULL) OR (char_length(note) <= 500)) AND (("decisionNote" IS NULL) OR (char_length("decisionNote") <= 500)) AND (("closeNote" IS NULL) OR (char_length("closeNote") <= 500))));
+			ALTER TABLE "PmMaterialRequest" ADD CONSTRAINT "PmMaterialRequest_decide_check" CHECK ((((status = 'cancelled'::text) OR ((status = 'submitted'::text) = ("decidedOn" IS NULL))) AND (("decidedOn" IS NULL) = ("decidedById" IS NULL))));
+			ALTER TABLE "PmMaterialRequest" ADD CONSTRAINT "PmMaterialRequest_reject_check" CHECK (((status <> 'rejected'::text) OR (COALESCE(char_length("decisionNote"), 0) >= 3)));
+			ALTER TABLE "PmMaterialRequest" ADD CONSTRAINT "PmMaterialRequest_close_check" CHECK ((((status = ANY (ARRAY['cancelled'::text, 'closed'::text])) = ("closedAt" IS NOT NULL)) AND (("closedAt" IS NULL) = ("closedById" IS NULL)) AND ((status <> 'cancelled'::text) OR (COALESCE(char_length("closeNote"), 0) >= 3))));
+			ALTER TABLE "PmMaterialRequestLine" ADD CONSTRAINT "PmMaterialRequestLine_qty_check" CHECK (((qty > (0)::numeric) AND (("approvedQty" IS NULL) OR ("approvedQty" >= (0)::numeric)) AND ((note IS NULL) OR (char_length(note) <= 200))));
+			ALTER TABLE "PmMaterialIssue" ADD CONSTRAINT "PmMaterialIssue_requestId_fkey" FOREIGN KEY ("requestId") REFERENCES "PmMaterialRequest"(id);
+			ALTER TABLE "PmMaterialIssue" ADD CONSTRAINT "PmMaterialIssue_locationId_fkey" FOREIGN KEY ("locationId") REFERENCES "StockLocation"(id);
+			ALTER TABLE "PmMaterialIssue" ADD CONSTRAINT "PmMaterialIssue_costId_fkey" FOREIGN KEY ("costId") REFERENCES "PmCost"(id);
+			ALTER TABLE "PmMaterialIssue" ADD CONSTRAINT "PmMaterialIssue_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmMaterialIssue" ADD CONSTRAINT "PmMaterialIssue_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmMaterialIssueLine" ADD CONSTRAINT "PmMaterialIssueLine_issueId_fkey" FOREIGN KEY ("issueId") REFERENCES "PmMaterialIssue"(id);
+			ALTER TABLE "PmMaterialIssueLine" ADD CONSTRAINT "PmMaterialIssueLine_lineId_fkey" FOREIGN KEY ("lineId") REFERENCES "PmMaterialRequestLine"(id);
+			ALTER TABLE "PmMaterialIssueLine" ADD CONSTRAINT "PmMaterialIssueLine_moveId_fkey" FOREIGN KEY ("moveId") REFERENCES "StockMove"(id);
+			ALTER TABLE "PmMaterialIssueLine" ADD CONSTRAINT "PmMaterialIssueLine_returnMoveId_fkey" FOREIGN KEY ("returnMoveId") REFERENCES "StockMove"(id);
+			ALTER TABLE "PmMaterialRequest" ADD CONSTRAINT "PmMaterialRequest_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmMaterialRequest" ADD CONSTRAINT "PmMaterialRequest_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmMaterialRequest" ADD CONSTRAINT "PmMaterialRequest_decidedById_fkey" FOREIGN KEY ("decidedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmMaterialRequest" ADD CONSTRAINT "PmMaterialRequest_closedById_fkey" FOREIGN KEY ("closedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmMaterialRequestLine" ADD CONSTRAINT "PmMaterialRequestLine_requestId_fkey" FOREIGN KEY ("requestId") REFERENCES "PmMaterialRequest"(id);
+			ALTER TABLE "PmMaterialRequestLine" ADD CONSTRAINT "PmMaterialRequestLine_productId_fkey" FOREIGN KEY ("productId") REFERENCES "Product"(id);
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }
