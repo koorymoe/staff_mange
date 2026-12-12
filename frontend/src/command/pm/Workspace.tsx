@@ -18,12 +18,13 @@ import { DrawingsSheet } from './Drawings'
 import { MaterialsSheet } from './Materials'
 import { SafetySheet } from './Safety'
 import { TestsSheet } from './Tests'
+import { ReadinessSheet } from './Readiness'
 import { CashFlowSheet } from './CashFlow'
 import { LookaheadSheet } from './Lookahead'
 import { BillingsSheet, BoqSheet, ChangesSheet, CostsSheet, LogsSheet, RisksSheet, TaskModal } from './Sheets'
 import { COST_CAT, EVENT, KIND, STATUS, STATUS_TONE, type Detail, type Options, type Task } from './types'
 
-export type TabKey = 'dash' | 'plan' | 'look' | 'boq' | 'tender' | 'costs' | 'cash' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'materials' | 'safety' | 'tests' | 'drawings' | 'site' | 'submittals' | 'letters' | 'meetings' | 'permits' | 'handover' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
+export type TabKey = 'dash' | 'plan' | 'look' | 'boq' | 'tender' | 'costs' | 'cash' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'materials' | 'safety' | 'tests' | 'ready' | 'drawings' | 'site' | 'submittals' | 'letters' | 'meetings' | 'permits' | 'handover' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
 
 // مساحة المشروع: لوحة المؤشرات وكل سجلاته — كل تعديل يمر على الخادم ويرجع يحسب المؤشرات.
 export default function Workspace({ id, opts, onBack, startTab }: { id: string; opts: Options; onBack: () => void; startTab?: TabKey }) {
@@ -80,6 +81,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
         { key: 'meetings', label: 'الاجتماعات' },
         { key: 'permits', label: 'الرخص' },
         { key: 'handover', label: 'ملف التسليم' },
+        { key: 'ready', label: 'جاهزية التسليم' },
         { key: 'sales', label: 'المبيعات' },
         { key: 'changes', label: 'الأوامر التغييرية', count: m.changesPending || null }, { key: 'risks', label: 'المخاطر', count: m.openRisks || null },
         { key: 'logs', label: 'يومية الموقع', count: x.logs.length }, { key: 'equipment', label: 'المعدات' }, { key: 'events', label: 'السجل' },
@@ -95,6 +97,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
       {tab === 'materials' && <MaterialsSheet x={x} reload={d.reload} />}
       {tab === 'safety' && <SafetySheet x={x} reload={d.reload} />}
       {tab === 'tests' && <TestsSheet x={x} reload={d.reload} />}
+      {tab === 'ready' && <ReadinessSheet x={x} onTab={setTab} />}
       {tab === 'permits' && <PermitsSheet x={x} reload={d.reload} />}
       {tab === 'handover' && <HandoverSheet x={x} reload={d.reload} />}
       {tab === 'costs' && <CostsSheet x={x} reload={d.reload} />}

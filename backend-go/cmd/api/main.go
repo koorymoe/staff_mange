@@ -2117,6 +2117,8 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		{"GET /api/command/pm/projects/{id}/tests", "يفتح سجل اختبارات المشروع وقياساته", pmHandler.Tests},
 		{"POST /api/command/pm/projects/{id}/tests", "يسجّل دفعة قياسات بالموقع (العزل، التأريض، السلاسل الشمسية…) أو إعادة لقياس فاشل", pmHandler.AddTests},
 		{"POST /api/command/pm/tests/{id}/void", "يلغي قياساً مسجلاً غلط (بسبب)", pmHandler.VoidTest},
+		{"GET /api/command/pm/readiness", "يفتح جاهزية التسليم لكل المشاريع القائمة: شنو باقي بكل مشروع قبل التسليم", pmHandler.ReadinessBoard},
+		{"GET /api/command/pm/projects/{id}/readiness", "يفتح جاهزية تسليم المشروع: المراحل والنقص والقياسات والملف والمخططات والرخص", pmHandler.Readiness},
 		{"GET /api/command/pm/projects/{id}/handover-docs", "يفتح ملف تسليم المشروع: المخططات والأدلة والفحوص وضمانات المصنّع", pmHandler.HandoverDocs},
 		{"POST /api/command/pm/projects/{id}/handover-docs", "يضيف بنداً لملف تسليم المشروع", pmHandler.AddHandoverDoc},
 		{"POST /api/command/pm/projects/{id}/handover-docs/starter", "يضيف البنود المعتادة لملف التسليم حسب نوع المشروع", pmHandler.AddHandoverStarter},
