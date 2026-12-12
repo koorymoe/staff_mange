@@ -2770,6 +2770,95 @@ END $function$
 		`,
 		},
 		{
+			// 🦺 (12-12) مركز القيادة ← سجل السلامة: حوادث وملاحظات، وإجراءاتها التصحيحية، وأحاديث التوعية (بلا غرامات).
+			Version: "0586_command_safety",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmSafetyAction" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"eventId" text NOT NULL,
+	"action" text NOT NULL,
+	"owner" text NOT NULL,
+	"dueOn" date NOT NULL,
+	"doneOn" date,
+	"doneById" text,
+	"doneNote" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmSafetyEvent" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"kind" text NOT NULL,
+	"severity" text DEFAULT 'low'::text NOT NULL,
+	"occurredOn" date NOT NULL,
+	"place" text,
+	"description" text NOT NULL,
+	"immediateAction" text,
+	"personName" text,
+	"lostDays" integer,
+	"status" text DEFAULT 'open'::text NOT NULL,
+	"rootCause" text,
+	"closedOn" date,
+	"closedById" text,
+	"closeNote" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmSafetyTalk" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"heldOn" date NOT NULL,
+	"topic" text NOT NULL,
+	"attendees" integer NOT NULL,
+	"leader" text NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmSafetyAction" ADD CONSTRAINT "PmSafetyAction_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_seq_key" UNIQUE ("projectId", seq);
+			ALTER TABLE "PmSafetyTalk" ADD CONSTRAINT "PmSafetyTalk_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "PmSafetyAction_event_idx" ON public."PmSafetyAction" USING btree ("eventId");
+			CREATE INDEX IF NOT EXISTS "PmSafetyEvent_project_idx" ON public."PmSafetyEvent" USING btree ("projectId", status);
+			CREATE INDEX IF NOT EXISTS "PmSafetyTalk_project_idx" ON public."PmSafetyTalk" USING btree ("projectId", "heldOn");
+			ALTER TABLE "PmSafetyAction" ADD CONSTRAINT "PmSafetyAction_text_check" CHECK (((char_length(action) >= 3) AND (char_length(action) <= 300) AND (char_length(owner) >= 2) AND (char_length(owner) <= 120)));
+			ALTER TABLE "PmSafetyAction" ADD CONSTRAINT "PmSafetyAction_done_check" CHECK (((("doneOn" IS NULL) = ("doneById" IS NULL)) AND (("doneOn" IS NULL) OR ("voidedAt" IS NULL))));
+			ALTER TABLE "PmSafetyAction" ADD CONSTRAINT "PmSafetyAction_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_kind_check" CHECK ((kind = ANY (ARRAY['near_miss'::text, 'unsafe_act'::text, 'unsafe_condition'::text, 'first_aid'::text, 'medical'::text, 'lost_time'::text, 'property_damage'::text, 'fire'::text, 'electrical'::text, 'environment'::text])));
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_severity_check" CHECK ((severity = ANY (ARRAY['low'::text, 'medium'::text, 'high'::text])));
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_status_check" CHECK ((status = ANY (ARRAY['open'::text, 'closed'::text])));
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_text_check" CHECK (((seq >= 1) AND (char_length(description) >= 5) AND (char_length(description) <= 2000) AND ((place IS NULL) OR (char_length(place) <= 160)) AND (("personName" IS NULL) OR (char_length("personName") <= 120))));
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_lost_check" CHECK ((("lostDays" IS NULL) OR ((kind = 'lost_time'::text) AND ("lostDays" >= 0) AND ("lostDays" <= 365))));
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_close_check" CHECK ((((status = 'open'::text) = ("closedOn" IS NULL)) AND (("closedOn" IS NULL) = ("closedById" IS NULL)) AND (("closedOn" IS NULL) OR ("closedOn" >= "occurredOn"))));
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_root_check" CHECK (((status = 'open'::text) OR (kind = ANY (ARRAY['near_miss'::text, 'unsafe_act'::text, 'unsafe_condition'::text])) OR (COALESCE(char_length("rootCause"), 0) >= 3)));
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmSafetyTalk" ADD CONSTRAINT "PmSafetyTalk_text_check" CHECK (((char_length(topic) >= 3) AND (char_length(topic) <= 200) AND (char_length(leader) >= 2) AND (char_length(leader) <= 120) AND (attendees >= 1) AND (attendees <= 500)));
+			ALTER TABLE "PmSafetyTalk" ADD CONSTRAINT "PmSafetyTalk_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmSafetyAction" ADD CONSTRAINT "PmSafetyAction_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "PmSafetyEvent"(id);
+			ALTER TABLE "PmSafetyAction" ADD CONSTRAINT "PmSafetyAction_doneById_fkey" FOREIGN KEY ("doneById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSafetyAction" ADD CONSTRAINT "PmSafetyAction_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSafetyAction" ADD CONSTRAINT "PmSafetyAction_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_closedById_fkey" FOREIGN KEY ("closedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSafetyEvent" ADD CONSTRAINT "PmSafetyEvent_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSafetyTalk" ADD CONSTRAINT "PmSafetyTalk_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmSafetyTalk" ADD CONSTRAINT "PmSafetyTalk_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSafetyTalk" ADD CONSTRAINT "PmSafetyTalk_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",

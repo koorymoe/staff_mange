@@ -16,12 +16,13 @@ import { PermitsSheet } from './Permits'
 import { HandoverSheet } from './Handover'
 import { DrawingsSheet } from './Drawings'
 import { MaterialsSheet } from './Materials'
+import { SafetySheet } from './Safety'
 import { CashFlowSheet } from './CashFlow'
 import { LookaheadSheet } from './Lookahead'
 import { BillingsSheet, BoqSheet, ChangesSheet, CostsSheet, LogsSheet, RisksSheet, TaskModal } from './Sheets'
 import { COST_CAT, EVENT, KIND, STATUS, STATUS_TONE, type Detail, type Options, type Task } from './types'
 
-export type TabKey = 'dash' | 'plan' | 'look' | 'boq' | 'tender' | 'costs' | 'cash' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'materials' | 'drawings' | 'site' | 'submittals' | 'letters' | 'meetings' | 'permits' | 'handover' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
+export type TabKey = 'dash' | 'plan' | 'look' | 'boq' | 'tender' | 'costs' | 'cash' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'materials' | 'safety' | 'drawings' | 'site' | 'submittals' | 'letters' | 'meetings' | 'permits' | 'handover' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
 
 // مساحة المشروع: لوحة المؤشرات وكل سجلاته — كل تعديل يمر على الخادم ويرجع يحسب المؤشرات.
 export default function Workspace({ id, opts, onBack, startTab }: { id: string; opts: Options; onBack: () => void; startTab?: TabKey }) {
@@ -70,6 +71,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
         { key: 'bonds', label: 'الضمانات', count: x.bonds.filter((b) => b.status === 'active').length || null },
         { key: 'materials', label: 'طلبات المواد' },
         { key: 'site', label: 'الموقع والجودة' },
+        { key: 'safety', label: 'السلامة' },
         { key: 'drawings', label: 'المخططات' },
         { key: 'submittals', label: 'التقديمات والاعتماد' },
         { key: 'letters', label: 'المراسلات' },
@@ -89,6 +91,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
       {tab === 'meetings' && <MeetingsSheet x={x} reload={d.reload} />}
       {tab === 'drawings' && <DrawingsSheet x={x} reload={d.reload} />}
       {tab === 'materials' && <MaterialsSheet x={x} reload={d.reload} />}
+      {tab === 'safety' && <SafetySheet x={x} reload={d.reload} />}
       {tab === 'permits' && <PermitsSheet x={x} reload={d.reload} />}
       {tab === 'handover' && <HandoverSheet x={x} reload={d.reload} />}
       {tab === 'costs' && <CostsSheet x={x} reload={d.reload} />}
