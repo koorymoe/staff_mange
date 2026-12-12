@@ -47,3 +47,14 @@ func (h *PmHandler) VoidSupplierPayment(w http.ResponseWriter, r *http.Request) 
 		pmDone(w, "pm.payables.pay_void", h.svc.VoidSupplierPayment(pmMe(r), r.PathValue("id"), in.Reason))
 	}
 }
+
+// Statement ?from=YYYY-MM-DD&to=YYYY-MM-DD
+func (h *PmHandler) Statement(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	out, err := h.svc.Statement(r.PathValue("id"), q.Get("from"), q.Get("to"))
+	if err != nil {
+		pmFail(w, "pm.payables.statement", err)
+		return
+	}
+	WriteJSON(w, http.StatusOK, out)
+}

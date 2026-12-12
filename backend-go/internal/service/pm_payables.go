@@ -510,3 +510,89 @@ func payableAlerts(q sqlx.Queryer, pid string, today time.Time) ([]pm.Alert, err
 	}
 	return []pm.Alert{{Level: lvl, Text: fmt.Sprintf("%d فاتورة مورد فات موعد دفعها بمبلغ %s", r.N, pmMoney(r.Sum))}}, nil
 }
+
+// ═══ كشف حساب المورد (قراءة بس) ═══
+
+type PmStatementLine struct {
+	Date    string  `db:"d" json:"date"`
+	Kind    string  `db:"kind" json:"kind"` // invoice | payment
+	Code    string  `db:"code" json:"code"`
+	Ref     *string `db:"ref" json:"ref"` // رقم فاتورة المورد أو مرجع الدفعة
+	Label   string  `db:"label" json:"label"`
+	Project *string `db:"project" json:"project"`
+	Debit   float64 `db:"debit" json:"debit"`   // علينا (فاتورة)
+	Credit  float64 `db:"credit" json:"credit"` // دفعنا
+	Balance float64 `db:"-" json:"balance"`     // الرصيد بعد السطر
+}
+
+type PmStatement struct {
+	Party struct {
+		ID    string  `db:"id" json:"id"`
+		Name  string  `db:"name" json:"name"`
+		Phone *string `db:"phone" json:"phone"`
+	} `json:"party"`
+	From     string            `json:"from"`
+	To       string            `json:"to"`
+	Opening  float64           `json:"opening"` // الرصيد قبل «من»
+	Lines    []PmStatementLine `json:"lines"`
+	Debit    float64           `json:"debit"`
+	Credit   float64           `json:"credit"`
+	Closing  float64           `json:"closing"`
+	CertsDue float64           `json:"certsDue"` // مستخلصات باطن معتمدة غير مصروفة (خارج الكشف)
+	Today    string            `json:"today"`
+}
+
+// pmStatementRows الفواتير والدفعات الفعّالة لطرف: الفاتورة بتاريخها، والدفعة بتاريخ دفعها.
+const pmStatementRows = `
+	SELECT i."invoiceDate" AS d, 'invoice' AS kind, ` + pmSICode + ` AS code, i."invoiceNo" AS ref, i.description AS label, pr.name AS project,
+		i.amount::float8 AS debit, 0::float8 AS credit, i.seq AS o
+		FROM "PmSupplierInvoice" i LEFT JOIN "PmProject" pr ON pr.id=i."projectId" WHERE i."partyId"=$1 AND i."voidedAt" IS NULL
+	UNION ALL
+	SELECT p."paidOn", 'payment', 'SP-' || lpad(p.seq::text, 3, '0'), p.reference, 'دفعة على ' || ` + pmSICode + `, pr.name,
+		0::float8, p.amount::float8, 100000000 + p.seq
+		FROM "PmSupplierPayment" p JOIN "PmSupplierInvoice" i ON i.id=p."invoiceId" LEFT JOIN "PmProject" pr ON pr.id=i."projectId"
+		WHERE i."partyId"=$1 AND p."voidedAt" IS NULL AND i."voidedAt" IS NULL`
+
+// Statement كشف حساب المورد بين تاريخين (الافتراضي: من أول السنة لليوم)، برصيد افتتاحي ورصيد جاري.
+func (s *PmService) Statement(partyID, from, to string) (*PmStatement, error) {
+	today := s.Today()
+	f, t := time.Date(today.Year(), 1, 1, 0, 0, 0, 0, time.UTC), today
+	if p, err := pdate(&from, "من"); err != nil {
+		return nil, err
+	} else if p != nil {
+		f = *p
+	}
+	if p, err := pdate(&to, "إلى"); err != nil {
+		return nil, err
+	} else if p != nil {
+		t = *p
+	}
+	if t.Before(f) {
+		return nil, PmUserErr("«إلى» قبل «من»")
+	}
+	out := &PmStatement{Lines: []PmStatementLine{}, From: f.Format("2006-01-02"), To: t.Format("2006-01-02"), Today: today.Format("2006-01-02")}
+	if err := s.db.Get(&out.Party, `SELECT id, name, phone FROM "PmParty" WHERE id=$1`, partyID); err != nil {
+		return nil, ErrPmNotFound
+	}
+	if err := s.db.Get(&out.Opening, `SELECT COALESCE(sum(debit - credit),0)::float8 FROM (`+pmStatementRows+`) x WHERE x.d < $2::date`, partyID, out.From); err != nil {
+		return nil, err
+	}
+	if err := s.db.Select(&out.Lines, `SELECT to_char(x.d,'YYYY-MM-DD') AS d, x.kind, x.code, x.ref, x.label, x.project, x.debit, x.credit
+		FROM (`+pmStatementRows+`) x WHERE x.d BETWEEN $2::date AND $3::date ORDER BY x.d, x.o`, partyID, out.From, out.To); err != nil {
+		return nil, err
+	}
+	bal := out.Opening
+	for i := range out.Lines {
+		l := &out.Lines[i]
+		bal += l.Debit - l.Credit
+		l.Balance = bal
+		out.Debit += l.Debit
+		out.Credit += l.Credit
+	}
+	out.Closing = bal
+	if err := s.db.Get(&out.CertsDue, `SELECT COALESCE(sum(c.net - c."paidAmount"),0)::float8 FROM "PmCertificate" c JOIN "PmSubcontract" sc ON sc.id=c."subcontractId"
+		WHERE sc."partyId"=$1 AND c."voidedAt" IS NULL AND c.status='approved' AND c.net > c."paidAmount"`, partyID); err != nil {
+		return nil, err
+	}
+	return out, nil
+}

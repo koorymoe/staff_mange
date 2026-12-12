@@ -133,7 +133,64 @@ function PayModal({ inv, onClose, onSaved }: { inv: Invoice; onClose: () => void
   )
 }
 
-function AgingTable({ rows }: { rows: Aging[] }) {
+type SLine = { date: string; kind: 'invoice' | 'payment'; code: string; ref: string | null; label: string; project: string | null; debit: number; credit: number; balance: number }
+type Stmt = { party: { id: string; name: string; phone: string | null }; from: string; to: string; opening: number; lines: SLine[]; debit: number; credit: number; closing: number; certsDue: number; today: string }
+
+/** كشف حساب المورد بورقة A4: رصيد افتتاحي، وفواتير ودفعات برصيد جارٍ. */
+function StatementModal({ partyId, onClose }: { partyId: string; onClose: () => void }) {
+  const [range, setRange] = useState({ from: '', to: '' })
+  const d = useLoad(() => api<Stmt>('/pm/parties/' + partyId + '/statement' + (range.from || range.to ? '?from=' + range.from + '&to=' + range.to : '')), [partyId, range.from, range.to])
+  const print = () => { document.body.classList.add('edx-printing'); window.print(); document.body.classList.remove('edx-printing') }
+  const st = d.data
+  return (
+    <Modal size="xl" title={'كشف حساب' + (st ? ' — ' + st.party.name : '')} onClose={onClose}
+      footer={<>
+        <button className="btn primary" onClick={print} disabled={!st}>🖨 طباعة / PDF</button>
+        <label className="row" style={{ gap: 6 }}>من <input className="input" type="date" value={range.from || st?.from || ''} onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))} /></label>
+        <label className="row" style={{ gap: 6 }}>إلى <input className="input" type="date" value={range.to || st?.to || ''} onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))} /></label>
+        <button className="btn" onClick={onClose}>إغلاق</button>
+      </>}>
+      {!st ? (d.loading ? <Loading /> : <ErrorBox error={d.error} />) : (
+        <div className="print-area one-page stack cert-sheet">
+          <div className="spread">
+            <div>
+              <h2 style={{ margin: 0 }}>كشف حساب — {st.party.name}</h2>
+              <div className="muted">{st.party.phone ?? ''}</div>
+            </div>
+            <div style={{ textAlign: 'left' }}>
+              <b>من {fmtDate(st.from)} إلى {fmtDate(st.to)}</b>
+              <div className="muted">صدر في {fmtDate(st.today)}</div>
+            </div>
+          </div>
+          <table className="table">
+            <thead><tr><th>التاريخ</th><th>البيان</th><th>علينا</th><th>دفعنا</th><th>الرصيد</th></tr></thead>
+            <tbody>
+              <tr><td className="num">{fmtDate(st.from)}</td><td>رصيد سابق</td><td className="num">—</td><td className="num">—</td><td className="num"><b>{money(st.opening, false)}</b></td></tr>
+              {st.lines.map((l, i) => (
+                <tr key={i}>
+                  <td className="num">{fmtDate(l.date)}</td>
+                  <td>{l.kind === 'invoice' ? 'فاتورة ' + l.code + (l.ref ? ' (رقم المورد ' + l.ref + ')' : '') + ': ' + l.label : l.code + ' ' + l.label + (l.ref ? ' · ' + l.ref : '')}{l.project && <span className="hint"> · {l.project}</span>}</td>
+                  <td className="num">{l.debit ? money(l.debit, false) : '—'}</td>
+                  <td className="num">{l.credit ? money(l.credit, false) : '—'}</td>
+                  <td className="num">{money(l.balance, false)}</td>
+                </tr>
+              ))}
+              <tr><td></td><td><b>المجموع والرصيد الختامي</b></td><td className="num"><b>{money(st.debit, false)}</b></td><td className="num"><b>{money(st.credit, false)}</b></td><td className="num"><b>{money(st.closing)}</b></td></tr>
+            </tbody>
+          </table>
+          {st.lines.length === 0 && <p className="hint" style={{ margin: 0 }}>لا حركات في هذه المدة.</p>}
+          {st.certsDue > 0 && <p className="muted" style={{ margin: 0 }}>وله كذلك مستخلصات باطن معتمدة غير مصروفة بمبلغ {money(st.certsDue)} — خارج هذا الكشف.</p>}
+          <div className="cert-sign">
+            <div><span>المحاسب</span><b>&nbsp;</b></div>
+            <div><span>المورد</span><b>&nbsp;</b></div>
+          </div>
+        </div>
+      )}
+    </Modal>
+  )
+}
+
+function AgingTable({ rows, onParty }: { rows: Aging[]; onParty: (id: string) => void }) {
   if (!rows.length) return null
   const cell = (v: number, bad = false) => <td className="num" style={bad && v > 0 ? { color: 'var(--cmd-crimson)' } : undefined}>{v ? money(v, false) : '—'}</td>
   return (
@@ -143,7 +200,7 @@ function AgingTable({ rows }: { rows: Aging[] }) {
         <thead><tr><th>المورد</th><th>لم يستحق</th><th>متأخر 1–30</th><th>31–60</th><th>61–90</th><th>أكثر من 90</th><th>المجموع</th><th>مستخلصات باطن</th></tr></thead>
         <tbody>{rows.map((a) => (
           <tr key={a.partyId}>
-            <td>{a.party}{a.phone && <span className="hint"> ({a.phone})</span>}{a.invoices ? <div className="hint">{a.invoices} فاتورة · أقدم استحقاق {fmtDate(a.oldestDue)}</div> : null}</td>
+            <td><button className="btn link" onClick={() => onParty(a.partyId)}>{a.party}</button>{a.phone && <span className="hint"> ({a.phone})</span>}{a.invoices ? <div className="hint">{a.invoices} فاتورة · أقدم استحقاق {fmtDate(a.oldestDue)}</div> : null}</td>
             {cell(a.notDue)}{cell(a.d30, true)}{cell(a.d60, true)}{cell(a.d90, true)}{cell(a.over90, true)}
             <td className="num"><b>{money(a.total, false)}</b></td>{cell(a.certsDue)}
           </tr>
@@ -159,6 +216,7 @@ export function PayablesView({ pid }: { pid?: string }) {
   const [filter, setFilter] = useState<'open' | 'late' | 'all'>('open')
   const [act, setAct] = useState<{ k: 'new' } | { k: 'pay'; i: Invoice } | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const [stmt, setStmt] = useState<string | null>(null)
   if (d.loading && !d.data) return <Loading />
   if (!d.data) return <ErrorBox error={d.error} />
   const done = () => { setAct(null); d.reload() }
@@ -178,7 +236,7 @@ export function PayablesView({ pid }: { pid?: string }) {
         <Kpi k="المدفوع هذا الشهر" v={money(s.paidMon)} />
         <Kpi k="مستخلصات باطن غير مصروفة" v={money(s.certsDue)} h="تُصرف من «المستخلصات»" />
       </div>
-      {!pid && <AgingTable rows={aging} />}
+      {!pid && <AgingTable rows={aging} onParty={setStmt} />}
       <div className="spread">
         <div className="row" style={{ gap: 6 }}>
           {([['open', 'غير مدفوعة'], ['late', 'المتأخرة'], ['all', 'الكل (آخر 90 يوماً)']] as const).map(([k, l]) => (
@@ -196,7 +254,7 @@ export function PayablesView({ pid }: { pid?: string }) {
             const out = [
               <tr key={i.id} style={live ? undefined : { opacity: 0.55 }}>
                 <td><button className="btn link" onClick={() => setOpen(open === i.id ? null : i.id)}>{i.code}</button><div className="hint">رقم المورد {i.invoiceNo} · {fmtDate(i.invoiceDate)}</div></td>
-                <td>{i.party}<div className="hint">{i.description}</div></td>
+                <td><button className="btn link" onClick={() => setStmt(i.partyId)}>{i.party}</button><div className="hint">{i.description}</div></td>
                 <td>{i.poCode ? i.poCode : i.category ? COST_CAT[i.category] ?? i.category : 'عامة'}{!pid && i.projectName && <div className="hint">{i.projectName}</div>}</td>
                 <td className="num">{fmtDate(i.dueDate)}</td>
                 <td className="num">{money(i.amount, false)}</td>
@@ -227,6 +285,7 @@ export function PayablesView({ pid }: { pid?: string }) {
         </table>
       )}
       {act?.k === 'new' && <InvoiceModal pid={pid} pos={pos} onClose={() => setAct(null)} onSaved={done} />}
+      {stmt && <StatementModal partyId={stmt} onClose={() => setStmt(null)} />}
       {act?.k === 'pay' && <PayModal inv={act.i} onClose={() => setAct(null)} onSaved={done} />}
     </div>
   )

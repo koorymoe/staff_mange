@@ -231,6 +231,22 @@ func TestPmPayablesLive(t *testing.T) {
 		t.Fatalf("التدفق النقدي لازم يطلع باقي فاتورة النقل (وفاتورة الأمر لا): %+v", cf.Upcoming)
 	}
 
+	// ٨أ) كشف حساب شركة النقل: رصيد افتتاحي، والدفعة الملغاة ما تطلع، ورصيد جارٍ.
+	stmt, err := s.Statement(trans, day(-40), day(0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stmt.Opening != 600000 || len(stmt.Lines) != 2 || stmt.Lines[0].Kind != "payment" || stmt.Lines[0].Balance != 400000 ||
+		stmt.Lines[1].Debit != 150000 || stmt.Closing != 550000 || stmt.Debit != 150000 || stmt.Credit != 200000 {
+		t.Fatalf("كشف الحساب: %+v", stmt)
+	}
+	if _, err := s.Statement(trans, day(0), day(-1)); err == nil {
+		t.Fatal("«إلى» قبل «من» لازم ينرفض")
+	}
+	if _, err := s.Statement("x", "", ""); err != ErrPmNotFound {
+		t.Fatalf("طرف مو موجود: %v", err)
+	}
+
 	// ٨) إلغاء فاتورة الأمر يفتحه للفوترة من جديد.
 	if err := s.VoidSupplierInvoice(a, siPO, "رقم الفاتورة غلط"); err != nil {
 		t.Fatal(err)
