@@ -31,6 +31,7 @@ import (
 	"alamani/internal/apps/desk"
 	"alamani/internal/apps/devplans"
 	"alamani/internal/apps/ear"
+	"alamani/internal/apps/elecdesign"
 	"alamani/internal/apps/employment"
 	"alamani/internal/apps/evaluation"
 	"alamani/internal/apps/files"
@@ -49,6 +50,7 @@ import (
 	"alamani/internal/apps/org"
 	"alamani/internal/apps/orgdesk"
 	"alamani/internal/apps/payroll"
+	"alamani/internal/apps/plansets"
 	"alamani/internal/apps/profile"
 	"alamani/internal/apps/projects"
 	"alamani/internal/apps/purchasing"
@@ -223,6 +225,8 @@ func mount(rt *core.Router, app *App) {
 	backups.Mount(rt, backups.New(app.Accounts.DB))                             // حالة النسخ الاحتياطية للمالك (نقل من القديم 12-10)
 	whatsapp.Mount(rt, whatsapp.New(app.Accounts.DB, whatsapp.ClientFromEnv())) // محادثات الواتساب (نقل من القديم 12-10) — بلا مفاتيح Meta: يقرا بس
 	costcalc.Mount(rt, costcalc.New(app.Accounts.DB))                           // حاسبات الكلفة: الشبكات والكاميرات (نقل من القديم 12-10)
+	plansets.Mount(rt, plansets.New(app.Accounts.DB, app.Files))                // النظام الأحمر: سيت المخططات (نقل من القديم 12-10)
+	elecdesign.Mount(rt, elecdesign.New(app.Accounts.DB))                       // النظام الأحمر: تصميم الكهرباء + حاسبة الطاقة الشمسية (12-10)
 	ear.Mount(rt, ear.New(app.Accounts.DB))                                     // قاموس الأذن (نقل من القديم 12-09) // مكتب المدير بالرئيسية: «المتابعة» بالأرقام (نقل من القديم 12-09)
 	payroll.Mount(rt, app.Payroll)
 	evaluation.Mount(rt, app.Eval)

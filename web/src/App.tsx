@@ -93,6 +93,23 @@ import OrgDesk from './admin/OrgDesk'
 import Announcements from './admin/Announcements'
 import Media from './admin/Media'
 import { MyRegulations, RegulationsAdmin } from './pages/Regulations'
+import CommandShell from './command/CommandShell'
+import CommandHome from './command/Home'
+import PlanSets from './command/PlanSets'
+import ElecDesign from './command/ElecDesign'
+import SolarCalc from './command/SolarCalc'
+import { cmdPagesFor } from './command/pages'
+
+// النظام الأحمر (مركز المشاريع): نفس المكوّنات لما الشاشة موجودة بنظام الشركة — ماكو منطق مكرر.
+const CMD_COMPONENTS: Record<string, () => React.ReactNode> = {
+  '/command/projects': Projects,
+  '/command/quotations': Quotations,
+  '/command/plans': PlanSets,
+  '/command/elec': ElecDesign,
+  '/command/design': DesignSets,
+  '/command/design-review': DesignReview,
+  '/command/solar': SolarCalc,
+}
 
 const PAGE_COMPONENTS: Record<string, () => React.ReactNode> = {
   '/me': MyProfile,
@@ -323,13 +340,21 @@ export default function App() {
       return <Loading />
     }
     applyTheme('system')
-    return (<><Login onDone={() => { nav('/'); refresh() }} /><Toasts /></>)
+    return (<><Login onDone={(to) => { nav(to); refresh() }} /><Toasts /></>)
   }
 
   const pages = pagesFor(session.can, session.me.isOwner)
   return (
     <SessionCtx.Provider value={session}>
       <Routes>
+        <Route path="/command" element={<CommandShell />}>
+          <Route index element={<CommandHome />} />
+          {cmdPagesFor(session.can).map((p) => {
+            const C = CMD_COMPONENTS[p.path]
+            return <Route key={p.path} path={p.path} element={<C />} />
+          })}
+          <Route path="*" element={<NotFound />} />
+        </Route>
         <Route element={<Shell />}>
           <Route index element={<Home />} />
           {pages.map((p) => {

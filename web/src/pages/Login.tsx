@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { post, errMsg } from '../lib/api'
 import { Field } from '../ui/kit'
 
-export default function Login({ onDone }: { onDone: () => void }) {
+// ═══ الدخول — وتحت الكارت «الستارة»: نفس اليوزر والباسورد، وتختار أي نظام ينفتح بعد الدخول ═══
+// الأزرق = نظام الشركة، الأحمر = مركز المشاريع (المقاولات والعقارات والمشاريع). الشاشة ما تقرر صلاحية:
+// السيرفر يحكم بكل طلب، واللي ما عنده شاشة بمركز المشاريع يشوف رسالة هناك.
+const SYS_KEY = 'alamani:login-system'
+export default function Login({ onDone }: { onDone: (to: string) => void }) {
+  const [red, setRed] = useState(() => localStorage.getItem(SYS_KEY) === 'command')
+  const flip = () => setRed((r) => { localStorage.setItem(SYS_KEY, r ? 'main' : 'command'); return !r })
   const [u, setU] = useState('')
   const [p, setP] = useState('')
   const [err, setErr] = useState('')
@@ -14,7 +20,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
     setErr('')
     try {
       await post('/auth/login', { username: u, password: p })
-      onDone()
+      onDone(red ? '/command' : '/')
     } catch (e) {
       setErr(errMsg(e))
     } finally {
@@ -22,12 +28,12 @@ export default function Login({ onDone }: { onDone: () => void }) {
     }
   }
   return (
-    <div className="login">
+    <div className={'login' + (red ? ' login-red' : '')}>
       <form className="card stack login-card" onSubmit={submit}>
         <div className="login-brand">
-          <span className="logo-lg" aria-hidden>🏢</span>
-          <h1>نظام الأماني</h1>
-          <p className="muted">أهلاً بيك — سجّل دخولك حتى تكمل شغلك</p>
+          <span className="logo-lg" aria-hidden>{red ? '◆' : '🏢'}</span>
+          <h1>{red ? 'مركز المشاريع' : 'نظام الأماني'}</h1>
+          <p className="muted">{red ? 'المقاولات · العقارات · المشاريع — نفس حسابك' : 'أهلاً بيك — سجّل دخولك حتى تكمل شغلك'}</p>
         </div>
         <Field label="اسم المستخدم">
           <input className="input lg" dir="ltr" autoComplete="username" autoCapitalize="none" spellCheck={false} value={u} onChange={(e) => setU(e.target.value)} autoFocus />
@@ -41,6 +47,9 @@ export default function Login({ onDone }: { onDone: () => void }) {
         {err && <div className="alert">{err}</div>}
         <button className="btn primary lg block" disabled={busy || !u || !p}>{busy ? 'دا يدخل…' : 'دخول'}</button>
       </form>
+      <button type="button" className={'login-curtain' + (red ? ' on' : '')} onClick={flip} aria-pressed={red}>
+        {red ? '▼ نظام الشركة' : '▲ مركز المشاريع'}
+      </button>
     </div>
   )
 }
