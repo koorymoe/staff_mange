@@ -2958,6 +2958,41 @@ END $function$
 		`,
 		},
 		{
+			// 🗓️ (12-12) مركز القيادة ← التقرير الأسبوعي للزبون: صورة أرقام محفوظة عند الإصدار، تقرير واحد لكل أسبوع.
+			Version: "0589_command_weekly_reports",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmWeeklyReport" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"projectId" text NOT NULL,
+	"seq" integer NOT NULL,
+	"weekStart" date NOT NULL,
+	"actualPct" numeric(5,2) NOT NULL,
+	"plannedPct" numeric(5,2) NOT NULL,
+	"snapshot" jsonb NOT NULL,
+	"summary" text NOT NULL,
+	"issues" text,
+	"nextWeek" text,
+	"sentTo" text,
+	"issuedOn" date NOT NULL,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmWeeklyReport" ADD CONSTRAINT "PmWeeklyReport_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmWeeklyReport" ADD CONSTRAINT "PmWeeklyReport_seq_key" UNIQUE ("projectId", seq);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmWeeklyReport_week_key" ON public."PmWeeklyReport" USING btree ("projectId", "weekStart") WHERE ("voidedAt" IS NULL);
+			ALTER TABLE "PmWeeklyReport" ADD CONSTRAINT "PmWeeklyReport_text_check" CHECK (((seq >= 1) AND (char_length(summary) >= 10) AND (char_length(summary) <= 3000) AND ((issues IS NULL) OR (char_length(issues) <= 3000)) AND (("nextWeek" IS NULL) OR (char_length("nextWeek") <= 3000)) AND (("sentTo" IS NULL) OR (char_length("sentTo") <= 160))));
+			ALTER TABLE "PmWeeklyReport" ADD CONSTRAINT "PmWeeklyReport_pct_check" CHECK (((("actualPct" >= (0)::numeric) AND ("actualPct" <= (100)::numeric)) AND (("plannedPct" >= (0)::numeric) AND ("plannedPct" <= (100)::numeric))));
+			ALTER TABLE "PmWeeklyReport" ADD CONSTRAINT "PmWeeklyReport_week_check" CHECK (((EXTRACT(dow FROM "weekStart") = (6)::numeric) AND ("issuedOn" >= "weekStart")));
+			ALTER TABLE "PmWeeklyReport" ADD CONSTRAINT "PmWeeklyReport_void_check" CHECK ((("voidedAt" IS NULL) OR (("voidedById" IS NOT NULL) AND (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmWeeklyReport" ADD CONSTRAINT "PmWeeklyReport_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmWeeklyReport" ADD CONSTRAINT "PmWeeklyReport_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmWeeklyReport" ADD CONSTRAINT "PmWeeklyReport_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
+		{
 			// (دازاي 12-11) بنود «أنا» بالصلاحية: كل موظف موجود (غير المالك) ياخذ ما يظهر له اليوم بالضبط —
 			// البند يظهر إذا انمنح وكانت شاشته مسموحة لدوره. والموظف الجديد ياخذ نفس الافتراضي (model.MeMenuDefaults).
 			Version: "0600_data_me_menu_permissions",
