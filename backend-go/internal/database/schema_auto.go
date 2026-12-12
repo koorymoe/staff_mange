@@ -3505,6 +3505,72 @@ END $function$
 			CREATE TRIGGER deduction_rule_guard BEFORE DELETE ON public."DeductionRule" FOR EACH ROW EXECUTE FUNCTION deduction_rule_guard();
 		`,
 		},
+		{
+			Version: "0607_command_supplier_invoices",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PmSupplierInvoice" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"seq" integer NOT NULL,
+	"partyId" text NOT NULL,
+	"invoiceNo" text NOT NULL,
+	"invoiceDate" date NOT NULL,
+	"dueDate" date NOT NULL,
+	"projectId" text,
+	"purchaseOrderId" text,
+	"category" text,
+	"description" text NOT NULL,
+	"amount" numeric(14,0) NOT NULL,
+	"note" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			CREATE TABLE IF NOT EXISTS "PmSupplierPayment" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"seq" integer NOT NULL,
+	"invoiceId" text NOT NULL,
+	"paidOn" date NOT NULL,
+	"amount" numeric(14,0) NOT NULL,
+	"method" text NOT NULL,
+	"reference" text,
+	"note" text,
+	"costId" text,
+	"createdById" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"voidedAt" timestamp with time zone,
+	"voidedById" text,
+	"voidReason" text
+);
+			ALTER TABLE "PmSupplierInvoice" ADD CONSTRAINT "PmSupplierInvoice_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmSupplierInvoice" ADD CONSTRAINT "PmSupplierInvoice_seq_key" UNIQUE (seq);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PmSupplierInvoice_party_no_key" ON public."PmSupplierInvoice" USING btree ("partyId", lower("invoiceNo")) WHERE ("voidedAt" IS NULL);
+			ALTER TABLE "PmSupplierPayment" ADD CONSTRAINT "PmSupplierPayment_pkey" PRIMARY KEY (id);
+			ALTER TABLE "PmSupplierPayment" ADD CONSTRAINT "PmSupplierPayment_seq_key" UNIQUE (seq);
+			CREATE INDEX IF NOT EXISTS "PmSupplierInvoice_project_idx" ON public."PmSupplierInvoice" USING btree ("projectId") WHERE ("voidedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "PmSupplierInvoice_po_idx" ON public."PmSupplierInvoice" USING btree ("purchaseOrderId") WHERE ("voidedAt" IS NULL);
+			CREATE INDEX IF NOT EXISTS "PmSupplierPayment_invoice_idx" ON public."PmSupplierPayment" USING btree ("invoiceId") WHERE ("voidedAt" IS NULL);
+			ALTER TABLE "PmSupplierInvoice" ADD CONSTRAINT "PmSupplierInvoice_amount_check" CHECK ((amount > (0)::numeric));
+			ALTER TABLE "PmSupplierInvoice" ADD CONSTRAINT "PmSupplierInvoice_category_check" CHECK (((category IS NULL) OR (category = ANY (ARRAY['material'::text, 'labor'::text, 'equipment'::text, 'subcontract'::text, 'transport'::text, 'overhead'::text, 'other'::text]))));
+			ALTER TABLE "PmSupplierInvoice" ADD CONSTRAINT "PmSupplierInvoice_link_check" CHECK (((("purchaseOrderId" IS NULL) OR (category IS NULL)) AND (("projectId" IS NULL) OR ("purchaseOrderId" IS NOT NULL) OR (category IS NOT NULL))));
+			ALTER TABLE "PmSupplierInvoice" ADD CONSTRAINT "PmSupplierInvoice_text_check" CHECK (((seq >= 1) AND (char_length("invoiceNo") >= 1) AND (char_length("invoiceNo") <= 60) AND (char_length(description) >= 3) AND (char_length(description) <= 300) AND ((note IS NULL) OR (char_length(note) <= 500)) AND ("dueDate" >= "invoiceDate")));
+			ALTER TABLE "PmSupplierInvoice" ADD CONSTRAINT "PmSupplierInvoice_void_check" CHECK (((("voidedAt" IS NULL) = ("voidedById" IS NULL)) AND (("voidedAt" IS NULL) OR (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmSupplierPayment" ADD CONSTRAINT "PmSupplierPayment_amount_check" CHECK ((amount > (0)::numeric));
+			ALTER TABLE "PmSupplierPayment" ADD CONSTRAINT "PmSupplierPayment_method_check" CHECK (((method = ANY (ARRAY['cash'::text, 'transfer'::text, 'cheque'::text])) AND ((method <> 'cheque'::text) OR (COALESCE(char_length(reference), 0) >= 1))));
+			ALTER TABLE "PmSupplierPayment" ADD CONSTRAINT "PmSupplierPayment_text_check" CHECK (((seq >= 1) AND ((reference IS NULL) OR (char_length(reference) <= 80)) AND ((note IS NULL) OR (char_length(note) <= 500))));
+			ALTER TABLE "PmSupplierPayment" ADD CONSTRAINT "PmSupplierPayment_void_check" CHECK (((("voidedAt" IS NULL) = ("voidedById" IS NULL)) AND (("voidedAt" IS NULL) OR (COALESCE(char_length("voidReason"), 0) >= 3))));
+			ALTER TABLE "PmSupplierInvoice" ADD CONSTRAINT "PmSupplierInvoice_partyId_fkey" FOREIGN KEY ("partyId") REFERENCES "PmParty"(id);
+			ALTER TABLE "PmSupplierInvoice" ADD CONSTRAINT "PmSupplierInvoice_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "PmProject"(id);
+			ALTER TABLE "PmSupplierInvoice" ADD CONSTRAINT "PmSupplierInvoice_purchaseOrderId_fkey" FOREIGN KEY ("purchaseOrderId") REFERENCES "PmPurchaseOrder"(id);
+			ALTER TABLE "PmSupplierInvoice" ADD CONSTRAINT "PmSupplierInvoice_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSupplierInvoice" ADD CONSTRAINT "PmSupplierInvoice_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSupplierPayment" ADD CONSTRAINT "PmSupplierPayment_invoiceId_fkey" FOREIGN KEY ("invoiceId") REFERENCES "PmSupplierInvoice"(id);
+			ALTER TABLE "PmSupplierPayment" ADD CONSTRAINT "PmSupplierPayment_costId_fkey" FOREIGN KEY ("costId") REFERENCES "PmCost"(id);
+			ALTER TABLE "PmSupplierPayment" ADD CONSTRAINT "PmSupplierPayment_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id);
+			ALTER TABLE "PmSupplierPayment" ADD CONSTRAINT "PmSupplierPayment_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

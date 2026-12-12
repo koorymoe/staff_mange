@@ -21,12 +21,13 @@ import { TestsSheet } from './Tests'
 import { ReadinessSheet } from './Readiness'
 import { CrewsSheet } from './Crews'
 import { WeeklySheet } from './Weekly'
+import { PayablesView } from './Payables'
 import { CashFlowSheet } from './CashFlow'
 import { LookaheadSheet } from './Lookahead'
 import { BillingsSheet, BoqSheet, ChangesSheet, CostsSheet, LogsSheet, RisksSheet, TaskModal } from './Sheets'
 import { COST_CAT, EVENT, KIND, STATUS, STATUS_TONE, type Detail, type Options, type Task } from './types'
 
-export type TabKey = 'dash' | 'plan' | 'look' | 'boq' | 'tender' | 'costs' | 'cash' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'materials' | 'safety' | 'tests' | 'ready' | 'crews' | 'weekly' | 'drawings' | 'site' | 'submittals' | 'letters' | 'meetings' | 'permits' | 'handover' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
+export type TabKey = 'dash' | 'plan' | 'look' | 'boq' | 'tender' | 'costs' | 'cash' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'materials' | 'safety' | 'tests' | 'ready' | 'crews' | 'weekly' | 'payables' | 'drawings' | 'site' | 'submittals' | 'letters' | 'meetings' | 'permits' | 'handover' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
 
 // مساحة المشروع: لوحة المؤشرات وكل سجلاته — كل تعديل يمر على الخادم ويرجع يحسب المؤشرات.
 export default function Workspace({ id, opts, onBack, startTab }: { id: string; opts: Options; onBack: () => void; startTab?: TabKey }) {
@@ -72,6 +73,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
         { key: 'cash', label: 'التدفق النقدي' },
         { key: 'certs', label: 'المستخلصات', count: x.certificates.filter((c) => !c.voidedAt && c.status === 'draft').length || null },
         { key: 'subs', label: 'عقود الباطن', count: x.subcontracts.length || null },
+        { key: 'payables', label: 'فواتير الموردين' },
         { key: 'bonds', label: 'الضمانات', count: x.bonds.filter((b) => b.status === 'active').length || null },
         { key: 'crews', label: 'الفرق' },
         { key: 'materials', label: 'طلبات المواد' },
@@ -104,6 +106,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
       {tab === 'ready' && <ReadinessSheet x={x} onTab={setTab} />}
       {tab === 'crews' && <CrewsSheet x={x} />}
       {tab === 'weekly' && <WeeklySheet x={x} reload={d.reload} />}
+      {tab === 'payables' && <PayablesView pid={x.project.id} />}
       {tab === 'permits' && <PermitsSheet x={x} reload={d.reload} />}
       {tab === 'handover' && <HandoverSheet x={x} reload={d.reload} />}
       {tab === 'costs' && <CostsSheet x={x} reload={d.reload} />}

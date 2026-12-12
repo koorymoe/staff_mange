@@ -15,6 +15,7 @@ import { TendersPage } from './pm/Tenders'
 import { PermitsPage } from './pm/Permits'
 import { MaterialsPage } from './pm/Materials'
 import { PurchasesPage } from './pm/Purchases'
+import { PayablesPage } from './pm/Payables'
 import { SafetyPage } from './pm/Safety'
 import { TestsPage } from './pm/Tests'
 import { ReadinessPage } from './pm/Readiness'
@@ -43,7 +44,7 @@ import './theme.css'
 //
 
 // view: كل تبويب شاشة حقيقية (12-10: المشاريع والعقارات والتصميم · 12-11: الأقسام العامة كلها)
-type View = 'pm-dash' | 'pm-list' | 'pm-parties' | 'pm-equipment' | 'pm-qc' | 'pm-tenders' | 'pm-permits' | 'pm-materials' | 'pm-purchases' | 'pm-safety' | 'pm-tests' | 'pm-ready' | 'pm-crews' | 'pm-cash' | 'pm-aftercare' | 'pm-look' | 're' | 're-sales' | 'elec' | 'solar'
+type View = 'pm-dash' | 'pm-list' | 'pm-parties' | 'pm-equipment' | 'pm-qc' | 'pm-tenders' | 'pm-permits' | 'pm-materials' | 'pm-purchases' | 'pm-payables' | 'pm-safety' | 'pm-tests' | 'pm-ready' | 'pm-crews' | 'pm-cash' | 'pm-aftercare' | 'pm-look' | 're' | 're-sales' | 'elec' | 'solar'
   | 'ov-now' | 'ov-pulse' | 'ov-alerts' | 'or-issue' | 'or-live' | 'or-log' | 'in-ops' | 'in-money' | 'in-customers'
   | 'un-field' | 'un-support' | 'rp-daily' | 'rp-monthly' | 'rp-custom' | 'sc-sessions' | 'sc-audit'
 type Tab = { key: string; label: string; view: View }
@@ -75,6 +76,7 @@ const SECTIONS: Section[] = [
       { key: 'crews', label: 'توزيع الفرق', view: 'pm-crews' },
       { key: 'materials', label: 'طلبات المواد', view: 'pm-materials' },
       { key: 'purchases', label: 'أوامر الشراء', view: 'pm-purchases' },
+      { key: 'payables', label: 'فواتير الموردين', view: 'pm-payables' },
       { key: 'safety', label: 'السلامة', view: 'pm-safety' },
       { key: 'tests', label: 'الاختبارات', view: 'pm-tests' },
       { key: 'ready', label: 'جاهزية التسليم', view: 'pm-ready' },
@@ -314,6 +316,7 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
                 : current.view === 'pm-look' ? <LookaheadPage />
                 : current.view === 'pm-aftercare' ? (openProject ? <PmApp view="list" openId={openProject} onOpen={setOpenProject} startTab="handover" /> : <AftercarePage onOpen={setOpenProject} />)
                 : current.view === 'pm-materials' ? (openProject ? <PmApp view="list" openId={openProject} onOpen={setOpenProject} startTab="materials" /> : <MaterialsPage onOpen={setOpenProject} />)
+                : current.view === 'pm-payables' ? (openProject ? <PmApp view="list" openId={openProject} onOpen={setOpenProject} startTab="payables" /> : <PayablesPage />)
                 : current.view === 'pm-purchases' ? (openProject ? <PmApp view="list" openId={openProject} onOpen={setOpenProject} startTab="materials" /> : <PurchasesPage onOpen={setOpenProject} />)
                 : current.view === 'pm-safety' ? (openProject ? <PmApp view="list" openId={openProject} onOpen={setOpenProject} startTab="safety" /> : <SafetyPage onOpen={setOpenProject} />)
                 : current.view === 'pm-tests' ? (openProject ? <PmApp view="list" openId={openProject} onOpen={setOpenProject} startTab="tests" /> : <TestsPage onOpen={setOpenProject} />)

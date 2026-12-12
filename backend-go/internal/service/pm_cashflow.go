@@ -30,7 +30,7 @@ type PmCashItem struct {
 	Dir         string  `db:"dir" json:"dir"` // in | out
 	Actual      bool    `db:"actual" json:"-"`
 	Amount      float64 `db:"amt" json:"amount"`
-	Source      string  `db:"src" json:"source"` // billing | sale | cost | cert
+	Source      string  `db:"src" json:"source"` // billing | sale | cost | cert | supplier
 	Label       string  `db:"label" json:"label"`
 	LateDays    int     `json:"lateDays"`
 }
@@ -40,7 +40,7 @@ type PmCashTotals struct {
 	OutToDate     float64 `json:"outToDate"`
 	Net           float64 `json:"net"`
 	OverdueIn     float64 `json:"overdueIn"`     // داخل متوقع فات تاريخه وما انستلم
-	PayableNow    float64 `json:"payableNow"`    // مستخلصات باطن معتمدة غير مصروفة
+	PayableNow    float64 `json:"payableNow"`    // مستخلصات باطن معتمدة غير مصروفة وفواتير موردين حلّ موعدها
 	Next90In      float64 `json:"next90In"`      // داخل متوقع خلال 90 يوماً (غير المتأخر)
 	UndatedIn     float64 `json:"undatedIn"`     // داخل متوقع بلا تاريخ
 	LaterIn       float64 `json:"laterIn"`       // داخل متوقع بعد نافذة الأشهر
@@ -55,6 +55,7 @@ type PmCashFlow struct {
 
 const pmCashBack, pmCashAhead = 6, 6
 
+// فواتير الموردين: فواتير المشروع بفئة كلفة بس، لأن فاتورة أمر الشراء كلفتها تجي من صرف المواد.
 const pmCashEvents = `
 	SELECT b."projectId" AS pid, b."paidAt"::date AS d, 'in' AS dir, true AS actual, b."paidAmount"::float8 AS amt, 'billing' AS src, 'دفعة زبون: ' || b.title AS label
 		FROM "PmBilling" b WHERE b."voidedAt" IS NULL AND b."paidAmount" > 0
@@ -76,7 +77,11 @@ const pmCashEvents = `
 	UNION ALL
 	SELECT c."projectId", $1::date, 'out', false, (c.net - c."paidAmount")::float8, 'cert', 'مستخلص ' || sc.code || ' رقم ' || c.seq || ' — ' || pa.name
 		FROM "PmCertificate" c JOIN "PmSubcontract" sc ON sc.id = c."subcontractId" JOIN "PmParty" pa ON pa.id = sc."partyId"
-		WHERE c."voidedAt" IS NULL AND c.status = 'approved' AND c.net > c."paidAmount"`
+		WHERE c."voidedAt" IS NULL AND c.status = 'approved' AND c.net > c."paidAmount"
+	UNION ALL
+	SELECT i."projectId", i."dueDate", 'out', false, (i.amount - ` + pmSIPaid + `)::float8, 'supplier', 'فاتورة مورد SI-' || lpad(i.seq::text, 3, '0') || ' — ' || pa.name
+		FROM "PmSupplierInvoice" i JOIN "PmParty" pa ON pa.id = i."partyId"
+		WHERE i."voidedAt" IS NULL AND i."projectId" IS NOT NULL AND i.category IS NOT NULL AND i.amount > ` + pmSIPaid + ``
 
 // CashFlow التدفق النقدي لمشروع (projectID) أو لكل المشاريع غير المؤرشفة (projectID فارغ).
 func (s *PmService) CashFlow(projectID string) (*PmCashFlow, error) {
@@ -124,7 +129,17 @@ func (s *PmService) CashFlow(projectID string) (*PmCashFlow, error) {
 			if inWindow {
 				out.Months[mi].OutActual += it.Amount
 			}
-		case it.Dir == "out": // مستحق الآن
+		case it.Dir == "out" && it.Date != nil && d.After(today): // فاتورة مورد موعدها جاي: بشهرها
+			if inWindow {
+				out.Months[mi].OutDue += it.Amount
+			}
+			if !d.After(horizon) {
+				out.Upcoming = append(out.Upcoming, it)
+			}
+		case it.Dir == "out": // مستحق الآن (ومنه فاتورة مورد فات موعدها)
+			if it.Date != nil && d.Before(today) {
+				it.LateDays = int(today.Sub(d).Hours() / 24)
+			}
 			t.PayableNow += it.Amount
 			out.Months[thisMonth].OutDue += it.Amount
 			out.Upcoming = append(out.Upcoming, it)

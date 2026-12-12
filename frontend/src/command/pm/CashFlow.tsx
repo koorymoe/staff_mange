@@ -12,7 +12,7 @@ type Data = { months: Month[]; totals: Totals; upcoming: Item[] }
 
 const MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول']
 const monthName = (m: string) => MONTHS[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4)
-const SRC: Record<string, string> = { billing: 'دفعة زبون', sale: 'قسط بيع', cert: 'مستخلص باطن', cost: 'مصروف' }
+const SRC: Record<string, string> = { billing: 'دفعة زبون', sale: 'قسط بيع', cert: 'مستخلص باطن', cost: 'مصروف', supplier: 'فاتورة مورد' }
 const cell = (v: number) => (v ? money(v, false) : <span className="hint">—</span>)
 
 function View({ d, withProject }: { d: Data; withProject?: boolean }) {
@@ -27,7 +27,7 @@ function View({ d, withProject }: { d: Data; withProject?: boolean }) {
         <Kpi k="الصافي النقدي" v={<span dir="ltr">{short(t.net)}</span>} tone={t.net < 0 ? 'bad' : 'good'} h="المستلم − المصروف" />
         <Kpi k="متأخر التحصيل" v={short(t.overdueIn)} tone={t.overdueIn ? 'bad' : ''} h="فات تاريخ استحقاقه ولم يُستلم" />
         <Kpi k="متوقع خلال 90 يوماً" v={short(t.next90In)} h={t.undatedIn ? short(t.undatedIn) + ' بلا تاريخ استحقاق' : undefined} />
-        <Kpi k="مستحق لمقاولي الباطن" v={short(t.payableNow)} tone={t.payableNow ? 'warn' : ''} h={'عقود باطن غير مستخلصة ' + short(t.subsRemaining)} />
+        <Kpi k="مستحق للباطن والموردين" v={short(t.payableNow)} tone={t.payableNow ? 'warn' : ''} h={'عقود باطن غير مستخلصة ' + short(t.subsRemaining)} />
       </div>
       <div className="card table-wrap" style={{ padding: 0 }}>
         <table className="table">
