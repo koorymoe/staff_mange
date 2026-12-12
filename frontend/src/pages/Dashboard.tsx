@@ -474,7 +474,7 @@ function StaffDashboard() {
               )}
             </h1>
             <p className="mt-2 text-sm text-blue-200/80">{formatDate()}</p>
-            <p className="mt-1 text-xs text-blue-300/80">نظام إدارة شامل — شركة الأماني</p>
+            <p className="mt-1 text-xs text-blue-300/80">نظام إدارة شامل — شركة الأماني المتحدة</p>
           </div>
 
           {/* Time display */}

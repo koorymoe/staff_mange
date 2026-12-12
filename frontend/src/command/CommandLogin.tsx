@@ -40,7 +40,7 @@ export default function CommandLogin() {
     <form onSubmit={submit} className="cmdlogin-card" dir="rtl">
       <div className="cmdlogin-mark">◆</div>
       <h1 className="cmdlogin-title">مركز القيادة</h1>
-      <p className="cmdlogin-sub">الأماني</p>
+      <p className="cmdlogin-sub">شركة الأماني المتحدة</p>
 
       <label className="cmdlogin-label">اسم المستخدم</label>
       <input

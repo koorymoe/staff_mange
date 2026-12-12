@@ -68,7 +68,7 @@ export default function LiveAlerts() {
 
         if (permission === 'granted' && typeof Notification !== 'undefined') {
           const top = fresh[0]
-          new Notification('نظام شركة الأماني', {
+          new Notification('شركة الأماني المتحدة', {
             body: fresh.length > 1 ? `${top.message}\n(و${fresh.length - 1} إشعار ثاني)` : top.message,
             icon: '/staff_mange/favicon.png',
             tag: 'staffmange',

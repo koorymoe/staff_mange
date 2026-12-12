@@ -97,11 +97,11 @@ export default function Login() {
           <span className="lx-logo-ring" aria-hidden />
           <span className="lx-logo-pulse" aria-hidden />
           <span className="lx-logo-disc">
-            <img src={`${import.meta.env.BASE_URL}favicon.png?v=3`} alt="شعار شركة الأماني" />
+            <img src={`${import.meta.env.BASE_URL}favicon.png?v=3`} alt="شعار شركة الأماني المتحدة" />
           </span>
         </div>
 
-        <h1 className="lx-title">شركة الأماني</h1>
+        <h1 className="lx-title">شركة الأماني المتحدة</h1>
         <p className="lx-tag">نظام الإدارة المتكامل</p>
 
         <form className="lx-form" onSubmit={handleSubmit}>

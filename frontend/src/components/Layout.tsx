@@ -836,7 +836,7 @@ export default function Layout() {
               <div className="hidden h-8 w-px bg-slate-200 sm:block"/>
               {/* (11-07) بموبايل ٣٧٥ الشريط چان يطلع ٢٢٠px برا الحافة — الجرس والصورة والوضع الليلي ما ينوصلون.
                   العنوان موجود بالقائمة الجانبية، فيختفي تحت ٤٨٠. */}
-              <span className="hidden truncate text-sm font-extrabold text-[#0f2040] tracking-tight min-[480px]:inline sm:text-lg">نظام شركة الأماني</span>
+              <span className="hidden truncate text-sm font-extrabold text-[#0f2040] tracking-tight min-[480px]:inline sm:text-lg">شركة الأماني المتحدة</span>
             </div>
             <div className="flex items-center gap-1 sm:gap-3">
               <div className="relative">
@@ -1032,12 +1032,12 @@ export default function Layout() {
                 ⚠️ على خلفية بيضا: الشعار أزرق غامق، وعلى خلفية القائمة
                 الكحلية ما يبيّن — نفس اللونين تقريباً. */}
             <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-white shadow-lg shadow-blue-900/40">
-              <img src={`${import.meta.env.BASE_URL}favicon.png?v=3`} alt="شعار شركة الأماني" className="h-8 w-8 object-contain" />
+              <img src={`${import.meta.env.BASE_URL}favicon.png?v=3`} alt="شعار شركة الأماني المتحدة" className="h-8 w-8 object-contain" />
               <span className="absolute -top-1 -left-1 h-3 w-3 rounded-full border-2 border-[#0f2040] bg-emerald-400"/>
             </div>
             {!collapsed && (
               <div>
-                <p className="text-sm font-extrabold text-white tracking-tight">الأماني</p>
+                <p className="text-sm font-extrabold text-white tracking-tight">شركة الأماني المتحدة</p>
                 <p className="text-[10px] text-blue-300/75 font-medium">Management System</p>
               </div>
             )}

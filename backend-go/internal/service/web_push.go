@@ -127,7 +127,7 @@ func (w *WebPush) SendPending() int {
 		if utf8.RuneCountInString(body) > 180 {
 			body = string([]rune(body)[:180]) + "…"
 		}
-		payload, _ := json.Marshal(map[string]string{"title": "نظام الأماني", "body": body, "tag": r.ID})
+		payload, _ := json.Marshal(map[string]string{"title": "شركة الأماني المتحدة", "body": body, "tag": r.ID})
 		resp, err := webpush.SendNotification(payload, &webpush.Subscription{Endpoint: r.Endpoint, Keys: webpush.Keys{P256dh: r.P256dh, Auth: r.Auth}},
 			&webpush.Options{HTTPClient: w.client, Subscriber: w.subscriber, VAPIDPublicKey: w.pub, VAPIDPrivateKey: w.priv, TTL: 3600, Urgency: webpush.UrgencyHigh})
 		if err != nil {

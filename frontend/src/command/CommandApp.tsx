@@ -253,7 +253,7 @@ export default function CommandApp({ onExit }: { onExit: () => void }) {
 
         {/* ═══ القائمة المفتوحة ═══ */}
         <aside className="cmd-glass" style={{ width: 244, padding: 18, display: 'flex', flexDirection: 'column' }}>
-          <p className="cmd-label" style={{ margin: '0 0 4px' }}>الأماني</p>
+          <p className="cmd-label" style={{ margin: '0 0 4px' }}>شركة الأماني المتحدة</p>
           <p style={{ margin: 0, fontSize: 21, fontWeight: 800, letterSpacing: -0.3 }}>مركز القيادة</p>
           <div className="cmd-divider" />
 

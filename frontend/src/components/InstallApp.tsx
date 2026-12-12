@@ -68,7 +68,7 @@ export function InstallBanner() {
   return (
     <div dir="rtl" className="mx-3 mt-3 flex items-center gap-3 rounded-2xl bg-[#0f2040] p-3 text-white shadow-lg lg:hidden" role="region" aria-label="تثبيت التطبيق">
       <img src={`${import.meta.env.BASE_URL}app-icon-192.png`} alt="" className="h-10 w-10 rounded-xl" />
-      <p className="flex-1 text-xs leading-5">ثبّت تطبيق الأماني على هاتفك للوصول السريع واستلام الإشعارات.</p>
+      <p className="flex-1 text-xs leading-5">ثبّت تطبيق الأماني المتحدة على هاتفك للوصول السريع واستلام الإشعارات.</p>
       <button className="rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-[#0f2040]" onClick={() => (s.prompt ? void promptInstall() : setSteps(true))}>
         تثبيت
       </button>
