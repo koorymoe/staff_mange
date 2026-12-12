@@ -3217,6 +3217,86 @@ END $function$
 			ALTER TABLE "PmPurchaseReceiptLine" ADD CONSTRAINT "PmPurchaseReceiptLine_reverseMoveId_fkey" FOREIGN KEY ("reverseMoveId") REFERENCES "StockMove"(id);
 		`,
 		},
+		{
+			Version: "0605_approvals",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "ApprovalRequest" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"flow" text NOT NULL,
+	"subjectType" text NOT NULL,
+	"subjectId" text NOT NULL,
+	"title" text NOT NULL,
+	"link" text,
+	"amount" bigint,
+	"requestedById" text NOT NULL,
+	"status" text DEFAULT 'pending'::text NOT NULL,
+	"stepNo" integer DEFAULT 1 NOT NULL,
+	"stepDivisionId" text,
+	"stepUnitId" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"decidedAt" timestamp with time zone,
+	"decidedById" text
+);
+			CREATE TABLE IF NOT EXISTS "ApprovalStep" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"requestId" text NOT NULL,
+	"stepNo" integer NOT NULL,
+	"divisionId" text,
+	"unitId" text,
+	"event" text NOT NULL,
+	"actorId" text,
+	"note" text,
+	"at" timestamp with time zone DEFAULT clock_timestamp() NOT NULL
+);
+			SET check_function_bodies = off;
+			CREATE OR REPLACE FUNCTION public.approval_request_guard()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+	IF TG_OP = 'DELETE' THEN
+		RAISE EXCEPTION 'طلب الموافقة لا يُحذف — اسحبه أو ارفضه';
+	END IF;
+	IF OLD.status <> 'pending' THEN
+		RAISE EXCEPTION 'طلب الموافقة مُغلق ولا يتغيّر';
+	END IF;
+	IF (NEW.flow, NEW."subjectType", NEW."subjectId", NEW.title, NEW.link, NEW.amount, NEW."requestedById", NEW."createdAt")
+		IS DISTINCT FROM (OLD.flow, OLD."subjectType", OLD."subjectId", OLD.title, OLD.link, OLD.amount, OLD."requestedById", OLD."createdAt") THEN
+		RAISE EXCEPTION 'تفاصيل طلب الموافقة لا تُعدَّل — اسحبه وافتح غيره';
+	END IF;
+	RETURN NEW;
+END $function$
+;
+			CREATE OR REPLACE FUNCTION public.approval_step_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+	RAISE EXCEPTION 'خطوات طلب الموافقة تُضاف فقط';
+END $function$
+;
+			RESET check_function_bodies;
+			ALTER TABLE "ApprovalRequest" ADD CONSTRAINT "ApprovalRequest_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "ApprovalRequest_one_open" ON public."ApprovalRequest" USING btree (flow, "subjectType", "subjectId") WHERE (status = 'pending'::text);
+			ALTER TABLE "ApprovalStep" ADD CONSTRAINT "ApprovalStep_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "ApprovalRequest_pending_step" ON public."ApprovalRequest" USING btree ("stepDivisionId", "stepUnitId") WHERE (status = 'pending'::text);
+			CREATE INDEX IF NOT EXISTS "ApprovalRequest_by_requester" ON public."ApprovalRequest" USING btree ("requestedById", "createdAt" DESC);
+			CREATE INDEX IF NOT EXISTS "ApprovalStep_request" ON public."ApprovalStep" USING btree ("requestId", at);
+			ALTER TABLE "ApprovalRequest" ADD CONSTRAINT "ApprovalRequest_flow_check" CHECK ((flow ~ '^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$'::text));
+			ALTER TABLE "ApprovalRequest" ADD CONSTRAINT "ApprovalRequest_title_check" CHECK (((length(btrim(title)) >= 2) AND (length(btrim(title)) <= 160)));
+			ALTER TABLE "ApprovalRequest" ADD CONSTRAINT "ApprovalRequest_amount_check" CHECK (((amount IS NULL) OR (amount >= 0)));
+			ALTER TABLE "ApprovalRequest" ADD CONSTRAINT "ApprovalRequest_status_check" CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'withdrawn'::text])));
+			ALTER TABLE "ApprovalRequest" ADD CONSTRAINT "ApprovalRequest_decided_check" CHECK (((status = 'pending'::text) = ("decidedAt" IS NULL)));
+			ALTER TABLE "ApprovalStep" ADD CONSTRAINT "ApprovalStep_event_check" CHECK ((event = ANY (ARRAY['opened'::text, 'assigned'::text, 'skipped'::text, 'raised'::text, 'approved'::text, 'rejected'::text, 'withdrawn'::text])));
+			ALTER TABLE "ApprovalStep" ADD CONSTRAINT "ApprovalStep_note_check" CHECK (((note IS NULL) OR (length(note) <= 1000)));
+			ALTER TABLE "ApprovalRequest" ADD CONSTRAINT "ApprovalRequest_requestedById_fkey" FOREIGN KEY ("requestedById") REFERENCES "Employee"(id);
+			ALTER TABLE "ApprovalRequest" ADD CONSTRAINT "ApprovalRequest_decidedById_fkey" FOREIGN KEY ("decidedById") REFERENCES "Employee"(id);
+			ALTER TABLE "ApprovalStep" ADD CONSTRAINT "ApprovalStep_requestId_fkey" FOREIGN KEY ("requestId") REFERENCES "ApprovalRequest"(id);
+			ALTER TABLE "ApprovalStep" ADD CONSTRAINT "ApprovalStep_actorId_fkey" FOREIGN KEY ("actorId") REFERENCES "Employee"(id);
+			CREATE TRIGGER approval_request_guard BEFORE DELETE OR UPDATE ON public."ApprovalRequest" FOR EACH ROW EXECUTE FUNCTION approval_request_guard();
+			CREATE TRIGGER approval_step_append_only BEFORE DELETE OR UPDATE ON public."ApprovalStep" FOR EACH ROW EXECUTE FUNCTION approval_step_append_only();
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

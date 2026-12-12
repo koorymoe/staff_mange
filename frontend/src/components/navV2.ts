@@ -50,6 +50,7 @@ export const V2_MAP: Record<string, Entry> = {
   '/tech-projects': e('me', 17.1, '🏗️ مشاريعي'),
   '/my-expenses': e('me', 18, '🧾 مصاريفي'),
   '/my-org': e('me', 20, '🪪 منصبي'),
+  '/approvals': e('me', 20.5, '✅ موافقاتي'),
   '/my-ranking': e('me', 23, '⭐ تقييمي'),
   '/manager-requests': e('me', 27, '📨 طلب إلى المدير'),
   '/gps/employee': e('me', 37, '📍 لوحة الـGPS الخاصة بي'),

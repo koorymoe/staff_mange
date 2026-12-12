@@ -1033,6 +1033,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	commandApp := core.NewSetApp("command", map[core.Action]core.Rule{}) // ◆ مركز القيادة (realm=command بس)
 	trainingCenterApp := core.NewSetApp("training_center", map[core.Action]core.Rule{})
 	stockApp := core.NewSetApp("stock", map[core.Action]core.Rule{}) // 📦 المخزن بالرصيد (المرحلة ٧ — 12-11)
+	approvalsApp := core.NewSetApp("approvals", map[core.Action]core.Rule{}) // ✅ محرّك الموافقات (المرحلة ٧ب — 12-12)
 	invoicesApp := invoices.New(invoices.Deps{IsBookingManager: paperworkGuard.IsBookingManager, IsBookingLeader: paperworkGuard.IsBookingLeader})
 	fieldApp := field.New(field.Deps{
 		BookingParty:        func(b, e string) bool { ok, err := bookingRepo.IsAssignedTo(b, e); return err == nil && ok },
@@ -3300,6 +3301,15 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	stockApp.Add("PUT /api/stock/locations/{id}", core.PermRule("يعدّل اسم موقع مخزن", service.StockPermManage), stockHandler.RenameLocation)
 	stockApp.Add("POST /api/stock/locations/{id}/active", core.PermRule("يوقف موقع مخزن بسبب أو يعيده", service.StockPermManage), stockHandler.SetLocationActive)
 	stockApp.Add("PUT /api/stock/minimums/{productId}", core.PermRule("يحدد الحد الأدنى لمادة", service.StockPermManage), stockHandler.SetMinimum)
+	// ✅ محرّك الموافقات العام (المرحلة ٧ب — 12-12، «المحرّك بس بلا ربط هسه»): السلسلة بالهيكل،
+	// والفحص (منو يقرر على شنو) بالخدمة — ماسك الكرسي اليوم أو المالك، وصاحب الطلب يسحب طلبه.
+	approvalsHandler := handler.NewApprovalsHandler(service.NewApprovalService(db, notificationRepo))
+	approvalsApp.Add("GET /api/approvals/tasks", core.Rule{Anyone: true, Label: "يرى الطلبات الي بانتظار قراره (كرسيه بالهيكل اليوم) — الفحص بالخدمة"}, approvalsHandler.Tasks)
+	approvalsApp.Add("GET /api/approvals/mine", core.Rule{Anyone: true, Label: "يرى طلبات الموافقة الي فتحها هو"}, approvalsHandler.Mine)
+	approvalsApp.Add("GET /api/approvals/flows", core.Rule{Anyone: true, Label: "يرى مسارات الموافقة المربوطة بالمحرّك"}, approvalsHandler.Flows)
+	approvalsApp.Add("GET /api/approvals", core.AdminRule("يرى كل طلبات الموافقة وسلاسلها"), approvalsHandler.All)
+	approvalsApp.Add("POST /api/approvals/{id}/decide", core.Rule{Anyone: true, Label: "يوافق أو يرفض (بسبب) أو يرفع طلباً بانتظاره — الخدمة تتأكد إنه ماسك الكرسي أو المالك"}, approvalsHandler.Decide, idem)
+	approvalsApp.Add("POST /api/approvals/{id}/withdraw", core.Rule{Anyone: true, Label: "يسحب طلبه المفتوح — الخدمة تتأكد إنه صاحبه"}, approvalsHandler.Withdraw, idem)
 
 	secs["it"].Set("GET /api/it/assets", "it.get_assets", itAssetHandler.List)
 	secs["it"].Set("POST /api/it/assets", "it.post_assets", itAssetHandler.Create)
@@ -4068,7 +4078,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		systemApp,
 		peopleApp, financeApp, invoicesApp,
 	)
-	coreRouter.Mount(append(sections.Apps(secs), designsApp, commandApp, trainingCenterApp, stockApp)...)
+	coreRouter.Mount(append(sections.Apps(secs), designsApp, commandApp, trainingCenterApp, stockApp, approvalsApp)...)
 
 	return middleware.Chain(mux, middleware.Recovery, middleware.SecurityHeaders, middleware.Logging, middleware.Metrics, middleware.CORS(cfg.CORSOrigins), middleware.BodyLimit(middleware.MaxBodyBytes))
 }
