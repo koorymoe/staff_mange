@@ -2,28 +2,36 @@ import type { DisplayNavItem, NavContext } from './navTree'
 
 // ═══ المرحلة ٣ (12-10): القائمة بترتيب v2 ═══
 //
-// نفس أقسام v2 الثابتة (web/src/lib/pages.ts بفرع v2): «أنا» ثم «لوحة الإدارة» بتسعة أقسام
-// بترتيب ثابت. الصلاحية تُظهر البند أو تخفيه فقط، ولا تغيّر الترتيب أبداً.
+// «أنا» ثم «مكتب الإدارة» ثم الوحدات الـ١٥ (دازاي 12-13) ثم «النظام والصلاحيات»، بترتيب ثابت. الصلاحية تُظهر البند أو تخفيه فقط، ولا تغيّر الترتيب أبداً.
 //
 // ⚠️ عرض فقط: المدخل لازم يكون مفلتراً بالصلاحيات (prune) قبل ما يوصل هنا. هذا الملف ما
 // يفتح ولا يقيّد شيئاً — يعيد ترتيب البنود الظاهرة ويعطيها أسماءها بالفصحى. والبند الظاهر الي
 // ما إله مكان بالخريطة ينحط بقسم «أخرى» بالنهاية، فماكو بند يختفي على أحد.
 
-export type V2Group = 'me' | 'inbox' | 'bookings' | 'lines' | 'projects' | 'materials' | 'money' | 'people' | 'eval' | 'system' | 'other'
+export type V2Group = 'me' | 'inbox' | 'eval' | 'money' | 'oversight' | 'auditing' | 'materials' | 'people' | 'bookings' | 'lines' | 'training' | 'projects' | 'design' | 'quality' | 'procurement' | 'pr' | 'it' | 'system' | 'other'
 
+// (دازاي 12-11) «بدل الوارد والإعلانات يصير مكتب الإدارة وبداخله التفاصيل».
+// (دازاي 12-13) «الوحدات الي جانن ضاهرات رجعهن وضيف بداخل كل وحده الشغل الي يخصها»: بعد «أنا»
+// و«مكتب الإدارة» تجي الوحدات الـ١٥ بترتيب القائمة السابقة (orgNavigationGroups بـnavTree)، وكل شاشة
+// داخل وحدتها. المفاتيح القديمة (bookings/money/…) بقت لنفس الوحدات حتى ما ينقفل قسم مفتوح عند أحد.
 export const V2_GROUPS: { key: V2Group; label: string; icon: string }[] = [
   { key: 'me', label: 'أنا', icon: '👤' },
-  // (دازاي 12-11) «بدل الوارد والإعلانات يصير مكتب الإدارة وبداخله التفاصيل»
   { key: 'inbox', label: 'مكتب الإدارة', icon: '🏛️' },
-  // (دازاي 12-11) «نفس الترتيب بالضبط… بس أسماء الخيارات تصير أسماء الوحدات القديمة»: كل قسم باسم
-  // الوحدة القديمة الي أغلب بنوده منها. «النظام والصلاحيات» ما إله وحدة قديمة، فبقى باسمه.
+  { key: 'eval', label: 'مراقبة الوحدات', icon: '👁️' },
+  { key: 'money', label: 'الحسابات', icon: '💰' },
+  { key: 'oversight', label: 'الرقابة', icon: '🛡️' },
+  { key: 'auditing', label: 'التدقيق', icon: '🔍' },
+  { key: 'materials', label: 'العُدد والمركبات', icon: '🚗' },
+  { key: 'people', label: 'إدارة الكوادر', icon: '👥' },
   { key: 'bookings', label: 'الحجوزات والتنسيق', icon: '📅' },
   { key: 'lines', label: 'التقنيين والخدمات', icon: '🧩' },
+  { key: 'training', label: 'التدريب', icon: '🎯' },
   { key: 'projects', label: 'إدارة المشاريع', icon: '🏗️' },
-  { key: 'materials', label: 'العُدد والمركبات', icon: '📦' },
-  { key: 'money', label: 'الحسابات', icon: '💰' },
-  { key: 'people', label: 'إدارة الكوادر', icon: '👥' },
-  { key: 'eval', label: 'مراقبة الوحدات', icon: '⭐' },
+  { key: 'design', label: 'التصميم', icon: '🎨' },
+  { key: 'quality', label: 'متابعة الجودة والشكاوي', icon: '⭐' },
+  { key: 'procurement', label: 'المشتريات والمخزن', icon: '🛒' },
+  { key: 'pr', label: 'الإعلام والعلاقات العامة', icon: '📣' },
+  { key: 'it', label: 'التقنية IT', icon: '🖥️' },
   { key: 'system', label: 'النظام والصلاحيات', icon: '⚙️' },
   { key: 'other', label: 'أخرى', icon: '📁' },
 ]
@@ -62,34 +70,85 @@ export const V2_MAP: Record<string, Entry> = {
   '/org/plans': e('inbox', 2.25, '📋 الخطط'),
   '/bot-reports': e('inbox', 2.3, '📩 بلاغات الموظفين'),
 
-  // ── الحجوزات والزبائن ──
+  // ── مراقبة الوحدات ──
+  '/revisits': e('eval', 31.1, '🔁 زيارات الإعادة'),
+  '/reports-desk': e('eval', 33, '📑 تقارير الحجوزات والمشاريع'),
+  '/tech-contact-reports': e('eval', 33.2, '☎️ تقارير اتصال التقنيين'),
+  '/field-map': e('eval', 33.4, '🗺️ خريطة الميدان'),
+  '/late-audit': e('eval', 33.5, '🔍 فحص المتأخرات'),
+  '/employee-dossier': e('eval', 11, '📂 ملف الموظف'),
+  '/staff-reports': e('eval', 12, '🧾 تقارير الموظفين'),
+  '/workplace-issues': e('eval', 45, '🤝 المشكلات الوظيفية'),
+  '/peer-voice': e('eval', 46, '🗣️ صوت الموظفين'),
+  '/weekly-report': e('eval', 49, '📊 التقرير الأسبوعي'),
+  '/monitor-desk': e('eval', 69, '🗂️ مكتب المراقب'),
+  '/staff-score': e('eval', 70, '🏆 تصنيف المدراء والموظفين'),
+  '/org/directors-ranking': e('eval', 71, '🏛️ تصنيف القيادة'),
+  '/org/score-monitor': e('eval', 72, '🔍 مراقبة التقييم'),
+  '/achievements': e('eval', 73, '📋 الإنجازات'),
+  '/matrix/decisions': e('eval', 74, '🤖 صندوق قرارات ماتركس'),
+  '/matrix-selfcheck': e('eval', 76, '🧪 فحص دقة ماتركس'),
+  '/ai-insights': e('eval', 77, '🧠 مؤشرات الذكاء الاصطناعي'),
+
+  // ── الحسابات ──
+  '/decor-rates': e('money', 57.9, '🪚 أسعار الديكور'),
+  '/finance-desk': e('money', 57.9, '🧾 التدقيق والصندوق الدوّار'),
+  '/accountant-desk': e('money', 57.95, '🧾 مكتب المحاسب'),
+  '/finance': e('money', 58, '📊 تدقيق الحسابات'),
+  '/daily-audit': e('money', 58.1, '📅 التدقيق اليومي'),
+  '/cost-calc': e('money', 58.7, '🧮 حساب الكلفة'),
+  '/leader-invoices/new': e('money', 58.71, '🧮 فاتورة جديدة'),
+  '/credits': e('money', 59, '⏳ الآجل'),
+  '/expenses': e('money', 63, '💸 إدارة المصاريف'),
+  '/revolving-fund': e('money', 64, '👛 الصندوق الدوّار'),
+  '/vouchers': e('money', 65, '📤 سندات الصرف'),
+  '/owner-costs': e('money', 68, '💼 الرواتب والتكاليف والأهداف'),
+
+  // ── الرقابة ──
+  '/privacy-policy': e('oversight', 99, '🔒 سياسة الخصوصية'),
+
+  // ── التدقيق ──
+  '/crew-bookings-audit': e('auditing', 33.1, '🔍 تدقيق تنسيق الحجوزات'),
+  '/leader-invoices': e('auditing', 58.5, '🧾 فواتير قادة الفرق'),
+  '/audit-issues': e('auditing', 61, '🚩 بلاغات أخطاء التدقيق'),
+  '/duplicate-review': e('auditing', 75, '🤖 ماتركس: التكرار'),
+
+  // ── العُدد والمركبات ──
+  '/inventory': e('materials', 45, '🔧 جرد الأدوات'),
+  '/store-tools': e('materials', 46, '🏬 أدوات المخزن'),
+  '/vehicles': e('materials', 55, '🚗 إدارة المركبات'),
+  '/vehicle-drivers': e('materials', 55.1, '🪪 السائقون وبطاقات الوقود'),
+  '/vehicle-tracking': e('materials', 55.2, '📍 متابعة المركبات'),
+  '/fleet-dashboard': e('materials', 55.3, '📊 لوحة الأسطول'),
+  '/vehicle-bookings': e('materials', 55.4, '📅 حجز المركبات'),
+  '/vehicle-missions': e('materials', 55.5, '🧭 مهمات المركبات'),
+
+  // ── إدارة الكوادر ──
+  '/staff-management-desk': e('people', 10, '👥 إدارة الموظفين'),
+  '/mgmt-employees': e('people', 10.1, '👥 الموظفون'),
+  '/work-schedule': e('people', 40, '🕘 جدول الدوام'),
+  '/staff-leaves': e('people', 42, '🏖️ إجازات الموظفين'),
+  '/company-time': e('people', 43, '⏳ وقت الموظفين في الشركة'),
+  '/discipline-record': e('people', 44, '📒 سجل الانضباط الوظيفي'),
+  '/deductions': e('people', 44.5, '📏 قواعد الخصم'),
+  '/action-plans': e('people', 47, '🛡️ معالجة الحالات الحرجة'),
+  '/stats-management': e('people', 48, '📊 الإحصائيات'),
+
+  // ── الحجوزات والتنسيق ──
   '/bookings': e('bookings', 29, '📋 الحجوزات'),
-  '/tech-bookings': e('bookings', 29.5, '🛠️ حجوزات التقنيين'),
-  '/quotations': e('bookings', 29.75, '🧾 عروض الأسعار'),
   '/customers': e('bookings', 30, '👥 الزبائن'),
-  '/vip-customers': e('bookings', 30.1, '⭐ كبار الشخصيات'),
-  '/customer-app': e('bookings', 30.2, '📱 تطبيق الزبائن'),
   '/bookings-archive': e('bookings', 30.3, '🗃️ أرشيف الحجوزات'),
   '/sales-opportunities': e('bookings', 30.4, '💡 فرص البيع'),
-  '/quality-desk': e('bookings', 31, '⭐ مكتب الجودة'),
-  '/quality': e('bookings', 31.01, '📝 مراجعة تقارير العمل'),
-  '/work-reports-review': e('bookings', 31.02, '📝 مراجعة تقارير العمل (الوحدة)'),
-  '/revisits': e('bookings', 31.1, '🔁 زيارات الإعادة'),
-  '/rework': e('bookings', 31.11, '🔧 الخطأ الفني وتصحيحه'),
-  '/device-maintenance': e('bookings', 31.17, '🔧 صيانة الأجهزة'),
-  '/mgmt-services': e('bookings', 32, '🛠️ إدارة الخدمات'),
-  '/service-managers': e('bookings', 32.1, '👷 مسؤولو الخدمات'),
-  '/network-prices': e('bookings', 32.2, '🏷️ أسعار الشبكات'),
-  '/service-invoice-options': e('bookings', 32.3, '🧾 تفاصيل فاتورة الخدمات (تجريبي)'),
-  '/service-studies': e('bookings', 32.4, '🧪 دراسات الخدمات'),
-  '/reports-desk': e('bookings', 33, '📑 تقارير الحجوزات والمشاريع'),
-  '/crew-bookings-audit': e('bookings', 33.1, '🔍 تدقيق تنسيق الحجوزات'),
-  '/tech-contact-reports': e('bookings', 33.2, '☎️ تقارير اتصال التقنيين'),
   '/missions': e('bookings', 33.3, '🧭 تتبع المهام'),
-  '/field-map': e('bookings', 33.4, '🗺️ خريطة الميدان'),
-  '/late-audit': e('bookings', 33.5, '🔍 فحص المتأخرات'),
 
-  // ── الـGPS والطاقة الشمسية والتصاميم ──
+  // ── التقنيين والخدمات ──
+  '/tech-bookings': e('lines', 29.5, '🛠️ حجوزات التقنيين'),
+  '/device-maintenance': e('lines', 31.17, '🔧 صيانة الأجهزة'),
+  '/mgmt-services': e('lines', 32, '🛠️ إدارة الخدمات'),
+  '/service-managers': e('lines', 32.1, '👷 مسؤولو الخدمات'),
+  '/network-prices': e('lines', 32.2, '🏷️ أسعار الشبكات'),
+  '/service-invoice-options': e('lines', 32.3, '🧾 تفاصيل فاتورة الخدمات (تجريبي)'),
+  '/service-studies': e('lines', 32.4, '🧪 دراسات الخدمات'),
   '/gps': e('lines', 31.2, '📡 نظام الـGPS'),
   '/gps/requests-hub': e('lines', 31.3, '📥 طلبات الـGPS'),
   '/gps/purchase': e('lines', 31.31, '🛒 طلب GPS جديد'),
@@ -100,14 +159,17 @@ export const V2_MAP: Record<string, Entry> = {
   '/solar': e('lines', 31.7, '☀️ الطاقة الشمسية'),
   '/solar-inquiries': e('lines', 31.71, '📞 استفسارات الطاقة الشمسية'),
   '/owner-settings-solar': e('lines', 31.8, '⚙️ أسعار الطاقة الشمسية'),
-  '/design-sets': e('lines', 32, '🏗️ مجموعة التصاميم'),
-  '/plan-sets': e('lines', 32.1, '📐 مجموعة المخططات'),
-  '/design-forms': e('lines', 32.3, '📝 استمارة التصميم'),
-  '/design-forms/quick-add': e('lines', 32.31, '➕ إضافة سؤال إلى الاستمارة'),
-  '/design-gallery': e('lines', 32.4, '🎨 معرض التصاميم'),
-  '/media': e('lines', 32.5, '📸 مشاريع التصوير'),
+  '/tech-products': e('lines', 57.7, '📦 المنتجات والمعارض'),
+  '/tech-content': e('lines', 57.8, '📚 المحتوى التقني'),
+  '/tech-suppliers': e('lines', 51, '🛠️ موردو التقنيين'),
+  '/supplier-relations': e('lines', 51.5, '🤝 العلاقات مع الموردين'),
+  '/gps-install-costs': e('lines', 58.8, '🔧 تكاليف التركيب'),
 
-  // ── المشاريع ──
+  // ── التدريب ──
+  '/training-center': e('training', 31.25, '🎯 مركز التدريب'),
+
+  // ── إدارة المشاريع ──
+  '/quotations': e('projects', 29.75, '🧾 عروض الأسعار'),
   '/projects': e('projects', 54, '🏗️ المشاريع'),
   '/projects?add=1': e('projects', 54.1, '➕ إضافة مشروع جديد'),
   '/project-payments': e('projects', 55, '💰 أموال المشاريع'),
@@ -116,70 +178,33 @@ export const V2_MAP: Record<string, Entry> = {
   '/checklists': e('projects', 56.5, '✅ الكشوفات'),
   '/project-work-types': e('projects', 57.5, '⚙️ أنواع الأعمال'),
   '/products': e('projects', 57.6, '📦 المنتجات'),
-  '/tech-products': e('projects', 57.7, '📦 المنتجات والمعارض'),
-  '/tech-content': e('projects', 57.8, '📚 المحتوى التقني'),
-  '/decor-rates': e('projects', 57.9, '🪚 أسعار الديكور'),
 
-  // ── المواد والمركبات والأجهزة ──
-  '/inventory': e('materials', 45, '🔧 جرد الأدوات'),
-  '/store-tools': e('materials', 46, '🏬 أدوات المخزن'),
-  '/procurement': e('materials', 48, '🛒 طلبات المواد'),
-  '/suppliers': e('materials', 49, '🏭 الموردون'),
-  '/stock': e('materials', 49.5, '📦 المخزن'),
-  '/tech-suppliers': e('materials', 51, '🛠️ موردو التقنيين'),
-  '/supplier-relations': e('materials', 51.5, '🤝 العلاقات مع الموردين'),
-  '/vehicles': e('materials', 55, '🚗 إدارة المركبات'),
-  '/vehicle-drivers': e('materials', 55.1, '🪪 السائقون وبطاقات الوقود'),
-  '/vehicle-tracking': e('materials', 55.2, '📍 متابعة المركبات'),
-  '/fleet-dashboard': e('materials', 55.3, '📊 لوحة الأسطول'),
-  '/vehicle-bookings': e('materials', 55.4, '📅 حجز المركبات'),
-  '/vehicle-missions': e('materials', 55.5, '🧭 مهمات المركبات'),
-  '/it-assets': e('materials', 60, '🖥️ جرد الأجهزة'),
-  '/it-stats': e('materials', 60.1, '📊 إحصائيات تقنية المعلومات'),
+  // ── التصميم ──
+  '/design-sets': e('design', 32, '🏗️ مجموعة التصاميم'),
+  '/plan-sets': e('design', 32.1, '📐 مجموعة المخططات'),
+  '/design-forms': e('design', 32.3, '📝 استمارة التصميم'),
+  '/design-forms/quick-add': e('design', 32.31, '➕ إضافة سؤال إلى الاستمارة'),
+  '/design-gallery': e('design', 32.4, '🎨 معرض التصاميم'),
 
-  // ── الأموال والرواتب ──
-  '/finance-desk': e('money', 57.9, '🧾 التدقيق والصندوق الدوّار'),
-  '/accountant-desk': e('money', 57.95, '🧾 مكتب المحاسب'),
-  '/finance': e('money', 58, '📊 تدقيق الحسابات'),
-  '/daily-audit': e('money', 58.1, '📅 التدقيق اليومي'),
-  '/leader-invoices': e('money', 58.5, '🧾 فواتير قادة الفرق'),
-  '/cost-calc': e('money', 58.7, '🧮 حساب الكلفة'),
-  '/leader-invoices/new': e('money', 58.71, '🧮 فاتورة جديدة'),
-  '/gps-install-costs': e('money', 58.8, '🔧 تكاليف التركيب'),
-  '/credits': e('money', 59, '⏳ الآجل'),
-  '/audit-issues': e('money', 61, '🚩 بلاغات أخطاء التدقيق'),
-  '/expenses': e('money', 63, '💸 إدارة المصاريف'),
-  '/revolving-fund': e('money', 64, '👛 الصندوق الدوّار'),
-  '/vouchers': e('money', 65, '📤 سندات الصرف'),
-  '/owner-costs': e('money', 68, '💼 الرواتب والتكاليف والأهداف'),
+  // ── متابعة الجودة والشكاوي ──
+  '/quality-desk': e('quality', 31, '⭐ مكتب الجودة'),
+  '/quality': e('quality', 31.01, '📝 مراجعة تقارير العمل'),
+  '/work-reports-review': e('quality', 31.02, '📝 مراجعة تقارير العمل (الوحدة)'),
+  '/rework': e('quality', 31.11, '🔧 الخطأ الفني وتصحيحه'),
 
-  // ── الموظفون والدوام ──
-  '/staff-management-desk': e('people', 10, '👥 إدارة الموظفين'),
-  '/mgmt-employees': e('people', 10.1, '👥 الموظفون'),
-  '/employee-dossier': e('people', 11, '📂 ملف الموظف'),
-  '/staff-reports': e('people', 12, '🧾 تقارير الموظفين'),
-  '/training-center': e('people', 31.25, '🎯 مركز التدريب'),
-  '/work-schedule': e('people', 40, '🕘 جدول الدوام'),
-  '/staff-leaves': e('people', 42, '🏖️ إجازات الموظفين'),
-  '/company-time': e('people', 43, '⏳ وقت الموظفين في الشركة'),
-  '/discipline-record': e('people', 44, '📒 سجل الانضباط الوظيفي'),
-  '/deductions': e('people', 44.5, '📏 قواعد الخصم'),
-  '/workplace-issues': e('people', 45, '🤝 المشكلات الوظيفية'),
-  '/peer-voice': e('people', 46, '🗣️ صوت الموظفين'),
-  '/action-plans': e('people', 47, '🛡️ معالجة الحالات الحرجة'),
-  '/stats-management': e('people', 48, '📊 الإحصائيات'),
-  '/weekly-report': e('people', 49, '📊 التقرير الأسبوعي'),
+  // ── المشتريات والمخزن ──
+  '/procurement': e('procurement', 48, '🛒 طلبات المواد'),
+  '/suppliers': e('procurement', 49, '🏭 الموردون'),
+  '/stock': e('procurement', 49.5, '📦 المخزن'),
 
-  // ── التقييم والرقابة ──
-  '/monitor-desk': e('eval', 69, '🗂️ مكتب المراقب'),
-  '/staff-score': e('eval', 70, '🏆 تصنيف المدراء والموظفين'),
-  '/org/directors-ranking': e('eval', 71, '🏛️ تصنيف القيادة'),
-  '/org/score-monitor': e('eval', 72, '🔍 مراقبة التقييم'),
-  '/achievements': e('eval', 73, '📋 الإنجازات'),
-  '/matrix/decisions': e('eval', 74, '🤖 صندوق قرارات ماتركس'),
-  '/duplicate-review': e('eval', 75, '🤖 ماتركس: التكرار'),
-  '/matrix-selfcheck': e('eval', 76, '🧪 فحص دقة ماتركس'),
-  '/ai-insights': e('eval', 77, '🧠 مؤشرات الذكاء الاصطناعي'),
+  // ── الإعلام والعلاقات العامة ──
+  '/vip-customers': e('pr', 30.1, '⭐ كبار الشخصيات'),
+  '/customer-app': e('pr', 30.2, '📱 تطبيق الزبائن'),
+  '/media': e('pr', 32.5, '📸 مشاريع التصوير'),
+
+  // ── التقنية IT ──
+  '/it-assets': e('it', 60, '🖥️ جرد الأجهزة'),
+  '/it-stats': e('it', 60.1, '📊 إحصائيات تقنية المعلومات'),
 
   // ── النظام والصلاحيات ──
   '/secretary': e('system', 1.5, '🗂️ إيريس'),
@@ -190,7 +215,6 @@ export const V2_MAP: Record<string, Entry> = {
   '/owner-grants': e('system', 56, '👑 صلاحياتي لمدير النظام'),
   '/audit-log': e('system', 65, '🔎 سجل التدقيق'),
   '/core-admin': e('system', 90, '🗄️ لوحة مدير النظام'),
-  '/privacy-policy': e('system', 99, '🔒 سياسة الخصوصية'),
 }
 
 // بنود تبقى بأعلى القائمة كما هي (الرئيسية، ومكتب المدير بدلها لمدير النظام)
@@ -203,6 +227,14 @@ const DYNAMIC: Record<string, string> = {
 }
 
 const unitOf = (to: string) => decodeURIComponent(to.split('unit=')[1] ?? '')
+
+// الوحدة بالهيكل (OrgSeed) ← قسمها بالقائمة، لخطة الوحدة (نفس orgGroupUnit بـnavTree)
+const UNIT_GROUP: Record<string, V2Group> = {
+  'admin.monitoring': 'eval', 'admin.accounts': 'money', 'admin.oversight': 'oversight',
+  'ops.audit': 'auditing', 'ops.fleet': 'materials', 'ops.staff': 'people', 'ops.bookings': 'bookings',
+  'bizdev.tech': 'lines', 'bizdev.training': 'training', 'eng.projects': 'projects', 'eng.design': 'design',
+  'quality.followup': 'quality', 'supply.procurement': 'procurement', 'contracts.media': 'pr', 'it.main': 'it',
+}
 
 /** مفتاح القسم لمسار (لفتح القسم الي بيه الصفحة الحالية تلقائياً). */
 export function v2GroupForPath(path: string): string | undefined {
@@ -262,8 +294,12 @@ export function organizeV2Navigation(
   walk(items)
   // (دازاي 12-11) خيار واحد «📋 الخطط»: من يرى «الخطط» (كل الإدارات) لا يرى خطط الوحدات منفردة،
   // ومن عنده خطة وحدة واحدة فقط يراها باسم «الخطط». أكثر من خطة بلا الشاشة العامة: كل واحدة باسمها.
-  if (!seen.has('/org/plans') && unitPlans.length === 1) put('inbox', 2.25, { ...unitPlans[0].item, label: '📋 الخطط' })
-  else if (!seen.has('/org/plans')) for (const p of unitPlans) put('inbox', 2.26, { ...p.item, label: `📋 خطة ${p.name ?? 'الوحدة'}` })
+  // (دازاي 12-13) ومن لا يرى «الخطط»: خطة كل وحدة أول بند داخل وحدتها (مثل 11-08 «تطلع الخطة من ضمن خيارات الوحدة»).
+  if (!seen.has('/org/plans')) for (const p of unitPlans) {
+    const g = UNIT_GROUP[unitOf(p.item.to)]
+    if (g) put(g, 0, { ...p.item, label: '📋 خطة الوحدة' })
+    else put('inbox', 2.26, { ...p.item, label: `📋 خطة ${p.name ?? 'الوحدة'}` })
+  }
   const groups: DisplayNavItem[] = V2_GROUPS.flatMap((g) => {
     const list = buckets.get(g.key)
     if (!list?.length) return []

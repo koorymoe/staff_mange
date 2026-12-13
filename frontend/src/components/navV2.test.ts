@@ -55,8 +55,34 @@ describe('قائمة v2', () => {
     const kids = (desk?.children ?? []).map((i) => i.label)
     expect(kids.filter((l) => l.includes('📋'))).toEqual(['📋 الخطط'])
   })
+  it('(دازاي 12-13) الوحدات الـ١٥ بترتيب القائمة السابقة، وكل شاشة داخل وحدتها', () => {
+    const c = ctx({ role: 'ADMIN', actualRole: 'OWNER' } as Partial<Employee>)
+    const out = organizeV2Navigation(visible(c), c, orgUnitLabel)
+    const labels = out.filter((i) => i.children).map((i) => i.label)
+    expect(labels).toEqual(['أنا', 'مكتب الإدارة', 'مراقبة الوحدات', 'الحسابات', 'الرقابة', 'التدقيق', 'العُدد والمركبات',
+      'إدارة الكوادر', 'الحجوزات والتنسيق', 'التقنيين والخدمات', 'التدريب', 'إدارة المشاريع', 'التصميم',
+      'متابعة الجودة والشكاوي', 'المشتريات والمخزن', 'الإعلام والعلاقات العامة', 'التقنية IT', 'النظام والصلاحيات'])
+    const kids = (label: string) => leaves(out.filter((i) => i.label === label))
+    expect(kids('التصميم')).toContain('/design-sets')
+    expect(kids('متابعة الجودة والشكاوي')).toContain('/quality-desk')
+    expect(kids('المشتريات والمخزن')).toContain('/stock')
+    expect(kids('التقنية IT')).toContain('/it-assets')
+    expect(kids('التدريب')).toContain('/training-center')
+    expect(kids('التدقيق')).toContain('/audit-issues')
+  })
+  it('من لا يرى «الخطط»: خطة الوحدة أول بند داخل وحدتها', () => {
+    const c = ctx({ role: 'SALES' })
+    const items: DisplayNavItem[] = [
+      { to: '/org/desk/eng?tab=units&unit=eng.design', label: 'x', icon: null, granted: false },
+      { to: '/design-sets', label: 'y', icon: null, granted: false },
+    ]
+    const out = organizeV2Navigation(items, c, orgUnitLabel)
+    const design = out.find((i) => i.to === '/v2-nav/design')
+    expect(design?.children?.map((i) => i.label)).toEqual(['📋 خطة الوحدة', '🏗️ مجموعة التصاميم'])
+  })
   it('القسم الي بيه الصفحة الحالية', () => {
     expect(v2GroupForPath('/bookings/123')).toBe('/v2-nav/bookings')
     expect(v2GroupForPath('/audit-log')).toBe('/v2-nav/system')
+    expect(v2GroupForPath('/design-gallery')).toBe('/v2-nav/design')
   })
 })
