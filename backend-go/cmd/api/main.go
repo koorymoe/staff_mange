@@ -1035,6 +1035,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	stockApp := core.NewSetApp("stock", map[core.Action]core.Rule{}) // 📦 المخزن بالرصيد (المرحلة ٧ — 12-11)
 	approvalsApp := core.NewSetApp("approvals", map[core.Action]core.Rule{}) // ✅ محرّك الموافقات (المرحلة ٧ب — 12-12)
 	deductionsApp := core.NewSetApp("deductions", map[core.Action]core.Rule{}) // 📏 قواعد الخصم المرتّب (12-12)
+	formulasApp := core.NewSetApp("formulas", map[core.Action]core.Rule{})     // 🧮 المعادلات (12-13)
 	invoicesApp := invoices.New(invoices.Deps{IsBookingManager: paperworkGuard.IsBookingManager, IsBookingLeader: paperworkGuard.IsBookingLeader})
 	fieldApp := field.New(field.Deps{
 		BookingParty:        func(b, e string) bool { ok, err := bookingRepo.IsAssignedTo(b, e); return err == nil && ok },
@@ -3356,6 +3357,36 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	deductionsApp.Add("POST /api/deductions/{id}/decide", core.Rule{Anyone: true, Label: "يوافق على خصم أو يرفضه بسبب — الخدمة تتأكد إنه الموافق حسب القاعدة"}, deductionsHandler.Decide, idem)
 	deductionsApp.Add("GET /api/deductions/mine", core.Rule{Anyone: true, Label: "يرى خصوماته هو بدليلها"}, deductionsHandler.Mine)
 	deductionsApp.Add("POST /api/deductions/{id}/object", core.Rule{Anyone: true, Label: "يعترض على خصمه خلال المدة — الخدمة تتأكد إنه صاحبه"}, deductionsHandler.Object, idem)
+	// 🧮 المعادلات (دازاي 12-13 «ادخال يدوي من النظام… كل جزء من النظام يكون بمعادلة»): المالك يكتب
+	// ويعدّل ويعتمد مسودات ماتركس (وينطيها لمدير النظام إذا يريد)، والمدير يشوف ويجرّب والنتائج.
+	formulaSvc := service.NewFormulaService(db, notificationRepo)
+	service.StartFormulaAlerts(formulaSvc)
+	formulaHandler := handler.NewFormulaHandler(formulaSvc)
+	fxOwner := func(l string) core.Rule { return core.Rule{OwnerOnly: true, Label: l} }
+	formulasApp.Add("GET /api/formulas/catalog", core.AdminRule("يرى أقسام المعادلات وخاناتها"), formulaHandler.Catalog)
+	formulasApp.Add("GET /api/formulas", core.AdminRule("يرى المعادلات"), formulaHandler.List)
+	formulasApp.Add("GET /api/formulas/records", core.AdminRule("يختار سجلاً يجرّب عليه معادلة"), formulaHandler.Records)
+	formulasApp.Add("GET /api/formulas/results", core.AdminRule("يرى نتائج المعادلات على سجل"), formulaHandler.Results)
+	formulasApp.Add("GET /api/formulas/sheet", core.AdminRule("يرى جدول نتائج معادلات قسم"), formulaHandler.Sheet)
+	formulasApp.Add("GET /api/formulas/alerts", core.AdminRule("يرى تنبيهات المعادلات المفتوحة"), formulaHandler.Alerts)
+	formulasApp.Add("POST /api/formulas/test", core.AdminRule("يجرّب معادلة على سجلات حقيقية (بلا حفظ)"), formulaHandler.Test)
+	formulasApp.Add("GET /api/formulas/drafts", core.AdminRule("يرى مسودات ماتركس للمعادلات"), formulaHandler.Drafts)
+	formulasApp.Add("GET /api/formulas/drafts/{id}", core.AdminRule("يرى مسودة معادلة"), formulaHandler.GetDraft)
+	formulasApp.Add("GET /api/formulas/{id}", core.AdminRule("يرى معادلة ونسخها"), formulaHandler.Get)
+	formulasApp.Add("POST /api/formulas", fxOwner("يضيف معادلة"), formulaHandler.Create)
+	formulasApp.Add("PUT /api/formulas/{id}", fxOwner("يعدّل معادلة (نسخة جديدة)"), formulaHandler.Update)
+	formulasApp.Add("POST /api/formulas/{id}/enabled", fxOwner("يشغّل معادلة أو يطفيها"), formulaHandler.SetEnabled)
+	formulasApp.Add("POST /api/formulas/{id}/archive", fxOwner("يؤرشف معادلة"), formulaHandler.Archive)
+	formulasApp.Add("POST /api/formulas/{id}/restore", fxOwner("يرجّع معادلة لنسخة قديمة"), formulaHandler.Restore)
+	formulasApp.Add("POST /api/formulas/reorder", fxOwner("يرتّب معادلات قسم"), formulaHandler.Reorder)
+	formulasApp.Add("POST /api/formulas/drafts", fxOwner("يطلب من ماتركس يكتب معادلة (مسودة)"), formulaHandler.Draft)
+	formulasApp.Add("POST /api/formulas/drafts/{id}/apply", fxOwner("يعتمد مسودة معادلة من ماتركس"), formulaHandler.ApplyDraft)
+	formulasApp.Add("POST /api/formulas/drafts/{id}/reject", fxOwner("يرفض مسودة معادلة"), formulaHandler.RejectDraft)
+	// بطاقة المعادلات بمساحة مشروع مركز القيادة — توكن المركز ما يشتغل برّا /api/command/
+	commandApp.Add("GET /api/command/formulas/results", core.Rule{Label: "◆ يرى نتائج المعادلات على سجل — المالك والمدير بحساب مركز القيادة", Strict: true,
+		Check: func(_ *core.Actor, r *http.Request) bool {
+			return middleware.RealmFromContext(r) == service.RealmCommand && (middleware.IsOwner(r) || middleware.RoleFromContext(r) == "ADMIN")
+		}}, formulaHandler.Results)
 
 	secs["it"].Set("GET /api/it/assets", "it.get_assets", itAssetHandler.List)
 	secs["it"].Set("POST /api/it/assets", "it.post_assets", itAssetHandler.Create)
@@ -3728,6 +3759,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			Scores: matrixScoreService.Board, ScoreRepo: matrixScoreService.Repo(),
 		})
 		matrixCommandService.SetAgent(agent)
+		formulaSvc.RegisterFormulaTools(agent) // 🧮 ماتركس يكتب مسودات المعادلات من المحادثة
 		// 🧠 تحليل ماتركس لتقارير الإنجاز — نفس العميل والحد اليومي، والمناقض يروح للمراقب
 		service.SetReportAnalyzer(service.NewReportAnalyzer(db, agent, func(msg string) {
 			_ = notificationRepo.CreateForRolesOrPermission([]string{"MONITOR"}, "monitoring", "daily_report_mismatch", msg)
@@ -4124,7 +4156,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		systemApp,
 		peopleApp, financeApp, invoicesApp,
 	)
-	coreRouter.Mount(append(sections.Apps(secs), designsApp, commandApp, trainingCenterApp, stockApp, approvalsApp, deductionsApp)...)
+	coreRouter.Mount(append(sections.Apps(secs), designsApp, commandApp, trainingCenterApp, stockApp, approvalsApp, deductionsApp, formulasApp)...)
 
 	return middleware.Chain(mux, middleware.Recovery, middleware.SecurityHeaders, middleware.Logging, middleware.Metrics, middleware.CORS(cfg.CORSOrigins), middleware.BodyLimit(middleware.MaxBodyBytes))
 }

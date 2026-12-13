@@ -53,6 +53,7 @@ const notifTargets: Record<string, string> = {
   APPROVAL: '/approvals',
   DEDUCTION_REVIEW: '/deductions',
   DEDUCTION_NOTICE: '/my-deductions',
+  FORMULA_ALERT: '/formulas',
   kpi_leaderboard: '/kpi',
   authz_violation: '/owner-security',
   job_duration_overrun: '/missions',

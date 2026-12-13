@@ -13,6 +13,7 @@ import { EmployeeOptions, Modal, Field } from './ui'
 
 import { notify } from '../../ui/notify'
 import { BTN_SUCCESS } from '../../ui/classes'
+import FormulaResultsCard from '../../components/FormulaResultsCard' // 🧮 (12-13)
 export function ContractModal({ project, onClose, onSaved }: { project: Project; onClose: () => void; onSaved: () => void }) {
   const { employee } = useSession()
   const isAdmin = isAdminOrOwner(employee)
@@ -267,6 +268,7 @@ export function EditModal({ project, onClose, onSaved }: { project: Project; onC
 
   return (
     <Modal onClose={onClose} title={`تعديل: ${project.name}`} wide>
+      <FormulaResultsCard module="projects" id={project.id} className="mb-3" />
       <div className="grid sm:grid-cols-2 gap-3">
         <Field label="المؤسسة *"><input className="inp" value={form.name} onChange={e => set('name', e.target.value)} /></Field>
         <Field label="الممثل"><input className="inp" value={form.rep} onChange={e => set('rep', e.target.value)} /></Field>

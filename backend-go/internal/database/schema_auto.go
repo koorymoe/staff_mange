@@ -3571,6 +3571,89 @@ END $function$
 			ALTER TABLE "PmSupplierPayment" ADD CONSTRAINT "PmSupplierPayment_voidedById_fkey" FOREIGN KEY ("voidedById") REFERENCES "Employee"(id);
 		`,
 		},
+		{
+			Version: "0608_formulas",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "Formula" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"module" text NOT NULL,
+	"name" text NOT NULL,
+	"description" text,
+	"expression" text NOT NULL,
+	"resultType" text DEFAULT 'number'::text NOT NULL,
+	"enabled" boolean DEFAULT true NOT NULL,
+	"notify" boolean DEFAULT false NOT NULL,
+	"version" integer DEFAULT 1 NOT NULL,
+	"sortOrder" integer DEFAULT 0 NOT NULL,
+	"createdById" text,
+	"updatedById" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"archivedAt" timestamp with time zone,
+	"archivedById" text
+);
+			CREATE TABLE IF NOT EXISTS "FormulaAlert" (
+	"formulaId" text NOT NULL,
+	"recordId" text NOT NULL,
+	"active" boolean DEFAULT true NOT NULL,
+	"since" timestamp with time zone DEFAULT now() NOT NULL,
+	"clearedAt" timestamp with time zone,
+	"notifiedAt" timestamp with time zone
+);
+			CREATE TABLE IF NOT EXISTS "FormulaDraft" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"module" text NOT NULL,
+	"request" text NOT NULL,
+	"formulaId" text,
+	"name" text,
+	"description" text,
+	"expression" text,
+	"resultType" text,
+	"reply" text,
+	"status" text DEFAULT 'proposed'::text NOT NULL,
+	"appliedFormulaId" text,
+	"createdById" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"decidedAt" timestamp with time zone
+);
+			CREATE TABLE IF NOT EXISTS "FormulaVersion" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"formulaId" text NOT NULL,
+	"version" integer NOT NULL,
+	"name" text NOT NULL,
+	"expression" text NOT NULL,
+	"resultType" text NOT NULL,
+	"note" text,
+	"source" text DEFAULT 'manual'::text NOT NULL,
+	"byId" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "Formula" ADD CONSTRAINT "Formula_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "Formula_module_name_key" ON public."Formula" USING btree (module, lower(name)) WHERE ("archivedAt" IS NULL);
+			ALTER TABLE "FormulaAlert" ADD CONSTRAINT "FormulaAlert_pkey" PRIMARY KEY ("formulaId", "recordId");
+			ALTER TABLE "FormulaDraft" ADD CONSTRAINT "FormulaDraft_pkey" PRIMARY KEY (id);
+			ALTER TABLE "FormulaVersion" ADD CONSTRAINT "FormulaVersion_pkey" PRIMARY KEY (id);
+			ALTER TABLE "FormulaVersion" ADD CONSTRAINT "FormulaVersion_formula_version_key" UNIQUE ("formulaId", version);
+			CREATE INDEX IF NOT EXISTS "FormulaAlert_active_idx" ON public."FormulaAlert" USING btree ("formulaId") WHERE active;
+			CREATE INDEX IF NOT EXISTS "FormulaDraft_actor_idx" ON public."FormulaDraft" USING btree ("createdById", "createdAt" DESC);
+			ALTER TABLE "Formula" ADD CONSTRAINT "Formula_text_check" CHECK (((char_length(btrim(name)) >= 2) AND (char_length(name) <= 80) AND (char_length(module) >= 2) AND (char_length(module) <= 60) AND (char_length(btrim(expression)) >= 1) AND (char_length(expression) <= 5000) AND ((description IS NULL) OR (char_length(description) <= 500))));
+			ALTER TABLE "Formula" ADD CONSTRAINT "Formula_resultType_check" CHECK (("resultType" = ANY (ARRAY['number'::text, 'money'::text, 'percent'::text, 'text'::text, 'yesno'::text, 'date'::text, 'color'::text])));
+			ALTER TABLE "Formula" ADD CONSTRAINT "Formula_version_check" CHECK ((version >= 1));
+			ALTER TABLE "Formula" ADD CONSTRAINT "Formula_notify_check" CHECK (((NOT notify) OR ("resultType" = 'yesno'::text)));
+			ALTER TABLE "FormulaDraft" ADD CONSTRAINT "FormulaDraft_status_check" CHECK ((status = ANY (ARRAY['proposed'::text, 'failed'::text, 'applied'::text, 'rejected'::text])));
+			ALTER TABLE "FormulaDraft" ADD CONSTRAINT "FormulaDraft_request_check" CHECK (((char_length(btrim(request)) >= 3) AND (char_length(request) <= 1500)));
+			ALTER TABLE "FormulaVersion" ADD CONSTRAINT "FormulaVersion_source_check" CHECK ((source = ANY (ARRAY['manual'::text, 'matrix'::text, 'restore'::text])));
+			ALTER TABLE "Formula" ADD CONSTRAINT "Formula_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "Formula" ADD CONSTRAINT "Formula_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "Formula" ADD CONSTRAINT "Formula_archivedById_fkey" FOREIGN KEY ("archivedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "FormulaAlert" ADD CONSTRAINT "FormulaAlert_formulaId_fkey" FOREIGN KEY ("formulaId") REFERENCES "Formula"(id);
+			ALTER TABLE "FormulaDraft" ADD CONSTRAINT "FormulaDraft_formulaId_fkey" FOREIGN KEY ("formulaId") REFERENCES "Formula"(id);
+			ALTER TABLE "FormulaDraft" ADD CONSTRAINT "FormulaDraft_appliedFormulaId_fkey" FOREIGN KEY ("appliedFormulaId") REFERENCES "Formula"(id);
+			ALTER TABLE "FormulaDraft" ADD CONSTRAINT "FormulaDraft_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "FormulaVersion" ADD CONSTRAINT "FormulaVersion_formulaId_fkey" FOREIGN KEY ("formulaId") REFERENCES "Formula"(id);
+			ALTER TABLE "FormulaVersion" ADD CONSTRAINT "FormulaVersion_byId_fkey" FOREIGN KEY ("byId") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }
