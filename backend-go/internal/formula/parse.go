@@ -15,7 +15,7 @@ var (
 	kwNot  = map[string]bool{"ليس": true, "مو": true, "not": true}
 	kwTrue = map[string]bool{"صح": true, "نعم": true, "true": true}
 	kwFals = map[string]bool{"غلط": true, "خطا": true, "لا": true, "false": true}
-	kwLet  = map[string]bool{"خلي": true, "let": true}
+	kwLet  = map[string]bool{"خلي": true, "ليكن": true, "let": true}
 )
 
 func reserved(s string) bool {

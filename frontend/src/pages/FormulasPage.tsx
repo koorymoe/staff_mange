@@ -46,7 +46,7 @@ function TestPanel({ module, expression, resultType, recordId }: { module: strin
     }, 450)
     return () => { alive = false; clearTimeout(t) }
   }, [module, expression, resultType, recordId, key])
-  if (!expression.trim()) return <p className="text-xs text-slate-500">اكتب المعادلة وتطلع التجربة هنا لحالها.</p>
+  if (!expression.trim()) return <p className="text-xs text-slate-500">اكتب المعادلة وستظهر التجربة هنا تلقائياً.</p>
   const stale = !res || res.key !== key
   if (!res) return <p className="text-xs text-slate-500">⏳ يجرّب…</p>
   if (res.err) return <p className="rounded-lg bg-red-50 p-2 text-sm text-red-700">{res.err}</p>
@@ -60,9 +60,9 @@ function TestPanel({ module, expression, resultType, recordId }: { module: strin
       ) : (
         <>
           <p className={`text-xs font-bold ${t.ok ? 'text-emerald-700' : 'text-amber-700'}`}>
-            {t.ok ? '✅ المعادلة صحيحة — هاي نتيجتها على سجلات حقيقية:' : '⚠️ المعادلة مكتوبة صح، بس ببعض السجلات أكو مشكلة:'}
+            {t.ok ? '✅ المعادلة صحيحة — هذه نتيجتها على سجلات حقيقية:' : '⚠️ المعادلة مكتوبة بشكل صحيح، لكن في بعض السجلات مشكلة:'}
           </p>
-          {t.records.length === 0 && <p className="text-xs text-slate-500">ماكو سجلات بهذا القسم بعد حتى تنجرّب.</p>}
+          {t.records.length === 0 && <p className="text-xs text-slate-500">لا توجد سجلات في هذا القسم بعد لتجربتها.</p>}
           <div className="max-h-64 overflow-auto rounded-lg border border-slate-200">
             <table className="w-full text-xs">
               <thead className="sticky top-0 bg-slate-100 text-slate-600">
@@ -102,7 +102,7 @@ function RecordPicker({ module, value, onChange }: { module: string; value: stri
         <option value="">أول السجلات</option>
         {list.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
       </select>
-      <input className="w-40 rounded-lg border border-slate-300 px-2 py-1" placeholder="🔍 دوّر على سجل" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className="w-40 rounded-lg border border-slate-300 px-2 py-1" placeholder="🔍 ابحث عن سجل" value={q} onChange={(e) => setQ(e.target.value)} />
     </div>
   )
 }
@@ -110,7 +110,7 @@ function RecordPicker({ module, value, onChange }: { module: string; value: stri
 const KEYWORDS: { t: string; label: string }[] = [
   { t: 'اذا  فـ  والا ', label: 'اذا … فـ … والا' },
   { t: 'و ', label: 'و' }, { t: 'او ', label: 'او' }, { t: 'ليس ', label: 'ليس' },
-  { t: 'خلي  = ', label: 'خلي (متغير)' }, { t: '"أحمر"', label: '"أحمر"' }, { t: '"أصفر"', label: '"أصفر"' }, { t: '"أخضر"', label: '"أخضر"' },
+  { t: 'ليكن  = ', label: 'ليكن (متغير)' }, { t: '"أحمر"', label: '"أحمر"' }, { t: '"أصفر"', label: '"أصفر"' }, { t: '"أخضر"', label: '"أخضر"' },
   { t: 'اليوم', label: 'اليوم' }, { t: '%', label: '٪' },
 ]
 
@@ -143,11 +143,11 @@ function FormulaEditor({ catalog, module, initial, title, onClose, onSave }: {
               </select>
             </label>
           </div>
-          <label className="block">شنو تحسب؟ (وصف اختياري)<input className={inp} value={f.description} onChange={(e) => set('description', e.target.value)} /></label>
+          <label className="block">ماذا تحسب؟ (وصف اختياري)<input className={inp} value={f.description} onChange={(e) => set('description', e.target.value)} /></label>
           <div>
             <div className="mb-1 flex items-center justify-between">
               <span>المعادلة</span>
-              <button type="button" onClick={() => setHelp((h) => !h)} className="text-xs text-brand-700 underline">{help ? 'سدّ الشرح' : '❓ شلون أكتب؟'}</button>
+              <button type="button" onClick={() => setHelp((h) => !h)} className="text-xs text-brand-700 underline">{help ? 'سدّ الشرح' : '❓ كيف أكتب؟'}</button>
             </div>
             {help && <pre className="mb-2 max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-sky-50 p-2 text-xs leading-6 text-sky-950">{catalog.guide}</pre>}
             <div className="mb-1 flex flex-wrap gap-1">
@@ -165,7 +165,7 @@ function FormulaEditor({ catalog, module, initial, title, onClose, onSave }: {
               🔔 نبّهني (المالك والمدير) لما تصير النتيجة «صح» لأي سجل
             </label>
           )}
-          {initial.name && <label className="block">ملاحظة التعديل (اختيارية)<input className={inp} value={f.note ?? ''} onChange={(e) => set('note', e.target.value)} placeholder="شنو غيّرت وليش" /></label>}
+          {initial.name && <label className="block">ملاحظة التعديل (اختيارية)<input className={inp} value={f.note ?? ''} onChange={(e) => set('note', e.target.value)} placeholder="ماذا غيّرت ولماذا" /></label>}
           <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
             <div className="flex items-center justify-between"><b>🧪 التجربة</b><RecordPicker module={module.key} value={recordId} onChange={setRecordId} /></div>
             <TestPanel module={module.key} expression={f.expression} resultType={f.resultType} recordId={recordId} />
@@ -175,7 +175,7 @@ function FormulaEditor({ catalog, module, initial, title, onClose, onSave }: {
         <aside className="space-y-3">
           <div>
             <h4 className="mb-1 font-bold">خانات «{module.label}»</h4>
-            <p className="mb-1 text-xs text-slate-500">اضغط على الخانة تنضاف للمعادلة</p>
+            <p className="mb-1 text-xs text-slate-500">اضغط على الخانة لإضافتها إلى المعادلة</p>
             <ul className="max-h-72 space-y-1 overflow-auto">
               {module.fields.map((x) => (
                 <li key={x.name}>
@@ -219,7 +219,7 @@ function VersionsModal({ formula, canEdit, onClose, onRestored }: { formula: For
     return () => { alive = false }
   }, [formula.id])
   const restore = async (v: number) => {
-    if (!(await askConfirm(`ترجع المعادلة للنسخة ${v}؟ (تنحفظ كنسخة جديدة والتاريخ يبقى)`))) return
+    if (!(await askConfirm(`ترجع المعادلة للنسخة ${v}؟ (تُحفظ كنسخة جديدة ويبقى السجل السابق)`))) return
     setBusy(true)
     try { await formulasApi.restore(formula.id, v); notify('رجعت للنسخة ' + v, 'success'); onRestored() } catch (e) { notify(errMsg(e, 'تعذر الرجوع'), 'error') } finally { setBusy(false) }
   }
@@ -267,7 +267,7 @@ function DraftView({ draft, module, catalog, canEdit, onClose, onDone }: {
   }
   const reject = async () => {
     setBusy(true)
-    try { await formulasApi.rejectDraft(draft.id); notify('انرفضت المسودة', 'success'); onDone() } catch (e) { notify(errMsg(e, 'تعذر'), 'error') } finally { setBusy(false) }
+    try { await formulasApi.rejectDraft(draft.id); notify('رُفضت المسودة', 'success'); onDone() } catch (e) { notify(errMsg(e, 'تعذر'), 'error') } finally { setBusy(false) }
   }
   if (editing && module && draft.expression) {
     const desc = (draft.description ?? '').replace(/^🔔\s*/, '')
@@ -305,11 +305,11 @@ function DraftView({ draft, module, catalog, canEdit, onClose, onDone }: {
               {draft.test.records.map((r) => (
                 <li key={r.id} className="flex justify-between gap-2 rounded bg-white px-2 py-1 shadow-sm"><span>{r.title}</span><FormulaValue r={r} /></li>
               ))}
-              {draft.test.records.length === 0 && <li className="text-slate-500">ماكو سجلات بالقسم بعد.</li>}
+              {draft.test.records.length === 0 && <li className="text-slate-500">لا توجد سجلات في القسم بعد.</li>}
             </ul>
           </div>
         )}
-        {!open && <p className="text-xs text-slate-500">الحالة: {({ applied: '✅ معتمدة', rejected: '❌ مرفوضة', failed: '⚠️ ما انكتبت', proposed: '' })[draft.status]}</p>}
+        {!open && <p className="text-xs text-slate-500">الحالة: {({ applied: '✅ معتمدة', rejected: '❌ مرفوضة', failed: '⚠️ لم تُكتب', proposed: '' })[draft.status]}</p>}
       </div>
     </Modal>
   )
@@ -327,9 +327,9 @@ function AskMatrix({ module, formula, onClose, onDraft }: { module: FormulaModul
     <Modal title={formula ? `🤖 ماتركس يعدّل «${formula.name}»` : `🤖 اطلب من ماتركس معادلة لـ«${module.label}»`} onClose={onClose} busy={busy}
       footer={<button disabled={busy || text.trim().length < 3} onClick={send} className={`${btn} bg-violet-600 text-white`}>{busy ? '⏳ ماتركس يكتب ويجرّب…' : 'أرسل'}</button>}>
       <div className="space-y-2 text-sm" dir="rtl">
-        <p className="text-slate-600">اشرح بكلامك شنو تريد. ماتركس يكتب المعادلة ويجربها على سجلات حقيقية، وما تدخل الشغل إلا من تعتمدها انت.</p>
+        <p className="text-slate-600">اشرح بكلماتك ما تريد. يكتب ماتركس المعادلة ويجربها على سجلات حقيقية، ولا تدخل العمل إلا بعد أن تعتمدها أنت.</p>
         <textarea className={inp} rows={4} value={text} onChange={(e) => setText(e.target.value)} autoFocus
-          placeholder={formula ? 'مثال: خلي الأصفر من ٥ مو من ١٠' : 'مثال: اريد المشروع يصير احمر اذا متأخر عن الجدول اكثر من ١٠٪، واصفر اذا متأخر شوية'} />
+          placeholder={formula ? 'مثال: اجعل الأصفر من ٥ وليس من ١٠' : 'مثال: أريد أن يصبح المشروع أحمر إذا تأخر عن الجدول أكثر من ١٠٪، وأصفر إذا تأخر قليلاً'} />
         {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-red-700">{err}</p>}
       </div>
     </Modal>
@@ -351,10 +351,10 @@ function SheetView({ module }: { module: FormulaModule }) {
   }, [module.key, q])
   if (err) return <p className="text-red-700">{err}</p>
   if (!sheet) return <p className="text-slate-500">⏳</p>
-  if (sheet.formulas.length === 0) return <p className="text-slate-500">ماكو معادلات مفعّلة بهذا القسم بعد.</p>
+  if (sheet.formulas.length === 0) return <p className="text-slate-500">لا توجد معادلات مفعّلة في هذا القسم بعد.</p>
   return (
     <div className="space-y-2">
-      <input className={`${inp} max-w-xs`} placeholder="🔍 دوّر على سجل" value={q} onChange={(e) => setQ(e.target.value)} />
+      <input className={`${inp} max-w-xs`} placeholder="🔍 ابحث عن سجل" value={q} onChange={(e) => setQ(e.target.value)} />
       <div className="overflow-auto rounded-xl border border-slate-200">
         <table className="w-full text-sm">
           <thead className="bg-slate-100 text-xs text-slate-600">
@@ -370,7 +370,7 @@ function SheetView({ module }: { module: FormulaModule }) {
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-slate-500">يعرض أول ١٠٠ سجل — دوّر حتى توصل لغيرها.</p>
+      <p className="text-xs text-slate-500">يعرض أول ١٠٠ سجل — ابحث للوصول إلى غيرها.</p>
     </div>
   )
 }
@@ -455,9 +455,9 @@ export default function FormulasPage() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black">🧮 المعادلات</h1>
-          <p className="text-sm text-slate-600">كل قسم بالنظام إله معادلاته — تكتبها بإيدك أو تطلبها من ماتركس، تجربها على بيانات حقيقية، وكل تعديل ينحفظ نسخة.</p>
+          <p className="text-sm text-slate-600">كل قسم بالنظام إله معادلاته — تكتبها بإيدك أو تطلبها من ماتركس، تجربها على بيانات حقيقية، وكل تعديل يُحفظ كنسخة.</p>
         </div>
-        {!isOwner && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-900">👀 تشوف وتجرّب بس — الإضافة والتعديل للمالك</p>}
+        {!isOwner && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-900">👀 للعرض والتجربة فقط — الإضافة والتعديل للمالك</p>}
       </header>
 
       {(openDrafts.length > 0 || alerts.length > 0) && (
@@ -535,7 +535,7 @@ export default function FormulasPage() {
               <>
                 {list.length === 0 && (
                   <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
-                    ماكو معادلات بـ«{module.label}» بعد.{isOwner && ' اضغط «➕ معادلة جديدة» أو «🤖 اطلب من ماتركس».'}
+                    لا توجد معادلات في «{module.label}» بعد.{isOwner && ' اضغط «➕ معادلة جديدة» أو «🤖 اطلب من ماتركس».'}
                   </div>
                 )}
                 <ul className="space-y-2">
@@ -579,7 +579,7 @@ export default function FormulasPage() {
           onSave={async (f) => {
             if (editor.formula) await formulasApi.update(editor.formula.id, f)
             else await formulasApi.create({ ...f, module: module.key })
-            notify('✅ انحفظت المعادلة', 'success'); setEditor(null); refresh()
+            notify('✅ حُفظت المعادلة', 'success'); setEditor(null); refresh()
           }} />
       )}
       {versionsOf && <VersionsModal formula={versionsOf} canEdit={isOwner} onClose={() => setVersionsOf(null)} onRestored={() => { setVersionsOf(null); refresh() }} />}
