@@ -58,7 +58,8 @@ func TestFormulasLive(t *testing.T) {
 		VALUES ('fx7_p1', 'FX7-1', 'fx7 مشروع أول', 'solar', 'active', 'زبون اول', 150000000, 10, 'fx7_owner', '2026-11-01', '2026-12-31'),
 		       ('fx7_p2', 'FX7-2', 'fx7 مشروع ثاني', 'construction', 'active', 'زبون ثاني', 50000000, 5, 'fx7_owner', NULL, NULL)`)
 	db.MustExec(`INSERT INTO "PmTask"("projectId", code, name, weight, "plannedStart", "plannedEnd", progress)
-		VALUES ('fx7_p1', 'T1', 'أساس', 1, '2026-11-01', '2026-11-30', 80), ('fx7_p1', 'T2', 'هيكل', 1, '2026-12-01', '2026-12-31', 0)`)
+		VALUES ('fx7_p1', 'T1', 'أساس', 1, baghdad_today() - 60, baghdad_today() - 30, 80),
+		       ('fx7_p1', 'T2', 'هيكل', 1, baghdad_today() + 5, baghdad_today() + 35, 0)`)
 	db.MustExec(`INSERT INTO "PmBoqItem"("projectId", code, description, unit, qty, "unitCost", "unitPrice", "doneQty")
 		VALUES ('fx7_p1', 'B1', 'لوح', 'عدد', 100, 500000, 700000, 40)`)
 	db.MustExec(`INSERT INTO "PmCost"("projectId", "spentOn", category, description, amount, "createdById")
@@ -70,8 +71,9 @@ func TestFormulasLive(t *testing.T) {
 	if err != nil || !tr.OK || len(tr.Records) != 1 {
 		t.Fatalf("التجربة: %+v %v", tr, err)
 	}
-	// المخطط: T1 كاملة (١٠٠٪) + T2 ١٣ يوم من ٣١ ← (١ + ٠٫٤١٩) / ٢ = ٧١٪؛ الإنجاز ٤٠٪ ← أحمر.
-	if r := tr.Records[0]; r.Value != "red" || r.Inputs["الانجاز"] != "40٪" || r.Inputs["المخطط"] != "71٪" {
+	// المخطط يُحسب على اليوم الفعلي (baghdad_today) فالمراحل نسبةً لليوم: T1 خلصت (١٠٠٪) وT2 بعدها
+	// ما بدت (٠٪) ← ٥٠٪؛ الإنجاز (٨٠ + ٠) / ٢ = ٤٠٪ ← أصفر (مو أقل من ٥٠ - ١٠).
+	if r := tr.Records[0]; r.Value != "yellow" || r.Inputs["الانجاز"] != "40٪" || r.Inputs["المخطط"] != "50٪" {
 		t.Errorf("نتيجة التجربة: %+v", r)
 	}
 	// على مشروع بلا جدول: الخانة فارغة ← خطأ مفهوم.
@@ -131,7 +133,7 @@ func TestFormulasLive(t *testing.T) {
 	for _, r := range rr.Results {
 		got[r.Name] = r
 	}
-	if got["fx7 الربح"].Display != "120,000,000 د.ع" || got["fx7 لون المشروع"].Value != "red" {
+	if got["fx7 الربح"].Display != "120,000,000 د.ع" || got["fx7 لون المشروع"].Value != "yellow" {
 		t.Errorf("النتائج: %+v", got)
 	}
 	sh, err := s.Sheet("pm_projects", "FX7", 0)
@@ -232,7 +234,9 @@ func TestFormulasLive(t *testing.T) {
 	if _, err := s.ApplyDraft("fx7_owner", d.ID, FormulaInput{}); err == nil {
 		t.Error("ما تنعتمد مرتين")
 	}
-	s.draft = func(string, []agentTool) (string, error) { return "ماكو خانة للرواتب بهذا القسم", nil }
+	s.draft = func(string, []agentTool) (string, error) {
+		return "ماكو خانة للرواتب بهذا القسم", nil
+	}
 	d, _ = s.Draft("fx7_owner", DraftRequest{Module: "pm_projects", Request: "fx7 رواتب"})
 	if d.Status != "failed" || d.Reply == nil {
 		t.Errorf("المسودة الفاشلة: %+v", d)
