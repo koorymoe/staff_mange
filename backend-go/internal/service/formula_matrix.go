@@ -25,6 +25,7 @@ type FormulaDraft struct {
 	Description      *string      `db:"description" json:"description"`
 	Expression       *string      `db:"expression" json:"expression"`
 	ResultType       *string      `db:"resultType" json:"resultType"`
+	Direction        *string      `db:"direction" json:"direction"`
 	Reply            *string      `db:"reply" json:"reply"`
 	Status           string       `db:"status" json:"status"`
 	AppliedFormulaID *string      `db:"appliedFormulaId" json:"appliedFormulaId"`
@@ -47,6 +48,8 @@ func FormulaGuide() string {
 - متغيرات: خلي الاسم = قيمة (أو ليكن الاسم = قيمة) — كل سطر وحدة، والسطر الأخير هو النتيجة.
 - النص بين "…" أو «…». التاريخ ناقص تاريخ = أيام، وتاريخ + رقم = تاريخ. «اليوم» = تاريخ اليوم.
 - خانة فارغة بالحساب تطلع خطأ: استعمل بديل(الخانة، 0) أو فارغ(الخانة).
+- «بلا_قيمة» = نتيجة فارغة مقصودة: قسمة(أ × 100، ب، بلا_قيمة) تطلع «—» إذا ب صفر (بدل صفر وهمي).
+- أقسام «مقاس الوحدات» (unit_…): السجل = شهر، والخانات مجاميع الشهر للوحدة كلها. النسبة اكتبها رقم من ١٠٠ بنوع «نسبة»، وحدد الاتجاه: up إذا الأعلى أحسن، down إذا الأقل أحسن.
 - ملاحظة: # لآخر السطر.
 - النسب بالخانات أرقام من ١٠٠ (نسبة_المحتجز = 10 يعني ١٠٪): قيمة_العقد * نسبة_المحتجز / 100 أو قيمة_العقد * نسبة_المحتجز%.
 - نوع النتيجة: رقم · مبلغ · نسبة (رقم من ١٠٠) · نص · صح/غلط · تاريخ · لون (النتيجة نص: "أحمر" أو "أصفر" أو "أخضر" أو "أزرق" أو "رمادي").
@@ -148,6 +151,7 @@ func (s *FormulaService) draftTools(actor string, fixedModule string, onPropose 
 		Props: map[string]any{"module": modProp, "name": map[string]any{"type": "string"}, "description": map[string]any{"type": "string"},
 			"expression": map[string]any{"type": "string"}, "resultType": map[string]any{"type": "string", "enum": formula.ResultTypes},
 			"notify":    map[string]any{"type": "boolean", "description": "تنبيه المالك لما تصير صح (للنوع yesno بس)"},
+			"direction": map[string]any{"type": "string", "enum": []string{formula.DirUp, formula.DirDown}, "description": "للنسب: up الأعلى أحسن، down الأقل أحسن"},
 			"formulaId": map[string]any{"type": "string"}},
 		Req: []string{"name", "expression", "resultType"},
 		Run: func(in map[string]any, _ *nameMask) (string, error) {
@@ -167,6 +171,9 @@ func (s *FormulaService) draftTools(actor string, fixedModule string, onPropose 
 				desc = strings.TrimSpace("🔔 " + desc)
 			}
 			d := FormulaDraft{Module: m.Key, Name: nullStr(strArg(in, "name")), Description: nullStr(desc), Expression: &expr, ResultType: &typ}
+			if dir := strArg(in, "direction"); dir == formula.DirUp || dir == formula.DirDown {
+				d.Direction = &dir
+			}
 			if fid := strArg(in, "formulaId"); fid != "" {
 				f, err := s.Get(fid)
 				if err != nil || f.Module != m.Key || f.ArchivedAt != nil {
@@ -229,9 +236,9 @@ func derefStr(p *string) string {
 
 func (s *FormulaService) insertDraft(d FormulaDraft, actor *string, status, reply string) (string, error) {
 	var id string
-	err := s.db.Get(&id, `INSERT INTO "FormulaDraft"(module, request, "formulaId", name, description, expression, "resultType", reply, status, "createdById")
-		VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, ''), $9, $10) RETURNING id`,
-		d.Module, d.Request, d.FormulaID, d.Name, d.Description, d.Expression, d.ResultType, reply, status, actor)
+	err := s.db.Get(&id, `INSERT INTO "FormulaDraft"(module, request, "formulaId", name, description, expression, "resultType", reply, status, "createdById", direction)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, NULLIF($8, ''), $9, $10, $11) RETURNING id`,
+		d.Module, d.Request, d.FormulaID, d.Name, d.Description, d.Expression, d.ResultType, reply, status, actor, d.Direction)
 	return id, err
 }
 
@@ -342,7 +349,7 @@ func (s *FormulaService) GetDraft(id string) (*FormulaDraft, error) {
 func (s *FormulaService) Drafts(moduleKey string) ([]FormulaDraft, error) {
 	rows := []FormulaDraft{}
 	err := s.db.Select(&rows, `SELECT * FROM "FormulaDraft" WHERE ($1 = '' OR module = $1)
-		ORDER BY (status = 'proposed') DESC, "createdAt" DESC LIMIT 40`, moduleKey)
+		ORDER BY (status = 'proposed') DESC, "createdAt" DESC LIMIT 80`, moduleKey)
 	return rows, err
 }
 
@@ -365,23 +372,30 @@ func (s *FormulaService) ApplyDraft(actor, id string, in FormulaInput) (*Formula
 	if in.ResultType == "" {
 		in.ResultType = derefStr(d.ResultType)
 	}
+	if in.Direction == "" {
+		in.Direction = derefStr(d.Direction)
+	}
 	if in.Description == "" {
 		in.Description = strings.TrimSpace(strings.TrimPrefix(derefStr(d.Description), "🔔"))
 		if strings.HasPrefix(derefStr(d.Description), "🔔") && in.ResultType == formula.TBool {
 			in.Notify = true
 		}
 	}
+	source, from := "matrix", "من ماتركس: "
+	if strings.HasPrefix(d.Request, registerPrefix) {
+		source, from = "manual", "" // مسودة السجل الموحد: المالك هو الي يعتمدها، مو ماتركس
+	}
 	if in.Note == "" {
-		in.Note = "من ماتركس: " + d.Request
+		in.Note = from + d.Request
 		if r := []rune(in.Note); len(r) > 300 {
 			in.Note = string(r[:297]) + "…"
 		}
 	}
 	var f *Formula
 	if d.FormulaID != nil {
-		f, err = s.Update(actor, *d.FormulaID, in, "matrix")
+		f, err = s.Update(actor, *d.FormulaID, in, source)
 	} else {
-		f, err = s.Create(actor, in, "matrix")
+		f, err = s.Create(actor, in, source)
 	}
 	if err != nil {
 		return nil, err

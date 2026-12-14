@@ -117,7 +117,11 @@ type evaluator struct {
 	steps int
 }
 
-func builtinVar(s string) bool { return s == "اليوم" || s == "today" }
+func builtinVar(s string) bool { return s == "اليوم" || s == "today" || nullVar(s) }
+
+// nullVar «بلا_قيمة»: قيمة فارغة مقصودة — مثل قسمة(أ، ب، بلا_قيمة) حتى الشهر الي ما بيه بيانات
+// يطلع «—» مو صفر (الصفر رقم وهمي).
+func nullVar(s string) bool { return s == "بلا_قيمه" || s == "null" }
 
 // Eval يحسب المعادلة على السجل.
 func (p *Program) Eval(env Env) (res Value, err error) {
@@ -165,6 +169,9 @@ func (ev *evaluator) eval(n *node) Value {
 	case nVar:
 		if v, ok := ev.local[n.name]; ok {
 			return v
+		}
+		if nullVar(n.name) {
+			return Null()
 		}
 		if builtinVar(n.name) {
 			return Date(ev.env.Today)

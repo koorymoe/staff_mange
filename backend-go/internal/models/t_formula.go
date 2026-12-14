@@ -26,6 +26,7 @@ func init() {
 			{Name: "updatedAt", Type: "timestamp with time zone", NotNull: true, Default: "now()"},
 			{Name: "archivedAt", Type: "timestamp with time zone"},
 			{Name: "archivedById", Type: "text"},
+			{Name: "direction", Type: "text"},
 		},
 		Constraints: []Constraint{
 			{Name: "Formula_pkey", Def: "PRIMARY KEY (id)"},
@@ -36,6 +37,7 @@ func init() {
 			{Name: "Formula_resultType_check", Def: "CHECK ((\"resultType\" = ANY (ARRAY['number'::text, 'money'::text, 'percent'::text, 'text'::text, 'yesno'::text, 'date'::text, 'color'::text])))"},
 			{Name: "Formula_version_check", Def: "CHECK ((version >= 1))"},
 			{Name: "Formula_notify_check", Def: "CHECK (((NOT notify) OR (\"resultType\" = 'yesno'::text)))"},
+			{Name: "Formula_direction_check", Def: "CHECK (((direction IS NULL) OR (direction = ANY (ARRAY['up'::text, 'down'::text]))))"},
 		},
 		Indexes: []string{
 			"CREATE UNIQUE INDEX \"Formula_module_name_key\" ON public.\"Formula\" USING btree (module, lower(name)) WHERE (\"archivedAt\" IS NULL)",
@@ -80,6 +82,7 @@ func init() {
 			{Name: "createdById", Type: "text"},
 			{Name: "createdAt", Type: "timestamp with time zone", NotNull: true, Default: "now()"},
 			{Name: "decidedAt", Type: "timestamp with time zone"},
+			{Name: "direction", Type: "text"},
 		},
 		Constraints: []Constraint{
 			{Name: "FormulaDraft_pkey", Def: "PRIMARY KEY (id)"},
@@ -87,6 +90,7 @@ func init() {
 			{Name: "FormulaDraft_appliedFormulaId_fkey", Def: "FOREIGN KEY (\"appliedFormulaId\") REFERENCES \"Formula\"(id)"},
 			{Name: "FormulaDraft_createdById_fkey", Def: "FOREIGN KEY (\"createdById\") REFERENCES \"Employee\"(id) ON DELETE SET NULL"},
 			{Name: "FormulaDraft_status_check", Def: "CHECK ((status = ANY (ARRAY['proposed'::text, 'failed'::text, 'applied'::text, 'rejected'::text])))"},
+			{Name: "FormulaDraft_direction_check", Def: "CHECK (((direction IS NULL) OR (direction = ANY (ARRAY['up'::text, 'down'::text]))))"},
 			{Name: "FormulaDraft_request_check", Def: "CHECK (((char_length(btrim(request)) >= 3) AND (char_length(request) <= 1500)))"},
 		},
 		Indexes: []string{

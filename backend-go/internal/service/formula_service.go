@@ -55,6 +55,7 @@ type Formula struct {
 	ResultType  string     `db:"resultType" json:"resultType"`
 	Enabled     bool       `db:"enabled" json:"enabled"`
 	Notify      bool       `db:"notify" json:"notify"`
+	Direction   *string    `db:"direction" json:"direction"` // up: الأعلى أحسن · down: الأقل أحسن (لمقاس الوحدات)
 	Version     int        `db:"version" json:"version"`
 	SortOrder   int        `db:"sortOrder" json:"sortOrder"`
 	CreatedByID *string    `db:"createdById" json:"-"`
@@ -91,10 +92,11 @@ type FormulaInput struct {
 	ResultType  string `json:"resultType"`
 	Enabled     *bool  `json:"enabled"`
 	Notify      bool   `json:"notify"`
+	Direction   string `json:"direction"` // "" | up | down
 	Note        string `json:"note"`
 }
 
-const formulaCols = `f.id, f.module, f.name, f.description, f.expression, f."resultType", f.enabled, f.notify, f.version, f."sortOrder",
+const formulaCols = `f.id, f.module, f.name, f.description, f.expression, f."resultType", f.enabled, f.notify, f.direction, f.version, f."sortOrder",
 	f."createdById", f."updatedById", f."createdAt", f."updatedAt", f."archivedAt", f."archivedById", e.name AS "updatedByName"`
 const formulaFrom = ` FROM "Formula" f LEFT JOIN "Employee" e ON e.id = f."updatedById"`
 
@@ -251,6 +253,8 @@ func (in *FormulaInput) clean() (*formula.Module, error) {
 		return nil, errors.New("نوع النتيجة غير معروف")
 	case in.Notify && in.ResultType != formula.TBool:
 		return nil, errors.New("التنبيه يشتغل بس ويا معادلة نتيجتها صح/غلط")
+	case in.Direction != "" && in.Direction != formula.DirUp && in.Direction != formula.DirDown:
+		return nil, errors.New("اتجاه الأحسن: أعلى أو أقل")
 	}
 	if _, err := compileFor(m, in.Expression); err != nil {
 		return nil, err
@@ -287,9 +291,9 @@ func (s *FormulaService) Create(actor string, in FormulaInput, source string) (*
 	}
 	defer func() { _ = tx.Rollback() }()
 	var id string
-	err = tx.Get(&id, `INSERT INTO "Formula"(module, name, description, expression, "resultType", enabled, notify, "sortOrder", "createdById", "updatedById")
-		VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE((SELECT MAX("sortOrder") + 1 FROM "Formula" WHERE module = $1), 0), $8, $8) RETURNING id`,
-		in.Module, in.Name, nullStr(in.Description), in.Expression, in.ResultType, enabled, in.Notify, nullStr(actor))
+	err = tx.Get(&id, `INSERT INTO "Formula"(module, name, description, expression, "resultType", enabled, notify, direction, "sortOrder", "createdById", "updatedById")
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $9, COALESCE((SELECT MAX("sortOrder") + 1 FROM "Formula" WHERE module = $1), 0), $8, $8) RETURNING id`,
+		in.Module, in.Name, nullStr(in.Description), in.Expression, in.ResultType, enabled, in.Notify, nullStr(actor), nullStr(in.Direction))
 	if err != nil {
 		if uniqueViolation(err) {
 			return nil, ErrFormulaDupName
@@ -334,8 +338,8 @@ func (s *FormulaService) Update(actor, id string, in FormulaInput, source string
 	}
 	defer func() { _ = tx.Rollback() }()
 	res, err := tx.Exec(`UPDATE "Formula" SET name = $2, description = $3, expression = $4, "resultType" = $5, enabled = $6, notify = $7,
-		version = $8, "updatedById" = $9, "updatedAt" = now() WHERE id = $1 AND version = $10 AND "archivedAt" IS NULL`,
-		id, in.Name, nullStr(in.Description), in.Expression, in.ResultType, enabled, in.Notify, ver, nullStr(actor), cur.Version)
+		version = $8, "updatedById" = $9, "updatedAt" = now(), direction = $11 WHERE id = $1 AND version = $10 AND "archivedAt" IS NULL`,
+		id, in.Name, nullStr(in.Description), in.Expression, in.ResultType, enabled, in.Notify, ver, nullStr(actor), cur.Version, nullStr(in.Direction))
 	if err != nil {
 		if uniqueViolation(err) {
 			return nil, ErrFormulaDupName
@@ -932,6 +936,12 @@ func (s *FormulaService) ActiveAlerts() ([]FormulaAlertRow, error) {
 // StartFormulaAlerts كل ٣٠ دقيقة.
 func StartFormulaAlerts(s *FormulaService) {
 	go func() {
+		// 📑 مسودات السجل الموحد: مرة وحدة بأول تشغيل بعد التحديث (تنتظر اعتماد المالك).
+		if n, err := s.SeedRegisterDrafts(); err != nil {
+			log.Printf("[formulas] مسودات السجل الموحد: %v", err)
+		} else if n > 0 {
+			log.Printf("[formulas] انزرعت %d مسودة من السجل الموحد — تنتظر اعتماد المالك", n)
+		}
 		time.Sleep(7 * time.Minute)
 		for {
 			if n, err := s.RunAlerts(); err != nil {
