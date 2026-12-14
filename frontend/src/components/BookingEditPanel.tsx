@@ -11,6 +11,7 @@ import { askConfirm } from '../ui/dialogs'
 import { swallow } from '../utils/swallow'
 
 import { notify } from '../ui/notify'
+import FormulaResultsCard from './FormulaResultsCard' // 🧮 (12-13)
 // ═══ تعديل الحجز بمكان واحد ═══
 //
 // التعديل جان موزّع: السعر والعنوان بتنسيق الحجوزات، والموعد بمكان
@@ -289,6 +290,7 @@ export default function BookingEditPanel({
         {msg && <span className={`text-xs font-bold ${msg.includes('✓') ? 'text-emerald-600' : 'text-red-600'}`}>{msg}</span>}
       </div>
       <DecorPanel booking={booking} />
+      <FormulaResultsCard module="bookings" id={booking.id} className="mt-3" />
       {/* ماتركس ٢٠٥٠ — نفس حارس الخادم (requireMonitor): المدير والمراقب. */}
       {(employee?.role === 'ADMIN' || employee?.role === 'MONITOR' || permissions.includes('monitoring') || permissions.includes('auditing')) && (
         <details className="mt-3">

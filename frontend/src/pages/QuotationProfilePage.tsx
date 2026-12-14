@@ -10,6 +10,7 @@ import { notify } from '../ui/notify'
 import {
   BROCHURES, BROCHURE_BY_KEY, BROCHURE_PAGES, OPTIONAL_PAGES, pageImg, brochureAsset, brandOfItem, detectServices, PRICE_INCLUDES, PRELIMINARY_NOTE, type BrochureProfile, type BrochureService,
 } from '../utils/brochures'
+import FormulaResultsCard from '../components/FormulaResultsCard' // 🧮 (12-13)
 
 const CONTACT = [
   ['خدمة الزبائن', '6007'],
@@ -619,6 +620,7 @@ export default function QuotationProfilePage() {
     <div style={{ padding: '16px' }}>
       <link href={FONT_LINK} rel="stylesheet" />
       <style>{CSS}</style>
+      <div className="no-print" style={{ maxWidth: '297mm', margin: '0 auto' }}><FormulaResultsCard module="quotations" id={q.id} className="mb-3" /></div>
       <div className="no-print" style={{ maxWidth: '297mm', margin: '0 auto 16px', background: 'var(--surface, #fff)', borderRadius: 12, padding: 16, border: '1px solid #d6dfec' }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
           <button type="button" onClick={() => navigate('/quotations')} style={{ padding: '8px 14px', borderRadius: 10, border: '1px solid #cfdcec', background: 'transparent', cursor: 'pointer' }}>→ رجوع</button>

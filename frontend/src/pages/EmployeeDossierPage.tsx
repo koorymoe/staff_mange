@@ -4,6 +4,7 @@ import { api, apiRequest } from '../api'
 import { useApi } from '../utils/useApi'
 import PctWhy from '../ui/PctWhy'
 import { card } from '../ui/classes'
+import FormulaResultsCard from '../components/FormulaResultsCard' // 🧮 (12-13)
 
 // ═══ 📂 ملف الموظف الكامل (دازاي 11-02 — تعديلات ٩.٣) ═══
 // نفس الملف الي يقراه ماتركس قبل ما يحكم على موظف: دراسته ومهاراته وتدريبه،
@@ -56,6 +57,7 @@ export default function EmployeeDossierPage() {
             {d.flags.length > 0 && <ul className="mt-3 space-y-1 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{d.flags.map((f) => <li key={f}>{f}</li>)}</ul>}
           </div>
 
+          <FormulaResultsCard module="employees" id={id} />
           <div className="grid gap-4 lg:grid-cols-2">
             <div className={card}>
               <h3 className="mb-2 font-bold text-[#0f2040]">📊 المنحنى (٦ أشهر)</h3>

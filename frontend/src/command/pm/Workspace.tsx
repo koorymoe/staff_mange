@@ -27,6 +27,7 @@ import { CashFlowSheet } from './CashFlow'
 import { LookaheadSheet } from './Lookahead'
 import { BillingsSheet, BoqSheet, ChangesSheet, CostsSheet, LogsSheet, RisksSheet, TaskModal } from './Sheets'
 import { COST_CAT, EVENT, KIND, STATUS, STATUS_TONE, type Detail, type Options, type Task } from './types'
+import FormulaResultsCard from '../../components/FormulaResultsCard' // 🧮 (12-13)
 
 export type TabKey = 'dash' | 'plan' | 'look' | 'boq' | 'tender' | 'costs' | 'cash' | 'bills' | 'subs' | 'certs' | 'bonds' | 'sales' | 'materials' | 'safety' | 'tests' | 'ready' | 'crews' | 'weekly' | 'payables' | 'drawings' | 'site' | 'submittals' | 'letters' | 'meetings' | 'permits' | 'handover' | 'changes' | 'risks' | 'logs' | 'equipment' | 'events'
 
@@ -96,6 +97,7 @@ export default function Workspace({ id, opts, onBack, startTab }: { id: string; 
         { key: 'logs', label: 'يومية الموقع', count: x.logs.length }, { key: 'equipment', label: 'المعدات' }, { key: 'events', label: 'السجل' },
       ]} />
 
+      {tab === 'dash' && <FormulaResultsCard module="pm_projects" id={p.id} variant="cmd" stamp={x} />}
       {tab === 'dash' && <Dashboard x={x} reload={d.reload} />}
       {tab === 'plan' && <Schedule x={x} opts={opts} reload={d.reload} />}
       {tab === 'boq' && <BoqSheet x={x} reload={d.reload} />}
