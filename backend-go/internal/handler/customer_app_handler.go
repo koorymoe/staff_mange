@@ -304,16 +304,23 @@ func (h *CustomerAppHandler) Verify(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusBadRequest, "الحساب غير موجود")
 		return
 	}
-	if a.EmailVerifiedAt == nil {
-		if err := h.checkOtp(a.ID, "signup", b.Code); err != nil {
-			WriteError(w, http.StatusBadRequest, err.Error())
-			return
-		}
-		errlog.Exec(h.db.Exec(`UPDATE "CustomerAccount" SET "emailVerifiedAt" = now() WHERE id = $1`, a.ID))
-		now := time.Now()
-		a.EmailVerifiedAt = &now
-		h.linkCustomer(a)
+	// 🔴 (أمان حرج) الحساب المؤكَّد مسبقاً ما يمر من هنا أبداً: قبل، كان
+	// h.session ينفّذ دائماً حتى للمؤكَّد — فأي واحد يرسل اسم المستخدم بلا رمز
+	// ياخذ توكن صالح ويستولي على الحساب. التأكيد خطوة مرة وحدة بالتسجيل؛
+	// المؤكَّد يسجّل دخوله بكلمة سره من /api/c/login. فنرفض هنا صراحةً، ولا
+	// نُصدر جلسة إلا بعد فحص رمز OTP صحيح لحساب غير مؤكَّد.
+	if a.EmailVerifiedAt != nil {
+		WriteError(w, http.StatusBadRequest, "الحساب مؤكَّد مسبقاً — سجّل دخولك بكلمة المرور")
+		return
 	}
+	if err := h.checkOtp(a.ID, "signup", b.Code); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	errlog.Exec(h.db.Exec(`UPDATE "CustomerAccount" SET "emailVerifiedAt" = now() WHERE id = $1`, a.ID))
+	now := time.Now()
+	a.EmailVerifiedAt = &now
+	h.linkCustomer(a)
 	h.session(w, a)
 }
 
