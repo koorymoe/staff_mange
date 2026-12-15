@@ -3654,6 +3654,15 @@ END $function$
 			ALTER TABLE "FormulaVersion" ADD CONSTRAINT "FormulaVersion_byId_fkey" FOREIGN KEY ("byId") REFERENCES "Employee"(id) ON DELETE SET NULL;
 		`,
 		},
+		{
+			Version: "0609_formula_direction",
+			SQL: `
+			ALTER TABLE "Formula" ADD COLUMN IF NOT EXISTS "direction" text;
+			ALTER TABLE "FormulaDraft" ADD COLUMN IF NOT EXISTS "direction" text;
+			ALTER TABLE "Formula" ADD CONSTRAINT "Formula_direction_check" CHECK (((direction IS NULL) OR (direction = ANY (ARRAY['up'::text, 'down'::text]))));
+			ALTER TABLE "FormulaDraft" ADD CONSTRAINT "FormulaDraft_direction_check" CHECK (((direction IS NULL) OR (direction = ANY (ARRAY['up'::text, 'down'::text]))));
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

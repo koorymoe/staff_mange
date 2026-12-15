@@ -3369,6 +3369,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	formulasApp.Add("GET /api/formulas/results", core.AdminRule("يرى نتائج المعادلات على سجل"), formulaHandler.Results)
 	formulasApp.Add("GET /api/formulas/sheet", core.AdminRule("يرى جدول نتائج معادلات قسم"), formulaHandler.Sheet)
 	formulasApp.Add("GET /api/formulas/alerts", core.AdminRule("يرى تنبيهات المعادلات المفتوحة"), formulaHandler.Alerts)
+	formulasApp.Add("GET /api/formulas/units", core.AdminRule("يرى «مقاس الوحدات»: نسب معادلات كل وحدة لهذا الشهر والفات"), formulaHandler.Units)
 	formulasApp.Add("POST /api/formulas/test", core.AdminRule("يجرّب معادلة على سجلات حقيقية (بلا حفظ)"), formulaHandler.Test)
 	formulasApp.Add("GET /api/formulas/drafts", core.AdminRule("يرى مسودات ماتركس للمعادلات"), formulaHandler.Drafts)
 	formulasApp.Add("GET /api/formulas/drafts/{id}", core.AdminRule("يرى مسودة معادلة"), formulaHandler.GetDraft)

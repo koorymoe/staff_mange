@@ -606,7 +606,7 @@ export default function AdminHome({ name }: { name?: string }) {
         </div>
       )}
       {board === 'desk' ? (
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {([
             ['follow', '📊', 'المتابعة', 'الشركة بالأرقام، ومتابعة اليوم، والحسابات، والدوام، وترتيب الأداء.', 'from-sky-500 to-indigo-600'],
             ['actions', '⚡', 'الإجراءات', 'كل ما ينتظر قرارك أو متابعتك — في جدول واحد يأخذك إلى شاشته.', 'from-amber-500 to-orange-600'],
@@ -620,6 +620,14 @@ export default function AdminHome({ name }: { name?: string }) {
               <p className="mt-4 text-sm font-bold text-brand-600 group-hover:underline">افتح ←</p>
             </button>
           ))}
+          {/* (دازاي 12-14) «بمكتب المدير فدشي اسمه مقاس الوحدات… تطلع بنسب مئويه» */}
+          <Link to="/unit-measures"
+            className="group rounded-3xl border border-slate-200 bg-white p-6 text-right shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+            <span className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-3xl text-white shadow-md">📏</span>
+            <h3 className="mt-4 text-xl font-extrabold text-[#0f2040]">مقاس الوحدات</h3>
+            <p className="mt-1 text-sm text-slate-500">نسبة كل وحدة هذا الشهر من معادلاتها المعتمدة، مقارنة بالشهر الماضي.</p>
+            <p className="mt-4 text-sm font-bold text-brand-600 group-hover:underline">افتح ←</p>
+          </Link>
         </div>
       ) : board === 'follow' ? <FollowBoard /> : board === 'actions' ? <ActionsBoard /> : (
         <div className="space-y-4">

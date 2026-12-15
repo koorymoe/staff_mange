@@ -6,9 +6,9 @@ import { notify } from '../ui/notify'
 import { useSession } from '../session'
 import { FormulaValue } from '../components/FormulaResultsCard'
 import {
-  formulasApi, TYPE_LABELS, SOURCE_LABELS,
+  formulasApi, TYPE_LABELS, SOURCE_LABELS, DIRECTION_LABELS,
   type Formula, type FormulaAlert, type FormulaCatalog, type FormulaDraft, type FormulaInput,
-  type FormulaModule, type FormulaRecord, type FormulaSheet, type FormulaTest, type FormulaType, type FormulaVersion,
+  type FormulaModule, type FormulaRecord, type FormulaSheet, type FormulaTest, type FormulaType, type FormulaVersion, type FormulaDirection,
 } from '../formulas'
 
 // ═══ 🧮 المعادلات (دازاي 12-13) ═══
@@ -128,7 +128,8 @@ function FormulaEditor({ catalog, module, initial, title, onClose, onSave }: {
   const setExpr = (v: string) => set('expression', v)
   const save = async () => {
     setBusy(true); setErr(null)
-    try { await onSave({ ...f, notify: f.resultType === 'yesno' && f.notify }) } catch (e) { setErr(errMsg(e, 'تعذر الحفظ')) } finally { setBusy(false) }
+    const numeric = f.resultType === 'percent' || f.resultType === 'number' || f.resultType === 'money'
+    try { await onSave({ ...f, notify: f.resultType === 'yesno' && f.notify, direction: numeric ? (f.direction ?? '') : '' }) } catch (e) { setErr(errMsg(e, 'تعذر الحفظ')) } finally { setBusy(false) }
   }
   return (
     <Modal title={title} onClose={onClose} busy={busy} size="xl"
@@ -149,7 +150,7 @@ function FormulaEditor({ catalog, module, initial, title, onClose, onSave }: {
               <span>المعادلة</span>
               <button type="button" onClick={() => setHelp((h) => !h)} className="text-xs text-brand-700 underline">{help ? 'سدّ الشرح' : '❓ كيف أكتب؟'}</button>
             </div>
-            {help && <pre className="mb-2 max-h-56 overflow-auto whitespace-pre-wrap rounded-lg bg-sky-50 p-2 text-xs leading-6 text-sky-950">{catalog.guide}</pre>}
+            {help && <pre className="mb-2 max-h-56 font-sans overflow-auto whitespace-pre-wrap rounded-lg bg-sky-50 p-2 text-xs leading-6 text-sky-950">{catalog.guide}</pre>}
             <div className="mb-1 flex flex-wrap gap-1">
               {KEYWORDS.map((k) => (
                 <button key={k.label} type="button" onClick={() => insertAt(ref.current, k.t, f.expression, setExpr)}
@@ -159,6 +160,16 @@ function FormulaEditor({ catalog, module, initial, title, onClose, onSave }: {
             <textarea ref={ref} dir="rtl" rows={6} spellCheck={false} className={`${inp} leading-7`} value={f.expression}
               onChange={(e) => setExpr(e.target.value)} placeholder={'مثال:\nاذا الانجاز < المخطط - 10 فـ "أحمر"\nوالا اذا الانجاز < المخطط فـ "أصفر"\nوالا "أخضر"'} />
           </div>
+          {(f.resultType === 'percent' || f.resultType === 'number' || f.resultType === 'money') && (
+            <label className="block">أيهما أفضل؟ (لـ«📏 مقاس الوحدات»)
+              <select className={inp} value={f.direction ?? ''} onChange={(e) => set('direction', e.target.value as FormulaDirection | '')}>
+                <option value="">— بلا اتجاه</option>
+                <option value="up">{DIRECTION_LABELS.up}</option>
+                <option value="down">{DIRECTION_LABELS.down}</option>
+              </select>
+              {f.resultType === 'percent' && !f.direction && <span className="mt-1 block text-xs text-slate-500">النسبة بلا اتجاه لا تدخل في النسبة العامة للوحدة.</span>}
+            </label>
+          )}
           {f.resultType === 'yesno' && (
             <label className="flex items-center gap-2 rounded-lg bg-amber-50 p-2 text-amber-900">
               <input type="checkbox" checked={f.notify} onChange={(e) => set('notify', e.target.checked)} />
@@ -241,7 +252,7 @@ function VersionsModal({ formula, canEdit, onClose, onRestored }: { formula: For
               {v.version === formula.version && <span className="ms-auto rounded bg-emerald-100 px-1.5 text-emerald-800">الحالية</span>}
             </div>
             {v.name !== formula.name && <div className="text-xs">الاسم: {v.name}</div>}
-            <pre dir="rtl" className="mt-1 whitespace-pre-wrap rounded bg-slate-50 p-2 text-xs">{v.expression}</pre>
+            <pre dir="rtl" className="mt-1 whitespace-pre-wrap rounded bg-slate-50 p-2 font-sans text-xs">{v.expression}</pre>
             {v.note && <p className="mt-1 text-xs text-slate-600">📝 {v.note}</p>}
           </li>
         ))}
@@ -258,6 +269,7 @@ function DraftView({ draft, module, catalog, canEdit, onClose, onDone }: {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const open = draft.status === 'proposed'
+  const fromRegister = draft.request.startsWith('📑')
   const apply = async (f?: FormulaInput) => {
     setBusy(true)
     try {
@@ -271,12 +283,12 @@ function DraftView({ draft, module, catalog, canEdit, onClose, onDone }: {
   }
   if (editing && module && draft.expression) {
     const desc = (draft.description ?? '').replace(/^🔔\s*/, '')
-    return <FormulaEditor catalog={catalog} module={module} title="🤖 عدّل مسودة ماتركس واعتمدها" onClose={() => setEditing(false)}
-      initial={{ name: draft.name ?? '', description: desc, expression: draft.expression, resultType: draft.resultType ?? 'number', notify: (draft.description ?? '').startsWith('🔔') }}
+    return <FormulaEditor catalog={catalog} module={module} title={fromRegister ? '📑 عدّل المسودة واعتمدها' : '🤖 عدّل مسودة ماتركس واعتمدها'} onClose={() => setEditing(false)}
+      initial={{ name: draft.name ?? '', description: desc, expression: draft.expression, resultType: draft.resultType ?? 'number', direction: draft.direction ?? '', notify: (draft.description ?? '').startsWith('🔔') }}
       onSave={(f) => apply(f)} />
   }
   return (
-    <Modal title="🤖 مسودة ماتركس" onClose={onClose} size="lg" busy={busy}
+    <Modal title={fromRegister ? '📑 مسودة من السجل الموحد' : '🤖 مسودة ماتركس'} onClose={onClose} size="lg" busy={busy}
       footer={open && canEdit ? (
         <div className="flex flex-wrap gap-2">
           <button disabled={busy} onClick={() => apply()} className={`${btn} bg-emerald-600 text-white`}>✅ اعتمد</button>
@@ -285,17 +297,18 @@ function DraftView({ draft, module, catalog, canEdit, onClose, onDone }: {
         </div>
       ) : undefined}>
       <div className="space-y-3 text-sm" dir="rtl">
-        <p className="rounded-lg bg-slate-100 p-2"><b>طلبك:</b> {draft.request}</p>
-        {draft.reply && <p className="whitespace-pre-wrap rounded-lg bg-violet-50 p-2 text-violet-950"><b>ماتركس:</b> {draft.reply}</p>}
+        <p className="rounded-lg bg-slate-100 p-2"><b>{fromRegister ? 'من ملفك:' : 'طلبك:'}</b> {fromRegister ? draft.request.replace(/^📑 السجل الموحد — /, '') : draft.request}</p>
+        {draft.reply && <p className="whitespace-pre-wrap rounded-lg bg-violet-50 p-2 text-violet-950"><b>{fromRegister ? 'الصياغة:' : 'ماتركس:'}</b> {draft.reply}</p>}
         {draft.expression && (
           <>
             <div className="flex flex-wrap gap-2 text-xs">
               <b className="text-base">{draft.name}</b>
               {draft.resultType && <span className="rounded bg-slate-100 px-1.5 py-0.5">{TYPE_LABELS[draft.resultType]}</span>}
+              {draft.direction && <span className="rounded bg-slate-100 px-1.5 py-0.5">{DIRECTION_LABELS[draft.direction]}</span>}
               {draft.formulaId && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">تعديل معادلة موجودة</span>}
               {(draft.description ?? '').startsWith('🔔') && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800">🔔 تنبيه</span>}
             </div>
-            <pre dir="rtl" className="whitespace-pre-wrap rounded-lg bg-slate-900 p-3 text-sm text-emerald-200">{draft.expression}</pre>
+            <pre dir="rtl" className="whitespace-pre-wrap rounded-lg bg-slate-900 p-3 font-sans text-sm text-emerald-200">{draft.expression}</pre>
           </>
         )}
         {draft.test && (
@@ -464,7 +477,7 @@ export default function FormulasPage() {
         <div className="grid gap-3 md:grid-cols-2">
           {openDrafts.length > 0 && (
             <section className="rounded-xl border border-violet-200 bg-violet-50 p-3">
-              <h2 className="mb-2 font-bold text-violet-900">🤖 مسودات ماتركس تنتظر اعتمادك ({openDrafts.length})</h2>
+              <h2 className="mb-2 font-bold text-violet-900">📝 مسودات بانتظار اعتمادك ({openDrafts.length})</h2>
               <ul className="space-y-1 text-sm">
                 {openDrafts.slice(0, 6).map((d) => (
                   <li key={d.id}>
@@ -545,6 +558,7 @@ export default function FormulasPage() {
                         <b className="text-base">{f.name}</b>
                         <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">{TYPE_LABELS[f.resultType]}</span>
                         {f.notify && <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">🔔 تنبيه</span>}
+                        {f.direction && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs">{DIRECTION_LABELS[f.direction]}</span>}
                         {!f.enabled && <span className="rounded bg-slate-200 px-1.5 py-0.5 text-xs">⏸ مطفية</span>}
                         <span className="text-xs text-slate-400">نسخة {f.version}{f.updatedBy && ` · ${f.updatedBy}`}</span>
                         <div className="ms-auto flex flex-wrap gap-1">
@@ -558,7 +572,7 @@ export default function FormulasPage() {
                         </div>
                       </div>
                       {f.description && <p className="mt-1 text-sm text-slate-600">{f.description}</p>}
-                      <pre dir="rtl" className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-2 text-sm leading-7">{f.expression}</pre>
+                      <pre dir="rtl" className="mt-2 whitespace-pre-wrap rounded-lg bg-slate-50 p-2 font-sans text-sm leading-7">{f.expression}</pre>
                       {f.error && <p className="mt-1 rounded bg-red-50 px-2 py-1 text-xs text-red-700">⚠️ {f.error}</p>}
                       {f.uses.length > 0 && <p className="mt-1 text-xs text-slate-500">تستعمل: {f.uses.join('، ')}</p>}
                     </li>
@@ -573,8 +587,8 @@ export default function FormulasPage() {
       {editor && module && (
         <FormulaEditor catalog={catalog} module={module} title={editor.formula ? `✏️ تعديل «${editor.formula.name}»` : `➕ معادلة جديدة — ${module.label}`}
           initial={editor.formula
-            ? { name: editor.formula.name, description: editor.formula.description ?? '', expression: editor.formula.expression, resultType: editor.formula.resultType, notify: editor.formula.notify, note: '' }
-            : { name: '', description: '', expression: '', resultType: 'number', notify: false }}
+            ? { name: editor.formula.name, description: editor.formula.description ?? '', expression: editor.formula.expression, resultType: editor.formula.resultType, notify: editor.formula.notify, direction: editor.formula.direction ?? '', note: '' }
+            : { name: '', description: '', expression: '', resultType: 'number', notify: false, direction: '' }}
           onClose={() => setEditor(null)}
           onSave={async (f) => {
             if (editor.formula) await formulasApi.update(editor.formula.id, f)

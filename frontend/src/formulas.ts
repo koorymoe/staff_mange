@@ -6,6 +6,8 @@ import { apiRequest } from './api'
 // وكل تعديل نسخة. المعادلة تقرا بس — ما تغيّر شي بالقاعدة.
 
 export type FormulaType = 'number' | 'money' | 'percent' | 'text' | 'yesno' | 'date' | 'color'
+// اتجاه الأفضل (لمقاس الوحدات): up = الأعلى أفضل، down = الأقل أفضل
+export type FormulaDirection = 'up' | 'down'
 export type FormulaField = { name: string; type: FormulaType; desc: string }
 export type FormulaModule = {
   key: string; label: string; icon: string; group: string; desc: string; link: string
@@ -16,7 +18,7 @@ export type FormulaCatalog = { modules: FormulaModule[]; funcs: FormulaFunc[]; r
 
 export type Formula = {
   id: string; module: string; name: string; description: string | null; expression: string
-  resultType: FormulaType; enabled: boolean; notify: boolean; version: number; sortOrder: number
+  resultType: FormulaType; enabled: boolean; notify: boolean; direction: FormulaDirection | null; version: number; sortOrder: number
   createdAt: string; updatedAt: string; updatedBy: string | null; uses: string[]; error?: string
 }
 export type FormulaVersion = {
@@ -25,7 +27,7 @@ export type FormulaVersion = {
 }
 export type FormulaInput = {
   module?: string; name: string; description: string; expression: string; resultType: FormulaType
-  enabled?: boolean; notify: boolean; note?: string
+  enabled?: boolean; notify: boolean; direction?: FormulaDirection | ''; note?: string
 }
 export type FormulaError = { pos: number; line: number; col: number; msg: string; unknown?: string; suggest?: string; nullField?: string }
 export type FormulaResult = {
@@ -40,10 +42,24 @@ export type RecordResults = { module: string; record: FormulaRecord | null; resu
 export type FormulaAlert = { formulaId: string; name: string; module: string; recordId: string; since: string; title: string }
 export type FormulaDraft = {
   id: string; module: string; request: string; formulaId: string | null; name: string | null; description: string | null
-  expression: string | null; resultType: FormulaType | null; reply: string | null
+  expression: string | null; resultType: FormulaType | null; direction: FormulaDirection | null; reply: string | null
   status: 'proposed' | 'failed' | 'applied' | 'rejected'; appliedFormulaId: string | null
   createdAt: string; decidedAt: string | null; test?: FormulaTest
 }
+
+// ═══ 📏 مقاس الوحدات (دازاي 12-14) ═══
+export type UnitMeasure = {
+  formulaId: string; name: string; description: string | null; resultType: FormulaType; direction: FormulaDirection | null
+  now: FormulaResult; prev: FormulaResult; score: number | null; trend: 'better' | 'worse' | 'same' | ''
+}
+export type UnitPending = { no: string; name: string; spec: string; missing?: string; draftId?: string }
+export type UnitCard = {
+  key: string; label: string; icon: string; desc: string; score: number | null; prevScore: number | null
+  measures: UnitMeasure[]; pending: UnitPending[]
+}
+export type UnitMeasures = { month: string; prevMonth: string; units: UnitCard[] }
+
+export const DIRECTION_LABELS: Record<FormulaDirection, string> = { up: '⬆️ الأعلى أفضل', down: '⬇️ الأقل أفضل' }
 
 export const TYPE_LABELS: Record<FormulaType, string> = {
   number: 'رقم', money: 'مبلغ', percent: 'نسبة ٪', text: 'نص', yesno: 'صح/غلط', date: 'تاريخ', color: 'لون',
@@ -74,6 +90,7 @@ export const formulasApi = {
   commandResults: (module: string, id: string) => apiRequest<RecordResults>('/command/formulas/results' + qs({ module, id })),
   sheet: (module: string, q = '') => apiRequest<FormulaSheet>('/formulas/sheet' + qs({ module, q })),
   alerts: () => apiRequest<FormulaAlert[]>('/formulas/alerts'),
+  units: () => apiRequest<UnitMeasures>('/formulas/units'),
   create: (f: FormulaInput) => apiRequest<Formula>('/formulas', post(f)),
   update: (id: string, f: FormulaInput) => apiRequest<Formula>(`/formulas/${id}`, put(f)),
   setEnabled: (id: string, enabled: boolean) => apiRequest<Formula>(`/formulas/${id}/enabled`, post({ enabled })),

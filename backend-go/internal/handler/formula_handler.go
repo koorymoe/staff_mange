@@ -116,6 +116,12 @@ func (h *FormulaHandler) Alerts(w http.ResponseWriter, r *http.Request) {
 	formulaOut(w, v, err)
 }
 
+// GET /api/formulas/units — «📏 مقاس الوحدات»
+func (h *FormulaHandler) Units(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.UnitMeasures()
+	formulaOut(w, v, err)
+}
+
 // POST /api/formulas
 func (h *FormulaHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var in service.FormulaInput

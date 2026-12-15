@@ -180,10 +180,13 @@ func init() {
 			}
 			return Num(math.Min(math.Max(x, lo), hi))
 		}})
-	def(fnDef{names: []string{"قسمة", "div"}, min: 3, max: 3, desc: "قسمة آمنة: إذا المقسوم عليه صفر ترجع القيمة الثالثة", example: "قسمة(المصروف، الميزانية، 0)",
+	def(fnDef{names: []string{"قسمة", "div"}, min: 3, max: 3, desc: "قسمة آمنة: إذا المقسوم عليه صفر ترجع القيمة الثالثة (ويصير «بلا_قيمة» حتى تطلع فارغة)", example: "قسمة(المصروف، الميزانية، 0)",
 		fn: func(ev *evaluator, n *node, a []Value) Value {
 			x, y := ev.num(n, a[0], 0), ev.num(n, a[1], 1)
 			if y == 0 {
+				if a[2].K == KNull {
+					return Null()
+				}
 				return Num(ev.num(n, a[2], 2))
 			}
 			return Num(x / y)
