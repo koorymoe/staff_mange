@@ -148,7 +148,11 @@ func (h *FileHandler) Serve(w http.ResponseWriter, r *http.Request) {
 	}
 	// صور الكشف لها مسارها المحمي بالأدوار (/api/survey-photos/{id}/file)
 	// — المسار العام ما يفتحها إلا للمدير، حتى ما ينلف عليها حارسها.
-	if strings.HasPrefix(key, "surveys/") && role != "ADMIN" && role != "OWNER" {
+	//
+	// 🔴 (أمان) نفحص المفتاح الفعّال بعد نزع بادئة المصغّرة: مصغّرة صورة الكشف
+	// تنخزن تحت thumbs/wNNN/surveys/<hex>.jpg، فتبدأ بـthumbs/ مو surveys/
+	// — وبدون هذا النزع تنلف على حارس ADMIN/OWNER عبر ?w=… على المصغّرة.
+	if strings.HasPrefix(underlyingKey(key), "surveys/") && role != "ADMIN" && role != "OWNER" {
 		WriteError(w, http.StatusNotFound, "هذا الملف يُفتح من شاشته فقط")
 		return
 	}
@@ -209,4 +213,23 @@ func safeFolder(f string) string {
 		return f
 	}
 	return "misc"
+}
+
+// underlyingKey يرجّع المفتاح الأصلي من مفتاح مصغّرة: thumbs/wNNN/<الأصلي>.jpg
+// → <الأصلي>. يُستعمل حتى حراس المسار (مثل surveys/) ينطبقون على المحتوى الفعّال
+// مو على بادئة thumbs/. أي مفتاح مو مصغّرة يرجع كما هو.
+func underlyingKey(key string) string {
+	if !strings.HasPrefix(key, "thumbs/w") {
+		return key
+	}
+	rest := key[len("thumbs/w"):]
+	slash := strings.IndexByte(rest, '/')
+	if slash <= 0 {
+		return key
+	}
+	if _, err := strconv.Atoi(rest[:slash]); err != nil {
+		return key
+	}
+	inner := rest[slash+1:]
+	return strings.TrimSuffix(inner, ".jpg")
 }

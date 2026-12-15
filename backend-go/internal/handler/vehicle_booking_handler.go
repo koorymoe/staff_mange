@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 
+	"staffmange-api/internal/core"
 	"staffmange-api/internal/middleware"
 	"staffmange-api/internal/model"
 	"staffmange-api/internal/service"
@@ -74,6 +75,13 @@ func (h *VehicleBookingHandler) List(w http.ResponseWriter, r *http.Request) {
 	}
 	if v := q.Get("to"); v != "" {
 		filters.To = &v
+	}
+	// 🔴 (أمان) نطاق: القاعدة Anyone والفحص هنا. من ما عنده «إدارة المركبات»
+	// (والمراقب والمدير والمالك عندهم) يشوف **حجوزاته هو بس** — قبل، أي موظف
+	// (حتى فني) كان يقرا كل جدول حجوزات المركبات (منو حجز أي مركبة ومتى ولوين).
+	if a := core.ActorOf(r); a != nil && !a.Admin() && !a.Can("vehicle_management") {
+		self := a.ID
+		filters.RequestedByID = &self
 	}
 	bookings, err := h.service.List(filters)
 	if err != nil {
