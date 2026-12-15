@@ -1,3 +1,23 @@
+# ═══ ☁️ Cloudflare قدّام النظام (12-15) ═══
+# واي فاي مكتب بغداد چان يعلّگ بملف التشغيل الكبير (السيرفر بأوروبا) والشريحة تفتح
+# طبيعي، فصار الموقع يمر من Cloudflare (عندهم مركز ببغداد يحفظ /assets/ قريب).
+#
+# 🔴 ورا Cloudflare كل الطلبات توصل من عناوينهم، مو من الموظف. والخادم يحسب
+# «حد محاولات الدخول» بالعنوان (middleware/rate_limit.go)، فبلا هالبلوك ٨ محاولات
+# غلط من أي واحد تقفل الدخول على كل الي يمرّون من نفس مركز Cloudflare.
+# الحل: نثق بعناوين Cloudflare بس، وناخذ عنوان الموظف من CF-Connecting-IP
+# (Cloudflare يكتبها بنفسه ويمسح أي قيمة يرسلها المتصفح).
+# ومن يوصل للسيرفر مباشرة (مو من Cloudflare) ترويساته ما تنحسب، وعنوانه هو عنوانه —
+# يعني هالتعديل آمن حتى قبل تشغيل Cloudflare وحتى لو انطفى بعدين.
+#
+# القائمة من https://www.cloudflare.com/ips/ — تتغير نادراً جداً، راجعها إذا تغيّرت.
+{
+	servers {
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
 {$DOMAIN} {
 	# ═══ أدوات المراقبة (دازاي 11-05) — محمية بباسورد ═══
 	# /ops/logs = Dozzle (سجلات الحاويات)، /ops/netdata/ = Netdata (الذاكرة والمعالج والقرص).
@@ -17,10 +37,18 @@
 	}
 	# (12-08) بث كمال (SSE): Caddy يفرّغ text/event-stream فوراً، وما عنده مهلة رد
 	# افتراضية — فما يحتاج flush_interval ولا مهل. المهل بـfrontend/nginx.conf.
-	reverse_proxy frontend:80
+	# (12-15) عنوان الموظف الحقيقي (فوگ): {client_ip} = CF-Connecting-IP إذا الطلب من
+	# Cloudflare، وإلا عنوان المتصل نفسه. nginx يضيف عليه والخادم ياخذ أول قيمة.
+	reverse_proxy frontend:80 {
+		header_up X-Forwarded-For {client_ip}
+		header_up X-Real-IP {client_ip}
+	}
 }
 
 # (ع) 10-14: تطبيق الزبائن على دومينه الخاص
 {$CUSTOMER_DOMAIN:customer.localhost} {
-	reverse_proxy customer:80
+	reverse_proxy customer:80 {
+		header_up X-Forwarded-For {client_ip}
+		header_up X-Real-IP {client_ip}
+	}
 }
