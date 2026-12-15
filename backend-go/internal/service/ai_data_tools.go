@@ -51,8 +51,14 @@ func (a *MatrixAgent) aiRole() string {
 	return database.AIRoleMatrix
 }
 
-// aiReadTx معاملة قراءة بدور الذكاء ومهلة.
+// aiReadTx معاملة قراءة بدور الذكاء الافتراضي (ماتركس/ايريس) ومهلة.
 func (a *MatrixAgent) aiReadTx(ctx context.Context, fn func(tx aiQuerier) error) error {
+	return a.aiReadTxRole(ctx, a.aiRole(), fn)
+}
+
+// aiReadTxRole مثل aiReadTx بس بدور محدد — دور الموظف العادي (ai_matrix_staff) فوكه
+// الرواتب والعمولات بالقاعدة نفسها، فحتى لو تسلل جدول بالنص يرفضه Postgres.
+func (a *MatrixAgent) aiReadTxRole(ctx context.Context, role string, fn func(tx aiQuerier) error) error {
 	if !database.AIReadersReady {
 		return errors.New("وصول القراءة الشامل غير مفعّل في الخادم")
 	}
@@ -64,10 +70,111 @@ func (a *MatrixAgent) aiReadTx(ctx context.Context, fn func(tx aiQuerier) error)
 	if _, err := tx.ExecContext(ctx, `SET LOCAL statement_timeout = '5s'`); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `SET LOCAL ROLE `+a.aiRole()); err != nil {
+	if _, err := tx.ExecContext(ctx, `SET LOCAL ROLE `+role); err != nil {
 		return err
 	}
 	return fn(tx)
+}
+
+// execReadQuery ينفّذ SELECT مُتحقَّق منه بدور معيّن ويرجّع صفوفه JSON (حد ١٠٠ صف).
+func (a *MatrixAgent) execReadQuery(ctx context.Context, role, q string) (string, error) {
+	var out strings.Builder
+	err := a.aiReadTxRole(ctx, role, func(tx aiQuerier) error {
+		rows, err := tx.QueryContext(ctx, fmt.Sprintf(`SELECT * FROM (%s) _q LIMIT %d`, q, aiQueryRows+1))
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		cols, _ := rows.Columns()
+		n := 0
+		for rows.Next() {
+			n++
+			if n > aiQueryRows {
+				out.WriteString("…(أكثر من ١٠٠ صف — ضيّق الاستعلام)\n")
+				break
+			}
+			vals := make([]any, len(cols))
+			ptrs := make([]any, len(cols))
+			for i := range vals {
+				ptrs[i] = &vals[i]
+			}
+			if err := rows.Scan(ptrs...); err != nil {
+				return err
+			}
+			row := map[string]any{}
+			for i, c := range cols {
+				switch v := vals[i].(type) {
+				case []byte:
+					row[c] = string(v)
+				case time.Time:
+					row[c] = bagh(v).Format("2006-01-02 15:04")
+				default:
+					row[c] = v
+				}
+			}
+			j, _ := json.Marshal(row)
+			out.Write(j)
+			out.WriteByte('\n')
+		}
+		if n == 0 {
+			out.WriteString("ماكو نتائج.")
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		if strings.Contains(err.Error(), "permission denied") {
+			return "", errors.New("عمود أو جدول ممنوع (أسرار أو خصوصية) — اختار أعمدة ثانية")
+		}
+		return "", errors.New("الاستعلام فشل: " + err.Error())
+	}
+	return out.String(), nil
+}
+
+// PlanRelations يرجّع كل الجداول (العلاقات) الي يمسها الاستعلام فعلاً من خطة Postgres —
+// مو من تحليل نص هش. يمسك الربط بفاصلة والاستعلامات الفرعية والـviews. الدور يحدد شنو
+// يكدر حتى يخطّط له (عمود ممنوع = permission denied قبل ما نوصل للخطة).
+func (a *MatrixAgent) PlanRelations(ctx context.Context, role, q string) (map[string]bool, error) {
+	rels := map[string]bool{}
+	err := a.aiReadTxRole(ctx, role, func(tx aiQuerier) error {
+		rows, err := tx.QueryContext(ctx, `EXPLAIN (FORMAT JSON) `+q)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		var js string
+		if rows.Next() {
+			if err := rows.Scan(&js); err != nil {
+				return err
+			}
+		}
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		var parsed any
+		if err := json.Unmarshal([]byte(js), &parsed); err != nil {
+			return err
+		}
+		collectRelations(parsed, rels)
+		return nil
+	})
+	return rels, err
+}
+
+// collectRelations يمشي شجرة خطة Postgres ويلقط كل "Relation Name".
+func collectRelations(node any, out map[string]bool) {
+	switch v := node.(type) {
+	case map[string]any:
+		if rn, ok := v["Relation Name"].(string); ok && rn != "" {
+			out[rn] = true
+		}
+		for _, child := range v {
+			collectRelations(child, out)
+		}
+	case []any:
+		for _, child := range v {
+			collectRelations(child, out)
+		}
+	}
 }
 
 // ValidateAIQuery SELECT واحد بس.
@@ -139,57 +246,8 @@ func (a *MatrixAgent) registerDataTools() {
 			if err != nil {
 				return "", err
 			}
-			var out strings.Builder
 			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 			defer cancel()
-			err = a.aiReadTx(ctx, func(tx aiQuerier) error {
-				rows, err := tx.QueryContext(ctx, fmt.Sprintf(`SELECT * FROM (%s) _q LIMIT %d`, q, aiQueryRows+1))
-				if err != nil {
-					return err
-				}
-				defer rows.Close()
-				cols, _ := rows.Columns()
-				n := 0
-				for rows.Next() {
-					n++
-					if n > aiQueryRows {
-						out.WriteString("…(أكثر من ١٠٠ صف — ضيّق الاستعلام)\n")
-						break
-					}
-					vals := make([]any, len(cols))
-					ptrs := make([]any, len(cols))
-					for i := range vals {
-						ptrs[i] = &vals[i]
-					}
-					if err := rows.Scan(ptrs...); err != nil {
-						return err
-					}
-					row := map[string]any{}
-					for i, c := range cols {
-						switch v := vals[i].(type) {
-						case []byte:
-							row[c] = string(v)
-						case time.Time:
-							row[c] = bagh(v).Format("2006-01-02 15:04")
-						default:
-							row[c] = v
-						}
-					}
-					j, _ := json.Marshal(row)
-					out.Write(j)
-					out.WriteByte('\n')
-				}
-				if n == 0 {
-					out.WriteString("ماكو نتائج.")
-				}
-				return rows.Err()
-			})
-			if err != nil {
-				if strings.Contains(err.Error(), "permission denied") {
-					return "", errors.New("عمود أو جدول ممنوع (أسرار أو خصوصية) — اختار أعمدة ثانية")
-				}
-				return "", errors.New("الاستعلام فشل: " + err.Error())
-			}
-			return out.String(), nil
+			return a.execReadQuery(ctx, a.aiRole(), q)
 		}})
 }

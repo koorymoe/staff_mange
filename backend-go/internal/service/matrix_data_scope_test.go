@@ -22,6 +22,11 @@ func TestAllowedQuery(t *testing.T) {
 		`SELECT * FROM "SecretaryNote"`:                      false,
 		`SELECT * FROM "EmployeePermission"`:                 false,
 		`SELECT table_name FROM information_schema.tables`:   false,
+		// (ع/ل 12-15) الرواتب والعمولات ممنوعة بالكلمة الحساسة — حتى بالربط بفاصلة،
+		// لأن اسم الجدول نفسه (EmployeeCommission) يحتوي الكلمة.
+		`SELECT "totalCommission" FROM "EmployeeCommission"`:      false,
+		`SELECT v.id FROM "Vehicle" v, "EmployeeCommission" c`:   false,
+		`SELECT v.id FROM "Vehicle" v WHERE v.id IN (SELECT "employeeId" FROM "CostEmployee")`: false, // baseSalary/salary بالجدول
 	} {
 		if err := AllowedQuery(q, veh); (err == nil) != ok {
 			t.Errorf("%s: err=%v want ok=%v", q, err, ok)

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/jmoiron/sqlx"
+
 	"staffmange-api/internal/model"
 )
 
@@ -130,7 +132,7 @@ func registerQuoteTools(a *MatrixAgent, quotes *QuotationService, tc *SecretaryT
 					item.Unit = &u
 				}
 				if project {
-					fillFromCatalog(a, &item, strings.TrimSpace(fmt.Sprint(m["category"])))
+					fillFromCatalog(a.db, &item, strings.TrimSpace(fmt.Sprint(m["category"])))
 				}
 				req.Items = append(req.Items, item)
 				total += qty * price
@@ -155,11 +157,11 @@ func registerQuoteTools(a *MatrixAgent, quotes *QuotationService, tc *SecretaryT
 
 // fillFromCatalog (دازاي 11-06) بند «عرض المشاريع»: إذا اسمه يطابق منتج بالكتالوج (بالضبط، أو
 // يحتوي الاسم) ياخذ صورته وموديله ومواصفاته وفصله (خدمته). السعر والكمية يبقون مثل ما انكتبوا.
-func fillFromCatalog(a *MatrixAgent, item *model.QuotationItemInput, category string) {
+func fillFromCatalog(db *sqlx.DB, item *model.QuotationItemInput, category string) {
 	if category != "" && category != "<nil>" {
 		item.Category = &category
 	}
-	if a.db == nil {
+	if db == nil {
 		return
 	}
 	var p struct {
@@ -168,7 +170,7 @@ func fillFromCatalog(a *MatrixAgent, item *model.QuotationItemInput, category st
 		Specs   *string `db:"specs"`
 		Service *string `db:"serviceName"`
 	}
-	err := a.db.Get(&p, `SELECT p."imageBase64", p."modelName", p.specs, s.name AS "serviceName" FROM "Product" p
+	err := db.Get(&p, `SELECT p."imageBase64", p."modelName", p.specs, s.name AS "serviceName" FROM "Product" p
 		LEFT JOIN "Service" s ON s.id = p."serviceId"
 		WHERE lower(p.name) = lower($1) OR p.name ILIKE '%' || $1 || '%'
 		ORDER BY lower(p.name) = lower($1) DESC, length(p.name) LIMIT 1`, item.ProductName)

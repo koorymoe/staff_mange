@@ -1,10 +1,14 @@
 package service
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"sort"
 	"strings"
+	"time"
+
+	"staffmange-api/internal/database"
 )
 
 // ═══ 🔐 قراءة بيانات المجال للموظف (دازاي 10-29) ═══
@@ -52,7 +56,7 @@ var matrixDataDeny = regexp.MustCompile(`^(Secretary|Ai|Matrix|Permission|Login|
 
 var (
 	sqlTableRe     = regexp.MustCompile(`(?i)\b(?:from|join)\s+(?:"([A-Za-z0-9_]+)"|([A-Za-z_][A-Za-z0-9_.]*))`)
-	sqlSensitiveRe = regexp.MustCompile(`(?i)(salary|wage|password|passhash|phone|iban|token|secret|national)`)
+	sqlSensitiveRe = regexp.MustCompile(`(?i)(salary|wage|commission|bonus|payroll|password|passhash|phone|iban|token|secret|national)`)
 )
 
 // MatrixDataScope الجداول المسموحة لموظف (nil = ماكو مجال).
@@ -144,13 +148,36 @@ func (a *MatrixAgent) ScopedDataTools(scope []string) []agentTool {
 	if q.Run == nil || d.Run == nil || len(scope) == 0 {
 		return nil
 	}
-	qOrig, dOrig := q.Run, d.Run
+	_, dOrig := q.Run, d.Run
 	q.Desc = "اقرا بيانات **مجالك بس** بـSELECT: " + strings.Join(scope, "، ") + ". " + q.Desc
-	q.Run = func(in map[string]any, m *nameMask) (string, error) {
-		if err := AllowedQuery(strArg(in, "sql"), scope); err != nil {
+	q.Run = func(in map[string]any, _ *nameMask) (string, error) {
+		sql, err := ValidateAIQuery(strArg(in, "sql"))
+		if err != nil {
 			return "", err
 		}
-		return qOrig(in, m)
+		// ١) فحص نصّي سريع: أعمدة حساسة (راتب/عمولة…) وجداول خارج المجال وجداول النظام.
+		if err := AllowedQuery(sql, scope); err != nil {
+			return "", err
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+		defer cancel()
+		// ٢) فحص صلب: كل جدول يمسه الاستعلام فعلاً من خطة Postgres — الربط بفاصلة
+		//    والاستعلامات الفرعية ما تتسلل. يشتغل بدور الموظف، فعمود الراتب يطلع
+		//    permission denied قبل ما نوصل للخطة أصلاً.
+		rels, perr := a.PlanRelations(ctx, database.AIRoleMatrixStaff, sql)
+		if perr != nil {
+			if strings.Contains(perr.Error(), "permission denied") {
+				return "", fmt.Errorf("عمود أو جدول ممنوع (راتب أو عمولة أو خصوصية) — ليس ضمن صلاحياتك")
+			}
+			return "", fmt.Errorf("الاستعلام فشل: %v", perr)
+		}
+		for rel := range rels {
+			if !tableAllowed(rel, scope) {
+				return "", fmt.Errorf("جدول «%s» خارج مجال صلاحياته — قل له بأدب إنه ليس ضمن صلاحياتك", rel)
+			}
+		}
+		// ٣) التنفيذ بدور الموظف (ai_matrix_staff) — القاعدة نفسها تمنع الرواتب والعمولات.
+		return a.execReadQuery(ctx, database.AIRoleMatrixStaff, sql)
 	}
 	d.Desc = "خريطة جداول مجاله وأعمدتها (بلا topic = أسماء الجداول المسموحة)."
 	d.Run = func(in map[string]any, m *nameMask) (string, error) {
