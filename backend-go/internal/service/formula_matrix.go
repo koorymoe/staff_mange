@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"staffmange-api/internal/formula"
+	"staffmange-api/internal/model"
 )
 
 // ═══ 🧮 ماتركس يكتب المعادلة (دازاي 12-13) ═══
@@ -30,6 +31,7 @@ type FormulaDraft struct {
 	Status           string       `db:"status" json:"status"`
 	AppliedFormulaID *string      `db:"appliedFormulaId" json:"appliedFormulaId"`
 	CreatedByID      *string      `db:"createdById" json:"-"`
+	ByName           *string      `db:"byName" json:"byName"` // منو كتبها (للشاشة بس — ما يروح لماتركس)
 	CreatedAt        time.Time    `db:"createdAt" json:"createdAt"`
 	DecidedAt        *time.Time   `db:"decidedAt" json:"decidedAt"`
 	Test             *FormulaTest `db:"-" json:"test,omitempty"`
@@ -209,22 +211,122 @@ func testText(t *FormulaTest) string {
 	return b.String()
 }
 
-// RegisterFormulaTools يضيف أدوات المعادلات لمحادثة ماتركس العامة (للمالك والمدير — مو بخريطة الصلاحيات).
+// RegisterFormulaTools يربط أدوات المعادلات بمحادثة ماتركس العامة. (دازاي 12-16) ما تنضاف للكل بعد:
+// تنبني لكل رسالة حسب صلاحية الي يحاچي (من القاعدة وقت الرسالة — السحب فوري) — الشوف والتجربة لمدير
+// النظام وأصحاب صلاحيتي المعادلات، و«formula_propose» (حفظ مسودة) بس للمالك وصاحب «كتابة المعادلات».
 func (s *FormulaService) RegisterFormulaTools(a *MatrixAgent) {
 	if a == nil {
 		return
 	}
-	for _, t := range s.draftTools("", "", func(d FormulaDraft) (string, error) {
+	a.formulaTools = s.chatTools
+	s.agent = a
+}
+
+// chatTools أدوات المعادلات لمحادثة ماتركس باسم موظف. top = المالك أو مدير النظام.
+func (s *FormulaService) chatTools(userID string, top bool) []agentTool {
+	write, approve := s.Access(userID)
+	if !top && !write && !approve {
+		return nil
+	}
+	tools := s.draftTools(userID, "", func(d FormulaDraft) (string, error) {
 		d.Request = "من محادثة ماتركس: " + derefStr(d.Name)
-		id, err := s.insertDraft(d, nil, "proposed", "")
+		id, err := s.insertDraft(d, nullStr(userID), "proposed", "")
 		if err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("✅ انحفظت مسودة (%s) — تنتظر اعتماد المالك من شاشة «🧮 المعادلات» (/formulas?draft=%s).", id, id), nil
-	}) {
-		a.AddTool(t)
+		s.notifyDraft(userID, d)
+		return fmt.Sprintf("✅ انحفظت مسودة (%s) — تنتظر الاعتماد من شاشة «🧮 المعادلات» (/formulas?draft=%s).", id, id), nil
+	})
+	if write {
+		return tools
 	}
-	s.agent = a
+	out := tools[:0]
+	for _, t := range tools {
+		if t.Name != "formula_propose" {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// Access صلاحيتا المعادلات لموظف فعّال: المالك ياخذ الاثنين، والباقي من «🔐 الصلاحيات والوصول».
+func (s *FormulaService) Access(userID string) (write, approve bool) {
+	var row struct {
+		Owner   bool `db:"owner"`
+		Write   bool `db:"write"`
+		Approve bool `db:"approve"`
+	}
+	if userID == "" || s.db == nil {
+		return false, false
+	}
+	if err := s.db.Get(&row, `SELECT e.role::text = 'OWNER' AS owner, `+model.HasPermSQL(`e.id`, `= $2`)+` AS write, `+
+		model.HasPermSQL(`e.id`, `= $3`)+` AS approve FROM "Employee" e WHERE e.id = $1 AND e.status::text = 'ACTIVE'`,
+		userID, model.PermFormulasWrite, model.PermFormulasApprove); err != nil {
+		return false, false
+	}
+	return row.Owner || row.Write, row.Owner || row.Approve
+}
+
+// notifyDraft مسودة من شخص ما يگدر يعتمد: تنبيه للمالك ولأصحاب «اعتماد المعادلات».
+func (s *FormulaService) notifyDraft(actor string, d FormulaDraft) {
+	if s.notif == nil {
+		return
+	}
+	if _, approve := s.Access(actor); approve {
+		return // يعتمدها بنفسه
+	}
+	label := d.Module
+	if m := formula.ModuleByKey(d.Module); m != nil {
+		label = m.Label
+	}
+	msg := fmt.Sprintf("📝 مسودة معادلة «%s» بقسم «%s» تنتظر الاعتماد — من شاشة 🧮 المعادلات.", derefStr(d.Name), label)
+	_ = s.notif.CreateForRolesOrPermission([]string{"OWNER"}, model.PermFormulasApprove, "FORMULA_DRAFT", msg)
+}
+
+// manualPrefix مسودة كتبها صاحب «كتابة المعادلات» بإيده (بلا «اعتماد») — دازاي 12-16.
+const manualPrefix = "✍️ كتابة يدوية"
+
+// ProposeManual كتابة يدوية بلا صلاحية اعتماد: نفس فحص الحفظ بالضبط، بس تنحفظ مسودة تنتظر.
+// formulaID إذا تعديل معادلة موجودة.
+func (s *FormulaService) ProposeManual(actor, formulaID string, in FormulaInput) (*FormulaDraft, error) {
+	var fid *string
+	if formulaID != "" {
+		cur, err := s.Get(formulaID)
+		if err != nil {
+			return nil, err
+		}
+		if cur.ArchivedAt != nil {
+			return nil, errors.New("المعادلة مؤرشفة")
+		}
+		in.Module, fid = cur.Module, &cur.ID
+	}
+	if _, err := in.clean(); err != nil {
+		return nil, err
+	}
+	var dup bool
+	if err := s.db.Get(&dup, `SELECT EXISTS (SELECT 1 FROM "Formula" WHERE module = $1 AND name = $2 AND "archivedAt" IS NULL AND id <> COALESCE($3, ''))`,
+		in.Module, in.Name, fid); err != nil {
+		return nil, err
+	}
+	if dup {
+		return nil, ErrFormulaDupName
+	}
+	desc := in.Description
+	if in.Notify && in.ResultType == formula.TBool {
+		desc = strings.TrimSpace("🔔 " + desc)
+	}
+	req := manualPrefix
+	if in.Note != "" {
+		req += " — " + in.Note
+	}
+	d := FormulaDraft{Module: in.Module, Request: req, FormulaID: fid, Name: &in.Name, Description: nullStr(desc),
+		Expression: &in.Expression, ResultType: &in.ResultType, Direction: nullStr(in.Direction)}
+	id, err := s.insertDraft(d, nullStr(actor), "proposed", "")
+	if err != nil {
+		return nil, err
+	}
+	s.notifyDraft(actor, d)
+	return s.GetDraft(id)
 }
 
 func derefStr(p *string) string {
@@ -322,12 +424,15 @@ func (s *FormulaService) Draft(actor string, in DraftRequest) (*FormulaDraft, er
 	if err != nil {
 		return nil, err
 	}
+	if status == "proposed" {
+		s.notifyDraft(actor, d)
+	}
 	return s.GetDraft(id)
 }
 
 func (s *FormulaService) GetDraft(id string) (*FormulaDraft, error) {
 	var d FormulaDraft
-	if err := s.db.Get(&d, `SELECT * FROM "FormulaDraft" WHERE id = $1`, id); err != nil {
+	if err := s.db.Get(&d, `SELECT d.*, e.name AS "byName" FROM "FormulaDraft" d LEFT JOIN "Employee" e ON e.id = d."createdById" WHERE d.id = $1`, id); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrDraftNotFound
 		}
@@ -348,8 +453,8 @@ func (s *FormulaService) GetDraft(id string) (*FormulaDraft, error) {
 // Drafts آخر المسودات (المفتوحة أول).
 func (s *FormulaService) Drafts(moduleKey string) ([]FormulaDraft, error) {
 	rows := []FormulaDraft{}
-	err := s.db.Select(&rows, `SELECT * FROM "FormulaDraft" WHERE ($1 = '' OR module = $1)
-		ORDER BY (status = 'proposed') DESC, "createdAt" DESC LIMIT 80`, moduleKey)
+	err := s.db.Select(&rows, `SELECT d.*, e.name AS "byName" FROM "FormulaDraft" d LEFT JOIN "Employee" e ON e.id = d."createdById"
+		WHERE ($1 = '' OR d.module = $1) ORDER BY (d.status = 'proposed') DESC, d."createdAt" DESC LIMIT 80`, moduleKey)
 	return rows, err
 }
 
@@ -384,9 +489,22 @@ func (s *FormulaService) ApplyDraft(actor, id string, in FormulaInput) (*Formula
 	source, from := "matrix", "من ماتركس: "
 	if strings.HasPrefix(d.Request, registerPrefix) {
 		source, from = "manual", "" // مسودة السجل الموحد: المالك هو الي يعتمدها، مو ماتركس
+	} else if strings.HasPrefix(d.Request, manualPrefix) {
+		// (دازاي 12-16) كتبها صاحب «كتابة المعادلات» — النسخة تذكر منو كتبها، والمعتمد بـbyId
+		source, from = "manual", ""
+		if d.ByName != nil {
+			from = "كتبها " + *d.ByName + ": "
+		}
 	}
 	if in.Note == "" {
-		in.Note = from + d.Request
+		req := d.Request
+		if strings.HasPrefix(req, manualPrefix) {
+			req = strings.TrimPrefix(strings.TrimPrefix(req, manualPrefix), " — ")
+			if req == "" {
+				req = "كتابة يدوية"
+			}
+		}
+		in.Note = from + req
 		if r := []rune(in.Note); len(r) > 300 {
 			in.Note = string(r[:297]) + "…"
 		}

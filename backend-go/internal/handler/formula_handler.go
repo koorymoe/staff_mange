@@ -6,9 +6,18 @@ import (
 	"net/http"
 	"strconv"
 
+	"staffmange-api/internal/core"
 	"staffmange-api/internal/middleware"
+	"staffmange-api/internal/model"
 	"staffmange-api/internal/service"
 )
+
+// canApproveFormulas المالك، أو الي المالك نطاه «اعتماد المعادلات» (دازاي 12-16). صاحب الكتابة
+// وحدها شغله يروح مسودة تنتظر الاعتماد.
+func canApproveFormulas(r *http.Request) bool {
+	a := core.ActorOf(r)
+	return a.Owner() || a.Can(model.PermFormulasApprove)
+}
 
 // ═══ 🧮 المعادلات (دازاي 12-13) ═══
 type FormulaHandler struct{ svc *service.FormulaService }
@@ -128,12 +137,27 @@ func (h *FormulaHandler) Create(w http.ResponseWriter, r *http.Request) {
 	if !decodeOr400(w, r, &in) {
 		return
 	}
-	f, err := h.svc.Create(middleware.EmployeeIDFromContext(r), in, "manual")
+	actor := middleware.EmployeeIDFromContext(r)
+	if !canApproveFormulas(r) {
+		h.propose(w, actor, "", in)
+		return
+	}
+	f, err := h.svc.Create(actor, in, "manual")
 	if err != nil {
 		formulaErr(w, err)
 		return
 	}
 	WriteJSON(w, http.StatusCreated, f)
+}
+
+// propose كتابة بلا اعتماد: تنحفظ مسودة وتنتظر (202 ويا {draft}).
+func (h *FormulaHandler) propose(w http.ResponseWriter, actor, formulaID string, in service.FormulaInput) {
+	d, err := h.svc.ProposeManual(actor, formulaID, in)
+	if err != nil {
+		formulaErr(w, err)
+		return
+	}
+	WriteJSON(w, http.StatusAccepted, map[string]any{"draft": d})
 }
 
 // PUT /api/formulas/{id}
@@ -142,7 +166,12 @@ func (h *FormulaHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if !decodeOr400(w, r, &in) {
 		return
 	}
-	f, err := h.svc.Update(middleware.EmployeeIDFromContext(r), r.PathValue("id"), in, "manual")
+	actor := middleware.EmployeeIDFromContext(r)
+	if !canApproveFormulas(r) {
+		h.propose(w, actor, r.PathValue("id"), in)
+		return
+	}
+	f, err := h.svc.Update(actor, r.PathValue("id"), in, "manual")
 	if err != nil {
 		formulaErr(w, err)
 		return

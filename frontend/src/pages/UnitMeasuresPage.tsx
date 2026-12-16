@@ -52,7 +52,7 @@ function MeasureRow({ m }: { m: UnitMeasure }) {
   )
 }
 
-function Unit({ u, isOwner }: { u: UnitCard; isOwner: boolean }) {
+function Unit({ u, canApprove, canWrite }: { u: UnitCard; canApprove: boolean; canWrite: boolean }) {
   const t = tone(u.score)
   const waiting = u.pending.filter((p) => p.draftId)
   const missing = u.pending.filter((p) => !p.draftId)
@@ -88,7 +88,7 @@ function Unit({ u, isOwner }: { u: UnitCard; isOwner: boolean }) {
           <ul className="mt-1 space-y-0.5">
             {waiting.map((p) => (
               <li key={p.no}>
-                {isOwner
+                {canApprove
                   ? <Link className="underline" to={`/formulas?draft=${p.draftId}`}>بند {p.no}: {p.name}</Link>
                   : <span>بند {p.no}: {p.name}</span>}
               </li>
@@ -108,14 +108,17 @@ function Unit({ u, isOwner }: { u: UnitCard; isOwner: boolean }) {
           )}
         </div>
       )}
-      {isOwner && <Link to={`/formulas?module=${u.key}`} className="mt-auto text-xs text-brand-700 underline">🧮 معادلات الوحدة: إضافة أو تعديل</Link>}
+      {(canWrite || canApprove) && <Link to={`/formulas?module=${u.key}`} className="mt-auto text-xs text-brand-700 underline">🧮 معادلات الوحدة: إضافة أو تعديل</Link>}
     </section>
   )
 }
 
 export default function UnitMeasuresPage() {
-  const { employee } = useSession()
+  const { employee, permissions } = useSession()
   const isOwner = employee?.actualRole === 'OWNER'
+  // (دازاي 12-16) صلاحيتا المعادلات يمنحهما المالك للشخص — نفس قاعدة الخادم
+  const canWrite = isOwner || permissions.includes('formulas_write')
+  const canApprove = isOwner || permissions.includes('formulas_approve')
   const [data, setData] = useState<UnitMeasures | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
@@ -144,12 +147,12 @@ export default function UnitMeasuresPage() {
       {!data && !err && <p className="text-slate-500">⏳</p>}
       {data && waiting > 0 && (
         <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
-          📑 {waiting} معادلة من «السجل الموحد» بانتظار {isOwner ? 'اعتمادك' : 'اعتماد المالك'}. لا تدخل أي معادلة في الحساب قبل اعتمادها.
+          📑 {waiting} معادلة من «السجل الموحد» بانتظار {canApprove ? 'اعتمادك' : 'الاعتماد'}. لا تدخل أي معادلة في الحساب قبل اعتمادها.
         </div>
       )}
       {data && (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {data.units.map((u) => <Unit key={u.key} u={u} isOwner={isOwner} />)}
+          {data.units.map((u) => <Unit key={u.key} u={u} canApprove={canApprove} canWrite={canWrite} />)}
         </div>
       )}
       <p className="text-xs text-slate-400">الألوان: أخضر ٨٠٪ فأكثر · أصفر ٦٠–٨٠٪ · أحمر أقل من ٦٠٪.</p>

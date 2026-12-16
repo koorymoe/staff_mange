@@ -3368,31 +3368,42 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	deductionsApp.Add("GET /api/deductions/mine", core.Rule{Anyone: true, Label: "يرى خصوماته هو بدليلها"}, deductionsHandler.Mine)
 	deductionsApp.Add("POST /api/deductions/{id}/object", core.Rule{Anyone: true, Label: "يعترض على خصمه خلال المدة — الخدمة تتأكد إنه صاحبه"}, deductionsHandler.Object, idem)
 	// 🧮 المعادلات (دازاي 12-13 «ادخال يدوي من النظام… كل جزء من النظام يكون بمعادلة»): المالك يكتب
-	// ويعدّل ويعتمد مسودات ماتركس (وينطيها لمدير النظام إذا يريد)، والمدير يشوف ويجرّب والنتائج.
+	// ويعتمد، والمدير يشوف ويجرّب والنتائج.
+	// (دازاي 12-16) «اريد انطي صلاحيه لمدير النظام انو يضيف معادلات يدويا او مع ماتركس او يعتمدهن»: مفتاحين
+	// للمالك (model.PermFormulasWrite / PermFormulasApprove) ينمنحن للشخص من «🔐 الصلاحيات والوصول».
+	// Strict: مدير النظام ما يعبر بدوره — ينتظر المالك يمنحه. الكتابة وحدها = مسودة (المعالج يقرر).
 	formulaSvc := service.NewFormulaService(db, notificationRepo)
 	service.StartFormulaAlerts(formulaSvc)
 	formulaHandler := handler.NewFormulaHandler(formulaSvc)
-	fxOwner := func(l string) core.Rule { return core.Rule{OwnerOnly: true, Label: l} }
-	formulasApp.Add("GET /api/formulas/catalog", core.AdminRule("يرى أقسام المعادلات وخاناتها"), formulaHandler.Catalog)
-	formulasApp.Add("GET /api/formulas", core.AdminRule("يرى المعادلات"), formulaHandler.List)
-	formulasApp.Add("GET /api/formulas/records", core.AdminRule("يختار سجلاً يجرّب عليه معادلة"), formulaHandler.Records)
-	formulasApp.Add("GET /api/formulas/results", core.AdminRule("يرى نتائج المعادلات على سجل"), formulaHandler.Results)
-	formulasApp.Add("GET /api/formulas/sheet", core.AdminRule("يرى جدول نتائج معادلات قسم"), formulaHandler.Sheet)
-	formulasApp.Add("GET /api/formulas/alerts", core.AdminRule("يرى تنبيهات المعادلات المفتوحة"), formulaHandler.Alerts)
+	fxSee := func(l string) core.Rule {
+		return core.RolePermRule(l, []string{"ADMIN"}, model.PermFormulasWrite, model.PermFormulasApprove)
+	}
+	fxWrite := func(l string) core.Rule {
+		return core.Rule{Label: l, Strict: true, Roles: []string{"OWNER"}, Perms: []string{model.PermFormulasWrite}}
+	}
+	fxApprove := func(l string) core.Rule {
+		return core.Rule{Label: l, Strict: true, Roles: []string{"OWNER"}, Perms: []string{model.PermFormulasApprove}}
+	}
+	formulasApp.Add("GET /api/formulas/catalog", fxSee("يرى أقسام المعادلات وخاناتها"), formulaHandler.Catalog)
+	formulasApp.Add("GET /api/formulas", fxSee("يرى المعادلات"), formulaHandler.List)
+	formulasApp.Add("GET /api/formulas/records", fxSee("يختار سجلاً يجرّب عليه معادلة"), formulaHandler.Records)
+	formulasApp.Add("GET /api/formulas/results", fxSee("يرى نتائج المعادلات على سجل"), formulaHandler.Results)
+	formulasApp.Add("GET /api/formulas/sheet", fxSee("يرى جدول نتائج معادلات قسم"), formulaHandler.Sheet)
+	formulasApp.Add("GET /api/formulas/alerts", fxSee("يرى تنبيهات المعادلات المفتوحة"), formulaHandler.Alerts)
 	formulasApp.Add("GET /api/formulas/units", core.AdminRule("يرى «مقاس الوحدات»: نسب معادلات كل وحدة لهذا الشهر والفات"), formulaHandler.Units)
-	formulasApp.Add("POST /api/formulas/test", core.AdminRule("يجرّب معادلة على سجلات حقيقية (بلا حفظ)"), formulaHandler.Test)
-	formulasApp.Add("GET /api/formulas/drafts", core.AdminRule("يرى مسودات ماتركس للمعادلات"), formulaHandler.Drafts)
-	formulasApp.Add("GET /api/formulas/drafts/{id}", core.AdminRule("يرى مسودة معادلة"), formulaHandler.GetDraft)
-	formulasApp.Add("GET /api/formulas/{id}", core.AdminRule("يرى معادلة ونسخها"), formulaHandler.Get)
-	formulasApp.Add("POST /api/formulas", fxOwner("يضيف معادلة"), formulaHandler.Create)
-	formulasApp.Add("PUT /api/formulas/{id}", fxOwner("يعدّل معادلة (نسخة جديدة)"), formulaHandler.Update)
-	formulasApp.Add("POST /api/formulas/{id}/enabled", fxOwner("يشغّل معادلة أو يطفيها"), formulaHandler.SetEnabled)
-	formulasApp.Add("POST /api/formulas/{id}/archive", fxOwner("يؤرشف معادلة"), formulaHandler.Archive)
-	formulasApp.Add("POST /api/formulas/{id}/restore", fxOwner("يرجّع معادلة لنسخة قديمة"), formulaHandler.Restore)
-	formulasApp.Add("POST /api/formulas/reorder", fxOwner("يرتّب معادلات قسم"), formulaHandler.Reorder)
-	formulasApp.Add("POST /api/formulas/drafts", fxOwner("يطلب من ماتركس يكتب معادلة (مسودة)"), formulaHandler.Draft)
-	formulasApp.Add("POST /api/formulas/drafts/{id}/apply", fxOwner("يعتمد مسودة معادلة من ماتركس"), formulaHandler.ApplyDraft)
-	formulasApp.Add("POST /api/formulas/drafts/{id}/reject", fxOwner("يرفض مسودة معادلة"), formulaHandler.RejectDraft)
+	formulasApp.Add("POST /api/formulas/test", fxSee("يجرّب معادلة على سجلات حقيقية (بلا حفظ)"), formulaHandler.Test)
+	formulasApp.Add("GET /api/formulas/drafts", fxSee("يرى مسودات المعادلات"), formulaHandler.Drafts)
+	formulasApp.Add("GET /api/formulas/drafts/{id}", fxSee("يرى مسودة معادلة"), formulaHandler.GetDraft)
+	formulasApp.Add("GET /api/formulas/{id}", fxSee("يرى معادلة ونسخها"), formulaHandler.Get)
+	formulasApp.Add("POST /api/formulas", fxWrite("يضيف معادلة — بلا «اعتماد المعادلات» تنحفظ مسودة تنتظر الاعتماد"), formulaHandler.Create)
+	formulasApp.Add("PUT /api/formulas/{id}", fxWrite("يعدّل معادلة (نسخة جديدة) — بلا «اعتماد المعادلات» تنحفظ مسودة"), formulaHandler.Update)
+	formulasApp.Add("POST /api/formulas/drafts", fxWrite("يطلب من ماتركس يكتب معادلة (مسودة)"), formulaHandler.Draft)
+	formulasApp.Add("POST /api/formulas/{id}/enabled", fxApprove("يشغّل معادلة أو يطفيها"), formulaHandler.SetEnabled)
+	formulasApp.Add("POST /api/formulas/{id}/archive", fxApprove("يؤرشف معادلة"), formulaHandler.Archive)
+	formulasApp.Add("POST /api/formulas/{id}/restore", fxApprove("يرجّع معادلة لنسخة قديمة"), formulaHandler.Restore)
+	formulasApp.Add("POST /api/formulas/reorder", fxApprove("يرتّب معادلات قسم"), formulaHandler.Reorder)
+	formulasApp.Add("POST /api/formulas/drafts/{id}/apply", fxApprove("يعتمد مسودة معادلة (من ماتركس أو مكتوبة يدوياً)"), formulaHandler.ApplyDraft)
+	formulasApp.Add("POST /api/formulas/drafts/{id}/reject", fxApprove("يرفض مسودة معادلة"), formulaHandler.RejectDraft)
 	// بطاقة المعادلات بمساحة مشروع مركز القيادة — توكن المركز ما يشتغل برّا /api/command/
 	commandApp.Add("GET /api/command/formulas/results", core.Rule{Label: "◆ يرى نتائج المعادلات على سجل — المالك والمدير بحساب مركز القيادة", Strict: true,
 		Check: func(_ *core.Actor, r *http.Request) bool {

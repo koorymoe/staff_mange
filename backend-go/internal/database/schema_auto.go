@@ -3682,6 +3682,26 @@ END $function$
 			ALTER TABLE "PermissionTarget" ADD CONSTRAINT "PermissionTarget_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id) ON DELETE SET NULL;
 		`,
 		},
+		{
+			// (دازاي 12-16) 🧮 صلاحيتا المعادلات: «كتابة» و«اعتماد» — مفتاحا مالك ينمنحن للشخص (model.PermFormulasWrite/Approve).
+			// أفعال المعادلات چانت «للمالك، وينطيها لمدير النظام فعل فعل» (👑 OwnerGrant)؛ هسه صارت بالصلاحيتين.
+			// فالي نطاه المالك فعل منها قبل ياخذ الصلاحية المقابلة — ما أحد يخسر شي انمنح.
+			Version: "0611_data_formula_permissions",
+			SQL: `
+			INSERT INTO "Permission" (id, name, label) VALUES
+				(gen_random_uuid()::text, 'formulas_write', 'المعادلات: كتابة (يدوياً أو مع ماتركس) — تُحفظ مسودة تنتظر الاعتماد'),
+				(gen_random_uuid()::text, 'formulas_approve', 'المعادلات: اعتماد (يعتمد المسودات أو يرفضها، ويشغّل ويطفئ ويؤرشف ويرجّع نسخة)')
+			ON CONFLICT (name) DO NOTHING;
+			INSERT INTO "EmployeePermission" (id, "employeeId", "permissionId")
+			SELECT gen_random_uuid()::text, g."employeeId", p.id
+			FROM (SELECT DISTINCT "employeeId",
+					CASE WHEN action IN ('formulas.post_formulas', 'formulas.put_formulas_by_id', 'formulas.post_formulas_drafts')
+						THEN 'formulas_write' ELSE 'formulas_approve' END AS perm
+				FROM "OwnerGrant" WHERE action LIKE 'formulas.%') g
+			JOIN "Permission" p ON p.name = g.perm
+			WHERE NOT EXISTS (SELECT 1 FROM "EmployeePermission" x WHERE x."employeeId" = g."employeeId" AND x."permissionId" = p.id);
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }
