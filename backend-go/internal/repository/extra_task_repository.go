@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
+	"github.com/lib/pq"
 
 	"staffmange-api/internal/model"
 )
@@ -87,10 +88,25 @@ func (r *ExtraTaskRepository) ListForEmployee(employeeID string, includeDone boo
 	return rows, nil
 }
 
-// ListAll للمدير — كل المهام مع فلاتر.
-func (r *ExtraTaskRepository) ListAll(status, assigneeID string) ([]model.ExtraTask, error) {
+// ExtraTaskLimit حصر القائمة لموجّه إله نطاق (ع 12-16): مهام موظفين نطاقه، أو الي وجّهها هو
+// (حتى لو الموظف طلع من نطاقه بعدين — مهمته يبقى يتابعها).
+type ExtraTaskLimit struct {
+	AssigneeIDs  []string
+	AssignedByID string
+}
+
+// ListAll للمدير — كل المهام مع فلاتر. limit = nil يعني بلا حصر.
+func (r *ExtraTaskRepository) ListAll(status, assigneeID string, limit *ExtraTaskLimit) ([]model.ExtraTask, error) {
 	where := []string{}
 	args := []any{}
+	if limit != nil {
+		ids := limit.AssigneeIDs
+		if ids == nil {
+			ids = []string{}
+		}
+		args = append(args, pq.Array(ids), limit.AssignedByID)
+		where = append(where, `("assignedToId" = ANY($1) OR "assignedById" = $2)`)
+	}
 	if status != "" {
 		args = append(args, status)
 		where = append(where, fmt.Sprintf(`status = $%d`, len(args)))

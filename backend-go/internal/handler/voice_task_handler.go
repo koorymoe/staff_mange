@@ -3,6 +3,8 @@ package handler
 import (
 	"net/http"
 
+	"staffmange-api/internal/middleware"
+	"staffmange-api/internal/model"
 	"staffmange-api/internal/repository"
 	"staffmange-api/internal/service"
 	"staffmange-api/internal/storage"
@@ -13,7 +15,12 @@ import (
 type VoiceTaskHandler struct {
 	voice     *service.VoiceAnalysisService
 	employees *repository.EmployeeRepository
+	// targets نطاق الموجّه (ع 12-16): المسودة تختار من موظفين نطاقه بس.
+	targets *repository.PermissionTargetRepository
 }
+
+// SetTargets يركّب نطاق الموجّهين.
+func (h *VoiceTaskHandler) SetTargets(t *repository.PermissionTargetRepository) { h.targets = t }
 
 func NewVoiceTaskHandler(v *service.VoiceAnalysisService, e *repository.EmployeeRepository) *VoiceTaskHandler {
 	return &VoiceTaskHandler{voice: v, employees: e}
@@ -47,8 +54,26 @@ func (h *VoiceTaskHandler) Draft(w http.ResponseWriter, r *http.Request) {
 		WriteError(w, http.StatusInternalServerError, "تعذر جلب الموظفين")
 		return
 	}
+	// (ع 12-16) الموجّه المحدد بنطاق: المسودة ما تقترح موظف برّا نطاقه.
+	allowed := map[string]bool(nil)
+	if h.targets != nil && !model.IsAdminRole(middleware.RoleFromContext(r)) {
+		all, ids, err := h.targets.AllowedEmployeeIDs(middleware.EmployeeIDFromContext(r), "extra_tasks_assign")
+		if err != nil {
+			WriteError(w, http.StatusInternalServerError, "تعذر جلب نطاقك")
+			return
+		}
+		if !all {
+			allowed = make(map[string]bool, len(ids))
+			for _, id := range ids {
+				allowed[id] = true
+			}
+		}
+	}
 	emps := make([]service.VoiceTaskEmployee, 0, len(list))
 	for _, e := range list {
+		if allowed != nil && !allowed[e.ID] {
+			continue
+		}
 		emps = append(emps, service.VoiceTaskEmployee{ID: e.ID, Name: e.Name})
 	}
 	d, err := h.voice.TaskDraft(r.Context(), data, ct, emps)

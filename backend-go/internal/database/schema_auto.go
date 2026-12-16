@@ -3664,10 +3664,29 @@ END $function$
 		`,
 		},
 		{
+			Version: "0610_permission_target",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "PermissionTarget" (
+	"id" text DEFAULT gen_random_uuid() NOT NULL,
+	"employeeId" text NOT NULL,
+	"permission" text NOT NULL,
+	"kind" text NOT NULL,
+	"targetId" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"createdById" text
+);
+			ALTER TABLE "PermissionTarget" ADD CONSTRAINT "PermissionTarget_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "PermissionTarget_uq" ON public."PermissionTarget" USING btree ("employeeId", permission, kind, "targetId");
+			ALTER TABLE "PermissionTarget" ADD CONSTRAINT "PermissionTarget_kind_check" CHECK ((kind = ANY (ARRAY['DIVISION'::text, 'UNIT'::text, 'ROLE'::text, 'EMPLOYEE'::text])));
+			ALTER TABLE "PermissionTarget" ADD CONSTRAINT "PermissionTarget_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+			ALTER TABLE "PermissionTarget" ADD CONSTRAINT "PermissionTarget_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
 			// (دازاي 12-16) 🧮 صلاحيتا المعادلات: «كتابة» و«اعتماد» — مفتاحا مالك ينمنحن للشخص (model.PermFormulasWrite/Approve).
 			// أفعال المعادلات چانت «للمالك، وينطيها لمدير النظام فعل فعل» (👑 OwnerGrant)؛ هسه صارت بالصلاحيتين.
 			// فالي نطاه المالك فعل منها قبل ياخذ الصلاحية المقابلة — ما أحد يخسر شي انمنح.
-			Version: "0610_data_formula_permissions",
+			Version: "0611_data_formula_permissions",
 			SQL: `
 			INSERT INTO "Permission" (id, name, label) VALUES
 				(gen_random_uuid()::text, 'formulas_write', 'المعادلات: كتابة (يدوياً أو مع ماتركس) — تُحفظ مسودة تنتظر الاعتماد'),

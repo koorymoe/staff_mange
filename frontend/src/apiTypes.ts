@@ -1815,6 +1815,23 @@ export interface ExtraTask {
   overdue: boolean
 }
 
+/** (ع 12-16) بند بنطاق الموجّه — منو يكدر يوجّهلهم مهام إضافية.
+ *  DIVISION/UNIT/ROLE ديناميكية (الي ينضم يدخل وحده)، وEMPLOYEE بالاسم.
+ *  ماكو بنود = الشركة كلها. */
+export interface ExtraTaskTarget {
+  kind: 'DIVISION' | 'UNIT' | 'ROLE' | 'EMPLOYEE'
+  targetId: string
+  label: string
+}
+
+/** إدارة (unitId فاضي) أو وحدة بالهيكل — خيارات شاشة النطاق */
+export interface ExtraTaskOrgOption {
+  divisionId: string
+  division: string
+  unitId: string | null
+  unit: string | null
+}
+
 /** ═══ الخط الزمني للحجز ═══
  *  قصة الحجز من سبعة جداول + التأخيرات الستة. ماكو بيانات جديدة —
  *  كلها موجودة بس متفرقة. */

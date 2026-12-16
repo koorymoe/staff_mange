@@ -100,6 +100,14 @@ func (r *EmployeeHandoverRepository) Handover(fromID, toID, byID string) (Handov
 		{nil, `INSERT INTO "EmployeeAdminScope" ("employeeId", roles, "updatedById", "updatedAt")
 			SELECT $2, roles, NULL, now() FROM "EmployeeAdminScope" WHERE "employeeId" = $1
 			ON CONFLICT ("employeeId") DO UPDATE SET roles = EXCLUDED.roles, "updatedAt" = now()`},
+		// (ع 12-16) نطاق التوجيه يمشي ويا الصلاحية: المستلم ياخذ نفس «منو يكدر يوجّهلهم»
+		{nil, `INSERT INTO "PermissionTarget" ("employeeId", permission, kind, "targetId")
+			SELECT $2, permission, kind, "targetId" FROM "PermissionTarget" WHERE "employeeId" = $1
+			ON CONFLICT ("employeeId", permission, kind, "targetId") DO NOTHING`},
+		// والي چان بنطاق غيره بالاسم، المستلم ياخذ مكانه — وإلا يطلع من نطاق مديره بالسكوت
+		{nil, `UPDATE "PermissionTarget" t SET "targetId" = $2 WHERE t.kind = 'EMPLOYEE' AND t."targetId" = $1
+			AND NOT EXISTS (SELECT 1 FROM "PermissionTarget" x WHERE x."employeeId" = t."employeeId"
+				AND x.permission = t.permission AND x.kind = 'EMPLOYEE' AND x."targetId" = $2)`},
 		// ٣) الشغل المفتوح
 		{&s.Bookings, `UPDATE "BookingAssignment" a SET "employeeId" = $2 WHERE a."employeeId" = $1 AND a."bookingId" IN ` + openBooking + `
 			AND NOT EXISTS (SELECT 1 FROM "BookingAssignment" x WHERE x."bookingId" = a."bookingId" AND x."employeeId" = $2)`},

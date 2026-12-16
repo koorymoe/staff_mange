@@ -22,6 +22,8 @@ type ExtraTaskHandler struct {
 	repo          *repository.ExtraTaskRepository
 	notifications *repository.NotificationRepository
 	stories       storyEmitter
+	// targets نطاق الموجّه (ع 12-16) — منو يكدر يوجّهلهم. nil = بلا نطاق (الشركة كلها).
+	targets *repository.PermissionTargetRepository
 }
 
 func NewExtraTaskHandler(r *repository.ExtraTaskRepository, n *repository.NotificationRepository) *ExtraTaskHandler {
@@ -31,11 +33,20 @@ func NewExtraTaskHandler(r *repository.ExtraTaskRepository, n *repository.Notifi
 // SetStories يركّب محرّك القصص بعد الإنشاء — اختياري، والتوجيه يشتغل بدونه.
 func (h *ExtraTaskHandler) SetStories(e storyEmitter) { h.stories = e }
 
+// SetTargets يركّب نطاق الموجّهين (ع 12-16).
+func (h *ExtraTaskHandler) SetTargets(t *repository.PermissionTargetRepository) { h.targets = t }
+
 // POST /api/extra-tasks — توجيه مهمة (للمدير).
 func (h *ExtraTaskHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var req model.CreateExtraTaskRequest
 	if err := DecodeJSON(r, &req); err != nil {
 		WriteError(w, http.StatusBadRequest, "بيانات الطلب غير صحيحة")
+		return
+	}
+	// (ع 12-16) النطاق يتفحص بالسيرفر مو بس بالقائمة: إخفاء الاسم بالشاشة
+	// ما يمنع طلب مباشر لموظف برّا النطاق.
+	if !h.mayAssignTo(r, req.AssignedToID) {
+		WriteError(w, http.StatusForbidden, "هذا الموظف خارج نطاق توجيهك — راجع المدير إن احتجت إلى توجيه مهمة إليه")
 		return
 	}
 	task, err := h.repo.Create(req, middleware.EmployeeIDFromContext(r))
@@ -94,8 +105,19 @@ func (h *ExtraTaskHandler) Mine(w http.ResponseWriter, r *http.Request) {
 }
 
 // GET /api/extra-tasks?status=&assigneeId= — للمدير.
+//
+// (ع 12-16) الموجّه المحدد بنطاق يشوف مهام نطاقه والي وجّهها هو بس — مو مهام كل الشركة.
 func (h *ExtraTaskHandler) List(w http.ResponseWriter, r *http.Request) {
-	rows, err := h.repo.ListAll(r.URL.Query().Get("status"), r.URL.Query().Get("assigneeId"))
+	all, ids, err := h.scope(r)
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "تعذر جلب المهام")
+		return
+	}
+	var limit *repository.ExtraTaskLimit
+	if !all {
+		limit = &repository.ExtraTaskLimit{AssigneeIDs: ids, AssignedByID: middleware.EmployeeIDFromContext(r)}
+	}
+	rows, err := h.repo.ListAll(r.URL.Query().Get("status"), r.URL.Query().Get("assigneeId"), limit)
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "تعذر جلب المهام")
 		return
@@ -265,4 +287,92 @@ func (h *ExtraTaskHandler) requireAssigner(w http.ResponseWriter, r *http.Reques
 		return false
 	}
 	return true
+}
+
+// ═══ نطاق الموجّه — (ع 12-16) «اريد احدد الموظفين الي ينطيهم مهام» ═══
+
+// extraTasksPerm الصلاحية الي ينحسب عليها النطاق.
+const extraTasksPerm = "extra_tasks_assign"
+
+// scope نطاق صاحب الطلب: all=true للمدير والمالك، ولمن ما انحدد إله نطاق.
+func (h *ExtraTaskHandler) scope(r *http.Request) (bool, []string, error) {
+	if h.targets == nil || model.IsAdminRole(middleware.RoleFromContext(r)) {
+		return true, nil, nil
+	}
+	return h.targets.AllowedEmployeeIDs(middleware.EmployeeIDFromContext(r), extraTasksPerm)
+}
+
+// mayAssignTo يكدر يوجّه لهالموظف؟ خطأ بالقراءة = لا (يضيّق ما يوسّع).
+func (h *ExtraTaskHandler) mayAssignTo(r *http.Request, employeeID string) bool {
+	if h.targets == nil || model.IsAdminRole(middleware.RoleFromContext(r)) {
+		return true
+	}
+	ok, err := h.targets.Allows(middleware.EmployeeIDFromContext(r), extraTasksPerm, employeeID)
+	return err == nil && ok
+}
+
+// GET /api/extra-tasks/assignable — منو يكدر صاحب الطلب يوجّهله.
+// all=true = الشركة كلها؛ وإلا employeeIds هي القائمة، وtargets وصف النطاق للعرض.
+func (h *ExtraTaskHandler) Assignable(w http.ResponseWriter, r *http.Request) {
+	all, ids, err := h.scope(r)
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "تعذر جلب نطاقك")
+		return
+	}
+	out := map[string]any{"all": all, "employeeIds": []string{}, "targets": []repository.PermissionTarget{}}
+	if !all {
+		out["employeeIds"] = ids
+		if t, err := h.targets.List(middleware.EmployeeIDFromContext(r), extraTasksPerm); err == nil {
+			out["targets"] = t
+		}
+	}
+	WriteJSON(w, http.StatusOK, out)
+}
+
+// GET /api/extra-tasks/assigners/{employeeId}/targets — (المدير) نطاق موجّه، ويا خيارات الهيكل.
+func (h *ExtraTaskHandler) TargetsGet(w http.ResponseWriter, r *http.Request) {
+	if h.targets == nil {
+		WriteError(w, http.StatusServiceUnavailable, "النطاق غير متاح")
+		return
+	}
+	id := r.PathValue("employeeId")
+	targets, err := h.targets.List(id, extraTasksPerm)
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "تعذر جلب النطاق")
+		return
+	}
+	org, err := h.targets.OrgOptions()
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "تعذر جلب الهيكل")
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"targets": targets, "org": org})
+}
+
+// PUT /api/extra-tasks/assigners/{employeeId}/targets {targets:[{kind,targetId}], reason}
+// (المدير) يبدّل النطاق كامل. targets فاضية = الشركة كلها.
+func (h *ExtraTaskHandler) TargetsPut(w http.ResponseWriter, r *http.Request) {
+	if h.targets == nil {
+		WriteError(w, http.StatusServiceUnavailable, "النطاق غير متاح")
+		return
+	}
+	var req struct {
+		Targets []repository.PermissionTarget `json:"targets"`
+		Reason  string                        `json:"reason"`
+	}
+	if err := DecodeJSON(r, &req); err != nil {
+		WriteError(w, http.StatusBadRequest, "بيانات الطلب غير صحيحة")
+		return
+	}
+	id := r.PathValue("employeeId")
+	if err := h.targets.Replace(id, extraTasksPerm, req.Targets, middleware.EmployeeIDFromContext(r), req.Reason); err != nil {
+		WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	targets, err := h.targets.List(id, extraTasksPerm)
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, "حُفظ النطاق، لكن تعذر جلبه")
+		return
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"targets": targets})
 }

@@ -4,6 +4,7 @@ import { accessApi, type AccessAgent, type AccessGroup, type AccessState, type A
 import { roleLabel } from '../../roleLabels'
 import { matches } from '../../utils/search'
 import EmployeeAdminScope from '../../components/EmployeeAdminScope'
+import ExtraTaskAssignScope from '../../components/ExtraTaskAssignScope'
 import { sourceLabel, tiers, exceptionDeadline, baghdadInput, agentPermission, time, conflict, message } from './shared'
 import { Dialog } from './ui'
 import { useSession } from '../../session'
@@ -511,6 +512,10 @@ export function AccessEditor({
               saved.includes('employee_edit_all')) && (
               <EmployeeAdminScope employeeId={id} />
             )}
+          {/* (ع 12-16) عنده توجيه المهام الإضافية؟ هنا يتحدد لمنو */}
+          {!dirty && !targetLocked && !stale && saved.includes('extra_tasks_assign') && (
+            <ExtraTaskAssignScope employeeId={id} />
+          )}
           {isOwner && (<details className="access-card">
             <summary>سجل تغييرات الصلاحيات</summary>
             {auditError && (
