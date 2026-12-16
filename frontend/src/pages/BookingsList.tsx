@@ -18,6 +18,7 @@ import LocateHint from '../components/LocateHint'
 import { askForm } from '../utils/dialog'
 import { bookingDeleteChannelLabels, bookingDeleteTypeLabels, BOOKING_NO_ANSWER_CHOICE, bookingNoAnswerLabel, type BookingDeleteChannel, type BookingDeleteRequestType } from '../api'
 import BookingCodeChip from '../components/BookingCodeChip'
+import BigClientBadge from '../components/BigClientBadge'
 import ShiftBadge from '../components/ShiftBadge'
 import HandoverDialog, { HandoverBadge } from '../components/HandoverDialog'
 import { loadFailed } from '../netErrors'
@@ -631,7 +632,7 @@ export default function BookingsList({ bucket = 'all', focus }: { bucket?: Booki
                     <td className="px-4 py-3 font-mono text-sm font-semibold text-brand-600">
                       <BookingCodeChip code={b.code} />
                     </td>
-                    <td className="px-4 py-3">{b.customer?.name || 'زبون غير معروف'}</td>
+                    <td className="px-4 py-3">{b.customer?.name || 'زبون غير معروف'}<BigClientBadge name={b.customer?.name} /></td>
                     <td className="px-4 py-3 font-mono text-sm text-slate-500">{formatCustomerCode(b.customer) || '-'}</td>
                     <td className="px-4 py-3 text-slate-600">{serviceNames(b)}</td>
                     <td className="px-4 py-3 text-slate-600">{b.source === 'matrix_app' ? <span className="font-bold text-violet-700">🤖 ماتركس</span> : b.source === 'partner' ? <span className="font-bold text-amber-700">📰 بروشور</span> : b.transferEmployee?.name || '-'}</td>

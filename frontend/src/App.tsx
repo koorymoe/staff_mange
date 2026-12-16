@@ -87,6 +87,7 @@ const DeductionsPage = lazyRetry(() => import('./pages/DeductionsPage'))
 const MyDeductionsPage = lazyRetry(() => import('./pages/MyDeductionsPage'))
 const FormulasPage = lazyRetry(() => import('./pages/FormulasPage')) // 🧮 المعادلات (12-13)
 const UnitMeasuresPage = lazyRetry(() => import('./pages/UnitMeasuresPage')) // 📏 مقاس الوحدات (12-14)
+const SitePhotosPage = lazyRetry(() => import('./pages/SitePhotosPage')) // 📸 الكادر بالموقع (ع 12-16)
 const MediaPage = lazyRetry(() => import('./pages/MediaPage'))
 const DisciplineRecordPage = lazyRetry(() => import('./pages/DisciplineRecordPage'))
 const PeerVoicePage = lazyRetry(() => import('./pages/PeerVoicePage'))
@@ -357,6 +358,8 @@ function App() {
           <Route path="my-deductions" element={<MyDeductionsPage />} />
           <Route path="formulas" element={<FormulasPage />} />
           <Route path="unit-measures" element={<UnitMeasuresPage />} />
+          {/* (ع 12-16) 📸 الكادر بالموقع + الحجوزات الكبيرة — صاحب «تنبيهات الميدان» والمالك والمدير (حارس القائمة) */}
+          <Route path="site-photos" element={<SitePhotosPage />} />
           <Route path="media" element={<RequirePermission permission="media" anyOf={['project_management']} roles={['MEDIA', 'PUBLIC_RELATIONS']}><MediaPage /></RequirePermission>} />
           <Route path="it-stats" element={<RequirePermission permission="it_stats" anyOf={['it_assets']}><ItStatsPage /></RequirePermission>} />
           <Route path="my-inventory" element={<MyInventory />} />

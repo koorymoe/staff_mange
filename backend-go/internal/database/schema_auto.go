@@ -3702,6 +3702,52 @@ END $function$
 			WHERE NOT EXISTS (SELECT 1 FROM "EmployeePermission" x WHERE x."employeeId" = g."employeeId" AND x."permissionId" = p.id);
 		`,
 		},
+		{
+			Version: "0612_site_alerts",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "BigClientKeyword" (
+	"word" text NOT NULL,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"createdById" text
+);
+			CREATE TABLE IF NOT EXISTS "SiteAlert" (
+	"id" text DEFAULT (gen_random_uuid())::text NOT NULL,
+	"bookingId" text NOT NULL,
+	"kind" text NOT NULL,
+	"day" date NOT NULL,
+	"signalAt" timestamp without time zone,
+	"crew" text,
+	"leaderId" text,
+	"keyword" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"handledAt" timestamp with time zone,
+	"handledById" text,
+	"handledNote" text
+);
+			ALTER TABLE "BigClientKeyword" ADD CONSTRAINT "BigClientKeyword_pkey" PRIMARY KEY (word);
+			ALTER TABLE "SiteAlert" ADD CONSTRAINT "SiteAlert_pkey" PRIMARY KEY (id);
+			CREATE UNIQUE INDEX IF NOT EXISTS "SiteAlert_uq" ON public."SiteAlert" USING btree ("bookingId", kind, day);
+			CREATE INDEX IF NOT EXISTS "SiteAlert_day" ON public."SiteAlert" USING btree (day, kind);
+			ALTER TABLE "SiteAlert" ADD CONSTRAINT "SiteAlert_kind_check" CHECK ((kind = ANY (ARRAY['ON_SITE'::text, 'BIG_CLIENT'::text])));
+			ALTER TABLE "BigClientKeyword" ADD CONSTRAINT "BigClientKeyword_createdById_fkey" FOREIGN KEY ("createdById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "SiteAlert" ADD CONSTRAINT "SiteAlert_bookingId_fkey" FOREIGN KEY ("bookingId") REFERENCES "Booking"(id) ON DELETE CASCADE;
+			ALTER TABLE "SiteAlert" ADD CONSTRAINT "SiteAlert_leaderId_fkey" FOREIGN KEY ("leaderId") REFERENCES "Employee"(id) ON DELETE SET NULL;
+			ALTER TABLE "SiteAlert" ADD CONSTRAINT "SiteAlert_handledById_fkey" FOREIGN KEY ("handledById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
+		{
+			// (ع 12-16) 📸 صلاحية «تنبيهات الميدان» (model.PermSitePhotoAlerts) بالكتالوج، وكلمات فرز
+			// الحجوزات الكبيرة الأولى من طلبه نصاً: «كلية او جامعه او مؤسسه او شركة او سوق».
+			// القائمة تتعدّل بعدين من الشاشة — هنا بس البداية (مرة وحدة).
+			Version: "0613_data_site_alerts",
+			SQL: `
+			INSERT INTO "Permission" (id, name, label) VALUES
+				(gen_random_uuid()::text, 'site_photo_alerts', 'تنبيهات ماتركس للميدان: الكادر وصل للموقع (اطلب صور الشغل) + الحجوزات الكبيرة')
+			ON CONFLICT (name) DO NOTHING;
+			INSERT INTO "BigClientKeyword" (word) VALUES ('كلية'), ('جامعة'), ('مؤسسة'), ('شركة'), ('سوق')
+			ON CONFLICT (word) DO NOTHING;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }
