@@ -140,6 +140,7 @@ export const V2_MAP: Record<string, Entry> = {
   '/bookings': e('bookings', 29, '📋 الحجوزات'),
   '/customers': e('bookings', 30, '👥 الزبائن'),
   '/bookings-archive': e('bookings', 30.3, '🗃️ أرشيف الحجوزات'),
+  '/site-photos': e('bookings', 30.35, '📸 الكادر بالموقع'),
   '/sales-opportunities': e('bookings', 30.4, '💡 فرص البيع'),
   '/missions': e('bookings', 33.3, '🧭 تتبع المهام'),
 

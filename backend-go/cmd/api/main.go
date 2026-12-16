@@ -1039,6 +1039,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	approvalsApp := core.NewSetApp("approvals", map[core.Action]core.Rule{}) // ✅ محرّك الموافقات (المرحلة ٧ب — 12-12)
 	deductionsApp := core.NewSetApp("deductions", map[core.Action]core.Rule{}) // 📏 قواعد الخصم المرتّب (12-12)
 	formulasApp := core.NewSetApp("formulas", map[core.Action]core.Rule{})     // 🧮 المعادلات (12-13)
+	siteAlertsApp := core.NewSetApp("site_alerts", map[core.Action]core.Rule{}) // 📸 تنبيهات الميدان (ع 12-16)
 	invoicesApp := invoices.New(invoices.Deps{IsBookingManager: paperworkGuard.IsBookingManager, IsBookingLeader: paperworkGuard.IsBookingLeader})
 	fieldApp := field.New(field.Deps{
 		BookingParty:        func(b, e string) bool { ok, err := bookingRepo.IsAssignedTo(b, e); return err == nil && ok },
@@ -1667,6 +1668,20 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	secs["bookings"].Set("POST /api/bookings/{id}/work-photos", "bookings.post_by_id_work_photos", workPhotoHandler.Upload, requireBookingParty)
 	secs["bookings"].Set("GET /api/bookings/{id}/work-photos/{photoId}/file", "bookings.get_by_id_work_photos_by_photoid_file", workPhotoHandler.File, requireBookingParty)
 	// (ع) 10-14: الميدان — موقع الشركة · استلام · انطلاق · نقاط المسار · خريطة المراقبة
+	// (ع 12-16) 📸 ماتركس يراقب الميدان: «الكادر هسه بالموقع اطلب منهم صور» + فرز الحجوزات الكبيرة
+	// (كلية، جامعة، مؤسسة، شركة، سوق — الكلمات تتعدّل من الشاشة). لصاحب صلاحية «تنبيهات الميدان».
+	siteAlertService := service.NewSiteAlertService(repository.NewSiteAlertRepository(db))
+	siteAlertService.Start()
+	siteAlertHandler := handler.NewSiteAlertHandler(siteAlertService)
+	siteSee := func(l string) core.Rule { return core.PermRule(l, model.PermSitePhotoAlerts) }
+	siteAlertsApp.Add("GET /api/site-alerts", siteSee("يرى تنبيهات «الكادر بالموقع» ليوم معيّن"), siteAlertHandler.List)
+	siteAlertsApp.Add("GET /api/site-alerts/live", siteSee("ياخذ التنبيه البارز والصوتي: الكادر وصل للموقع أو حجز جهة كبيرة"), siteAlertHandler.Live)
+	siteAlertsApp.Add("POST /api/site-alerts/{id}/handled", siteSee("يأشّر «تواصلت وطلبت الصور» على تنبيه"), siteAlertHandler.Handled)
+	siteAlertsApp.Add("GET /api/site-alerts/big-bookings", siteSee("يرى الحجوزات الكبيرة مفروزة (كلية، جامعة، مؤسسة، شركة، سوق…)"), siteAlertHandler.BigBookings)
+	siteAlertsApp.Add("GET /api/site-alerts/keywords", siteSee("يرى كلمات فرز الحجوزات الكبيرة"), siteAlertHandler.Keywords)
+	siteAlertsApp.Add("PUT /api/site-alerts/keywords", siteSee("يعدّل كلمات فرز الحجوزات الكبيرة"), siteAlertHandler.SetKeywords)
+	siteAlertsApp.Add("GET /api/site-alerts/bookings/{id}/photos", siteSee("يرى صور شغل حجز عليه تنبيه"), siteAlertHandler.OnAlertBooking(workPhotoHandler.List))
+	siteAlertsApp.Add("GET /api/site-alerts/bookings/{id}/photos/{photoId}/file", siteSee("يفتح صورة شغل حجز عليه تنبيه"), siteAlertHandler.OnAlertBooking(workPhotoHandler.File))
 	fieldTrackHandler := handler.NewFieldTrackHandler(db)
 	fieldTrackHandler.SetNotifier(func(emp, msg string) { _ = notificationRepo.Create(emp, "stage_reminder", msg) })
 	go fieldTrackHandler.RunLoop()
@@ -4178,7 +4193,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		systemApp,
 		peopleApp, financeApp, invoicesApp,
 	)
-	coreRouter.Mount(append(sections.Apps(secs), designsApp, commandApp, trainingCenterApp, stockApp, approvalsApp, deductionsApp, formulasApp)...)
+	coreRouter.Mount(append(sections.Apps(secs), designsApp, commandApp, trainingCenterApp, stockApp, approvalsApp, deductionsApp, formulasApp, siteAlertsApp)...)
 
 	return middleware.Chain(mux, middleware.Recovery, middleware.SecurityHeaders, middleware.Logging, middleware.Metrics, middleware.CORS(cfg.CORSOrigins), middleware.BodyLimit(middleware.MaxBodyBytes))
 }

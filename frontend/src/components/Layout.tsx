@@ -9,6 +9,7 @@ import { useOrgMemberships, orgPositionTitle } from '../orgDeskAccess'
 import PrivacyPolicyGate from './PrivacyPolicyGate'
 import EmployeeAvatar from './EmployeeAvatar'
 import LiveAlerts from './LiveAlerts'
+import SiteAlertsPopup from './SiteAlertsPopup'
 import { beep } from '../ui/beep'
 import ThemeToggle from './ThemeToggle'
 import MatrixEye from './MatrixEye'
@@ -55,6 +56,9 @@ const notifTargets: Record<string, string> = {
   DEDUCTION_NOTICE: '/my-deductions',
   FORMULA_ALERT: '/formulas',
   FORMULA_DRAFT: '/formulas',
+  // (ع 12-16) 📸 ماتركس: الكادر بالموقع (اطلب صور) + حجز جهة كبيرة
+  SITE_PHOTOS: '/site-photos',
+  BIG_CLIENT: '/site-photos?tab=big',
   kpi_leaderboard: '/kpi',
   authz_violation: '/owner-security',
   job_duration_overrun: '/missions',
@@ -978,6 +982,8 @@ export default function Layout() {
                 : <AttendanceGate><Outlet /></AttendanceGate>}
             </ErrorBoundary>
             <MatrixChatBubble />
+            {/* 📸 (ع 12-16) تنبيه ماتركس البارز والصوتي: الكادر وصل للموقع — لصاحب «تنبيهات الميدان» بس */}
+            <SiteAlertsPopup />
             </GlobalBackContext.Provider>
           </main>
         </div>
