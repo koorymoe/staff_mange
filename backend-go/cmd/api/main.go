@@ -419,6 +419,9 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	extraTaskRepo := repository.NewExtraTaskRepository(db)
 	extraTaskHandler := handler.NewExtraTaskHandler(extraTaskRepo, notificationRepo)
 	extraTaskHandler.SetStories(storyService)
+	// (ع 12-16) نطاق الموجّه — منو يكدر يوجّهلهم
+	permissionTargetRepo := repository.NewPermissionTargetRepository(db)
+	extraTaskHandler.SetTargets(permissionTargetRepo)
 
 	aiRepo := repository.NewAiRepository(db)
 	// achievementRepo يُبنى هنا (بدل مكانه الطبيعي تحت مع بقية شغل
@@ -1509,8 +1512,15 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 	// مهمة موظف ثاني بمعرّفها.
 	secs["extra_tasks"].Set("POST /api/extra-tasks", "extra_tasks.post_root", extraTaskHandler.Create, courier.Wrap("extra_task"))
 	// مهمة بالفويس: مسودة بس — التوجيه الفعلي يبقى من POST /api/extra-tasks.
-	secs["extra_tasks"].Set("POST /api/extra-tasks/voice-draft", "extra_tasks.post_voice_draft", handler.NewVoiceTaskHandler(voiceAnalysisService, employeeRepo).Draft)
+	voiceTaskHandler := handler.NewVoiceTaskHandler(voiceAnalysisService, employeeRepo)
+	voiceTaskHandler.SetTargets(permissionTargetRepo)
+	secs["extra_tasks"].Set("POST /api/extra-tasks/voice-draft", "extra_tasks.post_voice_draft", voiceTaskHandler.Draft)
 	secs["extra_tasks"].Set("GET /api/extra-tasks", "extra_tasks.get_root", extraTaskHandler.List)
+	// (ع 12-16) نطاق الموجّه: هو يشوف نطاقه، والمدير يحدده لكل موجّه.
+	// ⚠️ المسار assigners/{id}/targets (ثلاث مقاطع) مو targets/{id}: الأخير يتصادم ويا PUT /{id}/cancel.
+	secs["extra_tasks"].Set("GET /api/extra-tasks/assignable", "extra_tasks.get_assignable", extraTaskHandler.Assignable)
+	secs["extra_tasks"].Set("GET /api/extra-tasks/assigners/{employeeId}/targets", "extra_tasks.get_assigner_targets", extraTaskHandler.TargetsGet)
+	secs["extra_tasks"].Set("PUT /api/extra-tasks/assigners/{employeeId}/targets", "extra_tasks.put_assigner_targets", extraTaskHandler.TargetsPut)
 	secs["extra_tasks"].Set("PUT /api/extra-tasks/{id}/cancel", "extra_tasks.put_by_id_cancel", extraTaskHandler.Cancel)
 	secs["extra_tasks"].Set("PUT /api/extra-tasks/{id}/extend", "extra_tasks.put_by_id_extend", extraTaskHandler.Extend)
 	secs["extra_tasks"].Set("POST /api/extra-tasks/{id}/remind", "extra_tasks.post_by_id_remind", extraTaskHandler.Remind)

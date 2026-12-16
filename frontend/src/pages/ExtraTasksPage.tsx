@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { api, EXTRA_TASK_STATUS, type Employee, type ExtraTask } from '../api'
+import { api, EXTRA_TASK_STATUS, type Employee, type ExtraTask, type ExtraTaskTarget } from '../api'
+import { roleLabel } from '../roleLabels'
 import { VoiceRecorder } from '../components/VoiceNote'
 import { useSession } from '../session'
 import { orgAdmin } from '../orgDeskAccess'
@@ -73,6 +74,19 @@ export default function ExtraTasksPage({ embedded }: { embedded?: boolean } = {}
     return () => { alive = false }
   }, [statusFilter, reload])
   useEffect(() => { api.getEmployees().then(setEmployees).catch(() => setEmployees([])) }, [])
+  // (ع 12-16) نطاق الموجّه: القائمة تطلع بس الي يكدر يوجّهلهم. السيرفر يرفض الباقي
+  // بكل الأحوال، فخطأ بجلب النطاق = نعرض الكل والسيرفر يحسم.
+  const [scope, setScope] = useState<{ all: boolean; employeeIds: string[]; targets: ExtraTaskTarget[] } | null>(null)
+  useEffect(() => {
+    let alive = true
+    api.getExtraTaskAssignable().then((s) => { if (alive) setScope(s) }).catch(() => { if (alive) setScope(null) })
+    return () => { alive = false }
+  }, [])
+  const limited = scope !== null && !scope.all
+  const pickable = limited ? employees.filter((e) => scope.employeeIds.includes(e.id)) : employees
+  const scopeText = limited
+    ? scope.targets.map((t) => (t.kind === 'ROLE' ? roleLabel(t.targetId) : t.label)).join(' · ')
+    : ''
 
   const fromVoice = async () => {
     if (!voice) return
@@ -195,10 +209,17 @@ export default function ExtraTasksPage({ embedded }: { embedded?: boolean } = {}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"
             >
               <option value="">— اختر الموظف —</option>
-              {employees.map((e) => (
+              {pickable.map((e) => (
                 <option key={e.id} value={e.id}>{e.name}{e.jobTitle ? ` — ${e.jobTitle}` : ''}</option>
               ))}
             </select>
+            {limited && (
+              <p className="mt-1 text-[11px] text-slate-500">
+                {pickable.length === 0
+                  ? 'لا يوجد موظف ضمن نطاقك حالياً — راجع المدير.'
+                  : <>يمكنك التوجيه ضمن نطاقك: <b>{scopeText}</b></>}
+              </p>
+            )}
           </div>
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-bold text-slate-500">تفاصيل (اختياري)</label>
