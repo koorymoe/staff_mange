@@ -10,6 +10,6 @@ export default function BigClientBadge({ name }: { name?: string | null }) {
   if (!kw) return null
   return (
     <span className="ms-1.5 inline-block whitespace-nowrap rounded-full bg-violet-100 px-2 py-0.5 align-middle text-[11px] font-bold text-violet-800"
-      title={`جهة كبيرة — انفرز بكلمة «${kw}»`}>🏢 جهة كبيرة</span>
+      title={`جهة كبيرة — فُرز بكلمة «${kw}»`}>🏢 جهة كبيرة</span>
   )
 }

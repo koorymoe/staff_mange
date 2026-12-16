@@ -116,16 +116,16 @@ func OnSiteMessage(code, customer, crew, keyword string) string {
 	if keyword != "" {
 		prefix = "📸🏢 ماتركس (جهة كبيرة): "
 	}
-	return prefix + who + " هسه بموقع الحجز " + where + ". تواصل وياهم واطلب صور الشغل."
+	return prefix + who + " الآن في موقع الحجز " + where + ". تواصل معهم واطلب صور العمل."
 }
 
 // BigClientMessage نص تنبيه الحجز الكبير.
 func BigClientMessage(code, customer, keyword string, scheduledAt *time.Time) string {
-	msg := fmt.Sprintf("🏢 ماتركس: حجز جديد لجهة كبيرة «%s» — %s (انفرز بكلمة «%s»)", code, customer, keyword)
+	msg := fmt.Sprintf("🏢 ماتركس: حجز جديد لجهة كبيرة «%s» — %s (فُرز بكلمة «%s»)", code, customer, keyword)
 	if scheduledAt != nil {
 		msg += " · موعده " + scheduledAt.In(BaghdadLoc()).Format("01-02 15:04")
 	}
-	return msg + ". تلگاه بـ«📸 الكادر بالموقع ← الحجوزات الكبيرة»."
+	return msg + ". تجده في «📸 الكادر بالموقع ← الحجوزات الكبيرة»."
 }
 
 func siteNonEmpty(s string) *string {

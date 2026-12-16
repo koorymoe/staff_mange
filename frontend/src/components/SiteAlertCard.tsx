@@ -23,7 +23,7 @@ export default function SiteAlertCard({ a, onHandled, compact = false }: {
     setBusy(true)
     try {
       await siteAlertsApi.handled(a.id)
-      notify(onSite ? '✅ تمام — انسجّل إنك طلبت الصور' : '✅ تمام — انسجّل إنك اطّلعت', 'success')
+      notify(onSite ? '✅ سُجِّل أنك طلبت الصور' : '✅ سُجِّل اطّلاعك', 'success')
       onHandled?.()
     } catch (e) {
       notify(e instanceof Error ? e.message : 'تعذر الحفظ')
@@ -43,20 +43,20 @@ export default function SiteAlertCard({ a, onHandled, compact = false }: {
         <span className="font-mono text-sm font-bold text-brand-700">{a.code}</span>
         <span className="text-xs text-slate-500">{bookingStatusLabel(a.status)}</span>
         <span className="ms-auto text-xs text-slate-400">
-          {onSite ? `وصلوا ${timeOf(a.signalAt ?? a.createdAt)}` : `انفرز ${timeOf(a.createdAt)}`}
+          {onSite ? `وصلوا ${timeOf(a.signalAt ?? a.createdAt)}` : `فُرز ${timeOf(a.createdAt)}`}
         </span>
       </div>
 
       <p className="mt-2 text-base font-bold text-slate-800">
-        {onSite ? <>👷 {a.crew || 'الكادر'} <span className="font-normal text-slate-500">هسه بموقع</span> </> : null}
+        {onSite ? <>👷 {a.crew || 'الكادر'} <span className="font-normal text-slate-500">الآن في موقع</span> </> : null}
         {a.customer || 'زبون'}
       </p>
       {!compact && a.address && <p className="mt-0.5 text-sm text-slate-500">📍 {a.address}</p>}
-      {!onSite && a.keyword && <p className="mt-0.5 text-sm text-violet-700">انفرز بكلمة «{a.keyword}»{a.scheduledAt ? ` · موعده ${new Date(a.scheduledAt).toLocaleString('ar-IQ', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Baghdad' })}` : ''}</p>}
+      {!onSite && a.keyword && <p className="mt-0.5 text-sm text-violet-700">فُرز بكلمة «{a.keyword}»{a.scheduledAt ? ` · موعده ${new Date(a.scheduledAt).toLocaleString('ar-IQ', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Baghdad' })}` : ''}</p>}
 
       {onSite && !done && (
         <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">
-          📸 تواصل ويا الكادر واطلب منهم صور الشغل
+          📸 تواصل مع الكادر واطلب منهم صور العمل
         </p>
       )}
 
@@ -73,20 +73,20 @@ export default function SiteAlertCard({ a, onHandled, compact = false }: {
         </div>
       )}
       {onSite && contacts.length === 0 && a.crewContacts.length > 0 && (
-        <p className="mt-2 text-xs text-slate-500">ماكو رقم مسجّل للكادر — تواصل وياهم من مجموعة الشغل</p>
+        <p className="mt-2 text-xs text-slate-500">لا يوجد رقم مسجّل للكادر — تواصل معهم عبر مجموعة العمل</p>
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {a.photosTotal > 0 ? (
           <button onClick={() => setPhotosOpen(true)} className="rounded-xl bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100">
-            📷 {a.photosToday > 0 ? `وصلت ${a.photosToday} صورة اليوم` : `${a.photosTotal} صورة`} — شوفها
+            📷 {a.photosToday > 0 ? `وصلت ${a.photosToday} صورة اليوم` : `${a.photosTotal} صورة`} — اعرضها
           </button>
         ) : onSite ? (
-          <span className="rounded-xl bg-slate-50 px-3 py-1.5 text-sm text-slate-500 ring-1 ring-slate-200">📷 بعد ما وصلت صور</span>
+          <span className="rounded-xl bg-slate-50 px-3 py-1.5 text-sm text-slate-500 ring-1 ring-slate-200">📷 لم تصل صور بعد</span>
         ) : null}
         {done ? (
           <span className="text-sm text-emerald-700">
-            ✅ {onSite ? 'انطلبت الصور' : 'انشاف'}{a.handledByName ? ` — ${a.handledByName}` : ''} {timeOf(a.handledAt)}
+            ✅ {onSite ? 'طُلبت الصور' : 'تم الاطّلاع'}{a.handledByName ? ` — ${a.handledByName}` : ''} {timeOf(a.handledAt)}
             {a.handledNote ? ` · ${a.handledNote}` : ''}
           </span>
         ) : (
@@ -125,10 +125,10 @@ function PhotosModal({ a, onClose }: { a: SiteAlert; onClose: () => void }) {
   }, [a.bookingId])
 
   return (
-    <Modal title={`📷 صور شغل الحجز ${a.code}`} onClose={onClose} size="lg">
+    <Modal title={`📷 صور عمل الحجز ${a.code}`} onClose={onClose} size="lg">
       {err && <p className="text-red-600">{err}</p>}
       {!photos && !err && <p className="text-slate-400">جاري التحميل…</p>}
-      {photos?.length === 0 && <p className="text-slate-500">ماكو صور بعد.</p>}
+      {photos?.length === 0 && <p className="text-slate-500">لا توجد صور بعد.</p>}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {photos?.map((p) => (
           <figure key={p.id} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">

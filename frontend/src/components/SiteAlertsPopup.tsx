@@ -91,10 +91,10 @@ export default function SiteAlertsPopup() {
           <div className="mb-2 flex items-center gap-2">
             <span className="text-lg font-black text-slate-800">🤖 ماتركس</span>
             <span className="text-sm text-slate-500">
-              {top.kind === 'ON_SITE' ? 'كادر هسه بالموقع — اطلب صور الشغل' : 'حجز جديد لجهة كبيرة'}
+              {top.kind === 'ON_SITE' ? 'كادر في الموقع الآن — اطلب صور العمل' : 'حجز جديد لجهة كبيرة'}
             </span>
             {visible.length > 1 && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-xs font-bold text-rose-700">+{visible.length - 1}</span>}
-            <button onClick={toggleMute} className="ms-auto rounded-lg px-2 py-1 text-lg hover:bg-slate-100" title={muted ? 'شغّل صوت التنبيه' : 'اكتم صوت التنبيه'}>
+            <button onClick={toggleMute} className="ms-auto rounded-lg px-2 py-1 text-lg hover:bg-slate-100" title={muted ? 'تشغيل صوت التنبيه' : 'كتم صوت التنبيه'}>
               {muted ? '🔇' : '🔊'}
             </button>
           </div>

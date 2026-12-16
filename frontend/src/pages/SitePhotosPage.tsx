@@ -30,15 +30,15 @@ export default function SitePhotosPage() {
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-black text-slate-800">📸 الكادر بالموقع</h1>
         <p className="text-sm text-slate-500">
-          ماتركس ينبّهك أول ما يوصل كادر لموقع حجز — تواصل وياهم واطلب صور الشغل. والحجوزات الكبيرة تنفرز لحالها.
+          ينبّهك ماتركس فور وصول الكادر إلى موقع الحجز — تواصل معهم واطلب صور العمل. وتُفرز حجوزات الجهات الكبيرة تلقائياً.
         </p>
         <div className="ms-auto flex gap-2">
           <button onClick={() => void announceSiteAlert('ON_SITE')} disabled={muted}
             className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-            title="اسمع شلون يطلع صوت التنبيه (ويفتح الصوت بالمتصفح)">🔊 جرّب الصوت</button>
+            title="استمع إلى صوت التنبيه (ويُفعّل الصوت في المتصفح)">🔊 جرّب الصوت</button>
           <button onClick={() => { setSiteSoundMuted(!muted); setMuted(!muted) }}
             className="rounded-xl border border-slate-200 px-3 py-1.5 text-sm font-bold text-slate-600 hover:bg-slate-50">
-            {muted ? '🔇 الصوت مكتوم' : '🔔 الصوت شغّال'}
+            {muted ? '🔇 الصوت مكتوم' : '🔔 الصوت مفعّل'}
           </button>
         </div>
       </div>
@@ -102,12 +102,12 @@ function AlertsTab() {
         <>
           <h2 className="mt-5 text-lg font-black text-slate-700">📍 الكادر وصل للموقع</h2>
           {onSite.length === 0
-            ? <p className="mt-2 rounded-xl bg-slate-50 p-4 text-slate-500">ماكو كادر وصل لموقع حجز {day === todayBaghdad() ? 'لحد هسه اليوم' : 'بهذا اليوم'}.</p>
+            ? <p className="mt-2 rounded-xl bg-slate-50 p-4 text-slate-500">لم يصل أي كادر إلى موقع حجز {day === todayBaghdad() ? 'حتى الآن اليوم' : 'في هذا اليوم'}.</p>
             : <div className="mt-2 grid gap-3 md:grid-cols-2">{onSite.map((a) => <SiteAlertCard key={a.id} a={a} onHandled={() => setReload((n) => n + 1)} />)}</div>}
 
           <h2 className="mt-6 text-lg font-black text-slate-700">🏢 حجوزات جديدة لجهات كبيرة</h2>
           {big.length === 0
-            ? <p className="mt-2 rounded-xl bg-slate-50 p-4 text-slate-500">ماكو حجز جديد لجهة كبيرة {day === todayBaghdad() ? 'اليوم' : 'بهذا اليوم'}.</p>
+            ? <p className="mt-2 rounded-xl bg-slate-50 p-4 text-slate-500">لا يوجد حجز جديد لجهة كبيرة {day === todayBaghdad() ? 'اليوم' : 'في هذا اليوم'}.</p>
             : <div className="mt-2 grid gap-3 md:grid-cols-2">{big.map((a) => <SiteAlertCard key={a.id} a={a} onHandled={() => setReload((n) => n + 1)} />)}</div>}
         </>
       )}
@@ -138,7 +138,7 @@ function BigTab() {
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2">
-        {([['active', 'الشغّالة هسه'], ['recent', 'آخر ٩٠ يوم']] as ['active' | 'recent', string][]).map(([k, l]) => (
+        {([['active', 'الجارية الآن'], ['recent', 'آخر ٩٠ يوم']] as ['active' | 'recent', string][]).map(([k, l]) => (
           <button key={k} onClick={() => setScope(k)}
             className={`rounded-xl px-3 py-1.5 text-sm font-bold ${scope === k ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{l}</button>
         ))}
@@ -150,7 +150,7 @@ function BigTab() {
           {[...byWord.entries()].map(([w, n]) => (
             <span key={w} className="rounded-full bg-violet-50 px-3 py-1 font-bold text-violet-800 ring-1 ring-violet-200">🏢 {w}: {n}</span>
           ))}
-          {byWord.size === 0 && <span className="text-slate-500">ماكو حجز كبير بهالنطاق.</span>}
+          {byWord.size === 0 && <span className="text-slate-500">لا يوجد حجز كبير في هذا النطاق.</span>}
         </div>
       )}
       {err && <p className="mt-4 rounded-lg bg-red-50 p-3 text-red-600">{err}</p>}
@@ -162,7 +162,7 @@ function BigTab() {
               <tr>
                 <th className="px-3 py-2">الحجز</th>
                 <th className="px-3 py-2">الجهة</th>
-                <th className="px-3 py-2">انفرز بـ</th>
+                <th className="px-3 py-2">فُرز بكلمة</th>
                 <th className="px-3 py-2">الحالة</th>
                 <th className="px-3 py-2">الموعد</th>
               </tr>
@@ -220,15 +220,15 @@ function WordsTab() {
       const r = await siteAlertsApi.setKeywords(words)
       setWords(r.keywords); setSaved(r.keywords)
       resetBigClientKeywords()
-      notify('✅ انحفظت كلمات الفرز', 'success')
+      notify('✅ حُفظت كلمات الفرز', 'success')
     } catch (e) { notify(errMsg(e, 'تعذر الحفظ')) } finally { setBusy(false) }
   }
 
   return (
     <div className="max-w-2xl">
       <p className="text-sm text-slate-600">
-        الحجز الي اسم زبونه <b>يبدي</b> بوحدة من هاي الكلمات ينحسب جهة كبيرة (مو بيت ولا زبون عادي): ينفرز بـ«🏢 الحجوزات الكبيرة»
-        وينبّه أصحاب الصلاحية أول ما ينسجّل. الكتابة ما تفرق: «جامعه» = «جامعة»، و«الجامعة» = «جامعة».
+        الحجز الذي <b>يبدأ</b> اسم زبونه بإحدى هذه الكلمات يُعدّ جهة كبيرة (لا منزلاً ولا زبوناً عادياً): يُفرز في «🏢 الحجوزات الكبيرة»
+        ويُنبَّه أصحاب الصلاحية فور تسجيله. طريقة الكتابة لا تؤثر: «جامعه» = «جامعة»، و«الجامعة» = «جامعة».
       </p>
       {err && <p className="mt-3 rounded-lg bg-red-50 p-3 text-red-600">{err}</p>}
       {words && (
@@ -237,10 +237,10 @@ function WordsTab() {
             {words.map((w) => (
               <span key={w} className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-3 py-1 text-sm font-bold text-violet-800">
                 🏢 {w}
-                <button onClick={() => setWords(words.filter((x) => x !== w))} className="rounded-full px-1 text-violet-500 hover:bg-violet-200 hover:text-violet-900" title={`شيل «${w}»`}>×</button>
+                <button onClick={() => setWords(words.filter((x) => x !== w))} className="rounded-full px-1 text-violet-500 hover:bg-violet-200 hover:text-violet-900" title={`إزالة «${w}»`}>×</button>
               </span>
             ))}
-            {words.length === 0 && <span className="text-sm text-amber-700">⚠️ ماكو كلمات — ولا حجز راح ينفرز.</span>}
+            {words.length === 0 && <span className="text-sm text-amber-700">⚠️ لا توجد كلمات — لن يُفرز أي حجز.</span>}
           </div>
           <div className="mt-4 flex gap-2">
             <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') add() }}
@@ -253,8 +253,8 @@ function WordsTab() {
               className="rounded-xl bg-brand-600 px-5 py-2 font-black text-white hover:bg-brand-700 disabled:opacity-40">
               {busy ? '…' : '💾 احفظ'}
             </button>
-            {changed && <span className="text-sm text-amber-700">عندك تغيير ما انحفظ</span>}
-            <span className="ms-auto text-xs text-slate-400">التغيير يطبّق على الفرز والحجوزات الجديدة فوراً</span>
+            {changed && <span className="text-sm text-amber-700">لديك تغيير غير محفوظ</span>}
+            <span className="ms-auto text-xs text-slate-400">يُطبَّق التغيير على الفرز والحجوزات الجديدة فوراً</span>
           </div>
         </>
       )}

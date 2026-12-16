@@ -64,6 +64,6 @@ export async function announceSiteAlert(kind: 'ON_SITE' | 'BIG_CLIENT') {
   if (isSiteSoundMuted()) return
   await siteChime()
   sayArabic(kind === 'ON_SITE'
-    ? 'تنبيه من ماتركس. الكادر وصل لموقع الحجز. تواصل وياهم واطلب صور الشغل.'
+    ? 'تنبيه من ماتركس. وصل الكادر إلى موقع الحجز. تواصل معهم واطلب صور العمل.'
     : 'تنبيه من ماتركس. حجز جديد لجهة كبيرة.')
 }
