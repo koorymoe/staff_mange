@@ -162,6 +162,8 @@ type MatrixAgent struct {
 	plainNames bool
 	// name اسم الوكيل بالقياس (MATRIX/IRIS) — RegisterGrowthTools يحدده. فارغ = بلا قياس.
 	name string
+	// formulaTools أدوات المعادلات لموظف (دازاي 12-16) — تنبني لكل رسالة حسب صلاحيته (RegisterFormulaTools)
+	formulaTools func(userID string, top bool) []agentTool
 }
 
 // ShowNames يطفّي إخفاء الأسماء لهالوكيل — للسكرتير وحده.

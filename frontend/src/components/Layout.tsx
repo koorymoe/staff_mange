@@ -54,6 +54,7 @@ const notifTargets: Record<string, string> = {
   DEDUCTION_REVIEW: '/deductions',
   DEDUCTION_NOTICE: '/my-deductions',
   FORMULA_ALERT: '/formulas',
+  FORMULA_DRAFT: '/formulas',
   kpi_leaderboard: '/kpi',
   authz_violation: '/owner-security',
   job_duration_overrun: '/missions',

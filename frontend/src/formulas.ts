@@ -45,7 +45,12 @@ export type FormulaDraft = {
   expression: string | null; resultType: FormulaType | null; direction: FormulaDirection | null; reply: string | null
   status: 'proposed' | 'failed' | 'applied' | 'rejected'; appliedFormulaId: string | null
   createdAt: string; decidedAt: string | null; test?: FormulaTest
+  /** منو كتبها (دازاي 12-16) */
+  byName?: string | null
 }
+
+/** (دازاي 12-16) صاحب «كتابة المعادلات» بلا «اعتماد»: الحفظ يرجّع مسودة تنتظر الاعتماد بدل المعادلة */
+export type FormulaSaved = Formula | { draft: FormulaDraft }
 
 // ═══ 📏 مقاس الوحدات (دازاي 12-14) ═══
 export type UnitMeasure = {
@@ -91,8 +96,8 @@ export const formulasApi = {
   sheet: (module: string, q = '') => apiRequest<FormulaSheet>('/formulas/sheet' + qs({ module, q })),
   alerts: () => apiRequest<FormulaAlert[]>('/formulas/alerts'),
   units: () => apiRequest<UnitMeasures>('/formulas/units'),
-  create: (f: FormulaInput) => apiRequest<Formula>('/formulas', post(f)),
-  update: (id: string, f: FormulaInput) => apiRequest<Formula>(`/formulas/${id}`, put(f)),
+  create: (f: FormulaInput) => apiRequest<FormulaSaved>('/formulas', post(f)),
+  update: (id: string, f: FormulaInput) => apiRequest<FormulaSaved>(`/formulas/${id}`, put(f)),
   setEnabled: (id: string, enabled: boolean) => apiRequest<Formula>(`/formulas/${id}/enabled`, post({ enabled })),
   archive: (id: string) => apiRequest<{ ok: boolean }>(`/formulas/${id}/archive`, post({})),
   restore: (id: string, version: number) => apiRequest<Formula>(`/formulas/${id}/restore`, post({ version })),

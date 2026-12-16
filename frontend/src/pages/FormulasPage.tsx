@@ -15,6 +15,8 @@ import {
 // «كل جزء بالنظام اريد اخليله معادلات… تشمل اف وايلس وتشمل كلشي كانما برمجه… ادخال يدوي».
 // كل قسم إله معادلاته: المالك يكتبها بالعربي ويجرّبها على سجلات حقيقية قبل الحفظ، أو يطلب من
 // ماتركس يكتبها ويعتمدها هو. كل تعديل نسخة تنرجع، وماكو حذف (أرشفة).
+// (دازاي 12-16) والمالك يمنح «كتابة المعادلات» و«اعتماد المعادلات» للشخص (حتى مدير النظام ينتظره):
+// الكتابة وحدها = مسودة تنتظر الاعتماد، والاعتماد = يعتمد ويشغّل ويطفي ويؤرشف ويرجّع نسخة.
 
 const inp = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500'
 const btn = 'rounded-lg px-3 py-1.5 text-sm font-bold disabled:opacity-50'
@@ -270,6 +272,8 @@ function DraftView({ draft, module, catalog, canEdit, onClose, onDone }: {
   const [busy, setBusy] = useState(false)
   const open = draft.status === 'proposed'
   const fromRegister = draft.request.startsWith('📑')
+  const manual = draft.request.startsWith('✍️')
+  const manualNote = draft.request.replace(/^✍️ كتابة يدوية( — )?/, '')
   const apply = async (f?: FormulaInput) => {
     setBusy(true)
     try {
@@ -283,12 +287,12 @@ function DraftView({ draft, module, catalog, canEdit, onClose, onDone }: {
   }
   if (editing && module && draft.expression) {
     const desc = (draft.description ?? '').replace(/^🔔\s*/, '')
-    return <FormulaEditor catalog={catalog} module={module} title={fromRegister ? '📑 عدّل المسودة واعتمدها' : '🤖 عدّل مسودة ماتركس واعتمدها'} onClose={() => setEditing(false)}
+    return <FormulaEditor catalog={catalog} module={module} title={fromRegister || manual ? '📑 عدّل المسودة واعتمدها' : '🤖 عدّل مسودة ماتركس واعتمدها'} onClose={() => setEditing(false)}
       initial={{ name: draft.name ?? '', description: desc, expression: draft.expression, resultType: draft.resultType ?? 'number', direction: draft.direction ?? '', notify: (draft.description ?? '').startsWith('🔔') }}
       onSave={(f) => apply(f)} />
   }
   return (
-    <Modal title={fromRegister ? '📑 مسودة من السجل الموحد' : '🤖 مسودة ماتركس'} onClose={onClose} size="lg" busy={busy}
+    <Modal title={fromRegister ? '📑 مسودة من السجل الموحد' : manual ? '✍️ مسودة مكتوبة يدوياً' : '🤖 مسودة ماتركس'} onClose={onClose} size="lg" busy={busy}
       footer={open && canEdit ? (
         <div className="flex flex-wrap gap-2">
           <button disabled={busy} onClick={() => apply()} className={`${btn} bg-emerald-600 text-white`}>✅ اعتمد</button>
@@ -297,7 +301,10 @@ function DraftView({ draft, module, catalog, canEdit, onClose, onDone }: {
         </div>
       ) : undefined}>
       <div className="space-y-3 text-sm" dir="rtl">
-        <p className="rounded-lg bg-slate-100 p-2"><b>{fromRegister ? 'من ملفك:' : 'طلبك:'}</b> {fromRegister ? draft.request.replace(/^📑 السجل الموحد — /, '') : draft.request}</p>
+        {draft.byName && <p className="text-xs text-slate-500">✍️ كتبها: <b className="text-slate-700">{draft.byName}</b> · {fmtDate(draft.createdAt)}</p>}
+        {manual
+          ? manualNote && <p className="rounded-lg bg-slate-100 p-2"><b>ملاحظة الكاتب:</b> {manualNote}</p>
+          : <p className="rounded-lg bg-slate-100 p-2"><b>{fromRegister ? 'من ملفك:' : 'الطلب:'}</b> {fromRegister ? draft.request.replace(/^📑 السجل الموحد — /, '') : draft.request}</p>}
         {draft.reply && <p className="whitespace-pre-wrap rounded-lg bg-violet-50 p-2 text-violet-950"><b>{fromRegister ? 'الصياغة:' : 'ماتركس:'}</b> {draft.reply}</p>}
         {draft.expression && (
           <>
@@ -323,12 +330,13 @@ function DraftView({ draft, module, catalog, canEdit, onClose, onDone }: {
           </div>
         )}
         {!open && <p className="text-xs text-slate-500">الحالة: {({ applied: '✅ معتمدة', rejected: '❌ مرفوضة', failed: '⚠️ لم تُكتب', proposed: '' })[draft.status]}</p>}
+        {open && !canEdit && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-900">⏳ بانتظار الاعتماد — يعتمدها المالك أو من منحه «اعتماد المعادلات».</p>}
       </div>
     </Modal>
   )
 }
 
-function AskMatrix({ module, formula, onClose, onDraft }: { module: FormulaModule; formula?: Formula; onClose: () => void; onDraft: (d: FormulaDraft) => void }) {
+function AskMatrix({ module, formula, canApprove, onClose, onDraft }: { module: FormulaModule; formula?: Formula; canApprove: boolean; onClose: () => void; onDraft: (d: FormulaDraft) => void }) {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -340,7 +348,7 @@ function AskMatrix({ module, formula, onClose, onDraft }: { module: FormulaModul
     <Modal title={formula ? `🤖 ماتركس يعدّل «${formula.name}»` : `🤖 اطلب من ماتركس معادلة لـ«${module.label}»`} onClose={onClose} busy={busy}
       footer={<button disabled={busy || text.trim().length < 3} onClick={send} className={`${btn} bg-violet-600 text-white`}>{busy ? '⏳ ماتركس يكتب ويجرّب…' : 'أرسل'}</button>}>
       <div className="space-y-2 text-sm" dir="rtl">
-        <p className="text-slate-600">اشرح بكلماتك ما تريد. يكتب ماتركس المعادلة ويجربها على سجلات حقيقية، ولا تدخل العمل إلا بعد أن تعتمدها أنت.</p>
+        <p className="text-slate-600">اشرح بكلماتك ما تريد. يكتب ماتركس المعادلة ويجربها على سجلات حقيقية، ولا تدخل العمل إلا {canApprove ? 'بعد أن تعتمدها أنت' : 'بعد اعتمادها من المالك أو ممن يملك صلاحية الاعتماد'}.</p>
         <textarea className={inp} rows={4} value={text} onChange={(e) => setText(e.target.value)} autoFocus
           placeholder={formula ? 'مثال: اجعل الأصفر من ٥ وليس من ١٠' : 'مثال: أريد أن يصبح المشروع أحمر إذا تأخر عن الجدول أكثر من ١٠٪، وأصفر إذا تأخر قليلاً'} />
         {err && <p className="rounded-lg bg-red-50 px-3 py-2 text-red-700">{err}</p>}
@@ -393,8 +401,11 @@ function SheetView({ module }: { module: FormulaModule }) {
 type Tab = 'formulas' | 'sheet'
 
 export default function FormulasPage() {
-  const { employee } = useSession()
+  const { employee, permissions } = useSession()
   const isOwner = employee?.actualRole === 'OWNER'
+  // (دازاي 12-16) نفس قاعدة الخادم: المالك، أو من منحه المالك الصلاحية بيده (مدير النظام لا يعبر بدوره)
+  const canWrite = isOwner || permissions.includes('formulas_write')
+  const canApprove = isOwner || permissions.includes('formulas_approve')
   const [params, setParams] = useSearchParams()
   const [catalog, setCatalog] = useState<FormulaCatalog | null>(null)
   const [list, setList] = useState<Formula[]>([])
@@ -470,14 +481,16 @@ export default function FormulasPage() {
           <h1 className="text-2xl font-black">🧮 المعادلات</h1>
           <p className="text-sm text-slate-600">كل قسم بالنظام إله معادلاته — تكتبها بإيدك أو تطلبها من ماتركس، تجربها على بيانات حقيقية، وكل تعديل يُحفظ كنسخة.</p>
         </div>
-        {!isOwner && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-900">👀 للعرض والتجربة فقط — الإضافة والتعديل للمالك</p>}
+        {!canWrite && !canApprove && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-xs text-amber-900">👀 للعرض والتجربة فقط — الإضافة والاعتماد بصلاحية يمنحها المالك</p>}
+        {canWrite && !canApprove && <p className="rounded-lg bg-violet-50 px-3 py-1.5 text-xs text-violet-900">✍️ ما تكتبه يُحفظ مسودة، ولا يدخل العمل إلا بعد اعتماده</p>}
+        {canApprove && !canWrite && <p className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs text-emerald-900">✅ لديك صلاحية الاعتماد: تعتمد المسودات وتشغّل المعادلات وتطفئها</p>}
       </header>
 
       {(openDrafts.length > 0 || alerts.length > 0) && (
         <div className="grid gap-3 md:grid-cols-2">
           {openDrafts.length > 0 && (
             <section className="rounded-xl border border-violet-200 bg-violet-50 p-3">
-              <h2 className="mb-2 font-bold text-violet-900">📝 مسودات بانتظار اعتمادك ({openDrafts.length})</h2>
+              <h2 className="mb-2 font-bold text-violet-900">📝 مسودات بانتظار {canApprove ? 'اعتمادك' : 'الاعتماد'} ({openDrafts.length})</h2>
               <ul className="space-y-1 text-sm">
                 {openDrafts.slice(0, 6).map((d) => (
                   <li key={d.id}>
@@ -537,7 +550,7 @@ export default function FormulasPage() {
                   <button onClick={() => setTab('formulas')} className={`px-3 py-1.5 ${tab === 'formulas' ? 'bg-slate-800 text-white' : ''}`}>المعادلات</button>
                   <button onClick={() => setTab('sheet')} className={`px-3 py-1.5 ${tab === 'sheet' ? 'bg-slate-800 text-white' : ''}`}>📊 جدول النتائج</button>
                 </div>
-                {isOwner && <>
+                {canWrite && <>
                   <button onClick={() => setAsk({})} className={`${btn} bg-violet-600 text-white`}>🤖 اطلب من ماتركس</button>
                   <button onClick={() => setEditor({ formula: null })} className={`${btn} bg-brand-600 text-white`}>➕ معادلة جديدة</button>
                 </>}
@@ -548,7 +561,7 @@ export default function FormulasPage() {
               <>
                 {list.length === 0 && (
                   <div className="rounded-xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
-                    لا توجد معادلات في «{module.label}» بعد.{isOwner && ' اضغط «➕ معادلة جديدة» أو «🤖 اطلب من ماتركس».'}
+                    لا توجد معادلات في «{module.label}» بعد.{canWrite && ' اضغط «➕ معادلة جديدة» أو «🤖 اطلب من ماتركس».'}
                   </div>
                 )}
                 <ul className="space-y-2">
@@ -563,10 +576,12 @@ export default function FormulasPage() {
                         <span className="text-xs text-slate-400">نسخة {f.version}{f.updatedBy && ` · ${f.updatedBy}`}</span>
                         <div className="ms-auto flex flex-wrap gap-1">
                           <button onClick={() => setVersionsOf(f)} className={`${btn} bg-slate-100 text-slate-700`}>📜 النسخ</button>
-                          {isOwner && <>
+                          {canWrite && <>
                             <button onClick={() => setEditor({ formula: f })} className={`${btn} bg-slate-100 text-slate-700`}>✏️ تعديل</button>
                             <button onClick={() => setAsk({ formula: f })} className={`${btn} bg-violet-50 text-violet-700`}>🤖</button>
-                            <button disabled={busyId === f.id} onClick={() => toggle(f)} className={`${btn} ${f.enabled ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-700'}`}>{f.enabled ? '⏸ أطفي' : '▶️ شغّل'}</button>
+                          </>}
+                          {canApprove && <>
+                            <button disabled={busyId === f.id} onClick={() => toggle(f)} className={`${btn} ${f.enabled ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-700'}`}>{f.enabled ? '⏸ أطفئ' : '▶️ شغّل'}</button>
                             <button disabled={busyId === f.id} onClick={() => archive(f)} className={`${btn} bg-red-50 text-red-700`}>أرشف</button>
                           </>}
                         </div>
@@ -591,15 +606,17 @@ export default function FormulasPage() {
             : { name: '', description: '', expression: '', resultType: 'number', notify: false, direction: '' }}
           onClose={() => setEditor(null)}
           onSave={async (f) => {
-            if (editor.formula) await formulasApi.update(editor.formula.id, f)
-            else await formulasApi.create({ ...f, module: module.key })
-            notify('✅ حُفظت المعادلة', 'success'); setEditor(null); refresh()
+            const saved = editor.formula ? await formulasApi.update(editor.formula.id, f) : await formulasApi.create({ ...f, module: module.key })
+            // صاحب الكتابة بلا اعتماد: تُحفظ مسودة تنتظر الاعتماد (الخادم يقرر)
+            if ('draft' in saved) notify('📝 حُفظت مسودة — لا تدخل العمل إلا بعد اعتمادها', 'success')
+            else notify('✅ حُفظت المعادلة', 'success')
+            setEditor(null); refresh()
           }} />
       )}
-      {versionsOf && <VersionsModal formula={versionsOf} canEdit={isOwner} onClose={() => setVersionsOf(null)} onRestored={() => { setVersionsOf(null); refresh() }} />}
-      {ask && module && <AskMatrix module={module} formula={ask.formula} onClose={() => setAsk(null)} onDraft={(d) => { setAsk(null); setDraft(d); refresh() }} />}
+      {versionsOf && <VersionsModal formula={versionsOf} canEdit={canApprove} onClose={() => setVersionsOf(null)} onRestored={() => { setVersionsOf(null); refresh() }} />}
+      {ask && module && <AskMatrix module={module} formula={ask.formula} canApprove={canApprove} onClose={() => setAsk(null)} onDraft={(d) => { setAsk(null); setDraft(d); refresh() }} />}
       {draft && (
-        <DraftView draft={draft} module={catalog.modules.find((m) => m.key === draft.module)} catalog={catalog} canEdit={isOwner}
+        <DraftView draft={draft} module={catalog.modules.find((m) => m.key === draft.module)} catalog={catalog} canEdit={canApprove}
           onClose={() => setDraft(null)} onDone={() => { setDraft(null); refresh() }} />
       )}
     </div>

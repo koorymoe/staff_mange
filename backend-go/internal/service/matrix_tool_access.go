@@ -44,12 +44,18 @@ var matrixToolAccess = map[string][]string{
 	"quotation_from_template": {QuotationPermCreate, QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
 	// (ع/ل) 12-15 ماتركس يسوي عروض الأسعار — الأسعار والمسودة والكتالوج بصلاحية الإنشاء فما فوق،
 	// والبروفايل والتعديل وعروضي بس لـ«عروضي» و«كل العروض» (الإنشاء فقط ما يشوف عروض سابقة).
-	"price_lookup":       {QuotationPermCreate, QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
-	"catalog_products":   {QuotationPermCreate, QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
-	"quotation_draft":    {QuotationPermCreate, QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
-	"quotation_profile":  {QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
-	"quotation_edit":     {QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
-	"my_quotations":      {QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
+	"price_lookup":      {QuotationPermCreate, QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
+	"catalog_products":  {QuotationPermCreate, QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
+	"quotation_draft":   {QuotationPermCreate, QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
+	"quotation_profile": {QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
+	"quotation_edit":    {QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
+	"my_quotations":     {QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
+	// (دازاي 12-16) 🧮 المعادلات — مفتاحا مالك يمنحهن للشخص. الأدوات نفسها تنبني بس لمن يستحقها
+	// (FormulaService.chatTools)، حتى مدير النظام ما ياخذ formula_propose بلا «كتابة المعادلات».
+	"formula_modules": {model.PermFormulasWrite, model.PermFormulasApprove},
+	"formula_fields":  {model.PermFormulasWrite, model.PermFormulasApprove},
+	"formula_try":     {model.PermFormulasWrite, model.PermFormulasApprove},
+	"formula_propose": {model.PermFormulasWrite},
 	// query_data / describe_data: مو بالخريطة = للمالك والمدير بس
 }
 
@@ -127,6 +133,9 @@ func (a *MatrixAgent) StaffTools(db *sqlx.DB, userID string, top bool, perms []s
 	out := append(MatrixSelfTools(db, userID), raiseManagerRequestTool(db, userID), fleetLogsTool(db))
 	out = append(out, quotationTemplateTools(db, userID, "")...)
 	out = append(out, quotationBuildTools(db, userID, "")...)
+	if a.formulaTools != nil {
+		out = append(out, a.formulaTools(userID, top)...)
+	}
 	if !top {
 		out = append(out, a.ScopedDataTools(MatrixDataScope(perms))...)
 	}

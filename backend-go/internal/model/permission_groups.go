@@ -39,6 +39,7 @@ var PermissionGroups = []PermissionGroup{
 	{Key: "vehicles", Title: "🚗 المركبات", Perms: []string{"vehicle_management", "vehicle_admin"}},
 	{Key: "me", Title: "👤 أنا (بنود القائمة)", Perms: []string{"me_field_tasks", "me_handovers", "me_handover_invoices", "me_paperwork", "me_service_invoice", "me_my_work", "me_service_report", "me_tool_custody", "me_my_inventory", "me_attendance", "me_leaves", "me_remote_hours", "me_assigned_projects", "me_tech_projects", "me_expenses", "me_my_position", "me_my_rating", "me_manager_requests", "me_gps_board", "me_car_wash"}},
 	{Key: "agents", Title: "🤖 الوكلاء", Perms: []string{"agent_matrix", "agent_quality", "agent_booking", "whatsapp_chats", "bot_reports"}},
+	{Key: "formulas", Title: "🧮 المعادلات", Perms: []string{PermFormulasWrite, PermFormulasApprove}},
 	{Key: "units", Title: "🏢 الوحدات والأقسام",
 		Perms: []string{"unit_technicians", "unit_service", "unit_design", "unit_pr", "unit_quality", "unit_monitoring", "unit_procurement", "unit_finance",
 			"unit_hr", "unit_projects", "unit_it", "design_forms", "design_gallery", "plan_sheet_fields", "media", "it_assets", "it_stats", "privacy_policy_manage", "work_reports"}},
@@ -53,4 +54,7 @@ var PermissionOwnerOnly = map[string]string{
 	"employee_suspend": "إيقاف الحسابات — قرار المالك",
 	"company_costs":    "الرواتب والتكاليف — المالك يمنحها بيده",
 	"oversight_view":   "الرقابة والتدقيق (مشاهدة) — المالك يمنحها بيده",
+	// (دازاي 12-16) المعادلات: «المدير ينتظر لحد ما انطيه» — حتى مدير النظام ما ياخذها إلا من المالك
+	PermFormulasWrite:   "كتابة المعادلات — المالك يمنحها بيده",
+	PermFormulasApprove: "اعتماد المعادلات — المالك يمنحه بيده",
 }

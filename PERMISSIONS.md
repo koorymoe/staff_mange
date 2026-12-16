@@ -50,6 +50,8 @@
 | `quality_control` | الجودة (متابعة مشاكل التنفيذ والرقابة) | مسارات الجودة (middleware `requireQuality`) | تحقق مباشر بـ `main.go` |
 | `leader_basket` | سلة الليدر (فاتورة الليدر / المواد والمنظومات المختارة) | قراءة/إدارة فواتير الليدر (middleware `requireLeaderBasket` — `RequireLeaderOrPermission`) | تُمنح تلقائياً لكل موظف `isLeader=true` (شوف `grantLeaderBasketToLeaders`)؛ الأدمن يقدر يمنحها كمان لموظف MONITOR يدوياً بدون ما يصير ليدر فعلياً |
 | `crew_management` | متابعة تنسيق الحجوزات (حجوزات موجّهة قبل التثبيت) | تدقيق المراقب على الحجوزات بحالة PENDING قبل ما يثبّتها الإداري (middleware `requireCrewManagement`، مسار `GET /api/bookings/pending-audit`) | تحقق مباشر بـ `main.go`؛ لا تُمنح افتراضياً لأي دور — تُمنح يدوياً فقط |
+| `formulas_write` | المعادلات: كتابة (يدوياً أو مع ماتركس) — تُحفظ مسودة تنتظر الاعتماد | `POST /api/formulas` و`PUT /api/formulas/{id}` و`POST /api/formulas/drafts` + أداة ماتركس `formula_propose` | **مفتاح مالك** (`PermissionOwnerOnly`): المالك يمنحه للشخص بيده، ما يدخل دور ولا منصب، ومدير النظام ما يعبره بدوره. بلا `formulas_approve` الحفظ يصير مسودة (المعالج يقرر) |
+| `formulas_approve` | المعادلات: اعتماد (يعتمد المسودات أو يرفضها، ويشغّل ويطفئ ويؤرشف ويرجّع نسخة) | مسارات اعتماد المسودة ورفضها، وتشغيل المعادلة وإطفائها وأرشفتها وإرجاع نسخة، وترتيبها (`/api/formulas/...`) | **مفتاح مالك** مثل اللي فوكه. ويا `formulas_write` الكتابة تدخل الشغل مباشرة مثل المالك |
 
 > ملاحظة على العمود الأخير: الصلاحيات المذكور فيها middleware صريح بـ`main.go` تُفرض على مستوى
 > المسار (route) مباشرة عن طريق `RequirePermission`. البقية غالباً تُتحقق منها الواجهة/منطق الخدمة
