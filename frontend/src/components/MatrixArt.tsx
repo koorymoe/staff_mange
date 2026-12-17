@@ -43,6 +43,9 @@ const PATHS = {
   copy: 'M8.5 8.5h11v11h-11zM15.5 8.5V4.5h-11v11h4',
   check: 'M5 12.5l4.5 4.5L19 7',
   history: 'M3.5 12a8.5 8.5 0 1 0 2.8-6.3M3.5 4v4.5H8M12 7.5V12l3 2',
+  pen: 'M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5zM13.5 7l3 3M4 20h6',
+  refresh: 'M19.5 10A8 8 0 0 0 5.4 7.2L4 8.8M4 4.5v4.3h4.3M4.5 14a8 8 0 0 0 14.1 2.8l1.4-1.6M20 19.5v-4.3h-4.3',
+  chev: 'M14.5 6l-6 6 6 6',
 } as const
 
 export type MxIconName = keyof typeof PATHS

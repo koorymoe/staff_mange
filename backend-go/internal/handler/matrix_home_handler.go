@@ -26,6 +26,8 @@ import (
 type MatrixHomeDeps struct {
 	LateFocus func() (*service.LateFocus, error)
 	Projects  func() (open, stuck int, err error)
+	// ProjectsReport قائمة المشاريع بحكمها (نفس أداة project_delays) — لقسم «المشاريع» بماتركس
+	ProjectsReport func() (*service.ProjectsReport, error)
 }
 
 // SetHomeDeps يربط مصادر الأرقام (من main بعد بناء الخدمات).
@@ -134,6 +136,12 @@ func (h *MatrixChatHandler) Home(w http.ResponseWriter, r *http.Request) {
 		return false
 	}
 
+	// 🧭 (ع 12-17) قسم من قائمة ماتركس اليمنى: يبقى داخل ماتركس بدل ما يرجع للنظام
+	if key := r.URL.Query().Get("area"); key != "" && key != "home" {
+		h.areaView(w, key, areaCtx{me: me, top: top, can: can, has: has})
+		return
+	}
+
 	actions := make([]homeAction, 0, homeActionLimit)
 	for _, d := range homeActions {
 		if len(actions) >= homeActionLimit {
@@ -152,6 +160,7 @@ func (h *MatrixChatHandler) Home(w http.ResponseWriter, r *http.Request) {
 	WriteJSON(w, http.StatusOK, map[string]any{
 		"tiles":   h.homeTiles(me, top, can, has),
 		"actions": actions,
+		"areas":   visibleAreas(areaCtx{me: me, top: top, can: can, has: has}),
 		"voice":   map[string]bool{"listen": len(h.voice.STT) > 0, "speak": h.voice.TTS.Enabled()},
 		"enabled": h.agent.Enabled("CHAT"),
 	})

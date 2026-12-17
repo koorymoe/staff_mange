@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import Modal from '../ui/Modal'
 import AgentFeedback from './AgentFeedback'
 import EmployeeAvatar from './EmployeeAvatar'
@@ -11,6 +11,8 @@ import {
   api,
   streamMatrixChat,
   type MatrixChatMessage,
+  type MatrixArea,
+  type MatrixAreaView,
   type MatrixChatRow,
   type MatrixHome,
   type MatrixHomeAction,
@@ -98,16 +100,9 @@ const TOOL_AR: Record<string, string> = {
 }
 const toolName = (t: string) => TOOL_AR[t] ?? t
 
-// القائمة اليمنى (مثل التصميم): كل بند يروح لأول شاشة مسموحة للشخص من بدائله، وإذا ولا وحدة — ما يطلع
-const RAIL: { label: string; icon: string; paths: string[] }[] = [
-  { label: 'الرئيسية', icon: 'home', paths: ['/'] },
-  { label: 'المشاريع', icon: 'layers', paths: ['/projects', '/mgmt-projects', '/unit-projects', '/my-projects', '/tech-projects'] },
-  { label: 'المهام', icon: 'tasks', paths: ['/extra-tasks', '/my-tasks'] },
-  { label: 'الموظفون', icon: 'users', paths: ['/employees', '/mgmt-employees'] },
-  { label: 'الحجوزات', icon: 'calendar', paths: ['/bookings', '/unit-bookings', '/tech-bookings'] },
-  { label: 'الشكاوى والجودة', icon: 'shield', paths: ['/quality-desk', '/complaints', '/unit-quality', '/quality'] },
-  { label: 'التقارير', icon: 'chart', paths: ['/reports-desk', '/staff-reports', '/weekly-report'] },
-]
+// 🧭 (ع 12-17) «من اضغط عليهن يرجعني للنظام… اريد يطلعلي تفاصيل لكل وحده منهن خاصة بماتركس»:
+// أقسام القائمة اليمنى تجي من السيرفر (حسب صلاحيات الشخص) وتنفتح **داخل** ماتركس.
+const HOME_AREA: MatrixArea = { key: 'home', title: 'الرئيسية', sub: '', icon: 'home' }
 
 const VOICE_KEY = 'matrix:voice-reply'
 const REC_MAX = 120 // ثانية — بصمة أطول من دقيقتين تنقطع وتنرسل
@@ -209,6 +204,10 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
   const [moreCards, setMoreCards] = useState(false)
   const [plusOpen, setPlusOpen] = useState(false)
   const [drawer, setDrawer] = useState<'rail' | 'history' | null>(null)
+  // 🧭 القسم المفتوح بالقائمة (?area=) — زر الرجوع بالمتصفح يرجع للقسم السابق
+  const [params, setParams] = useSearchParams()
+  const [areaReload, setAreaReload] = useState(0)
+  const [areaData, setAreaData] = useState<{ key: string; view?: MatrixAreaView; error?: string } | null>(null)
   // الجرس
   const [notifOpen, setNotifOpen] = useState(false)
   const [notifs, setNotifs] = useState<AppNotification[] | null>(null)
@@ -271,6 +270,29 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
       alive = false
     }
   }, [homeReload])
+  // القسم يُجلب بس إذا السيرفر عرضه لهالشخص (areas) — ما ننادي قسماً مو إله
+  const areas = home?.areas?.length ? home.areas : [HOME_AREA]
+  const wanted = page ? params.get('area') ?? 'home' : 'home'
+  const area = areas.some((a) => a.key === wanted) ? wanted : 'home'
+  const areaKey = `${area}#${areaReload}`
+  useEffect(() => {
+    if (area === 'home') return
+    let alive = true
+    const ctl = new AbortController()
+    api
+      .getMatrixArea(area, ctl.signal)
+      .then((view) => {
+        if (alive) setAreaData({ key: areaKey, view })
+      })
+      .catch((e: unknown) => {
+        if (alive) setAreaData({ key: areaKey, error: e instanceof Error ? e.message : 'تعذّر تحميل القسم' })
+      })
+    return () => {
+      alive = false
+      ctl.abort()
+    }
+  }, [area, areaKey])
+  const areaCur = area !== 'home' && areaData?.key === areaKey ? areaData : null
   useEffect(() => {
     if (!page) return
     let alive = true
@@ -368,14 +390,6 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
     return () => window.clearInterval(t)
   }, [rec])
 
-  const rail = useMemo(() => {
-    const ctx = { employee, permissions, gpsServiceId }
-    return RAIL.flatMap((r) => {
-      const to = r.paths.find((p) => p === '/' || owner || isPathAllowed(p, ctx) === true)
-      return to ? [{ ...r, to }] : []
-    })
-  }, [employee, permissions, gpsServiceId, owner])
-
   const attach = async (f: File | null | undefined) => {
     if (busy || !f || !f.type.startsWith('image/')) return
     try {
@@ -387,8 +401,7 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
     }
   }
 
-  const newChat = () => {
-    if (busy) return
+  const clearChat = () => {
     skipHistory.current = null
     setCur(null)
     setMsgs([])
@@ -399,7 +412,30 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
     setHistoryFailed(false)
     setFixing(null)
     setDrawer(null)
+  }
+  const newChat = () => {
+    if (busy) return
+    clearChat()
     setHomeReload((n) => n + 1)
+    setAreaReload((n) => n + 1)
+  }
+  // فتح قسم من القائمة: يبقى داخل ماتركس، ويبدأ من واجهة القسم (أرقامه وقائمته وأسئلته)
+  const openArea = (key: string) => {
+    if (busy) return
+    clearChat()
+    if (key === area) {
+      setAreaReload((n) => n + 1)
+      return
+    }
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p)
+        if (key === 'home') n.delete('area')
+        else n.set('area', key)
+        return n
+      },
+      { preventScrollReset: true },
+    )
   }
   const selectChat = (id: string) => {
     setDrawer(null)
@@ -822,6 +858,104 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
     </div>
   )
 
+  // ── قسم من القائمة اليمنى — تفاصيله داخل ماتركس (ع 12-17) ──
+  const areaMeta = areas.find((a) => a.key === area) ?? HOME_AREA
+  const view = areaCur?.view
+  const areaPane = (
+    <div className="mxc-area">
+      <header className="mxc-area-head">
+        <span className="mxc-area-ic">
+          <MxIcon n={areaMeta.icon} />
+        </span>
+        <div>
+          <h1>{areaMeta.title}</h1>
+          {areaMeta.sub && <p>{areaMeta.sub}</p>}
+        </div>
+        <button type="button" className="mxc-iconbtn" onClick={() => setAreaReload((n) => n + 1)} disabled={!areaCur} aria-label="تحديث القسم" title="تحديث">
+          <MxIcon n="refresh" />
+        </button>
+      </header>
+      {!areaCur && (
+        <p className="mxc-muted mxc-area-wait" role="status">
+          جارٍ تحميل {areaMeta.title}…
+        </p>
+      )}
+      {areaCur?.error && (
+        <div className="mxc-area-err" role="alert">
+          <p>{areaCur.error}</p>
+          <button type="button" className="mxc-btn" onClick={() => setAreaReload((n) => n + 1)}>
+            أعد المحاولة
+          </button>
+        </div>
+      )}
+      {view && (
+        <>
+          {view.tiles.length > 0 && (
+            <div className="mxc-tiles mxc-area-tiles" style={{ '--n': Math.min(4, view.tiles.length) } as CSSProperties}>
+              {view.tiles.map((t) => (
+                <button key={t.key} type="button" className={`mxc-tile tone-${t.tone}`} onClick={() => tileClick(t)} disabled={!t.ask || locked}
+                  title={t.ask ? 'اسأل ماتركس عنها' : undefined}>
+                  <MxIcon n={t.icon} />
+                  <span className="mxc-tile-v">{num(t.value)}</span>
+                  <span className="mxc-tile-l">{t.label}</span>
+                  {t.hint && <span className="mxc-tile-h">{t.hint}</span>}
+                </button>
+              ))}
+            </div>
+          )}
+          {(view.listTitle || view.items.length > 0) && (
+            <section className="mxc-area-list">
+              <h2>{view.listTitle}</h2>
+              {view.items.length === 0 ? (
+                <p className="mxc-muted mxc-area-empty">لا يوجد ما يحتاج انتباهك هنا الآن.</p>
+              ) : (
+                <ul>
+                  {view.items.map((it) => (
+                    <li key={it.key}>
+                      {it.ask ? (
+                        <button type="button" className={`mxc-area-item tone-${it.tone ?? 'blue'}`} onClick={() => void send(it.ask!)} disabled={locked}
+                          title="اسأل ماتركس عنه">
+                          <span className="mxc-area-txt">
+                            <b>{it.title}</b>
+                            {it.sub && <small>{it.sub}</small>}
+                          </span>
+                          {it.badge && <span className="mxc-area-badge">{it.badge}</span>}
+                          <MxIcon n="chev" />
+                        </button>
+                      ) : (
+                        <div className={`mxc-area-item tone-${it.tone ?? 'blue'}`}>
+                          <span className="mxc-area-txt">
+                            <b>{it.title}</b>
+                            {it.sub && <small>{it.sub}</small>}
+                          </span>
+                          {it.badge && <span className="mxc-area-badge">{it.badge}</span>}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+          {view.actions.length > 0 && (
+            <>
+              <h2 className="mxc-area-h2">اسأل ماتركس عن {areaMeta.title}</h2>
+              <div className="mxc-cards" style={{ '--n': Math.min(4, view.actions.length) } as CSSProperties}>
+                {view.actions.map((a) => (
+                  <button key={a.key} type="button" className="mxc-card" onClick={() => runAction(a)} disabled={locked} title={a.prompt}>
+                    <MxIcon n={a.icon} />
+                    <b>{a.title}</b>
+                    <span>{a.sub}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  )
+
   const thread = (
     <div className="mxc-thread">
       {historyLoading && <p className="mxc-muted" role="status">جارٍ تحميل المحادثة…</p>}
@@ -1161,7 +1295,7 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
         </div>
       )}
       <div className="mxc-scroll" ref={scroller}>
-        {msgs.length === 0 && !historyLoading && !historyFailed ? hero : thread}
+        {msgs.length === 0 && !historyLoading && !historyFailed ? (area === 'home' ? hero : areaPane) : thread}
       </div>
       {composer}
     </main>
@@ -1171,7 +1305,7 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
     <div dir="rtl" className={`mxc-shell mxc-shell--${variant} ${drawer ? `has-${drawer}` : ''}`}>
       {page && (
         <aside className="mxc-rail" aria-label="قائمة ماتركس">
-          <Link to="/" className="mxc-brand" title="العودة إلى النظام">
+          <button type="button" className="mxc-brand" onClick={() => openArea('home')} disabled={busy} title="واجهة ماتركس">
             <span className="mxc-brand-logo">
               <img src={`${import.meta.env.BASE_URL}favicon.png?v=3`} alt="شعار شركة الأماني المتحدة" />
             </span>
@@ -1179,22 +1313,28 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
               <b>شركة الأماني المتحدة</b>
               <small>AL-AMANI UNITED</small>
             </span>
-          </Link>
-          <div className="mxc-rail-active" aria-current="page">
+          </button>
+          <button type="button" className="mxc-rail-active" onClick={() => openArea('home')} disabled={busy} title="واجهة ماتركس">
             <MatrixOrb size={52} busy={busy} />
             <span>
               <b>ماتركس</b>
               <small>المساعد الذكي</small>
             </span>
-          </div>
-          <nav className="mxc-rail-nav">
-            {rail.map((r) => (
-              <Link key={r.label} to={r.to} onClick={() => setDrawer(null)}>
-                <MxIcon n={r.icon} />
-                {r.label}
-              </Link>
+          </button>
+          {/* كل بند يفتح قسمه داخل ماتركس — ما يطلع للنظام */}
+          <nav className="mxc-rail-nav" aria-label="أقسام ماتركس">
+            {areas.map((a) => (
+              <button key={a.key} type="button" className={a.key === area ? 'is-active' : ''} aria-current={a.key === area ? 'page' : undefined}
+                onClick={() => openArea(a.key)} disabled={busy} title={a.sub || undefined}>
+                <MxIcon n={a.icon} />
+                {a.title}
+              </button>
             ))}
           </nav>
+          <Link to="/" className="mxc-rail-exit" onClick={() => setDrawer(null)}>
+            <MxIcon n="back" />
+            العودة إلى النظام
+          </Link>
           <MatrixWaves />
         </aside>
       )}

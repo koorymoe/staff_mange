@@ -56,9 +56,15 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
   padding: 2px 6px 6px;
+  border: 0;
+  background: none;
   color: #fff;
+  font: inherit;
+  text-align: start;
   text-decoration: none;
+  cursor: pointer;
 }
 .mxc-shell .mxc-brand-logo {
   display: grid;
@@ -86,7 +92,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  width: 100%;
   padding: 8px 12px;
+  color: #fff;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
   border-radius: 16px;
   border: 1px solid rgba(56, 189, 248, 0.5);
   background: linear-gradient(270deg, rgba(37, 99, 235, 0.38), rgba(12, 28, 68, 0.6));
@@ -95,21 +106,55 @@
 .mxc-shell .mxc-rail-active b { display: block; font-size: 17px; font-weight: 800; }
 .mxc-shell .mxc-rail-active small { display: block; font-size: 12px; color: #a9c1e6; }
 .mxc-shell .mxc-rail-nav { display: flex; flex-direction: column; gap: 4px; position: relative; z-index: 1; }
-.mxc-shell .mxc-rail-nav a {
+.mxc-shell .mxc-rail-nav button {
   display: flex;
   align-items: center;
   gap: 14px;
+  width: 100%;
   padding: 11px 14px;
+  border: 0;
   border-radius: 12px;
+  background: none;
+  font: inherit;
   font-size: 15px;
   font-weight: 600;
   color: #cfdaf0;
-  text-decoration: none;
-  transition: background 0.15s, color 0.15s;
+  text-align: start;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
 }
-.mxc-shell .mxc-rail-nav a .mxc-ico { color: #9fb6dd; }
-.mxc-shell .mxc-rail-nav a:hover { background: rgba(59, 130, 246, 0.12); color: #fff; }
-.mxc-shell .mxc-rail-nav a:hover .mxc-ico { color: #67e8f9; }
+.mxc-shell .mxc-rail-nav button .mxc-ico { color: #9fb6dd; }
+.mxc-shell .mxc-rail-nav button:hover:not(:disabled) { background: rgba(59, 130, 246, 0.12); color: #fff; }
+.mxc-shell .mxc-rail-nav button:hover:not(:disabled) .mxc-ico,
+.mxc-shell .mxc-rail-nav button.is-active .mxc-ico { color: #67e8f9; }
+.mxc-shell .mxc-rail-nav button.is-active {
+  background: linear-gradient(270deg, rgba(37, 99, 235, 0.3), rgba(12, 28, 68, 0.2));
+  color: #fff;
+  box-shadow: inset -3px 0 0 #38bdf8;
+}
+.mxc-shell .mxc-rail-nav button:disabled,
+.mxc-shell .mxc-brand:disabled,
+.mxc-shell .mxc-rail-active:disabled { cursor: default; }
+/* الخروج للنظام صريح ومنفصل — بنود القائمة تبقى داخل ماتركس */
+.mxc-shell .mxc-rail-exit {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--mxc-line2);
+  border-radius: 12px;
+  background: rgba(6, 14, 34, 0.6);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #9fb6dd;
+  text-decoration: none;
+  transition: color 0.15s, border-color 0.15s;
+}
+.mxc-shell .mxc-rail-exit .mxc-ico { width: 18px; height: 18px; }
+.mxc-shell .mxc-rail-exit:hover { color: #fff; border-color: rgba(56, 189, 248, 0.5); }
 .mxc-shell .mxc-waves {
   position: absolute;
   inset-inline: 0;
@@ -695,6 +740,84 @@
 .mxc-shell.mxc-locked { display: grid; place-items: center; grid-template-columns: 1fr; background: radial-gradient(700px 360px at 50% 20%, rgba(37, 99, 235, 0.3), transparent 70%), var(--mxc-bg); text-align: center; }
 .mxc-shell.mxc-locked p { margin: 14px 0 18px; font-size: 17px; font-weight: 700; }
 
+/* ── قسم من القائمة (داخل ماتركس) ── */
+.mxc-shell .mxc-area { max-width: 1040px; margin: 0 auto; padding-bottom: 12px; }
+.mxc-shell .mxc-area-head { display: flex; align-items: center; gap: 14px; margin: 4px 0 0; }
+.mxc-shell .mxc-area-head > div { flex: 1; min-width: 0; }
+.mxc-shell .mxc-area-head h1 { margin: 0; font-size: clamp(22px, 2.1vw, 29px); font-weight: 800; color: #fff; }
+.mxc-shell .mxc-area-head p { margin: 3px 0 0; font-size: 14px; color: #b9c8e4; }
+.mxc-shell .mxc-area-ic {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  flex: none;
+  border-radius: 16px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: linear-gradient(180deg, rgba(37, 99, 235, 0.45), rgba(12, 28, 68, 0.7));
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.2);
+  color: #67e8f9;
+}
+.mxc-shell .mxc-area-ic .mxc-ico { width: 26px; height: 26px; }
+.mxc-shell .mxc-area .mxc-tiles { max-width: none; margin: 22px 0 0; }
+.mxc-shell .mxc-area .mxc-cards { max-width: none; }
+.mxc-shell .mxc-area-wait { margin-top: 28px; text-align: center; }
+.mxc-shell .mxc-area-err {
+  margin-top: 22px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+  background: rgba(127, 29, 29, 0.25);
+  text-align: center;
+}
+.mxc-shell .mxc-area-err p { margin: 0 0 10px; color: #fecaca; }
+.mxc-shell .mxc-area-list {
+  margin-top: 22px;
+  padding: 14px 14px 10px;
+  border: 1px solid var(--mxc-line);
+  border-radius: 18px;
+  background: rgba(9, 20, 46, 0.55);
+}
+.mxc-shell .mxc-area-list h2 { margin: 0 4px 10px; font-size: 15px; font-weight: 800; color: #e6eeff; }
+.mxc-shell .mxc-area-list ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mxc-shell .mxc-area-empty { padding: 6px 4px 8px; }
+.mxc-shell .mxc-area-item {
+  /* اللون من tone-* (الواجهة تحط tone-blue افتراضياً) — بلا --t هنا حتى ما يغطي عليه */
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--mxc-line);
+  border-radius: 12px;
+  background: rgba(12, 26, 58, 0.6);
+  box-shadow: inset -3px 0 0 rgba(var(--t), 0.9);
+  color: var(--mxc-txt);
+  font: inherit;
+  text-align: start;
+  transition: border-color 0.15s, background 0.15s;
+}
+.mxc-shell button.mxc-area-item { cursor: pointer; }
+.mxc-shell button.mxc-area-item:hover:not(:disabled) { border-color: rgba(var(--t), 0.6); background: rgba(20, 40, 88, 0.7); }
+.mxc-shell button.mxc-area-item:disabled { opacity: 0.55; cursor: default; }
+.mxc-shell .mxc-area-txt { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.mxc-shell .mxc-area-txt b,
+.mxc-shell .mxc-area-txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mxc-shell .mxc-area-txt b { font-size: 14.5px; font-weight: 700; color: #f1f5ff; }
+.mxc-shell .mxc-area-txt small { font-size: 12px; color: var(--mxc-muted); }
+.mxc-shell .mxc-area-badge {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(var(--t), 0.35);
+  background: rgba(var(--t), 0.14);
+  font-size: 12px;
+  font-weight: 700;
+  color: rgb(var(--t));
+}
+.mxc-shell .mxc-area-item > .mxc-ico { flex: none; width: 18px; height: 18px; color: var(--mxc-muted); }
+.mxc-shell .mxc-area-h2 { margin: 28px 0 14px; font-size: clamp(16px, 1.5vw, 20px); font-weight: 800; color: #f1f5ff; text-align: center; }
+
 /* ── شاشات متوسطة ── */
 @media (max-width: 1279px) {
   .mxc-shell--page { grid-template-columns: 232px minmax(0, 1fr) 272px; }
@@ -748,6 +871,10 @@
   .mxc-shell .mxc-compose .mxc-tools-row { flex: 1 1 100%; justify-content: flex-end; padding: 6px 0 0; border-top: 1px solid var(--mxc-line); }
 }
 @media (max-width: 480px) {
+  .mxc-shell .mxc-area-ic { width: 44px; height: 44px; border-radius: 14px; }
+  .mxc-shell .mxc-area-head p { font-size: 12.5px; }
+  .mxc-shell .mxc-area-item { padding: 10px 12px; gap: 8px; }
+  .mxc-shell .mxc-area-badge { padding: 2px 8px; font-size: 11px; }
   .mxc-shell .mxc-hero .mxc-orb { width: 118px; height: auto; }
   .mxc-shell .mxc-hero h2 { margin-top: 24px; }
   .mxc-shell .mxc-tiles,

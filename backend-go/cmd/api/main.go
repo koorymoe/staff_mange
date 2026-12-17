@@ -4038,7 +4038,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		chatHandler.SetChatModel(cfg.AIModelChat)
 		chatHandler.SetChatEffort(cfg.AIChatEffort)
 		// 🏠 (ع 12-17) واجهة ماتركس: أرقام حيّة من نفس مصادر أدواته
-		chatHandler.SetHomeDeps(handler.MatrixHomeDeps{LateFocus: matrixCommandService.LateFocus, Projects: matrixProjectService.Counts})
+		chatHandler.SetHomeDeps(handler.MatrixHomeDeps{LateFocus: matrixCommandService.LateFocus, Projects: matrixProjectService.Counts, ProjectsReport: matrixProjectService.Report})
 		// 🎙️ (ع 12-17) ماتركس يسمع ويحچي — نفس أذن كمال (الأساسي أول) ونفس صوته
 		chatHandler.SetVoice(handler.MatrixVoiceDeps{STT: primaryFirst(sttAll, primary), TTS: kamalTTS})
 		chatHandler.SetPermissions(func(emp string) []string {

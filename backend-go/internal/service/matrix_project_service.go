@@ -28,6 +28,9 @@ func projectFinal(stage string) bool {
 	return strings.Contains(stage, "مكتمل") || strings.Contains(stage, "مرفوض")
 }
 
+// ProjectOpen المشروع بعده مفتوح (مو مكتمل ولا مرفوض) — نفس حكم Report وCounts.
+func ProjectOpen(stage string) bool { return !projectFinal(stage) }
+
 type ProjectVerdict struct {
 	repository.ProjectFacts
 	OwnerID     string   `json:"ownerId"`

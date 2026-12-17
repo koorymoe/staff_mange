@@ -4088,9 +4088,21 @@ export interface MatrixHomeTile {
   ask?: string; to?: string; panel?: 'notifications'
 }
 export interface MatrixHomeAction { key: string; title: string; sub: string; icon: string; prompt: string; fill?: boolean }
+/** قسم بقائمة ماتركس اليمنى — يفتح داخل ماتركس (ع 12-17) */
+export interface MatrixArea { key: string; title: string; sub: string; icon: string }
+/** سطر بالقائمة الحيّة للقسم؛ ask = سؤال ماتركس عنه */
+export interface MatrixAreaItem {
+  key: string; title: string; sub?: string; badge?: string
+  tone?: 'blue' | 'violet' | 'green' | 'red' | 'amber'; ask?: string
+}
+export interface MatrixAreaView {
+  area: MatrixArea; tiles: MatrixHomeTile[]; actions: MatrixHomeAction[]
+  items: MatrixAreaItem[]; listTitle: string
+}
 export interface MatrixHome {
   tiles: MatrixHomeTile[]; actions: MatrixHomeAction[]
   voice: { listen: boolean; speak: boolean }; enabled: boolean
+  areas?: MatrixArea[]
 }
 export interface MatrixChatMessage { id: string; role: 'USER' | 'ASSISTANT'; text: string; steps: string | null; image?: string | null; createdAt: string }
 export interface MatrixMission { id: string; employeeId: string; employeeName: string; note: string | null; startsOn: string; endsOn: string; active: boolean; summary: string | null; createdAt: string; summaryAt: string | null }

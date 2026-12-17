@@ -46,6 +46,11 @@ var matrixDataScope = map[string][]string{
 	"invoice_dashcam":       {"Booking", "BookingService"},
 	"solar_system":          {"Solar*"},
 	"training_manage":       {"Training*"},
+	// (ع 12-17) «مصمم اريده يستخدمه بلتصميم»: المصمم چان ما يوصل لأي بيانات تصميم.
+	// الجداول بالاسم — مو Design* — حتى DesignFormSubmission (أجوبة الزبون) تبقى برّا.
+	"unit_design":    {"DesignSet", "DesignSection", "DesignFile", "DesignAsset", "DesignTool", "DesignForm", "DesignFormQuestion", "MediaBrief", "ElecDesign"},
+	"design_gallery": {"DesignAsset", "DesignSet", "DesignSection", "DesignFile", "DesignTool"},
+	"design_forms":   {"DesignForm", "DesignFormQuestion"},
 }
 
 // للكل: مراجع عامة.
