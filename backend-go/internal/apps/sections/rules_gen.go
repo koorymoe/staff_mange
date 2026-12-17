@@ -761,7 +761,11 @@ func rules() map[string]map[core.Action]core.Rule {
 			}("يزيل /api/matrix/missions/{id} (المراقب)"),
 			"matrix.get_chats":       func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يقرأ /api/matrix/chats (دور/صلاحية)"),
 			"matrix.get_chats_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يقرأ /api/matrix/chats/{id} (دور/صلاحية)"),
-			"matrix.get_lessons":     func(l string) core.Rule { return admin(l) }("يقرأ /api/matrix/lessons (مدير النظام)"),
+			// (ع 12-17) 📐 رسومات ماتركس — رسوماته هو بس (الخدمة تحجب رسمة غيره إلا للمالك والمدير)
+			"matrix.get_drawings":           func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يقرأ رسوماته من ماتركس (مخططات وصور) (دور/صلاحية)"),
+			"matrix.get_drawings_by_id":     func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يفتح رسمة ماتركس بأوراقها — رسمته هو أو للمالك والمدير (دور/صلاحية)"),
+			"matrix.get_drawings_by_id_dxf": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("ينزّل رسمة ماتركس DXF للأوتوكاد (دور/صلاحية)"),
+			"matrix.get_lessons":            func(l string) core.Rule { return admin(l) }("يقرأ /api/matrix/lessons (مدير النظام)"),
 			// 🏠🎙️ (ع 12-17) واجهة ماتركس الجديدة وصوته — نفس شرط المحادثة. البطاقات والأرقام
 			// تنفلتر بالمعالج بخريطة أدوات ماتركس، فكل واحد يشوف بس الي ماتركس يگدر يسويه إله.
 			"matrix.get_home":        func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يقرأ واجهة ماتركس: أرقام حيّة وبطاقات حسب صلاحياته (دور/صلاحية)"),

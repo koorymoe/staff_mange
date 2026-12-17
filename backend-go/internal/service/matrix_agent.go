@@ -181,6 +181,8 @@ type MatrixAgent struct {
 	name string
 	// formulaTools أدوات المعادلات لموظف (دازاي 12-16) — تنبني لكل رسالة حسب صلاحيته (RegisterFormulaTools)
 	formulaTools func(userID string, top bool) []agentTool
+	// drawingTools أدوات الرسم (ع 12-17) — حسب صلاحية التصميم (RegisterDrawingTools)
+	drawingTools func(userID string, top bool, perms []string) []agentTool
 	// actions خدمات إجراءات ماتركس بالمحادثة (ع 12-17) — تنربط بـSetActionDeps بعد بناء الأوامر
 	actions ActionDeps
 }

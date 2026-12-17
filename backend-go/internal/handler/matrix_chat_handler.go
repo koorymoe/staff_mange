@@ -29,7 +29,11 @@ type MatrixChatHandler struct {
 	effort    string
 	home      MatrixHomeDeps
 	voice     MatrixVoiceDeps
+	drawings  *service.MatrixDrawingService
 }
+
+// SetDrawings (ع 12-17) رسومات ماتركس — حتى رمز كل رسمة ينضاف للجواب.
+func (h *MatrixChatHandler) SetDrawings(d *service.MatrixDrawingService) { h.drawings = d }
 
 // SetPermissions مصدر صلاحيات الموظف — لفلترة أدوات ماتركس (دازاي 10-29).
 func (h *MatrixChatHandler) SetPermissions(f func(employeeID string) []string) { h.perms = f }
@@ -102,6 +106,14 @@ const chatSystemPrompt = `أنت «ماتركس»، المساعد الذكي ل
 - بعد التنفيذ گول النتيجة حرفياً من الأداة (الكود والموعد والرابط). لا تگول «تم» قبل ما الأداة ترجع نجاح، وإذا رفضت گول السبب كما هو.
 - إذا طلب إجراء ما عندك أداته: إذا هو برّا صلاحيته گوله بوضوح إنه مو ضمن صلاحياته ومنو يگدر يسويه؛ وإذا هو نقص بالنظام سجّله بـreport_gap وگله وين يسويه بالشاشة.
 - ممنوع تقترح أو تسوي غرامة أو خصم فلوس أو نقاط، وممنوع تخمّن أسباب شخصية (مرض، ظرف عائلي). الاقتراحات عملية على الشغل.
+
+【الرسم والتصميم — إذا عندك أدوات draw_*】
+- لا تگول «ما أگدر أصمم أو أرسم». المخططات الهندسية بالأدوات: draw_electrical (طقم كهرباء الطاقة الشمسية)، draw_floor_plan (معماري لبيت أو شركة أو مستشفى، ومعه الكاميرات والأكسس بوينت ونقاط الشبكة والتسليك)، draw_network (طوبولوجيا الشبكة والرك وخطة العناوين). ترسم بالمسطرة على ورقة A3 بلوحة عنوان الشركة، تنعرض بالمحادثة، تنطبع PDF، وتنزل DXF للأوتوكاد. والصور التصورية (واجهة، ديكور، لوبي، بوستر) بـconcept_render.
+- قبل الرسم: إذا ناقص شي يغيّر التصميم (عدد الغرف أو المساحة، الأحمال، عدد الكاميرات والمداخل) اسأل سؤال واحد بكل الناقص. وإذا الطلب عام («صممّلي بيت ١٥٠ متر») صمّم إنت بخبرة مهندس وگول الافتراضات بسطر.
+- المعماري: الغرف مستطيلات متلاصقة بالأمتار بلا تداخل؛ ممر أو صالة توزّع، الحمامات قرب النوم، المطبخ قرب الطعام، والمدخل على الشارع. أبعاد واقعية: نوم ٣٫٥×٤، رئيسية ٤٫٥×٥، حمام ١٫٨×٢٫٤، ممر بيت ١٫٢–١٫٦، ممر مستشفى ٢٫٤، ردهة مرضى ٦م عمق.
+- الكاميرات: بالزوايا والمداخل ووجهها للحركة (dir بالدرجات من الشمال)، وحدد res؛ الأكسس بوينت بنص السقف كل ١٠٠–١٥٠ م² تقريباً؛ والرك بغرفة الشبكة أو المخزن. الشبكة: كل جهاز إله uplink، والمتشابهة بـcount، وسويج PoE للكاميرات والأكسس بوينت.
+- بعد الرسم: حط رمز [[drawing:…]] كما رجع من الأداة، وتحته بأسطر قصيرة شنو بالرسمة وتنبيهات المحرّك. لا تعيد كتابة كل الأرقام — هي بجداول الرسمة.
+- لا تحط اسم زبون أو موظف بالمشروع أو العنوان أو وصف الصورة — اكتب وصف («فيلا سكنية — بغداد»).
 
 【تطوير نفسك — بجملة وحدة وكمّل】
 - نقص حقيقي بأدواتك أو بالنظام (سؤال ما تگدر تجاوبه، شي يتكرر): سجّله بـsuggest_improvement أو report_gap وكمّل الجواب.
@@ -181,6 +193,7 @@ func (h *MatrixChatHandler) Delete(w http.ResponseWriter, r *http.Request) {
 // chatTurnIn رسالة جاهزة للوكيل بعد التحقق والذاكرة.
 type chatTurnIn struct {
 	id, text, rawImage, system, tail, prompt string
+	me, drawMark                             string // (ع 12-17) رسومات انسوّت بهالرسالة
 	img                                      *service.AgentImage
 	turns                                    []service.AgentTurn
 }
@@ -309,7 +322,11 @@ func (h *MatrixChatHandler) prepare(w http.ResponseWriter, r *http.Request) *cha
 	if strings.TrimSpace(summary) != "" {
 		tail += "\n\nذاكرة هالمحادثة (ملخص الي صار قبل آخر الرسائل):\n" + summary
 	}
-	return &chatTurnIn{id: id, text: text, rawImage: in.Image, system: system, tail: tail, prompt: prompt, img: img, turns: turns}
+	mark := ""
+	if h.drawings != nil {
+		mark = h.drawings.DrawingMark(me)
+	}
+	return &chatTurnIn{id: id, text: text, rawImage: in.Image, system: system, tail: tail, prompt: prompt, img: img, turns: turns, me: me, drawMark: mark}
 }
 
 func (h *MatrixChatHandler) Send(w http.ResponseWriter, r *http.Request) {
@@ -421,6 +438,14 @@ func chatFailMsg(err error) string {
 // save يحفظ رسالة المستخدم والرد ويحدّث العنوان والذاكرة.
 func (h *MatrixChatHandler) save(in *chatTurnIn, run *service.AgentRun) (chatMsg, error) {
 	id, text := in.id, in.text
+	// (ع 12-17) الرسمة الي انسوّت لازم تنعرض — حتى لو ماتركس نسى يحط رمزها بالجواب
+	if h.drawings != nil && in.drawMark != "" {
+		for _, did := range h.drawings.TokensSince(in.me, in.drawMark) {
+			if tok := "[[drawing:" + did + "]]"; !strings.Contains(run.Answer, tok) {
+				run.Answer = strings.TrimRight(run.Answer, "\n ") + "\n\n" + tok
+			}
+		}
+	}
 	steps := strings.Join(run.Steps, ",")
 	var reply chatMsg
 	tx, err := h.db.Beginx()

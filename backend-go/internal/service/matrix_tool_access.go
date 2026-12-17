@@ -68,6 +68,8 @@ var matrixToolAccess = map[string][]string{
 	"formula_fields":  {model.PermFormulasWrite, model.PermFormulasApprove},
 	"formula_try":     {model.PermFormulasWrite, model.PermFormulasApprove},
 	"formula_propose": {model.PermFormulasWrite},
+	// (ع 12-17) 📐 ماتركس يرسم — وحدة التصميم والمعرض والمشاريع، أو صلاحية «ماتركس يرسم»
+	"draw_electrical": drawingPerms, "draw_floor_plan": drawingPerms, "draw_network": drawingPerms, "concept_render": drawingPerms,
 	// query_data / describe_data: مو بالخريطة = للمالك والمدير بس
 }
 
@@ -210,6 +212,9 @@ func (a *MatrixAgent) StaffTools(db *sqlx.DB, userID string, top bool, perms []s
 	out = append(out, a.actionTools(userID, top, perms)...)
 	if a.formulaTools != nil {
 		out = append(out, a.formulaTools(userID, top)...)
+	}
+	if a.drawingTools != nil {
+		out = append(out, a.drawingTools(userID, top, perms)...)
 	}
 	if !top {
 		out = append(out, a.ScopedDataTools(MatrixDataScope(perms))...)

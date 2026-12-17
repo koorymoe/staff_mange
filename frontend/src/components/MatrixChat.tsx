@@ -97,6 +97,10 @@ const TOOL_AR: Record<string, string> = {
   report_gap: 'تسجيل نقص',
   propose_lesson: 'درس جديد',
   verify_suggestion: 'فحص مقترح',
+  draw_electrical: 'مخطط كهرباء',
+  draw_floor_plan: 'مخطط معماري',
+  draw_network: 'مخطط شبكة',
+  concept_render: 'صورة تصورية',
 }
 const toolName = (t: string) => TOOL_AR[t] ?? t
 

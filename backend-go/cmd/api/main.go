@@ -4037,6 +4037,12 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		chatHandler := handler.NewMatrixChatHandler(db, agent)
 		chatHandler.SetChatModel(cfg.AIModelChat)
 		chatHandler.SetChatEffort(cfg.AIChatEffort)
+		// 📐 (ع 12-17) ماتركس يرسم: مخططات كهرباء ومعماري وكاميرات وشبكات (A3 + DXF) وصور تصورية
+		drawingSvc := service.NewMatrixDrawingService(db, service.NewElecDesignService(db, designSetService, notificationRepo),
+			service.NewGeminiImage(cfg.GeminiAPIKey, cfg.GeminiImageModel, cfg.GeminiDailyCap/5), fileStore)
+		drawingSvc.RegisterDrawingTools(agent)
+		chatHandler.SetDrawings(drawingSvc)
+		drawingHandler := handler.NewMatrixDrawingHandler(drawingSvc)
 		// 🏠 (ع 12-17) واجهة ماتركس: أرقام حيّة من نفس مصادر أدواته
 		chatHandler.SetHomeDeps(handler.MatrixHomeDeps{LateFocus: matrixCommandService.LateFocus, Projects: matrixProjectService.Counts, ProjectsReport: matrixProjectService.Report})
 		// 🎙️ (ع 12-17) ماتركس يسمع ويحچي — نفس أذن كمال (الأساسي أول) ونفس صوته
@@ -4092,6 +4098,9 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		secs["matrix"].Set("POST /api/matrix/chats/{id}/messages", "matrix.post_chats_by_id_messages", chatHandler.Send)
 		secs["matrix"].Set("POST /api/matrix/chats/{id}/stream", "matrix.post_chats_by_id_stream", chatHandler.Stream)
 		secs["matrix"].Set("POST /api/matrix/chats/{id}/messages/{msgId}/correct", "matrix.post_chats_by_id_messages_by_msgid_correct", chatHandler.Correct)
+		secs["matrix"].Set("GET /api/matrix/drawings", "matrix.get_drawings", drawingHandler.List)
+		secs["matrix"].Set("GET /api/matrix/drawings/{id}", "matrix.get_drawings_by_id", drawingHandler.Get)
+		secs["matrix"].Set("GET /api/matrix/drawings/{id}/dxf", "matrix.get_drawings_by_id_dxf", drawingHandler.DXF)
 		secs["matrix"].Set("GET /api/matrix/lessons", "matrix.get_lessons", chatHandler.Lessons)
 		secs["matrix"].Set("DELETE /api/matrix/lessons/{id}", "matrix.delete_lessons_by_id", chatHandler.DisableLesson)
 		secs["matrix"].Set("POST /api/matrix/lessons/{id}/approve", "matrix.post_lessons_by_id_approve", chatHandler.ApproveLesson)

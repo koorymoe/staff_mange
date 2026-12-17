@@ -3748,6 +3748,29 @@ END $function$
 			ON CONFLICT (word) DO NOTHING;
 		`,
 		},
+		{
+			// (ع 12-17) 📐 رسومات ماتركس: المواصفة + الأوراق (SVG) + DXF، والصور التصورية بمفتاح التخزين.
+			Version: "0614_matrix_drawings",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "MatrixDrawing" (
+	"id" text NOT NULL,
+	"employeeId" text NOT NULL,
+	"kind" text NOT NULL,
+	"title" text NOT NULL,
+	"spec" text DEFAULT '{}'::text NOT NULL,
+	"svgs" text DEFAULT '[]'::text NOT NULL,
+	"dxf" text,
+	"fileKey" text,
+	"summary" text DEFAULT ''::text NOT NULL,
+	"warnings" text DEFAULT '[]'::text NOT NULL,
+	"createdAt" timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+			ALTER TABLE "MatrixDrawing" ADD CONSTRAINT "MatrixDrawing_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "MatrixDrawing_employee" ON public."MatrixDrawing" USING btree ("employeeId", "createdAt");
+			ALTER TABLE "MatrixDrawing" ADD CONSTRAINT "MatrixDrawing_kind_check" CHECK ((kind = ANY (ARRAY['electrical'::text, 'floorplan'::text, 'network'::text, 'render'::text])));
+			ALTER TABLE "MatrixDrawing" ADD CONSTRAINT "MatrixDrawing_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

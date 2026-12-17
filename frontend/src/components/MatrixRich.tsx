@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from 'react'
+import MatrixDrawingCard from './MatrixDrawingCard'
 
 // ═══ 📝 عارض رد ماتركس (ع 12-17) ═══
 // ماتركس صار يجاوب بـMarkdown خفيف: **عريض** و`رمز` وعناوين وقوائم وجداول صغيرة.
@@ -12,6 +13,9 @@ function inline(t: string): ReactNode[] {
   })
 }
 
+const DRAWING_RE = /\[\[drawing:[0-9a-f-]{36}\]\]/
+const DRAWING_ALL = /\[\[drawing:([0-9a-f-]{36})\]\]/g
+
 const isRow = (l: string) => /^\s*\|.*\|\s*$/.test(l)
 const isSep = (l: string) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l)
 const cells = (l: string) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
@@ -21,6 +25,13 @@ export default function MatrixRich({ text }: { text: string }) {
   const out: ReactNode[] = []
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]
+    // (ع 12-17) 📐 رمز رسمة ماتركس [[drawing:…]] — بطاقة الرسمة مكانه
+    if (DRAWING_RE.test(l)) {
+      const rest = l.replace(DRAWING_ALL, '').trim()
+      if (rest) out.push(<p key={`${i}t`}>{inline(rest)}</p>)
+      for (const m of l.matchAll(DRAWING_ALL)) out.push(<MatrixDrawingCard key={`${i}-${m[1]}`} id={m[1]} />)
+      continue
+    }
     // جدول: سطر | … | وبعده سطر الفاصل |---|
     if (isRow(l) && i + 1 < lines.length && isSep(lines[i + 1])) {
       const head = cells(l)

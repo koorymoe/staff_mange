@@ -187,6 +187,20 @@ if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
   }
 }
 
+/** (ع 12-17) 📐 رسمة ماتركس: أوراق A3 (SVG بخطوط وشعار مضمّنة) أو صورة تصورية. */
+export interface MatrixDrawing {
+  id: string
+  kind: 'electrical' | 'floorplan' | 'network' | 'render'
+  title: string
+  summary: string
+  fileKey: string | null
+  fileUrl: string
+  createdAt: string
+  hasDxf: boolean
+  sheets: string[]
+  warnings: string[]
+}
+
 /** (المرحلة ٦ب — 12-11) عطلة رسمية: لا تُحذف ولا تُعدَّل — تُوقف بسبب. */
 export interface PublicHoliday {
   id: string
@@ -837,6 +851,18 @@ export const api = {
   },
   createMatrixChat: (signal?: AbortSignal) => request<MatrixChatRow>('/matrix/chats', { method: 'POST', signal }),
   getMatrixChat: (id: string) => request<MatrixChatMessage[]>(`/matrix/chats/${id}`),
+  // (ع 12-17) 📐 رسومات ماتركس
+  getMatrixDrawing: (id: string) => request<MatrixDrawing>(`/matrix/drawings/${encodeURIComponent(id)}`),
+  downloadMatrixDrawingDXF: async (id: string): Promise<Blob> => {
+    const token = currentToken()
+    const res = await fetch(`${API_URL}/matrix/drawings/${encodeURIComponent(id)}/dxf`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      if (res.status === 401) handleSessionExpired(body.error)
+      throw new ApiError(body.error || describeHttpStatus(res.status), res.status)
+    }
+    return res.blob()
+  },
   deleteMatrixChat: (id: string) => request<{ ok: boolean }>(`/matrix/chats/${id}`, { method: 'DELETE' }),
   sendMatrixChat: (id: string, text: string, image?: string) =>
     request<MatrixChatMessage>(`/matrix/chats/${id}/messages`, { method: 'POST', body: JSON.stringify({ text, image }) }),
