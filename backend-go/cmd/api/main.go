@@ -4112,6 +4112,10 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			Notif: notificationRepo, Missions: missionService, Quotations: quotationService, Templates: service.NewQuotationTemplateService(db),
 			Bookings: bookingService, Suggest: matrixSuggestService, Actions: aiActionRepo})
 		orderHandler := handler.NewMatrixOrderHandler(orderService)
+		// (ع) 12-17 ماتركس يسوي إجراءات بالمحادثة حسب صلاحية الموظف: حجز/تنسيق/مهمة/توجيه —
+		// نفس خدمات الأوامر، والفلتر بالصلاحيات (service.actionTools + matrixToolAccess).
+		agent.SetActionDeps(service.ActionDeps{Orders: orderService, Tasks: extraTaskRepo,
+			Notif: notificationRepo, Targets: permissionTargetRepo})
 		secs["matrix"].Set("GET /api/matrix/orders", "matrix.get_orders", orderHandler.List)
 		secs["matrix"].Set("POST /api/matrix/orders", "matrix.post_orders", orderHandler.Propose)
 		secs["matrix"].Set("POST /api/matrix/orders/{id}/run", "matrix.post_orders_by_id_run", orderHandler.Run)

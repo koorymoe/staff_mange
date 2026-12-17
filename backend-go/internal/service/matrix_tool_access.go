@@ -50,6 +50,14 @@ var matrixToolAccess = map[string][]string{
 	"quotation_profile": {QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
 	"quotation_edit":    {QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
 	"my_quotations":     {QuotationPermEditOwn, QuotationPermManageAll, "quotation_system"},
+	// (ع) 12-17 ماتركس يسوي إجراءات: حجز/تنسيق بصلاحية التنسيق، والمهام والتوجيه بصلاحية توجيه المهام
+	// (ومحصورة بنطاق التوجيه بالخدمة). الفحص الحقيقي بالكود (actionTools) — هاي بس تخلّي الأداة تظهر.
+	"booking_schedule":    {"coordinator", "crew_management"},
+	"booking_assign_crew": {"coordinator", "crew_management"},
+	"booking_coordinate":  {"coordinator", "crew_management"},
+	"assignable_people":   {actionTaskPerm},
+	"assign_task":         {actionTaskPerm},
+	"send_directive":      {actionTaskPerm},
 	// (دازاي 12-16) 🧮 المعادلات — مفتاحا مالك يمنحهن للشخص. الأدوات نفسها تنبني بس لمن يستحقها
 	// (FormulaService.chatTools)، حتى مدير النظام ما ياخذ formula_propose بلا «كتابة المعادلات».
 	"formula_modules": {model.PermFormulasWrite, model.PermFormulasApprove},
@@ -133,6 +141,7 @@ func (a *MatrixAgent) StaffTools(db *sqlx.DB, userID string, top bool, perms []s
 	out := append(MatrixSelfTools(db, userID), raiseManagerRequestTool(db, userID), fleetLogsTool(db))
 	out = append(out, quotationTemplateTools(db, userID, "")...)
 	out = append(out, quotationBuildTools(db, userID, "")...)
+	out = append(out, a.actionTools(userID, top, perms)...)
 	if a.formulaTools != nil {
 		out = append(out, a.formulaTools(userID, top)...)
 	}

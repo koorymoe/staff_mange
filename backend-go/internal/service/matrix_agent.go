@@ -164,6 +164,8 @@ type MatrixAgent struct {
 	name string
 	// formulaTools أدوات المعادلات لموظف (دازاي 12-16) — تنبني لكل رسالة حسب صلاحيته (RegisterFormulaTools)
 	formulaTools func(userID string, top bool) []agentTool
+	// actions خدمات إجراءات ماتركس بالمحادثة (ع 12-17) — تنربط بـSetActionDeps بعد بناء الأوامر
+	actions ActionDeps
 }
 
 // ShowNames يطفّي إخفاء الأسماء لهالوكيل — للسكرتير وحده.
@@ -468,7 +470,7 @@ func (a *MatrixAgent) logAction(tool, actor, input, out string, failed bool, mas
 // agentReadOnly أدوات قراءة بس — ما تنسجل بسجل الأفعال (كل وكيل).
 var agentReadOnly = map[string]bool{"find_booking": true, "booking_timeline": true, "list_reminders": true, "my_notes": true,
 	"pending_decisions": true, "price_lookup": true, "today_facts": true, "whoami": true, "attendance_now": true,
-	"catalog_products": true, "my_quotations": true}
+	"catalog_products": true, "my_quotations": true, "assignable_people": true}
 
 // logAgentAction يكتب سطر بـAgentActionLog (فكرة ٦). المدخلات لازم تجي مخفية الأسماء من الوكيل
 // الي يخفي (ماتركس)؛ كمال يشتغل بالأسماء داخلياً والسجل داخلي (ما يطلع للذكاء).
