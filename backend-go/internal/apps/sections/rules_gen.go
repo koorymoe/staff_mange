@@ -762,6 +762,11 @@ func rules() map[string]map[core.Action]core.Rule {
 			"matrix.get_chats":       func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يقرأ /api/matrix/chats (دور/صلاحية)"),
 			"matrix.get_chats_by_id": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يقرأ /api/matrix/chats/{id} (دور/صلاحية)"),
 			"matrix.get_lessons":     func(l string) core.Rule { return admin(l) }("يقرأ /api/matrix/lessons (مدير النظام)"),
+			// 🏠🎙️ (ع 12-17) واجهة ماتركس الجديدة وصوته — نفس شرط المحادثة. البطاقات والأرقام
+			// تنفلتر بالمعالج بخريطة أدوات ماتركس، فكل واحد يشوف بس الي ماتركس يگدر يسويه إله.
+			"matrix.get_home":        func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يقرأ واجهة ماتركس: أرقام حيّة وبطاقات حسب صلاحياته (دور/صلاحية)"),
+			"matrix.post_transcribe": func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يحوّل بصمته لنص حتى ماتركس يفهمها (دور/صلاحية)"),
+			"matrix.post_speak":      func(l string) core.Rule { return rolePerm(l, []string{"ADMIN"}, "agent_matrix") }("يسمع رد ماتركس بصوت — بلا أسماء للمزوّد (دور/صلاحية)"),
 			// 🎯 أوامر ماتركس (دازاي 11-13) — المالك والمدير بس
 			"matrix.get_orders":               func(l string) core.Rule { return admin(l) }("يقرأ /api/matrix/orders (مدير النظام)"),
 			"matrix.post_orders":              func(l string) core.Rule { return admin(l) }("ينفّذ /api/matrix/orders (مدير النظام)"),

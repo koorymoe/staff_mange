@@ -1,45 +1,117 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import Modal from '../ui/Modal'
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import AgentFeedback from './AgentFeedback'
+import EmployeeAvatar from './EmployeeAvatar'
+import ScreenshotRedactor from './ScreenshotRedactor'
+import MatrixRich from './MatrixRich'
+import { MatrixOrb, MatrixWaves, MxIcon } from './MatrixArt'
+import { isPathAllowed } from './navTree'
 import {
   api,
   streamMatrixChat,
   type MatrixChatMessage,
   type MatrixChatRow,
+  type MatrixHome,
+  type MatrixHomeAction,
+  type MatrixHomeTile,
   type MatrixLesson,
+  type Notification as AppNotification,
 } from '../api'
 import { useSession, isAdminOrOwner } from '../session'
-import './MatrixChat.css'
-import ScreenshotRedactor from './ScreenshotRedactor'
 import { askConfirm } from '../ui/dialogs'
+import { copyText } from '../utils/clipboard'
+import { fmtDate, fmtDateTime } from '../utils/date'
+import { dayBaghdad, num, todayBaghdad } from '../utils/format'
+import { notifTarget } from '../utils/notifTarget'
+import { onSpeakingChange, speakText, stopSpeaking, unlockAudio } from '../utils/speak'
+import './MatrixChat.css'
 
-// ═══ 💬 دردشة ماتركس — المالك والمدير (قرار (ع) 10-10) ═══
-// «نسولف ويا ويرد مثل أي ذكاء اصطناعي». ماتركس يتذكر المحادثة، ويفتح أدواته
-// (قراءة بس) لما يحتاج أرقام الشركة.
+// ═══ 💬 محادثة ماتركس ═══
+// (ع) 10-10: «نسولف ويا ويرد مثل أي ذكاء اصطناعي». 10-11: سكرين من النظام + «غلط — صحّحه» يحفظ درس.
+// (دازاي 10-29) صاحب «محادثة ماتركس» يحاچيه هم — أدواته بحدود صلاحياته (بالخادم).
 //
-// (ع) 10-11: «اخذ سكرين من النظام ادزه لماتركس، يكلي هاي ليش، واذا غلط
-// يتعلم» — إرفاق صورة (زر/لصق/سحب)، وزر «غلط — صحّحه» يحفظ درس دائم.
+// 🎨 (ع 12-17) «محادثه ماتركس من افتحها اريدها هيج تكون رتبها وغير لوغو الشركة وضيف النقوصات»:
+// صفحة كاملة بتصميم داكن — قائمة يمين بشعار الشركة الحقيقي، بالنص كرة ماتركس وأرقام حيّة وبطاقات
+// «شنو تريد تسوي» (كلها من /matrix/home وحسب صلاحية الشخص)، ويسار سجل المحادثات والبحث والجرس.
+// 🎙️ «ماتركس وكمال ثنينهم اريدهم يفهمون الفويس مسج ويردون بمثله»: المايك يسجّل ← نص ← ماتركس
+// يجاوب، والرد يتقرا بالصوت (نفس صوت كمال، والأسماء تنشال بالسيرفر قبل المزوّد).
+//
+// variant: page = الصفحة الكاملة · embed = داخل الرئيسية · bubble = فقاعة الدردشة
+
+type Variant = 'page' | 'embed' | 'bubble'
+
 const TOOL_AR: Record<string, string> = {
-  money_month: 'فلوس الشهر',
+  money_month: 'مالية الشهر',
   invoices_status: 'الفواتير',
   late_bookings: 'الحجوزات المتأخرة',
+  late_paperwork: 'الأوراق المتأخرة',
   team_performance: 'أداء الفرق',
   employee_profile: 'ملف موظف',
-  attendance_today: 'دوام اليوم',
+  employee_dossier: 'إضبارة موظف',
+  employee_signals: 'مؤشرات الموظفين',
+  attendance_today: 'حضور اليوم',
   project_delays: 'تأخير المشاريع',
-  procurement_watch: 'شغل المخازن',
+  procurement_watch: 'المخازن والمشتريات',
   staff_scores: 'التقييم',
   system_guide: 'دليل النظام',
-  lookup_code: 'فتح كود',
+  system_changelog: 'آخر تحديثات النظام',
+  lookup_code: 'فتح رمز',
+  booking_check: 'فحص حجز',
   service_economics: 'ربحية الخدمات',
+  revenue_by_responsible: 'الإيراد حسب المسؤول',
+  my_stats: 'أرقامي',
+  my_tasks: 'مهامي',
+  my_performance: 'أدائي',
+  my_quotations: 'عروض أسعاري',
+  field_timing: 'الميدان',
+  customer_profile: 'ملف زبون',
+  sla_board: 'التزامات الزبائن',
+  fleet_logs_day: 'سجل السيارات',
+  daily_report_match: 'مطابقة التقرير اليومي',
+  training_study: 'التدريب',
+  org_structure: 'الهيكل',
+  regulations: 'التعليمات',
+  price_lookup: 'الأسعار',
+  catalog_products: 'الكتالوج',
+  quotation_draft: 'مسودة عرض سعر',
+  quotation_profile: 'بروفايل العرض',
+  quotation_edit: 'تعديل عرض',
+  quotation_template_list: 'قوالب العروض',
+  quotation_template_save: 'حفظ قالب',
+  quotation_from_template: 'عرض من قالب',
+  booking_schedule: 'تثبيت موعد',
+  booking_assign_crew: 'تكليف كادر',
+  booking_coordinate: 'تنسيق الكوادر',
+  assignable_people: 'الكوادر المتاحة',
+  assign_task: 'توجيه مهمة',
+  send_directive: 'توجيه',
+  raise_manager_request: 'طلب للمدير',
+  formula_modules: 'المعادلات',
+  formula_fields: 'حقول المعادلات',
+  formula_try: 'تجربة معادلة',
+  formula_propose: 'مقترح معادلة',
+  suggest_improvement: 'مقترح تطوير',
+  report_gap: 'تسجيل نقص',
+  propose_lesson: 'درس جديد',
+  verify_suggestion: 'فحص مقترح',
 }
-const SUGGEST = [
-  'كيف حال الشركة اليوم؟',
-  'أي خدمة أكثر ربحاً في الساعة؟',
-  'ماذا لو أضفنا فنياً ثالثاً للكاميرات؟',
-  'من الموظف الذي يحتاج متابعة هذا الأسبوع ولماذا؟',
-  'ما المشاريع المتأخرة؟',
+const toolName = (t: string) => TOOL_AR[t] ?? t
+
+// القائمة اليمنى (مثل التصميم): كل بند يروح لأول شاشة مسموحة للشخص من بدائله، وإذا ولا وحدة — ما يطلع
+const RAIL: { label: string; icon: string; paths: string[] }[] = [
+  { label: 'الرئيسية', icon: 'home', paths: ['/'] },
+  { label: 'المشاريع', icon: 'layers', paths: ['/projects', '/mgmt-projects', '/unit-projects', '/my-projects', '/tech-projects'] },
+  { label: 'المهام', icon: 'tasks', paths: ['/extra-tasks', '/my-tasks'] },
+  { label: 'الموظفون', icon: 'users', paths: ['/employees', '/mgmt-employees'] },
+  { label: 'الحجوزات', icon: 'calendar', paths: ['/bookings', '/unit-bookings', '/tech-bookings'] },
+  { label: 'الشكاوى والجودة', icon: 'shield', paths: ['/quality-desk', '/complaints', '/unit-quality', '/quality'] },
+  { label: 'التقارير', icon: 'chart', paths: ['/reports-desk', '/staff-reports', '/weekly-report'] },
 ]
+
+const VOICE_KEY = 'matrix:voice-reply'
+const REC_MAX = 120 // ثانية — بصمة أطول من دقيقتين تنقطع وتنرسل
+const CARDS_SHOWN = 8
 
 // تصغير الصورة بالمتصفح: سكرين 4K يصير ~300 كيلو، والكلفة تنزل
 function shrink(file: File): Promise<string> {
@@ -57,73 +129,58 @@ function shrink(file: File): Promise<string> {
     }
     img.onerror = () => {
       URL.revokeObjectURL(url)
-      reject(new Error('الصورة ما انقرت'))
+      reject(new Error('تعذّرت قراءة الصورة'))
     }
     img.src = url
   })
 }
 
-// عارض صغير: **عريض**، وأسطر «- » قوائم
-function inline(t: string): ReactNode[] {
-  return t
-    .split(/(\*\*[^*]+\*\*)/g)
-    .map((p, i) =>
-      p.startsWith('**') && p.endsWith('**') ? (
-        <b key={i}>{p.slice(2, -2)}</b>
-      ) : (
-        <Fragment key={i}>{p}</Fragment>
-      ),
-    )
+/** وقت المحادثة بالسجل: اليوم = الساعة، أمس، وإلا اليوم والشهر — بتوقيت بغداد */
+function chatWhen(iso: string, today: string, yesterday: string): string {
+  const d = dayBaghdad(iso)
+  if (d === today) return fmtDateTime(iso, { hour: 'numeric', minute: '2-digit', numberingSystem: 'latn' })
+  if (d === yesterday) return 'أمس'
+  return fmtDate(iso, { day: 'numeric', month: 'long', numberingSystem: 'latn' })
 }
-function Rich({ text }: { text: string }) {
+function dayBefore(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - 1)
+  return d.toISOString().slice(0, 10)
+}
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+export default function MatrixChat({ variant = 'page' }: { variant?: Variant }) {
+  const { employee, permissions } = useSession()
+  const admin = isAdminOrOwner(employee)
+  if (admin || permissions.includes('agent_matrix')) return <MatrixChatView admin={admin} variant={variant} />
+  if (variant !== 'page') return <p className="p-4 text-sm">محادثة ماتركس تحتاج صلاحية «محادثة ماتركس».</p>
   return (
-    <>
-      {text.split('\n').map((l, i) => {
-        const m = l.match(/^\s*(?:[-•*]|\d+[.)])\s+(.*)$/)
-        if (m)
-          return (
-            <p key={i} className="flex gap-1.5">
-              <span className="text-violet-500">•</span>
-              <span>{inline(m[1])}</span>
-            </p>
-          )
-        if (/^#{1,3}\s/.test(l))
-          return (
-            <p key={i} className="mt-1 font-extrabold">
-              {inline(l.replace(/^#+\s/, ''))}
-            </p>
-          )
-        return l.trim() === '' ? (
-          <div key={i} className="h-2" />
-        ) : (
-          <p key={i}>{inline(l)}</p>
-        )
-      })}
-    </>
+    <div dir="rtl" className="mxc-shell mxc-shell--page mxc-locked">
+      <div>
+        <MatrixOrb size={130} />
+        <p>محادثة ماتركس تحتاج صلاحية «محادثة ماتركس».</p>
+        <Link to="/" className="mxc-btn">العودة إلى النظام</Link>
+      </div>
+    </div>
   )
 }
 
-export default function MatrixChat() {
-  const { employee, permissions } = useSession()
-  const admin = isAdminOrOwner(employee)
-  // (دازاي 10-29) صاحب «محادثة ماتركس» يحاچيه هم — أدواته بحدود صلاحياته (بالخادم)،
-  // والتصحيح والدروس تبقى للمدير لأنها تغيّر ماتركس للكل.
-  return admin || permissions.includes('agent_matrix') ? (
-    <MatrixChatView admin={admin} />
-  ) : (
-    <p>محادثة ماتركس تحتاج صلاحية «محادثة ماتركس».</p>
-  )
-}
 type Trace = {
   text: string
-  tools: number
+  tools: string[]
   seconds: number
   phase: 'live' | 'done' | 'stopped' | 'error'
   open: boolean
 }
-type DisplayMessage = MatrixChatMessage & { trace?: Trace; live?: boolean }
+type DisplayMessage = MatrixChatMessage & { trace?: Trace; live?: boolean; voice?: boolean }
 const clock = () => performance.now()
-function MatrixChatView({ admin }: { admin: boolean }) {
+
+function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }) {
+  const page = variant === 'page'
+  const navigate = useNavigate()
+  const { employee, permissions, gpsServiceId } = useSession()
+  const owner = employee?.actualRole === 'OWNER'
+
   const [chats, setChats] = useState<MatrixChatRow[]>([])
   const [enabled, setEnabled] = useState(true)
   const [cur, setCur] = useState<string | null>(null)
@@ -132,6 +189,8 @@ function MatrixChatView({ admin }: { admin: boolean }) {
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyFailed, setHistoryFailed] = useState(false)
   const [historyReload, setHistoryReload] = useState(0)
+  const [q, setQ] = useState('')
+  const [query, setQuery] = useState('')
   const [text, setText] = useState('')
   // image: النسخة المعتمدة (مغطّاة) — هي بس تنرسل. draft: الأصلية، تبقى بالجهاز.
   const [image, setImage] = useState<string | null>(null)
@@ -143,18 +202,48 @@ function MatrixChatView({ admin }: { admin: boolean }) {
   const [learned, setLearned] = useState<Set<string>>(new Set())
   const [lessons, setLessons] = useState<MatrixLesson[] | null>(null)
   const [zoom, setZoom] = useState<string | null>(null)
-  const end = useRef<HTMLDivElement>(null)
+  const [copied, setCopied] = useState<string | null>(null)
+  // الواجهة: أرقام حيّة + بطاقات حسب الصلاحية
+  const [home, setHome] = useState<MatrixHome | null>(null)
+  const [homeReload, setHomeReload] = useState(0)
+  const [moreCards, setMoreCards] = useState(false)
+  const [plusOpen, setPlusOpen] = useState(false)
+  const [drawer, setDrawer] = useState<'rail' | 'history' | null>(null)
+  // الجرس
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [notifs, setNotifs] = useState<AppNotification[] | null>(null)
+  const [unread, setUnread] = useState(0)
+  const [notifReload, setNotifReload] = useState(0)
+  const [full, setFull] = useState(false)
+  // الصوت
+  const [voiceReply, setVoiceReply] = useState(() => localStorage.getItem(VOICE_KEY) === '1')
+  const [speakingId, setSpeakingId] = useState<string | null>(null)
+  const [rec, setRec] = useState<'idle' | 'opening' | 'recording' | 'hearing'>('idle')
+  const [recSecs, setRecSecs] = useState(0)
+
+  const scroller = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const controller = useRef<AbortController | null>(null)
   const skipHistory = useRef<string | null>(null)
   const mounted = useRef(true)
   const started = useRef(0)
+  const recorder = useRef<MediaRecorder | null>(null)
+  const recCancel = useRef(false)
+  const sendRef = useRef<(t: string, opts?: { voice?: boolean }) => Promise<void>>(async () => {})
 
+  const voice = home?.voice ?? { listen: false, speak: false }
   const loadChats = () => setReload((n) => n + 1)
+
+  // البحث بالسيرفر (العنوان ونص الرسائل) — بعد ما يوگف الكتابة شوية
+  useEffect(() => {
+    const t = window.setTimeout(() => setQuery(q.trim()), 300)
+    return () => window.clearTimeout(t)
+  }, [q])
   useEffect(() => {
     let alive = true
     api
-      .getMatrixChats()
+      .getMatrixChats(query)
       .then((r) => {
         if (alive) {
           setChats(r.chats)
@@ -167,13 +256,56 @@ function MatrixChatView({ admin }: { admin: boolean }) {
     return () => {
       alive = false
     }
-  }, [reload])
+  }, [reload, query])
+  useEffect(() => {
+    let alive = true
+    api
+      .getMatrixHome()
+      .then((h) => {
+        if (alive) setHome(h)
+      })
+      .catch(() => {
+        /* الصفحة تشتغل بلا أرقام — المحادثة أهم */
+      })
+    return () => {
+      alive = false
+    }
+  }, [homeReload])
+  useEffect(() => {
+    if (!page) return
+    let alive = true
+    api
+      .getNotifications()
+      .then((r) => {
+        if (alive) {
+          setNotifs(r.notifications.slice(0, 30))
+          setUnread(r.unreadCount)
+        }
+      })
+      .catch(() => {
+        /* الجرس يبقى بلا رقم */
+      })
+    return () => {
+      alive = false
+    }
+  }, [page, notifReload])
   useEffect(() => {
     mounted.current = true
     return () => {
       mounted.current = false
       controller.current?.abort()
+      recCancel.current = true
+      recorder.current?.stop()
+      stopSpeaking()
     }
+  }, [])
+  useEffect(() => onSpeakingChange((on) => {
+    if (!on) setSpeakingId(null)
+  }), [])
+  useEffect(() => {
+    const on = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', on)
+    return () => document.removeEventListener('fullscreenchange', on)
   }, [])
   useEffect(() => {
     if (!cur || skipHistory.current === cur) return
@@ -205,13 +337,7 @@ function MatrixChatView({ admin }: { admin: boolean }) {
         setMsgs((rows) =>
           rows.map((m) =>
             m.trace?.phase === 'live'
-              ? {
-                  ...m,
-                  trace: {
-                    ...m.trace,
-                    seconds: Math.floor((clock() - started.current) / 1000),
-                  },
-                }
+              ? { ...m, trace: { ...m.trace, seconds: Math.floor((clock() - started.current) / 1000) } }
               : m,
           ),
         ),
@@ -220,9 +346,35 @@ function MatrixChatView({ admin }: { admin: boolean }) {
     return () => window.clearInterval(timer)
   }, [busy])
   useEffect(() => {
-    const scroller = end.current?.parentElement
-    scroller?.scrollTo({ top: scroller.scrollHeight, behavior: 'smooth' })
+    const el = scroller.current
+    if (el && msgs.length) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
   }, [msgs, busy])
+  // الخانة تكبر ويا النص (حتى لو النص انحط من بطاقة)
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 180)}px`
+  }, [text])
+  // عدّاد البصمة + قطع تلقائي بعد دقيقتين
+  useEffect(() => {
+    if (rec !== 'recording') return
+    const t = window.setInterval(() => {
+      setRecSecs((s) => {
+        if (s + 1 >= REC_MAX) recorder.current?.stop()
+        return s + 1
+      })
+    }, 1000)
+    return () => window.clearInterval(t)
+  }, [rec])
+
+  const rail = useMemo(() => {
+    const ctx = { employee, permissions, gpsServiceId }
+    return RAIL.flatMap((r) => {
+      const to = r.paths.find((p) => p === '/' || owner || isPathAllowed(p, ctx) === true)
+      return to ? [{ ...r, to }] : []
+    })
+  }, [employee, permissions, gpsServiceId, owner])
 
   const attach = async (f: File | null | undefined) => {
     if (busy || !f || !f.type.startsWith('image/')) return
@@ -231,7 +383,7 @@ function MatrixChatView({ admin }: { admin: boolean }) {
       setDraft(await shrink(f))
       setErr('')
     } catch (e) {
-      setErr(e instanceof Error ? e.message : 'الصورة ما انقرت')
+      setErr(e instanceof Error ? e.message : 'تعذّرت قراءة الصورة')
     }
   }
 
@@ -246,8 +398,11 @@ function MatrixChatView({ admin }: { admin: boolean }) {
     setHistoryLoading(false)
     setHistoryFailed(false)
     setFixing(null)
+    setDrawer(null)
+    setHomeReload((n) => n + 1)
   }
   const selectChat = (id: string) => {
+    setDrawer(null)
     if (busy || id === cur) return
     skipHistory.current = null
     setMsgs([])
@@ -258,20 +413,40 @@ function MatrixChatView({ admin }: { admin: boolean }) {
     setImage(null)
     setFixing(null)
   }
+  const removeChat = async (id: string) => {
+    if (!(await askConfirm('هل تريد حذف المحادثة؟'))) return
+    try {
+      await api.deleteMatrixChat(id)
+      if (cur === id) newChat()
+      loadChats()
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'تعذّر الحذف')
+    }
+  }
 
-  const send = async (t: string) => {
-    const body = t.trim()
-    if (
-      (!body && !image) ||
-      busy ||
-      controller.current ||
-      historyLoading ||
-      historyFailed ||
-      !enabled
-    )
+  const speak = (id: string, t: string) => {
+    if (speakingId === id) {
+      stopSpeaking()
       return
+    }
+    unlockAudio()
+    const p = speakText(t, { fetch: api.matrixSpeak, who: 'ماتركس' })
+    setSpeakingId(id)
+    p.catch((e) => {
+      if (mounted.current) setErr(e instanceof Error ? e.message : 'تعذّر تشغيل الصوت')
+    }).finally(() => {
+      if (mounted.current) setSpeakingId((c) => (c === id ? null : c))
+    })
+  }
+
+  const send = async (t: string, opts: { voice?: boolean } = {}) => {
+    const body = t.trim()
+    if ((!body && !image) || busy || controller.current || historyLoading || historyFailed || !enabled) return
     setErr('')
     setBusy(true)
+    setPlusOpen(false)
+    if (opts.voice || voiceReply) unlockAudio()
+    stopSpeaking()
     const abort = new AbortController()
     controller.current = abort
     started.current = clock()
@@ -279,16 +454,10 @@ function MatrixChatView({ admin }: { admin: boolean }) {
     const userId = `local-user-${crypto.randomUUID()}`
     const liveId = `local-answer-${crypto.randomUUID()}`
     const at = new Date().toISOString()
+    const final: { msg: MatrixChatMessage | null } = { msg: null }
     setMsgs((rows) => [
       ...rows,
-      {
-        id: userId,
-        role: 'USER',
-        text: body || 'ما هذه الشاشة؟',
-        steps: null,
-        image: img,
-        createdAt: at,
-      },
+      { id: userId, role: 'USER', text: body || 'ما هذه الشاشة؟', steps: null, image: img, createdAt: at, voice: opts.voice },
       {
         id: liveId,
         role: 'ASSISTANT',
@@ -296,7 +465,7 @@ function MatrixChatView({ admin }: { admin: boolean }) {
         steps: null,
         createdAt: at,
         live: true,
-        trace: { text: '', tools: 0, seconds: 0, phase: 'live', open: true },
+        trace: { text: '', tools: [], seconds: 0, phase: 'live', open: false },
       },
     ])
     setText('')
@@ -306,8 +475,7 @@ function MatrixChatView({ admin }: { admin: boolean }) {
       if (!id) {
         const c = await api.createMatrixChat(abort.signal)
         if (!mounted.current) return
-        if (abort.signal.aborted)
-          throw new DOMException('Aborted', 'AbortError')
+        if (abort.signal.aborted) throw new DOMException('Aborted', 'AbortError')
         id = c.id
         skipHistory.current = c.id
         setCur(c.id)
@@ -319,34 +487,22 @@ function MatrixChatView({ admin }: { admin: boolean }) {
         img ?? undefined,
         (event) => {
           if (!mounted.current || abort.signal.aborted) return
+          if (event.type === 'done') final.msg = event.message
           setMsgs((rows) =>
             rows.map((m) => {
               if (m.id !== liveId || !m.trace) return m
               const trace = m.trace
-              if (event.type === 'thinking')
-                return {
-                  ...m,
-                  trace: { ...trace, text: trace.text + event.text },
-                }
+              if (event.type === 'thinking') return { ...m, trace: { ...trace, text: trace.text + event.text } }
               if (event.type === 'tool')
                 return {
                   ...m,
-                  trace: {
-                    ...trace,
-                    tools: trace.tools + 1,
-                    text: `${trace.text}\n🔎 checking ${event.name}…\n`,
-                  },
+                  trace: { ...trace, tools: [...trace.tools, event.name], text: `${trace.text}\n🔎 ${toolName(event.name)}…\n` },
                 }
               if (event.type === 'text') return { ...m, text: event.text }
               if (event.type === 'done')
                 return {
                   ...event.message,
-                  trace: {
-                    ...trace,
-                    seconds: Math.floor((clock() - started.current) / 1000),
-                    phase: 'done',
-                    open: false,
-                  },
+                  trace: { ...trace, seconds: Math.floor((clock() - started.current) / 1000), phase: 'done', open: false },
                 }
               return m
             }),
@@ -354,27 +510,19 @@ function MatrixChatView({ admin }: { admin: boolean }) {
         },
         abort.signal,
       )
+      // 🔊 بصمة ← رد بالصوت. والكتابة تنقرا بس إذا «يرد بالصوت» مشغّل
+      const done = final.msg
+      if (mounted.current && done && done.text && (opts.voice || voiceReply)) speak(done.id, done.text)
     } catch (e) {
       if (!mounted.current) return
       const stopped = abort.signal.aborted
-      setErr(
-        stopped
-          ? 'وقّفت الرد. نصك رجع للخانة؛ ممكن السؤال محفوظ بالمحادثة.'
-          : e instanceof Error
-            ? e.message
-            : 'تعذر الإرسال',
-      )
+      setErr(stopped ? 'أوقفتَ الرد وأُعيد نصّك إلى الخانة، وقد يكون السؤال محفوظاً في المحادثة.' : e instanceof Error ? e.message : 'تعذر الإرسال')
       setMsgs((rows) =>
         rows.map((m) =>
           m.id === liveId && m.trace
             ? {
                 ...m,
-                trace: {
-                  ...m.trace,
-                  phase: stopped ? 'stopped' : 'error',
-                  open: false,
-                  seconds: Math.floor((clock() - started.current) / 1000),
-                },
+                trace: { ...m.trace, phase: stopped ? 'stopped' : 'error', open: false, seconds: Math.floor((clock() - started.current) / 1000) },
               }
             : m,
         ),
@@ -389,6 +537,87 @@ function MatrixChatView({ admin }: { admin: boolean }) {
       if (controller.current === abort) controller.current = null
     }
   }
+  // البصمة تخلص بعد ما يتغيّر الرسم — تنادي آخر نسخة من send (المحادثة الحالية والصورة)
+  useEffect(() => {
+    sendRef.current = send
+  })
+
+  // ═══ 🎙️ البصمة ═══
+  const startRec = async () => {
+    if (rec !== 'idle' || busy || !enabled) return
+    unlockAudio() // الرد الصوتي يوصل بعدين — آيفون يريد الفتح بنفس الضغطة
+    stopSpeaking()
+    setErr('')
+    if (!voice.listen) {
+      setErr('تحويل الصوت غير مفعّل على الخادم — اكتب سؤالك بدلاً من ذلك')
+      return
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setErr('هذا المتصفح لا يدعم تسجيل الصوت — اكتب سؤالك بدلاً من ذلك')
+      return
+    }
+    setRec('opening')
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (!mounted.current) {
+        stream.getTracks().forEach((x) => x.stop())
+        return
+      }
+      const r = new MediaRecorder(stream)
+      const chunks: Blob[] = []
+      recCancel.current = false
+      r.ondataavailable = (e) => {
+        if (e.data.size) chunks.push(e.data)
+      }
+      r.onstop = () => {
+        stream.getTracks().forEach((x) => x.stop())
+        recorder.current = null
+        if (recCancel.current || !mounted.current) {
+          if (mounted.current) setRec('idle')
+          return
+        }
+        const blob = new Blob(chunks, { type: r.mimeType || chunks[0]?.type || 'audio/mp4' })
+        if (blob.size < 1500) {
+          setRec('idle')
+          setErr('التسجيل قصير جداً — اضغط الميكروفون وتحدّث، ثم اضغط ✓')
+          return
+        }
+        void hear(blob)
+      }
+      recorder.current = r
+      r.start()
+      setRecSecs(0)
+      setRec('recording')
+    } catch {
+      setRec('idle')
+      setErr('تعذّر فتح الميكروفون. اسمح باستخدامه من إعدادات المتصفح أو اكتب سؤالك.')
+    }
+  }
+  const stopRec = (cancel: boolean) => {
+    recCancel.current = cancel
+    if (recorder.current?.state === 'recording') recorder.current.stop()
+    else setRec('idle')
+  }
+  const hear = async (blob: Blob) => {
+    setRec('hearing')
+    try {
+      const r = await api.transcribeMatrix(blob)
+      if (!mounted.current) return
+      setRec('idle')
+      void sendRef.current(r.text, { voice: true })
+    } catch (e) {
+      if (!mounted.current) return
+      setRec('idle')
+      setErr(e instanceof Error ? e.message : 'تعذّر فهم التسجيل الصوتي — أعد المحاولة أو اكتب سؤالك')
+    }
+  }
+  const toggleVoiceReply = () => {
+    const on = !voiceReply
+    setVoiceReply(on)
+    localStorage.setItem(VOICE_KEY, on ? '1' : '0')
+    if (on) unlockAudio()
+    else stopSpeaking()
+  }
 
   const saveFix = async (msgId: string) => {
     if (!cur || fixText.trim().length < 5) return
@@ -397,13 +626,7 @@ function MatrixChatView({ admin }: { admin: boolean }) {
       setLearned((s) => new Set(s).add(msgId))
       setMsgs((m) => [
         ...m,
-        {
-          id: 'fix' + msgId,
-          role: 'USER',
-          text: 'تصحيح: ' + fixText.trim(),
-          steps: null,
-          createdAt: new Date().toISOString(),
-        },
+        { id: 'fix' + msgId, role: 'USER', text: 'تصحيح: ' + fixText.trim(), steps: null, createdAt: new Date().toISOString() },
       ])
       setFixing(null)
       setFixText('')
@@ -411,8 +634,8 @@ function MatrixChatView({ admin }: { admin: boolean }) {
       setErr(e instanceof Error ? e.message : 'تعذر حفظ التصحيح')
     }
   }
-
   const openLessons = () => {
+    setPlusOpen(false)
     if (!admin) return
     api
       .getMatrixLessons()
@@ -420,235 +643,267 @@ function MatrixChatView({ admin }: { admin: boolean }) {
       .catch(() => setLessons([]))
   }
 
-  return (
-    <div
-      dir="rtl"
-      className="matrix-human-next grid h-[calc(100vh-180px)] min-h-[520px] gap-3 lg:grid-cols-[260px_1fr]"
-    >
-      <aside className="hidden flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white lg:flex">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={newChat}
-          className="m-3 rounded-xl bg-gradient-to-l from-violet-600 to-fuchsia-600 px-3 py-2 text-sm font-bold text-white"
-        >
-          ＋ محادثة جديدة
+  // بطاقة «املأ»: النص ينحط بالخانة والجزء الي بين قوسين يتحدد حتى يكتب فوگه
+  const fill = (p: string) => {
+    setText(p)
+    setPlusOpen(false)
+    window.requestAnimationFrame(() => {
+      const el = inputRef.current
+      if (!el) return
+      el.focus()
+      const a = p.indexOf('(')
+      const b = p.indexOf(')', a)
+      if (a >= 0 && b > a) el.setSelectionRange(a, b + 1)
+      else el.setSelectionRange(p.length, p.length)
+    })
+  }
+  const runAction = (a: MatrixHomeAction) => (a.fill ? fill(a.prompt) : void send(a.prompt))
+  const openNotifs = () => {
+    setNotifOpen((o) => !o)
+    setNotifReload((n) => n + 1)
+  }
+  const tileClick = (t: MatrixHomeTile) => {
+    if (t.panel === 'notifications') {
+      if (page) openNotifs()
+      else navigate('/')
+    } else if (t.to) navigate(t.to)
+    else if (t.ask) void send(t.ask)
+  }
+  const canOpen = (path: string) => owner || isPathAllowed(path, { employee, permissions, gpsServiceId }) !== false
+  const openNotif = async (n: AppNotification) => {
+    if (!n.read) {
+      setNotifs((rows) => rows?.map((x) => (x.id === n.id ? { ...x, read: true } : x)) ?? null)
+      setUnread((u) => Math.max(0, u - 1))
+      api.markNotificationRead(n.id).catch(() => {})
+    }
+    const to = notifTarget(n, canOpen)
+    if (to) navigate(to)
+  }
+  const readAll = async () => {
+    try {
+      await api.markAllNotificationsRead()
+      setNotifs((rows) => rows?.map((x) => ({ ...x, read: true })) ?? null)
+      setUnread(0)
+      setHomeReload((n) => n + 1)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'تعذّر التحديث')
+    }
+  }
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+    else void document.documentElement.requestFullscreen?.().catch(() => {})
+  }
+  const copy = async (id: string, t: string) => {
+    if (await copyText(t)) {
+      setCopied(id)
+      window.setTimeout(() => setCopied((c) => (c === id ? null : c)), 1500)
+    }
+  }
+
+  const today = todayBaghdad()
+  const yesterday = dayBefore(today)
+  const searching = query !== ''
+  const groups: { title: string; rows: MatrixChatRow[] }[] = searching
+    ? [{ title: 'نتائج البحث', rows: chats }]
+    : [
+        { title: 'محادثات حديثة', rows: chats.slice(0, 5) },
+        { title: 'أقدم', rows: chats.slice(5) },
+      ]
+  const actions = home?.actions ?? []
+  const shownActions = moreCards ? actions : actions.slice(0, CARDS_SHOWN)
+  const firstName = employee?.name?.trim().split(/\s+/)[0] ?? ''
+  const locked = !enabled || historyLoading || historyFailed
+  const fullSupported = typeof document !== 'undefined' && !!document.fullscreenEnabled
+
+  // ── سجل المحادثات (يسار الصفحة، أو درج بالموبايل) ──
+  const historyPanel = (
+    <>
+      {/* RTL: أول عنصر يمين — فالترتيب (سدّ، ملء الشاشة، الجرس، الصورة) يطلع مثل التصميم: الصورة أقصى اليسار */}
+      <div className="mxc-hist-top">
+        <button type="button" className="mxc-iconbtn mxc-only-drawer" onClick={() => setDrawer(null)} aria-label="إغلاق">
+          <MxIcon n="close" />
         </button>
-        <div className="flex-1 space-y-1 overflow-y-auto px-2 pb-2">
-          {chats.map((c) => (
-            <div
-              key={c.id}
-              className={`group flex items-center gap-1 rounded-lg px-2 py-2 text-sm ${cur === c.id ? 'bg-violet-50 font-bold text-violet-900' : 'text-slate-700 hover:bg-slate-50'}`}
-            >
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => selectChat(c.id)}
-                className="min-w-0 flex-1 truncate text-right"
-              >
-                {c.title}
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                title="حذف"
-                onClick={async () => {
-                  if ((await askConfirm('تحذف المحادثة؟')))
-                    api.deleteMatrixChat(c.id).then(() => {
-                      if (cur === c.id) newChat()
-                      loadChats()
-                    })
-                }}
-                className="hidden text-xs rounded px-1 bg-red-50 text-red-700 ring-1 ring-red-200 hover:bg-red-100 group-hover:block"
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-          {chats.length === 0 && (
-            <p className="p-3 text-xs text-slate-400">لا توجد محادثات بعد.</p>
-          )}
-        </div>
-        {admin && (
-<button
-          type="button"
-          onClick={openLessons}
-          className="m-3 mt-0 rounded-xl border border-violet-200 px-3 py-2 text-xs font-bold text-violet-800 hover:bg-violet-50"
-        >
-          🧠 دروس ماتركس
-        </button>)}
-      </aside>
-
-      <section
-        className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-b from-white to-violet-50/40"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault()
-          void attach(e.dataTransfer.files?.[0])
-        }}
-      >
-        <header className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-600 text-lg text-white">
-              🤖
-            </span>
-            <div className="min-w-0">
-              <b className="text-[#0f2040]">ماتركس</b>
-              <p className="truncate text-[11px] text-slate-500">
-                {enabled
-                  ? 'يسولف، يقرا السكرين، ويفتش بالنظام بنفسه — وإذا غلط صحّحه ويتعلّم'
-                  : 'يحتاج مفتاح هايكو حتى يسولف'}
-              </p>
-            </div>
-          </div>
-          {/* الموبايل: القائمة الجانبية مخفية، فالمحادثات هنا */}
-          <div className="flex shrink-0 items-center gap-1 lg:hidden">
-            <select
-              aria-label="محادثات ماتركس"
-              disabled={busy}
-              value={cur ?? ''}
-              onChange={(e) =>
-                e.target.value ? selectChat(e.target.value) : newChat()
-              }
-              className="max-w-[130px] rounded-lg border border-slate-200 px-1 py-1 text-base"
-            >
-              <option value="">＋ جديدة</option>
-              {chats.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
+        {fullSupported && (
+          <button type="button" className="mxc-iconbtn" onClick={toggleFull} aria-label="ملء الشاشة" title={full ? 'خروج من ملء الشاشة' : 'ملء الشاشة'}>
+            <MxIcon n={full ? 'shrink' : 'expand'} />
+          </button>
+        )}
+        <button type="button" className="mxc-iconbtn mxc-bell" onClick={openNotifs} aria-label="التنبيهات" title="التنبيهات">
+          <MxIcon n="bell" />
+          {unread > 0 && <span className="mxc-dot">{unread > 99 ? '99+' : unread}</span>}
+        </button>
+        <Link to="/profile" className="mxc-avatar" title="ملفي الشخصي">
+          {employee && <EmployeeAvatar name={employee.name} photoUrl={employee.photoUrl} size="sm" />}
+        </Link>
+      </div>
+      <button type="button" className="mxc-new" disabled={busy} onClick={newChat}>
+        <MxIcon n="plus" /> محادثة جديدة
+      </button>
+      <label className="mxc-search">
+        <MxIcon n="search" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث في المحادثات..." aria-label="ابحث في المحادثات" maxLength={80} />
+        {q && (
+          <button type="button" onClick={() => setQ('')} aria-label="مسح البحث">
+            <MxIcon n="close" />
+          </button>
+        )}
+      </label>
+      <div className="mxc-hist-list">
+        {groups.map((g) =>
+          g.rows.length === 0 ? null : (
+            <section key={g.title}>
+              <h3>{g.title}</h3>
+              {g.rows.map((c) => (
+                <div key={c.id} className={`mxc-hist-item ${cur === c.id ? 'is-active' : ''}`}>
+                  <button type="button" disabled={busy} onClick={() => selectChat(c.id)} className="mxc-hist-open">
+                    <MxIcon n="chat" />
+                    <span className="mxc-hist-title">{c.title}</span>
+                    <span className="mxc-hist-time">{chatWhen(c.updatedAt, today, yesterday)}</span>
+                  </button>
+                  <button type="button" disabled={busy} className="mxc-hist-del" title="حذف" aria-label={`حذف ${c.title}`} onClick={() => void removeChat(c.id)}>
+                    <MxIcon n="trash" />
+                  </button>
+                </div>
               ))}
-            </select>
-            {admin && (
-<button
-              type="button"
-              onClick={openLessons}
-              className="rounded-lg px-2 py-1 text-base"
-              title="دروس ماتركس"
-            >
-              🧠
-            </button>)}
-          </div>
-        </header>
+            </section>
+          ),
+        )}
+        {chats.length === 0 && <p className="mxc-muted mxc-pad">{searching ? 'لا توجد محادثة تطابق البحث.' : 'لا توجد محادثات بعد.'}</p>}
+      </div>
+      {admin && (
+        <button type="button" className="mxc-lessons" onClick={openLessons}>
+          <MxIcon n="bulb" /> دروس ماتركس
+        </button>
+      )}
+    </>
+  )
 
-        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-          {historyLoading && <p role="status">جارٍ تحميل المحادثة…</p>}
-          {historyFailed && (
-            <button
-              type="button"
-              onClick={() => {
-                setHistoryLoading(true)
-                setHistoryFailed(false)
-                setHistoryReload((n) => n + 1)
-              }}
-            >
-              أعد جلب المحادثة
+  // ── الواجهة الأولى (بلا رسائل) ──
+  const hero = (
+    <div className="mxc-hero">
+      <MatrixOrb size={page ? 168 : 104} busy={busy} />
+      <h1>
+        مرحباً{firstName ? ` ${firstName}` : ''}، أنا <span>ماتركس</span>
+      </h1>
+      <p className="mxc-sub">مساعدك الذكي لإدارة أعمال شركة الأماني المتحدة</p>
+      {home && home.tiles.length > 0 && (
+        <div className="mxc-tiles" style={{ '--n': Math.min(4, home.tiles.length) } as CSSProperties}>
+          {home.tiles.map((t) => (
+            <button key={t.key} type="button" className={`mxc-tile tone-${t.tone}`} onClick={() => tileClick(t)} disabled={!!t.ask && locked}
+              title={t.ask ? 'اسأل ماتركس عنها' : t.to ? 'افتح الشاشة' : 'اعرض التنبيهات'}>
+              <MxIcon n={t.icon} />
+              <span className="mxc-tile-v">{num(t.value)}</span>
+              <span className="mxc-tile-l">{t.label}</span>
+              {t.hint && <span className="mxc-tile-h">{t.hint}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      {actions.length > 0 && (
+        <>
+          <h2>ماذا تريد أن تفعل اليوم؟</h2>
+          <div className="mxc-cards" style={{ '--n': Math.min(4, shownActions.length) } as CSSProperties}>
+            {shownActions.map((a) => (
+              <button key={a.key} type="button" className="mxc-card" onClick={() => runAction(a)} disabled={locked} title={a.prompt}>
+                <MxIcon n={a.icon} />
+                <b>{a.title}</b>
+                <span>{a.sub}</span>
+              </button>
+            ))}
+          </div>
+          {actions.length > CARDS_SHOWN && (
+            <button type="button" className="mxc-more" onClick={() => setMoreCards((m) => !m)}>
+              {moreCards ? 'عرض أقل' : `＋ ${actions.length - CARDS_SHOWN} مهام أخرى يستطيع ماتركس تنفيذها`}
             </button>
           )}
-          {msgs.length === 0 && !busy && (
-            <div className="mx-auto mt-6 max-w-lg text-center">
-              <p className="text-2xl">👋</p>
-              <p className="mt-2 font-bold text-[#0f2040]">
-                أهلاً، عمّ تحب أن نتحدث اليوم؟
+        </>
+      )}
+      {!enabled && <p className="mxc-warn">ماتركس غير مفعّل على الخادم حالياً — يحتاج مفتاح الذكاء الاصطناعي.</p>}
+    </div>
+  )
+
+  const thread = (
+    <div className="mxc-thread">
+      {historyLoading && <p className="mxc-muted" role="status">جارٍ تحميل المحادثة…</p>}
+      {historyFailed && (
+        <button
+          type="button"
+          className="mxc-btn"
+          onClick={() => {
+            setHistoryLoading(true)
+            setHistoryFailed(false)
+            setHistoryReload((n) => n + 1)
+          }}
+        >
+          أعد جلب المحادثة
+        </button>
+      )}
+      {msgs.map((m) =>
+        m.role === 'USER' ? (
+          <div key={m.id} className="mxc-msg mxc-msg--me">
+            <div className="mxc-bubble">
+              {m.image && (
+                <button type="button" onClick={() => setZoom(m.image ?? null)} className="mxc-shot">
+                  <img src={m.image} alt="لقطة شاشة" />
+                </button>
+              )}
+              <p>
+                {m.voice && <span className="mxc-voice-tag" title="رسالة صوتية"><MxIcon n="mic" /></span>}
+                {m.text}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                يمكنك لصق لقطة شاشة من النظام (Ctrl+V) أو سحبها إلى هنا، وسيشرح لك ماتركس
-                ما فيها ولماذا.
-              </p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {SUGGEST.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    disabled={!enabled}
-                    onClick={() => void send(s)}
-                    className="rounded-full border border-violet-200 bg-white px-3 py-1.5 text-xs font-bold text-violet-800 hover:bg-violet-50 disabled:opacity-40"
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
             </div>
-          )}
-          {msgs.map((m) => (
-            <div
-              key={m.id}
-              className={`flex ${m.role === 'USER' ? 'justify-start' : 'justify-end'}`}
-            >
-              <div
-                className={`max-w-[85%] ${fixing === m.id ? 'w-[min(85%,420px)]' : ''} rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-sm ${m.role === 'USER' ? 'rounded-br-md bg-[#0f2040] text-white' : 'rounded-bl-md border border-violet-100 bg-white text-slate-800'}`}
-              >
-                {m.trace && (
-                  <div className="matrix-thinking" dir="ltr">
-                    <button
-                      type="button"
-                      aria-expanded={m.trace.open}
-                      onClick={() =>
-                        setMsgs((rows) =>
-                          rows.map((row) =>
-                            row.id === m.id && row.trace
-                              ? {
-                                  ...row,
-                                  trace: {
-                                    ...row.trace,
-                                    open: !row.trace.open,
-                                  },
-                                }
-                              : row,
-                          ),
-                        )
-                      }
-                    >
-                      {m.trace.phase === 'live'
-                        ? `Thinking · ${m.trace.seconds}s · ${m.trace.tools} tools`
-                        : `${m.trace.phase === 'done' ? 'Thought for' : m.trace.phase === 'stopped' ? 'Stopped after' : 'Interrupted after'} ${m.trace.seconds}s · ${m.trace.tools} tools`}
-                    </button>
-                    {m.trace.open && (
-                      <pre>{m.trace.text || 'Waiting for the model…'}</pre>
-                    )}
-                  </div>
-                )}
-                {m.image && (
+          </div>
+        ) : (
+          <div key={m.id} className="mxc-msg mxc-msg--ai">
+            <span className="mxc-msg-av" aria-hidden="true">M</span>
+            <div className="mxc-msg-body">
+              {m.trace && (m.trace.phase !== 'done' || m.trace.text || m.trace.tools.length > 0) && (
+                <div className={`mxc-trace ${m.trace.phase === 'live' ? 'is-live' : ''}`}>
                   <button
                     type="button"
-                    onClick={() => setZoom(m.image ?? null)}
-                    className="mb-2 block"
+                    aria-expanded={m.trace.open}
+                    onClick={() =>
+                      setMsgs((rows) => rows.map((row) => (row.id === m.id && row.trace ? { ...row, trace: { ...row.trace, open: !row.trace.open } } : row)))
+                    }
                   >
-                    <img
-                      src={m.image}
-                      alt="سكرين"
-                      className="max-h-48 rounded-lg border border-white/30"
-                    />
+                    <span className="mxc-trace-dot" />
+                    {m.trace.phase === 'live'
+                      ? m.trace.tools.length
+                        ? `يبحث في: ${toolName(m.trace.tools[m.trace.tools.length - 1])} · ${m.trace.seconds}ث`
+                        : `يفكّر… ${m.trace.seconds}ث`
+                      : `${m.trace.phase === 'done' ? 'فكّر' : m.trace.phase === 'stopped' ? 'توقّف بعد' : 'انقطع بعد'} ${m.trace.seconds}ث${m.trace.tools.length ? ` · ${m.trace.tools.length} أدوات` : ''}`}
+                    <span className="mxc-trace-more">{m.trace.open ? 'إخفاء' : 'التفاصيل'}</span>
                   </button>
-                )}
-                {m.role === 'USER' ? (
-                  <p className="whitespace-pre-wrap">{m.text}</p>
-                ) : (
-                  <Rich text={m.text} />
-                )}
-                {m.role === 'ASSISTANT' && !m.live && (
-                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-1 text-[10px] text-slate-400">
-                    <span>
-                      {m.steps ? (
-                        <>
-                          🔎 فتّش:{' '}
-                          {[...new Set(m.steps.split(','))]
-                            .map((s) => TOOL_AR[s] ?? s)
-                            .join('، ')}
-                        </>
-                      ) : (
-                        ''
-                      )}
+                  {m.trace.open && <pre dir="auto">{m.trace.text.trim() || 'ينتظر النموذج…'}</pre>}
+                </div>
+              )}
+              {m.text ? (
+                <MatrixRich text={m.text} />
+              ) : m.trace?.phase === 'live' ? (
+                <span className="mxc-typing"><i /><i /><i /></span>
+              ) : m.live ? (
+                <p className="mxc-muted">لم يصل رد — أُعيد سؤالك إلى الخانة.</p>
+              ) : null}
+              {!m.live && m.text && (
+                <div className="mxc-msg-foot">
+                  {m.steps && (
+                    <span className="mxc-tools">
+                      <MxIcon n="search" />
+                      {[...new Set(m.steps.split(','))].map(toolName).join('، ')}
                     </span>
-                    {cur && !m.id.startsWith('fix') && (
-                      <AgentFeedback
-                        path={`/matrix/chats/${cur}/messages/${m.id}/feedback`}
-                      />
-                    )}
-                    {!admin ? null : learned.has(m.id) ? (
-                      <span className="font-bold text-emerald-600">
-                        ✓ ماتركس تعلّم
-                      </span>
+                  )}
+                  <span className="mxc-msg-acts">
+                    <button type="button" onClick={() => speak(m.id, m.text)} className={speakingId === m.id ? 'is-on' : ''} title={speakingId === m.id ? 'إيقاف الصوت' : 'الاستماع إلى الرد'}>
+                      <MxIcon n={speakingId === m.id ? 'stop' : 'speaker'} />
+                      {speakingId === m.id ? 'إيقاف' : 'استمع'}
+                    </button>
+                    <button type="button" onClick={() => void copy(m.id, m.text)} title="نسخ الرد">
+                      <MxIcon n={copied === m.id ? 'check' : 'copy'} />
+                      {copied === m.id ? 'تم النسخ' : 'نسخ'}
+                    </button>
+                    {cur && !m.id.startsWith('fix') && !m.id.startsWith('local-') && <AgentFeedback path={`/matrix/chats/${cur}/messages/${m.id}/feedback`} />}
+                    {!admin || m.id.startsWith('local-') ? null : learned.has(m.id) ? (
+                      <span className="mxc-learned">✓ ماتركس تعلّم</span>
                     ) : (
                       <button
                         type="button"
@@ -657,78 +912,153 @@ function MatrixChatView({ admin }: { admin: boolean }) {
                           setFixing(m.id)
                           setFixText('')
                         }}
-                        className="font-bold text-rose-500 hover:text-rose-700"
+                        className="mxc-fix"
                       >
                         👎 خطأ — صحّحه
                       </button>
                     )}
+                  </span>
+                </div>
+              )}
+              {fixing === m.id && (
+                <div className="mxc-fixbox">
+                  <textarea
+                    autoFocus
+                    value={fixText}
+                    onChange={(e) => setFixText(e.target.value)}
+                    rows={2}
+                    placeholder="ما الصحيح؟ مثلاً: الحجز بانتظار موافقة الزبون يعني أن الزبون سيعود بالرد، لا أن الموظف مقصّر"
+                  />
+                  <div>
+                    <button type="button" disabled={fixText.trim().length < 5} onClick={() => void saveFix(m.id)} className="mxc-btn mxc-btn--warn">
+                      علّمه
+                    </button>
+                    <button type="button" onClick={() => setFixing(null)} className="mxc-btn mxc-btn--ghost">
+                      إلغاء
+                    </button>
                   </div>
-                )}
-                {fixing === m.id && (
-                  <div className="mt-2 space-y-1.5">
-                    <textarea
-                      autoFocus
-                      value={fixText}
-                      onChange={(e) => setFixText(e.target.value)}
-                      rows={2}
-                      placeholder="ما الصحيح؟ مثلاً: الحجز بانتظار موافقة الزبون يعني أن الزبون سيعود بالرد، لا أن الموظف مقصّر"
-                      className="w-full rounded-lg border border-rose-200 px-2 py-1.5 text-xs outline-none focus:border-rose-400"
-                    />
-                    <div className="flex gap-1.5">
-                      <button
-                        type="button"
-                        disabled={fixText.trim().length < 5}
-                        onClick={() => void saveFix(m.id)}
-                        className="rounded-lg bg-rose-600 px-3 py-1 text-xs font-bold text-white disabled:opacity-40"
-                      >
-                        علّمه
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setFixing(null)}
-                        className="rounded-lg border px-3 py-1 text-xs text-slate-600"
-                      >
-                        إلغاء
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
-          ))}
-          <div ref={end} />
-        </div>
-
-        {err && (
-          <p
-            role="alert"
-            className="mx-4 mb-2 rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700"
-          >
-            {err}
-          </p>
-        )}
-        {image && (
-          <div className="mx-3 mb-1 flex items-center gap-2 rounded-xl border border-violet-200 bg-white p-2">
-            <img src={image} alt="المرفق" className="h-14 rounded-md border" />
-            <span className="flex-1 text-xs text-slate-500">
-              الصورة جاهزة — اكتب سؤالك أو أرسلها كما هي
-            </span>
-            <button
-              type="button"
-              onClick={() => setImage(null)}
-              className="text-xs font-bold text-slate-400 hover:text-red-600"
-            >
-              ✕
-            </button>
           </div>
+        ),
+      )}
+    </div>
+  )
+
+  const composer = (
+    <div className="mxc-compose-wrap">
+      {err && (
+        <p role="alert" className="mxc-err">
+          {err}
+          <button type="button" onClick={() => setErr('')} aria-label="إغلاق">
+            <MxIcon n="close" />
+          </button>
+        </p>
+      )}
+      {image && (
+        <div className="mxc-attach">
+          <img src={image} alt="المرفق" />
+          <span>الصورة جاهزة — اكتب سؤالك أو أرسلها كما هي</span>
+          <button type="button" onClick={() => setImage(null)} aria-label="إزالة الصورة">
+            <MxIcon n="close" />
+          </button>
+        </div>
+      )}
+      {plusOpen && (
+        <div className="mxc-plus" role="menu">
+          {actions.map((a) => (
+            <button key={a.key} type="button" role="menuitem" onClick={() => runAction(a)} disabled={locked}>
+              <MxIcon n={a.icon} />
+              <span>
+                <b>{a.title}</b>
+                <small>{a.sub}</small>
+              </span>
+            </button>
+          ))}
+          {admin && (
+            <button type="button" role="menuitem" onClick={openLessons}>
+              <MxIcon n="bulb" />
+              <span>
+                <b>دروس ماتركس</b>
+                <small>التصحيحات التي تعلّمها</small>
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+      <form
+        className={`mxc-compose ${rec === 'recording' ? 'is-rec' : ''}`}
+        onSubmit={(e) => {
+          e.preventDefault()
+          void send(text)
+        }}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault()
+          void attach(e.dataTransfer.files?.[0])
+        }}
+      >
+        {busy ? (
+          <button key="stop" type="button" className="mxc-send mxc-send--stop" onClick={() => controller.current?.abort()} aria-label="إيقاف الرد" title="إيقاف">
+            <MxIcon n="stop" />
+          </button>
+        ) : rec === 'recording' ? (
+          <button key="rec-send" type="button" className="mxc-send" onClick={() => stopRec(false)} aria-label="أرسل التسجيل" title="أرسل التسجيل">
+            <MxIcon n="check" />
+          </button>
+        ) : (
+          <button key="send" type="submit" className="mxc-send" disabled={locked || (!text.trim() && !image)} aria-label="إرسال" title="إرسال (Enter)">
+            <MxIcon n="send" />
+          </button>
         )}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            void send(text)
-          }}
-          className="flex items-end gap-2 border-t border-slate-100 bg-white p-3"
-        >
+        {rec === 'recording' || rec === 'hearing' || rec === 'opening' ? (
+          <div className="mxc-rec" role="status">
+            <span className="mxc-rec-dot" />
+            {rec === 'recording' ? (
+              <>
+                <b>جارٍ التسجيل {mmss(recSecs)}</b>
+                <span className="mxc-rec-bars" aria-hidden="true">
+                  {Array.from({ length: 14 }, (_, i) => (
+                    <i key={i} style={{ animationDelay: `${(i % 7) * 0.09}s` }} />
+                  ))}
+                </span>
+                <button type="button" className="mxc-rec-cancel" onClick={() => stopRec(true)}>
+                  إلغاء
+                </button>
+              </>
+            ) : (
+              <b>{rec === 'opening' ? 'جارٍ فتح الميكروفون…' : 'ماتركس يستمع إلى التسجيل…'}</b>
+            )}
+          </div>
+        ) : (
+          <textarea
+            ref={inputRef}
+            aria-label="رسالتك لماتركس"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            rows={1}
+            disabled={locked || busy}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                void send(text)
+              }
+            }}
+            onPaste={(e) => {
+              const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/'))
+              if (f) {
+                e.preventDefault()
+                void attach(f)
+              }
+            }}
+            placeholder={enabled ? 'اكتب سؤالك أو طلبك هنا...' : 'ماتركس غير مفعّل على الخادم'}
+          />
+        )}
+        <div className="mxc-tools-row">
+          <button type="button" className={`mxc-tool ${voiceReply ? 'is-on' : ''}`} onClick={toggleVoiceReply} aria-pressed={voiceReply} aria-label="الرد الصوتي" title={voiceReply ? 'الرد الصوتي: مفعّل' : 'الرد الصوتي: متوقف (الرسالة الصوتية يُردّ عليها بالصوت دائماً)'}>
+            <MxIcon n={voiceReply ? 'speaker' : 'speakerOff'} />
+          </button>
           <input
             ref={fileRef}
             type="file"
@@ -739,72 +1069,139 @@ function MatrixChatView({ admin }: { admin: boolean }) {
               e.target.value = ''
             }}
           />
+          <button type="button" className="mxc-tool" disabled={locked || busy || rec !== 'idle'} onClick={() => fileRef.current?.click()} aria-label="إرفاق لقطة شاشة" title="إرفاق لقطة شاشة من النظام (أو ألصقها بـ Ctrl+V)">
+            <MxIcon n="image" />
+          </button>
+          <button type="button" className={`mxc-tool ${plusOpen ? 'is-on' : ''}`} onClick={() => setPlusOpen((o) => !o)} disabled={rec !== 'idle'} aria-label="ماذا يستطيع ماتركس أن يفعل؟" title="ماذا يستطيع ماتركس أن يفعل؟" aria-expanded={plusOpen}>
+            <MxIcon n="plus" />
+          </button>
           <button
             type="button"
-            disabled={!enabled || busy}
-            onClick={() => fileRef.current?.click()}
-            title="إرفاق صورة"
-            className="h-11 rounded-xl border border-slate-300 px-3 text-lg disabled:opacity-40"
+            className={`mxc-mic ${rec === 'recording' ? 'is-rec' : ''} ${voice.listen ? '' : 'is-off'}`}
+            onClick={() => (rec === 'recording' ? stopRec(false) : void startRec())}
+            disabled={locked || busy || rec === 'hearing' || rec === 'opening'}
+            aria-label={rec === 'recording' ? 'أرسل التسجيل' : 'سجّل رسالة صوتية'}
+            title={voice.listen ? (rec === 'recording' ? 'اضغط للإرسال' : 'سجّل رسالة صوتية — يفهمها ماتركس ويردّ بالصوت') : 'تحويل الصوت غير مفعّل على الخادم'}
           >
-            📎
+            <MxIcon n="mic" />
           </button>
-          <textarea
-            aria-label="رسالتك لماتركس"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            rows={1}
-            disabled={!enabled || busy || historyLoading || historyFailed}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                void send(text)
-              }
-            }}
-            onPaste={(e) => {
-              const f = [...e.clipboardData.files].find((x) =>
-                x.type.startsWith('image/'),
-              )
-              if (f) {
-                e.preventDefault()
-                void attach(f)
-              }
-            }}
-            placeholder={
-              enabled
-                ? 'اكتب لماتركس أو الصق سكرين… (Enter للإرسال)'
-                : 'ماتركس يحتاج مفتاح هايكو'
-            }
-            className="max-h-40 min-h-[44px] min-w-0 flex-1 resize-y rounded-xl border border-slate-300 px-3 py-2.5 text-base outline-none focus:border-violet-500 disabled:bg-slate-50"
-          />
-          {busy ? (
-            <button
-              key="stop"
-              type="button"
-              onClick={(event) => {
-                event.preventDefault()
-                controller.current?.abort()
-              }}
-              className="h-11 rounded-xl border border-red-300 px-4 font-bold text-red-700"
-            >
-              إيقاف
-            </button>
-          ) : (
-            <button
-              key="send"
-              type="submit"
-              disabled={
-                historyLoading ||
-                historyFailed ||
-                (!text.trim() && !image) ||
-                !enabled
-              }
-              className="h-11 rounded-xl bg-gradient-to-l from-violet-600 to-fuchsia-600 px-5 text-sm font-bold text-white disabled:opacity-40"
-            >
-              إرسال
+        </div>
+      </form>
+      <p className="mxc-foot-note">يطّلع ماتركس على بيانات الشركة ضمن صلاحياتك، ولا ينفّذ أي إجراء إلا بطلبك وتأكيدك.</p>
+    </div>
+  )
+
+  const notifPanel = notifOpen && page && (
+    <div className="mxc-notifs" role="dialog" aria-label="التنبيهات">
+      <header>
+        <b>التنبيهات {unread > 0 && <span className="mxc-badge">{unread}</span>}</b>
+        <span>
+          {unread > 0 && (
+            <button type="button" onClick={() => void readAll()}>
+              تعليم الكل كمقروء
             </button>
           )}
-        </form>
-      </section>
+          <button type="button" onClick={() => setNotifOpen(false)} aria-label="إغلاق">
+            <MxIcon n="close" />
+          </button>
+        </span>
+      </header>
+      <div>
+        {notifs === null && <p className="mxc-muted mxc-pad">جارٍ التحميل…</p>}
+        {notifs?.length === 0 && <p className="mxc-muted mxc-pad">لا توجد تنبيهات.</p>}
+        {notifs?.map((n) => (
+          <button key={n.id} type="button" className={`mxc-notif ${n.read ? '' : 'is-new'}`} onClick={() => void openNotif(n)}>
+            <span>{n.message}</span>
+            <small>{chatWhen(n.createdAt, today, yesterday)}</small>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+
+  const main = (
+    <main className="mxc-main">
+      {page ? (
+        <div className="mxc-topbar">
+          <button type="button" className="mxc-iconbtn" onClick={() => setDrawer('rail')} aria-label="القائمة">
+            <MxIcon n="menu" />
+          </button>
+          <span className="mxc-topbar-brand">
+            <MatrixOrb size={34} busy={busy} />
+            ماتركس
+          </span>
+          <button type="button" className="mxc-iconbtn mxc-bell" onClick={openNotifs} aria-label="التنبيهات">
+            <MxIcon n="bell" />
+            {unread > 0 && <span className="mxc-dot">{unread > 99 ? '99+' : unread}</span>}
+          </button>
+          <button type="button" className="mxc-iconbtn" onClick={() => setDrawer('history')} aria-label="المحادثات">
+            <MxIcon n="history" />
+          </button>
+        </div>
+      ) : (
+        <div className="mxc-compact-bar">
+          <select aria-label="محادثات ماتركس" disabled={busy} value={cur ?? ''} onChange={(e) => (e.target.value ? selectChat(e.target.value) : newChat())}>
+            <option value="">＋ محادثة جديدة</option>
+            {chats.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.title}
+              </option>
+            ))}
+          </select>
+          {cur && (
+            <button type="button" className="mxc-iconbtn" onClick={newChat} disabled={busy} aria-label="محادثة جديدة" title="محادثة جديدة">
+              <MxIcon n="plus" />
+            </button>
+          )}
+          {variant === 'embed' && (
+            <Link to="/matrix-chat" className="mxc-iconbtn" aria-label="صفحة كاملة" title="صفحة كاملة">
+              <MxIcon n="expand" />
+            </Link>
+          )}
+        </div>
+      )}
+      <div className="mxc-scroll" ref={scroller}>
+        {msgs.length === 0 && !historyLoading && !historyFailed ? hero : thread}
+      </div>
+      {composer}
+    </main>
+  )
+
+  return (
+    <div dir="rtl" className={`mxc-shell mxc-shell--${variant} ${drawer ? `has-${drawer}` : ''}`}>
+      {page && (
+        <aside className="mxc-rail" aria-label="قائمة ماتركس">
+          <Link to="/" className="mxc-brand" title="العودة إلى النظام">
+            <span className="mxc-brand-logo">
+              <img src={`${import.meta.env.BASE_URL}favicon.png?v=3`} alt="شعار شركة الأماني المتحدة" />
+            </span>
+            <span>
+              <b>شركة الأماني المتحدة</b>
+              <small>AL-AMANI UNITED</small>
+            </span>
+          </Link>
+          <div className="mxc-rail-active" aria-current="page">
+            <MatrixOrb size={52} busy={busy} />
+            <span>
+              <b>ماتركس</b>
+              <small>المساعد الذكي</small>
+            </span>
+          </div>
+          <nav className="mxc-rail-nav">
+            {rail.map((r) => (
+              <Link key={r.label} to={r.to} onClick={() => setDrawer(null)}>
+                <MxIcon n={r.icon} />
+                {r.label}
+              </Link>
+            ))}
+          </nav>
+          <MatrixWaves />
+        </aside>
+      )}
+      {main}
+      {page && <aside className="mxc-history" aria-label="سجل المحادثات">{historyPanel}</aside>}
+      {page && drawer && <button type="button" className="mxc-scrim" aria-label="إغلاق" onClick={() => setDrawer(null)} />}
+      {notifPanel}
 
       {draft && (
         <ScreenshotRedactor
@@ -818,66 +1215,42 @@ function MatrixChatView({ admin }: { admin: boolean }) {
       )}
 
       {zoom && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-          onClick={() => setZoom(null)}
-        >
-          <img
-            src={zoom}
-            alt="سكرين"
-            className="max-h-full max-w-full rounded-xl"
-          />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setZoom(null)}>
+          <img src={zoom} alt="لقطة شاشة" className="max-h-full max-w-full rounded-xl" />
         </div>
       )}
 
       {lessons && (
         <Modal title={<>🧠 دروس ماتركس ({lessons.length})</>} onClose={() => setLessons(null)} size="md">
-            <p className="mb-3 text-xs text-slate-500">
-              كل تصحيح تكتبه يصبح درساً، ويلتزم به ماتركس في كل محادثة قادمة. وإذا
-              أصبح درس قديماً أو خاطئاً، فأوقفه.
-            </p>
-            {lessons.length === 0 && (
-              <p className="p-4 text-center text-sm text-slate-400">
-                لا توجد دروس بعد — عندما يخطئ ماتركس اضغط «👎 خطأ — صحّحه».
-              </p>
-            )}
-            <div className="space-y-2">
-              {lessons.map((l) => (
-                <div
-                  key={l.id}
-                  className="rounded-xl border border-slate-200 p-3"
-                >
-                  <p className="text-sm font-bold text-slate-800">{l.text}</p>
-                  {l.context && (
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      على سؤال: «{l.context}»
-                    </p>
-                  )}
-                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
-                    <span>
-                      {l.by ?? '—'} ·{' '}
-                      {new Date(l.createdAt).toLocaleDateString('ar-IQ')}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if ((await askConfirm('تطفّي هذا الدرس؟')))
-                          api
-                            .disableMatrixLesson(l.id)
-                            .then(() =>
-                              setLessons(
-                                (x) => x?.filter((y) => y.id !== l.id) ?? null,
-                              ),
-                            )
-                      }}
-                      className="font-bold text-rose-500 hover:text-rose-700"
-                    >
-                      طفّيه
-                    </button>
-                  </div>
+          <p className="mb-3 text-xs text-slate-500">
+            كل تصحيح تكتبه يصبح درساً، ويلتزم به ماتركس في كل محادثة قادمة. وإذا أصبح درس قديماً أو خاطئاً، فأوقفه.
+          </p>
+          {lessons.length === 0 && (
+            <p className="p-4 text-center text-sm text-slate-400">لا توجد دروس بعد — عندما يخطئ ماتركس اضغط «👎 خطأ — صحّحه».</p>
+          )}
+          <div className="space-y-2">
+            {lessons.map((l) => (
+              <div key={l.id} className="rounded-xl border border-slate-200 p-3">
+                <p className="text-sm font-bold text-slate-800">{l.text}</p>
+                {l.context && <p className="mt-1 text-[11px] text-slate-400">على سؤال: «{l.context}»</p>}
+                <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
+                  <span>
+                    {l.by ?? '—'} · {fmtDate(l.createdAt)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (await askConfirm('هل تريد إيقاف هذا الدرس؟'))
+                        api.disableMatrixLesson(l.id).then(() => setLessons((x) => x?.filter((y) => y.id !== l.id) ?? null))
+                    }}
+                    className="font-bold text-rose-500 hover:text-rose-700"
+                  >
+                    أوقفه
+                  </button>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
+          </div>
         </Modal>
       )}
     </div>

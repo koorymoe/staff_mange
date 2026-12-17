@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"staffmange-api/internal/model"
 	"staffmange-api/internal/repository"
+	"strings"
+	"time"
 
 	"github.com/jmoiron/sqlx"
 )
@@ -16,6 +18,8 @@ import (
 var matrixToolAccess = map[string][]string{
 	// للكل (ويا agent_matrix)
 	"system_guide": nil, "lookup_code": nil, "booking_check": nil, "suggest_improvement": nil, "system_changelog": nil, "report_gap": nil, "my_performance": nil, "propose_lesson": nil, "my_stats": nil, "raise_manager_request": nil,
+	// (ع 12-17) «متابعة المهام» — مهامه هو والي وجّهها هو بس
+	"my_tasks": nil,
 	// الهيكل الجديد ولائحة العمل (10-30) — للكل؛ unit_status (تفاصيل الإدارات) للمالك والمدير بس
 	"org_structure": nil, "regulations": nil,
 	// الحجوزات والميدان
@@ -110,6 +114,68 @@ func MatrixSelfTools(db *sqlx.DB, userID string) []agentTool {
 		}}}
 }
 
+// myTasksTool (ع 12-17) بطاقة «متابعة المهام»: ماتركس ما چان عنده عين على المهام نفسها —
+// يسأله الموظف «شنو باقي علي؟» فيجاوب من الدوام بس. هسه: مهامه المفتوحة (الموجّهة إله)،
+// والي هو وجّهها لغيره وبعدها مفتوحة. قراءة بس، ومحصورة بيه هو (الأسماء تنخفي بالحلقة).
+func myTasksTool(db *sqlx.DB, userID string) agentTool {
+	return agentTool{Name: "my_tasks",
+		Desc: "مهامك إنت (الي يحاچيك): المهام الموجّهة إلك والمفتوحة (جديدة أو قيد التنفيذ) بموعدها وأولويتها وإذا متأخرة، والمهام الي إنت وجّهتها لغيرك وبعدها مفتوحة. لأي سؤال «شنو باقي علي / مهامي / شنو وجّهت».",
+		Run: func(map[string]any, *nameMask) (string, error) {
+			type row struct {
+				Title    string     `db:"title"`
+				Who      *string    `db:"who"`
+				Status   string     `db:"status"`
+				Priority *string    `db:"priority"`
+				Due      *time.Time `db:"dueAt"`
+			}
+			mine, sent := []row{}, []row{}
+			if err := db.Select(&mine, `SELECT title, NULL::text AS who, status, priority, "dueAt" FROM "ExtraTask"
+				WHERE "assignedToId" = $1 AND status IN ('NEW','IN_PROGRESS') ORDER BY "dueAt" NULLS LAST, "createdAt" LIMIT 20`, userID); err != nil {
+				return "", err
+			}
+			if err := db.Select(&sent, `SELECT t.title, e.name AS who, t.status, t.priority, t."dueAt" FROM "ExtraTask" t
+				LEFT JOIN "Employee" e ON e.id = t."assignedToId"
+				WHERE t."assignedById" = $1 AND t."assignedToId" IS DISTINCT FROM $1 AND t.status IN ('NEW','IN_PROGRESS')
+				ORDER BY t."dueAt" NULLS LAST, t."createdAt" LIMIT 20`, userID); err != nil {
+				return "", err
+			}
+			now := time.Now()
+			line := func(r row) string {
+				st := "جديدة"
+				if r.Status == "IN_PROGRESS" {
+					st = "قيد التنفيذ"
+				}
+				out := "- «" + r.Title + "»"
+				if r.Who != nil && *r.Who != "" {
+					out += " ← " + *r.Who
+				}
+				out += " — " + st
+				if r.Priority != nil && *r.Priority != "" && *r.Priority != "NORMAL" {
+					out += "، أولوية " + *r.Priority
+				}
+				if r.Due != nil {
+					out += "، موعدها " + r.Due.In(baghdad).Format("2006-01-02")
+					if d := int(now.Sub(*r.Due).Hours() / 24); now.After(*r.Due) {
+						out += fmt.Sprintf(" (متأخرة %d يوم)", d)
+					}
+				}
+				return out
+			}
+			var b strings.Builder
+			fmt.Fprintf(&b, "مهامي المفتوحة: %d\n", len(mine))
+			for _, r := range mine {
+				b.WriteString(line(r) + "\n")
+			}
+			if len(sent) > 0 {
+				fmt.Fprintf(&b, "مهام وجّهتها لغيري وبعدها مفتوحة: %d\n", len(sent))
+				for _, r := range sent {
+					b.WriteString(line(r) + "\n")
+				}
+			}
+			return strings.TrimSpace(b.String()), nil
+		}}
+}
+
 // raiseManagerRequestTool (ع) 11-04: ماتركس يرفع طلب للمدير باسم الي يحاچيه —
 // كتابة وحيدة ومحصورة: طلب يسجّل باسمه هو، والمدير يقرر. ما يلمس أي بيانات ثانية.
 func raiseManagerRequestTool(db *sqlx.DB, userID string) agentTool {
@@ -138,7 +204,7 @@ func raiseManagerRequestTool(db *sqlx.DB, userID string) agentTool {
 
 // StaffTools أدوات خاصة بهالمستخدم: أرقامه هو، وللموظف قراءة بيانات مجاله.
 func (a *MatrixAgent) StaffTools(db *sqlx.DB, userID string, top bool, perms []string) []agentTool {
-	out := append(MatrixSelfTools(db, userID), raiseManagerRequestTool(db, userID), fleetLogsTool(db))
+	out := append(MatrixSelfTools(db, userID), myTasksTool(db, userID), raiseManagerRequestTool(db, userID), fleetLogsTool(db))
 	out = append(out, quotationTemplateTools(db, userID, "")...)
 	out = append(out, quotationBuildTools(db, userID, "")...)
 	out = append(out, a.actionTools(userID, top, perms)...)

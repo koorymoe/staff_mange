@@ -4036,6 +4036,11 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		// 💬 دردشة ماتركس — المالك والمدير
 		chatHandler := handler.NewMatrixChatHandler(db, agent)
 		chatHandler.SetChatModel(cfg.AIModelChat)
+		chatHandler.SetChatEffort(cfg.AIChatEffort)
+		// 🏠 (ع 12-17) واجهة ماتركس: أرقام حيّة من نفس مصادر أدواته
+		chatHandler.SetHomeDeps(handler.MatrixHomeDeps{LateFocus: matrixCommandService.LateFocus, Projects: matrixProjectService.Counts})
+		// 🎙️ (ع 12-17) ماتركس يسمع ويحچي — نفس أذن كمال (الأساسي أول) ونفس صوته
+		chatHandler.SetVoice(handler.MatrixVoiceDeps{STT: primaryFirst(sttAll, primary), TTS: kamalTTS})
 		chatHandler.SetPermissions(func(emp string) []string {
 			rows, _ := permissionRepo.ListForEmployee(emp)
 			out := make([]string, 0, len(rows))
@@ -4077,6 +4082,9 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 				log.Printf("suggest verify: %v", err)
 			}
 		})
+		secs["matrix"].Set("GET /api/matrix/home", "matrix.get_home", chatHandler.Home)
+		secs["matrix"].Set("POST /api/matrix/transcribe", "matrix.post_transcribe", chatHandler.Transcribe)
+		secs["matrix"].Set("POST /api/matrix/speak", "matrix.post_speak", chatHandler.Speak)
 		secs["matrix"].Set("GET /api/matrix/chats", "matrix.get_chats", chatHandler.List)
 		secs["matrix"].Set("POST /api/matrix/chats", "matrix.post_chats", chatHandler.Create)
 		secs["matrix"].Set("GET /api/matrix/chats/{id}", "matrix.get_chats_by_id", chatHandler.Messages)
@@ -4244,6 +4252,22 @@ func aiBrainsStatus(model, chatModel string) map[string]any {
 			m["chatModel"] = chatModel
 		}
 		out[b] = m
+	}
+	return out
+}
+
+// primaryFirst (ع 12-17) سلسلة الأذن بالأساسي أول — نفس ترتيب كمال، حتى ماتركس يسمع بنفس الجودة.
+func primaryFirst(all []service.NamedSTT, primary string) []service.NamedSTT {
+	out := make([]service.NamedSTT, 0, len(all))
+	for _, p := range all {
+		if p.Name == primary {
+			out = append(out, p)
+		}
+	}
+	for _, p := range all {
+		if p.Name != primary {
+			out = append(out, p)
+		}
 	}
 	return out
 }

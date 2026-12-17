@@ -636,7 +636,7 @@ export default function AdminHome({ name }: { name?: string }) {
             {mview('chat', '💬 الدردشة')}
             {mview('ideas', '🧠 اقتراحات الذكاء')}
           </div>
-          {view === 'chat' ? <MatrixChat /> : view === 'ideas' ? <Suspense fallback={loading}><AiSuggestionsPage /></Suspense> : (
+          {view === 'chat' ? <MatrixChat variant="embed" /> : view === 'ideas' ? <Suspense fallback={loading}><AiSuggestionsPage /></Suspense> : (
             <div className="space-y-4"><MatrixOrders /><Suspense fallback={loading}><MatrixCommandCenter /></Suspense></div>
           )}
         </div>

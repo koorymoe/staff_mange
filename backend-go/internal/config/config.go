@@ -56,6 +56,7 @@ type Config struct {
 	AIKeyBooking   string // محجوز — وكيل الحجوزات عالواتساب (ينتظر قرار الخصوصية)
 	// موديل وسقف السكرتير — منفصلات عن ماتركس.
 	AIModelChat         string
+	AIChatEffort        string
 	AIInternalDailyUSD  float64
 	AIExternalDailyUSD  float64
 	AIModelSecretary    string
@@ -185,6 +186,8 @@ func load() *Config {
 		AIModelSecretary: getEnv("AI_MODEL_SECRETARY", ""),
 		// موديل المحادثة المباشرة ويا المالك (ماتركس شات) — فارغ = AI_MODEL
 		AIModelChat: getEnv("AI_MODEL_CHAT", ""),
+		// (ع 12-17) عمق تفكير محادثة ماتركس: low|medium|high|xhigh|max — فارغ = high
+		AIChatEffort: getEnv("AI_CHAT_EFFORT", ""),
 		// سقف الدماغين (دازاي 10-28) — الافتراضي، والمالك يغيّره من صفحة الوكلاء
 		AIInternalDailyUSD:       getEnvFloat("AI_INTERNAL_DAILY_USD", 2),
 		AIExternalDailyUSD:       getEnvFloat("AI_EXTERNAL_DAILY_USD", 1),

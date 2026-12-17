@@ -53,7 +53,10 @@ export function onSpeakingChange(fn: (on: boolean) => void): () => void {
 let run = 0 // كل تشغيل جديد يلغي الي قبله
 let source: AudioBufferSourceNode | null = null
 let element: HTMLAudioElement | null = null
-let serverOff = false // 404 مرة = ماكو صوت بالسيرفر، فلا نعيد الطلب كل جملة
+/** مصدر الصوت بالسيرفر — كمال افتراضياً، وماتركس (ع 12-17) يمرّر مساره هو */
+export type SpeechFetcher = (text: string) => Promise<Blob>
+const kamalFetch: SpeechFetcher = (text) => api.secretarySpeak(text)
+const serverOff = new Set<SpeechFetcher>() // 404 مرة = ماكو صوت بالسيرفر، فلا نعيد الطلب كل جملة
 
 /** يقطّع الرد لجمل ≤ max حرف بلا ما يضيع شي (نفس قاعدة السيرفر) */
 export function splitSpeech(text: string, max = 400): string[] {
@@ -90,12 +93,12 @@ export function splitSpeech(text: string, max = 400): string[] {
   return out
 }
 
-async function fetchAudio(text: string): Promise<Blob | null> {
-  if (serverOff) return null
+async function fetchAudio(text: string, fetcher: SpeechFetcher): Promise<Blob | null> {
+  if (serverOff.has(fetcher)) return null
   try {
-    return await api.secretarySpeak(text)
+    return await fetcher(text)
   } catch (e) {
-    if ((e as { status?: number }).status === 404) serverOff = true
+    if ((e as { status?: number }).status === 404) serverOff.add(fetcher)
     return null
   }
 }
@@ -199,10 +202,11 @@ async function browserSpeak(text: string, me: number): Promise<void> {
   }
 }
 
-const NOTHING = 'تعذّر تشغيل صوت كمال على هذا الجهاز — الرد مكتوب في الأعلى'
+const nothing = (who: string) => `تعذّر تشغيل صوت ${who} على هذا الجهاز — الرد مكتوب في الأعلى`
 
 /** يحچي القطع بالترتيب: السيرفر أول، وإذا ما گدر صوت المتصفح. يرمي خطأ بس إذا ولا شي حچى. */
-export async function speakChunks(chunks: string[]): Promise<void> {
+export async function speakChunks(chunks: string[], opts: { fetch?: SpeechFetcher; who?: string } = {}): Promise<void> {
+  const fetcher = opts.fetch ?? kamalFetch
   const list = chunks.map((c) => c.trim()).filter(Boolean)
   stopSpeaking()
   if (!list.length) return
@@ -211,11 +215,11 @@ export async function speakChunks(chunks: string[]): Promise<void> {
   let spoke = false
   try {
     // نجيب القطعة الجاية والحالية تشتغل
-    let next: Promise<Blob | null> = fetchAudio(list[0])
+    let next: Promise<Blob | null> = fetchAudio(list[0], fetcher)
     for (let i = 0; i < list.length; i++) {
       const blob = await next
       if (me !== run) return
-      next = i + 1 < list.length ? fetchAudio(list[i + 1]) : Promise.resolve(null)
+      next = i + 1 < list.length ? fetchAudio(list[i + 1], fetcher) : Promise.resolve(null)
       let ok = false
       if (blob) {
         try { await playBlob(blob, me); ok = true } catch { ok = false }
@@ -225,7 +229,7 @@ export async function speakChunks(chunks: string[]): Promise<void> {
         try { await browserSpeak(list[i], me); ok = true } catch { ok = false }
       }
       if (me !== run) return
-      if (!ok && !spoke) throw new Error(NOTHING)
+      if (!ok && !spoke) throw new Error(nothing(opts.who ?? 'كمال'))
       spoke = spoke || ok
     }
   } finally {
@@ -233,8 +237,8 @@ export async function speakChunks(chunks: string[]): Promise<void> {
   }
 }
 
-export async function speakText(text: string): Promise<void> {
-  return speakChunks(splitSpeech(text))
+export async function speakText(text: string, opts: { fetch?: SpeechFetcher; who?: string } = {}): Promise<void> {
+  return speakChunks(splitSpeech(text), opts)
 }
 
 export function stopSpeaking() {

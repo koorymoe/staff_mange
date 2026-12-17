@@ -61,6 +61,8 @@ services:
       AI_KEY_INTERNAL: ${AI_KEY_INTERNAL:-}
       AI_KEY_EXTERNAL: ${AI_KEY_EXTERNAL:-}
       AI_MODEL_CHAT: ${AI_MODEL_CHAT:-}
+      # 🎯 (ع 12-17) عمق تفكير محادثة ماتركس: low|medium|high|xhigh — فاضي = high
+      AI_CHAT_EFFORT: ${AI_CHAT_EFFORT:-}
       AI_INTERNAL_DAILY_USD: ${AI_INTERNAL_DAILY_USD:-2}
       AI_EXTERNAL_DAILY_USD: ${AI_EXTERNAL_DAILY_USD:-1}
       AI_KEY_MATRIX: ${AI_KEY_MATRIX:-}

@@ -219,6 +219,27 @@ func (s *MatrixProjectService) judge(f repository.ProjectFacts, lim map[string]i
 	return v
 }
 
+// Counts (ع 12-17) أرقام واجهة ماتركس: المشاريع المفتوحة، والعالق منها (متأخر أو فات) —
+// نفس حكم Report بالضبط حتى الرقم يطابق شاشة المشاريع وأداة project_delays.
+func (s *MatrixProjectService) Counts() (open, stuck int, err error) {
+	facts, err := s.repo.All()
+	if err != nil {
+		return 0, 0, err
+	}
+	lim, _ := s.limits()
+	now := time.Now()
+	for _, f := range facts {
+		if projectFinal(f.Stage) {
+			continue
+		}
+		open++
+		if v := s.judge(f, lim, now); v.Status == ChainLate || v.Status == ChainMissed {
+			stuck++
+		}
+	}
+	return open, stuck, nil
+}
+
 func (s *MatrixProjectService) Report() (*ProjectsReport, error) {
 	facts, err := s.repo.All()
 	if err != nil {

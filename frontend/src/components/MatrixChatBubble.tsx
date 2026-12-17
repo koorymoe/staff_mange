@@ -22,9 +22,9 @@ export default function MatrixChatBubble() {
               <button type="button" aria-label="سدّ" onClick={() => setOpen(false)} className="text-lg leading-none">✕</button>
             </span>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto p-2">
+          <div className="min-h-0 flex-1 overflow-hidden">
             <Suspense fallback={<p className="p-6 text-center text-slate-400">جاري التحميل…</p>}>
-              <MatrixChat />
+              <MatrixChat variant="bubble" />
             </Suspense>
           </div>
         </div>

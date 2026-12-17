@@ -92,7 +92,9 @@ func llmStep(ctx context.Context, llm agentLLM, p *anthropic.MessageNewParams, c
 	}
 	base := p.MaxTokens
 	if *think {
-		p.MaxTokens = agentThinkMaxTokens
+		if p.MaxTokens < agentThinkMaxTokens {
+			p.MaxTokens = agentThinkMaxTokens
+		}
 		p.Thinking = anthropic.ThinkingConfigParamUnion{OfAdaptive: &anthropic.ThinkingConfigAdaptiveParam{Display: anthropic.ThinkingConfigAdaptiveDisplaySummarized}}
 	}
 	var stepText strings.Builder
@@ -138,6 +140,21 @@ type ChatOpts struct {
 	Actor string
 	// ExtraTools أدوات خاصة بهالطلب (مثل my_stats للمستخدم نفسه)
 	ExtraTools []agentTool
+	// ── (ع 12-17) «اريد ماتركس يصير محترف بلجواب ماريد ردود غبيه» ──
+	// المحادثة الحية ياخذ مجال أوسع من شغل الخلفية: الحد القديم (١٢٠٠ توكن ويا التفكير ٦٠٠٠)
+	// چان يقص الجواب أو يخنق التفكير، فيطلع رد ناقص أو سطحي. الصفر = قيم الخلفية القديمة.
+	MaxTokens int           // سقف توكنات الخطوة (يشمل التفكير)
+	MaxSteps  int           // سقف خطوات الأدوات
+	Timeout   time.Duration // مهلة التشغيلة كلها
+	// Effort عمق التفكير (low…max) — فارغ = افتراضي الموديل. موديل ما يقبله = يرجع بلاه.
+	Effort string
+	// Markdown يبقي ** والقوائم والجداول — شاشة المحادثة تعرضها مرتبة.
+	Markdown bool
+	// SystemTail الجزء المتغيّر من التعليمات (منو يحاچي، الوقت، ذاكرة المحادثة) — ينحط بعد
+	// الجزء الثابت حتى كاش التعليمات يمسك الثابت لكل الناس.
+	SystemTail string
+	// CacheTurns كاش تلقائي لآخر الرسائل — كل خطوة أدوات تعيد نفس المحادثة، فتنقرا من الكاش.
+	CacheTurns bool
 }
 
 // agentTool أداة: وصف + مخطط مدخلات + تنفيذ يرجّع نصاً (بالأسماء الحقيقية —
@@ -262,6 +279,30 @@ func (m *nameMask) Hide(text string) string {
 }
 
 var agentTagRe = regexp.MustCompile(`موظف#(\d+)`)
+
+var speechOrdinals = []string{"الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"}
+
+// SpeechSafe (ع 12-17) النص الي يروح لمزوّد الصوت بلا أسماء موظفين: ماتركس مو مستثنى من
+// قاعدة «الاسم ما يروح لذكاء خارجي» (السكرتير وحده مستثنى). الاسم يتبدّل بـ«الزميل» (وإذا
+// أكثر من واحد «الزميل الأول/الثاني»)، والاسم الحقيقي يبقى مكتوب بالشاشة.
+func (a *MatrixAgent) SpeechSafe(text string) string {
+	if a == nil || a.plainNames {
+		return text
+	}
+	m := a.newMask()
+	hidden := m.Hide(text)
+	if len(m.order) == 0 {
+		return text
+	}
+	return agentTagRe.ReplaceAllStringFunc(hidden, func(s string) string {
+		var n int
+		fmt.Sscanf(strings.TrimPrefix(s, "موظف#"), "%d", &n)
+		if len(m.order) == 1 || n < 1 || n > len(speechOrdinals) {
+			return "الزميل"
+		}
+		return "الزميل " + speechOrdinals[n-1]
+	})
+}
 
 // Show يرجّع الأسماء الحقيقية بجواب النموذج.
 func (m *nameMask) Show(text string) string {
@@ -395,11 +436,26 @@ func (a *MatrixAgent) ChatStream(feature, system string, history []AgentTurn, me
 	msgs = append(msgs, anthropic.NewUserMessage(cur...))
 	// الـsystem بيه دروس المالك (ممكن بيها أسماء) — ينخفى هو هم
 	system = mask.Hide(system)
+	sys := []anthropic.TextBlockParam{{Text: model.Rebrand(system), CacheControl: anthropic.NewCacheControlEphemeralParam()}}
+	if tail := strings.TrimSpace(opts.SystemTail); tail != "" {
+		sys = append(sys, anthropic.TextBlockParam{Text: model.Rebrand(mask.Hide(tail))})
+	}
 	parent := opts.Ctx
 	if parent == nil {
 		parent = context.Background()
 	}
-	ctx, cancel := context.WithTimeout(parent, agentTimeout)
+	timeout, maxSteps, maxTokens := agentTimeout, agentMaxSteps, int64(agentMaxTokens)
+	if opts.Timeout > 0 {
+		timeout = opts.Timeout
+	}
+	if opts.MaxSteps > 0 {
+		maxSteps = opts.MaxSteps
+	}
+	if opts.MaxTokens > 0 {
+		maxTokens = int64(opts.MaxTokens)
+	}
+	effort := opts.Effort
+	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 	run := &AgentRun{}
 	modelName := a.model
@@ -413,13 +469,25 @@ func (a *MatrixAgent) ChatStream(feature, system string, history []AgentTurn, me
 			opts.Emit(e)
 		}
 	}
-	for step := 0; step < agentMaxSteps; step++ {
+	for step := 0; step < maxSteps; step++ {
 		p := anthropic.MessageNewParams{
-			Model: anthropic.Model(modelName), MaxTokens: agentMaxTokens,
-			System:   []anthropic.TextBlockParam{{Text: model.Rebrand(system), CacheControl: anthropic.NewCacheControlEphemeralParam()}},
-			Messages: msgs, Tools: tools,
+			Model: anthropic.Model(modelName), MaxTokens: maxTokens,
+			System: sys, Messages: msgs, Tools: tools,
+		}
+		if opts.CacheTurns {
+			p.CacheControl = anthropic.NewCacheControlEphemeralParam()
+		}
+		if effort != "" {
+			p.OutputConfig = anthropic.OutputConfigParam{Effort: anthropic.OutputConfigEffort(effort)}
 		}
 		resp, err := llmStep(ctx, a.llm, &p, canStream, &think, emit, mask.Show)
+		if err != nil && effort != "" && ctx.Err() == nil {
+			// موديل قديم ما يقبل effort؟ نكمل بلاه بدل ما نفشل
+			log.Printf("ai chat: effort off (%v)", err)
+			effort = ""
+			p.OutputConfig = anthropic.OutputConfigParam{}
+			resp, err = llmStep(ctx, a.llm, &p, canStream, &think, emit, mask.Show)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -446,12 +514,22 @@ func (a *MatrixAgent) ChatStream(feature, system string, history []AgentTurn, me
 			}
 		}
 		if len(results) == 0 || resp.StopReason != anthropic.StopReasonToolUse {
-			run.Answer = stripMarkdown(mask.Show(strings.TrimSpace(text.String())))
+			answer := mask.Show(strings.TrimSpace(text.String()))
+			if resp.StopReason == anthropic.StopReasonRefusal && answer == "" {
+				answer = "ما أگدر أساعد بهذا الطلب. إذا تقصد شي يخص شغل الشركة، وضّحه أكثر وأكمل وياك."
+			}
+			if resp.StopReason == anthropic.StopReasonMaxTokens && answer != "" {
+				answer += "\n…(الجواب طويل وانقص — اطلب «كمّل» حتى أكمله)"
+			}
+			if !opts.Markdown {
+				answer = stripMarkdown(answer)
+			}
+			run.Answer = answer
 			return run, nil
 		}
 		msgs = append(msgs, anthropic.NewUserMessage(results...))
 	}
-	return nil, fmt.Errorf("الوكيل وصل حد الخطوات (%d) بلا جواب", agentMaxSteps)
+	return nil, fmt.Errorf("الوكيل وصل حد الخطوات (%d) بلا جواب", maxSteps)
 }
 
 // logAction يسجّل أي أداة مو بقائمة القراءة بـAgentActionLog (فكرة ٦) — المدخلات والنتيجة
@@ -470,7 +548,7 @@ func (a *MatrixAgent) logAction(tool, actor, input, out string, failed bool, mas
 // agentReadOnly أدوات قراءة بس — ما تنسجل بسجل الأفعال (كل وكيل).
 var agentReadOnly = map[string]bool{"find_booking": true, "booking_timeline": true, "list_reminders": true, "my_notes": true,
 	"pending_decisions": true, "price_lookup": true, "today_facts": true, "whoami": true, "attendance_now": true,
-	"catalog_products": true, "my_quotations": true, "assignable_people": true}
+	"catalog_products": true, "my_quotations": true, "assignable_people": true, "my_tasks": true}
 
 // logAgentAction يكتب سطر بـAgentActionLog (فكرة ٦). المدخلات لازم تجي مخفية الأسماء من الوكيل
 // الي يخفي (ماتركس)؛ كمال يشتغل بالأسماء داخلياً والسجل داخلي (ما يطلع للذكاء).

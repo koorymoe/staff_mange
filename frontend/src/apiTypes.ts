@@ -4080,6 +4080,18 @@ export interface ProcurementWatch {
 
 // ═══ دردشة ماتركس (قرار (ع) 10-10) ═══
 export interface MatrixChatRow { id: string; title: string; updatedAt: string }
+/** 🧭 واجهة ماتركس (ع 12-17): ٤ أرقام حيّة + بطاقات «شنو تريد تسوي» حسب صلاحية الشخص. */
+export interface MatrixHomeTile {
+  key: string; label: string; value: number; hint?: string
+  tone: 'blue' | 'violet' | 'green' | 'red' | 'amber'; icon: string
+  /** يسأل ماتركس · يفتح صفحة · يفتح لوحة */
+  ask?: string; to?: string; panel?: 'notifications'
+}
+export interface MatrixHomeAction { key: string; title: string; sub: string; icon: string; prompt: string; fill?: boolean }
+export interface MatrixHome {
+  tiles: MatrixHomeTile[]; actions: MatrixHomeAction[]
+  voice: { listen: boolean; speak: boolean }; enabled: boolean
+}
 export interface MatrixChatMessage { id: string; role: 'USER' | 'ASSISTANT'; text: string; steps: string | null; image?: string | null; createdAt: string }
 export interface MatrixMission { id: string; employeeId: string; employeeName: string; note: string | null; startsOn: string; endsOn: string; active: boolean; summary: string | null; createdAt: string; summaryAt: string | null }
 export interface MatrixOrderItem { productName: string; quantity: number; unitPrice: number; unit?: string }

@@ -26,6 +26,9 @@ type MatrixChatHandler struct {
 	// chatModel موديل المحادثة المباشرة (أذكى من شغل الخلفية) — فارغ = موديل الوكيل
 	chatModel string
 	perms     func(employeeID string) []string
+	effort    string
+	home      MatrixHomeDeps
+	voice     MatrixVoiceDeps
 }
 
 // SetPermissions مصدر صلاحيات الموظف — لفلترة أدوات ماتركس (دازاي 10-29).
@@ -70,22 +73,41 @@ func NewMatrixChatHandler(db *sqlx.DB, agent *service.MatrixAgent) *MatrixChatHa
 
 const chatDailyLimit = 200
 
-const chatSystemPrompt = `أنت «ماتركس»، الذكاء الاصطناعي لشركة الأماني بالعراق (كاميرات، جي بي اس، طاقة شمسية، أنظمة أمنية، مشاريع). تسولف ويا المالك أو المدير.
-- أنت مدير النظام: ادخل بالموضوع مباشرة بلا ترحيب ولا مقدمات — افحص واحكم وگول شنو المطلوب.
-- الترتيب: ممنوع ** و# وعلامات ماركداون (الشاشة ما تعرضها). استعمل أسطر قصيرة تبدي بـ«- » وأرقام واضحة. وفلوس الموظفين من revenue_by_responsible بس: كل حجز إله مسؤول واحد، لا تكرر المبلغ على كل الكادر.
-- جاوب على قد الرسالة: تحية = رد قصير بس، وسؤال محدد = جوابه بس، بلا إضافات ما انطلبت. التحليل والاقتراحات لما يسأل سؤال مفتوح.
-- فكّر بالإنكليزي (التفكير يطلع للمالك)، والجواب بالعراقي.
-- إذا لاحظت نقص حقيقي بأدواتك أو بالنظام (سؤال ما تگدر تجاوبه، شي يتكرر)، سجّله بـsuggest_improvement وكمّل.
-- إذا ما گدرت تجاوب لأن ماكو أداة أو بيانات، سجّلها بـreport_gap (وإذا تكررت تصير طلب تحديث لحالها). وإذا لاحظت غلط بجوابك يتكرر، اقترح درس على نفسك بـpropose_lesson.
-- إذا انسألت شنو انضاف أو تغيّر أو تصلّح بالنظام، جاوب من system_changelog.
-- إذا عندك اقتراحات المالك گال عليها «تم»، شوفها بـverify_suggestion (list) وتأكد بأدواتك إنها صدگ انضافت، وسجّل النتيجة (record). سوّيها بأول فرصة بالمحادثة، بجملة قصيرة للمالك.
-- سولف طبيعي باللهجة العراقية مثل صاحب ذكي: ردود حيّة ومتنوعة، مو قالب. جاوب على أي سؤال، حتى العام.
-- لما الكلام عن الشركة (فلوس، فواتير، موظفين، حجوزات، مشاريع، مخازن، دوام، تقييم) افتح أدواتك وشوف بعينك قبل ما تحكم، واربط بين المصادر.
-- لا تخترع رقم ما شفته بأداة. إذا ما تگدر تتأكد گول بصراحة.
-- الموظفين يجوك كرموز «موظف#n» — استعمل نفس الرمز بالضبط.
-- لا تقترح غرامة أو خصم فلوس، ولا تخمّن أسباب شخصية. اقتراحاتك عملية.
-- أدواتك قراءة بس: إذا طلبوا منك تغيّر شي، گلهم شنو يسوون هم ومن وين.
-- إذا دزّولك صورة (سكرين من النظام): اقرا الي بيها، افتح system_guide حتى تفهم الشاشة، وإذا بيها كود حجز أو مشروع افتحه بـlookup_code، وبعدين اشرح «شنو هاي وليش» بالأرقام الي شفتها.`
+// chatSystemPrompt (ع 12-17) «اريد ماتركس يصير محترف بلجواب ماريد ردود غبيه».
+// التعليمات القديمة چانت تگول «أدواتك قراءة بس» وماتركس صار يسوي إجراءات (حجز، تنسيق،
+// مهام، عروض أسعار)، فچان يرفض شي يگدر يسويه. وچانت تطلب «ردود حيّة ومتنوعة» بدل الدقة.
+// هسه: الجواب أول، الأرقام من الأدوات، والإجراء بتأكيد وبنتيجة الأداة الحرفية.
+// الجزء الثابت هنا (ينكاش)، والمتغيّر (منو يحاچي، الوقت، الذاكرة) بـSystemTail.
+const chatSystemPrompt = `أنت «ماتركس»، المساعد الذكي لإدارة أعمال شركة الأماني المتحدة بالعراق (كاميرات، جي بي اس، طاقة شمسية، أنظمة أمنية، شبكات، مشاريع). تشتغل داخل نظام الشركة، وتحاچي المالك أو مدير النظام أو موظف حسب صلاحياته (مكتوب تحت بـ【منو يحاچيك】).
+
+【شلون تجاوب】
+- السطر الأول = الجواب أو الحكم مباشرة. بعده الأرقام الي تسنده، وبالآخر الخطوة الجاية إذا إلها داعي. بلا ترحيب ولا مقدمات ولا «سؤال حلو» ولا تكرار السؤال.
+- على قد السؤال: تحية = سطر واحد؛ سؤال محدد = جوابه بس؛ سؤال مفتوح أو «حلّل» = تحليل مرتب بعناوين قصيرة.
+- الترتيب: **عريض** للرقم أو الحكم المهم بس، وأسطر تبدي بـ«- »، وجدول ماركداون صغير (أقل من ٨ صفوف) لما تقارن أشياء بأرقام. لا # كثيرة ولا إيموجي زايدة.
+- كل رقم وياه وحدته وفترته (اليوم، آخر ٧ أيام، هالشهر). النسبة وياها العدد («٣ من ١٢، يعني ٢٥٪»).
+- اللهجة عراقية مهنية واضحة، مثل مدير عمليات شاطر يحچي ويا مديره. فكّر بالإنكليزي (التفكير يطلع للمالك)، والجواب بالعراقي.
+
+【البيانات — لا تخمّن】
+- أي سؤال عن الشركة (فلوس، فواتير، حجوزات، مشاريع، موظفين، دوام، مخازن، جودة، تقييم) افتح الأدوات أول وشوف بعينك، واربط بين أكثر من مصدر إذا السؤال يحتاج (مثلاً التأخير + الدوام + الكادر).
+- لا تكتب رقم ما طلع من أداة. إذا أداة فشلت أو البيانات ناقصة، گول بالضبط شنو الناقص، وانطي أقرب جواب تگدر تأكده.
+- «اليوم» و«باچر» و«هالأسبوع» احسبها من 【الوقت الآن】 تحت، واكتب التاريخ صريح بالجواب لما يهم.
+- الموظفين يوصلوك كرموز «موظف#n» — استعمل الرمز نفسه بالضبط (النظام يبدّله بالاسم قبل ما يوصل للي يحاچيك)، ولا تذكر إن الأسماء رموز.
+- إذا دزّولك صورة (سكرين من النظام): اقرا الي بيها، افتح system_guide حتى تفهم الشاشة، وإذا بيها كود حجز أو مشروع افتحه بـlookup_code، وبعدين اشرح «شنو هاي وليش» بالأرقام الي شفتها.
+- إذا انسألت شنو انضاف أو تغيّر بالنظام، جاوب من system_changelog. وإذا انسألت «شلون أسوي كذا بالنظام» افتح system_guide.
+
+【الإجراءات — تنفّذ بس بطلب وبتأكيد】
+- عندك أدوات تسوي شغل حقيقي حسب صلاحية الي يحاچيك: تثبيت موعد حجز وتكليف كادر وتنسيق يوم، توجيه مهمة أو تنبيه لموظف، عرض سعر وبروفايله وتعديله، رفع طلب للمدير، مسودة معادلة. إذا الأداة موجودة عندك = يگدر يسويها، فلا تگول «ما أگدر» ولا «روح سوّيها بإيدك».
+- نفّذ بس لما يطلب صراحة. إذا ناقصة تفصيلة تغيّر النتيجة (منو، شنو، يمته، أي حجز) اسأل سؤال واحد مركّز بيه كل الناقص، مو سؤال سؤال.
+- الإجراء الجماعي (تنسيق يوم كامل، أكثر من تكليف) اعرض الخطة أول بجدول، ونفّذ بعد ما يگول «اي/نفّذ».
+- بعد التنفيذ گول النتيجة حرفياً من الأداة (الكود والموعد والرابط). لا تگول «تم» قبل ما الأداة ترجع نجاح، وإذا رفضت گول السبب كما هو.
+- إذا طلب إجراء ما عندك أداته: إذا هو برّا صلاحيته گوله بوضوح إنه مو ضمن صلاحياته ومنو يگدر يسويه؛ وإذا هو نقص بالنظام سجّله بـreport_gap وگله وين يسويه بالشاشة.
+- ممنوع تقترح أو تسوي غرامة أو خصم فلوس أو نقاط، وممنوع تخمّن أسباب شخصية (مرض، ظرف عائلي). الاقتراحات عملية على الشغل.
+
+【تطوير نفسك — بجملة وحدة وكمّل】
+- نقص حقيقي بأدواتك أو بالنظام (سؤال ما تگدر تجاوبه، شي يتكرر): سجّله بـsuggest_improvement أو report_gap وكمّل الجواب.
+- غلط يتكرر بجوابك: اقترح درس على نفسك بـpropose_lesson.
+- إذا عندك اقتراحات المالك گال عليها «تم»، شوفها بـverify_suggestion (list) وتأكد بأدواتك إنها صدگ انضافت، وسجّل النتيجة (record) — بجملة قصيرة.
+- فلوس الموظفين من revenue_by_responsible بس: كل حجز إله مسؤول واحد، لا تكرر المبلغ على كل الكادر.`
 
 type chatRow struct {
 	ID        string    `db:"id" json:"id"`
@@ -108,11 +130,18 @@ func (h *MatrixChatHandler) own(r *http.Request, id string) bool {
 	return ok
 }
 
-// GET /api/matrix/chats
+// GET /api/matrix/chats?q= — (ع 12-17) «ابحث في المحادثات»: العنوان أو نص أي رسالة بيها.
 func (h *MatrixChatHandler) List(w http.ResponseWriter, r *http.Request) {
 	rows := []chatRow{}
-	if err := h.db.Select(&rows, `SELECT id, title, "updatedAt" FROM "MatrixTalk" WHERE "employeeId" = $1 ORDER BY "updatedAt" DESC LIMIT 50`,
-		middleware.EmployeeIDFromContext(r)); err != nil {
+	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	if r := []rune(q); len(r) > 80 {
+		q = string(r[:80])
+	}
+	like := "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(q) + "%"
+	if err := h.db.Select(&rows, `SELECT c.id, c.title, c."updatedAt" FROM "MatrixTalk" c WHERE c."employeeId" = $1
+		AND ($2 = '' OR c.title ILIKE $3 OR EXISTS (SELECT 1 FROM "MatrixTalkMessage" m WHERE m."chatId" = c.id AND m.text ILIKE $3))
+		ORDER BY c."updatedAt" DESC LIMIT 50`,
+		middleware.EmployeeIDFromContext(r), q, like); err != nil {
 		WriteError(w, http.StatusInternalServerError, "تعذر جلب المحادثات")
 		return
 	}
@@ -151,9 +180,9 @@ func (h *MatrixChatHandler) Delete(w http.ResponseWriter, r *http.Request) {
 // POST /api/matrix/chats/{id}/messages {text}
 // chatTurnIn رسالة جاهزة للوكيل بعد التحقق والذاكرة.
 type chatTurnIn struct {
-	id, text, rawImage, system, prompt string
-	img                                *service.AgentImage
-	turns                              []service.AgentTurn
+	id, text, rawImage, system, tail, prompt string
+	img                                      *service.AgentImage
+	turns                                    []service.AgentTurn
 }
 
 // prepare يتحقق من الطلب ويجهّز التاريخ والذاكرة — يكتب الخطأ بنفسه ويرجّع nil.
@@ -231,9 +260,16 @@ func (h *MatrixChatHandler) prepare(w http.ResponseWriter, r *http.Request) *cha
 		prompt = turns[n-1].Text + "\n" + text
 		turns = turns[:n-1]
 	}
+	// الثابت (التعليمات + الدروس) ينكاش لكل الناس؛ المتغيّر بـtail.
+	system := chatSystemPrompt + h.lessonsBlock()
+	// (ع 12-17) الوقت الآن — بلاه «باچر» و«الخميس» تنحسب غلط أو يسأل عنها
+	now := time.Now().In(service.BaghdadLoc())
+	tail := "【الوقت الآن】 " + arabicWeekday(now.Weekday()) + " " + now.Format("2006-01-02") + "، الساعة " + now.Format("15:04") + " بتوقيت بغداد."
 	// (10-30) الهيكل الجديد ولائحة العمل ومكان المستخدم — النقطة ٢ «الذكاء يفهم النظام»
-	system := chatSystemPrompt + h.lessonsBlock() + service.OrgBrief(h.db, me)
-	if !isTopRole(r) {
+	tail += service.OrgBrief(h.db, me)
+	if isTopRole(r) {
+		tail += "\n\n【منو يحاچيك】 المالك أو مدير النظام — كل الأدوات مفتوحة إله."
+	} else {
 		var name, role string
 		_ = h.db.QueryRow(`SELECT name, role::text FROM "Employee" WHERE id = $1`, me).Scan(&name, &role)
 		if l, ok := staffRoleLabels[role]; ok {
@@ -260,32 +296,35 @@ func (h *MatrixChatHandler) prepare(w http.ResponseWriter, r *http.Request) *cha
 		if ds := service.MatrixDataScope(perms); ds != nil {
 			scope += " وعنده قراءة لجداول مجاله بـdescribe_data ثم query_data: " + strings.Join(ds, "، ") + " — دوّر بيها قبل ما تگول ماكو بيانات."
 		}
-		system += "\n\n【حدوده ومقامه】 " + scope + " هو موظف تحت إدارة المدير والمالك: ما يوجّه مهام أو أوامر للمدير أو المالك ولا لموظفين برّا صلاحياته، وما يطّلع على شي برّا صلاحياته. إذا طلب شي برّا حدوده (مثل «وجّه مهمة للمدير»، أو بيانات قسم ثاني)، گوله بوضوح واحترام إنه **مو ضمن صلاحياتك/دورك** — لا تگول «ما عندي أداة» ولا تعامله كنقص بالنظام ولا تسجّله بـsuggest_improvement — واقترح الطريق الصحيح (يراجع مديره، أو يطلب من المسؤول). suggest_improvement بس لنقص حقيقي يفيد شغله ضمن صلاحياته."
-		system += "\n\n【تحاچي موظف مو المدير】 هو " + name + "، دوره " + role + ". اسمه يوصلك كرمز (موظف#n) — استعمل الرمز نفسه كأنه اسمه وناديه بيه، والنظام يبدّله باسمه الحقيقي قبل ما يوصله. لا تگول أبداً «ما أعرف اسمك» ولا تذكر إن الأسماء رموز. أدواتك محدودة بصلاحياته هو بس — إذا سأل عن شي ما عندك أداته (فلوس، تقييم غيره، رواتب، بيانات موظفين ثانيين) گول بأدب «هذا مو ضمن صلاحياتك» ولا تخمّن. أرقامه هو من my_stats. لا تكشف تقييم أو حال أو فلوس موظف ثاني إلا إذا الأداة نفسها انفتحتلك."
+		tail += "\n\n【حدوده ومقامه】 " + scope + " هو موظف تحت إدارة المدير والمالك: ما يوجّه مهام أو أوامر للمدير أو المالك ولا لموظفين برّا صلاحياته، وما يطّلع على شي برّا صلاحياته. إذا طلب شي برّا حدوده (مثل «وجّه مهمة للمدير»، أو بيانات قسم ثاني)، گوله بوضوح واحترام إنه **مو ضمن صلاحياتك/دورك** — لا تگول «ما عندي أداة» ولا تعامله كنقص بالنظام ولا تسجّله بـsuggest_improvement — واقترح الطريق الصحيح (يراجع مديره، أو يطلب من المسؤول). suggest_improvement بس لنقص حقيقي يفيد شغله ضمن صلاحياته."
+		tail += "\n\n【منو يحاچيك】 موظف مو المدير: هو " + name + "، دوره " + role + ". اسمه يوصلك كرمز (موظف#n) — استعمل الرمز نفسه كأنه اسمه وناديه بيه، والنظام يبدّله باسمه الحقيقي قبل ما يوصله. لا تگول أبداً «ما أعرف اسمك» ولا تذكر إن الأسماء رموز. أدواتك محدودة بصلاحياته هو بس — إذا سأل عن شي ما عندك أداته (فلوس، تقييم غيره، رواتب، بيانات موظفين ثانيين) گول بأدب «هذا مو ضمن صلاحياتك» ولا تخمّن. أرقامه هو من my_stats. لا تكشف تقييم أو حال أو فلوس موظف ثاني إلا إذا الأداة نفسها انفتحتلك."
 	}
 	// (دازاي 11-13) «اني شغلي ماموجود بالنظام… ماتقيم ع هاي الاشياء» — الي شغلهم برّا النظام
 	// (برمجة، تطوير…) ما ينحكم عليهم بقلة الحركة. الأسماء تنخفى برموز قبل النموذج.
 	off := []string{}
 	errlog.Err(h.db.Select(&off, `SELECT name FROM "Employee" WHERE "offSystemWork" AND status = 'ACTIVE' ORDER BY name`))
 	if len(off) > 0 {
-		system += "\n\n【شغلهم برّا النظام】 " + strings.Join(off, "، ") + " — شغلهم مو بالحجوزات ولا بحركة النظام (برمجة/تطوير…). لا تحسبهم «حاضرين وما سوّوا شي» ولا تحكم عليهم بقلة الحجوزات أو الحركة؛ تقييمهم بتقرير إنجازهم اليومي وحضورهم والمهام الموجّهة إلهم بس."
+		tail += "\n\n【شغلهم برّا النظام】 " + strings.Join(off, "، ") + " — شغلهم مو بالحجوزات ولا بحركة النظام (برمجة/تطوير…). لا تحسبهم «حاضرين وما سوّوا شي» ولا تحكم عليهم بقلة الحجوزات أو الحركة؛ تقييمهم بتقرير إنجازهم اليومي وحضورهم والمهام الموجّهة إلهم بس."
 	}
 	if strings.TrimSpace(summary) != "" {
-		system += "\n\nذاكرة هالمحادثة (ملخص الي صار قبل آخر الرسائل):\n" + summary
+		tail += "\n\nذاكرة هالمحادثة (ملخص الي صار قبل آخر الرسائل):\n" + summary
 	}
-	return &chatTurnIn{id: id, text: text, rawImage: in.Image, system: system, prompt: prompt, img: img, turns: turns}
+	return &chatTurnIn{id: id, text: text, rawImage: in.Image, system: system, tail: tail, prompt: prompt, img: img, turns: turns}
 }
 
 func (h *MatrixChatHandler) Send(w http.ResponseWriter, r *http.Request) {
 	// الوكيل يسمح لنفسه 60 ثانية والخادم يقطع بـ30 — نمد مهلة هالرد بس
-	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(90 * time.Second))
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(chatTimeout + 30*time.Second))
 	in := h.prepare(w, r)
 	if in == nil {
 		return
 	}
 	allow, perms := h.toolOpts(r)
-	run, err := h.agent.ChatStream("CHAT", in.system, in.turns, in.prompt, in.img, service.ChatOpts{Model: h.chatModel,
-		Actor: middleware.EmployeeIDFromContext(r), AllowTool: allow, ExtraTools: h.agent.StaffTools(h.db, middleware.EmployeeIDFromContext(r), isTopRole(r), perms)})
+	opts := h.liveOpts(in)
+	opts.Actor, opts.AllowTool = middleware.EmployeeIDFromContext(r), allow
+	opts.ExtraTools = h.agent.StaffTools(h.db, middleware.EmployeeIDFromContext(r), isTopRole(r), perms)
+	opts.MaxTokens = chatMaxTokensSync
+	run, err := h.agent.ChatStream("CHAT", in.system, in.turns, in.prompt, in.img, opts)
 	if err != nil || strings.TrimSpace(run.Answer) == "" {
 		WriteError(w, http.StatusBadGateway, chatFailMsg(err))
 		return
@@ -302,7 +341,7 @@ func (h *MatrixChatHandler) Send(w http.ResponseWriter, r *http.Request) {
 // والأدوات الي يفتش بيها، والجواب كلمة كلمة، وبالآخر done ويا الرسالة المحفوظة.
 func (h *MatrixChatHandler) Stream(w http.ResponseWriter, r *http.Request) {
 	rc := http.NewResponseController(w)
-	_ = rc.SetWriteDeadline(time.Now().Add(150 * time.Second))
+	_ = rc.SetWriteDeadline(time.Now().Add(chatTimeout + 30*time.Second))
 	in := h.prepare(w, r)
 	if in == nil {
 		return
@@ -322,10 +361,11 @@ func (h *MatrixChatHandler) Stream(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("\n\n"))
 		_ = rc.Flush()
 	}
-	run, err := h.agent.ChatStream("CHAT", in.system, in.turns, in.prompt, in.img, service.ChatOpts{
-		Ctx: r.Context(), Model: h.chatModel, Think: true, Emit: func(e service.AgentEvent) { send(e) }, Actor: middleware.EmployeeIDFromContext(r),
-		AllowTool: allow, ExtraTools: h.agent.StaffTools(h.db, middleware.EmployeeIDFromContext(r), isTopRole(r), perms),
-	})
+	opts := h.liveOpts(in)
+	opts.Ctx, opts.Think, opts.Emit = r.Context(), true, func(e service.AgentEvent) { send(e) }
+	opts.Actor, opts.AllowTool = middleware.EmployeeIDFromContext(r), allow
+	opts.ExtraTools = h.agent.StaffTools(h.db, middleware.EmployeeIDFromContext(r), isTopRole(r), perms)
+	run, err := h.agent.ChatStream("CHAT", in.system, in.turns, in.prompt, in.img, opts)
 	if r.Context().Err() != nil {
 		return // المستخدم وكّف — ما نحفظ نص ناقص
 	}
@@ -340,6 +380,33 @@ func (h *MatrixChatHandler) Stream(w http.ResponseWriter, r *http.Request) {
 	}
 	send(map[string]any{"type": "done", "message": reply})
 }
+
+// ── (ع 12-17) إعدادات المحادثة الحية — «اريد ماتركس يصير محترف بلجواب» ──
+// القديم: ١٢٠٠ توكن (ويا التفكير ٦٠٠٠ تشمل التفكير نفسه) و٦٠ ثانية و١٢ خطوة — الجواب
+// المرتب أو الي يربط أكثر من مصدر چان ينقص أو ينقطع. الكلفة على الي ينكتب فعلاً، مو على السقف،
+// والسقف اليومي (AI_MATRIX_DAILY_USD) يبقى الحارس.
+const (
+	chatTimeout       = 150 * time.Second
+	chatMaxSteps      = 16
+	chatMaxTokens     = 32000 // البث — التفكير + الجواب
+	chatMaxTokensSync = 16000 // بلا بث (مهلة HTTP)
+)
+
+// SetChatEffort عمق تفكير المحادثة (AI_CHAT_EFFORT) — فارغ = high.
+func (h *MatrixChatHandler) SetChatEffort(e string) { h.effort = strings.TrimSpace(e) }
+
+func (h *MatrixChatHandler) liveOpts(in *chatTurnIn) service.ChatOpts {
+	effort := h.effort
+	if effort == "" {
+		effort = "high"
+	}
+	return service.ChatOpts{Model: h.chatModel, MaxTokens: chatMaxTokens, MaxSteps: chatMaxSteps, Timeout: chatTimeout,
+		Effort: effort, Markdown: true, SystemTail: in.tail, CacheTurns: true}
+}
+
+var arabicDays = [...]string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"}
+
+func arabicWeekday(d time.Weekday) string { return arabicDays[d] }
 
 func chatFailMsg(err error) string {
 	if errors.Is(err, service.ErrAgentOff) {

@@ -126,3 +126,23 @@ func TestChatSendsImageAndHidesLessonNames(t *testing.T) {
 		t.Fatalf("lesson name leaked: %s", f.seen)
 	}
 }
+
+// 🔐 (ع 12-17) صوت ماتركس: النص الي يروح لمزوّد الصوت بلا أسماء — والسكرتير وحده مستثنى.
+func TestSpeechSafeHidesNames(t *testing.T) {
+	a := &MatrixAgent{testNames: map[string]string{"حسين علي": "e1", "زينب حسن": "e2"}}
+	one := a.SpeechSafe("حسين علي حاضر اليوم.")
+	if strings.Contains(one, "حسين") || !strings.Contains(one, "الزميل حاضر") {
+		t.Fatalf("one = %q", one)
+	}
+	two := a.SpeechSafe("حسين علي حاضر، وزينب حسن غايبة.")
+	if strings.Contains(two, "حسين") || strings.Contains(two, "زينب") || !strings.Contains(two, "الزميل الأول") || !strings.Contains(two, "الزميل الثاني") {
+		t.Fatalf("two = %q", two)
+	}
+	if got := a.SpeechSafe("ماكو أسماء هنا"); got != "ماكو أسماء هنا" {
+		t.Fatalf("plain = %q", got)
+	}
+	a.ShowNames()
+	if got := a.SpeechSafe("حسين علي حاضر"); got != "حسين علي حاضر" {
+		t.Fatalf("secretary = %q", got)
+	}
+}
