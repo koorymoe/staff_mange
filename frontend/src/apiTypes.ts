@@ -1131,6 +1131,25 @@ export interface SecretaryChat {
 }
 export interface SecretaryPending { id: string; kind: string; question: string; why: string; impact: string; affects: string; link: string; createdAt: string }
 export interface SecretaryToday { greeting: string; summary: { lines: string[]; cards: SecretaryCard[] }; pending: SecretaryPending[] }
+/** 🎧 (ع 12-18) ملخص كمال الطويل: يبحث ← يخطط ← يكتب قسماً قسماً، ويتقرا بصوت */
+export type SecretaryBriefingStatus = 'QUEUED' | 'RESEARCH' | 'PLAN' | 'WRITING' | 'READY' | 'PAUSED' | 'FAILED'
+export interface SecretaryBriefing {
+  id: string; topic: string; title: string; minutes: number; style: 'FUSHA' | 'IRAQI'; status: SecretaryBriefingStatus
+  words: number; error: string | null; createdAt: string; updatedAt: string
+  /** الأقسام المكتوبة · المخططة · يُكتب الآن · دقائق الاستماع التقديرية */
+  sections: number; planned: number; running: boolean; listenMinutes: number
+}
+export interface SecretaryBriefingList {
+  briefings: SecretaryBriefing[]; enabled: boolean; voice: boolean; wordsPerMinute: number; spentTodayUSD: number; dailyLimitUSD: number
+}
+export interface SecretaryBriefingSection { title: string; goal?: string; text: string }
+export interface SecretaryBriefingChunk { n: number; section: number; text: string; seconds: number }
+export interface SecretaryBriefingDetail {
+  briefing: SecretaryBriefing; outline: SecretaryBriefingSection[] | null; sections: SecretaryBriefingSection[] | null
+  chunks: SecretaryBriefingChunk[] | null; totalSeconds: number
+}
+/** مقطع صوت من الخادم + مزوّده (حتى المقطع الجاي يطلع بنفس الصوت) */
+export interface NarrationAudio { blob: Blob; provider: string }
 
 // توفر المنتج: بمخزن الشركة، أو ينطلب من المجهز وقت الحاجة
 export type ProductAvailability = 'IN_STOCK' | 'ON_DEMAND'

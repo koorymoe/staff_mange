@@ -51,7 +51,8 @@ func NewElevenLabsTTS(key, voice, model string) *ElevenLabsTTS {
 
 // SpeakText النص الي ينگال: نظيف ومقصوص.
 func SpeakText(s string) string {
-	s = speakable(s)
+	// (ع 12-18) «بدون اخطاء بالكلام»: الأرقام والتواريخ والعملات والرموز كلام قبل المزوّد
+	s = speakable(NormalizeSpeech(s))
 	if r := []rune(s); len(r) > ttsMaxRunes {
 		s = string(r[:ttsMaxRunes])
 	}

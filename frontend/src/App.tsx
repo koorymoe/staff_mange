@@ -23,6 +23,8 @@ const SalesBooking = lazyRetry(() => import('./pages/SalesBooking'))
 const SecurityDashboardPage = lazyRetry(() => import('./pages/SecurityDashboardPage'))
 const AssistantConversationsPage = lazyRetry(() => import('./pages/AssistantConversationsPage'))
 const SecretaryPage = lazyRetry(() => import('./pages/SecretaryPage'))
+// 🗂️ (ع 12-18) كمال بتصميم ماتركس (ذهبي) — والواجهة القديمة على /secretary/classic
+const KamalPage = lazyRetry(() => import('./components/kamal/KamalChat'))
 const MatrixChatPage = lazyRetry(() => import('./components/MatrixChat'))
 const AiAgentsPage = lazyRetry(() => import('./pages/AiAgentsPage'))
 const BotReportsPage = lazyRetry(() => import('./pages/BotReportsPage'))
@@ -264,7 +266,8 @@ function App() {
           <Route path="staff-management-desk" element={<StaffManagementDeskPage />} />
           <Route path="assistant-conversations" element={<AssistantConversationsPage />} />
           {/* السكرتير تطبيق مستقل بلا القائمة؛ Layout يمرّر Outlet وحده بهذا المسار. */}
-          <Route path="secretary" element={<SecretaryPage />} />
+          <Route path="secretary" element={<KamalPage />} />
+          <Route path="secretary/classic" element={<SecretaryPage />} />
           <Route path="ai-agents" element={<AiAgentsPage />} />
           <Route path="ai-suggestions" element={<RequireAdmin><AiSuggestionsPage /></RequireAdmin>} />
           <Route path="audit-log" element={<RequireAdmin><AuditLogPage /></RequireAdmin>} />

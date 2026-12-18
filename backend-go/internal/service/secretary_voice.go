@@ -217,6 +217,8 @@ func SplitSpeech(text string, max int) []string {
 	if max <= 0 {
 		max = SpeechChunkRunes
 	}
+	// (ع 12-18) الأرقام والتواريخ والرموز تصير كلام قبل التقطيع — حتى الطول يتحسب صح
+	text = NormalizeSpeech(text)
 	// الأسطر حدود جمل — نعلّمها بحرف خاص قبل التنظيف (speakable يبدّلها بمسافات)
 	text = strings.NewReplacer("\r\n", " \uE000 ", "\n", " \uE000 ").Replace(text)
 	clean := speakable(text)

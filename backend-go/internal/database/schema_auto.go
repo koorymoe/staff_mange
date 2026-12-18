@@ -3771,6 +3771,33 @@ END $function$
 			ALTER TABLE "MatrixDrawing" ADD CONSTRAINT "MatrixDrawing_employeeId_fkey" FOREIGN KEY ("employeeId") REFERENCES "Employee"(id) ON DELETE CASCADE;
 		`,
 		},
+		{
+			Version: "0615_add_secretary_briefing",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "SecretaryBriefing" (
+	"id" text NOT NULL,
+	"ownerId" text NOT NULL,
+	"topic" text NOT NULL,
+	"title" text DEFAULT ''::text NOT NULL,
+	"minutes" integer NOT NULL,
+	"style" text DEFAULT 'FUSHA'::text NOT NULL,
+	"status" text DEFAULT 'QUEUED'::text NOT NULL,
+	"dossier" text DEFAULT ''::text NOT NULL,
+	"outline" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"sections" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"words" integer DEFAULT 0 NOT NULL,
+	"error" text,
+	"createdAt" timestamp with time zone DEFAULT now() NOT NULL,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "SecretaryBriefing" ADD CONSTRAINT "SecretaryBriefing_pkey" PRIMARY KEY (id);
+			CREATE INDEX IF NOT EXISTS "SecretaryBriefing_owner_idx" ON public."SecretaryBriefing" USING btree ("ownerId", "createdAt" DESC);
+			ALTER TABLE "SecretaryBriefing" ADD CONSTRAINT "SecretaryBriefing_status_check" CHECK ((status = ANY (ARRAY['QUEUED'::text, 'RESEARCH'::text, 'PLAN'::text, 'WRITING'::text, 'READY'::text, 'PAUSED'::text, 'FAILED'::text])));
+			ALTER TABLE "SecretaryBriefing" ADD CONSTRAINT "SecretaryBriefing_style_check" CHECK ((style = ANY (ARRAY['FUSHA'::text, 'IRAQI'::text])));
+			ALTER TABLE "SecretaryBriefing" ADD CONSTRAINT "SecretaryBriefing_minutes_check" CHECK (((minutes >= 1) AND (minutes <= 60)));
+			ALTER TABLE "SecretaryBriefing" ADD CONSTRAINT "SecretaryBriefing_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "Employee"(id) ON DELETE CASCADE;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

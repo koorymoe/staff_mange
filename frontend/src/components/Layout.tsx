@@ -360,7 +360,8 @@ export default function Layout() {
   // «السكرتير» تطبيق مالك مستقل: يستعمل نفس الجلسة وحراسة الخادم، بس ما
   // يحمل القائمة أو هيدر نظام الموظفين. إبقاؤه داخل Layout ضروري حتى تبقى
   // SessionContext والجلسة الحقيقية موجودة، مو نسخة محلية قابلة للتلاعب.
-  if (location.pathname === '/secretary') {
+  // (ع 12-18) كمال الجديد على /secretary والواجهة القديمة على /secretary/classic — ثنينهم مستقلين
+  if (location.pathname === '/secretary' || location.pathname === '/secretary/classic') {
     return (
       <SessionContext.Provider value={{ employee, setEmployee, permissions: employeePermissions, gpsServiceId }}>
         <ErrorBoundary inline key={location.pathname}><Outlet /></ErrorBoundary>

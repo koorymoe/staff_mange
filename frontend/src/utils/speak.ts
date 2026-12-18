@@ -158,7 +158,7 @@ function playBlob(blob: Blob, me: number): Promise<void> {
 }
 
 // الأصوات بكروم توصل بعد شوية — ننتظرها مرة وحدة
-function voicesReady(): Promise<SpeechSynthesisVoice[]> {
+export function voicesReady(): Promise<SpeechSynthesisVoice[]> {
   const now = window.speechSynthesis.getVoices()
   if (now.length) return Promise.resolve(now)
   return within(new Promise((resolve) => {
@@ -166,7 +166,7 @@ function voicesReady(): Promise<SpeechSynthesisVoice[]> {
   }), 1200, [])
 }
 
-function arabicVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+export function arabicVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   const lang = (v: SpeechSynthesisVoice) => v.lang.replace('_', '-').toLowerCase()
   return (
     voices.find((v) => lang(v) === 'ar-iq') ||

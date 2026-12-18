@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"path/filepath"
 	"staffmange-api/internal/apps/access"
 	"staffmange-api/internal/apps/field"
 	"staffmange-api/internal/apps/finance"
@@ -3989,6 +3990,22 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 			service.NewGeminiTTS(cfg.GeminiAPIKey, cfg.GeminiTTSModel, cfg.GeminiTTSVoice, cfg.GeminiDailyCap))
 		secHandler.SetTTS(kamalTTS)
 		secs["secretary"].Set("POST /api/secretary/speak", "secretary.post_speak", handler.NewSecretarySpeakHandler(kamalTTS).Speak)
+		// 🎧 (ع 12-18) «يسويلي ملخصات… طويله مدتها مثلا 40 دقيقه… بصوت حلو وواضح»: ملخص ينكتب
+		// قسم قسم بالخلفية، والصوت مقطع مقطع بموديل القراءة الطويلة (ويا حفظ المقاطع على القرص).
+		kamalNarrator := service.NewNarrationTTS(cfg.ElevenLabsKey, cfg.ElevenVoiceID, cfg.ElevenLongModel, cfg.ElevenTTSModel,
+			cfg.GeminiAPIKey, cfg.GeminiTTSLongModel, cfg.GeminiTTSModel, cfg.GeminiTTSVoice, cfg.GeminiDailyCap,
+			filepath.Join(cfg.UploadsDir, "kamal-voice"))
+		kamalBriefs := service.NewBriefingService(secRepo, irisBrain)
+		kamalBriefs.Notify = func(emp, msg string) { _ = notificationRepo.Create(emp, "AI_SUGGESTION", msg) }
+		kamalBriefs.ResumeAll()
+		briefHandler := handler.NewSecretaryBriefingHandler(secRepo, kamalBriefs, kamalNarrator)
+		secs["secretary"].Set("GET /api/secretary/briefings", "secretary.get_briefings", briefHandler.List)
+		secs["secretary"].Set("POST /api/secretary/briefings", "secretary.post_briefings", briefHandler.Create)
+		secs["secretary"].Set("GET /api/secretary/briefings/{id}", "secretary.get_briefings_by_id", briefHandler.Get)
+		secs["secretary"].Set("POST /api/secretary/briefings/{id}/resume", "secretary.post_briefings_by_id_resume", briefHandler.Resume)
+		secs["secretary"].Set("DELETE /api/secretary/briefings/{id}", "secretary.delete_briefings_by_id", briefHandler.Delete)
+		secs["secretary"].Set("GET /api/secretary/briefings/{id}/audio/{n}", "secretary.get_briefings_by_id_audio_by_n", briefHandler.Audio)
+		secs["secretary"].Set("POST /api/secretary/narrate", "secretary.post_narrate", briefHandler.Narrate)
 		secs["secretary"].Set("GET /api/secretary/voice-mode", "secretary.get_voice_mode", secHandler.VoiceMode)
 		secs["secretary"].Set("PUT /api/secretary/voice-mode", "secretary.put_voice_mode", secHandler.SetVoiceMode)
 		secs["secretary"].Set("GET /api/secretary/files/{id}", "secretary.get_files_by_id", secHandler.File)

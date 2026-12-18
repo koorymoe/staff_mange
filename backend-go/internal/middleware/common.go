@@ -48,6 +48,8 @@ func CORS(allowedOrigins []string) func(http.Handler) http.Handler {
 			// X-Requested-With: حماية CSRF للكوكي (٧ي)، Idempotency-Key: التكرار الآمن (٦أ) —
 			// بلاهن الطلب التمهيدي ينرفض لأي واجهة على أصل ثاني (مثل بيئة التطوير).
 			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Idempotency-Key")
+			// (ع 12-18) مشغّل ملخصات كمال يقرا مزوّد الصوت حتى المقطع الجاي يطلع بنفس الصوت
+			w.Header().Set("Access-Control-Expose-Headers", "X-TTS-Provider")
 
 			if r.Method == http.MethodOptions {
 				w.WriteHeader(http.StatusNoContent)

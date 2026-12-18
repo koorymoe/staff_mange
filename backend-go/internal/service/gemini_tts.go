@@ -30,6 +30,7 @@ var ErrGeminiTTSCap = errors.New("خلص سقف صوت Gemini لليوم")
 
 type GeminiTTS struct {
 	key, model, voice, url string
+	style                  string // تعليمات الأسلوب قبل النص (القراءة الطويلة تبدّلها)
 	http                   *http.Client
 	cap                    int
 	mu                     sync.Mutex
@@ -50,7 +51,7 @@ func NewGeminiTTS(key, model, voice string, dailyCap int) *GeminiTTS {
 	if voice == "" {
 		voice = "Charon" // صوت رجالي هادي
 	}
-	return &GeminiTTS{key: key, model: model, voice: voice, cap: dailyCap,
+	return &GeminiTTS{key: key, model: model, voice: voice, cap: dailyCap, style: geminiTTSStyle,
 		url:  "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
 		http: &http.Client{Timeout: 45 * time.Second}, cache: map[string][]byte{}}
 }
@@ -83,7 +84,7 @@ func (g *GeminiTTS) Speak(ctx context.Context, text string) ([]byte, error) {
 	if text == "" {
 		return nil, errors.New("لا يوجد كلام ليُقال")
 	}
-	sum := sha256.Sum256([]byte(g.voice + "|" + g.model + "|" + text))
+	sum := sha256.Sum256([]byte(g.voice + "|" + g.model + "|" + g.style + "|" + text))
 	key := hex.EncodeToString(sum[:])
 	g.mu.Lock()
 	if b, ok := g.cache[key]; ok {
@@ -95,7 +96,7 @@ func (g *GeminiTTS) Speak(ctx context.Context, text string) ([]byte, error) {
 		return nil, ErrGeminiTTSCap
 	}
 	body, _ := json.Marshal(map[string]any{
-		"contents": []any{map[string]any{"parts": []any{map[string]any{"text": geminiTTSStyle + text}}}},
+		"contents": []any{map[string]any{"parts": []any{map[string]any{"text": g.style + text}}}},
 		"generationConfig": map[string]any{
 			"responseModalities": []string{"AUDIO"},
 			"speechConfig": map[string]any{"voiceConfig": map[string]any{

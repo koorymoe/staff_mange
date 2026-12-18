@@ -29,7 +29,10 @@ type Config struct {
 	// (11-17) 🔊 صوت كمال
 	ElevenVoiceID  string
 	ElevenTTSModel string
-	ElevenSTTModel string
+	// 🎧 (ع 12-18) القراءة الطويلة (ملخصات كمال و«استمع») بموديل أعلى جودة
+	ElevenLongModel    string
+	GeminiTTSLongModel string
+	ElevenSTTModel     string
 	// (12-07) 🗣️ صوت كمال الاحتياطي بـGemini (نفس GEMINI_API_KEY)
 	GeminiTTSModel string
 	GeminiTTSVoice string
@@ -166,10 +169,13 @@ func load() *Config {
 		ElevenLabsKey:  getEnv("ELEVENLABS_API_KEY", ""),
 		ElevenVoiceID:  getEnv("ELEVENLABS_VOICE_ID", ""),
 		ElevenTTSModel: getEnv("ELEVENLABS_TTS_MODEL", ""),
-		ElevenSTTModel: getEnv("ELEVENLABS_STT_MODEL", ""),
-		GeminiTTSModel: getEnv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts"),
-		GeminiTTSVoice: getEnv("GEMINI_TTS_VOICE", "Charon"),
-		GeminiDailyCap: getEnvInt("GEMINI_DAILY_CAP", 300),
+		// Multilingual v2 «الأثبت بالقراءات الطويلة» حسب ElevenLabs — ينبدّل بـeleven_v4 إذا تريد
+		ElevenLongModel:    getEnv("ELEVENLABS_LONG_MODEL", "eleven_multilingual_v2"),
+		GeminiTTSLongModel: getEnv("GEMINI_TTS_LONG_MODEL", "gemini-2.5-pro-preview-tts"),
+		ElevenSTTModel:     getEnv("ELEVENLABS_STT_MODEL", ""),
+		GeminiTTSModel:     getEnv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts"),
+		GeminiTTSVoice:     getEnv("GEMINI_TTS_VOICE", "Charon"),
+		GeminiDailyCap:     getEnvInt("GEMINI_DAILY_CAP", 300),
 		// الافتراضي موديل الصور الحالي من نفس المزوّد — ويُضبط بالبيئة
 		// لو تبدّل الاسم بلا ما نعدّل كود.
 		GeminiImageModel: getEnv("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image"),
