@@ -287,7 +287,7 @@ func (h *MatrixChatHandler) SetVoice(d MatrixVoiceDeps) { h.voice = d }
 // POST /api/matrix/transcribe — multipart بحقل file ← {text}
 func (h *MatrixChatHandler) Transcribe(w http.ResponseWriter, r *http.Request) {
 	if len(h.voice.chain()) == 0 {
-		WriteError(w, http.StatusServiceUnavailable, "تحويل الصوت غير مفعّل على الخادم — اكتب سؤالك بدلاً من ذلك")
+		WriteError(w, http.StatusServiceUnavailable, "تحويل الصوت غير متاح حالياً — اكتب سؤالك بدلاً من ذلك")
 		return
 	}
 	extendDeadlines(w, 60*time.Second, 90*time.Second)

@@ -171,6 +171,11 @@ func (h *AchievementHandler) VoiceAnalysis(w http.ResponseWriter, r *http.Reques
 		WriteError(w, http.StatusNotFound, "لا يوجد تسجيل صوتي")
 		return
 	}
+	// (مراجعة 12-19) سبب الفشل الفني (مفتاح، حد يومي، رد المزوّد) للمالك والمدير بس —
+	// صاحب الإنجاز يشوف «تعذّر التحليل» بلا تفاصيل الخادم.
+	if !model.IsAdminRole(role) {
+		v.Error = nil
+	}
 	enabled := h.analyzer != nil && h.analyzer.Enabled()
 	WriteJSON(w, http.StatusOK, map[string]any{"analysis": v, "enabled": enabled})
 }

@@ -150,8 +150,10 @@ func NewAssistantService(
 	}
 }
 
-var ErrAssistantNotConfigured = errors.New("المساعد الذكي غير مفعّل حالياً — لازم تضاف مفتاح Gemini بإعدادات السيرفر")
-var ErrAssistantDailyCapReached = errors.New("بلغنا الحد الأقصى المجاني لعدد أسئلة اليوم — جرّب غداً")
+// (مراجعة 12-19) هالرسائل توصل لأي موظف (/api/assistant/ask) — بلا اسم مزوّد ولا
+// «مفتاح» ولا «إعدادات السيرفر» ولا «المجاني»: السبب الفني بسجل السيرفر مو بشاشة الموظف.
+var ErrAssistantNotConfigured = errors.New("المساعد الذكي غير متاح حالياً — جرّب بعد شوية")
+var ErrAssistantDailyCapReached = errors.New("المساعد استلم أسئلة كثيرة اليوم — جرّب باچر")
 
 func (s *AssistantService) checkAndIncrementQuota() error {
 	s.mu.Lock()
@@ -699,7 +701,9 @@ func (s *AssistantService) callGeminiWithTools(prompt string, enableSearch bool)
 		return "", errors.New("رد غير متوقع من المساعد الذكي")
 	}
 	if gr.Error != nil {
-		return "", fmt.Errorf("خطأ من المساعد الذكي: %s", gr.Error.Message)
+		// (مراجعة 12-19) نص خطأ المزوّد (مفتاح غلط، حصة خلصت…) للسجل بس — هذا الخطأ يوصل للموظف
+		log.Printf("assistant: خطأ من مزوّد الذكاء: %s", gr.Error.Message)
+		return "", errors.New("المساعد الذكي ما گدر يجاوب هسه — جرّب بعد شوية")
 	}
 	if len(gr.Candidates) == 0 || len(gr.Candidates[0].Content.Parts) == 0 {
 		return "", errors.New("ما وصل جواب من المساعد الذكي")

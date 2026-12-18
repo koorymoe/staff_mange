@@ -590,7 +590,7 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
     stopSpeaking()
     setErr('')
     if (!voice.listen) {
-      setErr('تحويل الصوت غير مفعّل على الخادم — اكتب سؤالك بدلاً من ذلك')
+      setErr('تحويل الصوت غير متاح حالياً — اكتب سؤالك بدلاً من ذلك')
       return
     }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
@@ -859,7 +859,8 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
           )}
         </>
       )}
-      {!enabled && <p className="mxc-warn">ماتركس غير مفعّل على الخادم حالياً — يحتاج مفتاح الذكاء الاصطناعي.</p>}
+      {/* (مراجعة 12-19) سبب الإطفاء (الخادم ومفتاح الذكاء) للمالك والمدير بس — الموظف يشوف «غير متاح» */}
+      {!enabled && <p className="mxc-warn">{admin ? 'ماتركس غير مفعّل على الخادم حالياً — يحتاج مفتاح الذكاء الاصطناعي.' : 'ماتركس غير متاح حالياً — جرّب بعد شوية.'}</p>}
     </div>
   )
 
@@ -1191,7 +1192,7 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
                 void attach(f)
               }
             }}
-            placeholder={enabled ? 'اكتب سؤالك أو طلبك هنا...' : 'ماتركس غير مفعّل على الخادم'}
+            placeholder={enabled ? 'اكتب سؤالك أو طلبك هنا...' : admin ? 'ماتركس غير مفعّل على الخادم' : 'ماتركس غير متاح حالياً'}
           />
         )}
         <div className="mxc-tools-row">
@@ -1220,7 +1221,7 @@ function MatrixChatView({ admin, variant }: { admin: boolean; variant: Variant }
             onClick={() => (rec === 'recording' ? stopRec(false) : void startRec())}
             disabled={locked || busy || rec === 'hearing' || rec === 'opening'}
             aria-label={rec === 'recording' ? 'أرسل التسجيل' : 'سجّل رسالة صوتية'}
-            title={voice.listen ? (rec === 'recording' ? 'اضغط للإرسال' : 'سجّل رسالة صوتية — يفهمها ماتركس ويردّ بالصوت') : 'تحويل الصوت غير مفعّل على الخادم'}
+            title={voice.listen ? (rec === 'recording' ? 'اضغط للإرسال' : 'سجّل رسالة صوتية — يفهمها ماتركس ويردّ بالصوت') : 'تحويل الصوت غير متاح حالياً'}
           >
             <MxIcon n="mic" />
           </button>

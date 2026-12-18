@@ -25,7 +25,8 @@ const (
 )
 
 // ErrAIBudget الوكيل خلّص حده اليومي.
-var ErrAIBudget = errors.New("بلغ الوكيل حده اليومي بالدولار — يعود غداً")
+// (مراجعة 12-19) بلا «دولار» ولا «سقف»: نصه ممكن يوصل لموظف عادي عبر err.Error().
+var ErrAIBudget = errors.New("الوكيل وصل حده لهذا اليوم — يرجع باچر")
 
 var (
 	aiBudgetMu    sync.Mutex
@@ -159,10 +160,25 @@ func AIEffectiveBudget(agent string) (spent, limit float64, shared bool) {
 
 // AIBudgetText رسالة «خلص الحد» للمستخدم (ع 12-18 «هذا السطر ميصير يطلع لاحد»): بلا أسماء
 // إعدادات الخادم — بالأرقام، وتدل على شاشة «الصرف» بكمال (المالك يرفع السقف منها).
+//
+// ⚠️ هاي للمالك والمدير بس (بيها أرقام الصرف وتعليمات رفع السقف). الموظف العادي ياخذ
+// AIBudgetStaffText — استعمل AIBudgetTextFor(top) بأي مكان يوصله موظف.
 func AIBudgetText() string {
 	spent, limit, _ := AIEffectiveBudget(AIAgentIris)
 	if limit > 0 {
 		return fmt.Sprintf("💵 خلص حد الصرف اليومي لكمال وماتركس (%.2f$ من %.2f$) — يرجعون باچر، أو ارفع السقف من «الصرف» بكمال.", spent, limit)
 	}
 	return "💵 خلص حد الصرف اليومي لكمال وماتركس — يرجعون باچر، أو ارفع السقف من «الصرف» بكمال."
+}
+
+// AIBudgetStaffText (ع 12-19 «ميصير يطلعن بالواجهات») رسالة «خلص الحد» للموظف العادي:
+// بلا أرقام صرف ولا «ارفع السقف» ولا اسم شاشة إدارية — بس إن ماتركس يرجع باچر.
+const AIBudgetStaffText = "ماتركس وصل حده لهذا اليوم — يرجع باچر إن شاء الله."
+
+// AIBudgetTextFor يختار الرسالة حسب منو يقراها: top = المالك أو مدير النظام.
+func AIBudgetTextFor(top bool) string {
+	if top {
+		return AIBudgetText()
+	}
+	return AIBudgetStaffText
 }

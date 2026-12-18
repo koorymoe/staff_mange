@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 
@@ -38,6 +39,9 @@ type FormulaDraft struct {
 }
 
 var ErrDraftNotFound = errors.New("المسودة غير موجودة")
+
+// ErrFormulaDraftFailed ماتركس ما گدر يكتب المسودة (خطأ من المزوّد) — السبب بسجل السيرفر.
+var ErrFormulaDraftFailed = errors.New("ماتركس ما گدر يكتب المسودة هسه — جرّب بعد شوية، أو اكتب المعادلة بإيدك")
 
 // FormulaGuide شرح اللغة — نفسه لماتركس وللشاشة.
 func FormulaGuide() string {
@@ -371,7 +375,8 @@ func (s *FormulaService) Draft(actor string, in DraftRequest) (*FormulaDraft, er
 		}
 	}
 	if s.draft == nil && (s.agent == nil || !s.agent.Enabled("CHAT")) {
-		return nil, errors.New("ماتركس مطفي هسه (ماكو مفتاح الذكاء أو الحد اليومي خلص) — تگدر تكتب المعادلة بإيدك")
+		// (مراجعة 12-19) بلا «مفتاح الذكاء» ولا «الحد اليومي» — صاحب صلاحية المعادلات مو بالضرورة المالك
+		return nil, ErrAgentOff
 	}
 	var proposed *FormulaDraft
 	tools := s.draftTools(actor, m.Key, func(d FormulaDraft) (string, error) {
@@ -405,7 +410,13 @@ func (s *FormulaService) Draft(actor string, in DraftRequest) (*FormulaDraft, er
 		}
 	}
 	if err != nil {
-		return nil, err
+		// (مراجعة 12-19) خطأ الوكيل (حد الصرف، مفتاح، شبكة المزوّد) ما يطلع نصه للمستخدم:
+		// المعالج يرد «ماتركس غير متاح» والسبب بسجل السيرفر.
+		if errors.Is(err, ErrAgentOff) || errors.Is(err, ErrAIBudget) {
+			return nil, ErrAgentOff
+		}
+		log.Printf("formula draft: %v", err)
+		return nil, ErrFormulaDraftFailed
 	}
 	answer = strings.TrimSpace(stripMarkdown(answer))
 	d := FormulaDraft{Module: m.Key, Request: in.Request}

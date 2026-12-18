@@ -37,7 +37,7 @@ export function ReportAnalysisBox({ reportId, own = false }: { reportId: string;
         <div className="mt-2 space-y-1.5 rounded-xl bg-slate-50 p-3 text-slate-700">
           {error && <p className="text-red-600">{error}</p>}
           {!data && !error && <p className="text-slate-400">جاري التحميل…</p>}
-          {data && !a && <p className="text-slate-500">{data.enabled ? 'لم يحلّل ماتركس هذا التقرير بعد — يُحلَّل تلقائياً خلال دقائق أو في جولة الليل.' : 'تحليل ماتركس متوقف الآن (مفتاح الذكاء).'}</p>}
+          {data && !a && <p className="text-slate-500">{data.enabled ? 'لم يحلّل ماتركس هذا التقرير بعد — يُحلَّل تلقائياً خلال دقائق أو في جولة الليل.' : 'تحليل ماتركس غير متاح حالياً.'}</p>}
           {a && badge && (
             <>
               <p className={`inline-block rounded-full px-2 py-0.5 font-bold ring-1 ${badge[1]}`}>{badge[0]}</p>
