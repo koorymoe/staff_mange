@@ -38,7 +38,7 @@ var PermissionGroups = []PermissionGroup{
 			"procurement_manual", "suppliers_management", "supplier_relations", "tech_suppliers", "leader_basket", "device_maintenance"}},
 	{Key: "vehicles", Title: "🚗 المركبات", Perms: []string{"vehicle_management", "vehicle_admin"}},
 	{Key: "me", Title: "👤 أنا (بنود القائمة)", Perms: []string{"me_field_tasks", "me_handovers", "me_handover_invoices", "me_paperwork", "me_service_invoice", "me_my_work", "me_service_report", "me_tool_custody", "me_my_inventory", "me_attendance", "me_leaves", "me_remote_hours", "me_assigned_projects", "me_tech_projects", "me_expenses", "me_my_position", "me_my_rating", "me_manager_requests", "me_gps_board", "me_car_wash"}},
-	{Key: "agents", Title: "🤖 الوكلاء", Perms: []string{"agent_matrix", PermMatrixDrawings, "agent_quality", "agent_booking", "whatsapp_chats", "bot_reports"}},
+	{Key: "agents", Title: "🤖 الوكلاء", Perms: []string{"agent_matrix", PermMatrixDrawings, PermMatrixWebLinks, "agent_quality", "agent_booking", "whatsapp_chats", "bot_reports"}},
 	{Key: "formulas", Title: "🧮 المعادلات", Perms: []string{PermFormulasWrite, PermFormulasApprove}},
 	// (ع 12-16) 📸 «اريد صلاحيه انطيها لموظف… توصل اشعارات»: الكادر بالموقع (اطلب صور) + الحجوزات الكبيرة
 	{Key: "site_alerts", Title: "📸 تنبيهات الميدان (ماتركس)", Perms: []string{PermSitePhotoAlerts}},

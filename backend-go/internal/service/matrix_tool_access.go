@@ -70,6 +70,8 @@ var matrixToolAccess = map[string][]string{
 	"formula_propose": {model.PermFormulasWrite},
 	// (ع 12-17) 📐 ماتركس يرسم — وحدة التصميم والمعرض والمشاريع، أو صلاحية «ماتركس يرسم»
 	"draw_electrical": drawingPerms, "draw_floor_plan": drawingPerms, "draw_network": drawingPerms, "concept_render": drawingPerms,
+	// (ع 12-18) 🌐 يفتح الروابط الي يدزها الموظف — بصلاحية «ماتركس يزور الروابط» (والمالك والمدير دايماً)
+	linkToolName: {model.PermMatrixWebLinks},
 	// query_data / describe_data: مو بالخريطة = للمالك والمدير بس
 }
 

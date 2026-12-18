@@ -3834,6 +3834,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 				Bookings: bookingService, Suggest: matrixSuggestService, Actions: aiActionRepo}),
 		}, cfg.AISecretaryDailyCap) // حارس فاتورة
 		irisBrain.SetWebSearch(cfg.AIIrisWebSearch)
+		irisBrain.SetWebLinks(true) // 🌐 (ع 12-18) يفتح الروابط ويكتب تقرير — مفتاح المالك ai_web_links يطفيه
 		secHandler.SetBrain(irisBrain)
 		secHandler.SetDrawings(drawingSvc)
 		// (دازاي 12-11) «قاموس الأذن» انحذف من النظام جذرياً — الصوت يتحوّل بلا قاموس ولا تصحيح بعده.

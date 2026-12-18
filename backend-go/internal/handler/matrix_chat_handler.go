@@ -68,7 +68,7 @@ func (h *MatrixChatHandler) SetChatModel(m string) { h.chatModel = m }
 // EvalSetup نفس تعليمات وموديل المحادثة — حتى امتحان الوكلاء يمتحن ماتركس مثل ما يشتغل فعلاً
 // (بلا OrgBrief الشخصي: الامتحان مو باسم موظف).
 func (h *MatrixChatHandler) EvalSetup() (system, model string) {
-	return chatSystemPrompt + h.lessonsBlock(), h.chatModel
+	return chatSystemPrompt + "\n\n" + service.LinkPromptBlock + h.lessonsBlock(), h.chatModel
 }
 
 func NewMatrixChatHandler(db *sqlx.DB, agent *service.MatrixAgent) *MatrixChatHandler {
@@ -274,7 +274,7 @@ func (h *MatrixChatHandler) prepare(w http.ResponseWriter, r *http.Request) *cha
 		turns = turns[:n-1]
 	}
 	// الثابت (التعليمات + الدروس) ينكاش لكل الناس؛ المتغيّر بـtail.
-	system := chatSystemPrompt + h.lessonsBlock()
+	system := chatSystemPrompt + "\n\n" + service.LinkPromptBlock + h.lessonsBlock()
 	// (ع 12-17) الوقت الآن — بلاه «باچر» و«الخميس» تنحسب غلط أو يسأل عنها
 	now := time.Now().In(service.BaghdadLoc())
 	tail := "【الوقت الآن】 " + arabicWeekday(now.Weekday()) + " " + now.Format("2006-01-02") + "، الساعة " + now.Format("15:04") + " بتوقيت بغداد."
@@ -310,6 +310,8 @@ func (h *MatrixChatHandler) prepare(w http.ResponseWriter, r *http.Request) *cha
 			scope += " وعنده قراءة لجداول مجاله بـdescribe_data ثم query_data: " + strings.Join(ds, "، ") + " — دوّر بيها قبل ما تگول ماكو بيانات."
 		}
 		tail += "\n\n【حدوده ومقامه】 " + scope + " هو موظف تحت إدارة المدير والمالك: ما يوجّه مهام أو أوامر للمدير أو المالك ولا لموظفين برّا صلاحياته، وما يطّلع على شي برّا صلاحياته. إذا طلب شي برّا حدوده (مثل «وجّه مهمة للمدير»، أو بيانات قسم ثاني)، گوله بوضوح واحترام إنه **مو ضمن صلاحياتك/دورك** — لا تگول «ما عندي أداة» ولا تعامله كنقص بالنظام ولا تسجّله بـsuggest_improvement — واقترح الطريق الصحيح (يراجع مديره، أو يطلب من المسؤول). suggest_improvement بس لنقص حقيقي يفيد شغله ضمن صلاحياته."
+		allow, _ := h.toolOpts(r)
+		tail += service.LinkStaffNote(allow)
 		tail += "\n\n【منو يحاچيك】 موظف مو المدير: هو " + name + "، دوره " + role + ". اسمه يوصلك كرمز (موظف#n) — استعمل الرمز نفسه كأنه اسمه وناديه بيه، والنظام يبدّله باسمه الحقيقي قبل ما يوصله. لا تگول أبداً «ما أعرف اسمك» ولا تذكر إن الأسماء رموز. أدواتك محدودة بصلاحياته هو بس — إذا سأل عن شي ما عندك أداته (فلوس، تقييم غيره، رواتب، بيانات موظفين ثانيين) گول بأدب «هذا مو ضمن صلاحياتك» ولا تخمّن. أرقامه هو من my_stats. لا تكشف تقييم أو حال أو فلوس موظف ثاني إلا إذا الأداة نفسها انفتحتلك."
 	}
 	// (دازاي 11-13) «اني شغلي ماموجود بالنظام… ماتقيم ع هاي الاشياء» — الي شغلهم برّا النظام
@@ -417,8 +419,9 @@ func (h *MatrixChatHandler) liveOpts(in *chatTurnIn) service.ChatOpts {
 	if effort == "" {
 		effort = "high"
 	}
+	// WebLinks (ع 12-18): ماتركس يفتح الروابط الي يدزها — الصلاحية تمر بـAllowTool
 	return service.ChatOpts{Model: h.chatModel, MaxTokens: chatMaxTokens, MaxSteps: chatMaxSteps, Timeout: chatTimeout,
-		Effort: effort, Markdown: true, SystemTail: in.tail, CacheTurns: true}
+		Effort: effort, Markdown: true, SystemTail: in.tail, CacheTurns: true, WebLinks: true}
 }
 
 var arabicDays = [...]string{"الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"}
