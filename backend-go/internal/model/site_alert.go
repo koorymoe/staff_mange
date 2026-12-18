@@ -1,6 +1,7 @@
 package model
 
 import (
+	"fmt"
 	"strings"
 	"time"
 	"unicode"
@@ -47,6 +48,85 @@ type SiteAlert struct {
 	PhotosTotal  int        `db:"photosTotal" json:"photosTotal"`
 	LastPhotoAt  *time.Time `db:"lastPhotoAt" json:"lastPhotoAt"`
 	CrewContacts []SiteCrew `db:"-" json:"crewContacts"`
+
+	// شنو طالعين يشتغلون (ع 12-18) — من الحجز وقت العرض، و Service هي الجملة الجاهزة
+	SiteService
+	Service string `db:"-" json:"service"`
+}
+
+// SiteService تفاصيل خدمة الحجز كما تنقرا من القاعدة (siteServiceSQL بالمستودع) — Label يركّبها.
+type SiteService struct {
+	SvcNames      *string `db:"svcNames" json:"-"`
+	SvcCustomer   *string `db:"svcCustomer" json:"-"`
+	BookingType   string  `db:"bookingType" json:"bookingType"`
+	DeviceCount   *int    `db:"deviceCount" json:"deviceCount"`
+	SolarCapacity *string `db:"solarCapacity" json:"-"`
+}
+
+// Label «شنو الخدمة الي طالعين يشتغلوها» — (ع 12-18): «اريد اعرف الخدمه الي طالعين يشتغلوها
+// كامرات شبكات طاقه شمسيه… خليها تضاف الى الاشعار». نفس ترتيب bookingServiceLabel.ts بالواجهة:
+//   ١. خدمات الحجز (الرئيسية أول) بـ«، ».
+//   ٢. حجز طاقة شمسية بلا خدمة ← «طاقة شمسية»، وتنلحق سعة المنظومة إذا معروفة.
+//   ٣. صيانة/كشف/شكوى تتقدّم الخدمة (الكادر طالع يصلّح مو ينصّب)، والصيانة بلا خدمة تاخذ خدمات الزبون.
+//   ٤. عدد الأجهزة إذا مسجّل.
+//
+// الفارغ = الحجز ما بيه خدمة محددة (الواجهة تكتب «⚠️ بلا خدمة» حتى تنشاف وتتصلّح).
+func (s SiteService) Label() string {
+	names := strings.TrimSpace(derefSite(s.SvcNames))
+	switch s.BookingType {
+	case "SOLAR":
+		if names == "" {
+			names = "طاقة شمسية"
+		}
+		if c := strings.TrimSpace(derefSite(s.SolarCapacity)); c != "" {
+			names += " (منظومة " + c + ")"
+		}
+	case "MAINTENANCE":
+		if names == "" {
+			names = strings.TrimSpace(derefSite(s.SvcCustomer))
+		}
+		names = siteJoinKind("صيانة", names)
+	case "SURVEY":
+		names = siteJoinKind("كشف", names)
+	case "COMPLAINT":
+		names = siteJoinKind("شكوى", names)
+	case "DECOR":
+		if names == "" {
+			names = "ديكور"
+		}
+	}
+	if names != "" && s.DeviceCount != nil && *s.DeviceCount > 0 {
+		names += " · " + DevicesCountAr(*s.DeviceCount)
+	}
+	return names
+}
+
+func siteJoinKind(kind, names string) string {
+	if names == "" {
+		return kind
+	}
+	return kind + " — " + names
+}
+
+func derefSite(p *string) string {
+	if p == nil {
+		return ""
+	}
+	return *p
+}
+
+// DevicesCountAr عدد الأجهزة بالعربي الصحيح: جهاز واحد، جهازين، ٣-١٠ أجهزة، ١١ فأكثر جهاز.
+func DevicesCountAr(n int) string {
+	switch {
+	case n == 1:
+		return "جهاز واحد"
+	case n == 2:
+		return "جهازين"
+	case n >= 3 && n <= 10:
+		return fmt.Sprintf("%d أجهزة", n)
+	default:
+		return fmt.Sprintf("%d جهاز", n)
+	}
 }
 
 // SiteCrew عضو كادر برقمه — حتى صاحب الصلاحية يتصل أو يراسل بضغطة.

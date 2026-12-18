@@ -25,7 +25,18 @@ type OnSiteCandidate struct {
 	SignalAt time.Time `db:"signalAt"`
 	LeaderID *string   `db:"leaderId"`
 	Crew     *string   `db:"crew"`
+	model.SiteService
 }
+
+// siteServiceSQL تفاصيل خدمة الحجز (الاسم المستعار b) — model.SiteService.Label تركّبها (ع 12-18):
+// «اريد اعرف الخدمه الي طالعين يشتغلوها كامرات شبكات طاقه شمسيه». الخدمة الرئيسية أول، وبعدها باقي
+// خدمات الحجز؛ وخدمات الزبون المعروفة لحجز الصيانة الي ما بيه خدمة.
+const siteServiceSQL = `
+	(SELECT string_agg(s.name, '، ' ORDER BY COALESCE(s.id = b."serviceId", false) DESC, s.name) FROM "Service" s
+	  WHERE s.id = b."serviceId" OR s.id IN (SELECT x."serviceId" FROM "BookingService" x WHERE x."bookingId" = b.id)) AS "svcNames",
+	(SELECT string_agg(ct.service, '، ' ORDER BY ct.service) FROM "CustomerServiceTag" ct WHERE ct."customerId" = b."customerId") AS "svcCustomer",
+	b."bookingType"::text AS "bookingType", b."deviceCount",
+	(SELECT ss.capacity FROM "SolarSystem" ss WHERE ss.id = b."solarSystemId") AS "solarCapacity"`
 
 // onSiteSignalsSQL كل إشارات «الكادر بالموقع» من كل الطرق الي يوصل بيها النظام:
 //   - «وصلنا» (arrivedAt) و«بدأنا» (startedAt) على الحجز — أول يوم.
@@ -56,7 +67,7 @@ func (r *SiteAlertRepository) OnSiteCandidates() ([]OnSiteCandidate, error) {
 		SELECT b.id, b.code::text AS code, COALESCE(c.name, b."internalEmployeeName") AS customer,
 		       t.first AS "signalAt", booking_leader_id(b.id) AS "leaderId",
 		       (SELECT string_agg(e.name, '، ' ORDER BY e."isLeader" DESC, e.name) FROM "Employee" e
-		         WHERE e.id IN (SELECT booking_crew_ids(b.id))) AS crew
+		         WHERE e.id IN (SELECT booking_crew_ids(b.id))) AS crew,`+siteServiceSQL+`
 		FROM today t
 		JOIN "Booking" b ON b.id = t.bid
 		LEFT JOIN "Customer" c ON c.id = b."customerId"
@@ -131,7 +142,7 @@ const siteAlertSelect = `
 	       b.status::text AS status, l.name AS "leaderName", l.phone AS "leaderPhone",
 	       (SELECT count(*) FROM "WorkPhoto" w WHERE w."bookingId" = a."bookingId" AND baghdad_date(w."createdAt") = a.day)::int AS "photosToday",
 	       (SELECT count(*) FROM "WorkPhoto" w WHERE w."bookingId" = a."bookingId")::int AS "photosTotal",
-	       (SELECT max(w."createdAt") FROM "WorkPhoto" w WHERE w."bookingId" = a."bookingId") AS "lastPhotoAt"
+	       (SELECT max(w."createdAt") FROM "WorkPhoto" w WHERE w."bookingId" = a."bookingId") AS "lastPhotoAt",` + siteServiceSQL + `
 	FROM "SiteAlert" a
 	JOIN "Booking" b ON b.id = a."bookingId"
 	LEFT JOIN "Customer" c ON c.id = b."customerId"
@@ -146,7 +157,7 @@ func (r *SiteAlertRepository) ListDay(day string) ([]model.SiteAlert, error) {
 		ORDER BY a."handledAt" IS NOT NULL, a."createdAt" DESC`, day); err != nil {
 		return nil, err
 	}
-	return out, r.attachCrew(out)
+	return out, r.fill(out)
 }
 
 // Live التنبيه البارز: الي ما انعالج من اليوم، والحجز بعده شغّال (المنجز والملغي ينزاحن).
@@ -160,7 +171,15 @@ func (r *SiteAlertRepository) Live() ([]model.SiteAlert, error) {
 		LIMIT 20`); err != nil {
 		return nil, err
 	}
-	return out, r.attachCrew(out)
+	return out, r.fill(out)
+}
+
+// fill جملة الخدمة («كاميرات مراقبة · ٨ أجهزة») وأرقام الكادر لكل تنبيه.
+func (r *SiteAlertRepository) fill(list []model.SiteAlert) error {
+	for i := range list {
+		list[i].Service = list[i].SiteService.Label()
+	}
+	return r.attachCrew(list)
 }
 
 // attachCrew أرقام الكادر لكل تنبيه — حتى صاحب الصلاحية يتصل بضغطة.

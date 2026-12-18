@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Modal from '../ui/Modal'
 import { notify } from '../ui/notify'
 import { bookingStatusLabel } from '../bookingStatus'
+import { NO_SERVICE_LABEL } from '../bookingServiceLabel'
 import { photoRequestText, siteAlertsApi, timeOf, waNumber, type SiteAlert, type SitePhoto } from '../siteAlerts'
 
 // ═══ 📸 بطاقة تنبيه ماتركس (ع 12-16) ═══
@@ -50,6 +51,11 @@ export default function SiteAlertCard({ a, onHandled, compact = false }: {
       <p className="mt-2 text-base font-bold text-slate-800">
         {onSite ? <>👷 {a.crew || 'الكادر'} <span className="font-normal text-slate-500">الآن في موقع</span> </> : null}
         {a.customer || 'زبون'}
+      </p>
+      {/* (ع 12-18) «اريد اعرف الخدمه الي طالعين يشتغلوها كامرات شبكات طاقه شمسيه» */}
+      <p className={`mt-1.5 inline-flex flex-wrap items-center gap-1.5 rounded-xl px-2.5 py-1 text-sm font-bold ring-1 ${a.service ? 'bg-sky-50 text-sky-900 ring-sky-200' : 'bg-rose-50 text-rose-700 ring-rose-200'}`}>
+        <span>🛠️ الخدمة:</span>
+        <span className="font-black">{a.service || NO_SERVICE_LABEL}</span>
       </p>
       {!compact && a.address && <p className="mt-0.5 text-sm text-slate-500">📍 {a.address}</p>}
       {!onSite && a.keyword && <p className="mt-0.5 text-sm text-violet-700">فُرز بكلمة «{a.keyword}»{a.scheduledAt ? ` · موعده ${new Date(a.scheduledAt).toLocaleString('ar-IQ', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Baghdad' })}` : ''}</p>}

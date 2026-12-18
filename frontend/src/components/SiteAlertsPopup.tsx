@@ -32,12 +32,12 @@ export default function SiteAlertsPopup() {
   const [reload, setReload] = useState(0)
   const interacted = useRef(false)
   // تنبيه وصل قبل أول ضغطة: صوته ينتظر أول ضغطة بدل ما يضيع
-  const pendingSound = useRef<'ON_SITE' | 'BIG_CLIENT' | null>(null)
+  const pendingSound = useRef<{ kind: 'ON_SITE' | 'BIG_CLIENT'; service?: string } | null>(null)
 
   useEffect(() => {
     const mark = () => {
       interacted.current = true
-      if (pendingSound.current) { void announceSiteAlert(pendingSound.current); pendingSound.current = null }
+      if (pendingSound.current) { void announceSiteAlert(pendingSound.current.kind, pendingSound.current.service); pendingSound.current = null }
     }
     window.addEventListener('pointerdown', mark, { once: true })
     window.addEventListener('keydown', mark, { once: true })
@@ -60,9 +60,12 @@ export default function SiteAlertsPopup() {
         if (fresh.length === 0) return
         fresh.forEach((a) => seen.add(a.id))
         writeSet(SEEN_KEY, seen)
-        const kind = fresh.some((a) => a.kind === 'ON_SITE') ? 'ON_SITE' : 'BIG_CLIENT'
-        if (interacted.current) void announceSiteAlert(kind)
-        else pendingSound.current = kind
+        const onSite = fresh.filter((a) => a.kind === 'ON_SITE')
+        const kind = onSite.length > 0 ? 'ON_SITE' : 'BIG_CLIENT'
+        // الخدمة تنحچى إذا كادر واحد وصل — أكثر من واحد البطاقات تبيّن كل وحدة
+        const service = onSite.length === 1 ? onSite[0].service : undefined
+        if (interacted.current) void announceSiteAlert(kind, service)
+        else pendingSound.current = { kind, service }
       } catch { /* الشبكة تقطع — نجرّب بالدورة الجاية */ }
     }
     const t = window.setTimeout(check, 2500)

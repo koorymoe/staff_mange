@@ -32,6 +32,7 @@ func TestSiteAlertsLive(t *testing.T) {
 		db.Exec(`DELETE FROM "WorkPhoto" WHERE "bookingId" LIKE 'sa9_%'`)
 		db.Exec(`DELETE FROM "BookingAssignment" WHERE "bookingId" LIKE 'sa9_%'`)
 		db.Exec(`DELETE FROM "Booking" WHERE id LIKE 'sa9_%'`)
+		db.Exec(`DELETE FROM "Service" WHERE id LIKE 'sa9_%'`)
 		db.Exec(`DELETE FROM "Customer" WHERE id LIKE 'sa9_%'`)
 		db.Exec(`DELETE FROM "EmployeePermission" WHERE "employeeId" LIKE 'sa9_%'`)
 		db.Exec(`DELETE FROM "Employee" WHERE id LIKE 'sa9_%'`)
@@ -76,10 +77,13 @@ func TestSiteAlertsLive(t *testing.T) {
 		}
 		db.MustExec(`INSERT INTO "BookingAssignment"(id, "bookingId", "employeeId", role) VALUES (gen_random_uuid()::text, $1, 'sa9_lead', 'TECH_1'), (gen_random_uuid()::text, $1, 'sa9_tech', 'TECH_2')`, id)
 	}
+	// (ع 12-18) الخدمة الي طالعين يشتغلوها: الرئيسية + خدمة ثانية بالحجز + عدد الأجهزة
+	db.MustExec(`INSERT INTO "Service"(id, name) VALUES ('sa9_svc_cam', 'sa9 كاميرات مراقبة'), ('sa9_svc_net', 'sa9 شبكات')`)
 	// ١) وصل اليوم (بيت عادي) ← تنبيه بالموقع
-	ins("sa9_arr", "sa9_c_home", "IN_PROGRESS", `"arrivedAt" = now() AT TIME ZONE 'UTC' - interval '5 minutes', "startedAt" = now() AT TIME ZONE 'UTC'`)
-	// ٢) جامعة، ثاني يوم من المشروع: arrivedAt من أمس بس ضغطة «وصلنا» اليوم بدليل المرحلة
-	ins("sa9_day2", "sa9_c_uni", "CONFIRMED", `"arrivedAt" = now() AT TIME ZONE 'UTC' - interval '2 days', "createdAt" = now() - interval '5 days'`)
+	ins("sa9_arr", "sa9_c_home", "IN_PROGRESS", `"arrivedAt" = now() AT TIME ZONE 'UTC' - interval '5 minutes', "startedAt" = now() AT TIME ZONE 'UTC', "serviceId" = 'sa9_svc_net', "deviceCount" = 8`)
+	db.MustExec(`INSERT INTO "BookingService"("bookingId", "serviceId") VALUES ('sa9_arr', 'sa9_svc_net'), ('sa9_arr', 'sa9_svc_cam')`)
+	// ٢) جامعة، ثاني يوم من المشروع: arrivedAt من أمس بس ضغطة «وصلنا» اليوم بدليل المرحلة — حجز طاقة شمسية بلا خدمة
+	ins("sa9_day2", "sa9_c_uni", "CONFIRMED", `"arrivedAt" = now() AT TIME ZONE 'UTC' - interval '2 days', "createdAt" = now() - interval '5 days', "bookingType" = 'SOLAR'`)
 	db.MustExec(`INSERT INTO "BookingStageProof"(id, "bookingId", stage, "employeeId", "pressedAt") VALUES (gen_random_uuid()::text, 'sa9_day2', 'ARRIVED', 'sa9_lead', now() AT TIME ZONE 'UTC' - interval '1 minute')`)
 	// ٣) انطلق بس (بالطريق) ← ماكو تنبيه
 	ins("sa9_road", "sa9_c_home", "CONFIRMED", `"departedAt" = now() AT TIME ZONE 'UTC'`)
@@ -144,8 +148,14 @@ func TestSiteAlertsLive(t *testing.T) {
 	}
 	var msg string
 	db.Get(&msg, `SELECT message FROM "Notification" WHERE "employeeId" = 'sa9_holder' AND message LIKE '%SA9_DAY2%' AND type = $1`, repository.SiteNotifOnSite)
-	if !strings.Contains(msg, "«SA9_DAY2»") || !strings.Contains(msg, "اطلب صور") || !strings.Contains(msg, "جهة كبيرة") {
+	if !strings.Contains(msg, "«SA9_DAY2»") || !strings.Contains(msg, "اطلب صور") || !strings.Contains(msg, "جهة كبيرة") ||
+		!strings.Contains(msg, "الخدمة: طاقة شمسية.") {
 		t.Errorf("نص التنبيه: %s", msg)
+	}
+	// الخدمة الرئيسية أول (شبكات) وبعدها الثانية، وعدد الأجهزة
+	db.Get(&msg, `SELECT message FROM "Notification" WHERE "employeeId" = 'sa9_holder' AND message LIKE '%«SA9_ARR»%' AND type = $1`, repository.SiteNotifOnSite)
+	if !strings.Contains(msg, "🛠️ الخدمة: sa9 شبكات، sa9 كاميرات مراقبة · 8 أجهزة.") {
+		t.Errorf("الخدمة بنص التنبيه: %s", msg)
 	}
 
 	// دورة ثانية بنفس اليوم ← ولا تنبيه مكرر
@@ -168,6 +178,12 @@ func TestSiteAlertsLive(t *testing.T) {
 				if len(a.CrewContacts) != 2 || a.CrewContacts[0].Phone == nil || !a.CrewContacts[0].IsLeader || a.LeaderPhone == nil {
 					t.Errorf("أرقام الكادر: %+v", a.CrewContacts)
 				}
+				if a.Service != "sa9 شبكات، sa9 كاميرات مراقبة · 8 أجهزة" || a.DeviceCount == nil || *a.DeviceCount != 8 {
+					t.Errorf("الخدمة بالبطاقة: %q", a.Service)
+				}
+			}
+			if a.BookingID == "sa9_day2" && (a.Service != "طاقة شمسية" || a.BookingType != "SOLAR") {
+				t.Errorf("خدمة الشمسية بالبطاقة: %q %q", a.Service, a.BookingType)
 			}
 		}
 	}
