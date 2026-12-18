@@ -204,6 +204,8 @@ type speechProvider interface {
 type namedSpeech struct {
 	name, contentType string
 	p                 speechProvider
+	// ready nil = جاهز دائماً (ElevenLabs بلا صوت مختار = يتجاوز).
+	ready func() bool
 }
 
 // SpeechAudio صوت جاهز ويا نوعه ومنو سوّاه.
@@ -218,33 +220,44 @@ var ttsProviderWait = 20 * time.Second
 
 // TTSChain كل مزوّدات الصوت المربوطة بالترتيب.
 type TTSChain struct {
-	list           []namedSpeech
-	eleven, gemini bool
+	list   []namedSpeech
+	el     *ElevenLabsTTS
+	gemini bool
 }
 
 // NewTTSChain أي واحد nil ينشال من السلسلة.
 func NewTTSChain(eleven *ElevenLabsTTS, gemini *GeminiTTS) *TTSChain {
 	c := &TTSChain{}
 	if eleven != nil {
-		c.list = append(c.list, namedSpeech{"elevenlabs", "audio/mpeg", eleven})
-		c.eleven = true
+		c.list = append(c.list, namedSpeech{"elevenlabs", "audio/mpeg", eleven, eleven.Ready})
+		c.el = eleven
 	}
 	if gemini != nil {
-		c.list = append(c.list, namedSpeech{"gemini", "audio/wav", gemini})
+		c.list = append(c.list, namedSpeech{"gemini", "audio/wav", gemini, nil})
 		c.gemini = true
 	}
 	return c
 }
 
 // Enabled أكو مزوّد واحد على الأقل.
-func (c *TTSChain) Enabled() bool { return c != nil && len(c.list) > 0 }
+func (c *TTSChain) Enabled() bool {
+	if c == nil {
+		return false
+	}
+	for _, p := range c.list {
+		if p.ready == nil || p.ready() {
+			return true
+		}
+	}
+	return false
+}
 
 // Status للعرض بـ/api/ai/status — شغّال/مطفي بس.
 func (c *TTSChain) Status() map[string]bool {
 	if c == nil {
 		return map[string]bool{"elevenlabs": false, "gemini": false}
 	}
-	return map[string]bool{"elevenlabs": c.eleven, "gemini": c.gemini}
+	return map[string]bool{"elevenlabs": c.el.Ready(), "gemini": c.gemini}
 }
 
 // Speak يجرب بالترتيب، وأول واحد ينجح يرجع.
@@ -252,14 +265,20 @@ func (c *TTSChain) Speak(ctx context.Context, text string) (*SpeechAudio, error)
 	if !c.Enabled() {
 		return nil, ErrTTSOff
 	}
+	list := make([]namedSpeech, 0, len(c.list))
+	for _, p := range c.list {
+		if p.ready == nil || p.ready() {
+			list = append(list, p)
+		}
+	}
 	var errs []string
-	for i, p := range c.list {
+	for i, p := range list {
 		if ctx.Err() != nil {
 			break
 		}
 		// (مراجعة 12-07) الأول ما ياكل كل الوقت: إذا علّگ، الاحتياط يلحگ يحچي
 		pctx, cancel := ctx, context.CancelFunc(func() {})
-		if i < len(c.list)-1 {
+		if i < len(list)-1 {
 			pctx, cancel = context.WithTimeout(ctx, ttsProviderWait)
 		}
 		b, err := p.p.Speak(pctx, text)

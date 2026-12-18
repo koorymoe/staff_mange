@@ -36,6 +36,8 @@ type SecretaryHandler struct {
 	}
 	sttName string
 	sttAll  []service.NamedSTT
+	// ears (ع 12-18) الأذن الأساسية يختارها المالك من شاشة «الصوت» وتنطبق فوراً
+	ears *service.Ears
 	// 🗣️ (12-07) مزوّدات صوت كمال — للحالة بس (الـspeak بمساره)
 	tts *service.TTSChain
 }
@@ -43,8 +45,30 @@ type SecretaryHandler struct {
 // SetTTS سلسلة الصوت (ElevenLabs ← Gemini) حتى الواجهة تعرف شنو مربوط.
 func (h *SecretaryHandler) SetTTS(t *service.TTSChain) { h.tts = t }
 
+// SetEars سلسلة الأذن بالأساسي الي يختاره المالك (تغلب SetVoiceProviders).
+func (h *SecretaryHandler) SetEars(e *service.Ears) { h.ears = e }
+
+// primaryEar اسم الأذن الأساسية الآن.
+func (h *SecretaryHandler) primaryEar() string {
+	if h.ears != nil {
+		return h.ears.Primary()
+	}
+	return h.sttName
+}
+
+// allEars كل المزوّدات (لزر «قارن»).
+func (h *SecretaryHandler) allEars() []service.NamedSTT {
+	if h.ears != nil {
+		return h.ears.All()
+	}
+	return h.sttAll
+}
+
 // voiceChain الأساسي أول، وبعده الباقي احتياط.
 func (h *SecretaryHandler) voiceChain() []service.NamedSTT {
+	if h.ears != nil {
+		return h.ears.Chain()
+	}
 	out := make([]service.NamedSTT, 0, len(h.sttAll))
 	for _, p := range h.sttAll {
 		if p.Name == h.sttName {
@@ -837,14 +861,14 @@ func (h *SecretaryHandler) transcribe(ctx context.Context, data []byte, ct strin
 	}()
 	// (دازاي 10-29) Whisper عدنا بطيء (دقايق) وضعيف بالعراقي: إذا المزوّد فشل نگول «عيدها»
 	// خلال ثواني، بدل ما نوگفه ٣ دقايق على Whisper.
-	if len(h.sttAll) > 0 {
+	if len(h.allEars()) > 0 {
 		t, name, err := service.TranscribeChain(ctx, h.voiceChain(), data, ct)
 		if err != nil {
 			log.Printf("[iris-voice] كل المزوّدات فشلت: %v", err)
 			return "", err
 		}
-		if name != h.sttName {
-			log.Printf("[iris-voice] الأساسي %s ما نجح — نجح الاحتياط %s", h.sttName, name)
+		if p := h.primaryEar(); name != p {
+			log.Printf("[iris-voice] الأساسي %s ما نجح — نجح الاحتياط %s", p, name)
 		}
 		return t, nil
 	}
@@ -969,7 +993,7 @@ func (h *SecretaryHandler) Audio(w http.ResponseWriter, r *http.Request) {
 
 // POST /api/voice/compare/{id} — نفس البصمة لكل المزوّدات، ويا الوقت (المالك/المدير، بصمته هو بس)
 func (h *SecretaryHandler) CompareVoice(w http.ResponseWriter, r *http.Request) {
-	if len(h.sttAll) == 0 {
+	if len(h.allEars()) == 0 {
 		WriteError(w, http.StatusServiceUnavailable, "لا يوجد مزوّد صوت مفعّل")
 		return
 	}
@@ -983,6 +1007,6 @@ func (h *SecretaryHandler) CompareVoice(w http.ResponseWriter, r *http.Request) 
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
 	defer cancel()
-	res := service.CompareSTT(ctx, h.sttAll, data, ct)
-	WriteJSON(w, http.StatusOK, map[string]any{"primary": h.sttName, "results": res})
+	res := service.CompareSTT(ctx, h.allEars(), data, ct)
+	WriteJSON(w, http.StatusOK, map[string]any{"primary": h.primaryEar(), "results": res})
 }

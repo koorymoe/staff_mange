@@ -243,3 +243,24 @@ func (b *SecretaryBrain) Reply(ctx context.Context, t SecretaryTurn) (*Secretary
 - 🔒 **ماكو اسم إعداد بأي رسالة للمستخدم**: رسالة خلوص الصرف صارت `service.AIBudgetText()` («خلص حد الصرف اليومي
   لكمال وماتركس (x$ من y$) — يرجعون باچر، أو ارفع السقف من «الصرف» بكمال»)، والمفاتيح والإعدادات تطلع «على الخادم».
 
+## 🎚️ السمع والصوت بيد المالك (ناروتو — 12-18)
+
+طلب دازاي: «تمام رقيلي السمع والصوت» (خيار: Scribe v3، والرد v4 Turbo، والملخصات v4، وشاشة تختار بيها صوت عربي).
+
+- **الأذن** (`service.Ears` + `VoiceSettings`، جدول `AiVoiceSetting` — ترحيل 0616): الأساسي ينقرا وقت كل طلب:
+  اختيار المالك ← Scribe من ElevenLabs إذا مربوط ← `AI_IRIS_VOICE`. نفس السلسلة لماتركس. Scribe الافتراضي
+  `scribe_v3`، وإذا الحساب رفضه ينزل لـ`scribe_v2` بنفسه. ⚠️ **بلا keyterms** — تمرير الكلمات للأذن انشال 12-11.
+- **الصوت**: الرد `eleven_v4_turbo` والقراءة الطويلة `eleven_v4`. الرفض (400/403/404/422) ينزل درجة: نفس الموديل بلا
+  إعدادات ← `eleven_flash_v2_5` / `eleven_multilingual_v2`، والدرجة الي نجحت تنحفظ لحد إعادة التشغيل.
+  الصوت: اختيار المالك من المكتبة وإلا `ELEVENLABS_VOICE_ID`؛ بلا صوت = Gemini ثم المتصفح.
+- **شاشة «الصوت»** (`?area=voice`، `KamalVoice.tsx`) للمالك بس:
+
+| المسار | الشغل |
+|---|---|
+| `GET /api/secretary/voice-settings` | الأذن الحالية والمختارة والمربوطة، الصوت، الموديلات الشغّالة، ومنو يحچي |
+| `PUT /api/secretary/voice-settings` | `{ear}` و/أو `{voice:{id,ownerId,name}}` أو `{resetVoice:true}` |
+| `GET /api/secretary/voices?gender=&accent=&q=&page=` | أصوات عربية من المكتبة (بلا أصوات بسعر خاص) |
+| `GET /api/secretary/voices/{id}/preview` | عينة الصوت عبر الخادم (من تخزين ElevenLabs بس) |
+
+  كلها `owner(…)` (OwnerOnly). الطلب للمكتبة فلاتر بس — بلا أي اسم موظف أو زبون.
+

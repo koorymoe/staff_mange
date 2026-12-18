@@ -161,7 +161,7 @@ func (h *MatrixChatHandler) Home(w http.ResponseWriter, r *http.Request) {
 		"tiles":   h.homeTiles(me, top, can, has),
 		"actions": actions,
 		"areas":   visibleAreas(areaCtx{me: me, top: top, can: can, has: has}),
-		"voice":   map[string]bool{"listen": len(h.voice.STT) > 0, "speak": h.voice.TTS.Enabled()},
+		"voice":   map[string]bool{"listen": len(h.voice.chain()) > 0, "speak": h.voice.TTS.Enabled()},
 		"enabled": h.agent.Enabled("CHAT"),
 	})
 }
@@ -269,7 +269,16 @@ func (h *MatrixChatHandler) homeTiles(me string, top bool, can func(...string) b
 // MatrixVoiceDeps الأذن والصوت — نفس سلسلة كمال.
 type MatrixVoiceDeps struct {
 	STT []service.NamedSTT
-	TTS *service.TTSChain
+	// Ears (ع 12-18) نفس أذن كمال بالأساسي الي يختاره المالك — تغلب STT.
+	Ears *service.Ears
+	TTS  *service.TTSChain
+}
+
+func (d MatrixVoiceDeps) chain() []service.NamedSTT {
+	if d.Ears != nil {
+		return d.Ears.Chain()
+	}
+	return d.STT
 }
 
 // SetVoice يربط الأذن والصوت.
@@ -277,7 +286,7 @@ func (h *MatrixChatHandler) SetVoice(d MatrixVoiceDeps) { h.voice = d }
 
 // POST /api/matrix/transcribe — multipart بحقل file ← {text}
 func (h *MatrixChatHandler) Transcribe(w http.ResponseWriter, r *http.Request) {
-	if len(h.voice.STT) == 0 {
+	if len(h.voice.chain()) == 0 {
 		WriteError(w, http.StatusServiceUnavailable, "تحويل الصوت غير مفعّل على الخادم — اكتب سؤالك بدلاً من ذلك")
 		return
 	}
@@ -308,7 +317,7 @@ func (h *MatrixChatHandler) Transcribe(w http.ResponseWriter, r *http.Request) {
 	if mp3, err := service.ToMP3(ctx, data); err == nil {
 		data, ct = mp3, "audio/mpeg"
 	}
-	text, provider, err := service.TranscribeChain(ctx, h.voice.STT, data, ct)
+	text, provider, err := service.TranscribeChain(ctx, h.voice.chain(), data, ct)
 	if err != nil || strings.TrimSpace(text) == "" {
 		log.Printf("[matrix voice] تحويل: %v", err) // بلا صوت ولا نص
 		WriteError(w, http.StatusBadGateway, "تعذّر فهم التسجيل الصوتي — أعد المحاولة أو اكتب سؤالك")

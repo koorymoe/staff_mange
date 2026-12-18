@@ -3798,6 +3798,22 @@ END $function$
 			ALTER TABLE "SecretaryBriefing" ADD CONSTRAINT "SecretaryBriefing_ownerId_fkey" FOREIGN KEY ("ownerId") REFERENCES "Employee"(id) ON DELETE CASCADE;
 		`,
 		},
+		{
+			Version: "0616_add_ai_voice_setting",
+			SQL: `
+			CREATE TABLE IF NOT EXISTS "AiVoiceSetting" (
+	"key" text NOT NULL,
+	"ear" text DEFAULT ''::text NOT NULL,
+	"voiceId" text DEFAULT ''::text NOT NULL,
+	"voiceName" text DEFAULT ''::text NOT NULL,
+	"updatedById" text,
+	"updatedAt" timestamp with time zone DEFAULT now() NOT NULL
+);
+			ALTER TABLE "AiVoiceSetting" ADD CONSTRAINT "AiVoiceSetting_pkey" PRIMARY KEY (key);
+			ALTER TABLE "AiVoiceSetting" ADD CONSTRAINT "AiVoiceSetting_key_check" CHECK ((key = 'main'::text));
+			ALTER TABLE "AiVoiceSetting" ADD CONSTRAINT "AiVoiceSetting_updatedById_fkey" FOREIGN KEY ("updatedById") REFERENCES "Employee"(id) ON DELETE SET NULL;
+		`,
+		},
 		// ‹makemigration› — التحديثات الجديدة تنضاف فوگ هالسطر
 	}
 }

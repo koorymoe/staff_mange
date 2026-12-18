@@ -34,6 +34,7 @@ import { dayKey, type KamalAction } from './kamalShared'
 import KamalBriefings from './KamalBriefings'
 import KamalPlayer from './KamalPlayer'
 import KamalSpend from './KamalSpend'
+import KamalVoice from './KamalVoice'
 import './KamalChat.css'
 
 // ═══ 🗂️ كمال — السكرتير الخاص (ع 12-18) ═══
@@ -48,8 +49,9 @@ import './KamalChat.css'
 //   • «استمع» بصوت السرد (أعلى جودة) — نفس المشغّل الي يقرا الملخص الطويل (utils/narrator).
 // ⚠️ المالك ومدير النظام بس (نفس حارس /secretary بالخادم). والواجهة القديمة باقية على /secretary/classic.
 
-type AreaKey = 'home' | 'briefings' | 'tasks' | 'agenda' | 'decisions' | 'diary' | 'spend'
-const AREAS: { key: AreaKey; title: string; sub: string; icon: string }[] = [
+type AreaKey = 'home' | 'briefings' | 'tasks' | 'agenda' | 'decisions' | 'diary' | 'spend' | 'voice'
+// ownerOnly: مساراته للمالك وحده (OwnerOnly) — ما يظهر لغيره حتى ما ينادي مساراً ممنوعاً
+const AREAS: { key: AreaKey; title: string; sub: string; icon: string; ownerOnly?: boolean }[] = [
   { key: 'home', title: 'الرئيسية', sub: '', icon: 'home' },
   { key: 'briefings', title: 'الملخصات الصوتية', sub: 'ملخص طويل يُقرأ عليك بصوت كمال', icon: 'headphones' },
   { key: 'tasks', title: 'المهام والتوجيهات', sub: 'وجّه موظفيك وتابع مهامهم', icon: 'userTask' },
@@ -57,6 +59,7 @@ const AREAS: { key: AreaKey; title: string; sub: string; icon: string }[] = [
   { key: 'decisions', title: 'ينتظر قرارك', sub: 'مقابلات وإجازات وطلبات حذف', icon: 'gavel' },
   { key: 'diary', title: 'المذكرات', sub: 'ملاحظاتك الخاصة', icon: 'notebook' },
   { key: 'spend', title: 'الصرف', sub: 'كم صرفنا على الذكاء الاصطناعي والسقف اليومي', icon: 'money' },
+  { key: 'voice', title: 'الصوت', sub: 'من يسمعك ومن يتكلم: الأذن والصوت ومكتبة الأصوات', icon: 'wave', ownerOnly: true },
 ]
 
 const HOME_ACTIONS: KamalAction[] = [
@@ -335,8 +338,10 @@ function KamalView() {
   const recCancel = useRef(false)
   const sendAudioRef = useRef<(b: Blob) => void>(() => {})
 
+  const isOwner = employee?.actualRole === 'OWNER'
+  const areas = AREAS.filter((a) => !a.ownerOnly || isOwner)
   const wanted = (params.get('area') ?? 'home') as AreaKey
-  const area: AreaKey = AREAS.some((a) => a.key === wanted) ? wanted : 'home'
+  const area: AreaKey = areas.some((a) => a.key === wanted) ? wanted : 'home'
 
   useEffect(() => {
     mounted.current = true
@@ -1174,7 +1179,9 @@ function KamalView() {
     ) : area === 'diary' ? (
       <DiaryPane {...common} />
     ) : area === 'spend' ? (
-      <KamalSpend agentName={agentName} owner={employee?.actualRole === 'OWNER' || employee?.role === 'OWNER'} />
+      <KamalSpend agentName={agentName} owner={isOwner} />
+    ) : area === 'voice' ? (
+      <KamalVoice agentName={agentName} />
     ) : (
       hero
     )
@@ -1580,7 +1587,7 @@ function KamalView() {
           </span>
         </button>
         <nav className="kmc-rail-nav" aria-label={`أقسام ${agentName}`}>
-          {AREAS.map((a) => (
+          {areas.map((a) => (
             <button
               key={a.key}
               type="button"

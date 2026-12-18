@@ -7,12 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"mime/multipart"
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
-
 )
 
 // ═══ 👂 أذن قابلة للتبديل (دازاي 10-29) ═══
@@ -264,11 +265,17 @@ func short(b []byte) string {
 }
 
 // ── ElevenLabs Scribe (ELEVENLABS_API_KEY، الموديل ELEVENLABS_STT_MODEL) ──
+// (ع 12-18) «رقيلي السمع»: الافتراضي Scribe v3، وإذا انرفض (حساب ما يشمله) ينزل لـv2 ويتذكّر.
+
+// STTEarModel موديل الأذن الافتراضي.
+const STTEarModel = "scribe_v3"
 
 type ElevenLabsSTT struct {
 	key, model string
 	http       *http.Client
 	url        string
+	// old: الموديل الجديد انرفض، فنكمل بـscribe_v2
+	old atomic.Bool
 }
 
 func NewElevenLabsSTT(key, model string) *ElevenLabsSTT {
@@ -276,16 +283,41 @@ func NewElevenLabsSTT(key, model string) *ElevenLabsSTT {
 		return nil
 	}
 	if model == "" {
-		model = "scribe_v2"
+		model = STTEarModel
 	}
 	return &ElevenLabsSTT{key: key, model: model, http: &http.Client{Timeout: 45 * time.Second},
 		url: "https://api.elevenlabs.io/v1/speech-to-text"}
 }
 
+// Model الموديل الي يشتغل فعلاً.
+func (e *ElevenLabsSTT) Model() string {
+	if e == nil {
+		return ""
+	}
+	if e.old.Load() {
+		return "scribe_v2"
+	}
+	return e.model
+}
+
 func (e *ElevenLabsSTT) Transcribe(ctx context.Context, audio []byte, ct string) (string, error) {
+	model := e.Model()
+	t, code, err := e.transcribe(ctx, model, audio)
+	if err != nil && model != "scribe_v2" && (code == 400 || code == 403 || code == 404 || code == 422) {
+		if t2, _, err2 := e.transcribe(ctx, "scribe_v2", audio); err2 == nil {
+			if !e.old.Swap(true) {
+				log.Printf("[stt] ElevenLabs رفض %s (%d) — الأذن صارت scribe_v2", model, code)
+			}
+			return t2, nil
+		}
+	}
+	return t, err
+}
+
+func (e *ElevenLabsSTT) transcribe(ctx context.Context, model string, audio []byte) (string, int, error) {
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)
-	_ = mw.WriteField("model_id", e.model)
+	_ = mw.WriteField("model_id", model)
 	_ = mw.WriteField("language_code", "ara")
 	_ = mw.WriteField("tag_audio_events", "false")
 	fw, _ := mw.CreateFormFile("file", "voice.mp3")
@@ -293,24 +325,24 @@ func (e *ElevenLabsSTT) Transcribe(ctx context.Context, audio []byte, ct string)
 	_ = mw.Close()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, e.url, &buf)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 	req.Header.Set("xi-api-key", e.key)
 	req.Header.Set("Content-Type", mw.FormDataContentType())
 	resp, err := e.http.Do(req)
 	if err != nil {
-		return "", err
+		return "", 0, err
 	}
 	defer resp.Body.Close()
 	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if resp.StatusCode >= 300 {
-		return "", fmt.Errorf("elevenlabs %d: %s", resp.StatusCode, short(raw))
+		return "", resp.StatusCode, fmt.Errorf("elevenlabs %d: %s", resp.StatusCode, short(raw))
 	}
 	var out struct {
 		Text string `json:"text"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil || strings.TrimSpace(out.Text) == "" {
-		return "", errors.New("elevenlabs: ما فهم الصوت")
+		return "", resp.StatusCode, errors.New("elevenlabs: ما فهم الصوت")
 	}
-	return strings.TrimSpace(out.Text), nil
+	return strings.TrimSpace(out.Text), resp.StatusCode, nil
 }

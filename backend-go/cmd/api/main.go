@@ -3851,17 +3851,25 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		if s := service.NewSonioxSTT(cfg.SonioxKey, cfg.SonioxModel); s != nil {
 			sttAll = append(sttAll, service.NamedSTT{Name: "soniox", P: s})
 		}
-		if e := service.NewElevenLabsSTT(cfg.ElevenLabsKey, cfg.ElevenSTTModel); e != nil {
-			sttAll = append(sttAll, service.NamedSTT{Name: "elevenlabs", P: e})
+		elevenEar := service.NewElevenLabsSTT(cfg.ElevenLabsKey, cfg.ElevenSTTModel)
+		if elevenEar != nil {
+			sttAll = append(sttAll, service.NamedSTT{Name: "elevenlabs", P: elevenEar})
 		}
-		primary := ""
+		// 🎚️ (ع 12-18) «رقيلي السمع والصوت»: الأذن والصوت يختارهن المالك من «الصوت» بكمال —
+		// والتلقائي: Scribe v3 إذا ElevenLabs مربوط، وإلا AI_IRIS_VOICE.
+		kamalVoices := service.NewVoiceSettings(db, cfg.ElevenVoiceID)
+		if err := kamalVoices.Load(); err != nil {
+			log.Printf("kamal voice settings: %v", err)
+		}
+		kamalEars := service.NewEars(sttAll, cfg.AIIrisVoice, kamalVoices)
+		primary := kamalEars.Primary()
 		for _, p := range sttAll {
-			if p.Name == cfg.AIIrisVoice || (primary == "" && cfg.AIIrisVoice != "whisper") {
-				primary = p.Name
+			if p.Name == primary {
 				secHandler.SetSTT(p.P)
 			}
 		}
 		secHandler.SetVoiceProviders(primary, sttAll)
+		secHandler.SetEars(kamalEars)
 		log.Printf("🎙️ أذن كمال: الأساسي «%s» من %d مزوّد", primary, len(sttAll))
 		// 🏛️ الهيكل الجديد (دازاي 10-29): إدارات ووحدات ومناصب — فوك الأدوار
 		orgService := service.NewOrgService(db)
@@ -3986,13 +3994,15 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		secs["secretary"].Set("GET /api/secretary/audio/{id}", "secretary.get_audio_by_id", secHandler.Audio)
 		// 🔊 (دازاي 11-17) كمال يحچي: رده المكتوب صوت عراقي (ElevenLabs)،
 		// و(12-07) Gemini احتياط بنفس مفتاحه وسقفه — ووضع الصوت لكل مدير.
-		kamalTTS := service.NewTTSChain(service.NewElevenLabsTTS(cfg.ElevenLabsKey, cfg.ElevenVoiceID, cfg.ElevenTTSModel),
+		// (ع 12-18) الرد بـEleven v4 Turbo بالصوت الي يختاره المالك (وإلا صوت الخادم)
+		kamalEleven := service.NewElevenLabsTTSFor(cfg.ElevenLabsKey, cfg.ElevenTTSModel, kamalVoices)
+		kamalTTS := service.NewTTSChain(kamalEleven,
 			service.NewGeminiTTS(cfg.GeminiAPIKey, cfg.GeminiTTSModel, cfg.GeminiTTSVoice, cfg.GeminiDailyCap))
 		secHandler.SetTTS(kamalTTS)
 		secs["secretary"].Set("POST /api/secretary/speak", "secretary.post_speak", handler.NewSecretarySpeakHandler(kamalTTS).Speak)
 		// 🎧 (ع 12-18) «يسويلي ملخصات… طويله مدتها مثلا 40 دقيقه… بصوت حلو وواضح»: ملخص ينكتب
 		// قسم قسم بالخلفية، والصوت مقطع مقطع بموديل القراءة الطويلة (ويا حفظ المقاطع على القرص).
-		kamalNarrator := service.NewNarrationTTS(cfg.ElevenLabsKey, cfg.ElevenVoiceID, cfg.ElevenLongModel, cfg.ElevenTTSModel,
+		kamalNarrator := service.NewNarrationTTS(cfg.ElevenLabsKey, kamalVoices, cfg.ElevenLongModel,
 			cfg.GeminiAPIKey, cfg.GeminiTTSLongModel, cfg.GeminiTTSModel, cfg.GeminiTTSVoice, cfg.GeminiDailyCap,
 			filepath.Join(cfg.UploadsDir, "kamal-voice"))
 		kamalBriefs := service.NewBriefingService(secRepo, irisBrain)
@@ -4006,6 +4016,14 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		secs["secretary"].Set("DELETE /api/secretary/briefings/{id}", "secretary.delete_briefings_by_id", briefHandler.Delete)
 		secs["secretary"].Set("GET /api/secretary/briefings/{id}/audio/{n}", "secretary.get_briefings_by_id_audio_by_n", briefHandler.Audio)
 		secs["secretary"].Set("POST /api/secretary/narrate", "secretary.post_narrate", briefHandler.Narrate)
+		// 🎚️ (ع 12-18) شاشة «الصوت»: الأذن، ومكتبة الأصوات العربية، والعينة — المالك بس
+		kamalVoiceH := handler.NewKamalVoiceHandler(kamalVoices, kamalEars, service.NewElevenVoices(cfg.ElevenLabsKey),
+			kamalEleven.Model, kamalNarrator.ElevenModel, elevenEar.Model)
+		kamalVoiceH.SetSpeakStatus(kamalTTS.Status)
+		secs["secretary"].Set("GET /api/secretary/voice-settings", "secretary.get_voice_settings", kamalVoiceH.Get)
+		secs["secretary"].Set("PUT /api/secretary/voice-settings", "secretary.put_voice_settings", kamalVoiceH.Set)
+		secs["secretary"].Set("GET /api/secretary/voices", "secretary.get_voices", kamalVoiceH.Library)
+		secs["secretary"].Set("GET /api/secretary/voices/{id}/preview", "secretary.get_voices_by_id_preview", kamalVoiceH.Preview)
 		secs["secretary"].Set("GET /api/secretary/voice-mode", "secretary.get_voice_mode", secHandler.VoiceMode)
 		secs["secretary"].Set("PUT /api/secretary/voice-mode", "secretary.put_voice_mode", secHandler.SetVoiceMode)
 		secs["secretary"].Set("GET /api/secretary/files/{id}", "secretary.get_files_by_id", secHandler.File)
@@ -4063,7 +4081,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		// 🏠 (ع 12-17) واجهة ماتركس: أرقام حيّة من نفس مصادر أدواته
 		chatHandler.SetHomeDeps(handler.MatrixHomeDeps{LateFocus: matrixCommandService.LateFocus, Projects: matrixProjectService.Counts, ProjectsReport: matrixProjectService.Report})
 		// 🎙️ (ع 12-17) ماتركس يسمع ويحچي — نفس أذن كمال (الأساسي أول) ونفس صوته
-		chatHandler.SetVoice(handler.MatrixVoiceDeps{STT: primaryFirst(sttAll, primary), TTS: kamalTTS})
+		chatHandler.SetVoice(handler.MatrixVoiceDeps{STT: primaryFirst(sttAll, primary), Ears: kamalEars, TTS: kamalTTS})
 		chatHandler.SetPermissions(func(emp string) []string {
 			rows, _ := permissionRepo.ListForEmployee(emp)
 			out := make([]string, 0, len(rows))

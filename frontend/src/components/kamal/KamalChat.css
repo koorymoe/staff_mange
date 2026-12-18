@@ -1578,3 +1578,133 @@
   .kmc-shell .kmc-head-title small { display: none; }
   .kmc-shell .kmc-result { padding: 12px 14px 12px 12px; }
 }
+
+/* ═══ 🎚️ الصوت (ع 12-18 «رقيلي السمع والصوت») ═══ */
+.kmc-shell .kmc-ok {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(74, 222, 128, 0.35);
+  border-radius: 12px;
+  background: rgba(22, 101, 52, 0.22);
+  color: #bbf7d0;
+  font-size: 13.5px;
+}
+.kmc-shell .kmc-voice-now { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.kmc-shell .kmc-voice-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--kmc-line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(20, 39, 68, 0.85), rgba(13, 27, 48, 0.85));
+}
+.kmc-shell .kmc-voice-card:first-child { border-color: rgba(224, 180, 94, 0.55); box-shadow: inset -3px 0 0 #e0b45e; }
+.kmc-shell .kmc-voice-ic {
+  grid-row: 1 / span 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid rgba(224, 180, 94, 0.45);
+  background: radial-gradient(circle at 50% 35%, #1b3156, #0a1628);
+  color: #f2c66a;
+}
+.kmc-shell .kmc-voice-ic .mxc-ico { width: 22px; height: 22px; }
+.kmc-shell .kmc-voice-card small { font-size: 12.5px; font-weight: 700; color: var(--kmc-muted); }
+.kmc-shell .kmc-voice-card b { font-size: 17px; font-weight: 800; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kmc-shell .kmc-voice-card em { font-style: normal; font-size: 12.5px; color: #c3cee0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kmc-shell .kmc-voice-box {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--kmc-line);
+  border-radius: 18px;
+  background: rgba(13, 27, 48, 0.72);
+}
+.kmc-shell .kmc-voice-box h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 16px; font-weight: 800; color: #f6d78a; }
+.kmc-shell .kmc-voice-box h2 .mxc-ico { width: 20px; height: 20px; }
+.kmc-shell .kmc-ear-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+.kmc-shell .kmc-ear {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 11px 14px;
+  border: 1px solid var(--kmc-line2);
+  border-radius: 14px;
+  background: rgba(10, 22, 40, 0.6);
+  color: #e6ecf6;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.kmc-shell .kmc-ear:hover:not(:disabled) { border-color: rgba(224, 180, 94, 0.6); }
+.kmc-shell .kmc-ear b { font-size: 14.5px; }
+.kmc-shell .kmc-ear small { font-size: 12px; color: var(--kmc-muted); }
+.kmc-shell .kmc-ear.is-on { border-color: #e0b45e; background: rgba(224, 180, 94, 0.14); box-shadow: inset -3px 0 0 #e0b45e; }
+.kmc-shell .kmc-ear.is-on b { color: #f6d78a; }
+.kmc-shell .kmc-voice-cur { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(10, 22, 40, 0.6); }
+.kmc-shell .kmc-voice-cur > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 180px; }
+.kmc-shell .kmc-voice-cur small { font-size: 12px; color: var(--kmc-muted); }
+.kmc-shell .kmc-voice-cur b { font-size: 15px; color: #fff; }
+.kmc-shell .kmc-voice-sub { margin: 18px 0 10px; font-size: 14.5px; font-weight: 800; color: #e6ecf6; }
+.kmc-shell .kmc-voice-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.kmc-shell .kmc-seg { display: inline-flex; padding: 3px; border: 1px solid var(--kmc-line2); border-radius: 12px; background: rgba(10, 22, 40, 0.6); }
+.kmc-shell .kmc-seg button { padding: 6px 14px; border-radius: 9px; color: #c3cee0; font-size: 13px; font-weight: 700; cursor: pointer; }
+.kmc-shell .kmc-seg button.is-on { background: linear-gradient(180deg, #f2c66a, #d9a548); color: #1a1405; }
+.kmc-shell .kmc-voice-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 220px;
+  padding: 0 12px;
+  border: 1px solid var(--kmc-line2);
+  border-radius: 12px;
+  background: rgba(10, 22, 40, 0.6);
+}
+.kmc-shell .kmc-voice-search .mxc-ico { width: 16px; height: 16px; color: var(--kmc-muted); }
+.kmc-shell .kmc-voice-search input { flex: 1; min-width: 0; height: 38px; border: 0; background: transparent; color: #fff; font-size: 13.5px; outline: none; }
+.kmc-shell .kmc-voice-search:focus-within { border-color: rgba(224, 180, 94, 0.65); }
+.kmc-shell .kmc-voice-accents { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.kmc-shell .kmc-voice-accents button {
+  padding: 4px 12px;
+  border: 1px solid var(--kmc-line2);
+  border-radius: 999px;
+  background: rgba(10, 22, 40, 0.6);
+  color: #c3cee0;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.kmc-shell .kmc-voice-accents button.is-on { border-color: #e0b45e; color: #f6d78a; background: rgba(224, 180, 94, 0.14); }
+.kmc-shell .kmc-voice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 14px; }
+.kmc-shell .kmc-voice-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--kmc-line2);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(20, 39, 68, 0.9), rgba(14, 28, 50, 0.9));
+}
+.kmc-shell .kmc-voice-item.is-cur { border-color: #e0b45e; box-shadow: inset -3px 0 0 #e0b45e; }
+.kmc-shell .kmc-voice-item header { display: flex; align-items: center; gap: 8px; }
+.kmc-shell .kmc-voice-item header b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; color: #fff; }
+.kmc-shell .kmc-voice-item .kmc-chip { display: inline-flex; align-items: center; gap: 4px; }
+.kmc-shell .kmc-voice-item .kmc-chip .mxc-ico { width: 13px; height: 13px; }
+.kmc-shell .kmc-voice-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.kmc-shell .kmc-voice-tags span { padding: 2px 9px; border-radius: 999px; background: rgba(159, 176, 204, 0.12); color: #c3cee0; font-size: 12px; }
+.kmc-shell .kmc-voice-acts { display: flex; gap: 8px; margin-top: auto; }
+.kmc-shell .kmc-voice-acts .kmc-btn { justify-content: center; padding: 6px 10px; }
+.kmc-shell .kmc-voice-acts .kmc-btn--line { flex: 1; }
+.kmc-shell .kmc-voice-acts .mxc-ico,
+.kmc-shell .kmc-voice-cur .mxc-ico { width: 15px; height: 15px; }
+.kmc-shell .kmc-voice-more { display: flex; margin: 14px auto 0; }
+.kmc-shell .kmc-voice-note { margin: 14px 4px 0; }
+@media (max-width: 760px) {
+  .kmc-shell .kmc-voice-now { grid-template-columns: minmax(0, 1fr); }
+}

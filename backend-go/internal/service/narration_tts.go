@@ -42,6 +42,8 @@ type NarrationAudio struct {
 type narrator struct {
 	name string
 	run  func(ctx context.Context, text, prev, next string) ([]byte, string, error)
+	// ready nil = جاهز دائماً؛ وإلا المزوّد يتجاوز بلا محاولة (مثلاً ماكو صوت مختار).
+	ready func() bool
 	// downUntil: المزوّد رفض الطلب نفسه (مفتاح، موديل، صلاحية) — نتجاوزه شوية بدل ما نعيد كل مقطع
 	downUntil *time.Time
 }
@@ -63,6 +65,9 @@ type NarrationTTS struct {
 	list []narrator
 	dir  string
 	mu   sync.Mutex
+	el *ElevenLabsTTS
+	// tag الصوت والموديل الحاليين — يدخلن بمفتاح الحفظ حتى تبديل الصوت ما يرجّع مقاطع بالصوت القديم.
+	tag func() string
 }
 
 const (
@@ -72,18 +77,20 @@ const (
 )
 
 // NewNarrationTTS longEleven/longGemini موديلات القراءة الطويلة (فاضي = الافتراضي الأعلى جودة).
-// dir مجلد حفظ المقاطع (فاضي = بلا حفظ على القرص).
-func NewNarrationTTS(elevenKey, voice, longEleven, elevenModel, geminiKey, longGemini, geminiModel, geminiVoice string, geminiCap int, dir string) *NarrationTTS {
+// voices صوت ElevenLabs (اختيار المالك وإلا صوت الخادم). dir مجلد حفظ المقاطع (فاضي = بلا حفظ).
+func NewNarrationTTS(elevenKey string, voices *VoiceSettings, longEleven, geminiKey, longGemini, geminiModel, geminiVoice string, geminiCap int, dir string) *NarrationTTS {
 	n := &NarrationTTS{dir: dir}
 	if longEleven == "" {
-		longEleven = "eleven_multilingual_v2"
+		longEleven = TTSLongModel
 	}
-	if e := NewElevenLabsTTS(elevenKey, voice, longEleven); e != nil {
+	if e := NewElevenLabsTTSFor(elevenKey, longEleven, voices); e != nil {
 		e.http.Timeout = narrationTimeout
-		n.list = append(n.list, narrator{name: "elevenlabs", downUntil: new(time.Time), run: func(ctx context.Context, text, prev, next string) ([]byte, string, error) {
+		n.list = append(n.list, narrator{name: "elevenlabs", downUntil: new(time.Time), ready: e.Ready, run: func(ctx context.Context, text, prev, next string) ([]byte, string, error) {
 			b, err := e.speak(ctx, text, prev, next, true)
 			return b, "audio/mpeg", err
 		}})
+		n.tag = func() string { return e.voiceID() + "|" + e.Model() }
+		n.el = e
 	}
 	if longGemini == "" {
 		longGemini = geminiModel
@@ -114,14 +121,35 @@ func NewNarrationTTS(elevenKey, voice, longEleven, elevenModel, geminiKey, longG
 	return n
 }
 
+// ElevenModel موديل ElevenLabs للقراءة الطويلة (بعد أي نزول) — للعرض.
+func (n *NarrationTTS) ElevenModel() string {
+	if n == nil {
+		return ""
+	}
+	return n.el.Model()
+}
+
 // Enabled أكو مزوّد واحد على الأقل.
-func (n *NarrationTTS) Enabled() bool { return n != nil && len(n.list) > 0 }
+func (n *NarrationTTS) Enabled() bool {
+	if n == nil {
+		return false
+	}
+	for _, p := range n.list {
+		if p.ready == nil || p.ready() {
+			return true
+		}
+	}
+	return false
+}
 
 func (n *NarrationTTS) cachePath(key, ext string) string {
 	return filepath.Join(n.dir, key+ext)
 }
 
-func narrationKey(text string) string {
+func narrationKey(tag, text string) string {
+	if tag != "" {
+		text = tag + "|" + text
+	}
 	sum := sha256.Sum256([]byte("narrate|" + text))
 	return hex.EncodeToString(sum[:])
 }
@@ -191,7 +219,11 @@ func (n *NarrationTTS) Narrate(ctx context.Context, text, prev, next, prefer str
 	if text == "" {
 		return nil, errors.New("لا يوجد كلام ليُقال")
 	}
-	key := narrationKey(text)
+	tag := ""
+	if n.tag != nil {
+		tag = n.tag()
+	}
+	key := narrationKey(tag, text)
 	if a := n.fromCache(key); a != nil {
 		return a, nil
 	}
@@ -209,6 +241,9 @@ func (n *NarrationTTS) Narrate(ctx context.Context, text, prev, next, prefer str
 	prev, next = tailRunes(SpeakText(prev), 300), headRunes(SpeakText(next), 300)
 	var errs []string
 	for _, p := range order {
+		if p.ready != nil && !p.ready() {
+			continue
+		}
 		n.mu.Lock()
 		down := time.Now().Before(*p.downUntil)
 		n.mu.Unlock()
@@ -287,21 +322,64 @@ func narrationMP3(ctx context.Context, wav []byte) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// speak طلب ElevenLabs واحد. stitch = نرسل الي قبل والي بعد (eleven_v3 ما يقبلهن).
+// speak طلب ElevenLabs. stitch = نرسل الي قبل والي بعد (eleven_v3 ما يقبلهن).
+// (ع 12-18) درجات: ٠ الموديل بإعداداته كاملة ← ١ نفس الموديل بلا إعدادات ولا ربط ← ٢ الموديل
+// السابق بإعداداته. الرفض (400/403/404/422) ينزل درجة، والدرجة الي تنجح تنحفظ.
 func (t *ElevenLabsTTS) speak(ctx context.Context, text, prev, next string, narration bool) ([]byte, error) {
-	if t == nil {
+	if !t.Ready() {
 		return nil, ErrTTSOff
 	}
 	text = SpeakText(text)
 	if text == "" {
 		return nil, errors.New("لا يوجد كلام ليُقال")
 	}
-	payload := map[string]any{"text": text, "model_id": t.model,
-		"voice_settings": map[string]any{"stability": 0.5, "similarity_boost": 0.8}}
-	if narration {
+	last := 1
+	if t.fallback != "" {
+		last = 2
+	}
+	var err error
+	for step := int(t.step.Load()); step <= last; step++ {
+		model, full := t.model, step != 1
+		if step == 2 {
+			model = t.fallback
+		}
+		var b []byte
+		b, err = t.speakOnce(ctx, model, text, prev, next, narration, full)
+		if err == nil {
+			if cur := t.step.Load(); int(cur) < step && t.step.CompareAndSwap(cur, int32(step)) {
+				log.Printf("[tts] ElevenLabs رفض الدرجة %d — صار يشتغل بـ%s (كامل=%v)", cur, model, full)
+			}
+			return b, nil
+		}
+		if !ttsRejected(err) {
+			return nil, err
+		}
+	}
+	return nil, err
+}
+
+// ttsRejected رفض يخص الموديل أو الإعدادات (مو المفتاح ولا الزحمة).
+func ttsRejected(err error) bool {
+	m := ttsStatusRe.FindStringSubmatch(err.Error())
+	if m == nil {
+		return false
+	}
+	switch m[1] {
+	case "400", "403", "404", "422":
+		return true
+	}
+	return false
+}
+
+func (t *ElevenLabsTTS) speakOnce(ctx context.Context, model, text, prev, next string, narration, full bool) ([]byte, error) {
+	payload := map[string]any{"text": text, "model_id": model}
+	if full {
+		payload["voice_settings"] = map[string]any{"stability": 0.5, "similarity_boost": 0.8}
+	}
+	if narration && full {
 		// قراءة طويلة: ثبات أعلى (نفس النبرة للآخر) ووضوح الصوت
 		payload["voice_settings"] = map[string]any{"stability": 0.62, "similarity_boost": 0.8, "style": 0, "use_speaker_boost": true}
-		if !strings.HasPrefix(t.model, "eleven_v3") {
+		if !strings.HasPrefix(model, "eleven_v3") {
 			if prev != "" {
 				payload["previous_text"] = prev
 			}
@@ -315,7 +393,7 @@ func (t *ElevenLabsTTS) speak(ctx context.Context, text, prev, next string, narr
 	if narration {
 		format = "mp3_44100_128"
 	}
-	url := fmt.Sprintf("%s/v1/text-to-speech/%s?output_format=%s", t.base, t.voice, format)
+	url := fmt.Sprintf("%s/v1/text-to-speech/%s?output_format=%s", t.base, t.voiceID(), format)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
 		return nil, err

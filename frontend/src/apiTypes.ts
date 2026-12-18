@@ -1150,6 +1150,26 @@ export interface SecretaryBriefingDetail {
 }
 /** مقطع صوت من الخادم + مزوّده (حتى المقطع الجاي يطلع بنفس الصوت) */
 export interface NarrationAudio { blob: Blob; provider: string }
+// 🎚️ (ع 12-18) أذن كمال وماتركس وصوتهم — يختارها المالك من «الصوت»
+export interface KamalVoiceSettings {
+  elevenlabs: boolean
+  ear: { current: string; chosen: string; options: { name: string }[] }
+  voice: { source: 'library' | 'server' | 'none'; id: string; name: string }
+  models: { reply: string; long: string; ear: string }
+  speak: { elevenlabs: boolean; gemini: boolean }
+}
+export interface LibraryVoice {
+  id: string
+  ownerId: string
+  name: string
+  gender: string
+  age: string
+  accent: string
+  style: string
+  useCase: string
+  locale: string
+  preview: boolean
+}
 
 // توفر المنتج: بمخزن الشركة، أو ينطلب من المجهز وقت الحاجة
 export type ProductAvailability = 'IN_STOCK' | 'ON_DEMAND'
