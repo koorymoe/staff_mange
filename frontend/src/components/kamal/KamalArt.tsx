@@ -2,8 +2,8 @@ import { useId } from 'react'
 import { MxIcon } from '../MatrixArt'
 
 // ═══ 🎨 رسم واجهة كمال (ع 12-18) ═══
-// «نفس التصميم مال ماتركس… بس اللون لازم يختلف»: ماتركس كحلي وسماوي بكرة «M»،
-// وكمال ذهبي على فحمي دافئ بختم نجمة ثمانية وحرف «ك» — نفس الترتيب، هوية ثانية.
+// التصميم الثاني (ع 12-18 «خل نستخدم هذا الدزاين لكمال»): كحلي غامق بلمسات ذهبية،
+// وشعار كمال وردة ذهبية من حلقات متشابكة بدل كرة «M» مال ماتركس — نفس الترتيب، هوية ثانية.
 
 const EXTRA = {
   play: 'M8 5.5v13l10.5-6.5z',
@@ -23,6 +23,13 @@ const EXTRA = {
   edit: 'M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5zM13.5 7l3 3',
   more: 'M5.5 12h.01M12 12h.01M18.5 12h.01',
   done: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12.5l3 3 5-6',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.5a7.5 7.5 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a7.5 7.5 0 0 0 2.6-1.5l2.3.9 2-3.4z',
+  phone: 'M5 4h3.5l1.5 4-2 1.5a11 11 0 0 0 6.5 6.5L16 14l4 1.5V19a1.5 1.5 0 0 1-1.6 1.5A16 16 0 0 1 3.5 5.6 1.5 1.5 0 0 1 5 4z',
+  money: 'M3 7h18v10H3zM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 10v4M18 10v4',
+  archive: 'M3.5 4.5h17v4h-17zM5 8.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8.5M10 12.5h4',
+  foldR: 'M6 6l6 6-6 6M12 6l6 6-6 6',
+  foldL: 'M18 6l-6 6 6 6M12 6l-6 6 6 6',
+  arrowL: 'M19 12H5M11 6l-6 6 6 6',
 } as const
 
 /** أيقونة خطية — أيقونات السرد هنا، والباقي من مجموعة ماتركس (نفس السُمك) */
@@ -38,51 +45,108 @@ export function KmIcon({ n, className = '' }: { n: string; className?: string })
   )
 }
 
-// نجمة ثمانية = مربعين، واحد مدوّر ٤٥°
-const square = (r: number) => `${100 - r},${100 - r} ${100 + r},${100 - r} ${100 + r},${100 + r} ${100 - r},${100 + r}`
+// الشعار (تصميم ع 12-18 الثاني): وردة ذهبية من ثماني حلقات متشابكة حول المركز
+const PETALS = Array.from({ length: 8 }, (_, k) => {
+  const t = (k * Math.PI) / 4
+  return { cx: +(100 + 25 * Math.cos(t)).toFixed(2), cy: +(100 + 25 * Math.sin(t)).toFixed(2) }
+})
 
-/** ختم كمال الذهبي. busy = يفكّر (النجمة تدور وتتوهّج) · speaking = يحچي (الحلقات تنبض) */
+function KnotDefs({ id }: { id: string }) {
+  return (
+    <defs>
+      <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#fff3cf" />
+        <stop offset=".35" stopColor="#f2c66a" />
+        <stop offset=".7" stopColor="#c98b2e" />
+        <stop offset="1" stopColor="#f7d98f" />
+      </linearGradient>
+      <filter id={`${id}b`} x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="4" />
+      </filter>
+    </defs>
+  )
+}
+
+function Petals({ id, w, glow = true }: { id: string; w: number; glow?: boolean }) {
+  return (
+    <>
+      {glow && (
+        <g opacity=".5" filter={`url(#${id}b)`}>
+          {PETALS.map((p, i) => (
+            <circle key={i} cx={p.cx} cy={p.cy} r="27" fill="none" stroke={`url(#${id}g)`} strokeWidth={w * 2.2} />
+          ))}
+        </g>
+      )}
+      {PETALS.map((p, i) => (
+        <circle key={i} cx={p.cx} cy={p.cy} r="27" fill="none" stroke={`url(#${id}g)`} strokeWidth={w} />
+      ))}
+      <circle cx="100" cy="100" r="7" fill="none" stroke={`url(#${id}g)`} strokeWidth={w * 0.8} />
+    </>
+  )
+}
+
+/** علامة كمال الصغيرة (الترويسة والقائمة) */
+export function KamalKnot({ size = 40, busy = false, speaking = false, className = '' }: { size?: number; busy?: boolean; speaking?: boolean; className?: string }) {
+  const id = useId().replace(/:/g, '')
+  return (
+    <svg viewBox="44 44 112 112" width={size} height={size} aria-hidden="true"
+      className={`kmc-knot ${busy ? 'is-busy' : ''} ${speaking ? 'is-speaking' : ''} ${className}`}>
+      <KnotDefs id={id} />
+      <g className="kmc-knot-g">
+        <Petals id={id} w={size < 48 ? 5 : 3.6} glow={size >= 36} />
+      </g>
+    </svg>
+  )
+}
+
+/** شعار كمال الكبير: الوردة على قرص كحلي بحلقة ذهبية. busy = يفكّر (تدور أسرع) · speaking = يحچي (الحلقات تنبض) */
 export function KamalOrb({ size = 150, busy = false, speaking = false, className = '' }: { size?: number; busy?: boolean; speaking?: boolean; className?: string }) {
   const id = useId().replace(/:/g, '')
   return (
     <svg viewBox="0 0 200 200" width={size} height={size} aria-hidden="true"
       className={`kmc-orb ${busy ? 'is-busy' : ''} ${speaking ? 'is-speaking' : ''} ${className}`}>
+      <KnotDefs id={id} />
       <defs>
         <radialGradient id={`${id}c`} cx="50%" cy="38%" r="65%">
-          <stop offset="0" stopColor="#4a3514" />
-          <stop offset=".55" stopColor="#24190b" />
-          <stop offset="1" stopColor="#110c06" />
+          <stop offset="0" stopColor="#1b3156" />
+          <stop offset=".6" stopColor="#0d1b33" />
+          <stop offset="1" stopColor="#081224" />
         </radialGradient>
-        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff1c9" />
-          <stop offset=".4" stopColor="#f0c060" />
-          <stop offset=".75" stopColor="#c8872a" />
-          <stop offset="1" stopColor="#f6d58c" />
-        </linearGradient>
-        <linearGradient id={`${id}k`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fff6dc" />
-          <stop offset=".5" stopColor="#f3c869" />
-          <stop offset="1" stopColor="#b97a22" />
-        </linearGradient>
-        <filter id={`${id}b`} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="4.5" />
-        </filter>
       </defs>
       <g className="kmc-orb-rings">
-        <circle cx="100" cy="100" r="94" fill="none" stroke={`url(#${id}g)`} strokeOpacity=".35" strokeWidth="1.2" strokeDasharray="1.2 5.2" />
-        <circle cx="100" cy="100" r="86" fill="none" stroke={`url(#${id}g)`} strokeOpacity=".22" strokeWidth="6" filter={`url(#${id}b)`} />
+        <circle cx="100" cy="100" r="95" fill="none" stroke={`url(#${id}g)`} strokeOpacity=".35" strokeWidth="1.2" strokeDasharray="1.2 5.2" />
+        <circle cx="100" cy="100" r="88" fill="none" stroke={`url(#${id}g)`} strokeOpacity=".2" strokeWidth="6" filter={`url(#${id}b)`} />
       </g>
-      <g className="kmc-orb-star">
-        <polygon points={square(58)} fill="none" stroke={`url(#${id}g)`} strokeWidth="7" opacity=".45" filter={`url(#${id}b)`} />
-        <polygon points={square(58)} fill="none" stroke={`url(#${id}g)`} strokeWidth="2" strokeLinejoin="round" />
-        <polygon points={square(58)} fill="none" stroke={`url(#${id}g)`} strokeWidth="2" strokeLinejoin="round" transform="rotate(45 100 100)" />
+      <circle cx="100" cy="100" r="78" fill={`url(#${id}c)`} stroke="#e0b45e" strokeOpacity=".55" strokeWidth="1.4" />
+      <circle cx="100" cy="100" r="78" fill="none" stroke="#e0b45e" strokeOpacity=".16" strokeWidth="9" filter={`url(#${id}b)`} />
+      <g className="kmc-orb-knot">
+        <Petals id={id} w={3.2} />
       </g>
-      <circle cx="100" cy="100" r="54" fill={`url(#${id}c)`} stroke="#e8b04a" strokeOpacity=".7" strokeWidth="1.6" />
-      <circle cx="100" cy="100" r="54" fill="none" stroke="#e8b04a" strokeOpacity=".22" strokeWidth="9" filter={`url(#${id}b)`} />
-      <text x="100" y="104" textAnchor="middle" dominantBaseline="middle" fontSize="66" fontWeight="800"
-        fontFamily="'Noto Kufi Arabic','Noto Naskh Arabic','Segoe UI','Tahoma',sans-serif" fill="#e8b04a" opacity=".55" filter={`url(#${id}b)`}>ك</text>
-      <text x="100" y="104" textAnchor="middle" dominantBaseline="middle" fontSize="66" fontWeight="800"
-        fontFamily="'Noto Kufi Arabic','Noto Naskh Arabic','Segoe UI','Tahoma',sans-serif" fill={`url(#${id}k)`}>ك</text>
+    </svg>
+  )
+}
+
+/** أمواج زخرفية ذهبية وزرقاء (زوايا الصفحة) — طبقة لا تستقبل ضغطات */
+export function KamalSwoosh({ className = '' }: { className?: string }) {
+  const id = useId().replace(/:/g, '')
+  return (
+    <svg viewBox="0 0 400 240" preserveAspectRatio="none" aria-hidden="true" className={`kmc-swoosh ${className}`}>
+      <defs>
+        <linearGradient id={`${id}a`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#e0b45e" stopOpacity="0" />
+          <stop offset=".55" stopColor="#f2c66a" stopOpacity=".75" />
+          <stop offset="1" stopColor="#e0b45e" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id={`${id}b`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#3b82f6" stopOpacity="0" />
+          <stop offset=".5" stopColor="#60a5fa" stopOpacity=".45" />
+          <stop offset="1" stopColor="#3b82f6" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d="M-10 170 C 90 120, 180 210, 410 60" fill="none" stroke={`url(#${id}a)`} strokeWidth="1.6" />
+      <path d="M-10 182 C 100 132, 190 222, 410 74" fill="none" stroke={`url(#${id}a)`} strokeWidth="0.8" strokeOpacity=".6" />
+      <path d="M-10 196 C 110 150, 200 230, 410 92" fill="none" stroke={`url(#${id}b)`} strokeWidth="1.2" />
+      <path d="M-10 150 C 70 110, 170 190, 410 40" fill="none" stroke={`url(#${id}b)`} strokeWidth="0.7" strokeOpacity=".7" />
     </svg>
   )
 }

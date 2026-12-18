@@ -1939,9 +1939,11 @@ export interface MatrixAutonomyStatus {
 }
 export interface AIUsageReport {
   today: number; month: number; last30: number; forecast: number
-  features: { feature: string; label: string; calls: number; tokens: number; costToday: number; cost30: number }[]
+  features: { feature: string; label: string; agent?: string; calls: number; tokens: number; costToday: number; cost30: number }[]
   switches: Record<string, string>
   days: { day: string; cost: number }[]
+  /** (ع 12-18) صرف اليوم والسقف المطبّق لكل دماغ — internal: كمال وماتركس · external: وكلاء الزبائن */
+  brains?: Record<'internal' | 'external', { spentToday: number; dailyLimit: number }>
 }
 export interface MatrixEyeItem { eye: string; kind: string; severity: 'HIGH' | 'MEDIUM' | 'LOW'; title: string; detail: string; advice: string; ownerId?: string; ownerName?: string; bookingId?: string; at?: string }
 export interface MatrixEyesReport {

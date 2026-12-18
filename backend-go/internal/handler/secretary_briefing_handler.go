@@ -53,7 +53,7 @@ func (h *SecretaryBriefingHandler) List(w http.ResponseWriter, r *http.Request) 
 	for i := range rows {
 		out = append(out, h.row(&rows[i]))
 	}
-	spent, limit := service.AIBudgetState(service.AIAgentIris)
+	spent, limit, _ := service.AIEffectiveBudget(service.AIAgentIris)
 	WriteJSON(w, http.StatusOK, map[string]any{
 		"briefings": out, "enabled": h.briefs.Enabled(), "voice": h.narrator.Enabled(),
 		"wordsPerMinute": service.BriefingWPM, "spentTodayUSD": spent, "dailyLimitUSD": limit,

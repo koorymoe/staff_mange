@@ -231,7 +231,7 @@ func (h *MatrixChatHandler) prepare(w http.ResponseWriter, r *http.Request) *cha
 		return nil
 	}
 	if !h.agent.Enabled("CHAT") {
-		WriteError(w, http.StatusServiceUnavailable, "ماتركس يحتاج مفتاح هايكو (ANTHROPIC_API_KEY) حتى يسولف — أو مفتاح الدردشة مطفي")
+		WriteError(w, http.StatusServiceUnavailable, "ماتركس غير مفعّل الآن — مفتاح الذكاء غير مضبوط على الخادم")
 		return nil
 	}
 	var today int
@@ -430,7 +430,7 @@ func chatFailMsg(err error) string {
 		return "ماتركس متوقف الآن"
 	}
 	if errors.Is(err, service.ErrAIBudget) {
-		return "ماتركس وصل سقف الصرف اليومي — يرجع باچر أو زيد السقف"
+		return service.AIBudgetText()
 	}
 	return "ماتركس ما گدر يرد هسه — جرّب بعد شوية"
 }

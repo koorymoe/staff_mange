@@ -2,6 +2,7 @@ package service
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"sync"
 	"time"
@@ -144,4 +145,24 @@ func aiOverBudget(agent string) bool {
 	}
 	spent, limit := AIBudgetState(agent)
 	return limit > 0 && spent >= limit
+}
+
+// AIEffectiveBudget الصرف والسقف الي ينحسب فعلاً لوكيل: سقف دماغه إذا محطوط (يتشاركه
+// ماتركس وكمال)، وإلا سقف الوكيل لحاله. shared = السقف مشترك ويا وكلاء الدماغ.
+func AIEffectiveBudget(agent string) (spent, limit float64, shared bool) {
+	if s, l := AIBrainState(AIBrainOf(agent)); l > 0 {
+		return s, l, true
+	}
+	s, l := AIBudgetState(agent)
+	return s, l, false
+}
+
+// AIBudgetText رسالة «خلص الحد» للمستخدم (ع 12-18 «هذا السطر ميصير يطلع لاحد»): بلا أسماء
+// إعدادات الخادم — بالأرقام، وتدل على شاشة «الصرف» بكمال (المالك يرفع السقف منها).
+func AIBudgetText() string {
+	spent, limit, _ := AIEffectiveBudget(AIAgentIris)
+	if limit > 0 {
+		return fmt.Sprintf("💵 خلص حد الصرف اليومي لكمال وماتركس (%.2f$ من %.2f$) — يرجعون باچر، أو ارفع السقف من «الصرف» بكمال.", spent, limit)
+	}
+	return "💵 خلص حد الصرف اليومي لكمال وماتركس — يرجعون باچر، أو ارفع السقف من «الصرف» بكمال."
 }

@@ -434,7 +434,7 @@ func (b *SecretaryBrain) Summarize(ctx context.Context, userName, facts string) 
 // — حتى مفتاح غلط أو رصيد خالص ما يطلع «خلل» عام وهو ما يدري شنو يصلّح.
 func AIErrorText(err error) string {
 	if errors.Is(err, ErrAIBudget) || strings.Contains(err.Error(), ErrAIBudget.Error()) {
-		return "💵 ايريس وصلت حد صرفها اليومي — ترجع باچر. (الحد: AI_IRIS_DAILY_USD بملف .env)"
+		return AIBudgetText()
 	}
 	var apiErr *anthropic.Error
 	if !errors.As(err, &apiErr) {
@@ -443,11 +443,11 @@ func AIErrorText(err error) string {
 	msg := strings.ToLower(apiErr.Error())
 	switch {
 	case apiErr.StatusCode == 401 || apiErr.StatusCode == 403:
-		return "🔑 مفتاح ايريس مرفوض — تأكد من AI_KEY_SECRETARY (أو ANTHROPIC_API_KEY) بملف .env بالسيرفر."
+		return "🔑 مفتاح الذكاء مرفوض — لازم يتحدّث على الخادم."
 	case strings.Contains(msg, "credit") || strings.Contains(msg, "billing") || apiErr.StatusCode == 402:
 		return "💳 رصيد الذكاء خلص — اشحن من console.anthropic.com ← Billing."
 	case apiErr.StatusCode == 404:
-		return "🤖 اسم الموديل غلط — تأكد من AI_MODEL بملف .env."
+		return "🤖 اسم موديل الذكاء غير صحيح على الخادم."
 	case apiErr.StatusCode == 429 || apiErr.StatusCode == 529:
 		return "⏳ الذكاء مضغوط هسه — جرّب بعد دقيقة."
 	}

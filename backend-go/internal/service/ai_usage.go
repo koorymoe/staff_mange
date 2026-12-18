@@ -97,11 +97,21 @@ var AIFeatureLabels = map[string]string{
 	"LEARNING":        "توقعات ماتركس",
 	"EMPLOYEE_REPORT": "تقارير الموظفين",
 	"PEER":            "صوت الموظفين والمشاكل الوظيفية",
+	// (ع 12-18) شاشة «الصرف» بكمال تعرض كل الميزات بأسماء مفهومة
+	"SECRETARY":         "كمال — المحادثة والملخصات",
+	"CHAT":              "محادثة ماتركس",
+	"MISSION":           "مهام ماتركس",
+	"TEST":              "فحص دقة ماتركس",
+	"TONE":              "نبرة الفويس",
+	"customer_app_chat": "مساعد تطبيق الزبون",
+	"QUALITY_AGENT":     "وكيل الجودة",
+	"BOOKING_AGENT":     "وكيل الحجوزات",
 }
 
 type AIUsageFeature struct {
 	Feature   string  `json:"feature"`
 	Label     string  `json:"label"`
+	Agent     string  `json:"agent"` // MATRIX | IRIS | QUALITY | BOOKING — منو صرف
 	Calls     int     `json:"calls"`
 	Tokens    int64   `json:"tokens"`
 	CostToday float64 `json:"costToday"`
@@ -116,10 +126,21 @@ type AIUsageReport struct {
 	Features []AIUsageFeature  `json:"features"`
 	Switches map[string]string `json:"switches"`
 	Days     []map[string]any  `json:"days"`
+	// (ع 12-18 «نشوف شكد صرفنا ونحدد شكد نريد نصرف») صرف اليوم والسقف الي ينحسب لكل دماغ
+	Brains map[string]AIBrainSpend `json:"brains"`
+}
+
+type AIBrainSpend struct {
+	SpentToday float64 `json:"spentToday"`
+	DailyLimit float64 `json:"dailyLimit"`
 }
 
 func AIUsageSummary() (*AIUsageReport, error) {
-	rep := &AIUsageReport{Features: []AIUsageFeature{}, Days: []map[string]any{}, Switches: model.AIFeatureSwitch}
+	rep := &AIUsageReport{Features: []AIUsageFeature{}, Days: []map[string]any{}, Switches: model.AIFeatureSwitch, Brains: map[string]AIBrainSpend{}}
+	for _, b := range []string{AIBrainInternal, AIBrainExternal} {
+		sp, lim := AIBrainState(b)
+		rep.Brains[b] = AIBrainSpend{SpentToday: sp, DailyLimit: lim}
+	}
 	if aiUsageRepo == nil {
 		return rep, nil
 	}
@@ -150,7 +171,7 @@ func AIUsageSummary() (*AIUsageReport, error) {
 		}
 		f := feat[r.Feature]
 		if f == nil {
-			f = &AIUsageFeature{Feature: r.Feature, Label: AIFeatureLabels[r.Feature]}
+			f = &AIUsageFeature{Feature: r.Feature, Label: AIFeatureLabels[r.Feature], Agent: aiAgentOf(r.Feature)}
 			feat[r.Feature] = f
 		}
 		f.Calls += r.Calls
@@ -164,7 +185,7 @@ func AIUsageSummary() (*AIUsageReport, error) {
 	// كل الميزات تطلع حتى الي ما صرفت، حتى مفتاحها يبين.
 	for k := range model.AIFeatureSwitch {
 		if feat[k] == nil {
-			feat[k] = &AIUsageFeature{Feature: k, Label: AIFeatureLabels[k]}
+			feat[k] = &AIUsageFeature{Feature: k, Label: AIFeatureLabels[k], Agent: aiAgentOf(k)}
 		}
 	}
 	for _, f := range feat {

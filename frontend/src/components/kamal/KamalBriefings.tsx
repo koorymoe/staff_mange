@@ -393,7 +393,7 @@ export default function KamalBriefings({
           </button>
           <small>
             يكتبه {agentName} بالخلفية — تقدر تطلع وترجع. {minutes >= 30 && 'الملخص الطويل يستهلك جزءاً كبيراً من حد الصرف اليومي، وإذا خلص الحد يتوقف ويكمل من نفس القسم.'}
-            {spent && <> صرف {agentName} اليوم: <b dir="ltr">{spent}</b>.</>}
+            {spent && <> صرف {agentName} وماتركس اليوم: <b dir="ltr">{spent}</b>.</>}
           </small>
         </div>
         {data && !data.enabled && <p className="kmc-warn">{agentName} غير مفعّل على الخادم — يحتاج مفتاح الذكاء الاصطناعي.</p>}

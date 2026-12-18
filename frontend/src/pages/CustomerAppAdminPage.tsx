@@ -357,7 +357,7 @@ function MailStatus() {
     <div className={`rounded-2xl border p-4 text-sm ${st.configured ? 'border-emerald-200 bg-emerald-50/60' : 'border-amber-300 bg-amber-50'}`}>
       {st.configured
         ? <p className="font-bold text-emerald-800">✅ إرسال رموز التأكيد يعمل من <span dir="ltr">{st.from}</span></p>
-        : <div className="text-amber-900"><p className="font-bold">⚠️ إرسال رموز التأكيد متوقف — ناقص إعدادات Gmail بملف .env على السيرفر</p>
+        : <div className="text-amber-900"><p className="font-bold">⚠️ إرسال رموز التأكيد متوقف — ناقص إعدادات Gmail على الخادم</p>
             <p className="mt-1 text-xs">SMTP_HOST=smtp.gmail.com · SMTP_PORT=587 · SMTP_USER · SMTP_PASS (كلمة سر التطبيق) · MAIL_FROM — بعدها: docker compose up -d backend</p></div>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <input dir="ltr" value={to} onChange={(e) => setTo(e.target.value)} placeholder="email@example.com" className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm" />

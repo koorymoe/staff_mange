@@ -131,11 +131,11 @@ func (r *BackupRunRepository) Health() (*BackupHealth, error) {
 
 	if !h.OffsiteOK {
 		h.Recommendations = append(h.Recommendations,
-			"فعّل وجهة خارج السيرفر (R2 أو SSH) من ملف .env — بدونها النسخة ما تحميك من ضياع السيرفر")
+			"فعّل وجهة خارج السيرفر (R2 أو SSH) من إعدادات الخادم — بدونها النسخة ما تحميك من ضياع السيرفر")
 	}
 	if h.LastSuccess != nil && !h.Encrypted {
 		h.Recommendations = append(h.Recommendations,
-			"ضيف BACKUP_PASSPHRASE بـ.env — النسخة فيها كلمات سر وبيانات زبائن وهي حالياً غير مشفّرة")
+			"فعّل تشفير النسخ (كلمة سر التشفير) من إعدادات الخادم — النسخة فيها كلمات سر وبيانات زبائن وهي حالياً غير مشفّرة")
 	}
 	if h.ConsecutiveFails >= 2 {
 		h.Recommendations = append(h.Recommendations,

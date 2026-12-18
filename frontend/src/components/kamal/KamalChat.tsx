@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import AgentFeedback from '../AgentFeedback'
 import EmployeeAvatar from '../EmployeeAvatar'
@@ -28,11 +28,12 @@ import { narrator, useNarrator, type NarrationTrack } from '../../utils/narrator
 import { notifTarget } from '../../utils/notifTarget'
 import { AIStreamServerError } from '../../utils/readMatrixStream'
 import { sharedAudioCtx, splitSpeech, stopSpeaking } from '../../utils/speak'
-import { KamalArcs, KamalOrb, KmIcon } from './KamalArt'
+import { KamalArcs, KamalKnot, KamalOrb, KamalSwoosh, KmIcon } from './KamalArt'
 import { ActionCards, AgendaPane, DecisionsPane, DiaryPane, TasksPane, Tiles, type AgendaItem, type Reminders, type Tile } from './KamalAreas'
 import { dayKey, type KamalAction } from './kamalShared'
 import KamalBriefings from './KamalBriefings'
 import KamalPlayer from './KamalPlayer'
+import KamalSpend from './KamalSpend'
 import './KamalChat.css'
 
 // ═══ 🗂️ كمال — السكرتير الخاص (ع 12-18) ═══
@@ -41,12 +42,13 @@ import './KamalChat.css'
 // وواضح… ملخصات طويله مدتها مثلا ٤٠ دقيقه»:
 //   • نفس ترتيب ماتركس: قائمة يمين بشعار الشركة وأقسام تنفتح **داخل** كمال، بالنص ختم كمال
 //     وأرقام حيّة وبطاقات «شنو تريد»، ويسار سجل المحادثات والبحث والجرس، وخانة بمايك وصوت.
-//   • هوية ثانية: ذهبي على فحمي دافئ، وختم نجمة ثمانية بحرف «ك» (KamalArt).
+//   • هوية ثانية (التصميم الثاني — ع 12-18 «خل نستخدم هذا الدزاين لكمال»): كحلي غامق بلمسات ذهبية،
+//     وشعار وردة ذهبية (KamalArt)، وترويسة «كمال — مساعدك الذكي…» بزرّين يخفون ويظهرون القائمتين.
 //   • شغل سكرتير: مهام وتوجيهات للموظفين، جدول أعمال، طلبات تنتظر القرار، مذكرات، وملخصات صوتية.
 //   • «استمع» بصوت السرد (أعلى جودة) — نفس المشغّل الي يقرا الملخص الطويل (utils/narrator).
 // ⚠️ المالك ومدير النظام بس (نفس حارس /secretary بالخادم). والواجهة القديمة باقية على /secretary/classic.
 
-type AreaKey = 'home' | 'briefings' | 'tasks' | 'agenda' | 'decisions' | 'diary'
+type AreaKey = 'home' | 'briefings' | 'tasks' | 'agenda' | 'decisions' | 'diary' | 'spend'
 const AREAS: { key: AreaKey; title: string; sub: string; icon: string }[] = [
   { key: 'home', title: 'الرئيسية', sub: '', icon: 'home' },
   { key: 'briefings', title: 'الملخصات الصوتية', sub: 'ملخص طويل يُقرأ عليك بصوت كمال', icon: 'headphones' },
@@ -54,6 +56,7 @@ const AREAS: { key: AreaKey; title: string; sub: string; icon: string }[] = [
   { key: 'agenda', title: 'جدول الأعمال', sub: 'مواعيدك ونبض اليوم', icon: 'calendar' },
   { key: 'decisions', title: 'ينتظر قرارك', sub: 'مقابلات وإجازات وطلبات حذف', icon: 'gavel' },
   { key: 'diary', title: 'المذكرات', sub: 'ملاحظاتك الخاصة', icon: 'notebook' },
+  { key: 'spend', title: 'الصرف', sub: 'كم صرفنا على الذكاء الاصطناعي والسقف اليومي', icon: 'money' },
 ]
 
 const HOME_ACTIONS: KamalAction[] = [
@@ -71,6 +74,59 @@ const HOME_ACTIONS: KamalAction[] = [
   { key: 'quote', icon: 'doc', title: 'مسودة عرض سعر', sub: 'من أسعار النظام', prompt: 'جهّز مسودة عرض سعر للزبون (الاسم) عن (الخدمة والكمية)', fill: true },
 ]
 const CARDS_SHOWN = 8
+// زر «ملف» بخانة الكتابة: إكسلات جاهزة من بيانات النظام (أداة make_excel عند كمال)
+const FILE_ACTIONS: KamalAction[] = [
+  { key: 'x-bookings', icon: 'calendar', title: 'حجوزات هذا الشهر', sub: 'الرقم والزبون والخدمة والموعد والحالة', prompt: 'سوِّ لي ملف إكسل بحجوزات هذا الشهر: رقم الحجز، الزبون، الخدمة، الموعد، الحالة، والكادر المسؤول' },
+  { key: 'x-attend', icon: 'clock', title: 'حضور اليوم', sub: 'الدخول والخروج والتأخير', prompt: 'سوِّ لي ملف إكسل بحضور اليوم: الموظف، وقت الدخول، وقت الخروج، ودقائق التأخير' },
+  { key: 'x-tasks', icon: 'userTask', title: 'المهام المفتوحة', sub: 'المكلَّف والموعد والأولوية', prompt: 'سوِّ لي ملف إكسل بالمهام المفتوحة: المهمة، المكلَّف، آخر موعد، الأولوية، والحالة' },
+  { key: 'x-staff', icon: 'users', title: 'الموظفون النشطون', sub: 'القسم والمنصب وتاريخ المباشرة', prompt: 'سوِّ لي ملف إكسل بالموظفين النشطين: الاسم، القسم، المنصب، وتاريخ المباشرة' },
+  { key: 'x-other', icon: 'file', title: 'ملف آخر…', sub: 'اكتب ما تريده', prompt: 'سوِّ لي ملف إكسل فيه (ماذا) لفترة (متى)', fill: true },
+]
+
+// إخفاء القائمتين (الترويسة) — يبقى محفوظاً على الجهاز
+type Panels = { rail: boolean; hist: boolean }
+const PANELS_KEY = 'kamal:panels'
+function loadPanels(): Panels {
+  try {
+    const v = JSON.parse(localStorage.getItem(PANELS_KEY) ?? '{}') as Partial<Panels>
+    return { rail: v.rail === true, hist: v.hist === true }
+  } catch {
+    return { rail: false, hist: false }
+  }
+}
+// الشاشة الضيقة: القائمتان أدراج بدل الأعمدة (نفس حد الـCSS)
+const NARROW = '(max-width: 1023px)'
+const subNarrow = (cb: () => void) => {
+  const m = window.matchMedia(NARROW)
+  m.addEventListener('change', cb)
+  return () => m.removeEventListener('change', cb)
+}
+const useNarrow = () => useSyncExternalStore(subNarrow, () => window.matchMedia(NARROW).matches, () => false)
+
+// سطر بطاقة النتيجة: «الخدمة: طاقة شمسية» ← أيقونة + عنوان عريض + قيمة
+const LINE_ICONS: [RegExp, string][] = [
+  [/خدمة|نوع/, 'gear'],
+  [/موعد|تاريخ|وقت|يوم/, 'calendar'],
+  [/هاتف|رقم الزبون|موبايل/, 'phone'],
+  [/عنوان|موقع|منطقة/, 'pin'],
+  [/مبلغ|سعر|كلفة|المجموع|الإجمالي/, 'money'],
+  [/حالة/, 'check'],
+]
+function ResultLine({ line }: { line: string }) {
+  const m = /^([^:：]{1,22})[:：]\s*(.+)$/.exec(line)
+  if (!m) return <p className="kmc-result-line">{line}</p>
+  const icon = LINE_ICONS.find(([re]) => re.test(m[1]))?.[1]
+  return (
+    <p className="kmc-result-line">
+      {icon ? <KmIcon n={icon} /> : <i className="kmc-result-dot" aria-hidden="true" />}
+      <span>
+        <span className="kmc-result-k">{m[1].trim()}:</span> {m[2]}
+      </span>
+    </p>
+  )
+}
+const statusTone = (st: string) =>
+  /منجز|مكتمل|أُنجز|انجز|تم|مؤكد|مثبت|جاهز/.test(st) ? 'tone-green' : /ملغ|مرفوض|متأخر|فشل|متعذر/.test(st) ? 'tone-red' : /قيد|بانتظار|معلق|جديد|مؤجل/.test(st) ? 'tone-amber' : 'tone-gold'
 
 // أسماء أدوات كمال بالعربي (للتفكير الظاهر)
 const TOOL_AR: Record<string, string> = {
@@ -252,7 +308,10 @@ function KamalView() {
   // ── الواجهة ──
   const [params, setParams] = useSearchParams()
   const [moreCards, setMoreCards] = useState(false)
-  const [plusOpen, setPlusOpen] = useState(false)
+  const [menu, setMenu] = useState<'plus' | 'files' | null>(null)
+  const [panels, setPanels] = useState<Panels>(loadPanels)
+  const [archive, setArchive] = useState(false)
+  const narrow = useNarrow()
   const [drawer, setDrawer] = useState<'rail' | 'history' | null>(null)
   const [full, setFull] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
@@ -288,6 +347,22 @@ function KamalView() {
       recorder.current?.stop()
     }
   }, [])
+  // قائمة الملفات أو «+» تنغلق بالنقر برّا خانة الكتابة أو بـEsc
+  useEffect(() => {
+    if (!menu) return
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest('.kmc-compose-wrap')) setMenu(null)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenu(null)
+    }
+    document.addEventListener('pointerdown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [menu])
   // اسم الوكيل (المالك يگدر يبدّله) — «كمال» لحد ما يوصل
   useEffect(() => {
     let alive = true
@@ -565,7 +640,7 @@ function KamalView() {
   const openArea = (key: AreaKey) => {
     if (busy) return
     clearChat()
-    setPlusOpen(false)
+    setMenu(null)
     if (key === area) {
       setDataReload((n) => n + 1)
       if (key === 'briefings') reloadBriefs()
@@ -649,7 +724,7 @@ function KamalView() {
     setBusy(true)
     setStreaming(true)
     setErr('')
-    setPlusOpen(false)
+    setMenu(null)
     setRetryAudio(null)
     recovering.current = null
     narrator.unlock()
@@ -874,7 +949,7 @@ function KamalView() {
   // ── بطاقات وخانة ──
   const fill = (p: string) => {
     setText(p)
-    setPlusOpen(false)
+    setMenu(null)
     window.requestAnimationFrame(() => {
       const el = inputRef.current
       if (!el) return
@@ -956,12 +1031,30 @@ function KamalView() {
   const yesterday = dayBefore(todayStr)
   const query = q.trim()
   const shown = query ? conversations.filter((c) => c.title.includes(query)) : conversations
+  // «الأرشيف» (التصميم الثاني): الحديثة أول ٨، والباقي بالأرشيف
+  const RECENT = 8
+  const archived = conversations.slice(RECENT)
   const groups = query
     ? [{ title: 'نتائج البحث', rows: shown }]
-    : [
-        { title: 'محادثات حديثة', rows: shown.slice(0, 5) },
-        { title: 'أقدم', rows: shown.slice(5) },
-      ]
+    : archive
+      ? [{ title: 'الأرشيف', rows: archived }]
+      : [{ title: 'محادثات حديثة', rows: shown.slice(0, RECENT) }]
+  // زرّا الترويسة: بالشاشة العريضة يخفون/يظهرون العمود، وبالضيقة يفتحون الدرج
+  const togglePanel = (k: keyof Panels) => {
+    if (narrow) {
+      setDrawer(k === 'rail' ? 'rail' : 'history')
+      return
+    }
+    setPanels((p) => {
+      const next = { ...p, [k]: !p[k] }
+      try {
+        localStorage.setItem(PANELS_KEY, JSON.stringify(next))
+      } catch {
+        /* التخزين ممنوع — يبقى للجلسة */
+      }
+      return next
+    })
+  }
   const actions = moreCards ? HOME_ACTIONS : HOME_ACTIONS.slice(0, CARDS_SHOWN)
   const fullSupported = typeof document !== 'undefined' && !!document.fullscreenEnabled
   const speakingMsg = narr.key.startsWith('msg:') && (narr.status === 'playing' || narr.status === 'loading')
@@ -1033,11 +1126,20 @@ function KamalView() {
             </section>
           ),
         )}
-        {convReady && shown.length === 0 && <p className="kmc-muted kmc-pad">{query ? 'لا توجد محادثة تطابق البحث.' : 'لا توجد محادثات بعد.'}</p>}
+        {convReady && (query ? shown.length === 0 : archive ? archived.length === 0 : shown.length === 0) && (
+          <p className="kmc-muted kmc-pad">{query ? 'لا توجد محادثة تطابق البحث.' : archive ? 'لا توجد محادثات في الأرشيف بعد.' : 'لا توجد محادثات بعد.'}</p>
+        )}
+        {archive && !query && (
+          <Link to="/secretary/classic" className="kmc-classic">
+            الواجهة القديمة
+          </Link>
+        )}
       </div>
-      <Link to="/secretary/classic" className="kmc-classic">
-        الواجهة القديمة
-      </Link>
+      <button type="button" className={`kmc-archive ${archive ? 'is-on' : ''}`} onClick={() => setArchive((a) => !a)} aria-pressed={archive}>
+        <KmIcon n={archive ? 'arrowL' : 'archive'} />
+        <span>{archive ? 'المحادثات الحديثة' : 'الأرشيف'}</span>
+        {!archive && archived.length > 0 && <small>{archived.length}</small>}
+      </button>
     </>
   )
 
@@ -1071,6 +1173,8 @@ function KamalView() {
       <DecisionsPane {...common} reminders={reminders} today={today} error={dataErr.reminders ?? ''} onChanged={common.refresh} />
     ) : area === 'diary' ? (
       <DiaryPane {...common} />
+    ) : area === 'spend' ? (
+      <KamalSpend agentName={agentName} owner={employee?.actualRole === 'OWNER' || employee?.role === 'OWNER'} />
     ) : (
       hero
     )
@@ -1156,17 +1260,30 @@ function KamalView() {
                   <div className="kmc-result-head">
                     <KmIcon n={/اجتماع|موعد/.test(c.title) ? 'calendar' : c.link?.startsWith('/secretary/files/') ? 'file' : 'doc'} />
                     <b>{c.title}</b>
-                    {c.status && <span className="kmc-chip tone-gold">{c.status}</span>}
+                    {c.status && (
+                      <span className={`kmc-chip ${statusTone(c.status)}`}>
+                        {statusTone(c.status) === 'tone-green' && <KmIcon n="check" />}
+                        {c.status}
+                      </span>
+                    )}
                   </div>
-                  {c.owner && <p className="kmc-result-owner">المسؤول: {c.owner}</p>}
+                  {c.owner && (
+                    <p className="kmc-result-line kmc-result-owner">
+                      <span>
+                        <span className="kmc-result-k">المسؤول:</span> {c.owner}
+                      </span>
+                    </p>
+                  )}
                   {c.lines.map((l, j) => (
-                    <p key={j}>{l}</p>
+                    <ResultLine key={j} line={l} />
                   ))}
                   {c.link && (
-                    <button type="button" className="kmc-btn" onClick={() => openCard(c)}>
-                      <KmIcon n={c.link.startsWith('/secretary/files/') ? 'file' : 'back'} />
-                      {c.link.startsWith('/secretary/files/') ? 'نزّل الملف' : 'افتح في النظام'}
-                    </button>
+                    <div className="kmc-result-acts">
+                      <button type="button" className="kmc-btn kmc-btn--line" onClick={() => openCard(c)}>
+                        {c.link.startsWith('/secretary/files/') ? 'نزّل الملف' : 'افتح في النظام'}
+                        <KmIcon n={c.link.startsWith('/secretary/files/') ? 'file' : 'arrowL'} />
+                      </button>
+                    </div>
                   )}
                 </div>
               ))}
@@ -1291,9 +1408,10 @@ function KamalView() {
           </button>
         </div>
       )}
-      {plusOpen && (
-        <div className="kmc-plus" role="menu">
-          {HOME_ACTIONS.map((a) => (
+      {menu && (
+        <div className={`kmc-plus ${menu === 'files' ? 'kmc-plus--files' : ''}`} role="menu" aria-label={menu === 'files' ? 'ملفات إكسل جاهزة' : `ماذا يستطيع ${agentName} أن يفعل؟`}>
+          {menu === 'files' && <p className="kmc-plus-head">ملف إكسل من بيانات النظام — جاهز للتنزيل</p>}
+          {(menu === 'files' ? FILE_ACTIONS : HOME_ACTIONS).map((a) => (
             <button key={a.key} type="button" role="menuitem" onClick={() => runAction(a)} disabled={locked && a.key !== 'brief'}>
               <KmIcon n={a.icon} />
               <span>
@@ -1363,6 +1481,17 @@ function KamalView() {
         <div className="kmc-tools-row">
           <button
             type="button"
+            className={`kmc-tool ${menu === 'files' ? 'is-on' : ''}`}
+            onClick={() => setMenu((m) => (m === 'files' ? null : 'files'))}
+            disabled={rec !== 'idle'}
+            aria-label="ملف إكسل"
+            title={`ملف إكسل من بيانات النظام يجهّزه ${agentName}`}
+            aria-expanded={menu === 'files'}
+          >
+            <KmIcon n="file" />
+          </button>
+          <button
+            type="button"
             className={`kmc-tool ${voiceMode ? 'is-on' : ''}`}
             onClick={() => void toggleVoiceMode()}
             disabled={voiceSaving}
@@ -1374,12 +1503,12 @@ function KamalView() {
           </button>
           <button
             type="button"
-            className={`kmc-tool ${plusOpen ? 'is-on' : ''}`}
-            onClick={() => setPlusOpen((o) => !o)}
+            className={`kmc-tool ${menu === 'plus' ? 'is-on' : ''}`}
+            onClick={() => setMenu((m) => (m === 'plus' ? null : 'plus'))}
             disabled={rec !== 'idle'}
             aria-label={`ماذا يستطيع ${agentName} أن يفعل؟`}
             title={`ماذا يستطيع ${agentName} أن يفعل؟`}
-            aria-expanded={plusOpen}
+            aria-expanded={menu === 'plus'}
           >
             <KmIcon n="plus" />
           </button>
@@ -1395,7 +1524,10 @@ function KamalView() {
           </button>
         </div>
       </form>
-      <p className="kmc-foot-note">{agentName} سكرتيرك الخاص: يرى أسماء الموظفين والزبائن، وينفّذ ما تطلبه أنت فقط.</p>
+      <p className="kmc-foot-note" title={`${agentName} سكرتيرك الخاص: يرى أسماء الموظفين والزبائن، وينفّذ ما تطلبه أنت فقط.`}>
+        <KmIcon n="shield" />
+        {agentName} | مساعد ذكي ضمن نظام شركة الأماني المتحدة
+      </p>
     </div>
   )
 
@@ -1429,8 +1561,8 @@ function KamalView() {
 
   const inChat = chats.length > 0 || historyLoading || historyFailed || !!proposal
   return (
-    <div dir="rtl" className={`kmc-shell kmc-shell--page ${drawer ? `has-${drawer}` : ''}`}>
-      <aside className="kmc-rail" aria-label={`قائمة ${agentName}`}>
+    <div dir="rtl" className={`kmc-shell kmc-shell--page ${drawer ? `has-${drawer}` : ''} ${panels.rail ? 'no-rail' : ''} ${panels.hist ? 'no-hist' : ''}`}>
+      <aside className="kmc-rail" aria-label={`قائمة ${agentName}`} aria-hidden={!narrow && panels.rail ? true : undefined} inert={!narrow && panels.rail ? true : undefined}>
         <button type="button" className="kmc-brand" onClick={() => openArea('home')} disabled={busy} title={`واجهة ${agentName}`}>
           <span className="kmc-brand-logo">
             <img src={`${import.meta.env.BASE_URL}favicon.png?v=3`} alt="شعار شركة الأماني المتحدة" />
@@ -1444,7 +1576,7 @@ function KamalView() {
           <KamalOrb size={50} busy={busy} speaking={speakingMsg} />
           <span>
             <b>{agentName}</b>
-            <small>السكرتير الخاص</small>
+            <small>السكرتير الذكي</small>
           </span>
         </button>
         <nav className="kmc-rail-nav" aria-label={`أقسام ${agentName}`}>
@@ -1472,28 +1604,49 @@ function KamalView() {
         <KamalArcs />
       </aside>
       <main className="kmc-main">
-        <div className="kmc-topbar">
-          <button type="button" className="kmc-iconbtn" onClick={() => setDrawer('rail')} aria-label="القائمة">
-            <KmIcon n="menu" />
+        <KamalSwoosh className="kmc-swoosh--tr" />
+        <KamalSwoosh className="kmc-swoosh--tl" />
+        <header className="kmc-head">
+          <button
+            type="button"
+            className="kmc-fold"
+            onClick={() => togglePanel('rail')}
+            aria-label={narrow ? 'القائمة' : panels.rail ? 'أظهر القائمة' : 'أخفِ القائمة'}
+            title={narrow ? 'القائمة' : panels.rail ? 'أظهر القائمة' : 'أخفِ القائمة'}
+            aria-expanded={narrow ? drawer === 'rail' : !panels.rail}
+          >
+            <KmIcon n={narrow ? 'menu' : panels.rail ? 'foldL' : 'foldR'} />
           </button>
-          <span className="kmc-topbar-brand">
-            <KamalOrb size={34} busy={busy} speaking={speakingMsg} />
-            {agentName}
-          </span>
-          <button type="button" className="kmc-iconbtn kmc-bell" onClick={openNotifs} aria-label="التنبيهات">
-            <KmIcon n="bell" />
-            {unread > 0 && <span className="kmc-dot">{unread > 99 ? '99+' : unread}</span>}
+          <button type="button" className="kmc-head-title" onClick={() => openArea('home')} disabled={busy} title={`واجهة ${agentName}`}>
+            <span className="kmc-head-name">
+              <b>{agentName}</b>
+              <KamalKnot size={narrow ? 34 : 44} busy={busy} speaking={speakingMsg} />
+            </span>
+            <small>مساعدك الذكي لإدارة الأعمال واتخاذ القرارات</small>
           </button>
-          <button type="button" className="kmc-iconbtn" onClick={() => setDrawer('history')} aria-label="المحادثات">
-            <KmIcon n="history" />
+          {narrow && (
+            <button type="button" className="kmc-fold kmc-bell" onClick={openNotifs} aria-label="التنبيهات" title="التنبيهات">
+              <KmIcon n="bell" />
+              {unread > 0 && <span className="kmc-dot">{unread > 99 ? '99+' : unread}</span>}
+            </button>
+          )}
+          <button
+            type="button"
+            className="kmc-fold"
+            onClick={() => togglePanel('hist')}
+            aria-label={narrow ? 'المحادثات' : panels.hist ? 'أظهر المحادثات' : 'أخفِ المحادثات'}
+            title={narrow ? 'المحادثات' : panels.hist ? 'أظهر المحادثات' : 'أخفِ المحادثات'}
+            aria-expanded={narrow ? drawer === 'history' : !panels.hist}
+          >
+            <KmIcon n={narrow ? 'history' : panels.hist ? 'foldR' : 'foldL'} />
           </button>
-        </div>
+        </header>
         <div className="kmc-scroll" ref={scroller}>
           {inChat ? thread : areaPane}
         </div>
         {composer}
       </main>
-      <aside className="kmc-history" aria-label="سجل المحادثات">
+      <aside className="kmc-history" aria-label="سجل المحادثات" aria-hidden={!narrow && panels.hist ? true : undefined} inert={!narrow && panels.hist ? true : undefined}>
         {historyPanel}
       </aside>
       {drawer && <button type="button" className="kmc-scrim" aria-label="إغلاق" onClick={() => setDrawer(null)} />}

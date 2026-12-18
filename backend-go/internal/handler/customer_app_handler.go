@@ -859,13 +859,13 @@ func (h *CustomerAppHandler) AdminMailTest(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if !h.mail.Configured() {
-		WriteError(w, http.StatusBadRequest, "إعدادات Gmail ناقصة بملف .env (SMTP_HOST, SMTP_USER, SMTP_PASS)")
+		WriteError(w, http.StatusBadRequest, "إعدادات Gmail ناقصة على الخادم")
 		return
 	}
 	if err := h.mail.Send(to, "تجربة إيميل — الأماني", mail.OtpHTML("المالك", "123456", "signup")); err != nil {
 		msg := err.Error()
 		if strings.Contains(msg, "535") || strings.Contains(strings.ToLower(msg), "username and password") {
-			msg = "Gmail رفض الدخول — تأكد أن SMTP_PASS هي «كلمة سر التطبيق» (16 حرفاً) لا كلمة سر البريد، وأن التحقق بخطوتين مفعّل. (" + msg + ")"
+			msg = "Gmail رفض الدخول — تأكد أن كلمة السر على الخادم هي «كلمة سر التطبيق» (16 حرفاً) لا كلمة سر البريد، وأن التحقق بخطوتين مفعّل. (" + msg + ")"
 		} else if strings.Contains(msg, "timeout") || strings.Contains(msg, "refused") {
 			msg = "ما كدرنا نوصل لـGmail — يمكن المنفذ 587 مسدود من الاستضافة. (" + msg + ")"
 		}

@@ -222,7 +222,7 @@ func (s *BriefingService) run(id string) {
 		status, msg := BriefingFailed, AIErrorText(err)
 		switch {
 		case errors.Is(err, ErrAIBudget) || strings.Contains(err.Error(), ErrAIBudget.Error()):
-			status, msg = BriefingPaused, "وقف لأن حد صرف كمال اليومي خلص. اللي انكتب محفوظ — اضغط «كمّل» باچر أو بعد ما ترفع الحد (AI_IRIS_DAILY_USD) ويكمل من نفس القسم."
+			status, msg = BriefingPaused, "وقف لأن حد الصرف اليومي خلص. اللي انكتب محفوظ — اضغط «كمّل» باچر، أو ارفع السقف من «الصرف» ويكمل من نفس القسم."
 		case errors.Is(err, ErrSecretaryCap):
 			status, msg = BriefingPaused, "وقف لأن كمال وصل عدد طلباته اليومي. اللي انكتب محفوظ — اضغط «كمّل» باچر ويكمل من نفس القسم."
 		case errors.Is(err, ErrSecretaryOff):

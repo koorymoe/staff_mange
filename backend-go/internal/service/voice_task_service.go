@@ -77,7 +77,7 @@ const voiceTaskPrompt = `أنت «ماتركس» بنظام شركة الأما�
 // TaskDraft يحوّل فويس المدير لمسودة مهمة.
 func (s *VoiceAnalysisService) TaskDraft(ctx context.Context, audio []byte, contentType string, emps []VoiceTaskEmployee) (*VoiceTaskDraft, error) {
 	if !s.Enabled() {
-		return nil, errors.New("تحويل الصوت لنص مطفي على السيرفر (WHISPER_URL)")
+		return nil, errors.New("تحويل الصوت لنص مطفي على الخادم")
 	}
 	text, err := s.transcribe(ctx, audio, contentType)
 	if err != nil {

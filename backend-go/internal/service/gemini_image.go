@@ -98,7 +98,7 @@ type geminiImageResp struct {
 // Generate يرجّع الصورة ونوعها والموديل الي رسمها.
 func (g *GeminiImage) Generate(ctx context.Context, prompt, aspect string) ([]byte, string, string, error) {
 	if g == nil {
-		return nil, "", "", errors.New("الصور التصورية مطفية (ماكو GEMINI_API_KEY بالسيرفر)")
+		return nil, "", "", errors.New("الصور التصورية مطفية على الخادم")
 	}
 	if !g.take() {
 		return nil, "", "", ErrImageCap

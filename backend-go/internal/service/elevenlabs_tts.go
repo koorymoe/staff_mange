@@ -28,7 +28,7 @@ const (
 	ttsCacheSize = 64
 )
 
-var ErrTTSOff = errors.New("صوت كمال غير مربوط — ضع ELEVENLABS_API_KEY وELEVENLABS_VOICE_ID (أو GEMINI_API_KEY للاحتياط)")
+var ErrTTSOff = errors.New("صوت كمال غير مربوط على الخادم")
 
 type ElevenLabsTTS struct {
 	key, voice, model, base string
