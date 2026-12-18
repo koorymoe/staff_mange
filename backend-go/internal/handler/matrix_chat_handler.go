@@ -231,7 +231,8 @@ func (h *MatrixChatHandler) prepare(w http.ResponseWriter, r *http.Request) *cha
 		return nil
 	}
 	if !h.agent.Enabled("CHAT") {
-		WriteError(w, http.StatusServiceUnavailable, "ماتركس غير مفعّل الآن — مفتاح الذكاء غير مضبوط على الخادم")
+		// (مراجعة 12-19) سبب الإطفاء (مفتاح/خادم) للمالك والمدير بس — الموظف يشوف «غير متاح»
+		WriteError(w, http.StatusServiceUnavailable, chatOffMsg(isTopRole(r)))
 		return nil
 	}
 	var today int
@@ -345,7 +346,7 @@ func (h *MatrixChatHandler) Send(w http.ResponseWriter, r *http.Request) {
 	opts.MaxTokens = chatMaxTokensSync
 	run, err := h.agent.ChatStream("CHAT", in.system, in.turns, in.prompt, in.img, opts)
 	if err != nil || strings.TrimSpace(run.Answer) == "" {
-		WriteError(w, http.StatusBadGateway, chatFailMsg(err))
+		WriteError(w, http.StatusBadGateway, chatFailMsg(err, isTopRole(r)))
 		return
 	}
 	reply, err := h.save(in, run)
@@ -389,7 +390,7 @@ func (h *MatrixChatHandler) Stream(w http.ResponseWriter, r *http.Request) {
 		return // المستخدم وكّف — ما نحفظ نص ناقص
 	}
 	if err != nil || strings.TrimSpace(run.Answer) == "" {
-		send(map[string]string{"type": "error", "text": chatFailMsg(err)})
+		send(map[string]string{"type": "error", "text": chatFailMsg(err, isTopRole(r))})
 		return
 	}
 	reply, err := h.save(in, run)
@@ -428,14 +429,24 @@ var arabicDays = [...]string{"الأحد", "الاثنين", "الثلاثاء",
 
 func arabicWeekday(d time.Weekday) string { return arabicDays[d] }
 
-func chatFailMsg(err error) string {
+// chatFailMsg رسالة فشل الرد. top = المالك أو مدير النظام: هم بس يشوفون أرقام الصرف
+// و«ارفع السقف» (ع 12-19: «ميصير يطلعن بالواجهات هاي الأشياء» للموظفين العاديين).
+func chatFailMsg(err error, top bool) string {
 	if errors.Is(err, service.ErrAgentOff) {
 		return "ماتركس متوقف الآن"
 	}
 	if errors.Is(err, service.ErrAIBudget) {
-		return service.AIBudgetText()
+		return service.AIBudgetTextFor(top)
 	}
 	return "ماتركس ما گدر يرد هسه — جرّب بعد شوية"
+}
+
+// chatOffMsg ماتركس مطفي: المالك والمدير يعرفون السبب، والموظف يشوف «غير متاح» بس.
+func chatOffMsg(top bool) string {
+	if top {
+		return "ماتركس غير مفعّل الآن — مفتاح الذكاء غير مضبوط على الخادم"
+	}
+	return "ماتركس غير متاح حالياً — جرّب بعد شوية"
 }
 
 // save يحفظ رسالة المستخدم والرد ويحدّث العنوان والذاكرة.

@@ -263,7 +263,11 @@ func (h *FormulaHandler) Draft(w http.ResponseWriter, r *http.Request) {
 	d, err := h.svc.Draft(middleware.EmployeeIDFromContext(r), in)
 	if err != nil {
 		if errors.Is(err, service.ErrAgentOff) {
-			WriteError(w, http.StatusServiceUnavailable, "ماتركس مطفي هسه — تگدر تكتب المعادلة بإيدك")
+			WriteError(w, http.StatusServiceUnavailable, "ماتركس غير متاح هسه — تگدر تكتب المعادلة بإيدك")
+			return
+		}
+		if errors.Is(err, service.ErrFormulaDraftFailed) {
+			WriteError(w, http.StatusBadGateway, err.Error())
 			return
 		}
 		formulaErr(w, err)

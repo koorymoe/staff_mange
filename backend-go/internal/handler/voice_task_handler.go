@@ -1,7 +1,9 @@
 package handler
 
 import (
+	"log"
 	"net/http"
+	"strings"
 
 	"staffmange-api/internal/middleware"
 	"staffmange-api/internal/model"
@@ -78,8 +80,20 @@ func (h *VoiceTaskHandler) Draft(w http.ResponseWriter, r *http.Request) {
 	}
 	d, err := h.voice.TaskDraft(r.Context(), data, ct, emps)
 	if err != nil {
-		WriteError(w, http.StatusBadGateway, err.Error())
+		// (مراجعة 12-19) الموجّه مو بالضرورة المالك: نص الخطأ الفني (اسم الموديل، المفتاح،
+		// الحد اليومي، رد المزوّد) ينكتب بالسجل، والمستخدم ياخذ رسالة يفهمها.
+		log.Printf("voice task draft: %v", err)
+		WriteError(w, http.StatusBadGateway, voiceDraftUserMsg(err))
 		return
 	}
 	WriteJSON(w, http.StatusOK, d)
+}
+
+// voiceDraftUserMsg يترك بس الرسائل الي يگدر المستخدم يسوي بيها شي (ما انسمع كلام)،
+// والباقي «تعذّر» عام — بلا تفاصيل الخادم.
+func voiceDraftUserMsg(err error) string {
+	if m := err.Error(); strings.HasPrefix(m, "ما انسمع كلام") {
+		return m
+	}
+	return "تعذّر تحويل الفويس لمهمة هسه — جرّب مرة ثانية أو اكتبها بإيدك"
 }

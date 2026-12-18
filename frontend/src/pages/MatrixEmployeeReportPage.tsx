@@ -113,7 +113,7 @@ export default function MatrixEmployeeReportPage() {
       {rep && (
         <>
           <MatrixNote className="!p-4 !text-base !leading-8">
-            {rep.summary} <span className="text-[11px] opacity-60">{rep.summaryBy === 'MODEL' ? '(🧠 هايكو)' : '(📏 القواعد)'}</span>
+            {rep.summary} <span className="text-[11px] opacity-60">{rep.summaryBy === 'MODEL' ? '(🧠 ماتركس)' : '(📏 القواعد)'}</span>
           </MatrixNote>
 
           <Section title={`📝 حركاته بالنظام ${rep.day === todayBaghdad() ? 'اليوم' : 'في هذا اليوم'} — ${(rep.activity ?? []).reduce((n, a) => n + a.count, 0)} حركة`}>
