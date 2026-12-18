@@ -81,6 +81,11 @@ func (d *Doc) DXF() string {
 			all.DefineLayer(l.Name, l.Color, l.Desc)
 		}
 		dx := gap * float64(i)
+		off := len(all.blocks)
+		for _, bl := range s.blocks {
+			bl.base = Pt{bl.base.X + dx, bl.base.Y}
+			all.blocks = append(all.blocks, bl)
+		}
 		for _, it := range s.items {
 			cp := it
 			cp.pts = make([]Pt, len(it.pts))
@@ -88,6 +93,9 @@ func (d *Doc) DXF() string {
 				cp.pts[k] = Pt{p.X + dx, p.Y}
 			}
 			cp.c = Pt{it.c.X + dx, it.c.Y}
+			if cp.grp > 0 {
+				cp.grp += off
+			}
 			all.items = append(all.items, cp)
 		}
 	}

@@ -457,6 +457,7 @@ func (n *netCalc) topology(info TitleInfo) *Canvas {
 		x, y float64
 		s    string
 		ts   TextStyle
+		node *netNode
 	}
 	labels := []lbl{}
 	for _, nd := range n.nodes {
@@ -469,7 +470,7 @@ func (n *netCalc) topology(info TitleInfo) *Canvas {
 		}
 		lw := math.Max(slot-1, 14)
 		yy := nd.y + 6.6*s + 2
-		labels = append(labels, lbl{nd.x, yy, Fit(strings.ToUpper(nd.ID)+" · "+name, 1.75, lw), TextStyle{Size: 1.75, Bold: true, Anchor: "middle", Color: Navy}})
+		labels = append(labels, lbl{nd.x, yy, Fit(strings.ToUpper(nd.ID)+" · "+name, 1.75, lw), TextStyle{Size: 1.75, Bold: true, Anchor: "middle", Color: Navy}, nd})
 		sub := []string{}
 		if nd.Model != "" {
 			sub = append(sub, nd.Model)
@@ -489,7 +490,7 @@ func (n *netCalc) topology(info TitleInfo) *Canvas {
 		}
 		for _, sline := range sub {
 			yy += 2.3
-			labels = append(labels, lbl{nd.x, yy, Fit(sline, 1.5, lw), TextStyle{Size: 1.5, Anchor: "middle", Color: Gray}})
+			labels = append(labels, lbl{nd.x, yy, Fit(sline, 1.5, lw), TextStyle{Size: 1.5, Anchor: "middle", Color: Gray}, nd})
 		}
 		nd.bottom = yy + 1.2
 	}
@@ -515,17 +516,21 @@ func (n *netCalc) topology(info TitleInfo) *Canvas {
 		}
 		c.Text("N-LINK", nd.x+1, nd.y-6*s-1.2, txt, TextStyle{Size: 1.6, Color: st.Stroke})
 	}
-	// الأجهزة
+	// الأجهزة — كل جهاز بتسمياته بلوك واحد بالـDXF (يتحرك ككتلة ومعلوماته تنعدّ)
 	for _, nd := range n.nodes {
+		c.BeginBlock(nd.ID, "N-DEVC", Pt{nd.x, nd.y}, n.attrs(nd))
 		DeviceIcon(c, nd.Type, nd.x, nd.y, s)
 		if nd.Count > 1 {
 			bx := nd.x + 7*s
 			c.Circle("N-DEVC", bx, nd.y-4.2*s, 2.6, Style{Fill: DCRed, Solid: true})
 			c.Text("N-DEVC", bx, nd.y-4.2*s, fmt.Sprintf("×%d", nd.Count), TextStyle{Size: 1.7, Bold: true, Anchor: "middle", Middle: true, Color: "#ffffff"})
 		}
-	}
-	for _, l := range labels {
-		c.Text("N-TEXT", l.x, l.y, l.s, l.ts)
+		for _, l := range labels {
+			if l.node == nd {
+				c.Text("N-TEXT", l.x, l.y, l.s, l.ts)
+			}
+		}
+		c.EndBlock()
 	}
 	// الدليل والملاحظات
 	bx, by, bw, _ := sh.Bottom()
@@ -555,6 +560,31 @@ func (n *netCalc) topology(info TitleInfo) *Canvas {
 	}
 	c.Notes("N-TEXT", bx, by, bw-lw-6, "NOTES / ملاحظات", notes, 1.75)
 	return c
+}
+
+// attrs معلومات الجهاز ببلوك الأوتوكاد.
+func (n *netCalc) attrs(nd *netNode) [][2]string {
+	a := [][2]string{{"ID", nd.ID}, {"TYPE", nd.Type}}
+	add := func(k, v string) {
+		if strings.TrimSpace(v) != "" {
+			a = append(a, [2]string{k, v})
+		}
+	}
+	add("NAME", nd.Name)
+	add("MODEL", nd.Model)
+	if nd.Count > 1 {
+		add("QTY", fmt.Sprintf("%d", nd.Count))
+	}
+	add("IP", nd.IP)
+	if nd.VLAN > 0 {
+		add("VLAN", fmt.Sprintf("%d", nd.VLAN))
+	}
+	if nd.parent >= 0 {
+		add("UPLINK", n.nodes[nd.parent].ID)
+		add("LINK", nd.Link)
+	}
+	add("LOCATION", nd.Location)
+	return a
 }
 
 func (n *netCalc) rackSheet(info TitleInfo) *Canvas {

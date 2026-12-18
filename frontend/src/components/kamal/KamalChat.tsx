@@ -167,6 +167,11 @@ const TOOL_AR: Record<string, string> = {
   project_delays: 'تأخير المشاريع',
   customer_profile: 'ملف زبون',
   find_booking: 'بحث حجز',
+  // (ع 12-18) كمال يرسم مثل ماتركس
+  draw_electrical: 'مخطط كهرباء',
+  draw_floor_plan: 'مخطط معماري',
+  draw_network: 'مخطط شبكة',
+  concept_render: 'صورة تصورية',
 }
 const toolName = (t: string) => TOOL_AR[t] ?? t
 

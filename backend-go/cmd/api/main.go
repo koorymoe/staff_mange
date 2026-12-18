@@ -3813,6 +3813,9 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 				log.Printf("rework detector: انفتح %d طلب خطأ فني", n)
 			}
 		})
+		// 📐 محرّك الرسم — مشترك بين ماتركس وكمال (ع 12-18)
+		drawingSvc := service.NewMatrixDrawingService(db, service.NewElecDesignService(db, designSetService, notificationRepo),
+			service.NewGeminiImage(cfg.GeminiAPIKey, cfg.GeminiImageModel, cfg.GeminiDailyCap/5), fileStore)
 		// 🗂️ السكرتير (قرار (ع) 10-22): المالك والمدير بس، كل واحد بذاكرته — docs/secretary.md
 		secRepo := repository.NewSecretaryRepository(db)
 		secHandler := handler.NewSecretaryHandler(secRepo, employeeRepo, extraTaskRepo, notificationRepo, voiceAnalysisService)
@@ -3824,12 +3827,15 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 				Scores: matrixScoreService.Board, ScoreRepo: matrixScoreService.Repo()},
 			NotifyOwner: func(msg string) { _ = notificationRepo.CreateForRole("OWNER", "AI_SUGGESTION", msg) },
 			Quotes:      quotationService,
+			// 📐 (ع 12-18) كمال يرسم مثل ماتركس: كهرباء ومعماري وكاميرات وشبكات
+			Drawings: drawingSvc,
 			// (دازاي 11-16) السكرتير ينفّذ عن المدير: كادر ومواعيد وتنسيق — نفس أوامر ماتركس، بموافقته
 			Orders: service.NewMatrixOrderService(db, nil, service.OrderDeps{Notif: notificationRepo,
 				Bookings: bookingService, Suggest: matrixSuggestService, Actions: aiActionRepo}),
 		}, cfg.AISecretaryDailyCap) // حارس فاتورة
 		irisBrain.SetWebSearch(cfg.AIIrisWebSearch)
 		secHandler.SetBrain(irisBrain)
+		secHandler.SetDrawings(drawingSvc)
 		// (دازاي 12-11) «قاموس الأذن» انحذف من النظام جذرياً — الصوت يتحوّل بلا قاموس ولا تصحيح بعده.
 		// 🎙️ أذن كمال (دازاي 10-29): كل المزوّدات المفعّلة بمفاتيحها، والأساسي AI_IRIS_VOICE.
 		// Whisper ما يدخل بمسار كمال (بطيء وضعيف بالعراقي) — يبقى للإنجازات بس.
@@ -4073,8 +4079,6 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		chatHandler.SetChatModel(cfg.AIModelChat)
 		chatHandler.SetChatEffort(cfg.AIChatEffort)
 		// 📐 (ع 12-17) ماتركس يرسم: مخططات كهرباء ومعماري وكاميرات وشبكات (A3 + DXF) وصور تصورية
-		drawingSvc := service.NewMatrixDrawingService(db, service.NewElecDesignService(db, designSetService, notificationRepo),
-			service.NewGeminiImage(cfg.GeminiAPIKey, cfg.GeminiImageModel, cfg.GeminiDailyCap/5), fileStore)
 		drawingSvc.RegisterDrawingTools(agent)
 		chatHandler.SetDrawings(drawingSvc)
 		drawingHandler := handler.NewMatrixDrawingHandler(drawingSvc)
@@ -4136,6 +4140,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		secs["matrix"].Set("GET /api/matrix/drawings", "matrix.get_drawings", drawingHandler.List)
 		secs["matrix"].Set("GET /api/matrix/drawings/{id}", "matrix.get_drawings_by_id", drawingHandler.Get)
 		secs["matrix"].Set("GET /api/matrix/drawings/{id}/dxf", "matrix.get_drawings_by_id_dxf", drawingHandler.DXF)
+		secs["matrix"].Set("GET /api/matrix/drawings/{id}/export/{format}", "matrix.get_drawings_by_id_export_by_format", drawingHandler.Export)
 		secs["matrix"].Set("GET /api/matrix/lessons", "matrix.get_lessons", chatHandler.Lessons)
 		secs["matrix"].Set("DELETE /api/matrix/lessons/{id}", "matrix.delete_lessons_by_id", chatHandler.DisableLesson)
 		secs["matrix"].Set("POST /api/matrix/lessons/{id}/approve", "matrix.post_lessons_by_id_approve", chatHandler.ApproveLesson)

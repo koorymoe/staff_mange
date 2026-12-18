@@ -280,6 +280,17 @@ func (m *nameMask) Hide(text string) string {
 	return text
 }
 
+// HasName بالنص اسم موظف؟ يشتغل حتى بوضع السكرتير (الأسماء تظهر إله) — للي يطلع
+// لمزوّد ثاني (مثل الصور التصورية) لأن الاستثناء للسكرتير وحده مو لغيره.
+func (m *nameMask) HasName(text string) bool {
+	if m == nil {
+		return false
+	}
+	c := *m
+	c.plain, c.tag, c.order = false, map[string]int{}, nil
+	return c.Hide(text) != text
+}
+
 var agentTagRe = regexp.MustCompile(`موظف#(\d+)`)
 
 var speechOrdinals = []string{"الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر"}

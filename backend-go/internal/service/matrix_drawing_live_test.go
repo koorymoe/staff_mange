@@ -82,9 +82,25 @@ func TestMatrixDrawingLive(t *testing.T) {
 	if _, err := s.Get(b, true, ids[0]); err != nil {
 		t.Fatalf("المالك والمدير يشوفون: %v", err)
 	}
-	dxf, _, err := s.DXF(a, false, ids[0])
-	if err != nil || !strings.HasSuffix(dxf, "EOF\n") {
+	dxf, err := s.Export(a, false, ids[0], "dxf")
+	if err != nil || !strings.HasSuffix(string(dxf.Data), "EOF\n") || !strings.Contains(string(dxf.Data), "ANSI_1256") {
 		t.Fatalf("DXF: %v", err)
+	}
+	// صيغ برامج التصميم (ع 12-18): المعماري ← IFC وOBJ، والشبكة بس draw.io
+	if d.Formats == nil || strings.Join(d.Formats, ",") != "dxf,ifc,obj" {
+		t.Fatalf("الصيغ: %v", d.Formats)
+	}
+	if f, err := s.Export(a, false, ids[0], "ifc"); err != nil || !strings.HasPrefix(string(f.Data), "ISO-10303-21;") {
+		t.Fatalf("IFC: %v", err)
+	}
+	if f, err := s.Export(a, false, ids[0], "obj"); err != nil || f.Ext != "zip" || len(f.Data) < 200 {
+		t.Fatalf("OBJ: %v", err)
+	}
+	if _, err := s.Export(a, false, ids[0], "drawio"); err != ErrDrawingFormat {
+		t.Fatalf("draw.io للمعماري لازم «غير متوفرة»: %v", err)
+	}
+	if _, err := s.Export(b, false, ids[0], "ifc"); err != ErrDrawingHidden {
+		t.Fatalf("صيغة رسمة غيره لازم «مو موجودة»: %v", err)
 	}
 	if rows, _ := s.List(a); len(rows) != 1 || rows[0].Kind != "floorplan" {
 		t.Fatalf("القائمة: %+v", rows)

@@ -618,13 +618,15 @@ func devType(t string) string {
 }
 
 // devicesLayer يرسم الأجهزة والتغطية والتسليك. يرجّع صفوف الجدول ومجموع الكابل.
-func devicesLayer(c *Canvas, m mapper, p *planCalc, spec PlanSpec) ([][]string, float64) {
-	devs := append([]Device(nil), spec.Devices...)
+// resolveDevices الأجهزة بعد التوحيد: الأنواع، الرك التلقائي، الأسماء (CAM-01)، والغرفة —
+// نفسها للمخطط والـDXF والنموذج الثلاثي (IFC/OBJ) حتى الأسماء تتطابق.
+func (p *planCalc) resolveDevices(spec PlanSpec) (devs []Device, infos []devInfo, rack, spine int) {
+	devs = append([]Device(nil), spec.Devices...)
 	for i := range devs {
 		devs[i].Type = devType(devs[i].Type)
 	}
 	// الرك: المعطى، وإلا يتحط تلقائياً بغرفة الشبكة/المخزن
-	rack := -1
+	rack = -1
 	for i, d := range devs {
 		if d.Type == "rack" {
 			rack = i
@@ -655,7 +657,7 @@ func devicesLayer(c *Canvas, m mapper, p *planCalc, spec PlanSpec) ([][]string, 
 		p.warn = append(p.warn, fmt.Sprintf("ما انطى موقع للرك — حطيته بـ«%s». غيّره بجهاز type=rack إذا تريد مكان ثاني.", r.Name))
 	}
 	// العمود الفقري للتسليك: أكبر ممر
-	spine := -1
+	spine = -1
 	for i, r := range p.rooms {
 		if p.types[i] == "corridor" || p.types[i] == "hall" || p.types[i] == "lobby" {
 			if spine < 0 || r.W*r.D > p.rooms[spine].W*p.rooms[spine].D {
@@ -664,7 +666,7 @@ func devicesLayer(c *Canvas, m mapper, p *planCalc, spec PlanSpec) ([][]string, 
 		}
 	}
 	counters := map[string]int{}
-	infos := make([]devInfo, len(devs))
+	infos = make([]devInfo, len(devs))
 	for i, d := range devs {
 		pre := devPrefix[d.Type]
 		if pre == "" {
@@ -685,6 +687,11 @@ func devicesLayer(c *Canvas, m mapper, p *planCalc, spec PlanSpec) ([][]string, 
 		}
 		infos[i] = devInfo{id: id, kind: d.Type, room: rn, poe: d.PoE}
 	}
+	return devs, infos, rack, spine
+}
+
+func devicesLayer(c *Canvas, m mapper, p *planCalc, spec PlanSpec) ([][]string, float64) {
+	devs, infos, rack, spine := p.resolveDevices(spec)
 	// التسليك أول (تحت الرموز)
 	total := 0.0
 	if rack >= 0 && !spec.NoCabling {
@@ -754,6 +761,7 @@ func devicesLayer(c *Canvas, m mapper, p *planCalc, spec PlanSpec) ([][]string, 
 		q := m.P(d.X, d.Y)
 		inf := infos[i]
 		poe := d.PoE
+		c.BeginBlock(inf.id, "T-DATA", q, nil)
 		switch d.Type {
 		case "camera":
 			camGlyph(c, q.X, q.Y, camDir(p, d)-90, 1)
@@ -797,6 +805,8 @@ func devicesLayer(c *Canvas, m mapper, p *planCalc, spec PlanSpec) ([][]string, 
 			col = DataBl
 		}
 		c.Text("A-ANNO", q.X+2.6, q.Y-2.2, inf.id, TextStyle{Size: 1.7, Bold: true, Color: col})
+		c.blocks[len(c.blocks)-1].attrs = deviceAttrs(d, inf, poe)
+		c.EndBlock()
 		kind := map[string]string{"camera": "Bullet", "dome": "Dome", "ptz": "PTZ", "fisheye": "Fisheye 360°", "ap": "Wi-Fi 6 AP", "data": "Cat6 outlet", "rack": "Rack / NVR", "reader": "Access ctrl", "smoke": "Smoke det.", "tv": "Display"}[d.Type]
 		if kind == "" {
 			kind = d.Type
@@ -821,6 +831,24 @@ func devicesLayer(c *Canvas, m mapper, p *planCalc, spec PlanSpec) ([][]string, 
 	}
 	sort.SliceStable(rows, func(i, j int) bool { return rows[i][0] < rows[j][0] })
 	return rows, total
+}
+
+// deviceAttrs معلومات الجهاز ببلوك الأوتوكاد (ATTRIB) — تنعدّ بـDATAEXTRACTION.
+func deviceAttrs(d Device, inf devInfo, poe float64) [][2]string {
+	a := [][2]string{{"ID", inf.id}, {"TYPE", d.Type}}
+	if inf.room != "" {
+		a = append(a, [2]string{"ROOM", inf.room})
+	}
+	if d.Res != "" {
+		a = append(a, [2]string{"RESOLUTION", d.Res})
+	}
+	if poe > 0 {
+		a = append(a, [2]string{"POE_W", fmt.Sprintf("%.1f", poe)})
+	}
+	if inf.cable > 0 {
+		a = append(a, [2]string{"CABLE_M", fmt.Sprintf("%.0f", inf.cable)})
+	}
+	return a
 }
 
 func firstN(s string, n int) string {

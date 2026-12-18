@@ -197,9 +197,13 @@ export interface MatrixDrawing {
   fileUrl: string
   createdAt: string
   hasDxf: boolean
+  /** (ع 12-18) صيغ برامج التصميم: dxf · ifc · obj · drawio */
+  formats?: MatrixDrawingFormat[]
   sheets: string[]
   warnings: string[]
 }
+
+export type MatrixDrawingFormat = 'dxf' | 'ifc' | 'obj' | 'drawio'
 
 /** (المرحلة ٦ب — 12-11) عطلة رسمية: لا تُحذف ولا تُعدَّل — تُوقف بسبب. */
 export interface PublicHoliday {
@@ -868,9 +872,11 @@ export const api = {
   getMatrixChat: (id: string) => request<MatrixChatMessage[]>(`/matrix/chats/${id}`),
   // (ع 12-17) 📐 رسومات ماتركس
   getMatrixDrawing: (id: string) => request<MatrixDrawing>(`/matrix/drawings/${encodeURIComponent(id)}`),
-  downloadMatrixDrawingDXF: async (id: string): Promise<Blob> => {
+  downloadMatrixDrawingDXF: (id: string): Promise<Blob> => api.downloadMatrixDrawing(id, 'dxf'),
+  /** (ع 12-18) الرسمة بصيغة برنامج تصميم — dxf أوتوكاد · ifc ريفت/أرشيكاد · obj ثري دي ماكس · drawio */
+  downloadMatrixDrawing: async (id: string, format: MatrixDrawingFormat): Promise<Blob> => {
     const token = currentToken()
-    const res = await fetch(`${API_URL}/matrix/drawings/${encodeURIComponent(id)}/dxf`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+    const res = await fetch(`${API_URL}/matrix/drawings/${encodeURIComponent(id)}/export/${format}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
     if (!res.ok) {
       const body = await res.json().catch(() => ({}))
       if (res.status === 401) handleSessionExpired(body.error)

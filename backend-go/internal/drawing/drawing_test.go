@@ -24,7 +24,7 @@ func dump(t *testing.T, name string, d *Doc) {
 			t.Fatal(err)
 		}
 	}
-	_ = os.WriteFile(filepath.Join(dir, name+".dxf"), []byte(d.DXF()), 0o644)
+	_ = os.WriteFile(filepath.Join(dir, name+".dxf"), DXFFile(d.DXF()), 0o644)
 }
 
 // validSVG يتأكد إن الـSVG XML سليم (بلا وسم مكسور أو نص مو مهرّب).

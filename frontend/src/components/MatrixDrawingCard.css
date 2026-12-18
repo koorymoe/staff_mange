@@ -1,0 +1,49 @@
+/* ═══ 📐 بطاقة رسمة ماتركس وكمال (ع 12-17، انفصلت 12-18) ═══
+   چانت جوّا MatrixChat.css تحت .mxc-shell — وكمال يعرض نفس البطاقة (MatrixRich)، فصارت
+   بملفها وبلا نطاق (تنطبق جوّا ماتركس وكمال). الألوان ترجع لثيم ماتركس إذا ماكو متغيّراته. */
+:is(.mxc-shell, .kmc-shell) .mxd-card { margin: 10px 0; padding: 10px; border: 1px solid var(--mxc-line2, rgba(96, 165, 250, 0.3)); border-radius: 14px; background: rgba(8, 20, 46, 0.75); }
+:is(.mxc-shell, .kmc-shell) .mxd-card--wait, :is(.mxc-shell, .kmc-shell) .mxd-card--err { display: flex; align-items: center; gap: 10px; color: var(--mxc-muted, #8ea2c6); font-size: 13.5px; }
+:is(.mxc-shell, .kmc-shell) .mxd-card--err { color: #fca5a5; }
+:is(.mxc-shell, .kmc-shell) .mxd-spin { width: 16px; height: 16px; border: 2px solid rgba(56, 189, 248, 0.25); border-top-color: var(--mxc-cyan, #38bdf8); border-radius: 50%; animation: mxd-spin 0.9s linear infinite; }
+@keyframes mxd-spin { to { transform: rotate(360deg); } }
+:is(.mxc-shell, .kmc-shell) .mxd-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+:is(.mxc-shell, .kmc-shell) .mxd-kind { padding: 2px 10px; border-radius: 999px; background: rgba(56, 189, 248, 0.14); color: #7dd3fc; font-size: 12px; font-weight: 800; white-space: nowrap; }
+:is(.mxc-shell, .kmc-shell) .mxd-title { color: #fff; font-size: 14.5px; overflow-wrap: anywhere; }
+:is(.mxc-shell, .kmc-shell) .mxd-tabs { display: flex; gap: 6px; margin-bottom: 8px; overflow-x: auto; }
+:is(.mxc-shell, .kmc-shell) .mxd-tabs button, :is(.mxc-shell, .kmc-shell) .mxd-actions button {
+  padding: 5px 12px; border: 1px solid var(--mxc-line2, rgba(96, 165, 250, 0.3)); border-radius: 10px; background: rgba(15, 30, 64, 0.9);
+  color: #cfe3ff; font-size: 12.5px; font-weight: 700; white-space: nowrap;
+}
+:is(.mxc-shell, .kmc-shell) .mxd-tabs button.is-on { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+:is(.mxc-shell, .kmc-shell) .mxd-actions button:hover:not(:disabled), :is(.mxc-shell, .kmc-shell) .mxd-tabs button:hover { border-color: var(--mxc-cyan, #38bdf8); }
+:is(.mxc-shell, .kmc-shell) .mxd-view { display: block; width: 100%; padding: 0; border: 0; border-radius: 8px; background: #fff; overflow: hidden; cursor: zoom-in; }
+:is(.mxc-shell, .kmc-shell) .mxd-view img { display: block; width: 100%; height: auto; aspect-ratio: 420 / 297; object-fit: contain; background: #fff; }
+:is(.mxc-shell, .kmc-shell) .mxd-view--render img { aspect-ratio: auto; max-height: 520px; object-fit: cover; }
+:is(.mxc-shell, .kmc-shell) .mxd-sum { margin-top: 8px; font-size: 13px; color: #c8d6ee; }
+:is(.mxc-shell, .kmc-shell) .mxd-sum p { margin: 0 0 2px; }
+:is(.mxc-shell, .kmc-shell) .mxd-warn { margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3); font-size: 12.5px; color: #fde68a; }
+:is(.mxc-shell, .kmc-shell) .mxd-warn summary { cursor: pointer; font-weight: 800; }
+:is(.mxc-shell, .kmc-shell) .mxd-warn p { margin: 4px 0 0; }
+:is(.mxc-shell, .kmc-shell) .mxd-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* العرض بحجم كامل — برّا .mxc-shell (portal للـbody) */
+.mxd-full { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; background: rgba(2, 6, 18, 0.92); }
+.mxd-full-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; color: #e8eefb; font-size: 14px; }
+.mxd-full-bar b { margin-inline-end: auto; overflow-wrap: anywhere; }
+.mxd-full-bar button { padding: 5px 12px; border: 1px solid rgba(96, 165, 250, 0.35); border-radius: 10px; background: #0f1e40; color: #e0f2fe; font-weight: 700; cursor: pointer; }
+.mxd-full-bar button.is-on { background: #1d4ed8; }
+.mxd-full-body { flex: 1; overflow: auto; padding: 0 14px 14px; }
+.mxd-full-body img { display: block; min-width: 1100px; width: 100%; height: auto; margin: 0 auto; background: #fff; border-radius: 6px; }
+@media (max-width: 700px) { .mxd-full-body img { min-width: 1400px; } }
+
+/* (ع 12-18) صيغ برامج التصميم — صف ثاني تحت أزرار العرض */
+:is(.mxc-shell, .kmc-shell) .mxd-formats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--mxc-line2, rgba(96, 165, 250, 0.3)); }
+:is(.mxc-shell, .kmc-shell) .mxd-formats > span { color: var(--mxc-muted, #8ea2c6); font-size: 12px; font-weight: 800; margin-inline-end: 2px; }
+:is(.mxc-shell, .kmc-shell) .mxd-formats button {
+  padding: 5px 12px; border: 1px solid var(--mxc-line2, rgba(96, 165, 250, 0.3)); border-radius: 10px; background: rgba(15, 30, 64, 0.9);
+  color: #cfe3ff; font-size: 12.5px; font-weight: 700; white-space: nowrap; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25;
+}
+:is(.mxc-shell, .kmc-shell) .mxd-formats button small { color: var(--mxc-muted, #8ea2c6); font-size: 10.5px; font-weight: 600; }
+:is(.mxc-shell, .kmc-shell) .mxd-formats button:hover:not(:disabled) { border-color: var(--mxc-cyan, #38bdf8); }
+:is(.mxc-shell, .kmc-shell) .mxd-formats button:disabled { opacity: 0.6; cursor: progress; }
+:is(.mxc-shell, .kmc-shell) .mxd-tabs button, :is(.mxc-shell, .kmc-shell) .mxd-actions button { cursor: pointer; }

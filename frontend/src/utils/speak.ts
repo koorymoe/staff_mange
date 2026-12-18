@@ -61,6 +61,7 @@ const serverOff = new Set<SpeechFetcher>() // 404 مرة = ماكو صوت با�
 /** يقطّع الرد لجمل ≤ max حرف بلا ما يضيع شي (نفس قاعدة السيرفر) */
 export function splitSpeech(text: string, max = 400): string[] {
   const clean = text
+    .replace(/\[\[drawing:[0-9a-f-]{36}\]\]/g, '') // (ع 12-18) رمز الرسمة بطاقة بالشاشة، مو كلام
     .replace(/[*#_`•«»]/g, '')
     .replace(/\p{Extended_Pictographic}|\uFE0F/gu, '')
     .replace(/[ \t]+([.!?؟،,؛])/g, '$1')

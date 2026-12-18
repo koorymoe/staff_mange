@@ -1,6 +1,7 @@
 package service
 
 import (
+	"regexp"
 	"strings"
 	"unicode"
 )
@@ -208,6 +209,8 @@ func DetectVoiceIntent(text string) VoiceIntent {
 	return VoiceIntentNone
 }
 
+var drawingTokenRe = regexp.MustCompile(`\[\[drawing:[0-9a-f-]{36}\]\]`)
+
 // SpeechChunkRunes أطول قطعة تنرسل للصوت مرة وحدة — قصيرة حتى أول صوت يطلع بسرعة.
 const SpeechChunkRunes = 400
 
@@ -217,6 +220,8 @@ func SplitSpeech(text string, max int) []string {
 	if max <= 0 {
 		max = SpeechChunkRunes
 	}
+	// (ع 12-18) رمز الرسمة ([[drawing:…]]) بطاقة بالشاشة، مو كلام
+	text = drawingTokenRe.ReplaceAllString(text, "")
 	// (ع 12-18) الأرقام والتواريخ والرموز تصير كلام قبل التقطيع — حتى الطول يتحسب صح
 	text = NormalizeSpeech(text)
 	// الأسطر حدود جمل — نعلّمها بحرف خاص قبل التنظيف (speakable يبدّلها بمسافات)

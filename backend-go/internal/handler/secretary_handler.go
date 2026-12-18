@@ -40,7 +40,12 @@ type SecretaryHandler struct {
 	ears *service.Ears
 	// 🗣️ (12-07) مزوّدات صوت كمال — للحالة بس (الـspeak بمساره)
 	tts *service.TTSChain
+	// 📐 (ع 12-18) رسومات كمال — الرسمة الي انسوّت تنعرض حتى لو نسى رمزها
+	drawings *service.MatrixDrawingService
 }
+
+// SetDrawings محرّك الرسم (نفس ماتركس).
+func (h *SecretaryHandler) SetDrawings(d *service.MatrixDrawingService) { h.drawings = d }
 
 // SetTTS سلسلة الصوت (ElevenLabs ← Gemini) حتى الواجهة تعرف شنو مربوط.
 func (h *SecretaryHandler) SetTTS(t *service.TTSChain) { h.tts = t }
@@ -357,7 +362,18 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 		for _, m := range past {
 			turn.History = append(turn.History, service.SecretaryHistory{Role: m.Role, Text: m.Text})
 		}
+		drawMark := ""
+		if h.drawings != nil {
+			drawMark = h.drawings.DrawingMark(me)
+		}
 		out, err := h.brain.Reply(ctx, turn)
+		if err == nil && out != nil && drawMark != "" {
+			for _, did := range h.drawings.TokensSince(me, drawMark) {
+				if tok := "[[drawing:" + did + "]]"; !strings.Contains(out.Reply, tok) {
+					out.Reply = strings.TrimRight(out.Reply, "\n ") + "\n\n" + tok
+				}
+			}
+		}
 		switch {
 		case err == nil && out != nil:
 			res = out

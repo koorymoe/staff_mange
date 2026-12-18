@@ -75,6 +75,7 @@ type PlanSpec struct {
 	NoCabling   bool     `json:"noCabling,omitempty"`
 	NoFurniture bool     `json:"noFurniture,omitempty"`
 	DrawingNo   string   `json:"drawingNo,omitempty"`
+	Height      float64  `json:"height,omitempty"` // ارتفاع السقف (م) للنموذج الثلاثي — افتراضي ٣
 }
 
 const (

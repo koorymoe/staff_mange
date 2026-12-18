@@ -30,6 +30,8 @@ type SecretaryDeps struct {
 	Quotes *QuotationService
 	// Orders أوامر الحجوزات (دازاي 11-16): تكليف كادر، تثبيت موعد، تنسيق يوم — بموافقة المدير
 	Orders *MatrixOrderService
+	// Drawings (ع 12-18) نفس أدوات رسم ماتركس — كمال للمالك والمدير
+	Drawings *MatrixDrawingService
 }
 
 // NewSecretaryAgent وكيل جديد لكل دور: الأدوات تكتب بطاقاتها ومقترحها على
@@ -49,6 +51,11 @@ func NewSecretaryAgent(d SecretaryDeps, tc *SecretaryTurnCtx) *MatrixAgent {
 	registerExecutiveTools(a, tc)
 	registerDirectiveTool(a, tc)
 	registerOrderTools(a, d.Orders, d.Repo, tc)
+	if d.Drawings != nil {
+		for _, t := range d.Drawings.chatTools(tc.UserID, true, nil) {
+			a.AddTool(t)
+		}
+	}
 	return a
 }
 

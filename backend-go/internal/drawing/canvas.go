@@ -69,6 +69,7 @@ type item struct {
 	text   string
 	w, h   float64
 	href   string
+	grp    int // بلوك (رقمه + ١) — ٠ = حر
 }
 
 // Layer طبقة: اسم (مثل A-WALL) ولون أوتوكاد (ACI).
@@ -87,7 +88,26 @@ type Canvas struct {
 	// DXFScale يضرب الإحداثيات بالـDXF: المخطط المعماري 1:100 = 100 (فيصير الرسم بالملم الحقيقي).
 	DXFScale float64
 	Title    string
+	blocks   []dxfBlock
+	curBlock int
 }
+
+// dxfBlock جهاز كامل كبلوك أوتوكاد: يتحرك ككتلة وحدة ومعلوماته (ATTRIB) تنعدّ
+// بـData Extraction — بدل خطوط متفرقة.
+type dxfBlock struct {
+	name, layer string
+	base        Pt
+	attrs       [][2]string
+}
+
+// BeginBlock كل الي ينرسم لحد EndBlock يصير بلوك واحد بالـDXF (الـSVG ما يتأثر).
+func (c *Canvas) BeginBlock(name, layer string, base Pt, attrs [][2]string) {
+	c.blocks = append(c.blocks, dxfBlock{name: name, layer: layer, base: base, attrs: attrs})
+	c.curBlock = len(c.blocks)
+}
+
+// EndBlock يسد البلوك المفتوح.
+func (c *Canvas) EndBlock() { c.curBlock = 0 }
 
 // NewCanvas ورقة فارغة.
 func NewCanvas(w, h float64) *Canvas {
@@ -107,6 +127,7 @@ func (c *Canvas) add(it item) {
 	if !c.layerSet[it.layer] {
 		c.DefineLayer(it.layer, 7, "")
 	}
+	it.grp = c.curBlock
 	c.items = append(c.items, it)
 }
 
@@ -351,14 +372,17 @@ func dxfLayerName(s string) string {
 	return b.String()
 }
 
+// dxfTextStyle نمط النص بالـDXF: خط TrueType (Arial) — خط الأوتوكاد الافتراضي txt.shx
+// ما بيه حروف عربية فكل النص العربي چان يطلع «؟؟؟» عند المصمم.
+const dxfTextStyle = "AMU"
+
 // DXF يرجّع الرسم كملف DXF. الإحداثيات × DXFScale، وy تنقلب (الأوتوكاد y لفوگ).
+// الأجهزة (BeginBlock) تنكتب بلوكات بمعلوماتها، والباقي كيانات حرة.
 func (c *Canvas) DXF() string {
 	k := c.DXFScale
 	if k <= 0 {
 		k = 1
 	}
-	X := func(x float64) string { return f(x * k) }
-	Y := func(y float64) string { return f((c.H - y) * k) }
 	var b strings.Builder
 	w := func(code int, v string) { fmt.Fprintf(&b, "%d\n%s\n", code, v) }
 	w(0, "SECTION")
@@ -373,10 +397,12 @@ func (c *Canvas) DXF() string {
 	w(10, "0.0")
 	w(20, "0.0")
 	w(9, "$EXTMAX")
-	w(10, X(c.W))
+	w(10, f(c.W*k))
 	w(20, f(c.H*k))
 	w(9, "$LTSCALE")
 	w(40, f(k))
+	w(9, "$TEXTSTYLE")
+	w(7, dxfTextStyle)
 	w(0, "ENDSEC")
 	w(0, "SECTION")
 	w(2, "TABLES")
@@ -422,143 +448,254 @@ func (c *Canvas) DXF() string {
 	w(0, "ENDTAB")
 	w(0, "TABLE")
 	w(2, "STYLE")
-	w(70, "1")
+	w(70, "2")
 	w(0, "STYLE")
 	w(2, "STANDARD")
 	w(70, "0")
 	w(40, "0.0")
-	w(41, "0.8")
+	w(41, "1.0")
 	w(50, "0.0")
 	w(71, "0")
 	w(42, "2.5")
 	w(3, "txt")
 	w(4, "")
+	w(0, "STYLE")
+	w(2, dxfTextStyle)
+	w(70, "0")
+	w(40, "0.0")
+	w(41, "1.0")
+	w(50, "0.0")
+	w(71, "0")
+	w(42, "2.5")
+	w(3, "arial.ttf")
+	w(4, "")
 	w(0, "ENDTAB")
 	w(0, "ENDSEC")
+
+	// الإحداثيات: حرة (نسبة لأصل الورقة) أو داخل بلوك (نسبة لنقطة البلوك)
+	pageX := func(x float64) string { return f(x * k) }
+	pageY := func(y float64) string { return f((c.H - y) * k) }
+	names := c.blockNames()
+	if len(c.blocks) > 0 {
+		w(0, "SECTION")
+		w(2, "BLOCKS")
+		for bi, bl := range c.blocks {
+			bx := func(x float64) string { return f((x - bl.base.X) * k) }
+			by := func(y float64) string { return f((bl.base.Y - y) * k) }
+			w(0, "BLOCK")
+			w(8, "0")
+			w(2, names[bi])
+			if len(bl.attrs) > 0 {
+				w(70, "2")
+			} else {
+				w(70, "0")
+			}
+			w(10, "0.0")
+			w(20, "0.0")
+			w(30, "0.0")
+			w(3, names[bi])
+			for _, it := range c.items {
+				if it.grp == bi+1 {
+					c.dxfEntity(w, it, k, bx, by)
+				}
+			}
+			for ai, a := range bl.attrs {
+				w(0, "ATTDEF")
+				w(8, dxfLayerName(bl.layer))
+				w(10, "0.0")
+				w(20, f(-float64(ai+1)*2.2*k))
+				w(30, "0.0")
+				w(40, f(1.2*k))
+				w(1, dxfText(a[1]))
+				w(3, a[0])
+				w(2, a[0])
+				w(70, "1") // مخفية: المعلومة تنقرا وتنعدّ، والرسمة تبقى نظيفة
+				w(7, dxfTextStyle)
+			}
+			w(0, "ENDBLK")
+			w(8, "0")
+		}
+		w(0, "ENDSEC")
+	}
 	w(0, "SECTION")
 	w(2, "ENTITIES")
+	for _, it := range c.items {
+		if it.grp == 0 {
+			c.dxfEntity(w, it, k, pageX, pageY)
+		}
+	}
+	for bi, bl := range c.blocks {
+		ly := dxfLayerName(bl.layer)
+		w(0, "INSERT")
+		w(8, ly)
+		if len(bl.attrs) > 0 {
+			w(66, "1")
+		}
+		w(2, names[bi])
+		w(10, pageX(bl.base.X))
+		w(20, pageY(bl.base.Y))
+		w(30, "0.0")
+		if len(bl.attrs) == 0 {
+			continue
+		}
+		for ai, a := range bl.attrs {
+			w(0, "ATTRIB")
+			w(8, ly)
+			w(10, pageX(bl.base.X))
+			w(20, f((c.H-bl.base.Y)*k-float64(ai+1)*2.2*k))
+			w(30, "0.0")
+			w(40, f(1.2*k))
+			w(1, dxfText(a[1]))
+			w(2, a[0])
+			w(70, "1")
+			w(7, dxfTextStyle)
+		}
+		w(0, "SEQEND")
+		w(8, ly)
+	}
+	w(0, "ENDSEC")
+	w(0, "EOF")
+	return b.String()
+}
+
+// blockNames أسماء البلوكات: من اسم الجهاز (CAM-01) وما تتكرر.
+func (c *Canvas) blockNames() []string {
+	out := make([]string, len(c.blocks))
+	seen := map[string]int{}
+	for i, bl := range c.blocks {
+		n := "AMU_" + dxfLayerName(bl.name)
+		if n == "AMU_0" {
+			n = fmt.Sprintf("AMU_DEV%d", i+1)
+		}
+		seen[n]++
+		if seen[n] > 1 {
+			n = fmt.Sprintf("%s_%d", n, seen[n])
+		}
+		out[i] = n
+	}
+	return out
+}
+
+// dxfEntity يكتب كيان واحد بالإحداثيات المعطاة (ورقة أو بلوك).
+func (c *Canvas) dxfEntity(w func(int, string), it item, k float64, X, Y func(float64) string) {
+	ly := dxfLayerName(it.layer)
 	lt := func(st Style) {
 		if st.Dash != "" {
 			w(6, "DASHED")
 		}
 	}
-	for _, it := range c.items {
-		ly := dxfLayerName(it.layer)
-		switch it.k {
-		case kLine:
-			w(0, "LINE")
+	switch it.k {
+	case kLine:
+		w(0, "LINE")
+		w(8, ly)
+		lt(it.st)
+		w(10, X(it.pts[0].X))
+		w(20, Y(it.pts[0].Y))
+		w(30, "0.0")
+		w(11, X(it.pts[1].X))
+		w(21, Y(it.pts[1].Y))
+		w(31, "0.0")
+	case kPoly:
+		if it.st.Solid && it.st.Fill != "" && (len(it.pts) == 3 || len(it.pts) == 4) {
+			p := it.pts
+			q := []Pt{p[0], p[1], p[len(p)-1], p[2]} // SOLID بترتيب متعرّج
+			if len(p) == 3 {
+				q = []Pt{p[0], p[1], p[2], p[2]}
+			}
+			w(0, "SOLID")
 			w(8, ly)
-			lt(it.st)
-			w(10, X(it.pts[0].X))
-			w(20, Y(it.pts[0].Y))
-			w(30, "0.0")
-			w(11, X(it.pts[1].X))
-			w(21, Y(it.pts[1].Y))
-			w(31, "0.0")
-		case kPoly:
-			if it.st.Solid && it.st.Fill != "" && (len(it.pts) == 3 || len(it.pts) == 4) {
-				p := it.pts
-				q := []Pt{p[0], p[1], p[len(p)-1], p[2]} // SOLID بترتيب متعرّج
-				if len(p) == 3 {
-					q = []Pt{p[0], p[1], p[2], p[2]}
-				}
-				w(0, "SOLID")
-				w(8, ly)
-				for i, v := range q {
-					w(10+i, X(v.X))
-					w(20+i, Y(v.Y))
-					w(30+i, "0.0")
-				}
-				if it.st.Stroke == "" {
-					continue
-				}
+			for i, v := range q {
+				w(10+i, X(v.X))
+				w(20+i, Y(v.Y))
+				w(30+i, "0.0")
 			}
-			if it.st.Stroke == "" && !(it.st.Fill != "" && !it.st.Solid) {
-				continue
-			}
-			w(0, "POLYLINE")
-			w(8, ly)
-			lt(it.st)
-			w(66, "1")
-			w(10, "0.0")
-			w(20, "0.0")
-			w(30, "0.0")
-			if it.closed {
-				w(70, "1")
-			} else {
-				w(70, "0")
-			}
-			for _, v := range it.pts {
-				w(0, "VERTEX")
-				w(8, ly)
-				w(10, X(v.X))
-				w(20, Y(v.Y))
-				w(30, "0.0")
-			}
-			w(0, "SEQEND")
-			w(8, ly)
-		case kCircle:
-			w(0, "CIRCLE")
-			w(8, ly)
-			lt(it.st)
-			w(10, X(it.c.X))
-			w(20, Y(it.c.Y))
-			w(30, "0.0")
-			w(40, f(it.r*k))
-		case kArc:
-			a0, a1 := it.a0, it.a1
-			if a1 < a0 {
-				a0, a1 = a1, a0
-			}
-			// مع عقارب الساعة بالشاشة = عكسها بعد قلب y
-			s, e := norm360(-a1), norm360(-a0)
-			w(0, "ARC")
-			w(8, ly)
-			lt(it.st)
-			w(10, X(it.c.X))
-			w(20, Y(it.c.Y))
-			w(30, "0.0")
-			w(40, f(it.r*k))
-			w(50, f(s))
-			w(51, f(e))
-		case kText:
-			if it.ts.NoDXF {
-				continue
-			}
-			h := it.ts.Size * 0.7 * k
-			w(0, "TEXT")
-			w(8, ly)
-			w(10, X(it.c.X))
-			w(20, Y(it.c.Y))
-			w(30, "0.0")
-			w(40, f(h))
-			w(1, dxfText(it.text))
-			if it.ts.Rotate != 0 {
-				w(50, f(norm360(-it.ts.Rotate)))
-			}
-			ha := 0
-			switch it.ts.Anchor {
-			case "middle":
-				ha = 1
-			case "end":
-				ha = 2
-			}
-			va := 0
-			if it.ts.Middle {
-				va = 2
-			}
-			if ha != 0 || va != 0 {
-				w(72, strconv.Itoa(ha))
-				w(73, strconv.Itoa(va))
-				w(11, X(it.c.X))
-				w(21, Y(it.c.Y))
-				w(31, "0.0")
+			if it.st.Stroke == "" {
+				return
 			}
 		}
+		if it.st.Stroke == "" && !(it.st.Fill != "" && !it.st.Solid) {
+			return
+		}
+		w(0, "POLYLINE")
+		w(8, ly)
+		lt(it.st)
+		w(66, "1")
+		w(10, "0.0")
+		w(20, "0.0")
+		w(30, "0.0")
+		if it.closed {
+			w(70, "1")
+		} else {
+			w(70, "0")
+		}
+		for _, v := range it.pts {
+			w(0, "VERTEX")
+			w(8, ly)
+			w(10, X(v.X))
+			w(20, Y(v.Y))
+			w(30, "0.0")
+		}
+		w(0, "SEQEND")
+		w(8, ly)
+	case kCircle:
+		w(0, "CIRCLE")
+		w(8, ly)
+		lt(it.st)
+		w(10, X(it.c.X))
+		w(20, Y(it.c.Y))
+		w(30, "0.0")
+		w(40, f(it.r*k))
+	case kArc:
+		a0, a1 := it.a0, it.a1
+		if a1 < a0 {
+			a0, a1 = a1, a0
+		}
+		// مع عقارب الساعة بالشاشة = عكسها بعد قلب y
+		s, e := norm360(-a1), norm360(-a0)
+		w(0, "ARC")
+		w(8, ly)
+		lt(it.st)
+		w(10, X(it.c.X))
+		w(20, Y(it.c.Y))
+		w(30, "0.0")
+		w(40, f(it.r*k))
+		w(50, f(s))
+		w(51, f(e))
+	case kText:
+		if it.ts.NoDXF {
+			return
+		}
+		h := it.ts.Size * 0.7 * k
+		w(0, "TEXT")
+		w(8, ly)
+		w(10, X(it.c.X))
+		w(20, Y(it.c.Y))
+		w(30, "0.0")
+		w(40, f(h))
+		w(1, dxfText(it.text))
+		if it.ts.Rotate != 0 {
+			w(50, f(norm360(-it.ts.Rotate)))
+		}
+		w(7, dxfTextStyle)
+		ha := 0
+		switch it.ts.Anchor {
+		case "middle":
+			ha = 1
+		case "end":
+			ha = 2
+		}
+		va := 0
+		if it.ts.Middle {
+			va = 2
+		}
+		if ha != 0 || va != 0 {
+			w(72, strconv.Itoa(ha))
+			w(73, strconv.Itoa(va))
+			w(11, X(it.c.X))
+			w(21, Y(it.c.Y))
+			w(31, "0.0")
+		}
 	}
-	w(0, "ENDSEC")
-	w(0, "EOF")
-	return b.String()
 }
 
 func norm360(a float64) float64 {

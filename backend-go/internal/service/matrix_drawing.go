@@ -85,6 +85,7 @@ type MatrixDrawingFull struct {
 	WarnRaw    string   `db:"warnings" json:"-"`
 	HasDXF     bool     `db:"hasDxf" json:"hasDxf"`
 	FileURL    string   `json:"fileUrl"` // الصورة التصورية (/api/files/…)
+	Formats    []string `json:"formats"` // صيغ التنزيل: dxf · ifc · obj · drawio
 	Sheets     []string `json:"sheets"`
 	Warnings   []string `json:"warnings"`
 }
@@ -158,23 +159,116 @@ func (s *MatrixDrawingService) Get(viewer string, top bool, id string) (*MatrixD
 	if d.FileKey != nil && *d.FileKey != "" {
 		d.FileURL = "/api/files/" + *d.FileKey
 	}
+	d.Formats = DrawingFormats(d.Kind)
 	return d, nil
 }
 
-// DXF ملف الأوتوكاد.
-func (s *MatrixDrawingService) DXF(viewer string, top bool, id string) (string, string, error) {
+// DrawingFormats صيغ برامج التصميم لكل نوع رسمة (ع 12-18):
+//
+//	dxf    ← أوتوكاد وكل برامج الكاد (طبقات + كل جهاز بلوك بمعلوماته)
+//	ifc    ← ريفت · أرشيكاد · سكتشاب (نموذج BIM ثلاثي)
+//	obj    ← ثري دي ماكس · بلندر · لومين (نموذج ثلاثي ملوّن)
+//	drawio ← draw.io/diagrams.net يتعدّل، ومنه Visio
+func DrawingFormats(kind string) []string {
+	switch kind {
+	case "floorplan":
+		return []string{"dxf", "ifc", "obj"}
+	case "network":
+		return []string{"dxf", "drawio"}
+	case "electrical":
+		return []string{"dxf"}
+	}
+	return []string{}
+}
+
+// DrawingFile ملف للتنزيل.
+type DrawingFile struct {
+	Data        []byte
+	ContentType string
+	Ext         string
+	Title       string
+}
+
+// ErrDrawingFormat صيغة ما تنطبق على هالرسمة.
+var ErrDrawingFormat = errors.New("الصيغة غير متوفرة لهالرسمة")
+
+// Export يطلّع الرسمة بصيغة برنامج تصميم — من المواصفة المحفوظة، فحتى الرسومات القديمة
+// تاخذ آخر تحسينات المحرّك (العربي بالأوتوكاد، البلوكات، النموذج الثلاثي).
+func (s *MatrixDrawingService) Export(viewer string, top bool, id, format string) (*DrawingFile, error) {
 	d, err := s.open(viewer, top, id)
 	if err != nil {
-		return "", "", err
+		return nil, err
 	}
-	var dxf sql.NullString
-	if err := s.db.Get(&dxf, `SELECT dxf FROM "MatrixDrawing" WHERE id = $1`, id); err != nil {
-		return "", "", err
+	ok := false
+	for _, f := range DrawingFormats(d.Kind) {
+		ok = ok || f == format
 	}
-	if !dxf.Valid {
-		return "", "", ErrDrawingHidden
+	if !ok {
+		return nil, ErrDrawingFormat
 	}
-	return dxf.String, d.Title, nil
+	var row struct {
+		Spec string         `db:"spec"`
+		DXF  sql.NullString `db:"dxf"`
+	}
+	if err := s.db.Get(&row, `SELECT spec, dxf FROM "MatrixDrawing" WHERE id = $1`, id); err != nil {
+		return nil, err
+	}
+	out := &DrawingFile{Title: d.Title, Ext: format}
+	switch format {
+	case "dxf":
+		out.ContentType = "application/dxf"
+		var doc *drawing.Doc
+		switch d.Kind {
+		case "floorplan":
+			var spec drawing.PlanSpec
+			if json.Unmarshal([]byte(row.Spec), &spec) == nil {
+				doc, _ = drawing.FloorPlan(spec)
+			}
+		case "network":
+			var spec drawing.NetSpec
+			if json.Unmarshal([]byte(row.Spec), &spec) == nil {
+				doc, _ = drawing.Network(spec)
+			}
+		case "electrical":
+			var spec drawing.ElecSpec
+			if json.Unmarshal([]byte(row.Spec), &spec) == nil {
+				doc, _ = drawing.Electrical(spec)
+			}
+		}
+		switch {
+		case doc != nil:
+			out.Data = drawing.DXFFile(doc.DXF())
+		case row.DXF.Valid:
+			out.Data = drawing.DXFFile(row.DXF.String) // المحفوظ وقت الرسم
+		default:
+			return nil, ErrDrawingFormat
+		}
+	case "ifc", "obj":
+		var spec drawing.PlanSpec
+		if err := json.Unmarshal([]byte(row.Spec), &spec); err != nil {
+			return nil, err
+		}
+		if format == "ifc" {
+			out.ContentType = "application/x-step"
+			out.Data, err = drawing.FloorPlanIFC(spec)
+		} else {
+			out.ContentType, out.Ext = "application/zip", "zip"
+			out.Data, err = drawing.FloorPlanOBJ(spec)
+		}
+		if err != nil {
+			return nil, err
+		}
+	case "drawio":
+		var spec drawing.NetSpec
+		if err := json.Unmarshal([]byte(row.Spec), &spec); err != nil {
+			return nil, err
+		}
+		out.ContentType = "application/vnd.jgraph.mxfile"
+		if out.Data, err = drawing.NetworkDrawio(spec); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // ── أدوات ماتركس ──
@@ -189,7 +283,7 @@ func decodeInto(in map[string]any, v any) error {
 
 func drawingReply(id string, d *drawing.Doc) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "✅ الرسمة جاهزة (%d ورقة A3، SVG للعرض والطباعة PDF، وDXF للأوتوكاد).\n", len(d.Sheets))
+	fmt.Fprintf(&b, "✅ الرسمة جاهزة (%d ورقة A3). التنزيل من البطاقة: %s.\n", len(d.Sheets), formatsAr(d.Kind))
 	fmt.Fprintf(&b, "ضيف هالرمز بجوابك كما هو حتى تنعرض للموظف: [[drawing:%s]]\n", id)
 	for _, l := range d.Summary {
 		b.WriteString("- " + l + "\n")
@@ -201,6 +295,24 @@ func drawingReply(id string, d *drawing.Doc) string {
 		}
 	}
 	return strings.TrimSpace(b.String())
+}
+
+// formatsAr الصيغ بكلام الموظف — حتى ماتركس وكمال يگولونها صح.
+func formatsAr(kind string) string {
+	parts := []string{"PDF للطباعة", "SVG (إليستريتر/إنكسكيب/كورل)"}
+	for _, f := range DrawingFormats(kind) {
+		switch f {
+		case "dxf":
+			parts = append(parts, "DXF للأوتوكاد وكل برامج الكاد (طبقات، وكل جهاز بلوك بمعلوماته)")
+		case "ifc":
+			parts = append(parts, "IFC نموذج BIM ثلاثي للريفت والأرشيكاد والسكتشاب")
+		case "obj":
+			parts = append(parts, "OBJ نموذج ثلاثي للثري دي ماكس وبلندر ولومين")
+		case "drawio":
+			parts = append(parts, "draw.io يتعدّل (ومنه Visio)")
+		}
+	}
+	return strings.Join(parts, "، ")
 }
 
 var (
@@ -269,7 +381,7 @@ func (s *MatrixDrawingService) chatTools(userID string, top bool, perms []string
 				return s.drawElectrical(who, userID, in)
 			}},
 		{Name: "draw_floor_plan",
-			Desc: "يرسم مخطط معماري احترافي A3 بالمقياس (بيت، فيلا، شركة، مستشفى، عيادة، مدرسة): جدران خارجية ٢٥ سم وداخلية ١٥ سم، أبواب بأقواس الفتح وشبابيك (تنحط تلقائياً: كل غرفة توصل للمدخل)، أثاث حسب نوع الغرفة، سلاسل أبعاد، سهم الشمال، جدول المساحات. وإذا انطيت devices يصير مخطط كاميرات وشبكة: مخاريط تغطية الكاميرات حسب كثافة البكسل (IEC 62676-4: تمييز ٢٥٠، تعرّف ١٢٥، مراقبة ٦٢٫٥ بكسل/م)، دوائر تغطية الأكسس بوينت، نقاط الداتا، الرك، ومسارات الكابل للرك بأطوالها وعدد الكراتين. الغرف مستطيلات بالأمتار: x يمين(شرق) و y تحت(جنوب) من الركن الشمالي الغربي، والغرف المتجاورة تتلاصق بالضبط (نفس الإحداثي) وما تتداخل. صمّم ترتيب منطقي (ممر أو صالة توزّع، الحمامات قرب غرف النوم، المطبخ قرب الطعام).",
+			Desc: "يرسم مخطط معماري احترافي A3 بالمقياس (بيت، فيلا، شركة، مستشفى، عيادة، مدرسة): جدران خارجية ٢٥ سم وداخلية ١٥ سم، أبواب بأقواس الفتح وشبابيك (تنحط تلقائياً: كل غرفة توصل للمدخل)، أثاث حسب نوع الغرفة، سلاسل أبعاد، سهم الشمال، جدول المساحات. وإذا انطيت devices يصير مخطط كاميرات وشبكة: مخاريط تغطية الكاميرات حسب كثافة البكسل (IEC 62676-4: تمييز ٢٥٠، تعرّف ١٢٥، مراقبة ٦٢٫٥ بكسل/م)، دوائر تغطية الأكسس بوينت، نقاط الداتا، الرك، ومسارات الكابل للرك بأطوالها وعدد الكراتين. الغرف مستطيلات بالأمتار: x يمين(شرق) و y تحت(جنوب) من الركن الشمالي الغربي، والغرف المتجاورة تتلاصق بالضبط (نفس الإحداثي) وما تتداخل. صمّم ترتيب منطقي (ممر أو صالة توزّع، الحمامات قرب غرف النوم، المطبخ قرب الطعام). ويطلع كمان نموذج ثلاثي: IFC للريفت والأرشيكاد والسكتشاب وOBJ للثري دي ماكس.",
 			Props: map[string]any{
 				"project":  map[string]any{"type": "string", "description": "وصف المشروع بلا اسم زبون"},
 				"building": map[string]any{"type": "string", "enum": []string{"house", "villa", "office", "hospital", "clinic", "school", "shop", "warehouse"}},
@@ -281,6 +393,7 @@ func (s *MatrixDrawingService) chatTools(userID string, top bool, perms []string
 				"doors":    map[string]any{"type": "array", "description": "أبواب إضافية اختيارية: between [غرفة، غرفة] أو room+wall", "items": map[string]any{"type": "object"}},
 				"windows":  map[string]any{"type": "array", "description": "اختياري — بلاها تنحط تلقائياً على الجدران الخارجية", "items": map[string]any{"type": "object"}},
 				"devices":  map[string]any{"type": "array", "items": deviceSchema},
+				"height":   map[string]any{"type": "number", "description": "ارتفاع السقف (م) للنموذج الثلاثي IFC/OBJ — افتراضي ٣"},
 			},
 			Req: []string{"rooms"},
 			Run: func(in map[string]any, _ *nameMask) (string, error) {
@@ -431,7 +544,7 @@ func (s *MatrixDrawingService) render(userID string, in map[string]any, names *n
 		prompt = string([]rune(prompt)[:1800])
 	}
 	// 🔴 ماكو اسم موظف أو زبون يطلع للمزوّد
-	if strings.Contains(prompt, "موظف#") || (names != nil && names.Hide(prompt) != prompt) {
+	if strings.Contains(prompt, "موظف#") || names.HasName(prompt) {
 		return "", errors.New("الوصف بيه اسم شخص — شيل الأسماء (ممنوع تطلع أسماء الموظفين والزبائن للمزوّد) وجرّب")
 	}
 	aspect, _ := in["aspect"].(string)

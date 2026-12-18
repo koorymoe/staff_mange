@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { api, ensureFileToken, fileUrl, type MatrixDrawing } from '../api'
+import { api, ensureFileToken, fileUrl, type MatrixDrawing, type MatrixDrawingFormat } from '../api'
+import './MatrixDrawingCard.css'
 
 // ═══ 📐 بطاقة رسمة ماتركس (ع 12-17) ═══
 // ماتركس يرجّع رمز [[drawing:…]] والبطاقة تجيب الرسمة: أوراق A3 (SVG بخط تجوال وشعار الشركة مضمّنين)
 // بتبويبات، تكبير بحجم كامل، تنزيل SVG و DXF (أوتوكاد)، وطباعة PDF A3 أفقي. والصورة التصورية تنعرض كصورة.
+// (ع 12-18) «المصممة تريد الرسم بصيغ برامج التصميم»: صف صيغ — IFC (ريفت/أرشيكاد/سكتشاب)،
+// OBJ (ثري دي ماكس/بلندر)، draw.io (يتعدّل، ومنه Visio) — حسب نوع الرسمة. نفس البطاقة تطلع بكمال.
 // الـSVG ينعرض بـ<img> من Blob — المتصفح ما ينفّذ سكربت بصورة، فالعرض آمن حتى لو المحتوى غريب.
 
 const KIND: Record<MatrixDrawing['kind'], { icon: string; label: string }> = {
@@ -12,6 +15,13 @@ const KIND: Record<MatrixDrawing['kind'], { icon: string; label: string }> = {
   floorplan: { icon: '🏠', label: 'مخطط معماري' },
   network: { icon: '🌐', label: 'مخطط شبكة' },
   render: { icon: '🎨', label: 'صورة تصورية' },
+}
+
+const FORMATS: Record<MatrixDrawingFormat, { icon: string; label: string; apps: string; ext: string }> = {
+  dxf: { icon: '📐', label: 'DXF', apps: 'أوتوكاد وكل برامج الكاد', ext: 'dxf' },
+  ifc: { icon: '🏗️', label: 'IFC', apps: 'ريفت · أرشيكاد · سكتشاب', ext: 'ifc' },
+  obj: { icon: '🧊', label: 'OBJ ثلاثي', apps: 'ثري دي ماكس · بلندر · لومين', ext: 'zip' },
+  drawio: { icon: '🔗', label: 'draw.io', apps: 'يتعدّل · ومنه Visio', ext: 'drawio' },
 }
 
 function saveBlob(blob: Blob, name: string) {
@@ -65,10 +75,11 @@ export default function MatrixDrawingCard({ id }: { id: string }) {
   const isRender = d.kind === 'render'
   const src = isRender ? fileUrl(d.fileUrl) : urls[Math.min(sheet, urls.length - 1)]
 
-  const downloadDXF = async () => {
-    setBusy('dxf')
+  const formats: MatrixDrawingFormat[] = d.formats ?? (d.hasDxf ? ['dxf'] : [])
+  const download = async (f: MatrixDrawingFormat) => {
+    setBusy(f)
     try {
-      saveBlob(await api.downloadMatrixDrawingDXF(d.id), `${name}.dxf`)
+      saveBlob(await api.downloadMatrixDrawing(d.id, f), `${name}${f === 'obj' ? '-3d' : ''}.${FORMATS[f].ext}`)
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'تعذر تنزيل الملف')
     } finally {
@@ -141,11 +152,21 @@ export default function MatrixDrawingCard({ id }: { id: string }) {
         ) : (
           <>
             <button type="button" onClick={print}>🖨️ طباعة / PDF</button>
-            <button type="button" onClick={downloadSVG}>⬇️ SVG</button>
-            {d.hasDxf && <button type="button" onClick={downloadDXF} disabled={busy === 'dxf'}>📐 DXF أوتوكاد</button>}
+            <button type="button" onClick={downloadSVG} title="إليستريتر · إنكسكيب · كورل">⬇️ SVG</button>
           </>
         )}
       </div>
+      {!isRender && formats.length > 0 && (
+        <div className="mxd-formats">
+          <span>صيغ برامج التصميم:</span>
+          {formats.map((f) => (
+            <button key={f} type="button" onClick={() => void download(f)} disabled={busy === f} title={FORMATS[f].apps}>
+              {busy === f ? '…' : `${FORMATS[f].icon} ${FORMATS[f].label}`}
+              <small>{FORMATS[f].apps}</small>
+            </button>
+          ))}
+        </div>
+      )}
       {big && createPortal(
         <div className="mxd-full" dir="rtl" role="dialog" aria-modal="true" aria-label={d.title} onClick={() => setBig(false)}>
           <div className="mxd-full-bar" onClick={(e) => e.stopPropagation()}>

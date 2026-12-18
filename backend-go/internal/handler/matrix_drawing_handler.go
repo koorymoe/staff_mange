@@ -50,20 +50,34 @@ var unsafeFileChars = regexp.MustCompile(`[^\p{L}\p{N}\-_ ]+`)
 
 // GET /api/matrix/drawings/{id}/dxf — ملف الأوتوكاد
 func (h *MatrixDrawingHandler) DXF(w http.ResponseWriter, r *http.Request) {
-	dxf, title, err := h.svc.DXF(middleware.EmployeeIDFromContext(r), isTopRole(r), r.PathValue("id"))
+	h.serve(w, r, "dxf")
+}
+
+// GET /api/matrix/drawings/{id}/export/{format} — صيغ برامج التصميم (ع 12-18):
+// dxf (أوتوكاد) · ifc (ريفت/أرشيكاد/سكتشاب) · obj (ثري دي ماكس/بلندر) · drawio (draw.io/Visio)
+func (h *MatrixDrawingHandler) Export(w http.ResponseWriter, r *http.Request) {
+	h.serve(w, r, strings.ToLower(r.PathValue("format")))
+}
+
+func (h *MatrixDrawingHandler) serve(w http.ResponseWriter, r *http.Request, format string) {
+	f, err := h.svc.Export(middleware.EmployeeIDFromContext(r), isTopRole(r), r.PathValue("id"), format)
 	if errors.Is(err, service.ErrDrawingHidden) {
 		WriteError(w, http.StatusNotFound, "الرسمة غير موجودة")
+		return
+	}
+	if errors.Is(err, service.ErrDrawingFormat) {
+		WriteError(w, http.StatusNotFound, "الصيغة غير متوفرة لهالرسمة")
 		return
 	}
 	if err != nil {
 		WriteError(w, http.StatusInternalServerError, "تعذر تجهيز الملف")
 		return
 	}
-	name := strings.TrimSpace(unsafeFileChars.ReplaceAllString(title, " "))
+	name := strings.TrimSpace(unsafeFileChars.ReplaceAllString(f.Title, " "))
 	if name == "" {
 		name = "drawing"
 	}
-	w.Header().Set("Content-Type", "application/dxf")
-	w.Header().Set("Content-Disposition", `attachment; filename="drawing.dxf"; filename*=UTF-8''`+url.PathEscape(name)+".dxf")
-	_, _ = w.Write([]byte(dxf))
+	w.Header().Set("Content-Type", f.ContentType)
+	w.Header().Set("Content-Disposition", `attachment; filename="drawing.`+f.Ext+`"; filename*=UTF-8''`+url.PathEscape(name)+"."+f.Ext)
+	_, _ = w.Write(f.Data)
 }
