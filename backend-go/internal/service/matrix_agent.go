@@ -155,6 +155,9 @@ type ChatOpts struct {
 	SystemTail string
 	// CacheTurns كاش تلقائي لآخر الرسائل — كل خطوة أدوات تعيد نفس المحادثة، فتنقرا من الكاش.
 	CacheTurns bool
+	// WebLinks (ع 12-18) أداة open_link: تفتح الروابط الي دزّها المستخدم (link_tool.go). المحادثة الحية بس،
+	// والصلاحية تمر بـAllowTool (matrixToolAccess) ومفتاح المالك ai_web_links.
+	WebLinks bool
 }
 
 // agentTool أداة: وصف + مخطط مدخلات + تنفيذ يرجّع نصاً (بالأسماء الحقيقية —
@@ -165,6 +168,8 @@ type agentTool struct {
 	Props map[string]any
 	Req   []string
 	Run   func(in map[string]any, names *nameMask) (string, error)
+	// MaxOut حد مخرجات الأداة بالحروف (صفر = ٦٠٠٠). open_link ياخذ أكثر حتى التقرير يكون على الصفحة كاملة.
+	MaxOut int
 }
 
 type MatrixAgent struct {
@@ -401,6 +406,18 @@ func (a *MatrixAgent) ChatStream(feature, system string, history []AgentTurn, me
 		}
 	}
 	all = append(all, opts.ExtraTools...)
+	// 🌐 الروابط المسموحة = الي كتبها المستخدم (هالرسالة ورسائله القديمة) + روابط الصفحات الي تنفتح
+	var links *linkSession
+	if opts.WebLinks && WebLinksOn() && (opts.AllowTool == nil || opts.AllowTool(linkToolName)) {
+		texts := []string{message}
+		for _, t := range history {
+			if t.Role != "ASSISTANT" {
+				texts = append(texts, t.Text)
+			}
+		}
+		links = newLinkSession(texts...)
+		all = append(all, links.tool())
+	}
 	for _, t := range all {
 		if opts.AllowTool != nil && !opts.AllowTool(t.Name) {
 			continue
@@ -505,14 +522,19 @@ func (a *MatrixAgent) ChatStream(feature, system string, history []AgentTurn, me
 				emit(AgentEvent{Type: "tool", Name: b.Name})
 				var out string
 				var isErr bool
-				if opts.DryTool != nil && opts.DryTool(b.Name) {
+				switch {
+				case opts.DryTool != nil && opts.DryTool(b.Name):
 					out = "(امتحان: الأداة انطلبت وما تنفّذت — كمّل جوابك على هالأساس)"
-				} else {
+				case links.Blocks(b.Name):
+					// (ع 12-18) قرا محتوى من رابط بهالرسالة — الإجراءات تنتظر تأكيد برسالة جديدة
+					out, isErr = linkLockedMsg, true
+					a.logAction(b.Name, opts.Actor, string(b.Input), out, isErr, mask)
+				default:
 					out, isErr = a.callTool(byName, b, mask, opts.DryTool == nil)
 					a.logAction(b.Name, opts.Actor, string(b.Input), out, isErr, mask)
 				}
 				run.Steps = append(run.Steps, b.Name)
-				results = append(results, anthropic.NewToolResultBlock(b.ID, out, isErr))
+				results = append(results, toolResultWith(b.ID, out, isErr, links.TakeDoc(b.Name)))
 			}
 		}
 		if len(results) == 0 || resp.StopReason != anthropic.StopReasonToolUse {
@@ -588,10 +610,18 @@ func (a *MatrixAgent) callTool(byName map[string]agentTool, b anthropic.ToolUseB
 		return "تعذر: " + err.Error(), true
 	}
 	out = mask.Hide(out)
-	if r := []rune(out); len(r) > 6000 {
-		out = string(r[:6000]) + "\n…(انقص)"
+	return capToolOut(out, t.MaxOut), false
+}
+
+// capToolOut يقص مخرجات الأداة (الافتراضي ٦٠٠٠ حرف، أو MaxOut الأداة).
+func capToolOut(out string, max int) string {
+	if max <= 0 {
+		max = 6000
 	}
-	return out, false
+	if r := []rune(out); len(r) > max {
+		return string(r[:max]) + "\n…(انقص)"
+	}
+	return out
 }
 
 func strArg(in map[string]any, k string) string {

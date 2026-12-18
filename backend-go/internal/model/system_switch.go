@@ -59,13 +59,15 @@ const (
 	SwitchAIReceptionAgent = "ai_reception_agent"
 	// SwitchAIVoiceCalls المكالمة الحية (دازاي 11-15): الوكيل يرد على مكالمة الزبون بصوته وبالعراقي.
 	SwitchAIVoiceCalls = "ai_voice_calls"
+	// SwitchAIWebLinks (ع 12-18) كمال وماتركس يفتحون الروابط الخارجية — شغّال، والمالك وحده يطفيه.
+	SwitchAIWebLinks = "ai_web_links"
 )
 
 // AIFeatureSwitch مفتاح كل ميزة (اسم الميزة بعدّاد الكلفة ← المفتاح).
 var AIFeatureSwitch = map[string]string{
 	"GUIDE": SwitchAIGuide, "JUDGE": SwitchAIJudge, "DISCOVERY": SwitchAIDiscovery, "VOICE": SwitchAIVoice,
 	"ASK": SwitchAIAsk, "LEARNING": SwitchAILearning, "EMPLOYEE_REPORT": SwitchAIEmployeeReport, "PEER": SwitchAIPeer,
-	"TONE": SwitchAITone, "CHAT": SwitchAIChat, "SECRETARY": SwitchAISecretary,
+	"TONE": SwitchAITone, "CHAT": SwitchAIChat, "SECRETARY": SwitchAISecretary, "WEB_LINKS": SwitchAIWebLinks,
 }
 
 // systemSwitchDefaultOff مفاتيح **مطفية** لحد ما المالك يشغّلها بنفسه —
@@ -112,6 +114,7 @@ var SystemSwitchLabels = map[string]string{
 	SwitchAIBookingAgent:        "📅 ابو الحجوزات: تثبيت الحجوزات عالواتساب",
 	SwitchAIReceptionAgent:      "📥 الاستقبال: الوكيل يرد على الزبون الذي يراسل أو يرسل رسالة صوتية أو يتصل",
 	SwitchAIVoiceCalls:          "📞 المكالمة الحية: الوكيل يرد على مكالمة الزبون بصوته",
+	SwitchAIWebLinks:            "🌐 كمال وماتركس يفتحان الروابط الخارجية ويكتبان عنها تقريراً",
 }
 
 // KnownSystemSwitch هل هذا مفتاح نعرفه؟

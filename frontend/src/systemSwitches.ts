@@ -19,6 +19,8 @@ export const SWITCH_MATRIX_STAFF_EYE = 'matrix_staff_eye_enabled'
 export const SWITCH_MATRIX_AUTO_CREW = 'matrix_auto_crew'
 export const SWITCH_MATRIX_MONITOR_ESCALATE = 'matrix_monitor_escalate'
 export const SWITCH_MATRIX_SCORING = 'matrix_scoring'
+// (ع 12-18) كمال وماتركس يفتحون الروابط الخارجية — شغّال، والمالك وحده يطفيه.
+export const SWITCH_AI_WEB_LINKS = 'ai_web_links'
 
 type Switches = Record<string, boolean>
 

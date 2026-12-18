@@ -284,7 +284,15 @@ var DefaultPermissions = []Permission{
 	// «المفروض يكدر يصمم صورة ونتيجه قويه ومخطط». مخططات كهرباء ومعماري وكاميرات وشبكات (A3 + DXF)
 	// وصور تصورية. وحدة التصميم ومعرض التصاميم وإدارة المشاريع ياخذونها ضمناً — وهاي لغيرهم بالإيد.
 	{Name: PermMatrixDrawings, Label: "ماتركس يرسم: مخططات كهرباء ومعماري وكاميرات وشبكات + صور تصورية"},
+
+	// ═══ 🌐 ماتركس يزور الروابط (ع 12-18) ═══
+	// «من ادزله رابط موقع او شي واريده يزوره ويشوفه وينطيني عليه تقرير». المالك والمدير ياخذونها
+	// ضمناً (وكمال إلهم أصلاً)؛ الموظف بالإيد. ومفتاح المالك ai_web_links يطفيها للكل.
+	{Name: PermMatrixWebLinks, Label: "ماتركس يزور الروابط: يفتح رابط موقع أو ملف PDF يرسله الموظف ويكتب عنه تقريراً"},
 }
+
+// PermMatrixWebLinks صلاحية «ماتركس يزور الروابط» (ع 12-18) — شوف DefaultPermissions.
+const PermMatrixWebLinks = "matrix_web_links"
 
 // PermMatrixDrawings صلاحية «ماتركس يرسم» (ع 12-17) — شوف DefaultPermissions.
 const PermMatrixDrawings = "matrix_drawings"

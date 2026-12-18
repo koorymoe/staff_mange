@@ -101,6 +101,7 @@ const TOOL_AR: Record<string, string> = {
   draw_floor_plan: 'مخطط معماري',
   draw_network: 'مخطط شبكة',
   concept_render: 'صورة تصورية',
+  open_link: 'فتح رابط',
 }
 const toolName = (t: string) => TOOL_AR[t] ?? t
 

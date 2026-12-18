@@ -167,6 +167,7 @@ const TOOL_AR: Record<string, string> = {
   project_delays: 'تأخير المشاريع',
   customer_profile: 'ملف زبون',
   find_booking: 'بحث حجز',
+  open_link: 'فتح رابط',
 }
 const toolName = (t: string) => TOOL_AR[t] ?? t
 

@@ -8,7 +8,7 @@ import {
 import MatrixBusiness from './MatrixBusiness'
 import OwnerSwitch from './OwnerSwitch'
 import { evidenceCards } from './matrixEvidence'
-import { SWITCH_MATRIX_STAFF_EYE } from '../systemSwitches'
+import { SWITCH_AI_WEB_LINKS, SWITCH_MATRIX_STAFF_EYE } from '../systemSwitches'
 import MatrixEyeGraphic from './MatrixEyeGraphic'
 import { GroupPerf } from './MatrixRoleEyes'
 import { GROUP_LABEL, eyeColor, type EyeGroup, type EyeMood } from './matrixEyeColors'
@@ -144,6 +144,8 @@ export default function MatrixCommandCenter() {
 
       {/* مفتاح (ع): يطفي عين ماتركس عن الموظفين ويرجّعها وقت ما يريد */}
       <div className="text-slate-900"><OwnerSwitch switchKey={SWITCH_MATRIX_STAFF_EYE} label="عين ماتركس عند الموظفين" hint="إذا انطفت، العين وتوجيهاتها تختفي من شاشات الموظفين. إنت والمدير تبقى عندكم، وماتركس يكمّل يحلّل." /></div>
+      {/* (ع 12-18) 🌐 مفتاح المالك: كمال وماتركس يفتحون الروابط الي تندز بالمحادثة */}
+      <div className="text-slate-900"><OwnerSwitch switchKey={SWITCH_AI_WEB_LINKS} label="🌐 كمال وماتركس يفتحان الروابط" hint="عند الإيقاف لا يفتحان أي رابط يُرسل في المحادثة. ويحتاج الموظف صلاحية «ماتركس يزور الروابط» ليفتح له ماتركس رابطاً." /></div>
 
       {/* ── يركّز الآن على ── */}
       <div className={`${card} p-3`}>

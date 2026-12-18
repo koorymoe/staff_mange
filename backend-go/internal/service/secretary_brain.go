@@ -37,6 +37,9 @@ const (
 	secretaryMaxTokens = 900
 	secretaryTimeout   = 60 * time.Second
 	secretaryMaxCards  = 6
+	// (ع 12-18) رسالة بيها رابط: فتح الصفحة والتقرير ياخذون وقت ومجال أكثر (المسار يسمح ٣ دقايق)
+	secretaryLinkTimeout     = 150 * time.Second
+	secretaryReportMaxTokens = 4000
 )
 
 var (
@@ -67,7 +70,11 @@ type SecretaryBrain struct {
 	used     int
 
 	webSearch bool // بحث الويب (SetWebSearch)
+	webLinks  bool // 🌐 فتح الروابط (SetWebLinks) — ع 12-18
 }
+
+// SetWebLinks (ع 12-18) كمال يفتح الروابط الي يدزها المالك أو المدير ويكتب عليها تقرير (link_tool.go).
+func (b *SecretaryBrain) SetWebLinks(on bool) { b.webLinks = on }
 
 // NewSecretaryBrain client = nil يعني بلا ذكاء (Reply يرجّع ErrSecretaryOff).
 // dailyCap <= 0 = بلا سقف.
@@ -164,6 +171,10 @@ func (b *SecretaryBrain) system(t SecretaryTurn) string {
 	}
 	fmt.Fprintf(&s, "\n- الاحترام: ناديه «%s» — الترحيب مثل «أهلاً %s، بشنو أكدر أساعدك اليوم؟»، وبالحچي خاطبه «%s» أو «سيدنا». لا تناديه باسمه المجرّد أبداً.", title, title, title)
 	s.WriteString(secretaryVoiceBlock(t))
+	if b.webLinks && WebLinksOn() {
+		// 🌐 (ع 12-18) فتح الروابط والتقرير — استثناء من «جملة أو جملتين»
+		s.WriteString("\n\n" + LinkPromptBlock + secretaryLinkStyle)
+	}
 	s.WriteString("\nالوقت هسه (بغداد): " + time.Now().In(debriefLoc).Format("2006-01-02 15:04 Monday"))
 	// (10-30) الهيكل الجديد ولائحة العمل — النقطة ٢ «الذكاء يفهم النظام»
 	s.WriteString(OrgBrief(b.db, t.UserID))
@@ -181,6 +192,12 @@ func (b *SecretaryBrain) system(t SecretaryTurn) string {
 	}
 	return s.String()
 }
+
+// secretaryLinkStyle تقرير الرابط عند كمال: أطول من جملتين، بلا ماركداون، وبالصوت خلاصة بس.
+const secretaryLinkStyle = `
+- التقرير عن رابط استثناء من «جملة أو جملتين»: اكتبه مرتب بأسطر قصيرة تبدي بـ«- » وعناوين بسطر لحالها، بلا ** ولا #.
+- إذا سأل عن شي عام وما دز رابط، ابحث بالويب وبعدين تگدر تفتح أنسب نتيجة بـopen_link حتى تقرا التفاصيل من المصدر نفسه.
+- إذا الرد ينسمع بالصوت: گول الخلاصة بثلاث جمل، وگله التقرير الكامل مكتوب بالشاشة.`
 
 // secretaryVoiceBlock 🗣️ (دازاي 12-07) «يفهم الرسالة الصوتية ويرد بصوت» — كمال يعرف إن صوته ينسمع.
 func secretaryVoiceBlock(t SecretaryTurn) string {
@@ -211,7 +228,22 @@ func (b *SecretaryBrain) Reply(ctx context.Context, t SecretaryTurn) (*Secretary
 	if strings.TrimSpace(t.Text) == "" {
 		return &SecretaryResult{Reply: "ما وصلني شي — اكتب أو احچي مرة ثانية."}, nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, secretaryTimeout)
+	// 🌐 (ع 12-18) الروابط المسموحة = الي كتبها هو (هالرسالة ورسائله القديمة) + روابط الصفحات ونتائج البحث
+	var links *linkSession
+	if b.webLinks && WebLinksOn() {
+		texts := []string{t.Text}
+		for _, h := range t.History {
+			if h.Role != "assistant" {
+				texts = append(texts, h.Text)
+			}
+		}
+		links = newLinkSession(texts...)
+	}
+	timeout := secretaryTimeout
+	if links.HasLinks() {
+		timeout = secretaryLinkTimeout // فتح صفحة أو اثنين + التقرير ياخذ أكثر من دقيقة
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	turnTools := b.tools
@@ -219,6 +251,9 @@ func (b *SecretaryBrain) Reply(ctx context.Context, t SecretaryTurn) (*Secretary
 	if b.toolsFor != nil {
 		tc = &SecretaryTurnCtx{UserID: t.UserID, Request: t.Text}
 		turnTools = b.toolsFor(tc)
+	}
+	if links != nil {
+		turnTools = append(append([]agentTool{}, turnTools...), links.tool())
 	}
 	byName := map[string]agentTool{}
 	tools := make([]anthropic.ToolUnionParam, 0, len(turnTools))
@@ -276,8 +311,12 @@ func (b *SecretaryBrain) Reply(ctx context.Context, t SecretaryTurn) (*Secretary
 		if !b.takeQuota() {
 			return nil, ErrSecretaryCap
 		}
+		maxTokens := int64(secretaryMaxTokens)
+		if links.Opened() > 0 {
+			maxTokens = secretaryReportMaxTokens // تقرير عن صفحة يحتاج مجال أكبر من جملتين
+		}
 		p := anthropic.MessageNewParams{
-			Model: anthropic.Model(b.model), MaxTokens: secretaryMaxTokens,
+			Model: anthropic.Model(b.model), MaxTokens: maxTokens,
 			System:   []anthropic.TextBlockParam{{Text: model.Rebrand(system), CacheControl: anthropic.NewCacheControlEphemeralParam()}},
 			Messages: msgs, Tools: tools,
 		}
@@ -296,13 +335,25 @@ func (b *SecretaryBrain) Reply(ctx context.Context, t SecretaryTurn) (*Secretary
 				text.WriteString(blk.Text)
 			case anthropic.ToolUseBlock:
 				emit(AgentEvent{Type: "tool", Name: blk.Name})
-				out, isErr := b.callTool(byName, blk, mask, res, seen)
+				var out string
+				var isErr bool
+				if links.Blocks(blk.Name) {
+					// (ع 12-18) قرا محتوى من رابط بهالرسالة — الإجراءات تنتظر تأكيد برسالة جديدة
+					out, isErr = linkLockedMsg, true
+				} else {
+					out, isErr = b.callTool(byName, blk, mask, res, seen)
+				}
 				actor := ""
 				if tc != nil {
 					actor = tc.UserID
 				}
 				logAgentAction(b.db, "IRIS", blk.Name, actor, string(blk.Input), out, isErr) // 📜 فكرة ٦
-				results = append(results, anthropic.NewToolResultBlock(blk.ID, out, isErr))
+				results = append(results, toolResultWith(blk.ID, out, isErr, links.TakeDoc(blk.Name)))
+			case anthropic.WebSearchToolResultBlock:
+				// نتائج بحث الويب تنفتح بـopen_link (ابحث ← افتح الأنسب ← تقرير)
+				for _, r := range blk.Content.OfWebSearchResultBlockArray {
+					links.AllowURL(r.URL)
+				}
 			}
 		}
 		// بحث الويب الطويل يوكّف الدور (pause_turn) — نكمل من وين وكف.
@@ -373,10 +424,7 @@ func (b *SecretaryBrain) callTool(byName map[string]agentTool, blk anthropic.Too
 			}
 		}
 	}
-	if r := []rune(out); len(r) > 6000 {
-		out = string(r[:6000]) + "\n…(انقص)"
-	}
-	return out, false
+	return capToolOut(out, tl.MaxOut), false
 }
 
 var secretaryBulletRe = regexp.MustCompile(`^(?:[-•*]+|[0-9٠-٩]+[.)])\s*`)
