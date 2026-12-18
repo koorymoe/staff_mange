@@ -440,7 +440,7 @@ class Narrator {
         // وصلنا آخر المكتوب — update() يكمل من ينكتب الجاي
         this.waitAt = n
         this.playing = null
-        this.set({ status: 'loading', waiting: true, notice: 'كمال يكتب القسم الجاي — يكمل الاستماع لحاله من يجهز' })
+        this.set({ status: 'loading', waiting: true, notice: 'كمال يكتب القسم التالي — يُستأنف الاستماع تلقائياً حين يجهز' })
         return
       }
       this.finish()
