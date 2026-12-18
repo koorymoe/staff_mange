@@ -17,7 +17,7 @@ func TestKamalVoiceSettingsOwnerOnly(t *testing.T) {
 	tech := &core.Actor{ID: "t", Role: "TECHNICIAN", Perms: map[string]bool{"secretary": true}}
 	admin := &core.Actor{ID: "a", Role: "ADMIN"}
 	owner := &core.Actor{ID: "o", Role: "OWNER"}
-	for _, act := range []core.Action{"secretary.get_voice_settings", "secretary.put_voice_settings", "secretary.get_voices", "secretary.get_voices_by_id_preview"} {
+	for _, act := range []core.Action{"secretary.get_voice_settings", "secretary.put_voice_settings", "secretary.get_voices", "secretary.get_voices_by_id_preview", "secretary.post_voice_test"} {
 		r, ok := p.Rule(act)
 		if !ok {
 			t.Fatalf("%s مو مسجّل", act)

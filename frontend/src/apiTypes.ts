@@ -1153,10 +1153,25 @@ export interface NarrationAudio { blob: Blob; provider: string }
 // 🎚️ (ع 12-18) أذن كمال وماتركس وصوتهم — يختارها المالك من «الصوت»
 export interface KamalVoiceSettings {
   elevenlabs: boolean
-  ear: { current: string; chosen: string; options: { name: string }[] }
+  ear: { current: string; chosen: string; options: { name: string; health?: EarHealth }[] }
   voice: { source: 'library' | 'server' | 'none'; id: string; name: string }
   models: { reply: string; long: string; ear: string }
   speak: { elevenlabs: boolean; gemini: boolean }
+}
+/** آخر نجاح وآخر فشل لكل أذن — kind: key | quota | timeout | empty | model | network | other */
+export interface EarHealth {
+  lastOk?: string
+  lastFail?: string
+  kind?: string
+  detail?: string
+  ok: number
+  fails: number
+}
+export interface EarTestResult {
+  primary: string
+  format: string
+  convertNote: string
+  results: { name: string; text: string; seconds: number; error?: string; kind?: string }[]
 }
 export interface LibraryVoice {
   id: string

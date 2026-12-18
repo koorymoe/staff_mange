@@ -1219,6 +1219,7 @@ func rules() map[string]map[core.Action]core.Rule {
 			"secretary.get_voice_settings":              func(l string) core.Rule { return owner(l) }("يشوف أذن كمال وماتركس وصوتهم (المالك فقط — 12-18)"),
 			"secretary.put_voice_settings":              func(l string) core.Rule { return owner(l) }("يختار أذن كمال وماتركس وصوتهم من مكتبة ElevenLabs (المالك فقط — 12-18)"),
 			"secretary.get_voices":                      func(l string) core.Rule { return owner(l) }("يتصفّح مكتبة الأصوات العربية لكمال (المالك فقط — 12-18)"),
+			"secretary.post_voice_test":                 func(l string) core.Rule { return owner(l) }("يختبر أذن كمال ببصمة ويشوف شنو فهمت كل وحدة (المالك فقط — 12-18)"),
 			"secretary.get_voices_by_id_preview":        func(l string) core.Rule { return owner(l) }("يسمع عينة صوت من المكتبة (المالك فقط — 12-18)"),
 			"secretary.post_messages_by_msgid_feedback": func(l string) core.Rule { return admin(l) }("ينفّذ /api/secretary/messages/{msgId}/feedback (مدير النظام)"),
 			"secretary.post_notes":                      func(l string) core.Rule { return admin(l) }("ينفّذ /api/secretary/notes (مدير النظام)"),

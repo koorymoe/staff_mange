@@ -45,7 +45,17 @@ func (n NamedSTT) run(ctx context.Context, audio []byte, ct string) (string, err
 	defer cancel()
 	t, err := n.P.Transcribe(ctx, audio, ct)
 	if err != nil && errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return "", fmt.Errorf("تجاوز المهلة (%s)", d)
+		err = fmt.Errorf("تجاوز المهلة (%s)", d)
+		t = ""
+	}
+	// (ع 12-18) 🩺 صحة الأذن — السبب يطلع بشاشة «الصوت»
+	switch {
+	case err != nil:
+		recordEar(n.Name, err)
+	case strings.TrimSpace(t) == "":
+		recordEar(n.Name, errors.New("نص فارغ — ما فهم الصوت"))
+	default:
+		recordEar(n.Name, nil)
 	}
 	return t, err
 }

@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -241,5 +242,44 @@ func TestVoiceSettings_Live(t *testing.T) {
 	_ = again.SetVoice("", "", "")
 	if again.VoiceID() != "env1234567" {
 		t.Fatal("الرجوع لصوت الخادم")
+	}
+}
+
+type errEar struct{ err error }
+
+func (e errEar) Transcribe(context.Context, []byte, string) (string, error) { return "", e.err }
+
+// (ع 12-18 «ليش ميفهم البصمة؟») كل أذن تحفظ آخر نجاح وآخر فشل ونوعه.
+func TestEarHealth(t *testing.T) {
+	for msg, kind := range map[string]string{
+		"elevenlabs 401: invalid api key":  "key",
+		"gemini 403":                       "key",
+		"gemini 429":                       "quota",
+		"تجاوز المهلة (25s)":               "timeout",
+		"elevenlabs: ما فهم الصوت":         "empty",
+		"elevenlabs 422: bad model":        "model",
+		"gemini 503":                       "network",
+		"dial tcp: lookup x: no such host": "network",
+		"شي ثاني":                          "other",
+	} {
+		if got := EarFailKind(errors.New(msg)); got != kind {
+			t.Errorf("%q = %s، المتوقع %s", msg, got, kind)
+		}
+	}
+	chain := []NamedSTT{
+		{Name: "t-bad", P: errEar{errors.New("gemini 401")}},
+		{Name: "t-empty", P: fakeEar("  ")},
+		{Name: "t-good", P: fakeEar("هلا")},
+	}
+	txt, name, err := TranscribeChain(context.Background(), chain, []byte("x"), "audio/mpeg")
+	if err != nil || txt != "هلا" || name != "t-good" {
+		t.Fatalf("السلسلة: %q %s %v", txt, name, err)
+	}
+	h := EarHealth()
+	if h["t-bad"].Kind != "key" || h["t-bad"].LastFail == nil || h["t-bad"].Fails != 1 {
+		t.Fatalf("الفشل ما انحفظ: %+v", h["t-bad"])
+	}
+	if h["t-empty"].Kind != "empty" || h["t-good"].LastOK == nil || h["t-good"].OK != 1 || h["t-good"].LastFail != nil {
+		t.Fatalf("الحالة: %+v %+v", h["t-empty"], h["t-good"])
 	}
 }

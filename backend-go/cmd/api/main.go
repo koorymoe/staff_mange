@@ -4029,6 +4029,7 @@ func NewHandler(cfg *config.Config, db *sqlx.DB, startedAt time.Time) http.Handl
 		kamalVoiceH.SetSpeakStatus(kamalTTS.Status)
 		secs["secretary"].Set("GET /api/secretary/voice-settings", "secretary.get_voice_settings", kamalVoiceH.Get)
 		secs["secretary"].Set("PUT /api/secretary/voice-settings", "secretary.put_voice_settings", kamalVoiceH.Set)
+		secs["secretary"].Set("POST /api/secretary/voice-test", "secretary.post_voice_test", kamalVoiceH.Test)
 		secs["secretary"].Set("GET /api/secretary/voices", "secretary.get_voices", kamalVoiceH.Library)
 		secs["secretary"].Set("GET /api/secretary/voices/{id}/preview", "secretary.get_voices_by_id_preview", kamalVoiceH.Preview)
 		secs["secretary"].Set("GET /api/secretary/voice-mode", "secretary.get_voice_mode", secHandler.VoiceMode)

@@ -1708,3 +1708,28 @@
 @media (max-width: 760px) {
   .kmc-shell .kmc-voice-now { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 🩺 صحة الأذن واختبارها (ع 12-18 «ليش ميفهم البصمة؟») */
+.kmc-shell .kmc-ear-state { margin-top: 4px; font-size: 12px; color: var(--kmc-muted); }
+.kmc-shell .kmc-ear-state.is-good { color: #86efac; }
+.kmc-shell .kmc-ear-state.is-bad { color: #fca5a5; }
+.kmc-shell .kmc-ear-test { margin-top: 14px; padding: 12px 14px; border: 1px dashed var(--kmc-line2); border-radius: 14px; background: rgba(10, 22, 40, 0.5); }
+.kmc-shell .kmc-ear-test-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.kmc-shell .kmc-ear-test-head > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 220px; }
+.kmc-shell .kmc-ear-test-head b { font-size: 14.5px; color: #fff; }
+.kmc-shell .kmc-ear-test-head small { font-size: 12.5px; color: var(--kmc-muted); }
+.kmc-shell .kmc-ear-test-head .mxc-ico { width: 15px; height: 15px; }
+.kmc-shell .kmc-ear-test-acts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kmc-shell .kmc-ear-rec { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #fecaca; font-variant-numeric: tabular-nums; }
+.kmc-shell .kmc-ear-rec i { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; animation: kmc-blink 1s ease-in-out infinite; }
+@keyframes kmc-blink { 50% { opacity: 0.25; } }
+.kmc-shell .kmc-ear-results { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+.kmc-shell .kmc-ear-results li { padding: 9px 12px; border-radius: 12px; border: 1px solid var(--kmc-line); background: rgba(13, 27, 48, 0.8); font-size: 13.5px; color: #e3e9f3; }
+.kmc-shell .kmc-ear-results li.is-good { box-shadow: inset -3px 0 0 #4ade80; }
+.kmc-shell .kmc-ear-results li.is-bad { box-shadow: inset -3px 0 0 #f87171; color: #fecaca; }
+.kmc-shell .kmc-ear-results header { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.kmc-shell .kmc-ear-results header small { margin-inline-start: auto; color: var(--kmc-muted); font-variant-numeric: tabular-nums; }
+.kmc-shell .kmc-ear-results p { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .kmc-shell .kmc-ear-rec i { animation: none; }
+}

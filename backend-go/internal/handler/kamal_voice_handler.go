@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
@@ -10,6 +11,7 @@ import (
 
 	"staffmange-api/internal/middleware"
 	"staffmange-api/internal/service"
+	"staffmange-api/internal/storage"
 )
 
 // ═══ 🎚️ شاشة «الصوت» بكمال (ع 12-18) ═══
@@ -44,8 +46,13 @@ func callOr(f func() string) string {
 // GET /api/secretary/voice-settings
 func (h *KamalVoiceHandler) Get(w http.ResponseWriter, r *http.Request) {
 	ears := []map[string]any{}
+	health := service.EarHealth()
 	for _, p := range h.ears.All() {
-		ears = append(ears, map[string]any{"name": p.Name})
+		o := map[string]any{"name": p.Name}
+		if st, ok := health[p.Name]; ok {
+			o["health"] = st
+		}
+		ears = append(ears, o)
 	}
 	chosenID, chosenName := h.settings.Chosen()
 	voice := map[string]any{"source": "none", "id": "", "name": ""}
@@ -132,6 +139,60 @@ func (h *KamalVoiceHandler) Set(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.Get(w, r)
+}
+
+// POST /api/secretary/voice-test — multipart بحقل file: نفس البصمة لكل أذن مربوطة بالتوازي،
+// ويرجع شنو فهمت كل وحدة أو ليش فشلت (ع 12-18 «ليش من ندز بصمه لكمال ميفهمها؟»).
+func (h *KamalVoiceHandler) Test(w http.ResponseWriter, r *http.Request) {
+	all := h.ears.All()
+	if len(all) == 0 {
+		WriteError(w, http.StatusServiceUnavailable, "لا توجد أذن مربوطة على الخادم")
+		return
+	}
+	extendDeadlines(w, 2*time.Minute, 2*time.Minute)
+	r.Body = http.MaxBytesReader(w, r.Body, maxVoiceBytes+64<<10)
+	if err := r.ParseMultipartForm(maxVoiceBytes); err != nil {
+		WriteError(w, http.StatusBadRequest, multipartError(err))
+		return
+	}
+	file, _, err := r.FormFile("file")
+	if err != nil {
+		WriteError(w, http.StatusBadRequest, "لا توجد بصمة في الطلب")
+		return
+	}
+	defer file.Close()
+	data, err := storage.ReadLimited(file, maxVoiceBytes)
+	if err != nil {
+		WriteError(w, http.StatusRequestEntityTooLarge, err.Error())
+		return
+	}
+	ct := sniffAudio(data)
+	if ct == "" {
+		WriteError(w, http.StatusBadRequest, "صيغة الصوت غير مدعومة")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+	defer cancel()
+	converted := ""
+	if mp3, err := service.ToMP3(ctx, data); err == nil {
+		data, ct = mp3, "audio/mpeg"
+	} else {
+		converted = "تعذّر تحويل البصمة إلى mp3 على الخادم — أُرسلت بصيغتها الأصلية"
+		log.Printf("[kamal-voice] اختبار الأذن: تحويل mp3: %v", err)
+	}
+	res := service.CompareSTT(ctx, all, data, ct)
+	out := make([]map[string]any, 0, len(res))
+	for _, x := range res {
+		o := map[string]any{"name": x.Name, "text": x.Text, "seconds": x.Seconds}
+		if x.Error != "" {
+			o["error"] = x.Error
+			o["kind"] = service.EarFailKind(errors.New(x.Error))
+		} else if strings.TrimSpace(x.Text) == "" {
+			o["kind"] = "empty"
+		}
+		out = append(out, o)
+	}
+	WriteJSON(w, http.StatusOK, map[string]any{"primary": h.ears.Primary(), "format": ct, "convertNote": converted, "results": out})
 }
 
 // GET /api/secretary/voices?gender=&accent=&q=&page=

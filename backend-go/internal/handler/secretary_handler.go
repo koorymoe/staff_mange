@@ -274,7 +274,12 @@ func (h *SecretaryHandler) Message(w http.ResponseWriter, r *http.Request) {
 		audio, audioCT = data, ct
 		t, err := h.transcribe(ctx, data, ct)
 		if err != nil {
-			fail(http.StatusBadGateway, "ما گدرت أفهم البصمة — عيدها أو اكتب")
+			msg := "ما گدرت أفهم البصمة — عيدها أو اكتب"
+			if middleware.IsOwner(r) {
+				// (ع 12-18) المالك يشوف السبب ويختبر الأذن من شاشة «الصوت»
+				msg += ". إذا تكرر: شاشة «الصوت» بكمال تبيّن السبب، وبيها زر «اختبر الأذن»"
+			}
+			fail(http.StatusBadGateway, msg)
 			return
 		}
 		text = strings.TrimSpace(t)
