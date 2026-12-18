@@ -76,7 +76,7 @@ func (s *SiteAlertService) Scan() (onSite, big int, err error) {
 			continue
 		}
 		onSite++
-		_, _ = s.repo.NotifyHolders(c.ID, repository.SiteNotifOnSite, OnSiteMessage(c.Code, derefStr(c.Customer), derefStr(c.Crew), kw))
+		_, _ = s.repo.NotifyHolders(c.ID, repository.SiteNotifOnSite, OnSiteMessage(c.Code, derefStr(c.Customer), derefStr(c.Crew), kw, c.SiteService.Label()))
 	}
 
 	bigs, err := s.repo.BigCandidates()
@@ -103,7 +103,9 @@ func (s *SiteAlertService) Scan() (onSite, big int, err error) {
 }
 
 // OnSiteMessage نص التنبيه — رمز الحجز بين «» حتى «طلبت الصور» يعلّم إشعاراته مقروءة عند الكل.
-func OnSiteMessage(code, customer, crew, keyword string) string {
+// والخدمة (ع 12-18) «اريد اعرف الخدمه الي طالعين يشتغلوها كامرات شبكات طاقه شمسيه… خليها تضاف
+// الى الاشعار» — بسطر واضح قبل الطلب، والفارغة (حجز بلا خدمة) ما تنكتب.
+func OnSiteMessage(code, customer, crew, keyword, service string) string {
 	who := "الكادر"
 	if strings.TrimSpace(crew) != "" {
 		who = "الكادر (" + crew + ")"
@@ -116,7 +118,11 @@ func OnSiteMessage(code, customer, crew, keyword string) string {
 	if keyword != "" {
 		prefix = "📸🏢 ماتركس (جهة كبيرة): "
 	}
-	return prefix + who + " الآن في موقع الحجز " + where + ". تواصل معهم واطلب صور العمل."
+	msg := prefix + who + " الآن في موقع الحجز " + where + "."
+	if s := strings.TrimSpace(service); s != "" {
+		msg += " 🛠️ الخدمة: " + s + "."
+	}
+	return msg + " تواصل معهم واطلب صور العمل."
 }
 
 // BigClientMessage نص تنبيه الحجز الكبير.

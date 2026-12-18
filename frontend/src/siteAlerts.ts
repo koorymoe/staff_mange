@@ -34,6 +34,10 @@ export type SiteAlert = {
   photosTotal: number
   lastPhotoAt: string | null
   crewContacts: SiteCrew[]
+  /** شنو طالعين يشتغلون (ع 12-18): «كاميرات مراقبة، شبكات · 8 أجهزة» — الفارغ = الحجز بلا خدمة */
+  service: string
+  bookingType: string
+  deviceCount: number | null
 }
 
 export type BigBooking = {

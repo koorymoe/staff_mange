@@ -59,11 +59,19 @@ export function sayArabic(text: string) {
   } catch { /* الصوت ترف — فشله ما يوقف التنبيه */ }
 }
 
+/** جملة ماتركس بالصوت. الخدمة (ع 12-18) «اريد اعرف الخدمه الي طالعين يشتغلوها» تنحچى بلا عدد
+ *  الأجهزة — اسم الخدمة مو اسم شخص ولا رقم، فما يخالف قاعدة الصوت فوگ. */
+export function siteAlertSpeech(kind: 'ON_SITE' | 'BIG_CLIENT', service?: string): string {
+  if (kind !== 'ON_SITE') return 'تنبيه من ماتركس. حجز جديد لجهة كبيرة.'
+  const svc = (service ?? '').split(' · ')[0].trim()
+  return svc
+    ? `تنبيه من ماتركس. وصل الكادر إلى موقع الحجز. الخدمة: ${svc}. تواصل معهم واطلب صور العمل.`
+    : 'تنبيه من ماتركس. وصل الكادر إلى موقع الحجز. تواصل معهم واطلب صور العمل.'
+}
+
 /** التنبيه الصوتي كامل: نغمة + جملة ماتركس */
-export async function announceSiteAlert(kind: 'ON_SITE' | 'BIG_CLIENT') {
+export async function announceSiteAlert(kind: 'ON_SITE' | 'BIG_CLIENT', service?: string) {
   if (isSiteSoundMuted()) return
   await siteChime()
-  sayArabic(kind === 'ON_SITE'
-    ? 'تنبيه من ماتركس. وصل الكادر إلى موقع الحجز. تواصل معهم واطلب صور العمل.'
-    : 'تنبيه من ماتركس. حجز جديد لجهة كبيرة.')
+  sayArabic(siteAlertSpeech(kind, service))
 }
